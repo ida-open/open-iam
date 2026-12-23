@@ -149,7 +149,9 @@ Objektzeilensperre gegenläufiger Relationen. Der Legacy-Aufbau prüft Berechtig
 fehlender Relationstabelle. Ein Modellreplikat lässt Objektports erst nach geprüfter Anbindung zu.
 
 Der Löschbereinigungsfall hält ein Token über mehrere Versionen und zwei Objekte und beobachtet den Zähler
-nach beiden Löschungen. Ein erzwungener Audit-Fehler prüft den Rollback von Historie, Gleichheitsformen, Tresor,
+nach beiden Löschungen. Das gelöschte Objekt führte zwei pseudonymisierte Werte nacheinander: Die Formen beider
+entfallen, die des verbleibenden Objekts bleiben bis zu dessen Löschung.
+Ein erzwungener Audit-Fehler prüft den Rollback von Historie, Gleichheitsformen, Tresor,
 offenen Urhebern, Standträgern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll. Der reguläre Commit
 entfernt die Standträger des gelöschten Objekts und erhält den Bestand des verbleibenden Objekts.
 Die Bereinigung umfasst skalare und portable Neuberechnungsvermerke. Die Prüfung zur Erstbestimmung und der

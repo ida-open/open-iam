@@ -136,8 +136,8 @@ zuerst nach `main`.
 
 **Lesart zu S9:** `SPEC-441` Nr. 4 a) legt die Formen „unter der Form aus `instance`“ ab, `SPEC-235` Nr. 7 nennt die
 Form im Objektzustand „stets eine von ihnen“. Fehlt sie, ist die Zusage nicht erfüllbar; die Spezifikation nennt die
-Folge nicht. Der Speicher behandelt den Aufruf wie eine Form an einem Attribut ohne Formtabelle. Ob die Form des Zustands
-unter den genannten ist, prüft er nicht. Ein Satz dazu in `SPEC-441` ist vorgeschlagen (§6).
+Folge nicht. Der Speicher behandelt den Aufruf wie eine Form an einem Attribut ohne Formtabelle. Ob die Form des
+Zustands unter den genannten ist, prüft er nicht. Ein Satz dazu in `SPEC-441` ist vorgeschlagen (§6).
 
 **Beobachtung am Port:** Bis [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) zeigt
 allein die Zählung von `removeForms` die Ablage je Wert. Die Vertragsfälle zählen deshalb in einer abgebrochenen

@@ -27,6 +27,9 @@ Bindung mit Gegenanforderung einer zweiten Transaktion bis zur Freigabe.
 `PERS-CT-11` lässt zwei Transaktionen denselben nicht geführten Mandantensatz lesen und anlegen; die zweite wartet und
 endet mit `CONFLICT`. `PERS-CT-13` liest die Zeitpunkte der Outbox auf die Nanosekunde zurück, `PERS-CT-18` weist das
 Ereignis einer fremden Kette aus `seal` ab, und `PERS-CT-21` weist Suchwerte ab, die nicht zum Attribut passen.
+Die Fälle von `object-store` zählen über `removeForms` in einer abgebrochenen Transaktion die Gleichheitsformen des
+geltenden Stands und die je Wert abgelegten: Ein neuer Wert, eine leere Liste und ein nicht genanntes Attribut lassen
+frühere Formen stehen, Löschen, Tilgung und das Entfernen eines Schlüssels nehmen sie mit.
 `PERS-CT-10` beobachtet einen offenen numerischen Bereich mit Primärschlüssel-Präfix, erster Zeile, Fortsetzung
 und leerem Ergebnis.
 `TGT-CT-16` vergleicht `matchKey` mit der Vergleichsregel, die der Aufbau des Ziels unabhängig nennt, ohne Zugriff auf

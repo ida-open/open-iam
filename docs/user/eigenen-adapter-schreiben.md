@@ -171,6 +171,18 @@ je gesetztem pseudonymisierten Attribut die Formen des neuen Werts; fehlt ein Ei
 Attribut nach der Änderung offen: Eine Erlaubnis bleibt möglich, und ein möglicher Vorteil zu eigenen Gunsten wird
 abgewiesen.
 
+**Gleichheitsformen im Objektspeicher:** `insert` und `update` erhalten in `equalityForms` je stabil pseudonymisiertem
+Attribut die Formen des neuen Werts, je Schlüssel eine. Der Speicher führt sie zweimal:
+
+- **geltender Stand:** Die genannten Formen ersetzen die bisherigen, eine leere Liste entfernt sie. Darauf beruhen
+  Auswahl und Eindeutigkeit.
+- **je Wert:** Dieselben Formen stehen zusätzlich unter der Form, die der übergebene Datensatz für das Attribut trägt.
+  Eine spätere Änderung ergänzt hier nur; sie entfernt nichts und ändert keine vorhandene Form.
+
+`delete` und `eraseTenant` entfernen beide Ablagen. `removeForms` wählt nach dem Schlüssel der einzelnen Form, zählt
+beide Ablagen gemeinsam gegen `limit` und nennt erst dann 0, wenn beide keine Form des Schlüssels mehr führen. Die
+Fälle `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-21`, `PERS-CT-22`, `ISO-02` und `ISO-03` prüfen das über diese Zahl.
+
 In `PERS-CT-04` muss der Speicher ein Objekt mit noch vorhandener ein- oder ausgehender Relation mit
 `OBJECT_REFERENCED` stehen lassen. Beim Anlegen einer Relation müssen Quelle und Ziel mit ihrem deklarierten Typ im
 Mandanten bestehen, andernfalls meldet der Relationsspeicher `RELATION_INVALID`.
