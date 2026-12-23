@@ -195,7 +195,7 @@ vergessen wird.
 | [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | Pseudonymisierte Werte im Prozessschritt vergleichen | SPEC-238, SPEC-401, SPEC-457 |
 | [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
 | [slice-617](open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) | Ergebnis eigener Schreibungen auf O an der Instanz festhalten | SPEC-124, SPEC-401 |
-| [slice-638](in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) | Tresoreintrag für eine Änderung gesperrt lesen | SPEC-236, SPEC-500 |
+| [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) | Tresoreintrag für eine Änderung gesperrt lesen | SPEC-236, SPEC-500 |
 | [slice-639](open/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) | Gemeinsamer Lesestand beider Kandidaten eines Prozessschritts | SPEC-457 |
 | [slice-640](open/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) | Ergebnisliste der Ereignisgrundlage an der Instanz speichern | SPEC-124, SPEC-454 |
 | [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
@@ -591,7 +591,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-652](open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) braucht ihn und die Aufgaben der
     Vermerke aus slice-627.
   - Tresorlesung mit Sperre: slice-582 →
-    [slice-638](in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-280.
+    [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-280.
     slice-317 → [slice-650](open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und der
     Prozessanschluss von slice-302.
   - Szenarien ohne eigenen Bau:

@@ -54,7 +54,7 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
   weist der
   Befehl solche Werte ab wie heute (O19).
 - Kein `getForUpdate` am Port, an den Adaptern und im Vertrag (`VLT-CT-07`): Das liefert
-  [slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) als Vorleistung. Hier
+  [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) als Vorleistung. Hier
   ruft der Schreiber es auf.
 - Keine Formtabelle je Wert: Dieser Slice bildet die Gleichheitsformen und übergibt sie in `equalityForms`; ablegen
   und entfernen baut [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), lesen
@@ -224,7 +224,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `PSEUDO-E2E-011` | O15 mit E; Relation unter einer Validierung: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | `PSEUDO-E2E-024` (a) bis (h) | Ausnahme: (a) bis (c), (g) und (h) [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), (d) und (e) slice-636, (f) slice-641 |
 | `SEC-23` (a) und (d) am Schreibweg; `SEC-530` (b) | O18; O11 |
-| [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 1 (`VLT-CT-07`, `VLT-CT-01` bis `-06`; `make contract-test`, `make integration-test-blf-persistence-postgresql`) | Vorleistung: [slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md); hier bleiben sie grün |
+| [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 1 (`VLT-CT-07`, `VLT-CT-01` bis `-06`; `make contract-test`, `make integration-test-blf-persistence-postgresql`) | Vorleistung: [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md); hier bleiben sie grün |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 2 (gültige Objektversion, vollständige Suchschlüssel, Referenzen je Version, gemeinsamer Commit und Rollback, Wiedererfassung, Wiederholung; `make test`, `make integration-test`) | O3 bis O5, O13, O14, L1, L3 bis L5 in U und E; in I am PostgreSQL-Speicher O2 und O10 |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Zeile 2, erhaltener Objektzustand und Gruppenfortschritt im Lauf | Ausnahme: [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 3 (Signaturen, Matrix, Gates) | `make gates`, `make spec-abdeckung` |
@@ -340,7 +340,7 @@ eine Versionsnummer des Tresors entsteht nicht: Es gibt kein Release, und der Au
 
 - **Planänderung 2026-12-23** (Planner): Port, beide Adapter, Schemaressource, Signaturstand und `VLT-CT-07` aus den
   beiden vorstehenden Punkten trägt
-  [slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md).
+  [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md).
   Hier bleibt der Aufruf: `PseudonymWriteForms` sucht mit `find`, bindet nach der Siegelzeile mit `getForUpdate` und
   entscheidet auf dem gebundenen Stand (O4, O5, L5). Matrix, Satztabelle und Datei-Tabelle sind ergänzt; für die
   Anschlussarbeit gehen sie den älteren Punkten vor.
@@ -372,7 +372,7 @@ hält den tatsächlichen Besitz, die reguläre `blf-security`-Testprüfeinheit u
 fest. Vorhandene gemeinsame Fixtures sind lesend verwendbar.
 
 **Anschluss des gemeinsamen Produktpfads:** Die Arbeit an Writer und Komposition beginnt, sobald
-[slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) auf `main` liegt und in den
+[slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) auf `main` liegt und in den
 Zweig eingearbeitet ist. Die Schreib- und Prozessverträge aus slice-061, slice-315, slice-566 und slice-582 liegen auf
 `main`, ebenso die Klarstellung in `SPEC-237` Nr. 4 zur Zählung. Auf slice-561, slice-562
 und slice-563 wartet der Slice nicht.
@@ -404,7 +404,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein zurückgerollter Schreibvorgang könnte eine Form oder Tresorreferenz hinterlassen. **Ausgang:** bei Closure.
-- Ein vor [slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md)
+- Ein vor [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md)
   eingerichteter Tresor kennt `blf_vault.get_entry_for_update` nicht. Mit dem ersten Aufrufer in diesem Slice endet dort
   jede Wiederverwendung eines Tokens mit `UNAVAILABLE`, bis der Betreiber den Nachtrag ausführt; geschrieben wird dabei
   nichts. L8 und L9 prüfen den Nachtrag, `docs/user/pseudonymisierung.md` beschreibt ihn — **Ausgang:** bei der Closure.
