@@ -428,9 +428,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
   [slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegen in `done/`.
 - Der Signaturstand steht fest: Über jede vorgelegte ADR, die einen Typ von `blf-provisioning-api` ändert, ist
   entschieden. Nimmt der Operator eine an, steht ihr Text gegengelesen in der Spezifikation, und §3 führt den Teil
-  dieses Slice. Steht keine solche ADR auf `Proposed`, ist die Bedingung erfüllt.
-- Der Text von [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) in der Spezifikation ist
-  gegengelesen; was das Gegenlesen ändert, ist in den Plänen nachgezogen. Sie ändert keinen Typ.
+  dieses Slice. Offen ist [ADR-0207](../../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md)
+  (`Proposed`): zwei Operationen im Port, dazu Typen und eine Berechtigung.
+- Der Text von [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) steht gegengelesen in der Spezifikation
+  ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0206-review.md)); sie ändert keinen Typ.
 - Der Operator hat den Bau dieses Slice freigegeben; die Freigabe der Schnitte ist das nicht.
 
 **Bindung nach außen:** in `done/`, bevor
