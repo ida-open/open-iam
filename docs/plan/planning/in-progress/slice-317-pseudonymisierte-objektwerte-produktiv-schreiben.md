@@ -82,7 +82,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       prüft mit der vorgesehenen Form und schreibt nichts, `apply` schreibt genau diese. Der Satz in
       [`docs/user/regelpakete.md`](../../../user/regelpakete.md#nachschlagen-befehle-eines-prozesses) „Einen neuen Wert
       eines pseudonymisierten Attributs, auch beim Anlegen, schreibt ein Befehl noch nicht“ fällt im selben Commit.
-      (Zellen P1 bis P11)
+      (Zellen P1 bis P12)
 - [ ] **Lebensdauer und PostgreSQL:** Jede gespeicherte Version mit einem Token zählt genau eine Referenz; Ersetzen,
       Entfernen, Löschen, Wiederholung mit `commandId` und Rollback hinterlassen in PostgreSQL den geschuldeten Stand
       von Objekt, Historie, Formen, Tresor, Audit und Outbox. `PSEUDO-E2E-011` läuft mit dem produktiven Writer, ohne
@@ -94,7 +94,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) (O11); der Weg
 des Prozessbefehls, der umzustellende Fall „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ in
 `ObjectProcessObjectCommandsTest` und der Fall der Standwahl aus
-[slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md) (P1, P3 bis P7).
+[slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md) (P1, P3 bis P7, P12).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -156,7 +156,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix neu erzeugt, nach dem letzten Merge von `main` in den Zweig; Beschreibung der neuen Fälle; Stempel aus den Läufen |
 
 **Hängt am noch nicht angenommenen Wortlaut:** Die mit † gekennzeichneten Zellen und Sätze folgen dem Entwurf auf dem
-Zweig spec-vermerk (Commit `e96a7793e`: `SPEC-401` Nr. 3 b), `SPEC-236` Nr. 1 mit `propose` und `record`, `SPEC-237`
+Zweig spec-vermerk (Commit `689645f00`: `SPEC-401` Nr. 3 b), `SPEC-236` Nr. 1 mit `propose` und `record`, `SPEC-237`
 Nr. 4, `PSEUDO-E2E-024`). Er ist im Review und liegt nicht auf `main`. Ändert er sich, gleicht der Planner die
 †-Zellen vor ihrem Bau ab. Alles Übrige beruht auf der geltenden Spezifikation.
 
@@ -202,6 +202,7 @@ Nr. 4, `PSEUDO-E2E-024`). Er ist im Review und liegt nicht auf `main`. Ändert e
 | P9 † | Konflikt in `apply` an Siegelzeile, Suchschlüssel, Token; nach dem ersten Durchlauf ändert eine fremde Transaktion die Wahl; zweiter Konflikt | der ganze Schritt samt Wahl läuft genau einmal neu und wählt neu; danach `PSEUDONYMIZATION_UNAVAILABLE` | U | allein `apply` wird wiederholt; Wiederholung bis zur allgemeinen Höchstzahl |
 | P10 † | vorbereitete Form in einer anderen Transaktion oder an einem fremden Writer benutzt; Textausgabe des Vorbereiteten | abgewiesen ohne Wirkung; ohne Klartext | U | vorbereiteter Befehl ist übertragbar |
 | P11 | Befehl aus einer Activity (`execute`) mit neuem Wert, je D und T | wirkt wie P1 mit denselben Prüfungen | U | `execute` umgeht die Vorbereitung |
+| P12 † | `PSEUDO-E2E-024` (g): wie P3 mit D; die Identität von U trägt ihren Wert allein mit einer Form unter S1, danach ist S2 aktiv und S1 lesbar; zweiter Lauf mit einem Klartext, den keine Identität trägt | `OWN_ADVANTAGE_REJECTED` für N, es wirkt O; im zweiten Lauf wirkt N, und die gespeicherten Gleichheitsformen sind die der Prüfung | U, E | `propose` nennt allein die Form des aktiven Schlüssels; `propose` nennt keine Gleichheitsformen |
 
 *Lebensdauer und PostgreSQL*
 
@@ -246,7 +247,8 @@ Nr. 4, `PSEUDO-E2E-024`). Er ist im Review und liegt nicht auf `main`. Ändert e
 | `SPEC-401` Nr. 3 e) (3): Ausfall ist kein Versuch | Ausnahme: [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); Code ohne Rückgriff in P7, P8 |
 | `SPEC-401` Nr. 4 d): Rückgriff auf O allein bei `OWN_ADVANTAGE_REJECTED`; verworfener Versuch schreibt nichts | P3, P5, P7 |
 | † `SPEC-401` Nr. 4 a) (2): Auswertung auf der Ereignisgrundlage legt keine Form an | Ausnahme: [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
-| † `PSEUDO-E2E-024` (a) bis (c) | P3 bis P5 mit E |
+| † `PSEUDO-E2E-024` (f): Wert auf der Ereignisgrundlage ohne Tresoreintrag | Ausnahme: braucht den Vergleich im Schritt (slice-635) und die Ereignisgrundlage; vorgeschlagener Träger ist derselbe Slice, dort noch nicht eingetragen |
+| † `PSEUDO-E2E-024` (a) bis (c), (g) | P3 bis P5, P12 mit E |
 | † `PSEUDO-E2E-024` (d) | P6 mit U; E braucht `REJECT` am Schreibweg des Prozesses mit `ne` über eine Relation (slice-615, slice-302). Vorgeschlagener Träger: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), dort noch nicht eingetragen |
 | † `PSEUDO-E2E-024` (e) | P7 mit U; mehr als `MAX_RECALC_ATTEMPTS` Durchläufe ohne gezählten Versuch braucht slice-633. Vorgeschlagener Träger für E: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), dort noch nicht eingetragen |
 | `SPEC-440` Nr. 2 d) und Nr. 5 c), g) bis m) | O2, O13; O7, O9, O11, L3 |
@@ -262,17 +264,17 @@ Nr. 4, `PSEUDO-E2E-024`). Er ist im Review und liegt nicht auf `main`. Ändert e
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Fitness Function: `E2E-031` bis `E2E-034` | `make e2e-embedded`; O13 (anderer Inhalt allein im pseudonymisierten Wert) und L3 ergänzen `E2E-034` und `E2E-032`. `make e2e-distributed` gibt es noch nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Fitness Function: beide Zeilen zum Architekturtest | `make architecture-check`; die Engine importiert `blf-security` nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Fitness Function: Szenarien des Driving Ports der IAM-Module | Ausnahme: Der Slice ändert diesen Port nicht |
-| DoD Objektport / Prozessbefehl / Lebensdauer und PostgreSQL | O1 bis O18 / P1 bis P11 / L1 bis L7 |
+| DoD Objektport / Prozessbefehl / Lebensdauer und PostgreSQL | O1 bis O18 / P1 bis P12 / L1 bis L7 |
 | DoD Positionen des Lastenhefts | L6, L7 |
 
-**Größe:** zu groß für einen Slice: etwa 8 Dateien im Hauptcode, 17 in den Tests, 36 Zellen. **Vorschlag, nicht
+**Größe:** zu groß für einen Slice: etwa 8 Dateien im Hauptcode, 17 in den Tests, 37 Zellen. **Vorschlag, nicht
 ausgeführt**, über den Schnitt ist noch nicht entschieden:
 
 1. Dieser Slice behält Objektport, Lebensdauer und PostgreSQL (O1 bis O18, L1 bis L7). Er kommt mit der geltenden
    Spezifikation aus: Am Objektport prüft und schreibt dieselbe Transaktion, und eine Abweisung rollt auch den
    Tresoreintrag zurück. Er wartet deshalb nicht auf den Entwurf. Der Prozessbefehl weist neue Werte bis zum nächsten
    Slice ab wie heute.
-2. Ein neuer Slice „Pseudonymisierte Werte im Prozessbefehl schreiben“ erhält P1 bis P11, die Trennung in `propose` und
+2. Ein neuer Slice „Pseudonymisierte Werte im Prozessbefehl schreiben“ erhält P1 bis P12, die Trennung in `propose` und
    `record`, die Wiederholung in `ProcessKernel.kt` und den Satz in `docs/user/regelpakete.md`. Er startet nach diesem
    Slice und nach der Annahme des Entwurfs, vor slice-633 und vor dem Prozessanschluss von slice-302.
 
@@ -427,7 +429,7 @@ dasteht.
 
 - Ein zurückgerollter Schreibvorgang könnte eine Form oder Tresorreferenz hinterlassen. **Ausgang:** bei Closure.
 - Der Entwurf zu `prepare` ändert sich im Review, nachdem †-Zellen gebaut sind. **Ausgang:** bei Closure.
-- Szenario (d) und (e) von `PSEUDO-E2E-024` haben als Szenario noch keinen eingetragenen Träger. **Ausgang:** bei
+- Szenario (d), (e) und (f) von `PSEUDO-E2E-024` haben als Szenario noch keinen eingetragenen Träger. **Ausgang:** bei
   Closure.
 
 ## 7. Closure-Notiz
