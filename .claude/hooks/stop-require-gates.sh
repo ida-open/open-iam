@@ -87,7 +87,7 @@ fi
 
 # doku_basis <Basis> <Name> — der Doku-Weg gegen eine Basis; kein Unterschied zaehlt als frei.
 doku_basis() {
-  if basis_versuch "$1" "$2" 1; then approve; fi
+  if basis_versuch "$1" "$2"; then approve; fi
 }
 
 if [ "$streng" -eq 0 ]; then

@@ -31,8 +31,9 @@
 # Arbeitsbaums beim letzten gruenen `make gates` (.harness/state/gates-passed.tree), auch wenn er da noch nicht
 # committet war. Fehlt er oder kann git ihn nicht lesen, entfaellt diese Basis; der gestempelte HEAD ersetzt ihn nicht,
 # denn der Lauf kann einen anderen Inhalt gelesen haben. Liegt das Objekt des Remote lokal nicht, nennt die Abweisung
-# `git fetch`; bei einem neuen Ref (Nullen) gilt allein der gepruefte Inhalt. Ein leerer Unterschied bei abweichendem
-# Hash weist der Hook beim geprueften Inhalt ab: Nachweis und Tree passen dann nicht zusammen.
+# `git fetch`; bei einem neuen Ref (Nullen) gilt allein der gepruefte Inhalt. Kein Unterschied genuegt bei
+# beiden Basen: HEAD traegt dann nichts Neues oder genau den geprueften Inhalt. Der Hash kann trotzdem abweichen; er
+# nennt eine Datei, die beim Lauf nur im Arbeitsbaum geloescht war.
 #
 # FAIL-CLOSED. Jeder Fehler auf einem Push nach main endet mit Exit 1: `set -e` und der EXIT-Trap unten. Eine Zeile
 # von stdin wird an einzelnen Leerzeichen geteilt; eine Zeile mit Ziel main und leerem lokalem Stand ist kein Loeschen.
@@ -112,13 +113,12 @@ tree_lesen() {
 
 # doku_weg <Stand von main auf dem Remote> — der zweite Weg; kehrt nur bei Erfolg zurueck. Basis ist zuerst der Stand
 # von main auf dem Remote (vierte Spalte von stdin), wenn das Objekt lokal liegt; zeigt er mehr als Doku, gilt der
-# gepruefte Inhalt als zweite Basis. Der Weg ueber den Remote liest den Nachweis nicht. Ein leerer Unterschied genuegt
-# beim Remote: HEAD traegt dann nichts Neues.
+# gepruefte Inhalt als zweite Basis. Der Weg ueber den Remote liest den Nachweis nicht.
 doku_weg() {
   local rsha="$1" gruende="" gefunden=""
   if [[ ! "$rsha" =~ ^0*$ ]]; then
     if git rev-parse --verify -q "${rsha}^{commit}" >/dev/null; then
-      if basis_versuch "$rsha" "dem Stand von main auf dem Remote" 1; then
+      if basis_versuch "$rsha" "dem Stand von main auf dem Remote"; then
         gefunden="dem Stand von main auf dem Remote ${rsha:0:12}"
       else
         gruende="$VERSUCH_GRUND"
@@ -129,7 +129,7 @@ doku_weg() {
   fi
   if [ -z "$gefunden" ]; then
     if tree_lesen; then
-      if basis_versuch "$GEPRUEFT" "dem geprueften Inhalt" 0; then
+      if basis_versuch "$GEPRUEFT" "dem geprueften Inhalt"; then
         gefunden="dem geprueften Inhalt ${GEPRUEFT:0:12}"
       else
         gruende="${gruende:+$gruende }$VERSUCH_GRUND"
@@ -139,11 +139,11 @@ doku_weg() {
     fi
   fi
   [ -n "$gefunden" ] || abweisen "$gruende"
-  echo "pre-push: Nachweis deckt den Inhalt nicht; seit $gefunden allein Doku geaendert — make docs-check-host laeuft (Doku-Weg)." >&2
+  echo "pre-push: Nachweis deckt den Inhalt nicht; seit $gefunden allein Doku oder nichts geaendert — make docs-check-host laeuft (Doku-Weg)." >&2
   if ! make docs-check-host </dev/null >&2; then
     abweisen "make docs-check-host ist rot." "die Befunde oben beheben oder make gates fahren, danach erneut pushen."
   fi
-  echo "pre-push: Push auf main ueber den Doku-Weg durchgelassen: seit $gefunden allein Doku geaendert, make docs-check-host gruen; kein neuer make gates-Lauf." >&2
+  echo "pre-push: Push auf main ueber den Doku-Weg durchgelassen: seit $gefunden allein Doku oder nichts geaendert, make docs-check-host gruen; kein neuer make gates-Lauf." >&2
 }
 
 # main_pruefen <lokale SHA> <Stand von main auf dem Remote> — Pruefung einer Zeile mit Ziel refs/heads/main.

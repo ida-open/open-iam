@@ -9,7 +9,8 @@
 # stempel/, .claude/, .harness/, ein Projektverzeichnis): ein Test oder ein Stempel kann sie lesen.
 #
 # BASIS ist ein Commit oder ein Tree. Verglichen wird mit HEAD, nicht mit dem Arbeitsbaum. Der Vergleich ist ein
-# Baumvergleich (`--no-renames`: eine Verschiebung nennt beide Pfade) und gilt auch nach einem Rebase.
+# Baumvergleich (`--no-renames`: eine Verschiebung nennt beide Pfade) und gilt auch nach einem Rebase. Er nennt einen
+# Gitlink auch dann, wenn die Konfiguration des Aufrufers ihn ausblendet (`diff.ignoreSubmodules`).
 #
 # FEHLER. Kann git die Basis nicht vergleichen (sie fehlt, ist leer oder unlesbar), ist die Rueckgabe 1. Die Funktionen
 # pruefen das selbst: In einer Bedingung des Aufrufers wirkt `set -e` in ihnen nicht.
@@ -23,7 +24,7 @@
 modus_grund() {
   local raw alt neu rest
   MODUS_TEXT=""
-  raw="$(git diff --raw --no-renames --no-abbrev "$1" HEAD --)" || return 1
+  raw="$(git diff --ignore-submodules=none --raw --no-renames --no-abbrev "$1" HEAD --)" || return 1
   while read -r alt neu rest; do
     alt="${alt#:}"
     case "$alt $neu" in
@@ -40,9 +41,8 @@ modus_grund() {
   done <<<"$raw"
 }
 
-# basis_versuch <Basis> <Name> <leer_ok> — Rueckgabe 0, wenn seit der Basis allein Doku geaendert ist: kein Modus-,
-# Symlink- oder Gitlink-Wechsel, und jeder Pfad liegt in der Menge oben. Ein leerer Unterschied gilt nur mit leer_ok=1.
-# Rueckgabe 1 setzt VERSUCH_GRUND.
+# basis_versuch <Basis> <Name> — Rueckgabe 0, wenn seit der Basis allein Doku oder nichts geaendert ist: kein Modus-,
+# Symlink- oder Gitlink-Wechsel, und jeder Pfad liegt in der Menge oben. Rueckgabe 1 setzt VERSUCH_GRUND.
 basis_versuch() {
   local pfad
   local pfade=() fremd=()
@@ -55,17 +55,12 @@ basis_versuch() {
     VERSUCH_GRUND="$MODUS_TEXT"
     return 1
   fi
-  mapfile -d '' -t pfade < <(git diff --name-only -z --no-renames "$1" HEAD --)
+  mapfile -d '' -t pfade < <(git diff --ignore-submodules=none --name-only -z --no-renames "$1" HEAD --)
   if ! wait "$!"; then
     VERSUCH_GRUND="git kann HEAD nicht mit $2 '${1:0:12}' vergleichen."
     return 1
   fi
-  if [ "${#pfade[@]}" -eq 0 ]; then
-    [ "$3" -eq 1 ] && return 0
-    VERSUCH_GRUND="der Nachweis deckt einen Inhalt, den HEAD nicht traegt: seit $2 ${1:0:12} hat sich nichts geaendert, und der Hash weicht doch ab."
-    return 1
-  fi
-  for pfad in "${pfade[@]}"; do
+  for pfad in "${pfade[@]+"${pfade[@]}"}"; do
     case "$pfad" in
       docs/*.md|spec/*.md) ;;
       */*) fremd+=("$pfad") ;;
