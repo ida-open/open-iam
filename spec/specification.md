@@ -5388,10 +5388,11 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
          Liest das Feld, das die Identität nennt, eine offene Position, gilt sie als hinzugekommen, sobald es eine
          solche gibt.
        - **Entzug im Zweifel:** Führt O bei irgendeinem Wert der offenen Position als nächsten Befehl zu
-         `END_ASSIGNMENT` oder `DELETE_RELATION`, auch über Warteschritte, und liest kein Feld dieses Befehls eine
-         offene Position, gilt dieser Weg als Wahl von O. Dabei nimmt jeder `BRANCH`, der von ihr abhängt, beide
-         Ziele; jeder andere folgt seiner Auswertung auf O. Bei mehreren solchen Befehlen gilt der erste in der
-         Reihenfolge `then` vor `otherwise`, dessen Zuweisung oder Relation besteht. Besteht keine, gibt es nichts zu
+         `END_ASSIGNMENT` oder `DELETE_RELATION`, auch über Warteschritte, nicht aber hinter `INVOKE_ACTIVITY` oder
+         `EMIT_EVENT`, und liest kein Feld dieses Befehls eine offene Position, gilt dieser Weg als Wahl von O. Dabei
+         nimmt jeder `BRANCH`, der von ihr abhängt, beide Ziele; jeder andere folgt seiner Auswertung auf O. Bei
+         mehreren solchen Befehlen gilt der erste in der Reihenfolge `then` vor `otherwise`, dessen Zuweisung oder
+         Relation besteht. Besteht keine, gibt es nichts zu
          entziehen, und es gilt der nächste Punkt. Vorbereitung, Wegwechsel und Folgeinstanz folgen d) bis f), das
          Audit nennt den Grund `REVOKED_IN_DOUBT` (SPEC-123). Urheber sind die von O und N, bei einem unbestimmten
          Attribut auch die in (7) genannten.
@@ -29455,7 +29456,9 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
    Präfix `blf_vault_`; sie tragen `tenant_id` (Nr. 11). Bietet der Adapter dem Betreiber den Text dieser Anlage,
    setzt er darin allein Bezeichner der Form `[a-z][a-z0-9_]{0,62}` ein und verlangt verschiedene Eigentümer- und
    Laufzeitrolle und ein Quellschema außerhalb des Schemas des Tresors; ein anderer Aufruf ist ein Programmfehler
-   (`IllegalArgumentException`) und liefert keinen Text.
+   (`IllegalArgumentException`) und liefert keinen Text. Für einen Text, der einer bestehenden Anlage Funktionen
+   nachträgt, gilt dasselbe ohne das Quellschema; er ist wiederholbar und ändert weder Einträge noch die Rechte an den
+   Tabellen.
 8. **Eigene Persistenz:** Wie eine eigene Persistenz anstelle von `blf-persistence-postgresql` ihr Schema ableitet,
    anlegt und aktuell hält, legt das Framework nicht fest; sie leitet ihre Schemadatei bzw. ihr Schema selbst ab. Sie
    besteht die Port-Contract-Fixtures (SPEC-078), darunter `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED`; die Verwendung
@@ -33026,3 +33029,5 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-23 | Nachgeschärft: Das Schreiben desselben pseudonymisierten Werts steht sofort an jedem Vermerk, der die Stelle führt (SPEC-386 Nr. 9 a) (1)); eine Schreibung über `execute` nennt ihre Instanz im Versionsbeleg, daran erkennt der Schritt eine eigene Position (SPEC-441 Nr. 4 f), SPEC-401 Nr. 4 a) (4)); Code eines Konflikts im letzten erlaubten Durchlauf (SPEC-237 Nr. 4); Fälle dazu (`POL-E2E-058` (q) und (r), `POL-E2E-061` (h), `PSEUDO-E2E-024` (h), SPEC-401 Nr. 4 h)) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-23 | Prozessschritt bei unbestimmtem Attribut: Der gesperrte Stand ergibt dann keinen Befehl; ein Entzug wirkt aus dem Stand des Ereignisses oder nach einer festgestellten fremden Änderung im Zweifel, auch für `EVALUATE_RULE`, sonst scheitert der Versuch wie bisher; das Warten auf die Aufgabe eines Vermerks endet bei fremder Änderung nach acht Durchläufen; die Instanz hält dafür `blockWaits`, `startRevision` und `ownWrites`, und ein im Zweifel festgehaltenes Regelresultat nennt keine `decisionId`; vier Fälle dazu (SPEC-124, SPEC-340 Nr. 3 d) und Nr. 7 a), SPEC-401 Nr. 3 a) und Nr. 4 a), c), d) und h), SPEC-441 Nr. 4 f), SPEC-454 Nr. 11, SPEC-456 Nr. 5, SPEC-462 Nr. 3 und Nr. 4) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-23 | Klargestellt, Entzug aus dem Wert der Ereignisversion bei unbestimmtem Attribut: Das Audit nennt den Grund `UNDETERMINED_ATTRIBUTE`, bei einer betroffenen hinzugekommenen Identität `ADDED_IDENTITY`; der nächste Befehl zählt auch hinter Warteschritten, nicht hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` (SPEC-123, SPEC-401 Nr. 4 a) (7) und h)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-23 | Klargestellt, Text für den Betreiber zum Tresor: Für den Nachtrag von Funktionen an einer bestehenden Anlage gelten dieselben Regeln für Bezeichner und Rollen; er ist wiederholbar und ändert weder Einträge noch Rechte an den Tabellen (SPEC-256 Nr. 7) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
+| 2026-12-23 | Klargestellt, Entzug im Zweifel: Er zählt nicht hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`, denn beide sind selbst die nächste Wirkung (SPEC-401 Nr. 4 a) (5)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
