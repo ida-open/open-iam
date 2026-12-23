@@ -182,6 +182,14 @@ Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Te
 - `PRV-CT-156` nennt als Kriterium auch
   [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), und dessen Zuordnungszeile nennt
   den Fall: Er prüft das Löschen eines Quellobjekts.
+- **Offen, vom Operator noch nicht angenommen:** eine inhaltliche Ergänzung in `SPEC-679` Nr. 4 a) und e). Lebt kein
+  Bedarf ohne `protective` mehr, behält die Ressource Typ und Kennung der Quellobjekte allein der Bedarfe, mit denen der
+  letzte solche entfiel; gab es nie einen, die der letzten entfallenen Schutzmaßnahme. Sind sie gelöscht, gilt e), auch
+  wenn eine Schutzmaßnahme erst danach endet. Der angenommene Entwurf ließ offen, wie das Löschen nach
+  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Angaben eines schon vorher
+  entfallenen Bedarfs findet. `PRV-CT-156` prüft das; rot wird er mit jeder dieser Mutationen: Die Ressource behält das
+  Quellobjekt nicht, solange allein m lebt. Nach dem Entfall von e und m behält die Ressource das Quellobjekt von m
+  statt das von e. Endet m mit `ABSENT` erst nach dem Löschen des Quellobjekts von e, bleibt die Ressource bestehen.
 
 **SPEC-675 Nr. 1,** im Absatz zu `partField`, statt „Ein Sollzustand mit Anwesenheit nennt mindestens einen Teil.“:
 
