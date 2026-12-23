@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Nach einem Bestandslauf liest die Fachdomäne einzeln, welche Objekte im Ziel die Bibliothek nicht führt und ob
 sie nachweislich ihre eigenen sind; ein nachweislich eigenes kann sie mit ausdrücklicher Freigabe löschen lassen.
 
-**Herkunft:** einer von vierundzwanzig Teilen des bisherigen
+**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Nennen und Löschen liegen zusammen,
 weil der Befund der Liste das Löschen trägt; das Löschen braucht `releaseRemoval` aus
 [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md). Der Operator hat Schnitte als

@@ -29,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 bestätigen zwei berechtigte Personen sein Fehlen. Danach zählt das nächste Lesen; taucht das Objekt wieder auf, gilt die
 Bestätigung nicht mehr.
 
-**Herkunft:** einer von vierundzwanzig Teilen des bisherigen
+**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) angelegt. Er liegt nach slice-656 und slice-657,
 weil er die Lesesicht erweitert und den Wechsel des Zugangs braucht; Umbenennungsbefund und Versionswechsel kommen aus

@@ -30,7 +30,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 was unbekannt ist, warum das Ziel ablehnte und wann es wieder gefragt werden darf. Ein Feld, das das Ziel nicht zeigt,
 wird nicht freigegeben.
 
-**Herkunft:** einer von vierundzwanzig Teilen des bisherigen
+**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) angelegt. Die Typen legt slice-541 an.
 Das Verhalten steht hier, weil slice-541 schon zu groß war und die Tabelle der Ausgänge die Klassifikation (slice-673)
@@ -53,6 +53,8 @@ Bau.
 - `DELETE` ohne `PROCEED` neben einer Ablösung — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - `PRV-CT-146`, `TGT-CT-13`, `TGT-CT-14` und der Keycloak-Connector —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
+- Wartezeit nach Dauer, `waitingSince` und Meldung bei `STOPPED` ohne `STOP` —
+  [slice-688](slice-688-warten-auf-ein-belegtes-ziel.md).
 - `AttemptValues` und behaltener Wert — [slice-669](slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md).
 
 ## 2. Definition of Done
@@ -128,6 +130,7 @@ Connector-Vertrag am Fake-Connector in `make contract-test`. „Ohne“ und „m
 | X-1 `APPLIED` | B, `PRV-CT-144` | Ohne: gelesen, kein Zähler steigt, kein Eintrag in `calls`; fehlt das zu entziehende Mitglied unter gleichem Zugang, `VERIFIED`. Mit: gelesen, ein Versuch. Wechsel des Zugangs: slice-657 | `APPLIED` ohne `PROCEED` zählt einen Versuch; `APPLIED` gilt ohne Lesen als `VERIFIED` |
 | X-2 `STOPPED` nach `STOP` | B, `PRV-CT-144` | Zwischen beiden Aufrufen eine neue Sollversion: Der zweite ist nicht gesendet, der Auftrag `DISCARDED`, kein offener Aufruf. War der erste unbekannt: `calls` behält ihn. `STOP` schon beim ersten: kein Versuch | Zweites `beforeWrite` prüft Nr. 2 nicht; `STOPPED` ohne `PROCEED` zählt einen Versuch; Verwerfen leert `calls` trotz unbekannten Ausgangs |
 | X-3 `STOPPED` ohne `STOP` | B, `PRV-CT-144` | Ohne: `RETRYABLE`, kein Zähler. Mit: `RECONCILING`, ein Versuch | Ohne `PROCEED` steigt `readRetries`; mit `PROCEED` folgt kein Lesen |
+| Belegtes Ziel bis slice-688 | B, Übergangsfall ohne Kennung | `STOPPED` ohne `STOP` mit Grund, länger als 300 s: wie X-3 ohne `PROCEED`, `waitingSince` leer, keine Meldung. In slice-688 ersetzen BZ-1 und BZ-3 den Fall | Zähler steigt; Auftrag endet in `QUARANTINED` |
 | X-4 `ALREADY_PRESENT` | B, `PRV-CT-144` | Ohne und mit: gelesen und klassifiziert; Ziel gleich Soll und eigenes Objekt: `VERIFIED`, sonst `RECONCILING`. Ein früherer offener Aufruf bleibt in `calls`, `outcomeUnknown` bleibt wahr | `ALREADY_PRESENT` klärt einen früheren offenen Aufruf; es gilt ohne Lesen als Erfolg |
 | X-5 Fremdes Objekt | B, `PRV-CT-144` | Anlage trifft ein fremdes Objekt: kein Eigentum, `OWNERSHIP_MISSING`, Objekt unverändert | `ALREADY_PRESENT` setzt Eigentum |
 | X-6 `RETRYABLE` und `REJECTED` | B, `PRV-CT-144` | `RETRYABLE` ohne: `readRetries` plus eins; mit: allein `attempts`. `REJECTED` ohne: kein Versuch; mit: ein Versuch; Zustand je nach `SPEC-677` Nr. 2 e) und Nr. 4. `RETRYABLE` mit `CONNECTOR_CONFIGURATION_INVALID`: slice-663 | `REJECTED` ohne `PROCEED` zählt einen Versuch; `RETRYABLE` mit `PROCEED` erhöht auch `readRetries` |

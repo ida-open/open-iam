@@ -31,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne entzieht mit einer Schutzmaßnahme genau das, was sie nennt, auch gegen widersprechende
 Bedarfe, und verlangt mit einem Bedarf, dass eine Ressource deaktiviert ist.
 
-**Herkunft:** einer von vierundzwanzig Teilen des bisherigen
+**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 aus
 [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) abgetrennt: Mit den Formen aus
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) trüge er Klassifikation, Beleg und
@@ -173,6 +173,7 @@ Die Klasse führt `DISABLE` und `ENABLE`, wo nichts anderes steht; e ist ein Bed
 | M-11 Allein m ohne Beleg | B, `PRV-CT-156` | e entfällt ohne Beleg: nicht als verwaist gemeldet, keine Behandlung; ein vorher belegter Entzug von m läuft | Ohne Beleg gilt die Ressource als verwaist; der belegte Entzug hält an |
 | M-12 Lesen ohne `active` | B, `PRV-CT-156` | Klasse mit `DISABLE`, `read` liefert `FOUND` ohne `active`: wie `UNREADABLE` mit `CONNECTOR_PERMANENT_FAILURE`, kein Schreibaufruf. In `list`: slice-671 (V-20) | Fehlendes `active` gilt als aktiv; es gilt als inaktiv |
 | Maßnahme unter der Schreibsperre bis slice-674 | B, Übergangsfall ohne Kennung | Unbekannter Ausgang eines früheren Aufrufs, danach eine vorrangige Schutzmaßnahme: kein Schreibaufruf, `PROTECTIVE_MEASURE_BLOCKED` gemeldet, die Maßnahme bleibt offen. In slice-674 ersetzt Z-03 den Fall | Maßnahme schreibt unter der Sperre; Meldung fehlt |
+| Schutzmaßnahme in Quarantäne bis slice-688 | B, Übergangsfall ohne Kennung | `REJECTED` an einer Schutzmaßnahme: `QUARANTINED`, noch keine Meldung `PROTECTIVE_MEASURE_BLOCKED`. In slice-688 ersetzt BZ-13 den Fall | Auftrag endet nicht in `QUARANTINED` |
 
 **Zustandsraum (vorläufig):**
 
