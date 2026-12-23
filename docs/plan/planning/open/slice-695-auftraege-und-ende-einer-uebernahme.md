@@ -60,7 +60,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Aufnahme und Abschluss:** Eine Absicht, je Art ein Auftrag, Reihenfolge und gemeinsames `ADOPTED`; EA-1 bis
-      EA-16 und EA-30 sind grün, ihre Mutationen rot.
+      EA-16 und EA-30 bis EA-32 sind grün, ihre Mutationen rot.
 - [ ] **Ende ohne Übernahme:** Abbruch, Meldung, Stand des Objekts und neue Ableitung; EA-17 bis EA-29 sind grün, ihre
       Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, dass Entzüge zuerst wirken und nach einem Abbruch bestehen
@@ -128,7 +128,9 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | EA-3 Teilweise | B, `PRV-CT-177` | Entzug `VERIFIED`, b in `QUARANTINED` und, eigener Lauf, unter der Restore-Sperre in `HELD`: kein `ADOPTED`, Absicht offen, `adopt` `WRITE_LOCKED`, kein Marker | `QUARANTINED` beendet die Absicht; `HELD` beendet sie; Marker vor dem erweiternden |
 | EA-4 Soll erreicht | B, `PRV-CT-177` | Ein neutraler Auftrag ohne Operation liest, kein Schreibaufruf, `ADOPTED` | Ohne Änderung entsteht kein Auftrag |
 | EA-5 Erneut | B, `PRV-CT-177` | Der Test fügt a nach dem Entzug wieder hinzu: ein zweiter einschränkender Auftrag, `ADOPTED` erst danach. Eigener Lauf: Der Test entfernt b nach dem Hinzufügen, bevor der Marker-Auftrag liest: ein zweiter erweiternder Auftrag, `ADOPTED` erst danach | Zur selben Art entsteht kein weiterer Auftrag; `ADOPTED` trotz a; ein weiterer Auftrag entsteht allein für einen Entzug |
-| EA-30 Vorhandenes Mitglied | B, `PRV-CT-177` | Das Objekt trägt auch m, und die Freigabe weist m als bleibend aus. Der Test entfernt m, nachdem b `VERIFIED` ist und bevor der Marker-Auftrag liest: Ein weiterer erweiternder Auftrag fügt m hinzu, ohne Vorlage an den `DriftHandler` und ohne neue Freigabe; Marker und `ADOPTED` erst danach. Eigener Lauf: Der Test fügt y hinzu, das die Freigabe nicht ausweist, Antwort `REPORT_ONLY`: Kein Aufruf entfernt y | Ein fehlendes, als bleibend ausgewiesenes Mitglied gilt als Abweichung oder wird nicht wieder hinzugefügt; die Übernahme entfernt ein nicht ausgewiesenes Mitglied |
+| EA-30 Vorhandenes Mitglied | B, `PRV-CT-177` | Das Objekt trägt auch m, und die Freigabe weist m als bleibend aus. Der Test entfernt m, nachdem b `VERIFIED` ist und bevor der Marker-Auftrag liest: Ein weiterer erweiternder Auftrag fügt m hinzu, ohne Vorlage an den `DriftHandler` und ohne neue Freigabe; Marker und `ADOPTED` erst danach | Ein fehlendes, als bleibend ausgewiesenes Mitglied gilt als Abweichung oder wird nicht wieder hinzugefügt |
+| EA-31 Nicht ausgewiesenes Mitglied | B, `PRV-CT-177` | Der Test fügt y hinzu, das die Freigabe nicht ausweist; je eigener Lauf mit der Antwort `REPORT_ONLY`, `RESTRICT` und `RESTORE`: Kein Aufruf und kein Auftrag entfernt y, `ADOPTED` folgt. Danach Bestandsaufnahme mit `RESTRICT`: ein Entzug von y | Die Übernahme entfernt ein nicht ausgewiesenes Mitglied; ein nicht ausgewiesenes Mitglied hindert `ADOPTED`; `RESTRICT` bzw. `RESTORE` legt während der Übernahme einen Auftrag an (je eine) |
+| EA-32 Geänderter Feldwert | B, `PRV-CT-177` | Der Test ändert während der Übernahme einen vorhandenen Feldwert, den die Freigabe ausweist: Die Übernahme setzt ihn wieder, ohne Vorlage an den `DriftHandler` | Ein geänderter ausgewiesener Feldwert gilt als Abweichung |
 | EA-6 Grenze | B, `PRV-CT-177` | Der Test fügt a nach jedem Entzug wieder hinzu, bevor der offene Auftrag liest: beim ersten und zweiten Mal je ein weiterer Auftrag und Entzug, beim dritten keiner. Der lesende geht mit `DRIFT_DETECTED` nach `QUARANTINED`, a bleibt, kein `ADOPTED`, Absicht offen; insgesamt drei Entzüge. Danach `DISCARD` und eine neue Übernahme, a kehrt einmal zurück: ein weiterer Auftrag, `ADOPTED`. Eigener Lauf mit Neustart nach dem zweiten Mal: gleich | Derselbe Inhalt erzeugt ohne Grenze weitere Aufträge; der Zähler beginnt nach einem Neustart von vorn; die Aufträge der Aufnahme zählen mit; der Zähler überdauert die Absicht |
 | EA-7 Grenze je Inhalt | B, Zusatz nach `SPEC-675` Nr. 5 d) (4) | a kehrt zweimal zurück, danach zeigt ein Lesen das ebenfalls zu entziehende c einmal wieder: Auch c erhält einen weiteren Auftrag, `ADOPTED` | Zähler gilt für die ganze Übernahme |
 | EA-8 Weiterer Auftrag abgewiesen | B, Zusatz nach `SPEC-675` Nr. 5 d) (4) | a kehrt zurück, die Fachdomäne weist den weiteren Auftrag ab: Der lesende geht mit `ACCESS_DENIED` nach `QUARANTINED`, kein Auftrag der Übernahme sendet mehr | Die übrigen Aufträge senden weiter |
@@ -173,7 +175,9 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | (3) Marker im Auftrag der Art seines Felds; neutral nach dem erweiternden; im gemischten zuletzt | EA-10; EA-1, EA-3; EA-9 |
 | (3) Ausnahme bei einer erweiternden Entfernung | [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) |
 | (4) Bis `ADOPTED` bleibt zu entfernen und hinzuzufügen, was die Freigabe ausweist und die Übernahme umfasst | EA-5 |
-| (4) Ausgewiesenes, schon vorhandenes Mitglied wird wieder hinzugefügt; ein nicht ausgewiesenes bleibt | EA-30 |
+| (4) Ausgewiesenes, das seither fehlt oder ersetzt ist, stellt die Übernahme wieder her | EA-30, EA-32 |
+| (4) Nicht ausgewiesenes hindert `ADOPTED` nicht und bleibt; jede Antwort wirkt wie `REPORT_ONLY`; danach neue Vorlage (auch `SPEC-679` Nr. 1) | EA-31 |
+| (4) Inhalt, dessen Abwesenheit eine lebende Schutzmaßnahme verlangt: weiter `SPEC-677` Nr. 7 f) | [slice-675](slice-675-schutzmassnahme-und-deaktivierender-bedarf.md) |
 | (4) Je Art höchstens ein offener; weiterer Auftrag | EA-5 |
 | (4) Weiterer abgewiesen: keiner sendet, `ACCESS_DENIED` | EA-8 |
 | (4) Zum dritten Mal: `DRIFT_DETECTED`; Aufträge nach (1) zählen nicht; je Inhalt | EA-6; EA-6; EA-7 |
@@ -203,7 +207,7 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | `SPEC-679` Nr. 3: Angabe zum Ende, ihre Entstehung und ihr Ende; Zähler je Inhalt | EA-24, EA-23, EA-25; EA-6, EA-7 |
 | `SPEC-679` Nr. 4 a): stabile Kennung in der Übernahmeabsicht bis zu deren Ende | EA-22; Ende der Ressource [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md) (L-25) |
 | `SPEC-681`: `ORDER_SUPERSEDED`, `WRITE_LOCKED` | EA-13, EA-17; EA-3, EA-14 |
-| Fitness Function [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md): `PRV-CT-177` und `PRV-CT-178` in `make contract-test` | EA-1 bis EA-6, EA-9, EA-11 bis EA-15, EA-17 bis EA-20, EA-26 und EA-30, der Lauf liest den Bericht aus `make test`; Teilfälle nach §1 in den dort genannten Slices |
+| Fitness Function [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md): `PRV-CT-177` und `PRV-CT-178` in `make contract-test` | EA-1 bis EA-6, EA-9, EA-11 bis EA-15, EA-17 bis EA-20, EA-26 und EA-30 bis EA-32, der Lauf liest den Bericht aus `make test`; Teilfälle nach §1 in den dort genannten Slices |
 
 **Zustandsraum (vorläufig):**
 
@@ -215,14 +219,14 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | Freigabe | deckt alles · deckt einen Auftrag nicht · deckt einen geschuldeten Entzug nicht · entzogen |
 | Fachdomäne | ohne · mit `RestoreHold` |
 | Erweiterungssperre | besteht nicht · besteht · endet nach der Übernahme |
-| Ziel nach einem Aufruf | wie geschrieben · Inhalt kehrt ein-, zwei-, dreimal zurück · ersetzt · trägt das eigene Merkmal |
+| Ziel nach einem Aufruf | wie geschrieben · Inhalt kehrt ein-, zwei-, dreimal zurück · ausgewiesener Inhalt fehlt · ist geändert · nicht ausgewiesener kommt hinzu · ersetzt · trägt das eigene Merkmal |
 | Ende | `ADOPTED` · verworfen · Freigabe entzogen · neue Sollversion · Quellobjekt gelöscht |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat EA-1 bis EA-30 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat EA-1 bis EA-32 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
