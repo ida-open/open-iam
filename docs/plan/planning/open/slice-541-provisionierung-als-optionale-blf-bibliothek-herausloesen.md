@@ -42,7 +42,8 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 [ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md),
 [ADR-0200](../../adr/0200-uebernahme-beendet-die-loeschfreigabe.md) und
 [ADR-0205](../../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md),
-[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md)
+[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md),
+[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md)
 
 **Berührte Spec-Stellen:** `SPEC-674` bis `SPEC-679`, `SPEC-681`, `SPEC-682` · `SPEC-119` Nr. 3 · `SPEC-279` Nr. 2 b) ·
 `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-446` Nr. 7 d) · `SPEC-486` · `SPEC-532` · `ARC-005`, `ARC-043`, `ARC-222`,
@@ -205,7 +206,7 @@ nach.
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/DesiredStateRecorderImpl.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Erfassung, Zusammenführung, Stand je Inhalt |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ResourceOwnership.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Stabile Kennung und lokaler Beleg der eigenen Anlage |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/adapter/driving/DomainProvisioningWorker.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Schleife über `BackgroundWorkPort` (`SPEC-279` Nr. 2 b), `SPEC-674` Nr. 2) |
-| `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | neu | Bindung, Bedarf, Ressource, Auftrag, Sperren |
+| `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | neu | Bindung, Bedarf, Ressource, Auftrag mit der Spalte zu `adoption`, Sperren |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Work.kt` | update | Arbeit `DOMAIN_PROVISIONING_ORDER` (`SPEC-486`) |
 | `blf/ports/blf-api/`, `blf/core/blf-engine/` | update | `InitializationParticipant.checkBindings` mit `BindingFinding`, darin `overlaps` mit `BindingKey`, und ihr Aufruf (`SPEC-428` Nr. 1 und Nr. 3 e)) |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `PRV-CT-01`, `PRV-CT-02` (Anlage), `PRV-CT-03`, `PRV-CT-05`, `PRV-CT-11` bis `PRV-CT-14`, `PRV-CT-16`, `PRV-CT-18`, `PRV-CT-20` bis `PRV-CT-24`, `PRV-CT-26`, `PRV-CT-28` bis `PRV-CT-31`, `PRV-CT-33`, `PRV-CT-34`, `PRV-CT-37` bis `PRV-CT-39`, `PRV-CT-98` bis `PRV-CT-100`, `PRV-CT-103`, `PRV-CT-114`, `PRV-CT-141`, je mit den Teilfällen der Zellen unten; `PRV-CT-20` ohne die Teile über Mandanten (slice-667) und gegen ein Ziel von `iam` (slice-660, U-7), `PRV-CT-34` ohne die Trennung nach Teilen und `PRV-CT-37` ohne die Konfiguration (slice-663); dazu die Übergangsfälle; der Nachweis für `CREATE` als Zusatz nach `SPEC-678` Nr. 1 |
@@ -232,11 +233,12 @@ und `fields` im Deskriptor, `DesiredState` mit `DISABLED`, `absentEntries` und `
 `ConnectorClass`, `initialSecretClasses` in `TargetBinding`, `targetIdentity` in `WriteOperation` und an `adopt`,
 `releaseOwnership` mit `OWNERSHIP_RELEASE`, `unprovenOperations` mit `ClassOperations` und leerbare `connectorId` und
 `connectorVersion` in `TargetBinding`, `confirmAbsence` mit `ABSENCE_CONFIRM`, `reasonCode` und `retryAfter` an
-`STOPPED`, `waitingSince` und `lockId` am Auftrag, `ConnectorAdmission` mit `AdmissionRequest`, `Admission` und
-`AdmissionBinding`, `DeferredConnector`, `confirmedState` in `WriteOperation` mit `ConfirmedState` und `ContentState`.
-Eine Angabe, die angenommen und nicht beachtet würde, ist abgewiesen; je Angabe
-steht unten ein Übergangsfall. Vor slice-658 schließt kein Slice, der einen Connector unmittelbar gegen
-`TargetConnector` baut. Was ein späterer Teil ergänzt:
+`STOPPED`, `adoption`, `waitingSince` und `lockId` am Auftrag, `ConnectorAdmission` mit `AdmissionRequest`, `Admission`
+und `AdmissionBinding`, `DeferredConnector`, `confirmedState` in `WriteOperation` mit `ConfirmedState` und
+`ContentState`. Eine Angabe, die angenommen und nicht beachtet würde, ist abgewiesen; je Angabe steht unten ein
+Übergangsfall. `adoption` schreibt allein die Bibliothek: Hier ist es an jedem Auftrag falsch, wahr wird es mit
+slice-695. Vor slice-658 schließt kein Slice, der einen Connector unmittelbar gegen `TargetConnector` baut. Was ein
+späterer Teil ergänzt:
 
 | Slice | Ergänzt | Warum nicht hier |
 |---|---|---|
@@ -277,6 +279,7 @@ Zelle; er ersetzt den Fall.
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | Klassifikation bis slice-673 | B, Übergangsfall ohne Kennung | Je eigener Lauf: (1) Ein Bedarf entfällt ganz: Sein Inhalt bleibt im Ziel, kein Auftrag entfernt ihn, der Befund ist gemeldet, und noch nicht Gesendetes davon wird nicht gesendet. (2) `adopt`: `OPERATION_NOT_RELEASED`, auditiert, nichts gespeichert. (3) Der Vorab-Abgleich zeigt weder das eigene Objekt noch belegte Abwesenheit: `QUARANTINED` ohne Schreibaufruf | (1) Entfernung gesendet; Meldung fehlt. (2) angenommen. (3) Nicht lesbar gilt als abwesend: `CREATE` |
+| Kennzeichen am Auftrag bis slice-695 | B, Übergangsfall ohne Kennung | Jeder gespeicherte und jeder an `OrderStore.create` übergebene Auftrag trägt `adoption` falsch. In slice-695 ersetzt EA-37 den Fall für Aufträge einer Übernahme | Spalte fehlt oder ist leer; `adoption` ist wahr |
 | Stabile Kennung bis slice-681 | B, Übergangsfall ohne Kennung | Klasse mit `identityField`, Umsetzung mit `PTC-CT-22` und ohne `PTC-CT-23` und `PTC-CT-24`: Anlage und Änderung laufen, `targetIdentity` ist in jeder `WriteOperation` leer | `CREATE` läuft auch ohne `PTC-CT-22`; eine nicht verglichene Kennung steht in `targetIdentity` |
 | Beleg aufgeben bis slice-682 | B, Übergangsfall ohne Kennung | `releaseOwnership` mit und ohne `OWNERSHIP_RELEASE`: ohne Berechtigung `ACCESS_DENIED`, sonst `OPERATION_NOT_RELEASED`, je auditiert; Beleg und Aufträge unverändert | Aufruf angenommen; Audit-Ereignis fehlt |
 | Anfangsgeheimnis bis slice-683 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Vorlage mit einer Klasse, deren Umsetzung `initialSecret` angibt; Vorlage, in der der Aufrufer `initialSecretClasses` füllt: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert. Bei jeder anderen Bindung ist die Liste leer | Klasse angenommen: `CREATE` erzeugt einen Wert, den die Freigabe nicht nannte; Liste des Aufrufers übernommen |
@@ -434,14 +437,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
   [slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegen in `done/`.
 - Der Signaturstand steht fest: Über jede vorgelegte ADR, die einen Typ von `blf-provisioning-api` ändert, ist
   entschieden. Nimmt der Operator eine an, steht ihr Text gegengelesen in der Spezifikation, und §3 führt den Teil
-  dieses Slice. Offen ist am 2026-12-23
-  [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (`Proposed`): ein Feld `adoption` an
-  `ProvisioningOrder`.
-- Der Text von [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) und
+  dieses Slice. Am 2026-12-23 ist keine offen.
+- Der Text von [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md),
+  [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) und
   [ADR-0207](../../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md) steht gegengelesen in der Spezifikation
-  (Berichte [ADR-0206](../../../reviews/2026-12-23-uebernahme-adr-0206-review.md) und
-  [ADR-0207](../../../reviews/2026-12-23-adr-0207-zielbindung-mit-rest-stilllegen-review.md)). Beide ändern keinen Typ
-  dieses Slice.
+  (Berichte [ADR-0206](../../../reviews/2026-12-23-uebernahme-adr-0206-review.md),
+  [ADR-0209](../../../reviews/2026-12-23-adr-0209-verbotener-inhalt-waehrend-einer-uebernahme-review.md) und
+  [ADR-0207](../../../reviews/2026-12-23-adr-0207-zielbindung-mit-rest-stilllegen-review.md)).
+  [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) ergänzt `ProvisioningOrder.adoption`, die
+  beiden anderen ändern keinen Typ dieses Slice.
 - Der Operator hat den Bau dieses Slice freigegeben; die Freigabe der Schnitte ist das nicht.
 
 **Bindung nach außen:** in `done/`, bevor

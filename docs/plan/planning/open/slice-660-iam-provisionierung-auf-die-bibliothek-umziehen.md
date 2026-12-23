@@ -37,7 +37,8 @@ ausgenommen),
 [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) (`iam` bleibt ausgenommen),
 [ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) und
 [ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md) (`iam` bleibt ausgenommen),
-[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) (`iam` unverändert)
+[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) und
+[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (`iam` unverändert)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 3 · `SPEC-676` Nr.
 1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f) · `SPEC-680` Nr. 4 · `SPEC-119` Nr. 3 · `SPEC-082`, `SPEC-202` Nr. 6,
@@ -282,7 +283,7 @@ Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzan
 | U-67 Beleg aufgeben und Fehlen bestätigen | I, `PRV-CT-165`, `PRV-CT-172` | `releaseOwnership` und `confirmAbsence` für eine Ressource von `iam`: je `ACCESS_DENIED`, auditiert, Beleg unverändert, kein Zielzugriff | Die `ProvisioningAuthority` von `iam` erlaubt `OWNERSHIP_RELEASE`; sie erlaubt `ABSENCE_CONFIRM` |
 | U-68 Andere Version des Connectors | I, `PRV-CT-168`, `PRV-CT-169` | Nach dem Wechsel mit der Komposition des Betreibers erfüllt `ABSENT` den Entzug; für ein nicht gezeigtes Mitglied kein Aufruf | Regel für die ganze Ressource gilt auch für `iam`; Regel für nicht gezeigten Inhalt gilt auch für `iam` |
 | U-69 Belegtes Ziel und Zulassung | I, `PRV-CT-200`, `PRV-CT-182` | `STOPPED` ohne `STOP` länger als die Höchstwartezeit: wie bisher, `waitingSince` leer, keine Meldung, beide Angaben des Ergebnisses leer. Eine `AdmissionBinding` für `iam`: `PORT_NOT_CONFIGURED`; `lockId` ist an jedem Auftrag leer | Regel zum Warten gilt auch für `iam`; Vertrag für `iam` angenommen |
-| U-70 Übernahme von `iam` | I, `PRV-CT-177` | Individuelle Übernahme mit Entzug und Erweiterung: ein Auftrag je Paar wie bisher, kein `ADOPTION_INCOMPLETE` oder `ADOPTION_ABANDONED`, die Angabe zum Ende ist leer | Regel zu den Aufträgen einer Übernahme gilt auch für `iam` |
+| U-70 Übernahme von `iam` | I, `PRV-CT-177`, `PRV-CT-179` | Individuelle Übernahme mit Entzug und Erweiterung: ein Auftrag je Paar wie bisher, kein `ADOPTION_INCOMPLETE` oder `ADOPTION_ABANDONED`, die Angabe zum Ende ist leer. Jeder Auftrag, auch der einer Übernahme, trägt `adoption` falsch. Kommt währenddessen ein Inhalt hinzu, dessen Abwesenheit eine Schutzmaßnahme verlangt, gilt der bisherige Weg | Regel zu den Aufträgen einer Übernahme gilt auch für `iam`; `adoption` ist bei `iam` wahr; der Entzug wartet auf das Ende der Übernahme |
 
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
