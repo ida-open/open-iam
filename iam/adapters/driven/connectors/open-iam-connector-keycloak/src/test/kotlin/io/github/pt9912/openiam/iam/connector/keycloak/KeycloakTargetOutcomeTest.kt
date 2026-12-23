@@ -323,7 +323,8 @@ class KeycloakTargetOutcomeTest : TargetKindsBase() {
         assertFailure(ErrorClass.RETRYABLE, 40, revokedWith(429, oversize), "429")
         val refused = revokedWith(403, oversize)
         assertEquals("INSUFFICIENT_RIGHTS", refused.failure!!.reasonCode)
-        assertEquals(listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS", realmEditor)), refused.rejectedRevocations)
+        val rejected = RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS", realmEditor)
+        assertEquals(listOf(rejected), refused.rejectedRevocations)
         for (text in listOf(oversize, "kein JSON")) {
             val accepted = revokedWith(200, text)
             assertEquals(Outcome.ACCEPTED to null, accepted.outcome to accepted.failure, text.take(9))
@@ -352,7 +353,8 @@ class KeycloakTargetOutcomeTest : TargetKindsBase() {
     }
 
     /**
-     * Die Kennung des angelegten Kontos steht im Header `Location`; ein Text über 4 MiB oder ohne JSON ändert daran nichts.
+     * Die Kennung des angelegten Kontos steht im Header `Location`; ein Text über 4 MiB oder ohne JSON ändert
+     * daran nichts.
      *
      * @spec SPEC-135 Klasse nach dem Status
      */
@@ -360,18 +362,20 @@ class KeycloakTargetOutcomeTest : TargetKindsBase() {
     fun `die Anlage liefert die Kennung auch bei zu langem oder unlesbarem Text`() {
         for (text in listOf(oversize, "kein JSON")) {
             answer("POST /admin/realms/ziel/users", 201, text)
-            answer("GET /admin/realms/ziel/users/u-neu", 200, """{"id":"u-neu","username":"ada@example.org","enabled":true}""")
+            val account = """{"id":"u-neu","username":"ada@example.org","enabled":true}"""
+            answer("GET /admin/realms/ziel/users/u-neu", 200, account)
             answer("GET /admin/realms/ziel/users/u-neu/role-mappings/realm", 200, "[]")
 
             val created = connector.apply(command(obj(roles = emptyList())), Session())
 
-            assertEquals(Triple(Outcome.ACCEPTED, "u-neu", null), Triple(created.outcome, created.externalId, created.failure))
+            assertEquals(Outcome.ACCEPTED to null, created.outcome to created.failure)
+            assertEquals("u-neu", created.externalId)
         }
     }
 
     /**
-     * Lesen und Anmeldung: 503 mit einem Text über 4 MiB ist vorübergehend; 200 mit einem solchen Text ist abgewiesen, der
-     * Connector liest ihn nicht.
+     * Lesen und Anmeldung: 503 mit einem Text über 4 MiB ist vorübergehend; 200 mit einem solchen Text ist abgewiesen,
+     * der Connector liest ihn nicht.
      *
      * @spec SPEC-135 Klasse nach dem Status
      */

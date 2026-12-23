@@ -101,7 +101,8 @@ internal object MemoryContracts {
 
     /**
      * Fälle von `provisioning-target` gegen das Double; [uniqueMatchKey] und [targetDerivedReasonCode] setzen die
-     * Fähigkeitskennzeichen des Aufbaus, mit [deactivatesLast] deaktiviert das Double nach den Entzügen, [wrap] legt eine Hülle um das Double und sieht dessen Ziel.
+     * Fähigkeitskennzeichen des Aufbaus, mit [deactivatesLast] deaktiviert das Double nach den Entzügen, [wrap] legt
+     * eine Hülle um das Double und sieht dessen Ziel.
      */
     fun target(
         defect: TargetDefect? = null,
@@ -114,7 +115,10 @@ internal object MemoryContracts {
         ProvisioningTargetContract.run(ADAPTER_ID) {
             val fixture = MemoryTargetFixture()
             ProvisioningTargetSubject(
-                wrap(MemoryProvisioningTarget(fixture, defect, reportsRejected, deactivatesLast = deactivatesLast), fixture),
+                wrap(
+                    MemoryProvisioningTarget(fixture, defect, reportsRejected, deactivatesLast = deactivatesLast),
+                    fixture,
+                ),
                 fixture,
                 targetRef(),
                 comparison(fixture, defect),

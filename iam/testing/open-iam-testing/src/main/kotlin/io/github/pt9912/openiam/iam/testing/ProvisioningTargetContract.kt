@@ -474,8 +474,8 @@ object ProvisioningTargetContract {
 
     /**
      * Vierter Fall: Der erste Entzug einer Zuordnung geht mit unbekanntem Ausgang aus, im eigenen Lauf vorübergehend,
-     * danach liefert `beforeWrite` `STOP`: `STOPPED`, kein weiterer schreibender Aufruf; `failure` nennt den unbekannten Ausgang, nach
-     * dem vorübergehenden Fehler steht dort keiner. Die Wiederholung sendet, was fehlt.
+     * danach liefert `beforeWrite` `STOP`: `STOPPED`, kein weiterer schreibender Aufruf; `failure` nennt den
+     * unbekannten Ausgang, nach dem vorübergehenden Fehler steht dort keiner. Die Wiederholung sendet, was fehlt.
      */
     private fun stopsAfterAnError(subject: ProvisioningTargetSubject) = with(subject) {
         for (fault in listOf(unknown, transient)) {
