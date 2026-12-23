@@ -33010,21 +33010,21 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      und der Freigabe der Restore-Sperre und außerdem in jedem Arbeitslauf, auch nach einem Neustart.
    - e) **Neue Umsetzung:** `approveBinding` löscht `confirmedAt`; eine gesetzte Sperre bleibt.
    - f) **Bei der Initialisierung:** In jedem `checkBindings` (SPEC-428 Nr. 1), auch ohne `RestoreNotice`, ruft die
-     Bibliothek nach der Prüfung nach SPEC-675 Nr. 3 b) für jede Bindung, die nicht `RETIRED` ist, `causeFor` der
-     Fachdomäne auf. Je Bindung sperrt sie in einer eigenen Transaktion nach dem Rechtezähler und dem Mandantensatz
-     (SPEC-386 Nr. 6) den Datensatz geteilt und fragt danach. Nennt die Fachdomäne eine Ursache, die nicht gesetzt ist,
-     nimmt sie die Schreibsperre und fügt die Ursache hinzu. `causeFor` liest ohne Sperre. Das Hinzufügen wirkt wie
-     `holdExtensions`, ohne Principal und ohne `ProvisioningAuthority`. Für eine neu gesetzte Ursache schreibt sie einen
-     Logeintrag der Stufe `WARN` mit `tenant_id`, Fachdomäne, `bindingId` und dem Code; ist sie schon gesetzt, bleiben
-     Zeitpunkt und `version`, und kein Ereignis entsteht. Ohne Ursache schreibt sie nicht und beendet auch keine
-     frühere. Wirft `causeFor` oder hat der Code nicht die Form nach a), setzt sie nach dem Zurückrollen in einer neuen
-     Transaktion die Ursache `INITIALIZATION_CHECK_FAILED` und schreibt einen Logeintrag der Stufe `WARN` mit
-     `tenant_id`, Fachdomäne und `bindingId`, ohne den Text der Ausnahme; die Initialisierung läuft weiter. Ein
-     `CONFLICT` ist kein solcher Fehler; die Bibliothek beginnt die Transaktion samt Abfrage neu (SPEC-441 Nr. 2 e)),
-     auch wenn `causeFor` ihn abgefangen hat. `UNAVAILABLE`, `OUTCOME_UNKNOWN` und erschöpfte Wiederholungen beenden die
-     Initialisierung nach SPEC-428 Nr. 4. Beendet wird jede dieser Ursachen allein mit `releaseExtensions`. Die
-     Fachdomäne gleicht vorher den Stand an, aus dem ihre Antwort folgt; sonst setzt die nächste Initialisierung die
-     Ursache erneut.
+     Bibliothek nach der Prüfung nach SPEC-675 Nr. 3 b) für jede Bindung, die nicht `RETIRED` ist und deren Mandant kein
+     `erasureStartedAt` trägt, `causeFor` der Fachdomäne auf. Je Bindung sperrt sie in einer eigenen Transaktion nach
+     dem Rechtezähler und dem Mandantensatz (SPEC-386 Nr. 6) den Datensatz geteilt und fragt danach. Nennt die
+     Fachdomäne eine Ursache, die nicht gesetzt ist, nimmt sie die Schreibsperre und fügt die Ursache hinzu. `causeFor`
+     liest ohne Sperre. Das Hinzufügen wirkt wie `holdExtensions`, ohne Principal und ohne `ProvisioningAuthority`. Für
+     eine neu gesetzte Ursache schreibt sie einen Logeintrag der Stufe `WARN` mit `tenant_id`, Fachdomäne, `bindingId`
+     und dem Code; ist sie schon gesetzt, bleiben Zeitpunkt und `version`, und kein Ereignis entsteht. Ohne Ursache
+     schreibt sie nicht und beendet auch keine frühere. Wirft `causeFor` oder hat der Code nicht die Form nach a), setzt
+     sie nach dem Zurückrollen in einer neuen Transaktion die Ursache `INITIALIZATION_CHECK_FAILED` und schreibt einen
+     Logeintrag der Stufe `WARN` mit `tenant_id`, Fachdomäne und `bindingId`, ohne den Text der Ausnahme; die
+     Initialisierung läuft weiter. Ein `CONFLICT` ist kein solcher Fehler; die Bibliothek beginnt die Transaktion samt
+     Abfrage neu (SPEC-441 Nr. 2 e)), auch wenn `causeFor` ihn abgefangen hat. `UNAVAILABLE`, `OUTCOME_UNKNOWN` und
+     erschöpfte Wiederholungen beenden die Initialisierung nach SPEC-428 Nr. 4. Beendet wird jede dieser Ursachen allein
+     mit `releaseExtensions`. Die Fachdomäne gleicht vorher den Stand an, aus dem ihre Antwort folgt; sonst setzt die
+     nächste Initialisierung die Ursache erneut.
 7. **Stand je Inhalt,** außer für `iam`: Inhalt ist die Anwesenheit der Ressource, bei einer Klasse mit `DISABLE` auch,
    dass sie aktiv ist, jedes verwaltete Mitglied, jeder Eintrag eines Felds mit `UNION` und der Wert jedes anderen
    verwalteten Felds. Aktiv zu sein ist verlangt, solange die Ressource anwesend sein soll und weder eine Behandlung
