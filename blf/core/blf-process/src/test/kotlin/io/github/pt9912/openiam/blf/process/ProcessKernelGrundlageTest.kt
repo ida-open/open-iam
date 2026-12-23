@@ -346,6 +346,41 @@ class ProcessKernelGrundlageTest {
     }
 
     /**
+     * Beginn der Wartezeit, Verbrauch eines Ereignisses und Ablauf der Frist lassen `originalState`, `ownWrites`,
+     * `startRevision` und `blockWaits` einer Instanz stehen.
+     *
+     * @spec SPEC-124
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `die Belegfelder ueberstehen Warten, Ereignis und Fristablauf`() {
+        val trigger = Events.objectChanged(UUID.randomUUID(), "awaits", "CREATED", "beleg", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, trigger) }
+        val ref = ref("awaits")
+        val id = ref.instanceId.toString()
+        val beleg = belegfelder()
+        rows[id] = Record(rows.getValue(id).fields + beleg)
+        fun check(step: String, status: String) {
+            val row = rows.getValue(id).fields
+            assertEquals(listOf(step, status), listOf(row["current_step"], row["status"]).map {
+                (it as TypedValue.Text).value
+            })
+            assertEquals(beleg, row.filterKeys { it in beleg })
+        }
+
+        kernel.advance(ref)
+        check("first", ProcessKernel.RUNNING)
+        val awaited = Events.objectChanged(UUID.randomUUID(), "identity", "UPDATED", "beleg", now.plusSeconds(1))
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, awaited) }
+        kernel.advance(ref)
+        check("second", ProcessKernel.RUNNING)
+        kernel.advance(ref)
+        now = now.plus(Duration.ofSeconds(301))
+        kernel.advance(ref)
+        check("second", ProcessKernel.FAILED)
+    }
+
+    /**
      * Nach einer abgelaufenen Lease setzt die neue Übernahme mit gespeicherter Entscheidungsgrundlage, Wegwechselzahl
      * und Rückwechseln fort; der Schritt hängt sein Ergebnis an und lässt sie unverändert.
      *
@@ -547,6 +582,51 @@ class ProcessKernelGrundlageTest {
         assertEquals(listOf(LockMode.EXCLUSIVE, LockMode.EXCLUSIVE), instanceLocks)
         assertNull(rows.getValue(id).fields["execution_pending"])
     }
+
+    /**
+     * Übernahme, Fehlversuch und Quittung eines Adapteraufrufs, die Vormerkung beim Start und die eines Abbruchs lassen
+     * `originalState`, `ownWrites`, `startRevision` und `blockWaits` stehen.
+     *
+     * @spec SPEC-124
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `die Belegfelder ueberstehen Vormerkung und Adapteraufruf`() {
+        var failing = true
+        val dispatching = kernel(object : ProcessExecution {
+            override fun wake(execution: ProcessExecutionRef) = check(!failing) { "eingespielt" }
+
+            override fun cancel(execution: ProcessExecutionRef) = Unit
+        })
+        val entry = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "beleg", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> dispatching.start(tx, tenant, entry) }
+        val id = rows.keys.single()
+        val beleg = belegfelder()
+        rows[id] = Record(rows.getValue(id).fields + beleg)
+        fun check(pending: String?) {
+            val row = rows.getValue(id).fields
+            assertEquals(pending?.let { TypedValue.Text(it) }, row["execution_pending"])
+            assertEquals(beleg, row.filterKeys { it in beleg })
+        }
+
+        dispatching.runDue(BackgroundWork.PROCESS_WAKE, WorkScope.Tenant(tenant))
+        check(ProcessDispatch.WAKE)
+        failing = false
+        now = now.plus(Duration.ofHours(1))
+        dispatching.runDue(BackgroundWork.PROCESS_WAKE, WorkScope.Tenant(tenant))
+        check(null)
+        dispatching.restoreExecutions()
+        check(ProcessDispatch.WAKE)
+        rows[id] = Record(rows.getValue(id).fields + ("status" to TypedValue.Text("ABORTED")))
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> dispatching.enqueueCancellation(tx, ref("d")) }
+        check(ProcessDispatch.CANCEL)
+    }
+
+    /** `original_state` und `own_writes` als leere Liste, `start_revision` 5 und `block_waits` 0. */
+    private fun belegfelder() = mapOf(
+        "original_state" to RecordValue.Json("[]"), "own_writes" to RecordValue.Json("[]"),
+        "start_revision" to TypedValue.Integer(5), "block_waits" to TypedValue.Integer(0),
+    )
 
     /**
      * Die Vormerkung beim Start sperrt den Rechtezähler geteilt und liest jede vorgemerkte Instanz vor dem Schreiben

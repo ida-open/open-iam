@@ -106,7 +106,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml` | update | Spalten `original_state`, `block_waits`, `start_revision` und `own_writes` ohne Vorgabewert |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`, `ProcessTransitions.kt` (gelesen, Änderung nur, soweit S9 sie verlangt); neue Datei für `OriginalState` und seine Textform | update / neu | Felder und Form, `decisionId` eines Regelresultats optional; die bisherigen JVM-Aufrufformen bleiben |
-| `ProcessInstancesTest.kt`, `StandwahlFixture.kt`, `ProcessInstanceQueryScenarioTest.kt`; neu `ProcessOriginalStateTest.kt`, `ProcessBelegfelderTest.kt` | update / neu | Zellen S1, S2 und S4 bis S9 |
+| `ProcessInstancesTest.kt`, `ProcessKernelGrundlageTest.kt`, `ProcessActivationTest.kt`, `StandwahlFixture.kt`, `ProcessInstanceQueryScenarioTest.kt`; neu `ProcessOriginalStateTest.kt`, `ProcessBelegfelderTest.kt` | update / neu | Zellen S1, S2 und S4 bis S9 |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/RecordStoreProbes.kt`; dazu `Defect.kt`, `MemoryRecordStore.kt`, `ContractViolationTest.kt` | update | Zellen S2 und S7 am Vertrag des Satzspeichers, je mit eingespielter Verletzung |
 | `NeutralesUpgradeIntegrationTest.kt`, `PostgresRecordMigrationIntegrationTest.kt` | update | Zellen S2, S3 und S7; Liste der Spalten, die am Bestand ohne Wert beginnen |
 | `DdlFixtureQuellen.kt`; neu `upgrade-vorher/module/process-original-state-upgrade-before.yaml` (die heutige Form von `blf-process.yaml`) und das Migrationspaar `process-original-state-upgrade/`; Kopie `referenzschema/module/blf-process.yaml` (alles unter `src/integration/fixtures/ddl/` der Persistenz) | update / neu | drittes Paar der Kette nach `process-waiting-upgrade` und `process-start-key-upgrade`; das zweite führt danach in den neuen Zwischenstand und bleibt im Ergebnis gleich |
@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | drittes Paar im Abschnitt „Prozesswartezeiten und Aufträge nachrüsten“: alle Prozesse anhalten, danach nur noch der neue Stand (`SPEC-454`) |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 14 Kotlin-Dateien, davon 9 Testdateien. **Gemeinsame Dateien:** `blf-process.yaml`,
+**Größe:** etwa 16 Kotlin-Dateien, davon 11 Testdateien. **Gemeinsame Dateien:** `blf-process.yaml`,
 `ProcessInstances.kt` und das DDL-Paar
 `referenzschema` mit
 [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
@@ -153,8 +153,8 @@ einmal vor dem Review, und §7 nennt Exit und Commit.
 | Zelle | Testklasse |
 |---|---|
 | S1, S6, S7, S8 (Unit) | neu `ProcessOriginalStateTest.kt`; S8 und JVM-Form von `ProcessInstance` in `ProcessInstancesTest.kt` |
-| S4, S9 (Unit) | neu `ProcessBelegfelderTest.kt` auf `StandwahlFixture.kt` (dort ein Handler für `UPDATE_OBJECT`) |
-| S5 | `ProcessInstanceQueryScenarioTest.kt` |
+| S4, S9 (Unit) | neu `ProcessBelegfelderTest.kt` auf `StandwahlFixture.kt` (dort ein Handler für `UPDATE_OBJECT`); S9 an Warten, Ereignis, Fristablauf, Vormerkung und Adapteraufruf in `ProcessKernelGrundlageTest.kt`, am Abbruch samt seinem Audit in `ProcessActivationTest.kt` |
+| S5 | Abfrage und Audit in `ProcessInstanceQueryScenarioTest.kt`; Audit der Standwahl, Log und Befehlskontext, aus dem ein Befehl seine Ereignisse bildet, in `ProcessBelegfelderTest.kt`. Trace und Metrik gibt `blf-process` nicht aus |
 | S2, S7 (Vertrag) | `PERS-CT-09` in `RecordStoreProbes.kt`: `json` und nullbares `biginteger` mit Wert, leer bzw. 0, ohne Wert; je eine eingespielte Verletzung in `Defect.kt`, `MemoryRecordStore.kt`, `ContractViolationTest.kt` |
 | S2, S3, S7, S9 (Integration) | `NeutralesUpgradeIntegrationTest.kt`; Spaltenliste und Katalog in `PostgresRecordMigrationIntegrationTest.kt` |
 

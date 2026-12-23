@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.RecordViolation
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TypedValue
 
 /**
  * `RecordStore` im Speicher über die Tabellen aus [declarations] (SPEC-446 Nr. 2): Primärschlüssel aus einer oder
@@ -76,9 +77,22 @@ class MemoryRecordStore private constructor(
         val foreign = defect == Defect.IGNORES_TENANT_READ ||
             (defect == Defect.RECORD_SINGLE_READS_OTHER_TENANT && declared.key.isEmpty())
         val own = tx.memory().get(stored) as Record?
-        if (!foreign || (own != null && defect != Defect.IGNORES_TENANT_READ)) return own
+        if (!foreign || (own != null && defect != Defect.IGNORES_TENANT_READ)) return own?.let { shown(declared, it) }
         return constraints.rows(tx, tenantId, declared.name, true).entries
             .firstOrNull { it.key.id == stored.id }?.value as Record?
+    }
+
+    /** [record], wie `get` ihn liefert; allein eine Verletzung an fehlenden, leeren und Null-Werten ändert ihn. */
+    private fun shown(table: RecordTable, record: Record): Record {
+        val (type, absent, present) = when (defect) {
+            Defect.RECORD_JSON_ABSENT_READS_EMPTY -> Triple(RecordColumnType.JSON, null, RecordValue.Json("[]"))
+            Defect.RECORD_JSON_EMPTY_READS_ABSENT -> Triple(RecordColumnType.JSON, RecordValue.Json("[]"), null)
+            Defect.RECORD_INTEGER_ABSENT_READS_ZERO -> Triple(RecordColumnType.BIGINTEGER, null, TypedValue.Integer(0))
+            Defect.RECORD_INTEGER_ZERO_READS_ABSENT -> Triple(RecordColumnType.BIGINTEGER, TypedValue.Integer(0), null)
+            else -> return record
+        }
+        val columns = table.columns.filterValues { it.type == type && !it.required }.keys
+        return Record(record.fields + columns.filter { record.fields[it] == absent }.associateWith { present })
     }
 
     override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {

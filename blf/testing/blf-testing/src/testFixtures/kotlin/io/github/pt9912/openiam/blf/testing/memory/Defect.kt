@@ -942,4 +942,16 @@ enum class Defect {
 
     /** Mit Schlüssel allein aus `tenant_id` liefert `get` ohne eigenen Satz den eines anderen Mandanten. */
     RECORD_SINGLE_READS_OTHER_TENANT,
+
+    /** `get` liest eine `json`-Spalte ohne Wert als leere Liste. */
+    RECORD_JSON_ABSENT_READS_EMPTY,
+
+    /** `get` liest eine leere Liste einer `json`-Spalte als fehlend. */
+    RECORD_JSON_EMPTY_READS_ABSENT,
+
+    /** `get` liest eine `biginteger`-Spalte ohne Wert als 0. */
+    RECORD_INTEGER_ABSENT_READS_ZERO,
+
+    /** `get` liest 0 einer `biginteger`-Spalte als fehlend. */
+    RECORD_INTEGER_ZERO_READS_ABSENT,
 }

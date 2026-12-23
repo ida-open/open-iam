@@ -67,6 +67,7 @@ import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.model.Step
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -85,7 +86,8 @@ import org.junit.jupiter.api.Test
  *
  * Die Definition [WEGE] verzweigt nach `t_cmd` bzw. `o_cmd`, je ein Befehl, danach ein Zeitgeberschritt; `o_cmd` nennt
  * als `identityId` stets [OTHER]. [WEGE_REGELN] setzt vor beide Befehle je einen Regelschritt aus [ZUSATZREGELN]; er
- * trifft stets zu und liest `role`. [ZWEI_BEFEHLE] führt nach dem Branch zwei Befehle nacheinander.
+ * trifft stets zu und liest `role`. [ZWEI_BEFEHLE] führt nach dem Branch zwei Befehle nacheinander. Beide
+ * Befehle in [WEGE_UPDATE] sind je ein `UPDATE_OBJECT` am auslösenden Objekt, der `label` aus `owner` schreibt.
  *
  * Der Satzspeicher ist ein eigener Fake von `RecordStore` und `UnitOfWork`, kein gebundenes Double: `find` kennt den
  * Index der Fälligkeit und den eindeutigen Index `blf_process_instance_start`. Eine Einfügung mit belegtem `start_key`
@@ -109,6 +111,7 @@ abstract class StandwahlFixture {
     protected val lockOrder = mutableListOf<String>()
     protected val versions = sortedMapOf<Long, ObjectVersionWithProvenance>()
     protected val prepared = mutableListOf<CauseSet>()
+    protected val contexts = mutableListOf<ProcessCommandContext>()
     protected val applied = mutableListOf<Map<String, ObjectValue>>()
     protected val executed = mutableListOf<Map<String, ObjectValue>>()
     protected val blocked = mutableSetOf<String>()
@@ -136,7 +139,7 @@ abstract class StandwahlFixture {
               "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
             "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
             "steps": $steps}]}""".toByteArray(),
-            ProcessDeclarations.of(listOf(Handler(), Handler(END_ASSIGNMENT))),
+            ProcessDeclarations.of(listOf(Handler(), Handler(END_ASSIGNMENT), Handler(UPDATE_OBJECT))),
         )
     }
     protected val stand by lazy { RuleStand("p", "1", read.digest, 1) }
@@ -225,7 +228,10 @@ abstract class StandwahlFixture {
     /** Der Handler der Art [type] bereitet vor, ohne zu schreiben; `apply` und `execute` halten die Felder fest. */
     protected inner class Handler(type: String = "ASSIGN_ROLE") : ProcessCandidateCommandHandler {
         override val commandType = type
-        override val fields = listOf(
+        override val fields = if (type == UPDATE_OBJECT) listOf(
+            FieldDeclaration("typeId", AttributeType.TEXT, required = true),
+            FieldDeclaration("objectId", AttributeType.UUID, required = true),
+        ) else listOf(
             FieldDeclaration("identityId", AttributeType.UUID, required = true),
             FieldDeclaration("roleId", AttributeType.UUID, required = true),
         )
@@ -242,7 +248,9 @@ abstract class StandwahlFixture {
             fieldProvenance: List<ProcessFieldProvenance>,
         ): PreparedProcessCommand {
             prepared += context.causes
-            val identity = UUID.fromString((fields.getValue("identityId") as TypedValue.Text).value)
+            contexts += context
+            val named = if (commandType == UPDATE_OBJECT) "objectId" else "identityId"
+            val identity = UUID.fromString((fields.getValue(named) as TypedValue.Text).value)
             if (context.causes.actors.any { it.identityId == identity || it.principalId in blocked }) {
                 throw CommandRejected("OWN_ADVANTAGE_REJECTED")
             }
@@ -291,7 +299,10 @@ abstract class StandwahlFixture {
         } else {
             CandidateStepInputs(
                 StepInputs(null, null, fieldsOf(instance, step.stepId)),
-                fieldDependencies = mapOf(
+                fieldDependencies = if (isUpdate(step.stepId)) mapOf(
+                    "typeId" to CandidateDependencies(emptyList()), "objectId" to CandidateDependencies(emptyList()),
+                    "properties.label" to CandidateDependencies(listOf(read("owner"))),
+                ) else mapOf(
                     "identityId" to CandidateDependencies(listOf(read("owner"))),
                     "roleId" to CandidateDependencies(listOf(read("role"))),
                 ),
@@ -300,7 +311,16 @@ abstract class StandwahlFixture {
     }) { ref, _ -> candidateReads(ref, candidateVersion) }
 
     /** Felder eines Befehls; `o_cmd` nennt als `identityId` stets [OTHER]. */
-    protected fun fieldsOf(instance: ObjectInstance, stepId: String): Map<String, ObjectValue> = mapOf(
+    protected fun fieldsOf(instance: ObjectInstance, stepId: String): Map<String, ObjectValue> =
+        if (isUpdate(stepId)) mapOf(
+            "typeId" to TypedValue.Text("identity"), "objectId" to TypedValue.Text(instance.id.toString()),
+            "properties.label" to (instance.properties["owner"] ?: TypedValue.Text("ohne")),
+        ) else assignmentOf(instance, stepId)
+
+    private fun isUpdate(stepId: String) =
+        (read.content.processes.single().step(stepId) as? Step.ApplyCommand)?.commandType == UPDATE_OBJECT
+
+    private fun assignmentOf(instance: ObjectInstance, stepId: String): Map<String, ObjectValue> = mapOf(
         "identityId" to TypedValue.Text(
             if (stepId == "o_cmd") OTHER.toString()
             else (instance.properties["owner"] as? TypedValue.Text)?.value ?: instance.id.toString(),
@@ -353,7 +373,7 @@ abstract class StandwahlFixture {
                 else -> StepInputs(null, null, fieldsOf(latest(), step.stepId))
             }
         }) { ref -> subjectReads(read.content.stepOf(ref)) },
-        handlers = listOf(Handler(), Handler(END_ASSIGNMENT)),
+        handlers = listOf(Handler(), Handler(END_ASSIGNMENT), Handler(UPDATE_OBJECT)),
         audit = ProcessStepAudit(object : AuditWriter {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
                 if (selectionFailure && events.any { it.action == "PROCESS_STEP_SELECTION" }) {
@@ -508,6 +528,19 @@ internal val WEGE_REGELN = """[{"stepId": "check", "type": "EVALUATE_RULE", "rul
   {"stepId": "o_rule", "type": "EVALUATE_RULE", "ruleId": "r"}, ${befehlsschritt("o_cmd", "halt")},
   {"stepId": "halt", "type": "WAIT_FOR_TIMER", "durationSeconds": "86400"}]"""
 
+/** Wie [WEGE], `t_cmd` und `o_cmd` sind je ein `UPDATE_OBJECT`. */
+internal val WEGE_UPDATE = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
+  {"stepId": "route", "type": "BRANCH", "on": "check", "then": "t_cmd", "otherwise": "o_cmd"},
+  ${updateschritt("t_cmd")}, ${updateschritt("o_cmd")},
+  {"stepId": "halt", "type": "WAIT_FOR_TIMER", "durationSeconds": "86400"}]"""
+
+/** Ein `UPDATE_OBJECT` am auslösenden Objekt vor `halt`, der `label` aus `owner` schreibt. */
+private fun updateschritt(stepId: String) =
+    """{"stepId": "$stepId", "type": "APPLY_COMMAND", "commandType": "$UPDATE_OBJECT", "next": "halt", "fields": {
+        "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
+        "objectId": {"op": "attr", "source": "resource", "name": "${'$'}id"},
+        "properties": {"label": {"op": "attr", "source": "resource", "name": "owner"}}}}"""
+
 /** Nach dem Branch die Befehle `first_cmd` und `second_cmd` nacheinander. */
 internal val ZWEI_BEFEHLE = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
   {"stepId": "route", "type": "BRANCH", "on": "check", "then": "first_cmd", "otherwise": "END"},
@@ -520,3 +553,4 @@ internal val WEGE_ENDE = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleI
   {"stepId": "halt", "type": "WAIT_FOR_TIMER", "durationSeconds": "86400"}]"""
 
 private const val END_ASSIGNMENT = "END_ASSIGNMENT"
+private const val UPDATE_OBJECT = "UPDATE_OBJECT"

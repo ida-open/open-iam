@@ -63,10 +63,12 @@ object RecordStoreProbes {
 
     /**
      * `PERS-CT-09`, Probetabellen: `json` als Wert im eindeutigen Index `type: equality` (SPEC-446 Nr. 3 c),
-     * SPEC-470 Nr. 6 a)) und `max_length` mit Speicherform von `decimal`, `date` und `boolean` (SPEC-470 Nr. 4).
+     * SPEC-470 Nr. 6 a)), `json` und `biginteger` ohne `required` mit und ohne Wert und `max_length` mit Speicherform
+     * von `decimal`, `date` und `boolean` (SPEC-470 Nr. 4).
      */
     fun constraints(subject: RecordStoreSubject) {
         equality(subject)
+        absence(subject)
         lengths(subject)
     }
 
@@ -108,6 +110,40 @@ object RecordStoreProbes {
                 "expected in anderer Schreibweise trifft den gespeicherten json-Wert nicht"
             }
         }
+    }
+
+    /**
+     * Fehlen, leere Liste und Liste mit Eintrag sind an einer `json`-Spalte drei Stände, Fehlen, 0 und ein Wert an
+     * einer `biginteger`-Spalte ebenso: `insert` und `update` halten jeden, und `expected` unterscheidet das Fehlen
+     * von der leeren Liste und von 0.
+     */
+    private fun absence(subject: RecordStoreSubject) = with(subject) {
+        val lists = mapOf("a1" to null, "a2" to "[]", "a3" to """[{"a":1},{"a":0}]""")
+        put(A, JSONS, *lists.map { (id, value) -> doc(id, value) }.toTypedArray())
+        for ((id, value) in lists) {
+            val stored = read(JSONS, text(id))?.get("doc")
+            oracle(stored == value?.let { RecordValue.Json(it) }) { "json ${value ?: "ohne Wert"} liest $stored" }
+        }
+        val numbers = mapOf("a1" to null, "a2" to 0L, "a3" to 7L)
+        fun rank(value: Long?) = record("rank" to value?.let { TypedValue.Integer(it) })
+        fun key(id: String) = listOf(text(id))
+        val ranked = numbers.map { (id, value) -> Record(rank(value).fields + ("id" to text(id))) }
+        put(A, table.name, *ranked.toTypedArray())
+        for ((id, value) in numbers) {
+            val stored = read(table.name, text(id))?.get("rank")
+            oracle(stored == rank(value).fields["rank"]) { "biginteger ${value ?: "ohne Wert"} liest $stored" }
+        }
+        unitOfWork.inTenant(A) { tx ->
+            val (none, empty) = listOf(null, "[]").map { doc("a1", it).without("id") }
+            oracle(!store.update(tx, A, JSONS, key("a1"), empty, empty)) { "expected [] trifft das Fehlen" }
+            oracle(store.update(tx, A, JSONS, key("a2"), empty, none)) { "expected [] trifft die leere Liste nicht" }
+            oracle(store.update(tx, A, JSONS, key("a1"), none, empty)) { "expected ohne Wert trifft das Fehlen nicht" }
+            oracle(!store.update(tx, A, table.name, key("a1"), rank(0), rank(0))) { "expected 0 trifft das Fehlen" }
+            oracle(store.update(tx, A, table.name, key("a2"), rank(0), rank(null))) { "expected 0 trifft 0 nicht" }
+        }
+        oracle(read(JSONS, text("a1"))?.get("doc") == RecordValue.Json("[]")) { "update auf [] liest keine Leere" }
+        oracle(read(JSONS, text("a2"))?.get("doc") == null) { "update auf ohne Wert ergibt einen Wert" }
+        oracle(read(table.name, text("a2"))?.get("rank") == null) { "update von 0 auf ohne Wert ergibt einen Wert" }
     }
 
     private fun Record.without(column: String) = Record(fields - column)
