@@ -219,7 +219,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
-[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) und
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) und
 [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegen in `done/`, die
 Klarstellung zu `SPEC-402` Nr. 7 f) und `SPEC-401` Nr. 2 vom 2026-12-23 liegt auf `main`, und der Operator hat den Bau
 freigegeben. Der Planner liest §3 dann gegen den Stand auf `main`.

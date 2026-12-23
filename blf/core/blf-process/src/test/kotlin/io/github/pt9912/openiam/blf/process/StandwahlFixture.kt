@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CandidateDependencies
 import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CandidateStepInputs
+import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -48,6 +49,7 @@ import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RecordViolation
+import io.github.pt9912.openiam.blf.api.RecordedFieldInputs
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -69,6 +71,7 @@ import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Step
 import java.time.Instant
+import java.util.SortedMap
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -110,6 +113,9 @@ abstract class StandwahlFixture {
     protected val commands = mutableMapOf<CommandKey, CommandReplay>()
     protected val lockOrder = mutableListOf<String>()
     protected val versions = sortedMapOf<Long, ObjectVersionWithProvenance>()
+
+    /** Versionen anderer Objekte je Kennung. */
+    protected val related = mutableMapOf<UUID, SortedMap<Long, ObjectVersionWithProvenance>>()
     protected val prepared = mutableListOf<CauseSet>()
     protected val contexts = mutableListOf<ProcessCommandContext>()
     protected val applied = mutableListOf<Map<String, ObjectValue>>()
@@ -208,6 +214,7 @@ abstract class StandwahlFixture {
         override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
             committed = rows.toMap()
             val ledger = commands.toMap()
+            val history = versions.toMap()
             aborted = null
             try {
                 val result = work(object : Transaction {
@@ -220,6 +227,8 @@ abstract class StandwahlFixture {
                 rows.putAll(committed)
                 commands.clear()
                 commands.putAll(ledger)
+                versions.clear()
+                versions.putAll(history)
                 throw failure
             }
         }
@@ -248,6 +257,7 @@ abstract class StandwahlFixture {
             fieldProvenance: List<ProcessFieldProvenance>,
         ): PreparedProcessCommand {
             prepared += context.causes
+            lastProvenance = fieldProvenance
             contexts += context
             val named = if (commandType == UPDATE_OBJECT) "objectId" else "identityId"
             val identity = UUID.fromString((fields.getValue(named) as TypedValue.Text).value)
@@ -258,7 +268,7 @@ abstract class StandwahlFixture {
                 if (failure is RejectedRulePackageLoad) LoadRejections.rules { throw failure } else throw failure
             }
             return object : PreparedProcessCommand {
-                override val outcome = CommandResult.Outcome.APPLIED
+                override val outcome = outcomeOf(fields)
                 val values = fields
             }.also { lastPrepared = it to fields }
         }
@@ -266,11 +276,19 @@ abstract class StandwahlFixture {
         override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
             applyFailure?.let { throw it }
             applied += checkNotNull(lastPrepared).second
-            return CommandResult(CommandResult.Outcome.APPLIED)
+            return written(contexts.last(), checkNotNull(lastPrepared).second, lastProvenance)
         }
     }
 
     protected var lastPrepared: Pair<PreparedProcessCommand, Map<String, ObjectValue>>? = null
+    private var lastProvenance = emptyList<ProcessFieldProvenance>()
+
+    /** Ausgang des vorbereiteten Befehls mit [fields]; [written] führt ihn aus. Die Vorgabe schreibt keine Version. */
+    protected open fun outcomeOf(fields: Map<String, ObjectValue>) = CommandResult.Outcome.APPLIED
+
+    protected open fun written(
+        context: ProcessCommandContext, fields: Map<String, ObjectValue>, provenance: List<ProcessFieldProvenance>,
+    ) = CommandResult(outcomeOf(fields))
 
     protected fun latest() = versions.getValue(versions.lastKey()).instance
 
@@ -288,9 +306,20 @@ abstract class StandwahlFixture {
         evaluatedIn += tx to candidate.inputObjectVersion
         chooseFailure?.let { throw it }
         candidateVersion = candidate.inputObjectVersion
+        candidateInputs(step, candidate)
+    }, { ref, candidate -> candidateNodes(ref, candidate) }, { ref, field, inputs -> recordedValue(ref, field, inputs) },
+    ) { ref, _ -> candidateReads(ref, candidateVersion) }
+
+    protected open fun candidateNodes(step: StepRef, candidate: CandidateSubject) =
+        nodeReads(read.content.stepOf(step), candidate)
+
+    protected open fun recordedValue(step: StepRef, field: String, inputs: RecordedFieldInputs): ObjectValue =
+        inputs.subject.properties.getValue("owner")
+
+    protected open fun candidateInputs(step: StepRef, candidate: CandidateSubject): CandidateStepInputs {
         val instance = candidate.instance
         fun read(attribute: String) = CandidateRead("identity", instance.id, candidate.positionVersions[attribute] ?: candidate.inputObjectVersion, attribute)
-        if (step.stepId == "check") {
+        return if (step.stepId == "check") {
             CandidateStepInputs(
                 StepInputs(dept(instance) == "berichte", UUID.randomUUID(), emptyMap()),
                 ruleDependencies = CandidateDependencies(listOf(read("dept"))),
@@ -312,7 +341,14 @@ abstract class StandwahlFixture {
                 ),
             )
         }
-    }) { ref, _ -> candidateReads(ref, candidateVersion) }
+    }
+
+    /** Auswertung eines Schritts am heutigen Stand, ohne Standwahl. */
+    protected open fun currentInputs(step: StepRef): StepInputs = when (step.stepId) {
+        "check" -> StepInputs(dept(latest()) == "berichte", UUID.randomUUID(), emptyMap())
+        in ZUSATZREGELN -> StepInputs(true, UUID.randomUUID(), emptyMap())
+        else -> StepInputs(null, null, fieldsOf(latest(), step.stepId))
+    }
 
     /** Felder eines Befehls; `o_cmd` nennt als `identityId` stets [OTHER]. */
     protected fun fieldsOf(instance: ObjectInstance, stepId: String): Map<String, ObjectValue> =
@@ -348,6 +384,24 @@ abstract class StandwahlFixture {
         }
     }
 
+    protected val provenanceStore: ObjectVersionProvenanceStore = object : ObjectVersionProvenanceStore {
+        override fun read(
+            tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long,
+            throughVersion: Long,
+        ): List<ObjectVersionWithProvenance> {
+            if (historyMissing) throw io.github.pt9912.openiam.blf.api.TransactionFailed(
+                io.github.pt9912.openiam.blf.api.TransactionFailed.Kind.CONFLICT,
+            )
+            return (if (objectId == subject) versions else related[objectId] ?: sortedMapOf())
+                .subMap(fromVersion, throughVersion + 1).values.toList()
+        }
+
+        override fun record(
+            tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long,
+            provenance: ObjectVersionProvenance,
+        ) = error("nicht gebraucht")
+    }
+
     protected val kernel = ProcessKernel(
         unitOfWork = unitOfWork,
         tenants = object : TenantRegistry {
@@ -370,13 +424,7 @@ abstract class StandwahlFixture {
             override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
                 RuleStandContent(stand, read.canonical)
         },
-        evaluation = withCauses({ _, _, step, _, _, _ ->
-            when (step.stepId) {
-                "check" -> StepInputs(dept(latest()) == "berichte", UUID.randomUUID(), emptyMap())
-                in ZUSATZREGELN -> StepInputs(true, UUID.randomUUID(), emptyMap())
-                else -> StepInputs(null, null, fieldsOf(latest(), step.stepId))
-            }
-        }) { ref -> subjectReads(read.content.stepOf(ref)) },
+        evaluation = withCauses({ _, _, step, _, _, _ -> currentInputs(step) }) { ref -> subjectReads(read.content.stepOf(ref)) },
         handlers = listOf(Handler(), Handler(END_ASSIGNMENT), Handler(UPDATE_OBJECT)),
         audit = ProcessStepAudit(object : AuditWriter {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
@@ -405,22 +453,7 @@ abstract class StandwahlFixture {
                 lockOrder += "object"
                 latest()
             },
-            object : ObjectVersionProvenanceStore {
-                override fun read(
-                    tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long,
-                    throughVersion: Long,
-                ): List<ObjectVersionWithProvenance> {
-                    if (historyMissing) throw io.github.pt9912.openiam.blf.api.TransactionFailed(
-                        io.github.pt9912.openiam.blf.api.TransactionFailed.Kind.CONFLICT,
-                    )
-                    return versions.subMap(fromVersion, throughVersion + 1).values.toList()
-                }
-
-                override fun record(
-                    tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long,
-                    provenance: ObjectVersionProvenance,
-                ) = error("nicht gebraucht")
-            },
+            provenanceStore,
             candidates,
         ),
     )
@@ -478,6 +511,9 @@ abstract class StandwahlFixture {
 
     protected fun instance(instanceId: UUID) =
         ProcessInstances(records).decode(tenant, rows.getValue(instanceId.toString()))
+
+    /** Die Instanz, wie sie ein Kern ohne `originalState` anlegte. */
+    protected fun withoutList(instanceId: UUID) = instance(instanceId).copy(originalState = null)
 
     /** Die Ereignisse `PROCESS_STEP_SELECTION` mit Ausgang, Grund, Kennungen und Versionen. */
     protected fun selections() = appended.filter { it.action == "PROCESS_STEP_SELECTION" }

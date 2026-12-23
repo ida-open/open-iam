@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CandidateDependencies
+import io.github.pt9912.openiam.blf.api.CandidateNodeReads
 import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CandidateStepInputs
 import io.github.pt9912.openiam.blf.api.CandidateStepInputsWithCauses
@@ -16,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.ObservedCandidateStepInputs
 import io.github.pt9912.openiam.blf.api.ObservedProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.RecordedFieldInputs
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RuleVersion
@@ -31,12 +33,14 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.AttributeNode
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.Rule
 import io.github.pt9912.openiam.blf.model.Step
+import io.github.pt9912.openiam.blf.model.attributeNodes
 import java.util.UUID
 
 /**
@@ -67,8 +71,13 @@ import java.util.UUID
  * Kantenmenge (SPEC-402 Nr. 7 d) und e)). Der Beitrag des auslösenden Objekts ist die Menge seiner Position `$id`, bei
  * `EVALUATE_RULE` immer, bei `APPLY_COMMAND`, wenn ein Feld es liest.
  *
+ * Daneben nennt sie je Befehlsfeld die Lesungen jedes `attr`-Knotens, über einen Pfad aus dem Bild, das auch den Wert
+ * ergab. `evaluateRecorded` wertet ein Feld auf solchen gespeicherten Eingaben aus (SPEC-401 Nr. 4 a) (2)); ein
+ * Objekt eines anderen Mandanten darin ist `EVALUATION_ERROR` vor dem ersten Zugriff.
+ *
  * Grenze: Die direkte Auswertung wertet jedes Argument aus. `resultSteps` bleibt leer, solange `result` nicht
- * produktiv angebunden ist (slice-312).
+ * produktiv angebunden ist (slice-312). `evaluateRecorded` bildet keine Form eines pseudonymisierten Attributs; ein
+ * solches Feld ist dort `EVALUATION_ERROR` (slice-641).
  */
 class ProcessStepEvaluation(
     private val stands: RuleStands,
@@ -131,8 +140,30 @@ class ProcessStepEvaluation(
         val reads = StandReads()
         val observed = observed(tx, tenantId, step, subject, reads)
         return CandidateStepInputsWithCauses(
-            null, observed, reads.causes(tx, tenantId, candidateReads.of(tx).standCauses),
+            null, observed, reads.causes(tx, tenantId, candidateReads.of(tx).standCauses), reads.nodes,
         )
+    }
+
+    override fun evaluateRecorded(
+        tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs,
+    ): ObjectValue {
+        if ((inputs.paths.values.flatten() + inputs.subject).any { it.tenantId != tenantId }) {
+            throw BlfException(
+                ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Mandant der Eingaben",
+            )
+        }
+        val bound = bound(tx, tenantId, step)
+        val expr = (bound.step as? Step.ApplyCommand)?.fields?.get(field)
+            ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Feld $field fehlt")
+        val subject = inputs.subject
+        val value = Evaluator.evaluateStep(
+            expr, subject, recordedPaths(stands, expr, subject.typeId, inputs.paths), stands.uuidAttributes(subject.typeId),
+            bound.decimalChoices, mutableSetOf(),
+        )
+        return value?.takeIf { isFieldValue(field, it) }?.let { stands.stored(subject.typeId, field, it) }
+            ?: throw BlfException(
+                ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Feld $field ohne Wert",
+            )
     }
 
     private fun stored(
@@ -224,6 +255,7 @@ class ProcessStepEvaluation(
                 related = related, stands = read,
             )
             observations?.record(field, result.observedPositions)
+            if (field != null) reads?.nodes?.put(field, expr.attributeNodes().map { it.reads(candidate, related) })
             return InputValue(result.value, CandidateDependencies(result.reads))
         }
         return when (val current = bound.step) {
@@ -280,6 +312,7 @@ class ProcessStepEvaluation(
         var subject: ObjectInstance? = null
         private var rule: Set<StandKey>? = null
         private val fields = linkedMapOf<String, Set<StandKey>>()
+        val nodes = linkedMapOf<String, List<CandidateNodeReads>>()
 
         fun record(field: String?, stands: Set<StandKey>) {
             if (field == null) rule = stands else fields[field] = stands
@@ -303,14 +336,18 @@ class ProcessStepEvaluation(
     }
 }
 
-/** Die `attr`-Knoten eines Ausdrucks in der Reihenfolge der Auswertung. */
-private fun Expr.attributes(): Sequence<Expr.Attr> = when (this) {
-    is Expr.Attr -> sequenceOf(this)
-    is Expr.Call -> args.asSequence().flatMap { it.attributes() }
-    else -> emptySequence()
-}
+private fun Expr.attributes(): Sequence<Expr.Attr> = attributeNodes().asSequence().map { it.attr }
 
-private fun Expr.paths(): List<List<String>> =
+/** Lesungen des Knotens: direkt eine Position des Kandidaten, sonst je Weg das Attribut des Endobjekts. */
+private fun AttributeNode.reads(
+    candidate: CandidateSubject, related: Map<List<String>, ResolvedRelationPath>,
+) = CandidateNodeReads(
+    expressionPath,
+    if (attr.path.isEmpty()) listOf(candidate.positionRead(attr.name))
+    else related.getValue(attr.path).targets.map { CandidateRead(it.typeId, it.id, it.version, attr.name) },
+)
+
+internal fun Expr.paths(): List<List<String>> =
     attributes().map { it.path }.filter { it.isNotEmpty() }.distinct().toList()
 
 /** Aufruflokaler Sammler, dessen Snapshot nur die technischen Positionsbezüge des Kandidaten trägt. */

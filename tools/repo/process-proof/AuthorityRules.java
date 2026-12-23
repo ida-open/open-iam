@@ -17,6 +17,7 @@ final class AuthorityRules {
     private static final String COMMAND = PROC + "ProcessCommandStep";
     private static final String CATALOG = CAT + "RulePackageCatalog";
     private static final String INSTANCES = PROC + "ProcessInstances";
+    private static final String ORIGINAL = PROC + "OriginalState";
     private static final String RECORD = API + "RecordStore";
     private static final String PG = "blf/persistence/postgresql/";
 
@@ -82,6 +83,18 @@ final class AuthorityRules {
             edge(PG + "JdbcStandCauses", "eraseTenant", PG + "RecordErasure", "erase"),
             edge(PG + "RecordErasure", "erase", PG + "TableErasure", "erase"));
 
+    /** Einträge der Ereignisgrundlage entstehen aus den Kandidaten desselben Schritts und beim Lesen der Spalte. */
+    private static final List<Edge> ORIGINAL_STATE_EDGES = List.of(
+            edge(ORIGINAL + "Recording$Prepared", "committed", ORIGINAL + "Entry", "<init>"),
+            edge(PROC + "ProcessEvidenceJson", "decodeEntry", ORIGINAL + "Entry", "<init>"),
+            edge(ORIGINAL + "Entry", "<init>", ORIGINAL + "Entry", "<init>"),
+            edge(ORIGINAL + "Entry", "copy", ORIGINAL + "Entry", "<init>"),
+            edge(ORIGINAL + "Entry", "copy", ORIGINAL + "Entry", "copy"),
+            edge(PROC + "ProcessStandwahl", "recording", ORIGINAL + "Recording", "<init>"),
+            edge(COMMAND, "candidate", ORIGINAL + "Recording", "prepare"),
+            edge(ORIGINAL + "Recording", "prepare", ORIGINAL + "Recording$Prepared", "<init>"),
+            edge(COMMAND, "candidate", ORIGINAL + "Recording$Prepared", "committed"));
+
     private static final Set<String> PRIVATE_VALUES = Set.of(
             API + "RegularPublication", API + "PublicationParticipation", API + "PackageHold", API + "EventRightsHold",
             CAT + "CatalogPublicationProof", PROC + "LoadedProcessDefinition", PROC + "ContinueProcess", PROC + "AbortProcess",
@@ -99,6 +112,7 @@ final class AuthorityRules {
     private static List<Edge> contextsWithErasure() {
         List<Edge> result = new ArrayList<>(CONTEXT_EDGES);
         result.addAll(ERASURE_EDGES);
+        result.addAll(ORIGINAL_STATE_EDGES);
         return result;
     }
 

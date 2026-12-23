@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-513` Anm. 6 Nr. 3, 6, 9 und 10 · `SPEC-542` Anm. 10 Nr. 4, 6 und 7 — gelesen, nicht
 geändert; den Text übernimmt der Architect mit der Annahme.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-700.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -161,7 +161,7 @@ steht auf `Accepted`, ihr Text steht gegengelesen in der Spezifikation, und beid
 2026-12-23 freigegeben. Der Slice hat Vorrang vor neuen Slices.
 
 **Merge nach `main`:** erst, wenn
-[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
 [slice-546](../in-progress/slice-546-zugangsdaten-aus-fehlern-der-upgrade-werkzeuge-heraushalten.md)
 in `done/` liegen, weil danach jeder Stempel einmal neu entsteht. Bau, Review und Verifikation warten darauf nicht.

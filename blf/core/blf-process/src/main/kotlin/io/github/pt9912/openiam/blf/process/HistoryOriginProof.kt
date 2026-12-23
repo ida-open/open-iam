@@ -40,8 +40,13 @@ internal class OriginResolution(roots: Set<HistoricalPosition>, steps: Map<Histo
  * Abgeschlossene Fremdbeitragssammlung der tatsächlich benötigten Positionen.
  * Die Wurzeln und ihr gesamter Abschluss werden gegen die unabhängig gelesenen lokalen Fakten geprüft.
  */
-internal class CheckedHistoryOrigin private constructor(contributions: List<CauseSet>) {
+internal class CheckedHistoryOrigin private constructor(
+    contributions: List<CauseSet>, positions: Set<HistoricalPosition>,
+) {
     val contributions: List<CauseSet> = java.util.List.copyOf(contributions.map(CauseSet::immutableSnapshot))
+
+    /** Die Wurzeln und jede Position, über die die Herleitung lief. */
+    val positions: Set<HistoricalPosition> = java.util.Set.copyOf(positions)
 
     companion object {
         fun verify(
@@ -67,7 +72,7 @@ internal class CheckedHistoryOrigin private constructor(contributions: List<Caus
                 remaining.addAll(step.successors)
             }
             if (resolution.steps.keys != visited) return null
-            return CheckedHistoryOrigin(resolution.steps.values.mapNotNull { it.contribution })
+            return CheckedHistoryOrigin(resolution.steps.values.mapNotNull { it.contribution }, visited)
         }
 
         private fun expectedStep(

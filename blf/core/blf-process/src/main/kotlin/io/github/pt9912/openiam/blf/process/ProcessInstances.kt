@@ -25,8 +25,9 @@ import java.util.UUID
  * anderen Auslöser und bei einer Bestandsinstanz ohne Grundlage fehlen sie. [pathChanges] ist 0, wo die Spalte fehlt.
  *
  * [originalState], [ownWrites], [startRevision] und [blockWaits] sind `null`, wo die Instanz das Feld nicht führt; die
- * leere Liste und 0 sind davon verschiedene Stände. Kein Übergang schreibt sie, und keine Abfrage, kein Audit-Ereignis
- * und kein Logeintrag nennt sie (SPEC-124).
+ * leere Liste und 0 sind davon verschiedene Stände. [originalState] schreiben die Anlage und der Commit eines
+ * `UPDATE_OBJECT` unter der Standwahl; die drei anderen schreibt kein Übergang. Keine Abfrage, kein Audit-Ereignis und
+ * kein Logeintrag nennt eines der vier (SPEC-124).
  */
 data class ProcessInstance(
     val tenantId: TenantId,

@@ -5485,8 +5485,10 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
          selbst offen oder nicht mehr gleich lesbar ist: Ein über eine Relation gelesenes Objekt ist gelöscht, ein
          berechneter Wert einer früheren Version getilgt, eine Eingabe inzwischen pseudonymisiert oder der Schlüssel
          einer Form vernichtet. Ebenso, wenn die erneute Auswertung nach (2) scheitert, außer mit
-         `PSEUDONYMIZATION_UNAVAILABLE`: Dann fällt keine Wahl, und der Schritt wird ohne Versuch wiederholt
-         (SPEC-124). Eine offene Position setzt voraus, dass O und N beim Schreiben Verschiedenes ergaben, also eine
+         `PSEUDONYMIZATION_UNAVAILABLE`: Dann fällt keine Wahl, und der Schritt wird ohne Versuch wiederholt (SPEC-124).
+         Fehlt der gebundene Stand oder ist er nicht nachgewiesen (`RULE_SNAPSHOT_UNAVAILABLE`,
+         `RULE_PACKAGE_INTEGRITY_FAILED`), ist die Position deshalb nicht offen; der Schritt scheitert nach
+         SPEC-457 Nr. 2. Eine offene Position setzt voraus, dass O und N beim Schreiben Verschiedenes ergaben, also eine
          fremde Änderung.
        - **Activity:** Für eine Position, die eine Activity über `ProcessCommands` geschrieben hat, sind Eingänge die
          Position selbst und was die Parameter der Activity und der Weg zu ihr lasen. Ohne fremde Änderung daran trägt
@@ -10120,7 +10122,8 @@ ProcessDeclarations {                               // von ActivationParticipant
      Trace und gespeicherter Feldbeleg enthalten die technischen Bezüge nach SPEC-456 Nr. 5 und
      SPEC-441 Nr. 4 f). Die Aufrufform von `StepEvaluation` bleibt erhalten, ebenso `StepInputs` mit seinen Feldern.
      Das fachliche Auswertungsergebnis und seine deklarativen Abhängigkeiten stehen allein in `CandidateStepInputs`.
-     Die interne Positionsbeobachtung folgt d), die wertgebundene Auswertung der ausgelieferten Umsetzung e).
+     Die interne Positionsbeobachtung folgt d), die wertgebundene Auswertung der ausgelieferten Umsetzung e), die
+     Lesungen je Knoten Nr. 6 g).
    - d) **Tatsächliche direkte Positionsbeobachtung:** Der fakultative interne neutrale Vertrag
      `ObservedProcessCandidateEvaluation` ergänzt `ProcessCandidateEvaluation`. Sein Aufruf `evaluateObserved`
      hat dieselben Eingänge und liefert `ObservedCandidateStepInputs` mit dem regulären `CandidateStepInputs`
@@ -10215,10 +10218,16 @@ ProcessDeclarations {                               // von ActivationParticipant
    ProcessCandidateCauseEvaluation extends ProcessCandidateEvaluation {
      evaluateWithCauses(tx, tenantId, step: StepRef, subject: CandidateSubject,
                         results: Map<stepId, Boolean>, correlationId): CandidateStepInputsWithCauses
+     evaluateRecorded(tx, tenantId, step: StepRef, field: name, inputs: RecordedFieldInputs): ObjectValue
    }
    StepInputsWithCauses { result: StepInputs, readCauses: StepReadCauses }
    CandidateStepInputsWithCauses {
-     result?: CandidateStepInputs, observed?: ObservedCandidateStepInputs, readCauses: StepReadCauses
+     result?: CandidateStepInputs, observed?: ObservedCandidateStepInputs, readCauses: StepReadCauses,
+     fieldNodes: Map<name, List<CandidateNodeReads>>
+   }
+   CandidateNodeReads { expressionPath, reads[] CandidateRead }
+   RecordedFieldInputs {
+     subject: ObjectInstance, paths: Map<path[] relationId, List<ObjectInstance>>, results: Map<stepId, Boolean>
    }
    StepReadCauses {
      subject: StandReadContribution, rule?: ExpressionReadCauses, fields: Map<name, ExpressionReadCauses>
@@ -10231,11 +10240,12 @@ ProcessDeclarations {                               // von ActivationParticipant
      sie sind keine Driving Ports und werden über kein Netz angeboten. Eine Komposition mit Prozesskern bindet
      `StepCauseEvaluation`, bei gebundener Standwahl zusätzlich `ProcessCandidateCauseEvaluation`. Eine dafür
      fehlende ergänzte Bindung führt bei der Initialisierung zu `PORT_NOT_CONFIGURED` (SPEC-101). Beide Aufrufe
-     halten die bereits geltenden Mandanten-, Definitions-, Digest-, Wert-, Budget- und Fehlerbindungen nach
-     Nr. 1 und 5. Der tatsächliche Aufruf führt seine Auswertung genau einmal aus. Das fachliche Ergebnis und
-     die Urheberbeiträge stammen aus demselben gebundenen Aufruf. Es werden keine Werte in der neuen
+     von `evaluateWithCauses` halten die bereits geltenden Mandanten-, Definitions-, Digest-, Wert-, Budget- und
+     Fehlerbindungen nach Nr. 1 und 5. Der tatsächliche Aufruf führt seine Auswertung genau einmal aus. Das fachliche
+     Ergebnis und die Urheberbeiträge stammen aus demselben gebundenen Aufruf. Es werden keine Werte in der neuen
      Herkunftsausgabe abgelegt. Die bestehenden Aufrufe ohne ergänzte Herkunftsausgabe behalten ihre
      Ergebnisse und Vertragsformen; sie ersetzen die ergänzte Auswertung im regulären Prozesskern nicht.
+     `evaluateRecorded` folgt h).
    - b) Je `EVALUATE_RULE` steht `rule`, auch bei leerem Ausdrucksbeitrag; `fields` ist leer. Je ausgewertetem
      Befehlsfeld bzw. Parameter steht genau ein Eintrag in `fields`, auch bei leerem Ausdrucksbeitrag;
      `rule` fehlt. `subject` ist immer vorhanden. Bei `EVALUATE_RULE` ist es die tatsächlich nach ihrer
@@ -10274,8 +10284,9 @@ ProcessDeclarations {                               // von ActivationParticipant
      ausgewerteten Felder bzw. Parameter und der von ihnen tatsächlich verwendeten früheren Resultate mit den nach
      SPEC-402 Nr. 7 f) zugehörigen Mengen. Die bereits geltenden fachlichen Auswahlen und Wegwechsel richten sich nach
      SPEC-401 Nr. 4. Der Ergebnisbeleg nach SPEC-124 und die Wirkung entstehen mit der dafür geltenden Transaktion,
-     Lease und den erforderlichen Fachprüfungen. Die Herkunftsausgabe ist aufruflokal und enthält keine zusätzliche
-     dauerhafte Ablage und kein von außen gesetztes Kennzeichen.
+     Lease und den erforderlichen Fachprüfungen. Die Herkunftsausgabe ist aufruflokal und enthält kein von außen
+     gesetztes Kennzeichen. Dauerhaft hält der Kern aus ihr allein die Ursachen nach SPEC-124 und SPEC-441 Nr. 4 f)
+     und die Lesungen nach g) fest.
    - e) Fehlt eine geschuldete Herkunftsangabe im tatsächlich gebundenen Ergebnis, stimmt die Regel-/Feldform
      oder die Ergebniszuordnung nicht mit dem tatsächlichen Auswertungsaufruf überein, oder ist ein
      Herkunftsbeitrag formungültig, scheitert der betreffende Schritt mit `CAUSES_MISSING` (SPEC-120) vor
@@ -10316,6 +10327,29 @@ ProcessDeclarations {                               // von ActivationParticipant
      Prüfung der tatsächlich gezogenen fachlichen und technischen Bezüge nach Nr. 5 und SPEC-401
      Nr. 4 sowie die Sicherheits-, Integrations-, Gate- und End-to-End-Abnahme nach SPEC-402 Nr. 7 l)
      und SPEC-082 gelten vollständig.
+   - g) **Lesungen je Knoten:** `fieldNodes` nennt bei `APPLY_COMMAND` je ausgewertetem Befehlsfeld jeden `attr`-Knoten
+     seines Ausdrucks genau einmal, in der Reihenfolge der Auswertung (SPEC-460 Nr. 11) und mit `expressionPath` nach
+     SPEC-124; ein Feld ohne solchen Knoten hat eine leere Liste. Bei `EVALUATE_RULE` ist `fieldNodes` leer. `reads`
+     nennt bei einer direkten Lesung genau die Position des auslösenden Objekts mit ihrer Version nach Nr. 5 a), über
+     Relationen je erreichtem Weg die Position des Endobjekts in der gelesenen Version, auch mehrere gleiche und auch
+     eine ohne Wert; erreicht der Pfad kein Objekt, ist es leer. Die Angaben stammen aus derselben Auswertung wie der
+     Feldwert, nennen keinen Wert und ersetzen die Abhängigkeiten nach Nr. 5 b) nicht. Der Kern bildet daraus die
+     `inputs` in `originalState` (SPEC-401 Nr. 4 a) (2)). Nennt ein Eintrag Eingaben, prüft der Kern vor der
+     Fachwirkung, dass die Knoten des Felds vollständig und je einmal genannt sind und jede Lesung zu ihrem Knoten
+     passt: bei einer direkten genau eine, mit Typ, Kennung und Positionsversion des auslösenden Objekts nach Nr. 5 a),
+     und jede mit dem Attribut des Knotens. Sonst gilt e).
+   - h) **Auswertung gespeicherter Eingaben:** `evaluateRecorded` wertet den Ausdruck eines Befehlsfelds
+     `properties.<attributeId>` der gebundenen Definition allein auf `inputs` aus (SPEC-401 Nr. 4 a) (2)). `subject`
+     trägt vom auslösenden Objekt Typ, Kennung und die direkt gelesenen Werte, `paths` je Relationspfad die erreichten
+     Objekte in ihrer damaligen Version, je Weg eines, und `results` die gelesenen Regelresultate; ein dort fehlender
+     Wert und ein fehlendes Regelresultat sind ein fehlender Wert, eine leere Liste ist ein Pfad ohne erreichtes Objekt.
+     Der Aufruf liest weder Relationen noch Objekte noch Urhebermengen und schreibt nichts; für den Vergleich
+     pseudonymisierter Werte gilt SPEC-238 Nr. 1. Definitions-, Digest- und Aufwandsbindung und die Fehler folgen Nr. 1
+     und 2. Gehört ein übergebenes Objekt einem anderen Mandanten, passen die Eingaben nicht zum Ausdruck oder ergibt er
+     keinen Wert, ist das `EVALUATION_ERROR`. Das Ergebnis hat die Form, in der `UPDATE_OBJECT` den Wert speichert, bei
+     einem pseudonymisierten Attribut die des Schreibers, ohne dass der Aufruf eine anlegt. Urheber liefert er nicht; es
+     zählen die des Eintrags (SPEC-401 Nr. 4 a) (3)). Welche Eingaben noch gleich lesbar sind, prüft der Kern vor dem
+     Aufruf, und was ein Fehler bewirkt, bestimmt SPEC-401 Nr. 4 a) (5).
 
 ### SPEC-463 — Paketdatei, Digest und Unterschriften
 Technische Ausführung von
@@ -35724,6 +35758,7 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Klargestellt: Der neunte Gegenfall zum Weiterlaufen nennt auch die Angabe, die die Person allein vor dem Auslöser selbst gesetzt hat; die alte Rolle endet auch dann, und sie erhält keine neue (SPEC-401 Nr. 4 h) und k)) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)) |
 | 2026-12-23 | Klargestellt: Am Ende eines Agentenlaufs deckt der Gate-Nachweis auch einen neuen HEAD, der gegenüber dem zuletzt grün geprüften Inhalt allein Markdown-Dateien unter `docs/`, `spec/` und der Wurzel ändert; Basis ist dort und beim Push dieser Inhalt statt des gestempelten HEAD (SPEC-054) |
 | 2026-12-23 | Stempel: Ein passender Stempel wird immer übernommen, `make test` fährt von sich aus keine Einheit mit passendem Stempel mehr; `STICHPROBE` bleibt als Wahl von Hand, die Auswahl der Integrationsstufe steht jetzt dort (SPEC-513 Anm. 6 Nr. 6, 9 und 10, SPEC-542 Anm. 10 Nr. 4) |
+| 2026-12-23 | Klargestellt: Der Vertrag der Kandidatenauswertung nennt je Befehlsfeld die Lesungen jedes `attr`-Knotens, auch über Relationen, und wertet mit `evaluateRecorded` ein Feld allein auf gespeicherten Eingaben aus. Unvollständige oder unpassende Lesungen sind `CAUSES_MISSING` vor der Wirkung, Objekte eines anderen Mandanten `EVALUATION_ERROR`. Fehlt der gebundene Stand oder ist er nicht nachgewiesen, scheitert der Schritt, und die Position gilt nicht als offen (SPEC-401 Nr. 4 a) (5), SPEC-457 Nr. 5 c) und Nr. 6) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-23 | Klargestellt: Am Ende eines Agentenlaufs genügt es auch, wenn allein seit dem gestempelten HEAD nur solche Markdown-Dateien geändert sind; für den Push bleibt es beim geprüften Inhalt (SPEC-054) |
 | 2026-12-23 | Klargestellt: Ein reiner Doku-Stand braucht vor der Übernahme allein `make docs-check-host`; am Ende eines Agentenlaufs zählt auch der Stand von `main` auf dem Remote als Basis, und beim Push entfällt der gestempelte HEAD; im strengen Modus des Stop-Hooks verlangt jeder nicht gedeckte Inhalt weiter `make gates` (SPEC-054) |
 | 2026-12-23 | Lokaler Stempel für `make build-tools-verify` und `make docs-check-host`: Bei unverändertem Merkmal übernehmen sie ihr letztes grünes Ergebnis; Fixture-Satz `fixtures-lokaler-stempel-probe` neu (SPEC-513 Anm. 6 Nr. 1, 3, 10 und 11, SPEC-487 Anm. 4) |

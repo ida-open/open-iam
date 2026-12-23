@@ -214,7 +214,7 @@ der Vorlage unter `docs/reviews/`. Der Text der Spezifikation ist gegengelesen
 ([Bericht](../../../reviews/2026-12-23-adr-0208-weiterlaufen-nach-scheitern-review.md)).
 
 **Start** (`next` → `in-progress`):
-[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
 [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md),
 [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md),
 [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md) und
