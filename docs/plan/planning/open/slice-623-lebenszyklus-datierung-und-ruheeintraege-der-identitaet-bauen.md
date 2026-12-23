@@ -19,8 +19,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
 **Berührte Spec-Stellen:** `SPEC-224` · `SPEC-225` · `SPEC-226` · `SPEC-229` · `SPEC-230` · `SPEC-231` · `SPEC-232` ·
-`SPEC-233` · `SPEC-339` · `SPEC-340` Nr. 1, Nr. 2, Nr. 5 und Nr. 6 · `SPEC-402` Nr. 7 b), g) und l) — gelesen, nicht
-geändert, ausgenommen der Absatz zu `SPEC-224` Nr. 2 aus §3, den der Architect entscheidet.
+`SPEC-233` · `SPEC-339` · `SPEC-340` Nr. 1, Nr. 2, Nr. 5 und Nr. 6 · `SPEC-341` Nr. 9 · `SPEC-386` Nr. 2 und Nr. 6, je
+für Austritt und Bestätigen · `SPEC-402` Nr. 7 b), g) und l) — gelesen, nicht geändert, ausgenommen der Absatz zu
+`SPEC-224` Nr. 2 aus §3, den der Architect entscheidet.
 
 **Verantwortlich:** —
 
@@ -80,7 +81,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       nach `SPEC-226` und `SPEC-339`, mit steuerbarer Uhr, auch nach einem Ausfall und nach einem Restore.
 - [ ] **Ruheeinträge:** Jeder hier gebaute Austritt legt Ruheeinträge an oder erneuert sie. `DormancyPort` hat eine
       Umsetzung mit `list` und `confirm` nach `SPEC-340` Nr. 5. Urheber gehen im selben Commit in die Kantenmenge
-      ein (RU-1 bis RU-6).
+      ein, und `confirm` prüft auf eigene Vorteile (RU-1 bis RU-6, RU-8, RU-9).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -146,6 +147,8 @@ belegt den Schreiber allein; `SPEC-340` verlangt jeden Weg. Die erneute Benennun
 | RU-4 | `confirm` von zwei Einträgen verschiedener Quellen | beide Einträge fehlen; jede der beiden Kantenmengen enthält den Bestätigenden, die bisherigen Urheber bleiben | Bestätigen entfernt ohne Vereinigung; vereinigt allein den ersten | Unit |
 | RU-5 | `confirm` abgewiesen: eigene Person (`FOUR_EYES_VIOLATION`); einer von zwei Einträgen veraltet und ein Eintrag zu `identity_responsible` (je `DORMANCY_STATE_INVALID`) | Einträge und Kantenmengen unverändert, Abweisung auditiert | Einträge einzeln festgeschrieben; `identity_responsible` zugelassen | Unit |
 | RU-6 | Austritt und `confirm` bei einer Stellung (`ROLE_OWNER`) | Eintrag entsteht bzw. fehlt; keine Kantenmenge ändert sich | jede Art vereinigt in eine Kantenmenge | Unit |
+| RU-8 | `confirm` durch V, die Vorgesetzte der zurückgekehrten Identität I; deren `identity_manager` ist schon bestätigt. Der Eintrag gilt einer Relation von I zu einem Objekt, die schon vor dem Austritt bestand; das aktive Modell erlaubt V über I ein Recht am Objekt. V gehört zu keiner der beteiligten Personen. Je einmal allein und neben einem zweiten Eintrag ohne Vorteil; Gegenprobe: eine Person ohne Weg über I bestätigt | V: `OWN_ADVANTAGE_REJECTED`, auditiert; alle genannten Einträge, Kantenmengen, Aufgaben und Aufträge unverändert, das Recht besteht nicht. Gegenprobe: gelingt, V hat das Recht, `rightsChange` im Audit | `confirm` ruft die Prüfung nicht auf; sie erhält V nicht als Handelnde; sie vergleicht den Stand nach dem Entfernen mit sich selbst; der zweite Eintrag wird trotz Abweisung entfernt | Unit, mit der ausgelieferten Policy |
+| RU-9 | Austritt, je von Hand und datiert, mit aufzeichnenden Ports | Der Rechtezähler wird zuerst erhöht, danach die `assignmentRevision` der Identität; erst dann folgen Sollzustand und Ruheeinträge. So bleibt die Antwort, ob eine Beziehung ruht, für jede Transaktion stabil, die diese `assignmentRevision` hält | Zustand vor der `assignmentRevision` geschrieben, je Weg; `assignmentRevision` vor dem Rechtezähler | Unit |
 
 ### Identität ohne Lebenszyklus
 
@@ -223,6 +226,8 @@ dasteht.
   [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) und
   [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md); beide Pläne
   tragen die Zellen dazu (dort §3). — **Ausgang:** bei der Closure.
+- Ob eine neu angelegte ruhende Beziehung beim Vergleich eigener Vorteile zählt, entscheidet der Architect. RU-8 hängt
+  nicht davon ab: Seine Beziehung bestand vor dem Austritt. — **Ausgang:** bei der Closure.
 - Drei Liefer-Punkte tragen zwei Gegenstände; wird die Matrix der Übergänge zu groß, geht die Datierung in einen eigenen
   Slice. — **Ausgang:** bei der Closure.
 
