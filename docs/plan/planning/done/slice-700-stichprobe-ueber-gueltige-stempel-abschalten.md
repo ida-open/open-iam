@@ -90,7 +90,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Anm. 6 Satz 3 und sind damit Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt alle E2E-Targets
       nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [x] `make gates` grün (der Lauf auf `main` steht aus, siehe §7). Danach ein zweiter Lauf nach einer Änderung allein
+- [x] `make gates` grün (auf `main` siehe §7). Danach ein zweiter Lauf nach einer Änderung allein
       unter `docs/`: Die Ausgabe nennt jede stempelbare Einheit als übernommen; §7 nennt beide Dauern.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -285,8 +285,7 @@ Stempel. Von sich aus fährt keine mehr; `STICHPROBE` und `STICHPROBE_INTEGRATIO
   Sensor-Beschreibung in Markdown hinzu, auch mit dem Merge `85668d313` von `main` (`SPEC-542` Anm. 10 Nr. 6 b)).
   Danach nennt `tools/repo/stempel.sh check`, die Prüfung von `make stempel-check`, keine Einheit ohne gültigen Stempel.
 
-  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push. Bringt `main` vorher eine Datei außerhalb
-  der Ausnahme, laufen auch beide E2E-Targets erneut.
+  Der Lauf `make gates` auf `main` nach dem Merge endete auf `8b5bab548` mit Exit 0, vor dem Push.
 - **Lerneintrag, geschärfte Regel:** Jeder Lauf von `make test` räumt den Bericht von `make contract-test` ab, auch der
   in `make spec-abdeckung`. Vor `make integration-test` ist er danach neu zu bilden.
   liegt in `harness/sensors/integration-test.md §Vertrag` · seit slice-700
