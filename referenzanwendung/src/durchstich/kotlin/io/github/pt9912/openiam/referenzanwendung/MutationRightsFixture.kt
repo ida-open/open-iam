@@ -487,11 +487,8 @@ internal class MutationRightsFixture(
     }
 
     /** Ziele der Relationen [LINK] vom Objekt [probe] des Prüftyps. */
-    fun probeLinks(probe: UUID): List<UUID> = targets(LINK, probe)
-
-    /** Ziele der Relationen [type] von [source]. */
-    fun targets(type: String, source: UUID): List<UUID> = app.unitOfWork.execute(scope) { tx ->
-        app.relations.bySource(tx, tenant, type, source, null, 10).map { it.targetId }
+    fun probeLinks(probe: UUID): List<UUID> = app.unitOfWork.execute(scope) { tx ->
+        app.relations.bySource(tx, tenant, LINK, probe, null, 10).map { it.targetId }
     }
 
     /** Status der Instanzen des Prozesses [LINK_PROCESS] zu [subject], aufsteigend sortiert. */

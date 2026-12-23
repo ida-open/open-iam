@@ -171,9 +171,10 @@ class ValidierungDurchstichTest {
     }
 
     /**
-     * Fünf Prozesse mit je einem Befehl auf das Objekt des Prüftyps, ausgelöst von derselben Änderung. Mit einer aktiven
-     * Validierung für den Prüftyp, die nicht zutrifft, endet jede Instanz nach dem letzten Versuch in `FAILED`; Objekte,
-     * Beziehungen, Ausgang und Audit bleiben. Gilt der nächste Stand für einen anderen Typ, wirken dieselben Befehle.
+     * Fünf Prozesse mit je einem Befehl auf den Prüftyp, ausgelöst von derselben Änderung. Jeder Relationsbefehl hat ein
+     * eigenes Quellobjekt, weil die Prozesse in beliebiger Folge laufen und [LINK] höchstens ein Ziel zulässt. Mit einer
+     * aktiven Validierung für den Prüftyp, die nicht zutrifft, endet jede Instanz nach dem letzten Versuch in `FAILED`;
+     * Objekte, Beziehungen und Audit bleiben. Gilt der nächste Stand für einen anderen Typ, wirken dieselben Befehle.
      *
      * @spec SPEC-461 Nr. 3 a) kein Schreiben an einer aktiven Validierung vorbei
      * @spec SPEC-401 Nr. 3 b)
@@ -184,11 +185,18 @@ class ValidierungDurchstichTest {
             test.activateBytes(MutationRightsModel.background())
             val probe = test.seedProbe("vorher")
             val (own, other) = test.actorIdentity to test.otherIdentity
-            test.seedRelation(LINK, probe, own)
-            test.seedRelation(OTHER_LINK, probe, own)
-            test.activateBytes(processCommands(probe, own, other))
+            val (unlinked, linked, replaced) = List(3) { test.seedProbe("quelle") }
+            test.seedRelation(LINK, linked, own)
+            test.seedRelation(LINK, replaced, own)
+            test.activateBytes(processCommands(mapOf(
+                "CREATE_OBJECT" to name("angelegt"),
+                "UPDATE_OBJECT" to """"objectId":${uuid(probe)},${name("geändert")}""",
+                "CREATE_RELATION" to ends(unlinked, other),
+                "DELETE_RELATION" to ends(linked, own),
+                "REPLACE_RELATION" to """"previousTargetId":${uuid(own)},${ends(replaced, other)}""",
+            )))
             test.activateBytes(nameRule("1", "verboten"))
-            fun links() = listOf(LINK, OTHER_LINK).map { type -> test.targets(type, probe) }
+            fun links() = listOf(unlinked, linked, replaced).map(test::probeLinks)
             fun effects() = listOf("OBJECT_CREATE", "OBJECT_UPDATE", "RELATION_CREATE", "RELATION_DELETE")
                 .associateWith { test.audit(it).size }
             fun trigger(value: String): Map<String, Int> {
@@ -202,7 +210,7 @@ class ValidierungDurchstichTest {
             assertEquals(setOf(0), trigger("eins").values.toSet())
             assertEquals(List(5) { "FAILED" }, test.commandInstances(other))
             assertEquals(names, test.probeNames())
-            assertEquals(listOf(listOf(own), listOf(own)), links())
+            assertEquals(listOf(emptyList(), listOf(own), listOf(own)), links())
 
             test.activateBytes(nameRule("2", "verboten", MutationRightsModel.BLOCKER_TYPE))
             assertEquals(mapOf("OBJECT_CREATE" to 1, "OBJECT_UPDATE" to 1, "RELATION_CREATE" to 2, "RELATION_DELETE" to 2),
@@ -210,24 +218,22 @@ class ValidierungDurchstichTest {
             assertEquals(List(5) { "COMPLETED" } + List(5) { "FAILED" }, test.commandInstances(other))
             assertEquals(TypedValue.Text("geändert"), test.probeNames()[probe])
             assertEquals(names.size + 1, test.probeNames().size)
-            assertEquals(listOf(listOf(other), listOf(other)), links())
+            assertEquals(listOf(listOf(other), emptyList(), listOf(other)), links())
         }
     }
 
-    /** Je Befehlsart ein Prozess mit einem Versuch, ausgelöst von `ObjectChanged.v2` einer Identität. */
-    private fun processCommands(probe: UUID, own: UUID, other: UUID): ByteArray {
-        fun text(value: String) = """{"op":"literal","type":"TEXT","value":"$value"}"""
-        fun uuid(value: UUID) = """{"op":"literal","type":"UUID","value":"$value"}"""
-        fun name(value: String) = """"typeId":${text(TYPE)},"properties":{"name":${text(value)}}"""
-        fun ends(type: String, target: UUID) =
-            """"relationTypeId":${text(type)},"sourceId":${uuid(probe)},"targetId":${uuid(target)}"""
-        val processes = listOf(
-            "CREATE_OBJECT" to name("angelegt"),
-            "UPDATE_OBJECT" to """"objectId":${uuid(probe)},${name("geändert")}""",
-            "CREATE_RELATION" to ends(LINK, other),
-            "DELETE_RELATION" to ends(LINK, own),
-            "REPLACE_RELATION" to """"previousTargetId":${uuid(own)},${ends(OTHER_LINK, other)}""",
-        ).joinToString { (command, fields) ->
+    private fun text(value: String) = """{"op":"literal","type":"TEXT","value":"$value"}"""
+
+    private fun uuid(value: UUID) = """{"op":"literal","type":"UUID","value":"$value"}"""
+
+    private fun name(value: String) = """"typeId":${text(TYPE)},"properties":{"name":${text(value)}}"""
+
+    private fun ends(source: UUID, target: UUID) =
+        """"relationTypeId":${text(LINK)},"sourceId":${uuid(source)},"targetId":${uuid(target)}"""
+
+    /** Je Befehlsart aus [commands] ein Prozess mit einem Versuch, ausgelöst von `ObjectChanged.v2` einer Identität. */
+    private fun processCommands(commands: Map<String, String>): ByteArray {
+        val processes = commands.entries.joinToString { (command, fields) ->
             """
             {"id":"$COMMAND_PROCESS${command.lowercase()}",
              "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"},
