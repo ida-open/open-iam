@@ -31,7 +31,12 @@ automatischen Erstübernahme · [ADR-0120](../../adr/0120-provisionierung-als-op
 ausgenommen),
 [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) (Übersetzung und Rang),
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) und
-[ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) (`iam` bleibt ausgenommen)
+[ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) (`iam` bleibt ausgenommen),
+[ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md),
+[ADR-0196](../../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) und
+[ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) (`iam` bleibt ausgenommen),
+[ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) und
+[ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md) (`iam` bleibt ausgenommen)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 3 · `SPEC-676` Nr.
 1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f) · `SPEC-680` Nr. 4 · `SPEC-119` Nr. 3 · `SPEC-082`, `SPEC-202` Nr. 6,
@@ -52,7 +57,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die IAM-Provisionierung läuft als Fachdomäne `iam` auf `blf-provisioning` und behält jede Zusage; ihre
 bisherige Zustandsmaschine und ihr bisheriger Worker sind entfernt.
 
-**Herkunft:** einer von zwanzig Teilen des bisherigen
+**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -98,7 +103,7 @@ eines gemischten Auftrags aus `split` folgt und die Prüfung f) über `RestoreHo
 - Korrektur des heutigen Connectors: Rang mehrerer Ausgänge und `failure` bei `STOPPED` —
   [slice-680](slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md), davor.
 - Änderung an `open-iam-api` — `SPEC-674` Nr. 4: `ProvisioningTarget`, `ProvisioningOrderPort` und ihre Typen bleiben.
-- Release — nicht vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md); das gilt auch für diesen Umzug.
+- Release — nicht vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md); das gilt auch für diesen Umzug.
 
 ## 2. Definition of Done
 
@@ -115,7 +120,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Erstübernahme (§1), sind am integrierten regulären IAM-Pfad belegt. Die Zellen zu
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot.
 - [ ] **Zielbindungen von `iam`:** Übertragung bei Upgrade, Übergabe, Ersatz und Entfernen nach `SPEC-674` Nr. 4 a), b),
-      d) und e); U-3 bis U-8a, U-11 bis U-12b, U-15 bis U-25, U-29, U-39 bis U-67, die zwei
+      d) und e); U-3 bis U-8a, U-11 bis U-12b, U-15 bis U-25, U-29, U-39 bis U-69, die zwei
       Übergangsfälle und die Zelle zu `PRV-CT-32` sind grün, ihre Mutationen
       rot. Der Betreiber kann `lateEffectBound` je Ziel nach der Dokumentation berechnen, setzen und nachtragen.
 - [ ] **Eine Umsetzung:** `RestoreHold` für `iam` ist an den Worker der Bibliothek gebunden, und die bisherige Umsetzung
@@ -272,8 +277,10 @@ Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzan
 | U-63 Ausnehmung nach unbekanntem Ausgang | I, `PRV-CT-146` | Die Ausnehmung entsteht zwischen zwei Entzügen, der erste mit unbekanntem Ausgang: `RECONCILING`, der Aufruf steht in `calls` | Ausgang der Prüfung geht dem unbekannten vor |
 | U-64 Rückfrage am echten Ziel | Integrationseinheit des Keycloak-Connectors, `PTC-CT-17` | Zahl und Lage der `PROCEED` je schreibendem Zielaufruf, `STOP` beim ersten und zweiten, vorhandenes Objekt: `ALREADY_PRESENT`, unverändert. Entwurf und Klasse in `unguardedClasses` entfallen für Keycloak | Rollen und Gruppen eines `apply` mit einer Rückfrage gesendet |
 | U-65 Grund am echten Ziel | Integrationseinheit des Keycloak-Connectors, `PTC-CT-18` | Je Fehler, den der Realm liefern kann, mit synthetischem Wert in der Antwort: Grund aus `reasonCodes` oder keiner, der Wert steht in keinem Ergebnis; `Retry-After` als `retryAfter`; Rang in beiden Reihenfolgen | Text des Ziels als Grund übernommen; `Retry-After` geht verloren |
-| U-66 Ohne Nachweise der Anlage und Änderung | I, `PRV-CT-160`, Zusatz nach `SPEC-678` Nr. 1 | Connector eines Ziels von `iam` ohne `PTC-CT-22` bis `PTC-CT-24`: Anlage und Änderung laufen wie bisher; `initialSecretClasses` ist nach Upgrade und Übergabe leer, `identityField` und `targetIdentity` sind leer | Bibliothek verlangt die Nachweise auch für `iam`: Anlage endet `CAPABILITY_MISSING`; `targetIdentity` gesetzt |
-| U-67 Beleg von `iam` aufgeben | I, `PRV-CT-165` | `releaseOwnership` für eine Ressource von `iam`: `ACCESS_DENIED`, auditiert, Beleg unverändert, kein Zielzugriff | Die `ProvisioningAuthority` von `iam` erlaubt `OWNERSHIP_RELEASE` |
+| U-66 Ohne Nachweise der Anlage und Änderung | I, `PRV-CT-160`, `PRV-CT-167`, Zusatz nach `SPEC-678` Nr. 1 | Connector eines Ziels von `iam` ohne `PTC-CT-22` bis `PTC-CT-24`: Anlage und Änderung laufen wie bisher; `initialSecretClasses` und `unprovenOperations` sind nach Upgrade und Übergabe leer, `identityField` und `targetIdentity` sind leer | Bibliothek verlangt die Nachweise auch für `iam`: Anlage endet `CAPABILITY_MISSING`; `targetIdentity` gesetzt |
+| U-67 Beleg aufgeben und Fehlen bestätigen | I, `PRV-CT-165`, `PRV-CT-172` | `releaseOwnership` und `confirmAbsence` für eine Ressource von `iam`: je `ACCESS_DENIED`, auditiert, Beleg unverändert, kein Zielzugriff | Die `ProvisioningAuthority` von `iam` erlaubt `OWNERSHIP_RELEASE`; sie erlaubt `ABSENCE_CONFIRM` |
+| U-68 Andere Version des Connectors | I, `PRV-CT-168`, `PRV-CT-169` | Nach dem Wechsel mit der Komposition des Betreibers erfüllt `ABSENT` den Entzug; für ein nicht gezeigtes Mitglied kein Aufruf | Regel für die ganze Ressource gilt auch für `iam`; Regel für nicht gezeigten Inhalt gilt auch für `iam` |
+| U-69 Belegtes Ziel und Zulassung | I, `PRV-CT-200`, `PRV-CT-182` | `STOPPED` ohne `STOP` länger als die Höchstwartezeit: wie bisher, `waitingSince` leer, keine Meldung, beide Angaben des Ergebnisses leer. Eine `AdmissionBinding` für `iam`: `PORT_NOT_CONFIGURED`; `lockId` ist an jedem Auftrag leer | Regel zum Warten gilt auch für `iam`; Vertrag für `iam` angenommen |
 
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
@@ -357,11 +364,11 @@ Präzisierung, steht sie mit Historie-Zeile in `spec/specification.md`:
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`):
-[slice-683](slice-683-anfangsgeheimnis-bei-der-anlage.md) liegt in `done/`, und §3 ist gegen
+[slice-688](slice-688-warten-auf-ein-belegtes-ziel.md) liegt in `done/`, und §3 ist gegen
 seinen Bestand gelesen.
 
 **Start** (`next` → `in-progress`):
-[slice-683](slice-683-anfangsgeheimnis-bei-der-anlage.md)
+[slice-688](slice-688-warten-auf-ein-belegtes-ziel.md)
 liegt in `done/`. Der Vertrag, über den eine Übergabe des Betreibers die Bindungen von `iam` überträgt, steht in der
 Spezifikation ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil B),
 und §3 führt Fälle und Mutationen. [slice-680](slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
@@ -422,7 +429,7 @@ die Closure-Notiz nennt Review, Verifikation und Lerneintrag.
   Keycloak-Connector verdeckt einen unbekannten Ausgang. — **Ausgang:** entfallen:
   [slice-680](slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) behebt es vor diesem Slice; U-50 und U-55
   halten es über den Umzug.
-- Umfang: Nach der Teilung trägt der Slice 55 U-Zellen neben den Zellen zu Abweichung und IAM-Anschluss. U-55 bis U-65
+- Umfang: Nach der Teilung trägt der Slice 57 U-Zellen neben den Zellen zu Abweichung und IAM-Anschluss. U-55 bis U-65
   gehören zum Adapter und lassen sich nicht vor den Umzug legen. — **Ausgang:** bei der Closure.
 - `PRV-CT-59` setzt die automatische Erstübernahme am regulären Pfad voraus, die heute kein Schreibpfad führt.
   — **Ausgang:** entfallen. [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md)

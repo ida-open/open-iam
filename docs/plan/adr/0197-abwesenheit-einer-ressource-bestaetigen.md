@@ -1,6 +1,6 @@
 # ADR-0197: Zwei Personen bestätigen, dass eine Ressource im Ziel fehlt
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -67,11 +67,14 @@ Bibliothek noch einmal, und ihr Ergebnis zählt.**
 4. **Wirkung:** Der Zweifel endet. Die Bibliothek leitet neu ab und liest erneut. Zeigt das Lesen weiter nichts, ist der
    Entzug `VERIFIED`. Verlangte Anwesenheit geht den normalen Weg einer fehlenden Ressource: Die Fachdomäne entscheidet
    mit `RESTORE`, ob sie neu angelegt wird. Die Bestätigung selbst schreibt nichts.
-5. **Widerlegt:** Zeigt ein späteres Lesen das Objekt mit der bisherigen Kennung, gilt die Bestätigung nicht mehr. Die
-   Bibliothek meldet es und entfernt sofort, was niemand mehr verlangt. Nur das Löschen braucht eine neue Freigabe.
+5. **Widerlegt:** Zeigt ein späteres Lesen das Objekt mit der bisherigen Kennung, gilt die Bestätigung nicht mehr, und
+   die Bibliothek meldet es. Galt durch sie ein Entzug als erledigt und braucht noch jemand das Objekt, entfernt sie
+   sofort alles, was niemand verlangt. Eine Schutzmaßnahme wirkt ebenfalls sofort. Braucht niemand das Objekt mehr, ist
+   es verwaist: Sein Entfernen braucht eine neue Freigabe. Alles andere legt sie der Fachdomäne vor.
 6. **Grenzen bleiben.** Solange ein Aufruf ungeklärt ist, ein Auftrag läuft oder die Bindung nach einem Restore wartet,
    ist der Aufruf abgewiesen. Eine verspätete Anlage könnte das Objekt noch erzeugen.
-7. **Umbenannt:** Hat ein Bestandslauf das alte Objekt unter anderem Namen gezeigt, ist der Aufruf abgewiesen.
+7. **Umbenannt:** Hat ein Bestandslauf das alte Objekt unter anderem Namen gezeigt, ist der Aufruf abgewiesen;
+   zeigt er es erst danach, ist die Bestätigung widerlegt.
 
 **Warum kein Nachweis aus dem Ziel allein genügt:** Der Zweifel gilt dem Weg, auf dem gelesen wird. Ein zweites Lesen
 und ein vollständiger Bestandslauf gehen denselben Weg: Fehlt dem neuen Konto ein Recht oder zeigt die neue
@@ -102,7 +105,7 @@ Spezifikation: Nach einem Restore bestätigen zwei Personen mit einer Freigabe, 
 | Schutzmaßnahme `ABSENT` | Ebenso; die Meldung endet |
 | Anwesenheit verlangt | Erst nach `RESTORE` genau eine Anlage |
 | Zwischen erster und zweiter Bestätigung ändert sich ein Bedarf, die Bindung oder der Zugang | Die erste entfällt und ist zu wiederholen |
-| Nach der Bestätigung wechselt der Zugang erneut | Kein neuer Zweifel: Die Abwesenheit ist verifiziert, seither wurde nichts gesendet |
+| Nach der Bestätigung wechselt der Zugang erneut | Kein neuer Zweifel: Die Aussage gilt dem Ziel, nicht dem Leseweg. `VERIFIED` folgt erst aus dem Lesen unter dem neuen Zugang |
 | Restore auf den Stand vor der Bestätigung | Der Zweifel ist wieder da; wartet die Bindung, erst danach |
 | Quellobjekt gelöscht, Entzug hing am Zweifel | Mit `VERIFIED` entfällt auch die Ressource samt Angaben |
 
@@ -126,7 +129,8 @@ des Connectors gewechselt. Die Bibliothek kann dann nicht sicher sagen, ob das O
 wird. Sollen zwei berechtigte Personen bestätigen dürfen, dass es fehlt?
 
 - **Ja (Empfehlung):** Ein Entzug lässt sich danach abschließen, und ein weiter benötigtes Objekt kann neu angelegt
-  werden. Die Bibliothek liest vorher noch einmal. Taucht das Objekt später auf, meldet sie es und entzieht erneut.
+  werden. Die Bibliothek liest vorher noch einmal. Taucht das Objekt später auf, meldet sie es und holt den
+  Entzug nach. Braucht es niemand mehr, muss das Löschen neu freigegeben werden.
   Nachteil: Irren sich beide Personen, gilt ein bestehender Zugang als entfernt.
 - **Nein:** Solche Entzüge bleiben dauerhaft offen und gemeldet, und ein benötigtes Objekt wird nicht neu angelegt.
   Später nachzurüsten bräche die Schnittstelle für Open PAM und Open NET.
@@ -160,6 +164,16 @@ wird. Sollen zwei berechtigte Personen bestätigen dürfen, dass es fehlt?
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
+
+- Eigene Ergänzung: Die Zeile `FOUR_EYES_VIOLATION` der Fehlercodes nennt die zweite Bestätigung durch dieselbe Person.
+- Eigene Ergänzung: „Eine Bestätigung, die nichts beendet, erfasst kein Ereignis“ (`SPEC-679` Nr. 2) meint die
+  Bestätigung der Umgebung und sagt das jetzt; die erste Bestätigung einer Abwesenheit wird erfasst.
+- Der Sicherheitstest zu `THR-513` ist `SEC-534`.
+- Nachtrag zu Entscheidung Nr. 4: `SPEC-677` Nr. 4 und Nr. 7 a) nehmen die bestätigte Abwesenheit von der Regel zum
+  Wechsel des Zugangs aus; sonst ginge der Entzug eines zuvor bestätigten Mitglieds oder Feldwerts noch einmal hinaus.
+- Weitere rote Mutation: „Der Entzug wird trotz bestätigter Abwesenheit gesendet“, rot in `PRV-CT-171`.
+
 **SPEC-674 Nr. 3,** `AuthorityOperation` erhält nach `OWNERSHIP_RELEASE` den Wert `ABSENCE_CONFIRM`. **Nr. 4,** im Satz
 zu `OWNERSHIP_RELEASE`: Auch auf `ABSENCE_CONFIRM` antwortet `ProvisioningAuthority` für `iam` mit `DENY` und
 `ACCESS_DENIED`.
@@ -179,9 +193,10 @@ confirmAbsence(context, commandId, resourceId: UUID, expectedVersion: Long, caus
 **SPEC-675 Nr. 6,** nach „Abwesenheit unter dem aktuellen Zugang“:
 
 > **Abwesenheit bestätigen,** außer für `iam`: Ein **Abwesenheitszweifel** besteht, wenn das letzte Lesen einer
-> Ressource unter der geltenden Fassung und dem aktuellen Zugang `ABSENT` ergab und allein Nr. 5 b), Nr. 7 c) oder der
-> vorige Absatz es als mehrdeutig werten. `confirmAbsence` fragt `ABSENCE_CONFIRM`; `causeCode` hat die Form nach
-> SPEC-677 Nr. 6 a), `expectedVersion` ist die `desiredVersion`. Mit dem Aufruf sagt die Person aus, dass sie unabhängig
+> Ressource unter der geltenden Fassung und dem aktuellen Zugang `ABSENT` ergab und allein Nr. 5 b), Nr. 7 c), der
+> vorige Absatz oder eine Widerlegung durch einen Umbenennungsbefund es als mehrdeutig werten. `confirmAbsence`
+> fragt `ABSENCE_CONFIRM`; `causeCode` hat die Form nach SPEC-677 Nr. 6 a), `expectedVersion` ist die `desiredVersion`.
+> Mit dem Aufruf sagt die Person aus, dass sie unabhängig
 > vom Connector festgestellt hat, dass das Objekt im Ziel fehlt, auch unter anderem Namen. Nach der Autorisierung ist
 > er, auditiert und ohne Wirkung,
 > - `BINDING_NOT_ACTIVE`, wenn die Bindung nicht `ACTIVE` ist,
@@ -203,14 +218,25 @@ confirmAbsence(context, commandId, resourceId: UUID, expectedVersion: Long, caus
 >
 > **Widerlegung:** Zeigt ein späteres Lesen oder ein Bestandslauf unter der `ResourceRef` ein Objekt mit der bisherigen
 > stabilen Kennung, ohne belegte Kennung einen eindeutig eigenen Treffer, entfällt der Vermerk, auditiert und gemeldet.
-> Die Bibliothek leitet mit neuer `desiredVersion` neu ab; jeder gezeigte Inhalt des verwalteten Umfangs, den der
-> Sollzustand nicht verlangt, ist ohne Vorlage nach SPEC-677 Nr. 7 c) zu entfernen, auch das Aktivsein, wenn `DISABLED`
-> verlangt ist. Eine beendete Löschfreigabe lebt nicht auf. Der Vermerk entfällt auch mit einer eigenen Anlage in
+> Die Bibliothek leitet mit neuer `desiredVersion` neu ab. Lebt ein Bedarf ohne `protective` und galt seit der
+> Bestätigung ein Entzug auf ein `ABSENT` hin als erledigt, ist jeder gezeigte Inhalt des verwalteten Umfangs, den der
+> Sollzustand nicht verlangt, ohne Vorlage nach SPEC-677 Nr. 7 c) zu entfernen; dass es einen solchen Entzug gab, hält
+> der Vermerk ohne Namen und Werte fest. In jedem anderen Fall ist ein nicht verlangter Inhalt eine Abweichung nach dort
+> c). Was eine Schutzmaßnahme oder ein Bedarf mit `DISABLED` ausschließt, ist immer zu entfernen. Ohne Bedarf ohne
+> `protective` gilt Nr. 2 b): Die Ressource ist verwaist und gemeldet, und die Bibliothek entfernt an ihr sonst nichts.
+> Eine beendete Löschfreigabe lebt nicht auf. Der Vermerk entfällt auch mit einer eigenen Anlage in
 > `APPLIED` und mit der Ressource; bei einer Ablösung geht er über.
 >
+> Entsteht, solange der Vermerk besteht, ein Umbenennungsbefund (Nr. 4 e)), ist die Bestätigung ebenso widerlegt: Der
+> Vermerk entfällt, auditiert und gemeldet, und die Ressource ist wieder mehrdeutig, bis ein Lesen sie unter ihrer
+> `ResourceRef` zeigt oder ihre Abwesenheit nach dem Ende des Befunds neu bestätigt ist. Die Bibliothek leitet mit
+> neuer `desiredVersion` neu ab; galt seit der Bestätigung ein Entzug auf ein `ABSENT` hin als erledigt, steht er
+> wieder aus und wird gemeldet. Es wird nichts angelegt.
+>
 > Lesart zu [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f) und
-> [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a): Abwesenheit meldet
-> allein der Connector, und verifiziert wird durch Lesen. Die Bestätigung beseitigt allein den Zweifel am Leseweg.
+> [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a) und c):
+> Abwesenheit meldet allein der Connector, und verifiziert wird durch Lesen. Die Bestätigung beseitigt allein den
+> Zweifel am Leseweg. Die Tatsache `ABSENT` kommt aus dem Connector-Vertrag; die Personen fügen keine hinzu.
 
 **SPEC-679 Nr. 2,** in der Aufzählung der erfassten Vorgänge:
 
@@ -230,13 +256,13 @@ confirmAbsence(context, commandId, resourceId: UUID, expectedVersion: Long, caus
 |---|---|---|
 | `PRV-CT-171` | c), e), f), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a), f) | Der Test löscht das Objekt im Ziel; danach je eigener Lauf: anderer `configurationDigest`, anderer Zugang, Ablösung, andere `connectorVersion`. Abgleich: mehrdeutig, `absenceUnconfirmed` wahr. Person P: `false`, `absenceStatedBy` ist P, kein Lesen, Entzug weiter offen. Person Q: `true`; der Auftrag liest erneut und ist `VERIFIED`, kein Schreibaufruf. Ebenso `DELETE` mit Löschfreigabe und Schutzmaßnahme `ABSENT`; deren Meldung endet. **Anwesenheit verlangt:** nach Q keine Anlage, nach `RESTORE` genau eine. Zeigt schon das Lesen nach Q das Objekt: Entzug wird gesendet. Ist es nicht lesbar: nicht `VERIFIED`. Danach erneuter Zugangswechsel: kein neuer Zweifel. Audit: `ABSENCE_STATED` und `ABSENCE_CONFIRMED` mit Person und Code, ohne `externalKey` und Kennung |
 | `PRV-CT-172` | e), i), j) | Je einzeln: ohne Berechtigung; zweimal P; Ressource gezeigt; nicht lesbar; `ABSENT` ohne Zweifel; andere `desiredVersion`; Aufruf mit unbekanntem Ausgang; Auftrag in `IN_PROGRESS`; offene Übernahmeabsicht; Bindung in `BLOCKED`; Bindung wartet nach einem Restore; Objekt umbenannt und vom Bestandslauf gezeigt; anderer Mandant; Fachdomäne `iam`. Jeweils der Code nach SPEC-675 Nr. 6, Aufträge und Sperren unverändert, kein Zugriff auf das Ziel. Nach P ändert sich ein Bedarf, die Fassung bzw. der Zugang: `absenceStatedBy` leer, Q liefert `false` |
-| `PRV-CT-173` | e), f), j) | Nach der Wirkung zeigt ein Auftrag und in eigenem Lauf ein Bestandslauf das Objekt mit bisheriger Kennung, einem verlangten und einem nicht mehr verlangten Mitglied: `ABSENCE_REFUTED`, gemeldet, ohne Vorlage genau ein Entzug des zweiten. Schutzmaßnahme `DISABLED`: wieder deaktiviert. War es gelöscht verlangt: kein `DELETE` ohne neue Freigabe, `ORPHANED` gemeldet. Objekt mit anderer Kennung: mehrdeutig, `identityChanged` wahr, kein Aufruf. Restore auf den Stand vor Q: Zweifel besteht wieder, Entzug nicht `VERIFIED` |
+| `PRV-CT-173` | e), f), j) | Nach der Wirkung zeigt ein Auftrag und in eigenem Lauf ein Bestandslauf das Objekt mit bisheriger Kennung, einem verlangten und einem nicht mehr verlangten Mitglied: `ABSENCE_REFUTED`, gemeldet, ohne Vorlage genau ein Entzug des zweiten. Schutzmaßnahme `DISABLED`: wieder deaktiviert. War es nach dem letzten Bedarf gelöscht verlangt: kein Aufruf, auch kein Entzug eines Mitglieds, ohne neue Freigabe; `ORPHANED` gemeldet. War allein Anwesenheit verlangt und kein Entzug offen: Ein nicht verlangtes Mitglied wird dem `DriftHandler` vorgelegt und bleibt bei `REPORT_ONLY`. Zeigt ein Bestandslauf nach der Wirkung die bisherige Kennung unter anderem Namen: `ABSENCE_REFUTED`, gemeldet, Entzug nicht mehr erledigt, nach `RESTORE` keine Anlage; endet der Befund, ist eine neue Bestätigung möglich. Objekt mit anderer Kennung: mehrdeutig, `identityChanged` wahr, kein Aufruf. Restore auf den Stand vor Q: Zweifel besteht wieder, Entzug nicht `VERIFIED` |
 
 **Bedrohungsregister,** neue Zeile; Kennung des Sicherheitstests bei der Übernahme vergeben:
 
 | Kennung | Klasse | Bedrohung | Maßnahme |
 |---|---|---|---|
-| `THR-513` | T/R/E | Jemand bestätigt das Fehlen eines bestehenden Kontos, damit sein Entzug als erledigt gilt, bei DF-135; A-123 | Nur bei gelesenem `ABSENT`, eigene Berechtigung, zwei Personen, Audit mit Grund, erneutes Lesen, Widerlegung mit sofortigem Entzug (SPEC-675 Nr. 6) |
+| `THR-513` | T/R/E | Jemand bestätigt das Fehlen eines bestehenden Kontos, damit sein Entzug als erledigt gilt, bei DF-135; A-123 | Nur bei gelesenem `ABSENT`, eigene Berechtigung, zwei Personen, Audit mit Grund, erneutes Lesen, Widerlegung mit Meldung; ein als erledigt geltender Entzug steht wieder aus, an einer verwaisten Ressource erst nach neuer Freigabe (SPEC-675 Nr. 6) |
 
 ## Rote Mutationen
 
@@ -254,6 +280,9 @@ confirmAbsence(context, commandId, resourceId: UUID, expectedVersion: Long, caus
 | Ein späteres Vorfinden ändert nichts; wird nur als Abweichung vorgelegt (je eine) | `PRV-CT-173` |
 | Allein ein Auftrag, nicht ein Bestandslauf widerlegt | `PRV-CT-173` |
 | Die frühere Löschfreigabe lebt wieder auf | `PRV-CT-173` |
+| An der verwaisten Ressource werden Mitglieder ohne Freigabe entfernt | `PRV-CT-173` |
+| Ohne erledigten Entzug wird ein nicht verlangter Inhalt ohne Vorlage entfernt | `PRV-CT-173` |
+| Ein Umbenennungsbefund nach der Bestätigung ändert nichts | `PRV-CT-173` |
 
 ## Sicht
 
@@ -280,4 +309,5 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 ## Geschichte
 
 - 2026-12-23: Vorgelegt als `Proposed`, Anlass ist eine Frage von Open PAM. Der Entwurf setzt den Text aus ADR-0194
-  voraus. Das Review gemeinsam mit dem Entwurf der Spezifikation steht aus.
+  voraus. Befunde des Reviews gemeinsam mit dem Entwurf der Spezifikation eingearbeitet.
+- 2026-12-23: `Accepted` durch den Operator.

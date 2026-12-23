@@ -1,6 +1,6 @@
 # ADR-0196: Nach einem Versionswechsel des Connectors zählt ein Fehlen erst nach einem Vorfinden
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -99,7 +99,9 @@ gezeigt hat. Ein Nachweis zwischen den Versionen ist nicht nötig.**
 gelöscht ansehen, wenn die neue Version dieses Objekt vorher einmal gezeigt hat?
 
 - **Ja (Empfehlung):** Ein entzogener Zugang gilt nicht mehr fälschlich als entfernt, nur weil die neue Version ihn
-  nicht findet. Alles, was sie findet, läuft sofort. Der Einbau einer Version braucht keinen zusätzlichen Test.
+  nicht findet. Alles, was sie findet, läuft sofort. Der Einbau einer Version braucht keinen zusätzlichen Test. Für die
+  eigene Kontenverwaltung von Open IAM ändert sich nichts: Findet dort eine neue Version ein Konto nicht mehr, kann ein
+  Entzug weiter fälschlich als erledigt gelten.
   Nachteil: Hat jemand das Objekt vor dem ersten Lesen von Hand gelöscht, bleibt sein Entzug offen, bis zwei
   Personen das Fehlen bestätigen (ADR-0197). Ohne diesen Ausweg bleibt er offen und gemeldet.
 - **Nein:** Der Hersteller des Connectors muss selbst sicherstellen, dass jede Version alte Objekte findet. Tut er es
@@ -142,7 +144,8 @@ Entfällt d, wird entfernt, was z noch braucht. Die Bibliothek hatte die Abweich
 
 Wir wählen: **Eine neue Ressource ist belegt, wenn ein Aufbau mit übereinstimmender Menge festgeschrieben ist.** Nach
 einem abweichenden ist sie es nicht, gleich ob sie in ihm oder danach entsteht. Ein früherer übereinstimmender Aufbau
-gilt weiter, auch wenn ein späterer abweicht; das entspricht den vorhandenen Belegen, die dann ebenfalls bleiben.
+gilt weiter, auch wenn ein späterer abweicht, außer für eine Ressource, die in diesem späteren erst entsteht; das
+entspricht den vorhandenen Belegen, die dann ebenfalls bleiben.
 
 **Mehr als eine Klarstellung:** Der Text lässt beide Lesarten zu, und die Wahl ändert, ob entfernt wird. Sie folgt aus
 [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e): Bei unvollständiger
@@ -181,7 +184,10 @@ auch bei später neu angelegten Ressourcen erst dann von sich aus entfernen, wen
   Bestandslauf unmittelbar nach der Freigabe erledigt das für alles, was besteht; die Anwenderdokumentation empfiehlt
   ihn.
 - Negativ, akzeptiert: Ein Entzug eines schon fehlenden Mitglieds kostet nach dem Wechsel einen Aufruf.
-- Keine Änderung an Ports, Typen oder Fehlercodes. Je Ressource kommt die Version zum letzten bestätigten Stand hinzu.
+- Negativ, akzeptiert: Ein Kennzeichen eines aufgegebenen Entzugs überdauert den Versionswechsel. Es endet allein unter
+  der Version, aus der es stammt.
+- Keine Änderung an Ports, Typen oder Fehlercodes. Je Ressource kommt die Version zum letzten bestätigten Stand, zu den
+  seither gesendeten Aufrufen und zum Kennzeichen hinzu.
 
 ## Fitness Function
 
@@ -193,6 +199,11 @@ auch bei später neu angelegten Ressourcen erst dann von sich aus entfernen, wen
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
+
+- Abweichung: Der Satz zu `SPEC-677` Nr. 4 steht hinter dem folgenden Satz und schließt so die Abweisung durch das Ziel
+  ein.
+
 **SPEC-675 Nr. 3 c),** nach „Der Betreiber beendet alte Instanzen vor dem Versionswechsel.“ (Teil A):
 
 > Nach einem Restore bindet er keine ältere Version eines Connectors ein, als zuvor lief.
@@ -200,10 +211,11 @@ auch bei später neu angelegten Ressourcen erst dann von sich aus entfernen, wen
 **SPEC-675 Nr. 5 b),** der Satz „Nach einer solchen Freigabe gilt `ABSENT` …“ beginnt und endet so; die Aufzählung der
 Ressourcen dazwischen und der folgende Satz bleiben (Teil A):
 
-> Nach einer Freigabe, deren Stand oder `connectorVersion` von den zuletzt freigegebenen abweicht, auch beim
-> Rückwechsel, gilt `ABSENT` für jede Ressource der Bindung, die […], wie nach einer Ablösung (Nr. 7 c)) als mehrdeutig,
-> bis ein nach der Freigabe mit der freigegebenen Umsetzung und Konfiguration begonnenes Lesen sie gezeigt hat, mit den
-> dort genannten Ausnahmen. Einen Nachweis `PTC-CT-08` verlangt eine andere `connectorVersion` allein nicht.
+> Nach einer Freigabe bei einer Fachdomäne außer `iam`, deren Stand oder `connectorVersion` von den zuletzt
+> freigegebenen abweicht, auch beim Rückwechsel, gilt `ABSENT` für jede Ressource der Bindung, die […], wie nach einer
+> Ablösung (Nr. 7 c)) als mehrdeutig, bis ein nach der Freigabe mit der freigegebenen Umsetzung und Konfiguration
+> begonnenes Lesen sie gezeigt hat, mit den dort genannten Ausnahmen. Einen Nachweis `PTC-CT-08` verlangt eine andere
+> `connectorVersion` allein nicht.
 
 **SPEC-677 Nr. 4,** nach „bis der Aufruf unter dem aktuellen Zugang `APPLIED` ist.“ (Teil A):
 
@@ -212,17 +224,19 @@ Ressourcen dazwischen und der folgende Satz bleiben (Teil A):
 
 **SPEC-679 Nr. 3,** nach „dazu die des letzten bestätigten Stands und des Aufrufkontexts“ (Teil A):
 
-> , beim letzten bestätigten Stand und beim Kennzeichen eines aufgegebenen Entzugs samt `connectorVersion`
+> , beim letzten bestätigten Stand, bei jedem seither gesendeten Aufruf und beim Kennzeichen eines aufgegebenen Entzugs
+> samt `connectorVersion`
 
 **SPEC-676 Nr. 1 b),** letzter Satz (Teil B):
 
 > Eine neue Ressource ist belegt, wenn ein Aufbau nach a) (1) mit übereinstimmender Menge festgeschrieben ist und
-> seither kein Aufruf nach c) (2) die ganze Fachdomäne erfasst hat. Ein abweichender Aufbau genügt dafür nicht und nimmt
-> einem früheren übereinstimmenden nichts.
+> seither kein Aufruf nach c) (2) die ganze Fachdomäne erfasst hat. Ein abweichender Aufbau genügt dafür nicht. Einem
+> früheren übereinstimmenden nimmt er nichts für Ressourcen, die danach durch eine reguläre Änderung entstehen; für
+> eine, die in ihm entsteht, gilt a) (3).
 
 **SPEC-676 Nr. 1 a) (3),** nach „entsteht kein Beleg“ (Teil B):
 
-> , auch nicht für eine Ressource, die in diesem Aufbau erst entsteht
+> , bei (1) auch nicht für eine Ressource, die in diesem Aufbau erst entsteht, gleich ob ein früherer übereinstimmte
 
 **SPEC-676 Nr. 1 g),** Zeile 5, Spalte „Beleg, andere Fachdomäne“ (Teil B):
 
@@ -235,9 +249,9 @@ Ressourcen dazwischen und der folgende Satz bleiben (Teil A):
 
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
-| `PRV-CT-168` | c), e), f), i), j) | Fake-Connector in den Versionen A und B mit gleicher `connectorId` und gleichem Wert; B zeigt steuerbar Objekte von A nicht. Ohne Nachweis `PTC-CT-08` gelingt die Freigabe von B, als erneute Vorlage der gesperrten Bindung und als neue Fassung. **Nicht gezeigt:** Entzug, `DELETE` mit Löschfreigabe und Schutzmaßnahme `ABSENT` nicht `VERIFIED`, `WRITE_LOCKED`, gemeldet, die Schutzmaßnahme auch `PROTECTIVE_MEASURE_BLOCKED`; bei verlangter Anwesenheit auch nach `RESTORE` keine Anlage; ein vollständiger Bestandslauf ohne das Objekt und ein zweites `ABSENT` ändern nichts. **Gezeigt:** Der Entzug läuft im ersten Auftrag nach der Freigabe; ein späteres `ABSENT` zählt. **Ausnahmen:** nie angelegt und vor dem Wechsel verifiziert gelöscht: Anlage läuft. **Rückwechsel:** unter B angelegt, danach A, das es nicht zeigt: wie nicht gezeigt. **Restore** mit Angabe auf den Stand mit A, eingebunden B: nach der Freigabe von B ebenso |
-| `PRV-CT-169` | e), f) | B zeigt die Ressource, aber weder ein unter A bestätigtes Mitglied noch einen Feldwert; beide sind zu entziehen: genau je ein Entzug wird gesendet, `VERIFIED` erst nach `APPLIED` und Lesen; bei `REJECTED` `QUARANTINED` und gemeldet. Nach einem Stand, den B bestätigt hat, genügt für den nächsten Entzug das Lesen. Ein unter A aufgegebener Entzug: Ein Lesen unter B, das den Inhalt nicht zeigt, beendet das Kennzeichen nicht. Fachdomäne `iam`: unverändert, kein Aufruf für ein nicht gezeigtes Mitglied |
-| `PRV-CT-170` | c), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e) | **Abweichend** wegen eines nicht genannten geführten Bedarfs und in eigenem Lauf wegen eines genannten ohne Quellobjekt; eine Ressource entsteht im Aufbau, eine danach regulär. Entfällt je ein Bedarf für ein Mitglied: zurückgehalten, gemeldet, kein Aufruf. Wiederholter Aufbau mit übereinstimmender Menge: Beide Entzüge laufen; eine danach entstandene Ressource ist belegt. Ein weiterer abweichender Aufbau ändert daran nichts, eine dann entstandene ist belegt. Nach einem Aufruf nach c) (2) ist eine neue nicht belegt |
+| `PRV-CT-168` | c), e), f), i), j) | Fake-Connector in den Versionen A und B mit gleicher `connectorId` und gleichem Wert; B zeigt steuerbar Objekte von A nicht. Ohne Nachweis `PTC-CT-08` gelingt die Freigabe von B, als erneute Vorlage der gesperrten Bindung und als neue Fassung. **Nicht gezeigt:** Entzug, `DELETE` mit Löschfreigabe und Schutzmaßnahme `ABSENT` nicht `VERIFIED`, `WRITE_LOCKED`, gemeldet, die Schutzmaßnahme auch `PROTECTIVE_MEASURE_BLOCKED`; bei verlangter Anwesenheit auch nach `RESTORE` keine Anlage; ein vollständiger Bestandslauf ohne das Objekt und ein zweites `ABSENT` ändern nichts. **Gezeigt:** Der Entzug läuft im ersten Auftrag nach der Freigabe; ein späteres `ABSENT` zählt. **Ausnahmen:** nie angelegt und vor dem Wechsel verifiziert gelöscht: Anlage läuft. **Rückwechsel:** unter B angelegt, danach A, das es nicht zeigt: wie nicht gezeigt. **Restore** mit Angabe auf den Stand mit A, eingebunden B: nach der Freigabe von B ebenso. Fachdomäne `iam`: unverändert, `ABSENT` nach dem Wechsel erfüllt den Entzug |
+| `PRV-CT-169` | e), f) | B zeigt die Ressource, aber weder ein unter A bestätigtes Mitglied noch einen Feldwert; beide sind zu entziehen: genau je ein Entzug wird gesendet, `VERIFIED` erst nach `APPLIED` und Lesen; bei `REJECTED` `QUARANTINED` und gemeldet. Ebenso, wenn A das Mitglied hinzugefügt hat (`APPLIED`) und vor dem Lesen danach endete. Nach einem Stand, den B bestätigt hat, genügt für den nächsten Entzug das Lesen. Ein unter A aufgegebener Entzug: Ein Lesen unter B, das den Inhalt nicht zeigt, beendet das Kennzeichen nicht. Fachdomäne `iam`: unverändert, kein Aufruf für ein nicht gezeigtes Mitglied |
+| `PRV-CT-170` | c), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e) | **Abweichend** wegen eines nicht genannten geführten Bedarfs und in eigenem Lauf wegen eines genannten ohne Quellobjekt; eine Ressource entsteht im Aufbau, eine danach regulär. Entfällt je ein Bedarf für ein Mitglied: zurückgehalten, gemeldet, kein Aufruf. Wiederholter Aufbau mit übereinstimmender Menge: Beide Entzüge laufen; eine danach entstandene Ressource ist belegt. Ein weiterer abweichender Aufbau ändert daran nichts: Eine danach regulär entstandene ist belegt, eine in ihm entstandene nicht. Nach einem Aufruf nach c) (2) ist eine neue nicht belegt |
 
 ## Rote Mutationen
 
@@ -245,15 +259,18 @@ Ressourcen dazwischen und der folgende Satz bleiben (Teil A):
 |---|---|
 | Versionswechsel macht `ABSENT` nicht mehrdeutig; nur bei erneuter Vorlage, nicht bei neuer Fassung (je eine) | `PRV-CT-168` |
 | Rückwechsel zählt nicht als Wechsel | `PRV-CT-168` |
+| Die Regel für die ganze Ressource gilt auch für `iam` | `PRV-CT-168` |
 | Freigabe verlangt `PTC-CT-08` für die Version | `PRV-CT-168` |
 | Bestandslauf ohne das Objekt beendet die Mehrdeutigkeit | `PRV-CT-168` |
 | Auch nie angelegte Ressourcen werden mehrdeutig | `PRV-CT-168` |
 | Vorfinden vor der Freigabe zählt | `PRV-CT-168` |
 | Entzug eines nicht gezeigten Inhalts gilt ohne Aufruf als erfüllt | `PRV-CT-169` |
+| Allein der letzte bestätigte Stand zählt, nicht ein seither gesendeter Aufruf | `PRV-CT-169` |
 | Die Regel gilt auch nach einem unter B bestätigten Stand; auch für `iam` (je eine) | `PRV-CT-169` |
 | Ein Lesen unter B beendet das Kennzeichen eines unter A aufgegebenen Entzugs | `PRV-CT-169` |
 | Abweichender Aufbau belegt eine neue Ressource; die in ihm entstandene (je eine) | `PRV-CT-170` |
 | Abweichender Aufbau hebt einen früheren übereinstimmenden auf | `PRV-CT-170` |
+| Nach einem früheren übereinstimmenden Aufbau ist auch die in einem abweichenden entstandene belegt | `PRV-CT-170` |
 
 ## Sicht
 
@@ -279,5 +296,6 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 
 ## Geschichte
 
-- 2026-12-23: Vorgelegt als `Proposed`, Anlass sind zwei Fragen von Open NET. Das Review gemeinsam mit dem Entwurf der
-  Spezifikation steht aus.
+- 2026-12-23: Vorgelegt als `Proposed`, Anlass sind zwei Fragen von Open NET. Befunde des Reviews gemeinsam mit dem
+  Entwurf der Spezifikation eingearbeitet.
+- 2026-12-23: `Accepted` durch den Operator.

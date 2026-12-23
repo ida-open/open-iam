@@ -34,7 +34,12 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md),
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md),
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (dazu `PTC-CT-22`),
-[ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md)
+[ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md),
+[ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md),
+[ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) und
+[ADR-0198](../../adr/0198-zielbindung-ohne-ressourcenklassen.md),
+[ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) und
+[ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md)
 
 **Berührte Spec-Stellen:** `SPEC-674` bis `SPEC-679`, `SPEC-681`, `SPEC-682` · `SPEC-119` Nr. 3 · `SPEC-279` Nr. 2 b) ·
 `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-446` Nr. 7 d) · `SPEC-486` · `SPEC-532` · `ARC-005`, `ARC-043`, `ARC-222`,
@@ -52,9 +57,9 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 definiert eigene Ressourcentypen, Sollzustände und Zieloperationen, und die Bibliothek führt ihre Aufträge aus,
 verifiziert sie durch Lesen und stellt Unklares in Quarantäne.
 
-**Schnitt:** Der bisherige Slice hat zwanzig Teile, dieser ist der erste. Reihenfolge und Lieferwert der übrigen stehen
-in [Welle 016](../wave-016-fachdomaenenunabhaengiges-blf.md) §5. Berührt ein Fall zwei Teile, trägt ihn der spätere. Der
-Vertrag von `blf-provisioning-api` ist mit dem letzten Teil vollständig; davor gibt es kein Release.
+**Schnitt:** Der bisherige Slice hat siebenundzwanzig Teile, dieser ist der erste. Reihenfolge und Lieferwert der
+übrigen stehen in [Welle 016](../wave-016-fachdomaenenunabhaengiges-blf.md) §5. Berührt ein Fall zwei Teile, trägt ihn
+der spätere. Der Vertrag von `blf-provisioning-api` ist mit dem letzten Teil vollständig; davor gibt es kein Release.
 
 **Zwei Umsetzungen im Übergang:** Bis [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md)
 führt `open-iam-provisioning` seine Aufträge mit der heutigen Zustandsmaschine aus. Beide verwalten nie dasselbe Ziel:
@@ -113,6 +118,17 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
 - `releaseOwnership` (`PRV-CT-164` bis `PRV-CT-166`) —
   [slice-682](slice-682-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md).
 - Anfangsgeheimnis (`PRV-CT-160`, `PTC-CT-21`) — [slice-683](slice-683-anfangsgeheimnis-bei-der-anlage.md).
+- Wirkung von `unprovenOperations` (`PRV-CT-167`) —
+  [slice-684](slice-684-nicht-nachgewiesene-operationen-in-der-zielbindung.md).
+- Fehlen nach einer anderen Version des Connectors (`PRV-CT-168`, `PRV-CT-169`) —
+  [slice-685](slice-685-fehlen-nach-einem-versionswechsel-des-connectors.md).
+- `confirmAbsence` (`PRV-CT-171` bis `PRV-CT-173`) — [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md).
+- Bindung ohne Klassen (`PRV-CT-180`) — [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
+- Warten auf ein belegtes Ziel (`PRV-CT-200`, `PRV-CT-201`, `PTC-CT-27`) —
+  [slice-688](slice-688-warten-auf-ein-belegtes-ziel.md).
+- Wirkung von `ConnectorAdmission` und `DeferredConnector` (`PRV-CT-181` bis `PRV-CT-183`), beigelegte Beschreibung aus
+  `PTC-CT-06` — [slice-689](slice-689-zulassung-eines-connectors-durch-die-fachdomaene.md) und
+  [slice-690](slice-690-ausfall-der-quelle-fuer-zulassungen.md).
 - Neue Connectoren — [slice-501](slice-501-scim-connector-als-provisionierungsziel-bauen.md) bis
   [slice-505](slice-505-active-directory-connector-als-provisionierungsziel-bauen.md) und die übrigen Connector-Slices.
 - Fachliche Ableitung des Sollzustands einer Fachdomäne — Sache der Anwendung. Veröffentlichung — `wave-008-release`.
@@ -199,19 +215,23 @@ die Ergebnisse `STOPPED` und `ALREADY_PRESENT`, `reasonCode` und `retryAfter` an
 und `fields` im Deskriptor, `DesiredState` mit `DISABLED`, `absentEntries` und `absentMembers`, `active` und
 `ownershipMarker`, je in `ReadResult.FOUND` und `InventoryItem`, `initialSecret` und `identityField` in
 `ConnectorClass`, `initialSecretClasses` in `TargetBinding`, `targetIdentity` in `WriteOperation` und an `adopt`,
-`releaseOwnership` mit `OWNERSHIP_RELEASE`. Eine Angabe, die angenommen und nicht
-beachtet würde, ist abgewiesen; je Angabe steht unten ein Übergangsfall. Vor slice-658 schließt kein Slice, der einen
-Connector unmittelbar gegen `TargetConnector` baut. Was ein späterer Teil ergänzt:
+`releaseOwnership` mit `OWNERSHIP_RELEASE`, `unprovenOperations` mit `ClassOperations` und leerbare `connectorId` und
+`connectorVersion` in `TargetBinding`, `confirmAbsence` mit `ABSENCE_CONFIRM`, `reasonCode` und `retryAfter` an
+`STOPPED`, `waitingSince` und `lockId` am Auftrag, `ConnectorAdmission` mit `AdmissionRequest`, `Admission` und
+`AdmissionBinding`, `DeferredConnector`. Eine Angabe, die angenommen und nicht beachtet würde, ist abgewiesen; je Angabe
+steht unten ein Übergangsfall. Vor slice-658 schließt kein Slice, der einen Connector unmittelbar gegen
+`TargetConnector` baut. Was ein späterer Teil ergänzt:
 
 | Slice | Ergänzt | Warum nicht hier |
 |---|---|---|
 | slice-671 | `DomainInventoryPort`, `InventoryRun`, `DriftHandler`, `Drift` mit seinen Teilen, `DriftDecision`, Arbeit `DOMAIN_INVENTORY_RUN` in `blf-api` | Kein Connector setzt sie um; hier hätten sie keine Aufrufstelle |
 | slice-677 | `DomainInventoryPort.findings`, `InventoryFindings`, `FindingsState`, `InventoryFinding`, `FindingOwnership` | Wie bei slice-671: kein Connector setzt sie um |
-| slice-681, slice-673, slice-675, slice-674, slice-678, slice-666, slice-676, slice-682, slice-663, slice-683, slice-669 | nichts | Sie bauen die Wirkung der Typen von hier |
+| slice-681, slice-673, slice-675, slice-674, slice-678, slice-666, slice-676, slice-682, slice-663, slice-683, slice-684, slice-685, slice-688, slice-669, slice-689, slice-690, slice-687 | nichts | Sie bauen die Wirkung der Typen von hier |
 | slice-667 | `TenantErasureParticipant` in `blf-api`, nichts in `blf-provisioning-api` | Die erste Umsetzung entsteht dort; hier hätte der Vertrag weder Umsetzung noch Fall |
 | slice-660 | `TargetBindingParticipant` in `blf-api`, `RETIRED` | Beides dient allein der Übergabe von `iam`; in den Übergang nach `RETIRED` führt hier kein Weg |
 | slice-656 | Leseoperationen des Driving Ports, `BindingView`, `ResourceView` mit `identityChanged` und `previousFoundElsewhere`, `OrderSummary` | Eigene Operationen, die kein Connector umsetzt; ohne Lesesicht wären sie ein Vertrag ohne Fall |
 | slice-657 | `TargetSession.endpoints`, `BindingView.accessId` | Die Gegenstellen kommen aus der Zuordnung des Betreibers (`SPEC-357`), die dort entsteht; bis dahin läuft allein der Fake-Connector mit einer Quelle im Test |
+| slice-686 | `ResourceView.absenceUnconfirmed`, `ResourceView.absenceStatedBy` | `ResourceView` entsteht in slice-656; vorher gibt es keinen Zweifel, den die Felder zeigen |
 | slice-658 | Angaben zur Wirkung des Entfernens, `confirmationMaxAge`, `holdExtensions` und Verwandtes, `InitializationHoldCheck` | Eine Angabe wie `absenceGrants`, die niemand auswertet, stufte ein öffnendes Löschen als Entzug ein; sie abzuweisen verlangte je Angabe einen Übergangsfall |
 | slice-659 | `replaces`, `BindingSuccession`, `retireBinding` | Eigene Operationen, deren Ablehnung kein Verhalten belegt |
 
@@ -241,10 +261,15 @@ Zelle; er ersetzt den Fall.
 | Stabile Kennung bis slice-681 | B, Übergangsfall ohne Kennung | Klasse mit `identityField`, Umsetzung mit `PTC-CT-22` und ohne `PTC-CT-23` und `PTC-CT-24`: Anlage und Änderung laufen, `targetIdentity` ist in jeder `WriteOperation` leer | `CREATE` läuft auch ohne `PTC-CT-22`; eine nicht verglichene Kennung steht in `targetIdentity` |
 | Beleg aufgeben bis slice-682 | B, Übergangsfall ohne Kennung | `releaseOwnership` mit und ohne `OWNERSHIP_RELEASE`: ohne Berechtigung `ACCESS_DENIED`, sonst `OPERATION_NOT_RELEASED`, je auditiert; Beleg und Aufträge unverändert | Aufruf angenommen; Audit-Ereignis fehlt |
 | Anfangsgeheimnis bis slice-683 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Vorlage mit einer Klasse, deren Umsetzung `initialSecret` angibt; Vorlage, in der der Aufrufer `initialSecretClasses` füllt: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert. Bei jeder anderen Bindung ist die Liste leer | Klasse angenommen: `CREATE` erzeugt einen Wert, den die Freigabe nicht nannte; Liste des Aufrufers übernommen |
+| Nicht nachgewiesene Operationen bis slice-684 | B, Übergangsfall ohne Kennung | Umsetzung ohne Nachweis für `CREATE`, der Aufrufer füllt `unprovenOperations`: Die gespeicherte Liste ist leer, die Freigabe gelingt, `CREATE` endet ohne Aufruf `QUARANTINED`. Kommt der Nachweis hinzu, läuft es nach `RESUME` ohne neue Freigabe | Angabe des Aufrufers übernommen; `CREATE` ohne Nachweis gesendet |
+| Versionswechsel bis slice-685 | B, Übergangsfall ohne Kennung | Nach der Freigabe einer anderen Version zeigt diese das eigene Objekt nicht: Ein offener Entzug ist ohne Aufruf `VERIFIED` | Der Entzug bleibt offen, oder ein Aufruf wird gesendet |
+| Abwesenheit bestätigen bis slice-686 | B, Übergangsfall ohne Kennung | `confirmAbsence` ohne `ABSENCE_CONFIRM`: `ACCESS_DENIED`; mit ihr `OPERATION_NOT_RELEASED`, je auditiert; Ressource und Aufträge unverändert | Aufruf angenommen; Audit-Ereignis fehlt |
+| Bindung ohne Klassen bis slice-687 | B, Übergangsfall ohne Kennung | Vorlage mit leeren `classes` und `scope.classes`: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert; jede gespeicherte Bindung trägt `connectorId` und `connectorVersion` | Vorlage angenommen; Bindung ohne Umsetzung wird `ACTIVE` |
+| Zulassung bis slice-689 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Initialisierung mit einer `AdmissionBinding` und mit einem `DeferredConnector`: Sie scheitert mit `PORT_NOT_CONFIGURED`, kein Auftrag läuft. Sonst ist `lockId` an jedem Auftrag und Audit-Ereignis leer | Umsetzung angenommen und nie gefragt: Ein gesperrter Connector läuft; `DeferredConnector` angenommen und sofort erzeugt |
 | Aktivsein bis slice-673 | B, Übergangsfall ohne Kennung | Je eigener Lauf liefert `read` `active` falsch und kein `active`: weder `ENABLE` noch `DISABLE` gesendet, der Auftrag wird am übrigen Inhalt verifiziert | `ENABLE` gesendet; der Auftrag wartet auf `active` |
 | Schutzmaßnahme und Deaktivieren bis slice-675 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Bedarf mit `protective = true`, Bedarf mit `DISABLED`, `absentEntries` bzw. `absentMembers` nicht leer: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert | je Angabe: angenommen und nicht beachtet |
 | Unbekannter Ausgang bis slice-674 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Antwort `UNKNOWN`; Worker endet nach dem Senden ohne Ergebnis, danach Ablauf der Lease: Der Auftrag endet `QUARANTINED`, die Schreibsperre bleibt nach vorgestellter Uhr, Neustart und `decide`, und kein Auftrag der Ressource schreibt, auch kein Entzug | Aufruf wiederholt; Sperre endet mit der Quarantäne oder durch `decide`; gesendeter Aufruf ohne Ergebnis gilt als nicht gesendet |
-| Ausgang eines Zielaufrufs bis slice-678 | B, Übergangsfall ohne Kennung | Je eigener Lauf: (1) `ALREADY_PRESENT`; `STOPPED` ohne `STOP`; Ausnahme aus `apply`; Ergebnis mit `reasonCode` oder `retryAfter`; jedes Ergebnis ohne `PROCEED` außer `STOPPED` nach `STOP`: `QUARANTINED`, nie `VERIFIED`; der Grund steht weder am Auftrag noch im Audit. Nach einer Ausnahme mit `PROCEED` bleibt außerdem die Schreibsperre wie nach `UNKNOWN`. (2) Deskriptor mit `reasonCodes` oder `readAfterWrite = BOUNDED`: `CONNECTOR_CONFIGURATION_INVALID` beim Start. (3) Vorlage mit einem Feld, das `fields` nicht nennt: Freigabe `CAPABILITY_MISSING` | (1) `ALREADY_PRESENT` gilt als Erfolg; Grund gespeichert; Ausnahme nach `PROCEED` lässt die Ressource ohne Schreibsperre. (2) angenommen und nicht beachtet. (3) freigegeben |
+| Ausgang eines Zielaufrufs bis slice-678 | B, Übergangsfall ohne Kennung | Je eigener Lauf: (1) `ALREADY_PRESENT`; `STOPPED` ohne `STOP`, auch mit Grund und Wartezeit; Ausnahme aus `apply`; Ergebnis mit `reasonCode` oder `retryAfter`; jedes Ergebnis ohne `PROCEED` außer `STOPPED` nach `STOP`: `QUARANTINED`, nie `VERIFIED`; der Grund steht weder am Auftrag noch im Audit. Nach einer Ausnahme mit `PROCEED` bleibt außerdem die Schreibsperre wie nach `UNKNOWN`. (2) Deskriptor mit `reasonCodes` oder `readAfterWrite = BOUNDED`: `CONNECTOR_CONFIGURATION_INVALID` beim Start. (3) Vorlage mit einem Feld, das `fields` nicht nennt: Freigabe `CAPABILITY_MISSING` | (1) `ALREADY_PRESENT` gilt als Erfolg; Grund gespeichert; Ausnahme nach `PROCEED` lässt die Ressource ohne Schreibsperre. (2) angenommen und nicht beachtet. (3) freigegeben |
 | Restore bis slice-674 | B, Übergangsfall ohne Kennung | Je eigener Lauf: gebundene Umsetzung von `RestoreHold`, von `RestrictionLedger`, Initialisierung mit `RestoreNotice`: Sie scheitert mit `PORT_NOT_CONFIGURED`, kein Auftrag läuft. `ProvisioningRestorePort.release`: `OPERATION_NOT_RELEASED`, auditiert | je Lauf: angenommen; erweiternder Auftrag läuft nach dem Restore |
 | Umfang und Konfiguration bis slice-663 | B, Übergangsfall ohne Kennung | Je eigener Lauf: anderer Umfang als ein Teil der Art `target`, `leftParts` nicht leer, `configurationDigest` gesetzt, Vorlage einer `ACTIVE`-Bindung: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert, eine geltende Bindung unverändert | je Angabe: angenommen |
 | Werte je Versuch bis slice-669 | B, Übergangsfall ohne Kennung | Die Initialisierung mit einer gebundenen Umsetzung von `AttemptValues` scheitert mit `PORT_NOT_CONFIGURED`; kein Auftrag läuft | Umsetzung angenommen und nie gerufen |
@@ -384,16 +409,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 - [slice-661](slice-661-eigene-datensaetze-externer-module.md),
   [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) und
   [slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegen in `done/`.
-- Der Text von [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) und
-  [ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) steht in der
-  Spezifikation; F-1 aus dem [Gegenlesen](../../../reviews/2026-12-23-uebernahme-adr-0193-0194-review.md) ist behoben,
-  und die Fälle, die seine Korrekturen ändern, sind in den Plänen nachgezogen.
-- Der Signaturstand steht fest: Über [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md)
-  und jede weitere vorgelegte ADR, die einen Typ von `blf-provisioning-api` ändert, ist entschieden. Angekündigt sind
-  dazu Entscheidungen zur Version des Connectors und zur bestätigten Abwesenheit;
-  [ADR-0198](../../adr/0198-daten-der-installation-einer-externen-fachdomaene.md) zählt, soweit sie einen solchen Typ
-  ändert. Nimmt der Operator eine an, steht ihr Text gegengelesen in der Spezifikation, und §3 führt den Teil dieses
-  Slice. Steht keine solche ADR auf `Proposed`, ist die Bedingung erfüllt.
+- Der Signaturstand steht fest: Über [ADR-0200](../../adr/0200-uebernahme-beendet-die-loeschfreigabe.md) und
+  [ADR-0205](../../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md) ist entschieden,
+  ebenso über jede weitere vorgelegte ADR, die einen Typ von `blf-provisioning-api` ändert. Nimmt der Operator eine an,
+  steht ihr Text gegengelesen in der Spezifikation, und §3 führt den Teil dieses Slice. Steht keine solche ADR auf
+  `Proposed`, ist die Bedingung erfüllt.
+- Der Text von [ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) und
+  [ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md) in der Spezifikation ist gegengelesen; was das
+  Gegenlesen ändert, ist in den Plänen nachgezogen.
 - Der Operator hat den Bau dieses Slice freigegeben; die Freigabe der Schnitte ist das nicht.
 
 **Bindung nach außen:** in `done/`, bevor
@@ -416,7 +439,7 @@ Verifikation und Lerneintrag.
 
 - Bis zum Umzug bestehen zwei Zustandsmaschinen. Ein Fehler, den der Bau hier in der heutigen findet, wird an beiden
   Stellen behoben oder als Vermerk an slice-660 gegeben. — **Ausgang:** bei der Closure.
-- Bis slice-681, 673, 675, 674, 678, 666, 676, 682 und 683 folgt die Bibliothek der Spezifikation nur mit den
+- Bis slice-681, 673, 675, 674, 678, 666, 676 und 682 bis 690 folgt die Bibliothek der Spezifikation nur mit den
   Übergangsfällen aus §3. Verhindert ist die Folge durch G-1 bis G-4 und dadurch, dass es kein Release gibt. —
   **Ausgang:** bei der Closure.
 - `BEO-ALL/schluessel-ohne-dimension-des-datenmodells`: Schlüssel und Sperren der neuen Tabellen brauchen Mandant,

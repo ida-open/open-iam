@@ -27,7 +27,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Änderung lässt alles stehen, was sie nicht nennt, und trifft nie ein Objekt, das inzwischen unter
 demselben Namen neu entstanden ist. Operationen ohne diesen Nachweis sendet die Bibliothek nicht.
 
-**Herkunft:** einer von zwanzig Teilen des bisherigen
+**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) angelegt. Die Typen und `PTC-CT-22` liegen in
 slice-541; beide übrigen Fälle hätten ihn wieder zu groß gemacht. Der Operator hat Schnitte als Planung
@@ -125,7 +125,7 @@ Connector-Vertrag am Fake-Connector in `make contract-test`; der Fake-Connector 
 | K-5 Fremder Inhalt bleibt | C, `PTC-CT-23` | Je beschriebener Operation außer `CREATE` und `DELETE` und je Operation einer Übernahme, je mit einer Änderung des Tests vor dem Lesen und zwischen Lesen und Schreiben: Das zuletzt gesetzte Anmeldegeheimnis gilt, geprüft durch Anmelden, der nicht geführte Inhalt steht, oder `RETRYABLE` ohne Wirkung | Schreibt das ganze Objekt ohne Passwort; schreibt den gelesenen Hash ohne Bedingung zurück |
 | K-6 Hash bleibt draußen | C, `PTC-CT-23` | Das Ziel liefert beim Lesen einen Hash: Er steht in keinem `FOUND`, `InventoryItem`, Log, Fehler oder Audit | Hash steht im Leseergebnis |
 | K-7 Nicht beobachtbarer Inhalt | C, `PTC-CT-23` | Der Nachweis nennt geprüfte und nicht beobachtbare Inhalte; für diese zeigt das Journal allein die genannten Felder im Aufruf | Nachweis nennt nicht, was er nicht beobachten konnte; Aufruf überträgt ein weiteres Feld |
-| K-8 Kennung wechselt mit dem Objekt | C, `PTC-CT-24` | Der Test löscht und legt das Objekt mit gleichem Inhalt neu an: vorher nicht leer, danach eine andere oder keine Kennung; nach einem `UPDATE` ohne Ersatz dieselbe. Verweigert das Ziel den Namen, nennt der Nachweis das als Grund | Gibt den wieder vergebbaren Namen als Kennung aus; die Kennung wechselt bei jedem `UPDATE`; `identityField` ist immer leer; Kennung mit ungefragten Angaben verworfen |
+| K-8 Kennung wechselt mit dem Objekt | C, `PTC-CT-24` | Der Test löscht und legt das Objekt mit gleichem Inhalt neu an: vorher nicht leer, danach eine andere oder keine Kennung; nach einem `UPDATE` ohne Ersatz dieselbe. `list` zeigt sie vor und nach dem Ersatz ebenso wie `read`. Verweigert das Ziel den Namen, nennt der Nachweis das als Grund | Gibt den wieder vergebbaren Namen als Kennung aus; die Kennung wechselt bei jedem `UPDATE`; `identityField` ist immer leer; Kennung mit ungefragten Angaben verworfen; `list` lässt die Kennung weg |
 | K-9 Kennung aus der Anlage | C, `PTC-CT-24` | Trägt ein Wert der Anlage die Kennung, legt der Connector das erste Objekt an; der Nachweis nennt, was sie trägt | Nachweis verschweigt, dass ein Wert der Anlage die Kennung trägt |
 | K-10 Ersatz vor `apply` | C, `PTC-CT-24` | Je Operation außer `CREATE`, auch `DELETE`: `REJECTED` mit `OWNERSHIP_MISSING`, kein schreibender Zielaufruf, das neue Objekt unverändert | `targetIdentity` nicht beachtet; allein bei `DELETE` nicht beachtet; schlägt die Kennung selbst nach und schreibt an die gefundene |
 | K-11 Ersatz unmittelbar vor dem Zielaufruf | C, `PTC-CT-24` | Ziel nimmt die Kennung als Adresse oder Bedingung an: ebenso `REJECTED`, das neue Objekt unverändert | Schreibt über den Namen, obwohl das Ziel die Kennung annimmt |
@@ -154,7 +154,7 @@ nach der Vorlage unter `docs/reviews/`.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) beginnt; kein Release der Bibliothek
-vor slice-659.
+vor slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

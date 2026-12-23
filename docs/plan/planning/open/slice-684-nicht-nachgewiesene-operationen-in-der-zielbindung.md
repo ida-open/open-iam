@@ -1,0 +1,192 @@
+# Slice slice-684: Nicht nachgewiesene Operationen in der Zielbindung
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt — eines von `open/`, `next/`,
+`in-progress/`, `done/`. Er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine. Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei aus `open/`
+oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
+leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
+
+**Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), i),
+Negative (Capability) · [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md)
+
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 3 und Nr. 5 a), b) · `SPEC-677` Nr. 2 e), Nr. 7 a) und Nr. 8 e) · `SPEC-681` ·
+`SPEC-682` (`PRV-CT-167` ohne Lesesicht, Bericht und `iam`)
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
+
+**Ziel:** Wer eine Zielbindung freigibt, sieht je Klasse, welche gewollten Operationen an diesem Ziel mangels Nachweis
+nicht laufen. Alles andere läuft; Genanntes beginnt erst nach neuer Freigabe, ein Entzug, sobald er nachgewiesen ist.
+
+**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
+[ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md) angelegt. Er setzt die neue Fassung und
+den Nachweis je Konfiguration aus slice-663 voraus, der dafür keinen Raum hat. Der Operator hat Schnitte als Planung
+freigegeben, nicht den Bau.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- `unprovenOperations` und `ClassOperations` als Typen —
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+- Liste unter `proposed`, `findings` und `bindingFindings` nach einem entfallenen Nachweis —
+  [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md).
+- Liste einer Nachfolgerin — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- `iam` mit leerer Liste — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-66).
+- Klassen ohne Schutz der Teile (`unguardedClasses`) —
+  [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
+
+### Liefer-Punkte
+
+- [ ] **Liste und Freigabe:** Bildung der Liste und Abweisung einer veralteten; NN-1 bis NN-8 sind grün, ihre Mutationen
+      rot.
+- [ ] **Ausführung:** Hinzukommender und entfallender Nachweis, gemischter Auftrag und Übernahme; NN-9 bis NN-15 sind
+      grün, ihre Mutationen rot.
+- [ ] **Dokumentation:** Die Anwenderdokumentation nennt, was die zweite Person liest, was nach einem hinzugekommenen
+      Nachweis eine neue Freigabe braucht und dass die Fachdomäne liegen gebliebene Aufträge selbst wieder aufnimmt.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
+      Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
+      zitierten ADRs mit ihrer Teststufe.
+      Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 667, 663, 683 bleiben grün,
+      auch G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667. Den Übergangsfall „Nicht nachgewiesene Operationen bis
+      slice-684“ aus slice-541 ersetzen NN-1, NN-7 und NN-9; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
+      `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
+      `main` in den Zweig.
+- [ ] Der Signaturstand der Ports ist unverändert (`make port-signaturen-check`).
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+      die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
+      dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+      unabhängige Verifikation belegt die DoD.
+- [ ] Doku-Update für die geänderten öffentlichen Verträge (§3).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
+
+Die Pfade in `blf-provisioning` und `blf-provisioning-api` legt
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an; vor `next/` wird die Tabelle
+gegen den Bestand gelesen.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Liste bei der Vorlage, Vergleich bei der Freigabe, Prüfung je Operation vor dem Schreibaufruf |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-167` ohne die Teilfälle späterer Slices |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
+| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | dritter Liefer-Punkt |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
+
+Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`. An k1 fehlt
+der Nachweis für `CREATE`, `ADD_MEMBER` und `REMOVE_MEMBER`, an k2 keiner; alle Operationen tragen `released`. Die
+geltende Fassung, Audit und Journal des Fake-Connectors sind das Orakel, bis slice-656 die Lesesicht baut.
+
+**Liste und Freigabe** (`SPEC-675` Nr. 3 und Nr. 5 a), b)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| NN-1 Liste der Vorlage | B, `PRV-CT-167` | Die gespeicherte Vorlage nennt allein k1 mit genau den drei Operationen, auch wenn der Aufrufer anderes angibt; eine weitere Operation mit `released = false` ohne Nachweis fehlt | Liste bleibt leer; Angabe des Aufrufers übernommen; Operation mit `released = false` genannt |
+| NN-2 Dem Connector unbekannt | B, `PRV-CT-167` | Der Deskriptor nennt `CREATE` nicht: dieselbe Liste | Liste nennt allein Operationen aus dem Deskriptor |
+| NN-3 Neben offenen Klassen | B, `PRV-CT-167` | k1 steht auch in `unguardedClasses`: Beide Listen nennen k1 | Liste lässt Klassen aus `unguardedClasses` weg |
+| NN-4 Freigabe gelingt | B, `PRV-CT-167` | `CREATE` und `REMOVE_MEMBER` an k1 ohne Aufruf `QUARANTINED` mit `CAPABILITY_MISSING`; `UPDATE` an einer anderen Ressource von k1 und `CREATE` an k2 laufen | Genannte Operation hindert die Freigabe; sie sperrt die ganze Klasse |
+| NN-5 Offener Entzug | B, `PRV-CT-167` | Ein `UPDATE` an der Ressource mit dem offenen Entzug wartet | Neutrale Änderung läuft vor dem offenen Entzug |
+| NN-6 Nachweis entfällt vor der Freigabe | B, `PRV-CT-167` | An k2 entfällt der Nachweis zwischen Vorlage und Freigabe: `CAPABILITY_MISSING`, geltende Fassung unverändert | Freigabe prüft die Nachweise nicht erneut |
+| NN-7 Nachweis kommt vor der Freigabe hinzu | B, `PRV-CT-167` | `CAPABILITY_MISSING`, geltende Fassung unverändert; nach neuer Vorlage und Freigabe läuft `CREATE` | Freigabe gelingt, obwohl eine genannte Operation inzwischen nachgewiesen ist |
+| NN-8 Konfiguration ohne jeden Nachweis | B, `PRV-CT-167` | Die Liste nennt alle Operationen mit `released`. Kommen die Nachweise vor der Freigabe hinzu: wie NN-7; bis zur Freigabe der neuen Vorlage läuft alles unter der geltenden | Ohne jeden Nachweis bleibt die Liste leer |
+
+**Ausführung** (`SPEC-677` Nr. 2 e), Nr. 7 a) und Nr. 8 e)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| NN-9 Nachweis nach der Freigabe | B, `PRV-CT-167` | Gleiche Version und Konfiguration: Der Auftrag mit `REMOVE_MEMBER` läuft nach `RESUME` ohne neue Freigabe, ein neuer sofort; `CREATE` und `ADD_MEMBER` weiter ohne Aufruf | Hinzugekommener Nachweis lässt das Anlegen laufen; er hält auch den Entzug auf |
+| NN-10 Neue Fassung mit leerer Liste | B, `PRV-CT-167` | Die sonst gleiche Vorlage ist eine neue Fassung mit leerer Liste; nach ihrer Freigabe läuft `CREATE` nach `RESUME` | Geänderte Liste gilt als gleicher Inhalt und verwirft die Vorlage |
+| NN-11 Nachweis entfällt nach der Freigabe | B, `PRV-CT-167` | Bindung bleibt `ACTIVE`, Liste unverändert, `CREATE` an k2 ohne Aufruf `QUARANTINED`, `UPDATE` läuft. Den Befund trägt slice-656 | Entfallener Nachweis sperrt die Bindung; `CREATE` läuft, weil die Liste es nicht nennt |
+| NN-12 Geheimes Listenfeld | B, `PRV-CT-167` | Feld mit `UNION`, `secret` und `grants`, `UPDATE` genannt, ein Eintrag entfällt: `CAPABILITY_MISSING` ohne Aufruf und genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED` ohne Wert | Abgewiesene Änderung eines geheimen Listenfelds bleibt ungemeldet |
+| NN-13 Gemischter Auftrag | B, `PRV-CT-167` | Fachdomäne mit `RestoreHold`, `ADD_MEMBER` genannt: Der Entzug ist gesendet und verifiziert, danach `QUARANTINED` | Gemischter Auftrag sendet den Entzug nicht |
+| NN-14 Übernahme | B, `PRV-CT-167` | Ein zu entfernendes und ein hinzuzufügendes Mitglied, `ADD_MEMBER` genannt: kein Aufruf, `QUARANTINED` | Übernahme sendet den nachgewiesenen Teil |
+| NN-15 Gemischter Auftrag ohne nachgewiesenen Entzug | B, Zusatz nach `SPEC-677` Nr. 2 e) | `REMOVE_MEMBER` und `ADD_MEMBER` genannt, allein `ADD_MEMBER` inzwischen nachgewiesen: kein Aufruf, `QUARANTINED` mit `CAPABILITY_MISSING` | Erweiterung läuft, obwohl die Liste sie nennt |
+
+**Zustandsraum (vorläufig):**
+
+| Achse | Stände |
+|---|---|
+| Nachweis der Operation | besteht · fehlt · entfällt vor · nach der Freigabe · kommt vor · nach der Freigabe hinzu |
+| Operation | erweiternd · neutral · einschränkend · gemischt · Übernahme; mit · ohne `released`; im Deskriptor · nicht |
+| Nennung | in der Liste · nicht; Klasse zugleich in `unguardedClasses` · nicht |
+| Fassung | erste Vorlage · neue neben geltender |
+| Auftrag beim Eintreffen des Nachweises | liegt in `QUARANTINED` · entsteht danach |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Einplanung** (`open` → `next`): Ein Reviewer hat NN-1 bis NN-15 gegen die Spezifikation gelesen; der Bericht liegt
+nach der Vorlage unter `docs/reviews/`.
+
+**Start** (`next` → `in-progress`):
+[slice-683](slice-683-anfangsgeheimnis-bei-der-anlage.md) liegt in
+`done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
+
+**Bindung nach außen:** in `done/`, bevor
+[slice-685](slice-685-fehlen-nach-einem-versionswechsel-des-connectors.md) beginnt; kein Release der Bibliothek vor
+slice-687.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Freigabe und Ausführung gehen nicht in einem Review
+  durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten.
+- `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
+  Präzisierung verlangt eine neue Entscheidung des Architects.
+
+## 5. Closure-Trigger
+
+Die Liefer-Punkte sind belegt, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz nennt Review,
+Verifikation und Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+- `CAPABILITY_MISSING` nennt nicht, welcher Vertragsfall fehlt. Die Dokumentation verweist auf den Nachweis des
+  Connectors. — **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
+[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)).
+
+**Vorgelagert — offene Beobachtungen sichten:** beim Übergang nach `next/` gegen das
+[Register](../observations/README.md).
+
+Alle berührten Sub-Areas GF.

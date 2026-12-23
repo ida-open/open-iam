@@ -28,7 +28,10 @@ j), l) · [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.
 [ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md) (je Ablösung und
 Stilllegung), [ADR-0192](../../adr/0192-wirksame-freigabe-einer-zielbindung-erkennen.md) (Ablösung und
 Stilllegung), [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
-[ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) (je Ablösung und Stilllegung)
+[ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) (je Ablösung und Stilllegung),
+[ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md),
+[ADR-0196](../../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) und
+[ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) (je Ablösung)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3, Nr. 5 und Nr. 7 · `SPEC-676` Nr. 1 d) und g) · `SPEC-677` Nr. 2 und Nr. 6 ·
 `SPEC-451` Nr. 4 · `SPEC-357` Nr. 4 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
@@ -46,7 +49,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne löst eine Zielbindung durch eine andere ab oder legt sie still, und Ressourcen, Eigentum,
 offene Aufträge und Sperren bleiben dabei erhalten.
 
-**Herkunft:** einer von zwanzig Teilen des bisherigen
+**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -55,10 +58,12 @@ offene Aufträge und Sperren bleiben dabei erhalten.
 - Ersatz und Entfernen eines Ziels von `iam` durch den Betreiber (`PRV-CT-79` außer den Operationen) —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), der den Zustand `RETIRED` dafür schon
   einführt.
-- Veröffentlichung der Bibliothek als Artefakt — `wave-008-release`; sie folgt nach diesem Slice, weil der Vertrag erst
+- Veröffentlichung der Bibliothek als Artefakt — `wave-008-release`; sie folgt nach slice-687, weil der Vertrag erst
   mit ihm vollständig ist.
-- Bestätigung einer Abwesenheit durch eine Person — nicht vorgesehen
-  ([ADR-0170](../../adr/0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md)).
+- Bestätigung einer Abwesenheit — [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md); hier allein ihr
+  Verhalten bei einer Ablösung.
+- Bindung ohne Klassen, auch ihre Stilllegung (`PRV-CT-180`) —
+  [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 ## 2. Definition of Done
 
@@ -69,8 +74,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Ablösung:** `replaces`, Übernahme des Bestands und Übersetzung alter Angaben nach
       [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md); die Zellen zu `PRV-CT-74` bis
       `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84`,
-      `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-117`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-159`, `PRV-CT-164` und
-      zu `unguardedClasses` sind grün, ihre Mutationen rot.
+      `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-117`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-159`, `PRV-CT-164`,
+      `PRV-CT-171` und zu `unguardedClasses` und `unprovenOperations` sind grün, ihre Mutationen rot.
 - [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` und die der Stilllegung aus
       `PRV-CT-115`, `PRV-CT-119`, `PRV-CT-102`, `PRV-CT-137`, `PRV-CT-156`, `PRV-CT-158`, `PRV-CT-159`,
       `PRV-CT-165` und `PRV-CT-166` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind für `iam`
@@ -125,7 +130,7 @@ gegen den Bestand gelesen.
 | `iam/application/open-iam-provisioning/` | update | Abweisung von `retireBinding` und `replaces` (`SPEC-674` Nr. 4 c)); Abgleich mit dem Übergang aus slice-660 |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ablösung und Stilllegung |
 | Connector-Vertrag des Testkits und sein Lauf je Paar einer Ablösung | update | `PTC-CT-08` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-74` bis `PRV-CT-78` und `PRV-CT-80` bis `PRV-CT-82`, `PRV-CT-110`, dazu die Teilfälle aus `PRV-CT-84`, `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-115`, `PRV-CT-117`, `PRV-CT-119`, `PRV-CT-109`, `PRV-CT-137`, `PRV-CT-111`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-156`, `PRV-CT-158` und `PRV-CT-159`; Teilfälle aus `PRV-CT-164` bis `PRV-CT-166` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-74` bis `PRV-CT-78` und `PRV-CT-80` bis `PRV-CT-82`, `PRV-CT-110`, dazu die Teilfälle aus `PRV-CT-84`, `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-115`, `PRV-CT-117`, `PRV-CT-119`, `PRV-CT-109`, `PRV-CT-137`, `PRV-CT-111`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-156`, `PRV-CT-158` und `PRV-CT-159`; Teilfälle aus `PRV-CT-164` bis `PRV-CT-166`; Teilfall aus `PRV-CT-171` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-79`, Zelle „Operationen für `iam`“, und für `PRV-CT-112`, Zelle „Stilllegen gibt `iam` frei“ |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -143,6 +148,8 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Vorgängerin bis zur Freigabe wirksam | B, `PRV-CT-74` | Zwischen Vorlage und Freigabe schreibt die Vorgängerin; danach ist sie `RETIRED`, die Nachfolgerin `ACTIVE`, und kein Aufruf läuft mehr über die Vorgängerin | Vorlage setzt die Vorgängerin `BLOCKED` |
 | Offene Klassen der Nachfolgerin | B, Zusatz nach `SPEC-675` Nr. 3 und Nr. 7 | Die Vorgängerin nennt die Klasse in `unguardedClasses`, die neue Umsetzung hat den Nachweis: Die Liste der Nachfolgerin ist leer; umgekehrt nennt sie die Klasse | Liste der Vorgängerin übernommen |
 | Nachweis entfällt vor der Ablösung | B, Zusatz nach `SPEC-675` Nr. 5 b) und Nr. 7 | Die Vorlage der Nachfolgerin nennt die Klasse nicht, danach entfällt der Nachweis: Freigabe `CAPABILITY_MISSING`, die Vorgängerin bleibt `ACTIVE` und schreibt | Freigabe einer Ablösung prüft den Nachweis nicht erneut |
+| Nicht nachgewiesene Operationen der Nachfolgerin | B, Zusatz nach `SPEC-675` Nr. 3, Nr. 5 b) und Nr. 7 | Die Liste der Nachfolgerin folgt ihrer Umsetzung, nicht der Vorgängerin. Stimmt sie bei der Freigabe nicht mehr, je weil ein Nachweis entfällt und hinzukommt: `CAPABILITY_MISSING`, die Vorgängerin bleibt `ACTIVE` und schreibt | Liste der Vorgängerin übernommen; Freigabe einer Ablösung prüft die Liste nicht |
+| Nicht gezeigter Inhalt der Nachfolgerin | B, Zusatz nach `SPEC-677` Nr. 4 | Nachfolgerin mit gleicher `connectorId` und anderer Version zeigt ein bestätigtes, zu entziehendes Mitglied nicht: genau ein Aufruf, `VERIFIED` erst nach `APPLIED` und Lesen | Mit der Ablösung geht die Version am bestätigten Stand verloren |
 | Übernahme samt Eigentum | B, `PRV-CT-74` | Gleiche `resourceId`, Bedarfe, `desiredVersion`, Eigentum, Beleg und `RemovalRelease`; für die umbenannte Klasse ohne Offenes entsteht kein Auftrag | Neue `resourceId`; `RemovalRelease` verworfen; Umbenennung erzeugt einen Auftrag; Vollständigkeitsbeleg verworfen |
 | Umfang einer übernommenen Ressource | B, `PRV-CT-74` | Bei `ADOPTED` bleibt ein neues Feld der Klasse `FIELD_NOT_MANAGED` | Umfang der neuen Klasse gilt auch bei `ADOPTED` |
 | Verwaistes bleibt | B, `PRV-CT-74` | Verwaist mit `RETAIN`, neue Klasse mit `REMOVE`: kein Löschauftrag ohne Löschfreigabe | Behandlung der neuen Klasse gilt ohne Löschfreigabe |
@@ -176,6 +183,8 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Restore vor der Ablösung | B, `PRV-CT-80` | Kein Schreibaufruf der Vorgängerin; nach wiederholter Ablösung läuft der Entzug sofort, der erweiternde Auftrag bleibt `HELD` | Ablösung hebt die Restore-Sperre auf |
 | Zurückgenommene Wirkung unter der Restore-Sperre | B, `PRV-CT-80` | Nimmt eine Klasse `membersGrant` zurück, `absenceGrants` von `true` auf `false`, `memberRemovalGrants` oder `removalGrants` von `LAST` auf `NEVER` oder ändert sie die Folge in `narrowToWide`, ist die Freigabe je Angabe bis zum Ende der Restore-Sperre `BINDING_IN_USE` | Grund (6) fehlt; je Angabe aus Grund (6): nicht verglichen |
 | Abwesenheit nach der Ablösung | B, `PRV-CT-81` | Trifft der neue Schlüssel kein Objekt, sind `DELETE` und Entzug `WRITE_LOCKED` und gemeldet, nie `VERIFIED`, ohne Anlage; zeigt ein Lesen das Objekt unter der belegten Kennung, laufen sie | `ABSENT` zählt als Zielabwesenheit; ein vollständiger Bestandslauf ohne die Kennung zählt als Zielabwesenheit |
+| Abwesenheit nach der Ablösung bestätigen | B, `PRV-CT-171` | Ein vor der Ablösung bestätigtes Mitglied ist zu entziehen; der Test löscht das Objekt, danach Ablösung: mehrdeutig, `absenceUnconfirmed` wahr; P `false`, Q `true`, erneutes Lesen, `VERIFIED` ohne Schreibaufruf | Zweifel nach einer Ablösung gilt nicht als bestätigbar |
+| Bestätigung vor der Ablösung | B, Zusatz nach `SPEC-675` Nr. 6 | Allein P hat bestätigt: Mit der Ablösung ist `absenceStatedBy` leer. Beide haben bestätigt: Der Vermerk geht über, kein neuer Zweifel, ein späteres Vorfinden widerlegt | Erste Bestätigung geht über; Vermerk geht verloren |
 | Löschen ohne gesendeten Aufruf | B, Zusatz nach `SPEC-677` Nr. 9 b) | `DELETE` einer Ressource, die nach dem Restore noch auf das Ende des Wartens wartet, endet `APPLIED` ohne `PROCEED`: Ihre Abwesenheit gilt nicht nach `SPEC-675` Nr. 7 c) als verifiziert, sie bleibt nach der Ablösung mehrdeutig | `APPLIED` ohne `PROCEED` zählt für das Löschen |
 | Anlage ohne Eigentumsnachweis | B, `PRV-CT-81` | `CREATE` in `APPLIED` ohne Nachweis: nach `RESUME` keine zweite Anlage | `APPLIED` ohne Eigentum ausgenommen |
 | Ausnahme von der Mehrdeutigkeit | B, `PRV-CT-81` | Verifiziert Gelöschtes und eine als nicht gewirkt geklärte Anlage lassen sich anlegen; eine neue Schutzmaßnahme ist erfüllt | Ausnahme fehlt, je für verifiziert gelöscht und für geklärte Anlage |
@@ -282,14 +291,16 @@ slice-676:
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md)
+**Start** (`next` → `in-progress`): [slice-690](slice-690-ausfall-der-quelle-fuer-zulassungen.md)
 und [slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md) liegen in `done/`.
 [ADR-0185](../../adr/0185-pruefwert-nach-dem-restore.md) ist angenommen, ihr Text steht gegengelesen in der
 Spezifikation ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md));
 sie regelt das Kennzeichen auch für die Ablösung, und §3 führt die Teilfälle aus `PRV-CT-105`. Kein Slice in
 `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor `wave-008-release` die Bibliothek veröffentlicht. Vor dem ersten Release
+**Bindung nach außen:** in `done/`, bevor
+[slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md) beginnt und bevor `wave-008-release` die
+Bibliothek veröffentlicht. Vor dem ersten Release
 liegt außerdem die schriftliche Bestätigung des Datenschutzbeauftragten nach
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) vor, und sie umfasst die
 Ausnahme aus [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md). Die Bedingung führt die

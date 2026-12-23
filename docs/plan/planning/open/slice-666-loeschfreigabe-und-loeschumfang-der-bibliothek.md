@@ -33,7 +33,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Ressource im Ziel wird allein mit ausdrücklicher Freigabe der Fachdomäne gelöscht, und nach dem Löschen
 eines Quellobjekts bleibt in der Bibliothek keine Angabe zu ihm, sobald seine Zugänge entzogen sind.
 
-**Herkunft:** einer von zwanzig Teilen des bisherigen
+**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Beide Gegenstände liegen zusammen, weil `PRV-CT-121` sie gemeinsam prüft. Der Operator
 hat den Schnitt als Planung freigegeben, nicht den Bau.
@@ -71,7 +71,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Löschfreigabe:** Wirkung, Ende, Wiederholung und `KEEP` nach
-      [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md); L-1 bis L-23, Z-19, Z-24 und die
+      [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md); L-1 bis L-25, Z-19, Z-24 und die
       Zellen zu `PRV-CT-50` und `PRV-CT-51` sind grün, ihre Mutationen rot.
 - [ ] **Löschumfang:** Leeren der Aufträge, Angaben bis zum Entzug und Ende der Ressource nach
       [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md), auch nach dem Löschprotokoll; E-1
@@ -162,7 +162,8 @@ zur Lesesicht in slice-656, der zu `iam` in slice-660.
 | L-21 Freigegebene Entfernung | B, `PRV-CT-02` | Klasse mit allein `CREATE` und `DELETE`: Die Anlage steht seit slice-541; mit Löschfreigabe ist die Entfernung `VERIFIED` | `DELETE` verlangt eine Operation, die die Klasse nicht hat |
 | L-22 Schutzmaßnahme `ABSENT` mit Löschfreigabe | B, `PRV-CT-19`, Z-28 (1) | Ein Bedarf verlangt die Ressource, eine vorrangige Schutzmaßnahme `ABSENT`; mit Beleg, `DELETE` freigegeben, Löschfreigabe erteilt, eigene Ressource vorhanden: Der Fake-Connector zeichnet allein `DELETE` auf, `PROVISIONING_CONFLICT` ist gemeldet. (2) bis (5) aus Z-28 trägt slice-675 | Konfliktsperre hält auch das freigegebene Löschen der Maßnahme auf |
 | L-23 Beleg entfällt vor dem Schreiben | B, `PRV-CT-48`, `SPEC-676` Nr. 1 e) (3) | Der Löschauftrag steht, danach verliert die Ressource den Beleg: Auf der bestätigten Ressource `REMOVAL_NOT_AUTHORIZED`, bei mehrdeutig `WRITE_LOCKED`, je `QUARANTINED` ohne `DELETE` | Löschen prüft den Beleg beim Schreiben nicht; Löschen auf der bestätigten Ressource endet mit `WRITE_LOCKED` |
-| L-24 Verspätete Anlage nach dem Löschen | B, `PRV-CT-161` | `CONVERGENT_SET`, Frist 10 Minuten, eine wiederholte Anlage, danach freigegebenes `DELETE`: sofort gesendet, vor der Frist nicht `VERIFIED`. Die erste Anlage erzeugt ein Objekt mit neuer Kennung, ohne eigenes Merkmal: kein weiterer Aufruf, es bleibt, `QUARANTINED` mit `OWNERSHIP_MISSING`. Mit Merkmal: slice-677 (N-16) | Löschen wird vor der Frist `VERIFIED`; verspätet Entstandenes ohne Merkmal wird gelöscht |
+| L-24 Verspätete Anlage nach dem Löschen | B, `PRV-CT-161` | `CONVERGENT_SET`, Frist 10 Minuten, eine wiederholte Anlage, danach freigegebenes `DELETE`: sofort gesendet, vor der Frist nicht `VERIFIED`. Die erste Anlage erzeugt ein Objekt mit neuer Kennung, ohne eigenes Merkmal: kein weiterer Aufruf, es bleibt, `QUARANTINED` mit `OWNERSHIP_MISSING`. Mit Merkmal: slice-677 (N-16); Ende durch `DISCARD`: slice-676 (A-19) | Löschen wird vor der Frist `VERIFIED`; verspätet Entstandenes ohne Merkmal wird gelöscht |
+| L-25 Offene Übernahmeabsicht | B, Zusatz nach `SPEC-679` Nr. 4 a) | Das Quellobjekt wird bei offener Übernahmeabsicht gelöscht: Die stabile Kennung steht darin bis zu deren Ende, danach nirgends mehr | Kennung überdauert das Ende der Übernahmeabsicht |
 
 **Zellen aus der Klassifikation, die eine Löschfreigabe brauchen** (Herkunft:
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) §3; Kennungen unverändert).
@@ -230,7 +231,7 @@ slice-656.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat L-1 bis L-23 und E-1 bis E-27 gegen die Spezifikation gelesen; der
+**Einplanung** (`open` → `next`): Ein Reviewer hat L-1 bis L-25 und E-1 bis E-27 gegen die Spezifikation gelesen; der
 Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) liegt in
@@ -245,7 +246,7 @@ den Bau freigegeben.
 **Bindung nach außen:** in `done/`, bevor
 [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md)
 beginnt; kein Release der Bibliothek vor
-[slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+[slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
