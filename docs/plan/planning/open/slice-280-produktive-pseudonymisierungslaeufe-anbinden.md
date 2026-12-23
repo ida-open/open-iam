@@ -90,6 +90,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Boundary tragen je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und
       der ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
+- [ ] [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)
+      Negative „neuer Schlüssel fehlt einer Instanz“, Teil Migrationsauftrag und Gleichheitsabfrage, hat einen
+      bestandenen Fall in `make e2e-embedded` (Zelle M1 in §3), dessen `@spec`-Tag Kennung, Kriterium und Teil nennt.
+      Den Teil Anlage belegt
+      [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) (L7).
 - [ ] Die Stellen `SPEC-248` und `SPEC-495` tragen je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt
       und der ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
@@ -154,6 +159,13 @@ Aussagen-Berührung steht hier gar nicht.
   sie (rote Mutation: Die Prüfung nach der Wiederherstellung liest allein die Formen des geltenden Stands). Die
   Wirkung auf Regeln in `PSEUDO-E2E-014` und `-023` trägt
   [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+
+- **Planänderung 2026-12-23** (Planner, Closure von slice-317): Zelle M1 und ihre Zeile in §2 kommen hinzu. Der Fall
+  gehört zum zweiten Liefer-Punkt; ein weiterer entsteht nicht.
+
+  | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+  |---|---|---|---|---|
+  | M1 | Der erfasste aktive Schlüssel fehlt in `keys` der Instanz A, je `MAC` und `VAULT`; A führt den Lauf `REKEY_VAULT` bis `MAX_RECALC_ATTEMPTS` aus; danach Gleichheitsabfrage und Anlage mit demselben Klartext auf Instanz B, je stabil und rückführbar | Jeder Versuch endet mit `PSEUDONYMIZATION_UNAVAILABLE` und zählt (`SPEC-241` Nr. 2 b)), am Ende steht `QUARANTINED`; `cursor`, `processed` und Tresoreinträge bleiben unverändert; die Abfrage auf B findet das vorhandene Objekt, die Anlage trägt dasselbe Pseudonym wie zuvor; nach `resume` auf B endet der Lauf `COMPLETED` | E (`make e2e-embedded`) | A verarbeitet die Gruppe mit ihrem kürzeren Schlüsselbestand; der Versuch zählt nicht |
 
 ## 4. Trigger
 

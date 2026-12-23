@@ -74,11 +74,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Objektport:** Anlage und Änderung über den Objektport schreiben neue Werte pseudonymisierter Attribute, in der
+- [x] **Objektport:** Anlage und Änderung über den Objektport schreiben neue Werte pseudonymisierter Attribute, in der
       Reihenfolge nach `SPEC-440` Nr. 5: Schema am Klartext, Formbildung, Eindeutigkeit, eigene Vorteile mit
       `afterEqualityForms`, Schreiben. Ein Konflikt an Siegelzeile oder Suchschlüssel wiederholt die Mutation genau
       einmal. (Zellen O1 bis O20)
-- [ ] **Lebensdauer und PostgreSQL:** Jede gespeicherte Version mit einem Token zählt genau eine Referenz; Ersetzen,
+- [x] **Lebensdauer und PostgreSQL:** Jede gespeicherte Version mit einem Token zählt genau eine Referenz; Ersetzen,
       Entfernen, Löschen, Wiederholung mit `commandId` und Rollback hinterlassen in PostgreSQL den geschuldeten Stand
       von Objekt, Historie, Formen, Tresor, Audit und Outbox. `PSEUDO-E2E-011` läuft mit dem produktiven Writer, ohne
       den Teil mit der Relation. Ein vorher eingerichteter Tresor bekommt die gebundene Lesung mit einem Nachtrag.
@@ -91,37 +91,37 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] Die Positionen [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy und
+- [x] Die Positionen [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy und
       [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative tragen
       je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
-- [ ] `make gates` grün.
-- [ ] Der Diff ändert die Verdrahtung der Komposition (`Basiskomposition.kt`): Der Implementer fährt `make e2e-embedded`
+- [x] `make gates` grün.
+- [x] Der Diff ändert die Verdrahtung der Komposition (`Basiskomposition.kt`): Der Implementer fährt `make e2e-embedded`
       einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht (Vorgabe des Operators vom 2026-12-22).
       Die E2E-Läufe an der Closure bleiben geschuldet.
-- [ ] Die Closure fährt nach `SPEC-542` Anm. 10 Nr. 7 alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt
+- [x] Die Closure fährt nach `SPEC-542` Anm. 10 Nr. 7 alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt
       je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -431,15 +431,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein zurückgerollter Schreibvorgang könnte eine Form oder Tresorreferenz hinterlassen. **Ausgang:** bei Closure.
+- Ein zurückgerollter Schreibvorgang könnte eine Form oder Tresorreferenz hinterlassen. **Ausgang:** entfallen.
+  Der E2E-Fall zu L3 bricht nach jedem Schreiben und beim Commit ab und vergleicht danach jede Zeile des Mandanten in
+  beiden Schemas.
 - Ein vor [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md)
   eingerichteter Tresor kennt `blf_vault.get_entry_for_update` nicht. Mit dem ersten Aufrufer in diesem Slice endet dort
   jede Wiederverwendung eines Tokens mit `UNAVAILABLE`, bis der Betreiber den Nachtrag ausführt; geschrieben wird dabei
-  nichts. L8 und L9 prüfen den Nachtrag, `docs/user/pseudonymisierung.md` beschreibt ihn — **Ausgang:** bei der Closure.
+  nichts. L8 und L9 prüfen den Nachtrag, `docs/user/pseudonymisierung.md` beschreibt ihn —
+  **Ausgang:** entfallen. Der Nachtrag ist gebaut, wiederholbar und an einem Tresor im alten Stand belegt (L8, L9). Der
+  Code am Objektport lautet `PERSISTENCE_UNAVAILABLE`; so steht es in der Anleitung. Ein Release mit dem alten Stand
+  gibt es nicht.
 - Der Objektspeicher legt die Gleichheitsformen je Wert unter der Form aus dem Objektzustand ab und prüft nicht, ob sie
   unter den übergebenen ist (`SPEC-441` Nr. 4 a) (1)). Dieser Slice baut den ersten produktiven Aufrufer und muss es
   zusichern: Die Form des aktiven Schlüssels im Objektzustand ist eine der Formen in `equalityForms` (O1). Übernommen
-  aus slice-630 — **Ausgang:** bei der Closure.
+  aus slice-630 — **Ausgang:** entfallen. O1 hält am Objektport, dass die Form des aktiven Schlüssels unter den
+  übergebenen ist. Der Prozessbefehl weist neue Werte bis
+  [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) ab (O19).
 
 ## 7. Closure-Notiz
 
@@ -455,12 +462,68 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Closure, 2026-12-23.** Der Objektport schreibt neue Werte stabiler und rückführbarer Attribute, in PostgreSQL
+gemeinsam mit Formen, Tresor, Audit und Outbox.
+
+- **Was hat funktioniert:** Die Teilung vom 2026-12-23 hielt; keine Zelle ging an einen anderen Slice zurück. Der Merge
+  mit slice-639 und slice-640 verlor keine Zeile in `soll.tsv` und keinen Testfall.
+- **Was ging anders als geplant:**
+  - F-1 (HIGH): Ein SQL-Fehler im Tresor oder an der Siegelzeile endete am Objektport stets mit
+    `PSEUDONYMIZATION_UNAVAILABLE`; bei `40P01`, `40001` und `55P03` blieb die Wiederholung aus. O16 blieb grün, weil
+    das Double im Unit-Fall selbst `TransactionFailed` warf. Die erste Plankorrektur (`97f75f1a5`) behob das nicht
+    (F-2). Jetzt wirft jede Tresoroperation `TransactionFailed` in der Einstufung der `UnitOfWork`.
+  - `make e2e-embedded` auf `6b7bf9e64` endete mit Exit 2: Ein Fall zum Löschen erwartete noch den alten Code. Behoben,
+    auf `6aa9a1e0a` Exit 0.
+  - V-1: Von [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative
+    „neuer Schlüssel fehlt einer Instanz“ ist hier allein der Teil Anlage belegt. Die Position trägt der
+    vollständige Nachweis von „Zusatzwissen nicht verfügbar“.
+- **Berichte:** [Code-Review](../../../reviews/2026-12-23-slice-317-review.md): F-1 bis F-6 behoben, die Nachschau ist
+  nicht blockierend. [Verifikation](../../../reviews/2026-12-23-slice-317-verifikation.md): V-1 bis V-4 erledigt, der
+  Rest von V-1 bei slice-280; im Nachtrag nicht merge-blockierend.
+- **Mutationen:** 99 Belege des Implementers; vier blieben grün, je mit rotem Ersatz. Neun eigene der Verifikation,
+  alle rot. Grenze: Der Deadlock im Tresor ist eingespielt, ein echter ist nicht erzeugt.
+- **Läufe:**
+
+  | Target | Commit | Exit |
+  |---|---|---|
+  | `make e2e-embedded` vor dem Review | `7c3b6ea68` | 0 |
+  | `make process-proof-check`, `make test`, `make contract-test`, `make integration-test` | `bfeb15101` | je 0 |
+  | `make spec-abdeckung` | `23f86a7a6` | 0 |
+  | `make e2e-embedded` (249 Fälle) | `53a994149` | 0 |
+  | `make keycloak-e2e-embedded` (14 Fälle, dazu einer im zweiten Testlauf) | `53a994149` | 0 |
+  | `make gates` mit `make stempel-check` | `53a994149` | 0 |
+
+  `bfeb15101` ist der Merge mit slice-639 und slice-640; bis `53a994149` ändern sich allein Stempel und Matrix, danach
+  allein `docs/`. Das löst nach `SPEC-542` Anm. 10 Nr. 6 keinen neuen E2E-Lauf aus. `make gates` auf `main` (§5) steht
+  aus: Der Zweig geht ohne Squash nach `main`, und der Lauf erfolgt dort vor dem Push. Bringt `main` vorher eine Datei
+  außerhalb von `docs/`, `spec/` und `stempel/`, laufen auch die E2E-Targets und `make spec-abdeckung` erneut.
+- **Lerneintrag, neuer Sensor:** Ein Fehler, den ein Double selbst in der erwarteten Form wirft, belegt nicht, dass der
+  Adapter ihn so wirft. `PostgresPseudonymVaultIntegrationTest` „ein SQL-Fehler jeder Tresorfunktion ist
+  TransactionFailed in der Einstufung der Datenhaltung“ hält das am echten Tresor,
+  `ProtectedValuesDurchstichTest` „ein Datenbankfehler im Tresor und an der Siegelzeile folgt den Regeln der
+  Datenhaltung“ am Objektport. Eine neue Tresorfunktion bekommt in beiden ihre Zeile.
+- **Beobachtungs-Register:** Belege zu
+  [Double und Adapter](../observations/BEO-ALL/double-und-adapter-weichen-an-randform-ab/evidence/slice-317.md),
+  [Ausnahme außerhalb der
+  Abbildung](../observations/BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung/evidence/slice-317.md),
+  [E2E-Fall lehrt alten
+  Zustand](../observations/BEO-ALL/durchstich-fall-ausserhalb-des-schnitts-lehrt-alten-zustand/evidence/slice-317.md),
+  [DoD sagt Ungebautes zu](../observations/BEO-ALL/dod-sagt-ungebautes-zu/evidence/slice-317.md) und
+  [Kotlin-Zeile](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-317.md).
+- **Weitergegebene Teile:**
+
+  | Teil | Träger |
+  |---|---|
+  | Migrationsauftrag und Gleichheitsabfrage, wenn der neue Schlüssel einer Instanz fehlt | [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle M1 |
+  | Entzüge eines Auftrags bei Ausfall des Tresors (`SPEC-239` Nr. 2) | [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md), T2 und T3 |
+  | Relation unter einer Validierung (`PSEUDO-E2E-011`) | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), E3 |
+  | Neuer Wert im Prozessbefehl | [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), P1 bis P17 |
+
+- **An den Architect, nach dem Merge und vor dem Bau von slice-650:** F-7: In `SPEC-366` Nr. 1 a) ist der Bezug von
+  „Dieses Nachher gilt allein …“ unklar; Vorschlag „Das Nachher mit der gespeicherten Form gilt allein …“. F-8:
+  `SPEC-239` Nr. 4 b) nennt bei Ausfall des Tresors allein `PSEUDONYMIZATION_UNAVAILABLE`; der Verweis auf `SPEC-236`
+  Nr. 8 fehlt. Die Startbedingung von slice-650 nennt beide.
+- **Risiken aus §6:** alle drei entfallen, Begründung dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
