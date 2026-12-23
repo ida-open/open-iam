@@ -74,7 +74,7 @@ Recht. Ein Zugang öffnete sich nicht.
   weiterer Entzug hinaus, und ohne früheren unbekannten oder vorübergehenden Ausgang bleibt das Ergebnis, wie es ist.
   Hier ändert sich allein der Rang (K-9).
 - Frist über den ganzen Aufruf samt Text der Antwort (F-5 des Reviews, `SPEC-163`) — Bestand, den der Diff nicht
-  berührt; slice-714.
+  berührt; [slice-714](../open/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md).
 - `Retry-After` eines Versuchs, der mit `STOPPED` endet (F-3 des Reviews) — der Worker wertet es nicht aus, und er
   bleibt hier unverändert; slice-660 (U-71).
 - Änderung am Worker (`OrderProcessor.kt`, `OrderStateMachine.kt`) — er verhält sich nach beiden Ergebnissen richtig;
@@ -238,6 +238,12 @@ Verifikation und Lerneintrag.
   `docs/developer/spec-abdeckung.md` und `stempel/`; beide entstehen nach dem letzten Merge von `main` neu. —
   **Ausgang:** bei der Closure.
 - Eine Wirkung nach dem klärenden Lesen und außerhalb des Sichtbarkeitsfensters bleibt bis slice-660 möglich (§1).
+  — **Ausgang:** bei der Closure.
+- Die Zeitgrenze eines Aufrufs endet mit den Kopfzeilen der Antwort; bleibt der Text aus, wartet der Connector, bis das
+  Ziel die Verbindung schließt (F-5 des Reviews, Bestand).
+  Träger: [slice-714](../open/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md). — **Ausgang:** bei der Closure.
+- Nach `STOPPED` mit unbekanntem Ausgang wertet der Worker das `Retry-After` des Ziels nicht aus (F-3 des Reviews).
+  Träger: [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-71).
   — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
