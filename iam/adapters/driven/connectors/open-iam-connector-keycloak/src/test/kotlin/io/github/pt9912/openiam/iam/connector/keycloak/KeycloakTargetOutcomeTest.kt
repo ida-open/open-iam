@@ -213,7 +213,8 @@ class KeycloakTargetOutcomeTest : TargetKindsBase() {
     /**
      * TGT-CT-14, vierter Fall: Das Deaktivieren (503), im eigenen Lauf nach einem Deaktivieren mit 429 der Entzug der Rolle
      * (503), geht mit unbekanntem Ausgang aus, danach liefert `beforeWrite` `STOP`: `STOPPED` nennt ihn in `failure`, kein
-     * weiterer schreibender Aufruf folgt.
+     * weiterer schreibender Aufruf folgt. Im dritten Lauf steht zwischen dem Deaktivieren (503) und `STOP` ein Entzug der
+     * Rolle mit 429; `STOPPED` nennt weiter den unbekannten Ausgang.
      *
      * @spec TGT-CT-14 vierter Fall, nach unbekanntem Ausgang
      * @spec SPEC-450 Nr. 6 b) failure bei STOPPED
@@ -231,6 +232,13 @@ class KeycloakTargetOutcomeTest : TargetKindsBase() {
         answer(revokeRealm, 503)
         val afterRole = disablingAll(session = Session(stopAt = 2))
         assertEquals(Outcome.STOPPED to ErrorClass.OUTCOME_UNKNOWN, afterRole.outcome to afterRole.failure?.errorClass)
+        assertEquals(listOf(deactivate, revokeRealm), writes())
+
+        anew()
+        answer(deactivate, 503)
+        answer(revokeRealm, 429, retryAfter = 60)
+        val afterTransient = disablingAll(session = Session(stopAt = 2))
+        assertEquals(Outcome.STOPPED to ErrorClass.OUTCOME_UNKNOWN, afterTransient.outcome to afterTransient.failure?.errorClass)
         assertEquals(listOf(deactivate, revokeRealm), writes())
     }
 
