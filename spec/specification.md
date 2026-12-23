@@ -12332,20 +12332,22 @@ Anm. 10: Teststufen.
    Hash-Funktion folgen sonst SPEC-513 Anm. 6 Satz 2 und 4; Berichtsdateien neben dem Stempel trägt die Einheit nicht
    (Satz 8). Den Stempel schreibt allein der Lauf eines Targets nach Nr. 2 nach beobachtetem `PASS`, kein anderer Lauf
    der Einheit.
-4. **Lauf und Stichprobe:** Ein Target nach Nr. 2 läuft nach `make test`. Es prüft vor Docker seine Vorbedingungen:
-   die Hülle jeder seiner Einheiten aus dem Lauf von `make test` und den Bericht von `make contract-test` mit
-   `laufstatus` `0` und Status `PASS` (SPEC-081). Fehlt eine davon oder ist sie unlesbar, endet es mit Exit 2, fährt
-   keine Einheit und ändert keinen Stempel. Dann rechnet es den Hash jeder seiner Einheiten. Passt ihr Stempel
-   (SPEC-513 Anm. 6 Satz 2), übernimmt es ihr Ergebnis als `PASS` mit Herkunft (Satz 7 dort); jede andere fährt.
-   `make integration-test` fährt zusätzlich eine Einheit mit passendem Stempel als Stichprobe, gewählt nach dem SHA-256
-   über Pfad, Art und Prüfsumme jeder Datei des Arbeitsbaums außer `stempel/`; auf demselben Stand bleibt sie gleich.
-   `STICHPROBE_INTEGRATION=<Kennung>` legt sie fest; die Variable nennt allein Einheiten nach Nr. 2 und Nr. 8 b), jede
-   andere Kennung ist Exit 2. `STICHPROBE` gilt allein für `make test` (SPEC-513 Anm. 6 Satz 6): Dieser Lauf liest sie
-   nicht, und `make test` endet mit Exit 2 für eine Kennung nach Nr. 2 oder Nr. 8 b) darin. Ist eine gefahrene Einheit
-   nicht `PASS`, löscht der Lauf ihren Stempel. Exit: 0, wenn jede Einheit `PASS` ist; 1, wenn eine es nicht ist; 2 nach
-   SPEC-121 Nr. 4 ohne neuen Stempel, wenn eine Vorbedingung fehlt, eine Compose-Datei die Form nach Nr. 3 verletzt,
-   Docker, ein Image oder ein Werkzeug fehlt oder die Selbstprobe abweicht. `make gates` fährt diese Einheiten nicht; es
-   bleibt ohne Docker und ohne Netz und übersetzt die Quellsätze `integration` und `durchstich` in jedem Lauf.
+4. **Lauf und Stichprobe:** Ein Target nach Nr. 2 läuft nach `make test`. Es prüft vor Docker seine Vorbedingungen: die
+   Hülle jeder seiner Einheiten aus dem Lauf von `make test` und den Bericht von `make contract-test` mit `laufstatus`
+   `0` und Status `PASS` (SPEC-081). Fehlt eine davon oder ist sie unlesbar, endet es mit Exit 2, fährt keine Einheit
+   und ändert keinen Stempel. Dann rechnet es den Hash jeder seiner Einheiten. Passt ihr Stempel (SPEC-513 Anm. 6 Satz
+   2), übernimmt es ihr Ergebnis als `PASS` mit Herkunft (Satz 7 dort); jede andere fährt. Von sich aus fährt kein Lauf
+   eine Einheit mit passendem Stempel; passt jeder, startet er Docker nicht. **Stichprobe von Hand:**
+   `STICHPROBE_INTEGRATION=<Kennung>` nennt `make integration-test` eine Einheit mit passendem Stempel, die trotzdem
+   fährt; kein Gate und keine Closure verlangt das. Ist sie `PASS`, schreibt der Lauf ihren Stempel nicht neu. Hat die
+   genannte Einheit keinen passenden Stempel, fährt sie wie ohne Nennung und bekommt ihn nach `PASS`. Die Variable nennt
+   allein Einheiten nach Nr. 2 und Nr. 8 b), jede andere Kennung ist Exit 2. `STICHPROBE` gilt allein für `make test`
+   (SPEC-513 Anm. 6 Satz 6): Dieser Lauf liest sie nicht, und `make test` endet mit Exit 2 für eine Kennung nach Nr. 2
+   oder Nr. 8 b) darin. Ist eine gefahrene Einheit nicht `PASS`, löscht der Lauf ihren Stempel. Exit: 0, wenn jede
+   Einheit `PASS` ist; 1, wenn eine es nicht ist; 2 nach SPEC-121 Nr. 4 ohne neuen Stempel, wenn eine Vorbedingung
+   fehlt, eine Compose-Datei die Form nach Nr. 3 verletzt, Docker, ein Image oder ein Werkzeug fehlt oder die
+   Selbstprobe abweicht. `make gates` fährt diese Einheiten nicht; es bleibt ohne Docker und ohne Netz und übersetzt die
+   Quellsätze `integration` und `durchstich` in jedem Lauf.
 5. **`make stempel-check`** (SPEC-513 Anm. 6 Satz 8) nimmt die Stempel der Einheiten nach Nr. 2 und Nr. 8 b) an,
    rechnet ihren Hash ohne Docker und nennt jede dieser Einheiten, deren Stempel fehlt oder nicht passt; das allein
    macht es nicht rot. Rot (Exit 1) sind ein Stempel, dessen Kennung keine Einheit ist, darunter einer für einen E2E-
@@ -12461,13 +12463,13 @@ Anm. 10: Teststufen.
     `make stempel-probe` belegt, sind der Fixture-Satz `fixtures-integration-probe` (SPEC-513 Anm. 6 Nr. 1); mit
     passendem Stempel zählt ihr Ergebnis als `PASS` mit Herkunft.
 11. **Grenze:** Docker-Daemon und Kernel des Rechners sind kein Eingang; ein Verhalten, das allein von ihnen abhängt,
-    hält ein altes `PASS`, bis die Stichprobe die Einheit trifft oder das Release sie ohne Stempel fährt. Ein Bruch der
-    Verdrahtung durch einen Diff ohne Auslöser nach Nr. 7 fällt erst an der nächsten Welle-Closure oder an einer
-    Slice-Closure mit E2E auf. Die Pflichtläufe nach Nr. 6 hält kein Gate: a) und die Bedingung der vollständigen
-    Umstellung hält die Verifikation der Slice-Closure, b) die Slice-Closure mit ihrem Beleg, c) die Welle-Closure. Das
-    Image des Generators steht in `tools/repo/integration/compose-generator.yaml` und
-    in `tools/repo/durchstich-schema.sh`; dass beide das nach SPEC-261 sind, hält
-    das Review. Die Zuordnung eines Tests zu seiner Stufe über Nr. 1 a), Nr. 2 und Nr. 10 hinaus hält das Review.
+    hält ein altes `PASS`, bis sich ein Eingang der Einheit ändert, `STICHPROBE_INTEGRATION` sie nennt oder das Release
+    sie ohne Stempel fährt. Ein Bruch der Verdrahtung durch einen Diff ohne Auslöser nach Nr. 7 fällt erst an der
+    nächsten Welle-Closure oder an einer Slice-Closure mit E2E auf. Die Pflichtläufe nach Nr. 6 hält kein Gate: a) und
+    die Bedingung der vollständigen Umstellung hält die Verifikation der Slice-Closure, b) die Slice-Closure mit ihrem
+    Beleg, c) die Welle-Closure. Das Image des Generators steht in `tools/repo/integration/compose-generator.yaml` und
+    in `tools/repo/durchstich-schema.sh`; dass beide das nach SPEC-261 sind, hält das Review. Die Zuordnung eines Tests
+    zu seiner Stufe über Nr. 1 a), Nr. 2 und Nr. 10 hinaus hält das Review.
 
 Anm. 11: Umzugsbilanz der Testfälle. `make umzugsbilanz` läuft in `make gates` und prüft, dass kein Testfall gegenüber
 einer git-Basis wegfällt oder seinen Quellsatz wechselt, ohne dass ein Slice-Plan im Diff Ziel und Rest nennt.
@@ -35726,3 +35728,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Klargestellt: Ein reiner Doku-Stand braucht vor der Übernahme allein `make docs-check-host`; am Ende eines Agentenlaufs zählt auch der Stand von `main` auf dem Remote als Basis, und beim Push entfällt der gestempelte HEAD; im strengen Modus des Stop-Hooks verlangt jeder nicht gedeckte Inhalt weiter `make gates` (SPEC-054) |
 | 2026-12-23 | Lokaler Stempel für `make build-tools-verify` und `make docs-check-host`: Bei unverändertem Merkmal übernehmen sie ihr letztes grünes Ergebnis; Fixture-Satz `fixtures-lokaler-stempel-probe` neu (SPEC-513 Anm. 6 Nr. 1, 3, 10 und 11, SPEC-487 Anm. 4) |
 | 2026-12-23 | Weiterlaufen auch bei `EVALUATION_BASIS_DORMANT`: Macht eine Änderung am auslösenden Objekt ein berechnetes Attribut unbestimmt oder lässt sie eine Entscheidung mit und ohne ruhende Beziehungen verschieden ausfallen, läuft die Instanz mit der Ereignisgrundlage weiter, wenn noch ein Entzug aussteht; hängt die Ursache an einem berechneten Attribut, allein mit Beleg der Änderung, sonst bleibt der gescheiterte Versuch. Das Audit nennt `REJECTED_FALLBACK` mit diesem Code (SPEC-401 Nr. 4 a) (7), h) und k), SPEC-123, SPEC-340 Nr. 3 d) und Nr. 7 a)) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)) |
+| 2026-12-23 | Auch `make integration-test` fährt von sich aus keine Einheit mit passendem Stempel mehr; `STICHPROBE_INTEGRATION` bleibt als Wahl von Hand (SPEC-542 Anm. 10 Nr. 4 und Nr. 11) |
