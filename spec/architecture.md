@@ -437,7 +437,7 @@ Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 | Vertrag | Deklariert in | Implementiert von | Aufgerufen von |
 | --- | --- | --- | --- |
 | `PrincipalIdentity` | `blf-api` | `open-iam-identity` | Driving Ports von Kern und IAM-Modulen, Rückführung ([`ARC-061`](#arc-061)) |
-| `MutationParticipant` | `blf-api` | `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` | Object-Komponente |
+| `MutationParticipant` | `blf-api` | `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning`, `blf-provisioning` | Object-Komponente |
 | `RestrictedRelationSource` | `blf-api` | `open-iam-identity` | Auswertung der Engine |
 | `RestrictionRecalculation` | `blf-api` | BLF-Kern | `open-iam-identity` |
 | `MutationGuard` | `blf-api` | `open-iam-identity`, `open-iam-provisioning`, `open-iam-access` (Zugriffsschranke) | Object-Komponente |

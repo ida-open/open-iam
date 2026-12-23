@@ -1,6 +1,6 @@
 # ADR-0182: Löschumfang in der Provisionierungsbibliothek
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -410,6 +410,7 @@ Ort für beide: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   regelt [ADR-0180](0180-wirkung-und-ende-der-loeschfreigabe.md).
 - 2026-12-23: Befunde N-1 bis N-3 der Nachschau eingearbeitet: Das Lesen klärt nicht jeden Aufruf; die allgemeine Regel
   zum Lesen ohne Auftrag steht in [ADR-0180](0180-wirkung-und-ende-der-loeschfreigabe.md).
+- 2026-12-23: `Accepted` durch den Operator, beide Teile, mit dem Satz im Lastenheft und ohne Frist.
 
 ---
 
