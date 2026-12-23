@@ -61,7 +61,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Wiederholung:** `PSEUDONYMIZATION_UNAVAILABLE` aus Auswertung oder Befehl zählt nie als Versuch; die Instanz
       bleibt `RUNNING`, und `stepDeferrals` bestimmt die Wartezeit, auch bei `POLICY_UNAVAILABLE` und
-      `POLICY_LIMIT_EXCEEDED`.
+      `POLICY_LIMIT_EXCEEDED`. Die beiden Bestandsfälle aus slice-650, die den Versuch heute zählen, erwarten danach
+      das Gegenteil (§3, „Bestandsfälle“).
 - [ ] **Sichtbarkeit:** Jeder solche Durchlauf zählt in `blf.process.step.deferred` und schreibt einen Logeintrag ohne
       Werte.
 
@@ -101,6 +102,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`, `ProcessTransitions.kt`, `ProcessKernel.kt` | update | Feld, Übergänge, Fehlerbuchung, Zähler und Log |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | `ObservabilityPort` an den Prozesskern |
 | `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernelTest.kt`, `ProcessCommandStepTest.kt`, `ProcessInstancesTest.kt`; neue Klasse für D1 bis D8 | update / neu | Zellen |
+| `ProcessPseudonymStepTest.kt`, `ProcessPseudonymKernelWorld.kt` (`blf-testing`); `ProzessPseudonymDurchstichTest.kt`, `ProzessPseudonymFixture.kt` (`referenzanwendung/src/durchstich`), alle aus slice-650 | update | geänderte Erwartung der Bestandsfälle unten; `stepDeferrals` im gelesenen Stand |
 | `NeutralesUpgradeIntegrationTest.kt`, DDL-Paare mit dem Prozessmodul | update / erzeugt | Zelle D9; die Stände `*-vorher` bleiben |
 | `tools/repo/process-proof/` | update | Sollform der geänderten Übergänge; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Wartende Prozesse, Bedeutung des Zählers und was der Betreiber tut |
@@ -108,7 +110,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** etwa 10 Kotlin-Dateien. **Gemeinsame Dateien:** `ProcessKernel.kt` und
 `tools/repo/process-proof/` mit
-[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md);
+[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) und
+[slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md);
 `Basiskomposition.kt` mit
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
@@ -130,11 +133,24 @@ Aussagen-Berührung steht hier gar nicht.
 | D8 | Signale zu D1 und D3 | je Durchlauf 1 mit `code`, ohne Kennung und Wert; Log mit `instance_id`, `step_id`, `code`; kein Signal bei gezählten Versuchen | Unit | Zählung fehlt; Kennung als Attribut |
 | D9 | Bestandsinstanz ohne Wert in `step_deferrals`; neue Instanz | gelesen als 0; angelegt mit 0 | Unit und Integration | Lesen scheitert am fehlenden Wert |
 
+**Bestandsfälle aus [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md)
+mit geänderter Erwartung:**
+
+| Fall | Heute | Danach |
+|---|---|---|
+| `ProcessPseudonymStepTest`, „der zweite Konflikt gleich welcher Ursache beendet den Versuch“ (Unit, neun Paare) | `RUNNING`, `stepAttempts` 1 | `RUNNING`, `stepAttempts` 0, `stepDeferrals` 1; der nächste Durchlauf wirkt und setzt auf 0. Der Fall erhält einen Namen, der nicht mehr vom Versuch spricht |
+| `ProzessPseudonymDurchstichTest`, „Konflikte an Siegelzeile und Suchschlüssel teilen sich eine Wiederholung“ (E2E) | `RUNNING`, `stepAttempts` 1 in beiden Läufen | mit zwei Durchläufen `stepAttempts` 0 und `stepDeferrals` 1. Mit einem erlaubten Durchlauf bleibt es bei `stepAttempts` 1: Der erste Konflikt endet dort als gewöhnlicher (Gegenfall in D1) |
+| `ProcessPseudonymStepTest`, „ein Ausfall der Pseudonymisierung führt nicht auf die Ereignisgrundlage“ (Unit) | nennt `stepAttempts` nicht | prüft zusätzlich `stepAttempts` 0 und `stepDeferrals` 1 |
+
+Unverändert zählen als Versuch: der erste Konflikt im letzten erlaubten Durchlauf und der Ausfall der Datenhaltung im
+Tresor (`PERSISTENCE_UNAVAILABLE`, P19 aus slice-650). `StepConflicts.kt` liefert den Code schon und ändert sich nicht.
+Geänderte Fälle tragen `@spec`; der neue Name eines Falls steht unter „Fall → Ziel“ (`make umzugsbilanz`).
+
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-124`: Wiederholung bei `PSEUDONYMIZATION_UNAVAILABLE` aus Auswertung oder Befehl, gleich aus welcher Ursache | D1, D2 |
+| `SPEC-124`: Wiederholung bei `PSEUDONYMIZATION_UNAVAILABLE` aus Auswertung oder Befehl, gleich aus welcher Ursache | D1, D2, Bestandsfälle |
 | `SPEC-124`: bleibt `RUNNING`, führt den Schritt nach der Behebung aus; abbrechen lässt sie sich | D4, D7 |
 | `SPEC-124`: `stepAttempts` auf den Wert vor der Übernahme, `stepDeferrals` + 1, `nextRunAt` nach `SPEC-166`, mit gültiger Lease | D1, D3, D7 |
 | `SPEC-124`: neuer Schritt und gezählter Versuch setzen auf 0; Bestandsinstanz 0; neue Instanz 0 | D5, D9 |
@@ -155,6 +171,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`.
 [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegt in `done/`:
 Er ändert dieselbe Wiederholung in `ProcessKernel.kt` und liefert den Ausfall aus `prepare` und `apply`.
+[slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md)
+ändert `ProcessKernel.kt` und `soll.tsv` ebenfalls; dieser Slice läuft nicht neben ihm.
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

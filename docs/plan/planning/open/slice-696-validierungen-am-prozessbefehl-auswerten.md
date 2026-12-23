@@ -218,10 +218,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
-[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) und
-[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegen in `done/`, die
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
+[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) und
+[slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) liegen in
+`done/`, die
 Klarstellung zu `SPEC-402` Nr. 7 f) und `SPEC-401` Nr. 2 vom 2026-12-23 liegt auf `main`, und der Operator hat den Bau
 freigegeben. Der Planner liest §3 dann gegen den Stand auf `main`.
+slice-651 geht voraus, weil er die Wahl zwischen N und O ändert, die W1 bis W5 prüfen, dazu
+`ProzessStandwahlPostgresTest.kt` und `soll.tsv`; eine Zusage von ihm braucht dieser Slice nicht.
 [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) ändern dieselben Dateien (`Basiskomposition.kt`
 und `soll.tsv` bzw. `ObjectProcessObjectCommands.kt`); dieser Slice läuft nicht neben ihnen.
