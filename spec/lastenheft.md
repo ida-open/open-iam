@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.117.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.118.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-22
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-23
 
 ---
 
@@ -5973,21 +5973,30 @@ Beziehungen und Bedingungen entscheidet.
   nicht feststellen lässt, nach der Bestätigung der Angabe (m)) für das, was die Verarbeitung aus den bestätigten Werten
   bewirkt, weder als auslösende Person noch als Handelnde nach h); Vorlegende und Freigebende der Bestätigung gelten
   dafür als auslösende. Das Zusammenwirken solcher Zuweisungen, Aktivierungen, Zieländerungen und Bestätigungen
-  untereinander und mit vorhandenen Angaben hebt keine dieser Ausnahmen auf, und das Ergebnis hängt, außer im unten
-  nicht zugesagten Fall, nicht davon ab, wann verarbeitet wird; wer genehmigt hat, gilt weiter als auslösende Person.
-  Nicht zugesagt ist, dass die Genehmigung ein Recht berücksichtigt, das erst aus einem selbst gepflegten Attribut
-  zusammen mit der genehmigten Rolle folgt. Nicht zugesagt ist ferner, dass vom Zeitpunkt der Verarbeitung unabhängig
-  ist, ob zu Lasten der betroffenen Person abgewiesen wird oder ein Wert unbestimmt bleibt, wenn ein Prozess auf einen
-  berechneten Wert reagiert, in den selbst gesetzte Angaben gemeinsam eingehen, oder eine frühere eigene Änderung nicht
-  auf eigene Vorteile geprüft wurde; einen Vorteil, den die Ausnahmen nicht zulassen, gewinnt sie auch dann nicht. Wer
-  eine Verarbeitung auslöst, gewinnt für sich selbst damit ohne die Zustimmung anderer weder ein Recht noch eine Rolle
-  noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene Zugriffsanfrage genehmigt er nicht. Ein
-  Entzug in einem Ziel (LH-FA-05 p)) scheitert nicht an der Policy: Die dafür nötige Rückführung (LH-FA-33) braucht
-  keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und bleibt auditiert. Ebenso braucht das Anwenden des
-  Einschränkungsprotokolls bei der Initialisierung (LH-FA-55 d)) keine eigene Erlaubnis der Policy; es genügt die
-  Berechtigung, die bei der Einschränkung geprüft wurde. Ebenso brauchen eine Schutzoperation nach LH-FA-61 k) und ein
-  Notfallentzug nach LH-FA-57 h) keine Erlaubnis der Policy; beide schränken allein ein, sperren oder beenden und heben
-  kein Verbot auf.
+  untereinander und mit vorhandenen Angaben hebt keine dieser Ausnahmen auf, und das Ergebnis hängt, außer in den unten
+  nicht zugesagten Fällen, nicht davon ab, wann verarbeitet wird; wer genehmigt hat, gilt weiter als auslösende Person.
+  Wer allein ein Hindernis beseitigt, an dem ein früherer Schritt einer Verarbeitung gescheitert ist oder gescheitert
+  wäre, gilt dadurch für die Wirkungen ihrer späteren Schritte nicht als auslösende Person. Auslösend bleibt, wer ein
+  Ereignis herbeiführt, auf das die Verarbeitung wartet, und wer etwas ändert, von dem Inhalt oder Weg einer späteren
+  Wirkung abhängen, auch über das, was ein früherer Schritt ermittelt oder geschrieben hat. Nicht zugesagt ist, dass die
+  Genehmigung ein Recht berücksichtigt, das erst aus einem selbst gepflegten Attribut zusammen mit der genehmigten Rolle
+  folgt. Nicht zugesagt ist ferner, dass vom Zeitpunkt der Verarbeitung unabhängig ist, ob zu Lasten der betroffenen
+  Person abgewiesen wird oder ein Wert unbestimmt bleibt, wenn ein Prozess auf einen berechneten Wert reagiert, in den
+  selbst gesetzte Angaben gemeinsam eingehen, oder eine frühere eigene Änderung nicht auf eigene Vorteile geprüft wurde;
+  einen Vorteil, den die Ausnahmen nicht zulassen, gewinnt sie auch dann nicht. Wird nach dem Auslöser außerhalb der
+  Verarbeitung etwas geändert oder gelöscht, das sie berücksichtigt, lässt sich manchmal nicht mehr feststellen, was sie
+  ohne diese Änderung ergeben hätte. Nicht zugesagt ist dann, dass ein Recht oder eine Beziehung, die sie beenden darf,
+  bestehen bleibt: Kommt als nächste Wirkung ein Entzug in Betracht, darf sie entziehen. Kommt keiner in Betracht, darf
+  sie ohne weitere Wirkung enden, ebenso, wenn sich nicht feststellen lässt, ob es eine solche Änderung gab. Nicht
+  zugesagt ist dann, dass eine spätere Einschränkung derselben Verarbeitung eintritt. Der Entzug und dieses Ende sind
+  mit ihrem Grund auditiert. Wer eine Verarbeitung auslöst, gewinnt für sich selbst damit ohne die Zustimmung anderer
+  weder ein Recht noch eine Rolle noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene
+  Zugriffsanfrage genehmigt er nicht. Ein Entzug in einem Ziel (LH-FA-05 p)) scheitert nicht an der Policy: Die dafür
+  nötige Rückführung (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und bleibt auditiert.
+  Ebenso braucht das Anwenden des Einschränkungsprotokolls bei der Initialisierung (LH-FA-55 d)) keine eigene Erlaubnis
+  der Policy; es genügt die Berechtigung, die bei der Einschränkung geprüft wurde. Ebenso brauchen eine Schutzoperation
+  nach LH-FA-61 k) und ein Notfallentzug nach LH-FA-57 h) keine Erlaubnis der Policy; beide schränken allein ein,
+  sperren oder beenden und heben kein Verbot auf.
 - h) Aus welchen Beziehungen und Attributen das aktivierte Modell Rechte ableitet und aus welchen die freigegebenen
   Regeln und Abbildungen Konten und Zuordnungen in Zielen ableiten ([Sollzustand](#glossar-sollzustand)), ist aus ihnen
   erkennbar. Die Änderung einer solchen Beziehung oder eines solchen Attributs ist geschützt: Sie unterliegt der Policy
@@ -8378,3 +8387,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.115.0 | 2026-12-22 | Berechnete Werte anderer Objekte: Das Löschen entfernt auch Werte berechneter Attribute anderer Objekte, in die ein Attribut des gelöschten allein über Berechnungen einging, aus Versionen und Aufträgen; in Aufträgen bleibt ein solcher Wert nur, soweit und solange ein ausstehender oder später möglicher Entzug ihn braucht; gelingt die Neuberechnung nicht, gilt das Attribut als unbestimmt (LH-FA-50 l)); externe Kennungen anderer Objekte und Werte in deren nicht berechneten Attributen bleiben, mit Bestätigung des Datenschutzbeauftragten (LH-FA-02 mit Boundary „Löschumfang, berechneter Wert“, neu, LH-RB-12); Audit-Ereignisse zu Konten im Zielsystem dürfen neben internen Kennungen einen mit dem Schlüssel des Mandanten gebildeten Kontosuchwert tragen, auch nach dem Löschen; er ist nicht anonym, und der Datenschutzbeauftragte bestätigt den Verbleib (LH-FA-06 e), LH-FA-02 „Negative (Löschumfang gehaltener Bestände)“, LH-FA-29 h), LH-FA-46 e), LH-RB-12, Glossar „Kontosuchwert“, neu) | — |
 | 0.116.0 | 2026-12-22 | Fehlerhafte Vermerke der Ablage: Ein Werkzeug des Betreibers nennt Sperrvermerke, Sperren, zurückgehaltene Werte und Ausnehmungen, deren Eintrag ungültig oder widersprüchlich ist und die Initialisierung scheitern lässt, und berichtigt oder beendet sie einzeln, mit Begründung, angehängt und im Audit des Mandanten; nach jeder Übergabe wendet kein Lauf einer führenden Quelle etwas an bzw. wird kein vorhandenes Konto übernommen oder zugeordnet, bis ein Security Officer bestätigt, zwei, wenn die betroffene Person nicht feststellbar ist; von Hand angehängte Einträge sind kein zulässiger Weg (LH-FA-64, neu); Folgeänderungen in §1 a) und b), LH-FA-02, LH-FA-06 j) und l), LH-FA-09, LH-FA-27, LH-FA-36 a), LH-QA-21 und LH-QA-38 | — |
 | 0.117.0 | 2026-12-22 | Berechnete Werte im Bericht der Bestandsaufnahme: Mit dem Ende der Neuberechnung entfällt ein Wert, in den ein Attribut einer gelöschten Identität allein über Berechnungen einging, auch am Konto einer anderen Identität im vorhandenen Bericht, ausgenommen Kontoname und Distinguished Name; ein danach abgeschlossener Bericht zeigt, was das Ziel trägt (LH-FA-02 mit „Negative (Löschumfang gehaltener Bestände)“, LH-FA-46 e)) | — |
+| 0.118.0 | 2026-12-23 | Auslösende Personen und Änderungen während der Verarbeitung: Wer allein ein Hindernis eines früheren Schritts beseitigt, gilt für die Wirkungen späterer Schritte nicht als auslösende Person; auslösend bleibt, wer ein erwartetes Ereignis herbeiführt oder etwas ändert, von dem Inhalt oder Weg einer späteren Wirkung abhängen; lässt sich nach einer Änderung oder Löschung außerhalb der Verarbeitung nicht mehr feststellen, was sie ohne diese ergeben hätte, darf sie im Zweifel entziehen oder ohne weitere Wirkung enden, auditiert mit Grund (LH-FA-50 g)) | — |
