@@ -49,7 +49,9 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
   [Slice 280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
   Die Wiederverwendung des bestehenden Lösch-Cleanup führt den versionsbezogenen Freigabepfad fort.
 - Kein neuer Wert über einen Prozessbefehl (`CREATE_OBJECT`, `UPDATE_OBJECT`): Er muss prüfen, ohne zu schreiben, und
-  braucht dafür die Trennung in `propose` und `record`. Das baut slice-650 auf diesem Slice auf; bis dahin weist der
+  braucht dafür die Trennung in `propose` und `record`. Das baut
+  [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) auf diesem Slice auf; bis dahin
+  weist der
   Befehl solche Werte ab wie heute (O19).
 - Kein `getForUpdate` am Port, an den Adaptern und im Vertrag (`VLT-CT-07`): Das liefert
   [slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) als Vorleistung. Hier
@@ -164,7 +166,7 @@ Aussagen-Berührung steht hier gar nicht.
 | O11 | `SEC-530` (b): D auf den Klartext, mit dem `eq` die eigene Identität begünstigt, gespeicherte Formen unter anderem Schlüssel; zu Gunsten einer anderen Person; dieselben zwei Fälle mit T | `OWN_ADVANTAGE_REJECTED`; gelingt; ebenso | U, E | `afterEqualityForms` bleibt leer; Prüfung vor der Formbildung |
 | O12 | `afterEqualityForms` bei gesetztem D, entferntem D, nicht genanntem D und T | genannt, aufsteigend nach `keyId`; die drei anderen fehlen | U | entferntes oder rückführbares Attribut wird genannt |
 | O13 | gesetzter Wert und `commandId`: Wiederholung, auch nach Schlüsselwechsel; anderer Klartext | erstes Ergebnis ohne neue Form, Referenz und Version; `COMMAND_ID_CONFLICT` | U, K, E | Wiederholung bildet erneut; Inhalt ohne den MAC des Werts |
-| O14 | gekennzeichneter Konflikt der Pseudonymisierung an Siegelzeile oder Suchschlüssel: (a) einmal; (b) zweimal, auch erst Siegelzeile, dann Suchschlüssel; (c) Siegelzeile, dann Deadlock, dann Erfolg; (d) allein gewöhnliche Konflikte | (a) gelingt mit dem Eintrag des anderen; (b) `PSEUDONYMIZATION_UNAVAILABLE` nach genau zwei Durchläufen; (c) gelingt im dritten; (d) `PERSISTENCE_UNAVAILABLE` nach `TRANSACTION_MAX_ATTEMPTS` | U; (a) und (b) auch K, E | keine Wiederholung; je Ursache wird einmal wiederholt (b); jeder zweite Konflikt endet (c); jeder Konflikt gilt als gekennzeichnet (d) |
+| O14 | gekennzeichneter Konflikt der Pseudonymisierung an Siegelzeile oder Suchschlüssel: (a) einmal; (b) zweimal, auch erst Siegelzeile, dann Suchschlüssel; (c) Siegelzeile, dann Deadlock, dann Erfolg; (d) allein gewöhnliche Konflikte; (e) der erste gekennzeichnete Konflikt im letzten erlaubten Durchlauf, auch mit `TRANSACTION_MAX_ATTEMPTS` 1 | (a) gelingt mit dem Eintrag des anderen; (b) `PSEUDONYMIZATION_UNAVAILABLE` nach genau zwei Durchläufen; (c) gelingt im dritten; (d) `PERSISTENCE_UNAVAILABLE` nach `TRANSACTION_MAX_ATTEMPTS`; (e) `PERSISTENCE_UNAVAILABLE` ohne Wiederholung, bei 1 nach dem einzigen Durchlauf | U; (a) und (b) auch K, E | keine Wiederholung; je Ursache wird einmal wiederholt (b); jeder zweite Konflikt endet (c); jeder Konflikt gilt als gekennzeichnet (d); `PSEUDONYMIZATION_UNAVAILABLE` oder ein Durchlauf über der Höchstzahl (e) |
 | O15 | Ausfall je von `activeKeyId`, `keys`, `mac`, `seal`, Tresor und bei fehlendem Tresor; kein aktiver Schlüssel; als gebraucht erfasster Schlüssel fehlt; Siegelungsgrenze | `PSEUDONYMIZATION_UNAVAILABLE`, kein Objekt, kein Eintrag, kein Ereignis; nach der Behebung gelingt dieselbe Mutation | U, K, E | Klartext wird gespeichert; verkürzte Menge von Formen |
 | O16 | `TransactionFailed` aus einem Aufruf des Tresors, je Art | folgt den Regeln der Datenhaltung, nicht `PSEUDONYMIZATION_UNAVAILABLE` | U | jede Ausnahme wird umgedeutet |
 | O17 | T allein fortgeführt oder entfernt, Schlüssel nicht nutzbar | gelingt ohne Schlüsselzugriff | U | aktiver Schlüssel wird stets verlangt |
@@ -195,7 +197,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-235` Nr. 7 a) bis c): ersetzen, entfernen, unverändert lassen, neue Schlüssel nur mit Klartext | O2 |
 | `SPEC-235` Nr. 7 e): Formen je Wert | Ausnahme: [slice-630](../open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md); hier übergeben (O1) |
 | `SPEC-236` Nr. 1: `pseudonymize` und Formbildung in der `UnitOfWork` des Aufrufers, Gleichheitsformen aus demselben Schlüsselbestand | O1, L3 |
-| `SPEC-236` Nr. 1: `propose`, `record`, `ProposedPseudonym` | Ausnahme: slice-650 |
+| `SPEC-236` Nr. 1: `propose`, `record`, `ProposedPseudonym` | Ausnahme: [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) |
 | `SPEC-236` Nr. 2: Zahl der Versionen, Reihenfolge der Attribute | L1, O8 |
 | `SPEC-236` Nr. 5: fehlende Verfügbarkeit; a) bis c) benötigte Schlüssel | O15; O1, O4, O17 |
 | `SPEC-236` Nr. 7 a), b), c) | O8, O15; O14; O4, O5 |
@@ -206,12 +208,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-240` Nr. 1: Freigabe je Version, Reihenfolge, Formen | L2 |
 | `SPEC-253` Nr. 6: Prüfung nach der Pseudonymisierung, Index, fehlender Wert | O9, O10 |
 | `SPEC-388` Nr. 1 b): Inhalt von `afterEqualityForms` | O12 |
-| `SPEC-401` Nr. 1 e) (2), Nr. 3 b), Nr. 3 e) (3), Nr. 4 a) (2) und d): Prozessbefehl mit pseudonymisiertem Wert | Ausnahme: slice-650; bis dahin O19 |
+| `SPEC-401` Nr. 1 e) (2), Nr. 3 b), Nr. 3 e) (3), Nr. 4 a) (2) und d): Prozessbefehl mit pseudonymisiertem Wert | Ausnahme: [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md); bis dahin O19 |
 | `SPEC-440` Nr. 2 d) und Nr. 5 c), g) bis m) | O2, O13; O7, O9, O11, L3 |
 | `SPEC-443` Nr. 3 und 4: MAC nach Berechtigung, Version und Schema; Wiederholung | O7, O13 |
 | `PSEUDO-E2E-001`, `-002`: gleiche und verschiedene Klartexte | O1, O3 mit E |
 | `PSEUDO-E2E-011` | O15 mit E; Relation unter einer Validierung: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
-| `PSEUDO-E2E-024` (a) bis (g) | Ausnahme: (a) bis (c) und (g) slice-650, (d) und (e) slice-636, (f) slice-641 |
+| `PSEUDO-E2E-024` (a) bis (h) | Ausnahme: (a) bis (c), (g) und (h) [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), (d) und (e) slice-636, (f) slice-641 |
 | `SEC-23` (a) und (d) am Schreibweg; `SEC-530` (b) | O18; O11 |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 1 (`VLT-CT-07`, `VLT-CT-01` bis `-06`; `make contract-test`, `make integration-test-blf-persistence-postgresql`) | Vorleistung: [slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md); hier bleiben sie grün |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 2 (gültige Objektversion, vollständige Suchschlüssel, Referenzen je Version, gemeinsamer Commit und Rollback, Wiedererfassung, Wiederholung; `make test`, `make integration-test`) | O3 bis O5, O13, O14, L1, L3 bis L5 in U und E; in I am PostgreSQL-Speicher O2 und O10 |
@@ -227,8 +229,11 @@ Aussagen-Berührung steht hier gar nicht.
 **Zählung der Wiederholungen** (Entscheidung des Architects vom 2026-12-23, ohne Port-Änderung): Konflikte der
 Pseudonymisierung stellt das Framework selbst fest und kennzeichnet sie in `cause`. Der erste gekennzeichnete Konflikt
 wiederholt den ganzen Aufruf; der zweite, gleich welcher Ursache, endet mit `PSEUDONYMIZATION_UNAVAILABLE`. Jeder andere
-Konflikt folgt wie bisher `TRANSACTION_MAX_ATTEMPTS`; alle Durchläufe zählen gegen diese Höchstzahl. Eine Kollision des
-Tokens löst der Objektport im selben Durchlauf mit einem neuen Token; als Konflikt tritt sie erst in slice-650 auf.
+Konflikt folgt wie bisher `TRANSACTION_MAX_ATTEMPTS`; alle Durchläufe zählen gegen diese Höchstzahl. Tritt der
+erste gekennzeichnete Konflikt im letzten erlaubten Durchlauf auf, gibt es keine Wiederholung, und der Aufruf endet mit
+`PERSISTENCE_UNAVAILABLE` (`SPEC-237` Nr. 4). Eine Kollision des
+Tokens löst der Objektport im selben Durchlauf mit einem neuen Token; als Konflikt tritt sie erst in
+[slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) auf.
 
 **Größe:** etwa 7 Dateien im Hauptcode, 14 in den Tests, 26 Zellen.
 
@@ -324,7 +329,9 @@ Tokens löst der Objektport im selben Durchlauf mit einem neuen Token; als Konfl
 - **Gebaut auf dem Zweig:** der disjunkte Abschnitt in `blf-security` mit `PseudonymWriteFormsTest` und
   `PseudonymEqualityFormsTest`; Review ohne Befund. `PseudonymWriteForms` ist noch nirgends verdrahtet und liest den
   Eintrag bisher ohne Sperre.
-- **Schnitt 2026-12-23:** Der Prozessbefehl liegt in slice-650. Wo ältere Punkte dieser Sektion den Prozessschreibweg
+- **Schnitt 2026-12-23:** Der Prozessbefehl liegt in
+  [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md). Wo ältere Punkte dieser Sektion
+  den Prozessschreibweg
   nennen, gilt er dort. Der Umbau in `prepare` und `apply` aus slice-566 ist dessen Grundlage.
 - **Nebeneinander:** mit slice-630 möglich; gemeinsam sind `PostgresRegisteredObjectStoreTest.kt`,
   `PersistenzVertragsfaelleTest.kt`, Matrix, Sensor-Beschreibungen und Stempel. Mit slice-302 teilt er
@@ -349,8 +356,9 @@ fest. Vorhandene gemeinsame Fixtures sind lesend verwendbar.
 **Anschluss des gemeinsamen Produktpfads:** Die Arbeit an Writer und Komposition beginnt, sobald
 [slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) auf `main` liegt und in den
 Zweig eingearbeitet ist. Die Schreib- und Prozessverträge aus slice-061, slice-315, slice-566 und slice-582 liegen auf
-`main`. Die Klarstellung in `SPEC-237` Nr. 4 zur Zählung liegt vor dem Baubeginn auf `main`. Auf slice-561, slice-562
-und slice-563 wartet der Slice nicht. slice-650 folgt auf diesen Slice.
+`main`, ebenso die Klarstellung in `SPEC-237` Nr. 4 zur Zählung. Auf slice-561, slice-562
+und slice-563 wartet der Slice nicht.
+[slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) folgt auf diesen Slice.
 Nach der vollständigen Closure von 317 erhält 302 dessen integrierte neue geschützte Writer- und
 Gleichheitsformbindung einschließlich der bereits vollständig gebauten und regulär belegten fachlichen
 Eindeutigkeitsstufe und Datenbankgrenze. 302 belegt auf diesem integrierten Stand die tatsächliche Reihenfolge
