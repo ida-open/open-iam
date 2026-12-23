@@ -364,10 +364,10 @@ eine Versionsnummer des Tresors entsteht nicht: Es gibt kein Release, und der Au
   `PersistenzVertragsfaelleTest.kt`, Matrix, Sensor-Beschreibungen und Stempel. Mit slice-302 teilt er
   `EngineObjectWriter.kt`, `ObjectComponent.kt` und `Basiskomposition.kt`; er geht vor dessen Writeranschluss. Wer als
   Zweiter nach `main` geht, erzeugt Matrix und Stempel nach dem Merge neu.
-- **Gebauter Stand 2026-12-23:** Die Datei-Tabelle nennt die gebauten Dateien. O15 am Tresor bleibt Unit: Ein Tresor in der
-  Datenbank des Objektspeichers scheitert als `TransactionFailed` und folgt O16. Setzt ein Befehl einen geführten Wert auf
-  denselben Klartext, lässt der Quellschutz ihn zu, und die Form entsteht unter dem aktiven Schlüssel neu (`SPEC-235`
-  Nr. 7 a) und c), `SPEC-440` Nr. 2 d)).
+- **Gebauter Stand 2026-12-23:** Die Datei-Tabelle nennt die gebauten Dateien. O15 am Tresor bleibt Unit: Ein
+  Tresor in der Datenbank des Objektspeichers scheitert als `TransactionFailed` und folgt O16. Setzt ein Befehl einen
+  geführten Wert auf denselben Klartext, lässt der Quellschutz ihn zu, und die Form entsteht unter dem aktiven
+  Schlüssel neu (`SPEC-235` Nr. 7 a) und c), `SPEC-440` Nr. 2 d)).
 
 ### Fall → Ziel
 
