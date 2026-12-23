@@ -11,10 +11,13 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), e), f), h),
 i), j) · [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md),
 [ADR-0172](../../adr/0172-erweiterungen-je-zielbindung-zurueckhalten.md),
+[ADR-0181](../../adr/0181-zurueckhalten-bei-der-initialisierung.md),
+[ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md)
+(Teilfall mit `absenceGrants`),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 1 und Nr. 5 f) · `SPEC-676` Nr. 1 e) und Nr. 3 · `SPEC-677` Nr. 1 und Nr. 6 ·
-`SPEC-679` Nr. 2 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 1 und Nr. 5 f) · `SPEC-676` Nr. 1 e) und Nr. 3 · `SPEC-677` Nr. 1 und Nr. 6
+· `SPEC-674` Nr. 3 e) · `SPEC-428` Nr. 1 · `SPEC-679` Nr. 2 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
 
 **Verantwortlich:** —
 
@@ -27,7 +30,7 @@ i), j) · [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md),
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
 
 **Ziel:** Entfernen, das einen Zugang öffnet, gilt als Erweiterung und wartet auf dieselben Freigaben; eine Fachdomäne
-kann erweiternde Aufträge einer Zielbindung zurückhalten, ohne Entzüge anzuhalten.
+kann erweiternde Aufträge einer Zielbindung zurückhalten, auch schon bei der Initialisierung, ohne Entzüge anzuhalten.
 
 **Herkunft:** sechster von sieben Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
@@ -37,6 +40,8 @@ kann erweiternde Aufträge einer Zielbindung zurückhalten, ohne Entzüge anzuha
 
 - Übergang der Ursachen bei einer Ablösung (Teilfall aus `PRV-CT-97`) —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Eine Bindung in `RETIRED` bei der Abfrage nach `PRV-CT-119` —
+  [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md), der den Zustand außerhalb von `iam` baut.
 - Eine Ersetzung, die die Bibliothek über zwei Ressourcen selbst ordnet: Die Reihenfolge hält die Fachdomäne ein
   ([ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)).
 
@@ -48,12 +53,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Erweiterndes Entfernen:** Angaben an Klasse, Mitgliedern und Feld, Einstufung und Reihenfolge nach
       [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md); die Zellen zu `PRV-CT-89`, `PRV-CT-90`,
-      `PRV-CT-92` und `PRV-CT-93` und die zu
+      `PRV-CT-92`, `PRV-CT-93` und `PRV-CT-117` und die zu
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot,
       und `PTC-CT-11` läuft.
 - [ ] **Zurückhalten je Bindung:** `holdExtensions`, `releaseExtensions`, `confirmEnvironment` und Höchstalter nach
       [ADR-0172](../../adr/0172-erweiterungen-je-zielbindung-zurueckhalten.md); die Zellen zu `PRV-CT-94` bis
       `PRV-CT-97` und zu `PRV-CT-109` sind grün, ihre Mutationen rot.
+- [ ] **Zurückhalten bei der Initialisierung:** Vertrag `InitializationHoldCheck` und seine Abfrage nach
+      [ADR-0181](../../adr/0181-zurueckhalten-bei-der-initialisierung.md); die Zellen zu `PRV-CT-10`, `PRV-CT-118` und
+      `PRV-CT-119` sind grün, ihre Mutationen rot, und die Anwenderdokumentation nennt, dass die Fachdomäne vor
+      `releaseExtensions` ihren Stand angleicht.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -70,6 +79,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Signaturstand der Ports nachgezogen
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); `JAV-01` deckt jede neue
       Operation.
+- [ ] Der Slice ändert die Initialisierung der Komposition: Der Implementer fährt vor dem Review einmal zusätzlich
+      `make e2e-embedded`; die Läufe an der Closure bleiben geschuldet.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
@@ -97,11 +108,12 @@ gegen den Bestand gelesen.
 |---|---|---|
 | `blf/ports/blf-provisioning-api/` | update | Angaben zur Wirkung des Entfernens an Klasse, Mitgliedern und Feld, `confirmationMaxAge`, `ExtensionHold`, `HoldReason`; `holdExtensions`, `releaseExtensions`, `confirmEnvironment` und ihre Werte in `AuthorityOperation` (`SPEC-675`, `SPEC-677` Nr. 6) |
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Einstufung am Istzustand, Leeren vor Löschen, `blf_prov_extension_hold` |
-| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ersatz einer Ressource, deren Löschen öffnet, Zurückhalten und Höchstalter mit der Voraussetzung gleich gehender Uhren |
+| `blf/ports/blf-provisioning-api/`, `blf/core/blf-provisioning/` | update | Vertrag `InitializationHoldCheck`; Abfrage je Bindung in `checkBindings`, Ursache, Logeintrag und Audit (`SPEC-674` Nr. 3 e), `SPEC-677` Nr. 6 f)) |
+| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ersatz einer Ressource, deren Löschen öffnet, Zurückhalten und Höchstalter mit der Voraussetzung gleich gehender Uhren, `InitializationHoldCheck` und das Angleichen des Stands vor `releaseExtensions` |
 | Connector-Vertrag des Testkits und sein Lauf | update | `PTC-CT-11` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-89`, `PRV-CT-90` und `PRV-CT-92` bis `PRV-CT-97` (`PRV-CT-88` und `PRV-CT-91` sind nicht vergeben), Teilfälle aus `PRV-CT-99`, `PRV-CT-100` und `PRV-CT-102` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-89`, `PRV-CT-90` und `PRV-CT-92` bis `PRV-CT-97` (`PRV-CT-88` und `PRV-CT-91` sind nicht vergeben), `PRV-CT-118` und `PRV-CT-119`, Teilfälle aus `PRV-CT-10`, `PRV-CT-117`, `PRV-CT-99`, `PRV-CT-100` und `PRV-CT-102` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
-| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-93` und `PRV-CT-95` |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-93`, `PRV-CT-95` und `PRV-CT-118` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
@@ -118,6 +130,7 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Leeren vor Löschen | B, `PRV-CT-89` | Auch ohne Restore wird vor dem Löschen geleert; Leeren `REJECTED`: `QUARANTINED`, kein `DELETE` | Leeren fehlt; Leeren im erweiternden Auftrag; `DELETE` trotz abgelehnten Leerens |
 | Abweisen vor Zurückhalten | B, `PRV-CT-89` | Ohne Eigentum `OWNERSHIP_MISSING`, ohne Löschfreigabe `REMOVAL_NOT_AUTHORIZED`, nie `HELD`, nichts geleert | `HELD` vor der Prüfung von Eigentum oder Löschfreigabe; Leeren ohne Löschfreigabe |
 | Ersatz | B, `PRV-CT-89` | Die alte Ressource behält alle Einträge, bis die neue `VERIFIED` und die Löschfreigabe erteilt ist | Leeren oder Löschen ohne Löschfreigabe, sobald der Bedarf entfallen ist |
+| Deaktivieren, das öffnet | B, `PRV-CT-117` | `DISABLE` mit `absenceGrants`: nichts geleert oder deaktiviert, `REMOVAL_NOT_AUTHORIZED`; nach der Freigabe geleert und deaktiviert | Deaktivieren verlangt mit `absenceGrants` keine Freigabe; geleert vor der Freigabe |
 | Letzter Eintrag eines Felds | B, `PRV-CT-90` | `LAST`: `{a}` nach `{b}` ist ein Aufruf, `{a, c}` nach `{b, c}` erst `{c}`, dann `{b, c}`; `ALWAYS`: erst `{a, b}`, dann `{b}` | Schnittmenge auch, wenn sie leer ist; `LAST` wie `NEVER`; `LAST` wie `ALWAYS`; einschränkender Schritt entfällt bei mehreren Einträgen |
 | Reihenfolge bei Mitgliedern | B, `PRV-CT-90` | `ADD_MEMBER` vor `REMOVE_MEMBER`; ist es `REJECTED`, folgt kein `REMOVE_MEMBER`, die Teilwirkung ist erfasst, nichts wird kompensiert | Entfernung zuerst; Entfernung trotz gescheiterter Operation; Kompensation |
 | Neutraler Auftrag davor | B, `PRV-CT-90` | Ist er nicht `VERIFIED`, auch `DISCARDED`, folgt keine erweiternde Entfernung | `DISCARDED` des neutralen Auftrags genügt |
@@ -126,7 +139,7 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Rangfolge der Werte | B, `PRV-CT-92` | `[DENY, ALLOW]`: `ALLOW` nach `DENY` läuft sofort, umgekehrt und bei einem Wert außerhalb der Liste `HELD` | Rangfolge nicht gelesen; Rangfolge umgekehrt; Wert außerhalb gilt als verengend |
 | Einstufung am Istzustand | B, `PRV-CT-92` | Erweitert die Operation erst am gelesenen Istzustand, wird sie nicht gesendet und ein erweiternder Auftrag entsteht | Art allein aus der Ableitung |
 | Beleg | B, `PRV-CT-93` | Ohne Vollständigkeitsbeleg keine erweiternde Entfernung; fällt er vor dem Schreibaufruf weg, `REMOVAL_NOT_AUTHORIZED` | Ohne Beleg abgeleitet; Beleg beim Schreiben nicht geprüft |
-| Schutzmaßnahme `ABSENT` neben einem Bedarf | B, `PRV-CT-93` | Geleert ohne `DELETE`; ohne leerbaren Inhalt `PROTECTIVE_MEASURE_BLOCKED`; nach Entfall des Bedarfs läuft das `DELETE` | `DELETE` unter Konflikt; keine Meldung ohne leerbaren Inhalt |
+| Schutzmaßnahme `ABSENT` neben einem Bedarf | B, `PRV-CT-93` | Geleert ohne `DELETE`; ohne leerbaren Inhalt `PROTECTIVE_MEASURE_BLOCKED`; mit einer Löschfreigabe, die beide nennt, läuft nach Entfall des Bedarfs das `DELETE` | `DELETE` unter Konflikt; keine Meldung ohne leerbaren Inhalt; `DELETE` mit einer Freigabe, die die Maßnahme nicht nennt |
 | Schutzmaßnahme gegen das einzige Mitglied | B, `PRV-CT-93` | Bei `LAST` bleibt das Mitglied, je unter Restore-Sperre, Erweiterungssperre und Sperre der Bindung, mit genau einer Meldung; nach dem Ende entfernt | Meldung nur bei `ABSENT`; keine Meldung bei `HELD`; Mitglied trotz Sperre entfernt |
 | Verbleibender Eintrag | B, `PRV-CT-93` | Bei `LAST`, Ist `{a, b}`, leerem Soll und Schutzmaßnahme gegen a unter der Restore-Sperre wird a sofort entfernt; der Eintrag ohne Schutzmaßnahme bleibt stehen | Stets der kleinste Eintrag bleibt |
 | Nicht verwalteter Inhalt | B, `PRV-CT-93` | Bei einer übernommenen Ressource mit nicht verwaltetem Feld läuft das Löschen | Leeren verlangt ihn mit |
@@ -164,6 +177,29 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Freigabe einer Fassung | B, `PRV-CT-109` | Nach der Freigabe eines weiteren Teils sind `causes` gleich und `confirmedAt` gelöscht | Freigabe löscht `causes`; `confirmedAt` bleibt |
 | Allein geändertes Höchstalter | B, `PRV-CT-109` | Eine Vorlage allein mit anderem `confirmationMaxAge` folgt denselben Regeln: geltende Fassung bis zur Freigabe, zweite Person, neue `version` | Höchstalter gilt schon mit der Vorlage |
 
+**Bau-Zellen zum Zurückhalten bei der Initialisierung** (`SPEC-674` Nr. 3 e), `SPEC-677` Nr. 6 f), `SPEC-428` Nr. 1;
+[ADR-0181](../../adr/0181-zurueckhalten-bei-der-initialisierung.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Vor dem Start | B, `PRV-CT-118` | Restore ohne Angabe, `causeFor` nennt `STATE_REWOUND` für B1: Nach `READY` ist `ADD_MEMBER` an B1 `HELD` mit `BINDING_HOLD`, ohne einen erweiternden Aufruf im Journal; keine `ProvisioningRestoreLock` | Abfrage erst nach `startWorkers`; Abfrage allein mit `RestoreNotice` |
+| Nur Erweiterungen | B, `PRV-CT-118` | `REMOVE_MEMBER` an B1 wird `VERIFIED`; B1 ist `ACTIVE` mit gleicher `version`; nach `releaseExtensions` läuft das Hinzufügen | Ursache hält auch Entzüge an; sie sperrt die Bindung |
+| Je Bindung | B, `PRV-CT-118` | B2 ohne Ursache arbeitet ganz | Antwort für B1 gilt für alle Bindungen |
+| Keine Umsetzung und leere Antwort | B, `PRV-CT-10`, `PRV-CT-118` | Der erweiternde Auftrag läuft; eine startende Instanz mit leerer Antwort lässt den Datensatz unverändert, die laufende schreibt Erweiterungen weiter | Jeder Start setzt eine Ursache; leere Antwort erhöht `version`; fehlende Umsetzung hält an |
+| Laufende Instanz | B, `PRV-CT-118` | Eine startende mit Ursache: Auch die laufende gibt danach keinen erweiternden Aufruf frei | Ursache steht allein im Speicher der startenden |
+| Neben der Restore-Sperre | B, `PRV-CT-118` | Mit `RestoreNotice` und Ursache: `HELD`, bis beide beendet sind, in beiden Reihenfolgen | Ende eines Grunds gibt frei |
+| Kein Aufruf für `iam` | I, `PRV-CT-118` | `causeFor` wird für `iam` nie aufgerufen | `causeFor` auch für `iam` |
+| Wiederholung | B, `PRV-CT-119` | Zwei Instanzen mit derselben Ursache und eine Wiederholung nach späterem Scheitern: ein Eintrag, ein Audit-Ereignis, `version` um eins erhöht; `releaseExtensions` mit dem nach dem ersten Start gelesenen Stand gelingt | Gesetzte Ursache erhöht `version` oder schreibt ein Ereignis |
+| Reihenfolge | B, `PRV-CT-119` | Stand angeglichen und Sperre beendet, während eine dritte Instanz am Datensatz wartet: keine neue Ursache. Beendet ohne Angleichen: Der nächste Start setzt sie | Erst gefragt, dann gesperrt |
+| Kein Warten der Worker | B, `PRV-CT-119` | `causeFor` der startenden Instanz ist angehalten: Ein `REMOVE_MEMBER` der laufenden an derselben Bindung wird `VERIFIED` | Schreibsperre schon vor der Abfrage |
+| Konflikt | B, `PRV-CT-119` | Ein einmaliger `CONFLICT` in `causeFor`, je geworfen und abgefangen: neue Abfrage, `READY`, keine Ursache `INITIALIZATION_CHECK_FAILED` | `CONFLICT` gilt als gescheiterte Abfrage; abgefangener Konflikt gilt als Antwort |
+| Gescheiterte Abfrage | B, `PRV-CT-119` | `causeFor` wirft, nennt einen leeren Code, Kleinbuchstaben oder 65 Zeichen: `INITIALIZATION_CHECK_FAILED`, `READY`, Entzug `VERIFIED`, Log ohne Text der Ausnahme, die übrigen Bindungen geprüft | Initialisierung scheitert; Fehler gilt als leere Antwort; Code ungeprüft; Text der Ausnahme im Log |
+| Leere Antwort nach gesetzter Ursache | B, `PRV-CT-119` | Die Ursache bleibt | Leere Antwort beendet sie |
+| Zweite Umsetzung | B, `PRV-CT-119` | Zwei Umsetzungen für eine Fachdomäne: `PORT_NOT_CONFIGURED` | Die zuletzt gebundene gilt |
+| Log und Audit | B, `PRV-CT-118`, `PRV-CT-119` | Ein `WARN` mit Mandant, Fachdomäne, Bindung und Code und ein Audit-Ereignis mit `cause` ohne Werte, beides allein bei neu gesetzter Ursache | Logeintrag fehlt; Logeintrag auch bei schon gesetzter Ursache; Ereignis oder `cause` fehlt |
+| Gesperrte Bindung | B, `PRV-CT-119` | Eine Bindung in `BLOCKED` wird gefragt | `BLOCKED` ausgelassen |
+| Mandant im Löschlauf | B, Zusatz nach `SPEC-428` Nr. 1 | `erasureStartedAt` ist gesetzt: keine Abfrage, keine Ursache; in `DELETION_PENDING` ohne `erasureStartedAt` wird gefragt | Ausnahme fehlt; sie gilt schon ab `DELETION_PENDING` |
+
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 1 f) und g), Nr. 4 und Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
 
@@ -183,15 +219,18 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Auftrag | allein einschränkend · allein erweiternd · neutral · gemischt mit `RestoreHold` |
 | Vollständigkeitsbeleg | vorhanden · fehlt · entfällt vor dem Schreibaufruf |
 | Bestätigung | keine · jung · abgelaufen · aus der Sicherung |
+| Antwort von `causeFor` | nicht umgesetzt · leer · neue Ursache · schon gesetzte · Ausnahme oder unzulässiger Code · `CONFLICT`; Restore mit · ohne Angabe |
+| Instanzen bei der Initialisierung | eine startet · eine läuft daneben · zwei starten · eine wartet am Datensatz |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) liegt in `done/`.
-Der Operator hat über [ADR-0181](../../adr/0181-zurueckhalten-bei-der-initialisierung.md) entschieden; nimmt er sie an,
-steht ihr Text in der Spezifikation, und §3 führt Fälle und rote Mutationen. Kein Slice in `in-progress/` nennt in §3
-`blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
+[ADR-0181](../../adr/0181-zurueckhalten-bei-der-initialisierung.md) ist angenommen, ihr Text steht gegengelesen in der
+Spezifikation ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md));
+§3 führt Fälle und rote Mutationen. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
+`open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) beginnt; kein
 Release der Bibliothek vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
@@ -211,8 +250,11 @@ Verifikation und Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - Zwei Entscheidungen in einem Lauf: `PRV-CT-93` prüft beide zusammen (Schutzmaßnahme unter der Sperre der Bindung).
-  Trägt der Umfang vor `next/` nicht, ist die Naht zwischen den zwei Liefer-Punkten, dieser Teilfall geht in den
+  Trägt der Umfang vor `next/` nicht, ist die Naht nach dem ersten Liefer-Punkt, dieser Teilfall geht in den
   späteren. — **Ausgang:** bei der Closure.
+- `SPEC-677` Nr. 6 f) nennt die Ausnahme für einen Mandanten im Löschlauf nicht, `SPEC-428` Nr. 1 nennt sie (F-1 im
+  [Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md)). Die Zelle
+  „Mandant im Löschlauf“ folgt `SPEC-428`. — **Ausgang:** bei der Closure.
 - [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) führt Teilfälle zu öffnendem Entfernen und
   zum Leeren vor dem Löschen. — **Ausgang:** entfallen: Sie ist seit
   2026-12-23 angenommen, die Zellen stehen in §3.

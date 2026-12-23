@@ -12,6 +12,9 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 l) · [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md),
 [ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)
 (Lesesicht und Bericht),
+[ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md),
+[ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md)
+(Lesesicht),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3 b) und Nr. 5 f) · `SPEC-674` Nr. 3 und Nr. 4 c) bis e) · `SPEC-677` Nr. 2 a)
@@ -56,7 +59,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Lesesichten:** `resource`, `binding`, `bindings` und `bindingResources` mit `READ` in `blf-provisioning-api` und
       `blf-provisioning`; die Zellen zu `PRV-CT-69` und `PRV-CT-70` und zu
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sowie zu `PRV-CT-109`
-      und zur Lesesicht aus `PRV-CT-136` sind grün, ihre Mutationen rot.
+      und zur Lesesicht aus `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121` und `PRV-CT-136` sind grün, ihre Mutationen rot.
 - [ ] **Bericht:** `InitializationReport.bindingFindings`; die Zellen zu `PRV-CT-71` und zu den Bestandsfällen sowie zu
       `PRV-CT-105`, `PRV-CT-113`, `PRV-CT-132`, `PRV-CT-136` und `PRV-CT-139` sind grün, ihre Mutationen rot.
 - [ ] **Fehlender Connector:** Start und Aufträge nach
@@ -111,7 +114,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/` | update | Lesesichten, Befund der Umsetzung, `RETRYABLE` ohne Versuch, Audit und `WARN` |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Lesesichten und Bericht |
 | Betreiberanleitung der Release-Dokumentation | update | Zielbindung ohne Connector: Bericht, Audit und Log auswerten, dauerhaftes Anhalten mit `blockBinding` und Rückkehr mit `BINDING_REOPEN` ([ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73`, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100` und `PRV-CT-102`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73`, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100`, `PRV-CT-102`, `PRV-CT-115`, `PRV-CT-116` und `PRV-CT-121`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-70` bis `PRV-CT-72` und die Bericht-Teilfälle für `iam`, darunter die aus `PRV-CT-136` und `PRV-CT-139` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -192,6 +195,17 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Bericht über zwei Mandanten | I, `PRV-CT-136` | `bindingFindings` nennt je die andere in `overlaps`, auch bei der ersten Initialisierung mit beiden Zielen, in der A vor B übertragen wird | Befunde entstehen je Mandant vor der Übertragung der übrigen |
 | Nicht genannte Bindung nach Restore | I, `PRV-CT-139` | Der Bericht der nächsten Initialisierung nennt sie mit `BLOCKED` und `BINDING_NOT_ACTIVE` | Bericht übergeht eine Bindung, die der Stand des Betreibers nicht nennt |
 
+**Bau-Zellen zu Löschfreigabe und Löschumfang in der Sicht** (`SPEC-675` Nr. 5 f), `SPEC-679` Nr. 4 f);
+[ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md),
+[ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Geltende Freigabe | B, `PRV-CT-115` | `removalRelease` nennt die Freigabe auch ohne Beleg und ohne Auftrag; nach `VERIFIED` ist sie leer | Sicht nennt eine beendete Freigabe |
+| Verengte Freigabe | B, `PRV-CT-116` | Freigabe `{d1, m}`, danach d2: Die Sicht nennt allein m und `RETAIN` | Sicht zeigt die auf m verengte Freigabe als volle |
+| Ausstehend nach dem Löschen | B, `PRV-CT-121` | Solange etwas aussteht, nennt die Sicht die Ressource mit `orphaned` und ohne Bedarf; ohne Beleg nicht als `orphaned` | `orphaned` auch ohne Beleg; Ressource fehlt in der Sicht, bevor nichts mehr aussteht |
+| Entfallene Ressource | B, Zusatz nach `SPEC-675` Nr. 5 f) | `resource` ist leer; mit einem erhaltenen Auftrag wird `READ` für dessen Fachdomäne gefragt, ohne ihn ist die Antwort die einer unbekannten | `READ` nicht gefragt; eigene Antwort für Entfallenes |
+
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
@@ -204,6 +218,8 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Fassung und Nachweis | ohne · mit vorgelegter Fassung; Nachweis vorhanden · fehlt, je für Konfiguration, `lateEffectBound` und vorherige Fassung |
 | Initialisierung | erste · erneute; mit Restore-Angabe · ohne |
 | Sollzustand der Ressource | vollständig gelesen · Abweichung gemeldet · zurückgeführt · lebende Schutzmaßnahme |
+| Löschfreigabe in der Sicht | keine · geltend · verengt · `KEEP` · beendet |
+| Quellobjekt | besteht · gelöscht, etwas steht aus, mit · ohne Beleg · Ressource entfallen |
 
 ## 4. Trigger
 

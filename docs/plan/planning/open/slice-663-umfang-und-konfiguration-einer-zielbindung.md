@@ -13,6 +13,8 @@ i), j) · [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md),
 [ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)
 (Teil A für Teile),
 [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md),
+[ADR-0185](../../adr/0185-pruefwert-nach-dem-restore.md)
+(ohne Ablösung),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 · `SPEC-675` Nr. 1, Nr. 3 und Nr. 5 a), b) · `SPEC-677` Nr. 2 und Nr. 3 ·
@@ -49,6 +51,8 @@ von `iam` als Teile, und ihre Prüfung auf Überschneidung vergleicht Teile.
 - Entfernen eines Teils (`PRV-CT-110`) und Ablösung —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md). Bis dahin ist eine Vorlage, der ein bisheriger Teil
   fehlt oder die `leftParts` nennt, `SCHEMA_VALIDATION_FAILED`.
+- Das Kennzeichen nach einem Restore bei einer Ablösung (`PRV-CT-105` (d), aus (g) der Restore vor eine Ablösung, aus
+  (h) die Ablösungen) — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Prüfung externer Vertragsmodule — kein Gate dieses Repos sieht sie; die Dokumentation nennt die Bedingungen
   ([ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md)).
 
@@ -81,6 +85,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Signaturstand der Ports nachgezogen
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); `JAV-01` deckt jede neue
       Operation.
+- [ ] Der Slice ändert die Initialisierung der Komposition: Der Implementer fährt vor dem Review einmal zusätzlich
+      `make e2e-embedded`; die Läufe an der Closure bleiben geschuldet.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
@@ -151,13 +157,36 @@ Bericht prüft slice-656, `accessId` slice-657, `iam` slice-660.
 | Prüfwert | Connector-Vertrag am Fake-Connector, `PTC-CT-13` | Fehlende, nicht erreichbare, unter gleichem Wert veränderte Konfiguration und Bindung ohne Wert: `CONNECTOR_CONFIGURATION_INVALID` ohne Zielaufruf; andere Adresse in der Konfiguration ohne Wirkung; Ausfall nach dem ersten Zielaufruf nie `RETRYABLE` | Adresse aus der Konfiguration; Name statt SHA-256; Schlüssel und Werte ohne Trennung aneinandergehängt; `RETRYABLE` nach einem Teilschritt |
 | Nachweis je Konfiguration | B, `PRV-CT-105` | Zwei Bindungen mit verschiedenen Werten: je Session der eigene, Garantien je Wert; falsche Form `SCHEMA_VALIDATION_FAILED` | Nachweise allein nach `connectorVersion` |
 | Freigabe eines anderen Werts | B, `PRV-CT-105` | Ohne Nachweis oder ohne `PTC-CT-08` für das Paar, auch von leer zu einem Wert: `CAPABILITY_MISSING`, die geltende Fassung führt den Entzug aus. Bis zur Freigabe gilt der alte, danach der neue Wert | Freigabe ohne `PTC-CT-08`; Vorlage sperrt die geltende |
-| Paar zweier Konfigurationen | Connector-Vertrag am Fake-Connector, `PTC-CT-08` | Die neue Konfiguration liest dieselbe stabile Zielkennung, dieselben Feldwerte und Mitglieder; für einen Rückwechsel nach Restore auch umgekehrt. Das Paar einer Ablösung trägt slice-659 | Andere Schreibweise der Mitglieder; Rückwechsel ohne eigenen Nachweis |
+| Paar zweier Konfigurationen | Connector-Vertrag am Fake-Connector, `PTC-CT-08` | Die neue Konfiguration liest dieselbe stabile Zielkennung, dieselben Feldwerte und Mitglieder; für einen Rückwechsel nach Restore auch umgekehrt; ebenso bei gleichem Wert unter einer neuen Umsetzung. Das Paar einer Ablösung trägt slice-659 | Andere Schreibweise der Mitglieder; Rückwechsel ohne eigenen Nachweis |
 | Abwesenheit nach dem Wechsel | B, `PRV-CT-105` | `ABSENT` erfüllt keinen Entzug und legt nichts an, bis ein `FOUND` vorliegt, auch bei einer gesendeten, unbeantworteten Anlage. Mit `RETRYABLE` beantwortete und nie gesendete Anlagen laufen | `ABSENT` zählt sofort; mehrdeutig auch für nie Angelegtes; unbeantwortet gilt als nie gesendet; abgewiesene Anlage bleibt mehrdeutig |
 | Zwei Instanzen | B, `PRV-CT-105` | Instanz ohne Nachweis oder mit `CONNECTOR_CONFIGURATION_INVALID`, bei `read` und `apply`: `RETRYABLE`, `attempts` gleich, keine Sperre; die andere führt aus. Meldet erst der zweite Aufruf den Code nach `UNKNOWN`, bleiben Schreibsperre und Kontext | Fehlender Nachweis endet `QUARANTINED`; nicht verwendbare Konfiguration gilt als mehrdeutig |
 | Grenze der Spätwirkung | B, `PRV-CT-105` | Deskriptor 10 s, Nachweis 60 s: gesperrt bis 60 s nach dem Ende, auch nach Freigabe eines Werts mit 10 s | Grenze aus dem Deskriptor; neue Grenze gilt für den alten Aufruf |
 | Version und Wert zugleich | B, `PRV-CT-105` | Erneute Vorlage der gesperrten Bindung gelingt; Rückwechsel als neue Fassung | Erneute Vorlage weist den anderen Wert ab |
-| Restore auf früheren Wert | B, `PRV-CT-105` | Entzug wartet mit `CAPABILITY_MISSING`, keine Anlage, kein Bestandslauf; auch nach Freigabe des mittleren von drei Werten; nach der des spätesten `VERIFIED`. Umkehrung belegt oder geltender Wert erneut freigegeben: läuft | Späterer Wert nicht beachtet; allein der nächste Wert zählt; jede Freigabe beendet das Kennzeichen |
 | Trennung und Garantie im Bestand | B, `PRV-CT-34`, `PRV-CT-37` | Nachgewiesene Trennung nach Teilen lässt die Freigabe zu; eine allein für eine andere Konfiguration belegte Operation ist `CAPABILITY_MISSING`, eine solche Garantie `NONE` | Trennung je Endpunkt statt je Teil; Nachweis ohne Konfiguration geprüft |
+
+**Bau-Zellen zum Stand nach einem Restore** (`SPEC-675` Nr. 3 b), `SPEC-677` Nr. 2 a) 4. und Nr. 3 f), `SPEC-678` Nr. 2;
+[ADR-0185](../../adr/0185-pruefwert-nach-dem-restore.md)).
+D1 ist der wiederhergestellte Stand, D2 der spätere, D1 → D2 ist belegt; „wartet“ heißt: nichts gesendet, was der
+geltende Stand nicht zeigt, und nicht `VERIFIED`. Befund in Lesesicht und Bericht prüft slice-656, die Ablösung
+slice-659.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Restore auf früheren Wert | B, `PRV-CT-105` | Der Entzug eines Objekts, das der frühere Wert nicht zeigt, wartet mit `CAPABILITY_MISSING`: nichts gesendet, nicht `VERIFIED`, keine Anlage, kein Bestandslauf; auch nach Freigabe des mittleren von drei Werten; nach der des spätesten `VERIFIED`. Umkehrung belegt oder Rückwechsel vor der Sicherung: Er läuft sofort | Späterer Wert nicht beachtet; allein der nächste Wert zählt |
+| Dritter Stand | B, `PRV-CT-105` (a) | D3, allein gegen D1 belegt, je als neue Fassung und als erneute Vorlage einer gesperrten Bindung freigegeben: Der Entzug wartet; mit nachgeliefertem D2 → D3 läuft er ohne neue Freigabe | Verglichen wird mit den vom geltenden statt vom wiederhergestellten Stand aus erreichbaren |
+| Wiederhergestellter Stand zählt | B, `PRV-CT-105` (b) | D2 → D4 belegt, D1 → D4 nicht, das Objekt entstand unter D1: Die Freigabe von D4 gelingt, der Entzug wartet | Der wiederhergestellte Stand selbst wird nicht verglichen; eine Kette von Nachweisen genügt |
+| Laufender Stand bleibt | B, `PRV-CT-105` (b), eigener Lauf | D2 läuft, die Restore-Sperre ist freigegeben, D2 → D5 kommt hinzu, Initialisierung mit derselben Angabe: D2 läuft weiter, die Freigabe von D5 ist `CAPABILITY_MISSING` | Ein danach gelieferter Nachweis ergänzt die Liste; Wechsel von einem laufenden auf einen wartenden Stand ist möglich |
+| Weg zurück | B, `PRV-CT-105` (c) | Von wartendem D3 ohne Nachweis zurück auf D1 bzw. D2: Die Freigabe gelingt; mit D1 wartet er, mit D2 läuft er | Der Rückweg verlangt den Nachweis vom geltenden Stand aus |
+| Bestätigung | B, `PRV-CT-105` (e) | Neue Fassung mit D1 und einem weiteren Teil: Er wartet; nach unveränderter erneuter Vorlage und Freigabe liest er und ist `VERIFIED` | Jede Fassung mit gleichem Wert beendet das Kennzeichen; die Bestätigung vergleicht auch `version` oder `proposedBy` |
+| Zweiter Restore | B, `PRV-CT-105` (f), erster Lauf | Sicherung mit Kennzeichen, danach D6 freigegeben, zweiter Restore: Er wartet allein wegen D2; eine schon vor dem Restore vorgelegte Fassung mit D3 beendet das nicht; mit D2 → D3 läuft er | Ein zweiter Restore streicht festgehaltene Stände; eine beim Restore schon vorgelegte Fassung bestätigt |
+| Stand über einen festgehaltenen | B, `PRV-CT-105` (f), zweiter Lauf | Nach der Sicherung D2 und D5 freigegeben, Objekt unter D5; Restore, D2 → D3 nachgeliefert: Er wartet wegen D5 | Gesucht wird allein vom geltenden Stand aus |
+| Nachweis fehlt beim Restore | B, `PRV-CT-105` (f), dritter Lauf | Der Logeintrag nennt D5 nicht; mit Nachweis und derselben Angabe vor der Freigabe der Restore-Sperre erneut initialisiert, nennt er D5, und der Entzug wartet | Die wiederholte Initialisierung ergänzt nichts; der Logeintrag fehlt |
+| Wechsel allein der Umsetzung | B, `PRV-CT-105` (g), letzter Satz | Neue Fassung allein mit anderer `connectorId` ohne Nachweis: `CAPABILITY_MISSING` | Ein Wechsel allein der `connectorId` verlangt keinen Nachweis |
+| Nie freigegebene Bindung | B, `PRV-CT-105` (h) | Ihre alte Vorlage, nach dem Restore freigegeben, wartet bis zur Bestätigung; eine nach dem Restore neu vorgelegte wartet nach der Freigabe nicht | Nie freigegeben macht das Kennzeichen nicht unbestimmt; die erste Freigabe einer neuen Vorlage beendet es nicht |
+| Entzug während des Wartens | B, `PRV-CT-105` (i), erster Lauf | D1 zeigt a, b nicht: a einmal entzogen, für b nichts gesendet; `RECONCILING` über mehr als `PROVISIONING_MAX_READ_RETRIES` Lesungen, ein `ADD_MEMBER` wartet; ein wieder erscheinendes a wird erneut entzogen. Nach der Freigabe von D2 wird b entzogen, danach `VERIFIED` | Der Entzug wartet ganz; der Entzug wird vor dem Beleg `VERIFIED` |
+| Löschen während des Wartens | B, `PRV-CT-105` (i), zweiter Lauf | `DELETE` gesendet, nicht `VERIFIED`; nach der Freigabe von D2 und `ABSENT` `VERIFIED`, nicht `QUARANTINED` | Eine während des Wartens gelöschte Ressource bleibt unter dem neuen Stand mehrdeutig |
+| Warten und offene Frist | B, `PRV-CT-105` (i), dritter Lauf | Offener `ADD_MEMBER` unter D1, Frist 10 Minuten: Der Entzug wird gesendet und ist erst `VERIFIED`, wenn Beleg und Ende der Frist da sind, in beiden Reihenfolgen | Nach dem Beleg wird die Frist nicht mehr beachtet; nach der Frist wird der Beleg nicht mehr beachtet |
+| Kein Lesen für Gelöschtes | B, Zusatz nach `SPEC-679` Nr. 4 e) | Das Quellobjekt ist gelöscht, ein Aufruf ungeklärt oder die Anlage der Sicherung offen: Solange die Bindung wartet, liest der Arbeitslauf nicht, und nichts gilt als geklärt; danach liest er spätestens nach einer Höchstwartezeit | Der Arbeitslauf liest unter dem wartenden Stand, und die Ressource entfällt |
 
 **Zustandsraum (vorläufig):**
 
@@ -166,6 +195,8 @@ Bericht prüft slice-656, `accessId` slice-657, `iam` slice-660.
 | Umfang der Bindung | `target` · ein Teil · mehrere; im Ziel innerhalb · außerhalb · nicht bestimmbar · nicht lesbar |
 | Fassung der Bindung | allein geltende · daneben vorgelegte · ersetzt · entfallen |
 | Konfiguration | keine · freigegebener Wert · anderer Wert mit · ohne Nachweis · früherer Wert nach Restore |
+| Kennzeichen nach einem Restore | keines · geltender Stand für alle festgehaltenen belegt · einer fehlt · unbestimmt; nach einem · nach zwei Restores; bestätigt |
+| Auftrag während des Wartens | Entzug, Inhalt gezeigt · nicht gezeigt · `DELETE` · erweiternd · neutral; ohne · mit offener Frist |
 | Zustand der Bindung bei der Vorlage | `PROPOSED` · `ACTIVE` · `BLOCKED` |
 | Aufruf bei der Freigabe | keiner · gesendet und unbeantwortet · Ausgang unbekannt |
 | Andere Bindung in einem Teil | keine · allein vorgelegte Fassung · freigegeben; im selben · in einem anderen Mandanten; gleicher Teil · Teilbaum · Alias |
@@ -176,12 +207,14 @@ Bericht prüft slice-656, `accessId` slice-657, `iam` slice-660.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in `done/`. F-1 aus dem
-[Review der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0175-0176-0177-0179-review.md) ist durch eine
-angenommene Folge-ADR zu [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) behoben: Nach
-einem Restore prüft die Bibliothek auch einen dritten Wert der Konfiguration gegen den zuletzt verwendeten, der Satz und
-der Teilfall in `PRV-CT-105` stehen in der Spezifikation, und §3 führt ihn mit roter Mutation. Kein Slice in
-`in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in `done/`.
+[ADR-0185](../../adr/0185-pruefwert-nach-dem-restore.md) ist angenommen, ihr Text steht gegengelesen in der
+Spezifikation ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md));
+damit ist F-1 aus dem [Review der früheren
+Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0175-0176-0177-0179-review.md) behoben. Über
+[ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md) ist entschieden; nimmt der Operator sie an, steht ihr
+Text in der Spezifikation, und §3 führt Fälle und rote Mutationen. Kein Slice in `in-progress/` nennt in §3
+`blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnt; kein Release der Bibliothek vor
@@ -203,6 +236,8 @@ Verifikation und Lerneintrag.
 
 - Verlangt der Bau eine Änderung an den Datentypen aus slice-541, ändert sich der Signaturstand ein zweites Mal. Vor dem
   ersten Release ist das zulässig; die Closure nennt die Änderung. — **Ausgang:** bei der Closure.
+- Umfang: Mit den Zellen zum Stand nach einem Restore wächst der zweite Liefer-Punkt. Trägt er vor `next/` nicht, ist
+  die Naht zwischen Teilen und Konfiguration (§4). — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

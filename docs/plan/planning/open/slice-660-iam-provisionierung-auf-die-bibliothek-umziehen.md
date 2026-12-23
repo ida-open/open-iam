@@ -20,7 +20,10 @@ automatischen Erstübernahme · [ADR-0120](../../adr/0120-provisionierung-als-op
 [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md) und
 [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) (Teil von `iam`),
 [ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)
-(Teil A für `iam`, Teil B)
+(Teil A für `iam`, Teil B),
+[ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md),
+[ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md)
+(`iam` bleibt ausgenommen)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 3 · `SPEC-676` Nr.
 1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f) · `SPEC-680` Nr. 4 · `SPEC-119` Nr. 3 · `SPEC-082`, `SPEC-202` Nr. 6,
@@ -97,7 +100,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Erstübernahme (§1), sind am integrierten regulären IAM-Pfad belegt. Die Zellen zu
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot.
 - [ ] **Zielbindungen von `iam`:** Übertragung bei Upgrade, Übergabe, Ersatz und Entfernen nach `SPEC-674` Nr. 4 a), b),
-      d) und e); U-3 bis U-8, U-11 bis U-13, U-15 bis U-46 und die Zelle zu `PRV-CT-32` sind grün, ihre Mutationen
+      d) und e); U-3 bis U-8, U-11 bis U-13, U-15 bis U-48 und die Zelle zu `PRV-CT-32` sind grün, ihre Mutationen
       rot. Der Betreiber kann `lateEffectBound` je Ziel nach der Dokumentation berechnen, setzen und nachtragen.
 - [ ] **Eine Umsetzung:** `RestoreHold` für `iam` ist an den Worker der Bibliothek gebunden, und die bisherige Umsetzung
       ist entfernt; U-1, U-2, U-9, U-10, U-14 und Z-30 sind grün, ihre Mutationen rot. Fachdomäne `iam`: gemischter
@@ -244,6 +247,8 @@ bleiben.
 | U-44 Ausnahme in der Übertragung | I und P, `PRV-CT-140` | Ausnahme in `adopted`: Stand, Belegungen, Aufträge und Zielbindungen unverändert; die Wiederholung gelingt | `adopted` in eigener Transaktion |
 | U-45 Übergabe trotz Überschneidung | I und P, `PRV-CT-140` | Die Übergabe gelingt, die Bindung ist `BLOCKED` | Überschneidung weist die Übergabe ab |
 | U-46 Fehlender Vertrag | I und P, `PRV-CT-140` | `open-iam-provisioning` ohne gebundenen Vertrag: `PORT_NOT_CONFIGURED`. Ohne `open-iam-provisioning` startet die Komposition ohne ihn | Fehlender Vertrag bleibt unbemerkt; er ist auch ohne `open-iam-provisioning` Pflicht |
+| U-47 Löschen ohne `RemovalRelease` | I, `PRV-CT-115` | Konto in `DELETED` mit `allowDelete = true`: gelöscht und `VERIFIED` ohne `RemovalRelease` | Die Prüfung vor dem Schreiben verlangt auch für `iam` eine `RemovalRelease` |
+| U-48 Löschumfang von `iam` | I, Zusatz nach `SPEC-679` Nr. 4 | Löschen einer Identität mit offenen und abgeschlossenen Aufträgen: Es gilt allein `SPEC-125` e); der Teilnehmer von `blf-provisioning` ändert keinen Auftrag und keine Ressource von `iam` | `MutationParticipant.applied` der Bibliothek wirkt auch für `iam` |
 
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
