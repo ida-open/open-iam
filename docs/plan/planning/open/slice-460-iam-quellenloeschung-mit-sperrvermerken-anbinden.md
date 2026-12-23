@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-125` e) bis i) · `SPEC-337` Nr. 4 und Nr. 7 · `SPEC-341` Nr. 7, Nr. 9 und Nr. 11 b) ·
 `SPEC-362` Nr. 1 bis Nr. 7 ·
-`SPEC-366` Nr. 1 · `SPEC-386` Nr. 6 · `SPEC-411` Nr. 1, Nr. 8 und Nr. 10 · `SPEC-428` Nr. 3 f).
+`SPEC-340` Nr. 6 · `SPEC-366` Nr. 1 · `SPEC-386` Nr. 6 · `SPEC-411` Nr. 1, Nr. 8 und Nr. 10 · `SPEC-428` Nr. 3 f).
 
 **Verantwortlich:** —
 
@@ -107,6 +107,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Sie ruft außerdem die Bereinigung der Aufträge nach `SPEC-125` e), die
       [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) für die Wiederanwendung
       gebaut hat, in derselben Transaktion (Zeile in §3); eine zweite Umsetzung entsteht nicht.
+      Ruheeinträge zu Beziehungen des gelöschten Objekts enden in derselben Transaktion (RL-1 bis RL-4, jede unter ihrer
+      Mutation rot).
 - [ ] Nach Commit übernimmt die externe Ablage die ausstehenden `SET`- und `CLEAR`-Einträge wiederholbar.
       Initialisierung und Quellenlauf wenden die Reihenfolge Löschprotokoll vor Vermerken an. Der
       Wiederanlauf hält bei erneut wirksamer Löschung dieselbe Zählerfolge und die Idempotenz bei Wiederholung.
@@ -156,6 +158,21 @@ benannte Löschweg für teilnehmerpflichtige Typen bekommt mit Slice 460 den kon
 an der führenden Quelle. Die übrigen Fachteilnehmer bleiben nach `SPEC-125` h) und i) an ihren Modulverträgen
 gebunden. Dieser Slice verbindet sie und belegt ihre Wirkung im Löschpfad der Identität.
 
+### Ruheeinträge beim Löschen
+
+Wird ein Objekt einer Beziehung gelöscht, endet ihr Ruheeintrag ohne Bestätigung (`SPEC-340` Nr. 6). Heute ruft allein
+die Wiederanwendung des Löschprotokolls `DormantRelationWriter` dafür auf, das reguläre Löschen nicht. Einträge
+entstehen mit [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md). Damit die
+Vereinigung über den Eintrag sichtbar wird, ist die Relation vorher schon entfernt; der Eintrag bleibt dann stehen.
+Alle Zellen laufen in `make test`.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| RL-1 | Eintrag zu `identity_manager` von X zu I, Relation schon entfernt; I wird regulär gelöscht | Eintrag fehlt; die Kantenmenge von X enthält die `causes` der Löschung | reguläres Löschen beendet den Eintrag nicht; Eintrag ohne Schreiber entfernt, also ohne Vereinigung; allein Einträge zu bestehenden Relationen gesucht |
+| RL-2 | wie RL-1, gelöscht wird das andere Objekt der Beziehung, ein Objekt eines Typmoduls am Objektport | wie RL-1 an der Quelle, die bestehen bleibt | allein das Löschen einer Identität beendet Einträge |
+| RL-3 | Eintrag einer Stellung (`ROLE_OWNER`) zu I | Eintrag bleibt | jede Art endet mit der Identität |
+| RL-4 | Löschen abgewiesen; Löschen zurückgenommen | Eintrag und Kantenmenge unverändert | Ende außerhalb der Löschtransaktion |
+
 ### Fall- und Satztabelle
 
 | Festlegung | Zustände, Beleg und Gegenprobe |
@@ -189,7 +206,9 @@ Slice 416 hat den Zählerteilnehmer geprüft. Das aktive Archiv und die Anwendun
 `SPEC-361` ist in der IAM-Welle über `SourcePort` mit einer wirksamen Konfiguration und einem lesenden
 Quellport aufrufbar. Die IAM-Roadmap führt diesen Lauf als Vorlauf. Der Verknüpfungs- und Vermerkschreiber
 wird an diesen Lauf in Slice 460 gebunden. Die benötigten Speicher und Aufrufstellen der IAM-Fachteilnehmer sind
-vor der Implementierung gegen `SPEC-125` h) und i) zu bestätigen. Der Teil von slice-510 mit der Bestandsaufnahme
+vor der Implementierung gegen `SPEC-125` h) und i) zu bestätigen.
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) liegt in
+`done/`. Der Teil von slice-510 mit der Bestandsaufnahme
 und ihrem Teilnehmer am Löschen liegt in `done/`; `BES-E2E-055` und die Festlegung dazu stehen dann in der
 Spezifikation.
 

@@ -78,16 +78,16 @@ Konfiguration setzt der Hauptcode nicht um, und kein Slice trug ihn (slice-453 �
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) das Anlegen eines Mandanten.
   Dieser Slice hängt Schritt e) und das Anlegen an ihre Umsetzung (Start-Trigger in §4).
 - Keine Zeitumstellung mit Daten an beiden Umstellungstagen (erster Teil von `IDN-E2E-012`) und keine datierten
-  Übergänge. Ihr Träger ist [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)
+  Übergänge. Ihr Träger ist [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md)
   ([LH-FA-48](../../../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt)); Satz 6 prüft dieser
-  Slice an einem datierten Übergang, den slice-510 liefert.
+  Slice an einem datierten Übergang, den slice-623 liefert.
 - Keine Targets `make identity-e2e-embedded`, `make identity-e2e-distributed` und `make identity-e2e-report` aus
   `SPEC-344` c) und kein Vergleich zweier Kompositionen. Ihr Träger ist
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) (`SPEC-344`). Dieser Slice belegt
   seine Teile von `IDN-E2E-012` in `make test` und `make e2e-embedded`.
 - Keine Löschfrist (`LIFECYCLE_DELETION_PERIOD`, `SPEC-229`), obwohl sie denselben Code
-  `LIFECYCLE_CONFIGURATION_INVALID` trägt. Sie gehört zur Mandantenverwaltung von
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (`SPEC-229` in seinen
+  `LIFECYCLE_CONFIGURATION_INVALID` trägt. Sie gehört zum Lebenszyklus in
+  [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) (`SPEC-229` in seinen
   berührten Stellen).
 - Keine Änderung von Lastenheft und Spezifikation. Die Sätze 1 bis 6 sind festgelegt; eine Zelle der Matrix, die
   keiner von ihnen entscheidet, geht vor dem Code als Frage an die Spezifikation (§4); die Zelle „ohne Zeile“ ist
@@ -189,8 +189,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) liegt in `done/`, ebenso
-[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). Der erste liefert
-`FrameworkLifecycle` in `src/main`, der zweite das Anlegen eines Mandanten und die datierten Übergänge. Kein Slice in
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) und
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md). Der erste liefert
+`FrameworkLifecycle` in `src/main`, der zweite das Anlegen eines Mandanten, der dritte die datierten Übergänge.
+Kein Slice in
 `in-progress/` ändert die Umsetzung von `FrameworkLifecycle` oder `open-iam-identity` (Ort: die Pläne in
 `in-progress/`).
 

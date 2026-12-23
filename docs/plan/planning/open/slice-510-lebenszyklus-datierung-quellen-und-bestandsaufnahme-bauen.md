@@ -1,4 +1,4 @@
-# Slice slice-510: Lebenszyklus, Datierung, führende Quellen und Bestandsaufnahme bauen
+# Slice slice-510: Mandantenverwaltung, führende Quellen und Bestandsaufnahme bauen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -13,19 +13,15 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Boundary ·
 [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Happy, Boundary ·
-[LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) Happy, Boundary, Negative ·
 [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) Happy, Boundary, Negative ·
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) Happy, Boundary,
 Negative ·
 [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) Happy,
 Boundary, Negative ·
-[LH-FA-48](../../../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) Happy, Boundary, Negative ·
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ·
-[LH-QA-32](../../../../spec/lastenheft.md#lh-qa-32--reproduzierbare-lebenszyklus-e2e) ·
 [LH-QA-38](../../../../spec/lastenheft.md#lh-qa-38--reproduzierbare-e2e-zu-quellen-bestandsaufnahme-organisation-datierung-und-dienstidentitäten)
 ·
 [LH-QA-39](../../../../spec/lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) ·
-[ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md),
 [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md),
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
@@ -34,8 +30,8 @@ nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gat
 eigener Schritt des Architects.
 Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
-(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-226`
-· `SPEC-229` · `SPEC-230` · `SPEC-231` · `SPEC-232` · `SPEC-233` · `SPEC-305` · `SPEC-306` · `SPEC-361` · `SPEC-363` ·
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4):
+`SPEC-305` · `SPEC-306` · `SPEC-361` · `SPEC-363` ·
 `SPEC-364` · `SPEC-369` · `SPEC-370` · `SPEC-371` · `SPEC-372` · `SPEC-373` · `SPEC-374` · `SPEC-375` · `SPEC-376` ·
 `SPEC-377` · `SPEC-378` · `SPEC-379` · `SPEC-381` — gelesen, nicht geändert.
 `SPEC-220` Nr. 1 a) und Nr. 6 a) für `listAccounts` (Realm `master`; Standard-Rolle unter jedem ihrer Namen nicht
@@ -48,6 +44,9 @@ ihn.
 `SPEC-362` Nr. 6 f) (Zurückhaltung derselben Angabe mit anderer Kennung) und `SPEC-364` Nr. 5 (Frist der Ausnehmung) —
 gelesen, nicht geändert; Träger nach
 [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md).
+
+`SPEC-340` Nr. 1 und `SPEC-402` Nr. 7 g), allein für den Austritt aus einem Quellenlauf (RU-7) — gelesen, nicht
+geändert; die übrigen Wege trägt slice-623.
 
 **Verantwortlich:** —
 
@@ -64,10 +63,13 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Lebenszyklus der Identität, vorab datierter Ein- und Austritt, Mandantenverwaltung mit Löschfrist
-(`TenantAdministrationPort`, `ARC-073`), Quellenlauf mit `open-iam-source-csv` und Bestandsaufnahme der Ziele laufen
-produktiv in der Referenzanwendung. Lebenszyklus, Datierung und Löschfrist des Mandanten teilen die Zeitsteuerung
-`ARC-060`, die fällige Daten und Löschfristen prüft und den Löschlauf der Mandanten ausführt.
+**Ziel:** Mandantenverwaltung mit Löschfrist (`TenantAdministrationPort`, `ARC-073`), Quellenlauf mit
+`open-iam-source-csv` und Bestandsaufnahme der Ziele laufen produktiv in der Referenzanwendung. Den Löschlauf der
+Mandanten führt die Zeitsteuerung `ARC-060` aus.
+
+**Schnitt vom 2026-12-23:** Lebenszyklus, Datierung, Austritt und Ruheeinträge der Identität trägt
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md), samt dem Grundlauf der
+Zeitsteuerung. Der Dateiname dieses Plans nennt sie noch, damit Verweise gültig bleiben.
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
@@ -77,6 +79,9 @@ Grund.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Übergänge des Lebenszyklus, datierte Übergänge und Ruheeinträge — sie trägt
+  [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md). Der Quellenlauf ruft dessen
+  Austritt auf und schreibt selbst keinen Ruheeintrag.
 - Der Quell-Adapter für SAP SuccessFactors — ihn trägt slice-506.
 - Löschung mit Sperrvermerken — die vollständigen Quellen- und IAM-Entstehungswege trägt slice-460. Die
   W4-Archivwiederanwendung, die gemeinsamen Schreiber und die aus 315 vorhandene Vermerkgrundlage
@@ -111,8 +116,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] Übergänge des Lebenszyklus, datierte Übergänge und Löschfristen der Mandanten laufen über die Zeitsteuerung
-      `ARC-060` mit steuerbarer Uhr; `TenantAdministrationPort` hat eine Umsetzung mit Anlegen, Sperren, Aufheben,
+- [ ] Die Löschfristen der Mandanten laufen über die Zeitsteuerung `ARC-060` aus slice-623 mit steuerbarer Uhr;
+      `TenantAdministrationPort` hat eine Umsetzung mit Anlegen, Sperren, Aufheben,
       Sperren des eigenen Mandanten und Löschen mit Frist, gebunden in der Referenzanwendung. Der produktive Worker
       fragt vor seinem ersten Schreiben den Modulentscheid aus
       [slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
@@ -192,8 +197,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
       Die Zellen „Zuordnungen beim Löschen“, „Ausnehmungsschutz bei bestätigter Zuordnung“, „Zurückhaltung mit
-      anderer Kennung und Frist der Ausnehmung“ und „Identität ohne Lebenszyklus“ aus §3 sind belegt, jede unter ihrer
-      Mutation rot.
+      anderer Kennung und Frist der Ausnehmung“ und „Austritt aus einem Quellenlauf“ aus §3 sind belegt, jede
+      unter ihrer Mutation rot.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -221,7 +226,6 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/application/open-iam-identity/src/` | update | Lebenszyklus und Datierung (`ARC-059`), Zeitsteuerung `ARC-060` |
 | `iam/application/open-iam-identity/src/` (Mandantenverwaltung) | update | Use Cases nach `ARC-073` hinter `TenantAdministrationPort`; der Löschlauf hängt am Worker `ARC-060` desselben Moduls und bindet den Modulentscheid aus 564 samt Signal und Zustandsnachweis |
 | `iam/application/open-iam-identity/src/` (Quellenverwaltung) | update | Produktiver `SourcePort.remove`, Bindung der Quellenwege an die Schreiber von `Link` und `Protection`, Einheitsfälle mit roter Gegenprobe je Quellenweg und SEC-53 (m) am produktiven Port. |
 | `iam/adapters/driven/sources/open-iam-source-csv/src/` | neu | Quell-Adapter CSV |
@@ -305,10 +309,6 @@ Audit.
 Die Anteile derselben Zellen mit automatischer Erstübernahme und A-13 trägt
 [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md).
 
-**Rest von A-15 (Löschen im Ziel):** Mit dem Übergang nach Ablauf der Löschfrist entsteht der erste Auftrag mit
-`DELETED`. Nach seinem `VERIFIED` ist das `account` entfernt (`SPEC-225` Nr. 6), auch wenn das Konto im Ziel schon
-fehlte und ein ausgenommenes an seiner Stelle liegt; dieses bleibt unberührt. Rot, wenn das `account` stehen bleibt.
-
 ### Zurückhaltung mit anderer Kennung und Frist der Ausnehmung
 
 Aus slice-315 übernommen (Code-Review R8). Kein Hauptcode legt heute eine Zurückhaltung an. Nach einem Restore kann die
@@ -326,24 +326,15 @@ Name (`SPEC-362` Nr. 6 f)).
 | Q-10 | wie Q-7 und Q-8 für die Art `create`: H0 und H1 mit gleicher Quelle, `keyId` und gleichem Suchwert; dazu je ein H1 mit anderer Quelle und mit anderem Suchwert | bei Gleichheit wie Q-7 bzw. Q-8; sonst bestehen beide | Vergleich für `create` ausgelassen bzw. ohne Quelle | Unit, Integration |
 | P-2 | `exempt` mit einem `until`, das nach dem Kürzen auf Mikrosekunden gleich oder vor `now` liegt, ungekürzt danach; dazu eines eine Mikrosekunde nach `now` | das erste ist `EXEMPTION_INVALID` ohne Datensatz und `SET`; das zweite gelingt, und Datensatz und Ablage führen den gekürzten Wert | Prüfung gegen `now` vor dem Kürzen | Unit |
 
-### Identität ohne Lebenszyklus
+### Austritt aus einem Quellenlauf
 
-Aus slice-315 übernommen. Fälle, die Identitäten am Objektport vorbei anlegen, scheiterten dort im ersten E2E-Lauf,
-weil jede Änderung einer Identität den Sollzustand ableitet und ihr Datensatz des Lebenszyklus fehlte. Die Spezifikation
-sagt nicht, was dann gilt. **Vorschlag an den Architect** für einen Absatz am Ende von `SPEC-224` Nr. 2, noch keine
-Festlegung:
-
-> Wer Identitäten außerhalb der Ports in die Datenhaltung überträgt, überträgt oder schreibt je Identität ihren
-> Datensatz in derselben Transaktion; das Framework ergänzt keinen. Fehlt der Datensatz einer vorhandenen Identität,
-> wenn eine Änderung ihren Sollzustand ableitet (`SPEC-225`), ist der Bestand verletzt: Das Framework nimmt keinen
-> Zustand an und überspringt die Identität nicht. Die Transaktion endet ohne Wirkung mit `IllegalStateException` ohne
-> Kennungen und Fehlercode.
-
-Die Zelle gilt unter diesem Wortlaut; weicht die Festlegung ab, zieht der Planner sie vor `next/` nach.
+Der Austritt aus einem Lauf ist ein eigener Weg zu einem Ruheeintrag (`SPEC-340` Nr. 1, `SPEC-402` Nr. 7 g)). Den
+Schreiber und die übrigen Wege belegt
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) mit RU-1 bis RU-6.
 
 | Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
 |---|---|---|---|---|
-| LZ-1 | vorhandene Identität mit Paar im Ziel, Datensatz des Lebenszyklus entfernt; je einmal Attribut ändern und Rolle entziehen; Gegenprobe mit Datensatz | ohne Datensatz `IllegalStateException` ohne Kennung im Text, und Objekt, Zuweisung, `desiredVersion`, Aufträge, Audit und Outbox sind unverändert; mit Datensatz gelingen beide | Identität übersprungen; `ACTIVE` angenommen; Kennung im Text (so der heutige Code) | Unit |
+| RU-7 | ein Lauf meldet den Austritt einer Identität mit `identity_manager` als Quelle und als Ziel | je Relation ein Ruheeintrag; die Kantenmenge ihrer Quelle enthält die `causes` des Laufs | der Lauf setzt den Zustand am Austritt aus slice-623 vorbei; er übergibt andere `causes` als am Übergang | Unit |
 
 ## 4. Trigger
 
@@ -363,17 +354,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   `REACTIVATE` (`SPEC-225` Nr. 6). Zu klären: Ersetzt sie die alte, und wann; was geschieht mit den `causes` der
   alten; was gilt, wenn der neue Auftrag vor der Bestätigung endet. Der Planner trägt danach die Zellen in §3 ein.
 
-**Einplanung** (`open` → `next`), für den Teil mit dem Lebenszyklus: Der Architect hat über den Vorschlag zu `SPEC-224`
-Nr. 2 aus §3 entschieden, und LZ-1 folgt der Festlegung.
-
-**Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und §3
-nennt höchstens zwei der fünf Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile übernehmen die
+**Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) liegt in `done/`, und §3
+nennt höchstens zwei der drei Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile übernehmen die
 Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach. Bei einem Schnitt
 übernimmt der Teil mit dem Löschworker die Bindung an 564 und die vollständigen Zustands- und Signalnachweise aus §2.
 Der Teil mit der Quellenverwaltung übernimmt auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
 mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit der Bestandsaufnahme übernimmt die
 Zellen L-1 bis L-7, S-1 und S-2, die Zellen des Ausnehmungsschutzes und P-2 aus §3, der Teil mit dem
-Lebenszyklus den Rest von A-15 und LZ-1. Der Teil mit der Bestandsaufnahme übernimmt auch den vierten und fünften Fall
+Quellenlauf RU-7. Der Teil mit der Bestandsaufnahme übernimmt auch den vierten und fünften Fall
 von `BES-E2E-009` und, was
 [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) aus den ersten drei nicht ausführen kann,
 je mit `changedBy` beim Entfernen und Wiederholen. Q-7 bis Q-10 übernimmt der Teil, der als erster eine
@@ -411,7 +400,7 @@ dasteht.
 - Die Spezifikation nennt keinen Fehlercode, wenn das Ziel beim Lesen des Kontos in Vorschau, Zuordnen und Ausnehmen
   nicht antwortet, und keinen, wenn der Selbstausschluss beim Ausnehmen nicht prüfbar ist (SPEC-364 Nr. 5 f)); vor dem
   Bau legt ihn der Architect fest. — **Ausgang:** bei der Closure.
-- Fünf Gegenstände sind mehr, als ein Lauf trägt; der Start verlangt die Zerlegung (§4). — **Ausgang:** bei der Closure.
+- Drei Gegenstände sind mehr, als ein Lauf trägt; der Start verlangt die Zerlegung (§4). — **Ausgang:** bei der Closure.
 - Die Positionen des Keycloak-Connectors und die Audit-Positionen hängen an fremden Slices (slice-462, slice-508,
   slice-514); der Start nennt sie. — **Ausgang:** bei der Closure.
 - Die zweite Zuordnung derselben Identität im selben Ziel stößt auf den Schlüssel der alten (§4). — **Ausgang:** bei

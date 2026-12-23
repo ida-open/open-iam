@@ -23,7 +23,7 @@ Boundary, Negative nach
 
 **Berührte Spec-Stellen:** `SPEC-337` Nr. 4 und Nr. 7 · `SPEC-338` Nr. 2 und Nr. 4 ·
 `SPEC-341` Nr. 1 c), Nr. 9 und Nr. 11 b) ·
-`SPEC-346` Nr. 10 · `SPEC-386` Nr. 2 und Nr. 6.
+`SPEC-346` Nr. 10 · `SPEC-386` Nr. 2 und Nr. 6 · `SPEC-340` Nr. 1 d) und Nr. 5 b) · `SPEC-402` Nr. 7 b), g) und l).
 Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-343`
@@ -79,7 +79,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die `assignmentRevision` der Dienstidentität und tatsächlich betroffener Verantwortlicher je einmal in
       vorzeichenloser UUID-Reihenfolge vor den Prüfungen. `identity_responsible` allein löst weder
       Organisations- noch Quellenzähler aus. Erneut benannte aktive Verantwortung ohne Delta und Replay
-      schreiben keinen weiteren Zähler. Die Bestätigung einer ruhenden Verantwortung gilt als wirksame Benennung.
+      schreiben keinen weiteren Zähler. Die Bestätigung einer ruhenden Verantwortung gilt als wirksame Benennung;
+      sie vereinigt ihre Urheber in die Kantenmenge der Dienstidentität (Zellen RV-1 bis RV-4 in §3, jede unter ihrer
+      Mutation rot).
 - [ ] Zugriff, Sperrwahl, Modellstand, `RightsChangeGuard`, gültige Referenzen, Version und gebundene SoD-Prüfung
       werden im Produktpfad belegt. Fremde und fehlende Referenzen sind fachlich ununterscheidbar. Falsche
       Zielart, Selbstbezug, fehlende Rechte oder SoD-Konflikt werden abgewiesen. Ein erzwungener Rollback nimmt
@@ -129,6 +131,22 @@ Die Produktfälle halten die Organisationsbezüge aus
 [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) und Anlage, zulässige
 Verantwortung und Verantwortungskonflikt aus
 [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten).
+
+**Ruhende Verantwortung und Urheber.** Besteht für das benannte Paar ein Ruheeintrag, ist die Benennung dessen
+Bestätigung (`SPEC-338` Nr. 4). Sie entfernt ihn über `DormantRelationWriter`, der die Urheber im selben Commit in die
+Kantenmenge aus Dienstidentität und `identity_responsible` vereinigt
+([ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-4).
+[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
+belegt den Schreiber allein. Austritt und `DormancyPort.confirm` trägt
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md).
+Den Ruheeintrag legt der Testaufbau über den Schreiber an. Alle Zellen laufen in `make test`.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| RV-1 | Relation des Paars besteht und ruht; dieselbe Verantwortliche wird erneut benannt | Eintrag fehlt; Kantenmenge enthält zusätzlich den Benennenden, die bisherigen Urheber bleiben | Benennung ohne Änderung der Relation vereinigt nicht |
+| RV-2 | wie RV-1, dazwischen war eine andere benannt | Eintrag fehlt, Relation zeigt auf die Benannte; Kantenmenge enthält beide Benennenden | Eintrag allein bei bestehender Relation gesucht |
+| RV-3 | eine andere Verantwortliche wird benannt | Eintrag des bisherigen Paars bleibt; Kantenmenge enthält den Benennenden | jeder Eintrag der Dienstidentität wird entfernt |
+| RV-4 | Benennung des ruhenden Paars durch die Person der Verantwortlichen | `FOUR_EYES_VIOLATION`; Eintrag und Kantenmenge unverändert | Bedingungen des Bestätigens bei der Benennung nicht geprüft |
 
 ## 4. Trigger
 
