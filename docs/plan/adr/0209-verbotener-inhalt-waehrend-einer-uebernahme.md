@@ -147,8 +147,8 @@ drei vorigen Sätze nicht; für ihn gilt weiter SPEC-677 Nr. 7 f).“:
 
 **SPEC-679 Nr. 3,** bei den Spalten von `blf_prov_order`:
 
-> `blf_prov_order` führt `adoption`. Mit der Übernahmeabsicht hält die Bibliothek fest, ob die Ressource bei der
-> Aufnahme eigen war und welchen Umfang sie bis dahin verwaltete.
+> `blf_prov_order` führt `adoption`. Außer für `iam` hält die Bibliothek mit der Übernahmeabsicht fest, ob die Ressource
+> bei der Aufnahme eigen war und welchen Umfang sie bis dahin verwaltete.
 
 ### Vertragsfall
 
