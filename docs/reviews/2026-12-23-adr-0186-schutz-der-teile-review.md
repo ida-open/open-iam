@@ -353,3 +353,12 @@ nach dem Löschen ihres Quellobjekts entfallen ist (SPEC-679 Nr. 4 f)), auch wen
 **Verdikt: Die Übernahme ist richtig, bis auf U-2.** Der geplante Satz zu `inSync` darf so nicht hinein; an seine Stelle
 tritt der Wortlaut zu U-1. Er ändert keine Regel und braucht keine neue ADR. Soll `inSync` in den beiden Lagen dagegen
 wahr sein, wäre das eine eigene Entscheidung mit neuer ADR. Bei Übernahme im Wortlaut ist keine Nachschau nötig.
+
+**Nachtrag, Stand `02033dfb2`:** Der klarstellende Satz kam in SPEC-675 Nr. 5 f), während dieser Bericht entstand. Er
+widerspricht SPEC-677 Nr. 4 nicht wörtlich, weil er nicht sagt, dass `inSync` in diesen Lagen wahr ist. Er legt es
+aber für `removalWithheld` und für eine ausstehende Behandlung nahe, und dort ist es falsch. Der Wortlaut zu U-1 ersetzt
+deshalb auch ihn, von „`inSync` sagt“ bis „(SPEC-679 Nr. 4 f)).“. Der Hinweis auf nicht mehr geführte Ressourcen ist
+richtig und bleibt als letzter Satz:
+
+> Auch dass die Bibliothek eine Ressource nicht mehr führt, sagt nicht, dass ihr Zugang im Ziel beendet ist (SPEC-679
+> Nr. 4 f)).
