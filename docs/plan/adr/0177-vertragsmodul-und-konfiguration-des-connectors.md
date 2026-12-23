@@ -16,8 +16,8 @@ j), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-komp
 **Setzt voraus:** Teil B die Annahme von [ADR-0175](0175-zielbindung-mit-mehreren-teilen.md): Er nutzt die neue Fassung
 einer Bindung. Teil A setzt nichts voraus.
 
-**Schärft:** [SPEC-674](../../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration)
-Nr. 1,
+**Schärft:**
+[SPEC-674](../../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration) Nr. 1,
 [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 3, 5 und 7,
 [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2 und 3,
 [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1 und 2,
@@ -83,9 +83,10 @@ neue Fassung derselben Bindung**.
   endet unter der alten Session, der nächste beginnt mit der neuen.
 - **Andere Schreibweise von Namen:** Sie ist zulässig, aber nicht harmlos, denn sie entscheidet, welches Objekt ein
   Schlüssel trifft. Die Freigabe verlangt deshalb den Nachweis, dass die neue Konfiguration die unter der alten
-  angelegten Objekte mit denselben Mitgliedern und Feldwerten liest. Bis ein Lesen unter dem neuen Wert ein Objekt
-  gezeigt hat, gilt es nicht als abwesend: Es entsteht kein zweites, und kein Entzug gilt als erfüllt. Wer Objekte
-  wirklich umbenennen will, nutzt `key` der Ablösung oder eine neue Bindung.
+  angelegten Objekte mit denselben Mitgliedern und Feldwerten liest. Bis ein Lesen unter dem neuen Wert ein schon
+  angelegtes Objekt gezeigt hat, gilt es nicht als abwesend: Es entsteht kein zweites, und kein Entzug gilt als erfüllt.
+  Was nie angelegt wurde, lässt sich unter dem neuen Wert anlegen. Wer Objekte wirklich umbenennen will, nutzt `key` der
+  Ablösung oder eine neue Bindung.
 - **Laufende Sperren:** Für einen Aufruf mit unbekanntem Ausgang gilt die Grenze der Konfiguration, unter der er
   gesendet wurde. Eine kürzere neue Zeitgrenze verkürzt keine laufende Wartezeit.
 - **Eine Instanz kann die Konfiguration nicht verwenden:** Ihr fehlt der Nachweis, oder der Connector kann die Bytes
@@ -95,8 +96,13 @@ neue Fassung derselben Bindung**.
 - **Gesperrte Bindung:** Bringt eine neue Version des Connectors ein neues Format mit, ist die Bindung wegen der Version
   gesperrt. Ihre erneute Vorlage darf den Wert ebenfalls ändern.
 - **Rückwechsel und Restore:** Der Weg zurück ist eine weitere Fassung mit dem früheren Wert. Nach einem Restore gilt
-  der Wert der Sicherung. Die Fachdomäne hält deshalb jede Konfiguration vor, die eine Bindung, eine offene Sperre oder
-  eine aufbewahrte Sicherung nennt; die Komposition hält deren Nachweise vor.
+  der Wert der Sicherung. Der frühere Wert gilt nur dann ohne neue Freigabe, wenn er auch die später angelegten Objekte
+  findet; sonst fehlt ihm der Nachweis, und die Bindung wartet auf die erneute Freigabe des späteren. Sonst gälte ein
+  Entzug als erfüllt, während der Zugang im Ziel besteht. Die Fachdomäne hält deshalb jede Konfiguration vor, die eine
+  Bindung, eine offene Sperre oder eine aufbewahrte Sicherung nennt; die Komposition hält deren Nachweise mit dieser
+  Einschränkung vor.
+- **Fachdomäne `iam`:** Für sie ändert sich nichts. Ihre Bindung nennt keinen Wert, und die Nachweise bleiben wie heute
+  an Zielprodukt, Produktversion und nachgewiesene Konfiguration gebunden.
 
 **Geprüfte Abläufe** — gesucht nach unbemerkt geänderter Konfiguration, verlorenem Entzug und doppelter Anlage:
 
@@ -110,7 +116,12 @@ neue Fassung derselben Bindung**.
 | Neue Fassung, Ziel zeigt ein verwaltetes Objekt nicht | mehrdeutig; keine Anlage, kein erfüllter Entzug | `PRV-CT-105` |
 | Zwei Instanzen, eine ohne Nachweis, sie übernimmt den Entzug zuerst | wartet dort, die andere führt ihn aus | `PRV-CT-105` |
 | Neue Version des Connectors und neuer Wert zugleich | erneute Vorlage der gesperrten Bindung gelingt | `PRV-CT-105` |
-| Restore auf den Stand vor der Freigabe | der frühere Wert gilt | `PRV-CT-105` |
+| Neue Fassung, danach verlangt ein Bedarf ein nie angelegtes Objekt | wird angelegt | `PRV-CT-105` |
+| Freigabe, während eine Anlage gesendet und noch nicht beantwortet ist | keine zweite Anlage, bis ein Lesen das Objekt zeigt | `PRV-CT-105` |
+| Restore auf den Stand vor der Freigabe, der frühere Wert findet auch die späteren Objekte | der frühere Wert gilt | `PRV-CT-105` |
+| Restore, der frühere Wert findet ein später angelegtes Objekt nicht | alles wartet und ist gemeldet, bis der spätere Wert erneut freigegeben ist | `PRV-CT-105` |
+| Zwei Ziele von `iam` mit verschiedenen `settings`, Garantie nur für die des ersten nachgewiesen | zählt am zweiten nicht | `PRV-CT-105` |
+| Connector bricht nach dem ersten von zwei schreibenden Aufrufen ab | unbekannter Ausgang, keine blinde Wiederholung | `PTC-CT-13` |
 
 ## Fragen an den Operator
 
@@ -118,8 +129,9 @@ Annahme oder Ablehnung, für A und B getrennt möglich. B wird erst nach
 [ADR-0175](0175-zielbindung-mit-mehreren-teilen.md) entschieden. Fachlich offen ist nichts; Lastenheft und ADRs tragen
 die Festlegungen.
 
-- **Allein A:** B und alles, was ihn nennt, entfallen vor der Annahme aus dieser ADR. Dann bleibt die Lücke aus dem
-  Kontext offen: Die Fachdomäne hält allein, dass die Konfiguration zu den Nachweisen passt.
+- **Allein A:** B und alles, was ihn nennt, entfallen vor der Annahme aus dieser ADR; ein Satz im Entwurf zu Teil A ist
+  für diesen Fall gekennzeichnet und kommt dann hinzu. Dann bleibt die Lücke aus dem Kontext offen: Die Fachdomäne hält
+  allein, dass die Konfiguration zu den Nachweisen passt.
 - **ADR-0175 wird abgelehnt:** Dann ist eine andere Konfiguration eine Ablösung der Bindung, und B wird vor der Annahme
   so umgestellt: `configurationDigest` gehört zu dem, was eine erneute Vorlage nicht ändert und eine Ablösung ändern
   darf; der Nachweis für das Paar und die Regel zu `ABSENT` gelten dann nach `SPEC-675` Nr. 7 b) und c). Alles Übrige
@@ -149,8 +161,13 @@ die Festlegungen.
   `connectorVersion` nicht und sperrt nichts. Der Betreiber bringt sie vor der Freigabe auf alle Instanzen.
 - Negativ, akzeptiert: Fehlt der Nachweis auf allen Instanzen, etwa nach einem Restore, wartet auch ein Entzug, bis der
   Betreiber ihn nachliefert. Das wird einmal je Auftrag gemeldet, wie bei einem fehlenden Connector.
-- Negativ, akzeptiert: Nach einem Wechsel wird jede Ressource einmal gelesen, bevor eine Abwesenheit zählt. Mit
-  `confirmationMaxAge` warten Erweiterungen außerdem auf eine neue Bestätigung der Umgebung.
+- Negativ, akzeptiert: Nach einem Wechsel zählt die Abwesenheit einer verwalteten Ressource erst, wenn ein Lesen sie
+  unter dem neuen Wert einmal gezeigt hat. Wurde ihr Objekt vorher von Hand gelöscht, bleibt ein Entzug in Quarantäne
+  und gemeldet. Das gilt bei der Ablösung heute schon. Mit `confirmationMaxAge` warten Erweiterungen außerdem auf eine
+  neue Bestätigung der Umgebung.
+- Pflicht des Betreibers: Vor der Initialisierung nach einem Restore nimmt er den Nachweis eines früheren Werts heraus,
+  der später angelegte Objekte nicht nachweislich findet. Die Bibliothek kann das nicht prüfen, weil der spätere Wert
+  mit dem Restore verloren ist. Die Betriebsdokumentation zum Restore nennt die Pflicht.
 - Folgepflicht: `configurationDigest` vor dem ersten Signaturstand von `blf-provisioning-api`; die Anwenderdokumentation
   nennt die Bedingungen für das Vertragsmodul, die Bildung des Prüfwerts und die Pflicht, alte Fassungen vorzuhalten.
 
@@ -171,19 +188,25 @@ Gilt je Teil erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
 **SPEC-674 Nr. 1 a),** statt des letzten Satzes:
 
 > Vom Framework hängt ein Connector einer Fachdomäne allein von `blf-provisioning-api` und, über dieses, von `blf-api`
-> ab; für `iam` gilt SPEC-110. Daneben darf er von den Client-Bibliotheken seines Ziels und von einem Vertragsmodul
-> seiner eigenen Fachdomäne abhängen. Dieses enthält allein Datentypen und Ports, keine Umsetzung und keine fachliche
-> Entscheidung. Es hängt vom Framework höchstens von `blf-api` und `blf-provisioning-api` ab und von keinem Adapter. Der
-> Connector erreicht darüber weder ein anderes Modul des Kerns noch ein IAM-Modul. Zieladresse, Zugangsdaten,
-> Verwaltungsumfang, Klassen und Operationen nimmt der `TargetConnector` allein aus der `TargetSession` und dem Auftrag;
-> was er über das Vertragsmodul liest, nennt nichts davon und kein Geheimnis. `ARCH-NEG-38` und `ARCH-NEG-39` prüfen die
-> Module dieses Frameworks; für ein externes Modul hält die Fachdomäne die Regel in ihrem Build.
+> ab, im Test auch von `blf-testing`; für `iam` gilt SPEC-110. Daneben darf er von den Client-Bibliotheken seines Ziels
+> und von einem Vertragsmodul seiner eigenen Fachdomäne abhängen. Dieses enthält allein Datentypen und Ports, keine
+> Umsetzung und keine fachliche Entscheidung. Es hängt vom Framework höchstens von `blf-api` und `blf-provisioning-api`
+> ab und von keinem Adapter. Der Connector erreicht darüber weder ein anderes Modul des Kerns noch ein IAM-Modul.
+> Zieladresse, Zugangsdaten, Verwaltungsumfang, Klassen und Operationen nimmt der `TargetConnector` allein aus der
+> `TargetSession` und dem Auftrag; was er über das Vertragsmodul liest, nennt nichts davon und kein Geheimnis.
+> `ARCH-NEG-38` und `ARCH-NEG-39` prüfen die Module dieses Frameworks; für ein externes Modul hält die Fachdomäne die
+> Regel in ihrem Build.
 >
 > Das gilt für den `TargetConnector`. Eine Abfrage, die die Fachdomäne selbst aufruft, gehört nicht zur Bibliothek, auch
 > wenn sie im Artefakt des Connectors liegt, und ist auch vor der Freigabe einer Bindung zulässig. Sie schreibt nie,
 > erhält keine `TargetSession`, nutzt eigene, rein lesende Zugangsdaten und nie die der Zuordnung einer Bindung
 > (SPEC-357 Nr. 2 b)). Ihr Ergebnis ist kein Abgleich nach SPEC-675 Nr. 6, kein Eigentumsnachweis und kein Nachweis nach
 > SPEC-678 Nr. 2.
+
+Wird allein Teil A angenommen, kommt am Ende des ersten Absatzes hinzu; mit Teil B entfällt der Satz:
+
+> Ändert die Fachdomäne, was der Connector über das Vertragsmodul liest, gelten die Nachweise nach SPEC-678 Nr. 2 erst
+> nach neuem Lauf; die Bibliothek erkennt die Änderung nicht.
 
 **SPEC-678 Nr. 1,** statt „Vor der Freigabe der Bindung gibt es keine Session, auch keine lesende.“:
 
@@ -206,7 +229,15 @@ kommt hinzu:
 > für `iam`. Den Inhalt erhält die Bibliothek nicht. Eine andere Konfiguration verlangt eine neue Fassung (Nr. 5 a)).
 > Die Fachdomäne hält jede Konfiguration und die Komposition deren Nachweise vor, solange die geltende oder vorgelegte
 > Fassung einer Bindung, die nicht `RETIRED` ist, der Aufrufkontext einer Schreibsperre oder eine aufbewahrte Sicherung
-> sie nennt.
+> sie nennt. Den Nachweis eines früheren Werts hält die Komposition allein vor, solange `PTC-CT-08` auch belegt, dass er
+> die Objekte liest, die unter jedem später für die Bindung freigegebenen Wert angelegt wurden. Fehlt dieser Beleg,
+> nimmt der Betreiber den Nachweis vor der Initialisierung nach einem Restore heraus. Die Bindung wartet dann nach
+> SPEC-677 Nr. 2 a) 4., bis die Fachdomäne den späteren Wert erneut vorgelegt hat und er freigegeben ist.
+
+In b) kommt am Ende des Absatzes zur fehlenden Umsetzung hinzu:
+
+> Fehlt bei einer solchen Bindung allein der Nachweis für den freigegebenen `configurationDigest`, gilt für Audit,
+> Logeintrag und Bericht dasselbe mit `CAPABILITY_MISSING`.
 
 In c) kommt nach dem ersten Satz hinzu: „Dasselbe gilt für die Nachweise je `configurationDigest`; der Betreiber bringt
 sie vor der Freigabe auf alle Instanzen.“
@@ -218,11 +249,17 @@ sie vor der Freigabe auf alle Instanzen.“
 
 **SPEC-675 Nr. 5 b),** nach dem Text zur Freigabe einer vorgelegten Fassung:
 
-> Die Freigabe verlangt den Nachweis nach SPEC-678 Nr. 2 für genau den vorgelegten `configurationDigest`. Weicht dieser
-> vom zuletzt freigegebenen ab, auch von einem leeren, verlangt sie außerdem den bestandenen Fall `PTC-CT-08` für
-> Umsetzung und Wert beider Stände. Fehlt eines, ist sie `CAPABILITY_MISSING`, und die geltende Fassung läuft weiter.
-> Nach einer solchen Freigabe gilt `ABSENT` für jede Ressource der Bindung wie nach einer Ablösung (Nr. 7 c)) als
-> mehrdeutig, bis ein Lesen unter dem neuen Wert sie gezeigt hat, mit den dort genannten Ausnahmen.
+> Bei einer Fachdomäne außer `iam` verlangt die Freigabe den Nachweis nach SPEC-678 Nr. 2 für genau den vorgelegten
+> `configurationDigest`. Weicht dieser vom zuletzt freigegebenen ab, auch von einem leeren, verlangt sie außerdem den
+> bestandenen Fall `PTC-CT-08` für Umsetzung und Wert beider Stände. Fehlt eines, ist sie `CAPABILITY_MISSING`, und die
+> geltende Fassung läuft weiter. Nach einer solchen Freigabe gilt `ABSENT` für jede Ressource der Bindung, die bei der
+> Freigabe einen Eigentumsnachweis oder eine Operation in `APPLIED` oder `UNKNOWN` trägt oder für die ein gesendeter
+> Schreibaufruf noch nicht beantwortet ist, wie nach einer Ablösung (Nr. 7 c)) als mehrdeutig, bis ein Lesen unter dem
+> neuen Wert sie gezeigt hat, mit den dort genannten Ausnahmen.
+
+**SPEC-675 Nr. 5 f),** in der Klammer zum Befund der lesenden Instanz: „`PORT_NOT_CONFIGURED`,
+`CONNECTOR_VERSION_CHANGED` oder bei fehlendem Nachweis für den freigegebenen `configurationDigest`
+`CAPABILITY_MISSING`“.
 
 **SPEC-675 Nr. 7 a):** Zu dem, was abweichen darf, gehört auch `configurationDigest`; nötig ist die Ablösung dafür
 nicht. In **b)** lautet der Satz zum Nachweis:
@@ -232,11 +269,12 @@ nicht. In **b)** lautet der Satz zum Nachweis:
 
 **SPEC-677 Nr. 2 a) 4.,** Ergänzung:
 
-> Hat die Instanz für den freigegebenen `configurationDigest` keinen Nachweis, ist das ein lokaler Befund mit
-> `CAPABILITY_MISSING`: kein Aufruf, kein verbrauchter Versuch, `RETRYABLE`, nie `QUARANTINED`. Audit und Meldung folgen
-> der Regel für eine fehlende Umsetzung. Dasselbe gilt mit `CONNECTOR_CONFIGURATION_INVALID`, wenn der Connector die
-> Konfiguration nicht verwenden kann (SPEC-678 Nr. 1); eine Situation und eine Sperre der Ressource entstehen daraus
-> nicht. Schon gesendete Aufrufe des Versuchs folgen Nr. 3 und 4.
+> Hat die Instanz bei einer Fachdomäne außer `iam` für den freigegebenen `configurationDigest`, auch einen leeren,
+> keinen Nachweis, ist das ein lokaler Befund mit `CAPABILITY_MISSING`: kein Aufruf, kein verbrauchter Versuch,
+> `RETRYABLE`, nie `QUARANTINED`. Audit und Meldung folgen der Regel für eine fehlende Umsetzung. Dasselbe gilt mit
+> `CONNECTOR_CONFIGURATION_INVALID`, wenn der Connector die Konfiguration nicht verwenden kann (SPEC-678 Nr. 1); eine
+> Situation und eine Sperre der Ressource entstehen daraus nicht. Schon gesendete Aufrufe des Versuchs folgen Nr. 3 und
+> 4.
 
 **SPEC-677 Nr. 3,** letzter Absatz: Der Aufrufkontext nennt nach Connector-Identität und -Version auch den
 `configurationDigest`. Hinzu kommt:
@@ -250,12 +288,18 @@ nicht. In **b)** lautet der Satz zum Nachweis:
 > berechnet deren SHA-256, vergleicht vor dem Auswerten und verwendet allein diese Bytes. Fehlt sie, weicht der Wert ab
 > oder liest der Connector einer anderen Fachdomäne als `iam` eine Konfiguration, ohne dass die Bindung einen Wert
 > nennt, greift er nicht auf das Ziel zu; ebenso, wenn die Ablage der Konfiguration nicht erreichbar ist. `read` und
-> `list` sind dann `UNREADABLE`, `apply` ist `RETRYABLE`, jeweils mit `CONNECTOR_CONFIGURATION_INVALID`.
+> `list` sind dann `UNREADABLE`, `apply` ist `RETRYABLE`, jeweils mit `CONNECTOR_CONFIGURATION_INVALID`. `RETRYABLE` mit
+> diesem Code sagt zu, dass dieser Aufruf nichts an das Ziel gesendet hat. Nach einem gesendeten schreibenden
+> Teilschritt ist das Ergebnis `UNKNOWN`, gleich aus welchem Grund der Connector abbricht.
 
 **SPEC-678 Nr. 2,** nach dem Satz zur Zuordnung der Nachweise:
 
-> Die Konfiguration ist die mit dem `configurationDigest` der Bindung; ein Nachweis gilt allein für den Wert, dem die
-> Komposition ihn zuordnet. Zwei Bindungen derselben Umsetzung dürfen verschiedene Werte tragen. Der Nachweis führt je
+> Bei einer Fachdomäne außer `iam` ist die Konfiguration die mit dem `configurationDigest` der Bindung; ein leerer Wert
+> heißt, dass der Connector keine liest. Ein Nachweis gilt allein für den Wert, dem die Komposition ihn zuordnet. Für
+> `iam` ist der Wert leer und sagt über die Konfiguration nichts: Es bleibt bei den Belegen nach SPEC-674 Nr. 4. Ein
+> Nachweis gilt dort allein für Ziele, deren Zielkonfiguration (SPEC-453) er nach Zielprodukt, Produktversion und
+> ausgewiesener Konfiguration umfasst, und einen eigenen Nachweis je Ziel verlangt das nicht. Die folgenden Sätze gelten
+> nicht für `iam`. Zwei Bindungen derselben Umsetzung dürfen verschiedene Werte tragen. Der Nachweis führt je
 > `configurationDigest` die maßgeblichen Angaben, darunter `retrySafety`, `lateEffectBound` und `readAfterWrite`. Die
 > Bibliothek verwendet diese und nicht die des Deskriptors; ohne Angabe im Nachweis gilt `NONE` bzw. keine Grenze, und
 > die Ressource bleibt nach einem unbekannten Ausgang gesperrt. Der Aufrufkontext hält die Angaben fest, die beim Senden
@@ -273,9 +317,9 @@ Konfiguration“.
 
 | Fall | Kriterium | Inhalt |
 |---|---|---|
-| `PRV-CT-105` | e), f), i), j) | **Nachweise:** Zwei Bindungen einer Umsetzung mit verschiedenen Werten: jede Session trägt den ihren, Garantien je Wert. Wert mit falscher Form: `SCHEMA_VALIDATION_FAILED`. Wert ohne Nachweis und Paar ohne `PTC-CT-08`, auch von leer zu einem Wert: `CAPABILITY_MISSING`, die geltende Fassung läuft weiter und führt einen Entzug aus. **Neue Fassung mit anderem Wert:** Bis zur Freigabe laufen Entzug und Erweiterung mit dem alten, danach trägt jede Session den neuen; `bindingId`, `accessId` und Eigentum bleiben. Freigabe während eines gesendeten Aufrufs gelingt, der nächste Aufruf trägt den neuen Wert. `ABSENT` nach der Freigabe erfüllt keinen Entzug und legt nichts an, bis ein `FOUND` vorliegt. **Instanzen:** Zwei, eine ohne Nachweis für den neuen Wert: Übernimmt sie den Entzug zuerst, geht er nach `RETRYABLE`, und die andere führt ihn aus. Dasselbe, wenn der Connector einer Instanz `CONNECTOR_CONFIGURATION_INVALID` meldet, bei `read` und bei `apply`: `attempts` gleich, keine Sperre der Ressource. **Grenze:** Deskriptor 10 s, Nachweis 60 s: gesperrt bis 60 s nach Ende des Aufrufs, auch wenn inzwischen ein Wert mit 10 s freigegeben ist. **Wechsel:** Version des Connectors und Wert zugleich geändert: erneute Vorlage der gesperrten Bindung gelingt. Rückwechsel als neue Fassung. Restore auf den früheren Stand: Session trägt den früheren Wert |
-| `PTC-CT-08` | f), i) | Zusätzlich für zwei Konfigurationen derselben Umsetzung mit anderer Schreibweise von Objekt- und Mitgliedsnamen: dieselbe stabile Zielkennung, dieselben Mitglieder und Feldwerte |
-| `PTC-CT-13` | d), i) | Konfiguration fehlt, ist nicht erreichbar, ist unter gleichem Wert verändert, auch allein durch Verschieben eines Zeichens vom Schlüssel in den Wert, oder die Bindung nennt keinen Wert, obwohl der Connector eine liest: `CONNECTOR_CONFIGURATION_INVALID`, kein Zielaufruf im Journal. Nennt die Konfiguration eine andere Adresse: Zugriff allein auf `endpoints`. Gegenprobe: Fachdomäne `iam` mit `settings` und ohne Wert: der Zugriff läuft |
+| `PRV-CT-105` | e), f), i), j) | **Nachweise:** Zwei Bindungen einer Umsetzung mit verschiedenen Werten: jede Session trägt den ihren, Garantien je Wert. Wert mit falscher Form: `SCHEMA_VALIDATION_FAILED`. Wert ohne Nachweis und Paar ohne `PTC-CT-08`, auch von leer zu einem Wert: `CAPABILITY_MISSING`, die geltende Fassung läuft weiter und führt einen Entzug aus. **Neue Fassung mit anderem Wert:** Bis zur Freigabe laufen Entzug und Erweiterung mit dem alten, danach trägt jede Session den neuen; `bindingId`, `accessId` und Eigentum bleiben. Freigabe während eines gesendeten Aufrufs gelingt, der nächste Aufruf trägt den neuen Wert. `ABSENT` nach der Freigabe erfüllt keinen Entzug und legt nichts an, bis ein `FOUND` vorliegt; ebenso für eine Anlage, die bei der Freigabe gesendet und nicht beantwortet war. Nach der Freigabe legen ein neuer Bedarf und eine vorher nie gesendete Anlage ihr Objekt an. **Instanzen:** Zwei, eine ohne Nachweis für den neuen Wert: Übernimmt sie den Entzug zuerst, geht er nach `RETRYABLE`, und die andere führt ihn aus. Dasselbe, wenn der Connector einer Instanz `CONNECTOR_CONFIGURATION_INVALID` meldet, bei `read` und bei `apply`: `attempts` gleich, keine Sperre der Ressource. `findings` und Bericht der Instanz ohne Nachweis nennen `CAPABILITY_MISSING`. Der zweite Aufruf eines Versuchs meldet den Code, der erste endete `UNKNOWN`: Schreibsperre und Aufrufkontext bleiben. **Grenze:** Deskriptor 10 s, Nachweis 60 s: gesperrt bis 60 s nach Ende des Aufrufs, auch wenn inzwischen ein Wert mit 10 s freigegeben ist. **Wechsel:** Version des Connectors und Wert zugleich geändert: erneute Vorlage der gesperrten Bindung gelingt. Rückwechsel als neue Fassung. Restore auf den früheren Stand: Session trägt den früheren Wert. Restore auf den früheren Stand; unter dem späteren Wert entstand ein Objekt mit eigenen Merkmalen, das der frühere nicht findet, und dessen Nachweis fehlt: Ein Entzug wartet und ist nicht erfüllt, keine Anlage; nach erneuter Freigabe des späteren Werts wird der Entzug `VERIFIED`. **`iam`:** Zwei Ziele derselben Art mit verschiedenen `settings`, der Nachweis einer Garantie umfasst allein die des ersten: Am zweiten zählt sie als `NONE`. Ein drittes mit anderem Host und Einstellungen, die der Nachweis umfasst: Die Garantie gilt ohne eigenen Nachweis |
+| `PTC-CT-08` | f), i) | Zusätzlich für zwei Konfigurationen derselben Umsetzung mit anderer Schreibweise von Objekt- und Mitgliedsnamen: dieselbe stabile Zielkennung, dieselben Mitglieder und Feldwerte; für einen früheren Wert, dessen Nachweis nach dem Wechsel vorgehalten wird, auch umgekehrt |
+| `PTC-CT-13` | d), i) | Konfiguration fehlt, ist nicht erreichbar, ist unter gleichem Wert verändert, auch allein durch Verschieben eines Zeichens vom Schlüssel in den Wert, oder die Bindung nennt keinen Wert, obwohl der Connector eine liest: `CONNECTOR_CONFIGURATION_INVALID`, kein Zielaufruf im Journal. Nennt die Konfiguration eine andere Adresse: Zugriff allein auf `endpoints`. Ablage fällt nach dem ersten von zwei schreibenden Zielaufrufen eines `apply` aus: nie `RETRYABLE`. Gegenprobe: Fachdomäne `iam` mit `settings` und ohne Wert: der Zugriff läuft |
 
 Zu Teil A gehört allein der Lauf mit der anderen Adresse in `PTC-CT-13`.
 
@@ -290,6 +334,13 @@ Zu Teil A gehört allein der Lauf mit der anderen Adresse in `PTC-CT-13`.
 | Nachweise werden allein nach `connectorVersion` gewählt | `PRV-CT-105` |
 | Freigabe ohne `PTC-CT-08` für das Paar | `PRV-CT-105` |
 | `ABSENT` zählt sofort nach der Freigabe | `PRV-CT-105` |
+| `ABSENT` ist nach der Freigabe auch für eine nie angelegte Ressource mehrdeutig | `PRV-CT-105` |
+| Eine bei der Freigabe unbeantwortete Anlage zählt als nie gesendet | `PRV-CT-105` |
+| Fehlt der Nachweis des früheren Werts nach dem Restore, läuft der Entzug trotzdem | `PRV-CT-105` |
+| Der Nachweis eines Ziels von `iam` gilt für jede Zielkonfiguration | `PRV-CT-105` |
+| Ein Nachweis von `iam` gilt allein für das Ziel, an dem er entstand | `PRV-CT-105` |
+| Der Connector meldet `RETRYABLE` nach einem gesendeten Teilschritt | `PTC-CT-13` |
+| `findings` übergeht den fehlenden Nachweis | `PRV-CT-105` |
 | Fehlender Nachweis einer Instanz führt nach `QUARANTINED` | `PRV-CT-105` |
 | Nicht verwendbare Konfiguration beim Lesen gilt als mehrdeutige Ressource | `PRV-CT-105` |
 | Die Grenze stammt aus dem Deskriptor | `PRV-CT-105` |
@@ -301,15 +352,16 @@ Zu Teil A gehört allein der Lauf mit der anderen Adresse in `PTC-CT-13`.
 ## Sicht
 
 `ARC-223`: Statt „Connectoren einer Fachdomäne hängen allein davon ab“ steht „Connectoren einer Fachdomäne hängen vom
-Framework allein davon ab und daneben höchstens von einem Vertragsmodul ihrer Fachdomäne“. Mit Teil B hält jede
-Zielbindung neben der freigegebenen Umsetzung auch den Prüfwert ihrer Konfiguration.
+Framework allein davon ab und daneben höchstens von der Client-Bibliothek ihres Ziels und einem Vertragsmodul ihrer
+Fachdomäne“. Mit Teil B hält jede Zielbindung neben der freigegebenen Umsetzung auch den Prüfwert ihrer Konfiguration.
 
 ## Gesucht nach
 
 `allein von`, `allein davon`, `connectorVersion`, `Konfiguration`, `lateEffectBound`, `retrySafety`, `PTC-CT-08`,
 `keine Session`, `UNREADABLE`, `ABSENT`, `CAPABILITY_MISSING`, `PORT_NOT_CONFIGURED`,
-`CONNECTOR_CONFIGURATION_INVALID`, `Instanz`. Gelesen: `SPEC-110`, `SPEC-120`, `SPEC-357` Nr. 2 und 3, `SPEC-453`,
-`SPEC-674` bis `SPEC-678`, `SPEC-682`, `ARC-223` und die Entwürfe der oben genannten ADRs.
+`CONNECTOR_CONFIGURATION_INVALID`, `Instanz`, `bindingFindings`, `Konfigurationsbelege`. Gelesen: `SPEC-110`,
+`SPEC-120`, `SPEC-357` Nr. 2 und 3, `SPEC-428` Nr. 1, `SPEC-453`, `SPEC-674` bis `SPEC-678`, `SPEC-682`, `ARC-223` und
+die Entwürfe der oben genannten ADRs.
 
 ## Trigger für Re-Evaluierung
 
@@ -323,6 +375,7 @@ Ort für beide: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 - 2026-12-23: Vorgelegt als `Proposed`. Der Inhalt stand zuvor als Punkt 4 in
   [ADR-0174](0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) und ist dort entfernt. Der Wechsel der
   Konfiguration läuft seither über eine neue Fassung statt über eine Ablösung.
+- 2026-12-23: Befunde F-1 bis F-7 des Reviews eingearbeitet, weiter `Proposed`.
 
 ---
 
