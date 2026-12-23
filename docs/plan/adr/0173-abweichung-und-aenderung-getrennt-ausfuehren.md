@@ -15,7 +15,8 @@ fest, woraus ein Auftrag seine Operationen bildet
 [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) neu Nr. 7,
 Nr. 1, Nr. 3 und Nr. 4, [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1,
 [SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 1 bis
-3, [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek),
+3, [SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung),
+[SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek),
 [ARC-222](../../../spec/architecture.md#arc-222)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
@@ -44,7 +45,8 @@ entscheidet über die Behandlung von Abweichungen.“ Ein Auftrag, der eine Abwe
 Entscheidung. f) sagt: „Erfolg setzt die vollständige Verifikation des freigegebenen Sollzustands voraus.“ Unsere
 Auslegung: Der Satz gilt für den Erfolg des Sollzustands. Ein Auftrag trägt einen Teil davon und ist erfüllt, wenn
 dieser Teil durch Lesen bestätigt ist. Solange etwas abweicht, meldet die Bibliothek die Ressource nicht als
-übereinstimmend. Das Lastenheft muss sich dafür nicht ändern; die Auslegung bestätigt der Operator mit der Annahme.
+übereinstimmend. Das Lastenheft muss sich dafür nicht ändern. Die Auslegung wirkt aber auf die Abnahme; deshalb
+bestätigt der Operator sie ausdrücklich.
 
 ## Entscheidung
 
@@ -70,7 +72,7 @@ Abweichung, und über sie entscheidet allein die Fachdomäne**.
    aus dem Soll. Ein fehlendes Mitglied kommt so nicht wieder hinein.
 7. **Entzug geht vor.** Ein Entzug wartet auf keine Antwort. Einzige Ausnahme: Er selbst öffnete einen Zugang für alle,
    weil im Ziel ein verlangter Eintrag fehlt und die Liste sonst leer wäre. Solange eine Schutzmaßnahme lebt, ist ihr
-   Inhalt zu entfernen und nie eine Abweichung, auch wenn er später erneut im Ziel erscheint.
+   Inhalt nie eine Abweichung; erscheint er erneut im Ziel, wird er wieder entfernt.
 8. **`iam`** ändert sich nicht.
 
 **Geprüfte Abläufe** — gesucht nach einem Entzug, der hängen bleibt, und einem Zugang, der ohne Freigabe entsteht:
@@ -122,12 +124,19 @@ Abweichung, und über sie entscheidet allein die Fachdomäne**.
 
 ## Fragen an den Operator
 
-Eine: Bestätigt er die Auslegung zu
-[LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f)? Empfehlung: ja. Ohne sie
-wäre ein Entzug neben einer nur gemeldeten Abweichung nie erfolgreich, und h) liefe leer. Will er sie im Lastenheft
-lesen, käme in f) nach dem Satz zum Erfolg hinzu: „Weicht das Ziel in anderen Teilen ab, über deren Behandlung die
-Fachdomäne nach h) entscheidet, ist eine einzelne Änderung mit der Verifikation ihres Teils ausgeführt; der Sollzustand
-gilt damit nicht als erreicht.“ Das wäre eine eigene Änderung und keine Voraussetzung.
+Eine: Bestätigt er eine Lesart von
+[LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f), die auf die Abnahme wirkt?
+Der Wortlaut knüpft den Erfolg bisher an den ganzen Sollzustand: „Erfolg setzt die vollständige Verifikation des
+freigegebenen Sollzustands voraus.“ Nach unserer Lesart gilt das für den Sollzustand. Ein einzelner Auftrag ist schon
+erfüllt und wird so abgenommen, wenn sein Teil durch Lesen bestätigt ist, auch wenn das Ziel daneben an anderer Stelle
+abweicht. Der Sollzustand gilt weiter erst nach vollständiger Verifikation als erreicht, und eine Schreibbestätigung
+genügt weiter nicht. Empfehlung: ja. Ohne diese Lesart wäre ein Entzug neben einer nur gemeldeten Abweichung nie
+erfolgreich, und h) liefe leer.
+
+Getrennt davon, keine Voraussetzung: Will der Operator die Lesart im Lastenheft stehen haben, käme in f) nach dem Satz
+zum Erfolg hinzu: „Weicht das Ziel in anderen Teilen ab, über deren Behandlung die Fachdomäne nach h) entscheidet, ist
+eine einzelne Änderung mit der Verifikation ihres Teils ausgeführt; der Sollzustand gilt damit nicht als erreicht.“ Das
+wäre eine eigene Änderung am Lastenheft.
 
 ## Verglichene Alternativen
 
@@ -149,6 +158,8 @@ gilt damit nicht als erreicht.“ Das wäre eine eigene Änderung und keine Vora
   Verbot solcher Ziele hielte auch ihre Entzüge an.
 - Negativ, akzeptiert: Entfernt ein Dritter einen Inhalt, bevor die Bibliothek ihn je gelesen hat, gilt er weiter als
   hinzuzufügen.
+- Negativ, akzeptiert: Ein Entzug aus einem Feld mit `UNION`, `secret` und `grants` wartet unter einer Sperre für
+  Erweiterungen und wird als Sicherheitsproblem gemeldet.
 - Folgepflicht: Typen im ersten Signaturstand von `blf-provisioning-api`, Fälle `PRV-CT-98` bis `PRV-CT-102` und
   `PTC-CT-12`, Anwenderdokumentation.
 
@@ -182,11 +193,13 @@ Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
 >      Änderung auch einen Eintrag entzieht. Hält eine Sperre für Erweiterungen (Nr. 6, SPEC-676 Nr. 3, SPEC-680) sie
 >      zurück, meldet die Bibliothek das deshalb je `desiredVersion` einmal als `PROTECTIVE_MEASURE_BLOCKED`, auch ohne
 >      Schutzmaßnahme. Entfällt der letzte
->      Bedarf, gelten bestätigte Inhalte weiter als verlangt, bis eine Behandlung nach SPEC-675 Nr. 2 b) sie ändert;
->      hinzuzufügende sind zu entfernen. Wird die Ressource gelöscht oder nach Nr. 1 g) geleert, ist jeder Inhalt ihres
->      verwalteten Umfangs zu entfernen, auch ein nie verlangter. Der Stand bleibt über Sollversionen, verworfene und
->      gescheiterte Aufträge bestehen. Bei einer Erstübernahme (SPEC-675 Nr. 5 c)) sind auch die Inhalte zu entfernen,
->      deren Entfall die Freigabe ausweist.
+>      Bedarf, gelten bestätigte Inhalte weiter als verlangt, bis eine Behandlung nach SPEC-675 Nr. 2 b) sie ändert oder
+>      ein neuer Bedarf entsteht; dann ist zu entfernen, was der neue Sollzustand nicht verlangt (SPEC-676 Nr. 1 e)).
+>      Hinzuzufügende Mitglieder und Feldwerte sind zu entfernen. Anwesenheit und Aktivsein sind nicht mehr
+>      hinzuzufügen; für ihr Ende gilt allein SPEC-675 Nr. 2 b). Wird die Ressource gelöscht oder nach Nr. 1 g) geleert,
+>      ist jeder Inhalt ihres verwalteten Umfangs zu entfernen, auch ein nie verlangter. Der Stand bleibt über
+>      Sollversionen, verworfene und gescheiterte Aufträge bestehen. Bei einer Erstübernahme (SPEC-675 Nr. 5 c)) sind
+>      auch die Inhalte zu entfernen, deren Entfall die Freigabe ausweist.
 >    - b) **Aufträge:** Eine Sollversion erhält einen Auftrag je Art, für die etwas hinzuzufügen oder zu entfernen ist.
 >      **Schreibziel** ist der im Vorab-Abgleich gelesene Istzustand ohne das zu Entfernende und mit dem
 >      Hinzuzufügenden. Operationen und ihre Art folgen aus dem Unterschied zwischen Istzustand und Schreibziel. Ein
@@ -209,9 +222,9 @@ Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
 >      entfernende Inhalt beim Lesen des Auftrags als abwesend. Angelegt wird sie allein nach `RESTORE`; bis dahin endet
 >      ein Auftrag, der ihr etwas hinzufügen soll, ohne Schreibaufruf in `QUARANTINED` mit `DRIFT_DETECTED`. `RESTORE`
 >      ersetzt ihn.
->    - f) **Schutzmaßnahme:** Solange sie lebt, ist der Inhalt, dessen Abwesenheit sie verlangt, zu entfernen und nie
->      eine Abweichung. Zeigt ein Lesen ihn erneut im Ziel, legt die Bibliothek ohne Vorlage einen einschränkenden
->      Auftrag zur aktuellen `desiredVersion` an. SPEC-676 Nr. 1 e) (4) und Nr. 3 gehen vor.
+>    - f) **Schutzmaßnahme:** Solange sie lebt, ist der Inhalt, dessen Abwesenheit sie verlangt, nie eine Abweichung.
+>      Zeigt ein Lesen ihn im Ziel, ist er zu entfernen, und die Bibliothek legt ohne Vorlage einen einschränkenden
+>      Auftrag zur aktuellen `desiredVersion` an, wenn keiner offen ist. SPEC-676 Nr. 1 e) (4) und Nr. 3 gehen vor.
 >    - g) **Leerer Rest:** Ließe eine erweiternde Entfernung einen Inhalt mit `LAST` leer, obwohl der Sollzustand
 >      Einträge verlangt, wird sie nicht gesendet: Der Auftrag endet wie nach e) in `QUARANTINED` mit `DRIFT_DETECTED`,
 >      eine Schutzmaßnahme ist zusätzlich `PROTECTIVE_MEASURE_BLOCKED`. `RESTORE` ersetzt ihn.
@@ -297,6 +310,9 @@ lautet danach ganz:
 >   Bibliothek ihn an, unter der Erweiterungssperre (SPEC-676 Nr. 3) allein einen einschränkenden. Dieser Buchstabe gilt
 >   nicht für `iam` (d)).
 
+**SPEC-681,** Zeile `PROTECTIVE_MEASURE_BLOCKED`, am Ende: „; zurückgehaltene Änderung eines geheimen Listenfelds, die
+einen Eintrag entziehen kann (SPEC-677 Nr. 7 a))“.
+
 **SPEC-682 Nr. 1,** neue Fälle:
 
 | Kennung | Kriterium | Fall und Orakel |
@@ -305,7 +321,7 @@ lautet danach ganz:
 | `PRV-CT-99` | e), f) | Hinzufügen von b scheitert, `QUARANTINED`; neues Soll ohne a, mit b: a entfernt und `VERIFIED`, b hinzugefügt, keine Vorlage zu b. Entzug von a scheitert, neues Soll mit d: `REMOVE_MEMBER` a vor `ADD_MEMBER` d. a entfällt, bevor es bestätigt ist, und steht nach verspäteter Wirkung im Ziel: wird entfernt. Hinzufügen von a mit unbekanntem Ausgang, a entfällt, erstes Lesen zeigt a nicht, danach wirkt der Aufruf: a wird ohne Vorlage entfernt. Entzug von a und c, a gelesen weg, c vorübergehend gescheitert, der Test fügt a wieder ein: Der nächste Versuch entfernt a. Ressource im Ziel gelöscht: Entzug `VERIFIED` ohne Schreibaufruf, neues Mitglied `QUARANTINED` mit `DRIFT_DETECTED`, keine Anlage; nach `RESTORE` Anlage mit ganzem Soll. Feld und Mitglieder mit `LAST`, Soll `{a, b}` nach `{b}`, b fehlt im Ziel: kein Aufruf, `QUARANTINED` mit `DRIFT_DETECTED`; nach `RESTORE` beim Feld ein Aufruf mit `{b}`, bei Mitgliedern `ADD_MEMBER` b vor `REMOVE_MEMBER` a; Soll leer: a wird entfernt. Feld ohne `UNION` im Ziel von Hand geändert, dann entfallen: leer |
 | `PRV-CT-100` | h) | b fehlt, x steht zusätzlich im Ziel: `missingMembers` `{b}`, `additionalMembers` `{x}`. `RESTORE`: x entfernt, dann b hinzugefügt; `RESTRICT`: allein x entfernt; `REPORT_ONLY`: kein Auftrag. x war früher verlangt und bestätigt entfernt: ebenso eine Abweichung. `RESTORE`, vor dem Schreiben neues Soll mit d: b und d; neues Soll ohne b: b nicht. `decide` wirft bzw. ist nicht umgesetzt: wie `REPORT_ONLY`, der laufende Auftrag `VERIFIED`. Ohne Vollständigkeitsbeleg bleibt x auch bei `RESTORE`. Felder mit `UNION`: `LESS`, `MORE`, `BOTH`; Feld mit `EXCLUSIVE` ohne Rangfolge und Feld mit `secret`: `UNKNOWN`. Feld mit Rangfolge `[DENY, ALLOW]`, Soll `DENY`, im Ziel `ALLOW`, `RESTRICT`: ein Aufruf mit `DENY`; Soll `ALLOW`, im Ziel `DENY`, und Feld ohne Rangfolge: kein Aufruf. Feld mit `UNION` und `secret`, ein Eintrag entfällt: Der geschriebene Wert enthält ihn nicht. Suche nach b, x und den Feldwerten in Audit, Log, Metrik und Lesesicht: kein Treffer |
 | `PRV-CT-101` | f) | Je `CONVERGENT_SET`, `IDEMPOTENCY_KEY`, `CONDITIONAL_WRITE`: Schreiben eines ganzen Felds ohne a endet mit `UNKNOWN`, danach entfernt der Test b im Ziel. Nach nachgewiesener Fortsetzung: Ist a weg, `VERIFIED` ohne weiteren Aufruf; steht a noch, enthält der nächste Aufruf weder a noch b. Bei `IDEMPOTENCY_KEY` trägt er einen neuen Schlüssel und beginnt erst, wenn der erste Ausgang feststeht |
-| `PRV-CT-102` | e), j), l) | Schutzmaßnahme gegen das von Hand eingefügte x: entfernt ohne Vorlage, b bleibt weg. x entfernt und `VERIFIED`, der Test fügt x erneut ein, Bestandsaufnahme: x ohne Vorlage entfernt; nach dem Ende der Schutzmaßnahme: Abweichung. `onLastDemand = DISABLE` und eine Schutzmaßnahme mit `DISABLE`: je genau ein `DISABLE`, `VERIFIED`; von Hand wieder aktiviert nach dem letzten Bedarf: Abweichung mit `activeDiffers` und ohne `presenceDiffers`; Ressource gelöscht: umgekehrt. Feld mit `UNION`, `secret` und `grants` unter der Sperre der Bindung, ein Eintrag entfällt: `HELD`, genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED` ohne Wert, nach dem Ende geschrieben. Bestätigtes Mitglied entfällt nach einem Wechsel des Zugangs und ist unsichtbar: ein Aufruf, erst danach `VERIFIED`. `RETAIN`, letzter Bedarf entfällt, alles bestätigt: kein Aufruf, `retireBinding` gelingt. Ablösung mit umbenanntem Feld, ein bestätigter Eintrag fehlt im Ziel: Abweichung, kein Aufruf. Entzug mit `DISCARD` verworfen: `retireBinding` `BINDING_IN_USE`. Löschen einer Klasse mit `absenceGrants`, x von Hand eingefügt: x beim Leeren entfernt. Unter der Erweiterungssperre und `RESTORE`: x entfernt, b erst danach. Restore mit Angabe, Sicherung führt a als bestätigt, im Ziel fehlt es: kein Aufruf für a; nach `RESTORE` `HELD` bis zur Freigabe; ein Entzug läuft sofort. `iam` mit `REPORT_ONLY` und neuem Auftrag: Differenz zum ganzen Soll wie bisher |
+| `PRV-CT-102` | e), j), l) | Schutzmaßnahme gegen das von Hand eingefügte x: entfernt ohne Vorlage, b bleibt weg. x entfernt und `VERIFIED`, der Test fügt x erneut ein, Bestandsaufnahme: x ohne Vorlage entfernt; nach dem Ende der Schutzmaßnahme: Abweichung. Entzug der Schutzmaßnahme `VERIFIED`, sie lebt weiter, sonst keine Abweichung: `inSync` wahr, und eine Ablösung mit geänderter Klasse gelingt. `onLastDemand = DISABLE` und eine Schutzmaßnahme mit `DISABLE`: je genau ein `DISABLE`, `VERIFIED`; von Hand wieder aktiviert nach dem letzten Bedarf: Abweichung mit `activeDiffers` und ohne `presenceDiffers`; Ressource gelöscht: umgekehrt. Feld mit `UNION`, `secret` und `grants` unter der Sperre der Bindung, ein Eintrag entfällt: `HELD`, genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED` ohne Wert, nach dem Ende geschrieben. Bestätigtes Mitglied entfällt nach einem Wechsel des Zugangs und ist unsichtbar: ein Aufruf, erst danach `VERIFIED`. `RETAIN`, letzter Bedarf entfällt, alles bestätigt: kein Aufruf, `retireBinding` gelingt. `RETAIN`, letzter Bedarf entfällt, a und b bestätigt, danach neuer Bedarf allein mit b, mit Vollständigkeitsbeleg: a entfernt ohne Vorlage. Anlage dauerhaft gescheitert und verworfen, letzter Bedarf entfällt bei `RETAIN`: kein Löschauftrag, `retireBinding` gelingt. Ablösung mit umbenanntem Feld, ein bestätigter Eintrag fehlt im Ziel: Abweichung, kein Aufruf. Entzug mit `DISCARD` verworfen: `retireBinding` `BINDING_IN_USE`. Löschen einer Klasse mit `absenceGrants`, x von Hand eingefügt: x beim Leeren entfernt. Unter der Erweiterungssperre und `RESTORE`: x entfernt, b erst danach. Restore mit Angabe, Sicherung führt a als bestätigt, im Ziel fehlt es: kein Aufruf für a; nach `RESTORE` `HELD` bis zur Freigabe; ein Entzug läuft sofort. `iam` mit `REPORT_ONLY` und neuem Auftrag: Differenz zum ganzen Soll wie bisher |
 
 **SPEC-682 Nr. 2,** neuer Fall:
 
@@ -332,7 +348,8 @@ Fachdomäne `iam` stellt jeder Auftrag den ganzen Sollzustand her.“
 | Geheimes Listenfeld | kein Auftrag beim Entfall eines Eintrags; unter einer Sperre ohne Meldung | `PRV-CT-100`, `PRV-CT-102` |
 | Wechsel des Zugangs | unsichtbarer Inhalt beendet „zu entfernen“ | `PRV-CT-102` |
 | Eine Rückführung unter der Erweiterungssperre | legt einen erweiternden Auftrag an | `PRV-CT-102` |
-| Letzter Bedarf mit `RETAIN` | bestätigte Inhalte gelten als entfallen | `PRV-CT-102` |
+| Letzter Bedarf mit `RETAIN` | bestätigte Inhalte gelten als entfallen; Bestätigtes gilt auch nach einem neuen Bedarf als verlangt; die nie hergestellte Anwesenheit ist zu entfernen | `PRV-CT-102` |
+| Lebende Schutzmaßnahme | der Inhalt bleibt nach `VERIFIED` zu entfernen | `PRV-CT-102` |
 | Ablösung und Stilllegung | Stand unter dem alten Feldnamen verloren; Stilllegung trotz zu entfernendem Inhalt | `PRV-CT-102` |
 | Fehlende Ressource | Anlage durch einen Auftrag ohne `RESTORE` | `PRV-CT-99` |
 | Leerer Rest | letzter Eintrag entfernt, obwohl das Soll nicht leer ist; auch bei leerem Soll nicht entfernt | `PRV-CT-99` |
@@ -352,8 +369,8 @@ und f)), Nr. 3 und 4, `SPEC-678` Nr. 1, `SPEC-679` Nr. 1 bis 3, `SPEC-682` — g
 7 a) sagt, was nach dem letzten Bedarf gilt; `SPEC-677` Nr. 1 a) bis e) — bleiben, Nr. 7 b) sagt, woraus die Operationen
 folgen; `SPEC-677` Nr. 2 e), letzter Teil zur nachgewiesenen Abwesenheit — bleibt, dort ist der Sollzustand vollständig
 erfüllt; `SPEC-676` Nr. 1 e) — bleibt, „sein Fehlen ist keine Abweichung“ gilt weiter für Zurückgehaltenes; `SPEC-676`
-Nr. 3 und `SPEC-680` — bleiben; `SPEC-681` — bleibt, `DRIFT_DETECTED` besteht; `SPEC-138` Nr. 3 bis 7, `SPEC-182`,
-`SPEC-450` Nr. 8 und `SPEC-988` — bleiben, sie gelten `iam`.
+Nr. 3 und `SPEC-680` — bleiben; `SPEC-681` — Zeile `PROTECTIVE_MEASURE_BLOCKED` ergänzt, `DRIFT_DETECTED` besteht;
+`SPEC-138` Nr. 3 bis 7, `SPEC-182`, `SPEC-450` Nr. 8 und `SPEC-988` — bleiben, sie gelten `iam`.
 
 ## Re-Evaluierungs-Trigger
 
@@ -366,6 +383,7 @@ ein Zugang kehrte ohne `RESTORE` in ein Ziel zurück, jeweils festgehalten als B
 |---|---|---|
 | 2026-12-23 | Proposed; Anlass ist ein Anliegen der externen Fachdomäne Open PAM | — |
 | 2026-12-23 | Review eingearbeitet (F-1 bis F-9) und an die übernommenen Entscheidungen angeglichen. Vom Wortlaut des Berichts weichen ab: F-1 (Vorrang der Regel zum Wechsel des Zugangs), F-2 (`activeDiffers`), F-5 (Einschränkung auf Felder ohne `secret`, Meldung unter einer Sperre), F-6 („auch ohne Auftrag“), F-8 (Fortbestand bestätigter Inhalte nach dem letzten Bedarf) | [Bericht](../../reviews/2026-12-23-adr-0173-review.md) |
+| 2026-12-23 | F-10 bis F-12 der Nachschau im Wortlaut übernommen; Frage an den Operator nennt die Wirkung auf die Abnahme | [Bericht](../../reviews/2026-12-23-adr-0173-review.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
