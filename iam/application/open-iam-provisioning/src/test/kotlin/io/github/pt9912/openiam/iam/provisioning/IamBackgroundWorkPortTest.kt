@@ -70,6 +70,7 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
     ) = OrderProcessor(
         UnavailableFor(uow, failing), records, objects, relations, listOf(binding), clock, audit, tenants,
         groupSize = groupSize, random = NO_JITTER,
+        standCauses = objects.standCauses,
     )
 
     private val installation = object : Transaction {

@@ -43,7 +43,10 @@ Ein Schnitt ohne eigene Zusage und mit kleinem Diff, etwa ein Vertragsschnitt, g
 Welle, wenn es einen gibt. · seit slice-326 — Durchsetzung: Review; permanent.
 
 Neben der Matrix verlangt die DoD eines Test-Slice eine Satztabelle: jeder Satz der zitierten Spec-Stellen mit seinem
-Ausgang, Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. · seit slice-331 — Durchsetzung: Review; permanent.
+Ausgang, Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. Bei einem Bau-Slice führt §3 vor
+`next → in-progress` dieselbe Tabelle für jeden Satz der DoD, je Zelle mit Teststufe und roter Mutation. Dazu gehört
+jede Zeile der Fitness Function der zitierten ADRs mit der Teststufe, die sie dort nennt.
+· seit slice-331, Bau-Slices seit slice-315, Fitness Function seit slice-566 — Durchsetzung: Review; permanent.
 
 Ändert der Diff des Slice einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (jede Datei unter `referenzanwendung/`, auch
 Markdown, den Rahmen nach `SPEC-513` Anm. 6 Satz 3, die Skripte der E2E-Targets), fährt die Closure jedes bestehende
@@ -52,6 +55,10 @@ letzten Merge von `main` in den Zweig, vor dem Merge nach `main`; nie zwei Slice
 §7. Ist einer rot, geht der Slice zurück an den Implementer ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
 [ADR-0112](../../docs/plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 · seit slice-330 — Durchsetzung: Review; permanent.
+
+Ändert ein Slice den Start oder die Verdrahtung der Komposition, nennt seine DoD den zusätzlichen Lauf von
+`make e2e-embedded`, den der Implementer vor dem Review fährt. Die Läufe an der Closure bleiben geschuldet.
+· seit slice-315 — Durchsetzung: Review; permanent.
 
 Jede Slice-Closure belegt, dass `make stempel-check` keine Integrations- oder Generator-Einheit ohne gültigen Stempel
 nennt; nennt es eine, fährt sie `make integration-test` und committet die Stempel ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).

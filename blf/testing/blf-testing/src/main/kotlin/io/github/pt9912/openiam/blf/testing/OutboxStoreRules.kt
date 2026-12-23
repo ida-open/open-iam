@@ -87,7 +87,8 @@ internal object OutboxStoreRules {
     /**
      * `PERS-CT-13`: `markHandled` zweimal ist `true`, dann `false`, `handledAt` bleibt das erste; `unhandled` führt
      * allein Zeilen ohne `handledAt` und `sentAt`, älteste zuerst; `unsent` führt jede unversandte Zeile des Mandanten
-     * genau einmal in der Ordnung `occurredAt`, dann `eventId` (vorzeichenlos), mit `handledAt`, auch in Seiten.
+     * genau einmal in der Ordnung `occurredAt`, dann `eventId` (vorzeichenlos), mit `handledAt`, auch in Seiten. Jeder
+     * Zeitpunkt kommt auf die Nanosekunde zurück.
      */
     internal fun handledAndListed(subject: OutboxStoreSubject) = with(subject) {
         val handledFirst = OUTBOX_AT.plusSeconds(10)
@@ -127,6 +128,28 @@ internal object OutboxStoreRules {
         }
         oracle(unsent(B).views() == listOf(inB.view()) && unhandled(B).views() == listOf(inB.view())) {
             "unsent oder unhandled unter B nennt nicht allein die Zeile von B"
+        }
+        timesKeepNanoseconds(contractId(20), 1)
+        timesKeepNanoseconds(contractId(21), 999_999_999)
+    }
+
+    /** `occurredAt`, `handledAt` und `sentAt` mit dem Anteil [nanos], je Operation, die den Zeitpunkt führt. */
+    private fun OutboxStoreSubject.timesKeepNanoseconds(id: UUID, nanos: Long) {
+        val occurredAt = Instant.parse("2031-01-02T03:04:05Z").plusNanos(nanos)
+        val handledAt = occurredAt.plusSeconds(1)
+        val sentAt = occurredAt.plusSeconds(2)
+        append(A, outboxEntry(id, "zeit", occurredAt))
+        val open = unhandled(A).firstOrNull { it.eventId == id }
+        oracle(open?.occurredAt == occurredAt) { "unhandled nennt occurredAt ${open?.occurredAt} statt $occurredAt" }
+        markHandled(A, id, handledAt)
+        val listed = unsent(A).firstOrNull { it.eventId == id }
+        oracle(listed?.occurredAt == occurredAt && listed.handledAt == handledAt) {
+            "unsent nennt ${listed?.occurredAt} und ${listed?.handledAt} statt $occurredAt und $handledAt"
+        }
+        markSent(A, id, sentAt)
+        val trace = traceOf(A, id)
+        oracle(trace?.occurredAt == occurredAt && trace.sentAt == sentAt) {
+            "trace nennt ${trace?.occurredAt} und ${trace?.sentAt} statt $occurredAt und $sentAt"
         }
     }
 

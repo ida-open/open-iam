@@ -5,6 +5,8 @@ package io.github.pt9912.openiam.blf.testing.memory
  * Zusage, die der Name nennt, und der Fall, der sie prüft, muss rot werden (ContractViolationTest).
  */
 enum class Defect {
+    STAND_CAUSE_CONSERVATIVE_READ,
+    STAND_CAUSE_REFUSES_INSTALLATION,
     /** Neutrale Verzeichnis- und Layoutwerte der reinen Testkit-Sensorprobe. */
     MANIFEST_NEUTRAL_VALUES,
 
@@ -617,6 +619,9 @@ enum class Defect {
     /** `eraseTenant` zählt die Kennungen in `jobs` und `inputs` mit. */
     ERASE_COUNTS_NESTED,
 
+    /** `eraseTenant` zählt die Einträge in `jobs` eines Vermerks mit. */
+    ERASE_COUNTS_BLOCK_JOBS,
+
     /** `eraseTenant` leert `jobs` und `inputs`, statt den Datensatz zu entfernen. */
     ERASE_LEAVES_HALF,
 
@@ -649,6 +654,12 @@ enum class Defect {
 
     /** Der skalare Zugang liefert einen Vermerk mit einem Ausgangswert außerhalb von `TypedValue` ohne Ausgangswert. */
     BLOCK_SCALAR_HIDES_FORM,
+
+    /** Ein Vermerk wird ohne seine `jobs` gespeichert. */
+    BLOCK_DROPS_JOBS,
+
+    /** Die `causes` der Einträge in `jobs` eines Vermerks sind vertauscht gespeichert. */
+    BLOCK_SWAPS_JOB_CAUSES,
 
     /** Der Schlüssel eines offenen Eintrags führt die `changeId` nicht. */
     OPEN_CAUSE_KEY_WITHOUT_CHANGE,
@@ -835,6 +846,18 @@ enum class Defect {
 
     /** `insert` und `update` speichern `recordedDestroyedKeys` aufsteigend sortiert. */
     REGISTRY_SORTS_DESTROYED_KEYS,
+
+    /** `insert` überschreibt den vorhandenen Mandantensatz statt `CONFLICT` zu melden. */
+    REGISTRY_INSERT_OVERWRITES,
+
+    /** `append` nimmt ein Ereignis, das nicht zur Kette des Geltungsraums gehört. */
+    APPEND_FOREIGN_EVENT,
+
+    /** `pageByValue` findet zu einem unzulässigen Suchwert nichts, statt mit einem Programmfehler zu enden. */
+    PAGE_BY_VALUE_UNFIT_VALUE_EMPTY,
+
+    /** `append`, `markHandled` und `markSent` kürzen Zeitpunkte auf Mikrosekunden. */
+    OUTBOX_TIMES_IN_MICROS,
 
     /** `find` beachtet `equals` allein für die erste Spalte des Index. */
     RECORD_FIND_EQUALS_FIRST_ONLY,

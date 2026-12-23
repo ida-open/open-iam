@@ -137,6 +137,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 sind auf PostgreSQL bindbar. Slice 302 liegt in `done/` auf `main` und der gemeinsame Regelkern ist verfügbar.
 Die produktiven Lesungs-/Ergebnisursprünge aus 566 liegen integriert auf `main`; die betroffenen gemeinsamen
 Prozess-/Auswertungsdateien stehen für diesen Anschluss bereit.
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
+[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) liegen in `done/`: Sie ändern dieselben
+Auswertungsdateien, und die Wirkungen benutzen ihre Prüfung und ihren Vergleich.
 
 **Rückführungen**
 

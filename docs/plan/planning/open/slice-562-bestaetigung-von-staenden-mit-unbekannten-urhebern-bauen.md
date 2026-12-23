@@ -17,8 +17,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 d).
 
 **Berührte Spec-Stellen:** `SPEC-994` Nr. 1 bis 11 (`CNF-01` bis `CNF-08`) · `SPEC-402` Nr. 2 (`CAUSES_CONFIRMATION`),
-Nr. 6, Nr. 7 b) und d), Nr. 8 · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-403` Nr. 4 · `SPEC-348` Nr. 1,
-8 und 12 · `SPEC-383` · `SPEC-389` · `SPEC-129` · `SPEC-123` · `SPEC-279` · `SPEC-399` (`CAU-E2E-22`) · `ARC-088`.
+Nr. 6, Nr. 7 b) und d), Nr. 8 · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-403` Nr. 4 · `SPEC-348` Nr. 1, 8
+und 12 · `SPEC-383` · `SPEC-389` · `SPEC-129` · `SPEC-123` · `SPEC-279` · `SPEC-399` (`CAU-E2E-22`, `CAU-E2E-21` e) nach
+der Bestätigung) · `ARC-088`.
 
 **Verantwortlich:** —
 
@@ -52,6 +53,8 @@ Policy nennt den Gegenstand in der Form nach `SPEC-994` Nr. 4, und `list` nennt 
 - Die Stände selbst und die Ersatzmengen — `slice-061` (Positionen, Kantenmengen, Zuweisungslagen; die Lesungen im
   Schritt `slice-566`), `slice-315` (`Link`), `slice-561` (`Offers`) und `slice-563` (`Protection`);
   dieser Slice bestätigt, was sie schreiben (§4).
+- Das Bestätigen des unbestimmten Werts selbst durch eine dritte Person —
+  [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md), der `confirmers` aus diesem Slice liest.
 - Eine Oberfläche oder ein Kommandozeilenwerkzeug für die Bestätigung — der Port ist der Vertrag; eine Bedienung gehört
   zur Referenzanwendung und ist nicht Teil von
   [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md).
@@ -68,7 +71,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Träger: `StandCauseStore.lockForConfirm` und `confirm` mit `expected` in beiden Persistenzadaptern;
       `PERS-CT-29`: `confirm` ersetzt allein `unknown`, lässt einen bekannten Eintrag W stehen, setzt `confirmedFrom`
-      und bleibt im Mandanten; `unite` entfernt nichts, auch nicht `unknown`; `lockForConfirm` wartet auf einen offenen
+      und bleibt im Mandanten; es ergänzt `confirmedBy` um V und F, und `confirmers` nennt genau sie, ohne Bestätigung
+      niemanden (`SPEC-441` Nr. 4 g),
+      [ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6); eine Position
+      mit unbestimmtem Wert ist ein Stand, ihre Urhebermenge wird bestätigt, der Wert bleibt unbestimmt (`SPEC-994`
+      Nr. 1); `unite` entfernt nichts, auch nicht `unknown`; `lockForConfirm` wartet auf einen offenen
       `unite`, ein `unite` wartet auf die offene Sperre; `confirm` mit veraltetem `expected` ist `CONFLICT` ohne
       Schreiben. Rot, wenn die Sperre nicht exklusiv ist, `confirm` ohne Vergleich schreibt oder W verliert.
 - [ ] Port und Use Case: `UnknownCausesPort` in `blf-api`, Umsetzung in `blf-engine`, mit Vorschau und `previewDigest`,
@@ -84,13 +91,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Durchstich: `CNF-07` (Restore mit angewandtem Löschprotokoll, Bestätigung des betroffenen Objekts, Zuweisung aus
       einem Prozess) und `CAU-E2E-22` (Urheber der Bestätigung: keine Rolle an eine Identität von V,
       `OWN_ADVANTAGE_REJECTED` auditiert, kein Ereignis und kein Auftrag aus der Bestätigung; rot, wenn V nicht
-      eingeht) in `make e2e-embedded`.
+      eingeht), dazu `CAU-E2E-21` e) nach der Bestätigung: V und F, deren Identitäten das Attribut E nicht tragen,
+      bestätigen die Schutzlage, danach schreibt ein Prozess E an U und an X; rot, wenn `confirm` `unknown` stehen
+      lässt ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md); der Teil davor liegt bei
+      [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md)), in `make e2e-embedded`.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
 - [ ] Doku-Update: Die Anwenderdokumentation nennt die Grenze aus
       [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) (in einem kleinen Mandanten
       bleibt bei vielen Betroffenen niemand, der bestätigen darf; fail-closed).
+- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+      Dieser Slice ändert die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
 - [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); ändert der Diff einen Auslöser nach
       `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort.
@@ -112,10 +124,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (Stellen im Kopf) | read | Constraint; die Sätze nach [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) stehen in `SPEC-994` |
-| `blf/ports/blf-api` | update | `UnknownCausesPort`; `lockForConfirm` und `confirm` am `StandCauseStore`; Aktionen `causes.*`, Fehlercodes |
-| `blf/adapters/driven/blf-persistence-postgresql`, In-Memory-Persistenz in `blf/testing/blf-testing` | update | Sperre und Vergleich in `confirm`; Fälle in `PERS-CT-29` |
+| `blf/ports/blf-api` | update | `UnknownCausesPort`; `lockForConfirm`, `confirm` und `confirmers` am `StandCauseStore`; Aktionen `causes.*`, Fehlercodes |
+| `blf/adapters/driven/blf-persistence-postgresql`, In-Memory-Persistenz in `blf/testing/blf-testing` | update | Sperre und Vergleich in `confirm`, `confirmedBy` und `confirmers`; Fälle in `PERS-CT-29` |
 | `blf/core/blf-engine` | update | Use Case der Bestätigung: Vorschau, Digest, Rechte, Ausschlüsse, Vorlage, Audit |
-| `blf/core/blf-security` | update | Prüfung der Systemrolle und der Ausschlüsse nach `SPEC-348` Nr. 5, 8 und 12 |
+| `referenzanwendung/src/main/` (`Basiskomposition.kt`) | update | `SystemRoleProvider` mit zwei Personen je Mandant für `CNF-07`; heute übergibt die Komposition keinen. Slice 535 und 591 nutzen ihn |
+| `blf/core/blf-security` | update | `causes.confirm.approve` in `RESERVED` (`DefaultAuthorizationStep.kt`); Prüfung der Systemrolle und der Ausschlüsse nach `SPEC-348` Nr. 5, 8 und 12 |
 | Testquellen von `blf-engine`, Durchstich-Tests | neu | `CNF-01` bis `CNF-07`, `CAU-E2E-22` |
 | Anwenderdokumentation unter `docs/user/` | update | Grenze im kleinen Mandanten |
 

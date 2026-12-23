@@ -29,16 +29,16 @@ class ContractGateTest {
 
         /**
          * Die Fixture-Kennungen je Port, die dieses Testkit führt. Für `provisioning-target` ist das eine Teilmenge des
-         * Katalogs `TGT-CT-01` bis `TGT-CT-15` (SPEC-450 Nr. 10).
-         * Grenze: `TGT-CT-07` bis `TGT-CT-10`, `TGT-CT-13` und `TGT-CT-15` prüfen Operationen und Felder, die
+         * Katalogs `TGT-CT-01` bis `TGT-CT-17` (SPEC-450 Nr. 10).
+         * Grenze: `TGT-CT-07` bis `TGT-CT-10`, `TGT-CT-13`, `TGT-CT-15` und `TGT-CT-17` prüfen Operationen und Felder, die
          * `ProvisioningTarget` nicht führt. Träger: die Zeile `wave-006-adapter` der Roadmap, für `TGT-CT-07` slice-250,
-         * für `TGT-CT-08` slice-247.
+         * für `TGT-CT-08` slice-247, für `TGT-CT-17` slice-510.
          */
         val expectedFixtures: Map<String, List<String>> = linkedMapOf(
             "target-references" to (1..3).map { "REF-CT-%02d".format(it) },
             "identity-source" to (1..5).map { "SRC-CT-%02d".format(it) },
             "driving-adapter" to listOf("ISO-08", "ISO-09"),
-            "provisioning-target" to listOf(1, 2, 3, 4, 5, 6, 11, 12, 14).map { "TGT-CT-%02d".format(it) },
+            "provisioning-target" to listOf(1, 2, 3, 4, 5, 6, 11, 12, 14, 16).map { "TGT-CT-%02d".format(it) },
             "role-catalog" to (1..15).map { "ROL-SC-%02d".format(it) },
             "role-assignment" to (1..8).map { "ASG-SC-%02d".format(it) },
             "access-offer" to (1..13).map { "OFR-SC-%02d".format(it) },

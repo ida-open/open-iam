@@ -1,0 +1,14 @@
+open-iam-governance/src/main/kotlin/Outside.kt	val literal = "iam_access_grant"
+open-iam-access/src/main/kotlin/Outside.kt	private const val table = "iam_access_grant"\nval text = "SELECT id FROM IAM_ACCESS_GRANT"
+open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/grant/Writer.kt	private const val table = "iam_access_grant"
+open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/grantx/Neighbor.kt	private const val table = "iam_access_grant"
+open-iam-access/src/main/java/Outside.java	class Outside { String table = "iam_access_grant"; }
+open-iam-access/additional/kotlin/Extra.kt	val literal = "iam_access_grant"
+open-iam-access/src/main/resources/fixture.sql	SELECT id FROM iam_access_grant
+open-iam-access/src/main/resources/META-INF/open-iam/schema/open-iam-access.yaml	iam_access_grant:\n  index: iam_access_grant_identity_id
+open-iam-access/src/main/resources/META-INF/open-iam/schema/open-iam-access.yaml.extra.yaml	iam_access_grant:
+open-iam-identity/src/main/kotlin/Outside.kt	val literal = "iam_source_link"\nprivate const val table = "iam_source_link"\nval text = "SELECT id FROM IAM_SOURCE_LINK"
+open-iam-identity/src/main/kotlin/io/github/pt9912/openiam/iam/identity/sourcelink/Writer.kt	private const val table = "iam_source_link"
+open-iam-identity/src/main/resources/fixture.sql	SELECT id FROM iam_source_link
+open-iam-identity/src/main/resources/META-INF/open-iam/schema/open-iam-identity.yaml	iam_source_link:\n  index: iam_source_link_identity
+open-iam-access/src/test/kotlin/Excluded.kt	val fixture = "iam_access_grant"

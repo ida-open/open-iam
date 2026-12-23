@@ -19,6 +19,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 (Abfrage der zurückgehaltenen Aufträge),
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
 [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g),
+[LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a),
 [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) (Freigabe für die eigene Person) ·
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md), teilweise abgelöst
 durch [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md),
@@ -134,6 +135,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       verifiziert, erlaubender Teil `HELD`, gleichzeitiges Ende der Sperre und Compare-and-Set, `kind = EXTENDING`
       für einen gemischten Auftrag, `LC-E2E-017`
       (`SPEC-234`) in `make e2e-embedded`, solange das Makefile kein eigenes Target dafür führt, `SEC-528` (c).
+      `LC-E2E-017` trägt zusätzlich den Tag zu
+      [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a): Ein erlaubender Auftrag
+      wartet nach dem Restore bis zur Freigabe, ein Entzug läuft sofort, beides im Ziel gelesen.
 - [ ] **Freigabe und Abfrage:** `listHeld` und `releaseHeld` am `ProvisioningOrderPort` nach `SPEC-989` und `SPEC-483`,
       Aktionen in `SPEC-383` und der Policy (`SPEC-989` Nr. 4), entscheidende Handlung nach `SPEC-348` Nr. 1 und Nr. 8,
       die Ausnahme für die eigene Person mit `TargetPair.retainedHold` (`SPEC-988` Nr. 1, Nr. 4 und Nr. 5, `SPEC-989`
@@ -165,6 +169,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
       dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+      Dieser Slice ändert die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen nach
@@ -200,6 +206,8 @@ vor dem Code.
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | update | Vertragsfälle des Zustands |
 | Testdateien in `open-iam-provisioning` und `open-iam-testing` | neu / update | Kriterien in **Bezug** |
 | `iam/ports/open-iam-api/src/test/java/…/JavaCallersTest.java` (`JAV-01`) | update | Java-Aufruf neuer Operationen |
+| `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | update | `provisioning.order.release-held` in `RESERVED` (`SPEC-383`, Kennzeichen `S`) |
+| `referenzanwendung/src/main/` (`Basiskomposition.kt`) | update | `SystemRoleProvider` mit zwei Personen je Mandant, falls ihn [slice-591](slice-591-uebergaben-zu-fehlerhaften-vermerken-bestaetigen.md) oder [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) noch nicht gebaut hat |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
 **Zustandsraum (die Matrix mit Fällen steht vor dem ersten Code-Commit hier):**
@@ -229,7 +237,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 einen Treffer auf `main`), und
 [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) steht auf `Accepted`
 (ADR-Index), und [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in
-`done/`. Kein Slice in `in-progress/` nennt in seiner §3 `open-iam-provisioning` oder `blf-provisioning` (`grep -l
+`done/`, ebenso
+[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe).
+Kein Slice in `in-progress/` nennt in seiner §3 `open-iam-provisioning` oder `blf-provisioning` (`grep -l
 'open-iam-provisioning\|blf-provisioning' docs/plan/planning/in-progress/slice-*.md` ohne Treffer).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

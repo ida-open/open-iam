@@ -42,7 +42,9 @@ internal class ProcessCandidateObservationBindingTest {
     private val stand = catalog.activate(tenant, PACKAGE)
     private val definition = RulePackageReader.read(PACKAGE.toByteArray(), DECLARATIONS).content.processes.single()
     private val decision = UUID(0, 7)
-    private val engine = ProcessStepEvaluation(RuleStands(catalog, DECLARATIONS), world.objects) { decision }
+    private val engine = ProcessStepEvaluation(
+        RuleStands(catalog, DECLARATIONS), world.objects, world.relations, world.standCauses,
+    ) { decision }
     private val adapter = CountingAdapter(engine)
     private val subject = CandidateSubject(
         ObjectInstance(tenant, UUID(0, 4), "note", "1", 4, mapOf(

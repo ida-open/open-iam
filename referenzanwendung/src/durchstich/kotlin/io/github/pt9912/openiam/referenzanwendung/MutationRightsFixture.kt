@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.Attribute
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.RecalculationBlock
+import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BackgroundWork
@@ -15,6 +20,8 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Relation
@@ -37,15 +44,24 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.BLOCKER_TYPE
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK_PROCESS
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LOCKED
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PLANNED
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OBJECT_PROCESS
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OTHER_LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PERMISSION
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.RESTORE_BLOCKER
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.RESTORE_KEEPER
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.RESTORE_OWNER
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.RESTORE_PEER
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.RESTORE_TYPE
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_PERMISSION
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_PROCESS
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_ROLE
@@ -75,8 +91,8 @@ internal class MutationRightsFixture(
     val context = contextOf(principal.principalId)
 
     /**
-     * Identitäten jeder Meldung der Zuweisungsschranke an den Sollzustand. Die Komposition bindet diesen Teilnehmer
-     * statt des `DesiredStateRecorder`, der `permissions` der registrierten Rolle als Text liest.
+     * Identitäten jeder Meldung der Zuweisungsschranke an den Sollzustand; der Teilnehmer der Komposition zeichnet sie
+     * hier auf und leitet keinen Sollzustand ab.
      */
     val reported = mutableListOf<List<UUID>>()
 
@@ -119,7 +135,7 @@ internal class MutationRightsFixture(
             check(records.update(it, tenant, "iam_identity_lifecycle", listOf(text(service.toString())),
                 Record(emptyMap()), Record(mapOf("kind" to text("SERVICE")))))
             setup.relations.insert(it, tenant,
-                RelationInstance(tenant, UUID.randomUUID(), "identity_responsible", service, identity, 1))
+                RelationInstance(tenant, UUID.randomUUID(), "identity_responsible", service, identity, 1), fixtureOperationCauses)
         }
         TestIds(identity, resource.objectId, other, employee, service)
     }
@@ -134,7 +150,7 @@ internal class MutationRightsFixture(
             "identityKinds" to ObjectValue.TextList(listOf("PERSON", "SERVICE")),
         )
         val version = checkNotNull(registry.snapshot("role")).version
-        objects.insert(tx, tenant, ObjectInstance(tenant, role, "role", version, 1, roleValues))
+        objects.insertFixture(tx, tenant, ObjectInstance(tenant, role, "role", version, 1, roleValues))
         val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(principal.issuer, principal.principalId)))
         for (identity in identities) records.insert(tx, tenant, "iam_role_assignment", Record(mapOf(
             "assignment_id" to text(UUID.randomUUID().toString()), "identity_id" to text(identity.toString()),
@@ -155,7 +171,7 @@ internal class MutationRightsFixture(
             "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
         )
         val version = checkNotNull(registry.snapshot("role")).version
-        objects.insert(tx, tenant, ObjectInstance(tenant, TEAM_ROLE, "role", version, 1, values))
+        objects.insertFixture(tx, tenant, ObjectInstance(tenant, TEAM_ROLE, "role", version, 1, values))
     }
 
     private fun seedLink(tx: Transaction, linked: Actor, identity: UUID) {
@@ -182,6 +198,45 @@ internal class MutationRightsFixture(
 
     fun activate(version: String, readAllowedAfter: Boolean?) = activate(submit(version, readAllowedAfter))
 
+    /** Eine weitere fachliche Berechnungsfassung nimmt den ordentlichen Freigabe- und Aktivierungsweg. */
+    fun activateBackgroundRevision(actor: SecurityContext): RuleStand {
+        val bytes = MutationRightsModel.backgroundRules(version = "2", summaryInput = "x_given_name")
+        val stand = app.rules.submit(actor, bytes, signing.nachweis(tenant, bytes)).stand
+        return app.rules.activate(actor, stand.packageId, stand.version, stand.digest)
+    }
+
+    /** Materialisiert alle regulär vorhandenen Aktivierungsaufträge. */
+    fun drainActivations() {
+        repeat(DRAIN_LIMIT) {
+            if (!app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, WorkScope.Tenant(tenant)).more) return
+        }
+        error("Aktivierungsaufträge bleiben offen")
+    }
+
+    /** Schließt die noch fälligen regulären Berechnungen und ihre Prozessschritte ab. */
+    fun drainCalculations() {
+        repeat(DRAIN_LIMIT) {
+            val result = calculateAll()
+            drainProcesses()
+            if (result.isEmpty()) return
+        }
+        error("Berechnungsaufträge bleiben offen")
+    }
+
+    fun jobsFor(objectId: UUID): List<RecalculationJob> = app.unitOfWork.execute(scope) { tx ->
+        jobs.list(tx, tenant, null, objectId, null, 100)
+    }
+
+    fun standCause(key: StandKey): CauseSet = app.unitOfWork.execute(scope) { tx ->
+        PostgresStandCauseStore(objects).read(tx, tenant, key)
+    }
+
+    fun updateAudits(objectId: UUID): List<Pair<String, String?>> = rows(
+        "SELECT outcome, reason_code FROM blf_audit WHERE tenant_id = ? AND action = 'OBJECT_UPDATE' " +
+            "AND object_id = ? ORDER BY sequence", objectId.toString(),
+    ) { it.getString(1) to it.getString(2) }
+
+
     fun installCalculation() {
         val bytes = MutationRightsModel.calculation()
         val stand = app.rules.submit(context, bytes, signing.nachweis(tenant, bytes)).stand
@@ -199,14 +254,14 @@ internal class MutationRightsFixture(
     fun seedObject(type: String, name: String): UUID = app.unitOfWork.execute(scope) { tx ->
         val id = UUID.randomUUID()
         val version = checkNotNull(registry.snapshot(type)).version
-        objects.insert(tx, tenant, ObjectInstance(tenant, id, type, version, 1, mapOf("name" to text(name))))
+        objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, type, version, 1, mapOf("name" to text(name))))
         id
     }
 
     /** Legt eine Relation ohne Befehl, Auftrag und Audit an. */
     fun seedRelation(type: String, source: UUID, target: UUID): RelationInstance = app.unitOfWork.execute(scope) { tx ->
         RelationInstance(tenant, UUID.randomUUID(), type, source, target, 1)
-            .also { app.relations.insert(tx, tenant, it) }
+            .also { app.relations.insert(tx, tenant, it, fixtureOperationCauses) }
     }
 
     /**
@@ -301,6 +356,57 @@ internal class MutationRightsFixture(
         activate(submitBytes(MutationRightsModel.background("name")))
         activate(submitBytes(MutationRightsModel.backgroundObjectRules(probe)))
         return probe
+    }
+
+    /**
+     * Bestand vor der erneut angewendeten Löschung: ein Objekt des Typs [RESTORE_TYPE] der zweiten Identität, dessen
+     * [attributes] aus der Beziehung zum Objekt `blocker` berechnet sind, und ein weiteres, das sie über
+     * [RESTORE_KEEPER] hält. Allein mit [PLANNED] besteht ein vorgemerkter Zugriff, der den Handelnden zur
+     * Dienstidentität der zweiten machte: Die Prüfung nimmt jede Identität mit einem vorgemerkten Zugriff auf.
+     */
+    fun prepareRestore(attributes: List<String>, commands: Boolean): Restored {
+        app.unitOfWork.execute(scope) { tx ->
+            seedLink(tx, Actor(principal.issuer, OTHER_PRINCIPAL), ids.other)
+            if (PLANNED in attributes) seedPlannedResponsibility(tx)
+        }
+        val blocker = seedObject(BLOCKER_TYPE, LOCKED)
+        val target = seedObject(RESTORE_TYPE, "ziel")
+        val hold = seedRelation(RESTORE_BLOCKER, target, blocker)
+        seedRelation(RESTORE_OWNER, target, ids.other)
+        seedRelation(RESTORE_KEEPER, seedObject(RESTORE_TYPE, "nachbar"), ids.other)
+        activate(submitBytes(MutationRightsModel.restorePolicy(commands)))
+        for (attribute in attributes) activate(submitBytes(MutationRightsModel.restoreCalculation(attribute)))
+        drainActivations()
+        drainCalculations()
+        return Restored(target, blocker, hold)
+    }
+
+    private fun seedPlannedResponsibility(tx: Transaction) {
+        val id = UUID.randomUUID().toString()
+        records.insert(tx, tenant, "iam_access_grant", Record(mapOf(
+            "grant_id" to text(id), "identity_id" to text(ids.identity.toString()),
+            "target_id" to text(ids.other.toString()),
+            "offer_id" to text(UUID.randomUUID().toString()), "relation_type_id" to text("identity_responsible"),
+            "state" to text("SCHEDULED"), "valid_from" to RecordValue.DateTime(now), "origin_kind" to text("REQUEST"),
+            "origin_causes" to text(CauseSetCodec.write(fixtureOperationCauses)),
+            "version" to TypedValue.Integer(1), "live_key" to text(id),
+        )))
+    }
+
+    /** Die Ablage führt die Löschung von [objectId], die Datenhaltung das Objekt; ein Start wendet sie an. */
+    fun restartWithArchivedDeletion(objectId: UUID) {
+        archive.append(DeletionEntry(tenant, objectId, now))
+        replica().close()
+    }
+
+    /** Version des Objekts [objectId] im Typ [type]; `null`, wenn es fehlt. */
+    fun versionOf(type: String, objectId: UUID): Long? = app.unitOfWork.execute(scope) { tx ->
+        objects.find(tx, tenant, type, objectId, forUpdate = false)?.version
+    }
+
+    /** Vermerk zu [attribute] am Objekt [objectId]. */
+    fun block(objectId: UUID, attribute: String): RecalculationBlock? = app.unitOfWork.execute(scope) { tx ->
+        jobs.findBlock(tx, tenant, objectId, attribute)
     }
 
     /** `name` jedes Objekts des Prüftyps, nach Kennung. */
@@ -436,6 +542,9 @@ internal class MutationRightsFixture(
     /** Objekte des Prüftyps mit [LINK] auf den Handelnden ([own]) und auf die zweite Identität ([foreign]). */
     data class Background(val own: UUID, val foreign: UUID)
 
+    /** Das berechnete Objekt, das haltende Objekt und die Beziehung zwischen beiden. */
+    data class Restored(val target: UUID, val blocker: UUID, val hold: RelationInstance)
+
     private data class TestIds(
         val identity: UUID, val resource: UUID, val other: UUID, val employee: UUID, val service: UUID,
     )
@@ -477,7 +586,7 @@ internal class MutationRightsLockProbe(private val beforeLock: (Int) -> Unit) {
 
 private object MutationRightsTypes : TypeModuleProvider {
     override val types = listOf(
-        Role::class.java, MutationRightsProbe::class.java,
+        Role::class.java, MutationRightsProbe::class.java, RestoreProbe::class.java, RestoreBlocker::class.java,
     )
 }
 
@@ -485,3 +594,20 @@ private object MutationRightsTypes : TypeModuleProvider {
 @Relation(id = LINK, target = "identity", min = 0, max = 1)
 @Relation(id = OTHER_LINK, target = "identity", min = 0, max = 1)
 private data class MutationRightsProbe(val name: String, @Calculated val summary: String?)
+
+@ObjectType(BLOCKER_TYPE)
+private data class RestoreBlocker(val name: String)
+
+@ObjectType(RESTORE_TYPE)
+@Relation(id = RESTORE_BLOCKER, target = BLOCKER_TYPE, min = 0, max = 1)
+@Relation(id = RESTORE_OWNER, target = "identity", min = 0, max = 1)
+@Relation(id = RESTORE_KEEPER, target = "identity", min = 0, max = 1)
+@Relation(id = RESTORE_PEER, target = RESTORE_TYPE, min = 0, max = 1)
+private data class RestoreProbe(
+    val name: String,
+    @Calculated @Attribute("via_path") val viaPath: String?,
+    @Calculated val neutral: String?,
+    @Calculated val pathless: String?,
+    @Calculated @Attribute("via_target") val viaTarget: String?,
+    @Calculated @Attribute("via_planned") val viaPlanned: String?,
+)

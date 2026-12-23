@@ -54,6 +54,7 @@ object DdlFixtureQuellen {
      */
     val UPGRADE_MODULE = mapOf(
         "access-read-upgrade-before" to "open-iam-access",
+        "account-creation-upgrade-before" to "open-iam-provisioning",
         "identity-revision-upgrade-before" to "open-iam-identity",
         "pseudonym-state-upgrade-before" to "blf-security",
         "process-start-key-upgrade-before" to "blf-process",
@@ -68,6 +69,14 @@ object DdlFixtureQuellen {
             PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(BERECHNUNGSSTAND)).toByteArray()
         },
         "berechnungsstand-vorher" to { ohneTabelle(referenzschema(), BERECHNUNGSSTAND) },
+        "urheberstaende" to { PostgresSchema.deriveExtension(ADAPTER, emptyList(), URHEBER_TABELLEN).toByteArray() },
+        "urheberstaende-vorher" to { URHEBER_TABELLEN.fold(referenzschema()) { result, name -> ohneTabelle(result, name) } },
+        "urhebervertrag" to { PostgresSchema.derive(standCauseTypes, ADAPTER, emptyList()).toByteArray() },
+        "urhebervertrag-vorher" to {
+            URHEBER_TABELLEN.fold(PostgresSchema.derive(standCauseTypes, ADAPTER, emptyList()).toByteArray()) { result, name ->
+                ohneTabelle(result, name)
+            }
+        },
         "prozessaktivierung" to {
             PostgresSchema.deriveModuleExtension(
                 modulKopien("referenzschema"), "blf-process", PROZESSAKTIVIERUNG_TABELLEN,
@@ -104,7 +113,8 @@ object DdlFixtureQuellen {
      * Je Migrationspaar die Ableitung beider Schemas: Ausgang sind die Tabellen des früheren Moduls, Ziel die des
      * Moduls; Verzeichnis ist der Name des früheren Moduls ohne `-before`. `auftrag-upgrade` führt die Tabelle [AUFTRAG]
      * aus der Kopie von `registry-text-v2.yaml` in die Ableitung des Adapters über, `auftrag-praezision` dieselbe Kopie
-     * ohne die Restspalten in die Kopie.
+     * ohne die Restspalten in die Kopie. `vermerk-upgrade` ergänzt an der Tabelle [VERMERK] die Spalte der
+     * beitragenden Aufträge.
      */
     val migrationen: Map<String, Migration> = UPGRADE_MODULE.entries.associate { (vorher, modul) ->
         vorher.removeSuffix("-before") to Migration(
@@ -118,6 +128,7 @@ object DdlFixtureQuellen {
     } + mapOf(
         "auftrag-praezision" to Migration({ ohneRestspalten(auftragHistorisch()) }, { auftragHistorisch() }),
         "auftrag-upgrade" to Migration({ auftragHistorisch() }, { auftragAktuell() }),
+        "vermerk-upgrade" to Migration({ ohneAuftraege(vermerke()) }, { vermerke() }),
     )
 
     /** Adaptertabelle der Berechnungsstände; `berechnungsstand-vorher` ist das Referenzschema ohne sie. */
@@ -125,6 +136,11 @@ object DdlFixtureQuellen {
 
     /** Adaptertabelle der Neuberechnungsaufträge der Paare und Migrationspaare `auftrag-*`. */
     const val AUFTRAG = "blf_recalculation_job"
+
+    /** Adaptertabelle der Vermerke des Migrationspaars `vermerk-upgrade`. */
+    const val VERMERK = "blf_recalculation_block"
+
+    private val URHEBER_TABELLEN = setOf("blf_stand_cause", "blf_stand_cause_setup", "blf_installation_stand_cause_upgrade")
 
     private val PROZESSAKTIVIERUNG_TABELLEN = setOf("blf_process_abort", "blf_process_effective")
 
@@ -139,6 +155,13 @@ object DdlFixtureQuellen {
 
     private fun auftragAktuell(): ByteArray =
         PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(AUFTRAG)).toByteArray()
+
+    private fun vermerke(): ByteArray =
+        PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(VERMERK)).toByteArray()
+
+    /** [schema] der Vermerke ohne die Spalte `jobs`. */
+    private fun ohneAuftraege(schema: ByteArray): ByteArray = schema.decodeToString().lineSequence()
+        .filterNot { it.trimStart().startsWith("jobs:") }.joinToString("\n").encodeToByteArray()
 
     /** Die Tabelle [AUFTRAG] aus der Kopie `ddl/auftrag-historisch/quelle/registry-text-v2.yaml`. */
     private fun auftragHistorisch(): ByteArray {
@@ -227,6 +250,11 @@ object DdlFixtureQuellen {
         SchemaSnapshot("schema_target", "", emptyList(), emptyList()),
     )
 
+    /** Typen des Urhebervertrags einschließlich Identität und Rolle als Objektbezüge einer Zuweisungslage. */
+    val standCauseTypes: List<SchemaSnapshot> get() = registryStoreTypes + listOf(
+        SchemaSnapshot("identity", "", emptyList(), emptyList()), SchemaSnapshot("role", "", emptyList(), emptyList()),
+    )
+
     /** Snapshot der Typen `contract_object` und `contract_other_object` wie in der Typregistratur, ohne Version. */
     val registryStoreTypes: List<SchemaSnapshot> = listOf(
         SchemaSnapshot(
@@ -249,6 +277,7 @@ object DdlFixtureQuellen {
                 PropertyDefinition("scheduledAt", DataType.DATETIME, indexed = true),
                 PropertyDefinition("summary", DataType.TEXT, calculated = true),
                 PropertyDefinition("tag", DataType.UUID),
+                PropertyDefinition("token", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
             ),
             listOf(
                 RelationDefinition("contract_relation", "contract_object", 0, null),

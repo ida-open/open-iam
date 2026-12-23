@@ -31,6 +31,13 @@ CREATE INDEX "iam_access_grant_start" ON "iam_access_grant" ("tenant_id", "state
 
 CREATE INDEX "iam_access_grant_target_id" ON "iam_access_grant" ("tenant_id", "target_id");
 
+CREATE TABLE "iam_access_target" (
+    "revision" BIGINT NOT NULL,
+    "target_id" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "target_id")
+);
+
 ALTER TABLE "iam_role_assignment" ADD COLUMN "valid_to" TIMESTAMP WITH TIME ZONE;
 
 CREATE INDEX "iam_role_assignment_end" ON "iam_role_assignment" ("tenant_id", "state", "valid_to");

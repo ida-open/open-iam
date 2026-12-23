@@ -293,40 +293,61 @@ class RecalculationRunner(
         prepared: RecalculationPreparation.Prepared,
     ): JobOutcome {
         val check = productiveRights.takeIf { prepared.relevant.isNotEmpty() }
-        val handle = check?.open(tx, current)
+        val handles = check?.open(tx, current)
         val stored = lockBasis(tx, current, prepared)
         if (stored?.version != prepared.objectVersion) throw changed()
         val update = prepared.changed
+        val held = if (stored == null) emptySet() else {
+            val unchanged = prepared.attributes.filterTo(mutableSetOf()) {
+                stored.properties[it] == (update ?: stored).properties[it]
+            }
+            productiveRights?.heldUnchanged(tx, current, stored, unchanged).orEmpty()
+        }
         if (stored == null || update == null) {
+            if (stored != null && prepared.attributes.isNotEmpty()) {
+                val causes = writer.writeBack.causes(tx, current, prepared.attributes - held, prepared.standInputs,
+                    prepared.standInputErrors)
+                writer.writeBack.confirm(tx, stored, causes)
+            }
             recordStand(tx, current, prepared)
             finish(tx, current)
+            if (stored != null && held.isNotEmpty()) {
+                writer.writeBack.auditRejectedWrite(tx, current, stored, held, ErrorCode.OWN_ADVANTAGE_REJECTED)
+            }
             return JobOutcome.COMPLETED
         }
-        val decision = check?.check(tx, current, checkNotNull(handle), stored, update, prepared)
-        if (decision?.reason != ErrorCode.POLICY_LIMIT_EXCEEDED) recordStand(tx, current, prepared)
-        if (decision != null) return writeCompared(tx, current, stored, prepared, decision)
-        writeWithoutGuard(tx, current, stored, prepared, update)
+        val decision = check?.check(tx, current, checkNotNull(handles), stored, update, prepared)
+        recordStand(tx, current, prepared)
+        if (decision != null) return writeCompared(tx, current, stored, prepared, decision, held)
+        writeWithoutGuard(tx, current, stored, prepared, update, held)
         return JobOutcome.COMPLETED
     }
 
+    /**
+     * Jeder Ausgang, der Werte schreibt, bestätigt oder zurückhält, hält die Aktivierungsfolge für jedes gerechnete
+     * Attribut fest, auch vor einer Wiederholung an der Grenze. `POLICY_UNAVAILABLE` hält keine fest.
+     */
     private fun recordStand(tx: Transaction, current: RecalculationJob, prepared: RecalculationPreparation.Prepared) {
         prepared.standSequence?.let { priority.record(tx, current, it, prepared.attributes) }
     }
 
     private fun writeWithoutGuard(
         tx: Transaction, current: RecalculationJob, stored: ObjectInstance,
-        prepared: RecalculationPreparation.Prepared, changed: ObjectInstance,
+        prepared: RecalculationPreparation.Prepared, changed: ObjectInstance, held: Set<String>,
     ) {
         if (prepared.relevant.isNotEmpty()) proof?.check(tx, current, stored, prepared)
-        val auditAttributes = if (proof == null) emptySet() else prepared.relevant
-        writer.writeBack.write(tx, current, stored, changed, auditAttributes, prepared.evaluations) {
+        val auditAttributes = (if (proof == null) emptySet() else prepared.relevant) + held
+        val causes = writer.writeBack.causes(tx, current, prepared.attributes - held, prepared.standInputs,
+            prepared.standInputErrors)
+        val reason = ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { held.isNotEmpty() }
+        writer.writeBack.write(tx, current, stored, changed, causes, auditAttributes, prepared.evaluations, reason) {
             finish(tx, current)
         }
     }
 
     private fun writeCompared(
         tx: Transaction, current: RecalculationJob, stored: ObjectInstance,
-        prepared: RecalculationPreparation.Prepared, decision: RecalculationRightCheck.Decision,
+        prepared: RecalculationPreparation.Prepared, decision: RecalculationRightCheck.Decision, held: Set<String>,
     ): JobOutcome {
         val retry = decision.reason == ErrorCode.POLICY_LIMIT_EXCEEDED
         val settle = {
@@ -337,12 +358,17 @@ class RecalculationRunner(
             }
         }
         val update = decision.changed
+        val causes = writer.writeBack.causes(tx, current, decision.written - held, prepared.standInputs,
+            prepared.standInputErrors) + decision.supplements
+        val reason = decision.reason ?: ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { held.isNotEmpty() }
+        val auditAttributes = prepared.relevant + held
         if (update == null) {
+            writer.writeBack.confirm(tx, stored, causes)
             settle()
-            decision.reason?.let { writer.writeBack.auditRejectedWrite(tx, current, stored, prepared.relevant, it) }
+            reason?.let { writer.writeBack.auditRejectedWrite(tx, current, stored, auditAttributes, it) }
         } else {
-            writer.writeBack.write(tx, current.copy(causes = decision.causes), stored, update, prepared.relevant,
-                prepared.evaluations, rejection = decision.reason, finish = settle)
+            writer.writeBack.write(tx, current.copy(causes = decision.causes), stored, update, causes,
+                auditAttributes, prepared.evaluations, rejection = reason, finish = settle)
         }
         return if (retry) JobOutcome.RETRY else JobOutcome.COMPLETED
     }

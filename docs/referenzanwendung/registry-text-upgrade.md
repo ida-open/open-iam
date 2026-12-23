@@ -108,6 +108,19 @@ vor der Umschaltung. Setzen Sie die JDBC-Adresse auf die wiederhergestellte Date
 die Worker der neuen Version. Bei einem gemeldeten Vorrangkonflikt bleibt die Startsperre bestehen.
 
 
+## Vermerke mit beitragenden Aufträgen
+
+Ein Vermerk führt neben seinen Eingaben die Aufträge, die zu ihm beitrugen. Halten Sie die Referenzanwendung mit allen
+Replikaten und Workern an und sichern Sie die Datenbank. Setzen Sie `OPENIAM_RECALCULATION_BLOCK_UPGRADE_JDBC_URL` auf
+die PostgreSQL-Datenbank und führen Sie `make recalculation-block-upgrade` aus. Der Einstieg leitet die neutrale
+Tabelle aus dem Adapter ab, lässt das gepinnte d-migrate die Spaltenergänzung erzeugen und installiert sie in einer
+Transaktion. Danach starten ausschließlich Replikate der neuen Version.
+
+Vorhandene Vermerke behalten jedes Feld und führen danach keinen Auftrag. Der nächste Auftrag, dessen Berechnung
+abgewiesen wird, trägt sich als neuer ein. Eine Wiederholung des Aufrufs, etwa nach einer verlorenen Bestätigung,
+meldet die vorhandene Spalte und ändert nichts. Die Referenzanwendung mit dem Schema `durchstich.sql` ergänzt die Spalte
+beim Anwenden dieser Datei.
+
 ## Upgrade der Versionsherkunft
 
 Die Herkunftsergänzung gehört vor die Initialisierung der Adapter mit dem neuen Versionsschreiber.
@@ -177,7 +190,22 @@ Wegwechsel, Rückwechsel und Folgeanlage einer Bestandsinstanz bleiben SQL-NULL;
 den Startschlüssel des Bestands und die Eindeutigkeit.
 Der resultierende Katalog
 entspricht dem Neuaufbau für Prozessinstanzen, Korrelationssperren, erwartete Ereignisse und
-die übrigen Tabellen des Vorschritts. Starten Sie die neue Anwendung nach bestätigtem Commit.
+die übrigen Tabellen des Vorschritts; die Tabellen der Kontoanlagen und der Provisionierungsaufträge bringt erst das
+[Paar der Kontoanlage](#kontoanlage-und-ausnehmungen-nachrüsten) auf den Stand des Neuaufbaus.
+Starten Sie die neue Anwendung nach bestätigtem Commit.
+
+### Kontoanlage und Ausnehmungen nachrüsten
+
+Führt Ihr Bestand noch keine Tabelle `iam_account_exemption`, ergänzen Sie sie bei angehaltener Anwendung zusammen mit
+den Spalten für die vom Ziel gelieferte Kennung und das ausstehende erste Aktivieren. Dabei wird die Zielvorgabe der
+Provisionierungsaufträge optional, weil das Löschen einer Identität sie entfernt. Das Paar führt vom
+[Ausgangsschema](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/account-creation-upgrade-before.yaml)
+zur aktuellen
+[Ressource der Provisionierung](../../iam/application/open-iam-provisioning/src/main/resources/META-INF/open-iam/schema/open-iam-provisioning.yaml).
+Erzeugen Sie das Vorwärtsskript wie oben und spielen Sie es in einer Transaktion ein. Bestehende Aufträge,
+Anlagenachweise und Zielpaare behalten ihre Werte, die neuen Spalten beginnen mit SQL-NULL; ein leeres ausstehendes
+Aktivieren gilt als nicht ausstehend. `make integration-test-blf-persistence-postgresql` belegt das und den Katalog der
+Neuinstallation.
 
 ### Folgeschlüssel der Folgeinstanzen
 
@@ -241,3 +269,33 @@ Halten Sie die Access-Schreiber und Replikate vor der Anwendung des erzeugten Sk
 den Plan an einer Kopie der Ausgangsdatenbank und wenden Sie das Skript in einer Transaktion an.
 Nach erfolgreichem Commit kann die neue Komposition die Access-Datenquellen binden.
 Die PostgreSQL-Integrationsprüfung beobachtet den Zugriff auf einen bereits vor der Ergänzung vorhandenen Satz.
+
+## Einrichtung der Urheberträger im Entwicklungsaltbestand
+
+Die Einrichtung der Urheberträger ist ein einmaliger Schemawechsel nach SPEC-402 Nr. 7 j). Halten Sie alle Schreiber
+und Bereitstellungsvorgänge der Installation an. Sichern Sie den ursprünglichen Stand. Eine frische Installation mit
+heutigem Schema legt die Urheberträger bei der Anlage der Objekte an.
+
+Legen Sie in `STAND_CAUSE_UPGRADE_DIR` die vollständigen neutralen Schemadateien des tatsächlich installierten
+Ausgangsstands (`source.yaml`) und des vorgesehenen Zielstands (`target.yaml`) ab. `layout.manifest` stammt aus der
+dokumentierten vollständigen Layoutinventur des Ausgangsstands, einschließlich fortbestehender historischer
+Tabellen. Die drei Tabellen der neutralen Ergänzung stehen im Zielstand. Die sonstigen Deklarationen sind identisch.
+
+Setzen Sie `OPENIAM_STAND_CAUSE_UPGRADE_REVISION`, `OPENIAM_STAND_CAUSE_SOURCE_JDBC_URL` und
+`OPENIAM_STAND_CAUSE_TARGET_JDBC_URL` für getrennte Prüfbestände auf dem jeweiligen Schemastand. Wählen Sie über
+`OPENIAM_STAND_CAUSE_UPGRADE_PROFILE` die gebundene Referenztypregistrierung (`legacy`, `registry` oder `modell`).
+`make stand-cause-upgrade-plan` erzeugt die neutrale Ergänzung mit dem Generator, prüft beide physischen Kataloge und
+bindet Revision, Snapshot, Layoutinventur, Schemadateien, Kataloge und DDL in `upgrade.properties`.
+
+Setzen Sie `OPENIAM_STAND_CAUSE_UPGRADE_JDBC_URL` für die angehaltene Ausgangsdatenbank. Führen Sie `make
+stand-cause-upgrade` mit derselben Planablage und demselben Einrichtungsprofil aus. Der Lauf erzeugt das neutrale DDL
+erneut und vergleicht es mit dem gebundenen Plan. Katalogprüfung, DDL, alle Einrichtungsstände und die Mandanten-
+Audits liegen in einer Installationstransaktion. Jeder Mandant mit einer neuen Objektkennzeichnung erhält ein
+`CAUSES_UNKNOWN`-Audit. Der bestätigte Abschluss ist ein installationsbezogener Datensatz. Der Lauf nennt die Zahl
+der neu kennzeichnenden Mandanten, bei programmgesteuerter Bindung eines Telemetrieports zählt
+`blf.causes.unknown` nach Commit je Mandant einmal.
+
+Beim Aufruf desselben gebundenen abgeschlossenen Upgrades entsteht keine weitere Einrichtung. Ein Ziellayout ohne
+passenden Abschlussbeleg und abweichende Kataloge erfordern die Klärung des
+Bereitstellungsstands vor dem Start der neuen Schreiber.
+Bei fehlender Commitbestätigung führen Sie denselben gebundenen Plan erneut unter Wartungsbedingungen aus.

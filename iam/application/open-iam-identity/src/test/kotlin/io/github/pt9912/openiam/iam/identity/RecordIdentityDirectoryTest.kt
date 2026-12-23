@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.identity
 
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.Record
@@ -42,7 +43,7 @@ class RecordIdentityDirectoryTest {
     private val tenant = TenantId("t-1")
     private val unitOfWork = MemoryUnitOfWork(MemoryDatabase())
     private val store = MemoryRecordStore(null, RecordDeclarations.load())
-    private val relations = MemoryRelationStore(null)
+    private val relations = MemoryRelationStore(null, declaredSourceTypes = mapOf("identity_responsible" to "identity"))
     private val directory = RecordIdentityDirectory(store, relations)
 
     init {
@@ -64,7 +65,7 @@ class RecordIdentityDirectoryTest {
     }
 
     private fun responsible(service: UUID, target: UUID, relationId: UUID = UUID.randomUUID()) = tx {
-        relations.insert(it, tenant, RelationInstance(tenant, relationId, "identity_responsible", service, target, 1))
+        relations.insert(it, tenant, RelationInstance(tenant, relationId, "identity_responsible", service, target, 1), fixtureOperationCauses)
     }
 
     private fun dueExit(id: UUID) = tx {

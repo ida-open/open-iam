@@ -9,8 +9,8 @@ import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
-import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.Correlation
+import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.ObjectMapping
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetRef
 import io.github.pt9912.openiam.iam.api.WriteDecision
+import io.github.pt9912.openiam.iam.testing.MatchComparison
 import io.github.pt9912.openiam.iam.testing.ProvisioningTargetContract
 import io.github.pt9912.openiam.iam.testing.ProvisioningTargetSubject
 import io.github.pt9912.openiam.iam.testing.TargetAction
@@ -67,7 +68,26 @@ class KeycloakIntegrationTest {
     }
 
     private fun connector(secret: String = umgebung.provisioningSecret, clientId: String = "openiam-provisioning") =
-        KeycloakTarget(SecretProvider { SecretValue.ClientCredentials(clientId, secret) }, ziel.anchors)
+        KeycloakTarget(SecretProvider {
+            ziel.credentials.incrementAndGet()
+            SecretValue.ClientCredentials(clientId, secret)
+        }, ziel.anchors)
+
+    /**
+     * Keycloak führt `username` in Kleinschreibung und jedem Benutzer; für `email` hat der Connector keine Regel. Das
+     * Ziel kennt keine zweite Regel.
+     */
+    private fun vergleich(): MatchComparison {
+        val bound = ref()
+        val email = bound.mapping.objects.map { it.copy(correlation = it.correlation.copy(target = "email")) }
+        return MatchComparison(
+            equal = listOf(TypedValue.Text("M-1") to TypedValue.Text("m-1")),
+            different = listOf(TypedValue.Text("m-1") to TypedValue.Text("m-2")),
+            invalid = TypedValue.Text(""),
+            unproven = bound.copy(mapping = bound.mapping.copy(objects = email)),
+            mandatory = true,
+        )
+    }
 
     /** Token und die drei Aufrufe des Selbsttests (SPEC-220 Nr. 9 f)) für [clientId], wie der Proxy sie sieht. */
     private fun selbsttest(clientId: String): List<String> {
@@ -171,17 +191,17 @@ class KeycloakIntegrationTest {
     }
 
     /**
-     * Der Testkit-Bericht umfasst TGT-CT-01 bis TGT-CT-06, TGT-CT-11, TGT-CT-12 und TGT-CT-14, eine Teilmenge des
-     * Katalogs TGT-CT-01 bis TGT-CT-15 (SPEC-450 Nr. 10). TGT-CT-11, TGT-CT-12 und TGT-CT-14 laufen jeweils mit einem
+     * Der Testkit-Bericht umfasst TGT-CT-01 bis TGT-CT-06, TGT-CT-11, TGT-CT-12, TGT-CT-14 und TGT-CT-16, eine
+     * Teilmenge des Katalogs TGT-CT-01 bis TGT-CT-17 (SPEC-450 Nr. 10). TGT-CT-11, TGT-CT-12 und TGT-CT-14 laufen jeweils mit einem
      * Teil des Katalogfalls (`teil`, SPEC-299 Nr. 2 c)).
-     * Grenze: TGT-CT-07 bis TGT-CT-10, TGT-CT-13, TGT-CT-15 und die übrigen Teile prüfen Operationen und Felder, die
+     * Grenze: TGT-CT-07 bis TGT-CT-10, TGT-CT-13, TGT-CT-15, TGT-CT-17 und die übrigen Teile prüfen Operationen und Felder, die
      * `ProvisioningTarget` nicht führt. Träger: die Zeile `wave-006-adapter` der Roadmap, für TGT-CT-07 slice-250, für
-     * TGT-CT-08 slice-247.
+     * TGT-CT-08 slice-247, für TGT-CT-17 slice-510.
      */
     @Test
     fun `die Vertragsfaelle von provisioning-target bestehen gegen Keycloak`() {
         val report = ProvisioningTargetContract.run("keycloak") {
-            ProvisioningTargetSubject(connector(), ziel, ref(), grantA = grantA, grantB = grantB, grantC = grantC,
+            ProvisioningTargetSubject(connector(), ziel, ref(), vergleich(), grantA = grantA, grantB = grantB, grantC = grantC,
                 foreign = foreign, uniqueMatchKey = true, targetDerivedReasonCode = true)
         }
         System.getProperty("openiam.integration.bericht")?.let { verzeichnis ->

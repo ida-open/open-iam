@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -45,7 +50,7 @@ class DezimallistenIntegrationTest {
         val stored = outputs(
             listOf("9", "10"), listOf(9L, 10L), listOf("0.00", "1000", "9007199254740992.01", "9007199254740992.02"),
         )
-        unit.execute(scope) { tx -> objects.insert(tx, tenant, ObjectInstance(tenant, id, TYPE, "", 1, stored)) }
+        unit.execute(scope) { tx -> objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, TYPE, "", 1, stored)) }
         assertVersions(id, listOf(stored))
         assertStoredJson(id)
 
@@ -66,6 +71,38 @@ class DezimallistenIntegrationTest {
                 unit.execute(scope) { tx -> objects.versions(tx, tenant, TYPE, id) }
             }
             assertEquals(live.message, historical.message)
+        }
+    }
+
+    /** @spec SPEC-441 Nr. 4 g) (2) · dieselbe numerische Liste in Postzustand und benannter Schreibmenge */
+    @Test
+    fun writesAValueEquivalentNamedDecimalListAndKeepsItsNeighbor() {
+        val id = UUID(0, 3)
+        val first = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        val second = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://example.invalid", "writer")))
+        val previous = ObjectInstance(tenant, id, TYPE, "", 1, outputs(listOf("text"), listOf(1), listOf("2.00")))
+        val next = previous.copy(version = 2, properties = previous.properties +
+            ("amounts" to ObjectValue.DecimalList(listOf(BigDecimal("1000.00"), BigDecimal("1.40")))))
+        val named = ObjectValue.DecimalList(listOf(BigDecimal("1E+3"), BigDecimal("1.4")))
+        val store = PostgresStandCauseStore(objects)
+        unit.execute(scope) { tx ->
+            objects.insert(tx, tenant, previous, causes = (previous.properties.keys + "\$id").associateWith { first })
+            assertTrue(objects.update(tx, tenant, next, 1, emptyMap(), mapOf("amounts" to named),
+                mapOf("amounts" to second)))
+        }
+        val later = next.copy(version = 3, properties = next.properties + mapOf(
+            "amounts" to ObjectValue.DecimalList(listOf(BigDecimal("1000.000"), BigDecimal("1.400"))),
+            "texts" to ObjectValue.TextList(listOf("edited")),
+        ))
+        unit.execute(scope) { tx ->
+            assertTrue(objects.update(tx, tenant, later, 2, emptyMap(), mapOf("texts" to later.properties["texts"]),
+                mapOf("texts" to first)))
+        }
+        assertVersions(id, listOf(previous.properties, next.properties, later.properties))
+        unit.execute(scope) { tx ->
+            val expected = CauseSet.of(first.origins + second.origins, first.actors + second.actors)
+            assertEquals(expected, store.read(tx, tenant, StandKey.Position(TYPE, id, "amounts")))
+            assertEquals(first, store.read(tx, tenant, StandKey.Position(TYPE, id, "texts")))
         }
     }
 

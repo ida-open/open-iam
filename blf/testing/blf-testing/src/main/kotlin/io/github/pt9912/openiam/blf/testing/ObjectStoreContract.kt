@@ -94,17 +94,17 @@ object ObjectStoreContract {
         val creation = listOf<(Transaction) -> Unit>(
             { tx ->
                 val forms = formsOf(contractForm(KEY_ONE, "a"), contractForm(KEY_TWO, "a"))
-                store.insert(tx, A, contractObjectWith(id, 1, "eins", "c1"), forms)
+                store.insertFixture(tx, A, contractObjectWith(id, 1, "eins", "c1"), forms)
             },
             { tx ->
                 val forms = formsOf(contractForm(KEY_ONE, "a"))
-                oracle(store.update(tx, A, contractObjectWith(id, 2, "zwei", "c1"), 1, forms)) {
+                oracle(store.updateFixture(tx, A, contractObjectWith(id, 2, "zwei", "c1"), 1, forms)) {
                     "update mit gültiger Version ist false"
                 }
             },
             { tx ->
                 val forms = formsOf(contractForm(KEY_ONE, "b"), contractForm(KEY_TWO, "b"))
-                oracle(store.update(tx, A, contractObjectWith(id, 3, "drei", "c1"), 2, forms)) {
+                oracle(store.updateFixture(tx, A, contractObjectWith(id, 3, "drei", "c1"), 2, forms)) {
                     "update mit gültiger Version ist false"
                 }
             },
@@ -151,7 +151,12 @@ object ObjectStoreContract {
         val entry = DeletionEntry(A, contractId(3), OLDEST)
         unitOfWork.inTenant(A) { tx -> store.recordDeletion(tx, A, entry) }
         oracle(pending(A) == listOf(entry)) { "festgeschriebenes recordDeletion ist nicht ausstehend" }
-        unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx -> store.confirmArchived(tx, A, entry) }
+        oracle(pendingCount(A) == 1L) { "festgeschriebener Rückstand" }
+        unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
+            store.confirmArchived(tx, A, entry)
+            oracle(store.countPendingDeletions(tx, A) == 0L) { "Bestätigung im eigenen Transaktionsbestand" }
+        }
+        oracle(pendingCount(A) == 1L) { "Abbruch erhält Rückstand" }
         oracle(pending(A) == listOf(entry)) { "abgebrochenes confirmArchived entfernte den ausstehenden Eintrag" }
         insert(A, other, "bleibt")
         unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
@@ -159,7 +164,9 @@ object ObjectStoreContract {
         }
         oracle(find(A, other) != null && pending(A) == listOf(entry)) { "abgebrochenes eraseTenant wirkte" }
         unitOfWork.inTenant(A) { tx -> store.confirmArchived(tx, A, entry) }
-        oracle(pending(A).isEmpty()) { "confirmArchived festgeschrieben ließ den Eintrag ausstehend" }
+        oracle(pending(A).isEmpty() && pendingCount(A) == 0L) {
+            "confirmArchived festgeschrieben ließ den Eintrag ausstehend"
+        }
     }
 
     /**
@@ -184,7 +191,7 @@ object ObjectStoreContract {
 
     private fun ObjectStoreSubject.staleVersionsChangeNothing(first: UUID) {
         unitOfWork.inTenant(A) { tx ->
-            oracle(!store.update(tx, A, contractObjectWith(first, 2, "neu", "c-10"), 5)) {
+            oracle(!store.updateFixture(tx, A, contractObjectWith(first, 2, "neu", "c-10"), 5)) {
                 "update mit veralteter Version ist true"
             }
             oracle(!store.delete(tx, A, STORE_OBJECT_TYPE, first, 5)) { "delete mit veralteter Version ist true" }
@@ -199,7 +206,7 @@ object ObjectStoreContract {
 
     private fun ObjectStoreSubject.olderVersionsChangeNothing(first: UUID) {
         unitOfWork.inTenant(A) { tx ->
-            oracle(!store.update(tx, A, contractObjectWith(first, 3, "neu", "c-10"), 1)) {
+            oracle(!store.updateFixture(tx, A, contractObjectWith(first, 3, "neu", "c-10"), 1)) {
                 "update mit einer Version unter der gespeicherten ist true"
             }
             oracle(!store.delete(tx, A, STORE_OBJECT_TYPE, first, 1)) {
@@ -218,22 +225,22 @@ object ObjectStoreContract {
             }
         val formX = formsOf(contractForm(KEY_ONE, "x"))
         unique("insert mit doppeltem Wert", CODE_ATTRIBUTE) { tx ->
-            store.insert(tx, A, contractObjectWith(third, 1, "drittes", "c-10"))
+            store.insertFixture(tx, A, contractObjectWith(third, 1, "drittes", "c-10"))
         }
         unique("update auf einen doppelten Wert", CODE_ATTRIBUTE) { tx ->
-            store.update(tx, A, contractObjectWith(second, 2, "zweites", "c-10"), 1)
+            store.updateFixture(tx, A, contractObjectWith(second, 2, "zweites", "c-10"), 1)
         }
         unique("insert mit doppelter Form", FORM_ATTRIBUTE) { tx ->
-            store.insert(tx, A, contractObjectWith(third, 1, "drittes", "c-12"), formX)
+            store.insertFixture(tx, A, contractObjectWith(third, 1, "drittes", "c-12"), formX)
         }
         unique("update auf eine doppelte Form", FORM_ATTRIBUTE) { tx ->
-            store.update(tx, A, contractObjectWith(second, 2, "zweites", "c-11"), 1, formX)
+            store.updateFixture(tx, A, contractObjectWith(second, 2, "zweites", "c-11"), 1, formX)
         }
         oracle(find(A, third) == null && find(A, second) == contractObjectWith(second, 1, "zweites", "c-11")) {
             "eine verletzte Eindeutigkeit ließ einen Schreibvorgang stehen"
         }
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.update(tx, A, contractObjectWith(first, 2, "erstes", "c-10"), 1, formX)) {
+            oracle(store.updateFixture(tx, A, contractObjectWith(first, 2, "erstes", "c-10"), 1, formX)) {
                 "update mit dem eigenen Wert und der eigenen Form ist false"
             }
         }
@@ -241,14 +248,14 @@ object ObjectStoreContract {
 
     private fun ObjectStoreSubject.referencedObjectsStay(first: UUID, second: UUID, third: UUID) {
         val link = RelationInstance(A, contractId(13), RELATION_MANY, first, second, 1)
-        unitOfWork.inTenant(A) { tx -> relations.insert(tx, A, link) }
+        unitOfWork.inTenant(A) { tx -> relations.insert(tx, A, link, fixtureOperationCauses) }
         rejectsDeleteWithRelation(second, 1, "eingehend")
         rejectsDeleteWithRelation(first, 2, "ausgehend")
         oracle(unitOfWork.read(A) { tx -> relations.find(tx, A, RELATION_MANY, link.relationId) } == link) {
             "ein abgewiesenes delete entfernte die Relation"
         }
         unitOfWork.inTenant(A) { tx ->
-            oracle(relations.delete(tx, A, RELATION_MANY, link.relationId, 1)) { "delete der Relation ist false" }
+            oracle(relations.delete(tx, A, RELATION_MANY, link.relationId, 1, fixtureOperationCauses)) { "delete der Relation ist false" }
         }
         unitOfWork.inTenant(A) { tx ->
             oracle(store.delete(tx, A, STORE_OBJECT_TYPE, first, 2)) { "delete mit gültiger Version ist false" }
@@ -257,7 +264,7 @@ object ObjectStoreContract {
         oracle(byForm(A, contractForm(KEY_ONE, "x").form).isEmpty()) { "delete ließ die Gleichheitsform stehen" }
         oracle(find(A, second) != null) { "delete entfernte ein anderes Objekt" }
         unitOfWork.inTenant(A) { tx ->
-            store.insert(tx, A, contractObjectWith(third, 1, "drittes", "c-10"), formsOf(contractForm(KEY_ONE, "x")))
+            store.insertFixture(tx, A, contractObjectWith(third, 1, "drittes", "c-10"), formsOf(contractForm(KEY_ONE, "x")))
         }
         oracle(byForm(A, contractForm(KEY_ONE, "x").form) == entries(third)) {
             "nach delete ist der Wert oder die Form nicht wieder frei für ein anderes Objekt"
@@ -286,12 +293,12 @@ object ObjectStoreContract {
             "typeOf" to { tx -> store.typeOf(tx, t, id) },
             "find" to { tx -> store.find(tx, t, STORE_OBJECT_TYPE, id, false) },
             "insert" to { tx ->
-                store.insert(
+                store.insertFixture(
                     tx, t, contractObjectWith(fresh, 1, "neu", tenantId = t), formsOf(contractForm(KEY_ONE, "n")),
                 )
             },
             "update" to { tx ->
-                store.update(
+                store.updateFixture(
                     tx, t, contractObjectWith(fresh, 2, "neu", tenantId = t), 1, formsOf(contractForm(KEY_ONE, "m")),
                 )
             },
@@ -309,6 +316,7 @@ object ObjectStoreContract {
             "removeForms" to { tx -> store.removeForms(tx, t, STORE_OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, 1) },
             "recordDeletion" to { tx -> store.recordDeletion(tx, t, entry) },
             "pendingDeletions" to { tx -> store.pendingDeletions(tx, t, 1) },
+            "countPendingDeletions" to { tx -> store.countPendingDeletions(tx, t) },
             "confirmArchived" to { tx -> store.confirmArchived(tx, t, entry) },
             "eraseTenant" to { tx -> store.eraseTenant(tx, t, 1) },
         )
@@ -334,7 +342,7 @@ object ObjectStoreContract {
         for ((name, call) in operations(B, ownB, contractId(63))) {
             expectScopeViolation("$name mit B in TENANT(A)", listOf(B.value)) {
                 unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
-                    store.insert(tx, A, contractObjectWith(marker, 1, "marker"))
+                    store.insertFixture(tx, A, contractObjectWith(marker, 1, "marker"))
                     call(tx)
                 }
             }
@@ -378,15 +386,15 @@ object ObjectStoreContract {
         val inA = unsigned(listOf(shared, contractId(20), contractId(21), contractId(22), highId(1)))
         inA.forEach { insert(A, it, "aus A") }
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.update(tx, A, contractObjectWith(shared, 2, "aus A, neu"), 1)) {
+            oracle(store.updateFixture(tx, A, contractObjectWith(shared, 2, "aus A, neu"), 1)) {
                 "update mit gültiger Version"
             }
         }
         unitOfWork.inTenant(B) { tx ->
-            store.insert(tx, B, contractObjectWith(shared, 7, "aus B", tenantId = B))
-            store.insert(tx, B, contractObjectWith(onlyB, 1, "nur B", tenantId = B))
-            store.insert(tx, B, contractObjectWith(contractId(23), 1, "nur B", tenantId = B))
-            store.insert(tx, B, contractObjectWith(highId(2), 1, "nur B", tenantId = B))
+            store.insertFixture(tx, B, contractObjectWith(shared, 7, "aus B", tenantId = B))
+            store.insertFixture(tx, B, contractObjectWith(onlyB, 1, "nur B", tenantId = B))
+            store.insertFixture(tx, B, contractObjectWith(contractId(23), 1, "nur B", tenantId = B))
+            store.insertFixture(tx, B, contractObjectWith(highId(2), 1, "nur B", tenantId = B))
         }
         oracle(find(A, shared) == contractObjectWith(shared, 2, "aus A, neu")) {
             "unter A erscheint nicht der Stand von A"

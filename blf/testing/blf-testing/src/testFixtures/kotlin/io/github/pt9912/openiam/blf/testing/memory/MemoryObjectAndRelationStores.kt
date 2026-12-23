@@ -1,5 +1,11 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectValues
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -19,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.testing.CODE_ATTRIBUTE
 import io.github.pt9912.openiam.blf.testing.FORM_ATTRIBUTE
@@ -38,10 +45,14 @@ internal data class FormsKey(val typeId: String, val objectId: UUID, val attribu
 /**
  * `ObjectStore` im Speicher. `CODE_ATTRIBUTE` ist `@Unique` als Wert der Spalte, `FORM_ATTRIBUTE` über seine
  * Gleichheitsformen (SPEC-441 Nr. 4 a), c)); `OBJECT_REFERENCED` meldet ein Objekt mit eingehender Relation.
- * `eraseTenant` zählt Objekte samt Historie und Formen.
+ * `eraseTenant` zählt Objekte samt Historie und Formen. [tokenizedAttributes] nennt die Attribute mit `TOKENIZED`,
+ * deren Spalte `pageByValue` mit Formen durchsucht.
  */
-class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<String>? = null) :
-    ObjectStore, ObjectVersionProvenanceStore by MemoryVersionProvenance {
+class MemoryObjectStore(
+    private val defect: Defect?, val registeredTypes: Set<String>? = null,
+    private val standCauses: MemoryStandCauseStore = MemoryStandCauseStore(),
+    private val tokenizedAttributes: Set<String> = emptySet(),
+) : ObjectStore, ObjectVersionProvenanceStore by MemoryVersionProvenance {
     private fun key(tenantId: TenantId, typeId: String, objectId: UUID) =
         Key("object", tenantId.value, ObjectKey(typeId, objectId))
 
@@ -110,9 +121,26 @@ class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<St
         tenantId: TenantId,
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
+        causes: StandCauses,
     ) {
         check(tx, tenantId)
         checkInstance(tenantId, instance)
+        requireStoredObjectValues(instance.properties.values)
+        require(causes.keys == instance.properties.keys + "\$id") { "Abweichende Urheberzuordnung der Objektanlage" }
+        insertStored(tx, tenantId, instance, equalityForms)
+        standCauses.initialize(tx, tenantId, instance, causes)
+    }
+
+    /** Der historische Einrichtungs-Testbestand stammt aus dem Layout vor Einführung der Urheberträger. */
+    internal fun insertLegacyFixture(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) {
+        check(tx, tenantId)
+        checkInstance(tenantId, instance)
+        insertStored(tx, tenantId, instance, emptyMap())
+    }
+
+    private fun insertStored(
+        tx: Transaction, tenantId: TenantId, instance: ObjectInstance, equalityForms: Map<String, List<EqualityForm>>,
+    ) {
         val key = key(tenantId, instance.typeId, instance.id)
         tx.memory().lock(key, LockMode.EXCLUSIVE)
         if (tx.memory().get(key) != null) {
@@ -130,25 +158,32 @@ class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<St
         instance: ObjectInstance,
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
+        writtenProperties: Map<String, ObjectValue?>,
+        causes: StandCauses,
     ): Boolean {
         check(tx, tenantId)
         checkInstance(tenantId, instance)
+        requireStoredObjectWrite(instance, writtenProperties, causes)
         val (key, _) = lookup(
             tx.memory(), tenantId, instance.typeId, instance.id, defect == Defect.IGNORES_TENANT_WRITE,
         )
         tx.memory().lock(key, LockMode.EXCLUSIVE)
         val stored = tx.memory().get(key) as ObjectInstance? ?: return false
         if (stored.version != expectedVersion && defect != Defect.STALE_VERSION_ACCEPTED) return false
-        if (defect != Defect.UNIQUE_NOT_ENFORCED_ON_UPDATE) requireUnique(tx, tenantId, instance, equalityForms)
-        tx.memory().put(key, instance)
+        val next = storedObjectAfterWrite(stored, instance, writtenProperties)
+        if (defect != Defect.UNIQUE_NOT_ENFORCED_ON_UPDATE) requireUnique(tx, tenantId, next, equalityForms)
+        tx.memory().put(key, next)
         if (defect == Defect.HISTORY_KEEPS_LATEST_ONLY) {
             versionsOf(tx, key.tenant, instance.typeId, instance.id).forEach { tx.memory().remove(it.first) }
         }
-        if (defect != Defect.HISTORY_NOT_WRITTEN_ON_UPDATE) writeVersion(tx, key.tenant, instance)
+        if (defect != Defect.HISTORY_NOT_WRITTEN_ON_UPDATE) writeVersion(tx, key.tenant, next)
         if (defect == Defect.FORMS_CLEARED_BY_UNMENTIONED) {
             formsOf(tx, key.tenant, instance.typeId, instance.id).forEach { tx.memory().remove(it.first) }
         }
-        writeForms(tx, key.tenant, instance, equalityForms, replace = defect != Defect.FORMS_KEEP_OLD)
+        writeForms(tx, key.tenant, next, equalityForms, replace = defect != Defect.FORMS_KEEP_OLD)
+        causes.toSortedMap().forEach { (attribute, origin) ->
+            standCauses.unite(tx, tenantId, StandKey.Position(next.typeId, next.id, attribute), origin)
+        }
         return true
     }
 
@@ -169,6 +204,7 @@ class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<St
         }
         if (defect == Defect.DELETE_NOTHING) return true
         tx.memory().remove(key)
+        standCauses.removeObject(tx, tenantId, typeId, objectId)
         if (defect != Defect.DELETE_KEEPS_HISTORY) {
             versionsOf(tx, key.tenant, typeId, objectId).forEach { tx.memory().remove(it.first) }
         }
@@ -210,6 +246,7 @@ class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<St
         limit: Int,
     ): List<ObjectEntry> {
         check(tx, tenantId)
+        if (defect != Defect.PAGE_BY_VALUE_UNFIT_VALUE_EMPTY) requireSearchValues(attributeId, match, values)
         val ignoreTenant = defect == Defect.IGNORES_TENANT_SELECTION
         val inForms = when (match) {
             ValueMatch.FORM_TABLE -> defect != Defect.FORM_TABLE_SEARCHES_COLUMN
@@ -245,6 +282,14 @@ class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<St
         return paged(distinct, after, limit, Defect.PAGE_BY_VALUE_IGNORES_AFTER)
     }
 
+    private fun requireSearchValues(attributeId: String, match: ValueMatch, values: List<ObjectValue>) {
+        require(UndeterminedValue !in values) { "Suchwert ist unbestimmt" }
+        require(match == ValueMatch.FORM_TABLE ||
+            values.all { (it is PseudonymizedValue) == (attributeId in tokenizedAttributes) }) {
+            "Suchwert hat nicht die Speicherform des Attributs"
+        }
+    }
+
     override fun removeForms(
         tx: Transaction,
         tenantId: TenantId,
@@ -254,6 +299,7 @@ class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<St
         limit: Int,
     ): Int {
         check(tx, tenantId)
+        require(limit > 0) { "limit muss positiv sein" }
         val ignoreTenant = defect == Defect.IGNORES_TENANT_WRITE
         var removed = 0
         val budget = if (defect == Defect.REMOVE_FORMS_IGNORES_LIMIT) Int.MAX_VALUE else limit
@@ -303,6 +349,11 @@ class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<St
         return if (defect == Defect.PENDING_IGNORES_LIMIT) ordered else ordered.take(limit)
     }
 
+    override fun countPendingDeletions(tx: Transaction, tenantId: TenantId): Long {
+        check(tx, tenantId)
+        return tx.memory().entries("deletion-pending").keys.count { it.tenant == tenantId.value }.toLong()
+    }
+
     override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
         check(tx, tenantId)
         checkEntry(tenantId, entry)
@@ -318,6 +369,7 @@ class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<St
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
         check(tx, tenantId)
+        require(limit > 0) { "limit muss positiv sein" }
         val own = objectsOf(tx, tenantId, defect == Defect.IGNORES_TENANT_WRITE).keys
         val doomed = if (defect == Defect.ERASE_IGNORES_LIMIT) own else own.take(limit)
         var versionRows = 0
@@ -326,6 +378,7 @@ class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<St
             tx.memory().lock(key, LockMode.EXCLUSIVE)
             val erased = key.id as ObjectKey
             tx.memory().remove(key)
+            standCauses.removeObject(tx, tenantId, erased.typeId, erased.objectId)
             val versions = versionsOf(tx, key.tenant, erased.typeId, erased.objectId)
             versionRows += versions.size
             if (defect != Defect.ERASE_KEEPS_HISTORY) versions.forEach { tx.memory().remove(it.first) }
@@ -461,7 +514,11 @@ private class RelationShape(val sourceType: String, val targetType: String, val 
  * `RELATION_SINGLE` (`max` 1) verbinden Objekte von `STORE_OBJECT_TYPE`; für sie prüft `insert` das Ziel im Mandanten
  * (SPEC-441 Nr. 4 c)), jede andere Art ohne Deklaration prüft es nicht.
  */
-class MemoryRelationStore(private val defect: Defect?, registeredRelations: Set<String>? = null) : RelationStore {
+class MemoryRelationStore(
+    private val defect: Defect?, registeredRelations: Set<String>? = null,
+    private val declaredSourceTypes: Map<String, String> = emptyMap(),
+) : RelationStore {
+    private val standCauses = MemoryStandCauseStore()
     private val shapes = mapOf(
         RELATION_MANY to RelationShape(STORE_OBJECT_TYPE, STORE_OBJECT_TYPE, single = false),
         RELATION_SINGLE to RelationShape(STORE_OBJECT_TYPE, STORE_OBJECT_TYPE, single = true),
@@ -531,7 +588,7 @@ class MemoryRelationStore(private val defect: Defect?, registeredRelations: Set<
             }
     }
 
-    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) {
         check(tx, tenantId)
         if (defect != Defect.ARGUMENT_TENANT_IGNORED && relation.tenantId != tenantId) throw ScopeViolation()
         val shape = shapes[relation.relationTypeId]
@@ -552,6 +609,15 @@ class MemoryRelationStore(private val defect: Defect?, registeredRelations: Set<
             )
         }
         tx.memory().put(own, relation)
+        standCauses.unite(tx, tenantId, edge(tx, tenantId, relation), causes)
+    }
+
+    private fun edge(tx: Transaction, tenantId: TenantId, relation: RelationInstance): StandKey.Edges {
+        val typeId = shapes[relation.relationTypeId]?.sourceType ?: declaredSourceTypes[relation.relationTypeId]
+            ?: tx.memory().entries("object").values.map { it as ObjectInstance }
+                .singleOrNull { it.tenantId == tenantId && it.id == relation.sourceId }?.typeId
+        return StandKey.Edges(checkNotNull(typeId) { "Typ der Relationsquelle fehlt im Testaufbau" },
+            relation.sourceId, relation.relationTypeId)
     }
 
     private fun requireBothEnds(tx: Transaction, tenantId: TenantId, shape: RelationShape, relation: RelationInstance) {
@@ -577,6 +643,7 @@ class MemoryRelationStore(private val defect: Defect?, registeredRelations: Set<
         relationTypeId: String,
         relationId: UUID,
         expectedVersion: Long,
+        causes: CauseSet,
     ): Boolean {
         check(tx, tenantId)
         val own = key(tenantId, relationId)
@@ -585,6 +652,7 @@ class MemoryRelationStore(private val defect: Defect?, registeredRelations: Set<
         val stored = tx.memory().get(key) as RelationInstance? ?: return false
         if (stored.version != expectedVersion && defect != Defect.STALE_VERSION_ACCEPTED) return false
         tx.memory().remove(key)
+        standCauses.unite(tx, tenantId, edge(tx, tenantId, stored), causes)
         return true
     }
 
@@ -624,6 +692,7 @@ class MemoryRelationStore(private val defect: Defect?, registeredRelations: Set<
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
         check(tx, tenantId)
+        require(limit > 0) { "limit muss positiv sein" }
         val own = tx.memory().entries("relation")
             .filterKeys { defect == Defect.IGNORES_TENANT_WRITE || it.tenant == tenantId.value }.keys
         val doomed = if (defect == Defect.ERASE_IGNORES_LIMIT) own else own.take(limit)

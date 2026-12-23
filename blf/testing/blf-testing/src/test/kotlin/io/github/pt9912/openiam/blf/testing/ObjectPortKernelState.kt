@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandRecord
 import io.github.pt9912.openiam.blf.api.DeletionEntry
@@ -42,7 +43,7 @@ internal class ObjectPortKernelState(private val database: MemoryDatabase, priva
     val outbox: List<ObservedEvent>
         get() = database.committedEntries("outbox").keys.mapNotNull { it.tenant }.distinct()
             .flatMap { tenant -> outboxRows.entries(TenantId(tenant)) }.map {
-                ObservedEvent(it.eventId, it.aggregateId, it.key, it.type, it.body.decodeToString(), it.messageDigest)
+                ObservedEvent(it.eventId, it.aggregateId, it.key, it.type, it.body.decodeToString(), it.messageDigest, it.causes)
             }
 
     private inline fun <reified T> committed(kind: String): List<T> =
@@ -69,6 +70,7 @@ internal class ObjectPortKernelState(private val database: MemoryDatabase, priva
         val type: String,
         val body: String,
         val messageDigest: String,
+        val causes: CauseSet,
     )
 }
 

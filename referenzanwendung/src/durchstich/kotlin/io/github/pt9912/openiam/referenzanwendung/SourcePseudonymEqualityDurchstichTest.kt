@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
@@ -198,13 +199,14 @@ class SourcePseudonymEqualityDurchstichTest {
             )))
             records.insert(tx, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to TypedValue.Text("UTC"))))
             val snapshot = checkNotNull(registry.snapshot(TYPE))
-            store.insert(tx, tenant, ObjectInstance(tenant, identity, TYPE, snapshot.version, 1, fields), mapOf(
+            store.insertFixture(tx, tenant, ObjectInstance(tenant, identity, TYPE, snapshot.version, 1, fields), mapOf(
                 DETERMINISTIC to listOf(EqualityForm(keys.previousId, prior.form)),
                 FREE to listOf(EqualityForm(keys.previousId, free.form)),
             ))
             val attribute = AttributeContext(tenant, TYPE, TOKENIZED)
             app.pseudonymVault.insert(tx, tenant, VaultEntry(attribute, token,
                 listOf(VaultLookup(keys.previousId, keys.lookup(TOKENIZED, CLEAR_NFC))), "seed-seal", ByteArray(32), 1))
+            insertActiveLifecycle(tx, tenant, identity, now)
             bindSource(tx)
         }
     }
@@ -225,7 +227,7 @@ class SourcePseudonymEqualityDurchstichTest {
         records.insert(tx, tenant, "iam_source_link", Record(mapOf(
             "source_id" to source, "link_id" to RecordValue.Uuid(UUID(0, 21)),
             "identity_id" to RecordValue.Uuid(identity), "key_id" to TypedValue.Text("active"),
-            "correlation_mac" to TypedValue.Text("0".repeat(64)), "version" to initial,
+            "correlation_mac" to TypedValue.Text("0".repeat(43)), "version" to initial,
         )))
     }
 

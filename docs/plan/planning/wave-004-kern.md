@@ -72,7 +72,7 @@ vergessen wird.
 | Slice | Titel | Bezug |
 |---|---|---|
 | [slice-057](done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Instanzgrundlage für die Entscheidung auf dem Stand des Ereignisses | SPEC-124, SPEC-454 |
-| [slice-061](in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) | Urheber über Relationspfade und andere Auslöser: Träger und Einrichtung | SPEC-402, SPEC-459 |
+| [slice-061](done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) | Urheber über Relationspfade und andere Auslöser: Träger und Einrichtung | SPEC-402, SPEC-459 |
 | [slice-062](done/slice-062-pruefungen-von-kern-und-regelpaket.md) | Prüfungen von Kern und Regelpaket | SPEC-460, SPEC-486 |
 | [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy im Referenzweg | SPEC-382, SPEC-384 |
 | [slice-153](done/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) | Prüfwert und Szenarien der Prozess- und Messaging-Ports | SPEC-429, SPEC-454 |
@@ -117,7 +117,7 @@ vergessen wird.
 | [slice-312](open/slice-312-produktive-prozessausdruecke-anbinden.md) | Produktive Prozessausdrücke | SPEC-457, SPEC-460, SPEC-462 |
 | [slice-313](done/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md) | Rückkehrbereiche bei der Paketzulassung | SPEC-401, SPEC-462 |
 | [slice-314](done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) | Gleichheitsformen geführter Identity-Werte | SPEC-236, SPEC-356 |
-| [slice-315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) | Aktive Archivwiederanwendung vor Freigabe | SPEC-125, SPEC-362, SPEC-411, SPEC-428 |
+| [slice-315](done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) | Aktive Archivwiederanwendung vor Freigabe | SPEC-125, SPEC-362, SPEC-411, SPEC-428 |
 | [slice-316](open/slice-316-explizite-archivabschaltung-anbinden.md) | Explizite Archivabschaltung und Wiederanschluss | SPEC-352, SPEC-411, SPEC-428 |
 | [slice-317](in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | Pseudonymisierte Objektwerte schreiben | SPEC-235, SPEC-236, SPEC-240, SPEC-440 |
 | [slice-318](done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) | Schlüsselbestand und Siegelzeile | SPEC-236, SPEC-237 |
@@ -174,15 +174,36 @@ vergessen wird.
 | [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) | Einzelschreiber, Angebotslage und Verknüpfungslage bauen | SPEC-402, SPEC-424, SPEC-082, [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Bestätigung von Ständen mit unbekannten Urhebern bauen | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) | Schutzlage und Angebotslage beim Löschprotokoll bauen | SPEC-402, SPEC-365, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 und 2 |
+| [slice-602](open/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) | Ziel nur mit handelndem Principal entfernen | SPEC-357, SPEC-368, [ADR-0161](../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) |
 | [slice-564](done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) | Modulverzeichnis und Bindung beim Löschprotokoll bauen | SPEC-428, SPEC-446, SPEC-301, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7 |
 | [slice-560](done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) | Schreibbindung und Voraussetzungen für das Austragen festlegen | SPEC-428 Nr. 8 b), [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 7 |
 | [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | Schreibbindung und Austragung von Modulen bauen | SPEC-428, SPEC-441, SPEC-299 und PERS-CT-30 |
-| [slice-566](open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | Urheber über Relationspfade im Prozessschritt lesen | SPEC-402, SPEC-465, SPEC-462 |
+| [slice-566](done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | Urheber über Relationspfade im Prozessschritt lesen | SPEC-402, SPEC-465, SPEC-462 |
 | [slice-567](open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) | Fehlerbehandlung der Worker nach `java.lang.Error` | SPEC-486, SPEC-531, SPEC-382 |
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
 | [slice-570](done/slice-570-abweichungen-von-blf-security-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von `blf-security` angleichen | SPEC-440, SPEC-382, SPEC-314, SPEC-222, SPEC-128 |
-| [slice-571](open/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von Persistenz und Archiv angleichen | SPEC-441, SPEC-470, SPEC-446, SPEC-445 |
+| [slice-571](done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von Persistenz und Archiv angleichen | SPEC-441, SPEC-470, SPEC-446, SPEC-445 |
+| [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | Neuberechnung mit unbekannten Urhebern gegen jede Identität prüfen | SPEC-386, SPEC-402, [ADR-0158](../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 |
+| [slice-614](in-progress/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) | Unzulässige Verwendung pseudonymisierter Attribute in Regeln und Prozessen abweisen | SPEC-238, SPEC-186, SPEC-460 |
+| [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | Pseudonymisierte Attribute in Regeln über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-235, SPEC-460 |
+| [slice-630](open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) | Gleichheitsformen je Wert speichern und entfernen | SPEC-235, SPEC-256, SPEC-441 |
+| [slice-631](open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) | Gleichheitsformen je Wert über die Lesesicht lesen | SPEC-388, SPEC-238 |
+| [slice-632](open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) | Bestand in die Formtabelle der Werte übernehmen | SPEC-256 |
+| [slice-633](open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) | Prozessschritt bei Ausfall der Schlüsselverwaltung ohne Versuch wiederholen | SPEC-124, SPEC-382, SPEC-684 |
+| [slice-634](open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) | Quelle der Gleichheitsformen beim Start verlangen, Aufruf von `keys` abweisen | SPEC-388, SPEC-235, SPEC-082 |
+| [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | Pseudonymisierte Werte im Prozessschritt vergleichen | SPEC-238, SPEC-401, SPEC-457 |
+| [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
+| [slice-617](open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) | Ergebnis eigener Schreibungen auf O an der Instanz festhalten | SPEC-124, SPEC-401 |
+| [slice-638](in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) | Tresoreintrag für eine Änderung gesperrt lesen | SPEC-236, SPEC-500 |
+| [slice-639](open/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) | Gemeinsamer Lesestand beider Kandidaten eines Prozessschritts | SPEC-457 |
+| [slice-640](open/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) | Ergebnisliste der Ereignisgrundlage an der Instanz speichern | SPEC-124, SPEC-454 |
+| [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
+| [slice-642](open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) | Neuberechnung vor der Standwahl abwarten | SPEC-401, SPEC-124 |
+| [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) | Szenarien zu nicht verwendeten Ständen früherer Schritte | SPEC-057 |
+| [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
+| [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) | Regel-Szenarien zu fehlenden Werten und Validierungen | SPEC-466 |
+| [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -218,7 +239,7 @@ vergessen wird.
   [slice-545](done/slice-545-eigenaenderungen-mit-positionsbelegen.md).
 - [Slice 314](done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) liefert die
   Gleichheitsbindung für den Quellschutz in Slice 301 und die Laufzeitsuche in Slice 304.
-  [Slice 315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) benötigt die Pflichtbindung aus
+  [Slice 315](done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) benötigt die Pflichtbindung aus
   Slice 301 und den Zuweisungspfad aus Slice 300. Welle 004 schließt mit aktiver Archivwiederanwendung.
   [Slice 316](open/slice-316-explizite-archivabschaltung-anbinden.md) ergänzt die ausdrückliche Betriebsoption.
 - [Slice 319](done/slice-319-portable-neuberechnungsbasis-speichern.md) trägt den Ausgangswert des
@@ -302,8 +323,8 @@ vergessen wird.
   `attributes` entfallen nach Umstellung der letzten Aufrufer; der Mapper zwischen Typ und `properties` mit mehreren
   Sichten je Typ (`SPEC-253` Nr. 5 und Nr. 9), Trigger: Start des Slice, der die Anwendungsfälle der Objekte auf die
   Typregistratur stützt; die Prüfung der verlangten Typen je IAM-Modul in der Initialisierung (`SPEC-253` Nr. 11,
-  `SPEC-428` Nr. 3 b), `TYPE_REGISTRATION_INVALID` mit `typeId` in `parameter` ), Trigger: Start des Slice, der
-  `FrameworkLifecycle` in `blf-engine` baut.
+  `SPEC-428` Nr. 3 b), `TYPE_REGISTRATION_INVALID` mit `typeId` in `parameter` ), Träger:
+  [slice-611](open/slice-611-verlangte-typen-der-iam-module-beim-start-pruefen.md).
 - Die Fehlerform der Referenzinitialisierung bleibt aus dem Nachweis in §3 und §7 von
   [slice-351](done/wave-011-testabdeckung/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) offen. Der
   Aufruf
@@ -343,7 +364,8 @@ vergessen wird.
 - am produktiven Anschluss von `UndeterminedValuePort` Initialisierung, weitere Mandantenzustände und unabhängige
   Policy-Leserechte an Objekt und Attribut belegen. In `E2E-054` beim Bestätigungspfad
   `CALCULATION_CONFIRMATION.actor` mit `issuer` und `principalId` des bestätigenden Principals prüfen (`slice-243`,
-  `SPEC-403` Nr. 4 und `SPEC-123` ).
+  `SPEC-403` Nr. 4 und `SPEC-123` ). Träger dieser und der vorigen Bedingung ist
+  [slice-583](open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) (`wave-014-nachtraege-am-kern`).
 - am produktiven Anschluss von `AllowlistPort` und `OperatorBindingPort` Initialisierung und Registrierung,
   Aktivierungen nach Schreibfehler, wirksame Quellen- und Zielläufe nach Änderung und konkurrierende Übernahme mit
   Versionsschutz belegen (`slice-198`, `SPEC-336`, `SPEC-357` ).
@@ -406,16 +428,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   `wave-005-iam`.
 - Die Bau-Träger der Urheber-Entscheidungen aus
   [slice-558](done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) laufen in Folge:
-  [slice-061](in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und Einrichtung) →
-  [slice-315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) (W4-Wiederanwendung vor READY,
+  [slice-061](done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und Einrichtung) →
+  [slice-315](done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) (W4-Wiederanwendung vor READY,
   Einzelschreiber und Link-Unterbau) →
-  [slice-566](open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (Lesungen des Schritts; beide
+  [slice-566](done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (Lesungen des Schritts;
+  beide
   [ADR-0125](../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)) →
   [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
   (weitere Schreibwege, Offers- und Prozesslesungen nach
   [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)) →
   [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) (nach
-  [slice-315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) →
+  [slice-315](done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) →
   [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
   ([ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)).
   [slice-564](done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
@@ -528,6 +551,44 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Aussagen und Läufe auf dem gemeinsamen Stand folgen 308 §5.
   - Urheber: slice-545 → slice-061 → slice-315 → slice-566 → slice-561 → slice-563 → slice-562 (Kette oben).
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-568 → slice-569.
+  - Unbekannte Urheber in der Neuberechnung: slice-315 und slice-571 →
+    [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt
+    `unknown` in `RightsChange` ein;
+    [slice-354](open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) folgt ihm. An
+    `blf-engine` läuft er nicht neben slice-568 oder slice-569.
+  - Pseudonymisierte Attribute in Regeln ([ADR-0163](../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md)):
+    slice-566 →
+    [slice-614](in-progress/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md);
+    slice-566 → [slice-630](open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) →
+    [slice-631](open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md);
+    [slice-634](open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
+    [slice-633](open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) nach
+    slice-566, unabhängig voneinander. slice-614, slice-631 und slice-634 →
+    [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
+    Anschluss von `REJECT` mit Gleichheitsvergleich in slice-302, der den Vergleich aus slice-615 benutzt. slice-615
+    und slice-633 → [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-302 und
+    slice-635 → slice-303. [slice-632](open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt
+    slice-630 und hält niemanden auf;
+    [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt slice-317,
+    slice-302, slice-635 und slice-280. slice-280 startet nach slice-630.
+    slice-317 und slice-316 sind keine Vorgänger; an `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht.
+  - Ergebnis eigener Schreibungen auf O
+    ([ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)):
+    [slice-639](open/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
+    [slice-640](open/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md), beide ohne offenen Vorgänger, →
+    [slice-617](open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Danach nebeneinander:
+    slice-617, slice-633 und slice-582 → [slice-642](open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md);
+    slice-617, slice-317 und slice-635 → [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
+    [slice-648](open/slice-648-entzug-im-zweifel.md). Der letzte Teil,
+    [slice-643](open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), braucht die Quellmengen aus
+    slice-581 und liegt in `wave-014-nachtraege-am-kern`.
+  - Tresorlesung mit Sperre: slice-582 →
+    [slice-638](in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-280.
+  - Szenarien ohne eigenen Bau:
+    [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) ohne offenen Vorgänger;
+    [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) nach slice-614;
+    [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) nach slice-302 und
+    slice-303.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-448 und slice-571 →
     slice-446.
   - Regelwirkungen, Prozessausdrücke, Runtime, Engine-Grenzen und Worker:
@@ -541,8 +602,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     entstehen. 061 → 315 hat Vorrang bei `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`,
     `ObjectWriteBack.kt`, `ObjectMutationHooks.kt`, `ObjectDeletionCleanup.kt` und beiden Kompositionen sowie
     den geteilten Tests. 302 übernimmt die gemeinsamen Dateien erst nach bestätigter Übergabe auf integriertem
-    Besitzstand. Die 566/561-Folge bleibt verbindlich; bei Prozessauswertung, Writer-/Kompositions- und
-    Strukturprüfungsdateien steht die konkrete Übergabe vor der gemeinsamen Änderung. 302 hält die von 566
+    Besitzstand. Die vollständige 315/566/561-Folge bleibt verbindlich. 566 darf nach unabhängig geprüfter
+    und freigegebener Umplanung die reservierte Paket- und Typbindung der vorhandenen Prozessausdrücke
+    mit eigenen regulären
+    Modell- und Checker-Fällen vorziehen. Bei Prozessauswertung, Writer-/Kompositions- und Strukturprüfungsdateien
+    steht die konkrete Übergabe vor der gemeinsamen Änderung. 302 hält die von 566
     beanspruchten Prozesspfade bis zu dessen tatsächlicher Integration frei. 317 kann nach tatsächlichem
     Architect-Startabgleich mit reserviertem disjunktem Pseudonymbaustein- und eigenem Unit-Fall-Pfad im eigenen
     Worktree starten. Die
@@ -579,9 +643,17 @@ der Closure-Trigger unerreichbar wird.
   und Rollenverantwortung aus ihrem wirklichen Bestand. W5 bindet auch die Governance-Beiträge zu
   `unended` und `planned`, sobald das Governance-Modul zur Komposition gehört.
 - Connectoren und die Adapter-Produktarbeit gehören zu Wave 006.
+- Quellmengen und Tilgung berechneter Werte sowie das Bestätigen unbestimmter Werte
+  ([slice-581](open/slice-581-quellmengen-berechneter-werte-fuehren.md),
+  [slice-583](open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) bis
+  [slice-585](open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md)) gehören zu
+  `wave-014-nachtraege-am-kern`; hier liegt allein
+  [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), weil
+  slice-315
+  die ersten unbekannten Urheber erzeugt.
 - Die produktiven IAM-Durchstiche für SEC-53 (j), (k) und (m) gehören zu Welle 005. Die Kernstände und
   ihre Einzelschreiber liegen bei
-  [slice-315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) mit ihren regulären
+  [slice-315](done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) mit ihren regulären
   W4-Archivwegen, die übrigen regulären Schreibwege und Offers-/Prozesslesungen bei
   [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) und
   [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), die CNF-Fälle bei

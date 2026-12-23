@@ -39,7 +39,7 @@ class ObjectPositionCommandTest {
         val id = UUID(0, 5)
         val key = Triple(tenant, "note", id)
         state.objects[key] = ObjectInstance(tenant, id, "note", "", 1,
-            mapOf("title" to TypedValue.Text("T"), "mail" to PseudonymizedValue("D1.test.YQ")))
+            mapOf("title" to TypedValue.Text("T"), "mail" to PseudonymizedValue("D1.test.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")))
         fun remove(command: String, version: Long) =
             port.update(writer, ObjectUpdate(command, "note", id, version, mapOf("mail" to null)))
         assertEquals(2L, remove("entfernen", 1).version)

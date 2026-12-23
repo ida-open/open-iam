@@ -46,6 +46,7 @@ interaktiven Werkzeug-Shell; `bash stempel.sh` ruft `/usr/bin/find`, GNU finduti
 |---|---|
 | [`angriffe-w3/`](angriffe-w3/README.md) | Angriffsrunde eines zweiten Rechners auf `stempel.sh`: Determinismus über Rechner, harte Befunde H1 bis H6, Merge zweier Zweige |
 | [`laufzeit.md`](laufzeit.md) | Laufzeit von `make gates` je Target ohne Stempel, Hochrechnung |
+| [`messbericht-selbsttest-stempel.md`](messbericht-selbsttest-stempel.md) | Laufzeit von `make gates` je Target vor und nach den Stempeln der drei Selbsttests; Skripte und Protokolle in `selbsttest-stempel/` |
 
 ## Was das Skript hasht
 

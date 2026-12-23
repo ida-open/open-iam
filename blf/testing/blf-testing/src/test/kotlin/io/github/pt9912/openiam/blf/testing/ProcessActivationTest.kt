@@ -177,6 +177,32 @@ internal class ProcessActivationTest {
         assertTrue(world.audited.all { it.action == "PROCESS_INSTANCE_ABORT" && it.actor == firstActor })
     }
 
+    /**
+     * Eine ungültige gespeicherte Menge hindert weder den Abbruch noch zählt die Instanz als fehlgeschlagen, wenn der
+     * Abbruch vor ihrer Fälligkeit feststeht.
+     *
+     * @spec SPEC-457 Nr. 6 e)
+     */
+    @Test
+    fun `Abbruch gilt für eine Instanz mit ungültiger Urhebermenge`() {
+        val tenant = world.tenant("abbruch-urheber", file("1", listOf("a"), evaluate = true))
+        val kernel = world.kernel()
+        start(kernel, tenant, world.clock.now())
+        val broken = RecordValue.Json("""[{"causes":{},"decisionId":"${UUID(0, 4)}","matched":true,"stepId":"x"}]""")
+        world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertTrue(world.satz.records.update(
+                tx, tenant, ProcessKernel.TABLE, listOf(RecordValue.Uuid(id(world.instances(tenant).single()))),
+                Record(emptyMap()), Record(mapOf("results" to broken)),
+            ))
+        }
+        world.activate(tenant, file("2", emptyList(), listOf("a")), firstActor)
+
+        assertEquals(WorkResult(1, false), kernel.runDue(BackgroundWork.PROCESS_ABORT, WorkScope.Tenant(tenant)))
+
+        assertEquals("ABORTED", world.field(world.instances(tenant).single(), "status"))
+        assertEquals(broken, world.instances(tenant).single().fields["results"])
+    }
+
     /** @spec SPEC-005 Nr. 4 Fehlende Zuordnung vor neuer Übernahme und nach bereits übernommener Lease. */
     @Test
     fun `ungeklaerte Zuordnung laesst neue Uebernahme unveraendert und verbucht den laufenden Versuch`() {

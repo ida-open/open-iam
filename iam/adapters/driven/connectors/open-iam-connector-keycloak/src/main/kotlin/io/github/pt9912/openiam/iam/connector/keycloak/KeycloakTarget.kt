@@ -12,6 +12,8 @@ import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.FoundBy
+import io.github.pt9912.openiam.iam.api.MatchKeyResult
+import io.github.pt9912.openiam.iam.api.ObjectMapping
 import io.github.pt9912.openiam.iam.api.ObservedObject
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
@@ -111,7 +113,8 @@ import javax.net.ssl.SSLParameters
  * `ObservedObject.marker`. Das Feld muss im User Profile des Realms stehen (Betreiberpflicht). Fehlt `ownershipMarker`
  * oder ist es `NONE`, legt `apply` nichts an und endet dauerhaft mit `MAPPING_VIOLATION`, vor jedem Aufruf am Ziel und
  * ohne `recordCreation` (SPEC-220 Nr. 1 b)).
- * Mehrere Treffer der Suche liefert `readState` alle, ohne `failure` (SPEC-220 Nr. 4).
+ * Mehrere Treffer der Suche liefert `readState` alle, ohne `failure` (SPEC-220 Nr. 4). Der Benutzername ist im Ziel
+ * zwingend: Ein Treffer ohne ihn trägt `matchValueUndetermined` (SPEC-450 Nr. 5).
  * Grenze: Attribute der Abbildung, Löschen (auch den Vorrang des Löschauftrags vor dem Token, Nr. 5 und Nr. 8 e)),
  * Konten von Programmen über das Verbot der Anlage und den eigenen Service-Account hinaus und Seiten der Suche über die
  * erste hinaus führt er nicht.
@@ -125,6 +128,9 @@ class KeycloakTarget(
     override val targetType: String = "keycloak"
 
     override fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean = UserGrants.sameGrant(a, b)
+
+    override fun matchKey(target: TargetRef, objectMapping: ObjectMapping, matchValue: TypedValue?): MatchKeyResult =
+        UsernameComparison.matchKey(targetType, target, objectMapping, matchValue)
 
     private val http: HttpClient = HttpClient.newBuilder()
         .connectTimeout(timeouts.connect)
@@ -211,15 +217,17 @@ class KeycloakTarget(
         val state = if (enabled) TargetObjectState.ACTIVE else TargetObjectState.DISABLED
         val differences =
             differences(obj, state, UserGrants.plan(call.realm, target.mapping.positiveList, obj.assignments, snapshot))
+        val username = (found.user["username"] as? String)?.takeIf { it.isNotEmpty() }
         return ObservedObject(
             externalId = id,
-            matchValue = (found.user["username"] as? String)?.let(TypedValue::Text),
+            matchValue = username?.let(TypedValue::Text),
             foundBy = found.by,
             state = state,
             assignments = snapshot.held.map { it.grant },
             differences = differences,
             marker = markerField(target)?.let { field -> (found.user["attributes"] as? Map<*, *>)?.get(field) }
                 ?.let { (it as? List<*>)?.firstOrNull() as? String },
+            matchValueUndetermined = username == null,
         )
     }
 

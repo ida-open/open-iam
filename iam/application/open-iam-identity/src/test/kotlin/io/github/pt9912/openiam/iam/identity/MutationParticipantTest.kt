@@ -1,8 +1,14 @@
 package io.github.pt9912.openiam.iam.identity
 
+import io.github.pt9912.openiam.iam.identity.sourcelink.RecordSourceAttributes
+import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandKey
@@ -21,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -58,16 +65,20 @@ class MutationParticipantTest {
         }
     }
     private val participant = IdentityMutationParticipant(
-        sicht, welt.directory, welt.dormancy, RecordAssignmentRevision(sicht), catalog,
+        sicht, welt.directory, DormantRelationWriter(sicht, welt.standCauses, catalog),
+        RecordAssignmentRevision(sicht), catalog,
         { _, relationTypeId ->
             observedRelationAccess += relationTypeId
             RelationPortAccess(managed = relationTypeId in MANAGED)
-        }, Clock { now },
+        }, Clock { now }, welt.standCauses,
     )
 
     private fun lock(targets: MutationTargets) = welt.tx { participant.lock(it, welt.tenant, targets) }
 
-    private fun applied(change: MutationChange) = welt.tx { participant.applied(it, welt.tenant, change) }
+    private val fixtureCorrelation = "00000000-0000-0000-0000-000000000001"
+
+    private fun applied(change: MutationChange, causes: CauseSet = fixtureOperationCauses) =
+        welt.tx { participant.applied(it, welt.tenant, change, causes, fixtureCorrelation) }
 
     private fun revision(table: String, identity: UUID? = null): Long? = welt.tx {
         val key = listOfNotNull(identity?.let { id -> RecordValue.Uuid(id) })
@@ -102,7 +113,7 @@ class MutationParticipantTest {
             ), sicht.calls)
             assertEquals(1L, revision(tx, ORG))
             val creation = MutationChange(objects = listOf(PlannedObjectChange(null, unit, emptyMap())))
-            participant.applied(tx, welt.tenant, creation)
+            participant.applied(tx, welt.tenant, creation, fixtureOperationCauses, fixtureCorrelation)
         }
 
         assertEquals(2, sicht.calls.size)
@@ -142,7 +153,7 @@ class MutationParticipantTest {
         val objects = MemoryObjectStore(null)
         val identity = instance(IDENTITY)
         val second = instance(IDENTITY)
-        welt.tx { tx -> listOf(identity, second).forEach { objects.insert(tx, welt.tenant, it) } }
+        welt.tx { tx -> listOf(identity, second).forEach { objects.insertFixture(tx, welt.tenant, it) } }
         for ((i, target) in listOf(identity, second).withIndex()) {
             sicht.calls.clear()
             welt.tx { tx ->
@@ -161,7 +172,7 @@ class MutationParticipantTest {
                 )
                 participant.applied(tx, welt.tenant, MutationChange(
                     objects = listOf(PlannedObjectChange(before, null, emptyMap())), removedRelations = relations,
-                ))
+                ), fixtureOperationCauses, fixtureCorrelation)
                 assertEquals(listOf(next, next, next), TENANT_REVISIONS.map { revision(tx, it) })
                 assertEquals(expectedDeletionWrites(if (i == 0) "insertIfAbsent" else "update"),
                     sicht.calls.filter { it.table in TENANT_REVISIONS })
@@ -301,6 +312,31 @@ class MutationParticipantTest {
         assertEquals(setOf(left, deleted), written.keys)
         assertEntry(written.getValue(left), toLeft, listOf(active, left))
         assertEntry(written.getValue(deleted), toDeleted, listOf(deleted))
+    }
+
+    /**
+     * Die Kantenmenge trägt schon die Urheber der Anlage. Der Ruheeintrag vereinigt die des Aufrufs dazu; an der
+     * Relation zu einer aktiven Identität entsteht keiner, und ihre Kantenmenge bleibt.
+     *
+     * @spec SPEC-402 Nr. 7 b) (2) Ruheeintrag bei Anlage einer Relation
+     */
+    @Test
+    fun `der Ruheeintrag einer neuen Relation vereinigt die Urheber des Aufrufs in ihre Kantenmenge`() {
+        val left = welt.identity(state = LifecycleState.DISABLED, reason = LifecycleReason.LEFT)
+        val deleted = welt.identity(state = LifecycleState.DELETED, reason = LifecycleReason.LEFT)
+        val relations = listOf(left, deleted, welt.identity()).map { RelationRef("peer_link", welt.identity(), it) }
+        val stands = relations.map { StandKey.Edges(IDENTITY, it.sourceId, it.relationTypeId) }
+        val creation = CauseSet.of(setOf(CauseOrigin.SOURCE_RUN), setOf(ActorRecord("https://idp.example", "anlage")))
+        val call = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "aufruf")))
+        fun causes() = welt.tx { tx -> stands.map { welt.standCauses.read(tx, welt.tenant, it) } }
+        welt.tx { tx -> stands.forEach { welt.standCauses.unite(tx, welt.tenant, it, creation) } }
+        val before = causes()
+
+        applied(MutationChange(addedRelations = relations), call)
+
+        assertEquals(setOf(left, deleted), entries().map { it.uuid("identity_id") }.toSet())
+        val united = before.map { CauseSet.of(it.origins + call.origins, it.actors + call.actors, it.unknown) }
+        assertEquals(listOf(united[0], united[1], before[2]), causes())
     }
 
     /**
@@ -453,7 +489,7 @@ class MutationParticipantTest {
         val commands = MemoryCommandStore(null)
         val identity = instance(IDENTITY)
         val key = CommandKey(welt.tenant, CommandCaller.Principal("https://idp.example", "writer"), "delete", "one")
-        welt.tx { objects.insert(it, welt.tenant, identity) }
+        welt.tx { objects.insertFixture(it, welt.tenant, identity) }
 
         fun delete(refusal: Boolean = false, rollback: Boolean = false) = welt.tx { tx ->
             commands.lock(tx, welt.tenant, key)?.let { return@tx it.result }
@@ -463,7 +499,7 @@ class MutationParticipantTest {
             if (refusal) throw RefusedDeletion()
             assertTrue(objects.delete(tx, welt.tenant, IDENTITY, identity.id, stored.version))
             participant.applied(tx, welt.tenant,
-                MutationChange(objects = listOf(PlannedObjectChange(stored, null, emptyMap()))))
+                MutationChange(objects = listOf(PlannedObjectChange(stored, null, emptyMap()))), fixtureOperationCauses, fixtureCorrelation)
             val result = "{}"
             commands.put(tx, welt.tenant, CommandRecord(key, now, "digest", null, emptyList(), result, emptyList()))
             if (rollback) throw RefusedDeletion()
@@ -504,7 +540,7 @@ class MutationParticipantTest {
             welt.records.insert(tx, welt.tenant, "iam_source_link", Record(mapOf(
                 "source_id" to sourceKey, "link_id" to RecordValue.Uuid(UUID.randomUUID()),
                 "identity_id" to RecordValue.Uuid(identity), "key_id" to TypedValue.Text("k"),
-                "correlation_mac" to TypedValue.Text("m"), "version" to TypedValue.Integer(1),
+                "correlation_mac" to TypedValue.Text("M".repeat(43)), "version" to TypedValue.Integer(1),
             )))
         }
         lock(MutationTargets(IDENTITY, createsObject = true))
@@ -564,7 +600,7 @@ class MutationParticipantTest {
             participant.lockBeforeObjects(tx, welt.tenant, listOf(
                 MutationObjectReference(IDENTITY, source), MutationObjectReference(IDENTITY, target),
             ))
-            participant.applied(tx, welt.tenant, MutationChange())
+            participant.applied(tx, welt.tenant, MutationChange(), fixtureOperationCauses, fixtureCorrelation)
         }
 
         assertEquals(listOf(null, 0L, null), tenantRevisions())

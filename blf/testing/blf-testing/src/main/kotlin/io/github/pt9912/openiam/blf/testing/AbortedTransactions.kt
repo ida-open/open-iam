@@ -48,12 +48,12 @@ internal object AbortedTransactions {
         val source = contractId(281)
         val target = contractId(282)
         unitOfWork.inTenant(A) { tx ->
-            listOf(source, target).forEach { objects.insert(tx, A, contractObjectWith(it, 1, "Ende", tenantId = A)) }
+            listOf(source, target).forEach { objects.insertFixture(tx, A, contractObjectWith(it, 1, "Ende", tenantId = A)) }
         }
         val r1 = RelationInstance(A, contractId(283), RELATION_MANY, source, target, 1)
         expectAborted("Rückkehr nach der StoreViolation der Relation", unitOfWork, { tx ->
-            store.insert(tx, A, r1)
-            val failure = catching { store.insert(tx, A, r1.copy(version = 2)) }
+            store.insert(tx, A, r1, fixtureOperationCauses)
+            val failure = catching { store.insert(tx, A, r1.copy(version = 2), fixtureOperationCauses) }
             oracle(failure is StoreViolation) {
                 "die zweite Relation derselben relationId endet mit ${failure?.let { it::class.java.simpleName }}"
             }

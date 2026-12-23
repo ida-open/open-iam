@@ -96,7 +96,8 @@ data class CreationProof(val marker: String)
  * nicht vergleichen; `assignments` ist sonst die vollständige Menge innerhalb der Positivliste. Ein fehlendes
  * `matchValue` heißt: Das Quellattribut des Abgleichsmerkmals hat keinen Wert (SPEC-340 Nr. 7 d)). `creation` setzt das
  * Framework je Versuch aus dem gespeicherten Nachweis der Anlage; es ist nicht Teil der Zielvorgabe des Auftrags
- * (SPEC-451 Nr. 1).
+ * (SPEC-451 Nr. 1), ebenso `activationPending`: Wahr heißt, das erste Aktivieren des Kontos steht aus, und der
+ * Sollzustand verlangt weder aktiv noch deaktiviert (SPEC-319 Nr. 6).
  */
 data class TargetObject(
     val subjectId: UUID,
@@ -106,6 +107,7 @@ data class TargetObject(
     val state: TargetObjectState? = null,
     val assignments: List<TargetGrant>? = null,
     val creation: List<CreationProof> = emptyList(),
+    val activationPending: Boolean? = null,
 )
 
 enum class FoundBy { EXTERNAL_ID, MATCH_VALUE }
@@ -128,6 +130,8 @@ data class Difference(
 /**
  * `marker` ist das Kennzeichen der Anlage, das das Objekt im Ziel trägt (SPEC-365 Nr. 3 c)); ohne eines `null`.
  * `stableId` ist die stabile Kennung, die das Ziel neben `externalId` führt (SPEC-450 Nr. 2); ohne eine `null`.
+ * Ein fehlendes `matchValue` ist nachgewiesene Abwesenheit, außer `matchValueUndetermined` ist wahr: Dann ist der Wert
+ * nicht bestimmbar, oder ein im Ziel zwingender fehlt (SPEC-450 Nr. 5).
  */
 data class ObservedObject(
     val externalId: String,
@@ -138,7 +142,14 @@ data class ObservedObject(
     val differences: List<Difference>,
     val marker: String? = null,
     val stableId: String? = null,
-)
+    val matchValueUndetermined: Boolean = false,
+) {
+    init {
+        require(!matchValueUndetermined || matchValue == null) {
+            "ein nicht bestimmbarer Abgleichswert führt keinen Wert"
+        }
+    }
+}
 
 /** Antwort des Ziels als Wert, nicht als Ausnahme (SPEC-450 Nr. 7). */
 data class ConnectorFailure(
@@ -147,6 +158,28 @@ data class ConnectorFailure(
     val retryAfter: Duration? = null,
 ) {
     enum class ErrorClass { RETRYABLE, OUTCOME_UNKNOWN, PERMANENT, AMBIGUOUS }
+}
+
+/** Vergleichsform eines Abgleichswerts nach der Regel des Zielmerkmals (SPEC-450 Nr. 1). */
+sealed interface MatchKeyResult {
+    /**
+     * `comparisonId` benennt die vollständige Vergleichsform (SPEC-450 Nr. 1 a)): 64 Hex-Ziffern in Kleinschreibung.
+     * `value` ist die kanonische skalare Form; ohne Eingabewert fehlt sie.
+     */
+    data class Known(val comparisonId: String, val value: TypedValue?) : MatchKeyResult {
+        init {
+            require(COMPARISON_ID.matches(comparisonId)) {
+                "comparisonId ist SHA-256 in 64 Hex-Ziffern in Kleinschreibung"
+            }
+        }
+    }
+
+    /** Es gibt keine belegte Form; [failure] ist `RETRYABLE` oder `PERMANENT` mit `reasonCode`. */
+    data class Unavailable(val failure: ConnectorFailure) : MatchKeyResult
+
+    private companion object {
+        val COMPARISON_ID = Regex("[0-9a-f]{64}")
+    }
 }
 
 /** Istzustand; bei einem Fehler ist `failure` gesetzt und `matches` leer (SPEC-450 Nr. 5). */
@@ -219,6 +252,14 @@ interface ProvisioningTarget {
      * genau wie [TargetGrant].
      */
     fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean = a == b
+
+    /**
+     * Kanonische Vergleichsform von [matchValue] nach der Regel des Abgleichsmerkmals von [objectMapping]
+     * (SPEC-450 Nr. 1), ohne Zielaufruf und ohne Zugangsdaten. Zwei bekannte Werte sind genau dann gleich, wenn das
+     * Ziel sie gleich vergleicht. Die Voreinstellung belegt keine Form.
+     */
+    fun matchKey(target: TargetRef, objectMapping: ObjectMapping, matchValue: TypedValue?): MatchKeyResult =
+        MatchKeyResult.Unavailable(ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "OPERATION_UNSUPPORTED"))
 
     fun readState(target: TargetRef, obj: TargetObject): TargetState
 

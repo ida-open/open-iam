@@ -71,7 +71,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Ein Vermerk ohne Eingaben endet mit der nächsten zurückgeschriebenen Berechnung; Fälle je Stand nach einer
       Matrix in §3 (Berechnung erlaubt, zu Gunsten, gleich `baseline`); die Mutation, die `block.inputs.isEmpty()` aus
-      `retained` löscht, macht einen Fall rot, und jeder Teil der Bedingung hat eine eigene Mutation.
+      `retained` löscht, macht einen Fall rot, und jeder Teil der Bedingung hat eine eigene Mutation. Dieselben
+      regulären Fachfälle beobachten die Urhebermenge der konkret geschriebenen Position beim Ende bzw. Setzen des
+      Vermerks nach SPEC-386 Nr. 9 a) und SPEC-402 Nr. 7 c) (2), gemeinsam mit der jeweils geschuldeten
+      Auftrags- und Attributwirkung. Der vorhandene Schreibvertrag folgt SPEC-441 Nr. 4 g) (2).
 - [ ] Die Entscheidung zum Speicher ohne portablen Zugang steht in der Spezifikation oder in der Closure-Notiz als
       benannte Grenze mit Ausgang.
 - [ ] `make gates` grün; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die
@@ -102,7 +105,13 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next`): Ein Erzeuger des Vermerks des Verwerfens liegt im Hauptcode (Bedingung in §1).
+**Start** (`open` → `next`): Ein Erzeuger des Vermerks des Verwerfens liegt im Hauptcode (Bedingung in §1). Nach
+heutigem Plan ist das das Verwerfen aus
+[slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
+
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-585](slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) beginnt; dort endet nach einer Löschung
+ein solcher Vermerk mit der gelungenen Neuberechnung (`SPEC-998` Nr. 4 b)).
 
 ## 5. Closure-Trigger
 

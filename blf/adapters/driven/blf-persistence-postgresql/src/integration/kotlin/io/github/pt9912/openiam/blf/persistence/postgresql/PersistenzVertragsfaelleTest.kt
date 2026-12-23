@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.RecalculationBlockJob
+import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TableIdentity
@@ -58,6 +61,8 @@ import io.github.pt9912.openiam.blf.testing.RecordStoreContract
 import io.github.pt9912.openiam.blf.testing.RecordStoreSubject
 import io.github.pt9912.openiam.blf.testing.RelationStoreContract
 import io.github.pt9912.openiam.blf.testing.RelationStoreSubject
+import io.github.pt9912.openiam.blf.testing.StandCauseStoreContract
+import io.github.pt9912.openiam.blf.testing.StandCauseStoreSubject
 import io.github.pt9912.openiam.blf.testing.TenantRegistryContract
 import io.github.pt9912.openiam.blf.testing.TenantRegistrySubject
 import io.github.pt9912.openiam.blf.testing.UnitOfWorkContract
@@ -125,7 +130,7 @@ class PersistenzVertragsfaelleTest {
             val faults = CommitFehler(umgebung.datenbank(REFERENZSCHEMA))
             InstallationManifestSubject(
                 PostgresUnitOfWork(faults::verbindung), store, records, layout, expected, unreadable,
-                occupy = { tx -> objects.insert(tx, ContractTenants.B, ObjectInstance(
+                occupy = { tx -> objects.insertFixture(tx, ContractTenants.B, ObjectInstance(
                     ContractTenants.B, UUID(0, 17), "contract_object", "", 1, mapOf("name" to TypedValue.Text("Probe")),
                 )) },
                 unreadableDirectory = {
@@ -349,7 +354,12 @@ class PersistenzVertragsfaelleTest {
         }).assertPassed()
     }
 
-    /** @spec SPEC-441 Nr. 4 c) · gewöhnliche Eindeutigkeit im registrierten Relationspfad */
+    /**
+     * Dieselbe `relationId` ein zweites Mal in A ist eine verletzte Eindeutigkeit; in B gelingt sie, und beide
+     * Relationen stehen danach nebeneinander.
+     *
+     * @spec SPEC-441 Nr. 4 c) · gewöhnliche Eindeutigkeit im registrierten Relationspfad
+     */
     @Test
     fun `Doppelter Schlüssel einer registrierten Relation meldet UNIQUENESS_VIOLATED`() {
         val snapshots = DdlFixtureQuellen.registryStoreTypes
@@ -357,20 +367,22 @@ class PersistenzVertragsfaelleTest {
         val objects = PostgresRegisteredObjectStore(snapshots)
         val relations = PostgresRelationStore(snapshots)
         val tenant = ContractTenants.A
+        val other = ContractTenants.B
         val source = UUID.randomUUID()
         val target = UUID.randomUUID()
         val relation = RelationInstance(tenant, UUID.randomUUID(), "contract_relation", source, target, 1)
         val scope = TransactionScope.Tenant(tenant)
+        fun insertEnds(tx: Transaction, owner: TenantId) = listOf(source, target).forEach { id ->
+            objects.insertFixture(tx, owner, ObjectInstance(owner, id, "contract_object", "", 1,
+                mapOf("name" to TypedValue.Text("Ende"))))
+        }
         unit.execute(scope) { tx ->
-            objects.insert(tx, tenant, ObjectInstance(tenant, source, "contract_object", "", 1,
-                mapOf("name" to TypedValue.Text("Quelle"))))
-            objects.insert(tx, tenant, ObjectInstance(tenant, target, "contract_object", "", 1,
-                mapOf("name" to TypedValue.Text("Ziel"))))
-            relations.insert(tx, tenant, relation)
+            insertEnds(tx, tenant)
+            relations.insert(tx, tenant, relation, fixtureOperationCauses)
         }
 
         val failure = assertThrows(StoreViolation::class.java) {
-            unit.execute(scope) { tx -> relations.insert(tx, tenant, relation.copy(version = 2)) }
+            unit.execute(scope) { tx -> relations.insert(tx, tenant, relation.copy(version = 2), fixtureOperationCauses) }
         }
 
         assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, failure.code)
@@ -378,6 +390,28 @@ class PersistenzVertragsfaelleTest {
         assertEquals(relation, unit.execute(scope) { tx ->
             relations.find(tx, tenant, relation.relationTypeId, relation.relationId)
         })
+        val foreign = relation.copy(tenantId = other)
+        val stored = unit.execute(TransactionScope.Tenant(other)) { tx ->
+            insertEnds(tx, other)
+            relations.insert(tx, other, foreign, fixtureOperationCauses)
+            relations.find(tx, other, relation.relationTypeId, relation.relationId)
+        }
+        assertEquals(foreign, stored)
+    }
+
+    /**
+     * @spec PERS-CT-29 Einrichtung, Mengenvereinigung, Mandant und Rollback
+     */
+    @Test
+    fun `StandCauseStore erfüllt die Basisverträge der Urheberträger`() {
+        val snapshots = DdlFixtureQuellen.standCauseTypes
+        bericht(StandCauseStoreContract.run("postgresql") {
+            val url = umgebung.datenbank(PersistenzTestumgebung.URHEBERVERTRAG)
+            val objects = PostgresRegisteredObjectStore(snapshots)
+            StandCauseStoreSubject(unit(url), PostgresStandCauseStore(objects), objects, PostgresRelationStore(snapshots)) {
+                tx, instance -> HistoricalFixtureObjects.insert(tx, instance, snapshots)
+            }
+        }).assertPassed()
     }
 
     private fun objektUndRelation(vorlage: String) {
@@ -427,7 +461,7 @@ class PersistenzVertragsfaelleTest {
                         input.objectId, input.attributeId, input.relationTypeId, input.targetId, true,
                     ),
                 ),
-                escaped, now.plusNanos(3), 1,
+                escaped, listOf(RecalculationBlockJob(id(8), escaped)), now.plusNanos(3), 1,
             )
             inTenant { tx ->
                 store.insert(tx, a, pending)

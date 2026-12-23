@@ -52,8 +52,10 @@ Grund mit dem gelesenen Pfad.
 
 - Die Wege selbst (Rollenänderung, Anfragen und Zugriffe, Quellen und Lebenszyklus) — sie bauen
   [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md),
-  [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) und
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md); dieser Slice prüft sie.
+  [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md),
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (Quellen) und
+  [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) (Lebenszyklus); dieser
+  Slice prüft sie.
 - Kein REST-Zugang — den baut
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
@@ -68,7 +70,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `DerivedEffectGuard` hat eine Umsetzung in `src/main`, die die Basiskomposition bindet; jeder Weg aus
       `SPEC-404` Nr. 2 ruft ihn, die dort ausgenommenen nicht.
-- [ ] Vergleich und Aufwand nach `SPEC-404` Nr. 3 und 4 sind gebaut, mit `POLICY_LIMIT_EXCEEDED` über der Grenze.
+- [ ] Vergleich und Aufwand nach `SPEC-404` Nr. 3 und 4 sind gebaut, mit `POLICY_LIMIT_EXCEEDED` über der Grenze, bei
+      einer Neuberechnung mit unbekannten Urhebern gegen jede Identität (Nr. 4 letzter Satz; die Prüfung der Rechte baut
+      [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), der
+      Vertrag führt
+      `unknown` als Pflichtangabe nach `SPEC-404` Nr. 7). `POL-E2E-057` G, H und (c) laufen hier.
 - [ ] Jede `SPEC-*` aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren
       Wortlaut prüft; die neu erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von
       ihnen mehr unter „Ohne Nachweis“. [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) in
@@ -117,8 +123,8 @@ der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): slice-446, slice-507, slice-508 und slice-510 liegen in `done/`, und §3 trägt Matrix
-und Satztabelle je Position.
+**Start** (`next` → `in-progress`): slice-446, slice-507, slice-508, slice-510 und slice-623 liegen in `done/`, und §3
+trägt Matrix und Satztabelle je Position.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

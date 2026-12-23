@@ -26,7 +26,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     private val adminGrant = TargetGrant("REALM_ROLE", "admin")
     private val auditor = TargetGrant("REALM_ROLE", "auditor")
     private val withAuditor = binding.copy(mapping = mapping.copy(positiveList = mapping.positiveList + auditor))
-    private val auditorWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(withAuditor), clock, audit, activeTenants(tenant), random = NO_JITTER))
+    private val auditorWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(withAuditor), clock, audit, activeTenants(tenant), random = NO_JITTER, standCauses = objects.standCauses))
     private val held = setOf("editor", "viewer")
 
     private fun reject(code: String) = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, code)
@@ -85,19 +85,19 @@ class RevocationOutcomeTest : ProvisioningFixture() {
             mapping = mapping.copy(entitlements = listOf(EntitlementGrants("reports.read", listOf(viewerGrant, editorGrant, adminGrant)))),
         )
         val holdRecorder = DesiredStateRecorder(objects, relations, records, directory, listOf(granting), clock, audit)
-        val holdWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(granting), clock, audit, activeTenants(tenant), random = NO_JITTER))
+        val holdWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(granting), clock, audit, activeTenants(tenant), random = NO_JITTER, standCauses = objects.standCauses))
         managed().also { target.users.getValue("u-1").roles += held }
         directory.set(identity, DirectoryState.DISABLED, DirectoryReason.SECURITY_HOLD)
 
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1), fixtureOperationCauses)
             holdRecorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
         }
         holdWorker.runOnce()
 
         val order = orders().single()
-        assertEquals(TargetObjectState.DISABLED, order.desired.state)
-        assertEquals(setOf(adminGrant, editorGrant, viewerGrant), order.desired.assignments.orEmpty().toSet())
+        assertEquals(TargetObjectState.DISABLED, order.desired!!.state)
+        assertEquals(setOf(adminGrant, editorGrant, viewerGrant), order.desired!!.assignments.orEmpty().toSet())
         assertFalse(target.users.getValue("u-1").enabled, "das Konto ist deaktiviert")
         assertEquals(held, roles(), "die Zuordnungen bleiben, admin nie zugeordnet")
         endedWith(OrderStateMachine.PRIVILEGE_EXCEEDED)
@@ -570,7 +570,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
             override val scope = TransactionScope.Tenant(tenant)
         }
         records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", identity, "fake", 1, null, 1, everManaged = true)))
-        uow.execute(TransactionScope.Tenant(tenant)) { Accounts(objects, relations, records, clock).recordCreation(it, tenant, "kc", identity, CreationProof("m-1")) }
+        uow.execute(TransactionScope.Tenant(tenant)) { Accounts(objects, relations, records, clock, standCauses = objects.standCauses).recordCreation(it, tenant, "kc", identity, CreationProof("m-1")) }
         val desired = TargetObject(identity, "user", TypedValue.Text("ada@example.org"), state = TargetObjectState.DISABLED, assignments = listOf(adminGrant))
         records.insert(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(pendingOrder(identity, desired)))
         target.failOn["revoke:REALM_ROLE:editor"] = reject("INSUFFICIENT_RIGHTS")

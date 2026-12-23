@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.testing.memory
 import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.AuditCursorNotFound
 import io.github.pt9912.openiam.blf.api.AuditCheckpoint
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
@@ -13,14 +14,15 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.AuditReader
 import java.time.Instant
 import java.util.UUID
 
 /**
- * `TenantRegistry` im Speicher: Sperren auf dem Mandantensatz bis zum Ende der Transaktion; Geltungsraum nach
- * SPEC-441 Nr. 3 f).
+ * `TenantRegistry` im Speicher: Sperren auf dem Mandantensatz bis zum Ende der Transaktion; `insert` eines vorhandenen
+ * Satzes ist `CONFLICT`; Geltungsraum nach SPEC-441 Nr. 3 f).
  */
 class MemoryTenantRegistry(private val defect: Defect?) : TenantRegistry {
     private fun key(tenantId: TenantId) = Key("tenant", null, tenantId.value)
@@ -60,6 +62,10 @@ class MemoryTenantRegistry(private val defect: Defect?) : TenantRegistry {
 
     override fun insert(tx: Transaction, tenant: Tenant) {
         tx.requireSet(tenant.tenantId, Defect.REGISTRY_INSERT_FOREIGN_SET)
+        tx.memory().lock(key(tenant.tenantId), LockMode.EXCLUSIVE)
+        if (tx.memory().get(key(tenant.tenantId)) != null && defect != Defect.REGISTRY_INSERT_OVERWRITES) {
+            throw tx.aborting(TransactionFailed(TransactionFailed.Kind.CONFLICT))
+        }
         tx.memory().put(key(tenant.tenantId), stored(tenant))
     }
 
@@ -131,9 +137,16 @@ class MemoryAuditLog(private val database: MemoryDatabase) : AuditLog {
         val chain = (tx.memory().get(key) as List<*>?).orEmpty().filterIsInstance<AuditRecord>()
         val head = tx.memory().get(headKey) as AuditHead? ?: AuditHead(null, null)
         val record = seal(head)
+        if (defect != Defect.APPEND_FOREIGN_EVENT) requireOwnEvent(scope, record.event.draft)
         tx.memory().put(key, chain + record)
         tx.memory().put(headKey, AuditHead(record.event.draft.auditId, record.event.eventHash))
         return record
+    }
+
+    /** Das Ereignis gehört zur Kette von [scope]: der Mandant allein, oder die Installation ohne Mandant. */
+    private fun requireOwnEvent(scope: TransactionScope, draft: AuditEventDraft) {
+        val tenant = (scope as? TransactionScope.Tenant)?.tenantId
+        if (draft.tenantId != tenant || (draft.installationId == null) != (tenant != null)) throw ScopeViolation()
     }
 
     /** Lesemittel des Aufrufers: die festgeschriebene Kette je Geltungsraum. */

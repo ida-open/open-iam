@@ -86,9 +86,21 @@ replay-catalog-upgrade: ## Übernimmt vollständig belegte ältere Layouts in de
 recalculation-stand-upgrade: ## Altbestand prüfen und Berechnungsstand-Schema in einer Transaktion installieren
 	@bash tools/repo/recalculation-stand-upgrade.sh
 
+.PHONY: recalculation-block-upgrade
+recalculation-block-upgrade: ## Spalte der beitragenden Aufträge an den Vermerken in einer Transaktion installieren
+	@bash tools/repo/recalculation-block-upgrade.sh
+
 .PHONY: process-activation-upgrade
 process-activation-upgrade: ## Entwicklungsaltbestand prüfen und Prozessaktivierungstabellen gemeinsam installieren
 	@bash tools/repo/process-activation-upgrade.sh
+
+.PHONY: stand-cause-upgrade-plan stand-cause-upgrade
+export STAND_CAUSE_UPGRADE_DIR
+stand-cause-upgrade-plan: ## Erzeugt und bindet das Einrichtungsupgrade der Urheberträger
+	@bash tools/repo/stand-cause-upgrade.sh plan
+
+stand-cause-upgrade: ## Richtet Urheberträger anhand des gebundenen Upgradeplans ein
+	@bash tools/repo/stand-cause-upgrade.sh install
 
 .PHONY: object-version-provenance-upgrade-plan object-version-provenance-upgrade
 export PROVENANCE_UPGRADE_DIR
@@ -156,9 +168,12 @@ contract-test-probe: ## Proben der Exit-Zweige von contract-test gegen gestellte
 
 .PHONY: stempel-probe
 
-stempel-probe: ## Gestellte Berichts-, Mess-, Fixture- und Integrationsfaelle, ohne Docker, nie uebernommen — in gates
-	@bash tools/repo/stempel-probe.sh
-	@bash tools/repo/integration-probe.sh
+# Die Kernprobe faehrt in jedem Lauf vor dem Satz, dessen Uebernahme und roten Ausgang sie haelt. `make docs-check` haelt
+# ihre Zeile und die des Listenabgleichs unten gegen SPEC-513 Anm. 6 Nr. 10 (pinsync); unter welchem Target sie steht,
+# haelt es nicht.
+stempel-probe: ## Kernprobe von stempel.sh, dann gestellte Berichts-, Mess-, Fixture- und Integrationsfaelle, ohne Docker; passende Stempel werden uebernommen — in gates
+	@bash tools/repo/stempel-kernprobe.sh && bash tools/repo/stempel.sh satz fixtures-stempel-probe
+	@bash tools/repo/stempel.sh satz fixtures-integration-probe
 
 GATE_CHECKS += stempel-probe
 
@@ -211,14 +226,15 @@ GATE_CHECKS += spec-abdeckung-selbsttest
 
 # Bericht der E2E (SPEC-088, SPEC-089, SPEC-283 Nr. 4; ADR-0102 Nr. 1 c)). Das Berichts-Target faehrt keinen Fall: es
 # liest die Fallliste von spec-abdeckung und die Laeufe der E2E-Targets unter build/e2e/, die es nach
-# tools/repo/e2e-report/laeufe.tsv erwartet; der Selbsttest liest allein gestellte Laeufe.
+# tools/repo/e2e-report/laeufe.tsv erwartet; der Selbsttest haelt diese Liste in jedem Lauf gegen repo.mk und die Tasks
+# der Referenzanwendung und liest danach als Satz allein gestellte Laeufe.
 .PHONY: e2e-report e2e-report-selbsttest
 
 e2e-report: ## Bericht je Lauf und Matrix LH-FA -> Szenario je Komposition aus den Laeufen der E2E-Targets, nach spec-abdeckung — KEIN Gate
 	@bash tools/repo/e2e-report.sh
 
-e2e-report-selbsttest: ## Gegenproben von e2e-report an gestellten Laeufen mit Mutationen, ohne Docker, Netz und Gradle — in gates
-	@bash tools/repo/e2e-report-selbsttest.sh
+e2e-report-selbsttest: ## Abgleich der Liste der Laeufe, dann Gegenproben von e2e-report an gestellten Laeufen mit Mutationen, ohne Docker, Netz und Gradle; passender Stempel wird uebernommen — in gates
+	@bash tools/repo/e2e-report-selbsttest.sh liste && bash tools/repo/stempel.sh satz fixtures-e2e-report-selbsttest
 
 e2e-report: | spec-abdeckung
 GATE_CHECKS += e2e-report-selbsttest
@@ -275,13 +291,15 @@ spec-abdeckung-selbsttest: | $(TOOL_CHECKS)
 endif
 
 # Stempel je Pruefeinheit (ADR-0070). Dieser Block steht nach den Ordnungskanten darueber und traegt seine eigenen:
-# stempel-check laeuft nach test, dessen Einheitenliste es liest, und nach den Fixture-Saetzen. Der Selbsttest der
-# Festlegungsabdeckung liest die Stichprobenwahl nach test, wenn die Ziele des Aufrufs test einbeziehen.
+# stempel-check laeuft nach test, dessen Einheitenliste es liest, und nach den Fixture-Saetzen. Die Selbsttests der
+# Pruefskripte (SELBSTTEST_ZIELE) lesen die Stichprobenwahl nach test, wenn die Ziele des Aufrufs test einbeziehen; ein
+# Einzelaufruf faehrt test nicht.
+SELBSTTEST_ZIELE := spec-abdeckung-selbsttest e2e-report-selbsttest stempel-probe
 GESTEMPELTE_FIXTURE_ZIELE := architecture-fixtures solid-fixtures coverage-fixtures umzugsbilanz-fixtures
 ZIELE_NACH_TEST := contract-test coverage-check spec-abdeckung durchstich-abdeckung stempel-check $(GESTEMPELTE_FIXTURE_ZIELE)
 $(ZIELE_NACH_TEST): | test
 ifneq ($(filter gates record-gates test e2e-report $(ZIELE_NACH_TEST),$(MAKECMDGOALS)),)
-spec-abdeckung-selbsttest: | test
+$(SELBSTTEST_ZIELE): | test
 process-proof-check: | test
 endif
 .PHONY: stempel-check stempel-treiber
@@ -293,7 +311,7 @@ stempel-treiber: ## Merge-Treiber fuer stempel/ einrichten, die eigene Seite ble
 	@git config merge.stempel.name "stempel/: eigene Seite behalten"
 	@git config merge.stempel.driver true
 
-stempel-check: | $(GESTEMPELTE_FIXTURE_ZIELE) spec-abdeckung-selbsttest $(TOOL_CHECKS)
+stempel-check: | $(GESTEMPELTE_FIXTURE_ZIELE) $(SELBSTTEST_ZIELE) $(TOOL_CHECKS)
 # Die Grenzprobe kopiert ihren Startcache nach den im selben Aufruf angeforderten Gradle-Pruefungen.
 CACHE_QUELL_CHECKS := solid-check stempel-probe
 ifneq ($(filter gates record-gates,$(MAKECMDGOALS)),)

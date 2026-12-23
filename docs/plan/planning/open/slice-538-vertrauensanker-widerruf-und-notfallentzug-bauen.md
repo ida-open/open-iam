@@ -6,7 +6,7 @@
 oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
 leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
+**Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
 **Bezug:** [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) a) bis h),
 Happy, Boundary, Negative · aus Lastenheft 0.107.0 (Antrag „Reichweite des Notfallentzugs“): h) Reichweite je Mandant
@@ -225,8 +225,14 @@ Reihenfolge: Spec-Review der berührten Festlegungen, dann Matrix und Satztabell
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-537](slice-537-nachweisprofile-x509-mtls-und-spiffe-bauen.md) liegt in
-`done/`, die Folge-ADR zu
+**Start** (`next` → `in-progress`): Die [Welle](../wave-016-fachdomaenenunabhaengiges-blf.md) ist eröffnet,
+[wave-004-kern](../wave-004-kern.md) liegt in `done/` (mit vollständigen Closure-Belegen), und
+[slice-537](slice-537-nachweisprofile-x509-mtls-und-spiffe-bauen.md) liegt in
+`done/`, ebenso
+[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe), und
+die Folge-ADR
+[ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md)
+zu
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) aus
 [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) steht auf
 `Accepted`.
@@ -259,6 +265,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
   Mandanten des Security Officers; in mehreren Mandanten allein durch den Betreiber der Installation.
 - Die Bestätigung nach dem Restore verlängert die Initialisierung; das Recovery Time Objective von
   [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) b) gilt unverändert.
+
+- `BEO-ALL/freigabeweg-an-der-ausnahme-vorbei` (ein Beleg): Die Satztabelle und regulären Notfall-/Restore-Fälle
+  halten die normierten Ausgänge, Autorisierung, Reichweite und die ausdrücklich geregelte Ausnahme vollständig.
 
 ## 7. Closure-Notiz
 

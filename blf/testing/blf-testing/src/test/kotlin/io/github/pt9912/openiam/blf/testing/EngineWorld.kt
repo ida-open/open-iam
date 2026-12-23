@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -32,6 +33,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import java.time.Instant
@@ -48,6 +50,7 @@ internal class EngineWorld(vararg tenantIds: TenantId) {
     val state = ObjectPortKernelState(database, outbox.rows)
     val objects = MemoryObjectStore(null)
     val relations = MemoryRelationStore(null)
+    val standCauses = MemoryStandCauseStore()
     val jobs = MemoryRecalculationStore(null)
     val counters = MemoryCounterStore(null)
     val commands = MemoryCommandStore(null)
@@ -95,7 +98,10 @@ internal class PermissionAuthorization(private val tenants: Set<TenantId>) : Aut
     }
 }
 
-/** Katalog mit festen Snapshots; [activate] liest ein Regelpaket und macht es im Mandanten aktiv. */
+/**
+ * Katalog mit festen Snapshots; [activate] liest ein Regelpaket und macht es im Mandanten aktiv. Je Paket gilt der
+ * zuletzt aktivierte Stand; frühere bleiben lesbar.
+ */
 internal class PackageCatalog(
     private val snapshots: List<SchemaSnapshot>,
     private val declarations: ProcessDeclarations = ProcessDeclarations(emptyList()),
@@ -111,7 +117,13 @@ internal class PackageCatalog(
 
     override fun snapshot(typeId: String) = snapshots.singleOrNull { it.typeId == typeId }
 
-    override fun activeStands(tx: Transaction, tenantId: TenantId) = active[tenantId].orEmpty().map { it.stand }
+    override fun relation(relationTypeId: String) = snapshots.firstNotNullOfOrNull { source ->
+        source.relationDefinitions.singleOrNull { it.relationId == relationTypeId }
+            ?.let { RegisteredRelation(source.typeId, it) }
+    }
+
+    override fun activeStands(tx: Transaction, tenantId: TenantId) =
+        active[tenantId].orEmpty().map { it.stand }.groupBy { it.packageId }.values.map { it.last() }
 
     override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
         active[tenantId].orEmpty().singleOrNull { it.stand.packageId == packageId && it.stand.version == version }

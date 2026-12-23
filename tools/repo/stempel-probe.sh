@@ -15,6 +15,12 @@
 # fremder Zeile, ohne Byte-Ordnung oder einer nicht gemessenen Einheit ab. Jeder Fall prueft Exit UND einen Satz der
 # Ausgabe oder den Zustand von stempel/. Fehlabschluesse vergleichen die vollstaendige alte Gruppe und die Herkunft des
 # aktuellen Laufs. Die Fixture-Faelle halten die Git-Daten des Aufrufers und die Dateigrenze des Satzes.
+# Die Saetze der drei Selbsttests (e2e-report-selbsttest, stempel-probe, integration-probe) und die Saetze
+# fixtures-solid-check und fixtures-coverage-check fahren je mit einem Stellvertreter ihres Laufskripts: Uebernahme bei gleichem Eingang und nach jeder fremden Datei, Lauf nach jedem
+# geaenderten Eingang, Stichprobe ueber Rotation und feste Wahl, roter Ausgang mit und ohne Stichprobe. Die Kernprobe
+# tools/repo/stempel-kernprobe.sh laeuft gegen stempel.sh und jede Mutation aus KERN_MUTATIONEN; rot faehrt kein Satz.
+# Aufrufer: make stempel-probe als Satz fixtures-stempel-probe nach der Kernprobe; ein passender Stempel wird
+# uebernommen.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
 # Grenze: Gradle laeuft nicht; die Dateien des Laufs (huelle, plan, arbeit, test-results) stellt die Probe. Dass die
 # Test-Tasks den Bericht schreiben, belegt allein make test.
@@ -732,6 +738,223 @@ PATH="$tmp/sha-grenze:$PATH" PROBE_SHA="$sha_befehl" \
 chmod u+rw "$t/blf-testing/Quelle.kt"
 ist "Unbeteiligte Projektquelle: Stempel bytegleich" \
 	"$(cmp -s "$t/stempel/$fixture_satz" "$tmp/fixture-stempel-vorher" && echo ja || echo nein)" ja
+
+# Die Saetze der drei Selbsttests in make gates (SPEC-513 Anm. 6 Nr. 1, 3, 6 und 7), dazu fixtures-solid-check, dessen
+# Lauf wie integration-probe gradlew der Wurzel startet, und fixtures-coverage-check, der es nicht tut. Je Satz ein eigener Baum mit allen
+# Dateien aus ZELLEN_DATEIEN; sein Laufskript ist ein Stellvertreter, der eine Marke setzt und mit dem gestellten
+# Ausgang endet. zellen_eingaenge nennt die Eingaenge unabhaengig von SATZ_EINGANG in stempel.sh.
+ZELLEN_SAETZE=(fixtures-e2e-report-selbsttest fixtures-stempel-probe fixtures-integration-probe
+	fixtures-solid-check fixtures-coverage-check)
+ZELLEN_DATEIEN=(build-logic/Plugin.kt gradle/jvm-targets.properties gradle/libs.versions.toml
+	gradle/verification-metadata.xml gradle/wrapper/gradle-wrapper.properties gradlew
+	tools/harness/working-tree-hash.sh tools/repo/e2e-lauf.sh tools/repo/e2e-report-selbsttest.sh
+	tools/repo/e2e-report.sh tools/repo/e2e-report/beispiele.sh tools/repo/gradle.sh tools/repo/integration-probe.sh
+	tools/repo/integration-test.sh tools/repo/stempel-kernprobe.sh tools/repo/stempel-probe.sh tools/repo/stempel.sh
+	tools/repo/tool-pins.txt gradle.properties settings.gradle.kts build.gradle.kts
+	tools/repo/bind-worktree-tools.sh tools/repo/solid-check.sh tools/repo/solid-fixtures.sh
+	tools/repo/solid/detekt.yml tools/repo/solid/fixtures/Beispiel.kt tools/repo/solid/pruefer/build.gradle.kts
+	tools/repo/coverage-check.sh tools/repo/coverage-fixtures.sh tools/repo/coverage/fixtures/beispiel.txt
+	blf-testing/Quelle.kt docs/Seite.md referenzanwendung/build.gradle.kts repo.mk tools/repo/e2e-report/laeufe.tsv
+	tools/repo/umzugsbilanz.sh)
+# ZELLEN_START: Eingaenge jedes Satzes, dessen Lauf gradlew der Wurzel startet.
+ZELLEN_START=(tools/repo/gradle.sh gradlew gradle/wrapper/gradle-wrapper.properties gradle.properties
+	gradle/jvm-targets.properties tools/repo/tool-pins.txt)
+zellen_eingaenge() {
+	case "$1" in
+	fixtures-e2e-report-selbsttest)
+		printf 'tools/repo/%s\n' e2e-report-selbsttest.sh e2e-report.sh e2e-lauf.sh e2e-report/beispiele.sh stempel.sh
+		echo tools/harness/working-tree-hash.sh
+		;;
+	fixtures-stempel-probe) printf 'tools/repo/%s\n' stempel-probe.sh stempel-kernprobe.sh gradle.sh stempel.sh ;;
+	fixtures-integration-probe)
+		printf 'tools/repo/%s\n' integration-probe.sh integration-test.sh stempel.sh
+		printf '%s\n' "${ZELLEN_START[@]}" build-logic/Plugin.kt gradle/libs.versions.toml gradle/verification-metadata.xml
+		;;
+	fixtures-solid-check)
+		printf 'tools/repo/%s\n' solid-check.sh solid-fixtures.sh bind-worktree-tools.sh stempel.sh solid/detekt.yml \
+			solid/fixtures/Beispiel.kt solid/pruefer/build.gradle.kts
+		printf '%s\n' "${ZELLEN_START[@]}" gradle/libs.versions.toml
+		;;
+	fixtures-coverage-check)
+		printf 'tools/repo/%s\n' coverage-check.sh coverage-fixtures.sh coverage/fixtures/beispiel.txt tool-pins.txt \
+			stempel.sh
+		printf '%s\n' build-logic/Plugin.kt gradle/libs.versions.toml gradle/verification-metadata.xml \
+			gradle/jvm-targets.properties
+		;;
+	esac
+}
+
+# stellvertreter <Laufskript> <Ablage>: setzt <Ablage>/marke und endet mit der Zahl in <Ablage>/ausgang.
+stellvertreter() {
+	printf ': >"%s/marke"\nread -r ausgang <"%s/ausgang"\nexit "$ausgang"\n' "$2" "$2" >"$1"
+}
+
+# satz_lauf <Kennung> <Ausgang des Laufskripts>: Ausgabe in $AUS, Exit in $RC, Marke gesetzt in $MARKE.
+satz_lauf() {
+	RC=0 MARKE=nein
+	rm -f "$tmp/marke"
+	printf '%s\n' "$2" >"$tmp/ausgang"
+	AUS="$(bash "$t/tools/repo/stempel.sh" satz "$1" 2>&1)" || RC=$?
+	[ ! -e "$tmp/marke" ] || MARKE=ja
+}
+
+# satz_ist <Name> <Exit> <gefahren> <Stempel danach> <Zeile der Ausgabe>
+satz_ist() {
+	ist "$1: Exit, gefahren" "$RC $MARKE" "$2 $3"
+	vorhanden "$1: Stempel" "stempel/$satz" "$4"
+	ist "$1: Ausgabe" "$(grep -cF -- "$5" <<<"$AUS" || true)" 1
+}
+
+satz_hash() { sed -n 's/^hash //p' "$t/stempel/$satz"; }
+
+# stichprobe_waehlen <art>: plan und abschluss von make test; nennt die Entscheidung des Satzes.
+stichprobe_waehlen() {
+	rm -f "$l/stichprobe"
+	[ "$1" != fest ] || printf '%s\n' "$satz" >"$l/stichprobe"
+	bash "$t/tools/repo/stempel.sh" plan "$l" >/dev/null
+	frisch "$json_a" PASS
+	bash "$t/tools/repo/stempel.sh" abschluss "$l" 0 >"$tmp/abschluss"
+	WAHL="$(awk -F '\t' -v k="$satz" '$1 == k { print $4 }' "$l/plan") $(cat "$l/stichprobe.art")"
+}
+
+# zellen <Kennung>: die Staende 1 bis 7 eines Satzes. Laeuft in einer Subshell mit eigenem $tmp.
+zellen() {
+	local satz="$1" datei s vorher eingaenge
+	baum
+	for datei in "${ZELLEN_DATEIEN[@]}"; do
+		mkdir -p "$t/$(dirname "$datei")"
+		[ -e "$t/$datei" ] || printf '# %s\n' "$datei" >"$t/$datei"
+	done
+	for s in e2e-report-selbsttest stempel-probe integration-probe solid-fixtures coverage-fixtures; do
+		stellvertreter "$t/tools/repo/$s.sh" "$tmp"
+	done
+	eingaenge="$(zellen_eingaenge "$satz")"
+
+	satz_lauf "$satz" 0
+	satz_ist "$satz ohne Stempel" 0 ja ja "stempel: $satz gelaufen PASS"
+	satz_lauf "$satz" 0
+	satz_ist "$satz, gleicher Eingang" 0 nein ja "stempel: $satz uebernommen PASS (stempel/$satz, $(satz_hash))"
+	for datei in "${ZELLEN_DATEIEN[@]}"; do
+		vorher="$(satz_hash)"
+		printf '# geaendert\n' >>"$t/$datei"
+		satz_lauf "$satz" 0
+		if grep -qxF -- "$datei" <<<"$eingaenge"; then
+			satz_ist "$satz, Eingang $datei geaendert" 0 ja ja "stempel: $satz gelaufen PASS"
+			ist "$satz, Eingang $datei geaendert: Hash" "$([ "$(satz_hash)" = "$vorher" ] && echo gleich || echo anders)" anders
+		else
+			satz_ist "$satz, fremde Datei $datei geaendert" 0 nein ja "stempel: $satz uebernommen PASS"
+			ist "$satz, fremde Datei $datei geaendert: Hash" "$(satz_hash)" "$vorher"
+		fi
+	done
+
+	# Rotation: mindestens drei passende Stempel, zwei Plaetze; die Datei unter docs/ aendert die Wahl, bis sie den Satz trifft.
+	for s in "${ZELLEN_SAETZE[@]}"; do satz_lauf "$s" 0; done
+	WAHL=""
+	for ((s = 0; s < 40; s++)); do
+		printf '%s\n' "$s" >"$t/docs/Seite.md"
+		stichprobe_waehlen rotiert
+		[ "$WAHL" != "stichprobe rotiert" ] || break
+	done
+	ist "$satz, Rotation: Wahl" "$WAHL" "stichprobe rotiert"
+	satz_lauf "$satz" 0
+	satz_ist "$satz, Rotation" 0 ja ja "stempel: $satz stichprobe PASS"
+	stichprobe_waehlen fest
+	ist "$satz, STICHPROBE: Wahl" "$WAHL" "stichprobe fest"
+	satz_lauf "$satz" 0
+	satz_ist "$satz, STICHPROBE" 0 ja ja "stempel: $satz stichprobe PASS"
+
+	cp "$t/stempel/$satz" "$tmp/alt"
+	vorher="$(satz_hash)"
+	satz_lauf "$satz" 1
+	satz_ist "$satz, Stichprobe mit Exit 1" 1 ja nein \
+		"stempel: Stichprobe $satz ist FAIL; Stempel stempel/$satz ($vorher) geloescht"
+	cp "$tmp/alt" "$t/stempel/$satz"
+	satz_lauf "$satz" 2
+	satz_ist "$satz, Stichprobe mit Exit 2" 1 ja nein \
+		"stempel: Stichprobe $satz ist ERROR; Stempel stempel/$satz ($vorher) geloescht"
+
+	printf '# rot\n' >>"$t/tools/repo/stempel.sh"
+	cp "$tmp/alt" "$t/stempel/$satz"
+	satz_lauf "$satz" 1
+	satz_ist "$satz, geaenderter Eingang mit Exit 1" 1 ja nein "stempel: $satz ist FAIL; Stempel stempel/$satz geloescht"
+	cp "$tmp/alt" "$t/stempel/$satz"
+	satz_lauf "$satz" 2
+	satz_ist "$satz, geaenderter Eingang mit Exit 2" 2 ja nein "stempel: $satz ist ERROR; Stempel stempel/$satz geloescht"
+}
+
+# Mutationen von stempel.sh, je Zeile `<Name>|<sed-Ausdruck>` (SPEC-513 Anm. 6 Nr. 10): Die Kernprobe endet mit 1, und
+# die Rezeptzeile von make stempel-probe faehrt keinen Satz und laesst den Stempel stehen.
+KERN_MUTATIONEN='vergleich-fehlt|s/ \[ "$STEMPEL_HASH" = "$hash" \]; then/ true; then/
+eingang-ohne-stempel|/\[fixtures-stempel-probe\]="/,/"$/s/tools\/repo\/stempel\.sh"/"/
+summen-fehlen|s/ "${ART\[$pfad\]}" "${SUMME\[$pfad\]}")/ "${ART[$pfad]}")/
+summen-und-selbstprobe-fehlen|s/ "${ART\[$pfad\]}" "${SUMME\[$pfad\]}")/ "${ART[$pfad]}")/;s/^selbstprobe() {$/&\n\treturn 0/
+exit-1-ist-pass|s/ 1) status=FAIL ;; \*) status=ERROR ;; esac/ 1) status=PASS ;; *) status=ERROR ;; esac/
+exit-verworfen|s/^\tbash "$root\/${SATZ_LAUF\[$kennung\]}" || rc=$?/\tbash "$root\/${SATZ_LAUF[$kennung]}" || true/
+fail-endet-mit-0|s/^\tFAIL) exit 1 ;;/\tFAIL) exit 0 ;;/
+error-endet-mit-0|s/ = stichprobe \] && exit 1 || exit 2 ;;/ = stichprobe ] \&\& exit 1 || exit 0 ;;/
+fremder-exit-ist-pass|s/ 1) status=FAIL ;; \*) status=ERROR ;; esac/ 1) status=FAIL ;; 2) status=ERROR ;; *) status=PASS ;; esac/
+alter-stempel-bleibt|s/^\t\t\tloeschen "$kennung" "$entscheidung" "$hash" "ist $status"/\t\t\t:/
+rote-stichprobe-endet-mit-0|s/^\tFAIL) exit 1 ;;/\tFAIL) [ "$entscheidung" = stichprobe ] \&\& exit 0 || exit 1 ;;/'
+
+# rezeptzeile: die Zeile der Kernprobe in repo.mk im Baum $t; Exit in $RC, Marke in $MARKE, Stempel gegen $tmp/alt.
+rezeptzeile() {
+	RC=0 MARKE=nein
+	rm -f "$tmp/marke"
+	(cd "$t" && bash tools/repo/stempel-kernprobe.sh && bash tools/repo/stempel.sh satz fixtures-stempel-probe) \
+		>/dev/null 2>&1 || RC=$?
+	[ ! -e "$tmp/marke" ] || MARKE=ja
+}
+
+# kern_mutante <Name> <sed-Ausdruck>: laeuft in einer Subshell mit eigenem $tmp; `intakt` faehrt ohne Mutation.
+kern_mutante() {
+	local satz=fixtures-stempel-probe
+	baum
+	cp "$wurzel/tools/repo/stempel-kernprobe.sh" "$t/tools/repo/stempel-kernprobe.sh"
+	printf '#\n' >"$t/tools/repo/gradle.sh"
+	stellvertreter "$t/tools/repo/stempel-probe.sh" "$tmp"
+	satz_lauf "$satz" 0
+	cp "$t/stempel/$satz" "$tmp/alt"
+	if [ "$1" = intakt ]; then
+		printf '# geaendert\n' >>"$t/tools/repo/stempel.sh"
+		rezeptzeile
+		ist "Kernprobe $1: Exit, Satz gefahren" "$RC $MARKE" "0 ja"
+		return 0
+	fi
+	sed -e "$2" "$wurzel/tools/repo/stempel.sh" >"$t/tools/repo/stempel.sh"
+	ist "Kernprobe, Mutation $1 greift" \
+		"$(cmp -s "$wurzel/tools/repo/stempel.sh" "$t/tools/repo/stempel.sh" && echo nein || echo ja)" ja
+	rezeptzeile
+	ist "Kernprobe, Mutation $1: Exit, Satz gefahren" "$RC $MARKE" "1 nein"
+	ist "Kernprobe, Mutation $1: Stempel bytegleich" \
+		"$(cmp -s "$t/stempel/$satz" "$tmp/alt" && echo ja || echo nein)" ja
+}
+
+# nebenher <Name> <Funktion> [<Argument>]...: faehrt die Funktion in einer Subshell mit eigenem $tmp und legt ihre
+# Zaehler ab; ohne Zaehler ist der Aufbau gescheitert.
+nebenher() {
+	local name="$1"
+	shift
+	NEBENHER+=("$name")
+	mkdir "$tmp/n-$name"
+	(
+		tmp="$tmp/n-$name" faelle=0 fehler=0
+		"$@"
+		printf '%s %s\n' "$faelle" "$fehler" >"$tmp/zaehler"
+	) &
+}
+
+NEBENHER=()
+for s in "${ZELLEN_SAETZE[@]}"; do nebenher "$s" zellen "$s"; done
+nebenher intakt kern_mutante intakt
+while IFS='|' read -r name ausdruck; do
+	nebenher "$name" kern_mutante "$name" "$ausdruck"
+done <<<"$KERN_MUTATIONEN"
+wait
+for name in "${NEBENHER[@]}"; do
+	[ -s "$tmp/n-$name/zaehler" ] || { echo "stempel-probe: $name ohne Ergebnis" >&2; exit 2; }
+	read -r n_faelle n_fehler <"$tmp/n-$name/zaehler"
+	faelle=$((faelle + n_faelle)) fehler=$((fehler + n_fehler))
+done
 
 echo "stempel-probe: $faelle Faelle, $fehler anders als erwartet"
 [ "$fehler" -eq 0 ] || exit 1

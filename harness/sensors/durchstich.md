@@ -55,7 +55,12 @@ weiterer Fall liest die Rückwechselgrenze nach eigener Schreibung, Replay und �
 Ein nur am gesperrten Stand erreichbarer Schreibschritt prüft die Trennung desselben Literals auf beiden Kandidaten.
 Ein Rollenfall verbindet dieselbe Kopie mit einer Rolle ohne Berechtigungen. Die ursprüngliche und die geänderte Wahl
 zwischen zwei regulären Delegaten ergeben je eine aktive Zuweisung. Die Leseprobe ordnet ihr über die
-Regelentscheidung der Instanz und das Ausführungsaudit den gespeicherten Kandidaten und den Empfänger zu.
+Regelentscheidung der Instanz und das Ausführungsaudit den gespeicherten Kandidaten und den Empfänger zu. Sie
+vergleicht die vollständigen gespeicherten Urheber mit den vor dem Befehl gelesenen Eingangspositionen,
+Objektankern, Zuweisungslage und der wirksamen Instanz- und Versionsherkunft. Die historische Anlageursache
+bleibt bei späterer fremder Fortschreibung wirksam; der bisherige Zuweisungsbestand und die Revision bleiben
+bei der Abweisung unverändert. Der Fallback- und Entzugsfachfall verwendet eine regulär unabhängig angelegte
+Identität und eine tatsächliche rechtmäßige RULE-Zuweisung.
 
 Die Probe für rechtewirksame Objektbefehle läuft mit produktiver Principal- und Rollensicht. Sie beobachtet die erneute
 Sperrwahl nach der Aktivierung eines Modellstands oder eines Regelpakets über eine zweite Verbindung und die
@@ -70,8 +75,13 @@ zuweist. Statt des `DesiredStateRecorder` meldet die Zuweisung an einen Teilnehm
 die Abteilung einer anderen Identität, wirken beide Rückschreiben und die Zuweisung samt Relation `role_assignment`
 und Audit `EXECUTED`, und die Ereignisse der Rückschreiben tragen ihn als Urheber. Setzt er die eigene, weist
 die Zuweisungsschranke den Prozessbefehl aus dem Ereignis des ersten Rückschreibens ab (Instanz `FAILED`, Audit
-`REJECTED`). Nachdem ein Prozess aus der Änderung einer anderen Person ihm die Rolle zugewiesen hat, wird das zweite
-Rückschreiben mit seinen Urhebern abgewiesen: Der Wert ist unbestimmt, mit Vermerk und Audit `REJECTED`.
+`REJECTED`). Die spätere fremde Änderung erhält die Urheber gelesener Stände; der weitere Prozessbefehl wird
+abgewiesen, Zuweisung und Relation unterbleiben. Ein eigenständiger Fall führt die gewöhnliche Rolle einer anderen
+Person durch den tatsächlich wirksamen Prozess herbei. Ihre spätere gewöhnliche Änderung ohne Vorteil wird bis zur
+zweiten Neuberechnung verarbeitet. Die unmittelbare Vorteilsprüfung weist den weiteren Befehl ohne Fachänderung und
+Auftrag ab. Die freigegebene Änderung der Berechnungsregel erzeugt reguläre Aktivierungsaufträge; deren tatsächliche
+Urheber und Freigabeangaben werden gelesen. Der Worker hält die begünstigende Zusammenfassung mit `COMPLETED`,
+unbestimmtem Wert, Vermerk, Audit `REJECTED` und vollständig fortgeschriebenem Stand zurück.
 Zwei weitere Fälle legen statt der Zuweisung mit `CREATE_RELATION` eine Beziehung von einem Prüfobjekt zur Identität
 an, deren Abteilung der Handelnde gesetzt hat. Für eine andere Identität entsteht sie im zweiten Schritt mit Audit
 `EXECUTED`. Für die eigene wird der Prozessschritt mit `OWN_ADVANTAGE_REJECTED` abgewiesen: Instanz `FAILED`, Audit
@@ -81,6 +91,12 @@ der Rolle `team` Leserecht gibt. Jede Instanz legt vor dem Branch mit `CREATE_OB
 Für eine andere Identität wirkt das Update
 mit Audit `EXECUTED`. Für die eigene wird es mit `OWN_ADVANTAGE_REJECTED` abgewiesen. Die Instanz ist `FAILED`,
 der Audit `REJECTED` und `name` am Ziel unverändert.
+Die Neuberechnung nach einem Restore läuft mit einem Prüftyp, dessen berechnete Attribute eine Beziehung zu einem
+haltenden Objekt lesen. Dessen Löschung steht allein in der Ablage und wird beim Start ohne Urheber angewendet. Gibt der
+neue Wert einer Identität ein Recht, über einen Weg, ohne Weg, über das Ziel einer Beziehung oder über eine vorgemerkte
+Beziehung, wird er unbestimmt mit Vermerk und Audit `REJECTED`, und das Lesen bleibt verweigert; ohne Gewinn wird er
+geschrieben. Ergibt eine spätere Berechnung den Wert davor, endet der Vermerk. Entfernt die begünstigte Person die
+Beziehung selbst, weist der Befehl mit `OWN_ADVANTAGE_REJECTED` ab.
 Die Fallback-Probe mit `UPDATE_OBJECT` läuft in einer eigenen Datenbank mit Tresor und tokenisiertem Attribut: Weist
 die Prüfung auf eigene Vorteile den gesperrten Stand ab, wirkt der Stand des Ereignisses, und der Commit gleicht bei
 Rechtezähler, Tresorreferenzen und Audit dem Lauf ohne Fremdänderung.
@@ -101,8 +117,8 @@ Relationsliste. Ruhenssicht nach dem Umhängen und die verlangte Mandantenzeitzo
 `open-iam-identity` in `make test`. Die exakte Gleichheitsregel für lange
 Principal-Paare im Speicher prüft die Integrationseinheit der Persistenz.
 Das registrierte Identity-Profil startet mit gebundener Schlüsselverwahrung und TLS-geprüftem Archiv.
-Die Probe prüft fehlende Startbindungen, Ausfall der gebundenen Ablage, Restore-Pflicht bei
-einem vorhandenen Vermerk oder einer archivierten Löschung, die fachliche Personenanlage mit initialem
+Die Probe prüft fehlende Startbindungen, Ausfall der gebundenen Ablage, das Anwenden eines vorhandenen
+Vermerks und einer archivierten Löschung vor der Freigabe, die fachliche Personenanlage mit initialem
 Lifecycle und Replay sowie die erfasste Abweisung einer
 direkten Organisationsanlage und die Wartekante am Zähler. Der gebundene Anwendungsfall prüft die
 Berechtigung, erfasst die Anlage einer Wurzel und weist beim Replay eine einmalige Revision nach.
@@ -134,7 +150,8 @@ fehlender Relationstabelle. Ein Modellreplikat lässt Objektports erst nach gepr
 
 Der Löschbereinigungsfall hält ein Token über mehrere Versionen und zwei Objekte und beobachtet den Zähler
 nach beiden Löschungen. Ein erzwungener Audit-Fehler prüft den Rollback von Historie, Gleichheitsformen, Tresor,
-offenen Urhebern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll.
+offenen Urhebern, Standträgern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll. Der reguläre Commit
+entfernt die Standträger des gelöschten Objekts und erhält den Bestand des verbleibenden Objekts.
 Die Bereinigung umfasst skalare und portable Neuberechnungsvermerke. Die Prüfung zur Erstbestimmung und der
 Objekt-Löschpfad lesen über die portable Fähigkeit, wenn der Speicher sie anbietet.
 
@@ -253,7 +270,9 @@ bleibt `RUNNING`; Träger ist slice-246. Von den Relationsbefehlen eines Prozess
 `CREATE_RELATION`; `DELETE_RELATION` und `REPLACE_RELATION` prüft `make test` in `blf-engine`. Die Objektbefehle
 `CREATE_OBJECT` und `UPDATE_OBJECT` bindet die Referenzkomposition; ihre Werttypen, Kodierungen und Abweisungen prüft
 `make test` in `blf-engine`.
-Aufrufe gegen einen laufenden Keycloak-Server gehören zu `make keycloak-e2e-embedded`. Die Betreiberbindung eines
+Aufrufe gegen einen laufenden Keycloak-Server gehören zu `make keycloak-e2e-embedded`. Bei der regulären
+Verifikation eines vorhandenen Legacy-Kontos liest der Lauf die neue Objektversion und ihre benannten Urheber
+samt beibehaltener Ankerursache aus dem PostgreSQL-Adapter. Die Betreiberbindung eines
 Keycloak-Ziels (Endpunkt `keycloak.invalid`) läuft hier, ohne Keycloak. Einen Bericht nach `SPEC-089` schreibt der Lauf
 nicht selbst, sondern `make e2e-report` aus seinem Laufnachweis ([Sensor](e2e-report.md)); Szenario-Fixtures nach
 `SPEC-083` hat er nicht.
@@ -312,7 +331,8 @@ Der Archivstart mit verkleinerter Registrierung liest das vorhandene Objekt in e
 und prüft seine tatsächlichen Relationsarten. An beiden Enden derselben Kante nennt die Abweisung die fehlende Art.
 Der Lauf bindet einen Suchschlüsselprovider mit Material für den Testmandanten. Bei fehlendem Typ nennt die
 Abweisung dessen Kennung. Ein wirklich fehlendes Objekt lässt den Start zu. Der Identity-Fall legt ein Objekt an,
-bevor er dessen Löschung im Testarchiv einträgt und beim Neustart den erforderlichen `ArchiveRestore` prüft.
+bevor er dessen Löschung im Testarchiv einträgt und nach zwei Neustarts das entfernte Objekt samt Versionen und
+Lebenszyklus prüft.
 
 Die Startprobe mit zusätzlichem Artefakt trennt einen fehlenden Typprovider vom fehlenden Mutationsteilnehmer
 bei unveränderter Artefaktdeklaration. Die verkleinerte Registrierung prüft die Archive der gebundenen
@@ -342,3 +362,36 @@ sowie den Abbruch beim nächsten passenden Objektereignis oder fälligen Timer a
 Abbruchangabe. Der Brokereingang verwendet den Zeitpunkt der Outbox-Zeile bei verspäteter Zustellung. Direkte
 Objektbefehle und Brokereingang prüfen die Ereigniszeitgrenze mit und ohne Prozessadapter. Die neutrale
 Modellkomposition nimmt Prozessentwürfe entgegen und weist deren Aktivierung auditiert ab.
+
+## Urheber gelesener Stände
+
+`ProzessUrheberDurchstichTest` fährt Prozesse, deren begünstigte Person einen gelesenen oder geprüften Stand selbst
+geschrieben hat, während eine andere sie auslöst: Beziehung und Zielobjekt eines Pfads, fremd überschriebene und
+gleiche Werte, auch pseudonymisiert und nach einem Schlüsselwechsel, den Auslöser `RelationChanged.v2`, die Kopie eines
+Pfadwerts durch einen ersten Prozess, ein unverändertes berechnetes Attribut, die beendete eigene Zuweisung, den
+Bestand vor der Einrichtung, verlangte Beziehungen ohne Wirkung, die selbst entfernte Beziehung und das selbst
+angelegte Ziel sowie eine Position, die die Anlage nicht nennt. Gegenproben mit einer unbeteiligten Person wirken.
+Schreibt eine Instanz einen Pfadwert und ändern sich danach Wert, Kante oder Zielobjekt, weist ihr späterer Schritt die
+Rolle zu bzw. beendet die Zuweisung wie ohne die Änderung; die Urheber des damals gelesenen Werts zählen weiter.
+Wer vor der Schreibung eine daneben gelesene Position geändert hat, zählt beim Rollenbefehl ebenfalls mit. Die Urheber
+eines Pfadwerts zählen auch dann, wenn die Instanz den vorhandenen Wert schreibt, davor eine fremde Version entstand und
+ihr Rollenbefehl den Wert zur Version des Ereignisses verwendet. Die Reihenfolge folgt aus einzeln gerufenen Schritten,
+nicht aus Wartezeit.
+
+Ein berechnetes Attribut trägt die Urheber jeder Eingabe, auch wenn ihre Änderung keinen neuen Wert ergab: die Eingabe
+im nicht gewählten Zweig eines `if` ohne und mit späterem Wechsel des Zweigs, dieselbe Eingabe nach dem Zurücksetzen
+durch eine andere Person und ein Glied eines `or`, das erst durch eine spätere Änderung allein trägt. In diesen
+Lagen liegt die Eingabe an einem Objekt, das erst danach verknüpft wird, sodass der Auftrag ihren Schreiber nicht trägt;
+in einer weiteren liegt sie am Objekt selbst. Je Lage entsteht die Rolle, wenn eine unbeteiligte Person schreibt.
+Ruheeinträge, Zuweisungsschranke ohne Wirkung, eine nebenläufig festgeschriebene Kante sowie Relationsart und Attribut
+einer späteren Schemaversion belegt `make test`.
+
+## Einrichtung der Urheberträger
+
+Die PostgreSQL-Prüfung bindet den alten Schema- und Zielkatalog über das externe Einrichtungswerkzeug. Sie liest
+nach dem Commit den unveränderten Gegenstand und seine Historie, den Urheberträger und das Audit im tatsächlichen
+Bestand. Die gewöhnliche benannte Objektänderung auf dem eingerichteten Store hält die unbekannte Ersatzmenge
+in der fortgeschriebenen Position und die benachbarte Position sowie den Anker. Der gebundene Telemetrieport
+beobachtet die Zählung je Mandant mit Bestand, einschließlich der Wiederkehr ohne erneute Zählung oder Urheberänderung.
+Der Legacy-Fall hält Identität, Rolle und Konto mit ihren historischen Attributen und Relationsarten fest und
+beobachtet die Ersatzmenge einer späteren Position.

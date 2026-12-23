@@ -95,7 +95,7 @@ $0 == "],\"kataloge\":[" {
     } else befunde[linie, feld[8] "/" feld[4] "/" feld[12]]++
 }
 END {
-    if (sollAnzahl["driven", "blf-testing"] != 27 || sollAnzahl["driven", "open-iam-testing"] != 3 ||
+    if (sollAnzahl["driven", "blf-testing"] != 28 || sollAnzahl["driven", "open-iam-testing"] != 3 ||
         sollAnzahl["module", "blf-testing"] != 6 || sollAnzahl["module", "open-iam-testing"]) {
         fehler("Soll-Register widersprechen dem Umfang der geschlossenen Listen")
     }

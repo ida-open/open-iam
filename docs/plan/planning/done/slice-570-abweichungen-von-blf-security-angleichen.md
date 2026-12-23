@@ -37,9 +37,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: die Nummern **9 bis 12** der Liste in §1 von
 [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
-(Festlegungen F58 bis F61 in
-[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3), geschnitten bei der
-Einsortierung am 2026-12-19 (Eingang: der
+(Festlegungen F58 bis F61 in [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md)
+§3), geschnitten bei der Einsortierung am 2026-12-19 (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Teil 448b). Frage, Lesarten und
 Festlegung stehen dort unter derselben Nummer; dieser Plan wiederholt sie nicht.
 
@@ -51,8 +50,7 @@ Loggers) überein; je Nummer trägt der Fall den Tag der festgelegten Stelle.
 
 - Die übrigen Nummern —
   [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
-  (Nr. 2, 4, 13, 14, 15, 18) und
-  [slice-571](../open/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md)
+  (Nr. 2, 4, 13, 14, 15, 18) und [slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md)
   (Nr. 1, 3, 5 bis 8, 16, 17, 19 bis 21).
 - Keine Fälle über die hinaus, die die Festlegung je Nummer nennt, und keine Änderung der Spezifikation.
 
@@ -165,10 +163,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): kein Slice in `in-progress/` ändert Haupt- oder Testquelltext von `blf-security`
 (Ort: die Pläne in `in-progress/`). Die Festlegungen stehen seit
-[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) auf `main`; dieser Slice
-teilt keine Datei mit
-[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) oder
-[slice-571](../open/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md).
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) auf `main`; dieser Slice teilt
+keine Datei mit
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+oder [slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md).
 
 Startabgleich auf `f80f31f2d`: Die laufenden Slices 377, 435 und 545 führen in ihren Dateitabellen keinen
 Haupt- oder Testquelltext von `blf-security`. Der fachliche Starttrigger ist erfüllt. Die gemeinsam erzeugte

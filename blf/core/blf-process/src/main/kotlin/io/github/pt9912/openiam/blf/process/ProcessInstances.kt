@@ -56,7 +56,14 @@ data class ProcessInstance(
         val matched: Boolean,
         val decisionId: UUID,
         val processBasis: ProcessDecisionBasis? = null,
+        val causes: ResultCauses = ResultCauses.Missing,
     ) {
+        /** JVM-Konstruktor der Form ohne [causes]. */
+        @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
+        constructor(stepId: String, matched: Boolean, decisionId: UUID, processBasis: ProcessDecisionBasis? = null) :
+            this(stepId, matched, decisionId, processBasis, ResultCauses.Missing)
+
+
         /** JVM-Konstruktor der Form mit [Paketform]. */
         @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
         constructor(stepId: String, matched: Boolean, decisionId: UUID, processBasis: Paketform? = null) :
@@ -80,7 +87,7 @@ data class ProcessInstance(
             matched: Boolean = this.matched,
             decisionId: UUID = this.decisionId,
             processBasis: Paketform? = this.processBasis?.paketform(),
-        ): StepResult = StepResult(stepId, matched, decisionId, processBasis?.api())
+        ): StepResult = StepResult(stepId, matched, decisionId, processBasis?.api(), causes)
     }
 
     /** Je Branch das verlassene N-Ziel und die beim letzten Rückwechsel gesperrte Objektversion (SPEC-124). */
@@ -198,17 +205,29 @@ internal class ProcessInstances(private val records: RecordStore) {
                 basis["lockedObjectVersion"] as Long,
             )
         },
+        if ("causes" !in result) ResultCauses.Missing else decodeCauses(result["causes"]),
     )
 
+    /** Eine ungültige Menge verhindert das Lesen der Instanz nicht (SPEC-457 Nr. 6 e)). */
+    private fun decodeCauses(value: Any?): ResultCauses = try {
+        ResultCauses.Known(CauseSetCodec.read(CanonicalJson.write(value)))
+    } catch (_: RuntimeException) {
+        ResultCauses.Invalid
+    }
+
     companion object {
-        /** `results` als JSON; `processBasis` steht allein bei einem Ergebnis, das eine trägt. */
+        /** `results` als JSON; `processBasis` und `causes` stehen allein bei einem Ergebnis, das sie trägt. */
         fun encodeResults(results: List<ProcessInstance.StepResult>): RecordValue.Json =
             RecordValue.Json(CanonicalJson.write(results.map { result ->
                 mapOf(
                     "stepId" to result.stepId,
                     "matched" to result.matched,
                     "decisionId" to result.decisionId.toString(),
-                ) + listOfNotNull(result.processBasis?.let { "processBasis" to encodeBasis(it) })
+                ) + listOfNotNull(
+                    result.processBasis?.let { "processBasis" to encodeBasis(it) },
+                    ("causes" to JsonReader.read(CauseSetCodec.write(result.causeSet())))
+                        .takeIf { result.causes != ResultCauses.Missing },
+                )
             }))
 
         /** `branch_returns` als JSON-Liste in der gegebenen Reihenfolge. */

@@ -161,7 +161,7 @@ währenddessen gelöschten Mandanten bleiben in der Ablage; entfernen Sie sie se
 | Fehlerkennung | Ursache |
 |---|---|
 | `PORT_NOT_CONFIGURED` | Weder Ablage angebunden noch ausdrücklich abgeschaltet |
-| `ARCHIVE_CONFIGURATION_INVALID` | Angabe fehlt oder ist ungültig, Tabelle fehlt oder ist nicht lesbar, oder die Datenbank ist die Datenhaltung |
+| `ARCHIVE_CONFIGURATION_INVALID` | Angabe fehlt oder ist ungültig, Tabelle fehlt oder ist nicht lesbar, oder die Datenbank ist die Datenhaltung. Mit `tenantId` und einer Kategorie in `parameter`: Ein Vermerk der Ablage ist ungültig oder widerspricht dem Bestand |
 | `ARCHIVE_UNAVAILABLE` | Datenbank nicht erreichbar oder beim Anwenden nicht lesbar |
 | `TRANSPORT_NOT_SECURED` | Verbindung nicht absicherbar |
 
@@ -214,8 +214,11 @@ Die Initialisierung führt vor jeder Annahme von Anfragen aus:
 **Erfolg:** Der Zustand ist `READY`, und der Bericht nennt die `restoreId`.
 [Werten Sie danach die Befunde aus](#die-befunde-der-audit-prüfung-nach-einem-restore-auswerten).
 
-**Wenn es scheitert:** `ARCHIVE_UNAVAILABLE` (Ablage nicht lesbar); `INITIALIZATION_STATE_INVALID` (ungültige
-`restoreId`), `PERSISTENCE_UNAVAILABLE` (die Rücknahme des Merkmals gelang nicht). Scheitert ein Prozess mit Messaging-
+**Wenn es scheitert:** `ARCHIVE_UNAVAILABLE` (Ablage nicht lesbar); `ARCHIVE_CONFIGURATION_INVALID` mit `tenantId`
+und einer Kategorie in `parameter`: Ein Vermerk zu einer führenden Quelle (`SOURCE_BLOCK`, `SOURCE_HOLDBACK`) oder eine
+Ausnehmung (`ACCOUNT_EXEMPTION`) ist ungültig oder widerspricht dem Bestand. Der Vermerk bleibt ohne Wirkung, und die
+Instanz bedient nichts, auch keinen anderen Mandanten; `INITIALIZATION_STATE_INVALID` (ungültige `restoreId`),
+`PERSISTENCE_UNAVAILABLE` (die Rücknahme des Merkmals gelang nicht). Scheitert ein Prozess mit Messaging-
 Adapter nach dem Anlegen des Merkmals, nimmt er es zurück; ein schon vorhandenes bleibt. Das Merkmal besteht erst nach
 gelungener Initialisierung dauerhaft. Gelang die Rücknahme nicht oder stürzte der Prozess ab, besteht es: Dann stellen
 Prozesse ohne Adapter nicht im Prozess zu, auch nachdem ein Prozess mit Adapter die Initialisierung abgeschlossen hat,
@@ -395,3 +398,20 @@ Eigene Persistenzadapter implementieren `ObjectStoreDeletions.lockReplaySubject`
 lesen auch bei eingeschränkter Registrierung alle beteiligten Relationsarten des Mandanten. `ObjectStore.typeOf`
 ermittelt ausschließlich den tatsächlich gespeicherten Typ. Im Testkit übernimmt `ObjectStoreSubject.openReader`
 zwei Mengen registrierter Typen und Arten und öffnet einen getrennten Leser auf denselben festgeschriebenen Daten.
+
+## Urhebermengen bei automatisierten Wirkungen
+
+Bei der Einrichtung werden bestehende Positionen und Beziehungen ohne belegbare Urheber mit `unknown`
+gekennzeichnet. Bei der späteren Änderung bleibt diese Herkunft erhalten. Eine gelesene unbekannte
+Urhebermenge beschränkt die Wirkung eines Prozesses auf die zulässigen Entzüge. Wer einen gelesenen Stand
+selbst geschrieben hat, zählt auch bei gleichem Wert dauerhaft zu seinen Urhebern. Die Prüfung auf eigene
+Vorteile weist die entsprechende Begünstigung ab, auch wenn andere den Wert später überschrieben haben.
+Dies gilt ebenso für die Zuweisungslage einer Rolle nach deren Beendigung oder Verkürzung.
+
+Bei einem solchen gewünschten Zugriff steht weiterhin die Zugriffsanfrage mit Genehmigung durch andere Personen
+zur Verfügung. Für eingezeichnete Altbestände gilt die Herkunft der jeweils gelesenen Verknüpfungs- und Angebotslage;
+bei unbekannter Herkunft sind die entsprechenden automatisierten Wirkungen auf Entzüge beschränkt. Ein eigener
+Policy-Adapter liefert für diese Prüfung die unbekannte Herkunft geschützter Merkmale. Ein entziehendes Schreiben
+vereinigt diese Herkunft in den geschriebenen Stand. Wer den Schutz eines Merkmals selbst beendet hat, kann sich
+dieses Merkmal durch einen Prozess auch bei erneutem Schutz nicht gewähren lassen. Ein vor der Einrichtung beendeter
+Schutz liefert keine solche bekannte Urhebermenge. Maßgeblich sind SPEC-402 Nr. 7 k) und Nr. 8.

@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.DataType
@@ -58,7 +60,7 @@ internal class ObjectRelationUniquenessTest {
             tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID,
         ) = null.also { requireOwnTenant(tx, tenantId) }
 
-        override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+        override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) {
             requireOwnTenant(tx, tenantId)
             throw StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, relationTypeId = relation.relationTypeId)
         }
@@ -79,6 +81,7 @@ internal class ObjectRelationUniquenessTest {
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
         InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH }, ledger = InMemoryLedger(state), counters = SharedCounter,
         relations = relations, versionProvenance = memory,
+        standCauses = InMemoryStandCauses(state),
     )
     private val caller = SecurityContext(
         principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,

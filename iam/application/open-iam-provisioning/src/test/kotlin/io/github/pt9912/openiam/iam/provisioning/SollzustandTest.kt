@@ -49,8 +49,8 @@ class SollzustandTest : ProvisioningFixture() {
         worker.runOnce()
 
         val order = orders().last()
-        assertEquals(TargetObjectState.DISABLED, order.desired.state)
-        assertEquals(emptyList<TargetGrant>(), order.desired.assignments)
+        assertEquals(TargetObjectState.DISABLED, order.desired!!.state)
+        assertEquals(emptyList<TargetGrant>(), order.desired!!.assignments)
         assertEquals(OrderState.VERIFIED, order.state)
         assertFalse(target.users.getValue("u-1").enabled, "das Konto ist deaktiviert")
         assertEquals(emptySet<String>(), roles(), "bei LEFT sind die Zuordnungen im Ziel entzogen")
@@ -78,8 +78,8 @@ class SollzustandTest : ProvisioningFixture() {
         worker.runOnce()
 
         val order = orders().last()
-        assertEquals(TargetObjectState.DISABLED, order.desired.state)
-        assertEquals(listOf(viewer), order.desired.assignments)
+        assertEquals(TargetObjectState.DISABLED, order.desired!!.state)
+        assertEquals(listOf(viewer), order.desired!!.assignments)
         assertEquals(OrderState.VERIFIED, order.state)
         assertFalse(target.users.getValue("u-1").enabled)
         assertEquals(setOf("viewer"), roles(), "im System erhalten, im Ziel solange DISABLED unverändert")
@@ -97,8 +97,8 @@ class SollzustandTest : ProvisioningFixture() {
         worker.runOnce()
 
         val order = orders().last()
-        assertEquals(TargetObjectState.DISABLED, order.desired.state)
-        assertEquals(emptyList<TargetGrant>(), order.desired.assignments)
+        assertEquals(TargetObjectState.DISABLED, order.desired!!.state)
+        assertEquals(emptyList<TargetGrant>(), order.desired!!.assignments)
         assertTrue(target.users.containsKey("u-1"), "das Konto bleibt im Ziel")
     }
 
@@ -166,7 +166,7 @@ class SollzustandTest : ProvisioningFixture() {
         worker.runOnce()
 
         assertEquals(OrderState.VERIFIED, orders().last().state)
-        assertEquals(TargetObjectState.DISABLED, orders().last().desired.state)
+        assertEquals(TargetObjectState.DISABLED, orders().last().desired!!.state)
         assertTrue(target.users.isEmpty(), "nichts angelegt")
         assertEquals(0, target.writes)
         assertNull(orders().last().verification!!.externalId)
@@ -187,7 +187,7 @@ class SollzustandTest : ProvisioningFixture() {
         val match = TypedValue.Text("neuer-abgleich")
         objects.put(ObjectInstance(tenant, identity, "identity", "", 1, mapOf("email" to match)))
         assign()
-        assertEquals(match, orders().single().desired.matchValue)
+        assertEquals(match, orders().single().desired!!.matchValue)
     }
 
     /**
@@ -197,7 +197,7 @@ class SollzustandTest : ProvisioningFixture() {
     fun `ein unbestimmter Abgleichswert bleibt in der Zielvorgabe leer`() {
         objects.put(ObjectInstance(tenant, identity, "identity", "", 1, mapOf("email" to UndeterminedValue)))
         assign()
-        assertNull(orders().single().desired.matchValue)
+        assertNull(orders().single().desired!!.matchValue)
     }
 
     @Test
@@ -220,7 +220,7 @@ class SollzustandTest : ProvisioningFixture() {
 
         assign()
         val order = orders().single()
-        assertNull(order.desired.matchValue)
+        assertNull(order.desired!!.matchValue)
         worker.runOnce()
 
         val done = orders().single()
@@ -262,7 +262,7 @@ class SollzustandTest : ProvisioningFixture() {
         worker.runOnce()
 
         val order = orders().last()
-        assertNull(order.desired.matchValue)
+        assertNull(order.desired!!.matchValue)
         assertEquals(OrderState.VERIFIED, order.state)
         assertFalse(target.users.getValue("u-1").enabled)
     }
@@ -307,21 +307,34 @@ class SollzustandTest : ProvisioningFixture() {
         assertEquals(listOf("corr-1", "corr-3"), orders().map { it.correlationId })
     }
 
+    /** @spec SPEC-225 Nr. 2 · ohne registrierte Relation ist `E` leer, und die Regel `ENTITLED` verlangt kein Konto. */
+    @Test
+    fun `ohne registrierte Zuordnung entsteht kein Auftrag aus Rollen`() {
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val relation = RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1)
+            relations.insert(tx, tenant, relation, fixtureOperationCauses)
+            DesiredStateRecorder(objects, relations, records, directory, listOf(binding), clock, audit, assignsRoles = false)
+                .changed(tx, tenant, listOf(identity), causes, "corr-1")
+        }
+
+        assertEquals(emptyList<ProvisioningOrder>(), orders())
+    }
+
     private val window = Duration.ofSeconds(300)
     private val delayed = binding.copy(visibilityWindow = window)
     private val delayedRecorder = DesiredStateRecorder(objects, relations, records, directory, listOf(delayed), clock, audit)
-    private val delayedWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(delayed), clock, audit, activeTenants(tenant), random = NO_JITTER))
+    private val delayedWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(delayed), clock, audit, activeTenants(tenant), random = NO_JITTER, standCauses = objects.standCauses))
 
     private fun delayedAssign() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
         val relation = RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1)
-        relations.insert(tx, tenant, relation)
+        relations.insert(tx, tenant, relation, fixtureOperationCauses)
         assignment = relation
         delayedRecorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
     }
 
     private fun delayedEnd() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
         val relation = checkNotNull(assignment)
-        check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version))
+        check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version, fixtureOperationCauses))
         delayedRecorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
     }
 

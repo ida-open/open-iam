@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.identity
 
+import io.github.pt9912.openiam.iam.identity.sourcelink.RecordSourceAttributes
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Record
@@ -32,7 +33,7 @@ class RecordSourceAttributesTest {
         welt.records.insert(it, welt.tenant, "iam_source_link", Record(mapOf(
             "source_id" to RecordValue.Uuid(source), "link_id" to RecordValue.Uuid(UUID.randomUUID()),
             "identity_id" to RecordValue.Uuid(identity), "key_id" to TypedValue.Text("k"),
-            "correlation_mac" to TypedValue.Text("m-$identity"), "version" to TypedValue.Integer(1),
+            "correlation_mac" to TypedValue.Text("M".repeat(43)), "version" to TypedValue.Integer(1),
         )))
     }
 

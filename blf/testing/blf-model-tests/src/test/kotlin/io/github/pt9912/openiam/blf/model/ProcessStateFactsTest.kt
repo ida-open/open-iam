@@ -167,15 +167,30 @@ class ProcessStateFactsTest {
         val trigger = Trigger("ObjectChanged.v2", "identity", "CREATED")
         val times = listOf(start.minusNanos(1), start, start.plusNanos(1))
         assertEquals(listOf(false, true, true), times.map { time ->
-            ProcessStateFacts.startMatches(stand, stand, trigger, "ObjectChanged.v2", "identity", "CREATED", time, start)
+            ProcessStateFacts.startMatches(stand, stand, trigger, "ObjectChanged.v2", "identity", null, "CREATED", time, start)
         })
-        assertFalse(ProcessStateFacts.startMatches(otherStand, stand, trigger, "ObjectChanged.v2", "identity", "CREATED", start, start))
-        assertFalse(ProcessStateFacts.startMatches(stand, stand, trigger, "ObjectChanged.v2", "identity", "UPDATED", start, start))
-        assertFalse(ProcessStateFacts.startMatches(stand, stand, trigger, "ObjectChanged.v2", "other", "CREATED", start, start))
+        assertFalse(ProcessStateFacts.startMatches(otherStand, stand, trigger, "ObjectChanged.v2", "identity", null, "CREATED", start, start))
+        assertFalse(ProcessStateFacts.startMatches(stand, stand, trigger, "ObjectChanged.v2", "identity", null, "UPDATED", start, start))
+        assertFalse(ProcessStateFacts.startMatches(stand, stand, trigger, "ObjectChanged.v2", "other", null, "CREATED", start, start))
         assertTrue(ProcessStateFacts.continues(stand, stand, Clear()))
         assertFalse(ProcessStateFacts.continues(stand, otherStand, Clear()))
         assertFalse(ProcessStateFacts.continues(stand, stand, Unresolved()))
         assertFalse(ProcessStateFacts.continues(stand, stand, Marked(marker(2, origin, Processing.PENDING))))
+    }
+
+    /**
+     * Ein Auslöser `RelationChanged.v2` mit Relationsart passt allein zu ihr, einer ohne Relationsart zu jeder.
+     *
+     * @spec SPEC-462 Nr. 2 b)
+     */
+    @Test
+    fun `die Relationsart des Auslösers bestimmt den Start`() {
+        fun matches(relation: String?, event: String) = ProcessStateFacts.startMatches(stand, stand,
+            Trigger("RelationChanged.v2", null, null, relation), "RelationChanged.v2", null, event, "CREATED", start, start)
+
+        assertTrue(matches("member_of", "member_of"))
+        assertFalse(matches("member_of", "part_of"))
+        assertTrue(matches(null, "part_of"))
     }
 
     private fun marker(sequence: Long, origin: Origin, processing: Processing) =

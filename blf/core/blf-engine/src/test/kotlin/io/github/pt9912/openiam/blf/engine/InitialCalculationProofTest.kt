@@ -151,7 +151,7 @@ internal class InitialCalculationProofTest : RecalculationFixture() {
     @Test
     fun `Ein Vermerk an Eingabe oder Ergebnis schließt den Nachweis der Anlage aus`() {
         for (attribute in listOf("given_name", "display_name")) {
-            block = RecalculationBlock(a, stored.id, attribute, null, emptyList(), foreign, now, 1)
+            block = RecalculationBlock(a, stored.id, attribute, null, emptyList(), foreign, emptyList(), now, 1)
             assertProofUnavailable { check() }
         }
     }
@@ -171,7 +171,7 @@ internal class InitialCalculationProofTest : RecalculationFixture() {
             ): PortableRecalculationBlock? {
                 requireOwnTenant(tx, tenantId)
                 if (RecalculationBlockKey(tenantId, objectId, attributeId) != key) return null
-                return PortableRecalculationBlock(key, null, emptyList(), foreign, now, 1)
+                return PortableRecalculationBlock(key, null, emptyList(), foreign, emptyList(), now, 1)
             }
 
             override fun portableBlocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID) =

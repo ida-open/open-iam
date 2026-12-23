@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="440" failures="0" errors="0">
+<testsuite name="contract-test" tests="445" failures="0" errors="0">
   <testcase classname="memory.unit-of-work" name="PERS-CT-01"/>
   <testcase classname="memory.unit-of-work" name="PERS-CT-03"/>
   <testcase classname="memory.unit-of-work" name="ISO-07"/>
@@ -22,6 +22,10 @@
   <testcase classname="memory.relation-store" name="ISO-03"/>
   <testcase classname="memory.relation-store" name="ISO-05 (Teil)"/>
   <testcase classname="memory.relation-store" name="PERS-CT-28 (Teil)"/>
+  <testcase classname="memory.stand-cause-store" name="PERS-CT-29 (Teil)"/>
+  <testcase classname="memory.stand-cause-store" name="PERS-CT-18"/>
+  <testcase classname="memory.stand-cause-store" name="ISO-01"/>
+  <testcase classname="memory.stand-cause-store" name="ISO-03"/>
   <testcase classname="memory.outbox-store" name="PERS-CT-01"/>
   <testcase classname="memory.outbox-store" name="PERS-CT-05"/>
   <testcase classname="memory.outbox-store" name="PERS-CT-13"/>
@@ -241,6 +245,7 @@
   <testcase classname="memory.cursor-key" name="ISO-01"/>
   <testcase classname="memory.cursor-key" name="ISO-03"/>
   <testcase classname="memory.rights-change-guard" name="ISO-01"/>
+  <testcase classname="memory.rights-change-guard" name="RCG-CT-01"/>
   <testcase classname="memory.policy-model-compiler" name="ISO-01"/>
   <testcase classname="memory.calculated-value-preview" name="ISO-01"/>
   <testcase classname="memory.calculated-value-preview" name="CVP-CT-01"/>

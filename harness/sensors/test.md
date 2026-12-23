@@ -11,12 +11,54 @@ Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 un
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
 entstehen im selben Lauf. Die Referenzanwendung übersetzt auch den getrennten Statusdienst des Messarchivs.
 
+## Vollständige Einzelschreiberprüfung
+
+`blf-testing:writerFitness` läuft in der JVM-Matrix stets ungestempelt. Die Eingabebindung liest je Modul
+und Quellart die tatsächlichen Kotlin-, Java- und Ressourcen-Hauptquellsätze samt Wurzeln und Dateimenge.
+ARCH-NEG-41 und ARCH-NEG-42 halten die Schreiberpakete als Pfadsegmente und die genau benannten Schemaressourcen.
+Der Prüfer vergleicht geprüfte und ermittelte Dateimengen und meldet jede Fundstelle mit Pfad, Zeile und Regelkennung.
+Derselbe Quellsatz-Ermittlungs- und Prüfweg liest die neutralen Beispiele einschließlich zusätzlicher Hauptquellwurzel,
+leerer und ausgenommener Quellsätze und konkreter erwarteter Befunde. Fehlende Ermittlung sowie fehlende oder
+unlesbare Eingabedateien brechen den Lauf ab. Zusammengesetzte Namen und öffentliche Konstanten hält das Review
+(SPEC-082, [ADR-0155](../../docs/plan/adr/0155-vollstaendige-schreiberpruefung-und-ursprung-der-ausnehmung.md)).
+
+## Logik in den Typmodulen
+
+`TypeModuleLogicTest` und `TypeModuleValueTest` laufen im selben ungestempelten Task `blf-testing:writerFitness`. Der
+erste prüft den Bestand, beide prüfen gestellte Module mit demselben Prüfer. Dieser liest die Kotlin- und
+Java-Hauptquellen jedes Moduls unter `iam/types/` als Syntaxbaum und meldet jede Stelle mit ausführbarem Code als
+`pfad:zeile: ARCH-NEG-12` (`SPEC-253` Nr. 1, `SPEC-082`). Der Prüfer führt die erlaubten Formen; jede andere ist ein
+Befund. Frei sind feste Werte, weitergebende Konstruktoren und die Liste des Providers nach `SPEC-253` Nr. 1 e) sowie
+erzeugter Code unter `build/` des Moduls.
+Die Module des Manifests und die Verzeichnisse mit Build-Datei müssen dieselbe, nicht leere Menge sein. Ein
+Syntaxfehler, eine fehlende oder unlesbare Datei und ein Modul ohne Quelldatei brechen den Lauf ab. Bei Rot nennt die
+Konsole den Fall und den Pfad des Berichts; die Zeilen `pfad:zeile: ARCH-NEG-12` stehen in der Fehlermeldung des Falls
+im Testbericht des Tasks `writerFitness`.
+
+Grenze: Der Prüfer kennt allein die Namen, die das Modul deklariert, und löst sie über umschließende Typen, Import und
+Paket auf. Drei Formen meldet er deshalb auch dann, wenn sie zulässig sind:
+
+- eine Konstante, deren erster Namensteil in derselben Datei auch ein Parameter oder eine Property heißt,
+- ein Interface außerhalb des Moduls an einer Kotlin-Klasse, die nur sekundäre Konstruktoren hat; dort steht eine
+  Oberklasse in derselben Form,
+- eine Oberklasse oder Konstante, die über einen Typalias oder einen geerbten Typ benannt ist.
+
+Zwei Formen erkennt er nicht:
+
+- einen Import aller Namen eines fremden Pakets, das selbst `listOf` oder `java` führt, an der Liste des Providers,
+- eine Property, die ein Typ aus einer anderen Datei oder von außerhalb des Moduls vererbt und die eine gleichnamige
+  importierte Aufzählungskonstante verdeckt.
+
 ## Testbindung der Kontoschreibung
 
 Die Fälle in `open-iam-provisioning` prüfen nach einem gescheiterten Übergang nach `VERIFIED` den
 Auftragszustand, die lesenden Wiederholungen und die Zielaufrufe bis zur Verifikation oder Quarantäne.
 Gesonderte Fälle prüfen Konflikte beim Speichern von `VERIFIED` und beim Folgezustand: je Transaktion
 die Wiederholung innerhalb des lokalen Budgets und den Portfehler nach dessen Erschöpfung.
+Die Fälle zum Löschen des Quellobjekts prüfen beim Anwenden des Löschprotokolls Aufträge jedes Zustands, Paar und
+Nachweis der Anlage und einen Worker, der nach der Antwort des Ziels angehalten war. Die Fälle zur gelieferten Kennung
+prüfen, was ein Worker ohne gültige Lease noch festhält; `ProvisioningModuleStartTest` der Referenzanwendung hält die
+Abweisung des regulären Löschbefehls für eine Identität (`SPEC-125`, `SPEC-119`, `SPEC-365`).
 
 ## Testbindung des Transaktionsbudgets
 
@@ -230,7 +272,25 @@ Zeitpunkte ausstehender Einträge. Die Adapter-Integration prüft die tatsächli
 
 Die Unit-Fälle prüfen Auftrags- und Ursachenschlüssel, gültige Wiederholung, Konflikt, Lease-Versionsvergleich,
 Zeitpräzision sowie Zustands- und Seitenparameter an der SQL-Naht.
-Die Fälle für Aktivierung und offene Urheber prüfen Aktivierungsversion, Eingabeschlüssel, Anheften und Abschluss.
+Die Fälle für Aktivierung und offene Urheber prüfen Aktivierungsversion, Eingabeschlüssel, Anheften und Abschluss. Die
+Relationsbefehle lesen die kumulierte Kantenursache nach regulärer Anlage, Wiederholung und Gleichwertwirkung.
+Die Ruheeintragsfälle beobachten Anlage, Erneuerung und Entfernung mit unterscheidbaren Ursachen sowie dem
+jeweiligen gespeicherten Zustand. Die Objektanlage prüft die exakte Menge der ersten Positionsurheber.
+Die Zuweisungsfälle beobachten die Vereinigung der Personen- und Zuweisungsstände bei wirksamer Handlung
+und Gleichwertwirkung sowie den Zeitpunkt der Anwendung gegenüber der reinen Vorbereitung. Die gebundene
+Speicherkomposition liest die fortgeschriebene Zuweisungslage nach Commit bei unverändertem Fachzustand. Beim
+verifizierten Konto beobachtet der reguläre Auftragspfad die ersten Positionsursachen, weitere Urheber bei
+Wertänderung und bei gleichwertiger Verifikation nach Commit sowie unveränderte gespeicherte Positionsmengen
+bei reiner Verifikation ohne externe Kennung. Die benannte Objektänderung hält die gespeicherte
+Wertform, vergleicht den gesperrten Stand und vereinigt allein geschriebene Positionen. Gleichwertige Berechnungen
+und Objektbefehle lesen ihre fortgeschriebenen Urheber ohne weitere Version. Die Relationspfadberechnung beobachtet
+die vollständigen Eingabemengen je Ausgabe, einschließlich einer leeren Kantenmenge und des nicht gewählten
+Ausdruckszweigs, nach neuer Wertversion und nach gleichwertiger Mehrfachberechnung.
+Der Abschluss bei fortbestehendem Vermerk beobachtet dessen unveränderte Urheberposition neben dem geschriebenen
+anderen Ergebnis und seinem REJECTED-Audit.
+Die Standträger-Unitfälle beobachten die gebundenen JDBC-Aufträge einschließlich Kennung, Ersatzmenge,
+Vereinigung, Einrichtung, Wiederkehr und Restlimit. Die Referenz-Planfälle lesen das tatsächliche neutrale
+Modell- und historische Legacy-Schema und beobachten gebundene Katalogabfragen, Positionsnamen und DDL-Digest.
 Der Löschbudget-Fall beobachtet die Weitergabe des Restlimits nach jedem Teilergebnis.
 Vermerkfälle prüfen Anlage, Versionsvergleich, Seitenanker und die Lesegeltung skalarer und portabler Ausgangswerte.
 Die Markerfälle beobachten den Mandanten bei der Bindung, den Schlüssel der Lese- und Schreibaufträge,
@@ -242,6 +302,9 @@ Vorzustand, Schreibauftrag und Rückgabestand. Die Tilgungsfälle prüfen Restli
 die PostgreSQL-Einheit trägt tatsächliche Sperr- und Löschwirkung.
 Die Sitzungsfälle beobachten Sperrerwerb, Rücknahme, Autocommit und Freigabe am gebundenen Zugriff.
 Sie prüfen die Identität des Primärfehlers und die Zuordnung unterdrückter Folgefehler.
+Zu einem Objekt der Einrichtung lesen Fälle Relationsart und Attribut einer späteren Schemaversion: Beide beginnen ohne
+`unknown`, und eine Instanz, die sie über eine Relation liest, wirkt. Nennt der Einrichtungssatz das Element, wird
+der Befehl mit `CAUSES_MISSING` abgewiesen.
 
 ## Testbindung der PostgreSQL-Outbox
 
@@ -254,7 +317,8 @@ Aufbewahrung nach dem Versand.
 
 Für Markierungen prüfen die Unit-Fälle Transaktion, Mandant, Kennung, volle Zeit und den Rückgabewert bei
 null oder einer geänderten Zeile. Die Löschfälle prüfen die übergebenen Grenzen und die tatsächliche Anzahl.
-Ein nichtpositives Löschlimit endet nach der Transaktionsbindung vor der Anweisung. Die native
+Ein nichtpositives Löschlimit endet nach der Transaktionsbindung vor der Anweisung; eine eigene Testklasse hält das
+und das Limit eins an jeder löschenden Operation der Speicher. Die native
 PostgreSQL-Einheit trägt die Wirkung der Markierungen, die Fristgrenze, das Löschbudget und die Rücknahme.
 
 ## Audit und Autorisierung in blf-security
@@ -318,7 +382,8 @@ Die Anlagefälle am Objektport prüfen bei verweigernder Policy und bei inaktive
 Fehlermeldung. Sie beobachten die gebundene Identität, die Policy-Frage im aktiven Fall und ausbleibende
 Aufrufe für Objekt-Insert, Ledger-Put, Event-Writer und Audit-Append.
 Die Archivvorprüfung beobachtet die getrennten Archivrollen, den Installationsaufruf für das Mandantenregister
-und die Freigabegrenze bei einer Löschung oder einem Vermerk. PostgreSQL trägt Verbindungs- und Lesewirkung.
+und die Freigabegrenze bei einer Löschung, das Anwenden der Vermerke je Mandant und Kategorie, die eine Meldung je
+Kategorie ohne ihr Modul und den Start ohne Ablage der Vermerke. PostgreSQL trägt Verbindungs- und Lesewirkung.
 Die Audit-Komposition prüft die Betreiberliste aus der Installationssicht und denselben Lesestand für Kopf,
 Prüfpunkte und Ereignisse je Kette. Der Durchstich trägt die produktive Betreiberbindung und PostgreSQL
 das schreibfreie Lesebild.
@@ -400,7 +465,25 @@ Für den
 vollständigen und den verkleinerten Modulbestand verwendet er die Ressourcenauswahl und die Archivinitialisierung
 der Referenzkomposition. Die Abweisung prüft er mit unverändertem Auftrag, Objekt und Archiveintrag.
 Der gleiche Start mit offenem Archiv hält beim datenlosen installierten Modul und beim nicht lesbaren Verzeichnis an.
-Nach regulärem Austragen durch den vollständigen Aufbau erreicht die kleinere Komposition die Wiederanwendungsgrenze.
+Nach regulärem Austragen durch den vollständigen Aufbau verarbeitet die kleinere speichergebundene Komposition die
+archivierte Löschung und erreicht durch die Registrierungsfreigabe ihren Anfragezustand. Die speichergebundene
+Ausnehmungsprobe führt den tatsächlichen Provisionierungsarchivstart aus und beobachtet je Zeile der Tabelle in
+`SPEC-364` Nr. 7 a) Übergang, Akteur, `version`, Urheber und Zählung, dazu den wiederholten Start, den gesperrten
+Mandanten mit späterem Aufheben der Sperre, Suchwert und Kennung der Vergleichsform und den Abbruch bei ungültiger
+Nutzlast oder Widerspruch je feststehender Angabe. Zu einer beendeten Ausnehmung bleibt beides ohne Wirkung, eine
+Frist feiner als Mikrosekunden gilt gekürzt, und ausstehend wird allein das `CLEAR` eines Endes durch Frist. Der
+Ausnehmungsschutz der Provisionierung fährt den Schreibpfad gegen Ziel und Fachspeicher im Speicher: je Ausgang der
+Prüfung und Schreibart, was im Ziel wirkt und mit welchem Grund der Auftrag endet, dazu zwei Kodierungen desselben
+Abgleichswerts, die Lease nach einer langsamen Schlüsselverwahrung, das offene Sichtbarkeitsfenster und die Meldung
+eines verschwundenen Kontos in der Transaktion von `VERIFIED`. `GelieferteKennungTest` stellt die Antwort einer Anlage
+nach der Übernahme durch einen zweiten Worker zu und beobachtet Eigentum, die Geltung der Lease bis zur Übernahme und
+bei Active Directory das ausstehende erste Aktivieren. Grenze: Erstübernahme, bestätigte Zuordnung und Felder der
+Zielvorgabe führt er nicht.
+Die Basiskomposition wendet einen archivierten Vermerk vor ihrer Freigabe an, ihr Worker legt das ausgenommene Konto
+nicht an, und ein Vermerk mit widersprechender Kennung verhindert den Start. Ohne das Provisionierungsmodul startet sie
+und lässt ihn für den nächsten Start mit dem Modul liegen. Sie ändert eine Identität mit bestehender
+Rolle regulär und wendet eine Löschung neben ihr wieder an; der Auftrag trägt die Zuordnungen der Rolle.
+`LegacyRoleObjectStoreTest` hält die Berechtigungsliste gegen den Spaltentext des Bestandsaufbaus.
 
 `ProvisioningModuleStartTest` ist eine speichergebundene Kompositionsprobe der Unit-Stufe nach
 [ADR-0140](../../docs/plan/adr/0140-speichergebundene-kompositionsproben.md). Sie bindet die realen
@@ -450,3 +533,44 @@ Restwerte mit typisierten internen und portablen Sammlungen, camelCase-Wirkungsz
 Die Datensatz-Prüffälle beobachten die tatsächlichen drei Feldwerte über reguläre Modellprüfung, gültige und
 abweichende Erwartungen und die endlichen deklarierten Enum-Wertelisten je Datensatzart. Die Reader-Fälle
 klassifizieren die gültigen Quell-/Attributnamen auch anhand der engeren Typ-/Relationskennungsform.
+
+## Archivtransport und Initialisierungsbestand
+
+Die Kompositionsfälle beobachten den vollständigen Long-Rückstand vor dem Start des Archivtransports,
+seine Momentmetrik mit Registrierung und Abmeldung sowie die getrennten Start- und Worker-Leihen. Der
+Transportfall verwendet die regulären Lösch- und Merkverbuchungen in der Memory-Datenhaltung, eine getrennte
+Ablage, einen nicht bestätigten Versand, begrenzte Auslieferung nach Wiederanlauf einschließlich eines
+Mandanteneintrags, erhaltene ClosedMark-Datensätze und den Rückstand nach Bestätigung. Der Backoff-Fall prüft
+die erste Wartezeit und die Höchstwartezeit auch bei wiederholten Fehlern. Der Workerfall fährt die Schleife nach
+einem Fehler der Ablage und einem des Fachspeichers bis zum gelieferten Rückstand, und bei einem dauerhaft scheiternden
+Rückstand den der übrigen Mandanten und Arten ohne Wartezeit. `ArchiveRetriesTest` hält die Zählung je Rückstand
+einschließlich dessen der Installation.
+
+## Fachschreiber der Zugriffs- und Verknüpfungsdatensätze
+
+Die Fachfälle in Access und Identity beobachten die gespeicherten Zustände unter den Einzelschreibern und die
+zugehörigen Standursachen in derselben Transaktion. Bei Zugriffsdatensätzen wird die tatsächliche Relation in
+beiden Richtungen verwendet. Beendigung, Wiederholung und Rücklauf erhalten die fachlichen Invarianten.
+Beim Entfernen einer Verknüpfung werden Verknüpfungsdatensatz und Urheberlage gemeinsam fortgeschrieben.
+
+Die Identity-Vermerkfälle beobachten die gespeicherten Sperrvermerke, die Vorrangfolge DELETED vor UNLINKED,
+CLEAR und den ClosedMark, denselben Vermerk mit Suchwert unter anderem Schlüssel und den Widerspruch, die Vereinigung
+der Personen einer Zurückhaltung und die Ursachenzuordnung bei Verknüpfungsentfernung an der tatsächlich angelegten
+Identität. Die Modulkopien und das Referenzschema werden gegen die Ressourcen der gebauten Module gehalten.
+`SourceMarkArchiveReplayTest` prüft die Wiederanwendung dieser Vermerke aus der Ablage: Wirkung und Nachweis je Eintrag,
+Bezug der Zurückhaltung einer Anlage, Mandant, Wiederholung, ungültige und unzuverlässige Ablage und begrenzte Versuche
+bei Konflikt. Dazu gehören der Vorrang des beendeten Vermerks vor jeder Nutzlast, das `CLEAR` mit Nutzlast und die
+Textform der Suchwerte; ein `CLEAR` aus der Ablage wird nicht erneut ausstehend. `ArchivedIdentityDeletionTest` prüft
+die Folgen einer archivierten Löschung für Principal, Lebenszyklus, erste Person, Ruheeinträge und Sperrvermerke.
+Endet dabei ein Ruheeintrag, trägt die Kantenmenge der fortbestehenden Quelle auch die Urheber der Löschung; ebenso
+vereinigt der Ruheeintrag einer neuen Relation zu einer ausgetretenen oder gelöschten Identität die Urheber des Aufrufs.
+
+## Testbindung der Archivwiederanwendung
+
+`ArchiveDeletionReplayTest` in `blf-testing` prüft den Ablauf je Eintrag an der Objektkomponente: Reihenfolge der
+Entfernungen, Audit- und Outboxfolge, vollständiges Zurückrollen, Wiederholung bei Konflikt und eine zweite
+Initialisierung nach der Vorablesung (`SPEC-125` g)). `BasiskompositionTest` startet die Komposition mit einem
+archivierten Löscheintrag auf einem Tabellenbestand aus dem abgeleiteten Schema und beobachtet die gespeicherte
+Wirkung, den ersten regulären Aufruf und den Start nach einem Fehler (`SPEC-428` Nr. 3 f)). Grenze: Der
+Tabellenbestand wertet keine Fremdschlüssel und keine Sperren aus; das prüfen die Fälle gegen PostgreSQL.
+· seit slice-315

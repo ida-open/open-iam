@@ -28,9 +28,10 @@ integration-ddl-schreiben-<Projekt>` schreibt neutrale Schemas und DDL jedes Paa
 aus der ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung` des Adapters, der die neutralen Schemas
 aus dem Snapshot und den Modulkopien im Testquelltext ableitet (Paare `auftrag-aktuell`, `auftrag-historisch`,
 `berechnungsstand`, `berechnungsstand-vorher`, `grundschema`, `listenobjekt`, `policydaten`, `referenzschema`,
-`satztabellen`, `schemaableitung`, `upgrade-vorher`; Migrationspaare `access-read-upgrade`, `auftrag-praezision`,
+`satztabellen`, `schemaableitung`, `upgrade-vorher`, `urheberstaende`, `urheberstaende-vorher`;
+Migrationspaare `access-read-upgrade`, `account-creation-upgrade`, `auftrag-praezision`,
 `auftrag-upgrade`, `identity-revision-upgrade`, `process-start-key-upgrade`, `process-waiting-upgrade`,
-`pseudonym-state-upgrade`). Keines der drei steht in `make gates`.
+`pseudonym-state-upgrade`, `vermerk-upgrade`). Keines der drei steht in `make gates`.
 
 ## Ablauf
 
@@ -46,12 +47,18 @@ Spezifikation von den Projekten mit Quellsatz `integration`: Jedes steht in gena
 
 ## Beispiele
 
-`make stempel-probe` (in `make gates`, nie übernommen) fährt `tools/repo/integration-probe.sh` ohne Docker: Form je
-verbotener und erlaubter Schreibweise, Hash je eingebrachter Form und je Eingang der Generator-Einheit, Vorbedingungen
-ohne Docker-Aufruf, Lauf mit Übernahme, Stichprobe und Löschen, die Generator-Einheit eines Projekts ohne Hülle mit
-zwei Paaren, `STICHPROBE` in `make test`, `make stempel-check`, `integration-test.sh ddl` und `ddl-schreiben` gegen
-einen Stellvertreter von `docker` (Paare und Migrationspaare: Aufruf von `schema migrate`, Abweichung und Gegenprobe
-je DDL, Form, Schreiben), der Vergleich der Vertragsfälle, die
+`make stempel-probe` (in `make gates`) fährt `tools/repo/integration-probe.sh` als Fixture-Satz
+`fixtures-integration-probe` ([`SPEC-513`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6):
+Ein passender Stempel wird übernommen, die Stichprobe von `make test` fährt den Satz trotzdem. Eingänge sind das
+Skript, seine Prüfer samt `build-logic/`, der Start von Gradle samt `gradle.properties` der Wurzel und was der
+gestellte Build liest. Der Zustand der JDKs und von `.cache-gradle/` ist kein Eingang; ein Fehler daran fällt erst mit
+der Stichprobe auf.
+
+Der Satz prüft ohne Docker: Form je verbotener und erlaubter Schreibweise, Hash je eingebrachter Form und je Eingang
+der Generator-Einheit, Vorbedingungen ohne Docker-Aufruf, Lauf mit Übernahme, Stichprobe und Löschen, die
+Generator-Einheit eines Projekts ohne Hülle mit zwei Paaren, `STICHPROBE` in `make test`, `make stempel-check`,
+`integration-test.sh ddl` und `ddl-schreiben` gegen einen Stellvertreter von `docker` (Paare und Migrationspaare:
+Aufruf von `schema migrate`, Abweichung und Gegenprobe je DDL, Form, Schreiben), der Vergleich der Vertragsfälle, die
 Umgebung, mit der `tools/repo/gradle.sh test` Gradle startet (ein Stellvertreter von `gradlew` findet kein `docker`
 und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an einem gestellten Gradle-Build.
 
@@ -94,6 +101,17 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Schreiben oder Rückrollen von Ereignis und Kopf.
   Cursor, Prüfpunkte, Archivpräfix und Kopf werden auch beim fortgeschriebenen Bestand aus dem gebundenen
   PostgreSQL-Lesebild beobachtet.
+  Die gemeinsamen Fälle der Urheberträger beobachten die einmalige Einrichtung, die transaktionale Mengenvereinigung,
+  den Mandantenbestand, die reguläre Objektanlage mit der exakten Menge der Positionsurheber und die
+  Kantenanlage und Entfernung mit fortgeschriebener Standmenge. Sie beobachten die typgebundene
+  Objektträgerentfernung mit beiden Objektbezügen eines Zuweisungsschlüssels, die Verknüpfungslage und die
+  begrenzte Erasure
+  auf den echten PostgreSQL-Tabellen. Der Rückstandsvertrag zählt den vollständigen mandantenbezogenen Bestand
+  auch bei begrenzter Leseseite und nach Archivbestätigung, Abbruch und Objekttilgung.
+  Der Einrichtungsdurchstich prüft den gebundenen vorherigen Katalog, den gemeinsamen Abschluss sowie die
+  Wiederkehr nach späterer Mandantenanlage, fortbestehende historische Layouts, die Prüfung des Trägerschemas beim
+  gebundenen Abschluss und das
+  vollständige Rückrollen von DDL und Einrichtung.
   Zur Versionsherkunft hält die Einheit die registrierte Historie, die Transaktionsbindung und die Löschung.
   Nach der Bereinigung der Outbox liest sie den Positions-, Entscheidungs- und Branch-Bezug eines Prozessbefehls.
   Die Tresorfälle tragen Rollenbindung, Referenzänderung und die Wirkung bei Eindeutigkeitsverletzung.
@@ -142,7 +160,9 @@ Tresorschemas nach `PostgresVaultSetup` an eigenen Logins, dazu am registrierten
 Live-Spalte und Historie, Listengleichheit in Reihenfolge, eine im Mandanten mehrdeutige Kennung und den Beleg der
 Versionsherkunft (Transaktionsbindung, Lesebereich, Schutz in der Historie, Löschung je Mandant) und lange
 Principal-Paare in `iam_principal_link`: exakt gespeichert, über den Suchschlüssel gefunden, eine zweite äußere
-JSON-Kodierung als dasselbe Paar abgewiesen. Auf `listenobjekt` prüft sie Text-, Ganzzahl- und Dezimallisten in
+JSON-Kodierung als dasselbe Paar abgewiesen. Auf `listenobjekt` prüft sie numerisch gleichwertige benannte
+Dezimallistenänderungen mit Urheberfortschreibung
+und unveränderter Nachbarposition sowie Text-, Ganzzahl- und Dezimallisten in
 Objektspalte und Historie als exakte JSON-Strings und die Abweisung nichtkanonischer Werte. Auf `upgrade-vorher`
 installiert sie den Hinweg je Migrationspaar und liest den Bestand im Schema des Moduls; die früheren Modulschemas
 liegen allein unter `ddl/upgrade-vorher/module/`, die Zielschemas sind die Kopien unter `ddl/referenzschema/module/`
@@ -159,7 +179,10 @@ zweiter Lauf ändert nichts, und in zwei Mandanten mit demselben Schlüssel gilt
 Auf einer leeren Datenbank mit der Altform `record-types-legacy.sql` fährt sie den Vorschritt
 `postgresql-record-types.sql` des Adapters mit Abbruch ohne Änderung und danach die Hinwege von
 `process-waiting-upgrade` und `process-start-key-upgrade` mit dem Nachschritt; die Prozesstabellen gleichen danach
-denen von `referenzschema`, die Audit-Tabellen ihrer Altform bis auf `correlation_id`.
+denen von `referenzschema`, die Tabellen der Kontoanlagen und der Provisionierungsaufträge denen von `upgrade-vorher`,
+die Audit-Tabellen ihrer Altform bis auf `correlation_id`. Der Hinweg `account-creation-upgrade` erhält Anlagenachweis,
+Zielpaar und Auftrag des Bestands, macht die Zielvorgabe optional und ergibt für Kontoanlage, Zielpaar, Auftrag und
+Ausnehmung den Katalog von `referenzschema`.
 Der Speicher der Neuberechnung liest skalare und portable Vermerke aus derselben
 Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren Leser weisen sie ab, und zwei Kodierungen
 desselben Dezimalwerts gelten gleich. Die Altformen (Outbox mit `bytea`-Nutzdaten, Mandantentabelle, Objekt- und
@@ -192,7 +215,9 @@ und einen vorhandenen Zielnamen weist er ab, ohne den Bestand zu ändern; mit ve
 von `berechnungsstand`. Auf `auftrag-historisch` installiert sie den Hin- und Rückweg von `auftrag-upgrade` mit dem
 Katalog von `auftrag-aktuell` als Ziel und dem Abbruch des Rückwegs bei einer Aktivierungsursache; auf der Altform
 `recalculation-job-legacy.sql` dazu `auftrag-praezision`, die Altform `durchstich-neuberechnung.sql` und die
-Vertragsfälle des Auftragsspeichers.
+Vertragsfälle des Auftragsspeichers. Am Grundschema nach dem Rückweg von `vermerk-upgrade` installiert sie dessen
+Hinweg: Ein vorhandener Vermerk behält jedes Feld und führt keinen Auftrag, eine Wiederholung ändert nichts. Zwei
+gleichzeitige Übergänge warten auf einen offenen Schreiber, und genau einer richtet die Spalte ein.
 
 Alle Klassen der Einheit teilen eine Testumgebung je Lauf (`MitPersistenzUmgebung`). Jeder Fall, den die Inventur der
 Teststufen als Integration der Persistenz führt, liegt in dieser Einheit, außer einem, der E2E ist: der

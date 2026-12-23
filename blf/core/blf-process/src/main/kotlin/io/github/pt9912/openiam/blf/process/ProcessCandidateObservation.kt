@@ -6,11 +6,13 @@ import io.github.pt9912.openiam.blf.api.CandidateStepInputs
 import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.ObservedCandidateStepInputs
 import io.github.pt9912.openiam.blf.api.ObservedProcessCandidateEvaluation
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
 
 /** Lokaler Befund der tatsächlich beobachteten direkten Lesung (SPEC-457 Nr. 5 d)). */
@@ -43,7 +45,16 @@ fun evaluateCandidateWithObservation(
             CandidatePositionObservation(CandidateObservationStatus.UNAVAILABLE, emptySet()),
         )
     }
-    val observed = evaluation.evaluateObserved(tx, tenantId, reference, subject, results, correlationId)
+    return observedResult(
+        evaluation.evaluateObserved(tx, tenantId, reference, subject, results, correlationId),
+        tenantId, reference, boundStep, subject,
+    )
+}
+
+private fun observedResult(
+    observed: ObservedCandidateStepInputs, tenantId: TenantId, reference: StepRef, boundStep: Step,
+    subject: CandidateSubject,
+): CandidateEvaluationResult {
     val consistent = reference.stepId == boundStep.stepId && subject.instance.tenantId == tenantId &&
         positionsAgree(boundStep, subject, observed)
     val status = if (consistent) CandidateObservationStatus.CONSISTENT else CandidateObservationStatus.DIFFERENT
@@ -52,6 +63,38 @@ fun evaluateCandidateWithObservation(
         observed.fieldReads.values.forEach { reads -> reads.mapTo(this) { it.attributeId } }
     }
     return CandidateEvaluationResult(observed.inputs, CandidatePositionObservation(status, attributes))
+}
+
+/** Auswertung eines Kandidaten mit der geprüften Urheberausgabe desselben Aufrufs. */
+internal class BoundCandidateEvaluation(val evaluated: CandidateEvaluationResult, val reads: ReadBinding)
+
+/**
+ * Wertet den Schritt [boundStep] von [definition] einmal mit den Urhebern seiner Lesungen aus (SPEC-457 Nr. 6). Bietet
+ * die Umsetzung die Positionsbeobachtung an, steht allein `observed`, sonst allein `result` (c)); eine andere Form ist
+ * `CAUSES_MISSING`.
+ */
+internal fun evaluateCandidateWithCauses(
+    evaluation: ProcessCandidateCauseEvaluation, tx: Transaction, definition: ProcessDefinition,
+    current: ProcessInstance, boundStep: Step, subject: CandidateSubject, results: Map<String, Boolean>,
+): BoundCandidateEvaluation {
+    val reference = current.stepRef(boundStep.stepId)
+    val output = evaluation.evaluateWithCauses(
+        tx, current.tenantId, reference, subject, results, current.correlationId,
+    )
+    val observed = output.observed
+    val result = output.result
+    val evaluated = when {
+        evaluation is ObservedProcessCandidateEvaluation && observed != null && result == null ->
+            observedResult(observed, current.tenantId, reference, boundStep, subject)
+        evaluation !is ObservedProcessCandidateEvaluation && observed == null && result != null ->
+            CandidateEvaluationResult(
+                result, CandidatePositionObservation(CandidateObservationStatus.UNAVAILABLE, emptySet()),
+            )
+        else -> causesMissing("${boundStep.stepId}: Ergebnisform des Kandidaten")
+    }
+    val reads = ReadBinding(definition, boundStep, output.readCauses)
+    reads.requireDependencies(evaluated.inputs)
+    return BoundCandidateEvaluation(evaluated, reads)
 }
 
 private fun positionsAgree(step: Step, subject: CandidateSubject, observed: ObservedCandidateStepInputs): Boolean =

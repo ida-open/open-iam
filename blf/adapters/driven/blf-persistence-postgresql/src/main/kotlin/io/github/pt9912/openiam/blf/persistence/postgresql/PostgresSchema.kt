@@ -91,6 +91,9 @@ object PostgresSchema {
         "blf_installation_replay_catalog" to listOf(
             SchemaConstraint.IsTrue("ck_blf_installation_replay_singleton", "singleton"),
         ),
+        "blf_installation_stand_cause_upgrade" to listOf(
+            SchemaConstraint.IsTrue("ck_blf_installation_stand_cause_upgrade_singleton", "singleton"),
+        ),
         "blf_installation_audit_head" to listOf(
             SchemaConstraint.IsTrue("ck_blf_installation_audit_singleton", "singleton"),
         ),

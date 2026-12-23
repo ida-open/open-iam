@@ -1,0 +1,117 @@
+name: "open-iam"
+schema_format: "1.1"
+tables:
+  obj_account:
+    columns:
+      tenant_id: { required: true, type: text }
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      version: { required: true, type: biginteger }
+      external_id: { type: text }
+      service_account: { type: boolean }
+      stable_id: { type: text }
+      state: { type: text }
+      target_id: { type: text }
+    primary_key: [tenant_id, id]
+  obj_account_history:
+    columns:
+      tenant_id: { required: true, type: text }
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      version: { required: true, type: biginteger }
+      external_id: { type: text }
+      service_account: { type: boolean }
+      stable_id: { type: text }
+      state: { type: text }
+      target_id: { type: text }
+      provenance: { type: json }
+    primary_key: [tenant_id, id, version]
+  obj_identity:
+    columns:
+      tenant_id: { required: true, type: text }
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      version: { required: true, type: biginteger }
+      x_department: { type: text }
+      x_display_name: { type: text }
+      x_email: { type: text }
+      x_family_name: { type: text }
+      x_given_name: { type: text }
+    primary_key: [tenant_id, id]
+  obj_identity_history:
+    columns:
+      tenant_id: { required: true, type: text }
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      version: { required: true, type: biginteger }
+      x_department: { type: text }
+      x_display_name: { type: text }
+      x_email: { type: text }
+      x_family_name: { type: text }
+      x_given_name: { type: text }
+      provenance: { type: json }
+    primary_key: [tenant_id, id, version]
+  obj_role:
+    columns:
+      tenant_id: { required: true, type: text }
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      version: { required: true, type: biginteger }
+      approval_required: { type: boolean }
+      name: { type: text }
+      permissions: { type: text }
+    primary_key: [tenant_id, id]
+  obj_role_history:
+    columns:
+      tenant_id: { required: true, type: text }
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      version: { required: true, type: biginteger }
+      approval_required: { type: boolean }
+      name: { type: text }
+      permissions: { type: text }
+      provenance: { type: json }
+    primary_key: [tenant_id, id, version]
+  rel_account_of:
+    columns:
+      tenant_id: { required: true, type: text }
+      relation_id: { required: true, type: uuid }
+      source_id: { required: true, type: uuid }
+      target_id: { required: true, type: uuid }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, relation_id]
+    constraints:
+      - { columns: [tenant_id, source_id], name: fk_rel_account_of_source, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_account }, type: foreign_key }
+      - { columns: [tenant_id, target_id], name: fk_rel_account_of_target, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_identity }, type: foreign_key }
+    indices:
+      - { columns: [tenant_id, source_id], name: ux_f97aae2865bc20f4, unique: true }
+      - { columns: [tenant_id, target_id], name: rel_account_of_target }
+  rel_identity_responsible:
+    columns:
+      tenant_id: { required: true, type: text }
+      relation_id: { required: true, type: uuid }
+      source_id: { required: true, type: uuid }
+      target_id: { required: true, type: uuid }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, relation_id]
+    constraints:
+      - { columns: [tenant_id, source_id], name: fk_rel_identity_responsible_source, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_identity }, type: foreign_key }
+      - { columns: [tenant_id, target_id], name: fk_rel_identity_responsible_target, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_identity }, type: foreign_key }
+    indices:
+      - { columns: [tenant_id, source_id], name: ux_773732f5fbf94168, unique: true }
+      - { columns: [tenant_id, target_id], name: rel_identity_responsible_target }
+  rel_role_assignment:
+    columns:
+      tenant_id: { required: true, type: text }
+      relation_id: { required: true, type: uuid }
+      source_id: { required: true, type: uuid }
+      target_id: { required: true, type: uuid }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, relation_id]
+    constraints:
+      - { columns: [tenant_id, source_id], name: fk_rel_role_assignment_source, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_role }, type: foreign_key }
+      - { columns: [tenant_id, target_id], name: fk_rel_role_assignment_target, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_identity }, type: foreign_key }
+    indices:
+      - { columns: [tenant_id, source_id], name: rel_role_assignment_source }
+      - { columns: [tenant_id, target_id], name: rel_role_assignment_target }
+version: "1.0.0"

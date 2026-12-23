@@ -293,6 +293,25 @@ class RulePackageReaderTest {
         assertInvalidTrigger(withTrigger("ObjectChanged.v2"), bound, "typeId")
     }
 
+    /** @spec SPEC-462 Nr. 2 */
+    @Test
+    fun `RelationChanged liest Relationsart und Änderung und nennt keinen Objekttyp`() {
+        val type = "RelationChanged.v2"
+        for ((fields, expected) in mapOf(
+            "" to Trigger(type, null, null),
+            """, "relationTypeId": "member_of"""" to Trigger(type, null, null, "member_of"),
+            """, "relationTypeId": "member_of", "change": "DELETED"""" to Trigger(type, null, "DELETED", "member_of"),
+        )) {
+            val read = RulePackageReader.read(withTrigger(type, fields), declarations)
+            assertEquals(expected, read.content.processes.single().trigger)
+        }
+        for ((fields, errorField) in mapOf(
+            """, "typeId": "identity"""" to "typeId",
+            """, "relationTypeId": "Member"""" to "relationTypeId",
+            """, "change": "UPDATED"""" to "change",
+        )) assertInvalidTrigger(withTrigger(type, fields), declarations, errorField)
+    }
+
     private fun withTrigger(eventType: String, fields: String = ""): ByteArray {
         val before = """{"eventType": "ObjectChanged.v2", "typeId": "identity", "change": "CREATED"}"""
         check(decide.split(before).size == 2)
@@ -406,4 +425,98 @@ class RulePackageReaderTest {
         val tooDeep = calculated.replace(calculated.substringAfter("\"value\": ").substringBeforeLast("}}]}"), deep)
         assertEquals("$.rules[0].effect.value", reject(tooDeep).path)
     }
+
+    private val assetCommands = ProcessDeclarations(listOf(CommandDeclaration(
+        "UPDATE_OBJECT", listOf(
+            FieldDeclaration("typeId", AttributeType.TEXT, true),
+            FieldDeclaration("objectId", AttributeType.UUID, true),
+        ), candidate = true,
+    )))
+
+    private fun related(name: String, path: String, source: String = "resource") =
+        """{"op":"attr","source":"$source","name":"$name","path":$path}"""
+
+    private val category = """["category","group"]"""
+
+    private fun relationPackage(
+        condition: String = related("enabled", category),
+        field: String = related(Expr.Attr.ID, category),
+        property: String = related("title", category),
+    ): ByteArray = """
+        {"formatVersion":"1","packageId":"assets","version":"1","schemaRefs":["asset"],
+         "rules":[{"ruleId":"check","typeId":"asset","when":$condition,
+                   "effect":{"kind":"DECIDE","decision":"CHECK","explanation":"Katalog"}}],
+         "processes":[{"id":"refresh","trigger":{"eventType":"ObjectChanged.v2","typeId":"asset"},
+           "steps":[{"stepId":"check","type":"EVALUATE_RULE","ruleId":"check"},
+           {"stepId":"update","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+             "typeId":{"op":"literal","type":"TEXT","value":"asset"},"objectId":$field,
+             "properties":{"title":$property}}}]}]}
+    """.toByteArray()
+
+    /**
+     * @spec SPEC-460 Nr. 3 a) und c)
+     * @spec SPEC-461 Nr. 1
+     * @spec SPEC-462 Nr. 4
+     */
+    @Test
+    fun `Paket liest die Relationspfade in DECIDE und beiden Befehlsfeldformen`() {
+        val content = RulePackageReader.read(
+            relationPackage(condition = """{"op":"not","args":[${related("enabled", category)}]}"""),
+            assetCommands,
+        ).content
+        val path = listOf("category", "group")
+        assertEquals(Expr.Call("not", listOf(Expr.Attr("enabled", path))), content.rules.single().condition)
+        val command = content.processes.single().steps.last() as Step.ApplyCommand
+        assertEquals(mapOf(
+            "typeId" to Expr.Literal(AttributeType.TEXT, TypedValue.Text("asset")),
+            "objectId" to Expr.Attr(Expr.Attr.ID, path),
+            "properties.title" to Expr.Attr("title", path),
+        ), command.fields)
+    }
+
+    private fun assertRelationFormRejected(expression: String, suffix: String) {
+        val contexts = listOf(
+            relationPackage(condition = expression) to "$.rules[0].when",
+            relationPackage(field = expression) to "$.processes[0].steps[1].fields.objectId",
+            relationPackage(property = expression) to "$.processes[0].steps[1].fields.properties.title",
+        )
+        for ((bytes, at) in contexts) {
+            val failure = assertThrows<PackageFormatException> { RulePackageReader.read(bytes, assetCommands) }
+            assertEquals(at + suffix, failure.path, expression)
+            assertEquals(at.startsWith("$.processes"), failure.processDefinition)
+        }
+    }
+
+    /** @spec SPEC-460 Nr. 2, Nr. 3 a) und c) */
+    @Test
+    fun `Relationspfad hat in allen drei Ausdruckskontexten dieselben Formgrenzen`() {
+        assertRelationFormRejected(related("title", "[]"), ".path")
+        assertRelationFormRejected(related("title", "true"), ".path")
+        assertRelationFormRejected(related("title", """["category",true]"""), ".path[1]")
+        assertRelationFormRejected(related("title", """["Bad Name"]"""), ".path[0]")
+        assertRelationFormRejected(related("title", category, source = "subject"), ".source")
+        assertRelationFormRejected("""{"op":"foreign","args":[${related("title", category)}]}""", ".op")
+        assertRelationFormRejected("""{"op":"not","args":[]}""", ".args")
+    }
+
+    /**
+     * @spec SPEC-006
+     * @spec SPEC-460 Nr. 11
+     */
+    @Test
+    fun `die Ausdruckstiefe umfasst den Relationspfad in Regel und Befehlsfeldern`() {
+        val limit = RulePackageReader.MAX_EXPRESSION_DEPTH
+        fun path(length: Int) = List(length) { "\"category\"" }.joinToString(",", "[", "]")
+        fun read(condition: String, field: String, property: String) =
+            RulePackageReader.read(relationPackage(condition, field, property), assetCommands).content
+        val atLimit = path(limit - 1)
+        val accepted = read(related("enabled", atLimit), related(Expr.Attr.ID, atLimit), related("title", atLimit))
+        val command = accepted.processes.single().steps.last() as Step.ApplyCommand
+        assertEquals(limit, RulePackageReader.depth(checkNotNull(accepted.rules.single().condition)))
+        assertEquals(limit, RulePackageReader.depth(command.fields.getValue("objectId")))
+        assertEquals(limit, RulePackageReader.depth(command.fields.getValue("properties.title")))
+        assertRelationFormRejected(related("title", path(limit)), "")
+        assertRelationFormRejected("""{"op":"trim","args":[${related("title", atLimit)}]}""", "")
+    }
+
 }

@@ -50,6 +50,12 @@ Grund.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Anfragen und Angebote — sie trägt slice-508.
+- Zuordnungen der Aufträge als Stellen der Abbildungsversion — sie trägt
+  [slice-577](slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md), der nach diesem Slice
+  startet und auf den hier gespeicherten Abbildungsversionen aufsetzt. Ein eigener Slice, weil dieser schon drei
+  Liefer-Punkte und zwei Gegenstände hat.
+- Die bestätigte Zuordnung eines Kontos und ihre Zellen — sie trägt
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - Die typisierte Liste der Rollenberechtigungen — sie trägt slice-246.
 - Positionen anderer Träger — die Zuordnung in
   [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3
@@ -68,6 +74,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `RoleCatalog` und `TargetConfiguration` haben eine Umsetzung in den IAM-Modulen, gebunden in der
       Referenzanwendung;
       die Vertragsfälle des Testkits laufen gegen sie.
+      Die freigegebene automatische Erstübernahme wirkt im Schreibpfad; die Zellen aus §3 sind belegt.
 - [ ] Vorlegen, Freigeben, Zurückweisen und Zurückziehen halten Vier-Augen, Sperre der vorlegenden Person und Audit.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
@@ -106,10 +113,31 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/main/` | update | Bindung der Umsetzungen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+**Zellen des Ausnehmungsschutzes bei automatischer Erstübernahme**, aus slice-315 übernommen (Code-Review Teil B,
+F-4). Voraussetzung ist, dass [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in
+`done/` liegt; er bringt den Ausnehmungsschutz und die zugehörige Spezifikation nach `main`. Die Kennungen A-n sind
+die seiner Tabelle in §3. „Nicht vergleichbar“, „Wert-Treffer“ und „fremde Ausnehmung“ haben die dortige Bedeutung.
+Baut slice-541 den Schreibpfad der automatischen Erstübernahme schon für `PRV-CT-59`, laufen die Zellen hier gegen
+ihn. Jede Zelle hat `autoAdopt` eingeschaltet und einen nicht verwalteten Fund über das Abgleichsmerkmal; sie prüft
+den Code am Auftrag und den `reasonCode` im Audit.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| A-3, automatisch | fremde Ausnehmung nicht vergleichbar, je ohne und mit abweichender Vergleichskennung | kein schreibender Aufruf, keine Übernahme, `QUARANTINED` mit `OPERATION_UNSUPPORTED` | `ungeklärt` als `trifft nicht` gewertet |
+| A-10, automatisch | Wert-Treffer | kein schreibender Aufruf, kein zweites Konto, `SCOPE_VIOLATION` | Wert-Treffer an nicht verwaltetem Konto als `trifft nicht` gewertet |
+| A-13, automatisch | Ausnehmung mit der Kennung des Kontos entsteht zwischen Vorprüfung und erstem Schreiben der Übernahme | kein schreibender Aufruf, `SCOPE_VIOLATION` | Ausnehmung allein in der Vorprüfung geprüft |
+| A-17, automatisch | Abgleichswert des Funds nicht bestimmbar (`matchValueUndetermined`), fremde Ausnehmung mit gleicher Vergleichskennung | kein schreibender Aufruf, keine Übernahme, `QUARANTINED` mit `MATCH_VALUE_UNDETERMINED`, im Audit derselbe Code | nicht bestimmbarer Wert als nachweislich fehlend gewertet |
+| A-19, automatisch | Ausnehmung des Funds allein mit Suchwert der Kennung, je aus dem Fachbestand und aus einem wiederangewandten `SET`; `matchKey` liefert `UNAVAILABLE`; dazu Änderung und Anlage an anderen Konten | am ausgenommenen Konto kein schreibender Aufruf, kein zweites Konto, `SCOPE_VIOLATION`; die anderen regulär `VERIFIED` | fehlender `MATCH`-Suchwert als `ungeklärt` gewertet bzw. Ausnehmung ohne ihn übergangen |
+| Gegenfall | fremde Ausnehmung vergleichbar, ohne Treffer | Konto übernommen, `VERIFIED` | jede geltende Ausnehmung sperrt |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Einplanung** (`open` → `next`): slice-315 liegt in `done/`, und der Planner hat bewertet, ob Rollenpflege,
+Zielkonfiguration und Erstübernahme im Schreibpfad ein Lauf sind. Bei einem Schnitt trägt der Teil mit der
+Zielkonfiguration die gespeicherten Abbildungsversionen und die Zellen aus §3.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet.
 
@@ -139,6 +167,9 @@ dasteht.
 
 - Rollenpflege und Zielabbildung teilen das Muster der Freigabe, nicht den Code; ein gemeinsamer Baustein könnte den
   Slice sprengen. — **Ausgang:** bei der Closure.
+- `PRV-CT-59` in slice-541 setzt die automatische Erstübernahme am regulären IAM-Pfad voraus, die heute kein
+  Schreibpfad führt; slice-541 liegt vor diesem Slice. Wer den Pfad baut, klärt der Planner vor `next/` von slice-541.
+  — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

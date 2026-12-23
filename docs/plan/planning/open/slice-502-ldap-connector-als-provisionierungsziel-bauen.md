@@ -69,6 +69,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `open-iam-connector-ldap` hat Hauptcode, der den Connector-Vertrag
       ([ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md)) erfüllt; die Vertragsfälle des Testkits
       laufen gegen ihn in `make test`, und `make contract-test` führt seinen Bericht.
+      `TGT-CT-18` belegt die mitzusendenden Felder (`carriedFields`, SPEC-450 Nr. 3); Vertrag und Fall liefert
+      [slice-586](slice-586-mitzusendende-felder-in-provisionierungsauftraegen-fuehren.md).
+      Nach SPEC-450 Nr. 10 gehören `TGT-CT-16` und `TGT-CT-17` dazu, mit der wirklich gebundenen Vergleichsregel:
+      LDAP: die belegte Matching-Rule des konkret abgebildeten Attributs.
+      Gleiche und verschiedene zulässige Werte, die technische Vergleichskennung und ihre Bindung, aufruffreie
+      Formermittlung sowie tatsächliche readState- und listAccounts-Lesefakten samt Fehlerfolge werden belegt.
 - [ ] Die Integrations-E2E nach
       [LH-QA-28](../../../../spec/lastenheft.md#lh-qa-28--reproduzierbare-ldap-integrations-e2e) laufen reproduzierbar
       gegen die Testinstanz des Referenzverzeichnisses; ein eigenes Target steht in
@@ -110,6 +116,31 @@ Aussagen-Berührung steht hier gar nicht.
 | `repo.mk`, `harness/README.md` §Sensors, `harness/sensors/` | update | Target der Integrations-E2E mit Zeile und Beschreibung |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+**Gelöschtes Quellobjekt, das im Ziel eine Gruppe ist**
+([LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang, Auftrag
+zu einem anderen Objekt)“): die Klasse `groupOfNames`. Voraussetzung ist
+[slice-577](slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md) in `done/`; er führt
+Zuordnungen als Stellen und erweitert `PROV-E2E-011` um den zweiten Fall. Hier läuft dieser Fall mit einer echten
+Gruppe, je regulär und nach einem Restore.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| J | offener Auftrag, der J aus der Gruppe nimmt und eine andere Zuordnung belässt; danach wird das Quellobjekt der Gruppe gelöscht | J ist im Ziel nicht mehr Mitglied und behält die andere Zuordnung | Löschen verwirft den Auftrag |
+| K | offener Auftrag, der die Gruppe weiter verlangt; nach dem Löschen eine Freigabe, die die Berechtigung nicht mehr auf die Gruppe abbildet, sie in der Positivliste belässt und deren Einträge umstellt | K bleibt bis zur Freigabe Mitglied, danach nicht mehr; für J und L entsteht kein Auftrag | Vergleich der Stellen statt der Einträge |
+| L | ohne offenen Auftrag; L verliert die Rolle erst nach dem Löschen | ein neuer Auftrag nimmt L aus der Gruppe | Connector entzieht allein, was der letzte Auftrag nennt |
+| Alle | Aufträge von J, K und L vor und nach dem Löschen; Gruppe im Ziel | kein Auftrag trägt die externe Kennung der Gruppe; die Gruppe besteht weiter | Name bzw. Kennung im Auftrag gespeichert |
+
+Den Lauf „verworfen und neu gestellt“ trägt
+[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), weil erst dort der Port dafür
+entsteht.
+
+**Kontosuchwert beim Entfernen von Verweisen** (Lastenheft 0.115.0,
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e)): Baut dieser Slice das
+Finden und Entfernen von Verweisen (`SPEC-501`), prüft `LDAP-E2E-013` `accountRef`, `entryRef` und `valueRef` in
+`REFERENCE_REMOVAL` gegen die mit dem Schlüssel gebildeten Suchwerte, auch allein nach Namen. Der Scanner aus
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) findet weder Namen noch
+Distinguished Names noch deren Hash ohne Schlüssel. Rot unter „`valueRef` als SHA-256 des Namens“.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -134,7 +165,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Die Matrix des Closure-Stands führt keine Position aus **Bezug** unter „Ohne Nachweis“, die DoD ist bestätigt, und
-die Closure-Notiz nennt den Lerneintrag.
+die Closure-Notiz nennt den Lerneintrag. Der Slice geht erst nach `done/`, wenn
+[slice-577](slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md)
+dort liegt und die Zellen aus §3 belegt sind.
 
 ## 6. Risiken und offene Punkte
 

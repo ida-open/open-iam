@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -40,7 +41,8 @@ class PostgresPseudonymVaultDurchstichTest {
     @BeforeAll
     fun install(@TempDir work: Path) {
         val schema = PostgresSchema.deriveExtension(
-            javaClass.classLoader, emptyList(), setOf("blf_vault_entry", "blf_vault_lookup"),
+            javaClass.classLoader, emptyList(), setOf("blf_vault_entry", "blf_vault_lookup",
+                "blf_stand_cause", "blf_stand_cause_setup"),
         )
         url = installDerivedSchema("pseudonym_vault", schema, work)
         connectionAs().use { admin ->
@@ -52,6 +54,8 @@ class PostgresPseudonymVaultDurchstichTest {
                 CREATE ROLE $NO_EXECUTE LOGIN;
                 GRANT USAGE ON SCHEMA public TO $APP, $NO_EXECUTE;
                 GRANT SELECT, INSERT ON public.obj_identity, public.obj_identity_history TO $APP, $NO_EXECUTE;
+                GRANT SELECT, INSERT, UPDATE ON public.blf_stand_cause TO $APP, $NO_EXECUTE;
+                GRANT SELECT ON public.blf_stand_cause_setup TO $APP, $NO_EXECUTE;
                 """.trimIndent(),
             )
             admin.executeAdmin(PostgresVaultSetup.sql(OWNER, APP))
@@ -72,7 +76,7 @@ class PostgresPseudonymVaultDurchstichTest {
         val abort = IllegalStateException("Mutation abgebrochen")
         assertSame(abort, assertThrows(IllegalStateException::class.java) {
             work.execute(scope) { tx ->
-                objects.insert(tx, context.tenantId, instance, emptyMap())
+                objects.insertFixture(tx, context.tenantId, instance, emptyMap())
                 vault.insert(tx, context.tenantId, entry)
                 assertVisible(context, objectId, entry.token, false)
                 throw abort
@@ -81,7 +85,7 @@ class PostgresPseudonymVaultDurchstichTest {
         assertVisible(context, objectId, entry.token, false)
 
         work.execute(scope) { tx ->
-            objects.insert(tx, context.tenantId, instance, emptyMap())
+            objects.insertFixture(tx, context.tenantId, instance, emptyMap())
             vault.insert(tx, context.tenantId, entry)
             assertVisible(context, objectId, entry.token, false)
         }
@@ -99,7 +103,7 @@ class PostgresPseudonymVaultDurchstichTest {
         val restricted = PostgresUnitOfWork { connectionAs(NO_EXECUTE) }
         val fault = assertThrows(TransactionFailed::class.java) {
             restricted.execute(TransactionScope.Tenant(context.tenantId)) { tx ->
-                objects.insert(tx, context.tenantId, storedObject(context, objectId, entry.token), emptyMap())
+                objects.insertFixture(tx, context.tenantId, storedObject(context, objectId, entry.token), emptyMap())
                 vault.insert(tx, context.tenantId, entry)
             }
         }
@@ -126,7 +130,7 @@ class PostgresPseudonymVaultDurchstichTest {
         val restricted = PostgresUnitOfWork { connectionAs(NO_EXECUTE) }
         val fault = assertThrows(BlfException::class.java) {
             restricted.execute(scope) { tx ->
-                objects.insert(tx, tenantId, storedObject(context, objectId, entry.token), emptyMap())
+                objects.insertFixture(tx, tenantId, storedObject(context, objectId, entry.token), emptyMap())
                 vault.addRef(tx, tenantId, context, entry.token)
             }
         }

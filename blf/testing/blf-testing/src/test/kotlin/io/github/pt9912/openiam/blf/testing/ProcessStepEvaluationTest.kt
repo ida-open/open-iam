@@ -57,7 +57,9 @@ internal class ProcessStepEvaluationTest {
     private val activeCatalog = object : CatalogView by catalog {
         override fun activeStands(tx: Transaction, tenantId: TenantId) = listOf(active, alternate)
     }
-    private val engine = ProcessStepEvaluation(RuleStands(activeCatalog, DECLARATIONS), objects)
+    private val engine = ProcessStepEvaluation(
+        RuleStands(activeCatalog, DECLARATIONS), objects, world.relations, world.standCauses,
+    )
     private val evaluate: StepEvaluation = engine
     private val candidates: ProcessCandidateEvaluation = engine
 
@@ -190,7 +192,7 @@ internal class ProcessStepEvaluationTest {
         val numbers = catalog.activate(TENANT, NUMBER_PACKAGE)
         val largest = UUID.randomUUID().also { id ->
             world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
-                world.objects.insert(
+                world.objects.insertFixture(
                     tx, TENANT,
                     ObjectInstance(TENANT, id, TYPE, "", 1, mapOf("rank" to TypedValue.Integer(Long.MAX_VALUE))),
                 )
@@ -220,8 +222,8 @@ internal class ProcessStepEvaluationTest {
         val full = UUID.randomUUID()
         val partial = UUID.randomUUID()
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
-            world.objects.insert(tx, TENANT, ObjectInstance(TENANT, full, TYPE, "", 1, values))
-            world.objects.insert(tx, TENANT, ObjectInstance(TENANT, partial, TYPE, "", 1, values - "amount"))
+            world.objects.insertFixture(tx, TENANT, ObjectInstance(TENANT, full, TYPE, "", 1, values))
+            world.objects.insertFixture(tx, TENANT, ObjectInstance(TENANT, partial, TYPE, "", 1, values - "amount"))
         }
         val step = ref(objekt, "pflege", "update")
         val expected = mapOf(
@@ -260,14 +262,14 @@ internal class ProcessStepEvaluationTest {
     fun `unbestimmter, pseudonymisierter oder Listenwert ausserhalb von properties ist ein Auswertungsfehler`() {
         val objekt = catalog.activate(TENANT, OBJECT_PACKAGE)
         val forms = listOf(
-            UndeterminedValue, PseudonymizedValue("pseudonym:v1:abc"),
+            UndeterminedValue, PseudonymizedValue("D1.fixture.${"A".repeat(43)}"),
             ObjectValue.TextList(listOf(UUID(0, 1).toString())),
         )
         for (value in forms) {
             val id = UUID.randomUUID()
             val properties = mapOf("role" to value, "amount" to value, "rank" to value)
             world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
-                world.objects.insert(tx, TENANT, ObjectInstance(TENANT, id, TYPE, "", 1, properties))
+                world.objects.insertFixture(tx, TENANT, ObjectInstance(TENANT, id, TYPE, "", 1, properties))
             }
             val assign = ref(bound, "ohne_eingabe", "assign")
             assertFailure(assign, id, ErrorCode.EVALUATION_ERROR)
@@ -289,7 +291,7 @@ internal class ProcessStepEvaluationTest {
 
     private fun subject(eligible: ObjectValue): UUID = UUID.randomUUID().also { id ->
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
-            world.objects.insert(tx, TENANT, ObjectInstance(TENANT, id, TYPE, "", 1, mapOf("eligible" to eligible)))
+            world.objects.insertFixture(tx, TENANT, ObjectInstance(TENANT, id, TYPE, "", 1, mapOf("eligible" to eligible)))
         }
     }
 

@@ -1,13 +1,15 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
-import io.github.pt9912.openiam.blf.api.RegularPublication
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CandidateSubject
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandRecord
+import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.CommandStore
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -16,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.ObservedProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
@@ -26,7 +29,9 @@ import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -47,6 +52,7 @@ import io.github.pt9912.openiam.blf.process.StandwahlPorts
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditChainStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditLog
 import io.github.pt9912.openiam.blf.testing.memory.MemoryClock
@@ -60,6 +66,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
@@ -84,6 +91,7 @@ class ProzessHerkunftSpeicherTest {
      * @spec SPEC-441 Nr. 4 f) Versionsbeleg derselben legitimen Ausführung
      * @spec SPEC-456 Nr. 5 gebundene Entscheidungsgrundlage der ausgeführten Zuweisung
      * @spec SPEC-401 Nr. 3 b) real ausgeführter Rollenbefehl und gespeicherter Zustand
+     * @spec SPEC-309 Nr. 3 k) reguläre Gleichwertwirkung vereinigt den Stand ohne weitere Rollenwirkung
      */
     @Test
     fun `regulaere Speicherkomposition belegt die Position bis zur festgeschriebenen Rollenwirkung`() {
@@ -94,6 +102,17 @@ class ProzessHerkunftSpeicherTest {
         assertEquals(ProcessNext.CONTINUE, composition.advance(execution))
         val stored = composition.lesen(expected)
         ProzessHerkunftPruefer.pruefen(expected, composition.spur, stored)
+
+        val sourceRun = CauseSet.of(setOf(CauseOrigin.SOURCE_RUN), stored.assignmentCauses.actors)
+        assertEquals(CommandResult.Outcome.NO_EFFECT, composition.wiederholen(sourceRun))
+        val repeated = composition.lesen(expected)
+        val united = CauseSet.of(stored.assignmentCauses.origins + sourceRun.origins, stored.assignmentCauses.actors)
+        assertEquals(united, repeated.assignmentCauses)
+        assertEquals(stored.assignment, repeated.assignment)
+        assertEquals(stored.relation, repeated.relation)
+        assertEquals(stored.revision, repeated.revision)
+        assertEquals(stored.audit, repeated.audit)
+        assertEquals(1, composition.spur.notifications.size)
         assertEquals(ProcessNext.DONE, composition.advance(execution))
         assertEquals(1L, composition.zuweisungen())
     }
@@ -144,6 +163,7 @@ private class HerkunftsKomposition {
     private val database = MemoryDatabase()
     private val unit = MemoryUnitOfWork(database)
     private val objects = MemoryObjectStore(null)
+    private val standCauses = MemoryStandCauseStore()
     private val relations = MemoryRelationStore(null)
     private val records = MemoryRecordStore(null, RecordDeclarations.load())
     private val tenants = MemoryTenantRegistry(null)
@@ -170,13 +190,16 @@ private class HerkunftsKomposition {
         Basiskomposition.INSTALLATION_ID, allowlist, counters, activationJobs = jobs::insertActivation,
     )
     private val directory = RecordIdentityDirectory(records, relations)
-    private val evaluation = ProcessStepEvaluation(RuleStands(catalog, declarations), objects)
+    private val evaluation = ProcessStepEvaluation(
+        RuleStands(catalog, declarations), objects, relations, standCauses,
+    )
     private val events = OutboxEventWriter(outbox, ProcessStarter { tx, tenantId, entry ->
         processes.start(tx, tenantId, entry)
     })
     private val assignment = AssignmentGate(
         objects, relations, beobachteteSaetze(), events, stepAudit, meldungen(), clock, directory,
         RecordAssignmentRevision(records), AssignmentPeople.recorded(directory),
+        standCauses = standCauses,
     )
     private val processes: ProcessKernel by lazy {
         ProcessKernel(
@@ -192,6 +215,7 @@ private class HerkunftsKomposition {
     private val objectPort = ObjectComponent(
         unit, objects, events, authorization, audit, catalog, listOf(IdentityLifecycleRecorder(records, clock)),
         clock, ledger = ledger, counters = counters, relations = relations,
+        standCauses = standCauses,
     )
 
     fun anlegen(): HerkunftsSoll {
@@ -200,7 +224,7 @@ private class HerkunftsKomposition {
         }
         unit.execute(scope) { tx ->
             // Berechtigungsneutraler vorhandener Rollenkatalog-Eintrag, ohne Permissions und mit aktiver Personenform.
-            objects.insert(tx, tenant, ObjectInstance(tenant, role, "role", roleSchema.version, 1, roleProperties()))
+            objects.insertFixture(tx, tenant, ObjectInstance(tenant, role, "role", roleSchema.version, 1, roleProperties()))
         }
         allowlist.apply(scope, freigabe.eintraege)
         val submitted = catalog.submit(context(), file, approval).stand
@@ -216,6 +240,15 @@ private class HerkunftsKomposition {
     }
 
     fun advance(execution: ProcessExecutionRef) = processes.advance(execution).next
+
+    /** Die bestehende Zuweisung wird in einer weiteren gebundenen Transaktion regulär geprüft und angewendet. */
+    fun wiederholen(causes: CauseSet): CommandResult.Outcome = unit.execute(scope) { tx ->
+        val first = spur.preparations.single()
+        val context = first.context.copy(commandId = first.context.commandId.substringBeforeLast(':') + ":1", causes = causes)
+        val prepared = assignment.assign.prepare(tx, context, first.fields, emptyList())
+        assertEquals(CommandResult.Outcome.NO_EFFECT, prepared.outcome)
+        assignment.assign.apply(tx, prepared).outcome
+    }
 
     fun zuweisungen(): Long = unit.execute(scope) { tx ->
         records.count(tx, tenant, AssignmentGate.TABLE, RecordQuery(limit = 2))
@@ -235,7 +268,8 @@ private class HerkunftsKomposition {
             checkNotNull(relations.find(tx, tenant, AssignmentGate.ROLE_ASSIGNMENT, assignmentId)),
             checkNotNull(commands.lock(tx, tenant, command.key)), storedAudit,
             checkNotNull(records.get(tx, tenant, "iam_assignment_revision", listOf(RecordValue.Uuid(soll.subject)),
-                LockMode.NONE)))
+                LockMode.NONE)),
+            standCauses.read(tx, tenant, StandKey.Assignments(soll.subject, soll.role)))
     }
 
     private fun context(correlation: String = UUID.randomUUID().toString()) = SecurityContext(
@@ -252,12 +286,15 @@ private class HerkunftsKomposition {
         "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
     )
 
-    private fun beobachteteAuswertung() = object : ObservedProcessCandidateEvaluation by evaluation {
-        override fun evaluateObserved(
+    private fun beobachteteAuswertung() = object :
+        ProcessCandidateCauseEvaluation, ObservedProcessCandidateEvaluation by evaluation {
+        override fun evaluateWithCauses(
             tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
             results: Map<String, Boolean>, correlationId: String,
-        ) = evaluation.evaluateObserved(tx, tenantId, step, subject, results, correlationId).also {
-            spur.evaluations += HerkunftsSpur.Auswertung(tx, tenantId, step, subject, correlationId, it)
+        ) = evaluation.evaluateWithCauses(tx, tenantId, step, subject, results, correlationId).also {
+            spur.evaluations += HerkunftsSpur.Auswertung(
+                tx, tenantId, step, subject, correlationId, checkNotNull(it.observed),
+            )
         }
     }
 

@@ -68,7 +68,8 @@ Modul, das das Einschränkungsprotokoll führt, bediente vor dem Anwenden ausste
   [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md).
 - Modulverzeichnis, Bindung beim Löschprotokoll, übrige Zeilen von `requiredPorts` und Austragen —
   [slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md).
-- `unknown` beim Anwenden des Löschprotokolls — [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
+- `unknown` beim Anwenden des Löschprotokolls —
+  [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
   nach [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md).
 
 ## 2. Definition of Done
@@ -79,8 +80,12 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Wiederanwenden: je Art der Ablage (jede `kind` des Einschränkungsprotokolls, jede Kategorie der Vermerke,
-      Vertrauensstand) ein Einheitsfall, dass jeder geschriebene Stand und jede Ausgabe `unknown` trägt; `ACCESS_END`
-      im Verlustfenster mit Prozess für P endet `CAUSES_MISSING`. Rot unter „Wiederanwenden mit leerem `OPERATION`“.
+      Vertrauensstand) ein Einheitsfall, dass jeder geschriebene Stand und jede Ausgabe `unknown` trägt; `ACCESS_END` im
+      Verlustfenster mit Prozess für P endet `CAUSES_MISSING`. Rot unter „Wiederanwenden mit leerem `OPERATION`“.
+      Überholt das Einschränkungsprotokoll beim Anwenden den letzten Auftrag, der ein Mitglied noch schützt, führt
+      dessen Schutzlage `unknown` (`SPEC-365` Nr. 4 g),
+      [ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 2); rot unter „Überholen
+      vereinigt nicht“.
 - [ ] Bindung beim Einschränkungsprotokoll: Initialisierungsfall mit ausstehendem `ASSIGNMENT_END`, Komposition ohne
       `open-iam-access`: `PORT_NOT_CONFIGURED` ohne Schreiben, kein Auftrag aufgenommen; ohne `open-iam-identity`
       ebenso; nach dem Anwenden durch eine vollständige Komposition initialisiert sie. Rot unter „Bindung allein beim
@@ -134,9 +139,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md),
 [slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) und
-[slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegen in `done/`.
+[slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegen in `done/`.
 Die Lesungen
-des Schritts ([slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)) setzt dieser Slice nicht
+des Schritts ([slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)) setzt
+dieser Slice nicht
 voraus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

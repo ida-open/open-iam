@@ -82,7 +82,7 @@ class RecordIdentityDirectory(
         return UUID.fromString(personIds(tx, tenantId, identityId).single())
     }
 
-    internal fun members(tx: Transaction, tenantId: TenantId, personId: UUID): Set<UUID> = buildSet {
+    override fun members(tx: Transaction, tenantId: TenantId, personId: UUID): Set<UUID> = buildSet {
         if (presentPerson(tx, tenantId, personId) == personId) add(personId)
         var after: UUID? = null
         do {

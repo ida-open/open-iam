@@ -86,6 +86,7 @@ class ContractGateTest {
             ),
             "relation-store" to
                 listOf("PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-05", "PERS-CT-28"),
+            "stand-cause-store" to listOf("PERS-CT-29", "PERS-CT-18", "ISO-01", "ISO-03"),
             "outbox-store" to
                 listOf(
                     "PERS-CT-01", "PERS-CT-05", "PERS-CT-13", "PERS-CT-18", "PERS-CT-23", "ISO-01", "ISO-03", "ISO-06",

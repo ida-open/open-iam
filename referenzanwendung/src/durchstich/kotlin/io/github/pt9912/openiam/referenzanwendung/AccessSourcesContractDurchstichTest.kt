@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.updateFixture
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -111,12 +113,12 @@ private class AccessContractFixture(url: String, archive: PostgresArchive) : Aut
             val previous = objects.find(tx, tenantId, "role", UUID.fromString(roleId), forUpdate = true)
             val owner = CanonicalJson.write(listOf(principal.issuer, principal.principalId))
             if (previous == null) {
-                objects.insert(tx, tenantId, role(tenantId, roleId, emptySet(), listOf(owner)))
+                objects.insertFixture(tx, tenantId, role(tenantId, roleId, emptySet(), listOf(owner)))
             } else {
                 val owners = (previous.properties.getValue("owners") as ObjectValue.TextList).values + owner
                 val updated = previous.copy(version = previous.version + 1,
                     properties = previous.properties + ("owners" to ObjectValue.TextList(owners)))
-                assertTrue(objects.update(tx, tenantId, updated, previous.version))
+                assertTrue(objects.updateFixture(tx, tenantId, updated, previous.version))
             }
             val key = keys.digest(tenantId, principal, "active")
             insertOwnerLink(tx, tenantId, principal, identityId, key)
@@ -125,7 +127,7 @@ private class AccessContractFixture(url: String, archive: PostgresArchive) : Aut
 
     private fun ensureIdentity(tx: Transaction, tenantId: TenantId, id: UUID) {
         if (objects.find(tx, tenantId, "identity", id, forUpdate = false) != null) return
-        objects.insert(tx, tenantId, instance(tenantId, id, "identity", emptyMap()))
+        objects.insertFixture(tx, tenantId, instance(tenantId, id, "identity", emptyMap()))
         records.insert(tx, tenantId, "iam_identity_lifecycle", Record(mapOf(
             "identity_id" to text(id), "kind" to text("PERSON"), "state" to text("ACTIVE"),
             "ever_active" to TypedValue.Bool(true), "since" to text(time), "version" to TypedValue.Integer(1),

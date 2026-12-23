@@ -59,8 +59,8 @@ internal object ObjectStoreIsolation {
         val formA = contractForm(KEY_ONE, "a").form
         unitOfWork.inTenant(A) { tx ->
             val forms = formsOf(contractForm(KEY_ONE, "a"), contractForm(KEY_TWO, "a"))
-            store.insert(tx, A, contractObjectWith(one, 1, "eins"), forms)
-            store.insert(tx, A, contractObjectWith(two, 1, "zwei"), formsOf(contractForm(KEY_ONE, "b")))
+            store.insertFixture(tx, A, contractObjectWith(one, 1, "eins"), forms)
+            store.insertFixture(tx, A, contractObjectWith(two, 1, "zwei"), formsOf(contractForm(KEY_ONE, "b")))
         }
         oracle(byForm(A, formA) == entries(one)) {
             "pageByValue FORM_TABLE unter A nennt nicht allein den Treffer aus A"
@@ -92,7 +92,8 @@ internal object ObjectStoreIsolation {
     private fun ObjectStoreSubject.formLifecycle(one: UUID) {
         val formA = contractForm(KEY_ONE, "a").form
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.update(tx, A, contractObjectWith(one, 2, "eins"), 1, formsOf(contractForm(KEY_ONE, "n")))) {
+            val next = contractObjectWith(one, 2, "eins")
+            oracle(store.updateFixture(tx, A, next, 1, formsOf(contractForm(KEY_ONE, "n")))) {
                 "update mit gültiger Version ist false"
             }
         }
@@ -100,7 +101,7 @@ internal object ObjectStoreIsolation {
             "update ersetzte die Gleichheitsformen nicht"
         }
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.update(tx, A, contractObjectWith(one, 3, "eins"), 2)) {
+            oracle(store.updateFixture(tx, A, contractObjectWith(one, 3, "eins"), 2)) {
                 "update mit gültiger Version ist false"
             }
         }
@@ -108,7 +109,7 @@ internal object ObjectStoreIsolation {
             "ein update, das das Attribut nicht nennt, änderte seine Gleichheitsformen"
         }
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.update(tx, A, contractObjectWith(one, 4, "eins"), 3, formsOf())) {
+            oracle(store.updateFixture(tx, A, contractObjectWith(one, 4, "eins"), 3, formsOf())) {
                 "update mit gültiger Version ist false"
             }
         }
@@ -123,21 +124,21 @@ internal object ObjectStoreIsolation {
      */
     private fun ObjectStoreSubject.removeForms(leftover: UUID) {
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.update(tx, A, contractObjectWith(leftover, 2, "zwei"), 1, formsOf())) {
+            oracle(store.updateFixture(tx, A, contractObjectWith(leftover, 2, "zwei"), 1, formsOf())) {
                 "update mit gültiger Version"
             }
         }
         val ids = (1L..3L).map { contractId(70 + it) }
         unitOfWork.inTenant(A) { tx ->
             ids.forEach {
-                store.insert(
+                store.insertFixture(
                     tx, A, contractObjectWith(it, 1, "f", "c-$it"),
                     formsOf(contractForm(KEY_ONE, "k$it"), contractForm(KEY_TWO, "k$it")),
                 )
             }
         }
         unitOfWork.inTenant(B) { tx ->
-            store.insert(
+            store.insertFixture(
                 tx, B, contractObjectWith(ids[0], 1, "f", tenantId = B), formsOf(contractForm(KEY_ONE, "k${ids[0]}")),
             )
         }
@@ -166,12 +167,12 @@ internal object ObjectStoreIsolation {
         val onlyB = contractId(6)
         val formB = contractForm(KEY_ONE, "z")
         unitOfWork.inTenant(B) { tx ->
-            store.insert(tx, B, contractObjectWith(onlyB, 1, "nur B", "b-6", B), formsOf(formB))
+            store.insertFixture(tx, B, contractObjectWith(onlyB, 1, "nur B", "b-6", B), formsOf(formB))
             store.recordDeletion(tx, B, DeletionEntry(B, onlyB, OLDEST))
         }
         val before = stand(B, listOf(onlyB), listOf(formB.form))
         unitOfWork.inTenant(A) { tx ->
-            oracle(!store.update(tx, A, contractObjectWith(onlyB, 2, "von A"), 1)) {
+            oracle(!store.updateFixture(tx, A, contractObjectWith(onlyB, 2, "von A"), 1)) {
                 "update unter A änderte eine Kennung nur in B"
             }
             oracle(!store.delete(tx, A, STORE_OBJECT_TYPE, onlyB, 1)) { "delete unter A löschte eine Kennung nur in B" }
@@ -252,7 +253,7 @@ internal object ObjectStoreIsolation {
         insert(B, contractId(95), "B4", "foreign", "foreign")
         unitOfWork.inTenant(A) { tx ->
             val forms = formsOf(contractForm(KEY_ONE, "foreign"))
-            oracle(store.update(tx, A, contractObjectWith(own, 2, "A4", "foreign"), 1, forms)) {
+            oracle(store.updateFixture(tx, A, contractObjectWith(own, 2, "A4", "foreign"), 1, forms)) {
                 "update auf einen Wert und eine Form, die nur B trägt, ist false"
             }
         }
@@ -288,6 +289,7 @@ internal object ObjectStoreIsolation {
         oracle(pending(B) == listOf(atB, ofTenantB)) {
             "pendingDeletions unter B nennt nicht allein die Einträge von B: ${pending(B)}"
         }
+        oracle(pendingCount(A) == 3L && pendingCount(B) == 2L) { "Rückstand je Mandant" }
         oracle(pending(A, 1) == listOf(ofTenantA)) { "pendingDeletions mit limit 1 nennt nicht den ältesten" }
         oracle(pending(A, 3).size == 3 && pending(A, 4).size == 3) { "pendingDeletions mit limit 3 und 4 weicht ab" }
 
@@ -300,6 +302,7 @@ internal object ObjectStoreIsolation {
             "confirmArchived unter B entfernte nicht genau den Eintrag: ${pending(B)}"
         }
 
+        oracle(pendingCount(A) == 3L && pendingCount(B) == 1L) { "Bestätigung zählt allein im eigenen Mandanten" }
         insert(A, contractId(102), "eigen")
         unitOfWork.inTenant(A) { tx ->
             oracle(store.eraseTenant(tx, A, LIMIT) > 0) { "eraseTenant entfernte kein Objekt" }
@@ -307,7 +310,9 @@ internal object ObjectStoreIsolation {
         oracle(pending(A) == listOf(ofTenantA, atA, atA2) && pending(B) == listOf(ofTenantB)) {
             "eraseTenant änderte ausstehende Einträge"
         }
+        oracle(pendingCount(A) == 3L && pendingCount(B) == 1L) { "Tilgung erhält ausstehende Einträge" }
         unitOfWork.inTenant(A) { tx -> store.confirmArchived(tx, A, ofTenantA) }
+        oracle(pendingCount(A) == 2L && pendingCount(B) == 1L) { "Bestätigter Mandanteneintrag ist ausgebucht" }
         oracle(pending(A) == listOf(atA, atA2)) {
             "confirmArchived des Eintrags ohne objectId wirkte nicht genau darauf: ${pending(A)}"
         }

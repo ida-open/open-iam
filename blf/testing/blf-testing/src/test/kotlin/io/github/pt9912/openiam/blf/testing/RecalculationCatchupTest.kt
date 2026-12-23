@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.CatalogView
@@ -77,6 +78,7 @@ internal class RecalculationCatchupTest {
         world.memoryUnitOfWork, world.objects, OutboxEventWriter(world.outbox), world.authorization, world.audit,
         catalog, emptyList(), { now }, recalculation = scheduler, ledger = world.ledger { now },
         counters = world.counters, relations = world.relations,
+        standCauses = MemoryStandCauseStore(),
     )
     private val runner = RecalculationRunner(
         world.memoryUnitOfWork, world.tenants, world.jobs, world.objects, stands, component, { now }, world.counters,
@@ -191,7 +193,7 @@ internal class RecalculationCatchupTest {
             } else {
                 mapOf("name" to text("alt"))
             }
-            world.objects.insert(tx, tenant, ObjectInstance(tenant, id(number), TYPE, "", 1, properties))
+            world.objects.insertFixture(tx, tenant, ObjectInstance(tenant, id(number), TYPE, "", 1, properties))
         }
         val links = listOf(
             Link(11, PREFIX, 1, 2), Link(12, DUPLICATE, 1, 2), Link(13, TAIL, 2, 3),
@@ -199,7 +201,7 @@ internal class RecalculationCatchupTest {
         )
         for (link in links) {
             world.relations.insert(tx, tenant,
-                RelationInstance(tenant, id(link.number), link.type, id(link.source), id(link.target), 1))
+                RelationInstance(tenant, id(link.number), link.type, id(link.source), id(link.target), 1), fixtureOperationCauses)
         }
     }
 

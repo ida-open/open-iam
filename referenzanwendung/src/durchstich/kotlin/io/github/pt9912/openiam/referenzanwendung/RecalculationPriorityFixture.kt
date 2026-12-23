@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -81,7 +82,7 @@ internal class RecalculationPriorityFixture(private val url: String, name: Strin
         val id = UUID.randomUUID()
         val snapshot = checkNotNull(registry.snapshot(TYPE))
         read {
-            store.insert(it, tenant, ObjectInstance(tenant, id, TYPE, snapshot.version, 1, mapOf(
+            store.insertFixture(it, tenant, ObjectInstance(tenant, id, TYPE, snapshot.version, 1, mapOf(
                 FIRST to TypedValue.Text("stored"), SECOND to TypedValue.Text("keep"),
             )))
         }

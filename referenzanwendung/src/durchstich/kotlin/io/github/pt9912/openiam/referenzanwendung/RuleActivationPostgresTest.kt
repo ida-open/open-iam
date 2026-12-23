@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -315,9 +316,9 @@ class RuleActivationPostgresTest {
         init {
             db.execute(TransactionScope.Installation) { tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, clock.now())) }
             read { tx ->
-                firstObjects.forEach { objects.insert(tx, tenant, ObjectInstance(tenant, it, FIRST, registry.snapshot(FIRST)!!.version, 1, emptyMap())) }
-                objects.insert(tx, tenant, ObjectInstance(tenant, secondObject, SECOND, registry.snapshot(SECOND)!!.version, 1, emptyMap()))
-                objects.insert(tx, tenant, ObjectInstance(tenant, UUID(0, 200), OTHER, registry.snapshot(OTHER)!!.version, 1, emptyMap()))
+                firstObjects.forEach { objects.insertFixture(tx, tenant, ObjectInstance(tenant, it, FIRST, registry.snapshot(FIRST)!!.version, 1, emptyMap())) }
+                objects.insertFixture(tx, tenant, ObjectInstance(tenant, secondObject, SECOND, registry.snapshot(SECOND)!!.version, 1, emptyMap()))
+                objects.insertFixture(tx, tenant, ObjectInstance(tenant, UUID(0, 200), OTHER, registry.snapshot(OTHER)!!.version, 1, emptyMap()))
             }
         }
 

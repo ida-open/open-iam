@@ -31,6 +31,9 @@ internal class PostgresObjectDeletionLog(
             DeletionEntry(tenantId, row.objectId, deletedAt)
         }
 
+    override fun countPendingDeletions(tx: Transaction, tenantId: TenantId): Long =
+        openLog(tx, tenantId).countPending(tenantId)
+
     override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
         val database = openLog(tx, tenantId)
         if (entry.tenantId != tenantId) throw ScopeViolation()
@@ -48,10 +51,22 @@ internal interface ObjectDeletionLogWrites {
 
 internal interface ObjectDeletionLogAccess : ObjectDeletionLogWrites {
     fun pending(tenantId: TenantId, limit: Int): List<PendingDeletionRow>
+
+    fun countPending(tenantId: TenantId): Long
 }
 
 private class JdbcObjectDeletionLogAccess(private val connection: Connection) :
     ObjectDeletionLogAccess, ObjectDeletionLogWrites by JdbcObjectDeletionLogWrites(connection) {
+    override fun countPending(tenantId: TenantId): Long = connection.prepareStatement(
+        "SELECT count(*) FROM blf_deletion_log WHERE tenant_id = ? AND NOT archived",
+    ).use {
+        it.setString(1, tenantId.value)
+        it.executeQuery().use { rows ->
+            check(rows.next())
+            rows.getLong(1)
+        }
+    }
+
     override fun pending(tenantId: TenantId, limit: Int): List<PendingDeletionRow> =
         connection.prepareStatement(
             "SELECT object_id, deleted_at, deleted_at_submicro FROM blf_deletion_log " +

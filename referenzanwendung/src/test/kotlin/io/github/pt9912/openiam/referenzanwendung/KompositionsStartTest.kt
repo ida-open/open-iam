@@ -5,6 +5,9 @@ import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.Registration
+import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
@@ -16,6 +19,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -63,7 +67,7 @@ class KompositionsStartTest {
 
             assertEquals(1, database.opens)
             assertInstanceOf(PostgresConnectionPool::class.java, database.leaseBindings.single())
-            assertEquals(2, database.leases)
+            assertEquals(3, database.startLeases)
             assertEquals(Referenzschema.module.toSet() + "referenzanwendung",
                 database.moduleStore.artifacts)
             assertEquals(0, database.closes)
@@ -96,7 +100,7 @@ class KompositionsStartTest {
 
             assertEquals(1, database.opens)
             assertInstanceOf(PostgresConnectionPool::class.java, database.leaseBindings.single())
-            assertEquals(0, database.leases)
+            assertEquals(0, database.startLeases)
             assertEquals(0, database.closes)
         }
         assertEquals(1, database.closes)
@@ -137,7 +141,7 @@ class KompositionsStartTest {
 
             assertThrows<IllegalArgumentException> { app.worker(threads = 0) }
             assertThrows<IllegalArgumentException> { app.worker(idleWait = Duration.ZERO) }
-            assertEquals(2, database.leases)
+            assertEquals(3, database.startLeases)
             assertEquals(0, database.closes)
         }
         assertEquals(1, database.closes)
@@ -159,7 +163,7 @@ class KompositionsStartTest {
             val failure = assertThrows<BlfException> { app.accessReads() }
 
             assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
-            assertEquals(2, database.leases)
+            assertEquals(3, database.startLeases)
         }
     }
 
@@ -170,6 +174,14 @@ class KompositionsStartTest {
     ) {
         val database = Verbindungsprobe()
         val publisher = ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED)
+        val gauges = mutableListOf<Pair<String, () -> List<Sample>>>()
+        var gaugeClosed = false
+        val archiveObserver = object : ObservabilityPort by ReferenceBrokerReceptionTest.Observer {
+            override fun gauge(name: String, read: () -> List<Sample>): Registration {
+                gauges += name to read
+                return Registration { gaugeClosed = true }
+            }
+        }
         Basiskomposition(
             connections = database::open,
             registry = ModulstartDatenbank.registry,
@@ -180,6 +192,7 @@ class KompositionsStartTest {
             persistence = PersistenceSettings(connections = 1),
             lease = database::decorate,
             processEventsFromBroker = processEventsFromBroker,
+            archiveObservability = archiveObserver,
             calculationMessaging = CalculationMessaging(
                 publisher, ReferenceBrokerReceptionTest.Observer, durability = durability,
             ),
@@ -190,8 +203,14 @@ class KompositionsStartTest {
             assertEquals(expected, request.subscriptions.associate { it.name to it.types.toSet() })
             assertEquals(BrokerVerdict.VERIFIED, app.verifyCalculationBroker())
             assertEquals(listOf(request), publisher.requests)
-            assertEquals(2, database.leases)
+            assertEquals(3, database.startLeases)
+            assertEquals(0L, app.pendingArchiveEntries)
+            val (metric, read) = gauges.single()
+            assertEquals("blf.archive.pending.age", metric)
+            assertEquals(setOf(Sample(0.0, mapOf("kind" to "deletion")), Sample(0.0, mapOf("kind" to "mark"))),
+                read().toSet())
         }
+        assertTrue(gaugeClosed)
     }
 
     private class Verbindungsprobe {
@@ -199,7 +218,8 @@ class KompositionsStartTest {
         val leaseBindings = mutableListOf<() -> Connection>()
         var opens = 0
             private set
-        var leases = 0
+        private val startThread = Thread.currentThread()
+        var startLeases = 0
             private set
         var closes = 0
             private set
@@ -212,7 +232,7 @@ class KompositionsStartTest {
         fun decorate(pool: () -> Connection): () -> Connection {
             leaseBindings.add(pool)
             return {
-                leases++
+                if (Thread.currentThread() === startThread) startLeases++
                 pool()
             }
         }

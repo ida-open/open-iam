@@ -1,16 +1,23 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationBlockUpgrade
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStandUpgrade
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresProcessActivationUpgrade
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayCatalogSetup
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayInventory
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
+import io.github.pt9912.openiam.referenzanwendung.komposition.StandCauseUpgrade
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
+import java.time.Instant
 
 /** Schemaquellen des gemeinsamen Aufbaus für Durchstich und Messung. */
 object Referenzschema {
@@ -27,7 +34,8 @@ object Referenzschema {
     fun legacy(): PostgresSchemaFile = PostgresSchema.deriveExtension(
         javaClass.classLoader, module,
         setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand",
-            "blf_installation_replay_catalog", "blf_package_counter"),
+            "blf_installation_replay_catalog", "blf_package_counter", "blf_stand_cause", "blf_stand_cause_setup",
+            "blf_installation_stand_cause_upgrade"),
     )
 
     /** Neutrale Ein-Tabellen-Ergänzung für das Upgrade des Berechnungsstands. */
@@ -40,6 +48,16 @@ object Referenzschema {
         connections().use { PostgresRecalculationStandUpgrade.install(it, generated) }
     }
 
+    /** Neutrale Tabelle der Vermerke für das Upgrade ihrer beitragenden Aufträge. */
+    fun recalculationBlocks(): PostgresSchemaFile =
+        PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(), setOf("blf_recalculation_block"))
+
+    /** Installiert das erzeugte DDL der Vermerke; liefert, ob die Spalte `jobs` fehlte. */
+    fun installRecalculationBlocks(ddl: Path, connections: () -> Connection): Boolean {
+        val generated = Files.readString(ddl)
+        return connections().use { PostgresRecalculationBlockUpgrade.install(it, generated) }
+    }
+
     /** Neutrale Ergänzung der beiden Prozessaktivierungstabellen für den Entwicklungsaltbestand. */
     fun processActivation(): PostgresSchemaFile = PostgresSchema.deriveModuleExtension(
         javaClass.classLoader, "blf-process", setOf("blf_process_abort", "blf_process_effective"),
@@ -48,6 +66,35 @@ object Referenzschema {
     fun installProcessActivation(ddl: Path, connections: () -> Connection) {
         val generated = Files.readString(ddl)
         connections().use { PostgresProcessActivationUpgrade.install(it, generated) }
+    }
+
+    /** Die neutrale Ergänzung der beiden Trägertabellen und des installationsbezogenen Abschlusses. */
+    fun standCauses(): PostgresSchemaFile = PostgresSchema.deriveExtension(
+        javaClass.classLoader, emptyList(),
+        setOf("blf_stand_cause", "blf_stand_cause_setup", "blf_installation_stand_cause_upgrade"),
+    )
+
+    /** Bindet die tatsächlichen Kataloge des Einrichtungsplans. */
+    fun prepareStandCauses(
+        directory: Path, profile: String, revision: String,
+        sourceConnections: () -> Connection, targetConnections: () -> Connection,
+    ) = StandCauseUpgradePlan(directory, standCauseProfile(profile)).prepare(revision, sourceConnections, targetConnections)
+
+    /** Installiert den vorbereiteten Einrichtungsplan; liefert die Zahl neu kennzeichnender Mandanten. */
+    fun installStandCauses(
+        directory: Path, profile: String, connections: () -> Connection,
+        observability: ObservabilityPort? = null, clock: Clock = Clock(Instant::now),
+    ): Int = StandCauseUpgrade.install(StandCauseUpgradePlan(directory, standCauseProfile(profile)), connections,
+        clock, observability)
+
+    private fun standCauseProfile(profile: String): StandCauseUpgradeProfile = when (profile) {
+        "legacy" -> StandCauseUpgradeProfile(emptyList(), PostgresObjectStore(), legacy = true)
+        "modell" -> StandCauseUpgradeProfile(listOf(BlfModelComposition.snapshot),
+            PostgresRegisteredObjectStore(listOf(BlfModelComposition.snapshot)))
+        "registry" -> Basiskomposition.registry().snapshots.let {
+            StandCauseUpgradeProfile(it, PostgresRegisteredObjectStore(it))
+        }
+        else -> error("Unbekanntes Einrichtungsprofil")
     }
 
     internal fun projectProvenance(configuredSchema: String?, destination: () -> Path) {
@@ -71,7 +118,19 @@ object Referenzschema {
                 connection("OPENIAM_PROVENANCE_UPGRADE_SOURCE_JDBC_URL"), connection("OPENIAM_PROVENANCE_UPGRADE_TARGET_JDBC_URL"))
             "provenance-upgrade" -> ObjectVersionProvenanceUpgrade.install(path, connection("OPENIAM_PROVENANCE_UPGRADE_JDBC_URL"))
             "recalculation-stand-upgrade" -> installRecalculationStands(path, connection("OPENIAM_RECALCULATION_UPGRADE_JDBC_URL"))
+            "recalculation-block-upgrade" -> {
+                val added = installRecalculationBlocks(path, connection("OPENIAM_RECALCULATION_BLOCK_UPGRADE_JDBC_URL"))
+                println("Aufträge der Vermerke " + if (added) "eingerichtet" else "bereits eingerichtet")
+            }
             "process-activation-upgrade" -> installProcessActivation(path, connection("OPENIAM_PROCESS_ACTIVATION_UPGRADE_JDBC_URL"))
+            "stand-cause-upgrade-plan" -> prepareStandCauses(
+                path, causeProfile(), requiredEnv("OPENIAM_STAND_CAUSE_UPGRADE_REVISION"),
+                connection("OPENIAM_STAND_CAUSE_SOURCE_JDBC_URL"), connection("OPENIAM_STAND_CAUSE_TARGET_JDBC_URL"),
+            )
+            "stand-cause-upgrade" -> {
+                val count = installStandCauses(path, causeProfile(), connection("OPENIAM_STAND_CAUSE_UPGRADE_JDBC_URL"))
+                println("Neu kennzeichnende Mandanten: $count")
+            }
             else -> writeSchema(profile, path)
         }
     }
@@ -91,7 +150,9 @@ object Referenzschema {
             "legacy" -> legacy()
             "modell" -> BlfModelComposition.schema()
             "recalculation-stand" -> recalculationStands()
+            "recalculation-block" -> recalculationBlocks()
             "process-activation" -> processActivation()
+            "stand-causes" -> standCauses()
             "replay-catalog" -> PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(),
                 setOf("blf_installation_replay_catalog"))
             else -> error("Unbekanntes Schemaprofil")
@@ -104,9 +165,9 @@ object Referenzschema {
         }
     }
 
-    private fun legacyInventory() = PostgresReplayInventory.layouts(
-        listOf("identity", "role", "account"), listOf("role_assignment", "account_of", "identity_responsible"),
-    )
+    private fun causeProfile() = System.getenv("OPENIAM_STAND_CAUSE_UPGRADE_PROFILE") ?: "legacy"
+
+    private fun legacyInventory() = LegacyStandCauseSetup.inventory()
 
     private fun requiredEnv(name: String): String = checkNotNull(System.getenv(name)) { "$name fehlt" }
 }

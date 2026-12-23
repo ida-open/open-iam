@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.Attribute
@@ -111,6 +112,8 @@ class ObjectDeletionCleanupDurchstichTest {
             val deletion = ObjectDeletion("delete", TYPE, removed, 4)
 
             val before = snapshot(url)
+            assertTrue(before.getValue(STAND_CAUSES).count { removed.toString() in it } >= 2)
+            assertTrue(before.getValue(STAND_CAUSES).count { retained.toString() in it } >= 2)
             assertEquals(4, before.getValue(HISTORY).count { removed.toString() in it })
             assertEquals(1, before.getValue(FORMS).size)
             assertTrue(before.getValue(BLOCKS).any { CANARY in it })
@@ -137,6 +140,7 @@ class ObjectDeletionCleanupDurchstichTest {
 
             assertEquals(4L, app.commands.delete(caller, ObjectDeletion("delete-last", TYPE, retained, 3)).version)
             assertEquals(listOf(null, null), references(app))
+            assertTrue(snapshot(url).getValue(STAND_CAUSES).none { removed.toString() in it || retained.toString() in it })
         }
     }
 
@@ -153,6 +157,7 @@ class ObjectDeletionCleanupDurchstichTest {
         assertTrue(after.getValue(FORMS).isEmpty())
         assertTrue(after.getValue(BLOCKS).isEmpty())
         assertEquals(listOf(before.getValue(CAUSES).single { retained.toString() in it }), after.getValue(CAUSES))
+        assertEquals(before.getValue(STAND_CAUSES).filterNot { removed.toString() in it }, after.getValue(STAND_CAUSES))
         assertEquals(before.getValue(JOBS), after.getValue(JOBS))
         assertEquals(1, after.getValue(DELETIONS).size)
         assertTrue(removed.toString() in after.getValue(DELETIONS).single())
@@ -232,27 +237,27 @@ class ObjectDeletionCleanupDurchstichTest {
             val first = checkNotNull(objects.find(tx, tenant, TYPE, removed, true))
             val phone = "phone" to PseudonymizedValue("T1.$SHARED")
             val email = "D1.mac.${"A".repeat(43)}"
-            assertTrue(objects.update(tx, tenant, first.copy(version = 2, properties = values + phone), 1, emptyMap()))
+            assertTrue(objects.updateFixture(tx, tenant, first.copy(version = 2, properties = values + phone), 1, emptyMap()))
             val determined = values + phone + ("calculation_date" to calculationDate)
-            assertTrue(objects.update(tx, tenant, first.copy(version = 3, properties = determined), 2, emptyMap()))
+            assertTrue(objects.updateFixture(tx, tenant, first.copy(version = 3, properties = determined), 2, emptyMap()))
             val current = first.copy(version = 4, properties = values + mapOf(
                 "phone" to PseudonymizedValue("T1.$PRIVATE"), "email" to PseudonymizedValue(email),
                 "calculation_date" to UndeterminedValue,
             ))
-            assertTrue(objects.update(tx, tenant, current, 3, mapOf("email" to listOf(EqualityForm("mac", email)))))
+            assertTrue(objects.updateFixture(tx, tenant, current, 3, mapOf("email" to listOf(EqualityForm("mac", email)))))
             val second = checkNotNull(objects.find(tx, tenant, TYPE, retained, true))
-            assertTrue(objects.update(tx, tenant, second.copy(version = 2, properties = second.properties + phone), 1))
+            assertTrue(objects.updateFixture(tx, tenant, second.copy(version = 2, properties = second.properties + phone), 1))
 
             jobs.insert(tx, tenant, job)
             jobs.addOpenCause(tx, tenant, openCause(removed, change, listOf(job.jobId)))
             jobs.addOpenCause(tx, tenant, openCause(removed, UUID.randomUUID(), null))
             jobs.addOpenCause(tx, tenant, openCause(retained, change, null))
             assertTrue(jobs.putBlock(tx, tenant, RecalculationBlock(
-                tenant, removed, "summary", TypedValue.Text(CANARY), emptyList(), causes, now, 1,
+                tenant, removed, "summary", TypedValue.Text(CANARY), emptyList(), causes, emptyList(), now, 1,
             ), expectedVersion = null))
             assertTrue(jobs.putPortableBlock(tx, tenant, PortableRecalculationBlock(
                 RecalculationBlockKey(tenant, removed, "calculation_date"),
-                calculationDate, emptyList(), causes, now, 1,
+                calculationDate, emptyList(), causes, emptyList(), now, 1,
             ), expectedVersion = null))
         }
 
@@ -310,7 +315,8 @@ class ObjectDeletionCleanupDurchstichTest {
         const val CANARY = "Synthese-Basiswert"
         val SHARED = "A".repeat(43)
         val PRIVATE = "Q".repeat(43)
-        val TABLES = listOf(OBJECTS, HISTORY, FORMS, CAUSES, BLOCKS, JOBS, OUTBOX, AUDIT, COMMANDS, DELETIONS,
+        const val STAND_CAUSES = "blf_stand_cause"
+        val TABLES = listOf(OBJECTS, HISTORY, FORMS, CAUSES, STAND_CAUSES, BLOCKS, JOBS, OUTBOX, AUDIT, COMMANDS, DELETIONS,
             "blf_vault.blf_vault_entry", "blf_vault.blf_vault_lookup")
     }
 }

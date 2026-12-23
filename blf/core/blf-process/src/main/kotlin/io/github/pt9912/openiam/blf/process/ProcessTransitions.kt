@@ -115,6 +115,17 @@ internal sealed interface InstanceTransition {
         override fun fields() = mapOf("status" to TypedValue.Text(ProcessKernel.FAILED), "lease_until" to null)
     }
 
+    /** Ende ohne Versuchszählung bei einer ungültigen gespeicherten Menge eines Regelresultats (SPEC-457 Nr. 6 e)). */
+    class InvalidCauses(
+        private val authority: ProcessAuthority.Package, override val current: ProcessInstance,
+    ) : InstanceTransition {
+        override val tx get() = authority.tx
+        init { authority.requireInstance(current) }
+        override fun fields() = mapOf(
+            "status" to TypedValue.Text(ProcessKernel.FAILED), "lease_until" to null, "wait_until" to null,
+        )
+    }
+
     class AbortInstance(val decision: AbortProcess, private val cancel: DispatchMaintenance.Begin?) : InstanceTransition {
         init { require(cancel == null || cancel.kind == ProcessDispatch.CANCEL) }
         override val tx get() = decision.tx

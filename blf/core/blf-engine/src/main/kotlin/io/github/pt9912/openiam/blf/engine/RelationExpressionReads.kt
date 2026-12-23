@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Transaction
 import java.util.UUID
 
@@ -21,6 +22,7 @@ internal data class ResolvedRelationPath(
     val failure: BlfException? = null,
     val uuidAttributes: Set<String> = emptySet(),
     val collectionEnd: SchemaSnapshot? = null,
+    val edgeStands: Set<StandKey.Edges> = emptySet(),
 )
 
 /** Liest die Schritte eines typgeprüften Pfads im Mandanten der Auswertung. */
@@ -58,6 +60,7 @@ internal class RelationExpressionReads(
         var sources = listOf(start)
         var typeId = start.typeId
         var multiple = false
+        val edgeStands = linkedSetOf<StandKey.Edges>()
         return try {
             prefetch.step(1 + path.size)
             for (relationId in path) {
@@ -71,6 +74,7 @@ internal class RelationExpressionReads(
                     for (source in sources) {
                         if (multiple) prefetch.step()
                         touched += ReadObject(source.typeId, source.id)
+                        edgeStands += StandKey.Edges(source.typeId, source.id, relationId)
                         for (edge in edges(source, definition)) {
                             if (multiple) prefetch.step()
                             val target = readTarget(source, definition, edge)
@@ -89,6 +93,7 @@ internal class RelationExpressionReads(
                 inputBytes,
                 uuidAttributes = stands.uuidAttributes(typeId),
                 collectionEnd = if (multiple) stands.snapshot(typeId) ?: invalidPath() else null,
+                edgeStands = edgeStands,
             )
         } catch (failure: BlfException) {
             ResolvedRelationPath(emptyList(), inputBytes, failure)

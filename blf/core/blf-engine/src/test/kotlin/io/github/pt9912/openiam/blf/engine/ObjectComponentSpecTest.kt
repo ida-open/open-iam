@@ -86,7 +86,8 @@ class ObjectComponentSpecTest {
         val context = WriteContext(tenant, causes, listOf(actor), writer.correlationId,
             WritePath.OBJECT_COMMAND, WriteValidations.APPLY)
         val target: ObjectWriter = EngineObjectWriter(InMemoryObjects(state), catalog,
-            OutboxEventWriter(InMemoryOutbox(state)), { now }, UUID::randomUUID, recalculation = null)
+            OutboxEventWriter(InMemoryOutbox(state)), { now }, UUID::randomUUID, recalculation = null,
+            standCauses = InMemoryStandCauses(state))
         val firstTime = ObjectValue.DateTime(Instant.parse("2026-12-01T10:00:00.123456135Z"))
         val changes = listOf(ObjectWriteChange.Create("identity", null, name + ("due_at" to firstTime)))
 

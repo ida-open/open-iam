@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CatalogView
@@ -92,6 +93,7 @@ internal class MutationRightsWorld {
         ),
         ledger = world.ledger { now }, counters = world.counters, relations = world.relations,
         rightsMutation = ObjectMutationRights(stands, model, rights, guard),
+        standCauses = MemoryStandCauseStore(),
     )
     private val runnerGuard = object : RightsChangeGuard by guard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle =
@@ -111,9 +113,9 @@ internal class MutationRightsWorld {
 
     init {
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
-            world.objects.insert(tx, TENANT, ObjectInstance(TENANT, identity, IDENTITY, "", 1,
+            world.objects.insertFixture(tx, TENANT, ObjectInstance(TENANT, identity, IDENTITY, "", 1,
                 mapOf("x_given_name" to TypedValue.Text("nachher"))))
-            world.objects.insert(tx, TENANT, ObjectInstance(TENANT, resource, TYPE, "", 1,
+            world.objects.insertFixture(tx, TENANT, ObjectInstance(TENANT, resource, TYPE, "", 1,
                 mapOf("name" to TypedValue.Text("vorher"))))
         }
         guards.models.addObject(TENANT, resource)
@@ -149,7 +151,7 @@ internal class MutationRightsWorld {
 
     /** Offene Urheber [READ_AUTHOR] an der Kante [LINK] und [OTHER_AUTHOR] an der Kante [OTHER_LINK]. */
     fun addOpenEdgeCauses() = world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
-        world.relations.insert(tx, TENANT, RelationInstance(TENANT, UUID(0, 3), OTHER_LINK, resource, identity, 1))
+        world.relations.insert(tx, TENANT, RelationInstance(TENANT, UUID(0, 3), OTHER_LINK, resource, identity, 1), fixtureOperationCauses)
         for ((type, author) in listOf(LINK to READ_AUTHOR, OTHER_LINK to OTHER_AUTHOR)) {
             world.jobs.addOpenCause(tx, TENANT, OpenInputCause(
                 TENANT, UUID.randomUUID(), resource, null, type, identity, resource, 1, null, causes(author), null,

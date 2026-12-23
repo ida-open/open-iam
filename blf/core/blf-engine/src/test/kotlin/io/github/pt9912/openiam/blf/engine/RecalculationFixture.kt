@@ -66,7 +66,7 @@ internal abstract class RecalculationFixture {
     protected fun component(maxAttempts: Int) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state), audit, catalog,
         emptyList(), clock, recalculation = scheduler, maxAttempts = maxAttempts,
-        ledger = InMemoryLedger(state), counters = SharedCounter,
+        ledger = InMemoryLedger(state), counters = SharedCounter, standCauses = InMemoryStandCauses(state),
     )
 
     protected fun runner(

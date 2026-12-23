@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -82,12 +84,12 @@ class EngineObjectWriterTest {
     private fun writer() = EngineObjectWriter(
         objects, StubCatalog(listOf(snapshot)), OutboxEventWriter(InMemoryOutbox(state)), { now },
         { UUID(0, 100L + counter[0]++) }, null, versionProvenance = provenance, pseudonymEquality = equality,
-        vault = vault,
+        vault = vault, standCauses = InMemoryStandCauses(state),
     )
 
     private val stored = ObjectInstance(
         tenant, UUID(0, 5), "identity", "1", 2,
-        mapOf("name" to TypedValue.Text("Ada"), "email" to PseudonymizedValue("D1.k1.YWJj")),
+        mapOf("name" to TypedValue.Text("Ada"), "email" to PseudonymizedValue("D1.k1.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")),
     )
 
     private fun seed() {
@@ -102,6 +104,31 @@ class EngineObjectWriterTest {
     private fun apply(change: ObjectWriteChange, tx: Transaction = this.tx): io.github.pt9912.openiam.blf.api.AppliedWrite {
         val w = writer()
         return w.apply(w.open(tx, write, listOf(change)))
+    }
+
+    /** @spec SPEC-440 Nr. 6 k) · Gleichwertiges Schreiben nennt allein die bearbeitete Position. */
+    @Test
+    fun equalOrdinaryPropertyUnitesOnlyItsOwnStandWithoutVersion() {
+        val uow = InMemoryUnitOfWork(state)
+        val old = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        val stands = InMemoryStandCauses(state)
+        uow.execute(TransactionScope.Tenant(tenant)) { current ->
+            val initial = stored.copy(version = 1)
+            objects.insert(current, tenant, initial, causes = (initial.properties.keys + "\$id").associateWith { old })
+        }
+        uow.execute(TransactionScope.Tenant(tenant)) { current ->
+            val result = apply(update(mapOf("name" to TypedValue.Text("Ada")), 1), current)
+            assertTrue(!result.results.single().changed)
+        }
+        uow.execute(TransactionScope.Tenant(tenant)) { current ->
+            val expected = CauseSet.of(old.origins + causes.origins, old.actors + causes.actors)
+            assertEquals(expected, stands.read(current, tenant, StandKey.Position("identity", stored.id, "name")))
+            assertEquals(old, stands.read(current, tenant, StandKey.Position("identity", stored.id, "email")))
+            assertEquals(old, stands.read(current, tenant, StandKey.Position("identity", stored.id)))
+            assertEquals(1L, objects.find(current, tenant, "identity", stored.id, false)?.version)
+        }
+        assertEquals(1, state.history.size)
+        assertTrue(state.outbox.isEmpty())
     }
 
     /** Tresor, dessen Referenzzahlen zur Transaktion gehören (`SPEC-236` Nr. 2). */
@@ -227,6 +254,8 @@ class EngineObjectWriterTest {
             override fun update(
                 tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
                 equalityForms: Map<String, List<EqualityForm>>,
+                writtenProperties: Map<String, ObjectValue?>,
+                causes: StandCauses,
             ) = false
         }
         val failure = assertThrows<BlfException> { apply(update(mapOf("name" to TypedValue.Text("Bo")))) }
@@ -239,6 +268,7 @@ class EngineObjectWriterTest {
             override fun insert(
                 tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
                 equalityForms: Map<String, List<EqualityForm>>,
+                causes: StandCauses,
             ) = throw violation
         }
     }
@@ -271,7 +301,7 @@ class EngineObjectWriterTest {
         val after = stored.copy(
             properties = mapOf(
                 "phone" to PseudonymizedValue("T1.$tokenB"), "email" to PseudonymizedValue("T1.$tokenA"),
-                "name" to TypedValue.Text("Ada"), "other" to PseudonymizedValue("D1.k1.enp"),
+                "name" to TypedValue.Text("Ada"), "other" to PseudonymizedValue("D1.k1.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBE"),
             ),
         )
         writer().addTokenReferences(tx, after)
@@ -348,7 +378,7 @@ class EngineObjectWriterTest {
         equality = PseudonymValueEquality { tx, attribute, objectId, mode, storedForm, proposed ->
             requireOwnTenant(tx, attribute.tenantId)
             asked += Triple(attribute.attributeId, objectId, mode)
-            assertEquals(PseudonymizedValue("D1.k1.YWJj"), storedForm)
+            assertEquals(PseudonymizedValue("D1.k1.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"), storedForm)
             assertEquals(TypedValue.Text("ada@example.org"), proposed)
             verdict
         }
@@ -361,7 +391,7 @@ class EngineObjectWriterTest {
         assertEquals(listOf(Triple("email", stored.id, Pseudonymization.DETERMINISTIC)), asked)
         val applied = w.apply(handle)
         assertTrue(applied.results.single().changed)
-        assertEquals(PseudonymizedValue("D1.k1.YWJj"), state.objects.getValue(Triple(tenant, "identity", stored.id)).properties["email"])
+        assertEquals(PseudonymizedValue("D1.k1.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"), state.objects.getValue(Triple(tenant, "identity", stored.id)).properties["email"])
 
         seed()
         verdict = false
@@ -483,9 +513,11 @@ class EngineObjectWriterTest {
             override fun update(
                 tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
                 equalityForms: Map<String, List<EqualityForm>>,
+                writtenProperties: Map<String, ObjectValue?>,
+                causes: StandCauses,
             ): Boolean {
                 indexChanges += equalityForms
-                return storedRows.update(tx, tenantId, instance, expectedVersion, equalityForms)
+                return storedRows.update(tx, tenantId, instance, expectedVersion, equalityForms, writtenProperties, causes)
             }
         }
         val removed = apply(update(mapOf("email" to null, "name" to TypedValue.Text("Ada"))))

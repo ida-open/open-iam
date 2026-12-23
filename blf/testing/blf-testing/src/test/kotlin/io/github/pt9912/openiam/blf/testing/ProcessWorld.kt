@@ -1,13 +1,22 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.CandidateStepInputsWithCauses
+import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.RegularPublication
-import io.github.pt9912.openiam.blf.api.PublicationParticipation
+import io.github.pt9912.openiam.blf.api.ExpressionReadCauses
 import io.github.pt9912.openiam.blf.api.PackageLockAuthority
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
+import io.github.pt9912.openiam.blf.api.PublicationParticipation
+import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.RejectedStand
+import io.github.pt9912.openiam.blf.api.StandReadContribution
+import io.github.pt9912.openiam.blf.api.StepCauseEvaluation
+import io.github.pt9912.openiam.blf.api.StepInputsWithCauses
+import io.github.pt9912.openiam.blf.api.StepReadCauses
+import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
-import io.github.pt9912.openiam.blf.api.Actor
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
@@ -138,7 +147,40 @@ internal class ProcessWorld {
      * `EVALUATE_RULE` trifft zu; `APPLY_COMMAND` erhält das auslösende Objekt als `identityId`; mit [evaluationFails]
      * scheitert die Auswertung.
      */
-    private val evaluation = StepEvaluation { _, _, step, subjectId, _, _ -> inputs(step.stepId, subjectId) }
+    private val evaluation = object : StepCauseEvaluation {
+        override fun evaluate(
+            tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUID?, results: Map<String, Boolean>,
+            correlationId: String,
+        ) = inputs(step.stepId, subjectId)
+
+        override fun evaluateWithCauses(
+            tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUID?, results: Map<String, Boolean>,
+            correlationId: String,
+        ) = StepInputsWithCauses(inputs(step.stepId, subjectId), subjectReads(step.stepId))
+    }
+
+    private val candidates = object : ProcessCandidateCauseEvaluation {
+        override fun evaluate(
+            tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
+            results: Map<String, Boolean>, correlationId: String,
+        ) = CandidateStepInputs(inputs(step.stepId, subject.instance.id))
+
+        override fun evaluateWithCauses(
+            tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
+            results: Map<String, Boolean>, correlationId: String,
+        ) = CandidateStepInputsWithCauses(
+            CandidateStepInputs(inputs(step.stepId, subject.instance.id)), null, subjectReads(step.stepId),
+        )
+    }
+
+    /** Die Urheber von `$id` des auslösenden Objekts sind [CAUSES]; die Ausdrücke lesen keinen weiteren Stand. */
+    private fun subjectReads(stepId: String): StepReadCauses {
+        val none = ExpressionReadCauses(StandReadContribution.KnownEmpty)
+        val subject = StandReadContribution.Causes(CAUSES)
+        return if (stepId == "check") StepReadCauses(subject, none) else StepReadCauses(
+            subject, fields = mapOf("identityId" to none),
+        )
+    }
 
     private fun inputs(stepId: String, subjectId: UUID?): StepInputs {
         check(!evaluationFails) { "eingespielter Auswertungsfehler" }
@@ -173,7 +215,7 @@ internal class ProcessWorld {
                 provenance: ObjectVersionProvenance,
             ) = error("nicht erwartet")
         },
-        { _, _, step, subject, _, _ -> CandidateStepInputs(inputs(step.stepId, subject.instance.id)) },
+        candidates,
     )
     /** Jedes Auditereignis, das der Kern in einer Transaktion übergibt, auch einer später zurückgerollten. */
     val audited = mutableListOf<AuditEventDraft>()

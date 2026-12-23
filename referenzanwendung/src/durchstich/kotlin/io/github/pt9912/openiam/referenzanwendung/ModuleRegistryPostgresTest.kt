@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -68,7 +69,7 @@ class ModuleRegistryPostgresTest {
                 }
                 app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
                     val snapshot = checkNotNull(registry.snapshot("meldung"))
-                    PostgresRegisteredObjectStore(registry.snapshots).insert(tx, tenant,
+                    PostgresRegisteredObjectStore(registry.snapshots).insertFixture(tx, tenant,
                         ObjectInstance(tenant, message, snapshot.typeId, snapshot.version, 1, emptyMap()))
                     val entry = MarkEntry(tenant, MarkCategory.ACCOUNT_EXEMPTION, "4a645271-0bdf-463a-8dff-34e2c346c260", MarkOp.CLEAR, null, Instant.EPOCH)
                     app.durableMarkLedger.record(tx, tenant, entry)

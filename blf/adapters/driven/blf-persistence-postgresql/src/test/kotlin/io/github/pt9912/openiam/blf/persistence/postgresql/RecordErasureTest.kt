@@ -44,11 +44,7 @@ class RecordErasureTest {
         }
     }
 
-    /**
-     * Ein `limit` unter 1 ergibt eine `IllegalArgumentException` ohne Zugriff. SPEC-236 g) verlangt das für den
-     * Tresor, SPEC-441 Nr. 4 d) nennt „jedes Speichers“ und SPEC-446 Nr. 3 i) kein Minimum; ob der Satz des Tresors
-     * für den Satzspeicher gilt, steht offen.
-     */
+    /** @spec SPEC-441 Nr. 4 d) · ein `limit` unter 1 ist ein Programmfehler vor jedem Zugriff */
     @Test
     fun `limit 0 und darunter ist ein Programmfehler vor jedem Zugriff`() {
         val erasure = RecordErasure.of(mapOf("blf_one" to table()))

@@ -45,6 +45,12 @@ final class JvmProofPolicy {
         if (outer(owner).equals("blf/persistence/postgresql/PostgresRecordStore")) {
             return named(method.name(), Set.of("<init>", "eraseTenant", "sqlFor")) || method.name().startsWith("_init_$");
         }
+        if (owner.equals("blf/persistence/postgresql/JdbcStandCauses")) {
+            return named(method.name(), Set.of("<init>", "eraseTenant"));
+        }
+        if (owner.equals("blf/persistence/postgresql/PostgresStandCauseStore")) {
+            return named(method.name(), Set.of("eraseTenant"));
+        }
         if (outer(owner).equals("blf/persistence/postgresql/PostgresSchema")) {
             return named(method.name(), Set.of("recordModuleTables", "moduleTables", "read"));
         }
@@ -68,6 +74,7 @@ final class JvmProofPolicy {
         String name = target.substring(separator + 1).split(":", 2)[0];
         String relative = relative(owner);
         if (closed(owner) || relative.equals("blf/api/ActivationParticipant") || relative.equals("blf/api/ProcessStarter")) return true;
+        if (relative.equals("blf/persistence/postgresql/JdbcStandCauses") && named(name, Set.of("eraseTenant"))) return true;
         if (module.equals("blf-process")) {
             if (relative.equals("blf/api/RecordStore") && named(name, RECORD_WRITES)) return true;
             if (relative.equals("blf/api/ProcessCommandHandler") && named(name, Set.of("execute"))) return true;

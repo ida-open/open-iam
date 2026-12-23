@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.api
 
+import java.util.UUID
+
 /** Typen der Attribute und Ausdrücke; ein Wert des Typs `UUID` steht als [TypedValue.Text] in Kleinschreibung. */
 enum class AttributeType { TEXT, BOOLEAN, INTEGER, UUID }
 
@@ -88,11 +90,16 @@ fun interface MutationParticipant {
     /** Anlage und Änderung eines Objekts. */
     fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>)
 
-    /** Ausgeführtes Delta einschließlich Löschung und Relationsänderung. */
-    fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+    /** Ausgeführtes Delta einschließlich Löschung und Relationsänderung mit den Urhebern der Schreibtransaktion. */
+    fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
         val writes = change.objects.mapNotNull { item -> item.after?.let { ObjectChange(item.before, it) } }
         if (writes.isNotEmpty()) apply(tx, tenantId, writes)
     }
+
+    /** Fachfolgen eines archivierten Löschprotokolleintrags im transaktionsgebundenen Initialisierungsverfahren. */
+    fun replayDeletion(
+        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, causes: CauseSet, correlationId: String,
+    ): RemovalEffect = RemovalEffect()
 
     /** Ersetzt den generischen Audit-Entwurf für den eigenen verwalteten Typ im Abweisungs-Commit. */
     fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft = event

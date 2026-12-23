@@ -73,6 +73,25 @@ internal class ProcessInstanceQueryScenarioTest {
     }
 
     /**
+     * Die Abfrage liest eine Instanz, deren gespeicherte Urhebermenge ungültig ist.
+     *
+     * @spec SPEC-457 Nr. 6 e)
+     */
+    @Test
+    fun `get liest eine Instanz mit ungültiger Urhebermenge`() {
+        val started = start(tenant, "urheber")
+        val broken = RecordValue.Json("""[{"causes":{},"decisionId":"${UUID(0, 4)}","matched":true,"stepId":"x"}]""")
+        test.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            check(test.satz.records.update(
+                tx, tenant, "blf_process_instance", listOf(RecordValue.Uuid(started.id)), Record(emptyMap()),
+                Record(mapOf("results" to broken)),
+            ))
+        }
+
+        assertEquals(ProcessStatus.RUNNING, port.get(reader, started.id).status)
+    }
+
+    /**
      * Neben den vier Instanzen eine zweite in `RUNNING`: Status und Korrelationskennung gelten zugleich, der Filter der
      * Definition trifft alle fünf, jede Liste steht aufsteigend nach `instanceId`, und `limit` 1 liefert die erste mit
      * Cursor auf die zweite.
@@ -182,7 +201,7 @@ internal class ProcessInstanceQueryScenarioTest {
     private fun start(owner: TenantId, correlation: String): Started {
         val subject = UUID.randomUUID()
         test.satz.unit.execute(TransactionScope.Tenant(owner)) { tx ->
-            objects.insert(tx, owner, ObjectInstance(owner, subject, "identity", "", 1, emptyMap()))
+            objects.insertFixture(tx, owner, ObjectInstance(owner, subject, "identity", "", 1, emptyMap()))
         }
         test.start(kernel, owner, subject, correlation, "CREATED")
         val row = test.instances(owner).single { test.field(it, "correlation_id") == correlation }
