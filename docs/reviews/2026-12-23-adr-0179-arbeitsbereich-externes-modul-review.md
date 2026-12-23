@@ -129,3 +129,37 @@ dasselbe wie eine Fachdomäne der Provisionierung. Dass er das Kürzel und nicht
 
 **Verdikt:** nicht vorlagereif, bis F-1 eingearbeitet ist. Es ist ein Satz mit Teilfall und Mutation. Wird er wörtlich
 übernommen, ist kein weiteres Gegenlesen nötig.
+
+## F. Nachtrag 2026-12-23: Gegenlesen der Einarbeitung
+
+**Gegenstand:** `6034acb3f`, gelesen von einem anderen Reviewer. Nichts ausgeführt. F-2 bis F-4 sind eingearbeitet.
+Die Abweichung bei F-1 ist richtig gewählt, eine Lücke darin blockiert.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-5 | HIGH, blockiert | Die Ausnahme beim Anwenden der Ablage nennt nur `SUSPENDED`. Die Initialisierung ruft `applyRestrictionLog` und `applyArchivedMarks` aber auch für einen Mandanten in `DELETION_PENDING`. Dort weist `execute` mit `TENANT_SUSPENDED` ab: Entweder scheitert die Initialisierung der ganzen Installation, oder das Modul übergeht den Eintrag. Mit `CANCEL_DELETION` wird der Mandant wieder `ACTIVE`; nach einem Übergehen gälte die Einschränkung bis zur nächsten Initialisierung nicht. | SPEC-984 Nr. 1 und Nr. 4; SPEC-428 Nr. 1; SPEC-301 Nr. 1 b) und Nr. 2 | [ADR-0179](../plan/adr/0179-arbeitsbereich-eines-externen-moduls.md) · „er gelingt auch, wenn dieser `SUSPENDED` ist“ | ja, `E2E-067` (b) erweitert | Zustandsmenge unvollständig |
+
+**F-5,** SPEC-446 Nr. 7 a), statt „er gelingt auch, wenn dieser `SUSPENDED` ist“:
+
+> er gelingt in jedem Zustand, in dem die Initialisierung den Teilnehmer für diesen Mandanten ruft, auch in `SUSPENDED`
+> und `DELETION_PENDING`
+
+`E2E-067` (b), statt „je in einem aktiven und einem gesperrten Mandanten“: „je in einem Mandanten in `ACTIVE`,
+`SUSPENDED` und `DELETION_PENDING`; nach `CANCEL_DELETION` gilt die Einschränkung“. Rote Mutation zusätzlich: „Die
+Ausnahme gilt allein in `SUSPENDED`“.
+
+**Antworten.**
+
+- **SPEC-428 Nr. 2 und Nr. 3 f), SPEC-984 Nr. 4:** Bis auf F-5 trägt die Regel. Der Vertrag bleibt vor `READY`
+  geschlossen, und das Anwenden gilt auch im gesperrten Mandanten. Die Aufträge daraus ruhen dort (SPEC-301 Nr. 6 a)).
+- **Alte Genehmigung:** Kein Weg gefunden. Schritt d) schreibt die Zeile in `blf_restore` für jeden Mandanten, bevor
+  Schritt f) beginnt. Ein Aufruf in f) liest deshalb schon die neue Kennung. Vor d) und in d) selbst ist `execute`
+  geschlossen, auch in `applyRestore`. Thread und Mandant begrenzen die Ausnahme auf den gerufenen Teilnehmer. Dass er
+  dort keine Genehmigung ohne Vergleich verbraucht, bleibt wie überall Pflicht des Moduls. Die Grenze einer Instanz ohne
+  Restore-Angabe besteht unverändert.
+- **Fälle und Mutationen:** Jede der vier neuen Mutationen wird im genannten Fall rot. Der Aufruf vom zweiten Thread und
+  der für einen anderen Mandanten treffen je einen eigenen Fehler. Der Abbruch zwischen Restore-Zeile und Commit
+  unterscheidet eine gemeinsame von zwei Transaktionen.
+
+**Verdikt zum Nachtrag:** nicht vorlagereif, bis F-5 eingearbeitet ist. Bei wörtlicher Übernahme samt Fall und Mutation
+ist die ADR vorlagereif, ohne weiteres Gegenlesen.
