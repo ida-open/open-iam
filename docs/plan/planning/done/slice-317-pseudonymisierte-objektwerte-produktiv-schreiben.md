@@ -516,14 +516,10 @@ gemeinsam mit Formen, Tresor, Audit und Outbox.
 
   | Teil | Träger |
   |---|---|
-  | Migrationsauftrag und Gleichheitsabfrage, wenn der neue Schlüssel einer Instanz fehlt |
-  [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle M1 |
-  | Entzüge eines Auftrags bei Ausfall des Tresors (`SPEC-239` Nr. 2) |
-  [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md), T2 und T3 |
-  | Relation unter einer Validierung (`PSEUDO-E2E-011`) |
-  [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), E3 |
-  | Neuer Wert im Prozessbefehl |
-  [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), P1 bis P17 |
+  | Migrationsauftrag und Gleichheitsabfrage, wenn der neue Schlüssel einer Instanz fehlt | [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle M1 |
+  | Entzüge eines Auftrags bei Ausfall des Tresors (`SPEC-239` Nr. 2) | [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md), T2 und T3 |
+  | Relation unter einer Validierung (`PSEUDO-E2E-011`) | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), E3 |
+  | Neuer Wert im Prozessbefehl | [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), P1 bis P17 |
 
 - **An den Architect, nach dem Merge und vor dem Bau von slice-650:** F-7: In `SPEC-366` Nr. 1 a) ist der Bezug von
   „Dieses Nachher gilt allein …“ unklar; Vorschlag „Das Nachher mit der gespeicherten Form gilt allein …“. F-8:
