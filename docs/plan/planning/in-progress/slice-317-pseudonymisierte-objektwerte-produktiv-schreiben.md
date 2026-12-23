@@ -151,7 +151,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-persistence-postgresql`: `PostgresPseudonymVault.kt` | update | O16: Jede Operation meldet einen SQL-Fehler als `TransactionFailed` in der Einstufung der `UnitOfWork`, mit SQLSTATE und ohne die Meldung des Servers |
 | `PostgresVaultSetup.kt`, `postgresql-vault.sql`, `postgresql-vault-bound-read.sql` und `postgresql-vault-roles.sql` (`blf-persistence-postgresql`) | update / neu | Nachtrag für einen vorher eingerichteten Tresor; Einrichtung und Nachtrag setzen denselben Text der Funktion ein |
 | `PostgresVaultSetupTest.kt`, `PostgresPseudonymVaultIntegrationTest.kt` | update | L8 und L9; O16 je Tresorfunktion |
-| `PostgresPseudonymVaultTest.kt`, `PostgresPseudonymVaultDurchstichTest.kt` | update | O16 an `release` und an `addRef` ohne Ausführungsrecht |
+| `PostgresPseudonymVaultTest.kt`, `PostgresPseudonymVaultDurchstichTest.kt`, `ObjectDeletionCleanupDurchstichTest.kt` | update | O16 an `release` und an `addRef` ohne Ausführungsrecht; Löschen bei einem Datenbankfehler der Freigabe |
 | `docs/user/pseudonymisierung.md` | update | Schreiben neuer Werte über den Objektport, Verhalten bei Ausfall; Nachtrag am bestehenden Tresor |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix neu erzeugt, nach dem letzten Merge von `main` in den Zweig; Beschreibung der neuen Fälle; Stempel aus den Läufen |
 
