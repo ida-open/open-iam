@@ -120,6 +120,8 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | A1 | Gleiche Stelle, höhere `revision` durch Unbeteiligten; durch denselben Urheber; niedrigere trifft später ein | älterer entfernt; älterer entfernt, neuer nennt ihn; jüngerer gilt | der zuletzt eingetroffene Beitrag gilt; nur ein anderer Urheber löst ab | U |
 | A2 | Gleiche Stelle, gleiche `revision`, einer `rejected` | Urheber vereinigt, `rejected` bleibt | `rejected` geht verloren | U |
 | A3 | Neuer Beitrag an einer Stelle mit `rejected` | neuer beginnt mit `rejected` falsch | `rejected` wird übernommen | U |
+| A6 | Pseudonymisiertes Attribut S, K vergleicht es, U abgewiesen: C schreibt denselben Klartext; danach C einen anderen | Vermerk bleibt, Beitrag von U `rejected`, C mit `sameValue` daneben, U ohne Recht; beide abgelöst | der Beitrag von C löst den von U ab | U |
+| A7 | Zwei Beiträge mit `sameValue` an einer Stelle, einer `rejected`; dazwischenliegende echte Änderung von V trifft später ein; gleiche `revision` mit einer echten | einer, höchste `revision`, Urheber vereinigt, `rejected` bleibt; V löst U ab, nicht den vereinigten; gilt als echte | je Schreiben ein weiterer Beitrag; `rejected` geht verloren; V löst alle ab | U |
 | A4 | Objekt einer Stelle gelöscht; Ziel einer Relation gelöscht | abgelöst; nicht abgelöst | je eine: umgekehrt behandelt | U |
 | A5 | Abgelöster Beitrag, bevor eine Berechnung lief; A liest ein berechnetes Attribut | bleibt am Vermerk; bleibt auch nach der Berechnung | Transaktion entfernt ihn; Entfernen trotz Zwischenwert | U |
 | P1 | Urheber der Prüfung: Auftrag, gelesene Einträge, Beiträge aller Vermerke des Objekts ohne die abgelösten und entfernten | genau diese (`POL-E2E-058` (o)) | abgelöster Beitrag zählt in der Prüfung; Vermerk eines anderen Attributs fehlt | U |
@@ -135,7 +137,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | T10 | Berechnung ohne Änderung am Vermerk | weder Vermerk noch Urhebermenge geschrieben | `version` steigt bei jeder Berechnung | U |
 | T11 | `unknown`: Stelle durch Unbeteiligten neu geschrieben (n); Urhebermenge danach | beendet; Urhebermenge behält `unknown` | `unknown` bleibt am Vermerk; Ende entfernt es aus der Urhebermenge | U |
 | T12 | Weiterer Wert derselben Berechnung neben einem zurückgehaltenen | geprüft mit dem zurückgehaltenen als `UndeterminedValue` | Prüfung mit dem vorgesehenen Wert | U |
-| Z1 | `POL-E2E-058` (a), (b), (c), (f), (g), (h), (i), (j), (l), (m), (n), (o), je mit ihrer genannten roten Mutation | wie dort | wie dort, je Teilfall | U |
+| Z1 | `POL-E2E-058` (a), (b), (c), (f), (g), (h), (i), (j), (l), (m), (n), (o), (q), (r), je mit ihrer genannten roten Mutation | wie dort | wie dort, je Teilfall | U |
 | Z2 | `POL-E2E-061` (i) und (j): Vermerk ohne `contributions` aus einem Vorteil und aus einem Verwerfen, der zweite ohne Identitätsverwaltung | wie dort | wie dort | U |
 | S1 | Ende und gleichzeitiger neuer Beitrag, zwei Verbindungen | kein Beitrag geht verloren; Konflikt und neuer Versuch | Entfernen ohne Vergleich der `version` | I |
 | D1 | B, D, E und F aus `POL-E2E-047`, alle Eingaben neu geschrieben | bestimmt, kein Vermerk; Urhebermenge behält `unknown` | wie T1 | D |
@@ -147,6 +149,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 |---|---|
 | Nr. 8 b): Urheber jedes Beitrags in den Vermerken ihrer Attribute, ohne die abgelösten und entfernten | P1 |
 | (1) Ablösen: gleiche `revision` vereinigt, `rejected` bleibt; höhere löst ab, gleich in welcher Folge; beginnt mit `rejected` falsch | A1 bis A3 |
+| (1) `sameValue` löst nicht ab, wird vereinigt und von einer echten Änderung abgelöst | A6, A7 |
 | (1) gelöschtes Objekt löst ab, gelöschtes Ziel nicht | A4 |
 | (1) Entfernen allein durch eine Berechnung; Bedingung der Zwischenwerte | A5; die genaue Bedingung: Ausnahme, [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | (2) Ende allein mit bestimmtem Ergebnis: `baseline` oder ohne `rejected` und bestanden | T1, T2, T6, T9 |
@@ -161,7 +164,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | (5) Bestand ohne Beiträge endet mit der nächsten Berechnung, die besteht | Z2 |
 | Nr. 9 c): Rückweg über das Neuschreiben, auch ohne Identitätsverwaltung; Bestehen, Relation zu gelöschtem Ziel und Regel sind nicht neu zu schreiben | T1, A4, Z2; über berechnete Eingaben: [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md), Fitness Function `POL-E2E-058` | Z1; (d), (e): [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md); (k), (p): [slice-417](slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) |
-| DoD Ablösen / Ende / Nachweis | A1 bis A5, S1 / P1, T1 bis T12 / Z1, Z2, D1, D2 |
+| DoD Ablösen / Ende / Nachweis | A1 bis A7, S1 / P1, T1 bis T12 / Z1, Z2, D1, D2 |
 
 ## 4. Trigger
 
