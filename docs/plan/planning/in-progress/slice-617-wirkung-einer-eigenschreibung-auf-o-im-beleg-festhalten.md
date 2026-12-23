@@ -140,15 +140,21 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/` (neue Datei für das Bilden der Einträge; `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessTransitions.kt`) | neu / update | Einträge bilden, im Commit des Schritts speichern, O daraus lesen |
-| `ProcessHistoricalWrite.kt`, `ProcessPathWrite.kt`, `ProcessFieldEvidence.kt` (`blf-process`) | update | Zuordnung nach (6) allein noch für Instanzen ohne Liste |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt`, bei Bedarf der Port in `blf-api` mit `signaturstand.txt` | update | ein Feld auf den Eingaben eines Eintrags auswerten |
-| `ProcessOwnWritesTest.kt`, `ProcessPathWriteTest.kt`, `ProcessStandwahlTest.kt`, `StandwahlFixture.kt`; neue Klasse für die Einträge | update / neu | Zellen der Stufe Unit; fünf Teststellen zitieren den früheren Wortlaut von `SPEC-401` Nr. 4 a) und werden nachgezogen |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/OriginalStateRecording.kt`, `OriginalStateValues.kt` | neu | Einträge aus den beiden geprüften Kandidaten bilden; den Wert eines Eintrags für O lesen |
+| `ProcessStandwahl.kt`, `ProcessVersionHistory.kt`, `CheckedProcessCandidate.kt`, `ProcessReadBinding.kt`, `ProcessCandidateObservation.kt` (`blf-process`) | update | O aus der Liste; Urheber der Einträge an gelesenen Positionen; Lesungen je Knoten am Kandidaten |
+| `ProcessCommandStep.kt`, `ProcessWegwechsel.kt`, `ProcessTransitions.kt`, `ProcessKernel.kt` (`blf-process`) | update | Einträge vor `apply` vorbereiten, mit dessen Ergebnis abschließen, im Commit des Schritts speichern; leere Liste bei der Anlage |
+| `OriginalState.kt`, `ProcessInstances.kt`, `ProcessHistoricalWrite.kt`, `ProcessPathWrite.kt` (`blf-process`) | update | KDoc: Form von `expressionPath`, Schreiber der Liste; Zuordnung nach (6) allein für Instanzen ohne Liste |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/ExpressionNodes.kt` | neu | die `attr`-Knoten eines Ausdrucks mit `expressionPath`; Bilden (`blf-engine`) und Prüfen (`blf-process`) lesen dieselbe Funktion |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessReadCauses.kt` mit `signaturstand.txt` | update | `CandidateStepInputsWithCauses` nennt die Lesungen je Knoten; `evaluateRecorded` wertet ein Feld auf gespeicherten Eingaben aus. `blf-process` hängt nicht von `blf-engine` ab |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | beides umsetzen, ohne Relationen oder Objekte zu lesen |
+| `StandwahlFixture.kt`, `CauseEvaluations.kt`, `ProcessOwnWritesTest.kt`, `ProcessPathWriteTest.kt` (`blf-process`), `ProcessWorld.kt` (`blf-testing`), `ProzessHerkunftSpeicherTest.kt` (`referenzanwendung`) | update | Doubles des Ports; die Fälle zu H0 bis H13 laufen an einer Instanz ohne Liste, ihre Teststellen zu `SPEC-401` Nr. 4 a) nennen (6) |
+| `ProcessOriginalStateRecordingTest.kt` mit `OriginalStateFixture.kt` (`blf-process`), `RecordedFieldEvaluationTest.kt` (`blf-engine`), `ExpressionNodesTest.kt` (`blf-model-tests`) | neu | Zellen der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessUrheberDurchstichTest.kt` | update | Zellen der Stufe E2E |
-| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
+| `tools/repo/process-proof/AuthorityRules.java`, `JvmProofPolicy.java`, `soll.tsv` | update | Bildungsort der Einträge als geschlossene Kante (K1); Sollform der geänderten Klassen, das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 13 Kotlin-Dateien. **Gemeinsame Dateien:** `ProcessKernel.kt` und `ProcessTransitions.kt` mit
+**Größe:** etwa 17 Kotlin-Dateien im Hauptquellsatz, davon drei neu und vier allein im KDoc. **Gemeinsame Dateien:**
+`ProcessKernel.kt` und `ProcessTransitions.kt` mit
 [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md),
 `ProcessStepEvaluation.kt` mit [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
 [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
@@ -180,8 +186,44 @@ gesperrte Stand):
 | B1 | neue Instanz und Folgeinstanz; Instanz ohne Liste | leere Liste; bisherige Regel, H0 bis H13 bleiben grün | Unit | fehlende Liste gilt als leer |
 | K1 | Einträge entstehen allein im Kern aus den Auswertungen derselben Transaktion | Prüfung grün | `make process-proof-check` | ein weiterer Ort bildet sie |
 
+**Fälle:** Die Stufe Unit ist geteilt. Der Kern läuft in `ProcessOriginalStateRecordingTest` mit dem wirklichen
+`ProcessKernel.step`; allein Auswertung, Befehlshandler und Speicher sind Doubles, der Handler schreibt eine Version
+samt Beleg. Die Auswertung der Engine (Bilden der Lesungen je Knoten, erneute Auswertung) läuft in
+`RecordedFieldEvaluationTest` mit der wirklichen Umsetzung. Eine Zelle, deren Zusage in beiden liegt, hat in beiden
+einen Fall (E12 bis E16).
+
+| Zelle | Fall und Gegenprobe im selben Fall |
+|---|---|
+| E1 | Ein Dritter setzt `label` vorher auf den Wert, den N schreibt: Eintrag mit der gesperrten Version, `causes` von O; der nächste Schritt liest auf O diesen Wert |
+| E2 | a) der Weg von O endet vor dem Schritt, b) O nennt ein anderes Objekt: je ein Eintrag ohne `value`; das Literal steht nicht auf O; liest ein weiterer Schritt die Position auf O, zählen die Urheber des Eintrags |
+| E3 | je eigener Lauf: Wegwechsel, abgewiesener Befehl, Rollback beim Schreiben der Instanz mit neuem Versuch, Replay |
+| E4, E5 | O und N mit gleichem Wert auf verschiedenen Wegen; je Kopie, Literal, `max` mit Pfad und Pfadwert allein mit verschiedenen Werten, danach geänderter Pfad |
+| E6 | Attribut mit gespeicherter Form: Text der Spalte enthält weder Wert noch Form; die Position wird als Eingabe geführt |
+| E7 | Kopie einer Kopie: der zweite Eintrag verweist auf den ersten, wenn sein Wert in keiner der beiden Versionen steht |
+| E8 | allein die Regel von O liest die Angabe von U; mit bekannter Menge weist die Prüfung auf eigene Vorteile O ab, mit `unknown` endet der Befehl ebenso ohne Rolle |
+| E9 | ein Feld mit Pfadwert, abwesender direkter Position und früherem Eintrag; `result` am Double, weil die Engine den Knoten erst mit [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) auswertet |
+| E10 | je unmittelbar, über den Weg und über einen früheren Eintrag bei `NO_EFFECT`; Gegenproben mit Wirkung, ohne fremde Änderung und mit wirkendem O |
+| E11 | O und N nennen verschiedene Objekte, je einmal; zwei Schritte schreiben dieselbe Position, der jüngere Wert gilt, die Urheber beider zählen |
+| E12 bis E16 | Engine: Pfade und Lesungen je Knoten am ausgewerteten Feld; Kern: dieselben Einträge in der Spalte und der gleiche Wert danach |
+| E17 | je eigener Lauf: unbekannter, fehlender, doppelter Pfad; dazu eine Lesung mit fremdem Attribut. Gegenprobe: Der Schritt liest die Position nicht und läuft |
+| E18 | Aufzeichnung aller Aufrufe von Auswertung und `apply` in einer Liste |
+| B1 | gewöhnliche Instanz, Folgeinstanz, Instanz eines anderen Auslösers: `[]`; ohne Liste bleibt die Spalte nach einem Schreibschritt leer |
+
 Zelle D5a aus [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) prüft die
 Mutation „Menge zur verwendeten Version lesen“. Sie läuft mit `originalState` erneut und muss rot bleiben.
+
+**Festlegungen beim Bauen**, je aus dem Wortlaut:
+
+- Eine Position mit mehreren Einträgen trägt die Urheber aller (`SPEC-402` Nr. 7 d): „Einträgen“), auch die eines
+  Eintrags ohne `value`.
+- `adoptedCauses` steht allein, wenn N wirkte und ohne Wirkung blieb. Wirkt O, fehlt es, auch wenn N Fremdes las.
+- Eine eigene Version ohne Eintrag (Activity) macht ihre Positionen offen, bis
+  [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) sie einordnet; heute endet sie ebenso.
+- Ein pseudonymisiertes Attribut, dessen Wert auf O allein aus Eingaben folgt, ist bis
+  [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) offen: Ohne die Form des Schreibers
+  stünde Klartext auf O.
+- Unter einem anderen Auslöser als `ObjectChanged.v2` gibt es keine Ereignisgrundlage und keinen Eintrag; die Liste
+  bleibt leer.
 
 **Satztabelle:**
 
@@ -259,6 +301,15 @@ dasteht.
 - Instanzen ohne Liste können bis zu ihrem Ende weiter mit `PROVENANCE_MISSING` enden, und ein unbestimmtes
   Attribut hält bei ihnen den Entzug weiter auf (`SPEC-401` Nr. 4 a) (6)). Ein Release gibt es noch nicht —
   **Ausgang:** bei der Closure.
+- Ein Kern vor diesem Slice, der nach dem Upgrade weiterarbeitet, führt einen Schreibschritt einer neuen Instanz ohne
+  Eintrag aus (`BEO-ALL/kern-ohne-neue-spalte-nach-dem-upgrade`). Mit einer Wirkung trägt die Version seinen Beleg:
+  Der Eintrag fehlt sichtbar, die Position ist offen, die Instanz endet ohne Wirkung. Bei `NO_EFFECT` fehlt jede Spur,
+  und O trüge den Wert der Ereignisversion. **Umgang:** Die Anleitung verlangt das Anhalten aller Kerne vor dem Upgrade
+  (`SPEC-454`), und ein Release gibt es noch nicht; der Fall mit Wirkung hat hier einen Test — **Ausgang:** bei der
+  Closure.
+- Der Port `ProcessCandidateCauseEvaluation` gewinnt eine Operation und eine Angabe je Knoten, die `SPEC-457` Nr. 6
+  nicht nennt; das Verhalten folgt aus `SPEC-401` Nr. 4 a) (2). Der Nachzug der Form in der Spezifikation ist dem
+  Architect gemeldet — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
@@ -293,8 +344,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-process`,
 `blf-engine` und die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/tragende-stelle-ohne-fall` und
-`BEO-ALL/dod-sagt-ungebautes-zu`.
+**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-23 beim Anlegen und beim Start gegen das
+[Register](../observations/README.md): `BEO-ALL/tragende-stelle-ohne-fall`, `BEO-ALL/dod-sagt-ungebautes-zu` und
+`BEO-ALL/kern-ohne-neue-spalte-nach-dem-upgrade` (§6).
 
 Alle berührten Sub-Areas GF.
