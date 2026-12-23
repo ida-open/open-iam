@@ -63,9 +63,8 @@ einmal je Handler, an die Stelle der Sperre aus slice-302; die gelesenen Stände
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine pseudonymisierten Attribute in Validierungen —
-  [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) liefert den
-  Vergleich.
+- Kein Vergleich pseudonymisierter Werte über Gleichheitsformen —
+  [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet ihn danach an beide Wege.
 - Keine ungezählte Wiederholung bei `PSEUDONYMIZATION_UNAVAILABLE` —
   [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md). Dieser Slice
   hält allein fest, dass der Code keinen Rückgriff auf O auslöst.
