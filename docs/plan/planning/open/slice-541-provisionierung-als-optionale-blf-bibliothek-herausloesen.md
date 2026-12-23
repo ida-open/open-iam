@@ -193,8 +193,8 @@ vor diesem Slice fest; er zieht §3 dieses Plans mit den Bau-Zellen nach.
 - [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit die Matrix und jeden Satz der zitierten Kriterien
       und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder Ausnahme mit Grund, dazu jede Zeile der
       Fitness Function der zitierten ADRs mit ihrer Teststufe.
-- [ ] Signaturprüfung: `make port-signaturen-check` liest `blf-provisioning-api`, der Textstand führt das Modul; ohne
-      den Eintrag in der Modulliste ist die Selbstprobe rot. Die Teile 2 bis 5 und G-2 bauen darauf.
+- [ ] Prüfung des neuen Port-Moduls: `make port-signaturen-check` und `make architecture-check` erfassen
+      `blf-provisioning-api`; die Zellen dazu in §3 sind grün, ihre Mutationen rot. Teile 2 bis 5 und G-2 bauen darauf.
 - [ ] Schreibgrenze: G-1 bis G-3 (§3) sind grün, die Mutationen dort rot.
 - [ ] Der Slice ändert Start und Verdrahtung der Komposition: Der Implementer fährt vor dem Review einmal zusätzlich
       `make e2e-embedded`; die Läufe an der Closure bleiben geschuldet.
@@ -250,6 +250,7 @@ Module nennt `SPEC-674`.
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `tools/repo/ports/port-signaturen.sh`, `tools/repo/ports/signaturprobe.sh` | update | `blf-provisioning-api` in Modulliste und Selbstprobe (`SPEC-532`) |
 | `harness/README.md` §Sensors, Zeilen `make port-signaturen-check` und `make port-signaturen-schreiben` | update | Drei Port-Module statt zwei |
+| `.a-check.yml`, `tools/repo/architecture/beispiele/`, Sensor-Beschreibung `harness/sensors/architecture-check.md` | update | `blf-provisioning-api` als Port-Modul (`HEX-05`, `ARCH-NEG-17`); Einzelheiten nach der Fassung der Spezifikation, die der Architect nachzieht |
 | `settings.gradle.kts`, BOM, a-check-Regeln | update | neue Module, Abhängigkeitsrichtung, `ARCH-NEG-38` und `ARCH-NEG-39` |
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | update | Vertrag gegen die Bibliothek |
 | Testdateien des neuen Moduls | neu | Kriterien in **Bezug** |
@@ -297,6 +298,16 @@ Connector. Die Vertragsfälle mit Beispiel-Fachdomäne binden ihre Quelle allein
 
 G-1 bis G-3 gelten auch für [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md).
 [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) ersetzt sie durch die Prüfung der Zuordnung.
+
+**Bau-Zellen zum neuen Port-Modul** (`SPEC-532`, `SPEC-279`): Skript, Selbstprobe und Textstand ändern sich in dem
+Commit, der `blf-provisioning-api` anlegt; vorher endete die Prüfung mit Exit 2, weil das Modul keine Quelldatei hat.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Stand mit drei Modulen | V, `SIG-01` | Der Textstand führt `blf-api`, `blf-provisioning-api` und `open-iam-api` in dieser Folge und gleicht dem Soll-Text | Modul fehlt in der Modulliste; andere Folge |
+| Voreinstellung in einem Konstruktor | V, `SIG-04` | `absent: Boolean = false` statt `absent: Boolean` in `Klasse` endet mit Exit 1 | Normalisierung entfernt Voreinstellungen |
+| Modul ohne Quelldatei | V, `SIG-06` | `blf-provisioning-api` ohne Hauptquelldatei endet mit Exit 2 | Leeres Modul wird übergangen |
+| Port außerhalb der Port-Module | V, `HEX-05`, `ARCH-NEG-17` | Zelle folgt der nachgezogenen Spezifikation; sie steht vor `next/` hier | wird mit der Zelle eingetragen |
 
 **Bau-Zellen zu Abweichung und gewollter Änderung**
 ([ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md), vorgeschlagen): Der Stand je Inhalt gehört
@@ -511,6 +522,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`), alle Ergebnisse stehen vorher in §6:
 
 - Der Operator hat über den weiteren Schnitt nach §6 entschieden. Ein Schnitt ordnet jede Zelle genau einem Träger zu.
+- Die Regeln der Architekturprüfung für `blf-provisioning-api` als Port-Modul (`HEX-05`, `ARCH-NEG-17`) stehen in der
+  Spezifikation, und §3 führt ihre Zelle mit Erwartung und roter Mutation.
 - Der Architect hat festgelegt, in welcher Form ein Bedarf `DISABLE` verlangt. `SPEC-676` Nr. 3 nennt `DISABLE` als
   Vorgabe einer Schutzmaßnahme; `DesiredState` in `SPEC-675` Nr. 2 kennt allein `presence` mit `PRESENT` und `ABSENT`,
   `fields` und `members`. Z-29 hängt daran.
