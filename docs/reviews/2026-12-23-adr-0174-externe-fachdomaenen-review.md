@@ -435,3 +435,66 @@ In `E2E-065` nach „nach einer neuen Löschfreigabe wird sie es“: „, auch w
 ist kein weiteres Gegenlesen nötig. Die Voraussetzungen
 [ADR-0179](../plan/adr/0179-arbeitsbereich-eines-externen-moduls.md) und
 [ADR-0182](../plan/adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md) sind angenommen.
+
+---
+
+## Gegenlesen der Übernahme am Stand `abc9db1c2`
+
+Verglichen ist der Spezifikationstext mit dem Entwurf in `e37d8a20f`, Satz für Satz, dazu die nachgezogenen Stellen und
+der Fall `E2E-065`. Abläufe sind am Text hergeleitet, nichts ist ausgeführt.
+
+**Die Übernahme ist vollständig. Dem Operator ist nichts neu vorzulegen.** Ein Befund ist nachzutragen.
+
+| ID | Kategorie | Befund | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|
+| Ü-1 | HIGH, vor dem Bau zu beheben | Nennen zwei geschützte Objekte denselben gelöschten Nachbarn, gibt das Ende für das eine auch das andere frei. Ablauf: O1 und O2 verlangen an der gemeinsamen Ressource R den Eintrag E, abgeleitet aus Nachbar N; E ist die einzige Einschränkung. Das Löschprotokoll löscht N, E ist zurückgehalten. Danach wird O1 gelöscht oder genehmigt geändert. Das Zurückhalten „endet mit … diesem Quellobjekt“, E ist zu entfernen, und R steht für O2 offen, ohne dass dort jemand etwas genehmigt hat. SPEC-679 Nr. 3 führt je Inhalt nur „das Quellobjekt“. Die Lücke steht schon im Entwurf; mit dem Ende durch Löschen tritt sie auch ohne Zutun beim Anwenden des Löschprotokolls ein. | SPEC-676 Nr. 1 e) (5), SPEC-679 Nr. 3 | ja, `E2E-065` erweitert | Ende eines Schutzes nicht je Träger geführt |
+
+### Wortlaut zu Ü-1
+
+**SPEC-676 Nr. 1 e) (5),** vor „Dann ist der Inhalt nach SPEC-677 Nr. 7 a) zu entfernen.“:
+
+> Folgt die Entfernung desselben Inhalts aus den Bedarfen mehrerer Quellobjekte, gilt das je Quellobjekt; das
+> Zurückhalten endet erst, wenn es für jedes geendet hat.
+
+**SPEC-679 Nr. 3,** statt „das Quellobjekt, dessen geprüfte Änderung ihn freigibt“:
+
+> jedes Quellobjekt, für das das Zurückhalten noch gilt
+
+**`E2E-065`,** neuer Buchstabe (w) unter „Löschung“, die Aufzählung unter „Einrichtung“ bleibt:
+
+> (w) wie (g), zwei geschützte Objekte verlangen denselben Eintrag an derselben Ressource; eines wird gelöscht, danach
+> das andere genehmigt geändert
+
+Orakel:
+
+> (w) nach dem Löschen bleibt der Eintrag im Ziel und gemeldet, nach der genehmigten Änderung wird er entzogen
+
+Rote Mutation: Das Ende für ein Quellobjekt beendet das Zurückhalten des Inhalts.
+
+Das setzt die angenommene Entscheidung durch („bis die Fachdomäne eine Änderung genehmigt“) und legt nichts Neues fest.
+Eine danach erteilte Löschfreigabe und `KEEP` gelten weiter für die ganze Ressource.
+
+### Antworten
+
+- **Ende mit dem Löschen des Quellobjekts:** folgt aus der Entscheidung. Zurückgehalten wird allein für ein
+  *fortbestehendes* Quellobjekt; ohne die Ergänzung hinge das Ergebnis an der Reihenfolge im Löschprotokoll.
+- **Bleibt ein Zugang ungemeldet stehen?** Nein. Der Inhalt ist danach zu entfernen und damit ein ausstehender Entzug
+  nach SPEC-679 Nr. 4 e) (1): Ressource, Auftrag und Meldung bleiben, bis er `VERIFIED` ist. Entfällt mit dem Objekt der
+  letzte Bedarf, gilt der gewöhnliche Weg mit `ORPHANED` und Löschfreigabe; ohne Vollständigkeitsbeleg bleibt der
+  Entzug zurückgehalten und gemeldet.
+- **`E2E-065`:** Alle Teilfälle des Entwurfs stehen in (a) bis (d), (f) bis (r) und (t) bis (v), je mit Orakel. Neu sind
+  (e) aus [ADR-0176](../plan/adr/0176-eigene-typen-fuer-erweiterungen-freigeben.md) und (s) zur Ergänzung.
+- **SPEC-675 Nr. 2 c):** Die Ausnahmen in (1) und (3) nennen von dort aus, was SPEC-676 Nr. 1 e) (5) schon abweichend
+  sagt. Keine neue Regel.
+- **SPEC-677 Nr. 2 e) und SPEC-120:** nennen denselben Code für denselben Fall. Einschränkende Aufträge laufen weiter.
+- **SPEC-679 Nr. 3:** nötig, damit das Ende bestimmbar ist; zu ergänzen nach Ü-1.
+- **SPEC-440 Nr. 6:** stellt klar, dass eine Fachdomäne außerhalb des Frameworks Wächter und Teilnehmer umsetzt, wie die
+  Entscheidung es verlangt. „Ohne Sperre“ ist verträglich, weil `applied` die Genehmigung per Compare-and-Set
+  verbraucht.
+- **„Typmodul der Anwendung oder einer Fachdomäne außerhalb des Frameworks“:** genauer als der Entwurf, gleiche
+  Bedeutung.
+- **`iam`:** keine Änderung. `identity` ist kein geschützter Typ, die Voreinstellung von `guardedTypes` ist leer, und
+  SPEC-676 Nr. 1 e) gilt für `iam` nicht. Für die IAM-Typen bleiben alle Kennzeichnungen wie bisher.
+
+**Verdikt:** Der Zusammenführung mit `main` steht nichts im Weg. Ü-1 gehört in den Text, bevor ein Slice das
+Zurückhalten baut; am einfachsten davor.
