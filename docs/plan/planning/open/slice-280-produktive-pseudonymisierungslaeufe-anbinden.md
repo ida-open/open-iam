@@ -168,7 +168,7 @@ die produktive Speicherung der Formen für die Laufnachweise.
 `done/`: Er liefert Port und Adapter der gebundenen aktuellen Tresorlesung nach SPEC-236 Nr. 8 j), an die der Worker
 anschließt.
 `BackgroundWorkPort` führt den Lauf über den vorhandenen Claim-/Wiederaufnahme-Vertrag.
-[slice-630](../next/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt in `done/`: Der Lauf
+[slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt in `done/`: Der Lauf
 `PURGE_KEY_FORMS` entfernt auch die je Wert abgelegten Formen und endet erst, wenn `removeForms` für beide Ablagen 0
 meldet.
 
