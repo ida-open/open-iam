@@ -20,7 +20,7 @@ Fitness-Tests trägt ein anderer Slice, §3)
 **Berührte Spec-Stellen:** `SPEC-238` Nr. 1 · `SPEC-186` Nr. 5 · `SPEC-460` Nr. 1 und Nr. 5 · `SPEC-401` Nr. 1 e) ·
 `SPEC-041` d) · `PSEUDO-E2E-005` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-614.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-22.
 
@@ -41,9 +41,9 @@ Attribute und Prozessfelder.
 
 **Herkunft:** Befund des Architects aus
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), am Code bestätigt auf
-`8e8e14c2b`: `RuleChecker.attrType` fragt `pseudonymization` allein bei einem Relationspfad ab, und `ValueType` trägt
-nicht, von welchem Attribut ein Wert stammt. `lower(geheim)` und `eq(geheim, "Literal")` werden deshalb veröffentlicht.
-Es gibt noch kein Release.
+`8e8e14c2b` und auf `main` (`979674db7`): `RuleChecker.attrType` fragt `pseudonymization` allein bei einem
+Relationspfad ab, und `ValueType` trägt nicht, von welchem Attribut ein Wert stammt. `lower(geheim)` und
+`eq(geheim, "Literal")` werden deshalb veröffentlicht. Es gibt noch kein Release.
 
 **Warum ein eigener Slice:** Die Abweisung ist eine Prüfung bei der Übergabe und hängt nicht an den Gleichheitsformen.
 Sie kann vor [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
@@ -51,8 +51,8 @@ Sie kann vor [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-p
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Freigabe der Relationspfade: Die Sperre in `attrType` bleibt, auch für die zulässigen Formen, weil der Evaluator
-  noch nicht über Gleichheitsformen vergleicht —
+- Keine Freigabe der Relationspfade: Die Sperre in `attrType` bleibt, auch für die zulässigen Formen, weil der
+  Evaluator noch nicht über Gleichheitsformen vergleicht —
   [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
 - Keine Änderung am Evaluator —
   [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
@@ -120,8 +120,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Gemeinsame Dateien:** `RuleChecker.kt` ändern auch
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) und
-[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md). 566 geht vor diesem Slice nach
-`main`; dieser Slice geht vor 302 nach `main`. Der Zweig von 302 führt den passenden Aufbau
+[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md). 566 liegt auf `main`; dieser
+Slice geht vor 302 nach `main`. Der Zweig von 302 führt den passenden Aufbau
 (`ValueType.protectedAttribute`, `validateProtectedArguments`) schon für `REJECT`; der Implementer liest ihn und baut
 denselben Aufbau für alle Ausdrücke.
 
@@ -140,7 +140,7 @@ denselben Aufbau für alle Ausdrücke.
 | P1 | Feld eines Befehls liest den geschützten Wert unmittelbar oder in einer Funktion | `PROCESS_DEFINITION_INVALID`, Pfad des Felds | nur Regeln werden geprüft |
 | P2 | `properties.*` bei `CREATE_OBJECT` und `UPDATE_OBJECT` liest ihn, auch für dasselbe Zielattribut | `PROCESS_DEFINITION_INVALID` | gleiches Attribut gilt als zulässig |
 | P3 | `properties.*` setzt ein pseudonymisiertes Ziel mit Literal oder gewöhnlichem Attribut | angenommen | Ziel wird wie eine Lesung behandelt |
-| P4 | Feld vom Typ `BOOLEAN` bzw. `if` mit `exists(a)` als Bedingung | angenommen | Schutz geht auf das Ergebnis `BOOLEAN` über |
+| P4 | Feld vom Typ `BOOLEAN` mit `exists(a)` bzw. `eq(a, a)`; `if` mit einem davon als Bedingung | angenommen | Schutz geht auf das Ergebnis `BOOLEAN` über |
 | K1 | Übergabe und Aktivierung eines unzulässigen Pakets bei aktivem Vorgänger | abgewiesen und auditiert; aktiver Stand und gespeicherte Stände unverändert | Prüfung nur bei der Übergabe oder nur bei der Aktivierung |
 | K2 | Laden eines schon gespeicherten unzulässigen Stands mit gültigem `digest` | `RULE_SNAPSHOT_UNAVAILABLE`, kein Abweisungsereignis | Laden überspringt die Prüfung |
 
@@ -177,9 +177,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Der Produktstand von
-[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`. Die
-Freigabe des Operators hat der Koordinator am 2026-12-23 mitgeteilt. Fehlercode und Lesart hat
-der Architect am 2026-12-22 bestätigt (§3, Satztabelle).
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main` (erfüllt mit
+`979674db7`). Die Freigabe des Operators hat der Koordinator am 2026-12-23 mitgeteilt. Fehlercode und Lesart hat der
+Architect am 2026-12-22 bestätigt (§3, Satztabelle).
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) müssen nicht fertig sein; dieser
 Slice geht vor 302 nach `main`.
@@ -213,11 +213,12 @@ dasteht.
   `SPEC-238` Nr. 1 verlangt ohne Gleichheitsform unter einem lesbaren Schlüssel `EVALUATION_ERROR` — **Ausgang:** bei
   der Closure.
 - Ein schon gespeicherter unzulässiger Stand lädt danach nicht mehr und hält seinen Mandanten an. Ohne Release gibt es
-  keinen Bestand im Betrieb; betroffen sein können Fixtures und Testpakete. Eine Suche am 2026-12-23
-  auf dem Zweig von slice-566 fand außerhalb der Policy keine Regel, die ein so deklariertes Attribut liest —
+  keinen Bestand im Betrieb; betroffen sein können Fixtures und Testpakete. Auf `main` (`979674db7`)
+  verwenden zwei Testpakete so deklarierte Attribute, beide zulässig: `ProzessUrheberDurchstichTest` mit
+  `exists` (wie R1), `ObjektFallbackFixture` als Ziel eines Literals (wie P3) —
   **Ausgang:** bei der Closure.
-- [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt auf seinem Zweig eine zweite,
-  auf `REJECT` beschränkte Prüfung; bleiben beide stehen, laufen sie auseinander — **Ausgang:** bei der Closure.
+- [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt auf seinem Zweig eine
+  zweite, auf `REJECT` beschränkte Prüfung; bleiben beide stehen, laufen sie auseinander — **Ausgang:** bei der Closure.
 
 
 ## 7. Closure-Notiz
@@ -253,8 +254,9 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-rules` und Fälle
 in `blf-catalog` und `blf-engine`.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-22, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` (die Sperre galt
-nur für Pfade) und `BEO-ALL/abschliessende-liste-unvollstaendig` (Menge der Operationen in R5).
+**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-22, beim Start am 2026-12-23 gegen das
+[Register](../observations/README.md) wiederholt: `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` (die Sperre galt
+nur für Pfade) und `BEO-ALL/abschliessende-liste-unvollstaendig` (Menge der Operationen in R5);
+beim Start kam `BEO-ALL/tragende-stelle-ohne-fall` hinzu (jede Zelle nennt ihre Mutation).
 
 Alle berührten Sub-Areas GF.
