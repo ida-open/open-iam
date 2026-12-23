@@ -101,15 +101,19 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryObjectAndRelationStores.kt`; `InMemory.kt` in den Tests von `blf-engine` | update | Dieselbe Ablage im Double |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ObjectStoreRules.kt` | update | `removeForms` zählt beide Ablagen |
 | `PostgresSchemaTest.kt`, `PostgresRegisteredObjectStoreTest.kt`, `PostgresErasureLimitTest.kt`, `ObjektUndRelationsspeicherIntegrationTest.kt`, `PersistenzVertragsfaelleTest.kt`, `MemoryDoublesTest.kt` | update | Zellen S1 bis S8 |
-| DDL-Paare unter `src/integration/fixtures/ddl/` (`referenzschema`, `policydaten`, `schemaableitung`) | erzeugt | `make integration-ddl-schreiben-blf-persistence-postgresql`; die Stände `*-vorher` bleiben |
+| DDL-Paare unter `src/integration/fixtures/ddl/` (`referenzschema`, `policydaten`, `schemaableitung`, `urhebervertrag`) | erzeugt | `make integration-ddl-schreiben-blf-persistence-postgresql`; die Stände `*-vorher` bleiben |
+| `ObjectDeletionCleanupDurchstichTest.kt` (Referenzanwendung) | update | Löschweg am ganzen Weg, neue Tabelle in der Liste der geprüften (Zelle S7) |
+| `Defect.kt` | update | gezielte Verletzungen zu S3, S6 und S7 |
 | `docs/user/eigenen-adapter-schreiben.md` | update | Pflicht des Objektspeichers |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 14 Kotlin-Dateien. **Gemeinsame Dateien:** das DDL-Paar `referenzschema` auch mit
+**Größe:** etwa 16 Kotlin-Dateien. **Gemeinsame Dateien:** das DDL-Paar `referenzschema` auch mit
 [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); wer als
 Zweiter nach `main` geht, erzeugt es neu.
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) ändert
-`PostgresRegisteredObjectStoreTest.kt`.
+`PostgresRegisteredObjectStoreTest.kt`. [slice-638](slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md)
+kann daneben laufen (gemeinsam: `PersistenzVertragsfaelleTest.kt`, Matrix, Sensor-Beschreibungen, Stempel) und geht
+zuerst nach `main`.
 
 **Matrix nach Klassen:**
 
@@ -121,7 +125,7 @@ Zweiter nach `main` geht, erzeugt es neu.
 | S4 | derselbe Wert erneut unter demselben aktiven Schlüssel mit einer weiteren Form; Rückkehr eines Werts unter neuem Schlüssel | Zeile ergänzt, vorhandene unverändert; eigener Satz unter der neuen Form | Unit und Integration | vorhandener Satz wird ersetzt; Schreiben scheitert am Primärschlüssel |
 | S5 | `update`, das das Attribut nicht nennt oder eine leere Liste nennt | keine neue und keine entfernte Zeile in `pfv_` | Unit und Integration | jede Version schreibt; leere Liste löscht |
 | S6 | `removeForms` für `k1` mit `limit` unter, gleich und über der Zahl beider Ablagen, wiederholt bis 0 | je Aufruf höchstens `limit`, die Summe beider; 0 erst, wenn beide leer sind; Formen unter `k2` bleiben, auch unter einer Ablageform, die `k1` nennt | Unit und Integration | nur `pfm_`; `limit` je Tabelle; Auswahl nach der Ablageform statt nach `key_id` |
-| S7 | Löschen eines Objekts mit früheren Werten; `eraseTenant`; anderes Objekt und anderer Mandant mit gleichen Kennungen | keine Zeile des gelöschten bleibt, die anderen bleiben | Unit und Integration | Zeilen bleiben stehen; Mandantenbedingung fehlt |
+| S7 | Löschen eines Objekts mit früheren Werten; `eraseTenant`; anderes Objekt und anderer Mandant mit gleichen Kennungen | keine Zeile des gelöschten bleibt, die anderen bleiben | Unit und Integration; Löschen auch E2E | Zeilen bleiben stehen; Mandantenbedingung fehlt |
 | S8 | Rollback nach `insert` bzw. `update` | keine Zeile | Integration | Schreiben in eigener Verbindung |
 
 **Satztabelle:**
@@ -144,6 +148,11 @@ Zweiter nach `main` geht, erzeugt es neu.
 | `SPEC-441` Nr. 4 b): zusätzlich ablegen; `delete` entfernt alle | S2 bis S4, S7 |
 | `SPEC-441` Nr. 4 d): `removeForms` zählt beide, 0 heißt beide leer | S6 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: `removeForms` nur am geltenden Stand; Zeilen beim Löschen stehen lassen; frühere Zeilen beim Setzen entfernen | S6, S7, S3; als Vertragsfall mit [slice-631](slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile a-check (`make architecture-check`) und Test des Starts (`make test`) | Ausnahme: [slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) |
+| dieselbe, Test an der gebauten Komposition; Engine-Tests Werte, Sicht und Ausfall (`make test`) | Ausnahme: [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); der gesetzte Wert mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
+| dieselbe, Engine-Tests, frühere Version (`make test`) | Ausnahme: [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
+| dieselbe, Prozesskern-Tests, Ausfall (`make test`) | Ausnahme: [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) |
+| dieselbe, E2E (`PSEUDO-E2E-011`, `-014`, `-023`) | Ausnahme: [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Schreiben / Entfernen / Schema | S2 bis S5, S8 / S6, S7 / S1 |
 
 ## 4. Trigger
@@ -151,8 +160,8 @@ Zweiter nach `main` geht, erzeugt es neu.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Produktstand von
-[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`.
+**Start** (`next` → `in-progress`): slice-582 liegt auf `main` in `done/`, und einer der drei Plätze ist frei. Der
+Operator hat den Bau am 2026-12-23 freigegeben.
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
 Fälle übergeben die Formen selbst.
 

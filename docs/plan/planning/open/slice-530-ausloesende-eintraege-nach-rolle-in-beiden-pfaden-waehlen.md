@@ -213,6 +213,16 @@ Aufrufer folgt vor dem Code):
 
 Mit `unknown` bleibt es bei der Abweisung; das hält P18 aus slice-582.
 
+**Übernommen am 2026-12-23** aus der Fitness Function der
+[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md):
+
+| Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| G8 | Ein nach dem Auslöser aktivierter Stand gibt U eine Rolle; U hat ihn unterschrieben und ist nach zwei Unterschriften ausgenommen; der Prozess hat die Neuberechnung abgewartet | U erhält die Rolle | Ausnahme gilt am Auftrag, aber nicht am Prozessbefehl | `make test`, `make e2e-embedded` |
+
+Das Warten selbst baut [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md); liegt es beim Start nicht
+in `done/`, geht G8 dorthin.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
