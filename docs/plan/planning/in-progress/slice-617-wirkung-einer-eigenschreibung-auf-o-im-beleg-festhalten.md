@@ -102,33 +102,33 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Festhalten:** Jeder Commit eines `APPLY_COMMAND` mit `UPDATE_OBJECT` schreibt die Einträge nach `SPEC-401`
+- [x] **Festhalten:** Jeder Commit eines `APPLY_COMMAND` mit `UPDATE_OBJECT` schreibt die Einträge nach `SPEC-401`
       Nr. 4 a) (1) bis (3), auch bei `NO_EFFECT` und dann mit `adoptedCauses`; jede neue Instanz beginnt mit leerer
       Liste.
-- [ ] **Lesen:** Spätere Schritte bilden den Wert und die Urheber einer eigenen Schreibung auf O aus dem Eintrag. H9
+- [x] **Lesen:** Spätere Schritte bilden den Wert und die Urheber einer eigenen Schreibung auf O aus dem Eintrag. H9
       und Grenze (b) enden für neue Instanzen nicht mehr mit `PROVENANCE_MISSING`.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+- [x] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
       Dieser Slice ändert den Start oder die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün: Exit 0 auf `33bf3de73`; zu dem Unit-Fall danach und zum Lauf auf `main` siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -324,19 +324,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Bis [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) gebaut ist, liest O berechnete
-  Attribute wie bisher; die Entscheidung ist erst dann zugesagt — **Ausgang:** bei der Closure.
+  Attribute wie bisher; die Entscheidung ist erst dann zugesagt — **Ausgang:** eingetreten und übergeben an
+  slice-643.
 - Instanzen ohne Liste können bis zu ihrem Ende weiter mit `PROVENANCE_MISSING` enden, und ein unbestimmtes
   Attribut hält bei ihnen den Entzug weiter auf (`SPEC-401` Nr. 4 a) (6)). Ein Release gibt es noch nicht —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** entfallen. So legt es (6) fest, B1 und H0 bis H13 halten es. Jede neue Instanz beginnt mit der Liste,
+  und kein Release hat Instanzen ohne sie angelegt.
 - Ein Kern vor diesem Slice, der nach dem Upgrade weiterarbeitet, führt einen Schreibschritt einer neuen Instanz ohne
   Eintrag aus (`BEO-ALL/kern-ohne-neue-spalte-nach-dem-upgrade`). Mit einer Wirkung trägt die Version seinen Beleg:
   Der Eintrag fehlt sichtbar, die Position ist offen, die Instanz endet ohne Wirkung. Bei `NO_EFFECT` fehlt jede Spur,
   und O trüge den Wert der Ereignisversion. **Umgang:** Die Anleitung verlangt das Anhalten aller Kerne vor dem Upgrade
-  (`SPEC-454`), und ein Release gibt es noch nicht; der Fall mit Wirkung hat hier einen Test — **Ausgang:** bei der
-  Closure.
+  (`SPEC-454`), und ein Release gibt es noch nicht; der Fall mit Wirkung hat hier einen Test — **Ausgang:** weiter
+  offen, im Register als
+  [Kern ohne neue Spalte](../observations/BEO-ALL/kern-ohne-neue-spalte-nach-dem-upgrade/observation.md). Die Anleitung
+  nennt die Folge; für `NO_EFFECT` gibt es keinen Test und keinen Sensor.
 - Der Port `ProcessCandidateCauseEvaluation` gewinnt eine Operation und eine Angabe je Knoten; das Verhalten folgt aus
   `SPEC-401` Nr. 4 a) (2). Die Form steht mit diesem Slice in `SPEC-457` Nr. 6 g) und h), nach dem Wortlaut des
-  Architect — **Ausgang:** bei der Closure.
+  Architect — **Ausgang:** entfallen. Review und Verifikation haben Port und Umsetzung gegen beide Stellen geprüft, ohne
+  offenen Befund.
 
 ## 7. Closure-Notiz
 
@@ -352,19 +357,70 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure; bis dahin stehen hier die Läufe am gemergten Stand:
+**Closure, 2026-12-23.** Die Instanz hält je eigener Schreibung fest, woraus sich der Wert auf O ergab und wessen
+Angaben O dafür las. Spätere Schritte lesen Wert und Urheber daraus.
 
-| Target | Commit | Exit |
-|---|---|---|
-| `make test`, `make spec-abdeckung` (mit Stichprobe) | `8c01a1c9e` | je 0 |
-| `make e2e-embedded` (253 Fälle, keiner übersprungen) | `4c82079c3` | 0 |
-| `make keycloak-e2e-embedded` (14 Fälle, dazu einer im zweiten Testlauf) | `4c82079c3` | 0 |
-| `make contract-test`, `make integration-test` | `3892f1127` | je 0 |
-| `make gates` | `33bf3de73` | 0 |
+- **Was hat funktioniert:** H9 und Grenze (b) aus slice-566 enden für neue Instanzen mit dem eigenen Wert, und der
+  Entzug wirkt (E5, Unit und E2E). Die Aufteilung vom 2026-12-23 hielt; keine Zelle ging zurück.
+- **Was ging anders als geplant:**
+  - Form und Prüfung der Lesungen je Knoten standen nicht in der Spezifikation. Der Architect ergänzte `SPEC-457` Nr. 6
+    g) und h) während des Baus; daraus und aus dem Review (F-1 bis F-3) kamen E19 bis E23 hinzu.
+  - V-1: Kein Fall unterschied, ob der Eintrag das Regelergebnis von O oder das von N nennt. Der Code war richtig. Seit
+    `8c01a1c9e` trifft die Regel in E9 allein auf O zu.
+- **Berichte:** [Code-Review](../../../reviews/2026-12-23-slice-617-review.md): 5 LOW, 2 INFO, in der Nachschau alle
+  erledigt. [Verifikation](../../../reviews/2026-12-23-slice-617-verifikation.md): 1 MEDIUM, 3 LOW, nicht blockierend;
+  V-1 und V-4 behoben mit `8c01a1c9e`, V-2 dort nachgeholt, V-3 siehe „Weitergegebene Teile“.
+- **Mutationen:** Jede Zelle ist rot belegt. Für „gescheiterter Schritt“ in E3 gibt es keine eigene Mutation, Grund in
+  §3. Die Verifikation fuhr drei eigene; die zu V-1 blieb zuerst grün und ist mit dem geschärften Fall rot.
+- **Läufe:**
 
-Der Zweig enthält `main` bis `494ad8051`. Von `3892f1127` bis `4c82079c3` ändern sich allein Dateien unter `docs/`,
-`spec/` und `stempel/` sowie der Unit-Fall zu E9 in `ProcessOriginalStateRecordingTest.kt`. `make gates` läuft nach dem
-Merge auf `main` erneut.
+  | Target | Commit | Exit |
+  |---|---|---|
+  | `make e2e-embedded` vor dem Review | `6d9a67a54` | 0 |
+  | `make contract-test`, `make integration-test` | `3892f1127` | je 0 |
+  | `make gates` | `33bf3de73` | 0 |
+  | `make test`, `make spec-abdeckung` (mit Stichprobe) | `8c01a1c9e` | je 0 |
+  | `make e2e-embedded` (253 Fälle, keiner übersprungen) | `4c82079c3` | 0 |
+  | `make keycloak-e2e-embedded` (14 Fälle, dazu einer im zweiten Testlauf) | `4c82079c3` | 0 |
+  | Prüfung von `make stempel-check` (`tools/repo/stempel.sh check`): keine Einheit ohne gültigen Stempel | `abe2929cd` | 0 |
+
+  `main` ist bis `494ad8051` eingearbeitet; der letzte Merge `518ebb70f` liegt vor beiden E2E-Läufen. Nach `4c82079c3`
+  ändern sich allein Dateien unter `docs/`. Auch `main` hat von `494ad8051` bis `d997908e4` allein Dateien der Ausnahme
+  geändert. Beides löst nach `SPEC-542` Anm. 10 Nr. 6 keinen neuen E2E-Lauf aus.
+
+  **Ausstehend:** `make gates` auf `main` (§5). Seit dem Lauf auf `33bf3de73` änderten sich der Unit-Fall zu E9 und
+  seine Stempel; am geänderten Fall liefen seither `make test`, `make spec-abdeckung` und die Stempelprüfung, die
+  übrigen Gates nicht. Der Zweig geht ohne Squash nach `main`, und der Lauf erfolgt dort vor dem Push. Bringt `main`
+  vorher eine Datei außerhalb der Ausnahme, laufen auch die E2E-Targets und `make spec-abdeckung` erneut.
+- **Lerneintrag, neuer Sensor:** Hält ein Eintrag etwas fest, das für O und N verschieden sein kann, belegt ein Fall das
+  nur, wenn sich beide im Aufbau unterscheiden. `ProcessOriginalStateRecordingTest` „der Eintrag nennt jede Art von
+  Eingabe und ergibt denselben Wert erneut“ trennt sie jetzt auch beim Regelergebnis. Dass allein der Kern Einträge
+  bildet, hält `make process-proof-check` (K1).
+- **Spec-Lücke, weiter offen:** `SPEC-457` Nr. 5 a) sagt nicht, was gilt, wenn eine Transaktion zuerst schreibt und
+  danach einen Kandidaten auswertet (benannt in slice-639). Dieser Slice braucht die Reihenfolge nicht: E18 hält, dass
+  alle Auswertungen vor der ersten Schreibung liegen. Als Nächstes betrifft sie slice-651, Zelle V11. Braucht ein Slice
+  die andere Reihenfolge, entscheidet vorher der Architect.
+- **Beobachtungs-Register:** Belege zu
+  [Fall rot an anderer Stelle](../observations/BEO-ALL/fall-rot-an-anderer-stelle/evidence/slice-617.md) (V-2, zweiter
+  Beleg),
+  [Kern ohne neue Spalte](../observations/BEO-ALL/kern-ohne-neue-spalte-nach-dem-upgrade/evidence/slice-617.md) (zweiter
+  Beleg),
+  [tragende Stelle
+  ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-617.md) (V-1),
+  [Teil ohne Träger](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-617.md) (V-3) und
+  [Datei-Tabelle](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-617.md) (V-4).
+- **Weitergegebene Teile**, neben der Tabelle in §1:
+
+  | Teil | Träger |
+  |---|---|
+  | `result` in der erneuten Auswertung der Engine (V-3) | [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md), Zelle R-1 |
+  | Sollform in `tools/repo/process-proof/soll.tsv` für weitere Änderungen an Standwahl und Befehlsschritt; das Delta wird vor dem Fortschreiben gelesen | [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-648](../open/slice-648-entzug-im-zweifel.md), [slice-651](../open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md), je §3 |
+  | Pseudonymisiertes Attribut mit abweichendem Wert auf O: bis dahin offen, die Instanz endet ohne Wirkung, auch bei einem Entzug | [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
+
+- **Für den Betrieb:** Vor dem Upgrade sind alle Kerne anzuhalten. Ein älterer, der weiterarbeitet, hinterlässt bei
+  einem Schritt ohne Wirkung keine Spur, und ein Entzug kann ausbleiben
+  ([Anleitung](../../../referenzanwendung/registry-text-upgrade.md)).
+- **Risiken aus §6:** eines eingetreten und übergeben, eines weiter offen, zwei entfallen; Begründung dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
