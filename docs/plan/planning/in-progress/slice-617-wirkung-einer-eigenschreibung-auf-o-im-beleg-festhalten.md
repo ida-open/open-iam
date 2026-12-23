@@ -17,8 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0135](../../adr/0135-positionsnachweis-je-objektversion.md) ·
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (dritter Bauschritt)
 
-**Berührte Spec-Stellen:** `SPEC-124` (`originalState`) · `SPEC-401` Nr. 4 a) (1) bis (3)
-und (6), g), h) und j) ·
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (5), Punkt „Offen“ · `SPEC-457` Nr. 5 c) und Nr. 6 (Form der Auswertung,
+g) und h) neu) — geändert. `SPEC-124` (`originalState`) · `SPEC-401` Nr. 4 a) (1) bis (3) und (6), g), h) und j) ·
 `SPEC-402` Nr. 7 · `SPEC-454` — gelesen, nicht geändert.
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-617.
@@ -152,6 +152,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessEreignisgrundlageDurchstichTest.kt` | neu | Zellen der Stufe E2E (E4, E5, E8); `ProzessStandwahlPostgresTest` und `ProzessUrheberDurchstichTest` bleiben ohne Änderung grün |
 | `ProzessUrheberFixture.kt` (dort) | update | zweite Datenbank am selben Server: vorhandene Rollen werden nicht erneut angelegt |
 | `tools/repo/process-proof/AuthorityRules.java`, `JvmProofPolicy.java`, `soll.tsv` | update | Bildungsort der Einträge als geschlossene Kante (K1); Sollform der geänderten Klassen, das Delta wird vor dem Fortschreiben gelesen |
+| `spec/specification.md` | update | Form und Prüfung der Lesungen je Knoten, `evaluateRecorded`; Folge eines fehlenden Stands bei der erneuten Auswertung |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | Folge eines älteren Kerns, der nach dem Upgrade weiterarbeitet |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 17 Kotlin-Dateien im Hauptquellsatz, davon drei neu und vier allein im KDoc. **Gemeinsame Dateien:**
@@ -184,6 +186,11 @@ gesperrte Stand):
 | E16 | Pfad erreicht kein Objekt | Eintrag mit leerem `reads` | Unit | Eintrag fehlt |
 | E17 | gespeicherter Eintrag, je eigener Lauf: `expressionPath` benennt keinen `attr`-Knoten, der Eintrag eines Knotens fehlt, er steht doppelt | Position ist offen; bis [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) endet die Instanz ohne Wirkung nach `SPEC-401` Nr. 4 g) | Unit | je Lauf: gilt als fehlender Wert |
 | E18 | Reihenfolge im Commit: `UPDATE_OBJECT` mit Wirkung, der Feldausdruck liest die geschriebene Position selbst und eine über einen Pfad zurück zum Objekt; ein weiterer Schritt liest beide | alle Auswertungen von O und N liegen vor der ersten Schreibung, danach keine; der Eintrag nennt die Version aus dem Ergebnis des Befehls; der weitere Schritt liest in eigener Transaktion den neuen Stand | Unit | Eintrag wertet den Kandidaten nach der Schreibung erneut aus; Version nach dem Schritt kommt aus dem Lesestand und ist die davor |
+| E19 | die Auswertung meldet Lesungen, die nicht zu den Knoten des Felds passen: an einer direkten Lesung fremdes Attribut, fremder Typ, fremde Kennung, andere Version, zwei, keine; über einen Pfad fremdes Attribut; Knoten fehlt oder steht doppelt | `CAUSES_MISSING` vor der Schreibung; weder Version noch Eintrag | Unit | je Bestandteil der Prüfung (Attribut, Typ, Kennung, Version, Anzahl, Pfad, Knotenmenge): er fehlt, die Lesung wird festgehalten |
+| E20 | gespeicherte Eingaben mit einem Objekt eines anderen Mandanten: das auslösende, eines von mehreren Endobjekten | `EVALUATION_ERROR` | Unit | die Prüfung lässt `subject` bzw. `paths` aus |
+| E21 | die erneute Auswertung endet mit `EVALUATION_TIMEOUT` | Position ist offen, die Instanz endet nach `SPEC-401` Nr. 4 g) | Unit | der Code beendet den Schritt als Versuch |
+| E22 | der Ausdruck liest einen Pfad, den die gespeicherten Eingaben nicht nennen; Gegenprobe leere Liste | `EVALUATION_ERROR`; mit leerer Liste der Wert des anderen Arguments | Unit | Prüfung entfernt: `PORT_NOT_CONFIGURED` |
+| E23 | die erneute Auswertung meldet `RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED` | der Schritt scheitert mit dem Code als gezählter Versuch, die Position ist nicht offen; der nächste Versuch wirkt | Unit | je Code: er macht die Position offen |
 | B1 | neue Instanz und Folgeinstanz; Instanz ohne Liste | leere Liste; bisherige Regel, H0 bis H13 bleiben grün | Unit | fehlende Liste gilt als leer |
 | K1 | Einträge entstehen allein im Kern aus den Auswertungen derselben Transaktion | geschlossen sind Konstruktor und Kopie des Eintrags, Vorbereitung und Abschluss; einziger weiterer Ort ist das Lesen der Spalte | `make process-proof-check` | ein weiterer Ort bildet sie; ein weiterer Ort ändert sie über `copy` |
 
@@ -197,7 +204,7 @@ einen Fall (E12 bis E16).
 |---|---|
 | E1 | Ein Dritter setzt `label` vorher auf den Wert, den N schreibt: Eintrag mit der gesperrten Version, `causes` von O; der nächste Schritt liest auf O diesen Wert |
 | E2 | a) der Weg von O endet vor dem Schritt, b) O nennt ein anderes Objekt: je ein Eintrag ohne `value`; das Literal steht nicht auf O; liest ein weiterer Schritt die Position auf O, zählen die Urheber des Eintrags |
-| E3 | je eigener Lauf: Wegwechsel, abgewiesener Befehl, Rollback beim Schreiben der Instanz mit neuem Versuch, Replay |
+| E3 | je eigener Lauf: Wegwechsel, abgewiesener Befehl, Rollback beim Schreiben der Instanz mit neuem Versuch, Replay. Für den gescheiterten Schritt gibt es keine eigene Mutation: Sein Übergang hat kein Feld für Einträge, sie reisen allein im Fortschritt derselben Transaktion. Die Mutationen zu doppeltem Eintrag, Replay und Wegwechsel sind rot |
 | E4, E5 | O und N mit gleichem Wert auf verschiedenen Wegen; je Kopie, Literal, `max` mit Pfad und Pfadwert allein mit verschiedenen Werten, danach geänderter Pfad |
 | E6 | Attribut mit gespeicherter Form: Text der Spalte enthält weder Wert noch Form; die Position wird als Eingabe geführt |
 | E7 | Kopie einer Kopie: der zweite Eintrag verweist auf den ersten, wenn sein Wert in keiner der beiden Versionen steht |
@@ -208,6 +215,9 @@ einen Fall (E12 bis E16).
 | E12 bis E16 | Engine: Pfade und Lesungen je Knoten am ausgewerteten Feld; Kern: dieselben Einträge in der Spalte und der gleiche Wert danach |
 | E17 | je eigener Lauf: unbekannter Pfad statt eines Knotens und zusätzlich, fehlender, doppelter Pfad; dazu eine Lesung mit fremdem Attribut. Gegenprobe: Der Schritt liest die Position nicht und läuft |
 | E18 | Aufzeichnung aller Aufrufe von Auswertung und `apply` in einer Liste |
+| E19 | am Double, je Lauf genau eine Abweichung; die andere Version ist die vorhandene Fremdversion. Gegenprobe: Mit den tatsächlichen Lesungen entsteht der Eintrag |
+| E20, E22 | an der wirklichen Umsetzung in `RecordedFieldEvaluationTest`, je mit Gegenprobe, die den Wert ergibt |
+| E21, E23 | am Double von `evaluateRecorded`; die Engine meldet `EVALUATION_TIMEOUT` derzeit nirgends |
 | B1 | gewöhnliche Instanz, Folgeinstanz, Instanz eines anderen Auslösers: `[]`; ohne Liste bleibt die Spalte nach einem Schreibschritt leer |
 
 ### Fall → Ziel
@@ -230,8 +240,9 @@ gesperrte Stand liest nach einer Schreibung ohne Wirkung die gewachsenen Urheber
 - Eine Position mit mehreren Einträgen trägt die Urheber aller (`SPEC-402` Nr. 7 d): „Einträgen“), auch die eines
   Eintrags ohne `value`.
 - `adoptedCauses` steht allein, wenn N wirkte und ohne Wirkung blieb. Wirkt O, fehlt es, auch wenn N Fremdes las.
-- Eine eigene Version ohne Eintrag (Activity) macht ihre Positionen offen, bis
-  [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) sie einordnet; heute endet sie ebenso.
+- Eine eigene Version mit `processWrite`, zu der ein Eintrag fehlt, macht ihre Positionen offen. Eine Activity schreibt
+  heute kein `processWrite`; ihre Version gilt als fremd, und O behält den Ereigniswert, wie vor diesem Slice. Die
+  Einordnung folgt mit [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
 - Ein pseudonymisiertes Attribut, dessen Wert auf O allein aus Eingaben folgt, ist bis
   [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) offen: Ohne die Form des Schreibers
   stünde Klartext auf O.
@@ -254,6 +265,9 @@ gesperrte Stand liest nach einer Schreibung ohne Wirkung die gewachsenen Urheber
 | (3): Urheber des Befehls bzw. des Wegs; zählen, sobald O die Position liest; N unberührt | E8, E2 |
 | (3): über ein berechnetes Attribut | Ausnahme: [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) |
 | (4), (5) | Ausnahme: [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md), [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-648](../open/slice-648-entzug-im-zweifel.md); `adoptedCauses` festhalten E10 |
+| (5), Punkt „Offen“: Scheitert die erneute Auswertung, ist die Position offen; ein fehlender oder nicht nachgewiesener Stand macht sie nicht offen | E21, E23; das Verhalten bei offener Position [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
+| `SPEC-457` Nr. 6 g): Knoten je einmal, in der Reihenfolge der Auswertung, `reads` je Lesung und Weg; Prüfung vor der Fachwirkung | E12 bis E16, E19 |
+| `SPEC-457` Nr. 6 h): allein auf den Eingaben, ohne Lesung; fehlender Wert, leere Liste, fehlender Pfad; fremder Mandant; Form des Schreibers | E5, E9, E20, E22 und die Engine-Fälle zu E12 bis E16; pseudonymisiert [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md), `results` in der Engine [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) |
 | (6): neue Instanz mit leerer Liste; ohne Liste gilt die bisherige Regel | B1 |
 | (6): (7) gilt ohne Liste nicht; ein unbestimmtes Attribut auf N ist dort ein gescheiterter Versuch | [slice-651](../open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) V6; bis dahin bestehendes Verhalten |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function | Ausnahme: Träger in §1 von [slice-651](../open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); Speicherung [slice-640](../done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
@@ -268,7 +282,7 @@ gesperrte Stand liest nach einer Schreibung ohne Wirkung die gewachsenen Urheber
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „P setzt vorher denselben Wert“ · „Zweiter Schritt kopiert“ · „O erreicht den Schritt nicht“ · „Pseudonymisiertes Attribut“ · „Instanz ohne Liste“ (`make test`) | E1 · E7 · E2 · E6 · B1 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Konstruktiver Nachweis“ (`make process-proof-check`) | K1 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, übrige Zeilen | Ausnahme: Träger in der Tabelle in §1; „Fremde Änderung am verbundenen Objekt, an der Relation, durch Aktivierung“ samt Aufteilung der Teststufen in [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), C7, C7a und C9 |
-| DoD Festhalten / Lesen | E1 bis E3, E6, E9 bis E16, E18, B1, K1 / E4, E5, E7, E8, E15, E17 |
+| DoD Festhalten / Lesen | E1 bis E3, E6, E9 bis E16, E18, E19, B1, K1 / E4, E5, E7, E8, E15, E17, E20 bis E23 |
 
 ## 4. Trigger
 
@@ -320,9 +334,9 @@ dasteht.
   und O trüge den Wert der Ereignisversion. **Umgang:** Die Anleitung verlangt das Anhalten aller Kerne vor dem Upgrade
   (`SPEC-454`), und ein Release gibt es noch nicht; der Fall mit Wirkung hat hier einen Test — **Ausgang:** bei der
   Closure.
-- Der Port `ProcessCandidateCauseEvaluation` gewinnt eine Operation und eine Angabe je Knoten, die `SPEC-457` Nr. 6
-  nicht nennt; das Verhalten folgt aus `SPEC-401` Nr. 4 a) (2). Der Nachzug der Form in der Spezifikation ist dem
-  Architect gemeldet — **Ausgang:** bei der Closure.
+- Der Port `ProcessCandidateCauseEvaluation` gewinnt eine Operation und eine Angabe je Knoten; das Verhalten folgt aus
+  `SPEC-401` Nr. 4 a) (2). Die Form steht mit diesem Slice in `SPEC-457` Nr. 6 g) und h), nach dem Wortlaut des
+  Architect — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

@@ -186,9 +186,12 @@ Tabelle `blf_process_instance` schon hat:
 Ein zweiter Lauf des Nachschritts der Folgeschlüssel ändert nichts; im Zweifel führen Sie ihn aus.
 
 Halten Sie für jedes Paar und jeden Nachschritt alle Prozesse an und starten Sie nach dem letzten Commit allein die neue
-Anwendung; ein älterer Stand kennt die ergänzten Spalten nicht. Erzeugen Sie je Paar ein
-Vorwärtsskript; legen Sie dazu die Schemadateien des Paars als `before.yaml` und `after.yaml` ab. Verwenden Sie das
-d-migrate-Image aus dem [Schemaskript der E2E](../../tools/repo/durchstich-schema.sh).
+Anwendung; ein älterer Stand kennt die ergänzten Spalten nicht. Arbeitet ein älterer Kern nach dem Upgrade weiter,
+hält er die Ergebnisse seiner Schreibschritte nicht fest. Ändert ein solcher Schritt keinen Wert, ist das später nicht
+erkennbar; der Prozess rechnet dann mit dem alten Wert weiter, und ein Entzug kann ausbleiben.
+
+Erzeugen Sie je Paar ein Vorwärtsskript; legen Sie dazu die Schemadateien des Paars als `before.yaml` und `after.yaml`
+ab. Verwenden Sie das d-migrate-Image aus dem [Schemaskript der E2E](../../tools/repo/durchstich-schema.sh).
 
 ```sh
 d-migrate schema migrate --strict --dialect=postgresql --target-version=19 \
