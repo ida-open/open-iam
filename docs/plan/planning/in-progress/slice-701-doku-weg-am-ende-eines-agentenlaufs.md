@@ -106,6 +106,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `AGENTS.md` §6 Nr. 6 und Nr. 8 | update | Reiner Doku-Stand: `make docs-check-host` genügt, auch als Beleg der Erfolgsmeldung |
 | `.claude/commands/implement-slice.md` | update | Absatz „Gate-Nachweis + Stop-Hook“ und Schritt 16 |
 | `.claude/commands/close-welle.md` | update | Kopf und Schritt 8, allein die Begründung mit dem Stop-Hook; `make gates` bleibt dort eigenes Kriterium |
+| `.claude/commands/plan-welle.md` | update | Absatz zum Stop-Hook: Ein reiner Doku-Commit braucht `make docs-check-host` |
 
 **Rangfolge der Basen:**
 
@@ -144,6 +145,7 @@ Mutation der anderen Basen rot. Wo ein Aufbau mehrere Fälle trägt, stehen sie 
 | T1, T2 | `record-gates.sh`: Index mit vorgemerkter Änderung, neue ausführbare, gelöschte, ignorierte und doch geführte, verdeckte Datei | Index Byte für Byte gleich; der Tree ist der des späteren Commits | der Tree entsteht im Index des Aufrufers; `assume-unchanged` und `skip-worktree` bleiben in der Kopie |
 | T3 | `record-gates.sh`: der Hash scheitert | rot, der alte Tree ist weg | der alte Eintrag bleibt liegen |
 | T4 | `record-gates.sh`: offener Merge-Konflikt im Index | grün, der Tree ist der des späteren Commits | das erste `git add` entfällt |
+| T5 | `record-gates.sh`: Datei gleicher Größe mit dem Zeitstempel des Index geändert | der Tree trägt den Inhalt der Datei | `cp -p` wird `cp` |
 
 **Gleicher Hash bei geändertem Modus:** Der Hash sieht keinen Dateimodus. Ein Commit, der allein einen Modus ändert,
 geht am Laufende wie bisher über den gleichen Hash frei; der Push weist ihn ab (Fall 20). S3 ändert deshalb auch Text.

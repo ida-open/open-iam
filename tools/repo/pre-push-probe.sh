@@ -4,7 +4,7 @@
 # Zusage: Je Fall ein frisches Repo mit beiden Hooks dieses Baums, ihrer gemeinsamen Pruefung (tools/repo/doku-weg.sh),
 # der Hash-Funktion und dem Nachweis-Schreiber (tools/harness/working-tree-hash.sh, tools/harness/record-gates.sh)
 # dieses Baums; der Nachweis kommt aus dem echten record-gates.sh. Die Faelle S0 bis S15 gelten dem Doku-Weg beider
-# Hooks, T1 bis T4 dem geprueften Inhalt, den record-gates.sh festhaelt. Ein Fall prueft Exit UND einen Satz der Meldung, damit ein Fall nicht aus dem falschen Grund gruen
+# Hooks, T1 bis T5 dem geprueften Inhalt, den record-gates.sh festhaelt. Ein Fall prueft Exit UND einen Satz der Meldung, damit ein Fall nicht aus dem falschen Grund gruen
 # oder rot ist. Die Faelle 1 bis 16 und 20 bis 25 fuettern dem Hook die Zeilen von stdin; die Faelle 17 bis 19 und 26 pushen mit einem echten
 # `git push` in ein Bare-Repo. Der Doku-Weg ruft `make docs-check-host`; ein `make`-Stub im PATH des Hooks haelt die
 # Aufrufe fest und endet mit dem Exit aus STUB_MAKE_EXIT.
@@ -829,7 +829,7 @@ pruefe_wert() {
   if [ "$2" = "$3" ]; then echo "ok    $1"; else fehler=$((fehler + 1)); echo "ROT   $1 — '$2', erwartet '$3'"; fi
 }
 
-# T1 bis T4 der gepruefte Inhalt
+# T1 bis T5 der gepruefte Inhalt
 neues_repo
 printf 'ignoriert\n' > .gitignore
 echo r > ignoriert
@@ -874,6 +874,18 @@ gates 2>/dev/null || true
 commit_alle merge
 pruefe_wert "T4  offener Merge-Konflikt im Index: der Tree traegt den Arbeitsbaum" \
   "$(cat .harness/state/gates-passed.tree 2>/dev/null)" "$(git rev-parse 'HEAD^{tree}')"
+# T5 stellt eine Aenderung gleicher Groesse im selben Augenblick wie das Schreiben des Index her: Datei und Index tragen
+# denselben Zeitstempel, und die ctime zaehlt nicht. Allein die Zeit des Index sagt git, dass es den Inhalt lesen muss.
+neues_repo
+git config core.trustctime false
+echo alt1 > src/a.kt
+touch -d '2020-01-01 00:00:00' src/a.kt
+git add src/a.kt
+echo neu2 > src/a.kt
+touch -d '2020-01-01 00:00:00' src/a.kt .git/index
+gates
+pruefe_wert "T5  Aenderung gleicher Groesse im Augenblick des Index: der Tree traegt den Inhalt der Datei" \
+  "$(git cat-file blob "$(cat .harness/state/gates-passed.tree):src/a.kt")" "neu2"
 
 # 24 Das Ziel, das der Stub im Doku-Weg vertritt, gibt es.
 faelle=$((faelle + 1))
