@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.Rule
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -89,8 +90,8 @@ class ValidationReadsTest {
         return InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant)) { tx ->
             stored.forEach { objects.insertFixture(tx, tenant, it) }
             val reads = ValidationReads(tx, stands, objects, relations, restricted)
-            val active = stands.active(tx, tenant)
-            ValidationRules.evaluate(active, article, emptySet(), { stand, rule -> reads.views(stand, rule, article) }, {})
+            val views = { stand: LoadedStand, rule: Rule -> reads.views(stand, rule, article) }
+            ValidationRules.evaluate(stands.active(tx, tenant), article, emptySet(), views, {})
         }
     }
 
