@@ -268,3 +268,56 @@ Restore ohne Angabe: Dessen Bedarf ist entfallen, kein Auftrag ohne die Einschr�
 **Verdikt zum Nachtrag:** nicht vorlagereif, bis F-12 eingearbeitet ist. Wird der Wortlaut mit Teilfall und Mutation
 übernommen, ist kein weiteres Gegenlesen nötig. Die Annahme setzt die von
 [ADR-0179](../plan/adr/0179-arbeitsbereich-eines-externen-moduls.md) voraus.
+
+## I. Nachtrag 2026-12-23: Gegenlesen zu F-12
+
+**Gegenstand:** `951b3288a`, gelesen von einem anderen Reviewer. Nichts ausgeführt. F-13 ist eingearbeitet. Die
+Abweichung bei F-12 ist sachlich richtig, sie verletzt aber die Löschzusage. Das blockiert.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-14 | HIGH, blockiert | Der stehen gelassene Bedarf trägt die Zielkennung des gelöschten Nachbarn weiter, ohne Zweck und ohne Ende. Das Lastenheft lässt eine solche Angabe in Aufträgen zu anderen Objekten nur stehen, soweit und solange ein ausstehender Entzug sie braucht. Hier steht kein Entzug aus: Der Bedarf verlangt den Eintrag. Jeder spätere Auftrag kann die Kennung wieder tragen, und `RESTORE` bei einer Abweichung oder ein noch offener Auftrag des Sicherungsstands fügt den gelöschten Nachbarn dem Ziel sogar neu hinzu. Ist er eine Person oder ihr Gerät, ist die Kennung personenbezogen; die Zusage gilt aber für jedes Objekt. | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) („Löschumfang“, „Löschung nach Restore“); [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | [ADR-0174](../plan/adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) · „bleibt der bisherige Bedarf unverändert“ | ja, `E2E-065` erweitert | Sicherheitsregel verletzt Löschzusage |
+
+**F-14,** SPEC-253 Nr. 12 e), nach „das Modul hält das in seinen Datensätzen fest“:
+
+> Der Entzug der Angaben des gelöschten Nachbarn steht damit aus: Das Modul führt ihn in derselben Transaktion als
+> offenen Vorgang und meldet ihn, bis eine genehmigte Änderung den Bedarf ersetzt. Bis dahin dienen diese Angaben allein
+> diesem Entzug. Kein Auftrag fügt sie dem Ziel hinzu, auch kein offener des Sicherungsstands, und zu ihnen antwortet
+> `DriftHandler` nicht mit `RESTORE`. Aus jedem anderen Datensatz und Auftrag entfernt sie die Transaktion der Löschung.
+> Ist der Entzug `VERIFIED`, trägt sie kein Datensatz und kein Auftrag mehr.
+
+`E2E-065`, Teil Löschung, zusätzlich:
+
+> Der stehen gelassene Bedarf nennt die Zielkennung eines gelöschten Nachbarn mit synthetischen Personendaten: Ein
+> offener Vorgang ist gemeldet, und außer ihm und diesem Bedarf trägt kein Datensatz und kein Auftrag die Kennung. War
+> ihr Hinzufügen im Sicherungsstand noch offen, erreicht es das Ziel nicht. Entfernt der Test sie im Ziel, fügt eine
+> Bestandsaufnahme sie nicht wieder hinzu. Nach der genehmigten Änderung und ihrer Verifikation findet der Scanner sie
+> nirgends mehr
+
+Rote Mutationen: „Der Bedarf bleibt ohne offenen Vorgang stehen“, „Ein offener Auftrag des Sicherungsstands fügt den
+gelöschten Nachbarn hinzu“, „Die Kennung bleibt nach dem Entzug in einem abgeschlossenen Auftrag“.
+
+Der Architect legt vor dem Einbau fest, wie der offene Auftrag angehalten wird, ohne Entzüge anderer Bedarfe derselben
+Ressource aufzuhalten; `ReleaseCheck` gilt für die ganze Sollversion und reicht dafür nicht. Die Konsequenz „behält auch
+ein gelöschter Nachbar seinen Zugang“ nennt danach auch, dass seine Zielkennung bis zum Entzug gespeichert bleibt.
+Wie bald ein solcher Vorgang entschieden sein muss, sagt das Lastenheft nicht. Der Operator sollte das bei der Vorlage
+ausdrücklich lesen.
+
+**Antworten.**
+
+- **Gegenprobe bei gemeinsamen Ressourcen:** richtig. Entfiele der Bedarf ganz, verschwände sein sperrendes Mitglied aus
+  der Ressource, und das öffnet bei `memberRemovalGrants` `ALWAYS`. Der Wortlaut aus F-12 war dafür zu eng. Der Maßstab
+  „Sollzustand der Ressource nach der Transaktion“ trägt auch, wenn zwei Nachbarn nacheinander gelöscht werden oder zwei
+  Bedarfe dasselbe Mitglied verlangen: Erst die letzte öffnende Entfernung bleibt stehen.
+- **Orakel und Mutationen:** Die drei neuen Mutationen werden rot, die dritte allein durch die Gegenprobe mit zwei
+  Nachbarn. Den Verbleib der Kennung prüft keiner der Fälle, siehe F-14.
+- **Erste Grenze, der Nachbar behält seinen Zugang:** mit
+  [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), i) und j) vereinbar. Es wird
+  nichts geschrieben, was niemand freigegeben hat, und j) hält eine öffnende Entfernung ebenso zurück. Mit der
+  Löschzusage ist sie erst mit F-14 vereinbar.
+- **Zweite Grenze, der Bedarf zum gelöschten Objekt entfällt immer:** vereinbar. Die Löschung war genehmigt, und c)
+  verlangt für das Löschen der Ressource weiter eine eigene Freigabe. Mit Restore-Angabe hält die Sperre eine öffnende
+  Entfernung an. Ohne Angabe gilt der Restore nach j) ausdrücklich als Neustart.
+
+**Verdikt zum Nachtrag:** nicht vorlagereif, bis F-14 eingearbeitet ist. Weil der Weg zum Anhalten des offenen Auftrags
+noch festzulegen ist, genügt danach ein kurzes Gegenlesen dieser Stelle.
