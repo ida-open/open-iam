@@ -37,7 +37,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Zielbindung umfasst mehrere benannte Teile eines Ziels und eine freigegebene Konfiguration ihres
 Connectors; beides ändert sich erst mit der Freigabe durch eine zweite Person, während die geltende Fassung weiterläuft.
 
-**Herkunft:** einer von sechzehn Teilen des bisherigen
+**Herkunft:** einer von siebzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil die
 angenommenen ADRs ihn zu groß gemacht hätten.
 

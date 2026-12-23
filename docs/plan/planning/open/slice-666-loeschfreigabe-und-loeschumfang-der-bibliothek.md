@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Ressource im Ziel wird allein mit ausdrücklicher Freigabe der Fachdomäne gelöscht, und nach dem Löschen
 eines Quellobjekts bleibt in der Bibliothek keine Angabe zu ihm, sobald seine Zugänge entzogen sind.
 
-**Herkunft:** einer von sechzehn Teilen des bisherigen
+**Herkunft:** einer von siebzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Beide Gegenstände liegen zusammen, weil `PRV-CT-121` sie gemeinsam prüft. Der Operator
 hat den Schnitt als Planung freigegeben, nicht den Bau.
@@ -49,9 +49,13 @@ hat den Schnitt als Planung freigegeben, nicht den Bau.
   [slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md), der das Zurückhalten baut.
 - Löschfreigabe und gelöschtes Quellobjekt neben einer allein lebenden Schutzmaßnahme und Aufgeben eines Entzugs durch
   `DISCARD` bei bestehendem Quellobjekt (`PRV-CT-156`, `PRV-CT-158`) —
-  [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md).
+  [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md). Bis dahin bleibt eine
+  Ressource, an der allein eine Schutzmaßnahme lebt, nach dem Löschen des Quellobjekts geführt, und der Entzug der
+  Maßnahme läuft weiter (Übergangsfall in §3). „Verworfener Entzug“ aus slice-541 gilt bei bestehendem Quellobjekt
+  fort; das gelöschte regelt E-13.
 - `releaseRemoval` für ein nicht geführtes, nachweislich eigenes Objekt (`SPEC-675` Nr. 4 d)) —
-  [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md).
+  [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md). Bis dahin gilt „Merkmalsbefund“ aus
+  slice-674.
 - `iam` — für sie gelten Löschfreigabe und Löschumfang der Bibliothek nicht; das prüft
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - Angaben in eigenen Datensätzen einer Fachdomäne, einem eigenen `OrderStore` und eigenen Freigabedatensätzen — die
@@ -81,7 +85,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Die Fälle aus slice-541, 673, 675, 674, 678 und 671 bleiben grün, auch G-1 bis G-4. Den Übergangsfall
-      „Löschfreigabe bis slice-666“ ersetzen `PRV-CT-115` und `PRV-CT-116`; „Fall → Ziel“ nennt ihn (`make
+      „Löschfreigabe bis slice-666“ ersetzen `PRV-CT-115` und `PRV-CT-116`, „Gelöschtes Quellobjekt bis slice-666“
+      ersetzt `PRV-CT-121`; „Fall → Ziel“ nennt beide (`make
       umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
@@ -200,6 +205,7 @@ slice-656.
 | E-18 Neuer Bedarf vor dem Ende | B, `PRV-CT-121` | Q verlangt denselben Schlüssel vor der Freigabe, mit Mitglied d: a im Ziel entzogen, d hinzugefügt, `DriftHandler` nicht gefragt | Der Zugang des gelöschten Objekts bleibt als Abweichung stehen |
 | E-19 Nie angelegt | B, `PRV-CT-121` | Offene Anlage verworfen, kein Aufruf, sofort entfallen | Die nie gesendete Anlage gilt als ausstehend |
 | E-20 Entfallene Ressource | B, Zusatz nach `SPEC-675` Nr. 2 c) | `releaseRemoval` ist je mit `RELEASE` und `KEEP` `ACCESS_DENIED`, wie bei einer unbekannten | Entfallene Ressource erhält einen eigenen Code |
+| Allein lebende Schutzmaßnahme bis slice-676 | B, Übergangsfall ohne Kennung | An der Ressource lebt allein eine Schutzmaßnahme m, je eigener Lauf: (1) `releaseRemoval` mit `RELEASE` und `KEEP`: `OPERATION_NOT_RELEASED`, auditiert, nichts gespeichert. (2) Freigabe `{d1}` erteilt, d1 entfällt neben m: kein `DELETE`. (3) Das Quellobjekt von d1 wird gelöscht: Die Ressource bleibt geführt, der Entzug von m läuft weiter. In slice-676 ersetzen A-1, A-2 und A-5 den Fall | (1) angenommen. (2) `DELETE` neben lebender Maßnahme. (3) Ressource samt Maßnahme entfällt |
 | E-21 Bestand nach dem Restore | B, `PRV-CT-122` | Sicherung mit den Beständen aus `PRV-CT-120` und `PRV-CT-121`, danach O gelöscht, Restore je mit und ohne Angabe: Vor `READY` derselbe Bestand wie nach dem Löschen | `applied` wirkt beim Anwenden des Löschprotokolls nicht |
 | E-22 Entzüge nach dem Restore | B, `PRV-CT-122` | Die Entzüge laufen sofort, a wird nie hinzugefügt, am Ende findet der Scanner keine Angabe von O | Ein Entzug wartet auf die Freigabe der Restore-Sperre; das offene Hinzufügen läuft |
 | E-23 Im Verlustfenster gelöscht | B, `PRV-CT-122` | Ressource mit `REMOVE` fehlt im Ziel: nach der erneuten Freigabe `VERIFIED` ohne Schreibaufruf | `DELETE` wird trotz belegter Abwesenheit gesendet |

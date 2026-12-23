@@ -41,7 +41,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 der Bericht der Initialisierung nennt jede Bindung mit Sperrgrund oder Befund, und ein fehlender Connector hält
 außerhalb von `iam` allein die betroffene Bindung an.
 
-**Herkunft:** einer von sechzehn Teilen des bisherigen
+**Herkunft:** einer von siebzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -258,7 +258,8 @@ von `PRV-CT-159` trägt [slice-659](slice-659-zielbindungen-abloesen-und-stillle
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) liegt in
+**Start** (`next` → `in-progress`):
+[slice-679](slice-679-fruehere-bereiche-und-sperre-ueber-mandanten-fuer-iam.md) (`contested`) liegt in
 `done/`; [slice-654](../done/slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md) (Festlegung) liegt dort schon.
 Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau
 freigegeben.

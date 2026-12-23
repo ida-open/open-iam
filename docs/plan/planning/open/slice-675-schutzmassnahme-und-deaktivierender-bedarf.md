@@ -31,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne entzieht mit einer Schutzmaßnahme genau das, was sie nennt, auch gegen widersprechende
 Bedarfe, und verlangt mit einem Bedarf, dass eine Ressource deaktiviert ist.
 
-**Herkunft:** einer von sechzehn Teilen des bisherigen
+**Herkunft:** einer von siebzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 aus
 [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) abgetrennt: Mit den Formen aus
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) trüge er Klassifikation, Beleg und
@@ -42,12 +42,15 @@ Schutzmaßnahme zugleich. Der Operator hat Schnitte als Planung freigegeben, nic
 - Situationen, Vollständigkeitsbeleg und letzter Bedarf ohne Schutzmaßnahme —
   [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md).
 - Restore und unbekannter Ausgang (Z-03, Z-10) —
-  [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md).
+  [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md). Bis dahin gelten der Übergangsfall
+  „Restore“ aus slice-541 und „Maßnahme unter der Schreibsperre“ aus §3.
 - Vorlage, `RESTORE` und Bestandsaufnahme (V-3, V-4, V-11, V-20) —
-  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md).
+  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md). Bis dahin gilt die Zelle „Ohne Vorlage“ aus
+  slice-541.
 - Jeder Teilfall mit einer Löschfreigabe: L-17, L-19, L-20 und L-22 in
   [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md), neben einer allein lebenden
-  Maßnahme [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md).
+  Maßnahme [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md). Bis dahin
+  gelten die Übergangsfälle „Löschfreigabe“ aus slice-541 und danach „Allein lebende Schutzmaßnahme“ aus slice-666.
 - `absenceGrants` — [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md);
   Grund (7) der Ablösung und `retireBinding` — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - `inSync`, `orphaned`, `removalWithheld` —
@@ -169,6 +172,7 @@ Die Klasse führt `DISABLE` und `ENABLE`, wo nichts anderes steht; e ist ein Bed
 | M-10 Allein m mit `ABSENT` | B, `PRV-CT-156` | `onLastDemand = DISABLE`, ohne Freigabe: kein Aufruf, `PROTECTIVE_MEASURE_BLOCKED`. Besteht die Ressource nicht: kein Aufruf. Mit Freigabe: slice-676 (A-4) | Ohne Freigabe gelöscht; nicht gemeldet |
 | M-11 Allein m ohne Beleg | B, `PRV-CT-156` | e entfällt ohne Beleg: nicht als verwaist gemeldet, keine Behandlung; ein vorher belegter Entzug von m läuft | Ohne Beleg gilt die Ressource als verwaist; der belegte Entzug hält an |
 | M-12 Lesen ohne `active` | B, `PRV-CT-156` | Klasse mit `DISABLE`, `read` liefert `FOUND` ohne `active`: wie `UNREADABLE` mit `CONNECTOR_PERMANENT_FAILURE`, kein Schreibaufruf. In `list`: slice-671 (V-20) | Fehlendes `active` gilt als aktiv; es gilt als inaktiv |
+| Maßnahme unter der Schreibsperre bis slice-674 | B, Übergangsfall ohne Kennung | Unbekannter Ausgang eines früheren Aufrufs, danach eine vorrangige Schutzmaßnahme: kein Schreibaufruf, `PROTECTIVE_MEASURE_BLOCKED` gemeldet, die Maßnahme bleibt offen. In slice-674 ersetzt Z-03 den Fall | Maßnahme schreibt unter der Sperre; Meldung fehlt |
 
 **Zustandsraum (vorläufig):**
 

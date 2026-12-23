@@ -29,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 was unbekannt ist, warum das Ziel ablehnte und wann es wieder gefragt werden darf. Ein Feld, das das Ziel nicht zeigt,
 wird nicht freigegeben.
 
-**Herkunft:** einer von sechzehn Teilen des bisherigen
+**Herkunft:** einer von siebzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) angelegt. Die Typen legt slice-541 an.
 Das Verhalten steht hier, weil slice-541 schon zu groß war und die Tabelle der Ausgänge die Klassifikation (slice-673)
@@ -46,7 +46,8 @@ Bau.
 - Nicht lesbare Seite eines Bestandslaufs aus `PRV-CT-145` —
   [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-21).
 - Klasse in `unguardedClasses` aus `PTC-CT-17`, „geltende Fassung unverändert“ und beobachtetes `partField` aus
-  `PRV-CT-157` — [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
+  `PRV-CT-157` — [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md). Bis dahin gilt „Umfang und
+  Konfiguration“ aus slice-541.
 - Wechsel des Zugangs aus `PRV-CT-144` — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md).
 - `DELETE` ohne `PROCEED` neben einer Ablösung — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - `PRV-CT-146`, `TGT-CT-13`, `TGT-CT-14` und der Keycloak-Connector —
