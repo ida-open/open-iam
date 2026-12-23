@@ -53,7 +53,7 @@ für den Berechtigungsbericht.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Lebenszyklus-Übergänge selbst, der Lauf der Zeitsteuerung mit `EXIT_DUE` und das Löschen einer Identität — sie
-  bauen [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) und
+  bauen [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) und
   [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md); dieser Slice hängt den Wegfall in deren
   Transaktion.
 - Benennen einer Verantwortlichen und Rücknahme von `lost` (`SPEC-338` Nr. 4) — Gegenstand von
@@ -115,13 +115,13 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `RecordIdentityDirectory` (`open-iam-identity`) | update | Liefer-Punkt 2: `assignee` liest `responsibility.lost` |
-| `IdentityLifecycleRecorder` und die Übergänge aus slice-510 und slice-460 | update | Liefer-Punkt 1: Wegfall in der Transaktion des Übergangs |
+| `IdentityLifecycleRecorder` und die Übergänge aus slice-623 und slice-460 | update | Liefer-Punkt 1: Wegfall in der Transaktion des Übergangs |
 | Datensatz der Identität und seine Ablage (`responsibility { lost, lostAt? }`, Wegfalleintrag) | update / neu | Liefer-Punkte 1 und 3 |
 | `IdentityPort` (`serviceIdentities`, `responsibilityLosses`) | update | Liefer-Punkt 3 |
 | `RecordIdentityDirectoryTest`, `AssignmentGateTest`, Testklassen der Übergänge | update / neu | Liefer-Punkte 1 bis 3 nach `SPEC-338` Nr. 3, 5, 7 zu [LH-FA-49](../../../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) b) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
-Die Dateien der Übergänge und der Ablage stehen erst, wenn slice-510 und slice-460 in `done/` liegen; der Planner trägt
+Die Dateien der Übergänge und der Ablage stehen erst, wenn slice-623 und slice-460 in `done/` liegen; der Planner trägt
 sie vor `open → next` mit Pfad in diese Tabelle ein.
 
 ## 4. Trigger
@@ -130,7 +130,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md),
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md),
 [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) und
 [slice-462](slice-462-identitaetsanlage-und-verantwortung-anbinden.md) liegen in `done/`.
 

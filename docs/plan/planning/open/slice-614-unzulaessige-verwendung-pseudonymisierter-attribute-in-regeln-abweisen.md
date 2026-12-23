@@ -13,7 +13,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) (Boundary,
 Regeln) · [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
-[ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md)
+[ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
+[ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) (angenommen; ihre
+Fitness-Tests trägt ein anderer Slice, §3)
 
 **Berührte Spec-Stellen:** `SPEC-238` Nr. 1 · `SPEC-186` Nr. 5 · `SPEC-460` Nr. 1 und Nr. 5 · `SPEC-401` Nr. 1 e) ·
 `SPEC-041` d) · `PSEUDO-E2E-005` — gelesen, nicht geändert.
@@ -73,7 +75,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Regeln:** In `when` und im Ausdruck eines berechneten Attributs ist der Wert eines pseudonymisierten Attributs
       ohne Pfad nur in den drei zulässigen Formen möglich. Alles andere endet mit `RULE_PACKAGE_REJECTED` und dem
-      Ausdruckspfad; der aktive Stand bleibt, wie er war.
+      Ausdruckspfad; der aktive Stand bleibt, wie er war. Die Meldung nennt kein Literal der Regel.
 - [ ] **Prozessausdrücke:** Dieselbe Prüfung gilt für die Felder von `APPLY_COMMAND` samt `properties.*`; ein Verstoß
       endet mit `PROCESS_DEFINITION_INVALID` und dem Ausdruckspfad. Ein pseudonymisiertes Attribut als Ziel eines
       zulässigen Werts bleibt erlaubt.
@@ -112,7 +114,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/PseudonymizedAttributeUseTest.kt` | neu | Zellen R1 bis R8 und P1 bis P4 |
 | `blf/core/blf-catalog/src/test/kotlin/io/github/pt9912/openiam/blf/catalog/RulePackageCatalogTest.kt` | update | Zelle K1 |
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RuleStandsLoadCheckTest.kt` | update | Zelle K2 |
-| `tools/repo/process-proof/` | update | Sollform des geänderten Prüfers, soweit `make process-proof-check` sie nennt; das Delta wird vor dem Fortschreiben gelesen |
+| `tools/repo/process-proof/soll.tsv`; bei neuen Methoden `ExpressionProofPolicy.java`; `harness/sensors/process-proof-check.md` | update | Der Nachweis führt `RuleChecker` samt seinen Klassen als Sollform; `make process-proof-check` nennt das Delta, es wird vor dem Fortschreiben gelesen |
 | `docs/user/regelpakete.md` | update | Zulässige Verwendung pseudonymisierter Attribute und Fehlercodes |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/test.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -128,13 +130,13 @@ denselben Aufbau für alle Ausdrücke.
 | Zelle | Klasse | Erwartung | Rote Mutation |
 |---|---|---|---|
 | R1 | `exists(a)`, `isNull(a)`, `eq(a, a)`, `ne(a, a)` ohne Pfad, in `when` und im berechneten Attribut, auch verschachtelt: `if(exists(a), …)`, `if(eq(a, a), …)`, `coalesce(eq(a, a), false)`, `and` | angenommen; Graph nennt das gelesene Attribut | jede Verwendung wird abgewiesen; `coalesce(eq(a, a), false)` gilt als Weitergabe des Werts |
-| R2 | `eq`/`ne` mit Literal, je Argumentstelle | abgewiesen, Pfad des geschützten Arguments | nur das erste Argument wird geprüft |
+| R2 | `eq`/`ne` mit Literal, je Argumentstelle | abgewiesen, Pfad des geschützten Arguments; die Meldung nennt das Literal nicht | nur das erste Argument wird geprüft; die Meldung gibt den Ausdruck aus |
 | R3 | `eq`/`ne` mit anderem pseudonymisierten Attribut, mit gewöhnlichem Attribut gleichen Typs | abgewiesen | Vergleich „beide geschützt“ statt „dasselbe Attribut“ |
 | R4 | Ordnung `lt`, `le`, `gt`, `ge` mit demselben Attribut | abgewiesen | Ausnahme gilt für jeden Vergleich |
-| R5 | Je Familie jede Operation, die `TEXT` annimmt: Text, `toText`, `in`, `containsItem` | abgewiesen; die Menge kommt aus der Liste der Operationen, nicht aus dem Prüfer | eine Familie ist ausgenommen |
+| R5 | Je Familie jede Operation, die `TEXT` annimmt: Text, `toText`, `toNumber`, `in` mit Literalliste, `containsItem`; dazu `isNull(lower(a))` | abgewiesen; die Menge kommt aus der Liste der Operationen, nicht aus dem Prüfer | eine Familie ist ausgenommen |
 | R6 | `if` und `coalesce`: geschützter Wert je Zweig bzw. Argument, etwa `if(exists(a), a, "x")` und `coalesce(a, "x")`, auch mit demselben Attribut | abgewiesen | Schutz geht am Ergebnis verloren und niemand meldet ihn |
 | R7 | Wert als Ergebnis von `SET_CALCULATED` | abgewiesen, Pfad `effect.value` | Ergebnis wird nicht geprüft |
-| R8 | Zulässige und unzulässige Form über einen Relationspfad | beide abgewiesen wie bisher | Sperre entfällt |
+| R8 | Zulässige und unzulässige Form über einen Relationspfad; `eq` mit einer Seite über einen Pfad; `size`, `distinct`, `isEmpty` über einen Pfad | alle abgewiesen wie bisher | Sperre entfällt |
 | P1 | Feld eines Befehls liest den geschützten Wert unmittelbar oder in einer Funktion | `PROCESS_DEFINITION_INVALID`, Pfad des Felds | nur Regeln werden geprüft |
 | P2 | `properties.*` bei `CREATE_OBJECT` und `UPDATE_OBJECT` liest ihn, auch für dasselbe Zielattribut | `PROCESS_DEFINITION_INVALID` | gleiches Attribut gilt als zulässig |
 | P3 | `properties.*` setzt ein pseudonymisiertes Ziel mit Literal oder gewöhnlichem Attribut | angenommen | Ziel wird wie eine Lesung behandelt |
@@ -154,12 +156,17 @@ denselben Aufbau für alle Ausdrücke.
 | Nr. 1: `RULE_PACKAGE_REJECTED` mit Ausdruckspfad bei der Veröffentlichung | R2 bis R7, K1 |
 | Nr. 1: Vergleich über Gleichheitsformen, `EVALUATION_ERROR` | Ausnahme: Laufzeit — [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | Nr. 1: Bedingung eines Berechtigungsmodells | Ausnahme: gebaut, `blf-policy` |
+| Nr. 1 a) bis f): Leseweg, Sichtbarkeit, gesetzte Werte, Formen, Ausfall | Ausnahme: Laufzeit — [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function | Ausnahme: Jeder Test dort prüft Auswertung, Speicher, Start oder eine Architekturregel, keiner die Übergabe — [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function: ungültige Ausdrücke werden vor der Veröffentlichung abgelehnt | K1, R2 bis R7 in `make test`; das dort genannte eigene Target gibt es nicht |
 | `SPEC-186` Nr. 5: gilt in allen Ausdrücken, die Menge ist geschlossen | R5, P1, P2 |
 | `SPEC-186` Einleitung, `SPEC-460` Nr. 5, `SPEC-401` Nr. 1 a): Verstoß in einer Definition ist `PROCESS_DEFINITION_INVALID`, mit Pfad nach `SPEC-460` | P1, P2 |
 | `SPEC-401` Nr. 1 e) (5): ein `PseudonymizedValue` passt nicht zum Typ des Attributs | P2 |
 | `SPEC-401` Nr. 1 e): Zielattribut darf pseudonymisiert sein | P3 |
+| `SPEC-461`: `when` und Ausdruck je Wirkung | R1 bis R6 am `when` von `DECIDE` und am Wert von `SET_CALCULATED`, das kein `when` führt |
 | `SPEC-041` d): Inhalt beim Laden nicht mehr gültig | K2 |
 | `PSEUDO-E2E-005`: Pakete mit `concat`, `lower`, Literal, berechnetem Attribut; aktiver Snapshot unverändert | R2, R5, R7, K1; der Lauf als E2E mit [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| `PSEUDO-E2E-005`, übrige Teile: Typdeklarationen; Anfrage an die Policy; Vergleich ohne gemeinsamen Schlüssel | Ausnahme: anderer Gegenstand — Prüfung der Typdeklaration und Policy sind gebaut; der Vergleich mit [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | DoD Regeln / Prozessausdrücke | R1 bis R8, K1, K2 / P1 bis P4 |
 
 ## 4. Trigger
@@ -168,8 +175,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Der Produktstand von
-[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`, und der
-Operator hat den Start freigegeben. Fehlercode und Lesart hat der Architect am 2026-12-22 bestätigt (§3, Satztabelle).
+[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`. Die
+Freigabe des Operators hat der Koordinator am 2026-12-23 mitgeteilt. Fehlercode und Lesart hat
+der Architect am 2026-12-22 bestätigt (§3, Satztabelle).
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) müssen nicht fertig sein; dieser
 Slice geht vor 302 nach `main`.
@@ -201,7 +209,9 @@ dasteht.
   `SPEC-238` Nr. 1 verlangt ohne Gleichheitsform unter einem lesbaren Schlüssel `EVALUATION_ERROR` — **Ausgang:** bei
   der Closure.
 - Ein schon gespeicherter unzulässiger Stand lädt danach nicht mehr und hält seinen Mandanten an. Ohne Release gibt es
-  keinen Bestand im Betrieb; betroffen sein können Fixtures und Testpakete — **Ausgang:** bei der Closure.
+  keinen Bestand im Betrieb; betroffen sein können Fixtures und Testpakete. Eine Suche am 2026-12-23
+  auf dem Zweig von slice-566 fand außerhalb der Policy keine Regel, die ein so deklariertes Attribut liest —
+  **Ausgang:** bei der Closure.
 - [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt auf seinem Zweig eine zweite,
   auf `REJECT` beschränkte Prüfung; bleiben beide stehen, laufen sie auseinander — **Ausgang:** bei der Closure.
 
