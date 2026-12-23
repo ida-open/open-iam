@@ -258,7 +258,8 @@ trägt der Integrationslauf.
 ## Testbindung registrierter PostgreSQL-Objekte
 
 Die Fälle des PostgreSQL-Adapters prüfen Mandantenbindung, Seitengrenze, Versionsbedingungen,
-Historie und Formtabellen des registrierten Objektspeichers an gebundenen Aufträgen. Die Wertfälle
+Historie und beide Formtabellen (geltender Stand und je Wert) des registrierten Objektspeichers an gebundenen
+Aufträgen; der Schemafall hält die Ableitung der Formtabelle der Werte. Die Wertfälle
 prüfen die vom Snapshot bestimmte Spaltenzuordnung, SQL-NULL und die kanonischen Formen von Text
 und Dezimallisten. Die Adapter-Integration hält die tatsächliche Abfrage- und Schemawirkung.
 

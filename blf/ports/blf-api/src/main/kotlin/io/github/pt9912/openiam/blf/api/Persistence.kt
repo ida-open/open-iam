@@ -142,9 +142,12 @@ interface ObjectStoreReads {
 interface ObjectStoreWrites {
     /**
      * Schreibt Objekt und Historie und ersetzt die Gleichheitsformen der in [equalityForms] genannten Attribute (je
-     * `attributeId` die Formen, leer entfernt sie). Eine verletzte Eindeutigkeit ist
-     * [StoreViolationCode.UNIQUENESS_VIOLATED]. Die Anlage legt die Urhaberträger der Kennung und der gesetzten
-     * Eigenschaften im selben Commit an (SPEC-441 Nr. 4 g)).
+     * `attributeId` die Formen, leer entfernt sie). Genannte Formen stehen zusätzlich unter der Form, die [instance]
+     * für das Attribut trägt; vorhandene bleiben dort bei jeder späteren Mutation unverändert (SPEC-441 Nr. 4 a)).
+     * Trägt [instance] dort keine Form, ist der Aufruf ein Programmfehler vor jedem Zugriff, in `update` auch bei
+     * abweichender Version; dass ihre Form unter den genannten ist, stellt der Aufrufer sicher.
+     * Eine verletzte Eindeutigkeit ist [StoreViolationCode.UNIQUENESS_VIOLATED]. Die Anlage legt die Urhaberträger der
+     * Kennung und der gesetzten Eigenschaften im selben Commit an (SPEC-441 Nr. 4 g)).
      */
     fun insert(
         tx: Transaction,
@@ -170,12 +173,16 @@ interface ObjectStoreWrites {
     ): Boolean
 
     /**
-     * Entfernt Objekt, Historie und Gleichheitsformen allein bei gespeicherter Version = [expectedVersion], sonst
-     * `false`; solange das Objekt Quelle oder Ziel einer Relation ist, gilt [StoreViolationCode.OBJECT_REFERENCED].
+     * Entfernt Objekt, Historie und alle Gleichheitsformen, auch die früherer Werte, allein bei gespeicherter Version =
+     * [expectedVersion], sonst `false`; solange das Objekt Quelle oder Ziel einer Relation ist, gilt
+     * [StoreViolationCode.OBJECT_REFERENCED].
      */
     fun delete(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long): Boolean
 
-    /** Entfernt höchstens [limit] Gleichheitsformen des Schlüssels [keyId] und nennt ihre Zahl. */
+    /**
+     * Entfernt höchstens [limit] Gleichheitsformen des Schlüssels [keyId] und nennt ihre Zahl. Sie zählt die Formen des
+     * geltenden Stands und die je Wert abgelegten zusammen; 0 heißt, dass beide leer sind (SPEC-441 Nr. 4 d)).
+     */
     fun removeForms(
         tx: Transaction,
         tenantId: TenantId,

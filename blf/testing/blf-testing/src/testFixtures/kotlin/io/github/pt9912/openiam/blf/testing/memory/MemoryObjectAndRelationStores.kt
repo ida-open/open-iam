@@ -36,7 +36,7 @@ import java.util.UUID
 
 private val signedUuidOrder = Comparator<UUID> { left, right -> left.compareTo(right) }
 
-private data class ObjectKey(val typeId: String, val objectId: UUID)
+internal data class ObjectKey(val typeId: String, val objectId: UUID)
 
 internal data class VersionKey(val typeId: String, val objectId: UUID, val version: Long)
 
@@ -45,7 +45,8 @@ internal data class FormsKey(val typeId: String, val objectId: UUID, val attribu
 /**
  * `ObjectStore` im Speicher. `CODE_ATTRIBUTE` ist `@Unique` als Wert der Spalte, `FORM_ATTRIBUTE` über seine
  * Gleichheitsformen (SPEC-441 Nr. 4 a), c)); `OBJECT_REFERENCED` meldet ein Objekt mit eingehender Relation.
- * `eraseTenant` zählt Objekte samt Historie und Formen. [tokenizedAttributes] nennt die Attribute mit `TOKENIZED`,
+ * Jede genannte Form steht zusätzlich je Wert ([MemoryValueForms]). `eraseTenant` zählt Objekte samt Historie und
+ * Formen. [tokenizedAttributes] nennt die Attribute mit `TOKENIZED`,
  * deren Spalte `pageByValue` mit Formen durchsucht.
  */
 class MemoryObjectStore(
@@ -53,6 +54,8 @@ class MemoryObjectStore(
     private val standCauses: MemoryStandCauseStore = MemoryStandCauseStore(),
     private val tokenizedAttributes: Set<String> = emptySet(),
 ) : ObjectStore, ObjectVersionProvenanceStore by MemoryVersionProvenance {
+    private val valueForms = MemoryValueForms(defect)
+
     private fun key(tenantId: TenantId, typeId: String, objectId: UUID) =
         Key("object", tenantId.value, ObjectKey(typeId, objectId))
 
@@ -126,6 +129,7 @@ class MemoryObjectStore(
         check(tx, tenantId)
         checkInstance(tenantId, instance)
         requireStoredObjectValues(instance.properties.values)
+        valueForms.requireValues(instance, equalityForms, Defect.VALUE_FORMS_CHECKED_LATE)
         require(causes.keys == instance.properties.keys + "\$id") { "Abweichende Urheberzuordnung der Objektanlage" }
         insertStored(tx, tenantId, instance, equalityForms)
         standCauses.initialize(tx, tenantId, instance, causes)
@@ -164,6 +168,7 @@ class MemoryObjectStore(
         check(tx, tenantId)
         checkInstance(tenantId, instance)
         requireStoredObjectWrite(instance, writtenProperties, causes)
+        valueForms.requireValues(instance, equalityForms, Defect.VALUE_FORMS_CHECKED_AFTER_VERSION)
         val (key, _) = lookup(
             tx.memory(), tenantId, instance.typeId, instance.id, defect == Defect.IGNORES_TENANT_WRITE,
         )
@@ -211,6 +216,7 @@ class MemoryObjectStore(
         if (defect != Defect.DELETE_KEEPS_FORMS) {
             formsOf(tx, key.tenant, typeId, objectId).forEach { tx.memory().remove(it.first) }
         }
+        valueForms.removeObject(tx.memory(), key.tenant, ObjectKey(typeId, objectId), Defect.DELETE_KEEPS_VALUE_FORMS)
         return true
     }
 
@@ -315,7 +321,10 @@ class MemoryObjectStore(
             if (gone.isEmpty()) continue
             if (kept.isEmpty()) tx.memory().remove(key) else tx.memory().put(key, kept)
         }
-        return if (defect == Defect.REMOVE_FORMS_COUNT_IS_LIMIT) limit else removed
+        val rest = if (defect == Defect.REMOVE_FORMS_LIMIT_PER_STORE) limit else budget - removed
+        val tenant = tenantId.value.takeUnless { ignoreTenant }
+        val total = removed + valueForms.removeKey(tx.memory(), tenant, typeId, attributeId, keyId, rest)
+        return if (defect == Defect.REMOVE_FORMS_COUNT_IS_LIMIT) limit else total
     }
 
     override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
@@ -385,6 +394,7 @@ class MemoryObjectStore(
             val forms = formsOf(tx, key.tenant, erased.typeId, erased.objectId)
             formRows += forms.sumOf { (it.second as List<*>).size }
             if (defect != Defect.ERASE_KEEPS_FORMS) forms.forEach { tx.memory().remove(it.first) }
+            valueForms.removeObject(tx.memory(), key.tenant, erased, Defect.ERASE_KEEPS_VALUE_FORMS)
         }
         if (defect == Defect.ERASE_REMOVES_LOG) {
             tx.memory().entries("deletion-log").keys.filter { it.tenant == tenantId.value }
@@ -460,6 +470,7 @@ class MemoryObjectStore(
             val old = (tx.memory().get(key) as List<*>?).orEmpty().map { it as EqualityForm }
             val merged = if (replace) forms else old + forms
             if (merged.isEmpty()) tx.memory().remove(key) else tx.memory().put(key, merged)
+            valueForms.write(tx.memory(), tenant, instance, attributeId, forms)
         }
     }
 

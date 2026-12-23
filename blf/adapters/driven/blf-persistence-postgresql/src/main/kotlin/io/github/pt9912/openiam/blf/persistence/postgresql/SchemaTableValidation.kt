@@ -97,5 +97,5 @@ internal object SchemaTableValidation {
     private val tenantColumn = SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 64)
     private val identifier = Regex("[a-z][a-z0-9_]{0,62}")
     private val reserved = setOf("y", "n", "yes", "no", "true", "false", "on", "off", "null")
-    private val prefixes = listOf("obj_", "rel_", "pfm_", "blf_", "iam_")
+    private val prefixes = listOf("obj_", "rel_", "pfm_", "pfv_", "blf_", "iam_")
 }

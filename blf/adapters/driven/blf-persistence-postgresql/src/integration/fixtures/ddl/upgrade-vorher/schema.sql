@@ -544,6 +544,26 @@ CREATE TABLE "pfm_8bff1d9e5ffa121c" (
     PRIMARY KEY ("tenant_id", "id", "key_id")
 );
 
+CREATE TABLE "pfv_5cf046f4c2662027" (
+    "form" VARCHAR(128) NOT NULL,
+    "id" UUID NOT NULL,
+    "key_id" VARCHAR(64) NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "value_form" VARCHAR(128) NOT NULL,
+    CONSTRAINT "fk_pfv_5cf046f4c2662027_id" FOREIGN KEY ("tenant_id", "id") REFERENCES "obj_contract_object" ("tenant_id", "id") ON DELETE RESTRICT,
+    PRIMARY KEY ("tenant_id", "id", "value_form", "key_id")
+);
+
+CREATE TABLE "pfv_8bff1d9e5ffa121c" (
+    "form" VARCHAR(128) NOT NULL,
+    "id" UUID NOT NULL,
+    "key_id" VARCHAR(64) NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "value_form" VARCHAR(128) NOT NULL,
+    CONSTRAINT "fk_pfv_8bff1d9e5ffa121c_id" FOREIGN KEY ("tenant_id", "id") REFERENCES "obj_contract_object" ("tenant_id", "id") ON DELETE RESTRICT,
+    PRIMARY KEY ("tenant_id", "id", "value_form", "key_id")
+);
+
 CREATE TABLE "rel_contract_relation" (
     "relation_id" UUID NOT NULL,
     "source_id" UUID NOT NULL,
@@ -639,6 +659,10 @@ ALTER TABLE "obj_contract_object" ADD CONSTRAINT "ux_88b84b715d7cf1a7" EXCLUDE U
 CREATE UNIQUE INDEX "ux_eb3109f5a6871309" ON "pfm_5cf046f4c2662027" ("tenant_id", "form");
 
 CREATE INDEX "ix_531919ccea18ed10" ON "pfm_8bff1d9e5ffa121c" ("tenant_id", "form");
+
+CREATE INDEX "ix_1531d38b4b890958" ON "pfv_5cf046f4c2662027" ("tenant_id", "key_id");
+
+CREATE INDEX "ix_0a4c8106f13b4dd4" ON "pfv_8bff1d9e5ffa121c" ("tenant_id", "key_id");
 
 CREATE INDEX "ix_4fa2441b602d256f" ON "rel_contract_relation" ("tenant_id", "target_id");
 

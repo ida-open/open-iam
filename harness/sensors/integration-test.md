@@ -240,6 +240,10 @@ gepinnten PostgreSQL-Dienst wieder her. Zwei eingeschränkt registrierte Leser, 
 und getrennte Sicherungs- und Migrationsunterlagen prüfen den Bestand, die Zeilensperre und den Abbruch bei
 unvollständiger Einrichtung. Die Katalogtabelle unterscheidet den fehlenden Nachweis von einem technischen Lesefehler.
 
+Eigene Fälle lesen am Referenzschema die Zeilen beider Formtabellen eines stabil pseudonymisierten Attributs mit SQL:
+Anlage, neuer Wert, Entfernen des Werts, Rückkehr unter einem neuen Schlüssel, Entfernen eines Schlüssels über beide
+Tabellen, Löschen, Tilgung des Mandanten und Abbruch.
+
 Die PostgreSQL-Integration fährt den gleichen Manifestkatalog (PERS-CT-31 bis PERS-CT-33) an der
 Schemaressource und den Typ-/Historien-/Formentabellen. Reguläre Leser und Registrierungen verwenden
 denselben transaktionsgebundenen Sperrpunkt, und der Aufbau prüft Bestandslesung und Transaktionsfehler.
