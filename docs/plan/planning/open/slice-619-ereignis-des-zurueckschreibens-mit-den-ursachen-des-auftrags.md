@@ -1,4 +1,4 @@
-# Slice slice-619: Ereignis des Zurückschreibens mit den Ursachen seines Auftrags
+# Slice slice-619: Folgen des Zurückschreibens mit den Urhebern der geänderten Attribute
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -12,12 +12,14 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
 **Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
-[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und l) ·
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) ·
-[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
+[ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md) ·
+[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) ·
+[ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md)
 
-**Berührte Spec-Stellen:** `SPEC-386` Nr. 8 b), d) und e) · `SPEC-402` Nr. 7 c) (2) und Nr. 9 c), d) — gelesen, nicht
-geändert.
+**Berührte Spec-Stellen:** `SPEC-386` Nr. 8 d) und e) · `SPEC-402` Nr. 7 c) (2) und Nr. 9 c) · `SPEC-441` Nr. 4 f)
+(3) · `POL-E2E-060` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -34,29 +36,25 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Das Ereignis aus dem Zurückschreiben eines berechneten Werts nennt genau die Ursachen seines Auftrags. Die
-Prüfung auf eigene Vorteile rechnet weiter mit allen Urhebern.
+**Ziel:** Schreibt eine Berechnung Werte zurück, tragen Ereignis, Folgeaufträge und Versionsherkunft genau die
+Urheber der Attribute, die sich geändert haben. Unbeteiligte halten keine Folge mehr auf.
 
-**Herkunft:**
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), Befund
-neben dem Plan. `RecalculationRunner.writeCompared` übergibt an `ObjectWriteBack.write` die vereinigten Urheber der
-Prüfung: Auftrag, offene Einträge und Vermerk, dazu `checked`. Dieselbe Menge geht in das Ereignis und in die
-Folgeaufträge. `SPEC-386` Nr. 8 d) nennt für das Ereignis allein die Ursachen des Auftrags. Der Weg ohne Guard hält das
-ein. Die Abweichung besteht seit Dezember 2026 und stammt nicht aus slice-582.
+**Stand 2026-12-23, neu gefasst:** Die frühere Zusage „allein die Ursachen des Auftrags“ gilt nicht mehr.
+[ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) Nr. 1 legt fest: je geändertem Attribut die
+Urheber seiner Beiträge. Damit sind die früheren Fragen 1 und 2 beantwortet.
 
-**Hinweis aus der Verifikation von slice-582 (V-5):** Weist die gemeinsame Prüfung der Attribute ohne Vermerk ab, nimmt
-das Ereignis auch die Urheber der Vermerke anderer Attribute auf (`RecalculationRightCheck`, `causes()`). Kein Test hält
-das: Ohne diese Urheber bleiben alle Tests grün. Zelle E7 hält das Ziel fest.
+**Heute:** `RecalculationRunner.writeCompared` gibt die vereinigten Urheber der Prüfung weiter, samt fremden
+Vermerken und `checked`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Änderung an der Prüfung und ihren Urhebern — sie folgt `SPEC-386` Nr. 8 b) und ist mit slice-582 belegt.
+- Keine Änderung an der Prüfung und ihren Urhebern — [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md)
+  hat sie gebaut.
 - Keine Änderung an der Urhebermenge des Attributs — sie hat eine eigene Regel (`SPEC-402` Nr. 7 c) (2)).
-- Keine Korrektur schon geschriebener Ereignisse — es gibt noch kein Release, und mehr Urheber als nötig machen eine
-  Prüfung strenger, nicht schwächer.
-- Nicht zusammen mit [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) — die Sache ist
-  unabhängig, und jeder Slice wartet auf andere Antworten.
-- Keine Änderung der Spezifikation — die Fragen in §6 beantwortet der Architect vor dem Start.
+- Keine Ereignisse aus Prozessbefehlen — ihre Urheber folgen der Wirkung
+  ([ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)).
+- Keine Korrektur schon geschriebener Ereignisse — es gibt noch kein Release, und mehr Urheber machen eine Prüfung
+  strenger.
 
 ## 2. Definition of Done
 
@@ -67,10 +65,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Ereignis:** Das Ereignis des Zurückschreibens trägt die Einträge des Auftrags unverändert, ohne die der offenen
-      Einträge, des Vermerks und der Eingaben, mit und ohne Guard gleich.
-- [ ] **Folgen:** Folgeaufträge und offene Einträge aus dem Zurückschreiben tragen die Urheber nach der Antwort des
-      Architects; eine Kette aus zwei Berechnungen verliert keinen Urheber, der für den Vorteil zählt.
+- [ ] **Ereignis und Versionsherkunft:** Sie nennen die Urheber der Beiträge jedes geänderten Attributs, bei
+      entstehendem oder endendem Vermerk alle seine Beiträge, und sonst niemanden.
+- [ ] **Folgen:** Folgeaufträge tragen die Urheber des Ereignisses, der offene Eintrag eines Attributs allein dessen
+      Urheber. Das Zurückschreiben setzt kein `checked`.
+- [ ] **Nachweis:** `POL-E2E-060` (a) bis (e) besteht, (a) und (c) auch in `make e2e-embedded`.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -102,27 +101,43 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt`, `ObjectWriteBack.kt` | update | Urheber des Ereignisses und der Folgen getrennt übergeben |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRightCheck.kt` | update | `checked` am Ergebnis nach der Antwort auf Frage 2 |
-| `blf/core/blf-engine/src/test/` (`ObjectWriteBackTest.kt`, `RecalculationRightCheckTest.kt`), `blf/testing/blf-testing/src/test/` (`RecalculationAuthorsTest.kt`) | update | Zellen E und K |
-| `referenzanwendung/src/durchstich/` (`ModelRecalculationPostgresTest.kt`) | update | Zelle D1 |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt`, `RecalculationRightCheck.kt` | update | Urheber je geändertem Attribut statt der vereinigten Menge der Prüfung |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectWriteBack.kt`, `EngineObjectWriter.kt` | update | Ereignis, Eintrag, Folgeauftrag und Versionsherkunft getrennt versorgen |
+| `blf/core/blf-engine/src/test/` (`ObjectWriteBackTest.kt`, `RecalculationRightCheckTest.kt`), `blf/testing/blf-testing/src/test/` (`RecalculationAuthorsTest.kt`) | update | Zellen |
+| `referenzanwendung/src/durchstich/` (`ModelRecalculationPostgresTest.kt`, `RuleActivationProcessTest.kt`) | update | Zelle D1 |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Matrix nach Klassen** (Stufe U ist `make test`, D `make e2e-embedded`):
+**Matrix nach Klassen** (Stufe U ist `make test`, I `make integration-test`, D `make e2e-embedded`). A ist das
+berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C und D unbeteiligte Personen.
 
 | Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
 |---|---|---|---|---|
-| E1 | Auftrag von A, offener Eintrag von B an einer gelesenen Eingabe | Ereignis nennt A | vereinigte Menge im Ereignis | U |
-| E2 | Bestehender Vermerk von C; Wert eines anderen Attributs wird geschrieben | Ereignis nennt A, nicht C | Urheber des Vermerks im Ereignis | U |
-| E3 | Auftrag bekannt, offener Eintrag oder Vermerk mit `unknown` | Ereignis ohne `unknown` | `unknown` der Prüfung im Ereignis | U |
-| E4 | Auftrag selbst mit `unknown`; mit `checked` und `onlyBy` am Eintrag | unverändert im Ereignis | Eintrag wird neu gebildet | U |
-| E5 | Guard gebunden; kein Guard | gleiches Ereignis | nur ein Weg wird geändert | U |
-| E6 | Abgewiesen: Attribut wird unbestimmt | Ereignis nennt A; Vermerk und Urhebermenge wie bisher | Vermerk verliert Urheber | U |
-| E7 | Gemeinsame Prüfung weist ab; an einem anderen Attribut desselben Objekts steht ein Vermerk von C | Ereignis nennt A, nicht C; Vermerk von C unverändert | Urheber aller Vermerke im Ereignis | U |
-| K1 | Attribut X fließt in Y; offener Eintrag von B an einer Eingabe von X; Y gibt B ein Recht | nach Antwort auf Frage 1, B zählt bei Y | Folgeauftrag ohne B | U |
-| D1 | E1 gegen PostgreSQL, Ereignis aus der Outbox gelesen | Ereignis nennt A | wie E1 | D |
+| E1 | Auftrag von V, offener Eintrag von W an einer gelesenen Eingabe, Wert ändert sich | Ereignis und Versionsherkunft nennen V und W | Ereignis allein mit den Ursachen des Auftrags | U |
+| E2 | Auftrag rechnet X1 und Y1, X1 bleibt gleich, `unknown` allein an X1 | Ereignis ohne `unknown` | Einträge aller Eingaben der Berechnung | U |
+| E3 | Vermerk entsteht; endet; besteht fort; wird ergänzt und bleibt | alle Beiträge; alle nicht abgelösten; keiner; keiner | je eine: Beiträge des endenden Vermerks fehlen; Beiträge jedes Vermerks | U |
+| E4 | Zwei geänderte Attribute mit verschiedenen Urhebern | Ereignis vereinigt; je Eintrag allein die eigenen | Einträge mit der Menge des Ereignisses | U |
+| E5 | Guard gebunden; kein Guard; `unknown` und `onlyBy` am Beitrag | gleiches Ereignis; Angaben unverändert | nur ein Weg wird geändert; Eintrag neu gebildet | U |
+| E6 | Prüfung nennt einen Urheber als geprüft | kein `checked` in Ereignis, Eintrag und Versionsherkunft | das Zurückschreiben setzt `checked` | U |
+| E7 | Gemeinsame Prüfung weist ab, an einem anderen Attribut steht ein Vermerk von C | Ereignis nennt C nicht | Urheber aller Vermerke im Ereignis ([slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), V-5) | U |
+| E8 | Wert gleich, Urhebermenge wächst | kein Ereignis; Urhebermenge vereinigt | Ereignis bei jeder Bestätigung | U |
+| K1 | X fließt in Y, offener Eintrag von B an einer Eingabe von X, Y gibt B ein Recht | Y unbestimmt, B steht am Eintrag zu X | Folgeauftrag ohne B | U |
+| Z1 | `POL-E2E-060` (a) bis (e), je mit ihrer genannten roten Mutation | wie dort | wie dort, je Teilfall | U |
+| D1 | `POL-E2E-060` (a) und (c) gegen PostgreSQL, Ereignis aus der Outbox gelesen | wie dort | wie Z1 | D |
 
-Die Satztabelle trägt der Planner vor `next` → `in-progress` hier ein, aus dem dann geltenden Wortlaut.
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| Nr. 8 d) Satz 1: Ereignis, Folgeaufträge und Versionsherkunft je geändertem Attribut mit den Urhebern seiner Beiträge | E1, E4, K1 |
+| Satz 1: entsteht oder endet der Vermerk, alle Beiträge | E3 |
+| Satz 2: gleich gebliebenes Attribut trägt nichts bei | E2, E8 |
+| Satz 3: offener Eintrag allein mit den Urhebern seines Attributs | E4 |
+| Satz 4: nicht die Urhebermengen der Eingangsstände, entfernte Beiträge und fortbestehende Vermerke | E3, E7, Z1 (d) |
+| Satz 5: Ereignisse aus Prozessbefehlen und `EMIT_EVENT` | Ausnahme: gebaut mit [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) |
+| `SPEC-402` Nr. 9 c): `checked` allein durch Befehl oder Lauf | E6, Z1 (e) |
+| `SPEC-441` Nr. 4 f) (3): Der Kern übergibt beim Zurückschreiben die Menge des Ereignisses | E1 |
+| [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md), Fitness Function `POL-E2E-060` a) bis d); Trigger: Ein Prozess liest ein Attribut ohne dessen Urhebermenge | Z1; der Trigger ist nicht eingetreten, [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) ist gebaut |
+| DoD Ereignis / Folgen / Nachweis | E1 bis E3, E5, E7, E8 / E4, E6, K1 / Z1, D1 |
 
 ## 4. Trigger
 
@@ -130,17 +145,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt in
-`done/`, die Antworten auf die Fragen 1 und 2 in §6 stehen auf
-`main` in `SPEC-386` Nr. 8 bzw. `SPEC-402` Nr. 9, und kein Slice
-in `in-progress/` nennt in §3 `RecalculationRunner.kt` oder `ObjectWriteBack.kt`.
+[slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md) und
+[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegen in `done/`, und
+kein Slice in `in-progress/` nennt in §3 `RecalculationRunner.kt`, `RecalculationRightCheck.kt` oder
+`ObjectWriteBack.kt`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Die Folgen brauchen ein neues Feld am Auftrag oder am offenen Eintrag; der
-  Speicherteil geht dann in einen eigenen Slice voraus.
-- `in-progress` → `open` (blockiert): K1 verliert B auch mit der Antwort des Architects; dann ist die Festlegung selbst
-  lückenhaft.
+- `in-progress` → `next` (zu groß): Die Versionsherkunft verlangt eine eigene Änderung am Port `ObjectStore`; sie
+  geht in einen eigenen Slice.
+- `in-progress` → `open` (blockiert): Ein Prozess liest ein Attribut, ohne dass dessen Urhebermenge in seine Wirkung
+  eingeht (Trigger aus [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md)).
 
 ## 5. Closure-Trigger
 
@@ -158,23 +173,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-**Fragen an den Architect, vor dem Start zu beantworten:**
-
-1. Nr. 8 d) regelt das Ereignis. Welche Urheber tragen die Folgeaufträge und offenen Einträge aus demselben
-   Zurückschreiben? Tragen auch sie allein die des Auftrags, kann eine zweite Berechnung einen Urheber verlieren: Bs
-   Änderung ist schon in X eingegangen, sein eigener Auftrag ändert X nicht mehr, und Y sieht ihn nicht.
-2. Der Code setzt `checked` auch an Einträgen, die beim Zurückschreiben geprüft wurden. `SPEC-402` Nr. 9 c) nennt dafür
-   allein die Änderung durch einen Command oder einen Lauf. Entfällt das?
-3. Klarstellung zu `SPEC-004` j), aus slice-582: Der Satz nennt beim Festhalten des Berechnungsstands gesicherte und
-   unbestimmt gesetzte Werte. Der Code hält ihn auch für ein Ergebnis fest, das ein Vermerk zurückhält; sonst könnte
-   ein Auftrag eines älteren Stands später noch wirken (dort Zellen W13 und W14). Soll der Satz das zurückgehaltene
-   Ergebnis nennen? Die Antwort ändert hier keinen Liefer-Punkt und hält den Start nicht auf; widerspricht sie dem
-   Code, bekommt die Änderung einen eigenen Träger.
-
-Risiken:
-
-- Wird das Ereignis enger, ohne dass Frage 1 beantwortet ist, schwächt das die Prüfung auf eigene Vorteile. Der
-  Start-Trigger hält das an — **Ausgang:** bei der Closure.
+- Ein zu enges Ereignis schwächt die Prüfung auf eigene Vorteile in Prozessen; K1 und Z1 (a), (c) halten das —
+  **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
