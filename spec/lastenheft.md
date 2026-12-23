@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.126.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.127.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-23
 
@@ -1436,8 +1436,8 @@ Der BLF-Kern bleibt ohne Provisionierung nutzbar.
   selbst wertet die bereits vorliegenden Fakten und Bedarfsinformationen aus, ohne zusätzliche Connector-Aufrufe
   oder Netzwerkzugriffe zu benötigen. Eine Treffermenge wird nicht vorausgesetzt. Die Zuordnung beruht auf den
   Eigentumsmerkmalen und der stabilen Kennung. Vorhandene Port- und Connector-Verträge, öffentliche Signaturen und
-  die Signatur-Baseline bleiben unverändert. Die nach f) geschuldeten erneuten Lesungen zur sicheren Wiederaufnahme
-  bleiben Teil des Abgleichs.
+  die Signatur-Baseline bleiben unverändert, außer für den bestätigten Entzug nach j). Die nach f) geschuldeten erneuten
+  Lesungen zur sicheren Wiederaufnahme bleiben Teil des Abgleichs.
 - c) Ein eindeutig zugeordneter Treffer mit eigenen Eigentumsmerkmalen und passender stabiler Kennung ist bestätigt,
   soweit die Zuordnungsreihenfolge nach a) und die Bedarfsregel nach e) es ergeben. Bei einem eindeutig
   identifizierten Treffer mit fehlenden eigenen Zielmerkmalen trägt der nachgewiesene lokale Eigentumsbeleg des
@@ -1697,8 +1697,8 @@ Der BLF-Kern bleibt ohne Provisionierung nutzbar.
 - **Negative (Portgrenze und Kundenlogik):** Gegeben: Der bestehende öffentliche Port- und Connector-Vertrag und
   die bestehenden Vertrags- und Signaturprüfungen. Wenn: die Klassifikation bereitgestellt und ihre
   Schnittstellengrenze geprüft wird. Dann: bestehen die vorhandenen Vertrags- und Signaturprüfungen sowie die
-  Qualitätsprüfungen ohne Änderung der vorhandenen Port-Verträge, zugehörigen Vertragsprüfungen und
-  Signatur-Baseline. Ausführbarer Kundencode wird gemäß
+  Qualitätsprüfungen ohne Änderung der vorhandenen Port-Verträge, zugehörigen Vertragsprüfungen und Signatur-Baseline,
+  außer für den bestätigten Entzug nach j). Ausführbarer Kundencode wird gemäß
   [LH-QA-01](#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) abgewiesen, und keine ausführbare
   Korrelations- oder Hook-Schnittstelle wird bereitgestellt.
 
@@ -8484,3 +8484,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.124.0 | 2026-12-23 | Löschumfang bei Ressourcen einer Fachdomäne ohne IAM: Diente eine Ressource allein dem gelöschten Objekt, bleibt ihr ausstehender Entzug ausführbar, auch einer, der auf eine Freigabe wartet; ihre Kennung und die dafür nötigen Angaben bleiben, bis er verifiziert oder durch eine berechtigte Entscheidung verworfen und kein Aufruf mehr ungeklärt ist, und der offene Vorgang wird gemeldet; für die IAM-Provisionierung unverändert (LH-FA-02 mit „Boundary (Löschumfang)“, ergänzt, und „Boundary (Löschumfang, Ressource einer Fachdomäne)“, neu) | — |
 | 0.125.0 | 2026-12-23 | Umfang ändert sich zwischen Prüfung und Schreibaufruf: Kann ein Connector das nicht ausschließen, gibt er es an, und an den in der Zielbindung so genannten und freigegebenen Arten von Ressourcen werden allein Entzüge ausgeführt, nach erneuter Prüfung unmittelbar vor jedem Schreibaufruf; ein danach gelesener fremder Bereich wird gemeldet (LH-FA-62 i) mit „Negative (Capability)“, ergänzt, und „Boundary (Umfang ändert sich vor dem Schreiben)“, neu) | — |
 | 0.126.0 | 2026-12-23 | Entzug bei verlorener Kennung: Fehlt einem verwalteten Objekt der bei der Anlage geschriebene Wert, der allein seine Kennung trägt, oder weicht er ab, kann eine berechtigte Person einen freigegebenen Entzug für genau den gelesenen Stand bestätigen; das Objekt bleibt mehrdeutig, Löschen verlangt außerdem die Löschfreigabe durch eine andere Person, für die IAM-Provisionierung gilt es nicht (LH-FA-63 j) und „Boundary (bestätigter Entzug bei verlorener Kennung)“, neu; LH-FA-63 c), h), „Negative (mehrdeutig)“, „Negative (aktuelle Schutzfakten)“, „Negative (nicht lesbar und nicht klassifizierbar)“, „Negative (unbestimmbare Markersemantik)“ und „Out-of-Scope“ sowie LH-FA-62 f), i) und „Negative (Verwaltungsgrenze)“, ergänzt) | — |
+| 0.127.0 | 2026-12-23 | Klarstellung zum bestätigten Entzug bei verlorener Kennung: Auch die Aussagen, dass vorhandene Port- und Connector-Verträge und die Signatur-Baseline unverändert bleiben, nehmen ihn aus, wie schon „Out-of-Scope“ (LH-FA-63 b) und „Negative (Portgrenze und Kundenlogik)“, ergänzt) | — |
