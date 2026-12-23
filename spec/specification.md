@@ -18304,6 +18304,9 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
    - `RECONCILING → DISCARDED`: Der Auftrag ist überholt, und das Lesen des Istzustands ist abgeschlossen, auch wenn der
      Ausgang danach unbekannt bleibt; den offenen Aufruf führt die Schreibsperre weiter (SPEC-225 Nr. 3 b) (3)); es
      folgt kein erneutes `apply`.
+   - `PENDING`, `RETRYABLE`, `HELD` oder `QUARANTINED → DISCARDED`, außer für `iam`: Der Auftrag endet mit
+     `ORDER_SUPERSEDED`, wo SPEC-675, SPEC-677 oder SPEC-679 es sagt, ohne manuelle Entscheidung und ohne weiteren
+     schreibenden Aufruf. Für `IN_PROGRESS` und `RECONCILING` gilt SPEC-677 Nr. 1 e).
    - `PENDING`, `IN_PROGRESS`, `RETRYABLE`, `RECONCILING`, `QUARANTINED` oder `HELD → DISCARDED`: Das Quellobjekt des
      Auftrags wird gelöscht; er wird in der Transaktion der Löschung verworfen (SPEC-125 e)), ohne manuelle Entscheidung
      und ohne weiteren schreibenden Aufruf.
@@ -35405,3 +35408,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Klargestellt: In `PENDING`, `IN_PROGRESS` und `RECONCILING` stammen die Angaben offener Aufträge vom letzten Ausgang; die Zähler gelten seit der letzten Wiederaufnahme aus `QUARANTINED`. Zähler der fünf Aufträge in `PRV-CT-70` je Auftrag festgelegt (SPEC-675 Nr. 5, SPEC-682 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Klargestellt, ohne geändertes Verhalten: Beim Übergang `HELD → PENDING` sind `attempts` und `readRetries` allein für `iam` 0; sonst bleiben beide (SPEC-119 Nr. 3) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Aufträge einer Übernahme, außer für `iam`: Eine Übernahme hat eine Absicht und je Art einen Auftrag, die zusammen entstehen. `ADOPTED` folgt erst, wenn alle verifiziert sind; ist einer verworfen, sendet keiner mehr, Ausgeführtes bleibt, ein vorher fremdes Objekt gilt weiter als fremd, und das Ende wird mit `transition = ADOPTION_INCOMPLETE` oder `ADOPTION_ABANDONED` erfasst. Andere offene Aufträge sind mit der Aufnahme überholt, kein geschuldeter Entzug geht dabei verloren. Unter der Erweiterungssperre umfasst die Übernahme allein Entzüge und Marker. Fälle `PRV-CT-177` und `PRV-CT-178`; `PRV-CT-58` und `PRV-CT-182` angeglichen (SPEC-675 Nr. 5 c) und d), SPEC-676 Nr. 3 b), SPEC-677 Nr. 1 und Nr. 2 a) und e), SPEC-679 Nr. 2 und Nr. 3, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)) |
+| 2026-12-23 | Klargestellt: Die Übergangsliste nennt auch das Ende mit `ORDER_SUPERSEDED` ohne manuelle Entscheidung, das andere Festlegungen außer für `iam` schon vorsehen (SPEC-119 Nr. 3) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
