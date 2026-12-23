@@ -20,8 +20,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
-**Berührte Spec-Stellen:** SPEC-235 · SPEC-236 · SPEC-237 · SPEC-240 · SPEC-241 · SPEC-253 · SPEC-386 · SPEC-388 ·
-SPEC-440 · SPEC-443 — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** SPEC-235 · SPEC-236 · SPEC-237 · SPEC-240 · SPEC-241 · SPEC-253 · SPEC-256 · SPEC-386 ·
+SPEC-388 · SPEC-440 · SPEC-443 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (Implementer), Zweig slice-317.
 
@@ -209,7 +209,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-236` Nr. 8 vor a): `TransactionFailed` ist kein Ausfall | O16 |
 | `SPEC-236` Nr. 8 j) Satz 5 bis 9: binden nach der Siegelzeile, gebundener Stand, `CONFLICT`, engere Wiederholung, gemeinsamer Commit | O5, O8, O14, L3, L5 |
 | `SPEC-236` Nr. 1: getrennter Datenbankzugang des Tresors, auch nach dem Nachtrag | L8 |
-| `SPEC-256` Nr. 7: Text für den Betreiber, zulässige Bezeichner, verschiedene Rollen; für den Nachtrag ebenso | L9 |
+| `SPEC-256` Nr. 7, Text der Anlage: zulässige Bezeichner, verschiedene Rollen, Quellschema außerhalb des Tresors, sonst kein Text | bestehende Fälle der Einrichtung bleiben grün; derselbe Text der Funktion L9 |
+| `SPEC-256` Nr. 7, letzter Satz (tragende Stelle des Nachtrags): „gilt dasselbe ohne das Quellschema“ | L9 |
+| ebenda: wiederholbar; ändert weder Einträge noch die Rechte an den Tabellen | L8 |
 | `SPEC-237` Nr. 1 und 3: Normalisierung, Form | O6, O1 |
 | `SPEC-237` Nr. 4: Wiederverwendung, Anlage mit allen Suchschlüsseln, eine Wiederholung | O3, O14, L4; Kollision des Tokens am Objektport: Fall in `PseudonymWriteFormsTest` |
 | `SPEC-240` Nr. 1: Freigabe je Version, Reihenfolge, Formen | L2 |
@@ -244,12 +246,12 @@ Tokens löst der Objektport im selben Durchlauf mit einem neuen Token; als Konfl
 
 **Nachtrag am bestehenden Tresor** (F-2 aus dem Review zu slice-638): Der Weg folgt der Einrichtung. Der Adapter gibt
 dem Betreiber einen SQL-Text (`PostgresVaultSetup`, neue Funktion neben `sql`), der Betreiber führt ihn bei
-angehaltener Anwendung mit seiner DDL-Rolle aus. Der Text ist eine Transaktion: Er prüft beide Rollen wie die
-Einrichtung, legt
-`get_entry_for_update` als Eigentümerrolle an oder ersetzt sie, entzieht `PUBLIC` das Ausführungsrecht und gibt es
+angehaltener Anwendung mit seiner DDL-Rolle aus. Tragende Stelle ist `SPEC-256` Nr. 7, letzter Satz. Der Text ist eine
+Transaktion: Er prüft beide Rollen wie die
+Einrichtung, legt `get_entry_for_update` als Eigentümerrolle an oder ersetzt sie, entzieht `PUBLIC` das Ausführungsrecht
+und gibt es
 allein der Laufzeitrolle. Einträge, Tabellen und übrige Funktionen bleiben unberührt. Ein `make`-Target, ein Plan oder
-eine
-Versionsnummer des Tresors entsteht nicht: Es gibt kein Release, und der Aufruf ist wiederholbar.
+eine Versionsnummer des Tresors entsteht nicht: Es gibt kein Release, und der Aufruf ist wiederholbar.
 
 **Größe:** etwa 9 Dateien im Hauptcode, 16 in den Tests, 28 Zellen.
 
