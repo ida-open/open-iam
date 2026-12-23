@@ -267,6 +267,10 @@ Fälle zu Vermerken und Löschprotokoll trägt
 |---|---|---|---|
 | E-1 | `make test`: Mandanten A und B in `DELETION_PENDING` mit je einem ausstehenden Eintrag, allein A mit `erasureStartedAt`; Versand für beide | A: kein `append`, der Eintrag bleibt ausstehend. B: genau ein `append`, der Eintrag ist ausgebucht | Prüfung auf `erasureStartedAt` im Versand entfernt |
 | E-2 | `make test`: Der Löschlauf will beginnen, während `append` noch läuft | `erasureStartedAt` wird erst gesetzt, wenn der Eintrag bestätigt und ausgebucht ist | Versand liest den Mandantensatz ohne geteilte Sperre |
+| E-3 | `make e2e-embedded`, `E2E-067` (b), Teil zu `applyRestrictionLog`, mit dem Testmodul aus [slice-661](slice-661-eigene-datensaetze-externer-module.md): Der Teilnehmer des Moduls schreibt beim Anwenden, je Mandant in `ACTIVE`, `SUSPENDED` und `DELETION_PENDING` (`SPEC-446` Nr. 7 a)) | Gelingt mit Audit; nach `CANCEL_DELETION` gilt die Einschränkung. Aufruf von einem anderen Thread und für einen anderen Mandanten: `NOT_INITIALIZED` | Während des Schritts gelingt jeder Aufruf; `execute` weist den gesperrten Mandanten ab; Ausnahme allein in `SUSPENDED` |
+
+E-3 setzt [slice-661](slice-661-eigene-datensaetze-externer-module.md) in `done/` voraus; liegt er beim Start noch nicht
+dort, trägt der spätere der beiden die Zelle.
 
 **Zustandsraum (die Matrix mit Fällen steht vor dem ersten Code-Commit hier):**
 

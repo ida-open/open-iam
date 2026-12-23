@@ -53,9 +53,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Lesesichten:** `resource`, `binding`, `bindings` und `bindingResources` mit `READ` in `blf-provisioning-api` und
       `blf-provisioning`; die Zellen zu `PRV-CT-69` und `PRV-CT-70` und zu
-      [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot.
-- [ ] **Bericht:** `InitializationReport.bindingFindings`; die Zellen zu `PRV-CT-71` und zu den Bestandsfällen sind
-      grün, ihre Mutationen rot.
+      [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sowie zu `PRV-CT-109`
+      sind grün, ihre Mutationen rot.
+- [ ] **Bericht:** `InitializationReport.bindingFindings`; die Zellen zu `PRV-CT-71` und zu den Bestandsfällen sowie zu
+      `PRV-CT-105`, `PRV-CT-113` und `PRV-CT-132` sind grün, ihre Mutationen rot.
 - [ ] **Fehlender Connector:** Start und Aufträge nach
       [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md); die Zellen zu `PRV-CT-72` und
       `PRV-CT-73` sind grün, ihre Mutationen rot.
@@ -168,6 +169,18 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Lebende Schutzmaßnahme | B, `PRV-CT-102` | Entzug `VERIFIED`, sonst keine Abweichung: `inSync` ist wahr | Inhalt bleibt nach `VERIFIED` zu entfernen |
 | Keine Namen | B, `PRV-CT-100` | Namen von Mitgliedern und Feldwerte stehen in keiner Lesesicht | Sicht nennt abweichende Mitglieder |
 
+**Bau-Zellen zu vorgelegter Fassung und fehlendem Nachweis** (`SPEC-675` Nr. 5 f), `SPEC-428` Nr. 1;
+[ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md),
+[ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md),
+[ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Vorgelegte Fassung | B, `PRV-CT-109` | `proposed` zeigt die Vorlage mit eigener `version`, die geltende bleibt daneben; ohne Vorlage leer | Sicht zeigt die vorgelegte als geltende |
+| Fehlender Nachweis der Konfiguration | B, `PRV-CT-105` | `findings` und Bericht der Instanz ohne Nachweis nennen `CAPABILITY_MISSING`, ebenso nach Restore auf einen früheren Wert | `findings` übergeht den Nachweis |
+| Fehlende Angabe `lateEffectBound` | I, `PRV-CT-132` | Der Bericht nennt die Bindung von `iam` mit `ACTIVE` und `CAPABILITY_MISSING` | Bericht nennt allein gesperrte Bindungen |
+| Fehlender Nachweis der vorherigen Fassung | I, `PRV-CT-113` | Der Bericht nennt den Befund | Befund fehlt |
+
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
@@ -176,6 +189,7 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Kennung | eigene · eigener Mandant, andere Fachdomäne · anderer Mandant · unbekannt |
 | Umsetzung des Connectors | freigegebene · fehlt, je außer `iam` und für `iam` |
 | Zustand der Bindung | `PROPOSED` · `ACTIVE` · `BLOCKED`, je mit keinem, einem und zwei Sperrgründen |
+| Fassung und Nachweis | ohne · mit vorgelegter Fassung; Nachweis vorhanden · fehlt, je für Konfiguration, `lateEffectBound` und vorherige Fassung |
 | Initialisierung | erste · erneute; mit Restore-Angabe · ohne |
 | Sollzustand der Ressource | vollständig gelesen · Abweichung gemeldet · zurückgeführt · lebende Schutzmaßnahme |
 

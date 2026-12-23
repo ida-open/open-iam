@@ -53,7 +53,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       und `PTC-CT-11` läuft.
 - [ ] **Zurückhalten je Bindung:** `holdExtensions`, `releaseExtensions`, `confirmEnvironment` und Höchstalter nach
       [ADR-0172](../../adr/0172-erweiterungen-je-zielbindung-zurueckhalten.md); die Zellen zu `PRV-CT-94` bis
-      `PRV-CT-97` sind grün, ihre Mutationen rot.
+      `PRV-CT-97` und zu `PRV-CT-109` sind grün, ihre Mutationen rot.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -142,7 +142,7 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Nur Erweiterungen | B, `PRV-CT-94` | `ADD_MEMBER` ist `HELD` ohne Schreibaufruf; `REMOVE_MEMBER` und ein neutraler Auftrag werden `VERIFIED`; eine zweite Bindung arbeitet ganz | Entzug bzw. neutraler Auftrag wartet; Sperre gilt der ganzen Fachdomäne |
 | Prüfung je Aufruf | B, `PRV-CT-94` | Sperre zwischen zwei Aufrufen: Der zweite beginnt nicht, `results` bleiben. `holdExtensions`, während die Transaktion, die einen Aufruf freigibt, noch offen ist: Es antwortet erst nach deren Ende, und danach wird kein erweiternder Aufruf freigegeben | Nur beim Übernehmen geprüft; ohne `FOR SHARE` |
 | Kein Sperrgrund | B, `PRV-CT-94` | Bindung bleibt `ACTIVE` mit gleicher `version` | Bindung wird `BLOCKED`; `version` steigt |
-| Unbekannter Ausgang | B, `PRV-CT-94` | Schreibsperre bleibt, `HELD` erst nach der Klärung | `HELD` vor der Klärung |
+| Unbekannter Ausgang | B, `PRV-CT-94` | Erweiternder Auftrag: Schreibsperre bleibt, `HELD` erst nach der Klärung (`SPEC-677` Nr. 3 c)) | `HELD` vor der Klärung |
 | Entzug überholt | B, `PRV-CT-94` | Neue Sollversion mit Entzug läuft, der alte Auftrag endet `DISCARDED` | Alter Auftrag in `HELD` hält den Entzug auf |
 | Gemischter Auftrag | B, `PRV-CT-94` | Mit `RestoreHold` werden die Entzüge gesendet, danach ist der Auftrag `HELD` | Ganzer Auftrag `HELD` |
 | Lesesicht | B, `PRV-CT-94` | `holds` nennt `BINDING_HOLD`, `causes` nennt `ENV_CHANGED`, `code` des Auftrags ist leer | Ursache als Auftragscode; Ursache fehlt in der Sicht |
@@ -161,6 +161,8 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Reine Erneuerung | B, `PRV-CT-96` | Kein Audit-Ereignis | Ereignis je Bestätigung |
 | Restore | B, `PRV-CT-97` | Die Bestätigung der Sicherung gilt nicht, die gesetzte Sperre besteht fort | Bestätigung der Sicherung gilt; Restore löscht die gesetzte Sperre |
 | Neue Freigabe | B, `PRV-CT-97` | Die Bestätigung ist gelöscht, die gesetzte Sperre bleibt | `approveBinding` behält die Bestätigung; `approveBinding` löscht die Sperre |
+| Freigabe einer Fassung | B, `PRV-CT-109` | Nach der Freigabe eines weiteren Teils sind `causes` gleich und `confirmedAt` gelöscht | Freigabe löscht `causes`; `confirmedAt` bleibt |
+| Allein geändertes Höchstalter | B, `PRV-CT-109` | Eine Vorlage allein mit anderem `confirmationMaxAge` folgt denselben Regeln: geltende Fassung bis zur Freigabe, zweite Person, neue `version` | Höchstalter gilt schon mit der Vorlage |
 
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 1 f) und g), Nr. 4 und Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):

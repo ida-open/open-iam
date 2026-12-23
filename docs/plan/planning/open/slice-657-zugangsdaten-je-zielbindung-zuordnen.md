@@ -55,7 +55,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Zuordnung:** `DOMAIN_TARGET` in der Übergabe des Betreibers mit Prüfung, Belegung über Mandanten, Audit und
       Zugangskennung; die Zellen zu `PRV-CT-83` und `PRV-CT-85` sind grün, ihre Mutationen rot.
 - [ ] **Ausführung:** Prüfung der Zuordnung vor jedem Zugriff, Verhalten nach Kontowechsel, Restore und Neustart; die
-      Zellen zu `PRV-CT-84`, `PRV-CT-86`, `PRV-CT-87` und `PRV-CT-102` sind grün, ihre Mutationen rot. Sie lösen G-1 bis
+      Zellen zu `PRV-CT-84`, `PRV-CT-86`, `PRV-CT-87`, `PRV-CT-102` und der `accessId` aus `PRV-CT-105` und
+      `PRV-CT-109` sind grün, ihre Mutationen rot. Sie lösen G-1 bis
       G-3 aus [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und U-1 aus
       [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) ab: Testquelle und Beispiel entfallen,
       die Vertragsfälle nutzen die Zuordnung.
@@ -109,7 +110,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Prüfung der Zuordnung, Zugangskennung im Aufrufkontext |
 | Betreiberanleitung der Release-Dokumentation | update | Zuordnung der Zugangsdaten je Zielbindung, Wechsel der Referenz, rein lesende Zugangsdaten der Fachdomäne außerhalb der Bibliothek ([ADR-0170](../../adr/0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md)) |
 | Connector-Vertrag des Testkits und seine Läufe | update | `PTC-CT-09`, `PTC-CT-10` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-83` bis `PRV-CT-87`, Teilfall des Zugangswechsels aus `PRV-CT-102` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-83` bis `PRV-CT-87`, Teilfall des Zugangswechsels aus `PRV-CT-102`, `accessId` aus `PRV-CT-105` und `PRV-CT-109` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -136,8 +137,10 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 | Wechsel ohne Freigabe | B, `PRV-CT-85` | Bindung bleibt `ACTIVE` mit gleicher `version`; der offene Entzug läuft mit der neuen Referenz; genau ein `OPERATOR_BINDING_CHANGE` mit `bindingId` | Bindung wird `PROPOSED` oder `BLOCKED`; Ereignis fehlt |
 | Zugangskennung | B, `PRV-CT-85` | Neu bei neuer Referenz, gleich bei neuem Wert, dieselbe bei Rückkehr, je Fachdomäne verschieden | Aus der Referenz berechnet; bei Rückkehr neu; über Fachdomänen gleich; neuer Wert ergibt neue Kennung |
 | Wechsel zwischen zwei Aufrufen | B, `PRV-CT-85` | Kein weiterer Aufruf mit der alten Session, danach Vorab-Abgleich und `VERIFIED` | Zugangskennung je Aufruf nicht geprüft |
+| Neue Fassung lässt den Zugang | B, `PRV-CT-105`, `PRV-CT-109` | Nach der Freigabe einer Fassung mit anderem Teil oder anderem Prüfwert ist `accessId` gleich, und jede neue Session trägt dieselbe Zuordnung | Freigabe vergibt eine neue Zugangskennung |
 | Nichts offengelegt | B, `PRV-CT-85` | Weder Referenz noch Wert noch Hash in Lesesicht, Audit, Fehler, Log, Trace und Metrik | Referenz im Audit oder in der Lesesicht |
-| Unbekannter Ausgang | B, `PRV-CT-86` | Ohne Nachweis über beide Konten kein Schreibaufruf, für die Schutzmaßnahme `PROTECTIVE_MEASURE_BLOCKED`; mit Nachweis oder nach Rückkehr läuft der Entzug | Zugangskennung nicht im Aufrufkontext |
+| Unbekannter Ausgang ohne Beleg | B, `PRV-CT-86` | Connector ohne bestandenen Fall `PTC-CT-15`: Ohne Nachweis über beide Konten kein Schreibaufruf, für die Schutzmaßnahme `PROTECTIVE_MEASURE_BLOCKED`; mit Nachweis oder nach Rückkehr läuft der Entzug | Zugangskennung nicht im Aufrufkontext |
+| Unbekannter Ausgang mit Beleg | B, `PRV-CT-86`, eigener Lauf | Connector mit bestandenem Fall `PTC-CT-15`: Der Entzug wird unter B sofort gesendet; eine Erweiterung wartet | Entzug wartet trotz Beleg auf den Nachweis über beide Konten; Erweiterung läuft mit |
 | Abwesenheit unter neuem Zugang | B, `PRV-CT-86` | `ABSENT` unter B erfüllt keinen Entzug und führt zu keiner Anlage, auch beim zweiten Mal; nach einem `FOUND` unter B zählt ein späteres | `ABSENT` unter neuem Zugang zählt; ein früheres `ABSENT` gilt als vorgefunden |
 | Nie gelesene Anlage | B, `PRV-CT-86` | Nach `APPLIED` ohne Lesen ist ein Entzug bei `ABSENT` nicht erfüllt; eine übernommene, nie beschriebene Ressource wird nicht angelegt | Ein Schreibaufruf genügt auch für einen Entzug; Bedingung gilt ohne jeden Schreibaufruf als erfüllt |
 | Kein dauerhafter Stillstand | B, `PRV-CT-86` | Eine Anlage mit Timeout ohne Wirkung wird unter demselben Zugang fortgesetzt, ebenso eine in `APPLIED`, die nie gelesen wurde und im Ziel fehlt, bei weiter verlangter Anwesenheit; eine unter A abgebrochene, deren Ausgang unter A als nicht gewirkt geklärt ist, legt ihr Auftrag unter B an; verifiziert Gelöschtes ist unter B neu anlegbar | Schreibaufruf genügt auch für die Anlage nicht; Ausnahme fehlt, je für verifiziert gelöscht und für geklärte Anlage |
@@ -162,7 +165,7 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 |---|---|
 | Zuordnung der Zugangsdaten | noch nicht übergeben · fehlt · passt nicht · passt; seit dem letzten Aufruf unverändert · gewechselt · zurückgekehrt |
 | Referenz | im Mandanten einmal · mehrfach · in einem anderen Mandanten, je als `DOMAIN_TARGET`, `TARGET` und Quelle |
-| Ausgang des letzten Aufrufs unter dem früheren Zugang | bestätigt und gelesen · nur bestätigt · unbekannt |
+| Ausgang des letzten Aufrufs unter dem früheren Zugang | bestätigt und gelesen · nur bestätigt · unbekannt, je mit und ohne bestandenen Fall `PTC-CT-15` |
 | Lesen unter dem neuen Zugang | `FOUND` · `ABSENT` · Inhalt fehlt im Ergebnis |
 | Instanzen | eine · zwei, eine ohne Übergabe |
 
