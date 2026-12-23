@@ -596,8 +596,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Vermerke aus slice-627.
   - Tresorlesung mit Sperre: slice-582 →
     [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-280.
-    slice-317 → [slice-650](in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633.
-  - Validierungen am Prozessbefehl: slice-302, slice-617 und slice-650 →
+    slice-317 → [slice-650](in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und
+    slice-651; diese beiden laufen nicht nebeneinander.
+  - Validierungen am Prozessbefehl: slice-302, slice-617, slice-650 und slice-651 →
     [slice-696](open/slice-696-validierungen-am-prozessbefehl-auswerten.md) → slice-636. Er läuft nicht neben slice-633
     oder slice-641.
   - Weiterlaufen nach einem Scheitern
