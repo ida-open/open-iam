@@ -168,6 +168,9 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | Nur Erweiterungen | B, `PRV-CT-94` | `ADD_MEMBER` ist `HELD` ohne Schreibaufruf; `REMOVE_MEMBER` und ein neutraler Auftrag werden `VERIFIED`; eine zweite Bindung arbeitet ganz | Entzug bzw. neutraler Auftrag wartet; Sperre gilt der ganzen Fachdomäne |
+| Erweiternde Anlage | B, `PRV-CT-94` | Klasse mit `presenceGrants = false`, je eigener Lauf unter `holdExtensions` und unter der Restore-Sperre, je mit einem Wert eines Felds mit `grants`, auch dem ersten aus `narrowToWide`, und mit einem Mitglied bei `membersGrant`: Es entsteht ein einziger Auftrag, `EXTENDING` in `HELD`, ohne Aufruf. Nach dem Ende genau ein `CREATE` mit allen Feldern und Mitgliedern | Art allein aus `presenceGrants`; Mitglieder zählen nicht; `narrowToWide` macht die Anlage einschränkend oder neutral; eine Anlage ohne den Wert geht sofort hinaus |
+| Neutrale Anlage | B, `PRV-CT-94` | Dieselbe Klasse ohne einen solchen Wert und ohne Mitglied: Der Auftrag ist `NEUTRAL` und wird unter der Sperre `VERIFIED` | Jede Anlage gilt als erweiternd |
+| Aktivieren nach deaktivierter Anlage | B, `PRV-CT-94` | Das Ziel legt deaktiviert an, die Sperre entsteht zwischen `CREATE` und `ENABLE`: Das `ENABLE` des erweiternden Auftrags wartet in `HELD` | Art des `ENABLE` allein aus `presenceGrants` |
 | Prüfung je Aufruf | B, `PRV-CT-94` | Sperre zwischen zwei Aufrufen: Der zweite beginnt nicht, `results` bleiben. `holdExtensions`, während die Transaktion, die einen Aufruf freigibt, noch offen ist: Es antwortet erst nach deren Ende, und danach wird kein erweiternder Aufruf freigegeben | Nur beim Übernehmen geprüft; ohne `FOR SHARE` |
 | Kein Sperrgrund | B, `PRV-CT-94` | Bindung bleibt `ACTIVE` mit gleicher `version` | Bindung wird `BLOCKED`; `version` steigt |
 | Unbekannter Ausgang | B, `PRV-CT-94` | Erweiternder Auftrag: Schreibsperre bleibt, `HELD` erst nach der Klärung (`SPEC-677` Nr. 3 c)) | `HELD` vor der Klärung |
@@ -232,6 +235,7 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 |---|---|
 | Wirkung des Entfernens | einschränkend · erweiternd als Ganzes (`absenceGrants`) · erweiternd beim letzten Eintrag (`LAST`) · bei jedem (`ALWAYS`) |
 | Klasse | mit Nachweis für `partsGuarded` · in `unguardedClasses` |
+| Anlage bei `presenceGrants = false` | mit Wert eines Felds mit `grants` · mit Mitglied bei `membersGrant` · ohne beides; Ziel legt aktiv · deaktiviert an |
 | Gründe des Zurückhaltens | keiner · Restore-Sperre · gesetzte Sperre mit einer · mit mehreren Ursachen · Bestätigung fällig; einzeln und zusammen |
 | Auftrag | allein einschränkend · allein erweiternd · neutral · gemischt mit `RestoreHold` |
 | Vollständigkeitsbeleg | vorhanden · fehlt · entfällt vor dem Schreibaufruf |
