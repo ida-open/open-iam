@@ -194,7 +194,7 @@ vergessen wird.
 | [slice-634](open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) | Quelle der Gleichheitsformen beim Start verlangen, Aufruf von `keys` abweisen | SPEC-388, SPEC-235, SPEC-082 |
 | [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | Pseudonymisierte Werte im Prozessschritt vergleichen | SPEC-238, SPEC-401, SPEC-457 |
 | [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
-| [slice-617](open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) | Wirkung einer Eigenschreibung auf O beim Festschreiben im Beleg festhalten | SPEC-401, SPEC-441 |
+| [slice-617](open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) | Ergebnis eigener Schreibungen auf O an der Instanz festhalten | SPEC-124, SPEC-401, SPEC-457 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -562,9 +562,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt slice-317,
     slice-302, slice-635 und slice-280. slice-280 startet nach slice-630.
     slice-317 und slice-316 sind keine Vorgänger; an `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht.
-  - Beleg einer Eigenschreibung: slice-566 →
-    [slice-617](open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md), nach Annahme
-    der ADR zu dieser Angabe.
+  - Ergebnis eigener Schreibungen auf O: slice-566 →
+    [slice-617](open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
+    vor dem Start zu teilen.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-448 und slice-571 →
     slice-446.
   - Regelwirkungen, Prozessausdrücke, Runtime, Engine-Grenzen und Worker:

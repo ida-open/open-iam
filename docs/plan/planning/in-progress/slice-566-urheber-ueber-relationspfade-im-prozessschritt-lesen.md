@@ -90,6 +90,11 @@ Instanz. `CREATE_OBJECT` hat kein Zielobjekt und trägt die Urheber der Wirkung.
 - Keine Prüfung der Funktionstrennung und keine Urheber der Zuweisungslagen, die sie liest (`SPEC-402` Nr. 7 f),
   Fall W-5 in `SEC-53`): Kein Handler prüft sie, ohne sie gibt es keine Lesung. Beides baut
   [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md).
+- Kein Eintrag `originalState` nach `SPEC-401` Nr. 4 a) (1) bis (5) samt den Fällen dazu in Nr. 4 h), kein gemeinsamer
+  Lesestand von O und N (`SPEC-457` Nr. 5 a)) und nicht die Fälle `SEC-53` (n) bis (p): Sie kamen mit
+  [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
+  und dem Lastenheft 0.118.0 nach dem Bau hinzu. Alles trägt
+  [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
 
 ## 2. Definition of Done
@@ -99,7 +104,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Lesungen: Jede Lesung eines Schritts bringt die Menge aus dem neuesten Stand ihres Trägers mit, für O und N
+- [x] Lesungen: Jede Lesung eines Schritts bringt die Menge aus dem neuesten Stand ihres Trägers mit, für O und N
       gleich; Regelresultate tragen `results[].causes` nach SPEC-124 einschließlich der fachlichen `$id`-Lesung
       ihres auslösenden Objekts; die Urheber einer Wirkung umfassen die Stände, die der Befehl
       nach `SPEC-402` Nr. 7 f) Einleitung prüft; Ersatz bei fehlendem Träger; `EventTrigger` liest bei
@@ -113,7 +118,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md); die Zuweisungslagen, die die
       Funktionstrennung liest, trägt
       [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md).
-- [ ] Durchstich: Die Fälle `SEC-53` (a) bis (g) (`SPEC-057`) sind belegt, im Durchstich oder als Einheitsfall
+- [x] Durchstich: Die Fälle `SEC-53` (a) bis (g) (`SPEC-057`) sind belegt, im Durchstich oder als Einheitsfall
       (`SPEC-402` Nr. 7 l)), je auf der Stufe aus §3, „Stufe der Fälle“. Im Durchstich liegen darunter das Beispiel
       aus §1, ein Fall mit `RelationChanged.v2` und der nicht gewählte Zweig (D8), je mit erzwungener Reihenfolge.
       Jeder Fall wird rot unter seiner Mutation aus der Fitness Function von
@@ -122,27 +127,27 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       „Prüfung der Funktionstrennung bringt keine Menge“ (W-5; Träger:
       [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md)). Zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
-- [ ] Aus slice-315 übernommen: Die Zellen ND-1 und ND-3 aus §3 sind belegt, jede unter ihrer Mutation rot.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Aus slice-315 übernommen: Die Zellen ND-1 und ND-3 aus §3 sind belegt, jede unter ihrer Mutation rot.
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
-- [ ] Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal
+- [x] Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal
       zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Das ist eine Vorgabe des Operators vom 2026-12-22
       nach dem roten Closure-Lauf von slice-315; die E2E-Läufe an der Closure bleiben geschuldet.
-- [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+- [x] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Diff ändert Durchstich-Tests unter
       `referenzanwendung/`, ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7, und die Closure fährt die E2E-Targets nach
       Nr. 1 dort.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -187,8 +192,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 Die Zeilen zu `RulePackage.kt`, `RuleChecker.kt` und ihren Tests umfassen den vorgezogenen Bauabschnitt;
 `RuleCheckerTest.kt` ändert allein er. Gelesen und unverändert: `RelationExpressionReads.kt`, `RuleStands.kt`,
-`Process.kt`, `ProcessCandidates.kt`, `ProcessWaitingSteps.kt`, `ProzessTest.kt`, `EvaluatorPositionObservationTest.kt`,
-`ProcessCandidateObservationTest.kt`, `ProcessStandwahlTest.kt`, `ProcessWorkerTest.kt`.
+`Process.kt`, `ProcessCandidates.kt`, `ProcessWaitingSteps.kt`, `ProzessTest.kt`,
+`EvaluatorPositionObservationTest.kt`, `ProcessCandidateObservationTest.kt`, `ProcessStandwahlTest.kt`,
+`ProcessWorkerTest.kt`.
 
 ### Matrix der Lesungen und Satztabelle
 
@@ -277,7 +283,8 @@ Teststufe.
 Einheitsfälle für Dc und Dd lässt `SPEC-402` Nr. 7 l) zu. Zwei Wege bestehen im Code: die Anlage einer Relation
 zu einer ausgetretenen oder gelöschten Identität und das Ende ohne Bestätigung durch die archivierte Löschung. Ihre
 Fälle prüfen die Kantenmenge in `MutationParticipantTest` und `ArchivedIdentityDeletionTest`. Austritt und Bestätigen
-haben allein ihren Port; ihre Fälle entstehen mit slice-623, bei der Verantwortung mit slice-462. Der Einheitsfall
+haben allein ihren Port; ihre Fälle entstehen mit slice-623, beim Löschen der Identität mit
+slice-460, bei der Verantwortung mit slice-462. Der Einheitsfall
 belegt die drei Änderungsarten des Schreibers `DormantRelationWriter`, über den nach `SPEC-402` Nr. 7 g) jeder dieser
 Wege schreibt.
 
@@ -555,7 +562,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Urheber über Relationspfade wachsen mit jedem gelesenen Objekt, und die Prüfung auf Vorteile weist mehr ab als
-  nötig (aus slice-061 §6). — **Ausgang:** bei Closure.
+  nötig (aus slice-061 §6). — **Ausgang:** entfallen: Den Umfang der Urheber verlangt `SPEC-402` Nr. 7; die Gegenproben
+  mit einer unbeteiligten Person wirken (D1 bis D8).
 - Der Satz „Antrag“ aus `SPEC-402` Nr. 7 f) hatte keinen Träger, weil `REQUEST_ASSIGNMENT` keinen Handler hat. —
   **Ausgang:** eingetreten und übergeben:
   [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md) trägt Befehl, Prüfungen und
@@ -567,17 +575,21 @@ dasteht.
 - Wirkte eine frühere Eigenschreibung nach einer Fremdänderung auf N und liest derselbe Ausdruck einen Pfad und die
   geänderte Position, nennt der gespeicherte Beleg die Wirkung auf O nicht (`SPEC-441` Nr. 4 f), Zelle H9). Die
   Instanz endet dann mit `PROVENANCE_MISSING`, sobald sie die Position liest. Auch `END_ASSIGNMENT` unterbleibt dann:
-  Die Person behält die Rolle, selbst wenn der Pfad unverändert ist. — **Ausgang:** weiter offen;
-  [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
+  Die Person behält die Rolle, selbst wenn der Pfad unverändert ist. — **Ausgang:** eingetreten und
+  übergeben: [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - Ein Feld ohne Pfad, dessen direkte Lesung sich vor der Eigenschreibung fremd geändert hat, bleibt ungeklärt, wenn ein
   anderes Feld desselben Schritts heute keinen Wert ergibt; der Auswertungsport wertet allein ganze Schritte aus. —
-  **Ausgang:** weiter offen; ebenfalls slice-617.
+  **Ausgang:** eingetreten und übergeben, ebenfalls slice-617.
 - O verliert eine eigene Schreibung, wenn die Instanz auf O und N verschiedene Wege ging, auch wenn der Schritt auf
   beiden gleich wirkt. Das gilt auf `main` schon; mit den hier zugelassenen Relationspfaden wird der Kreis der
-  betroffenen Definitionen größer. — **Ausgang:** weiter offen;
-  [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
+  betroffenen Definitionen größer. — **Ausgang:** eingetreten und
+  übergeben: [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`). —
-  **Ausgang:** bei Closure.
+  **Ausgang:** eingetreten und in diesem Slice behoben: Zwei Mutationen zu D8 blieben zuerst grün, der Fall D5a fehlte
+  (§7).
+- Ein früherer Schritt scheitert, eine Person beseitigt das Hindernis, und ein späterer Schritt wirkt für sie. —
+  **Ausgang:** entfallen: Nach [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) gilt
+  sie dadurch nicht als auslösend (Lastenheft 0.118.0). Die Prüffälle `SEC-53` (n) bis (p) trägt slice-617.
 
 ## 7. Closure-Notiz
 
@@ -611,12 +623,70 @@ reservierten Quell-/Testdateien sowie die 54 tatsächlichen Stempel-/Messdateien
   Verifikations- und Closure-E2E-Pflichten bleiben in diesem Slice vollständig gebunden. Der Zwischenstand
   erfüllt keine Teil-Closure und setzt keines der DoD-Häkchen aus §2.
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Closure, 2026-12-23.**
+
+- **Was hat funktioniert:** Ein Prozessschritt zählt die Urheber jedes Stands, den er über Relationspfade liest, auch
+  im nicht gewählten Zweig und bei gleichem Wert. Wer den gelesenen Stand geändert hat, bekommt über den Prozess keine
+  Rolle; mit einer unbeteiligten Person wirkt derselbe Ablauf.
+- **Was ging anders als geplant:** Das Review fand, dass eine frühere eigene Schreibung mit dem heutigen statt dem
+  damals gelesenen Pfad beurteilt wurde (F-1); das ist behoben. Die Verifikation fand Zusagen ohne Bau (V-1) und
+  fehlende Fälle aus der Fitness Function von
+  [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), zuletzt den Ablauf A-2'
+  (N-1). Der Code war dort richtig; den Fall trägt Zelle D5a (`7352be8c9`), unter der genauen Mutation wird allein er
+  rot. slice-617 nannte seine Trägerschaft zuerst nicht (N-3); der Plan ist nachgezogen.
+- **Berichte:** [Code-Review](../../../reviews/2026-12-22-slice-566-code-review.md) und
+  [Verifikation](../../../reviews/2026-12-23-slice-566-verifikation.md).
+- **Läufe an der Closure**, alle nach dem letzten Merge von `main` (`8531e1827`) in den Zweig:
+
+  | Target | Commit | Exit | Umfang |
+  |---|---|---|---|
+  | `make test` | `75caf6c78` | 0 | |
+  | `make contract-test` | `75caf6c78` | 0 | 597 Fälle |
+  | `make spec-abdeckung` | `75caf6c78` | 0 | 0 Befunde |
+  | `make stempel-check` | `75caf6c78` | 0 | jede Integrationseinheit gültig gestempelt |
+  | `make docs-check-host` | `bc16336f8` | 0 | |
+  | `make e2e-embedded` | `bc16336f8` | 0 | 232 Fälle, keiner übersprungen |
+  | `make keycloak-e2e-embedded` | `bc16336f8` | 0 | 15 Fälle, keiner übersprungen |
+  | `make gates` | `bc16336f8` | 0 | |
+
+  Von `75caf6c78` bis `bc16336f8` ändern sich dieser Plan, die Matrix und Stempel samt Messdatei. Nach `bc16336f8`
+  ändern sich nur Dateien, die nach `SPEC-542` Anm. 10 Nr. 6 keinen Lauf auslösen.
+- **Frühere Läufe**, durch die Tabelle ersetzt:
+
+  | Target | Commit | Exit | Umfang |
+  |---|---|---|---|
+  | `make e2e-embedded`, vor dem Review | `2496617aa` | 0 | |
+  | `make test`, `make contract-test`, `make integration-test`, `make stempel-check`, `make spec-abdeckung` | `a5264d041` | je 0 | |
+  | `make e2e-embedded`, erster Lauf | `ec02933db` | 2 | 24 von 209 Fällen rot |
+  | `make e2e-embedded`, zweiter Lauf | `ec02933db` | 0 | 231 Fälle, keiner übersprungen |
+  | `make keycloak-e2e-embedded`, `make gates` | `ec02933db` | je 0 | |
+
+  `make integration-test` lief an der Closure nicht erneut: Die Stempel sind gültig. Zum roten Lauf las der Implementer
+  bei allen 24 Fällen `No such image` zu d-migrate, keine andere Meldung. Die Meldungen wurden vor dem zweiten Lauf in
+  den Testberichten gelesen; die Berichte sind überschrieben. Wer das Image entfernte, ist nicht bekannt. Danach wurde
+  es neu geholt.
+- **Steering-Loop-Eintrag, geschärfte Regel:** Die Satztabelle bestand, führte aber die Fitness Function von
+  [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) nicht Zeile für Zeile mit
+  ihrer Teststufe. Darum fielen W-2, W-4, W-6 und A-2' erst in der Verifikation auf. Die Satztabelle eines Bau-Slice
+  umfasst jetzt jede dieser Zeilen.
+  liegt in `.claude/agents/planner.md` (Absatz zur Satztabelle) · seit slice-566
+- **Benannte Spec-Lücke (F-3):** `SPEC-402` Nr. 7 e) und `SPEC-457` Nr. 6 d) nannten verschiedene Regelresultate.
+  Es gilt `SPEC-402`; `SPEC-457` ist auf `main` berichtigt (`79da986d6`).
+- **Grenze gegenüber der Spezifikation:** Der Code folgt zu `SPEC-401` Nr. 4 a) der Fassung vor
+  [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md); die neue baut
+  slice-617.
+- **Beobachtungs-Register:**
+  [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-566.md),
+  [DoD sagt Ungebautes zu](../observations/BEO-ALL/dod-sagt-ungebautes-zu/evidence/slice-566.md).
+- **Folge-Slices:**
+  [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md)
+  (`originalState`, gemeinsamer Lesestand, `SEC-53` (n) bis (p); vor dem Start zu teilen),
+  [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md) (Antrag),
+  [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) (Funktionstrennung, W-5).
+- **Startbedingungen, die dieser Slice erfüllt:** Vorgänger für slice-316, slice-614, slice-630, slice-633 und
+  slice-634 sowie für den gemeinsamen Teil von slice-302 und slice-317, sobald er auf `main` liegt.
+- **Risiken aus §6:** Jedes trägt dort seinen Ausgang.
+- **Paarungen:** Die Closure von `wave-004-kern` prüft sie und setzt den Haken.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
