@@ -79,7 +79,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Kein E2E: Keine Datei aus §3 ist Auslöser nach `SPEC-542` Anm. 10 Nr. 7, auch nicht über den Rahmen nach
       `SPEC-513` Anm. 6 Nr. 3. Kommt eine dazu, fährt die Closure alle E2E-Targets auf dem Stand für `main`
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün — offen bis zum Lauf auf `main` nach dem Merge, siehe §7.
+- [x] `make gates` grün — Exit 0 auf `main` nach dem Merge, `f0f90d91d`, siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -252,6 +252,7 @@ Beide Hooks prüfen das mit derselben Funktion.
   | Target | Commit | Exit |
   |---|---|---|
   | `make gates`, ohne Stichprobe; jeder Stempel übernommen | `8898d06d5` | 0 |
+  | `make gates` auf `main` nach dem Merge, ohne Stichprobe | `f0f90d91d` | 0 |
   | Mutationen aus §3, jede rot; die zu T5 | `a2951fc47`; `d39b3b48f` | 1 je Mutation |
   | `make pre-push-probe` nach dem Merge von `main` (`b4cd342a8`) | `cecffa888` | 0 |
   | `make pre-push-probe` bei der Closure, 211 Prüfungen | `17e4778be` | 0 |
@@ -259,8 +260,7 @@ Beide Hooks prüfen das mit derselben Funktion.
 
   Kein E2E ist geschuldet: Der Diff enthält keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 
-  **Ausstehend:** `make gates` auf `main` (§2, §5). Seit `8898d06d5` änderten sich beide Hooks, `doku-weg.sh`, die Probe
-  und `plan-welle.md`. Der Lauf erfolgt nach dem Merge und vor dem Push.
+  Der Lauf auf `main` deckt die Änderungen nach `8898d06d5` ab und lag vor dem Push.
 - **Lerneintrag, neuer Sensor:** Seit slice-082 (2026-12-02) brauchte ein reiner Doku-Stand beim Push kein `make gates`.
   Der Stop-Hook kannte die Regel nicht und verlangte den Lauf weiter; niemand hielt beide Hooks gegeneinander. Jetzt
   steht die Regel einmal in `tools/repo/doku-weg.sh`, und `make pre-push-probe` fährt beide Hooks mit dem Nachweis aus
