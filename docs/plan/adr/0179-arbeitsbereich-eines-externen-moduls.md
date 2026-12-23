@@ -1,6 +1,6 @@
 # ADR-0179: Eigene Datensätze eines externen Moduls über einen Arbeitsbereich
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -128,7 +128,8 @@ vergessener Schritt ließe alte Genehmigungen gelten.
 
 ## Entwurf der Spezifikation
 
-Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Stellen, die der Entwurf nicht nennt,
+sind dabei nachgezogen: `SPEC-061` (Inhalt von `blf-api`), `SPEC-446` Nr. 6 und die Zuordnungen zu den Anforderungen.
 
 **SPEC-446 Nr. 1,** Tabelle, neue letzte Zeile: „Datensätze externer Module · `RecordStore` über `ModuleWorkspace` (Nr.
 7) · das jeweilige Modul“.
@@ -270,6 +271,7 @@ Nr. 3, `SPEC-675` Nr. 5, `SPEC-676` Nr. 1, `SPEC-680`, `SPEC-984`.
   [ADR-0174](0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) und ist dort entfernt.
 - 2026-12-23: Befunde des Reviews eingearbeitet: Abweisung vor `READY`, Zeitpunkt der Restore-Zeile, Fälle zum Audit.
 - 2026-12-23: Befund des Gegenlesens eingearbeitet: Die Ausnahme gilt auch bei beantragter Löschung des Mandanten.
+- 2026-12-23: `Accepted` durch den Operator.
 
 ---
 

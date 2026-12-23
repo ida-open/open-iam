@@ -470,6 +470,7 @@ Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 | `UnapprovedAssignments` | `open-iam-api` | `open-iam-access` | `open-iam-provisioning` |
 | `TargetRemovalParticipant` | `blf-api` | `open-iam-provisioning` | `blf-security` bei der Übernahme der Bindungen |
 | `OperatorDeclarations` | `blf-api` | `blf-security` | `open-iam-provisioning` |
+| `ModuleWorkspace` | `blf-api` | BLF-Kern | externe Fachdomänen, für eigene Datensätze |
 | `AuditRecovery` | `blf-api` | `blf-security` | Initialisierung ([`ARC-103`](#arc-103)) |
 
 ## Hexagonale Struktur — Abbildung von LH-QA-04
