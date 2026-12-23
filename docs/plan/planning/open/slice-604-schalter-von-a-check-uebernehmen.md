@@ -53,7 +53,7 @@ Spezifikation ist mit der ADR schon angepasst.
   [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) (`SPEC-082`, Teil Logik von `ARCH-NEG-12`).
   Dieser Slice prüft Importe und Namen.
 - Keine Zonen für `PseudonymVault`, `PseudonymKeyProvider` und `ProcessStepPort` —
-  [slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md).
+  [slice-078](../done/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md).
 - Kein `build_edges`, `cycles`, `strict`, `implements` und `strings: ignore` —
   [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 3 lässt sie mit Trigger aus.
 - Keine Neubewertung von `THR-031` — sie macht der Security Owner nach der Umsetzung; §7 nennt ihm die Belege.
@@ -141,9 +141,10 @@ kein Slice in `in-progress/` nennt in §3 `.a-check.yml`, `tools/repo/architectu
 `.harness/skills/reviewer.md` als Datei, die er ändert.
 
 **Bindung nach außen:**
-[slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) ändert
-dieselben Dateien; beide laufen nacheinander. Wer später nach `main` geht, nimmt die nächsten freien Nummern der
-Beispiele und prüft die Befunde aller Beispiele neu, weil `qualified_names` auch fremde Beispiele treffen kann.
+[slice-078](../done/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md)
+änderte dieselben Dateien und ist abgeschlossen (2026-12-23). Es vergab die Beispielnummern 42 und 43; dieser Slice
+nimmt die nächsten freien und prüft die Befunde aller Beispiele neu, weil `qualified_names` auch fremde Beispiele
+treffen kann.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
