@@ -45,7 +45,7 @@ zuordnet, und schreibt alle Arten in einem Zug.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Spalten und keine Form der Felder —
-  [slice-640](../next/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md).
+  [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md).
 - Keine Auswertung der Felder —
   [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md).
 - Kein Nachtrag für Instanzen, die ohne die Felder begannen: `SPEC-124` ergänzt sie nicht.
@@ -122,7 +122,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-124`: im selben Commit; niemand ergänzt die Felder | R3 |
 | `SPEC-124`: fehlt eines, gilt der Beleg nicht; `blockWaits` | Ausnahme: [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B5, T2 |
 | `SPEC-386` Nr. 9 a) (1): Form der Stelle | R2 |
-| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function | Ausnahme: Keine Zeile prüft das Schreiben allein; Speicherung [slice-640](../next/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) S7, Wirkung nach der Tabelle in §1 von [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function | Ausnahme: Keine Zeile prüft das Schreiben allein; Speicherung [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) S7, Wirkung nach der Tabelle in §1 von [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | DoD Anlage / Schreibung | R1, R3 / R2 bis R4 |
 
 ## 4. Trigger
@@ -133,7 +133,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet;
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegt in `done/`, damit auch
 [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) und
-[slice-640](../next/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md), und kein Slice in `in-progress/` nennt
+[slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md), und kein Slice in `in-progress/` nennt
 in §3 `ObjectProcessObjectCommands.kt` oder `ProcessKernel.kt`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
