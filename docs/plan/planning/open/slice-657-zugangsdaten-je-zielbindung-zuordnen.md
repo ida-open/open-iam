@@ -28,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Der Betreiber ordnet jeder Zielbindung ihre Zugangsdaten zu; erst damit kann eine Fachdomäne außer `iam` in
 ein Zielsystem schreiben, und ohne passende Zuordnung greift die Bibliothek weder auf Ziel noch auf Zugangsdaten zu.
 
-**Herkunft:** siebter von neun Teilen des bisherigen
+**Herkunft:** achter von zehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -42,7 +42,7 @@ beansprucht, prüft die Bibliothek gegen die Bindungen, die
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Entfernen, das einen Zugang erweitert, und Zurückhalten je Bindung —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md). Bis dahin gilt jedes Entfernen als
-  einschränkend. Deshalb bindet bis slice-658 keine Hauptquelle eine andere Fachdomäne als `iam` an die Bibliothek;
+  einschränkend. Deshalb bindet bis slice-672 keine Hauptquelle eine andere Fachdomäne als `iam` an die Bibliothek;
   Beispiel-Fachdomänen gibt es allein im Test (G-5). Kein Release vor
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Gegenstelle der Ziele von `iam` am produktiven Pfad —
@@ -157,12 +157,13 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 | Gegenstelle | Connector-Vertrag, `PTC-CT-10` | Zu einer Gegenstelle außerhalb von `endpoints` entsteht keine Verbindung; der Token-Abruf innerhalb gelingt | Weiterleitung verfolgt; Token-Abruf abgewiesen |
 | G-5 | V, `make architecture-check` | Keine Hauptquelle außerhalb von `open-iam-provisioning` bindet eine Fachdomäne an die Bibliothek; `make architecture-fixtures` führt ein rotes Beispiel | Hauptquelle der Referenzanwendung bindet eine zweite Fachdomäne |
 
-**Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7;
+**Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4, Nr. 7 und Nr. 8;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | Wechsel des Zugangs | B, `PRV-CT-102` | Ein bestätigtes Mitglied entfällt nach dem Wechsel und ist unter dem neuen Zugang unsichtbar: genau ein Aufruf, erst danach `VERIFIED` | Unsichtbarer Inhalt beendet „zu entfernen“ |
+| Wechsel mit Werten je Versuch | B, `PRV-CT-143`, Teilfall „Zugang gewechselt“ | Fachdomäne mit `AttemptValues`; das neue Konto zeigt das zu entziehende Mitglied nicht, `prepareComplete` würde `REFUSED` liefern: Der Entzug wird gesendet, `prepareComplete` folgt erst nach `APPLIED` und erneutem Lesen. Weist das Ziel ab: `QUARANTINED` ohne `prepareComplete` | Ein nicht gezeigter Entzug gilt ohne Aufruf als bestätigt |
 
 **Zustandsraum (vorläufig):**
 
@@ -179,7 +180,8 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) liegt in `done/`, und kein Slice
+[slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) und
+[slice-669](slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md) liegen in `done/`, und kein Slice
 in `in-progress/` ändert `SPEC-357` oder nennt in §3 `blf-security`. Kein Slice in `in-progress/` nennt in §3
 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 

@@ -41,7 +41,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne löst eine Zielbindung durch eine andere ab oder legt sie still, und Ressourcen, Eigentum,
 offene Aufträge und Sperren bleiben dabei erhalten.
 
-**Herkunft:** neunter von neun Teilen des bisherigen
+**Herkunft:** zehnter von zehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -251,12 +251,11 @@ Bezeichnungen wie in slice-663 §3:
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md)
-liegt in `done/`.
+und [slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md) liegen in `done/`.
 [ADR-0185](../../adr/0185-pruefwert-nach-dem-restore.md) ist angenommen, ihr Text steht gegengelesen in der
 Spezifikation ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md));
-sie regelt das Kennzeichen auch für die Ablösung, und §3 führt die Teilfälle aus `PRV-CT-105`.
-Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau
-freigegeben.
+sie regelt das Kennzeichen auch für die Ablösung, und §3 führt die Teilfälle aus `PRV-CT-105`. Kein Slice in
+`in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor `wave-008-release` die Bibliothek veröffentlicht. Vor dem ersten Release
 liegt außerdem die schriftliche Bestätigung des Datenschutzbeauftragten nach

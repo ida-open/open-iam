@@ -31,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Ressource im Ziel wird allein mit ausdrücklicher Freigabe der Fachdomäne gelöscht, und nach dem Löschen
 eines Quellobjekts bleibt in der Bibliothek keine Angabe zu ihm, sobald seine Zugänge entzogen sind.
 
-**Herkunft:** zweiter von neun Teilen des bisherigen
+**Herkunft:** dritter von zehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Beide Gegenstände liegen zusammen, weil `PRV-CT-121` sie gemeinsam prüft. Der Operator
 hat den Schnitt als Planung freigegeben, nicht den Bau.
@@ -44,6 +44,8 @@ hat den Schnitt als Planung freigegeben, nicht den Bau.
 - `removalRelease`, `orphaned` und die entfallene Ressource in der Lesesicht —
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md); bis dahin
   lesen die Fälle die Freigabe über die Antwort des Aufrufs und das Journal des Connectors.
+- Löschfreigabe und Löschen einer Ressource mit zurückgehaltenem Inhalt (`E2E-065` (o)) —
+  [slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md), der das Zurückhalten baut.
 - `iam` — für sie gelten Löschfreigabe und Löschumfang der Bibliothek nicht; das prüft
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - Angaben in eigenen Datensätzen einer Fachdomäne, einem eigenen `OrderStore` und eigenen Freigabedatensätzen — die
@@ -71,8 +73,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
-- [ ] Bestand: Die Fälle aus slice-541 bleiben grün, auch G-1 bis G-4. Den Übergangsfall „Löschfreigabe bis slice-666“
-      ersetzen `PRV-CT-115` und `PRV-CT-116`; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541 und slice-671 bleiben grün, auch G-1 bis G-4. Den Übergangsfall „Löschfreigabe
+      bis slice-666“ ersetzen `PRV-CT-115` und `PRV-CT-116`; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -216,8 +218,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat L-1 bis L-23 und E-1 bis E-27 gegen die Spezifikation gelesen; der
 Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
-liegt in `done/`. [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md) und
+**Start** (`next` → `in-progress`): [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) liegt in
+`done/`. [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md) und
 [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md) sind angenommen, ihr Text steht
 gegengelesen in der Spezifikation ([Gegenlesen der
 Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md)). Über

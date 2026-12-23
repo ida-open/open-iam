@@ -10,11 +10,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) ·
-[ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md)
+[ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) ·
+[ADR-0187](../../adr/0187-werte-eines-auftrags-je-versuch.md)
 
 **Berührte Spec-Stellen:** `SPEC-239` Nr. 2 c), d) und e) (2), (3) · `SPEC-119` Nr. 3 · `SPEC-210` · `SPEC-236` Nr. 8 ·
 `SPEC-242` (`PSEUDO-E2E-007` mit Tresorausfall, `PSEUDO-E2E-018`, `PSEUDO-E2E-019`, `PSEUDO-E2E-022`) ·
-`SPEC-382` Nr. 7 · `POL-E2E-034` — gelesen, nicht geändert.
+`SPEC-382` Nr. 7 · `POL-E2E-034` · `SPEC-677` Nr. 8 — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -99,8 +100,7 @@ Die Pfade stehen nach [slice-660](slice-660-iam-provisionierung-auf-die-biblioth
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/application/open-iam-provisioning/src/main/` und `src/test/` | update | Entzüge ohne Auflösung, Zustand und Zähler, „nie `VERIFIED`“, Abbildung von `TransactionFailed` des Tresors |
-| `blf/ports/blf-provisioning-api/`, `blf/core/blf-provisioning/` | update | nur soweit der Vertrag aus slice-664 es verlangt |
+| `iam/application/open-iam-provisioning/src/main/` und `src/test/` | update | Antworten `UNAVAILABLE`, `UNDECIDED` und `REFUSED` der Umsetzung von `AttemptValues`, Abbildung von `TransactionFailed` des Tresors |
 | `referenzanwendung/src/durchstich/` | update | E2E mit Fake-Zielsystem, Effektjournal und Ausfall von Provider, Tresor und Policy |
 | `docs/user/`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md` | update | dritter Liefer-Punkt, neue Fälle, Matrix |
 
@@ -111,18 +111,18 @@ Träger: U ist ein Fall in `open-iam-provisioning` in `make test`, E der Lauf mi
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | T1 Dauerhaft | U und E, `PSEUDO-E2E-018` (a) | Entzug einmal im Journal und gelesen; `RETRYABLE` mit einem Versuch; danach zählt allein die lesende Wiederholung; am Ende `QUARANTINED` mit `RETRIES_EXHAUSTED` | Entzug wartet auf den Tresor; jede Wiederholung zählt als Versuch |
-| T2 Ausfall in der Datenhaltung | U und E, `PSEUDO-E2E-018` (a) mit Ausfall allein des Tresorzugriffs | wie T1: Der Entzug wirkt trotz `PERSISTENCE_UNAVAILABLE` aus dem Tresor | `TransactionFailed` des Tresors bricht den Versuch vor dem Entzug ab |
+| T2 Ausfall in der Datenhaltung | U und E, `PSEUDO-E2E-018` (a) mit Ausfall allein des Tresorzugriffs | wie T1: Der Entzug wirkt trotz `PERSISTENCE_UNAVAILABLE` aus dem Tresor | `TransactionFailed` des Tresors bricht den Versuch vor dem Entzug ab; `PERSISTENCE_UNAVAILABLE` des Tresors gilt als `REFUSED` |
 | T3 Ganze Datenhaltung fällt aus | U, Gegenprobe zu T2, `SPEC-239` Nr. 2 | kein Zielaufruf, kein gezählter Versuch; nach der Wiederkehr wie ohne Ausfall | Ausfall der Datenhaltung gilt als Ausfall des Tresors, und ein Aufruf ohne geschriebenen Zustand geht hinaus |
 | T4 Wieder verfügbar | U und E, `PSEUDO-E2E-018` (b) | `VERIFIED` mit der Änderung am Ziel, zwei Versuche | Änderung nach dem Entzug verworfen |
 | T5 Entzug mit Timeout | U, `PSEUDO-E2E-018` (c), (d), `PSEUDO-E2E-019` (g) | ohne Wirkung: `RECONCILING`, erneut gesendet, zwei Versuche; mit Wirkung: nicht erneut gesendet, ein Versuch; nie `VERIFIED` | Lesen des Entzugs ergibt `VERIFIED`; Entzug stets erneut gesendet |
 | T6 Entzug bleibt sichtbar | U, `PSEUDO-E2E-018` (e) | jeder Versuch sendet, am Ende `QUARANTINED` mit `VERIFICATION_MISMATCH` | Annahme durch das Ziel gilt als Wirkung |
 | T7 Entzug abgewiesen | U, `PSEUDO-E2E-018` (f) | `QUARANTINED` mit dem `reasonCode` des Ziels nach einem Versuch | Tresorausfall überdeckt den Code |
 | T8 Ohne Änderung des Attributs | U, `PSEUDO-E2E-019` (a), (b), (d), (j); E, (b) | Entzüge einmal und gelesen; nie `VERIFIED` ohne Tresor; nach der Wiederaufnahme `VERIFIED`, bei (d) mit der neuen Zuordnung | Unverändertes Attribut macht keine Auflösung nötig |
-| T9 Löschen, verschwundenes Konto | U, `PSEUDO-E2E-019` (c), (k) | Löschen wirkt, der nächste Versuch endet ohne Aufruf `VERIFIED`; verschwundenes Konto sofort `VERIFIED` | Vorbehalt gilt auch für das verschwundene Konto |
+| T9 Löschen, verschwundenes Konto | U, `PSEUDO-E2E-019` (c), (k) | Löschen wirkt, der nächste Versuch endet ohne Aufruf `VERIFIED`; verschwundenes Konto sofort `VERIFIED` | Vorbehalt gilt auch für das verschwundene Konto; fehlendes Konto nicht vermerkt |
 | T10 Ziel, das nur ersetzt | U, `PSEUDO-E2E-019` (e), `PSEUDO-E2E-022` (h) | kein schreibender Aufruf, Zuordnung besteht; `RETRIES_EXHAUSTED` bzw. ohne Eintrag `MAPPING_VIOLATION`; nach der Wiederaufnahme zu (e) entzogen | Ersetzen ohne das nicht gelieferte Feld |
 | T11 Keine Auflösung nötig | U und E, `PSEUDO-E2E-019` (f) | `VERIFIED` nach einem Versuch, nichts aufgelöst | Attribut in der Abbildung genügt für den Vorbehalt |
 | T12 Zurückgenommene Werte | U, `PSEUDO-E2E-019` (h), (i) | einschränkendes Feld unverändert und ohne Aufruf; nicht einschränkendes zurückgenommen; nie `VERIFIED` | einschränkendes Feld geleert |
-| T13 Teilausfall | U, `PSEUDO-E2E-022` (e), (f) | Entzug wirkt; ein Schlüssel vorübergehend weg: wie T8; fehlt zugleich ein Eintrag dauerhaft: `MAPPING_VIOLATION` ohne Wiederholung | vorübergehender Ausfall geht dem dauerhaften vor |
+| T13 Teilausfall | U, `PSEUDO-E2E-022` (e), (f) | Entzug wirkt; ein Schlüssel vorübergehend weg: wie T8; fehlt zugleich ein Eintrag dauerhaft: `MAPPING_VIOLATION` ohne Wiederholung | Abbruch nach dem ersten nicht verfügbaren Wert statt `REFUSED` |
 | T14 Ohne Entzug | U, `PSEUDO-E2E-007` | Anlage: `RETRYABLE` ohne schreibenden Aufruf, allein lesende Wiederholung | Anlage ohne das Feld; zählt als Versuch |
 | T15 Policy, Entzug neben Änderung | U und E, `PSEUDO-E2E-018` (g), (h) | Entzug einmal; ein Versuch, danach kein Zähler, auch über beide Höchstzahlen hinaus `RETRYABLE`; danach `VERIFIED`, zwei Versuche | Policy-Fehler zählt als lesende Wiederholung |
 | T16 Policy, ohne Entzug | U, `PSEUDO-E2E-018` (i) | kein Aufruf, kein Zähler, `RETRYABLE` | wie T15 |
@@ -146,7 +146,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Start** (`next` → `in-progress`):
 [slice-664](slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md) und
 [slice-586](slice-586-mitzusendende-felder-in-provisionierungsauftraegen-fuehren.md) (Mitsenden an Zielen, die nur
-ersetzen) liegen in `done/`, und kein Slice in `in-progress/` ändert `open-iam-provisioning`. Für T12 nennt §3 den
+ersetzen) liegen in `done/`, und kein Slice in `in-progress/` ändert `open-iam-provisioning`. T7 verlangt den
+Grund des Ziels am Auftrag: Über [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) ist entschieden, und
+nimmt der Operator sie nicht an, hat der Architect festgelegt, woher T7 den Grund nimmt. Für T12 nennt §3 den
 Slice, der freigeschaltete Felder liefert (`SPEC-452` Nr. 2 l)), und er liegt in `done/`.
 
 **Bindung nach außen:** in `done/`, bevor `wave-008-release` die Auflösung im Auftrag veröffentlicht.

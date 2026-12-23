@@ -34,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Entfernen, das einen Zugang öffnet, gilt als Erweiterung und wartet auf dieselben Freigaben; eine Fachdomäne
 kann erweiternde Aufträge einer Zielbindung zurückhalten, auch schon bei der Initialisierung, ohne Entzüge anzuhalten.
 
-**Herkunft:** achter von neun Teilen des bisherigen
+**Herkunft:** neunter von zehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -42,6 +42,9 @@ kann erweiternde Aufträge einer Zielbindung zurückhalten, auch schon bei der I
 
 - Übergang der Ursachen bei einer Ablösung (Teilfall aus `PRV-CT-97`) —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Öffnendes Entfernen nach dem Anwenden des Löschprotokolls (`E2E-065` (f) bis (q), (s), (w)) —
+  [slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md). Deshalb gilt G-5 aus slice-657
+  über diesen Slice hinaus bis dorthin.
 - Eine Bindung in `RETIRED` bei der Abfrage nach `PRV-CT-119` —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md), der den Zustand außerhalb von `iam` baut.
 - Eine Ersetzung, die die Bibliothek über zwei Ressourcen selbst ordnet: Die Reihenfolge hält die Fachdomäne ein
@@ -112,7 +115,6 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Einstufung am Istzustand, Leeren vor Löschen, `blf_prov_extension_hold` |
 | `blf/ports/blf-provisioning-api/`, `blf/core/blf-provisioning/` | update | Vertrag `InitializationHoldCheck`; Abfrage je Bindung in `checkBindings`, Ursache, Logeintrag und Audit (`SPEC-674` Nr. 3 e), `SPEC-677` Nr. 6 f)) |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ersatz einer Ressource, deren Löschen öffnet, Zurückhalten und Höchstalter mit der Voraussetzung gleich gehender Uhren, `InitializationHoldCheck` und das Angleichen des Stands vor `releaseExtensions` |
-| `.a-check.yml`, `tools/repo/architecture/beispiele/`, `harness/sensors/architecture-check.md` | update | G-5 aus slice-657 entfällt mit diesem Slice samt Beispiel |
 | Connector-Vertrag des Testkits und sein Lauf | update | `PTC-CT-11` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-89`, `PRV-CT-90` und `PRV-CT-92` bis `PRV-CT-97` (`PRV-CT-88` und `PRV-CT-91` sind nicht vergeben), `PRV-CT-118` und `PRV-CT-119`, Teilfälle aus `PRV-CT-10`, `PRV-CT-117`, `PRV-CT-99`, `PRV-CT-100` und `PRV-CT-102` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
@@ -237,7 +239,8 @@ Spezifikation ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahm
 §3 führt Fälle und rote Mutationen. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
 `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) beginnt; kein
+**Bindung nach außen:** in `done/`, bevor
+[slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md) beginnt; kein
 Release der Bibliothek vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

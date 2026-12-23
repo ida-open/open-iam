@@ -10,10 +10,11 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:** [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ·
 [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) ·
-[ADR-0176](../../adr/0176-eigene-typen-fuer-erweiterungen-freigeben.md) ohne Teil e)
+[ADR-0176](../../adr/0176-eigene-typen-fuer-erweiterungen-freigeben.md) ·
+[ADR-0174](../../adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md)
 
-**Berührte Spec-Stellen:** `SPEC-253` Nr. 8 und Nr. 9 · `SPEC-255` Nr. 1 · `SPEC-024` · `SPEC-085` (`E2E-068`) ·
-die Verfeinerung zur Typregistrierung von
+**Berührte Spec-Stellen:** `SPEC-253` Nr. 8, Nr. 9 und Nr. 12 e) · `SPEC-255` Nr. 1 · `SPEC-024` · `SPEC-085`
+(`E2E-068`, `E2E-065` (e) und (u) in einer Erweiterung) · die Verfeinerung zur Typregistrierung von
 [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)
 
 **Verantwortlich:** —
@@ -38,10 +39,8 @@ entsteht. `wave-017-natives-image` liegt vor dem ersten Release.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Alle Attribute eines Objekts am `MutationGuard`, auch die einer Erweiterung (Teil e) der ADR, `E2E-065`): Der Wächter
-  gehört zu den geschützten Typen einer externen Fachdomäne,
-  [ADR-0174](../../adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md). Sie ist nicht angenommen; nach der
-  Annahme schneidet der Planner einen eigenen Slice.
+- Schutz eines Typs, Wächter und Genehmigung — [slice-670](slice-670-geschuetzte-typen-einer-externen-fachdomaene.md);
+  hier kommt hinzu, dass der Wächter auch Attribute einer Erweiterung sieht.
 - Eigene Datensätze eines Moduls — [slice-661](slice-661-eigene-datensaetze-externer-module.md); sie sind keine Typen
   und nicht erweiterbar.
 - Relationen in einer Erweiterung — die Spezifikation lässt allein Attribute zu.
@@ -121,6 +120,8 @@ Vor `next/` wird die Tabelle gegen den Bestand nach
 | T-10 Präfix ohne Freigabe | U | Typ ohne `@Extensible` mit `x_a`: registriert | Verbot gilt auch ohne Freigabe |
 | T-11 Freigabe zurückgenommen | E, `E2E-068` (c) | `TYPE_REGISTRATION_INVALID`, Datenhaltung unverändert; mit Freigabe sind die Werte wieder lesbar; ohne die Erweiterung meldet der Vergleich das entfernte Feld als inkompatibel | Erweiterung gelingt ohne `@Extensible` |
 | T-12 Reihenfolge | U | Zwei Erweiterungen in beiden Reihenfolgen der Typmodule: gleiche Version | Digest folgt der Reihenfolge |
+| T-13 Erweitertes Attribut am Wächter | E, `E2E-065` (e) | Attribut einer Erweiterung am geschützten Objekt: ohne Genehmigung und ohne Nennung darin abgewiesen; mit Name und Wert in der Genehmigung gelingt es | Wächter vergleicht allein die eigene Typklasse |
+| T-14 Unzulässiges Attribut der Erweiterung | E und U, `E2E-065` (u) | `@Calculated` bzw. `@Pseudonymized` in einer Erweiterung eines geschützten Typs: `TYPE_REGISTRATION_INVALID`, kein Snapshot | Prüfung allein an der Typklasse der Fachdomäne |
 
 **Zustandsraum (vorläufig):**
 
@@ -135,7 +136,8 @@ Vor `next/` wird die Tabelle gegen den Bestand nach
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md) liegt in
+**Start** (`next` → `in-progress`): [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md) und
+[slice-670](slice-670-geschuetzte-typen-einer-externen-fachdomaene.md) (`wave-016`) liegen in
 `done/`, kein Slice in `in-progress/` ändert `TypeRegistry.kt` oder `TypeRules.kt`, und der Operator hat den Bau
 freigegeben.
 
@@ -155,9 +157,9 @@ Verifikation und Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- Teil e) der ADR hat keinen Träger, solange
-  [ADR-0174](../../adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) offen ist. — **Ausgang:** bei der
-  Closure.
+- Teil e) der ADR hatte keinen Träger. — **Ausgang:** entfallen:
+  [ADR-0174](../../adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) ist angenommen, T-13 und T-14
+  führen ihn.
 - Bewegt der Bau von slice-595 die Prüfung in andere Dateien, stimmt die Tabelle in §3 nicht mehr; sie wird vor `next/`
   neu gelesen. — **Ausgang:** bei der Closure.
 

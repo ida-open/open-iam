@@ -10,11 +10,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) ·
-[ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md)
+[ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) ·
+[ADR-0187](../../adr/0187-werte-eines-auftrags-je-versuch.md)
 
 **Berührte Spec-Stellen:** `SPEC-239` Nr. 1 und Nr. 2 Einleitung, a), b), e) (1) · `SPEC-242` (`PSEUDO-E2E-007`,
 `PSEUDO-E2E-022`) · `SPEC-057` (`SEC-24` (e)) · `POL-E2E-034` · `SPEC-137` Nr. 11 · `SPEC-382` Nr. 5 g) · `SPEC-674`
-Nr. 2 und Nr. 3 — gelesen, nicht geändert.
+Nr. 2, Nr. 3 f) und Nr. 4 · `SPEC-677` Nr. 8 — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -37,6 +38,8 @@ nicht die im Auftrag.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Ablauf je Versuch in der Bibliothek —
+  [slice-669](slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md); hier setzt `iam` den Vertrag um.
 - Ausfall des Tresors oder nicht auswertbare Policy —
   [slice-665](slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md), der auf der Auflösung hier aufbaut.
 - Anforderung, Freigabe und Ausführung einer Rückführung durch einen Principal —
@@ -49,8 +52,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Auflösung je Versuch:** `PSEUDO-E2E-007` ohne Ausfall des Tresors läuft; P1 bis P5 sind grün, ihre Mutationen
-      rot.
+- [ ] **Auflösung je Versuch:** `PSEUDO-E2E-007` ohne Ausfall des Tresors läuft; P1 bis P5 und P10 bis P12 sind grün,
+      ihre Mutationen rot.
 - [ ] **Verweigert oder nicht möglich:** `PSEUDO-E2E-022` (a), (c), (d), (g) und (i), `SEC-24` (e) und der Teil von
       `POL-E2E-034` ohne `pseudonym.reidentify.target` laufen; P6 bis P9 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, wann ein Ziel Klartext erhält und welches Recht der Worker
@@ -97,8 +100,8 @@ Die Pfade stehen nach [slice-660](slice-660-iam-provisionierung-auf-die-biblioth
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/application/open-iam-provisioning/src/main/` und `src/test/` | update | Auflösung je Versuch, Frage nach `pseudonym.reidentify.target`, Audit, Aufteilung in Entzüge und übrigen Sollzustand |
-| `blf/ports/blf-provisioning-api/`, `blf/core/blf-provisioning/` | update | nur soweit die Entscheidung nach §4 einen Vertrag dafür festlegt |
+| `iam/application/open-iam-provisioning/src/main/` und `src/test/` | update | Umsetzung von `AttemptValues`: Auflösung je Versuch, Frage nach `pseudonym.reidentify.target`, Audit, Aufteilung in Entzüge und übrigen Sollzustand |
+| `IamTargetConnector` in `open-iam-provisioning` nach slice-660 | update | Der Adapter vergleicht Klartext unter der `attemptId` und nennt der Bibliothek allein Formen (`SPEC-674` Nr. 4) |
 | Zielkonfiguration aus slice-507 | update | Abweisung einer Vorlage mit pseudonymisiertem Kennungs- oder Abgleichsfeld |
 | `referenzanwendung/src/main/`, `referenzanwendung/src/durchstich/` | update | Tresor und Schlüssel am Worker; E2E mit Fake-Zielsystem und Effektjournal |
 | `docs/user/ziele-und-quellen.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md` | update | dritter Liefer-Punkt, neue Fälle, Matrix |
@@ -117,6 +120,9 @@ Träger: U ist ein Fall in `open-iam-provisioning` in `make test`, E der Lauf mi
 | P7 Eintrag fehlt | U und E, `PSEUDO-E2E-022` (d), (i) | wie P6; Wiederaufnahme ohne Eintrag endet ebenso, mit Eintrag `VERIFIED` ohne schreibenden Aufruf | Fehlender Eintrag gilt als vorübergehend |
 | P8 Gegenprobe | E, `PSEUDO-E2E-022` (c) | `VERIFIED` nach einem Versuch | Entzug wartet auf einen zweiten Versuch |
 | P9 Keine Auflösung nötig | U, `PSEUDO-E2E-022` (g) | Sperre mit `DETERMINISTIC` und nicht genanntem Attribut bei verweigerter Policy: `VERIFIED`, ein Versuch, keine Auflösung | jedes `TOKENIZED`-Attribut des Objekts gilt als nötig |
+| P10 Vergleich im Adapter | U, `IamTargetConnector` | Gleicher Wert im Ziel: die Form des Auftrags; abweichender Wert: als abweichend genannt, nie weggelassen; nicht geliefertes Feld: genannt | Form trotz abweichendem Wert gemeldet; abweichender Wert weggelassen; nicht geliefertes Feld weggelassen |
+| P11 Nach dem Schreiben | U, `IamTargetConnector` | Wert in einem Feld aus `carriedFields` zurückgenommen, gesendet, danach `VERIFIED` | Nach `APPLIED` weiter der alte Wert genannt |
+| P12 Grund eines abgewiesenen Entzugs | U, `IamTargetConnector` | Ein Wert bleibt mangels Nachfolger, ein Entzug wird abgewiesen: gemeldet ist der Grund des Entzugs | Grund des behaltenen Werts gemeldet |
 
 **Zustandsraum (vorläufig):**
 
@@ -131,16 +137,12 @@ Träger: U ist ein Fall in `open-iam-provisioning` in `make test`, E der Lauf mi
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet.
+[slice-669](slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md),
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md),
 [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md),
 [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md) und
 [slice-247](slice-247-connector-mapping-und-sichtbarkeitsfenster.md) liegen in `done/`, und kein Slice in
 `in-progress/` ändert `open-iam-provisioning`.
-
-Der Architect hat entschieden, über welchen Vertrag `iam` die Auflösung in den Worker der Bibliothek einbringt:
-`SPEC-674` Nr. 2 verweist dafür auf die Verträge nach Nr. 3, und keiner dort sagt, wer je Versuch auflöst, wer
-„nie `VERIFIED`“ durchsetzt und wer die Zähler bei Tresor und Policy führt. Die Spezifikation nennt den Vertrag, und §3
-führt ihn.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-665](slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) beginnt.
