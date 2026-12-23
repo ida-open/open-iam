@@ -1,6 +1,6 @@
 # ADR-0163: Gleichheit pseudonymisierter Werte in Regeln über die Gleichheitsformen der Lesesicht
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-22
 
@@ -202,6 +202,7 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-22 | Proposed | — |
+| 2026-12-23 | Accepted durch den Menschen nach gemeinsamer Prüfung von ADR und Spezifikation mit zwei Nachschauen | [Review](../../reviews/2026-12-22-adr-0163-gleichheitsformen-in-regeln-review.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
