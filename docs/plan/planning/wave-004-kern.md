@@ -174,6 +174,7 @@ vergessen wird.
 | [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) | Einzelschreiber, Angebotslage und Verknüpfungslage bauen | SPEC-402, SPEC-424, SPEC-082, [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Bestätigung von Ständen mit unbekannten Urhebern bauen | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) | Schutzlage und Angebotslage beim Löschprotokoll bauen | SPEC-402, SPEC-365, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 und 2 |
+| [slice-602](open/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) | Ziel nur mit handelndem Principal entfernen | SPEC-357, SPEC-368, [ADR-0161](../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) |
 | [slice-564](done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) | Modulverzeichnis und Bindung beim Löschprotokoll bauen | SPEC-428, SPEC-446, SPEC-301, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7 |
 | [slice-560](done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) | Schreibbindung und Voraussetzungen für das Austragen festlegen | SPEC-428 Nr. 8 b), [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 7 |
 | [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | Schreibbindung und Austragung von Modulen bauen | SPEC-428, SPEC-441, SPEC-299 und PERS-CT-30 |
@@ -182,8 +183,11 @@ vergessen wird.
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
 | [slice-570](done/slice-570-abweichungen-von-blf-security-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von `blf-security` angleichen | SPEC-440, SPEC-382, SPEC-314, SPEC-222, SPEC-128 |
-| [slice-571](in-progress/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von Persistenz und Archiv angleichen | SPEC-441, SPEC-470, SPEC-446, SPEC-445 |
-| [slice-582](open/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | Neuberechnung mit unbekannten Urhebern gegen jede Identität prüfen | SPEC-386, SPEC-402, [ADR-0158](../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 |
+| [slice-571](done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von Persistenz und Archiv angleichen | SPEC-441, SPEC-470, SPEC-446, SPEC-445 |
+| [slice-582](in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | Neuberechnung mit unbekannten Urhebern gegen jede Identität prüfen | SPEC-386, SPEC-402, [ADR-0158](../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 |
+| [slice-614](open/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) | Unzulässige Verwendung pseudonymisierter Attribute in Regeln und Prozessen abweisen | SPEC-238, SPEC-186, SPEC-460 |
+| [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | Pseudonymisierte Attribute in Regeln über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-235, SPEC-460 |
+| [slice-617](open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) | Wirkung einer Eigenschreibung auf O beim Festschreiben im Beleg festhalten | SPEC-401, SPEC-441 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -303,8 +307,8 @@ vergessen wird.
   `attributes` entfallen nach Umstellung der letzten Aufrufer; der Mapper zwischen Typ und `properties` mit mehreren
   Sichten je Typ (`SPEC-253` Nr. 5 und Nr. 9), Trigger: Start des Slice, der die Anwendungsfälle der Objekte auf die
   Typregistratur stützt; die Prüfung der verlangten Typen je IAM-Modul in der Initialisierung (`SPEC-253` Nr. 11,
-  `SPEC-428` Nr. 3 b), `TYPE_REGISTRATION_INVALID` mit `typeId` in `parameter` ), Trigger: Start des Slice, der
-  `FrameworkLifecycle` in `blf-engine` baut.
+  `SPEC-428` Nr. 3 b), `TYPE_REGISTRATION_INVALID` mit `typeId` in `parameter` ), Träger:
+  [slice-611](open/slice-611-verlangte-typen-der-iam-module-beim-start-pruefen.md).
 - Die Fehlerform der Referenzinitialisierung bleibt aus dem Nachweis in §3 und §7 von
   [slice-351](done/wave-011-testabdeckung/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) offen. Der
   Aufruf
@@ -532,10 +536,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Urheber: slice-545 → slice-061 → slice-315 → slice-566 → slice-561 → slice-563 → slice-562 (Kette oben).
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-568 → slice-569.
   - Unbekannte Urheber in der Neuberechnung: slice-315 und slice-571 →
-    [slice-582](open/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt
+    [slice-582](in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt
     `unknown` in `RightsChange` ein;
     [slice-354](open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) folgt ihm. An
     `blf-engine` läuft er nicht neben slice-568 oder slice-569.
+  - Pseudonymisierte Attribute in Regeln: slice-566 →
+    [slice-614](open/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) (vor der
+    Integration von 302); slice-614, slice-317 und slice-302 →
+    [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
+    slice-303. Der Schreibanschluss von `REJECT` mit Gleichheitsvergleich in 302 und der Start von 615 setzen die
+    Annahme der ADR zum Leseweg der Gleichheitsformen voraus; 302 baut den gemeinsamen Vergleich, 615 nutzt ihn.
+  - Beleg einer Eigenschreibung: slice-566 →
+    [slice-617](open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md), nach Annahme
+    der ADR zu dieser Angabe.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-448 und slice-571 →
     slice-446.
   - Regelwirkungen, Prozessausdrücke, Runtime, Engine-Grenzen und Worker:
@@ -595,7 +608,8 @@ der Closure-Trigger unerreichbar wird.
   [slice-583](open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) bis
   [slice-585](open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md)) gehören zu
   `wave-014-nachtraege-am-kern`; hier liegt allein
-  [slice-582](open/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), weil slice-315
+  [slice-582](in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), weil
+  slice-315
   die ersten unbekannten Urheber erzeugt.
 - Die produktiven IAM-Durchstiche für SEC-53 (j), (k) und (m) gehören zu Welle 005. Die Kernstände und
   ihre Einzelschreiber liegen bei

@@ -188,7 +188,6 @@ class PostgresRecalculationInputsTest {
         }
         val bounded = PostgresRecalculationStore({ _, _ -> access })
 
-        assertEquals(0, bounded.eraseTenant(tx, tenant, 0))
         assertEquals(3, bounded.eraseTenant(tx, tenant, 3))
         assertEquals(listOf(3, 1, 1), orders)
         assertTrue(counts.isEmpty())

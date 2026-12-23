@@ -353,7 +353,12 @@ class PersistenzVertragsfaelleTest {
         }).assertPassed()
     }
 
-    /** @spec SPEC-441 Nr. 4 c) · gewöhnliche Eindeutigkeit im registrierten Relationspfad */
+    /**
+     * Dieselbe `relationId` ein zweites Mal in A ist eine verletzte Eindeutigkeit; in B gelingt sie, und beide
+     * Relationen stehen danach nebeneinander.
+     *
+     * @spec SPEC-441 Nr. 4 c) · gewöhnliche Eindeutigkeit im registrierten Relationspfad
+     */
     @Test
     fun `Doppelter Schlüssel einer registrierten Relation meldet UNIQUENESS_VIOLATED`() {
         val snapshots = DdlFixtureQuellen.registryStoreTypes
@@ -361,15 +366,17 @@ class PersistenzVertragsfaelleTest {
         val objects = PostgresRegisteredObjectStore(snapshots)
         val relations = PostgresRelationStore(snapshots)
         val tenant = ContractTenants.A
+        val other = ContractTenants.B
         val source = UUID.randomUUID()
         val target = UUID.randomUUID()
         val relation = RelationInstance(tenant, UUID.randomUUID(), "contract_relation", source, target, 1)
         val scope = TransactionScope.Tenant(tenant)
+        fun insertEnds(tx: Transaction, owner: TenantId) = listOf(source, target).forEach { id ->
+            objects.insertFixture(tx, owner, ObjectInstance(owner, id, "contract_object", "", 1,
+                mapOf("name" to TypedValue.Text("Ende"))))
+        }
         unit.execute(scope) { tx ->
-            objects.insertFixture(tx, tenant, ObjectInstance(tenant, source, "contract_object", "", 1,
-                mapOf("name" to TypedValue.Text("Quelle"))))
-            objects.insertFixture(tx, tenant, ObjectInstance(tenant, target, "contract_object", "", 1,
-                mapOf("name" to TypedValue.Text("Ziel"))))
+            insertEnds(tx, tenant)
             relations.insert(tx, tenant, relation, fixtureOperationCauses)
         }
 
@@ -382,6 +389,13 @@ class PersistenzVertragsfaelleTest {
         assertEquals(relation, unit.execute(scope) { tx ->
             relations.find(tx, tenant, relation.relationTypeId, relation.relationId)
         })
+        val foreign = relation.copy(tenantId = other)
+        val stored = unit.execute(TransactionScope.Tenant(other)) { tx ->
+            insertEnds(tx, other)
+            relations.insert(tx, other, foreign, fixtureOperationCauses)
+            relations.find(tx, other, relation.relationTypeId, relation.relationId)
+        }
+        assertEquals(foreign, stored)
     }
 
     /**

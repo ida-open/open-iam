@@ -11,17 +11,18 @@ Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/revie
 `blf-rules`, `blf-catalog`, `blf-persistence-postgresql`, `open-iam-provisioning`, `open-iam-access`,
 `open-iam-connector-keycloak` und in Schema und Basiskomposition der Referenzanwendung.
 
-**Folge-Slice:** für die offenen Punkte
-[`slice-543`](../planning/done/slice-543-standwahl-ohne-eigenaenderungen.md),
+**Folge-Slice:** für die offenen Punkte [`slice-543`](../planning/done/slice-543-standwahl-ohne-eigenaenderungen.md),
 [`slice-544`](../planning/done/slice-544-wegwechsel-mit-rueckwechselgrenze.md),
 [`slice-545`](../planning/done/slice-545-eigenaenderungen-mit-positionsbelegen.md),
 [`slice-073`](../planning/open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
 [`slice-246`](../planning/open/slice-246-rollenberechtigungen-als-typisierte-liste.md) und
-[`slice-247`](../planning/open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md). Weitere ausführende Slices
-werden beim jeweiligen Trigger in
-`wave-004-kern`, `wave-005-iam` und `wave-006-adapter` der
-[Roadmap](../planning/in-progress/roadmap.md) geschnitten.
-Die abgeschlossenen Teilbelege stehen in der Tabelle und der Geschichte.
+[`slice-247`](../planning/open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md), für R-48
+[slice-608](../planning/open/slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md),
+[slice-609](../planning/open/slice-609-konten-in-der-basiskomposition-registrieren.md) und
+[slice-610](../planning/open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md). Weitere
+ausführende Slices werden beim jeweiligen Trigger in `wave-004-kern`, `wave-005-iam` und `wave-006-adapter` der
+[Roadmap](../planning/in-progress/roadmap.md) geschnitten. Die abgeschlossenen Teilbelege stehen in der Tabelle und der
+Geschichte.
 
 **Abgedeckte Befunde:** [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) R-1 bis R-23
 ohne R-11, R-22 und R-24; F-16 und F-23. [Review der Closure](../../reviews/2026-12-02-wave-010-results.md) F-1 und F-2
@@ -38,6 +39,7 @@ bis R-42,
 [Verifikation von `slice-055`](../planning/done/wave-002-ports/archive.zip) V-3 als R-14b,
 [Plan von `slice-543`](../planning/done/slice-543-standwahl-ohne-eigenaenderungen.md#3-plan-vor-code)
 Liefer-Punkt 1 als R-47.
+Planung von `slice-595` und `slice-608` bis `slice-610` am 2026-12-22 als R-48.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -109,7 +111,7 @@ nicht der Code. Eine KDoc-Zeile nennt bei manchen Punkten die Abweichung und ihr
 Zeilen nach Stand `d14d7a0`, R-25 bis R-30 nach `650f605`, R-34 nach `684b357`, R-35 nach `eb475f3`,
 R-6b und R-36 bis R-42 nach `0b67ce4`, R-34b nach `0a278dac`, R-43 nach `ab81101` (aufgelöst nach `aebeba6`),
 R-41 und R-41b nach `c760f40`, R-45 und R-46 nach `7ff7dea68`. R-47 ist vor dem Code festgelegt; den Stand der
-Code-Stelle nennt die Closure von `slice-543`.
+Code-Stelle nennt die Closure von `slice-543`. R-48 nach `71d895428`.
 „Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an der Stelle nennt. Die Tabelle ist zugleich die
 Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 
@@ -162,9 +164,10 @@ Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 | R-42 | Review `slice-060` F-4; Verifikation V-2 | `open-iam-api` · `Provisioning.kt` Z. 99 `matchValue: TypedValue?` | `TargetObject.matchValue` ist optional. `SPEC-450` Nr. 2 a2) legt den fehlenden Wert fest. | `SPEC-450` Nr. 2, `SPEC-340` Nr. 7 d) | aufgelöst mit [`slice-108`](../planning/done/wave-002-ports/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) ([Verifikation 108](../planning/done/wave-002-ports/archive.zip) Nr. 3); produktive Zielsuche bleibt R-39 | nein |
 | R-43 | Review `slice-106` F-1; Verifikation V-7 | `open-iam-provisioning` · `OrderStateMachine.kt` Z. 22 bis 25 `ProvisioningLimits.backoff`, Z. 32 bis 34 `wait` | Backoff ohne Jitter; `blf` (`RecalculationRunner`, `ProcessKernel`) führt ihn | `SPEC-166` (Jitter ±20 %, Höchstwartezeit nach dem Jitter) | aufgelöst mit [`slice-117`](../planning/done/wave-002-ports/slice-117-jitter-im-backoff-der-provisionierung.md) | nein |
 | R-44 | Verifikation `slice-071` V-3; `slice-071` §3 | `blf-engine` · `OutboxEventWriter.kt`, `ObjectComponent.kt`; `open-iam-access` · `AssignmentGate.kt` | `SchemaSnapshot.version` durch [Verifikation 145](../planning/done/wave-002-ports/archive.zip) V-1 belegt. `OutboxEventWriter` setzt `schemaVersion` von `ObjectChanged.v2` noch nicht, `AssignmentGate` setzt `validTo?` von `RoleAssignmentChanged.v1` noch nicht. | `SPEC-465` Nr. 1 und 4 | Zeile `wave-004-kern` der [Roadmap](../planning/in-progress/roadmap.md) beim Anbinden des `EventWriter` an `SchemaSnapshot.version`; der erste produktive Gültigkeitsschreiber aus `wave-005-iam` oder bereits aus `wave-004-kern`, wenn dieser die Gültigkeit speichert | nein |
-| R-45 | `slice-408` E7 a); Review `slice-408` F-3 | `referenzanwendung` · `Basiskomposition.kt` `AdoptOperatorBindings(…, sourceProfiles, targetRemoval)` mit `targetRemoval = null` | Die Komposition hat `open-iam-provisioning` und bindet keinen `TargetRemovalParticipant`; eine Übergabe, die ein Ziel entfernen würde, endet mit `PERSISTENCE_UNAVAILABLE`, und die Instanz gibt im Mandanten keine Zielbindung heraus, bis eine Übergabe gelingt | `SPEC-440` Nr. 6 g), `SPEC-357` Nr. 2 und Nr. 4 | Zeile `wave-005-iam` der [Roadmap](../planning/in-progress/roadmap.md); Trigger: Start des Slice, der die Entfernung eines Ziels in `open-iam-provisioning` baut, spätestens Start dieser Welle. Nachweis: Entfernen eines Ziels in der Referenzkomposition ruft `removed` | nein |
+| R-45 | `slice-408` E7 a); Review `slice-408` F-3 | `referenzanwendung` · `Basiskomposition.kt` `AdoptOperatorBindings(…, sourceProfiles, targetRemoval)` mit `targetRemoval = null` | Die Komposition hat `open-iam-provisioning` und bindet keinen `TargetRemovalParticipant`; eine Übergabe, die ein Ziel entfernen würde, endet mit `PERSISTENCE_UNAVAILABLE`, und die Instanz gibt im Mandanten keine Zielbindung heraus, bis eine Übergabe gelingt | `SPEC-440` Nr. 6 g), `SPEC-357` Nr. 2 und Nr. 4 | [slice-603](../planning/open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) in `wave-005-iam`; Trigger: Start dieses Slice. Nachweis: Entfernen eines Ziels in der Referenzkomposition ruft `removed` | nein |
 | R-46 | Review `slice-408` F-5 | `blf-engine` · `ObjectTransactions.kt` `init`, `RecalculationRunner.kt` `init` (`transactionAttempts`); `blf-catalog` · `RulePackageCatalog.kt` `init`, `SchemaQuery.kt` `init`; `blf-process` · `ProcessKernel.kt` `init` | Ein Budget unter 1 endet mit `IllegalArgumentException` aus `require`, nicht mit `INSTALLATION_CONFIGURATION_INVALID` | `SPEC-445` | aufgelöst mit [slice-488](../planning/done/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md). Unit-Fälle in `TransactionAttemptsTest`, `RulePackageCatalogTest`, `SchemaQueryTest` und `ProcessKernelTest` prüfen Fehlercode und Zustand bei 0 und −1 sowie die zulässige Untergrenze 1 | nein |
 | R-47 | Plan von `slice-543` Liefer-Punkt 1 | `blf-process` · `ProcessKernel.kt`, `ProcessCommandStep.kt` · Standwahl des fälligen `APPLY_COMMAND`, Vergleich des gewählten mit dem gelaufenen Weg im Befehlsschritt | Führt der nach `SPEC-401` Nr. 4 c) gewählte Kandidat, auch O nach dem Rückgriff nach d), einen anderen Weg als den gelaufenen, der am Stand des Regelschritts entstand (`SPEC-462` Nr. 2 c)), scheitert der Schritt ohne Wirkung mit `EVALUATION_ERROR` ohne Wiederholung, und die Instanz geht im eigenen Commit nach `FAILED`. Es entstehen weder Wegwechsel noch Folgeinstanz, Command-Eintrag oder `processSelection`. Verlangt sind der Wegwechsel nach e) und die Folgeinstanz nach f). | `SPEC-401` Nr. 4 c) bis f), `SPEC-124`, `SPEC-123` | aufgelöst mit [Slice 544](../planning/done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) | nein |
+| R-48 | Planung von `slice-595`, `slice-609` und `slice-610` am 2026-12-22 | `referenzanwendung` · `Basiskomposition.kt` `registry()` | Die Komposition übergibt ihre Provider ausdrücklich, statt sie über `ServiceLoader` zu laden; im Betrieb fehlen die Typen `role`, `access_offer` und `account`. | `SPEC-253` Nr. 4 und Nr. 11, `SPEC-283` Nr. 6 d) | [slice-608](../planning/open/slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md), [slice-609](../planning/open/slice-609-konten-in-der-basiskomposition-registrieren.md), [slice-610](../planning/open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md); Trigger: `slice-610` liegt in `done/`, die Basiskomposition lädt über `ServiceLoader`, und der Fall nach `SPEC-283` Nr. 6 d) ist mit allen vier Typmodulen grün | nein |
 
 ## Verifikation (nach Auflösung)
 
@@ -229,3 +232,5 @@ R-38 löst sich mit der belegten Connector-Antwort und ihrer Auswertung im Worke
 | 2026-12-18 | Stelle von R-47 nennt `ProcessCommandStep.kt`, in dem der Befehlsschritt den gewählten mit dem gelaufenen Weg vergleicht. | [Plan von Slice 543 §3](../planning/done/slice-543-standwahl-ohne-eigenaenderungen.md#3-plan-vor-code) |
 | 2026-12-18 | R-47 aufgelöst: Der Befehlsschritt schreibt bei abweichendem Weg den Wegwechsel mit Rückwechselgrenze und Folgeinstanz; die KDoc nennt keinen Zwischenausgang mehr. | [Plan von Slice 544 §3](../planning/done/slice-544-wegwechsel-mit-rueckwechselgrenze.md#3-plan-vor-code) |
 | 2026-12-20 | R-46 aufgelöst. Alle fünf Konstruktoren weisen 0 und −1 vor jeder Zustandsänderung mit dem Installationsfehler ab und nehmen 1 an. | [Verifikation von Slice 488](../../reviews/2026-12-20-slice-488-verifikation.md) |
+| 2026-12-22 | R-45: ausführender Slice ist slice-603; bis dahin nannte die Zeile allein die Welle. | [ADR-0161](../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) §Konsequenzen |
+| 2026-12-22 | R-48 aufgenommen: Die Basiskomposition übergibt ihre Typmodule ausdrücklich, und drei verlangte Typen fehlen im Betrieb. `slice-595` wartet nicht darauf; `wave-017-natives-image` schließt erst mit `slice-610`. | [Plan von Slice 610](../planning/open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md#1-ziel-und-abgrenzung) |

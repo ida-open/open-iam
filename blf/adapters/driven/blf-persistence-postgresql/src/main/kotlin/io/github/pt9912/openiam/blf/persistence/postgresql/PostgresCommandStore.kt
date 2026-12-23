@@ -46,20 +46,22 @@ class PostgresCommandStore internal constructor(
         val parameters = commandKey(record.key, caller)
         acquire(database, parameters)
         val timestamp = record.createdAt.postgresTimestamp()
-        database.update(
-            "INSERT INTO blf_command (tenant_id, caller, operation, command_id, created_at, created_at_submicro, " +
-                "digest, mac_key_id, questions, result, subjects) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS json), ?, CAST(? AS json)) " +
-                "ON CONFLICT (tenant_id, caller, operation, command_id) DO UPDATE SET " +
-                "created_at = EXCLUDED.created_at, created_at_submicro = EXCLUDED.created_at_submicro, " +
-                "digest = EXCLUDED.digest, mac_key_id = EXCLUDED.mac_key_id, " +
-                "questions = EXCLUDED.questions, result = EXCLUDED.result, subjects = EXCLUDED.subjects",
-            parameters + listOf(
-                timestamp.utcMicros, timestamp.submicroNanos, record.digest, record.macKeyId,
-                CommandRecordJson.questions(record.questions), record.result,
-                CommandRecordJson.subjects(record.subjects),
-            ),
-        )
+        tx.conflictOnDuplicate {
+            database.update(
+                "INSERT INTO blf_command (tenant_id, caller, operation, command_id, created_at, created_at_submicro, " +
+                    "digest, mac_key_id, questions, result, subjects) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS json), ?, CAST(? AS json)) " +
+                    "ON CONFLICT (tenant_id, caller, operation, command_id) DO UPDATE SET " +
+                    "created_at = EXCLUDED.created_at, created_at_submicro = EXCLUDED.created_at_submicro, " +
+                    "digest = EXCLUDED.digest, mac_key_id = EXCLUDED.mac_key_id, " +
+                    "questions = EXCLUDED.questions, result = EXCLUDED.result, subjects = EXCLUDED.subjects",
+                parameters + listOf(
+                    timestamp.utcMicros, timestamp.submicroNanos, record.digest, record.macKeyId,
+                    CommandRecordJson.questions(record.questions), record.result,
+                    CommandRecordJson.subjects(record.subjects),
+                ),
+            )
+        }
     }
 
     override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) {

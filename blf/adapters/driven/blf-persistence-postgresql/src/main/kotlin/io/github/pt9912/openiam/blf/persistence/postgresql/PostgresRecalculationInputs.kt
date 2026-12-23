@@ -17,12 +17,15 @@ internal class PostgresRecalculationInputs(
 ) : RecalculationStoreInputs {
     override fun insertActivation(tx: Transaction, tenantId: TenantId, activation: ActivationJob) {
         if (activation.tenantId != tenantId) throw ScopeViolation()
-        openAccess(tx, tenantId).sql.update(
-            "INSERT INTO blf_activation_job (tenant_id, package_id, sequence, type_id, causes, cursor, " +
-                "completed, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
-                "ON CONFLICT (tenant_id, package_id, sequence, type_id) DO NOTHING",
-            activationKey(tenantId, activation) + activationFields(activation),
-        )
+        val database = openAccess(tx, tenantId).sql
+        tx.conflictOnDuplicate {
+            database.update(
+                "INSERT INTO blf_activation_job (tenant_id, package_id, sequence, type_id, causes, cursor, " +
+                    "completed, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
+                    "ON CONFLICT (tenant_id, package_id, sequence, type_id) DO NOTHING",
+                activationKey(tenantId, activation) + activationFields(activation),
+            )
+        }
     }
 
     override fun openActivations(tx: Transaction, tenantId: TenantId): List<ActivationJob> =
@@ -135,6 +138,7 @@ internal class PostgresRecalculationInputs(
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
         val database = openAccess(tx, tenantId).sql
+        require(limit > 0) { "limit muss positiv sein" }
         var remaining = limit
         for ((table, key) in ERASE_TABLES) {
             if (remaining <= 0) break

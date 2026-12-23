@@ -55,22 +55,24 @@ class PostgresRecalculationStore internal constructor(
             is RecalculationCause.Change -> "cause_id" to cause.id
             is RecalculationCause.Activation -> "activation_cause_package_id" to cause.packageId
         }
-        val inserted = database.update(
-            "INSERT INTO blf_recalculation_job (tenant_id, job_id, object_id, type_id, rule_package_id, " +
-                "rule_package_version, $causeColumn, cause_version, causes, status, attempts, next_run_at, " +
-                "lease_version, lease_until, next_run_at_submicro, lease_until_submicro) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
-                "ON CONFLICT (tenant_id, object_id, rule_package_id, rule_package_version, " +
-                "$causeColumn, cause_version) DO NOTHING",
-            listOf(
-                tenantId.value, job.jobId, job.objectId, job.typeId, job.ruleVersion.packageId,
-                job.ruleVersion.version, causeValue, job.causeVersion,
-                RecordJsonParameter(CauseSetCodec.write(job.causes)),
-                job.status.name, job.attempts, recalculationTimestamp(job.nextRunAt), job.leaseVersion,
-                recalculationTimestamp(job.leaseUntil), recalculationRemainder(job.nextRunAt),
-                recalculationRemainder(job.leaseUntil),
-            ),
-        )
+        val inserted = tx.conflictOnDuplicate {
+            database.update(
+                "INSERT INTO blf_recalculation_job (tenant_id, job_id, object_id, type_id, rule_package_id, " +
+                    "rule_package_version, $causeColumn, cause_version, causes, status, attempts, next_run_at, " +
+                    "lease_version, lease_until, next_run_at_submicro, lease_until_submicro) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                    "ON CONFLICT (tenant_id, object_id, rule_package_id, rule_package_version, " +
+                    "$causeColumn, cause_version) DO NOTHING",
+                listOf(
+                    tenantId.value, job.jobId, job.objectId, job.typeId, job.ruleVersion.packageId,
+                    job.ruleVersion.version, causeValue, job.causeVersion,
+                    RecordJsonParameter(CauseSetCodec.write(job.causes)),
+                    job.status.name, job.attempts, recalculationTimestamp(job.nextRunAt), job.leaseVersion,
+                    recalculationTimestamp(job.leaseUntil), recalculationRemainder(job.nextRunAt),
+                    recalculationRemainder(job.leaseUntil),
+                ),
+            )
+        }
         if (inserted != 1) checkReplayedJobId(tx, tenantId, job)
     }
 
