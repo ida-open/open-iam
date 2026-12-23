@@ -51,6 +51,8 @@ Löschen jede entfernte Relation in das Delta der Prüfung (`SPEC-440` Nr. 5 k))
   Verlangt die Messung eine Änderung, nennt §7 sie als Spec-Lücke mit Träger.
 - Kein `POL-E2E-035` mit Organisationsbefehlen — die Organisationsbefehle entstehen in `wave-005-iam`, ihr Träger ist
   die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) (Code-Review von slice-321, F-3).
+- Keine Berechnung mit unbekannten Urhebern — ihre Suche über alle Identitäten misst
+  [slice-620](slice-620-aufwand-der-suche-bei-unbekannten-urhebern-messen.md), auch die Zeit unter der Sperre.
 - Keine Laufzeitmessung in Sekunden — die Grenze zählt Beziehungen und Ausdrucksknoten (`SPEC-386` Nr. 5), nicht Zeit;
   Laufzeit gehört zu `make skalierungsmessung`
   ([LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)).

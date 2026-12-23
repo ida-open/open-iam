@@ -131,7 +131,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 beide Kompositionen starten mit dem gemeinsamen Runner nach `SPEC-084`. Beide Kompositionen erlauben beobachtete
 Aktivierung und den in `SPEC-087`
 beschriebenen Haltepunkt und Prozessneustart. Die Fixture-Konfiguration setzt die Gruppengröße so, dass T1 mehrere
-und T2 weniger als eine Gruppe haben.
+und T2 weniger als eine Gruppe haben. Außerdem liegt
+[slice-621](slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md) in `done/`: Er kann ändern, wann ein
+Auftrag mit ausgelassenen Ergebnissen aus den offenen Einträgen entfällt (dritter Liefer-Punkt).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
