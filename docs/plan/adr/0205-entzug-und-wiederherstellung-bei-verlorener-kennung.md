@@ -8,8 +8,8 @@
 
 **Bezug:** [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), f), h), i), j),
 [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a), c), d), h),
-[ADR-0193](0193-anfangsgeheimnis-bei-der-anlage.md),
-[ADR-0194](0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md),
+[ADR-0193](0193-anfangsgeheimnis-bei-der-anlage.md), [ADR-0194](0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md)
+(für Klassen mit einem Wert der Anlage als Kennung eingeschränkt),
 [ADR-0197](0197-abwesenheit-einer-ressource-bestaetigen.md) — bleiben, werden ergänzt
 
 **Supersedes:** —
@@ -86,7 +86,7 @@ Wir wählen: **Eine berechtigte Person bestätigt für genau den gelesenen Stand
 fehlender Kennung läuft. Das Objekt wird dadurch nicht wieder eigen.**
 
 1. **Gegenüberstellung.** `identityFinding` zeigt gelesenen Istzustand, letzten bekannten Stand und was der Entzug
-   entfernt oder verengt. Von geheimen Feldern steht dort allein, dass sie abweichen.
+   entfernt oder verengt. Von geheimen Feldern steht dort allein, ob sie abweichen und ob der Entzug sie ändert.
 2. **Nur dieser Stand.** `confirmRemoval` nennt den Befund. Ändert sich das Objekt vor dem Schreiben, wird nichts
    gesendet; es braucht ein neues Lesen und eine neue Bestätigung. Welche Angabe wie geprüft ist, sagt die Tabelle
    unten.
@@ -160,16 +160,16 @@ Vorgeschlagener Text:
 > j) Trägt allein ein bei der Anlage geschriebener Wert die stabile Kennung und fehlt er an dem einzigen Treffer zu
 > einer Ressource mit lokalem Eigentumsbeleg oder weicht er ab, bleibt das Objekt mehrdeutig. Eine berechtigte Person
 > kann dann einen fachlich freigegebenen Entzug für genau den gelesenen Stand bestätigen, nachdem sie ihn und den
-> letzten bekannten Stand gesehen hat; von geheimen Feldern sieht sie allein, ob sie abweichen, und nur daran ist die
-> Bestätigung insoweit gebunden. Ausgeführt wird er allein, soweit er keinen Zugang herstellt oder erweitert, und nur,
-> wenn nachgewiesen ist, dass der bestätigte Stand bis zur Wirkung des Schreibaufrufs unverändert gilt. Ein Löschen
-> verlangt außerdem die Löschfreigabe durch eine andere Person. Abgewiesen wird die Bestätigung, wenn dem Framework
-> bekannt ist, dass das bisherige Objekt unter anderem Namen besteht oder inzwischen fehlte, wenn der Bereich mit einer
-> anderen Zielbindung koordiniert genutzt wird oder wenn sich der gelesene Stand nicht vergleichen lässt. Trägt das
-> Objekt ein fremdes Eigentumsmerkmal oder ist nach einem Restore die Sperre nach
-> [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) nicht aufgelöst, erfolgt
-> kein Schreibzugriff. Die Bestätigung wird auditiert, ist kein Eigentumsnachweis und gibt keine andere Änderung frei.
-> Für die IAM-Provisionierung gilt dieser Buchstabe nicht.
+> letzten bekannten Stand gesehen hat; von geheimen Feldern sieht sie nie einen Wert, sondern allein, ob sie abweichen
+> und ob der Entzug sie ändert, und nur an die Abweichung ist die Bestätigung insoweit gebunden. Ausgeführt wird er
+> allein, soweit er keinen Zugang herstellt oder erweitert, und nur, wenn nachgewiesen ist, dass der bestätigte Stand
+> bis zur Wirkung des Schreibaufrufs unverändert gilt. Ein Löschen verlangt außerdem die Löschfreigabe durch eine andere
+> Person. Abgewiesen wird die Bestätigung, wenn dem Framework bekannt ist, dass das bisherige Objekt unter anderem Namen
+> besteht oder inzwischen fehlte, wenn der Bereich mit einer anderen Zielbindung koordiniert genutzt wird oder wenn sich
+> der gelesene Stand nicht vergleichen lässt. Trägt das Objekt ein fremdes Eigentumsmerkmal oder ist nach einem Restore
+> die Sperre nach [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) nicht
+> aufgelöst, erfolgt kein Schreibzugriff. Die Bestätigung wird auditiert, ist kein Eigentumsnachweis und gibt keine
+> andere Änderung frei. Für die IAM-Provisionierung gilt dieser Buchstabe nicht.
 
 Anpassungen, damit j) nirgends widersprochen wird:
 
@@ -179,6 +179,8 @@ Anpassungen, damit j) nirgends widersprochen wird:
 - [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) „Negative
   (mehrdeutig)“, „Negative (aktuelle Schutzfakten)“ und „Negative (nicht lesbar und nicht klassifizierbar)“, je nach
   „Schreibzugriff“ zu mehrdeutig: „außer einem bestätigten Entzug nach j)“
+- [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) „Negative
+  (unbestimmbare Markersemantik)“, nach „noch ein sonstiger Schreibzugriff“: „außer einem bestätigten Entzug nach j)“
 - [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) „Out-of-Scope“, nach
   „Connector-Verträge“: „außer für den bestätigten Entzug nach j)“
 - [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f), nach „umgehen keine
@@ -312,8 +314,9 @@ Der Entwurf setzt auf dem Text auf, der mit ADR-0194 und ADR-0196 bis ADR-0198 g
 > Eigentumsnachweis genau ein Objekt ohne belegte oder mit einer anderen Kennung, ist die Ressource mehrdeutig (Nr. 6),
 > und die Bibliothek hält das an ihr fest. Es endet, sobald ein späteres Lesen etwas anderes zeigt, und mit der
 > Ressource; ein nicht lesbares Ergebnis ändert es nicht. Es entsteht nicht im Fall nach a), in dem ein Objekt nach
-> einem eigenen `DELETE` erschienen ist. Ein Ersatzbefund nach e) entsteht für eine solche Klasse nicht.
-> `releaseOwnership` ist für sie `CAPABILITY_MISSING`.
+> einem eigenen `DELETE` erschienen ist. Ergab seit dem letzten Lesen mit der Kennung ein Lesen die Abwesenheit
+> eindeutig oder ist sie nach Nr. 6 bestätigt, gilt das Objekt als ein anderes. Ein Ersatzbefund nach e) entsteht für
+> eine solche Klasse nicht. `releaseOwnership` ist für sie `CAPABILITY_MISSING`.
 
 **SPEC-675 Nr. 5,** `ResourceView` erhält nach `absenceStatedBy` das Feld `identityUnproven: Boolean`. **Nr. 5 f)**
 dazu:
@@ -324,8 +327,8 @@ dazu:
 seit dem letzten Lesen mit der Kennung eindeutig abwesend war.“ **SPEC-681,** Auslöser von
 `CAPABILITY_MISSING` ergänzt um „`releaseOwnership` bei einer Kennung aus der Anlage (SPEC-675 Nr. 4 f))“.
 
-**SPEC-682,** `PRV-CT-164`, `PRV-CT-165` und der Satz zur anderen Kennung in `PRV-CT-173` gelten für eine Klasse, deren
-Kennung das Ziel vergibt.
+**SPEC-682,** `PRV-CT-164` bis `PRV-CT-166` und der Satz zur anderen Kennung in `PRV-CT-173` gelten für eine Klasse,
+deren Kennung das Ziel vergibt.
 
 ### Teil A
 
@@ -342,8 +345,7 @@ expectedIdentity(context, resourceId: UUID, causeCode: Text): Text
 
 > `expectedIdentity` fragt `IDENTITY_DISCLOSE` und liefert die Kennung des Eigentumsnachweises. `causeCode` hat die Form
 > nach SPEC-677 Nr. 6 a). Ohne festgehaltene verlorene Kennung und solange ein Umbenennungsbefund besteht (e)), ist es
-> `OBJECT_VERSION_CONFLICT`; ebenso, wenn seit dem letzten Lesen mit der Kennung ein Lesen die Abwesenheit eindeutig
-> ergab oder sie nach Nr. 6 bestätigt ist: Das Objekt gilt dann als ein anderes. Eine unbekannte `resourceId` und eine
+> `OBJECT_VERSION_CONFLICT`; ebenso, wenn das Objekt danach als ein anderes gilt. Eine unbekannte `resourceId` und eine
 > eines anderen Mandanten sind `ACCESS_DENIED`. Die Anzeige ist auditiert, bevor der Wert die
 > Bibliothek verlässt; scheitert das Audit, liefert sie ihn nicht. Der Wert steht in keinem Audit-Ereignis, Fehler, Log,
 > Trace und keiner Metrik. Es gibt keine `commandId`, damit keine Aufzeichnung ihn enthält. Der Aufruf ändert nichts und
@@ -374,12 +376,12 @@ ContentState { fields: Map<Text, TypedValue>, members: Set<Text>, active: Boolea
 > **Entzug bestätigen:** Endet ein einschränkender Auftrag allein wegen einer verlorenen Kennung nach f) mehrdeutig in
 > `QUARANTINED`, speichert die Bibliothek den dabei gelesenen Stand als **Befund** mit eigener `findingId`: die Felder
 > der Klasse, Mitglieder, Aktivsein, der gelesene Wert unter `identityField`, `ownershipMarker` und Versionsmerkmal.
-> Weitere Angaben des Ergebnisses, die Eigentum oder Teile belegen (SPEC-678 Nr. 1), stehen in `read` wie Felder. Von
-> einem Feld mit `secret` hält er allein fest, ob es vom Sollwert abweicht. Liest der Auftrag nach `RESUME` denselben
-> Stand, bleibt der Befund, sonst ersetzt ihn ein neuer. Er entfällt mit f), mit dem Ende des Auftrags, einer neuen
-> `desiredVersion`, der Freigabe einer Fassung, einer Ablösung, einem Wechsel des Zugangs und mit `RestoreNotice` in
-> `applyRestore`; eine Bestätigung entfällt mit ihm. Allein die Bestätigung entfällt mit einem Umbenennungsbefund und
-> mit einer neuen Löschfreigabe.
+> Eine leere Angabe `ownershipMarker` ist dabei kein weiterer Grund. Weitere Angaben des Ergebnisses, die Eigentum oder
+> Teile belegen (SPEC-678 Nr. 1), stehen in `read` wie Felder. Von einem Feld mit `secret` hält er allein fest, ob es
+> vom Sollwert abweicht. Liest der Auftrag nach `RESUME` denselben Stand, bleibt der Befund, sonst ersetzt ihn ein
+> neuer. Er entfällt mit f), mit dem Ende des Auftrags, einer neuen `desiredVersion`, der Freigabe einer Fassung, einer
+> Ablösung, einem Wechsel des Zugangs und mit `RestoreNotice` in `applyRestore`; eine Bestätigung entfällt mit ihm.
+> Allein die Bestätigung entfällt mit einem Umbenennungsbefund und mit einer neuen Löschfreigabe.
 >
 > Es entsteht kein Befund, wenn `ownershipMarker` falsch ist, ein Teil außerhalb der Bindung liegt, die Bindung eine
 > `coordinationRef` trägt, die Fachdomäne `AttemptValues` umsetzt oder das Objekt nach f) wegen einer zwischenzeitlichen
@@ -392,9 +394,10 @@ ContentState { fields: Map<Text, TypedValue>, members: Set<Text>, active: Boolea
 > `identityFinding` fragt `REMOVAL_CONFIRM` und liefert den Befund, den zuletzt bestätigten Stand (`known`), was der
 > Auftrag entfernt (`removes`, geheime Felder allein mit Namen in `removesSecrets`), auch wenn das Lesen es nicht zeigt,
 > und die Werte, die ein verengendes `UPDATE` schreibt (`sets`), ohne Befund nichts. Die Kennung des Eigentumsnachweises
-> nennt er nicht. Beide Operationen greifen nicht auf das Ziel zu. `confirmRemoval`
-> fragt dieselbe Berechtigung; `causeCode` hat die Form nach SPEC-677 Nr. 6 a). Nach der Autorisierung ist der Aufruf,
-> auditiert und ohne Wirkung,
+> nennt er nicht. `read`, `known`, `removes` und `sets` nennen nie den Wert eines Felds mit `secret`; eines, das der
+> Auftrag entfernt oder verengt, steht allein mit Namen in `removesSecrets`. Beide Operationen greifen nicht auf das
+> Ziel zu. `confirmRemoval` fragt dieselbe Berechtigung; `causeCode` hat die Form nach SPEC-677 Nr. 6 a). Nach der
+> Autorisierung ist der Aufruf, auditiert und ohne Wirkung,
 > - `BINDING_NOT_ACTIVE`, wenn die Bindung nicht `ACTIVE` ist,
 > - `CAPABILITY_MISSING`, wenn `PTC-CT-26` für eine der Operationen nicht bestanden ist oder die Bindung nach einem
 >   Restore wartet (Nr. 3 b)),
@@ -453,12 +456,13 @@ Nr. 4 g); sie entfallen mit ihm, spätestens mit dem Auftrag. `subjects` der `co
 ### Fälle
 
 **SPEC-682 Nr. 1:** `PRV-CT-190` und `PRV-CT-191` gehören zu Teil A und den gemeinsamen Regeln, die übrigen zu Teil B.
+Ohne Teil A entfallen in `PRV-CT-190` und `PRV-CT-191` die Aufrufe von `expectedIdentity`.
 
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
 | `PRV-CT-190` | f), i), Negative (Redaction) | Klasse mit einem Wert der Anlage als Kennung und Merkmal, eigenes Objekt, offener Entzug, Schutzmaßnahme. Der Test leert den Wert, in einem zweiten Lauf setzt er einen anderen. Abgleich: mehrdeutig, `identityUnproven` wahr, `identityChanged` falsch, `inSync` falsch, `PROTECTIVE_MEASURE_BLOCKED`, kein Aufruf. `expectedIdentity`: der ursprüngliche Wert, ein Ereignis `IDENTITY_DISCLOSED` mit Code; der Wert steht in keinem Audit, Log, Fehler, Trace und keiner Metrik. Der Test trägt ihn ein: Nach `RESUME` läuft der Entzug, `identityUnproven` falsch, eine Erweiterung läuft. Mit einem Zeichen Unterschied: weiter mehrdeutig |
 | `PRV-CT-191` | f), i) | Je einzeln: ohne Berechtigung; Kennung unverändert; Objekt abwesend; Bestandslauf zeigt die bisherige Kennung unter anderem Namen; Objekt als abwesend gelesen und in eigenem Lauf nach SPEC-675 Nr. 6 bestätigt, danach eines ohne Kennung am selben Platz; Kennung vom Ziel vergeben und geändert; anderer Mandant; Fachdomäne `iam`; gestörtes Audit: kein Wert, Code nach SPEC-675 Nr. 4 f). `releaseOwnership` bei geändertem Wert: `CAPABILITY_MISSING`, Beleg unverändert, und der wieder eingetragene Wert trägt weiter |
-| `PRV-CT-192` | e), f), i), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) j) | Wert geleert, Entzug eines Mitglieds und eine Erweiterung offen. `identityFinding` nennt gelesenen und bekannten Stand, das zu entfernende Mitglied, auch wenn das Lesen es nach einem Wechsel der `connectorVersion` nicht zeigt, den gelesenen Wert unter `identityField`, nicht den erwarteten, und ein abweichendes geheimes Feld allein mit Namen. `confirmRemoval`: genau ein Aufruf mit `confirmedState` und leerer `targetIdentity`, nach dem Lesen `VERIFIED`, Meldung der Schutzmaßnahme endet; Eigentumsnachweis unverändert, `identityUnproven` wahr, `inSync` falsch, die Erweiterung ohne Aufruf. Audit `REMOVAL_CONFIRMED` ohne Inhalte. **Löschen** mit Freigabe durch P: P ist `FOUR_EYES_VIOLATION`, Q löscht, danach abwesend und `VERIFIED`. **Klasse mit `absenceGrants`:** Das Leeren läuft, kein `DELETE`. Der Test setzt das Mitglied erneut: neuer Entzug, ohne neue Bestätigung kein Aufruf |
+| `PRV-CT-192` | e), f), i), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) j) | Wert geleert, `ownershipMarker` danach leer, in einem zweiten Lauf weiter wahr, Entzug eines Mitglieds und eine Erweiterung offen. `identityFinding` nennt gelesenen und bekannten Stand, das zu entfernende Mitglied, auch wenn das Lesen es nach einem Wechsel der `connectorVersion` nicht zeigt, den gelesenen Wert unter `identityField`, nicht den erwarteten, und ein abweichendes geheimes Feld allein mit Namen. `confirmRemoval`: genau ein Aufruf mit `confirmedState` und leerer `targetIdentity`, nach dem Lesen `VERIFIED`, Meldung der Schutzmaßnahme endet; Eigentumsnachweis unverändert, `identityUnproven` wahr, `inSync` falsch, die Erweiterung ohne Aufruf. Audit `REMOVAL_CONFIRMED` ohne Inhalte. **Löschen** mit Freigabe durch P: P ist `FOUR_EYES_VIOLATION`, Q löscht, danach abwesend und `VERIFIED`. **Klasse mit `absenceGrants`:** Das Leeren läuft, kein `DELETE`. Der Test setzt das Mitglied erneut: neuer Entzug, ohne neue Bestätigung kein Aufruf |
 | `PRV-CT-193` | e), i), j) | Je einzeln: ohne Berechtigung; andere `findingId`; Merkmal falsch; zwei Treffer; nicht lesbar; `coordinationRef`; Fachdomäne mit `AttemptValues`; Feld mit `narrowToWide` `[DENY, ALLOW]`, zuletzt `ALLOW`, gelesen `DENY`, in eigenen Läufen leer und mit nicht genanntem Wert; Objekt zwischendurch als abwesend gelesen; ohne `PTC-CT-26`; Aufruf mit unbekanntem Ausgang; anderer Auftrag in `IN_PROGRESS`; offene Übernahmeabsicht; Bindung in `BLOCKED`; Restore-Sperre; wartende Bindung; Bestandslauf zeigt die bisherige Kennung unter anderem Namen; anderer Mandant; `iam`. Jeweils der Code nach SPEC-675 Nr. 4 g), kein Aufruf |
 | `PRV-CT-194` | e), f), j) | Der Test ändert nach dem Befund ein Mitglied, in einem zweiten Lauf ein Feld, das der Entzug nicht berührt, oder ein bisher leeres, in einem eigenen den Wert unter `identityField`, in weiteren `ownershipMarker` und eine weitere Angabe zum Eigentum, in einem dritten ein geheimes Feld, das bisher nicht abwich, vor dem Lesen der Bibliothek: vor der Bestätigung und zwischen Bestätigung und Lesen je kein Aufruf, neue `findingId`, erst eine neue Bestätigung wirkt. Antwortet der Connector `OWNERSHIP_MISSING`: kein weiterer Aufruf, Bestätigung beendet. Zwei Operationen, Abbruch nach der ersten, je einmal ein Entfernen, ein verengendes `UPDATE` und ein `DISABLE`, das Versionsmerkmal ist danach ein anderes: Der Auftrag setzt ohne neue Bestätigung fort. Umbenennungsbefund und in eigenem Lauf neue Löschfreigabe nach der Bestätigung: Bestätigung wirkungslos, kein Aufruf; die Person der neuen Freigabe ist `FOUR_EYES_VIOLATION`. Neue `desiredVersion`, neue Fassung, anderer Zugang, Restore: Bestätigung wirkungslos, Befund entfallen |
 
@@ -489,6 +493,7 @@ Nr. 4 g); sie entfallen mit ihm, spätestens mit dem Auftrag. `subjects` der `co
 | Dieselbe Person gibt das Löschen frei und bestätigt es | `PRV-CT-192` |
 | Öffnendes Löschen läuft mit der Bestätigung des Leerens | `PRV-CT-192` |
 | Geheimer Wert steht in der Gegenüberstellung | `PRV-CT-192` |
+| Eine leere Angabe `ownershipMarker` verhindert den Befund | `PRV-CT-192` |
 | Wirkt bei fremdem Merkmal, ohne Nachweis, nach Restore, bei Umbenennung (je eine) | `PRV-CT-193` |
 | Bestätigt wird auch ein Objekt, das jetzt sperrt | `PRV-CT-193` |
 | Befund entsteht mit `AttemptValues`; nach zwischenzeitlicher Abwesenheit (je eine) | `PRV-CT-193` |
