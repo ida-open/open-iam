@@ -5556,8 +5556,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      vorgesehene Änderung die Eindeutigkeit oder scheitert sie an einer Validierung (SPEC-461 Nr. 3), außer mit
      `PSEUDONYMIZATION_UNAVAILABLE`, prüft die Vorbereitung dieselbe Änderung dennoch auf eigene Vorteile. Weist diese
      Prüfung ab oder scheitert sie, gilt ihr Ergebnis, sonst der zuerst gefundene Fehler. Liegt der abweisende
-     Eintrag in einem Stand, den auch O liest, weist die Prüfung O ebenso ab; O wirkt dann nur, wenn der Eintrag allein in
-     Ständen liegt, die nur N liest.
+     Eintrag in einem Stand, den auch O liest, weist die Prüfung O ebenso ab; O wirkt dann nur, wenn der Eintrag allein
+     in Ständen liegt, die nur N liest.
      Führt O zum fälligen Befehl, bereitet er diesen
      unter denselben Transaktionsgrenzen mit den Urhebern von O vor. Führt O zum Wegwechsel, wirkt e). Der verworfene
      Versuch schreibt keinen Zustand, Command-Eintrag, Auftrag, Outbox-Eintrag oder Wirkungs-Audit. Andere
