@@ -347,7 +347,8 @@ abweichender Antwort.
   [slice-529](../open/slice-529-zeitzone-der-installation-lesen-und-bei-der-initialisierung-erfassen.md). Er führt die
   sechs Sätze aus `SPEC-339` Nr. 2 im Ziel und in der DoD. Sein Start hängt an slice-522 und slice-510.
 - `fremde-kennung` in `make coverage-check` für `PostgresOutboxStore`: *eingetreten*, Träger der Ursache
-  [slice-486](../in-progress/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md). Im Zweig
+  [slice-486](../in-progress/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md). Im
+  Zweig
   ist das Symptom seit dem Merge von `main` (`64eaa31d3`) weg, `make gates` auf `242b813a3` und `d2ec46e87` grün.
 
 **Lerneintrag.**
