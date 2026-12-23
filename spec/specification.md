@@ -12519,15 +12519,15 @@ Overrides müssen zusätzlich geprüft werden.
 ### SPEC-061 — Modul-Abhängigkeitsregeln
 
 Der generische Kern (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security`,
-`blf-policy`) darf keine IAM-spezifischen, Spring-, Micronaut-, Ktor-, Kafka-, NATS-, Temporal-, Kubernetes-,
-Datenbanktreiber-, Zielsystem-Client- oder konkreten OTel-Adapter-Abhängigkeiten besitzen. Technische Adapter hängen nur
-**nach innen** auf veröffentlichte Ports/Modelle; alle Adapter-Module verwenden dieselbe Engine-Version. Keine Zyklen
-zwischen Gradle-Projekten; Test-Fixtures dürfen keine produktiven Abhängigkeitskanten einschleusen. Eine Kante auf die
-Test-Fixtures eines Projekts steht allein in einer Test-Konfiguration; zulässig ist allein die Kante
-`testImplementation(testFixtures(project(":blf-testing")))` der IAM-Module der Anwendungsschicht (SPEC-110) und des
-Projekts `referenzanwendung` (SPEC-283 Nr. 7 a)) für speichergebundene Kompositionsproben nach SPEC-542 Anm. 10
-Nr. 1 a). Die Build-Datei jedes Projekts nach SPEC-283 Nr. 7 hält a-check unter `shapes` gegen ihre eigene
-versionierte normalisierte Sollform
+`blf-policy`, `blf-decision`, `blf-provisioning-api`, `blf-provisioning`) darf keine IAM-spezifischen, Spring-,
+Micronaut-, Ktor-, Kafka-, NATS-, Temporal-, Kubernetes-, Datenbanktreiber-, Zielsystem-Client- oder konkreten
+OTel-Adapter-Abhängigkeiten besitzen. Technische Adapter hängen nur **nach innen** auf veröffentlichte Ports/Modelle;
+alle Adapter-Module verwenden dieselbe Engine-Version. Keine Zyklen zwischen Gradle-Projekten; Test-Fixtures dürfen
+keine produktiven Abhängigkeitskanten einschleusen. Eine Kante auf die Test-Fixtures eines Projekts steht allein in
+einer Test-Konfiguration; zulässig ist allein die Kante `testImplementation(testFixtures(project(":blf-testing")))` der
+IAM-Module der Anwendungsschicht (SPEC-110) und des Projekts `referenzanwendung` (SPEC-283 Nr. 7 a)) für
+speichergebundene Kompositionsproben nach SPEC-542 Anm. 10 Nr. 1 a). Die Build-Datei jedes Projekts nach SPEC-283 Nr. 7
+hält a-check unter `shapes` gegen ihre eigene versionierte normalisierte Sollform
 (`mode: exact`); die zulässige Zusatzkante steht ausschließlich in `testImplementation`. Änderungen am Buildskript
 und an seiner Sollform erfolgen gemeinsam im Review (SPEC-082, `ARCH-NEG-33`). Die Spalten „Erlaubte Abhängigkeit“
 und „Verboten / Bedingung“ der Matrix in SPEC-107 sind normativ für die Architektur-Gates;
@@ -13287,8 +13287,8 @@ aufzurufen; Regel `HEX-03`.
 `ARCH-NEG-16` Ein Driven Adapter importiert einen Driving Adapter; Regel `HEX-04`.
 
 `ARCH-NEG-17` Ein Port ist in einem Adaptermodul deklariert (eine Schnittstelle, die ein anderes Modul implementiert
-oder aufruft), oder ein Driving oder Driven Port (SPEC-279 Nr. 1) ist außerhalb der Port-Module `blf-api` und
-`open-iam-api` deklariert; Regel `HEX-05`.
+oder aufruft), oder ein Driving oder Driven Port (SPEC-279 Nr. 1) ist außerhalb der Port-Module `blf-api`,
+`blf-provisioning-api` und `open-iam-api` deklariert; Regel `HEX-05`.
 
 `ARCH-NEG-18` `open-iam-access` hängt von `open-iam-governance` ab, als Kante in seiner Build-Datei; Regel nach
 SPEC-076 e).
@@ -13438,7 +13438,7 @@ von `ARCH-NEG-12` im Test nach SPEC-253 Nr. 1 b), alle übrigen Fälle dieser Ta
 | `ARCH-NEG-11`, Aufruf von `keys` | Klasse in `blf-engine` mit je einer Fundstelle für `keyProvider.keys(tenantId)`, `keyProvider::keys`, `with(keyProvider) { keys(tenantId) }`, `return keys (tenantId)` und `keyProvider.` mit `keys(tenantId)` in der nächsten Zeile; ohne Befund bleiben in ihr `entries.keys`, `keyProvider.mac(…)`, `override fun keys(…)` und `fun <T> keys(…)`, ebenso `keyProvider.keys(tenantId)` in `blf-security` |
 | `ARCH-NEG-12` | je Typmodul ein ausgeschriebener Name eines nach SPEC-076 d) gesperrten JDK-Typs; dazu in einem Typmodul der Import eines JDK-Typs außerhalb der Liste nach SPEC-076 d), den die Sperrliste nicht nennt (`java.util.concurrent.atomic.AtomicLong`) |
 | `ARCH-NEG-14` bis `ARCH-NEG-16` | je ein Import: Kern zu Adapter, Driving zu Driven Adapter, Driven zu Driving Adapter |
-| `ARCH-NEG-17` | Schnittstelle mit einem Port-Namen aus SPEC-279 Nr. 1 außerhalb der Port-Module: eine mit `PolicyPort` in `blf-policy` und je eine mit jedem der zwölf Driving-Port-Namen der IAM-Module in `open-iam-access`; dazu der Teilname nach SPEC-441 Nr. 10 a) in `blf-policy` |
+| `ARCH-NEG-17` | Schnittstelle mit einem Port-Namen aus SPEC-279 Nr. 1 außerhalb der Port-Module: eine mit `PolicyPort` in `blf-policy` und je eine mit jedem der zwölf Driving-Port-Namen der IAM-Module in `open-iam-access` und mit jedem der fünf Port-Namen aus `blf-provisioning-api` in `blf-provisioning`; dazu der Teilname nach SPEC-441 Nr. 10 a) in `blf-policy` |
 | `ARCH-NEG-18` | Kante in der Build-Datei von `open-iam-access` zu `open-iam-governance` |
 | `ARCH-NEG-20` | Import von `ProcessStepPort` im REST-Adapter der Referenzanwendung, in Kotlin als Alias und in Java, und in einer Klasse im Paket `adapter.driving` von `blf-engine` und `blf-process` sowie in beiden Integrationen (SPEC-432); der ausgeschriebene Name in diesem Paket von `open-iam-access` und der Name als Zeichenkette in `open-iam-access`. Die Umsetzung in `blf-process`, der Worker des Prozess-Adapters `blf-process-temporal`, die Verdrahtung und die E2E der Referenzanwendung bleiben ohne Befund |
 | `ARCH-NEG-21` | Import einer Klasse aus `blf-engine` in `open-iam-domain` |
@@ -13455,6 +13455,8 @@ von `ARCH-NEG-12` im Test nach SPEC-253 Nr. 1 b), alle übrigen Fälle dieser Ta
 | `ARCH-NEG-33` | Build-Datei von `open-iam-governance`, Kante `implementation` auf die Test-Fixtures, und Build-Datei des Projekts `referenzanwendung` mit derselben unzulässigen Konfiguration der Zusatzkante; dessen wirklicher zulässiger Aufbau bleibt ohne Befund |
 | `ARCH-NEG-34` | Build-Datei von `blf-testing` mit `testFixturesImplementation(project(":blf-engine"))` |
 | `ARCH-NEG-35` | Build-Datei von `blf-testing` ohne die Herausnahme der Varianten der Test-Fixtures |
+| `ARCH-NEG-38` | je Modul `blf-provisioning-api` und `blf-provisioning` ein Import aus `io.github.pt9912.openiam.iam`; Build-Datei von `blf-provisioning-api` mit der Kante `project(":blf-model")` neben der erlaubten Kante zu `blf-api` und Build-Datei von `blf-provisioning` mit der Kante `project(":blf-policy")` neben den erlaubten Kanten (SPEC-674 Nr. 1) |
+| `ARCH-NEG-39` | Build-Datei von `blf-engine` mit der Kante `project(":blf-provisioning-api")` neben den erlaubten Kanten zu `blf-api`, `blf-model` und `blf-rules` (SPEC-674 Nr. 1 a)) |
 | `ARCH-NEG-40` | Klasse in `blf-engine` mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, `suspend` in einer Zeichenkette und `Thread.ofVirtual` in einem Kommentar bleiben ohne Befund. Klasse in `blf-security` außerhalb des Pakets `frist` mit `Thread.ofVirtual`; dieselbe Zeile im Paket `frist` bleibt ohne Befund |
 | `ARCH-NEG-41` | Klasse in `open-iam-governance` mit `iam_access_grant` als Literal, Klasse in `open-iam-access` außerhalb des Schreibers mit einer Konstante und einem SQL-Text mit `IAM_ACCESS_GRANT`, Java-Klasse mit dem Literal, SQL-Datei unter den Ressourcen mit dem Namen, eine zweite YAML-Datei unter `META-INF/open-iam/schema/` mit dem Namen; ein Paket `grantx` neben `grant` meldet; der Schreiber selbst und `open-iam-access.yaml` mit Tabelle und Indexnamen bleiben ohne Befund |
 | `ARCH-NEG-42` | Klasse in `open-iam-identity` außerhalb des Schreibers mit `iam_source_link` als Literal, als Konstante und in einem SQL-Text in anderer Schreibweise, SQL-Datei unter den Ressourcen mit dem Namen; der Schreiber selbst und `open-iam-identity.yaml` bleiben ohne Befund |
@@ -13546,7 +13548,9 @@ Zeile 2 ist leer, in den Zeilen 3 bis 14 steht je Name eine Schnittstelle `inter
 Reihenfolge der Aufzählung. Befund ist jede der Zeilen 3 bis 14 (zwölf, Regel `construct-leak`, Zeile des Textmusters
 für Port-Namen); die `package`-Zeile hat keinen, ihr Paket ist nicht `adapter.driving` oder `adapter.driven`. Nimmt man
 einen Namen aus dem Muster, entfällt genau der Befund seiner Zeile; das belegt, dass die Zeile jeden der zwölf Namen
-einzeln trifft.
+einzeln trifft. Das Beispiel in `blf-provisioning` hat denselben Aufbau für die Ports aus `blf-provisioning-api`
+(`DomainInventoryPort`, `DomainProvisioningPort`, `ProvisioningOrderDecisionPort`, `ProvisioningRestorePort` und
+`TargetConnector`): Befund ist jede der Zeilen 3 bis 7.
 
 **Struktur-Fitness der Prozesswirkung (SPEC-005 Nr. 7):** Ein eigener JDK-basierter Prüflauf liest die wirklichen
 Hauptquellen der kleinen konstruktiven Relationen und unmittelbaren Quellen-/Wirkungsbrücken, ihre tatsächlichen
@@ -13591,7 +13595,9 @@ Outbound Port.
      Anwendungsschicht, Ports und Adapter), und den Werkzeugen; die Komposition, die Referenzanwendung und die
      Testaufbauten gehören nicht dazu.
    - **BLF-Kern (kurz Kern):** die generischen Module des BLF (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`,
-     `blf-process`, `blf-catalog`, `blf-security`, `blf-policy`, SPEC-061); er enthält die Domain (reine Fachregeln,
+     `blf-process`, `blf-catalog`, `blf-security`, `blf-policy`, `blf-decision`, SPEC-061), dazu die optionale
+     Provisionierungsbibliothek (`blf-provisioning-api`, `blf-provisioning`), von der keines dieser Module abhängt
+     (SPEC-674 Nr. 1 a)); er enthält die Domain (reine Fachregeln,
      Invarianten) und hängt von keinem IAM-Modul ab; neutrale Begriffe seiner Verträge (wer handelt,
      angebundenes Fremdsystem) sind kein IAM-Bezug.
    - **Anwendungsschicht:** Use Cases und Port-Verträge auf dem Kern; im BLF Teil der Kern-Module, im IAM die
@@ -13610,16 +13616,18 @@ Outbound Port.
      `EmergencyRevocationPort` und `OperatorEmergencyRevocationPort`, SPEC-556; `UndeterminedValuePort`, SPEC-403;
      `UnknownCausesPort`, SPEC-994; `ProcessStepPort`, SPEC-454; `PolicyQueryPort`, SPEC-387; `AuditQueryPort`,
      SPEC-481; `AuditVerifier` und `AuditRetention`, SPEC-482; `ReidentificationPort` und `PseudonymizationRunPort`,
-     SPEC-484; `IamBackgroundWorkPort`, SPEC-531; die Use-Case-Verträge von `open-iam-api`, darunter
+     SPEC-484; `DomainProvisioningPort`, SPEC-675; `ProvisioningOrderDecisionPort`, SPEC-677; `DomainInventoryPort`,
+     SPEC-679; `ProvisioningRestorePort`, SPEC-680; `IamBackgroundWorkPort`, SPEC-531; die Use-Case-Verträge von
+     `open-iam-api`, darunter
      `ProvisioningOrderPort`, SPEC-483).
    - **Driven Port:** Schnittstelle, die Kern oder Anwendungsschicht für Technik und Zielsysteme verlangen und selbst
      besitzen: Persistenz, Messaging (`MessagePublisher`, SPEC-429), Audit, `ObservabilityPort` (SPEC-455),
      `ProcessExecution` (SPEC-454), `AuditKeyProvider` (SPEC-458), `PolicyPort` (SPEC-382),
      `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider` (SPEC-388), `PseudonymKeyProvider`, `PseudonymVault`,
      `DeletionLogArchive`, `DurableMarkArchive` (SPEC-411), `TenantRegistry`, `LookupKeyProvider`, `SecretProvider`
-     (SPEC-095 f)), `IdentitySource` (SPEC-358), `Clock` (SPEC-226 Nr. 4), `ProvisioningTarget` und `TargetReferences`
-     (SPEC-501); für jeden gelten die Port-Contract-Fixtures (SPEC-078). Zur Persistenz gehören `UnitOfWork`, die
-     Speicher nach SPEC-441 (`ModuleUseStore`, `CounterStore`, `ObjectStore`, `RelationStore`,
+     (SPEC-095 f)), `IdentitySource` (SPEC-358), `Clock` (SPEC-226 Nr. 4), `ProvisioningTarget`, `TargetReferences`
+     (SPEC-501) und `TargetConnector` (SPEC-678); für jeden gelten die Port-Contract-Fixtures (SPEC-078). Zur Persistenz
+     gehören `UnitOfWork`, die Speicher nach SPEC-441 (`ModuleUseStore`, `CounterStore`, `ObjectStore`, `RelationStore`,
      `OutboxStore`, `RecalculationStore`,
      `CommandStore`) und `RecordStore` (SPEC-446) sowie `InstallationManifestStore` (SPEC-428 Nr. 8),
      zum Audit `AuditLog` und `AuditChainStore`.
@@ -13638,7 +13646,7 @@ Outbound Port.
 
    | Rolle | Module |
    |---|---|
-   | Kern | `blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security`, `blf-policy` (Umsetzung von `PolicyPort` und `PolicyQueryPort`) |
+   | Kern | `blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security`, `blf-policy` (Umsetzung von `PolicyPort` und `PolicyQueryPort`), `blf-decision`, `blf-provisioning-api` (mit dem Port `TargetConnector`), `blf-provisioning` |
    | Anwendungsschicht der IAM-Module | `open-iam-api` (mit den Ports `IdentitySource`, `ProvisioningTarget` und `TargetReferences`), `open-iam-domain`, `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` |
    | Driving Adapter | `blf-security-oidc`, `blf-security-proof`, `blf-spring-boot-starter`, `blf-micronaut` |
    | Driven Adapter | `blf-persistence-postgresql`, `blf-archive-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-process-temporal`, `blf-observability-otel`, die Artefakte `open-iam-connector-*` (SPEC-150), `open-iam-source-csv` (SPEC-358), `open-iam-source-successfactors` (SPEC-506) |
@@ -13678,12 +13686,13 @@ Outbound Port.
      allein über `IamBackgroundWorkPort` (SPEC-531). `ProcessStepPort` ruft der Worker eines Prozess-Adapters
      (SPEC-454 Nr. 6).
    - e) **Ports, Domain-Modell und Anwendungsfälle:** Innerhalb der Hauptrollen Kern und Anwendungsschicht deklarieren
-     die Port-Module `blf-api` (Kern) und `open-iam-api` (IAM-Module) alle Driving und Driven Ports und die Typen ihrer
-     Signaturen; ein anderes Modul deklariert keinen solchen Port (`HEX-05`). Die Domain-Modelle `blf-model` (Kern) und
-     `open-iam-domain` (IAM-Module) deklarieren keinen Port und setzen keinen Anwendungsfall um; `open-iam-domain` hängt
-     allein von `blf-model` und `blf-api` ab, die Kante prüft die Allowlist seiner Build-Datei (SPEC-076 g)). Die
-     übrigen Module beider Rollen setzen die Anwendungsfälle um, nutzen Port-Module und Domain-Modelle und besitzen
-     ihre Datensätze, auch solche, deren Typ ein Domain-Modell deklariert.
+     die Port-Module `blf-api` (Kern), `blf-provisioning-api` (Provisionierungsbibliothek, SPEC-674) und `open-iam-api`
+     (IAM-Module) alle Driving und Driven Ports und die Typen ihrer Signaturen; ein anderes Modul deklariert keinen
+     solchen Port (`HEX-05`). Die Domain-Modelle `blf-model` (Kern) und `open-iam-domain` (IAM-Module) deklarieren
+     keinen Port und setzen keinen Anwendungsfall um; `open-iam-domain` hängt allein von `blf-model` und `blf-api` ab,
+     die Kante prüft die Allowlist seiner Build-Datei (SPEC-076 g)). Die übrigen Module beider Rollen setzen die
+     Anwendungsfälle um, nutzen Port-Module und Domain-Modelle und besitzen ihre Datensätze, auch solche, deren Typ ein
+     Domain-Modell deklariert.
    - f) **Modulpaket je Modul:** Das Basispaket nach SPEC-201 ist das Group-ID-Paket `io.github.pt9912.openiam`; das
      Modulpaket ist das „Basispaket des Moduls“ nach a) und liegt darunter. Bei den Modulen der Matrizen folgt es auf
      `blf` oder `iam` dem Namen des Artefakts, ohne das Präfix `blf-` bzw. `open-iam-` und mit Punkten statt
@@ -13703,7 +13712,7 @@ Outbound Port.
    | `HEX-02` | Keine Technik im Hexagon | Kern und Anwendungsschicht importieren weder Framework noch Client-Bibliothek eines Zielsystems, Datenbanktreiber, Messaging-Client oder Telemetrie-Client (SPEC-061, SPEC-076); technische Wirkung entsteht nur über Driven Ports. |
    | `HEX-03` | Driving Adapter nur über Driving Ports | Ein Driving Adapter ruft nur Driving Ports auf und bildet Transport-DTOs ab; er kennt keinen Driven Adapter und keine Technik eines solchen. |
    | `HEX-04` | Driven Adapter implementieren Driven Ports | Ein Driven Adapter implementiert Driven Ports und nutzt Ports, Domain-Typen und die Technik seines Ziels; er kennt keinen Driving Adapter. Ein Connector hängt nur auf `ProvisioningTarget` und veröffentlichte Ports (SPEC-150 Nr. 1). |
-   | `HEX-05` | Ports gehören der Innenseite | Ein Driving oder Driven Port (Nr. 1) ist in einem Port-Modul deklariert, `blf-api` für den Kern und `open-iam-api` für die IAM-Module (Nr. 2 e)); ein Vertrag zwischen Modulen der Anwendungsschicht, der kein solcher Port ist (etwa `AssignmentGate` und `AccessGate`, SPEC-309, SPEC-424), liegt in einem Port-Modul oder im Modul, das ihn bereitstellt; nichts davon liegt in einem Adaptermodul, und ein Adaptermodul exportiert keine Schnittstelle, die ein anderes Modul implementiert oder aufruft. `ProvisioningTarget` liegt in `open-iam-api`, nicht im Kern (SPEC-093). |
+   | `HEX-05` | Ports gehören der Innenseite | Ein Driving oder Driven Port (Nr. 1) ist in einem Port-Modul deklariert, `blf-api` für den Kern, `blf-provisioning-api` für die Provisionierungsbibliothek und `open-iam-api` für die IAM-Module (Nr. 2 e)); ein Vertrag zwischen Modulen der Anwendungsschicht, der kein solcher Port ist (etwa `AssignmentGate` und `AccessGate`, SPEC-309, SPEC-424), liegt in einem Port-Modul oder im Modul, das ihn bereitstellt; nichts davon liegt in einem Adaptermodul, und ein Adaptermodul exportiert keine Schnittstelle, die ein anderes Modul implementiert oder aufruft. `ProvisioningTarget` liegt in `open-iam-api`, nicht im Kern (SPEC-093). |
    | `HEX-06` | Adapter ohne Fachentscheidung | Adapter übersetzen und setzen Technik um; sie treffen keine kundenspezifische fachliche Entscheidung (SPEC-035). |
 
 4. **Nachweis von
@@ -17324,7 +17333,7 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 | `blf-decision` | BLF-Kern: externe Zugriffsentscheidung mit Sicherheitsinformationen, Auflagen, Enforcement Points, Invalidierung, Schutzoperation und Sperre nach einem Restore (SPEC-646 bis SPEC-660); Typmodul mit `decision_delegation` (SPEC-646 Nr. 1 e)); Umsetzung von `DecisionInvalidation`, `ActorSubjects`, `MutationGuard` und `MutationParticipant` (SPEC-646 Nr. 3); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | IAM, `blf-policy`, Adapter, Datenbestand außerhalb von `RecordStore` und Ablage; Pflichtabhängigkeit eines anderen Moduls (`ARCH-NEG-36`, `ARCH-NEG-37`) |
 | `blf-provisioning-api` | BLF-Port-Modul der Provisionierungsbibliothek: Ports, Verträge und Datentypen (SPEC-674 bis SPEC-678) | `blf-api` | IAM, Adapter, Client-Bibliotheken; Abhängigkeit eines Kern-Moduls (`ARCH-NEG-38`, `ARCH-NEG-39`) |
 | `blf-provisioning` | BLF-Kern: fachdomänenunabhängige Provisionierungsbibliothek mit Zustandsmaschine, Sperren, Prüfungen, Verifikation, Bestand und Restore-Sperre (SPEC-674 bis SPEC-682); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-provisioning-api` | IAM, Adapter, Netzwerk- und Client-Bibliotheken, `blf-decision`, `blf-policy`; Abhängigkeit eines Kern-Moduls (`ARCH-NEG-38`, `ARCH-NEG-39`) |
-| `blf-testing` | Werkzeug: Testkit/Conformance der BLF-Linie; Port-Contract-Fixtures der Ports in `blf-api` und Contract-Szenarien ihrer Driving Ports (SPEC-078, SPEC-299 Nr. 2); die Fälle der Ports in `open-iam-api` liegen in `open-iam-testing` (SPEC-110); die gebundenen Doubles als Test-Fixtures, die nicht zur veröffentlichten Komponente gehören (SPEC-299 Nr. 2 f)) | Öffentliche Test-/Runtime-APIs; die Test-Fixtures allein `blf-api`, die Hauptquellen von `blf-testing` und `snakeyaml-engine` | Produktive Abhängigkeit auf das Testkit; jede Abhängigkeit auf ein IAM-Modul; eine Kante der Test-Fixtures auf ein Modul des Kerns außer `blf-api`; der Test-Fixtures-Teil im veröffentlichten Artefakt |
+| `blf-testing` | Werkzeug: Testkit/Conformance der BLF-Linie; Port-Contract-Fixtures der Ports in `blf-api` und `blf-provisioning-api` (SPEC-682) und Contract-Szenarien ihrer Driving Ports (SPEC-078, SPEC-299 Nr. 2); die Fälle der Ports in `open-iam-api` liegen in `open-iam-testing` (SPEC-110); die gebundenen Doubles als Test-Fixtures, die nicht zur veröffentlichten Komponente gehören (SPEC-299 Nr. 2 f)) | Öffentliche Test-/Runtime-APIs; die Test-Fixtures allein `blf-api`, die Hauptquellen von `blf-testing` und `snakeyaml-engine` | Produktive Abhängigkeit auf das Testkit; jede Abhängigkeit auf ein IAM-Modul; eine Kante der Test-Fixtures auf ein Modul des Kerns außer `blf-api`; der Test-Fixtures-Teil im veröffentlichten Artefakt |
 | `blf-persistence-postgresql` | Driven Adapter für PostgreSQL, der mitgelieferte Persistenzadapter (auch Tresor der rückführbaren Pseudonyme, SPEC-236; Ableitung der Schemadatei, SPEC-256; Isolation je Mandant, SPEC-300 Nr. 5); jedes weitere Datenbankprodukt ist ein eigener Adapter, dessen Konformität die Port-Contract-Fixtures belegen (SPEC-299 Nr. 3) | Outbound-Ports, JDBC und interner Parser für YAML-1.2-Schemaressourcen (SPEC-470 Nr. 9) | Rückabhängigkeit des Kerns |
 | `blf-archive-postgresql` | Driven Adapter der Ablage außerhalb der Datenhaltung in einer eigenen PostgreSQL-Datenbank (`DeletionLogArchive`, `DurableMarkArchive`, SPEC-411) | Outbound-Ports und JDBC | Rückabhängigkeit des Kerns; Abhängigkeit auf `blf-persistence-postgresql`; DDL |
 | `blf-observability-otel` | Driven Adapter für OTel (SPEC-455) | `ObservabilityPort` (`blf-api`) und OTel | Pflicht für reine Kern-Auswertung |
@@ -29736,12 +29745,12 @@ Anforderung hinzu.
      SPEC-121 Nr. 4). Die Anwenderdokumentation (Nr. 4) führt je Port die Art (Driving oder Driven), das Modul und den
      Vertrag.
 2. **Vertragsfälle im Testkit:** Das Testkit besteht aus zwei Modulen: `blf-testing` (SPEC-107) macht die
-   Vertragsfälle der Ports in `blf-api`, `open-iam-testing` (SPEC-110) die der Ports in `open-iam-api` über seine
-   öffentliche API zugänglich. `blf-testing` hängt von keinem IAM-Modul ab, `open-iam-testing` verwendet `blf-testing`
-   (SPEC-076 h)). `make contract-test` führt beide Module zu einem Bericht zusammen (SPEC-081); die Fälle laufen im
-   Test-Task des Moduls (SPEC-513). Der schlechtere Zweig bestimmt den Exit, und ein Port der Liste nach Nr. 1 b) ohne
-   Fall in dem Modul seiner Linie ist ein Fehler des Prüfaufbaus. `blf-testing` bietet ferner je Modulvertrag
-   aus SPEC-388 Nr. 1 f) einen öffentlichen Einstieg für dessen Fälle nach SPEC-304 Nr. 1. Diese Einstiege
+   Vertragsfälle der Ports in `blf-api` und `blf-provisioning-api`, `open-iam-testing` (SPEC-110) die der Ports in
+   `open-iam-api` über seine öffentliche API zugänglich. `blf-testing` hängt von keinem IAM-Modul ab, `open-iam-testing`
+   verwendet `blf-testing` (SPEC-076 h)). `make contract-test` führt beide Module zu einem Bericht zusammen (SPEC-081);
+   die Fälle laufen im Test-Task des Moduls (SPEC-513). Der schlechtere Zweig bestimmt den Exit, und ein Port der Liste
+   nach Nr. 1 b) ohne Fall in dem Modul seiner Linie ist ein Fehler des Prüfaufbaus. `blf-testing` bietet ferner je
+   Modulvertrag aus SPEC-388 Nr. 1 f) einen öffentlichen Einstieg für dessen Fälle nach SPEC-304 Nr. 1. Diese Einstiege
    verwenden den gemeinsamen Fallablauf und stehen in einem eigenen Vertragsverzeichnis mit den Kennungen
    aus SPEC-388 Nr. 1 f). Für diese Fälle gelten c) und die Mittel des Aufrufers nach d) entsprechend.
    Die geprüfte Umsetzung steht als `adapterId` im Bericht. Aus der Registrierung des Fallkatalogs geht hervor,
@@ -29895,6 +29904,7 @@ Anforderung hinzu.
    | `PseudonymKeyProvider` | `pseudonym-key` | `PKP-CT` (SPEC-236 Nr. 1) |
    | `ProvisioningTarget` | `provisioning-target` | `TGT-CT` (SPEC-450) |
    | `TargetReferences` | `target-references` | `REF-CT` (SPEC-501) |
+   | `TargetConnector` | `target-connector` | `PTC-CT` (SPEC-682 Nr. 2) |
    | `SecretProvider` | `secret` | `SPV-CT` (SPEC-500) |
    | `LookupKeyProvider` | `lookup-key` | `LKP-CT` (SPEC-500) |
    | `CursorKeyProvider` | `cursor-key` | `CKP-CT` (SPEC-500) |
@@ -33404,3 +33414,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-23 | Lastenheft 0.119.0, Entfernen, das einen Zugang öffnet: Die Fachdomäne legt je Klasse, Mitgliedern und Feld fest, ob ein Entfernen erweitert (`absenceGrants`, `memberRemovalGrants`, `removalGrants`), und ordnet Werte vom engsten zum weitesten (`narrowToWide`); eine erweiternde Entfernung wartet unter jeder Sperre für Erweiterungen, verlangt den Vollständigkeitsbeleg beim Schreiben und steht zuletzt; vor dem Löschen einer solchen Ressource entfernt ein einschränkender Auftrag, was sie gewährt; Fälle `PRV-CT-89`, `PRV-CT-90`, `PRV-CT-92`, `PRV-CT-93` und `PTC-CT-11` (SPEC-675 Nr. 1 und Nr. 7, SPEC-676 Nr. 1 und Nr. 3, SPEC-677 Nr. 1 und Nr. 2, SPEC-679 Nr. 1, SPEC-680 Nr. 2, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Erweiterungen je Zielbindung zurückhalten: Eine Fachdomäne setzt und beendet eine Sperre mit eigener Ursache (`holdExtensions`, `releaseExtensions`) und kann ein Höchstalter der Bestätigung der Zielumgebung verlangen (`confirmationMaxAge`, `confirmEnvironment`); erweiternde Aufträge warten in `HELD` ohne Versuchsverbrauch, Entzüge und neutrale laufen; die Lesesicht nennt Gründe und Ursachen; Datensatz `blf_prov_extension_hold`; Fälle `PRV-CT-94` bis `PRV-CT-97` (SPEC-674 Nr. 3 und Nr. 4, SPEC-675 Nr. 3, Nr. 5 und Nr. 7, SPEC-677 Nr. 1, Nr. 2 und Nr. 6, SPEC-679 Nr. 2 und Nr. 3, SPEC-680 Nr. 1 und Nr. 3, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Zielbindungen, Teilfälle ergänzt: fremde Bindung, Form von `causeCode` und Höchstalter, Regeln der Vorlage einer Ablösung, zurückgenommene Wirkungen unter der Restore-Sperre, verbleibender Eintrag bei `LAST`, gleichzeitige Freigabe eines Aufrufs, Anlage nach Wechsel des Zugangs (`PRV-CT-77`, `PRV-CT-80`, `PRV-CT-86`, `PRV-CT-93` bis `PRV-CT-96`, SPEC-682); der Signaturstand umfasst auch `blf-provisioning-api` (SPEC-532, SPEC-079) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | Port-Modul `blf-provisioning-api` in den Struktur-Regeln nachgezogen: Rollen, Port-Listen und Verbotsliste der Worker, `HEX-05`, `ARCH-NEG-17` mit Beispiel der fünf Port-Namen, Beispiele zu `ARCH-NEG-38` und `ARCH-NEG-39`, `portId` und Ort der Vertragsfälle von `TargetConnector`; `blf-decision` in den Listen des Kerns (SPEC-061, SPEC-082, SPEC-107, SPEC-279, SPEC-299 Nr. 2 und Nr. 6) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
