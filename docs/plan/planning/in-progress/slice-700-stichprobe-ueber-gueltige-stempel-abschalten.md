@@ -136,6 +136,21 @@ Alle Zellen laufen in `make stempel-probe` und damit in `make gates`. P1 bis P8 
 | P9 | Zu P1 ein Eingang einer Test-Einheit und eines Satzes geändert; `STICHPROBE` leer | genau die betroffenen Einheiten fahren | der Vergleich des Hashes entfällt |
 | P10 | Zu P1 je ein Stempel fehlt, trägt kein `PASS`, hat ein fremdes Feld | genau diese Einheiten fahren | ein vorhandener Stempel zählt ohne Prüfung seiner Form als passend |
 
+**Schnitt der Fälle in `tools/repo/stempel-probe.sh`** (verfeinert vor dem Bau):
+
+- Eine eigene Funktion stellt einen Baum, in dem alle Fixture-Sätze und die Test-Einheit einen passenden Stempel haben,
+  und hält P1, P3, P9 und P10 an der ganzen Liste der Entscheidungen, nicht an einer Einheit. P2 nimmt aus demselben
+  Baum alle Stempel bis auf einen bzw. zwei. P9 hält auch die Rangfolge: Nennt `STICHPROBE` eine andere Einheit,
+  fährt die mit geändertem Eingang trotzdem.
+- P4, P5 und P7 stehen an jedem der fünf Sätze aus `ZELLEN_SAETZE`; der abweichende Bericht aus P7 ist Bestand.
+- P6 nennt vier Formen: Satz ohne Stempel, Test-Einheit mit geändertem Eingang, unbekannte Kennung, eine passende neben
+  einer unpassenden. Danach liegt kein Plan, und der Abschluss endet mit 2.
+- P8 ist der Bestandsfall „Aggregat mit Stempeln“ in `tools/repo/integration-probe.sh`; das Skript ändert sich nicht.
+- P10 braucht für den fehlenden Stempel eine zweite Mutation: Jede stempelbare Einheit gilt als passend.
+- `plan_entscheidung` setzt `stichprobe` nicht mehr mit `uebernommen` gleich; jeder Bestandsfall mit einem Stempel hält
+  damit P2.
+- `<lauf>/stichprobe.art` entfällt mit der Art `rotiert`, weil nur noch eine Art übrig ist.
+
 **Satztabelle:**
 
 | Satz | Ausgang |
