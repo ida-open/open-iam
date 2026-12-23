@@ -29,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne belegt einen Bereich, den sie ohne die Bibliothek nutzt, mit einer Zielbindung ohne Klassen.
 Jede Überschneidung fällt damit auf, über Mandanten, Fachdomänen und die Ziele von `iam` hinweg.
 
-**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0198](../../adr/0198-zielbindung-ohne-ressourcenklassen.md) angelegt. Er ist der letzte: Sein Fall braucht
 Verzeichnis und Teile (slice-667, 663), Ziele von `iam` (660), Lesesicht (656), `reasons` (658) sowie Stilllegung und
@@ -154,7 +154,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
-[slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) liegt in
+[slice-694](slice-694-personenvergleich-der-provisionierungsbibliothek.md) liegt in
 `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor `wave-008-release` die Bibliothek
@@ -163,7 +163,8 @@ veröffentlicht.
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Abweisung und Ende gehen mit der Überschneidung nicht
-  in einem Review durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten.
+  in einem Review durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten. BK-9 und
+  BK-10 gehören zum ersten Teil; sonst nähme eine Bindung ohne Klassen Bedarfe an.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 

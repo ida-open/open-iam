@@ -31,7 +31,8 @@ Stilllegung), [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-au
 [ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) (je Ablösung und Stilllegung),
 [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md),
 [ADR-0196](../../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) und
-[ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) (je Ablösung)
+[ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) (je Ablösung),
+[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) (erneute Übernahme)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3, Nr. 5 und Nr. 7 · `SPEC-676` Nr. 1 d) und g) · `SPEC-677` Nr. 2 und Nr. 6 ·
 `SPEC-451` Nr. 4 · `SPEC-357` Nr. 4 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
@@ -49,7 +50,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne löst eine Zielbindung durch eine andere ab oder legt sie still, und Ressourcen, Eigentum,
 offene Aufträge und Sperren bleiben dabei erhalten.
 
-**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -75,7 +76,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md); die Zellen zu `PRV-CT-74` bis
       `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84`,
       `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-117`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-159`, `PRV-CT-164`,
-      `PRV-CT-171` und zu `unguardedClasses` und `unprovenOperations` sind grün, ihre Mutationen rot.
+      `PRV-CT-171`, `PRV-CT-178` und zu `unguardedClasses` und `unprovenOperations` sind grün, ihre Mutationen rot.
 - [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` und die der Stilllegung aus
       `PRV-CT-115`, `PRV-CT-119`, `PRV-CT-102`, `PRV-CT-137`, `PRV-CT-156`, `PRV-CT-158`, `PRV-CT-159`,
       `PRV-CT-165` und `PRV-CT-166` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind für `iam`
@@ -267,9 +268,13 @@ slice-676:
 | `REMOVE` ohne Freigabe | B, `PRV-CT-158` | Nach `DISCARD` des Entzugs von a steht das Löschen aus: `BINDING_IN_USE`; nach `KEEP` gelingt es | `DISCARD` beendet auch die Behandlung nach `REMOVE` |
 | `RETAIN` nach `ABSENT` | B, `PRV-CT-158` | Das Leeren blieb unbestätigt, der Bedarf mit `ABSENT` entfällt: Nach `DISCARD` gelingt `retireBinding` | Unbestätigtes Leeren bleibt nach dem Aufgeben offen |
 | Mehrdeutig ohne Offenes | B, `PRV-CT-158` | Kein Auftrag, nichts zu entfernen, der Bestandslauf ist mehrdeutig: `retireBinding` gelingt | Situationssperre zählt als offen |
-| Aufgeben neben einer Ablösung | B, `PRV-CT-164` | Konto ersetzt; je eigener Lauf Ablösung vor und nach `releaseOwnership`: Unter der Nachfolgerin gelingt `adopt` durch B, durch A ist es `FOUR_EYES_VIOLATION` | Ressource mit Vermerk bleibt nach der Ablösung mehrdeutig; der Vermerk geht nicht über |
+| Aufgeben neben einer Ablösung | B, `PRV-CT-164` | Klasse, deren Kennung das Ziel vergibt; Konto ersetzt; je eigener Lauf Ablösung vor und nach `releaseOwnership`: Unter der Nachfolgerin gelingt `adopt` durch B, durch A ist es `FOUR_EYES_VIOLATION` | Ressource mit Vermerk bleibt nach der Ablösung mehrdeutig; der Vermerk geht nicht über |
 | Aufgeben an einer stillgelegten Bindung | B, `PRV-CT-165` | `releaseOwnership` bei `RETIRED`: `BINDING_NOT_ACTIVE`, auditiert, Beleg unverändert | `RETIRED` nicht geprüft |
 | Geschuldetes nach dem Aufgeben | B, `PRV-CT-166` | `REMOVE` und ein zu entfernendes Mitglied stehen aus, Beleg aufgegeben: `BINDING_IN_USE`; nach `KEEP` und dem Verwerfen des Entzugs gelingt `retireBinding` | Stilllegen gelingt, obwohl Geschuldetes aussteht |
+| Löschfreigabe bei erneuter Übernahme | B, Zusatz nach `SPEC-675` Nr. 5 d) | Nach der Ablösung wird eine eigene Ressource mit geltender Löschfreigabe erneut übernommen: Die Freigabe endet, kein `DELETE` ohne neue | Erneute Übernahme lässt die Freigabe bestehen |
+| Abbruch einer erneuten Übernahme | B, `PRV-CT-178` | Nach der Ablösung wird die eigene Ressource erneut übernommen, Schutzmaßnahme gegen x; Abbruch vor dem Entzug: x wird entfernt, das Eigentum besteht | Objekt gilt nach dem Abbruch als fremd; keine neue Ableitung |
+| Entzug in einer erneuten Übernahme | B, `PRV-CT-178`; Ausfall als Zusatz nach `SPEC-677` Nr. 2 a) 6. (3) | Wie zuvor, je eigener Lauf `ADD_MEMBER` ohne Nachweis und Quelle für Zulassungen innerhalb der Frist nicht lesbar: x wird entfernt, die Erweiterung nicht gesendet | Die Übernahme hält auch an einer eigenen Ressource den Entzug zurück |
+| Bestätigter Entzug vor der Ablösung | B, Zusatz nach `SPEC-675` Nr. 4 g) | Kennung verloren, Entzug bestätigt und noch nicht gesendet, dann Ablösung: Befund und Bestätigung entfallen, kein Aufruf ohne neue Bestätigung | Bestätigung geht auf die Nachfolgerin über |
 | `KEEP` neben einer Schutzmaßnahme | B, `PRV-CT-156` | m lebt allein, `KEEP` mit `{m}`: `BINDING_IN_USE`; nach dem Entfall von m gelingt es | `retireBinding` übergeht eine lebende Schutzmaßnahme |
 
 **Zustandsraum (vorläufig):**
@@ -291,7 +296,7 @@ slice-676:
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-690](slice-690-ausfall-der-quelle-fuer-zulassungen.md)
+**Start** (`next` → `in-progress`): [slice-693](slice-693-entzug-bei-verlorener-kennung-bestaetigen.md)
 und [slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md) liegen in `done/`.
 [ADR-0185](../../adr/0185-pruefwert-nach-dem-restore.md) ist angenommen, ihr Text steht gegengelesen in der
 Spezifikation ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md));
@@ -299,7 +304,7 @@ sie regelt das Kennzeichen auch für die Ablösung, und §3 führt die Teilfäll
 `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md) beginnt und bevor `wave-008-release` die
+[slice-694](slice-694-personenvergleich-der-provisionierungsbibliothek.md) beginnt und bevor `wave-008-release` die
 Bibliothek veröffentlicht. Vor dem ersten Release
 liegt außerdem die schriftliche Bestätigung des Datenschutzbeauftragten nach
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) vor, und sie umfasst die

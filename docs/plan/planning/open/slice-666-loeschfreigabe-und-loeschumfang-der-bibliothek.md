@@ -33,7 +33,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Ressource im Ziel wird allein mit ausdrücklicher Freigabe der Fachdomäne gelöscht, und nach dem Löschen
 eines Quellobjekts bleibt in der Bibliothek keine Angabe zu ihm, sobald seine Zugänge entzogen sind.
 
-**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Beide Gegenstände liegen zusammen, weil `PRV-CT-121` sie gemeinsam prüft. Der Operator
 hat den Schnitt als Planung freigegeben, nicht den Bau.
@@ -57,6 +57,9 @@ hat den Schnitt als Planung freigegeben, nicht den Bau.
 - `releaseRemoval` für ein nicht geführtes, nachweislich eigenes Objekt (`SPEC-675` Nr. 4 d)) —
   [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md). Bis dahin gilt „Merkmalsbefund“ aus
   slice-674.
+- Ende der Löschfreigabe mit einer Übernahme (`PRV-CT-174`, `PRV-CT-175`) —
+  [slice-691](slice-691-uebernahme-beendet-die-loeschfreigabe.md). Bis dahin sperrt eine geltende
+  Freigabe die Übernahme.
 - `iam` — für sie gelten Löschfreigabe und Löschumfang der Bibliothek nicht; das prüft
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - Angaben in eigenen Datensätzen einer Fachdomäne, einem eigenen `OrderStore` und eigenen Freigabedatensätzen — die
@@ -164,6 +167,7 @@ zur Lesesicht in slice-656, der zu `iam` in slice-660.
 | L-23 Beleg entfällt vor dem Schreiben | B, `PRV-CT-48`, `SPEC-676` Nr. 1 e) (3) | Der Löschauftrag steht, danach verliert die Ressource den Beleg: Auf der bestätigten Ressource `REMOVAL_NOT_AUTHORIZED`, bei mehrdeutig `WRITE_LOCKED`, je `QUARANTINED` ohne `DELETE` | Löschen prüft den Beleg beim Schreiben nicht; Löschen auf der bestätigten Ressource endet mit `WRITE_LOCKED` |
 | L-24 Verspätete Anlage nach dem Löschen | B, `PRV-CT-161` | `CONVERGENT_SET`, Frist 10 Minuten, eine wiederholte Anlage, danach freigegebenes `DELETE`: sofort gesendet, vor der Frist nicht `VERIFIED`. Die erste Anlage erzeugt ein Objekt mit neuer Kennung, ohne eigenes Merkmal: kein weiterer Aufruf, es bleibt, `QUARANTINED` mit `OWNERSHIP_MISSING`. Mit Merkmal: slice-677 (N-16); Ende durch `DISCARD`: slice-676 (A-19) | Löschen wird vor der Frist `VERIFIED`; verspätet Entstandenes ohne Merkmal wird gelöscht |
 | L-25 Offene Übernahmeabsicht | B, Zusatz nach `SPEC-679` Nr. 4 a) | Das Quellobjekt wird bei offener Übernahmeabsicht gelöscht: Die stabile Kennung steht darin bis zu deren Ende, danach nirgends mehr | Kennung überdauert das Ende der Übernahmeabsicht |
+| Übernahme neben einer Löschfreigabe bis slice-691 | B, Übergangsfall ohne Kennung | Je eigener Lauf: `adopt` bei geltendem `RELEASE` und bei einem Löschauftrag in `IN_PROGRESS`, in `RECONCILING` oder mit Aufruf in `calls`; `releaseRemoval` mit `RELEASE` bei offener Übernahme: je `WRITE_LOCKED`, Freigabe, Auftrag und Übernahmeabsicht unverändert. In slice-691 ersetzen LU-1, LU-8 und LU-11 den Fall | je Lauf: angenommen, und die Freigabe gilt für das übernommene Objekt |
 
 **Zellen aus der Klassifikation, die eine Löschfreigabe brauchen** (Herkunft:
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) §3; Kennungen unverändert).

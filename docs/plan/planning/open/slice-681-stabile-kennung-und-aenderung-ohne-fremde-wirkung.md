@@ -27,7 +27,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Änderung lässt alles stehen, was sie nicht nennt, und trifft nie ein Objekt, das inzwischen unter
 demselben Namen neu entstanden ist. Operationen ohne diesen Nachweis sendet die Bibliothek nicht.
 
-**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) angelegt. Die Typen und `PTC-CT-22` liegen in
 slice-541; beide übrigen Fälle hätten ihn wieder zu groß gemacht. Der Operator hat Schnitte als Planung
@@ -42,8 +42,10 @@ freigegeben, nicht den Bau.
   `adopt` abgewiesen („Klassifikation bis slice-673“ aus slice-541).
 - Neues Objekt nach verspäteter Anlage (`PRV-CT-161`) —
   [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) und
-  [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md). Bis dahin gilt „Unbekannter Ausgang“ aus
-  slice-541.
+  [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md),
+  Teilfälle auch [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md) (A-19) und
+  [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (N-16). Bis dahin gilt „Unbekannter Ausgang“
+  aus slice-541.
 - Beleg eines ersetzten Objekts aufgeben — [slice-682](slice-682-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md).
 - `iam` — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-66): Dort gelten diese Nachweise
   nicht.

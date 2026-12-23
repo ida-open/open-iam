@@ -16,7 +16,9 @@ unbekanntem Ausgang (slice-674), dem Bestandslauf (slice-671) und dem Löschen (
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) ·
 [ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md),
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (Übernahme mit stabiler Kennung),
-[ADR-0196](../../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) (Teil B)
+[ADR-0196](../../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) (Teil B),
+[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) (Wortlaut von `PRV-CT-58`,
+Übergangsfall)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 2, Nr. 5 c) und Nr. 6 · `SPEC-676` Nr. 1 · `SPEC-677` Nr. 1, Nr. 2
 d) und e) · `SPEC-682` (`PRV-CT-04`, `PRV-CT-40` bis `PRV-CT-68` ohne die Fälle der Slices 666, 671, 674 und
@@ -35,7 +37,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die Bibliothek ordnet jede Ressource vor dem Schreiben genau einer von sechs Situationen zu, erzwingt deren
 Mindestaktion und entfernt nur, was nach vollständig ermitteltem Bedarf niemand mehr verlangt.
 
-**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für einen Lauf und ein Review zu groß war
 ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md), F-6). Der Operator hat Schnitte als
@@ -60,6 +62,9 @@ Planung freigegeben, nicht den Bau.
 - Beleg eines ersetzten Objekts aufgeben (`PRV-CT-164` bis `PRV-CT-166`) —
   [slice-682](slice-682-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md). Bis dahin bleibt ein ersetztes Objekt
   mehrdeutig und gesperrt.
+- Reihenfolge, gemeinsamer Abschluss und Ende der Aufträge einer Übernahme (`PRV-CT-177`, `PRV-CT-178`) —
+  [slice-695](slice-695-auftraege-und-ende-einer-uebernahme.md). Bis dahin lässt sich kein Auftrag
+  einer offenen Übernahme verwerfen (Übergangsfall in §3).
 - Teil von `iam` — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md); automatische
   Erstübernahme (`PRV-CT-59`) — [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md).
 
@@ -145,7 +150,7 @@ nicht kennt, wird nicht unterstellt. Rote Mutationen zu den Zellen ohne diese Sp
 | Boundary (verwaist, letzter Bedarf) | B | `PRV-CT-46` | Vollständiger letzter Bedarfsentfall bei vorhandenem eigenem Objekt: verwaist und gemeldet unabhängig von RETAIN/DISABLE/REMOVE. Bei REMOVE ohne autorisierte Löschvorgabe oder Löschfreigabe bleibt die Ressource erhalten, `REMOVAL_NOT_AUTHORIZED`; bei RETAIN und bei DISABLE ohne `absenceGrants` entsteht dieser Code nicht; erlaubte Behandlung wird auditiert. |
 | Boundary (unvollständige Bedarfsermittlung) | B | `PRV-CT-48` | Jede Zeile der Tabelle nach SPEC-676 Nr. 1 g), für die Beispiel-Fachdomäne: Beleg, Auftrag und Zielwirkung wie dort. Beispiel-Fachdomäne: Ermittlung aus dem eigenen regulären Bestand mit mehreren lebenden Quellen über die gebundenen Aufrufstellen derselben `record`-Signatur; leere Tabelle, abweichende Menge, Rollback, einzelne reguläre Änderung und unvollständige Seitenlesung begründen keinen Beleg. Die unvollständige Ermittlung einer Ressource lässt eine zweite belegt, deren Entfernung läuft. Ohne Beleg wird die gefolgerte Entfernung zurückgehalten, gemeldet und nach der Nachermittlung ausgeführt; ein vorher belegter Entzug eines Mitglieds läuft auf der bestätigten Ressource. Ohne Vollständigkeitsbeleg und ohne belegten lebenden Bedarf endet jeder Auftrag mit `WRITE_LOCKED` in `QUARANTINED`; das Löschen einer bestätigten Ressource ohne Beleg trägt slice-666 (L-23). Erweiterungssperre ohne Beleg: slice-675. Entfällt ohne Schutzmaßnahme der letzte geführte Bedarf für ein noch ausstehendes Mitglied, wird es nicht hinzugefügt. Zeilen 9 und 10 und jeder Restore: slice-674. Erstabgleich, zuvor bestätigt und zuvor verwaist ohne Beleg, jeweils mit und ohne lebenden Bedarf: bestätigt bei lebendem Bedarf, sonst mehrdeutig, gesperrt und gemeldet. Mit Schutzmaßnahme: slice-675 (Z-26). |
 | Negative (aktuelle Schutzfakten) | B | `PRV-CT-49` | Vorrang aktueller Unlesbarkeit, Widersprüche, eindeutig fremden Bestands und eindeutiger Verwaltungsgrenze vor früher bestätigt, bei unvollständigem Bedarf. Jede aktuelle Schutzsituation hat ihre Meldungs- und Schreibfolge. Fremdtreffer außerhalb erhält außerhalb-der-Verwaltung. |
-| Boundary (Erstübernahme) | B | `PRV-CT-58` | Tatsächliche individuelle Vorschau und konkrete autoritative Freigabe im fachdomäneneigenen Bestand, gebundener `adopt`-Aufruf über dieselbe Driving-Port-Form und tatsächliche Auftragsaufnahme über den vorhandenen fachdomäneneigenen `OrderStore`. Geprüft werden identischer stabiler Ressourcen-/Zielbezug, freigegebene `managedFields`/`managedMembers`, Soll-/Bindungsrevision und sämtliche tatsächlichen Schreiboperationen samt Feldwerten und Mitgliederwirkungen. Unterstützte freigegebene Marker plus notwendige Änderungen in derselben Übernahmeoperation, vollständige Verifikation und Neuklassifikation; eine offene Übernahme liefert keinen erfolgreichen ADOPTED-Beleg; unbekannter Ausgang: slice-674. Je einzeln fehlender/abweichender konkreter Freigabebeleg für Zielidentität, Mandanten-/Bindungsbezug, verwalteten Feld- bzw. Mitgliederumfang, Sollversion, konkreten Feldwert oder Mitgliedsentfernung lässt trotz sonst passenden erlaubten Bedingungen Aufnahme/Versand aus; tatsächliche autoritative Entscheidung, Auftragsspeicher, Zielwirkung und erneute Freigabe werden am regulären Pfad beobachtet. Auch entzogenes Freigaberecht nach Aufnahme verhindert den nächsten Versand. |
+| Boundary (Erstübernahme) | B | `PRV-CT-58` | Tatsächliche individuelle Vorschau und konkrete autoritative Freigabe im fachdomäneneigenen Bestand, gebundener `adopt`-Aufruf über dieselbe Driving-Port-Form und tatsächliche Auftragsaufnahme über den vorhandenen fachdomäneneigenen `OrderStore`. Geprüft werden identischer stabiler Ressourcen-/Zielbezug, freigegebene `managedFields`/`managedMembers`, Soll-/Bindungsrevision und sämtliche tatsächlichen Schreiboperationen samt Feldwerten und Mitgliederwirkungen. Unterstützte freigegebene Marker plus notwendige Änderungen in den Aufträgen derselben Übernahme, vollständige Verifikation und Neuklassifikation; eine offene Übernahme liefert keinen erfolgreichen ADOPTED-Beleg; unbekannter Ausgang: slice-674. Je einzeln fehlender/abweichender konkreter Freigabebeleg für Zielidentität, Mandanten-/Bindungsbezug, verwalteten Feld- bzw. Mitgliederumfang, Sollversion, konkreten Feldwert oder Mitgliedsentfernung lässt trotz sonst passenden erlaubten Bedingungen Aufnahme/Versand aus; tatsächliche autoritative Entscheidung, Auftragsspeicher, Zielwirkung und erneute Freigabe werden am regulären Pfad beobachtet. Auch entzogenes Freigaberecht nach Aufnahme verhindert den nächsten Versand. |
 | Negative (Erstübernahme ohne Freigabe) | B | `PRV-CT-60` | Eindeutiger Fremdtreffer mit fremden Merkmalen, ohne lokalen Beleg und ohne Freigabe: fremd, gemeldet, unverändert. Widersprechende fremde Merkmale verhindern auch eine sonst freigegebene Übernahme. Mit Schutzmaßnahme: slice-675 (Z-26). |
 | Boundary (Zuordnung ohne Treffermenge) | B | `PRV-CT-61` | Eindeutige belegbare Zuordnung mit lebendem Bedarf auch ohne Treffermenge: bestätigt; Klassifikation aus vorhandenem Eingang ohne Zusatzabfrage. |
 | Negative (nicht lesbar und nicht klassifizierbar) | B | `PRV-CT-62` | Nicht-Lesbarkeit oder nicht eindeutig bestimmbare Information: mehrdeutig, Sperre, Meldung, unverändert. Mit Schutzmaßnahme: slice-675 (Z-26). |
@@ -178,6 +183,7 @@ nicht kennt, wird nicht unterstellt. Rote Mutationen zu den Zellen ohne diese Sp
 |---|---|---|---|
 | Bezug zur Freigabe | B, `PRV-CT-103` | Erstübernahme durch eine externe Fachdomäne: Auftrag und Bezug in einem Commit; Abbruch davor: keines | Bezug entsteht nach dem Commit des Auftrags |
 | Erstübernahme bei der Art `target` | B, `PRV-CT-141`, Teilfall „Art `target`“ | Connector ohne Nachweis für `partsGuarded`: `unguardedClasses` ist leer, eine Erstübernahme läuft | Bindung an das ganze Ziel nennt Klassen |
+| Abbruch einer Übernahme bis slice-695 | B, Übergangsfall ohne Kennung | `DISCARD` eines Auftrags einer offenen Übernahme: `OPERATION_NOT_RELEASED`, auditiert; Aufträge und Übernahmeabsicht unverändert. Eigener Lauf, neue Sollversion: Kein Auftrag der Übernahme sendet mehr, die Absicht bleibt offen. In slice-695 ersetzen EA-17 und EA-20 den Fall | Der Auftrag wird verworfen, und der andere sendet weiter; nach der neuen Sollversion sendet ein Auftrag der Übernahme |
 
 **Beleg** (`SPEC-676` Nr. 1):
 
