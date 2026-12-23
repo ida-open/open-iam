@@ -207,7 +207,10 @@ class ProtectedValuesDurchstichTest {
             assertEquals(3L, world.current(created.value).version)
         }
 
-    /** Lässt [call] nach dem ersten, dann nach dem zweiten Schreiben scheitern und so fort, bis er gelingt. */
+    /**
+     * Lässt [call] nach dem ersten, dann nach dem zweiten Schreiben scheitern und so fort, bis er gelingt. Scheitert
+     * [call] ohne diesen Abbruch, endet der Fall rot.
+     */
     private fun abortEverywhere(world: ProtectedValuesFixture, what: String, call: () -> Any?) {
         var allowed = 1
         while (true) {
@@ -224,6 +227,7 @@ class ProtectedValuesDurchstichTest {
                 }, call)
             }.exceptionOrNull()
             if (failure == null) break
+            assertTrue(failed) { "$what nach $allowed Schreiben scheitert ohne den Abbruch: $failure" }
             assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, (failure as BlfException).code,
                 "$what nach $allowed Schreiben")
             assertEquals(before, world.rows(), "$what nach $allowed Schreiben")
@@ -238,6 +242,7 @@ class ProtectedValuesDurchstichTest {
      * endet mit `PERSISTENCE_UNAVAILABLE` ohne Wiederholung und Wirkung, danach gelingt derselbe Befehl. Grenze: Den
      * Fehler wirft die Verbindung anstelle der Anweisung.
      *
+     * @spec LH-FA-33 Negative „Zusatzwissen nicht verfügbar“, Teil Ablage
      * @spec SPEC-236 Nr. 8
      * @spec SPEC-441 Nr. 2 d) und e)
      * @spec PSEUDO-E2E-011
@@ -415,6 +420,7 @@ class ProtectedValuesDurchstichTest {
      * Klartext, der Tresor hält Chiffrat, Audit, Ereignis und Log tragen auch keine Form. Grenze: Den Ausfall des
      * Tresors prüft der Fall zu Datenbankfehlern, die Relation unter einer Validierung keiner.
      *
+     * @spec LH-FA-33 Negative „Zusatzwissen nicht verfügbar“, Teil Schlüssel
      * @spec PSEUDO-E2E-011
      * @spec SPEC-235 Nr. 5
      * @spec SEC-23 (a)
