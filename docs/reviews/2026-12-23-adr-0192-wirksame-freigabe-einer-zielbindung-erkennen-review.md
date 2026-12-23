@@ -113,3 +113,26 @@ dem ersten Schema“ in den Konsequenzen meint dann das erste veröffentlichte.
 **Übernehmbar mit F-1.** Die Entscheidung trägt, ein falsches Ergebnis ist in keinem Ablauf ohne Restore gefunden. F-1
 ist eine Ergänzung am Vertragsfall mit fertigem Wortlaut; eine weitere Runde braucht es dafür nicht. F-2 und F-3
 blockieren nicht.
+
+## Gegenlesen der Übernahme
+
+**Gegenstand:** Übernahme in `939c0f7c3`, gelesen gegen den Entwurf in `2b441d878`. Verglichen sind alle Sätze des
+Entwurfs mit der Spezifikation, maschinell und danach von Hand; ausgeführt ist nichts.
+
+**Ergebnis:** vollständig und wortgleich übernommen, kein Befund.
+
+- **F-1:** eingearbeitet. `PRV-CT-159` prüft `proposedBy` und `approvedBy` der geltenden Fassung jetzt auch beim
+  Entfallen von w, mit einer dritten Person als Vorlegender, bei der Vorlage mit dem Inhalt der geltenden und an der
+  abgelösten Vorgängerin. Beide roten Mutationen stehen in der ADR.
+- **F-2:** eingearbeitet; der Text zu `releaseRemoval` nennt den noch laufenden Aufruf.
+- **Grenze nach einem Restore:** in ADR und SPEC-675 Nr. 5 f) schärfer als im geprüften Entwurf und richtig. Sie gilt
+  mit und ohne `RestoreNotice` und allein für einen Vergleich, den der Aufrufer außerhalb der zurückgesetzten
+  Datenhaltung führt.
+- **SPEC-675 Nr. 5 a) und f):** Beide Einschübe stehen an der vorgesehenen Stelle und widersprechen den Sätzen davor und
+  danach nicht. Das Leeren von `approvedBy` beim erneuten Vorlegen bleibt davon unberührt.
+- **SPEC-679 Nr. 3:** Der Satz liest sich mit dem Einschub richtig; die übrigen Angaben zu `blf_prov_binding` bleiben.
+- **Rückverfolgbarkeit:** Die Zeile zu
+  [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) reicht bis `PRV-CT-159`. Die
+  Historie nennt Inhalt, Grenze und alle drei Stellen, ohne ADR oder Slice. Der ADR-Index steht auf `Accepted`.
+- **Bekannt, kein Befund:** Die Fitness Function der ADR nennt `make contract-test`; maßgeblich ist `make test` nach
+  SPEC-682.
