@@ -32,8 +32,8 @@ internal class ProcessValidationLockRelationTest : RelationCommandsFixture() {
 
     /**
      * Die aktive Validierung träfe die Quelle nicht; vor und nach ihrem Stand steht einer ohne Validierung. Jeder
-     * der drei Befehle endet dennoch über `prepare` und über `execute` mit `PORT_NOT_CONFIGURED` und ändert nichts, auch
-     * das Entfernen. Der Rechtevergleich lief vorher.
+     * der drei Befehle endet dennoch über `prepare` und über `execute` mit `PORT_NOT_CONFIGURED` und ändert nichts,
+     * auch das Entfernen. Der Rechtevergleich lief vorher.
      *
      * @spec SPEC-461 Nr. 3 a) kein Schreiben an einer aktiven Validierung vorbei
      * @spec SPEC-461 Nr. 3 d) Entfernen durch einen Prozess ist nicht ausgenommen

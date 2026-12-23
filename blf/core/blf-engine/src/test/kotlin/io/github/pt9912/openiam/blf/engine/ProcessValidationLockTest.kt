@@ -24,7 +24,8 @@ internal class ProcessValidationLockTest : ObjectCommandsFixture() {
 
     /**
      * Die aktive Validierung träfe den neuen Stand nicht; vor und nach ihr steht ein Regelstand ohne Validierung. Beide
-     * Befehle enden dennoch über `prepare` und über `execute` mit `PORT_NOT_CONFIGURED` und ändern nichts. Der Rechtevergleich lief vorher.
+     * Befehle enden dennoch über `prepare` und über `execute` mit `PORT_NOT_CONFIGURED` und ändern nichts. Der
+     * Rechtevergleich lief vorher.
      *
      * @spec SPEC-461 Nr. 3 a) kein Schreiben an einer aktiven Validierung vorbei
      * @spec SPEC-401 Nr. 3 b)
