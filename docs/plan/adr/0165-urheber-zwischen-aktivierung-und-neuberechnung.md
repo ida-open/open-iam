@@ -1,6 +1,6 @@
 # ADR-0165: Urheber zwischen Aktivierung und Neuberechnung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -104,6 +104,7 @@ nicht zusteht. Es bleibt ein Mangel gegenüber dem Lastenheft, keine hingenommen
 | 2026-12-23 | Proposed | slice-621 |
 | 2026-12-23 | Vor der Annahme überarbeitet: Reihenfolge statt Ausnahme, Folgen und Vermerk in ADR-0166 | slice-621 |
 | 2026-12-23 | Vor der Annahme verkleinert: allein die Urheber bei der ersten Berechnung, keine Reihenfolge; die Abhängigkeit vom Zeitpunkt bleibt offen und bekommt einen eigenen Slice | slice-621 |
+| 2026-12-23 | Accepted | Freigabe durch den Operator |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
