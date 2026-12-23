@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # record-gates — Nachweis schreiben, dass `make gates` den aktuellen
 # Arbeitsbaum-Zustand abgedeckt hat. Laeuft als LETZTER gates-Prerequisite (nur
-# bei gruenen Gates). Der Stop-Hook vergleicht denselben Hash und den HEAD-Stempel
-# darunter — ein neuer HEAD ohne frischen Gate-Lauf ueber seinem Inhalt laesst ihn rot.
+# bei gruenen Gates). Der Stop-Hook vergleicht denselben Hash, den HEAD-Stempel und den
+# geprueften Inhalt darunter — ein neuer HEAD, der mehr als Dokumentation aendert, laesst
+# ihn ohne frischen Gate-Lauf ueber seinem Inhalt rot.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -29,6 +30,32 @@ if ! head="$(head_wert)"; then
   exit 1
 fi
 
+# GEPRUEFTER INHALT: der git-Tree des Arbeitsbaums samt neuer, nicht ignorierter Dateien nach
+# .harness/state/gates-passed.tree — Basis des Doku-Wegs beider Hooks (tools/repo/doku-weg.sh), auch wenn der Inhalt
+# noch nicht committet ist. Er entsteht ueber eine Kopie des Index; der Index des Aufrufers bleibt unberuehrt. Die
+# Kopie behaelt die Zeit des Index (`cp -p`): git erkennt daran eine Datei, die im selben Augenblick geaendert wurde.
+# Die Kopie verliert assume-unchanged und skip-worktree, damit der Tree den Inhalt der Dateien traegt wie der Hash.
+# Der alte Eintrag faellt vorher weg; scheitert der Tree, endet das Skript rot, bevor es einen Stempel schreibt.
+# Kein Ref haelt den Tree: `git gc` kann ihn entfernen, dann entfaellt diese Basis.
+tree_wert() {
+  local index
+  index="$(git rev-parse --git-path index)"
+  if [ -f "$index" ]; then cp -p -- "$index" "$ablage/index"; fi
+  export GIT_INDEX_FILE="$ablage/index"
+  git add -A
+  git ls-files -z > "$ablage/pfade"
+  git update-index -z --no-assume-unchanged --stdin < "$ablage/pfade"
+  git update-index -z --no-skip-worktree --stdin < "$ablage/pfade"
+  git add -A
+  git write-tree
+}
+
 mkdir -p .harness/state
+rm -f .harness/state/gates-passed.tree
+ablage="$(mktemp -d)"
+trap 'rm -rf "$ablage"' EXIT
+tree="$(set -e; tree_wert)"
+
 bash tools/harness/working-tree-hash.sh > .harness/state/gates-passed.diffsha
 printf '%s\n' "$head" > .harness/state/gates-passed.head
+printf '%s\n' "$tree" > .harness/state/gates-passed.tree
