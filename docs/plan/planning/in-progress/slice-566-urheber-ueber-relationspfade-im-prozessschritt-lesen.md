@@ -114,9 +114,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Funktionstrennung liest, trägt
       [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md).
 - [ ] Durchstich: Die Fälle `SEC-53` (a) bis (g) (`SPEC-057`) sind belegt, im Durchstich oder als Einheitsfall
-      (`SPEC-402` Nr. 7 l)), je auf der Stufe aus §3, „Stufe der Fälle“. Im Durchstich liegen darunter das Beispiel aus §1,
-      ein Fall mit `RelationChanged.v2` und der nicht gewählte Zweig (D8), je mit erzwungener Reihenfolge. Jeder Fall wird
-      rot unter seiner Mutation aus der Fitness Function von
+      (`SPEC-402` Nr. 7 l)), je auf der Stufe aus §3, „Stufe der Fälle“. Im Durchstich liegen darunter das Beispiel
+      aus §1, ein Fall mit `RelationChanged.v2` und der nicht gewählte Zweig (D8), je mit erzwungener Reihenfolge.
+      Jeder Fall wird rot unter seiner Mutation aus der Fitness Function von
       [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und aus `SEC-53` (a)
       bis (g). Ausgenommen sind die Angebotslage in (g) und `EMIT_EVENT` (Träger: §3, Satztabelle) und die Mutation
       „Prüfung der Funktionstrennung bringt keine Menge“ (W-5; Träger:
