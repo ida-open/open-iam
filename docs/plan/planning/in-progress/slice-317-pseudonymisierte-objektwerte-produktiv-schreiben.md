@@ -207,7 +207,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-236` Nr. 5: fehlende Verfügbarkeit; a) bis c) benötigte Schlüssel | O15; O1, O4, O17 |
 | `SPEC-236` Nr. 7 a), b), c) | O8, O15; O14; O4, O5 |
 | `SPEC-236` Nr. 8 vor a): `TransactionFailed` ist kein Ausfall | O16 |
-| `SPEC-236` Nr. 8 j) Satz 5 bis 9: binden nach der Siegelzeile, gebundener Stand, `CONFLICT`, engere Wiederholung, gemeinsamer Commit | O5, O8, O14, L3, L5 |
+| `SPEC-236` Nr. 8 j) Satz 5 und 6: binden nach der Siegelzeile, Wirkung und Suchschlüssel auf dem gebundenen Stand | O4, O5, O8, L5 |
+| ebenda Satz 7: verschwundener Eintrag oder entfallener Suchbezug ist ein gewöhnlicher `CONFLICT`, der ganze Aufruf läuft neu | O5 |
+| ebenda Satz 8: ungültiger gespeicherter Stand | O5, gebundener Eintrag mit fremdem Kontext oder ungültigem Token |
+| ebenda Satz 9: engere Wiederholung | O14 |
+| ebenda Satz 10: Entscheidung für die tatsächliche Mutation | am Objektport O9, O11; im Prozessbefehl [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) |
+| ebenda Satz 11: gemeinsamer Commit und Rollback | L3 |
+| ebenda Satz 1 bis 4, 13 und 14; Satz 12 | Vorleistung: [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md); Ausnahme: [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | `SPEC-236` Nr. 1: getrennter Datenbankzugang des Tresors, auch nach dem Nachtrag | L8 |
 | `SPEC-256` Nr. 7, Text der Anlage: zulässige Bezeichner, verschiedene Rollen, Quellschema außerhalb des Tresors, sonst kein Text | bestehende Fälle der Einrichtung bleiben grün; derselbe Text der Funktion L9 |
 | `SPEC-256` Nr. 7, letzter Satz (tragende Stelle des Nachtrags): „gilt dasselbe ohne das Quellschema“ | L9 |
