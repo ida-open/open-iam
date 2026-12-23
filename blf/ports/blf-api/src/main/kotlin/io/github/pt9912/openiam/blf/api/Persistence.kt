@@ -603,7 +603,13 @@ data class RecalculationBlockInput(
     val rewritten: Boolean,
 )
 
-/** Vermerk eines abgewiesenen berechneten Attributs (SPEC-386 Nr. 9 a)); [baseline] ist der letzte bestimmte Wert. */
+/** Auftrag, der zu einem Vermerk beitrug, mit den [causes], die er dabei trug (SPEC-386 Nr. 9 a)). */
+data class RecalculationBlockJob(val jobId: UUID, val causes: CauseSet)
+
+/**
+ * Vermerk eines abgewiesenen berechneten Attributs (SPEC-386 Nr. 9 a)); [baseline] ist der letzte bestimmte Wert,
+ * [jobs] nennt jeden beitragenden Auftrag einmal.
+ */
 data class RecalculationBlock(
     val tenantId: TenantId,
     val objectId: UUID,
@@ -611,6 +617,7 @@ data class RecalculationBlock(
     val baseline: TypedValue?,
     val inputs: List<RecalculationBlockInput>,
     val causes: CauseSet,
+    val jobs: List<RecalculationBlockJob>,
     val since: Instant,
     val version: Long,
 )

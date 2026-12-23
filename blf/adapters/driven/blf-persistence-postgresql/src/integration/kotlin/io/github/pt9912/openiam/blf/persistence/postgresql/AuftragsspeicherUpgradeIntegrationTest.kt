@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
+import io.github.pt9912.openiam.blf.api.RecalculationBlockJob
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
@@ -147,7 +148,7 @@ class AuftragsspeicherUpgradeIntegrationTest {
             listOf(
                 RecalculationBlockInput(input.objectId, input.attributeId, input.relationTypeId, input.targetId, true),
             ),
-            escaped, now.plusNanos(3), 1,
+            escaped, listOf(RecalculationBlockJob(id(8), escaped)), now.plusNanos(3), 1,
         )
         db.inTenant(a) { tx ->
             store.insert(tx, a, pending)

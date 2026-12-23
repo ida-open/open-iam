@@ -135,7 +135,7 @@ dieser Slice meldet ihm die Stellungen und schreibt den Eintrag, wenn sie späte
 | P4 | Schreiben des Eintrags scheitert | Kampagne bzw. Austritt wird nicht festgeschrieben | Eintrag in eigener Transaktion | U |
 
 **`POL-E2E-047`** (`SPEC-399`) läuft hier als Ganzes, mit Kampagne, Austrittsdatum und Ausnehmung ohne bekannte
-Urheber; [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md)
+Urheber; [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md)
 hat die Zellen
 B bis F zur Berechnung vorher belegt, F dabei mit einem vorgemerkten Zugriff. F mit einer offenen Anfrage als letzter
 Beziehung des Wegs läuft am ganzen Weg erst hier.
@@ -146,7 +146,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): slice-507 und slice-508 liegen in `done/`, ebenso
-[slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md): Ohne ihn werden die Werte in
+[slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md): Ohne ihn werden die Werte in
 `POL-E2E-047` nach dem Neuschreiben nicht wieder bestimmt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

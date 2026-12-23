@@ -38,7 +38,8 @@ internal object RecalculationStorePortableCases {
      * `PERS-CT-25` (portabler Zugang): Allein bei einem Speicher mit `PortableRecalculationBlocks` führt jeder
      * Vermerk seinen Ausgangswert in jeder Form, `putPortableBlock` ersetzt auch einen Wert außerhalb von
      * `TypedValue` bei passender `expectedVersion`, und die beiden Zugänge führen dieselben Vermerke: Der skalare
-     * liest einen Ausgangswert außerhalb von `TypedValue` mit `IllegalStateException`, nie als abwesenden.
+     * führt die beitragenden Aufträge unverändert und liest einen Ausgangswert außerhalb von `TypedValue` mit
+     * `IllegalStateException`, nie als abwesenden.
      */
     internal fun portableBaselines(subject: RecalculationStoreSubject) = with(subject) {
         val portable = store as? PortableRecalculationBlocks ?: return@with
@@ -46,7 +47,7 @@ internal object RecalculationStorePortableCases {
             PortableRecalculationBlock(
                 RecalculationBlockKey(A, recalcObject(60L + index), ATTRIBUTE), form,
                 listOf(RecalculationBlockInput(recalcObject(60L + index), "eingabe", null, null, false)),
-                RECALC_CAUSES, RECALC_NOW, 1,
+                RECALC_CAUSES, RECALC_BLOCK_JOBS, RECALC_NOW, 1,
             )
         }
         unitOfWork.inTenant(A) { tx ->
@@ -95,11 +96,12 @@ internal object RecalculationStorePortableCases {
         stored: List<PortableRecalculationBlock>,
     ) {
         val list = stored.first { it.baseline is ObjectValue.IntegerList }
-        val other = list.copy(baseline = ObjectValue.TextList(listOf("neu")), version = 2)
+        val other = list.copy(baseline = ObjectValue.TextList(listOf("neu")), version = 2,
+            jobs = RECALC_BLOCK_JOBS.take(1))
         val put = unitOfWork.execute(TransactionScope.Tenant(A)) { tx -> portable.putPortableBlock(tx, A, other, 1) }
         oracle(put) { "putPortableBlock mit passender expectedVersion ersetzt einen Listenwert nicht" }
         oracle(read { _, tx -> portable.findPortableBlock(tx, A, list.key.objectId, ATTRIBUTE) } == other) {
-            "putPortableBlock ersetzte den Ausgangswert nicht in seiner Form"
+            "putPortableBlock ersetzte den Ausgangswert nicht in seiner Form oder die Aufträge nicht"
         }
     }
 
@@ -107,7 +109,7 @@ internal object RecalculationStorePortableCases {
         unitOfWork.read(A) { tx -> work(store as PortableRecalculationBlocks, tx) }
 
     private fun PortableRecalculationBlock.scalar() = RecalculationBlock(
-        key.tenantId, key.objectId, key.attributeId, baseline as TypedValue?, inputs, causes, since, version,
+        key.tenantId, key.objectId, key.attributeId, baseline as TypedValue?, inputs, causes, jobs, since, version,
     )
 
     private fun throwsIllegalState(action: () -> Any?): Boolean =

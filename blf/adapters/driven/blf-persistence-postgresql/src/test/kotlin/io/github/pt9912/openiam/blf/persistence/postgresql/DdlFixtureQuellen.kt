@@ -113,7 +113,8 @@ object DdlFixtureQuellen {
      * Je Migrationspaar die Ableitung beider Schemas: Ausgang sind die Tabellen des früheren Moduls, Ziel die des
      * Moduls; Verzeichnis ist der Name des früheren Moduls ohne `-before`. `auftrag-upgrade` führt die Tabelle [AUFTRAG]
      * aus der Kopie von `registry-text-v2.yaml` in die Ableitung des Adapters über, `auftrag-praezision` dieselbe Kopie
-     * ohne die Restspalten in die Kopie.
+     * ohne die Restspalten in die Kopie. `vermerk-upgrade` ergänzt an der Tabelle [VERMERK] die Spalte der
+     * beitragenden Aufträge.
      */
     val migrationen: Map<String, Migration> = UPGRADE_MODULE.entries.associate { (vorher, modul) ->
         vorher.removeSuffix("-before") to Migration(
@@ -127,6 +128,7 @@ object DdlFixtureQuellen {
     } + mapOf(
         "auftrag-praezision" to Migration({ ohneRestspalten(auftragHistorisch()) }, { auftragHistorisch() }),
         "auftrag-upgrade" to Migration({ auftragHistorisch() }, { auftragAktuell() }),
+        "vermerk-upgrade" to Migration({ ohneAuftraege(vermerke()) }, { vermerke() }),
     )
 
     /** Adaptertabelle der Berechnungsstände; `berechnungsstand-vorher` ist das Referenzschema ohne sie. */
@@ -134,6 +136,9 @@ object DdlFixtureQuellen {
 
     /** Adaptertabelle der Neuberechnungsaufträge der Paare und Migrationspaare `auftrag-*`. */
     const val AUFTRAG = "blf_recalculation_job"
+
+    /** Adaptertabelle der Vermerke des Migrationspaars `vermerk-upgrade`. */
+    const val VERMERK = "blf_recalculation_block"
 
     private val URHEBER_TABELLEN = setOf("blf_stand_cause", "blf_stand_cause_setup", "blf_installation_stand_cause_upgrade")
 
@@ -150,6 +155,13 @@ object DdlFixtureQuellen {
 
     private fun auftragAktuell(): ByteArray =
         PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(AUFTRAG)).toByteArray()
+
+    private fun vermerke(): ByteArray =
+        PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(VERMERK)).toByteArray()
+
+    /** [schema] der Vermerke ohne die Spalte `jobs`. */
+    private fun ohneAuftraege(schema: ByteArray): ByteArray = schema.decodeToString().lineSequence()
+        .filterNot { it.trimStart().startsWith("jobs:") }.joinToString("\n").encodeToByteArray()
 
     /** Die Tabelle [AUFTRAG] aus der Kopie `ddl/auftrag-historisch/quelle/registry-text-v2.yaml`. */
     private fun auftragHistorisch(): ByteArray {

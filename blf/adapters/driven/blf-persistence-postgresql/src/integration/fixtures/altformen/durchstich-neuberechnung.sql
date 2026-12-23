@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS blf_recalculation_block (
     version        bigint      NOT NULL,
     PRIMARY KEY (tenant_id, object_id, attribute_id)
 );
+ALTER TABLE blf_recalculation_block ADD COLUMN IF NOT EXISTS jobs text;
 -- Abschnitt aus durchstich.sql
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS locks text;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS since text;

@@ -138,7 +138,8 @@ Aussagen-Berührung steht hier gar nicht.
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
 
-- **Gebundene Tresorlesung (freigegeben 2026-12-22):** Der REKEY_VAULT-Worker übernimmt die in slice-317 gelieferte
+- **Gebundene Tresorlesung (freigegeben 2026-12-22):** Der REKEY_VAULT-Worker übernimmt die in
+  [slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) gelieferte
   `getForUpdate`-Bindung nach SPEC-236 Nr. 8 j) vor Öffnung und Änderung des jeweiligen Eintrags nach
   SPEC-241 Nr. 2 b). Die Gruppen-, Fencing-, Retry- und Fortschrittsregeln sowie der vollständige Erhalt der
   übrigen Suchschlüssel und der Referenzzahl gelten fort. Der reguläre Produkt- und PostgreSQL-Beleg hält
@@ -162,9 +163,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet.
 [Slice 318](../done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert Schlüsselbestand
 und Siegelzeile. [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) bindet
-die produktive Speicherung der Formen und die gebundene aktuelle Tresorlesung nach SPEC-236 Nr. 8 j)
-für die Laufnachweise. Die Workeranbindung an den gebundenen Tresorvertrag folgt nach der bestätigten Übergabe
-dieses Vertrags aus 317.
+die produktive Speicherung der Formen für die Laufnachweise.
+[slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) liegt in
+`done/`: Er liefert Port und Adapter der gebundenen aktuellen Tresorlesung nach SPEC-236 Nr. 8 j), an die der Worker
+anschließt.
 `BackgroundWorkPort` führt den Lauf über den vorhandenen Claim-/Wiederaufnahme-Vertrag.
 [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt in `done/`: Der Lauf
 `PURGE_KEY_FORMS` entfernt auch die je Wert abgelegten Formen und endet erst, wenn `removeForms` für beide Ablagen 0

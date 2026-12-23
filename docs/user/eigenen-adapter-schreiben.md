@@ -314,7 +314,7 @@ den Testlauf fehlschlagen lässt.
 
 | Modulvertrag | Einstieg in `blf-testing` | Kennung im Bericht | Fälle |
 |---|---|---|---|
-| RightsChangeGuard | `RightsChangeGuardContract` | `rights-change-guard` | `ISO-01` |
+| RightsChangeGuard | `RightsChangeGuardContract` | `rights-change-guard` | `ISO-01`, `RCG-CT-01` |
 | PolicyModelCompiler | `PolicyModelCompilerContract` | `policy-model-compiler` | `ISO-01` |
 | CalculatedValuePreview | `CalculatedValuePreviewContract` | `calculated-value-preview` | `ISO-01`, `CVP-CT-01` |
 | EffectiveRoleSource | `EffectiveRoleSourceContract` | `effective-role-source` | `ISO-01`, `ERS-CT-01` |
@@ -334,6 +334,14 @@ Einzelwert.
 beendete Zuweisung her, `PlannedAccess.reserveExisting` einen bestehenden und `PlannedAccess.reserveEnded` einen
 beendeten Zugriff. Die Voreinstellung der drei Funktionen wirft `UnsupportedOperationException`; Ihre Fixture
 überschreibt sie, sonst scheitern die beiden Fälle mit dieser Ausnahme, `ISO-01` besteht weiter.
+
+`RightsChange` nennt mit `unknown`, ob auslösende Urheber unbekannt sind. Mit `unknown` prüft ein eigener
+`RightsChangeGuard` jede Identität des Mandanten und nimmt keine über `onlyBy`, `checked` oder `exemptAt` aus; ohne die
+Angabe prüft er allein die genannten Handelnden, bei leerer Liste niemanden. Zulässig ist `unknown` beim Rückschreiben
+einer Berechnung und in der Verarbeitung, in jedem anderen Kontext antwortet der Port mit `IllegalArgumentException`.
+`RCG-CT-01` prüft das. Dafür legt Ihre `RightsModels` Objekte mit Attributen (`addInstance`), Beziehungen
+(`addRelation`) und Rollen (`grantPermission`) an und aktiviert mit `allowReadWhen` eine Erlaubnis, die einen
+Attributwert verlangt, über eine Beziehung oder ohne Weg.
 
 ## Den Adapter einbinden
 

@@ -1,0 +1,17 @@
+name: "open-iam"
+schema_format: "1.0"
+tables:
+  blf_recalculation_block:
+    columns:
+      attribute_id: { required: true, type: text }
+      baseline: { type: text }
+      causes: { required: true, type: text }
+      inputs: { required: true, type: text }
+      jobs: { type: text }
+      object_id: { required: true, type: uuid }
+      since: { required: true, timezone: true, type: datetime }
+      since_submicro: { type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, object_id, attribute_id]
+version: "1.0.0"

@@ -89,7 +89,7 @@ als Träger.
   heutige Person) — [slice-355](slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md).
 - Das Setzen von `checked` und `exemptAt` (Nr. 9 c) und j)) und die Prüfung mit `unknown` — das Setzen gehört zum
   jeweiligen Schreiber, `unknown` am Guard ist mit
-  [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) belegt.
+  [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) belegt.
   Das Lesen beider Angaben in der Auswahl gehört dazu (Liefer-Punkt 1).
 
 ## 2. Definition of Done
@@ -213,6 +213,16 @@ Aufrufer folgt vor dem Code):
 
 Mit `unknown` bleibt es bei der Abweisung; das hält P18 aus slice-582.
 
+**Übernommen am 2026-12-23** aus der Fitness Function der
+[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md):
+
+| Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| G8 | Ein nach dem Auslöser aktivierter Stand gibt U eine Rolle; U hat ihn unterschrieben und ist nach zwei Unterschriften ausgenommen; der Prozess hat die Neuberechnung abgewartet | U erhält die Rolle | Ausnahme gilt am Auftrag, aber nicht am Prozessbefehl | `make test`, `make e2e-embedded` |
+
+Das Warten selbst baut [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md); liegt es beim Start nicht
+in `done/`, geht G8 dorthin.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -224,7 +234,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `src/main/`, auf dem Zweig jenes Slice; heute nennt es allein `CauseSetCodec.kt`, jede weitere Datei löst aus.
 Kandidaten sind [slice-324](slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) und der Antragsweg von
 `wave-005-iam`. Abhängigkeit: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) und
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen in
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen in
 `done/`, und [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) ist angenommen, mit ihren Sätzen
 in SPEC-402 Nr. 9. Im Start-Commit nimmt der Planner Liefer-Punkte 2 und 3 aus
 [slice-356](slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md) mit Verweis auf

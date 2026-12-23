@@ -1,4 +1,4 @@
-# Slice slice-621: Urheber zwischen Aktivierung und Neuberechnung zählen
+# Slice slice-621: Urheber einer Aktivierung bei der ersten Berechnung zählen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -13,12 +13,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
-[ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md)
+[ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) ·
+[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) ·
+[ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) ·
+[ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md)
 
-**Berührte Spec-Stellen:** `SPEC-004` h) und j) (Vorrang beim Rückschreiben) · `SPEC-386` Nr. 8 b) und e), Nr. 9 a) ·
-`SPEC-402` Nr. 2 (Zeile `ACTIVATION`) und Nr. 9 b) und g) ·
-[LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation)
-Nr. 4 — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-386` Nr. 8 b), Nr. 9 a) (1) (Regel als Beitrag) · `SPEC-402` Nr. 7 c) (2) und e) ·
+`SPEC-004` j) · `POL-E2E-062` (a) bis (e), (g), (h), (j) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -35,67 +36,33 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Stand 2026-12-23, vor dem Start neu zu fassen:** Der Architect hat die Fragen in §6 beantwortet. Lücke 1 ist keine.
-Falsch ist die umgekehrte Reihenfolge: Dort zählt U zu Unrecht (Zelle E2). Lücke 2 bleibt. Der Wortlaut der
-Spezifikation kommt mit einem gemeinsamen Entwurf samt kleiner ADR. Danach werden Ziel und Zellen dieses Plans neu
-gefasst; bis dahin gelten sie nicht. Der Slice startet nach slice-618.
-
-**Neuer Umfang:** Er folgt der verkleinerten ADR Nr. 0165 (Zweig `spec-vermerk`, `b0db466b3`, noch nicht angenommen):
-Die Urheber der Aktivierung zählen bei der ersten Berechnung mit der Regel, gleich aus welchem Auftrag. Der Nachweis ist
-`POL-E2E-062` (a) bis (j). Dieser Plan wird nach der Annahme neu gefasst. Dass das Ergebnis bei früheren geprüften
-Änderungen vom Zeitpunkt abhängt, trägt
-[slice-624](slice-624-ergebnis-nach-einer-aktivierung-unabhaengig-vom-zeitpunkt.md).
-
-**Ziel:** Wird ein Regelpaket aktiviert, während Änderungen an Eingaben noch auf ihre Neuberechnung warten, zählt bei
-der ersten Berechnung mit dem neuen Stand jede Person, die dazu beigetragen hat: wer die Eingabe geändert und wer
-die Regel aktiviert hat. Das Ergebnis hängt nicht davon ab, welcher Auftrag zuerst läuft.
+**Ziel:** Wer eine Regel aktiviert, zählt bei ihrer ersten Berechnung an einem Objekt als Urheber, gleich welcher
+Auftrag sie rechnet. Danach zählt er nicht mehr.
 
 **Bedrohung, im Wortlaut** (Grenze `ARC-004`): Eine Person verschafft sich ein Recht, weil die Berechnung, die es
-begründet, sie nicht als Urheberin kennt.
+begründet, sie nicht als Urheberin kennt. P aktiviert allein als Person eine Regel zu eigenen Gunsten. Bevor der
+Auftrag der Aktivierung läuft, ändert C eine Eingabe. Cs Auftrag rechnet schon mit der neuen Regel und kennt P nicht;
+der Auftrag der Aktivierung ergibt danach denselben Wert und prüft nichts mehr.
 
-- **Lücke 1, Urheber der Eingabe:** U ändert E1. Bevor der Auftrag läuft, ersetzt ein neuer Stand das Attribut X durch
-  Y, das ebenfalls E1 liest. Us Auftrag läuft zuerst: Nach dem Vorrang aus `SPEC-004` j) lässt er X aus, wird
-  `COMPLETED`, und der offene Eintrag entfällt. Der Auftrag aus der Aktivierung trägt allein die Urheber der
-  Aktivierung. Y wird ohne U geprüft.
-- **Lücke 2, Urheber der Aktivierung:** A aktiviert einen Stand, dessen Regel ihm nützt. Bevor der Auftrag aus der
-  Aktivierung läuft, ändert V eine Eingabe. Dieser Auftrag rechnet schon mit dem neuen Stand, seine Prüfung kennt A
-  nicht. Danach ergibt der Auftrag aus der Aktivierung denselben Wert und prüft nichts mehr. A gewinnt, wenn er als
-  Urheber zählt, also wenn nicht zwei verschiedene Personen mit Identität unterschrieben haben.
+**Stand 2026-12-23, neu gefasst** nach der angenommenen
+[ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md). Die frühere Lücke 1 ist keine. Dass das
+Ergebnis bei früheren geprüften Änderungen vom Zeitpunkt abhängt, trägt
+[slice-624](slice-624-ergebnis-nach-einer-aktivierung-unabhaengig-vom-zeitpunkt.md).
 
-**Herkunft:** Vom Architect am 2026-12-23 auf `cccec450f` am Code gelesen, nicht ausgeführt:
-`RecalculationRunner.completeHeld` → `finish` → `completeJob`; `RuleActivationWork.materialize` gibt dem Auftrag
-`activation.causes`; `RecalculationRightCheck.check` vereinigt die Urheber des Auftrags, der offenen Einträge und der
-Vermerke. Beim Anlegen dieses Plans nachgelesen, mit einer Ergänzung: Lücke 1 braucht kein ausgelassenes Ergebnis. Der
-Eintrag entfällt auch, wenn X bleibt und Y hinzukommt, wenn Y in einem anderen Paket liegt oder wenn X eine neue Regel
-erhält (Zellen E3 bis E5). Es gibt noch kein Release; keine Installation ist betroffen.
-
-**Erst belegen, dann bauen:** Der erste Schritt ist je Lücke ein Test, der den Ablauf bestätigt oder widerlegt. Ist er
-widerlegt, bleibt der Test als Beleg, und die Lücke endet mit einem Eintrag in §7 statt mit einem Umbau.
-
-**Verhältnis zu anderen Slices:** Kein Slice trug die beiden Lücken.
-
-- [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) prüft
-  Berechnungen mit unbekannten Urhebern. Er ändert, wie die Prüfung vorhandene Urheber behandelt; hier fehlt ein
-  bekannter Urheber in der Menge. Beide ändern dieselben Klassen, dieser Slice folgt ihm.
-- [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) setzt `rewritten` an Vermerken. Ein
-  Vermerk entsteht erst nach einer Abweisung; in beiden Lücken unterbleibt sie. Fachlich unabhängig, aber beide berühren
-  den Vermerk und seine Eingaben; dieser Slice startet nach ihm.
-- [slice-457](slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md) belegt den Vorrang nach
-  `SPEC-004` j) in den Kompositionen und verlangt, dass ein Auftrag mit ausgelassenen Ergebnissen aus den offenen
-  Einträgen verschwindet. Ändert die Antwort auf Frage 1 das, ist sein dritter Liefer-Punkt nachzuziehen.
+**Zuerst belegen:** Zelle A1 läuft auf dem Ausgangsstand, bevor Hauptcode geändert wird; §7 nennt Commit und
+Ergebnis.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Änderung des Vorrangs selbst — welcher Stand ein Attribut schreibt, bleibt nach `SPEC-004` j).
-- Keine Ausnahme für Aktivierungen zweier Personen (`onlyBy`) —
-  [slice-356](slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md) bindet sie an
-  die Personenbedingung; hier wird allein belegt, dass die Einträge der Aktivierung ankommen.
-- Kein Vermerk des Verwerfens —
-  [slice-417](slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md).
-- Kein Umfang der Urheber am Ereignis des Zurückschreibens —
-  [slice-619](slice-619-ereignis-des-zurueckschreibens-mit-den-ursachen-des-auftrags.md).
-- Keine Prüfung der Aktivierung selbst — die Prüfung liegt nach `SPEC-386` Nr. 4 f) bei der Berechnung.
-- Keine Änderung der Spezifikation — die Fragen in §6 beantwortet der Architect.
+- Keine Änderung des Vorrangs beim Rückschreiben und kein Warten eines Auftrags auf einen anderen —
+  [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) Nr. 3.
+- Keine Teilfälle mit Bestätigen (`POL-E2E-062` (f), (i), in (j) der Lauf mit Bestätigen) und kein Berechnungsstand
+  beim Bestätigen — [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md).
+- Keine Ausnahme für zwei unterzeichnende Personen —
+  [slice-356](slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md) bindet sie;
+  hier wird belegt, dass sie im fremden Auftrag gilt.
+- Keine Unabhängigkeit vom Zeitpunkt —
+  [slice-624](slice-624-ergebnis-nach-einer-aktivierung-unabhaengig-vom-zeitpunkt.md).
 
 ## 2. Definition of Done
 
@@ -106,23 +73,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Befund:** Zu jeder Lücke gibt es einen Test, der auf dem Ausgangsstand gelaufen ist. §7 nennt je Lücke Commit
-      und Ergebnis, bestätigt oder widerlegt, vor der ersten Änderung am Hauptcode.
-- [ ] **Urheber der Eingabe:** Wer eine Eingabe geändert hat, deren Neuberechnung bei der Aktivierung noch aussteht,
-      zählt bei der ersten Berechnung jedes Attributs des neuen Stands, das diese Eingabe liest, unabhängig von der
-      Reihenfolge der Aufträge.
-- [ ] **Urheber der Aktivierung:** Bis der Auftrag aus der Aktivierung für ein Objekt abgeschlossen ist, zählen ihre
-      Urheber bei jeder Berechnung dieses Objekts mit dem neuen Stand, danach nicht mehr.
-
-Der zweite und der dritte Punkt gelten nach der Antwort des Architects auf die Fragen in §6. Ein Fall je Lücke läuft
-auch in `make e2e-embedded`.
+- [ ] **Erste Berechnung:** Rechnet ein beliebiger Auftrag eine neue oder geänderte Regel an einem Objekt erstmals,
+      ist sie Beitrag mit den Urhebern ihrer jüngsten passenden Aktivierung, in Prüfung, Vermerk und Urhebermenge,
+      auch bei einem selbst berechneten Attribut.
+- [ ] **Später eingehender Zwischenwert:** Geht danach ein berechneter Zwischenwert ein, der eine Änderung von vor
+      der Aktivierung nennt, ist die Regel noch einmal Beitrag. Sonst zählt die Aktivierung nicht mehr.
+- [ ] **Nachweis:** `POL-E2E-062` (a) bis (e), (g), (h) und (j) ohne den Lauf mit Bestätigen bestehen; (a), (b) und
+      (g) auch in `make e2e-embedded`.
 
 ### Abnahme- und Closure-Pflichten
 
 - [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
       Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
-- [ ] Ändert der Diff Start oder Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal
-      zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
 - [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
@@ -149,40 +111,52 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/RecalculationAuthorsTest.kt`, `RuleActivationWorkTest.kt`, `RecalculationWorkFixture.kt` | update | Schritt 1: Zellen E1 und A1 über Mutation, Aktivierung und beide Worker; danach die übrigen Zellen |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt` | update (nach Antwort 1) | Abschluss eines Auftrags und Ende des offenen Eintrags |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRightCheck.kt` | update (nach Antwort 2) | Urheber noch nicht abgeschlossener Aktivierungen in die Prüfung aufnehmen |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RuleActivationWork.kt` | update (nach Antwort 1) | Urheber, die der Auftrag aus der Aktivierung führt |
-| `blf-api` `RecalculationStore`, `MemoryPersistence` im Testkit, `blf-persistence-postgresql`, Vertragsfälle | update (bedingt) | allein wenn die Antwort eine neue Lesung oder ein neues Feld verlangt |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRightCheckTest.kt` | update | Menge der geprüften Urheber |
-| `referenzanwendung/src/durchstich/` | update | Zellen D1 und D2 |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationInputs.kt` | update | Regel als Beitrag bestimmen |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationPriority.kt`, `RecalculationPreparation.kt` | update | Berechnungsstand je Attribut und passende Aktivierung lesen, unter der Sperre |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRightCheck.kt`, `ObjectWriteBack.kt` | update | Prüfung und Urhebermenge |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/MutationReadView.kt`, `ProcessStepEvaluation.kt` | update | Urheber der Regel eines selbst berechneten Attributs |
+| `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest.kt`), `blf/testing/blf-testing/src/test/` (`RuleActivationWorkTest.kt`, `RecalculationWorkFixture.kt`, `RecalculationAuthorsTest.kt`) | update | Zellen |
+| `referenzanwendung/src/durchstich/` (`RuleActivationPostgresTest.kt`, `RuleActivationProcessTest.kt`) | update | Zelle D1 |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Matrix nach Klassen** (Stufe U ist `make test`, I `make integration-test`, D `make e2e-embedded`). „Abgewiesen“ heißt:
-Das Attribut ist `UndeterminedValue` mit Vermerk, `OWN_ADVANTAGE_REJECTED` ist auditiert. In jeder Zelle gibt der neue
-Wert der genannten Person ein Recht. E1 und A1 sind Schritt 1.
+**Matrix nach Klassen** (Stufe U ist `make test`, I `make integration-test`, D `make e2e-embedded`). A ist das
+berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C und D unbeteiligte Personen.
 
 | Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
 |---|---|---|---|---|
-| E1 | U ändert E1; neuer Stand ersetzt X durch Y, das E1 liest; Us Auftrag läuft zuerst | Y abgewiesen für U | Urheber entfallen mit dem Auftrag | U |
-| E2 | wie E1, der Auftrag aus der Aktivierung läuft zuerst | wie E1 | offene Einträge nicht gelesen | U |
-| E3 | wie E1, X bleibt und Y kommt hinzu: Us Auftrag schreibt X, lässt nichts aus | wie E1 | Urheber bleiben nur bei ausgelassenem Ergebnis | U |
-| E4 | wie E1, Y liegt in einem anderen Paket | wie E1 | allein das Paket des Auftrags | U |
-| E5 | X behält den Namen und erhält eine neue Regel; Us Auftrag rechnete mit der alten | X nach der neuen Regel abgewiesen für U | Attribut gilt als schon geprüft | U |
-| E6 | Relation statt Attribut; Eingabe an einem Objekt am Ende eines Pfads; Änderung ohne Ereignis | wie E1 | je Art des offenen Eintrags eine Auslassung | U |
-| E7 | zwei Aktivierungen nacheinander, bevor ein Auftrag aus einer Aktivierung läuft | U zählt auch beim letzten Stand | Urheber entfallen nach der ersten Aktivierung | U |
-| E8 | Gegenproben: unbeteiligte W statt U; Y liest E1 nicht; Us Auftrag vor der Aktivierung abgeschlossen | Wert wird geschrieben | jeder frühere Urheber zählt | U |
-| A1 | A zählt als Urheber der Aktivierung; V ändert danach eine Eingabe; Vs Auftrag läuft zuerst | Y abgewiesen für A | Urheber der Aktivierung nicht vereinigt | U |
-| A2 | wie A1, der Auftrag aus der Aktivierung läuft zuerst; er ist noch gar nicht angelegt; er steht in `QUARANTINED` | wie A1 | allein angelegte bzw. allein laufende Aufträge zählen | U |
-| A3 | A als Aktivierender, als Ersteller, als Freigebender; über einen zweiten Principal derselben Person | wie A1 | allein der Aktivierende; Principal statt Person | U |
-| A4 | zwei verschiedene Personen mit Identität haben unterschrieben | Wert wird geschrieben, sobald der Aktivierungsstand `onlyBy` führt; sonst abgewiesen | `onlyBy` geht beim Vereinigen verloren | U |
-| A5 | Objekt nach der Aktivierung angelegt, vor und hinter dem Lesezeiger des Workers | wie A1, solange der Typauftrag offen ist | allein Objekte mit angelegtem Auftrag | U |
-| A6 | Gegenproben: Auftrag aus der Aktivierung für das Objekt abgeschlossen; anderer Typ; anderes Paket; anderer Mandant | A zählt nicht, Wert wird geschrieben | Urheber der Aktivierung zählen dauerhaft oder zu weit | U |
-| S1 | Aktivierung wird zwischen Vorbereitung und Abschluss einer Berechnung festgeschrieben; zwei Worker zugleich | kein Urheber fehlt, Konflikt führt zu neuer Vorbereitung | Lesung vor der Sperre | U, I |
-| D1 | E1 über Command, Aktivierung und Worker gegen PostgreSQL, mit erzwungener Reihenfolge | wie E1 | wie E1 | D |
-| D2 | A1 ebenso | wie A1 | wie A1 | D |
+| A1 | `POL-E2E-062` (a), Auftrag aus der Änderung zuerst; Auftrag der Aktivierung zuerst; er steht in `QUARANTINED` | unbestimmt, kein Recht für P | Urheber der Aktivierung zählen allein in ihrem Auftrag | U |
+| R1 | Wahl der Aktivierung: jüngste desselben Pakets, die das Attribut nennt; `sequence` nicht über der des gepinnten Stands | deren Urheber und `revision` | je eine: jüngste des Pakets ohne Blick auf das Attribut (d); anderes Paket; höhere `sequence` | U |
+| R2 | Erstmals: Berechnungsstand fehlt; liegt darunter; gleich; darüber | Beitrag; Beitrag; keiner; keiner | je Vergleich eine; zählt bis zum Ende des Auftrags der Aktivierung (e) | U |
+| R3 | Objekt nach der Aktivierung angelegt, mit und ohne Erhöhung des Rechtezählers; vor ihr angelegt (c) | kein Beitrag, zweimal; Beitrag | jedes Objekt des Typs; allein eine höhere `revision` | U |
+| R4 | Aktivierungsauftrag ohne die neuen Felder | zählt für jedes berechnete Attribut des Typs mit 0 | fehlende Felder heißen „kein Attribut“ | U |
+| R5 | Zwei Personen haben unterschrieben (b); dazu eine einzelne geprüfte frühere Änderung | geschrieben, in jeder Reihenfolge | `onlyBy` geht beim Vereinigen verloren | U |
+| R6 | P aktiviert mit einem zweiten Principal derselben Person; als Ersteller; als Freigebender | unbestimmt | Principal statt Person; allein der Aktivierende | U |
+| M1 | Ergebnis der ersten Berechnung geschrieben; gleich geblieben; unbestimmt; nach dem Vorrang ausgelassen | Regel in der Urhebermenge, dreimal; nicht beim ausgelassenen | Urheber der Regel fehlen in der Urhebermenge (g) | U |
+| M2 | Prozess liest Y; eine Sicht berechnet Y selbst (g) | Zuweisung `OWN_ADVANTAGE_REJECTED` | fehlen beim selbst berechneten Attribut | U |
+| N1 | Eintrag eines berechneten Attributs mit niedrigerer `revision` geht nach der ersten Berechnung ein, unmittelbar und über ein weiteres (h) | Regel ist noch einmal Beitrag | zählt allein bei der ersten Berechnung; allein unmittelbar gelesener Eintrag | U |
+| N2 | wie N1 mit gleicher und höherer `revision`; Eintrag eines nicht berechneten Attributs | kein Beitrag | jeder Eintrag zählt | U |
+| Q1 | Anderes Attribut W desselben Auftrags gibt P ein Recht (j); danach schreibt T E3 neu | W für alle unbestimmt, in beiden Reihenfolgen; danach bestimmt | Urheber der Regel zählen allein für ihr eigenes Attribut | U |
+| S1 | Aktivierung wird zwischen Vorbereitung und Abschluss festgeschrieben | Konflikt und neue Vorbereitung, kein Urheber fehlt | Lesung vor der Sperre | U, I |
+| Z1 | `POL-E2E-062` (a) bis (e), (g), (h), (j) ohne Bestätigen, je mit ihrer genannten roten Mutation | wie dort | wie dort, je Teilfall | U |
+| D1 | `POL-E2E-062` (a), (b) und (g) über Befehl, Aktivierung und Worker mit erzwungener Reihenfolge | wie dort | wie Z1 | D |
 
-Die Satztabelle trägt der Planner vor `next` → `in-progress` hier ein, aus dem dann geltenden Wortlaut.
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| Nr. 9 a) (1) Regel: Beitrag bei jedem Auftrag, wenn die Berechnung sie an diesem Objekt erstmals rechnet | A1, R2 |
+| Ihr Aktivierungsauftrag ist der jüngste desselben Pakets, der das Attribut nennt, mit `sequence` nicht über dem gepinnten Stand | R1 |
+| Nicht an einem Objekt, dessen Eintrag der Anlage keine niedrigere `revision` hat | R3 |
+| Danach Beitrag, wenn der Eintrag eines berechneten Attributs mit niedrigerer `revision` eingeht | N1, N2 |
+| Fehlen die Felder, gelten jedes berechnete Attribut des Typs und 0 | R4 |
+| Nr. 8 b): Urheber jeder Regel, die ein Beitrag ist, zählen in der Prüfung | A1, Q1 |
+| `SPEC-402` Nr. 7 c) (2): ihre Urheber in der Urhebermenge, auch bei gleichem Ergebnis und `UndeterminedValue` | M1 |
+| `SPEC-402` Nr. 7 e): Urheber der Regel eines selbst berechneten Attributs | M2 |
+| `SPEC-004` j): Berechnungsstand für gesicherte, gesetzte und zurückgehaltene Werte | R2; zurückgehalten, auch ohne neuen Beitrag: Ausnahme, belegt mit [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) (W13, W14) |
+| [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) Nr. 3: Ausnahme für zwei Personen, kein Warten | R5; A1 mit `QUARANTINED` |
+| [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md), Fitness Function a) bis e), g), h), j) | Z1, D1; f), i) und j) mit Bestätigen: [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) |
+| [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md), offene Grenze | Ausnahme: [slice-624](slice-624-ergebnis-nach-einer-aktivierung-unabhaengig-vom-zeitpunkt.md) |
+| DoD Erste Berechnung / Später eingehender Zwischenwert / Nachweis | A1, R1 bis R6, M1, M2, Q1, S1 / N1, N2 / Z1, D1 |
 
 ## 4. Trigger
 
@@ -190,22 +164,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) und
-[slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) liegen in `done/`, Ziel und Zellen sind
-nach den Antworten des Architects neu gefasst (Hinweis in §1), die Antworten stehen auf `main` in `SPEC-386` Nr. 8
-bzw. `SPEC-004` j), und kein Slice in
-`in-progress/` nennt in §3 `RecalculationRunner.kt` oder `RecalculationRightCheck.kt`.
+[slice-619](slice-619-ereignis-des-zurueckschreibens-mit-den-ursachen-des-auftrags.md) liegt in `done/`, die
+angenommene [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) liegt mit ihrem Wortlaut auf
+`main`, und kein Slice in `in-progress/` nennt in §3 `RecalculationRightCheck.kt`, `ObjectWriteBack.kt` oder
+`ProcessStepEvaluation.kt`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-457](slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md) beginnt; dessen dritter
-Liefer-Punkt hält das Ende der offenen Einträge fest.
+[slice-457](slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md),
+[slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) und
+[slice-624](slice-624-ergebnis-nach-einer-aktivierung-unabhaengig-vom-zeitpunkt.md) beginnen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Beide Lücken verlangen je eine eigene Änderung am Port `RecalculationStore`; dann
-  geht Lücke 2 in einen eigenen Slice.
-- `in-progress` → `open` (blockiert): Schritt 1 zeigt einen anderen Ablauf, als die Antworten des Architects
-  voraussetzen. Bestätigt er einen Ablauf nicht, ist das kein Grund zur Rückführung, sondern der Beleg.
+- `in-progress` → `next` (zu groß): Das selbst berechnete Attribut (M2, `POL-E2E-062` (g)) geht in einen eigenen
+  Slice; die Lücke dort bleibt bis dahin, wie sie auf `main` ist.
+- `in-progress` → `open` (blockiert): A1 zeigt einen anderen Ablauf, als
+  [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) voraussetzt.
 
 ## 5. Closure-Trigger
 
@@ -223,23 +197,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-**Fragen an den Architect, vor dem Start zu beantworten:**
-
-1. Der Code folgt bei Lücke 1 dem Wortlaut: `SPEC-004` j) entfernt den Auftrag auch dann aus den offenen Einträgen, wenn
-   alle Ergebnisse ausgelassen wurden, und `SPEC-386` Nr. 8 b) zählt allein offene Einträge. Wie lange zählt U, und wer
-   trägt die Urheber bis zur ersten Berechnung mit dem neuen Stand? Gilt das auch ohne ausgelassenes Ergebnis (E3 bis
-   E5)?
-2. Zählen die Urheber einer Aktivierung bei jeder Berechnung mit dem neuen Stand, solange der Auftrag aus der
-   Aktivierung für das Objekt aussteht? `SPEC-386` Nr. 8 b) nennt sie dort nicht.
-3. Endet das Zählen in Frage 2 auch, wenn dieser Auftrag verworfen wird?
-
-Risiken:
-
-- Schritt 1 widerlegt eine der Lücken — **Ausgang:** bei der Closure.
-- Nach einer Aktivierung zählen mehr Personen, und mehr Werte bleiben bis zur Bestätigung unbestimmt — **Ausgang:** bei
-  der Closure.
-- Die Prüfung liest zusätzlich offene Aktivierungen; das kostet je Berechnung eine Lesung unter der Sperre —
-  **Ausgang:** bei der Closure.
+- Mehr Werte bleiben nach einer Aktivierung durch eine Person unbestimmt, auch für Unbeteiligte (Q1);
+  [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) nimmt das hin — **Ausgang:** bei der
+  Closure.
 
 ## 7. Closure-Notiz
 
@@ -275,7 +235,6 @@ Hälften.
 Tests, das Testkit und die Referenzanwendung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/tragende-stelle-ohne-fall` (Zelle S1),
-`BEO-ALL/urheberregeln-oeffnen-ketten` (Fragen in §6).
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/tragende-stelle-ohne-fall` (Zelle R3).
 
 Alle berührten Sub-Areas GF.

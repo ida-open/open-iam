@@ -10,11 +10,13 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
+import io.github.pt9912.openiam.blf.api.RecalculationBlockJob
 import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import java.math.BigDecimal
 import java.sql.Timestamp
 import java.time.Instant
@@ -42,15 +44,20 @@ class PostgresRecalculationBlocksTest {
     private val since = Instant.parse("2030-06-01T12:00:00.123456789Z")
     private val micros = OffsetDateTime.parse("2030-06-01T12:00:00.123456Z")
     private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "ada\nq")))
+    private val unknown = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
+    private val jobs = listOf(RecalculationBlockJob(UUID(0, 5), causes), RecalculationBlockJob(UUID(0, 6), unknown))
     private val scalar = RecalculationBlock(
         tenant, key.objectId, key.attributeId, TypedValue.Text("vorher"),
         listOf(RecalculationBlockInput(UUID(0, 2), "kategorie", "zuordnung", UUID(0, 3), true)),
-        causes, since, 4,
+        causes, jobs, since, 4,
     )
     private val portable = PortableRecalculationBlock(key, ObjectValue.Decimal(BigDecimal("12.5")),
-        scalar.inputs, causes, since, 4)
+        scalar.inputs, causes, jobs, since, 4)
     private val inputs = """[{"attributeId":"kategorie","objectId":"${scalar.inputs.single().objectId}",""" +
         """"relationTypeId":"zuordnung","rewritten":true,"targetId":"${scalar.inputs.single().targetId}"}]"""
+    private val storedJobs = CanonicalJson.write(jobs.map {
+        mapOf("jobId" to it.jobId.toString(), "causes" to CauseSetCodec.write(it.causes))
+    })
     private val keys = listOf(tenant.value, key.objectId, key.attributeId)
 
     @AfterEach
@@ -82,12 +89,20 @@ class PostgresRecalculationBlocksTest {
         assertThrows<IllegalStateException> { store.blocks(tx, tenant, null, 3) }
     }
 
+    /** @spec SPEC-441 Nr. 6 d) · Vermerk aus einem Bestand ohne die Angabe der Aufträge */
+    @Test
+    fun `Ein Vermerk ohne gespeicherte Aufträge liest sich mit leerer Liste`() {
+        sql.expectQuery(FIND, keys, rows(portable, storedJobsText = null))
+        assertEquals(portable.copy(jobs = emptyList()),
+            store.findPortableBlock(tx, tenant, key.objectId, key.attributeId))
+    }
+
     /** @spec SPEC-441 Nr. 6 d) · Neuanlage und bereits belegter Schlüssel */
     @Test
     fun `Neuanlage bindet alle Felder samt fehlendem Ausgangswert und meldet eine Wiederholung`() {
         val missing = scalar.copy(baseline = null)
         val query = "INSERT INTO blf_recalculation_block (tenant_id, object_id, attribute_id, baseline, inputs, causes, " +
-            "since, since_submicro, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+            "jobs, since, since_submicro, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
             "ON CONFLICT (tenant_id, object_id, attribute_id) DO NOTHING"
         sql.expectUpdate(query, keys + fields(null), 1)
         sql.expectUpdate(query, keys + fields(null), 0)
@@ -99,7 +114,7 @@ class PostgresRecalculationBlocksTest {
     /** @spec SPEC-441 Nr. 6 d) · Austausch mit passender Version und wirkungsloser Versionskonflikt */
     @Test
     fun `Historischer Versionswert wird getrennt von der neuen Vermerkversion gebunden`() {
-        val update = "UPDATE blf_recalculation_block SET baseline = ?, inputs = ?, causes = ?, since = ?, " +
+        val update = "UPDATE blf_recalculation_block SET baseline = ?, inputs = ?, causes = ?, jobs = ?, since = ?, " +
             "since_submicro = ?, version = ? WHERE tenant_id = ? AND object_id = ? AND attribute_id = ? AND version = ?"
         val remove = "DELETE FROM blf_recalculation_block WHERE tenant_id = ? AND object_id = ? " +
             "AND attribute_id = ? AND version = ?"
@@ -158,18 +173,19 @@ class PostgresRecalculationBlocksTest {
     private fun fields(baseline: ObjectValue?): List<Any?> = listOf(
         RecalculationBaselineJson.write(baseline)?.let(::RecordJsonParameter),
         RecordJsonParameter(inputs), RecordJsonParameter(CauseSetCodec.write(causes)),
-        Timestamp.from(micros.toInstant()), 789, 4L,
+        RecordJsonParameter(storedJobs), Timestamp.from(micros.toInstant()), 789, 4L,
     )
 
     private fun rows(
         vararg values: PortableRecalculationBlock,
         storageType: String = "text",
         storedCauses: String = CauseSetCodec.write(causes),
+        storedJobsText: String? = storedJobs,
     ) = RecordRowsProbe(
-        listOf("object_id", "attribute_id", "baseline", "inputs", "causes", "since", "since_submicro", "version")
+        listOf("object_id", "attribute_id", "baseline", "inputs", "causes", "jobs", "since", "since_submicro", "version")
             .map { RecordSqlColumn(it, if (it == "causes") storageType else "text") },
         values.map { value -> listOf(value.key.objectId, value.key.attributeId,
-            RecalculationBaselineJson.write(value.baseline), inputs, storedCauses, micros, 789L, value.version) },
+            RecalculationBaselineJson.write(value.baseline), inputs, storedCauses, storedJobsText, micros, 789L, value.version) },
     )
 
     private companion object {

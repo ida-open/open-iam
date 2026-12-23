@@ -310,7 +310,7 @@ class ObjectPortMutationBoundaryTest {
         val id = component.create(admin, ObjectCreation("seed", "item", values)).objectId
         val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(admin.issuer, admin.principalId)))
         val block = RecalculationBlock(tenant, id, "note", TypedValue.Text("baseline"), emptyList(),
-            causes, Instant.EPOCH, 1)
+            causes, emptyList(), Instant.EPOCH, 1)
         fixture.inTenant(tenant) { tx -> assertTrue(fixture.jobs.putBlock(tx, tenant, block, expectedVersion = null)) }
         val deletion = ObjectDeletion("delete", "item", id, 1)
         assertEquals(2L, component.delete(admin, deletion).version)

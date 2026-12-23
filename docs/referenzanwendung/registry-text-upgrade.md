@@ -108,6 +108,19 @@ vor der Umschaltung. Setzen Sie die JDBC-Adresse auf die wiederhergestellte Date
 die Worker der neuen Version. Bei einem gemeldeten Vorrangkonflikt bleibt die Startsperre bestehen.
 
 
+## Vermerke mit beitragenden Aufträgen
+
+Ein Vermerk führt neben seinen Eingaben die Aufträge, die zu ihm beitrugen. Halten Sie die Referenzanwendung mit allen
+Replikaten und Workern an und sichern Sie die Datenbank. Setzen Sie `OPENIAM_RECALCULATION_BLOCK_UPGRADE_JDBC_URL` auf
+die PostgreSQL-Datenbank und führen Sie `make recalculation-block-upgrade` aus. Der Einstieg leitet die neutrale
+Tabelle aus dem Adapter ab, lässt das gepinnte d-migrate die Spaltenergänzung erzeugen und installiert sie in einer
+Transaktion. Danach starten ausschließlich Replikate der neuen Version.
+
+Vorhandene Vermerke behalten jedes Feld und führen danach keinen Auftrag. Der nächste Auftrag, dessen Berechnung
+abgewiesen wird, trägt sich als neuer ein. Eine Wiederholung des Aufrufs, etwa nach einer verlorenen Bestätigung,
+meldet die vorhandene Spalte und ändert nichts. Die Referenzanwendung mit dem Schema `durchstich.sql` ergänzt die Spalte
+beim Anwenden dieser Datei.
+
 ## Upgrade der Versionsherkunft
 
 Die Herkunftsergänzung gehört vor die Initialisierung der Adapter mit dem neuen Versionsschreiber.

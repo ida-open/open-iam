@@ -619,6 +619,9 @@ enum class Defect {
     /** `eraseTenant` zählt die Kennungen in `jobs` und `inputs` mit. */
     ERASE_COUNTS_NESTED,
 
+    /** `eraseTenant` zählt die Einträge in `jobs` eines Vermerks mit. */
+    ERASE_COUNTS_BLOCK_JOBS,
+
     /** `eraseTenant` leert `jobs` und `inputs`, statt den Datensatz zu entfernen. */
     ERASE_LEAVES_HALF,
 
@@ -651,6 +654,12 @@ enum class Defect {
 
     /** Der skalare Zugang liefert einen Vermerk mit einem Ausgangswert außerhalb von `TypedValue` ohne Ausgangswert. */
     BLOCK_SCALAR_HIDES_FORM,
+
+    /** Ein Vermerk wird ohne seine `jobs` gespeichert. */
+    BLOCK_DROPS_JOBS,
+
+    /** Die `causes` der Einträge in `jobs` eines Vermerks sind vertauscht gespeichert. */
+    BLOCK_SWAPS_JOB_CAUSES,
 
     /** Der Schlüssel eines offenen Eintrags führt die `changeId` nicht. */
     OPEN_CAUSE_KEY_WITHOUT_CHANGE,
