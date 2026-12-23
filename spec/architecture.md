@@ -1710,31 +1710,33 @@ Vor jedem Schreibaufruf prüft die Bibliothek Mandant, Zielbindung mit freigegeb
 Aktualität, Freigabe, Sperren, Operation, Fähigkeit und Eigentum. Der reguläre Vorab-Abgleich liefert die tatsächlich
 belegbaren Zielbestands-, Verwaltungs- und Eigentumsfakten. Aus ihnen und dem tatsächlichen Bedarf bestimmt die
 Bibliothek intern die Situation und erzwingt ihre Mindestaktion nach
-[SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 6. Die fachliche Behandlung
-bleibt durch die Fachdomäne bestimmt. Ihre autoritative Bedarfsermittlung und die private Kompositionsbindung
-an die jeweilige vorhandene `DesiredStateRecorder`-Form tragen die tatsächlich vollständige oder unvollständige
-Erfassungsgrundlage. Den Vollständigkeitsbeleg führt die Bibliothek je Ressource; für die Fachdomäne `iam` trägt ihn
-die Ableitung des Paars, und ein Restore entzieht keinen
-([SPEC-676](specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) Nr. 1). Ihre individuelle
-Erstübernahmefreigabe liegt im autoritativen Fachdomänenbestand und wird über die fachdomänenseitig gebundene
-bestehende `DomainProvisioningPort`-Form und den vorhandenen `OrderStore`-Adapter mit der tatsächlichen
-Auftragsaufnahme verglichen. Die Bibliothek verknüpft die reguläre Übernahme mit dem belegten aktuellen Ziel-, Soll-
-und Verwaltungsbezug und verifiziert sie vollständig. Die bestehende `ProvisioningAuthority` und `ReleaseCheck` tragen
-die konkrete fachliche Freigabe und den aufgenommenen Auftragsbezug; die technische Ausführungsprüfung bleibt in der
+[SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 6. Die fachliche Behandlung bleibt
+durch die Fachdomäne bestimmt. Ihre autoritative Bedarfsermittlung und die private Kompositionsbindung an die jeweilige
+vorhandene `DesiredStateRecorder`-Form tragen die tatsächlich vollständige oder unvollständige Erfassungsgrundlage. Den
+Vollständigkeitsbeleg führt die Bibliothek je Ressource; für die Fachdomäne `iam` trägt ihn die Ableitung des Paars, und
+ein Restore entzieht keinen ([SPEC-676](specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) Nr. 1).
+Ihre individuelle Erstübernahmefreigabe liegt im autoritativen Fachdomänenbestand und wird über die fachdomänenseitig
+gebundene bestehende `DomainProvisioningPort`-Form und den vorhandenen `OrderStore`-Adapter mit der tatsächlichen
+Auftragsaufnahme verglichen. Die Bibliothek verknüpft die reguläre Übernahme mit dem belegten aktuellen Ziel-, Soll- und
+Verwaltungsbezug und verifiziert sie vollständig. Die bestehende `ProvisioningAuthority` und `ReleaseCheck` tragen die
+konkrete fachliche Freigabe und den aufgenommenen Auftragsbezug; die technische Ausführungsprüfung bleibt in der
 Bibliothek. Ein unbekannter Ausgang und sein Aufrufkontext bleiben auch beim Wechsel der Umsetzung an die Sperre der
-Ressource gebunden ([SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre)).
-Fehlt die Umsetzung einer Zielbindung einer anderen Fachdomäne als `iam`, schreibt allein diese Bindung nicht; die
-Installation startet und nennt sie im Bericht. Der Umfang einer Zielbindung ist eine abschließende Liste benannter Teile
-ihres Ziels; die Bibliothek schreibt eine Ressource nur, wenn jeder Teil, den sie im Sollzustand und im Ziel betrifft,
-dazugehört. Eine neue Fassung einer Zielbindung steht bis zur Freigabe neben der geltenden, die so lange weiterläuft.
-Eine Zielbindung kann eine andere am selben Ziel ablösen. Die Freigabe übernimmt Ressourcen, Bedarfe, Eigentum, Aufträge
-und Sperren in einer Transaktion und legt die Vorgängerin still. Zugangsdaten und Gegenstellen einer Zielbindung ordnet
-allein der Betreiber zu; die Bibliothek liest sie über `OperatorDeclarations`. Erweitert das Entfernen einer Ressource
-nach Angabe der Fachdomäne einen Zugang, entfernt die Bibliothek zuerst, was die Ressource gewährt, und behandelt das
-Löschen als Erweiterung. Eine Fachdomäne kann Erweiterungen einer Zielbindung zurückhalten oder von einer regelmäßigen
-Bestätigung der Zielumgebung abhängig machen; Entzüge laufen dabei weiter. Ein Auftrag führt allein aus, was die
-Fachdomäne geändert hat; was im Ziel davon unabhängig abweicht, legt die Bibliothek ihr zur Entscheidung vor. Für die
-Fachdomäne `iam` stellt jeder Auftrag den ganzen Sollzustand her.
+Ressource gebunden ([SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre)). Die
+Sperre führt jeden offenen Aufruf, bis er nicht mehr wirken kann. Ein Entzug, dessen Wiederholung belegt wirkungsgleich
+ist, und die Wiederholung desselben Auftrags laufen trotz der Sperre; jede andere Änderung wartet. Kann ein offener
+Aufruf den Entzug noch zurücknehmen, liest die Bibliothek erneut, bevor er als bestätigt gilt. Fehlt die Umsetzung einer
+Zielbindung einer anderen Fachdomäne als `iam`, schreibt allein diese Bindung nicht; die Installation startet und nennt
+sie im Bericht. Der Umfang einer Zielbindung ist eine abschließende Liste benannter Teile ihres Ziels; die Bibliothek
+schreibt eine Ressource nur, wenn jeder Teil, den sie im Sollzustand und im Ziel betrifft, dazugehört. Eine neue Fassung
+einer Zielbindung steht bis zur Freigabe neben der geltenden, die so lange weiterläuft. Eine Zielbindung kann eine
+andere am selben Ziel ablösen. Die Freigabe übernimmt Ressourcen, Bedarfe, Eigentum, Aufträge und Sperren in einer
+Transaktion und legt die Vorgängerin still. Zugangsdaten und Gegenstellen einer Zielbindung ordnet allein der Betreiber
+zu; die Bibliothek liest sie über `OperatorDeclarations`. Erweitert das Entfernen einer Ressource nach Angabe der
+Fachdomäne einen Zugang, entfernt die Bibliothek zuerst, was die Ressource gewährt, und behandelt das Löschen als
+Erweiterung. Eine Fachdomäne kann Erweiterungen einer Zielbindung zurückhalten oder von einer regelmäßigen Bestätigung
+der Zielumgebung abhängig machen; Entzüge laufen dabei weiter. Ein Auftrag führt allein aus, was die Fachdomäne geändert
+hat; was im Ziel davon unabhängig abweicht, legt die Bibliothek ihr zur Entscheidung vor. Für die Fachdomäne `iam`
+stellt jeder Auftrag den ganzen Sollzustand her.
 
 ```mermaid
 sequenceDiagram
@@ -1756,10 +1758,11 @@ sequenceDiagram
   LIB->>LIB: Situation aus aktuellen Fakten und Bedarf bestimmen
   LIB->>LIB: Mindestaktion und reguläre Schreibprüfungen einschließlich Restore-Sperre
   alt zulässige erforderliche Schreibwirkung
+    LIB->>DB: offenen Aufruf samt Aufrufkontext an der Schreibsperre der Ressource speichern
     LIB->>TC: apply(WriteOperation)
     TC->>T: Schreibaufruf
     TC-->>LIB: APPLIED, REJECTED, RETRYABLE oder UNKNOWN
-    LIB->>DB: bei UNKNOWN Schreibsperre samt Aufrufkontext der Ressource
+    LIB->>DB: offenen Aufruf entfernen, außer bei UNKNOWN
     LIB->>TC: read zur Verifikation oder sicheren Wiederaufnahme
     TC-->>LIB: FOUND, ABSENT oder UNREADABLE
     LIB->>DB: VERIFIED allein bei nachgewiesenem Teil des Auftrags, für iam beim ganzen Sollzustand
@@ -2051,7 +2054,7 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Nach einem angegebenen Restore entsteht keine externe Freigabe vor der Freigabe der Sperre; Epoche und Modellstand der Ablage verhindern den Rückfall | [`ARC-219`](#arc-219), [`ARC-103`](#arc-103) | [SPEC-655](specification.md#spec-655--ablage-neustart-restore-und-sperre-externer-freigaben) |
 | Eine Schutzoperation wirkt allein einschränkend und allein im Mandanten des Aufrufs | [`ARC-219`](#arc-219) | [SPEC-654](specification.md#spec-654--schutzoperation), [`LH-FA-61`](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) |
 | Eine Quelle erweitert nie ihre eigene Bindung | [`ARC-216`](#arc-216), [`ARC-221`](#arc-221) | [SPEC-649](specification.md#spec-649--quellen-und-sicherheitsinformationen), [`LH-FA-60`](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) |
-| Die Provisionierungsbibliothek erzwingt die Mindestaktion der aktuellen belegten Situation. Freigegebene Connector-Identität und -Version, Verwaltungsbereich, Eigentum bzw. die ausdrücklich zulässige Erstübernahme und verwaltete Felder begrenzen jede Schreibwirkung; nach unbekanntem Ausgang ist der Nachweis sicherer Fortsetzung erforderlich | [`ARC-222`](#arc-222), [`ARC-223`](#arc-223) | [SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [`LH-FA-62`](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) |
+| Die Provisionierungsbibliothek erzwingt die Mindestaktion der aktuellen belegten Situation. Freigegebene Connector-Identität und -Version, Verwaltungsbereich, Eigentum bzw. die ausdrücklich zulässige Erstübernahme und verwaltete Felder begrenzen jede Schreibwirkung; nach unbekanntem Ausgang ist der Nachweis sicherer Fortsetzung erforderlich, für einen Entzug der Beleg, dass seine Wiederholung wirkungsgleich ist | [`ARC-222`](#arc-222), [`ARC-223`](#arc-223) | [SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [`LH-FA-62`](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) |
 | Eine Gleichheitsauswahl über ein pseudonymisiertes Attribut braucht eine eigene Berechtigung, jeder Aufruf, auch ein abgewiesener, ist ohne den gesuchten Wert auditiert, und der Suchwert steht nie in der Adresse einer Anfrage | [`ARC-006`](#arc-006), [`ARC-061`](#arc-061), [`ARC-056`](#arc-056), [`ARC-007`](#arc-007) | [SPEC-238](specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) Nr. 3 a) und e) |
 | Kein Abgleichsmerkmal, keine externe Kennung und kein Name eines Zielobjekts entsteht aus einem pseudonymisierten Attribut, und die Policy erhält vor dem Speichern weder dessen Klartext noch seine Form | [`ARC-005`](#arc-005), [`ARC-006`](#arc-006), [`ARC-061`](#arc-061) | [`LH-FA-33`](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 1 h), [SPEC-452](specification.md#spec-452--abbildung-eines-ziels-schema) Nr. 2 j) |
 | Nach einem Restore ist ein wiedergekehrter gelöschter Mandant vor der ersten Anfrage gesperrt und bleibt es, bis er entfernt ist; die übrigen werden bedient | [`ARC-073`](#arc-073), [`ARC-097`](#arc-097), [`ARC-103`](#arc-103) | [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung), [SPEC-301](specification.md#spec-301--mandantenverwaltung) Nr. 7 |
@@ -2431,7 +2434,7 @@ stateDiagram-v2
     RETRYABLE --> RECONCILING : überholter Auftrag mit unbekanntem Ausgang
     RECONCILING --> VERIFIED : Istzustand entspricht dem Sollzustand, keine nötige Auflösung offen
     RECONCILING --> IN_PROGRESS : Istzustand weicht ab, erneutes apply mit derselben Command-ID
-    RECONCILING --> RECONCILING : Sichtbarkeitsfenster läuft oder Lease des Lesenden abgelaufen
+    RECONCILING --> RECONCILING : Sichtbarkeitsfenster läuft, Lease des Lesenden abgelaufen oder offener Aufruf kann Entzug zurücknehmen
     RECONCILING --> RETRYABLE : Istzustand wegen eines temporären Fehlers nicht lesbar
     IN_PROGRESS --> QUARANTINED : dauerhafter Fehler, Wiederholungen erschöpft oder Abweichung
     RETRYABLE --> QUARANTINED : dauerhafter Fehler, Wiederholungen erschöpft oder Abweichung

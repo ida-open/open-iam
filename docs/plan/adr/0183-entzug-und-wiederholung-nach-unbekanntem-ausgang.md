@@ -1,6 +1,6 @@
 # ADR-0183: Entzug und Wiederholung nach unbekanntem Ausgang
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -447,6 +447,11 @@ Nr. 12, `SPEC-135`, `SPEC-357` Nr. 4 g), `SPEC-453` Nr. 2 (verbietet ein entfern
 Entwurf in [ADR-0177](0177-vertragsmodul-und-konfiguration-des-connectors.md) zu `SPEC-677` Nr. 3 verträgt sich: Er
 regelt, welcher Wert von `lateEffectBound` bei anderen Fachdomänen gilt.
 
+Mit der Annahme in Lastenheft, Spezifikation und Sicht übernommen; maßgeblich ist seitdem ihr Text. Stellen, die der
+Entwurf nicht nennt, sind dabei nachgezogen: `SPEC-677` Nr. 3 (Aufruf mit anderem Inhalt), `SPEC-119` Nr. 3 (Zählung),
+`SPEC-210`, `SPEC-428` Nr. 1, `SPEC-678` Nr. 2, `SPEC-679` Nr. 3, die Bedeutung von `CAPABILITY_MISSING`,
+`PRV-CT-101`, `PROV-E2E-004` und `LC-E2E-014`.
+
 ## Re-Evaluierungs-Trigger
 
 Ein Betreiber meldet, dass ein Aufruf nach der genannten Höchstdauer noch wirkte, oder Keycloak bietet in einer neu
@@ -458,6 +463,7 @@ nennen und braucht die Bestätigung im Einzelfall (Option E); festgehalten als B
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-23 | Proposed; Anlass ist die fehlende Höchstdauer der Spätwirkung für Keycloak vor dem Umzug von `iam` | löst [ADR-0120](0120-provisionierung-als-optionale-blf-bibliothek.md) Nr. 4 teilweise ab |
+| 2026-12-23 | `Accepted` durch den Operator; die Fragen 1 a), 1 b) und 2 sind mit Ja beantwortet | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
