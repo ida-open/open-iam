@@ -137,10 +137,10 @@ zuerst nach `main`.
 **Zu S9:** `SPEC-441` Nr. 4 a) (1) legt die Folge fest. Dass die Form des Objektzustands eine der genannten ist, stellt
 nach derselben Stelle der Aufrufer sicher; der Speicher prüft es nicht, und kein Fall verlangt es.
 
-**Zu S5 und S7:** „Jede Version schreibt“ bleibt im Integrationsfall unsichtbar, weil dieselben Zeilen schon stehen; der
-Unit-Fall hält sie, denn er weist jede nicht erwartete Anweisung ab. Der E2E-Fall zu S7 hat keine eigene Mutation: Er
-ruft dasselbe Löschen, das die Mutationen in Unit und Integration rot machen, und blieben Zeilen stehen, wiese der
-Fremdschlüssel das Löschen des Objekts ab.
+**Zu S5 und S7:** „Jede Version schreibt“ macht allein den Unit-Fall rot, denn er weist jede nicht erwartete Anweisung
+ab; im Integrationsfall bleibt sie unsichtbar, weil dieselben Zeilen schon stehen. Der E2E-Fall zu S7 hat keine eigene
+Mutation: Er ruft dasselbe Löschen, das die Mutationen in Unit und Integration rot machen, und blieben Zeilen stehen,
+wiese der Fremdschlüssel das Löschen des Objekts ab.
 
 **Beobachtung am Port:** Bis [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) zeigt
 allein die Zählung von `removeForms` die Ablage je Wert. Die Vertragsfälle zählen deshalb in einer abgebrochenen
