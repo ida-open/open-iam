@@ -18,10 +18,11 @@ i), j) · [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md),
 (`absenceGrants`),
 [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (`absenceGrants`),
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) (`absenceGrants`),
-[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
+[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) (erweiternde Entfernung)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 1 und Nr. 5 f) · `SPEC-676` Nr. 1 e) und Nr. 3 · `SPEC-677` Nr. 1, Nr. 2 e)
-und Nr. 6 · `SPEC-674` Nr. 3 e) · `SPEC-428` Nr. 1 · `SPEC-679` Nr. 2 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 1 und Nr. 5 d), f) · `SPEC-676` Nr. 1 e) und Nr. 3 · `SPEC-677` Nr. 1, Nr. 2
+e) und Nr. 6 · `SPEC-674` Nr. 3 e) · `SPEC-428` Nr. 1 · `SPEC-679` Nr. 2 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
 
 **Verantwortlich:** —
 
@@ -36,7 +37,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Entfernen, das einen Zugang öffnet, gilt als Erweiterung und wartet auf dieselben Freigaben; eine Fachdomäne
 kann erweiternde Aufträge einer Zielbindung zurückhalten, auch schon bei der Initialisierung, ohne Entzüge anzuhalten.
 
-**Herkunft:** einer von einunddreißig Teilen des bisherigen
+**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -60,8 +61,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Erweiterndes Entfernen:** Angaben an Klasse, Mitgliedern und Feld, Einstufung und Reihenfolge nach
       [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md); die Zellen zu `PRV-CT-89`, `PRV-CT-90`,
-      `PRV-CT-92`, `PRV-CT-93`, `PRV-CT-117`, `PRV-CT-141`, `PRV-CT-152` und `PRV-CT-156` und die zu
-      [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot,
+      `PRV-CT-92`, `PRV-CT-93`, `PRV-CT-117`, `PRV-CT-141`, `PRV-CT-152` und `PRV-CT-156`, die drei zur Übernahme und
+      die zu [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot,
       und `PTC-CT-11` läuft.
 - [ ] **Zurückhalten je Bindung:** `holdExtensions`, `releaseExtensions`, `confirmEnvironment` und Höchstalter nach
       [ADR-0172](../../adr/0172-erweiterungen-je-zielbindung-zurueckhalten.md); die Zellen zu `PRV-CT-94` bis
@@ -139,6 +140,9 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Abweisen vor Zurückhalten | B, `PRV-CT-89` | Ohne Eigentum `OWNERSHIP_MISSING`, ohne Löschfreigabe `REMOVAL_NOT_AUTHORIZED`, nie `HELD`, nichts geleert | `HELD` vor der Prüfung von Eigentum oder Löschfreigabe; Leeren ohne Löschfreigabe |
 | Ersatz | B, `PRV-CT-89` | Die alte Ressource behält alle Einträge, bis die neue `VERIFIED` und die Löschfreigabe erteilt ist | Leeren oder Löschen ohne Löschfreigabe, sobald der Bedarf entfallen ist |
 | Deaktivieren, das öffnet | B, `PRV-CT-117` | `DISABLE` nach `onLastDemand` mit `absenceGrants`: nichts geleert oder deaktiviert, `REMOVAL_NOT_AUTHORIZED`; nach der Freigabe geleert und deaktiviert | Deaktivieren verlangt mit `absenceGrants` keine Freigabe; geleert vor der Freigabe |
+| Übernahme bei ungeklärtem Leeren | B, Zusatz nach `SPEC-675` Nr. 5 d) | Klasse mit `absenceGrants`, je eigener Lauf vor `DELETE` und vor `DISABLE`: Der leerende Aufruf steht noch in `calls`: `adopt` `WRITE_LOCKED` | Sperre übergeht den leerenden Aufruf |
+| Erweiternde Entfernung in einer Übernahme | B, `PRV-CT-177` | Fremdes Objekt, der erweiternde Auftrag trägt eine erweiternde Entfernung: Der Marker geht ihr voraus, `ADOPTED`. Fachdomäne mit `RestoreHold`: gleich im gemischten Auftrag. Ein Deaktivieren mit Löschfreigabe steht in keinem Auftrag der Übernahme | Marker wartet auch auf eine erweiternde Entfernung, kein Abschluss; Übernahme deaktiviert ohne Löschfreigabe |
+| Gescheiterte erweiternde Entfernung | B, `PRV-CT-177` | Sie scheitert und wird verworfen: Das Objekt trägt den Marker und gilt als fremd, kein weiterer Aufruf, auch nicht aus der neuen Ableitung und, eigener Lauf, nach einem Neustart vor dem nächsten Abgleich. Eine neue Übernahme gelingt, danach gilt es als eigen | Objekt gilt am geschriebenen Marker als eigen; Angabe zum Ende nicht gespeichert; sie bleibt nach `ADOPTED` |
 | Bedarf mit `DISABLED`, der öffnet | B, `PRV-CT-156` | Schutzmaßnahme m mit `DISABLED`, danach e entfallen: zuerst geleert, dann `DISABLE`, beides ohne Löschfreigabe. Eigener Lauf: e wechselt auf `DISABLED` und nennt a: geleert, `DISABLE`, danach `inSync` wahr und kein Hinzufügen von a; e wechselt zurück: `ENABLE` und a | `DISABLE` ohne vorheriges Leeren; geleerte Inhalte werden unter `DISABLED` wieder hinzugefügt; `DISABLED` verlangt eine Löschfreigabe |
 | Nicht geführtes Objekt | B, `PRV-CT-152` | Befund `OWN`, Bedarf `ABSENT` und Löschfreigabe unter der Restore-Sperre: sofort geleert, `DELETE` erst nach deren Freigabe | Das Leeren verlangt verwaltete Felder an der Ressource; `DELETE` läuft unter der Restore-Sperre |
 | Öffnendes Löschen an einer offenen Klasse | B, `PRV-CT-141` | Klasse in `unguardedClasses`, `DELETE` mit `absenceGrants`, Löschfreigabe erteilt: `CAPABILITY_MISSING`, kein `DELETE` | Erweiterndes `DELETE` läuft an einer genannten Klasse |

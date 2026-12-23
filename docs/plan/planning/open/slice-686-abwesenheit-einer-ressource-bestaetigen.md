@@ -29,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 bestätigen zwei berechtigte Personen sein Fehlen. Danach zählt das nächste Lesen; taucht das Objekt wieder auf, gilt die
 Bestätigung nicht mehr.
 
-**Herkunft:** einer von einunddreißig Teilen des bisherigen
+**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) angelegt. Er liegt nach slice-656 und slice-657,
 weil er die Lesesicht erweitert und den Wechsel des Zugangs braucht; Umbenennungsbefund und Versionswechsel kommen aus
@@ -56,10 +56,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Bestätigen:** Zweifel, zwei Personen, erneutes Lesen und Abweisungen; AB-1 bis AB-15 sind grün, ihre Mutationen
-      rot.
-- [ ] **Widerlegen:** Wieder gezeigtes, umbenanntes und fremdes Objekt, Restore; AB-16 bis AB-24 sind grün, ihre
+- [ ] **Bestätigen:** Zweifel, zwei Personen, erneutes Lesen und Abweisungen; AB-1 bis AB-15 und AB-27 sind grün, ihre
       Mutationen rot.
+- [ ] **Widerlegen:** Wieder gezeigtes, umbenanntes und fremdes Objekt, Restore; AB-16 bis AB-26 und AB-28 bis AB-30
+      sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, was beide Personen im Ziel prüfen, den empfohlenen
       Bestandslauf davor, die Folge eines Irrtums und dass die Fachdomäne jeweils die handelnde Person übergibt.
 
@@ -69,9 +69,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 691, 667, 663, 683, 684, 685,
-      688, 660, 679, 656, 657 und 669 bleiben grün, auch G-5. Den Übergangsfall „Abwesenheit bestätigen bis slice-686“
-      aus slice-541 ersetzen AB-1, AB-2 und AB-8; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 691, 695, 667, 663, 683, 684,
+      685, 688, 660, 679, 656, 657 und 669 bleiben grün, auch G-5. Den Übergangsfall „Abwesenheit bestätigen bis
+      slice-686“ aus slice-541 ersetzen AB-1, AB-2 und AB-8; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -129,14 +129,15 @@ Ziel.
 | AB-5 Lesen nach Q | B, `PRV-CT-171` | Zeigt es das Objekt: Der Entzug wird gesendet. Ist es nicht lesbar: nicht `VERIFIED` | Bestätigung geht dem Lesen vor |
 | AB-6 Erneuter Wechsel | B, `PRV-CT-171` | Danach ein weiterer Zugangswechsel: kein neuer Zweifel | Ein erneuter Zugangswechsel setzt den Zweifel wieder |
 | AB-7 Audit | B, `PRV-CT-171` | `ABSENCE_STATED` und `ABSENCE_CONFIRMED` mit Person und Code, ohne `externalKey` und Kennung | Audit fehlt; es nennt den `externalKey` |
-| AB-8 Ohne Berechtigung | B, `PRV-CT-172` | Ohne `ABSENCE_CONFIRM` und mit der `resourceId` eines anderen Mandanten: `ACCESS_DENIED` | `ABSENCE_CONFIRM` nicht gefragt; andere Mandanten erhalten einen eigenen Code |
+| AB-8 Ohne Berechtigung | B, `PRV-CT-172` | Ohne `ABSENCE_CONFIRM`, mit einer unbekannten `resourceId` und der eines anderen Mandanten: `ACCESS_DENIED` | `ABSENCE_CONFIRM` nicht gefragt; andere Mandanten erhalten einen eigenen Code |
 | AB-9 Dieselbe Person | B, `PRV-CT-172` | Zweimal P: `FOUR_EYES_VIOLATION` | Dieselbe Person genügt |
 | AB-10 Ohne Zweifel | B, `PRV-CT-172` | Je einzeln Ressource gezeigt, nicht lesbar, `ABSENT` ohne Zweifel, andere `desiredVersion`: `OBJECT_VERSION_CONFLICT` | Wirkt ohne Zweifel; bei nicht lesbarem Ziel; `expectedVersion` nicht verglichen |
-| AB-11 Offenes | B, `PRV-CT-172` | Je einzeln Aufruf mit unbekanntem Ausgang, Auftrag in `IN_PROGRESS`, offene Übernahmeabsicht: `WRITE_LOCKED` | Wirkt trotz unbekanntem Ausgang; trotz laufendem Auftrag; trotz Übernahmeabsicht |
+| AB-11 Offenes | B, `PRV-CT-172` | Je einzeln Aufruf mit unbekanntem Ausgang, Auftrag in `IN_PROGRESS` und in `RECONCILING`, offene Übernahmeabsicht: `WRITE_LOCKED` | Wirkt trotz unbekanntem Ausgang; trotz laufendem Auftrag; trotz Übernahmeabsicht |
 | AB-12 Zustand der Bindung | B, `PRV-CT-172` | In `BLOCKED`: `BINDING_NOT_ACTIVE`; wartend nach einem Restore: `CAPABILITY_MISSING` | Wirkt an einer gesperrten Bindung; trotz Warten nach dem Restore |
 | AB-13 Umbenannt | B, `PRV-CT-172` | Objekt umbenannt und vom Bestandslauf gezeigt: `OBJECT_VERSION_CONFLICT` | Wirkt trotz Umbenennungsbefund |
 | AB-14 Erste Bestätigung entfällt | B, `PRV-CT-172` | Nach P ändert sich je einzeln ein Bedarf, die Fassung, der Zugang: `absenceStatedBy` leer, Q liefert `false` | Sie überdauert eine neue `desiredVersion`; eine neue Fassung; einen Zugangswechsel |
 | AB-15 Form und Wiederholung | B, Zusatz nach `SPEC-675` Nr. 5 und Nr. 6 | `causeCode` mit ungültiger Form: `SCHEMA_VALIDATION_FAILED`, der Wert steht nicht im Audit. Wiederholung mit derselben `commandId`: gleiche Antwort, kein zweites Ereignis | Form nicht geprüft; die Wiederholung durch P zählt als zweite Bestätigung |
+| AB-27 Zweifel endet nach P | B, Zusatz nach `SPEC-675` Nr. 6 | Nach P zeigt ein Lesen das Objekt: `absenceStatedBy` leer. Danach löscht der Test es: `ABSENT` zählt, Q erhält `OBJECT_VERSION_CONFLICT` | Erste Bestätigung überdauert das Ende des Zweifels |
 
 **Widerlegen** (`SPEC-675` Nr. 6, `SPEC-677` Nr. 7 c)):
 
@@ -151,6 +152,48 @@ Ziel.
 | AB-22 Restore | B, `PRV-CT-173` | Auf den Stand vor Q: Der Zweifel besteht wieder, der Entzug ist nicht `VERIFIED` | Vermerk übersteht den Restore außerhalb der Datenhaltung |
 | AB-23 Ende des Vermerks | B, Zusatz nach `SPEC-675` Nr. 6 | Nach eigener Anlage in `APPLIED` zeigt ein Lesen das neue Objekt: keine Widerlegung, keine Meldung | Vermerk überdauert die eigene Anlage |
 | AB-24 Quellobjekt gelöscht | B, Zusatz nach `SPEC-679` Nr. 4 | Der Entzug hing allein am Zweifel: Mit `VERIFIED` entfällt die Ressource samt Bestätigung und Vermerk | Vermerk hält die Ressource |
+| AB-25 Ohne gespeicherte Kennung | B, Zusatz nach `SPEC-675` Nr. 6 | Ressource ohne Eigentumsnachweis mit Merkmalsbefund `OWN`, Bedarf `ABSENT`, `PTC-CT-20` bestanden; nach P und Q ist das Löschen `VERIFIED`. Ein späteres Lesen zeigt das Objekt mit eigenem Merkmal: `ABSENCE_REFUTED`, gemeldet; ohne neue Löschfreigabe kein `DELETE` | Ohne gespeicherte Kennung widerlegt nichts |
+| AB-26 Bedarf mit `DISABLED` | B, Zusatz nach `SPEC-675` Nr. 6 | Kein erledigter Entzug, der Bedarf verlangt `DISABLED`, das Objekt erscheint aktiv: deaktiviert, ohne Vorlage | Aktivsein wird allein als Abweichung vorgelegt |
+| AB-28 Bis zum nächsten Schreibaufruf | B, Zusatz nach `SPEC-675` Nr. 6 | Nach Q und `RESTORE` legt die Bibliothek die Ressource an; der Test löscht sie, danach wechselt der Zugang: wieder mehrdeutig, `absenceUnconfirmed` wahr, ein Entzug nicht `VERIFIED` | Bestätigung gilt nach einem Schreibaufruf weiter |
+| AB-29 Umfang und Vermerk | B, Zusatz nach `SPEC-675` Nr. 6 | Wie AB-16; das Objekt führt auch ein nie verlangtes Mitglied: ohne Vorlage ebenso entzogen. Vor dem Wiedererscheinen steht der Name des erledigten Mitglieds in keiner Tabelle | Nie Verlangtes wird allein vorgelegt; der Vermerk speichert den Namen |
+| AB-30 Zurückbenannt | B, Zusatz nach `SPEC-675` Nr. 6 | Wie AB-20, danach zeigt ein Lesen das Objekt wieder unter seiner `ResourceRef`: nicht mehr mehrdeutig, der wieder ausstehende Entzug läuft | Ressource bleibt bis zu einer neuen Bestätigung mehrdeutig |
+
+**Satztabelle:** Stellen ohne Nummer davor gehören zu `SPEC-675` Nr. 6.
+
+| Satz | Ausgang |
+|---|---|
+| Rangfolge der Situationen, Lesart zur Schutzmaßnahme, Schlussabsatz | [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) |
+| Abwesenheit unter dem aktuellen Zugang | [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md); andere Version [slice-685](slice-685-fehlen-nach-einem-versionswechsel-des-connectors.md) |
+| Teile der Ressource | [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) |
+| Zweifel: letztes Lesen `ABSENT`, allein wegen Fassung, Zugang, Version oder Widerlegung mehrdeutig; nach einer Ablösung | AB-1, AB-10, AB-20; [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) |
+| Fragt `ABSENCE_CONFIRM`; Form von `causeCode`; `expectedVersion` | AB-8; AB-15; AB-10 |
+| Aussage der Person über das Ziel | Ausnahme: nicht prüfbar, dritter Liefer-Punkt und §6 |
+| `BINDING_NOT_ACTIVE`; `CAPABILITY_MISSING` | AB-12 |
+| `WRITE_LOCKED` bei `calls`, `IN_PROGRESS`, `RECONCILING`, Übernahmeabsicht | AB-11 |
+| `OBJECT_VERSION_CONFLICT` ohne Zweifel, bei anderer `desiredVersion`, bei Umbenennungsbefund | AB-10, AB-13 |
+| `FOUR_EYES_VIOLATION` | AB-9 |
+| Unbekannte `resourceId` und die eines anderen Mandanten; kein Zugriff auf das Ziel | AB-8; AB-1 und jede Abweisung |
+| Erste Bestätigung: festgehalten, `false` | AB-1 |
+| Sie entfällt mit `desiredVersion`, Freigabe, Zugang · Ende des Zweifels · Ablösung | AB-14 · AB-27 · [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) |
+| Zweite: `true`, steht verifizierter Abwesenheit gleich, bis ein Schreibaufruf gesendet wird oder ein Lesen das Objekt zeigt | AB-2, AB-3, AB-6; AB-28; AB-16 |
+| Neue `desiredVersion`, Vermerk; Aufträge lesen erneut; Anlage nach `SPEC-677` Nr. 7 e) | AB-2, AB-22; AB-2, AB-5; AB-4 |
+| Widerlegung durch Lesen oder Bestandslauf mit bisheriger Kennung | AB-16, AB-21 |
+| Widerlegung ohne belegte Kennung durch einen eindeutig eigenen Treffer | AB-25. Ausnahme: Ist eine Kennung gespeichert und zeigt der Treffer keine, ist er nach `SPEC-675` Nr. 4 a) nie eindeutig eigen; der Fall ist nicht herstellbar |
+| Erledigter Entzug: jeder nicht verlangte Inhalt ohne Vorlage; Vermerk ohne Namen und Werte | AB-16, AB-29 |
+| Sonst Abweichung | AB-19 |
+| Was Schutzmaßnahme oder `DISABLED` ausschließt, ist immer zu entfernen | AB-17, AB-26 |
+| Ohne Bedarf verwaist, sonst nichts entfernt; Löschfreigabe lebt nicht auf | AB-18; AB-18, AB-25 |
+| Vermerk entfällt mit eigener Anlage und mit der Ressource; Ablösung | AB-23, AB-24; [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) |
+| Umbenennung: widerlegt, gemeldet, Entzug steht wieder aus, nichts angelegt; Ende durch neue Bestätigung oder Lesen | AB-20; AB-20, AB-30 |
+| Lesart zur Tatsache `ABSENT` | Ausnahme: Auslegung ohne eigenes Verhalten; das Lesen danach prüfen AB-2 und AB-5 |
+| `SPEC-675` Nr. 5: Vergleich der Principals; Personen und `ActorRecord` | AB-9; [slice-694](slice-694-personenvergleich-der-provisionierungsbibliothek.md) |
+| `SPEC-675` Nr. 5 f): `absenceUnconfirmed`, `absenceStatedBy` | AB-1, AB-14, AB-27; übrige Sätze [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) |
+| `SPEC-677` Nr. 4 und Nr. 7 a): Regel zum Wechsel gilt nicht bei bestätigter Abwesenheit | AB-2; die Regel selbst [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) und [slice-685](slice-685-fehlen-nach-einem-versionswechsel-des-connectors.md) |
+| `SPEC-677` Nr. 6 a): Form des Codes | AB-15; übrige Sätze [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) |
+| `SPEC-677` Nr. 7 c), e): Abweichung; fehlende Ressource | AB-16, AB-19; AB-4; übrige Sätze [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) |
+| `SPEC-679` Nr. 2 und Nr. 3: drei Ereignisse; Zweifel, Bestätigung und Vermerk gespeichert | AB-7, AB-16, AB-20; AB-22 |
+| `SPEC-681`: Codes von `confirmAbsence` | AB-8 bis AB-13, AB-15 |
+| Fitness Function [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md): `PRV-CT-171` bis `PRV-CT-173` in `make contract-test`; Signatur | AB-1 bis AB-14, AB-16 bis AB-22, der Lauf liest den Bericht aus `make test`; `make port-signaturen-check` |
 
 **Zustandsraum (vorläufig):**
 
@@ -160,14 +203,14 @@ Ziel.
 | Letztes Lesen | gezeigt · `ABSENT` · nicht lesbar |
 | Bestätigung | keine · durch P · durch P und Q; danach unverändert · Bedarf, Fassung oder Zugang geändert · widerlegt |
 | Verlangt | Entzug eines Inhalts · `DELETE` · Schutzmaßnahme · Anwesenheit; Bedarf lebt · verwaist · Quellobjekt gelöscht |
-| Offenes | nichts · Ausgang unbekannt · `IN_PROGRESS` · Übernahmeabsicht · Umbenennungsbefund |
-| Objekt danach | fehlt · bisherige Kennung · unter anderem Namen · andere Kennung |
+| Offenes | nichts · Ausgang unbekannt · `IN_PROGRESS` · `RECONCILING` · Übernahmeabsicht · Umbenennungsbefund |
+| Objekt danach | fehlt · bisherige Kennung · ohne gespeicherte Kennung am Merkmal eigen · unter anderem Namen · andere Kennung |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat AB-1 bis AB-24 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat AB-1 bis AB-30 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
@@ -180,8 +223,9 @@ vor slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Bestätigen und Widerlegen gehen nicht in einem Review
-  durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Slice geht nicht in einem Review durch. Zuerst
+  Zweifel, erste Bestätigung und Abweisungen, die zweite Bestätigung bleibt `OPERATION_NOT_RELEASED`; danach Wirkung und
+  Widerlegung zusammen. Sonst bliebe ein Entzug erledigt, obwohl das Objekt wieder erscheint.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 

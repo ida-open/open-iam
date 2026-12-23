@@ -9,7 +9,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), i) ·
-[ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md)
+[ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md),
+[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) (Übernahme)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 3 g) · `SPEC-677` Nr. 2 a) 6. (1), (3) und (4) und Nr. 8 e) · `SPEC-1003` ·
 `SPEC-428` Nr. 3 a) · `SPEC-681` · `SPEC-682` (`PRV-CT-182`, `SEC-535` zum Ausfall)
@@ -27,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Fällt die Quelle der Zulassungen aus, laufen Lesen und Entzüge eine vom Betreiber begrenzte Zeit weiter.
 Erweiterungen warten sofort, und eine bekannte Sperre bleibt bestehen.
 
-**Herkunft:** einer von einunddreißig Teilen des bisherigen
+**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) angelegt. Er ist von slice-689 getrennt,
 weil Sperre und Ausfall nicht in ein Review passen. Der Operator hat Schnitte als Planung freigegeben, nicht den Bau.
@@ -48,7 +49,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Wirkung im Ausfall:** Was läuft und was wartet; AQ-1 bis AQ-9 sind grün, ihre Mutationen rot.
-- [ ] **Frist und Antwort:** Frist, Zeitgrenze, Ausnahme und Neustart; AQ-10 bis AQ-20 sind grün, ihre Mutationen rot.
+- [ ] **Frist und Antwort:** Frist, Zeitgrenze, Ausnahme und Neustart; AQ-10 bis AQ-21 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Betreiberdokumentation nennt `outageLimit` mit Höchstwert und Vorgabe 0, die Folge einer
       Frist für eine neue, noch nicht gelesene Sperre und den Neustart im Ausfall.
 
@@ -111,7 +112,7 @@ steuerbarer Uhr. Ohne andere Angabe ist `outageLimit` 1 h, die Quelle antwortet 
 | AQ-3 Öffnendes Löschen | B, `PRV-CT-182` | Das Leeren davor läuft; das Löschen liest, schreibt nicht und trägt `ADMISSION_UNAVAILABLE` ohne `lockId` | Öffnendes Löschen läuft als Entzug; Leeren wartet |
 | AQ-4 Erweiterung und neutraler Auftrag | B, `PRV-CT-182` | Je gelesen, nicht geschrieben, Grund wie AQ-3 | Erweiterung läuft; neutraler Auftrag läuft |
 | AQ-5 Gemischter Auftrag | B, `PRV-CT-182` | Fachdomäne mit `RestoreHold`: Allein der einschränkende Teil geht hinaus und wird verifiziert | Der einschränkende Teil wartet; der erweiternde geht hinaus |
-| AQ-6 Übernahme | B, `PRV-CT-182` | Sendet nichts | Übernahme sendet ihren einschränkenden Teil |
+| AQ-6 Übernahme | B, `PRV-CT-182` | Fremdes Objekt: Kein Auftrag der Übernahme sendet, auch der einschränkende nicht. Eigene Ressource: slice-659 | Der einschränkende Auftrag der Übernahme sendet am fremden Objekt |
 | AQ-7 Unbekannter Ausgang | B, `PRV-CT-182` | Erweiterung mit unbekanntem Ausgang und Entzug derselben Ressource: gelesen, dann entzogen | Klärendes Lesen wartet und hält den Entzug auf |
 | AQ-8 Werte je Versuch | B, `PRV-CT-182` | Fachdomäne mit `AttemptValues`, Erweiterung im Ausfall: kein `prepareComplete` | Zurückgehaltener Auftrag löst Werte auf |
 | AQ-9 Offene Klärung mit Werten | B, Zusatz nach `SPEC-677` Nr. 8 e) | Wie AQ-8, ein Aufruf in `calls` ist noch zu klären: Klärung nach `SPEC-677` Nr. 8, der Auftrag schreibt nichts Erweiterndes | Auftrag endet ungeklärt |
@@ -131,6 +132,7 @@ steuerbarer Uhr. Ohne andere Angabe ist `outageLimit` 1 h, die Quelle antwortet 
 | AQ-18 Zeitgrenze | B, `PRV-CT-182` | `admit` kehrt nicht zurück: nach 5 s wie `UNAVAILABLE`; der Auftrag einer zweiten Fachdomäne läuft | `admit` ohne Zeitgrenze; hängende Frage hält alle Fachdomänen auf |
 | AQ-19 Späte Antwort | B, `PRV-CT-182` | `ADMITTED` nach der Zeitgrenze ändert den Stand nicht | Späte Antwort zählt |
 | AQ-20 Offene Frage | B, Zusatz nach `SPEC-674` Nr. 3 g) | Solange die abgelaufene Frage nicht beendet ist: keine weitere an diese Umsetzung, jede gilt sofort als `UNAVAILABLE`; danach wird wieder gefragt | Hängende Fragen häufen sich; nach dem Ende wird nie mehr gefragt |
+| AQ-21 Sperre schon am Auftrag | B, Zusatz nach `SPEC-677` Nr. 2 a) 6. (4) | Auftrag trägt `CONNECTOR_NOT_ADMITTED` mit L1; eine Instanz ohne frühere Antwort übernimmt ihn im Ausfall: kein Aufruf, Grund und L1 bleiben, weder Ereignis noch Meldung | `ADMISSION_UNAVAILABLE` ersetzt den Grund; `lockId` wird leer; ein weiteres Ereignis entsteht |
 
 **Zustandsraum (vorläufig):**
 
@@ -146,7 +148,7 @@ steuerbarer Uhr. Ohne andere Angabe ist `outageLimit` 1 h, die Quelle antwortet 
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat AQ-1 bis AQ-20 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat AQ-1 bis AQ-21 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
@@ -158,8 +160,8 @@ nach der Vorlage unter `docs/reviews/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Wirkung und Frist gehen nicht in einem Review durch; die
-  Naht liegt zwischen den ersten beiden Liefer-Punkten.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Wirkung und Frist gehen nicht in einem Review durch. AQ-10,
+  AQ-11 und AQ-14 gehören zum ersten Teil; sonst liefe ein Entzug im Ausfall ohne Ende der Frist.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 

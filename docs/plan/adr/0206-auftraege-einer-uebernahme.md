@@ -1,6 +1,6 @@
 # ADR-0206: Eine Übernahme hat eine Absicht, je Art einen Auftrag und ein gemeinsames Ende
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -121,6 +121,12 @@ Objekt als eigen kennzeichnen. Zuletzt geschrieben kostet er keinen zusätzliche
 | Andere offene Aufträge, Schutzmaßnahme, Erweiterungssperre | `PRV-CT-178` in `make contract-test` |
 
 ## Entwurf der Spezifikation
+
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
+
+- Eigene Ergänzung: `SPEC-677` Nr. 1 wiederholt an zwei Stellen, dass unter der Erweiterungssperre kein neutraler
+  Auftrag entsteht (Absatz nach c) und Buchstabe f)). Beide verweisen jetzt auf die Ausnahme in `SPEC-676` Nr. 3 b);
+  sonst widersprächen sie ihr.
 
 Der Entwurf setzt den Text nach Annahme von ADR-0200 und ADR-0205 voraus. `PRV-CT-179` bleibt frei.
 
@@ -299,3 +305,4 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 - 2026-12-23: Speicherort der Angabe nach einem Abbruch, Zähler und Fall zur Grenze der Wiederholung ergänzt.
 
 *Nach `Accepted` ist diese ADR immutable; Änderungen entstehen als neue ADR mit `Supersedes ADR-0206`.*
+- 2026-12-23: `Accepted` durch den Operator.

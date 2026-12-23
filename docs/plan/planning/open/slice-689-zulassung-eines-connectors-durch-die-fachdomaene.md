@@ -14,8 +14,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 3 g) · `SPEC-677` Nr. 2 a) 6. (1), (2) und (4) · `SPEC-678` Nr. 1 und Nr. 2 ·
-`SPEC-679` Nr. 2 und Nr. 3 · `SPEC-202` Nr. 6 · `SPEC-681` · `ARC-223` · `SPEC-682` (`PRV-CT-181`, `PRV-CT-183`,
-`PTC-CT-06` zur beigelegten Beschreibung, `SEC-535` zur Sperre)
+`SPEC-679` Nr. 2 und Nr. 3 · `SPEC-202` Nr. 6 · `SPEC-681` · `ARC-223` · `SPEC-682` (`PRV-CT-181`, `PRV-CT-182` zur
+Bindung des Vertrags, `PRV-CT-183`, `PTC-CT-06` zur beigelegten Beschreibung, `SEC-535` zur Sperre)
 
 **Verantwortlich:** —
 
@@ -31,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 Zugangsdaten, und vor der ersten Zulassung läuft kein Code von ihm. Nach dem Ende der Sperre laufen die Aufträge von
 selbst weiter.
 
-**Herkunft:** einer von einunddreißig Teilen des bisherigen
+**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) angelegt. Er liegt nach slice-657 und
 slice-658: Erst dort entsteht die Session aus der Zuordnung des Betreibers, und erst dort zählt ein öffnendes Löschen
@@ -106,7 +106,7 @@ gegen den Bestand gelesen.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Frage vor der Session und in `beforeWrite`, Stand je Instanz, Folge am Auftrag, `lockId`; Bindung je Fachdomäne, einmalige Erzeugung und Vergleich der Beschreibung |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-181`, `PRV-CT-183` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-181`, `PRV-CT-183`; Bindung des Vertrags aus `PRV-CT-182` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für ZU-21 |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-06`: beigelegte Beschreibung gegen `descriptor()` |
@@ -183,7 +183,8 @@ nach der Vorlage unter `docs/reviews/`.
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Sperre und späte Erzeugung gehen nicht in einem Review
-  durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten.
+  durch. Der erste Teil ist die späte Erzeugung mit ZU-1: Mit umgesetztem Vertrag ist allein ein `DeferredConnector`
+  zulässig (ZU-18); die Sperre liefe ohne ihn nicht.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 
@@ -194,6 +195,8 @@ Verifikation und Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
+- Bis slice-690 wartet die Bibliothek unbegrenzt auf `admit`; eine hängende Quelle hält alle Fachdomänen auf. Ein
+  Aufruf geht dabei nicht hinaus, und davor gibt es kein Release. — **Ausgang:** bei der Closure.
 - Jeder Aufruf fragt die Quelle; ihre Antwortzeit kommt hinzu und ist nicht gemessen. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz

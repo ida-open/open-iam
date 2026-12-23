@@ -43,7 +43,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 der Bericht der Initialisierung nennt jede Bindung mit Sperrgrund oder Befund, und ein fehlender Connector hält
 außerhalb von `iam` allein die betroffene Bindung an.
 
-**Herkunft:** einer von einunddreißig Teilen des bisherigen
+**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -149,6 +149,8 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Fachdomäne | B, `PRV-CT-69` | Eine Bindung einer anderen Fachdomäne ergibt mit `READ` kein Ergebnis | `domainId` nicht gegen die Bindung geprüft |
 | Offene Aufträge | B, `PRV-CT-70` | `openOrders` nennt jeden Auftrag außer in `VERIFIED` und `DISCARDED` | `HELD` oder `QUARANTINED` fehlt |
 | Ursache offener Aufträge | B, `PRV-CT-70` | `openOrders` nennt je Auftrag `code`, `reasonCode`, `attempts`, `readRetries` und `waitingSince` wie gespeichert, geprüft an fünf Aufträgen in `RETRYABLE`. Mit `CONNECTOR_RETRYABLE`: (1) belegtes Ziel ohne früheren Fehlversuch, (2) belegtes Ziel nach einem Fehlversuch, (3) Fehlversuch vor und (4) nach dem ersten `PROCEED`. (5) Mit `CONNECTOR_CONFIGURATION_INVALID` und `CONNECTOR_NOT_ADMITTED`; diesen Stand schreibt der Test bis slice-689 über den `OrderStore`. Allein (1) und (2) tragen `waitingSince`. Bei (1) und (5) sind beide Zähler 0, bei (2) zählt der frühere Fehlversuch weiter, bei (3) ist `readRetries` über 0 und `attempts` 0, bei (4) umgekehrt | `reasonCode` bleibt leer; `waitingSince` bleibt leer; `waitingSince` aus „beide Zähler 0“ abgeleitet; `attempts` und `readRetries` vertauscht; `attempts` nennt die Summe |
+| Zähler nach der Wiederaufnahme | B, Zusatz nach `SPEC-675` Nr. 5 f) | Auftrag nach erschöpften lesenden Wiederholungen und, eigener Lauf, nach erschöpften Versuchen in `QUARANTINED`: Der erschöpfte Zähler steht in der Sicht. Nach `RESUME` sind beide 0, nach einem weiteren Fehlversuch zählt allein dieser | Zähler laufen über `RESUME` hinweg weiter; allein einer wird zurückgesetzt |
+| Angaben vor dem nächsten Ausgang | B, Zusatz nach `SPEC-675` Nr. 5 f) | Während der erneuten Übernahme eines Auftrags in `RETRYABLE` nach belegtem Ziel (`IN_PROGRESS`, Haltepunkt) und nach `RESUME` (`RECONCILING`) stehen `code`, `reasonCode` und `waitingSince` des letzten Ausgangs. Ein neuer Auftrag in `PENDING` ohne früheren Ausgang: alle drei leer | Die Übernahme leert die Angaben; `RESUME` leert sie; ein neuer Auftrag trägt die des überholten |
 | Zurückgehaltenes und Verwaistes sichtbar | B, `PRV-CT-70` | `removalWithheld` ist wahr; `openOnly` nennt die zurückgehaltene Entfernung und die verwaiste Ressource mit ausstehender Behandlung | `openOnly` lässt sie weg; `removalWithheld` stets falsch |
 | Autorisierung | B und I, `PRV-CT-70` | Ohne `READ` und für `iam` ist jede Leseoperation `ACCESS_DENIED` | `READ` nicht gefragt, je Operation |
 | Keine Existenzaussage | B, `PRV-CT-70` | Ohne `READ` dieselbe Antwort für vorhandene und unbekannte Kennung und bei `limit` 0 | Suche der Kennung vor `READ`; Prüfung von `limit` vor `READ` |

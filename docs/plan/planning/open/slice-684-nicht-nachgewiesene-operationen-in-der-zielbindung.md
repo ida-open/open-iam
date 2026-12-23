@@ -9,7 +9,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), i),
-Negative (Capability) · [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md)
+Negative (Capability) · [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md),
+[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) (Übernahme)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3 und Nr. 5 a), b) · `SPEC-677` Nr. 2 e), Nr. 7 a) und Nr. 8 e) · `SPEC-681` ·
 `SPEC-682` (`PRV-CT-167` ohne Lesesicht, Bericht und `iam`)
@@ -27,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Wer eine Zielbindung freigibt, sieht je Klasse, welche gewollten Operationen an diesem Ziel mangels Nachweis
 nicht laufen. Alles andere läuft; Genanntes beginnt erst nach neuer Freigabe, ein Entzug, sobald er nachgewiesen ist.
 
-**Herkunft:** einer von einunddreißig Teilen des bisherigen
+**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md) angelegt. Er setzt die neue Fassung und
 den Nachweis je Konfiguration aus slice-663 voraus, der dafür keinen Raum hat. Der Operator hat Schnitte als Planung
@@ -63,9 +64,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 691, 667, 663, 683 bleiben
-      grün, auch G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667. Den Übergangsfall „Nicht nachgewiesene Operationen
-      bis slice-684“ aus slice-541 ersetzen NN-1, NN-7 und NN-9; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 691, 695, 667, 663, 683
+      bleiben grün, auch G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667. Den Übergangsfall „Nicht nachgewiesene
+      Operationen bis slice-684“ aus slice-541 ersetzen NN-1, NN-7 und NN-9; „Fall → Ziel“ nennt ihn
+      (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -129,7 +131,7 @@ geltende Fassung, Audit und Journal des Fake-Connectors sind das Orakel, bis sli
 | NN-11 Nachweis entfällt nach der Freigabe | B, `PRV-CT-167` | Bindung bleibt `ACTIVE`, Liste unverändert, `CREATE` an k2 ohne Aufruf `QUARANTINED`, `UPDATE` läuft. Den Befund trägt slice-656 | Entfallener Nachweis sperrt die Bindung; `CREATE` läuft, weil die Liste es nicht nennt |
 | NN-12 Geheimes Listenfeld | B, `PRV-CT-167` | Feld mit `UNION`, `secret` und `grants`, `UPDATE` genannt, ein Eintrag entfällt: `CAPABILITY_MISSING` ohne Aufruf und genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED` ohne Wert | Abgewiesene Änderung eines geheimen Listenfelds bleibt ungemeldet |
 | NN-13 Gemischter Auftrag | B, `PRV-CT-167` | Fachdomäne mit `RestoreHold`, `ADD_MEMBER` genannt: Der Entzug ist gesendet und verifiziert, danach `QUARANTINED` | Gemischter Auftrag sendet den Entzug nicht |
-| NN-14 Übernahme | B, `PRV-CT-167` | Ein zu entfernendes und ein hinzuzufügendes Mitglied, `ADD_MEMBER` genannt: kein Aufruf, `QUARANTINED` | Übernahme sendet den nachgewiesenen Teil |
+| NN-14 Übernahme | B, `PRV-CT-167`, `PRV-CT-177` | Fremdes Objekt, ein zu entfernendes und ein hinzuzufügendes Mitglied in zwei Aufträgen, je eigener Lauf `ADD_MEMBER` genannt und ohne Nachweis: Keiner sendet, auch nicht den Entzug; der an der Reihe ist, geht mit `CAPABILITY_MISSING` nach `QUARANTINED`. Eigene Ressource: slice-659 | Übernahme sendet den nachgewiesenen Teil; Fähigkeit allein am eigenen Auftrag geprüft |
 | NN-15 Gemischter Auftrag ohne nachgewiesenen Entzug | B, Zusatz nach `SPEC-677` Nr. 2 e) | `REMOVE_MEMBER` und `ADD_MEMBER` genannt, allein `ADD_MEMBER` inzwischen nachgewiesen: kein Aufruf, `QUARANTINED` mit `CAPABILITY_MISSING` | Erweiterung läuft, obwohl die Liste sie nennt |
 
 **Zustandsraum (vorläufig):**
