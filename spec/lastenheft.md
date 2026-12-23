@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.120.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.121.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-23
 
@@ -123,8 +123,8 @@ als Träger eines Nachweises vor.
 #### LH-FA-01 — Typisiertes Objektmodell im Code
 
 **Beschreibung:** Das Framework nimmt Objekttypen, Felder, Referenzen und Kardinalitäten als typisierte Deklarationen im
-Code entgegen (Kotlin; Java-Typen über Annotationen), aus dem Typmodul der Anwendung und aus den Typmodulen seiner
-fachlichen Module.
+Code entgegen (Kotlin; Java-Typen über Annotationen), aus dem Typmodul der Anwendung, aus den Typmodulen seiner
+fachlichen Module und aus denen fachlicher Module außerhalb des Frameworks (LH-FA-62).
 
 - a) Das Framework registriert die Typen bei der Initialisierung (LH-FA-09) und leitet daraus Validierung, Persistenz
   (LH-FA-34) und einen unveränderlichen, versionierten Schema-Snapshot ab. Datentyp und Pflichtfeld ergeben sich aus dem
@@ -138,7 +138,11 @@ fachlichen Module.
   solchen Typ, den das Framework dafür freigibt, kann das Typmodul der Anwendung um eigene Felder erweitern, ohne dass
   das Framework geändert wird. Eine Erweiterung führt kein Pflichtfeld: Eine mit einem Pflichtfeld wird bei der
   Registrierung mit einem strukturierten Fehler samt Feldpfad abgewiesen, und die Initialisierung mit ihr scheitert
-  (fail-closed). Die Erweiterung verändert, überschreibt oder entfernt kein Feld des Frameworks.
+  (fail-closed). Die Erweiterung verändert, überschreibt oder entfernt kein Feld des Frameworks. Dasselbe gilt für einen
+  Typ eines fachlichen Moduls außerhalb des Frameworks (LH-FA-62), den dieses Modul freigibt: Er ist erweiterbar, ohne
+  dass das Modul geändert wird, und die Erweiterung verändert, überschreibt oder entfernt kein Feld des Moduls. Ein Typ,
+  den das Modul, das ihn deklariert, nicht freigibt, ist nicht erweiterbar. Einen freigegebenen Typ, auch einen des
+  Frameworks, kann außer der Anwendung auch ein anderes fachliches Modul erweitern, das die Anwendung einbindet.
 - d) Typdeklarationen enthalten nur Daten und keine Logik (LH-QA-01); Validierungsregeln, berechnete Attribute und
   Prozesse über die Typen bleiben deklarativ und werden als Regelpakete geführt (LH-FA-03, LH-FA-12). Die registrierten
   Typen sind über die Metadaten-API lesbar (Introspection).
@@ -182,19 +186,29 @@ fachlichen Module.
   anderen Feld.
 - **Boundary (Typerweiterung):** Gegeben: Bestandsobjekte des erweiterten Typs ohne das neue Feld. Wenn: sie gelesen
   werden. Dann: sie bleiben lesbar, das Feld ist ungesetzt, und kein Bestandsobjekt verletzt die Deklaration.
-- **Negative (Typerweiterung):** Gegeben: Eine Erweiterung, die ein Feld des Frameworks überschreibt, einen Feldnamen
-  doppelt vergibt (auch in zwei Erweiterungen), mit einem Feldnamen des Frameworks kollidiert (auch nach einem
-  Versionssprung des Frameworks) oder einen Typ erweitert, den das Framework nicht freigibt. Wenn: die Erweiterung
-  registriert wird. Dann: wird die Registrierung mit einem strukturierten Fehler samt Feldpfad abgewiesen; es entsteht
-  kein Snapshot, und die Initialisierung mit diesem Typ scheitert (fail-closed); eine Kollision nach einem
-  Versionssprung meldet schon die Prüfung im Build.
+- **Negative (Typerweiterung):** Gegeben: Eine Erweiterung, die ein Feld des erweiterten Typs überschreibt, einen
+  Feldnamen doppelt vergibt (auch in zwei Erweiterungen), mit einem Feldnamen des erweiterten Typs kollidiert (auch nach
+  einem Versionssprung des Moduls, das ihn deklariert) oder einen Typ erweitert, den das Modul, das ihn deklariert,
+  nicht freigibt. Wenn: die Erweiterung registriert wird. Dann: wird die Registrierung mit einem strukturierten Fehler
+  samt Feldpfad abgewiesen; es entsteht kein Snapshot, und die Initialisierung mit diesem Typ scheitert (fail-closed);
+  eine Kollision nach einem Versionssprung meldet schon die Prüfung im Build.
+- **Happy Path (Typerweiterung, Modul außerhalb des Frameworks):** Gegeben: Ein fachliches Modul außerhalb des
+  Frameworks gibt einen eigenen Typ für Erweiterungen frei, und das Typmodul der Anwendung und das eines weiteren
+  fachlichen Moduls deklarieren dazu je ein weiteres nullbares Feld. Wenn: das Framework mit diesen Typen
+  initialisiert wird und das Modul danach ein Objekt ändert, dessen Felder der Erweiterungen gesetzt sind. Dann: Die
+  Felder gehören zum Snapshot des Typs und sind nutzbar wie jedes andere, weder Framework noch Modul wurden geändert,
+  und die Änderung lässt die Werte der Felder unverändert.
+- **Negative (Typerweiterung, Freigabe entfällt):** Gegeben: Eine Erweiterung eines Typs, den das deklarierende Modul
+  in einer neuen Version nicht mehr freigibt. Wenn: die Erweiterung registriert wird. Dann: Die Registrierung wird mit
+  einem strukturierten Fehler samt Feldpfad abgewiesen, die Initialisierung scheitert (fail-closed), und kein
+  Bestandsobjekt ist geändert.
 
 **Out-of-Scope:** Automatische Generierung beliebiger kundeneigener UI-Komponenten; die Definition, Änderung oder
 Entfernung von Objekttypen und Feldern durch Administratoren zur Laufzeit (kein Schreiben von Typen über die
 Metadaten-API und kein Schema-Entwurf durch Administratoren); die Veröffentlichung eines Stands der Typen und das
 Nachladen eines Stands in der laufenden Anwendung ohne Neustart; Logik in Typdeklarationen; das Ändern oder Entfernen
-von Feldern des Frameworks durch eine Typerweiterung; die Erweiterung interner Datensätze des Frameworks (Audit,
-Lebenszyklus, Aufträge, Outbox); mandantenspezifische Typen (LH-FA-36).
+von Feldern des Frameworks oder des freigebenden Moduls durch eine Typerweiterung; die Erweiterung interner Datensätze
+des Frameworks (Audit, Lebenszyklus, Aufträge, Outbox); mandantenspezifische Typen (LH-FA-36).
 
 ---
 
@@ -8238,8 +8252,8 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-technische-identitaet"></a>Technische Identität | Eigene, dedizierte Identität, mit der sich ein Connector am Zielsystem authentisiert (bei Keycloak ein Service-Account, bei der Datenbank eine technische Datenbankrolle); sie trägt nur die Rechte, die der Gegenstand des Ziels braucht |
 | <a id="glossar-testaufbau"></a>Testaufbau | Vom Projekt bereitgestellter Aufbau zur Prüfung einer Anforderung: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); er ist keine Referenzanwendung und trägt keine eigene Zusage |
 | <a id="glossar-transportabsicherung"></a>Transportabsicherung | Verschlüsselte Verbindung zu einer Gegenstelle des Systems (etwa einem Zielsystem) einschließlich Prüfung des Zertifikats und der Identität der Gegenstelle; eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
-| <a id="glossar-typerweiterung"></a>Typerweiterung | Im Typmodul der Anwendung deklarierte zusätzliche Felder eines freigegebenen Framework-Typs; sie werden mit den Feldern des Frameworks zu einem Typ mit einem Snapshot und einer Tabelle zusammengeführt (LH-FA-01) |
-| <a id="glossar-typmodul"></a>Typmodul | Eigene Bibliothek, die ausschließlich Typdeklarationen, ihre Ergänzungen und reine Datenklassen enthält, keine Logik; Typmodule gibt es von der Anwendung und von den fachlichen Modulen des Frameworks (LH-FA-01) |
+| <a id="glossar-typerweiterung"></a>Typerweiterung | Zusätzliche Felder eines freigegebenen Typs, deklariert im Typmodul der Anwendung oder eines anderen fachlichen Moduls als dessen, das den Typ deklariert; sie werden mit den Feldern des Typs zu einem Typ mit einem Snapshot und einer Tabelle zusammengeführt (LH-FA-01) |
+| <a id="glossar-typmodul"></a>Typmodul | Eigene Bibliothek, die ausschließlich Typdeklarationen, ihre Ergänzungen und reine Datenklassen enthält, keine Logik; Typmodule gibt es von der Anwendung und von fachlichen Modulen (LH-FA-01) |
 | <a id="glossar-value-template"></a>Value Template | Eingeschränkter, validierter Ausdruck zur Wertberechnung |
 | <a id="glossar-vertretung"></a>Vertretung | Befristet festgelegte andere Person, die für eine genehmigende oder prüfende Person Zugriffsanfragen entscheidet und rezertifiziert (LH-FA-39 l)); davon verschieden ist die benannte Vertretung des Security Officers |
 | <a id="glossar-verwaistes-konto"></a>Verwaistes Konto | Konto in einem Ziel, das das System nicht verwaltet und dessen Abgleichsmerkmal keine Identität trifft (LH-FA-46) |
@@ -8401,3 +8415,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.118.0 | 2026-12-23 | Auslösende Personen und Änderungen während der Verarbeitung: Wer allein ein Hindernis eines früheren Schritts beseitigt, gilt für die Wirkungen späterer Schritte nicht als auslösende Person; auslösend bleibt, wer ein erwartetes Ereignis herbeiführt oder etwas ändert, von dem Inhalt oder Weg einer späteren Wirkung abhängen; lässt sich nach einer Änderung oder Löschung außerhalb der Verarbeitung nicht mehr feststellen, was sie ohne diese ergeben hätte, darf sie im Zweifel entziehen oder ohne weitere Wirkung enden, auditiert mit Grund (LH-FA-50 g)) | — |
 | 0.119.0 | 2026-12-23 | Löschen, das einen Zugang öffnet: Legt eine Fachdomäne das fest, wartet es nach einem Restore auf die Freigabe, und was sich ohne Öffnung entziehen lässt, wird sofort entzogen; ohne Festlegung und für die IAM-Provisionierung unverändert (LH-FA-62 j) mit „Boundary (Löschen, das einen Zugang öffnet)“, neu) | — |
 | 0.120.0 | 2026-12-23 | Einzelne Änderung neben einer Abweichung: Weicht das Ziel in anderen Teilen ab, über deren Behandlung die Fachdomäne entscheidet, ist eine einzelne Änderung mit der Verifikation ihres Teils ausgeführt; der Sollzustand gilt damit nicht als erreicht (LH-FA-62 f), klarstellend) | — |
+| 0.121.0 | 2026-12-23 | Erweiterbare Typen fachlicher Module außerhalb des Frameworks: Ein solches Modul kann einen eigenen Typ für Erweiterungen freigeben; einen freigegebenen Typ, auch einen des Frameworks, kann außer der Anwendung auch ein anderes fachliches Modul erweitern, das die Anwendung einbindet; ein Typ ohne Freigabe des Moduls, das ihn deklariert, ist nicht erweiterbar (LH-FA-01 mit „Happy Path (Typerweiterung, Modul außerhalb des Frameworks)“ und „Negative (Typerweiterung, Freigabe entfällt)“, neu; Glossar) | — |
