@@ -39,9 +39,6 @@ Punkt 3 voraus; umgekehrt nicht. Wird nur ein Teil angenommen, zieht der Rest vo
 | 3 | Eigene Datensätze, in derselben Transaktion wie die Bedarfe | Ports öffentlich, aber ohne Tabellenpräfix, Audit-Weg und Modulgrenze | ja, vor dem ersten Signaturstand entscheiden |
 | 4 | Vertragsmodul der Fachdomäne im Connector und Bindung seiner Konfiguration | Wortlaut verbietet das Modul; ein Konfigurationswechsel bleibt unbemerkt | ja, mit einem Prüfwert je Zielbindung |
 
-Daneben steht ein Widerspruch in der Spezifikation zum Typ `decision_delegation`, den die Arbeit an Punkt 1 gezeigt hat.
-Er hat einen eigenen Abschnitt und hängt von keinem Punkt ab.
-
 **Technik oder Zusage:** Die Punkte 1, 3 und 4 sind Technik.
 [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) a), b), g) und i) sagen die
 Nutzung durch Fachdomänen außerhalb von IAM, die gemeinsame Erfassung und die fachliche Verantwortung der Fachdomäne zu;
@@ -167,18 +164,9 @@ eine Ablösung der Bindung**.
 | Unbekannter Ausgang mit Grenze 60 s, neue Konfiguration mit 10 s | Sperre bis zum Ablauf der 60 s und Lesen | `PRV-CT-105` |
 | Neue Schreibweise, altes Objekt nicht auffindbar | Freigabe `CAPABILITY_MISSING` | `PRV-CT-105` |
 
-## Widerspruch zu `decision_delegation`
-
-`SPEC-646` Nr. 1 e) und `SPEC-648` Nr. 1 e) führen `decision_delegation` als verwalteten Typ im Paket eines Moduls.
-`SPEC-253` Nr. 12 d) zählt die verwalteten Typen abschließend auf und nennt ihn nicht: Nach dem Wortlaut scheitert jede
-Installation mit `blf-decision` an der Registrierung. Außerdem verlangt `SPEC-253` Nr. 1 für ein Typmodul ein eigenes
-Artefakt. Wir schlagen vor, **den Typ in die Liste aufzunehmen und ihn in ein Artefakt `blf-decision-types` zu legen**.
-Als Paket in `blf-decision` griffe die Prüfung der Build-Datei nicht, die ein Typmodul auf Annotationen beschränkt; die
-Regel bekäme eine Ausnahme ohne Gewinn. Der Wortlaut steht am Ende des Entwurfs.
-
 ## Fragen an den Operator
 
-Je Punkt eine Annahme oder Ablehnung: 1, 3, 4 (4a und 4b auch einzeln) und die Korrektur zu `decision_delegation`; bei 2
+Je Punkt eine Annahme oder Ablehnung: 1, 3 und 4 (4a und 4b auch einzeln); bei 2
 die Bestätigung, zu warten. Fachlich offen ist nichts; Lastenheft und ADRs tragen die Festlegungen.
 
 ## Verglichene Alternativen
@@ -216,7 +204,6 @@ die Bestätigung, zu warten. Fachlich offen ist nichts; Lastenheft und ADRs trag
 |---|---|---|
 | Testkit und E2E | Fälle unten | `make test`, `make e2e-embedded` |
 | Signaturstand | `guardedTypes`, `ModuleWorkspace`, `configurationDigest` | `make port-signaturen-check` |
-| a-check | Allowlist der Build-Datei von `blf-decision-types` | `make architecture-check` |
 | Review | Regel zum Vertragsmodul; externe Module sieht kein Gate dieses Repositorys | — |
 
 ## Entwurf der Spezifikation
@@ -386,21 +373,6 @@ der Satz zum Nachweis:
 **Bedeutung von `CONNECTOR_CONFIGURATION_INVALID`** in der Tabelle der Fehlercodes: Ergänzt wird „oder die Konfiguration
 des Connectors fehlt oder weicht vom freigegebenen `configurationDigest` ab (SPEC-678 Nr. 1)“.
 
-### Entwurf zu `decision_delegation`
-
-- **SPEC-646 Nr. 1 e):** „Das Artefakt `blf-decision-types` ist das Typmodul zu `blf-decision` (SPEC-253 Nr. 1), im
-  Paket `io.github.pt9912.openiam.blf.decision.types`. Es hängt allein von `blf-api` ab und deklariert allein den
-  verwalteten Typ `decision_delegation` (SPEC-648 Nr. 1 e)); es folgt den Regeln eines Typmoduls (`ARCH-NEG-12`).“
-  `SPEC-648` Nr. 1 e) nennt das Artefakt statt des Moduls.
-- **SPEC-253:** Nr. 10 d) und Nr. 12 d) führen `decision_delegation` unter `@Managed`, geschrieben allein von
-  `DecisionAdminPort`. Nr. 11, Tabelle: „`blf-decision` · `decision_delegation` (`blf-decision-types`)“; der Vorspann
-  nennt neben den IAM-Modulen `blf-decision`.
-- **SPEC-107:** neue Zeile „`blf-decision-types` · Typartefakt: Typ `decision_delegation` · `blf-api` (Annotationen)“;
-  die Zeile `blf-decision` verliert „Typmodul mit …“. **SPEC-059:** Die Zahl der Artefakte entfällt; sie weicht schon
-  heute von der Matrix ab (genannt 19, geführt 23 ohne BOM).
-- **SPEC-279 Nr. 2:** `blf-decision-types` steht in der Zeile „Deklaration ohne Rolle im Hexagon“; f) nennt seinen
-  Paketnamen nicht als Abweichung, denn er folgt der Regel. **SPEC-076:** Die Sollform der Projekte erhält das Modul.
-
 ## Fälle
 
 | Fall | Punkt | Inhalt |
@@ -414,7 +386,6 @@ des Connectors fehlt oder weicht vom freigegebenen `configurationDigest` ab (SPE
 | `PRV-CT-105` | 4b | Zwei Bindungen einer Umsetzung mit verschiedenen Werten: jede Session trägt den ihren, Garantien je Wert. Wert ohne Nachweis und Paar ohne `PTC-CT-08`: `CAPABILITY_MISSING`, die Vorgängerin arbeitet weiter und führt einen Entzug aus. Erneute Vorlage mit anderem Wert: `SCHEMA_VALIDATION_FAILED`. Ablösung bei Auftrag in `IN_PROGRESS`: `BINDING_IN_USE`. Unbekannter Ausgang unter 60 s, neue Grenze 10 s: gesperrt bis 60 s nach Ende des Aufrufs. Rückwechsel als Ablösung; Restore auf den früheren Stand: Session trägt den früheren Wert |
 | `PTC-CT-08` | 4b | Zusätzlich für zwei Konfigurationen derselben Umsetzung mit anderer Schreibweise von Namen: dieselbe stabile Zielkennung |
 | `PTC-CT-13` | 4 | Konfiguration fehlt, ist unter gleichem Wert verändert, auch allein durch Verschieben eines Zeichens vom Schlüssel in den Wert, oder die Bindung nennt keinen Wert, obwohl der Connector eine liest: `CONNECTOR_CONFIGURATION_INVALID`, kein Zielaufruf im Journal. Nennt die Konfiguration eine andere Adresse: Zugriff allein auf `endpoints` |
-| `E2E-066` | `decision_delegation` | Installation mit `blf-decision` und `blf-decision-types` startet; Schreiben über den Objektport `MANAGED_TYPE_WRITE_REJECTED`; ohne das Typartefakt `TYPE_REGISTRATION_INVALID` |
 
 ## Rote Mutationen
 
@@ -431,19 +402,17 @@ des Connectors fehlt oder weicht vom freigegebenen `configurationDigest` ab (SPE
 | Die Vorlage der Nachfolgerin sperrt die Vorgängerin | `PRV-CT-105` |
 | Der Connector vergleicht den Namen, nicht den berechneten SHA-256 | `PTC-CT-13` |
 | Der SHA-256 entsteht aus aneinandergehängten Schlüsseln und Werten statt aus den gelesenen Bytes | `PTC-CT-13` |
-| `decision_delegation` fehlt in der Liste der verwalteten Typen | `E2E-066` |
 
 ## Sicht
 
 Punkt 1: `MutationGuard` und `MutationParticipant` nennen in der Tabelle der Verträge auch externe Fachdomänen. Punkt 3:
 neue Zeile `ModuleWorkspace` (`blf-api`, umgesetzt vom BLF-Kern, gerufen von externen Fachdomänen). Punkt 4: `ARC-223`
-nennt das Vertragsmodul der Fachdomäne und den Prüfwert der Konfiguration. `decision_delegation`: `ARC-063` und
-`ARC-215` nennen das Typartefakt.
+nennt das Vertragsmodul der Fachdomäne und den Prüfwert der Konfiguration.
 
 ## Gesucht nach
 
 `@ParticipantRequired`, `@Managed`, `@Extensible`, `MANAGED_TYPE_WRITE_REJECTED`, `MutationGuard`,
-`MutationParticipant`, `decision_delegation`, `RecordStore`, `blf_installation_`, `iam_`, `Sperrreihenfolge`, `allein
+`MutationParticipant`, `RecordStore`, `blf_installation_`, `iam_`, `Sperrreihenfolge`, `allein
 von`, `connectorVersion`, `Konfiguration`, `lateEffectBound`, `PTC-CT-08`, `keine Session`. Gelesen: `SPEC-059`,
 `SPEC-107`, `SPEC-110`, `SPEC-120`, `SPEC-123`, `SPEC-253`, `SPEC-256`, `SPEC-279`, `SPEC-341`, `SPEC-357`, `SPEC-366`,
 `SPEC-386`, `SPEC-428`, `SPEC-440` bis `SPEC-443`, `SPEC-446`, `SPEC-646`, `SPEC-648`, `SPEC-674` bis `SPEC-682`, die
