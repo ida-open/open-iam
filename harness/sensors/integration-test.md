@@ -39,7 +39,9 @@ Migrationspaare `access-read-upgrade`, `account-creation-upgrade`, `auftrag-prae
 die Vorbedingungen und die Form jeder Compose-Datei vor Docker und rechnet den Hash jeder Einheit. Eine Einheit mit
 passendem Stempel wird übernommen; im Aggregat fährt eine davon als Stichprobe. Gefahren wird über
 `tools/repo/integration-test.sh`: Compose-Projekt je Lauf, Gradle-Task `integrationTest` über `tools/repo/gradle.sh`,
-danach `down -v`. Nach `PASS` schreibt der Lauf den Stempel, sonst löscht er ihn.
+danach `down -v`. Nach `PASS` schreibt der Lauf den Stempel einer Einheit, die keinen passenden hatte; eine Stichprobe
+mit `PASS` schreibt nichts neu. Ist eine Einheit nicht `PASS`, löscht er ihren Stempel. `STICHPROBE_INTEGRATION` macht
+eine Einheit mit passendem Stempel zur Stichprobe; eine andere fährt ohnehin.
 
 `make stempel-check` rechnet die Hashes ohne Docker, nennt jede Einheit ohne gültigen Stempel und ist rot für eine
 verletzte Form und für eine Abweichung der Zeilen „Umgestellte Adapter“ und „Teilweise umgestellte Adapter“ der

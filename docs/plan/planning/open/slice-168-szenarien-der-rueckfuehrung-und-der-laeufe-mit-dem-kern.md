@@ -35,10 +35,10 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Szenarien, die `slice-138` am Port nicht bauen konnte, laufen gegen den Kern in `blf-security`:
-`PSEUDO-E2E-006` mit dem Ereignis `REIDENTIFICATION` je Versuch ohne Klartext und dem Scanner, `SEC-24` (a) bis (f)
-einschließlich (d) „Freigabe für ein anderes Objekt oder Attribut“ (am Port nicht ausdrückbar, `execute` nimmt allein
-`grantId`) und dem Leserecht je Attribut (die Fixture kennt es nur als Gesamtrecht), `PSEUDO-E2E-009` über 501 Objekte
-und der Lauf `REKEY_VAULT` selbst.
+`PSEUDO-E2E-006` mit dem Ereignis `REIDENTIFICATION` je Versuch ohne Klartext und dem Scanner, `SEC-24` (a) bis (d) und
+(f), einschließlich (d) „Freigabe für ein anderes Objekt oder Attribut“ (am Port nicht ausdrückbar, `execute` nimmt
+allein `grantId`) und dem Leserecht je Attribut (die Fixture kennt es nur als Gesamtrecht), `PSEUDO-E2E-009` über
+501 Objekte und der Lauf `REKEY_VAULT` selbst.
 
 Die Fixture von `ReidentificationScenarios` (`mixedObject`, `makeNotReidentifiable`, aus `slice-166`) hat im Kern ihre
 Umsetzung: ein Objekt mit stabilem und rückführbarem Attribut, und ein Tresoreintrag, der fehlt, oder ein vernichteter
@@ -66,6 +66,8 @@ Port zählt keine Freigaben; der Kern prüft die Tabelle).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- `SEC-24` (e), der Auftrag — [slice-664](slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md):
+  Der Kern kennt keine Aufträge.
 - Die Szenarien, die am Port sichtbar sind — `slice-138` (gebaut) und `slice-166` (festgelegte Abweisungen); sie
   bleiben Fälle gegen Testdoubles und laufen zusätzlich mit der Fixture des Kerns (§2).
 - `PrincipalIdentity` (G-1) — Träger ist die Roadmap, Zeile `wave-004-kern` (Rest aus `slice-052`); dieser Slice liest
@@ -89,8 +91,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `PSEUDO-E2E-006` (Ereignis `REIDENTIFICATION` je Versuch ohne Klartext, Scanner) und `SEC-24` (a) bis (f) laufen
-      gegen den Kern grün und sind rot, wenn eine der geprüften Eigenschaften gebrochen wird (Mutation im Klon).
+- [ ] `PSEUDO-E2E-006` (Ereignis `REIDENTIFICATION` je Versuch ohne Klartext, Scanner) und `SEC-24` (a) bis (d) und (f)
+      laufen gegen den Kern grün und sind rot, wenn eine der geprüften Eigenschaften gebrochen wird (Mutation im
+      Klon).
       Der Teilfall `006.24` belegt im primären PostgreSQL-Durchstich die fortbestehende Zeile mit Status `EXPIRED` (§1).
 - [ ] `PSEUDO-E2E-009` über 501 Objekte (mehr als eine Gruppe) und der Lauf `REKEY_VAULT` laufen gegen den Kern grün;
       die Lesepunkte nach dem Anlegen und nach der ersten Gruppe (`SPEC-241` Nr. 2) sind gehalten.

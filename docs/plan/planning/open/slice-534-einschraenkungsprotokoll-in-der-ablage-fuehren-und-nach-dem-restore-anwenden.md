@@ -172,11 +172,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       (`SPEC-982`, `SPEC-411`), `IamRestrictionLedger` in `open-iam-api` mit Umsetzung in `open-iam-identity`, Eintrag
       in der Transaktion jeder Einschränkung auf den Wegen, die am Start in `src/main` liegen, Schreiben nach dem Commit
       mit der Angabe zum Auslöser, Rückstand bei nicht erreichbarer Ablage oder Schlüsselverwaltung und Bestätigen nach
-      `SPEC-983`, Entfernen beim Löschen eines Mandanten (`SPEC-982` Nr. 5, `SPEC-301` Nr. 5 b)), steigende Zeitpunkte
-      je Identität mit `lastRestrictionAt` (`SPEC-983` Nr. 2, `SPEC-224` Nr. 1), Tabelle und Umstellung bestehender
-      Ablagen (`SPEC-411` Nr. 4 a), Nr. 6, Nr. 7 und Nr. 9); `RLA-CT-01` bis `RLA-CT-03` im Testkit (`blf-testing`)
-      gegen Double und Adapter; Fälle in `make test` und in der Integrationseinheit von `blf-archive-postgresql`,
-      darunter „Boundary (Ablage nicht erreichbar)“ und „Negative (gescheiterte Transaktion)“ samt Gegenprobe.
+      `SPEC-983`, Entfernen beim Löschen eines Mandanten (`SPEC-982` Nr. 5, `SPEC-301` Nr. 5 b)), kein Versand ab dem
+      Beginn seines Löschlaufs (E-1, E-2 in §3), steigende Zeitpunkte je Identität mit `lastRestrictionAt` (`SPEC-983`
+      Nr. 2, `SPEC-224` Nr. 1), Tabelle und Umstellung bestehender Ablagen (`SPEC-411` Nr. 4 a), Nr. 6, Nr. 7 und Nr.
+      9); `RLA-CT-01` bis `RLA-CT-03` im Testkit (`blf-testing`) gegen Double und Adapter; Fälle in `make test` und in
+      der Integrationseinheit von `blf-archive-postgresql`, darunter „Boundary (Ablage nicht erreichbar)“ und „Negative
+      (gescheiterte Transaktion)“ samt Gegenprobe.
 - [ ] **Anwenden in der Initialisierung:** `applyRestrictionLog` je Teilnehmer nach `SPEC-984` und `SPEC-428` Nr. 1
       und Nr. 3 f) mit den Fällen „Happy Path“ und allen Boundary-Kriterien von
       [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)
@@ -254,8 +255,22 @@ vor dem Code.
 | Lebenszyklus in `iam/application/open-iam-identity/` (Umsetzung aus [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md)) | update | `appliedHold`, Prüfung der Angabe, `CONSENT_HOLD_RELEASE` (Liefer-Punkt 1) |
 | Schritt der Initialisierung (Ort nach [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) | update | `applyRestrictionLog` vor `READY` (`SPEC-428` Nr. 3 f)) |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Bindung des Ports |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/ArchiveTransport.kt`, `ArchiveTransportTest.kt` | update | Versand ausstehender Einträge des Einschränkungsprotokolls als dritte Art mit eigenem Backoff und Rückstand (`SPEC-411` Nr. 2, `SPEC-983` Nr. 3); heute führt er Löschprotokoll und Vermerke |
 | Testdateien in `blf-archive-postgresql`, `blf-testing`, `open-iam-*` und `referenzanwendung`, `JavaCallersTest.java` (`JAV-01`) | neu / update | Happy, Boundary, Negative nach [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore); Java-Aufruf neuer Operationen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
+
+**Bau-Zellen zum Versand ab Beginn des Löschlaufs eines Mandanten** (`SPEC-411` Nr. 6 b), `SPEC-301` Nr. 1 c)); die
+Fälle zu Vermerken und Löschprotokoll trägt
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (M-2 bis M-4):
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| E-1 | `make test`: Mandanten A und B in `DELETION_PENDING` mit je einem ausstehenden Eintrag, allein A mit `erasureStartedAt`; Versand für beide | A: kein `append`, der Eintrag bleibt ausstehend. B: genau ein `append`, der Eintrag ist ausgebucht | Prüfung auf `erasureStartedAt` im Versand entfernt |
+| E-2 | `make test`: Der Löschlauf will beginnen, während `append` noch läuft | `erasureStartedAt` wird erst gesetzt, wenn der Eintrag bestätigt und ausgebucht ist | Versand liest den Mandantensatz ohne geteilte Sperre |
+| E-3 | `make e2e-embedded`, `E2E-067` (b), Teil zu `applyRestrictionLog`, mit dem Testmodul aus [slice-661](slice-661-eigene-datensaetze-externer-module.md): Der Teilnehmer des Moduls schreibt beim Anwenden, je Mandant in `ACTIVE`, `SUSPENDED` und `DELETION_PENDING` (`SPEC-446` Nr. 7 a)) | Gelingt mit Audit; nach `CANCEL_DELETION` gilt die Einschränkung. Aufruf von einem anderen Thread und für einen anderen Mandanten: `NOT_INITIALIZED` | Während des Schritts gelingt jeder Aufruf; `execute` weist den gesperrten Mandanten ab; Ausnahme allein in `SUSPENDED` |
+
+E-3 setzt [slice-661](slice-661-eigene-datensaetze-externer-module.md) in `done/` voraus; liegt er beim Start noch nicht
+dort, trägt der spätere der beiden die Zelle.
 
 **Zustandsraum (die Matrix mit Fällen steht vor dem ersten Code-Commit hier):**
 
@@ -267,7 +282,7 @@ vor dem Code.
 | Transaktion | abgeschlossen · gescheitert (Versionskonflikt, Policy) |
 | Initialisierung | mit Restore-Angabe · ohne (Neustart) · Restore ohne Angabe |
 | Eintrag gegen Stand | nicht enthalten · enthalten · Objekt fehlt im Stand · Objekt gelöscht im Verlustfenster |
-| Mandant | aktiv · gesperrt |
+| Mandant | aktiv · gesperrt · zur Löschung vorgemerkt, vor und ab `erasureStartedAt` |
 | Angabe zum Auslöser | prüfbar · Form ungültig · Schlüssel endgültig fehlend · Schlüsselverwaltung nicht erreichbar |
 | Zustimmung zum gemeinsamen Aufheben | keine · erste erfasst · erste abgelaufen · erste mit anderem Fall |
 

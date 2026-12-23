@@ -17,7 +17,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) ·
-[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) ·
+[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)
+(Teil C).
 
 **Berührte Spec-Stellen:** `SPEC-304` Nr. 3 (`TEN-E2E-004`) · `SPEC-301` Nr. 2, 5 und 6 · `SPEC-125` f) · `SPEC-222`
 Nr. 6 b).
@@ -75,9 +77,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Prüfe den Eintrag am ersten Commit des Löschlaufs vor dem Prozessabbruch.
       Nach der ersten festgeschriebenen Gruppe bricht der Prozess ab. Der Neustart setzt ohne Doppelwirkung fort.
       Das Fixture belegt vorab A und B in jedem löschpflichtigen Bestand nach `SPEC-301` Nr. 5 b), etwa in den
-      Moduldatensätzen für Zugriffsanfragen. Am Ende des produktiven Laufs ist für A jeder dieser Bestände leer
-      und für B jeder Vergleichsbestand in Inhalt und Umfang unverändert. Der Scanner findet die synthetischen
-      Testwerte von A in Objekt, Historie, Outbox, Aufträgen und Tresor nicht mehr.
+      Moduldatensätzen für Zugriffsanfragen und auf Ebene der Installation in den Belegungen der Betreiberbindungen
+      und den Einträgen der Bereiche. Am Ende des produktiven Laufs ist für A jeder dieser Bestände leer und für B
+      jeder Vergleichsbestand in Inhalt und Umfang unverändert. Danach übernimmt B über die Übergabe des Betreibers
+      eine Bindung mit einer `SecretRef`, die A gehörte. Rot wird der Fall, wenn der Löschlauf die Belegungen von B
+      mit entfernt oder die von A stehen lässt. Der Scanner findet die synthetischen Testwerte von A in Objekt,
+      Historie, Outbox, Aufträgen und Tresor nicht mehr.
 - [ ] Schlüsselgrenze: gesteuerter Provider meldet nacheinander `PENDING`, `DESTROYED` mit einem Schlüssel ohne
       `destroyedAt` und vollständig `DESTROYED`. Bis dahin bleibt A `DELETION_PENDING` mit
       `iam.tenant.erasure.pending`, `CANCEL_DELETION` ergibt `TENANT_TRANSITION_INVALID` und A-Aufrufe bleiben
@@ -91,7 +96,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Jeder neue oder geänderte Fall ist fachlich getaggt. Die Katalogkennung wird erst am vollständigen
       Szenarionachweis vergeben. `make spec-abdeckung` endet ohne Formbefund und die erzeugte Matrix liegt vor.
-- [ ] Dieselben Fixtures laufen mit denselben fachlichen Ergebnissen in `embedded` und `distributed`. Der
+- [ ] Dieselben Fixtures laufen mit denselben fachlichen Ergebnissen in `embedded` und `distributed`; der Lauf in
+      `embedded` gehört zu `make e2e-embedded`, das `TEN-E2E-004` damit vollständig fährt. Der
       E2E-Bericht weist das jeweilige Szenario pro Komposition als `PASS` aus und führt Commit und Artefakt-Digest.
 - [ ] Die Closure fährt die bestehenden E2E-Targets nach `SPEC-542` Anm. 10 Nr. 1 sequenziell auf dem gemeinsamen
       Stand, hält Exit und Commit fest und prüft gültige Integrations- und Generatorstempel.

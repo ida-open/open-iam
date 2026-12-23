@@ -18,7 +18,8 @@
 # Lauf endet nicht mit Exit 0; die Messdatei eines Laufs fehlt oder nennt keine Klasse; die Auswertung scheitert oder
 # meldet einen Befund; die drei Auswertungen zaehlen fuer ein Modul verschiedene Gesamtwerte; die Laeufe mit
 # Testumgebung decken zusammen keine Zeile.
-# Kopplung: Die Form der Herkunft und der Messdatei steht in SPEC-537 Anm. 8 Nr. 2 und 3; der Agent haengt an der
+# Kopplung: Die Form der Herkunft steht in SPEC-537 Anm. 8 Nr. 3, der Aufbau der Messdatei in
+# harness/sensors/stempel-check.md; der Agent haengt an der
 # Eigenschaft openiam.durchstich.abdeckung in build-logic (openiam.stempel), die tools/repo/gradle.sh setzt; die Form
 # der Huelle (Zeile projekt mit Gradle-Pfad und Verzeichnis) schreibt build-logic (openiam.integration).
 set -euo pipefail

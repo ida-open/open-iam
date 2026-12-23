@@ -23,7 +23,9 @@ Boundary, Negative ·
 ·
 [LH-QA-39](../../../../spec/lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) ·
 [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md),
-[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
+[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md),
+[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)
+(Teil C)
 
 **Berührte Spec-Stellen:** `SPEC-093` — gelesen, nicht geändert; Träger dieser Stellen nach slice-491 (Klasse Produkt
 nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine Änderung ist ein
@@ -130,7 +132,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Mit allen Modulen endet der Lauf mit `DELETED`.
       Nach dem Austragen eines leeren Moduls erreicht auch eine Komposition ohne dieses Modul `DELETED`.
       `make test` belegt diese Worker-Fälle. Die Gegenproben „Löschlauf ohne Prüfung des Verzeichnisses“ und
-      „Auslassen ohne Signal“ schlagen jeweils fehl.
+      „Auslassen ohne Signal“ schlagen jeweils fehl. Die Zellen M-1 bis M-11 aus §3 sind belegt.
 - [ ] Quellenlauf aus CSV und Bestandsaufnahme laufen; die Dauer nach
       [LH-QA-39](../../../../spec/lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) ist gemessen und
       ausgewiesen. Die regulären Bestandsaufnahme-Fälle nutzen die Ausnehmung aus 315 mit der optionalen
@@ -232,6 +234,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-provisioning/src/` | update | Bestandsaufnahme der Ziele mit der gemeinsamen Ausnehmung aus 315; die reguläre Anlage setzt den ursprünglichen Handelnden, Liste und Ende halten vorhandene bzw. unbekannte Angabe nach SPEC-364 Nr. 7 und SPEC-366 Nr. 11 d). |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/` | update | `listAccounts` für die Bestandsaufnahme; eine Abbildung mit Realm `master` in jeder Schreibweise endet dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung und ohne Token (`SPEC-220` Nr. 1 a)); die Standard-Rolle des Realms liefert er unter keinem ihrer Namen (ohne Sprache, Türkisch, Litauisch), eine Realm-Rolle in anderer Schreibweise schon (`SPEC-220` Nr. 6 a)), je mit Fall |
 | `referenzanwendung/src/` | update | Bindung und E2E |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/AustrittUeberAlleModuleTest.kt` | update | Löschlauf in diesem Test angehalten (M-1) |
+| `iam/application/open-iam-identity/src/test/` (Fall zu `MarkArchiveDelivery`) | neu | Versand der Vermerke ab Beginn des Löschlaufs (M-2, M-4) |
+| `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/AdoptOperatorBindings.kt` | update | Umsetzung von `TenantErasureParticipant` für `blf_installation_binding_claim` (`SPEC-440` Nr. 6 m)); den Vertrag in `blf-api` und die Umsetzung in `blf-provisioning` legt slice-667 an. `releaseClaims` hat bisher keinen Aufrufer außerhalb der Tests |
+| `iam/application/open-iam-identity/src/main/` (Löschlauf) | update | Aufruf jedes Teilnehmers bis 0, `DELETED` erst danach; Prüfung bei der Initialisierung (`SPEC-301` Nr. 5 b) und c)) |
+| `referenzanwendung/src/main/`, `referenzanwendung/src/test/` | update | Bindung beider Teilnehmer; M-5 und M-6 laufen hier, weil `open-iam-identity` keine Kante auf `blf-security` haben darf |
+| `blf/core/blf-engine/src/test/` (Fall zu `DeletionArchiveDelivery`) | neu | Versand des Löschprotokolls ab Beginn des Löschlaufs (M-3) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
 - **Quellmengen und Tilgungen:** Liegt [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) in `done/`,
@@ -246,6 +254,31 @@ Aussagen-Berührung steht hier gar nicht.
   Mandanten und seine weitere Löschlaufwirkung nach SPEC-301 Nr. 5–7. Die Wiederholung erhält einen bereits
   begonnenen Stand. Der Initialisierungs-`WARN`, die Metrik und die Behandlung ausstehender Verarbeitung
   folgen dem vorhandenen Vertrag. Die vollständige `pendingTenantDeletions`-Berichtbindung übernimmt 522.
+
+### Löschlauf neben Test und Archivversand
+
+Herkunft: Review zu slice-486, F-7 und F-8 (`2026-12-23-slice-486-review.md`). `AustrittUeberAlleModuleTest` legt seine
+beiden Mandanten seit slice-486 mit `erasureStartedAt` und `deletionDueAt` = `EPOCH` an, damit der Archivversand sie
+auslässt. Mit dem Löschlauf dieses Slice sind sie fällig: Er könnte ihre Zeilen neben dem Test entfernen und eine
+fehlende Tabelle im Aufruf des Tests verdecken.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| M-1 | `AustrittUeberAlleModuleTest` in `make e2e-embedded`, der Löschlauf der Komposition ist in diesem Test angehalten | Allein der Test ruft `eraseTenant`: Vor seinem Aufruf für A und nach dem letzten Vergleich stehen beide Mandanten unverändert in `DELETION_PENDING` mit derselben `version`, und die Zeilen von B sind vollständig | Löschlauf in diesem Test nicht angehalten; der Test wartet dafür vor dem ersten Vergleich einen Lauf der Zeitsteuerung ab |
+| M-2 | `make test`, `MarkArchiveDelivery` gegen die Doubles: Mandanten A und B in `DELETION_PENDING` mit je einem ausstehenden Vermerk, allein A mit `erasureStartedAt`; `deliver` für beide (`SPEC-411` Nr. 6 b), `SPEC-301` Nr. 5 b)) | A: Ergebnis falsch, kein `append` an die Ablage, der Vermerk bleibt ausstehend. B: genau ein `append`, der Vermerk ist ausgebucht | Prüfung auf `erasureStartedAt` in `MarkArchiveDelivery` entfernt |
+| M-3 | `make test`, `DeletionArchiveDelivery` gegen die Doubles: Mandant A mit `erasureStartedAt` und je einem ausstehenden Eintrag des Löschprotokolls zu einem Objekt und zum Mandanten selbst (`SPEC-411` Nr. 6 b)) | Beide Einträge stehen in der Ablage und sind ausgebucht | Prüfung auf `erasureStartedAt` auch im Versand des Löschprotokolls |
+| M-4 | `make test`, `MarkArchiveDelivery`: Der Löschlauf will beginnen, während `append` noch läuft (`SPEC-411` Nr. 6 b)) | `erasureStartedAt` wird erst gesetzt, wenn der Vermerk bestätigt und ausgebucht ist | Versand liest den Mandantensatz ohne geteilte Sperre |
+| M-5 | `make test`, Löschlauf der Mandantenverwaltung mit dem Teilnehmer aus `blf-security`: Mandanten A und B mit Bindungen des Betreibers, A mit mehr Belegungen, als eine Gruppe fasst; Abbruch nach der ersten Gruppe, danach neuer Lauf (`SPEC-301` Nr. 5 b), `SPEC-357` Nr. 2 a)) | `blf_installation_binding_claim` nennt A nicht mehr, bevor A `DELETED` ist; die Belegungen von B sind unverändert. Danach übernimmt B eine Bindung mit einer `SecretRef`, die A gehörte | Löschlauf ruft keinen Teilnehmer: Die Übergabe von B endet mit `OPERATOR_BINDING_INVALID`; allein die erste Gruppe freigegeben |
+| M-6 | wie M-5, der Löschlauf hält nach der ersten Gruppe an (`SPEC-301` Nr. 5 b) und c)) | A ist nicht `DELETED`, solange der Teilnehmer in diesem Lauf nicht 0 geliefert hat | `DELETED` vor 0 |
+| M-7 | `make test`, zweiter Teilnehmer als Double, der erst nach mehreren Aufrufen 0 liefert (`SPEC-301` Nr. 5 b)) | Je Transaktion ein Teilnehmer; `DELETED` erst, wenn auch der zweite 0 geliefert hat, gleich in welcher Reihenfolge sie gebunden sind | Löschlauf ruft allein den ersten Teilnehmer; `DELETED` nach der 0 des ersten |
+| M-8 | `make test`, Teilnehmer aus `blf-security`, `limit` 0 (`SPEC-440` Nr. 6 m)) | Ausnahme ohne Fehlercode, nichts entfernt | `limit` 0 liefert 0: Der Löschlauf hielte den Bestand für leer |
+| M-9 | `make test`, Initialisierung: Der Teilnehmer aus `blf-security` fehlt, ein anderer ist gebunden; eigener Lauf mit einem doppelten (`SPEC-440` Nr. 6 m)) | `PORT_NOT_CONFIGURED`, je Lauf | Fehlender Teilnehmer bleibt unbemerkt, weil ein anderer gebunden ist; doppelter angenommen |
+| M-10 | `make test`, Komposition der Referenzanwendung mit `blf-provisioning`: A und B mit Zielen in getrennten Bereichen, Löschlauf für A (`SPEC-440` Nr. 6 m), `PRV-CT-137`) | `blf_installation_prov_area` nennt A nicht mehr, auch keinen früheren Eintrag; die Einträge von B sind unverändert; ohne den Teilnehmer der Bibliothek scheitert die Initialisierung mit `PORT_NOT_CONFIGURED` | Teilnehmer von `blf-provisioning` fehlt im Löschlauf |
+| M-11 | `make architecture-check` | Keine Kante von `blf-security` auf die Bibliothek oder ein IAM-Modul, keine von `open-iam-identity` auf `blf-security` | je Kante: in die Build-Datei eingesetzt |
+
+Für ausstehende Einträge des Einschränkungsprotokolls gilt dieselbe Regel wie für Vermerke. Ihren Versand baut
+[slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) nach diesem Slice
+und prüft sie dort.
 
 ### Zuordnungen beim Löschen einer Identität
 
@@ -354,11 +387,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   `REACTIVATE` (`SPEC-225` Nr. 6). Zu klären: Ersetzt sie die alte, und wann; was geschieht mit den `causes` der
   alten; was gilt, wenn der neue Auftrag vor der Bestätigung endet. Der Planner trägt danach die Zellen in §3 ein.
 
+**Einplanung** (`open` → `next`), für den Teil mit dem Löschworker:
+[slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) liegt in `done/`; er legt den
+Vertrag `TenantErasureParticipant` an, den die Spezifikation festlegt
+([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil C).
+
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) liegt in `done/`, und §3
 nennt höchstens zwei der drei Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile übernehmen die
 Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach. Bei einem Schnitt
-übernimmt der Teil mit dem Löschworker die Bindung an 564 und die vollständigen Zustands- und Signalnachweise aus §2.
+übernimmt der Teil mit dem Löschworker die Bindung an 564, die vollständigen Zustands- und Signalnachweise aus §2 und
+M-1 bis M-11.
 Der Teil mit der Quellenverwaltung übernimmt auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
 mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit der Bestandsaufnahme übernimmt die
 Zellen L-1 bis L-7, S-1 und S-2, die Zellen des Ausnehmungsschutzes und P-2 aus §3, der Teil mit dem
@@ -400,6 +439,11 @@ dasteht.
 - Die Spezifikation nennt keinen Fehlercode, wenn das Ziel beim Lesen des Kontos in Vorschau, Zuordnen und Ausnehmen
   nicht antwortet, und keinen, wenn der Selbstausschluss beim Ausnehmen nicht prüfbar ist (SPEC-364 Nr. 5 f)); vor dem
   Bau legt ihn der Architect fest. — **Ausgang:** bei der Closure.
+- Der Löschlauf entfernt die Belegungen der Betreiberbindungen (`SPEC-301` Nr. 5 b), `SPEC-357` Nr. 2 a));
+  `eraseTenant` erreicht sie nicht. Die Spezifikation nannte keinen Vertrag in `blf-api` dafür. — **Ausgang:**
+  entfallen: `TenantErasureParticipant` steht in der Spezifikation
+  ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil C), M-5 bis M-11
+  prüfen ihn.
 - Drei Gegenstände sind mehr, als ein Lauf trägt; der Start verlangt die Zerlegung (§4). — **Ausgang:** bei der Closure.
 - Die Positionen des Keycloak-Connectors und die Audit-Positionen hängen an fremden Slices (slice-462, slice-508,
   slice-514); der Start nennt sie. — **Ausgang:** bei der Closure.

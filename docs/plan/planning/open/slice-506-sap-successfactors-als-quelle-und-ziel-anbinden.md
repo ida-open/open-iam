@@ -85,6 +85,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
 
+**Wiederholbare Aufrufe** (Teil des ersten Liefer-Punkts;
+[ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md)): `PTC-CT-15` läuft gegen
+den Ziel-Connector, jede Operation zweimal; der Connector nennt danach `CONVERGENT_SET` oder `NONE` und ob ein Entzug
+andere Werte mitschreibt. Die Betreiberdokumentation nennt mit Fundstelle beim Hersteller, woraus der Betreiber
+`lateEffectBound` für dieses Ziel berechnet, nie einen Standardwert.
+
+**Ausfall des Tresors** (Teil des ersten Liefer-Punkts): `PSEUDO-E2E-019` (l) läuft mit diesem Ziel: Ein Auftrag mit
+Sollzustand `DISABLED` endet auch ohne Tresor `VERIFIED`, ohne Aufruf des Connectors; rot, wenn der Vorbehalt aus
+[slice-665](slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) auch hier gilt.
+
 ### Abnahme- und Closure-Pflichten
 
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,

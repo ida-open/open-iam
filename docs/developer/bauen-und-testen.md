@@ -89,10 +89,13 @@ Nach einem Pull, der Abhängigkeiten oder Pins ändert: `make build-fetch`, bei 
 
 Jeder Test-Task eines Projekts mit Tests ist je JDK eine Einheit, Kennung `test-<artifactId>-jdk<n>`. Nach
 beobachtetem `PASS` schreibt `make test` ihren Stempel nach `stempel/<Kennung>`: Format, Kennung, Hash der Eingänge,
-`PASS`. Eingänge sind die Build-Dateien der Wurzel, `build-logic/`, `gradle/`, die Make-Dateien, `tools/repo/gradle.sh`,
+`PASS`, bei einer gemessenen Einheit die Prüfsumme ihrer Messdatei (unten;
+[Dateiaufbau](../../harness/sensors/stempel-check.md#dateiaufbau)).
+Eingänge sind die Build-Dateien der Wurzel, `build-logic/`, `gradle/`, die Make-Dateien, `tools/repo/gradle.sh`,
 `tools/repo/tool-pins.txt`, `tools/repo/stempel.sh` und die Verzeichnisse der Projekte, die Gradle in den
 Klassenpfaden des Projekts nennt. Gleicht der Hash dem Stempel, übernimmt `make test` das Ergebnis, statt den Task zu
-fahren; zwei übernehmbare Einheiten je Lauf fahren trotzdem als Stichprobe. Nach einer Änderung allein unter `docs/`
+fahren; zwei übernehmbare Einheiten je Lauf fahren trotzdem als Stichprobe. Sind sie `PASS`, ändert ihr Lauf unter
+`stempel/` nichts. Nach einer Änderung allein unter `docs/`
 oder `spec/` fahren nur sie.
 
 Die Ausgabe nennt je Einheit `gelaufen`, `stichprobe`, `uebernommen` oder `nicht stempelbar` mit Ergebnis und Hash und
@@ -117,9 +120,14 @@ fehlender oder ungültiger Status Exit 2. Beide Fälle bleiben ohne Summenberich
 
 Je Projekt misst die Einheit auf seinem Übersetzungsziel (`default` aus `gradle/jvm-targets.properties` oder der
 Eintrag des Projekts) die Abdeckung mit JaCoCo und legt nach `PASS` die Messdatei `stempel/<Kennung>.abdeckung` neben
-den Stempel; ein Stempel ohne sie passt nicht. Die Messdatei gehört wie der Stempel in den Commit. `make coverage-check`
-wertet die Messdateien des letzten Laufs aus, ohne Tests zu fahren
+den Stempel, der ihre Prüfsumme nennt; fehlt die Messdatei oder weicht ihre Prüfsumme ab, passt der Stempel nicht, und
+die Einheit fährt. Die Messdatei gehört wie der Stempel in den Commit. Die frische Messung einer Stichprobe liegt allein
+unter `build/stempel/abdeckung/`; dass sie von der abgelegten abweicht, ist kein Befund. `make coverage-check` wertet
+die Messdateien des letzten Laufs aus, bei der Stichprobe die frische, ohne Tests zu fahren
 ([Sensor](../../harness/sensors/coverage-check.md)).
+
+Der Build übersetzt die Hauptquellen eines geänderten Projekts ganz, ohne Zustand einer früheren Übersetzung. Eine
+benutzte und eine frische Arbeitskopie ergeben so dieselben Klassen, und `build/` muss vor einem Lauf niemand löschen.
 
 Ein Test liest Dateien seines Projekts über den Klassenpfad, nie über einen relativen Pfad: Er läuft in einem leeren
 Arbeitsverzeichnis außerhalb des Klons, mit `TZ=UTC` und `LANG=C.UTF-8`. Ein Test mit Testumgebung (Docker Compose,

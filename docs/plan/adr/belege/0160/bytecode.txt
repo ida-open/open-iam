@@ -1,0 +1,41 @@
+inkrementell (Lauf 2)
+     674: goto          823
+     677: invokestatic  #545                // Method java/lang/System.nanoTime:()J
+     680: lstore        38
+     682: aconst_null
+     683: astore        40
+     685: ldc_w         #547                // String FAILED
+     688: astore        40
+     690: iconst_0
+     691: istore        41
+     693: iconst_m1
+     694: istore        41
+     696: nop
+     697: iconst_0
+     698: istore        34
+     700: getstatic     #530                // Field io/github/pt9912/openiam/blf/engine/Evaluator.INSTANCE:Lio/github/pt9912/openiam/blf/engine/Evaluator;
+     703: aload         24
+     705: invokevirtual #533                // Method io/github/pt9912/openiam/blf/model/Effect$SetCalculated.getValue:()Lio/github/pt9912/openiam/blf/model/Expr;
+     708: aload_2
+     709: aload         23
+
+frisch (Lauf 3)
+     674: goto          884
+     677: invokestatic  #545                // Method java/lang/System.nanoTime:()J
+     680: lstore        38
+     682: new           #547                // class kotlin/jvm/internal/Ref$ObjectRef
+     685: dup
+     686: invokespecial #548                // Method kotlin/jvm/internal/Ref$ObjectRef."<init>":()V
+     689: astore        40
+     691: aload         40
+     693: ldc_w         #550                // String FAILED
+     696: putfield      #553                // Field kotlin/jvm/internal/Ref$ObjectRef.element:Ljava/lang/Object;
+     699: new           #555                // class kotlin/jvm/internal/Ref$IntRef
+     702: dup
+     703: invokespecial #556                // Method kotlin/jvm/internal/Ref$IntRef."<init>":()V
+     706: astore        41
+     708: aload         41
+     710: iconst_m1
+     711: putfield      #558                // Field kotlin/jvm/internal/Ref$IntRef.element:I
+     714: nop
+     715: iconst_0

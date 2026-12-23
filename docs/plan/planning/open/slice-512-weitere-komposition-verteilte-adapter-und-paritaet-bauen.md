@@ -201,7 +201,9 @@ der Basiskomposition tragen sie die genannten Slices, in der weiteren dieser: `S
 ([slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md)), `REG-E2E-003`, `-004` und
 `-007` ([slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md)), `REG-E2E-005` und `-006`
 ([slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md)), `POL-E2E-046`
-([slice-647](slice-647-gleichzeitige-aenderungen-zum-eigenen-vorteil-in-zielen.md)).
+([slice-647](slice-647-gleichzeitige-aenderungen-zum-eigenen-vorteil-in-zielen.md)), `E2E-066`
+([slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md);
+liegt er beim Abschluss dieses Slice noch nicht in `done/`, fährt er den verteilten Lauf selbst).
 
 ## 4. Trigger
 
