@@ -3,7 +3,7 @@
 **Review-Art:** Verifikation (Modul 11) — gegen DoD und Spezifikation, dazu Plan gegen Diff.
 
 **Gegenstand:** Zweig `slice-701` @ `4da3f2ec6`, Diff gegen die Basis `8a734a333`; dazu das Delta `a2951fc47`, das F-1
-und F-2 des Reviews behebt, und `c3898669b`, das allein den Plan nachzieht.
+und F-2 des Reviews behebt, und `532a26368`, das allein den Plan nachzieht.
 
 **Rolle:** Verifier, ohne eigenen Skill · **Modell:** claude-opus-5-6 · **Datum:** 2026-12-23
 
