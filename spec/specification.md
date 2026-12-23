@@ -57,7 +57,8 @@ von Relationsschritten bis zur Länge des Pfads (höchstens `maxDepth`, SPEC-043
 1. **Ursache:** `causeId` ist die Kennung des geänderten Objekts bzw. der geänderten Relation, `causeVersion` deren
    `version` nach der Änderung (beim Löschen die Version der Löschung). Ändern sich die ruhenden Relationen (SPEC-340
    Nr. 5 c)), ist `causeId` die `entryId` des Ruheeintrags und `causeVersion` sein Zähler; die Aufgaben entstehen auf
-   beiden Wegen nach Nr. 3 im Commit der Änderung, ohne Ereignis. Zwei Ursachen sind nur gleich, wenn Kennung und
+   beiden Wegen nach Nr. 3 im Commit der Änderung, ohne Ereignis. Ebenso entsteht die Aufgabe eines geänderten Vermerks
+   (SPEC-386 Nr. 9 a) (1)) mit seiner `blockId` und `version`. Zwei Ursachen sind nur gleich, wenn Kennung und
    Version gleich sind; gleiche Versionsnummern verschiedener Objekte werden nicht dedupliziert, eine erneut zugestellte
    Ursache schon.
 2. **Betroffene Objekte:** Der `dependencyGraph` des Regelpakets (SPEC-027) nennt je Regel die Pfade, über die sie
@@ -633,7 +634,8 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
   (SPEC-998 Nr. 4),
 - f) und `QUARANTINED → PENDING` nur durch eine autorisierte, auditierte Wiederaufnahme (Command
   `ResumeRecalculationJob`, Policy nach SPEC-126, Audit-Ereignis `RECALCULATION_DECISION` mit `RESUMED` bzw. bei
-  fehlender Berechtigung `REJECTED`; der Versuchszähler wird zurückgesetzt). Port, Sicht und Liste: SPEC-489. Verworfen
+  fehlender Berechtigung `REJECTED`; der Versuchszähler wird zurückgesetzt, und der Auftrag führt die Entscheidenden
+  außer in `causes` auch in `resumedBy`, vereinigt mit früheren). Port, Sicht und Liste: SPEC-489. Verworfen
   wird ein Auftrag allein nach l).
 - g) Lease, Backoff und Fencing: SPEC-213.
 - h) Das Rückschreiben fragt den Port nicht (SPEC-382 Nr. 5 f)); es unterliegt der Prüfung auf Vorteile mit den
@@ -658,8 +660,8 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
   `writtenProperties` und `causes` nach SPEC-441 Nr. 4 g) (2) aus genau diesem Ergebnisumfang, für jede Position mit
   ihrer eigenen Urhebermenge nach SPEC-402 Nr. 7 c) (2). Auch bei gleicher gespeicherter Form und ohne neue Version
   vereinigt dieselbe Transaktion die so verlangten Positionen über `StandCauseStore.unite`. Ein nach dem Vorrang
-  ausgelassenes Ergebnis und ein durch einen fortbestehenden Vermerk allein zurückgehaltenes Ergebnis schreiben
-  keinen Stand. Bei `COMPLETED` und bei der Wiederholung nach `POLICY_LIMIT_EXCEEDED` mit der geschuldeten Wirkung
+  ausgelassenes Ergebnis schreibt keinen Stand, ebenso ein zurückgehaltenes, das dem Vermerk keinen Beitrag
+  hinzufügt. Bei `COMPLETED` und bei der Wiederholung nach `POLICY_LIMIT_EXCEEDED` mit der geschuldeten Wirkung
   nach SPEC-386 Nr. 9 a) (3) bindet der jeweilige Compare-and-Set auf die `leaseVersion` den geschuldeten
   Auftragszustand, die Attribut-, Urheber-, Vermerk- und Auditwirkungen in einem Commit; scheitert er, entfällt alles.
   Bei `POLICY_UNAVAILABLE` gilt der Wiederholungsweg ohne Wirkung nach SPEC-386 Nr. 9 a) (3). Das Verwerfen folgt l),
@@ -704,10 +706,12 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
   Keine Frist, kein Worker und keine andere Operation verwirft einen Auftrag. `DISCARDED` ist endgültig: Der Auftrag
   wird weder übernommen noch wiederaufgenommen. Eine Transaktion
   - setzt `DISCARDED` per Compare-and-Set auf den Zustand `QUARANTINED`,
-  - entfernt den Auftrag aus jedem Eintrag der offenen Urheber (SPEC-386 Nr. 8 e)), wie der Abschluss,
+  - entfernt den Auftrag aus jedem Eintrag der offenen Urheber (SPEC-386 Nr. 8 e)), wie der Abschluss, nachdem dessen
+    Beiträge in den Vermerken stehen,
   - setzt für jedes berechnete Attribut, das der Auftrag nach i) zurückgeschrieben hätte und dessen Wert noch aus dem
-    verworfenen Stand stammt, den Vermerk nach SPEC-386 Nr. 9 a) (4) und den Wert `UndeterminedValue`, sodass auf dem
-    alten Wert weder ein Recht noch ein Konto noch eine Zuordnung beruht, und
+    verworfenen Stand stammt, den Vermerk nach SPEC-386 Nr. 9 a) (4), auch neben Beiträgen eines schon bestehenden, und
+    den Wert `UndeterminedValue`, sodass auf dem alten Wert weder ein Recht noch ein Konto noch eine Zuordnung beruht,
+    und
   - hängt `RECALCULATION_DECISION` mit `DISCARDED` an (SPEC-123).
 
   Die nach dieser Nummer gesetzten Attributpositionen bilden den Schreibumfang nach SPEC-441 Nr. 4 g) (2) mit den
@@ -1898,8 +1902,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      putBlock(tx, tenantId, block, expectedVersion?): Boolean
      removeBlock(tx, tenantId, objectId, attributeId, expectedVersion): Boolean
      blocks(tx, tenantId, after?, limit): List<RecalculationBlock>
-     blockKeysByInput(tx, tenantId, inputs[] { objectId, attributeId?, relationTypeId?, targetId? }):
-       List<RecalculationBlockKey>
+     blockKeysBySites(tx, tenantId, sites[]: ContributionSite, objectIds[]): List<RecalculationBlockKey>
      completedSequences(tx, tenantId, objectId, packageId): Map<attributeId, Long>
      recordCompletedSequence(tx, tenantId, objectId, packageId, attributes: Set<attributeId>, sequence)
      eraseTenant(tx, tenantId, limit): Int
@@ -1931,7 +1934,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    `unfinished`, `list`, `completeJob`), `RecalculationStoreInputs` (`insertActivation`, `openActivations`,
    `updateActivation`, `addOpenCause`, `openCauses`, `removeOpenCauses`, `attachJobs`, `unattachedCauses`,
    `eraseTenant`), `RecalculationStoreBlocks` (`findBlock`, `blocksOf`, `putBlock`, `removeBlock`, `blocks`,
-   `blockKeysByInput`) und `RecalculationStoreStands` (`completedSequences`, `recordCompletedSequence`).
+   `blockKeysBySites`) und `RecalculationStoreStands` (`completedSequences`, `recordCompletedSequence`).
 
    - a) **`completeJob`** entfernt `jobId` aus `jobs` jedes Eintrags des Mandanten; ein Eintrag mit leerer Liste
      entfällt (SPEC-386 Nr. 8 e)). Ein Eintrag ohne `jobs` und jeder andere Auftrag bleiben. Es setzt keinen Zustand und
@@ -1950,8 +1953,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      einer, ist es `false` ohne Wirkung. Mit `expectedVersion` ersetzt es ihn allein bei gespeicherter `version` gleich
      diesem Wert, sonst `false`, auch wenn keiner besteht. Der Speicher schreibt jedes Feld unverändert; `version` setzt
      der Aufrufer (Nr. 3 d)). Lesart der Spezifikation: Das Ergebnis ist das des Compare-and-Set, und ein Überschreiben
-     verlöre die Urheber und Eingaben einer gleichzeitigen Änderung (PERS-CT-06; SPEC-386 Nr. 9 a) (2): „ein erneuter
-     Vorteil oder eine überschrittene Grenze … ergänzt den Vermerk“). `removeBlock` entfernt den Vermerk allein bei
+     verlöre die Urheber und Eingaben einer gleichzeitigen Änderung (PERS-CT-06; SPEC-386 Nr. 9 a) (1): „trägt ihre
+     Beiträge zu dem Attribut ein“). `removeBlock` entfernt den Vermerk allein bei
      gespeicherter `version` gleich `expectedVersion` und liefert dann `true`, sonst `false` ohne Wirkung, auch wenn
      keiner besteht. Liefert `putBlock` oder `removeBlock` `false`, behandelt der Anwendungsfall das als `CONFLICT` nach
      Nr. 2 e): Er rollt zurück und versucht erneut.
@@ -1964,13 +1967,14 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Liste; allein sein Schlüssel zählt. Die Seite beginnt hinter dieser Position und führt sie nicht; ein `after`, das
      nichts mehr trägt, etwa weil `attachJobs` den Eintrag inzwischen aus `unattachedCauses` nahm, beginnt hinter der
      nächstgrößeren Position (Nr. 4 e) (1)), sodass jeder Eintrag über die Seiten genau einmal erscheint.
-     `blockKeysByInput` liefert den Schlüssel jedes Vermerks des Mandanten, dessen `inputs` eine der genannten Eingaben
-     führt, jeden einmal und in dieser Folge; eine leere Liste liefert nichts. Zwei Eingaben sind gleich, wenn alle vier
-     Felder gleich sind, ein fehlendes ist gleich einem fehlenden; `rewritten` und `rewrittenBy` zählen nicht. Es gilt
-     für Vermerke jeder Wertform und liest keinen Ausgangswert.
+     `blockKeysBySites` liefert den Schlüssel jedes Vermerks des Mandanten, dessen `contributions` eine der genannten
+     Stellen oder irgendeine Stelle mit einer der `objectIds` als `objectId` führen, jeden einmal und in dieser Folge.
+     Leere Listen liefern nichts. Zwei Stellen sind gleich, wenn alle fünf Felder gleich sind, ein fehlendes ist gleich
+     einem fehlenden; `revision`, `causes` und `rejected` zählen nicht. `blockKeysBySites` gilt für Vermerke jeder
+     Wertform und liest keinen Ausgangswert.
    - f) **`eraseTenant`:** Ein Datensatz ist ein Auftrag, ein Aktivierungsauftrag, ein offener Eintrag mit seinen `jobs`
-     oder ein Vermerk mit seinen `inputs` und `jobs`; der Aufruf zählt diese Zeilen aller vier Arten, nicht die
-     Kennungen in `jobs` und `inputs`, und entfernt keinen Datensatz halb. In welcher Reihenfolge er die Arten abträgt,
+     oder ein Vermerk mit seinen `contributions`; der Aufruf zählt diese Zeilen aller vier Arten, nicht die Kennungen in
+     `jobs` und nicht die Beiträge, und entfernt keinen Datensatz halb. In welcher Reihenfolge er die Arten abträgt,
      legt die Spezifikation nicht fest. Lesart der Spezifikation: Das Lastenheft nennt keine Einheit; gezählt wird wie
      in Nr. 4 d) (1) der Datensatz mit dem, was ihm allein gehört, und die vier Arten haben keinen gemeinsamen Träger.
    - g) **Nachweis:** `PERS-CT-12` für `due` und `PERS-CT-24` bis `PERS-CT-26` (Nr. 9).
@@ -1991,8 +1995,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        putPortableBlock(tx, tenantId, block, expectedVersion?): Boolean
        portableBlocks(tx, tenantId, after: RecalculationBlockKey?, limit): List<PortableRecalculationBlock>
      }
-     PortableRecalculationBlock { key: RecalculationBlockKey, baseline?: ObjectValue, baselineErased, inputs, causes,
-                                    jobs, since, version }
+     PortableRecalculationBlock { key: RecalculationBlockKey, blockId, baseline?: ObjectValue, baselineErased,
+                                    contributions, since, version }
      ```
 
      Beide Zugänge führen dieselben Vermerke in der Transaktion des Aufrufers nach Nr. 2. Die Schlüsselbindung
@@ -2146,8 +2150,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-22` | `ObjectStore`, Löschprotokoll: `recordDeletion` dreier Einträge mit gleichem `deletedAt` (Kennungen mit unterschiedlichem ersten Byte, eingefügt in anderer Reihenfolge) und eines des Mandanten ohne `objectId`; `pendingDeletions` mit `limit` 2 und ohne und `countPendingDeletions` im leeren und gefüllten Bestand sowie nach den nachfolgenden Löschprotokolloperationen; bei je einer regulär abgebrochenen Transaktion mit einer weiteren `recordDeletion` bzw. `confirmArchived` Zählung vor Abbruch und nach Rücknahme; getrennte Zählung der Löschprotokolle in A und B; dasselbe `recordDeletion` mit anderem `deletedAt`; `confirmArchived` des ersten, dann nochmals und für einen nie aufgenommenen Eintrag, danach `recordDeletion` des bestätigten; in A drei Objekte, davon eines mit drei Versionen und zwei Formen, ein ausstehender Eintrag, in B ein Objekt: `eraseTenant` von A mit `limit` 2, nochmals mit 2, nochmals; zusätzlich `lockReplaySubject` bei eingeschränkter Registrierung, mit anwesendem bzw. fehlendem Objekt und vorhandenen eingehenden und ausgehenden Relationen | Gleichstand nach `objectId` aufsteigend, der Eintrag des Mandanten zuerst; die ersten zwei bzw. alle vier. Die Anzahl ist im leeren Bestand 0 und nach den vier Einträgen 4, unabhängig vom Seitenlimit. Sie zählt genau die tatsächlich ausstehenden Einträge einschließlich des Mandanteneintrags. Die Anzahl bleibt bei wirkungslosen Aufrufen erhalten, sinkt nur bei der wirksamen Bestätigung des ausstehenden Eintrags, folgt den eigenen Schreibungen der Transaktion und bleibt nach ihrer Rücknahme im vorherigen Stand. A und B liefern je ihren vollständigen Bestand und `eraseTenant` erhält die ausstehenden Einträge samt Anzahl; das zweite `recordDeletion` ändert nichts, der erste `deletedAt` bleibt; das zweite und das unbekannte `confirmArchived` ohne Wirkung, der bestätigte Eintrag wird nicht erneut ausstehend; `eraseTenant` nennt 2, dann 1, dann 0, entfernt Objekte samt Historie und Formen, lässt den ausstehenden Eintrag und das Löschprotokoll stehen (der bestätigte bleibt bestätigt) und ändert B nicht. Der Bestandsaufruf nennt gespeicherten Typ und tatsächlich beteiligte Arten unabhängig von der Registrierung, liefert nur bei fehlendem Objekt `null` und übernimmt keine Relation eines anderen Mandanten. |
    | `PERS-CT-23` | `OutboxStore`: in A vier Zeilen, drei davon mit `markSent` zu einem `sentAt` vor, gleich und nach `sentUntil`, die vierte ohne `sentAt`; in B eine mit `sentAt` vor `sentUntil`; `purgeSent` von A mit `limit` 1, nochmals mit 10, nochmals; `markHandled` und `markSent` in A mit einer unbekannten `eventId` und mit der der Zeile von B | 1, dann 1, dann 0; entfernt sind die Zeilen mit `sentAt` vor und gleich `sentUntil` (`trace` liefert `null`), die mit `sentAt` danach und die ohne bleiben unverändert, B ändert sich nicht; beide Aufrufe `false` ohne Wirkung und ohne Ausnahme, die Zeile von B bleibt unmarkiert |
    | `PERS-CT-24` | `RecalculationStore`, Aufträge: in A sechs Aufträge eines Objekts, je einer in `IN_PROGRESS`, `QUARANTINED`, `COMPLETED` und `DISCARDED` und zwei in `PENDING` mit verschiedener `ruleVersion`, in B einer in `PENDING`; `countPending`, `countQuarantined`, `unfinished` mit dem Objekt, `list` ohne `status` und mit `DISCARDED`; drei offene Einträge mit `jobs` `[j1, j2]`, `[j1]` und ohne `jobs`, `completeJob` von j1, nochmals, von j2 und von einer unbekannten Kennung | `countPending` 1 und 1, `countQuarantined` 1, jeweils ohne B; `unfinished` führt die zwei in `PENDING`, `IN_PROGRESS` und `QUARANTINED`, nicht `COMPLETED` und `DISCARDED`; `list` alle sechs aufsteigend nach `jobId`, mit `DISCARDED` genau einen; nach j1 führt der erste Eintrag `[j2]`, der zweite entfällt, der dritte ist unverändert, die Wiederholung ändert nichts; nach j2 entfällt auch der erste; kein Auftrag ändert seinen Zustand, die unbekannte Kennung ohne Wirkung |
-   | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk; `removeBlock` mit veralteter und mit passender `version` und für `(objectId, attributeId)` ohne Vermerk, neben einem zweiten Vermerk desselben Objekts; ein Vermerk mit einer Eingabe mit `rewritten` und `rewrittenBy` und einer ohne; `blockKeysByInput` mit zwei Eingaben, die beide derselbe Vermerk führt und eine davon ein zweiter an einem anderen Objekt, mit einer Relation zu anderem `targetId`, mit einer Eingabe allein mit `objectId`, mit einer, die allein ein anderer Mandant führt, und mit leerer Liste; bei einem Speicher mit `PortableRecalculationBlocks` je ein Vermerk mit abwesendem Ausgangswert, `Text`, `Integer`, `Bool`, `Decimal`, `Date`, `DateTime`, `IntegerList`, leerer `IntegerList`, `TextList` und `DecimalList`, `putPortableBlock` mit passender `expectedVersion` über den Vermerk mit `IntegerList`. Berechnungsstand desselben Attributs in zwei Paketen und Mandanten; höhere Folge und Wiederholung; Aufruf für mehrere Attribute mit einer älteren Folge | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert; `removeBlock` mit veralteter Version und ohne Vermerk ist `false` ohne Wirkung, mit passender `true`, und danach fehlt allein der genannte Vermerk; `rewrittenBy` kommt mit jedem Eintrag unverändert zurück und fehlt an der anderen Eingabe; `blockKeysByInput` liefert jeden der beiden Schlüssel einmal, aufsteigend, für die übrigen Aufrufe nichts, und bei portablen Vermerken auch den mit einem Ausgangswert außerhalb von `TypedValue`; der portable Zugang liefert jeden dieser Vermerke mit seinem Ausgangswert in dessen Form, `findBlock` und `blocksOf` den Vermerk mit abwesendem Ausgangswert, `Text`, `Integer` oder `Bool` wie er, `findBlock`, `blocksOf` und `blocks` enden bei einem Vermerk mit einem anderen Ausgangswert mit `IllegalStateException`. Berechnungsstände sind je Mandant, Objekt, Attribut und Paket getrennt; die höhere Folge bleibt und der Konflikt hinterlässt keine teilweise Fortschreibung |
-   | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Eingaben, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Eingaben, solange er besteht), B ändert sich nicht |
+   | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk; `removeBlock` mit veralteter und mit passender `version` und für `(objectId, attributeId)` ohne Vermerk, neben einem zweiten Vermerk desselben Objekts; ein Vermerk mit zwei Beiträgen derselben Stelle mit verschiedener `revision`, einer `rejected`, und einem an einer Regel; ein offener Eintrag mit `contributions`; `blockKeysBySites` mit zwei Stellen, die beide derselbe Vermerk führt und eine davon ein zweiter an einem anderen Objekt, mit einer Relation zu anderem `targetId`, mit derselben Position mit und ohne `packageId`, mit einer Stelle allein mit `objectId`, mit dieser Kennung in `objectIds`, mit einer, die allein ein anderer Mandant führt, und mit leeren Listen; bei einem Speicher mit `PortableRecalculationBlocks` je ein Vermerk mit abwesendem Ausgangswert, `Text`, `Integer`, `Bool`, `Decimal`, `Date`, `DateTime`, `IntegerList`, leerer `IntegerList`, `TextList` und `DecimalList`, `putPortableBlock` mit passender `expectedVersion` über den Vermerk mit `IntegerList`. Berechnungsstand desselben Attributs in zwei Paketen und Mandanten; höhere Folge und Wiederholung; Aufruf für mehrere Attribute mit einer älteren Folge | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert; `removeBlock` mit veralteter Version und ohne Vermerk ist `false` ohne Wirkung, mit passender `true`, und danach fehlt allein der genannte Vermerk; jeder Beitrag kommt mit Stelle, `revision`, `causes` und `rejected` unverändert zurück, beide derselben Stelle nebeneinander; `blockKeysBySites` liefert jeden der beiden Schlüssel einmal, aufsteigend, mit `packageId` allein den Vermerk mit dem Beitrag der Regel, mit der Kennung in `objectIds` jeden Vermerk mit einer Stelle an diesem Objekt, für die übrigen Aufrufe nichts, und der offene Eintrag kommt mit `revision` und `contributions` unverändert zurück, und bei portablen Vermerken auch den mit einem Ausgangswert außerhalb von `TypedValue`; der portable Zugang liefert jeden dieser Vermerke mit seinem Ausgangswert in dessen Form, `findBlock` und `blocksOf` den Vermerk mit abwesendem Ausgangswert, `Text`, `Integer` oder `Bool` wie er, `findBlock`, `blocksOf` und `blocks` enden bei einem Vermerk mit einem anderen Ausgangswert mit `IllegalStateException`. Berechnungsstände sind je Mandant, Objekt, Attribut und Paket getrennt; die höhere Folge bleibt und der Konflikt hinterlässt keine teilweise Fortschreibung |
+   | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Beiträgen, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Beiträge, solange er besteht), B ändert sich nicht |
    | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, je einmal mit `TENANT(A)` und mit `INSTALLATION`; `work` hält den Thread fest, in dem es läuft | In beiden Geltungsräumen ist es der Thread, der `execute` gerufen hat |
    | `PERS-CT-28` | Abgebrochene Transaktion (Nr. 2 a)), `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; in einer zweiten Ausführung fängt `work` sie und ruft danach `get` von d1; in einer dritten Ausführung, im Aufbau von `relation-store`, nachdem eine eigene Transaktion Quelle und Ziel angelegt hat, legt es eine Relation r1 zwischen ihnen an und eine zweite mit derselben `relationId`, fängt die `StoreViolation` und kehrt normal zurück; in einer vierten, wieder über die Probetabellen, schreibt es d1, fängt einen Fehler der Datenhaltung, den das Mittel `ContractWriteFaults.failNextWrite` des Aufbaus (Fehlerinjektion nach SPEC-087 und SPEC-299 Nr. 2 d)) am folgenden Schreiben in der Datenhaltung auslöst, und kehrt normal zurück; in einer fünften, im Aufbau von `counter-store`, `RIGHTS` von A nie erhöht, ruft es `ADVANCE` ohne `expected` und danach `ADVANCE` mit `expected` 0, fängt das `TransactionFailed` mit `CONFLICT` und kehrt normal zurück; im Aufbau von `recalculation-store`, nachdem eine eigene Transaktion einen Auftrag j1 mit einer Änderung als Ursache, einen Auftrag j2 mit eigener Kennung und einer Aktivierung als Ursache, sonst gleich j1 (Objekt, Regelversion, `causeVersion`), angelegt und für ein Objekt o1 die Folge 4 eines Attributs geschrieben hat: in einer sechsten legt es einen Auftrag j3 mit eigener Ursache an, dann eine Kopie von j2 mit der Kennung von j1, deren Ursache schon belegt ist, sodass das Anlegen nichts schreibt und die Kennung vergleicht, fängt das `CONFLICT` und kehrt normal zurück; in einer siebten schreibt es mit `recordCompletedSequence` die Folge 1 für ein Objekt o2, dann die Folge 2 desselben Attributs für o1, fängt das `CONFLICT` und kehrt normal zurück; nach jeder Ausführung in einer neuen Transaktion `get` von d1, `find` von r1, `READ` auf `RIGHTS` von A, `find` von j3 bzw. `completedSequences` von o2 | Jede der sieben Ausführungen endet mit einer Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; in der zweiten wirft schon das `get` nach der Verletzung; d1, r1 und j3 sind nicht festgeschrieben, `RIGHTS` von A steht auf 0, o2 hat keine Folge |
    | `PERS-CT-29` | `StandCauseStore` (`portId` `stand-cause-store`) mit `ObjectStore` und `RelationStore`: `confirm` nach `lockForConfirm` ersetzt allein `unknown`, ein bekannter Eintrag W bleibt, `confirmedFrom` gesetzt, `confirmers` nennt genau V und F, ein Träger gleicher Kennung im anderen Mandanten unverändert; ein offener `unite` hält `lockForConfirm` auf, ein `unite` wartet auf die offene Sperre; `confirm` mit veraltetem `expected` ist `CONFLICT` ohne Schreiben (rote Mutationen: Sperre geteilt, `confirm` ohne Vergleich, W entfernt); Anlegen mit Positionen und vollständiger Urheberzuordnung, `update` mit einer genannten Position gleichen Werts und einem ungenannten Nachbarattribut, eine genannte Position mit neuem Wert und eine entfernte Position mit `null`, zwei zulässige Kodierungen eines numerisch gleichen Dezimallistenwerts in beiden Vergleichen des Update-Vertrags, ein leerer Listenwert, ein fehlender Wert und ein `UndeterminedValue`, Relation anlegen und entfernen, `unite` ohne Version, Eintrag mit `unknown`, zwei Transaktionen auf demselben Träger, Lesen nach dem Wert in derselben Transaktion; erstes `unite`, erstes `update`, erste Relation und erstes Lesen ohne Träger an einem Objekt der Einrichtung (Attribut im Einrichtungsstand und außerhalb; das Objekt legen die Mittel des Aufrufers ohne Träger an, SPEC-299 Nr. 2 d), danach `recordSetup`), an einem gekennzeichneten Objekt ohne Einrichtungsstand (Träger der Einrichtung über die Mittel des Aufrufers), an einem später angelegten Objekt mit einem Attribut außerhalb des Einrichtungsstands und an einer Identität; `recordSetup` zweimal; Löschen des Objekts; zwei Mandanten mit denselben Kennungen; Abbruch; `insert` und `update` je mit einem fehlenden und einem zusätzlichen Eintrag der Urheberzuordnung, `update` mit widersprüchlichen gültigen Angaben an einer genannten Position, einschließlich der Unterscheidung fehlender Wert, leerer Listenwert und `UndeterminedValue`, vollständiger gültiger Schreibmengen-/Urheberzuordnung und widersprüchlichem vollständigem Nachzustand, veralteter erwarteter Version, vorhandene Geltungsraumfälle mit Beobachtung der Standmengen; `Link` und `Offers`: `unite`, Lesen und Lesen ohne Träger, an einer Identität der Einrichtung und einer später angelegten, in einem Mandanten mit und ohne Einrichtung, in zwei Mandanten mit derselben Kennung der Identität bzw. derselben `relationTypeId`; `Protection`: `unite`, Lesen, Lesen ohne Träger, zwei Mandanten mit demselben Mitglied | Jede Menge enthält jede vereinigte, nichts wird ersetzt, `unknown` bleibt; das Lesen enthält jeden Eintrag vor dem Wert; `insert` legt `$id` und jede Position mit den `causes` der Anlage an; beim `update` vereinigt der Schreiber die Urheber jeder genannten Position und erhält die ungenannten Eigenschaften und ihre Urhebermengen; beide Vergleiche akzeptieren die zulässigen numerisch gleichen Kodierungen und unterscheiden fehlenden Wert, leeren Listenwert sowie `UndeterminedValue`; die neue Version, ihre Historie und die Fortschreibung bilden einen gemeinsamen Commit; ein angelegter Träger beginnt mit der Ersatzmenge nach SPEC-402 Nr. 7 h) (`unknown` am Objekt der Einrichtung, `OPERATION` außerhalb des Einrichtungsstands, `unknown` am gekennzeichneten Objekt ohne Einrichtungsstand, am später angelegten Objekt die Menge seiner Anlage), das Lesen ohne Träger liefert sie ebenso; der zweite `recordSetup` ändert nichts; die Träger des Objekts entfallen mit ihm; Mandanten getrennt; nach Abbruch nichts vereinigt; bei fehlender oder zusätzlicher Urheberangabe oder Widerspruch an einer genannten Position Programmfehler vor jedem Zugriff; bei widersprüchlichem vollständigem Nachzustand und passender erwarteter Version Programmfehler vor jedem Schreiben; bei abweichender erwarteter Version `false`, die geltenden Geltungsraumfälle bleiben erfüllt, Bestand und Urhebermengen bei jedem Fehler oder Konflikt unverändert; `Link` ohne Träger liefert die Menge von `$id` der Identität, `Offers` ohne Träger `OPERATION`, beide Mandanten getrennt; `Protection` ohne Träger `OPERATION`, Mandanten getrennt; rot unter „Anlegen ohne Ersatzmenge“, „`Offers` ohne Träger `unknown`“, „`insert` mit Ersatzmenge“ und „`OPERATION` ohne Einrichtungsstand“ |
@@ -4376,7 +4380,8 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
 - d) Das Löschen personenbezogener Daten ist das Löschen des Objekts nach dieser Regel; es entfernt das Objekt
   einschließlich seiner Versionshistorie und die Angaben nach e) in seinen Aufträgen jedes Zustands und gibt die
   Tresoreinträge frei, die seine Versionen referenzieren (SPEC-240 Nr. 1); Zeilen der Outbox ändert es nicht; kein
-  Ereignis trägt Werte (SPEC-465 Nr. 3). Es entfernt seine Vermerke der Neuberechnung (SPEC-386 Nr. 9 a)) und die
+  Ereignis trägt Werte (SPEC-465 Nr. 3). In Vermerken anderer Objekte ersetzt es die Beiträge an ihm nach SPEC-386
+  Nr. 9 a) (1). Es entfernt seine eigenen Vermerke der Neuberechnung (SPEC-386 Nr. 9 a)) und die
   Digests der `commandId` mit seinen Werten (SPEC-443 Nr. 7), und ein Payload-Scanner mit synthetischen Personendaten
   findet danach keinen Treffer in Objektspeicher, Versionshistorie, Outbox, Aufträgen und Tresor; Audit-Ereignisse
   tragen nur Kennungen (SPEC-123, [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)).
@@ -5405,7 +5410,7 @@ Policy.
    | `RESTRICTION` | Entstehen und Bestätigen ruhender Beziehungen | die des Übergangs bzw. Bestätigende | Aufträge | `CAU-E2E-15` |
    | `PROCESS` | Befehle eines Prozesses samt Beenden und Lösen, `EMIT_EVENT`, Activity | SPEC-386 Nr. 8 c) | Instanz, `origin`, `requester`, Outbox, Aufträge | `CAU-E2E-16` |
    | `PROCESS_ABORT` | Abbruch von Instanzen | aktivierender Principal und Unterzeichnende | Audit; kein Auftrag, kein Ereignis | `CAU-E2E-17` |
-   | `CONFIRMATION` | Bestätigen unbestimmter Werte (SPEC-403) | Bestätigende und die des Vermerks in `causes` und `rewrittenBy` | Outbox, Aufträge | `CAU-E2E-18` |
+   | `CONFIRMATION` | Bestätigen unbestimmter Werte (SPEC-403) | Bestätigende und die der Beiträge des Vermerks | Outbox, Aufträge | `CAU-E2E-18` |
    | `CAUSES_CONFIRMATION` | Bestätigen von Ständen mit unbekannten Urhebern (SPEC-994) | Vorlegende und Freigebende | Träger der Stände; kein Auftrag, kein Ereignis | `CAU-E2E-22` |
    | `ACTIVATION` | Aktivierung eines Regelpakets oder Modells samt Meldung von Funktionstrennungskonflikten | aktivierender Principal und Unterzeichnende, bei einem Regelpaket mit `onlyBy` (Nr. 9) | Aktivierungsauftrag, Konfliktmeldung, Outbox | `CAU-E2E-19` |
    | `TENANT` | Mandantenverwaltung und Löschlauf | Verwaltungsprincipal | Audit; kein Auftrag, kein Ereignis | `CAU-E2E-20` |
@@ -5519,7 +5524,7 @@ Policy.
    Provisionierungs- und Neuberechnungsaufträgen (SPEC-119, SPEC-004), am Lauf einer Quelle, der Bestandsaufnahme und
    der Pseudonymisierung (SPEC-359, SPEC-363, SPEC-241), an `AccountAdoption` und Ausnehmung (SPEC-364), an Instanz,
    erwartetem Ereignis (SPEC-462 Nr. 6 c)), Abbruch, offenem Urheber, Vermerk und Aktivierungsauftrag (SPEC-124,
-   SPEC-005, SPEC-386, am Vermerk auch `rewrittenBy` je Eingabe,
+   SPEC-005, SPEC-386, am Vermerk und am offenen Eintrag eines berechneten Attributs je Beitrag,
    [LH-FA-03.a](#lh-fa-03a--recalculation)), in der Versionsherkunft (SPEC-441 Nr. 4 f)), je Stand in
    `StandCauseStore` (SPEC-441 Nr. 4 g)), je Regelresultat der Instanz (SPEC-124), `requestedBy`,
    `approvedBy` der Rückführung (SPEC-239) sowie `causes` des wirksamen Stands einer Zielkonfiguration und ihrer
@@ -5576,8 +5581,7 @@ Policy.
        Transaktion nach d). Sie gilt auch für die Bestätigung eines gleichen Ergebnisses und das Setzen von
        `UndeterminedValue` bzw. das Ende des Vermerks nach SPEC-004 j)/l) und SPEC-386 Nr. 9 a). Die Mengen der
        Eingangsstände gehen allein in die Urhebermenge dieses Attributs ein, nicht in die Prüfung der Berechnung
-       (SPEC-386 Nr. 8 b)) und nicht in die Ursachen ihres Ereignisses (SPEC-386 Nr. 8 d)). Ob eine berechnete Eingabe
-       eines Vermerks neu geschrieben ist, liest SPEC-386 Nr. 9 a) aus der Urhebermenge ihrer Position.
+       (SPEC-386 Nr. 8 b)) und nicht in die Ursachen ihres Ereignisses (SPEC-386 Nr. 8 d)).
      - (3) Befehl eines Prozesses, auch einer Activity über `ProcessCommands`: die Urheber der Wirkung nach e). Sie
        sind auch die `causes` der Versionsherkunft (SPEC-441 Nr. 4 f) (3)).
    - d) **Lesen:** Eine Lesung nimmt die Menge eines Stands aus seinem Träger im neuesten Stand, gleich welche Version
@@ -5765,11 +5769,10 @@ Policy.
    die Rolle oder Relation, und allein der neue Bedarf hält den Befehl auf. Eine Berechnung prüft gegen jede Identität
    des Mandanten (SPEC-386 Nr. 3, SPEC-404 Nr. 4): Wirkt der neue Wert gegenüber dem bisherigen für keine zu Gunsten,
    schreibt sie ihn zurück. Sonst, auch bei überschrittener Grenze, macht sie ihn unbestimmt (SPEC-386 Nr. 9 a)); sein
-   Vermerk führt mindestens alle Eingaben, die die Berechnung liest. Bestätigt wird er, nachdem zwei Personen die Stände
-   nach SPEC-994 bestätigt haben (SPEC-403 Nr. 4). Er endet auch wie jeder Vermerk (SPEC-386 Nr. 9 a) (2)): Sind alle
-   Eingaben neu geschrieben und besteht die Berechnung oder ergibt sie `baseline`, entfällt `unknown` mit seinen
-   `causes`. Die Urhebermenge des Attributs behält `unknown` (Nr. 7 b)). Für Stände, Regelresultate und die Einrichtung
-   gilt Nr. 7 h) bis j).
+   Vermerk führt ihre Beiträge, `unknown` an der Stelle, deren Änderung es trägt. Bestätigt wird er, nachdem zwei
+   Personen die Stände nach SPEC-994 bestätigt haben (SPEC-403 Nr. 4). Er endet auch wie jeder Vermerk (SPEC-386 Nr. 9
+   a) (2)); mit dem abgelösten Beitrag entfällt dessen `unknown`. Die Urhebermenge des Attributs behält `unknown` (Nr. 7
+   b)). Für Stände, Regelresultate und die Einrichtung gilt Nr. 7 h) bis j).
 9. **Gebundene und geprüfte Urheber** ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)): Ein Eintrag in
    `actors` trägt wahlweise `onlyBy { kind: OWN_ASSIGNMENT, requestId } | { kind: ACTIVATION, packageId, version } |
    { kind: TARGET_CHANGE, changeId }` und wahlweise `checked`.
@@ -6710,10 +6713,10 @@ jeder.
    - a) **Erzeuger und Träger:** abschließend nach SPEC-402 Nr. 2.
    - b) Ein Recalculation-Auftrag: die Ursachen der auslösenden Änderung, beim Zusammenfassen gleicher Aufträge
      vereinigt. Eine Berechnung prüft mit der Vereinigung der Ursachen ihres Auftrags, der offenen Einträge aller
-     Eingaben, die sie liest, und der Urheber eines Vermerks in `causes` und `rewrittenBy` nach Nr. 9. So zählt auch
-     eine festgeschriebene Änderung, deren Ereignis noch nicht verarbeitet ist.
-     Das Zurückschreiben vereinigt außerdem die Urhebermenge jedes zurückgeschriebenen Attributs nach SPEC-402 Nr. 7
-     c) (2); diese Mengen gehen nicht in die Prüfung ein.
+     Eingaben, die sie liest, und der Urheber jedes Beitrags in den Vermerken ihrer Attribute, ohne die, deren Beitrag
+     nach Nr. 9 a) (1) abgelöst und entfernt ist: Ihre Änderung geht nicht mehr ein. So zählt auch eine festgeschriebene
+     Änderung, deren Ereignis noch nicht verarbeitet ist. Das Zurückschreiben vereinigt außerdem die Urhebermenge jedes
+     zurückgeschriebenen Attributs nach SPEC-402 Nr. 7 c) (2); diese Mengen gehen nicht in die Prüfung ein.
    - c) Eine Prozessinstanz: die Vereinigung der Ursachen des auslösenden und jedes weiteren konsumierten Ereignisses
      (`WAIT_FOR_EVENT`). Für den fälligen Befehl nach SPEC-401 zählt zusätzlich die belegte relevante Fremdherkunft
      des tatsächlich gewählten Kandidaten. Dazu gehört auch der fremde Ursprung eines Feldwerts oder einer
@@ -6721,28 +6724,33 @@ jeder.
      Urheber jeder Wirkung sind diese `causes`, vereinigt mit den Urhebermengen der Stände, die der Schritt liest
      (SPEC-402 Nr. 7 e)); bei der Kandidatenwahl gilt für beide Kandidaten dieselbe Menge je Stand (SPEC-402 Nr. 7
      d)).
-   - d) Ein Ereignis aus Zurückschreiben, die offenen Einträge und die Folgeaufträge daraus tragen die Ursachen des
-     Auftrags, vereinigt mit denen der offenen Einträge aller Eingaben, die die Berechnung las, und mit `rewrittenBy`
-     jedes Vermerks, der mit ihr endet (Nr. 9 a)), bei jeder Policy. Nicht dazu gehören die Urhebermengen der
-     Eingangsstände und die `causes` bestehender Vermerke. Ereignisse aus Befehlen eines Prozesses und `EMIT_EVENT`
-     tragen die Urheber ihrer Wirkung nach c) (SPEC-402 Nr. 7 e)), bei der Kandidatenwahl die des ausgeführten Befehls.
+   - d) Ein Ereignis aus Zurückschreiben, die Folgeaufträge daraus und die Versionsherkunft tragen, bei jeder Policy, je
+     geändertem Attribut die Urheber seiner Beiträge nach Nr. 9 a) (1); entsteht oder endet sein Vermerk mit der
+     Berechnung, sind es alle Beiträge des Vermerks. Das Ereignis vereinigt sie über die Attribute, die es als geändert
+     nennt; ein Attribut, das gleich bleibt, trägt nichts bei, denn an dem Bewirkten hat seine Eingabe keinen Anteil
+     ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)). Der offene Eintrag zu einem geänderten Attribut trägt
+     allein dessen Urheber. Nicht dazu gehören die Urhebermengen der Eingangsstände, entfernte Beiträge und die Beiträge
+     fortbestehender Vermerke. Ereignisse aus Befehlen eines Prozesses und `EMIT_EVENT` tragen die Urheber ihrer Wirkung
+     nach c) (SPEC-402 Nr. 7 e)), bei der Kandidatenwahl die des ausgeführten Befehls.
    - e) **Offene Urheber:** Jede Mutationstransaktion hält je geänderter Eingabe eines berechneten Attributs, direkt
      oder transitiv laut `dependencyGraph` der aktiven Stände, auch einer Relation, fest:
 
      ```text
      OpenInputCause { tenantId, changeId, objectId, attributeId?, relationTypeId?, targetId?, causeId, causeVersion,
-                      eventId?, causes, jobs[]? }
+                      eventId?, causes, revision, contributions[]?, jobs[]? }
      ```
 
      `changeId` ist die Kennung der Änderung, aus der die Aufträge entstehen; sie hat genau eine Ursache (`causeId`,
      `causeVersion`, [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1) und höchstens ein Ereignis (`eventId`, ohne eines
      bei ruhenden Relationen). Beim Anlegen eines Objekts mit einem berechneten Attribut entsteht außerdem ein Eintrag
-     ohne `attributeId` und Relation. `jobs` setzt die Transaktion, die die Aufträge anlegt (Anwendungsfall der
-     Mutation, Calculation-Consumer bzw. Nachholen nach [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 5), allein solange
-     es fehlt, mit den Kennungen aller Aufträge der Änderung, auch zusammengefasster; eine zweite Zustellung ändert
-     nichts. Die Transaktion, die einen Auftrag abschließt oder verwirft (SPEC-004 l)), entfernt ihn aus jedem
-     Eintrag. Mit leerer Liste, auch wenn aus der Änderung kein Auftrag entsteht, entfällt der Eintrag; ein Auftrag in
-     `QUARANTINED` bleibt in der Liste.
+     ohne `attributeId` und Relation. `revision` ist der Stand des Rechtezählers (Nr. 6) in der Transaktion der
+     Änderung. `contributions` steht allein am Eintrag eines berechneten Attributs und nennt die Beiträge nach d) mit
+     Stelle, `revision` und Urhebern (Nr. 9 a)); jeder andere Eintrag ist selbst der eine Beitrag seiner Eingabe. `jobs`
+     setzt die Transaktion, die die Aufträge anlegt (Anwendungsfall der Mutation, Calculation-Consumer bzw. Nachholen
+     nach [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 5), allein solange es fehlt, mit den Kennungen aller Aufträge der
+     Änderung, auch zusammengefasster; eine zweite Zustellung ändert nichts. Die Transaktion, die einen Auftrag
+     abschließt oder verwirft (SPEC-004 l)), entfernt ihn aus jedem Eintrag. Mit leerer Liste, auch wenn aus der
+     Änderung kein Auftrag entsteht, entfällt der Eintrag; ein Auftrag in `QUARANTINED` bleibt in der Liste.
 9. **Abgewiesene Verarbeitung:**
    - a) **Berechnetes Attribut**, ohne abweisbaren Befehl: Nach einem zeitgesteuerten Übergang, nach gleichzeitigen oder
      noch nicht verarbeiteten Änderungen oder nach einer Aktivierung kann erst die Berechnung zu Gunsten wirken (Nr. 4
@@ -6752,71 +6760,94 @@ jeder.
 
      ```text
      RecalculationBlock {
-       tenantId, objectId, attributeId, baseline, baselineErased, inputs[] { objectId, attributeId?, relationTypeId?, targetId?,
-       rewritten, rewrittenBy?: CauseSet }, causes, jobs[] { jobId, causes }, since, version
+       blockId, tenantId, objectId, attributeId, baseline, baselineErased,
+       contributions[] { site: ContributionSite, revision, causes: CauseSet, rejected }, since, version
      }
+     ContributionSite { objectId, attributeId?, relationTypeId?, targetId?, packageId? }
      ```
 
      `baseline` ist der letzte bestimmte `ObjectValue` (SPEC-001). Entfällt sie nach dem Löschen eines Objekts, dessen
      Attribut in sie einging, trägt der Vermerk zusätzlich `baselineErased`, und als Wert vorher gilt
      `UndeterminedValue` (SPEC-998 Nr. 4 d) und Nr. 5 a)); ohne `baselineErased` heißt eine fehlende `baseline` „vorher
-     kein Wert“. `inputs` sind die Eingaben der offenen Einträge, die die Berechnung las, und die Änderungen ihrer
-     Auftragsursachen, `causes` deren Urheber, `jobs` die Aufträge, die zum Vermerk beitrugen, je mit den
-     `causes`, die der Auftrag dabei trug. `rewrittenBy` sind die Urheber, die eine Eingabe neu geschrieben haben; es
-     steht genau dann, wenn `rewritten` wahr ist, und trägt nie `unknown`. Eine gespeicherte Eingabe, bei der das nicht
-     zutrifft, gilt als nicht neu geschrieben. Das Setzen von `UndeterminedValue` und das Ende des Vermerks schreiben
-     das Attribut nach SPEC-402 Nr. 7 c) (2) und SPEC-441 Nr. 4 g) (2), auch bei gleicher Form ohne neue Version; aus
-     seiner Urhebermenge entfernen weder `causes` noch das Ende des Vermerks etwas, auch nicht `unknown`. Die Wirkung
-     gehört in den jeweils geschuldeten Commit nach SPEC-004 j)/l) bzw. SPEC-403 Nr. 4.
-     - (1) Neu geschrieben ist eine Eingabe allein durch eine festgeschriebene Änderung auf einen anderen Wert bzw.
-       durch Anlegen oder Entfernen der Relation von derselben Quelle zum selben Ziel, wenn keiner der Handelnden
-       dieselbe Person wie ein Urheber in `causes` ist (SPEC-348 Nr. 5). Handelnde sind die Urheber in den `causes` der
-       Änderung (SPEC-402 Nr. 7 c)), bei einer berechneten Eingabe die der Urhebermenge ihrer Position. Tragen sie
-       `unknown`, ist die Eingabe nicht neu geschrieben; `unknown` in den `causes` des Vermerks steht dem Neuschreiben
-       nicht entgegen. Dieselbe Transaktion setzt `rewritten` und in `rewrittenBy` die `causes` der Änderung, beim
-       Zurückschreiben die nach Nr. 8 d). Eine spätere solche Änderung ersetzt `rewrittenBy`; bei einer berechneten
-       Eingabe kommen ihre Urheber zu den bisherigen hinzu, weil deren Werte weiter eingehen können. Schreiben desselben
-       Werts ändert nichts und zählt nicht. Ändert danach jemand aus `causes` die Eingabe oder trägt ihre Änderung
-       `unknown`, ist `rewritten` wieder falsch. Das Löschen des Objekts einer Eingabe ist eine Änderung jedes seiner
-       Attribute und das Entfernen seiner Relationen. Das alles gilt für jeden Vermerk des Mandanten, der die Eingabe
-       führt, auch wenn sie nicht mehr auf dem Weg der Berechnung liegt (`blockKeysByInput`, SPEC-441 Nr. 6 e)).
-     - (2) Der Vermerk endet mit einer Berechnung, die `baseline` ergibt, oder wenn `inputs` nicht leer ist, jede
-       Eingabe `rewritten` ist und die Berechnung gegen `baseline` mit den Ursachen ihres Auftrags, den offenen Urhebern
-       und denen in `rewrittenBy` jeder Eingabe, ohne die bisherigen `causes`, besteht. Sonst schreibt keine Berechnung
-       den Wert, auch nicht nach einer unbeteiligten Änderung anderer Eingaben; ein erneuter Vorteil oder eine
-       überschrittene Grenze aus einem Auftrag, der zum Vermerk noch nicht beitrug, ergänzt den Vermerk und vereinigt
-       die `causes` dieses Auftrags, auch `unknown`, in die Urhebermenge der Position, gleich ob der Vermerk `unknown`
-       schon trägt. Die bisherigen `causes` des Vermerks vereinigt er nicht erneut. Trägt ein Auftrag, der schon
-       beitrug, inzwischen weitere Urheber, etwa nach dem Zusammenfassen oder einer Wiederaufnahme, ergänzt er den
-       Vermerk, seinen Eintrag in `jobs` und die Urhebermenge der Position allein um diese. Ohne die bisherigen `causes`
-       prüft allein die Prüfung, die diesen Vermerk beenden soll; die Prüfung jedes anderen Werts derselben Berechnung
-       nimmt die Urheber in `causes` und `rewrittenBy` jedes bestehenden Vermerks hinzu (Nr. 8 b)).
-       **Eingaben und Urheber beim Ergänzen:** Eine Eingabe, die der Vermerk noch nicht führt, kommt hinzu, auch wenn er
-       das Ergebnis allein zurückhält. Sie ist `rewritten`, wenn die Urheber ihrer offenen Einträge, bei einer
-       berechneten Eingabe auch die der Urhebermenge ihrer Position, weder `unknown` noch dieselbe Person wie ein
-       Urheber in `causes` enthalten; `rewrittenBy` sind dann die Urheber dieser Einträge. An einer schon geführten
-       Eingabe ändert das Ergänzen `rewritten` nicht. In `causes` kommen bei einem Vorteil oder einer überschrittenen
-       Grenze die Urheber der Berechnung, ausgenommen Personen in `rewrittenBy`. Sind danach alle Eingaben `rewritten`
-       und wirkt die Berechnung zu Gunsten, kommen auch die Urheber in `rewrittenBy` in `causes`, und keine Eingabe ist
-       mehr `rewritten`; bei einer überschrittenen Grenze bleiben sie in `rewrittenBy`. Ein allein zurückgehaltenes
-       Ergebnis ändert weder `causes` noch `jobs` noch eine Urhebermenge.
-     - (3) Der Auftrag ist bei `OWN_ADVANTAGE_REJECTED` und bei einem bestehenden Vermerk `COMPLETED`, jeweils mit
-       Audit (`REJECTED`); bei `POLICY_LIMIT_EXCEEDED` wird er nach SPEC-382 Nr. 7 wiederholt; solange der
-       Vermerk besteht, schreibt eine Wiederholung desselben Auftrags mit unveränderten `causes`, gleich mit
-       welchem dieser Ergebnisse, weder Vermerk noch Urhebermenge erneut; SPEC-998 Nr. 4 d) bleibt unberührt; bei
-       `POLICY_UNAVAILABLE` schreibt er nichts und wird wiederholt.
-     - (4) **Vermerk des Verwerfens** (SPEC-004 l)): Er entsteht ohne Eingaben (`inputs` leer), mit `baseline` gleich
-       dem letzten bestimmten Wert und den `causes` des verworfenen Auftrags. Abweichend von (2) und (3) endet er mit
-       der nächsten Berechnung des Attributs, die zurückgeschrieben wird: Die Prüfung der Berechnung auf Vorteile (Nr. 4
-       mit den Urhebern nach Nr. 8 b), SPEC-404) gilt für sie wie sonst, und wirkt sie zu Gunsten, entsteht stattdessen
-       ein Vermerk nach (1) bis (3). Er endet auch mit dem Bestätigen (SPEC-403).
+     kein Wert“. `blockId` vergibt das Anlegen.
+     **Grundsatz:** Jede Änderung, die seit `baseline` in das Attribut eingeht, steht mit ihren Urhebern als Beitrag am
+     Vermerk, bis eine jüngere Änderung derselben Stelle sie ablöst. Die Prüfung, die den Vermerk beendet, das
+     Bestätigen (SPEC-403) und die Folgen (Nr. 8 d)) verwenden genau diese Beiträge. Das gilt gleich, ob die Berechnung
+     schrieb, abgewiesen wurde, über der Grenze lag oder zurückgehalten wurde und ob ihr Auftrag verworfen ist. So hängt
+     das Ergebnis nicht davon ab, wann verarbeitet wird ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)).
+     Das Setzen von `UndeterminedValue`, ein Beitrag, den eine Berechnung dem Vermerk neu hinzufügt, und das Ende des
+     Vermerks schreiben das Attribut nach SPEC-402 Nr. 7 c) (2) und SPEC-441 Nr. 4 g) (2), auch bei gleicher Form ohne
+     neue Version; aus seiner Urhebermenge entfernt weder ein abgelöster Beitrag noch das Ende des Vermerks etwas, auch
+     nicht `unknown`. Die Wirkung gehört in den jeweils geschuldeten Commit nach SPEC-004 j)/l) bzw. SPEC-403 Nr. 4.
+     - (1) **Beiträge.** Eine Stelle ist ein nicht berechnetes Attribut (`objectId`, `attributeId`), das Bestehen eines
+       Objekts (allein `objectId`), eine Relation von einer Quelle zu einem Ziel (`objectId` der Quelle,
+       `relationTypeId`, `targetId`) oder die Regel eines berechneten Attributs (`objectId`, `attributeId`,
+       `packageId`). Beiträge einer Berechnung zu einem Attribut sind:
+       - die offenen Einträge der Eingaben, die sein Ausdruck liest: je Eintrag dessen `contributions`, sonst seine
+         Eingabe mit `revision` und `causes`; der Eintrag ohne `attributeId` und Relation (Anlage) steht für jedes nicht
+         berechnete Attribut des Objekts, das der Ausdruck liest, auch ein nicht gesetztes, und für das Bestehen, wenn
+         er `$id` liest;
+       - die Beiträge jedes berechneten Attributs, das derselbe Auftrag ändert und der Ausdruck liest;
+       - bei einem Auftrag aus einer Aktivierung, die seine Regel neu einführt oder ändert, die Regel mit der `sequence`
+         des Stands als `revision` und den Urhebern der Aktivierung.
+
+       Urheber eines Auftrags, die in keinem offenen Eintrag stehen, der ihn nennt, kommen zu jedem dieser Beiträge; bei
+       der Aufgabe eines Vermerks (unten), die kein Eintrag nennt, sind das allein die Wiederaufnehmenden (`resumedBy`,
+       SPEC-004 f)), und sie kommen zu jedem Beitrag des Vermerks. Hat ein Attribut, das sich ändert oder einen Vermerk
+       erhält, sonst keinen Beitrag, stehen die Urheber des Auftrags an der Stelle seiner Regel. Nach dem Bestätigen
+       eines Werts trägt sein Eintrag die Beiträge des Vermerks, jeden zusätzlich mit den Bestätigenden.
+       **Führen:** Die Berechnung, die einen Vermerk anlegt oder vorfindet und nicht beendet, trägt ihre Beiträge zu dem
+       Attribut ein, auch wenn sie das Ergebnis allein zurückhält oder nach dem Vorrang (SPEC-004 j)) auslässt. Außerdem
+       trägt jede Transaktion, die eine geführte Stelle ändert, ihren Beitrag in jeden Vermerk des Mandanten ein, der
+       sie führt (`blockKeysBySites`, SPEC-441 Nr. 6 e)), auch wenn die Stelle nicht mehr auf dem Weg der Berechnung
+       liegt; eine Regel ändert dabei die Berechnung, die ihren neuen Stand an diesem Objekt erstmals rechnet. Eine
+       Änderung ist bei einem Attribut ein anderer Wert, bei einer Relation das Anlegen oder Entfernen und das Anlegen,
+       Erneuern, Bestätigen oder Entfernen ihres Ruheeintrags (SPEC-340); Schreiben desselben Werts ist keine. Das
+       Löschen eines Objekts trägt in jeden Vermerk, der eine Stelle an ihm führt, die Relationen ein, die es entfernt:
+       Allein über sie wirkt es fort. Eine Änderung außerhalb des Wegs an einer Stelle, die kein Vermerk führt, ist kein
+       Beitrag; sie geht erst mit der Änderung ein, die den Weg herstellt, und deren Urheber zählen.
+       **Ablösen:** Unter den Beiträgen einer Berechnung und eines Vermerks gilt: Bei gleicher Stelle und `revision`
+       werden die Urheber vereinigt, und `rejected` bleibt. Ein Beitrag mit höherer `revision` löst die mit niedrigerer
+       ab, gleich wer ihn bewirkt hat und in welcher Folge sie eintreffen; er beginnt mit `rejected` falsch. Abgelöst
+       ist auch jeder Beitrag an einem Objekt, das nicht mehr besteht. Abgelöste Beiträge entfernt allein eine
+       Berechnung des Attributs, und erst, wenn jedes andere berechnete Attribut aktuell ist, das es über seine Eingaben
+       liest, auch mittelbar, und das nicht derselbe Auftrag rechnet: Bis dahin kann der frühere Wert noch in einem
+       solchen Zwischenwert stehen. Aktuell ist es, wenn kein Auftrag in `PENDING`, `IN_PROGRESS` oder `QUARANTINED` es
+       rechnet, die Aufgaben eines Vermerks (unten) ausgenommen, und kein offener Eintrag ohne `jobs` eine Eingabe
+       nennt, die seine Regel laut `dependencyGraph` liest. Bis dahin zählen abgelöste Beiträge weiter mit.
+       **Auftrag:** Jede Transaktion, die außerhalb einer Berechnung des Attributs einen Beitrag einträgt oder ein
+       Objekt löscht, an dem der Vermerk eine Stelle führt, und jede Berechnung, die den Vermerk ändert und an ihm einen
+       abgelösten Beitrag lässt, erhöht die `version` des Vermerks und legt im selben Commit eine Aufgabe für sein
+       Attribut an, mit `causeId` = `blockId`, `causeVersion` = neuer `version` und den Urhebern der Beiträge als
+       `causes` ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1).
+     - (2) **Ende.** Der Vermerk endet mit einer Berechnung, die `baseline` ergibt, oder wenn kein Beitrag `rejected`
+       ist und die Berechnung gegen `baseline` mit den Urhebern nach Nr. 8 b) besteht. Ist ein Beitrag `rejected`, hält
+       die Berechnung ihr Ergebnis zurück und schreibt den Wert nicht, auch nicht nach einer unbeteiligten Änderung
+       anderer Stellen. Für die Prüfung der übrigen Werte derselben Berechnung gilt das Attribut dann als
+       `UndeterminedValue`. Wirkt die Berechnung zu Gunsten, sind danach alle Beiträge des Vermerks `rejected`: Jede
+       dieser Stellen ist neu zu schreiben. Eine überschrittene Grenze setzt `rejected` nicht, denn sie stellt keinen
+       Vorteil fest; besteht die Wiederholung, endet der Vermerk. Ebenso wenig setzt es eine Prüfung, solange ein
+       abgelöster Beitrag noch am Vermerk steht; darüber entscheidet die Berechnung, die ihn entfernt. `unknown` in
+       einem Beitrag prüft gegen jede Identität (SPEC-402 Nr. 8) und entfällt mit dem Beitrag, wenn dieser abgelöst
+       wird. Eine Berechnung, die keinen Beitrag neu einträgt, um Urheber ergänzt, ablöst oder auf `rejected` setzt,
+       schreibt weder den Vermerk noch die Urhebermenge.
+     - (3) Der Auftrag ist bei `OWN_ADVANTAGE_REJECTED` und bei einem zurückgehaltenen Ergebnis `COMPLETED`, jeweils mit
+       Audit (`REJECTED`); bei `POLICY_LIMIT_EXCEEDED` wird er nach SPEC-382 Nr. 7 wiederholt; SPEC-998 Nr. 4 d) bleibt
+       unberührt; bei `POLICY_UNAVAILABLE` schreibt er nichts und wird wiederholt. Allein die Aufgabe des Vermerks nach
+       (1) wartet auf die Zwischenwerte: Steht nach ihrer Berechnung noch ein abgelöster Beitrag am Vermerk und ist
+       dessen `version` ihre `causeVersion`, geht sie nach `PENDING`, ohne dass `attempts` steigt, mit dem Backoff wie
+       nach `POLICY_LIMIT_EXCEEDED`; ist die `version` höher, wartet an ihrer Stelle die jüngere Aufgabe.
+     - (4) **Vermerk des Verwerfens** (SPEC-004 l)): Er entsteht mit `baseline` gleich dem letzten bestimmten Wert und
+       den Beiträgen des verworfenen Auftrags nach (1), keiner davon `rejected`; er endet deshalb nach (2) mit der
+       nächsten Berechnung, die besteht. Besteht schon ein Vermerk, bleiben seine `baseline` und seine Beiträge, und die
+       des verworfenen Auftrags kommen nach (1) hinzu. Beide enden auch mit dem Bestätigen (SPEC-403).
    - b) **Prozessschritt:** Wirkt ein Befehl zu Gunsten, hat er keine Wirkung, die Instanz geht ohne Wiederholung nach
      `FAILED`, und spätere Schritte laufen nicht; bei `POLICY_LIMIT_EXCEEDED` und `POLICY_UNAVAILABLE` wird der Schritt
      nach SPEC-382 Nr. 7 wiederholt. Eine Einschränkung, die ein späterer Schritt gesetzt hätte, unterbleibt.
-   - c) Eine Rücksetzung von Hand gibt es nicht. Der Rückweg führt über die Eingaben nach a) und über das Bestätigen
-     (SPEC-403), auch bei einem Vermerk ohne Eingabe, nach einem Verwerfen auch über die nächste Berechnung
-     (a) (4)). Bis dahin fehlen auch Unbeteiligten die Rechte, die an dem
-     Attribut hängen, und aus ihm entsteht weder ein Konto noch eine Zuordnung.
+   - c) Eine Rücksetzung von Hand gibt es nicht. Der Rückweg führt über das Neuschreiben der Stellen nach a) (2), auch
+     ohne eingebundene Identitätsverwaltung und bei einer berechneten Eingabe über deren nicht berechnete Eingaben, und
+     über das Bestätigen (SPEC-403). Das Bestehen eines Objekts löst allein sein Löschen ab. Bis dahin fehlen auch
+     Unbeteiligten die Rechte, die an dem Attribut hängen, und aus ihm entsteht weder ein Konto noch eine Zuordnung.
 
 ### SPEC-387 — Berechtigungsabfragen
 Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen),
@@ -7557,7 +7588,7 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
 5. **Datenschutz:** Entscheidungen, Erklärungen, Fehler, Logs, Spans, Metriken, Audit und Ereignisse tragen keine
    Attributwerte; Erklärungen werden nicht gespeichert. `baseline` eines Vermerks trägt pseudonymisierte Werte nur als
    Form; Vermerke und offene Urheber tragen keine Attributwerte außer `baseline` und entfallen mit dem Objekt
-   (SPEC-125 d)). `causes` und `rewrittenBy` tragen allein Kennungen und werden mit ihrem Träger aufbewahrt und
+   (SPEC-125 d)). Stellen und Urheber der Beiträge tragen allein Kennungen und werden mit ihrem Träger aufbewahrt und
    gelöscht.
 6. **Restore:** Der aktive Stand und die Reihenfolge folgen SPEC-041 f) (3); übersetzte Modelle werden nach der
    Initialisierung neu gebildet. Vermerke, offene Urheber, Aufträge und `causes` gelten im Stand der Sicherung, sodass
@@ -7687,8 +7718,8 @@ so.
    und Lesbarkeit (Nr. 2).
 4. **Bestätigung:** eine entscheidende Handlung, in dieser Reihenfolge: Berechtigung und Lesbarkeit, Vermerk
    (`UNDETERMINED_CONFIRMATION_INVALID`), Bedingung nach SPEC-348 Nr. 2 (`IDENTITY_CONTEXT_MISSING` bzw.
-   `ACCESS_DENIED`), weder Person noch Principal eines Urhebers in `causes` des Vermerks oder in `rewrittenBy` einer
-   seiner Eingaben, auch eines gebundenen, und `causes` ohne unbestätigtes `unknown` (`FOUR_EYES_VIOLATION`, unten),
+   `ACCESS_DENIED`), weder Person noch Principal eines Urhebers in einem Beitrag des Vermerks, auch eines gebundenen
+   Urhebers, und kein Beitrag mit unbestätigtem `unknown` (`FOUR_EYES_VIOLATION`, unten),
    unter dem Rechtezähler gleicher `previewDigest` (`UNDETERMINED_VALUE_CHANGED`), kein Vorteil der bestätigenden Person
    selbst mit `baseline` als vorher (bei `baselineErased` SPEC-998 Nr. 5 a)), samt den davon abhängigen berechneten
    Werten (SPEC-386 Nr. 4 f), SPEC-404 Nr. 3, `OWN_ADVANTAGE_REJECTED`). Gelingt sie, schreibt dieselbe Transaktion den
@@ -7702,19 +7733,19 @@ so.
    `SCHEMA_VALIDATION_FAILED` (SPEC-443 Nr. 1), vor allen Prüfungen dieser Nummer; ein Digest einer früheren Vorschau
    ist nicht gleich und `UNDETERMINED_VALUE_CHANGED`.
 
-   **Unbekannte Urheber** ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) l) und m)): Ein `unknown` in
-   `causes` des Vermerks ist bestätigt, wenn weder die Urhebermenge der Position selbst noch die eines Stands, den die
-   Berechnung der Vorschau liest, `unknown` trägt. Weil das Setzen von `UndeterminedValue` es in die Urhebermenge der
-   Position schreibt, haben dann zwei Personen das Objekt nach SPEC-994 bestätigt, und ebenso jedes Objekt mit einem
-   solchen gelesenen Stand. An die Stelle von `unknown` treten für diese Prüfung und als Urheber der Folgen die
-   Personen, die diese Stände bestätigt haben (`StandCauseStore.confirmers`). Den Wert bestätigt damit eine dritte
-   Person.
+   **Unbekannte Urheber** ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) l) und m)): Ein `unknown` in einem
+   Beitrag des Vermerks ist bestätigt, wenn weder die Urhebermenge der Position selbst noch die eines Stands, den die
+   Berechnung der Vorschau liest, noch die des Stands, zu dem die Stelle dieses Beitrags gehört (SPEC-402 Nr. 7 a)),
+   `unknown` trägt. Weil das Setzen von `UndeterminedValue` es in die Urhebermenge der Position schreibt, haben dann
+   zwei Personen das Objekt nach SPEC-994 bestätigt, und ebenso jedes Objekt mit einem solchen Stand. An die Stelle von
+   `unknown` treten für diese Prüfung und als Urheber der Folgen die Personen, die diese Stände bestätigt haben
+   (`StandCauseStore.confirmers`). Den Wert bestätigt damit eine dritte Person.
 5. **Folgen:** Abhängige berechnete Werte rechnet die Neuberechnung mit diesen Urhebern; wirkt das zu Gunsten, entsteht
    dort ein eigener Vermerk.
 6. **Restore:** Vermerke gelten im Stand der Sicherung. Eine danach erfolgte Bestätigung ist verloren, der Wert wieder
    unbestimmt, und es braucht eine neue Vorschau und Bestätigung.
 7. Ohne eingebundene Identitätsverwaltung (SPEC-348 Nr. 3) bestätigt niemand, und der Rückweg führt allein über die
-   Eingaben.
+   Eingaben, bei einer berechneten über deren nicht berechnete Eingaben (SPEC-386 Nr. 9 a) (1) und (2)).
 
 ### SPEC-994 — Bestätigen von Ständen mit unbekannten Urhebern
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) und m) und
@@ -8045,7 +8076,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
    - a) **Vergleich ohne `baseline`:** Bei `baselineErased` gilt `UndeterminedValue` als Wert vorher, in SPEC-386 Nr. 9
      a), SPEC-403 Nr. 4 und SPEC-404 Nr. 3: Jedes Recht, jedes Konto und jede Zuordnung, die der neue Wert ergibt, gilt
      als Vorteil. Eine Berechnung kann `baseline` dann nicht ergeben; der Vermerk endet nach SPEC-386 Nr. 9 a) (2)
-     allein über neu geschriebene Eingaben, nach (4) oder durch Bestätigen.
+     allein mit einer Berechnung, die besteht, oder durch Bestätigen.
    - b) **Viele Werte zugleich:** Jede Position endet für sich; keine wartet auf eine, die ihr Ausdruck nicht nennt.
      Wird eine unbestimmt, entfallen allein die Erlaubnisse, Konten und Zuordnungen, die an ihr hängen, und Verbote auf
      ihr treffen zu, auch wenn das viele Objekte trifft; eine Ausnahme von SPEC-340 Nr. 7 gibt es dafür nicht. Entzüge
@@ -13538,7 +13569,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-47](lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) | [LH-FA-47.a](#lh-fa-47a--organisationsstruktur-und-vorgesetzte), [SPEC-337](#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-308](#spec-308--rollenkatalog-und-freigabe-der-rollenänderung), [SPEC-310](#spec-310--zugriffsanfragen-und-genehmigung), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-342](#6-externe-verträge), [SPEC-345](#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person) | IDN-E2E-001 bis IDN-E2E-005, IDN-E2E-017, IDN-E2E-053 (SPEC-344), SEC-37 (SPEC-057), `make contract-test` (SPEC-341 Nr. 5), GOV-E2E-015 (SPEC-317), GOV-E2E-025 (SPEC-317) | IDN-E2E-001 bis IDN-E2E-005, IDN-E2E-053 (SPEC-344) → `identityCoverage` |
 | [LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) | [LH-FA-48.a](#lh-fa-48a--datierter-eintritt-austritt-und-wiedereintritt), [SPEC-339](#spec-339--datierter-eintritt-austritt-und-wiedereintritt), [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund), [SPEC-226](#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-345](#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen), [SPEC-984](#spec-984--einschränkungsprotokoll-anwenden-bei-der-initialisierung), [SPEC-986](#spec-986--gemeinsames-aufheben-einer-angewendeten-sicherheitssperre) | IDN-E2E-006 bis IDN-E2E-012 (SPEC-344), SEC-38 (SPEC-057), LC-E2E-015 bis LC-E2E-017 (SPEC-234) | IDN-E2E-006 bis IDN-E2E-012, IDN-E2E-051 (SPEC-344) → `identityCoverage` |
 | [LH-FA-49](lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) | [LH-FA-49.a](#lh-fa-49a--dienstidentitäten), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-308](#spec-308--rollenkatalog-und-freigabe-der-rollenänderung), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-312](#spec-312--rezertifizierung), [SPEC-313](#spec-313--berechtigungsberichte), [SPEC-343](#6-externe-verträge), [SPEC-345](#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-220](#spec-220--keycloak-gegenstand-operationen-und-abgleich) | IDN-E2E-013 bis IDN-E2E-016 (SPEC-344), KC-E2E-011 bis KC-E2E-014 (SPEC-117), SEC-37, SEC-39 (SPEC-057), GOV-E2E-020, GOV-E2E-021 (SPEC-317), POL-E2E-030 (SPEC-399) | IDN-E2E-013 bis IDN-E2E-016, IDN-E2E-052 (SPEC-344) → `identityCoverage` |
-| [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) | [LH-FA-50.a](#lh-fa-50a--entscheidung-der-policy), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-383](#spec-383--aktionen), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-386](#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-389](#spec-389--fehlercodes-der-autorisierung), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-365](#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-403](#spec-403--bestätigen-unbestimmter-berechneter-werte), [SPEC-994](#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern), [SPEC-404](#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen), [SPEC-405](#6-externe-verträge), [SPEC-406](#5-metriken-und-tracing-felder), [SPEC-407](#6-externe-verträge), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-425](#spec-425--zugriffsanfragen-auf-einzelne-objekte), [SPEC-998](#spec-998--tilgung-berechneter-werte-nach-dem-löschen) | POL-E2E-001 bis POL-E2E-019, POL-E2E-029 bis POL-E2E-058 (SPEC-399), `CAU-E2E-01` bis `CAU-E2E-22` (SPEC-402), `POL-CT-01` bis `POL-CT-19` (SPEC-382), SEC-46, SEC-47, SEC-49 bis SEC-57, SEC-59 bis SEC-61, SEC-102, SEC-110 (SPEC-057), E2E-022 bis E2E-024, E2E-054 (SPEC-085), `OWN-ADAPTER-04` (SPEC-299), GOV-E2E-033 (SPEC-317), E2E-064 (SPEC-085) | POL-E2E-001, POL-E2E-003, POL-E2E-014 (SPEC-399) → `policyCoverage` |
+| [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) | [LH-FA-50.a](#lh-fa-50a--entscheidung-der-policy), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-383](#spec-383--aktionen), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-386](#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-389](#spec-389--fehlercodes-der-autorisierung), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-365](#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-403](#spec-403--bestätigen-unbestimmter-berechneter-werte), [SPEC-994](#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern), [SPEC-404](#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen), [SPEC-405](#6-externe-verträge), [SPEC-406](#5-metriken-und-tracing-felder), [SPEC-407](#6-externe-verträge), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-425](#spec-425--zugriffsanfragen-auf-einzelne-objekte), [SPEC-998](#spec-998--tilgung-berechneter-werte-nach-dem-löschen) | POL-E2E-001 bis POL-E2E-019, POL-E2E-029 bis POL-E2E-060 (SPEC-399), `CAU-E2E-01` bis `CAU-E2E-22` (SPEC-402), `POL-CT-01` bis `POL-CT-19` (SPEC-382), SEC-46, SEC-47, SEC-49 bis SEC-57, SEC-59 bis SEC-61, SEC-102, SEC-110 (SPEC-057), E2E-022 bis E2E-024, E2E-054 (SPEC-085), `OWN-ADAPTER-04` (SPEC-299), GOV-E2E-033 (SPEC-317), E2E-064 (SPEC-085) | POL-E2E-001, POL-E2E-003, POL-E2E-014 (SPEC-399) → `policyCoverage` |
 | [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) | [LH-FA-51.a](#lh-fa-51a--berechtigungsabfragen), [SPEC-387](#spec-387--berechtigungsabfragen), [SPEC-398](#6-externe-verträge), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | POL-E2E-020 bis POL-E2E-028 (SPEC-399), SEC-48 (SPEC-057), LIB-E2E-010 (SPEC-105) | POL-E2E-020 (SPEC-399) → `policyCoverage` |
 | [LH-FA-52](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) | [LH-FA-52.a](#lh-fa-52a--zugriffsangebote-und-zugriff-auf-einzelne-objekte), [SPEC-423](#spec-423--zugriffsangebote-definition-und-freigabe), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-425](#spec-425--zugriffsanfragen-auf-einzelne-objekte), [SPEC-413](#spec-413--auswahl-der-beantragbaren-rollen), [SPEC-312](#spec-312--rezertifizierung), [SPEC-313](#spec-313--berechtigungsberichte), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-318](#spec-318--fehlercodes-der-governance), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-426](#6-externe-verträge), [SPEC-427](#6-externe-verträge), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) | GOV-E2E-028 bis GOV-E2E-033 (SPEC-317), SEC-67, SEC-68 (SPEC-057), LIB-E2E-006 (SPEC-105), GOV-E2E-035 (SPEC-317), SEC-69 (SPEC-057) | GOV-E2E-029, GOV-E2E-030, GOV-E2E-055 (SPEC-317) → `governanceCoverage` |
 | [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) | [LH-FA-53.a](#lh-fa-53a--sap-successfactors-als-führende-quelle), [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-506](#spec-506--quell-adapter-für-sap-successfactors), [SPEC-358](#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-508](#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates) | `SF-E2E-001` bis `SF-E2E-005`, `SF-E2E-017` bis `SF-E2E-019` (SPEC-508), SEC-84 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) |
@@ -14817,7 +14848,9 @@ führt ihn; sein Nachweis ist der nach SPEC-299 Nr. 5.
 | POL-E2E-055 | Neuableitung: erste Abbildung eines Ziels bei mehr als `TARGET_DERIVATION_BATCH_SIZE` Identitäten, darunter deaktivierte, geplante und solche mit verwaltetem Konto; Abbruch zwischen zwei Gruppen (Fehlerinjektion) und Neustart, mit `readDerivation` nach der Freigabe und nach dem Abbruch; während des Laufs ein Austritt eines noch nicht abgeleiteten Paars und eine zweite Freigabe; danach je eine Änderung, die das Entitlement auf eine andere Gruppe lenkt, ein abgebildetes Attribut ändert, den Geltungsbereich ändert, das Entitlement einer in der Positivliste bleibenden Gruppe nicht mehr abbildet und eine Gruppe samt Abbildung aus der Positivliste nimmt; Einschalten der Erstübernahme bei einem Paar mit quarantäniertem anlegendem Auftrag; Ausschalten der Erstübernahme, während je Ziel eine Neuableitung der Art `MAPPING` und eine der Art `AUTO_ADOPT` in angehaltener Planung (Fehlerinjektion) `RUNNING` ist; gesperrter Mandant | Je betroffenem Paar ein Auftrag nach SPEC-225 mit `APPROVAL`, V und F, keiner für `PLANNED` und unveränderte Paare; die Neuableitung nach der Freigabe und nach dem Abbruch `RUNNING`, fortgesetzt ohne Duplikat; der frühere Lauf `SUPERSEDED`; je Änderung ein Auftrag, auch bei gleichem Sollzustand: alte Gruppe entzogen und neue zugeordnet, Attribut geschrieben, Entzug der nicht mehr abgebildeten Gruppe; ein nicht im neuen Geltungsbereich liegendes verwaltetes Objekt bleibt unberührt (`SCOPE_VIOLATION`); die aus der Positivliste genommene Zuordnung bleibt im Ziel, `DRIFT_REPORTED`; für das quarantänierte Paar ein neuer; die Neuableitung der Art `MAPPING` bleibt `RUNNING` und wird fortgesetzt, die der Art `AUTO_ADOPT` ist `SUPERSEDED`; während der Sperre ruht der Lauf |
 | POL-E2E-056 | Neuableitung mit scheiternden Paaren (Fehlerinjektion): eines in der ersten Gruppe, eines, das den Worker jedes Mal abbrechen lässt, dahinter Paare mit fälligem Entzug, mit `readDerivation` nach dem ersten Fehlschlag; Ausfall der Datenhaltung; Austritt eines gescheiterten Paars; Lesen der Neuableitung ohne Berechtigung und mit eingeschränkter Leseberechtigung auf die Subjekte; Wiederaufnahme mit der gelesenen `derivationId`, ohne und mit Berechtigung, ohne Fehleintrag; eine spätere Freigabe | Alle übrigen Paare erhalten ihre Aufträge; der Fehleintrag nach dem ersten Fehlschlag `PENDING`, danach `QUARANTINED` mit `TARGET_DERIVATION_FAILED`, auditiert mit `derivationId`, Metrik über null; `readDerivation` zeigt `INCOMPLETE`, die Zahl und die lesbaren Fehleinträge, sonst `restrictedToReadable`, ohne Berechtigung `ACCESS_DENIED`; der Ausfall zählt nicht; der Austritt erzeugt seinen Auftrag; `ACCESS_DENIED`, nach Behebung `COMPLETED`, sonst `TARGET_CHANGE_STATE_INVALID`; der frühere Lauf `SUPERSEDED` |
 | POL-E2E-057 | Unbekannte Urheber bei Verboten, Konten und Zuordnungen, `account` registriert: Neuberechnungen mit `unknown`, einmal allein und einmal neben einem bekannten, unbeteiligten Urheber; der neue Wert von G verlangt für eine unbeteiligte Identität eine Zuordnung, der von H für keine; je ein Prozess mit `unknown` beendet eine von ihm angelegte Zuweisung bzw. entfernt eine Relation: (a) Rolle mit einer Berechtigung, die ein Verbot nennt; (b) Relationsart in einem Weg eines Verbots; (c) Relation, ohne die ein Ziel für die Identität an ihrem Ende neu eine Zuordnung verlangt; (d) keines davon; alles auch mit eigener Policy | G unbestimmt mit Vermerk und ohne Auftrag, H trägt den neuen Wert, in beiden Durchgängen; (a), (b) und (c) ohne Wirkung, Instanz `FAILED` mit `CAUSES_MISSING`; (d) wirkt; mit eigener Policy wirken (a) und (b), G und (c) bleiben wie zuvor. Rot unter „`DerivedEffectGuard` erhält `unknown` nicht“ (G, c), „bekannter Urheber verdrängt `unknown`“ (G im zweiten Durchgang), „Schranke übergibt dem Guard `unknown` nicht“ (a, b), „`OWN_ADVANTAGE_REJECTED` unverändert gemeldet“ (a bis c) und „jeder Entzug mit `unknown` abgewiesen“ (d) |
-| POL-E2E-058 | Neuschreiben und Urheber der Folgen: Attribut A aus den Eingaben E1 und E2, unbestimmt wegen eines Vorteils für U; V, W und C sind unbeteiligt, nach jeder Änderung läuft die Berechnung: (a) V schreibt E1, der Wert wirkt danach noch zu Gunsten von U, dann E2, ohne Vorteil für V oder U; (b) V schreibt E1, W schreibt E2, zusammen zu Gunsten von V, danach schreibt C beide; (c) wie (a), aber V ändert zuerst die nicht geführte Eingabe E3; (d) U ändert E3 ohne Vorteil, danach schreibt V E1 und E2, zusammen zu Gunsten von U; (e) V schreibt E1 und will A danach bestätigen; (f) V schreibt E1, eine Änderung mit `unknown` ändert E1 erneut, V schreibt E2; (g) V schreibt E1, C entfernt die Relation zum Objekt von E1, U ändert E1, C legt die Relation wieder an, V schreibt E2; (h) E1 ist berechnet aus B1 und B2, B1 stammt von U, V ändert B2 und E2; (i) V schreibt E1, die Prüfung nach E2 überschreitet einmal ihre Grenze, die Wiederholung besteht; (j) ohne Vermerk: die Berechnung zum Auftrag von V liest einen offenen Eintrag von W, ein Prozess auf ihr Ereignis, der A nicht liest, weist W eine Rolle zu | (a), (c) und (i) bestimmt, Vermerk entfernt, V nie in `causes`; (b) nach W unbestimmt mit V und W in `causes` und ohne neu geschriebene Eingabe, nach C bestimmt; (d), (f), (g) und (h) unbestimmt; (e) `FOUR_EYES_VIOLATION`; (j) `OWN_ADVANTAGE_REJECTED`, W erhält keine Rolle, Ereignis und Versionsherkunft nennen V und W. Rot unter „V kommt beim Ergänzen in `causes`“ (a, c), „Schlussprüfung ohne `rewrittenBy`“ (b), „zurückgehaltenes Ergebnis nimmt keine Eingabe auf“ (d), „Bestätigen prüft allein `causes`“ (e), „`unknown` lässt `rewritten` stehen“ (f), „Suche allein über abhängige Objekte“ (g), „berechnete Eingabe allein mit den `causes` des Auftrags“ (h), „Grenze macht V zum Urheber“ (i) und „Ereignis allein mit den Ursachen des Auftrags“ (j) |
+| POL-E2E-058 | Beiträge am Vermerk, nicht berechnete Eingaben: Attribut A aus E1 und E2 an je einem verbundenen Objekt, E3 liest A auch; A ist unbestimmt wegen eines Vorteils für U, der E1 und E2 schrieb; V, W, C und D sind unbeteiligt, nach jeder Änderung läuft die Berechnung: (a) V schreibt E1, der Wert wirkt noch zu Gunsten von U, dann E2, ohne Vorteil für U oder V; (b) V schreibt E1, W schreibt E2, zusammen zu Gunsten von V, dann schreibt C erst E1, dann E2; (c) U ändert E3 ohne Vorteil, danach schreibt C E1 und E2, zusammen zu Gunsten von U; (d) eine Änderung mit `unknown` setzt E1 so, dass A niemandem etwas gibt, D bestätigt, danach schreibt C E2; (e) V schreibt E1 und bestätigt A; (f) V schreibt E1, eine Änderung mit `unknown` ändert E1 erneut, V schreibt E2, zu Gunsten einer beliebigen Identität; (g) V schreibt E1, C entfernt die Relation zum Objekt von E1, U ändert E1, C legt die Relation wieder an, V schreibt E2, zu Gunsten von U; (h) C entfernt die Relation zum Objekt von E1, schreibt E2 und zuletzt E1; (i) V schreibt E1 und E2, die Prüfung überschreitet einmal ihre Grenze, die Wiederholung besteht; (j) V aktiviert allein als Person eine neue Regel für A, die V begünstigt, danach schreibt C E1 und E2; (k) U ändert erstmals E3, der Auftrag geht nach `QUARANTINED` und wird verworfen, danach schreibt C E1 und E2, zu Gunsten von U; (l) das Löschprotokoll löscht nach einem Restore das Objekt von E1 mit `unknown`, danach ändert C E2, zu Gunsten einer beliebigen Identität; (m) U bestätigt den Ruheeintrag einer Relation auf dem Weg zu E3, danach schreibt C E1 und E2, zu Gunsten von U; (n) eigener Aufbau: Vermerk allein aus einer Änderung von E3 mit `unknown`, C schreibt E3; (o) eigener Aufbau ohne Vermerk: U und danach C schreiben E1, bevor eine Berechnung läuft, der Wert von C gibt U ein Recht; (p) wie (i), aber zwischen Grenze und Wiederholung geht die Aufgabe des Vermerks nach `QUARANTINED`, D nimmt sie wieder auf und bestätigt A danach | (a), (h), (i), (n) und (o) bestimmt, Vermerk entfernt; (b) nach W unbestimmt und jeder Beitrag `rejected`, nach dem ersten Schreiben von C weiter unbestimmt, nach dem zweiten bestimmt; (c), (f), (g), (j), (k), (l) und (m) unbestimmt, kein Recht; (d) das Bestätigen `FOUR_EYES_VIOLATION`, nach C bestimmt; (e) und (p) `FOUR_EYES_VIOLATION`, in (i) und (p) steht U an keinem Beitrag. Rot unter „ein zurückgehaltenes Ergebnis setzt `rejected`“ (a), „Vorteil setzt `rejected` nicht“ (b), „zurückgehaltenes Ergebnis trägt keinen Beitrag ein“ (c, d), „Bestätigen prüft allein `rejected` Beiträge“ (e), „`unknown` wird an einer neu geschriebenen Stelle nicht eingetragen“ (f), „Suche allein über abhängige Objekte“ (g), „geänderter Vermerk legt keinen Auftrag an“ (h), „Grenze setzt `rejected`“ (i), „Aktivierung ist kein Beitrag“ (j), „Verwerfen entfernt die Beiträge“ (k), „Löschen trägt die entfernten Relationen nicht ein“ (l), „Ruheeintrag ist keine Änderung der Relation“ (m), „jede gelesene Eingabe ist neu zu schreiben“ (n), „abgelöster Beitrag zählt in der Prüfung“ (o), „Urheber der Aufgabe des Vermerks kommen zu den Beiträgen zurück“ (i) und „`resumedBy` ist kein Beitrag“ (p) |
+| POL-E2E-059 | Beiträge über berechnete Eingaben, mit und ohne eingebundene Identitätsverwaltung: A liest E1 an einem anderen Objekt, E1 ist berechnet aus B1 und B2; U schrieb B1, A ist deshalb unbestimmt zu Gunsten von U: (a) V ändert B2 und damit E1; (b) danach schreibt C B1, E1 ändert sich, ohne Vorteil für U, V oder C; (c) wie (b), aber E1 bleibt gleich, und A wirkt für C und V nicht zu Gunsten; (d) A liest B1 auch direkt, C schreibt B1, die Berechnung von A läuft vor der von E1 und danach noch einmal; (e) E1 hat einen eigenen Vermerk mit Beiträgen von U und V, V schreibt die Stelle von U neu, E1 wird bestimmt; (f) C schreibt B1, bevor der Auftrag aus der Änderung von U lief, und dieser läuft zuletzt; (g) E1 wird durch D bestätigt, während U an B1 beitrug, A wirkt zu Gunsten von U; (h) B1 liegt an einem dritten Objekt, C entfernt die Relation dorthin und schreibt B1, die Berechnung von A läuft vor der von E1 und danach noch einmal; (i) wie (b), und am Objekt von E1 liegt ein berechnetes G desselben Pakets, das A liest und selbst einen Vermerk mit einem abgelösten Beitrag führt | (a) unbestimmt; (b), (c) und (i) bestimmt, Vermerk entfernt, in beiden Aufbauten, in (i) auch G, sobald A bestimmt ist; (d) und (h) vor der Berechnung von E1 unbestimmt ohne Recht für U, danach bestimmt; (e) der Eintrag zu E1 nennt V, nicht U; (f) bestimmt; (g) unbestimmt, der Vermerk nennt U und D an B1. Rot unter „eine berechnete Eingabe ist selbst die Stelle und ihr jüngster Schreiber der Urheber“ (a), „Beiträge einer berechneten Eingabe werden nie abgelöst“ (b), „die Aufgabe des Vermerks endet, solange ein abgelöster Beitrag an ihm steht“ (c), „jüngerer Beitrag löst sofort ab“ (d), „entfernte Beiträge stehen im Eintrag“ (e), „der zuletzt eingetroffene Beitrag gilt“ (f), „nach dem Bestätigen zählt allein D“ (g), „aktuell allein nach offenen Einträgen derselben Stelle“ (h) und „die Aufgabe eines Vermerks zählt als Auftrag des Zwischenwerts“ (i) |
+| POL-E2E-060 | Urheber der Folgen eines Zurückschreibens; je ein Prozess auf das Ereignis, der das Attribut nicht liest, weist eine Rolle zu: (a) die Berechnung zum Auftrag von V liest einen offenen Eintrag von W, Rolle für W; (b) ein Auftrag rechnet X1 aus F1 und Y1 aus F2, F1 mit offener Änderung mit `unknown`, X1 bleibt gleich, Y1 ändert sich durch V, Rolle für eine unbeteiligte Identität; (c) A mit Vermerk aus Beiträgen von U, V schreibt E1, C schreibt E2, der Vermerk endet, Rolle für V und in eigenem Lauf für U; (d) neben (a) besteht am selben Objekt ein fortbestehender Vermerk mit einem Beitrag von D, Rolle für D; (e) Q unterschrieb und aktivierte mit einer zweiten Person das Regelpaket und änderte F1 ungeprüft; der Wert läuft über ein berechnetes Attribut in A und gibt Q ein Recht | (a) `OWN_ADVANTAGE_REJECTED`, keine Rolle, Ereignis und Versionsherkunft nennen V und W; (b) die Rolle ist zugewiesen, das Ereignis trägt kein `unknown`; (c) V erhält keine Rolle, U erhält sie; (d) D erhält die Rolle; (e) A unbestimmt. Rot unter „Ereignis allein mit den Ursachen des Auftrags“ (a), „Ereignis mit den Einträgen aller Eingaben der Berechnung“ (b), „Ereignis ohne die Beiträge des endenden Vermerks“ und „mit abgelösten Beiträgen“ (c), „mit den Beiträgen jedes Vermerks“ (d) und „das Zurückschreiben setzt `checked`“ (e) |
 
 - a) **Messung:** `make performance-test` (SPEC-203 Nr. 7) misst in `PERF_TEST_ENVIRONMENT` (SPEC-188) mit der
   Datenhaltung der Referenzanwendung im Lastprofil mit `PERF_POLICY_PROFILE` (SPEC-400) Einzelentscheidung, Stapel mit
@@ -24717,7 +24750,7 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
    | Direkte Zuweisung (SPEC-309 Nr. 3 i)) | Zuweisender mit der Identität | — | `FOUR_EYES_VIOLATION` |
    | Ausnahme bei Zuweisung und Benennung (SPEC-311 Nr. 5 d) bis f)) | Zuweisender, Benennender bzw. auslösende Urheber mit dem Genehmigenden der benötigten Ausnahme | `grantedBy` | `FOUR_EYES_VIOLATION` bzw. `OWN_ADVANTAGE_REJECTED` |
    | Auftrag und Wiederaufnahme einer Neuableitung zur eigenen Person (SPEC-119 Nr. 3 e), SPEC-408 Nr. 7 d) (6)) | Entscheidender mit den betroffenen Identitäten | `subjectPersonIds` | `FOUR_EYES_VIOLATION` |
-   | Bestätigen unbestimmter Werte (SPEC-403) | Bestätigender mit den Urhebern des Vermerks | `causes`, `rewrittenBy` | `FOUR_EYES_VIOLATION` |
+   | Bestätigen unbestimmter Werte (SPEC-403) | Bestätigender mit den Urhebern des Vermerks | `causes` jedes Beitrags | `FOUR_EYES_VIOLATION` |
    | Bestätigen von Ständen (SPEC-994 Nr. 5) | Freigebender mit Vorlegendem; beide mit den Identitäten an den gezeigten Ständen | Vorlage | `FOUR_EYES_VIOLATION` |
    | Freigabe zum Löschen (SPEC-483 Nr. 9) | Freigebender mit der zu löschenden Identität | `subjectPersonIds` der Aufträge der genannten Paare | `FOUR_EYES_VIOLATION` |
    | Freigabe zurückgehaltener Aufträge (SPEC-989 Nr. 3 d)) | Freigebender mit den betroffenen Identitäten | `subjectPersonIds` der Aufträge in `HELD` | `FOUR_EYES_VIOLATION`; der Auftrag bleibt `HELD` |
