@@ -168,6 +168,7 @@ class ObjectTokenWriteTest {
         world.calls.clear()
         world.update(id, "pin" to "3", "mail" to "neu")
         assertEquals("addRef phone", world.calls.first { ' ' in it })
+        assertTrue(world.calls.indexOf("activeKeyId-VAULT") in 0..<world.calls.indexOf("addRef phone"))
         assertEquals(vaultAttributes().sorted(), vaultAttributes())
         assertEquals(listOf("phone", "pin"), vaultAttributes().distinct())
     }

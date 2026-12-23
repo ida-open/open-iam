@@ -2,9 +2,13 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.ModelStand
+import io.github.pt9912.openiam.blf.api.MutationChange
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
@@ -31,6 +35,7 @@ import org.junit.jupiter.api.Test
 class ObjectPseudonymWriteTest {
     private val world = ObjectPseudonymWorld()
     private val checked = mutableListOf<PlannedObjectChange>()
+    private val participated = mutableListOf<PlannedObjectChange>()
     private var advantage: (PlannedObjectChange) -> Boolean = { false }
 
     /**
@@ -243,6 +248,8 @@ class ObjectPseudonymWriteTest {
         assertEquals(setOf("nick"), checked.removeLast().afterEqualityForms.keys)
         world.update(id, "nick" to "alt")
         assertEquals(List(3) { emptySet<String>() }, checked.map { it.afterEqualityForms.keys })
+        assertEquals(listOf(setOf("mail"), emptySet(), emptySet(), setOf("nick"), emptySet()),
+            participated.map { it.afterEqualityForms.keys })
     }
 
     /**
@@ -325,7 +332,17 @@ class ObjectPseudonymWriteTest {
             { _, _ -> ObjectMutationModel(ModelStand("policy", "1", 1), counted, emptySet()) },
             { _, _ -> RecalculationRights(null, emptyMap()) }, guard,
         )
-        world.component = world.fixture.bindComponent(rights = rights)
+        world.component = world.fixture.bindComponent(listOf(observer), rights = rights)
+    }
+
+    private val observer = object : MutationParticipant {
+        override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = Unit
+
+        override fun applied(
+            tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String,
+        ) {
+            participated += change.objects
+        }
     }
 
     private fun MutableList<PlannedObjectChange>.removeLast(): PlannedObjectChange = removeAt(lastIndex)
