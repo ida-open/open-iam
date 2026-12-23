@@ -107,7 +107,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml` | update | Spalten `original_state`, `block_waits`, `start_revision` und `own_writes` ohne Vorgabewert |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`; neu `OriginalState.kt` mit den Typen und ihrer Textform | update / neu | Felder und Form, `decisionId` eines Regelresultats optional; die bisherigen JVM-Aufrufformen bleiben |
 | `ProcessInstancesTest.kt`, `ProcessKernelGrundlageTest.kt`, `ProcessActivationTest.kt`, `StandwahlFixture.kt`, `ProcessInstanceQueryScenarioTest.kt`; neu `ProcessOriginalStateTest.kt`, `ProcessBelegfelderTest.kt` | update / neu | Zellen S1, S2 und S4 bis S9 |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/RecordStoreProbes.kt`; dazu `Defect.kt`, `MemoryRecordStore.kt`, `ContractViolationTest.kt` | update | Zellen S2 und S7 am Vertrag des Satzspeichers, je mit eingespielter Verletzung |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/RecordStoreProbes.kt`; dazu `Defect.kt`, `MemoryRecordStore.kt`, `ContractViolationTest.kt`, neu `RecordGaps.kt` | update / neu | Zellen S2 und S7 am Vertrag des Satzspeichers, je mit eingespielter Verletzung |
 | `NeutralesUpgradeIntegrationTest.kt`, `PostgresRecordMigrationIntegrationTest.kt` | update | Zellen S2, S3 und S7; Liste der Spalten, die am Bestand ohne Wert beginnen |
 | `DdlFixtureQuellen.kt`; neu `upgrade-vorher/module/process-original-state-upgrade-before.yaml` (die Form von `blf-process.yaml` ohne die vier Spalten) und das Migrationspaar `process-original-state-upgrade/`; Kopie `referenzschema/module/blf-process.yaml` (alles unter `src/integration/fixtures/ddl/` der Persistenz) | update / neu | drittes Paar der Kette nach `process-waiting-upgrade` und `process-start-key-upgrade`; das zweite führt danach in den neuen Zwischenstand und bleibt im Ergebnis gleich |
 | `referenzschema`, `berechnungsstand-vorher`, `urheberstaende-vorher`, `prozessaktivierung-vorher` (`schema.yaml`, `schema.sql`) | erzeugt | aus dem Referenzschema abgeleitet, führen die neuen Spalten mit; `upgrade-vorher` bleibt gleich |
@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | drittes Paar im Abschnitt „Prozesswartezeiten und Aufträge nachrüsten“: Tabelle der Bestände mit Paaren und Nachschritten; alle Prozesse anhalten, danach nur noch der neue Stand (`SPEC-454`) |
 | `docs/developer/spec-abdeckung.md`, `harness/sensors/contract-test.md`, `harness/sensors/integration-test.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 16 Kotlin-Dateien, davon 11 Testdateien. **Gemeinsame Dateien:** `blf-process.yaml`,
+**Größe:** etwa 17 Kotlin-Dateien, davon 12 Testdateien. **Gemeinsame Dateien:** `blf-process.yaml`,
 `ProcessInstances.kt` und das DDL-Paar
 `referenzschema` mit
 [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
@@ -141,8 +141,9 @@ einmal vor dem Review, und §7 nennt Exit und Commit.
 - Das Lesen nimmt genau die geschriebenen Formen an: Eine unbekannte, doppeldeutige oder unvollständige Form, auch
   ein ungültiges `causes` eines Eintrags, ist eine Ausnahme wie bei der Spalte `causes`. Die Duldung nach `SPEC-457`
   Nr. 6 e) gilt dem gespeicherten Ergebnis und bleibt bei `results`.
-- `expressionPath` ist hier ein Text ohne geprüfte Form: `SPEC-124` nennt keine. Die Frage geht mit dem Bericht zurück;
-  gebildet wird der Pfad mit [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
+- `expressionPath` speichert und liest der Slice als Text, ohne seine Form zu prüfen. `SPEC-124` legt sie fest (Weg über
+  `args[<i>]`, leerer Text für den Ausdruck selbst); Bildung und Prüfung trägt
+  [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - `ContributionSite` entsteht in `blf-process`; `blf-api` ändert sich nicht.
   [slice-625](../open/slice-625-beitraege-eines-vermerks-speichern.md) braucht dieselbe Form am Vermerk.
 - Das Migrationspaar vergleicht beide Seiten ohne `blf_process_abort` und `blf_process_effective` wie das zweite Paar;
@@ -155,7 +156,7 @@ einmal vor dem Review, und §7 nennt Exit und Commit.
 | S1, S6, S7, S8 (Unit) | neu `ProcessOriginalStateTest.kt`; S8 und JVM-Form von `ProcessInstance` in `ProcessInstancesTest.kt` |
 | S4, S9 (Unit) | neu `ProcessBelegfelderTest.kt` auf `StandwahlFixture.kt` (dort ein Handler für `UPDATE_OBJECT`); S9 an Warten, Ereignis, Fristablauf, Vormerkung und Adapteraufruf in `ProcessKernelGrundlageTest.kt`, am Abbruch samt seinem Audit in `ProcessActivationTest.kt` |
 | S5 | Abfrage und Audit in `ProcessInstanceQueryScenarioTest.kt`; Audit der Standwahl, Log und Befehlskontext, aus dem ein Befehl seine Ereignisse bildet, in `ProcessBelegfelderTest.kt`. Trace und Metrik gibt `blf-process` nicht aus |
-| S2, S7 (Vertrag) | `PERS-CT-09` in `RecordStoreProbes.kt`: `json` und nullbares `biginteger` mit Wert, leer bzw. 0, ohne Wert; je eine eingespielte Verletzung in `Defect.kt`, `MemoryRecordStore.kt`, `ContractViolationTest.kt` |
+| S2, S7 (Vertrag) | `PERS-CT-09` in `RecordStoreProbes.kt`: `json` und nullbares `biginteger` mit Wert, leer bzw. 0, ohne Wert; geschrieben mit `insert` und mit `update` von jedem Stand in jeden anderen, in `expected` von `update` und `delete` gegen jeden anderen Stand; je Verwechslung eine eingespielte Verletzung in `Defect.kt`, `RecordGaps.kt`, `MemoryRecordStore.kt`, `ContractViolationTest.kt` |
 | S2, S3, S7, S9 (Integration) | `NeutralesUpgradeIntegrationTest.kt`; Spaltenliste und Katalog in `PostgresRecordMigrationIntegrationTest.kt` |
 
 **Matrix nach Klassen:**
@@ -167,7 +168,7 @@ einmal vor dem Review, und §7 nennt Exit und Commit.
 | S3 | Upgrade eines Bestands ohne Spalte; danach Schreiben und Lesen | Bestand ohne Liste; Zeilen unverändert | Integration | Vorgabewert „leer“ in der Spalte |
 | S4 | neue Instanz, Folgeinstanz, Instanz nach einem Schritt mit `UPDATE_OBJECT` | keine Liste und keines der drei Felder, Verhalten nach Nr. 4 a) (6) | Unit | leere Liste wird angelegt |
 | S5 | Instanzabfrage; Audit, Ereignis, Log, Trace und Metrik eines Schritts an einer Instanz, an der alle vier Felder gestellt sind | keine nennt eines davon | Unit | ganze Instanz wird ausgegeben |
-| S6 | beschädigte Textform | Fehler wie bei den übrigen Feldern der Instanz, keine leere Liste | Unit | Fehler wird als fehlende Liste gelesen |
+| S6 | beschädigte Textform, auch `causes` und `adoptedCauses` eines Eintrags | Fehler wie bei den übrigen Feldern der Instanz, keine leere Liste | Unit | Fehler wird als fehlende Liste gelesen |
 | S7 | `startRevision`, `ownWrites` mit Attribut, Relation und Bestehen, `blockWaits`: je mit Wert, `ownWrites` leer, je fehlend; Upgrade eines Bestands ohne die Spalten | gelesen wie geschrieben; Fehlen, 0 und leer bleiben verschieden; Bestand ohne Wert | Unit, Vertrag, Integration | je Feld: es geht verloren; fehlend wird 0 oder leer |
 | S8 | Regelresultat ohne `decisionId` und ohne `processBasis`; Regelresultat der bisherigen Form | gelesen wie geschrieben; unverändert | Unit | Lesen scheitert; eine Kennung wird erzeugt |
 | S9 | Übergang des Schritts und Übernahme an einer Instanz, an der alle vier Felder gestellt sind | alle vier stehen danach unverändert | Unit, Integration | ein Übergang schreibt eine der Spalten |
@@ -188,6 +189,9 @@ einmal vor dem Review, und §7 nennt Exit und Commit.
 | `SPEC-124`: `results[].causes` neuer und übernommener Ergebnisse | unverändert, bestehende Fälle bleiben grün; dazu S8 |
 | `SPEC-454`: Spaltentypen und Bedeutung „ohne Wert gilt 0“ bei `block_waits` | S7 liest fehlend und 0 verschieden; die Gleichsetzung wendet erst [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) an |
 | `SPEC-124`: `startRevision`, `ownWrites`, `blockWaits` speichern; fehlt eines im Bestand, ergänzt es niemand | S7, S4; Bilden: [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) und [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| `SPEC-441` Nr. 9, `PERS-CT-09`: `json` und `biginteger` ohne `required` mit fehlendem Wert, leerer Liste bzw. 0 und anderem Wert, je mit `insert` und `update`; `expected` trifft allein den eigenen Stand | S2, S7 am Vertrag |
+| `SPEC-124`: eine ungültige Form eines Eintrags, auch seiner `causes` oder `adoptedCauses`, ist ein Lesefehler der Instanz | S6; die Form von `expressionPath` [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| `SPEC-454` Nr. 11: `start_revision` und `own_writes` fehlen allein an Instanzen aus der Zeit vor der Spalte | Zwischenstand: bis [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) fehlen beide auch an jeder neuen Instanz (S4) |
 | `SPEC-124`, `results[]`: `decisionId` optional | S8; Bilden: [slice-648](../open/slice-648-entzug-im-zweifel.md) |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Speichervertrag und Upgrade“ (`make contract-test`, `make integration-test`) | S7 |
 | ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-651](../open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |

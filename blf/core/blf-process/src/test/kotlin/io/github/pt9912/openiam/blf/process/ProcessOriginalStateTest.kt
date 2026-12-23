@@ -103,14 +103,16 @@ class ProcessOriginalStateTest {
     }
 
     /**
-     * Kein Text, der von der Form der Liste, eines Eintrags, seiner Herkunft, einer Eingabe, einer Lesung oder der
-     * Urheber abweicht, liest sich als Liste.
+     * Kein Text, der von der Form der Liste, eines Eintrags, seiner Herkunft, einer Eingabe, einer Lesung, der Urheber
+     * oder der übernommenen Urheber (`adoptedCauses`) abweicht, liest sich als Liste.
      *
      * @spec SPEC-124
      */
     @Test
     fun `eine beschaedigte Liste der Ereignisgrundlage ist ein Fehler`() {
         val good = (ProcessEvidenceJson.encodeOriginalState(entries.take(1))).value
+        val causes = "\"causes\":" + CauseSetCodec.write(known)
+        fun adopted(value: String) = good.replace(causes, "$causes,\"adoptedCauses\":$value")
         fun entry(value: String) = good.replace("""{"version":3}""", value)
         fun input(value: String) = entry("""{"inputs":[$value]}""")
         fun read(value: String) = input("""{"expressionPath":"a","reads":[$value]}""")
@@ -121,6 +123,7 @@ class ProcessOriginalStateTest {
             good.replace("\"attributeId\":\"name\"", "\"attributeId\":null"),
             good.replace("\"attributeId\":\"name\"", "\"attributeId\":\"name\",\"wert\":\"x\""),
             good.replace(CauseSetCodec.write(known), "{}"), good.replace(CauseSetCodec.write(known), "null"),
+            adopted("{}"), adopted("null"), adopted("[]"), adopted("\"unknown\""),
             entry("null"), entry("{}"), entry("[]"), entry("""{"open":false}"""),
             entry("""{"open":true,"version":3}"""),
             entry("""{"version":"3"}"""), entry("""{"inputs":{}}"""), entry("""{"fremd":1}"""),
@@ -131,6 +134,8 @@ class ProcessOriginalStateTest {
             read("""{"typeId":"t","objectId":"x","version":1,"attributeId":"a"}"""),
         )
         assertEquals(damaged.size + 1, (damaged + good).toSet().size, "jeder Text weicht vom gültigen ab")
+        val valid = ProcessEvidenceJson.decodeOriginalState(RecordValue.Json(adopted(CauseSetCodec.write(known))))
+        assertEquals(listOf(entries[0].copy(adoptedCauses = known)), valid)
         for (text in damaged) {
             assertThrows<RuntimeException>(text) { ProcessEvidenceJson.decodeOriginalState(RecordValue.Json(text)) }
         }

@@ -174,11 +174,19 @@ class MemoryRecordStore private constructor(
         }
     }
 
-    private fun matches(table: RecordTable, current: Record, expected: Record, firstOnly: Boolean, never: Boolean) =
-        (if (firstOnly) expected.fields.entries.take(1) else expected.fields.entries).all { (column, value) ->
-            val wanted = values.stored(table.columns.getValue(column), value)
-            (wanted != null || !never) && current.fields[column] == wanted
-        }
+    /** Jede Spalte aus [expected] trägt ihren Wert; [gap] trifft allein mit einer Verletzung einen anderen Stand. */
+    private fun matches(
+        table: RecordTable,
+        current: Record,
+        expected: Record,
+        firstOnly: Boolean,
+        never: Boolean,
+        gap: (Defect?, RecordValue?, RecordValue?) -> Boolean,
+    ) = (if (firstOnly) expected.fields.entries.take(1) else expected.fields.entries).all { (column, value) ->
+        val wanted = values.stored(table.columns.getValue(column), value)
+        val found = current.fields[column]
+        (wanted != null || !never) && (found == wanted || gap(defect, wanted, found))
+    }
 
     /** Der Datensatz unter [key], bei [Defect.IGNORES_TENANT_WRITE] auch der eines anderen Mandanten. */
     private fun target(tx: Transaction, tenantId: TenantId?, table: RecordTable, key: List<RecordValue>): Key {
@@ -207,10 +215,13 @@ class MemoryRecordStore private constructor(
             ?: if (defect == Defect.UPDATE_CREATES_RECORD) Record(emptyMap()) else return false
         val firstOnly = defect == Defect.RECORD_UPDATE_EXPECTED_FIRST_ONLY
         val never = defect == Defect.RECORD_UPDATE_MISSING_NEVER_MATCHES
-        val stale = !matches(declared, current, expected, firstOnly, never)
+        val stale = !matches(declared, current, expected, firstOnly, never, RecordGaps::updateMatches)
         if (stale && defect != Defect.STALE_VERSION_ACCEPTED) return false
         val merged = current.fields.toMutableMap()
-        changed.fields.forEach { (column, value) -> if (value == null) merged.remove(column) else merged[column] = value }
+        changed.fields.forEach { (column, given) ->
+            val value = RecordGaps.updated(defect, declared.columns.getValue(column), given)
+            if (value == null) merged.remove(column) else merged[column] = value
+        }
         val record = Record(merged)
         constraints.checkRequired(tx, declared, record, defect == Defect.RECORD_REQUIRED_NOT_ENFORCED_ON_UPDATE)
         if (defect != Defect.RECORD_FK_NOT_ENFORCED_ON_UPDATE) checkReferences(tx, tenantId, declared, record)
@@ -238,7 +249,7 @@ class MemoryRecordStore private constructor(
         val current = tx.memory().get(target) as Record? ?: return defect == Defect.RECORD_DELETE_ABSENT_TRUE
         val firstOnly = defect == Defect.RECORD_DELETE_EXPECTED_FIRST_ONLY
         val never = defect == Defect.RECORD_DELETE_MISSING_NEVER_MATCHES
-        val stale = !matches(declared, current, expected, firstOnly, never)
+        val stale = !matches(declared, current, expected, firstOnly, never, RecordGaps::deleteMatches)
         if (stale && defect != Defect.DELETE_STALE_VERSION_ACCEPTED) return false
         if (defect != Defect.RECORD_FK_NOT_ENFORCED_ON_DELETE) constraints.checkReferrers(tx, tenantId, declared, current)
         if (defect != Defect.DELETE_NOTHING) tx.memory().remove(target)

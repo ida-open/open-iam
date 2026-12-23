@@ -113,37 +113,52 @@ object RecordStoreProbes {
     }
 
     /**
-     * Fehlen, leere Liste und Liste mit Eintrag sind an einer `json`-Spalte drei Stände, Fehlen, 0 und ein Wert an
-     * einer `biginteger`-Spalte ebenso: `insert` und `update` halten jeden, und `expected` unterscheidet das Fehlen
-     * von der leeren Liste und von 0.
+     * Fehlen, leere Liste und Liste mit Eintrag sind an einer `json`-Spalte drei Stände, Fehlen, 0 und eine andere Zahl
+     * an einer `biginteger`-Spalte ebenso (SPEC-446 Nr. 3 b) und e)).
      */
     private fun absence(subject: RecordStoreSubject) = with(subject) {
-        val lists = mapOf("a1" to null, "a2" to "[]", "a3" to """[{"a":1},{"a":0}]""")
-        put(A, JSONS, *lists.map { (id, value) -> doc(id, value) }.toTypedArray())
-        for ((id, value) in lists) {
-            val stored = read(JSONS, text(id))?.get("doc")
-            oracle(stored == value?.let { RecordValue.Json(it) }) { "json ${value ?: "ohne Wert"} liest $stored" }
+        val lists = listOf(null, "[]", """[{"a":1},{"a":0}]""")
+        states(JSONS, "doc", lists.map { value -> value?.let { RecordValue.Json(it) } })
+        states(table.name, "rank", listOf(null, 0L, 7L).map { value -> value?.let { TypedValue.Integer(it) } })
+    }
+
+    /**
+     * `insert` hält jeden der drei Stände [values] der Spalte [column]. `update` und `delete` treffen einen Datensatz
+     * allein mit dem eigenen Stand in `expected`; jeder andere ergibt `false` ohne Wirkung. `update` führt von jedem
+     * Stand in jeden anderen.
+     */
+    private fun RecordStoreSubject.states(table: String, column: String, values: List<RecordValue?>) {
+        fun state(value: RecordValue?) = record(column to value)
+        fun named(value: RecordValue?) = "$table.$column ${value ?: "ohne Wert"}"
+        fun expectStored(id: String, value: RecordValue?, what: String) {
+            val found = read(table, text(id))
+            oracle(found != null && found.get(column) == value) { "$what ${named(value)} liest $found" }
         }
-        val numbers = mapOf("a1" to null, "a2" to 0L, "a3" to 7L)
-        fun rank(value: Long?) = record("rank" to value?.let { TypedValue.Integer(it) })
-        fun key(id: String) = listOf(text(id))
-        val ranked = numbers.map { (id, value) -> Record(rank(value).fields + ("id" to text(id))) }
-        put(A, table.name, *ranked.toTypedArray())
-        for ((id, value) in numbers) {
-            val stored = read(table.name, text(id))?.get("rank")
-            oracle(stored == rank(value).fields["rank"]) { "biginteger ${value ?: "ohne Wert"} liest $stored" }
+        val scope = TransactionScope.Tenant(A)
+        fun update(id: String, expected: RecordValue?, value: RecordValue?) = unitOfWork.execute(scope) { tx ->
+            store.update(tx, A, table, listOf(text(id)), state(expected), state(value))
         }
-        unitOfWork.inTenant(A) { tx ->
-            val (none, empty) = listOf(null, "[]").map { doc("a1", it).without("id") }
-            oracle(!store.update(tx, A, JSONS, key("a1"), empty, empty)) { "expected [] trifft das Fehlen" }
-            oracle(store.update(tx, A, JSONS, key("a2"), empty, none)) { "expected [] trifft die leere Liste nicht" }
-            oracle(store.update(tx, A, JSONS, key("a1"), none, empty)) { "expected ohne Wert trifft das Fehlen nicht" }
-            oracle(!store.update(tx, A, table.name, key("a1"), rank(0), rank(0))) { "expected 0 trifft das Fehlen" }
-            oracle(store.update(tx, A, table.name, key("a2"), rank(0), rank(null))) { "expected 0 trifft 0 nicht" }
+        fun delete(id: String, expected: RecordValue?) = unitOfWork.execute(scope) { tx ->
+            store.delete(tx, A, table, listOf(text(id)), state(expected))
         }
-        oracle(read(JSONS, text("a1"))?.get("doc") == RecordValue.Json("[]")) { "update auf [] liest keine Leere" }
-        oracle(read(JSONS, text("a2"))?.get("doc") == null) { "update auf ohne Wert ergibt einen Wert" }
-        oracle(read(table.name, text("a2"))?.get("rank") == null) { "update von 0 auf ohne Wert ergibt einen Wert" }
+        val rows = values.mapIndexed { index, value -> "a$index" to value }
+        put(A, table, *rows.map { (id, value) -> Record(state(value).fields + ("id" to text(id))) }.toTypedArray())
+        for ((id, value) in rows) {
+            expectStored(id, value, "insert:")
+            for (other in values - value) {
+                oracle(!update(id, other, value)) { "update: expected ${named(other)} trifft ${named(value)}" }
+                oracle(!delete(id, other)) { "delete: expected ${named(other)} trifft ${named(value)}" }
+                expectStored(id, value, "abgewiesene Änderung:")
+            }
+        }
+        for ((id, value) in rows) {
+            oracle(delete(id, value)) { "delete: expected ${named(value)} trifft den eigenen Stand nicht" }
+        }
+        put(A, table, Record(state(values[0]).fields + ("id" to text("a0"))))
+        for ((from, to) in listOf(0, 1, 2, 0, 2, 1, 0).map(values::get).zipWithNext()) {
+            oracle(update("a0", from, to)) { "update: expected ${named(from)} trifft den eigenen Stand nicht" }
+            expectStored("a0", to, "update:")
+        }
     }
 
     private fun Record.without(column: String) = Record(fields - column)
