@@ -13,6 +13,15 @@ j), l) · [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.
 [ADR-0170](../../adr/0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md),
 [ADR-0172](../../adr/0172-erweiterungen-je-zielbindung-zurueckhalten.md),
 [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md),
+[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)
+(Einträge der Bereiche),
+[ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md),
+[ADR-0181](../../adr/0181-zurueckhalten-bei-der-initialisierung.md)
+(stillgelegte Bindung),
+[ADR-0185](../../adr/0185-pruefwert-nach-dem-restore.md)
+(Ablösung),
+[ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md)
+(Ablösung),
 [ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
@@ -32,7 +41,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne löst eine Zielbindung durch eine andere ab oder legt sie still, und Ressourcen, Eigentum,
 offene Aufträge und Sperren bleiben dabei erhalten.
 
-**Herkunft:** sechster von sechs Teilen des bisherigen
+**Herkunft:** neunter von neun Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -55,12 +64,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Ablösung:** `replaces`, Übernahme des Bestands und Übersetzung alter Angaben nach
       [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md); die Zellen zu `PRV-CT-74` bis
       `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84`,
-      `PRV-CT-97` und `PRV-CT-102` sind grün, ihre Mutationen rot.
+      `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-117` und zu `unguardedClasses` sind grün, ihre Mutationen rot.
 - [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` und die der Stilllegung aus
-      `PRV-CT-102` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind für `iam` abgewiesen (Zelle
-      „Operationen für `iam`“).
+      `PRV-CT-115`, `PRV-CT-119`, `PRV-CT-102` und `PRV-CT-137` sind grün, ihre Mutationen rot; `retireBinding` und
+      `replaces` sind für `iam` abgewiesen (Zelle „Operationen für `iam`“).
 - [ ] **Entfallender Teil:** Eine neue Fassung ohne einen bisherigen Teil und `leftParts`; die Zellen zu `PRV-CT-110`,
-      `PRV-CT-111` und die der Nachfolgerin aus `PRV-CT-109` sind grün, ihre Mutationen rot.
+      `PRV-CT-111`, die der neuen Fassung aus `PRV-CT-117` und `PRV-CT-137` und die der Nachfolgerin aus `PRV-CT-109`
+      sind grün, ihre Mutationen rot.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -107,10 +117,11 @@ gegen den Bestand gelesen.
 | `iam/application/open-iam-provisioning/` | update | Abweisung von `retireBinding` und `replaces` (`SPEC-674` Nr. 4 c)); Abgleich mit dem Übergang aus slice-660 |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ablösung und Stilllegung |
 | Connector-Vertrag des Testkits und sein Lauf je Paar einer Ablösung | update | `PTC-CT-08` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-74` bis `PRV-CT-78` und `PRV-CT-80` bis `PRV-CT-82`, `PRV-CT-110`, dazu die Teilfälle aus `PRV-CT-84`, `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-109` und `PRV-CT-111` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-74` bis `PRV-CT-78` und `PRV-CT-80` bis `PRV-CT-82`, `PRV-CT-110`, dazu die Teilfälle aus `PRV-CT-84`, `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-115`, `PRV-CT-117`, `PRV-CT-119`, `PRV-CT-109`, `PRV-CT-137` und `PRV-CT-111` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-79`, Zelle „Operationen für `iam`“, und für `PRV-CT-112`, Zelle „Stilllegen gibt `iam` frei“ |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
+| `referenzanwendung/src/durchstich/` | update | Träger P: Teilfälle aus `PRV-CT-137` und Ablösung der Einträge |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
 Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`, I der
@@ -122,6 +133,8 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | Vorgängerin bis zur Freigabe wirksam | B, `PRV-CT-74` | Zwischen Vorlage und Freigabe schreibt die Vorgängerin; danach ist sie `RETIRED`, die Nachfolgerin `ACTIVE`, und kein Aufruf läuft mehr über die Vorgängerin | Vorlage setzt die Vorgängerin `BLOCKED` |
+| Offene Klassen der Nachfolgerin | B, Zusatz nach `SPEC-675` Nr. 3 und Nr. 7 | Die Vorgängerin nennt die Klasse in `unguardedClasses`, die neue Umsetzung hat den Nachweis: Die Liste der Nachfolgerin ist leer; umgekehrt nennt sie die Klasse | Liste der Vorgängerin übernommen |
+| Nachweis entfällt vor der Ablösung | B, Zusatz nach `SPEC-675` Nr. 5 b) und Nr. 7 | Die Vorlage der Nachfolgerin nennt die Klasse nicht, danach entfällt der Nachweis: Freigabe `CAPABILITY_MISSING`, die Vorgängerin bleibt `ACTIVE` und schreibt | Freigabe einer Ablösung prüft den Nachweis nicht erneut |
 | Übernahme samt Eigentum | B, `PRV-CT-74` | Gleiche `resourceId`, Bedarfe, `desiredVersion`, Eigentum, Beleg und `RemovalRelease`; für die umbenannte Klasse ohne Offenes entsteht kein Auftrag | Neue `resourceId`; `RemovalRelease` verworfen; Umbenennung erzeugt einen Auftrag; Vollständigkeitsbeleg verworfen |
 | Umfang einer übernommenen Ressource | B, `PRV-CT-74` | Bei `ADOPTED` bleibt ein neues Feld der Klasse `FIELD_NOT_MANAGED` | Umfang der neuen Klasse gilt auch bei `ADOPTED` |
 | Verwaistes bleibt | B, `PRV-CT-74` | Verwaist mit `RETAIN`, neue Klasse mit `REMOVE`: kein Löschauftrag ohne Löschfreigabe | Behandlung der neuen Klasse gilt ohne Löschfreigabe |
@@ -161,7 +174,7 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 
 **Bau-Zellen zum entfallenden Teil** (`SPEC-675` Nr. 5 b);
 [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md)). `PRV-CT-110` ersetzt den Übergangsfall
-„Entfallender Teil bis slice-659“ aus slice-541; „Fall → Ziel“ nennt ihn.
+„Entfallender Teil bis slice-659“ aus slice-663; „Fall → Ziel“ nennt ihn.
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
@@ -172,6 +185,41 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Teil kommt zurück | B, `PRV-CT-110` | Objekt ohne eigene Merkmale ist fremd; bei eigenen Merkmalen wird ein verlangter, inzwischen fehlender Inhalt hinzugefügt | Eigentumsbeleg überdauert; Stand je Inhalt überdauert |
 | Keine Namen | B, `PRV-CT-111` | Kein Name eines Teils in Audit, Fehlern, Logs und Metriken der Fälle zu `PRV-CT-110` | Audit nennt einen Teil |
 | Fassung neben Nachfolgerin | B, `PRV-CT-109`, je eigener Lauf | Beide vorgelegt: Die Freigabe der einen gelingt, die der anderen ist danach `OBJECT_VERSION_CONFLICT` | Fassung und Nachfolgerin gelten als überschneidend |
+
+**Bau-Zellen zu den Einträgen der Bereiche** (`SPEC-675` Nr. 3 d);
+[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)).
+A und B sind zwei Mandanten.
+Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzanwendung/` hinter `make e2e-embedded` (`SPEC-682`):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Stilllegung über Mandanten | B und P, `PRV-CT-137` | Nach `retireBinding` in A ist der Bereich in B freigebbar, vorher ist die Freigabe `BINDING_OVERLAP` | Einträge einer stillgelegten Bindung bleiben |
+| Neue Fassung ohne p2 | B und P, `PRV-CT-137` | Mit der Freigabe der Fassung von A ist p2 in B freigebbar; solange sie allein vorgelegt ist, ist die Freigabe in B `BINDING_OVERLAP` | Freigabe einer neuen Fassung lässt die Einträge der geltenden stehen; die Vorlage entfernt sie |
+| Ablösung ersetzt die Einträge | B und P, Zusatz nach `SPEC-675` Nr. 3 d) | Nach der Freigabe der Nachfolgerin tragen allein ihre Einträge den Bereich; eine Freigabe in B bleibt `BINDING_OVERLAP`, nach Stilllegen der Nachfolgerin gelingt sie | Einträge der Vorgängerin bleiben; die Nachfolgerin erhält keine |
+
+**Bau-Zellen zu Löschfreigabe und Abfrage bei der Initialisierung** (`SPEC-675` Nr. 2 c) und Nr. 7, `SPEC-677` Nr. 6 f);
+[ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md),
+[ADR-0181](../../adr/0181-zurueckhalten-bei-der-initialisierung.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Freigabe bei anderer Behandlung | B, `PRV-CT-117` | Verwaist mit `RETAIN`, neue Klasse `REMOVE`; Freigabe zu `REMOVE` mit lebendem Bedarf, neue Klasse `DISABLE` mit `absenceGrants`: je kein `DELETE` und kein `DISABLE` ohne neue Freigabe; eine neue wirkt | Freigabe wirkt für die andere Behandlung; alte Freigabe wird trotz anderer Behandlung zurückgegeben |
+| Freigabe bei gleicher Behandlung | B, `PRV-CT-117` | Sie wirkt nach der Ablösung weiter | Freigabe geht mit der Ablösung verloren |
+| `KEEP` vor der Ablösung | B, `PRV-CT-117` | Neue Klasse mit anderer Behandlung: weiter kein Auftrag | `KEEP` endet mit der Ablösung |
+| Entfallender Teil mit `DISABLE` | B, `PRV-CT-117` | `leftParts` nennt den Teil, verwaist mit `DISABLE` und `absenceGrants` ohne Freigabe: Die Freigabe der Fassung gelingt; mit offenem Auftrag `BINDING_IN_USE` | Allein `REMOVE` ausgenommen; offener Auftrag ausgenommen |
+| Stilllegen nach `KEEP` | B, `PRV-CT-115` | Je Lauf aus L-10 (slice-666) gelingt `retireBinding` nach `KEEP`, auch ohne `DELETE` in `released`; ohne `KEEP` ist es `BINDING_IN_USE` | Ressource bleibt nach `KEEP` offen |
+| Stilllegen bei unbekanntem Ausgang | B, `PRV-CT-115` | `KEEP` nach `UNKNOWN` des `DELETE`: `BINDING_IN_USE` bis zur Klärung, danach gelingt es | `KEEP` beendet die Schreibsperre für die Prüfung der Stilllegung |
+| Keine Abfrage nach Stilllegen | B, `PRV-CT-119` | `causeFor` wird für eine Bindung in `RETIRED` nicht aufgerufen | `RETIRED` gefragt |
+
+**Bau-Zellen zum Stand nach einem Restore** (`SPEC-675` Nr. 3 b) und Nr. 7;
+[ADR-0185](../../adr/0185-pruefwert-nach-dem-restore.md)).
+Bezeichnungen wie in slice-663 §3:
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Ablösung nach dem Restore | B, `PRV-CT-105` (d) | Ablösung mit D1 und in eigenem Lauf mit D3: Der Entzug wartet; nach der Bestätigung an der Nachfolgerin läuft er | Die Nachfolgerin trägt kein Kennzeichen |
+| Restore vor eine Ablösung | B, `PRV-CT-105` (g) | Beide Werte leer, das Objekt entstand unter der neuen Umsetzung: Er wartet; nach der wiederholten Ablösung läuft er. Umkehrung belegt: Er läuft sofort | Verglichen wird allein der Wert, nicht die `connectorId` |
+| Geänderter Schlüssel | B, `PRV-CT-105` (h), je eigener Lauf | Ablösung mit geändertem Schlüssel bei gleicher Umsetzung und gleichem Wert, je nach der Sicherung und erst nach dem Restore: Er wartet, nach der Bestätigung nicht mehr | je Lauf: Die Ablösung macht das Kennzeichen nicht unbestimmt |
 
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7, `SPEC-675` Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
@@ -191,7 +239,10 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Offenes an der Ressource bei Ablösung oder Stilllegung | nichts · jede Art aus `SPEC-675` Nr. 7 b) (1); Klasse unverändert · geändert |
 | Zuordnung der Zugangsdaten | allein Vorgängerin · auch Nachfolgerin |
 | Zurückhalten | keine Ursache · je eine an beiden Bindungen |
+| Löschfreigabe bei der Ablösung | keine · vorab · nach dem Entfall · `KEEP`; Behandlung der neuen Klasse gleich · anders |
+| Kennzeichen nach einem Restore | keines · Ablösung vor · nach dem Restore; Schlüssel gleich · geändert |
 | Teile der neuen Fassung | alle bisherigen · einer entfällt, ohne · mit `leftParts` · kommt zurück; Offenes darin · keines |
+| Andere Bindung im frei werdenden Bereich | keine · in einem anderen Mandanten, Freigabe vor · nach dem Entfallen |
 | Fachdomäne | außer `iam` · `iam` |
 | Initialisierung | mit Restore-Angabe · ohne |
 
@@ -201,13 +252,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Start** (`next` → `in-progress`): [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md)
 liegt in `done/`.
-F-1 aus dem [Review der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0175-0176-0177-0179-review.md)
-ist auch für die Ablösung behoben: Die Spezifikation sagt, wie das Kennzeichen nach einem Restore auf die Nachfolgerin
-übergeht, und §3 führt den Teilfall aus `PRV-CT-105`.
-Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der
-Operator hat den Bau freigegeben.
+[ADR-0185](../../adr/0185-pruefwert-nach-dem-restore.md) ist angenommen, ihr Text steht gegengelesen in der
+Spezifikation ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md));
+sie regelt das Kennzeichen auch für die Ablösung, und §3 führt die Teilfälle aus `PRV-CT-105`.
+Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau
+freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor `wave-008-release` die Bibliothek veröffentlicht.
+**Bindung nach außen:** in `done/`, bevor `wave-008-release` die Bibliothek veröffentlicht. Vor dem ersten Release
+liegt außerdem die schriftliche Bestätigung des Datenschutzbeauftragten nach
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) vor, und sie umfasst die
+Ausnahme aus [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md). Die Bedingung führt die
+[Roadmap](../in-progress/roadmap.md) bei `wave-008-release`; die Closure dieses Slice hängt nicht daran.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

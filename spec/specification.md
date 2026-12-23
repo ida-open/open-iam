@@ -1204,6 +1204,15 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    CommandKey      { tenantId, caller: CommandCaller, operation, commandId }       // SPEC-443 Nr. 8
    TargetRemovalParticipant { targetsNaming(tx, tenantId, bindingId): List<targetId>,      // SPEC-357 Nr. 2
                               removed(tx, tenantId, targetId, causes) }    // Umsetzung open-iam-provisioning
+   TargetBindingParticipant {                                                // Umsetzung open-iam-provisioning
+     foreign(tx, tenantId, bindingIds: Set<Text>): Set<Text>                 // SPEC-357 Nr. 2
+     adopted(tx, tenantId, bindings: List<OperatorBinding>,                  // SPEC-357 Nr. 3
+             removedBindingIds: Set<Text>)
+   }
+   TenantErasureParticipant {                       // Umsetzung blf-security, blf-provisioning
+     module: Text                                   // Artefaktname
+     releaseInstallationRecords(tx, tenantId, limit): Int                    // SPEC-301 Nr. 5 b)
+   }
    OperatorDeclarations {                                                  // Umsetzung blf-security
      singleHolder(tx, tenantId, targetId): { adapterType, objectClass }?   // SPEC-357 Nr. 7
      targetSettings(tx, tenantId, targetId): Map<String, List<String>>?   // settings der Zielbindung, SPEC-357 Nr. 5
@@ -1259,26 +1268,25 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      `blf-process` hält darin Abbrüche und Wirkbeginn fest (SPEC-005 Nr. 4 a) und Nr. 6). `activatedAt` ist der
      Zeitpunkt nach `Clock`, den der Katalog bei der Prüfung der Gültigkeit der Freigabeschlüssel (SPEC-041 e))
      verwendet. `actor` ist der im Katalog aufgelöste aktivierende Principal. Die `causes` führen ihn und die
-     Unterzeichnenden als Menge (SPEC-402 Nr. 1 und Nr. 2). Ohne Teilnehmer ist die
-     Aktivierung eines Pakets mit `processes` oder `processAborts` `PROCESS_DEFINITION_INVALID`; die übrigen Verträge
-     sind Pflicht, `TargetRemovalParticipant` allein mit `open-iam-provisioning`, `ProcessStarter` allein mit
-     `blf-process`.
-     Der Katalog erzeugt `RegularPublication` allein aus dem vollständig geprüften Stand in genau dieser aktiven
-     Transaktion mit der ausschließlichen Paketsperre. Der Wert trägt dessen vollständigen tatsächlichen Schlüssel,
-     Inhalt und Ursprung sowie die tatsächlich gehaltene Paketbindung. Die optionale `participation` bindet genau
-     den im Katalog angeschlossenen Teilnehmer und den tatsächlich in der Prüfung genutzten unveränderlichen
-     Wert seiner `declarations()`. `participation` fehlt genau dann, wenn kein Teilnehmer angeschlossen ist. Bei
-     angeschlossenem Teilnehmer ruft der Katalog auch bei leeren Prozess- und Abbruchlisten genau diesen mit dem
-     unveränderlichen Publikationskontext auf (SPEC-005 Nr. 7). Eine zweite Tx, andere Schlüssel, Herkunft oder
-     Teilnahme ergeben keinen Publikationswert. Die Modellaktivierung besitzt ihre separate bestehende Prüfung
-     und Wirkung.
-     `CatalogView.activatedSequence` liefert für einen exakt bezeichneten regulären `PUBLISHED`- oder
-     `RETIRED`-Stand des Mandanten seine `sequence` aus Lebenszyklus und Entgegennahme (SPEC-041 f)), auch
-     bei nicht ladbarem Paketinhalt. Fehlt die eindeutige Metadatenzuordnung zum gesamten Schlüssel, liefert
-     sie `null`. Die Operation liest allein Metadaten, führt keine Inhaltsprüfung durch und erzeugt kein
-     Lade-Audit. Sie gilt ausschließlich der Abbruchentscheidung der Prozesskomponente nach SPEC-005 Nr. 4;
-     für das Laden des Inhalts bleibt die Prüfung nach SPEC-041 d) und i) Pflicht. Der Geltungsraum der
-     Transaktion ist `TENANT(tenantId)` (SPEC-441 Nr. 2 g)); eine Abweichung ist dessen Fehler.
+     Unterzeichnenden als Menge (SPEC-402 Nr. 1 und Nr. 2). Ohne Teilnehmer ist die Aktivierung eines Pakets mit
+     `processes` oder `processAborts` `PROCESS_DEFINITION_INVALID`; die übrigen Verträge sind Pflicht,
+     `TargetRemovalParticipant` und `TargetBindingParticipant` allein mit `open-iam-provisioning`,
+     `TenantErasureParticipant` allein mit `open-iam-identity`, `ProcessStarter` allein mit `blf-process`. Der Katalog
+     erzeugt `RegularPublication` allein aus dem vollständig geprüften Stand in genau dieser aktiven Transaktion mit der
+     ausschließlichen Paketsperre. Der Wert trägt dessen vollständigen tatsächlichen Schlüssel, Inhalt und Ursprung
+     sowie die tatsächlich gehaltene Paketbindung. Die optionale `participation` bindet genau den im Katalog
+     angeschlossenen Teilnehmer und den tatsächlich in der Prüfung genutzten unveränderlichen Wert seiner
+     `declarations()`. `participation` fehlt genau dann, wenn kein Teilnehmer angeschlossen ist. Bei angeschlossenem
+     Teilnehmer ruft der Katalog auch bei leeren Prozess- und Abbruchlisten genau diesen mit dem unveränderlichen
+     Publikationskontext auf (SPEC-005 Nr. 7). Eine zweite Tx, andere Schlüssel, Herkunft oder Teilnahme ergeben keinen
+     Publikationswert. Die Modellaktivierung besitzt ihre separate bestehende Prüfung und Wirkung.
+     `CatalogView.activatedSequence` liefert für einen exakt bezeichneten regulären `PUBLISHED`- oder `RETIRED`-Stand
+     des Mandanten seine `sequence` aus Lebenszyklus und Entgegennahme (SPEC-041 f)), auch bei nicht ladbarem
+     Paketinhalt. Fehlt die eindeutige Metadatenzuordnung zum gesamten Schlüssel, liefert sie `null`. Die Operation
+     liest allein Metadaten, führt keine Inhaltsprüfung durch und erzeugt kein Lade-Audit. Sie gilt ausschließlich der
+     Abbruchentscheidung der Prozesskomponente nach SPEC-005 Nr. 4; für das Laden des Inhalts bleibt die Prüfung nach
+     SPEC-041 d) und i) Pflicht. Der Geltungsraum der Transaktion ist `TENANT(tenantId)` (SPEC-441 Nr. 2 g)); eine
+     Abweichung ist dessen Fehler.
    - h) Jedes Modul hängt ein Ereignis (SPEC-465 Nr. 4) über `EventWriter` in der Transaktion seiner Änderung an, für
      alle Schreiber einheitlich. `EventWriter` hängt die Zeile an (`OutboxStore.append`, SPEC-441 Nr. 5) und ruft ohne
      Messaging-Adapter in derselben Transaktion `ProcessStarter` mit der Zeile, wie sie in der Outbox steht; ist kein
@@ -1298,7 +1306,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Markierung weist keine Löschung ab: Ein Objekt eines teilnehmerpflichtigen Typs löscht die Object-Komponente
      zusammen mit dem Modul, das den Typ führt; über `MutationParticipant.removing` (Nr. 5 g)) führt es vor der Prüfung
      der eingehenden Referenzen (Nr. 5 h)) die Folgen nach SPEC-125 h) und i) aus und liefert ihre Wirkung (unten), und
-     dass es gebunden ist, sichert die Initialisierung (SPEC-341 Nr. 1). Beim Anwenden einer Löschung aus dem
+     dass es gebunden ist, sichert die Initialisierung (SPEC-341 Nr. 1, für einen geschützten Typ SPEC-428 Nr. 3 b)).
+     Das Modul eines geschützten Typs liefert dabei keine Wirkung. Beim Anwenden einer Löschung aus dem
      Löschprotokoll (SPEC-125 g)) läuft `removing` nicht; dort gelten Umfang und Folgen nach SPEC-125 g) (1) bis (9) mit
      `MutationParticipant.replayDeletion` (SPEC-341 Nr. 1 c)). Die Deklarationssicht gilt installationsweit. Die
      Löschung liest Relationsinstanzen im Mandanten der Änderung nach SPEC-125 b) und Nr. 5 h). Eine leere
@@ -1358,10 +1367,25 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Kantenmenge, in der eine Änderung eine Relation anzulegen oder zu entfernen verlangt, auch ohne Version und bei
      `NO_EFFECT` (Nr. 2 d) und e)), mit Version über `ObjectStore` und `RelationStore`, sonst über
      `StandCauseStore.unite` (SPEC-402 Nr. 7 b) und g)). Die benannten Attributpositionen stammen aus den ursprünglich
-     genannten Eigenschaften des gültig geprüften Schreibvorgangs. Aus derselben Menge bildet der Schreiber die
-     zu speichernden Eigenschaften und die Zuordnung der Urheber nach SPEC-441 Nr. 4 g) (2), bei einem Vorgang ohne
-     Version die vollständig zu vereinigenden Positionen. Bei einem Befehl eines Prozesses ist `causes` die Vereinigung
-     nach SPEC-401 Nr. 3 a). Ein Aufrufer kann diese Fortschreibung nicht auslassen.
+     genannten Eigenschaften des gültig geprüften Schreibvorgangs. Aus derselben Menge bildet der Schreiber die zu
+     speichernden Eigenschaften und die Zuordnung der Urheber nach SPEC-441 Nr. 4 g) (2), bei einem Vorgang ohne Version
+     die vollständig zu vereinigenden Positionen. Bei einem Befehl eines Prozesses ist `causes` die Vereinigung nach
+     SPEC-401 Nr. 3 a). Ein Aufrufer kann diese Fortschreibung nicht auslassen.
+   - l) **Zielbindungen von `iam`:** `TargetBindingParticipant.foreign` liefert die Kennungen, die im Mandanten eine
+     Zielbindung einer anderen Fachdomäne trägt, und schreibt nichts. `adopted` erhält jede Bindung mit `kind = TARGET`
+     des geltenden Stands, auch eine leere Liste, dazu `removedBindingIds` der Übergabe, und überträgt sie nach SPEC-674
+     Nr. 4 b). Beide sind Pflicht allein mit `open-iam-provisioning`; fehlt die Umsetzung, ist das
+     `PORT_NOT_CONFIGURED`. Eine Ausnahme rollt die Transaktion der Übergabe zurück.
+   - m) **Löschlauf eines Mandanten:** `TenantErasureParticipant` ruft allein der Löschlauf eines Mandanten.
+     `releaseInstallationRecords` entfernt höchstens `limit` Datensätze des Mandanten aus den Tabellen
+     `blf_installation_` des Moduls, aufsteigend nach dem Primärschlüssel, und nennt ihre Zahl; 0 heißt, dass keiner
+     mehr besteht. Datensätze anderer Mandanten bleiben unberührt. Ein `limit` unter 1 ist ein Programmfehler (Ausnahme
+     ohne Fehlercode), und nichts wird entfernt. Der Aufruf nimmt keine Sperre, die nach SPEC-386 Nr. 6 vor den
+     gehaltenen steht; Rechtezähler und Mandantensatz hält der Aufrufer. Jedes Modul, das in einer solchen Tabelle einen
+     Mandanten als `holder` führt, stellt genau einen Teilnehmer; das sind `blf-security` mit
+     `blf_installation_binding_claim` und `blf-provisioning` mit `blf_installation_prov_area`, auch mit früheren
+     Einträgen (SPEC-675 Nr. 3 d) (1)). Die Komposition übergibt dem Löschlauf alle. Fehlt der eines gebundenen Moduls
+     oder ist er doppelt, scheitert die Initialisierung mit `PORT_NOT_CONFIGURED`.
 
 ### SPEC-441 — Persistenz-Ports, Sperren und Zähler
 Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
@@ -2161,7 +2185,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-06` | Zwei Transaktionen vereinigen Urheber desselben Auftrags; `update` mit veralteter `leaseVersion` | Beide Mengen erhalten; `false` |
    | `PERS-CT-07` | Zwei gleichzeitige `append`; Abbruch nach `append` | Eine Kette ohne Verzweigung; Kopf unverändert |
    | `PERS-CT-08` | Zwei Transaktionen sperren dieselbe `commandId` ohne Aufzeichnung, die erste schreibt eine | Die zweite wartet und erhält sie oder ist `CONFLICT` |
-   | `PERS-CT-09` | `RecordStore`: `update` und `delete` mit abweichendem `expected`; zweiter Datensatz mit gleichem Wert eines eindeutigen Index und zwei ohne Wert; `insertIfAbsent` zweimal; zwei Transaktionen sperren denselben Schlüssel ohne Datensatz; eine Transaktion hält `SHARED` auf einen Datensatz, eine zweite fordert `EXCLUSIVE` und wartet, danach fordert die erste denselben Schlüssel erneut `SHARED` an (Wiedereintritt) und eine dritte `SHARED` (`get` und `find`) | `false` ohne Wirkung; `RecordViolation` mit dem Namen des Index, die ohne Wert gelingen; `true`, dann `false`; die zweite wartet oder ist `CONFLICT`; die erste erhält ihn sofort, ohne Verklemmung, und beendet; die dritte erhält den Datensatz erst nach dem Ende der zweiten (Vorrang) |
+   | `PERS-CT-09` | `RecordStore`: `update` und `delete` mit abweichendem `expected`; zweiter Datensatz mit gleichem Wert eines eindeutigen Index und zwei ohne Wert; `insertIfAbsent` zweimal; zwei Transaktionen sperren denselben Schlüssel ohne Datensatz; eine Transaktion hält `SHARED` auf einen Datensatz, eine zweite fordert `EXCLUSIVE` und wartet, danach fordert die erste denselben Schlüssel erneut `SHARED` an (Wiedereintritt) und eine dritte `SHARED` (`get` und `find`); je eine Spalte `JSON` und `BIGINTEGER` ohne `required`: fehlender Wert, leere Liste bzw. 0, Liste mit Eintrag bzw. andere Zahl, je mit `insert` und `update` geschrieben und in `expected` genannt | `false` ohne Wirkung; `RecordViolation` mit dem Namen des Index, die ohne Wert gelingen; `true`, dann `false`; die zweite wartet oder ist `CONFLICT`; die erste erhält ihn sofort, ohne Verklemmung, und beendet; die dritte erhält den Datensatz erst nach dem Ende der zweiten (Vorrang); `get` liefert jeden Stand wie geschrieben; `expected` mit leerer Liste oder 0 trifft das Fehlen nicht und `expected` ohne Wert allein das Fehlen (SPEC-446 Nr. 3 b) und e)) |
    | `PERS-CT-10` | `RecordStore`: `find` über Primärschlüssel und Index mit `equals`, Grenzen, fehlenden Werten, `descending` und Seiten zu einem Datensatz; Mehrspalten-Primärschlüssel mit Gleichheits-Prefix und offenem numerischem Bound, erstem, fehlendem und weiterem Element; `count`; `eraseTenant` von A mit Verweisen zwischen Tabellen; in einer Tabelle mit Schlüssel allein aus `tenant_id`, in der A und B je einen Datensatz haben, ein zweiter Datensatz von A, `insertIfAbsent`, `update`, `delete` sowie `get`, `find` ohne Index und `count` mit und ohne den Datensatz von A | Reihenfolge und Seiten nach SPEC-446 Nr. 3 f), jeder Datensatz genau einmal; Zahl wie die Liste; A leer, B unverändert; der zweite Datensatz `RecordViolation` mit `primary_key` ohne Wirkung, `insertIfAbsent` `false`; `update` und `delete` mit leerem `key` treffen den Datensatz von A; mit ihm liefern `get`, `find` und `count` genau ihn, ohne ihn `null`, keinen und 0, nie den von B |
    | `PERS-CT-11` | `TenantRegistry`: `insert` und `update` mit abgeschlossenen und offenen Einträgen in `locks`, danach `find`; `update` mit veralteter `version`; `EXCLUSIVE` während einer Transaktion mit `SHARED` und umgekehrt; wartende `EXCLUSIVE` vor später angefordertem `SHARED`; zwei Transaktionen lesen denselben, nicht geführten Satz mit `find` (`NONE`) und legen ihn mit `insert` an | Jeder Eintrag unverändert gelesen; `false` ohne Wirkung; die jeweils zweite Sperre erhält den Satz erst nach dem Ende der ersten; Vorrang; die zweite endet nach dem Commit der ersten mit `TransactionFailed` `CONFLICT`, ihr Satz ist nicht gespeichert |
    | `PERS-CT-12` | `RecalculationStore`: offene Einträge mit und ohne `jobs` in zwei Mandanten; `unattachedCauses` und `list` über mehrere Seiten, `list` mit `status` und `objectId`; `countQuarantined`; Aktivierungsaufträge zweier Typen T1 und T2 derselben `(packageId, sequence)` mit `insertActivation`, derselbe Schlüssel `(packageId, sequence, typeId)` ein zweites Mal, `updateActivation` für T1 mit veralteter und mit passender `version`, ein Auftrag mit `completed` wahr, `openActivations`; `activationsOf` für T1 mit Aufträgen zweier Pakete, die spätere `revision` zuerst angelegt, und einem in B; `due` von A zu `now` über Aufträge in `PENDING` mit `nextRunAt` vor, gleich und nach `now`, zwei davon mit gleichem `nextRunAt`, in `IN_PROGRESS` mit `leaseUntil` vor, gleich und nach `now`, in `COMPLETED` und `QUARANTINED` und einem fälligen in B, ohne und mit `limit` 2; ein fälliger, den eine zweite Transaktion sperrt; in einer Transaktion `due` mit `limit` 3, Übernahme des ersten, `QUARANTINED` des zweiten und ein zweites `due` | Allein die Einträge ohne `jobs` bzw. die passenden Aufträge des Mandanten, jeder genau einmal, mit `causeId`, `causeVersion`, `eventId` und `causes` unverändert; Zahl wie die Liste; je `(packageId, sequence, typeId)` genau ein Auftrag, ein zweiter wird nicht angelegt (Ausnahme oder ohne Wirkung); `updateActivation` mit veralteter `version` ist `false` ohne Wirkung, mit passender ändert es allein den Auftrag von T1 und der von T2 bleibt unverändert; `openActivations` führt die Aufträge aller Typen mit `completed` falsch, keinen abgeschlossenen; `activationsOf` allein die von T1 in A, auch den abgeschlossenen, aufsteigend nach `revision`, mit `attributeIds` und `causes` unverändert; `due` liefert allein die fälligen von A (`nextRunAt` gleich `now` und `leaseUntil` gleich `now` dabei, die danach nicht) aufsteigend nach `nextRunAt`, bei Gleichstand nach `jobId`, mit `limit` 2 die ersten beiden, den gesperrten nicht; das zweite `due` führt den dritten wieder, nicht die beiden geänderten |
@@ -2501,7 +2525,7 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    | `blf_operator_binding` | `blf-security` | `binding_id` | — |
    | `blf_operator_binding_state` (Version des übernommenen Stands) | `blf-security` | `state_key` (eine Zeile je Mandant) | — |
    | `blf_operator_access` (Zugangskennungen, SPEC-357 Nr. 3; `access_key` ist der SHA-256 über das kanonische JSON des Zugangs und verlässt `blf-security` nicht) | `blf-security` | `domain_id`, `access_key` | — |
-   | `blf_installation_binding_claim` (Belegungen der Bindungen, SPEC-357 Nr. 2 a)) | `blf-security` | `claim_key` | Index `holder` |
+   | `blf_installation_binding_claim` (Belegungen der Bindungen, SPEC-357 Nr. 2 a), im Löschlauf entfernt über `TenantErasureParticipant`) | `blf-security` | `claim_key` | Index `holder` |
    | `blf_pseudonym_key` (zuletzt erfasster Stand je Schlüssel, SPEC-236 Nr. 4) | `blf-security` | `key_id` | — |
    | `blf_installation_token_key_deviation` (SPEC-480 Nr. 6 a)) | `blf-security` | `state_key` (eine Zeile) | — |
    | `blf_installation_issuer_rejection` (Zähler der Abweisungen, SPEC-352 Nr. 7 d)) | `blf-security` | `issuer` | Index `summary_due_at` |
@@ -3214,12 +3238,11 @@ Fehlercodes in SPEC-302, der Nachweis in SPEC-304.
    Regelpakete (SPEC-041 g)) sowie führende Quellen mit Konfigurationen, Läufen, Berichten, Verknüpfungen, Sperren und
    Sperrvermerken, Berichte der Bestandsaufnahme, Ausnehmungen, offene und vollzogene Zuordnungen von Konten und
    Bindungen des Betreibers (SPEC-366 Nr. 5) sowie Berechtigungsmodelle, Rechtezähler und Vermerke der Neuberechnung
-   (SPEC-388 Nr. 2)
-   und die Aufzeichnungen der `commandId` (SPEC-443) sowie die Freigaben zum Löschen (SPEC-483 Nr. 9). Keinem Mandanten
-   gehören allein die Mandantensätze und die Datensätze der Installation: das Audit der Installation, die Allowlist
-   ihrer Freigeber-Schlüssel, die Stände ihres Berechtigungsmodells (SPEC-352), die Belegungen der Betreiberbindungen
-   (SPEC-357 Nr. 2 a)), die erfassten Restores der Installation und der Zustand der abgeschalteten Ablage (SPEC-446
-   Nr. 5, SPEC-411 Nr. 10).
+   (SPEC-388 Nr. 2) und die Aufzeichnungen der `commandId` (SPEC-443) sowie die Freigaben zum Löschen (SPEC-483 Nr. 9).
+   Keinem Mandanten gehören allein die Mandantensätze und die Datensätze der Installation: das Audit der Installation,
+   die Allowlist ihrer Freigeber-Schlüssel, die Stände ihres Berechtigungsmodells (SPEC-352), die Belegungen der
+   Betreiberbindungen (SPEC-357 Nr. 2 a)), die belegten Bereiche der Zielbindungen (SPEC-675 Nr. 3 d)), die erfassten
+   Restores der Installation und der Zustand der abgeschalteten Ablage (SPEC-446 Nr. 5, SPEC-411 Nr. 10).
    - a) Der Mandant steht in `tenantId` des Datensatzes, wird bei der Anlage gesetzt und ändert sich nie. Ein
      Verschieben eines Objekts oder Datensatzes in einen anderen Mandanten gibt es nicht.
    - b) Eine Relation verbindet nur Objekte desselben Mandanten. Ein Pfad einer Regel (SPEC-186 Nr. 3) und eine
@@ -3392,14 +3415,13 @@ im Mandanten (Nr. 3 d)). Der Driving Port `TenantAdministrationPort` liegt in `o
      `issuer = "system"`, `principalId = "tenant-scheduler"`. Fälligkeit ist eine Bedingung (SPEC-226 Nr. 1): Ein
      Lauf, der während eines Ausfalls fällig wurde, wird nachgeholt.
    - b) Die erste Transaktion des Löschlaufs setzt `erasureStartedAt` und schreibt `{ tenantId, deletedAt =
-     erasureStartedAt }` ins Löschprotokoll (SPEC-125 f)), sodass ein Restore ab hier die Löschung erneut anwendet
-     (Nr. 7). Der Löschlauf entfernt die Daten des Mandanten in Gruppen von `TENANT_ERASURE_BATCH_SIZE` (SPEC-306) je
+     erasureStartedAt }` ins Löschprotokoll (SPEC-125 f)), sodass ein Restore ab hier die Löschung erneut anwendet (Nr.
+     7). Der Löschlauf entfernt die Daten des Mandanten in Gruppen von `TENANT_ERASURE_BATCH_SIZE` (SPEC-306) je
      Transaktion in dieser Reihenfolge: Relationen, Objekte mit Versionshistorie und Gleichheitsformen, Tresoreinträge,
      Aufträge mit der Wiederanlaufsperre (`iam_restart_hold`), Ereignisse der Outbox, Prozessinstanzen,
-     Rollenänderungen, Zuweisungen, Änderungen der Zugriffsangebote,
-     Zugriffsdatensätze, Zielzähler und Herkunft der Zielverantwortlichen, Zugriffsanfragen, Ausnahmen,
-     Konfliktmeldungen, Kampagnen, Vertretungen, Datensätze des Lebenszyklus mit den
-     Zustimmungen zum gemeinsamen Aufheben (`iam_hold_release_consent`), Zähler je Identität
+     Rollenänderungen, Zuweisungen, Änderungen der Zugriffsangebote, Zugriffsdatensätze, Zielzähler und Herkunft der
+     Zielverantwortlichen, Zugriffsanfragen, Ausnahmen, Konfliktmeldungen, Kampagnen, Vertretungen, Datensätze des
+     Lebenszyklus mit den Zustimmungen zum gemeinsamen Aufheben (`iam_hold_release_consent`), Zähler je Identität
      (`iam_assignment_revision`), erfasste Zeitzone (`iam_tenant_time_zone`), Ruheeinträge, Herkunfts- und
      Wegfalleinträge, Organisationszähler (die Einheiten und ihre Relationen entfallen mit den Objekten und Relationen),
      Zuordnungen der Principals mit Anforderungen, Startzustand und Öffnungen, führende Quellen mit Konfigurationen,
@@ -3407,22 +3429,24 @@ im Mandanten (Nr. 3 d)). Der Driving Port `TenantAdministrationPort` liegt in `o
      (`ClosedMark`), Übergaben zu fehlerhaften Vermerken (`iam_mark_resolution`) und Zählern des Zeitfensters samt
      `purge` der Ablage (SPEC-362 Nr. 7, SPEC-411 Nr. 6), ausstehende und angewendete Einträge des
      Einschränkungsprotokolls samt `purge` seines Ports (SPEC-982 Nr. 5), Berichte der Bestandsaufnahme, Ausnehmungen,
-     offene und vollzogene Zuordnungen von Konten, Eigentumsnachweise, Bindungen des Betreibers samt Belegungen
-     (SPEC-357 Nr. 2 a)), Regelpakete (mit ihren Prozessdefinitionen) mit Allowlist und Entgegennahmen, Änderungen der
-     Zielkonfiguration und Neuableitungen (SPEC-408), Abbildungen, Zielkonfigurationen, Rechtezähler, Vermerke und
-     offene Urheber der Neuberechnung, Quellmengen und offene Tilgungen (SPEC-997), Abbrüche von Prozessdefinitionen,
-     erwartete Ereignisse, Aufzeichnungen der `commandId` und die Festlegungen der Policy (`PolicyPort.deleteTenant`,
-     SPEC-382 Nr. 1 g)). Die Speicher entfernen ihre Datensätze nach SPEC-441 Nr. 4 d), die im `RecordStore` dessen
-     `eraseTenant` (SPEC-446 Nr. 3 i)), Zähler und Aufzeichnungen der `commandId` zuletzt; unter den Datensätzen im
-     `RecordStore` gilt die Reihenfolge der Aufzählung allein, wo ein Verweis sie verlangt. Jede Transaktion des Laufs
-     sperrt zuerst den Rechtezähler ausschließlich (`EXCLUSIVE`) und dann den Mandantensatz (`EXCLUSIVE`). Der Lauf ist
-     idempotent und setzt nach einem Abbruch fort; jede Gruppe schreibt per Compare-and-Set auf `version` des
-     Mandantensatzes. Den Lauf führt allein ein Prozess, der jedes Modul des Modulverzeichnisses (SPEC-428 Nr. 8 a))
-     bindet, weil `eraseTenant` allein die deklarierten Tabellen erreicht. Ein anderer Prozess führt ihn nicht aus,
-     ebenso keiner bei nicht lesbarem Verzeichnis; der Mandant bleibt `DELETION_PENDING`, und jeder so auslassende
-     Prozess schreibt je fälligem Mandanten einen Logeintrag der Stufe `WARN` mit der Ursache (fehlende Module mit
-     Artefaktnamen bzw. nicht lesbares Verzeichnis) und meldet die Metrik nach f). Ein stillgelegtes Modul hält die
-     Löschung so lange auf, bis es nach SPEC-428 Nr. 8 b) ausgetragen ist.
+     offene und vollzogene Zuordnungen von Konten, Eigentumsnachweise, Bindungen des Betreibers, Zielbindungen,
+     Regelpakete (mit ihren Prozessdefinitionen) mit Allowlist und Entgegennahmen, Änderungen der Zielkonfiguration und
+     Neuableitungen (SPEC-408), Abbildungen, Zielkonfigurationen, Rechtezähler, Vermerke und offene Urheber der
+     Neuberechnung, Quellmengen und offene Tilgungen (SPEC-997), Abbrüche von Prozessdefinitionen, erwartete Ereignisse,
+     Aufzeichnungen der `commandId` und die Festlegungen der Policy (`PolicyPort.deleteTenant`, SPEC-382 Nr. 1 g)). Die
+     Speicher entfernen ihre Datensätze nach SPEC-441 Nr. 4 d), die im `RecordStore` dessen `eraseTenant` (SPEC-446 Nr.
+     3 i)), Zähler und Aufzeichnungen der `commandId` zuletzt; unter den Datensätzen im `RecordStore` gilt die
+     Reihenfolge der Aufzählung allein, wo ein Verweis sie verlangt. Seine Datensätze in Tabellen der Installation
+     entfernt der Lauf über jeden `TenantErasureParticipant` (SPEC-440 Nr. 6), je Transaktion mit einem Teilnehmer und
+     `limit = TENANT_ERASURE_BATCH_SIZE`, bis er 0 liefert. Den Schritt nach c) beginnt er erst, wenn in diesem Lauf
+     jeder Teilnehmer 0 geliefert hat. Jede Transaktion des Laufs sperrt zuerst den Rechtezähler ausschließlich
+     (`EXCLUSIVE`) und dann den Mandantensatz (`EXCLUSIVE`). Der Lauf ist idempotent und setzt nach einem Abbruch fort;
+     jede Gruppe schreibt per Compare-and-Set auf `version` des Mandantensatzes. Den Lauf führt allein ein Prozess, der
+     jedes Modul des Modulverzeichnisses (SPEC-428 Nr. 8 a)) bindet, weil `eraseTenant` allein die deklarierten Tabellen
+     erreicht. Ein anderer Prozess führt ihn nicht aus, ebenso keiner bei nicht lesbarem Verzeichnis; der Mandant bleibt
+     `DELETION_PENDING`, und jeder so auslassende Prozess schreibt je fälligem Mandanten einen Logeintrag der Stufe
+     `WARN` mit der Ursache (fehlende Module mit Artefaktnamen bzw. nicht lesbares Verzeichnis) und meldet die Metrik
+     nach f). Ein stillgelegtes Modul hält die Löschung so lange auf, bis es nach SPEC-428 Nr. 8 b) ausgetragen ist.
    - c) Im letzten Schritt, erst nach der Vernichtung der Pseudonymisierungsschlüssel (e) (1)), setzt der Lauf den
      Mandanten auf `DELETED`, fügt `TENANT_CHANGE` an
      und erzeugt den letzten Prüfpunkt der Kette (SPEC-222 Nr. 3). Ein Payload-Scanner mit synthetischen Personendaten
@@ -4383,16 +4407,25 @@ Wegwechselzahl, gilt für bereits gespeicherte Befehlskennungen 0. Fehlende Erei
 SPEC-401 Nr. 4 g). `originalState` hält je `UPDATE_OBJECT` eines eigenen `APPLY_COMMAND` und Attributposition in
 Commit-Reihenfolge, was der Schritt auf der Ereignisgrundlage ergab (SPEC-401 Nr. 4 a)): `version` ist die Version des
 auslösenden Objekts nach dem Schritt, auch wenn ein anderer sie schrieb, und gilt als Positionsversion des Werts auf O
-(SPEC-457 Nr. 5 a)). `value` nennt die Objektversion, die an derselben Position denselben Wert trägt, oder die
-Eingaben des Feldausdrucks, bei einer offenen Eingabe `open` (SPEC-401 Nr. 4 a) (5)); es fehlt, wenn O an der Position
-nichts schrieb. `adoptedCauses` steht allein, wenn die Schreibung mit N ohne Wirkung blieb (`NO_EFFECT`) und N für den
-Feldwert oder den Weg zum Befehl fremde Änderungen las: die Vereinigung der Urheber, die N daraus nach SPEC-401 Nr. 4
-b) führte, auch aus früheren Einträgen. Bei einer Wirkung trägt sie der Feldbeleg der Version (SPEC-441 Nr. 4 f)). Es
-zählt allein nach SPEC-401 Nr. 4 a) (5) für c), nicht für O und nicht in der Prüfung auf eigene Vorteile. Die Liste
-entsteht im Commit des Schritts allein im Kern, nennt keinen Wert und entfällt mit der Instanz. Kein Driving Port,
-kein Audit-Ereignis, Log, Trace und keine Metrik gibt sie aus. Trägt `causes` eines Eintrags `unknown`, gilt für O
-dasselbe wie bei einem Regelresultat. Eine Folgeinstanz beginnt mit leerer Liste. Fehlt die Liste, gilt SPEC-401 Nr. 4
-a) (6); niemand ergänzt sie.
+(SPEC-457 Nr. 5 a)). `value` nennt die Objektversion, die an derselben Position denselben Wert trägt, oder die Eingaben
+des Feldausdrucks, bei einer offenen Eingabe `open` (SPEC-401 Nr. 4 a) (5)); es fehlt, wenn O an der Position nichts
+schrieb. `inputs` gehören zu dem Ausdruck, den der Schritt mit dieser `commandId` für `properties.<attributeId>` nennt.
+Je `attr`-Knoten steht genau ein Eintrag mit `expressionPath`, auch bei gleicher Lesung an mehreren Stellen, und je
+`stepId` eines `result`-Knotens genau einer, in der Reihenfolge der Auswertung (SPEC-460 Nr. 11). `expressionPath` ist
+der Weg von der Wurzel dieses Ausdrucks zum Knoten: je Stufe `args[<i>]` mit der Stelle des Arguments ab 0, dezimal ohne
+führende Null, die Stufen mit `.` getrennt, etwa `args[1].args[0]`; ist der Ausdruck selbst der Knoten, ist er der leere
+Text. `reads` nennt je erreichtem Weg der Relationen eine Lesung, auch mehrere gleiche und auch eine ohne Wert; erreicht
+der Pfad kein Objekt, ist es leer. Benennt ein Pfad keinen `attr`-Knoten oder fehlt oder doppelt sich der Eintrag eines
+Knotens, scheitert die erneute Auswertung (SPEC-401 Nr. 4 a) (5)). `adoptedCauses` steht allein, wenn die Schreibung mit
+N ohne Wirkung blieb (`NO_EFFECT`) und N für den Feldwert oder den Weg zum Befehl fremde Änderungen las: die Vereinigung
+der Urheber, die N daraus nach SPEC-401 Nr. 4 b) führte, auch aus früheren Einträgen. Bei einer Wirkung trägt sie der
+Feldbeleg der Version (SPEC-441 Nr. 4 f)). Es zählt allein nach SPEC-401 Nr. 4 a) (5) für c), nicht für O und nicht in
+der Prüfung auf eigene Vorteile. Die Liste entsteht im Commit des Schritts allein im Kern, nennt keinen Wert und
+entfällt mit der Instanz. Kein Driving Port, kein Audit-Ereignis, Log, Trace und keine Metrik gibt sie aus. Trägt
+`causes` eines Eintrags `unknown`, gilt für O dasselbe wie bei einem Regelresultat. Eine ungültige Form eines Eintrags,
+auch seiner `causes` oder `adoptedCauses`, ist wie eine ungültige Spalte `causes` ein Lesefehler der Instanz; SPEC-457
+Nr. 6 e) gilt allein für die Ursachen der Regelresultate. Eine Folgeinstanz beginnt mit leerer Liste. Fehlt die Liste,
+gilt SPEC-401 Nr. 4 a) (6); niemand ergänzt sie.
 `results[].causes` ist die Urhebermenge des Regelresultats, die Vereinigung der Mengen der Stände,
 die seine Auswertung las (SPEC-402 Nr. 7 e)). Jedes neu festgehaltene Regelresultat führt ein gültiges `CauseSet`:
 Die Auswertung liest auch das fachlich erforderliche Bestehen ihres auslösenden Objekts (`$id`, SPEC-462 Nr. 2 c)).
@@ -4543,6 +4576,9 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
   - (5) **Aufträge anderer Objekte:** Das Löschen verwirft keinen davon und ändert ihre Zuordnungen nicht; sie führen
     ihre Entzüge aus. Die externe Kennung des gelöschten Objekts, etwa einer Gruppe, tragen sie in ihren Zuordnungen in
     keinem Zustand (SPEC-451 Nr. 8).
+  - (6) **Provisionierungsbibliothek:** Ein Auftrag einer anderen Fachdomäne als `iam` gehört einer Ressource, die
+    mehreren Quellobjekten dienen kann. Was mit dem Löschen eines davon entfällt, legt SPEC-679 Nr. 4 fest, auch für
+    eine Ressource, die allein ihm diente; (1) bis (5) gelten dort nicht.
 - f) **Löschprotokoll:** Jede Löschung eines Objekts schreibt in derselben Transaktion einen Eintrag
   `{ tenantId, objectId, deletedAt }` (ohne Attributwerte) in das Löschprotokoll des Mandanten, das das Framework
   zusätzlich über den Driven Port `DeletionLogArchive` an einen Ablageort außerhalb der wiederherzustellenden
@@ -7027,25 +7063,28 @@ schon besteht, gelten bei jeder.
    macht, ohne diese zu sehen. Jede andere ändernde Transaktion des Mandanten sperrt den Zähler als erste Anweisung
    geteilt, sodass eine Aktivierung oder geänderte Abbildung erst nach ihr festgeschrieben wird; eine wartende Erhöhung
    hat Vorrang vor später angeforderten geteilten Sperren. Die Prüfung nimmt außerdem den Zähler der Zuordnungen
-   (SPEC-348 Nr. 7). Die erste Anweisung bezeichnet die erste der Facharbeit. Der technische Schutz der
-   Modulbindung am Transaktionseingang nach SPEC-441 Nr. 2 i) steht vor dieser Reihenfolge.
-   **Sperrreihenfolge** jeder Transaktion, auch der, die eine Löschung aus dem Löschprotokoll anwendet
-   (SPEC-125 g) (7)): Rechtezähler, Mandantensatz, Schlüssel der `commandId` (SPEC-443), Katalogeintrag des Pakets
-   (SPEC-005 Nr. 4 b)), Organisationszähler, Zähler der Zuordnungen, Quellenzähler, `assignmentRevision`, Zielzähler
-   (SPEC-424 Nr. 3), Objektzeilen (aufsteigend nach `typeId` und Kennung, SPEC-441 Nr. 4 b)), Köpfe der Abhängigkeiten
-   externer Entscheidungen (aufsteigend nach Schlüssel, SPEC-653 Nr. 2 f)), die Zeile des Siegelschlüssels (SPEC-236 Nr.
-   7), gebundene Tresoreinträge (SPEC-236 Nr. 8 j)), Korrelationskennungen (aufsteigend, SPEC-462 Nr. 6 d)),
-   Prozessinstanzen (aufsteigend nach `instanceId`), Datensätze eines externen Moduls (aufsteigend nach Tabelle und
-   Schlüssel; ausgenommen die eines `OrderStore` der Fachdomäne, der sie nach denen der Bibliothek schreibt, SPEC-446
-   Nr. 7 d)), Datensätze der Provisionierungsbibliothek (Ressourcen aufsteigend nach `resourceId`), zuletzt der
-   Kettenkopf des Audits (SPEC-123 b)), vor ihm in der Transaktion der Installation, die eine Abweisung erfasst, die
-   Zeile des Zählers der Abweisungen (SPEC-352 Nr. 7 e)); das Merkmal des Brokers (SPEC-492 Nr. 7) folgt, wo eine
-   Transaktion es geteilt sperrt, unmittelbar auf den Mandantensatz. Die Sperren führen die Ports nach SPEC-441 und
-   SPEC-446; keine nimmt den Rechtezähler, während sie eine der folgenden Sperren hält, sodass kein Deadlock zwischen
-   ihnen entsteht. Beide Kompositionen teilen die Datenhaltung (SPEC-122 a)), auch der Calculation-Consumer. Bei der
-   Kandidatenwahl nach SPEC-401 sperrt die Transaktion das auslösende Objekt vor der Versionslesung. Weitere durch die
-   ausgewerteten Befehlsfelder bestimmte Objekte sperrt sie nach der Wahl, untereinander nach der angegebenen
-   Reihenfolge. Ein daraus entstehender Deadlock ist `CONFLICT` mit Rollback und Wiederholung nach SPEC-441 Nr. 2.
+   (SPEC-348 Nr. 7). Die erste Anweisung bezeichnet die erste der Facharbeit. Der technische Schutz der Modulbindung am
+   Transaktionseingang nach SPEC-441 Nr. 2 i) steht vor dieser Reihenfolge. **Sperrreihenfolge** jeder Transaktion, auch
+   der, die eine Löschung aus dem Löschprotokoll anwendet (SPEC-125 g) (7)): Rechtezähler, Mandantensatz, Schlüssel der
+   `commandId` (SPEC-443), Katalogeintrag des Pakets (SPEC-005 Nr. 4 b)), Organisationszähler, Zähler der Zuordnungen,
+   Quellenzähler, `assignmentRevision`, Zielzähler (SPEC-424 Nr. 3), Objektzeilen (aufsteigend nach `typeId` und
+   Kennung, SPEC-441 Nr. 4 b)), Köpfe der Abhängigkeiten externer Entscheidungen (aufsteigend nach Schlüssel, SPEC-653
+   Nr. 2 f)), die Zeile des Siegelschlüssels (SPEC-236 Nr. 7), gebundene Tresoreinträge (SPEC-236 Nr. 8 j)),
+   Korrelationskennungen (aufsteigend, SPEC-462 Nr. 6 d)), Prozessinstanzen (aufsteigend nach `instanceId`), Datensätze
+   eines externen Moduls (aufsteigend nach Tabelle und Schlüssel; ausgenommen die eines `OrderStore` der Fachdomäne, der
+   sie nach denen der Bibliothek schreibt, SPEC-446 Nr. 7 d)), die Sperrzeile der Bereiche (SPEC-675 Nr. 3 d)),
+   Zielbindungen (aufsteigend nach `bindingId`), Einträge der Bereiche (aufsteigend nach Primärschlüssel), weitere
+   Datensätze der Provisionierungsbibliothek (Ressourcen aufsteigend nach `resourceId`), zuletzt der Kettenkopf des
+   Audits (SPEC-123 b)), vor ihm in der Transaktion der Installation, die eine Abweisung erfasst, die Zeile des Zählers
+   der Abweisungen (SPEC-352 Nr. 7 e)); das Merkmal des Brokers (SPEC-492 Nr. 7) folgt, wo eine Transaktion es geteilt
+   sperrt, unmittelbar auf den Mandantensatz. Eine Übergabe, die ein Ziel entfernt, verwirft dessen Aufträge vor der
+   Sperrzeile (SPEC-357 Nr. 3); sie hält den Rechtezähler ausschließlich, sodass keine andere ändernde Transaktion des
+   Mandanten daneben läuft. Die Sperren führen die Ports nach SPEC-441 und SPEC-446; keine nimmt den Rechtezähler,
+   während sie eine der folgenden Sperren hält, sodass kein Deadlock zwischen ihnen entsteht. Beide Kompositionen teilen
+   die Datenhaltung (SPEC-122 a)), auch der Calculation-Consumer. Bei der Kandidatenwahl nach SPEC-401 sperrt die
+   Transaktion das auslösende Objekt vor der Versionslesung. Weitere durch die ausgewerteten Befehlsfelder bestimmte
+   Objekte sperrt sie nach der Wahl, untereinander nach der angegebenen Reihenfolge. Ein daraus entstehender Deadlock
+   ist `CONFLICT` mit Rollback und Wiederholung nach SPEC-441 Nr. 2.
 7. **Rollen und Zuweisungen** ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) h)): Berechtigungsnamen einer
    Identität verleihen ihre nicht beendeten Zuweisungen, auch noch nicht begonnene, jede für ihren Gültigkeitszeitraum.
    Ein Name kommt hinzu, wenn es einen Zeitraum gibt, in dem er nachher und nicht vorher verliehen ist, und entfällt im
@@ -8995,7 +9034,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `EVENT_MESSAGE_MISMATCH` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | Über einen Messaging-Adapter empfangene Nachricht, deren Typ, Mandant, Ereigniskennung und Inhalt nicht zum Prüfwert der Outbox-Zeile passen, oder Zeile ohne Prüfwert (SPEC-402 Nr. 3 h)) | Endgültig ohne Wirkung, quittiert, protokolliert und in `blf.events.rejected` gezählt |
 | `CONNECTOR_PERMANENT_FAILURE` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | Dauerhafter Fehler einer der Klassen nach SPEC-139: ungültige Zugangsdaten, fehlende Rechte, Validierungs- oder Schemaverstoß, fehlende Definition im Ziel, Verstoß gegen Rechtegrenze, Geltungsbereich oder Abbildung, fehlende Transportabsicherung (Keycloak: SPEC-135); ein mehrdeutiger Treffer gehört nicht dazu, er ist Quarantäne mit `MATCH_AMBIGUOUS`; der Ursachencode steht im Auftrag (SPEC-139), und der Fehlercode gilt auch für Verstöße, die vor dem Aufruf erkannt werden | Keine automatische Wiederholung; der Auftrag geht nach `QUARANTINED` und verlässt den Zustand nur durch eine autorisierte, auditierte manuelle Entscheidung (Wiederaufnahme oder Verwerfen, SPEC-119 Nr. 3) |
 | `TOKEN_REJECTED` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Fehlendes Token, ungültige Signatur, falscher Issuer/Audience, abgelaufenes Token, unzulässiger Algorithmus, nicht bestimmbarer oder falscher Token-Typ (ID-Token statt Access Token), unbekanntes `kid` (SPEC-091) | Keine Mutation, keine Provisionierung |
-| `PORT_NOT_CONFIGURED` | [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) | Erforderliche Port-Implementierung fehlt, auch die eines `targetType` (SPEC-453), oder Modulversionen sind inkompatibel (SPEC-428 Nr. 10; `parameter` nennt die `artifactId`); fehlt der Port `UnitOfWork`, gilt allein `TRANSACTION_ADAPTER_NOT_CONFIGURED`; in der Referenzanwendung auch eine `SecretRef` ohne Pfad (SPEC-187 Nr. 13); ohne `TargetConnector` einer Fachdomäne außer `iam` kein Bootstrap-Fehler, sondern Befund der Bindung und Code ihrer Aufträge (SPEC-675 Nr. 3 b), SPEC-677 Nr. 2 a)) | Bootstrap-Fehler, kein stiller Remote-Fallback (SPEC-101) |
+| `PORT_NOT_CONFIGURED` | [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) | Erforderliche Port-Implementierung fehlt, auch die eines `targetType` (SPEC-453), oder Modulversionen sind inkompatibel (SPEC-428 Nr. 10; `parameter` nennt die `artifactId`); fehlt der Port `UnitOfWork`, gilt allein `TRANSACTION_ADAPTER_NOT_CONFIGURED`; in der Referenzanwendung auch eine `SecretRef` ohne Pfad (SPEC-187 Nr. 13); auch ein geschützter Typ ohne genau einen zulässig gebundenen Wächter (SPEC-428 Nr. 3 b)); ohne `TargetConnector` einer Fachdomäne außer `iam` kein Bootstrap-Fehler, sondern Befund der Bindung und Code ihrer Aufträge (SPEC-675 Nr. 3 b), SPEC-677 Nr. 2 a)) | Bootstrap-Fehler, kein stiller Remote-Fallback (SPEC-101) |
 | `ARCHIVE_CONFIGURATION_INVALID` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Angaben der Ablage fehlen oder sind ungültig, Tabelle fehlt oder ist nicht lesbar, oder die Datenbank ist die Datenhaltung (SPEC-411 Nr. 3 und Nr. 7); Abschaltung ohne gültige Begründung, widersprüchliche Angaben (SPEC-411 Nr. 10 a)); ungültiger oder widersprechender Vermerk der Ablage (SPEC-362 Nr. 6 c), SPEC-411 Nr. 5, SPEC-978 Nr. 1 c) und d)) | Bootstrap-Fehler, keine Anfrage angenommen |
 | `ARCHIVE_UNAVAILABLE` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | Ablage bei der Initialisierung nicht lesbar, beim Verbinden oder beim Anwenden (SPEC-411 Nr. 7 und Nr. 8) | Es wird nichts bedient (fail-closed) |
 | `EVENT_CONFIGURATION_INVALID` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | Ein deklarierter Ereignistyp ist ungültig, doppelt oder gleicht einem des Frameworks (SPEC-005 Nr. 5 a)), ein Verbraucher ist ungültig angemeldet (SPEC-492 Nr. 1) oder erklärt (SPEC-492 Nr. 8 a)), oder `EVENT_CAUSES_RETENTION`, `EVENT_CAUSES_CLEANUP_INTERVAL` bzw. `EVENT_CAUSES_CLEANUP_BATCH_SIZE` liegt außerhalb der Grenzen (SPEC-418 bis SPEC-420) | Bootstrap-Fehler, keine Anfrage angenommen |
@@ -9028,7 +9067,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `REIDENTIFICATION_GRANT_INVALID` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Freigabe nicht im Zustand `APPROVED`, abgelaufen oder bereits verwendet (SPEC-239 Nr. 3) | Abgelehnt, kein Klartext; als `REIDENTIFICATION` mit `REJECTED` erfasst |
 | `REIDENTIFICATION_NOT_POSSIBLE` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Das Attribut ist `DETERMINISTIC`, der Schlüssel vernichtet oder der Tresoreintrag fehlt (SPEC-237 Nr. 5, SPEC-240 Nr. 3) | Abgelehnt, kein Klartext |
 | `PSEUDONYM_QUERY_UNSUPPORTED` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Bereichs-, Teiltext-, Muster- oder Sortierabfrage auf einem pseudonymisierten Attribut (SPEC-238 Nr. 2), oder `GET /v1/objects` nach einem pseudonymisierten Attribut (SPEC-238 Nr. 3 a)) | Abgelehnt, keine Auswahl |
-| `TYPE_REGISTRATION_INVALID` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Typdeklaration ungültig: von einem eingebundenen Modul verlangter Typ nicht registriert (SPEC-253 Nr. 11), nicht unterstützter Datentyp, Referenz auf einen nicht registrierten Typ, für den Datentyp nicht zulässige Ergänzung (SPEC-254 Nr. 1), doppelte oder ungültige Kennung (SPEC-253 Nr. 2), `@Pseudonymized` an einem Attribut, das nicht vom Datentyp Text ist, und an jedem berechneten Attribut (SPEC-235 Nr. 1) | Registrierung als Ganzes abgewiesen, Feldpfad ohne Wert, kein Snapshot; Initialisierung scheitert (Bootstrap-Fehler, fail-closed) |
+| `TYPE_REGISTRATION_INVALID` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Typdeklaration ungültig: von einem eingebundenen Modul verlangter Typ nicht registriert (SPEC-253 Nr. 11), nicht unterstützter Datentyp, Referenz auf einen nicht registrierten Typ, für den Datentyp nicht zulässige Ergänzung (SPEC-254 Nr. 1), doppelte oder ungültige Kennung (SPEC-253 Nr. 2), `@Pseudonymized` an einem Attribut, das nicht vom Datentyp Text ist, und an jedem berechneten Attribut (SPEC-235 Nr. 1), unzulässige Kennzeichnung (SPEC-253 Nr. 12 d)), `@Calculated` oder `@Pseudonymized` an einem geschützten Typ (SPEC-253 Nr. 12 e)), Typ in `guardedTypes`, der nicht registriert oder nicht geschützt ist (SPEC-428 Nr. 3 b)) | Registrierung als Ganzes abgewiesen, Feldpfad ohne Wert, kein Snapshot; Initialisierung scheitert (Bootstrap-Fehler, fail-closed) |
 | `UNIQUENESS_VIOLATED` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Der Wert eines `@Unique`-Attributs ist im Mandanten bereits vergeben (SPEC-253 Nr. 6), bei einem stabil pseudonymisierten Attribut auch unter einem früheren, noch lesbaren Schlüssel (SPEC-235 Nr. 7), bei der `relationTypeId` eines Zugriffsangebots auch durch einen offenen Vorschlag (SPEC-423 Nr. 1 b)); eine neue Relation trägt eine im Mandanten vergebene `relationId` (SPEC-441 Nr. 4 c)) | Mutation abgelehnt ohne den Wert zu nennen, keine Instanz, kein fachliches Ereignis; ein Audit-Ereignis `REJECTED` allein bei einem Vorschlag zu einem Angebot (SPEC-314 Nr. 4 a)), sonst keines (SPEC-123 e)) |
 | `OPERATION_UNKNOWN` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Anfrage an eine Operation, die die Schnittstelle nicht kennt, etwa eine Operation zum Schreiben von Typen (SPEC-019) | Abgewiesen ohne Wirkung; der REST-Adapter antwortet mit 404 (SPEC-129) |
 | `TRANSPORT_CONFIGURATION_INVALID` | [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | `TRANSPORT_TLS_RSA_MIN_BITS` außerhalb von 2048 bis 4096, `TRANSPORT_TLS_CERT_PKCS1` mit einem anderen Wert als `ALLOW` und `DENY`, `TRANSPORT_TLS_REVOCATION_CHECK` mit einem anderen Wert als `REQUIRE` und `OFF` oder global mit `OFF`, eine Abweichung von der Voreinstellung ohne gültige Begründung oder ein Geltungsbereich mit unbekanntem Namen einer Verbindung, je in der Konfiguration oder im Richtlinienobjekt, sowie derselbe Parameter im selben Geltungsbereich mit verschiedenem Wert oder verschiedener Begründung in beiden (SPEC-267 Nr. 11 b) bis d), SPEC-276, SPEC-277, SPEC-293) | Initialisierung scheitert (fail-closed), keine Verbindung, keine Zugangsdaten gesendet; Bootstrap-Fehler |
@@ -9062,7 +9101,7 @@ und Anfragen gelten für Zugriffe entsprechend.
 
 | Code | Bezug | Auslöser |
 |---|---|---|
-| `MANAGED_TYPE_WRITE_REJECTED` | [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Schreib-Command der Objekt- oder Relationsports oder eine Regel auf einen verwalteten Typ bzw. eine verwaltete Relation (SPEC-253 Nr. 10 d)) |
+| `MANAGED_TYPE_WRITE_REJECTED` | [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Schreib-Command der Objekt- oder Relationsports oder eine Regel auf einen verwalteten Typ bzw. eine verwaltete Relation (SPEC-253 Nr. 10 d)) oder eine nicht genehmigte Änderung an einem geschützten Typ (SPEC-253 Nr. 12 e)) |
 | `ROLE_DEFINITION_INVALID` | [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Zu wenige `owners` oder benannte Genehmigende, keine, mehr als drei oder ungültige Genehmigungsstufen, ungültige `identityKinds`, Höchstdauer unter 1, ungültiger oder doppelter Berechtigungsname (SPEC-308 Nr. 1) |
 | `ROLE_CHANGE_PENDING` | [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Zweiter Vorschlag für eine Rolle mit offenem Vorschlag |
 | `DEPUTYSHIP_INVALID` | [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) | Vertretene und vertretende Identität gleich, nicht von der Art `PERSON`, ausgetreten oder gelöscht, Ende fehlend, nicht nach Beginn oder nicht in der Zukunft (SPEC-412 Nr. 3 b)); Dauer über `DEPUTYSHIP_MAX_DURATION` (SPEC-433) |
@@ -9265,25 +9304,26 @@ kein Fehler des Aufrufs; jede andere Abweisung lässt den Zustand unverändert. 
 
 Die Codes ergänzen die Tabellen oben für [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)
 und [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs); jeder trägt eine
-Hinweiskennung (SPEC-204). Codes eines Auftrags stehen als `lastReasonCode` (SPEC-139); jede andere
-Abweisung lässt den Zustand unverändert. Eine noch offene bereits dauerhaft aufgenommene Übernahmeabsicht mit
-fehlender erfolgreicher Ownership-Rückgabe folgt SPEC-675 Nr. 5 d). Für `iam` gehen bei der Umsetzung eines
-Situationsbefunds die Ausgänge nach SPEC-677 Nr. 2 e) (1) bis (3) den Codes dieser Tabelle vor.
-Daneben gelten `ACCESS_DENIED`, `PORT_NOT_CONFIGURED`, `RETRIES_EXHAUSTED`,
-`VERIFICATION_MISMATCH`, `CONNECTOR_PERMANENT_FAILURE`, `DRIFT_DETECTED`, `CONNECTOR_CONFIGURATION_INVALID`,
-`FOUR_EYES_VIOLATION`, `OBJECT_VERSION_CONFLICT` und `SCHEMA_VALIDATION_FAILED` (`limit` nach SPEC-675 Nr. 5 f),
-Klassenangaben einer Vorlage nach SPEC-675 Nr. 1, Form und Vergabe der `bindingId` einer Vorlage nach SPEC-675 Nr. 3,
-Höchstalter, Ursache und Zeitpunkt nach SPEC-675 Nr. 3 und SPEC-677 Nr. 6, Vorlage einer Ablösung nach SPEC-675 Nr. 7
-a), Teile und neue Fassung einer Bindung nach SPEC-675 Nr. 1, Nr. 3 und Nr. 5). `PORT_NOT_CONFIGURED` am Auftrag heißt,
-dass die Umsetzung in der Instanz fehlt (SPEC-677 Nr. 2 a)). `BINDING_VIOLATION` heißt, dass die Zuordnung des
-Betreibers für Ziel und Zugangsdaten fehlt oder nicht passt (SPEC-677 Nr. 2 a) 5.); anders als bei `iam` wartet der
-Auftrag. Auch mit `BINDING_NOT_ACTIVE` wartet er, für jede Fachdomäne.
+Hinweiskennung (SPEC-204). Codes eines Auftrags stehen als `code` (SPEC-674 Nr. 3); jede andere Abweisung lässt den
+Zustand unverändert. Eine noch offene bereits dauerhaft aufgenommene Übernahmeabsicht mit fehlender erfolgreicher
+Ownership-Rückgabe folgt SPEC-675 Nr. 5 d). Für `iam` gehen bei der Umsetzung eines Situationsbefunds die Ausgänge nach
+SPEC-677 Nr. 2 e) (1) bis (3) den Codes dieser Tabelle vor. Daneben gelten `ACCESS_DENIED`, `PORT_NOT_CONFIGURED`,
+`RETRIES_EXHAUSTED`, `VERIFICATION_MISMATCH`, `CONNECTOR_PERMANENT_FAILURE`, `CONNECTOR_RETRYABLE`, `DRIFT_DETECTED`,
+`CONNECTOR_CONFIGURATION_INVALID`, `FOUR_EYES_VIOLATION`, `OBJECT_VERSION_CONFLICT` und `SCHEMA_VALIDATION_FAILED`
+(`limit` nach SPEC-675 Nr. 5 f), Klassenangaben einer Vorlage nach SPEC-675 Nr. 1, Form und Vergabe der `bindingId`
+einer Vorlage nach SPEC-675 Nr. 3, Höchstalter, Ursache und Zeitpunkt nach SPEC-675 Nr. 3 und SPEC-677 Nr. 6, Vorlage
+einer Ablösung nach SPEC-675 Nr. 7 a), Teile und neue Fassung einer Bindung nach SPEC-675 Nr. 1, Nr. 3 und Nr. 5).
+`PORT_NOT_CONFIGURED` am Auftrag heißt, dass die Umsetzung in der Instanz fehlt (SPEC-677 Nr. 2 a)). `BINDING_VIOLATION`
+heißt, dass die Zuordnung des Betreibers für Ziel und Zugangsdaten fehlt oder nicht passt (SPEC-677 Nr. 2 a) 5.); anders
+als bei `iam` wartet der Auftrag. Auch mit `BINDING_NOT_ACTIVE` wartet er, für jede Fachdomäne. Setzt die Fachdomäne
+`AttemptValues` um, trägt der Auftrag außerdem die Codes, die deren Antworten nennen (SPEC-674 Nr. 3 f)), für `iam`
+`PSEUDONYMIZATION_UNAVAILABLE`, `PERSISTENCE_UNAVAILABLE`, `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED`.
 
 | Code | Bezug | Auslöser |
 |---|---|---|
 | `PROVISIONING_MAPPING_REJECTED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) a) | Abbildung oder Ableitung mit ausführbarem Code (SPEC-676 Nr. 1) |
 | `PROVISIONING_CONFLICT` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) d) | Unvereinbare Bedarfe einer Ressource (SPEC-676 Nr. 2) |
-| `PROTECTIVE_MEASURE_BLOCKED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) d) | Schutzmaßnahme nicht ausführbar (SPEC-676 Nr. 3); zurückgehaltene Änderung eines geheimen Listenfelds, die einen Eintrag entziehen kann (SPEC-677 Nr. 7 a)); wegen der Teile abgewiesener einschränkender Auftrag (SPEC-677 Nr. 2 e)) |
+| `PROTECTIVE_MEASURE_BLOCKED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) d) | Schutzmaßnahme nicht ausführbar (SPEC-676 Nr. 3); zurückgehaltene oder wegen `unguardedClasses` abgewiesene Änderung eines geheimen Listenfelds, die einen Eintrag entziehen kann (SPEC-677 Nr. 7 a)); wegen der Teile abgewiesener einschränkender Auftrag (SPEC-677 Nr. 2 e)) |
 | `BINDING_OVERLAP` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) | Teile am selben Ziel überschneiden sich mit denen einer anderen Bindung oder sind nicht sicher abgegrenzt (SPEC-675 Nr. 3) |
 | `CONNECTOR_VERSION_CHANGED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), i) | Versionssperre, Abweichung von der Vorlage oder allein lokal abweichende Umsetzung, soweit kein unabhängiger Sperrgrund vorgeht (SPEC-675 Nr. 3 und 5, SPEC-677 Nr. 2 a)); IAM-Wechselbefund nach SPEC-674 Nr. 4 e) |
 | `BINDING_NOT_ACTIVE` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) | Fehlende oder nicht freigegebene Bindung ohne Versionssperre, bzw. unabhängiger Sperrgrund mit Vorrang (SPEC-677 Nr. 2 a)); nicht behobene manuelle Sperre bei Freigabe (SPEC-675 Nr. 5 b)); stillgelegte Bindung ohne anwendbare Nachfolgerin (SPEC-675 Nr. 7, SPEC-679 Nr. 1) |
@@ -9292,11 +9332,11 @@ Auftrag. Auch mit `BINDING_NOT_ACTIVE` wartet er, für jede Fachdomäne.
 | `ORDER_SUPERSEDED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) | Sollversion überholt; Auftrag `DISCARDED` (SPEC-677 Nr. 2 b)) |
 | `RELEASE_WITHDRAWN` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) | Fachliche Freigabe entzogen oder ersetzt; Auftrag `DISCARDED` (SPEC-677 Nr. 2 c)) |
 | `WRITE_LOCKED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) c), d), f) | Schreib- oder Konfliktsperre der Ressource, mehrdeutiger Befund (SPEC-677 Nr. 2/3), nicht bestimmbare Teile (SPEC-678 Nr. 1), offenstehende nicht verifizierte Übernahme (SPEC-675 Nr. 5) |
-| `OPERATION_NOT_RELEASED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) | Zieloperation nicht freigegeben (SPEC-677 Nr. 2 e)) |
-| `CAPABILITY_MISSING` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f) | Garantie oder Operation des Connectors nicht nachgewiesen (SPEC-678 Nr. 2); Freigabe einer Ablösung ohne Nachweis der Nachfolge (SPEC-675 Nr. 7 b)); fehlender Nachweis für den `configurationDigest` oder für das Paar zweier Konfigurationen (SPEC-675 Nr. 3 b) und Nr. 5 b), SPEC-677 Nr. 2 a)); bei `iam` als Befund im Bericht die fehlende Angabe `lateEffectBound` oder der fehlende Nachweis für die vorherige Fassung (SPEC-674 Nr. 4) |
-| `OWNERSHIP_MISSING` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) | Kein Eigentumsnachweis (SPEC-675 Nr. 4) |
-| `FIELD_NOT_MANAGED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a), c), d) | Zielobjekt, Teil, Feld oder Mitglieder außerhalb des Verwaltungsumfangs (SPEC-675 Nr. 4/6, SPEC-676 Nr. 1, SPEC-678 Nr. 1) |
-| `REMOVAL_NOT_AUTHORIZED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e) | Entfernen ohne Löschvorgabe, Operation, Eigentum oder vollständige Bedarfsgrundlage bei der Ableitung (SPEC-675 Nr. 2 b)); am Auftrag `DELETE` ohne Löschfreigabe oder Vollständigkeitsbeleg, jede andere erweiternde Entfernung ohne Vollständigkeitsbeleg (SPEC-677 Nr. 2 e)) |
+| `OPERATION_NOT_RELEASED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) | Zieloperation nicht freigegeben (SPEC-677 Nr. 2 e)) oder `releaseRemoval` (SPEC-675 Nr. 2 c)) |
+| `CAPABILITY_MISSING` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f) | Garantie oder Operation des Connectors nicht nachgewiesen (SPEC-678 Nr. 2); Freigabe einer Ablösung ohne Nachweis der Nachfolge (SPEC-675 Nr. 7 b)); fehlender Nachweis für den `configurationDigest` oder für das Paar zweier Stände, auch solange eine Bindung nach einem Restore wartet (SPEC-675 Nr. 3 b) und Nr. 5 b), SPEC-677 Nr. 2 a)); erweiternder oder neutraler Auftrag, Anlage oder Erstübernahme an einer Klasse in `unguardedClasses` (SPEC-677 Nr. 2 e)); Freigabe einer Vorlage, die eine Klasse ohne Nachweis für `partsGuarded` nicht nennt (SPEC-675 Nr. 5 b)); bei `iam` als Befund im Bericht die fehlende Angabe `lateEffectBound` oder der fehlende Nachweis für die vorherige Fassung (SPEC-674 Nr. 4) |
+| `OWNERSHIP_MISSING` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) | Kein Eigentumsnachweis (SPEC-675 Nr. 4) oder `releaseRemoval` (SPEC-675 Nr. 2 c)) |
+| `FIELD_NOT_MANAGED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a), c), d) | Zielobjekt, Teil, Feld oder Mitglieder außerhalb des Verwaltungsumfangs (SPEC-675 Nr. 4/6, SPEC-676 Nr. 1, SPEC-678 Nr. 1), auch erst nach einem Schreibaufruf gelesen (SPEC-677 Nr. 4) |
+| `REMOVAL_NOT_AUTHORIZED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e) | Entfernen ohne Löschvorgabe, Operation, Eigentum oder vollständige Bedarfsgrundlage bei der Ableitung (SPEC-675 Nr. 2 b)); am Auftrag `DELETE` und das Deaktivieren nach SPEC-675 Nr. 2 b) ohne verlangte Löschfreigabe oder Vollständigkeitsbeleg, jede andere erweiternde Entfernung ohne Vollständigkeitsbeleg (SPEC-677 Nr. 2 e)); eine erweiternde Operation, solange ein nach SPEC-676 Nr. 1 e) (5) zurückgehaltener Inhalt nicht im Ziel steht |
 | `INVENTORY_INCOMPLETE` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) h) | Bestandsaufnahme unvollständig (SPEC-679 Nr. 1) |
 
 ## 5. Metriken und Tracing-Felder
@@ -14057,8 +14097,8 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 
 | Kennung | Umsetzende Abschnitte | Nachweis | Referenzanwendung (SPEC-283) |
 |---|---|---|---|
-| [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | [LH-FA-01.a](#lh-fa-01a--typregistrierung-und-snapshot-ableitung), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-254](#spec-254--datentypen-und-typabbildung), [SPEC-255](#spec-255--snapshot-ableitung-version-und-vergleich), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make test` (SPEC-024), E2E-001 (SPEC-085), `ARCH-NEG-12` (SPEC-082), REG-E2E-006 (SPEC-466), E2E-036, E2E-037, E2E-060, E2E-066, E2E-068 (SPEC-085) | E2E-001 (SPEC-085) → `status` |
-| [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | [LH-FA-02.a](#lh-fa-02a--objektänderung), [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-125](#spec-125--relationen-und-löschen), [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-337](#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-356](#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-416](#3-defaults-und-konstanten), [SPEC-417](#3-defaults-und-konstanten), [SPEC-428](#spec-428--initialisierung-und-abschalten), [SPEC-435](#3-defaults-und-konstanten), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-483](#spec-483--port-der-provisionierungsaufträge), [SPEC-485](#6-externe-verträge), [SPEC-997](#spec-997--herkunft-berechneter-werte), [SPEC-998](#spec-998--tilgung-berechneter-werte-nach-dem-löschen), [SPEC-999](#spec-999--berechnete-werte-gelöschter-objekte-in-provisionierungsaufträgen) | E2E-006, E2E-007, E2E-011, E2E-012 (SPEC-085), PROV-E2E-011 (SPEC-155), Restore-Test (SPEC-203 Nr. 4 (c)), PSEUDO-E2E-012 (SPEC-242), SEC-11 (SPEC-057), `make architecture-check` (SPEC-022), `make test` (SPEC-024), IDN-E2E-002 (SPEC-344), GOV-E2E-019, GOV-E2E-022 (SPEC-317), QUE-E2E-009, QUE-E2E-012, BES-E2E-010 (SPEC-367), E2E-025, E2E-026 (SPEC-085), SEC-65 (SPEC-057), E2E-028, E2E-029 (SPEC-085), SEC-70 (SPEC-057), E2E-031 (SPEC-085), LC-E2E-009 (SPEC-234), PROV-E2E-017, PROV-E2E-018 (SPEC-155), SEC-76 (SPEC-057), E2E-063, E2E-064 (SPEC-085), PROV-E2E-023 (SPEC-155), `PERS-CT-34`, `PERS-CT-35` (SPEC-441) | E2E-006, E2E-007, E2E-011, E2E-012 (SPEC-085) → `status`; PROV-E2E-011 (SPEC-155) → `status`; E2E-025, E2E-026 (SPEC-085) → `status`; E2E-031 (SPEC-085) → `status` |
+| [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | [LH-FA-01.a](#lh-fa-01a--typregistrierung-und-snapshot-ableitung), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-254](#spec-254--datentypen-und-typabbildung), [SPEC-255](#spec-255--snapshot-ableitung-version-und-vergleich), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make test` (SPEC-024), E2E-001 (SPEC-085), `ARCH-NEG-12` (SPEC-082), REG-E2E-006 (SPEC-466), E2E-036, E2E-037, E2E-060, E2E-065, E2E-066, E2E-068 (SPEC-085) | E2E-001 (SPEC-085) → `status` |
+| [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | [LH-FA-02.a](#lh-fa-02a--objektänderung), [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-125](#spec-125--relationen-und-löschen), [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-337](#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-356](#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-416](#3-defaults-und-konstanten), [SPEC-417](#3-defaults-und-konstanten), [SPEC-428](#spec-428--initialisierung-und-abschalten), [SPEC-435](#3-defaults-und-konstanten), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-483](#spec-483--port-der-provisionierungsaufträge), [SPEC-485](#6-externe-verträge), [SPEC-679](#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-997](#spec-997--herkunft-berechneter-werte), [SPEC-998](#spec-998--tilgung-berechneter-werte-nach-dem-löschen), [SPEC-999](#spec-999--berechnete-werte-gelöschter-objekte-in-provisionierungsaufträgen) | E2E-006, E2E-007, E2E-011, E2E-012 (SPEC-085), PROV-E2E-011 (SPEC-155), Restore-Test (SPEC-203 Nr. 4 (c)), PSEUDO-E2E-012 (SPEC-242), SEC-11 (SPEC-057), `make architecture-check` (SPEC-022), `make test` (SPEC-024), IDN-E2E-002 (SPEC-344), GOV-E2E-019, GOV-E2E-022 (SPEC-317), QUE-E2E-009, QUE-E2E-012, BES-E2E-010 (SPEC-367), E2E-025, E2E-026 (SPEC-085), SEC-65 (SPEC-057), E2E-028, E2E-029 (SPEC-085), SEC-70 (SPEC-057), E2E-031 (SPEC-085), LC-E2E-009 (SPEC-234), PROV-E2E-017, PROV-E2E-018 (SPEC-155), SEC-76 (SPEC-057), E2E-063, E2E-064 (SPEC-085), PROV-E2E-023 (SPEC-155), `PERS-CT-34`, `PERS-CT-35` (SPEC-441), `PRV-CT-120` bis `PRV-CT-122` (SPEC-682) | E2E-006, E2E-007, E2E-011, E2E-012 (SPEC-085) → `status`; PROV-E2E-011 (SPEC-155) → `status`; E2E-025, E2E-026 (SPEC-085) → `status`; E2E-031 (SPEC-085) → `status` |
 | [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | [LH-FA-03.a](#lh-fa-03a--recalculation), [SPEC-004](#spec-004--recalculation-job), [SPEC-027](#spec-027--regelpaket), [SPEC-291](#6-externe-verträge), [SPEC-213](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-011](#4-fehler-codes-und-logging-felder), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen), [SPEC-461](#spec-461--regeln-und-wirkungen), [SPEC-489](#spec-489--port-der-neuberechnungsaufträge), [SPEC-997](#spec-997--herkunft-berechneter-werte), [SPEC-998](#spec-998--tilgung-berechneter-werte-nach-dem-löschen) | E2E-002 (SPEC-085), `make test` (SPEC-024), E2E-005, E2E-018 (SPEC-085), SEC-07, SEC-07E (SPEC-057), `make rule-package-check` (SPEC-038), REG-E2E-004, REG-E2E-005, REG-E2E-007 (SPEC-466), E2E-038, E2E-042, E2E-050, E2E-053 (SPEC-085), SEC-100 (SPEC-057), REG-E2E-016 (SPEC-466), E2E-063, E2E-064 (SPEC-085) | E2E-002, E2E-005, E2E-018 (SPEC-085) → `status` |
 | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | [LH-FA-04.a](#lh-fa-04a--prozessausführung), [SPEC-005](#spec-005--prozessdefinition), [SPEC-124](#spec-124--prozessinstanz), [SPEC-027](#spec-027--regelpaket), [SPEC-041](#spec-041--regelpaket-freigabenachweis), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-214](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-418](#3-defaults-und-konstanten), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-430](#spec-430--messaging-adapter-für-apache-kafka), [SPEC-431](#spec-431--messaging-adapter-für-nats), [SPEC-454](#spec-454--prozess-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-462](#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities), [SPEC-465](#spec-465--domain-events-umschlag-und-inhalt), [SPEC-466](#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis), [SPEC-491](#spec-491--port-zum-lesen-der-prozessinstanzen) | E2E-004 (SPEC-085), `make test` (SPEC-024), E2E-005, E2E-013, E2E-023, E2E-024 (SPEC-085), SEC-52 (SPEC-057), E2E-027 (SPEC-085), SEC-66 (SPEC-057), `MSG-E2E-001` bis `MSG-E2E-010` (SPEC-307), `MSG-CT` (SPEC-429 Nr. 11), SEC-71 (SPEC-057), SEC-72 (SPEC-057), `PRC-CT` (SPEC-454 Nr. 12), `PRC-E2E-001` (SPEC-307), REG-E2E-008 bis REG-E2E-011 (SPEC-466), `ARCH-NEG-20` (SPEC-082), E2E-040, E2E-041 (SPEC-085), SEC-93, SEC-95 (SPEC-057), REG-E2E-015, REG-E2E-018 (SPEC-466), E2E-045, E2E-048, E2E-049, E2E-051 (SPEC-085), SEC-86, SEC-99, SEC-101 (SPEC-057), E2E-055, E2E-059 (SPEC-085) | E2E-004, E2E-005, E2E-013, E2E-023, E2E-024 (SPEC-085) → `status`; E2E-027 (SPEC-085) → `status`; E2E-055, E2E-059 (SPEC-085) → `status` |
 | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | [LH-FA-05.a](#lh-fa-05a--provisionierung), [SPEC-093](#spec-093--provisioning-port-und-mapping), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz), [SPEC-119](#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen), [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-409](#3-defaults-und-konstanten), [SPEC-410](#5-metriken-und-tracing-felder), [SPEC-138](#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation), [SPEC-212](#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-141](#spec-141--zugangsdaten-transportabsicherung-und-redaction), [SPEC-182](#3-defaults-und-konstanten), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-202](#spec-202--rollen-und-freigaben), [SPEC-319](#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-364](#spec-364--zuordnen-ausnehmen-und-aufheben), [SPEC-365](#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-407](#6-externe-verträge), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-451](#spec-451--provisionierungsauftrag-datensatz-und-persistenz), [SPEC-452](#spec-452--abbildung-eines-ziels-schema), [SPEC-453](#spec-453--zielkonfiguration-und-wahl-des-connectors), [SPEC-483](#spec-483--port-der-provisionierungsaufträge), [SPEC-485](#6-externe-verträge), [SPEC-999](#spec-999--berechnete-werte-gelöschter-objekte-in-provisionierungsaufträgen) | `PROV-E2E` (SPEC-155) und die Integrations-E2E der Ziele (SPEC-117, SPEC-151 bis SPEC-154, SPEC-322), SEC-15, SEC-18 (SPEC-057), SEC-17 (SPEC-057), `make operator-guide-check` (SPEC-067), Abgleich des Release-Manifests mit Artefakten und Zielkennungen im Release-Gate (SPEC-067, SPEC-121 Nr. 5), PROV-E2E-012, PROV-E2E-013 (SPEC-155 Nr. 6), BES-E2E-011, BES-E2E-012 (SPEC-367), SEC-44, SEC-45 (SPEC-057), POL-E2E-038 (SPEC-399), SEC-60, SEC-61 (SPEC-057), POL-E2E-050, POL-E2E-053 bis POL-E2E-056 (SPEC-399), PROV-E2E-016 (SPEC-155), SEC-76 (SPEC-057), `TGT-CT` (SPEC-450 Nr. 10), `SUBJ-E2E-001` (SPEC-452 Nr. 4), BES-E2E-009 (SPEC-367), PROV-E2E-017 (SPEC-155), CLOUD-E2E-016 (SPEC-153), SEC-118 bis SEC-120 (SPEC-057), LDAP-E2E-016 bis LDAP-E2E-020 (SPEC-152), PROV-E2E-023 (SPEC-155) | LC-E2E-001 bis LC-E2E-014 gegen das Fake-Zielsystem (SPEC-234), PROV-E2E-001 bis PROV-E2E-022 je Connector (SPEC-155 Nr. 6) → `lifecycleCoverage`, `status` |
@@ -14117,7 +14157,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen) | [LH-FA-59.a](#lh-fa-59a--sicherheitsinformationen-und-auflagen), [SPEC-649](#spec-649--quellen-und-sicherheitsinformationen), [SPEC-650](#spec-650--auflagen), [SPEC-651](#spec-651--gültigkeitsgrenze), [SPEC-658](#spec-658--fehlercodes-der-dynamischen-policy) | `DEC-CT-07` bis `DEC-CT-09` (SPEC-659), `DPOL-E2E-005` bis `DPOL-E2E-008` (SPEC-660), SEC-226 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
 | [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) | [LH-FA-60.a](#lh-fa-60a--generische-trust-infrastruktur), [SPEC-649](#spec-649--quellen-und-sicherheitsinformationen), [SPEC-659](#spec-659--vertragsfälle-der-dynamischen-policy) | `SIG-CT-01` bis `SIG-CT-06` (SPEC-659), `DPOL-E2E-009` bis `DPOL-E2E-011` (SPEC-660), SEC-222 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
 | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) | [LH-FA-61.a](#lh-fa-61a--neubewertung-und-kontrollierte-durchsetzung), [SPEC-652](#spec-652--enforcement-points-und-lebenszyklus-des-zugriffs), [SPEC-653](#spec-653--invalidierung-neubewertung-und-maßnahmen), [SPEC-654](#spec-654--schutzoperation), [SPEC-655](#spec-655--ablage-neustart-restore-und-sperre-externer-freigaben), [SPEC-657](#spec-657--aktionen-audit-und-datensätze-der-dynamischen-policy) | `PEP-CT-01` bis `PEP-CT-06` (SPEC-659), `DPOL-E2E-012` bis `DPOL-E2E-019` (SPEC-660), SEC-223 bis SEC-225 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
-| [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) | [LH-FA-62.a](#lh-fa-62a--fachdomänenunabhängige-provisionierung), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-674](#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-678](#spec-678--connector-vertrag-der-bibliothek), [SPEC-679](#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](#spec-680--restore-sperre-je-fachdomäne), [SPEC-681](#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung), [SPEC-988](#spec-988--wiederanlaufsperre-und-zustand-held), [SPEC-989](#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge) | `PRV-CT-01` bis `PRV-CT-39`, `PRV-CT-48`, `PRV-CT-69` bis `PRV-CT-87`, `PRV-CT-89`, `PRV-CT-90`, `PRV-CT-92` bis `PRV-CT-114`, `PRV-CT-130` bis `PRV-CT-132`, `PTC-CT-01` bis `PTC-CT-14`, `PTC-CT-15` (SPEC-682), `E2E-067` (SPEC-085), SEC-227 (SPEC-057) | `make test` (SPEC-682) |
+| [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) | [LH-FA-62.a](#lh-fa-62a--fachdomänenunabhängige-provisionierung), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-674](#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-678](#spec-678--connector-vertrag-der-bibliothek), [SPEC-679](#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](#spec-680--restore-sperre-je-fachdomäne), [SPEC-681](#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung), [SPEC-988](#spec-988--wiederanlaufsperre-und-zustand-held), [SPEC-989](#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge) | `PRV-CT-01` bis `PRV-CT-39`, `PRV-CT-48`, `PRV-CT-69` bis `PRV-CT-87`, `PRV-CT-89`, `PRV-CT-90`, `PRV-CT-92` bis `PRV-CT-122`, `PRV-CT-130` bis `PRV-CT-132`, `PRV-CT-135` bis `PRV-CT-143`, `PTC-CT-01` bis `PTC-CT-16`, `PTC-CT-19` (SPEC-682), `E2E-065`, `E2E-067` (SPEC-085), SEC-227 (SPEC-057) | `make test` (SPEC-682) |
 | [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) | [LH-FA-63.a](#lh-fa-63a--situationsklassifikation-des-vorab-abgleichs), [SPEC-674](#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-678](#spec-678--connector-vertrag-der-bibliothek), [SPEC-679](#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](#spec-680--restore-sperre-je-fachdomäne), [SPEC-681](#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung), [SPEC-682](#spec-682--vertragsfälle-der-bibliothek) | `PRV-CT-40` bis `PRV-CT-68`, bestehende PRV-/PTC- und IAM-Vertragsfälle | `make test`, `make port-signaturen-check` |
 | [LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) | [SPEC-978](#spec-978--fehlerhafte-vermerke-der-ablage-anzeigen-übergabe-und-wirkung), [SPEC-979](#spec-979--bestätigung-der-übergabe-zu-einem-fehlerhaften-vermerk), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-428](#spec-428--initialisierung-und-abschalten) | QUE-E2E-056 bis QUE-E2E-059, BES-E2E-056 bis BES-E2E-064 (SPEC-367), `DMA-CT-05` (SPEC-500), SEC-531 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make identity-e2e-embedded`, `make identity-e2e-distributed` (SPEC-367) |
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085), REG-E2E-003 (SPEC-466) | — |
@@ -14174,7 +14214,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-RB-09](lastenheft.md#lh-rb-09--ldap-v3-standard) | [SPEC-144](#spec-144--ldap-operationen-abgleich-paginierung-und-verweise), [SPEC-145](#spec-145--ldap-fehlerklassen) | `LDAP-E2E` (SPEC-152) | — |
 | [LH-RB-10](lastenheft.md#lh-rb-10--öffentliche-ziel-apis-der-cloud--und-infrastruktur-ziele) | [SPEC-146](#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich), [SPEC-153](#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien) | `CLOUD-E2E` (SPEC-153) | — |
 | [LH-RB-11](lastenheft.md#lh-rb-11--jdbc-als-zugriffsschnittstelle-der-datenbank-ziele) | [SPEC-148](#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung), [SPEC-154](#spec-154--jdbc-integrations-e2e-szenarien) | `JDBC-E2E` (SPEC-154) | — |
-| [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | [SPEC-125](#spec-125--relationen-und-löschen), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-250](#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen), [SPEC-123](#spec-123--audit-ereignis), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-360](#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-428](#spec-428--initialisierung-und-abschalten), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-465](#spec-465--domain-events-umschlag-und-inhalt), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-997](#spec-997--herkunft-berechneter-werte), [SPEC-998](#spec-998--tilgung-berechneter-werte-nach-dem-löschen), [SPEC-999](#spec-999--berechnete-werte-gelöschter-objekte-in-provisionierungsaufträgen) | SEC-04, SEC-21, SEC-23 (SPEC-057), `LC-E2E` (SPEC-234), `PSEUDO-E2E` (SPEC-242), Restore-Test (SPEC-203 Nr. 4 (c)), PSEUDO-E2E-008, PSEUDO-E2E-012 (SPEC-242), E2E-011 (SPEC-085), PROV-E2E-011 (SPEC-155), Inspektion: schriftliche Bestätigung der Einordnung durch den Datenschutzbeauftragten des Auftraggebers vor der Abnahme (SPEC-250), GOV-E2E-019 (SPEC-317), QUE-E2E-011, QUE-E2E-012, QUE-E2E-017, BES-E2E-010 (SPEC-367), E2E-025, E2E-027 (SPEC-085), E2E-029 (SPEC-085), SEC-70 (SPEC-057), REG-E2E-011 (SPEC-466), E2E-063, E2E-064 (SPEC-085), PROV-E2E-018, PROV-E2E-023 (SPEC-155), LDAP-E2E-013 (SPEC-152) | — |
+| [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | [SPEC-125](#spec-125--relationen-und-löschen), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-250](#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen), [SPEC-123](#spec-123--audit-ereignis), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-360](#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-428](#spec-428--initialisierung-und-abschalten), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-465](#spec-465--domain-events-umschlag-und-inhalt), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-679](#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-997](#spec-997--herkunft-berechneter-werte), [SPEC-998](#spec-998--tilgung-berechneter-werte-nach-dem-löschen), [SPEC-999](#spec-999--berechnete-werte-gelöschter-objekte-in-provisionierungsaufträgen) | SEC-04, SEC-21, SEC-23 (SPEC-057), `LC-E2E` (SPEC-234), `PSEUDO-E2E` (SPEC-242), Restore-Test (SPEC-203 Nr. 4 (c)), PSEUDO-E2E-008, PSEUDO-E2E-012 (SPEC-242), E2E-011 (SPEC-085), PROV-E2E-011 (SPEC-155), Inspektion: schriftliche Bestätigung der Einordnung durch den Datenschutzbeauftragten des Auftraggebers vor der Abnahme (SPEC-250), GOV-E2E-019 (SPEC-317), QUE-E2E-011, QUE-E2E-012, QUE-E2E-017, BES-E2E-010 (SPEC-367), E2E-025, E2E-027 (SPEC-085), E2E-029 (SPEC-085), SEC-70 (SPEC-057), REG-E2E-011 (SPEC-466), E2E-063, E2E-064 (SPEC-085), PROV-E2E-018, PROV-E2E-023 (SPEC-155), LDAP-E2E-013 (SPEC-152), `PRV-CT-120` bis `PRV-CT-122` (SPEC-682) | — |
 | [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith) | [SPEC-201](#3-defaults-und-konstanten), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-065](#spec-065--publikations--und-bom-gates), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests) | `make publication-check` mit Prüfinhalt und Gegenproben, darunter das einzige Veröffentlichungsziel (SPEC-065 (g)), und `make consumer-smoke` gegen das Test-Repository vor der Veröffentlichung, blockierend; nach der Veröffentlichung `make consumer-smoke` über die Repository-Adresse der Release-Dokumentation mit `postPublicationSmoke` im Release-Nachweis und dem Dateivergleich (SPEC-064), `P-09` (SPEC-066) | — |
 | [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | [SPEC-250](#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen), [SPEC-251](#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1), [SPEC-267](#spec-267--tls-profil-der-transportabsicherung), [SPEC-293](#3-defaults-und-konstanten), [SPEC-052](#spec-052--security-test-harness-und-orakel), [SPEC-202](#spec-202--rollen-und-freigaben) | Inspektion des Abgleichs (SPEC-250, SPEC-251) einschließlich seiner Vollständigkeit durch den Security Owner (SPEC-251, SPEC-202 Nr. 10), SEC-17, SEC-27 (SPEC-057) | — |
 | [LH-RB-15](lastenheft.md#lh-rb-15--lizenz-mit) | [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-065](#spec-065--publikations--und-bom-gates) | `make publication-check` (SPEC-065) mit Prüfung von POM `licenses`, SBOM-Lizenz, Datei `LICENSE` und Lizenztext in jedem Artefakt (`META-INF/LICENSE`, XML-Kommentar im POM) samt Gegenproben (SPEC-062) | — |
@@ -14519,7 +14559,7 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-224 | THR-204 | `DPOL-E2E-017`, `DPOL-E2E-018` | Keine externe Freigabe vor der Freigabe der Sperre; Rückfall erkannt; Initialisierung bei nicht lesbarer Ablage gescheitert | beide |
 | SEC-225 | THR-205 | `DPOL-E2E-019`, `SIG-CT-08` | Wirkung allein einschränkend und allein in A; erweiternde und Aufruf ohne Systemrolle abgewiesen und auditiert | beide |
 | SEC-226 | THR-206 | `DPOL-E2E-021` mit synthetischen Secrets und Kontextwerten | Null Treffer im Payload-Scanner | beide |
-| SEC-227 | THR-207 | `PRV-CT-05`, `PRV-CT-06`, `PRV-CT-13`, `PRV-CT-14`, `PRV-CT-15`, `PRV-CT-17`, `PRV-CT-20` | Kein Schreibaufruf außerhalb von Bindung, Eigentum und Verwaltungsumfang; keine doppelte Wirkung; keine Entfernung | beide |
+| SEC-227 | THR-207 | `PRV-CT-05`, `PRV-CT-06`, `PRV-CT-13`, `PRV-CT-14`, `PRV-CT-15`, `PRV-CT-17`, `PRV-CT-20`, `PRV-CT-135`, `PRV-CT-136`, `PRV-CT-141` | Kein Schreibaufruf außerhalb von Bindung, Eigentum und Verwaltungsumfang; keine doppelte Wirkung; keine Entfernung | beide |
 | SEC-228 | THR-208 | `DPOL-E2E-020`, `DEC-CT-04` | Auswertung genau auf der Grenze, darüber `POLICY_LIMIT_EXCEEDED`, nie `PERMIT` | beide |
 | SEC-528 | THR-508 | (a) die Fälle von `LC-E2E-015`; (b) je in einem eigenen Lauf ein Eintrag der Ablage mit einer `kind` außerhalb der Menge, einer mit einem `reasonCode` außerhalb der Menge und ein `PRINCIPAL_LINK_END` mit einer Nutzlast ohne `keyId`; (c) ein offener Auftrag aus dem Sicherungsstand, der das Konto einer im Verlustfenster gesperrten Identität aktiviert, nach dem Restore mit und ohne `RestoreNotice`; (d) Freigabe durch den Security Officer, zu dessen Person ein zurückgehaltener Auftrag gehört, danach eine Änderung des Sollzustands seines Paars; dazu je ein erlaubender Auftrag seiner Person, der bei der Freigabe `PENDING`, `RETRYABLE`, `RECONCILING` bzw. `QUARANTINED` ist | (a) wie dort; (b) `ARCHIVE_CONFIGURATION_INVALID`, nichts wird bedient; (c) der Auftrag ist überholt und ändert nichts im Ziel, das Konto bleibt deaktiviert; (d) `FOUR_EYES_VIOLATION`, der Auftrag bleibt `HELD`, die Abweisung ist auditiert; der überholende Auftrag ist `HELD` bis zur Freigabe durch eine andere Person; jeder der vier steht in `retained`, sein Paar trägt `retainedHold`, und er geht bei seinem nächsten Schritt (aus `QUARANTINED` nach der Wiederaufnahme) nach `HELD`, ohne erlaubenden Aufruf am Ziel | beide |
 | SEC-529 | THR-509 | (a) die Fälle von `LC-E2E-016`; (b) eine erste Zustimmung im Sicherungsstand zu einer Sperre, deren Aufheben im Verlustfenster vollendet wurde; (c) eine erste Zustimmung, danach die Uhr über `HOLD_RELEASE_CONSENT_MAX_AGE` und eine zweite einer anderen Person; (d) eine erste Zustimmung, danach die Schlüsselverwaltung über `HOLD_RELEASE_CONSENT_MAX_AGE` hinaus nicht erreichbar, dann wieder erreichbar, und eine zweite einer anderen Person | (a) wie dort; (b) nach dem Restore keine erfasste Zustimmung, die Sperre bleibt, und eine einzelne Zustimmung vollendet nichts; (c) die zweite gilt als erste, die Sperre bleibt; (d) während des Ausfalls `HOLD_TRIGGER_KEY_UNAVAILABLE`, danach gilt die zweite als erste, die Sperre bleibt | beide |
@@ -14930,17 +14970,18 @@ die Zustandsorakel und Effektjournale sind der Inhalt dieses Abschnitts, das beg
 | E2E-055 | Abweisung eines Befehls eines Prozesses: Typen `ticket`, `document` und `note`, `document` und `note` je mit dem Textattribut `title`, Objekte K (`ticket`), D (`document`) sowie N und M (`note`), eine Person mit Erlaubnis zu `object.update` an K; ein freigegebenes Paket mit drei Prozessen auf „Objekt `ticket` geändert“, alle `maxAttempts` 2, steuerbare Uhr: P1 mit einem Schritt `APPLY_COMMAND` `UPDATE_OBJECT` (`typeId` `document`, `objectId` als Literal die Kennung von N, `properties` mit `title` „x“), P2 mit einem Schritt `INVOKE_ACTIVITY`, dessen Activity `CREATE_OBJECT` (`note`, `properties` mit `title` „n“) und danach `UPDATE_OBJECT` (`typeId` `document`, `objectId` als Literal die Kennung von M, `properties` mit `title` „x“) aufruft und die Ausnahme fängt, P3 wie P1 mit der Kennung von D; K ändern, den Lauf der fälligen Instanzen auslösen (a), die Uhr um 2,4 s vorstellen und erneut auslösen (b) | (a) drei Instanzen I1 bis I3 zu P1 bis P3; I1 und I2 `RUNNING` mit `stepAttempts` 1 und `nextRunAt` 1,6 bis 2,4 s nach dem Versuch (SPEC-166), in `blf_command` kein Datensatz für `PROCESS(I1)` und `PROCESS(I2)`, `note` führt allein N und M (das `CREATE_OBJECT` von I2 ist zurückgerollt), N und M unverändert; je genau ein Ereignis `OBJECT_UPDATE` mit `outcome` `REJECTED` und `reasonCode` `OBJECT_NOT_FOUND`, für I1 mit `objectRef` (`typeId` `document`, `id` N), für I2 mit `objectRef` (`typeId` `document`, `id` M), mit `actor` nach SPEC-348 Nr. 11, Paket und `correlationId` der Instanz, ohne Attributwerte; I3 `COMPLETED`, `title` von D „x“, kein Ereignis `REJECTED` mit `objectRef` D; (b) I1 und I2 `FAILED` mit `stepAttempts` 2, je Instanz zwei Ereignisse `REJECTED` mit `objectRef` N bzw. M (zusammen vier, je Versuch eines), `note` führt weiter allein N und M, N und M unverändert, I3 unverändert | beide |
 | E2E-056 | Abweisungen oberhalb der Zahl mit den Werten der Voreinstellung (SPEC-352 Nr. 7): Mandanten A und B, X nicht vorhanden, Aussteller I für A und X und J allein für X, Principals P und Q von I, Mandantenverwaltung eingebunden, steuerbare Uhr; P und Q lassen 60 Aufrufe für B am Aussteller abweisen (Claim, Pfad und Header gemischt) und rufen 43 Mal die Mandantenverwaltung gegen X auf (I nennt X, der Mandant fehlt), abwechselnd, 103 Abweisungen von I in einem Fenster, dazwischen ein Aufruf eines Principals von J für A, den J am Aussteller abweist; die Uhr um 1 Stunde weniger 1 s vorstellen und die fällige Hintergrundarbeit auslösen (a), dann um 1 s weiter und erneut auslösen (b), danach eine weitere Abweisung von P (c); in einem zweiten Lauf lässt I genau 100 Abweisungen im Fenster auslösen, die Uhr um 1 Stunde vorstellen und die Hintergrundarbeit auslösen (d); in einem dritten Lauf je eine Initialisierung mit `ISSUER_REJECTION_LIMIT` 0, −1 und 1,5 und mit `ISSUER_REJECTION_WINDOW` 0, −1 s und ohne Einheit (e) | (a) die ersten 100 Abweisungen von I stehen einzeln im Audit der Installation (`ISSUER_TENANT_REJECTED` bzw. `TENANT_CHANGE` mit `REJECTED`), in der Reihenfolge ihrer Erfassung, für die 101. bis 103. kein Ereignis, kein Sammelereignis; (b) genau ein `ISSUER_REJECTION_SUMMARY` für I mit `count` 3, `from` und `to` den Zeitpunkten der 101. und 103., ohne Principal und Mandant; J mit einer Abweisung einzeln; die Metrik `blf.issuer.rejections` für I 103 (60 `ISSUER`, 43 `TENANT_ADMINISTRATION`) und für J 1; im Audit von A und B kein Ereignis dieser Abweisungen; die Prüfung der Kette der Installation und `make audit-chain-verify` ohne Befund; (c) die Abweisung steht einzeln, `total` 1; (d) genau 100 Ereignisse und kein Sammelereignis, auch keines mit `count` 0; (e) jede der sechs Initialisierungen `INSTALLATION_CONFIGURATION_INVALID` mit dem Parameter, der Zustand nicht `READY` | beide |
 | E2E-059 | Folge einer Abweisung eines Befehls eines Prozesses (SPEC-401 Nr. 3 e) (3)): (a) zu Gunsten: Aufbau des letzten Falls von POL-E2E-041 (Zuweisung der Rolle R an die auslösende Person U mit Herkunft `RULE` aus demselben Paket, R trägt ein Verbot gegen U), dazu ein freigegebenes Paket mit einem Prozess P4 auf „Objekt `ticket` geändert“, `maxAttempts` 3, mit einem Schritt `APPLY_COMMAND` `END_ASSIGNMENT` (`identityId` U, `roleId` R); U ändert K, den Lauf der fälligen Instanzen auslösen, die Uhr um 10 s vorstellen und erneut auslösen; (b) Schreiben scheitert: Typen und Objekte wie E2E-055, ein Paket mit P5 wie P1 (Kennung von N), `maxAttempts` 3; Fehlerinjektion (SPEC-087): die Datenhaltung weist die Transaktion nach SPEC-442 Nr. 1 c) ab; K ändern und den Lauf auslösen; danach die Injektion aufheben, die Uhr über Lease und Backoff hinaus vorstellen (SPEC-214, SPEC-166) und erneut auslösen | (a) die Instanz I4 von P4 `FAILED` nach dem ersten Versuch mit `stepAttempts` 1 trotz `maxAttempts` 3, R bleibt zugewiesen und das Verbot gilt weiter, genau ein Ereignis `ROLE_ASSIGNMENT_CHANGE` mit `outcome` `REJECTED` und `reasonCode` `OWN_ADVANTAGE_REJECTED`, ohne Attributwerte; nach dem zweiten Lauf weder ein weiteres Ereignis noch ein neuer Versuch; (b) der erste Lauf von I5 (zu P5) endet mit der Ausnahme nach SPEC-454 Nr. 3 e), ohne Ereignis, N unverändert, im Log der Code `OBJECT_NOT_FOUND` ohne Payload (SPEC-442 Nr. 3); nach dem Aufheben genau ein Ereignis `OBJECT_UPDATE` mit `REJECTED`, `OBJECT_NOT_FOUND` und `objectRef` N, I5 `RUNNING` (nicht `FAILED`) | beide |
-| E2E-060 | Kennzeichnungen der Typdeklaration (SPEC-253 Nr. 12 d)): ein Typmodul der Anwendung deklariert je Lauf eines von (a) einen Typ mit `@Managed`, (b) einen Typ mit `@ParticipantRequired`, (c) eine Relation mit `managed = true`, (d) eine mit `removedWithTarget = true`, (e) eine mit `readableViaObjectPorts = false`; Gegenfall: derselbe Typ und dieselbe Relation ohne Kennzeichnung | Je Lauf (a) bis (e) `TYPE_REGISTRATION_INVALID` mit Feldpfad `typeId` bzw. `typeId.relationId` ohne Wert, kein Snapshot, die Initialisierung scheitert; der Gegenfall wird registriert | beide |
+| E2E-060 | Kennzeichnungen der Typdeklaration (SPEC-253 Nr. 12 d)): ein Typmodul der Anwendung deklariert je Lauf eines von (a) einen Typ mit `@Managed`, (c) eine Relation mit `managed = true`, (d) eine mit `removedWithTarget = true`, (e) eine mit `readableViaObjectPorts = false`; Gegenfall: derselbe Typ und dieselbe Relation ohne Kennzeichnung | Je Lauf (a), (c), (d) und (e) `TYPE_REGISTRATION_INVALID` mit Feldpfad `typeId` bzw. `typeId.relationId` ohne Wert, kein Snapshot, die Initialisierung scheitert; der Gegenfall wird registriert | beide |
 | E2E-061 | Referenzanwendung ohne IAM-Module mit gültigen Nachweisen je Profil (OIDC, X.509 mit mTLS, X.509-SVID, JWT-SVID mit und ohne Besitznachweis), Nachweis an der Ablaufgrenze | Sicherheitskontext mit `proof` je Profil nach SPEC-547, Bearer gekennzeichnet; ab der Ablaufgrenze abgewiesen | beide |
 | E2E-062 | Anker V für die Mandanten A und B, W für C; Ankerwechsel mit Überlappungsfenster, Notfallentzug eines Schlüssels im Fenster; Notfallentzug von V durch den Security Officer von A, dann durch den Betreiber; Restore mit älterem Sperrstand | Wirkungen und Audit nach SPEC-556 und SPEC-557; Altschlüssel bis Fensterende angenommen, entzogener Schlüssel sofort abgewiesen | beide |
 | E2E-063 | Tilgung berechneter Werte ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), SPEC-997, SPEC-998): O mit synthetischem Wert W; X berechnet A aus W in umgeformter Schreibweise, Y berechnet B aus A, Z übernimmt B durch einen Befehl in ein nicht berechnetes Attribut; mehrere Versionen von X und Y mit W, eine frühere ohne; ein zweites Objekt O2, das A einmal mit gleichem Ergebnis bestätigt. Läufe: (1) Beziehung X zu O entfernt und neu berechnet, danach O gelöscht; (2) O mit bestehender Beziehung über O2 gelöscht, Ergebnis von A gleich; (3) Y rechnet vor X (Haltepunkt, SPEC-087); (4) Abbruch des Workers nach der ersten Gruppe; (5) Restore auf einen Stand vor der Löschung; (6) Lauf 1 mit Bestand ohne Quellmengen, eine Version von X mehr als `DERIVATION_CLOCK_MARGIN` vor O entstanden; (7) X berechnet am selben Objekt A2 aus A; (8) X berechnet zusätzlich C aus B von Y, sodass sein Auftrag zweimal rechnet, die Löschung gibt über C der löschenden Person ein Recht | Nach dem Ende der Neuberechnung enthält keine Version von X und Y den Wert in einer Schreibweise der Regeln, in (2) allein die geltende Version von A, mit der Quellmenge ohne O; die Zahl der Versionen, die übrigen Attribute und die Herkunft sind unverändert, die frühere Version ohne W behält ihren Wert; der Wert in Z bleibt; Y wartet in (3) auf X und zählt keinen Versuch; in (5) sind A und B bestimmt und tragen den neuen Wert, der keiner Identität ein Recht gibt; in (7) schreibt ein Auftrag A und A2 zusammen; in (8) sind A und B geschrieben, bevor C gerechnet ist, C zählt keinen Versuch und wird unbestimmt, weil die Urheber der Löschung bis dahin gelten; keine Tilgung ist offen, keine Quellmenge nennt O. In (6) gilt dasselbe, die frühere Version ohne W darf unbestimmt sein, die vor O entstandene behält ihren Wert. Rote Mutationen: betroffene Positionen aus den heutigen Relationen bestimmen (1); allein nach der Zeichenfolge W suchen; nur direkte Quellen führen (Y); Bestätigen ersetzt die Menge, bevor O gelöscht ist (2); der ganze Auftrag wartet statt der Position (7, 8); der Auftrag schließt ohne die ausgelassene Position ab (8); `unknown` macht jeden Wert unbestimmt (5) | beide |
 | E2E-064 | Nicht gelungene Neuberechnung nach dem Löschen (SPEC-998 Nr. 4 und Nr. 5): Aufbau wie E2E-063, A mit einer Erlaubnis und einem Verbot; (a) das Zurückschreiben wirkt zu Gunsten der löschenden Person; (b) die Neuberechnung scheitert bis `MAX_RECALC_ATTEMPTS`; (c) kein aktiver Stand führt A mehr; (d) zu A besteht schon ein Vermerk mit einer `baseline` aus W; (e) dieselbe Löschung betrifft mehr Objekte als eine Gruppe, die Hälfte scheitert; (f) die Prüfung überschreitet `POLICY_CHANGE_CHECK_EFFORT` dauerhaft; (g) die Löschung wird nach einem Restore erneut angewendet, und der neue Wert gibt einer Identität ein Recht: Bestätigen durch P, danach bestätigen V und F die Stände von X (SPEC-994), dann bestätigen V und danach P den Wert, zusätzlich mit dauerhaft überschrittener Grenze und einem weiteren Versuch zwischen der Bestätigung durch V und F und der durch P; (h) bei der Löschung steht ein Auftrag für A an X in je einem Lauf in `PENDING`, `IN_PROGRESS` (Haltepunkt vor dem Zurückschreiben), `COMPLETED`, `QUARANTINED` und `DISCARDED` (SPEC-004 a)), die Neuberechnung nach der Löschung gelingt; (i) wie (g), aber nach der Bestätigung durch V und F ergänzt eine weitere Änderung mit unbekannten Urhebern und Vorteil den Vermerk, danach bestätigt P; (j) J trug zum Vermerk bei, geht nach `QUARANTINED`, Q nimmt ihn wieder auf, danach bestätigt Q; danach in (a) Bestätigen durch eine Person, der der neue Wert ein Recht gäbe, und durch eine unbeteiligte, in (b) `resume` | A und B sind unbestimmt, keine Version und kein Vermerk trägt W, der Vermerk trägt `baselineErased`; die Erlaubnis entfällt, das Verbot trifft zu, in (e) allein an den gescheiterten Objekten, die übrigen tragen ihren neuen Wert; in (a) `OWN_ADVANTAGE_REJECTED` für die erste Person, die zweite bestätigt; in (b) endet die Unbestimmtheit mit der gelungenen Neuberechnung; in (f) ist die Tilgung beendet und B gerechnet; in (g) sind das erste Bestätigen durch P und das durch V `FOUR_EYES_VIOLATION`, das letzte durch P gelingt, auch nach dem weiteren Versuch; in (h) endet die Tilgung in jedem Lauf ohne Eingriff, A trägt den neuen Wert, keine Version trägt W, und der alte Auftrag bleibt in den Läufen `QUARANTINED` und `DISCARDED` in seinem Zustand; in (i) ist das Bestätigen durch P `FOUR_EYES_VIOLATION`, bis zwei Personen die Stände erneut bestätigt haben; in (j) `FOUR_EYES_VIOLATION`. Rote Mutationen: `QUARANTINED` lässt den alten Wert stehen; `baseline` bleibt; fehlende `baseline` gilt als „kein Wert“; `POLICY_LIMIT_EXCEEDED` beendet die Tilgung nicht (f); `unknown` im Vermerk bleibt nach der Bestätigung der Stände oder V und F treten nicht an seine Stelle (g); die Position mit unbestimmtem Wert gilt nicht als Stand (g); die Wiederholung schreibt `unknown` erneut (g); ein Auftrag in `QUARANTINED` zählt als offen (h); das Ergänzen eines Vermerks schreibt `unknown` nicht in die Position (i); allein die Kennung des Auftrags zählt (j) | beide |
+| E2E-065 | Geschützter Typ einer Testfachdomäne (SPEC-253 Nr. 12 e)) mit Wächter, Genehmigungen in eigenen Datensätzen (SPEC-446 Nr. 7), Bedarfen aus Objekt und Nachbarn und einem Fake-Connector. **Genehmigung:** (a) Schreiben ohne, mit abweichender und mit passender Genehmigung über Objektport, Relationsport, Prozessbefehl und Regelpaket; (b) zwei parallele Anlagen mit derselben Genehmigung; (c) Widerruf, nachdem der Wächter sie gelesen hat und bevor `applied` läuft; (d) Abbruch und Wiederholung mit gleicher `commandId`; (e) Änderung allein an einem Erweiterungsattribut (SPEC-253 Nr. 8 e)) ohne Genehmigung, mit einer, die es nicht nennt, und mit Name und Wert genehmigt. **Löschung:** (f) Restore mit einem danach gelöschten geschützten Objekt und mit einem danach gelöschten Nachbarn, auf den es zeigt; (g) Restore ohne Angabe, der gelöschte Nachbar ist die einzige Einschränkung des fortbestehenden Objekts und trägt eine Zielkennung mit synthetischen Personendaten; (h) wie (g), das Hinzufügen seines Eintrags war im Sicherungsstand noch offen; (i) wie (g), der Test entfernt den Eintrag im Ziel, danach Bestandsaufnahme; (j) wie (g), ein zweites Objekt lässt an derselben Ressource ein Mitglied entfallen, dessen Entfernen nicht öffnet, danach ein Aufbau mit unverändertem Bedarf; (k) die Anlage der Ressource mit dem Nachbarn als einziger Einschränkung war im Sicherungsstand noch offen, danach die genehmigte Änderung; dasselbe mit einer im Ziel fehlenden Ressource und der Antwort `RESTORE`; (l) wie (g), ein anderer Nachbar ändert sich, und die Fachdomäne erfasst den Bedarf deshalb neu; danach verlangt ein zweites Objekt den Eintrag und lässt ihn wieder entfallen; (m) wie (g), danach die genehmigte Änderung; (n) der Nachbar trägt ein sperrendes Mitglied einer gemeinsamen Ressource (`memberRemovalGrants` `ALWAYS`), an der ein zweites Objekt weiter einen Bedarf hat; (o) so entfällt der letzte Bedarf einer Ressource, deren Löschen öffnet und für die im Sicherungsstand schon eine Löschfreigabe galt; danach eine neue Löschfreigabe mit denselben `demands`, in eigenem Lauf `KEEP`; (p) wie (g), die Bindung wartet nach dem Restore, und ihr geltender Stand zeigt den Eintrag nicht; (q) das Objekt nennt zwei zugelassene Nachbarn, einer wird gelöscht; (r) verbrauchte Genehmigung, danach Restore auf den Stand davor; (s) wie (g) mit einem zweiten Objekt an derselben Ressource, das Löschprotokoll löscht nach dem Nachbarn auch das geschützte Objekt; (w) wie (g), zwei geschützte Objekte verlangen denselben Eintrag an derselben Ressource; eines wird gelöscht, danach das andere genehmigt geändert. **Einrichtung:** (t) Wächter fehlt, doppelt, ohne Teilnehmer; (u) unbekannter Typ in `guardedTypes`, Attribut mit `@Calculated` oder `@Pseudonymized`, je am Typ und in einer Erweiterung; (v) Zugriffsangebot auf eine Relation eines geschützten Typs, als `relationTypeId` und als `responsibleRelationTypeId` | (a) allein die passende gelingt, sonst `MANAGED_TYPE_WRITE_REJECTED` mit Audit; (b) eine gelingt; (c) Objekt unverändert, kein Bedarf, Genehmigung widerrufen; (d) eine Wirkung; (e) die ersten beiden abgewiesen, die dritte gelingt; (f) die Initialisierung endet `READY`, Objekt und Relation fehlen, der Bedarf zum gelöschten Objekt ist entfallen; (g) der Eintrag bleibt im Ziel, `removalWithheld` und die Meldung stehen, kein Auftrag entfernt ihn; außer dem zurückgehaltenen Inhalt der Ressource trägt kein Datensatz und kein Auftrag die Kennung; (h) der Eintrag erreicht das Ziel nicht; (i) er wird nicht wieder hinzugefügt, `DriftHandler` wird dazu nicht gefragt, und nach dem vollständigen Lesen findet der Scanner die Kennung nirgends mehr; (j) das Mitglied wird entzogen, der Aufbau löst nichts aus; (k) die Ressource entsteht nicht, `REMOVAL_NOT_AUTHORIZED` ist gemeldet, nach der genehmigten Änderung entsteht sie mit deren Inhalt; (l) der Eintrag bleibt beide Male im Ziel, die übrige Änderung wirkt; (m) nach der Verifikation findet der Scanner die Kennung nirgends mehr; (n) das Mitglied bleibt im Ziel; (o) die Ressource wird nicht gelöscht, nach der neuen Freigabe wird sie es, nach `KEEP` bleibt sie stehen, und nichts ist mehr zurückgehalten; (p) die Angabe bleibt, bis ein Lesen nach dem Warten sie klärt; (q) allein der Eintrag des gelöschten wird entzogen; (r) abgewiesen; (s) der Eintrag wird entzogen, nichts ist zurückgehalten, und nach der Verifikation findet der Scanner die Kennung nirgends mehr; (w) nach dem Löschen bleibt der Eintrag im Ziel und gemeldet, nach der genehmigten Änderung wird er entzogen; (t) `PORT_NOT_CONFIGURED`; (u) `TYPE_REGISTRATION_INVALID`; (v) `ACCESS_OFFER_INVALID` | `embedded` |
 | E2E-066 | Typ der Stellvertretungen (SPEC-646 Nr. 1 e), SPEC-648 Nr. 1 e)): (a) eine Installation mit `blf-decision` und `blf-decision-types`; (b) darin Anlegen, Ändern und Löschen einer Stellvertretung über den Objektport, Anlegen über `DecisionAdminPort.delegate`; (c) dieselbe Installation ohne `blf-decision-types` | (a) endet `READY`; (b) über den Objektport `MANAGED_TYPE_WRITE_REJECTED` ohne Mutation, über `delegate` gelingt es; (c) `TYPE_REGISTRATION_INVALID` mit `decision_delegation` in `parameter` | beide |
 | E2E-067 | Basiskomposition mit einem Testmodul, das `ModuleWorkspace` nutzt (SPEC-446 Nr. 7): (a) `records` mit fremder, `blf_`- und `iam_`-Tabelle und `eraseTenant`; (b) `execute`: Mandant gesperrt; Konflikt zweier Transaktionen; verschachtelt; Ausnahme in `work` nach `audit`; das Anhängen des Ereignisses scheitert; der Commit scheitert; Freitext in `code`; vor `initialize`, während Schritt d) mit `RestoreNotice` und nach `shutdown`; in Schritt f) schreibt der Teilnehmer des Testmoduls in `applyRestrictionLog`, je in einem Mandanten in `ACTIVE`, `SUSPENDED` und `DELETION_PENDING`, danach `CANCEL_DELETION`; zugleich ein Aufruf von einem anderen Thread und einer des Teilnehmers für einen anderen Mandanten; (c) Löschlauf eines Mandanten; (d) Austragen vor und nach dem Leeren | (a) Abweisung ohne Zugriff; (b) gesperrt: `work` läuft nicht, `TENANT_SUSPENDED`; Konflikt: `work` läuft erneut, ein Ergebnis und ein Audit-Ereignis; verschachtelt: Ausnahme; Ausnahme nach `audit`: kein Datensatz, kein Audit; Anhängen scheitert: kein Datensatz; Commit scheitert: kein Audit; Freitext: Ausnahme; vor `initialize`, während d) und nach `shutdown`: `NOT_INITIALIZED`, `work` läuft nicht; in f): gelingt in allen drei Zuständen, mit Audit, und nach `CANCEL_DELETION` gilt die Einschränkung; anderer Thread und anderer Mandant: `NOT_INITIALIZED`; (c) alle Zeilen des Mandanten entfernt, keine eines anderen; (d) erst `IN_USE`, nach dem Leeren `DEREGISTERED` | `embedded` |
 | E2E-068 | Testfachdomäne mit eigenem Typmodul und Anwendung mit einem weiteren (SPEC-253 Nr. 8 und Nr. 9): (a) der Typ ist freigegeben; Anwendung und ein drittes Typmodul erweitern ihn um je ein Feld, eines mit `@Unique`, das dritte auch `identity`; die Fachdomäne ändert ein Objekt über ihre eigene Typklasse; ein zweites Objekt mit gleichem Wert; (b) je Lauf eines von: Typ ohne `@Extensible`; `org_unit`; freigegebener Typ mit einem Attribut `x_a`; zwei Typmodule mit demselben Feldnamen; Pflichtfeld; Erweiterung im Typmodul der Fachdomäne selbst; (c) Bestand aus (a), danach dieselbe Komposition ohne `@Extensible`, dann wieder mit Freigabe, danach ohne die Erweiterung | (a) Initialisierung endet `READY`; Snapshot, Objektport und Regel kennen beide Felder; nach der Änderung bleiben beide Werte; zweites Objekt `UNIQUENESS_VIOLATED`; (b) `TYPE_REGISTRATION_INVALID` mit Feldpfad, kein Snapshot; (c) ohne Freigabe `TYPE_REGISTRATION_INVALID`, Datenhaltung unverändert; wieder mit Freigabe sind die Werte lesbar; ohne die Erweiterung meldet der Vergleich der Snapshots das entfernte Feld als inkompatibel | `embedded` |
 
-Die Szenarien E2E-001 bis E2E-056, E2E-059 bis E2E-064 und E2E-066 bis E2E-068 sind verbindliche Zielabdeckung. Die
-Szenarien laufen mit mindestens einer Beispieldomäne ohne IAM-Bezug; sie trägt den Nachweis der zweiten Beispieldomäne
+Die Szenarien E2E-001 bis E2E-056 und E2E-059 bis E2E-068 sind verbindliche Zielabdeckung. Die Szenarien laufen mit
+mindestens einer Beispieldomäne ohne IAM-Bezug; sie trägt den Nachweis der zweiten Beispieldomäne
 ([`LH-FA-09`](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)).
 IAM-JML-Szenarien werden separat in den Anwendungs- und Adapter-E2E gepflegt (SPEC-090).
 
@@ -15055,7 +15096,7 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
    | `TEN-E2E-001` | Anlegen und Verwalten: ein Principal mit `tenant.manage` im Verwaltungskontext legt A an, sperrt, hebt auf, beantragt die Löschung und nimmt sie zurück | Zustände nach SPEC-301 Nr. 2; je Übergang genau ein `TENANT_CHANGE` mit `tenantChange` in der Kette von A, deren erstes Ereignis `CREATE` ist und deren `previousHash` der SHA-256 von `tenantId` ist; ein Aufruf in A während der Sperre `TENANT_SUSPENDED`, nach der Aufhebung gelingend |
    | `TEN-E2E-002` | Ungültige Aktionen: `CREATE` mit vorhandener `tenantId` (auch nach `DELETED`) und mit ungültiger (leer, 65 Zeichen, Leerzeichen); `RESUME` an `ACTIVE`, `SUSPEND` an `SUSPENDED`, `CANCEL_DELETION` an `ACTIVE` und bei `now` = `deletionDueAt`, eine Anfrage mit `DELETE_DUE` | `TENANT_ALREADY_EXISTS`, `TENANT_ID_INVALID` (nichts angelegt, keine Kette), `TENANT_TRANSITION_INVALID`; Mandantensatz unverändert; wo die Kette besteht, `TENANT_CHANGE` mit `REJECTED` |
    | `TEN-E2E-003` | Berechtigung und Trennung: ein Principal ohne `tenant.manage`; ein Principal mit `tenant.manage`, der Objekte, Regeln, Audit-Ereignisse und die Policy von A lesen und anders als durch Aktivieren eines freigegebenen Stands ändern will; derselbe Principal aktiviert im Kontext von A einen mit beiden Unterschriften freigegebenen Modellstand von A und versucht dasselbe mit einem freigegebenen Regelpaket mit einem Prozess; eine Anfrage der Mandantenverwaltung mit Mandantenkontext | `ACCESS_DENIED` und `TENANT_CHANGE` mit `REJECTED` in der Kette von A, kein Zustandswechsel; der Datenzugriff im Verwaltungskontext `TENANT_CONTEXT_MISSING`; die Anfrage mit Mandantenkontext `ACCESS_DENIED` ohne Zustandswechsel; die Aktivierung des Modells gelingt und ist auditiert, die des Regelpakets ist `ACCESS_DENIED` ohne Prozessinstanz |
-   | `TEN-E2E-004` | Löschen mit Frist: A mit mehr als `TENANT_ERASURE_BATCH_SIZE` Objekten mit synthetischen Personendaten, Relationen, Aufträgen, Tresoreinträgen und einem wartenden Outbox-Ereignis, daneben B; `REQUEST_DELETION`; die Uhr auf `deletionDueAt` minus 1 s, dann darauf; Abbruch des Löschlaufs nach der ersten Gruppe, Neustart; der Testprovider liefert für `destroyKeys` zuerst `PENDING`, dann `DESTROYED` mit einem verbliebenen Schlüssel ohne `destroyedAt`, dann `DESTROYED`; während des Wartens `CANCEL_DELETION` und ein Aufruf in A | Vor `deletionDueAt` ist nichts gelöscht; danach Löschung in Gruppen, der Neustart setzt fort und wiederholt nichts, zuletzt `DELETED`; ein Payload-Scanner findet die Werte in Objektspeicher, Versionshistorie, Outbox, Aufträgen und Tresor nicht (SPEC-301 Nr. 5 c)); B unverändert; das Löschprotokoll trägt `{ tenantId, deletedAt }`; `verifyChain` für A `OK`, auch nach `DELETED`, und nach der Änderung eines aufbewahrten Ereignisses `HASH_MISMATCH` mit der `tenantId` A; Signatur- und Verifikationsschlüssel von A sind nicht vernichtet (SPEC-222 Nr. 6 b)), der Schlüsselsatz der Pseudonymisierung von A ist vernichtet (Testprovider, SPEC-301 Nr. 5 e)); je vernichtetem Schlüssel genau ein `PSEUDONYM_KEY_CHANGE` mit `DESTROYED`, auch für einen schon vor der Löschung als vernichtet erfassten, und nach Beginn des Löschlaufs kein Datensatz des Schlüsselbestands neu; solange er `PENDING` liefert oder ein Schlüssel bleibt, ist A `DELETION_PENDING`, nie `DELETED`, die Metrik `iam.tenant.erasure.pending` meldet A, `CANCEL_DELETION` ist `TENANT_TRANSITION_INVALID`, der Aufruf `TENANT_SUSPENDED`, B wird bedient; `CREATE` mit der `tenantId` `TENANT_ALREADY_EXISTS` |
+   | `TEN-E2E-004` | Löschen mit Frist: A mit mehr als `TENANT_ERASURE_BATCH_SIZE` Objekten mit synthetischen Personendaten, Relationen, Aufträgen, Tresoreinträgen und einem wartenden Outbox-Ereignis, daneben B, beide mit Bindungen des Betreibers; `REQUEST_DELETION`; die Uhr auf `deletionDueAt` minus 1 s, dann darauf; Abbruch des Löschlaufs nach der ersten Gruppe, Neustart; der Testprovider liefert für `destroyKeys` zuerst `PENDING`, dann `DESTROYED` mit einem verbliebenen Schlüssel ohne `destroyedAt`, dann `DESTROYED`; während des Wartens `CANCEL_DELETION` und ein Aufruf in A | Vor `deletionDueAt` ist nichts gelöscht; danach Löschung in Gruppen, der Neustart setzt fort und wiederholt nichts, zuletzt `DELETED`; ein Payload-Scanner findet die Werte in Objektspeicher, Versionshistorie, Outbox, Aufträgen und Tresor nicht (SPEC-301 Nr. 5 c)); B unverändert; das Löschprotokoll trägt `{ tenantId, deletedAt }`; `verifyChain` für A `OK`, auch nach `DELETED`, und nach der Änderung eines aufbewahrten Ereignisses `HASH_MISMATCH` mit der `tenantId` A; Signatur- und Verifikationsschlüssel von A sind nicht vernichtet (SPEC-222 Nr. 6 b)), der Schlüsselsatz der Pseudonymisierung von A ist vernichtet (Testprovider, SPEC-301 Nr. 5 e)); je vernichtetem Schlüssel genau ein `PSEUDONYM_KEY_CHANGE` mit `DESTROYED`, auch für einen schon vor der Löschung als vernichtet erfassten, und nach Beginn des Löschlaufs kein Datensatz des Schlüsselbestands neu; solange er `PENDING` liefert oder ein Schlüssel bleibt, ist A `DELETION_PENDING`, nie `DELETED`, die Metrik `iam.tenant.erasure.pending` meldet A, `CANCEL_DELETION` ist `TENANT_TRANSITION_INVALID`, der Aufruf `TENANT_SUSPENDED`, B wird bedient; `CREATE` mit der `tenantId` `TENANT_ALREADY_EXISTS`; nach `DELETED` nennt `blf_installation_binding_claim` A nicht mehr, die Belegungen von B sind unverändert, und B übernimmt eine Bindung mit einer `SecretRef`, die A gehörte |
    | `TEN-E2E-005` | Sperre und Hintergrund: A mit `PENDING`-Aufträgen (Neuberechnung, Provisionierung gegen das Fake-Zielsystem, SPEC-205) und einer Identität, deren `DELETE_DUE` während der Sperre fällig wird; `SUSPEND`; die Uhr über die Fälligkeit; `RESUME`; die Uhr über `LIFECYCLE_POST_RESTORE_DELAY` | Während der Sperre übernimmt kein Worker einen Auftrag von A, das Effektjournal ist leer, die Aufträge sind unverändert; B wird in der Zeit verarbeitet; nach `RESUME` laufen die Aufträge weiter, `DELETE_DUE` der Identität erst nach `LIFECYCLE_POST_RESTORE_DELAY` (SPEC-301 Nr. 6 b)) |
    | `TEN-E2E-006` | Restore mit zwei Mandanten: Sicherung, danach vollständige Löschung von A, Restore (SPEC-203 Nr. 4); der Löschlauf von A scheitert dabei dauerhaft (Fehlerinjektion), während Anfragen an A und B eintreffen, ein Ereignis von A zur Zustellung ansteht und `CANCEL_DELETION` mit zurückgestellter Uhr versucht wird; danach entfällt die Fehlerinjektion; zweiter Fall: Sicherung während eines Löschlaufs, der auf die Schlüssel wartet, und Restore auf den Stand davor | Nach `recordRestore` je Mandant und der Wiederanwendung des Löschprotokolls ist A `DELETION_PENDING` mit `deletionDueAt` = Abschluss des Restore und `erasureStartedAt`, bevor die erste Anfrage bedient wird; solange der Lauf scheitert, ist die Installation `READY`, B wird bedient, jeder Aufruf in A `TENANT_SUSPENDED`, kein Ereignis von A zugestellt, `CANCEL_DELETION` `TENANT_TRANSITION_INVALID`, `pendingTenantDeletions` und die Metrik nennen A; danach wird A bereinigt (SPEC-301 Nr. 7); im zweiten Fall ebenso; die Ketten von A und B bestehen die Prüfung je Mandant unabhängig voneinander |
    | `TEN-E2E-007` | Sperren des eigenen Mandanten: A und B mit der Policy aus dem Fixture; P in A mit `tenant.suspend-own` und ohne `tenant.manage`; Q in A mit allen Berechtigungen in A außer `tenant.suspend-own`; P liest Objekte von A; Q ruft `suspendOwn` in A, P in B (ohne Berechtigung dort); P legt im Verwaltungskontext einen Mandanten an und merkt A zur Löschung vor; P ruft `suspendOwn` in A; danach versucht P, die Sperre im Verwaltungskontext und im Kontext von A aufzuheben, `suspendOwn` zu wiederholen und Objekte von A zu lesen; ein Principal mit `tenant.manage` hebt die Sperre auf | P liest nichts (`ACCESS_DENIED`, kein Datenzugriff durch die Berechtigung); Q in A und P in B: `ACCESS_DENIED`, Mandantensatz unverändert, `TENANT_CHANGE` mit `REJECTED` in der Kette des Mandanten des Kontexts; Anlegen und Löschvormerkung durch P: `ACCESS_DENIED`, nichts angelegt, A unverändert; P in A: A ist `SUSPENDED`, genau ein `TENANT_CHANGE` in der Kette von A mit P als `actor`; danach jeder Aufruf von P in A einschließlich `suspendOwn` und der Aufhebung im Kontext von A `TENANT_SUSPENDED`, die Aufhebung im Verwaltungskontext `ACCESS_DENIED`; nach der Aufhebung durch `tenant.manage` ist A `ACTIVE` mit unveränderten Daten; B ist nie betroffen |
@@ -16856,7 +16897,16 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       `recordInstallationSettings` allein die dem Teilnehmer zugewiesenen Einstellungen der Installation.
     - `checkBindings` ruft die Initialisierung in Nr. 3 e) nach `recordInstallationSettings` auf. `blf-provisioning`
       prüft darin jede Zielbindung nach SPEC-675 Nr. 3 b), für `iam` nach SPEC-674 Nr. 4 d) und e), schreibt Sperren mit
-      ihrem Audit und liefert jede Bindung mit Sperrgrund oder Befund. Andere Teilnehmer liefern eine leere Liste.
+      ihrem Audit, gleicht zuvor je Mandant, auch einem gesperrten, die Einträge der Bereiche (SPEC-675 Nr. 3 d)) mit
+      den Bindungen ab, setzt danach außer für `iam` die Ursachen nach SPEC-677 Nr. 6 f) und liefert jede Bindung mit
+      Sperrgrund oder Befund. Fehlende Einträge legt der Abgleich unter der Sperrzeile und nach der Prüfung nach
+      SPEC-675 Nr. 3 a) an. Überschneidet sich die Bindung mit einem vorhandenen Eintrag, wird allein sie `BLOCKED` mit
+      `BINDING_OVERLAP`, auditiert, für jede Fachdomäne; an der anderen ändert sich nichts. Sie bleibt ohne Eintrag, bis
+      eine Freigabe oder Übergabe sie erneut prüft. Einen Mandanten mit `erasureStartedAt` übergehen der Abgleich und
+      das Setzen der Ursachen. Einträge ohne freigegebene Bindung entfernt er, außer früheren, die noch zählen;
+      `contested` erhält er. Ohne Abweichung schreibt er nichts und nimmt die Sperrzeile nicht. Die Befunde bildet
+      `checkBindings` erst, wenn jeder Mandant übertragen und abgeglichen ist. `applyRestore` entfernt keinen Eintrag,
+      anders als die Belegungen nach SPEC-357 Nr. 2 a). Andere Teilnehmer liefern eine leere Liste.
     - Bei eingeschalteter Ablage ruft die Initialisierung `applyArchivedMarks` in Nr. 3 f) für jeden Mandanten
       nach dem Anwenden seines Löschprotokolls auf, auch ohne `RestoreNotice`. Der Teilnehmer wendet allein
       seine Vermerke dieses Mandanten nach SPEC-362 Nr. 6 und SPEC-411 Nr. 8 an. Ein Lesefehler beendet die
@@ -16905,7 +16955,8 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     als `CAPABILITY_MISSING`, ebenso bei `iam` eine fehlende Angabe `lateEffectBound` und ein fehlender Nachweis für die
     vorherige Fassung (SPEC-674 Nr. 4), ein fehlender Nachweis für den `configurationDigest` und der Befund nach einem
     Restore (SPEC-675 Nr. 3 b)). Eine fehlende Zuordnung von Zugangsdaten (SPEC-677 Nr. 2 a) 5.) nennt es nicht, weil
-    der Betreiber sie erst nach der Initialisierung übergibt.
+    der Betreiber sie erst nach der Initialisierung übergibt. Eine Ursache nach SPEC-677 Nr. 6 ist kein Sperrgrund der
+    Bindung; der Bericht nennt sie nicht.
 2. **Davor und danach:** Solange `state` nicht `READY` ist, weist jede Operation jedes Driving Ports außer
    `FrameworkLifecycle` und `ArchiveMarkRepairPort` (SPEC-978 Nr. 2 a)) mit `NOT_INITIALIZED` ab. Dasselbe gilt für
    `ModuleWorkspace.execute` mit der Ausnahme nach SPEC-446 Nr. 7 a).
@@ -16934,7 +16985,11 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       nennt `target` und `tenantId` nach SPEC-453 Nr. 2. Für Ausstellerangaben gilt `OIDC_CONFIGURATION_INVALID`
       (SPEC-480 Nr. 1 b) und Nr. 6 a)), für die Installationskennung `INSTALLATION_CONFIGURATION_INVALID` (SPEC-354,
       auch SPEC-429 Nr. 5 f) und SPEC-492 Nr. 7 e)).
-    - b) **Typen:** Registrierung nach SPEC-255 Nr. 4, danach die verlangten Typartefakte (SPEC-253 Nr. 11).
+    - b) **Typen:** Registrierung nach SPEC-255 Nr. 4, danach die verlangten Typartefakte (SPEC-253 Nr. 11). Danach
+      prüft der Kern je geschütztem Typ (SPEC-253 Nr. 12 e)) den Wächter. Fehlt er, nennen ihn zwei oder ist er nicht
+      als `MutationParticipant` gebunden, ist das `PORT_NOT_CONFIGURED` mit `MutationGuard` und der `typeId` in
+      `parameter`. Nennt `guardedTypes` einen Typ, der nicht registriert oder nicht geschützt ist, ist das
+      `TYPE_REGISTRATION_INVALID` mit der `typeId`.
     - c) **Verbindungen:** Datenhaltung und Ablage (SPEC-411 Nr. 7) müssen erreichbar sein, sonst `PORT_UNAVAILABLE`
       bzw. `ARCHIVE_UNAVAILABLE`; eine nicht absicherbare Verbindung ist `TRANSPORT_NOT_SECURED`.
       Nach erfolgreicher Verbindungsprüfung erwirbt die Initialisierung für ihre nichtleere Modulmenge die
@@ -17016,16 +17071,17 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    anderen Text mit `IllegalArgumentException` ab, bevor der Port aufgerufen wird. `lastKnownSequences` ordnet der
    textuellen `tenantId` die letzte bekannte `sequence` der Kette des Mandanten zu. Ein fehlender Eintrag entspricht
    der fehlenden Angabe nach SPEC-222 Nr. 5. Für die Installationskette steht die Angabe allein in
-   `installationSequence` (SPEC-352 Nr. 4). Je Mandant und für die Installation wirken die Schritte nach Nr. 3 d)
-   je `restoreId` einmal. Jede Instanz erhält dieselbe Angabe und wird erst `READY`,
-   wenn sie für jeden Mandanten gewirkt haben. Ohne die Angabe wendet die Initialisierung die Ablage dennoch an, erfasst
-   aber keine Lücke des Audits und verwirft weder Öffnungen noch Anforderungen, Läufe, Bindungen und vorgelegte
-   Kampagnenstarts, sperrt keinen automatischen Entzug, hält keinen Auftrag zurück
-   ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g)) und schiebt keine zeitgesteuerten
-   Übergänge auf (SPEC-226 Nr. 6);
-   eine Instanz ohne Angabe kann bedienen und fällige Kampagnen entziehen, bevor eine andere diese Schritte beendet hat.
-   Ohne die Angabe entsteht das Merkmal des Brokers erst mit Nr. 3 h), und was ein Prozess ohne Messaging-Adapter bis
-   dahin im Prozess zustellt, geht nicht an den Broker (SPEC-492 Nr. 7 d)).
+   `installationSequence` (SPEC-352 Nr. 4). Je Mandant und für die Installation wirken die Schritte nach Nr. 3 d) je
+   `restoreId` einmal. Ausgenommen ist das Ergänzen festgehaltener Stände (SPEC-675 Nr. 3 b)). Jede Instanz erhält
+   dieselbe Angabe und wird erst `READY`, wenn sie für jeden Mandanten gewirkt haben. Ohne die Angabe wendet die
+   Initialisierung die Ablage dennoch an, erfasst aber keine Lücke des Audits und verwirft weder Öffnungen noch
+   Anforderungen, Läufe, Bindungen und vorgelegte Kampagnenstarts, sperrt keinen automatischen Entzug, hält keinen
+   Auftrag zurück ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g)) und schiebt keine
+   zeitgesteuerten Übergänge auf (SPEC-226 Nr. 6); eine Instanz ohne Angabe kann bedienen und fällige Kampagnen
+   entziehen, bevor eine andere diese Schritte beendet hat. Unabhängig von der Angabe kann eine Fachdomäne außer `iam`
+   ihre erweiternden Aufträge selbst zurückhalten (SPEC-677 Nr. 6 f)). Ohne die Angabe entsteht das Merkmal des Brokers
+   erst mit Nr. 3 h), und was ein Prozess ohne Messaging-Adapter bis dahin im Prozess zustellt, geht nicht an den Broker
+   (SPEC-492 Nr. 7 d)).
 7. **Abschalten:** `shutdown(timeout)` setzt `SHUTTING_DOWN`; neue Aufrufe sind `NOT_INITIALIZED`, Worker und Consumer
    übernehmen keine Arbeit mehr, laufende Aufrufe und Transaktionen enden bis zur Frist (Default
    `FRAMEWORK_SHUTDOWN_TIMEOUT`, SPEC-434). Was dann offen ist, wird nicht bestätigt und nach Ablauf der Lease bzw.
@@ -17438,18 +17494,18 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 
 | Artefakt | Schicht / Rolle | Erlaubte Abhängigkeit (Richtung) | Verboten / Bedingung |
 |---|---|---|---|
-| `blf-api` | BLF-Kern, Port-Modul (SPEC-279 Nr. 2 e)): öffentliche Ports/Contracts; Annotationen der Typdeklaration (SPEC-253); Mandantenkontext und Port `TenantRegistry` (SPEC-300, SPEC-301); Verträge `PrincipalIdentity` und Port `LookupKeyProvider` (SPEC-346, SPEC-348); Driving Ports `ObjectCommandPort` und `ObjectQueryPort` (SPEC-440), `UnitOfWork`, Persistenz-Ports und `RecordStore` (SPEC-441, SPEC-446), Vertrag `ModuleWorkspace` (SPEC-446 Nr. 7) und die Verträge nach SPEC-440 Nr. 6; Driving Ports `FrameworkLifecycle` mit Vertrag `InitializationParticipant` (SPEC-428) und `MessageIntakePort`, Port `MessagePublisher` (SPEC-429); Driving Ports `RuleCatalogPort` (SPEC-041), `OperatorBindingPort` (SPEC-357) und `UndeterminedValuePort` (SPEC-403); Ports `DeletionLogArchive` und `DurableMarkArchive` (SPEC-411) und Verträge `MutationGuard` (SPEC-362, SPEC-366), `DerivedEffectGuard` (SPEC-404), `ProcessCommandHandler` (SPEC-401) und `ProcessActivity` (SPEC-462); `BusinessLogicRuntime` mit seinen Typen (SPEC-025, SPEC-456) und `StepEvaluation` (SPEC-457); Ports `ProcessExecution` und `ProcessStepPort` (SPEC-454), `ObservabilityPort` (SPEC-455) und `AuditKeyProvider` (SPEC-458); Driving Ports `AuditQueryPort` (SPEC-481), `AuditVerifier`, `AuditRetention` (SPEC-482), `ReidentificationPort` und `PseudonymizationRunPort` (SPEC-484); Verträge `AuditRecovery` (SPEC-482), `TargetRemovalParticipant` und `OperatorDeclarations` (SPEC-357); Driving Ports `RecalculationJobPort` (SPEC-489), `ProcessInstanceQueryPort` (SPEC-491) und `SchemaQueryPort` (SPEC-255); Vertrag `LocalEventConsumer` (SPEC-492); Ports und Verträge der externen Zugriffsentscheidung samt `DecisionEvaluator` (SPEC-646 Nr. 2, Nr. 3 und Nr. 6, SPEC-648 Nr. 6) | JDK/Kotlin Standardbibliothek | Technische Adapter, IAM |
+| `blf-api` | BLF-Kern, Port-Modul (SPEC-279 Nr. 2 e)): öffentliche Ports/Contracts; Annotationen der Typdeklaration (SPEC-253); Mandantenkontext und Port `TenantRegistry` (SPEC-300, SPEC-301); Verträge `PrincipalIdentity` und Port `LookupKeyProvider` (SPEC-346, SPEC-348); Driving Ports `ObjectCommandPort` und `ObjectQueryPort` (SPEC-440), `UnitOfWork`, Persistenz-Ports und `RecordStore` (SPEC-441, SPEC-446), Vertrag `ModuleWorkspace` (SPEC-446 Nr. 7) und die Verträge nach SPEC-440 Nr. 6; Driving Ports `FrameworkLifecycle` mit Vertrag `InitializationParticipant` (SPEC-428) und `MessageIntakePort`, Port `MessagePublisher` (SPEC-429); Driving Ports `RuleCatalogPort` (SPEC-041), `OperatorBindingPort` (SPEC-357) und `UndeterminedValuePort` (SPEC-403); Ports `DeletionLogArchive` und `DurableMarkArchive` (SPEC-411) und Verträge `MutationGuard` (SPEC-362, SPEC-366), `DerivedEffectGuard` (SPEC-404), `ProcessCommandHandler` (SPEC-401) und `ProcessActivity` (SPEC-462); `BusinessLogicRuntime` mit seinen Typen (SPEC-025, SPEC-456) und `StepEvaluation` (SPEC-457); Ports `ProcessExecution` und `ProcessStepPort` (SPEC-454), `ObservabilityPort` (SPEC-455) und `AuditKeyProvider` (SPEC-458); Driving Ports `AuditQueryPort` (SPEC-481), `AuditVerifier`, `AuditRetention` (SPEC-482), `ReidentificationPort` und `PseudonymizationRunPort` (SPEC-484); Verträge `AuditRecovery` (SPEC-482), `TargetRemovalParticipant`, `TargetBindingParticipant` und `OperatorDeclarations` (SPEC-357), `TenantErasureParticipant` (SPEC-301); Driving Ports `RecalculationJobPort` (SPEC-489), `ProcessInstanceQueryPort` (SPEC-491) und `SchemaQueryPort` (SPEC-255); Vertrag `LocalEventConsumer` (SPEC-492); Ports und Verträge der externen Zugriffsentscheidung samt `DecisionEvaluator` (SPEC-646 Nr. 2, Nr. 3 und Nr. 6, SPEC-648 Nr. 6) | JDK/Kotlin Standardbibliothek | Technische Adapter, IAM |
 | `blf-model` | BLF-Kern: domänenneutrale Typen; Ausdruck, Regel und Prozessdefinition mit ihrem Lesen aus der kanonischen Form (SPEC-460 bis SPEC-463) | `blf-api` soweit erforderlich | IAM, Framework-Adapter |
 | `blf-rules` | BLF-Kern: deklarative Syntax/Validierung | `blf-api`, `blf-model` | Beliebiger Kunden-Code, I/O |
 | `blf-engine` | BLF-Kern: Auswertung/Dependencies; Umsetzung von `UndeterminedValuePort` (SPEC-403) und `UnknownCausesPort` (SPEC-994) und `FrameworkLifecycle` (SPEC-428); Object-Komponente: `ObjectCommandPort`, `ObjectQueryPort` und `ObjectWriter` (SPEC-440); Umsetzung von `StepEvaluation` (SPEC-457); Umsetzung von `RecalculationJobPort` (SPEC-489); Zustellung ohne Messaging-Adapter (SPEC-492); `EventWriter` (SPEC-440 Nr. 6) | `blf-rules`, `blf-model`, `blf-api` | Kafka, NATS, Spring, Micronaut, DB-Treiber |
 | `blf-process` | BLF-Kern: generischer Prozesskern; Umsetzung von `ProcessStepPort` (SPEC-454) und `ProcessInstanceQueryPort` (SPEC-491); `ProcessStarter` (SPEC-440 Nr. 6) | `blf-api`, `blf-model` | Konkrete Workflow-Engine |
 | `blf-catalog` | BLF-Kern: Paket-/Snapshot-Verträge mit Freigabenachweis, Allowlist und Entgegennahme (SPEC-041, SPEC-336); Typregistratur, Snapshot-Ableitung und Vergleich (SPEC-253, SPEC-255); `CatalogView` (SPEC-440 Nr. 6); Umsetzung von `SchemaQueryPort` und `SnapshotComparator` (SPEC-255) | `blf-api`, `blf-model`, `blf-rules` | Remote-Transport im Kern |
-| `blf-security` | BLF-Kern: Security-Kontext/Policies; Pseudonymisierung (Verfahren, Rückführung, Läufe, SPEC-236); Bindungen des Betreibers (SPEC-357); Autorisierungsschritt, `AuditWriter`, `CommandLedger` und `OperatorDeclarations` (SPEC-440 Nr. 6); Umsetzung von `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort` und `AuditRecovery` (SPEC-481, SPEC-482, SPEC-484); Umsetzung von `TrustProtection` und Aufruf von `DecisionInvalidation` bei Sperren und Fassungen (SPEC-646 Nr. 3 c), SPEC-653 Nr. 2 g)) | `blf-api`, `blf-model`; Kryptographie des JDK | IAM-Policy-Implementierung |
+| `blf-security` | BLF-Kern: Security-Kontext/Policies; Pseudonymisierung (Verfahren, Rückführung, Läufe, SPEC-236); Bindungen des Betreibers (SPEC-357); Autorisierungsschritt, `AuditWriter`, `CommandLedger`, `OperatorDeclarations` und `TenantErasureParticipant` (SPEC-440 Nr. 6); Umsetzung von `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort` und `AuditRecovery` (SPEC-481, SPEC-482, SPEC-484); Umsetzung von `TrustProtection` und Aufruf von `DecisionInvalidation` bei Sperren und Fassungen (SPEC-646 Nr. 3 c), SPEC-653 Nr. 2 g)) | `blf-api`, `blf-model`; Kryptographie des JDK | IAM-Policy-Implementierung |
 | `blf-policy` | BLF-Kern: ausgelieferte Umsetzung der Policy mit Berechtigungsmodell, Prüffällen, Prüfung auf eigene Vorteile und Berechtigungsabfragen (SPEC-382 bis SPEC-388); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | IAM, Adapter, eigener Datenbestand; Pflichtabhängigkeit eines anderen Moduls |
 | `blf-decision` | BLF-Kern: externe Zugriffsentscheidung mit Sicherheitsinformationen, Auflagen, Enforcement Points, Invalidierung, Schutzoperation und Sperre nach einem Restore (SPEC-646 bis SPEC-660); Umsetzung von `DecisionInvalidation`, `ActorSubjects`, `MutationGuard` und `MutationParticipant` (SPEC-646 Nr. 3); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | IAM, `blf-policy`, Adapter, Datenbestand außerhalb von `RecordStore` und Ablage; Pflichtabhängigkeit eines anderen Moduls (`ARCH-NEG-36`, `ARCH-NEG-37`) |
 | `blf-decision-types` | Typartefakt (Typmodul, SPEC-253 Nr. 1): Typ `decision_delegation` (SPEC-646 Nr. 1 e)) | `blf-api` (Annotationen) | Jede andere Abhängigkeit; Logik |
 | `blf-provisioning-api` | BLF-Port-Modul der Provisionierungsbibliothek: Ports, Verträge und Datentypen (SPEC-674 bis SPEC-678) | `blf-api` | IAM, Adapter, Client-Bibliotheken; Abhängigkeit eines Kern-Moduls (`ARCH-NEG-38`, `ARCH-NEG-39`) |
-| `blf-provisioning` | BLF-Kern: fachdomänenunabhängige Provisionierungsbibliothek mit Zustandsmaschine, Sperren, Prüfungen, Verifikation, Bestand und Restore-Sperre (SPEC-674 bis SPEC-682); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-provisioning-api` | IAM, Adapter, Netzwerk- und Client-Bibliotheken, `blf-decision`, `blf-policy`; Abhängigkeit eines Kern-Moduls (`ARCH-NEG-38`, `ARCH-NEG-39`) |
+| `blf-provisioning` | BLF-Kern: fachdomänenunabhängige Provisionierungsbibliothek mit Zustandsmaschine, Sperren, Prüfungen, Verifikation, Bestand und Restore-Sperre (SPEC-674 bis SPEC-682); Umsetzung von `MutationParticipant` (SPEC-679 Nr. 4 c)); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-provisioning-api` | IAM, Adapter, Netzwerk- und Client-Bibliotheken, `blf-decision`, `blf-policy`; Abhängigkeit eines Kern-Moduls (`ARCH-NEG-38`, `ARCH-NEG-39`) |
 | `blf-testing` | Werkzeug: Testkit/Conformance der BLF-Linie; Port-Contract-Fixtures der Ports in `blf-api` und `blf-provisioning-api` (SPEC-682) und Contract-Szenarien ihrer Driving Ports (SPEC-078, SPEC-299 Nr. 2); die Fälle der Ports in `open-iam-api` liegen in `open-iam-testing` (SPEC-110); die gebundenen Doubles als Test-Fixtures, die nicht zur veröffentlichten Komponente gehören (SPEC-299 Nr. 2 f)) | Öffentliche Test-/Runtime-APIs; die Test-Fixtures allein `blf-api`, die Hauptquellen von `blf-testing` und `snakeyaml-engine` | Produktive Abhängigkeit auf das Testkit; jede Abhängigkeit auf ein IAM-Modul; eine Kante der Test-Fixtures auf ein Modul des Kerns außer `blf-api`; der Test-Fixtures-Teil im veröffentlichten Artefakt |
 | `blf-persistence-postgresql` | Driven Adapter für PostgreSQL, der mitgelieferte Persistenzadapter (auch Tresor der rückführbaren Pseudonyme, SPEC-236; Ableitung der Schemadatei, SPEC-256; Isolation je Mandant, SPEC-300 Nr. 5); jedes weitere Datenbankprodukt ist ein eigener Adapter, dessen Konformität die Port-Contract-Fixtures belegen (SPEC-299 Nr. 3) | Outbound-Ports, JDBC und interner Parser für YAML-1.2-Schemaressourcen (SPEC-470 Nr. 9) | Rückabhängigkeit des Kerns |
 | `blf-archive-postgresql` | Driven Adapter der Ablage außerhalb der Datenhaltung in einer eigenen PostgreSQL-Datenbank (`DeletionLogArchive`, `DurableMarkArchive`, SPEC-411) | Outbound-Ports und JDBC | Rückabhängigkeit des Kerns; Abhängigkeit auf `blf-persistence-postgresql`; DDL |
@@ -17465,11 +17521,11 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 | `blf-bom` | Maven POM / Versionskatalog | Nur `dependencyManagement` | Runtime-Dependency, Drittanbieter-Pins |
 
 Außer `blf-decision-types` stehen Typmodule (SPEC-253 Nr. 1) nicht in dieser Matrix: Das Typmodul der Anwendung ist ein
-eigenes Artefakt mit eigenen Koordinaten (SPEC-201), die Typartefakte der IAM-Module führt SPEC-110. Die
-Referenzanwendung (SPEC-283) steht nicht in dieser Matrix: Sie ist die vom Projekt bereitgestellte Anwendung des
-Nachweises und kein veröffentlichtes Artefakt der Library, hat keinen Eintrag im `blf-bom` (SPEC-108) und trägt keine
-Kompatibilitätszusage (SPEC-063). Dasselbe gilt für ihre Typmodule (SPEC-283 Nr. 6).
-Ihre Test-Fixtures-Kante für speichergebundene Kompositionsproben regeln SPEC-061 und SPEC-542 Anm. 10 Nr. 1 a).
+eigenes Artefakt mit eigenen Koordinaten (SPEC-201), ebenso das eines fachlichen Moduls außerhalb des Frameworks, die
+Typartefakte der IAM-Module führt SPEC-110. Die Referenzanwendung (SPEC-283) steht nicht in dieser Matrix: Sie ist die
+vom Projekt bereitgestellte Anwendung des Nachweises und kein veröffentlichtes Artefakt der Library, hat keinen Eintrag
+im `blf-bom` (SPEC-108) und trägt keine Kompatibilitätszusage (SPEC-063). Dasselbe gilt für ihre Typmodule (SPEC-283 Nr.
+6). Ihre Test-Fixtures-Kante für speichergebundene Kompositionsproben regeln SPEC-061 und SPEC-542 Anm. 10 Nr. 1 a).
 
 Die Matrix führt keine Komposition: Die Komposition, also die Verdrahtung von Kern, Ports und Adaptern zu einer
 lauffähigen Anwendung, bildet die Anwendung (SPEC-101); das Framework liefert die Bausteine der Matrix. Die Artefakte
@@ -22729,7 +22785,8 @@ IAM-Modul `open-iam-access` (SPEC-110). Ports, Berechtigungen und Audit stehen i
    - a) `relationTypeId` ist eine in den Typen deklarierte, nicht verwaltete Relation (SPEC-253 Nr. 10 d)), bei der
      genau eines von Quell- und Zieltyp `identity` ist, mit `min` 0, damit der Zugriff entfernbar ist. Der andere Typ
      ist die **Zielart**; ein Objekt dieses Typs ist ein Zielobjekt. Beziehungsarten zwischen zwei Identitäten oder ohne
-     Identität sind nicht anbietbar.
+     Identität sind nicht anbietbar. Die Quelle der Relation ist kein geschützter Typ (SPEC-253 Nr. 12 e)), sonst
+     `ACCESS_OFFER_INVALID` mit dem Attributpfad.
    - b) Je Mandant gibt es höchstens ein Angebot je `relationTypeId` (`@Unique`), auch gegen offene Vorschläge
      (`UNIQUENESS_VIOLATED`). `UPDATE` ändert `relationTypeId` nicht; eine andere Beziehungsart ist ein anderes Angebot.
      Nennt `proposed` eines `UPDATE` eine andere `relationTypeId` als das Angebot, ist der Vorschlag
@@ -22740,7 +22797,8 @@ IAM-Modul `open-iam-access` (SPEC-110). Ports, Berechtigungen und Audit stehen i
    - c) `approvalStages` folgt SPEC-308 Nr. 1 c) mit zwei Abweichungen: `OWNERS` sind die Verantwortlichen des
      Zielobjekts (SPEC-424 Nr. 5), und `OWNERS` verlangt keine Mindestzahl an `owners`. Mit einer Stufe `OWNERS` ist
      `responsibleRelationTypeId` Pflicht, ohne eine solche fehlt es. Es nennt eine nicht verwaltete Relation zwischen
-     `identity` und der Zielart, gleich in welcher Richtung, und nicht `relationTypeId`.
+     `identity` und der Zielart, gleich in welcher Richtung, und nicht `relationTypeId`. Auch ihre Quelle ist kein
+     geschützter Typ (a)).
    - d) `displayAttributeId` ist, wenn gesetzt, ein Attribut der Zielart vom Datentyp `TEXT`.
    - e) `name` (1 bis 255 Zeichen) und `description` (1 bis 1024) sind Pflicht; `identityKinds` und `maxAccessDays`
      gelten wie `identityKinds` und `maxAssignmentDays` der Rolle (SPEC-308 Nr. 1 c) und e)).
@@ -24575,22 +24633,27 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      `correlationId` sind diejenigen der wirksamen Schreibtransaktion, auch beim Zurückschreiben und bei
      Prozessbefehlen. Das bisherige `apply` für Anlage und Änderung eines Objekts ist die Standardbehandlung der
      entsprechenden Objektdeltas durch `applied`. Die regulären Objekt-, Relations-, Prozess- und Rückschreibfälle
-     beobachten je tatsächlich ausgeführtem Übergabeweg die Korrelation des wirksamen Schreibkontexts bzw. Auftrags
-     am gebundenen Teilnehmer und den zugehörigen Audit- und Outbox-Ereignissen. Der Vertrag führt außerdem
-     `rejected` nach einer Abweisung mit
-     `MANAGED_TYPE_WRITE_REJECTED` (Audit, in der Transaktion nach SPEC-442)
-     und `removing(tx, write: WriteContext, typeId, objectId): RemovalEffect` beim Löschen eines Objekts eines
-     teilnehmerpflichtigen Typs über `ObjectCommandPort.delete`, nach Existenz und Version und vor der Prüfung der
-     eingehenden Referenzen (SPEC-440 Nr. 5 g), Nr. 6 i)); `write` ist der `WriteContext` des Commands (SPEC-440 Nr. 6).
-     In `removing` führt `open-iam-identity` die Folgen nach SPEC-125 h) und i) aus und ruft dabei
-     `IdentityRemovalParticipant` (Nr. 10 d)); die übrigen Module führen dort nichts aus und liefern eine leere Wirkung.
-     Eine `BlfException` aus `removing` bricht die Löschung ab, und die Prüfung der Referenzen sieht den Stand danach.
-     `replayDeletion(tx, tenantId, typeId, objectId, causes: CauseSet, correlationId): RemovalEffect` ruft das Framework
-     beim Anwenden einer Löschung aus dem Löschprotokoll (SPEC-125 g) (7)) bei jedem gebundenen Teilnehmer, für jeden
-     Typ, ohne `WriteContext`, Command und Guard. Darin führt jedes Modul allein seine eigenen Folgen nach SPEC-125 g)
-     aus, auch `open-iam-identity`, das dabei `IdentityRemovalParticipant` nicht ruft; ein Teilnehmer ohne Folgen für
-     den Typ liefert eine leere Wirkung. Er gibt `causes` an Zuweisungsschranke und Ruheeinträge weiter und füllt
-     `assignments`, `records`, `pending` und `identityMembership` nicht.
+     beobachten je tatsächlich ausgeführtem Übergabeweg die Korrelation des wirksamen Schreibkontexts bzw. Auftrags am
+     gebundenen Teilnehmer und den zugehörigen Audit- und Outbox-Ereignissen. `applied` des Teilnehmers von
+     `blf-provisioning` ruft die Object-Komponente nach dem aller anderen, damit Bedarfe, die ein anderer Teilnehmer in
+     derselben Transaktion erfasst, schon geführt sind. Der Vertrag führt außerdem `rejected` nach einer Abweisung mit
+     `MANAGED_TYPE_WRITE_REJECTED` (Audit, in der Transaktion nach SPEC-442) und `removing(tx, write: WriteContext,
+     typeId, objectId): RemovalEffect` beim Löschen eines Objekts eines teilnehmerpflichtigen Typs über
+     `ObjectCommandPort.delete`, nach Existenz und Version und vor der Prüfung der eingehenden Referenzen (SPEC-440 Nr.
+     5 g), Nr. 6 i)); `write` ist der `WriteContext` des Commands (SPEC-440 Nr. 6). In `removing` führt
+     `open-iam-identity` die Folgen nach SPEC-125 h) und i) aus und ruft dabei `IdentityRemovalParticipant` (Nr. 10 d));
+     die übrigen Module führen dort nichts aus und liefern eine leere Wirkung. Eine `BlfException` aus `removing` bricht
+     die Löschung ab, und die Prüfung der Referenzen sieht den Stand danach. `replayDeletion(tx, tenantId, typeId,
+     objectId, causes: CauseSet, correlationId): RemovalEffect` ruft das Framework beim Anwenden einer Löschung aus dem
+     Löschprotokoll (SPEC-125 g) (7)) bei jedem gebundenen Teilnehmer, für jeden Typ, ohne `WriteContext`, Command und
+     Guard. Darin führt jedes Modul allein seine eigenen Folgen nach SPEC-125 g) aus, auch `open-iam-identity`, das
+     dabei `IdentityRemovalParticipant` nicht ruft; ein Teilnehmer ohne Folgen für den Typ liefert eine leere Wirkung.
+     Er gibt `causes` an Zuweisungsschranke und Ruheeinträge weiter und füllt `assignments`, `records`, `pending` und
+     `identityMembership` nicht. `MutationChange` nennt je Objekt und Relation, ob der `MutationGuard` die Änderung
+     geprüft hat. Nicht geprüft sind Änderungen beim Anwenden des Löschprotokolls und Entfernungen aus einer
+     Löschwirkung. `removing` und `replayDeletion` eines Teilnehmers außerhalb des Frameworks liefern eine leere
+     Wirkung, und sein `rejected` erfasst kein Ereignis; es gilt das nach SPEC-123 e). `replayDeletion` entfernt die
+     eigenen Datensätze zum gelöschten Objekt; bei einer regulären Löschung tut das `applied`.
 
      ```text
      RemovalEffect {
@@ -25683,49 +25746,47 @@ der Betreiber fest.
    kein Regelpaket und keine Objektdaten ändern eine Bindung. Die gespeicherte Form einer Bindung hängt allein von ihrem
    Wert ab; die Reihenfolge der Schlüssel von `settings` gehört nicht zum Wert.
 2. **Prüfung bei der Übergabe:** Jede `OperatorBinding.tenantId` gleicht dem `tenantId` des Aufrufs. Eine Abweichung
-   weist die gesamte Übergabe mit `OPERATOR_BINDING_INVALID` ab; der Fehler und das Ereignis des Aufrufmandanten
-   nennen die andere Kennung nicht. `bindingId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]` und ist je Mandant
-   eindeutig. Dieselbe Form hat jede Kennung in `removedBindingIds`; eine andere ist ungültig, auch wenn sie kein Ziel
-   nennt. `secretRefs` und `referenceSecretRefs` tragen je `SecretRef` die Angaben `scope` und `name` (SPEC-095 f)).
-   Jede Bindung nennt den `adapterType` des verwendeten Adapters. Jeder Eintrag in `endpoints` nennt `scheme` und `host`
-   und einen `port` von 1 bis 65535. Eine Angabe von `adapterType`, `targetId`, `scope`, `name`, `scheme` oder `host`
-   nennt nichts, wenn sie leer ist oder allein aus Leerraum besteht; Leerraum sind hier die Zeichen U+0009 bis U+000D,
-   U+001C bis U+001F und die der Unicode-Kategorien Zs, Zl und Zp. Enthält `adapterType`, `targetId`, `location`,
-   `scheme` oder `host` eines Endpunkts, `scope` oder `name` einer `SecretRef`, `workloadIdentity`, ein Eintrag von
+   weist die gesamte Übergabe mit `OPERATOR_BINDING_INVALID` ab; der Fehler und das Ereignis des Aufrufmandanten nennen
+   die andere Kennung nicht. `bindingId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]` und ist je Mandant eindeutig.
+   Dieselbe Form hat jede Kennung in `removedBindingIds`; eine andere ist ungültig, auch wenn sie kein Ziel nennt.
+   `secretRefs` und `referenceSecretRefs` tragen je `SecretRef` die Angaben `scope` und `name` (SPEC-095 f)). Jede
+   Bindung nennt den `adapterType` des verwendeten Adapters. Jeder Eintrag in `endpoints` nennt `scheme` und `host` und
+   einen `port` von 1 bis 65535. Eine Angabe von `adapterType`, `targetId`, `scope`, `name`, `scheme` oder `host` nennt
+   nichts, wenn sie leer ist oder allein aus Leerraum besteht; Leerraum sind hier die Zeichen U+0009 bis U+000D, U+001C
+   bis U+001F und die der Unicode-Kategorien Zs, Zl und Zp. Enthält `adapterType`, `targetId`, `location`, `scheme` oder
+   `host` eines Endpunkts, `scope` oder `name` einer `SecretRef`, `workloadIdentity`, ein Eintrag von
    `technicalAccounts` oder ein Schlüssel oder Wert von `settings` ein einzelnes Surrogat (eine UTF-16-Einheit aus
-   U+D800 bis U+DFFF ohne Partner), ist die Bindung ungültig. Die Kennungen ausgelieferter Adapter sind
-   diesen vorbehalten (für Quellen SPEC-358 Nr. 1); eine eigene Kennung darf der Betreiber für jeden eigenen Adapter
-   einsetzen. Ortsvertrag und Netznutzung eines eigenen Quelladapters übergibt die Komposition `blf-security` als
-   Quellprofil unter seiner Kennung; ein Quellprofil unter `csv`, unter `successfactors` oder unter einer Kennung, die
-   nichts nennt, ist ein Programmfehler der Komposition (Ausnahme ohne Fehlercode), und die Übernahme entsteht nicht.
-   Unter jeder anderen Kennung entsteht sie, auch unter der eines ausgelieferten Connectors (SPEC-453 Nr. 2): Eine
-   Quellbindung wählt allein einen Quelladapter, die Kennungen der Connectoren wählen Ziele. Eine Quellbindung, deren
-   `adapterType` weder `csv` noch `successfactors` ist und unter dem die Komposition kein Quellprofil übergibt, ist
-   ungültig, weil ihr Ortsvertrag unbekannt ist. Eine
-   Quellbindung nennt `location`: bei `csv` einen absoluten Dateipfad, bei `successfactors` die Form
+   U+D800 bis U+DFFF ohne Partner), ist die Bindung ungültig. Die Kennungen ausgelieferter Adapter sind diesen
+   vorbehalten (für Quellen SPEC-358 Nr. 1); eine eigene Kennung darf der Betreiber für jeden eigenen Adapter einsetzen.
+   Ortsvertrag und Netznutzung eines eigenen Quelladapters übergibt die Komposition `blf-security` als Quellprofil unter
+   seiner Kennung; ein Quellprofil unter `csv`, unter `successfactors` oder unter einer Kennung, die nichts nennt, ist
+   ein Programmfehler der Komposition (Ausnahme ohne Fehlercode), und die Übernahme entsteht nicht. Unter jeder anderen
+   Kennung entsteht sie, auch unter der eines ausgelieferten Connectors (SPEC-453 Nr. 2): Eine Quellbindung wählt allein
+   einen Quelladapter, die Kennungen der Connectoren wählen Ziele. Eine Quellbindung, deren `adapterType` weder `csv`
+   noch `successfactors` ist und unter dem die Komposition kein Quellprofil übergibt, ist ungültig, weil ihr Ortsvertrag
+   unbekannt ist. Eine Quellbindung nennt `location`: bei `csv` einen absoluten Dateipfad, bei `successfactors` die Form
    aus SPEC-506 Nr. 1, sonst nach Vertrag des Adapters. Nutzt der Quelladapter einen Netzdienst, nennt seine Bindung
-   auch `endpoints` und `secretRefs` nach Nr. 5; bei `successfactors` gilt zusätzlich SPEC-506 Nr. 1.
-   `settings` einer Quellbindung
-   liest allein der Adapter; die einer Zielbindung übernimmt `blf-security` unverändert (Nr. 5) und liest aus ihnen
-   allein `referenceSearchBaseDns` und `referenceAccountBaseDns` für den Hinweis nach SPEC-501 Nr. 10, der die
-   Übernahme nie abweist; `container` und `coordinationRef` liest `open-iam-provisioning` (SPEC-674 Nr. 4 a)).
-   Eine Zielbindung
-   nennt `targetId` und mindestens einen Eintrag in `endpoints`; je `targetId` gibt es höchstens eine Bindung. Jede
-   `SecretRef` (SPEC-095 f)), `workloadIdentity` und `location` ist in höchstens einem Mandanten gebunden, verglichen
-   mit den übernommenen Ständen aller Mandanten (a)). `referenceSecretRefs` nennt allein eine Zielbindung, eine
-   Quellbindung führt sie nicht, auch nicht als leere Liste; sie zählen wie `secretRefs`, und keine gleicht einer in
-   `secretRefs` einer Bindung. Eine Bindung des übernommenen Stands, die
-   weder in `bindings` noch in `removedBindingIds` steht, oder eine Kennung in beiden ist ungültig. Eine Kennung in
-   `removedBindingIds`, zu der kein übernommener Stand besteht, etwa nach einem Restore, ist das Entfernen jedes Ziels
-   des Mandanten, das eine wirksame Abbildung oder einen nicht abgeschlossenen Auftrag führt und dessen
-   Zielkonfiguration (SPEC-453), wirksame Abbildung oder nicht abgeschlossener Auftrag sie als `bindingId` nennt, außer
-   beim Ersatz (Nr. 4); trifft das auf kein Ziel zu, bleibt sie ohne Wirkung. Welche Ziele das sind, liefert
-   `TargetRemovalParticipant.targetsNaming`. Ein Verstoß ist `OPERATOR_BINDING_INVALID`: Nichts wird übernommen,
-   `OPERATOR_BINDING_CHANGE` mit `REJECTED` wird erfasst, der übernommene Stand gilt weiter. Ist die Übergabe sonst
-   gültig, entfernt sie aber ein Ziel (Nr. 4) und nennt keinen handelnden Principal, ist das mit denselben Folgen
-   `OPERATOR_BINDING_ACTOR_MISSING`, gleich ob das Entfernen den Schutz eines Merkmals beendet. Keinen nennt sie, wenn
-   `changedBy` fehlt, sein `issuer` oder `principalId` nichts nennt oder sein `issuer` `system` ist. Ein Ersatz (Nr. 4),
-   eine wirkungslose Kennung und jede andere Änderung brauchen `changedBy` nicht.
+   auch `endpoints` und `secretRefs` nach Nr. 5; bei `successfactors` gilt zusätzlich SPEC-506 Nr. 1. `settings` einer
+   Quellbindung liest allein der Adapter; die einer Zielbindung übernimmt `blf-security` unverändert (Nr. 5) und liest
+   aus ihnen allein `referenceSearchBaseDns` und `referenceAccountBaseDns` für den Hinweis nach SPEC-501 Nr. 10, der die
+   Übernahme nie abweist; `container` und `coordinationRef` liest `open-iam-provisioning` (SPEC-674 Nr. 4 a)). Eine
+   Zielbindung nennt `targetId` und mindestens einen Eintrag in `endpoints`; je `targetId` gibt es höchstens eine
+   Bindung. Jede `SecretRef` (SPEC-095 f)), `workloadIdentity` und `location` ist in höchstens einem Mandanten gebunden,
+   verglichen mit den übernommenen Ständen aller Mandanten (a)). `referenceSecretRefs` nennt allein eine Zielbindung,
+   eine Quellbindung führt sie nicht, auch nicht als leere Liste; sie zählen wie `secretRefs`, und keine gleicht einer
+   in `secretRefs` einer Bindung. Eine Bindung des übernommenen Stands, die weder in `bindings` noch in
+   `removedBindingIds` steht, oder eine Kennung in beiden ist ungültig. Eine Kennung in `removedBindingIds`, zu der kein
+   übernommener Stand besteht, etwa nach einem Restore, ist das Entfernen jedes Ziels des Mandanten, das eine wirksame
+   Abbildung oder einen nicht abgeschlossenen Auftrag führt und dessen Zielkonfiguration (SPEC-453), wirksame Abbildung
+   oder nicht abgeschlossener Auftrag sie als `bindingId` nennt, außer beim Ersatz (Nr. 4); trifft das auf kein Ziel zu,
+   bleibt sie ohne Wirkung. Welche Ziele das sind, liefert `TargetRemovalParticipant.targetsNaming`. Ergibt
+   `TargetBindingParticipant.foreign` für die Kennungen mit `TARGET` einen Treffer, ist die Übergabe
+   `OPERATOR_BINDING_INVALID`; der Aufruf steht vor dem ersten Schreiben. Ein Verstoß ist `OPERATOR_BINDING_INVALID`:
+   Nichts wird übernommen, `OPERATOR_BINDING_CHANGE` mit `REJECTED` wird erfasst, der übernommene Stand gilt weiter. Ist
+   die Übergabe sonst gültig, entfernt sie aber ein Ziel (Nr. 4) und nennt keinen handelnden Principal, ist das mit
+   denselben Folgen `OPERATOR_BINDING_ACTOR_MISSING`, gleich ob das Entfernen den Schutz eines Merkmals beendet. Keinen
+   nennt sie, wenn `changedBy` fehlt, sein `issuer` oder `principalId` nichts nennt oder sein `issuer` `system` ist. Ein
+   Ersatz (Nr. 4), eine wirkungslose Kennung und jede andere Änderung brauchen `changedBy` nicht.
    - a) **Vergleich über Mandanten:** Je Wert führt das Framework eine Belegung in `blf_installation_binding_claim`
      (SPEC-446 Nr. 5) mit `claim_key`, dem SHA-256 über das kanonische JSON-Array `["secretRef", scope, name]`,
      `["workloadIdentity", Wert]` bzw. `["location", Wert]`, und `holder`, dem Mandanten. Die Transaktion der Übernahme
@@ -25733,9 +25794,8 @@ der Betreiber fest.
      `OPERATOR_BINDING_INVALID`, ohne ihn zu nennen. Belegungen, die der neue Stand nicht mehr nennt, entfernt dieselbe
      Transaktion. Von zwei gleichzeitigen Übernahmen desselben Werts gelingt so höchstens eine. Der Löschlauf eines
      Mandanten (SPEC-301 Nr. 5 b)) entfernt seine Belegungen, die `eraseTenant` nicht erreicht (Ausnahme nach SPEC-446
-     Nr. 2), und mit `RestoreNotice` entfallen alle (SPEC-366 Nr. 8). Die Freigabe für den Löschlauf entfernt je Aufruf
-     höchstens die genannte Zahl ab 1 und nennt die Zahl der entfernten; eine Zahl unter 1 ist ein Programmfehler
-     (Ausnahme ohne Fehlercode), und keine Belegung wird frei.
+     Nr. 2), und mit `RestoreNotice` entfallen alle (SPEC-366 Nr. 8). Der Weg ist `TenantErasureParticipant` (SPEC-440
+     Nr. 6).
    - b) **Zuordnung für eine andere Fachdomäne:** Eine Bindung mit `DOMAIN_TARGET` ordnet der Zielbindung ihres
      Mandanten mit derselben `domainId` und `bindingId` (SPEC-675 Nr. 3) Zugangsdaten zu. Sie nennt `domainId`, nicht
      `iam`, als `adapterType` den `targetKind` der Zielbindung, mindestens einen Eintrag in `endpoints` und mindestens
@@ -25746,21 +25806,26 @@ der Betreiber fest.
      Bindungen eines Mandanten dürfen dieselbe `SecretRef` nennen. Das Entfernen beendet allein die Zuordnung; Nr. 4
      gilt nicht, und ein handelnder Principal ist nicht verlangt.
 3. **Übernahme:** Der Vergleich der Bindungsliste erfolgt anhand der `bindingId` ohne Bedeutung der Listenreihenfolge.
-   Gleicht die Liste dem Stand und entfernt keine genannte Kennung ein Ziel (Nr. 2), geschieht nichts, ausgenommen die
-   erneute Prüfung einer mit `BINDING_OVERLAP` gesperrten Zielbindung der Fachdomäne `iam` (SPEC-674 Nr. 4 b)); sie
-   ändert allein diese Zielbindung, nicht den Stand der Übergabe, und schreibt kein `OPERATOR_BINDING_CHANGE`.
-   Sonst schreibt eine Transaktion den neuen Stand mit der
-   nächsten Version und `OPERATOR_BINDING_CHANGE` mit den `bindingId` der hinzugefügten, entfernten und geänderten
-   Bindungen, ohne Pfade, Adressen oder Namen von Secrets; `actor` ist `changedBy`, sonst `{ issuer = "system",
-   principalId = "operator-binding" }`. Die Kennung ohne übernommenen Stand steht bei den entfernten Bindungen,
-   wenn sie nach Nr. 2 ein Ziel entfernt. Eine wirkungslose Kennung ohne Stand erscheint dort nicht. Scheitert die
-   Transaktion, bleibt der Stand, die Übergabe meldet `PERSISTENCE_UNAVAILABLE`, und diese Instanz beginnt im Mandanten
-   weder Quellenläufe noch Zielaufrufe, bis eine Übergabe gelingt. Nach einem Restore
-   mit `RestoreNotice` (SPEC-428 Nr. 6) gilt kein Stand der Sicherung; erst eine erneute Übergabe macht Bindungen
-   wirksam. Zu jeder Bindung mit `DOMAIN_TARGET` führt `blf-security` die **Zugangskennung** `accessId`, eine zufällige
-   UUID je Mandant, Fachdomäne und Zugang. Ein Zugang ist die Menge der `secretRefs` mit der `workloadIdentity`.
-   Derselbe Zugang behält sie, auch nach Entfernen, Rückkehr und einer Übergabe nach einem Restore; ein anderer erhält
-   eine neue. Sie wird nicht aus Referenz oder Wert berechnet. Ein neuer Wert hinter derselben Referenz ändert nichts.
+   Gleicht die Liste dem Stand und entfernt keine genannte Kennung ein Ziel (Nr. 2), geschieht nichts, ausgenommen der
+   Abgleich der Zielbindungen der Fachdomäne `iam` am Ende dieser Nummer samt der erneuten Prüfung einer mit
+   `BINDING_OVERLAP` gesperrten (SPEC-674 Nr. 4 b)); er ändert allein Zielbindungen, nicht den Stand der Übergabe, und
+   schreibt kein `OPERATOR_BINDING_CHANGE`. Sonst schreibt eine Transaktion den neuen Stand mit der nächsten Version und
+   `OPERATOR_BINDING_CHANGE` mit den `bindingId` der hinzugefügten, entfernten und geänderten Bindungen, ohne Pfade,
+   Adressen oder Namen von Secrets; `actor` ist `changedBy`, sonst `{ issuer = "system", principalId =
+   "operator-binding" }`. Die Kennung ohne übernommenen Stand steht bei den entfernten Bindungen, wenn sie nach Nr. 2
+   ein Ziel entfernt. Eine wirkungslose Kennung ohne Stand erscheint dort nicht. Scheitert die Transaktion, bleibt der
+   Stand, die Übergabe meldet `PERSISTENCE_UNAVAILABLE`, und diese Instanz beginnt im Mandanten weder Quellenläufe noch
+   Zielaufrufe, bis eine Übergabe gelingt. Nach einem Restore mit `RestoreNotice` (SPEC-428 Nr. 6) gilt kein Stand der
+   Sicherung; erst eine erneute Übergabe macht Bindungen wirksam. Zu jeder Bindung mit `DOMAIN_TARGET` führt
+   `blf-security` die **Zugangskennung** `accessId`, eine zufällige UUID je Mandant, Fachdomäne und Zugang. Ein Zugang
+   ist die Menge der `secretRefs` mit der `workloadIdentity`. Derselbe Zugang behält sie, auch nach Entfernen, Rückkehr
+   und einer Übergabe nach einem Restore; ein anderer erhält eine neue. Sie wird nicht aus Referenz oder Wert berechnet.
+   Ein neuer Wert hinter derselben Referenz ändert nichts.
+
+   **Abgleich der Zielbindungen:** Jede angenommene Übergabe ruft in ihrer Transaktion einmal
+   `TargetBindingParticipant.adopted`, auch eine unveränderte und die erste nach einem Restore, nach den Belegungen (Nr.
+   2 a)) und nach `TargetRemovalParticipant.removed` jedes entfernten Ziels, vor `OPERATOR_BINDING_CHANGE`. Eine
+   abgewiesene ruft es nicht. Danach nimmt die Transaktion allein noch den Kettenkopf des Audits.
 4. **Ziel entfernen:** Eine Übergabe, die die Bindung eines Ziels in `removedBindingIds` nennt, ist das Entfernen des
    Ziels; Weglassen allein entfernt nichts (Nr. 2). Nennt dieselbe Übergabe eine andere Bindung mit derselben
    `targetId`, ist es ein Ersatz und kein Entfernen. In der Transaktion der Übernahme ruft `blf-security` den Vertrag
@@ -27387,16 +27452,18 @@ Technische Ausführung der gemeinsamen Regeln von
      vor fachlicher Prüfung und Speicherzugriff. Eine Abweisung bricht ab und ist erfasst (SPEC-123 e)). Ihn
      implementieren `open-iam-identity`
      (geführte Attribute, SPEC-356 Nr. 7), `open-iam-provisioning` (SPEC-365 Nr. 4) und `open-iam-access`
-     (Zugriffsschranke und Verantwortliche eines Zielobjekts, SPEC-424).
-     `change` nennt je geändertem Objekt Vorher und Nachher, die angelegten und die entfernten Relationen und je
-     Objekt die pseudonymisierten Attribute, deren neuer Klartext gegen die gespeicherte Form verglichen ist. Gleicht
-     er ihr (SPEC-356 Nr. 7), ist das Attribut genannt und trägt Nachher die gespeicherte Form; weicht er ab, ist es
-     genannt und trägt Nachher die neue Form; fehlt das Ergebnis des Vergleichs, ist es nicht genannt und trägt Nachher
-     die neue Form. Vorher und Nachher tragen alle Attribute des Objekts, auch die einer Erweiterung (SPEC-253 Nr. 8),
-     gleich über welche Sicht der Aufruf schreibt. Der Wächter der Identitäten weist ein geändertes geführtes Attribut
-     ohne Pseudonymisierung mit `ATTRIBUTE_SOURCE_MANAGED` ab (SPEC-356 Nr. 7); ein geändertes geführtes
-     pseudonymisiertes Attribut, das genannt ist, ebenfalls mit `ATTRIBUTE_SOURCE_MANAGED`, eines, das nicht genannt
-     ist, mit `PSEUDONYMIZATION_UNAVAILABLE`.
+     (Zugriffsschranke und Verantwortliche eines Zielobjekts, SPEC-424). `MutationGuard` und `MutationParticipant` sind
+     öffentliche Verträge; auch eine Fachdomäne außerhalb des Frameworks setzt sie um. `guardedTypes(): Set<String>`
+     nennt die geschützten Typen (SPEC-253 Nr. 12 e)), deren Änderungen der Wächter freigibt; Voreinstellung ist die
+     leere Menge. Der Wächter liest eigene Datensätze ohne Sperre. `change` nennt je geändertem Objekt Vorher und
+     Nachher, die angelegten und die entfernten Relationen und je Objekt die pseudonymisierten Attribute, deren neuer
+     Klartext gegen die gespeicherte Form verglichen ist. Gleicht er ihr (SPEC-356 Nr. 7), ist das Attribut genannt und
+     trägt Nachher die gespeicherte Form; weicht er ab, ist es genannt und trägt Nachher die neue Form; fehlt das
+     Ergebnis des Vergleichs, ist es nicht genannt und trägt Nachher die neue Form. Vorher und Nachher tragen alle
+     Attribute des Objekts, auch die einer Erweiterung (SPEC-253 Nr. 8), gleich über welche Sicht der Aufruf schreibt.
+     Der Wächter der Identitäten weist ein geändertes geführtes Attribut ohne Pseudonymisierung mit
+     `ATTRIBUTE_SOURCE_MANAGED` ab (SPEC-356 Nr. 7); ein geändertes geführtes pseudonymisiertes Attribut, das genannt
+     ist, ebenfalls mit `ATTRIBUTE_SOURCE_MANAGED`, eines, das nicht genannt ist, mit `PSEUDONYMIZATION_UNAVAILABLE`.
    - b) `MatchAttributeDirectory` in `open-iam-api`, implementiert von `open-iam-provisioning`; er liefert die
      geschützten Attribute und Relationsarten einschließlich der Eingaben berechneter Merkmale. Ohne dieses Modul ist
      die Menge leer. Das Korrelationsmerkmal prüft der `MutationGuard` der Identitäten (SPEC-365 Nr. 4 e)).
@@ -28286,17 +28353,19 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    anfordernden Principal das Lesen des Attributs erlauben. Die Berechtigungen sind getrennt: Wer anfordert, hat nicht
    zugleich zwingend die Freigabe, und die Freigabe durch denselben Principal ist verboten (Nr. 3).
 2. **Pfad des Auftrags:** Die Provisioning-Komponente (`open-iam-provisioning`, SPEC-110) löst die Formen der
-   `TOKENIZED`-Attribute, die die versionierte Abbildung des Auftrags nennt, je Versuch unmittelbar vor dem ersten
-   Zielaufruf im Systemkontext `issuer = "system"`, `principalId = "provisioning-worker"` auf, hält den Klartext nur im
-   Speicher des Versuchs (Vorab-Abgleich, `apply`, Verifikation und Drift-Abgleich desselben Versuchs) und übergibt ihn
-   dem Connector; der Connector hat weder Schlüssel noch Tresor (SPEC-150 Nr. 1, `ARCH-NEG-11`). Der Klartext steht nie
-   im Auftrag, im Log oder im Nachweis des Zielzustands. Nennt die Abbildung ein Attribut nicht, ist es nicht
-   rückführbar (`DETERMINISTIC`), oder verweigert die Policy dem Systemkontext `pseudonym.reidentify.target`, führt der
-   Auftrag allein seine Entzüge aus (a) und b)), schreibt sonst nichts und endet dauerhaft mit `MAPPING_VIOLATION`
-   (SPEC-139); kommt für ihn kein Entzug in Betracht, etwa beim Anlegen, endet er so vor dem Zielaufruf. Das Ereignis
-   `REIDENTIFICATION` mit `REJECTED` hält `REIDENTIFICATION_DENIED` fest. Scheitert die Entscheidung mit
-   `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`, gilt SPEC-119 Nr. 3 (Policy nicht auswertbar). Ist
-   `PSEUDONYMIZATION_UNAVAILABLE` die Ursache (Tresor oder Schlüssel nicht verfügbar), gilt c).
+   `TOKENIZED`-Attribute, die die versionierte Abbildung des Auftrags nennt, je Versuch im Systemkontext `issuer =
+   "system"`, `principalId = "provisioning-worker"` auf, und zwar, was ein Entzug braucht (a)), vor dem ersten
+   Zielaufruf und alles Übrige nach den Entzügen (b)), ohne in Betracht kommenden Entzug ebenfalls vor dem ersten
+   Zielaufruf; sie hält den Klartext nur im Speicher des Versuchs (Vorab-Abgleich, `apply`, Verifikation und
+   Drift-Abgleich desselben Versuchs) und übergibt ihn dem Connector; der Connector hat weder Schlüssel noch Tresor
+   (SPEC-150 Nr. 1, `ARCH-NEG-11`). Der Klartext steht nie im Auftrag, im Log oder im Nachweis des Zielzustands. Nennt
+   die Abbildung ein Attribut nicht, ist es nicht rückführbar (`DETERMINISTIC`), oder verweigert die Policy dem
+   Systemkontext `pseudonym.reidentify.target`, führt der Auftrag allein seine Entzüge aus (a) und b)), schreibt sonst
+   nichts und endet dauerhaft mit `MAPPING_VIOLATION` (SPEC-139); kommt für ihn kein Entzug in Betracht, etwa beim
+   Anlegen, endet er so vor dem Zielaufruf. Das Ereignis `REIDENTIFICATION` mit `REJECTED` hält
+   `REIDENTIFICATION_DENIED` fest. Scheitert die Entscheidung mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`,
+   gilt SPEC-119 Nr. 3 (Policy nicht auswertbar). Ist `PSEUDONYMIZATION_UNAVAILABLE` die Ursache (Tresor oder Schlüssel
+   nicht verfügbar), gilt c).
    - a) **Entzug** bestimmt SPEC-137 Nr. 11. Kennt das Ziel Teiländerungen, ändert er allein die zu entziehenden
      Zuordnungen, den Zustand und die zurückgenommenen Werte. Kennt es nur das Ersetzen, sendet er die gelesene
      Darstellung ohne das Entzogene; für ein Pflichtfeld oder ein von der Abbildung geschriebenes Feld, das das Ziel
@@ -28414,7 +28483,10 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    `reasonCode` nennt bei `REJECTED` den Fehlercode. `grantId` steht allein bei `REQUESTED`, `APPROVED`,
    `REJECTED` und `EXECUTED`; `TARGET_APPLY` und `MIGRATION` haben keine Freigabe und tragen es nie. Das Ereignis
    trägt keinen Klartext und kein Pseudonym;
-   `attributeIds` sind Attributkennungen. Ablehnungen wegen fehlender Berechtigung werden als `REJECTED` erfasst.
+   `attributeIds` sind Attributkennungen. Ablehnungen wegen fehlender Berechtigung werden als `REJECTED` erfasst. Beim
+   Pfad des Auftrags ist jeder der beiden Schritte nach Nr. 2 b), der auflöst oder dessen Auflösung abgewiesen wird,
+   eine eigene Phase `TARGET_APPLY`. Einen Wert, den der Versuch schon hält, löst der zweite Schritt nicht erneut auf
+   und erfasst ihn nicht erneut.
 6. **Begrenzung:** Eine Freigabe deckt ein Objekt; eine Rückführung vieler Objekte verlangt eine Freigabe je Objekt. Die
    Metrik `blf.reidentification.count` (Attribut `purpose`, ohne Kennungen, SPEC-130) zeigt die Rate als Grundlage
    eines Alarms bei ungewöhnlichem Anstieg (THR-029).
@@ -28709,7 +28781,7 @@ Begründung. Die Sätze einer Anforderung sind in der Begründung als S1, S2 usw
 | DSGVO Art. 5 Abs. 1 lit. c, Datenminimierung: dem Zweck angemessen und erheblich sowie auf das für die Zwecke der Verarbeitung notwendige Maß beschränkt | SPEC-123, SPEC-128, SPEC-235 | teilweise | Audit, Logs, Traces und Metriken tragen nur Kennungen und keine Attributwerte; Audit-Ereignisse zu Konten im Zielsystem und Verweisen darauf tragen dazu mit dem Schlüssel des Mandanten gebildete Kontosuchwerte, die nicht anonym sind (SPEC-123 f) (1)); Pseudonymisierung je Attribut möglich. Welche Daten das Objektmodell führt, legen die Typen im Typmodul der Anwendung fest |
 | DSGVO Art. 5 Abs. 1 lit. e, Speicherbegrenzung: Identifizierung nur so lange, wie es für die Zwecke erforderlich ist | SPEC-191, SPEC-192, SPEC-229, SPEC-226 Nr. 5, SPEC-402 Nr. 3 (SPEC-418) | teilweise | Aufbewahrungsfristen des Audit (12 Monate online, danach Archiv bis zur Frist der Installation); Kontosuchwerte in Ereignissen bleiben auch nach dem Löschen der Identität bis dahin (SPEC-123 f) (3)). Die Löschfrist (SPEC-229, 90 Tage) bestimmt, wann die Zielkonten einer ausgetretenen Identität gelöscht werden (SPEC-225); die Identität und ihre Daten bleiben im System bestehen (SPEC-224), ihr Löschen ist das Löschen des Objekts (SPEC-125) auf Entscheidung des Verantwortlichen. Die fachliche Aufbewahrungsdauer der Daten legt der Auftraggeber fest |
 | DSGVO Art. 5 Abs. 1 lit. f, Integrität und Vertraulichkeit: angemessene Sicherheit einschließlich Schutz vor unbefugter oder unrechtmäßiger Verarbeitung und vor unbeabsichtigtem Verlust, unbeabsichtigter Zerstörung oder Schädigung durch geeignete technische und organisatorische Maßnahmen | SPEC-126, SPEC-222, SPEC-267, SPEC-235 | teilweise | Deny-by-default, Hash-Kette des Audit mit signierten Prüfpunkten, Transportverschlüsselung nach dem TLS-Profil und Pseudonymisierung sind festgelegt; Sicherung, Verschlüsselung im Ruhezustand und Betrieb der Datenhaltung liegen beim Betreiber |
-| DSGVO Art. 17 Abs. 1, unverzügliche Löschung personenbezogener Daten, sofern einer der Gründe nach lit. a bis f zutrifft | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), SPEC-125, SPEC-226, SPEC-240, SPEC-310 Nr. 8, SPEC-360 Nr. 10, SPEC-362, SPEC-363 Nr. 9, SPEC-998, SPEC-999 | teilweise | Löschen des Objekts mit Versionshistorie, den Attributwerten und externen Kennungen in seinen Aufträgen jedes Zustands (SPEC-125 e)), bei einer Identität den Aufzeichnungen über Zuordnungen von Konten (SPEC-363 Nr. 9), den Werten berechneter Attribute anderer Objekte, in die eines seiner Attribute allein über Berechnungen einging, spätestens mit dem Ende ihrer Neuberechnung (SPEC-998), in Aufträgen ausgenommen, was ein Entzug noch braucht (SPEC-999 Nr. 3), und den Tresoreinträgen, die allein es referenziert (SPEC-125 d), SPEC-240 Nr. 1), Wiederanwendung nach Restore, Vernichtung von Schlüsseln. Ereignisse tragen keine Attributwerte, und die Löschung ändert keines, auch kein nicht versandtes (SPEC-125 d)); Werte in nicht berechneten Attributen anderer Objekte und deren externe Kennungen bleiben (SPEC-998 Nr. 10); Sicherungskopien und bereits zugestellte Ereignisse sind nicht Gegenstand (SPEC-240 Nr. 5). Ob ein Löschgrund zutrifft, entscheidet der Verantwortliche |
+| DSGVO Art. 17 Abs. 1, unverzügliche Löschung personenbezogener Daten, sofern einer der Gründe nach lit. a bis f zutrifft | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), SPEC-125, SPEC-226, SPEC-240, SPEC-310 Nr. 8, SPEC-360 Nr. 10, SPEC-362, SPEC-363 Nr. 9, SPEC-679 Nr. 4, SPEC-998, SPEC-999 | teilweise | Löschen des Objekts mit Versionshistorie, den Attributwerten und externen Kennungen in seinen Aufträgen jedes Zustands (SPEC-125 e)), bei einer Identität den Aufzeichnungen über Zuordnungen von Konten (SPEC-363 Nr. 9), den Werten berechneter Attribute anderer Objekte, in die eines seiner Attribute allein über Berechnungen einging, spätestens mit dem Ende ihrer Neuberechnung (SPEC-998), in Aufträgen ausgenommen, was ein Entzug noch braucht (SPEC-999 Nr. 3), den Angaben der Provisionierungsbibliothek zu anderen Fachdomänen als `iam`, sobald sie im Ziel entfernt sind und kein Aufruf sie noch braucht (SPEC-679 Nr. 4), und den Tresoreinträgen, die allein es referenziert (SPEC-125 d), SPEC-240 Nr. 1), Wiederanwendung nach Restore, Vernichtung von Schlüsseln. Ereignisse tragen keine Attributwerte, und die Löschung ändert keines, auch kein nicht versandtes (SPEC-125 d)); Werte in nicht berechneten Attributen anderer Objekte und deren externe Kennungen bleiben (SPEC-998 Nr. 10); Sicherungskopien und bereits zugestellte Ereignisse sind nicht Gegenstand (SPEC-240 Nr. 5). Ob ein Löschgrund zutrifft, entscheidet der Verantwortliche |
 | DSGVO Art. 25 Abs. 1, Datenschutz durch Technikgestaltung: geeignete technische und organisatorische Maßnahmen wie Pseudonymisierung, ausgelegt auf die wirksame Umsetzung der Datenschutzgrundsätze wie Datenminimierung, zum Zeitpunkt der Festlegung der Mittel und der Verarbeitung | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), SPEC-253, SPEC-123, SPEC-128, SPEC-125 | teilweise | Das Framework stellt Maßnahmen bereit: Pseudonymisierung je Attribut als Deklaration am Typ, Audit und Telemetrie ohne Attributwerte, Löschen des Objekts. Die Auswahl der Maßnahmen und die Beurteilung von Stand der Technik, Kosten und Risiko trifft der Verantwortliche |
 | DSGVO Art. 25 Abs. 2 Satz 1, Voreinstellung: es werden nur Daten verarbeitet, die für den bestimmten Zweck erforderlich sind | SPEC-235 Nr. 1, SPEC-123, SPEC-128 | teilweise | Audit und Telemetrie sind ohne Werte voreingestellt; ein Attribut ist voreingestellt nicht pseudonymisiert (`NONE`) und wird nur auf Entscheidung des Auftraggebers pseudonymisiert; welche Daten das Objektmodell erhebt, legen die Typen der Anwendung fest |
 | DSGVO Art. 25 Abs. 2 Satz 2, die Voreinstellung gilt für Menge, Umfang, Speicherfrist und Zugänglichkeit | SPEC-191, SPEC-192, SPEC-229, SPEC-126 | teilweise | Speicherfrist und Zugänglichkeit sind festgelegt, soweit das System sie bestimmt: Fristen des Audit, Löschfrist der Zielkonten nach einem Austritt (SPEC-229, SPEC-225; die Identität im System bleibt bestehen) und Deny-by-default; Menge und Umfang der Daten bestimmen die Typen der Anwendung |
@@ -29150,6 +29222,11 @@ Gegenstand der Abschnitte dieses Kapitels:
      Typmoduls, die den Zieltyp nicht mehr freigibt oder ein Attribut mit dem Namen einer Erweiterung einführt, wird
      bei der Registrierung fail-closed erkannt (`TYPE_REGISTRATION_INVALID`), im Build der Anwendung ebenso wie bei der
      Initialisierung.
+   - e) **Geschützter Typ:** Ist der erweiterte Typ geschützt (Nr. 12 e)), `identity` ist es nicht, deckt eine
+     Genehmigung auch die Erweiterungsattribute. Die Fachdomäne nimmt sie mit `attributeId` und Wert auf, auch wenn ihr
+     Typmodul sie nicht kennt. Der Wächter vergleicht `properties` (SPEC-001), nicht die Sicht der eigenen Typklasse
+     (Nr. 9), und weist ein gesetztes, geändertes oder entferntes Erweiterungsattribut, das die Genehmigung nicht so
+     nennt, mit `MANAGED_TYPE_WRITE_REJECTED` ab.
 9. **Zusammenführung und Zugriff:** Die Ableitung führt je erweitertem Typ die Attribute des Typs und alle Erweiterungen
    deterministisch zu einem Snapshot, einer Tabelle `obj_<typeId>` und einer Historientabelle zusammen (SPEC-255,
    SPEC-256 Nr. 2); die kanonische Form sortiert nach `attributeId`, der Digest umfasst die Erweiterungen und ist von
@@ -29224,14 +29301,15 @@ Gegenstand der Abschnitte dieses Kapitels:
       d)). `identity_manager` und `identity_responsible` legen zusätzlich fest,
       dass sie beim Löschen ihres Ziels entfernt werden statt es zu verhindern (SPEC-125 b)); diese Festlegung gibt es
       nur an diesen beiden Relationen der IAM-Typartefakte. Der Typ `identity` trägt außerdem die Kennzeichnung
-      teilnehmerpflichtig (SPEC-341 Nr. 1); auch sie gibt es nur an Typen der IAM-Typartefakte, sie ist keine Ergänzung
-      am Feld (Nr. 3) und geht nicht in den Snapshot ein. Schreib-Commands der Objekt- und Relationsports (SPEC-017,
-      SPEC-018, SPEC-216, SPEC-217), `APPLY_COMMAND` auf diese Ports und Regelpaket-Operationen werden darauf mit
-      `MANAGED_TYPE_WRITE_REJECTED` ohne Mutation abgewiesen; geschrieben werden sie nur von den Use Cases des führenden
-      Moduls (SPEC-308, SPEC-309, SPEC-337, SPEC-338, SPEC-648 Nr. 1 e), Provisioning-Komponente). Lesen bleibt nach
-      SPEC-126 möglich; für `org_unit_parent`, `identity_unit`, `identity_manager`, `identity_responsible` und
-      `role_assignment` schließt die Deklaration jedoch `getRelation` und `listRelations` der Objektports aus (SPEC-440
-      Nr. 4 d)), und die Ports ihrer Module lesen sie.
+      teilnehmerpflichtig (SPEC-341 Nr. 1); sie ist keine Ergänzung am Feld (Nr. 3) und geht nicht in den Snapshot ein.
+      An einem Typ eines Typmoduls der Anwendung oder einer Fachdomäne außerhalb des Frameworks macht sie ihn zu einem
+      **geschützten Typ** (Nr. 12 e)). Schreib-Commands der Objekt- und Relationsports (SPEC-017, SPEC-018, SPEC-216,
+      SPEC-217), `APPLY_COMMAND` auf diese Ports und Regelpaket-Operationen werden auf die verwalteten Typen und
+      Relationen mit `MANAGED_TYPE_WRITE_REJECTED` ohne Mutation abgewiesen; geschrieben werden sie nur von den Use
+      Cases des führenden Moduls (SPEC-308, SPEC-309, SPEC-337, SPEC-338, SPEC-648 Nr. 1 e), Provisioning-Komponente).
+      Lesen bleibt nach SPEC-126 möglich; für `org_unit_parent`, `identity_unit`, `identity_manager`,
+      `identity_responsible` und `role_assignment` schließt die Deklaration jedoch `getRelation` und `listRelations` der
+      Objektports aus (SPEC-440 Nr. 4 d)), und die Ports ihrer Module lesen sie.
     - e) `org_unit`: `name` (Text, Pflicht, `@Size(1, 255)`) mit den Relationen nach SPEC-337 Nr. 1; die Relationen von
       `identity` (`identity_unit`, `identity_manager`, `identity_responsible`) deklariert das Typartefakt am Typ
       `identity` (SPEC-337, SPEC-338). Der Typ `org_unit` ist nicht erweiterbar (Nr. 8).
@@ -29311,15 +29389,31 @@ Gegenstand der Abschnitte dieses Kapitels:
       - `readableViaObjectPorts = false`: `org_unit_parent`, `identity_unit`, `identity_manager`,
         `identity_responsible`, `role_assignment`.
 
-      Eine Kennzeichnung an einem anderen Typ oder einer anderen Relation, auch in einem Typmodul der Anwendung, ist
-      `TYPE_REGISTRATION_INVALID` mit dem Feldpfad `typeId` bzw. `typeId.relationId` ohne Wert. Die Typregistratur
-      prüft nicht, dass der genannte Typ sie trägt: Das hält der Test des Typartefakts (Nr. 7, SPEC-646 Nr. 1 e)),
-      weil eine `typeId` installationsweit einmal vorkommt. Eine Kennzeichnung ist keine Ergänzung (Nr. 3), geht nicht
-      in Snapshot, kanonische Form und Version ein (SPEC-255 Nr. 1 nennt sie nicht) und gilt für die Installation, nicht
-      je Mandant. Die Typregistratur hält sie als eigene unveränderliche Sicht neben den Snapshots; die Anwendungsfälle
-      nach Nr. 10 d), SPEC-125 b), SPEC-440 Nr. 4 d) und SPEC-341 Nr. 1 lesen sie dort (Lesart der Spezifikation:
-      Nr. 3 und Nr. 10 d) schließen Feld und Snapshot aus, ein Typmodul darf nur von den Annotationen abhängen, und
-      „nur an Typen der IAM-Typartefakte“ ist ohne Liste der Typen nicht prüfbar).
+      `@ParticipantRequired` darf außerdem ein Typ eines Typmoduls der Anwendung oder einer Fachdomäne außerhalb des
+      Frameworks tragen (e)). Jede andere Kennzeichnung an einem anderen Typ oder einer anderen Relation, auch in einem
+      solchen Typmodul, ist `TYPE_REGISTRATION_INVALID` mit dem Feldpfad `typeId` bzw. `typeId.relationId` ohne Wert.
+      Die Typregistratur prüft nicht, dass der genannte Typ sie trägt: Das hält der Test des Typartefakts (Nr. 7,
+      SPEC-646 Nr. 1 e)), weil eine `typeId` installationsweit einmal vorkommt. Eine Kennzeichnung ist keine Ergänzung
+      (Nr. 3), geht nicht in Snapshot, kanonische Form und Version ein (SPEC-255 Nr. 1 nennt sie nicht) und gilt für die
+      Installation, nicht je Mandant. Die Typregistratur hält sie als eigene unveränderliche Sicht neben den Snapshots;
+      die Anwendungsfälle nach Nr. 10 d), SPEC-125 b), SPEC-440 Nr. 4 d) und SPEC-341 Nr. 1 lesen sie dort (Lesart der
+      Spezifikation: Nr. 3 und Nr. 10 d) schließen Feld und Snapshot aus, ein Typmodul darf nur von den Annotationen
+      abhängen, und „nur an den aufgezählten Typen und Relationen“ ist ohne Liste nicht prüfbar).
+    - e) **Geschützter Typ einer Fachdomäne:** Geschützt ist jeder Typ mit `@ParticipantRequired` außer `identity`.
+      Genau ein gebundener `MutationGuard` nennt ihn in `guardedTypes`, und dieselbe Instanz ist als
+      `MutationParticipant` gebunden. Er weist jede Anlage, Änderung und Löschung eines Objekts des Typs und jede
+      Änderung einer Relation, deren Quelle der Typ ist, mit `MANAGED_TYPE_WRITE_REJECTED` ab, die nicht eine gültige
+      Genehmigung seiner Fachdomäne genau deckt: Objekt, erwartete Version, Werte und Relationen, bei einer Anlage Typ,
+      Werte und Relationen. Ob eine Genehmigung nach einem Restore gilt, legt SPEC-446 Nr. 7 e) fest. `applied`
+      verbraucht die Genehmigung jeder geprüften Änderung an einem solchen Typ in derselben Transaktion; ist sie dort
+      nicht mehr offen, ist das `TransactionFailed(CONFLICT)`. Für eine nicht geprüfte Änderung verlangt es keine
+      Genehmigung. Es führt die eigenen Datensätze nach und erfasst den Entfall der Bedarfe zum gelöschten Objekt;
+      offene Genehmigungen dazu entfallen. Verliert ein fortbestehendes geschütztes Objekt dabei eine Relation, führt es
+      dessen Bedarf in derselben Transaktion ohne die Angaben des gelöschten Nachbarn nach, und dieser verlangt nichts,
+      was der bisherige nicht verlangt hat; ein Wert, der dadurch weiter würde, entfällt stattdessen. Öffnet das
+      Entfernen, hält die Bibliothek es zurück (SPEC-676 Nr. 1 e) (5)). Aus jedem eigenen Datensatz entfernt das Modul
+      die Angaben des Nachbarn in dieser Transaktion. Kein Attribut eines solchen Typs, auch keines aus einer
+      Erweiterung, trägt `@Calculated` oder `@Pseudonymized`, sonst `TYPE_REGISTRATION_INVALID` mit dem Feldpfad.
 13. **Beschreibung der Typen:** Jede Typklasse eines Typmoduls hat eine Beschreibung (`TypeDescription`, `blf-api`),
     die beim Übersetzen des Typmoduls entsteht; die Anwendung schreibt dafür weder Beschreibung noch Metadaten
     ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) a)).
@@ -31511,17 +31605,18 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
 2. **Ort der Zustandsmaschine:** Die Zustände und Übergänge eines Auftrags nach SPEC-119 Nr. 3 setzt `blf-provisioning`
    als `OrderStateMachine` um, ergänzt um `HELD` (SPEC-680, für `iam` SPEC-988) und die Schreibsperre (SPEC-677). Die
    Zustandsmaschine kennt weder Identitäten noch Konten; was die IAM-Provisionierung darüber hinaus verlangt (Tresor,
-   Policy, Drift-Policy, Abbildung), führt `open-iam-provisioning` über die Verträge nach Nr. 3 ein. Den Worker, der
-   Aufträge übernimmt, prüft, schreibt und verifiziert, stellt `blf-provisioning` für jede Fachdomäne, auch für `iam`;
-   dort stößt ihn die Arbeit `PROVISIONING_ORDER` (SPEC-531) an, und `open-iam-provisioning` bearbeitet Aufträge nicht
-   selbst. Für jede andere Fachdomäne stößt ihn die Arbeit `DOMAIN_PROVISIONING_ORDER` an (SPEC-486), ausgelöst von der
-   Schleife im Paket `adapter.driving` von `blf-provisioning` (SPEC-279 Nr. 2 b)); eine Fachdomäne baut keinen eigenen
-   Worker. `DOMAIN_PROVISIONING_ORDER` übernimmt keinen Auftrag der Fachdomäne `iam`, `PROVISIONING_ORDER` keinen einer
-   anderen. Beide Arbeiten beginnen erst mit dem Startsignal nach SPEC-428. Die Bibliothek führt die
-   Situationsklassifikation (SPEC-675 Nr. 6) aus den tatsächlich verfügbaren
-   Abgleichsfakten auch für `iam` und erzwingt die Mindestaktionen im gemeinsamen Ausführungspfad. Die
-   Fachdomäne legt die fachliche Behandlung deklarativ fest. Ihre eigene fachliche Bestandsklassifikation bleibt
-   erhalten, auch die IAM-Inventur nach SPEC-363. Die Klassifikation selbst enthält keine Connector-Aufrufe.
+   Policy, Drift-Policy, Abbildung), führt `open-iam-provisioning` über die Verträge nach Nr. 3 ein, Tresor und Policy
+   über `AttemptValues`. Den Worker, der Aufträge übernimmt, prüft, schreibt und verifiziert, stellt `blf-provisioning`
+   für jede Fachdomäne, auch für `iam`; dort stößt ihn die Arbeit `PROVISIONING_ORDER` (SPEC-531) an, und
+   `open-iam-provisioning` bearbeitet Aufträge nicht selbst. Für jede andere Fachdomäne stößt ihn die Arbeit
+   `DOMAIN_PROVISIONING_ORDER` an (SPEC-486), ausgelöst von der Schleife im Paket `adapter.driving` von
+   `blf-provisioning` (SPEC-279 Nr. 2 b)); eine Fachdomäne baut keinen eigenen Worker. `DOMAIN_PROVISIONING_ORDER`
+   übernimmt keinen Auftrag der Fachdomäne `iam`, `PROVISIONING_ORDER` keinen einer anderen. Beide Arbeiten beginnen
+   erst mit dem Startsignal nach SPEC-428. Die Bibliothek führt die Situationsklassifikation (SPEC-675 Nr. 6) aus den
+   tatsächlich verfügbaren Abgleichsfakten auch für `iam` und erzwingt die Mindestaktionen im gemeinsamen
+   Ausführungspfad. Die Fachdomäne legt die fachliche Behandlung deklarativ fest. Ihre eigene fachliche
+   Bestandsklassifikation bleibt erhalten, auch die IAM-Inventur nach SPEC-363. Die Klassifikation selbst enthält keine
+   Connector-Aufrufe.
 3. **Verträge zwischen Bibliothek und Fachdomäne** (`blf-provisioning-api`):
 
    ```text
@@ -31537,8 +31632,8 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
    ProvisioningOrder {
      tenantId: TenantId, orderId: UUID, domainId: Text, bindingId: Text, resourceId: UUID, desiredVersion: Long,
      kind: RESTRICTING | EXTENDING | NEUTRAL, operations: List<WriteOperation>, state: OrderState, attempts: Int,
-     nextAttemptAt: Instant?, leaseOwner: Text?, leaseUntil: Instant?, leaseVersion: Long,
-     results: List<OperationResult>, code: ErrorCode?, version: Long
+     readRetries: Int, nextAttemptAt: Instant?, leaseOwner: Text?, leaseUntil: Instant?, leaseVersion: Long,
+     results: List<OperationResult>, code: ErrorCode?, reasonCode: Text?, version: Long
    }
    OrderState = PENDING | IN_PROGRESS | RETRYABLE | RECONCILING | VERIFIED | QUARANTINED | DISCARDED | HELD
    OperationResult { op: Operation, state: APPLIED | FAILED | UNKNOWN }
@@ -31553,6 +31648,15 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
    }
    HoldState = NONE | ACTIVE { restoreId: Text } | RETAINED { restoreId: Text }
    HoldSplit { restricting: List<WriteOperation>, permitting: Set<Text> }
+   InitializationHoldCheck { causeFor(tx: Transaction, binding: BindingKey): Text? }
+   AttemptValues {
+     prepareRestricting(order: ProvisioningOrder, attemptId: UUID): RestrictingValues
+     prepareComplete(order: ProvisioningOrder, attemptId: UUID): CompleteValues
+     release(attemptId: UUID)
+   }
+   RestrictingValues { operations: List<WriteOperation>, withheld: ErrorCode? }
+   CompleteValues = READY { added: Boolean } | UNAVAILABLE { code: ErrorCode } | UNDECIDED { code: ErrorCode }
+                  | REFUSED { code: ErrorCode, reasonCode: Text? }
    ProvisioningAuthority {
      authorize(context: SecurityContext, domainId: Text, operation: AuthorityOperation, bindingId: Text?,
                resourceId: UUID?): AuthorityResult
@@ -31576,6 +31680,12 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
      SPEC-451 um, ohne deren Schema zu ändern.
    - b) `ReleaseCheck` beantwortet vor jedem Schreibaufruf, ob die fachliche Freigabe des Sollzustands noch gilt
      ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e)); die Fachdomäne setzt ihn um.
+     Leitet die Bibliothek eine Version ab, ohne dass die Fachdomäne etwas erfasst hat, etwa mit einer Löschfreigabe,
+     einem Vollständigkeitsbeleg oder dem Löschen eines Quellobjekts, antwortet eine Fachdomäne außer `iam` nach dem
+     Stand ihrer letzten Erfassung zu der Ressource: `SUPERSEDED` allein, wenn sie seither eine neuere Änderung hat,
+     `WITHDRAWN` allein, wenn sie die Freigabe entzogen hat. Hat sie ihre Angaben zu der Ressource mit dem Quellobjekt
+     gelöscht, antwortet sie `RELEASED`. Will sie eine Löschfreigabe zurückziehen, erklärt sie `KEEP` (SPEC-675 Nr. 2 c)
+     (5)), bevor sie ihre Angaben löscht; eine allein bei ihr vermerkte Rücknahme überdauert deren Löschen nicht.
    - c) `RestrictionLedger` setzt eine Fachdomäne um, die Einschränkungen in der Ablage führt (SPEC-680 Nr. 2); ohne
      Umsetzung gilt `false`. Die Fachdomäne `iam` setzt ihn nicht um; für sie gilt SPEC-680 Nr. 4.
    - d) `RestoreHold` setzt eine Fachdomäne um, deren Sperre nach einem Restore je Ressource gilt und einen Auftrag mit
@@ -31586,6 +31696,43 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
      Operationen (`permitting`). Die Fachdomäne `iam` setzt ihn in `open-iam-provisioning` um: `ACTIVE` aus
      `RestartHold`, `RETAINED` aus `TargetPair.retainedHold` des Paars der Ressource (SPEC-988 Nr. 1, SPEC-451),
      `restricting` nach SPEC-137 Nr. 11 a), `permitting` nach SPEC-988 Nr. 3 als Teilmenge der Menge in SPEC-988 Nr. 5.
+   - e) `InitializationHoldCheck` setzt eine Fachdomäne um, die Erweiterungen schon bei der Initialisierung zurückhalten
+     will (SPEC-677 Nr. 6 f)), höchstens einmal je Fachdomäne und Komposition; ohne Umsetzung nennt keine Bindung eine
+     Ursache. Eine zweite Umsetzung für dieselbe Fachdomäne ist `PORT_NOT_CONFIGURED` mit `InitializationHoldCheck`.
+     `causeFor` liest allein eigene Datensätze in der übergebenen Transaktion, schreibt nicht und ruft weder ein Ziel
+     noch ein anderes System auf. Einen Vergleichswert von außerhalb der Datenhaltung übergibt ihm die Komposition vor
+     `initialize`. Für die Fachdomäne `iam` wird er nie aufgerufen.
+   - f) `AttemptValues` setzt eine Fachdomäne um, deren Aufträge Werte allein in einer Form führen, die vor dem
+     Schreiben aufzulösen ist; ohne Umsetzung ruft der Worker nichts davon, und SPEC-677 Nr. 8 gilt nicht. `attemptId`
+     ist die der `TargetSession` und je Übernahme des Auftrags neu. Die Umsetzung hält aufgelöste Werte allein im
+     Speicher unter der `attemptId`, bis `release` sie entfernt, und der Connector der Fachdomäne liest sie dort. Kein
+     Ergebnis, kein Fehler, kein Log und kein Auftrag trägt einen solchen Wert; `operations` nennt die gespeicherte
+     Form. Die Bibliothek ruft die Operationen außerhalb einer Transaktion. Die Umsetzung schreibt das Audit der
+     Auflösung in eigener Transaktion, bevor ein Wert bereitsteht; gelingt das nicht, gilt der Wert als nicht verfügbar.
+     - (1) `prepareRestricting` liefert in `operations` die einschränkenden Operationen des Auftrags, mit Umsetzung von
+       `RestoreHold` die aus `split(order).restricting`, ohne die, denen ein nötiger Wert fehlt. Fehlt eine deshalb,
+       nennt `withheld` den Grund. Kommt für den Auftrag keine in Betracht, ist `operations` leer und `withheld` fehlt.
+     - (2) `prepareComplete` stellt jeden Wert bereit, den der Auftrag zum Schreiben oder Vergleichen braucht. `READY`
+       heißt, dass keiner fehlt, auch wenn keiner nötig war; `added` ist wahr, wenn seit `prepareRestricting` einer
+       hinzukam. `UNAVAILABLE` heißt vorübergehend nicht verfügbar, `UNDECIDED` nicht entschieden, `REFUSED` verweigert
+       oder dauerhaft nicht möglich. Scheitert ein Wert, prüft die Umsetzung die übrigen dennoch; ist einer dauerhaft
+       nicht möglich, ist das Ergebnis `REFUSED`.
+
+     Die Fachdomäne `iam` setzt ihn in `open-iam-provisioning` nach SPEC-239 Nr. 2 um. `prepareRestricting` löst allein
+     für die Zwecke nach SPEC-239 Nr. 2 a) auf und fragt den Policy-Port nicht. `prepareComplete` fragt ihn nach
+     `pseudonym.reidentify.target`, sofern eine Auflösung nach SPEC-239 Nr. 2 d) nötig ist, und löst erst nach der
+     Erlaubnis auf. `UNAVAILABLE` trägt `PSEUDONYMIZATION_UNAVAILABLE` oder `PERSISTENCE_UNAVAILABLE`, `UNDECIDED`
+     `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`, `REFUSED` `CONNECTOR_PERMANENT_FAILURE` mit `MAPPING_VIOLATION`.
+     `REFUSED` gilt auch, wenn die Zielvorgabe den Klartext eines Attributs verlangt, das die Abbildung nicht nennt oder
+     das nicht rückführbar ist. In den Fällen nach SPEC-450 Nr. 2 g) (1) und SPEC-225 Nr. 8 ist keine Auflösung nötig,
+     das Ergebnis also `READY`. Dass das Konto fehlt, vermerkt der Adapter nach dem Lesen dieses Versuchs unter der
+     `attemptId`.
+
+   `readRetries` zählt die lesenden Wiederholungen (SPEC-210), `attempts` die Versuche (SPEC-119 Nr. 3); beide setzt der
+   Worker. `code` folgt SPEC-681. `reasonCode` nennt den Grund dazu, soweit es einen gibt, und bei `RETRIES_EXHAUSTED`
+   den `code` des letzten Versuchs. Er trägt keinen Wert aus dem Ziel. Für `iam` bildet der `OrderStore` daraus
+   `lastErrorCode` und `lastReasonCode` nach SPEC-139, bei `RETRIES_EXHAUSTED` also `lastReasonCode` aus `code` und
+   `lastErrorCode` aus `reasonCode`.
 4. **Migration der API** ([LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)):
    Durch die Bibliothek bleibt `open-iam-api` quellen- und binärkompatibel; `ProvisioningTarget`,
    `ProvisioningOrderPort` und ihre Typen ändern sich durch sie nicht. Der Wert `HELD` von `ProvisioningOrderState` und
@@ -31595,15 +31742,27 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
    `ProvisioningTarget`; `open-iam-provisioning` bindet sie über einen Adapter `IamTargetConnector` im Paket
    `io.github.pt9912.openiam.iam.provisioning.target`, das keine weitere Aufgabe hat, an den Vertrag nach SPEC-678, der
    die Garantien nach SPEC-678 Nr. 2 aus SPEC-137 und SPEC-138 meldet, `adapterType` als `connectorId` und die Version
-   des IAM-Release-Trains als `connectorVersion`. Die Fälle und Produkt-/Konfigurationsbelege dieser Version tragen die
-   Garantien. `retrySafety` ist `CONVERGENT_SET`, wenn die Vertragsfälle der Familie belegen, dass jeder schreibende
-   Aufruf einen Teil der Zielvorgabe setzt und seine Wiederholung keine weitere Wirkung hat, auch die einer Anlage;
-   sonst `NONE`. `lateEffectBound` ist die Angabe der Zielkonfiguration (SPEC-453 Nr. 1); sie gilt je Ziel. Das
-   Sichtbarkeitsfenster nach SPEC-138 Nr. 5 ist diese Frist nicht: Es misst, wann eine Wirkung sichtbar wird. Fehlt die
-   Angabe bei `CONVERGENT_SET`, nennt der Bericht der Initialisierung die Bindung mit `CAPABILITY_MISSING`
-   (`bindingFindings`, SPEC-428 Nr. 1); sie bleibt `ACTIVE`. Für `removesOnly` (SPEC-677 Nr. 3) belegt die Familie, dass
-   sie einen Entzug sendet, ohne bestehende Werte oder Zuordnungen mitzuschreiben. Der Signaturstand (SPEC-532) von
-   `open-iam-api` ändert die Bibliothek nicht; der von `blf-provisioning-api` kommt neu hinzu. Für die Fachdomäne `iam`
+   des IAM-Release-Trains als `connectorVersion`. Für einen Wert, den der Auftrag als Form führt, setzt der Adapter den
+   unter der `attemptId` bereitstehenden Klartext in Zielvorgabe und `lastVerified` ein (Nr. 3 f)). In
+   `ReadResult.fields` nennt er für ein Feld, das die Abbildung aus einem pseudonymisierten Attribut füllt, je gelesenen
+   Wert die Form, deren bereitstehendem Klartext er nach der Vergleichsregel des Ziels gleicht. Jeden anderen gelesenen
+   Wert ersetzt er durch einen festen Platzhalter, der keiner Form gleicht und nichts über den Wert aussagt. Das Feld
+   fehlt, wenn das Ziel es ohne Wert zeigt. Nennt `readState` für ein Feld aus `carriedFields` oder für eines mit
+   verlangtem Wert weder einen Wert noch eine Differenz, liefert das Ziel es beim Lesen nicht. Der Adapter nennt dann
+   die Werte aus `lastVerified`, pseudonymisierte als Form, und nach einem `APPLIED` dieser Übernahme die damit
+   geschriebenen, bei einem Entfernen also keinen; ohne beides fehlt das Feld. Weist das Ziel mehrere Entzüge ab,
+   richtet sich das Ergebnis zuerst nach denen, die nicht nach SPEC-677 Nr. 8 g) behalten sind (SPEC-137 Nr. 11 h) (2)).
+   Entfernt der Connector einen Wert ohne Nachfolger nie und meldet das auch nicht (SPEC-507 Nr. 5), nennt der Adapter
+   das Entfernen eines Werts, an dessen Stelle der Auftrag einen anderen verlangt, `REJECTED`. Die Fälle und
+   Produkt-/Konfigurationsbelege dieser Version tragen die Garantien. `retrySafety` ist `CONVERGENT_SET`, wenn die
+   Vertragsfälle der Familie belegen, dass jeder schreibende Aufruf einen Teil der Zielvorgabe setzt und seine
+   Wiederholung keine weitere Wirkung hat, auch die einer Anlage; sonst `NONE`. `lateEffectBound` ist die Angabe der
+   Zielkonfiguration (SPEC-453 Nr. 1); sie gilt je Ziel. Das Sichtbarkeitsfenster nach SPEC-138 Nr. 5 ist diese Frist
+   nicht: Es misst, wann eine Wirkung sichtbar wird. Fehlt die Angabe bei `CONVERGENT_SET`, nennt der Bericht der
+   Initialisierung die Bindung mit `CAPABILITY_MISSING` (`bindingFindings`, SPEC-428 Nr. 1); sie bleibt `ACTIVE`. Für
+   `removesOnly` (SPEC-677 Nr. 3) belegt die Familie, dass sie einen Entzug sendet, ohne bestehende Werte oder
+   Zuordnungen mitzuschreiben. Der Signaturstand (SPEC-532) von `open-iam-api` ändert die Bibliothek nicht; der von
+   `blf-provisioning-api` kommt neu hinzu. Für die Fachdomäne `iam`
    ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l)):
    - a) **Zielbindung:** Jede Bindung des Betreibers mit `kind = TARGET` (SPEC-357 Nr. 1) ist eine Zielbindung der
      Fachdomäne `iam` nach SPEC-675 Nr. 3 mit derselben `bindingId`, `targetKind = adapterType`, je Eintrag von
@@ -31614,27 +31773,51 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
      Klassenvergleich. Eine Bindung mit `DOMAIN_TARGET` ist keine Zielbindung der Fachdomäne `iam`.
    - b) **Vorlage und Freigabe** einer solchen Bindung ist allein die Übergabe über `OperatorBindingPort.apply`
      ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) i)); `open-iam-provisioning` überträgt sie in derselben
-     Transaktion nach `blf_prov_binding`, mit der Prüfung auf Überschneidung nach SPEC-675 Nr. 3 und der nach SPEC-678
-     Nr. 2 belegten Connector-Identität und -Version der Komposition. `proposedBy` und `approvedBy` bleiben bei `iam`
-     leer. Sie wird `ACTIVE`, bei einer Überschneidung `BLOCKED` mit `BINDING_OVERLAP`, ohne dass die Übergabe
-     scheitert. Ergibt die Prüfung für zwei Ziele von `iam` `BINDING_OVERLAP`, werden beide `BLOCKED`; ergibt sie es
-     gegenüber einer Bindung einer anderen Fachdomäne, wird allein die von `iam` `BLOCKED`, und Zustand, `version` und
-     Aufträge der anderen bleiben. Jede Übergabe prüft eine mit `BINDING_OVERLAP` gesperrte Bindung von `iam` erneut,
-     auch eine unveränderte. Eine Kennung einer anderen Fachdomäne weist sie ab (SPEC-675 Nr. 3). Eine entfernte Bindung
-     wird `RETIRED`, vor der Prüfung der hinzugekommenen in derselben Transaktion. Gegen eine Bindung mit anderer
-     `targetId`, anderem Mandanten oder anderer Fachdomäne zählt sie bei der Überschneidung weiter, solange ein Auftrag
-     ihres Ziels in `IN_PROGRESS` steht oder ein Aufruf ihres Ziels offen ist. Ein offener Aufruf zählt dabei bis zum
-     Ende seiner Frist (SPEC-677 Nr. 3 c)), auch ohne Auftrag und ohne Lesen; ohne Frist, bis er geklärt ist. Für die
-     Überschneidung hat jeder offene Aufruf eine Frist, für dessen Ziel eine Angabe besteht, auch bei `NONE` und aus der
-     Zeit vor der Bibliothek; zum Schreiben berechtigt sie dort nicht. Gespeichert ist das späteste Ende; fehlt einem
-     Aufruf die Frist, ist keines gespeichert. Nennt die Zielliste das entfernte Ziel mit `lateEffectBound`, gilt die
-     Angabe auch für dessen offene Aufrufe; `checkBindings` schreibt das Ende danach fort. `outcomeUnknown` des Auftrags
-     bleibt dabei bestehen (SPEC-357 Nr. 4 g)). Übergibt der Betreiber ihre `bindingId` erneut, wird sie wie eine neue
-     geprüft und `ACTIVE` oder `BLOCKED`. Bei einem Ersatz (SPEC-357 Nr. 4) gehen Ressourcen, nicht abgeschlossene
-     Aufträge und Schreibsperren des Ziels in derselben Transaktion auf die neue Bindung über. `resourceId`, `orderId`,
-     Zustand, Lease, `outcomeUnknown` und Aufrufkontext bleiben, und SPEC-677 Nr. 2 a) prüft vor dem nächsten
-     Schreibaufruf die neue Bindung. SPEC-675 Nr. 7 gilt für `iam` nur in seinem ersten Absatz. Kein Principal legt eine
-     Bindung der Fachdomäne `iam` vor, gibt sie frei, sperrt sie oder legt sie still.
+     Transaktion nach `blf_prov_binding` (`TargetBindingParticipant`, SPEC-440 Nr. 6), mit der Prüfung auf
+     Überschneidung nach SPEC-675 Nr. 3 und der nach SPEC-678 Nr. 2 belegten Connector-Identität und -Version der
+     Komposition. `proposedBy` und `approvedBy` bleiben bei `iam` leer. Sie wird `ACTIVE`, bei einer Überschneidung
+     `BLOCKED` mit `BINDING_OVERLAP`, ohne dass die Übergabe scheitert. Ergibt die Prüfung für zwei Ziele von `iam`
+     `BINDING_OVERLAP`, werden beide `BLOCKED`. Gehört die andere zu einem anderen Mandanten, setzt die Übergabe an
+     deren Einträgen (SPEC-675 Nr. 3 d)) `contested`. Der Vermerk wirkt ab dem Commit als Sperrgrund `BINDING_OVERLAP`.
+     An einem früheren Eintrag (SPEC-675 Nr. 3 d) (1)) setzt sie ihn nicht; er sperrt allein die übergebene Bindung.
+     `BLOCKED`, `version` und Audit-Ereignis schreibt die nächste Transaktion des anderen Mandanten, die die Bindung zum
+     Schreiben sperrt: die Bearbeitung eines Auftrags, `checkBindings` oder eine Übergabe. Jede Übergabe prüft auch eine
+     Bindung mit `contested` erneut. Ergibt die Prüfung keine Überschneidung, entfällt `contested` mit dem Sperrgrund;
+     sonst entfernt ihn nichts. Ergibt die Prüfung `BINDING_OVERLAP` gegenüber einer Bindung einer anderen Fachdomäne,
+     wird allein die von `iam` `BLOCKED`, und Zustand, `version` und Aufträge der anderen bleiben. Jede Übergabe prüft
+     eine mit `BINDING_OVERLAP` gesperrte Bindung von `iam` erneut, auch eine unveränderte. Eine Kennung einer anderen
+     Fachdomäne weist sie ab (SPEC-675 Nr. 3). Eine entfernte Bindung wird `RETIRED`, vor der Prüfung der
+     hinzugekommenen in derselben Transaktion. Gegen eine Bindung mit anderer `targetId`, anderem Mandanten oder anderer
+     Fachdomäne zählen eine entfernte oder ersetzte Bindung und ein Bereich, den eine geänderte Übergabe nicht mehr
+     nennt, bei der Überschneidung weiter, solange SPEC-675 Nr. 3 d) (1) es verlangt. Ein offener Aufruf zählt dabei bis
+     zum Ende seiner Frist (SPEC-677 Nr. 3 c)), auch ohne Auftrag und ohne Lesen; ohne Frist, bis er geklärt ist. Für
+     die Überschneidung hat jeder offene Aufruf eine Frist, für dessen Ziel eine Angabe besteht, auch bei `NONE` und aus
+     der Zeit vor der Bibliothek; zum Schreiben berechtigt sie dort nicht. Gespeichert ist das späteste Ende als
+     `countsUntil` am Eintrag des Bereichs; fehlt einem Aufruf die Frist, ist keines gespeichert. Nennt die Zielliste
+     das entfernte Ziel mit `lateEffectBound`, gilt die Angabe auch für dessen offene Aufrufe; `checkBindings` schreibt
+     das Ende danach fort. `outcomeUnknown` des Auftrags bleibt dabei bestehen (SPEC-357 Nr. 4 g)). Übergibt der
+     Betreiber ihre `bindingId` erneut, wird sie wie eine neue geprüft und `ACTIVE` oder `BLOCKED`. Bei einem Ersatz
+     (SPEC-357 Nr. 4) gehen Ressourcen, nicht abgeschlossene Aufträge und Schreibsperren des Ziels in derselben
+     Transaktion auf die neue Bindung über. `resourceId`, `orderId`, Zustand, Lease, `outcomeUnknown` und Aufrufkontext
+     bleiben, und SPEC-677 Nr. 2 a) prüft vor dem nächsten Schreibaufruf die neue Bindung. SPEC-675 Nr. 7 gilt für `iam`
+     nur in seinem ersten Absatz. Kein Principal legt eine Bindung der Fachdomäne `iam` vor, gibt sie frei, sperrt sie
+     oder legt sie still.
+
+     **Abgleich mit der Liste:** Verglichen wird mit den gespeicherten Bindungen von `iam`. Für eine, die die Liste
+     nicht nennt und die nicht `RETIRED` ist, gilt der erste zutreffende Punkt:
+
+     - (1) Nennt die Liste eine Bindung mit derselben `targetId`, ist es ein Ersatz (SPEC-357 Nr. 4), auch wenn
+       `removedBindingIds` die alte Kennung nicht nennt.
+     - (2) Nennt `removedBindingIds` sie, ist sie entfernt und wird `RETIRED`.
+     - (3) Sonst, etwa nach einem Restore, wird sie `BLOCKED` mit `BINDING_NOT_ACTIVE`, auditiert, und behält ihre
+       Bereiche. Ihre Entzüge bleiben offen und gemeldet. Die Bibliothek schreibt nach dem Ende der Transaktion einen
+       Logeintrag der Stufe `WARN` mit ihrem `BindingKey` (SPEC-428 Nr. 1), und der Bericht jeder folgenden
+       Initialisierung nennt sie. Eine spätere Übergabe, die sie nennt, prüft sie wie eine neue.
+
+     Wechselt eine genannte Kennung ihre `targetId`, gilt für ihr bisheriges Ziel (1), wenn die Liste es unter einer
+     anderen Kennung nennt; sonst bleiben seine Aufträge offen, ohne Schreibzugriff und gemeldet.
+
+     Ohne Unterschied und ohne eine mit `BINDING_OVERLAP` gesperrte Bindung schreibt der Aufruf nichts.
    - c) **`ProvisioningAuthority`** setzt `open-iam-provisioning` um und bildet die Operationen auf die Aktionen nach
      SPEC-383 ab: `BINDING_PROPOSE`, `BINDING_APPROVE`, `BINDING_BLOCK`, `BINDING_REOPEN`, `BINDING_RETIRE`,
      `EXTENSION_HOLD`, `EXTENSION_RELEASE` und `ENVIRONMENT_CONFIRM` sind für jeden Principal `DENY` mit
@@ -31732,7 +31915,8 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
             protective: Boolean, priority: Int? }
    SourceObject { type: Text, id: Text }
    DesiredState { presence: PRESENT | ABSENT, fields: Map<Text, TypedValue>, members: Set<Text> }
-   RemovalRelease { resourceId: UUID, releasedBy: PrincipalRef, at: Instant }
+   RemovalRelease { resourceId: UUID, decision: RELEASE | KEEP, demands: Set<UUID>,
+                    onLastDemand: RETAIN | DISABLE | REMOVE, releasedBy: PrincipalRef, at: Instant }
    ```
 
    - a) Die Bibliothek führt je Ressource die Menge ihrer lebenden Bedarfe. Ein Bedarf lebt, bis die Fachdomäne ihn
@@ -31748,15 +31932,66 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      begründet keine aktuelle Änderung.
    - b) Ist eine vorhandene eindeutig eigene Ressource nach vollständiger Bedarfsermittlung ohne lebenden Bedarf,
      wird sie unabhängig von `onLastDemand` als verwaist klassifiziert und mit `ORPHANED` gemeldet. Die fachlich
-     autorisierte Behandlung wird auditiert. `RETAIN` lässt sie stehen; `DISABLE` deaktiviert sie allein nach
-     fachlicher Autorisierung und Operationsfreigabe; `REMOVE` entfernt sie allein mit ausdrücklicher autorisierter
-     Löschvorgabe der Fachdomäne für diese Ressource (`RemovalRelease`, über `releaseRemoval` nach Nr. 5), einer
-     freigegebenen Operation `DELETE`, vollständiger Bedarfsermittlung und einem Eigentumsnachweis (Nr. 4), sonst
-     `REMOVAL_NOT_AUTHORIZED`: Fehlt eine dieser Voraussetzungen schon bei der Ableitung, entsteht mit diesem Code kein
-     Löschauftrag; fehlt sie erst vor dem Schreibaufruf, bestimmt SPEC-677 Nr. 2 e) den Code. Der Wegfall allein ist
-     keine Löschfreigabe. Die Prüfungen nach SPEC-677 bleiben für jede Behandlung maßgeblich. Bei nachgewiesener
-     Zielabwesenheit gilt Nr. 6, ohne Anlage oder Entfernung bei freigegebenem Abwesenheitssoll. Eine unvollständige
-     Bestandsaufnahme begründet für sich keine Aussage über Abwesenheit oder Verwaistheit (SPEC-679 Nr. 1).
+     autorisierte Behandlung wird auditiert. `RETAIN` lässt sie stehen; `DISABLE` deaktiviert sie mit freigegebener
+     Operation `DISABLE`; fachlich autorisiert ist das durch die Freigabe der Klasse mit der Bindung (Nr. 5 b)). Bei
+     einer Klasse mit `absenceGrants` verlangt es zusätzlich dieselben Voraussetzungen wie `REMOVE`, sonst
+     `REMOVAL_NOT_AUTHORIZED`; `REMOVE` entfernt sie allein mit ausdrücklicher autorisierter Löschvorgabe der Fachdomäne
+     für diese Ressource (`RemovalRelease`, über `releaseRemoval` nach Nr. 5), einer freigegebenen Operation `DELETE`,
+     vollständiger Bedarfsermittlung und einem Eigentumsnachweis (Nr. 4), sonst `REMOVAL_NOT_AUTHORIZED`: Fehlt eine
+     dieser Voraussetzungen schon bei der Ableitung, entsteht mit diesem Code kein Löschauftrag; fehlt sie erst vor dem
+     Schreibaufruf, bestimmt SPEC-677 Nr. 2 e) den Code. Der Wegfall allein ist keine Löschfreigabe. Die Prüfungen nach
+     SPEC-677 bleiben für jede Behandlung maßgeblich. Bei nachgewiesener Zielabwesenheit gilt Nr. 6, ohne Anlage oder
+     Entfernung bei freigegebenem Abwesenheitssoll. Eine unvollständige Bestandsaufnahme begründet für sich keine
+     Aussage über Abwesenheit oder Verwaistheit (SPEC-679 Nr. 1).
+   - c) **Löschfreigabe:** `releaseRemoval` nennt in `demands` die lebenden Bedarfe der Ressource, für eine Ressource
+     ohne lebenden Bedarf keinen. `decision` ist `RELEASE`, die Löschfreigabe nach (1) bis (3), oder `KEEP` nach (5).
+     Nach der Autorisierung mit `RELEASE_REMOVAL` ist der Aufruf, auditiert und ohne Wirkung,
+     - `OBJECT_VERSION_CONFLICT`, wenn die geführten lebenden Bedarfe andere sind,
+     - bei `RELEASE` `OWNERSHIP_MISSING` ohne Eigentumsnachweis,
+     - bei `RELEASE` `OPERATION_NOT_RELEASED`, wenn die freizugebende Operation nicht freigegeben ist oder es keine
+       gibt. Freizugeben ist `DELETE` bei `REMOVE` oder wenn ein lebender Bedarf mit `ABSENT` das Löschen verlangt, und
+       `DISABLE` bei `onLastDemand = DISABLE`; ohne `absenceGrants` ist diese Freigabe nur nach `KEEP` oder einem
+       verworfenen Auftrag nötig.
+
+     Eine unbekannte `resourceId`, auch die einer entfallenen Ressource, und eine eines anderen Mandanten sind bei jeder
+     `decision` `ACCESS_DENIED`. Ein Auftrag dieser Behandlung ist der löschende oder deaktivierende und der, der vorher
+     leert (SPEC-677 Nr. 1 g)).
+     - (1) **Wirkung:** Die Transaktion sperrt die Ressource, speichert die Freigabe und leitet neu ab. Sind alle
+       Voraussetzungen erfüllt, entsteht der Auftrag mit neuer `desiredVersion`, bei `absenceGrants` mit dem Leeren
+       (SPEC-677 Nr. 1 g)). Sonst bleibt die Freigabe gespeichert und wirkt mit der Ableitung, die den letzten Bedarf
+       entfallen lässt oder den Vollständigkeitsbeleg herstellt. Sperren der Ressource und der Bindung verhindern den
+       Auftrag nicht; sie gelten für ihn nach SPEC-677. Ausgenommen ist ein nach SPEC-676 Nr. 1 e) (5) zurückgehaltenes
+       Löschen oder Deaktivieren. Auch das Löschen, das ein Bedarf mit `ABSENT` verlangt, braucht die Freigabe. Ein
+       Löschen wegen `ABSENT` trägt die Freigabe allein, wenn `demands` diesen Bedarf nennt.
+     - (2) **Ende:** Sie endet in der Transaktion, die einen neuen Bedarf mit `presence = PRESENT` und ohne `protective`
+       erfasst. Neu ist auch einer, der entfallen war, und ein geführter, dessen `source` wechselt oder der von `ABSENT`
+       auf `PRESENT` oder von `protective` auf nicht `protective` wechselt; ein anderer schon geführter ist es nicht,
+       auch wenn er erneut genannt wird oder sich sein übriger Inhalt ändert. Lebt dabei ein in `demands` genannter
+       Bedarf mit `ABSENT`, bleibt sie allein für dessen Löschen, solange er lebt und Abwesenheit verlangt: `demands`
+       nennt dann nur noch solche Bedarfe, und `onLastDemand` ist `RETAIN`. Sie endet außerdem mit dem verifizierten
+       Löschen oder Deaktivieren und wenn ein Auftrag dieser Behandlung nach einer Entscheidung oder mit
+       `RELEASE_WITHDRAWN` `DISCARDED` ist, nicht mit `ORDER_SUPERSEDED`, und wo eine andere Stelle es sagt. Zeitablauf
+       und Neustart beenden sie nicht. Sie wirkt beim Entfall des letzten Bedarfs allein, solange `onLastDemand` der
+       Klasse das gespeicherte ist; ein Löschen wegen `ABSENT` hängt davon nicht ab.
+     - (3) **Wiederholung:** Gilt schon eine Freigabe mit denselben `demands` und demselben `onLastDemand`, liefert der
+       Aufruf sie mit ihrem Urheber und Zeitpunkt; sonst, auch in dem Fall SPEC-676 Nr. 1 e) (5), ersetzt die neue sie,
+       auditiert. Ein offener Auftrag dieser Behandlung bleibt der einzige, auch in `QUARANTINED`; dort gilt SPEC-677
+       Nr. 5. Ein nach (5) überholter Auftrag zählt dabei nicht, auch nicht für SPEC-676 Nr. 1 a) (3). Steht der offene
+       in `QUARANTINED` mit `REMOVAL_NOT_AUTHORIZED` und sind die Voraussetzungen jetzt erfüllt, ist er in derselben
+       Transaktion `DISCARDED` mit `ORDER_SUPERSEDED`, und ein neuer entsteht. Ohne offenen Auftrag leitet der Aufruf
+       nach (1) neu ab.
+     - (4) Für `iam` gilt dieser Buchstabe nicht; dort gilt SPEC-225 Nr. 4. `KEEP` zu einer Ressource von `iam` ist
+       `OPERATION_NOT_RELEASED`.
+     - (5) **Behalten:** `KEEP` verlangt dieselbe Berechtigung und dieselbe Prüfung von `demands` und wird auditiert.
+       Verlangt ein lebender Bedarf `ABSENT` oder ist `onLastDemand` der Klasse `RETAIN`, ist es
+       `OPERATION_NOT_RELEASED`. Eine freigegebene Operation verlangt es nicht: Es gilt auch, wenn `DELETE` oder
+       `DISABLE` für die Bindung nicht freigegeben ist. Es ersetzt eine geltende Freigabe. Ein offener Auftrag dieser
+       Behandlung ist durch eine neue `desiredVersion` überholt (SPEC-677 Nr. 2 b)); was unabhängig von der Behandlung
+       noch zu entfernen ist, erhält einen Auftrag, was allein ihretwegen zu entfernen war, ist es nicht mehr. Ist der
+       Ausgang eines Aufrufs des überholten Auftrags unbekannt, bleibt die Schreibsperre bis zur Klärung nach SPEC-677
+       Nr. 3; er sendet nichts mehr, und sein Ende folgt dort Nr. 1 e). Die Ressource wird danach wie bei `RETAIN`
+       behandelt, gleich welche Behandlung die Klasse nennt, auch nach einer Ablösung, bis ein neuer Bedarf nach (2)
+       entsteht oder eine Freigabe erteilt wird. Schon Entferntes stellt es nicht wieder her.
 3. **Zielbindung und Verwaltungsbereich:**
 
    ```text
@@ -31766,6 +32001,7 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
                    leftParts: List<ScopePart>,
                    confirmationMaxAge: Duration?,
                    connectorId: Text, connectorVersion: Text, configurationDigest: Text?,
+                   unguardedClasses: List<Text>,
                    proposedBy: PrincipalRef?, approvedBy: PrincipalRef?,
                    blockedCode: ErrorCode?, version: Long }
    TargetRef { targetKind: Text, endpoint: Text }
@@ -31790,6 +32026,10 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    ein `partField`. Ein Verstoß ist `SCHEMA_VALIDATION_FAILED`. Für `iam` ist es ein Teil der Art `container` mit dem
    Wert aus SPEC-674 Nr. 4 a) oder die Art `target`.
 
+   `unguardedClasses` nennt aufsteigend jede Klasse der Bindung mit `partField`, für die `partsGuarded` nicht
+   nachgewiesen ist (SPEC-678 Nr. 2). Bei der Art `target` ist die Liste leer, ebenso für `iam`. Die Bibliothek trägt
+   sie beim Vorlegen ein; eine Angabe des Aufrufers bleibt ohne Wirkung.
+
    - a) `endpoint` ist die normalisierte Adresse des Ziels (Schema, Host, Port, Pfad nach der geltenden Zielsemantik).
      Gleiche Endpunkte und bekannte Adressaliasse gelten als dasselbe Ziel, unabhängig von `targetKind`, Mandant und
      Fachdomäne. Ein Teil ist ein im Ziel benannter Bereich, etwa Realm, Organisationseinheit, Projekt oder Anschluss.
@@ -31810,11 +32050,10 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      disjunkten Zielobjektmengen nachweislich übereinstimmend bestimmt sind; verschiedene Fachdomänen- oder Zielartnamen
      allein sind kein Beleg. Für zwei IAM-Bindungen gilt die konservative Prüfung nach SPEC-674 Nr. 4 a). Kann der
      Betreiber die Abgrenzung verschiedener Adressen, Teile oder Klassen nicht sicher bestimmen, gelten die Bereiche als
-     nicht sicher abgegrenzt. Die Bibliothek prüft die Freigabe gegen alle Bindungen der Installation in
-     `blf_prov_binding`, auch die der Fachdomäne `iam` (SPEC-674 Nr. 4), gleich welcher Mandant und welche Fachdomäne.
-     Ausgenommen sind Bindungen in `RETIRED`, für `iam` nach SPEC-674 Nr. 4 b), für die Prüfung einer Bindung von `iam`
-     auch eine Bindung einer anderen Fachdomäne, die noch nie `ACTIVE` war, und das Paar aus einer Bindung und ihrer
-     vorgelegten Nachfolgerin (Nr. 7). Bei Überschneidung oder nicht sicher feststellbarer Abgrenzung ist die Freigabe
+     nicht sicher abgegrenzt. Die Bibliothek prüft die Freigabe gegen alle freigegebenen Bindungen der Installation
+     (d)), auch die der Fachdomäne `iam` (SPEC-674 Nr. 4), gleich welcher Mandant und welche Fachdomäne. Ausgenommen
+     sind Bindungen in `RETIRED`, für `iam` nach SPEC-674 Nr. 4 b), und das Paar aus einer Bindung und ihrer vorgelegten
+     Nachfolgerin (Nr. 7). Bei Überschneidung oder nicht sicher feststellbarer Abgrenzung ist die Freigabe
      `BINDING_OVERLAP`, sofern die Betreiberkonfiguration und die Bindungsfreigaben keine nachgewiesene Koordination mit
      derselben `coordinationRef` führen; die Bindung schreibt nicht. Die Komposition hält die vom Betreiber geprüfte
      Zuordnung der bekannten Adressen, Teile, Klassenräume und Koordinationsbelege für die gemeinsame Prüfung bereit,
@@ -31853,26 +32092,80 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      Konfiguration liest, und für `iam`. Den Inhalt erhält die Bibliothek nicht. Eine andere Konfiguration verlangt eine
      neue Fassung (Nr. 5 a)). Die Fachdomäne hält jede Konfiguration und die Komposition deren Nachweise vor, solange
      die geltende oder vorgelegte Fassung einer Bindung, die nicht `RETIRED` ist, der Aufrufkontext einer Schreibsperre
-     oder eine aufbewahrte Sicherung sie nennt. Ein Nachweis `PTC-CT-08` für zwei Werte nennt den früheren und den
-     späteren und, ob er auch umgekehrt bestanden ist. Die Komposition hält ihn vor, solange eine aufbewahrte Sicherung
-     den früheren nennt oder einen Wert, von dem aus der frühere über solche Nachweise erreichbar ist.
+     oder eine aufbewahrte Sicherung sie nennt. Ein **Stand** ist das Paar aus `connectorId` und `configurationDigest`,
+     auch einem leeren. Ein Nachweis `PTC-CT-08` nennt den früheren und den späteren Stand, ob er auch umgekehrt
+     bestanden ist und ob er für eine Ablösung gilt, die einen Klassennamen oder Schlüssel ändert. Die Komposition hält
+     ihn vor, solange eine aufbewahrte Sicherung oder ein Kennzeichen nach einem Restore den früheren nennt oder eine
+     aufbewahrte Sicherung einen Stand, von dem aus der frühere über solche Nachweise erreichbar ist.
 
      **Nach einem Restore:** Mit `RestoreNotice` kennzeichnet `applyRestore` jede Bindung einer Fachdomäne außer `iam`,
-     die nicht `RETIRED` ist. Solange das Kennzeichen besteht, vergleicht die Bibliothek den geltenden Wert, auch einen
-     leeren, mit jedem anderen Wert, der von ihm aus über einen oder mehrere solcher Nachweise als späterer erreichbar
-     ist. Ist für einen davon nicht belegt, dass der geltende die unter ihm angelegten Objekte liest, gilt für jeden
-     Auftrag SPEC-677 Nr. 2 a) 4. wie ohne Nachweis, und kein Bestandslauf beginnt (`CAPABILITY_MISSING`); `findings`
-     und der Initialisierungsbericht zeigen denselben Code. Der Beleg ist die bestandene Umkehrung oder ein Nachweis,
-     der den geltenden als späteren nennt. Nach der Freigabe eines anderen Werts gilt dieselbe Prüfung für diesen. Das
-     Kennzeichen endet mit einer nach dem Restore vorgelegten und freigegebenen Fassung, die den geltenden Wert
-     wiederholt; damit bestätigt die Fachdomäne ihn als den zuletzt freigegebenen. Solange es besteht, ist eine Vorlage
-     mit dem Inhalt der geltenden Fassung deshalb eine neue Fassung und verwirft keine.
+     die nicht `RETIRED` ist. Das Kennzeichen hält Stände fest: den zuletzt freigegebenen, die eines schon bestehenden
+     Kennzeichens und jeden, der von einem davon aus über einen oder mehrere der Nachweise nach `PTC-CT-08`, die die
+     Komposition dabei führt, als späterer erreichbar ist. Es ist **unbestimmt**, wenn die Bindung nie freigegeben war,
+     die Komposition einen Nachweis mit einem festgehaltenen früheren Stand führt, der für eine Ablösung mit geändertem
+     Klassennamen oder Schlüssel gilt, auch wenn beide Stände gleich sind, oder das bestehende es war. Solange die
+     Restore-Sperre (SPEC-680) nicht freigegeben ist, ergänzt jede weitere Initialisierung mit derselben `restoreId` ein
+     noch bestehendes Kennzeichen nach denselben Regeln; sie streicht nichts, und welche Fassung beim Restore schon
+     vorgelegt war, bleibt. Sonst fügen später gelieferte Nachweise keinen Stand hinzu. Jede dieser Initialisierungen
+     schreibt je gekennzeichneter Bindung einen Logeintrag der Stufe `WARN` mit `tenant_id`, Fachdomäne, `bindingId`,
+     den festgehaltenen Ständen und der Angabe, ob es unbestimmt ist, auch wenn die Bindung nicht wartet.
+
+     Die Bindung **wartet**, solange das Kennzeichen unbestimmt ist oder für einen festgehaltenen Stand, der vom
+     geltenden abweicht, nicht belegt ist, dass der geltende die unter ihm angelegten Objekte liest. Der Beleg ist die
+     bestandene Umkehrung oder ein Nachweis, der den geltenden als späteren nennt, je unmittelbar für die beiden Stände;
+     eine Kette genügt nicht. Solange sie wartet, gilt für jeden erweiternden und neutralen Auftrag SPEC-677 Nr. 2 a) 4.
+     wie ohne Nachweis, und kein Bestandslauf beginnt (`CAPABILITY_MISSING`); `findings` und der Initialisierungsbericht
+     zeigen denselben Code. Ein einschränkender Auftrag und der einschränkende Teil eines gemischten laufen unter allen
+     übrigen Prüfungen und entziehen, was das Lesen zeigt; was es nicht zeigt, gilt nicht als entzogen, und `VERIFIED`
+     ist der Auftrag erst nach dem Warten (SPEC-677 Nr. 3 f)).
+
+     Das Kennzeichen endet allein mit der Freigabe einer nach dem letzten Restore vorgelegten Fassung, die in allen
+     Angaben, die eine neue Fassung ändern darf (Nr. 5 a)), mit der geltenden übereinstimmt; `leftParts` ist dabei leer.
+     Bei einer nie freigegebenen Bindung ohne `replaces` endet es mit der ersten Freigabe einer nach dem letzten Restore
+     vorgelegten Fassung. Damit bestätigt die Fachdomäne, dass im Ziel kein unter einem anderen Stand angelegtes Objekt
+     besteht, das der geltende nicht findet. Solange es besteht, ist eine Vorlage mit dem Inhalt der geltenden Fassung
+     deshalb eine neue Fassung und verwirft keine. Eine Fassung, die beim Restore schon vorgelegt war, beendet es nicht.
+     Vor der Freigabe eines weiteren Standes wartet die Fachdomäne einen vollständigen Bestandslauf ab und klärt, was er
+     meldet, oder erbringt den Nachweis für jeden vorher festgehaltenen; die Bibliothek prüft das nicht.
    - c) Alle Instanzen einer Installation verwenden dieselbe Kompositionszuordnung und denselben Versionsstand je
      Connector. Dasselbe gilt für die Nachweise je `configurationDigest`; der Betreiber bringt sie vor der Freigabe auf
      alle Instanzen. Der Betreiber beendet alte Instanzen vor dem Versionswechsel. Die Abweichungsprüfung je
      Schreibaufruf nach SPEC-677 Nr. 2 a) schützt zusätzlich vor einem abweichenden lokalen Stand; eine Instanz mit
      veraltetem Stand ändert eine inzwischen freigegebene Bindung nicht zurück. Offene Aufträge, unbekannte Ausgänge und
      Sperren bleiben beim Wechsel erhalten.
+   - d) **Verzeichnis der Bereiche:** `blf_installation_prov_area` (SPEC-679 Nr. 3) führt je freigegebener Bindung und
+     je Paar aus `endpoint` und Bereich einen Eintrag. Freigegeben im Sinn von a) ist eine Bindung, die je `ACTIVE` war,
+     und jede übergebene Bindung der Fachdomäne `iam`, auch in `BLOCKED`; eine nur vorgelegte ist es nicht und hat
+     keinen Eintrag. Die Einträge bestehen, bis die Bindung `RETIRED` ist. Jede Transaktion, die auf Überschneidung
+     prüft oder Einträge anlegt oder ändert, sperrt vorher die Zeile in `blf_installation_prov_lock` ausschließlich und
+     liest danach jeden Eintrag, der sich nach a) mit ihr überschneiden kann, gleich welches Mandanten, auch unter einem
+     Alias. Das sind `approveBinding`, die Übergabe und die Übertragung nach SPEC-674 Nr. 4 b) und d) und der Abgleich
+     nach SPEC-428 Nr. 1. Wer allein Einträge entfernt oder `countsUntil` fortschreibt, sperrt die Zeile nicht und nimmt
+     sie danach in derselben Transaktion auch nicht. Die Freigabe einer Ablösung (Nr. 7) ersetzt die Einträge der
+     Vorgängerin. Die Freigabe einer neuen Fassung (Nr. 5 b)) ersetzt in derselben Transaktion die Einträge der
+     geltenden; eine vorgelegte Fassung hat keine. Ausnahmen innerhalb eines Mandanten entscheidet die Bibliothek nach
+     `blf_prov_binding`. Eine Bindung eines anderen Mandanten liest oder ändert sie nie.
+     - (1) **Früherer Bereich:** Entfernt oder ersetzt eine Übergabe eine Bindung von `iam` oder nennt sie einen ihrer
+       Bereiche nicht mehr, bleibt dessen Eintrag als früherer (`former`) neben den neuen. Er sperrt andere, nicht eine
+       Bindung desselben Ziels, und berechtigt sie nicht zum Schreiben. Er zählt, solange ein Auftrag des Ziels, der vor
+       dem Entfernen bzw. der Änderung begonnen hat, in `IN_PROGRESS` steht, und danach bis `countsUntil`, dem spätesten
+       Ende der Frist der offenen Aufrufe des Ziels (SPEC-674 Nr. 4 b)). Hat einer keine Frist, bleibt `countsUntil`
+       leer, und der Eintrag zählt weiter. Ist kein Aufruf offen, entfällt der Eintrag mit dem Ende des letzten solchen
+       Auftrags, ohne einen solchen sofort. Welche Aufträge vorher begonnen haben, hält die Übergabe an der Zielbindung
+       fest (`areaOrders`), nicht am Eintrag. `countsUntil` schreiben die Übergabe, das Ende des Versuchs und
+       `checkBindings` fort. Ein Eintrag, der nicht mehr zählt, hält keine Freigabe auf; die nächste Transaktion unter
+       der Sperrzeile, die ihn liest, entfernt ihn. Solange `areaOrders` nicht leer ist, bleibt `countsUntil` leer. In
+       `countsUntil` gehen allein Aufrufe ein, die vor dem Entfernen bzw. der Änderung begonnen haben. Bei einem Ersatz
+       gehen `areaOrders` und frühere Einträge auf die neue Bindung über.
+     - (2) **Erneutes Lesen:** Wer Einträge entfernt, `countsUntil` fortschreibt oder wegen `contested` `BLOCKED`
+       schreibt, sperrt zuerst die Zielbindung ausschließlich und liest danach Aufträge, Bindung und Einträge erneut.
+       Ein nicht mehr zählender Eintrag eines anderen Mandanten braucht dessen Zielbindung nicht, ebenso der Löschlauf,
+       der den Mandantensatz ausschließlich hält.
+   - e) **Sichtbarkeit:** Antwort, Fehler, Lesesicht und Audit eines Mandanten nennen bei `BINDING_OVERLAP` weder die
+     andere Bindung noch deren Mandanten, Fachdomäne oder Bereich und sind für jede überschneidende Bindung gleich. Je
+     Abweisung einer Freigabe und je Sperre nach SPEC-674 Nr. 4 b) schreibt die Bibliothek nach dem Ende der Transaktion
+     für den Betreiber einen Logeintrag der Stufe `WARN` mit `BindingKey` (SPEC-428 Nr. 1) der eigenen und jeder
+     überschneidenden Bindung, ohne Adresse und Bereich. `overlaps` und dieser Logeintrag gehen an keinen Principal.
 4. **Eigentum und Teilverwaltung:** Die Bibliothek prüft für den aktuellen Treffer tatsächlich belegte stabile
    Identität und Eigentum. Ein `Ownership`-Eintrag ohne passenden nachgewiesenen Identitätsbezug genügt nicht.
    Der private Eigentumsbestand führt Ressourcenreferenz und nachgewiesene stabile Zielkennung im selben
@@ -31917,7 +32210,8 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      releaseExtensions(context, commandId, bindingId: Text, causeCode: Text, expectedVersion: Long): ExtensionHold
      confirmEnvironment(context, commandId, bindingId: Text, observedAt: Instant): ExtensionHold
      adopt(context, commandId, resource: ResourceRef, managedFields: List<Text>, managedMembers: Boolean): Ownership
-     releaseRemoval(context, commandId, resourceId: UUID): RemovalRelease
+     releaseRemoval(context, commandId, resourceId: UUID, demands: Set<UUID>, decision: RELEASE | KEEP):
+         RemovalRelease
      resource(context, resourceId: UUID): ResourceView?
      binding(context, domainId: Text, bindingId: Text): BindingView?
      bindings(context, domainId: Text, cursor: Text?, limit: Int?): Page<BindingView>
@@ -31932,7 +32226,8 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    HoldReason = RESTORE | BINDING_HOLD | CONFIRMATION_DUE
    ResourceView { resourceId: UUID, resource: ResourceRef, desiredVersion: Long, conflict: Boolean,
                   writeLock: WriteLock?, ownership: Ownership?, orphaned: Boolean, demands: List<UUID>,
-                  removalWithheld: Boolean, inSync: Boolean, openOrders: List<OrderSummary> }
+                  removalWithheld: Boolean, removalRelease: RemovalRelease?, inSync: Boolean,
+                  openOrders: List<OrderSummary> }
    OrderSummary { orderId: UUID, desiredVersion: Long, kind: RESTRICTING | EXTENDING | NEUTRAL, state: OrderState,
                   code: ErrorCode?, version: Long, holds: Set<HoldReason> }
    ```
@@ -31962,12 +32257,14 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      einer Vorlage nennt den Stand der vorgelegten Fassung, ohne eine solche den der geltenden, `expectedVersion` von
      `approveBinding` der der vorgelegten, von `blockBinding` und `retireBinding` der der geltenden. Ändern darf sie
      allein die Angaben dieser Liste: `scope.parts` mit `leftParts`, `confirmationMaxAge`, `configurationDigest`,
-     `connectorId` und `connectorVersion`; eine andere geänderte Angabe ist `SCHEMA_VALIDATION_FAILED`. Auch die erneute
-     Vorlage einer Bindung, die nicht `ACTIVE` ist, darf `configurationDigest` ändern. Bei der Prüfung auf
-     Überschneidung zählt sie wie jede vorgelegte Bindung, nicht gegen die geltende derselben Bindung und nicht gegen
-     deren vorgelegte Nachfolgerin (Nr. 7). Alle Stände einer Bindung kommen aus einem Zähler: Jede Vorlage und jede
-     Änderung der geltenden Fassung erhält die nächste nie vergebene `version`. Verlässt die geltende Fassung `ACTIVE`,
-     entfällt die vorgelegte in derselben Transaktion, auditiert; eine Freigabe ihres Stands ist danach
+     `connectorId` und `connectorVersion`; eine andere geänderte Angabe ist `SCHEMA_VALIDATION_FAILED`.
+     `unguardedClasses` bestimmt die Bibliothek je Vorlage neu; eine andere Liste ist ein anderer Inhalt als der der
+     geltenden Fassung, zählt aber nicht als geänderte Angabe des Aufrufers. Auch die erneute Vorlage einer Bindung, die
+     nicht `ACTIVE` ist, darf `configurationDigest` ändern. Bei der Überschneidung zählt sie wie jede vorgelegte Bindung
+     bis zur Freigabe nicht (Nr. 3 d)); ihre eigene Freigabe prüft sie nicht gegen die geltende derselben Bindung und
+     nicht gegen deren vorgelegte Nachfolgerin (Nr. 7). Alle Stände einer Bindung kommen aus einem Zähler: Jede Vorlage
+     und jede Änderung der geltenden Fassung erhält die nächste nie vergebene `version`. Verlässt die geltende Fassung
+     `ACTIVE`, entfällt die vorgelegte in derselben Transaktion, auditiert; eine Freigabe ihres Stands ist danach
      `OBJECT_VERSION_CONFLICT`. `replaces.version` nennt den Stand der geltenden.
    - b) `approveBinding` verlangt `PROPOSED`, gültigen erwarteten Revisionsstand, eine andere Person, die aktuell
      eingebundene Identität und Version der Vorlage, die technische Grundlage nach SPEC-678 Nr. 2 und die erneute
@@ -31997,21 +32294,28 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      `RETRYABLE` und beginnt mit dem Vorab-Abgleich neu, ein unbekannter Ausgang folgt SPEC-677 Nr. 3.
 
      Bei einer Fachdomäne außer `iam` verlangt die Freigabe den Nachweis nach SPEC-678 Nr. 2 für genau den vorgelegten
-     `configurationDigest`. Weicht dieser vom zuletzt freigegebenen ab, auch von einem leeren, verlangt sie außerdem den
-     bestandenen Fall `PTC-CT-08` für Umsetzung und Wert beider Stände. Fehlt eines, ist sie `CAPABILITY_MISSING`, und
-     die geltende Fassung läuft weiter. Nach einer solchen Freigabe gilt `ABSENT` für jede Ressource der Bindung, die
-     bei der Freigabe einen Eigentumsnachweis oder eine Operation in `APPLIED` oder `UNKNOWN` trägt oder für die ein
-     gesendeter Schreibaufruf noch nicht beantwortet ist, wie nach einer Ablösung (Nr. 7 c)) als mehrdeutig, bis ein
-     Lesen unter dem neuen Wert sie gezeigt hat, mit den dort genannten Ausnahmen. Ausgenommen ist auch eine Ressource,
-     die allein wegen des unbeantworteten Aufrufs dazugehört, sobald er mit `REJECTED` oder `RETRYABLE` beantwortet ist.
+     `configurationDigest`. Weicht der vorgelegte Stand (Nr. 3 b)) vom zuletzt freigegebenen ab, auch allein in der
+     `connectorId`, verlangt sie außerdem den bestandenen Fall `PTC-CT-08` für beide Stände. Wartet die Bindung nach
+     einem Restore, genügt dafür auch der Nachweis von einem festgehaltenen Stand aus; ein festgehaltener braucht
+     keinen. Wartet sie nicht und müsste sie es mit dem vorgelegten Stand, ist die Freigabe `CAPABILITY_MISSING`. Fehlt
+     ein verlangter Nachweis, ist sie `CAPABILITY_MISSING`, und die geltende Fassung läuft weiter. Nach einer solchen
+     Freigabe gilt `ABSENT` für jede Ressource der Bindung, die bei der Freigabe einen Eigentumsnachweis oder eine
+     Operation in `APPLIED` oder `UNKNOWN` trägt oder für die ein gesendeter Schreibaufruf noch nicht beantwortet ist,
+     wie nach einer Ablösung (Nr. 7 c)) als mehrdeutig, bis ein Lesen unter dem neuen Stand sie gezeigt hat, mit den
+     dort genannten Ausnahmen. Ausgenommen ist auch eine Ressource, die allein wegen des unbeantworteten Aufrufs
+     dazugehört, sobald er mit `REJECTED` oder `RETRYABLE` beantwortet ist. Fehlt der Nachweis für `partsGuarded` bei
+     einer Klasse mit `partField`, die `unguardedClasses` nicht nennt, ist die Freigabe `CAPABILITY_MISSING`, außer bei
+     der Art `target`. Sie verlangt dann eine neue Vorlage. Eine genannte Klasse, deren Nachweis inzwischen vorliegt,
+     hindert die Freigabe nicht.
 
      **Entfallender Teil:** Eine Ressource berührt die Teile ihres aktuellen und jedes noch nicht verifizierten früheren
      Sollzustands, ihres zuletzt gelesenen Istzustands und jedes Aufrufs mit unbekanntem Ausgang; sind sie nicht
      bekannt, berührt sie jeden. Die Freigabe ist `BINDING_IN_USE`, auditiert und ohne Wirkung, wenn eine Ressource mit
      lebendem Bedarf oder eine offene (Nr. 7) einen Teil berührt, den die neue Fassung nicht mehr abdeckt. Die geltende
      läuft weiter. `leftParts` nennt entfallende Teile, deren Bestand im Ziel stehen bleiben soll; ein anderer ist
-     `SCHEMA_VALIDATION_FAILED`. Für eine Ressource, die allein genannte und verbleibende Teile berührt, zählt die
-     ausstehende Behandlung nach `REMOVE` (Nr. 2 b)) dann nicht als offen. Mit der Freigabe enden der lokale
+     `SCHEMA_VALIDATION_FAILED`. Für eine Ressource, die allein genannte und verbleibende Teile berührt, zählt eine
+     ausstehende Behandlung, der allein die Löschfreigabe nach Nr. 2 c) fehlen kann (`REMOVE`, bei `absenceGrants` auch
+     `DISABLE`), dann nicht als offen. Ein offener Auftrag hindert weiter. Mit der Freigabe enden der lokale
      Eigentumsbeleg jeder Ressource, die einen entfallenen Teil berührt, ihr Stand je Inhalt (SPEC-677 Nr. 7) und ihre
      `RemovalRelease`; die Bibliothek ändert sie nicht mehr. Kommt der Teil zurück, gilt Nr. 4 a) ohne den früheren
      Beleg. `leftParts` gilt allein für den Wechsel, mit dem die Teile entfallen; eine folgende Vorlage beginnt mit
@@ -32068,9 +32372,10 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
        geprüft und aufgenommen, wenn das bereits im Abgleich erreichte Soll keine Zielschreibwirkung verlangt.
        Bei einem tatsächlich außerhalb des Verwaltungsbereichs liegenden
        Ziel gelten weiterhin dessen technische Abweisungen. Eine spätere Änderung des gespeicherten Auftrags
-       über `compareAndSet` erhält diesen Bezug und die freigegebenen Wirkungen; eine fachliche Änderung
-       außerhalb der Freigabe ist abgewiesen. Lease-, Status-, Wiederaufnahme- und Verifikationseinträge
-       dürfen nach SPEC-677 geändert werden, ohne zusätzliche fachliche Wirkungen zu autorisieren.
+       über `compareAndSet` erhält diesen Bezug und die freigegebenen Wirkungen; eine fachliche Änderung außerhalb der
+       Freigabe ist abgewiesen. Lease-, Status-, Wiederaufnahme- und Verifikationseinträge und das Leeren von
+       `operations` (SPEC-679 Nr. 4 b)) dürfen nach SPEC-677 geändert werden, ohne zusätzliche fachliche Wirkungen zu
+       autorisieren.
      - (3) `ReleaseCheck` liefert für die Übernahme `RELEASED` allein, solange die tatsächliche Aufnahme nach
        (2) und dieselbe konkrete fachliche Freigabe für diese Ressourcen-/Sollversion gelten. Ein noch nicht
        aufgenommener Auftrag erhält dadurch keine Schreibberechtigung. Der Vorab-Abgleich des Workers prüft
@@ -32127,25 +32432,39 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      unbekannte. Danach wird `limit` nach SPEC-288 geprüft. Eine unbekannte Bindung und eine eines anderen Mandanten
      oder einer anderen Fachdomäne ergeben gleichermaßen kein Ergebnis bzw. eine leere Seite. `resource` fragt `READ`
      für die Fachdomäne der Ressource; eine unbekannte `resourceId` und eine eines anderen Mandanten sind
-     `ACCESS_DENIED`. Die Operationen ändern nichts, greifen nicht auf das Ziel zu und legen weder Feldwerte noch
-     Zugangsdaten oder deren Referenz offen. `bindings` ist nach `bindingId`, `bindingResources` nach `resourceId`
-     geordnet. `findings` nennt jeden geführten Sperrgrund in der Reihenfolge nach b) und danach den Befund der lesenden
-     Instanz zur eingebundenen Umsetzung (`PORT_NOT_CONFIGURED`, `CONNECTOR_VERSION_CHANGED` oder bei fehlendem Nachweis
-     für den freigegebenen `configurationDigest` `CAPABILITY_MISSING`), jeden Code einmal; `binding.blockedCode` bleibt
-     der maßgebliche Grund. `binding` ist die geltende Fassung, `proposed` die daneben vorgelegte nach a), sonst leer.
-     Für eine Bindung in `RETIRED` ist `findings` leer. `accessId` ist die Zugangskennung der Zuordnung (SPEC-357 Nr.
-     3), leer ohne Zuordnung. `findings` nennt am Ende `BINDING_VIOLATION`, wenn die Zuordnung nach SPEC-677 Nr. 2 a) 5.
-     fehlt oder nicht passt, außer in `RETIRED`. `reasons` nennt die beim Lesen bestehenden Gründe nach SPEC-677 Nr. 6,
-     `holds` dieselben für einen Auftrag in `HELD`, sonst nichts. Für `iam` ist allein `RESTORE` möglich. Für eine
-     Bindung in `RETIRED` ist `reasons` leer. `conflict` ist wahr unter der Konfliktsperre und unter der
-     Erweiterungssperre (SPEC-676 Nr. 2 und Nr. 3), `removalWithheld`, solange eine Entfernung oder Schutzmaßnahme nach
-     SPEC-676 Nr. 1 e) zurückgehalten ist. `openOrders` nennt jeden Auftrag der Ressource, der weder `VERIFIED` noch
-     `DISCARDED` ist, nach `desiredVersion` und `orderId`; sein `version` ist der erwartete Stand für SPEC-677 Nr. 5.
-     Mit `openOnly` stehen allein Ressourcen in der Liste, die einen offenen Auftrag oder eine Schreibsperre tragen, bei
-     denen `conflict` oder `removalWithheld` wahr ist oder die verwaist sind und deren Behandlung nach `DISABLE` oder
-     `REMOVE` aussteht. `inSync` sagt, ob der Sollzustand zuletzt vollständig gelesen wurde (SPEC-677 Nr. 4). Mit
-     `openOnly` steht auch eine Ressource in der Liste, bei der es falsch ist. Eine Seite ist ein Lesestand; zwischen
-     zwei Seiten kann sich der Bestand ändern, und maßgeblich bleibt die Prüfung der ausgeführten Operation.
+     `ACCESS_DENIED`. `resource` einer nach SPEC-679 Nr. 4 f) entfallenen Ressource ist leer; `releaseRemoval` ist dort
+     `ACCESS_DENIED` wie bei einer unbekannten. Ihre Fachdomäne ergibt sich aus einem Auftrag, der sie noch nennt; nennt
+     sie keiner, gilt sie auch für `resource` als unbekannt. Die Operationen ändern nichts, greifen nicht auf das Ziel
+     zu und legen weder Feldwerte noch Zugangsdaten oder deren Referenz offen. `bindings` ist nach `bindingId`,
+     `bindingResources` nach `resourceId` geordnet. `findings` nennt jeden geführten Sperrgrund in der Reihenfolge nach
+     b) und danach den Befund der lesenden Instanz zur eingebundenen Umsetzung (`PORT_NOT_CONFIGURED`,
+     `CONNECTOR_VERSION_CHANGED` oder bei fehlendem Nachweis für den freigegebenen `configurationDigest`
+     `CAPABILITY_MISSING`), jeden Code einmal; `binding.blockedCode` bleibt der maßgebliche Grund. Trägt ein Eintrag der
+     Bindung `contested` (SPEC-674 Nr. 4 b)), zeigen `state`, `blockedCode` und `findings` `BLOCKED` und
+     `BINDING_OVERLAP`, auch bevor der Mandant die Sperre festgeschrieben hat. Den Vermerk tragen allein Bindungen von
+     `iam`, und dort ist `READ` verweigert (SPEC-674 Nr. 4 c)); die Sperre erfährt der Betreiber aus dem Logeintrag nach
+     Nr. 3 e) und dem Bericht der Initialisierung. `binding` ist die geltende Fassung, `proposed` die daneben vorgelegte
+     nach a), sonst leer. Für eine Bindung in `RETIRED` ist `findings` leer.
+     `accessId` ist die Zugangskennung der Zuordnung (SPEC-357 Nr. 3), leer ohne Zuordnung. `findings` nennt am Ende
+     `BINDING_VIOLATION`, wenn die Zuordnung nach SPEC-677 Nr. 2 a) 5. fehlt oder nicht passt, außer in `RETIRED`.
+     `reasons` nennt die beim Lesen bestehenden Gründe nach SPEC-677 Nr. 6, `holds` dieselben für einen Auftrag in
+     `HELD`, sonst nichts. Für `iam` ist allein `RESTORE` möglich. Für eine Bindung in `RETIRED` ist `reasons` leer.
+     `conflict` ist wahr unter der Konfliktsperre und unter der Erweiterungssperre (SPEC-676 Nr. 2 und Nr. 3),
+     `removalWithheld`, solange eine Entfernung oder Schutzmaßnahme nach SPEC-676 Nr. 1 e) zurückgehalten ist.
+     `removalRelease` ist die geltende Löschfreigabe oder das geltende Behalten, nach `decision` unterschieden, leer
+     ohne beides. Nennt eine Freigabe `RETAIN`, gilt sie allein für das Löschen, das ein genannter Bedarf verlangt.
+     `openOrders` nennt jeden Auftrag der Ressource, der weder `VERIFIED` noch `DISCARDED` ist, nach `desiredVersion`
+     und `orderId`; sein `version` ist der erwartete Stand für SPEC-677 Nr. 5. Mit `openOnly` stehen allein Ressourcen
+     in der Liste, die einen offenen Auftrag oder eine Schreibsperre tragen, bei denen `conflict` oder `removalWithheld`
+     wahr ist oder die verwaist sind und deren Behandlung nach `DISABLE` oder `REMOVE` aussteht. `inSync` sagt, ob der
+     Sollzustand zuletzt vollständig und ohne Abweichung gelesen wurde und die Ressource nicht offen ist (Nr. 7,
+     SPEC-677 Nr. 4). Es ist deshalb falsch, solange `removalWithheld` wahr ist oder die Behandlung einer verwaisten
+     Ressource nach `DISABLE` oder `REMOVE` aussteht, auch ohne Löschfreigabe. Bei einer verwaisten Ressource, die nach
+     `RETAIN` oder `KEEP` stehen bleibt, kann es wahr sein, obwohl kein Bedarf sie verlangt; das zeigt `orphaned`. Über
+     Inhalte außerhalb des verwalteten Umfangs und Änderungen im Ziel nach dem letzten Lesen sagt es nichts. Auch dass
+     die Bibliothek eine Ressource nicht mehr führt, sagt nicht, dass ihr Zugang im Ziel beendet ist (SPEC-679 Nr. 4
+     f)). Mit `openOnly` steht auch eine Ressource in der Liste, bei der es falsch ist. Eine Seite ist ein Lesestand;
+     zwischen zwei Seiten kann sich der Bestand ändern, und maßgeblich bleibt die Prüfung der ausgeführten Operation.
 6. **Situationsklassifikation:** Der Vorab-Abgleich bewertet je betrachteter Ressource bzw. Zielobjekt die bereits
    vorhandenen Tatsachen des aktuellen Zielbestands, der Verwaltung und Eigentumsbelege (Nr. 3 und 4) sowie die
    tatsächliche Bedarfslage (Nr. 2, SPEC-676 Nr. 1). Die Klassifikation benötigt keinen eigenen Connector-Aufruf
@@ -32197,7 +32516,8 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    `retireBinding` zu ihr sind nach der Autorisierung `BINDING_NOT_ACTIVE`, auditiert und ohne Wirkung. **Offen** ist
    eine Ressource mit nicht abgeschlossenem Auftrag, zu entfernendem Inhalt (SPEC-677 Nr. 7), auch ohne Auftrag,
    Schreib-, Konflikt- oder Erweiterungssperre, zurückgehaltener Entfernung oder Schutzmaßnahme (SPEC-676 Nr. 1 e))
-   oder, wenn sie verwaist ist, ausstehender Behandlung nach `DISABLE` oder `REMOVE` (Nr. 2 b)).
+   oder, wenn sie verwaist ist, ausstehender Behandlung nach `DISABLE` oder `REMOVE` (Nr. 2 b)), außer nach `KEEP` (Nr.
+   2 c) (5)).
    - a) **Vorlage der Ablösung:** `replaces` nennt eine Bindung derselben Fachdomäne und desselben Mandanten, die nicht
      `RETIRED` ist, und deren aktuelle `version`. `endpoint`, auch als bekannter Alias, `scope.parts` und
      `coordinationRef` stimmen überein; `targetKind`, Umsetzung, `configurationDigest` und Klassen dürfen abweichen; für
@@ -32213,7 +32533,9 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      Freigabe zusätzlich `BINDING_REOPEN` für sie. `BINDING_OVERLAP` der Vorgängerin entscheidet die Prüfung nach Nr. 3
      a) für die Nachfolgerin; ihre Versionssperre entfällt mit der Ablösung. Zur technischen Grundlage gehört der
      bestandene Fall `PTC-CT-08` für die freigegebene Umsetzung und den `configurationDigest` der Vorgängerin und die
-     der Nachfolgerin, sonst `CAPABILITY_MISSING`. Die Freigabe ist `BINDING_IN_USE`, auditiert und ohne Wirkung, wenn
+     der Nachfolgerin, sonst `CAPABILITY_MISSING`. Trägt die Vorgängerin das Kennzeichen nach einem Restore, ist die
+     Freigabe auch dann `CAPABILITY_MISSING`, wenn die Vorgängerin nach Nr. 3 b) nicht wartet und die Nachfolgerin es
+     müsste. Die Freigabe ist `BINDING_IN_USE`, auditiert und ohne Wirkung, wenn
      - (1) eine Klasse, die nicht **unverändert** bleibt, eine offene Ressource hat. Unverändert ist sie mit gleichem
        Namen, gleichen `keyFields`, ohne `key`, mit jedem bisherigen Feld samt Namen und Angaben, auch `removalGrants`
        und `narrowToWide`, mit gleichem `presenceGrants`, `membersGrant`, `onLastDemand`, `absenceGrants`,
@@ -32247,10 +32569,15 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      unter der belegten stabilen Zielkennung gezeigt hat: `ABSENT` erfüllt bis dahin keinen Entzug und erlaubt keine
      Anlage, und ein fehlender Eintrag im Bestandslauf belegt keine Abwesenheit. Ausgenommen ist eine Ressource, deren
      Abwesenheit zuletzt verifiziert wurde und für die seither kein Schreibaufruf gesendet wurde, und eine Anlage, deren
-     Ausgang nach SPEC-677 Nr. 3 als nicht gewirkt geklärt ist. Ohne belegte Zielkennung endet die Mehrdeutigkeit mit
-     dem ersten eindeutig eigenen Treffer (Nr. 4 a)). Die Ursachen nach SPEC-677 Nr. 6 gehen auf die Nachfolgerin über
-     und treten zu deren eigenen, `confirmedAt` nicht. Für eine Bindung in `RETIRED` sind die drei Operationen
-     `BINDING_NOT_ACTIVE`.
+     Ausgang nach SPEC-677 Nr. 3 als nicht gewirkt geklärt ist. Als verifiziert gilt die Abwesenheit hier und in Nr. 6
+     auch, sobald der löschende Auftrag nach SPEC-677 Nr. 3 f) allein noch auf das Ende des Wartens nach einem Restore
+     wartet: Ein Lesen hat das Objekt unter der belegten stabilen Zielkennung gezeigt, sein `DELETE` ist `APPLIED`, und
+     ein Lesen danach zeigt es nicht mehr. Ohne belegte Zielkennung endet die Mehrdeutigkeit mit dem ersten eindeutig
+     eigenen Treffer (Nr. 4 a)). Die Ursachen nach SPEC-677 Nr. 6 gehen auf die Nachfolgerin über und treten zu deren
+     eigenen, `confirmedAt` nicht. Das Kennzeichen nach einem Restore (Nr. 3 b)) geht mit den festgehaltenen Ständen auf
+     die Nachfolgerin über und ersetzt ihr eigenes; trägt die Vorgängerin keines, entfällt auch das der Nachfolgerin.
+     Ändert die Ablösung einen Klassennamen oder Schlüssel, ist es danach unbestimmt. Für eine Bindung in `RETIRED` sind
+     die drei Operationen `BINDING_NOT_ACTIVE`.
    - d) **Bedarf nach der Ablösung:** Jede Operation, die zu einer Bindung einen Bedarf, einen Auftrag, eine
      Löschfreigabe oder eine Übernahmeabsicht anlegt oder einen Auftrag übernimmt, liest die Bindung mit `FOR SHARE` und
      wartet so auf eine laufende Freigabe; danach gilt für sie die Nachfolgerin. Dasselbe gilt für die Freigabe einer
@@ -32283,18 +32610,25 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    ```
 
    `removed` nennt die entfallenen `demandId`. Ein Entfall wirkt auch nach einer Ablösung unter derselben `demandId`;
-   einen Bedarf mit abgelöster Bindung übersetzt SPEC-675 Nr. 7 d). Nichtnennung ist kein Entfall. Nennt der Sollzustand
-   eines Bedarfs einen Teil, den die geltende Fassung der Bindung nicht abdeckt, scheitert die Transaktion mit
-   `FIELD_NOT_MANAGED`. Ob der Bedarf einer Ressource vollständig ermittelt ist, führt die Bibliothek intern je
-   Ressource als **Vollständigkeitsbeleg**. Er entsteht, besteht und entfällt allein nach a) bis d), für die Fachdomäne
-   `iam` nach f). Die Komposition bindet dafür Instanzen derselben `DesiredStateRecorder`-Form fest an je einen
-   tatsächlichen Erfassungsvorgang der Fachdomäne nach a) bis c). Die Bibliothek kennt den Vorgang aus dieser Bindung,
-   nicht aus einem Feld, das ein Aufrufer wählt. Bindung und Aufrufstellen sind intern; es entstehen keine öffentliche
-   Operation, kein Portargument und kein Connectorfeld. Die Fachdomäne verantwortet, dass der Vorgang ihren eigenen
-   autoritativen Bestand liest. Ohne einen so gebundenen Vorgang nach a) gibt es keinen Beleg, ebenso wenig aus einer
-   leeren Tabelle, einer Datensatzanzahl, einer vollständig gelesenen lokalen Seite oder einer vollständigen
-   Zielinventur. Der Beleg gilt den festgeschriebenen Bedarfen; liest ein Abgleich sie nur zum Teil, etwa weil eine
-   Folgeseite fehlt, behandelt er die Ressource wie eine ohne Beleg.
+   einen Bedarf mit abgelöster Bindung übersetzt SPEC-675 Nr. 7 d). Nichtnennung ist kein Entfall. Ein schon entfallener
+   Bedarf in `removed` ist ohne Wirkung. Ist ein Bedarf noch nicht geführt oder wechselt seine `source` und nennt sie
+   einen registrierten Typ, sperrt `record` das Objekt mit `ObjectStore.find` und `forUpdate`, mehrere aufsteigend nach
+   SPEC-386 Nr. 6 und vor der ersten Ressource; geführte Ressourcen sperrt jede Transaktion der Bibliothek aufsteigend
+   nach `resourceId`. Besteht das Objekt nicht, entsteht der Bedarf nicht, und ein geführter mit dieser `demandId`
+   entfällt. Ein unverändert geführter braucht die Sperre nicht: Das Löschen seines Objekts entfernt ihn unter der
+   Sperre der Ressource. Führt die Bibliothek ihn nach deren Erwerb nicht mehr, ist das `CONFLICT`. Die übrigen des
+   Aufrufs werden erfasst. Ein Deadlock mit einem gleichzeitigen Löschen ist `CONFLICT` und wird wiederholt (SPEC-441
+   Nr. 2). Nennt der Sollzustand eines Bedarfs einen Teil, den die geltende Fassung der Bindung nicht abdeckt, scheitert
+   die Transaktion mit `FIELD_NOT_MANAGED`. Ob der Bedarf einer Ressource vollständig ermittelt ist, führt die
+   Bibliothek intern je Ressource als **Vollständigkeitsbeleg**. Er entsteht, besteht und entfällt allein nach a) bis
+   d), für die Fachdomäne `iam` nach f). Die Komposition bindet dafür Instanzen derselben `DesiredStateRecorder`-Form
+   fest an je einen tatsächlichen Erfassungsvorgang der Fachdomäne nach a) bis c). Die Bibliothek kennt den Vorgang aus
+   dieser Bindung, nicht aus einem Feld, das ein Aufrufer wählt. Bindung und Aufrufstellen sind intern; es entstehen
+   keine öffentliche Operation, kein Portargument und kein Connectorfeld. Die Fachdomäne verantwortet, dass der Vorgang
+   ihren eigenen autoritativen Bestand liest. Ohne einen so gebundenen Vorgang nach a) gibt es keinen Beleg, ebenso
+   wenig aus einer leeren Tabelle, einer Datensatzanzahl, einer vollständig gelesenen lokalen Seite oder einer
+   vollständigen Zielinventur. Der Beleg gilt den festgeschriebenen Bedarfen; liest ein Abgleich sie nur zum Teil, etwa
+   weil eine Folgeseite fehlt, behandelt er die Ressource wie eine ohne Beleg.
    - a) **Aufbau:** Die Fachdomäne liest in einer konsistenten Transaktion (SPEC-441) unter ihrer
      Erfassungskoordination alle lebenden Bedarfe aus ihrem autoritativen Bestand in derselben Datenhaltung und
      übergibt sie als `demands`, die ausdrücklich nachgewiesenen Entfälle als `removed`. Ein teilweise gelesener
@@ -32307,8 +32641,11 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
        `removed` deren Entfälle. Verglichen und belegt wird je Ressource, allein für die Ressourcen beider Listen.
      - (3) Weicht die geführte Menge ab, etwa um einen nicht genannten früheren Bedarf, entsteht kein Beleg; der
        Eintrag wird nicht entfernt. Der Beleg wird in derselben Transaktion geschrieben wie Bedarfe und Auftrag. Mit
-       ihm leitet die Bibliothek den Sollzustand der Ressource neu ab; was nach e) zurückgehalten oder gesperrt war
-       und weiter verlangt ist, erhält eine neue `desiredVersion` und einen Auftrag.
+       ihm leitet die Bibliothek den Sollzustand der Ressource neu ab; was nach e), außer nach e) (5), zurückgehalten
+       oder gesperrt war und weiter verlangt ist, erhält eine neue `desiredVersion` und einen Auftrag, ebenso die
+       Behandlung einer Ressource, für die eine Löschfreigabe gilt (SPEC-675 Nr. 2 c)), wenn kein Auftrag dieser
+       Behandlung offen ist oder der offene mit `REMOVAL_NOT_AUTHORIZED` in `QUARANTINED` steht; den ersetzt er nach
+       dort (3).
    - b) **Reguläre Änderung:** Die Fachdomäne erfasst eine vollständig abgeleitete Änderung mit ihren ausdrücklichen
      Entfällen. Ein bestehender Beleg bleibt, ein fehlender entsteht dadurch nicht. Eine neue Ressource ist belegt,
      wenn der Aufbau nach a) (1) festgeschrieben ist und seither kein Aufruf nach c) (2) die ganze Fachdomäne
@@ -32357,6 +32694,30 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      - (4) Eine Schutzmaßnahme, die ohne Beleg erfasst wird, ist nicht belegt: Ihr alleiniger Vorrang nach Nr. 3 steht
        ohne vollständigen Bedarf nicht fest. Sie wird wie nach (1) ohne Auftrag zurückgehalten und zusätzlich als
        `PROTECTIVE_MEASURE_BLOCKED` gemeldet, bis der Beleg besteht. So lange gilt die Erweiterungssperre nach Nr. 3.
+     - (5) **Entfernung ohne Genehmigung der Fachdomäne:** Wendet eine Transaktion das Löschprotokoll an (SPEC-125 g)),
+       wird jede erweiternde Entfernung zurückgehalten, die aus einer darin erfassten Änderung oder einem Entfall eines
+       Bedarfs folgt, dessen fortbestehendes Quellobjekt einen geschützten Typ hat (SPEC-253 Nr. 12 e)). Es gilt (1),
+       auch mit Vollständigkeitsbeleg; maßgeblich ist der Sollzustand der Ressource nach der Transaktion. Bei einem Feld
+       oder einer Mitgliedermenge mit `LAST` ist das allein der Eintrag, dessen Entfernen erweitert. Der Inhalt bleibt
+       als zurückgehalten im Bestand der Ressource, nicht im Bedarf; er ist ein ausstehender Entzug (SPEC-679 Nr. 4 d)).
+       Alle übrigen Änderungen der Ressource erhalten ihre Aufträge. Das Zurückhalten endet allein mit einer geprüften
+       Änderung (SPEC-253 Nr. 12 e)) an diesem Quellobjekt oder einer Relation mit ihm als Quelle, in deren Transaktion
+       sein Bedarf erfasst wird oder entfällt, mit dem Löschen des Quellobjekts selbst, auch beim Anwenden des
+       Löschprotokolls, oder wenn das Entfernen nach einer späteren Ableitung nicht mehr erweitert. Folgt die Entfernung
+       desselben Inhalts aus den Bedarfen mehrerer Quellobjekte, gilt das je Quellobjekt; das Zurückhalten endet erst,
+       wenn es für jedes geendet hat. Dann ist der Inhalt nach SPEC-677 Nr. 7 a) zu entfernen. Betrifft es das Löschen
+       oder Deaktivieren der ganzen Ressource, hebt eine schon vor dieser Transaktion erteilte Löschfreigabe es nicht
+       auf, abweichend von SPEC-675 Nr. 2 c) (1); eine danach erteilte beendet es, ebenso `KEEP`. Bis dahin ist auch
+       eine Freigabe mit denselben `demands` und demselben `onLastDemand` eine neue und ersetzt die frühere, abweichend
+       von SPEC-675 Nr. 2 c) (3). Erfasst die Fachdomäne den Bedarf aus einem anderen Anlass neu, auch in einem Aufbau,
+       bleibt es bestehen; die übrigen Änderungen laufen. Verlangt ein Bedarf den Inhalt wieder, ruht es und gilt
+       erneut, sobald keiner ihn mehr verlangt. Zeigt der Vorab-Abgleich einen so zurückgehaltenen Inhalt nicht im Ziel,
+       sendet kein Auftrag der Ressource ein `CREATE` oder eine andere erweiternde Operation, auch nicht nach `RESTORE`:
+       Er endet ohne Schreibaufruf in `QUARANTINED` mit `REMOVAL_NOT_AUTHORIZED` und wird gemeldet. Einschränkende
+       Aufträge laufen. Die genehmigte Änderung stellt ihn neu. Zeigt ein Lesen des ganzen verwalteten Umfangs den
+       Inhalt nicht, wartet die Bindung nicht nach einem Restore (SPEC-675 Nr. 3 b)) und ist kein Ausgang eines Aufrufs
+       offen, der ihn hinzugefügt haben kann, entfällt seine Angabe, abweichend von SPEC-679 Nr. 4 d) schon vor der
+       Verifikation; ohne sie gilt er weiter als zurückgehalten und nicht im Ziel.
    - f) **Fachdomäne `iam`:** Hier trägt die Ableitung des Paars den Beleg; a) bis c) gelten nicht. Eine Ressource ist
      das Zielobjekt eines `TargetPair` und hat genau einen Bedarf, den dieses Paars. Die Ableitung nach SPEC-225 Nr. 1
      bis Nr. 3 liest alle Eingaben des Paars und bildet die ganze Zielvorgabe; in ihrer Transaktion entstehen
@@ -32384,14 +32745,14 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    |---|---|---|---|---|
    | 1 | Neu eingebunden, vor dem ersten Aufbau | fehlt (d)) | je Paar mit der ersten Ableitung (f)) | andere: gefolgerte zurückgehalten; `iam`: läuft |
    | 2 | Upgrade | bleibt (d)) | bleibt, auch für Aufträge von vorher (f) (2)) | läuft nach dem Start ohne weitere Freigabe |
-   | 3 | Aufbau oder Nachermittlung mit übereinstimmender Menge | Aufbau: entsteht für jede geführte Ressource, wenn die ganze Menge der Fachdomäne übereinstimmt (a) (1)); Nachermittlung: entsteht je genannter Ressource, deren Menge übereinstimmt (a) (2)) | kein solcher Vorgang; jede Ableitung ist vollständig (f)) | Zurückgehaltenes wird neu abgeleitet und läuft |
+   | 3 | Aufbau oder Nachermittlung mit übereinstimmender Menge | Aufbau: entsteht für jede geführte Ressource, wenn die ganze Menge der Fachdomäne übereinstimmt (a) (1)); Nachermittlung: entsteht je genannter Ressource, deren Menge übereinstimmt (a) (2)) | kein solcher Vorgang; jede Ableitung ist vollständig (f)) | Zurückgehaltenes, außer nach e) (5), wird neu abgeleitet und läuft |
    | 4 | Aufbau oder Nachermittlung mit abweichender Menge | Aufbau: entsteht für keine Ressource; Nachermittlung: entsteht für die abweichende Ressource nicht (a) (3)) | kein solcher Vorgang | gefolgerte zurückgehalten |
    | 5 | Reguläre Änderung | bleibt, entsteht nicht (b)) | entsteht mit dem neuen Auftrag (f)) | mit Beleg läuft der Entzug, ohne ihn wird er zurückgehalten |
    | 6 | Unvollständige Ermittlung mit bestimmbaren Ressourcen | entfällt allein für diese (c) (1)) | gescheiterte Ableitung: Beleg des vorhandenen Auftrags bleibt (f) (3)) | andere: auf den betroffenen Ressourcen läuft nur belegter Entzug von Inhalten und Deaktivieren (e)), auf den übrigen alles; `iam`: der vorhandene Auftrag läuft |
    | 7 | Unvollständige Ermittlung ohne bestimmbaren Kreis, begonnener Wiederaufbau | entfällt für Mandant und Fachdomäne (c) (2)) | wie Zeile 6 | wie Zeile 6, bei anderen für alle Ressourcen |
    | 8 | Rollback | unverändert (d)) | unverändert (f) (3)) | unverändert, kein Auftrag |
    | 9 | Restore mit und ohne Angabe | Stand der Sicherung (d)) | Stand der Sicherung (f) (4)) | belegter Entzug sofort; ein schon in der Sicherung fehlender Beleg wirkt wie Zeile 6 |
-   | 10 | Wiederanwendung aus der Ablage | wie Zeile 5, 6 oder 7 (d)) | neu abgeleitet oder Paar entfallen (f) (4)) | wie die jeweilige Zeile; `iam`: Entzug sofort |
+   | 10 | Wiederanwendung aus der Ablage | wie Zeile 5, 6 oder 7 (d)) | neu abgeleitet oder Paar entfallen (f) (4)) | wie die jeweilige Zeile; `iam`: Entzug sofort; bei einem geschützten Typ hält e) (5) erweiternde Entfernungen zurück |
    | 11 | Ablösung der Bindung (SPEC-675 Nr. 7 c)), bei `iam` ihr Ersatz (SPEC-674 Nr. 4 b)) | bleibt (d)) | bleibt mit dem Auftrag des Paars (f)) | wie vor der Ablösung, nach dem Vorab-Abgleich unter der neuen Bindung |
 
    Die Aufträge selbst prüfen daneben `PRV-CT-04`, `PRV-CT-46` (letzter Bedarf), `PRV-CT-09`, `PRV-CT-25`,
@@ -32449,8 +32810,8 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
 Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) und f).
 1. **Auftrag:** Zustände und Übergänge nach SPEC-119 Nr. 3 mit `HELD` (SPEC-680, außer für `iam` auch Nr. 6), Lease und
    Fencing nach SPEC-119 Nr. 3 mit `ORDER_LEASE_DURATION`, `PROVISIONING_MAX_ATTEMPTS` und `PROVISIONING_BACKOFF`
-   (SPEC-164 bis SPEC-166). Ein Auftrag gehört einer Ressource und einer `desiredVersion`; die Ableitung teilt die
-   Operationen nach ihrer Wirkung:
+   (SPEC-164 bis SPEC-166) und für lesende Wiederholungen `PROVISIONING_MAX_READ_RETRIES` (SPEC-210). Ein Auftrag gehört
+   einer Ressource und einer `desiredVersion`; die Ableitung teilt die Operationen nach ihrer Wirkung:
    - a) **einschränkend** (`RESTRICTING`): `REMOVE_MEMBER`, `DISABLE`, `DELETE` und das Entfernen eines Feldwerts,
      soweit nicht nach b) erweiternd, und der Wechsel eines Felds auf einen Wert, der in `narrowToWide` vor dem
      bisherigen steht;
@@ -32509,9 +32870,14 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      1. Gehört eine Bindung zu einem anderen Mandanten oder einer anderen Fachdomäne als der Auftrag, gilt
         `TENANT_BINDING_MISMATCH`. Fehlt sie, gilt `BINDING_NOT_ACTIVE`.
      2. Besteht ein unabhängig von der Connector-Version geschuldeter Sperrgrund (SPEC-675 Nr. 5), gilt
-        `BINDING_NOT_ACTIVE`; der maßgebliche `blockedCode` bleibt im Bindungsbestand und wird als Ursache des
-        Befunds erfasst. Eine zugleich lokal feststellbare Versionsabweichung bleibt als zusätzlicher Befund sichtbar.
-        Dasselbe gilt für eine Bindung in `RETIRED`.
+        `BINDING_NOT_ACTIVE`; der maßgebliche `blockedCode` bleibt im Bindungsbestand und wird als Ursache des Befunds
+        erfasst. Eine zugleich lokal feststellbare Versionsabweichung bleibt als zusätzlicher Befund sichtbar. Dasselbe
+        gilt für eine Bindung in `RETIRED`. Als solcher Sperrgrund gilt auch `contested` an einem Eintrag der Bindung
+        und das Fehlen eines Eintrags für einen ihrer Bereiche (SPEC-675 Nr. 3 d)); ein früherer zählt nicht als
+        solcher. Vor jedem Schreibaufruf sperrt die Transaktion, die ihn festhält, die Zielbindung geteilt und prüft
+        darunter Bindungsrevision, `contested` und Einträge. Erst nach ihrem Commit wird gesendet. Eine Übergabe, die
+        eine Bindung entfernt, ersetzt oder ihren Bereich ändert, sperrt sie ausschließlich und liest erst danach
+        Aufträge und offene Aufrufe. Die Sperrzeile der Bereiche nimmt der Worker nicht.
      3. Ist die Bindung wegen der Connector-Version gesperrt (`BLOCKED` mit `CONNECTOR_VERSION_CHANGED` oder
         noch nicht erneut freigegebene `PROPOSED`-Bindung mit diesem Sperrgrund), gilt
         `CONNECTOR_VERSION_CHANGED`. Eine anderweitig noch nicht freigegebene Bindung ist `BINDING_NOT_ACTIVE`.
@@ -32520,7 +32886,9 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
         Abweichung gilt `CONNECTOR_VERSION_CHANGED` als lokaler Versionsbefund. Hat die Instanz bei einer Fachdomäne
         außer `iam` für den freigegebenen `configurationDigest`, auch einen leeren, keinen Nachweis, ist das ein lokaler
         Befund mit `CAPABILITY_MISSING`: kein Aufruf, kein verbrauchter Versuch, `RETRYABLE`, nie `QUARANTINED`.
-        Wartezeit, Audit und Meldung folgen der Regel für eine fehlende Umsetzung. Dasselbe gilt mit
+        Wartezeit, Audit und Meldung folgen der Regel für eine fehlende Umsetzung. Ebenso, solange die Bindung nach
+        einem Restore wartet (SPEC-675 Nr. 3 b)), außer für einen einschränkenden Auftrag und den einschränkenden Teil
+        eines gemischten. Die Regel für den fehlenden Nachweis gilt für jeden Auftrag auch mit
         `CONNECTOR_CONFIGURATION_INVALID`, wenn der Connector die Konfiguration nicht verwenden kann (SPEC-678 Nr. 1);
         eine Situation und eine Sperre der Ressource entstehen daraus nicht. Schon gesendete Aufrufe des Versuchs folgen
         Nr. 3 und 4.
@@ -32583,10 +32951,16 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      Teile nach SPEC-675 Nr. 6 prüft die Bibliothek vor jedem Schreibaufruf, auch vor einem Entzug und einem `DELETE`.
      Weist sie deshalb einen einschränkenden Auftrag ab, meldet sie ihn als `PROTECTIVE_MEASURE_BLOCKED`, auch ohne
      Schutzmaßnahme; der Entzug bleibt geschuldet. Weist der Connector einen Aufruf wegen der Teile ab (SPEC-678 Nr. 1),
-     gelten derselbe Code, `QUARANTINED` und dieselbe Meldung. Die situationsbezogene Meldung und Sperre werden nach
-     SPEC-679 geführt. Für `iam` entscheidet die Bibliothek dieselbe Situation und erzwingt deren Mindestaktion im
-     gemeinsamen Worker; die Verfahrens-, Auftrags- und Fehlerfolgen der tatsächlichen IAM-Zielregeln gehen bei der
-     Umsetzung dieses Befunds den allgemeinen Nicht-IAM-Codes vor. Die folgenden Zuordnungen sind verbindlich:
+     gelten derselbe Code, `QUARANTINED` und dieselbe Meldung. Nennt `unguardedClasses` die Klasse, ist jeder
+     erweiternde und jeder neutrale Auftrag `CAPABILITY_MISSING`, ebenso jede Anlage; ein einschränkender läuft. Bei
+     einem gemischten Auftrag (Nr. 1 d)) gilt das je Operation: Er sendet und verifiziert allein die einschränkenden und
+     geht danach mit `CAPABILITY_MISSING` nach `QUARANTINED`. `adopt` zu einer Ressource dieser Klasse ist
+     `CAPABILITY_MISSING`, ohne Auftrag und ohne Übernahmeabsicht. Der Auftrag einer schon offenen Übernahme sendet
+     nichts, auch nichts Einschränkendes, und geht mit diesem Code nach `QUARANTINED`. Die situationsbezogene Meldung
+     und Sperre werden nach SPEC-679 geführt. Für `iam` entscheidet die Bibliothek dieselbe Situation und erzwingt deren
+     Mindestaktion im gemeinsamen Worker; die Verfahrens-, Auftrags- und Fehlerfolgen der tatsächlichen IAM-Zielregeln
+     gehen bei der Umsetzung dieses Befunds den allgemeinen Nicht-IAM-Codes vor. Die folgenden Zuordnungen sind
+     verbindlich:
      - (1) Der tatsächlich mehrdeutige Abgleichstreffer, einschließlich der nach SPEC-138 Nr. 3 und SPEC-139
        mehrdeutig zu behandelnden widersprüchlichen Treffer-/Identitätsfakten, führt ohne Zieländerung zu
        `QUARANTINED`, `lastReasonCode = MATCH_AMBIGUOUS`, `lastErrorCode` ungesetzt und Audit-Ergebnis
@@ -32624,21 +32998,22 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      ausdrücklich zulässige IAM-Erstübernahme sind Fälle ohne bereits nachgewiesenes eigenes Zielobjekt. Eine
      fremde Ressource bleibt sonst unverändert. Bei gewünschter, nachgewiesener Abwesenheit ohne offenen
      unbekannten Ausgang ist der Sollzustand erfüllt und es erfolgt kein Schreibzugriff. Die vollständige
-     Verifikation erfolgt auch dann (Nr. 4). Ohne Vollständigkeitsbeleg gilt SPEC-676 Nr. 1 e). Ein `DELETE` ohne
-     diesen Beleg oder ohne erforderliche Löschfreigabe ist `REMOVAL_NOT_AUTHORIZED` in `QUARANTINED`, ebenso jede
-     andere erweiternde Entfernung ohne Vollständigkeitsbeleg; für fehlende Operation, Fähigkeit oder fehlendes Eigentum
-     gelten auch bei `DELETE` die Codes am Anfang von e). Die aktuelle Situation und ihr Befund werden an den
-     beurteilten Ressourcen-, Soll- und Bindungsstand gebunden; eine erkannte zwischenzeitliche
-     Änderung verlangt neuen Abgleich vor Versand. Die übrigen Prüfungen bleiben je Schreibaufruf zwingend.
-     Jede nach SPEC-676 Nr. 3 fachlich autorisierte Schutzmaßnahme, deren Zielwirkung durch die Situationen
-     mehrdeutig, fremd oder außerhalb-der-Verwaltung oder den unvollständigen Bedarfsbeleg nach SPEC-675
-     Nr. 2 nicht zulässig ist, bleibt ohne Schreibwirkung und wird zusätzlich zum Situationsbefund und, soweit ein
-     Auftrag besteht (SPEC-676 Nr. 1 e) (4)), zum konkreten Auftragsausgang als `PROTECTIVE_MEASURE_BLOCKED` in Audit,
-     Outbox und Metrik gemeldet. Das gilt auch, wenn die Situationssperre bereits vor diesem Versuch bestand und die
-     fachliche Soll-/Schutzfreigabe noch gilt. Die Sicherheitsmeldung ersetzt keinen konkreten maßgeblichen Fehler-
-     oder IAM-Ursachencode. Die fachlich und technisch zulässige Schutzwirkung ohne diese Sperren
-     läuft nach SPEC-676 Nr. 3 und Nr. 2 f) weiter. Ein Befund, der nur eine erlaubende Operation betrifft,
-     hält einen an sich zulässigen Entzug nicht unter Umgehung des geltenden Restore-Vertrags zurück.
+     Verifikation erfolgt auch dann (Nr. 4). Ohne Vollständigkeitsbeleg gilt SPEC-676 Nr. 1 e). Ein `DELETE` ohne diesen
+     Beleg oder ohne Löschfreigabe, wo SPEC-675 Nr. 2 c) sie verlangt, ist `REMOVAL_NOT_AUTHORIZED` in `QUARANTINED`,
+     ebenso jede andere erweiternde Entfernung ohne Vollständigkeitsbeleg und das Deaktivieren einer verwaisten
+     Ressource nach SPEC-675 Nr. 2 b), das die Freigabe verlangt, und ein Auftrag mit einer erweiternden Operation nach
+     SPEC-676 Nr. 1 e) (5); für fehlende Operation, Fähigkeit oder fehlendes Eigentum gelten auch bei `DELETE` die Codes
+     am Anfang von e). Die aktuelle Situation und ihr Befund werden an den beurteilten Ressourcen-, Soll- und
+     Bindungsstand gebunden; eine erkannte zwischenzeitliche Änderung verlangt neuen Abgleich vor Versand. Die übrigen
+     Prüfungen bleiben je Schreibaufruf zwingend. Jede nach SPEC-676 Nr. 3 fachlich autorisierte Schutzmaßnahme, deren
+     Zielwirkung durch die Situationen mehrdeutig, fremd oder außerhalb-der-Verwaltung oder den unvollständigen
+     Bedarfsbeleg nach SPEC-675 Nr. 2 nicht zulässig ist, bleibt ohne Schreibwirkung und wird zusätzlich zum
+     Situationsbefund und, soweit ein Auftrag besteht (SPEC-676 Nr. 1 e) (4)), zum konkreten Auftragsausgang als
+     `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik gemeldet. Das gilt auch, wenn die Situationssperre bereits
+     vor diesem Versuch bestand und die fachliche Soll-/Schutzfreigabe noch gilt. Die Sicherheitsmeldung ersetzt keinen
+     konkreten maßgeblichen Fehler- oder IAM-Ursachencode. Die fachlich und technisch zulässige Schutzwirkung ohne diese
+     Sperren läuft nach SPEC-676 Nr. 3 und Nr. 2 f) weiter. Ein Befund, der nur eine erlaubende Operation betrifft, hält
+     einen an sich zulässigen Entzug nicht unter Umgehung des geltenden Restore-Vertrags zurück.
    - f) Restore-Sperre: ohne Umsetzung von `RestoreHold` (SPEC-674 Nr. 3 d)) nach SPEC-680 Nr. 2. Mit Umsetzung liest
      der Worker `RestoreHold.state` in der Transaktion dieser Prüfung. Ist er nicht `NONE` und `split(order).permitting`
      nicht leer, sendet der Versuch zuerst allein `restricting`, für diese Operationen nach a) bis e) und g) geprüft,
@@ -32691,6 +33066,15 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      Ende der letzten Frist. Zeigt ein Lesen das Entzogene wieder, sendet er den Entzug erneut. Dass das Ziel nichts
      zeigt, etwa nach einer Anlage mit unbekanntem Ausgang, genügt vorher ebenso wenig. Dieses erneute Lesen zählt weder
      als Versuch noch als lesende Wiederholung; ein gescheitertes Lesen und ein erneuter Schreibaufruf zählen wie sonst.
+     Dasselbe gilt für einen einschränkenden Auftrag, solange seine Bindung nach einem Restore wartet (SPEC-675 Nr. 3
+     b)), auch ohne offenen Aufruf: Er ist erst `VERIFIED`, wenn beides geendet hat und ein Lesen danach ihn bestätigt.
+     Hat er nichts gesendet und zeigt das Lesen nichts zu Entziehendes, geht er statt nach `RECONCILING` ohne
+     verbrauchten Versuch mit `CAPABILITY_MISSING` nach `RETRYABLE` und liest nach der Höchstwartezeit nach SPEC-166
+     erneut, nie nach `QUARANTINED`; `ABSENT` ergibt für ihn währenddessen keine Situation nach SPEC-675 Nr. 6. Audit
+     und Meldung mit `CAPABILITY_MISSING` entstehen je Auftrag einmal, auch wenn er schon gesendet hat, für eine
+     Schutzmaßnahme auch `PROTECTIVE_MEASURE_BLOCKED`. Endet das Warten durch eine Freigabe, setzt dieselbe Transaktion
+     die deshalb wartenden Aufträge auf sofort fällig; ein nachgelieferter Nachweis wirkt spätestens nach der
+     Höchstwartezeit.
    - g) **Ende:** Ein geklärter Aufruf verlässt `calls`, und `outcomeUnknown` seines Auftrags wird falsch. Ist kein
      Auftrag offen, stellt das spätestens der Vorab-Abgleich des nächsten fest. Ein Auftrag darf enden, bevor sein
      Aufruf geklärt ist; der Aufruf bleibt in `calls`. Wird `lateEffectBound` nachgetragen oder geändert, gilt für jeden
@@ -32722,28 +33106,39 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    `QUARANTINED`; eine neue Freigabe oder manuelle Entscheidung allein hebt die Sperre nicht auf. Solange die Ressource
    gesperrt ist, bleibt ein einschränkender Auftrag ohne den Beleg nach e) ohne Schreibaufruf; die Sicherheitsmeldung
    nach SPEC-676 Nr. 3 gilt.
+
+   Ist bei einer Fachdomäne außer `iam` ein Aufruf ungeklärt und kein Auftrag der Ressource offen, der das Ziel lesen
+   darf, liest der Arbeitslauf der Aufträge es dafür, höchstens je Höchstwartezeit nach SPEC-166, unter den Prüfungen
+   der Bindung und ohne Schreibaufruf. Solange die Bindung nach einem Restore wartet (SPEC-675 Nr. 3 b)), liest er
+   nicht.
+
 4. **Verifikation und Teilwirkung:** Erfolg ist allein `VERIFIED` nach Lesen; eine Schreibbestätigung genügt nicht. Für
    `iam` ist es das Lesen des vollständigen freigegebenen Sollzustands. Bei jeder anderen Fachdomäne liest der Auftrag
    den ganzen verwalteten Umfang und ist `VERIFIED`, wenn dieses Lesen seinen Teil bestätigt: Alles zu Entfernende, das
    er trägt, fehlt, und alles Hinzuzufügende, das er trägt, ist da. Die Regel zu einem Entzug, dessen Inhalt nach einem
    Wechsel des Zugangs unsichtbar ist, gilt weiter. Eine Abweichung nach Nr. 7 c) hindert das nicht; sie wird vorgelegt.
-   Der **Sollzustand** ist erst erreicht, wenn ein Lesen ihn vollständig und ohne Abweichung zeigt und nichts offen ist;
-   allein dann ist `ResourceView.inSync` wahr. Die Verifikation berücksichtigt die aktuell nach SPEC-675 Nr. 6
-   klassifizierten Bestands-, Eigentums- und Bedarfsfakten sowie alle offenen unbekannten Ausgänge. Das Erreichen des
-   erwarteten Zustands beweist für sich keinen früheren konkreten Auftrag. Die erfolgreiche Erstübernahme wird
-   vollständig verifiziert und der Bestand anschließend neu klassifiziert. Gelingt eine von mehreren Operationen und
-   scheitert eine weitere dauerhaft, erfasst der Auftrag je Operation `APPLIED`, `FAILED` oder `UNKNOWN` (`partial`),
-   geht nach `QUARANTINED` und meldet keinen Erfolg; eine Kompensation führt die Bibliothek nicht aus. Fehlt bei einer
-   Fachdomäne außer `iam` ein Mitglied oder Feldwert, den ein Entzug entfernt, beim Lesen, obwohl der letzte bestätigte
-   Stand oder ein seither gesendeter Aufruf ihn führte, und stammt dieser Stand oder Aufruf aus einem anderen Zugang als
-   dem aktuellen (SPEC-357 Nr. 3), gilt der Entzug nicht schon deshalb als erfüllt: Er wird gesendet und ist erst nach
-   `APPLIED` und erneutem Lesen `VERIFIED`. Das gilt für jeden Versuch, bis der Aufruf unter dem aktuellen Zugang
-   `APPLIED` ist. Weist das Ziel ihn ab, geht der Auftrag nach `QUARANTINED` und wird gemeldet.
+   Der **Sollzustand** ist erst erreicht, wenn ein Lesen ihn vollständig und ohne Abweichung zeigt und die Ressource
+   nicht offen ist (SPEC-675 Nr. 7); allein dann ist `ResourceView.inSync` wahr. Die Verifikation berücksichtigt die
+   aktuell nach SPEC-675 Nr. 6 klassifizierten Bestands-, Eigentums- und Bedarfsfakten sowie alle offenen unbekannten
+   Ausgänge. Das Erreichen des erwarteten Zustands beweist für sich keinen früheren konkreten Auftrag. Die erfolgreiche
+   Erstübernahme wird vollständig verifiziert und der Bestand anschließend neu klassifiziert. Gelingt eine von mehreren
+   Operationen und scheitert eine weitere dauerhaft, erfasst der Auftrag je Operation `APPLIED`, `FAILED` oder `UNKNOWN`
+   (`partial`), geht nach `QUARANTINED` und meldet keinen Erfolg; eine Kompensation führt die Bibliothek nicht aus.
+   Fehlt bei einer Fachdomäne außer `iam` ein Mitglied oder Feldwert, den ein Entzug entfernt, beim Lesen, obwohl der
+   letzte bestätigte Stand oder ein seither gesendeter Aufruf ihn führte, und stammt dieser Stand oder Aufruf aus einem
+   anderen Zugang als dem aktuellen (SPEC-357 Nr. 3), gilt der Entzug nicht schon deshalb als erfüllt: Er wird gesendet
+   und ist erst nach `APPLIED` und erneutem Lesen `VERIFIED`. Das gilt für jeden Versuch, bis der Aufruf unter dem
+   aktuellen Zugang `APPLIED` ist. Weist das Ziel ihn ab, geht der Auftrag nach `QUARANTINED` und wird gemeldet. Zeigt
+   das Lesen nach einem Schreibaufruf einen Teil außerhalb der Bindung, folgt der Ausgang des Auftrags weiter dieser
+   Nummer. Die Bibliothek meldet die Situation außerhalb-der-Verwaltung mit `FIELD_NOT_MANAGED`, ohne den Teil zu
+   nennen, `ResourceView.inSync` ist falsch, und es beginnt kein weiterer Schreibaufruf (Nr. 2 e)). Sie nimmt nichts
+   zurück. `inSync` ist ebenso falsch, wenn ein Bestandslauf einen solchen Teil zeigt.
 5. **Manuelle Entscheidung:** `ProvisioningOrderDecisionPort { decide(context, commandId, orderId: UUID, decision:
    RESUME | DISCARD, expectedVersion: Long): ProvisioningOrder }` mit der Berechtigung, die die Fachdomäne für die
    Ressource festlegt (`ProvisioningAuthority` mit `ORDER_DECISION`); eine abgewiesene und eine ausgeführte
-   Entscheidung werden auditiert. `RESUME` beginnt mit
-   Lesen und hebt keine Prüfung nach Nr. 2 und keine Schreibsperre ohne Nachweis nach Nr. 3 auf.
+   Entscheidung werden auditiert. `RESUME` beginnt mit Lesen und hebt keine Prüfung nach Nr. 2 und keine Schreibsperre
+   ohne Nachweis nach Nr. 3 auf. `DISCARD` an einem Auftrag einer Ressource nach SPEC-679 Nr. 4 e) gibt auf, was dieser
+   Auftrag trägt, und klärt keinen unbekannten Ausgang (dort f)).
 6. **Zurückhalten je Bindung,** außer für `iam`: Ein erweiternder Auftrag beginnt keinen Schreibaufruf, solange für
    seine Bindung ein Grund besteht; ein einschränkender und ein neutraler laufen. Gründe sind
    - `BINDING_HOLD`: `causes` enthält mindestens eine Ursache;
@@ -32764,12 +33159,28 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      Schreibaufruf mit `FOR SHARE` in der Transaktion, die den Aufruf freigibt; `holdExtensions` sperrt ihn zum
      Schreiben. Nach seiner Antwort wird deshalb kein erweiternder Aufruf mehr freigegeben; ein vorher freigegebener
      kann noch gesendet werden und wirken.
-   - c) **`HELD`:** Der Auftrag geht per Compare-and-Set nach `HELD`, der den Datensatz erneut liest. `attempts` und
-     `results` bleiben. Ein unbekannter Ausgang folgt zuerst Nr. 3.
+   - c) **`HELD`:** Der Auftrag geht per Compare-and-Set nach `HELD`, der den Datensatz erneut liest. `attempts`,
+     `readRetries` und `results` bleiben. Ein unbekannter Ausgang folgt zuerst Nr. 3.
    - d) **Ende:** Ein Auftrag in `HELD`, für den kein Grund mehr besteht, geht nach `PENDING` und läuft mit dem dann
      geltenden Sollzustand (SPEC-680 Nr. 3). Die Bibliothek prüft das nach `releaseExtensions`, `confirmEnvironment`
      und der Freigabe der Restore-Sperre und außerdem in jedem Arbeitslauf, auch nach einem Neustart.
    - e) **Neue Umsetzung:** `approveBinding` löscht `confirmedAt`; eine gesetzte Sperre bleibt.
+   - f) **Bei der Initialisierung:** In jedem `checkBindings` (SPEC-428 Nr. 1), auch ohne `RestoreNotice`, ruft die
+     Bibliothek nach der Prüfung nach SPEC-675 Nr. 3 b) für jede Bindung, die nicht `RETIRED` ist und deren Mandant kein
+     `erasureStartedAt` trägt, `causeFor` der Fachdomäne auf. Je Bindung sperrt sie in einer eigenen Transaktion nach
+     dem Rechtezähler und dem Mandantensatz (SPEC-386 Nr. 6) den Datensatz geteilt und fragt danach. Nennt die
+     Fachdomäne eine Ursache, die nicht gesetzt ist, nimmt sie die Schreibsperre und fügt die Ursache hinzu. `causeFor`
+     liest ohne Sperre. Das Hinzufügen wirkt wie `holdExtensions`, ohne Principal und ohne `ProvisioningAuthority`. Für
+     eine neu gesetzte Ursache schreibt sie einen Logeintrag der Stufe `WARN` mit `tenant_id`, Fachdomäne, `bindingId`
+     und dem Code; ist sie schon gesetzt, bleiben Zeitpunkt und `version`, und kein Ereignis entsteht. Ohne Ursache
+     schreibt sie nicht und beendet auch keine frühere. Wirft `causeFor` oder hat der Code nicht die Form nach a), setzt
+     sie nach dem Zurückrollen in einer neuen Transaktion die Ursache `INITIALIZATION_CHECK_FAILED` und schreibt einen
+     Logeintrag der Stufe `WARN` mit `tenant_id`, Fachdomäne und `bindingId`, ohne den Text der Ausnahme; die
+     Initialisierung läuft weiter. Ein `CONFLICT` ist kein solcher Fehler; die Bibliothek beginnt die Transaktion samt
+     Abfrage neu (SPEC-441 Nr. 2 e)), auch wenn `causeFor` ihn abgefangen hat. `UNAVAILABLE`, `OUTCOME_UNKNOWN` und
+     erschöpfte Wiederholungen beenden die Initialisierung nach SPEC-428 Nr. 4. Beendet wird jede dieser Ursachen allein
+     mit `releaseExtensions`. Die Fachdomäne gleicht vorher den Stand an, aus dem ihre Antwort folgt; sonst setzt die
+     nächste Initialisierung die Ursache erneut.
 7. **Stand je Inhalt,** außer für `iam`: Inhalt ist die Anwesenheit der Ressource, bei einer Klasse mit `DISABLE` auch,
    dass sie aktiv ist, jedes verwaltete Mitglied, jeder Eintrag eines Felds mit `UNION` und der Wert jedes anderen
    verwalteten Felds. Aktiv zu sein ist verlangt, solange die Ressource anwesend sein soll und weder eine Behandlung
@@ -32785,15 +33196,17 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      entfällt der Wert, ist zu entfernen, was das Ziel in diesem Feld führt. Ein Feld mit `secret` ist als Ganzes ein
      Inhalt, auch mit `UNION`: Ändert sich sein Sollwert, wird der ganze neue Sollwert geschrieben. Bei einem solchen
      Feld mit `UNION` und `grants` ist nicht unterscheidbar, ob die Änderung auch einen Eintrag entzieht. Hält eine
-     Sperre für Erweiterungen (Nr. 6, SPEC-676 Nr. 3, SPEC-680) sie zurück, meldet die Bibliothek das deshalb je
-     `desiredVersion` einmal als `PROTECTIVE_MEASURE_BLOCKED`, auch ohne Schutzmaßnahme. Entfällt der letzte Bedarf,
-     gelten bestätigte Inhalte weiter als verlangt, bis eine Behandlung nach SPEC-675 Nr. 2 b) sie ändert oder ein neuer
-     Bedarf entsteht; dann ist zu entfernen, was der neue Sollzustand nicht verlangt (SPEC-676 Nr. 1 e)). Hinzuzufügende
-     Mitglieder und Feldwerte sind zu entfernen. Anwesenheit und Aktivsein sind nicht mehr hinzuzufügen; für ihr Ende
-     gilt allein SPEC-675 Nr. 2 b). Wird die Ressource gelöscht oder nach Nr. 1 g) geleert, ist jeder Inhalt ihres
-     verwalteten Umfangs zu entfernen, auch ein nie verlangter. Der Stand bleibt über Sollversionen, verworfene und
-     gescheiterte Aufträge bestehen. Bei einer Erstübernahme (SPEC-675 Nr. 5 c)) sind auch die Inhalte zu entfernen,
-     deren Entfall die Freigabe ausweist.
+     Sperre für Erweiterungen (Nr. 6, SPEC-676 Nr. 3, SPEC-680) sie zurück oder weist Nr. 2 e) sie wegen
+     `unguardedClasses` ab, meldet die Bibliothek das deshalb je `desiredVersion` einmal als
+     `PROTECTIVE_MEASURE_BLOCKED`, auch ohne Schutzmaßnahme. Entfällt der letzte Bedarf, gelten bestätigte Inhalte
+     weiter als verlangt, bis eine Behandlung nach SPEC-675 Nr. 2 b) sie ändert oder ein neuer Bedarf entsteht; dann ist
+     zu entfernen, was der neue Sollzustand nicht verlangt (SPEC-676 Nr. 1 e)); sind bestätigte Inhalte nach SPEC-679
+     Nr. 4 e) schon entfernt, ist das jeder Inhalt des verwalteten Umfangs, den der nächste Vorab-Abgleich zeigt und der
+     neue Sollzustand nicht verlangt. Hinzuzufügende Mitglieder und Feldwerte sind zu entfernen. Anwesenheit und
+     Aktivsein sind nicht mehr hinzuzufügen; für ihr Ende gilt allein SPEC-675 Nr. 2 b). Wird die Ressource gelöscht
+     oder nach Nr. 1 g) geleert, ist jeder Inhalt ihres verwalteten Umfangs zu entfernen, auch ein nie verlangter. Der
+     Stand bleibt über Sollversionen, verworfene und gescheiterte Aufträge bestehen. Bei einer Erstübernahme (SPEC-675
+     Nr. 5 c)) sind auch die Inhalte zu entfernen, deren Entfall die Freigabe ausweist.
    - b) **Aufträge:** Eine Sollversion erhält einen Auftrag je Art, für die etwas hinzuzufügen oder zu entfernen ist.
      **Schreibziel** ist der im Vorab-Abgleich gelesene Istzustand ohne das zu Entfernende und mit dem Hinzuzufügenden.
      Operationen und ihre Art folgen aus dem Unterschied zwischen Istzustand und Schreibziel. Ein Feld mit `UNION` ohne
@@ -32821,6 +33234,55 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    - g) **Leerer Rest:** Ließe eine erweiternde Entfernung einen Inhalt mit `LAST` leer, obwohl der Sollzustand Einträge
      verlangt, wird sie nicht gesendet: Der Auftrag endet wie nach e) in `QUARANTINED` mit `DRIFT_DETECTED`, eine
      Schutzmaßnahme ist zusätzlich `PROTECTIVE_MEASURE_BLOCKED`. `RESTORE` ersetzt ihn.
+8. **Werte je Versuch,** wenn die Fachdomäne `AttemptValues` umsetzt (SPEC-674 Nr. 3 f)):
+   - a) **Ablauf:** Nach den Prüfungen der Bindung, der Aktualität und der Freigabe (Nr. 2 a) bis c)) und vor dem ersten
+     Zielaufruf ruft der Worker `prepareRestricting`. Ist `operations` leer und fehlt `withheld`, ruft er sofort
+     `prepareComplete`; ist das Ergebnis nicht `READY`, folgt kein Zielaufruf, bei `READY` der Vorab-Abgleich und das
+     Schreiben. Andernfalls liest er zuerst das Ziel, sendet aus `operations`, was dort noch zu entziehen ist oder nach
+     Nr. 4 nach einem Wechsel des Zugangs dennoch zu senden ist, und liest nach einem gesendeten Entzug erneut. Danach
+     ruft er `prepareComplete`. Bei `READY` mit `added` liest er in diesem Fall noch einmal, bevor er vergleicht und den
+     Rest schreibt. Jede Prüfung nach Nr. 2 gilt weiter je Schreibaufruf.
+   - b) **Offener Entzug:** Ein Entzug aus `operations` ist bestätigt, wenn das Lesen das Entzogene nicht mehr zeigt,
+     kein offener Aufruf ihn nach Nr. 3 f) zurücknehmen kann und Nr. 4 ihn nach einem Wechsel des Zugangs nicht noch
+     verlangt, gleich ob dieser Versuch ihn gesendet hat. Solange einer nicht bestätigt ist, unterbleibt
+     `prepareComplete`, und der Versuch folgt dem Ausgang des Entzugs: Kann ihn allein ein offener Aufruf noch
+     zurücknehmen, gilt Nr. 3 f), der Auftrag bleibt in `RECONCILING`, und kein Zähler steigt durch das erneute Lesen;
+     wartet die Bindung nach einem Restore (SPEC-675 Nr. 3 b)), gilt der Entzug nicht als bestätigt, und der Ausgang
+     folgt ebenso Nr. 3 f); sonst gilt für `iam` SPEC-137 Nr. 11 c), für jede andere Fachdomäne Nr. 3 und Nr. 4. Ein
+     Wert nach g) zählt nicht als offen. Nennt `withheld` einen Grund, schreibt der Versuch nichts außer den Entzügen
+     aus `operations`, auch bei `READY`. Bestätigt das Lesen den Auftrag bei `READY` dann nicht nach Nr. 4, endet er wie
+     bei `UNAVAILABLE` mit diesem Grund.
+   - c) **`VERIFIED`** setzt der Worker allein, wenn `prepareComplete` in derselben Übernahme `READY` geliefert hat und
+     ein Lesen den Auftrag nach Nr. 4 bestätigt. Das gilt auch in `RECONCILING` und wenn der Auftrag allein Entzüge
+     trägt.
+   - d) **Ausgang ohne `READY`,** nach bestätigten Entzügen und ohne weiteren Schreibaufruf:
+
+     | Ergebnis | Zustand | Ohne Schreibaufruf | Mit Schreibaufruf |
+     |---|---|---|---|
+     | `UNAVAILABLE` | `RETRYABLE` | `readRetries` steigt um eins | allein `attempts` ist gestiegen |
+     | `UNDECIDED` | `RETRYABLE` | kein Zähler steigt | allein `attempts` ist gestiegen |
+     | `REFUSED` | `QUARANTINED` | kein Zähler steigt | allein `attempts` ist gestiegen |
+
+     Mit und ohne Schreibaufruf meint diese Übernahme. `code` und `reasonCode` des Auftrags sind die des Ergebnisses.
+     Ist bei `UNAVAILABLE` oder `UNDECIDED` damit die letzte zulässige lesende Wiederholung oder der letzte zulässige
+     Versuch verbraucht, geht der Auftrag stattdessen nach `QUARANTINED` mit `RETRIES_EXHAUSTED` (`reasonCode` nach
+     SPEC-674 Nr. 3). Eine Übernahme, die keinen Zähler erhöht, führt nie dorthin.
+   - e) **Zurückhalten:** Dieser Buchstabe geht a) vor. Unter einem Grund nach Nr. 2 f) geht ein Auftrag mit erlaubenden
+     Operationen nach den Entzügen nach `HELD`; weist Nr. 2 e) sie wegen `unguardedClasses` ab, geht er nach den
+     Entzügen nach `QUARANTINED` mit `CAPABILITY_MISSING`. Beides geschieht ohne `prepareComplete`, und ein Wert nach g)
+     bleibt dabei im Ziel. Nennt `withheld` einen Grund, gilt stattdessen b).
+   - f) **Ende:** Der Worker ruft `release` am Ende jeder Übernahme, auch nach einem Fehler oder dem Verlust der Lease.
+     Eine Ausnahme aus `prepareRestricting` oder `prepareComplete` zählt wie `UNAVAILABLE` mit `CONNECTOR_RETRYABLE`;
+     nach einer Ausnahme aus `prepareRestricting` folgt kein Zielaufruf. Ihr Text steht in keinem Log, Fehler oder
+     Audit-Ereignis. Ein Ausfall von Tresor, Schlüsseln oder Policy ist nie eine Ausnahme, sondern ein Ergebnis nach
+     SPEC-674 Nr. 3 f).
+   - g) **Behaltener Wert:** Endet das Entfernen von Feldwerten in dieser Übernahme `REJECTED` und zeigt das Lesen
+     danach von dem, was `operations` entzieht, allein noch Werte in Feldern, für die der Auftrag einen Wert verlangt,
+     den das Ziel noch nicht trägt, und die das Entfernen ganz leeren würde, behält das Ziel diese Werte bis zum
+     Ersetzen (SPEC-239 Nr. 2 b), SPEC-137 Nr. 11 h)); abweichend von Nr. 4 endet der Auftrag daran nicht. Der Schritt
+     nach `READY` ersetzt sie vor jeder anderen erlaubenden Operation. Weist das Ziel das Ersetzen ab, ist der Entzug
+     abgewiesen, und keine weitere folgt. Nach `APPLIED` oder `RETRYABLE` und bei unbekanntem Ausgang ist ein noch
+     gezeigter Wert offen nach b).
 
 ### SPEC-678 — Connector-Vertrag der Bibliothek
 Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) d), f), h) und i).
@@ -32872,26 +33334,35 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    gleicht, wertet er allein dann als innerhalb liegend, wenn das Ziel das zeigt, und allein dann als außerhalb liegend,
    wenn es das Gegenteil zeigt; sonst ist er nicht bestimmbar. `CREATE` gilt ohne bestandenen Fall `PTC-CT-14` als nicht
    nachgewiesen (Nr. 2); jede andere Operation weist der Connector nur dann mit `WRITE_LOCKED` ab, wenn sie die Teile
-   ändert. `externalKey` unterscheidet Objekte gleichen Namens in verschiedenen Teilen. Die Bibliothek gibt eine Session
-   allein an die zu dieser Bindung freigegebene technische Umsetzung weiter. Der berechtigte lesende Abgleich einer
-   Ressource unter Schreibsperre bleibt damit auch nach einer Neufreigabe möglich. Ein Connector enthält keine fachliche
-   Entscheidung; er prüft die zielspezifischen technischen Grenzen, die Transportabsicherung (SPEC-267) und weist eine
-   nicht unterstützte Operation vor dem Schreiben ab. `members` nennt bei `CREATE` alle Mitglieder, bei `ADD_MEMBER` und
-   `REMOVE_MEMBER` allein die hinzuzufügenden bzw. zu entfernenden, sonst keine. `fields` nennt je Feld den ganzen zu
-   schreibenden Wert. Schreibt das Ziel Mitglieder nur als ganze Liste, bildet der Connector sie aus einem Lesen im
-   selben `apply` und schreibt mit nachgewiesenem `VERSION_TAG` bedingt; ein Mitglied, das dieses Lesen nicht zeigt und
-   die Operation nicht hinzufügt, schreibt er nicht. Die Klassifikation verwendet lediglich die bereits verfügbaren
-   Fakten dieser Ergebnisformen und des nach Nr. 2 nachgewiesenen Kontextes. `FOUND` zeigt einen vorhandenen Treffer,
-   aber ohne konkrete belegbare stabile Identitäts- und Eigentumsmerkmale keine bestätigte Zuordnung. `ownershipMarker`
-   trägt nur die tatsächlich im konkreten Zielvertrag belegte Aussage; `false` oder `null` allein ist kein Beweis, dass
-   keine fremden Marker vorliegen. Der `ConnectorDescriptor.ownershipMarker` benennt Unterstützung, nicht das Eigentum
-   eines konkreten Objekts. Tatsächlich verfügbare und vertraglich nachgewiesene, deklarativ ausgewertete Feldwerte
-   können die fehlenden, eigenen oder widersprechenden Merkmale und die stabile Kennung belegen. Eine offenbleibende
-   Tatsache wird gemäß SPEC-675 Nr. 6 konservativ behandelt. Eine neue Ergebnisform, Treffermenge, externe Kennung,
-   Auftragskennung oder eine zusätzliche Markerfähigkeit wird nicht vorausgesetzt. Eine nachweislich eindeutige
-   vorhandene Identitätsbindung reicht auch ohne Treffermenge. `ABSENT` ist die nachgewiesene Abwesenheit im konkret
-   gebundenen Lesekontext; fehlende Inventareinträge einer unvollständigen Inventur sind kein `ABSENT`. `UNREADABLE`
-   sowie sonstige nicht sicher bestimmbare Tatsachen führen zur Situationssperre, außer `UNREADABLE` mit
+   ändert. Nennt `session.binding.unguardedClasses` die Klasse, liest der Connector, gleich was sein Deskriptor zu
+   `partsGuarded` angibt, die betroffenen Teile in jedem `apply` unmittelbar vor dem ersten schreibenden Zielaufruf,
+   auch vor einem Entzug und einem `DELETE`. Betrifft die Ressource einen Teil außerhalb der Bindung, ist das Ergebnis
+   `REJECTED` mit `FIELD_NOT_MANAGED`; misslingt das Lesen, ist es `RETRYABLE` mit `CONNECTOR_RETRYABLE`, je ohne
+   schreibenden Zielaufruf. Für eine Operation, die ändert, welche Teile die Ressource betrifft, gilt daneben die Regel
+   oben: Nicht bestimmbare Teile sind `REJECTED` mit `WRITE_LOCKED`. `RETRYABLE` ist auch dort allein ein vorübergehend
+   gescheitertes Lesen. `externalKey` unterscheidet Objekte gleichen Namens in verschiedenen Teilen. Die Bibliothek gibt
+   eine Session allein an die zu dieser Bindung freigegebene technische Umsetzung weiter. Der berechtigte lesende
+   Abgleich einer Ressource unter Schreibsperre bleibt damit auch nach einer Neufreigabe möglich. Ein Connector enthält
+   keine fachliche Entscheidung; er prüft die zielspezifischen technischen Grenzen, die Transportabsicherung (SPEC-267)
+   und weist eine nicht unterstützte Operation vor dem Schreiben ab. `members` nennt bei `CREATE` alle Mitglieder, bei
+   `ADD_MEMBER` und `REMOVE_MEMBER` allein die hinzuzufügenden bzw. zu entfernenden, sonst keine. `fields` nennt je Feld
+   den ganzen zu schreibenden Wert. Behält das Ziel einen Wert, den die Operation entfernt, weil es ihn allein durch
+   einen anderen ersetzt, ist das Ergebnis `REJECTED` mit `CONNECTOR_PERMANENT_FAILURE`, nie `APPLIED`, auch wenn der
+   Connector ihn deshalb selbst mitsendet. Alles andere, was dieselbe Operation entfernt, ist dann dennoch gesendet.
+   Schreibt das Ziel Mitglieder nur als ganze Liste, bildet der Connector sie aus einem Lesen im selben `apply` und
+   schreibt mit nachgewiesenem `VERSION_TAG` bedingt; ein Mitglied, das dieses Lesen nicht zeigt und die Operation nicht
+   hinzufügt, schreibt er nicht. Die Klassifikation verwendet lediglich die bereits verfügbaren Fakten dieser
+   Ergebnisformen und des nach Nr. 2 nachgewiesenen Kontextes. `FOUND` zeigt einen vorhandenen Treffer, aber ohne
+   konkrete belegbare stabile Identitäts- und Eigentumsmerkmale keine bestätigte Zuordnung. `ownershipMarker` trägt nur
+   die tatsächlich im konkreten Zielvertrag belegte Aussage; `false` oder `null` allein ist kein Beweis, dass keine
+   fremden Marker vorliegen. Der `ConnectorDescriptor.ownershipMarker` benennt Unterstützung, nicht das Eigentum eines
+   konkreten Objekts. Tatsächlich verfügbare und vertraglich nachgewiesene, deklarativ ausgewertete Feldwerte können die
+   fehlenden, eigenen oder widersprechenden Merkmale und die stabile Kennung belegen. Eine offenbleibende Tatsache wird
+   gemäß SPEC-675 Nr. 6 konservativ behandelt. Eine neue Ergebnisform, Treffermenge, externe Kennung, Auftragskennung
+   oder eine zusätzliche Markerfähigkeit wird nicht vorausgesetzt. Eine nachweislich eindeutige vorhandene
+   Identitätsbindung reicht auch ohne Treffermenge. `ABSENT` ist die nachgewiesene Abwesenheit im konkret gebundenen
+   Lesekontext; fehlende Inventareinträge einer unvollständigen Inventur sind kein `ABSENT`. `UNREADABLE` sowie sonstige
+   nicht sicher bestimmbare Tatsachen führen zur Situationssperre, außer `UNREADABLE` mit
    `CONNECTOR_CONFIGURATION_INVALID` (SPEC-677 Nr. 2 a) 4.). Der Connector liefert keine fachliche Bedarfsentscheidung.
    Die Komposition bindet vor `initialize` je `(domainId, targetKind)` ausdrücklich höchstens eine Umsetzung von
    `TargetConnector` ein. Sie bedient die Bindungen dieses Paars über deren `TargetSession`. Zwei Umsetzungen desselben
@@ -32904,9 +33375,15 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
 2. **Beschreibung:** `ConnectorDescriptor { targetKind: Text, connectorId: Text, connectorVersion: Text, classes:
    List<ConnectorClass>, retrySafety: CONVERGENT_SET | IDEMPOTENCY_KEY | CONDITIONAL_WRITE | NONE, lateEffectBound:
    Duration?, readAfterWrite: STRONG | BOUNDED | NONE, inventory: COMPLETE | PARTIAL, ownershipMarker: Boolean,
-   concurrency: NONE | VERSION_TAG }` mit `ConnectorClass { class: Text, operations: Set<Operation>, fields: List<Text>
-   }`. `connectorId` ist die stabile, nicht leere Identität einer Umsetzung über ihre Versionen; `connectorVersion`
-   benennt deren vollständige SemVer-2.0-Version. Die Bibliothek vergleicht beide Angaben auf exakte Textgleichheit,
+   concurrency: NONE | VERSION_TAG }` mit `ConnectorClass { class: Text, operations: Set<Operation>, fields: List<Text>,
+   partsGuarded: Boolean }`. `partsGuarded` sagt zu, dass kein Schreibaufruf dieser Klasse wirkt, während die Ressource
+   einen Teil außerhalb von `session.binding.scope.parts` betrifft, auch wenn sich das nach dem Lesen ändert. Das gilt
+   für jede Operation der Klasse samt Anlage. Tragen kann es, dass der Teil unveränderlich in der Adresse der Ressource
+   steht oder dass das Ziel Prüfung und Schreiben in einer Transaktion ausführt. Die Zusage gilt nur, wenn `PTC-CT-14`
+   und `PTC-CT-16` bestanden sind; sonst gilt falsch. Auch ein Connector, der es nicht weiß, nennt falsch. `VERSION_TAG`
+   allein trägt sie nicht: Der Versionsstand einer Ressource muss sich nicht ändern, wenn sich ihre Teile ändern.
+   `connectorId` ist die stabile, nicht leere Identität einer Umsetzung über ihre Versionen; `connectorVersion` benennt
+   deren vollständige SemVer-2.0-Version. Die Bibliothek vergleicht beide Angaben auf exakte Textgleichheit,
    einschließlich der Build-Metadaten. Eine Garantie gilt erst, wenn die Vertragsfälle nach SPEC-682 Nr. 2 für genau
    diese Connector-Identität und -Version im Kontext von Zielprodukt, Zielproduktversion und Konfiguration bestanden
    sind. Die Komposition hält die Zuordnung der bestandenen, dokumentierten Nachweise zu diesem Kontext bereit; die
@@ -32934,7 +33411,8 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    Trace oder Metrik; die Redaction folgt SPEC-141 Nr. 1.
 
 ### SPEC-679 — Bestand, Abweichungen, Audit und Datensätze der Bibliothek
-Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) h) und f).
+Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) h) und f) und des
+Löschumfangs nach [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung).
 1. **Bestandsaufnahme:** `DomainInventoryPort` liest seitenweise; eine nicht lesbare Seite oder `complete = false`
    macht den Lauf unvollständig (`INVENTORY_INCOMPLETE`), und aus ihm folgt keine Aussage über Abwesenheit und keine
    Entfernung. Abweichungen verwalteter Ressourcen vom bestätigten Sollzustand meldet die Bibliothek als
@@ -32991,38 +33469,105 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    `resourceId` als `id`, jeweils ohne `version`; erfasst werden Übergänge eines Auftrags, Abweisungen nach SPEC-677 Nr.
    2 und durch `ProvisioningAuthority` (SPEC-674 Nr. 3) samt abgewiesenem Lesen (SPEC-675 Nr. 5 f)), Sperren, Konflikte,
    Schutzmaßnahmen, manuelle Entscheidungen, Vorlage, Freigabe, Ablösung und Stilllegung einer Bindung, die Ablösung für
-   beide Bindungen, Freigaben der Restore-Sperre, Läufe der Bestandsaufnahme, jede vorgelegte Abweichung mit der Antwort
-   als `transition` und `DRIFT_DETECTED` als `code`, auch wenn die Vorlage scheiterte, der Befund einer fehlenden
-   Umsetzung oder eines fehlenden Nachweises bei der Initialisierung (SPEC-675 Nr. 3 b)), Setzen und Beenden der Sperre
-   nach SPEC-677 Nr. 6, eine Bestätigung, die `CONFIRMATION_DUE` beendet, und jede Abweisung dieser Operationen. `cause`
-   ist der `causeCode` einer solchen Operation. Eine Bestätigung, die nichts beendet, erfasst kein Ereignis. Die
+   beide Bindungen, Freigaben der Restore-Sperre, Erteilen, Ersetzen und Ende einer Löschfreigabe, Behalten, Läufe der
+   Bestandsaufnahme, jede vorgelegte Abweichung mit der Antwort als `transition` und `DRIFT_DETECTED` als `code`, auch
+   wenn die Vorlage scheiterte, der Befund einer fehlenden Umsetzung oder eines fehlenden Nachweises bei der
+   Initialisierung (SPEC-675 Nr. 3 b)), Setzen und Beenden der Sperre nach SPEC-677 Nr. 6, auch das Setzen bei der
+   Initialisierung mit demselben `actor` wie der Befund einer fehlenden Umsetzung, eine Bestätigung, die
+   `CONFIRMATION_DUE` beendet, und jede Abweisung dieser Operationen. `cause` ist der `causeCode` einer solchen
+   Operation oder die Ursache nach SPEC-677 Nr. 6 f). Eine Bestätigung, die nichts beendet, erfasst kein Ereignis. Die
    Meldungen der Klassifikations- und Mindestaktionsbefunde nennen die sechs Situationsnamen nach SPEC-675 Nr. 6 in der
    vorhandenen Übergangs-/Meldungsform, die intern zuordenbare Ressourcen-/Auftragsreferenz, Ursache und bestehende
    Fehlerfolgen. Die Fachdomäne erhält die geschuldete Meldung über die vorhandenen Meldungs-/Auditwege. Fachlich
    autorisierte Übernahme oder Behandlung verwaister Ressourcen, Marker-Nachzug und nicht ausführbare Schutzmaßnahmen
    sind auditierbar. Der Klassifikationsbefund enthält keine Zielwerte oder Zugangsdaten (SPEC-678 Nr. 3).
-3. **Datensätze** im Grundschema von `blf-provisioning`, Präfix `blf_prov_`, `tenant_id` an erster Stelle:
-   `blf_prov_binding`, `blf_prov_binding_part` (Teile je Fassung), `blf_prov_binding_version` (je freigegebener Stand
-   unverändert, mit `proposedBy` und `approvedBy`), `blf_prov_resource` (mit Konflikt- und Schreibsperre),
-   `blf_prov_demand`, `blf_prov_desired`, `blf_prov_ownership`, `blf_prov_order` (Speicher nach SPEC-674 Nr. 3 a)),
-   `blf_prov_restore_lock`, `blf_prov_extension_hold`, `blf_prov_inventory_run`. Die Fachdomäne `iam` nutzt für Aufträge
-   ihre Tabellen nach SPEC-451; ihre Zielbindungen stehen in `blf_prov_binding`. `blf_prov_binding` hält dauerhaft fest,
-   ob die Bindung je `ACTIVE` war, und führt das Kennzeichen nach einem Restore (SPEC-675 Nr. 3 b)) und bei einer
-   entfernten Bindung von `iam` das späteste Ende nach SPEC-674 Nr. 4 b). Der interne Ressourcen-/Bedarfsbestand führt
-   die Nachweise der aktuellen Bedarfsvollständigkeit, Klassifikation und ihrer Sperrgründe, dazu die hinzuzufügenden
-   und die zu entfernenden Inhalte nach SPEC-677 Nr. 7, von einem Feld mit `secret` ohne Wert; ein verlangter Inhalt
-   ohne solchen Eintrag ist bestätigt. Der Vollständigkeitsbeleg steht je Ressource, dazu je Mandant und Fachdomäne der
-   festgeschriebene Aufbau nach SPEC-676 Nr. 1 a) (1), ebenso der Befund des belegten Entzugs nach SPEC-676 Nr. 1 e).
-   Für `iam` entsteht dafür kein Datensatz (SPEC-676 Nr. 1 f)). Der Eigentumsbestand führt die tatsächlich belegte
-   stabile Identitätsbindung. Der Ressourcenbestand führt nach einer Ablösung den bisherigen Bezug der Ressource
-   (SPEC-675 Nr. 7 c)). Er führt außerdem die Teile, die eine Ressource berührt (SPEC-675 Nr. 5 b)). Bei einer
-   Fachdomäne außer `iam` führt er je Ressource die Zugangskennungen (SPEC-357 Nr. 3), unter denen sie vorgefunden und
-   beschrieben wurde, dazu die des letzten bestätigten Stands und des Aufrufkontexts (SPEC-675 Nr. 6, SPEC-677 Nr. 3 und
-   Nr. 4). Der Auftrag bzw. Ressourcenbestand führt die offene Übernahmeabsicht und ihren gebundenen konkreten
-   Soll-/Identitäts-/Verwaltungsbezug sowie Aufrufbelege zu unbekannten Ausgängen. Diese Aufzeichnungen gehören zum
-   bestehenden Mandanten-, Fachdomänen-, Zielbindungs- und Ressourcenbezug; sie erteilen selbst keine zusätzliche
-   Schreibberechtigung. Die bestehenden öffentlichen Sicht- und Connector-Typen ändern sich dadurch nicht. Für die
-   IAM-Migration bleiben die vorhandenen fachlichen Speicherverträge nach SPEC-674 Nr. 4 maßgeblich.
+3. **Datensätze** im Grundschema von `blf-provisioning`, Präfix `blf_prov_`, `tenant_id` an erster Stelle, außer den
+   beiden der Installation am Ende dieser Nummer: `blf_prov_binding`, `blf_prov_binding_part` (Teile je Fassung),
+   `blf_prov_binding_version` (je freigegebener Stand unverändert, mit `proposedBy` und `approvedBy`),
+   `blf_prov_resource` (mit Konflikt- und Schreibsperre), `blf_prov_demand`, `blf_prov_desired`, `blf_prov_ownership`,
+   `blf_prov_order` (Speicher nach SPEC-674 Nr. 3 a)), `blf_prov_restore_lock`, `blf_prov_extension_hold`,
+   `blf_prov_removal_release` (höchstens einer je Ressource), `blf_prov_inventory_run`. Die Fachdomäne `iam` nutzt für
+   Aufträge ihre Tabellen nach SPEC-451; ihre Zielbindungen stehen in `blf_prov_binding`. `blf_prov_binding` hält
+   dauerhaft fest, ob die Bindung je `ACTIVE` war, führt das Kennzeichen nach einem Restore mit den festgehaltenen
+   Ständen, der Angabe, ob es unbestimmt ist, und der beim letzten Restore schon vorgelegten Fassung (SPEC-675 Nr. 3
+   b)), für `iam` die `targetId` und mit `areaOrders` die Aufträge nach SPEC-675 Nr. 3 d) (1). Der interne
+   Ressourcen-/Bedarfsbestand führt die Nachweise der aktuellen Bedarfsvollständigkeit, Klassifikation und ihrer
+   Sperrgründe, dazu die hinzuzufügenden und die zu entfernenden Inhalte nach SPEC-677 Nr. 7, von einem Feld mit
+   `secret` ohne Wert; ein verlangter Inhalt ohne solchen Eintrag ist bestätigt. Der Vollständigkeitsbeleg steht je
+   Ressource, dazu je Mandant und Fachdomäne der festgeschriebene Aufbau nach SPEC-676 Nr. 1 a) (1), ebenso der Befund
+   des belegten Entzugs nach SPEC-676 Nr. 1 e) und je nach dort (5) zurückgehaltenem Inhalt jedes Quellobjekt, für das
+   das Zurückhalten noch gilt. Für `iam` entsteht dafür kein Datensatz (SPEC-676 Nr. 1 f)). Der Eigentumsbestand führt
+   die tatsächlich belegte stabile Identitätsbindung. Der Ressourcenbestand führt nach einer Ablösung den bisherigen
+   Bezug der Ressource (SPEC-675 Nr. 7 c)). Er führt außerdem die Teile, die eine Ressource berührt (SPEC-675 Nr. 5 b)).
+   Bei einer Fachdomäne außer `iam` führt er je Ressource die Zugangskennungen (SPEC-357 Nr. 3), unter denen sie
+   vorgefunden und beschrieben wurde, dazu die des letzten bestätigten Stands und des Aufrufkontexts (SPEC-675 Nr. 6,
+   SPEC-677 Nr. 3 und Nr. 4). Der Auftrag bzw. Ressourcenbestand führt die offene Übernahmeabsicht und ihren gebundenen
+   konkreten Soll-/Identitäts-/Verwaltungsbezug sowie Aufrufbelege zu unbekannten Ausgängen. Diese Aufzeichnungen
+   gehören zum bestehenden Mandanten-, Fachdomänen-, Zielbindungs- und Ressourcenbezug; sie erteilen selbst keine
+   zusätzliche Schreibberechtigung. Die bestehenden öffentlichen Sicht- und Connector-Typen ändern sich dadurch nicht.
+   Für die IAM-Migration bleiben die vorhandenen fachlichen Speicherverträge nach SPEC-674 Nr. 4 maßgeblich.
+
+   **Datensätze der Installation,** ohne `tenant_id`: `blf_installation_prov_area` mit dem Primärschlüssel `(holder,
+   binding_id, position)`: `holder` ist die `tenantId`, dazu `domain_id`, `endpoint`, Art und Name des Teils (Art
+   `target` ohne Namen für das ganze Ziel), die Klassen, `coordination_ref`, `contested`, `former` und `counts_until`,
+   dazu ein Index über `endpoint`, Art und Name. `blf_installation_prov_lock` mit `lock_key` und einer Zeile. Beide
+   verlassen die Bibliothek allein nach SPEC-675 Nr. 3 e) und SPEC-428 Nr. 1. `eraseTenant` erreicht sie nicht (SPEC-446
+   Nr. 3 i)).
+4. **Löschumfang** ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+   [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)), außer für `iam` (SPEC-125 e), SPEC-999):
+   Angaben sind Feldwerte, Mitglieder, `externalKey`, stabile Zielkennung und Versionsmerkmale des Ziels.
+   - a) **Ein Ort:** Angaben stehen in Bedarf, Sollzustand, Stand je Inhalt (SPEC-677 Nr. 7), Bezug und
+     Eigentumsnachweis der Ressource, sonst allein in den Aufträgen nach b). Der Sollzustand führt allein die aktuelle
+     `desiredVersion`, ein Bedarf allein seinen aktuellen Inhalt; ein entfallener Bedarf wird entfernt. Eine Ressource
+     ohne Bedarf behält Typ und Kennung der Quellobjekte der Bedarfe, mit denen der letzte entfiel, bis wieder einer
+     entsteht. Die Aufzeichnung der `commandId` zu `adopt` nennt in `subjects` die Quellobjekte der lebenden Bedarfe der
+     Ressource (SPEC-443 Nr. 7). Ein Inhalt, der nach SPEC-677 Nr. 7 a) entfernt ist, steht nirgends mehr.
+   - b) **Aufträge:** Die Transaktion, die einen Auftrag nach `VERIFIED` oder `DISCARDED` stellt, leert `operations`.
+     Die Transaktion, die `desiredVersion` einer Ressource erhöht, leert `operations` jedes älteren Auftrags der
+     Ressource, auch in `HELD` und `QUARANTINED`. Einer in `IN_PROGRESS` oder `RECONCILING` behält sie, bis er diesen
+     Zustand verlässt. Ist der Ausgang eines seiner Aufrufe nach SPEC-677 Nr. 3 ungeklärt, behält er in jedem Zustand,
+     auch in `DISCARDED`, was dessen Klärung braucht; die Transaktion, die den letzten klärt, leert es. `results`,
+     `code`, Versuche, Kennungen und Zeitpunkte bleiben. Was die Bibliothek über schon vorgelegte Abweichungen festhält,
+     gehört zum Auftrag und entfällt mit `operations`.
+   - c) **Löschen eines Quellobjekts:** Wird ein Objekt gelöscht, entfällt in derselben Transaktion jeder Bedarf jeder
+     Fachdomäne, dessen `source` seinen Typ und seine Kennung nennt, wie ein ausdrücklich genannter Entfall; der
+     Vollständigkeitsbeleg bleibt nach SPEC-676 Nr. 1 b). Jede betroffene Ressource wird mit neuer `desiredVersion`
+     abgeleitet; für deren Freigabeprüfung gilt SPEC-674 Nr. 3 b). `blf-provisioning` setzt dafür
+     `MutationParticipant.applied` um; das gilt auch beim Anwenden des Löschprotokolls (SPEC-125 g) (7)).
+   - d) **Verbleibende Bedarfe:** Führt die Ressource danach noch einen Bedarf, ist zu entfernen, was allein das
+     gelöschte Objekt verlangte. Diese Angaben bleiben, bis der Entzug `VERIFIED` ist, auch wenn er zurückgehalten,
+     gesperrt oder in `QUARANTINED` ist; gemeldet ist er nach den dafür geltenden Regeln.
+   - e) **Kein weiterer Bedarf:** Endet mit c) der letzte Bedarf oder wird das letzte der nach a) behaltenen
+     Quellobjekte einer Ressource ohne Bedarf gelöscht, ist jeder nicht abgeschlossene Auftrag der Ressource `DISCARDED`
+     mit `ORDER_SUPERSEDED`, einer in `IN_PROGRESS` oder `RECONCILING` mit seinem Ende. **Ausstehend** ist ein Entzug,
+     solange eines davon besteht:
+     - (1) ein zu entfernender Inhalt;
+     - (2) bei vorhandener eigener Ressource die Behandlung nach `DISABLE` oder `REMOVE` (SPEC-675 Nr. 2 b)), auch ohne
+       Löschfreigabe;
+     - (3) ein Auftrag in `IN_PROGRESS` oder `RECONCILING`;
+     - (4) ein nach SPEC-677 Nr. 3 ungeklärter Aufruf;
+     - (5) ein fehlender Vollständigkeitsbeleg, bis ein Vorgang nach SPEC-676 Nr. 1 a) ihn herstellt;
+     - (6) nach dem Anwenden des Löschprotokolls eine nicht abgeschlossene Anlage, bis ein Vorab-Abgleich zeigt, ob die
+       Ressource besteht und eigen ist.
+
+     Wurde für die Ressource nie ein Schreibaufruf gesendet und hat kein Lesen sie vorgefunden, stehen (1) und (2) nicht
+     aus, solange (6) nicht gilt. Bestätigte Inhalte und Bedarfe werden sofort entfernt; `externalKey`,
+     Eigentumsnachweis und zu entfernende Inhalte bleiben, bis nichts mehr aussteht. Für ihr Leeren und Löschen genügt
+     das Lesen des Ziels (SPEC-677 Nr. 1 g)); eine Abweichung an ihr wird nicht vorgelegt. Zu (4) liest der Arbeitslauf
+     das Ziel nach SPEC-677 Nr. 3. Steht (6) aus und ist kein Auftrag offen, der das Ziel lesen darf, liest der
+     Arbeitslauf der Aufträge es dafür, höchstens je Höchstwartezeit nach SPEC-166, unter den Prüfungen der Bindung und
+     ohne Schreibaufruf. Solange die Bindung nach einem Restore wartet (SPEC-675 Nr. 3 b)), liest er nicht. Ein solches
+     Lesen klärt einen Aufruf allein, wenn es sein Ergebnis zeigt, bei `CONDITIONAL_WRITE` auch einen anderen
+     Versionsstand als den seiner Bedingung, bei `CONVERGENT_SET` nach dem Ende seiner Frist. Sonst bleibt er ungeklärt.
+   - f) **Ende:** Mit der Transaktion, nach der nichts mehr aussteht, oft schon der des Löschens, entfallen Ressource,
+     Sollzustand, Stand, Eigentumsnachweis, Löschfreigabe und Sperren. Das Ziel ändert das nicht; ein dort verbliebenes
+     Objekt ist nicht mehr verwaltet. Verwirft eine Entscheidung nach SPEC-677 Nr. 5 einen Auftrag einer solchen
+     Ressource, ist aufgegeben, was dieser Auftrag trägt; das Übrige steht weiter aus. `KEEP` nach SPEC-675 Nr. 2 c) (5)
+     beendet die ausstehende Behandlung ebenso. Ein unbekannter Ausgang wird durch beides nicht geklärt: Bezug,
+     Schreibsperre und Aufrufkontext bleiben bis zum Nachweis nach SPEC-677 Nr. 3. Das Audit-Ereignis der Entscheidung
+     nennt die `resourceId`. Solange etwas aussteht, nennt die Lesesicht sie mit `orphaned` und ohne Bedarf, und die
+     Meldung `ORPHANED` steht. Ohne Vollständigkeitsbeleg nennt die Lesesicht sie nicht als `orphaned`; es gilt SPEC-675
+     Nr. 6 Rang 7, und die Meldung dieser Situation steht, solange der Beleg fehlt.
 
 ### SPEC-680 — Restore-Sperre je Fachdomäne
 Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) und l).
@@ -33041,8 +33586,9 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    zurückgehalten. Der Restore entzieht keinen Vollständigkeitsbeleg (SPEC-676 Nr. 1 d)), sodass der Entzug auf keinen
    Aufbau des Bedarfs wartet; gehemmt ist er allein durch einen Grund, der unabhängig vom Restore besteht, etwa eine
    Schreib- oder Versionssperre (SPEC-677 Nr. 2), eine nach der Initialisierung ausstehende Übergabe des Betreibers
-   (SPEC-357 Nr. 5) oder SPEC-676 Nr. 1 e) (3). Der Istzustand des Ziels und die wiederhergestellte Datenhaltung allein
-   heben die Sperre nicht auf.
+   (SPEC-357 Nr. 5) oder SPEC-676 Nr. 1 e) (3). Wartet die Bindung nach SPEC-675 Nr. 3 b), läuft er ebenso sofort und
+   wird erst danach `VERIFIED`. Der Istzustand des Ziels und die wiederhergestellte Datenhaltung allein heben die Sperre
+   nicht auf.
 3. **Freigabe:** `ProvisioningRestorePort { release(context, commandId, domainId: Text, restoreId: Text):
    ProvisioningRestoreLock; state(context, domainId: Text): ProvisioningRestoreLock? }` mit der Berechtigung, die die
    Fachdomäne über `ProvisioningAuthority` mit `RESTORE_RELEASE` festlegt; danach laufen die gehaltenen Aufträge, für
@@ -33063,7 +33609,10 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
 
 ### SPEC-682 — Vertragsfälle der Bibliothek
 Die Fälle liegen in `blf-testing`, laufen in `make test` mit einer Beispiel-Fachdomäne ohne IAM-Abhängigkeit und einem
-Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie dort gelten.
+Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie dort gelten. Sagt ein Fall nichts
+anderes, ist für jede Klasse mit `partField` `partsGuarded` nachgewiesen. `PRV-CT-135` bis `PRV-CT-140` laufen auch an
+PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC-542 Anm. 10 Nr. 1 c) und laufen aus
+`referenzanwendung/` hinter `make e2e-embedded`, nicht in der Integrationseinheit des Persistenzadapters.
 1. **Bibliothek** (`PRV-CT-*`), je Kriterium von
    [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung):
 
@@ -33078,7 +33627,7 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PRV-CT-07` | Boundary (Drift) | Abweichung erkannt, `DriftHandler` entscheidet |
    | `PRV-CT-08` | Boundary (Restore), Boundary (Restore ohne Einträge in der Ablage) | Erweiternder Auftrag `HELD` bis zur Freigabe; neutraler Auftrag (Feld ohne `grants`) läuft |
    | `PRV-CT-09` | Boundary (Entzug ohne Einträge in der Ablage) | Entzug mit Eigentum sofort; Entfernen ohne Eigentum `OWNERSHIP_MISSING` |
-   | `PRV-CT-10` | Boundary (Restore ohne Angabe) | Keine Sperre |
+   | `PRV-CT-10` | Boundary (Restore ohne Angabe) | Keine `ProvisioningRestoreLock`; ohne `InitializationHoldCheck` und mit leerer Antwort läuft der erweiternde Auftrag |
    | `PRV-CT-11` | Negative (Transaktion) | Rollback: kein Auftrag; Abbruch nach Commit: Absicht wiederaufgenommen |
    | `PRV-CT-12` | Negative (Konflikt) | Konfliktsperre, kein Schreibaufruf, `PROVISIONING_CONFLICT` |
    | `PRV-CT-13` | Negative (Verwaltungsgrenze), Negative (Teilverwaltung) | `OWNERSHIP_MISSING`, `OPERATION_NOT_RELEASED`, `FIELD_NOT_MANAGED`; Felder unverändert |
@@ -33109,7 +33658,7 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PRV-CT-38` | e), i) | Regulärer mehrteiliger Auftrag, dessen erster Schreibaufruf einen bestätigten Ausgang hat; anschließend wird die Bindung durch die berechtigte reguläre Bindungsoperation gesperrt und erhält ihre neue Revision. Der nächste reguläre Schreibaufruf wird mit aktueller Bindungsrevision beurteilt: `BINDING_NOT_ACTIVE`, Audit, kein weiterer Zielaufruf; die erfasste erste Teilwirkung bleibt, der Auftrag ist nicht `VERIFIED` |
    | `PRV-CT-39` | e), f) | Regulär offener Auftrag ohne unbekannten Ausgang nach gültiger Versionsneufreigabe derselben Bindung: der tatsächliche Vorab-Abgleich über die nun freigegebene Umsetzung ist beobachtet vor dem ersten Schreibaufruf, der den aktuellen Befund berücksichtigt. Nach vollständiger Verifikation ist der Auftrag `VERIFIED`, seine Bindungs- und Ressourcenreferenzen bleiben |
    | `PRV-CT-69` | e), i) | Bindungen in `PROPOSED`, `ACTIVE`, `BLOCKED` mit zwei Sperrgründen, je eine eines anderen Mandanten und einer anderen Fachdomäne: `bindings` nennt über mehrere Seiten jede eigene genau einmal, mit `state`, `blockedCode`, `version` und beiden Gründen in Rangfolge; mit `READ` sind `binding` und `bindingResources` zu beiden fremden wie zur unbekannten ohne Ergebnis. Mit der gelesenen `version` gelingt die erneute Vorlage nach einer Versionssperre |
-   | `PRV-CT-70` | e), f), i) | Ressourcen ohne Offenes, mit Schreibsperre, mit Konflikt, mit Erweiterungssperre, mit zurückgehaltener Entfernung, verwaist mit `REMOVE` ohne Freigabe, verwaist mit `RETAIN` und mit je einem Auftrag jedes Zustands: `bindingResources` nennt Sperre, Eigentum, `conflict`, `removalWithheld` und genau die nicht abgeschlossenen Aufträge, `openOnly` lässt allein die ohne Offenes und die mit `RETAIN` weg; `decide` gelingt mit der gelesenen `version`; kein Zugriff auf Ziel oder Zugangsdaten, kein Feldwert in der Sicht; ohne `READ` und für `iam` `ACCESS_DENIED`, dieselbe Antwort für vorhandene und unbekannte Kennung und auch bei `limit` 0; mit `READ` `limit` 0 und 1001 `SCHEMA_VALIDATION_FAILED`; je abgewiesenem Lesen genau ein Audit-Ereignis, bei `bindings` ohne `bindingId`, bei unbekannter `resourceId` auch ohne `domainId` |
+   | `PRV-CT-70` | e), f), i) | Ressourcen ohne Offenes, mit Schreibsperre, mit Konflikt, mit Erweiterungssperre, mit zurückgehaltener Entfernung, verwaist mit `REMOVE` ohne Freigabe, verwaist mit `RETAIN` und mit je einem Auftrag jedes Zustands: `bindingResources` nennt Sperre, Eigentum, `conflict`, `removalWithheld` und genau die nicht abgeschlossenen Aufträge, `openOnly` lässt allein die ohne Offenes und die mit `RETAIN` weg; `inSync` ist nach einem Lesen ohne Abweichung allein bei diesen beiden wahr; `decide` gelingt mit der gelesenen `version`; kein Zugriff auf Ziel oder Zugangsdaten, kein Feldwert in der Sicht; ohne `READ` und für `iam` `ACCESS_DENIED`, dieselbe Antwort für vorhandene und unbekannte Kennung und auch bei `limit` 0; mit `READ` `limit` 0 und 1001 `SCHEMA_VALIDATION_FAILED`; je abgewiesenem Lesen genau ein Audit-Ereignis, bei `bindings` ohne `bindingId`, bei unbekannter `resourceId` auch ohne `domainId` |
    | `PRV-CT-71` | e), i), l) | Initialisierung mit Versionssperre, vorher bestehender manueller Sperre, IAM-Überschneidung und IAM-Versionsbefund bei `ACTIVE`: `bindingFindings` nennt genau diese mit Zustand, Revision und Codes, eine unauffällige nicht; die zweite Initialisierung nennt die weiter gesperrten erneut, ohne neues Audit-Ereignis der Sperre; mit `RestoreNotice` steht `AUDIT_RESTORE` vor dem Ereignis der Sperre |
    | `PRV-CT-72` | e), i) | Zwei Fachdomänen mit je einer `ACTIVE`-Bindung und offenem Entzug, allein die erste ohne Umsetzung: `READY`; `bindingFindings` nennt genau die erste mit `ACTIVE` und `PORT_NOT_CONFIGURED`; der Entzug der zweiten ist `VERIFIED`. Auftrag der ersten: kein Zugriff auf Ziel oder Zugangsdaten, `RETRYABLE` mit `PORT_NOT_CONFIGURED`, `attempts` unverändert, nächster Versuch nach der Höchstwartezeit. Je angehaltener Bindung genau ein Audit-Ereignis und ein `WARN`-Eintrag mit `tenant_id`, Fachdomäne und `bindingId`, für die zweite Fachdomäne keiner. Mit einer Schutzmaßnahme und gestellter Uhr über drei Runden: genau ein `PROTECTIVE_MEASURE_BLOCKED` und eine Abweisung im Audit. Dieselbe Lage für `iam`: Die Initialisierung scheitert mit `PORT_NOT_CONFIGURED` |
    | `PRV-CT-73` | e), i), j) | Fortsetzung von `PRV-CT-72`, je eigener Lauf: gleiche Identität und Version wieder gebunden, die Bindung hat dieselbe `version`, der Entzug läuft ohne Freigabe; andere Version, Versionssperre nach `PRV-CT-28`; daneben manuelle Sperre bzw. `BINDING_OVERLAP`, Auftragscode `BINDING_NOT_ACTIVE`, `blockedCode` unverändert, der Bericht nennt beide Gründe; Schreibsperre aus einem unbekannten Ausgang besteht nach der Rückkehr fort; zwei Instanzen, eine ohne Umsetzung übernimmt den Auftrag zuerst: Die andere führt ihn nach gestellter Uhr aus |
@@ -33130,7 +33679,7 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PRV-CT-89` | j) | Klasse mit `absenceGrants` und Feld `rules` (`UNION`, `grants`, `NEVER`), Klasse mit `absenceGrants = false`; Restore mit Angabe, je ein offener Löschauftrag mit Eigentum und Löschfreigabe. Die Einträge der ersten sind sofort entfernt und verifiziert, ihr `DELETE` ist `HELD` ohne Versuchsverbrauch und läuft nach der Freigabe; die zweite ist sofort gelöscht. Ohne Eigentum `OWNERSHIP_MISSING`, ohne Löschfreigabe `REMOVAL_NOT_AUTHORIZED`, nie `HELD`, nichts geleert. Leeren `REJECTED`: `QUARANTINED`, kein `DELETE`. Ohne Restore: Leeren vor Löschen. `DISABLE` ebenso. Ersatz: Neue Ressource `HELD`, Bedarf der alten entfallen, keine Löschfreigabe: die alte bleibt mit allen Einträgen; nach `VERIFIED` der neuen und der Freigabe geleert und gelöscht |
    | `PRV-CT-90` | e), f) | Je mit Journal des Fake-Connectors: Feld mit `LAST`, `{a}` nach `{b}`: genau ein Aufruf mit `{b}`; `{a, c}` nach `{b, c}`: erst `{c}`, dann `{b, c}`. Feld mit `ALWAYS`, `{a}` nach `{b}`: erst `{a, b}`, dann `{b}`. Mitglieder mit `LAST`, a durch b ersetzt: `ADD_MEMBER` vor `REMOVE_MEMBER`; `ADD_MEMBER` `REJECTED`: kein `REMOVE_MEMBER`, Teilwirkung erfasst, keine Kompensation. Neutraler Auftrag nicht `VERIFIED`, auch `DISCARDED`: keine erweiternde Entfernung. Unter der Restore-Sperre `{a, b}` nach `{c}` und nach leer: sofort ein Aufruf mit einem der beiden, der Rest `HELD`; ebenso bei Mitgliedern mit `LAST` |
    | `PRV-CT-92` | h), j) | Abweichung unter Restore-Sperre mit `RESTORE`: zusätzlicher Eintrag eines Felds mit `grants` wird sofort entfernt, ein fehlender bleibt `HELD`; Feld mit `narrowToWide` `[DENY, ALLOW]`, Ist `ALLOW`, Soll `DENY`: läuft sofort, umgekehrt `HELD`, Wert außerhalb der Liste `HELD`. Ein Auftrag wird einschränkend abgeleitet, vor dem Lesen ändert der Test den Istzustand so, dass die Operation erweitert: nicht gesendet, ein erweiternder Auftrag entsteht |
-   | `PRV-CT-93` | c), e), i) | Ohne Vollständigkeitsbeleg entsteht keine erweiternde Entfernung; fällt er zwischen Ableitung und Schreibaufruf weg, `REMOVAL_NOT_AUTHORIZED`. Schutzmaßnahme `ABSENT` neben einem Bedarf mit `PRESENT`: geleert, kein `DELETE`; ohne leerbaren Inhalt `PROTECTIVE_MEASURE_BLOCKED`; nach Entfall des Bedarfs läuft das `DELETE`. Schutzmaßnahme gegen das einzige Mitglied bei `LAST`, je unter Restore-Sperre, Erweiterungssperre und der Sperre der Bindung (SPEC-677 Nr. 6): Mitglied bleibt, einmal `PROTECTIVE_MEASURE_BLOCKED`; nach dem Ende der Sperre entfernt. `absenceGrants` ohne `presenceGrants`, Feld mit `grants` und `NEVER`, `UPDATE` nicht freigegeben: `SCHEMA_VALIDATION_FAILED`; übernommene Ressource mit nicht verwaltetem Feld: Das Löschen läuft. Vorlage einer Klasse mit `presenceGrants` und `absenceGrants` ohne Weg zum Leeren, mit doppeltem Wert in `narrowToWide` oder mit `narrowToWide` an `UNION`: `SCHEMA_VALIDATION_FAILED`. Für `iam` bleiben Einstufung und Reihenfolge aller bestehenden Fälle. Mitglieder mit `LAST`, Ist `{a, b}`, Soll leer, Schutzmaßnahme gegen a, unter der Restore-Sperre: a wird sofort entfernt, b bleibt |
+   | `PRV-CT-93` | c), e), i) | Ohne Vollständigkeitsbeleg entsteht keine erweiternde Entfernung; fällt er zwischen Ableitung und Schreibaufruf weg, `REMOVAL_NOT_AUTHORIZED`. Schutzmaßnahme `ABSENT` neben einem Bedarf mit `PRESENT`: geleert, kein `DELETE`; ohne leerbaren Inhalt `PROTECTIVE_MEASURE_BLOCKED`; mit Löschfreigabe, die beide nennt, läuft nach Entfall des Bedarfs das `DELETE`. Schutzmaßnahme gegen das einzige Mitglied bei `LAST`, je unter Restore-Sperre, Erweiterungssperre und der Sperre der Bindung (SPEC-677 Nr. 6): Mitglied bleibt, einmal `PROTECTIVE_MEASURE_BLOCKED`; nach dem Ende der Sperre entfernt. `absenceGrants` ohne `presenceGrants`, Feld mit `grants` und `NEVER`, `UPDATE` nicht freigegeben: `SCHEMA_VALIDATION_FAILED`; übernommene Ressource mit nicht verwaltetem Feld: Das Löschen läuft. Vorlage einer Klasse mit `presenceGrants` und `absenceGrants` ohne Weg zum Leeren, mit doppeltem Wert in `narrowToWide` oder mit `narrowToWide` an `UNION`: `SCHEMA_VALIDATION_FAILED`. Für `iam` bleiben Einstufung und Reihenfolge aller bestehenden Fälle. Mitglieder mit `LAST`, Ist `{a, b}`, Soll leer, Schutzmaßnahme gegen a, unter der Restore-Sperre: a wird sofort entfernt, b bleibt |
    | `PRV-CT-94` | e), f) | `holdExtensions` mit `ENV_CHANGED`: Bindung `ACTIVE`, gleiche `version`; `ADD_MEMBER` ist `HELD` ohne Schreibaufruf und mit unveränderten `attempts`; `REMOVE_MEMBER` und ein neutraler Auftrag werden `VERIFIED`; eine zweite Bindung arbeitet ganz. Sperre zwischen zwei Aufrufen: zweiter nicht begonnen, `results` erhalten. Unbekannter Ausgang vor der Sperre: Schreibsperre bleibt, erst nach der Klärung `HELD`. Neue Sollversion mit Entzug: läuft, der alte Auftrag `DISCARDED`. Fachdomäne mit `RestoreHold` und gemischtem Auftrag: Entzüge gesendet, dann `HELD`. Lesesicht: `holds` `BINDING_HOLD`, `causes` nennt `ENV_CHANGED`; `code` des Auftrags leer. `holdExtensions`, während die Transaktion, die einen Aufruf freigibt, noch offen ist: Es antwortet erst nach deren Ende, und danach wird kein erweiternder Aufruf freigegeben |
    | `PRV-CT-95` | e), i) | Ende der Sperre: Auftrag läuft mit dem inzwischen geänderten Soll. Ende, während der Worker nach `HELD` übergeht: `PENDING`. Prozessabbruch nach dem Ende: Nach dem Neustart läuft er. Restore-Sperre und gesetzte Sperre, je in beiden Reihenfolgen beendet: `HELD` bis zum letzten Ende. Zweites `holdExtensions` mit anderem Code, danach `releaseExtensions` mit altem Stand: `OBJECT_VERSION_CONFLICT`, Sperre bleibt. `INCIDENT` und `MAINTENANCE` gesetzt, `MAINTENANCE` mit aktuellem Stand beendet: `HELD` bis zum Ende von `INCIDENT`. Eine Identität allein mit `ENVIRONMENT_CONFIRM` bestätigt; ihr `releaseExtensions` ist `ACCESS_DENIED`, auditiert. Ohne Berechtigung und für `iam` `ACCESS_DENIED`, auditiert. Setzen und Beenden nach jedem gescheiterten Versuch: nach `PROVISIONING_MAX_ATTEMPTS` `QUARANTINED`. Audit nennt Person und `cause`, keine Werte. Jede der drei Operationen zu einer unbekannten Bindung und zu einer eines anderen Mandanten: `ACCESS_DENIED`, auditiert, der Datensatz des anderen unverändert. `causeCode` leer, mit Kleinbuchstaben und mit 65 Zeichen: `SCHEMA_VALIDATION_FAILED` |
    | `PRV-CT-96` | e), j) | `confirmationMaxAge` 10 Minuten, gestellte Uhr: ohne Bestätigung `HELD` mit `CONFIRMATION_DUE`, Entzug läuft; nach `confirmEnvironment` läuft der Auftrag; nach 10 Minuten ohne neue wieder `HELD`. Neustart einer von zwei Instanzen: die andere führt Erweiterungen ohne neue Bestätigung aus. Beide stehen 11 Minuten: `HELD`. `observedAt` vor 9 Minuten: gilt noch eine Minute; älter als der gespeicherte Wert: ohne Wirkung; 60 s nach `now`: gilt als `now`; 61 s: `SCHEMA_VALIDATION_FAILED`. Bestätigung bei gesetzter Sperre: `HELD`. Reine Erneuerung: kein Audit-Ereignis. Vorlage mit `confirmationMaxAge` null Sekunden: `SCHEMA_VALIDATION_FAILED` |
@@ -33142,7 +33691,7 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PRV-CT-102` | e), j), l) | Schutzmaßnahme gegen das von Hand eingefügte x: entfernt ohne Vorlage, b bleibt weg. x entfernt und `VERIFIED`, der Test fügt x erneut ein, Bestandsaufnahme: x ohne Vorlage entfernt; nach dem Ende der Schutzmaßnahme: Abweichung. Entzug der Schutzmaßnahme `VERIFIED`, sie lebt weiter, sonst keine Abweichung: `inSync` wahr, und eine Ablösung mit geänderter Klasse gelingt. `onLastDemand = DISABLE` und eine Schutzmaßnahme mit `DISABLE`: je genau ein `DISABLE`, `VERIFIED`; von Hand wieder aktiviert nach dem letzten Bedarf: Abweichung mit `activeDiffers` und ohne `presenceDiffers`; Ressource gelöscht: umgekehrt. Feld mit `UNION`, `secret` und `grants` unter der Sperre der Bindung, ein Eintrag entfällt: `HELD`, genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED` ohne Wert, nach dem Ende geschrieben. Bestätigtes Mitglied entfällt nach einem Wechsel des Zugangs und ist unsichtbar: ein Aufruf, erst danach `VERIFIED`. `RETAIN`, letzter Bedarf entfällt, alles bestätigt: kein Aufruf, `retireBinding` gelingt. `RETAIN`, letzter Bedarf entfällt, a und b bestätigt, danach neuer Bedarf allein mit b, mit Vollständigkeitsbeleg: a entfernt ohne Vorlage. Anlage dauerhaft gescheitert und verworfen, letzter Bedarf entfällt bei `RETAIN`: kein Löschauftrag, `retireBinding` gelingt. Ablösung mit umbenanntem Feld, ein bestätigter Eintrag fehlt im Ziel: Abweichung, kein Aufruf. Entzug mit `DISCARD` verworfen: `retireBinding` `BINDING_IN_USE`. Löschen einer Klasse mit `absenceGrants`, x von Hand eingefügt: x beim Leeren entfernt. Unter der Erweiterungssperre und `RESTORE`: x entfernt, b erst danach. Restore mit Angabe, Sicherung führt a als bestätigt, im Ziel fehlt es: kein Aufruf für a; nach `RESTORE` `HELD` bis zur Freigabe; ein Entzug läuft sofort. `iam` mit `REPORT_ONLY` und neuem Auftrag: Differenz zum ganzen Soll wie bisher |
    | `PRV-CT-103` | g), i) | Genehmigung, Bedarf und Audit in einem Commit; Fehler nach `audit` und `record`: nichts davon. Zwei gleichzeitige Transaktionen über dieselben zwei Ressourcen in umgekehrter Eingabereihenfolge: beide Ergebnisse vollständig. Erstübernahme einer einzelnen Ressource durch eine externe Fachdomäne: Auftrag und Bezug zur Freigabe in einem Commit; Abbruch davor: keines von beiden |
    | `PRV-CT-104` | j) | Offene Genehmigung, danach Restore mit Angabe: nicht verwendbar, nach erneuter Erteilung verwendbar. Zweiter Restore auf eine Sicherung, die den ersten enthält, mit früherem `restoredAt`: wieder nicht verwendbar. Mandant beim Restore gesperrt, danach aufgehoben: nicht verwendbar. Abbruch nach dem Schreiben der Restore-Zeile, vor dem Commit des Prüfpunkts: keine Zeile; die Wiederholung ergibt genau eine, mit der `sequence` des Prüfpunkts |
-   | `PRV-CT-105` | e), f), i), j) | **Nachweise:** Zwei Bindungen einer Umsetzung mit verschiedenen Werten: jede Session trägt den ihren, Garantien je Wert. Wert mit falscher Form: `SCHEMA_VALIDATION_FAILED`. Wert ohne Nachweis und Paar ohne `PTC-CT-08`, auch von leer zu einem Wert: `CAPABILITY_MISSING`, die geltende Fassung läuft weiter und führt einen Entzug aus. **Neue Fassung mit anderem Wert:** Bis zur Freigabe laufen Entzug und Erweiterung mit dem alten, danach trägt jede Session den neuen; `bindingId`, `accessId` und Eigentum bleiben. Freigabe während eines gesendeten Aufrufs gelingt, der nächste Aufruf trägt den neuen Wert. `ABSENT` nach der Freigabe erfüllt keinen Entzug und legt nichts an, bis ein `FOUND` vorliegt; ebenso für eine Anlage, die bei der Freigabe gesendet und nicht beantwortet war. Antwortet das Ziel auf die bei der Freigabe offene Anlage mit `RETRYABLE`, legt der nächste Versuch das Objekt an. Nach der Freigabe legen ein neuer Bedarf und eine vorher nie gesendete Anlage ihr Objekt an. **Instanzen:** Zwei, eine ohne Nachweis für den neuen Wert: Übernimmt sie den Entzug zuerst, geht er nach `RETRYABLE`, und die andere führt ihn aus. Dasselbe, wenn der Connector einer Instanz `CONNECTOR_CONFIGURATION_INVALID` meldet, bei `read` und bei `apply`: `attempts` gleich, keine Sperre der Ressource. `findings` und Bericht der Instanz ohne Nachweis nennen `CAPABILITY_MISSING`. Der zweite Aufruf eines Versuchs meldet den Code, der erste endete `UNKNOWN`: Schreibsperre und Aufrufkontext bleiben. **Grenze:** Deskriptor 10 s, Nachweis 60 s: gesperrt bis 60 s nach Ende des Aufrufs, auch wenn inzwischen ein Wert mit 10 s freigegeben ist. **Wechsel:** Version des Connectors und Wert zugleich geändert: erneute Vorlage der gesperrten Bindung gelingt. Rückwechsel als neue Fassung. Restore mit Angabe auf den früheren Wert, alle Nachweise unverändert vorhanden; unter dem späteren entstand ein Objekt mit eigenen Merkmalen, das der frühere nicht findet: Ein Entzug wartet mit `CAPABILITY_MISSING`, keine Anlage, kein Bestandslauf, `findings` und Initialisierungsbericht nennen denselben Code; nach Freigabe des späteren wird er `VERIFIED`. Derselbe Lauf mit drei Werten: Nach Freigabe des mittleren wartet er weiter. Umkehrung belegt: Er läuft sofort, die Session trägt den früheren Wert; ebenso nach einem Rückwechsel vor der Sicherung. Geltender Wert erneut freigegeben: Er läuft. **`iam`:** Zwei Ziele derselben Art mit verschiedenen `settings`, der Nachweis einer Garantie umfasst allein die des ersten: Am zweiten zählt sie als `NONE`. Ein drittes mit anderem Host und Einstellungen, die der Nachweis umfasst: Die Garantie gilt ohne eigenen Nachweis |
+   | `PRV-CT-105` | e), f), i), j) | **Nachweise:** Zwei Bindungen einer Umsetzung mit verschiedenen Werten: jede Session trägt den ihren, Garantien je Wert. Wert mit falscher Form: `SCHEMA_VALIDATION_FAILED`. Wert ohne Nachweis und Paar ohne `PTC-CT-08`, auch von leer zu einem Wert: `CAPABILITY_MISSING`, die geltende Fassung läuft weiter und führt einen Entzug aus. **Neue Fassung mit anderem Wert:** Bis zur Freigabe laufen Entzug und Erweiterung mit dem alten, danach trägt jede Session den neuen; `bindingId`, `accessId` und Eigentum bleiben. Freigabe während eines gesendeten Aufrufs gelingt, der nächste Aufruf trägt den neuen Wert. `ABSENT` nach der Freigabe erfüllt keinen Entzug und legt nichts an, bis ein `FOUND` vorliegt; ebenso für eine Anlage, die bei der Freigabe gesendet und nicht beantwortet war. Antwortet das Ziel auf die bei der Freigabe offene Anlage mit `RETRYABLE`, legt der nächste Versuch das Objekt an. Nach der Freigabe legen ein neuer Bedarf und eine vorher nie gesendete Anlage ihr Objekt an. **Instanzen:** Zwei, eine ohne Nachweis für den neuen Wert: Übernimmt sie den Entzug zuerst, geht er nach `RETRYABLE`, und die andere führt ihn aus. Dasselbe, wenn der Connector einer Instanz `CONNECTOR_CONFIGURATION_INVALID` meldet, bei `read` und bei `apply`: `attempts` gleich, keine Sperre der Ressource. `findings` und Bericht der Instanz ohne Nachweis nennen `CAPABILITY_MISSING`. Der zweite Aufruf eines Versuchs meldet den Code, der erste endete `UNKNOWN`: Schreibsperre und Aufrufkontext bleiben. **Grenze:** Deskriptor 10 s, Nachweis 60 s: gesperrt bis 60 s nach Ende des Aufrufs, auch wenn inzwischen ein Wert mit 10 s freigegeben ist. **Wechsel:** Version des Connectors und Wert zugleich geändert: erneute Vorlage der gesperrten Bindung gelingt. Rückwechsel als neue Fassung. Restore mit Angabe auf den früheren Wert, alle Nachweise unverändert vorhanden; unter dem späteren entstand ein Objekt mit eigenen Merkmalen, das der frühere nicht findet: Ein Entzug wartet mit `CAPABILITY_MISSING`, keine Anlage, kein Bestandslauf, `findings` und Initialisierungsbericht nennen denselben Code; nach Freigabe des späteren wird er `VERIFIED`. Derselbe Lauf mit drei Werten: Nach Freigabe des mittleren wartet er weiter. D1 ist der wiederhergestellte Stand, D2 der spätere, D1 → D2 ist belegt; „wartet“ heißt: nichts gesendet, nicht `VERIFIED`, weil der geltende Stand das Objekt nicht zeigt. (a) Freigabe von D3, nach dem Restore allein gegen D1 belegt, als neue Fassung und als erneute Vorlage einer gesperrten Bindung: Der Entzug wartet; wird D2 → D3 nachgeliefert, läuft er ohne neue Freigabe. (b) D2 → D4 ist beim Restore belegt, D1 → D4 nicht, das Objekt entstand unter D1 nach der Sicherung, und D4 findet es nicht: Die Freigabe von D4 gelingt, der Entzug wartet. Eigener Lauf ohne D4: D2 ist freigegeben und läuft, die Restore-Sperre ist freigegeben, danach kommt D2 → D5 hinzu, und die Initialisierung läuft mit derselben Angabe erneut: D2 läuft weiter, die Freigabe von D5 ist `CAPABILITY_MISSING`. (c) Aus (a) mit wartendem D3 zurück auf D1 und in eigenem Lauf auf D2, ohne Nachweis von D3 aus: Die Freigabe gelingt; mit D1 wartet er, mit D2 läuft er. (d) Ablösung nach dem Restore, mit D1 und in eigenem Lauf mit D3: Er wartet; nach der Bestätigung an der Nachfolgerin läuft er. (e) Neue Fassung mit D1 und einem weiteren Teil: Er wartet; nach unveränderter erneuter Vorlage und Freigabe liest er und ist `VERIFIED`. (f) Sicherung mit Kennzeichen: Es gilt D3, festgehalten sind D1 und D2; D1 → D3 ist belegt, D2 → D3 nicht. Danach D6 freigegeben, D3 → D6 auch umgekehrt belegt. Zweiter Restore: Der Entzug wartet, allein wegen D2. Eine zur Bestätigung schon vor diesem Restore vorgelegte Fassung mit D3 wird freigegeben: Er wartet weiter. Mit D2 → D3 läuft er. Eigener Lauf: Nach derselben Sicherung ist D2 und danach D5 freigegeben, D2 → D5 belegt, unter D5 entsteht das Objekt; Restore, dann D2 → D3 nachgeliefert: Er wartet wegen D5. Derselbe Lauf, D2 → D5 fehlt beim Restore: Der Logeintrag nennt D5 nicht; mit dem Nachweis und derselben Angabe vor der Freigabe der Restore-Sperre erneut initialisiert, nennt er D5, und der Entzug wartet. (g) Restore auf den Stand vor einer Ablösung, beide Umsetzungen im Nachweis, beide Werte leer, das Objekt entstand unter der neuen: Er wartet; nach der wiederholten Ablösung läuft er. Umkehrung belegt: Er läuft sofort. Neue Fassung allein mit anderer `connectorId` ohne Nachweis: `CAPABILITY_MISSING`. (h) Unbestimmt, alle übrigen Nachweise vorhanden, je eigener Lauf: Ablösung mit geändertem Schlüssel bei gleicher Umsetzung und gleichem Wert nach der Sicherung; dieselbe Ablösung erst nach dem Restore, der Entzug danach; nie freigegebene Bindung, deren alte Vorlage nach dem Restore freigegeben wird. Er wartet, nach der Bestätigung nicht mehr; eine nach dem Restore neu vorgelegte, nie freigegebene Bindung wartet nach der Freigabe nicht. (i) Ressource mit Eigentumsnachweis und Mitgliedern a und b, D1 zeigt a, b nicht, beide zu entziehen, D2 → D1 nicht belegt: Der Entzug von a wird während des Wartens einmal gesendet, für b nichts; der Auftrag bleibt in `RECONCILING` über mehr als `PROVISIONING_MAX_READ_RETRIES` Lesungen, ein `ADD_MEMBER` wartet. Erscheint a erneut, wird es erneut entzogen. Nach der Freigabe von D2 zeigt das Lesen b: Es wird entzogen, danach `VERIFIED`. Eigener Lauf mit `DELETE`: gesendet, nicht `VERIFIED`; nach der Freigabe von D2 und `ABSENT` ist er `VERIFIED`, nicht `QUARANTINED`. Eigener Lauf, offener `ADD_MEMBER` unter D1 in der Sicherung, Frist 10 Minuten, Operation mit `PTC-CT-15`: Der Entzug wird während des Wartens gesendet; kommt der Beleg vor dem Ende der Frist, ist er erst nach der Frist `VERIFIED`, endet die Frist zuerst, erst nach dem Beleg. Umkehrung belegt: Er läuft sofort, die Session trägt den früheren Wert; ebenso nach einem Rückwechsel vor der Sicherung. Geltende Fassung unverändert erneut vorgelegt und freigegeben: Er läuft. **`iam`:** Zwei Ziele derselben Art mit verschiedenen `settings`, der Nachweis einer Garantie umfasst allein die des ersten: Am zweiten zählt sie als `NONE`. Ein drittes mit anderem Host und Einstellungen, die der Nachweis umfasst: Die Garantie gilt ohne eigenen Nachweis |
    | `PRV-CT-106` | c), i) | Leere Liste, doppelter Teil, Teil in einem anderen derselben Liste, `target` neben einem weiteren, leerer Name, zwei Teile bei einer Klasse ohne `partField`, ein Teil über der Grenze: `SCHEMA_VALIDATION_FAILED`; genau an der Grenze gelingt. Name mit `*`: wörtlich, deckt keinen anderen. Andere Eingabereihenfolge: gleiche Ablage. Freigabe gegen Bindung eines anderen Mandanten, einer anderen Fachdomäne und von `iam`: letzter Teil gleich, Alias, enthaltend, enthalten, Verhältnis ohne Aussage: `BINDING_OVERLAP` ohne Namen; getrennt nach Aussage je Art: gelingt. Art mit der Form Kleinbuchstaben, Vorlage mit `Prod`: `SCHEMA_VALIDATION_FAILED`; Aliasse neben einer Aussage je Art: `BINDING_OVERLAP`; Aussage je Art ohne Form, `Prod` gegen `prod`: `BINDING_OVERLAP`. Zwei bisher getrennte Ziele von `iam` ohne Aussage: beide `ACTIVE`. Zwei gleichzeitige Freigaben mit gemeinsamem Teil: eine gelingt |
    | `PRV-CT-107` | e), i) | Klasse mit beobachtetem Feld, Bindung mit p1 und p2. Ziel zeigt p1, p2: Schreiben gelingt, das Feld steht in keiner Operation. Der Test fügt p9 im Ziel hinzu: Erweiterung, `REMOVE_MEMBER` und `DELETE` ohne Aufruf, `QUARANTINED` mit `FIELD_NOT_MANAGED`; die beiden letzten `PROTECTIVE_MEASURE_BLOCKED`. p9 entfällt, `RESUME`: Entzug `VERIFIED`. Feld fehlt in `FOUND` oder Verhältnis unbekannt: `WRITE_LOCKED`. Leere Liste und Soll in p1: gelingt. Connector weist Anlage bzw. einschränkendes Umhängen mit `FIELD_NOT_MANAGED` und mit `WRITE_LOCKED` ab: `QUARANTINED` mit diesem Code, beim Umhängen `PROTECTIVE_MEASURE_BLOCKED`. Anlage ohne nachgewiesene Bestimmung der Teile: `CAPABILITY_MISSING`, kein Aufruf. Geschriebenes Feld von p1 nach p2: gelingt; Ist p9, Soll p1: kein Aufruf; Bedarf mit p9: `FIELD_NOT_MANAGED`, fachliche Änderung zurückgerollt |
    | `PRV-CT-108` | h) | Drei Teile, im zweiten `UNREADABLE`: Lauf `INCOMPLETE`, keine Ressource abwesend oder verwaist, auch nicht im ersten; keine Entfernung. Danach lesbar: `COMPLETE` |
@@ -33152,9 +33701,26 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PRV-CT-112` | Boundary (Upgrade `iam`), Negative (überlappende Bindungen) | `ACTIVE`-Bindung einer anderen Fachdomäne, danach erste Initialisierung mit `iam`, deren Ziel im selben Bereich liegt, je mit offenem Entzug: Bindung von `iam` `BLOCKED` mit `BINDING_OVERLAP`, Entzug offen mit `BINDING_NOT_ACTIVE`, kein Schreibaufruf, eine Meldung `PROTECTIVE_MEASURE_BLOCKED`; Bindung der anderen `ACTIVE` mit gleicher `version`, ihr Entzug `VERIFIED`; der Bericht nennt die andere in `overlaps`. Nach Stilllegen der anderen und unveränderter Übergabe: `ACTIVE`, Entzug `VERIFIED`, kein `OPERATOR_BINDING_CHANGE`. Eigener Lauf: Eine nur vorgelegte Bindung im selben Bereich sperrt die von `iam` nicht; ihre Freigabe danach ist `BINDING_OVERLAP`. Je eigener Lauf: Die Bindung der anderen war `ACTIVE` und ist bei der ersten Initialisierung mit `iam` manuell gesperrt bzw. nach einer Versionssperre erneut vorgelegt (`PROPOSED`): Die Bindung von `iam` ist `BLOCKED` mit `BINDING_OVERLAP` |
    | `PRV-CT-113` | Boundary (Upgrade `iam`), l) | Bestand der vorherigen Fassung mit je einem Auftrag in `IN_PROGRESS` ohne gesendeten Schreibaufruf, einer mit abgelaufener, einer mit laufender Lease: Der erste läuft nach dem Start, der zweite erst nach Ablauf der Lease. Je mit `outcomeUnknown` aus der vorherigen Fassung: ein offener Entzug, ein Auftrag in `QUARANTINED` und ein beim Löschen des Quellobjekts verworfener, danach je ein neuer Entzug derselben Ressource; zwei solche Aufträge einer Ressource. Jeder Entzug wird sofort gesendet und erst nach der Frist ab der Übertragung `VERIFIED`; eine neue Zuordnung wartet bis dahin. Ohne Nachweis für die vorherige Fassung: Der Entzug läuft, die Zuordnung wartet, Befund im Bericht |
    | `PRV-CT-114` | a), f), h) | Komposition ohne IAM-Module: allein die gebundene Schleife führt einen fälligen Auftrag zu `VERIFIED`; vor dem Startsignal kein Aufruf. Zwei Instanzen: ein Auftrag, ein Schreibaufruf. Auftrag in `HELD` läuft nach dem Ende des Grundes. Bestandslauf nach Abbruch der Bearbeitung: endet mit einem Bericht. Bindung nach `run` und vor der Bearbeitung gesperrt: Lauf endet `INCOMPLETE` mit `BINDING_NOT_ACTIVE`. Mit `iam`: Jede der beiden Arbeiten lässt die Aufträge der anderen unverändert |
+   | `PRV-CT-115` | b), c), e) | `REMOVE`, letzter Bedarf mit Beleg entfallen: kein Auftrag, `REMOVAL_NOT_AUTHORIZED`. `releaseRemoval` mit leerem `demands`: genau ein Löschauftrag, `VERIFIED`, `removalRelease` danach leer. Ohne Beleg: Freigabe in der Sicht, kein Auftrag; nach der Nachermittlung ohne Bedarf läuft das Löschen ohne weiteren Aufruf. Zweite Person mit anderer `commandId` bei offenem Auftrag: gleiche Antwort, ein `DELETE` im Journal. Auftrag in `QUARANTINED` mit `REMOVAL_NOT_AUTHORIZED`, Beleg besteht wieder: neuer Auftrag läuft, der alte `DISCARDED` mit `ORDER_SUPERSEDED`. `DELETE` vom Ziel `REJECTED`: erneute Freigabe ohne Schreibaufruf, danach Aufbau und Nachermittlung: ebenso keiner, erst nach `RESUME` ein weiterer. `DISCARD`, danach Aufbau: kein Auftrag; nach neuer Freigabe gelöscht. `RELEASE_WITHDRAWN`: ebenso. Schreibsperre bei einem Connector, der keinen Aufruf trotz Sperre zulässt, bzw. Bindung `BLOCKED`: Auftrag wartet, läuft nach dem Ende. Ohne `DELETE` in `released`, ohne Eigentum, `RETAIN` ohne Bedarf mit `ABSENT`: `OPERATION_NOT_RELEASED`, `OWNERSHIP_MISSING`, `OPERATION_NOT_RELEASED`, je auditiert und ohne gespeicherte Freigabe. Unbekannte und fremde `resourceId`: `ACCESS_DENIED`, auditiert, der andere Mandant unverändert. Erteilen, Ersetzen, Ende und `KEEP` stehen je einmal im Audit, mit Person bei jedem Aufruf. **`KEEP`,** je eigener Lauf: verwaist ohne Auftrag; mit Vorabfreigabe `{d1}`, danach d1 entfallen; Auftrag in `QUARANTINED` nach `REJECTED`; nach `DISCARD`: kein weiteres `DELETE`, Ziel unverändert, danach gelingt `retireBinding`; ohne `KEEP` ist es `BINDING_IN_USE`. Ebenso ohne `DELETE` in `released`: `KEEP` gelingt, danach `retireBinding`. Zusätzlich ein offener Entzug eines Mitglieds: Er wird `VERIFIED`. `KEEP` nach `UNKNOWN` des `DELETE`: kein weiterer Aufruf, `retireBinding` ist bis zur Klärung `BINDING_IN_USE`; der Arbeitslauf liest das Ziel ohne Schreibaufruf, höchstens je Höchstwartezeit, danach gelingt es. Dasselbe mit einem offenen Entzug eines Mitglieds, wenn der Connector ihn trotz Schreibsperre zulässt: Er läuft vor dem Ende der Frist. `RELEASE` nach `KEEP`, während der überholte Auftrag noch offen ist: ein neuer Löschauftrag entsteht mit dem Aufruf. Freigabe `{d1}`, `KEEP`, Quellobjekt gelöscht, `ReleaseCheck` antwortet `RELEASED`: kein `DELETE`. `RELEASE` nach `KEEP`: gelöscht. Neuer Bedarf nach `KEEP`, wieder entfallen: `REMOVAL_NOT_AUTHORIZED`. `KEEP` mit falschen `demands`, bei lebendem `ABSENT`, bei `RETAIN`: `OBJECT_VERSION_CONFLICT`, zweimal `OPERATION_NOT_RELEASED`. `ReleaseCheck`, der nach dem fachlichen Stand antwortet und die abgeleitete Version nicht kennt: gelöscht. `iam`: Konto in `DELETED` mit `allowDelete = true` gelöscht und `VERIFIED` ohne `RemovalRelease` |
+   | `PRV-CT-116` | c), e), i) | Freigabe mit `{d1}`, d1 entfällt: gelöscht ohne `REMOVAL_NOT_AUTHORIZED`. Freigabe mit `{d1}`, d2 kommt hinzu, beide entfallen: kein `DELETE`, `REMOVAL_NOT_AUTHORIZED`. d1 entfällt unter fehlendem Beleg und wird mit derselben `demandId` erneut erfasst: Freigabe beendet. Aufbau nennt d1 unverändert, danach mit geändertem Inhalt: Freigabe bleibt; mit anderem `source`: beendet. Geführtes m wechselt von `ABSENT` auf `PRESENT` ohne `protective`, bzw. ein Bedarf mit `PRESENT` von `protective` auf nicht `protective`: beendet. Leeres `demands` bei lebendem d1 und `{d1}` bei verwaister Ressource: `OBJECT_VERSION_CONFLICT`. Freigabe und Erfassung von d2 gleichzeitig, in beiden Reihenfolgen: nie ein `DELETE` nach dem Commit von d2. Freigabe `{d1}`, danach Schutzmaßnahme m mit `ABSENT`: kein `DELETE`; Freigabe `{d1, m}` ersetzt sie, `DELETE` läuft. Schutzmaßnahme m mit `ABSENT`, vorrangig, mit Beleg, neben d1, Freigabe mit `{d1, m}`, danach d2: Die Sicht nennt allein m und `RETAIN`, `DELETE` läuft; entfällt m vor dem Löschen, folgt nach dem Entfall von d1 und d2 keines |
+   | `PRV-CT-117` | c), j) | `DISABLE` ohne `absenceGrants`: letzter Bedarf entfällt, ein `DISABLE` ohne `releaseRemoval`. Vorher `KEEP`: kein `DISABLE`, die Ressource bleibt aktiv; nach `RELEASE` deaktiviert. Mit `absenceGrants`: nichts geleert oder deaktiviert, `REMOVAL_NOT_AUTHORIZED`; nach der Freigabe geleert und deaktiviert. Ablösung: verwaist mit `RETAIN`, neue Klasse `REMOVE`, und Freigabe zu `REMOVE` mit lebendem Bedarf, neue Klasse `DISABLE` mit `absenceGrants`: je kein `DELETE` und kein `DISABLE` ohne neue Freigabe; eine neue Freigabe wirkt; gleiche Behandlung in der neuen Klasse: Freigabe wirkt weiter. `KEEP` vor der Ablösung mit anderer Behandlung: weiter kein Auftrag. Entfallender Teil, den `leftParts` nennt, verwaist mit `DISABLE` und `absenceGrants` ohne Freigabe: Die Freigabe der Fassung gelingt; mit offenem Auftrag `BINDING_IN_USE` |
+   | `PRV-CT-118` | e), i), j) | Restore ohne Angabe, offen ein `ADD_MEMBER` und ein `REMOVE_MEMBER`, `causeFor` nennt `STATE_REWOUND` für B1 und nichts für B2: Nach `READY` ist `REMOVE_MEMBER` `VERIFIED`, `ADD_MEMBER` an B1 `HELD` mit `BINDING_HOLD`, ohne einen erweiternden Aufruf im Journal; B2 arbeitet ganz; B1 ist `ACTIVE` mit gleicher `version`; keine `ProvisioningRestoreLock`; ein Logeintrag `WARN` mit Mandant, Fachdomäne, B1 und `STATE_REWOUND`. Nach `releaseExtensions` läuft der Auftrag. Eine laufende Instanz, eine startende mit leerer Antwort: die laufende schreibt Erweiterungen weiter, der Datensatz ist unverändert. Eine startende mit Ursache: auch die laufende gibt danach keinen erweiternden Aufruf frei. Mit `RestoreNotice` und Ursache: `HELD`, bis beide beendet sind, in beiden Reihenfolgen. Fachdomäne `iam`: `causeFor` nie aufgerufen |
+   | `PRV-CT-119` | e), h), i) | Zwei Instanzen nennen dieselbe Ursache: ein Eintrag, ein Audit-Ereignis mit `cause` und ohne Werte, `version` um eins erhöht, ein Logeintrag und keiner bei schon gesetzter Ursache; `releaseExtensions` mit dem nach dem ersten Start gelesenen Stand gelingt nach dem zweiten. Zähler angeglichen und Sperre beendet, während eine dritte Instanz am Datensatz wartet: keine neue Ursache. Beendet ohne Angleichen: der nächste Start setzt sie. Start mit leerer Antwort bei gesetzter Ursache: sie bleibt. `causeFor` wirft, nennt einen leeren Code, Kleinbuchstaben oder 65 Zeichen: `INITIALIZATION_CHECK_FAILED`, `READY`, Entzug `VERIFIED`, Log ohne Text der Ausnahme, die übrigen Bindungen geprüft. Während `causeFor` der startenden Instanz angehalten ist, wird ein `REMOVE_MEMBER` der laufenden an derselben Bindung `VERIFIED`. Ein einmaliger `CONFLICT` in `causeFor`, geworfen und abgefangen: neue Abfrage, `READY`, keine Ursache `INITIALIZATION_CHECK_FAILED`. Zwei Umsetzungen für eine Fachdomäne: `PORT_NOT_CONFIGURED`. Scheitern in einem späteren Schritt und Wiederholung: Ursache und `version` unverändert. Bindung in `BLOCKED`: gefragt; in `RETIRED`: nicht gefragt |
+   | `PRV-CT-120` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang)“ und „(…, Auftrag zu einem anderen Objekt)“, [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), e) | O und P verlangen dieselbe Ressource, O die Mitglieder a und b, P b und c, alle mit synthetischen Personendaten. Aufträge in `VERIFIED`, `DISCARDED`, `QUARANTINED` und `HELD`; O wird gelöscht. Sofort: kein Bedarf mit `source` O, `operations` jedes dieser Aufträge leer, Kennungen, Zustand, `results` und Codes unverändert. Danach genau ein Entzug von a, b und c bleiben im Ziel. Bis `VERIFIED` steht a allein an der Ressource und im Entzug, danach findet der Scanner a in keiner Tabelle der Bibliothek. Derselbe Lauf mit abgewiesenem Entzug: a bleibt bis nach `RESUME` und `VERIFIED`. Löschen, während ein Auftrag mit zwei Aufrufen a hinzufügt, nach dem ersten: kein zweiter Aufruf, `operations` mit seinem Ende leer, dann Entzug. Erster Aufruf `UNKNOWN`: Schreibaufrufe allein nach SPEC-677 Nr. 3, der Entzug ist am Ende `VERIFIED`. Derselbe Ausgang mit `DISCARD` des Auftrags, je mit `IDEMPOTENCY_KEY` und `CONDITIONAL_WRITE`: Sperre und das zur Klärung Nötige bleiben; das Ziel zeigt danach die Wirkung, und nach der Klärung ist `operations` leer. Ein zweiter Lauf ohne Wirkung bei unverändertem Stand lässt beides stehen. `adopt` für eine Ressource von O: Nach dem Löschen ist der Digest der `commandId` entfernt. `record` mit einem Bedarf von O nach dem Löschen und gleichzeitig in beiden Reihenfolgen, daneben ein Bedarf von P: allein der von P ist geführt. `removed` nennt einen schon entfallenen Bedarf: gelingt. Gegenprobe: P lässt b entfallen: b wird entzogen und ist danach nirgends mehr |
+   | `PRV-CT-121` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang, Ressource einer Fachdomäne)“, c), e) | O verlangt eine Ressource allein. **`REMOVE` mit Vorabfreigabe:** O gelöscht: ein `DELETE`, `VERIFIED`; danach keine Angabe, kein Datensatz der Ressource, Aufträge mit Kennungen. **Ohne Freigabe:** kein `DELETE`, `ORPHANED` und `REMOVAL_NOT_AUTHORIZED` gemeldet, Feldwerte und bestätigte Mitglieder sofort entfernt, Schlüssel vorhanden; nach `releaseRemoval` mit `RELEASE` gelöscht und nirgends mehr; in einem zweiten Lauf `KEEP`: entfallen, auditiert, Ziel unverändert. Beides ebenso, wenn die Fachdomäne den Bedarf vor dem Löschen oder in dessen Transaktion selbst entfallen lässt. **`DISABLE`:** deaktiviert, dann entfallen. **`RETAIN`:** ohne offenen Entzug sofort entfallen, Ziel unverändert; mit offenem Entzug von a läuft dieser zuerst. **Aufgegeben:** `DELETE` abgewiesen, `DISCARD` durch einen Berechtigten: entfallen, auditiert, Ziel unverändert. Entzug von a verworfen, während `REMOVE` auf die Freigabe wartet: Das Löschen steht weiter aus. `DISCARD` bei unbekanntem Ausgang, je mit `IDEMPOTENCY_KEY` und `CONDITIONAL_WRITE`, danach ein neuer Bedarf auf denselben Schlüssel: keine Erweiterung vor der Klärung; ohne neuen Bedarf zeigt das Ziel danach die Wirkung, der Arbeitslauf klärt den Ausgang, und die Ressource entfällt. Ein zweiter Lauf ohne Wirkung bei unverändertem Stand lässt Kennung und Sperre stehen. **Laufende Anlage:** `CREATE` gesendet und angehalten, O gelöscht: Die Ressource bleibt geführt; nach der Antwort wird sie nach `REMOVE` behandelt. **Ohne Beleg:** `RETAIN`, O gelöscht: Ressource und Eigentumsnachweis bleiben, nicht `orphaned`, die Situation ist gemeldet; ein danach ermittelter Bedarf von P übernimmt sie, ein späterer Entzug für P läuft. **Teilnehmer der Fachdomäne,** der in `applied` einen Bedarf von Q an derselben Ressource erfasst: Sie bleibt mit ihrem Eigentumsnachweis bestehen. **Neuer Bedarf** von Q für denselben Schlüssel vor der Freigabe, mit Mitglied d: a im Ziel entzogen, d hinzugefügt, `DriftHandler` nicht gefragt. **Nie angelegt:** offene Anlage verworfen, kein Aufruf, sofort entfallen |
+   | `PRV-CT-122` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschen nach Restore)“, j) | Sicherung mit den Beständen von `PRV-CT-120` und `PRV-CT-121`, je einem offenen Entzug und einem offenen Hinzufügen von a; danach O gelöscht, Restore mit und ohne Angabe. Vor `READY` derselbe Bestand wie nach dem Löschen. Danach laufen die Entzüge sofort, a wird nie hinzugefügt, und am Ende findet der Scanner keine Angabe von O. Eine im Verlustfenster schon gelöschte Ressource mit `REMOVE`: nach der erneuten Freigabe `VERIFIED` ohne Schreibaufruf. In der Sicherung offene, im Ziel schon ausgeführte Anlage: gelesen, dann nach `REMOVE` behandelt; im Ziel nicht ausgeführt: nach dem Lesen entfallen, ohne Schreibaufruf |
    | `PRV-CT-130` | e), f), Boundary (Entzug nach unbekanntem Ausgang) | Fake-Connector mit steuerbarer Spätwirkung, Frist 10 Minuten, gestellte Uhr, je für die Beispiel-Fachdomäne und `iam`. `ADD_MEMBER` a endet `UNKNOWN`, neues Soll ohne a und mit b: Der ältere Auftrag wird `DISCARDED`, der Entzug von a wird sofort gesendet, ist nicht `VERIFIED`, und b wird nicht hinzugefügt. Der alte Aufruf wirkt: Das nächste Lesen führt zu einem zweiten Entzug. Nach der Frist und einem Lesen ohne a: `VERIFIED`, danach b. Eigener Lauf: Anlage `UNKNOWN`, neues Soll deaktiviert, Lesen ohne Treffer: nicht `VERIFIED`; das Konto erscheint und wird deaktiviert. Eigener Lauf: Connector, der die Mitglieder als Ganzes schreibt, Entzug von a `UNKNOWN`, danach Entzug von c: nicht `VERIFIED` vor der Frist. Eigener Lauf: Der Worker endet nach dem Senden von `ADD_MEMBER` a ohne Ergebnis; nach Ablauf der Lease wird a entzogen: nicht `VERIFIED` vor Ablauf der Frist ab der Übernahme. Versuche steigen allein mit Schreibaufrufen |
    | `PRV-CT-131` | e), f), Boundary (unbekannter Ausgang) | `CONVERGENT_SET`, Frist 10 Minuten. `ADD_MEMBER` a `UNKNOWN` ohne Wirkung, gleicher Auftrag: nach einem Lesen sofort erneut gesendet und `VERIFIED`; der alte Aufruf wirkt danach, der Zustand bleibt. `REMOVE_MEMBER` a `UNKNOWN`: Lesen ohne a, sofort `VERIFIED`; ein neuer Bedarf mit a wartet bis zur Frist mit `WRITE_LOCKED` in `RETRYABLE`, `attempts` gleich, eine Meldung, und läuft danach. Ein neutraler Auftrag wartet ebenso. Mit `NONE`: keine Wiederholung, `QUARANTINED` |
    | `PRV-CT-132` | e), f), i) | `CONVERGENT_SET` ohne `lateEffectBound`, `iam`: Der Bericht nennt die Bindung mit `CAPABILITY_MISSING`, sie ist `ACTIVE`. Nach `UNKNOWN` einer Zuordnung läuft ihr Entzug sofort, bleibt offen und wird nach je 300 s gelesen, über mehr als `PROVISIONING_MAX_READ_RETRIES` Lesungen ohne `QUARANTINED`; eine andere Zuordnung wartet. Start mit nachgetragener Angabe: Nach deren Ablauf sind beide `VERIFIED`, ohne Entscheidung einer Person. Kleinerer Wert als beim Aufruf: Die längere Frist gilt. Entfernte Angabe: Der Wert beim Aufruf gilt für den offenen Aufruf weiter. Wert null: `CONNECTOR_CONFIGURATION_INVALID`. Connector einer anderen Fachdomäne ohne `PTC-CT-15`: Entzug nicht gesendet, `PROTECTIVE_MEASURE_BLOCKED` |
+   | `PRV-CT-135` | c), i), überlappende Bindungen | Zwei gleichzeitige Freigaben in A und B, je eigener Lauf mit gleichem Bereich, Teilbaum, Alias und nicht bestimmbarer Abgrenzung: genau eine wird `ACTIVE`, die andere ist `BINDING_OVERLAP`, bleibt `PROPOSED` und schreibt nicht. B hat allein vorgelegt: Freigabe in A gelingt, die von B danach nicht. Antwort und Audit gleichen bytegenau, bis auf Kennungen und Zeit, denen bei einer überschneidenden Bindung im selben Mandanten. Der Logeintrag nennt beide `BindingKey`, weder `endpoint` noch Bereich. Gleiche `coordinationRef` mit Beleg der Komposition: beide `ACTIVE` |
+   | `PRV-CT-136` | c), l) | `iam`-Ziel in A `ACTIVE` mit offenem Entzug, Übergabe in B im selben Bereich: B `BLOCKED`. Vor jeder Transaktion von A zeigt dessen Lesesicht, im Test mit erlaubtem `READ`, `BLOCKED` mit `BINDING_OVERLAP`, und in Bestand und Auditkette von A ist keine Zeile neu. Worker in A: kein Schreibaufruf, `BINDING_NOT_ACTIVE`, `version` um eins erhöht, ein Audit-Ereignis, eine Meldung `PROTECTIVE_MEASURE_BLOCKED`. Der Bericht nennt je die andere in `overlaps`, auch bei der ersten Initialisierung mit beiden Zielen, in der A vor B übertragen wird. B entfernt sein Ziel: A bleibt gesperrt; unveränderte Übergabe in A: `ACTIVE`, Entzug `VERIFIED`. Zweiter Endpunkt einer Bindung überschneidet: gleiches Ergebnis |
+   | `PRV-CT-137` | c), j) | Stillgelegt: Bereich frei. Manuell gesperrt und erneut vorgelegt: belegt. Entferntes `iam`-Ziel mit unbekanntem Ausgang: belegt, nach dem Ende der Frist ohne weitere Übergabe und ohne Zielaufruf in A frei; ohne Frist weiter belegt. Eigener Lauf: Aufruf von A in a läuft, A erhält `container` b, B erhält a: B `BLOCKED`, A schreibt in b und nicht in a; der Aufruf endet `UNKNOWN`: B weiter `BLOCKED`; Uhr über die Frist, erneute Übergabe in B: `ACTIVE`. Ebenso, wenn A das Ziel unter neuer `bindingId` mit anderem Endpunkt ersetzt. Aufruf endet bekannt: sofort frei. Zwei offene Aufrufe: frei nach dem späteren Ende. Ein neuer unbekannter Ausgang in b verlängert a nicht. B gesperrt und in `DELETION_PENDING`: belegt; Löschlauf mit `limit` 1 und Abbruch dazwischen: setzt fort, danach kein Eintrag von B, Bereich in A freigebbar, Einträge von A unverändert. Restore mit Angabe: Einträge bestehen, Belegungen der Zugänge nicht. Eintrag fehlt: kein Schreibaufruf; nächste Initialisierung legt ihn an. Eigener Lauf: Eintrag von A fehlt, B wird im selben Bereich `ACTIVE`; nächste Initialisierung, vor jeder Übergabe: A `BLOCKED` mit `BINDING_OVERLAP`, B unverändert. Vorher steht A noch auf `ACTIVE`, schreibt ohne Eintrag aber nicht (`BINDING_NOT_ACTIVE`); zu keiner Zeit schreiben beide. Neustart, nachdem der Löschlauf die erste Gruppe freigegeben hat: Kein Eintrag entsteht neu. Neue Fassung ohne den Teil p2: mit der Freigabe ist p2 für B frei, vorher nicht; ein allein vorgelegter Teil p3 ist frei. Überzähliger Eintrag: danach fort. Zweite Initialisierung schreibt nichts |
+   | `PRV-CT-138` | c) | Gestellte Reihenfolgen an PostgreSQL: Freigabe in A hält die Sperrzeile, zugleich Löschlauf in B, Worker in A und B, Übergabe in B: Alle enden ohne `40P01`; die Übergabe wartet und sieht den Eintrag von A. Ein Worker schreibt weiter, während die Sperrzeile gehalten ist. Überschrittene Sperrzeit: Wiederholung, danach `PERSISTENCE_UNAVAILABLE` ohne Wirkung. Eigener Lauf: Die zwei letzten Aufträge eines entfernten Ziels enden gleichzeitig: `countsUntil` steht auf dem späteren Ende, bei zwei bekannten Ausgängen bleibt kein Eintrag. Eigener Lauf: Eine Übergabe hebt `contested` zwischen Lesen und Schreiben des Workers auf: Die Bindung bleibt `ACTIVE`. Eigener Lauf: Übergabe wechselt A von a nach b und hält vor dem Commit; ein Worker will in a senden: Er wartet und sendet danach nicht in a. Umgekehrt hält er den Aufruf zuerst fest: a bleibt belegt |
+   | `PRV-CT-139` | l) | Erste Übergabe mit zwei Zielen, einem mit zwei Endpunkten: `adopted` einmal mit beiden, Zielbindungen `ACTIVE`. Unveränderte: `adopted` einmal, keine neue `version`, kein `OPERATOR_BINDING_CHANGE`. Leere Liste mit genannter Entfernung: `removed` vor `adopted`, Bindung `RETIRED`. Nach einem Restore fehlt eine Bindung mit offenem Entzug in der Liste: `BLOCKED` mit `BINDING_NOT_ACTIVE`, Bereich belegt, ein Logeintrag, Entzug offen und einmal gemeldet, im Bericht der nächsten Initialisierung genannt; nach einer Übergabe mit ihr `ACTIVE`, Entzug `VERIFIED`. Mit ihr in `removedBindingIds`: `RETIRED`. Nennt die Liste nach dem Restore dasselbe Ziel unter neuer Kennung: Ersatz, Entzug unter der neuen `VERIFIED`, die alte `RETIRED`. Nennt die Liste nach dem Restore zwei Ziele unter vertauschten Kennungen, je mit offenem Entzug: Beide sind Ersatz, jeder Entzug wird am eigenen Ziel `VERIFIED`; wechselt eine Kennung zu einem anderen Ziel und nennt die Liste das bisherige nicht mehr: dessen Entzug offen, ohne Schreibzugriff und gemeldet. `DOMAIN_TARGET` steht nicht in der Liste |
+   | `PRV-CT-140` | l), i) | Kennung einer anderen Fachdomäne: `OPERATOR_BINDING_INVALID`, `REJECTED` im Audit, `adopted` nicht gerufen, nichts geändert. Ausnahme in `adopted`: Stand, Belegungen, Aufträge und Zielbindungen unverändert, die Wiederholung gelingt. Überschneidung: Übergabe gelingt. Vertrag nicht gebunden: `PORT_NOT_CONFIGURED`; ohne `open-iam-provisioning` startet die Komposition ohne ihn |
+   | `PRV-CT-141` | e), i) | Fake-Connector mit einer Klasse mit und einer ohne Nachweis für `partsGuarded`. Vorlage: `unguardedClasses` nennt allein die zweite, auch wenn der Aufrufer anderes angibt; nach der Freigabe laufen an der ersten alle Operationen, an der zweiten allein der Entzug und das einschränkende `DELETE`; Anlage, Erweiterung, neutrale Änderung und ein `DELETE` mit `absenceGrants` sind dort `CAPABILITY_MISSING` ohne Aufruf. Feld mit `UNION`, `secret` und `grants` an der zweiten, ein Eintrag entfällt: `CAPABILITY_MISSING` ohne Aufruf und genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED` ohne Wert. Gemischter Auftrag einer Fachdomäne mit `RestoreHold`: Der Entzug ist gesendet und verifiziert, danach `QUARANTINED` mit `CAPABILITY_MISSING`. `adopt` an der zweiten: `CAPABILITY_MISSING`, kein Auftrag. Offene Übernahme mit einem zu entfernenden und einem hinzuzufügenden Mitglied, neue Fassung nennt die Klasse: kein Aufruf. Behauptet der Deskriptor wahr ohne `PTC-CT-16`: genannt. Ebenso mit `PTC-CT-16` und ohne `PTC-CT-14`. Nachweis entfällt zwischen Vorlage und Freigabe: `CAPABILITY_MISSING`, geltende Fassung unverändert. Nachweis kommt nach der Freigabe hinzu: Eine sonst gleiche Vorlage ist eine neue Fassung mit leerer Liste, nach deren Freigabe die Anlage läuft. Bindung mit der Art `target`: leer. Fremder Teil erscheint während eines `REMOVE_MEMBER` an der zweiten: Das Lesen danach bestätigt den Auftrag, Meldung mit `FIELD_NOT_MANAGED` ohne Namen, `inSync` falsch, der nächste Auftrag ohne Aufruf |
+   | `PRV-CT-142` | f), i), Negative (Redaction) | Beispiel-Fachdomäne mit `RestoreHold` und `AttemptValues`, Connector liest unter der `attemptId`. **Gemischter Auftrag, `READY` mit `added`:** Reihenfolge im Journal `prepareRestricting`, Lesen, Entzug, Lesen, `prepareComplete`, Lesen, Schreiben, Lesen, `release`; `VERIFIED`. **Allein Entzug:** gesendet und gelesen, `prepareComplete` nicht `READY`: nie `VERIFIED`, auch nicht nach Übernahme aus `RECONCILING`. **Anlage** ohne `READY`: kein Zielaufruf, auch kein lesender. **`withheld`**, danach `READY`: übrige Entzüge gesendet, nichts anderes; bestätigt das Lesen den Auftrag nach SPEC-677 Nr. 4, `VERIFIED`. **Sperre nach Restore:** `HELD` ohne `prepareComplete`; mit `withheld` nicht `HELD`; ein Auftrag ohne Entzug ebenso `HELD` ohne `prepareComplete`. **Klasse in `unguardedClasses`:** Entzug gesendet, danach `QUARANTINED` mit `CAPABILITY_MISSING` ohne `prepareComplete`. **Wert nur mit Nachfolger entfernbar,** neben dem Entzug eines Mitglieds und einem neuen Mitglied: Entfernen des Werts `REJECTED`, Entzug bestätigt, `prepareComplete`, dann zuerst der Wert ersetzt, dann das neue Mitglied, `VERIFIED`; weist das Ziel das Ersetzen ab, kein neues Mitglied und `QUARANTINED`; unter der Sperre und bei `CAPABILITY_MISSING` bleibt der Wert. Ohne verlangten Nachfolger: `QUARANTINED`, kein `prepareComplete`. Feld mit a und b, verlangt b und c, Entfernen von a abgewiesen: `QUARANTINED`, c nie gesendet. Entfernen `APPLIED`, der Wert weiter gezeigt: offen, kein `prepareComplete`. **`release`** je Übernahme genau einmal, auch nach Ausnahme und Lease-Verlust; zweite Übernahme mit neuer `attemptId`. Ein synthetischer Klartext, auch im Text einer Ausnahme, steht in keiner Tabelle, keinem Audit-Ereignis, Log, Fehler, Trace und Metrikwert |
+   | `PRV-CT-143` | f), Negative (Fehler und Quarantäne) | Je Ergebnis `UNAVAILABLE`, `UNDECIDED`, `REFUSED` und Ausnahme, je ohne und mit gesendetem Entzug: Zustand, `attempts`, `readRetries`, `code` und `reasonCode` nach SPEC-677 Nr. 8 d). `UNAVAILABLE` dauerhaft: `QUARANTINED` mit `RETRIES_EXHAUSTED` nach der Höchstzahl. `UNDECIDED` öfter als beide Höchstzahlen zusammen: weiter `RETRYABLE`, danach `READY`: `VERIFIED`. Ausnahme: `CONNECTOR_RETRYABLE`, aus `prepareRestricting` ohne Zielaufruf. **Offener Aufruf eines anderen Auftrags** ohne `removesOnly`, Entzug durch Lesen gezeigt, `prepareComplete` würde `REFUSED` bzw. `UNAVAILABLE` liefern: `RECONCILING`, `prepareComplete` nicht gerufen, kein Zähler steigt durch das Lesen; der Aufruf wirkt verspätet: Entzug erneut gesendet; nach der Frist Ausgang nach Nr. 8 d). Entzug mit unbekanntem Ausgang: `RECONCILING`, kein `prepareComplete`. **Bindung wartet nach einem Restore,** Entzug gesendet und durch Lesen gezeigt, `prepareComplete` würde `REFUSED` liefern: `RECONCILING`, `prepareComplete` nicht gerufen; nach dem Ende des Wartens Ausgang nach Nr. 8 d). **Zugang gewechselt,** das neue Konto zeigt das zu entziehende Mitglied nicht, `prepareComplete` würde `REFUSED` liefern: Entzug gesendet, erst nach `APPLIED` und erneutem Lesen `prepareComplete`; weist das Ziel den Entzug ab, `QUARANTINED` ohne `prepareComplete`. `HELD` nach Nr. 6: `attempts` und `readRetries` unverändert. Fachdomäne ohne `AttemptValues`: Ablauf und Zahl der Zielaufrufe wie ohne diese Nummer |
 
 2. **Connector** (`PTC-CT-*`) für jede Umsetzung von `TargetConnector`:
 
@@ -33167,7 +33733,7 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PTC-CT-05` | Antwort mit Zugangsdaten | Wert in keiner Ausgabe |
    | `PTC-CT-06` | Deskriptor | Stabile nicht leere Identität, vollständige gültige SemVer-Version, Zielart passend zur Komposition |
    | `PTC-CT-07` | Vertragsnachweise | Nachweis je Connector-Identität und -Version sowie Zielprodukt, Version und Konfiguration eindeutig ausgewiesen |
-   | `PTC-CT-08` | Nachfolge einer Umsetzung, allein für das Paar einer Ablösung (SPEC-675 Nr. 7 b)) und für zwei Konfigurationen derselben oder einer neuen Umsetzung (SPEC-675 Nr. 5 b)), auch mit anderer Schreibweise von Objekt- und Mitgliedsnamen: Objekte, die die frühere freigegebene Umsetzung mit ihrer Konfiguration angelegt und mit Feldern und Mitgliedern beschrieben hat, liest die neue unter den zugeordneten Klassen und Schlüsseln | dieselbe stabile Zielkennung, dieselben Feldwerte und dieselben Mitglieder; eine Änderung der einen zeigt die andere; soll ein früherer Wert nach einem Restore ohne neue Freigabe weiter gelten, auch umgekehrt |
+   | `PTC-CT-08` | Nachfolge einer Umsetzung, allein für das Paar einer Ablösung (SPEC-675 Nr. 7 b)) und für zwei Stände (SPEC-675 Nr. 3 b)), auch bei gleichem Wert unter einer neuen Umsetzung (SPEC-675 Nr. 5 b)), auch mit anderer Schreibweise von Objekt- und Mitgliedsnamen: Objekte, die die frühere freigegebene Umsetzung mit ihrer Konfiguration angelegt und mit Feldern und Mitgliedern beschrieben hat, liest die neue unter den zugeordneten Klassen und Schlüsseln | dieselbe stabile Zielkennung, dieselben Feldwerte und dieselben Mitglieder; eine Änderung der einen zeigt die andere; soll ein früherer Wert nach einem Restore ohne neue Freigabe weiter gelten, auch umgekehrt |
    | `PTC-CT-09` | Konto ohne Leserecht auf das Objekt bzw. auf Felder oder Mitglieder, soweit das Ziel das erkennen lässt | `UNREADABLE`, nie `ABSENT` oder eine kürzere Menge; das Entfernen eines nicht sichtbaren Mitglieds oder Feldwerts ist `REJECTED`, nie `APPLIED` |
    | `PTC-CT-10` | Ziel leitet auf eine Gegenstelle außerhalb von `endpoints`; Token-Abruf an einer Gegenstelle innerhalb | keine Verbindung und keine Zugangsdaten dorthin; Token-Abruf gelingt |
    | `PTC-CT-11` | `UPDATE`, `ADD_MEMBER` und `REMOVE_MEMBER` an einer Klasse mit `absenceGrants` oder einem Inhalt mit `LAST` oder `ALWAYS`; das Ziel wird während des Aufrufs beobachtet | Zu keinem Zeitpunkt fehlt das Objekt oder ein Eintrag, der vor und nach dem Aufruf besteht, und ein ersetztes Feld ist nie leer; sonst gilt die Operation für diese Klasse als nicht nachgewiesen (`CAPABILITY_MISSING`) |
@@ -33175,6 +33741,8 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PTC-CT-13` | Konfiguration (SPEC-678 Nr. 1) fehlt, ist nicht erreichbar, ist unter gleichem Wert verändert, auch allein durch Verschieben eines Zeichens vom Schlüssel in den Wert, oder die Bindung nennt keinen Wert, obwohl der Connector eine liest; die Konfiguration nennt eine andere Adresse; die Ablage fällt nach dem ersten von zwei schreibenden Zielaufrufen eines `apply` aus; Gegenprobe: Fachdomäne `iam` mit `settings` und ohne Wert | In den ersten Fällen `CONNECTOR_CONFIGURATION_INVALID`, kein Zielaufruf im Journal; andere Adresse: Zugriff allein auf `endpoints`; Ausfall nach dem ersten Zielaufruf: nie `RETRYABLE`; Gegenprobe: der Zugriff läuft |
    | `PTC-CT-14` | Zwei Teile mit gleichnamigem Objekt; ein Teil ohne Leserecht; ein nicht vorhandener Teil; Objekt außerhalb der Teile; Ressource, die einen Teil außerhalb betrifft; Anlage an einer Gruppe mit p9 und Wechsel von einer Gruppe mit p1 auf eine mit p1 und p9; Gruppe, deren Teile nicht lesbar sind | Gleichnamiges Objekt: zwei `externalKey`, `read` trifft je das richtige. Ohne Leserecht: `UNREADABLE`; nicht vorhandener Teil: leer. Objekt außerhalb: nicht in `list`; betrifft eine Ressource einen Teil außerhalb, nennt das Feld ihn. Anlage und Wechsel mit p9: `REJECTED` mit `FIELD_NOT_MANAGED`, nicht lesbare Teile: `REJECTED` mit `WRITE_LOCKED`, je ohne schreibenden Zielaufruf |
    | `PTC-CT-15` | Jede einschränkende Operation zweimal nacheinander, das zweite Mal ohne Wirkung am schon entzogenen Inhalt; für `CONVERGENT_SET` ebenso jede andere Operation, auch die Anlage | Gleicher Endzustand, kein dauerhafter Fehler, nichts anderes geändert; bei der Anlage kein zweites Objekt |
+   | `PTC-CT-16` | Klasse mit `partField`, je Operation der Beschreibung samt Anlage und `DELETE`: ein fremder Teil zwischen Lesen und Schreiben | **Angabe wahr:** Der Test ordnet der Ressource bzw. ihrer Gruppe einen fremden Teil zu, nachdem der Connector die Teile gelesen hat und bevor der Schreibaufruf wirkt: Das Ziel bleibt unverändert, das Ergebnis ist `REJECTED` oder `RETRYABLE`, nie `APPLIED` oder `UNKNOWN`. Steht der Teil in der Adresse, versucht der Test, ihn zu ändern: Das Ziel lässt es nicht zu, oder es entsteht eine andere Ressource, und die geschriebene liegt in der Bindung. **Klasse in `session.binding.unguardedClasses`,** bei jeder Angabe: Der fremde Teil kommt nach dem `read` der Bibliothek und vor `apply` hinzu: `REJECTED` mit `FIELD_NOT_MANAGED`; Lesen in `apply` vorübergehend gestört: `RETRYABLE`; je kein schreibender Zielaufruf |
+   | `PTC-CT-19` | Feld, dessen Wert das Ziel nicht ohne Nachfolger entfernt, neben einem Inhalt, den es entfernt, auch wo das Ziel allein ganze Darstellungen schreibt: Entfernen beider in einer Operation bzw. in zweien, danach das Ersetzen des Werts | Nach dem Entfernen fehlt der andere Inhalt, der Wert steht unverändert, Ergebnis `REJECTED`. Nach dem Ersetzen `APPLIED`, allein der neue Wert steht da. Ein Ziel ohne ein solches Feld führt den Fall als `notApplicable` |
 
 3. **Situationsklassifikation der Bibliothek** (`PRV-CT-40` bis `PRV-CT-68`), reguläre Fälle je Akzeptanzkriterium
    von [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs). Die Fälle tragen die
@@ -33191,7 +33759,7 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PRV-CT-43` | Negative (fremd) | Eindeutig bestimmter Fremdtreffer ohne freigegebene Übernahme: fremd, gemeldet, unverändert. |
    | `PRV-CT-44` | Boundary (außerhalb-der-Verwaltung) | Aktuell eindeutig außerhalb liegender, zuvor verwalteter Bestand: außerhalb-der-Verwaltung, Meldung, keine Übernahme oder Zieländerung. Regulärer IAM-Geltungsbereichsverstoß: `SCOPE_VIOLATION`, `CONNECTOR_PERMANENT_FAILURE`, Audit `PERMANENT_FAILURE` und keine Wiederaufnahme, ohne Zieländerung. Bei fachlich autorisierter dadurch unzulässiger Schutzwirkung zusätzlich `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik; konkreter Auftragsausgang bleibt. |
    | `PRV-CT-45` | Boundary (verwaist, geteilte Ressource) | Einer von mehreren Bedarfen entfällt: Ressource bleibt mit dem aus den übrigen Bedarfen abgeleiteten Soll erhalten. |
-   | `PRV-CT-46` | Boundary (verwaist, letzter Bedarf) | Vollständiger letzter Bedarfsentfall bei vorhandenem eigenem Objekt: verwaist und gemeldet unabhängig von RETAIN/DISABLE/REMOVE. Bei REMOVE ohne autorisierte Löschvorgabe oder Löschfreigabe bleibt die Ressource erhalten, `REMOVAL_NOT_AUTHORIZED`; bei RETAIN und DISABLE entsteht dieser Code nicht; erlaubte Behandlung wird auditiert. |
+   | `PRV-CT-46` | Boundary (verwaist, letzter Bedarf) | Vollständiger letzter Bedarfsentfall bei vorhandenem eigenem Objekt: verwaist und gemeldet unabhängig von RETAIN/DISABLE/REMOVE. Bei REMOVE ohne autorisierte Löschvorgabe oder Löschfreigabe bleibt die Ressource erhalten, `REMOVAL_NOT_AUTHORIZED`; bei RETAIN und bei DISABLE ohne `absenceGrants` entsteht dieser Code nicht; erlaubte Behandlung wird auditiert. |
    | `PRV-CT-47` | Boundary (unvollständige Bestandsaufnahme) | Unvollständige Bestandsinformationen liefern weder Verwaist- noch Abwesenheitsbeleg; keine darauf gestützte Entfernung. |
    | `PRV-CT-48` | Boundary (unvollständige Bedarfsermittlung) | Jede Zeile der Tabelle nach SPEC-676 Nr. 1 g), je für die Beispiel-Fachdomäne und für `iam`: Beleg, Auftrag und Zielwirkung wie dort. Beispiel-Fachdomäne: Ermittlung aus dem eigenen regulären Bestand mit mehreren lebenden Quellen über die gebundenen Aufrufstellen derselben `record`-Signatur; leere Tabelle, abweichende Menge, Rollback, einzelne reguläre Änderung und unvollständige Seitenlesung begründen keinen Beleg. Die unvollständige Ermittlung einer Ressource lässt eine zweite belegt, deren Entfernung läuft. Ohne Beleg wird die gefolgerte Entfernung zurückgehalten, gemeldet und nach der Nachermittlung ausgeführt; ein vorher belegter Entzug eines Mitglieds läuft auf der bestätigten Ressource. Ohne Vollständigkeitsbeleg endet das Löschen einer bestätigten Ressource mit `REMOVAL_NOT_AUTHORIZED`, ohne belegten lebenden Bedarf jeder Auftrag mit `WRITE_LOCKED`, beide in `QUARANTINED`. Erweiterungssperre ohne Beleg: `ADD_MEMBER` für X und für Y stehen aus, eine Schutzmaßnahme gegen X, die unter den geführten Bedarfen als einzige die höchste `priority` trägt, wird erfasst; der ausstehende Auftrag endet `DISCARDED` mit `ORDER_SUPERSEDED`, der Fake-Connector zeichnet kein `ADD_MEMBER` auf, ein belegter Entzug von Z läuft, `PROTECTIVE_MEASURE_BLOCKED` ist gemeldet; ebenso nach einem Restore dieses Stands, auch nach Freigabe der Restore-Sperre. Mit der Nachermittlung läuft zuerst der Entzug von X; Y folgt danach, wenn kein lebender Bedarf X verlangt, sonst bleibt es gesperrt. Entfällt ohne Schutzmaßnahme der letzte geführte Bedarf für ein noch ausstehendes Mitglied, wird es nicht hinzugefügt. Restore mit Angabe: offener Entzug des Sicherungsstands sofort, ohne Aufbau. `iam`: Auftrag von vor dem Upgrade, `DISABLED` und Entzug einer Zuordnung laufen als bestätigt; eine gescheiterte Neuableitung erzeugt keine Entfernung und hemmt den vorhandenen Auftrag nicht; das Einschränkungsprotokoll erzeugt einen neuen Auftrag. Erstabgleich, zuvor bestätigt und zuvor verwaist ohne Beleg, jeweils mit und ohne lebenden Bedarf: bestätigt bei lebendem Bedarf, sonst mehrdeutig, gesperrt und gemeldet. Eine dadurch gesperrte autorisierte Schutzmaßnahme hat zusätzlich `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik. |
    | `PRV-CT-49` | Negative (aktuelle Schutzfakten) | Vorrang aktueller Unlesbarkeit, Widersprüche, eindeutig fremden Bestands und eindeutiger Verwaltungsgrenze vor früher bestätigt, bei unvollständigem Bedarf. Jede aktuelle Schutzsituation hat ihre Meldungs- und Schreibfolge. Fremdtreffer außerhalb erhält außerhalb-der-Verwaltung. |
@@ -33925,3 +34493,17 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-23 | Erweiterbare Typen außerhalb des Frameworks: Ein Typmodul gibt einen eigenen Typ mit `@Extensible` frei, und jedes andere Typmodul kann ihn erweitern, ebenso `identity`, `role`, `account` und `access_offer`; an jedem anderen Typ mit `@Managed` ist `@Extensible` unzulässig, ein freigegebener Typ deklariert keinen Namen mit `x_`, und im selben Typmodul wird ein Typ geändert statt erweitert; der `MutationGuard` erhält alle Attribute eines Objekts, auch die einer Erweiterung; Fall `E2E-068` ([LH-FA-01.a](#lh-fa-01a--typregistrierung-und-snapshot-ableitung), SPEC-024, SPEC-085, SPEC-253 Nr. 8 und Nr. 9, SPEC-255 Nr. 1, SPEC-366 Nr. 1 a)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
 | 2026-12-23 | Lastenheft 0.122.0, Entzug und Wiederholung nach unbekanntem Ausgang: Die Schreibsperre führt jeden offenen Aufruf mit Frist und der Angabe, ob er allein entfernt; ein Entzug, dessen Wiederholung belegt wirkungsgleich ist, läuft sofort und wird erst `VERIFIED`, wenn kein offener Aufruf ihn zurücknehmen kann; derselbe Auftrag wiederholt sofort, andere Änderungen warten bis zum Ende der Frist; je Ziel von `iam` nennt der Betreiber `lateEffectBound` ohne Standardwert (SPEC-119, SPEC-137, SPEC-138, SPEC-202, SPEC-210, SPEC-220, SPEC-225, SPEC-234, SPEC-428, SPEC-450, SPEC-451, SPEC-453, SPEC-674, SPEC-677, SPEC-678, SPEC-679, SPEC-681; Fälle `PRV-CT-130` bis `PRV-CT-132`, `PTC-CT-15`) |
 | 2026-12-23 | Stempel: Prüfsumme der Messdatei bei gemessenen Einheiten, Geltung eines Stempels als eine Regel, grüne Stichprobe ändert `stempel/` nicht und liefert der Auswertung ihre frische Messung; Hauptquellen werden ohne Zustand einer früheren Übersetzung übersetzt; Angaben statt Zeilenfolge bei Stempel und Messdatei (SPEC-513, SPEC-537, SPEC-540, SPEC-542, SPEC-545) |
+| 2026-12-23 | Lastenheft 0.123.0, Überschneidung über Mandanten und Übergabe der Zielbindungen: Ein Verzeichnis der Installation führt je freigegebener Zielbindung die belegten Bereiche, und jede Prüfung nimmt vorher eine gemeinsame Sperrzeile; eine nur vorgelegte Bindung zählt nicht mehr, ein früherer Bereich eines Ziels von `iam` bis zum Ende der Frist seiner offenen Aufrufe; überschneiden sich Ziele zweier Mandanten, sperrt ein Vermerk am Eintrag die andere Bindung sofort; die Übergabe des Betreibers gelangt über `TargetBindingParticipant` in die Bibliothek, und der Löschlauf eines Mandanten gibt Datensätze der Installation über `TenantErasureParticipant` frei (SPEC-300, SPEC-301, SPEC-357, SPEC-386, SPEC-428, SPEC-440, SPEC-446, SPEC-674, SPEC-675, SPEC-677, SPEC-679; Fälle `PRV-CT-135` bis `PRV-CT-140`, `TEN-E2E-004`) |
+| 2026-12-23 | Löschfreigabe: Sie nennt die lebenden Bedarfe der Ressource, wirkt auch nachträglich ohne weiteren Schritt und endet mit jedem neuen Bedarf, der die Ressource verlangt; mit `KEEP` erklärt die Fachdomäne, dass die Ressource im Ziel bleibt, und beendet damit die ausstehende Behandlung. `DISABLE` ohne `absenceGrants` läuft nach dem letzten Bedarf ohne Löschfreigabe, mit `absenceGrants` verlangt es sie. Nach einem Aufruf mit unbekanntem Ausgang liest der Arbeitslauf das Ziel auch ohne offenen Auftrag; Fälle `PRV-CT-115` bis `PRV-CT-117` (SPEC-674 Nr. 3 b), SPEC-675 Nr. 2, Nr. 5 und Nr. 7, SPEC-676 Nr. 1 a), SPEC-677 Nr. 2 e) und Nr. 3, SPEC-679 Nr. 2 und Nr. 3, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)) |
+| 2026-12-23 | Lastenheft 0.124.0, Löschumfang in der Provisionierungsbibliothek: Angaben stehen im Bestand der Ressource, bis sie im Ziel nachweislich entfernt sind, und in einem Auftrag allein, solange er sie ausführt oder ein ungeklärter Aufruf sie braucht. Mit dem Löschen eines Quellobjekts entfallen seine Bedarfe in derselben Transaktion, auch beim Anwenden des Löschprotokolls; dient die Ressource danach keinem Bedarf mehr, läuft ein ausstehender Entzug zu Ende, und danach entfällt sie ganz. Für `iam` unverändert; Fälle `PRV-CT-120` bis `PRV-CT-122` (SPEC-107, SPEC-125 e), SPEC-341 Nr. 1 c), SPEC-675 Nr. 5, SPEC-676 Nr. 1, SPEC-677 Nr. 5 und Nr. 7, SPEC-679 Nr. 4, SPEC-682) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | Erweiterungen schon bei der Initialisierung zurückhalten: Eine Fachdomäne außer `iam` kann mit `InitializationHoldCheck` je Zielbindung eine Ursache nennen, etwa wenn sie einen Restore ohne Angabe erkennt; die Bibliothek setzt sie in `checkBindings`, bevor ein Worker startet, bei einer gescheiterten Abfrage `INITIALIZATION_CHECK_FAILED`. Entzüge laufen weiter, beendet wird die Ursache mit `releaseExtensions`; Fälle `PRV-CT-118` und `PRV-CT-119` (SPEC-428 Nr. 1 und Nr. 6, SPEC-674 Nr. 3 e), SPEC-677 Nr. 6 f), SPEC-679 Nr. 2, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)) |
+| 2026-12-23 | Zielbindung einer Fachdomäne außer `iam` nach einem Restore mit Angabe: Das Kennzeichen hält die Stände aus `connectorId` und `configurationDigest` fest, unter denen Objekte entstanden sein können. Bis der geltende sie nachweislich liest oder die Fachdomäne ihn mit einer unveränderten Fassung bestätigt, warten Erweiterungen und Bestandslauf; ein Entzug läuft sofort und ist erst danach `VERIFIED`. Der Nachweis `PTC-CT-08` gilt auch bei einem Wechsel allein der Umsetzung; Fall `PRV-CT-105` erweitert (SPEC-428 Nr. 6, SPEC-675 Nr. 3, Nr. 5 und Nr. 7, SPEC-677 Nr. 2 und Nr. 3, SPEC-679 Nr. 3 und Nr. 4, SPEC-680 Nr. 2, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | Lastenheft 0.125.0, Zielbindung einer Fachdomäne außer `iam`: Der Connector nennt je Klasse mit `partsGuarded`, ob ein fremder Teil zwischen Lesen und Schreiben ausgeschlossen ist. Ohne Nachweis nennt die Zielbindung die Klasse in `unguardedClasses`; dort laufen allein Entzüge, der Connector liest die Teile unmittelbar vor jedem Schreiben erneut, und ein danach gelesener fremder Teil wird gemeldet; Fälle `PRV-CT-141` und `PTC-CT-16` (SPEC-675 Nr. 3 und Nr. 5, SPEC-677 Nr. 2, Nr. 4 und Nr. 7, SPEC-678 Nr. 1 und Nr. 2, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | Klargestellt, wo die Fälle `PRV-CT-135` bis `PRV-CT-140` an PostgreSQL laufen: als E2E hinter `make e2e-embedded` (SPEC-682, SPEC-542 Anm. 10) |
+| 2026-12-23 | Klargestellt: Wer die Sperre einer Zielbindung von `iam` durch einen anderen Mandanten erfährt, und dass bei fehlendem Eintrag eines Bereichs nie beide Bindungen schreiben; Fälle `PRV-CT-136` und `PRV-CT-137` genauer (SPEC-675 Nr. 5, SPEC-682) |
+| 2026-12-23 | Klargestellt: `inSync` ist falsch, solange die Ressource offen ist, auch bei zurückgehaltener Entfernung, ausstehender Behandlung oder einem fremden Teil aus einem Bestandslauf; bei `RETAIN` und nach `KEEP` kann es wahr sein. Fälle `PRV-CT-70` und `PRV-CT-141` ergänzt (SPEC-675 Nr. 5, SPEC-677 Nr. 4, SPEC-682) |
+| 2026-12-23 | Prozessinstanz: `expressionPath` in `originalState` ist der Weg über die Argumente vom Feldausdruck zum `attr`-Knoten, je Knoten ein Eintrag; eine ungültige Form eines Eintrags ist ein Lesefehler der Instanz. `PERS-CT-09` nennt fehlenden Wert, leere Liste und 0 als verschiedene Stände (SPEC-124, SPEC-441 Nr. 9) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
+| 2026-12-23 | Geschützte Typen einer Fachdomäne außerhalb des Frameworks: Ein Typ mit `@ParticipantRequired` ändert sich allein mit einer Genehmigung, die der Wächter der Fachdomäne (`guardedTypes`) genau prüft und `applied` im selben Commit verbraucht, auch bei Attributen einer Erweiterung. Löscht das Löschprotokoll einen Nachbarn, hält die Provisionierungsbibliothek ein öffnendes Entfernen zurück, bis die Fachdomäne eine Änderung genehmigt. Fall `E2E-065` (SPEC-085, SPEC-120, SPEC-253 Nr. 8, Nr. 10 und Nr. 12, SPEC-341 Nr. 1, SPEC-366 Nr. 1, SPEC-423 Nr. 1, SPEC-428 Nr. 3, SPEC-440 Nr. 6, SPEC-675 Nr. 2, SPEC-676 Nr. 1, SPEC-677 Nr. 2, SPEC-679 Nr. 3) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
+| 2026-12-23 | Werte eines Auftrags je Versuch: Führt ein Auftrag Werte allein als Pseudonym, stellt die Fachdomäne sie über `AttemptValues` je Versuch ihrem Connector bereit, zuerst für die Entzüge, danach für den ganzen Sollzustand. Die Bibliothek erfährt allein, ob sie bereitstehen, und setzt nur dann `VERIFIED`; `readRetries` und `reasonCode` am Auftrag. Ein Wert, den das Ziel nur durch einen anderen ersetzt, ist `REJECTED` und hält die übrigen Schritte nicht auf. Fälle `PRV-CT-142`, `PRV-CT-143`, `PTC-CT-19` (SPEC-239 Nr. 2 und Nr. 5, SPEC-674 Nr. 2 bis Nr. 4, SPEC-677 Nr. 1, Nr. 6 und Nr. 8, SPEC-678 Nr. 1, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
+| 2026-12-23 | Klargestellt: Verlangen mehrere geschützte Objekte denselben Inhalt, endet das Zurückhalten seiner öffnenden Entfernung erst, wenn es für jedes geendet hat. `E2E-065` (w) (SPEC-085, SPEC-676 Nr. 1, SPEC-679 Nr. 3) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | Klargestellt: Setzt die Fachdomäne `AttemptValues` um, gilt nach einem Wechsel des Zugangs ein Entzug nicht schon deshalb als bestätigt, weil das Lesen das Entzogene nicht zeigt. `PRV-CT-143` ergänzt (SPEC-677 Nr. 8, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
