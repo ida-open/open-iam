@@ -148,7 +148,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/main/` (`RightsChangeGuardContract.kt` mit `RightsModels`, `RightsChangeGuardUnknownCases.kt` neu) | update, neu | `RCG-CT-01` (a) bis (j); Aufbaumittel für Attribut, Bedingung und Rolle |
 | `blf/testing/blf-testing/src/main/` (`RecalculationStoreSupport.kt`, `RecalculationStorePortableCases.kt`, `RecalculationStoreKeyCases.kt`) | update | Vertragsfälle V7 und V8 |
 | `blf/testing/blf-testing/src/testFixtures/` (`MemoryRightsGuard.kt`, `MemoryUnknownCauses.kt` neu, `PolicyDefect.kt`, `MemoryRecalculationStoreBlocks.kt`, `MemoryRecalculationStoreInputs.kt`, `Defect.kt`) | update, neu | Doubles mit `unknown` und `jobs`; je Gegenprobe ein Defekt |
-| `blf/testing/blf-testing/src/test/` (`RecalculationBlockJobsTest.kt`, `ModelRightsGuardContractTest.kt`, `ModelRightsGuardWorld.kt` neu; `BlockBaselineWorld.kt`, `ContractViolationTest.kt`, `PolicyViolationTest.kt` und Aufrufstellen des Vermerks) | neu, update | Zellen V, W2 bis W4, W6, W7, W10 bis W12; `ModelRightsChangeGuard` durch den Vertrag; Defekte |
+| `blf/testing/blf-testing/src/test/` (`RecalculationBlockJobsTest.kt`, `ModelRightsGuardContractTest.kt`, `ModelRightsGuardWorld.kt` neu; `BlockBaselineWorld.kt`, `EngineWorld.kt`, `ContractViolationTest.kt`, `PolicyViolationTest.kt` und Aufrufstellen des Vermerks) | neu, update | Zellen V, W2 bis W4, W6, W7, W10 bis W15; `ModelRightsChangeGuard` durch den Vertrag; Defekte |
 | `tools/repo/ports/module.tsv` | update | Pflichtfall `RCG-CT-01` im Katalog |
 | `docs/user/eigenen-adapter-schreiben.md`, `harness/sensors/contract-test.md` | update | Fall `RCG-CT-01`, neue Aufbaumittel, Pflichtangabe `unknown` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresRecalculationBlocks.kt`, `postgresql-base.yaml`, `PostgresRecalculationBlockUpgrade.kt` neu) | update, neu | Spalte `jobs` und ihre Ergänzung am Bestand |
@@ -241,13 +241,18 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | W10 | Gewinn und Grenze am rechterelevanten Attribut; ein nicht rechterelevantes derselben Berechnung mit neuem Wert | allein das rechterelevante unbestimmt; das andere trägt neuen Wert und Urhebermenge, kein Vermerk | U | Abweisung verwirft jeden neuen Wert; Urhebermenge allein für das abgewiesene |
 | W11 | wie W10, das nicht rechterelevante liest das abgewiesene | Wert aus dem gespeicherten Stand, nicht der abgewiesene | U | Auswertung auf den Ergebnissen derselben Berechnung |
 | W12 | das rechterelevante liest ein weiteres berechnetes Attribut | auch dieses unbestimmt mit Vermerk | U | allein die Attribute des Modells zurückgehalten |
+| W13 | Gewinn und Grenze unter dem neueren Paketstand, danach ein Auftrag des älteren, beide wiederholt; dazu ein Vermerk, der das Ergebnis des neueren zurückhält | der ältere lässt seine Ergebnisse aus und endet; Werte, Version und Vermerk bleiben | U | kein Berechnungsstand an der Grenze; keiner für ein zurückgehaltenes Ergebnis |
+| W14 | je Ausgang: geschrieben, abgewiesen, Grenze, bestätigt, zurückgehalten; `POLICY_UNAVAILABLE` | Berechnungsstand für jedes gerechnete Attribut; bei `POLICY_UNAVAILABLE` für keines | U | wie W13; kein Berechnungsstand nach einer Abweisung; keiner beim Bestätigen |
+| W15 | wie W11, danach der Folgeauftrag, danach die Eingabe wieder auf dem Ausgangswert | das lesende Attribut unbestimmt, danach mit dem Ende des Vermerks wieder bestimmt; kein weiterer Auftrag fällig | U | Zurückschreiben ohne Folgeauftrag |
 
 W10 bis W12 folgen aus F-2 des Code-Reviews. `SPEC-386` Nr. 8 regelt allein die Urheber je zurückgeschriebenem
 Attribut. Den Umfang legen Nr. 9 a) („erhält das Attribut den Wert `UndeterminedValue`“) und `SPEC-004` j) fest: Ohne
 Stand bleiben allein ein nach dem Vorrang ausgelassenes und ein durch einen Vermerk zurückgehaltenes Ergebnis.
 
-**Prüfpunkt für die Verifikation zu W11, nicht geprüft:** Liest `note` das abgewiesene Attribut, läuft nach der
-Abweisung ein Folgeauftrag, der `note` neu rechnet? W11 belegt allein den Wert derselben Berechnung.
+W13 und W14 folgen aus V-1 der Verifikation: `SPEC-004` j) bindet den Berechnungsstand an jeden gesicherten und jeden
+unbestimmt gesetzten Wert, nicht an den Abschluss des Auftrags. Auch ein zurückgehaltenes Ergebnis hält ihn fest: Der
+Vorrang lässt ein Ergebnis aus, sobald eine Berechnung mit höherer Aktivierungsfolge festgeschrieben ist. W15 beantwortet
+den Prüfpunkt zu W11: Der Folgeauftrag rechnet das lesende Attribut neu.
 
 **Vermerk** (`SPEC-386` Nr. 9 a) (2) und (3), `SPEC-441` Nr. 6):
 
@@ -295,6 +300,8 @@ Abweisung ein Folgeauftrag, der `note` neu rechnet? W11 belegt allein den Wert d
 | `SPEC-386` Nr. 5 Ergebnisse | P1, P12, P14, W3, W4 |
 | `SPEC-386` Nr. 9 a) Wert unbestimmt, Form des Vermerks | W3, V1, V7 |
 | `SPEC-386` Nr. 9 a) allein „das Attribut“; `SPEC-004` j) Ergebnisumfang | W10, W11, W12 |
+| `SPEC-004` j) Vorrang beim Rückschreiben, Berechnungsstand | W13, W14 |
+| `SPEC-386` Nr. 9 a) (2) Ende mit `baseline`, abhängiges Attribut | W15 |
 | `SPEC-386` Nr. 9 a) `baselineErased` | Ausnahme: [slice-585](../open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) |
 | `SPEC-386` Nr. 9 a) (1) `rewritten` | Ausnahme: Träger slice-618; Wirkung der gesetzten Angabe in W6 |
 | `SPEC-386` Nr. 9 a) (2) Ende des Vermerks | W6, W7, V6 |

@@ -276,4 +276,118 @@ internal class RecalculationBlockJobsTest {
         assertEquals(UndeterminedValue, test.value("note"))
         assertEquals(listOf(first), test.block("note")?.jobs?.map { it.jobId })
     }
+
+    /**
+     * Hat der neuere Paketstand `note` neben einer Abweisung oder überschrittenen Grenze geschrieben, lässt ein
+     * Auftrag des älteren Stands seine Ergebnisse aus und endet; auch Wiederholungen beider ändern das Objekt nicht.
+     *
+     * @spec SPEC-004 j) Vorrang beim Rückschreiben und Berechnungsstand
+     */
+    @Test
+    fun `ein Auftrag des aelteren Stands ueberschreibt den Wert des neueren nicht`() {
+        for ((verdict, outcome) in outcomes) {
+            val test = BlockBaselineWorld(DataType.TEXT, null, noteSource = "src").apply {
+                seed(old, new, creator)
+                this.verdict = verdict
+                activateSecond("zweiter Stand")
+            }
+            assertEquals(outcome, test.calculate(second, causes("erste"), version = "2"))
+            assertEquals(mapOf("calc" to 2L, "note" to 2L), test.completed())
+            val written = test.version()
+            repeat(2) {
+                assertEquals(JobOutcome.COMPLETED, test.calculate(first, causes("erste")))
+                assertEquals(TypedValue.Text("zweiter Stand"), test.value("note"))
+                test.calculate(second, causes("erste"), version = "2")
+            }
+            assertEquals(written to UndeterminedValue, test.version() to test.value())
+            assertEquals(TypedValue.Text("zweiter Stand"), test.value("note"))
+        }
+    }
+
+    /**
+     * Der Berechnungsstand steht nach jedem Ausgang, der Werte schreibt, bestätigt oder unbestimmt setzt, für beide
+     * Attribute fest, auch neben einem Vermerk, der `calc` zurückhält. Bei `POLICY_UNAVAILABLE` steht er für keines
+     * fest.
+     *
+     * @spec SPEC-004 j) Berechnungsstand je gesichertem und unbestimmt gesetztem Attribut
+     * @spec SPEC-004 j) festgeschriebene Berechnung mit höherer Aktivierungsfolge
+     */
+    @Test
+    fun `jeder schreibende Ausgang haelt den Berechnungsstand fest`() {
+        val allow = RightsCheck.Allow(emptySet())
+        val both = mapOf("calc" to 1L, "note" to 1L)
+        fun run(verdict: RightsCheck, before: TypedValue = old) =
+            BlockBaselineWorld(DataType.TEXT, null, noteSource = "src").apply {
+                seed(before, new, creator)
+                this.verdict = verdict
+                calculate(first, causes("erste"))
+            }
+        assertEquals(both, run(allow).completed())
+        assertEquals(both, run(advantage).completed())
+        assertEquals(both, run(limit).completed())
+        assertEquals(emptyMap<String, Long>(), run(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)).completed())
+        val unchanged = run(allow, before = new)
+        val version = unchanged.version()
+        unchanged.calculate(second, causes("zweite"))
+        assertEquals(version to both, unchanged.version() to unchanged.completed())
+        for (verdict in listOf(allow, advantage, limit)) {
+            val held = BlockBaselineWorld(DataType.TEXT, null, noteSource = "src").apply {
+                seed(UndeterminedValue, new, creator)
+                seedBlock(old, causes("frueher"))
+                this.verdict = verdict
+                calculate(second, causes("zweite"))
+            }
+            assertEquals(UndeterminedValue to new, held.value() to held.value("note"))
+            assertEquals(both, held.completed())
+        }
+    }
+
+    /**
+     * Hielt der Vermerk das Ergebnis des neueren Stands zurück, lässt ein Auftrag des älteren `calc` aus. Sein
+     * Ergebnis gleicht dem Ausgangswert und beendet den Vermerk nicht.
+     *
+     * @spec SPEC-004 j) festgeschriebene Berechnung mit höherer Aktivierungsfolge
+     */
+    @Test
+    fun `ein Auftrag des aelteren Stands beendet den Vermerk des neueren nicht`() {
+        for (verdict in listOf(RightsCheck.Allow(emptySet()), advantage, limit)) {
+            val test = BlockBaselineWorld(DataType.TEXT, null, noteSource = "src").apply {
+                seed(UndeterminedValue, old, creator)
+                seedBlock(old, causes("frueher"))
+                this.verdict = verdict
+                activateSecond("zweiter Stand", calc = "neu")
+            }
+            test.calculate(second, causes("zweite"), version = "2")
+            val held = checkNotNull(test.block())
+            assertEquals(JobOutcome.COMPLETED, test.calculate(first, causes("erste")))
+            assertEquals(held to UndeterminedValue, test.block() to test.value())
+        }
+    }
+
+    /**
+     * Liest `note` das abgewiesene `calc`, rechnet der Folgeauftrag `note` auf den unbestimmten Wert. Kehrt die
+     * Eingabe zum Ausgangswert zurück, endet der Vermerk, und ein weiterer Folgeauftrag bestimmt `note` wieder.
+     *
+     * @spec SPEC-386 Nr. 9 a) (2) Ende mit baseline
+     * @spec LH-FA-03.a Neuberechnung nach der Änderung eines berechneten Werts
+     */
+    @Test
+    fun `ein Folgeauftrag rechnet das Attribut neu, das das abgewiesene liest`() {
+        for ((verdict, outcome) in outcomes) {
+            val test = BlockBaselineWorld(DataType.TEXT, null, noteSource = "calc").apply {
+                seed(old, new, creator)
+                this.verdict = verdict
+            }
+            assertEquals(outcome, test.calculate(first, causes("erste")))
+            assertEquals(UndeterminedValue to old, test.value() to test.value("note"))
+            assertTrue(test.calculateDue() > 0)
+            assertEquals(UndeterminedValue to UndeterminedValue, test.value() to test.value("note"))
+
+            test.update(old)
+            assertTrue(test.calculateDue() > 1)
+            assertEquals(old to old, test.value() to test.value("note"))
+            assertNull(test.block())
+            assertEquals(0, test.calculateDue())
+        }
+    }
 }

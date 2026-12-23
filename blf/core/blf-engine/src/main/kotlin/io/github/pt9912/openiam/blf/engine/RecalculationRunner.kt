@@ -317,12 +317,13 @@ class RecalculationRunner(
             return JobOutcome.COMPLETED
         }
         val decision = check?.check(tx, current, checkNotNull(handles), stored, update, prepared)
-        if (decision?.reason != ErrorCode.POLICY_LIMIT_EXCEEDED) recordStand(tx, current, prepared)
+        recordStand(tx, current, prepared)
         if (decision != null) return writeCompared(tx, current, stored, prepared, decision, held)
         writeWithoutGuard(tx, current, stored, prepared, update, held)
         return JobOutcome.COMPLETED
     }
 
+    /** Jeder Ausgang mit Commit hält die Aktivierungsfolge für jedes gerechnete Attribut fest, auch die Wiederholung. */
     private fun recordStand(tx: Transaction, current: RecalculationJob, prepared: RecalculationPreparation.Prepared) {
         prepared.standSequence?.let { priority.record(tx, current, it, prepared.attributes) }
     }

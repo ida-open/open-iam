@@ -95,7 +95,10 @@ internal class PermissionAuthorization(private val tenants: Set<TenantId>) : Aut
     }
 }
 
-/** Katalog mit festen Snapshots; [activate] liest ein Regelpaket und macht es im Mandanten aktiv. */
+/**
+ * Katalog mit festen Snapshots; [activate] liest ein Regelpaket und macht es im Mandanten aktiv. Je Paket gilt der
+ * zuletzt aktivierte Stand; frühere bleiben lesbar.
+ */
 internal class PackageCatalog(
     private val snapshots: List<SchemaSnapshot>,
     private val declarations: ProcessDeclarations = ProcessDeclarations(emptyList()),
@@ -111,7 +114,8 @@ internal class PackageCatalog(
 
     override fun snapshot(typeId: String) = snapshots.singleOrNull { it.typeId == typeId }
 
-    override fun activeStands(tx: Transaction, tenantId: TenantId) = active[tenantId].orEmpty().map { it.stand }
+    override fun activeStands(tx: Transaction, tenantId: TenantId) =
+        active[tenantId].orEmpty().map { it.stand }.groupBy { it.packageId }.values.map { it.last() }
 
     override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
         active[tenantId].orEmpty().singleOrNull { it.stand.packageId == packageId && it.stand.version == version }

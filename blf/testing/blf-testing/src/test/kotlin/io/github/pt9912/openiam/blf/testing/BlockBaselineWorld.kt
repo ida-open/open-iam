@@ -143,9 +143,7 @@ internal class BlockBaselineWorld(
 
     /** Setzt `src` auf [value] und berechnet den entstandenen Auftrag. */
     fun recalculate(value: ObjectValue): JobOutcome {
-        commands += 1
-        val stored = checkNotNull(read { world.objects.find(it, TENANT, TYPE, objectId, false) })
-        component.update(context, ObjectUpdate("update-$commands", TYPE, objectId, stored.version, mapOf("src" to value)))
+        update(value)
         return runner.process(runner.claim(TENANT).orEmpty().single())
     }
 
@@ -162,12 +160,12 @@ internal class BlockBaselineWorld(
      * Berechnet den Auftrag [jobId] mit [causes]; ein bestehender Auftrag mit dieser Kennung wird erneut fällig, wie
      * nach einer Wiederaufnahme.
      */
-    fun calculate(jobId: UUID, causes: CauseSet): JobOutcome {
+    fun calculate(jobId: UUID, causes: CauseSet, version: String = "1"): JobOutcome {
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
             val known = world.jobs.find(tx, TENANT, jobId, forUpdate = false)
             if (known == null) {
                 world.jobs.insert(tx, TENANT, RecalculationJob(
-                    TENANT, jobId, objectId, TYPE, RuleVersion("vermerk", "1"), RecalculationCause.Change(jobId), 1,
+                    TENANT, jobId, objectId, TYPE, RuleVersion(PACKAGE, version), RecalculationCause.Change(jobId), 1,
                     causes, RecalculationStatus.PENDING, 0, now, 1, null,
                 ))
             } else {
@@ -177,6 +175,39 @@ internal class BlockBaselineWorld(
         }
         return runner.process(runner.claim(TENANT).orEmpty().single { it.jobId == jobId })
     }
+
+    /**
+     * Aktiviert den Stand `2` des Pakets; er setzt `note` auf den Text [note] und `calc` auf den Text [calc], ohne
+     * Angabe auf den Wert des ersten Stands.
+     */
+    fun activateSecond(note: String, calc: String? = null) {
+        packages.activate(TENANT, calculation("2", literal(note), calc?.let(::literal) ?: read(calcSource)))
+    }
+
+    /** Setzt `src` auf [value]; der entstandene Auftrag bleibt fällig. */
+    fun update(value: ObjectValue) {
+        commands += 1
+        val stored = checkNotNull(read { world.objects.find(it, TENANT, TYPE, objectId, false) })
+        component.update(context, ObjectUpdate("update-$commands", TYPE, objectId, stored.version, mapOf("src" to value)))
+    }
+
+    /** Berechnet fällige Aufträge samt ihren Folgeaufträgen, bis keiner mehr fällig ist, und nennt ihre Zahl. */
+    fun calculateDue(): Int {
+        var count = 0
+        while (true) {
+            val claimed = runner.claim(TENANT).orEmpty()
+            if (claimed.isEmpty()) return count
+            claimed.forEach(runner::process)
+            count += claimed.size
+            check(count < MAX_DUE) { "Die Folgeaufträge enden nicht" }
+        }
+    }
+
+    /** Festgehaltene Aktivierungsfolge je Attribut des Objekts. */
+    fun completed(): Map<String, Long> =
+        read { world.jobs.completedSequences(it, TENANT, objectId, PACKAGE) }
+
+    fun version(): Long = checkNotNull(read { world.objects.find(it, TENANT, TYPE, objectId, false) }).version
 
     /** Offener Eintrag von [jobId] am Attribut [attributeId] des Objekts. */
     fun openCause(jobId: UUID, attributeId: String, causes: CauseSet) =
@@ -194,17 +225,23 @@ internal class BlockBaselineWorld(
     private fun calculated(attributeId: String) =
         PropertyDefinition(attributeId, type, elementType = element, calculated = true, decimal = decimal)
 
-    private fun calculation(): String {
-        val sources = listOfNotNull("calc" to calcSource, noteSource?.let { "note" to it })
-        val rules = sources.joinToString(",") { (name, source) ->
+    private fun read(attributeId: String) = """{"op":"attr","source":"resource","name":"$attributeId"}"""
+
+    private fun literal(text: String) = """{"op":"literal","type":"TEXT","value":"$text"}"""
+
+    private fun calculation(
+        version: String = "1", note: String? = noteSource?.let(::read), calc: String = read(calcSource),
+    ): String {
+        val values = listOfNotNull("calc" to calc, note?.let { "note" to it })
+        val rules = values.joinToString(",") { (name, value) ->
             """
             {"ruleId":"$name","typeId":"$TYPE","effect":{
                "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"$name",
-               "value":{"op":"attr","source":"resource","name":"$source"}
+               "value":$value
              }}
             """.trimIndent()
         }
-        return """{"formatVersion":"1","packageId":"vermerk","version":"1","schemaRefs":["$TYPE"],"rules":[$rules]}"""
+        return """{"formatVersion":"1","packageId":"$PACKAGE","version":"$version","schemaRefs":["$TYPE"],"rules":[$rules]}"""
     }
 
     private fun <T> read(work: (Transaction) -> T): T = world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT), work)
@@ -216,6 +253,8 @@ internal class BlockBaselineWorld(
         )
 
         const val TYPE = "vermerk"
+        private const val PACKAGE = "vermerk"
+        private const val MAX_DUE = 20
         private const val ISSUER = "https://idp.example"
         val TENANT = TenantId("vermerk")
         val CALC = CalculatedAttributeRef(TYPE, "calc")
