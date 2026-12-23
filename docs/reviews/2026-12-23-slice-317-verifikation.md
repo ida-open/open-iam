@@ -170,3 +170,63 @@ Negative auf; Tag, Matrix und die Zeile in slice-280 genügen, vor den E2E-Läuf
 und V-4 behebt die Closure mit, V-2 ist mit diesem Bericht erledigt. Eine Nachverifikation braucht es dafür nicht.
 
 **Übergabe:** an den Planner für die Closure.
+
+## Nachtrag 2026-12-23: Endstand
+
+Geprüft ist `615d87166` bis `53a994149`: die Korrektur `0bd684b3b`, der Merge `bfeb15101` mit slice-639 und slice-640
+sowie Stempel und Matrix danach. Eigene Tests liefen nicht; gelesen sind Diff, Protokolle, Testberichte und Stempel.
+
+### Befunde
+
+| Befund | Stand | Beleg |
+|---|---|---|
+| V-1 | in slice-317 behoben, Rest offen | Zwei Fälle tragen „Zusatzwissen nicht verfügbar“, Teil Schlüssel und Teil Ablage. Zusammen prüfen sie den Wortlaut. Die Matrix zählt drei E2E-Fälle. Die Zeile für den Rest fehlt in slice-280, auch auf `main` @ `4d1b2eee1` |
+| V-2 | erledigt | im Bericht oben |
+| V-3 | behoben | O5 und O9 nennen je Klasse ihre Stufe, wie gebaut |
+| V-4 | behoben | `assertTrue(failed)` nach jedem Fehlschlag. Mit einer fehlenden Tresorfunktion endet der Fall rot statt nie: `R-E-abbruch-eigener-fehler`, Lauf 25 s |
+
+### Merge mit slice-639 und slice-640
+
+- **Code und Tests:** Jede Datei außerhalb von `docs/` und `stempel/`, die eine Seite ändert, steht im Merge
+  unverändert. Ausgenommen sind `soll.tsv`, `harness/README.md` und vier Sensor-Beschreibungen, die beide ändern; dort
+  fehlt keine Ergänzung einer Seite.
+- **`soll.tsv`:** 3561 Zeilen auf beiden Seiten und im Merge, kein Schlüssel verloren. Wo die Prüfsummen abweichen, gilt
+  die der Seite, die die Zeile geändert hat; keine Zeile änderten beide. `make process-proof-check` meldet 0 Befunde.
+- **Testfälle:** 3837 und 3831 Testannotationen auf den Seiten, 3788 in der Basis, 3880 im Merge. Das ist die Summe
+  beider Zuwächse.
+
+### Läufe
+
+| Lauf | Stand | Exit | Nachgesehen |
+|---|---|---|---|
+| `make process-proof-check` | `bfeb15101` | 0 | 3562 Formen, 0 Befunde |
+| `make test`, `make contract-test` | `bfeb15101` | 0 | Vertragsfälle: 599 `PASS`, 0 `FAIL`; Klassen von slice-317 ohne Fehler |
+| `make integration-test` | `bfeb15101` | 0 | Persistenz: 190, keiner übersprungen; Stempel aller Einheiten `PASS` |
+| `make spec-abdeckung` | `23f86a7a6` | 0 | 3497 Fälle, 0 Befunde |
+| `make e2e-embedded` | `53a994149` | 0 | 249, keiner übersprungen; Laufnachweis nennt Commit und sauberen Baum |
+| `make keycloak-e2e-embedded` | `53a994149` | 0 | 15 (14 und 1), keiner übersprungen; Laufnachweis ebenso |
+| `make gates` | `53a994149` | 0 | „Selbstprobe und Stempel gueltig“ |
+
+Zwischen `bfeb15101` und `53a994149` ändern sich allein Stempel und Matrix.
+
+### DoD am Endstand
+
+Die Liefer-Punkte, Zellen mit Mutationen und Satztabelle, Tags und Matrix, beide Positionen, `make gates`,
+`make e2e-embedded` vor dem Review, `make stempel-check`, Review und Dokumentation sind belegt.
+
+Die E2E-Läufe der Closure sind auf `53a994149` belegt. `main` @ `4d1b2eee1` ist seit dem Merge weiter, ändert aber
+allein `docs/` und `spec/`. Nach SPEC-542 Anm. 10 Nr. 6 gelten die Läufe nach dem Einarbeiten weiter, solange keine
+andere Datei dazukommt. `make gates` läuft danach neu. `spec/specification.md` hat dabei einen Konflikt.
+
+Offen bleiben für die Closure: Closure-Notiz mit Exit und Commit je E2E-Target, Register, Ausgänge der drei Risiken und
+die Häkchen. Die drei Paarungen prüft die Wellen-Closure.
+
+| Weitergegebener Teil | Träger | Stand im Plan des Trägers |
+|---|---|---|
+| Migrationsauftrag und Gleichheitsabfrage aus „neuer Schlüssel fehlt einer Instanz“ | slice-280 | fehlt; die Closure trägt ihn dort ein |
+| SPEC-239 Nr. 2, Entzüge bei Ausfall des Tresors | slice-665 | eingetragen, T2 und T3 |
+| Relation unter einer Validierung | slice-636 | eingetragen, E3 |
+| Prozessbefehl mit neuem Wert | slice-650 | eingetragen, P1 bis P17 |
+
+**Verdikt am Endstand:** nicht merge-blockierend, die Closure kann beginnen. Bedingung vor `done/` ist die Zeile in
+slice-280. Eine weitere Nachverifikation braucht es nicht.
