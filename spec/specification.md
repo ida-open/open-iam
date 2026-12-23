@@ -9612,15 +9612,15 @@ ProcessDeclarations {                               // von ActivationParticipant
      Ohne diese fakultative Beobachtungsbindung steht allein `result`. Es findet keine zweite Auswertung
      zur Herkunftsbestimmung statt. Die Standursachen gehen nicht in die Bestimmung hinzugekommener Identitäten
      oder in die technische Versions-/Positionsbeobachtung ein (SPEC-401 Nr. 4, SPEC-402 Nr. 7 e)).
-   - d) Der Prozesskern prüft die vollständige zugehörige Form der Herkunftsausgabe und vereinigt für das
-     tatsächliche Regelresultat den Beitrag des auslösenden Objekts, der ausgewerteten Regel und ihrer
-     tatsächlich verwendeten früheren Ergebnisse. Für jede Wirkung vereinigt er die Instanzursachen, die
-     beitragenden Mengen des auslösenden Objekts, der Regelresultate auf dem tatsächlich erreichten Weg,
-     der ausgewerteten Felder bzw. Parameter und der von ihnen tatsächlich verwendeten früheren Resultate
-     mit den nach SPEC-402 Nr. 7 f) zugehörigen Mengen. Die bereits geltenden fachlichen Auswahlen und
-     Wegwechsel richten sich nach SPEC-401 Nr. 4. Der Ergebnisbeleg nach SPEC-124 und die Wirkung entstehen
-     mit der dafür geltenden Transaktion, Lease und den erforderlichen Fachprüfungen. Die Herkunftsausgabe
-     ist aufruflokal und enthält keine zusätzliche dauerhafte Ablage und kein von außen gesetztes Kennzeichen.
+   - d) Der Prozesskern prüft die vollständige zugehörige Form der Herkunftsausgabe und vereinigt für das tatsächliche
+     Regelresultat den Beitrag des auslösenden Objekts, der ausgewerteten Regel und ihrer tatsächlich verwendeten
+     früheren Ergebnisse. Für jede Wirkung vereinigt er die Instanzursachen, die beitragenden Mengen des auslösenden
+     Objekts, der Regelresultate jedes `BRANCH` auf dem tatsächlich erreichten Weg (SPEC-402 Nr. 7 e)), der
+     ausgewerteten Felder bzw. Parameter und der von ihnen tatsächlich verwendeten früheren Resultate mit den nach
+     SPEC-402 Nr. 7 f) zugehörigen Mengen. Die bereits geltenden fachlichen Auswahlen und Wegwechsel richten sich nach
+     SPEC-401 Nr. 4. Der Ergebnisbeleg nach SPEC-124 und die Wirkung entstehen mit der dafür geltenden Transaktion,
+     Lease und den erforderlichen Fachprüfungen. Die Herkunftsausgabe ist aufruflokal und enthält keine zusätzliche
+     dauerhafte Ablage und kein von außen gesetztes Kennzeichen.
    - e) Fehlt eine geschuldete Herkunftsangabe im tatsächlich gebundenen Ergebnis, stimmt die Regel-/Feldform
      oder die Ergebniszuordnung nicht mit dem tatsächlichen Auswertungsaufruf überein, oder ist ein
      Herkunftsbeitrag formungültig, scheitert der betreffende Schritt mit `CAUSES_MISSING` (SPEC-120) vor
@@ -32562,4 +32562,5 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Logik in Typmodulen: Der Test in `make test` hält die Regel, das Review entfällt dafür (SPEC-076 d), SPEC-082, SPEC-253 Nr. 1 b)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
 | 2026-12-22 | Unzulässige Verwendung eines pseudonymisierten Attributs: in einem Ausdruck einer Prozessdefinition `PROCESS_DEFINITION_INVALID`, wie bei jedem anderen Verstoß gegen die Typregeln (SPEC-238 Nr. 1, SPEC-460 Nr. 5) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
 | 2026-12-22 | Architekturprüfung: Namen der Ports zu Pseudonym-Schlüsseln und Tresor und `ProcessStepPort` weist `architecture-check` außerhalb ihrer Orte ab, mit Orten in der Referenzanwendung und Beispielen; beim Review bleiben der Lesepfad in `blf-engine` und `blf-security`, Zugriffe ohne Namen und Namen nach einem Kommentarzeichen in einer mehrzeiligen Zeichenkette oder einer Vorlage (SPEC-082 `ARCH-NEG-11`, `ARCH-NEG-20`, SPEC-279 Nr. 4) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
+| 2026-12-22 | Verträge zwischen Prozesskern, Katalog und Auswertung: Zu einer Wirkung tragen die Regelresultate jedes `BRANCH` auf dem erreichten Weg bei (SPEC-457 Nr. 6 d)), wie SPEC-402 Nr. 7 e) sie nennt; Klarstellung, die Festlegung bleibt ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-23 | Gleichheit pseudonymisierter Werte in Regeln: Leseweg über die Lesesicht mit Dekorator, Gleichheitsformen je Wert auch für frühere Versionen (SPEC-235 Nr. 7 e), SPEC-238 Nr. 1, SPEC-256 Nr. 9 e) und f), SPEC-388 Nr. 7, SPEC-441 Nr. 4), Löschen und Vernichten (SPEC-240, SPEC-241), Prozessschritt bei `PSEUDONYMIZATION_UNAVAILABLE` ohne Versuch wiederholt, Wartezeit aus `stepDeferrals` (SPEC-124, SPEC-382 Nr. 7, SPEC-401 Nr. 3 e), SPEC-454 Nr. 3 c) und Nr. 11, SPEC-457 Nr. 2), Zähler SPEC-684 und Logfelder (SPEC-128), Aufruf von `keys` als Befund (SPEC-082), Fälle `PDS-CT-07`, `PSEUDO-E2E-023` ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
