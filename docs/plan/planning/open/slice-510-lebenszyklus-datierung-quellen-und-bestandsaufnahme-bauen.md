@@ -130,7 +130,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Mit allen Modulen endet der Lauf mit `DELETED`.
       Nach dem Austragen eines leeren Moduls erreicht auch eine Komposition ohne dieses Modul `DELETED`.
       `make test` belegt diese Worker-Fälle. Die Gegenproben „Löschlauf ohne Prüfung des Verzeichnisses“ und
-      „Auslassen ohne Signal“ schlagen jeweils fehl. Die Zellen M-1 und M-2 aus §3 sind belegt.
+      „Auslassen ohne Signal“ schlagen jeweils fehl. Die Zellen M-1 bis M-4 aus §3 sind belegt.
 - [ ] Quellenlauf aus CSV und Bestandsaufnahme laufen; die Dauer nach
       [LH-QA-39](../../../../spec/lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) ist gemessen und
       ausgewiesen. Die regulären Bestandsaufnahme-Fälle nutzen die Ausnehmung aus 315 mit der optionalen
@@ -233,7 +233,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/` | update | `listAccounts` für die Bestandsaufnahme; eine Abbildung mit Realm `master` in jeder Schreibweise endet dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung und ohne Token (`SPEC-220` Nr. 1 a)); die Standard-Rolle des Realms liefert er unter keinem ihrer Namen (ohne Sprache, Türkisch, Litauisch), eine Realm-Rolle in anderer Schreibweise schon (`SPEC-220` Nr. 6 a)), je mit Fall |
 | `referenzanwendung/src/` | update | Bindung und E2E |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/AustrittUeberAlleModuleTest.kt` | update | Löschlauf in diesem Test angehalten (M-1) |
-| `iam/application/open-iam-identity/src/test/` (Fall zu `MarkArchiveDelivery`) | neu | Archivversand ab Beginn des Löschlaufs (M-2) |
+| `iam/application/open-iam-identity/src/test/` (Fall zu `MarkArchiveDelivery`) | neu | Versand der Vermerke ab Beginn des Löschlaufs (M-2, M-4) |
+| `blf/core/blf-engine/src/test/` (Fall zu `DeletionArchiveDelivery`) | neu | Versand des Löschprotokolls ab Beginn des Löschlaufs (M-3) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
 - **Quellmengen und Tilgungen:** Liegt [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) in `done/`,
@@ -260,6 +261,12 @@ fehlende Tabelle im Aufruf des Tests verdecken.
 |---|---|---|---|
 | M-1 | `AustrittUeberAlleModuleTest` in `make e2e-embedded`, der Löschlauf der Komposition ist in diesem Test angehalten | Allein der Test ruft `eraseTenant`: Vor seinem Aufruf für A und nach dem letzten Vergleich stehen beide Mandanten unverändert in `DELETION_PENDING` mit derselben `version`, und die Zeilen von B sind vollständig | Löschlauf in diesem Test nicht angehalten; der Test wartet dafür vor dem ersten Vergleich einen Lauf der Zeitsteuerung ab |
 | M-2 | `make test`, `MarkArchiveDelivery` gegen die Doubles: Mandanten A und B in `DELETION_PENDING` mit je einem ausstehenden Vermerk, allein A mit `erasureStartedAt`; `deliver` für beide (`SPEC-411` Nr. 6 b), `SPEC-301` Nr. 5 b)) | A: Ergebnis falsch, kein `append` an die Ablage, der Vermerk bleibt ausstehend. B: genau ein `append`, der Vermerk ist ausgebucht | Prüfung auf `erasureStartedAt` in `MarkArchiveDelivery` entfernt |
+| M-3 | `make test`, `DeletionArchiveDelivery` gegen die Doubles: Mandant A mit `erasureStartedAt` und je einem ausstehenden Eintrag des Löschprotokolls zu einem Objekt und zum Mandanten selbst (`SPEC-411` Nr. 6 b)) | Beide Einträge stehen in der Ablage und sind ausgebucht | Prüfung auf `erasureStartedAt` auch im Versand des Löschprotokolls |
+| M-4 | `make test`, `MarkArchiveDelivery`: Der Löschlauf will beginnen, während `append` noch läuft (`SPEC-411` Nr. 6 b)) | `erasureStartedAt` wird erst gesetzt, wenn der Vermerk bestätigt und ausgebucht ist | Versand liest den Mandantensatz ohne geteilte Sperre |
+
+Für ausstehende Einträge des Einschränkungsprotokolls gilt dieselbe Regel wie für Vermerke. Ihren Versand baut
+[slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) nach diesem Slice
+und prüft sie dort.
 
 ### Zuordnungen beim Löschen einer Identität
 

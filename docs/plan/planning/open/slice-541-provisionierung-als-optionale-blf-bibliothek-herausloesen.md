@@ -558,8 +558,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
   `SPEC-679` sagen nicht, was davon mit dem Objekt entfällt, was mit offenen Aufträgen, einem laufenden Versuch und
   ausstehenden Entzügen geschieht und was nach einem Restore gilt.
   [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) verlangt den Löschumfang ohne
-  Beschränkung auf IAM. Die Festlegung steht auf `main` und bringt einen Fall in `SPEC-682` mit; der Planner trägt ihn
-  mit Erwartung und roter Mutation in §3 ein, beim Träger B.
+  Beschränkung auf IAM. Grundlage ist [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md). Die
+  Festlegung steht auf `main` und bringt einen Fall in `SPEC-682` mit; der Planner trägt ihn mit Erwartung und roter
+  Mutation in §3 ein, beim Träger B.
 - Ein Reviewer hat Z-28 bis Z-30 und die Zuordnung der Zellen zu den Dateiträgern (§3) gegen die Spezifikation gelesen,
   zusammen mit der Closure-Notiz (§7) von
   [slice-573](../done/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md), soweit sie Träger in diesem
@@ -586,21 +587,26 @@ Die Entscheidung über Abweichung und gewollte Änderung
 ([ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)) ist gefallen: Der Operator hat sie am
 2026-12-23 angenommen, ihr Text steht in der Spezifikation, und §3 führt ihre Fälle und roten Mutationen.
 
-Drei weitere Entscheidungen bestimmen den ersten Signaturstand und sind noch offen. Der Slice startet erst, wenn der
-Operator über jede entschieden hat:
+Sechs weitere Entscheidungen bestimmen den ersten Stand der Bibliothek und sind noch offen. Der Slice startet erst, wenn
+der Operator über jede entschieden hat:
 
 - den Umfang einer Zielbindung aus mehreren Teilen,
   [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md) (ändert `BindingScope`);
 - das Vertragsmodul einer externen Fachdomäne und den Stand der Konfiguration ihres Connectors (ändert
-  `TargetBinding`), geplante ADR mit der Nummer 0177;
+  `TargetBinding`), [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md);
 - eigene Datensätze einer externen Fachdomäne,
-  [ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md) (gehört vor denselben Stand).
+  [ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md) (gehört vor denselben Stand);
+- Wirkung und Ende der Löschfreigabe,
+  [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md);
+- den Löschumfang in der Bibliothek,
+  [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md) Teil A und Teil B;
+- die Prüfung auf Überschneidung über Mandanten hinweg, Teil A der geplanten ADR mit der Nummer 0184.
 
 Für jede angenommene steht der Text in der Spezifikation, und der Plan, der ihren Gegenstand baut, führt Fälle und rote
 Mutationen in §3; berührt ein Fall die Ablösung, ist das slice-659. Die übrigen Entscheidungen zu externen Fachdomänen
 und Stellvertretungen ([ADR-0174](../../adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md),
-[ADR-0178](../../adr/0178-typartefakt-der-stellvertretungen.md) und die geplante mit der Nummer 0176) halten den Start
-nicht auf.
+[ADR-0176](../../adr/0176-eigene-typen-fuer-erweiterungen-freigeben.md) und
+[ADR-0178](../../adr/0178-typartefakt-der-stellvertretungen.md)) halten den Start nicht auf.
 
 Der eigenständige Harness-Träger
 [slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegt ebenfalls in `done/`; seine

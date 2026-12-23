@@ -149,7 +149,7 @@ gegen den Bestand gelesen.
 | `iam/application/open-iam-provisioning/src/main/` | update | `OrderStore` über die Datensätze nach `SPEC-451`, `ProvisioningAuthority`, Übertragung der Bindungen des Betreibers (`SPEC-674` Nr. 3 a), Nr. 4 b) bis e)) |
 | `iam/application/open-iam-provisioning/src/main/`, `.a-check.yml` | update | Quelle der Zugangsdaten für `iam` aus der Zielbindung des Betreibers (`SPEC-678` Nr. 1) binden; G-2 lässt allein diese Verwendung zu |
 | `blf/ports/blf-provisioning-api/`, `blf/core/blf-provisioning/` | update | Zustand `RETIRED` für entfernte Bindungen von `iam`, Übergang des Bestands bei einem Ersatz (`SPEC-674` Nr. 4 b)) |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/OperatorBindings.kt`, `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/AdoptOperatorBindings.kt` | update | Jede Übergabe, auch eine unveränderte, ruft in ihrer Transaktion `open-iam-provisioning` über einen Vertrag in `blf-api`, weil `blf-security` keine Kante auf ein IAM-Modul hat; Form nach Frage 4 (§6). Heute ruft sie allein beim Entfernen `TargetRemovalParticipant`, und eine unveränderte endet vorher (`SPEC-357` Nr. 3) |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/OperatorBindings.kt`, `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/AdoptOperatorBindings.kt` | update | Jede Übergabe, auch eine unveränderte, ruft in ihrer Transaktion `open-iam-provisioning` über einen Vertrag in `blf-api`, weil `blf-security` keine Kante auf ein IAM-Modul hat; Name und Form nach der geplanten ADR mit der Nummer 0184, Teil B (§6, Frage 4). Heute ruft sie allein beim Entfernen `TargetRemovalParticipant`, und eine unveränderte endet vorher (`SPEC-357` Nr. 3) |
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | update | Vertrag gegen die Bibliothek |
 | `iam/application/open-iam-provisioning/build.gradle.kts`, `.a-check.yml`, `tools/repo/architecture/beispiele/` | update | Projektkanten auf die zwei Module der Bibliothek; G-4 aus slice-541 entfällt; Regel und Beispiele zu `ARCH-NEG-44`, dazu `harness/sensors/architecture-check.md` |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | update | Worker, Schleife und Teilnehmer der Bibliothek binden, dazu den Vertrag der Übergabe |
@@ -185,8 +185,8 @@ stehen hier mit dem Teil von `iam`.
 | U-14 Zwei Arbeiten | I, `PRV-CT-114`, Teil mit `iam` | `PROVISIONING_ORDER` und `DOMAIN_PROVISIONING_ORDER` lassen je die Aufträge der anderen unverändert | `DOMAIN_PROVISIONING_ORDER` übernimmt auch `iam`; `PROVISIONING_ORDER` übernimmt auch andere Fachdomänen |
 | U-15 Aufträge einer beendeten Instanz | I, `PRV-CT-113` | Bestand der vorherigen Fassung mit zwei Aufträgen in `IN_PROGRESS` ohne gesendeten Schreibaufruf: Der mit abgelaufener Lease läuft nach dem Start, der mit laufender erst nach ihrem Ablauf | Übernahme ohne Prüfung der Lease |
 
-Ein übernommener Auftrag mit unbekanntem Ausgang hat hier noch keine Zelle: Seine Behandlung folgt aus der Entscheidung
-zur Spätwirkung abgebrochener Aufrufe (§4).
+Ein übernommener Auftrag mit unbekanntem Ausgang hat hier noch keine Zelle: Seine Behandlung folgt aus
+[ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md) (§4).
 
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
@@ -265,13 +265,20 @@ Präzisierung, steht sie mit Historie-Zeile in `spec/specification.md`:
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Der Architect hat Frage 4 aus §6 beantwortet. Die Fragen 1 bis 3 sind beantwortet,
-ihre Zellen stehen in §3.
+**Einplanung** (`open` → `next`):
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in `done/`, und §3 ist gegen
+seinen Bestand gelesen.
 
 **Start** (`next` → `in-progress`): [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
-liegt in `done/`. Der Operator hat über die Spätwirkung abgebrochener Aufrufe bei Keycloak entschieden (geplante ADR mit
-der Nummer 0183), der Text dazu steht in der Spezifikation, und §3 führt die Fälle und Mutationen, auch zu übernommenen
-Aufträgen mit unbekanntem Ausgang. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
+liegt in `done/`. Der Operator hat über zwei Entscheidungen befunden, ihr Text steht in der Spezifikation, und §3 führt
+Fälle und Mutationen:
+
+- Entzug und Wiederholung nach unbekanntem Ausgang, auch bei übernommenen Aufträgen,
+  [ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md);
+- der Vertrag, über den eine Übergabe des Betreibers die Bindungen von `iam` überträgt, Teil B der geplanten ADR mit der
+  Nummer 0184.
+
+Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
 `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
@@ -319,7 +326,7 @@ die Closure-Notiz nennt Review, Verifikation und Lerneintrag.
 - **Frage 4 an den Architect, Vertrag der Übergabe:** `SPEC-674` Nr. 4 b) lässt `open-iam-provisioning` jede Übergabe in
   derselben Transaktion übertragen, und `SPEC-357` Nr. 3 verlangt die erneute Prüfung auch bei unveränderter Liste. Die
   Verträge in `blf-api` nennen dafür keinen; `TargetRemovalParticipant` kennt allein das Entfernen. Offen sind Name und
-  Form.
+  Form; Teil B der geplanten ADR mit der Nummer 0184 entscheidet sie, §4 wartet darauf.
 - `PRV-CT-59` setzt die automatische Erstübernahme am regulären Pfad voraus, die heute kein Schreibpfad führt.
   — **Ausgang:** entfallen. [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md)
   baut den Schreibpfad nach diesem Slice und trägt die Zelle.
