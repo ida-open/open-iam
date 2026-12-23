@@ -35,6 +35,11 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
+**Stand 2026-12-23, vor dem Start neu zu fassen:** Der Architect hat die Fragen in §6 beantwortet. Lücke 1 ist keine.
+Falsch ist die umgekehrte Reihenfolge: Dort zählt U zu Unrecht (Zelle E2). Lücke 2 bleibt. Der Wortlaut der
+Spezifikation kommt mit einem gemeinsamen Entwurf samt kleiner ADR. Danach werden Ziel und Zellen dieses Plans neu
+gefasst; bis dahin gelten sie nicht. Der Slice startet nach slice-618.
+
 **Ziel:** Wird ein Regelpaket aktiviert, während Änderungen an Eingaben noch auf ihre Neuberechnung warten, zählt bei
 der ersten Berechnung mit dem neuen Stand jede Person, die dazu beigetragen hat: wer die Eingabe geändert und wer
 die Regel aktiviert hat. Das Ergebnis hängt nicht davon ab, welcher Auftrag zuerst läuft.
@@ -68,7 +73,7 @@ widerlegt, bleibt der Test als Beleg, und die Lücke endet mit einem Eintrag in 
   bekannter Urheber in der Menge. Beide ändern dieselben Klassen, dieser Slice folgt ihm.
 - [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) setzt `rewritten` an Vermerken. Ein
   Vermerk entsteht erst nach einer Abweisung; in beiden Lücken unterbleibt sie. Fachlich unabhängig, aber beide berühren
-  den Vermerk und seine Eingaben; nie zugleich.
+  den Vermerk und seine Eingaben; dieser Slice startet nach ihm.
 - [slice-457](slice-457-regelaktivierung-und-rueckschreibvorrang-im-e2e-belegen.md) belegt den Vorrang nach
   `SPEC-004` j) in den Kompositionen und verlangt, dass ein Auftrag mit ausgelassenen Ergebnissen aus den offenen
   Einträgen verschwindet. Ändert die Antwort auf Frage 1 das, ist sein dritter Liefer-Punkt nachzuziehen.
@@ -179,8 +184,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt in
-`done/`, die Antworten auf die Fragen in §6 stehen auf `main` in `SPEC-386` Nr. 8 bzw. `SPEC-004` j), und kein Slice in
+[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) und
+[slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) liegen in `done/`, Ziel und Zellen sind
+nach den Antworten des Architects neu gefasst (Hinweis in §1), die Antworten stehen auf `main` in `SPEC-386` Nr. 8
+bzw. `SPEC-004` j), und kein Slice in
 `in-progress/` nennt in §3 `RecalculationRunner.kt` oder `RecalculationRightCheck.kt`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
