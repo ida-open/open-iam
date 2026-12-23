@@ -96,7 +96,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [x] Ändert der Diff die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht; die Läufe an der Closure bleiben geschuldet.
-- [x] `make gates` grün: Exit 0 auf `de168e5c4`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün: Exit 0 auf `de168e5c4`; auf `main` Exit 0 auf `f99b4e156`, siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -346,7 +346,7 @@ Tresor.
   allein Dateien unter `docs/` (`SPEC-542` Anm. 10 Nr. 6 b)). `tools/repo/stempel.sh check`, die Prüfung von
   `make stempel-check`, nennt keine Einheit ohne gültigen Stempel.
 
-  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push.
+  Der Lauf `make gates` auf `main` nach dem Merge endete auf `f99b4e156` mit Exit 0, vor dem Push.
 - **Lerneintrag, benannte Spec-Lücke:** `SPEC-401` Nr. 4 d) band den Rückgriff auf die Ereignisgrundlage an einen
   einzigen Fehlercode und sagte nicht, was gilt, wenn zugleich ein anderer Fehler vorliegt. Damit entschied die
   Reihenfolge der Prüfungen über einen Entzug. Geschlossen für die Eindeutigkeit in `SPEC-401` Nr. 4 d) und `SPEC-440`
