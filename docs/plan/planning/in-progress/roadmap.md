@@ -117,8 +117,8 @@ Der wellenlose
 `slice-315` und wartet nicht auf die Closure von `wave-004-kern`. Er liegt vor `slice-534`, `slice-535` und dem Teil von
 `slice-510` mit der Bestandsaufnahme (W5),
 `slice-538`, `slice-540`, `slice-661` und `slice-541` samt den folgenden Teilen `slice-673`,
-`slice-674`, `slice-671`,
-`slice-666`, `slice-667`, `slice-663` und `slice-660` (W16) sowie `slice-514` und
+`slice-675`, `slice-674`, `slice-671`,
+`slice-666`, `slice-676`, `slice-677`, `slice-667`, `slice-663` und `slice-660` (W16) sowie `slice-514` und
 `slice-522` (W14); die Bedingung steht in deren Start-Trigger. Der Graph führt allein Wellen.
 
 Parallele Sessions:
@@ -414,3 +414,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-669](../open/slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md) (Werte je Versuch) nach `slice-663` und vor `slice-657`; `slice-664` startet nach ihm. | Angenommene [ADR-0187](../../adr/0187-werte-eines-auftrags-je-versuch.md); der Vertrag liegt in `slice-541`, der Ablauf hätte ihn zu groß gemacht. |
 | 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-670](../open/slice-670-geschuetzte-typen-einer-externen-fachdomaene.md) (geschützte Typen) nach `slice-661` und `slice-667` und [slice-672](../open/slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md) (Zurückhalten nach dem Löschprotokoll) zwischen `slice-658` und `slice-659`; `slice-662` startet nach `slice-670`. | Angenommene [ADR-0174](../../adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md); die geschützten Typen hatten keinen Träger, `slice-658` trägt schon drei Liefer-Punkte. |
 | 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-673](../open/slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) (Klassifikation und Vollständigkeitsbeleg) und [slice-674](../open/slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) (Restore-Sperre und unbekannter Ausgang) zwischen `slice-541` und `slice-671`. | Die [Nachschau der Pläne](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md) (F-6) fand `slice-541` für einen Lauf und ein Review zu groß. |
+| 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-675](../open/slice-675-schutzmassnahme-und-deaktivierender-bedarf.md) (Schutzmaßnahme) zwischen `slice-673` und `slice-674` sowie [slice-676](../open/slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md) (Aufgeben eines Entzugs) und [slice-677](../open/slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (nicht geführte Objekte) zwischen `slice-666` und `slice-667`. | Angenommene [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md), [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) und [ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md); `slice-673` und `slice-666` hätten sie zu groß gemacht. |

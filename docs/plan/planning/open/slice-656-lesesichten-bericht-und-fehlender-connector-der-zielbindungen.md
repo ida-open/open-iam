@@ -17,6 +17,8 @@ l) · [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md),
 (Lesesicht),
 [ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md)
 (Lesesicht),
+[ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) und
+[ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md) (Lesesicht),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3 b) und Nr. 5 f) · `SPEC-674` Nr. 3 und Nr. 4 c) bis e) · `SPEC-677` Nr. 2 a)
@@ -37,7 +39,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 der Bericht der Initialisierung nennt jede Bindung mit Sperrgrund oder Befund, und ein fehlender Connector hält
 außerhalb von `iam` allein die betroffene Bindung an.
 
-**Herkunft:** einer von zwölf Teilen des bisherigen
+**Herkunft:** einer von fünfzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -61,7 +63,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Lesesichten:** `resource`, `binding`, `bindings` und `bindingResources` mit `READ` in `blf-provisioning-api` und
       `blf-provisioning`; die Zellen zu `PRV-CT-69` und `PRV-CT-70` und zu
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sowie zu `PRV-CT-109` und zur Lesesicht
-      aus `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-136` und `PRV-CT-141` sind grün, ihre Mutationen rot.
+      aus `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-136`, `PRV-CT-141`, `PRV-CT-156` und
+      `PRV-CT-158` sind grün, ihre Mutationen rot.
 - [ ] **Bericht:** `InitializationReport.bindingFindings`; die Zellen zu `PRV-CT-71` und zu den Bestandsfällen sowie zu
       `PRV-CT-105`, `PRV-CT-113`, `PRV-CT-132`, `PRV-CT-136` und `PRV-CT-139` sind grün, ihre Mutationen rot.
 - [ ] **Fehlender Connector:** Start und Aufträge nach
@@ -115,9 +118,9 @@ gegen den Bestand gelesen.
 | `blf/ports/blf-provisioning-api/` | update | Leseoperationen, `Page`, `BindingView`, `ResourceView`, `OrderSummary`, `READ` in `AuthorityOperation` |
 | `blf/ports/blf-api/`, `blf/core/blf-engine/` | update | `InitializationReport.bindingFindings`, Übernahme aus `checkBindings` |
 | `blf/core/blf-provisioning/` | update | Lesesichten, Befund der Umsetzung, `RETRYABLE` ohne Versuch, Audit und `WARN` |
-| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Lesesichten und Bericht. `inSync` ist falsch, solange die Ressource offen ist. Bei `RETAIN` und nach `KEEP` kann es wahr sein, obwohl kein Bedarf sie verlangt; das zeigt `orphaned` (`SPEC-675` Nr. 5 f)). `unguardedClasses` und seine Folge |
+| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Lesesichten und Bericht. `inSync` ist falsch, solange die Ressource offen ist. Bei `RETAIN` und nach `KEEP` kann es wahr sein, obwohl kein Bedarf sie verlangt; das zeigt `orphaned` (`SPEC-675` Nr. 5 f)). Nach dem Aufgeben eines Entzugs bleibt es falsch, bis ein Lesen den Sollzustand zeigt. `unguardedClasses` und seine Folge |
 | Betreiberanleitung der Release-Dokumentation | update | Zielbindung ohne Connector: Bericht, Audit und Log auswerten, dauerhaftes Anhalten mit `blockBinding` und Rückkehr mit `BINDING_REOPEN` ([ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73`, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100`, `PRV-CT-102`, `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121` und `PRV-CT-141`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73`, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100`, `PRV-CT-102`, `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-141`, `PRV-CT-156` und `PRV-CT-158`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-70` bis `PRV-CT-72` und die Bericht-Teilfälle für `iam`, darunter die aus `PRV-CT-136` und `PRV-CT-139` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -177,6 +180,9 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | `inSync` und Offenes | B, `PRV-CT-70`; `KEEP` als Zusatz nach `SPEC-675` Nr. 5 f) | Nach einem Lesen ohne Abweichung allein bei der Ressource ohne Offenes und der verwaisten mit `RETAIN` oder nach `KEEP` wahr, dort neben `orphaned`; falsch bei Schreibsperre, Konflikt, Erweiterungssperre, `removalWithheld`, offenem Auftrag und verwaist mit `REMOVE` ohne Freigabe | `inSync` folgt allein dem letzten Lesen |
 | Fremder Teil | B, `PRV-CT-141`; Bestandslauf als Zusatz nach `SPEC-677` Nr. 4 | Nach einem gelesenen fremden Teil ist `inSync` falsch, nach dem Entzug auch bei `VERIFIED`, ebenso, wenn erst ein Bestandslauf ihn zeigt | `inSync` bleibt wahr; allein das Lesen nach einem Schreibaufruf zählt |
 | Lebende Schutzmaßnahme | B, `PRV-CT-102` | Entzug `VERIFIED`, sonst keine Abweichung: `inSync` ist wahr | Inhalt bleibt nach `VERIFIED` zu entfernen |
+| Bedarf mit `DISABLED` | B, `PRV-CT-156` | Die Ressource fehlt: `inSync` wahr, auch wenn der Bedarf Felder und Mitglieder nennt. Ohne Beleg: `removalWithheld` | Fehlen gilt als Abweichung; `removalWithheld` stets falsch |
+| Allein eine Schutzmaßnahme lebt | B, `PRV-CT-156` | m mit `absentMembers`, e entfallen: `orphaned`, auch wenn m erst danach erfasst wurde; ohne Beleg nicht. m mit `ABSENT` ohne Freigabe: `inSync` falsch | Lebende Schutzmaßnahme zählt als letzter Bedarf; `orphaned` ohne Beleg; `inSync` wahr bei gesperrter Maßnahme |
+| Aufgegebener Entzug | B, `PRV-CT-158`, `PRV-CT-156` | Nach `DISCARD` ist `inSync` falsch, und `openOnly` nennt die Ressource, ebenso bei gelöschtem Quellobjekt neben einer lebenden Schutzmaßnahme; zeigt eine Bestandsaufnahme den Sollzustand ohne Abweichung: `inSync` wahr | `inSync` wird mit `DISCARD` wahr; das Kennzeichen endet allein mit einem neuen Bedarf |
 | Keine Namen | B, `PRV-CT-100` | Namen von Mitgliedern und Feldwerte stehen in keiner Lesesicht | Sicht nennt abweichende Mitglieder |
 
 **Bau-Zellen zu vorgelegter Fassung und fehlendem Nachweis** (`SPEC-675` Nr. 5 f), `SPEC-428` Nr. 1;
@@ -209,7 +215,7 @@ B ist die Bibliothek, I der IAM-Anschluss:
 |---|---|---|---|
 | Geltende Freigabe | B, `PRV-CT-115` | `removalRelease` nennt die Freigabe auch ohne Beleg und ohne Auftrag; nach `VERIFIED` ist sie leer | Sicht nennt eine beendete Freigabe |
 | Verengte Freigabe | B, `PRV-CT-116` | Freigabe `{d1, m}`, danach d2: Die Sicht nennt allein m und `RETAIN` | Sicht zeigt die auf m verengte Freigabe als volle |
-| Ausstehend nach dem Löschen | B, `PRV-CT-121` | Solange etwas aussteht, nennt die Sicht die Ressource mit `orphaned` und ohne Bedarf; ohne Beleg nicht als `orphaned` | `orphaned` auch ohne Beleg; Ressource fehlt in der Sicht, bevor nichts mehr aussteht |
+| Ausstehend nach dem Löschen | B, `PRV-CT-121` | Solange etwas aussteht, nennt die Sicht die Ressource mit `orphaned` und ohne Bedarf außer lebenden Schutzmaßnahmen; ohne Beleg nicht als `orphaned` | `orphaned` auch ohne Beleg; Ressource fehlt in der Sicht, bevor nichts mehr aussteht |
 | Entfallene Ressource | B, Zusatz nach `SPEC-675` Nr. 5 f) | `resource` ist leer; mit einem erhaltenen Auftrag wird `READ` für dessen Fachdomäne gefragt, ohne ihn ist die Antwort die einer unbekannten | `READ` nicht gefragt; eigene Antwort für Entfallenes |
 
 **Zustandsraum (vorläufig):**
@@ -223,7 +229,7 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Sperre durch einen anderen Mandanten | keine · vermerkt · festgeschrieben |
 | Fassung und Nachweis | ohne · mit vorgelegter Fassung; Nachweis vorhanden · fehlt, je für Konfiguration, `lateEffectBound` und vorherige Fassung |
 | Initialisierung | erste · erneute; mit Restore-Angabe · ohne |
-| Sollzustand der Ressource | vollständig gelesen · Abweichung gemeldet · zurückgeführt · lebende Schutzmaßnahme · fremder Teil gelesen; Entfernung zurückgehalten · verwaist |
+| Sollzustand der Ressource | vollständig gelesen · Abweichung gemeldet · zurückgeführt · lebende Schutzmaßnahme · fremder Teil gelesen · Entzug aufgegeben; Entfernung zurückgehalten · verwaist |
 | Löschfreigabe in der Sicht | keine · geltend · verengt · `KEEP` · beendet |
 | Quellobjekt | besteht · gelöscht, etwas steht aus, mit · ohne Beleg · Ressource entfallen |
 
