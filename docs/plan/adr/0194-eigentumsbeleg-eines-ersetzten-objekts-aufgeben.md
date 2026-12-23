@@ -183,12 +183,13 @@ für `iam`:
 >   der Situation nach Nr. 6 ändert er nichts.
 >
 >   **Umbenennungsbefund:** Zeigt ein Bestandslauf der Bindung unter einem anderen `externalKey` derselben Klasse ein
->   Objekt mit der bisherigen stabilen Kennung, hält die Bibliothek allein diese Tatsache an der Ressource fest, ohne
->   den anderen `externalKey`, auch wenn noch kein Ersatzbefund besteht. Bisherige Kennung ist die des
->   Eigentumsnachweises, nach dem Aufgeben die im Vermerk nach (1). Der Befund endet, wenn ein späterer Bestandslauf in
->   `COMPLETE` das Objekt unter keinem anderen `externalKey` mehr zeigt, ohne Nachweis für `inventory = COMPLETE` einer,
->   der jede Seite lesen konnte, wenn eine andere Ressource es mit Eigentumsnachweis führt und mit dem Vermerk. Sein
->   Ende belegt keine Abwesenheit; die Pflicht der Fachdomäne vor dem Aufruf bleibt.
+>   Objekt mit der bisherigen stabilen Kennung, das keine andere Ressource mit Eigentumsnachweis führt, hält die
+>   Bibliothek allein diese Tatsache an der Ressource fest, ohne den anderen `externalKey`, auch wenn noch kein
+>   Ersatzbefund besteht. Bisherige Kennung ist die des Eigentumsnachweises, nach dem Aufgeben die im Vermerk nach (1).
+>   Der Befund endet, wenn ein späterer Bestandslauf in `COMPLETE` das Objekt unter keinem anderen `externalKey` mehr
+>   zeigt, ohne Nachweis für `inventory = COMPLETE` einer, der jede Seite lesen konnte, wenn eine andere Ressource es
+>   mit Eigentumsnachweis führt und mit dem Vermerk. Sein Ende belegt keine Abwesenheit; die Pflicht der Fachdomäne vor
+>   dem Aufruf bleibt.
 >
 >   `releaseOwnership` fragt `OWNERSHIP_RELEASE` und gibt den Eigentumsnachweis auf. `causeCode` hat die Form nach
 >   SPEC-677 Nr. 6 a). Nach der Autorisierung ist der Aufruf, auditiert und ohne Wirkung,
@@ -274,7 +275,7 @@ e))“. `OBJECT_VERSION_CONFLICT`, `FOUR_EYES_VIOLATION` und `BINDING_NOT_ACTIVE
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
 | `PRV-CT-164` | e), f), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) c), d) | Eigenes Konto, Bedarf `PRESENT`, dazu eine vorrangige Schutzmaßnahme mit `DISABLED`. Der Test ersetzt das Konto im Ziel durch eines gleichen Namens mit anderer Kennung, in einem zweiten Lauf mit eigenem Merkmal. Abgleich: mehrdeutig, `identityChanged` wahr, `PROTECTIVE_MEASURE_BLOCKED`, kein Aufruf. Person A: `releaseOwnership`; das Konto ist in beiden Läufen fremd, kein Aufruf, Schutzmaßnahme weiter gemeldet, ein Audit-Ereignis `OWNERSHIP_RELEASED` mit Code und ohne Kennung. `adopt` durch A: `FOUR_EYES_VIOLATION`. `adopt` durch B nach Vorschau und Freigabe: Die Vorschau zeigt das Deaktivieren; allein die freigegebenen Unterschiede, `ADOPTED`, das Konto ist deaktiviert. Zwei weitere Läufe mit einer Ablösung, einmal vor und einmal nach dem Aufgeben: `adopt` durch B gelingt |
-| `PRV-CT-165` | e), i) | Je einzeln: ohne Berechtigung; Kennung unverändert; Konto abwesend; zwei Treffer; Kennung nicht belegt; `targetIdentity` eines inzwischen erneut ersetzten Kontos; Aufruf mit unbekanntem Ausgang; Auftrag in `IN_PROGRESS`; offene Übernahmeabsicht; Bindung in `RETIRED`; Fachdomäne `iam`; bisheriges Konto umbenannt und vom Bestandslauf gezeigt; neues Objekt nach eigenem `DELETE`: `identityChanged` falsch, `OBJECT_VERSION_CONFLICT`, die Löschfreigabe bleibt. Jeweils der Code nach SPEC-675 Nr. 4 e), Beleg und Aufträge unverändert, kein Zugriff auf das Ziel. Wirkt die eigene verspätete Anlage und erzeugt die neue Kennung: `WRITE_LOCKED`, bis ihr Ausgang geklärt ist. **Umbenannt:** `previousFoundElsewhere` ist wahr. In einem weiteren Durchgang zeigt der Bestandslauf das umbenannte Konto, bevor das neue entsteht und der Vorab-Abgleich es liest: ebenso `OBJECT_VERSION_CONFLICT`. Ein nicht lesbarer Lauf danach ändert nichts; nach dem Löschen des alten Kontos und einem Lauf in `COMPLETE` ist `previousFoundElsewhere` falsch, und das Aufgeben gelingt, ebenso nach dessen Übernahme als eigene Ressource. Zeigt erst ein Lauf nach dem Aufgeben das alte Konto: `adopt` durch B `OBJECT_VERSION_CONFLICT`, die Schutzmaßnahme bleibt gemeldet und wird nicht `VERIFIED` |
+| `PRV-CT-165` | e), i) | Je einzeln: ohne Berechtigung; Kennung unverändert; Konto abwesend; zwei Treffer; Kennung nicht belegt; `targetIdentity` eines inzwischen erneut ersetzten Kontos; Aufruf mit unbekanntem Ausgang; Auftrag in `IN_PROGRESS`; offene Übernahmeabsicht; Bindung in `RETIRED`; Fachdomäne `iam`; bisheriges Konto umbenannt und vom Bestandslauf gezeigt; neues Objekt nach eigenem `DELETE`: `identityChanged` falsch, `OBJECT_VERSION_CONFLICT`, die Löschfreigabe bleibt. Jeweils der Code nach SPEC-675 Nr. 4 e), Beleg und Aufträge unverändert, kein Zugriff auf das Ziel. Wirkt die eigene verspätete Anlage und erzeugt die neue Kennung: `WRITE_LOCKED`, bis ihr Ausgang geklärt ist. **Umbenannt:** `previousFoundElsewhere` ist wahr. In einem weiteren Durchgang zeigt der Bestandslauf das umbenannte Konto, bevor das neue entsteht und der Vorab-Abgleich es liest: ebenso `OBJECT_VERSION_CONFLICT`. Ein nicht lesbarer Lauf danach ändert nichts; nach dem Löschen des alten Kontos und einem Lauf in `COMPLETE` ist `previousFoundElsewhere` falsch, und das Aufgeben gelingt, ebenso nach dessen Übernahme als eigene Ressource, auch nach einem weiteren Bestandslauf. Zeigt erst ein Lauf nach dem Aufgeben das alte Konto: `adopt` durch B `OBJECT_VERSION_CONFLICT`, die Schutzmaßnahme bleibt gemeldet und wird nicht `VERIFIED` |
 | `PRV-CT-166` | c), e), j), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang)“ | `REMOVE`, Ressource verwaist, `RELEASE` erteilt, ein Mitglied zu entfernen, Konto ersetzt. `releaseOwnership`: `removalRelease` leer, das neue Konto steht unverändert, `inSync` falsch, `retireBinding` `BINDING_IN_USE`. Quellobjekt gelöscht: Die Ressource bleibt, bis `KEEP` und das Verwerfen des Entzugs nichts mehr ausstehen lassen. Mit neuem Bedarf und Übernahme: Das Mitglied wird entfernt, gelöscht wird nichts. Restore auf den Stand vor dem Aufgeben: mehrdeutig; auf den danach: fremd; beide Male kein Aufruf. **Ohne Bedarf:** `RETAIN`, letzter Bedarf entfallen, ein Mitglied bestätigt, Konto ersetzt, `releaseOwnership`, der Test löscht das neue Konto: kein `CREATE`, kein `ADD_MEMBER`; ebenso, wenn allein eine Schutzmaßnahme lebt. Gegenprobe mit lebendem Bedarf `PRESENT`: ein `CREATE` allein mit dessen Inhalten. Nach dem Löschen des Quellobjekts steht `externalKey` auch in der Aufzeichnung der `commandId` nicht mehr |
 
 **Bedrohungsregister,** neue Zeile; Kennung des Sicherheitstests bei der Übernahme vergeben:
@@ -300,6 +301,7 @@ e))“. `OBJECT_VERSION_CONFLICT`, `FOUR_EYES_VIOLATION` und `BINDING_NOT_ACTIVE
 | Bestätigte Inhalte ohne Bedarf werden hinzuzufügen; Anwesenheit ohne Bedarf wird hinzuzufügen (je eine) | `PRV-CT-166` |
 | `releaseOwnership` liefert den `externalKey` | `PRV-CT-166` |
 | Umbenennungsbefund entsteht nur bei schon bestehendem Ersatzbefund | `PRV-CT-165` |
+| Ein Lauf nach der Übernahme des alten Kontos setzt den Umbenennungsbefund erneut | `PRV-CT-165` |
 | `previousFoundElsewhere` ist trotz Umbenennungsbefund falsch; bleibt nach dessen Ende wahr (je eine) | `PRV-CT-165` |
 | Umbenennungsbefund bleibt ohne Wirkung beim Aufgeben; beim Übernehmen (je eine) | `PRV-CT-165` |
 | Ein nicht lesbarer Lauf beendet den Umbenennungsbefund; ein Lauf in `COMPLETE` beendet ihn nicht (je eine) | `PRV-CT-165` |
@@ -338,6 +340,8 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   Anlage ohne lebenden Bedarf, umbenanntes altes Konto, Ablösung, Vorschau, Grenzen in der Frage.
 - 2026-12-23: Nachschau eingearbeitet: Lauf vor dem Ersatz, Entzüge am übernommenen alten Konto, Dauer der Kennungen,
   `previousFoundElsewhere`.
+- 2026-12-23: Nach der Nachschau korrigiert: Führt eine andere Ressource das alte Konto mit Eigentumsnachweis, setzt ein
+  weiterer Bestandslauf den Umbenennungsbefund nicht erneut.
 
 ---
 
