@@ -59,28 +59,28 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Lesestand:** Kantenmenge, Zielobjekt und Urhebermenge liest ein Schritt in seiner Transaktion je einmal; O, N
+- [x] **Lesestand:** Kantenmenge, Zielobjekt und Urhebermenge liest ein Schritt in seiner Transaktion je einmal; O, N
       und der Ausweichkandidat verwenden dieselben Werte und Urheber.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -202,7 +202,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der gemerkte Stand verdeckt eine Änderung, die derselbe Schritt selbst schreibt. Der Schritt schreibt erst nach der
-  Wahl, und die Berechnung nach der Schreibung hat ihren eigenen Leser; L8 prüft es — **Ausgang:** bei der Closure.
+  Wahl, und die Berechnung nach der Schreibung hat ihren eigenen Leser; L8 prüft es — **Ausgang:** entfallen.
+  `ProcessCommandStep` wählt, bereitet vor und schreibt zuletzt; danach wertet dieselbe Transaktion keinen Kandidaten
+  mehr aus. Beide Mutationen zu L8 sind rot.
 
 ## 7. Closure-Notiz
 
@@ -218,7 +220,59 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, 2026-12-23.**
+
+- **Was hat funktioniert:** Ein Prozessschritt liest Kantenmenge, Zielobjekt und Urhebermenge je Transaktion einmal. O,
+  N und der Ausweichkandidat verwenden dieselben Werte und Urheber, auch wenn dazwischen jemand anderes festschreibt.
+  Der Lesestand liegt allein in der Engine (`CandidateReads.kt`); die Verträge in `blf-api` sind unverändert.
+- **Was ging anders als geplant:** Der Fall zu L7 blieb unter „gescheiterte Urheberlesung wird gemerkt“ zuerst grün.
+  Seit `67682be11` unterscheidet er jeden gelesenen Stand am Handelnden und wird rot. L11 kam vor dem Bau hinzu.
+- **Träger, die §3 anders oder nicht nennt:**
+  - Fitness Function von
+    [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (F-3): Für „rot,
+    wenn die zweite neu liest“ nennt sie `make test` und `make integration-test`. Die Bedingung tragen `make test` (L1
+    bis L3) und `make e2e-embedded` (L4). In `make integration-test` liegt die Engine nicht im Klassenpfad; L4a belegt
+    dort allein, dass eine zweite Lesung am Speicher die fremde Änderung sieht. Die ADR ist angenommen und bleibt
+    unverändert; die nächste ADR zu diesem Gegenstand nennt `make e2e-embedded`.
+  - L10 (V-1): Dass auch das auslösende Objekt selbst neu gelesen wird, hält `ProcessStepEvaluationTest` über die Liste
+    der Zugriffe. Der neue Fall ändert Ziel, Kante und Urheber.
+  - L4 (V-2): Der E2E-Fall entfernt eine Kante, legt aber keine an. Das Anlegen tragen L2 an der Engine und L4a am
+    Speicher.
+- **Berichte:** [Code-Review](../../../reviews/2026-12-23-slice-639-review.md): 0 HIGH, 0 MEDIUM, 2 LOW, 2 INFO; F-1 und
+  F-2 sind mit `05aa61ffd` behoben, F-4 mit den Läufen unten.
+  [Verifikation](../../../reviews/2026-12-23-slice-639-verifikation.md): 2 INFO, im Nachtrag abschlussreif.
+- **Mutationen:** 28 in der Stufe Unit, drei am E2E-Fall, eine an L4a, alle rot, die zu L7 nach der Schärfung; die
+  Verifikation fuhr acht eigene, ebenfalls rot. Kontrollläufe grün. Seither ändert sich am Code allein das KDoc von
+  `CandidateReads.kt`.
+- **Läufe:**
+
+  | Target | Commit | Exit |
+  |---|---|---|
+  | `make test`, `make contract-test`, `make integration-test` | `434378897` | je 0 |
+  | `make stempel-check`, `make spec-abdeckung` | `ae93afd1f` | je 0 |
+  | `make e2e-embedded` (238 Fälle) | `81ac1ffbf` | 0 |
+  | `make keycloak-e2e-embedded` (14 Fälle, dazu einer im zweiten Testlauf) | `81ac1ffbf` | 0 |
+  | `make gates` | `81ac1ffbf` | 0 |
+
+  `434378897` ist der Merge von `main` (`b5a89d298`). Die Integrationseinheit der Persistenz mit L4a lief zuletzt auf
+  `67682be11`; `make integration-test` übernahm sie danach über ihren gültigen Stempel. Auslöser der E2E-Läufe ist
+  `KandidatenLesestandDurchstichTest.kt` (`SPEC-542` Anm. 10 Nr. 7). Nach `81ac1ffbf` ändern sich allein Dateien unter
+  `docs/`; das löst nach Nr. 6 dort keinen neuen E2E-Lauf aus.
+
+  `make gates` auf `main` (§5) steht aus: Der Zweig geht ohne Squash nach `main`, und der Lauf erfolgt dort vor dem
+  Push. Bringt `main` vorher eine Datei außerhalb dieser Ausnahme, etwa mit slice-640, laufen auch die E2E-Targets und
+  `make spec-abdeckung` erneut.
+- **Lerneintrag, benannte Spec-Lücke:** `SPEC-457` Nr. 5 a) regelt den Lesestand bei Änderungen durch andere.
+  Was gilt, wenn dieselbe Transaktion zuerst schreibt und danach einen Kandidaten auswertet, sagt die Stelle nicht; der
+  gebaute Lesestand lieferte dann den Stand vor der Schreibung. Heute kommt das nicht vor. Träger sind slice-617 und
+  slice-651: Beide werten Kandidaten nur vor der ersten Schreibung aus. Ihre Pläne nennen das samt Zelle auf dem Zweig
+  `plan-start`. Braucht ein Slice die andere Reihenfolge, entscheidet vorher der Architect.
+- **Beobachtungs-Register:** Belege zu
+  [Mutation der Fitness Function](../observations/BEO-ALL/fitness-mutation-wirkungslos/evidence/slice-639.md) (zweiter
+  Beleg), [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-639.md),
+  [Zeile eines Targets](../observations/BEO-ALL/target-zeile-hinter-dem-inhalt/evidence/slice-639.md) und
+  [Kommentar](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-639.md).
+- **Folge-Slice:** slice-617, zusammen mit slice-640.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
