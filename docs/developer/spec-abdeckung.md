@@ -559,8 +559,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 34 | 0 | 0 | 5 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 3 | 0 | 0 | 0 |
 | [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 2 | 0 | 0 | 0 |
-| [SPEC-135](../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api) | 13 | 0 | 3 | 0 |
-| [SPEC-137](../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) | 71 | 0 | 0 | 0 |
+| [SPEC-135](../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api) | 17 | 0 | 3 | 0 |
+| [SPEC-137](../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) | 72 | 0 | 0 | 0 |
 | [SPEC-138](../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation) | 23 | 0 | 0 | 0 |
 | [SPEC-139](../../spec/specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) | 20 | 0 | 0 | 0 |
 | [SPEC-141](../../spec/specification.md#spec-141--zugangsdaten-transportabsicherung-und-redaction) | 14 | 0 | 0 | 0 |
@@ -679,7 +679,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-445](../../spec/specification.md#3-defaults-und-konstanten) | 14 | 0 | 0 | 0 |
 | [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 50 | 0 | 22 | 1 |
-| [SPEC-450](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 44 | 0 | 0 | 0 |
+| [SPEC-450](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 45 | 0 | 0 | 0 |
 | [SPEC-451](../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) | 13 | 0 | 2 | 0 |
 | [SPEC-452](../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) | 8 | 0 | 0 | 0 |
 | [SPEC-453](../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) | 2 | 0 | 0 | 0 |
@@ -735,7 +735,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [TGT-CT-06](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
 | [TGT-CT-11](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
 | [TGT-CT-12](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 4 | 1 | 0 | 0 |
-| [TGT-CT-14](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 21 | 1 | 0 | 0 |
+| [TGT-CT-14](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 22 | 1 | 0 | 0 |
 | [TGT-CT-16](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
 | [UVP-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [UVP-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
