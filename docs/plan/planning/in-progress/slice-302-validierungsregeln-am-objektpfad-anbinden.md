@@ -124,7 +124,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/process-proof/`, `tools/repo/ports/signaturstand.txt`, `harness/README.md`, betroffene `harness/sensors/`, `docs/developer/spec-abdeckung.md` | update / Abgleich | Geänderte Produktformen fachlich prüfen und unabhängig belegen, tatsächlich erzeugter Signatur-/Sensor-/Matrixstand nach main-Abgleich. |
 
 **Stand nach dem Einarbeiten von `main` (`c17c6e6f8`, mit slice-317):** Paketmodell, Regelprüfer und Validierungskern
-sind gebaut und getestet ([Review](../../../reviews/2026-12-23-slice-302-kern-review.md)). Der Objektschreibpfad wird
+sind gebaut und getestet ([Review](../../../reviews/2026-12-23-slice-302-kern-review.md)). Der Objektschreibpfad ist
 nach der Matrix des Anschlusses angebunden. Prozessbefehle werten Validierungen erst nach slice-617 und slice-650 aus.
 
 | Teil | Stand | Wartet auf |
@@ -133,8 +133,8 @@ nach der Matrix des Anschlusses angebunden. Prozessbefehle werten Validierungen 
 | Typprüfung: verwalteter Typ, berechnetes Attribut, boolesches Ergebnis, pseudonymisierte Attribute | gebaut | — |
 | Lesewege je Validierung am geladenen Stand (`LoadedStand.validationReads`) | gebaut | — |
 | Lesesichten mit und ohne ruhende Beziehungen (`ValidationReads`), Auswertung (`ValidationRules`) | gebaut | — |
-| `VALIDATION_RULE_REJECTED` mit `RuleRejection`-Befunden | dieser Teil | — |
-| Anlage, Änderung, Relation, Rückschreibung, Entzug, Löschung; Audit, Ladeaudit, PostgreSQL-Fall, REG-E2E-013 (Objektteil) | dieser Teil | — |
+| `VALIDATION_RULE_REJECTED` mit `RuleRejection`-Befunden | gebaut | — |
+| Anlage, Änderung, Relation, Rückschreibung, Entzug, Löschung; Audit, Ladeaudit, PostgreSQL-Fall, REG-E2E-013 (Objektteil) | gebaut | — |
 | Vergleich pseudonymisierter Werte über Gleichheitsformen und Aufheben der Pfadsperre für `REJECT` | offen | [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | Prozessbefehl | offen | slice-617 und slice-650 |
 
@@ -218,7 +218,7 @@ gleichen dem Stand vor dem Aufruf.
 | F2 | Stand mit falschem Digest | `RULE_PACKAGE_INTEGRITY_FAILED`, Ladeereignis (SPEC-041 i)) | `ObjectValidationTest` | Laden abgefangen |
 | F3 | aktive Stände ohne Bindung | `PORT_NOT_CONFIGURED` | `ObjectValidationTest` | Prüfung der Bindung entfernt |
 | G1 | ruhende Beziehung am gebundenen Ruhestand | Ablehnung aus der zweiten Sicht (SPEC-340 Nr. 3 d) (2)) | `ObjectValidationPlannedStateTest` | Quelle nicht weitergereicht |
-| H1 | PostgreSQL, zwei Validierungspakete, ein Berechnungspaket, neuer Stand danach | REG-E2E-013 Objektteil: Stände je Ereignis, kein Rest, frühere Ereignisse unverändert | `ValidierungDurchstichTest` | Bindung in der Komposition entfernt |
+| H1 | PostgreSQL, zwei Validierungspakete, ein Berechnungspaket, neuer Stand danach | REG-E2E-013 Objektteil: Stände je Ereignis, Befunde nach Paket und Regel, kein Rest, frühere Ereignisse unverändert | `ValidierungDurchstichTest` | Bindung in der Komposition entfernt |
 
 **Formprüfung:** `tools/repo/process-proof/` liest die Bedingung, den Endtyp, den Attributkontext und die Lesewege der
 Validierung zusammen mit den Prozesslesungen aus slice-566 und der Prüfung aus slice-614. Grundlage der Auswahl ist die

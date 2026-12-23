@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDeletion
 import io.github.pt9912.openiam.blf.api.RuleRejection
@@ -59,16 +60,18 @@ class ValidierungDurchstichTest {
 
             assertEquals(2L, test.app.commands.update(test.context, test.update()).version)
             val policy = entry("mutation-policy", "1")
-            val passed = listOf(entry("check-link", "1"), entry("check-name", "1"), policy)
+            val passed = listOf(entry("check-link", "1"), entry("check-name", "1"), entry("check-name", "1"), policy)
             assertEquals(setOf("OBJECT_UPDATE", "RELATION_CREATE"), later().map { it.action }.toSet())
             assertEquals(setOf(passed), later().map { it.evaluations }.toSet())
 
-            test.rejected("OBJECT_UPDATE", RuleRejection("check-name", "1", "name", "NameDenied"),
-                listOf(entry("check-link", "1"), entry("check-name", "1", "name"), policy)) {
-                test.app.commands.update(test.context, rename("rename-denied", test, 2, "verboten"))
+            val nameDenied = nameDenied("1")
+            test.rejected("OBJECT_UPDATE", listOf(linkDenied) + nameDenied, listOf(entry("check-link", "1", "link"),
+                entry("check-name", "1", "alias"), entry("check-name", "1", "name"), policy)) {
+                test.app.commands.update(test.context, rename("rename-denied", test, 2, "verboten")
+                    .copy(addRelations = listOf(RelationAddition(OTHER_LINK, test.otherIdentity))))
             }
-            test.rejected("RELATION_CREATE", RuleRejection("check-link", "1", "link", "LinkDenied"),
-                listOf(entry("check-link", "1", "link"), entry("check-name", "1"), policy)) {
+            test.rejected("RELATION_CREATE", listOf(linkDenied),
+                listOf(entry("check-link", "1", "link"), entry("check-name", "1"), entry("check-name", "1"), policy)) {
                 test.app.commands.createRelation(
                     test.context, RelationCreation("link-denied", OTHER_LINK, test.probe, test.otherIdentity),
                 )
@@ -84,30 +87,32 @@ class ValidierungDurchstichTest {
             assertTrue(writeBack.evaluations.orEmpty().none { it.packageId.startsWith("check-") })
 
             val link = checkNotNull(test.state().relation)
-            test.rejected("RELATION_DELETE", RuleRejection("check-name", "2", "name", "NameDenied"),
-                listOf(entry("check-link", "1"), entry("check-name", "2", "name"), policy)) {
+            test.rejected("RELATION_DELETE", nameDenied("2"), listOf(entry("check-link", "1"),
+                entry("check-name", "2", "alias"), entry("check-name", "2", "name"), policy)) {
                 test.app.commands.deleteRelation(
                     test.context, RelationDeletion("unlink-denied", LINK, link.relationId, link.version),
                 )
             }
             val version = checkNotNull(test.versionOf(TYPE, test.probe))
             test.app.commands.update(test.context, rename("rename", test, version, "verboten"))
-            assertEquals(listOf(entry("check-link", "1"), entry("check-name", "2"), policy),
-                test.auditDrafts().last().evaluations)
+            assertEquals(
+                listOf(entry("check-link", "1"), entry("check-name", "2"), entry("check-name", "2"), policy),
+                test.auditDrafts().last().evaluations,
+            )
             assertEquals(earlier, test.auditRows().take(earlier.size))
             val stored = test.auditRows().joinToString()
             for (value in listOf("verboten", "nachher", "vorher")) assertTrue(value !in stored, value)
         }
     }
 
-    /** Weist mit [rejection] ab, hinterlässt genau ein Ereignis und keine andere geänderte Zeile. */
+    /** Weist mit [rejections] in dieser Folge ab, hinterlässt genau ein Ereignis und keine andere geänderte Zeile. */
     private fun MutationRightsFixture.rejected(
-        action: String, rejection: RuleRejection, evaluations: List<AuditEvaluation>, work: () -> Unit,
+        action: String, rejections: List<RuleRejection>, evaluations: List<AuditEvaluation>, work: () -> Unit,
     ) {
         val rows = rowsOutsideAudit()
         val audited = auditDrafts().size
         val failure = assertThrows<ValidationRulesRejected> { work() }
-        assertEquals(listOf(rejection), failure.rejections)
+        assertEquals(rejections, failure.rejections)
         assertEquals(rows, rowsOutsideAudit())
         val event: AuditEventDraft = auditDrafts().drop(audited).single()
         assertEquals(listOf(action, "REJECTED", ErrorCode.VALIDATION_RULE_REJECTED.name),
@@ -121,13 +126,22 @@ class ValidierungDurchstichTest {
     private fun entry(packageId: String, version: String, vararg matched: String) =
         AuditEvaluation(packageId, version, matchedRuleIds = matched.toList())
 
+    private val linkDenied = RuleRejection("check-link", "1", "link", "LinkDenied")
+
+    private fun nameDenied(version: String) =
+        listOf("alias", "name").map { RuleRejection("check-name", version, it, "NameDenied") }
+
+    /** Zwei Regeln mit gleicher Bedingung; das Paket nennt sie entgegen der Folge ihrer Kennungen. */
     private fun nameRule(version: String, forbidden: String) = """
         {"formatVersion":"1","packageId":"check-name","version":"$version","schemaRefs":["$TYPE"],
-         "rules":[{"ruleId":"name","typeId":"$TYPE","when":{"op":"eq","args":[
-           {"op":"attr","source":"resource","name":"name"},
-           {"op":"literal","type":"TEXT","value":"$forbidden"}]},
-           "effect":{"kind":"REJECT","code":"NameDenied"}}]}
+         "rules":[${listOf("name", "alias").joinToString { nameCheck(it, forbidden) }}]}
     """.trimIndent().toByteArray()
+
+    private fun nameCheck(ruleId: String, forbidden: String) = """
+        {"ruleId":"$ruleId","typeId":"$TYPE","when":{"op":"eq","args":[
+         {"op":"attr","source":"resource","name":"name"},{"op":"literal","type":"TEXT","value":"$forbidden"}]},
+         "effect":{"kind":"REJECT","code":"NameDenied"}}
+    """.trimIndent()
 
     private companion object {
         /** Verbietet jede Beziehung [OTHER_LINK]. */
