@@ -59,7 +59,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Entzug:** Der erste mögliche `END_ASSIGNMENT` oder `DELETE_RELATION` mit bestehendem Ziel wirkt, auch hinter
-      Warteschritten; Vorbereitung, Wegwechsel und Folgeinstanz folgen `SPEC-401` Nr. 4 d) bis f).
+      Warteschritten, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`; Vorbereitung, Wegwechsel und
+      Folgeinstanz folgen `SPEC-401` Nr. 4 d) bis f).
 - [ ] **Audit:** Jeder Commit, der diesen Weg wählt oder ausführt, nennt `REVOKED_IN_DOUBT` vor jedem anderen Grund.
 
 ### Abnahme- und Closure-Pflichten
@@ -95,7 +96,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, die Suche nach möglichen Befehlen aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | update | zweiter Ausgang |
 | `ProcessWegwechsel.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessStepAudit.kt` (`blf-process`) | update | Weg zum Warteschritt, Ausführung, Grund |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `tools/repo/ports/signaturstand.txt` | update | neuer Grund |
-| `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für Z1 bis Z12 | update / neu | Zellen der Stufe Unit |
+| `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für Z1 bis Z13 | update / neu | Zellen der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Zelle Z1 |
 | `docs/user/betrieb-audit.md`, `docs/user/auftraege-und-warteschlangen.md` | update | Bedeutung des Grunds und was zu prüfen ist |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
@@ -120,12 +121,13 @@ gesperrte Stand):
 | Z10 | N liest `k` unbestimmt und ergibt keinen Befehl, O liest `k` aus der Ereignisversion und dazu eine offene direkte Position; möglicher Entzug; keiner | Entzug im Zweifel ohne gescheiterten Versuch; `FAILED` mit `PROVENANCE_MISSING` | Unit, E2E | der erste Ausgang nach (5) wird mit N versucht; der Versuch scheitert vorher |
 | Z11 | wie Z10 am `EVALUATE_RULE`; danach der `APPLY_COMMAND` (zwölftens: Ergebnis ohne `decisionId`) | Resultat des Wegs ohne `decisionId` und `processBasis`, Beleg `NOT_EVALUATED`, kein Decision Trace mit Ergebnis, `REVOKED_IN_DOUBT` am Commit; kein `PROVENANCE_MISSING`; der Befehl wertet beide Kandidaten neu aus, seine Herkunft nennt die `commandId` | Unit | eine Kennung wird erzeugt; das Resultat gilt als fehlende Herkunft oder als Grundlage der Wahl |
 | Z12 | wie Z10, der Entzug höbe ein Verbot zu Gunsten einer Person auf, die allein am Vermerk von `k` steht | `FAILED`, keine Wirkung | Unit | die Urheber des Vermerks fehlen |
+| Z13 | wie Z1, der einzige mögliche Entzug liegt hinter `INVOKE_ACTIVITY`; ebenso hinter `EMIT_EVENT`; das Ziel besteht | `FAILED` mit `PROVENANCE_MISSING`; kein Entzug, die Activity läuft nicht, kein Ereignis entsteht | Unit | die Suche läuft über eine Activity oder `EMIT_EVENT` hinweg |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| (5) „Entzug im Zweifel“ Satz 1: bei irgendeinem Wert, auch über Warteschritte, kein Feld liest eine offene Position | Z1, Z2, Z5 |
+| (5) „Entzug im Zweifel“ Satz 1: bei irgendeinem Wert, auch über Warteschritte, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`, kein Feld liest eine offene Position | Z1, Z2, Z5, Z13 |
 | Satz 2: abhängiger `BRANCH` nimmt beide Ziele, jeder andere folgt O | Z1, Z7 |
 | Satz 3 und 4: Reihenfolge und bestehendes Ziel; ohne Ziel der nächste Punkt | Z3, Z4 |
 | Satz 5: Vorbereitung, Wegwechsel, Folgeinstanz; Grund im Audit | Z1, Z2, Z8, Z9 |
@@ -141,7 +143,7 @@ gesperrte Stand):
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Möglicher Entzug hinter einem Warteschritt …“ (`make test`) | Z2, Z3, Z5, Z6 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Entzug im Zweifel hebt ein Verbot … auf“ (`make test`) | Z8 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht …“, Ausgang „möglicher Entzug von O“ (`make test`, `make e2e-embedded`) | Z1 |
-| DoD Entzug / Audit | Z1 bis Z8, Z10 bis Z12 / Z1, Z2, Z9, Z11 |
+| DoD Entzug / Audit | Z1 bis Z8, Z10 bis Z13 / Z1, Z2, Z9, Z11 |
 
 ## 4. Trigger
 
