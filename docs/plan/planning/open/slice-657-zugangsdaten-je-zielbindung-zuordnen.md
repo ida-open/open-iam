@@ -53,7 +53,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Zuordnung:** `DOMAIN_TARGET` in der Übergabe des Betreibers mit Prüfung, Belegung über Mandanten, Audit und
-      Zugangskennung; die Zellen zu `PRV-CT-83` und `PRV-CT-85` sind grün, ihre Mutationen rot.
+      Zugangskennung; die Zellen zu `PRV-CT-83`, `PRV-CT-85` und `PRV-CT-139` sind grün, ihre Mutationen rot.
 - [ ] **Ausführung:** Prüfung der Zuordnung vor jedem Zugriff, Verhalten nach Kontowechsel, Restore und Neustart; die
       Zellen zu `PRV-CT-84`, `PRV-CT-86`, `PRV-CT-87`, `PRV-CT-102` und der `accessId` aus `PRV-CT-105` und
       `PRV-CT-109` sind grün, ihre Mutationen rot. Sie lösen G-1 bis
@@ -128,6 +128,7 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 | Form der Zuordnung | B, `PRV-CT-83` | `domainId` `iam`, weder Referenz noch Workload-Identität, `targetId` und `settings` sind je abgewiesen | je Regel: Prüfung fehlt |
 | Eindeutige Kennung | B, `PRV-CT-83` | Punkt in `bindingId` und Kennung einer anderen Fachdomäne sind bei der Vorlage `SCHEMA_VALIDATION_FAILED`, bei der Übergabe `OPERATOR_BINDING_INVALID` | Form oder andere Fachdomäne nicht geprüft, je für Vorlage und Übergabe |
 | Vorbehalt der Kennungen | B, `PRV-CT-83` | `targetKind` gleich der Kennung eines ausgelieferten Adapters ist angenommen | Vorbehalt gilt auch für `DOMAIN_TARGET` |
+| Nicht in der Liste für `iam` | I, `PRV-CT-139` | Eine Übergabe mit `TARGET` und `DOMAIN_TARGET`: `adopted` erhält allein die Bindungen mit `TARGET` | Liste enthält `DOMAIN_TARGET` |
 | Prüfung vor dem Zugriff | B, `PRV-CT-84` | Ohne passende Zuordnung, je fehlend, mit anderem Port, anderem `adapterType` und anderer Fachdomäne, werden weder `SecretProvider` noch Connector gerufen | `SecretProvider` vor der Prüfung gerufen; je Angabe: nicht verglichen |
 | Nur diese Bindung | B, `PRV-CT-84` | `READY`; Bindung bleibt `ACTIVE` mit gleicher `version`, ihr Auftrag `RETRYABLE` mit `BINDING_VIOLATION` und unveränderten `attempts`; die andere Bindung arbeitet | Initialisierung scheitert; Bindung wird `BLOCKED`; Auftrag wird `QUARANTINED`; Versuch zählt |
 | Meldung einmal | B, `PRV-CT-84` | Über drei Runden eine Abweisung im Audit und bei einer Schutzmaßnahme ein `PROTECTIVE_MEASURE_BLOCKED` | Ereignis je Runde |

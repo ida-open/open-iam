@@ -33,12 +33,15 @@ Kompatibilität und Migration der API),
 [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md) und
 [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) (Datentypen),
 [ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md) (gemeinsamer Commit),
-[ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md)
+[ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md),
+[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)
+(Teil A ohne `iam`; aus Teil C Vertrag und Teilnehmer der Bibliothek)
 
 **Berührte Spec-Stellen:** `SPEC-119` (Zustandsmaschine der Aufträge) · `ARC-005` (Provisioning-Komponente) · `ARC-043`
 (Provisionierungszustandsmaschine) · `SPEC-532` (Signaturstand) ·
 [`LH-FA-62.a`](../../../../spec/specification.md#lh-fa-62a--fachdomänenunabhängige-provisionierung), `SPEC-674` bis
-`SPEC-682` · `SPEC-428` Nr. 3 (`checkBindings`) · `ARC-222`, `ARC-223`. Die
+`SPEC-682` · `SPEC-428` Nr. 1 und Nr. 3 (`checkBindings`) · `SPEC-440` Nr. 6 m) · `SPEC-386` Nr. 6 · `SPEC-300` ·
+`ARC-222`, `ARC-223`. Die
 Zustandsmaschine liegt nach `SPEC-119` Nr. 3 und `SPEC-674` Nr. 2 in `blf-provisioning`.
 
 **Verantwortlich:** —
@@ -127,6 +130,13 @@ IAM-Komponente.
   `PRV-CT-109`, `PRV-CT-111`) — [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
   Die Datentypen liegen hier, damit der erste Signaturstand sie enthält; bis dahin umfasst jede Bindung das ganze Ziel,
   und andere Angaben sind abgewiesen (§3).
+- Der Löschlauf eines Mandanten, der die Teilnehmer nach `SPEC-440` Nr. 6 m) ruft, die Umsetzung in `blf-security` und
+  die Prüfung auf fehlende Teilnehmer —
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). Hier entsteht der Vertrag
+  `TenantErasureParticipant` in `blf-api` mit der Umsetzung der Bibliothek; ihre Fälle rufen ihn selbst.
+- `contested`, frühere Bereiche und jede Übergabe des Betreibers
+  ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)) — sie entstehen
+  allein für `iam`; [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - Arbeitsbereich für eigene Datensätze einer Fachdomäne —
   [slice-661](slice-661-eigene-datensaetze-externer-module.md) davor; hier liegt allein der gemeinsame Commit mit
   Bedarf und Auftrag (`PRV-CT-103`).
@@ -160,7 +170,8 @@ vor diesem Slice fest; er zieht §3 dieses Plans mit den Bau-Zellen nach.
 - [ ] **Bibliothek:** Module `blf-provisioning-api` und `blf-provisioning` mit Zustandsmaschine, Sperren, Verifikation,
       Quarantäne und Restore-Sperre ohne IAM-Typen, mit dem Stand je Inhalt nach
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md), dem Entzug nach unbekanntem Ausgang
-      (`PRV-CT-130` bis `PRV-CT-132`, `PTC-CT-15`) und dem gemeinsamen Commit nach `PRV-CT-103`; Fälle zu den
+      (`PRV-CT-130` bis `PRV-CT-132`, `PTC-CT-15`), der Prüfung auf Überschneidung über Mandanten (`PRV-CT-135`,
+      `PRV-CT-137`, `PRV-CT-138`; O-1 bis O-15) und dem gemeinsamen Commit nach `PRV-CT-103`; Fälle zu den
       Kriterien von
       [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) mit einer
       Beispiel-Fachdomäne ohne IAM-Abhängigkeit. Sie enthält die sechs eindeutigen Situationen mit vollständiger
@@ -243,6 +254,8 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/README.md` | neu / update | Anwenderdokumentation der Bibliothek: sechs Situationsnamen, verbindliche Mindestaktionen, Erweiterungssperre neben einer Schutzmaßnahme mit Ende allein durch die Fachdomäne, Eingangs- und Vertragsgrenzen. Ablage nach [MR-002](../../../../harness/conventions/MR-002-dokumentation-nach-zielgruppe.md) für Anwender des Frameworks. |
 | `blf/ports/blf-provisioning-api/` | neu | Port `TargetConnector` und Verträge der Bibliothek, darunter `RestoreHold`, `HoldState` und `HoldSplit` (`SPEC-674` Nr. 1 und Nr. 3 d)) |
 | `blf/ports/blf-api/`, `blf/core/blf-engine/` | update | `InitializationParticipant.checkBindings` mit `BindingFinding`, darin `overlaps` mit `BindingKey` (`SPEC-428` Nr. 1), und ihr Aufruf nach `SPEC-428` Nr. 3 e); das Feld im Bericht trägt slice-656 |
+| `blf/ports/blf-api/` | update | Vertrag `TenantErasureParticipant` (`SPEC-440` Nr. 6 m)); dieser Slice legt ihn an, weil die Bibliothek die erste Umsetzung stellt und slice-510 erst nach slice-660 beginnt |
+| `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | neu | Tabellen `blf_installation_prov_area` und `blf_installation_prov_lock` ohne `tenant_id`, Prüfung unter der Sperrzeile, Abgleich in `checkBindings`, Umsetzung von `TenantErasureParticipant` (`SPEC-675` Nr. 3 d), `SPEC-679` Nr. 3) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Work.kt` | update | Arbeiten `DOMAIN_PROVISIONING_ORDER` und `DOMAIN_INVENTORY_RUN` (`SPEC-486`) |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/adapter/driving/DomainProvisioningWorker.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Schleife, die beide Arbeiten über `BackgroundWorkPort` anstößt (`SPEC-279` Nr. 2 b), `SPEC-674` Nr. 2) |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/BackgroundWorkScenarios.kt` und sein Lauf gegen `blf-provisioning` | update | `BGW-SC` für beide Arbeiten (`SPEC-486` Nr. 4) |
@@ -412,6 +425,31 @@ und `PRV-CT-109` den Fall:
 |---|---|---|---|
 | Umfang und Konfiguration bis slice-663 | B, Übergangsfall ohne Kennung | Je eigener Lauf: anderer Umfang als ein Teil der Art `target`, `leftParts` nicht leer, `configurationDigest` gesetzt, Vorlage einer `ACTIVE`-Bindung: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert, eine geltende Bindung unverändert | je Angabe: angenommen |
 
+**Bau-Zellen zur Überschneidung über Mandanten** (`SPEC-675` Nr. 3 d) und e), `SPEC-428` Nr. 1, `SPEC-440` Nr. 6 m),
+`SPEC-386` Nr. 6, `SPEC-679` Nr. 3;
+[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)).
+A und B sind zwei Mandanten. Träger P ist derselbe Vertragslauf an PostgreSQL; den Ort nennt §4. Die Fachdomäne ist
+die Beispiel-Fachdomäne; was `iam` braucht, liegt in slice-660, Teilbaum, Alias und Teile in slice-663, Ablösung und
+Stilllegung in slice-659.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| O-1 Gleichzeitige Freigabe | B und P, `PRV-CT-135` | Zwei gleichzeitige Freigaben in A und B, je eigener Lauf mit gleichem Bereich und mit nicht bestimmbarer Abgrenzung: genau eine wird `ACTIVE`; die andere ist `BINDING_OVERLAP`, bleibt `PROPOSED` und schreibt nicht. Teilbaum und Alias trägt slice-663 | Freigabe nimmt die Sperrzeile nicht; sie nimmt sie erst nach dem Lesen des Verzeichnisses; verglichen wird allein mit Einträgen des eigenen Mandanten; „nicht bestimmbar“ gilt als getrennt |
+| O-2 Nur vorgelegt | B und P, `PRV-CT-135` | B hat allein vorgelegt: Die Freigabe in A gelingt, die von B danach nicht | Eine nur vorgelegte Bindung erhält einen Eintrag |
+| O-3 Antwort und Audit | B und P, `PRV-CT-135` | Beide gleichen bytegenau, bis auf Kennungen und Zeit, denen bei einer überschneidenden Bindung im selben Mandanten | Antwort nennt die andere Bindung; Audit nennt sie |
+| O-4 Logeintrag des Betreibers | B und P, `PRV-CT-135` | Ein `WARN` je Abweisung mit beiden `BindingKey`, ohne `endpoint` und Bereich | Eintrag fehlt; er nennt den `endpoint` |
+| O-5 Gemeinsame Koordination | B und P, `PRV-CT-135` | Gleiche `coordinationRef` mit Beleg der Komposition: beide `ACTIVE` | Ausnahme gilt nicht zwischen zwei Mandanten |
+| O-6 Gesperrt bleibt belegt | B und P, `PRV-CT-137` | Die Bindung von B ist manuell gesperrt bzw. danach erneut vorgelegt: Die Freigabe in A ist `BINDING_OVERLAP` | Manuelle Sperre entfernt den Eintrag |
+| O-7 Löschlauf in Gruppen | B und P, `PRV-CT-137` | B ist gesperrt und in `DELETION_PENDING`: belegt. `releaseInstallationRecords` mit `limit` 1 und Abbruch dazwischen: setzt fort und liefert am Ende 0; danach kein Eintrag von B, der Bereich ist in A freigebbar, die Einträge von A sind unverändert. `limit` 0: Ausnahme, nichts entfernt | Teilnehmer entfernt Einträge anderer Mandanten; er entfernt mehr als `limit`; `limit` 0 liefert 0 |
+| O-8 Neustart im Löschlauf | B und P, `PRV-CT-137` | `erasureStartedAt` von B ist gesetzt und die erste Gruppe freigegeben: Die Initialisierung legt keinen Eintrag neu an | Abgleich legt für einen Mandanten im Löschlauf an |
+| O-9 Restore | B und P, `PRV-CT-137` | Restore mit Angabe: Die Einträge bestehen. Die Belegungen der Zugänge prüft slice-660 (U-34) | `applyRestore` leert das Verzeichnis |
+| O-10 Fehlender Eintrag | B und P, `PRV-CT-137` | Kein Schreibaufruf, `BINDING_NOT_ACTIVE`; die nächste Initialisierung legt ihn an, danach läuft der Auftrag | Fehlender Eintrag gilt als frei zum Schreiben; Abgleich fehlt |
+| O-11 Fehlender Eintrag, Bereich vergeben | B und P, `PRV-CT-137`, eigener Lauf | Der Eintrag von A fehlt, B wird im selben Bereich `ACTIVE`: A schreibt nicht. Nächste Initialisierung: A `BLOCKED` mit `BINDING_OVERLAP`, auditiert, B unverändert, ab da nie beide `ACTIVE` (§6) | Abgleich legt ohne Prüfung an |
+| O-12 Überzähliger Eintrag | B und P, `PRV-CT-137` | Nach der Initialisierung fort; eine zweite schreibt nichts und nimmt die Sperrzeile nicht | Überzähliger Eintrag bleibt; Initialisierung schreibt ohne Abweichung |
+| O-13 Sperrreihenfolge | P, `PRV-CT-138` | Die Freigabe in A hält die Sperrzeile, zugleich laufen der Teilnehmer für B und Worker in A und B: Alle enden ohne `40P01`; ein Worker schreibt weiter, während die Sperrzeile gehalten ist. Die Übergabe in B trägt slice-660 (U-35) | Sperrzeile nach den Zielbindungen genommen; der Worker nimmt sie |
+| O-14 Überschrittene Sperrzeit | P, `PRV-CT-138` | Die zweite Freigabe wird wiederholt und endet mit `PERSISTENCE_UNAVAILABLE` ohne Wirkung | Überschrittene Sperrzeit endet ohne Wiederholung; der erste Versuch hinterlässt einen Eintrag |
+| O-15 Tabellen der Installation | V, `SPEC-256` Nr. 11 c), `make test` | Keine Tabelle `blf_installation_` führt `tenant_id` | `tenant_id` an `blf_installation_prov_area` |
+
 **Bau-Zellen zum gemeinsamen Commit mit eigenen Datensätzen** (`SPEC-446` Nr. 7 d), `SPEC-675` Nr. 5 c);
 [ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md)):
 
@@ -438,6 +476,9 @@ und `PRV-CT-109` den Fall:
 | `RestoreHold` der Fachdomäne | nicht umgesetzt · umgesetzt mit `NONE` · `ACTIVE` · `RETAINED` |
 | Operationen eines gemischten Auftrags je Stand von `RestoreHold` | alles zulässig · erlaubender Teil unzulässig; `NONE` (Z-30) · `ACTIVE` und `RETAINED` (Z-27) |
 | Zustand der Bindung | `PROPOSED` · `ACTIVE` · `BLOCKED`; je schon einmal `ACTIVE` · nie |
+| Andere Bindung im selben Bereich | keine · nur vorgelegt · `ACTIVE` · manuell gesperrt · erneut vorgelegt; im selben · in einem anderen Mandanten; Freigaben nacheinander · gleichzeitig |
+| Eintrag des Bereichs | vorhanden · fehlt, Bereich frei · fehlt, Bereich vergeben · überzählig |
+| Mandant der anderen Bindung | `ACTIVE` · gesperrt · `DELETION_PENDING` vor dem Löschlauf · zwischen zwei Gruppen · danach |
 | Anstoß | Schleife vor dem Startsignal · danach · zwei Instanzen · nicht gebunden |
 | Bestandslauf | läuft durch · Bearbeitung abgebrochen · Bindung vor der Bearbeitung gesperrt |
 | Quelle der Zugangsdaten | Test · keine (G-1) |
@@ -579,7 +620,7 @@ Zuordnung Satz zu Zelle steht in §3 von 573.
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningDomainFixture.kt`, private Komposition der Beispiel-Fachdomäne und reguläre vorhandene `OrderStore`-/`DomainProvisioningPort`-/`ReleaseCheck`-/`ProvisioningAuthority`-Adapter <!-- d-check:ignore --> | Tatsächlicher fachdomäneninterner Freigabedatensatz, exakte Übernahmezulassung und Vergleich des aufgenommenen Auftrags mit dessen konkreten genehmigten Wirkungen; kein zusätzlicher öffentlicher Port. |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContract.kt` | Gemeinsamer regulärer Vertragsfallträger für die tatsächlichen Bibliotheks- und IAM-Umsetzungen. <!-- d-check:ignore --> |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContractTest.kt` | Reguläre Bibliothek und kontrollierte Connector-Fakten, alle `PRV-CT-40` bis `PRV-CT-68` soweit fachdomänenunabhängig, mit den Teilfällen dieser Fallkennungen aus Z-05 bis Z-08, Z-10, Z-18, Z-19, Z-22 bis Z-24, Z-26, Z-28 und Z-29. Tatsächlicher Auftrags-, Bestands- und Abgleichspfad, Beobachtung der Mindestaktionen und Vollständigkeit. <!-- d-check:ignore --> |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` | Vertragsfallträger für `PRV-CT-01` bis `PRV-CT-39` außer `PRV-CT-27` und `PRV-CT-32`, mit den Teilfällen dieser Fallkennungen aus Z-01 bis Z-04, Z-06 bis Z-09, Z-12 bis Z-16, Z-18, Z-19, Z-25 und Z-27 bis Z-30; `PRV-CT-20` ohne den Teil gegen ein Ziel von `iam` (slice-660, U-7); `PRV-CT-34` ohne die Trennung nach Teilen und `PRV-CT-37` ohne die Konfiguration (slice-663). Dazu `PRV-CT-98` bis `PRV-CT-102` ohne die Teilfälle der Slices 656 bis 660 und `PRV-CT-114` ohne den Teil mit `iam` (slice-660, U-14), `PRV-CT-103` und `PRV-CT-130` bis `PRV-CT-132` mit den Teilfällen der Zellen oben. <!-- d-check:ignore --> |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` | Vertragsfallträger für `PRV-CT-01` bis `PRV-CT-39` außer `PRV-CT-27` und `PRV-CT-32`, mit den Teilfällen dieser Fallkennungen aus Z-01 bis Z-04, Z-06 bis Z-09, Z-12 bis Z-16, Z-18, Z-19, Z-25 und Z-27 bis Z-30; `PRV-CT-20` ohne den Teil gegen ein Ziel von `iam` (slice-660, U-7); `PRV-CT-34` ohne die Trennung nach Teilen und `PRV-CT-37` ohne die Konfiguration (slice-663). Dazu `PRV-CT-98` bis `PRV-CT-102` ohne die Teilfälle der Slices 656 bis 660 und `PRV-CT-114` ohne den Teil mit `iam` (slice-660, U-14), `PRV-CT-103` und `PRV-CT-130` bis `PRV-CT-132` mit den Teilfällen der Zellen oben, `PRV-CT-135`, `PRV-CT-137` und `PRV-CT-138` mit den Teilfällen aus O-1 bis O-14. <!-- d-check:ignore --> |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` | Lauf dieser Fälle gegen die Bibliothek mit Beispiel-Fachdomäne und Fake-Connector, darunter `PRV-CT-05` und `PRV-CT-19`. <!-- d-check:ignore --> |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | `PTC-CT-01` bis `PTC-CT-07`, `PTC-CT-12` und `PTC-CT-15`. |
 | Bestehende Signaturprüfungen, `docs/user/ressourcen-provisionieren.md` und `docs/user/eigenen-adapter-schreiben.md` <!-- d-check:ignore (erste Datei geplant) --> | `PRV-CT-67`/`PRV-CT-68`, dokumentierte Situationsnamen und Mindestaktionen, unveränderte Port-/Connector-Vertragssignaturen der Klassifikation. |
@@ -652,18 +693,24 @@ Ebenso angenommen ist
 [ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md)
 [slice-661](slice-661-eigene-datensaetze-externer-module.md) davor: Er liegt in `done/`, bevor dieser Slice startet.
 
-Drei weitere Entscheidungen bestimmen den ersten Stand der Bibliothek und sind noch offen. Der Slice startet erst, wenn
-der Operator über jede entschieden hat:
+[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) ist angenommen und steht
+in der Spezifikation; §3 führt ihre Fälle ohne `iam`.
+
+Der Slice startet erst, wenn der Architect festgelegt hat, wo die Fälle `PRV-CT-135` bis `PRV-CT-140` an PostgreSQL
+laufen (§6), und §3 den Ort für den Träger P nennt.
+
+Zwei weitere Entscheidungen bestimmen den ersten Stand der Bibliothek; der Slice startet erst, wenn ihr Text in der
+Spezifikation steht:
 
 - Wirkung und Ende der Löschfreigabe,
   [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md);
-- den Löschumfang in der Bibliothek,
-  [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md) Teil A und Teil B;
-- die Prüfung auf Überschneidung über Mandanten hinweg,
-  [ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil A.
+- der Löschumfang in der Bibliothek,
+  [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md) Teil A und Teil B.
 
-Für jede angenommene steht der Text in der Spezifikation, und der Plan, der ihren Gegenstand baut, führt Fälle und rote
-Mutationen in §3; berührt ein Fall die Ablösung, ist das slice-659. Die übrigen Entscheidungen zu externen Fachdomänen
+Der Plan, der ihren Gegenstand baut, führt dann Fälle und rote Mutationen in §3; berührt ein Fall die Ablösung, ist das
+slice-659.
+
+Die übrigen Entscheidungen zu externen Fachdomänen
 und Stellvertretungen ([ADR-0174](../../adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md),
 [ADR-0176](../../adr/0176-eigene-typen-fuer-erweiterungen-freigeben.md) mit
 [slice-662](slice-662-eigene-typen-fuer-erweiterungen-freigeben.md) und
@@ -716,11 +763,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
 - Den Aufwand von `bindingResources` (Herkunft:
   [slice-654](../done/slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md) §6) führt seit dem Schnitt
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) §6.
+- [ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) lässt `PRV-CT-135` bis
+  `PRV-CT-140` auch in `make integration-test-blf-persistence-postgresql` laufen. `SPEC-542` Anm. 10 Nr. 2 verbietet
+  dort jedes Projekt des Core auf dem Klassenpfad, und `ARCH-NEG-31` prüft es. Die Fälle brauchen `blf-provisioning`,
+  die der Übergabe auch `blf-security` und `open-iam-provisioning`. Der Architect legt den Ort fest (§4). —
+  **Ausgang:** bei der Closure.
+- `PRV-CT-137` verlangt beim fehlenden Eintrag von A „zu keiner Zeit beide `ACTIVE`“, obwohl B `ACTIVE` wird, bevor die
+  Initialisierung A sperrt. O-11 liest den Satz ab der Initialisierung, davor schreibt A nicht. Der Architect
+  bestätigt die Lesart vor `next/`. — **Ausgang:** bei der Closure.
 - Umfang (Bewertung des Planners, 2026-12-23): Der Slice trägt fast alle Fälle `PRV-CT-01` bis `PRV-CT-68`, die
-  Teilfälle aus `PRV-CT-98` bis `PRV-CT-102` und `PRV-CT-114` und 15 Zellen aus den angenommenen ADRs. Umfang und
-  Konfiguration trägt [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md). Er bleibt der größte der
-  sieben Teile und wird vor `next/` mit den Zellen aus den noch offenen ADRs nach §4 erneut bewertet. — **Ausgang:** bei
-  der Closure.
+  Teilfälle aus `PRV-CT-98` bis `PRV-CT-102`, `PRV-CT-114`, `PRV-CT-135`, `PRV-CT-137` und `PRV-CT-138` und die Zellen
+  der übrigen angenommenen ADRs. Umfang und Konfiguration trägt
+  [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md). Er bleibt der größte der sieben Teile und wird
+  vor `next/` mit den Zellen aus den ADRs nach §4 erneut bewertet; dann gehen als Erstes O-1 bis O-15 in einen eigenen
+  Slice zwischen diesem und slice-663. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

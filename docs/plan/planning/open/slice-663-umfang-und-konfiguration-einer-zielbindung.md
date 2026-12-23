@@ -10,6 +10,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), e), f), h),
 i), j) · [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md),
+[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)
+(Teil A für Teile),
 [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
@@ -57,7 +59,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Teile und Fassungen:** Umfang aus Teilen, Überschneidung je Teil und vorgelegte neben geltender Fassung; die
-      Zellen zu `PRV-CT-34`, `PRV-CT-106` bis `PRV-CT-109`, `PRV-CT-111` und `PTC-CT-14` sind grün, ihre Mutationen rot.
+      Zellen zu `PRV-CT-34`, `PRV-CT-106` bis `PRV-CT-109`, `PRV-CT-111`, `PRV-CT-135`, `PRV-CT-137` und `PTC-CT-14`
+      sind grün, ihre Mutationen rot.
 - [ ] **Konfiguration:** Prüfwert, Nachweise je Wert und Verhalten nach einem Wechsel und nach einem Restore; die Zellen
       zu `PRV-CT-37`, `PRV-CT-105`, `PTC-CT-08` und `PTC-CT-13` sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Umfang aus Teilen, Bedingungen des Vertragsmoduls, Bildung des Prüfwerts und die Pflicht,
@@ -106,12 +109,13 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Vergleich der Teile, Fassungen, Nachweis je `configurationDigest`, Kennzeichen nach einem Restore |
 | `blf/ports/blf-provisioning-api/` | update | Beschreibung der Angaben; die Datentypen stehen seit slice-541 |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-08` für zwei Konfigurationen einer Umsetzung, `PTC-CT-13`, `PTC-CT-14` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-105` bis `PRV-CT-109` und `PRV-CT-111`, Teilfälle aus `PRV-CT-34` und `PRV-CT-37` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-105` bis `PRV-CT-109` und `PRV-CT-111`, Teilfälle aus `PRV-CT-34`, `PRV-CT-37`, `PRV-CT-135` und `PRV-CT-137` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/eigenen-adapter-schreiben.md` | update | dritter Liefer-Punkt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
-Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`.
+Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`, P derselbe
+Vertragslauf an PostgreSQL an dem Ort, den slice-541 §3 nennt.
 
 **Bau-Zellen zu den Teilen einer Zielbindung und zur neuen Fassung** (`SPEC-675` Nr. 1, Nr. 3 und Nr. 5, `SPEC-678`,
 `SPEC-679`; [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md)). Der Teil von `iam` liegt in slice-660,
@@ -124,6 +128,8 @@ in slice-659.
 | Überschneidung | B, `PRV-CT-106` | Gegen einen anderen Mandanten und eine andere Fachdomäne: letzter Teil gleich, Alias, enthaltend, enthalten, ohne Aussage: `BINDING_OVERLAP` ohne Namen; getrennt nach Aussage je Art gelingt | Allein der erste Teil verglichen; ohne Aussage getrennt |
 | Aussage je Art | B, `PRV-CT-106` | Verletzte Form ist `SCHEMA_VALIDATION_FAILED`; Aliasse neben der Aussage und `Prod` gegen `prod` ohne Form sind `BINDING_OVERLAP` | Aussage je Art geht einem Alias vor; Aussage ohne Form trennt |
 | Gleichzeitige Freigabe | B, `PRV-CT-106` | Zwei Freigaben mit gemeinsamem Teil: eine gelingt | Prüfung ohne Sperre |
+| Teilbaum und Alias über Mandanten | B und P, `PRV-CT-135` | Zwei gleichzeitige Freigaben in zwei Mandanten, je eigener Lauf mit einem Teil im Teilbaum des anderen und mit einem Alias: genau eine wird `ACTIVE`, die andere ist `BINDING_OVERLAP`, bleibt `PROPOSED` und schreibt nicht | Vergleich allein auf Gleichheit; ein Eintrag unter einem Alias wird nicht gelesen |
+| Allein vorgelegter Teil | B und P, `PRV-CT-137` | A legt neben der geltenden Fassung eine mit dem weiteren Teil p3 vor: p3 ist frei, eine Freigabe von B in p3 gelingt; die Freigabe der Fassung von A ist danach `BINDING_OVERLAP`, die geltende bleibt | Eine vorgelegte Fassung erhält Einträge |
 | Teil im Ziel außerhalb | B, `PRV-CT-107` | Erweiterung, `REMOVE_MEMBER` und `DELETE` ohne Aufruf, `QUARANTINED` mit `FIELD_NOT_MANAGED`, die beiden letzten gemeldet; nach Entfall und `RESUME` `VERIFIED` | Nur die Teile des Solls geprüft; einschränkende Operation übergeht die Prüfung; Entzug nicht gemeldet |
 | Teile nicht bestimmbar | B, `PRV-CT-107` | Feld fehlt oder Verhältnis unbekannt: `WRITE_LOCKED`; leere Liste mit Soll in p1 gelingt; Anlage ohne nachgewiesene Bestimmung `CAPABILITY_MISSING` ohne Aufruf | Fehlendes Feld gilt als leer |
 | Abweisung durch den Connector | B, `PRV-CT-107` | `FIELD_NOT_MANAGED` bzw. `WRITE_LOCKED`: `QUARANTINED` mit diesem Code, beim Umhängen gemeldet | Abweisung gilt als vorübergehend |
@@ -162,6 +168,7 @@ Bericht prüft slice-656, `accessId` slice-657, `iam` slice-660.
 | Konfiguration | keine · freigegebener Wert · anderer Wert mit · ohne Nachweis · früherer Wert nach Restore |
 | Zustand der Bindung bei der Vorlage | `PROPOSED` · `ACTIVE` · `BLOCKED` |
 | Aufruf bei der Freigabe | keiner · gesendet und unbeantwortet · Ausgang unbekannt |
+| Andere Bindung in einem Teil | keine · allein vorgelegte Fassung · freigegeben; im selben · in einem anderen Mandanten; gleicher Teil · Teilbaum · Alias |
 | Instanzen | eine · zwei, eine ohne Nachweis oder ohne Konfiguration |
 
 ## 4. Trigger

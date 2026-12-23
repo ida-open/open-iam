@@ -13,6 +13,8 @@ j), l) · [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.
 [ADR-0170](../../adr/0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md),
 [ADR-0172](../../adr/0172-erweiterungen-je-zielbindung-zurueckhalten.md),
 [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md),
+[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)
+(Einträge der Bereiche),
 [ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
@@ -57,10 +59,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84`,
       `PRV-CT-97` und `PRV-CT-102` sind grün, ihre Mutationen rot.
 - [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` und die der Stilllegung aus
-      `PRV-CT-102` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind für `iam` abgewiesen (Zelle
-      „Operationen für `iam`“).
+      `PRV-CT-102` und `PRV-CT-137` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind für `iam`
+      abgewiesen (Zelle „Operationen für `iam`“).
 - [ ] **Entfallender Teil:** Eine neue Fassung ohne einen bisherigen Teil und `leftParts`; die Zellen zu `PRV-CT-110`,
-      `PRV-CT-111` und die der Nachfolgerin aus `PRV-CT-109` sind grün, ihre Mutationen rot.
+      `PRV-CT-111`, die der neuen Fassung aus `PRV-CT-137` und die der Nachfolgerin aus `PRV-CT-109` sind grün, ihre
+      Mutationen rot.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -107,7 +110,7 @@ gegen den Bestand gelesen.
 | `iam/application/open-iam-provisioning/` | update | Abweisung von `retireBinding` und `replaces` (`SPEC-674` Nr. 4 c)); Abgleich mit dem Übergang aus slice-660 |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ablösung und Stilllegung |
 | Connector-Vertrag des Testkits und sein Lauf je Paar einer Ablösung | update | `PTC-CT-08` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-74` bis `PRV-CT-78` und `PRV-CT-80` bis `PRV-CT-82`, `PRV-CT-110`, dazu die Teilfälle aus `PRV-CT-84`, `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-109` und `PRV-CT-111` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-74` bis `PRV-CT-78` und `PRV-CT-80` bis `PRV-CT-82`, `PRV-CT-110`, dazu die Teilfälle aus `PRV-CT-84`, `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-109`, `PRV-CT-137` und `PRV-CT-111` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-79`, Zelle „Operationen für `iam`“, und für `PRV-CT-112`, Zelle „Stilllegen gibt `iam` frei“ |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -173,6 +176,16 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Keine Namen | B, `PRV-CT-111` | Kein Name eines Teils in Audit, Fehlern, Logs und Metriken der Fälle zu `PRV-CT-110` | Audit nennt einen Teil |
 | Fassung neben Nachfolgerin | B, `PRV-CT-109`, je eigener Lauf | Beide vorgelegt: Die Freigabe der einen gelingt, die der anderen ist danach `OBJECT_VERSION_CONFLICT` | Fassung und Nachfolgerin gelten als überschneidend |
 
+**Bau-Zellen zu den Einträgen der Bereiche** (`SPEC-675` Nr. 3 d);
+[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)).
+A und B sind zwei Mandanten; Träger P ist derselbe Vertragslauf an PostgreSQL an dem Ort, den slice-541 §3 nennt:
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Stilllegung über Mandanten | B und P, `PRV-CT-137` | Nach `retireBinding` in A ist der Bereich in B freigebbar, vorher ist die Freigabe `BINDING_OVERLAP` | Einträge einer stillgelegten Bindung bleiben |
+| Neue Fassung ohne p2 | B und P, `PRV-CT-137` | Mit der Freigabe der Fassung von A ist p2 in B freigebbar; solange sie allein vorgelegt ist, ist die Freigabe in B `BINDING_OVERLAP` | Freigabe einer neuen Fassung lässt die Einträge der geltenden stehen; die Vorlage entfernt sie |
+| Ablösung ersetzt die Einträge | B und P, Zusatz nach `SPEC-675` Nr. 3 d) | Nach der Freigabe der Nachfolgerin tragen allein ihre Einträge den Bereich; eine Freigabe in B bleibt `BINDING_OVERLAP`, nach Stilllegen der Nachfolgerin gelingt sie | Einträge der Vorgängerin bleiben; die Nachfolgerin erhält keine |
+
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7, `SPEC-675` Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
 
@@ -192,6 +205,7 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Zuordnung der Zugangsdaten | allein Vorgängerin · auch Nachfolgerin |
 | Zurückhalten | keine Ursache · je eine an beiden Bindungen |
 | Teile der neuen Fassung | alle bisherigen · einer entfällt, ohne · mit `leftParts` · kommt zurück; Offenes darin · keines |
+| Andere Bindung im frei werdenden Bereich | keine · in einem anderen Mandanten, Freigabe vor · nach dem Entfallen |
 | Fachdomäne | außer `iam` · `iam` |
 | Initialisierung | mit Restore-Angabe · ohne |
 
