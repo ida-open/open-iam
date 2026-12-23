@@ -33,11 +33,15 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die aktive Validierungsregel weist eine unzulässige Objekt- oder Relationsänderung am vorgesehenen
-neuen Stand ab. Der gemeinsame Kern liefert strukturierte Regelbefunde für die schreibfreie Prüfung.
+**Ziel:** Die aktive Validierungsregel weist eine unzulässige Objekt- oder Relationsänderung am Objektport am
+vorgesehenen neuen Stand ab. Der gemeinsame Kern liefert strukturierte Regelbefunde für die schreibfreie Prüfung. Ein
+Prozessbefehl auf einen Typ mit aktiver Validierung endet ohne Wirkung.
 
 **Abgrenzung**
 
+- Die Auswertung von `REJECT` am Prozessbefehl baut slice-696. Bis dahin sperrt dieser Slice den Weg: Führt ein aktiver
+  Stand eine Validierung für den Typ des Objekts bzw. der Quelle und änderte der Befehl etwas, endet er mit
+  `PORT_NOT_CONFIGURED`.
 - Die Entzugswege außerhalb des generischen Kerns nutzen den bestehenden Writer-Vertrag
   `validations = NONE` beim jeweiligen Umbau ihres produktiven IAM-Pfads.
 - [Slice 303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) trägt `DECIDE` und `REQUEST_ACTION`.
@@ -52,8 +56,7 @@ neuen Stand ab. Der gemeinsame Kern liefert strukturierte Regelbefunde für die 
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
 - [Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die
   tatsächliche Pseudonymbildung und Gleichheitsformbindung im gemeinsamen Writer am Objektport. Neue Werte über
-  Prozessbefehle liefert [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md);
-  der Anschluss von `REJECT` am Prozessbefehl folgt auf ihn.
+  Prozessbefehle liefert [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md).
   317 liefert die fachliche Eindeutigkeitsprüfung am vorgesehenen Speicherstand und die zugehörige
   Datenbankgrenze nach SPEC-253 Nr. 6. 302 bindet seine synchronen Regeln nach dieser integrierten Prüfstufe
   gemäß der Wert-/Gleichheitsformsemantik nach SPEC-235 Nr. 4 und SPEC-238 Nr. 1. Die bereits gelieferten geschützten
@@ -73,7 +76,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Paket- und Regelkennung, strukturierte `RuleRejection`-Befunde im regulären Fehlerergebnis, den
       Fehlercode `VALIDATION_RULE_REJECTED`, Audit und unveränderte Fachzeilen, Outbox, Ledger und
       gespeicherte Standurheber. Der gemeinsame Kern bildet Schema- und Regelbefunde für 304 ab.
-      Der reguläre Prozessschreibpfad nutzt denselben Writer; Ladeaudit am Schreibpfad folgt SPEC-041 i).
+      Ein wirksamer Objekt- oder Relationsbefehl eines Prozesses auf einen Typ mit aktivem `REJECT` endet ohne Wirkung
+      mit `PORT_NOT_CONFIGURED`; ohne solche Regel schreibt er wie zuvor, die Auswertung baut slice-696. Ladeaudit am
+      Schreibpfad folgt SPEC-041 i).
       REG-E2E-013 (Objektteil) beobachtet in PostgreSQL die zugelassene und die abgewiesene Änderung eines
       Principals am Typ mit zwei Validierungspaketen und einem Berechnungspaket. `evaluations` nennt jeden
       tatsächlich ausgewerteten Stand samt Version, auch ohne Treffer, sowie das ausgewertete
@@ -120,6 +125,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-api`: `Errors.kt`, `Runtime.kt`, `Authorization.kt`; `blf-security`: `DefaultAuthorizationStep.kt` | update | `VALIDATION_RULE_REJECTED`, `ValidationRulesRejected` mit den `RuleRejection`-Befunden; `AuthorizationDenied` trägt den Modellstand einer verneinten Frage bis zum Audit. |
 | `blf-engine`: `ObjectValidations.kt` (neu), `EvaluatedStands.kt` (neu), `CalculatedChange.kt` (neu, aus `ObjectComponent` herausgezogen; Klassenlänge nach SPEC-180), `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectTransactions.kt`, `ObjectMutationRights.kt`, `RecalculationScheduler.kt` | neu / update | Vorgesehener Stand, Auswertung im Schreibpfad, ausgewertete Stände für jedes Ereignis, Befunde bis zum Aufrufer. `EngineObjectWriter.kt` bleibt unverändert. |
 | `blf-engine` Tests: `ObjectValidationTest.kt`, `ObjectValidationPlannedStateTest.kt`, `ObjectValidationFixture.kt` (neu), `ObjectMutationRightsOrderTest.kt`, `ObjectRemovalLocksTenantTest.kt`, `ValidationRulesTest.kt`; `blf-security`: `SecurityTest.kt` mit dem Fall zu `AuthorizationDenied`; Bindung in `SpaetereSchemaversionProzessTest.kt` (`blf-testing`) und `ProzessHerkunftSpeicherTest.kt` (`referenzanwendung`) | neu / update | Matrix des Anschlusses. |
+| `blf-engine`: `ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`, `ObjectProcessCommands.kt`, `ObjectComponent.kt`, `ObjectValidations.kt`; `ProcessValidationLockTest.kt`, `ProcessValidationLockRelationTest.kt` (neu), `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt` | update / neu | Sperre der Prozessbefehle am Ende von `prepare` (Zeilen T1 bis T5). |
+| `docs/user/regelpakete.md` | update | Grenze am Prozessbefehl. |
 | `open-iam-identity`: `RestingRelations.kt` (neu), `RecordDormancy.kt`, `IdentityMutationParticipant.kt`; Tests `DormancyTest.kt`, `MutationParticipantTest.kt`, `IdentityWelt.kt`, `PrincipalReadsTest.kt`; `blf-api`: KDoc in `PolicyData.kt` | neu / update | Eine Bedingung für das Ruhen ab der Anlage; der Teilnehmer schreibt danach, `restricted` antwortet danach (SPEC-341 Nr. 1 f)). |
 | `spec/specification.md` | update, eigener Commit | Klarstellung zu SPEC-341 Nr. 1 f), SPEC-461 Nr. 3 a) und SPEC-123. |
 | `referenzanwendung`: `MutationRightsFixture.kt`, `Basiskomposition.kt`, `BlfModelComposition.kt`, `ValidierungDurchstichTest.kt` (neu); bestehende `RegistryObjectPortDurchstichTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt` | update / neu | Produktbindung, Paketannahme, Schreib-/Prozesspfad, REG-E2E-013 Objektteil einschließlich historischem Audit, Abweisung und Rollback; bestehende Aufrufer erhalten. |
@@ -128,8 +135,8 @@ Aussagen-Berührung steht hier gar nicht.
 **Stand nach dem Einarbeiten von `main` (`c17c6e6f8`, mit slice-317):** Paketmodell, Regelprüfer und Validierungskern
 sind gebaut und getestet ([Review](../../../reviews/2026-12-23-slice-302-kern-review.md)). Der Objektschreibpfad ist
 nach der Matrix des Anschlusses angebunden
-([Review](../../../reviews/2026-12-23-slice-302-schreibpfad-review.md)). Prozessbefehle werten Validierungen erst nach
-slice-617 und slice-650 aus.
+([Review](../../../reviews/2026-12-23-slice-302-schreibpfad-review.md)). Prozessbefehle
+auf Typen mit aktiver Validierung sind gesperrt, bis slice-696 sie auswertet.
 
 | Teil | Stand | Wartet auf |
 |---|---|---|
@@ -140,7 +147,8 @@ slice-617 und slice-650 aus.
 | `VALIDATION_RULE_REJECTED` mit `RuleRejection`-Befunden | gebaut | — |
 | Anlage, Änderung, Relation, Rückschreibung, Entzug, Löschung; Audit, Ladeaudit, PostgreSQL-Fall, REG-E2E-013 (Objektteil) | gebaut | — |
 | Vergleich pseudonymisierter Werte über Gleichheitsformen und Aufheben der Pfadsperre für `REJECT` | offen | [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
-| Prozessbefehl | offen | slice-617 und slice-650 |
+| Prozessbefehl: Sperre bei aktivem `REJECT` | in diesem Slice, Zeilen T1 bis T5 | — |
+| Prozessbefehl: Auswertung | nicht in diesem Slice | slice-696 |
 | Prüfung auf eigene Vorteile bei einer neu angelegten ruhenden Beziehung (Befund F-3 des zweiten Reviews) | nicht in diesem Slice, siehe §6 | slice-623 |
 
 **Anschluss an den Schreibpfad:** Die Regeln laufen nach Pseudonymisierung und Eindeutigkeit am vorgesehenen Stand
@@ -165,6 +173,16 @@ auch wenn eine spätere Auswertung scheitert (SPEC-123).
   Aufruf und beteiligter Identität höchstens einmal den Lebenszyklus. Beziehungen ohne beteiligte Identität und die
   Arten, die nicht ruhen, lösen keine weitere Lesung aus. Der Aufwand der Policy zählt Schritte der Auswertung, nicht
   diese Lesungen; begrenzt sind sie durch die Frist der Entscheidung.
+
+**Sperre am Prozessbefehl:** `CommandValidation` erhält eine zweite Funktion. Beide Handler rufen sie am Ende von
+`prepare`, nach der Prüfung auf eigene Vorteile und allein, wenn der Befehl etwas ändert; `execute` läuft über
+`prepare`.
+Sie wirft `BlfException` mit `PORT_NOT_CONFIGURED`, wenn ein aktiver Stand eine Validierung für den Typ führt, und ohne
+gebundene Validierungen bei jedem aktiven Stand, wie am Objektport. Der Code ist keine Abweisung des Befehls: Es
+entsteht kein Ereignis `REJECTED`, der Schritt zählt als gescheiterter Versuch, nach dem letzten endet die Instanz in
+`FAILED`. Weil die Prüfung auf eigene Vorteile vorher läuft, bleibt der Rückgriff von N auf O (SPEC-401 Nr. 4 d))
+unverändert. Auch `DELETE_RELATION` ist gesperrt: Ein Entfernen durch einen Prozess ist kein ausgenommener Entzug
+(SPEC-461 Nr. 3 d)).
 
 **Pseudonymisierte Attribute:** Für `REJECT` gilt dieselbe Prüfung wie für `DECIDE` und berechnete Attribute
 (slice-614). Der Relationspfad zu einem pseudonymisierten Attribut bleibt gesperrt, obwohl SPEC-238 Nr. 1 b) ihn
@@ -234,6 +252,14 @@ gleichen dem Stand vor dem Aufruf.
 | G3 | Anlage, `addRelations` und `createRelation` mit erstmaliger Beziehung zu ausgetretener bzw. aktiver Identität; die Regel verlangt die Beziehung | `VALIDATION_RULE_REJECTED`, kein Rest, kein Ruheeintrag; mit aktiver Identität gelingt es (SPEC-461 Nr. 3 a), SPEC-340 Nr. 3 d) (2)) | `ValidierungDurchstichTest` | Bedingung aus G2 entfernt |
 | G5 | ruhende Beziehung: Ablehnung allein in der ersten, allein in der zweiten, in keiner Sicht; Fehler in der zweiten nach Ablehnung in der ersten | genau ein Eintrag, mit der Regel bei Ablehnung in einer Sicht; sonst und bei Fehler ohne Treffer (SPEC-123, SPEC-340 Nr. 3 d)) | `ValidationReadsTest`, `ValidationRulesTest` | Eintrag je Durchlauf; nur der erste bzw. nur der zweite Durchlauf zählt; Treffer trotz Fehler |
 | H1 | PostgreSQL, zwei Validierungspakete, ein Berechnungspaket, neuer Stand danach | REG-E2E-013 Objektteil: Stände je Ereignis, Befunde nach Paket und Regel, kein Rest, frühere Ereignisse unverändert | `ValidierungDurchstichTest` | Auswertung an der Bindung der Komposition abgeschaltet |
+| T1 | aktives `REJECT` am Typ, das nicht zutrifft; je Befehlsart `CREATE_OBJECT`, `UPDATE_OBJECT`, `CREATE_RELATION`, `DELETE_RELATION`, `REPLACE_RELATION`; über `prepare` und über `execute` | `PORT_NOT_CONFIGURED`, kein Rest, kein Ereignis; im Prozess nach dem letzten Versuch `FAILED` | `ProcessValidationLockTest`, `ProcessValidationLockRelationTest`, `ValidierungDurchstichTest` | Aufruf fehlt im Objekt- bzw. im Relationshandler |
+| T2 | allein eine Berechnungsregel am Typ; `REJECT` für einen anderen Typ, bei Relationsbefehlen auch für den Typ des Ziels | geschrieben | wie T1 | Sperre bei jedem aktiven Stand; Typ nicht verglichen; Typ des Ziels verglichen |
+| T3 | Befehl ohne Wirkung am Typ mit `REJECT`, je Befehlsart mit solchem Ausgang | `NO_EFFECT` | wie T1, ohne PostgreSQL | Sperre vor der Entscheidung über die Wirkung |
+| T4 | der Befehl von N gibt der auslösenden Person einen Vorteil, der von O ist ohne Wirkung; `REJECT` am Typ | N `OWN_ADVANTAGE_REJECTED` mit Ereignis, O `NO_EFFECT` (SPEC-401 Nr. 4 d)) | `ProcessValidationLockTest`, `ProcessValidationLockRelationTest` | Sperre vor der Prüfung auf eigene Vorteile |
+| T5 | keine Bindung der Validierungen; aktiver Stand bzw. keiner | `PORT_NOT_CONFIGURED`; geschrieben | wie T4 | Prüfung der Bindung entfernt |
+
+T1 bis T4 sind S1 bis S4 der Vorgabe des Architects; S1 bis S6 heißen oben schon die Zeilen der Lesesichten. slice-696
+ersetzt die Sperre durch die Auswertung: T1 kehrt sich dann um, T2 bis T5 bleiben.
 
 **Formprüfung:** `tools/repo/process-proof/` liest die Bedingung, den Endtyp, den Attributkontext und die Lesewege der
 Validierung zusammen mit den Prozesslesungen aus slice-566 und der Prüfung aus slice-614. Grundlage der Auswahl ist die
@@ -252,27 +278,35 @@ Pfadlesung sind auf PostgreSQL aufrufbar. Die für diese Regeln benötigten Ausd
 Die Zuordnung des öffentlichen Runtime-Nachweises in 304 ist freigegeben.
 
 **Anschlüsse innerhalb des Slice:** slice-317 liegt auf `main`, der Objektschreibpfad ist frei; der Vergleich
-pseudonymisierter Werte folgt auf slice-615; der Prozessbefehl folgt auf slice-617 und slice-650. Bis dahin ändert
-dieser Slice weder `ProcessKernel.kt` noch `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder
-`ObjectProcessObjectCommands.kt`.
+pseudonymisierter Werte folgt auf slice-615. `ProcessKernel.kt`, `ProcessStandwahl.kt` und `ProcessCommandStep.kt`
+ändert dieser Slice nicht; an den beiden Handlern der Prozessbefehle ändert er allein die Sperre.
 
 **Rückführungen**
 
 - `in-progress` → `next`: Ein für den Nachweis nötiger deklarierter Ausdruck braucht einen eigenen Träger.
 - `in-progress` → `open`: Das aktive Paket oder der gemeinsame Writer sind im Produktaufbau nicht bindbar.
 
-**Gemeinsam mit slice-650:** `EngineObjectWriter.kt`, `Basiskomposition.kt` und `soll.tsv` teilt dieser Slice mit
-slice-650; wer als Zweiter nach `main` geht, liest das Delta neu und fährt die Fälle beider Slices.
+**Gemeinsam mit slice-650:** `ObjectProcessObjectCommands.kt`, `ObjectComponent.kt`, `Basiskomposition.kt` und
+`soll.tsv` teilt dieser Slice mit slice-650, dazu den Vertrag von `EngineObjectWriter.kt`. Wer als Zweiter nach `main`
+geht, liest das Delta neu, behält die Sperre am Ende von `prepare` und fährt die Fälle beider Slices samt T1 bis T5.
 
 ## 5. Closure-Trigger
 
-Der vollständige reguläre Schreib- und Prozesspfad samt PostgreSQL-Nachweis liegt auf `main`, einschließlich
-seiner Anbindung an die integrierte geschützte Writer-Wirkung von slice-317 und deren fachliche Eindeutigkeitsstufe.
+Der vollständige Objektschreibpfad samt PostgreSQL-Nachweis liegt auf `main`; ein Prozessbefehl auf einen Typ mit
+aktivem `REJECT` endet ohne Wirkung mit `PORT_NOT_CONFIGURED`. Die Auswertung am Prozessbefehl baut slice-696. Der
+Nachweis umfasst die Anbindung an die integrierte geschützte Writer-Wirkung von slice-317 und deren fachliche
+Eindeutigkeitsstufe.
 Der reguläre Nachweis belegt ihre tatsächliche Reihenfolge vor der synchronen Validierung.
 Die gemeinsame Fachsemantik steht 304 zur Verfügung; die tatsächliche Writer-/Kompositionsintegration
 und die Erhaltbelege der zuvor gebauten Pfade liegen vor. `make gates` und die nach SPEC-542 Anm. 10 Nr. 7
 geschuldeten seriellen `make e2e-embedded` und `make keycloak-e2e-embedded` bestehen.
-Unabhängiger Review und Verifikation sind verankert. §7 enthält den Lerneintrag.
+Unabhängiger Review und Verifikation sind verankert.
+
+Eigener Punkt: Der Anschluss von `REJECT` an den Vergleich pseudonymisierter Werte aus slice-615 ist gebaut, oder ein
+anderer Slice trägt ihn mit eigener DoD; dann hält slice-615 den Abschluss nicht auf. slice-615 setzt diesen Slice für
+seinen Start nicht voraus, weist ihm den Anschluss aber zu.
+
+§7 enthält den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
