@@ -1339,6 +1339,27 @@ interface ProcessInstanceQueryPort {
 fun get(context: SecurityContext, instanceId: UUID): ProcessInstanceView
 fun list( context: SecurityContext, filter: ProcessInstanceFilter, cursor: String? = null, limit: Int? = null, ): ProcessInstancePage
 }
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessReadCauses.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+sealed interface StandReadContribution {
+data object KnownEmpty : StandReadContribution
+data class Causes(val causes: CauseSet) : StandReadContribution
+}
+class ExpressionReadCauses(val stands: StandReadContribution, resultSteps: List<String> = emptyList()) {
+val resultSteps: List<String> = java.util.List.copyOf(resultSteps)
+}
+class StepReadCauses( val subject: StandReadContribution, val rule: ExpressionReadCauses? = null, fields: Map<String, ExpressionReadCauses> = emptyMap(), ) {
+val fields: Map<String, ExpressionReadCauses> = java.util.Map.copyOf(fields)
+}
+class StepInputsWithCauses(val result: StepInputs, val readCauses: StepReadCauses)
+interface StepCauseEvaluation : StepEvaluation {
+fun evaluateWithCauses( tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUID?, results: Map<String, Boolean>, correlationId: String, ): StepInputsWithCauses
+}
+class CandidateStepInputsWithCauses( val result: CandidateStepInputs?, val observed: ObservedCandidateStepInputs?, val readCauses: StepReadCauses, )
+interface ProcessCandidateCauseEvaluation : ProcessCandidateEvaluation {
+fun evaluateWithCauses( tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject, results: Map<String, Boolean>, correlationId: String, ): CandidateStepInputsWithCauses
+}
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PseudonymKeys.kt
 package io.github.pt9912.openiam.blf.api
 import java.time.Instant

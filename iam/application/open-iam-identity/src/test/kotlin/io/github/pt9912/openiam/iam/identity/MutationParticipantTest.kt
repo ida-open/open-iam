@@ -4,8 +4,11 @@ import io.github.pt9912.openiam.iam.identity.sourcelink.RecordSourceAttributes
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandKey
@@ -24,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -73,7 +77,8 @@ class MutationParticipantTest {
 
     private val fixtureCorrelation = "00000000-0000-0000-0000-000000000001"
 
-    private fun applied(change: MutationChange) = welt.tx { participant.applied(it, welt.tenant, change, fixtureOperationCauses, fixtureCorrelation) }
+    private fun applied(change: MutationChange, causes: CauseSet = fixtureOperationCauses) =
+        welt.tx { participant.applied(it, welt.tenant, change, causes, fixtureCorrelation) }
 
     private fun revision(table: String, identity: UUID? = null): Long? = welt.tx {
         val key = listOfNotNull(identity?.let { id -> RecordValue.Uuid(id) })
@@ -307,6 +312,31 @@ class MutationParticipantTest {
         assertEquals(setOf(left, deleted), written.keys)
         assertEntry(written.getValue(left), toLeft, listOf(active, left))
         assertEntry(written.getValue(deleted), toDeleted, listOf(deleted))
+    }
+
+    /**
+     * Die Kantenmenge trägt schon die Urheber der Anlage. Der Ruheeintrag vereinigt die des Aufrufs dazu; an der
+     * Relation zu einer aktiven Identität entsteht keiner, und ihre Kantenmenge bleibt.
+     *
+     * @spec SPEC-402 Nr. 7 b) (2) Ruheeintrag bei Anlage einer Relation
+     */
+    @Test
+    fun `der Ruheeintrag einer neuen Relation vereinigt die Urheber des Aufrufs in ihre Kantenmenge`() {
+        val left = welt.identity(state = LifecycleState.DISABLED, reason = LifecycleReason.LEFT)
+        val deleted = welt.identity(state = LifecycleState.DELETED, reason = LifecycleReason.LEFT)
+        val relations = listOf(left, deleted, welt.identity()).map { RelationRef("peer_link", welt.identity(), it) }
+        val stands = relations.map { StandKey.Edges(IDENTITY, it.sourceId, it.relationTypeId) }
+        val creation = CauseSet.of(setOf(CauseOrigin.SOURCE_RUN), setOf(ActorRecord("https://idp.example", "anlage")))
+        val call = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "aufruf")))
+        fun causes() = welt.tx { tx -> stands.map { welt.standCauses.read(tx, welt.tenant, it) } }
+        welt.tx { tx -> stands.forEach { welt.standCauses.unite(tx, welt.tenant, it, creation) } }
+        val before = causes()
+
+        applied(MutationChange(addedRelations = relations), call)
+
+        assertEquals(setOf(left, deleted), entries().map { it.uuid("identity_id") }.toSet())
+        val united = before.map { CauseSet.of(it.origins + call.origins, it.actors + call.actors, it.unknown) }
+        assertEquals(listOf(united[0], united[1], before[2]), causes())
     }
 
     /**

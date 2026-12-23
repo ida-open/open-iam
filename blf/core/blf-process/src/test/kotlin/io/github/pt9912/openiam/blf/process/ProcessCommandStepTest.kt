@@ -140,7 +140,9 @@ class ProcessCommandStepTest {
         return ProcessCommandStep(
             listOf("ASSIGN_ROLE", "END_ASSIGNMENT").associateWith { handler(it) }, null, modes, ledger, ProcessInstances(records),
             ProcessAwaiting(records, clock, Duration.ofDays(30), 1), records, untouched<AuditWriter>(), clock,
-            { _, _, _ -> evaluate() },
+            { _, _, definition, step ->
+                BoundStepInputs(evaluate(), ReadBinding(definition, step, subjectReads(step)))
+            },
             { instance, step ->
                 ProcessCommandContext(tenant, ProcessRef("p", "a", "1"), instance.instanceId, step.stepId,
                     "${instance.instanceId}:${step.stepId}:0", null, instance.causes, instance.correlationId)

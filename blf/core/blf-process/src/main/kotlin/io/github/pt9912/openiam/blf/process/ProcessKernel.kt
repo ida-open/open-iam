@@ -36,6 +36,7 @@ import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessRef
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.Record
@@ -44,9 +45,9 @@ import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.StepCauseEvaluation
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.StepInputs
-import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -119,6 +120,11 @@ enum class StepOutcome { STEPPED, RETRY, FAILED, ABORTED, DISCARDED, RESTING }
  * Wahl O wegen einer hinzugekommenen Identität, legt derselbe Commit die Folgeinstanz an (f)). Fehlende Herkunft endet
  * nach g) ohne Wiederholung in `FAILED`.
  *
+ * Die Auswertung liefert zu jedem Schritt die Urheber ihrer Lesungen ([StepCauseEvaluation], unter der Standwahl
+ * [ProcessCandidateCauseEvaluation], SPEC-457 Nr. 6); fehlt eine dieser Bindungen, scheitert der Aufbau mit
+ * `PORT_NOT_CONFIGURED`. Ein Regelresultat trägt sie in `results[].causes`, ein Befehl vereinigt sie mit den Urhebern
+ * der Instanz. Ist eine gespeicherte Menge ungültig, endet die fällige Instanz ohne neuen Versuch in `FAILED`.
+ *
  * Führt der gewählte Kandidat einen anderen Weg als den gelaufenen, schreibt der Commit den Wegwechsel ohne Befehl
  * (e)): Die Instanz steht am Ziel des ersten abweichenden `BRANCH` mit den Regelergebnissen des Kandidaten davor,
  * `pathChanges` wächst um eins und bei der Wahl von O hält `branchReturns` die Rückwechselgrenze; der Zielschritt
@@ -136,7 +142,7 @@ class ProcessKernel(
     private val tenants: TenantRegistry,
     private val records: RecordStore,
     private val catalog: CatalogView,
-    private val evaluation: StepEvaluation,
+    evaluation: StepEvaluation,
     handlers: List<ProcessCommandHandler>,
     private val audit: ProcessStepAudit,
     private val clock: Clock,
@@ -168,6 +174,7 @@ class ProcessKernel(
 
     private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+    private val evaluation = evaluation as? StepCauseEvaluation ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val handlers = handlers.associateBy { it.commandType }
     /**
      * Befehle der gebundenen Handler und die Ereignistypen, mit denen der Kern Regelpakete liest. Ohne [standwahl] ist
@@ -177,7 +184,7 @@ class ProcessKernel(
     private val loaded = ConcurrentHashMap<String, List<LoadedProcessDefinition>>()
     private val activation = ProcessActivation(records, catalog, claimSize)
     private val instances = ProcessInstances(records)
-    private val claims = ProcessClaimPlanner(::definition, evaluation)
+    private val claims = ProcessClaimPlanner(::definition, this.evaluation)
     private val awaiting = ProcessAwaiting(records, clock, eventRetention, claimSize)
     private val dispatcher = execution?.let {
         ProcessDispatch(unitOfWork, records, this.counters, tenants, clock, it, claimSize, ::backoff)
@@ -306,7 +313,7 @@ class ProcessKernel(
                     requireClaimable(candidate, decision)
                     val taken = claimOne(hold, candidate, now)
                     if (taken != null) claimed += taken
-                    else if (candidate.waitChanges != null) progressed++
+                    else if (candidate.waitChanges != null || candidate.invalidCauses) progressed++
                 }
             }
             if (audits.isNotEmpty()) audit.append(tx, TransactionScope.Tenant(tenantId), audits)
@@ -323,7 +330,7 @@ class ProcessKernel(
     /** Vor einem neuen Versuch ist die Zuordnung geklärt; eine geschuldete Abschlussbuchung bleibt möglich. */
     private fun requireClaimable(plan: ProcessClaimPlan, decision: Decision) {
         if (decision is Decision.Marked) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-        if (decision == Decision.Unresolved && !plan.exhausted) sequenceUnavailable()
+        if (decision == Decision.Unresolved && !plan.exhausted && !plan.invalidCauses) sequenceUnavailable()
     }
 
     private fun readRemainingDue(tenantId: TenantId, closed: Boolean): Due = persistence {
@@ -340,7 +347,7 @@ class ProcessKernel(
     )
 
     /**
-     * Sperrt die Instanz `EXCLUSIVE` (SPEC-454 Nr. 11), bevor einer der drei Wege schreibt; weicht der gesperrte Stand
+     * Sperrt die Instanz `EXCLUSIVE` (SPEC-454 Nr. 11), bevor einer der Wege schreibt; weicht der gesperrte Stand
      * vom gelesenen ab, ist das ein Konflikt.
      */
     private fun claimOne(hold: ProcessAuthority.Package, plan: ProcessClaimPlan, now: Instant): ProcessInstance? {
@@ -348,6 +355,12 @@ class ProcessKernel(
         instances.lockUnchanged(hold.tx, current)
         if (plan.exhausted) {
             if (!instances.write(InstanceTransition.ExpiredBudget(hold, current))) {
+                throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            }
+            return null
+        }
+        if (plan.invalidCauses) {
+            if (!instances.write(InstanceTransition.InvalidCauses(hold, current))) {
                 throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
             }
             return null
@@ -429,10 +442,15 @@ class ProcessKernel(
         }
     }
 
-    private fun evaluate(tx: Transaction, instance: ProcessInstance, ref: StepRef): StepInputs =
-        evaluation.evaluate(
-            tx, instance.tenantId, ref, instance.subjectId, instance.matched(), instance.correlationId,
+    private fun evaluate(
+        tx: Transaction, instance: ProcessInstance, definition: ProcessDefinition, step: Step,
+    ): BoundStepInputs {
+        val output = evaluation.evaluateWithCauses(
+            tx, instance.tenantId, instance.stepRef(step.stepId), instance.subjectId, instance.matched(),
+            instance.correlationId,
         )
+        return BoundStepInputs(output.result, ReadBinding(definition, step, output.readCauses))
+    }
 
     /**
      * Führt den offenen Schritt einer von [claim] übernommenen Instanz aus. Definition, Wirkung und Wertung einer
@@ -547,14 +565,17 @@ class ProcessKernel(
         val current = continuation.current
         val definition = continuation.definition
         val step = definition.step(current.currentStep)
-        val ref = current.stepRef(step.stepId)
+        stepSource { current.requireResultCauses() }
         var results = current.results
         var extra: PathProgress? = null
         val next = when (step) {
             is Step.EvaluateRule -> {
-                val inputs = stepSource { evaluate(tx, current, ref) }
-                results = results.filter { it.stepId != step.stepId } +
-                    ProcessInstance.StepResult(step.stepId, inputs.matched == true, checkNotNull(inputs.decisionId))
+                val evaluated = stepSource { evaluate(tx, current, definition, step) }
+                val inputs = evaluated.inputs
+                results = results.filter { it.stepId != step.stepId } + ProcessInstance.StepResult(
+                    step.stepId, inputs.matched == true, checkNotNull(inputs.decisionId),
+                    causes = stepSource { evaluated.reads.resultCauses(current.results) },
+                )
                 step.next ?: definition.following(step)
             }
             is Step.ApplyCommand -> {
@@ -1101,7 +1122,10 @@ class StandwahlPorts(
 
 private fun StandwahlPorts.bind(
     ledger: CommandLedger, instances: ProcessInstances, definition: (Transaction, ProcessInstance) -> ProcessDefinition,
-) = ProcessStandwahl(objects, versions, evaluation, ledger) { tx, tenant, id ->
+) = ProcessStandwahl(
+    objects, versions,
+    evaluation as? ProcessCandidateCauseEvaluation ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED), ledger,
+) { tx, tenant, id ->
     instances.read(tx, tenant, id, LockMode.NONE)?.let { writer -> definition(tx, writer) }
 }
 

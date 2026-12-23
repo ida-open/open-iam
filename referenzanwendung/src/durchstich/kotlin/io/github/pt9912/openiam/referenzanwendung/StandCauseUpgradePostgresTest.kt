@@ -35,6 +35,9 @@ import org.junit.jupiter.api.io.TempDir
 /** Einrichtungswerkzeug vor der regulären Komposition mit echtem PostgreSQL und beobachteter Telemetrie. */
 class StandCauseUpgradePostgresTest {
     /**
+     * Mandant A führt zwei Objekte, B eines, der gelöschte keines.
+     *
+     * @spec SEC-53 (g) je Mandant genau ein CAUSES_UNKNOWN
      * @spec SPEC-402 Nr. 7 j) Einrichtung mit zwei Mandanten und wiederholtem Aufruf
      * @spec SPEC-406 Metrik je tatsächlich neu kennzeichnendem Mandant
      * @spec SPEC-441 Nr. 4 g) (2) Reguläre benannte Objektänderung nach bestätigter Einrichtung
@@ -65,7 +68,9 @@ class StandCauseUpgradePostgresTest {
             listOf(a, b).forEach { tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH)) }
             tenants.insert(tx, Tenant(deleted, TenantState.DELETED, 1, Instant.EPOCH))
         }
-        seedOldModel(sourceUrl, first)
+        val second = first.copy(id = UUID.randomUUID())
+        val foreign = first.copy(tenantId = b, id = UUID.randomUUID())
+        listOf(first, second, foreign).forEach { seedOldModel(sourceUrl, it) }
         Files.write(work.resolve("source.yaml"), source)
         Files.write(work.resolve("target.yaml"), target)
         Files.write(work.resolve("extension.yaml"), extension)
@@ -74,8 +79,8 @@ class StandCauseUpgradePostgresTest {
         Referenzschema.prepareStandCauses(work, "modell", "causes-setup-probe", connections,
             { DriverManager.getConnection(targetUrl) })
         MemoryObservability(null).use { observer ->
-            assertEquals(1, Referenzschema.installStandCauses(work, "modell", connections, observer))
-            verifyObject(unit, objects, store, first)
+            assertEquals(2, Referenzschema.installStandCauses(work, "modell", connections, observer))
+            listOf(first, second, foreign).forEach { verifyObject(unit, objects, store, it) }
             val chain = PostgresAuditChainStore("stand-cause-probe")
             verifySetupAudit(unit, chain, a, b)
             val cause = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://example.invalid", "editor")))
@@ -90,7 +95,7 @@ class StandCauseUpgradePostgresTest {
             verifyUpdatedObject(unit, objects, store, first, updated, cause)
             verifySetupAudit(unit, chain, a, b)
             observer.export()
-            assertEquals(listOf(ReceivedSignal.Counter("blf.causes.unknown", 1, mapOf("origin" to "OPERATION"))),
+            assertEquals(List(2) { ReceivedSignal.Counter("blf.causes.unknown", 1, mapOf("origin" to "OPERATION")) },
                 observer.received())
             assertEquals(2L, setupCount(sourceUrl))
         }
@@ -239,7 +244,7 @@ class StandCauseUpgradePostgresTest {
         unit.execute(TransactionScope.Installation) { tx ->
             assertEquals(listOf("CAUSES_UNKNOWN"), chain.records(tx, TransactionScope.Tenant(a), null, 50)
                 .map { it.event.draft.action })
-            assertEquals(emptyList<String>(), chain.records(tx, TransactionScope.Tenant(b), null, 50)
+            assertEquals(listOf("CAUSES_UNKNOWN"), chain.records(tx, TransactionScope.Tenant(b), null, 50)
                 .map { it.event.draft.action })
         }
 

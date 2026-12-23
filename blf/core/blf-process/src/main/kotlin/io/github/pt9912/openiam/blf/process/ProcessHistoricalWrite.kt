@@ -27,7 +27,7 @@ internal class ProcessHistoricalWrite(
             val actual = possible.firstOrNull { candidate ->
                 val expected = candidate.fieldProvenance.singleOrNull { it.attributeId == proof.attributeId }
                 expected != null && sameEvidence(expected, proof) &&
-                    storedEffect(candidate.values?.get(name), proof.attributeId)
+                    after.storedEffect(candidate.values?.get(name), proof.attributeId)
             } ?: continue
             put(proof.attributeId, targetsObject(original) && reached(original, proof) &&
                 sameEffect(original.values?.get(name), actual.values?.get(name)))
@@ -50,34 +50,34 @@ internal class ProcessHistoricalWrite(
             }
         }
     }
+}
 
-    /** Die Vorschau erzeugt eigene Entscheidungskennungen. Jeder Branch bindet die zugehörige Entscheidung. */
-    private fun sameEvidence(expected: ProcessFieldProvenance, actual: ProcessFieldProvenance): Boolean {
-        val ids = actual.decisions.associateBy { it.stepId }
-        val states = expected.decisions.associate { it.stepId to it.ruleState }
-        if (actual.decisions.size != ids.size || states != ids.mapValues { it.value.ruleState }) return false
-        if (expected.reads.toSet() != actual.reads.toSet() ||
-            expected.branches.size != actual.branches.size) return false
-        val expectedIds = expected.decisions.associate { it.decisionId to it.stepId }
-        return expected.branches.zip(actual.branches).all { (left, right) ->
-            val id = left.decisionId?.let { ids[expectedIds[it]]?.decisionId }
-            left.copy(decisionId = id) == right
-        }
+/** Die Vorschau erzeugt eigene Entscheidungskennungen. Jeder Branch bindet die zugehörige Entscheidung. */
+internal fun sameEvidence(expected: ProcessFieldProvenance, actual: ProcessFieldProvenance): Boolean {
+    val ids = actual.decisions.associateBy { it.stepId }
+    val states = expected.decisions.associate { it.stepId to it.ruleState }
+    if (actual.decisions.size != ids.size || states != ids.mapValues { it.value.ruleState }) return false
+    if (expected.reads.toSet() != actual.reads.toSet() ||
+        expected.branches.size != actual.branches.size) return false
+    val expectedIds = expected.decisions.associate { it.decisionId to it.stepId }
+    return expected.branches.zip(actual.branches).all { (left, right) ->
+        val id = left.decisionId?.let { ids[expectedIds[it]]?.decisionId }
+        left.copy(decisionId = id) == right
     }
+}
 
-    /** Der Writer bildet das Pseudonym. Die Standwahl vergleicht die berechneten Klarwirkungen. */
-    private fun storedEffect(proposed: ObjectValue?, attribute: String): Boolean {
-        val stored = after.properties[attribute]
-        return if (stored is PseudonymizedValue) proposed is TypedValue.Text else sameEffect(proposed, stored)
-    }
+/** Der Writer bildet das Pseudonym. Die Standwahl vergleicht die berechneten Klarwirkungen. */
+internal fun ObjectInstance.storedEffect(proposed: ObjectValue?, attribute: String): Boolean {
+    val stored = properties[attribute]
+    return if (stored is PseudonymizedValue) proposed is TypedValue.Text else sameEffect(proposed, stored)
+}
 
-    private fun sameEffect(left: ObjectValue?, right: ObjectValue?): Boolean = when {
-        left is ObjectValue.DateTime && right is ObjectValue.DateTime ->
-            left.value.truncatedTo(ChronoUnit.MICROS) == right.value.truncatedTo(ChronoUnit.MICROS)
-        left is ObjectValue.Decimal && right is TypedValue.Integer ->
-            left.value.compareTo(right.value.toBigDecimal()) == 0
-        right is ObjectValue.Decimal && left is TypedValue.Integer ->
-            right.value.compareTo(left.value.toBigDecimal()) == 0
-        else -> left == right
-    }
+internal fun sameEffect(left: ObjectValue?, right: ObjectValue?): Boolean = when {
+    left is ObjectValue.DateTime && right is ObjectValue.DateTime ->
+        left.value.truncatedTo(ChronoUnit.MICROS) == right.value.truncatedTo(ChronoUnit.MICROS)
+    left is ObjectValue.Decimal && right is TypedValue.Integer ->
+        left.value.compareTo(right.value.toBigDecimal()) == 0
+    right is ObjectValue.Decimal && left is TypedValue.Integer ->
+        right.value.compareTo(left.value.toBigDecimal()) == 0
+    else -> left == right
 }

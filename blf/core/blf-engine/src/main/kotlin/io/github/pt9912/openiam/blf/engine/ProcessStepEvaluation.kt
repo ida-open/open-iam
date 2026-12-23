@@ -4,18 +4,28 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CandidateDependencies
 import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CandidateStepInputs
+import io.github.pt9912.openiam.blf.api.CandidateStepInputsWithCauses
 import io.github.pt9912.openiam.blf.api.CandidateSubject
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ExpressionReadCauses
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObservedCandidateStepInputs
 import io.github.pt9912.openiam.blf.api.ObservedProcessCandidateEvaluation
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RejectedStand
+import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RuleVersion
-import io.github.pt9912.openiam.blf.api.StepEvaluation
+import io.github.pt9912.openiam.blf.api.StandCauseStore
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.StandReadContribution
+import io.github.pt9912.openiam.blf.api.StepCauseEvaluation
 import io.github.pt9912.openiam.blf.api.StepInputs
+import io.github.pt9912.openiam.blf.api.StepInputsWithCauses
+import io.github.pt9912.openiam.blf.api.StepReadCauses
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -32,13 +42,14 @@ import java.util.UUID
 /**
  * Umsetzung von `StepEvaluation` (SPEC-457 Nr. 1) über die geladenen Stände: Sie liest den gebundenen Stand (fehlt er,
  * `RULE_SNAPSHOT_UNAVAILABLE`; ein anderer Digest `RULE_PACKAGE_INTEGRITY_FAILED`) und das auslösende Objekt im Stand
- * beim Schritt, ohne Sperre (SPEC-462 Nr. 2 c)); fehlt es, ist das `EVALUATION_ERROR`. `EVALUATE_RULE` trifft zu, wenn
- * `when` wahr ist (SPEC-461 Nr. 4), und vergibt eine neue `decisionId`. Ein unbestimmtes Ergebnis meldet
- * `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 a)). Bei `APPLY_COMMAND` hat jedes Feld einen Wert, sonst
- * `EVALUATION_ERROR` (SPEC-462 Nr. 4). Ein Feld `properties.<attributeId>` trägt den Wert des Attributs in der Form nach
- * SPEC-001, auch unbestimmt oder pseudonymisiert; jedes andere Feld trägt ein `TypedValue`, ein unbestimmter oder
- * pseudonymisierter Wert ist dort `EVALUATION_ERROR` (SPEC-401 Nr. 1 e) (4), (5)). Sie schreibt nichts und wertet
- * `correlationId` nicht aus.
+ * beim Schritt, ohne Sperre (SPEC-462 Nr. 2 c)); fehlt es und liest der Schritt es, ist das `EVALUATION_ERROR`. Sein
+ * Typ ist der des Auslösers, bei `relationTypeId` der Quelltyp der Relationsart (SPEC-462 Nr. 2 b)). `EVALUATE_RULE`
+ * trifft zu, wenn `when` wahr ist oder fehlt (SPEC-461 Nr. 1 und 4), und vergibt eine neue `decisionId`. Ein
+ * unbestimmtes Ergebnis meldet `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 a)). Bei `APPLY_COMMAND` hat jedes Feld einen
+ * Wert, sonst `EVALUATION_ERROR` (SPEC-462 Nr. 4). Ein Feld `properties.<attributeId>` trägt den Wert des Attributs in
+ * der Form nach SPEC-001, auch unbestimmt oder pseudonymisiert; jedes andere Feld trägt ein `TypedValue`, ein
+ * unbestimmter oder pseudonymisierter Wert ist dort `EVALUATION_ERROR` (SPEC-401 Nr. 1 e) (4), (5)). Sie schreibt
+ * nichts und wertet `correlationId` nicht aus.
  *
  * Als `ProcessCandidateEvaluation` (SPEC-457 Nr. 5) wertet sie dieselben Schritte über das Objekt des Kandidaten aus,
  * ohne das gespeicherte Objekt zu lesen; ein Kandidat eines anderen Mandanten ist `EVALUATION_ERROR` vor dem ersten
@@ -47,14 +58,23 @@ import java.util.UUID
  * Der fakultative [ObservedProcessCandidateEvaluation]-Aufruf liefert daneben die tatsächlichen Positionslesungen
  * derselben Auswertung als aufruflokale technische Beobachtung nach SPEC-457 Nr. 5 d).
  *
+ * Relationspfade liest jede Form im Stand beim Schritt über [relations], für beide Kandidaten gleich.
+ *
+ * `evaluateWithCauses` (SPEC-457 Nr. 6) liefert zu derselben Auswertung die Urheber je Regel bzw. Feld: Nach allen
+ * Werten liest sie in derselben Transaktion aus [standCauses] die Menge jeder gelesenen Position und Kantenmenge
+ * (SPEC-402 Nr. 7 d) und e)). Der Beitrag des auslösenden Objekts ist die Menge seiner Position `$id`, bei
+ * `EVALUATE_RULE` immer, bei `APPLY_COMMAND`, wenn ein Feld es liest.
+ *
  * Grenze: Die direkte Auswertung wertet jedes Argument aus. `resultSteps` bleibt leer, solange `result` nicht
  * produktiv angebunden ist (slice-312).
  */
 class ProcessStepEvaluation(
     private val stands: RuleStands,
     private val objects: ObjectStore,
+    private val relations: RelationStore,
+    private val standCauses: StandCauseStore,
     private val ids: () -> UUID = UUID::randomUUID,
-) : StepEvaluation, ObservedProcessCandidateEvaluation {
+) : StepCauseEvaluation, ProcessCandidateCauseEvaluation, ObservedProcessCandidateEvaluation {
     override fun evaluate(
         tx: Transaction,
         tenantId: TenantId,
@@ -62,15 +82,19 @@ class ProcessStepEvaluation(
         subjectId: UUID?,
         results: Map<String, Boolean>,
         correlationId: String,
-    ): StepInputs {
-        val bound = bound(tx, tenantId, step)
-        val subject = subjectId?.let {
-            objects.find(tx, tenantId, bound.definition.trigger.typeId, it, forUpdate = false)
-        } ?: throw BlfException(
-            ErrorCode.EVALUATION_ERROR,
-            "${step.definitionId}/${step.stepId}: auslösendes Objekt fehlt",
-        )
-        return inputs(bound, step, subject).result
+    ): StepInputs = stored(tx, tenantId, step, subjectId, null)
+
+    override fun evaluateWithCauses(
+        tx: Transaction,
+        tenantId: TenantId,
+        step: StepRef,
+        subjectId: UUID?,
+        results: Map<String, Boolean>,
+        correlationId: String,
+    ): StepInputsWithCauses {
+        val reads = StandReads()
+        val result = stored(tx, tenantId, step, subjectId, reads)
+        return StepInputsWithCauses(result, reads.causes(tx, tenantId))
     }
 
     override fun evaluate(
@@ -89,25 +113,66 @@ class ProcessStepEvaluation(
         subject: CandidateSubject,
         results: Map<String, Boolean>,
         correlationId: String,
+    ): ObservedCandidateStepInputs = observed(tx, tenantId, step, subject, null)
+
+    override fun evaluateWithCauses(
+        tx: Transaction,
+        tenantId: TenantId,
+        step: StepRef,
+        subject: CandidateSubject,
+        results: Map<String, Boolean>,
+        correlationId: String,
+    ): CandidateStepInputsWithCauses {
+        val reads = StandReads()
+        val observed = observed(tx, tenantId, step, subject, reads)
+        return CandidateStepInputsWithCauses(null, observed, reads.causes(tx, tenantId))
+    }
+
+    private fun stored(
+        tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUID?, reads: StandReads?,
+    ): StepInputs {
+        val bound = bound(tx, tenantId, step)
+        val subject = if (bound.readsSubject) subject(tx, tenantId, step, bound, subjectId) else null
+        return inputs(tx, bound, step, subject, reads = reads).result
+    }
+
+    private fun subject(
+        tx: Transaction, tenantId: TenantId, step: StepRef, bound: Bound, subjectId: UUID?,
+    ): ObjectInstance {
+        val trigger = bound.definition.trigger
+        val typeId = trigger.typeId ?: trigger.relationTypeId?.let { stands.relation(it)?.sourceTypeId }
+        return subjectId?.let { id -> typeId?.let { objects.find(tx, tenantId, it, id, forUpdate = false) } }
+            ?: throw BlfException(
+                ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: auslösendes Objekt fehlt",
+            )
+    }
+
+    private fun observed(
+        tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject, reads: StandReads?,
     ): ObservedCandidateStepInputs {
         val observations = PositionObservations()
-        val inputs = candidateInputs(tx, tenantId, step, subject, observations)
+        val inputs = candidateInputs(tx, tenantId, step, subject, observations, reads)
         return observations.snapshot(inputs, subject)
     }
 
     private fun candidateInputs(
         tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
-        observations: PositionObservations? = null,
+        observations: PositionObservations? = null, reads: StandReads? = null,
     ): CandidateStepInputs {
         if (subject.instance.tenantId != tenantId) {
             throw BlfException(
                 ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Mandant des Kandidaten",
             )
         }
-        return inputs(bound(tx, tenantId, step), step, subject.instance, subject, observations)
+        return inputs(tx, bound(tx, tenantId, step), step, subject.instance, subject, observations, reads)
     }
 
-    private class Bound(val rules: List<Rule>, val definition: ProcessDefinition, val decimalChoices: Set<Expr>)
+    private class Bound(
+        val rules: List<Rule>, val definition: ProcessDefinition, val step: Step, val decimalChoices: Set<Expr>,
+    ) {
+        /** Der Schritt liest das auslösende Objekt: jede Regel, ein Befehl mit einem lesenden Feld. */
+        val readsSubject = step !is Step.ApplyCommand || step.fields.values.any { it.attributes().any() }
+    }
 
     private fun bound(tx: Transaction, tenantId: TenantId, step: StepRef): Bound {
         val stand = stands.of(tx, tenantId, RuleVersion(step.packageId, step.version))
@@ -122,66 +187,123 @@ class ProcessStepEvaluation(
                 ErrorCode.EVALUATION_ERROR,
                 "${step.packageId}/${step.definitionId}: Definition fehlt",
             )
-        return Bound(stand.rules, definition, stand.decimalChoices)
+        return Bound(stand.rules, definition, definition.step(step.stepId), stand.decimalChoices)
     }
 
     private fun inputs(
+        tx: Transaction,
         bound: Bound,
         step: StepRef,
-        subject: ObjectInstance,
+        subject: ObjectInstance?,
         candidate: CandidateSubject? = null,
         observations: PositionObservations? = null,
+        reads: StandReads? = null,
     ): CandidateStepInputs {
-        val uuidAttributes = stands.uuidAttributes(subject.typeId)
+        val uuidAttributes = subject?.let { stands.uuidAttributes(it.typeId) }.orEmpty()
+        val paths = RelationExpressionReads(tx, stands, objects, relations)
+        if (bound.readsSubject) reads?.subject = subject
         fun evaluate(expr: Expr, field: String?): InputValue {
+            val related = subject?.let { paths.resolve(it, expr.paths()) }.orEmpty()
+            val read = linkedSetOf<StandKey>()
+            reads?.record(field, read)
             if (candidate == null) {
-                val value = Evaluator.evaluate(
-                    expr, subject, emptyMap(), uuidAttributes, decimalChoices = bound.decimalChoices,
+                return InputValue(
+                    Evaluator.evaluateStep(expr, subject, related, uuidAttributes, bound.decimalChoices, read), null,
                 )
-                return InputValue(value, null)
             }
             val result = Evaluator.evaluateCandidate(
                 expr, candidate, uuidAttributes, decimalChoices = bound.decimalChoices, observe = observations != null,
+                related = related, stands = read,
             )
             observations?.record(field, result.observedPositions)
             return InputValue(result.value, CandidateDependencies(result.reads))
         }
-        return when (val current = bound.definition.step(step.stepId)) {
+        return when (val current = bound.step) {
             is Step.EvaluateRule -> {
                 val rule = bound.rules.single { it.ruleId == current.ruleId }
                 check(rule.effect is Effect.Decide) { "EVALUATE_RULE ohne Regel DECIDE" }
-                val result = rule.condition?.let { evaluate(it, null) }
-                if (rule.condition == null) observations?.record(null, emptyList())
-                if (result?.value == UndeterminedValue) throw BlfException(ErrorCode.EVALUATION_BASIS_DORMANT)
-                CandidateStepInputs(
-                    StepInputs(result?.value == TypedValue.Bool(true), ids(), emptyMap()),
-                    ruleDependencies = result?.dependencies ?: candidate?.let { CandidateDependencies(emptyList()) },
-                )
-            }
-            is Step.ApplyCommand -> {
-                val fields = current.fields.mapValues { (name, expr) ->
-                    val evaluated = evaluate(expr, name)
-                    if (evaluated.value == null || !isFieldValue(name, evaluated.value)) {
-                        throw BlfException(
-                            ErrorCode.EVALUATION_ERROR,
-                            "${step.definitionId}/${step.stepId}: Feld $name ohne Wert",
-                        )
-                    }
-                    evaluated
+                if (rule.condition == null) {
+                    observations?.record(null, emptyList())
+                    reads?.record(null, emptySet())
                 }
-                CandidateStepInputs(
-                    StepInputs(null, null, fields.mapValues { (_, field) -> checkNotNull(field.value) }),
-                    fieldDependencies = if (candidate == null) emptyMap()
-                    else fields.mapValues { (_, field) -> checkNotNull(field.dependencies) },
-                )
+                decided(rule.condition?.let { evaluate(it, null) }, candidate != null)
             }
+            is Step.ApplyCommand -> commanded(step, current, candidate != null, ::evaluate)
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer ->
                 error("Der Schritt benötigt keine Auswertung (SPEC-457 Nr. 1)")
         }
     }
 
+    /** Eingang einer Regel `DECIDE`; ohne [result] führt sie kein `when` und ist wahr (SPEC-461 Nr. 1). */
+    private fun decided(result: InputValue?, chosen: Boolean): CandidateStepInputs {
+        if (result?.value == UndeterminedValue) throw BlfException(ErrorCode.EVALUATION_BASIS_DORMANT)
+        return CandidateStepInputs(
+            StepInputs(result == null || result.value == TypedValue.Bool(true), ids(), emptyMap()),
+            ruleDependencies = if (result != null) result.dependencies
+            else CandidateDependencies(emptyList()).takeIf { chosen },
+        )
+    }
+
+    /** Feldwerte eines Befehls; mit [chosen] trägt jedes Feld die Abhängigkeiten der Standwahl. */
+    private fun commanded(
+        step: StepRef, command: Step.ApplyCommand, chosen: Boolean, evaluate: (Expr, String) -> InputValue,
+    ): CandidateStepInputs {
+        val fields = command.fields.mapValues { (name, expr) ->
+            val evaluated = evaluate(expr, name)
+            if (evaluated.value == null || !isFieldValue(name, evaluated.value)) {
+                throw BlfException(
+                    ErrorCode.EVALUATION_ERROR,
+                    "${step.definitionId}/${step.stepId}: Feld $name ohne Wert",
+                )
+            }
+            evaluated
+        }
+        return CandidateStepInputs(
+            StepInputs(null, null, fields.mapValues { (_, field) -> checkNotNull(field.value) }),
+            fieldDependencies = if (!chosen) emptyMap()
+            else fields.mapValues { (_, field) -> checkNotNull(field.dependencies) },
+        )
+    }
+
     private class InputValue(val value: ObjectValue?, val dependencies: CandidateDependencies?)
+
+    /** Aufruflokale Sammlung der gelesenen Stände; die Mengen liest [causes] nach allen Werten, je Stand einmal. */
+    private inner class StandReads {
+        var subject: ObjectInstance? = null
+        private var rule: Set<StandKey>? = null
+        private val fields = linkedMapOf<String, Set<StandKey>>()
+
+        fun record(field: String?, stands: Set<StandKey>) {
+            if (field == null) rule = stands else fields[field] = stands
+        }
+
+        fun causes(tx: Transaction, tenantId: TenantId): StepReadCauses {
+            val sets = mutableMapOf<StandKey, CauseSet>()
+            fun contribution(read: Collection<StandKey>): StandReadContribution = read
+                .map { stand -> sets.getOrPut(stand) { standCauses.read(tx, tenantId, stand) } }
+                .reduceOrNull { first, second ->
+                    CauseSet.of(
+                        first.origins + second.origins, first.actors + second.actors, first.unknown || second.unknown,
+                    )
+                }?.let(StandReadContribution::Causes) ?: StandReadContribution.KnownEmpty
+            return StepReadCauses(
+                contribution(listOfNotNull(subject?.let { StandKey.Position(it.typeId, it.id) })),
+                rule?.let { ExpressionReadCauses(contribution(it)) },
+                fields.mapValues { (_, read) -> ExpressionReadCauses(contribution(read)) },
+            )
+        }
+    }
 }
+
+/** Die `attr`-Knoten eines Ausdrucks in der Reihenfolge der Auswertung. */
+private fun Expr.attributes(): Sequence<Expr.Attr> = when (this) {
+    is Expr.Attr -> sequenceOf(this)
+    is Expr.Call -> args.asSequence().flatMap { it.attributes() }
+    else -> emptySequence()
+}
+
+private fun Expr.paths(): List<List<String>> =
+    attributes().map { it.path }.filter { it.isNotEmpty() }.distinct().toList()
 
 /** Aufruflokaler Sammler, dessen Snapshot nur die technischen Positionsbezüge des Kandidaten trägt. */
 private class PositionObservations {

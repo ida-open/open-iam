@@ -1,0 +1,302 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.CandidateSubject
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CommandDeclaration
+import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.FieldDeclaration
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.StandReadContribution
+import io.github.pt9912.openiam.blf.api.StandReadContribution.Causes
+import io.github.pt9912.openiam.blf.api.StandReadContribution.KnownEmpty
+import io.github.pt9912.openiam.blf.api.StepInputs
+import io.github.pt9912.openiam.blf.api.StepReadCauses
+import io.github.pt9912.openiam.blf.api.StepRef
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
+import io.github.pt9912.openiam.blf.engine.RuleStands
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+/**
+ * Urheber jeder Lesung einer Prozessauswertung, je Fall am gespeicherten Objekt und am Kandidaten mit gleicher
+ * Erwartung. Jeder Träger führt einen eigenen Handelnden, sodass die Menge den gelesenen Stand benennt.
+ *
+ * @spec SPEC-457 Nr. 6
+ */
+internal class ProcessStepReadCausesTest {
+    private val world = EngineWorld(TENANT)
+    private val person = UUID(0, 1)
+    private val department = UUID(0, 2)
+    private val parent = UUID(0, 3)
+
+    init {
+        place(PERSON, person, mapOf("label" to TypedValue.Text("a")))
+        place(DEPARTMENT, department, mapOf("name" to TypedValue.Text("vertrieb")))
+        place(DEPARTMENT, parent, mapOf("name" to TypedValue.Text("zentrale")))
+        unite(StandKey.Position(PERSON, person, "label"), "label")
+        unite(StandKey.Position(DEPARTMENT, department, "name"), "dept-name")
+        unite(StandKey.Position(DEPARTMENT, parent, "name"), "parent-name")
+    }
+
+    /** @spec SPEC-402 Nr. 7 e) */
+    @Test
+    fun `direkte Lesung trägt die Menge ihrer Position, auch bei fehlendem Wert`() {
+        unite(StandKey.Position(PERSON, person, "note"), "note")
+        both(rule(equal(attr("label"), attr("note")))) { result, read ->
+            assertEquals(false, result.matched)
+            assertEquals(Causes(causes("person-id", "label", "note")), checkNotNull(read.rule).stands)
+        }
+    }
+
+    /**
+     * Beide Kantenmengen und die Endposition gehen ein; der Name der übersprungenen Abteilung ist nicht gelesen.
+     *
+     * @spec SPEC-402 Nr. 7 e)
+     */
+    @Test
+    fun `Pfad trägt die Menge der Endposition und jeder durchlaufenen Kantenmenge`() {
+        connect(MEMBER, person, department, "member")
+        connect(PARENT, department, parent, "parent-edge")
+        both(rule(equal(attr("name", MEMBER, PARENT), text("zentrale")))) { result, read ->
+            assertEquals(true, result.matched)
+            assertEquals(
+                Causes(causes("person-id", "member", "dept-id", "parent-edge", "parent-id", "parent-name")),
+                checkNotNull(read.rule).stands,
+            )
+        }
+    }
+
+    /** @spec SPEC-402 Nr. 7 e) */
+    @Test
+    fun `Pfad ohne Ziel trägt die Menge der leeren Kantenmenge`() {
+        unite(StandKey.Edges(PERSON, person, MEMBER), "entfernt")
+        both(rule(exists(attr("name", MEMBER)))) { result, read ->
+            assertEquals(false, result.matched)
+            assertEquals(Causes(causes("person-id", "entfernt")), checkNotNull(read.rule).stands)
+        }
+    }
+
+    /** @spec SPEC-402 Nr. 7 h) */
+    @Test
+    fun `Position ohne Träger trägt die Menge von id ihres Objekts`() {
+        both(rule(exists(attr("note")))) { _, read ->
+            assertEquals(Causes(causes("person-id")), checkNotNull(read.rule).stands)
+        }
+        both(rule(exists(attr("name", MEMBER)))) { _, read ->
+            assertEquals(Causes(causes("person-id")), checkNotNull(read.rule).stands)
+        }
+    }
+
+    /** @spec SPEC-402 Nr. 7 h) */
+    @Test
+    fun `Position ohne Träger und ohne Träger von id ist unknown`() {
+        in_ { tx -> world.standCauses.eraseTenant(tx, TENANT, Int.MAX_VALUE) }
+        val unknown = Causes(CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true))
+        both(rule(exists(attr("label")))) { _, read ->
+            assertEquals(unknown, checkNotNull(read.rule).stands)
+            assertEquals(unknown, read.subject)
+        }
+    }
+
+    /**
+     * Der Beitrag des auslösenden Objekts ist bei `EVALUATE_RULE` die Menge von `$id`, auch wenn die Regel allein eine
+     * andere Position liest.
+     *
+     * @spec SPEC-457 Nr. 6 b)
+     */
+    @Test
+    fun `Regel trägt die Menge des auslösenden Objekts`() {
+        both(rule(exists(attr("${'$'}id")))) { _, read ->
+            assertEquals(Causes(causes("person-id")), checkNotNull(read.rule).stands)
+            assertEquals(Causes(causes("person-id")), read.subject)
+            assertEquals(emptyMap<String, Any>(), read.fields)
+        }
+        both(rule(exists(attr("label")))) { _, read -> assertEquals(Causes(causes("person-id")), read.subject) }
+    }
+
+    /** @spec SPEC-457 Nr. 6 b) */
+    @Test
+    fun `Ausdruck aus Konstanten liest keinen Stand`() {
+        both(rule(equal(text("a"), text("a")))) { result, read ->
+            assertEquals(true, result.matched)
+            assertEquals(KnownEmpty, checkNotNull(read.rule).stands)
+            assertEquals(Causes(causes("person-id")), read.subject)
+        }
+        both(command(text("fest"), text("fest"))) { _, read ->
+            assertEquals(null, read.rule)
+            assertEquals(KnownEmpty, read.subject)
+            assertEquals(mapOf("first" to KnownEmpty, "second" to KnownEmpty), read.fields.mapValues { it.value.stands })
+        }
+    }
+
+    /** @spec SPEC-457 Nr. 6 b) */
+    @Test
+    fun `Befehl trägt je Feld die Mengen seiner Lesungen`() {
+        connect(MEMBER, person, department, "member")
+        both(command(attr("label"), attr("name", MEMBER))) { result, read ->
+            assertEquals(mapOf("first" to TypedValue.Text("a"), "second" to TypedValue.Text("vertrieb")), result.values)
+            assertEquals(Causes(causes("person-id")), read.subject)
+            assertEquals(
+                mapOf(
+                    "first" to Causes(causes("person-id", "label")),
+                    "second" to Causes(causes("person-id", "member", "dept-id", "dept-name")),
+                ),
+                read.fields.mapValues { it.value.stands },
+            )
+        }
+    }
+
+    /**
+     * Zwischen dem Lesen der Kanten und dem ihres Trägers schreibt eine andere Transaktion an der Kantenmenge fest:
+     * Die Menge nennt ihren Urheber.
+     *
+     * @spec SPEC-402 Nr. 7 d)
+     */
+    @Test
+    fun `Träger liest nach den Kanten den neuesten Stand`() {
+        var concurrent = {}
+        val relations = object : RelationStore by world.relations {
+            override fun bySource(
+                tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
+            ) = world.relations.bySource(tx, tenantId, relationTypeId, sourceId, after, limit).also { concurrent() }
+        }
+        concurrent = { unite(StandKey.Edges(PERSON, person, MEMBER), "gleichzeitig") }
+        both(rule(exists(attr("name", MEMBER))), relations) { _, read ->
+            assertEquals(Causes(causes("person-id", "gleichzeitig")), checkNotNull(read.rule).stands)
+        }
+    }
+
+    /** @spec SPEC-461 Nr. 1 */
+    @Test
+    fun `Regel ohne when trifft zu und liest keinen Stand`() {
+        both(rule(null)) { result, read ->
+            assertEquals(true, result.matched)
+            assertEquals(KnownEmpty, checkNotNull(read.rule).stands)
+            assertEquals(Causes(causes("person-id")), read.subject)
+        }
+    }
+
+    /**
+     * Quelle und Ziel der Relationsart haben verschiedene Typen; `label` führt allein der Quelltyp.
+     *
+     * @spec SPEC-462 Nr. 2 b)
+     */
+    @Test
+    fun `RelationChanged mit Relationsart liest die Quelle`() {
+        val trigger = """{"eventType":"RelationChanged.v2","relationTypeId":"$MEMBER"}"""
+        both(rule(equal(attr("label"), text("a"))), trigger = trigger) { result, read ->
+            assertEquals(true, result.matched)
+            assertEquals(Causes(causes("person-id")), read.subject)
+            assertEquals(Causes(causes("person-id", "label")), checkNotNull(read.rule).stands)
+        }
+    }
+
+    /** Wertet den Schritt `step` aus [content] am gespeicherten Objekt und als Kandidat aus. */
+    private fun both(
+        content: Pair<String, String>, relations: RelationStore = world.relations,
+        trigger: String = """{"eventType":"ObjectChanged.v2","typeId":"$PERSON"}""",
+        check: (StepInputs, StepReadCauses) -> Unit,
+    ) {
+        val catalog = PackageCatalog(SNAPSHOTS, DECLARATIONS)
+        val (rules, step) = content
+        val stand = catalog.activate(TENANT, """{"formatVersion":"1","packageId":"lesungen","version":"1",
+            "schemaRefs":["$PERSON","$DEPARTMENT"],"rules":[$rules],
+            "processes":[{"id":"lesen","trigger":$trigger,"steps":[$step]}]}""")
+        val engine = ProcessStepEvaluation(
+            RuleStands(catalog, DECLARATIONS), world.objects, relations, world.standCauses,
+        )
+        val ref = StepRef(stand.packageId, stand.version, stand.digest, "lesen", "step")
+        in_ { tx ->
+            val stored = engine.evaluateWithCauses(tx, TENANT, ref, person, emptyMap(), "c")
+            check(stored.result, stored.readCauses)
+        }
+        in_ { tx ->
+            val instance = checkNotNull(world.objects.find(tx, TENANT, PERSON, person, forUpdate = false))
+            val candidate = engine.evaluateWithCauses(tx, TENANT, ref, CandidateSubject(instance, 1), emptyMap(), "c")
+            assertEquals(null, candidate.result)
+            check(checkNotNull(candidate.observed).inputs.result, candidate.readCauses)
+        }
+    }
+
+    private fun place(typeId: String, id: UUID, values: Map<String, TypedValue>) = in_ { tx ->
+        val anchor = mapOf(person to "person-id", department to "dept-id", parent to "parent-id").getValue(id)
+        val causes = (values.keys + "${'$'}id").associateWith { causes(anchor) }
+        world.objects.insert(tx, TENANT, ObjectInstance(TENANT, id, typeId, "", 1, values), emptyMap(), causes)
+    }
+
+    private fun connect(relation: String, source: UUID, target: UUID, actor: String) = in_ { tx ->
+        val edge = RelationInstance(TENANT, UUID.randomUUID(), relation, source, target, 1)
+        world.relations.insert(tx, TENANT, edge, causes(actor))
+    }
+
+    private fun unite(stand: StandKey, actor: String) =
+        in_ { tx -> world.standCauses.unite(tx, TENANT, stand, causes(actor)) }
+
+    private fun <T> in_(work: (Transaction) -> T): T =
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT), work)
+
+    private companion object {
+        const val PERSON = "person"
+        const val DEPARTMENT = "department"
+        const val MEMBER = "member_of"
+        const val PARENT = "part_of"
+        val TENANT = TenantId("lesungen")
+        val SNAPSHOTS = listOf(
+            SchemaSnapshot(
+                PERSON, "",
+                listOf(PropertyDefinition("label", DataType.TEXT), PropertyDefinition("note", DataType.TEXT)),
+                listOf(RelationDefinition(MEMBER, DEPARTMENT, 0, 1)),
+            ),
+            SchemaSnapshot(
+                DEPARTMENT, "", listOf(PropertyDefinition("name", DataType.TEXT)),
+                listOf(RelationDefinition(PARENT, DEPARTMENT, 0, 1)),
+            ),
+        )
+        val DECLARATIONS = ProcessDeclarations(listOf(CommandDeclaration("NOTE", listOf(
+            FieldDeclaration("first", AttributeType.TEXT, required = true),
+            FieldDeclaration("second", AttributeType.TEXT, required = true),
+        ), candidate = true)))
+
+        fun causes(vararg actors: String): CauseSet =
+            CauseSet.of(setOf(CauseOrigin.COMMAND), actors.map { ActorRecord("iss", it) }.toSet())
+
+        fun attr(name: String, vararg path: String): String {
+            val steps = if (path.isEmpty()) "" else path.joinToString(",", ",\"path\":[", "]") { "\"$it\"" }
+            return """{"op":"attr","source":"resource","name":"$name"$steps}"""
+        }
+
+        fun text(value: String) = """{"op":"literal","type":"TEXT","value":"$value"}"""
+
+        fun equal(first: String, second: String) = """{"op":"eq","args":[$first,$second]}"""
+
+        fun exists(value: String) = """{"op":"exists","args":[$value]}"""
+
+        /** Regel `DECIDE` mit [condition] und ihr Schritt. */
+        fun rule(condition: String?): Pair<String, String> {
+            val whenPart = condition?.let { "\"when\":$it," }.orEmpty()
+            return """{"ruleId":"r","typeId":"$PERSON",$whenPart
+                "effect":{"kind":"DECIDE","decision":"JA","explanation":"geprüft"}}""" to
+                """{"stepId":"step","type":"EVALUATE_RULE","ruleId":"r"}"""
+        }
+
+        /** Befehlsschritt mit zwei Textfeldern. */
+        fun command(first: String, second: String): Pair<String, String> = "" to
+            """{"stepId":"step","type":"APPLY_COMMAND","commandType":"NOTE",
+                "fields":{"first":$first,"second":$second}}"""
+    }
+}
