@@ -179,6 +179,10 @@ Attribut die Formen des neuen Werts, je Schlüssel eine. Der Speicher führt sie
 - **je Wert:** Dieselben Formen stehen zusätzlich unter der Form, die der übergebene Datensatz für das Attribut trägt.
   Eine spätere Änderung ergänzt hier nur; sie entfernt nichts und ändert keine vorhandene Form.
 
+Nennt `equalityForms` Formen zu einem Attribut, das der Datensatz nicht als Form trägt, werfen Sie eine Ausnahme ohne
+Fehlercode, bevor Sie auf die Datenhaltung zugreifen, auch bei veralteter Version. Ob die Form des Datensatzes unter den
+genannten ist, prüfen Sie nicht; das stellt der Aufrufer sicher.
+
 `delete` und `eraseTenant` entfernen beide Ablagen. `removeForms` wählt nach dem Schlüssel der einzelnen Form, zählt
 beide Ablagen gemeinsam gegen `limit` und nennt erst dann 0, wenn beide keine Form des Schlüssels mehr führen. Die
 Fälle `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-21`, `PERS-CT-22`, `ISO-02` und `ISO-03` prüfen das über diese Zahl.

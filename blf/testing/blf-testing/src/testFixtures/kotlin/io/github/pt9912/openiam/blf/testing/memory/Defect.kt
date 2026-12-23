@@ -88,6 +88,12 @@ enum class Defect {
     /** `delete` lässt die Gleichheitsformen stehen. */
     DELETE_KEEPS_FORMS,
 
+    /** `insert` bemerkt Formen ohne Form im Objektzustand erst nach dem Schreiben des Objekts. */
+    VALUE_FORMS_CHECKED_LATE,
+
+    /** `update` bemerkt Formen ohne Form im Objektzustand erst nach dem Versionsvergleich. */
+    VALUE_FORMS_CHECKED_AFTER_VERSION,
+
     /** `delete` lässt die Formen je Wert stehen. */
     DELETE_KEEPS_VALUE_FORMS,
 

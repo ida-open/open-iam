@@ -72,6 +72,8 @@ class ContractViolationTest {
         v("object-store", Defect.VALUE_FORMS_EARLIER_REMOVED, "PERS-CT-01", "ISO-02", "PERS-CT-21"),
         v("object-store", Defect.VALUE_FORMS_SAME_VALUE_REPLACED, "PERS-CT-21"),
         v("object-store", Defect.VALUE_FORMS_CLEARED_BY_EMPTY, "ISO-02", "PERS-CT-21"),
+        v("object-store", Defect.VALUE_FORMS_CHECKED_LATE, "PERS-CT-21"),
+        v("object-store", Defect.VALUE_FORMS_CHECKED_AFTER_VERSION, "PERS-CT-21"),
         v("object-store", Defect.REMOVE_FORMS_SKIPS_VALUES, "PERS-CT-01", "ISO-02", "PERS-CT-21"),
         v("object-store", Defect.REMOVE_FORMS_LIMIT_PER_STORE, "ISO-02", "PERS-CT-21"),
         v("object-store", Defect.REMOVE_FORMS_BY_VALUE_FORM, "PERS-CT-01", "ISO-02", "PERS-CT-21"),

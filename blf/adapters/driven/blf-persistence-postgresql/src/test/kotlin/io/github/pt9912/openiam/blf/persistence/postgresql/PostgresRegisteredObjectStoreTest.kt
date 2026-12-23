@@ -371,10 +371,9 @@ class PostgresRegisteredObjectStoreTest {
     }
 
     /**
-     * Formen ohne Form im Objektzustand und Formen an einem Attribut ohne Formtabelle öffnen den Speicher nicht. Für den
-     * ersten Fall nennt die Spezifikation keine Folge; dass er eine `IllegalArgumentException` ist, gilt so im Code.
+     * Formen ohne Form im Objektzustand und Formen an einem Attribut ohne Formtabelle öffnen den Speicher nicht.
      *
-     * @spec SPEC-441 Nr. 4 a) (1) · die Map nennt allein Attribute mit `DETERMINISTIC`
+     * @spec SPEC-441 Nr. 4 a) (1) · beide sind ein Programmfehler vor jedem Zugriff auf die Datenhaltung
      */
     @Test
     fun rejectsFormsWithoutAStoredValueBeforeAnyStatement() {

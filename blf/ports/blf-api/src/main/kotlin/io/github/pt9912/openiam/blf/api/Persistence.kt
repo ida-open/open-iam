@@ -144,6 +144,8 @@ interface ObjectStoreWrites {
      * Schreibt Objekt und Historie und ersetzt die Gleichheitsformen der in [equalityForms] genannten Attribute (je
      * `attributeId` die Formen, leer entfernt sie). Genannte Formen stehen zusätzlich unter der Form, die [instance]
      * für das Attribut trägt; vorhandene bleiben dort bei jeder späteren Mutation unverändert (SPEC-441 Nr. 4 a)).
+     * Trägt [instance] dort keine Form, ist der Aufruf ein Programmfehler vor jedem Zugriff, in `update` auch bei
+     * abweichender Version; dass ihre Form unter den genannten ist, stellt der Aufrufer sicher.
      * Eine verletzte Eindeutigkeit ist [StoreViolationCode.UNIQUENESS_VIOLATED]. Die Anlage legt die Urhaberträger der
      * Kennung und der gesetzten Eigenschaften im selben Commit an (SPEC-441 Nr. 4 g)).
      */

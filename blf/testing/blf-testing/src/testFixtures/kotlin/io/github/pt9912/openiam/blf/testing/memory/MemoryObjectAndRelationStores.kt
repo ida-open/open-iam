@@ -129,6 +129,7 @@ class MemoryObjectStore(
         check(tx, tenantId)
         checkInstance(tenantId, instance)
         requireStoredObjectValues(instance.properties.values)
+        valueForms.requireValues(instance, equalityForms, Defect.VALUE_FORMS_CHECKED_LATE)
         require(causes.keys == instance.properties.keys + "\$id") { "Abweichende Urheberzuordnung der Objektanlage" }
         insertStored(tx, tenantId, instance, equalityForms)
         standCauses.initialize(tx, tenantId, instance, causes)
@@ -167,6 +168,7 @@ class MemoryObjectStore(
         check(tx, tenantId)
         checkInstance(tenantId, instance)
         requireStoredObjectWrite(instance, writtenProperties, causes)
+        valueForms.requireValues(instance, equalityForms, Defect.VALUE_FORMS_CHECKED_AFTER_VERSION)
         val (key, _) = lookup(
             tx.memory(), tenantId, instance.typeId, instance.id, defect == Defect.IGNORES_TENANT_WRITE,
         )

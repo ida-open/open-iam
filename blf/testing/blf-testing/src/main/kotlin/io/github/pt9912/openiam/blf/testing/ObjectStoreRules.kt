@@ -124,6 +124,7 @@ internal object ObjectStoreRules {
      * `PseudonymizedValue`; `update` ersetzt die Formen der genannten Attribute, lässt die nicht genannten stehen und
      * entfernt bei leerer Liste; `removeForms` entfernt bei `limit` 1 genau eine Form des Schlüssels. Die je Wert
      * abgelegten Formen zählt [countForms]: Sie bleiben bei neuem Wert, leerer Liste und nicht genanntem Attribut.
+     * Formen ohne Form im Datensatz sind ein Programmfehler vor jedem Zugriff.
      * `COLUMN` findet ein Attribut mit `TOKENIZED` über seine Form; unzulässige Suchwerte sind ein Programmfehler.
      */
     internal fun equalityForms(subject: ObjectStoreSubject) = with(subject) {
@@ -173,6 +174,7 @@ internal object ObjectStoreRules {
         }
         formCounts("update mit leerer Liste", 1, 1, 0, phone = 3)
         repeatedValues(one, formsOf(SECOND_FORM_ATTRIBUTE, renewed))
+        formsNeedAStoredValue(one)
         removeOneForm()
         searchValuesFitTheAttribute()
     }
@@ -201,6 +203,36 @@ internal object ObjectStoreRules {
             if (version == 4L) formCounts("demselben Wert unter demselben Schlüssel", 2, 1, 2, phone = 3)
         }
         formCounts("demselben Wert unter einem neuen Schlüssel", 3, 1, 3, phone = 3)
+    }
+
+    /**
+     * Formen zu einem Attribut, das der übergebene Datensatz nicht als Form trägt, sind ein Programmfehler vor jedem
+     * Zugriff (SPEC-441 Nr. 4 a) (1)): Die Transaktion fängt ihn und schreibt fest, ohne dass etwas entsteht, und eine
+     * veraltete Version ergibt ihn statt `false`. [stored] liegt in Version 5 vor.
+     */
+    private fun ObjectStoreSubject.formsNeedAStoredValue(stored: UUID) {
+        val forms = formsOf(contractForm(KEY_ONE, "ohne Wert"))
+        val fresh = contractId(126)
+        val before = Triple(find(A, stored), versions(A, stored), countForms(A, KEY_ONE))
+        unitOfWork.inTenant(A) { tx ->
+            expectProgramError("insert mit Formen ohne Form im Datensatz") {
+                store.insertFixture(tx, A, contractObjectWith(fresh, 1, "neu"), forms)
+            }
+        }
+        oracle(find(A, fresh) == null && versions(A, fresh).isEmpty()) {
+            "insert mit Formen ohne Form im Datensatz schrieb das Objekt vor der Prüfung"
+        }
+        for (expected in listOf(4L, 5L)) {
+            unitOfWork.inTenant(A) { tx ->
+                expectProgramError("update mit Formen ohne Form im Datensatz und Version $expected") {
+                    val next = contractObjectWith(stored, expected + 1, "neu")
+                    store.updateFixture(tx, A, next, expected, forms, removedProperties = setOf(FORM_ATTRIBUTE))
+                }
+            }
+        }
+        oracle(Triple(find(A, stored), versions(A, stored), countForms(A, KEY_ONE)) == before) {
+            "update mit Formen ohne Form im Datensatz änderte Objekt, Historie oder Formen"
+        }
     }
 
     /**

@@ -82,8 +82,8 @@ class GleichheitsformenJeWertIntegrationTest {
     }
 
     /**
-     * Die zweite Angabe unter `k1` trägt einen anderen Text als die abgelegte; daran ist sichtbar, dass die vorhandene
-     * Zeile steht und nicht überschrieben wird.
+     * Version 3 nennt unter `k1` eine andere Form als die abgelegte und nicht die des Objektzustands; der Speicher
+     * prüft das nicht. Daran ist sichtbar, dass die vorhandene Zeile steht und nicht überschrieben wird.
      *
      * @spec SPEC-235 Nr. 7 e) · derselbe Wert erneut und seine Rückkehr nach einem Schlüsselwechsel
      * @spec SPEC-256 Nr. 9 e) · eine vorhandene Zeile bleibt unverändert
@@ -164,16 +164,29 @@ class GleichheitsformenJeWertIntegrationTest {
     }
 
     /**
-     * Die Spezifikation nennt für Formen ohne Form im Objektzustand keine Folge; dass der Aufruf eine
-     * `IllegalArgumentException` ist und keine Zeile schreibt, gilt so im Code.
+     * Die Transaktion fängt die Ausnahme und schreibt fest. Version 2 ist beim zweiten Aufruf veraltet, beim dritten
+     * nicht.
+     *
+     * @spec SPEC-441 Nr. 4 a) (1) · Programmfehler vor jedem Zugriff, auch bei abweichender Version
      */
     @Test
-    fun `Formen ohne Form im Objektzustand schreiben nichts`() {
-        assertThrows<IllegalArgumentException> {
-            within { tx -> store.insertFixture(tx, tenant, instance(id, 1, null), mapOf(EMAIL to listOf(form("a1")))) }
+    fun `Formen ohne Form im Objektzustand schreiben auch in einer festgeschriebenen Transaktion nichts`() {
+        val forms = mapOf(EMAIL to listOf(form("a1")))
+        within { tx ->
+            assertThrows<IllegalArgumentException> { store.insertFixture(tx, tenant, instance(id, 1, null), forms) }
         }
         assertEquals(emptySet<String>() to emptySet<String>(), current() to values())
         within { tx -> assertEquals(null, store.find(tx, tenant, TYPE, id, false)) }
+
+        write(1, "b1", "b1")
+        for (expected in listOf(2L, 1L)) within { tx ->
+            assertThrows<IllegalArgumentException>("Version $expected") {
+                store.updateFixture(tx, tenant, instance(id, expected + 1, null), expected, forms,
+                    removedProperties = setOf(EMAIL))
+            }
+        }
+        assertEquals(setOf("k1 b1") to setOf("b1 k1 b1"), current() to values())
+        within { tx -> assertEquals(1L, store.find(tx, tenant, TYPE, id, false)?.version) }
     }
 
     private class Abbruch : RuntimeException()

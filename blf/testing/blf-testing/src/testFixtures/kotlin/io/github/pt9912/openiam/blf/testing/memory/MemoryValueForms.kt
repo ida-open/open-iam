@@ -15,6 +15,20 @@ internal data class ValueFormKey(
  * Schreiben ergänzt und lässt Vorhandenes stehen; entfernt wird allein mit dem Objekt oder dem Schlüssel.
  */
 internal class MemoryValueForms(private val defect: Defect?) {
+    /**
+     * Ein Attribut, zu dem [equalityForms] Formen nennt, trägt in [instance] eine Form; sonst ist der Aufruf ein
+     * Programmfehler vor jedem Zugriff (SPEC-441 Nr. 4 a) (1)). Die Verletzung [late] lässt die Prüfung hier aus.
+     */
+    fun requireValues(instance: ObjectInstance, equalityForms: Map<String, List<EqualityForm>>, late: Defect) {
+        if (defect == late) return
+        equalityForms.filterValues { it.isNotEmpty() }.keys.forEach { valueForm(instance, it) }
+    }
+
+    private fun valueForm(instance: ObjectInstance, attributeId: String): String =
+        requireNotNull(instance.properties[attributeId] as? PseudonymizedValue) {
+            "Gleichheitsformen ohne Form im Objektzustand"
+        }.form
+
     fun write(tx: MemoryTransaction, tenant: String?, instance: ObjectInstance, attributeId: String,
         forms: List<EqualityForm>) {
         val stored = ofAttribute(tx, tenant, instance, attributeId)
@@ -22,9 +36,7 @@ internal class MemoryValueForms(private val defect: Defect?) {
             if (defect == Defect.VALUE_FORMS_CLEARED_BY_EMPTY) stored.forEach(tx::remove)
             return
         }
-        val value = requireNotNull(instance.properties[attributeId] as? PseudonymizedValue) {
-            "Gleichheitsformen ohne Form im Objektzustand"
-        }.form
+        val value = valueForm(instance, attributeId)
         if (defect == Defect.VALUE_FORMS_DROPPED) return
         when (defect) {
             Defect.VALUE_FORMS_EARLIER_REMOVED -> stored.filter { it.form().valueForm != value }.forEach(tx::remove)
