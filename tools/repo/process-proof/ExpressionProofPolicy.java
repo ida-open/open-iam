@@ -37,7 +37,7 @@ final class ExpressionProofPolicy {
                     "decideRule", "process", "step", "commandStep", "properties", "obj", "arr",
                     "settle", "literalExpression", "literal", "scalarLiteral", "listLiteral", "literalValue", "known")),
             Map.entry(RULES + "RuleChecker", Set.of("check", "checkTyped", "assignable",
-                    "propertyType", "typeOf", "reject")),
+                    "propertyType", "resultType", "typeOf", "validateProtectedArguments", "reject")),
             Map.entry(POLICY + "ModelPackageReader", Set.of("<init>", "read", "cases", "rule",
                     "ruleResource", "condition")),
             Map.entry(POLICY + "ModelPackageReaderKt", Set.of("recordKind", "property", "malformed")),
