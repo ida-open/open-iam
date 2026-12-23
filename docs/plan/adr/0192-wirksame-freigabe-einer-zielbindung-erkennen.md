@@ -88,9 +88,11 @@ Wir wählen: **`BindingView` nennt mit `approvedVersion` den Stand der Vorlage, 
   zeigt `approvedBy` bis zur nächsten Vorlage, danach das Audit.
 - Er nennt allein die letzte Freigabe. Eine Fachdomäne klärt einen offenen Ausgang deshalb, bevor sie eine weitere
   Vorlage freigibt.
-- Ein Restore setzt auch den Zähler der Stände zurück; danach kann v eine andere Vorlage bezeichnen. Führt die
-  Fachdomäne den offenen Aufruf in derselben Datenhaltung, geht er mit zurück. Führt sie ihn außerhalb, verwirft sie ihn
-  nach einem Restore und liest neu.
+- **Nach einem Restore kann `approvedVersion` fälschlich gleich v sein.** Er setzt auch den Zähler der Stände zurück:
+  Liegt die Sicherung vor der Vorlage v, erhält eine andere Vorlage danach wieder v und kann freigegeben werden. Führt
+  die Fachdomäne den offenen Aufruf in derselben Datenhaltung, geht er mit zurück, und der Fall tritt nicht ein. Führt
+  sie ihn außerhalb, muss sie ihn nach jedem Restore verwerfen und neu lesen, auch nach einem, der der Bibliothek nicht
+  angegeben wurde; die Bibliothek bemerkt ihn dann nicht.
 
 **Dieselbe Frage bei anderen Operationen,** hier nur benannt:
 
@@ -105,8 +107,10 @@ Wir wählen: **`BindingView` nennt mit `approvedVersion` den Stand der Vorlage, 
 
 Eine Operation `releaseHold` führt die Bibliothek nicht; gemeint sein können `releaseExtensions` oder die Freigabe der
 Restore-Sperre. Die Regel dieser Entscheidung hängt am Stand einer Vorlage und trägt keine davon mit. Bei
-`releaseRemoval` fehlt eine Aussage nur für eine Freigabe, die nicht mehr wirkt; sie bleibt deshalb ein akzeptiertes
-Negativ, bis eine Fachdomäne sie braucht.
+`releaseRemoval` zeigt `removalRelease` jede geltende Freigabe. Ist es leer, gilt keine; ob eine frühere schon beendet
+oder verbraucht ist oder ein noch laufender Aufruf sie erst erteilt, sagt es nicht. Ein laufender Aufruf wirkt nicht
+mehr, sobald sich die lebenden Bedarfe geändert haben. Das bleibt ein akzeptiertes Negativ, bis eine Fachdomäne die
+Angabe braucht.
 
 ## Verglichene Alternativen
 
@@ -123,8 +127,8 @@ Negativ, bis eine Fachdomäne sie braucht.
 
 - `BindingView` in `blf-provisioning-api` bekommt ein Feld; `TargetBinding`, Ports, Fehlercodes und Audit bleiben. Eine
   Kennung für eine abschließende Liste kommt nicht hinzu.
-- `blf_prov_binding` führt den Wert ab dem ersten Schema. Die Bibliothek ist noch nicht gebaut; eine Übernahme alter
-  Datensätze ist nicht nötig.
+- `blf_prov_binding` führt den Wert ab dem ersten veröffentlichten Schema. Die Bibliothek ist noch nicht gebaut; eine
+  Übernahme alter Datensätze ist nicht nötig.
 
 ## Fitness Function
 
@@ -153,7 +157,9 @@ Negativ, bis eine Fachdomäne sie braucht.
 > unbekannter Antwort gilt: Ist `approvedVersion` gleich v, ist die Vorlage v freigegeben worden. Ist es leer oder
 > kleiner, ist sie es nicht; der Aufruf kann noch wirken, solange `proposed` oder, ohne diese, `binding` in `PROPOSED`
 > den Stand v trägt, sonst nicht mehr. Ist es größer, hat eine spätere Freigabe gewirkt, und über v sagt es nichts. Ein
-> Restore setzt auch die Stände zurück; einen davor begonnenen Vergleich setzt der Aufrufer danach nicht fort.
+> Restore setzt auch die Stände zurück, mit und ohne `RestoreNotice`: Danach kann `approvedVersion` gleich v sein,
+> obwohl eine andere Vorlage freigegeben wurde. Einen davor begonnenen Vergleich, den der Aufrufer außerhalb der
+> zurückgesetzten Datenhaltung führt, setzt er deshalb nicht fort.
 
 **SPEC-679 Nr. 3,** nach „`blf_prov_binding` hält dauerhaft fest, ob die Bindung je `ACTIVE` war,“:
 
@@ -163,7 +169,7 @@ Negativ, bis eine Fachdomäne sie braucht.
 
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
-| `PRV-CT-159` | e), i), j) | Die Antwort von `approveBinding` verwirft der Test; geprüft wird allein über `binding`. **Erste Freigabe** der Vorlage v: vorher `approvedVersion` leer, danach v. Danach je eigener Lauf `blockBinding`, Versionssperre bei der Initialisierung und `retireBinding`: weiter v, `proposedBy` und `approvedBy` unverändert. Erneute Vorlage nach der Sperre: `approvedBy` leer, `approvedVersion` v; deren Freigabe: ihr Stand. **Neue Fassung** w neben einer `ACTIVE`-Bindung, vorgelegt und freigegeben von denselben Personen wie v, danach `blockBinding`: mit wirksamer Freigabe w; ohne sie v, `proposed` leer, und eine nachgeholte Freigabe von w ist `OBJECT_VERSION_CONFLICT`. Dasselbe unter dem Kennzeichen nach einem Restore mit einer Fassung gleichen Inhalts. **Abgewiesen:** `FOUR_EYES_VIOLATION` und `CAPABILITY_MISSING`: v, `proposed` mit Stand w; Vorlage mit dem Inhalt der geltenden: v, `proposed` leer. **Ablösung:** Nachfolgerin mit dem Stand ihrer Vorlage, Vorgängerin in `RETIRED` mit ihrem bisherigen. **Gleichzeitig:** Die Freigabe von w wird festgeschrieben, während `binding` liest: entweder v mit `proposed` w oder w mit leerem `proposed`. **Restore** auf den Stand vor der Freigabe von w: v |
+| `PRV-CT-159` | e), i), j) | Die Antwort von `approveBinding` verwirft der Test; geprüft wird allein über `binding`. **Erste Freigabe** der Vorlage v: vorher `approvedVersion` leer, danach v. Danach je eigener Lauf `blockBinding`, Versionssperre bei der Initialisierung und `retireBinding`: weiter v, `proposedBy` und `approvedBy` unverändert. Erneute Vorlage nach der Sperre: `approvedBy` leer, `approvedVersion` v; deren Freigabe: ihr Stand. **Neue Fassung** w neben einer `ACTIVE`-Bindung, danach `blockBinding`, je eigener Lauf. Vorgelegt und freigegeben von denselben Personen wie v, mit wirksamer Freigabe: w. Vorgelegt von einer dritten Person, ohne wirksame Freigabe: v, `proposed` leer, `proposedBy` und `approvedBy` die der Freigabe von v, und eine nachgeholte Freigabe von w ist `OBJECT_VERSION_CONFLICT`. Dasselbe unter dem Kennzeichen nach einem Restore mit einer Fassung gleichen Inhalts. **Abgewiesen:** `FOUR_EYES_VIOLATION` und `CAPABILITY_MISSING`: v, `proposed` mit Stand w; Vorlage mit dem Inhalt der geltenden: v, `proposed` leer, `proposedBy` und `approvedBy` unverändert. **Ablösung:** Nachfolgerin mit dem Stand ihrer Vorlage, Vorgängerin in `RETIRED` mit ihrem bisherigen, `proposedBy` und `approvedBy` unverändert. **Gleichzeitig:** Die Freigabe von w wird festgeschrieben, während `binding` liest: entweder v mit `proposed` w oder w mit leerem `proposed`. **Restore** auf den Stand vor der Freigabe von w: v |
 
 ## Rote Mutationen
 
@@ -177,6 +183,8 @@ Negativ, bis eine Fachdomäne sie braucht.
 | abgewiesene Freigabe setzt `approvedVersion` | `PRV-CT-159` |
 | Freigabe einer neuen Fassung lässt den früheren Wert stehen | `PRV-CT-159` |
 | Ablösung setzt den Wert an der Vorgängerin | `PRV-CT-159` |
+| Entfallen der vorgelegten Fassung leert oder ersetzt die Freigabepersonen der geltenden | `PRV-CT-159` |
+| Ablösung leert `approvedBy` der Vorgängerin | `PRV-CT-159` |
 | `proposed` und `approvedVersion` werden in zwei Lesungen bestimmt | `PRV-CT-159` |
 
 ## Sicht
@@ -204,3 +212,4 @@ Entwurf.
 | Datum | Ereignis |
 |---|---|
 | 2026-12-23 | Vorgelegt als `Proposed`; das Review gemeinsam mit dem Entwurf der Spezifikation steht aus |
+| 2026-12-23 | Review gemeinsam mit dem Entwurf der Spezifikation: F-1 und F-2 eingearbeitet, Grenze nach einem Restore geschärft |
