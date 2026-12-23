@@ -77,7 +77,7 @@ Wie bisher muss auf dem Weg von O ein Entzug ausstehen. Dazu kommt einer dieser 
 | Allein eine neue oder geänderte Regel wurde aktiviert | gescheiterter Versuch |
 | K war schon beim Auslöser unbestimmt | gescheiterter Versuch |
 | K ist auf O offen, weil auch der Prozess einen Eingang geschrieben hat | wie bisher nach ADR-0164 und ADR-0167 |
-| Die Instanz führt keine Liste ihrer eigenen Schreibungen | gescheiterter Versuch, wie bisher |
+| Die Instanz führt keine Liste ihrer eigenen Schreibungen, und die Ursache hängt an einem berechneten Attribut | gescheiterter Versuch, wie bisher |
 
 **Warum hier ein Beleg nötig ist:** K wird gespeichert. O nimmt es aus der Ereignisversion, N aus der aktuellen. K kann
 deshalb verschieden sein, ohne dass jemand das auslösende Objekt geändert hat.
@@ -167,6 +167,7 @@ bleibt es beim Scheitern. Das Lastenheft sagt dort nichts zu.
 |---|---|---|
 | Wird K allein durch ein anderes Objekt, eine Beziehung oder eine Aktivierung unbestimmt, bleibt ein Entzug aus, der nicht der nächste Befehl ist. Auch eine Beziehung des auslösenden Objekts zählt nicht als Angabe | Nicht zugesagt; für Beziehungen gibt es keinen Stand beim Auslöser | ein solcher Fall gemeldet wird |
 | Treffen eine Änderung am auslösenden Objekt und eine andere Ursache zusammen, läuft der Prozess weiter, auch wenn K ohne die Änderung ebenso unbestimmt wäre | Welche Ursache den Ausschlag gab, lässt sich nicht feststellen; sonst hielte jede zweite Ursache den Entzug auf | der Fall gemeldet wird |
+| In den übrigen Fällen aus [ADR-0208](0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md) läuft der Prozess auch weiter, wenn O und N sich allein in einem berechneten Attribut unterscheiden, das ein anderes Objekt oder eine Aktivierung geändert hat. Eine Zuweisung kann dann ausfallen, obwohl niemand das auslösende Objekt geändert hat | Es entsteht kein Recht, und der Entzug steht in der freigegebenen Definition; ein verlangter Beleg hielte zugesagte Entzüge auf, wo er fehlt | der Fall gemeldet wird |
 
 ## Fitness Function
 
@@ -184,7 +185,7 @@ den Entzug.
 | U6 | U ändert eine eingehende Angabe, und zugleich ruht eine gelesene Beziehung | weiter | jede zweite Ursache schließt k) aus | `make test` |
 | U7 | (a) K schon beim Auslöser unbestimmt; (b) allein die Regel von K neu aktiviert; (c) Instanz ohne `originalState`; (d) zwei unbestimmte Attribute, Beleg nur für eines | je gescheiterter Versuch | (a) unbestimmt gilt auf O als „nein“; (b) Aktivierung zählt als Beleg; (c) fehlende Liste gilt als leer; (d) ein Beleg genügt für alle | `make test` |
 | U8 | Eine Regel liest unmittelbar eine ruhende Beziehung und eine Angabe. (a) U ändert die Angabe, nun entscheiden beide Sichten verschieden, auf O gleich; (b) niemand ändert etwas, die Beziehung ruht seit dem Auslöser, und beide Sichten entscheiden verschieden; (c) die Regel liest ein berechnetes Attribut und die ruhende Beziehung; allein ein anderes Objekt ändert sich, das Attribut bekommt einen anderen bestimmten Wert, und nun entscheiden beide Sichten verschieden | (a) weiter; (b) und (c) gescheiterter Versuch | (a) allein unbestimmte Attribute zählen; (b) O wird nicht auf seine Auswertbarkeit geprüft; (c) jeder Unterschied an einem berechneten Attribut zählt | `make test` |
-| U9 | `REPLACE_RELATION` ist nächster und letzter Entzug: (a) die bisherige Beziehung besteht; (b) der Ersatz nützte auf O der Person V, die K unbestimmt gemacht hat, eigener Lauf: die neben einer belegten Änderung die Regel von K aktiviert hat | (a) Beziehung zum ursprünglichen Ziel, Urheber von O und N; (b) keine Wirkung, Abweisung auditiert, ein Versuch mit `EVALUATION_BASIS_DORMANT` | (b) nur die Urheber von O ohne den neuesten Stand zählen; die Beiträge des Vermerks fehlen; die Urheber der Aktivierung fehlen | `make test` |
+| U9 | `REPLACE_RELATION` ist nächster und letzter Entzug: (a) die bisherige Beziehung besteht; (b) der Ersatz nützte auf O der Person V, die K unbestimmt gemacht hat, eigener Lauf: die neben einer belegten Änderung die Regel von K aktiviert hat; dabei nennt allein die Aktivierung V, weder ein Beitrag am Vermerk noch die Urhebermenge von K | (a) Beziehung zum ursprünglichen Ziel, Urheber von O und N; (b) keine Wirkung, Abweisung auditiert, ein Versuch mit `EVALUATION_BASIS_DORMANT` | (b) nur die Urheber von O ohne den neuesten Stand zählen; die Beiträge des Vermerks fehlen; die Urheber der Aktivierung fehlen | `make test` |
 | U10 | Nächster Befehl von O ist `END_ASSIGNMENT`; Ursache wie U1 und wie U5 | die Rolle endet je nach ADR-0167, Audit `UNDETERMINED_ATTRIBUTE`, bei hinzugekommener U `ADDED_IDENTITY` | k) geht a) (7) vor; `REJECTED_FALLBACK` verdrängt den Grund | `make test` |
 
 ## Entwurf der Spezifikation
