@@ -83,6 +83,12 @@ der dieselbe Lesart schon festlegt.
   betrifft allein Bedingungen eines Berechtigungsmodells; ob die Engine gegen die Gleichheitsformen statt gegen die Form
   im Objektzustand vergleicht, prüft dieser Slice nicht (akzeptiertes Negativ: eine Regel liest ein pseudonymisiertes
   Attribut nur an `resource` ohne Pfad, beide Werte stammen damit aus demselben Objekt).
+  **Berichtigung 2026-12-22:** Das ist der Stand des Codes, nicht die Regel. `SPEC-238` Nr. 1 lässt `exists`, `isNull`
+  und `eq`/`ne` desselben Attributs auch über Relationspfade zu und verlangt den Vergleich über die Gleichheitsformen.
+  Die Abweisung unzulässiger Formen trägt
+  [slice-614](../open/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md),
+  Pfade und Vergleich trägt
+  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
 - Kein `in` und kein `containsItem` in Regeln, kein `in` im Modell — `SPEC-460` Nr. 5 nennt beide in der Menge der
   Argumente mit gemeinsamem Typ; der Bestand führt sie dort nicht (`RuleChecker.callType`, Modell nach
   `docs/user/autorisierung-einrichten.md` „Bedingung“), und das bleibt unverändert. Im Modell mischt `containsItem`
