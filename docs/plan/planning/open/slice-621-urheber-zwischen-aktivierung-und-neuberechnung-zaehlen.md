@@ -40,6 +40,12 @@ Falsch ist die umgekehrte Reihenfolge: Dort zählt U zu Unrecht (Zelle E2). Lüc
 Spezifikation kommt mit einem gemeinsamen Entwurf samt kleiner ADR. Danach werden Ziel und Zellen dieses Plans neu
 gefasst; bis dahin gelten sie nicht. Der Slice startet nach slice-618.
 
+**Neuer Umfang:** Er folgt der verkleinerten ADR Nr. 0165 (Zweig `spec-vermerk`, `b0db466b3`, noch nicht angenommen):
+Die Urheber der Aktivierung zählen bei der ersten Berechnung mit der Regel, gleich aus welchem Auftrag. Der Nachweis ist
+`POL-E2E-062` (a) bis (j). Dieser Plan wird nach der Annahme neu gefasst. Dass das Ergebnis bei früheren geprüften
+Änderungen vom Zeitpunkt abhängt, trägt
+[slice-624](slice-624-ergebnis-nach-einer-aktivierung-unabhaengig-vom-zeitpunkt.md).
+
 **Ziel:** Wird ein Regelpaket aktiviert, während Änderungen an Eingaben noch auf ihre Neuberechnung warten, zählt bei
 der ersten Berechnung mit dem neuen Stand jede Person, die dazu beigetragen hat: wer die Eingabe geändert und wer
 die Regel aktiviert hat. Das Ergebnis hängt nicht davon ab, welcher Auftrag zuerst läuft.

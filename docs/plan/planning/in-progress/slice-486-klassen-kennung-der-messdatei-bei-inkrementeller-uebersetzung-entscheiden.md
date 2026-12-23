@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-537, SPEC-513.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-486.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-17.
 
