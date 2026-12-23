@@ -180,6 +180,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 4 | 0 | 1 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative | 5 | 0 | 0 | 0 |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | 5 | 0 | 0 | 0 |
+| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary | 1 | 0 | 0 | 0 |
 | [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Happy | 0 | 0 | 1 | 0 |
 | [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Negative | 0 | 0 | 1 | 0 |
 | [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | 15 | 0 | 0 | 0 |
@@ -533,9 +534,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-011](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 4 | 0 | 0 | 0 |
 | [SPEC-012](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 2 | 0 | 0 | 0 |
 | [SPEC-026](../../spec/specification.md#spec-026--unitofwork-und-outbox) | 4 | 0 | 0 | 0 |
-| [SPEC-027](../../spec/specification.md#spec-027--regelpaket) | 4 | 0 | 0 | 0 |
+| [SPEC-027](../../spec/specification.md#spec-027--regelpaket) | 5 | 0 | 0 | 0 |
 | [SPEC-030](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 2 | 0 | 0 | 0 |
-| [SPEC-041](../../spec/specification.md#spec-041--regelpaket-freigabenachweis) | 97 | 0 | 0 | 12 |
+| [SPEC-041](../../spec/specification.md#spec-041--regelpaket-freigabenachweis) | 99 | 0 | 0 | 12 |
 | [SPEC-042](../../spec/specification.md#spec-042--security-context) | 7 | 0 | 0 | 6 |
 | [SPEC-043](../../spec/specification.md#spec-043--engine-limits) | 4 | 0 | 0 | 0 |
 | [SPEC-076](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) | 3 | 0 | 0 | 0 |
@@ -566,7 +567,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-174](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-181](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-185](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 2 |
-| [SPEC-186](../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition) | 15 | 0 | 0 | 0 |
+| [SPEC-186](../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition) | 26 | 0 | 0 | 0 |
 | [SPEC-187](../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung) | 15 | 0 | 0 | 1 |
 | [SPEC-193](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-199](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
@@ -583,7 +584,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-235](../../spec/specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) | 7 | 0 | 0 | 0 |
 | [SPEC-236](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 44 | 0 | 3 | 3 |
 | [SPEC-237](../../spec/specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym) | 4 | 0 | 0 | 0 |
-| [SPEC-238](../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) | 2 | 0 | 0 | 0 |
+| [SPEC-238](../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) | 16 | 0 | 0 | 0 |
 | [SPEC-239](../../spec/specification.md#spec-239--rückführung) | 1 | 0 | 0 | 0 |
 | [SPEC-240](../../spec/specification.md#spec-240--löschen-vernichten-und-restore) | 8 | 0 | 0 | 0 |
 | [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 1 | 0 | 0 | 0 |
@@ -650,7 +651,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-391](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-392](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-393](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
-| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 143 | 0 | 0 | 26 |
+| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 145 | 0 | 0 | 26 |
 | [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 63 | 0 | 1 | 26 |
 | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 2 | 0 | 0 | 0 |
 | [SPEC-406](../../spec/specification.md#5-metriken-und-tracing-felder) | 0 | 0 | 0 | 1 |
@@ -681,10 +682,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) | 6 | 0 | 0 | 1 |
 | [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 70 | 0 | 0 | 0 |
 | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 2 | 0 | 0 | 0 |
-| [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 164 | 0 | 0 | 5 |
+| [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 165 | 0 | 0 | 5 |
 | [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 21 | 0 | 0 | 3 |
 | [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 31 | 0 | 0 | 8 |
-| [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 33 | 0 | 1 | 0 |
+| [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 34 | 0 | 1 | 0 |
 | [SPEC-464](../../spec/specification.md#spec-464--beispiel-eines-regelpakets) | 2 | 0 | 0 | 0 |
 | [SPEC-465](../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) | 23 | 0 | 0 | 3 |
 | [SPEC-470](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) | 11 | 0 | 0 | 0 |
@@ -835,7 +836,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) Boundary |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) Happy |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) Negative |
-| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary |
 | [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Happy |
 | [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative |
 | [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Boundary |
@@ -1038,6 +1038,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-098](../../spec/specification.md#spec-098--veröffentlichung-und-nachweise) |
 | [SPEC-099](../../spec/specification.md#spec-099--primärer-consumer-vertrag) |
 | [SPEC-100](../../spec/specification.md#spec-100--iam-modulgrenzen) |
+| [SPEC-1000](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-101](../../spec/specification.md#spec-101--bootstrap-in-der-jvm-der-anwendung) |
 | [SPEC-102](../../spec/specification.md#spec-102--weitere-komposition-und-remote-api) |
 | [SPEC-103](../../spec/specification.md#spec-103--iam-bom-und-publikation) |
