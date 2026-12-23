@@ -1,6 +1,6 @@
 # ADR-0186: Schutz der Teile zwischen Lesen und Schreiben als Angabe des Connectors
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -256,8 +256,7 @@ die Teile ändert“:
 > Der Versionsstand einer Ressource muss sich nicht ändern, wenn sich ihre Teile ändern.
 
 **SPEC-681,** `CAPABILITY_MISSING`, Auslöser ergänzt um: „erweiternder oder neutraler Auftrag oder Anlage an einer
-Klasse
-in `unguardedClasses` (SPEC-677 Nr. 2 e)); Freigabe einer Vorlage, die eine Klasse ohne Nachweis für
+Klasse in `unguardedClasses` (SPEC-677 Nr. 2 e)); Freigabe einer Vorlage, die eine Klasse ohne Nachweis für
 `partsGuarded` nicht nennt (SPEC-675 Nr. 5 b))“.
 
 **SPEC-682,** neue Fälle:
@@ -312,6 +311,7 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 - 2026-12-23: F-1 bis F-5 des Reviews eingearbeitet: Satz im Lastenheft als eigene Frage, ohne Nachweis allein Entzüge,
   erneutes Lesen nach der Liste der Bindung.
 - 2026-12-23: N-1 bis N-5 der Nachschau übernommen.
+- 2026-12-23: `Accepted` durch den Operator, mit „Allein Entzüge“ und dem Satz im Lastenheft.
 
 ---
 

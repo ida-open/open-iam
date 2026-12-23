@@ -1729,19 +1729,20 @@ ist, und die Wiederholung desselben Auftrags laufen trotz der Sperre; jede ander
 Aufruf den Entzug noch zurücknehmen, liest die Bibliothek erneut, bevor er als bestätigt gilt. Fehlt die Umsetzung einer
 Zielbindung einer anderen Fachdomäne als `iam`, schreibt allein diese Bindung nicht; die Installation startet und nennt
 sie im Bericht. Der Umfang einer Zielbindung ist eine abschließende Liste benannter Teile ihres Ziels; die Bibliothek
-schreibt eine Ressource nur, wenn jeder Teil, den sie im Sollzustand und im Ziel betrifft, dazugehört. Ob sich Bereiche
-überschneiden, prüft jede Freigabe und jede Übergabe des Betreibers in ihrer Transaktion gegen das Verzeichnis der
-Installation, nacheinander unter einer gemeinsamen Sperre; die andere Bindung erfährt allein der Betreiber. Eine neue
-Fassung einer Zielbindung steht bis zur Freigabe neben der geltenden, die so lange weiterläuft. Eine Zielbindung kann
-eine andere am selben Ziel ablösen. Die Freigabe übernimmt Ressourcen, Bedarfe, Eigentum, Aufträge und Sperren in einer
-Transaktion und legt die Vorgängerin still. Zugangsdaten und Gegenstellen einer Zielbindung ordnet allein der Betreiber
-zu; die Bibliothek liest sie über `OperatorDeclarations`. Erweitert das Entfernen einer Ressource nach Angabe der
-Fachdomäne einen Zugang, entfernt die Bibliothek zuerst, was die Ressource gewährt, und behandelt das Löschen als
-Erweiterung. Eine Fachdomäne kann Erweiterungen einer Zielbindung zurückhalten oder von einer regelmäßigen Bestätigung
-der Zielumgebung abhängig machen, das Zurückhalten auch schon bei der Initialisierung, bevor ein Worker startet; Entzüge
-laufen dabei weiter. Ein Auftrag führt allein aus, was die Fachdomäne geändert hat; was im Ziel davon unabhängig
-abweicht, legt die Bibliothek ihr zur Entscheidung vor. Für die Fachdomäne `iam` stellt jeder Auftrag den ganzen
-Sollzustand her.
+schreibt eine Ressource nur, wenn jeder Teil, den sie im Sollzustand und im Ziel betrifft, dazugehört. Kann ein
+Connector nicht ausschließen, dass sich das zwischen Prüfung und Schreibaufruf ändert, nennt die Zielbindung die Klasse,
+und es laufen dort allein Entzüge. Ob sich Bereiche überschneiden, prüft jede Freigabe und jede Übergabe des Betreibers
+in ihrer Transaktion gegen das Verzeichnis der Installation, nacheinander unter einer gemeinsamen Sperre; die andere
+Bindung erfährt allein der Betreiber. Eine neue Fassung einer Zielbindung steht bis zur Freigabe neben der geltenden,
+die so lange weiterläuft. Eine Zielbindung kann eine andere am selben Ziel ablösen. Die Freigabe übernimmt Ressourcen,
+Bedarfe, Eigentum, Aufträge und Sperren in einer Transaktion und legt die Vorgängerin still. Zugangsdaten und
+Gegenstellen einer Zielbindung ordnet allein der Betreiber zu; die Bibliothek liest sie über `OperatorDeclarations`.
+Erweitert das Entfernen einer Ressource nach Angabe der Fachdomäne einen Zugang, entfernt die Bibliothek zuerst, was die
+Ressource gewährt, und behandelt das Löschen als Erweiterung. Eine Fachdomäne kann Erweiterungen einer Zielbindung
+zurückhalten oder von einer regelmäßigen Bestätigung der Zielumgebung abhängig machen, das Zurückhalten auch schon bei
+der Initialisierung, bevor ein Worker startet; Entzüge laufen dabei weiter. Ein Auftrag führt allein aus, was die
+Fachdomäne geändert hat; was im Ziel davon unabhängig abweicht, legt die Bibliothek ihr zur Entscheidung vor. Für die
+Fachdomäne `iam` stellt jeder Auftrag den ganzen Sollzustand her.
 
 ```mermaid
 sequenceDiagram
