@@ -2,13 +2,19 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.model.PseudonymConflict
 import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.TENANT
 import io.github.pt9912.openiam.blf.testing.ProcessPseudonymWorld.Companion.form
 import java.util.Base64
 import java.util.UUID
+import java.util.logging.Handler
+import java.util.logging.LogRecord
+import java.util.logging.Logger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -283,8 +289,8 @@ class ObjectPseudonymProcessTest {
     }
 
     /**
-     * Den Klartext eines anderen Objekts weist schon die Vorbereitung ab, auch bei einem stabilen Wert unter einem
-     * abgelösten Schlüssel, ohne Ereignis, ohne Tresorzustand und vor der Prüfung eigener Vorteile.
+     * Den Klartext eines anderen Objekts weist schon die Vorbereitung ab, wenn er keinen eigenen Vorteil ergibt, auch
+     * bei einem stabilen Wert unter einem abgelösten Schlüssel, ohne Ereignis und ohne Tresorzustand.
      *
      * @spec SPEC-253 Nr. 6
      * @spec SPEC-235 Nr. 4 · Eindeutigkeit
@@ -300,9 +306,119 @@ class ObjectPseudonymProcessTest {
                 assertEquals("UNIQUENESS_VIOLATED" to null, rejection.reasonCode to rejection.event, attribute)
             }
         }
-        assertEquals(0, steps.checked.size)
         steps.run(command(owner, "mail" to "ada@example.org", "phone" to "+49 30 1"))
         assertEquals(2L, world.current(owner).version)
+    }
+
+    /**
+     * Ein vergebener Wert mit eigenem Vorteil ist in der Vorbereitung `OWN_ADVANTAGE_REJECTED`: mit demselben Ereignis
+     * und Protokoll wie ein freier Wert, ohne Hinweis auf den vergebenen und ohne Wirkung.
+     *
+     * @spec SPEC-401 Nr. 4 d) · Vorrang vor der Eindeutigkeit
+     */
+    @Test
+    fun `der eigene Vorteil geht einem vergebenen Wert vor`() {
+        val target = takenValues()
+        steps.advantage = { true }
+        for ((attribute, value) in TAKEN) for (id in listOf(null, target)) {
+            val taken = observed { steps.refused(command(id, attribute to value)) }
+            val free = observed { steps.refused(command(id, attribute to "frei")) }
+            assertEquals("OWN_ADVANTAGE_REJECTED", taken.first, "$attribute $id")
+            assertEquals(free, taken, "$attribute $id")
+        }
+    }
+
+    /**
+     * Auch `execute` weist einen vergebenen Wert mit eigenem Vorteil als `OWN_ADVANTAGE_REJECTED` mit dem Ereignis
+     * `REJECTED` ab, ohne Wirkung.
+     *
+     * @spec SPEC-440 Nr. 5 · Vorrang bei `execute`
+     */
+    @Test
+    fun `der eigene Vorteil geht auch in einer Activity einem vergebenen Wert vor`() {
+        val target = takenValues()
+        steps.advantage = { true }
+        for ((attribute, value) in TAKEN) for (id in listOf(null, target)) {
+            val before = world.effects()
+            val rejection = assertThrows<CommandRejected> {
+                world.fixture.inTenant(TENANT) { command(id, attribute to value).execute(it) }
+            }
+            assertEquals("OWN_ADVANTAGE_REJECTED", rejection.reasonCode, "$attribute $id")
+            assertEquals("REJECTED", rejection.event?.outcome, "$attribute $id")
+            assertEquals(before, world.effects(), "$attribute $id")
+        }
+    }
+
+    /**
+     * Fällt die Prüfung eigener Vorteile aus, gilt ihr Fehler auch bei einem vergebenen Wert, ebenso ohne gebundene
+     * Prüfung bei aktivem Modell. Ohne beides ist der Wert `UNIQUENESS_VIOLATED`.
+     *
+     * @spec SPEC-401 Nr. 4 d) · Ausfall der Prüfung vor der Eindeutigkeit
+     */
+    @Test
+    fun `der Ausfall der Vorteilsprüfung geht einem vergebenen Wert vor`() {
+        val target = takenValues()
+        val unchecked = steps.bind(checking = false)
+        for ((attribute, value) in TAKEN) for (id in listOf(null, target)) {
+            for (code in listOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED)) {
+                steps.unavailable = code
+                assertEquals(code.name, steps.refused(command(id, attribute to value)).reasonCode, "$attribute $id")
+            }
+            steps.unavailable = null
+            val bare = steps.Command(id, attribute to value, component = unchecked)
+            world.fixture.model = RuleStandContent(RuleStand("policy", "1", "sha256:policy", 1), "{}")
+            assertEquals("POLICY_UNAVAILABLE", steps.refused(bare).reasonCode, "$attribute $id")
+            world.fixture.model = null
+            assertEquals("UNIQUENESS_VIOLATED", steps.refused(bare).reasonCode, "$attribute $id")
+        }
+    }
+
+    /** Ein Objekt trägt [TAKEN], `mail` allein mit der Form unter dem abgelösten Schlüssel; Ergebnis ist ein anderes. */
+    private fun takenValues(): UUID {
+        world.create(*TAKEN.toTypedArray())
+        world.rotate(KeyPurpose.MAC, "mac-2")
+        return world.create("title" to "ziel")
+    }
+
+    /** Code, Ereignis ohne `auditId`, Ursache, unterdrückte Ausnahmen und Protokoll einer Abweisung. */
+    private fun observed(call: () -> CommandRejected): Pair<String, List<Any?>> {
+        val lines = mutableListOf<String>()
+        val handler = object : Handler() {
+            override fun publish(record: LogRecord) {
+                lines += "${record.loggerName} ${record.message} ${record.thrown}"
+            }
+
+            override fun flush() = Unit
+            override fun close() = Unit
+        }
+        val root = Logger.getLogger("")
+        root.addHandler(handler)
+        try {
+            val rejection = call()
+            val event = checkNotNull(rejection.event).copy(auditId = UUID(0, 0))
+            return rejection.reasonCode to listOf(event, rejection.cause, rejection.suppressed.toList(), lines)
+        } finally {
+            root.removeHandler(handler)
+        }
+    }
+
+    /**
+     * Den vorbereiteten Befehl ohne Wirkung nimmt allein seine Komponente an; eine fremde schreibt keine Urheber.
+     *
+     * @spec SPEC-401 Nr. 3 b) · Besitzer des vorbereiteten Befehls
+     */
+    @Test
+    fun `ein fremder Handler nimmt NO_EFFECT nicht an`() {
+        val id = world.create("title" to "gleich")
+        val own = command(id, "title" to "gleich")
+        val stranger = steps.Command(id, "title" to "gleich", component = steps.bind())
+        assertThrows<IllegalArgumentException> {
+            world.fixture.inTenant(TENANT) { tx ->
+                val left = own.prepare(tx)
+                assertEquals(CommandResult.Outcome.NO_EFFECT, left.outcome)
+                stranger.apply(tx, left)
+            }
+        }
     }
 
     /**
@@ -398,6 +514,8 @@ class ObjectPseudonymProcessTest {
     }
 
     private companion object {
+        val TAKEN = listOf("slug" to "ada", "mail" to "ada@example.org", "phone" to "+49 30 1")
+
         fun bytes(seed: Int) = ByteArray(32) { seed.toByte() }
         fun encoded(seed: Int) = "T1." + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes(seed))
     }

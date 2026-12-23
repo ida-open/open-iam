@@ -56,6 +56,9 @@ internal class ProcessPseudonymWorld {
     val led = mutableSetOf<String>()
     var advantage: (PlannedObjectChange) -> Boolean = { false }
 
+    /** Code, mit dem die Prüfung eigener Vorteile ausfällt. */
+    var unavailable: ErrorCode? = null
+
     /** Ohne Ergebnis vergleicht niemand, wie bei einem fehlenden Vergleich. */
     var compares = true
     private val forms = with(world.pseudonyms) { PseudonymEqualityForms(keys, vault, recorded) }
@@ -81,8 +84,8 @@ internal class ProcessPseudonymWorld {
         ): RightsCheck {
             val planned = change.planned.objects.single()
             checked += planned
-            return if (advantage(planned)) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-            else RightsCheck.Allow(setOf(0))
+            val code = unavailable ?: ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { advantage(planned) }
+            return code?.let(RightsCheck::Reject) ?: RightsCheck.Allow(setOf(0))
         }
     }
     private val participant = object : MutationParticipant {
@@ -96,13 +99,14 @@ internal class ProcessPseudonymWorld {
     }
     val component = bind()
 
-    fun bind(): ObjectComponent = world.fixture.bindComponent(
+    /** Ohne [checking] ist keine Prüfung eigener Vorteile gebunden. */
+    fun bind(checking: Boolean = true): ObjectComponent = world.fixture.bindComponent(
         listOf(participant), guards = listOf(guard), equality = equality,
         rights = ObjectMutationRights(
             RuleStands(world.fixture, ProcessDeclarations(emptyList())),
             { _, _ -> ObjectMutationModel(ModelStand("policy", "1", 1), setOf(COUNTED), emptySet()) },
             { _, _ -> RecalculationRights(null, emptyMap()) }, rightsGuard,
-        ),
+        ).takeIf { checking },
     )
 
     /** Ein Befehl mit seinen Feldern; ohne [id] ist es `CREATE_OBJECT`. */

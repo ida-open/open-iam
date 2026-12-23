@@ -372,6 +372,7 @@ Datenbankfehler an der Siegelzeile unverändert. · seit slice-317
 `PseudonymProposalTest` und `ObjectPseudonymProcessTest` in `blf-testing` fahren dieselbe Welt für `CREATE_OBJECT` und
 `UPDATE_OBJECT` eines Prozesses: Die Vorbereitung schreibt nichts, Prüfung und gespeicherter Wert tragen dieselbe Form,
 der Wächter sieht bei gleichem Klartext die gespeicherte, und Ausfälle vor und beim Anwenden bleiben ohne Teilzustand.
+Der eigene Vorteil und der Ausfall seiner Prüfung gehen einem vergebenen Wert vor.
 Die Fälle stehen am vorbereiteten Befehl; Rückgriff und Wiederholung des Prozessschritts prüfen sie nicht.
 · seit slice-650
 

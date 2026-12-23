@@ -60,7 +60,8 @@ import java.util.UUID
  *
  * Die Formen neuer pseudonymisierter Werte bildet `prepare` nach Version und Schema vor jeder weiteren Prüfung, ohne
  * zu schreiben: Eigene Vorteile und Eindeutigkeit prüft es mit genau der Form, die `apply` schreibt; ein
- * `MutationGuard` sieht bei gleichem Klartext die gespeicherte (SPEC-401 Nr. 3 b), SPEC-366 Nr. 1 a)).
+ * `MutationGuard` sieht bei gleichem Klartext die gespeicherte (SPEC-401 Nr. 3 b), SPEC-366 Nr. 1 a)). Abweisung und
+ * Ausfall der Prüfung auf eigene Vorteile gehen einem vergebenen Wert vor, auch in `execute` (SPEC-401 Nr. 4 d)).
  *
  * Bei der Standwahl (SPEC-401 Nr. 3 b)) führt `prepare` Sperren und alle Prüfungen bis zum Rechtevergleich aus und
  * schreibt nichts; der Rechtevergleich läuft auch vor `NO_EFFECT` (Nr. 4 d)). `apply` schreibt Objekt, Ereignis und
@@ -195,10 +196,10 @@ class ObjectProcessObjectCommands internal constructor(
         val handle = writer.open(tx, write.copy(actors = listOf(PROCESS_RECORD)),
             listOf(command.change(snapshot, version)))
         val change = plan(tx, handle, write, rejection)
-        writer.requireUnique(handle)
         val unchanged = change.before != null && change.before == change.after
         if (prepared == null && !unchanged) checks.checkActiveModel(tx, context, rejection)
         val checked = prepared?.let { checkRights(tx, it, checkNotNull(guard), write, change, rejection) }
+        writer.requireUnique(handle)
         val noEffect = if (unchanged) CommandResult(CommandResult.Outcome.NO_EFFECT, change.before?.id) else null
         val processWrite = fieldProvenance?.let {
             ProcessWriteProvenance(context.instanceId, context.stepId, context.commandId, it)
