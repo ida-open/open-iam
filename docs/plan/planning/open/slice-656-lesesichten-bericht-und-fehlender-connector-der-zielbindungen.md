@@ -21,7 +21,8 @@ l) · [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md),
 [ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md) (Lesesicht),
 [ADR-0192](../../adr/0192-wirksame-freigabe-einer-zielbindung-erkennen.md) (ohne Ablösung und
 Stilllegung),
-[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
+[ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) (Lesesicht)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3 b), Nr. 5 a) und Nr. 5 f) · `SPEC-674` Nr. 3 und Nr. 4 c) bis e) ·
 `SPEC-677` Nr. 2 a) · `SPEC-678` Nr. 1 · `SPEC-428` Nr. 1 und Nr. 3 · `SPEC-679` Nr. 2 und Nr. 3 · `SPEC-288` ·
@@ -41,7 +42,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 der Bericht der Initialisierung nennt jede Bindung mit Sperrgrund oder Befund, und ein fehlender Connector hält
 außerhalb von `iam` allein die betroffene Bindung an.
 
-**Herkunft:** einer von siebzehn Teilen des bisherigen
+**Herkunft:** einer von zwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -66,7 +67,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       `blf-provisioning`; die Zellen zu `PRV-CT-69` und `PRV-CT-70` und zu
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sowie zu `PRV-CT-109` und zur Lesesicht
       aus `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-136`, `PRV-CT-141`, `PRV-CT-156`,
-      `PRV-CT-158` und die zu `PRV-CT-159` sind grün, ihre Mutationen rot.
+      `PRV-CT-158`, `PRV-CT-164` bis `PRV-CT-166` und die zu `PRV-CT-159` sind grün, ihre Mutationen rot.
 - [ ] **Bericht:** `InitializationReport.bindingFindings`; die Zellen zu `PRV-CT-71` und zu den Bestandsfällen sowie zu
       `PRV-CT-105`, `PRV-CT-113`, `PRV-CT-132`, `PRV-CT-136` und `PRV-CT-139` sind grün, ihre Mutationen rot.
 - [ ] **Fehlender Connector:** Start und Aufträge nach
@@ -123,7 +124,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Spalte für `approvedVersion` in `blf_prov_binding` (`SPEC-679` Nr. 3) |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Lesesichten und Bericht. `inSync` ist falsch, solange die Ressource offen ist. Bei `RETAIN` und nach `KEEP` kann es wahr sein, obwohl kein Bedarf sie verlangt; das zeigt `orphaned` (`SPEC-675` Nr. 5 f)). Nach dem Aufgeben eines Entzugs bleibt es falsch, bis ein Lesen den Sollzustand zeigt. `unguardedClasses` und seine Folge. Ausgang eines `approveBinding` ohne Antwort an `approvedVersion` erkennen, mit der Grenze nach einem Restore |
 | Betreiberanleitung der Release-Dokumentation | update | Zielbindung ohne Connector: Bericht, Audit und Log auswerten, dauerhaftes Anhalten mit `blockBinding` und Rückkehr mit `BINDING_REOPEN` ([ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73` und `PRV-CT-159` ohne Ablösung und Stilllegung, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100`, `PRV-CT-102`, `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-141`, `PRV-CT-156` und `PRV-CT-158`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73` und `PRV-CT-159` ohne Ablösung und Stilllegung, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100`, `PRV-CT-102`, `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-141`, `PRV-CT-156` und `PRV-CT-158`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112`; Teilfälle der Lesesicht aus `PRV-CT-164` bis `PRV-CT-166` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector; Haltepunkt im Lesen von `blf_prov_binding` (Zelle „Gleichzeitige Freigabe“) |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-70` bis `PRV-CT-72` und die Bericht-Teilfälle für `iam`, darunter die aus `PRV-CT-136` und `PRV-CT-139` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -186,6 +187,9 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Bedarf mit `DISABLED` | B, `PRV-CT-156` | Die Ressource fehlt: `inSync` wahr, auch wenn der Bedarf Felder und Mitglieder nennt. Ohne Beleg: `removalWithheld` | Fehlen gilt als Abweichung; `removalWithheld` stets falsch |
 | Allein eine Schutzmaßnahme lebt | B, `PRV-CT-156` | m mit `absentMembers`, e entfallen: `orphaned`, auch wenn m erst danach erfasst wurde; ohne Beleg nicht. m mit `ABSENT` ohne Freigabe: `inSync` falsch | Lebende Schutzmaßnahme zählt als letzter Bedarf; `orphaned` ohne Beleg; `inSync` wahr bei gesperrter Maßnahme |
 | Aufgegebener Entzug | B, `PRV-CT-158`, `PRV-CT-156` | Nach `DISCARD` ist `inSync` falsch, und `openOnly` nennt die Ressource, ebenso bei gelöschtem Quellobjekt neben einer lebenden Schutzmaßnahme; zeigt eine Bestandsaufnahme den Sollzustand ohne Abweichung: `inSync` wahr | `inSync` wird mit `DISCARD` wahr; das Kennzeichen endet allein mit einem neuen Bedarf |
+| Ersetztes Objekt | B, `PRV-CT-164`, `PRV-CT-165` | Nach dem Lesen des ersetzten Kontos ist `identityChanged` wahr, nach `releaseOwnership` falsch; bei neuem Objekt nach eigenem `DELETE` falsch. Die Kennung steht nicht in der Sicht | `identityChanged` bleibt nach dem Aufgeben wahr; Ersatz nach eigenem `DELETE` gemeldet; Sicht nennt die Kennung |
+| Umbenanntes Objekt | B, `PRV-CT-165` | `previousFoundElsewhere` ist wahr, sobald der Bestandslauf das bisherige Konto unter anderem Namen zeigt, und bleibt es nach einem nicht lesbaren Lauf; falsch nach Löschen und Lauf in `COMPLETE` und nach der Übernahme als eigene Ressource | Trotz Umbenennungsbefund falsch; bleibt nach dessen Ende wahr |
+| Beleg aufgegeben | B, `PRV-CT-166` | Nach `releaseOwnership`: `removalRelease` leer, `inSync` falsch bis zum Ende des Vermerks | `inSync` wahr; beendete Löschfreigabe genannt |
 | Keine Namen | B, `PRV-CT-100` | Namen von Mitgliedern und Feldwerte stehen in keiner Lesesicht | Sicht nennt abweichende Mitglieder |
 
 **Bau-Zellen zu vorgelegter Fassung und fehlendem Nachweis** (`SPEC-675` Nr. 5 f), `SPEC-428` Nr. 1;

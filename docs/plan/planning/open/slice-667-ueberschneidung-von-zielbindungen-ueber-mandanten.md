@@ -29,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Zwei Zielbindungen schreiben nie in denselben Bereich eines Ziels, auch nicht aus zwei Mandanten und auch
 nicht nach zwei gleichzeitigen Freigaben; die andere Bindung erfährt allein der Betreiber.
 
-**Herkunft:** einer von siebzehn Teilen des bisherigen
+**Herkunft:** einer von zwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Der Operator hat den Schnitt als Planung freigegeben, nicht den Bau.
 
@@ -73,10 +73,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 673, 675, 674, 678, 671, 666, 676 und 677 bleiben grün, auch G-1 bis G-3, G-4
-      mit der Ausnahme für den Quellsatz `durchstich`, und `PRV-CT-20`, `PRV-CT-28` und `PRV-CT-34` im selben Mandanten.
-      Den Übergangsfall „Überschneidung über Mandanten bis slice-667“ aus slice-541 ersetzen O-1 und O-16; „Fall →
-      Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677 und 682 bleiben grün, auch G-1 bis
+      G-3, G-4 mit der Ausnahme für den Quellsatz `durchstich`, und `PRV-CT-20`, `PRV-CT-28` und `PRV-CT-34` im selben
+      Mandanten. Den Übergangsfall „Überschneidung über Mandanten bis slice-667“ aus slice-541 ersetzen O-1 und O-16;
+      „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -171,7 +171,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat O-1 bis O-17 gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md) liegt in
+**Start** (`next` → `in-progress`):
+[slice-682](slice-682-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) liegt in
 `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder die Initialisierung in `blf-engine`, und der
 Operator hat den Bau freigegeben.
 

@@ -32,7 +32,9 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 [ADR-0187](../../adr/0187-werte-eines-auftrags-je-versuch.md),
 [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md),
 [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md),
-[ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md)
+[ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md),
+[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (dazu `PTC-CT-22`),
+[ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md)
 
 **Berührte Spec-Stellen:** `SPEC-674` bis `SPEC-679`, `SPEC-681`, `SPEC-682` · `SPEC-119` Nr. 3 · `SPEC-279` Nr. 2 b) ·
 `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-446` Nr. 7 d) · `SPEC-486` · `SPEC-532` · `ARC-005`, `ARC-043`, `ARC-222`,
@@ -50,7 +52,7 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 definiert eigene Ressourcentypen, Sollzustände und Zieloperationen, und die Bibliothek führt ihre Aufträge aus,
 verifiziert sie durch Lesen und stellt Unklares in Quarantäne.
 
-**Schnitt:** Der bisherige Slice hat siebzehn Teile, dieser ist der erste. Reihenfolge und Lieferwert der übrigen stehen
+**Schnitt:** Der bisherige Slice hat zwanzig Teile, dieser ist der erste. Reihenfolge und Lieferwert der übrigen stehen
 in [Welle 016](../wave-016-fachdomaenenunabhaengiges-blf.md) §5. Berührt ein Fall zwei Teile, trägt ihn der spätere. Der
 Vertrag von `blf-provisioning-api` ist mit dem letzten Teil vollständig; davor gibt es kein Release.
 
@@ -106,6 +108,11 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Arbeitsbereich für eigene Datensätze — [slice-661](slice-661-eigene-datensaetze-externer-module.md) davor; hier liegt
   der gemeinsame Commit mit Bedarf und Auftrag (`PRV-CT-103`).
+- `PTC-CT-23`, `PTC-CT-24` und der Vergleich der stabilen Kennung —
+  [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md).
+- `releaseOwnership` (`PRV-CT-164` bis `PRV-CT-166`) —
+  [slice-682](slice-682-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md).
+- Anfangsgeheimnis (`PRV-CT-160`, `PTC-CT-21`) — [slice-683](slice-683-anfangsgeheimnis-bei-der-anlage.md).
 - Neue Connectoren — [slice-501](slice-501-scim-connector-als-provisionierungsziel-bauen.md) bis
   [slice-505](slice-505-active-directory-connector-als-provisionierungsziel-bauen.md) und die übrigen Connector-Slices.
 - Fachliche Ableitung des Sollzustands einer Fachdomäne — Sache der Anwendung. Veröffentlichung — `wave-008-release`.
@@ -170,10 +177,10 @@ nach.
 | `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | neu | Bindung, Bedarf, Ressource, Auftrag, Sperren |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Work.kt` | update | Arbeit `DOMAIN_PROVISIONING_ORDER` (`SPEC-486`) |
 | `blf/ports/blf-api/`, `blf/core/blf-engine/` | update | `InitializationParticipant.checkBindings` mit `BindingFinding`, darin `overlaps` mit `BindingKey`, und ihr Aufruf (`SPEC-428` Nr. 1 und Nr. 3 e)) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `PRV-CT-01`, `PRV-CT-02` (Anlage), `PRV-CT-03`, `PRV-CT-05`, `PRV-CT-11` bis `PRV-CT-14`, `PRV-CT-16`, `PRV-CT-18`, `PRV-CT-20` bis `PRV-CT-24`, `PRV-CT-26`, `PRV-CT-28` bis `PRV-CT-31`, `PRV-CT-33`, `PRV-CT-34`, `PRV-CT-37` bis `PRV-CT-39`, `PRV-CT-98` bis `PRV-CT-100`, `PRV-CT-103`, `PRV-CT-114`, `PRV-CT-141`, je mit den Teilfällen der Zellen unten; `PRV-CT-20` ohne die Teile über Mandanten (slice-667) und gegen ein Ziel von `iam` (slice-660, U-7), `PRV-CT-34` ohne die Trennung nach Teilen und `PRV-CT-37` ohne die Konfiguration (slice-663); dazu die Übergangsfälle |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `PRV-CT-01`, `PRV-CT-02` (Anlage), `PRV-CT-03`, `PRV-CT-05`, `PRV-CT-11` bis `PRV-CT-14`, `PRV-CT-16`, `PRV-CT-18`, `PRV-CT-20` bis `PRV-CT-24`, `PRV-CT-26`, `PRV-CT-28` bis `PRV-CT-31`, `PRV-CT-33`, `PRV-CT-34`, `PRV-CT-37` bis `PRV-CT-39`, `PRV-CT-98` bis `PRV-CT-100`, `PRV-CT-103`, `PRV-CT-114`, `PRV-CT-141`, je mit den Teilfällen der Zellen unten; `PRV-CT-20` ohne die Teile über Mandanten (slice-667) und gegen ein Ziel von `iam` (slice-660, U-7), `PRV-CT-34` ohne die Trennung nach Teilen und `PRV-CT-37` ohne die Konfiguration (slice-663); dazu die Übergangsfälle; der Nachweis für `CREATE` als Zusatz nach `SPEC-678` Nr. 1 |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningDomainFixture.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Beispiel-Fachdomäne mit `OrderStore`, `ReleaseCheck` und `ProvisioningAuthority` |
-| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | neu | `PTC-CT-01` auch mit `active` nach `DISABLE` und `ENABLE` (rot: `active` fest gemeldet), ohne die Fälle je Feld (slice-678), `PTC-CT-02`, `PTC-CT-04` bis `PTC-CT-07`, `PTC-CT-12` |
+| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | neu | `PTC-CT-01` auch mit `active` nach `DISABLE` und `ENABLE` (rot: `active` fest gemeldet), ohne die Fälle je Feld (slice-678), `PTC-CT-02`, `PTC-CT-04` bis `PTC-CT-07`, `PTC-CT-12`, `PTC-CT-22` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/BackgroundWorkScenarios.kt` und sein Lauf gegen `blf-provisioning` | update | `BGW-SC` für `DOMAIN_PROVISIONING_ORDER` (`SPEC-486` Nr. 4) |
 | `tools/repo/ports/signaturstand.txt`, `tools/repo/ports/port-signaturen.sh`, `tools/repo/ports/signaturprobe.sh` | update | Textstand, `blf-provisioning-api` in Modulliste und Selbstprobe (`SPEC-532`) |
 | `settings.gradle.kts`, BOM, `.a-check.yml`, `tools/repo/architecture/beispiele/`, `harness/sensors/architecture-check.md` | update | Neue Module, `ARCH-NEG-38` und `ARCH-NEG-39`; `blf-provisioning-api` als Port-Modul (`HEX-05`, `ARCH-NEG-17`); `adapter.driving` von `blf-provisioning` als Zone mit Verbotsliste (`ARCH-NEG-23`); `RestrictionLogArchive`, `StandCauseStore` und `DerivationStore` in allen Verbotslisten; Beispiele nach `SPEC-082` |
@@ -190,7 +197,9 @@ Teilen, `configurationDigest` und `unguardedClasses`, `releaseRemoval` mit `Remo
 `CompleteValues`, `readRetries`, `reasonCode`, `outcomeUnknown` und `visibleUntil` am Auftrag, `apply` mit `WriteGuard`,
 die Ergebnisse `STOPPED` und `ALREADY_PRESENT`, `reasonCode` und `retryAfter` an den Fehlerergebnissen, `reasonCodes`
 und `fields` im Deskriptor, `DesiredState` mit `DISABLED`, `absentEntries` und `absentMembers`, `active` und
-`ownershipMarker`, je in `ReadResult.FOUND` und `InventoryItem`. Eine Angabe, die angenommen und nicht
+`ownershipMarker`, je in `ReadResult.FOUND` und `InventoryItem`, `initialSecret` und `identityField` in
+`ConnectorClass`, `initialSecretClasses` in `TargetBinding`, `targetIdentity` in `WriteOperation` und an `adopt`,
+`releaseOwnership` mit `OWNERSHIP_RELEASE`. Eine Angabe, die angenommen und nicht
 beachtet würde, ist abgewiesen; je Angabe steht unten ein Übergangsfall. Vor slice-658 schließt kein Slice, der einen
 Connector unmittelbar gegen `TargetConnector` baut. Was ein späterer Teil ergänzt:
 
@@ -198,10 +207,10 @@ Connector unmittelbar gegen `TargetConnector` baut. Was ein späterer Teil ergä
 |---|---|---|
 | slice-671 | `DomainInventoryPort`, `InventoryRun`, `DriftHandler`, `Drift` mit seinen Teilen, `DriftDecision`, Arbeit `DOMAIN_INVENTORY_RUN` in `blf-api` | Kein Connector setzt sie um; hier hätten sie keine Aufrufstelle |
 | slice-677 | `DomainInventoryPort.findings`, `InventoryFindings`, `FindingsState`, `InventoryFinding`, `FindingOwnership` | Wie bei slice-671: kein Connector setzt sie um |
-| slice-673, slice-675, slice-674, slice-678, slice-666, slice-676, slice-663, slice-669 | nichts | Sie bauen die Wirkung der Typen von hier |
+| slice-681, slice-673, slice-675, slice-674, slice-678, slice-666, slice-676, slice-682, slice-663, slice-683, slice-669 | nichts | Sie bauen die Wirkung der Typen von hier |
 | slice-667 | `TenantErasureParticipant` in `blf-api`, nichts in `blf-provisioning-api` | Die erste Umsetzung entsteht dort; hier hätte der Vertrag weder Umsetzung noch Fall |
 | slice-660 | `TargetBindingParticipant` in `blf-api`, `RETIRED` | Beides dient allein der Übergabe von `iam`; in den Übergang nach `RETIRED` führt hier kein Weg |
-| slice-656 | Leseoperationen des Driving Ports, `BindingView`, `ResourceView`, `OrderSummary` | Eigene Operationen, die kein Connector umsetzt; ohne Lesesicht wären sie ein Vertrag ohne Fall |
+| slice-656 | Leseoperationen des Driving Ports, `BindingView`, `ResourceView` mit `identityChanged` und `previousFoundElsewhere`, `OrderSummary` | Eigene Operationen, die kein Connector umsetzt; ohne Lesesicht wären sie ein Vertrag ohne Fall |
 | slice-657 | `TargetSession.endpoints`, `BindingView.accessId` | Die Gegenstellen kommen aus der Zuordnung des Betreibers (`SPEC-357`), die dort entsteht; bis dahin läuft allein der Fake-Connector mit einer Quelle im Test |
 | slice-658 | Angaben zur Wirkung des Entfernens, `confirmationMaxAge`, `holdExtensions` und Verwandtes, `InitializationHoldCheck` | Eine Angabe wie `absenceGrants`, die niemand auswertet, stufte ein öffnendes Löschen als Entzug ein; sie abzuweisen verlangte je Angabe einen Übergangsfall |
 | slice-659 | `replaces`, `BindingSuccession`, `retireBinding` | Eigene Operationen, deren Ablehnung kein Verhalten belegt |
@@ -211,6 +220,11 @@ Eine angenommene Entscheidung, die einen Typ dieses Stands ändert, steht vor de
 **Träger:** B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`, V eine
 Prüfung am Quelltext oder Build. Fälle binden Quelle und Schleife allein im Test. Eine Fallkennung ohne eigene Zelle
 gilt mit ihrem Wortlaut in `SPEC-682`; vor dem Start erhält sie nach §2 ihre Zelle.
+
+**Anlage nur mit Nachweis:** Schon hier sendet die Bibliothek `CREATE` allein, wenn die Umsetzung `PTC-CT-22` für die
+Klasse bestanden hat. Es gibt keinen Stand, in dem eine Anlage ohne diesen Nachweis läuft. Den zweiten Nachweis für
+`CREATE` (`PTC-CT-24`) und den für jede andere Operation (`PTC-CT-23`) verlangt slice-681, der unmittelbar folgt; bis
+dahin läuft allein der Fake-Connector im Test (G-1 bis G-4).
 
 **Übergänge:** Bis slice-675 ist jede Schutzmaßnahme und jeder Bedarf mit `DISABLED` abgewiesen. Bis slice-673 gilt eine
 Änderung am Inhalt eines geführten Bedarfs als belegt, ein ganz entfallener Bedarf löst keine Entfernung aus. Bis
@@ -224,6 +238,9 @@ Zelle; er ersetzt den Fall.
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | Klassifikation bis slice-673 | B, Übergangsfall ohne Kennung | Je eigener Lauf: (1) Ein Bedarf entfällt ganz: Sein Inhalt bleibt im Ziel, kein Auftrag entfernt ihn, der Befund ist gemeldet, und noch nicht Gesendetes davon wird nicht gesendet. (2) `adopt`: `OPERATION_NOT_RELEASED`, auditiert, nichts gespeichert. (3) Der Vorab-Abgleich zeigt weder das eigene Objekt noch belegte Abwesenheit: `QUARANTINED` ohne Schreibaufruf | (1) Entfernung gesendet; Meldung fehlt. (2) angenommen. (3) Nicht lesbar gilt als abwesend: `CREATE` |
+| Stabile Kennung bis slice-681 | B, Übergangsfall ohne Kennung | Klasse mit `identityField`, Umsetzung mit `PTC-CT-22` und ohne `PTC-CT-23` und `PTC-CT-24`: Anlage und Änderung laufen, `targetIdentity` ist in jeder `WriteOperation` leer | `CREATE` läuft auch ohne `PTC-CT-22`; eine nicht verglichene Kennung steht in `targetIdentity` |
+| Beleg aufgeben bis slice-682 | B, Übergangsfall ohne Kennung | `releaseOwnership` mit und ohne `OWNERSHIP_RELEASE`: ohne Berechtigung `ACCESS_DENIED`, sonst `OPERATION_NOT_RELEASED`, je auditiert; Beleg und Aufträge unverändert | Aufruf angenommen; Audit-Ereignis fehlt |
+| Anfangsgeheimnis bis slice-683 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Vorlage mit einer Klasse, deren Umsetzung `initialSecret` angibt; Vorlage, in der der Aufrufer `initialSecretClasses` füllt: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert. Bei jeder anderen Bindung ist die Liste leer | Klasse angenommen: `CREATE` erzeugt einen Wert, den die Freigabe nicht nannte; Liste des Aufrufers übernommen |
 | Aktivsein bis slice-673 | B, Übergangsfall ohne Kennung | Je eigener Lauf liefert `read` `active` falsch und kein `active`: weder `ENABLE` noch `DISABLE` gesendet, der Auftrag wird am übrigen Inhalt verifiziert | `ENABLE` gesendet; der Auftrag wartet auf `active` |
 | Schutzmaßnahme und Deaktivieren bis slice-675 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Bedarf mit `protective = true`, Bedarf mit `DISABLED`, `absentEntries` bzw. `absentMembers` nicht leer: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert | je Angabe: angenommen und nicht beachtet |
 | Unbekannter Ausgang bis slice-674 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Antwort `UNKNOWN`; Worker endet nach dem Senden ohne Ergebnis, danach Ablauf der Lease: Der Auftrag endet `QUARANTINED`, die Schreibsperre bleibt nach vorgestellter Uhr, Neustart und `decide`, und kein Auftrag der Ressource schreibt, auch kein Entzug | Aufruf wiederholt; Sperre endet mit der Quarantäne oder durch `decide`; gesendeter Aufruf ohne Ergebnis gilt als nicht gesendet |
@@ -319,6 +336,14 @@ Bedarf: slice-673; Schutzmaßnahme: slice-675; unbekannter Ausgang: slice-674; V
 | Nur das genannte Mitglied | Connector-Vertrag am Fake-Connector, `PTC-CT-12` | Allein das genannte Mitglied ändert sich, wenn ein früheres fehlt und ein fremdes zusätzlich steht; mit `VERSION_TAG` wird bei einer Änderung zwischen Lesen und Schreiben nicht geschrieben oder neu gelesen | Gemerkte Liste geschrieben; trotz geändertem Stand geschrieben |
 | Liste offener Klassen bei der Art `target` | B, `PRV-CT-141`, Teilfall „Art `target`“ | Connector ohne Nachweis für `partsGuarded`: `unguardedClasses` ist leer, auch wenn der Aufrufer eine Klasse nennt; eine Anlage läuft. Erstübernahme: slice-673 | Bindung an das ganze Ziel nennt Klassen; Angabe des Aufrufers übernommen |
 
+**Anlage ohne Wirkung auf Vorhandenes** (`SPEC-678` Nr. 1;
+[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Anlage neben einem Vorhandenen | Connector-Vertrag am Fake-Connector, `PTC-CT-22` | Je Klasse mit `CREATE`: Der Test legt nach dem letzten Lesen und vor der Wirkung ein Objekt mit demselben Schlüssel und anderem Inhalt an, ebenso bei einer Anlage, die nach verlorener Antwort wirkt. Es bleibt unverändert, auch in nicht geführten Feldern; `ALREADY_PRESENT` oder `RETRYABLE`, bei verlorener Antwort `UNKNOWN`. Vergibt das Ziel die Kennung selbst, nennt der Nachweis das als Grund | Liest und legt dann überschreibend an; meldet danach `APPLIED` |
+| Anlage nur mit Nachweis | B, Zusatz nach `SPEC-678` Nr. 1 | Umsetzung ohne bestandenen `PTC-CT-22`: Die Freigabe der Bindung gelingt; `CREATE` endet ohne Aufruf `QUARANTINED` mit `CAPABILITY_MISSING`, `UPDATE` derselben Klasse läuft. Eine Klasse mit Nachweis in derselben Bindung wird angelegt | `CREATE` ohne Nachweis gesendet; Nachweis einer anderen Klasse genügt; auch das Ändern abgewiesen |
+
 **Gemeinsamer Commit mit eigenen Datensätzen** (`SPEC-446` Nr. 7 d);
 [ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md)):
 
@@ -335,6 +360,7 @@ Bedarf: slice-673; Schutzmaßnahme: slice-675; unbekannter Ausgang: slice-674; V
 | Bedarf | einer · mehrere; Inhalt geändert · ganz entfallen (Übergang) |
 | Andere Bindung im selben Bereich | keine · nur vorgelegt · freigegeben; derselben · einer anderen Fachdomäne im selben Mandanten |
 | Ausgang des Schreibaufrufs | bestätigt und gelesen · nur bestätigt · unbekannt (Übergang) |
+| Nachweis `PTC-CT-22` der Klasse | bestanden · fehlt; Bedarf verlangt Anlage · andere Operation |
 | Älterer Auftrag der Ressource | keiner · ausstehend · Schreibaufruf läuft · `RECONCILING` nach bekanntem Ausgang · `QUARANTINED` |
 | Umfang und Konfiguration | ein Teil der Art `target` ohne Prüfwert · alles andere abgewiesen bis slice-663 |
 | Umsetzung des Connectors in der Instanz | freigegebene · andere Identität oder Version · fehlt |
@@ -349,8 +375,8 @@ Bedarf: slice-673; Schutzmaßnahme: slice-675; unbekannter Ausgang: slice-674; V
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat die Übergangsfälle und die Aufteilung der Zellen auf slice-541, 673,
-675, 674 und 678 gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat die Übergangsfälle und die Aufteilung der Zellen auf slice-541, 681,
+673, 675, 674 und 678 gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
@@ -358,14 +384,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 - [slice-661](slice-661-eigene-datensaetze-externer-module.md),
   [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) und
   [slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegen in `done/`.
-- Der Signaturstand steht fest: Über [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (zufälliger
-  Pflichtwert beim Anlegen) und jede weitere vorgelegte ADR, die einen Typ von `blf-provisioning-api` ändert, ist
-  entschieden. Nimmt der Operator eine an, steht ihr Text gegengelesen in der
-  Spezifikation, und §3 führt den Teil dieses Slice. Steht keine solche ADR auf `Proposed`, ist die Bedingung erfüllt.
+- Der Text von [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) und
+  [ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) steht in der
+  Spezifikation; F-1 aus dem [Gegenlesen](../../../reviews/2026-12-23-uebernahme-adr-0193-0194-review.md) ist behoben,
+  und die Fälle, die seine Korrekturen ändern, sind in den Plänen nachgezogen.
+- Der Signaturstand steht fest: Über [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md)
+  und jede weitere vorgelegte ADR, die einen Typ von `blf-provisioning-api` ändert, ist entschieden. Angekündigt sind
+  dazu Entscheidungen zur Version des Connectors und zur bestätigten Abwesenheit;
+  [ADR-0198](../../adr/0198-daten-der-installation-einer-externen-fachdomaene.md) zählt, soweit sie einen solchen Typ
+  ändert. Nimmt der Operator eine an, steht ihr Text gegengelesen in der Spezifikation, und §3 führt den Teil dieses
+  Slice. Steht keine solche ADR auf `Proposed`, ist die Bedingung erfüllt.
 - Der Operator hat den Bau dieses Slice freigegeben; die Freigabe der Schnitte ist das nicht.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) beginnt.
+[slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -384,8 +416,9 @@ Verifikation und Lerneintrag.
 
 - Bis zum Umzug bestehen zwei Zustandsmaschinen. Ein Fehler, den der Bau hier in der heutigen findet, wird an beiden
   Stellen behoben oder als Vermerk an slice-660 gegeben. — **Ausgang:** bei der Closure.
-- Bis slice-673, 675, 674, 678, 666 und 676 folgt die Bibliothek der Spezifikation nur mit den Übergangsfällen aus §3.
-  Verhindert ist die Folge durch G-1 bis G-4 und dadurch, dass es kein Release gibt. — **Ausgang:** bei der Closure.
+- Bis slice-681, 673, 675, 674, 678, 666, 676, 682 und 683 folgt die Bibliothek der Spezifikation nur mit den
+  Übergangsfällen aus §3. Verhindert ist die Folge durch G-1 bis G-4 und dadurch, dass es kein Release gibt. —
+  **Ausgang:** bei der Closure.
 - `BEO-ALL/schluessel-ohne-dimension-des-datenmodells`: Schlüssel und Sperren der neuen Tabellen brauchen Mandant,
   Ziel, Umfang und Version. — **Ausgang:** bei der Closure.
 - `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung`: Die Fehlerausgänge des Connectorpfads sind an der wirklichen

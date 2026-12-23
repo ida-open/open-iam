@@ -37,7 +37,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Zielbindung umfasst mehrere benannte Teile eines Ziels und eine freigegebene Konfiguration ihres
 Connectors; beides ändert sich erst mit der Freigabe durch eine zweite Person, während die geltende Fassung weiterläuft.
 
-**Herkunft:** einer von siebzehn Teilen des bisherigen
+**Herkunft:** einer von zwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil die
 angenommenen ADRs ihn zu groß gemacht hätten.
 
@@ -86,8 +86,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 673, 675, 674, 678, 671, 666, 676, 677 und 667 bleiben grün, auch G-1 bis G-3
-      und G-4 mit der Ausnahme für den Quellsatz `durchstich`. Den Übergangsfall „Umfang und Konfiguration bis
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682 und 667 bleiben grün, auch G-1
+      bis G-3 und G-4 mit der Ausnahme für den Quellsatz `durchstich`. Den Übergangsfall „Umfang und Konfiguration bis
       slice-663“ ersetzen `PRV-CT-105`, `PRV-CT-106` und `PRV-CT-109`; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
@@ -261,7 +261,7 @@ Spezifikation. Ein Reviewer hat die Zellen zu `PRV-CT-141` und `PTC-CT-16` gegen
 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnt; kein Release der Bibliothek vor
+[slice-683](slice-683-anfangsgeheimnis-bei-der-anlage.md) beginnt; kein Release der Bibliothek vor
 [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

@@ -83,7 +83,7 @@ flowchart LR
         W11[wave-011 Testabdeckung]
         W12[wave-012 Teststufen] --> W7
         W11 --> W15[wave-015 Restabdeckung]
-        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679"| W16[wave-016 Fachdomänenunabhängiges BLF]
+        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 683"| W16[wave-016 Fachdomänenunabhängiges BLF]
         W16 --> W8
         W16 -.->|"slice-660 vor den Slices an open-iam-provisioning"| W5
         W16 -.->|"slice-660 vor slice-554"| W6
@@ -102,7 +102,7 @@ flowchart LR
     linkStyle default stroke:#555555,stroke-width:1.5px
 ```
 
-Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die sechsundzwanzig W16-Produktstarts; die Welle wird
+Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die neunundzwanzig W16-Produktstarts; die Welle wird
 aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die übrigen gestrichelten Kanten binden nur einen
 Teil von `wave-005-iam`, `wave-006-adapter` und `wave-014-nachtraege-am-kern`:
 die Slices, die `open-iam-provisioning` ändern (Trigger-Spalte, in `wave-006-adapter` allein `slice-554`, in
@@ -420,3 +420,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-678](../open/slice-678-ausgang-und-grund-eines-zielaufrufs.md) (Ausgang und Grund eines Zielaufrufs) zwischen `slice-674` und `slice-671`. | Angenommene [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md); die Typen liegen in `slice-541`, das Verhalten hätte ihn wieder zu groß gemacht. |
 | 2026-12-23 | [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) ist geteilt: `wave-016-fachdomaenenunabhaengiges-blf` erhält direkt danach [slice-679](../open/slice-679-fruehere-bereiche-und-sperre-ueber-mandanten-fuer-iam.md) (Ende früherer Bereiche, Sperre über Mandanten); `slice-656` startet nach ihm. | Das [Plan-Review](../../../reviews/2026-12-23-plaene-slice-541-673-bis-678-review.md) (F-3) fand `slice-660` mit 68 Zellen für ein Review zu groß. |
 | 2026-12-23 | Neuer wellenloser [slice-680](../open/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) vor `slice-660`: Ein unbekannter Ausgang am Keycloak-Connector geht nicht mehr verloren. | Fehler auf `main` ([Plan-Review](../../../reviews/2026-12-23-plaene-slice-541-673-bis-678-review.md), F-4); die Korrektur braucht die Bibliothek nicht und lag hinter elf Slices. |
+| 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-681](../open/slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md) (stabile Kennung, Änderung ohne fremde Wirkung) direkt nach `slice-541`, [slice-682](../open/slice-682-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) (Eigentumsbeleg aufgeben) zwischen `slice-677` und `slice-667` und [slice-683](../open/slice-683-anfangsgeheimnis-bei-der-anlage.md) (Anfangsgeheimnis) zwischen `slice-663` und `slice-660`. | Angenommene [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) und [ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md); `slice-541` und `slice-663` hätten sie zu groß gemacht, das Aufgeben setzt sieben Teile voraus. |
