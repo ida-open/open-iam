@@ -115,7 +115,9 @@ class ObjectDeletionCleanupDurchstichTest {
             assertTrue(before.getValue(STAND_CAUSES).count { removed.toString() in it } >= 2)
             assertTrue(before.getValue(STAND_CAUSES).count { retained.toString() in it } >= 2)
             assertEquals(4, before.getValue(HISTORY).count { removed.toString() in it })
-            assertEquals(1, before.getValue(FORMS).size)
+            assertEquals(2, before.getValue(FORMS).size)
+            assertEquals(3, before.getValue(VALUE_FORMS).size)
+            assertEquals(2, before.getValue(VALUE_FORMS).count { removed.toString() in it })
             assertTrue(before.getValue(BLOCKS).any { CANARY in it })
             assertTrue(before.getValue(BLOCKS).any { "2030-07-14" in it })
             assertTrue(before.getValue(OUTBOX).isNotEmpty())
@@ -140,7 +142,9 @@ class ObjectDeletionCleanupDurchstichTest {
 
             assertEquals(4L, app.commands.delete(caller, ObjectDeletion("delete-last", TYPE, retained, 3)).version)
             assertEquals(listOf(null, null), references(app))
-            assertTrue(snapshot(url).getValue(STAND_CAUSES).none { removed.toString() in it || retained.toString() in it })
+            val emptied = snapshot(url)
+            assertTrue(emptied.getValue(STAND_CAUSES).none { removed.toString() in it || retained.toString() in it })
+            assertTrue(emptied.getValue(FORMS).isEmpty() && emptied.getValue(VALUE_FORMS).isEmpty())
         }
     }
 
@@ -154,7 +158,9 @@ class ObjectDeletionCleanupDurchstichTest {
         val oldOutbox = before.getValue(OUTBOX)
         assertEquals(before.getValue(OBJECTS).filterNot { removed.toString() in it }, after.getValue(OBJECTS))
         assertEquals(before.getValue(HISTORY).filterNot { removed.toString() in it }, after.getValue(HISTORY))
-        assertTrue(after.getValue(FORMS).isEmpty())
+        for (table in listOf(FORMS, VALUE_FORMS)) {
+            assertEquals(listOf(before.getValue(table).single { retained.toString() in it }), after.getValue(table))
+        }
         assertTrue(after.getValue(BLOCKS).isEmpty())
         assertEquals(listOf(before.getValue(CAUSES).single { retained.toString() in it }), after.getValue(CAUSES))
         assertEquals(before.getValue(STAND_CAUSES).filterNot { removed.toString() in it }, after.getValue(STAND_CAUSES))
@@ -238,15 +244,21 @@ class ObjectDeletionCleanupDurchstichTest {
             val phone = "phone" to PseudonymizedValue("T1.$SHARED")
             val email = "D1.mac.${"A".repeat(43)}"
             assertTrue(objects.updateFixture(tx, tenant, first.copy(version = 2, properties = values + phone), 1, emptyMap()))
-            val determined = values + phone + ("calculation_date" to calculationDate)
-            assertTrue(objects.updateFixture(tx, tenant, first.copy(version = 3, properties = determined), 2, emptyMap()))
+            val former = "D1.mac.${"B".repeat(42)}A"
+            val determined = values + phone + ("calculation_date" to calculationDate) +
+                ("email" to PseudonymizedValue(former))
+            assertTrue(objects.updateFixture(tx, tenant, first.copy(version = 3, properties = determined), 2,
+                mapOf("email" to listOf(EqualityForm("mac", former)))))
             val current = first.copy(version = 4, properties = values + mapOf(
                 "phone" to PseudonymizedValue("T1.$PRIVATE"), "email" to PseudonymizedValue(email),
                 "calculation_date" to UndeterminedValue,
             ))
             assertTrue(objects.updateFixture(tx, tenant, current, 3, mapOf("email" to listOf(EqualityForm("mac", email)))))
             val second = checkNotNull(objects.find(tx, tenant, TYPE, retained, true))
-            assertTrue(objects.updateFixture(tx, tenant, second.copy(version = 2, properties = second.properties + phone), 1))
+            val kept = "D1.mac.${"C".repeat(42)}A"
+            val own = second.properties + phone + ("email" to PseudonymizedValue(kept))
+            assertTrue(objects.updateFixture(tx, tenant, second.copy(version = 2, properties = own), 1,
+                mapOf("email" to listOf(EqualityForm("mac", kept)))))
 
             jobs.insert(tx, tenant, job)
             jobs.addOpenCause(tx, tenant, openCause(removed, change, listOf(job.jobId)))
@@ -304,6 +316,7 @@ class ObjectDeletionCleanupDurchstichTest {
         const val HISTORY = "obj_deletion_probe_history"
         // SPEC-256 Nr. 9: erste 16 Hexziffern von SHA-256 über deletion_probe.email.
         const val FORMS = "pfm_c43b2bb18e859677"
+        const val VALUE_FORMS = "pfv_c43b2bb18e859677"
         const val CAUSES = "blf_open_input_cause"
         const val BLOCKS = "blf_recalculation_block"
         const val JOBS = "blf_recalculation_job"
@@ -316,7 +329,7 @@ class ObjectDeletionCleanupDurchstichTest {
         val SHARED = "A".repeat(43)
         val PRIVATE = "Q".repeat(43)
         const val STAND_CAUSES = "blf_stand_cause"
-        val TABLES = listOf(OBJECTS, HISTORY, FORMS, CAUSES, STAND_CAUSES, BLOCKS, JOBS, OUTBOX, AUDIT, COMMANDS, DELETIONS,
+        val TABLES = listOf(OBJECTS, HISTORY, FORMS, VALUE_FORMS, CAUSES, STAND_CAUSES, BLOCKS, JOBS, OUTBOX, AUDIT, COMMANDS, DELETIONS,
             "blf_vault.blf_vault_entry", "blf_vault.blf_vault_lookup")
     }
 }

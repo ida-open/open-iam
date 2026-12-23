@@ -1624,7 +1624,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      - (1) **Form von `equalityForms`:** je `attributeId` die Formen des Werts als Liste von `{ keyId, form }` (SPEC-235
        Nr. 7, SPEC-256 Nr. 9: `key_id`, `form`). Eine Liste ersetzt die Formen des Attributs, eine leere entfernt sie;
        ein Attribut, das die Map nicht nennt, behält sie (SPEC-235 Nr. 7 a)). Die Map nennt allein Attribute mit
-       `DETERMINISTIC`; wie der Adapter sie ablegt, wählt er.
+       `DETERMINISTIC`; wie der Adapter sie ablegt, wählt er. Nennt sie Formen zu einem Attribut, das in `instance`
+       keine Form trägt, ist das ein Programmfehler (Ausnahme ohne Fehlercode, SPEC-446 Nr. 3 h)) vor jedem Zugriff
+       auf die Datenhaltung, auch bei abweichender `expectedVersion`. Dass die Form aus `instance` eine der genannten
+       ist (SPEC-235 Nr. 7), stellt der Aufrufer sicher; der Speicher prüft es nicht.
      - (2) **Eintrag einer Seite (Seitenform):** `page` und `pageByValue` liefern eine Liste von `{ id, version }`, in
        `blf-api` ein Typ mit diesen zwei Feldern, ohne `nextCursor` und ohne Gesamtzahl. Dieselben zwei Felder tragen
        die `items` von `ObjectPage`, der Seite der Driving Ports (SPEC-025, SPEC-440 Nr. 1); ob beide ein Typ sind,
@@ -33573,3 +33576,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-23 | Übergang von `iam` auf die Provisionierungsbibliothek: alte Instanzen vorher beenden (SPEC-674 Nr. 4 d), SPEC-202 Nr. 6); bei Überschneidung mit einer anderen Fachdomäne sperrt allein die Bindung von `iam`, jede Übergabe prüft erneut, eine nie freigegebene Bindung zählt nicht (SPEC-674 Nr. 4 b), SPEC-675 Nr. 3 a), SPEC-357 Nr. 3); Regel `ARCH-NEG-44` gegen eine zweite Ausführung von Aufträgen, Beispiele zu `ARCH-NEG-36` und `ARCH-NEG-37` (SPEC-082); `PRV-CT-27` angepasst, `PRV-CT-112` und `PRV-CT-113` neu ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Zielbindungen, Teilfälle ergänzt: Eine früher freigegebene, jetzt gesperrte oder erneut vorgelegte Bindung einer anderen Fachdomäne sperrt die von `iam` (`PRV-CT-112`); der Übergang auf eine aktive Nachfolgerin macht wartende Aufträge sofort fällig (`PRV-CT-74`, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Löschlauf eines Mandanten: Ab seinem Beginn gehen ausstehende Vermerke und Einträge des Einschränkungsprotokolls nicht mehr in die Ablage, Einträge des Löschprotokolls weiter; ein laufender Versand endet vorher (SPEC-411 Nr. 2 und Nr. 6 b)) ([LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
+| 2026-12-23 | Persistenz-Ports: Gleichheitsformen zu einem Attribut ohne Form im Objektzustand sind ein Programmfehler vor jedem Zugriff; dass die Form im Objektzustand unter den genannten ist, stellt der Aufrufer sicher (SPEC-441 Nr. 4 a) (1)) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |

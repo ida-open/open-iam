@@ -55,7 +55,7 @@ Bauschritten geteilt; die Punkte, die
 | Punkt | Träger |
 |---|---|
 | gemeinsamer Lesestand, `SPEC-457` Nr. 5 a) | [slice-639](../next/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) |
-| Feld, Spalte und Upgrade, noch ohne Liste an neuen Instanzen | [slice-640](../next/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
+| Feld, Spalte und Upgrade, noch ohne Liste an neuen Instanzen | [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
 | Einträge samt leerer Liste und `adoptedCauses`, `SPEC-401` Nr. 4 a) (1) bis (3) und (6); H9 und Grenze (b) | dieser Slice |
 | offene Position: N wirkt oder `FAILED` mit Folgeinstanz, (5) | [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
 | Entzug im Zweifel, (5) | [slice-648](slice-648-entzug-im-zweifel.md) |
@@ -187,10 +187,10 @@ Mutation „Menge zur verwendeten Version lesen“. Sie läuft mit `originalStat
 | (4), (5) | Ausnahme: [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md), [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-648](slice-648-entzug-im-zweifel.md); `adoptedCauses` festhalten E10 |
 | (6): neue Instanz mit leerer Liste; ohne Liste gilt die bisherige Regel | B1 |
 | (6): (7) gilt ohne Liste nicht; ein unbestimmtes Attribut auf N ist dort ein gescheiterter Versuch | [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) V6; bis dahin bestehendes Verhalten |
-| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function | Ausnahme: Träger in §1 von [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); Speicherung [slice-640](../next/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function | Ausnahme: Träger in §1 von [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); Speicherung [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
 | `SPEC-124`: `version`, `value`, `adoptedCauses`, kein Wert in der Liste, Folgeinstanz leer | E1, E2, E6, E9, E10, B1 |
 | `SPEC-124`: `unknown` in `causes` eines Eintrags wirkt wie bei einem Regelresultat | E8 mit `unknown` |
-| `SPEC-454`: Spalte besteht vor dem ersten Schritt eines Kerns, der Einträge schreibt | [slice-640](../next/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) vor diesem Slice; B1 |
+| `SPEC-454`: Spalte besteht vor dem ersten Schritt eines Kerns, der Einträge schreibt | [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) vor diesem Slice; B1 |
 | `SPEC-401` Nr. 4 j): Einträge aus derselben gebundenen Auswertung | K1 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Nur O liest die Angabe von U“ · „Gleicher Wert auf verschiedenen Wegen“ · „Kopie, Literal, `max` und Pfadwert“ (je `make test` und `make e2e-embedded`) | E8 · E4 · E5 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „P setzt vorher denselben Wert“ · „Zweiter Schritt kopiert“ · „O erreicht den Schritt nicht“ · „Pseudonymisiertes Attribut“ · „Instanz ohne Liste“ (`make test`) | E1 · E7 · E2 · E6 · B1 |
@@ -204,7 +204,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-639](../next/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
-[slice-640](../next/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) liegen in `done/`, und kein Slice in
+[slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) liegen in `done/`, und kein Slice
+in
 `in-progress/` nennt in §3 `ProcessStandwahl.kt` oder `ProcessKernel.kt`.
 Der Operator hat den Bau am 2026-12-23 freigegeben; der Slice beginnt nach diesen beiden, sobald einer
 der drei Plätze frei ist.

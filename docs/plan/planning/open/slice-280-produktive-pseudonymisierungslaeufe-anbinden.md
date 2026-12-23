@@ -168,7 +168,7 @@ die produktive Speicherung der Formen für die Laufnachweise.
 `done/`: Er liefert Port und Adapter der gebundenen aktuellen Tresorlesung nach SPEC-236 Nr. 8 j), an die der Worker
 anschließt.
 `BackgroundWorkPort` führt den Lauf über den vorhandenen Claim-/Wiederaufnahme-Vertrag.
-[slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt in `done/`: Der Lauf
+[slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt in `done/`: Der Lauf
 `PURGE_KEY_FORMS` entfernt auch die je Wert abgelegten Formen und endet erst, wenn `removeForms` für beide Ablagen 0
 meldet.
 
@@ -199,6 +199,9 @@ dasteht.
 - Ein übernommener Lease-Verlust verdoppelt Fortschritt oder Migrationszählung. **Ausgang:** bei Closure.
 - Der beobachtete Abschluss eines Laufs wird mit einem Schlüsselwechsel verwechselt, obwohl seine `sealKeyId`
   die frühere Siegelzeile zeigt. **Ausgang:** bei Closure.
+- `removeForms` sucht bei jedem Aufruf zuerst in der Formtabelle des geltenden Stands; sie hat keinen Index auf `key_id`
+  (`SPEC-256` Nr. 9), und der Lauf ruft es wiederholt, bis beide Formtabellen leer sind. Die Laufzeit an einem großen
+  Bestand ist nicht gemessen. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

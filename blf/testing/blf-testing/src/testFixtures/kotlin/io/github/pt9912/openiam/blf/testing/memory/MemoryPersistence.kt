@@ -98,6 +98,8 @@ class MemoryPersistence(
             listOf("object", STORE_OBJECT_TYPE), listOf("object-version", STORE_OBJECT_TYPE),
             listOf("relation", "contract_relation"), listOf("relation", "contract_relation_single"),
             listOf("object-forms", STORE_OBJECT_TYPE, "email"), listOf("object-forms", STORE_OBJECT_TYPE, "phone"),
+            listOf(MemoryValueForms.KIND, STORE_OBJECT_TYPE, "email"),
+            listOf(MemoryValueForms.KIND, STORE_OBJECT_TYPE, "phone"),
         ).mapTo(mutableSetOf()) { TableIdentity(CanonicalJson.write(it)) }
         val missingDirectory = MemoryInstallationManifestStore(RecordDeclarations.of(emptyMap()), emptyList())
         return InstallationManifestSubject(

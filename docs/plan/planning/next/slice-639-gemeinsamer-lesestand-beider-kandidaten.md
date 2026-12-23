@@ -41,7 +41,8 @@ zwischen O und N kommt dann nie daher, dass jemand zwischen den beiden Lesungen 
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Einträge in `originalState` — [slice-640](../next/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md)
+- Keine Einträge in `originalState` —
+  [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md)
   und
   [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); dieser Slice ändert allein,
   wie
@@ -118,7 +119,7 @@ und L4 mit Engine und PostgreSQL in `make e2e-embedded`. Zusammen decken sie die
 `tools/repo/process-proof/` mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md);
 das Paket- und Prüfstück dort berührt die Datei nicht, der Anschluss an Leser und Auswertung beginnt nach diesem Slice.
 Mit [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
-[slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) gibt es keine gemeinsame
+[slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) gibt es keine gemeinsame
 Kotlin-Datei; Matrix, Sensor-Beschreibungen und Stempel entstehen nach dem letzten Merge von `main` neu.
 
 **Gemeinsame Dateien mit späteren Slices:** `ProcessStepEvaluation.kt` mit

@@ -370,6 +370,16 @@ CREATE TABLE "pfm_9e1d1bcd2c9141d1" (
     PRIMARY KEY ("tenant_id", "id", "key_id")
 );
 
+CREATE TABLE "pfv_9e1d1bcd2c9141d1" (
+    "form" VARCHAR(128) NOT NULL,
+    "id" UUID NOT NULL,
+    "key_id" VARCHAR(64) NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "value_form" VARCHAR(128) NOT NULL,
+    CONSTRAINT "fk_pfv_9e1d1bcd2c9141d1_id" FOREIGN KEY ("tenant_id", "id") REFERENCES "obj_contract_object" ("tenant_id", "id") ON DELETE RESTRICT,
+    PRIMARY KEY ("tenant_id", "id", "value_form", "key_id")
+);
+
 CREATE UNIQUE INDEX "ux_blf_audit_id" ON "blf_audit" ("tenant_id", "audit_id");
 
 CREATE INDEX "ix_blf_command_created" ON "blf_command" ("tenant_id", "created_at");
@@ -401,3 +411,5 @@ CREATE INDEX "ix_6b014fd5cb0bc4c8" ON "rel_contract_other_link" ("tenant_id", "s
 CREATE INDEX "ix_84d9578a67ce89c9" ON "rel_contract_other_link" ("tenant_id", "target_id");
 
 CREATE INDEX "ix_fe1ecba972e3899c" ON "pfm_9e1d1bcd2c9141d1" ("tenant_id", "form");
+
+CREATE INDEX "ix_a5b1e2118765c057" ON "pfv_9e1d1bcd2c9141d1" ("tenant_id", "key_id");
