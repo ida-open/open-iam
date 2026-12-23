@@ -292,3 +292,34 @@ der Ablauf erreichbar; der Slice, der sie baut, braucht dafür einen Fall.
 3. §6: Ausgänge zu slice-568 und zum Upgrade. Das Upgrade kann nach V9, V10 und dem Lauf des Targets als entfallen
    schließen.
 4. §7: Exit und Commit je Lauf, auch des Laufs vor dem Review, Lerneintrag, Register und Paarungen.
+
+## Nach dem Einarbeiten von slice-566 und main — 2026-12-23
+
+**Gegenstand:** `d2bb62bfe` mit den Merges `d083bddf1` und `d6066c31c`. Geprüft durch Lesen; kein eigener Lauf.
+
+**Ergebnis:** Kein Fehler im Code gefunden. Ein Testbeleg fehlt (V-8). Er soll vor den großen Läufen entstehen.
+
+| Frage | Antwort |
+|---|---|
+| `PackageCatalog` in `EngineWorld.kt` | Beide Zusagen gelten: `relation` sucht über alle Snapshots, `activeStands` liefert je Paket den zuletzt aktivierten Stand, und `standContent` liest frühere Stände weiter |
+| Zelle Z1 | Belegt: Bei `unknown` allein an der Kantenmenge oder an `$id` eines Endes wirkt `DELETE_RELATION`, und die Rechteprüfung erhält `unknown`. `CREATE_RELATION` und `REPLACE_RELATION` weisen im selben Fall ab |
+| Abweisung vor der Rechteprüfung | Stimmt: `UPDATE_OBJECT` und `CREATE_RELATION`/`REPLACE_RELATION` prüfen `unknown` am Prozess und nach dem Vereinigen der Stände erneut, beides vor der Rechteprüfung. `CREATE_OBJECT` prüft es am Prozess und liest keinen bestehenden Stand |
+| Weitere Stellen aus slice-566 | V-8 und V-9 |
+| ADR-0163 | Kein Widerspruch durch slice-582 gefunden; V-10 zur Zuordnung |
+
+| Nr. | Schwere | Befund |
+|---|---|---|
+| V-8 | MEDIUM | `END_ASSIGNMENT` hat dieselbe Übergangsstelle wie Z1, aber keinen Fall. `AssignmentGate.checkEnd` übergibt `unknown` aus den vereinigten Ständen, im Code richtig. Kein Fall in `AssignmentGateTest` prüft das Feld mit dem Wert wahr; ein fest falscher Wert bliebe nach Lesung grün. Heute ändert das kein Ergebnis, weil der Guard `unknown` bei `PROCESSING` nicht auswertet; slice-354 baut darauf auf |
+| V-9 | INFO | Kein Fall gefunden, der einen Prozessbefehl mit vereinigten Urhebern bis in Auftrag und Rückschreiben verfolgt. Ereignis, offener Eintrag und Auftrag erhalten dieselben `write.causes`. Belegt sind beide Hälften: die vereinigten Urheber im Ereignis bei `CREATE_RELATION` und `REPLACE_RELATION`, und `unknown` aus Auftrag oder offenem Eintrag in der Prüfung (W1). Kein weiterer Fall nötig |
+| V-10 | INFO | An den Planner, nicht slice-582: slice-614 weist die Fitness Function von [ADR-0163](../plan/adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) slice-615 zu. Dessen Plan nennt die ADR nicht; `stepDeferrals`, die Wiederholung ohne Versuch und `PDS-CT-07` nennt dafür kein Slice |
+
+**Abdeckung der Klasse zu V-8:** `RightsChange` entsteht im Hauptcode an drei Stellen. `RecalculationRightCheck` ist
+durch W1 belegt, `ObjectMutationRights` durch Z1, `AssignmentGate` ist offen; mit diesem Fall ist sie vollständig.
+Verlangt ist: `END_ASSIGNMENT` ohne `unknown` am Prozess, je einmal mit `unknown` an der Zuweisungslage und an `$id` der
+Identität oder Rolle; der Befehl wirkt, `RightsChange.unknown` ist wahr. Rote Mutationen wie Z1, Zelle in §3.
+
+**Zu ADR-0163:** slice-582 ändert weder den Vergleich in Regeln noch die Gleichheitsformen oder die Lesesicht. Die
+begrenzte Zahl der Versuche in der Neuberechnung behält die ADR bei.
+
+**Rest vor der Closure:** V-8; danach die großen Läufe, sobald slice-566 auf `main` ist, auf dem Stand, der nach `main`
+geht. Die Punkte 2 bis 4 der Liste oben gelten weiter, soweit der Plan sie nicht schon führt.
