@@ -54,6 +54,8 @@ Grund.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Funktionstrennung, Rezertifizierung und Berichte — sie trägt slice-509.
+- Der Prozessbefehl `REQUEST_ASSIGNMENT` (`SPEC-401` Nr. 3 b)) — er prüft auch die Funktionstrennung;
+  [slice-616](slice-616-prozessbefehl-request-assignment-bauen.md) baut ihn auf dem Antragsweg dieses Slice.
 - Die Vertragsfälle der Ports — sie tragen slice-229 bis slice-234; dieser Slice liefert die Umsetzung, gegen die sie
   laufen.
 - Positionen anderer Träger — die Zuordnung in

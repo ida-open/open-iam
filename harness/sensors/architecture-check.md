@@ -35,10 +35,12 @@ Generierte Gradle-Quellen unter `.cache-gradle/` liegen außerhalb des Scanberei
 | Schichten und Kanten | Importe gegen die Richtung der Schichten (`HEX-01`, `-03`, `-04`, Kanten in Typmodule) | `layers`, `edges` |
 | Technik | Importe von Frameworks, Treibern, Clients und Exportern außerhalb ihres Adapters (`HEX-02`) | `tech` |
 | Port-Namen | Schnittstelle, deren Name mit einem Namen aus `SPEC-279` Nr. 1 beginnt (auch ein Teil eines Ports, `SPEC-441` Nr. 10 a)), außerhalb von `blf-api` und `open-iam-api` (`HEX-05`) | `constructs` |
-| Worker-Bindung | In den Paketen `adapter.driving` der Module mit Workern kein Driven Port aus `SPEC-279` Nr. 1 (`HEX-03`, `SPEC-279` Nr. 2 d)) | `forbidden_constructs` |
+| Worker-Bindung | In den Paketen `adapter.driving` der Module mit Workern kein Driven Port aus `SPEC-279` Nr. 1, in `blf-process` dazu kein `ProcessStepPort` (`HEX-03`, `SPEC-279` Nr. 2 d)) | `forbidden_constructs` |
 | Zweite Rolle | Paket `adapter.driving`/`.driven` nur in den Modulen aus `SPEC-279` Nr. 2 b); Import oder Name in ein solches Paket nur aus solchen Paketen | `constructs` |
 | JDK-Technik ohne Import | ausgeschriebene Namen aus `java.sql`, `javax.sql`, `javax.naming`, `com.sun.jndi` außerhalb ihrer Adapter | `constructs` |
 | Audit-Persistenztypen | Explizite Typnamen der beiden Ports und PostgreSQL-Klassen außerhalb ihrer Rollenpfade (`ARCH-NEG-29`, `ARCH-NEG-30`, `SPEC-082`) | `constructs` |
+| Pseudonym-Schlüssel und Tresor | `PseudonymKeyProvider`, `PseudonymVault` und `PostgresPseudonymVault` außerhalb von `blf-api`, `blf-engine`, `blf-security`, Persistenz, Testkit, den beiden Integrationen, dem Durchstich und dem Paket `komposition` der Referenzanwendung (`ARCH-NEG-11`, `SPEC-082`) | `constructs` |
+| Prozessschritt | `ProcessStepPort` außerhalb von `blf-api`, `blf-process`, `blf-process-temporal`, Testkit, dem Durchstich und dem Paket `komposition` der Referenzanwendung (`ARCH-NEG-20`, `SPEC-454` Nr. 9) | `constructs` |
 | Sperrliste der Typmodule | Pakete und Aufrufe nach `SPEC-076` d) in `iam/types/` | `constructs` |
 | Abgabe an einen Thread | `suspend`, Coroutinen, Start eines Threads, Executor, `CompletableFuture`, `ForkJoinPool`, `parallelStream` in Hauptquellen unter `blf/` außer den Zonen nach `ARCH-NEG-40` a) (`SPEC-082`) | `constructs` |
 | Allowlist je Build-Datei | `plugins` und `dependencies` jedes Moduls: Projektkanten der Matrixzeile (`SPEC-061`), Fremdkoordinaten bzw. Katalog-Aliasse des Moduls | `shapes` |
@@ -124,6 +126,8 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 39 | `ARCH-NEG-35` | dieselbe Build-Datei ohne die Herausnahme der Varianten; die Zeile von `blf-testing` führt `unused: fail` | `shape-unused` an der Zeile von `blf-testing` in `.a-check.yml` |
 | 40 | `ARCH-NEG-40` | `B40Coroutine.kt` (`blf-engine`) mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, `suspend` in einer Zeichenkette und `Thread.ofVirtual` in einem Kommentar; `B40Nachbar.kt` und `B40Frist.kt` (`blf-security`) mit derselben Zeile `Thread.ofVirtual` im Paket `fristnah` und im Paket `frist` | `construct-leak` an der `suspend`-Funktion und im Paket `fristnah`; die übrigen bleiben grün |
 | 41 | `ARCH-NEG-33` | `build.gradle.kts` der Referenzanwendung weicht von der Sollform nur an der Konfiguration der zusätzlichen Test-Fixtures-Kante ab | `shape-differs`; der reguläre Build-Stand ist Gegenprobe im Architektur-Check |
+| 42 | `ARCH-NEG-11` | `B42ConnectorSchluessel.kt` (Alias im Connector), `B42TresorFqn.kt` und `B42TresorText.kt` (`open-iam-access`, ausgeschrieben und als Zeichenkette), `B42LesepfadSchluessel.kt` (`blf-policy`), `B42TresorAlias.kt` und `B42TresorJava.java` (Paket `kompositionsnah` der Referenzanwendung); Gegenproben `B42Erlaubt*.kt` in fünf Zonen und `B42NurKommentar.kt` | `construct-leak` je Zeile mit einem der Namen; die Gegenproben bleiben grün |
+| 43 | `ARCH-NEG-20` | `B43RestAlias.kt` und `B43RestJava.java` (Pakete `kompositionsnah.rest` und `rest` der Referenzanwendung), `B43WorkerEngine.kt`, `B43WorkerAccess.kt` und `B43WorkerProcess.kt` (Paket `adapter.driving`), `B43IntegrationSpring.kt` und `B43IntegrationMicronaut.kt` (beide Integrationen), `B43SchrittText.kt` (`open-iam-access`, als Zeichenkette); Gegenproben `B43Erlaubt*.kt` in `blf-process`, `blf-process-temporal`, Durchstich und Verdrahtung | `construct-leak`, für `blf-process` `forbidden-construct`; die Gegenproben bleiben grün |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 
@@ -169,13 +173,13 @@ Die akzeptierten Negative aus
    eine erweiterte Zone oder ein Regex-Zweig fällt allein im Review auf.
 7. **Nicht geprüft:** `HEX-06`; dazu, dass allein `open-iam-access` Zuweisungen und Ausnahmen
    schreibt (`SPEC-076` e)): Das hält das Review.
-8. **Worker-Bindung:** Geprüft wird der Name, nicht der Aufruf, und nur der Driven Port; jeder Driving Port ist zulässig
-   (`SPEC-279` Nr. 4 zu `HEX-03`). Der Eintrag hat die Form `api.<Name>`. Nicht geprüft sind ein Sternimport des
-   Port-Pakets, ein Port ohne Namen (inferierter Typ), ein Port-Name in einem Unterpaket, der Worker eines
-   Prozess-Adapters und der Consumer eines Messaging-Adapters; ein Typ des Port-Pakets, dessen Name mit einem Eintrag
-   beginnt, und eine Zeichenkette mit der Form sind ein Fehlbefund ohne Ausnahme. Die Listen unter
-   `forbidden_constructs` sind dieselbe Menge; kein Lauf gleicht sie gegen die Aufzählung in `SPEC-279` Nr. 1 ab, das
-   Review hält sie.
+8. **Worker-Bindung:** Geprüft wird der Name, nicht der Aufruf, und nur der Driven Port; jeder Driving Port außer
+   `ProcessStepPort` ist zulässig (`SPEC-279` Nr. 4 zu `HEX-03`). Der Eintrag hat die Form `api.<Name>`. Nicht geprüft
+   sind ein Sternimport des Port-Pakets, ein Port ohne Namen (inferierter Typ), ein Port-Name in einem Unterpaket, der
+   Worker eines Prozess-Adapters und der Consumer eines Messaging-Adapters; ein Typ des Port-Pakets, dessen Name mit
+   einem Eintrag beginnt, und eine Zeichenkette mit der Form sind ein Fehlbefund ohne Ausnahme. Die Listen unter
+   `forbidden_constructs` führen dieselben Driven Ports; kein Lauf gleicht sie gegen die Aufzählung in `SPEC-279` Nr. 1
+   ab, das Review hält sie.
 9. **Zeile unter `shapes` eines neuen Moduls:** Fehlt sie, prüft `make architecture-check` die Build-Datei des Moduls
    nicht und meldet nichts. Für `blf-testing` und `open-iam-testing` meldet es allein `make architecture-fixtures`: Das
    Beispiel des Moduls (Nr. 30, 31) verliert seinen erwarteten Befund. Für ein Modul ohne Beispiel meldet es kein Gate.
@@ -191,6 +195,22 @@ Die akzeptierten Negative aus
     Regel nicht. Ob Code in den Zonen ohne Befund (Testkit, `adapter.driving`, Paket `frist` von `blf-security`) auf
     einem anderen Thread eine Prüfung beim Laden in einem Vorgang erreicht, sieht sie ebenfalls nicht; beides hält das
     Review.
+12. **Pseudonym-Schlüssel, Tresor und Prozessschritt (`ARCH-NEG-11`, `ARCH-NEG-20`):** Geprüft wird der Name je Zeile,
+    auch in einer Zeichenkette, mit der Lücke nach Nr. 13; ein gleichnamiger fremder Typ ist ein Fehlbefund ohne
+    Ausnahme. Welcher Teil von `blf-engine` und `blf-security` die Pseudonym-Ports nennt, sieht die Prüfung nicht: Den
+    Lesepfad außerhalb von `ARC-061` in diesen Modulen hält das Review. Ohne Befund bleiben auch ein inferierter Typ,
+    ein aus der Verdrahtung weitergereichtes Objekt, ein `typealias` oder eine Unterschnittstelle, die eine Datei in
+    einer Zone deklariert und eine Datei außerhalb unter dem neuen Namen nutzt, und eine Datei, deren Pfad in einer
+    Zone liegt oder sie spiegelt, etwa ein REST-Adapter im Paket `komposition`; auch das hält das Review.
+13. **Kommentarzeichen in einer Zeichenkette:** a-check entfernt Kommentare vor der Suche und liest dabei `"""` nicht
+    als Klammer über mehrere Zeilen. Steht in einer mehrzeiligen Rohzeichenkette (Kotlin) oder einem Textblock (Java)
+    ein `/*`, etwa im Pfadmuster `/api/**`, sieht die Suche ab dort bis zum nächsten `*/`, sonst bis zum Dateiende,
+    nichts; nach einem `//` darin fehlt der Rest der Zeile, auch Code hinter dem schließenden `"""`. Dasselbe gilt in
+    Kotlin für eine Zeichenkette in einer Vorlage (`"${"/*"}"`). Betroffen sind jedes Muster unter `constructs` ohne
+    `strings: ignore`, in Java auch die mit diesem Schalter, und die Listen unter `forbidden_constructs`. Ein Befund
+    bleiben der Import des Namens, weil vor ihm höchstens die Zeichenkette einer Datei-Annotation steht, und in Kotlin
+    die Muster zu `ARCH-NEG-29`, `ARCH-NEG-30` und `ARCH-NEG-40`. Unentdeckt bleibt damit der ausgeschriebene Name und
+    die Nutzung nach einem Sternimport; das hält das Review.
 
 Für Regeln außerhalb des Ausdrucksvermögens von a-check hält
 [ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)

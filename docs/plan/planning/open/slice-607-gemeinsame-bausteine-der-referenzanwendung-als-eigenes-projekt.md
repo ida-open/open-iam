@@ -107,7 +107,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `StandCauseUpgradePlan.kt`, `komposition/StandCauseUpgrade.kt`, `ObjectVersionProvenanceUpgrade.kt`, `RegistryTextUpgrade.kt`, `RegistryTextUpgradePlan.kt` | umziehen oder bleiben | Einrichtung und Upgrade; was allein die Basis nutzt, bleibt. `CatalogBoundUpgradePlan` steht heute in einer dieser Dateien |
 | `Referenzschema.kt`, `LegacyStandCauseSetup.kt` | teilen | Die allgemeinen Ergänzungen ziehen um. Die Profile `legacy`, `modell` und `registry` nennen Kompositionen und bleiben vorerst |
 | `settings.gradle.kts`, `referenzanwendung/build.gradle.kts`, `tools/repo/architecture-settings.gradle.kts`, Sollformen `tools/repo/architecture-<Projekt>.gradle.kts` | update | Projekt, Kanten nach `SPEC-283` Nr. 7 d), eine Sollform je Projekt; die Testkante auf die Test-Fixtures bleibt allein bei `referenzanwendung` (`SPEC-061`) |
-| `.a-check.yml` | update | Quellwurzeln, Sollform; erlaubte Orte zu `ARCH-NEG-29` und `ARCH-NEG-30`: in den Bausteinen allein `ARCH-NEG-30` und allein im Paket für Einrichtung und Upgrade des Schemas |
+| `.a-check.yml` | update | Quellwurzeln, Sollform; erlaubte Orte zu `ARCH-NEG-29` und `ARCH-NEG-30`: in den Bausteinen allein `ARCH-NEG-30` und allein im Paket für Einrichtung und Upgrade des Schemas; zu `ARCH-NEG-11` und `ARCH-NEG-20` kein erlaubter Ort in den Bausteinen |
 | `tools/repo/architecture/beispiele/`, `tools/repo/architecture-fixtures.sh`, `tools/repo/stempel.sh` | update | Rotes Beispiel zur neuen Sollform; beide Skripte nennen heute allein `architecture-referenzanwendung.gradle.kts` |
 | `build-logic/src/main/kotlin/openiam.integration.gradle.kts`, `tools/repo/integration-probe.sh` | update | Verbotene Kante ist heute allein `:referenzanwendung`; gemeint ist jedes Projekt nach `SPEC-283` Nr. 6 und Nr. 7 |
 | `tools/repo/coverage/untergrenzen.txt` mit dem Pin zu `SPEC-539` | update | Eintrag des neuen Projekts nach der Regel dort; `referenzanwendung` bleibt bei 80, die Tests der umgezogenen Klassen ziehen deshalb mit |
@@ -121,7 +121,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Modulverzeichnis | ein Provider je Artefakt; zwei Provider mit einem Namen; Provider ohne Eigentümer | übergebene Zuordnung wird nicht gelesen; doppelter Name geht durch |
 | Freigabe | Nachweis je Installationskennung und Deklarationen beider Kompositionen | fester Vorgabewert der Basis |
 | Kanten | Bausteine mit Kante auf ein Typmodul, ein IAM-Modul, eine Komposition und auf die Test-Fixtures; Integration mit Kante auf die Bausteine | Sollform fehlt unter `shapes`; Prüfung nennt allein `:referenzanwendung` |
-| Textmuster | in den Bausteinen je Regel (`ARCH-NEG-29`, `ARCH-NEG-30`) im Schemapaket und außerhalb; erlaubt ist allein `ARCH-NEG-30` im Schemapaket | ganzes Projekt statt Paket erlaubt; `ARCH-NEG-29` im Schemapaket erlaubt |
+| Textmuster | in den Bausteinen je Regel (`ARCH-NEG-29`, `ARCH-NEG-30`) im Schemapaket und außerhalb; erlaubt ist allein `ARCH-NEG-30` im Schemapaket; zu `ARCH-NEG-11` und `ARCH-NEG-20` je ein roter Fall im Schemapaket und außerhalb | ganzes Projekt statt Paket erlaubt; `ARCH-NEG-29`, `-11` oder `-20` im Schemapaket erlaubt |
 | Abdeckung | Werte beider Projekte vor und nach dem Umzug | Eintrag fehlt; Tests bleiben zurück |
 
 Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-progress` hier ein.
