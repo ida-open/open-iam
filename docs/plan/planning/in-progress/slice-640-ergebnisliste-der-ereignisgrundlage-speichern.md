@@ -106,8 +106,8 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml` | update | Spalten `original_state`, `block_waits`, `start_revision` und `own_writes` ohne Vorgabewert |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`, `ProcessTransitions.kt` (gelesen, Änderung nur, soweit S9 sie verlangt); neue Datei für `OriginalState` und seine Textform | update / neu | Felder und Form, `decisionId` eines Regelresultats optional; die bisherigen JVM-Aufrufformen bleiben |
-| `ProcessInstancesTest.kt`, `ProcessInstanceQueryScenarioTest.kt`, neue Klasse für die Textform | update / neu | Zellen S1, S2 und S4 bis S9 |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/RecordStoreProbes.kt` | update | Zelle S2 am Vertrag des Satzspeichers |
+| `ProcessInstancesTest.kt`, `StandwahlFixture.kt`, `ProcessInstanceQueryScenarioTest.kt`; neu `ProcessOriginalStateTest.kt`, `ProcessBelegfelderTest.kt` | update / neu | Zellen S1, S2 und S4 bis S9 |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/RecordStoreProbes.kt`; dazu `Defect.kt`, `MemoryRecordStore.kt`, `ContractViolationTest.kt` | update | Zellen S2 und S7 am Vertrag des Satzspeichers, je mit eingespielter Verletzung |
 | `NeutralesUpgradeIntegrationTest.kt`, `PostgresRecordMigrationIntegrationTest.kt` | update | Zellen S2, S3 und S7; Liste der Spalten, die am Bestand ohne Wert beginnen |
 | `DdlFixtureQuellen.kt`; neu `upgrade-vorher/module/process-original-state-upgrade-before.yaml` (die heutige Form von `blf-process.yaml`) und das Migrationspaar `process-original-state-upgrade/`; Kopie `referenzschema/module/blf-process.yaml` (alles unter `src/integration/fixtures/ddl/` der Persistenz) | update / neu | drittes Paar der Kette nach `process-waiting-upgrade` und `process-start-key-upgrade`; das zweite führt danach in den neuen Zwischenstand und bleibt im Ergebnis gleich |
 | `referenzschema`, `berechnungsstand-vorher`, `urheberstaende-vorher`, `prozessaktivierung-vorher` (`schema.yaml`, `schema.sql`) | erzeugt | aus dem Referenzschema abgeleitet, führen die neuen Spalten mit; `upgrade-vorher` bleibt gleich |
@@ -115,7 +115,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | drittes Paar im Abschnitt „Prozesswartezeiten und Aufträge nachrüsten“: alle Prozesse anhalten, danach nur noch der neue Stand (`SPEC-454`) |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 9 Kotlin-Dateien. **Gemeinsame Dateien:** `blf-process.yaml`, `ProcessInstances.kt` und das DDL-Paar
+**Größe:** etwa 14 Kotlin-Dateien, davon 9 Testdateien. **Gemeinsame Dateien:** `blf-process.yaml`,
+`ProcessInstances.kt` und das DDL-Paar
 `referenzschema` mit
 [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
 `referenzschema`, `berechnungsstand-vorher`, `urheberstaende-vorher` und `prozessaktivierung-vorher` auch mit
@@ -130,6 +131,32 @@ Merge von `main` neu.
 **Kein Auslöser der E2E:** Der Diff liegt außerhalb der Pfade nach `SPEC-542` Anm. 10 Nr. 7. Die Anwendungen der
 Referenzanwendung richten ihr Schema aus `blf-process.yaml` ein; der Implementer fährt `make e2e-embedded` deshalb
 einmal vor dem Review, und §7 nennt Exit und Commit.
+
+**Form im Code** (verfeinert vor dem Bau):
+
+- `ProcessInstance` trägt die vier Felder als letzte Parameter; `null` heißt „fehlt“, `0` und die leere Liste sind
+  Werte. `ProcessInstance` behält seinen bisherigen Konstruktor und `copy` als verborgene JVM-Formen wie `StepResult`.
+- Die Typen des Eintrags bilden die Alternativen aus `SPEC-124` je als eigene Klasse ab. In der Textform fehlt ein
+  optionales Feld, statt `null` zu tragen; Zahlen sind JSON-Zahlen, ein `CauseSet` steht als Objekt wie in `results`.
+- Das Lesen nimmt genau die geschriebenen Formen an: Eine unbekannte, doppeldeutige oder unvollständige Form, auch
+  ein ungültiges `causes` eines Eintrags, ist eine Ausnahme wie bei der Spalte `causes`. Die Duldung nach `SPEC-457`
+  Nr. 6 e) gilt dem gespeicherten Ergebnis und bleibt bei `results`.
+- `expressionPath` ist hier ein Text ohne geprüfte Form: `SPEC-124` nennt keine. Die Frage geht mit dem Bericht zurück;
+  gebildet wird der Pfad mit [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
+- `ContributionSite` entsteht in `blf-process`; `blf-api` ändert sich nicht.
+  [slice-625](../open/slice-625-beitraege-eines-vermerks-speichern.md) braucht dieselbe Form am Vermerk.
+- Das Migrationspaar vergleicht beide Seiten ohne `blf_process_abort` und `blf_process_effective` wie das zweite Paar;
+  diese Tabellen richtet der eigene Installationsweg ein.
+
+**Fälle je Zelle:**
+
+| Zelle | Testklasse |
+|---|---|
+| S1, S6, S7, S8 (Unit) | neu `ProcessOriginalStateTest.kt`; S8 und JVM-Form von `ProcessInstance` in `ProcessInstancesTest.kt` |
+| S4, S9 (Unit) | neu `ProcessBelegfelderTest.kt` auf `StandwahlFixture.kt` (dort ein Handler für `UPDATE_OBJECT`) |
+| S5 | `ProcessInstanceQueryScenarioTest.kt` |
+| S2, S7 (Vertrag) | `PERS-CT-09` in `RecordStoreProbes.kt`: `json` und nullbares `biginteger` mit Wert, leer bzw. 0, ohne Wert; je eine eingespielte Verletzung in `Defect.kt`, `MemoryRecordStore.kt`, `ContractViolationTest.kt` |
+| S2, S3, S7, S9 (Integration) | `NeutralesUpgradeIntegrationTest.kt`; Spaltenliste und Katalog in `PostgresRecordMigrationIntegrationTest.kt` |
 
 **Matrix nach Klassen:**
 
@@ -242,7 +269,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-process` mit seinem
 Schema, die Persistenz und das Testkit.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/double-und-adapter-weichen-an-randform-ab`.
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen und beim Start am 2026-12-23 gegen das
+[Register](../observations/README.md) gesichtet: `BEO-ALL/double-und-adapter-weichen-an-randform-ab`. Deshalb steht
+die Unterscheidung von fehlend, 0 und leer als Vertragsfall, den Double und PostgreSQL gleich bestehen.
 
 Alle berührten Sub-Areas GF.
