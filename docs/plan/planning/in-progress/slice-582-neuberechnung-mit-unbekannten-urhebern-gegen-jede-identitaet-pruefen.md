@@ -284,6 +284,7 @@ beantwortet den Prüfpunkt zu W11: Der Folgeauftrag rechnet das lesende Attribut
 | Zelle | Eingang | Ausgang | Stufe | Rote Mutation |
 |---|---|---|---|---|
 | Z1 | `DELETE_RELATION` ohne `unknown` am Prozess; die Kantenmenge oder `$id` eines Endes trägt es | Befehl wirkt, `RightsChange.unknown` ist wahr | U | Angabe am Guard fest falsch; Guard erhält allein die Urheber des Prozesses |
+| Z2 | `END_ASSIGNMENT` ohne `unknown` am Prozess; die Zuweisungslage der Identität bzw. einer weiteren derselben Person oder `$id` der Identität bzw. Rolle trägt es | wie Z1; ohne einen solchen Stand ist die Angabe falsch | U | wie Z1; dazu je Stand: Lesung ausgelassen |
 
 **Ganzer Weg** (`make e2e-embedded`):
 
