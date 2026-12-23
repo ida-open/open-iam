@@ -17,8 +17,8 @@ Zielkennung eines gelöschten Objekts in Aufträgen stehen. Wird eine abgelehnt,
 angenommen; umgekehrt gilt das nicht.
 
 **Schärft:** [SPEC-253](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) Nr. 10 d) und 12 d),
-neu 12 e), `SPEC-676` Nr. 1 e); weitere Stellen im Entwurf: `SPEC-085`, `SPEC-120`, `SPEC-341`, `SPEC-366`, `SPEC-423`,
-`SPEC-428`
+neu 12 e), `SPEC-676` Nr. 1 a), e) und g); weitere Stellen im Entwurf: `SPEC-085`, `SPEC-120`, `SPEC-341`, `SPEC-366`,
+`SPEC-423`, `SPEC-428`
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -61,10 +61,13 @@ Genehmigung per Compare-and-Set und erfasst die Bedarfe; Objekt, Verbrauch und B
   Eintrag trug. Deshalb erfasst die Fachdomäne den Bedarf ohne den gelöschten Nachbarn, und die Bibliothek hält allein
   das öffnende Entfernen zurück, bis die Fachdomäne eine Änderung genehmigt. Sie nutzt dafür die vorhandene Regel für
   zurückgehaltene Entfernungen: Der Eintrag bleibt im Ziel, wird gemeldet und nie wieder hinzugefügt; jeder andere
-  Entzug derselben Ressource läuft.
-- Die Zielkennung des gelöschten Nachbarn steht danach allein in diesem ausstehenden Entzug. Ist er verifiziert, trägt
-  sie kein Datensatz und kein Auftrag mehr. Eine Frist gibt es nicht; warum, steht in
-  [ADR-0182](0182-loeschumfang-in-der-provisionierungsbibliothek.md).
+  Entzug derselben Ressource läuft. Fehlt der Eintrag im Ziel, etwa weil die Ressource noch gar nicht angelegt war, legt
+  sie die Bibliothek nicht ohne ihn an und erweitert sie nicht: Ohne ihre einzige Einschränkung wäre sie offen. Frei
+  wird das allein durch eine Änderung, die der Wächter geprüft hat, nicht durch eine Neuerfassung des Bedarfs aus
+  anderem Anlass.
+- Die Zielkennung des gelöschten Nachbarn steht danach allein in diesem ausstehenden Entzug. Ist er verifiziert oder
+  steht sie nachweislich nicht im Ziel, trägt sie kein Datensatz und kein Auftrag mehr. Eine Frist gibt es nicht; warum,
+  steht in [ADR-0182](0182-loeschumfang-in-der-provisionierungsbibliothek.md).
 - Eine Genehmigung aus der Zeit vor einem Restore gilt nicht; das legt der Arbeitsbereich fest.
 - Fehlt der Wächter oder nennen ihn zwei, startet die Installation nicht. Ein vergessener Wächter öffnet den Typ also
   nicht.
@@ -91,6 +94,10 @@ Genehmigung per Compare-and-Set und erfasst die Bedarfe; Objekt, Verbrauch und B
 | Das Löschprotokoll entfernt die einzige Einschränkung eines fortbestehenden Objekts | Entfernen zurückgehalten und gemeldet, Eintrag bleibt im Ziel |
 | Ein Auftrag des Sicherungsstands soll den gelöschten Nachbarn noch hinzufügen | überholt; er erreicht das Ziel nicht |
 | Ein anderer Bedarf derselben Ressource verliert ein Mitglied, während das Entfernen zurückgehalten ist | dieser Entzug läuft |
+| Die Anlage der Ressource mit dem gelöschten Nachbarn als einziger Einschränkung war im Sicherungsstand noch offen | keine Anlage, gemeldet; nach der Genehmigung angelegt |
+| Die Ressource fehlt im Ziel, und die Fachdomäne antwortet `RESTORE` | ebenso |
+| Ein anderer Nachbar ändert sich, der Bedarf wird deshalb neu erfasst | der Eintrag bleibt, die übrige Änderung wirkt |
+| Ein zweites Objekt verlangt den Eintrag und lässt ihn wieder entfallen | der Eintrag bleibt |
 | Genehmigung verbraucht, danach Restore auf den Stand davor | Genehmigung gilt nicht |
 
 Alle Zeilen belegt `E2E-065`.
@@ -121,8 +128,8 @@ Annahme oder Ablehnung. Fachlich offen ist nichts; Lastenheft und ADRs tragen di
   Objektänderung mit derselben `correlationId`.
 - Negativ, akzeptiert: Hält die Bibliothek nach einem Restore ein öffnendes Entfernen zurück, behält auch ein gelöschter
   Nachbar seinen Zugang im Ziel, und seine Zielkennung bleibt gespeichert, bis die Fachdomäne eine Änderung genehmigt
-  und der Entzug verifiziert ist. Der offene Vorgang ist gemeldet. Das betrifft allein Fälle, in denen das Entfernen
-  selbst einen Zugang öffnen würde.
+  und der Entzug verifiziert ist. Fehlt der Eintrag im Ziel, warten auch Anlage und Erweiterungen der Ressource darauf.
+  Der offene Vorgang ist gemeldet. Das betrifft allein Fälle, in denen das Entfernen selbst einen Zugang öffnen würde.
 - Negativ, akzeptiert: Der Bedarf zu einem Objekt, das das Löschprotokoll löscht, entfällt immer; diese Löschung war
   genehmigt. Hatte die Ressource inzwischen weitere, mit dem Restore verlorene Einträge, kann so ihr letzter entfallen.
   Mit `RestoreNotice` wartet das auf die Freigabe der Restore-Sperre, ohne Angabe nicht. Jeder Restore gehört deshalb
@@ -181,10 +188,24 @@ Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
 >   mit Vollständigkeitsbeleg; maßgeblich ist der Sollzustand der Ressource nach der Transaktion. Bei einem Feld oder
 >   einer Mitgliedermenge mit `LAST` ist das allein der Eintrag, dessen Entfernen erweitert. Der Inhalt bleibt als
 >   zurückgehalten im Bestand der Ressource, nicht im Bedarf; er ist ein ausstehender Entzug (SPEC-679 Nr. 4 d)). Alle
->   übrigen Änderungen der Ressource erhalten ihre Aufträge. Das Zurückhalten endet, wenn die Fachdomäne außerhalb des
->   Löschprotokolls den Bedarf dieses Quellobjekts erneut erfasst oder entfallen lässt, wenn ein Bedarf den Inhalt
->   wieder verlangt oder wenn sein Entfernen nach einer späteren Ableitung nicht mehr erweitert. Dann ist er nach
->   SPEC-677 Nr. 7 a) zu entfernen bzw. verlangt. Ein Aufbau, der den Bedarf unverändert nennt, beendet es nicht.
+>   übrigen Änderungen der Ressource erhalten ihre Aufträge. Das Zurückhalten endet allein mit einer geprüften Änderung
+>   (SPEC-253 Nr. 12 e)) an diesem Quellobjekt oder einer Relation mit ihm als Quelle, in deren Transaktion sein Bedarf
+>   erfasst wird oder entfällt, oder wenn das Entfernen nach einer späteren Ableitung nicht mehr erweitert. Dann ist der
+>   Inhalt nach SPEC-677 Nr. 7 a) zu entfernen. Erfasst die Fachdomäne den Bedarf aus einem anderen Anlass neu, auch in
+>   einem Aufbau, bleibt es bestehen; die übrigen Änderungen laufen. Verlangt ein Bedarf den Inhalt wieder, ruht es und
+>   gilt erneut, sobald keiner ihn mehr verlangt. Zeigt der Vorab-Abgleich einen so zurückgehaltenen Inhalt nicht im
+>   Ziel, sendet kein Auftrag der Ressource ein `CREATE` oder eine andere erweiternde Operation, auch nicht nach
+>   `RESTORE`: Er endet ohne Schreibaufruf in `QUARANTINED` mit `REMOVAL_NOT_AUTHORIZED` und wird gemeldet.
+>   Einschränkende Aufträge laufen. Die genehmigte Änderung stellt ihn neu. Zeigt ein Lesen des ganzen verwalteten
+>   Umfangs den Inhalt nicht und ist kein Ausgang eines Aufrufs offen, der ihn hinzugefügt haben kann, entfällt seine
+>   Angabe, abweichend von SPEC-679 Nr. 4 d) schon vor der Verifikation; ohne sie gilt er weiter als zurückgehalten und
+>   nicht im Ziel.
+
+**SPEC-676 Nr. 1 a) (3):** „was nach e), außer nach e) (5), zurückgehalten oder gesperrt war“. **Nr. 1 g), Zeile 3:**
+„Zurückgehaltenes, außer nach e) (5), wird neu abgeleitet und läuft“.
+
+**SPEC-120,** Bedeutung von `REMOVAL_NOT_AUTHORIZED`, am Ende: „; eine erweiternde Operation, solange ein nach SPEC-676
+Nr. 1 e) (5) zurückgehaltener Inhalt nicht im Ziel steht“.
 
 In der Lesart am Ende von d) steht statt „nur an Typen der IAM-Typartefakte“: „nur an den aufgezählten Typen und
 Relationen“.
@@ -222,7 +243,7 @@ geschützten Typ (SPEC-253 Nr. 12 e))“.
 
 | Fall | Inhalt |
 |---|---|
-| `E2E-065` | **Genehmigung:** Schreiben ohne, mit abweichender und mit passender Genehmigung über Objektport, Relationsport, Prozessbefehl und Regelpaket: allein die passende gelingt, sonst `MANAGED_TYPE_WRITE_REJECTED` mit Audit. Zwei parallele Anlagen mit derselben Genehmigung: eine gelingt. Widerruf der Genehmigung, nachdem der Wächter sie gelesen hat und bevor `applied` läuft: Objekt unverändert, kein Bedarf, Genehmigung widerrufen. Abbruch und Wiederholung mit gleicher `commandId`: eine Wirkung. **Löschung:** Restore mit einem danach gelöschten geschützten Objekt und mit einem danach gelöschten Nachbarn, auf den es zeigt: Die Initialisierung endet `READY`, Objekt und Relation fehlen, der Bedarf zum gelöschten Objekt ist entfallen. Der gelöschte Nachbar ist die einzige Einschränkung des fortbestehenden Objekts, Restore ohne Angabe: Sein Eintrag bleibt im Ziel, `removalWithheld` und die Meldung stehen, kein Auftrag entfernt ihn. Der Nachbar trägt eine Zielkennung mit synthetischen Personendaten: Außer dem zurückgehaltenen Inhalt der Ressource trägt sie kein Datensatz und kein Auftrag. War ihr Hinzufügen im Sicherungsstand noch offen, erreicht es das Ziel nicht. Entfernt der Test sie im Ziel, fügt eine Bestandsaufnahme sie nicht wieder hinzu, und `DriftHandler` wird dazu nicht gefragt. Ein zweites Objekt lässt an derselben Ressource ein Mitglied entfallen, dessen Entfernen nicht öffnet: Es wird entzogen. Ein Aufbau mit unverändertem Bedarf löst nichts aus. Nach der genehmigten Änderung und ihrer Verifikation findet der Scanner die Kennung nirgends mehr. Dasselbe Zurückhalten, wenn der Nachbar ein sperrendes Mitglied einer gemeinsamen Ressource trägt (`memberRemovalGrants` `ALWAYS`) und ein zweites Objekt dort weiter einen Bedarf hat: Das Mitglied bleibt im Ziel. Gegenprobe: Das Objekt nennt zwei zugelassene Nachbarn, einer wird gelöscht: Allein dessen Eintrag wird entzogen. Verbrauchte Genehmigung, danach Restore auf den Stand davor: abgewiesen. **Einrichtung:** Wächter fehlt, doppelt, ohne Teilnehmer: `PORT_NOT_CONFIGURED`; unbekannter Typ in `guardedTypes`, Attribut mit `@Calculated` oder `@Pseudonymized`: `TYPE_REGISTRATION_INVALID`. Zugriffsangebot auf eine Relation eines geschützten Typs, als `relationTypeId` und als `responsibleRelationTypeId`: `ACCESS_OFFER_INVALID` |
+| `E2E-065` | **Genehmigung:** Schreiben ohne, mit abweichender und mit passender Genehmigung über Objektport, Relationsport, Prozessbefehl und Regelpaket: allein die passende gelingt, sonst `MANAGED_TYPE_WRITE_REJECTED` mit Audit. Zwei parallele Anlagen mit derselben Genehmigung: eine gelingt. Widerruf der Genehmigung, nachdem der Wächter sie gelesen hat und bevor `applied` läuft: Objekt unverändert, kein Bedarf, Genehmigung widerrufen. Abbruch und Wiederholung mit gleicher `commandId`: eine Wirkung. **Löschung:** Restore mit einem danach gelöschten geschützten Objekt und mit einem danach gelöschten Nachbarn, auf den es zeigt: Die Initialisierung endet `READY`, Objekt und Relation fehlen, der Bedarf zum gelöschten Objekt ist entfallen. Der gelöschte Nachbar ist die einzige Einschränkung des fortbestehenden Objekts, Restore ohne Angabe: Sein Eintrag bleibt im Ziel, `removalWithheld` und die Meldung stehen, kein Auftrag entfernt ihn. Der Nachbar trägt eine Zielkennung mit synthetischen Personendaten: Außer dem zurückgehaltenen Inhalt der Ressource trägt sie kein Datensatz und kein Auftrag. War ihr Hinzufügen im Sicherungsstand noch offen, erreicht es das Ziel nicht. Entfernt der Test sie im Ziel, fügt eine Bestandsaufnahme sie nicht wieder hinzu, `DriftHandler` wird dazu nicht gefragt, und nach ihrem vollständigen Lesen findet der Scanner die Kennung nirgends mehr. Ein zweites Objekt lässt an derselben Ressource ein Mitglied entfallen, dessen Entfernen nicht öffnet: Es wird entzogen. Ein Aufbau mit unverändertem Bedarf löst nichts aus. War im Sicherungsstand die Anlage der Ressource mit dem Nachbarn als einziger Einschränkung noch offen, entsteht sie nicht, `REMOVAL_NOT_AUTHORIZED` ist gemeldet, nach der genehmigten Änderung entsteht sie mit deren Inhalt. Dasselbe mit einer im Ziel fehlenden Ressource und der Antwort `RESTORE`. Ändert sich ein anderer Nachbar und erfasst die Fachdomäne den Bedarf deshalb neu, bleibt der Eintrag im Ziel, und die übrige Änderung wirkt. Verlangt ein zweites Objekt den Eintrag und lässt ihn wieder entfallen, bleibt er ebenso. Steht der Eintrag noch im Ziel, findet der Scanner die Kennung nach der genehmigten Änderung und ihrer Verifikation nirgends mehr. Dasselbe Zurückhalten, wenn der Nachbar ein sperrendes Mitglied einer gemeinsamen Ressource trägt (`memberRemovalGrants` `ALWAYS`) und ein zweites Objekt dort weiter einen Bedarf hat: Das Mitglied bleibt im Ziel. Gegenprobe: Das Objekt nennt zwei zugelassene Nachbarn, einer wird gelöscht: Allein dessen Eintrag wird entzogen. Verbrauchte Genehmigung, danach Restore auf den Stand davor: abgewiesen. **Einrichtung:** Wächter fehlt, doppelt, ohne Teilnehmer: `PORT_NOT_CONFIGURED`; unbekannter Typ in `guardedTypes`, Attribut mit `@Calculated` oder `@Pseudonymized`: `TYPE_REGISTRATION_INVALID`. Zugriffsangebot auf eine Relation eines geschützten Typs, als `relationTypeId` und als `responsibleRelationTypeId`: `ACCESS_OFFER_INVALID` |
 | `E2E-060` | Lauf (b) entfällt hier; (a), (c), (d), (e) bleiben `TYPE_REGISTRATION_INVALID` |
 
 ## Rote Mutationen
@@ -242,6 +263,10 @@ Alle werden in `E2E-065` rot.
 | Ein offener Auftrag des Sicherungsstands fügt den gelöschten Nachbarn hinzu | Löschung |
 | Das Zurückhalten ist nicht gemeldet | Löschung |
 | Ein Aufbau mit unverändertem Bedarf beendet das Zurückhalten | Löschung |
+| Die Ressource wird ohne die zurückgehaltene Einschränkung angelegt | Löschung |
+| Jede neue Erfassung des Bedarfs beendet das Zurückhalten | Löschung |
+| Ein zweiter Bedarf beendet das Zurückhalten auf Dauer | Löschung |
+| Die Kennung bleibt gespeichert, obwohl der Eintrag nicht im Ziel steht | Löschung |
 | Die Kennung bleibt nach dem Entzug in einem abgeschlossenen Auftrag | Löschung |
 | Der Wächter vergleicht den festgehaltenen Restore nicht | Löschung |
 | Eine Installation ohne Wächter startet | Einrichtung |
@@ -278,6 +303,8 @@ Ort für beide: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 - 2026-12-23: Befund F-14 eingearbeitet: Die Bibliothek hält das öffnende Entfernen zurück, statt den bisherigen Bedarf
   stehen zu lassen; der Löschumfang der Bibliothek steht in
   [ADR-0182](0182-loeschumfang-in-der-provisionierungsbibliothek.md).
+- 2026-12-23: Befunde F-15 bis F-18 eingearbeitet: Ohne Genehmigung öffnet auch das Anlegen ohne den gelöschten Nachbarn
+  keinen Zugang, und das Zurückhalten endet allein mit einer geprüften Änderung.
 
 ---
 
