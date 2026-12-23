@@ -146,6 +146,14 @@ Aussagen-Berührung steht hier gar nicht.
   am festgeschriebenen Gruppenstand. Die legitime Wiederanwendung der Gruppe belegt den vorhandenen
   Wiederanlaufvertrag. Die gemeinsame AAD-Bildung aus slice-317 wird auch für Öffnen und erneutes Siegeln verwendet.
 
+- **Planänderung 2026-12-23** (Planner, [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md)):
+  Zu `PURGE_KEY_FORMS` kommt je ein Fall hinzu: Formen je Wert unter dem vernichteten Schlüssel, auch für frühere
+  Werte, sind nach dem Lauf entfernt, die unter anderen Schlüsseln bleiben (rote Mutation: Der Lauf endet, sobald die
+  Formen des geltenden Stands leer sind); trägt eine Wiederherstellung sie zurück, entfernt der erneut angelegte Lauf
+  sie (rote Mutation: Die Prüfung nach der Wiederherstellung liest allein die Formen des geltenden Stands). Die
+  Wirkung auf Regeln in `PSEUDO-E2E-014` und `-023` trägt
+  [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -158,6 +166,9 @@ die produktive Speicherung der Formen und die gebundene aktuelle Tresorlesung na
 für die Laufnachweise. Die Workeranbindung an den gebundenen Tresorvertrag folgt nach der bestätigten Übergabe
 dieses Vertrags aus 317.
 `BackgroundWorkPort` führt den Lauf über den vorhandenen Claim-/Wiederaufnahme-Vertrag.
+[slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt in `done/`: Der Lauf
+`PURGE_KEY_FORMS` entfernt auch die je Wert abgelegten Formen und endet erst, wenn `removeForms` für beide Ablagen 0
+meldet.
 
 **Rückführungen**
 

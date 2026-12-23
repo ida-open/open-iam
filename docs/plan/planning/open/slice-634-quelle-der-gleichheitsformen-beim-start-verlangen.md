@@ -1,0 +1,210 @@
+# Slice slice-634: Quelle der Gleichheitsformen beim Start verlangen, Aufruf von `keys` abweisen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
+[LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) ·
+[ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) (Nr. 7 und 8) ·
+[ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)
+
+**Berührte Spec-Stellen:** `SPEC-235` Nr. 1 · `SPEC-388` Nr. 1 · `SPEC-101` · `SPEC-082` (`ARCH-NEG-11`, Aufruf von
+`keys`) — gelesen, nicht geändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Eine Installation mit einem stabil pseudonymisierten Attribut startet nur, wenn die Quelle der
+Gleichheitsformen gebunden ist, auch ohne `blf-policy`. Und die Architekturprüfung weist jeden Aufruf von `keys`
+außerhalb von `blf-security` und Testkit ab.
+
+**Warum beides zusammen:** Beides hält denselben Leseweg fest, bevor die Engine ihn benutzt, und beides ist klein.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Übergabe der Quelle an die Auswertung und kein Fall mit vernichtetem Schlüssel —
+  [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); ohne Leser gäbe
+  es dort nichts zu beobachten.
+- Keine Prüfung einer Funktion von `blf-security`, die den Bestand unter anderem Namen herausgibt — `SPEC-082` gibt
+  sie dem Review.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Start:** Führt ein registrierter Typ ein `DETERMINISTIC`-Attribut und fehlt `PolicyDataSource`, endet die
+      Initialisierung mit `PORT_NOT_CONFIGURED` und dem Namen des Ports.
+- [ ] **Architekturregel:** `.a-check.yml` weist den Aufruf von `keys` und den Verweis darauf nach `SPEC-082` ab, mit
+      Beispiel und Gegenproben.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+      Dieser Slice ändert den Start oder die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| Startprüfung der Ports zu pseudonymisierten Attributen in `blf-engine` bzw. der Referenzanwendung (Ort nach dem Lesen der bestehenden Prüfung zu `SPEC-235` Nr. 1) | update | Bedingte Pflicht von `PolicyDataSource` |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `PolicyQuellen.kt` | update | Quelle auch ohne `blf-policy` binden, wenn ein Typ sie braucht |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (neue Klasse), `PolicyQuellenTest.kt` | neu / update | Zellen Q1 bis Q4 |
+| `.a-check.yml` | update | Textmuster mit erlaubten Orten |
+| `tools/repo/architecture/beispiele/baum/`, `erwartet.txt`, `tools/repo/architecture-fixtures.sh` | neu / update | Beispiel, Gegenproben, Zahl der Kennungen |
+| `harness/sensors/architecture-check.md` | update | Zeile des Beispiels und Grenze |
+| `docs/user/`: Stelle, die die Pflichtports je Typ nennt | update | neue bedingte Pflicht |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Größe:** etwa 5 Kotlin-Dateien und die Beispiele. **Gemeinsame Dateien:** `Basiskomposition.kt` mit
+[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
+[slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
+[slice-316](slice-316-explizite-archivabschaltung-anbinden.md).
+
+**Matrix nach Klassen:**
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| Q1 | `DETERMINISTIC`-Attribut, keine Quelle, ohne `blf-policy` | `PORT_NOT_CONFIGURED`, Port `PolicyDataSource`; keine Anfrage wird angenommen | Unit | Pflicht nur an `blf-policy` gebunden |
+| Q2 | wie Q1 mit Quelle; mit `blf-policy` | Start gelingt | Unit | Pflicht unabhängig von der Bindung |
+| Q3 | nur `TOKENIZED`; kein pseudonymisiertes Attribut; keine Quelle, ohne `blf-policy` | Start gelingt | Unit | Pflicht bei jeder Pseudonymisierung bzw. immer |
+| Q4 | Basiskomposition ohne `blf-policy` mit und ohne `DETERMINISTIC`-Typ | Quelle gebunden bzw. nicht gebunden | Unit | Quelle fehlt ohne `blf-policy` |
+| Q5 | Klasse in `blf-engine`: `keyProvider.keys(tenantId)`, `keyProvider::keys`, `with(keyProvider) { keys(tenantId) }`, `return keys (tenantId)`, `keyProvider.` mit `keys(tenantId)` in der nächsten Zeile | je genau ein Befund | `make architecture-fixtures` | Regel auf `.keys(` verengt: vier Fundstellen fehlen |
+| Q6 | dieselbe Klasse: `entries.keys`, `keyProvider.mac(…)`, `override fun keys(…)`, `fun <T> keys(…)`; `keyProvider.keys(tenantId)` in `blf-security` | kein Befund | `make architecture-fixtures` | Ausnahme für `fun` entfernt; `blf-security` nicht erlaubt |
+| Q7 | Arbeitsbaum | kein Befund | `make architecture-check` | — |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-235` Nr. 1 und `SPEC-388` Nr. 1, Spalte Pflicht: `DETERMINISTIC` ohne Quelle scheitert | Q1, Q2, Q3 |
+| `SPEC-101`: Name des Ports im Fehler | Q1 |
+| `SPEC-388` Nr. 1: Policy und Engine getrennt gebunden, auch ohne `blf-policy` | Q4; Übergabe an die Engine mit [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| `SPEC-082`: Name `keys` mit `(`, auch nach Leerraum, Verweis `::keys`, jeder Empfänger, Zeile davor | Q5 |
+| `SPEC-082`: Ausnahme der Deklaration nach `fun`, auch mit Typparametern; erlaubte Orte; `mac` erlaubt | Q6 |
+| `SPEC-082`: auch in der Komposition | Q7 und die Orte im Muster: Die Verdrahtung ist nicht erlaubt |
+| `SPEC-082`: mehr als nötig; Grenze beim Review | Ausnahme: Beschreibung der Grenze, steht im Sensor |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile a-check | Q5, Q6 |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Test des Starts“ | Q1 bis Q3 |
+| DoD Start / Architekturregel | Q1 bis Q4 / Q5 bis Q7 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Der Produktstand von
+[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`.
+Weitere Vorgänger gibt es nicht.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Start und Architekturregel trennen sich.
+- `in-progress` → `open` (blockiert): Der gepinnte a-check drückt die Ausnahme für `fun` nicht aus (Prüfung zuerst,
+  §6); dann geht die Frage an den Architect.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Kann das Muster in a-check „nicht nach `fun`“ nicht ausdrücken, ist die Regel so nicht baubar. Der Implementer prüft
+  das als Erstes an Q6 — **Ausgang:** bei der Closure.
+- Eine Testkomposition mit `DETERMINISTIC`-Typ ohne Quelle startet danach nicht mehr — **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert die Startprüfung, die
+Referenzanwendung und die Architekturprüfung.
+
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
+[Register](../observations/README.md) zu wiederholen:
+`BEO-ALL/festlegung-widerspricht-architekturregel-derselben-spezifikation`.
+
+Alle berührten Sub-Areas GF.

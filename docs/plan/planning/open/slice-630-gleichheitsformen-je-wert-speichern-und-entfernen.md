@@ -1,0 +1,224 @@
+# Slice slice-630: Gleichheitsformen je Wert speichern und entfernen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) (Regeln,
+c)) · [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) ·
+[ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) (Nr. 3)
+
+**Berührte Spec-Stellen:** `SPEC-235` Nr. 7 d) und e) · `SPEC-256` Nr. 5, Nr. 9 e) und Nr. 11 a) · `SPEC-441` Nr. 4 b)
+und d) · `SPEC-240` Nr. 1 und Nr. 3 · `SPEC-241` Nr. 2 — gelesen, nicht geändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Setzt eine Mutation einen stabil pseudonymisierten Wert, legt der Objektspeicher dessen Gleichheitsformen
+zusätzlich unter der Form ab, die der Wert im Objektzustand trägt. Dort bleiben sie, wenn das Objekt später einen
+anderen Wert erhält. Löschen und `removeForms` entfernen sie.
+
+**Wirkung nach diesem Slice:** Niemand liest die neue Tabelle; Auswahl, Eindeutigkeit und Policy bleiben, wie sie sind.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Leseoperation an der Lesesicht und kein `PDS-CT-07` —
+  [slice-631](slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md); hier prüfen die Fälle die
+  gespeicherten Zeilen.
+- Keine Übernahme eines Bestands — [slice-632](slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
+- Keine Bildung der Formen: Der Speicher legt ab, was der Aufrufer in `equalityForms` übergibt; den produktiven Weg
+  baut [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+- Kein Lauf `PURGE_KEY_FORMS` — [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ruft
+  `removeForms` bis 0.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Schreiben:** `insert` und `update` ergänzen die übergebenen Formen unter der Form aus dem Objektzustand und
+      lassen dort abgelegte stehen, in PostgreSQL und im Double.
+- [ ] **Entfernen:** Löschen des Objekts und des Mandanten sowie `removeForms` erfassen beide Tabellen; `removeForms`
+      zählt beide gegen `limit`.
+- [ ] **Schema:** Die Ableitung erzeugt je `DETERMINISTIC`-Attribut die Tabelle `pfv_` nach `SPEC-256` Nr. 9 e).
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/RegisteredTableNames.kt`, `RegisteredObjectLayout.kt`, `SnapshotSchemaTables.kt`, `SchemaTableValidation.kt` | update | Name, Tabelle, Index und Präfix `pfv_` |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresRegisteredObjectStore.kt` | update | Schreiben, Löschen, `removeForms` |
+| Leser des Tabelleninventars (`PostgresReplayInventory.kt`, `ReplayCatalogReader.kt`) | update, soweit sie Tabellen nach Präfix führen | Neue mandantengebundene Tabelle |
+| `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryObjectAndRelationStores.kt`; `InMemory.kt` in den Tests von `blf-engine` | update | Dieselbe Ablage im Double |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ObjectStoreRules.kt` | update | `removeForms` zählt beide Ablagen |
+| `PostgresSchemaTest.kt`, `PostgresRegisteredObjectStoreTest.kt`, `PostgresErasureLimitTest.kt`, `ObjektUndRelationsspeicherIntegrationTest.kt`, `PersistenzVertragsfaelleTest.kt`, `MemoryDoublesTest.kt` | update | Zellen S1 bis S8 |
+| DDL-Paare unter `src/integration/fixtures/ddl/` (`referenzschema`, `policydaten`, `schemaableitung`) | erzeugt | `make integration-ddl-schreiben-blf-persistence-postgresql`; die Stände `*-vorher` bleiben |
+| `docs/user/eigenen-adapter-schreiben.md` | update | Pflicht des Objektspeichers |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Größe:** etwa 14 Kotlin-Dateien. **Gemeinsame Dateien:** das DDL-Paar `referenzschema` auch mit
+[slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); wer als
+Zweiter nach `main` geht, erzeugt es neu.
+[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) ändert
+`PostgresRegisteredObjectStoreTest.kt`.
+
+**Matrix nach Klassen:**
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| S1 | Ableitung mit einem `DETERMINISTIC`-Attribut mit und einem ohne `@Unique`, einem `TOKENIZED`- und einem gewöhnlichen Attribut | je `DETERMINISTIC`-Attribut genau eine `pfv_` mit denselben 16 Hexziffern wie `pfm_`, Schlüssel `[tenant_id, id, value_form, key_id]`, Fremdschlüssel, Index ohne `unique` auf `[tenant_id, key_id]`; sonst keine | Unit; Generator | `key_id` fehlt im Schlüssel; Index mit `unique`; auch für `TOKENIZED` |
+| S2 | `insert` mit Formen unter `k1` und `k2` | zwei Zeilen unter der Form aus dem Objektzustand; `pfm_` unverändert richtig | Unit und Integration | Ablage unter der jeweiligen Form statt unter der des Objektzustands |
+| S3 | `update` mit neuem Wert; danach dessen Entfernen | die Zeilen des früheren Werts bleiben, die des neuen kommen hinzu; `pfm_` nennt nur den geltenden Wert | Unit und Integration | frühere Zeilen werden beim Setzen entfernt |
+| S4 | derselbe Wert erneut unter demselben aktiven Schlüssel mit einer weiteren Form; Rückkehr eines Werts unter neuem Schlüssel | Zeile ergänzt, vorhandene unverändert; eigener Satz unter der neuen Form | Unit und Integration | vorhandener Satz wird ersetzt; Schreiben scheitert am Primärschlüssel |
+| S5 | `update`, das das Attribut nicht nennt oder eine leere Liste nennt | keine neue und keine entfernte Zeile in `pfv_` | Unit und Integration | jede Version schreibt; leere Liste löscht |
+| S6 | `removeForms` für `k1` mit `limit` unter, gleich und über der Zahl beider Ablagen, wiederholt bis 0 | je Aufruf höchstens `limit`, die Summe beider; 0 erst, wenn beide leer sind; Formen unter `k2` bleiben, auch unter einer Ablageform, die `k1` nennt | Unit und Integration | nur `pfm_`; `limit` je Tabelle; Auswahl nach der Ablageform statt nach `key_id` |
+| S7 | Löschen eines Objekts mit früheren Werten; `eraseTenant`; anderes Objekt und anderer Mandant mit gleichen Kennungen | keine Zeile des gelöschten bleibt, die anderen bleiben | Unit und Integration | Zeilen bleiben stehen; Mandantenbedingung fehlt |
+| S8 | Rollback nach `insert` bzw. `update` | keine Zeile | Integration | Schreiben in eigener Verbindung |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-235` Nr. 7 e) Satz 1: Formen zu jedem Wert je Version, je Objekt und Attribut | S2, S3 |
+| e) Satz 2: setzende Mutation ergänzt, entfernt keine; eine andere schreibt nichts | S3, S4, S5 |
+| e) Satz 3: jede Version findet die Formen über ihren Zustand | [slice-631](slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) (`PDS-CT-07`) |
+| e) Satz 4: derselbe Wert erneut; Rückkehr nach Schlüsselwechsel | S4 |
+| e) Satz 5: allein Regeln lesen sie, Auswahl, Eindeutigkeit und Policy die des geltenden Stands | S3; bestehende Fälle zu `pageByValue` und `@Unique` bleiben grün |
+| e) Satz 6 und 7: entfallen mit dem Objekt oder dem Schlüssel; die Ablageform bleibt stehen | S6, S7 |
+| Nr. 7 d) und `SPEC-240` Nr. 3: Entfernen nach der Vernichtung | S6; der Lauf mit [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
+| `SPEC-240` Nr. 1: Löschen entfernt sie | S7 |
+| `SPEC-240` Nr. 2: Löschung nach einem Restore erneut anwenden | S7: Die Wiederanwendung ruft dasselbe `delete`; der Lauf für vernichtete Schlüssel mit [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
+| `SPEC-256` Nr. 9 e) und Nr. 5: Tabelle, Spalten, Schlüssel, Index, Präfix | S1 |
+| Nr. 9 e) letzter Satz: vorhandene Zeile bleibt; Schreiben in der Transaktion der Mutation (d)) | S4, S8 |
+| Nr. 9 f): Bestand | [slice-632](slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) |
+| Nr. 11 a): mandantengebunden | S1, S7 |
+| `SPEC-441` Nr. 4 b): zusätzlich ablegen; `delete` entfernt alle | S2 bis S4, S7 |
+| `SPEC-441` Nr. 4 d): `removeForms` zählt beide, 0 heißt beide leer | S6 |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: `removeForms` nur am geltenden Stand; Zeilen beim Löschen stehen lassen; frühere Zeilen beim Setzen entfernen | S6, S7, S3; als Vertragsfall mit [slice-631](slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) |
+| DoD Schreiben / Entfernen / Schema | S2 bis S5, S8 / S6, S7 / S1 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Der Produktstand von
+[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`.
+[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
+Fälle übergeben die Formen selbst.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Die Ableitung des Schemas geht mit S1 in einen eigenen Slice davor.
+- `in-progress` → `open` (blockiert): Das Schemaformat drückt den Primärschlüssel aus vier Spalten oder den Index
+  nicht aus.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die Einrichtung eines Schemas mit Bestand ohne
+  [slice-632](slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) ließe frühere Werte ohne Formen; bis
+  dahin gibt es nur Entwicklungsbestände — **Ausgang:** bei der Closure.
+- Eine zusätzliche Zeile je gesetztem Wert und Schlüssel verlangsamt Schreibvorgänge; keine Messung hält das —
+  **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert
+`blf-persistence-postgresql` und `blf-testing`.
+
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` (beide
+Ablagen bei `removeForms`).
+
+Alle berührten Sub-Areas GF.
