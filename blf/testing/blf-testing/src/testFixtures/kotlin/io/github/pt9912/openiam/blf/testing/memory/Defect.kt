@@ -942,4 +942,64 @@ enum class Defect {
 
     /** Mit Schlüssel allein aus `tenant_id` liefert `get` ohne eigenen Satz den eines anderen Mandanten. */
     RECORD_SINGLE_READS_OTHER_TENANT,
+
+    /** `get` liest eine `json`-Spalte ohne Wert als leere Liste. */
+    RECORD_JSON_ABSENT_READS_EMPTY,
+
+    /** `get` liest eine leere Liste einer `json`-Spalte als fehlend. */
+    RECORD_JSON_EMPTY_READS_ABSENT,
+
+    /** `get` liest eine `biginteger`-Spalte ohne Wert als 0. */
+    RECORD_INTEGER_ABSENT_READS_ZERO,
+
+    /** `get` liest 0 einer `biginteger`-Spalte als fehlend. */
+    RECORD_INTEGER_ZERO_READS_ABSENT,
+
+    /** `expected` ohne Wert trifft bei `update` eine leere Liste. */
+    RECORD_UPDATE_ABSENT_MATCHES_EMPTY,
+
+    /** `expected` ohne Wert trifft bei `update` die 0. */
+    RECORD_UPDATE_ABSENT_MATCHES_ZERO,
+
+    /** `expected` ohne Wert trifft bei `update` jeden Wert außer der leeren Liste und 0. */
+    RECORD_UPDATE_ABSENT_MATCHES_VALUE,
+
+    /** `expected` mit leerer Liste trifft bei `update` das Fehlen. */
+    RECORD_UPDATE_EMPTY_MATCHES_ABSENT,
+
+    /** `expected` mit 0 trifft bei `update` das Fehlen. */
+    RECORD_UPDATE_ZERO_MATCHES_ABSENT,
+
+    /** `expected` ohne Wert trifft bei `delete` eine leere Liste. */
+    RECORD_DELETE_ABSENT_MATCHES_EMPTY,
+
+    /** `expected` ohne Wert trifft bei `delete` die 0. */
+    RECORD_DELETE_ABSENT_MATCHES_ZERO,
+
+    /** `expected` ohne Wert trifft bei `delete` jeden Wert außer der leeren Liste und 0. */
+    RECORD_DELETE_ABSENT_MATCHES_VALUE,
+
+    /** `expected` mit leerer Liste trifft bei `delete` das Fehlen. */
+    RECORD_DELETE_EMPTY_MATCHES_ABSENT,
+
+    /** `expected` mit 0 trifft bei `delete` das Fehlen. */
+    RECORD_DELETE_ZERO_MATCHES_ABSENT,
+
+    /** `update` auf eine leere Liste entfernt den Wert. */
+    RECORD_UPDATE_EMPTY_WRITES_ABSENT,
+
+    /** `update` auf 0 entfernt den Wert. */
+    RECORD_UPDATE_ZERO_WRITES_ABSENT,
+
+    /** `update` einer `json`-Spalte auf keinen Wert schreibt eine leere Liste. */
+    RECORD_UPDATE_ABSENT_WRITES_EMPTY,
+
+    /** `update` einer `biginteger`-Spalte auf keinen Wert schreibt 0. */
+    RECORD_UPDATE_ABSENT_WRITES_ZERO,
+
+    /** `update` auf eine Liste mit Eintrag schreibt eine leere Liste. */
+    RECORD_UPDATE_LIST_WRITES_EMPTY,
+
+    /** `update` einer `biginteger`-Spalte ohne `required` auf eine Zahl schreibt 0. */
+    RECORD_UPDATE_NUMBER_WRITES_ZERO,
 }

@@ -279,6 +279,7 @@ CREATE TABLE "blf_process_effective" (
 
 CREATE TABLE "blf_process_instance" (
     "awaited" JSONB,
+    "block_waits" BIGINT,
     "branch_returns" JSONB,
     "causes" TEXT NOT NULL,
     "correlation_id" VARCHAR(128) NOT NULL,
@@ -294,11 +295,14 @@ CREATE TABLE "blf_process_instance" (
     "lease_until" TIMESTAMP WITH TIME ZONE,
     "lease_version" BIGINT NOT NULL,
     "next_run_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "original_state" JSONB,
+    "own_writes" JSONB,
     "package_digest" TEXT NOT NULL,
     "package_id" TEXT NOT NULL,
     "path_changes" BIGINT,
     "results" JSONB NOT NULL,
     "start_key" TEXT,
+    "start_revision" BIGINT,
     "status" TEXT NOT NULL,
     "step_attempts" BIGINT NOT NULL,
     "subject_id" UUID,

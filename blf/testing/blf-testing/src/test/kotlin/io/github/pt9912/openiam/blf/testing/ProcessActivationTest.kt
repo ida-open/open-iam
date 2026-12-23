@@ -203,6 +203,41 @@ internal class ProcessActivationTest {
         assertEquals(broken, world.instances(tenant).single().fields["results"])
     }
 
+    /**
+     * Der Abbruch lässt `original_state`, `own_writes`, `start_revision` und `block_waits` der Instanz stehen, und sein
+     * Audit-Ereignis nennt keines davon.
+     *
+     * @spec SPEC-124
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `Abbruch lässt die Belegfelder der Instanz stehen und nennt sie nicht im Audit`() {
+        val tenant = world.tenant("abbruch-beleg", file("1", listOf("a")))
+        val kernel = world.kernel()
+        start(kernel, tenant, world.clock.now())
+        val beleg = mapOf(
+            "original_state" to RecordValue.Json("[]"), "own_writes" to RecordValue.Json("[]"),
+            "start_revision" to TypedValue.Integer(990077), "block_waits" to TypedValue.Integer(880066),
+        )
+        world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertTrue(world.satz.records.update(
+                tx, tenant, ProcessKernel.TABLE, listOf(RecordValue.Uuid(id(world.instances(tenant).single()))),
+                Record(emptyMap()), Record(beleg),
+            ))
+        }
+        world.activate(tenant, file("2", emptyList(), listOf("a")), firstActor)
+
+        assertEquals(WorkResult(1, false), kernel.runDue(BackgroundWork.PROCESS_ABORT, WorkScope.Tenant(tenant)))
+
+        val row = world.instances(tenant).single()
+        assertEquals("ABORTED", world.field(row, "status"))
+        assertEquals(beleg, row.fields.filterKeys { it in beleg })
+        val audit = world.audited.single { it.action == "PROCESS_INSTANCE_ABORT" }.toString()
+        assertEquals(emptyList<String>(), listOf(
+            "originalState", "ownWrites", "startRevision", "blockWaits", "990077", "880066",
+        ).plus(beleg.keys).filter { it in audit })
+    }
+
     /** @spec SPEC-005 Nr. 4 Fehlende Zuordnung vor neuer Übernahme und nach bereits übernommener Lease. */
     @Test
     fun `ungeklaerte Zuordnung laesst neue Uebernahme unveraendert und verbucht den laufenden Versuch`() {

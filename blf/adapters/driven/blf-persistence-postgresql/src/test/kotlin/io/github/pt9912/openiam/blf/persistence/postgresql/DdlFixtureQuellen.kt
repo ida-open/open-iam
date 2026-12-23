@@ -57,7 +57,8 @@ object DdlFixtureQuellen {
         "account-creation-upgrade-before" to "open-iam-provisioning",
         "identity-revision-upgrade-before" to "open-iam-identity",
         "pseudonym-state-upgrade-before" to "blf-security",
-        "process-start-key-upgrade-before" to "blf-process",
+        "process-original-state-upgrade-before" to "blf-process",
+        "process-start-key-upgrade-before" to "process-original-state-upgrade-before",
         "process-waiting-upgrade-before" to "process-start-key-upgrade-before",
     )
 
@@ -114,16 +115,13 @@ object DdlFixtureQuellen {
      * Moduls; Verzeichnis ist der Name des früheren Moduls ohne `-before`. `auftrag-upgrade` führt die Tabelle [AUFTRAG]
      * aus der Kopie von `registry-text-v2.yaml` in die Ableitung des Adapters über, `auftrag-praezision` dieselbe Kopie
      * ohne die Restspalten in die Kopie. `vermerk-upgrade` ergänzt an der Tabelle [VERMERK] die Spalte der
-     * beitragenden Aufträge.
+     * beitragenden Aufträge. Schemas der Prozessmodule mit den Tabellen der Prozessaktivierung stehen ohne diese
+     * ([ohneProzessaktivierung]).
      */
     val migrationen: Map<String, Migration> = UPGRADE_MODULE.entries.associate { (vorher, modul) ->
         vorher.removeSuffix("-before") to Migration(
-            { PostgresSchema.deriveExtension(modulKopien("upgrade-vorher"), listOf(vorher), emptySet()).toByteArray() },
-            {
-                val ziel = if (modul in UPGRADE_MODULE) "upgrade-vorher" else "referenzschema"
-                val schema = PostgresSchema.deriveExtension(modulKopien(ziel), listOf(modul), emptySet()).toByteArray()
-                if (modul == "blf-process") ohneProzessaktivierung(schema) else schema
-            },
+            { modulschema("upgrade-vorher", vorher) },
+            { modulschema(if (modul in UPGRADE_MODULE) "upgrade-vorher" else "referenzschema", modul) },
         )
     } + mapOf(
         "auftrag-praezision" to Migration({ ohneRestspalten(auftragHistorisch()) }, { auftragHistorisch() }),
@@ -141,6 +139,15 @@ object DdlFixtureQuellen {
     const val VERMERK = "blf_recalculation_block"
 
     private val URHEBER_TABELLEN = setOf("blf_stand_cause", "blf_stand_cause_setup", "blf_installation_stand_cause_upgrade")
+
+    /** Die Prozessmodule, die [PROZESSAKTIVIERUNG_TABELLEN] führen. */
+    private val MIT_PROZESSAKTIVIERUNG = setOf("blf-process", "process-original-state-upgrade-before")
+
+    /** Das neutrale Schema von [modul] aus [verzeichnis] für ein Migrationspaar. */
+    private fun modulschema(verzeichnis: String, modul: String): ByteArray {
+        val schema = PostgresSchema.deriveExtension(modulKopien(verzeichnis), listOf(modul), emptySet()).toByteArray()
+        return if (modul in MIT_PROZESSAKTIVIERUNG) ohneProzessaktivierung(schema) else schema
+    }
 
     private val PROZESSAKTIVIERUNG_TABELLEN = setOf("blf_process_abort", "blf_process_effective")
 

@@ -363,6 +363,10 @@ Die Mehrfachpfad-Fälle prüfen die Zugehörigkeit eines Zahlenwerts zur typisie
 gefüllter und wieder geladener Liste. Die Neuberechnung schreibt ein UTC-Datumsresultat über den regulären Worker
 in ein typisiertes Testobjekt; eine reguläre Policy-Zeitbedingung verwendet dieselbe Monatsarithmetik.
 
+Der Fall zum Lesestand der Kandidaten wertet beide in einer Transaktion aus, während eine zweite Verbindung
+dazwischen Zielobjekt, Kante oder Urhebermenge festschreibt. Beide lesen denselben Stand, der nächste Schritt den
+neuen.
+
 ## Prozessaktivierung mit PostgreSQL
 
 Die reguläre Paketfreigabe und der Objektbefehl erzeugen den gebundenen Prozessstand. Der Durchstich
