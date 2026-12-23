@@ -57,7 +57,7 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
   [slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) als Vorleistung. Hier
   ruft der Schreiber es auf.
 - Keine Formtabelle je Wert: Dieser Slice bildet die Gleichheitsformen und übergibt sie in `equalityForms`; ablegen
-  und entfernen baut [slice-630](../open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), lesen
+  und entfernen baut [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), lesen
   [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md), den Bestand übernimmt
   [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Kein Vergleich in Regeln und keine Validierung am Schreibweg —
@@ -80,7 +80,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Lebensdauer und PostgreSQL:** Jede gespeicherte Version mit einem Token zählt genau eine Referenz; Ersetzen,
       Entfernen, Löschen, Wiederholung mit `commandId` und Rollback hinterlassen in PostgreSQL den geschuldeten Stand
       von Objekt, Historie, Formen, Tresor, Audit und Outbox. `PSEUDO-E2E-011` läuft mit dem produktiven Writer, ohne
-      den Teil mit der Relation. (Zellen L1 bis L7)
+      den Teil mit der Relation. Ein vorher eingerichteter Tresor bekommt die gebundene Lesung mit einem Nachtrag.
+      (Zellen L1 bis L9)
 
 **Herkunft übernommener Pflichten:** die einmalige Wiederholung aus
 [slice-409](../done/wave-011-testabdeckung/slice-409-luecken-der-auditpruefung-und-des-schluesselbestands.md) (O14);
@@ -142,7 +143,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-testing`: `ObjectCommandScenarios.kt`, `ObjectPortKernelFixture.kt`, `ObjectPortKernelContractTest.kt` | update | `OCP-SC-17` bis `OCP-SC-26` laufen heute allein gegen den Speicher-Double; danach auch gegen den Kern |
 | `PostgresRegisteredObjectStoreTest.kt`, `PersistenzVertragsfaelleTest.kt` | update | Formen und Eindeutigkeit am PostgreSQL-Speicher; gemeinsame Dateien mit slice-630 |
 | `RegistryObjectPortDurchstichTest.kt`, `ObjectDeletionCleanupDurchstichTest.kt`, `SourcePseudonymEqualityDurchstichTest.kt`, `PostgresPseudonymVaultDurchstichTest.kt`, neuer Durchstich zu geschützten Werten | update / neu | Zellen mit E2E; der Bestandsvergleich geführter Werte bleibt |
-| `docs/user/pseudonymisierung.md` | update | Schreiben neuer Werte über den Objektport, Verhalten bei Ausfall |
+| `PostgresVaultSetup.kt`, `postgresql-vault.sql`, neue SQL-Ressource für `get_entry_for_update` samt Ausführungsrecht (`blf-persistence-postgresql`) | update / neu | Nachtrag für einen vorher eingerichteten Tresor; Einrichtung und Nachtrag setzen denselben Text der Funktion ein |
+| `PostgresVaultSetupTest.kt`, `PostgresPseudonymVaultIntegrationTest.kt` | update | L8 und L9 |
+| `docs/user/pseudonymisierung.md` | update | Schreiben neuer Werte über den Objektport, Verhalten bei Ausfall; Nachtrag am bestehenden Tresor |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix neu erzeugt, nach dem letzten Merge von `main` in den Zweig; Beschreibung der neuen Fälle; Stempel aus den Läufen |
 
 **Matrix nach Klassen** (U ist `make test`, K `make contract-test` gegen den Kern, I
@@ -184,6 +187,8 @@ Aussagen-Berührung steht hier gar nicht.
 | L5 | Wiederverwendung, während eine zweite Transaktion denselben Eintrag freigibt oder neu siegelt | wartet; Zahl, Siegelung und Suchschlüssel vollständig | E | `find` statt `getForUpdate` |
 | L6 | [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy: Typ mit Text-, Zahlen- und Referenzfeld, gültige Anlage über den Objektport | Snapshot aus den registrierten Typen, Version mit Schema-Version gespeichert und lesbar | E | Anlage ohne Prüfung gegen den Snapshot |
 | L7 | [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative „neuer Schlüssel fehlt einer Instanz“, Teil Anlage | Anlage scheitert ohne Teilzustand; auf den anderen Instanzen dasselbe Pseudonym wie zuvor | E | die Instanz schreibt mit ihrem kürzeren Bestand |
+| L8 | Tresor im Stand vor der gebundenen Lesung (ohne `get_entry_for_update`), mit einem Eintrag: Wiederverwendung des Tokens; danach der Nachtrag; der Nachtrag ein zweites Mal; der Nachtrag an einer neuen Einrichtung; der Nachtrag ohne Tresorschema | vorher `TransactionFailed(UNAVAILABLE)`, Eintrag unverändert; danach bindet die Laufzeitrolle den vollständigen Eintrag, ohne Recht an den Tabellen, und eine Rolle ohne Freigabe erreicht die Funktion nicht; zweiter Lauf und neue Einrichtung ohne Änderung an Einträgen, Funktion und Rechten; Fehler ohne Teilwirkung | I | Ausführungsrecht der Laufzeitrolle fehlt; `PUBLIC` behält es; der zweite Lauf scheitert; der Nachtrag legt die Funktion mit den Rechten des Betreibers an |
+| L9 | Text des Nachtrags: unzulässiger Bezeichner je Rolle, gleiche Rollen; gültige Namen; Text der Funktion in Einrichtung und Nachtrag | `IllegalArgumentException`; beide Rollen eingesetzt, kein Platzhalter bleibt; derselbe Text | U | Prüfung gilt allein für die Einrichtung; der Nachtrag führt eine eigene Fassung der Funktion |
 
 **Satztabelle:**
 
@@ -195,7 +200,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-235` Nr. 4 letzter Absatz: `afterEqualityForms`; ein Schreibweg, der nicht pseudonymisieren kann, weist ab | O11, O12; Writer ohne gebundene Formbildung in O15, Prozessbefehl in O19 |
 | `SPEC-235` Nr. 5: Klartext nur im Speicher des Aufrufs; Ereignisse und Ausgaben ohne Wert und Form | O18 |
 | `SPEC-235` Nr. 7 a) bis c): ersetzen, entfernen, unverändert lassen, neue Schlüssel nur mit Klartext | O2 |
-| `SPEC-235` Nr. 7 e): Formen je Wert | Ausnahme: [slice-630](../open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md); hier übergeben (O1) |
+| `SPEC-235` Nr. 7 e): Formen je Wert | Ausnahme: [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md); hier übergeben (O1) |
 | `SPEC-236` Nr. 1: `pseudonymize` und Formbildung in der `UnitOfWork` des Aufrufers, Gleichheitsformen aus demselben Schlüsselbestand | O1, L3 |
 | `SPEC-236` Nr. 1: `propose`, `record`, `ProposedPseudonym` | Ausnahme: [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) |
 | `SPEC-236` Nr. 2: Zahl der Versionen, Reihenfolge der Attribute | L1, O8 |
@@ -203,6 +208,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-236` Nr. 7 a), b), c) | O8, O15; O14; O4, O5 |
 | `SPEC-236` Nr. 8 vor a): `TransactionFailed` ist kein Ausfall | O16 |
 | `SPEC-236` Nr. 8 j) Satz 5 bis 9: binden nach der Siegelzeile, gebundener Stand, `CONFLICT`, engere Wiederholung, gemeinsamer Commit | O5, O8, O14, L3, L5 |
+| `SPEC-236` Nr. 1: getrennter Datenbankzugang des Tresors, auch nach dem Nachtrag | L8 |
+| `SPEC-256` Nr. 7: Text für den Betreiber, zulässige Bezeichner, verschiedene Rollen; für den Nachtrag ebenso | L9 |
 | `SPEC-237` Nr. 1 und 3: Normalisierung, Form | O6, O1 |
 | `SPEC-237` Nr. 4: Wiederverwendung, Anlage mit allen Suchschlüsseln, eine Wiederholung | O3, O14, L4; Kollision des Tokens am Objektport: Fall in `PseudonymWriteFormsTest` |
 | `SPEC-240` Nr. 1: Freigabe je Version, Reihenfolge, Formen | L2 |
@@ -223,7 +230,7 @@ Aussagen-Berührung steht hier gar nicht.
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Fitness Function: `E2E-031` bis `E2E-034` | `make e2e-embedded`; O13 (anderer Inhalt allein im pseudonymisierten Wert) und L3 ergänzen `E2E-034` und `E2E-032`. `make e2e-distributed` gibt es noch nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Fitness Function: beide Zeilen zum Architekturtest | `make architecture-check`; die Engine importiert `blf-security` nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Fitness Function: Szenarien des Driving Ports der IAM-Module | Ausnahme: Der Slice ändert diesen Port nicht |
-| DoD Objektport / Lebensdauer und PostgreSQL | O1 bis O19 / L1 bis L7 |
+| DoD Objektport / Lebensdauer und PostgreSQL | O1 bis O19 / L1 bis L9 |
 | DoD Positionen des Lastenhefts | L6, L7 |
 
 **Zählung der Wiederholungen** (Entscheidung des Architects vom 2026-12-23, ohne Port-Änderung): Konflikte der
@@ -235,7 +242,16 @@ erste gekennzeichnete Konflikt im letzten erlaubten Durchlauf auf, gibt es keine
 Tokens löst der Objektport im selben Durchlauf mit einem neuen Token; als Konflikt tritt sie erst in
 [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) auf.
 
-**Größe:** etwa 7 Dateien im Hauptcode, 14 in den Tests, 26 Zellen.
+**Nachtrag am bestehenden Tresor** (F-2 aus dem Review zu slice-638): Der Weg folgt der Einrichtung. Der Adapter gibt
+dem Betreiber einen SQL-Text (`PostgresVaultSetup`, neue Funktion neben `sql`), der Betreiber führt ihn bei
+angehaltener Anwendung mit seiner DDL-Rolle aus. Der Text ist eine Transaktion: Er prüft beide Rollen wie die
+Einrichtung, legt
+`get_entry_for_update` als Eigentümerrolle an oder ersetzt sie, entzieht `PUBLIC` das Ausführungsrecht und gibt es
+allein der Laufzeitrolle. Einträge, Tabellen und übrige Funktionen bleiben unberührt. Ein `make`-Target, ein Plan oder
+eine
+Versionsnummer des Tresors entsteht nicht: Es gibt kein Release, und der Aufruf ist wiederholbar.
+
+**Größe:** etwa 9 Dateien im Hauptcode, 16 in den Tests, 28 Zellen.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -366,6 +382,8 @@ der vorgelagerten Stufe zur synchronen Validierung in seinem eigenen Writeransch
 
 **Rückführungen**
 
+- `in-progress` → `next` (zu groß): L8 und L9 (Nachtrag am Tresor) gehen in einen eigenen Slice, der vor dem ersten
+  Release in `done/` liegt.
 - `in-progress` → `next` (zu groß): O9 und O10 (Eindeutigkeit) gehen in einen eigenen Slice vor slice-302.
 - `in-progress` → `open` (blockiert): Ein Fall zur Eindeutigkeit (O9, O10) braucht eine Änderung am Speicher-Port oder
   am Schema; der Architect entscheidet.
@@ -384,6 +402,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein zurückgerollter Schreibvorgang könnte eine Form oder Tresorreferenz hinterlassen. **Ausgang:** bei Closure.
+- Ein vor [slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md)
+  eingerichteter Tresor kennt `blf_vault.get_entry_for_update` nicht. Mit dem ersten Aufrufer in diesem Slice endet dort
+  jede Wiederverwendung eines Tokens mit `UNAVAILABLE`, bis der Betreiber den Nachtrag ausführt; geschrieben wird dabei
+  nichts. L8 und L9 prüfen den Nachtrag, `docs/user/pseudonymisierung.md` beschreibt ihn — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
