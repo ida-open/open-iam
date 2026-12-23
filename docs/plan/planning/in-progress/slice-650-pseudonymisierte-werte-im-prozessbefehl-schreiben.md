@@ -190,7 +190,12 @@ Durchläufe, die neue Wahl und den fehlenden Teilzustand.
 desselben Mandanten dazwischen festschreibt. Die Fälle zu P14 und P17 legen Siegelzeile und Tresoreintrag deshalb in
 einer zweiten Transaktion über die Speicherports an, ausgelöst beim Zugriff des Schritts auf die Schlüsselverwaltung.
 
-**Zusätzlicher Lauf vor dem Review:** `make e2e-embedded` auf `53b779bb5` Exit 0 nach Abschnitt 2.
+**Ausfall des Tresors mit E:** Nach einem SQL-Fehler nimmt die PostgreSQL-Transaktion keine Anweisung mehr an. Ein
+Rückgriff auf O endete dort mit demselben Ergebnis, und die Umdeutung des Codes zählt bis slice-633 denselben Versuch;
+beide roten Mutationen zu P19 hält deshalb allein der Fall mit U. Mit E wird P19 rot, wenn der Durchlauf nicht zählt.
+
+**Zusätzliche Läufe vor dem Review:** `make e2e-embedded` auf `53b779bb5` Exit 0 nach Abschnitt 2 und auf `6218e42f7`
+Exit 0 nach Abschnitt 3.
 
 **Satztabelle:**
 
