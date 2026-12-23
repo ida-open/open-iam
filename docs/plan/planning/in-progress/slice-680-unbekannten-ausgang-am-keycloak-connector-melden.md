@@ -253,9 +253,20 @@ Fälle rot, der Bestand sonst grün:
 | K-9 | „503, Weiterleitung false ==> expected: <OUTCOME_UNKNOWN> but was: <PERMANENT>“ |
 | K-10 | „503 mit 40 s, zuerst: true ==> expected: <PT40S> but was: <null>“; ebenso die Teile mit 503 in K-3 und K-4 |
 
-**Mutationen:** auf Commit `8e6b452e2` in einer Wegwerfkopie, die beiden mit † auf `c167b0722`. Alle sind rot, je mit
-diesen Fällen (Testklasse `KeycloakTargetOutcomeTest` für K, `UnknownOutcomeTest` für W). Die Fälle K standen dabei noch
-in `KeycloakTargetKindsTest`; ihr Text ist seither unverändert, allein die Klasse ist neu:
+Für die Befunde F-1 und F-2 des Reviews trägt Commit `431327e36` die Fälle bei unverändertem Hauptquelltext; dort sind
+fünf Fälle rot, der übrige Connector grün:
+
+| Zelle | Ausgabe |
+|---|---|
+| K-11 Entzug | „503 ==> expected: <OUTCOME_UNKNOWN> but was: <PERMANENT>“ |
+| K-11 Token nach 401 | „expected: <ACCEPTED> but was: <FAILED>“ |
+| K-11 Anlage | „expected: <(ACCEPTED, u-neu, null)> but was: <(FAILED, null, …OPERATION_REJECTED…)>“ |
+| K-11 Lesen | „expected: <(RETRYABLE, PT45S)> but was: <(PERMANENT, null)>“ |
+| T-2 Double, das zuletzt deaktiviert | „TGT-CT-14 (memory): STOP nach OUTCOME_UNKNOWN: FAILED (…), erwartet STOPPED …“ |
+
+**Mutationen:** auf Commit `8e6b452e2` in einer Wegwerfkopie, die mit † auf `c167b0722`, die mit ‡ auf `4837871d1`. Alle
+sind rot, je mit diesen Fällen (Testklasse `KeycloakTargetOutcomeTest` für K, `UnknownOutcomeTest` für W). Die Fälle K
+standen auf `8e6b452e2` noch in `KeycloakTargetKindsTest`; ihr Text ist seither unverändert, allein die Klasse ist neu:
 
 | Mutation | Rote Fälle, neben weiteren |
 |---|---|
@@ -270,14 +281,18 @@ in `KeycloakTargetKindsTest`; ihr Text ist seither unverändert, allein die Klas
 | K-8: dauerhafter Lesefehler geht vor | „scheitert das Lesen nach einem unbekannten Ausgang …“, „… nach einem vorübergehenden Fehler …“ |
 | K-9: jeder der beiden Gründe geht vor; allein der unbekannte Ausgang geht vor | „fehlt danach die Anmeldung oder die gesicherte Verbindung …“ |
 | K-10: 5xx ohne `Retry-After`, eigener Lauf allein beim Lesen †; `Retry-After` des 429 | „das Retry-After des Ergebnisses ist das des unbekannten Ausgangs …“ |
+| K-11: Größe vor Status, am Aufruf und am Token ‡ | „die Klasse eines Entzugs folgt dem Status …“, „ein 401 mit zu langem Text …“, „die Anlage liefert die Kennung …“; „beim Lesen gilt die Grenze …“ |
+| K-11: Text eines schreibenden Aufrufs, der Anlage wird gelesen ‡ | „die Klasse eines Entzugs folgt dem Status …“; „die Anlage liefert die Kennung …“ |
+| K-11: Grenze entfällt beim Lesen ‡ | „beim Lesen gilt die Grenze …“ |
 | W-1, W-2: Double meldet den vorübergehenden Fehler | „gehen zwei Entzüge vorübergehend und unbekannt aus …“, „wirkt ein Entzug … erst nach der neuen Sollversion …“ |
 | W-3, W-4: `STOPPED` führt immer nach `RETRYABLE` | „STOPPED nach einem Entzug …“, „eine neue Sollversion zwischen zwei Entzügen …“ |
 | W-5: jedes `STOPPED` nach `RECONCILING`; Grund der Ausnehmung geht vor | „STOPPED vor dem ersten schreibenden Aufruf …“; „eine Ausnehmung nach einem Entzug …“ |
 | T-1, T-2: Defekte des Doubles | `TGT-CT-14` je Defekt rot, gehalten von `TargetCatalog.kt` in `make test` |
-| T-1, T-2 am echten Ziel †: Mutationen aus K-1 und K-6 | `TGT-CT-14` in `make integration-test-open-iam-connector-keycloak` |
+| T-2: Fehler auf dem Deaktivieren ‡ | „ein Double, das nach den Entzuegen deaktiviert, besteht alle Faelle“; die Zählung der Wiederholung färbt auch das gewöhnliche Double, allein der Fall ist auf `431327e36` rot |
+| T-1, T-2 am echten Ziel: Mutationen aus K-1 † und K-6 ‡ | `TGT-CT-14` in `make integration-test-open-iam-connector-keycloak` |
 
 **Läufe:** `make test`, `make contract-test`, `make integration-test` und `make spec-abdeckung` mit Exit 0 auf
-`1f0eb672e`; `make gates` mit Exit 0 auf `31c764749` (Umzugsbilanz: kein Fall bilanzpflichtig).
+`4837871d1`; `make gates` mit Exit 0 auf `0f24250ae` (Umzugsbilanz: kein Fall bilanzpflichtig).
 
 **E2E:** `git diff --name-only 8a734a333` nennt keine Datei unter `referenzanwendung/`, `referenzanwendung-typen/`,
 `tools/repo/` oder im Rahmen; kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
