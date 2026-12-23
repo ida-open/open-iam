@@ -6,6 +6,8 @@ import java.io.DataOutputStream
 import java.lang.reflect.Proxy
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.net.Socket
+import java.net.SocketException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
@@ -14,7 +16,6 @@ import java.sql.DriverManager
 import java.sql.DriverPropertyInfo
 import java.sql.SQLException
 import java.util.Properties
-import java.util.concurrent.TimeUnit
 import java.util.logging.Handler
 import java.util.logging.Level
 import java.util.logging.LogRecord
@@ -85,14 +86,13 @@ class ToolConnectionTest {
     @Test
     fun `Eine abgewiesene Anmeldung meldet die Variable und den SQLSTATE ohne den Text des Servers`() {
         ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
-            val answer = thread(isDaemon = true) { rejectLogin(server) }
+            thread(isDaemon = true) { rejectLogins(server) }
 
             val failure = assertThrows<SQLException> {
                 ToolConnection.open(VARIABLE, "jdbc:postgresql://127.0.0.1:${server.localPort}/db" +
                     "?user=betrieb&password=$PASSWORD&sslmode=disable&gssEncMode=disable")
             }
 
-            answer.join(TimeUnit.SECONDS.toMillis(10))
             assertEquals("28P01", failure.sqlState)
             assertEquals("Keine Verbindung mit der Adresse aus $VARIABLE (SQLSTATE 28P01)", failure.message)
             assertFalse(failure.stackTraceToString().contains(PASSWORD))
@@ -181,8 +181,17 @@ class ToolConnectionTest {
         return process.waitFor() to output
     }
 
-    /** Liest die Startnachricht des Clients und antwortet mit einer `ErrorResponse` (SQLSTATE 28P01). */
-    private fun rejectLogin(server: ServerSocket) = server.accept().use { socket ->
+    /** Weist jede Verbindung ab, bis der Aufrufer [server] schließt. */
+    private fun rejectLogins(server: ServerSocket) {
+        try {
+            while (true) server.accept().use(::rejectLogin)
+        } catch (closed: SocketException) {
+            if (!server.isClosed) throw closed
+        }
+    }
+
+    /** Liest die erste Nachricht des Clients und antwortet mit einer `ErrorResponse` (SQLSTATE 28P01). */
+    private fun rejectLogin(socket: Socket) {
         val input = DataInputStream(socket.getInputStream())
         input.readNBytes(input.readInt() - Int.SIZE_BYTES)
         val fields = ByteArrayOutputStream()
