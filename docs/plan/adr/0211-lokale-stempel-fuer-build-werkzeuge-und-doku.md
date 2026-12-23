@@ -11,8 +11,8 @@
 
 **Bezug:** keine Anforderung des Lastenhefts; die Laufzeit der Gates ist ein Werkzeug der Entwicklung.
 
-**Schärft:** [`SPEC-513`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6 Nr. 1 und neu
-Nr. 11, [`SPEC-487`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 4
+**Schärft:** [`SPEC-513`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6 Nr. 1, 3 und
+10 und neu Nr. 11, [`SPEC-487`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 4
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -53,9 +53,11 @@ Wir wählen **rechnerlokale Stempel für genau zwei Prüfungen**.
 2. **Lokal, nie eingecheckt.** Der Stempel liegt unter `.harness/state/` und gilt für einen Arbeitsbaum. Die Prüfung der
    Build-Werkzeuge ist eine Aussage über diesen Rechner; auf einem anderen wäre sie falsch. Ein eingecheckter Stempel
    der Dokuprüfung änderte sich mit fast jedem Commit und mit jedem Merge.
-3. **Merkmal der Build-Werkzeuge:** Inhalt der Dateien, aus denen die Prüfung ihr Soll liest und die sie ausführt, dazu
-   je Werkzeugverzeichnis und für die Gradle-Distribution der aufgelöste Pfad und je Datei Name, Art, Rechte, Größe und
-   Änderungszeit. Ein ausgetauschtes, neues oder fehlendes Werkzeug lässt die Prüfung fahren.
+3. **Merkmal der Build-Werkzeuge:** Modus und Inhalt der Repo-Dateien, die die Prüfung liest oder ausführt; die
+   geschlossene Liste führt die Spezifikation. Dazu je Werkzeugverzeichnis und für die Gradle-Distribution der
+   aufgelöste Pfad und je Datei Name, Art, Rechte, Größe, Änderungszeit und Zeit der Statusänderung, und was
+   `tools/repo/gradle.sh` in `.cache-gradle/` abweist. Ein ausgetauschtes, neues oder fehlendes Werkzeug lässt die
+   Prüfung fahren.
 4. **Merkmal der Dokumente:** Pfad, Modus und Inhalt jeder versionierten und jeder neuen, nicht ignorierten Datei des
    Arbeitsbaums, dazu die Prüfsumme des Programms d-check. Von Dateien unter `stempel/` zählen allein Pfad und Modus:
    Dokumente verlinken sie, lesen sie aber nicht, und jeder Gate-Lauf schreibt sie neu. Bewusst zählt der ganze Baum
@@ -91,11 +93,15 @@ nach Vorgabe des Operators kein Lauf finden; das gilt auch hier.
 - Positiv: Wer vor dem Commit `make docs-check-host` fährt und danach pusht, fährt die Prüfung nicht noch einmal: Ein
   Commit ändert den Inhalt nicht.
 - Grenze: Jede Änderung an einer Datei außerhalb von `stempel/`, auch an Code, lässt die Dokuprüfung fahren.
-- Negativ, akzeptiert: Unbemerkt bleibt ein Werkzeug, dessen Inhalt bei gleichem Namen, gleicher Größe und gleicher
-  Änderungszeit wechselt, und eine Änderung an Systembibliotheken, die ein Werkzeug nicht mehr starten lässt. Der
-  nächste Lauf, der das Werkzeug braucht, scheitert dann selbst.
+- Negativ, akzeptiert: Unbemerkt bleibt ein Werkzeug, dessen Inhalt bei gleichem Namen, gleicher Größe und gleichen
+  Zeiten wechselt, und eine Änderung an Systembibliotheken, die ein Werkzeug nicht mehr starten lässt. Der nächste Lauf,
+  der das Werkzeug braucht, scheitert dann selbst.
 - Negativ, akzeptiert: Unbemerkt bleibt, wenn allein eine von git ignorierte Datei wechselt, die ein Dokument verlinkt
   oder die d-check liest. Sie erreicht `main` nie; ein frischer Klon fährt die Prüfung ohne Stempel.
+- Negativ: Die Probe der neuen Skripte dauert erwartet 3 bis 5 s. Gerechnet ist das aus rund 90 gestellten Aufrufen, die
+  ohne Aufbau der Fälle 2,0 bis 2,3 s brauchten; am Gebauten gemessen ist es nicht. In jedem `make gates` zehrte sie
+  einen großen Teil der Ersparnis auf. Sie ist deshalb ein Fixture-Satz mit eingechecktem Stempel,
+  `fixtures-lokaler-stempel-probe`, und fährt nur nach einer Änderung an ihren Eingängen.
 - Folgepflicht (Annahme): Text aus [Entwurf der Spezifikation](#entwurf-der-spezifikation) mit Zeile in der Historie;
   Vermerk der Teilablösung bei ADR-0070 im Index.
 - Folgepflicht (Bau): siehe [Ort im Repository](#ort-im-repository).
@@ -107,29 +113,32 @@ nach Vorgabe des Operators kein Lauf finden; das gilt auch hier.
 | `tools/repo/lokaler-stempel.sh` (neu) | Merkmal bilden, vergleichen, schreiben; sonst nichts |
 | `tools/repo/d-check-gestempelt.sh` (neu) | ruft das abgelegte d-check mit seinen Argumenten; ohne Argument über den Stempel |
 | `tools/repo/build-tools-verify.sh` | fragt am Anfang den Stempel, schreibt ihn nach Exit 0 |
-| `tools/repo/lokaler-stempel-probe.sh` (neu) | die Fälle der Fitness Function |
-| `repo.mk` | `docs-check-host: private DCHECK_CARRIER := tools/repo/d-check-gestempelt.sh`; Target `lokaler-stempel-probe` in `GATE_CHECKS` |
-| `harness/README.md` §Sensors, `harness/sensors/environment-check.md`, `harness/sensors/docs-check.md` | Übernahme, Grenze, Zeile der Probe |
+| `tools/repo/lokaler-stempel-probe.sh` (neu) | die Fälle der Fitness Function, Laufskript des Fixture-Satzes |
+| `tools/repo/stempel.sh`, `tools/repo/stempel-probe.sh` | Eintrag des Satzes `fixtures-lokaler-stempel-probe` mit seinen Eingängen |
+| `repo.mk` | `docs-check-host: private DCHECK_CARRIER := tools/repo/d-check-gestempelt.sh`; `make stempel-probe` ruft den dritten Satz |
+| `harness/README.md` §Sensors, `harness/sensors/environment-check.md`, `harness/sensors/docs-check.md` | Übernahme, Grenze; Zeile `make stempel-probe` nennt den dritten Stempel |
 
 `private` begrenzt den Wert auf das Rezept von `docs-check-host`; die Prüfungen davor behalten das echte Programm. Das
 ist an einem kleinen Makefile mit der installierten Version von GNU Make erprobt. `harness/mk/doc-gate.mk` gehört dem
 Werkzeug `ai-harness-init` und bleibt unverändert.
 
-**Bündelung.** Die Skripte sind kein Eingang der Test-Einheiten. `repo.mk` ist einer: Jede `*.mk` der Wurzel gehört zum
-Rahmen nach SPEC-513 Anm. 6 Nr. 3. Die Zeilen dort machen deshalb alle Stempel einmal ungültig und lösen die E2E aus.
-Der Bau gehört in dieselbe Übernahme auf `main` wie der von [ADR-0210](0210-keine-stichprobe-ueber-gueltige-stempel.md);
-dann fällt dieser Preis einmal an.
+**Bündelung.** `repo.mk` und `tools/repo/stempel.sh` gehören zum Rahmen nach SPEC-513 Anm. 6 Nr. 3. Der Bau macht
+deshalb alle Stempel einmal ungültig und löst die E2E aus. Ist er fertig, bevor der Bau von
+[ADR-0210](0210-keine-stichprobe-ueber-gueltige-stempel.md) abschließt, gehen beide in dieselbe Übernahme auf `main`;
+dann fällt dieser Preis einmal an. Sonst geht der Bau von [ADR-0210](0210-keine-stichprobe-ueber-gueltige-stempel.md)
+allein und wartet nicht.
 
 ## Fitness Function
 
-Alle Fälle laufen in `make lokaler-stempel-probe` und damit in `make gates`, in einem gestellten Repository mit
-gestellten Werkzeugen, ohne Netz und Docker. Ein Zähler im gestellten Programm belegt, ob es lief.
+Alle Fälle laufen im Satz `fixtures-lokaler-stempel-probe` von `make stempel-probe` und damit in `make gates`, außer L12
+in einem gestellten Repository mit gestellten Werkzeugen, ohne Netz und Docker. Ein Zähler im gestellten Programm
+belegt, ob es lief.
 
 | Nr. | Fall | Erwartet | Rote Mutation |
 |---|---|---|---|
 | L1 | Beide Prüfungen zweimal ohne Änderung | Der zweite Lauf startet das Programm nicht, Exit 0, Ausgabe nennt die Übernahme | der Vergleich trifft nie zu |
-| L2 | Werkzeug: Datei mit anderer Größe; mit gleicher Größe und anderer Zeit; Verweis zeigt auf ein anderes Verzeichnis; Datei fehlt | Die Prüfung fährt, je Fall | Größe, Zeit, aufgelöster Pfad oder Name entfällt aus dem Merkmal |
-| L3 | Pin-Datei, Wrapper-Konfiguration oder Prüfskript geändert | Die Prüfung fährt, je Fall | die Datei entfällt aus dem Merkmal |
+| L2 | Werkzeug: Datei mit anderer Größe; mit gleicher Größe und anderer Änderungszeit; mit gleicher Größe und zurückgesetzter Änderungszeit; Verweis zeigt auf ein anderes Verzeichnis; Datei fehlt; Programm ohne Ausführbit; Datei durch einen Verweis ersetzt | Die Prüfung fährt, je Fall | Größe, Änderungszeit, Zeit der Statusänderung, aufgelöster Pfad, Name, Rechte oder Art entfällt aus dem Merkmal |
+| L3 | Je Repo-Datei der Liste ein geänderter Inhalt; `gradlew` ohne Ausführbit; in `.cache-gradle/` je ein Init-Skript und eine `gradle.properties`; `.cache-gradle` ist ein Verweis | Die Prüfung fährt, je Fall | je Eintrag: er entfällt aus dem Merkmal |
 | L4 | Dokumente: Markdown geändert; `.d-check.yml` geändert; verlinkte Datei gelöscht; neue, noch nicht versionierte Datei; Datei umbenannt; Modus geändert | Die Prüfung fährt, je Fall | Merkmal allein aus HEAD; allein aus `*.md`; ohne Pfad; ohne Modus |
 | L5 | Allein der Inhalt einer Datei unter `stempel/` geändert, danach dieselbe Datei gelöscht | Erst übernommen, dann gefahren | `stempel/` zählt mit Inhalt; `stempel/` entfällt ganz |
 | L6 | Geänderte Datei wird committet, Inhalt gleich | übernommen | der Hash von HEAD geht in das Merkmal ein |
@@ -138,8 +147,11 @@ gestellten Werkzeugen, ohne Netz und Docker. Ein Zähler im gestellten Programm 
 | L9 | Eine Datei ändert sich, während die Prüfung läuft | Exit der Prüfung, kein Stempel | das Merkmal nach dem Lauf entfällt |
 | L10 | Das Merkmal lässt sich nicht bilden | Die Prüfung fährt, ihr Exit gilt, kein Stempel | ein leeres Merkmal gilt als gleich |
 | L11 | Stempel leer, abgeschnitten oder von der anderen Prüfung | Die Prüfung fährt | jeder vorhandene Stempel gilt |
-| L12 | `make -n docs-check-host` und `make -n d-check-verify` im echten Baum | Das erste nennt den gestempelten Aufruf, das zweite das abgelegte Programm | `private` entfällt; die Zeile in `repo.mk` entfällt |
+| L12 | `make -n docs-check-host` im echten Baum | Die Ausgabe nennt für die Dokuprüfung den gestempelten Aufruf und für `d-check-verify`, das davor läuft, das abgelegte Programm | `private` entfällt; die Zeile in `repo.mk` entfällt |
 | L13 | d-check mit einem Argument über den gestempelten Aufruf | Das Programm läuft mit dem Argument, kein Stempel | Argumente werden verworfen |
+
+Die Mutationen zu Größe, Änderungszeit, Rechten und Art streichen zugleich die Zeit der Statusänderung: Diese wechselt
+bei jeder solchen Änderung mit und hielte den Fall sonst allein.
 
 ## Entwurf der Spezifikation
 
@@ -147,35 +159,56 @@ gestellten Werkzeugen, ohne Netz und Docker. Ein Zähler im gestellten Programm 
 
 > Nie so gestempelt sind die Prüfungen von Umgebung und Versionen und die Dokuprüfung (für zwei davon gilt Satz 11),
 
+**SPEC-513 Anm. 6 Nr. 1** — „`make stempel-probe` hat zwei, je Skript einen mit dessen Namen“ wird „`make stempel-probe`
+hat drei, …“. Nach dem Eintrag zu `fixtures-integration-probe` neu:
+
+> , und `fixtures-lokaler-stempel-probe`, die gestellten Läufe der lokalen Stempel (Satz 11) durch
+> `tools/repo/lokaler-stempel-probe.sh`
+
+**SPEC-513 Anm. 6 Nr. 3** — am Ende neu:
+
+> Bei `fixtures-lokaler-stempel-probe`: das Laufskript `tools/repo/lokaler-stempel-probe.sh`, die Prüfer
+> `tools/repo/lokaler-stempel.sh`, `tools/repo/d-check-gestempelt.sh` und `tools/repo/build-tools-verify.sh`, für die
+> Bindung des Targets `Makefile`, jede `*.mk` der Wurzel und `harness/mk/*.mk`, und `tools/repo/stempel.sh`.
+
+**SPEC-513 Anm. 6 Nr. 10** — „vor seinen beiden Sätzen“ wird „vor seinen Sätzen“.
+
 **SPEC-513 Anm. 6 Nr. 11** — neu, nach Nr. 10:
 
 > 11. **Lokaler Stempel:** `make build-tools-verify` und `make docs-check-host` übernehmen ihr letztes grünes Ergebnis,
 >     solange ihr Merkmal gleich ist; weitere Prüfungen mit lokalem Stempel gibt es nicht. Der Stempel liegt unter
 >     `.harness/state/`, wird nie versioniert und gilt allein für diesen Arbeitsbaum. Er ist keine Einheit nach Satz 1:
->     Die Sätze 2 bis 10 gelten für ihn nicht. **Merkmal der Build-Werkzeuge:** der Inhalt jeder Datei des Repositorys,
->     die die Prüfung liest oder ausführt, und je Verzeichnis eines Werkzeugs aus `tools/repo/tool-pins.txt` und für die
->     Gradle-Distribution der aufgelöste Pfad und je Datei darin Name, Art, Rechte, Größe und Änderungszeit. **Merkmal
->     der Dokumente:** Pfad, Modus und Inhalt jeder versionierten und jeder neuen, nicht ignorierten Datei des
->     Arbeitsbaums, bei Dateien unter `stempel/` allein Pfad und Modus, und die Prüfsumme des Programms d-check.
->     **Ablauf:** Bei gleichem Merkmal endet die Prüfung mit Exit 0 und nennt die Übernahme. Sonst entfernt sie den
->     Stempel und fährt. Sie schreibt ihn allein nach Exit 0 und nur, wenn das Merkmal nach dem Lauf dem davor gleicht.
->     Lässt sich das Merkmal nicht bilden oder ist der Stempel nicht lesbar, fährt sie; ihr Exit gilt unverändert.
->     `make docs-check` übernimmt nie. **Grenze:** Unbemerkt bleiben ein Werkzeug mit anderem Inhalt bei gleichem Namen,
->     gleicher Größe und gleicher Änderungszeit, eine Änderung außerhalb der Werkzeugverzeichnisse, etwa an einer
->     Systembibliothek, und eine von git ignorierte Datei, die ein Dokument verlinkt oder d-check liest.
+>     Die Sätze 2 bis 10 gelten für ihn nicht. Ein übernommenes Ergebnis ist `PASS` nach SPEC-121 Nr. 2 mit Herkunft,
+>     kein `SKIPPED`: Beleg ist der beobachtete Lauf mit gleichem Merkmal. **Merkmal der Build-Werkzeuge:** Modus und
+>     Inhalt von `tools/repo/build-tools-verify.sh`, dem Skript des Stempels, `tools/repo/tool-pins.txt`,
+>     `tools/repo/gradle.sh`, `gradlew`, jeder Datei unter `gradle/wrapper/`, `gradle/jvm-targets.properties`,
+>     `gradle.properties` der Wurzel und jeder Datei unter `.mvn/`, falls es sie gibt; je Verzeichnis eines Werkzeugs
+>     aus `tools/repo/tool-pins.txt` und für die Gradle-Distribution der aufgelöste Pfad und je Datei darin Name, Art,
+>     Rechte, Größe, Änderungszeit und Zeit der Statusänderung; dazu, ob `.cache-gradle` ein Verweis ist, und die Namen
+>     von Init-Skripten und `gradle.properties` darin, die `tools/repo/gradle.sh` abweist. Liest die Prüfung eine
+>     weitere Datei, kommt sie mit derselben Änderung in diese Liste. **Merkmal der Dokumente:** Pfad, Modus und Inhalt
+>     jeder versionierten und jeder neuen, nicht ignorierten Datei des Arbeitsbaums, bei Dateien unter `stempel/` allein
+>     Pfad und Modus, und die Prüfsumme des Programms d-check. **Ablauf:** Bei gleichem Merkmal endet die Prüfung mit
+>     Exit 0 und nennt die Übernahme. Sonst entfernt sie den Stempel und fährt. Sie schreibt ihn allein nach Exit 0 und
+>     nur, wenn das Merkmal nach dem Lauf dem davor gleicht. Lässt sich das Merkmal nicht bilden oder ist der Stempel
+>     nicht lesbar, fährt sie; ihr Exit gilt unverändert. `make docs-check` übernimmt nie. **Grenze:** Unbemerkt bleiben
+>     ein Werkzeug mit anderem Inhalt bei gleichem Namen, gleicher Größe und gleichen Zeiten, eine Änderung außerhalb
+>     der Werkzeugverzeichnisse, etwa an einer Systembibliothek, und eine von git ignorierte Datei, die ein Dokument
+>     verlinkt oder d-check liest.
 
 **SPEC-487 Anm. 4** — nach „`make build-tools-verify` holt nichts aus dem Netz.“ neu:
 
 > Bei unverändertem Merkmal übernimmt es sein letztes grünes Ergebnis (Anm. 6 Satz 11).
 
 **Gelesen und unverändert:** SPEC-023, SPEC-286, SPEC-294 und SPEC-504 sagen, was die Dokuprüfung prüft, nicht, wann sie
-fährt. SPEC-054 verlangt sie beim Push „grün“; ein übernommenes Ergebnis ist grün. SPEC-542 Anm. 10 Nr. 7 nennt keine
-der neuen Dateien außer `repo.mk` über den Rahmen.
+fährt. SPEC-054 verlangt sie beim Push „grün“; ein übernommenes Ergebnis ist grün. SPEC-542 Anm. 10 Nr. 7 trifft
+`repo.mk` und `tools/repo/stempel.sh` über den Rahmen.
 
 **Historie, mit der Annahme:**
 
 > | 2026-12-23 | Lokaler Stempel für `make build-tools-verify` und `make docs-check-host`: Bei unverändertem Merkmal
-> übernehmen sie ihr letztes grünes Ergebnis (SPEC-513 Anm. 6 Nr. 1 und Nr. 11, SPEC-487 Anm. 4) |
+> übernehmen sie ihr letztes grünes Ergebnis; Fixture-Satz
+> `fixtures-lokaler-stempel-probe` neu (SPEC-513 Anm. 6 Nr. 1, 3, 10 und 11, SPEC-487 Anm. 4) |
 
 ## Re-Evaluierungs-Trigger
 
@@ -190,7 +223,7 @@ Erneut prüfen, wenn
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-23 | Proposed | Entscheidung des Operators: Stempel für Werkzeuge und Dokumente; Wortlaut noch ohne Review |
+| 2026-12-23 | Proposed | Entscheidung des Operators: Stempel für Werkzeuge und Dokumente; Befunde des Reviews eingearbeitet |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
