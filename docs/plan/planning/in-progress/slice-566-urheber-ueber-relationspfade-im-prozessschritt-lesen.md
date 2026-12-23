@@ -269,8 +269,8 @@ Einheitsfälle für Dc und Dd lässt `SPEC-402` Nr. 7 l) zu. Zwei Wege bestehen 
 zu einer ausgetretenen oder gelöschten Identität und das Ende ohne Bestätigung durch die archivierte Löschung. Ihre
 Fälle prüfen die Kantenmenge in `MutationParticipantTest` und `ArchivedIdentityDeletionTest`. Austritt und Bestätigen
 haben allein ihren Port; ihre Fälle entstehen mit slice-510, bei der Verantwortung mit slice-462. Der Einheitsfall
-belegt die drei Änderungsarten des
-Schreibers `DormantRelationWriter`, über den nach `SPEC-402` Nr. 7 g) jeder dieser Wege schreibt.
+belegt die drei Änderungsarten des Schreibers `DormantRelationWriter`, über den nach `SPEC-402` Nr. 7 g) jeder dieser
+Wege schreibt.
 
 **Lagen von D8** (W-2), je mit U abgewiesen und mit X wirksam; `c` ist `bereich`, `x` ist `marke`, `flag` ist
 `anstoss`: Der Zweig bleibt nicht gewählt; V wählt ihn danach (Ablauf A-3); X setzt `x` vor der Wahl auf den alten Wert
