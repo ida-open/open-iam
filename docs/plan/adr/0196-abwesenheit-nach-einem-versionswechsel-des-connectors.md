@@ -1,6 +1,6 @@
 # ADR-0196: Nach einem Versionswechsel des Connectors zählt ein Fehlen erst nach einem Vorfinden
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -199,6 +199,8 @@ auch bei später neu angelegten Ressourcen erst dann von sich aus entfernen, wen
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
+
 **SPEC-675 Nr. 3 c),** nach „Der Betreiber beendet alte Instanzen vor dem Versionswechsel.“ (Teil A):
 
 > Nach einem Restore bindet er keine ältere Version eines Connectors ein, als zuvor lief.
@@ -293,3 +295,4 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 
 - 2026-12-23: Vorgelegt als `Proposed`, Anlass sind zwei Fragen von Open NET. Befunde des Reviews gemeinsam mit dem
   Entwurf der Spezifikation eingearbeitet.
+- 2026-12-23: `Accepted` durch den Operator.
