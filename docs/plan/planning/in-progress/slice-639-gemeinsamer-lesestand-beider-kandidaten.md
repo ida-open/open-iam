@@ -92,9 +92,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt`, `RelationExpressionReads.kt` | update | Lesungen je Transaktion merken; `RecalculationPreparation.kt` und `RuleGraphCalculationPreview.kt` lesen weiter neu |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt` | update, soweit nötig | KDoc zum Lesestand; beide Kandidaten und die Nachprüfung früherer Schreibungen laufen schon in einer Transaktion |
-| `ProcessCandidateObservationBindingTest.kt`, `ProcessStepReadCausesTest.kt` (`blf-testing`), `ProcessStandwahlTest.kt` | update | Zellen der Stufe Unit |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/CandidateReads.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Speicherleser, die jede Lesung einer Transaktion einmal ausführen, und ihre Bindung an das Objekt der Transaktion |
+| `ProcessStepEvaluation.kt` (ebenda) | update | Kandidaten lesen über den Lesestand, das gespeicherte Objekt über die Speicher; `RelationExpressionReads.kt`, `RecalculationPreparation.kt` und `RuleGraphCalculationPreview.kt` bleiben unverändert |
+| `CandidateReadsTest.kt` (`blf-engine`), `CandidateReadStandTest.kt` (`blf-testing`) <!-- d-check:ignore (geplante Dateien) --> | neu | Zellen der Stufe Unit an der Bindung bzw. an der Auswertung |
+| `ProcessStandwahlTest.kt`, `StandwahlFixture.kt` (`blf-process`) | update | beide Kandidaten und die Nachprüfung früherer Schreibungen erhalten dasselbe Objekt der Transaktion |
 | `ObjektUndRelationsspeicherIntegrationTest.kt` (`blf-persistence-postgresql`) | update | Zelle L4a; die Build-Datei bleibt |
 | neue Klasse unter `referenzanwendung/src/durchstich/` nach dem Muster von `MultiRelationPathDurchstichTest.kt` | neu | Zelle L4 |
 | `tools/repo/process-proof/` (`soll.tsv`, `soll-jdk21.tsv`, `soll-jdk25.tsv`) | update, soweit der Lauf ein Delta zeigt | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
@@ -102,10 +103,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Bindung des Lesestands:** Jeder Versuch eines Schritts mit Standwahl läuft in einer eigenen Transaktion
 (`ProcessKernel.retrying`). Der Lesestand hängt deshalb am Objekt der Transaktion, nach Identität, und liegt in
-`ProcessStepEvaluation`; die Verträge in `blf-api` bleiben. Er gilt allein für die Auswertung eines Kandidaten; die
-Auswertung über das gespeicherte Objekt liest wie bisher, auch bei der Übernahme von Instanzen
-(`ProcessClaimPlanner`). Er endet mit der Transaktion und hält sie nicht fest. Braucht der Bau doch eine Änderung am
-Port, ist das eine Planänderung vor dem Code.
+`ProcessStepEvaluation` (Klasse `CandidateReads`); die Verträge in `blf-api` bleiben. Er gilt allein für die
+Auswertung eines Kandidaten; die Auswertung über das gespeicherte Objekt liest wie bisher, auch bei der Übernahme von
+Instanzen (`ProcessClaimPlanner`). Er endet mit der Transaktion und hält sie nicht fest.
+Braucht der Bau doch eine Änderung am Port, ist das eine Planänderung vor dem Code.
 
 **Teststufe von L4:** Die Fitness Function von
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) nennt
@@ -115,9 +116,14 @@ Nr. 2 nicht in die Integration eines Adapters. `make integration-test` belegt de
 Eine zweite Lesung sieht die fremde Änderung. Dass die Auswertung sie nicht verwendet, belegen L1 bis L3 in `make test`
 und L4 mit Engine und PostgreSQL in `make e2e-embedded`. Zusammen decken sie die Zeile; die ADR bleibt unverändert.
 
-**Größe:** etwa 7 Kotlin-Dateien. **Gemeinsame Dateien mit laufenden Slices:** `RelationExpressionReads.kt` und
-`tools/repo/process-proof/` mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md);
-das Paket- und Prüfstück dort berührt die Datei nicht, der Anschluss an Leser und Auswertung beginnt nach diesem Slice.
+**Schlüssel und Fehler:** Gemerkt wird je Mandant das Zielobjekt nach Typ und Kennung, auch seine Abwesenheit, die
+Kantenseite nach Relationsart, Quelle und Seitenanfang und die Urhebermenge je Stand. Eine Lesung, die mit einem Fehler
+endet, wird nicht gemerkt. Gemerkt wird unterhalb der Pfadauflösung: Aufwand und Prüfungen eines Pfads laufen je
+Auswertung vollständig. Die Reihenfolge nach `SPEC-402` Nr. 7 d) bleibt: Die Menge eines Stands wird erst gelesen, wenn
+eine Auswertung ihre Werte gelesen hat, und jede spätere verwendet diese Werte.
+
+**Größe:** etwa 7 Kotlin-Dateien. **Gemeinsame Dateien mit laufenden Slices:** `tools/repo/process-proof/` mit
+[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
 Mit [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) gibt es keine gemeinsame
 Kotlin-Datei; Matrix, Sensor-Beschreibungen und Stempel entstehen nach dem letzten Merge von `main` neu.
@@ -138,12 +144,13 @@ gleichen beim Merge ab.
 | L3 | Urhebermenge des Zielobjekts oder der Kantenmenge wächst dazwischen | gleiche Urheber auf beiden | Unit | wie L1, nur Urheber |
 | L4 | L1 bis L3 mit Engine und PostgreSQL; eine zweite Verbindung schreibt dazwischen fest | wie dort | E2E (`make e2e-embedded`) | Zielobjekt, Kanten bzw. Urheber werden neu gelesen, je einzeln rot |
 | L4a | Zielobjekt, Kante und Urhebermenge zweimal in einer Transaktion gelesen; eine zweite schreibt dazwischen fest | die zweite Lesung am Speicher liefert den neuen Stand | Integration | die Transaktion liest aus einem festen Schnappschuss (`REPEATABLE READ`) |
-| L5 | nächster Schritt; Wiederholung nach Rollback; anderer Mandant; zwei zugleich offene Transaktionen | jede liest neu, keine sieht den Stand der anderen | Unit | Lesestand überlebt die Transaktion; er hängt an einem gleichen statt am selben Transaktionsobjekt |
-| L6 | O und N lesen verschiedene Pfade | jeder Pfad wird gelesen, keiner fehlt | Unit | zweite Auswertung liest nur, was die erste las |
+| L5 | nächster Schritt; Wiederholung nach Rollback; anderer Mandant; zwei zugleich offene Transaktionen; beendete Transaktion | jede liest neu, keine sieht den Stand der anderen; der Lesestand hält die beendete nicht fest | Unit | Lesestand überlebt die Transaktion; er hängt an einem gleichen statt am selben Transaktionsobjekt; der Schlüssel ohne Mandant; starker Verweis auf die Transaktion |
+| L6 | O und N werten verschiedene Schritte mit verschiedenen Pfaden aus (ein Schritt liest alle seine Pfade für jeden Kandidaten) | jeder Pfad wird gelesen, keiner fehlt | Unit | zweite Auswertung liest nur, was die erste las |
 | L7 | Lesung scheitert bei der ersten Auswertung | Fehler wie bisher, kein leerer Stand für die zweite | Unit | Fehler wird als „nichts gefunden“ gemerkt |
 | L8 | der Befehl desselben Schritts ändert Zielobjekt oder Kante; die Berechnung danach in derselben Transaktion | liest den neuen Stand | Unit | Berechnung benutzt den Lesestand der Kandidaten |
 | L10 | Auswertung über das gespeicherte Objekt, zweimal in einer Transaktion, dazwischen geändert | liest neu wie bisher | Unit | der Lesestand gilt auch dort |
 | L9 | zweite Auswertung mit Aufwand an der Grenze und darüber | gleiche Zählung und gleicher Fehler wie ohne gemerkte Lesung | Unit | gemerkte Lesungen zählen nicht zum Aufwand |
+| L11 | Standwahl mit früherer Eigenschreibung | die Auswertungen beider Kandidaten und die Nachprüfung laufen am selben Transaktionsobjekt, der nächste Schritt an einem anderen | Unit | N wird an einem anderen Transaktionsobjekt ausgewertet |
 
 **Satztabelle:**
 
@@ -159,7 +166,7 @@ gleichen beim Merge ab.
 | `SPEC-457` Nr. 5 a): Vergleich pseudonymisierter Werte | Ausnahme: [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Zielobjekt wird zwischen den Auswertungen von O und N geändert“ (`make test`, `make integration-test`) | L1 bis L3 in `make test`; L4a in `make integration-test`, L4 in `make e2e-embedded` (Absatz „Teststufe von L4“) |
 | ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
-| DoD Lesestand | L1 bis L10 |
+| DoD Lesestand | L1 bis L11 |
 
 ## 4. Trigger
 
