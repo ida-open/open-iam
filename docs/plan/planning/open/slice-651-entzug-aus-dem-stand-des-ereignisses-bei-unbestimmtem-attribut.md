@@ -18,7 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) es nennt
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (6) und (7), d) bis f), h) neuntens und zwölftens · `SPEC-124`
-(`results`) · `SPEC-340` Nr. 3 d) und Nr. 7 a) · `SPEC-462` Nr. 3 — gelesen, nicht geändert.
+(`results`) · `SPEC-123` (`UNDETERMINED_ATTRIBUTE`) · `SPEC-340` Nr. 3 d) und Nr. 7 a) · `SPEC-462` Nr. 3 — gelesen,
+nicht geändert.
 
 **Verantwortlich:** —
 
@@ -125,15 +126,17 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | „unbestimmtes Attribut gelesen“ als eigener Ausgang, getrennt von jedem anderen Fehler, für Regel und Feld |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessCandidates.kt`, `tools/repo/ports/signaturstand.txt` | update | dieser Ausgang am Port, samt den gelesenen Positionen; bestehende Aufrufformen bleiben |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `AuditProcessSelectionTest.kt` | update | Grund `UNDETERMINED_ATTRIBUTE`; bestehende Ereignisse behalten Bytes und Hashes |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, `ProcessCommandStep.kt` | update | Wahl von O ohne Befehl von N, nächster Befehl von O, Folgeinstanz |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `EVALUATE_RULE` wertet bei diesem Ausgang O unter der Objektsperre aus und hält dessen Resultat |
 | `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt`; neue Klasse für V1 bis V10 | update / neu | Zellen der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Zellen der Stufe E2E |
+| `docs/user/regelpakete.md` | update | der neue Fall von `PROCESS_STEP_SELECTION` mit seinem Grund |
 | `docs/user/auftraege-und-warteschlangen.md` | update | wann ein Prozess trotz unbestimmtem Attribut entzieht |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 9 Kotlin-Dateien, elf Zellen, zwei Liefer-Punkte.
+**Größe:** etwa 11 Kotlin-Dateien, elf Zellen, zwei Liefer-Punkte.
 
 **Matrix nach Klassen** (U ist die betroffene Person, V eine weitere; O ist die Ereignisgrundlage, N der gesperrte
 Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“ endet eine Rolle von U):
@@ -142,14 +145,14 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 |---|---|---|---|---|
 | V1 | Die Regel ergab schon „nein“, `END_ASSIGNMENT` ist fällig; U ändert eine andere Angabe, die `k` liest, die Berechnung weist sie ab, keine Aufgabe steht aus; ebenso `DELETE_RELATION` | Rolle bzw. Relation endet genau einmal, `stepAttempts` gleich, Urheber sind die von O | Unit, E2E | der Fehler von N beendet den Versuch; die Regel gilt nur nach einem Warten |
 | V2 | wie V1, `k` ist schon unbestimmt, wenn der `EVALUATE_RULE` fällig ist | Resultat „nein“ mit `decisionId`, `processBasis` O und Urhebern; danach endet die Rolle | Unit, E2E | der Regelschritt ist ausgenommen; das Resultat nennt N oder keinen Beleg |
-| V3 | N führte wegen einer fremden Änderung zu einem anderen Zweig, dann wird `k` unbestimmt; O führt über `BRANCH`, eine weitere Regel und einen Warteschritt zum Entzug | Wegwechsel nach e) mit dem Resultat von O; der Entzug wirkt danach genau einmal | Unit | nur der fällige Schritt wird geprüft |
+| V3 | N führte wegen einer fremden Änderung zu einem anderen Zweig, dann wird `k` unbestimmt; O führt über `BRANCH`, eine weitere Regel und einen Warteschritt zum Entzug | Wegwechsel nach e) mit dem Resultat von O; `k` bleibt über das Warten unbestimmt, der Entzug wirkt danach genau einmal | Unit | nur der fällige Schritt wird geprüft; der Warteschritt beendet die Suche nach dem nächsten Befehl |
 | V4 | O führt als nächstem Befehl zu `ASSIGN_ROLE`, zu `UPDATE_OBJECT` oder zu `END`, je am Regelschritt und am Befehl | gescheiterter Versuch wie bisher, nach dem letzten `FAILED`; keine Rolle, keine Änderung | Unit, E2E für `ASSIGN_ROLE` | O wirkt mit jedem Befehl; das Resultat von O wird trotzdem gehalten |
 | V5 | `k` war schon beim Ereignis unbestimmt; `k` liegt am verbundenen Objekt und wird über eine Relation gelesen | auch O liest es unbestimmt: gescheiterter Versuch | Unit | unbestimmt gilt auf O als „nein“ |
 | V6 | Instanz ohne `originalState`; Instanz mit einem Eintrag darin; `EVALUATE_RULE` einer Instanz unter `ObjectChanged.v1` | je gescheiterter Versuch wie bisher | Unit | je Stand: er gilt als leere Liste |
 | V7 | ein Feld des Entzugs liest das unbestimmte Attribut unmittelbar, ohne `EVALUATE_RULE` davor; ein Feld `properties.*` eines `UPDATE_OBJECT` liest es | der Wert der Ereignisversion gilt, der Entzug wirkt; gescheiterter Versuch | Unit | allein Regeln zählen; N wirkt mit dem unbestimmten Wert |
 | V8 | N scheitert aus anderem Grund: Feld ohne Wert, auslösendes Objekt gelöscht, Regelpaket nicht ladbar, Policy nicht verfügbar | je bisheriger Ausgang, kein Entzug aus O | Unit | jeder Fehler von N führt zu O |
 | V9 | Fall zwölftens, letzter Teil: `k` beim Ereignis „nein“, ein Dritter bringt es auf „ja“, V macht es unbestimmt; der Entzug höbe ein Verbot gegen V auf | `FAILED`, keine Wirkung | Unit | O nimmt die Urheber von `k` aus der Ereignisversion |
-| V10 | U ist gegenüber dem Ereignis hinzugekommen und vom Entzug betroffen; allein ein Dritter ist hinzugekommen und nicht betroffen | eine Folgeinstanz mit `ADDED_IDENTITY`; keine | Unit | die fremden Urheber gehen mit N verloren; jede fremde Änderung legt eine an |
+| V10 | U ist gegenüber dem Ereignis hinzugekommen und vom Entzug betroffen; allein ein Dritter ist hinzugekommen und nicht betroffen | eine Folgeinstanz mit `ADDED_IDENTITY`; keine, das Audit nennt `UNDETERMINED_ATTRIBUTE` mit `candidate = O` an jedem Commit, der so wählt, auch am `EVALUATE_RULE` | Unit | `FOREIGN_CHANGE` oder kein Ereignis; `UNDETERMINED_ATTRIBUTE` verdrängt `ADDED_IDENTITY`; die fremden Urheber gehen mit N verloren; jede fremde Änderung legt eine an |
 | K1 | der Weg von O entsteht allein aus Auswertungen derselben Transaktion | Prüfung grün | `make process-proof-check` | ein weiterer Ort bildet ihn |
 
 **Satztabelle:**
@@ -162,6 +165,8 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | (7): O trägt es aus der Ereignisversion und führt zum Entzug; Urheber von O; kein gescheiterter Versuch | V1, V3, V9 |
 | (7): sonst scheitert der Versuch; `SPEC-340` Nr. 3 d) und Nr. 7 a) | V4, V5, V8 |
 | (7): hinzugekommen sind auch Identitäten fremder Änderungen; f) | V10 |
+| (7): der nächste Befehl zählt auch hinter Warteschritten | V3 |
+| `SPEC-123`: `UNDETERMINED_ATTRIBUTE`, Vorrang von `ADDED_IDENTITY` | V10 |
 | (7): Regelschritt mit `decisionId` und Beleg der Auswertung auf O; `SPEC-462` Nr. 3; `SPEC-124` | V2, V3 |
 | (7): Regelschritt im Zweifel | Ausnahme: [slice-648](slice-648-entzug-im-zweifel.md) Z11 |
 | (7): der folgende Befehl wertet neu aus | V2 |
@@ -179,8 +184,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md)
-liegt in `done/`, der Operator hat den Bau freigegeben, der Architect hat die Frage in §6 beantwortet, und kein Slice in
-`in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessKernel.kt` oder `ProcessStepEvaluation.kt`.
+liegt in `done/`, der Operator hat den Bau freigegeben, und kein Slice in `in-progress/` nennt in §3
+`ProcessStandwahl.kt`, `ProcessKernel.kt` oder `ProcessStepEvaluation.kt`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md)
@@ -209,12 +214,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Frage an den Architect, vor dem Start:** Welchen `basisReason` nennt das Audit, wenn O nach (7) mit dem Wert der
-  Ereignisversion wirkt und keine hinzugekommene Identität betroffen ist, etwa weil allein ein Dritter geändert hat?
-  `SPEC-123` nennt dafür keinen — **Ausgang:** bei der Closure.
-- (7) sagt beim Wert aus der Ereignisversion nicht ausdrücklich, dass der nächste Befehl auch hinter einem Warteschritt
-  zählt; beim Entzug im Zweifel steht es da. V3 liest beide gleich; der Architect bestätigt es mit der Frage oben —
-  **Ausgang:** bei der Closure.
 - Bis [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) entzieht der Schritt, statt eine Neuberechnung
   nach
   einer Aktivierung abzuwarten. Er nimmt damit höchstens eine Rolle, die der neue Wert erhielte — **Ausgang:** bei der
