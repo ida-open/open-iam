@@ -16,12 +16,13 @@
 `PTC-CT-08` davor; Nr. 5 b), wann ein Wechsel diesen Nachweis verlangt; dazu der Punkt „Rückwechsel und Restore“. Alles
 Übrige dort gilt weiter.
 
-**Schärft:** [SPEC-428](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 1 und 6,
+**Schärft:** [SPEC-428](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 6,
 [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 3 b), 5 b), 7 b) und
 7 c), [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2
 a) und 3 f),
 [SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 3,
 [SPEC-680](../../../spec/specification.md#spec-680--restore-sperre-je-fachdomäne) Nr. 2,
+[SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung),
 [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
@@ -63,8 +64,8 @@ Maßstab ist eine Eigenschaft, die jeder erlaubte Wechsel erhält:
   jeder, der von einem davon aus nach den Nachweisen der Komposition als späterer erreichbar ist. Ein weiterer Restore
   streicht keinen.
 - **Unbestimmt** ist das Kennzeichen, wo Nachweise die späteren Stände nicht vollständig nennen können: bei einer nie
-  freigegebenen Bindung, bei einer Ablösung mit anderen Klassennamen oder Schlüsseln und wenn der Betreiber angibt, dass
-  seit der Sicherung schon auf eine ältere zurückgesetzt wurde. Die Bindung wartet dann, bis die Fachdomäne bestätigt.
+  freigegebenen Bindung und bei einer Ablösung mit anderen Klassennamen oder Schlüsseln. Die Bindung wartet dann, bis
+  die Fachdomäne bestätigt.
 - **Verglichen wird** der geltende Stand mit jedem anderen festgehaltenen. Für jeden braucht es einen unmittelbaren
   Nachweis; eine Kette genügt nicht. Fehlt einer, wartet die Bindung und meldet es.
 - **Entzüge laufen auch dann sofort.** Was das Lesen zeigt, wird entzogen. Was es nicht zeigt, gilt nicht als entzogen.
@@ -101,13 +102,12 @@ die Frist läuft auch während des Wartens. Kennt sie ihn nicht, bleibt es bei d
 | Bestätigung | ändert den Stand nicht | (e), (f) |
 | Mehrere Restores, jeder auf dieselbe oder eine ältere Sicherung | jeder Stand nach dem ersten Restore ist von einem festgehaltenen der jüngeren aus erreichbar und dieser von einem der älteren | (f) |
 | Restore auf eine Sicherung, die nach einem Restore entstand | sie führt das Kennzeichen; ohne Kennzeichen war bestätigt | (f) |
-| Restore auf eine jüngere Sicherung nach einem auf eine ältere | die Stände dazwischen kennt die jüngere nicht; mit der Angabe des Betreibers unbestimmt | (h) |
+| Restore auf eine jüngere Sicherung nach einem auf eine ältere | nicht erfasst; Grenze, der Betreiber hält die Zuordnungen zurück | — |
 | Stilllegung | eine stillgelegte Bindung schreibt nie wieder | — |
 
 Voraussetzung ist, dass die Komposition beim Restore die Nachweise der benutzten Stände führt. Die Aufbewahrungsregel
 verlangt das, die Bibliothek kann es nicht prüfen. Sie nennt deshalb je Bindung die festgehaltenen Stände im Log. Fehlt
-einer, ergänzt der Betreiber den Nachweis und initialisiert mit derselben Angabe neu, bevor die Fachdomäne die
-Restore-Sperre freigibt.
+einer, ergänzt der Betreiber den Nachweis und initialisiert mit derselben Angabe neu, bevor er die Zuordnungen übergibt.
 
 **Wann läuft die Bindung wieder?**
 
@@ -151,12 +151,17 @@ melden, wenn der fehlende Nachweis da ist oder zwei Personen bestätigt haben, d
 - **Das endet nicht von selbst.** Es dauert unbegrenzt, bis jemand den Nachweis liefert, die passende Konfiguration
   freigibt oder zwei Personen bestätigen. Muss ein nicht gefundener Zugang sofort weg, entzieht ihn die Fachdomäne von
   Hand im Ziel.
-- Der Betreiber gibt künftig zusätzlich an, wenn er nach einer älteren Sicherung wieder eine jüngere einspielt. Dann
-  muss jede Bindung bestätigt werden. Vergisst er es, bleibt der Fehler in diesem Fall möglich.
+- Warten kann auch eine Bindung, die nie eine andere Konfiguration hatte, wenn es für ihre einen Nachweis zu einer
+  späteren gibt. Eine Bindung, die in der Sicherung noch nie freigegeben war oder deren Ablösung Klassennamen oder
+  Schlüssel ändert, läuft allein nach einer Bestätigung oder einer neuen Vorlage weiter.
+- Unabhängig von einer Wiederherstellung verlangt der Wechsel auf einen anderen Connector künftig den Nachweis, dass er
+  die Objekte des bisherigen findet. Ohne ihn wird die Freigabe abgewiesen.
+- Nach einer Wiederherstellung prüft der Betreiber zuerst einen Logeintrag und übergibt erst danach die Zugangsdaten der
+  Ziele. Spielt er nach einer älteren Sicherung wieder eine jüngere ein, prüft vorher auch die Fachdomäne das Ziel.
+  Unterbleibt das, bleibt der Fehler in diesen Fällen möglich.
 
-Betroffen sind allein Fachdomänen außer `iam` und allein die Zeit nach einer Wiederherstellung mit Angabe. Das
-Lastenheft ändert sich nicht. Bei einem Nein bleibt der Fehler, und die Umsetzung von Prüfwert und Ablösung kann nicht
-beginnen.
+Betroffen sind allein Fachdomänen außer `iam`, das Warten allein nach einer Wiederherstellung mit Angabe. Das Lastenheft
+ändert sich nicht. Bei einem Nein bleibt der Fehler, und die Umsetzung von Prüfwert und Ablösung kann nicht beginnen.
 
 ## Verglichene Alternativen
 
@@ -166,7 +171,7 @@ beginnen.
 | B — Ein gemerkter Wert, eine Kette von Nachweisen genügt, eine Ablösung mit gleichem Wert bestätigt | Seltener Warten, kleinste Änderung | Lücken 3 bis 5 bleiben; von einem falsch gewählten Wert führt ohne Nachweis kein geprüfter Weg zurück |
 | C — Nach jedem Restore gilt „nicht vorhanden“ für alle Ressourcen als ungeklärt, bis ein Lesen sie zeigt | Kein Vergleich von Ständen | Was nie angelegt wurde, bliebe für immer ungeklärt; fast jeder Restore bräuchte Entscheidungen von Hand |
 | D — Wie gewählt, aber auch Entzüge warten ganz | Kein Sonderweg für Entzüge | Sichtbare Zugänge blieben bestehen; das Lastenheft müsste eine Ausnahme bekommen |
-| E — Auch frühere Stände in beiden Richtungen festhalten, statt der Angabe des Betreibers | Kein neues Feld | Jeder gewöhnliche Restore nach zwei Wechseln der Konfiguration würde warten |
+| E — Auch frühere Stände in beiden Richtungen festhalten, statt der Prüfung nach der Anleitung | Keine Pflicht des Betreibers | Jeder gewöhnliche Restore nach zwei Wechseln der Konfiguration würde warten |
 | **F — Festgehaltene Stände oder unbestimmt, unmittelbare Nachweise, ausdrückliche Bestätigung, Entzüge sofort (gewählt)** | Schließt alle sechs Lücken; Ausweg in jedem Fall; Lastenheft bleibt | Mehr Nachweise oder eine Bestätigung nötig, wenn mehrere Stände im Spiel sind |
 
 ## Konsequenzen
@@ -179,11 +184,12 @@ beginnen.
 - Negativ, akzeptiert: Ein Wechsel allein der `connectorId` verlangt jetzt `PTC-CT-08`. Ohne ihn wäre auch ohne Restore
   nicht belegt, dass die neue Umsetzung die Objekte der alten liest.
 - Negativ, akzeptiert: Die Bestätigung ist eine Aussage zweier Personen, die die Bibliothek nicht prüft.
-- Grenze: Führt die Komposition beim Restore den Nachweis eines benutzten Standes nicht, fehlt er in der Liste. Das Log
-  zeigt die Liste; nachgeholt wird er bis zur Freigabe der Restore-Sperre. Entzüge können vorher schon fälschlich
-  `VERIFIED` geworden sein. Die Betriebsdokumentation verlangt deshalb, die Nachweise vor dem Start zu prüfen.
-- Grenze: Fehlt die Angabe zur jüngeren nach einer älteren Sicherung, fehlen Stände, die allein vom älteren aus
-  freigegeben wurden. Das gleicht einem Restore ganz ohne Angabe.
+- Grenze: Führt die Komposition beim Restore den Nachweis eines benutzten Standes nicht, oder folgt auf eine ältere
+  Sicherung eine jüngere, fehlen Stände in der Liste. Die Bibliothek erkennt beides nicht. Nach einem Restore greift
+  keine Bindung auf ihr Ziel zu, bevor der Betreiber die Zuordnungen erneut übergibt. Die Betriebsdokumentation verlangt
+  deshalb vor dieser Übergabe: den Logeintrag prüfen und fehlende Nachweise mit derselben Angabe nachholen; im zweiten
+  Fall prüft und bereinigt außerdem die Fachdomäne das Ziel wie beim dritten Ausweg. Übergibt der Betreiber früher, kann
+  ein Entzug fälschlich `VERIFIED` werden.
 - Grenze: Eine Bindung, die erst nach der Sicherung entstand, fehlt nach dem Restore ganz. Wird sie neu vorgelegt, sind
   ihre früheren Objekte unbekannter Bestand, wie bei jedem Restore.
 - Grenze: Ein Wechsel allein der Version des Connectors verlangt wie bisher keinen Nachweis `PTC-CT-08`; zwei Versionen
@@ -191,9 +197,10 @@ beginnen.
 - Grenze: Schreibt ein Ziel Mitglieder nur als ganze Liste, kann ein sofort gesendeter Entzug auch ein Mitglied
   entfernen, das der geltende Stand nicht zeigt. Das gilt für jeden solchen Connector auch ohne Restore und erweitert
   keinen Zugang.
-- Folgepflicht: Die Betriebsdokumentation zum Restore nennt die drei Auswege, das Warten ohne Ende, die Angabe zur
-  jüngeren Sicherung, die Prüfung des Logeintrags und den Bestandslauf vor einem weiteren Wechsel. Sie empfiehlt,
-  `PTC-CT-08` für einen neuen Wert gegen jeden zu fahren, den eine aufbewahrte Sicherung nennt oder der danach galt.
+- Folgepflicht: Die Betriebsdokumentation zum Restore nennt die drei Auswege, das Warten ohne Ende, die Prüfungen vor
+  der erneuten Übergabe der Zuordnungen in dieser Reihenfolge und den Bestandslauf vor einem weiteren Wechsel. Sie
+  empfiehlt, `PTC-CT-08` für einen neuen Wert gegen jeden zu fahren, den eine aufbewahrte Sicherung nennt oder der
+  danach galt.
 
 ## Fitness Function
 
@@ -205,13 +212,9 @@ beginnen.
 
 Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
 
-**SPEC-428 Nr. 1,** `RestoreNotice` erhält `olderRestoreSince: Boolean = false`.
-
 **SPEC-428 Nr. 6,** nach „wirken die Schritte nach Nr. 3 d) je `restoreId` einmal.“:
 
-> Ausgenommen ist das Ergänzen festgehaltener Stände (SPEC-675 Nr. 3 b)). `olderRestoreSince` ist wahr, wenn die
-> Datenhaltung seit dem Zeitpunkt der eingespielten Sicherung schon einmal auf eine ältere zurückgesetzt wurde; der
-> Betreiber gibt es an.
+> Ausgenommen ist das Ergänzen festgehaltener Stände (SPEC-675 Nr. 3 b)).
 
 **SPEC-675 Nr. 3 b),** die letzten beiden Sätze des Absatzes zu `configurationDigest`, ab „Ein Nachweis `PTC-CT-08` für
 zwei Werte“:
@@ -227,14 +230,14 @@ zwei Werte“:
 > **Nach einem Restore:** Mit `RestoreNotice` kennzeichnet `applyRestore` jede Bindung einer Fachdomäne außer `iam`, die
 > nicht `RETIRED` ist. Das Kennzeichen hält Stände fest: den zuletzt freigegebenen, die eines schon bestehenden
 > Kennzeichens und jeden, der von einem davon aus über einen oder mehrere der Nachweise nach `PTC-CT-08`, die die
-> Komposition dabei führt, als späterer erreichbar ist. Es ist **unbestimmt**, wenn die Bindung nie freigegeben war, ein
-> dabei benutzter Nachweis für eine Ablösung mit geändertem Klassennamen oder Schlüssel gilt, `olderRestoreSince` wahr
-> ist oder das bestehende es war. Solange die Restore-Sperre (SPEC-680) nicht freigegeben ist, ergänzt jede weitere
-> Initialisierung mit derselben `restoreId` ein noch bestehendes Kennzeichen nach denselben Regeln; sie streicht nichts,
-> und welche Fassung beim Restore schon vorgelegt war, bleibt. Sonst fügen später gelieferte Nachweise keinen Stand
-> hinzu. Jede dieser Initialisierungen schreibt je gekennzeichneter Bindung einen Logeintrag der Stufe `WARN` mit
-> `tenant_id`, Fachdomäne, `bindingId`, den festgehaltenen Ständen und der Angabe, ob es unbestimmt ist, auch wenn die
-> Bindung nicht wartet.
+> Komposition dabei führt, als späterer erreichbar ist. Es ist **unbestimmt**, wenn die Bindung nie freigegeben war, die
+> Komposition einen Nachweis mit einem festgehaltenen früheren Stand führt, der für eine Ablösung mit geändertem
+> Klassennamen oder Schlüssel gilt, auch wenn beide Stände gleich sind, oder das bestehende es war. Solange die
+> Restore-Sperre (SPEC-680) nicht freigegeben ist, ergänzt jede weitere Initialisierung mit derselben `restoreId` ein
+> noch bestehendes Kennzeichen nach denselben Regeln; sie streicht nichts, und welche Fassung beim Restore schon
+> vorgelegt war, bleibt. Sonst fügen später gelieferte Nachweise keinen Stand hinzu. Jede dieser Initialisierungen
+> schreibt je gekennzeichneter Bindung einen Logeintrag der Stufe `WARN` mit `tenant_id`, Fachdomäne, `bindingId`, den
+> festgehaltenen Ständen und der Angabe, ob es unbestimmt ist, auch wenn die Bindung nicht wartet.
 
 > Die Bindung **wartet**, solange das Kennzeichen unbestimmt ist oder für einen festgehaltenen Stand, der vom geltenden
 > abweicht, nicht belegt ist, dass der geltende die unter ihm angelegten Objekte liest. Der Beleg ist die bestandene
@@ -310,6 +313,12 @@ Der folgende Satz beginnt „Fehlt ein verlangter Nachweis, ist sie `CAPABILITY_
 
 > Wartet die Bindung nach SPEC-675 Nr. 3 b), läuft er ebenso sofort und wird erst danach `VERIFIED`.
 
+**SPEC-681,** `CAPABILITY_MISSING`: „für das Paar zweier Konfigurationen“ wird „für das Paar zweier Stände, auch solange
+eine Bindung nach einem Restore wartet“.
+
+**SPEC-682,** `PTC-CT-08`: „für zwei Konfigurationen derselben oder einer neuen Umsetzung“ wird „für zwei Stände
+(SPEC-675 Nr. 3 b)), auch bei gleichem Wert unter einer neuen Umsetzung“.
+
 **`PRV-CT-105`,** nach „Nach Freigabe des mittleren wartet er weiter.“:
 
 > D1 ist der wiederhergestellte Stand, D2 der spätere, D1 → D2 ist belegt; „wartet“ heißt: nichts gesendet, nicht
@@ -335,9 +344,8 @@ Der folgende Satz beginnt „Fehlt ein verlangter Nachweis, ist sie `CAPABILITY_
 > läuft sofort. Neue Fassung allein mit anderer `connectorId` ohne Nachweis: `CAPABILITY_MISSING`. (h) Unbestimmt, alle
 > übrigen Nachweise vorhanden, je eigener Lauf: Ablösung mit geändertem Schlüssel bei gleicher Umsetzung und gleichem
 > Wert nach der Sicherung; dieselbe Ablösung erst nach dem Restore, der Entzug danach; nie freigegebene Bindung, deren
-> alte Vorlage nach dem Restore freigegeben wird; `olderRestoreSince` bei einem Stand, den kein Nachweis nennt. Er
-> wartet, nach der Bestätigung nicht mehr; eine nach dem Restore neu vorgelegte, nie freigegebene Bindung wartet nach
-> der Freigabe nicht.
+> alte Vorlage nach dem Restore freigegeben wird. Er wartet, nach der Bestätigung nicht mehr; eine nach dem Restore neu
+> vorgelegte, nie freigegebene Bindung wartet nach der Freigabe nicht.
 
 > (i) Ressource mit Eigentumsnachweis und Mitgliedern a und b, D1 zeigt a, b nicht, beide zu entziehen, D2 → D1 nicht
 > belegt: Der Entzug von a wird während des Wartens einmal gesendet, für b nichts; der Auftrag bleibt in `RECONCILING`
@@ -398,7 +406,8 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 
 - 2026-12-23: Vorgelegt als `Proposed`, Anlass ist Befund F-1 beim Gegenlesen der Übernahme.
 - 2026-12-23: Befunde F-1 bis F-8 des Reviews eingearbeitet: Stand statt Wert, unbestimmtes Kennzeichen, Entzüge laufen
-  sofort, Logeintrag, Angabe zur jüngeren Sicherung.
+  sofort, Logeintrag.
+- 2026-12-23: N-1 bis N-4 der Nachschau übernommen.
 
 ---
 
