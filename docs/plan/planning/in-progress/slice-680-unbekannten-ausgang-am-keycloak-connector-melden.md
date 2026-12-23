@@ -33,27 +33,27 @@ dann, wenn andere Entzüge desselben Aufrufs scheitern oder er angehalten wird. 
 neuerer beginnt.
 
 **Herkunft:** [Plan-Review](../../../reviews/2026-12-23-plaene-slice-541-673-bis-678-review.md) (F-4) und
-[Startreview](../../../reviews/2026-12-23-plan-slice-680-review.md). Drei Stellen des Connectors weichen von der
-Spezifikation ab; die erste und die dritte verlieren den unbekannten Ausgang, die zweite verschweigt ihn:
+[Startreview](../../../reviews/2026-12-23-plan-slice-680-review.md). Vor dem Bau wichen drei Stellen des Connectors von
+der Spezifikation ab; die erste und die dritte verloren den unbekannten Ausgang, die zweite verschwieg ihn:
 
-- `Collected.outcome()` in `Rejections.kt` nimmt den ersten Fehler, der nicht dauerhaft ist. Endet zuerst ein Entzug mit
-  429 (vorübergehend) und danach einer mit 503 (unbekannt), meldet der Connector `RETRYABLE`. In umgekehrter Reihenfolge
-  stimmt das Ergebnis heute. Bestätigt auch im
+- `Collected.outcome()` in `Rejections.kt` nahm den ersten Fehler, der nicht dauerhaft ist. Endete zuerst ein Entzug mit
+  429 (vorübergehend) und danach einer mit 503 (unbekannt), meldete der Connector `RETRYABLE`. In umgekehrter
+  Reihenfolge stimmte das Ergebnis. Bestätigt auch im
   [Review zu ADR-0188](../../../reviews/2026-12-23-adr-0188-review.md).
-- `KeycloakTarget.apply` liefert nach `STOP` `STOPPED` ohne `failure`, auch wenn vorher ein Aufruf unbekannt endete.
-  Das weicht von `SPEC-450` Nr. 6 b) ab. Am heutigen Worker hat es keine Folge: Er geht nach jedem gesendeten Aufruf
+- `KeycloakTarget.apply` lieferte nach `STOP` `STOPPED` ohne `failure`, auch wenn vorher ein Aufruf unbekannt endete.
+  Das wich von `SPEC-450` Nr. 6 b) ab. Am Worker hatte es keine Folge: Er geht nach jedem gesendeten Aufruf
   mit `RECONCILING` weiter und liest zuerst. Der Adapter aus slice-660 braucht die Angabe.
-- `Collected.record` in `Rejections.kt` wirft `CREDENTIALS_INVALID` und `TRANSPORT_NOT_SECURED` sofort weiter. Endete
-  vorher ein Entzug unbekannt oder vorübergehend, meldet der Connector dennoch `PERMANENT`, und der Auftrag bleibt nicht
-  offen. Die Klarstellung vom 2026-12-23 (`SPEC-137` Nr. 11 c) (3)) gibt dem früheren Ausgang den Vorrang.
+- `Collected.record` in `Rejections.kt` warf `CREDENTIALS_INVALID` und `TRANSPORT_NOT_SECURED` sofort weiter. Endete
+  vorher ein Entzug unbekannt oder vorübergehend, meldete der Connector dennoch `PERMANENT`, und der Auftrag blieb
+  nicht offen. Die Klarstellung vom 2026-12-23 (`SPEC-137` Nr. 11 c) (3)) gibt dem früheren Ausgang den Vorrang.
 
-Beim Bau kam eine vierte Stelle am selben Ergebnis hinzu: `KeycloakTarget.check` verwirft das `Retry-After` einer
+Beim Bau kam eine vierte Stelle am selben Ergebnis hinzu: `KeycloakTarget.check` verwarf das `Retry-After` einer
 Antwort mit 5xx. `SPEC-166` verlangt es für jede Antwort, auch bei unbekanntem Ausgang und nicht lesbarem Istzustand;
 bestimmt ein 503 das Ergebnis, ist es nach `SPEC-137` Nr. 11 c) (3) sein Wert. Der Slice schließt sie mit (K-10).
 
-**Folge der ersten Stelle:** Der Auftrag gilt als geklärt. Eine neue Sollversion, die das Recht wieder erteilt, verwirft
-ihn sofort, findet die Zuordnung noch vor und endet `VERIFIED`. Wirkt der frühere Entzug danach, fehlt das neu erteilte
-Recht. Ein Zugang öffnet sich nicht.
+**Folge der ersten Stelle:** Der Auftrag galt als geklärt. Eine neue Sollversion, die das Recht wieder erteilt, verwarf
+ihn sofort, fand die Zuordnung noch vor und endete `VERIFIED`. Wirkte der frühere Entzug danach, fehlte das neu erteilte
+Recht. Ein Zugang öffnete sich nicht.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -140,11 +140,11 @@ Träger K ist der Connector gegen seinen Testserver, W der heutige Worker gegen 
 laufen in `make test`, T zusätzlich am echten Ziel in `make integration-test`. 403 ist eine Abweisung, 429
 vorübergehend, 503 auf einen schreibenden Aufruf von unbekanntem Ausgang (`SPEC-220` Nr. 5 c)).
 
-| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Heute | Rote Mutation |
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Vor dem Bau | Rote Mutation |
 |---|---|---|---|---|
 | K-1 Zwei Entzüge | K, `TGT-CT-14` siebter Fall | Rolle 429 und Gruppe 503, eigener Lauf umgekehrt: `FAILED` mit `OUTCOME_UNKNOWN`, beide Entzüge gesendet, keine neue Zuordnung. Die Wiederholung liest zuerst und sendet allein, was noch fehlt | 429 vor 503 rot, umgekehrt grün | Erster nicht dauerhafter Fehler gewinnt; letzter Fehler gewinnt |
 | K-2 Drei Entzüge | K, `TGT-CT-14` siebter Fall | Deaktivieren, Rolle und Gruppe mit 403, 429 und 503 in allen sechs Reihenfolgen: immer `OUTCOME_UNKNOWN`; `rejectedRevocations` nennt allein die mit 403 | rot, wo 429 vor 503 kommt | Rang hängt von der Stelle der Abweisung ab |
-| K-3 Der erste seiner Klasse | K, `SPEC-137` Nr. 11 c) (3) | Zwei Entzüge mit 429, eigener Lauf mit 503, und verschiedenem `Retry-After`: Es gilt das erste, gleich ob es das kleinere oder das größere ist. Zwei Abweisungen: die erste (dritter Fall) | grün | Letzter der Klasse gewinnt |
+| K-3 Der erste seiner Klasse | K, `SPEC-137` Nr. 11 c) (3) | Zwei Entzüge mit 429, eigener Lauf mit 503, und verschiedenem `Retry-After`: Es gilt das erste, gleich ob es das kleinere oder das größere ist. Zwei Abweisungen: die erste (dritter Fall) | grün; bei 503 rot (K-10) | Letzter der Klasse gewinnt |
 | K-4 Lesefehler nach unbekanntem Ausgang | K, `SPEC-137` Nr. 11 c) (3) | Deaktivieren 503, danach scheitert das Lesen der Zuordnungen mit 503: `OUTCOME_UNKNOWN` | grün | Lesefehler geht vor |
 | K-5 Lesefehler nach anderem Fehler | K, `TGT-CT-14` fünfter Fall | Deaktivieren 403, eigener Lauf 429, danach scheitert das Lesen vorübergehend: `RETRYABLE`, kein Entzug gesendet. Deaktivieren 429 mit `Retry-After` 60, dann Lesen mit 503 und, eigener Lauf, mit 429 und anderem Wert: `RETRYABLE` mit 60 s | grün | Frühere Abweisung geht dem Lesefehler vor; Lesefehler ersetzt den früheren vorübergehenden Fehler |
 | K-6 `STOP` nach unbekanntem Ausgang | K, `TGT-CT-14` vierter Fall | Je eigener Lauf Deaktivieren 503 und Deaktivieren 429, Rolle 503; danach `STOP`: `STOPPED`, `failure` nennt `OUTCOME_UNKNOWN`, kein weiterer schreibender Aufruf | rot | `failure` bleibt leer |
@@ -233,7 +233,47 @@ Verifikation und Lerneintrag.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Entsteht bei der Closure.
+Belege des Baus; die Closure-Notiz selbst entsteht bei der Closure.
+
+**Rot vor Grün:** Commit `7b1fb5e7f` trägt die Fälle des Connectors bei unverändertem Hauptquelltext; dort sind neun
+Fälle rot, der Bestand sonst grün:
+
+| Zelle | Ausgabe |
+|---|---|
+| K-1 | „Rolle 429, Gruppe 503 ==> expected: <OUTCOME_UNKNOWN> but was: <RETRYABLE>“ |
+| K-2 | „[403, 429, 503] ==> expected: <OUTCOME_UNKNOWN> but was: <RETRYABLE>“ |
+| K-6 | „expected: <(STOPPED, OUTCOME_UNKNOWN)> but was: <(STOPPED, null)>“, ebenso zwei Fälle des Bestands |
+| K-9 | „503, Weiterleitung false ==> expected: <OUTCOME_UNKNOWN> but was: <PERMANENT>“ |
+| K-10 | „503 mit 40 s, zuerst: true ==> expected: <PT40S> but was: <null>“; ebenso die Teile mit 503 in K-3 und K-4 |
+
+**Mutationen:** auf Commit `8e6b452e2` in einer Wegwerfkopie, die beiden mit † auf `c167b0722`. Alle sind rot, je mit
+diesen Fällen (Testklasse `KeycloakTargetKindsTest` für K, `UnknownOutcomeTest` für W):
+
+| Mutation | Rote Fälle, neben weiteren |
+|---|---|
+| K-1, K-2: erster nicht dauerhafter Fehler gewinnt | „… vorübergehend aus und danach einer unbekannt …“, „… in jeder Reihenfolge der unbekannte Ausgang“ |
+| K-1: letzter Fehler gewinnt | „… unbekannt aus und danach einer vorübergehend …“ |
+| K-2: Rang hängt von der Stelle der Abweisung ab | „… in jeder Reihenfolge der unbekannte Ausgang“ |
+| K-3: letzter der Klasse, letzte Abweisung gewinnt | „von zwei Entzügen derselben Klasse gilt der erste …“; „… ist das Ergebnis die erste Abweisung“ |
+| K-4: Lesefehler geht unbekanntem Ausgang vor | „scheitert das Lesen nach einem unbekannten Ausgang …“ |
+| K-5: Abweisung geht Lesefehler vor; Lesefehler ersetzt vorübergehenden | „scheitert das Lesen nach einer Abweisung …“; „… nach einem vorübergehenden Fehler …“ |
+| K-6: `failure` bleibt leer | „… nach einem unbekannten Ausgang STOP, nennt STOPPED ihn“ |
+| K-7: `STOPPED` nennt jeden früheren Fehler | „… STOP ohne unbekannten Ausgang, nennt STOPPED keinen Fehler“ |
+| K-8: dauerhafter Lesefehler geht vor | „scheitert das Lesen nach einem unbekannten Ausgang …“, „… nach einem vorübergehenden Fehler …“ |
+| K-9: jeder der beiden Gründe geht vor; allein der unbekannte Ausgang geht vor | „fehlt danach die Anmeldung oder die gesicherte Verbindung …“ |
+| K-10: 5xx ohne `Retry-After`, eigener Lauf allein beim Lesen †; `Retry-After` des 429 | „das Retry-After des Ergebnisses ist das des unbekannten Ausgangs …“ |
+| W-1, W-2: Double meldet den vorübergehenden Fehler | „gehen zwei Entzüge vorübergehend und unbekannt aus …“, „wirkt ein Entzug … erst nach der neuen Sollversion …“ |
+| W-3, W-4: `STOPPED` führt immer nach `RETRYABLE` | „STOPPED nach einem Entzug …“, „eine neue Sollversion zwischen zwei Entzügen …“ |
+| W-5: jedes `STOPPED` nach `RECONCILING`; Grund der Ausnehmung geht vor | „STOPPED vor dem ersten schreibenden Aufruf …“; „eine Ausnehmung nach einem Entzug …“ |
+| T-1, T-2: Defekte des Doubles | `TGT-CT-14` je Defekt rot, gehalten von `TargetCatalog.kt` in `make test` |
+| T-1, T-2 am echten Ziel †: Mutationen aus K-1 und K-6 | `TGT-CT-14` in `make integration-test-open-iam-connector-keycloak` |
+
+**Läufe:** `make test`, `make contract-test`, `make integration-test` und `make spec-abdeckung` mit Exit 0 auf
+`adec5dae7`; `make port-signaturen-check`, `make umzugsbilanz` (0 bilanzpflichtig) und `make stempel-check` mit Exit 0
+auf `c167b0722`.
+
+**E2E:** `git diff --name-only 8a734a333` nennt keine Datei unter `referenzanwendung/`, `referenzanwendung-typen/`,
+`tools/repo/` oder im Rahmen; kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
