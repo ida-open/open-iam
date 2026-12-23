@@ -6,11 +6,12 @@ ohne fremde Aenderung nach dem Ausloeser, mit abgeschlossener Neuberechnung.
 """
 from itertools import product
 from collections import Counter
+from multiprocessing import Pool
 
 OPEN = object()
 ATTRS = 'hbscmg'
 EXPR = ['nein', 'kopie_s', 'result', 'result_oder_s', 'pfad_s']
-DESIGNS = ['main', 'A', 'B']
+DESIGNS = ['main', 'A', 'immer', 'B']
 ACTS = [('A', 'B', '-'), ('A', '-', 'END'), ('END', 'A', '-'), ('-', 'B', 'A'), ('-', 'A', 'END')]
 flip = {'ja': 'nein', 'nein': 'ja'}
 
@@ -119,7 +120,9 @@ def run(cfg, design):
             who['k'] = truth
             foreign.setdefault('k', set()).update({'U'} if active else ())
     if design != 'main' and O['c'] != event['c']:
-        O['k'] = OPEN
+        # Ohne fremde Aenderung an den Eingaengen ist das gespeicherte k auch das von O.
+        own_only = O['c'] == now['c'] and not foreign.get('m') and not active
+        O['k'] = now['k'] if own_only and design != 'immer' else OPEN
     ao, ro = step_l(order, acts, skip, O)
     an, rn = step_l(order, acts, skip, now)
 
@@ -132,12 +135,14 @@ def run(cfg, design):
     if 'c' in src:
         src |= pick[3]
     added = any('U' in foreign.get(a, ()) for a in src)
+    if design == 'immer' and 'k' in rn and changed and 'U' in who['k']:
+        added = True  # alte Urheber ueber die Neuberechnung aus eigener Schreibung
     grant = ('A', 'B')
     own = an in grant and 'U' in cn
     if ao is OPEN:
         if an == 'END' or not added and not own:
             act, by = an, 'N'
-        elif design == 'B' and 'END' in possible(order, acts, skip, O):
+        elif design != 'A' and 'END' in possible(order, acts, skip, O):
             act, by = 'END', 'Zweifel'
         else:
             act, by = 'FAILED', '-'
@@ -168,17 +173,17 @@ def run(cfg, design):
         bad = 'Wirkung aus veraltetem berechnetem Wert'
     way = 'unerreicht' if not o[1] else 'gleich' if o[0] == n[0] else 'anderer'
     return bad, dict(act=act, by=by, ideal=ideal, weg=way, wert=o[2] == n[2], k='k' in order, deleted=deleted,
-                     active=active, open=ao is OPEN)
+                     active=active, open=ao is OPEN, still=not (p_before or p_after or u_after or active))
 
 
-def configs():
+def configs(exprs):
     orders = [('c', 'g'), ('g', 'c'), ('k', 'g'), ('g', 'k')]
-    for expr, skip, order, acts in product(EXPR, 'SK', orders, ACTS):
+    for expr, skip, order, acts in product(exprs, 'SK', orders, ACTS):
         for values in product(('ja', 'nein'), repeat=6):
             base = dict(zip(ATTRS, values))
             for u_before in ((), ('b',), ('s',), ('h',)):
                 for p_before in ((), ('h',), ('b',), ('s',), ('c',), ('h', 's')):
-                    for p_after, u_after in product(((), ('h',), ('m',)), ((), ('g',), ('m',))):
+                    for p_after, u_after in product(((), ('h',), ('m',), ('c',)), ((), ('g',), ('m',))):
                         states = [('fertig', False)]
                         if 'k' in order:
                             states += [('offen', False), ('fertig', True), ('offen', True), ('eigener', True)]
@@ -188,18 +193,20 @@ def configs():
                                        active, deleted)
 
 
-if __name__ == '__main__':
-    kinds = ['Recht, das sofort nicht entstünde', 'Recht aus eigener Angabe', 'Entzug bleibt aus',
-             'Wirkung aus veraltetem berechnetem Wert']
+KINDS = ['Recht, das sofort nicht entstünde', 'Recht aus eigener Angabe', 'Entzug bleibt aus',
+         'Wirkung aus veraltetem berechnetem Wert']
+
+
+def count(expr):
     total, table, worse, rest = {d: Counter() for d in DESIGNS}, {}, Counter(), Counter()
-    for cfg in configs():
+    for cfg in configs([expr]):
         results = [run(cfg, d) for d in DESIGNS]
         if results[0] is None:
             continue
         info = results[-1][1]
         leser = {'END': 'entzieht', '-': 'nichts', 'K': 'anderer Befehl'}.get(info['ideal'], 'vergibt')
         key = (info['weg'], 'gleich' if info['wert'] else 'anderer', 'berechnet' if info['k'] else 'direkt', leser)
-        row = table.setdefault(key, [0] * 5)
+        row = table.setdefault(key, [0] * 6)
         row[0] += 1
         for i, (design, (bad, got)) in enumerate(zip(DESIGNS, results)):
             total[design]['Läufe'] += 1
@@ -207,24 +214,41 @@ if __name__ == '__main__':
             total[design]['Halt'] += got['act'] == 'FAILED'
             extra = got['by'] == 'Zweifel' and got['ideal'] != 'END'
             total[design]['Zweifel'] += extra
+            total[design]['ohne Änderung'] += got['still'] and (got['by'] == 'Zweifel' or got['act'] == 'FAILED')
             total[design]['auch main'] += extra and results[0][1]['act'] == 'END'
             row[1 + i] += bad is not None
             if i and got['act'] != 'END' == results[0][1]['act']:
                 worse[design, 'main entzieht', got['act'], got['by'], got['ideal']] += 1
             if i and bad and not results[0][0]:
                 worse[design, 'main ohne Fehler', bad, got['act'], got['by']] += 1
-        row[4] += info['act'] == 'FAILED'
+        row[5] += info['act'] == 'FAILED'
         if results[-1][0]:
             rest[results[-1][0], info['act'], info['by'], info['open'], info['active'], info['weg']] += 1
-    print('| Fassung | ' + ' | '.join(kinds) + ' | Halt | Entzug im Zweifel, sofort nicht | davon auch `main` |')
-    print('|---' * (len(kinds) + 4) + '|')
+    return total, table, worse, rest
+
+
+if __name__ == '__main__':
+    kinds = KINDS
+    total, table, worse, rest = {d: Counter() for d in DESIGNS}, {}, Counter(), Counter()
+    with Pool(len(EXPR)) as pool:
+        for part_total, part_table, part_worse, part_rest in pool.imap(count, EXPR):
+            for d in DESIGNS:
+                total[d].update(part_total[d])
+            for key, row in part_table.items():
+                table[key] = [a + b for a, b in zip(table.get(key, [0] * 6), row)]
+            worse.update(part_worse)
+            rest.update(part_rest)
+    print('| Fassung | ' + ' | '.join(kinds) + ' | Halt | Entzug im Zweifel, sofort nicht'
+          ' | davon auch `main` | Zweifel oder Halt ohne fremde Änderung |')
+    print('|---' * (len(kinds) + 5) + '|')
     for d in DESIGNS:
-        print(f'| `{d}` | ' + ' | '.join(str(total[d][k]) for k in kinds + ['Halt', 'Zweifel', 'auch main']) + ' |')
+        print(f'| `{d}` | ' + ' | '.join(
+            str(total[d][k]) for k in kinds + ['Halt', 'Zweifel', 'auch main', 'ohne Änderung']) + ' |')
     print('\nLäufe:', total['B']['Läufe'])
     print('Fehler von B:', dict(rest))
     for key, count in sorted(worse.items(), key=str):
         print('Abweichung:', key, count)
-    print('\n| Weg | Wert O/N | Leser liest | Sofort | Läufe | `main` | `A` | `B` | Halt `B` |')
-    print('|---' * 9 + '|')
+    print('\n| Weg | Wert O/N | Leser liest | Sofort | Läufe | `main` | `A` | `immer` | `B` | Halt `B` |')
+    print('|---' * 10 + '|')
     for key in sorted(table):
         print('| ' + ' | '.join(key) + ' | ' + ' | '.join(map(str, table[key])) + ' |')

@@ -59,12 +59,16 @@ woraus sich sein Wert auf O ergab und wessen Angaben O dafür las. Ein späterer
    speichert weiterhin keinen Attributwert; Löschung und Tilgung wirken an den Eingaben selbst.
 3. **Urheber.** Der Eintrag nennt die Urheber aller Lesungen von O. Sie gehen in alles ein, was O aus der Position
    ableitet, über jede Stufe. Für N ändert sich nichts.
-4. **Berechnete Attribute.** Kein Kandidat berechnet eines selbst. O behält den Wert der Ereignisversion, solange die
-   eigenen Schreibungen dessen Eingänge auf O nicht ändern; sonst ist das Attribut auf O offen. Auf eine Neuberechnung
-   aus der eigenen Schreibung oder aus einer Aktivierung wartet der Schritt. Damit gelten Prüfung und Urheber der
-   Neuberechnung unverändert.
+4. **Berechnete Attribute.** Kein Kandidat berechnet eines selbst. Ändern die eigenen Schreibungen dessen Eingänge auf
+   O nicht, behält O den Wert der Ereignisversion. Ändern sie sie und hat danach niemand Fremdes einen Eingang oder
+   die Regel geändert, gilt der neu berechnete Wert auch für O. Bei einer fremden Änderung ist das Attribut auf O
+   offen. Auf eine Neuberechnung aus der eigenen Schreibung oder aus einer Aktivierung wartet der Schritt, außer sie
+   steht in Quarantäne oder überschreitet die Grenze ihrer Prüfung.
 5. **Offene Position.** Offen ist auch, was von einer inzwischen gelöschten, getilgten oder pseudonymisierten Eingabe
-   abhängt oder was eine Activity schrieb. Dann wirkt N, wenn es ein Recht oder eine Beziehung beendet oder niemand
+   abhängt. Jede offene Position setzt eine fremde Änderung oder Aktivierung nach dem Ereignis voraus; die
+   Neuberechnung aus eigener Schreibung zählt nicht dazu, auch nicht mit alten Urhebern. Ohne sie sind O und N gleich,
+   und der Prozess entzieht weder im Zweifel noch hält er deshalb an; eine Ausnahme für Activities steht unter
+   „Weitere Grenzen“. Bei offener Position wirkt N, wenn es ein Recht oder eine Beziehung beendet oder niemand
    Hinzugekommenes betroffen sein kann.
 6. **Im Zweifel entziehen.** Andernfalls wirkt der Entzug, wenn O bei irgendeinem Wert der offenen Position zu ihm
    führt. Das gilt für `END_ASSIGNMENT` und `DELETE_RELATION`, deren Ziel feststeht, mit eigenem Grund im Audit und
@@ -85,9 +89,10 @@ wann verarbeitet wird. X ist die Identität von U.
 | Wert auf O und N verschieden, kopiert, Literal oder gerechnet | O trägt den eigenen Wert, auch in einer Kopie der Position |
 | O erreicht den Schritt nicht | O bleibt unverändert; die Urheber seines Wegs zählen |
 | Leser liest ein Attribut, das aus der Position berechnet wird, Position auf O wie beim Ereignis | Wert der Ereignisversion, auch für Eingänge über eine Relation; die Urheber der Einträge zählen mit |
-| Wie zuvor, Position auf O geändert | auf O offen, siehe unten |
+| Wie zuvor, Position auf O geändert, danach keine fremde Änderung an den Eingängen | O trägt den neu berechneten Wert; O und N sind gleich |
+| Wie zuvor, mit fremder Änderung | auf O offen, siehe unten |
 | Neuer Regelstand nach dem Auslöser | O behält den Wert der Ereignisversion oder ist offen; N wartet auf die Neuberechnung mit deren Prüfung und Urhebern |
-| Eingabe gelöscht, getilgt oder pseudonymisiert, Schreibung einer Activity | auf O offen, siehe unten |
+| Eingabe gelöscht, getilgt oder pseudonymisiert; Schreibung einer Activity, deren Eingaben jemand fremd geändert hat | auf O offen, siehe unten |
 | Rolle aus dem Ereignisstand, die der aktuelle Stand nicht mehr ergibt | bleibt möglich, wenn eine hinzugekommene Identität die Wahl auf O lenkt (ADR-0098 Nr. 3); so wäre es auch bei sofortiger Verarbeitung |
 | Pseudonymisierte Attribute | weder Wert noch Form im Eintrag |
 | Mehrere Schreibungen | Einträge in Commit-Reihenfolge; der letzte bestimmt den Wert, alle Urheber zählen |
@@ -100,20 +105,33 @@ Neuberechnung sie vereinigt. Hinzu kommt auf O, was in keinem Träger steht: die
 selbst rechnet, entsteht kein Wert ohne Träger. Ein Mehr an Urhebern trifft allein, wer zur gelesenen Position
 wirklich beigetragen hat; die Ausnahmen für eine von zwei Personen unterschriebene Aktivierung gelten weiter.
 
-**Warum im Zweifel entziehen.** Sonst könnte die betroffene Person den Entzug selbst abwenden: Sie ändert eine eigene
-Angabe und löscht ein Objekt, aus dem der Wert folgte. Beides kann ihr das Berechtigungsmodell erlauben. Eine zu
-Unrecht beendete Zuweisung trifft in der Regel die Person, die nach dem Auslöser selbst etwas geändert hat; nennt der
-Prozess je nach Weg verschiedene Personen, kann sie eine andere davon treffen. Die Folgeinstanz stellt sie wieder her,
-soweit der aktuelle Stand sie ergibt und die Person nicht selbst als Urheber zählt; sonst hilft eine neue Zuweisung.
-Ein Dritter, der das gelesene Objekt löschen darf, kann einen solchen Entzug auslösen; das Audit nennt deshalb den
-Grund. Hebt der Entzug ein Verbot zu Gunsten eines Urhebers auf, weist die Prüfung auf eigene Vorteile ihn ab.
+**Warum im Zweifel entziehen.** Sonst könnte die betroffene Person den Entzug selbst abwenden: Sie ändert eine Angabe
+und löscht ein Objekt, aus dem der Wert folgte. Beides kann ihr das Berechtigungsmodell erlauben. Der Preis: Auch die
+Änderung eines Dritten, der eine gelesene Angabe ändern oder das gelesene Objekt löschen darf, kann einen Entzug
+auslösen, den die sofortige Verarbeitung nicht ergäbe. Eine hinzugekommene betroffene Person zu verlangen, ließe
+fällige Entzüge aus. Die Folgeinstanz stellt ein Recht wieder her, soweit der aktuelle Stand es ergibt und die Person
+nicht selbst als Urheber zählt; sonst hilft eine neue Zuweisung. Das Audit nennt den Grund. Hebt der Entzug ein Verbot
+zu Gunsten eines Urhebers auf, weist die Prüfung auf eigene Vorteile ihn ab.
 
-**Grenzen.** Mit `FAILED` endet eine Instanz weiter, wenn O offen ist, eine hinzugekommene Identität betroffen sein
-kann und als nächster Befehl kein Entzug mit feststehendem Ziel möglich ist. Es entsteht kein Recht. Was danach käme,
-unterbleibt, auch ein Entzug hinter einem anderen Befehl und eine Einschränkung durch `UPDATE_OBJECT`; das entspricht
-dem Ausgang bei einem abgewiesenen eigenen Vorteil. Die Folgeinstanz beginnt auf dem aktuellen Stand neu. Bei mehreren
-möglichen Entzügen wirkt der erste, dessen Ziel besteht. Für die bestehende Zusage zum Zeitpunkt der Verarbeitung
-braucht der Entzug im Zweifel eine Ergänzung des Lastenhefts; ohne sie wird diese ADR nicht angenommen.
+**Hingenommene Grenze: der spätere Entzug.** Ist O offen, kann jemand Hinzugekommenes betroffen sein und kommt als
+nächster Befehl kein Entzug mit feststehendem Ziel in Betracht, endet die Instanz mit `FAILED`. Es entsteht kein
+Recht, aber was danach käme, unterbleibt: ein Entzug hinter einem anderen Befehl und eine Einschränkung durch
+`UPDATE_OBJECT`. Die betroffene Person kann das herbeiführen, wenn sie eine gelesene Angabe ändern darf und der
+Prozess vorher einen Eingang desselben berechneten Attributs geschrieben hat. Das geht etwas über den Ausgang bei
+einem abgewiesenen eigenen Vorteil hinaus: Dort muss der Befehl ihr nützen, hier genügt, dass er sie betrifft. Die
+Folgeinstanz prüft den aktuellen Stand von vorn und holt den Entzug nach, außer in zwei Fällen:
+
+- Die Person hat gerade die Angabe geändert, von der der Entzug abhängt; der aktuelle Stand ergibt ihn dann nicht mehr.
+- Die Folgeinstanz scheitert vorher an einer Zuweisung an diese Person, weil sie als Urheber zählt.
+
+Wir nehmen das hin: Der Weg braucht mehrere Bedingungen zugleich, und der Halt steht im Audit.
+
+**Weitere Grenzen.** Hat eine Activity eine Angabe geschrieben und lässt sich nicht feststellen, ob ihre Eingaben
+fremd geändert wurden, hält die Instanz an. Bei mehreren möglichen Entzügen wirkt der erste, dessen Ziel besteht. Für
+manche Regeln über Relationen, etwa eine bloße Anzahl verbundener Objekte, lässt sich eine fremde Änderung nicht
+feststellen; O behält dort wie bisher den Wert der Ereignisversion, auch wenn er überholt ist. Beide Ausgänge, der
+Entzug im Zweifel und der unterbliebene spätere Entzug, brauchen eine Ergänzung des Lastenhefts; ohne sie wird diese
+ADR nicht angenommen.
 
 ## Verglichene Alternativen
 
@@ -155,10 +173,15 @@ braucht der Entzug im Zweifel eine Ergänzung des Lastenhefts; ohne sie wird die
 | Kopie, Literal, `max` und Pfadwert mit abweichendem Wert auf O, danach `END_ASSIGNMENT` nach eigener Änderung von U | Die Zuweisung endet. Rot, wenn O den alten Wert, den von N oder den heutigen Pfadwert trägt oder hält | `make test`, `make e2e-embedded` |
 | Berechnetes Attribut mit Eingang über eine Relation; Position auf O wie beim Ereignis; U ändert das verbundene Objekt | Die Zuweisung endet mit dem Wert der Ereignisversion. Rot, wenn O den heutigen Wert liest | `make test`, `make e2e-embedded` |
 | Wie zuvor, Position auf O geändert | Die Zuweisung endet mit `REVOKED_IN_DOUBT`, eine Folgeinstanz entsteht. Rot, wenn O den alten Wert behält oder die Instanz hält | `make test`, `make e2e-embedded` |
+| Wie zuvor, die Änderung an einem Eingang stammt allein von einem Dritten; N an U abgewiesen | Die Zuweisung endet mit `REVOKED_IN_DOUBT`. Rot, wenn eine hinzugekommene betroffene Person verlangt wird | `make test` |
+| Prozess ändert einen Eingang, das berechnete Attribut bleibt gleich; danach ändert niemand etwas; N weist U eine Rolle zu, die U trägt; U setzte eine gelesene Angabe vor dem Ereignis | Abweisung des eigenen Vorteils, die Rolle bleibt, kein `REVOKED_IN_DOUBT`, kein `PROVENANCE_MISSING`. Rot, wenn das Attribut ohne fremde Änderung offen ist | `make test`, `make e2e-embedded` |
+| Wie zuvor, das berechnete Attribut ändert sich, und seine neue Version trägt U aus der alten Angabe; N betrifft U mit einem Befehl ohne Vorteil | N gleich O, der Befehl wirkt, keine Folgeinstanz. Rot, wenn U über die Neuberechnung als hinzugekommen zählt | `make test`, `make e2e-embedded` |
+| Fremde Änderung am verbundenen Objekt, an der Relation, durch Aktivierung; Quellmenge `unknown`, Pfad allein zu `$id`, Zeitpunkt innerhalb des Abstands | Belegt: offen. Nicht feststellbar: Wert der Ereignisversion, kein Zweifel. Je Beleg rot, wenn er nicht gelesen wird | `make test`, `make integration-test` |
+| Neuberechnung endet wiederholt mit `POLICY_LIMIT_EXCEEDED` | Der Schritt wartet nicht; ihre Urheber zählen. Rot, wenn er wartet | `make test` |
 | Nach dem Auslöser aktivierter Stand gibt U eine Rolle; U zählt als auslösend bzw. ist nach zwei Unterschriften ausgenommen; Aktivierungsauftrag offen, Auftrag offen, fertig, in Quarantäne | Offen: Der Schritt wartet ohne Versuch. Danach erhält U die Rolle nicht bzw. im ausgenommenen Fall. Rot, wenn er vorher wählt oder die `causes` des Auftrags fehlen | `make test`, `make e2e-embedded` |
 | Zweiter Schritt kopiert die Position | Die Kopie trägt den Wert und die Urheber von O. Rot, wenn sie offen ist oder den Wert von N trägt | `make test` |
 | O erreicht den Schritt nicht | O unverändert. Rot, wenn der Wert von N übernommen wird | `make test` |
-| Eingabe gelöscht, getilgt, pseudonymisiert; Auswertung scheitert; Schreibung einer Activity | offen: Ein Entzug auf N wirkt; ist niemand Hinzugekommenes betroffen, wirkt N; sonst wirkt ein möglicher Entzug von O; sonst `FAILED` mit Folgeinstanz. Je Ausgang rot, wenn ein anderer eintritt | `make test`, `make e2e-embedded` |
+| Eingabe gelöscht, getilgt, pseudonymisiert; Auswertung scheitert; Schreibung einer Activity mit fremd geänderter Eingabe | offen: Ein Entzug auf N wirkt; ist niemand Hinzugekommenes betroffen, wirkt N; sonst wirkt ein möglicher Entzug von O; sonst `FAILED` mit Folgeinstanz. Je Ausgang rot, wenn ein anderer eintritt | `make test`, `make e2e-embedded` |
 | Möglicher Entzug hinter einem Warteschritt; zwei mögliche Entzüge, einer ohne bestehendes Ziel; Ziel aus der offenen Position; `UPDATE_OBJECT` | Weg zum Warteschritt; der mit bestehendem Ziel; `FAILED`; `FAILED`. Je Ausgang rot, wenn ein anderer eintritt | `make test` |
 | Entzug im Zweifel hebt ein Verbot zu Gunsten eines Urhebers auf | `FAILED`, keine Wirkung. Rot, wenn die Prüfung entfällt | `make test` |
 | Pseudonymisiertes Attribut, abweichender Wert | weder Wert noch Form im Eintrag. Rot, wenn eines darin steht | `make test` |
@@ -170,8 +193,8 @@ braucht der Entzug im Zweifel eine Ergänzung des Lastenhefts; ohne sie wird die
 
 ## Belege
 
-[belege/0164](belege/0164/README.md): Rechenmodell der bisherigen Regel und der gewählten, je mit Anhalten und mit
-Entzug im Zweifel. Es belegt die Regel, nicht den Code.
+[belege/0164](belege/0164/README.md): Rechenmodell der bisherigen Regel, der gewählten mit Anhalten und mit Entzug
+im Zweifel und einer Gegenprobe, die auch ohne fremde Änderung zweifelt. Es belegt die Regel, nicht den Code.
 
 ## Re-Evaluierungs-Trigger
 

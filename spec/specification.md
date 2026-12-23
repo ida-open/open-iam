@@ -5231,23 +5231,52 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        berechnetes Attribut nach (4) oder einen weiteren Eintrag. So zählt auch, wessen Angabe allein O gelesen hat. N
        ist davon nicht berührt.
      - (4) **Berechnete Attribute:** Kein Kandidat berechnet ein Attribut selbst; jeder liest es mit der Urhebermenge
-       seines Trägers. Geht eine Position mit Eintrag unmittelbar oder über andere berechnete Attribute nach dem
-       `dependencyGraph` der aktiven Stände in ein berechnetes Attribut des auslösenden Objekts ein, gilt: O trägt
-       dessen Wert aus der Ereignisversion, solange O an jeder dieser Positionen denselben typisierten Wert trägt wie
-       die Ereignisversion; so bleiben auch über Relationen eingegangene Werte die der Ereignisversion. Sonst ist das
-       Attribut auf O offen. N liest den gespeicherten Wert. Steht für ein solches Attribut, das O oder N für diesen
-       Schritt liest, noch die Neuberechnung aus einer eigenen Schreibung oder aus einer Aktivierung aus, die seine
-       Regel einführt oder ändert, fällt keine Wahl: Der Schritt endet ohne Wirkung und wird ohne Versuch und ohne
-       Höchstzahl wiederholt. Sie steht aus, solange der offene Eintrag (SPEC-386 Nr. 8 e)) noch keine Aufträge nennt,
-       der Aktivierungsauftrag für den Typ nicht abgeschlossen ist oder ein Auftrag daraus für das Objekt in `PENDING`
-       oder `IN_PROGRESS` steht. Auf einen Auftrag in `QUARANTINED` wartet der Schritt nicht; seine `causes` zählen
-       dann für beide Kandidaten mit.
-     - (5) **Offene Position:** Offen ist auf O eine Position nach (4), eine Position, die eine Activity über
-       `ProcessCommands` geschrieben hat, denn dafür gibt es keine Auswertung auf O, und eine Position, deren nach (2)
-       benötigte Eingabe selbst offen oder nicht mehr gleich lesbar ist: Ein über eine Relation gelesenes Objekt ist
-       gelöscht, ein berechneter Wert einer früheren Version getilgt, eine Eingabe inzwischen pseudonymisiert oder der
-       Schlüssel einer Form vernichtet. Offen ist sie auch, wenn die erneute Auswertung nach (2) scheitert. Liest O
-       eine offene Position, gilt der erste zutreffende Punkt:
+       seines Trägers, N den gespeicherten Wert. Geht eine Position mit Eintrag unmittelbar oder über andere
+       berechnete Attribute nach dem `dependencyGraph` der aktiven Stände in ein berechnetes Attribut des auslösenden
+       Objekts ein, gilt für O der erste zutreffende Punkt:
+       - Trägt O an jeder dieser Positionen denselben typisierten Wert wie die Ereignisversion, trägt O das Attribut
+         aus der Ereignisversion; so bleiben auch über Relationen eingegangene Werte die der Ereignisversion.
+       - Ist nach (5) festgestellt, dass seine Eingänge nach dem Ereignis niemand fremd geändert hat, trägt O das
+         Attribut aus der gesperrten Version: In sie ging dann allein ein, was auch die sofortige Verarbeitung ergibt.
+       - Ist eine fremde Änderung festgestellt, ist das Attribut auf O offen.
+       - Lässt sich beides nicht feststellen, trägt O das Attribut aus der Ereignisversion.
+
+       **Warten:** Steht für ein solches Attribut, das O oder N für diesen Schritt liest, noch die Neuberechnung aus
+       einer eigenen Schreibung oder aus einer Aktivierung aus, die seine Regel einführt oder ändert, fällt keine
+       Wahl: Der Schritt endet ohne Wirkung und wird ohne Versuch und ohne Höchstzahl wiederholt. Sie steht aus,
+       solange der offene Eintrag (SPEC-386 Nr. 8 e)) noch keine Aufträge nennt, der Aktivierungsauftrag für den Typ
+       nicht abgeschlossen ist oder ein Auftrag daraus für das Objekt in `PENDING` oder `IN_PROGRESS` steht. Auf einen
+       Auftrag in `QUARANTINED` und auf einen, dessen letzter Durchlauf mit `POLICY_LIMIT_EXCEEDED` endete (SPEC-386
+       Nr. 9 a) (3)), wartet der Schritt nicht, auch nicht während dessen Wiederholung; seine `causes` zählen dann für
+       beide Kandidaten mit.
+     - (5) **Fremde Änderung und offene Position:** Ohne fremde Änderung nach dem Ereignis ist keine Position offen,
+       denn dann sind O und N gleich. Fremd ist eine Änderung, die nicht diese Instanz schrieb, und eine Aktivierung,
+       die die Regel eines gelesenen berechneten Attributs einführt oder ändert. Die Neuberechnung eines Attributs ist
+       selbst nie fremd, gleich welche Urheber ihre Version trägt; es zählen die Änderungen an ihren Eingängen, in
+       jeder Stufe. Auch hinzugekommen nach c) sind über ein Attribut nach (4) allein Identitäten aus den Urhebern
+       solcher Änderungen und Aktivierungen.
+       - **Festgestellt** ist sie, wenn O an einer eingehenden Position des auslösenden Objekts einen anderen
+         typisierten Wert trägt als die gesperrte Version oder dort eine Fremdversion nach der Ereignisversion eine
+         solche Position nennt; wenn sich die Quellmengen des Attributs (SPEC-997) in Ereignisversion und gesperrter
+         Version in einem Objekt unterscheiden, das nicht allein durch eine eigene Änderung hinzukam oder entfiel;
+         wenn ein Objekt daraus eine Fremdversion mit einer gelesenen Position trägt, deren `objectEvent.occurredAt`
+         nach `triggerOccurredAt` liegt; oder wenn das `activatedAt` der Aktivierung danach liegt.
+       - **Nicht feststellbar** ist sie, wenn keiner dieser Belege sie zeigt und eine Quellmenge `unknown` ist, ein
+         Zeitpunkt fehlt oder um höchstens `DERIVATION_CLOCK_MARGIN` (SPEC-683) von `triggerOccurredAt` abweicht oder
+         die Regel einen Pfad liest, dessen Relationen die Quellmenge nicht abbildet: einen Pfad allein zu `$id` oder
+         einen über mehrere Relationen, von denen eine mehrere Ziele zulässt. Sonst ist festgestellt, dass es keine
+         gab. Ist sie nicht feststellbar, zählen für c) wie sonst die Urheber jeder Version des Attributs nach dem
+         Ereignis.
+       - **Offen** ist auf O ein Attribut nach (4) dritter Punkt und eine Position, deren nach (2) benötigte Eingabe
+         selbst offen oder nicht mehr gleich lesbar ist: Ein über eine Relation gelesenes Objekt ist gelöscht, ein
+         berechneter Wert einer früheren Version getilgt, eine Eingabe inzwischen pseudonymisiert oder der Schlüssel
+         einer Form vernichtet. Ebenso, wenn die erneute Auswertung nach (2) scheitert. Eine solche Position setzt
+         voraus, dass O und N beim Schreiben Verschiedenes ergaben, also eine fremde Änderung.
+       - **Activity:** Für eine Position, die eine Activity über `ProcessCommands` geschrieben hat, sind Eingänge die
+         Position selbst und was die Parameter der Activity und der Weg zu ihr lasen. Ohne fremde Änderung daran trägt
+         O den Wert der gesperrten Version, mit einer ist sie offen; ist es nicht feststellbar, gilt g).
+
+       Liest O eine offene Position, gilt der erste zutreffende Punkt:
        - N wirkt, wenn sein Befehl `END_ASSIGNMENT` oder `DELETE_RELATION` ist oder wenn der N-Zweig nicht nach e)
          gesperrt ist und weder der Befehl von N noch ein Befehl, zu dem O bei irgendeinem Wert der offenen Position
          als nächstem führt, nach c) eine hinzugekommene Identität betrifft, jeweils nach erfolgreicher Vorbereitung.
@@ -5365,7 +5394,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Wirkungs-Audit der alleinigen Ausführung von O. Mit `ASSIGN_ROLE` trägt die Identität aus N die Rolle schon,
      und N wäre ohne die Eigengunstprüfung `NO_EFFECT`. Mit einem Objektbefehl ändert N einen Wert, denn ohne
      geänderten Wert stellt die Prüfung keinen Vorteil fest (SPEC-386 Nr. 4).
-     Fünf weitere Fälle betreffen a), je mit U als Person des auslösenden Objekts. Erstens gelangt allein O über eine
+     Sechs weitere Fälle betreffen a), je mit U als Person des auslösenden Objekts. Erstens gelangt allein O über eine
      Regel zum Schreibschritt, die eine Angabe von U liest, und N schreibt denselben Wert: U zählt, wenn O ihn später
      liest, unmittelbar oder über ein berechnetes Attribut, und erhält daraus keine Rolle. Zweitens schreiben O und N
      auf verschiedenen Wegen denselben Wert, oder ein anderer hat ihn vorher gesetzt und N ändert nichts: O trägt den
@@ -5378,6 +5407,11 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      entzieht: Er tritt ein, bei unveränderter Position aus dem Wert der Ereignisversion, sonst im Zweifel. Fünftens
      ergibt erst ein nach dem Auslöser aktivierter Stand, für den U als auslösend zählt, aus der geschriebenen
      Position den Wert, der U eine Rolle gibt: Der Schritt wartet auf die Neuberechnung, und U erhält sie nicht.
+     Sechstens schreibt der Prozess einen Eingang eines berechneten Attributs, das sich dadurch nicht ändert, und
+     liest es danach; U hat eine gelesene Angabe allein vor dem Ereignis gesetzt, trägt aus einem früheren Lauf eine
+     Rolle, die der andere Wert des Attributs beendet hätte, und nach dem Ereignis ändert niemand etwas: O und N sind
+     gleich. Die erneute Zuweisung an U wird nach d) abgewiesen, und die bestehende Rolle bleibt. Ändert dagegen ein
+     Dritter nach dem Ereignis einen Eingang, gilt (5).
 
    - i) **Geprüfte Herkunft der frischen Standwahl:** Die frische Standwahl verwendet den Kandidatenvertrag nach
      SPEC-457 Nr. 5. Für das von der ausgelieferten Engine tatsächlich unterstützte direkte Ausdrucksprofil
