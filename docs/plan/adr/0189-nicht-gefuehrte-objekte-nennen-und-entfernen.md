@@ -20,7 +20,8 @@
 **Schärft:** [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 2 c)
 und Nr. 4, [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1 und Nr. 2,
 [SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 1, 3
-und 4, [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek),
+und 4, [SPEC-680](../../../spec/specification.md#spec-680--restore-sperre-je-fachdomäne) Nr. 2,
+[SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek),
 [ARC-223](../../../spec/architecture.md#arc-223); dazu die Zeilen zu `OBJECT_QUERY_MAX_LIMIT` (SPEC-288) und
 `DOMAIN_INVENTORY_RUN` (SPEC-486) und eine neue Konstante
 
@@ -113,7 +114,9 @@ Schrittfolge der Fachdomäne:
 2. `findings` lesen. Eine Person entscheidet je Objekt.
 3. Einen Bedarf mit `ABSENT` für die `ResourceRef` erfassen. `RecordResult.resources` nennt die `resourceId`.
 4. `releaseRemoval` mit dieser `resourceId`, der `demandId` in `demands` und `RELEASE`.
-5. Nach `VERIFIED` den Bedarf entfallen lassen.
+5. Nach `VERIFIED` den Bedarf entfallen lassen. Findet die Umsetzung das Objekt nach einer Ablösung nicht und ist es im
+   Ziel nachweislich weg, den Bedarf ebenfalls entfallen lassen und, außer bei `RETAIN`, mit `KEEP` die Behandlung
+   beenden.
 
 **Warum das kein fremdes Objekt löscht:** Der Befund ist kein Eigentumsbeleg, sondern öffnet allein die Freigabe. Der
 Auftrag liest vor jedem Aufruf erneut, und dafür muss die dann freigegebene Umsetzung `PTC-CT-20` bestanden haben, auch
@@ -156,13 +159,15 @@ Nach einer Wiederherstellung aus der Sicherung können im Zielsystem Zugänge st
    Namen von Personen enthalten, auch von solchen, deren Daten im System schon gelöscht sind, wenn ihr Zugang im
    Zielsystem noch steht. Jede Liste wird nach spätestens 30 Tagen gelöscht; der Betreiber kann bis zu 90 Tage
    einstellen. Solange der Zugang im Zielsystem steht, erscheint der Name mit jeder neuen Bestandsaufnahme wieder.
-   Teilen sich mehrere Mandanten einen Zielbereich, nennt die Liste dort nur nachweislich eigene Objekte und zählt die
-   übrigen.
+   Teilen sich mehrere Anbindungen einen Zielbereich, auch die verschiedener Mandanten, nennt die Liste dort nur
+   nachweislich eigene Objekte und zählt die übrigen.
 2. **Darf die Fachdomäne ein nachweislich eigenes Objekt aus dieser Liste zum Löschen freigeben?** Empfehlung: ja. Das
    setzt ein Ja zu 1 voraus. Vor dem Löschen prüft das System erneut, dass es ein eigenes ist. Fremde Objekte und solche
-   ohne erkennbares Merkmal löscht es nicht, in geteilten Zielbereichen keines aus der Liste. Einen Fall kann es nicht
-   erkennen: Verwalten zwei Installationen denselben Mandanten im selben Zielbereich, etwa eine aus der Sicherung
-   gestartete Kopie, hält jede die Objekte der anderen für eigene. Das muss der Betreiber wie bisher ausschließen.
+   ohne erkennbares Merkmal löscht es nicht, in geteilten Zielbereichen keines aus der Liste. Zwei Fälle kann es nicht
+   erkennen. Erstens: Verwalten zwei Installationen denselben Mandanten im selben Zielbereich, etwa eine aus der
+   Sicherung gestartete Kopie, hält jede die Objekte der anderen für eigene. Das muss der Betreiber wie bisher
+   ausschließen. Zweitens: Legt jemand im Zielsystem ein Objekt unter demselben Namen am selben Ort samt unserem
+   Kennzeichen neu an, gilt es als unseres.
 
 Bei Nein zu beiden bleibt nach jeder Wiederherstellung die Prüfung im Zielsystem.
 
@@ -295,6 +300,12 @@ Bestandsaufnahme (SPEC-679 Nr. 1)“:
 
 > bei `RELEASE` `OWNERSHIP_MISSING` ohne Eigentumsnachweis, außer im Fall von Nr. 4 d),
 
+**SPEC-680 Nr. 2**, statt „Ein einschränkender Auftrag auf eine Ressource mit Eigentumsnachweis läuft sofort; das
+Entfernen einer Ressource ohne Eigentumsnachweis ist“ (B):
+
+> Ein einschränkender Auftrag auf eine Ressource mit Eigentumsnachweis läuft sofort, ebenso das Löschen und Leeren im
+> Fall von SPEC-675 Nr. 4 d); das Entfernen einer Ressource ohne beides ist
+
 **SPEC-682**, Vorspann, nach dem Satz zu `partsGuarded` (A):
 
 > Ebenso ist `inventory = COMPLETE` nachgewiesen.
@@ -302,7 +313,8 @@ Bestandsaufnahme (SPEC-679 Nr. 1)“:
 **SPEC-682**, `PTC-CT-08`, am Ende des Orakels (B):
 
 > ; liest die frühere Umsetzung an einem Objekt `ownershipMarker` wahr, auch bei einem Merkmal einer noch früheren,
-> liest die neue es ebenso, außer sie unterstützt keine Merkmale
+> liest die neue es ebenso, außer sie unterstützt keine Merkmale; soll ein früherer Wert nach einem Restore ohne neue
+> Freigabe weiter gelten, gilt das auch umgekehrt
 
 **Fälle** (SPEC-682):
 
@@ -328,6 +340,7 @@ Bestandsaufnahme (SPEC-679 Nr. 1)“:
 | Liste auch für `iam` angelegt | `PRV-CT-151` |
 | leerender Aufruf verlangt `managedFields` | `PRV-CT-152` |
 | `releaseRemoval` ohne Beachtung des Befunds | `PRV-CT-152` |
+| Löschen mit Befund unter der Restore-Sperre als `OWNERSHIP_MISSING` abgewiesen | `PRV-CT-152` |
 | Befund als lokaler Eigentumsbeleg (`CREATED`) gespeichert | `PRV-CT-153` |
 | `releaseRemoval` ohne Unterscheidung von `OWN` oder ohne Bedarf `ABSENT` zugelassen | `PRV-CT-153` |
 | `ABSENT` unter neuem Zugang als erledigt gewertet | `PRV-CT-153` |
@@ -369,4 +382,5 @@ Objekte“. Eine neue Komponente oder Vertrauensgrenze entsteht nicht.
 | Datum | Ereignis |
 |---|---|
 | 2026-12-23 | Vorgelegt als `Proposed` |
-| 2026-12-23 | Review von ADR und Entwurf: neun Befunde, alle eingearbeitet; die Durchsicht der Änderungen steht aus |
+| 2026-12-23 | Review von ADR und Entwurf: neun Befunde, alle eingearbeitet |
+| 2026-12-23 | Nachschau: vier Befunde, alle eingearbeitet |
