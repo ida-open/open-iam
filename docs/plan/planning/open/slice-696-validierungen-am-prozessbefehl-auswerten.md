@@ -74,8 +74,9 @@ einmal je Handler, an die Stelle der Sperre aus slice-302; die gelesenen Stände
   [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Kein eigener Vorteil einer neuen, ruhenden Beziehung —
   [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md).
-- Kein Rückgriff auf O, wenn N ohne eigenen Vorteil an einer Validierung scheitert: `SPEC-401` Nr. 4 d) führt ihn nicht.
-  Ob ein Prozess dann weiterlaufen soll, ist eine offene Frage an den Operator; dieser Slice nimmt sie nicht vorweg.
+- Kein Weiterlaufen mit O, wenn N ohne eigenen Vorteil an einer Validierung scheitert, und keines nach einem endgültigen
+  eigenen Vorteil ([ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md)) —
+  [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Er folgt auf diesen Slice.
 - Keine Validierung bei `ASSIGN_ROLE`, `END_ASSIGNMENT` und `REQUEST_ASSIGNMENT`: Sie schreiben keine nicht verwaltete
   Relation (`SPEC-461` Nr. 3 a)).
 
@@ -154,7 +155,10 @@ Kantenmenge, hinter einer ruhenden Beziehung, vom Befehl selbst geschrieben). Ra
 Eindeutigkeit vor Validierung.
 
 U ist die auslösende Person, N der gesperrte Stand, O der Stand des Ereignisses. In D2a bis D2g ist Z ein verbundenes
-Objekt, dessen Wert die Validierung liest; dort löst P den Prozess aus, U und V sind weitere Personen.
+Objekt, dessen Wert die Validierung liest; dort löst P den Prozess aus, U und V sind weitere Personen. In B3, W2, W5,
+D2a, D2c und D2g folgt auf dem Weg von O kein Entzug; nur dann bleibt es nach
+[ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md) bei dieser Erwartung. Folgt einer, trägt
+den Fall [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -169,20 +173,20 @@ Objekt, dessen Wert die Validierung liest; dort löst P den Prozess aus, U und V
 | A9 | `ASSIGN_ROLE` und `END_ASSIGNMENT` mit verletzter Validierung auf `identity`; `CREATE_RELATION`, deren Ziel eine Validierung verletzt, die Quelle nicht | alle wirken, keine Auswertung an `identity` bzw. am Ziel | Unit | die Auswertung hängt am gemeinsamen Befehlsweg; das Ziel wird geprüft |
 | B1 | Objektbefehl verletzt Eindeutigkeit und Validierung, ohne Vorteil | `UNIQUENESS_VIOLATED`, keine Auswertung | Unit | Validierung vor Eindeutigkeit |
 | B2 | Befehl einer Activity (`execute`), zugelassen und verletzt; die Activity fängt die Ausnahme | wie A1 und A2; der Versuch gilt als gescheitert, Wirkungen früherer Befehle des Schritts entfallen | Unit | allein `prepare` der Standwahl wertet aus; die gefangene Ausnahme zählt als Erfolg |
-| B3 | Verletzung über alle Versuche; Verletzung, die vor dem zweiten Versuch behoben ist | nach dem letzten Versuch `FAILED`; der zweite Versuch wirkt genau einmal; keine Aufzeichnung der `commandId` vor der Wirkung | Unit, E2E | ungezählte Wiederholung; die Abweisung ist als Ergebnis aufgezeichnet |
+| B3 | Verletzung über alle Versuche; Verletzung, die vor dem zweiten Versuch behoben ist; auf dem Weg von O folgt kein Entzug | nach dem letzten Versuch `FAILED`; der zweite Versuch wirkt genau einmal; keine Aufzeichnung der `commandId` vor der Wirkung | Unit, E2E | ungezählte Wiederholung; die Abweisung ist als Ergebnis aufgezeichnet |
 | W1 | N verletzt eine Validierung und nützt U, O nicht; je ein Objekt- und ein Relationsbefehl | O wirkt (`OWN_ADVANTAGE_FALLBACK`), der folgende `END_ASSIGNMENT` für U wirkt; von N bleibt kein Zustand | Unit, E2E | **die Validierung bricht vor der Vorteilsprüfung ab** |
-| W2 | dieselbe Verletzung ohne Vorteil | `VALIDATION_RULE_REJECTED`, kein Rückgriff, gescheiterter Versuch | Unit, E2E | jeder Fehler von N führt zu O |
+| W2 | dieselbe Verletzung ohne Vorteil; auf dem Weg von O folgt kein Entzug | `VALIDATION_RULE_REJECTED`, kein Rückgriff, gescheiterter Versuch | Unit, E2E | jeder Fehler von N führt zu O |
 | W3 | N verletzt eine Validierung, die Vorteilsprüfung fällt aus: `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` | deren Fehler, kein Rückgriff, kein gezählter Versuch | Unit | der Validierungsfehler verdrängt den Ausfall |
 | W4 | N nützt U, und die Validierung endet mit `EVALUATION_ERROR` bzw. `EVALUATION_BUDGET_EXCEEDED` | O wirkt | Unit | allein `VALIDATION_RULE_REJECTED` tritt hinter den Vorteil zurück |
-| W5 | Rückgriff auf O, O verletzt selbst eine Validierung; N endet mit `PSEUDONYMIZATION_UNAVAILABLE` (gestellter Fehler) | `VALIDATION_RULE_REJECTED` für O, keine Wirkung; kein Rückgriff | Unit | O wirkt ungeprüft; der Ausfall führt zu O |
+| W5 | Rückgriff auf O, O verletzt selbst eine Validierung; N endet mit `PSEUDONYMIZATION_UNAVAILABLE` (gestellter Fehler). Auf dem Weg von O folgt kein Entzug | `VALIDATION_RULE_REJECTED` für O, keine Wirkung; kein Rückgriff | Unit | O wirkt ungeprüft; der Ausfall führt zu O |
 | D1 | Audit bei Erfolg, bei Abweisung je Versuch und nach dem Rückgriff | `evaluations` nennt jede Auswertung des gewählten Kandidaten, auch ohne Treffer; Abweisung `REJECTED` mit Code und abweisender Regel, Handelndem, Paket und `decisionId` der Instanz; kein Attributwert in Audit, Fehler und Log | Unit, E2E | Auswertungen fehlen; die von N stehen am Ereignis von O; der Wert steht im Fehler |
-| D2a | U ändert Z so, dass die Validierung nicht mehr abweist; P löst den Prozess aus. Er schreibt U einen Wert, der ein Recht gibt; N und O lesen Z. Eigener Lauf: `CREATE_RELATION` legt eine Beziehung an, die U ein Recht gibt | `OWN_ADVANTAGE_REJECTED`, `FAILED` ohne Wiederholung, nichts geschrieben | Unit, E2E | die Menge von Z ist nicht vereinigt; sie ist erst nach der Vorteilsprüfung vereinigt; je Handler |
+| D2a | U ändert Z so, dass die Validierung nicht mehr abweist; P löst den Prozess aus. Er schreibt U einen Wert, der ein Recht gibt; N und O lesen Z. Eigener Lauf: `CREATE_RELATION` legt eine Beziehung an, die U ein Recht gibt. Danach folgt auf dem Weg von O kein Entzug | `OWN_ADVANTAGE_REJECTED`, `FAILED` ohne Wiederholung, nichts geschrieben | Unit, E2E | die Menge von Z ist nicht vereinigt; sie ist erst nach der Vorteilsprüfung vereinigt; je Handler |
 | D2b | wie D2a, begünstigt ist V | gelingt; Ereignis und geschriebener Stand führen U | Unit | die Menge geht nur in die Prüfung ein, nicht in die Wirkung |
-| D2c | die Validierung trifft nicht zu; ihr Pfad ist leer, weil U die Beziehung entfernte | wie D2a | Unit | nur Stände abweisender Validierungen zählen; die leere Kantenmenge ist ausgelassen |
+| D2c | die Validierung trifft nicht zu; ihr Pfad ist leer, weil U die Beziehung entfernte; auch hier folgt kein Entzug | wie D2a | Unit | nur Stände abweisender Validierungen zählen; die leere Kantenmenge ist ausgelassen |
 | D2d | der Stand von Z trägt `unknown`; `UPDATE_OBJECT` und `DELETE_RELATION` | `CAUSES_MISSING`; das Entfernen gelingt und trägt `unknown` weiter | Unit | `unknown` geht beim Vereinigen verloren |
 | D2e | U schrieb früher das Attribut, das der Befehl jetzt überschreibt; die Validierung liest nur dieses | gelingt | Unit | der alte Stand der geschriebenen Position zählt |
 | D2f | U öffnet die Validierung über Z, V schreibt selbst am Objektport zugunsten von U | gelingt, Urheber ist allein V | Unit | die Vereinigung gilt auch am Objektport |
-| D2g | Zusatz nach `SPEC-402` Nr. 7 f): Z ist allein über eine ruhende Beziehung erreichbar, sonst wie D2a | wie D2a | Unit | allein die Sicht ohne ruhende Beziehungen bringt Stände ein |
+| D2g | Zusatz nach `SPEC-402` Nr. 7 f): Z ist allein über eine ruhende Beziehung erreichbar, sonst wie D2a, auch hier ohne folgenden Entzug | wie D2a | Unit | allein die Sicht ohne ruhende Beziehungen bringt Stände ein |
 
 **Satztabelle:**
 
@@ -223,7 +227,8 @@ freigegeben. Der Planner liest §3 dann gegen den Stand auf `main`.
 und `soll.tsv` bzw. `ObjectProcessObjectCommands.kt`); dieser Slice läuft nicht neben ihnen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) beginnt, bevor `wave-004-kern`
+[slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) beginnt, bevor
+[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) beginnt, bevor `wave-004-kern`
 schließt und damit vor dem ersten Release (`wave-008-release`): Bis dahin ist ein Prozessbefehl auf Typen mit aktiver
 `REJECT`-Regel gesperrt.
 
