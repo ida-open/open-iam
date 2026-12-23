@@ -208,6 +208,7 @@ vergessen wird.
 | [slice-651](open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) | Entzug aus dem Stand des Ereignisses bei unbestimmtem Attribut | SPEC-401, SPEC-124 |
 | [slice-696](open/slice-696-validierungen-am-prozessbefehl-auswerten.md) | Validierungen am Prozessbefehl auswerten | SPEC-461, SPEC-401, SPEC-440 |
 | [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
+| [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) | Validierungen über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-461, SPEC-235 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -570,14 +571,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-633](open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) nach
     slice-566, slice-633 außerdem nach slice-650. slice-614, slice-631 und slice-634 →
     [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
-    Anschluss von `REJECT` mit Gleichheitsvergleich in slice-302, der den Vergleich aus slice-615 benutzt. slice-615
-    und slice-633 → [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-302 und
-    slice-635 → slice-303. [slice-632](open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt
-    slice-630 und hält niemanden auf;
-    [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt slice-317,
-    slice-302, slice-696, slice-635 und slice-280. slice-280 startet nach slice-630.
-    slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und slice-635; an `Basiskomposition.kt`
-    gleicht ab, wer als Zweiter nach `main` geht.
+    [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Validierungen mit diesem
+    Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
+    [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-302 und slice-635 →
+    slice-303. [slice-632](open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und hält
+    niemanden auf; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
+    slice-317, slice-302, slice-696, slice-704, slice-635 und slice-280. slice-304 folgt slice-704. slice-280 startet
+    nach slice-630. slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und slice-635; an
+    `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht.
   - Ergebnis eigener Schreibungen auf O
     ([ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)):
     [slice-639](done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
