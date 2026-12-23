@@ -113,9 +113,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md); die Zuweisungslagen, die die
       Funktionstrennung liest, trägt
       [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md).
-- [ ] Durchstich: Die Fälle `SEC-53` (`SPEC-057`) sind belegt, im Durchstich oder als Einheitsfall (`SPEC-402`
-      Nr. 7 l)), je auf der Stufe aus §3, „Stufe der Fälle“. Im Durchstich liegen darunter das Beispiel aus §1, ein
-      Fall mit `RelationChanged.v2` und der nicht gewählte Zweig (D8), je mit erzwungener Reihenfolge. Jeder Fall wird
+- [ ] Durchstich: Die Fälle `SEC-53` (a) bis (g) (`SPEC-057`) sind belegt, im Durchstich oder als Einheitsfall
+      (`SPEC-402` Nr. 7 l)), je auf der Stufe aus §3, „Stufe der Fälle“. Im Durchstich liegen darunter das Beispiel aus §1,
+      ein Fall mit `RelationChanged.v2` und der nicht gewählte Zweig (D8), je mit erzwungener Reihenfolge. Jeder Fall wird
       rot unter seiner Mutation aus der Fitness Function von
       [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und aus `SEC-53` (a)
       bis (g). Ausgenommen sind die Angebotslage in (g) und `EMIT_EVENT` (Träger: §3, Satztabelle) und die Mutation
@@ -299,8 +299,15 @@ Nach der Änderung hat `c` keine neue Version. Mutationen: allein die Mengen des
 
 **Frühere Eigenschreibung aus einem Relationspfad** (Befund F-1 des Reviews): Schritt 1 schreibt `marke` aus dem Pfad
 zur Einheit, danach ändert sich der Pfad, dann wirkt ein Rollenbefehl. O verwendet die beim eigenen Schritt bekannten
-Eingaben und Ergebnisse (`SPEC-401` Nr. 4 a)); die Instanz endet `COMPLETED` mit der Wirkung des Vergleichslaufs.
+Eingaben und Ergebnisse (`SPEC-401` Nr. 4 a) (6)); die Instanz endet `COMPLETED` mit der Wirkung des Vergleichslaufs.
 Stufe D ist `ProzessUrheberDurchstichTest`, Stufe U `ProcessPathWriteTest` in `blf-process`.
+
+Die Zellen H0 bis H13 folgen der Fassung von `SPEC-401` Nr. 4 a) vor
+[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md). Sie gilt nach Nr. 4 a)
+(6) für jede Instanz ohne `originalState` weiter, und dieser Slice legt die Liste an keiner Instanz an. Nr. 4 a) (1)
+bis (5) ist hier eine Ausnahme, Träger
+[slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md);
+das betrifft vor allem H8 bis H12.
 
 | Zelle | Änderung nach Schritt 1 | `ASSIGN_ROLE` | `END_ASSIGNMENT` | Stufe |
 |---|---|---|---|---|
@@ -338,6 +345,8 @@ Stufe D ist `ProzessUrheberDurchstichTest`, Stufe U `ProcessPathWriteTest` in `b
 | `EMIT_EVENT` (W-7), `result`-Knoten, Activity | Ausnahme: Schrittarten und Knoten bauen slice-296, slice-312 bzw. slice-297; der Vertrag führt `resultSteps` bereits |
 | Angebotslage in (g) | Nicht in diesem Slice: der Stand `Offers` ist nicht gebaut; Träger ist [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) (§1) |
 | Fälle (h) bis (m) | Ausnahme: slice-561, slice-562 und slice-563 (§1) |
+| Fälle (n) bis (p) | Ausnahme: seit dem Lastenheft 0.118.0; Träger ist [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| `SPEC-401` Nr. 4 a) (1) bis (5) und die Fälle dazu in Nr. 4 h) | Ausnahme: neu gefasst mit [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md); Träger ist [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). H0 bis H13 belegen Nr. 4 a) (6) |
 | ND-1, ND-3 | Tabelle „Aus slice-315 übernommen“ |
 
 **Vorgezogener Bauabschnitt: Paket- und Typbindung (freigegeben am 2026-12-22).** Der eigenständig
