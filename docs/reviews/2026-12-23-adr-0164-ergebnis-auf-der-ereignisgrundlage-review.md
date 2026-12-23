@@ -462,3 +462,98 @@ INFO 0.
 
 **Übergabe:** F-17 bis F-19 an den Architect. An den Betreiber gehen nach der Behebung zwei Entscheidungen samt Satz: ob
 im Zweifel entzogen wird, auch nach der Änderung eines Dritten, und ob nach dem Halt ein späterer Entzug fehlen darf.
+
+## Dritter Nachtrag: Nachschau an `4f3395842`
+
+**Gegenstand:** Diff `35a3803dd..4f3395842` (ADR, Spezifikation, `belege/0164`) und der Satz für das Lastenheft aus dem
+Bericht des Architects. **Datum:** 2026-12-23. Das Modell lief erneut, dazu eine eigene Gegenprobe in einer
+Wegwerfkopie. Produkttests liefen nicht.
+
+### Ausgang von F-17 bis F-19
+
+| ID | Ausgang |
+|---|---|
+| F-17 | geschlossen: Ohne fremde Änderung sind O und N gleich, und die bestehende Rolle bleibt wie auf `main`. Beide Wege stehen in der Fitness Function. Die Formulierung öffnet aber F-20 |
+| F-18 | geschlossen: Die ADR nennt die Grenze, wer sie herbeiführen kann und wann die Folgeinstanz nicht hilft |
+| F-19 | geschlossen: Auf einen Auftrag mit `POLICY_LIMIT_EXCEEDED` wartet der Schritt nicht, dessen Urheber zählen |
+
+### Findings des dritten Nachtrags
+
+| ID | Schwere | Befund | Quelle | Stelle | Klasse |
+|---|---|---|---|---|---|
+| F-20 | HIGH, mit einem Satz behebbar | Nach dem Wortlaut zählt nicht als hinzugekommen, wer eine Angabe geändert hat, die der Prozess selbst in den Eingang übernahm. Die Person wendet so ihren Entzug ab | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), SPEC-401 Nr. 4 b) | SPEC-401 Nr. 4 a) (5), erster Absatz, letzter Satz | Eigener Entzug abwendbar (wie F-8, F-14) |
+| F-21 | LOW | Die ADR nennt als nicht feststellbar nur Regeln über Relationen. Der Zeitabstand von einer Stunde fehlt dort, ebenso die neue Verwendung in der Zeile von SPEC-683 | SPEC-401 Nr. 4 a) (5), SPEC-683 | ADR „Weitere Grenzen“ | Unvollständiger Nachzug |
+
+#### Ablauf zu F-20
+
+Regelpaket: Der Prozess kopiert `s` nach `c`; `k` ist „ja“, wenn `c` und `m` „ja“ sind.
+Bei `k = ja` endet Rolle A von U.
+
+1. Beim Ereignis sind `s`, `c`, `m` und `k` „ja“. Die sofortige Verarbeitung entzieht Rolle A.
+2. U ändert `s` auf „nein“, bevor der Prozess schreibt. Er übernimmt „nein“ nach `c`, und `k` wird „nein“.
+3. O trägt weiter `c = ja` und damit `k = ja` aus der Ereignisversion, führt also zum Entzug. N führt zu nichts.
+4. Hinzugekommen sind nach (5) „allein“ die Urheber fremder Änderungen an den Eingängen von `k`. Der
+   `dependencyGraph` nennt `c` und `m`, nicht `s`. `c` hat der Prozess selbst geschrieben.
+5. U gilt damit nicht als hinzugekommen, N wirkt, und U behält Rolle A. `main` entzieht.
+
+Buchstabe b) und das Modell zählen U dagegen mit. In einer Gegenprobe mit 115.200 Läufen, in denen U statt P vor dem
+Schreiben ändert, fehlt nach dem engen Wortlaut der Entzug in 528 Läufen; in 264 davon entzieht `main`. Nach der Lesart
+des Modells fehlt keiner.
+
+**Verlangt:** ein Zusatz nach diesem Satz, sinngemäß: „Zu den Änderungen an den Eingängen gehören auch fremde
+Änderungen, die nach b) über eine eigene Schreibung in einen Eingang gelangten, samt denen, die deren Weg bestimmten.“
+Dazu der Ablauf als Fall in der Fitness Function.
+
+### Antworten auf die Fragen des dritten Nachtrags
+
+1. **Fehlende Urheber:** nur im Fall F-20. Für die Prüfung auf eigene Vorteile fehlt niemand; dort zählen weiter alle
+   Urheber der gelesenen Stände.
+2. **F-18 und F-19** sind richtig eingearbeitet.
+3. **Restfälle:**
+   - **Stunde:** hergeleitet. SPEC-683 begrenzt damit die Abweichung der Uhren, und der Betreiber muss sie einhalten.
+     Gezielt nutzbar ist sie nicht: Eine Änderung mit späterem Zeitpunkt gilt immer als fremd. Die Stunde betrifft nur
+     Zeitpunkte davor, also Änderungen kurz vor dem Ereignis oder von einer nachgehenden Uhr. Dann gilt das Verhalten
+     von `main`.
+   - **Anzahl, Pfad allein zu `$id`, unbekannte Quellmenge:** ebenfalls wie `main`, nicht schlechter.
+   - **Activity:** nicht blockierend. `main` weist `INVOKE_ACTIVITY` in Regelpaketen als nicht unterstützt ab, es gibt
+     also keinen Prozess, der dort durchläuft. Auch die bisherige Regel verlangt für die Schreibung einen Feldbeleg, den
+     eine Activity nicht liefert, und endet sonst mit `PROVENANCE_MISSING`. Die neue Regel hält seltener an: Lesen
+     Parameter und Weg nur das auslösende Objekt, ist eine fremde Änderung immer feststellbar.
+4. **Satz für das Lastenheft:** siehe unten.
+
+### Der Satz für das Lastenheft
+
+Der Satz ist sachlich richtig und widerspricht mit „außer in den unten nicht zugesagten Fällen“ dem Rest von Buchstabe g
+nicht. Drei Punkte:
+
+- „jemand anderes als sie selbst“ ist missverständlich. Gemeint ist die Verarbeitung; gelesen werden kann die betroffene
+  Person, deren eigene Änderung gerade zählen soll.
+- Das Löschen fehlt.
+- Nicht gedeckt ist der überholte Wert aus Antwort 3. Das ist richtig so: Der Fall besteht schon auf `main`, und eine
+  Ausnahme im Vertrag ließe auch Rechte aus überholten Werten zu. Er bleibt eine in der ADR benannte Abweichung.
+
+Einfachere Fassung ohne Verlust:
+
+> Wird nach dem Auslöser außerhalb der Verarbeitung etwas geändert oder gelöscht, das sie berücksichtigt, lässt sich
+> manchmal nicht mehr feststellen, was sie ohne diese Änderung ergeben hätte. Nicht zugesagt ist dann, dass ein Recht
+> oder eine Beziehung, die sie beenden darf, bestehen bleibt: Kommt als nächste Wirkung ein Entzug in Betracht, darf sie
+> entziehen. Kommt keiner in Betracht, darf sie ohne weitere Wirkung enden, ebenso, wenn sich nicht feststellen lässt,
+> ob es eine solche Änderung gab. Nicht zugesagt ist dann, dass eine spätere Einschränkung derselben Verarbeitung
+> eintritt.
+> Der Entzug und dieses Ende sind mit ihrem Grund auditiert.
+
+### Negativbefunde des dritten Nachtrags
+
+| Bereich | Ergebnis |
+|---|---|
+| Modell | erneut gelaufen: 9.953.280 Läufe, alle Tabellen der README bestätigt |
+| Gewöhnlicher Wechsel ohne fremde Änderung | geprüft, ohne Befund |
+| Referenz-Richtung der Spezifikation | geprüft, ohne Befund |
+
+### Verdikt des dritten Nachtrags
+
+**Merge-blockierend:** ja, allein wegen F-20. **Vorlagereif:** ja, sobald der Zusatz und der Prüffall stehen. Eine
+weitere volle Nachschau ist nicht nötig, der Abgleich dieses einen Satzes genügt. HIGH 1, MEDIUM 0, LOW 1, INFO 0.
+
+**Übergabe:** F-20 und F-21 an den Architect, der Satz und die beiden Entscheidungen aus dem zweiten Nachtrag an den
+Betreiber.
