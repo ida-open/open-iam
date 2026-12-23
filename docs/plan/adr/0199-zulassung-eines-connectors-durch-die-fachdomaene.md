@@ -139,9 +139,9 @@ zulässig. Er ist dann Teil der Umsetzung: `connectorVersion` und die Nachweise 
 - Ob eine andere Stelle der Anwendung Klassen des Adapters vorher lädt, sieht die Bibliothek nicht.
 - Setzen und Aufheben einer Sperre stehen nicht im Audit der BLF, nur die Folgen je Auftrag. An einer Ressource ohne
   offenen Auftrag und in `findings` ist die Sperre nicht zu sehen; die Übersicht führt die Quelle.
-- Stand und Frist gelten je Instanz. Hat allein eine andere die Sperre noch gelesen, bevor die Quelle ausfiel, kann
-  diese bis zum Ende ihrer Frist weiter entziehen. Weil jede Instanz mindestens etwa jede Minute fragt, betrifft das
-  allein eine Sperre unmittelbar vor dem Ausfall.
+- Stand und Frist gelten je Instanz. Hat eine Instanz die Sperre vor dem Ausfall der Quelle nicht mehr gelesen, kann sie
+  bis zum Ende ihrer Frist weiter entziehen, auch wenn eine andere die Sperre kennt. Weil jede Instanz in jedem
+  Arbeitslauf fragt, höchstens einmal je Minute, betrifft das allein eine Sperre kurz vor dem Ausfall.
 
 ## Fragen an den Operator
 
