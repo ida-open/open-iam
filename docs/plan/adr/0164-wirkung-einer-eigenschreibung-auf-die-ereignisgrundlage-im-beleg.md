@@ -49,13 +49,15 @@ Wir wählen **das festgehaltene Ergebnis**: Der Schritt speichert beim Schreiben
 gilt.
 
 1. **Angabe.** Jeder Feldbeleg eines neuen `apply` nach der Standwahl trägt `effectOnOriginal` mit `SAME` oder
-   `DIFFERENT`. `SAME` heißt: O erreicht denselben Schritt und ergibt aus seinen eigenen Lesungen und Regelresultaten
-   dasselbe Objekt und denselben typisierten Wert. Beide Kandidaten liegen in dieser Transaktion ohnehin ausgewertet
-   vor.
-   - a) **Zusammenlaufende Zweige.** Führen verschiedene Zweige zum selben Schritt, genügt das. Maßgeblich nach ADR-0098
-     Nr. 2 sind die Bedingungen, von denen Erreichen und Wirkung abhängen, nicht jede Entscheidung am Weg.
-   - b) **Grenze.** O erreicht den Schritt nicht, wenn auf seinem Weg davor ein Befehl, ein Warten, ein Ereignis oder
-     eine Activity steht, die nicht auf dem gelaufenen Weg der Instanz liegt. Deren Ausgang ist unbekannt.
+   `DIFFERENT`. `SAME` verlangt auf O denselben Weg, dieselben verwendeten Regelresultate, dasselbe Objekt und
+   denselben typisierten Wert. Beide Kandidaten liegen in dieser Transaktion ohnehin ausgewertet vor.
+   - a) **Zusammenlaufende Zweige.** Ergibt O denselben Wert über einen anderen Zweig, ist die Angabe `DIFFERENT`, und O
+     verliert diese eigene Schreibung. Das ist gewollt. ADR-0098 Nr. 2 verlangt, dass die maßgeblichen Bedingungen der
+     Schreibung in O gelten; als maßgeblich gelten hier die Zweige und Regelresultate, unter denen sie tatsächlich
+     geschah.
+   - b) **Grund.** Mit demselben Weg und denselben Regelresultaten werten O und N für die Schreibung dieselben
+     Regeln und Ausdrücke aus und lesen dieselben Stände. Kein Urheber, dessen Angabe allein O gelesen hat, bleibt so
+     ungenannt.
 2. **Verwendung.** Spätere Schritte derselben Instanz bilden O allein nach dieser Angabe. Sie werten den früheren
    Schritt nicht erneut aus.
 3. **Urheber.** Die Angabe entscheidet nur über den Wert in O. Gelesene Positionen, Entscheidungen, Wege und Urheber
@@ -78,18 +80,21 @@ gilt.
 | Löschen und Tilgen | Die Angabe entfällt mit der Version. Wird ein früherer berechneter Wert getilgt, bleibt sie gültig, weil niemand ihn erneut lesen muss |
 | Mehrere Schreibungen derselben Position | Jede zählt für sich in Commit-Reihenfolge. `SAME`, dann `DIFFERENT`: O behält den ersten Wert. `DIFFERENT`, dann `SAME`: O trägt den zweiten |
 | Mehrere Felder in einem `UPDATE_OBJECT` | Je Feld ein Eintrag; ein Feld kann `SAME` und das andere `DIFFERENT` tragen. Ein Feld ohne heutigen Wert berührt die übrigen nicht mehr |
-| Kein allein auf N entstandener Wert in O | `SAME` setzt voraus, dass O den Wert aus seinen eigenen Eingaben selbst ergibt und den Schritt ohne unbekannten Zwischenschritt erreicht. Ein Literal aus einem nur auf N erreichten Schritt bleibt `DIFFERENT` |
+| Kein allein auf N entstandener Wert in O | `SAME` setzt voraus, dass O den Wert auf demselben Weg aus seinen eigenen Eingaben selbst ergibt. Ein Literal aus einem nur auf N erreichten Schritt bleibt `DIFFERENT` |
+| Zusammenlaufende Zweige | `DIFFERENT`. O behält an der Position seinen bisherigen Stand. Ein unzulässiges Recht entsteht daraus nicht, denn die Urheber der Schreibung stehen an der Position; wirkt O wegen einer hinzugekommenen Identität ohne den Entzug, holt ihn die Folgeinstanz nach (SPEC-401 Nr. 4 f)) |
 | Entfernung | Kommt nicht vor: Ein Prozessbefehl entfernt keinen Wert (SPEC-401 Nr. 1 e) (1)) |
 | Feld, das am gesperrten Objekt nichts ändert | Es ist keine wirksame Eigenänderung und bekommt wie bisher keinen Eintrag, auch neben einem geänderten Feld. O bleibt an dieser Position unverändert, selbst wenn das Feld dort etwas geändert hätte |
 | Urheber der damaligen Lesungen | Sie zählen weiter. Der Schreibschritt vereinigt seine Urheber, auch die über Relationen gelesenen, in die Urhebermenge der geschriebenen Position. Jede spätere Lesung nimmt diese Menge im neuesten Stand, für O und N und bei `SAME` wie `DIFFERENT`. Fehlt sie im Bestand, gilt `unknown`. Liest ein späterer Schritt die Position nicht, trägt diese ADR dazu nichts bei |
-| O kam über andere Lesungen zum selben Wert | Las das Feld auf O einen Stand, den es auf N nicht las (etwa in `coalesce`), stehen dessen Urheber wie bisher nicht an der geschriebenen Position. Das nehmen wir hin: Der gespeicherte Wert entstand aus den Lesungen des gewählten Kandidaten, und deren Urheber zählen vollständig |
+| Lesung, die nur O hatte | Kann bei `SAME` nicht vorkommen. Ein anderer Zweig, eine nur auf O ausgewertete Regel und ein abweichendes Regelresultat ergeben `DIFFERENT`. Dieselbe Regel und derselbe Ausdruck lesen auf O und N dieselben Stände, auch in `if` und `coalesce`, weil jedes Argument ausgewertet wird (SPEC-460 Nr. 10 b)). Die Werte können sich unterscheiden, die Urhebermenge kommt für beide aus dem neuesten Stand. Für den Bestand gilt dasselbe |
 
 ## Verglichene Alternativen
 
 | Wahl | Dafür | Dagegen |
 |---|---|---|
 | **Ergebnis je Feld festhalten** (gewählt) | unabhängig von jeder späteren Änderung; kein Wert im Beleg; keine zweite Auswertung | neues Feld im Port und im gespeicherten Beleg; Bestand bleibt eingeschränkt |
-| `SAME` nur bei gleichem Weg und gleichen Entscheidungen | einfacher zu vergleichen | nach zusammenlaufenden Zweigen verlöre O eine eigene Schreibung, die dort genauso entsteht; enger als ADR-0098 Nr. 2 |
+| `SAME` auch über einen anderen Zweig, wenn der Wert gleich ist | O behält mehr eigene Schreibungen | O kann den Wert einer Angabe verdanken, die N nie las; ihr Urheber fehlt an der Position und könnte daraus eine Rolle gewinnen ([LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g)) |
+| Wie zuvor, aber nur, wenn alle Urheber der Lesungen von O an der Position stehen | schließt diese Lücke | zusätzlicher Vergleich von Urhebermengen, auch mit `unknown`; für den Bestand nicht nachholbar; Gewinn nur bei zusammenlaufenden Zweigen |
+| Wie zuvor, und die Urheber von O zusätzlich an der Position führen | schließt sie ebenfalls | die Position nennt Personen, deren Angaben die Schreibung nicht bewirkten; spätere Befehle werden dadurch zu Unrecht abgewiesen |
 | Pfadlesungen im Beleg | nennt, wovon der Wert abhing | Verweise genügen nicht: Kanten haben keine Historie, und gelöschte Ziele sind nicht mehr lesbar |
 | Kopie der gelesenen Pfadwerte im Beleg | erneute Auswertung bliebe möglich | dupliziert Werte fremder Objekte, die deren Löschung und Pseudonymisierung unterlaufen; ADR-0098 schließt Wertkopien in der Instanz, SPEC-441 im Beleg aus |
 | Auswertung je Feld statt je Schritt im Port | ein nicht auswertbares Feld stört die übrigen nicht | löst den geänderten Pfad nicht; der Port müsste für alle Umsetzungen erweitert werden |
@@ -105,8 +110,7 @@ gilt.
 - Handler geben den Feldbeleg unverändert weiter und brauchen keine Kenntnis der Angabe.
 - Der konstruktive Nachweis nach SPEC-401 Nr. 4 j) schließt die neue Angabe und ihren Schreibweg ein (Fitness
   Function).
-- Auch die Prüfung des Bestands folgt dem Maßstab aus Nr. 1; ein abweichender Zweig allein schließt eine Schreibung
-  dort nicht mehr aus.
+- Auch die Prüfung des Bestands folgt dem Maßstab aus Nr. 1: gleicher Weg und gleiche Regelresultate.
 - Laufende Instanzen mit älteren Belegen können weiterhin nach Nr. 4 scheitern. Das endet mit ihnen.
 
 ## Fitness Function
@@ -116,15 +120,17 @@ gilt.
 | Tabelle aus dem Kontext | O behält seinen Stand. Rot, wenn der spätere Schritt neu auswertet | `make test` |
 | Gleiche Wirkung, danach Pfad geändert bzw. Ziel gelöscht | O trägt die Schreibung. Rot, wenn die Angabe nicht gespeichert wird | `make test`, `make e2e-embedded` |
 | Zwei Felder, eines `SAME`, eines `DIFFERENT`; danach eines nicht mehr auswertbar | O übernimmt genau das erste. Rot, wenn eine Angabe für alle Felder gilt | `make test` |
-| Zwei Zweige laufen vor dem Schreibschritt zusammen, gleicher Wert auf O und N | `SAME`, O trägt die Schreibung. Rot, wenn der gleiche Weg verlangt wird | `make test` |
-| Wie zuvor, auf dem Zweig von O steht ein nicht ausgeführter Befehl bzw. ein Warten | `DIFFERENT`. Rot, wenn allein Ziel und Wert verglichen werden | `make test` |
+| Zwei Zweige laufen vor dem Schreibschritt zusammen, gleicher Wert auf O und N | `DIFFERENT`, O behält seinen Stand. Rot, wenn allein Ziel und Wert verglichen werden | `make test` |
+| Urheber bei zusammenlaufenden Zweigen: Nur O wertet eine Regel über eine Angabe von U aus, das Feld liest ihr `result`, N ergibt ohne sie denselben Wert; ein späterer Schritt wirkt auf O und vergäbe U eine Rolle, wenn die Position den Wert trägt | U erhält die Rolle nicht. Rot, wenn `SAME` trotz abweichendem Weg oder trotz `NOT_EVALUATED` auf N steht | `make test`, `make e2e-embedded` |
+| Derselbe Weg, ein `result` im Feld weicht ab, gleicher Wert | `DIFFERENT`. Rot, wenn die Regelresultate nicht verglichen werden | `make test` |
+| Bestand ohne Angabe, zusammenlaufende Zweige, ohne und mit Relationspfad | Die Schreibung wirkt nicht auf O. Rot, wenn allein der Wert verglichen wird | `make test` |
 | Literal in einem Schritt, den nur N erreicht | `DIFFERENT`, O behält seinen Stand. Rot, wenn das Erreichen nicht geprüft wird | `make test` |
 | Zwei Felder, eines ändert auf N nichts, auf O aber schon | Eintrag allein für das andere; O bleibt an der ersten Position unverändert. Rot, wenn O den Feldwert übernimmt | `make test` |
 | Dieselbe Position zweimal, in beiden Reihenfolgen | wie in der Prüfungstabelle. Rot, wenn allein die letzte Angabe zählt | `make test` |
 | O wirkt, auch nach dem Rückgriff von N auf O | alle Einträge `SAME`. Rot, wenn die Angabe von N übernommen wird | `make test` |
 | Urheber einer Pfadlesung bei `SAME` | P änderte das Zielobjekt; ein späterer Schritt liest die geschriebene Position, und P zählt auf O. Rot, wenn `SAME` die Urhebermenge der Position übergeht | `make test` |
 | Bestand ohne Angabe, abweichende direkte Lesung neben einem Pfad | `PROVENANCE_MISSING`, keine Wirkung. Rot, wenn die fehlende Angabe als `SAME` gilt | `make test` |
-| Bestand ohne Angabe, Feld mit Pfad und `result`, gleiche direkte Lesungen, verschiedenes Regelresultat | `PROVENANCE_MISSING`. Rot, wenn allein die direkten Lesungen verglichen werden | `make test` |
+| Bestand ohne Angabe, Feld mit Pfad und `result`, gleiche direkte Lesungen, nachweislich verschiedenes Regelresultat | Die Schreibung wirkt nicht auf O. Rot, wenn allein die direkten Lesungen verglichen werden | `make test` |
 | Konstruktiver Nachweis nach SPEC-401 Nr. 4 j) | Die Angabe entsteht allein im Kern aus den geprüften Grundlagen von O und dem gewählten Kandidaten derselben Transaktion und erreicht den Schreiber unverändert. Die Sollform hält Bildungsort und Übergabe. Rot, wenn ein weiterer Ort sie bildet oder der Handler sie ändert | `make process-proof-check`, `make test`, `make e2e-embedded` |
 | Speichervertrag | `SAME`, `DIFFERENT` und fehlende Angabe kommen unverändert zurück. Rot, wenn das Lesen eine fehlende ergänzt | `make contract-test`, `make integration-test` |
 | Vorschau beim Bestätigen | nennt die Angabe nicht. Rot, wenn der ganze Beleg ausgegeben wird | `make test` |

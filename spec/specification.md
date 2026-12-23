@@ -1735,16 +1735,16 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Ein Literal kann über die Wegbedingungen fremde Herkunft übernehmen. Der Beleg enthält keine Kopie eines
        Attributwerts. Fehlt der erforderliche Beleg, folgt SPEC-401.
        `effectOnOriginal` hält je Eintrag fest, ob dieselbe Schreibung auch auf der Ereignisgrundlage O nach
-       SPEC-401 Nr. 4 a) gilt. `SAME` steht, wenn O denselben Schritt erreicht, sein Befehl dort dasselbe Objekt
-       nennt und das Feld aus den Lesungen und Regelresultaten von O denselben typisierten Wert ergibt; sonst
-       `DIFFERENT`. O erreicht den Schritt, wenn sein Weg zu ihm führt und davor außer `EVALUATE_RULE` und `BRANCH`
-       allein Schritte nennt, die auch auf dem gelaufenen Weg der Instanz liegen. Steht davor ein Befehl, ein
-       Ereignis, ein Warten oder eine Activity, die O erst noch ausführen müsste, ist das Erreichen nicht belegt und
-       die Angabe `DIFFERENT`. Führen verschiedene Zweige so zum selben Schritt, steht ein abweichendes
-       Regelresultat allein `SAME` nicht entgegen. Maßgeblich sind O, wie es dieser Schritt vor seinem Schreiben
-       bildet, und die Auswertungen beider Kandidaten in seiner Transaktion, auch über Relationen. Wirkt O
-       selbst, ist jeder Eintrag `SAME`. Jeder neue Beleg eines `apply` nach
-       SPEC-401 Nr. 4 trägt die Angabe. Sie ändert weder `reads`, `decisions` und `branches` noch die `causes` und
+       SPEC-401 Nr. 4 a) gilt. `SAME` steht, wenn O den Schritt auf demselben Weg erreicht, wenn also jeder Besuch
+       aus `branches` dort dasselbe Ziel und jede Entscheidung aus `decisions` denselben `ruleState` hat, auch
+       `NOT_EVALUATED`, und wenn der Befehl von O dasselbe Objekt nennt und das Feld denselben typisierten Wert
+       ergibt; sonst `DIFFERENT`. Ein gleicher Wert über einen anderen Zweig oder mit einem anderen Regelresultat
+       ist `DIFFERENT`. Damit werten beide Kandidaten für diese Schreibung dieselben Regeln und Ausdrücke aus und
+       lesen, weil jedes Argument ausgewertet wird (SPEC-460 Nr. 10 b)), dieselben Stände: Jeder Urheber einer
+       Lesung, wegen der O die Schreibung übernimmt, steht in der Urhebermenge der geschriebenen Position. Maßgeblich
+       sind O, wie es dieser Schritt vor seinem Schreiben bildet, und die Auswertungen beider Kandidaten in seiner
+       Transaktion, auch über Relationen. Wirkt O selbst, ist jeder Eintrag `SAME`. Jeder neue Beleg eines `apply`
+       nach SPEC-401 Nr. 4 trägt die Angabe. Sie ändert weder `reads`, `decisions` und `branches` noch die `causes` und
        nennt keinen Wert. Allein der Kern liest sie, und nur für Schreibungen derselben Instanz; kein Driving Port,
        kein Audit-Ereignis, Log, Trace und keine Metrik gibt sie aus, auch nicht die Vorschau nach SPEC-994 Nr. 3.
        Für jede neu gespeicherte Objektversion hält der Schreiber im selben Commit in `changedAttributeIds` die
@@ -5208,12 +5208,14 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
    über Relationen gelesene Objekte und Activity-Befehle gelten weiter.
    - a) **Ereignisgrundlage O:** In Commit-Reihenfolge kommen allein die wirksamen Eigenänderungen derselben Instanz
      hinzu, deren Wirkung je Attributposition auch auf O belegt ist. Dafür müssen ihre maßgeblichen
-     Ausführungsbedingungen in O gelten und die Feldberechnung in O muss dieselbe typisierte Wirkung ergeben,
-     einschließlich einer Entfernung. Der Beleg umfasst die gelesenen Positionen, verwendeten Regelresultate und
+     Ausführungsbedingungen in O gelten und die Feldberechnung in O muss dieselbe typisierte Wirkung ergeben.
+     Der Beleg umfasst die gelesenen Positionen, verwendeten Regelresultate und
      Verzweigungen, von denen Erreichen und Wirkung des Schreibens abhängen. Er verwendet die beim eigenen Schritt
      bekannten Eingaben und Ergebnisse. Gleiche Principals, Definitionen oder Korrelationskennungen belegen keine
      Eigenänderung. Ein früher auf N festgeschriebener Schritt bleibt ausgeführt, ersetzt aber die Grundlage von
      O nicht. Ein eigenes Literal aus einer allein in N erfüllten Verzweigung wirkt daher in O nicht mit.
+     Maßgeblich sind die Bedingungen, unter denen die Schreibung tatsächlich geschah: die genommenen Zweige und die
+     verwendeten Regelresultate. Ergibt O denselben Wert über einen anderen Zweig, ist das keine belegte Wirkung.
      Ob eine Eigenänderung auf O wirkt, entscheidet je Attributposition `effectOnOriginal` ihres Belegs (SPEC-441
      Nr. 4 f) (3)): Bei `SAME` übernimmt O den geschriebenen Wert, bei `DIFFERENT` behält O an dieser Position
      seinen bisherigen Stand. Schreibt die Instanz dieselbe Position mehrmals, gilt das je Schreibung in
@@ -5223,12 +5225,12 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Auswertbarkeit nach dem Schritt ändert O nicht. Die Prüfung der übrigen Angaben des Belegs und die Urheber
      nach b) und SPEC-402 Nr. 7 d) und e) bleiben unberührt.
      Fehlt die Angabe im Bestand, prüft der Kern nach demselben Maßstab an den beiden damaligen Eingängen, ob die
-     Schreibung auf O gilt. Eine Regel oder ein Feld ohne Relationspfad wertet er dafür auf beiden erneut aus. Eine
-     Regel oder ein Feld mit Relationspfad ergibt auf O allein dann nachweislich dasselbe, wenn alle direkt gelesenen
-     Positionen auf beiden denselben typisierten Wert tragen und jedes gelesene `result` auf beiden gleich ist, denn
-     der Pfadwert war für beide derselbe; der heutige Pfadwert zählt nicht. Steht so fest, dass O den Schritt nicht
-     erreicht oder das Feld dort anders wirkt, wirkt die Schreibung dort nicht. Bleibt es offen, fehlt der Beleg
-     dieser Position (g)).
+     Schreibung auf O gilt, auch dort nur bei gleichem Weg und gleichen Entscheidungen. Eine Regel oder ein Feld ohne
+     Relationspfad wertet er dafür auf beiden erneut aus. Eine Regel oder ein Feld mit Relationspfad ergibt auf O
+     allein dann nachweislich dasselbe, wenn alle direkt gelesenen Positionen auf beiden denselben typisierten Wert
+     tragen und jedes gelesene `result` auf beiden gleich ist, denn der Pfadwert war für beide derselbe; der heutige
+     Pfadwert zählt nicht. Steht so fest, dass Weg, Entscheidung oder Wert auf O abweicht, wirkt die Schreibung dort
+     nicht. Bleibt es offen, fehlt der Beleg dieser Position (g)).
      Die Urhebermengen der Stände, die O liest, auch über Relationen, nimmt O nicht zur Ereignisversion, sondern aus
      dem neuesten Stand ihrer Träger; sie kommen zu den Urhebern der Instanz hinzu (SPEC-402 Nr. 7 d) und e)).
    - b) **Gesperrter Stand N:** Der Kandidat liest den bekannten Weg und seine Befehlsfelder am gesperrten Objekt.
