@@ -231,8 +231,9 @@ class ProzessUrheberDurchstichTest {
     }
 
     /**
-     * `bereich` verwendet je Lage eine Eingabe, die U geschrieben hat und deren Berechnung keine neue Version ergab.
-     * Danach löst V oder X die Berechnung und die Instanz aus. Schreibt X statt U, entsteht die Rolle.
+     * `bereich` liest je Lage eine Eingabe, die U geschrieben hat und die keine neue Version ergab. Hat U die Einheit
+     * geändert, bevor V den Eintrag an sie hängt, trägt der Auftrag allein V. Danach löst V oder X die Berechnung und
+     * die Instanz aus. Schreibt X statt U, entsteht die Rolle.
      *
      * @spec SEC-53 berechnetes Attribut ohne Formänderung
      * @spec SPEC-402 Nr. 7 c) (2) nicht gewählter Zweig
@@ -246,23 +247,24 @@ class ProzessUrheberDurchstichTest {
 
     /** Fährt [case]; mit [own] schreibt U die Eingabe, sonst X. */
     private fun assertInput(name: String, case: Eingabe, own: Boolean) = fixture(name, case.paket).use { test ->
-        val unit = test.unit(test.x, case.unit)
-        val member = test.member(test.x, test.person, unit, case.values)
+        val member = test.member(test.x, test.person, test.unit(test.x, "haus"), case.values)
         test.calculate()
         val version = test.state(MEMBER, member).version
         case.change(test, if (own) test.u else test.x, member)
+        test.calculate()
         assertEquals(version + case.changes, test.state(MEMBER, member).version, name)
-        val area = StandKey.Position(MEMBER, member, "bereich")
-        assertEquals(own, "u" in actors(test.causes(area)), name)
+        val carried = "u" in actors(test.causes(StandKey.Position(MEMBER, member, "bereich")))
         test.write(if (case.byV) test.v else test.x, MEMBER, member, "anstoss", case.trigger)
         test.calculate()
         assertEquals(TypedValue.Text("berichte"), test.state(MEMBER, member).properties["bereich"], name)
-        if (own) {
-            assertRejected(test, member, case.runs, case.ended)
-        } else {
-            test.drain()
-            assertEquals(listOf(test.person), test.assigned(), name)
-        }
+        assertAll({ assertEquals(own, carried, name) }, {
+            if (own) {
+                assertRejected(test, member, case.runs, case.ended)
+            } else {
+                test.drain()
+                assertEquals(listOf(test.person), test.assigned(), name)
+            }
+        })
     }
 
     /**
@@ -591,44 +593,51 @@ class ProzessUrheberDurchstichTest {
             decide("trifft", equal(own("bereich"), "berichte")),
         ), listOf(roleProcess(ROLLE, "trifft", "ASSIGN_ROLE")))
 
-        /** `marke`, wenn `anstoss` gesetzt ist, sonst der Name der Einheit. */
-        private val ZWEIG = bereich("""{"op":"if","args":[${equal(own("anstoss"), "an")},${own("marke")},
-            ${path("name", UNIT_LINK)}]}""")
+        private fun zweig(chosen: String, otherwise: String) =
+            bereich("""{"op":"if","args":[${equal(own("anstoss"), "an")},$chosen,$otherwise]}""")
 
-        /** `berichte`, wenn `marke` oder `anstoss` gesetzt ist. */
-        private val ODER = bereich("""{"op":"if","args":[{"op":"or","args":[${equal(own("marke"), "an")},
-            ${equal(own("anstoss"), "an")}]},${literal("berichte")},${literal("haus")}]}""")
+        /** Der Name der Einheit, wenn `anstoss` gesetzt ist, sonst `marke`. */
+        private val ZWEIG = zweig(path("name", UNIT_LINK), own("marke"))
+
+        /** `berichte`, wenn die Einheit so heißt oder `anstoss` gesetzt ist. */
+        private val ODER = bereich("""{"op":"if","args":[{"op":"or","args":[
+            ${equal(path("name", UNIT_LINK), "berichte")},${equal(own("anstoss"), "an")}]},
+            ${literal("berichte")},${literal("haus")}]}""")
 
         /**
-         * Schreibungen von `marke` durch den Handelnden der Lage, die letzte bei [reset] durch X, danach `anstoss` =
-         * [trigger]. [runs] Instanzen lesen `berichte`, [ended] gelten einer Version davor; beide zählen die
-         * Instanzen der Berechnungen mit.
+         * [change] schreibt die Eingabe für den Handelnden der Lage und ergibt [changes] Versionen, danach folgt
+         * `anstoss` = [trigger]. [runs] Instanzen lesen `berichte`, [ended] gelten einer Version davor; beide zählen
+         * die Instanzen der Berechnungen mit.
          */
         class Eingabe(
-            val paket: ByteArray, val unit: String, val values: Map<String, String>, private val mark: String,
-            val trigger: String, val runs: Int, val ended: Int = 0, private val reset: String? = null,
-            val byV: Boolean = true,
-        ) {
-            val changes = if (reset == null) 1 else 2
+            val paket: ByteArray, val values: Map<String, String>, val trigger: String, val runs: Int,
+            val ended: Int = 0, val changes: Int = 0, val byV: Boolean = true,
+            val change: (ProzessUrheberFixture, SecurityContext, UUID) -> Unit,
+        )
 
-            fun change(test: ProzessUrheberFixture, writer: SecurityContext, member: UUID) {
-                test.write(writer, MEMBER, member, "marke", mark)
-                test.calculate()
-                if (reset != null) test.write(test.x, MEMBER, member, "marke", reset)
-                test.calculate()
+        /** Der Handelnde nennt eine Einheit [name], X danach [reset]; V hängt den Eintrag an sie. */
+        private fun umgehaengt(name: String, reset: String? = null) =
+            { test: ProzessUrheberFixture, writer: SecurityContext, member: UUID ->
+                val unit = test.unit(test.x, "neu")
+                test.write(writer, UNIT, unit, "name", name)
+                if (reset != null) test.write(test.x, UNIT, unit, "name", reset)
+                test.unrelate(test.v, member, UNIT_LINK)
+                test.relate(test.v, member, UNIT_LINK, unit)
             }
-        }
 
-        private val NICHT_GESETZT = mapOf("marke" to "haus", "anstoss" to "aus")
+        private val HAUS = mapOf("marke" to "haus", "anstoss" to "aus")
 
         /** Lagen aus ADR-0125: Ablauf A-3 ohne und mit Wechsel, mit zurückgesetztem `x`, Beispiel zu Option M. */
         val EINGABEN = mapOf(
-            "zweig" to Eingabe(ZWEIG, "berichte", NICHT_GESETZT, "leer", "nein", runs = 3),
-            "wechsel" to Eingabe(ZWEIG, "haus", NICHT_GESETZT, "berichte", "an", runs = 1, ended = 3),
-            "zurueck" to Eingabe(ZWEIG, "haus", NICHT_GESETZT + ("marke" to "berichte"), "leer", "an", runs = 1,
-                ended = 4, reset = "berichte"),
-            "oder" to Eingabe(ODER, "haus", mapOf("marke" to "aus", "anstoss" to "an"), "an", "aus", runs = 3,
-                byV = false),
+            "zweig" to Eingabe(ZWEIG, mapOf("marke" to "berichte", "anstoss" to "aus"), "nein", runs = 2,
+                change = umgehaengt("leer")),
+            "wechsel" to Eingabe(ZWEIG, HAUS, "an", runs = 1, ended = 2, change = umgehaengt("berichte")),
+            "zurueck" to Eingabe(ZWEIG, HAUS, "an", runs = 1, ended = 2, change = umgehaengt("leer", "berichte")),
+            "oder" to Eingabe(ODER, mapOf("anstoss" to "an"), "aus", runs = 2, byV = false,
+                change = umgehaengt("berichte")),
+            "direkt" to Eingabe(zweig(own("marke"), literal("haus")), HAUS, "an", runs = 1, ended = 3, changes = 1) {
+                test, writer, member -> test.write(writer, MEMBER, member, "marke", "berichte")
+            },
         )
 
         val ZUWEISUNGSLAGE = paket(

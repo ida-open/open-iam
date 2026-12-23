@@ -372,8 +372,10 @@ Reihenfolge folgt aus einzeln gerufenen Schritten, nicht aus Wartezeit.
 
 Ein berechnetes Attribut trägt die Urheber jeder Eingabe, auch wenn ihre Änderung keinen neuen Wert ergab: die Eingabe
 im nicht gewählten Zweig eines `if` ohne und mit späterem Wechsel des Zweigs, dieselbe Eingabe nach dem Zurücksetzen
-durch eine andere Person und ein Glied eines `or`, das erst durch eine spätere Änderung allein trägt. Je Lage entsteht
-die Rolle, wenn eine unbeteiligte Person schreibt. Ruheeinträge, Zuweisungsschranke ohne Wirkung, eine nebenläufig
+durch eine andere Person und ein Glied eines `or`, das erst durch eine spätere Änderung allein trägt. In diesen
+Lagen liegt die Eingabe an einem Objekt, das erst danach verknüpft wird, sodass der Auftrag ihren Schreiber nicht trägt;
+in einer weiteren liegt sie am Objekt selbst. Je Lage entsteht die Rolle, wenn eine unbeteiligte Person schreibt.
+Ruheeinträge, Zuweisungsschranke ohne Wirkung, eine nebenläufig
 festgeschriebene Kante sowie Relationsart und Attribut einer späteren Schemaversion belegt `make test`.
 
 ## Einrichtung der Urheberträger
