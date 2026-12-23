@@ -1,6 +1,6 @@
 # ADR-0195: Die Zielbindung nennt freigegebene Operationen, die mangels Nachweis nicht laufen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -142,6 +142,9 @@ Anlegen ohne Nachweis nach ausdrücklicher Freigabe ist keine dieser Optionen, s
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Im Wortlaut weicht er nicht ab;
+ergänzt sind Rückverfolgbarkeit und Historie.
+
 Ein neuer Fehlercode oder ein neues Audit-Ereignis entsteht nicht.
 
 **SPEC-675 Nr. 3,** `TargetBinding` erhält nach `initialSecretClasses` das Feld
@@ -251,6 +254,7 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 
 - 2026-12-23: Vorgelegt als `Proposed`, Anlass ist eine Rückmeldung der externen Fachdomäne Open NET. Das Review
   gemeinsam mit dem Entwurf der Spezifikation ist eingearbeitet.
+- 2026-12-23: `Accepted` durch den Operator.
 
 ---
 
