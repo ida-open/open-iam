@@ -275,3 +275,89 @@ unbestimmt bleibt? Das braucht eine eigene, freigegebene Änderung des Lastenhef
 Fall unabhängig vom Zeitpunkt machen.
 
 **Übergabe:** F-5 und F-6 an den Architect, F-7 an den Operator.
+
+---
+
+# Letzte Nachschau zum verkleinerten Entwurf — 2026-12-23
+
+**Gegenstand:** Zweig `spec-vermerk` @ `e7d30d4e5` (nicht auf `main`), verglichen mit `282b864ca` (ohne slice-621):
+[ADR-0165](../plan/adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) (Proposed) und
+`spec/specification.md`. Alle Abläufe sind aus dem Text hergeleitet, keiner ist ausgeführt. Blockierend ist hier allein
+ein Ablauf, in dem jemand ein Recht zu Unrecht erhält oder der klar schlechter ist als auf `main`.
+
+## Stand der früheren Findings
+
+| ID | Stand | Beleg |
+|---|---|---|
+| F-1 | geschlossen | `POL-E2E-062` (a), (g), (h), (i) |
+| F-2, F-5, F-7 | nicht gelöst, als Mangel benannt; siehe F-9 | „Offene Grenze, hier nicht gelöst“ in der ADR |
+| F-3, F-4 | geschlossen | Rechtezähler ab slice-618; `POL-E2E-062` (c) |
+| F-6 | gegenstandslos | Keine Berechnung wartet mehr; von `asOf` und `openCausesBefore` ist nichts übrig |
+
+## Neue Findings
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-8 | MEDIUM | Die Konsequenz „wird unbestimmt“ verschweigt die Reichweite: Der Wert wird für **alle** unbestimmt. Auch Unbeteiligte verlieren Rechte, die sie aus dem bisherigen Wert hatten, und Verbote darauf treffen zu (Ablauf 8). Ein Prüffall fehlt. | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l) | `docs/plan/adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md` · „darin zu Gunsten der allein aktivierenden Person wirkt, wird unbestimmt, bis es bestätigt oder neu geschrieben ist“ | nein — kein Fall in `POL-E2E-062` | Folge einer Entscheidung unvollständig benannt |
+| F-9 | LOW | Die offene Grenze nennt allein zwei Ändernde mit noch offenen Änderungen. Zum selben Mangel gehören der Weg über ein anderes Attribut desselben Auftrags (Ablauf 5) und die Wiederaufnahme nach `QUARANTINED` (Ablauf 7). Ein Folge-Slice liegt in `plan-start` noch nicht. | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) | wie oben · „Zwei Personen haben vor der Aktivierung je eine geprüfte Eingabe geändert“ | nein | Ergebnis nach einer Aktivierung hängt vom Zeitpunkt der Verarbeitung ab |
+| F-10 | LOW | Die Urheber der Regel zählen noch einmal, wenn ein Eintrag mit älterem Beitrag „eingeht“. Gemeint ist auch der Weg über ein Attribut desselben Auftrags: Z2 an einem anderen Objekt speist Z, und Z speist Y am selben Objekt. Liest man „eingeht“ als unmittelbar gelesen, fehlt dort die aktivierende Person. | SPEC-386 Nr. 9 a) (1) | `spec/specification.md` · „Danach ist die Regel ein Beitrag, wenn der offene Eintrag eines berechneten Attributs eingeht“ | nein — `POL-E2E-062` (h) hat Z an einem anderen Objekt | Zwei Lesarten |
+
+### Ablauf 8 zu F-8
+
+W und Y gehören zum selben Paket und Objekt, einer Gruppe. Aus W haben ihre Mitglieder ein Recht. P ist noch nicht
+begünstigt. P aktiviert als einzige Person mit Identität eine harmlose Regel für Y. Bevor deren Auftrag läuft, ändert C
+eine Eingabe von W so, dass W auch P ein Recht gibt.
+
+- **`main`, Auftrag von C zuerst:** Er prüft mit C. W wird geschrieben.
+- **`main`, Auftrag der Aktivierung zuerst:** Er rechnet auch W und prüft mit P. W wird für alle unbestimmt.
+- **Entwurf:** W wird in beiden Reihenfolgen für alle unbestimmt, bis jemand Unbeteiligtes bestätigt oder die Eingaben
+  neu geschrieben sind.
+
+## Antworten auf die Prüffragen
+
+1. **Lücke bei einer allein aktivierenden Person:** geschlossen, mit der Lesart aus F-10. Geprüft sind der fremde
+   Auftrag, das Ereignis, ein Prozess, der den Wert später liest, der selbst berechnete Wert, das Bestätigen, eine
+   überschrittene Grenze, ein unbestimmtes Ergebnis, das Verwerfen und ein nachträglicher Zwischenwert. Nach der ersten
+   Berechnung zählt die Person nicht mehr, wenn jemand anderes eine Eingabe neu ändert; so wäre es auch bei sofortiger
+   Verarbeitung. **F-6** besteht nicht weiter. **F-5** besteht weiter, bei zwei Unterzeichnenden als Teil des benannten
+   Mangels, bei einer als F-8. Beides geht zu Lasten, niemand gewinnt.
+2. **Lässt sich F-8 ausnutzen?** Nur eingeschränkt. P braucht je Versuch einen neuen Stand mit einer zweiten
+   Unterschrift, die Änderung eines anderen im kurzen Zeitraum bis zur ersten Berechnung und einen Wert, der P selbst
+   begünstigt. P verliert dabei den eigenen Vorteil mit. Dasselbe Ergebnis erreicht P auf `main` schon heute, wenn der
+   Auftrag der Aktivierung zuerst läuft, und ohne jede Aktivierung, wer eine Eingabe desselben Werts gleichzeitig ändern
+   darf (`POL-E2E-037`). Es entsteht also kein neuer Zustand, er tritt nur häufiger ein. Das ist nicht klar schlechter
+   als `main` und blockiert nicht.
+   **Zulässig nach g)?** Ja. g) und h) schließen Vorteile aus und sagen nicht zu, dass jeder Wert geschrieben wird; l)
+   regelt den unbestimmten Wert samt Bestätigung. Der Satz zum Zeitpunkt gilt der Ausnahme für zwei Unterzeichnende.
+   Dass P an der Änderung von W keinen Anteil hat, macht die Abweisung strenger als nötig, aber nicht unzulässig.
+3. **Neue Lockerung im fremden Auftrag?** Keine mit Vorteil zu Unrecht. Durch die Ausnahme der zwei Unterzeichnenden
+   zählt dort auch eine einzelne geprüfte Änderung von U nicht mehr. Us Befehl ist aber schon mit der aktiven Regel und
+   den ausstehenden Werten geprüft (SPEC-386 Nr. 4 f) und g)), und im Auftrag der Aktivierung gilt das heute ebenso.
+4. **Einordnung der Zeitabhängigkeit:** richtig. Sie ist ein Mangel gegen
+   [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und keine hingenommene Bedrohung, denn eine ADR
+   kann keine Zusage des Lastenhefts aufheben. Er besteht auf `main` schon, geht allein zu Lasten der betroffenen Person
+   und wird nicht größer.
+   **Darf die ADR so angenommen werden?** Ja. Sie entscheidet eine andere Frage, schließt eine Lücke mit Vorteil und
+   behauptet nicht, das Lastenheft sei an dieser Stelle erfüllt. Mit der Annahme ist der Mangel nicht genehmigt: Bis ihn
+   der Folge-Slice behebt oder das Lastenheft geändert ist, gilt g) dort als nicht erfüllt.
+
+## Negativbefunde
+
+| Bereich | Ergebnis |
+|---|---|
+| Reste des Wartens in Spezifikation und Prüffällen | geprüft, ohne Befund |
+| Zwei Aktivierungen nacheinander, auch wenn die zweite ein anderes Attribut ändert; `POL-E2E-062` (d) | geprüft, ohne Befund |
+| `Schärft:`, Alternativen, Trigger, Referenz-Richtung, Targets | geprüft, ohne Befund |
+| Entwurf Nr. 0164: Der Schritt wartet auf den Auftrag der Aktivierung, dieser auf nichts | geprüft, ohne Befund |
+
+## Verdikt der letzten Nachschau
+
+**Vorlagereif:** ja. **Blockierend:** nichts. Neu: HIGH 0, MEDIUM 1, LOW 2. F-8 bis F-10 sind Klarstellungen im Text und
+Prüffälle; am besten vor der Annahme, denn danach ist die ADR unveränderlich. Die Lastenheft-Frage aus F-7 stellt sich
+erst mit dem Folge-Slice.
+
+**Entscheidungen des Operators:**
+
+1. Ist hinnehmbar, dass ein Wert für alle unbestimmt werden kann, weil er zufällig auch die allein aktivierende Person
+   begünstigt (F-8)?
+2. Darf der Mangel gegen g) bis zu einem eigenen Folge-Slice bestehen bleiben?
