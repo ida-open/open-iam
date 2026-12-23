@@ -1723,7 +1723,8 @@ Fehlt die Umsetzung einer Zielbindung einer anderen Fachdomäne als `iam`, schre
 Installation startet und nennt sie im Bericht. Eine Zielbindung kann eine andere am selben Ziel ablösen. Die Freigabe
 übernimmt Ressourcen, Bedarfe, Eigentum, Aufträge und Sperren in einer Transaktion und legt die Vorgängerin still.
 Zugangsdaten und Gegenstellen einer Zielbindung ordnet allein der Betreiber zu; die Bibliothek liest sie über
-`OperatorDeclarations`.
+`OperatorDeclarations`. Erweitert das Entfernen einer Ressource nach Angabe der Fachdomäne einen Zugang, entfernt die
+Bibliothek zuerst, was die Ressource gewährt, und behandelt das Löschen als Erweiterung.
 
 ```mermaid
 sequenceDiagram
