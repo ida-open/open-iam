@@ -274,3 +274,82 @@ Zugang erweitert, und nur, wenn“:
 
 **Verdikt der Nachschau: vorlagereif, sobald N-1 bis N-4 übernommen sind.** N-5 kann mit. Bei Übernahme im Wortlaut ist
 keine weitere Nachschau nötig.
+
+---
+
+## Übernahme gegengelesen am Stand `41fd6756e`
+
+**Gegenstand:** `7f745c7f1` (Lastenheft 0.125.0), `47d6e2345` (ADR, Index, Spezifikation, Sicht), `e5586480d` (SPEC-677
+Nr. 6 f)) und `41fd6756e` (Vertragstabelle der Sicht). Dazu der Befund des Architects zu `ResourceView.inSync`. Alles
+ist am Text hergeleitet, nichts ist ausgeführt.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| U-1 | MEDIUM, blockiert die Übernahme nicht, aber den geplanten Satz | Der Befund des Architects trifft nach der geltenden Definition nicht zu. `inSync` ist nur wahr, wenn „nichts offen ist“. **Offen** ist nach SPEC-675 Nr. 7 auch eine Ressource mit zurückgehaltener Entfernung und eine verwaiste, deren Behandlung nach `DISABLE` oder `REMOVE` aussteht; eine Löschfreigabe verlangt die Definition nicht. In beiden genannten Lagen ist `inSync` also falsch. Ein Satz, der dort „wahr“ erlaubt, widerspräche SPEC-677 Nr. 4. Der Irrtum liegt nahe: Nr. 4 verweist nicht auf die Definition, Nr. 5 f) nennt allein das vollständige Lesen, und kein Fall prüft es. Wer nur Nr. 5 f) liest, zeigt nicht mehr verlangten Zugang als erledigt an. | SPEC-675 Nr. 5 f) und Nr. 7, SPEC-677 Nr. 4; [ADR-0173](../plan/adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) | `spec/specification.md` · „`inSync` sagt, ob der Sollzustand zuletzt vollständig gelesen wurde“ | ja, `PRV-CT-70` erweitert | Begriff ohne Verweis auf seine Definition |
+| U-2 | MEDIUM, blockiert (Zusage ohne Prüfform) | Die Meldung aus N-4 hat keinen Fall. SPEC-677 Nr. 7 a) sagt `PROTECTIVE_MEASURE_BLOCKED` jetzt auch zu, wenn `unguardedClasses` die Änderung eines geheimen Listenfelds abweist. `PRV-CT-102` prüft das allein unter der Sperre der Bindung, `PRV-CT-141` gar nicht. Ablauf: Ein Eintrag entfällt, der Auftrag endet mit `CAPABILITY_MISSING`, die Meldung fehlt, und niemand erfährt, dass der Eintrag weiter Zugang gibt. Die Lücke stammt aus meinem Wortlaut zu N-4. | SPEC-677 Nr. 7 a), SPEC-682 | `spec/specification.md` · `PRV-CT-141` | ja | Zusage ohne Prüfform |
+| U-3 | LOW, blockiert nicht | SPEC-677 Nr. 4 setzt `inSync` bei einem fremden Teil nur falsch, wenn ihn das Lesen „nach einem Schreibaufruf“ zeigt. Findet ihn ein Bestandslauf, während nichts offen ist, bleibt `inSync` wahr: Das beobachtete Feld gehört nicht zum verwalteten Umfang und ist keine Abweichung. Gemeldet wird die Situation trotzdem. | SPEC-675 Nr. 6, SPEC-677 Nr. 4 | `spec/specification.md` · „Zeigt das Lesen nach einem Schreibaufruf einen Teil“ | ja | Gleiche Lage, zwei Anzeigen |
+
+### Wortlaut
+
+**U-1, SPEC-675 Nr. 5 f),** statt „`inSync` sagt, ob der Sollzustand zuletzt vollständig gelesen wurde (SPEC-677 Nr.
+4).“:
+
+> `inSync` sagt, ob der Sollzustand zuletzt vollständig und ohne Abweichung gelesen wurde und die Ressource nicht offen
+> ist (Nr. 7, SPEC-677 Nr. 4). Es ist deshalb falsch, solange `removalWithheld` wahr ist oder die Behandlung einer
+> verwaisten Ressource nach `DISABLE` oder `REMOVE` aussteht, auch ohne Löschfreigabe. Bei einer verwaisten Ressource,
+> die nach `RETAIN` oder `KEEP` stehen bleibt, kann es wahr sein, obwohl kein Bedarf sie verlangt; das zeigt `orphaned`.
+> Über Inhalte außerhalb des verwalteten Umfangs und Änderungen im Ziel nach dem letzten Lesen sagt es nichts.
+
+SPEC-677 Nr. 4, statt „und nichts offen ist;“:
+
+> und die Ressource nicht offen ist (SPEC-675 Nr. 7);
+
+In `PRV-CT-70`, nach „`openOnly` lässt allein die ohne Offenes und die mit `RETAIN` weg“:
+
+> ; `inSync` ist nach einem Lesen ohne Abweichung allein bei diesen beiden wahr
+
+Rote Mutation: `inSync` folgt allein dem letzten Lesen.
+
+**U-2, in `PRV-CT-141`,** nach „und ein `DELETE` mit `absenceGrants` sind dort `CAPABILITY_MISSING` ohne Aufruf.“:
+
+> Feld mit `UNION`, `secret` und `grants` an der zweiten, ein Eintrag entfällt: `CAPABILITY_MISSING` ohne Aufruf und
+> genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED` ohne Wert.
+
+Rote Mutation: Die Meldung hängt allein an den Sperren für Erweiterungen.
+
+**U-3, SPEC-677 Nr. 4,** nach „Sie nimmt nichts zurück.“:
+
+> `inSync` ist ebenso falsch, wenn ein Bestandslauf einen solchen Teil zeigt.
+
+### Antworten
+
+1. **SPEC-675 Nr. 5 a):** Der Zusatz ist richtig und nötig. Ohne ihn wäre eine Vorlage, bei der sich allein die Liste
+   ändert, `SCHEMA_VALIDATION_FAILED`, und ein neuer Nachweis ließe sich nicht wirksam machen. Er stört auch das
+   Kennzeichen nach einem Restore nicht: Dort zählen allein die Angaben, die der Aufrufer ändern darf.
+2. **SPEC-681:** richtig. Die Erstübernahme gehört dazu, weil SPEC-677 Nr. 2 e) `adopt` mit diesem Code abweist.
+3. **SPEC-682, Vorspann:** Die Vorgabe ist nötig, sonst wären die Erweiterungen und Anlagen in `PRV-CT-107`
+   `CAPABILITY_MISSING`. In den bestehenden Fällen verdeckt sie nichts: Die Anlage ohne bestimmbare Teile in
+   `PRV-CT-107` sagt selbst etwas anderes, und das Verhalten ohne Nachweis steht in `PRV-CT-141`. Dort fehlt allein U-2.
+4. **`PTC-CT-16`:** Die Verteilung auf die Spalten verliert nichts. Beide Hälften, die Störung beim Lesen und `DELETE`
+   sind enthalten.
+5. **Sicht:** Der Satz stimmt mit SPEC-677 Nr. 2 e) überein, stellt keine eigene Anforderung auf und nennt keine ADR.
+   Die ADR sagt „Sicht: Keine Änderung“; das bleibt so stehen, weil die Sicht nur nachzieht.
+
+**Übrige Teile:** Der Satz und das Kriterium im Lastenheft entsprechen N-1 und N-5, die Historie nennt keine ADR.
+SPEC-677 Nr. 6 f) deckt sich jetzt mit SPEC-428 Nr. 1. Die beiden Zeilen der Vertragstabelle stimmen mit SPEC-646
+Nr. 3 und SPEC-653 Nr. 2 überein. Kein Spec-Dokument nennt in den vier Commits eine ADR, einen Slice oder eine Welle.
+
+**Alle Lagen zu `inSync`:** Wahr trotz nicht mehr verlangten Zugangs ist es nur in diesen Lagen:
+
+- verwaist und nach `RETAIN` oder `KEEP` stehen gelassen; das hat die Fachdomäne so entschieden
+- Inhalt außerhalb des verwalteten Umfangs, etwa nach einer Teilübernahme
+- Änderung im Ziel seit dem letzten Lesen
+- fremder Teil, den erst ein Bestandslauf zeigt (U-3)
+
+Falsch ist es bei zurückgehaltener Entfernung oder Schutzmaßnahme, verworfenem Entzug, Konflikt- oder
+Erweiterungssperre, ungeklärtem Aufruf und ausstehender Behandlung. Gar nicht in der Sicht steht eine Ressource, die
+nach dem Löschen ihres Quellobjekts entfallen ist (SPEC-679 Nr. 4 f)), auch wenn ihr Objekt im Ziel besteht.
+
+**Verdikt: Die Übernahme ist richtig, bis auf U-2.** Der geplante Satz zu `inSync` darf so nicht hinein; an seine Stelle
+tritt der Wortlaut zu U-1. Er ändert keine Regel und braucht keine neue ADR. Soll `inSync` in den beiden Lagen dagegen
+wahr sein, wäre das eine eigene Entscheidung mit neuer ADR. Bei Übernahme im Wortlaut ist keine Nachschau nötig.
