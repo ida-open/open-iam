@@ -8,16 +8,19 @@
 
 **Supersedes:** [ADR-0098](0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), allein in zwei Punkten und allein
 unter den Voraussetzungen aus Nr. 1: in Nr. 3, dass bei einer Abweichung N wirkt, wenn keine hinzugekommene Identität
-betroffen ist, und in Nr. 5 der Satz „Ein anderer Fehler verwendet den regulären Fehlerweg.“ Alles Übrige gilt fort.
+betroffen ist, und in Nr. 5 die Sätze zu einem anderen Fehler und zur endgültigen Abweisung von O. Außerdem
+[ADR-0046](0046-urheber-und-prozessbefehle.md) allein in der Konsequenz, dass nach einer abgewiesenen Wirkung eine
+spätere Einschränkung unterbleibt, soweit Nr. 1 gilt. Alles Übrige gilt fort.
 
 **Bezug:** [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und h),
 [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
-[ADR-0098](0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) — teilweise abgelöst, siehe `Supersedes`,
+[ADR-0098](0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) und
+[ADR-0046](0046-urheber-und-prozessbefehle.md) — teilweise abgelöst, siehe `Supersedes`,
 [ADR-0164](0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) und
 [ADR-0167](0167-ende-des-wartens-bei-fremder-aenderung.md) — bleiben, werden ergänzt
 
-**Schärft:** [SPEC-401](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 4 d), e) und neu j),
-[SPEC-123](../../../spec/specification.md#spec-123--audit-ereignis),
+**Schärft:** [SPEC-401](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 3 e) (3), Nr. 4 d), e) und
+neu k), [SPEC-123](../../../spec/specification.md#spec-123--audit-ereignis),
 [SPEC-124](../../../spec/specification.md#spec-124--prozessinstanz),
 [SPEC-386](../../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) Nr. 9 b),
 [SPEC-462](../../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) Nr. 3
@@ -32,9 +35,12 @@ und Nr. 4
 O ist der Stand des auslösenden Ereignisses mit den eigenen Schreibungen des Prozesses, N der aktuelle Stand. Weichen
 sie ab, wirkt in der Regel N.
 
-**Die Lücke:** Ein Prozess soll erst eine Angabe übernehmen und danach eine Rolle von U beenden. U ändert die Angabe
-nach dem Auslöser so, dass der erste Schritt auf N scheitert. Die Instanz verbraucht ihre Versuche und endet mit
-`FAILED`. U behält die Rolle. Auf O wird heute allein zurückgegriffen, wenn N an einem eigenen Vorteil scheitert.
+**Die Lücke:** Ein Prozess soll erst eine Angabe übernehmen oder eine neue Rolle zuweisen und danach eine Rolle von U
+beenden. U ändert nach dem Auslöser die Angabe, und der erste Schritt scheitert. Die Instanz endet mit `FAILED`, und U
+behält die Rolle. Auf O wird heute allein zurückgegriffen, wenn N an einem eigenen Vorteil scheitert.
+
+Für die Zuweisung an U braucht es nicht einmal einen unzulässigen Wert: Sobald U die Angabe schreibt, auch mit demselben
+Wert, zählt U als Urheber. Die Zuweisung wird als eigener Vorteil abgewiesen, und die Instanz endet sofort.
 
 Der Operator hat am 2026-12-23 dem Ausarbeiten dieser Richtung zugestimmt, nicht dem Inhalt: Der Prozess soll mit den
 ursprünglichen Angaben weiterlaufen, damit ein späterer Entzug nicht ausbleibt.
@@ -42,85 +48,98 @@ ursprünglichen Angaben weiterlaufen, damit ein späterer Entzug nicht ausbleibt
 **Herleitung.** [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) nennt als auslösend, „wer etwas
 ändert, von dem Inhalt oder Weg einer späteren Wirkung abhängen“, und verlangt, dass niemand durch eine Verarbeitung für
 sich selbst ein Recht gewinnt. Den Eintritt einer späteren Einschränkung nimmt es nur für den Fall aus, dass sich nach
-einer Änderung „nicht mehr feststellen“ lässt, was sich ohne sie ergeben hätte. Hier lässt es sich feststellen: O liegt
-vor und ist ausführbar. [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) trägt den Rückgriff
-also, sagt ihn aber nicht zu. [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)
+einer Änderung „nicht mehr feststellen“ lässt, was sich ohne sie ergeben hätte. Hier lässt es sich feststellen: Welcher
+Entzug folgt, steht auf O fest. [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) trägt das
+Weiterlaufen also, sagt es aber nicht zu. [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)
 entscheidet den Fall nicht. Deshalb Frage 1.
 
 ## Entscheidung
 
-Wir wählen **den Rückgriff auf O, wenn allein N scheitert und ein Entzug auf dem Spiel steht; er überschreibt nichts
-Neueres und vergibt nichts**.
+Wir wählen: **Steht noch ein Entzug aus, geht der Prozess nach einem solchen Scheitern mit den Angaben beim Auslöser
+weiter und lässt aus, was nicht entzieht. Ältere Werte schreibt er dabei nie.**
 
 ### 1. Voraussetzungen
 
-Alle müssen erfüllt sein, sonst bleibt es beim gescheiterten Versuch:
+**Ein Entzug steht aus:** Der fällige oder ein späterer Schritt auf dem Weg von O ist `END_ASSIGNMENT`,
+`DELETE_RELATION` oder `REPLACE_RELATION`. Dazu kommt einer dieser Fälle:
 
-- **Die Änderung ist die Ursache.** N und O unterscheiden sich, N scheitert, und O besteht dieselben Prüfungen. Einen
-  weiteren Beleg braucht es nicht: O und N unterscheiden sich allein durch fremde Änderungen am auslösenden Objekt.
-- **Es ist ein Fehler der Angaben,** kein Ausfall (Tabelle unten).
-- **Ein Entzug steht aus.** Der fällige oder ein späterer Schritt auf dem Weg von O ist `END_ASSIGNMENT`,
-  `DELETE_RELATION` oder `REPLACE_RELATION`.
-- **O ist bestimmt.** Liest O eine offene Position, gilt weiter ADR-0164.
+- **N scheitert, und O ist ein anderer Kandidat.** Dann gilt O.
+- **O ist schon gewählt, weicht von N ab, und sein Befehl wird abgewiesen.** So liegt es, wenn die Änderung U neu ins
+  Spiel bringt.
+- **Der Befehl wird endgültig als eigener Vorteil abgewiesen,** auch wenn O und N gleich sind.
 
-| Fall auf N | Rückgriff | Schritt scheitert weiter, wenn |
+O und N unterscheiden sich allein durch fremde Änderungen am auslösenden Objekt; einen weiteren Beleg der Ursache
+verlangt die Regel nicht. Beim eigenen Vorteil genügt die Abweisung selbst: Der Speicher hält fest, wer eine Angabe
+geschrieben hat, aber nicht, ob das vor oder nach dem Auslöser war. Die Zuweisung unterbleibt in jedem Fall.
+
+| Fall | Weiter | Grund |
 |---|---|---|
-| Wert inzwischen vergeben | ja | auch der Wert von O vergeben ist, etwa weil ein anderes Objekt ihn nahm und die Angabe gleich blieb |
-| Wert ungültig nach Schema | ja | auch der Wert von O ungültig ist, etwa nach einer Schemaänderung |
-| Geschützt (`MutationGuard`) | ja | der Schutz das Attribut unabhängig vom Wert betrifft; dann weist er auch O ab |
-| Verknüpfung unzulässig, Zielobjekt fehlt oder hat den falschen Typ | ja | auch das ursprüngliche Ziel fehlt oder nicht passt |
-| Validierung verletzt | ja | auch O sie verletzt, etwa wegen eines verbundenen Objekts |
-| **Ergänzt:** Angabe entfernt oder nicht auswertbar | ja, auch in einem Regelschritt | auch O nicht auswertbar ist |
-| **Ergänzt:** Zuweisung oder Anfrage unzulässig, etwa Funktionstrennung | ja, der Schritt wird ausgelassen | auch O unzulässig ist |
-| Eigener Vorteil | wie bisher nach SPEC-401 Nr. 4 d) | wie bisher |
-| Policy, Pseudonymisierung oder Datenhaltung ausgefallen, Zeitgrenze, Konflikt | nein | wie bisher wiederholt |
-| Urheber oder Herkunft unbekannt | nein | wie bisher `FAILED` |
+| Wert vergeben, ungültig nach Schema, geschützt; Ziel fehlt oder hat den falschen Typ; Validierung verletzt | ja, wenn O und N verschieden sind | Fehler der Angaben |
+| Angabe entfernt oder nicht auswertbar | ja, auch in einem Regelschritt | der einfachste Weg, den Entzug abzuwenden |
+| Zuweisung oder Anfrage unzulässig, etwa Funktionstrennung | ja, wenn O und N verschieden sind | Fehler der Angaben |
+| Eigener Vorteil | ja, nachdem auch der bestehende Rückgriff auf O nicht wirkt | siehe oben |
+| Ausfall von Policy, Pseudonymisierung oder Datenhaltung, Zeitgrenze, Versionskonflikt | nein | wie bisher wiederholt |
+| Prüfung oder Port für diesen Befehl nicht eingerichtet (`PORT_NOT_CONFIGURED`) | nein | liegt an der Einrichtung, nicht an der Änderung |
+| Urheber oder Herkunft unbekannt | nein | wie bisher |
 
-Die beiden ergänzten Fälle gehören dazu: Eine Angabe zu löschen ist sonst der einfachste Weg, den Entzug abzuwenden.
+### 2. Was dann geschieht
 
-### 2. Was der Rückgriff bewirkt
-
-| Befehl von O | Wirkung |
+| Befehl | Wirkung |
 |---|---|
-| `END_ASSIGNMENT`, `DELETE_RELATION` | wirkt |
-| `UPDATE_OBJECT` | wirkt; ein Attribut, das jemand nach dem Auslöser geändert hat, behält seinen neueren Wert |
-| `REPLACE_RELATION` | wirkt, solange die bisherige Beziehung besteht; sonst ausgelassen |
-| `CREATE_OBJECT` | wirkt; es entsteht ein neues Objekt, nichts wird überschrieben |
-| `CREATE_RELATION`, `ASSIGN_ROLE`, `REQUEST_ASSIGNMENT` | ausgelassen |
+| `END_ASSIGNMENT`, `DELETE_RELATION` | wirkt nach O, wenn die Prüfung ihn zulässt |
+| `REPLACE_RELATION` | wirkt nach O, solange die bisherige Beziehung besteht; sonst ausgelassen. Weist die Prüfung ihn ab, wird er ausgelassen, wenn danach noch ein Entzug aussteht |
+| `UPDATE_OBJECT`, `CREATE_OBJECT`, `CREATE_RELATION`, `ASSIGN_ROLE`, `REQUEST_ASSIGNMENT` | ausgelassen |
 
-Ausgelassen heißt: O wird geprüft, aber nicht ausgeführt, und der Prozess geht weiter. Ob jemand eine Beziehung oder
-Rolle inzwischen bewusst entfernt hat, lässt sich nicht feststellen; der Rückgriff stellt sie deshalb nie her.
+Ausgelassen heißt: Nach dem Scheitern wird der Befehl nicht weiter geprüft und nicht ausgeführt, und der Prozess geht
+weiter. Er bewirkt nichts; deshalb hält auch ein eigener Vorteil oder ein unzulässiger ursprünglicher Wert den Entzug
+nicht auf. `REPLACE_RELATION` wirkt immer ganz oder gar nicht: Entfernen und Anlegen werden gemeinsam geprüft und in
+einer Transaktion geschrieben.
+
+**Liest ein späterer Schritt ein ausgelassenes Feld des auslösenden Objekts,** gilt für ihn wieder O nach dieser
+Tabelle. Der gespeicherte Wert ist dort der, den der Prozess ersetzen sollte. So tritt ein Entzug ein, der von dem Feld
+abhängt, und aus dem alten Wert entsteht keine Rolle. Hat jemand das Feld seither geändert, gilt die gewöhnliche Wahl.
 
 Führt O auf einen anderen Weg, wechselt der Schritt den Weg nach SPEC-401 Nr. 4 e). Wirkt O später allein wegen der
 damit entstandenen Sperre des N-Zweigs, gilt die Tabelle dort ebenso.
 
-### 3. Wer als auslösend zählt
+### 3. Beispiel: Versetzung
 
-Für die Prüfung auf eigene Vorteile und an jeder Wirkung zählen die Urheber von O **und** von N. Sonst könnte U N
-absichtlich scheitern lassen, um ein für U günstiges O zu bekommen.
+Die Personalstelle ändert die Abteilung von U. Der Prozess weist U die neue Rolle zu und beendet danach die alte.
 
-Der Vorrang des eigenen Vorteils in der Vorbereitung bleibt: Nützt N dem Urheber und scheitert zugleich an
-Eindeutigkeit oder Validierung, gilt der bestehende Rückgriff nach SPEC-401 Nr. 4 d), nicht dieser.
+| Was U nach dem Auslöser tut | Schritt 1, neue Rolle | Schritt 2, alte Rolle |
+|---|---|---|
+| Abteilung auf einen gültigen anderen Wert | O ist gewählt, weil U hinzukam; eigener Vorteil; ausgelassen | endet |
+| Abteilung erneut mit demselben Wert | O und N gleich; eigener Vorteil; ausgelassen | endet |
+| Abteilung auf einen Wert ohne gültige Rolle | wie erste Zeile | endet |
+| Abteilung entfernt | N nicht auswertbar; ausgelassen | endet |
+| Ein Dritter statt U ändert sie, und N scheitert | ausgelassen | endet |
+| Ein Dritter ändert sie auf einen gültigen Wert | N wirkt wie bisher, U erhält die Rolle zur neuen Abteilung | endet |
 
-### 4. Zählung, Wiederholung, gleichzeitige Änderungen
+Kam U hinzu, entsteht wie bisher eine Folgeinstanz zu Us Änderung. U ist dort auslösend und erhält auch dort keine
+Rolle.
 
-- **Sofort, ohne eigenen Versuch:** Der Rückgriff geschieht in derselben Transaktion, unter derselben Objektsperre. Er
-  hängt nicht an `retryPolicy`.
-- **Scheitert auch O,** zählt ein Versuch mit dem Fehler von N, und der nächste Durchlauf wählt neu. So gelingt N noch,
-  wenn das Hindernis verschwindet. Fällt bei O die Policy oder Pseudonymisierung aus, zählt kein Versuch.
+### 4. Wer als auslösend zählt
+
+Für einen Entzug nach O zählen die Urheber von O **und** von N. Sonst könnte U N absichtlich scheitern lassen, um ein
+für U günstiges O zu bekommen. Der bestehende Rückgriff nach SPEC-401 Nr. 4 d) geht vor und bleibt unverändert.
+
+### 5. Zählung, Wiederholung, gleichzeitige Änderungen
+
+- **Sofort, ohne eigenen Versuch:** in derselben Transaktion, unter derselben Objektsperre, unabhängig von
+  `retryPolicy`.
+- **Scheitert auch der Entzug nach O,** zählt ein Versuch mit dem Fehler von N, und der nächste Durchlauf wählt neu.
+  Fällt dabei die Policy oder Pseudonymisierung aus, zählt kein Versuch.
 - **Erst beim Schreiben erkannt:** Belegt eine andere Transaktion den Wert zwischen Prüfung und Schreiben, zählt ein
-  Versuch. Der nächste Durchlauf erkennt es in der Prüfung und greift dann zurück.
-- **Die spätere Änderung geht nicht verloren.** Sie hat ihr eigenes Ereignis. Passt es zum Auslöser des Prozesses,
-  beginnt damit eine eigene Instanz. Scheitert auch die, ist der Fehler dort sichtbar. Eine Folgeinstanz entsteht nicht.
+  Versuch. Der nächste Durchlauf erkennt es in der Prüfung.
+- **Die spätere Änderung geht nicht verloren.** Sie ist gespeichert und hat ihr eigenes Ereignis. Passt es zum Auslöser
+  des Prozesses, beginnt damit eine eigene Instanz.
 
-### 5. Was sichtbar ist
+### 6. Was sichtbar ist
 
-- **Wer die Angabe geändert hat,** erfährt nichts Zusätzliches: Seine Änderung ist gespeichert und bleibt.
-- **Das Audit** nennt am Schritt den Rückgriff, den Fehlercode von N, beide Objektversionen und ob etwas ausgelassen
-  wurde oder ein neuerer Wert stehen blieb. Es nennt keine Werte und kein Attribut. Wer es lesen darf, erkennt am Code
-  `UNIQUENESS_VIOLATED`, dass ein Wert vergeben war; das zeigt heute schon das Log.
-- **Scheitern N und O,** gilt der bisherige Ausgang. Weist die Prüfung O wegen eines eigenen Vorteils ab, wird auch
-  das auditiert ([LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) h)).
+- **Das Audit** nennt am Schritt das Weiterlaufen, den Fehlercode, beide Objektversionen und ob etwas ausgelassen wurde.
+  Es nennt keine Werte und kein Attribut. Ein eigener Vorteil steht dort zusätzlich als Abweisung
+  ([LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) h)).
+- **Die Instanz** endet regulär. Wer nachtragen soll, was ausgelassen wurde, findet es im Audit, nicht am Status.
 
 ## Fragen an den Operator
 
@@ -136,56 +155,68 @@ Satz für [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) 
 mit ihrem Grund auditiert.“:
 
 > Scheitert eine Regel oder ein Befehl der Verarbeitung allein, weil nach dem Auslöser eine Angabe des auslösenden
-> Objekts geändert oder entfernt wurde, hält das einen späteren Entzug nicht auf: Die Verarbeitung läuft dann mit den
-> Angaben beim Auslöser weiter, soweit diese zulässig sind. Dabei überschreibt sie keinen seither geänderten Wert,
-> vergibt keine Rolle und legt eine Beziehung allein an Stelle einer bestehenden an. Das ist mit seinem Grund auditiert.
-> Nicht zugesagt ist es für eigene Activities der Anwendung und wenn das auslösende Objekt gelöscht ist. Weichen die
-> Uhren der Instanzen ab, ist nahe dem Auslöser nicht zugesagt, dass ein seither geänderter Wert erkannt wird.
+> Objekts geändert, erneut gesetzt oder entfernt wurde, hält das einen späteren Entzug einer Rolle oder Beziehung nicht
+> auf: Die Verarbeitung läuft dann mit den Angaben beim Auslöser weiter und lässt aus, was nicht entzieht. Eine
+> Beziehung legt sie dabei allein an Stelle einer bestehenden an. Das ist mit seinem Grund auditiert. Nicht zugesagt ist
+> es, wenn der Entzug von etwas Ausgelassenem abhängt, wenn ihn eigener Programmcode der Anwendung ausführt oder
+> solcher davor scheitert, wenn er selbst auch mit den Angaben beim Auslöser unzulässig ist, wenn ein anderes Ereignis
+> als die Änderung dieses Objekts die Verarbeitung ausgelöst hat und wenn das auslösende Objekt gelöscht ist.
 
 Akzeptanzkriterium:
 
 > **Boundary (Scheitern durch spätere Änderung):** Gegeben: Ein Prozess, der eine Angabe eines Objekts in ein
-> eindeutiges Attribut übernimmt und danach eine Rolle einer Person beendet. Wenn: sie die Angabe nach dem Auslöser auf
-> einen schon vergebenen Wert ändert, in einem zweiten Lauf entfernt. Dann: endet die Rolle in beiden Läufen, ein
-> seither von Hand geänderter Wert bleibt, und das Audit nennt den Grund.
+> eindeutiges Attribut übernimmt und danach eine Rolle einer Person beendet, und ein zweiter, der ihr vor dem Beenden
+> eine andere Rolle nach dieser Angabe zuweist. Wenn: sie die Angabe nach dem Auslöser so ändert, dass der erste Schritt
+> scheitert, in weiteren Läufen erneut mit demselben Wert setzt und entfernt. Dann: endet die Rolle in jedem Lauf, die
+> andere erhält sie nicht, ein seither von Hand geänderter Wert bleibt, und das Audit nennt den Grund.
 
-### Frage 2 — Technik: Darf dabei ein älterer Wert geschrieben werden?
+### Frage 2 — Technik: Was geschieht mit einem Feld, das der gescheiterte Schritt schreiben sollte?
 
-> Ein Prozess übernimmt eine Abteilung und beendet danach eine Rolle. Nach dem Auslöser wird die Abteilung auf einen
-> ungültigen Wert geändert. Der Prozess trägt dann die ursprüngliche ein. Aus ihr kann eine **andere** Person ein Recht
-> bekommen, so wie es bei sofortiger Verarbeitung auch gewesen wäre. Ist das in Ordnung?
+> Ein Prozess übernimmt eine Abteilung in ein anderes Feld und beendet danach eine Rolle. Nach dem Auslöser wird die
+> Abteilung geändert oder entfernt, und der Schritt scheitert. Die Rolle endet in beiden Fällen. Was soll mit dem Feld
+> geschehen?
 
-- **Ja (Empfehlung):** Der Entzug tritt ein. Wer die Änderung vornahm oder den Prozess auslöste, gewinnt nichts. Ein von
-  Hand geändertes Zielfeld bleibt unberührt.
-- **Nein:** Der Prozess scheitert dann an einem solchen Feld wie heute. Jemand kann den Entzug weiter abwenden, wenn ein
-  früherer Schritt ein Feld schreibt, aus dem Rechte folgen.
+- **Auslassen (Empfehlung):** Das Feld bleibt, wie es ist, und es entsteht kein neues Objekt. Niemand bekommt ein Recht,
+  weil der Prozess eine überholte Angabe einträgt. Nachteil: Jemand muss das Feld von Hand nachtragen, und das zeigt
+  allein das Audit.
+- **Ursprünglichen Wert eintragen:** Das Feld ist gefüllt, und auch spätere Schritte an anderen Objekten finden den
+  Wert. Nachteil: Eine andere Person kann aus dem älteren Wert ein Recht bekommen, auch wenn jemand die Abteilung
+  inzwischen bewusst geändert oder entfernt hat. Es bleibt, bis jemand das Feld berichtigt. Der Bau ist größer.
+
+In beiden Fällen gilt: Ersetzt der Schritt eine bestehende Beziehung, entsteht die zum ursprünglichen Ziel. Auch aus ihr
+kann eine andere Person ein Recht bekommen. Wer den Schritt scheitern ließ oder den Prozess auslöste, gewinnt nie.
+
+**Grenzen, die Sie mit der Annahme hinnehmen,** stehen unter „Hingenommen“. Die wichtigsten: Eine versetzte Person kann
+ohne alte und ohne neue Rolle dastehen. Belegt jemand den benötigten Wert über ein **anderes** Objekt, bleibt der Entzug
+weiter aus.
 
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
 |---|---|---|
 | A — Unverändert lassen | Kein Bau | Wer die Angabe ändern darf, wendet den eigenen Entzug ab |
-| B — Erst zurückgreifen, wenn alle Versuche verbraucht sind | N bekommt mehr Gelegenheit | Der Entzug verzögert sich um alle Wiederholungen; die Folge hängt an `retryPolicy`; der letzte Versuch braucht eine Sonderbehandlung |
-| C — Gescheiterten Schritt immer auslassen | Schreibt nie einen älteren Wert | Spätere Schritte lesen, was der Schritt schreiben sollte; der Entzug kann daran erneut ausbleiben |
-| D — O ohne Einschränkung ausführen, wie beim eigenen Vorteil | Kleinster Bau | Überschreibt neuere Werte und stellt entfernte Rollen und Beziehungen wieder her |
-| E — Direkt zum Entzug springen | Entzug sicher | Übergeht Warteschritte und Bedingungen der Definition; der Prozess tut, was niemand freigegeben hat |
-| **F — O mit Schutz des Neueren (gewählt)** | Schließt die Lücke, ohne etwas zu vergeben | Ein Schritt kann teilweise wirken oder ausgelassen sein; das muss man im Audit lesen |
+| B — Erst weiterlaufen, wenn alle Versuche verbraucht sind | N bekommt mehr Gelegenheit | Der Entzug verzögert sich um alle Wiederholungen; die Folge hängt an `retryPolicy` |
+| **C — Gescheiterten Schritt auslassen, wenn er nicht selbst entzieht (gewählt)** | Schreibt nie einen älteren Wert, braucht keinen Vergleich mit neueren Werten | Ausgelassenes muss jemand nachtragen; hängt der Entzug über ein anderes Objekt davon ab, kann er ausbleiben |
+| D — Ursprünglichen Wert eintragen, neuere Werte schonen | Spätere Schritte finden den Wert überall | Dritte können aus einer überholten Angabe ein Recht bekommen; braucht je Attribut einen Vergleich mit neueren Werten, an anderen Objekten über Zeitpunkte und damit abweichende Uhren |
+| E — O ohne Einschränkung ausführen, wie beim bestehenden Rückgriff | Kleinster Bau | Überschreibt neuere Werte und stellt entfernte Rollen und Beziehungen wieder her |
+| F — Direkt zum Entzug springen | Entzug sicher | Übergeht Warteschritte und Bedingungen der Definition; der Prozess tut, was niemand freigegeben hat |
+| G — Jeden gescheiterten Schritt auslassen, auch ohne spätere Änderung | Schließt auch die Belegung über ein anderes Objekt | Ein Fehler in Definition oder Daten nähme Personen die alte Rolle, ohne dass jemand eingegriffen hat |
 
 ## Konsequenzen
 
-- **Positiv:** Weder ein vergebener noch ein ungültiger, geschützter oder entfernter Wert hält einen Entzug auf, soweit
-  O ausführbar ist.
-- **Negativ:** Bei einem Rückgriff kann eine Rolle oder Beziehung fehlen, die der Prozess vergeben sollte. Bisher fehlte
-  sie auch, dazu fehlte der Entzug.
+- **Positiv:** Weder ein vergebener, ungültiger, geschützter, entfernter noch ein selbst gesetzter Wert hält einen
+  Entzug auf, soweit der Entzug selbst zulässig ist.
+- **Negativ:** Es kann fehlen, was der Prozess schreiben oder vergeben sollte. Bisher fehlte es auch, dazu der Entzug.
+- **Negativ:** Eine Instanz, die bisher mit `FAILED` auffiel, endet nun regulär. Der Hinweis steht im Audit.
 - **Bestand:** Laufende Instanzen folgen der Regel ab dem nächsten Schritt. Ohne belegte Ereignisgrundlage gilt weiter
-  SPEC-401 Nr. 4 g).
-- **Speicher und Schema:** Keine neue Tabelle oder Spalte. `branchReturns` liegt schon als JSON-Liste in der
-  Prozessinstanz und bekommt je Eintrag ein optionales Feld. Das Audit bekommt einen Wert für `basisReason` und zwei
+  SPEC-401 Nr. 4 g). Eine Instanz ohne `originalState` hält ein ausgelassenes Feld nicht fest; dort gilt für spätere
+  Schritte die gewöhnliche Wahl.
+- **Speicher und Schema:** Keine neue Tabelle oder Spalte. Die JSON-Listen `branchReturns` und `originalState` der
+  Prozessinstanz bekommen je Eintrag ein optionales Feld. Das Audit bekommt einen Wert für `basisReason` und zwei
   optionale Felder; sie stehen nur bei Werten in den kanonischen Bytes, bestehende Prüfsummen bleiben gleich. Eine
   ältere Programmversion kennt die neuen Angaben nicht.
-- **Aufwand:** mittel. `blf-api` (Audit, Kennzeichen der Vorbereitung), `blf-process` (Wahl, Regelschritt, Weg von O),
-  `blf-engine` (Attribute mit neuerem Stand auslassen, bisherige Beziehung prüfen), `open-iam-access` (Vorbereitung ohne
-  Anwenden), Speicherung und Audit-Kette, Tests. Am größten ist der Teil mit den neueren Werten an anderen Objekten.
+- **Aufwand:** klein bis mittel. `blf-api` (Audit), `blf-process` (Wahl, Regelschritt, Weg von O, Kennzeichen),
+  `blf-engine` (bisherige Beziehung prüfen), Speicherung und Audit-Kette, Tests. Das ist eine Schätzung.
 - **Voraussetzung:** Eindeutigkeit und Validierung werden im Prozessbefehl schon vor dem Schreiben geprüft. Bis dahin
   greifen diese beiden Fälle nicht.
 
@@ -193,11 +224,16 @@ Akzeptanzkriterium:
 
 | Was offen bleibt | Warum | Neu zu prüfen, wenn |
 |---|---|---|
-| Eine Änderung an einem **verbundenen** Objekt lässt N und O gleich scheitern | Für verbundene Objekte gibt es keinen Stand beim Auslöser; ein eigener Nachweis wäre ein weiterer Speicher | Relationen eine lesbare Historie erhalten |
-| Ein Entzug allein in einer Activity zählt nicht als ausstehend | Der Kern kennt ihren Inhalt nicht | eine Activity ihre Befehlsarten deklariert |
-| Wer die Angabe laufend ändert, kann bei einem Prozess mit Verzweigung den Wechsel zwischen den Wegen wiederholen | Jede Runde braucht eine neue Änderung, und jede steht im Audit; besteht schon beim eigenen Vorteil | der erste Trigger unten eintritt |
-| Bei abweichenden Uhren gilt eine Änderung an einem anderen Objekt nahe am Auslöser falsch als älter oder neuer | Am auslösenden Objekt entscheidet die Version genau; sonst bleibt ein älterer Wert stehen oder wird ein neuerer überschrieben; ein Recht für die auslösenden Personen entsteht auch dann nicht | ein Ereignis den Stand des Rechtezählers trägt |
-| Beim bestehenden Rückgriff wegen eines eigenen Vorteils gilt der Schutz neuerer Werte nicht | Unverändert nach ADR-0098; nicht Gegenstand dieser Frage | jemand den Fall meldet |
+| Eine Änderung an einem **anderen** Objekt lässt N und O gleich scheitern, etwa weil es den Wert belegt | Für andere Objekte gibt es keinen Stand beim Auslöser; Alternative G nähme Rollen auch ohne Eingriff | der Fall gemeldet wird |
+| Ein Entzug, dessen Bedingung oder Ziel über ein anderes Objekt oder ein berechnetes Attribut aus Ausgelassenem folgt, kann ausbleiben; ebenso kann dort ein späterer Schritt nach dem gespeicherten Wert wirken | Dort lesen O und N denselben gespeicherten Stand oder es gilt die Regel für offene Positionen | ein solcher Prozess gemeldet wird |
+| Wartet der Prozess auf ein Ereignis, das erst der ausgelassene Schritt erzeugt hätte, läuft die Frist ab, und der Entzug bleibt aus | Warteschritte zu überspringen änderte den freigegebenen Ablauf | ein solcher Prozess gemeldet wird |
+| Eine Einschränkung allein durch ein geschriebenes Feld (`UPDATE_OBJECT`) zählt nicht als ausstehender Entzug; der Prozess scheitert dann wie heute | Ob ein Wert einschränkt, hängt vom aktiven Modell ab | ein solcher Prozess gemeldet wird |
+| Eine Beziehung, deren Ersatz auf O unzulässig ist oder der störenden Person nützt, bleibt bestehen; ein späterer Entzug tritt trotzdem ein | Ohne zulässiges neues Ziel gibt es keinen Ersatz | der Fall gemeldet wird |
+| Eine Person kann die alte Rolle verlieren und die neue nicht erhalten, auch wenn sie die eigene Angabe schon vor dem Auslöser gesetzt hat | Der Speicher unterscheidet das nicht; einen eigenen Vorteil gäbe es in keinem Fall | die Urhebermenge den Zeitpunkt trägt |
+| Wäre der erste Schritt auch ohne die Änderung gescheitert, tritt der Entzug nach einer Änderung trotzdem ein | O wird nicht geprüft, damit niemand den Entzug über O aufhält; der Entzug steht so in der freigegebenen Definition | der Fall gemeldet wird |
+| Ein Entzug allein in einer Activity zählt nicht als ausstehend; scheitert eine Activity vor dem Entzug, bleibt er aus | Der Kern kennt ihren Inhalt nicht | eine Activity ihre Befehlsarten deklariert |
+| Prozesse mit einem anderen Auslöser als `ObjectChanged.v2` folgen der Regel nicht | Sie haben keine Ereignisgrundlage | ein weiterer Auslöser eine erhält |
+| Bei einem Prozess mit Verzweigung kann eine Person den Wechsel zwischen den Wegen durch laufende Änderungen wiederholen | Jede Runde braucht eine neue Änderung, und jede steht im Audit; besteht schon heute | der erste Trigger unten eintritt |
 
 ## Fitness Function
 
@@ -206,95 +242,122 @@ gezählt, die Rolle endet genau einmal.
 
 | Fall | Aufbau | Erwartung | Rote Mutation | Target |
 |---|---|---|---|---|
-| R1 | U ändert die Angabe auf einen vergebenen Wert; je gewöhnliches, stabiles und rückführbares Attribut | weiter mit dem Wert von O, `REJECTED_FALLBACK`, von N bleibt nichts, auch nicht im Tresor | kein Rückgriff | `make test`, `make e2e-embedded` |
-| R2 | wie R1, je ungültig nach Schema, vom Wächter allein bei diesem Wert abgewiesen, Validierung verletzt | weiter | allein Eindeutigkeit löst den Rückgriff aus | `make test` |
-| R3 | U nennt als Ziel ein fehlendes Objekt und eines falschen Typs; `REPLACE_RELATION` | weiter, Beziehung zum ursprünglichen Ziel; besteht die bisherige nicht mehr, ausgelassen | die Beziehung entsteht auch ohne bisherige | `make test` |
+| R1 | `UPDATE_OBJECT` übernimmt eine Angabe; U ändert sie auf einen vergebenen Wert; je gewöhnliches, stabiles und rückführbares Attribut | weiter, Feld unverändert, `REJECTED_FALLBACK` mit `omitted`, nichts im Tresor | kein Weiterlaufen; Wert von O geschrieben | `make test`, `make e2e-embedded` |
+| R2 | wie R1, je ungültig nach Schema, vom Wächter abgewiesen, Validierung verletzt | weiter | allein Eindeutigkeit löst aus | `make test` |
+| R3 | `REPLACE_RELATION`; U nennt als Ziel ein fehlendes Objekt und eines falschen Typs | weiter, Beziehung zum ursprünglichen Ziel; besteht die bisherige nicht mehr, ausgelassen | die Beziehung entsteht auch ohne bisherige | `make test` |
 | R4 | U entfernt die Angabe; einmal liest sie der Befehl, einmal ein Regelschritt davor | weiter | nur Abweisungen der Vorbereitung lösen aus; Regelschritt ausgenommen | `make test`, `make e2e-embedded` |
-| R5 | Angabe unverändert, ein anderes Objekt nahm den Wert; außerdem O und N verschieden, beide unzulässig | gescheiterter Versuch mit dem Fehler von N, danach `FAILED` | O gilt ohne Prüfung; Fehler von O gemeldet | `make test` |
-| R6 | R1 ohne entziehenden Schritt auf dem Weg von O | gescheiterter Versuch | Bedingung „Entzug steht aus“ fehlt | `make test` |
-| R7 | wie R1 mit zwei Attributen; eines hat ein Dritter nach dem Auslöser von Hand geändert, am auslösenden und an einem anderen Objekt; Gegenprobe: vor dem Auslöser geändert | der neuere Wert bleibt, das andere wird geschrieben, `KEPT_NEWER`; Gegenprobe: beide geschrieben | O überschreibt alles; jede Änderung gilt als neuer | `make test`, `make e2e-embedded` |
-| R8 | `ASSIGN_ROLE`, `REQUEST_ASSIGNMENT`, `CREATE_RELATION` scheitern auf N, O ist zulässig | nichts vergeben, `OMITTED`, weiter | O wird ausgeführt | `make test` |
-| R9 | O nützt U, U lässt N scheitern | keine Wirkung, Abweisung von O auditiert, Versuch mit dem Fehler von N | nur Urheber von O zählen; Abweisung von O fehlt im Audit; O beendet die Instanz sofort | `make test` |
-| R10 | N scheitert mit `POLICY_UNAVAILABLE`, `PSEUDONYMIZATION_UNAVAILABLE`, `CAUSES_MISSING`; O zulässig | bisheriger Ausgang, kein Rückgriff | jeder Fehler löst aus | `make test` |
+| R5 | (a) Angabe unverändert, ein anderes Objekt nahm den Wert; (b) O und N verschieden, beide unzulässig | (a) gescheiterter Versuch, danach `FAILED`; (b) weiter | (a) jedes Scheitern löst aus; (b) O wird vor dem Auslassen geprüft | `make test` |
+| R6 | R1 ohne entziehenden Schritt auf dem Weg von O; ebenso Versetzung ohne zweiten Schritt | gescheiterter Versuch bzw. sofort `FAILED` | Bedingung „Entzug steht aus“ fehlt | `make test` |
+| R7 | wie R1, ein Dritter hat das Zielfeld nach dem Auslöser von Hand geändert, am auslösenden und an einem anderen Objekt | der Wert von Hand bleibt | O wird geschrieben | `make test` |
+| R8 | `ASSIGN_ROLE`, `REQUEST_ASSIGNMENT`, `CREATE_RELATION`, `CREATE_OBJECT` scheitern auf N, O ist zulässig | nichts vergeben oder angelegt, `omitted`, weiter | O wird ausgeführt | `make test` |
+| R9 | Versetzung nach Nr. 3, je Zeile der Tabelle; zweiter Fall: `REPLACE_RELATION` nützt U auf O und ist der letzte Entzug | nach Nr. 3; zweiter Fall: keine Wirkung, Abweisung auditiert, Versuch mit dem Fehler von N | nur ein gewähltes N löst aus; gleiche Kandidaten ausgenommen; die Prüfung eines auszulassenden Befehls entscheidet; nur die Urheber von O zählen | `make test`, erste drei Zeilen auch `make e2e-embedded` |
+| R10 | N scheitert mit `POLICY_UNAVAILABLE`, `PSEUDONYMIZATION_UNAVAILABLE`, `CAUSES_MISSING`, `PORT_NOT_CONFIGURED`, `OBJECT_VERSION_CONFLICT`; O und N verschieden | bisheriger Ausgang | jeder Fehler löst aus | `make test` |
 | R11 | O führt auf den anderen Zweig, dort `ASSIGN_ROLE` und dann der Entzug | Wegwechsel, nichts vergeben, Rolle endet; auch nach Neustart zwischen den Schritten | das Kennzeichen am Rückwechsel fehlt oder geht verloren | `make test`, `make integration-test` |
-| R12 | Zweite Transaktion belegt den Wert zwischen Prüfung und Schreiben von N | ein gezählter Versuch ohne Teilzustand, im nächsten Durchlauf weiter | Rückgriff in der abgebrochenen Transaktion | `make integration-test` |
-| R13 | Die spätere Änderung hat ein eigenes passendes Ereignis | eigene Instanz, keine Folgeinstanz | Rückgriff legt eine Folgeinstanz an | `make test` |
+| R12 | Zweite Transaktion belegt den Wert zwischen Prüfung und Schreiben von N | ein gezählter Versuch ohne Teilzustand, im nächsten Durchlauf weiter | Auslassen in der abgebrochenen Transaktion | `make integration-test` |
+| R13 | Die spätere Änderung hat ein eigenes passendes Ereignis; einmal kam U hinzu, einmal ein Dritter | eigene Instanz; Folgeinstanz allein, wenn eine betroffene Identität hinzukam | Auslassen legt immer oder nie eine Folgeinstanz an | `make test` |
 | R14 | Audit-Kette mit Ereignissen vor und nach der Erweiterung | alte Prüfsummen gleich; kein Wert und kein Attribut in den neuen | neue Felder stehen immer in den Bytes | `make contract-test` |
+| R15 | R1 durch einen Dritten; danach liest eine Regel das ausgelassene Feld: (a) der Entzug tritt allein beim Wert von O ein; (b) davor steht eine Zuweisung an eine weitere Person nach dem Feld; (c) wie (a), aber jemand hat das Feld nach dem Auslassen von Hand geändert | (a) Rolle endet; (b) keine Zuweisung nach dem alten Wert, Rolle endet; (c) die gewöhnliche Wahl gilt | das Kennzeichen am Eintrag fehlt oder überlebt den Neustart nicht; es gilt trotz späterer Änderung | `make test`, `make integration-test` |
 
 ## Entwurf der Spezifikation
 
 Maßgeblich wird der Text erst mit der Annahme. Bis dahin ändert sich die Spezifikation nicht.
 
+**SPEC-401 Nr. 3 e) (3),** erster Satz:
+
+> Wirkt der Befehl zu Gunsten (SPEC-386 Nr. 9 b)), geht die Instanz ohne Wiederholung nach `FAILED`, außer nach Nr. 4
+> k).
+
 **SPEC-401 Nr. 4 d),** „Andere Fehler und die endgültige Abweisung von O folgen Nr. 3 e).“ wird:
 
-> Andere Fehler folgen j) und, wenn dessen Voraussetzungen fehlen, Nr. 3 e); die endgültige Abweisung von O nach einer
-> Abweisung von N mit `OWN_ADVANTAGE_REJECTED` folgt Nr. 3 e).
+> Andere Fehler und die endgültige Abweisung von O folgen k) und, wenn dessen Voraussetzungen fehlen, Nr. 3 e).
 
-**SPEC-401 Nr. 4, neuer Buchstabe j):**
+**SPEC-401 Nr. 4, neuer Buchstabe k):**
 
-> **Weiterlaufen nach einem Scheitern von N:** Scheitert N und nicht O, verwendet der Schritt unter den
-> Voraussetzungen nach (1) O.
-> - (1) **Voraussetzungen:** N ist nach c) gewählt und seine Vorbereitung weist mit `CommandRejected` ab, oder die
->   Auswertung von N scheitert mit `EVALUATION_ERROR` oder `EVALUATION_BUDGET_EXCEEDED`, die von O nicht. Ausgenommen
->   sind `OWN_ADVANTAGE_REJECTED` (d)), `CAUSES_MISSING`, fehlende Herkunft (g)) und jeder Fehler, der nach Nr. 3 e) (3)
->   keinen Versuch zählt. O liest keine offene Position (a) (5)). Der fällige oder ein von ihm auf dem Weg von O
->   erreichbarer Schritt ist ein `APPLY_COMMAND` mit `END_ASSIGNMENT`, `DELETE_RELATION` oder `REPLACE_RELATION`; ein
+> **Weiterlaufen nach einem Scheitern:** Ein Entzug ist in diesem Buchstaben ein `APPLY_COMMAND` mit `END_ASSIGNMENT`,
+> `DELETE_RELATION` oder `REPLACE_RELATION`.
+> - (1) **Voraussetzungen:** Der fällige oder ein von ihm auf dem Weg von O erreichbarer Schritt ist ein Entzug; ein
 >   `BRANCH` nach einem noch nicht ausgeführten `EVALUATE_RULE` nimmt dafür beide Ziele, und ein Schritt hinter einem
->   Warteschritt, `EMIT_EVENT` oder `INVOKE_ACTIVITY` zählt. O besteht die Vorbereitung mit den Feldern nach (2); bei
->   einem Wegwechsel entfällt sie.
-> - (2) **Wirkung:** `END_ASSIGNMENT`, `DELETE_RELATION` und `CREATE_OBJECT` wirken. `UPDATE_OBJECT` wirkt ohne die
->   Attribute, deren Wert neuer ist: am auslösenden Objekt die, die eine Fremdversion nach der Ereignisversion nennt, an
->   einem anderen die einer Fremdversion, deren `objectEvent.occurredAt` nicht vor `triggerOccurredAt` liegt. Fehlt der
->   Beleg, gilt der gespeicherte Wert als neuer. Bleibt kein Attribut, endet der Befehl mit `NO_EFFECT`. Der Eintrag
->   nach a) (1) nennt auch für diese Attribute, was O ergab. `REPLACE_RELATION` wirkt, wenn die Relation zu
->   `previousTargetId` besteht. Sonst und bei `CREATE_RELATION`, `ASSIGN_ROLE` und `REQUEST_ASSIGNMENT` wird der Befehl
->   nach bestandener Vorbereitung nicht angewandt; der Schritt endet mit `NO_EFFECT`.
-> - (3) **Urheber:** In der Vorbereitung, an der Wirkung und im Eintrag nach a) (1) gelten die von O und die von N.
->   Scheiterte die Auswertung von N, sind die von N die des Ereignisses und jeder Fremdänderung nach der
->   Ereignisversion an einer Position, die der Schritt oder der Weg zu ihm nennt.
+>   Warteschritt, `EMIT_EVENT` oder `INVOKE_ACTIVITY` zählt. O liest keine offene Position (a) (5)). Außerdem gilt einer
+>   dieser Fälle:
+>   - N ist nach c) gewählt und seine Vorbereitung weist mit `CommandRejected` ab, oder die Auswertung von N scheitert
+>     mit `EVALUATION_ERROR` oder `EVALUATION_BUDGET_EXCEEDED`, die von O nicht. Dann verwendet der Schritt O nach (2).
+>     `OWN_ADVANTAGE_REJECTED` folgt zuerst d).
+>   - O ist nach c) oder d) gewählt und weicht nach c) von N ab, und die Vorbereitung von O weist mit `CommandRejected`
+>     ab. Dann wird der Befehl nach (2) ausgelassen, wenn er auslassbar ist.
+>   - Die Vorbereitung weist O bei gleichen Kandidaten mit `OWN_ADVANTAGE_REJECTED` ab. Dann gilt dasselbe.
+>
+>   Ausgenommen sind `CAUSES_MISSING`, `PORT_NOT_CONFIGURED`, `OBJECT_VERSION_CONFLICT`, fehlende Herkunft (g)) und
+>   jeder Fehler, der nach Nr. 3 e) (3) keinen Versuch zählt.
+> - (2) **Wirkung:** Auslassbar ist jeder Befehl außer `END_ASSIGNMENT` und `DELETE_RELATION`, wenn danach auf dem Weg
+>   von O noch ein Entzug erreichbar ist. Verwendet der Schritt O, wirken `END_ASSIGNMENT` und `DELETE_RELATION` nach
+>   bestandener Vorbereitung. `REPLACE_RELATION` wirkt ebenso, wenn die Relation zu `previousTargetId` besteht; besteht
+>   sie nicht, wird der Befehl ausgelassen. Weist seine Vorbereitung ihn ab, wird er ausgelassen, wenn er auslassbar
+>   ist, sonst gilt (6). `UPDATE_OBJECT`, `CREATE_OBJECT`, `CREATE_RELATION`, `ASSIGN_ROLE` und `REQUEST_ASSIGNMENT`
+>   werden ohne Vorbereitung von O ausgelassen. Ausgelassen heißt: Der Befehl wird nicht angewandt, und der Schritt
+>   endet mit `NO_EFFECT`. Bei `UPDATE_OBJECT` nennt der Eintrag nach a) (1), was O ergab, mit `omitted` und den
+>   Urhebern von N in `adoptedCauses`.
+> - (3) **Urheber:** In der Vorbereitung und an der Wirkung von O gelten die von O und die von N. Scheiterte die
+>   Auswertung von N, sind die von N die des Ereignisses und jeder Fremdänderung nach der Ereignisversion an einer
+>   Position, die der Schritt oder der Weg zu ihm nennt.
 > - (4) **Regelschritt:** Unter `ObjectChanged.v2` gilt dieser Buchstabe auch für einen `EVALUATE_RULE`, dessen
->   Auswertung auf N so scheitert. Er hält das Regelresultat von O mit der `decisionId` seiner Auswertung und den
->   Urhebern nach (3) fest. Der folgende `APPLY_COMMAND` wählt neu.
-> - (5) **Wegwechsel:** Führt O auf einen anderen Weg, gilt e), und der Rückwechsel trägt `afterRejection`. Wirkt O an
->   einem späteren Schritt allein wegen dieser Sperre, gelten (2) und (3).
-> - (6) **Zählung:** Der Rückgriff ist kein gescheiterter Versuch. Scheitert auch O, gilt der Fehler von N nach Nr. 3
->   e); scheitert O mit einem Fehler, der keinen Versuch zählt, gilt dieser. Eine Abweisung von O mit
->   `OWN_ADVANTAGE_REJECTED` erfasst zusätzlich ihr Ereignis und beendet die Instanz nicht. Meldet erst `apply` den
->   Fehler, gilt Nr. 3 e). Eine Folgeinstanz entsteht aus diesem Buchstaben nicht.
+>   Auswertung auf N so scheitert oder auf N eine Position nach (5) liest. Er hält das Regelresultat von O mit der
+>   `decisionId` seiner Auswertung und den Urhebern nach (3) fest. Der folgende `APPLY_COMMAND` wählt neu.
+> - (5) **Ausgelassene Position:** Liest N für den Befehl oder den Weg zu ihm unmittelbar am auslösenden Objekt eine
+>   Position, deren letzter Eintrag in `originalState` `omitted` trägt, und nennt seither keine Fremdversion sie, wirkt
+>   N nicht. Wählt nicht schon c) O, verwendet der Schritt O nach (2). Das gilt auch, wenn kein Entzug mehr aussteht;
+>   die dort auszulassenden Befehle werden auch dann ausgelassen.
+> - (6) **Zählung:** Weiterlaufen ist kein gescheiterter Versuch. Scheitert auch O und ist der Befehl nicht auslassbar,
+>   gilt der Fehler von N nach Nr. 3 e), ohne einen solchen der von O; scheitert O mit einem Fehler, der keinen Versuch
+>   zählt, gilt dieser. Eine Abweisung von O mit `OWN_ADVANTAGE_REJECTED` erfasst zusätzlich ihr Ereignis, beim
+>   Auslassen im Commit des Schritts, und beendet die Instanz nicht, wenn der Befehl ausgelassen wird oder N mit einem
+>   anderen Fehler scheiterte. Meldet erst `apply` den Fehler, gilt Nr. 3 e).
+> - (7) **Wegwechsel und Folgeinstanz:** Führt O auf einen anderen Weg, entfällt die Vorbereitung, es gilt e), und der
+>   Rückwechsel trägt `afterRejection`. Wirkt O an einem späteren Schritt allein wegen dieser Sperre, gelten (2) und
+>   (3). Eine Folgeinstanz entsteht allein nach f), auch wenn der Befehl von O ausgelassen wird.
 
 **SPEC-401 Nr. 4 e),** am Ende:
 
-> Ein Rückwechsel nach j) hält das am Eintrag des Branch fest.
+> Ein Rückwechsel nach k) hält das am Eintrag des Branch fest.
 
 **SPEC-123,** `processSelection` (abschließende Liste von `basisReason` und Felder):
 
-> `basisReason` um `REJECTED_FALLBACK`; `rejectedCode?`, `sparing[]?: OMITTED | KEPT_NEWER`.
+> `basisReason` um `REJECTED_FALLBACK`; `rejectedCode?`, `omitted?`.
 >
-> `REJECTED_FALLBACK` mit `candidate = O` nennt die Wahl von O nach SPEC-401 Nr. 4 j), auch an einem `EVALUATE_RULE`.
-> `rejectedCode` steht genau dabei und nennt den Fehlercode von N. `sparing` steht, wenn der Befehl nicht angewandt
-> wurde (`OMITTED`) oder ein neuerer Wert stehen blieb (`KEPT_NEWER`), auch bei `RETURN_LIMIT` nach Nr. 4 j) (5). Ein
-> Ereignis `REJECTED` von N entsteht beim Rückgriff nicht.
+> `REJECTED_FALLBACK` mit `candidate = O` nennt das Weiterlaufen nach SPEC-401 Nr. 4 k), auch an einem `EVALUATE_RULE`
+> und bei gleichen Kandidaten; es geht `ADDED_IDENTITY`, `OWN_ADVANTAGE_FALLBACK`, `RETURN_LIMIT` und `BRANCH_CHANGE`
+> vor. `rejectedCode` steht allein dabei und nennt den Fehlercode von N, bei schon gewähltem O den von O; er fehlt bei
+> Nr. 4 k) (5). `omitted` steht mit `true`, wenn der Befehl ausgelassen wurde, auch bei `RETURN_LIMIT` nach Nr. 4 k)
+> (7), und fehlt sonst. Ein Ereignis `REJECTED` von N entsteht beim Weiterlaufen nicht.
 
-**SPEC-124,** `branchReturns[]`:
+**SPEC-124,** `branchReturns[]` und `originalState[]`:
 
 > `branchReturns[] { branchId, fromTarget, throughObjectVersion, afterRejection? }`; `afterRejection` steht mit `true`,
-> wenn der Rückwechsel nach SPEC-401 Nr. 4 j) entstand, und fehlt sonst.
+> wenn der Rückwechsel nach SPEC-401 Nr. 4 k) entstand, und fehlt sonst.
+>
+> `originalState[]` um `omitted?`; es steht mit `true`, wenn der Befehl nach SPEC-401 Nr. 4 k) ausgelassen wurde, und
+> fehlt sonst. `adoptedCauses` steht auch dann.
+
+und der Satz „Die endgültige Abweisung eines Befehls wegen eigener Vorteile führt ohne Wiederholung nach `FAILED`“:
+
+> Die endgültige Abweisung eines Befehls wegen eigener Vorteile führt ohne Wiederholung nach `FAILED` (SPEC-386 Nr. 9
+> b), SPEC-401 Nr. 4 d)), außer nach SPEC-401 Nr. 4 k).
 
 **SPEC-386 Nr. 9 b),** am Ende:
 
-> Unter der Standwahl gilt das erst, wenn auch die Ereignisgrundlage nicht wirkt (SPEC-401 Nr. 4 d)).
+> Unter der Standwahl gilt das erst, wenn auch die Ereignisgrundlage nicht wirkt (SPEC-401 Nr. 4 d)). Lässt der Schritt
+> den Befehl nach SPEC-401 Nr. 4 k) aus, läuft die Instanz weiter.
 
 **SPEC-462 Nr. 3 und Nr. 4,** je am Ende des Satzes zur Standwahl:
 
-> Scheitert allein die Auswertung am gesperrten Stand, gilt SPEC-401 Nr. 4 j).
+> Scheitert allein die Auswertung am gesperrten Stand, gilt SPEC-401 Nr. 4 k).
 
 SPEC-440 Nr. 5 bleibt: Er ordnet die Prüfungen am Port; welcher Kandidat danach wirkt, legt SPEC-401 fest. Einen neuen
-Fehlercode oder eine neue Aktion gibt es nicht. Die Fälle R1 bis R14 kommen mit der Annahme als Gegenfälle in SPEC-401.
+Fehlercode oder eine neue Aktion gibt es nicht. Die Fälle R1 bis R15 kommen mit der Annahme als Gegenfälle in SPEC-401.
 
 ## Re-Evaluierungs-Trigger
 
 - Zu einer Instanz stehen im Audit mehr als drei `PROCESS_STEP_SELECTION` mit `REJECTED_FALLBACK` am selben Schritt.
-- Nach einem `REJECTED_FALLBACK` mit `OMITTED` vergibt jemand die ausgelassene Rolle oder Beziehung von Hand; beides
+- Nach einem `REJECTED_FALLBACK` mit `omitted` vergibt jemand die ausgelassene Rolle oder Beziehung von Hand; beides
   steht im Audit.
 - Relationen erhalten eine lesbare Historie; dann lässt sich feststellen, ob eine Beziehung bewusst entfernt wurde.
 
@@ -303,6 +366,7 @@ Fehlercode oder eine neue Aktion gibt es nicht. Die Fälle R1 bis R14 kommen mit
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-23 | Proposed | Auftrag des Operators zum Ausarbeiten, siehe Kontext |
+| 2026-12-23 | Nach Review überarbeitet: Auslassen statt älteren Wert schreiben; eigener Vorteil und ausgelassene Felder einbezogen | Review-Report 2026-12-23 zu ADR-0208; der Verweis verfällt mit seinem Ziel |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
