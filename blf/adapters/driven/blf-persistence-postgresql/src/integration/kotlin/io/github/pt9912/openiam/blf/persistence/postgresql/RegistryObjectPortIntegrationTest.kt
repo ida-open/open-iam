@@ -2,9 +2,12 @@ package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -17,7 +20,11 @@ import java.math.BigDecimal
 import java.sql.DriverManager
 import java.time.Instant
 import java.time.LocalDate
+import java.util.Base64
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -197,6 +204,99 @@ class RegistryObjectPortIntegrationTest {
         }
     }
 
+    /**
+     * Der Speicher ersetzt die Gleichheitsformen mit denen der Mutation, lässt sie ohne Nennung stehen und entfernt sie
+     * mit dem Wert. Danach ist die Form frei für ein anderes Objekt.
+     *
+     * @spec SPEC-235 Nr. 7 a) und b)
+     * @spec SPEC-256 Nr. 10
+     */
+    @Test
+    fun `Gleichheitsformen werden ersetzt beibehalten und mit dem Wert entfernt`() {
+        val unit = unit(umgebung.datenbank(REFERENZSCHEMA, mandanten = false))
+        val scope = TransactionScope.Tenant(tenant)
+        val id = UUID.randomUUID()
+        val first = formed(id, 1, "alt", 1)
+        val replaced = formed(id, 2, "neu", 2)
+        val forms = listOf(form("alt", 2), form("neu", 2))
+        fun found(tx: Transaction, form: EqualityForm) = objects.pageByValue(tx, tenant, OBJECT, "email",
+            ValueMatch.FORM_TABLE, listOf(PseudonymizedValue(form.form)), null, 2).map { it.id }
+        unit.execute(scope) { objects.insertFixture(it, tenant, first, mapOf("email" to listOf(form("alt", 1)))) }
+        unit.execute(scope) { tx ->
+            assertEquals(listOf(id), found(tx, form("alt", 1)))
+            assertTrue(objects.updateFixture(tx, tenant, replaced, 1, mapOf("email" to forms)))
+        }
+        unit.execute(scope) { tx ->
+            assertTrue(found(tx, form("alt", 1)).isEmpty())
+            for (form in forms) assertEquals(listOf(id), found(tx, form))
+            val renamed = replaced.copy(version = 3, properties = replaced.properties + ("name" to TypedValue.Text("neu")))
+            assertTrue(objects.updateFixture(tx, tenant, renamed, 2))
+            for (form in forms) assertEquals(listOf(id), found(tx, form))
+            assertTrue(objects.updateFixture(tx, tenant, renamed.copy(version = 4, properties = renamed.properties - "email"),
+                3, mapOf("email" to emptyList()), removedProperties = setOf("email")))
+            for (form in forms) assertTrue(found(tx, form).isEmpty())
+            assertEquals(listOf(1L, 2L, 3L, 4L), objects.versions(tx, tenant, OBJECT, id).map { it.version })
+        }
+        val next = UUID.randomUUID()
+        unit.execute(scope) { objects.insertFixture(it, tenant, formed(next, 1, "neu", 2), mapOf("email" to forms)) }
+    }
+
+    /**
+     * Zwei gleichzeitige Anlagen mit demselben Klartext, die eine von einer Instanz ohne den neuen Schlüssel: Die
+     * Formen im Objektzustand unterscheiden sich, der Index über die Gleichheitsformen lässt trotzdem genau eine zu,
+     * gleich welche zuerst schreibt.
+     *
+     * @spec SPEC-253 Nr. 6
+     * @spec SPEC-256 Nr. 4 und Nr. 9
+     */
+    @Test
+    fun `gleichzeitige Anlagen desselben eindeutigen Klartexts gelingen je Schlüsselstand genau einmal`() {
+        val url = umgebung.datenbank(REFERENZSCHEMA, mandanten = false)
+        val unit = unit(url)
+        val scope = TransactionScope.Tenant(tenant)
+        val behind = "alt" to listOf("alt")
+        val current = "neu" to listOf("alt", "neu")
+        for ((round, order) in listOf(behind to current, current to behind, current to current).withIndex()) {
+            val clear = round + 3
+            val ids = List(2) { UUID.randomUUID() }
+            fun insert(tx: Transaction, id: UUID, stand: Pair<String, List<String>>) = objects.insertFixture(tx, tenant,
+                formed(id, 1, stand.first, clear), mapOf("email" to stand.second.map { form(it, clear) }))
+            Executors.newVirtualThreadPerTaskExecutor().use { threads ->
+                val waiting = unit.execute(scope) { tx ->
+                    insert(tx, ids[0], order.first)
+                    threads.submit(Callable {
+                        runCatching { unit.execute(scope) { insert(it, ids[1], order.second) } }.exceptionOrNull()
+                    }).also { awaitBlocked(url) }
+                }
+                val violation = waiting.get(10, TimeUnit.SECONDS) as? StoreViolation
+                assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, violation?.code, "Runde $round")
+                assertEquals("email", violation?.attributeId)
+            }
+            unit.execute(scope) { tx ->
+                assertEquals(listOf(true, false), ids.map { objects.find(tx, tenant, OBJECT, it, false) != null })
+            }
+        }
+    }
+
+    private fun form(key: String, clear: Int): EqualityForm =
+        EqualityForm(key, "D1.$key." + encoder.encodeToString(ByteArray(32) { (clear + key.length * 16 + key.first().code).toByte() }))
+
+    private fun formed(id: UUID, version: Long, key: String, clear: Int) = ObjectInstance(tenant, id, OBJECT, "", version,
+        mapOf("name" to TypedValue.Text("geschützt"), "email" to PseudonymizedValue(form(key, clear).form)))
+
+    /** Wartet, bis eine Transaktion der Datenbank auf eine Sperre wartet. */
+    private fun awaitBlocked(url: String) = DriverManager.getConnection(url).use { connection ->
+        val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        fun blocked() = connection.createStatement().use { statement ->
+            statement.executeQuery("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() " +
+                "AND cardinality(pg_blocking_pids(pid)) > 0)").use { it.next() && it.getBoolean(1) }
+        }
+        while (!blocked()) {
+            check(System.nanoTime() < limit) { "Keine Transaktion wartet" }
+            Thread.sleep(20)
+        }
+    }
+
     private fun values(): Map<String, ObjectValue> = mapOf(
         "name" to TypedValue.Text("Gerät"),
         "active" to TypedValue.Bool(true),
@@ -244,5 +344,6 @@ class RegistryObjectPortIntegrationTest {
 
     private companion object {
         const val OBJECT = "contract_object"
+        val encoder: Base64.Encoder = Base64.getUrlEncoder().withoutPadding()
     }
 }
