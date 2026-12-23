@@ -145,6 +145,10 @@ Datei gibt, und endet mit einem ungültigen Wert darin rot. `SPEC-513` Anm. 6 Nr
 dass jede weitere gelesene Datei in die Liste kommt. Das Merkmal führt sie (Fälle in L3); der Text der Spezifikation ist
 nachzuziehen. Heute gibt es die Datei nicht.
 
+**Nach dem Review:** F-1 (eigenes git-Repository im Arbeitsbaum) schließt L4: Das Merkmal ist nicht bildbar, die Prüfung
+fährt ohne Stempel. F-2 (Verweis ins Leere unter `.cache-gradle/init.d/`) schließt L3. Mutationen: Die Prüfung auf ein
+Verzeichnis entfällt; die Prüfung auf einen Verweis entfällt.
+
 **Satztabelle:**
 
 | Satz | Ausgang |

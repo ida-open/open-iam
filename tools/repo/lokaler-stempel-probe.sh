@@ -211,6 +211,7 @@ l3() {
 	for datei in init.gradle init.gradle.kts gradle.properties init.d/a.gradle; do
 		faehrt "L3 .cache-gradle/$datei" neu "$t/.cache-gradle/$datei"
 	done
+	faehrt "L3 .cache-gradle/init.d/ mit Verweis ins Leere" ln -s fehlt "$t/.cache-gradle/init.d/b.gradle"
 	faehrt "L3 .cache-gradle ist ein Verweis" cache_verweis
 }
 
@@ -228,6 +229,17 @@ l4() {
 	faehrt "L4 verlinkte Datei geloescht" rm "$t/docs/bild.txt"
 	faehrt "L4 Verweis ins Leere" ln -sfn bild.txt "$t/docs/verweis"
 	faehrt "L7 anderes d-check" programm 'd-check: 0 Befund(e), andere Version'
+
+	# Zuletzt: Mit einem eigenen Repository im Baum entsteht kein Stempel mehr.
+	git init -q "$t/docs/eigen"
+	neu "$t/docs/eigen/Seite.md"
+	git -C "$t/docs/eigen" add -A
+	git -C "$t/docs/eigen" commit -qm Anfang
+	lauf
+	lauf_ist "L4 eigenes Repository im Baum" 0 ja nein
+	anhaengen docs/eigen/Seite.md
+	lauf
+	lauf_ist "L4 Datei im eigenen Repository geaendert" 0 ja nein
 }
 
 l5_l6() {

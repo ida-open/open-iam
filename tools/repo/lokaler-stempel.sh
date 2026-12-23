@@ -67,7 +67,7 @@ merkmal_build_tools() {
 	[ ! -L .cache-gradle ] || printf 'verweis .cache-gradle\0'
 	for pfad in .cache-gradle/init.gradle .cache-gradle/init.gradle.kts .cache-gradle/gradle.properties \
 		.cache-gradle/init.d/*; do
-		[ ! -e "$pfad" ] || printf 'abgewiesen %s\0' "$pfad"
+		[ ! -e "$pfad" ] && [ ! -L "$pfad" ] || printf 'abgewiesen %s\0' "$pfad"
 	done
 }
 
@@ -81,6 +81,8 @@ git_menge() {
 	git ls-files -co --exclude-standard -z | sort -zu
 }
 
+# merkmal_docs: Ein Verzeichnis in der Menge ist ein eigenes git-Repository; seine Dateien nennt git nicht, d-check
+# liest sie. Das Merkmal ist dann nicht bildbar.
 merkmal_docs() {
 	local pfad
 	local -a menge=() da=() inhalt=()
@@ -89,10 +91,12 @@ merkmal_docs() {
 		if [ -L "$pfad" ]; then
 			da+=("$pfad")
 			printf 'verweis %s %s\0' "$pfad" "$(readlink -- "$pfad")"
+		elif [ -d "$pfad" ]; then
+			return 1
 		elif [ -e "$pfad" ]; then
 			da+=("$pfad")
 			case "$pfad" in stempel/*) continue ;; esac
-			[ ! -f "$pfad" ] || inhalt+=("$pfad")
+			inhalt+=("$pfad")
 		fi
 	done
 	printf '%s\0' "${da[@]}" | xargs -0 stat --printf '%f %n\0' -- || return 1
