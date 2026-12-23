@@ -401,12 +401,12 @@ M-1 bis M-11.
 Der Teil mit der Quellenverwaltung übernimmt auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
 mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit der Bestandsaufnahme übernimmt die
 Zellen L-1 bis L-7, S-1 und S-2, die Zellen des Ausnehmungsschutzes und P-2 aus §3, der Teil mit dem
-Quellenlauf RU-7. Der Teil mit der Bestandsaufnahme übernimmt auch den vierten und fünften Fall
-von `BES-E2E-009` und, was
-[slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) aus den ersten drei nicht ausführen kann,
-je mit `changedBy` beim Entfernen und Wiederholen. Q-7 bis Q-10 übernimmt der Teil, der als erster eine
-Zurückhaltung schreibt; das ist der Quellenlauf.
-`QUE-E2E-055` braucht das produktive Löschen und Entknüpfen und läuft deshalb in
+Quellenlauf RU-7; er startet erst, wenn
+[slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) in `done/` liegt. Der Teil mit der Bestandsaufnahme
+übernimmt auch den vierten und fünften Fall von `BES-E2E-009` und, was
+[slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) aus den ersten drei nicht ausführen kann, je
+mit `changedBy` beim Entfernen und Wiederholen. Q-7 bis Q-10 übernimmt der Teil, der als erster eine Zurückhaltung
+schreibt; das ist der Quellenlauf. `QUE-E2E-055` braucht das produktive Löschen und Entknüpfen und läuft deshalb in
 [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md). Der Teil mit den Positionen des
 Keycloak-Connectors startet erst, wenn slice-462 (`IdentityPort`) und slice-508 (Zugriffsanfragen) in `done/` liegen;
 der Teil mit den beiden Audit-Positionen erst, wenn der Slice in `done/` liegt, der das Aufbewahrungsverfahren baut

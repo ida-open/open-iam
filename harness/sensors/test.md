@@ -609,6 +609,10 @@ die Folgen einer archivierten Löschung für Principal, Lebenszyklus, erste Pers
 Endet dabei ein Ruheeintrag, trägt die Kantenmenge der fortbestehenden Quelle auch die Urheber der Löschung; ebenso
 vereinigt der Ruheeintrag einer neuen Relation zu einer ausgetretenen oder gelöschten Identität die Urheber des Aufrufs.
 
+Fälle zum Verbindungsaufbau der Upgrade-Profile und der Audit-Prüfung halten Kennwort und Treibertext aus Meldung,
+Ursache und Protokoll heraus. Vier Profile und die Audit-Prüfung starten dafür als eigener Prozess; geprüft werden ihr
+Status und ihre Ausgabe.
+
 ## Testbindung der Archivwiederanwendung
 
 `ArchiveDeletionReplayTest` in `blf-testing` prüft den Ablauf je Eintrag an der Objektkomponente: Reihenfolge der
