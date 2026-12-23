@@ -20,7 +20,7 @@ Fitness-Tests trägt ein anderer Slice, §3)
 **Berührte Spec-Stellen:** `SPEC-238` Nr. 1 · `SPEC-186` Nr. 5 · `SPEC-460` Nr. 1 und Nr. 5 · `SPEC-401` Nr. 1 e) ·
 `SPEC-041` d) · `PSEUDO-E2E-005` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-614.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-22.
 
@@ -41,9 +41,9 @@ Attribute und Prozessfelder.
 
 **Herkunft:** Befund des Architects aus
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), am Code bestätigt auf
-`8e8e14c2b`: `RuleChecker.attrType` fragt `pseudonymization` allein bei einem Relationspfad ab, und `ValueType` trägt
-nicht, von welchem Attribut ein Wert stammt. `lower(geheim)` und `eq(geheim, "Literal")` werden deshalb veröffentlicht.
-Es gibt noch kein Release.
+`8e8e14c2b` und auf `main` (`979674db7`): `RuleChecker.attrType` fragt `pseudonymization` allein bei einem
+Relationspfad ab, und `ValueType` trägt nicht, von welchem Attribut ein Wert stammt. `lower(geheim)` und
+`eq(geheim, "Literal")` werden deshalb veröffentlicht. Es gibt noch kein Release.
 
 **Warum ein eigener Slice:** Die Abweisung ist eine Prüfung bei der Übergabe und hängt nicht an den Gleichheitsformen.
 Sie kann vor [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
@@ -51,17 +51,19 @@ Sie kann vor [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-p
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Freigabe der Relationspfade: Die Sperre in `attrType` bleibt, auch für die zulässigen Formen, weil der Evaluator
-  noch nicht über Gleichheitsformen vergleicht —
-  [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
+- Keine Freigabe der Relationspfade: Die Sperre in `attrType` bleibt, auch für die zulässigen Formen, weil der
+  Evaluator noch nicht über Gleichheitsformen vergleicht —
+  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
 - Keine Änderung am Evaluator —
-  [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
+  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
 - Keine Prüfung von `REJECT` — [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt
   sie; er übernimmt beim Einarbeiten von `main` die Prüfung von hier und behält eine einzige.
 - Keine Ausgabe in `REQUEST_ACTION` und keine Werte in `DECIDE` — die Regelsprache des Codes kennt `REQUEST_ACTION`
-  nicht, und `DECIDE` trägt nur feste Texte; [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
+  nicht, und `DECIDE` trägt nur feste Texte;
+  [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
   bindet die Wirkungen an und benutzt diese Prüfung.
-- Keine Prüfung von `result` in Prozessausdrücken — [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md).
+- Keine Prüfung von `result` in Prozessausdrücken —
+  [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
 - Keine Änderung am Berechtigungsmodell — `ModelExpressionTypes` hält die Regel dort bereits.
 
 ## 2. Definition of Done
@@ -120,8 +122,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Gemeinsame Dateien:** `RuleChecker.kt` ändern auch
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) und
-[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md). 566 geht vor diesem Slice nach
-`main`; dieser Slice geht vor 302 nach `main`. Der Zweig von 302 führt den passenden Aufbau
+[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md). 566 liegt auf `main`; dieser
+Slice geht vor 302 nach `main`. Der Zweig von 302 führt den passenden Aufbau
 (`ValueType.protectedAttribute`, `validateProtectedArguments`) schon für `REJECT`; der Implementer liest ihn und baut
 denselben Aufbau für alle Ausdrücke.
 
@@ -140,7 +142,7 @@ denselben Aufbau für alle Ausdrücke.
 | P1 | Feld eines Befehls liest den geschützten Wert unmittelbar oder in einer Funktion | `PROCESS_DEFINITION_INVALID`, Pfad des Felds | nur Regeln werden geprüft |
 | P2 | `properties.*` bei `CREATE_OBJECT` und `UPDATE_OBJECT` liest ihn, auch für dasselbe Zielattribut | `PROCESS_DEFINITION_INVALID` | gleiches Attribut gilt als zulässig |
 | P3 | `properties.*` setzt ein pseudonymisiertes Ziel mit Literal oder gewöhnlichem Attribut | angenommen | Ziel wird wie eine Lesung behandelt |
-| P4 | Feld vom Typ `BOOLEAN` bzw. `if` mit `exists(a)` als Bedingung | angenommen | Schutz geht auf das Ergebnis `BOOLEAN` über |
+| P4 | Feld vom Typ `BOOLEAN` mit `exists(a)` bzw. `eq(a, a)`; `if` mit einem davon als Bedingung | angenommen | Schutz geht auf das Ergebnis `BOOLEAN` über |
 | K1 | Übergabe und Aktivierung eines unzulässigen Pakets bei aktivem Vorgänger | abgewiesen und auditiert; aktiver Stand und gespeicherte Stände unverändert | Prüfung nur bei der Übergabe oder nur bei der Aktivierung |
 | K2 | Laden eines schon gespeicherten unzulässigen Stands mit gültigem `digest` | `RULE_SNAPSHOT_UNAVAILABLE`, kein Abweisungsereignis | Laden überspringt die Prüfung |
 
@@ -148,27 +150,27 @@ denselben Aufbau für alle Ausdrücke.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-238` Nr. 1: nur `exists`, `isNull`, `eq`/`ne` mit demselben Attribut | R1, R3; über Pfade [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| `SPEC-238` Nr. 1: nur `exists`, `isNull`, `eq`/`ne` mit demselben Attribut | R1, R3; über Pfade [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | Nr. 1: jede Ausdrucksfunktion, jeder andere Operator | R4, R5, R6 |
 | Nr. 1: Vergleich mit Text-Literal | R2 |
 | Nr. 1: Eingabe eines berechneten Attributs | R7, R5, R6; zulässig sind Ausdrücke, die `a` nur in R1 lesen |
-| Nr. 1: Ausgabe in `DECIDE` oder `REQUEST_ACTION` | Ausnahme: im Code nicht ausdrückbar — [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
+| Nr. 1: Ausgabe in `DECIDE` oder `REQUEST_ACTION` | Ausnahme: im Code nicht ausdrückbar — [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | Nr. 1: `RULE_PACKAGE_REJECTED` mit Ausdruckspfad bei der Veröffentlichung | R2 bis R7, K1 |
-| Nr. 1: Vergleich über Gleichheitsformen, `EVALUATION_ERROR` | Ausnahme: Laufzeit — [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| Nr. 1: Vergleich über Gleichheitsformen, `EVALUATION_ERROR` | Ausnahme: Laufzeit — [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | Nr. 1: Bedingung eines Berechtigungsmodells | Ausnahme: gebaut, `blf-policy` |
-| Nr. 1 a) bis f): Leseweg, Sichtbarkeit, gesetzte Werte, Formen, Ausfall | Ausnahme: Laufzeit — [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), [slice-631](slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) und [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); gesetzte Werte [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, alle Zeilen | Ausnahme: Keine prüft die Übergabe. Komposition, Werte, Sicht und Ausfall der Engine: [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); `PDS-CT-07`: [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) und [slice-631](slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md); Ausfall im Prozesskern: [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); Start und a-check: [slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md); frühere Version: [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); E2E: [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| Nr. 1 a) bis f): Leseweg, Sichtbarkeit, gesetzte Werte, Formen, Ausfall | Ausnahme: Laufzeit — [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), [slice-630](../open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) und [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); gesetzte Werte [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, alle Zeilen | Ausnahme: Keine prüft die Übergabe. Komposition, Werte, Sicht und Ausfall der Engine: [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); `PDS-CT-07`: [slice-630](../open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) und [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md); Ausfall im Prozesskern: [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); Start und a-check: [slice-634](../open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md); frühere Version: [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); E2E: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function „Regelpaket-Prüfung“ (`make rule-package-check`): ungültige Ausdrücke vor der Veröffentlichung abgelehnt | K1, R2 bis R7 in `make test`; das genannte Target gibt es nicht. Zyklische Ausdrücke: Ausnahme, gebaut und hier unverändert |
 | [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function „Security-Negativtest“ (`make security-negative-test`): ungültige Regelpakete abgelehnt | K1 in `make test`; das genannte Target gibt es nicht. Ressourcenerschöpfung: Ausnahme, die Grenzen der Auswertung ändern sich nicht |
-| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function „Regel-E2E“: `REG-E2E-003` bis `REG-E2E-007`, `REG-E2E-014` | Ausnahme: Kein Szenario verwendet ein pseudonymisiertes Attribut; E2E zu diesem Gegenstand ist `PSEUDO-E2E-005`, [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function „Regel-E2E“: `REG-E2E-003` bis `REG-E2E-007`, `REG-E2E-014` | Ausnahme: Kein Szenario verwendet ein pseudonymisiertes Attribut; E2E zu diesem Gegenstand ist `PSEUDO-E2E-005`, [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | `SPEC-186` Nr. 5: gilt in allen Ausdrücken, die Menge ist geschlossen | R5, P1, P2 |
 | `SPEC-186` Einleitung, `SPEC-460` Nr. 5, `SPEC-401` Nr. 1 a): Verstoß in einer Definition ist `PROCESS_DEFINITION_INVALID`, mit Pfad nach `SPEC-460` | P1, P2 |
 | `SPEC-401` Nr. 1 e) (5): ein `PseudonymizedValue` passt nicht zum Typ des Attributs | P2 |
 | `SPEC-401` Nr. 1 e): Zielattribut darf pseudonymisiert sein | P3 |
 | `SPEC-461`: `when` und Ausdruck je Wirkung | R1 bis R6 am `when` von `DECIDE` und am Wert von `SET_CALCULATED`, das kein `when` führt |
 | `SPEC-041` d): Inhalt beim Laden nicht mehr gültig | K2 |
-| `PSEUDO-E2E-005`: Pakete mit `concat`, `lower`, Literal, berechnetem Attribut; aktiver Snapshot unverändert | R2, R5, R7, K1; der Lauf als E2E mit [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
-| `PSEUDO-E2E-005`, übrige Teile: Typdeklarationen; Anfrage an die Policy; Vergleich ohne gemeinsamen Schlüssel | Ausnahme: anderer Gegenstand — Prüfung der Typdeklaration und Policy sind gebaut; der Vergleich mit [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| `PSEUDO-E2E-005`: Pakete mit `concat`, `lower`, Literal, berechnetem Attribut; aktiver Snapshot unverändert | R2, R5, R7, K1; der Lauf als E2E mit [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| `PSEUDO-E2E-005`, übrige Teile: Typdeklarationen; Anfrage an die Policy; Vergleich ohne gemeinsamen Schlüssel | Ausnahme: anderer Gegenstand — Prüfung der Typdeklaration und Policy sind gebaut; der Vergleich mit [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | DoD Regeln / Prozessausdrücke | R1 bis R8, K1, K2 / P1 bis P4 |
 
 ## 4. Trigger
@@ -177,9 +179,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Der Produktstand von
-[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`. Die
-Freigabe des Operators hat der Koordinator am 2026-12-23 mitgeteilt. Fehlercode und Lesart hat
-der Architect am 2026-12-22 bestätigt (§3, Satztabelle).
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main` (erfüllt mit
+`979674db7`). Die Freigabe des Operators hat der Koordinator am 2026-12-23 mitgeteilt. Fehlercode und Lesart hat der
+Architect am 2026-12-22 bestätigt (§3, Satztabelle).
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) müssen nicht fertig sein; dieser
 Slice geht vor 302 nach `main`.
@@ -207,17 +209,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Bekannte Lücke bis
-  [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), im
-  Prozessschritt bis [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md):
+  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), im
+  Prozessschritt bis [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md):
   Nach der Vernichtung eines Schlüssels liefert der Evaluator für `eq(a, a)` noch „wahr“ und für `ne(a, a)` „falsch“;
   `SPEC-238` Nr. 1 verlangt ohne Gleichheitsform unter einem lesbaren Schlüssel `EVALUATION_ERROR` — **Ausgang:** bei
   der Closure.
 - Ein schon gespeicherter unzulässiger Stand lädt danach nicht mehr und hält seinen Mandanten an. Ohne Release gibt es
-  keinen Bestand im Betrieb; betroffen sein können Fixtures und Testpakete. Eine Suche am 2026-12-23
-  auf dem Zweig von slice-566 fand außerhalb der Policy keine Regel, die ein so deklariertes Attribut liest —
+  keinen Bestand im Betrieb; betroffen sein können Fixtures und Testpakete. Auf `main` (`979674db7`)
+  verwenden zwei Testpakete so deklarierte Attribute, beide zulässig: `ProzessUrheberDurchstichTest` mit
+  `exists` (wie R1), `ObjektFallbackFixture` als Ziel eines Literals (wie P3) —
   **Ausgang:** bei der Closure.
-- [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt auf seinem Zweig eine zweite,
-  auf `REJECT` beschränkte Prüfung; bleiben beide stehen, laufen sie auseinander — **Ausgang:** bei der Closure.
+- [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt auf seinem Zweig eine
+  zweite, auf `REJECT` beschränkte Prüfung; bleiben beide stehen, laufen sie auseinander — **Ausgang:** bei der Closure.
 
 
 ## 7. Closure-Notiz
@@ -253,8 +256,9 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-rules` und Fälle
 in `blf-catalog` und `blf-engine`.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-22, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` (die Sperre galt
-nur für Pfade) und `BEO-ALL/abschliessende-liste-unvollstaendig` (Menge der Operationen in R5).
+**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-22, beim Start am 2026-12-23 gegen das
+[Register](../observations/README.md) wiederholt: `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` (die Sperre galt
+nur für Pfade) und `BEO-ALL/abschliessende-liste-unvollstaendig` (Menge der Operationen in R5);
+beim Start kam `BEO-ALL/tragende-stelle-ohne-fall` hinzu (jede Zelle nennt ihre Mutation).
 
 Alle berührten Sub-Areas GF.

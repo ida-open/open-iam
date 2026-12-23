@@ -61,7 +61,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Objekt und für beide Kandidaten, auch mit dem Wert einer früheren Version.
 - [ ] **Übergabe:** `exists`, `isNull` und `eq`/`ne` desselben Attributs sind auch über Relationspfade im `when` von
       `DECIDE` und in Feldern von `APPLY_COMMAND` zulässig; ein anderer Gebrauch endet wie bei
-      [slice-614](slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md).
+      [slice-614](../in-progress/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md).
 
 ### Abnahme- und Closure-Pflichten
 
