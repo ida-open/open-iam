@@ -29,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 bestätigen zwei berechtigte Personen sein Fehlen. Danach zählt das nächste Lesen; taucht das Objekt wieder auf, gilt die
 Bestätigung nicht mehr.
 
-**Herkunft:** einer von einunddreißig Teilen des bisherigen
+**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) angelegt. Er liegt nach slice-656 und slice-657,
 weil er die Lesesicht erweitert und den Wechsel des Zugangs braucht; Umbenennungsbefund und Versionswechsel kommen aus
@@ -69,9 +69,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 691, 667, 663, 683, 684, 685,
-      688, 660, 679, 656, 657 und 669 bleiben grün, auch G-5. Den Übergangsfall „Abwesenheit bestätigen bis slice-686“
-      aus slice-541 ersetzen AB-1, AB-2 und AB-8; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 691, 695, 667, 663, 683, 684,
+      685, 688, 660, 679, 656, 657 und 669 bleiben grün, auch G-5. Den Übergangsfall „Abwesenheit bestätigen bis
+      slice-686“ aus slice-541 ersetzen AB-1, AB-2 und AB-8; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);

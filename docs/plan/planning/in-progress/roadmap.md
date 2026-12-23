@@ -83,7 +83,7 @@ flowchart LR
         W11[wave-011 Testabdeckung]
         W12[wave-012 Teststufen] --> W7
         W11 --> W15[wave-015 Restabdeckung]
-        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 694"| W16[wave-016 Fachdomänenunabhängiges BLF]
+        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695"| W16[wave-016 Fachdomänenunabhängiges BLF]
         W16 --> W8
         W16 -.->|"slice-660 vor den Slices an open-iam-provisioning"| W5
         W16 -.->|"slice-660 vor slice-554"| W6
@@ -102,7 +102,7 @@ flowchart LR
     linkStyle default stroke:#555555,stroke-width:1.5px
 ```
 
-Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die vierzig W16-Produktstarts; die Welle wird
+Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die einundvierzig W16-Produktstarts; die Welle wird
 aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die übrigen gestrichelten Kanten binden nur einen
 Teil von `wave-005-iam`, `wave-006-adapter` und `wave-014-nachtraege-am-kern`:
 die Slices, die `open-iam-provisioning` ändern (Trigger-Spalte, in `wave-006-adapter` allein `slice-554`, in
@@ -424,3 +424,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-684](../open/slice-684-nicht-nachgewiesene-operationen-in-der-zielbindung.md) (nicht nachgewiesene Operationen) und [slice-685](../open/slice-685-fehlen-nach-einem-versionswechsel-des-connectors.md) (Versionswechsel des Connectors) zwischen `slice-683` und `slice-660`, [slice-686](../open/slice-686-abwesenheit-einer-ressource-bestaetigen.md) (Abwesenheit bestätigen) zwischen `slice-657` und `slice-658` und [slice-687](../open/slice-687-zielbindung-ohne-ressourcenklassen.md) (Zielbindung ohne Klassen) nach `slice-659`. | Angenommene [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md), [ADR-0196](../../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md), [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) und [ADR-0198](../../adr/0198-zielbindung-ohne-ressourcenklassen.md); `slice-663` hat dafür keinen Raum, und die letzten beiden setzen Lesesicht, Zugangswechsel und Stilllegung voraus. |
 | 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-688](../open/slice-688-warten-auf-ein-belegtes-ziel.md) (Warten auf ein belegtes Ziel) zwischen `slice-685` und `slice-660`, [slice-689](../open/slice-689-zulassung-eines-connectors-durch-die-fachdomaene.md) (Zulassung eines Connectors) und [slice-690](../open/slice-690-ausfall-der-quelle-fuer-zulassungen.md) (Ausfall der Quelle) zwischen `slice-658` und `slice-659`. | Angenommene [ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) und [ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md); Sperre und Ausfall passen nicht in ein Review und brauchen Session und öffnendes Löschen aus `slice-657` und `slice-658`. |
 | 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-691](../open/slice-691-uebernahme-beendet-die-loeschfreigabe.md) (Übernahme beendet die Löschfreigabe) zwischen `slice-682` und `slice-667`, [slice-692](../open/slice-692-verlorene-kennung-anzeigen.md) (Verlorene Kennung anzeigen) und [slice-693](../open/slice-693-entzug-bei-verlorener-kennung-bestaetigen.md) (Entzug bestätigen) zwischen `slice-690` und `slice-659`, [slice-694](../open/slice-694-personenvergleich-der-provisionierungsbibliothek.md) (Personenvergleich) zwischen `slice-659` und `slice-687`. | Angenommene [ADR-0200](../../adr/0200-uebernahme-beendet-die-loeschfreigabe.md) und [ADR-0205](../../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md); Anzeige und bestätigter Entzug passen nicht in ein Review, und der Personenvergleich braucht alle Stellen mit zwei Personen. |
+| 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-695](../open/slice-695-auftraege-und-ende-einer-uebernahme.md) (Aufträge und Ende einer Übernahme) zwischen `slice-691` und `slice-667`. | Angenommene [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md); `slice-691` hat dafür keinen Raum, und bis dahin lässt `slice-673` keinen Abbruch einer Übernahme zu. |
