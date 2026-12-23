@@ -1,6 +1,6 @@
 # ADR-0180: Wirkung und Ende der Löschfreigabe
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -349,6 +349,7 @@ trotz Löschfreigabe im Ziel liegen blieb, jeweils festgehalten als Beobachtung 
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
+| 2026-12-23 | `Accepted` durch den Operator | — |
 | 2026-12-23 | N-1 bis N-3 der Nachschau übernommen, weiter `Proposed`: `KEEP` vor dem Löschen eigener Angaben, Lesen durch den Arbeitslauf statt Ausnahme | [ADR-0183](0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md), Entwurf |
 | 2026-12-23 | Befunde F-1 bis F-11 des Reviews eingearbeitet, weiter `Proposed`: `KEEP`, Quarantäne bleibt, `iam` unberührt | Entwürfe [ADR-0175](0175-zielbindung-mit-mehreren-teilen.md), [ADR-0182](0182-loeschumfang-in-der-provisionierungsbibliothek.md), [ADR-0183](0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md) |
 | 2026-12-23 | Proposed; Anlass ist eine Frage der externen Fachdomäne Open NET | ergänzt [ADR-0171](0171-entfernen-das-einen-zugang-erweitert.md) und [ADR-0169](0169-abloesung-und-stilllegung-einer-zielbindung.md) |
