@@ -186,8 +186,8 @@ gesendeten Aufrufs bekannt ist.“:
 
 Der Satz zu `reasonCode` gilt unverändert auch hier.
 
-**SPEC-677 Nr. 9 b),** Zeile „`STOPPED` ohne `STOP`“, Spalte „Ohne `PROCEED`“: „`RETRYABLE`, kein Zähler steigt, außer
-für `iam` nach e)“. **Nr. 9 e),** neu:
+**SPEC-677 Nr. 9 b),** Zeile „`STOPPED` ohne `STOP`“, Spalte „Ohne `PROCEED`“: „`RETRYABLE`, kein Zähler steigt; für
+jede Fachdomäne außer `iam` gilt e)“. **Nr. 9 e),** neu:
 
 > - e) **Belegtes Ziel,** außer für `iam`: Endet eine Übernahme ohne `PROCEED` mit `STOPPED` ohne `STOP`, wartet der
 >   Auftrag in `RETRYABLE`, für jede Art und nie mit `QUARANTINED` als Folge. `waitingSince` hält den Beginn fest und
@@ -243,6 +243,7 @@ ein belegtes Ziel über die Höchstwartezeit hinaus (SPEC-677 Nr. 9 e))“.
 | Keine Meldung; Meldung je Übernahme; Meldung sofort (je eine) | `PRV-CT-200` |
 | Die Schutzmaßnahme wird beim Warten nicht als blockiert gemeldet | `PRV-CT-200` |
 | `waitingSince` beginnt mit jeder Übernahme neu; überdauert ein anderes Ergebnis (je eine) | `PRV-CT-200` |
+| `waitingSince` bleibt nach `DISCARDED` ohne Übernahme stehen | `PRV-CT-200` |
 | `STOPPED` nach `PROCEED` wartet ohne Zähler | `PRV-CT-200` |
 | Die Regel gilt auch für `iam` | `PRV-CT-200` |
 | Eine Schutzmaßnahme in `QUARANTINED` wird nicht gemeldet; ein gewöhnlicher Entzug wird als solche gemeldet (je eine) | `PRV-CT-201` |
@@ -250,6 +251,8 @@ ein belegtes Ziel über die Höchstwartezeit hinaus (SPEC-677 Nr. 9 e))“.
 | Der Connector verwirft fremde Änderungen; bricht die fremde Sperre (je eine) | `PTC-CT-27` |
 | Der Connector meldet eine abgelehnte Verbindung als `STOPPED` | `PTC-CT-27` |
 | Der Connector sperrt erst nach `beforeWrite` | `PTC-CT-27` |
+| Der Connector hält seine Sperre nach `STOP` oder einem Fehler | `PTC-CT-27` |
+| Der Connector meldet eine erst beim Schreiben erkannte Belegung als `RETRYABLE` | `PTC-CT-27` |
 
 ## Sicht
 
