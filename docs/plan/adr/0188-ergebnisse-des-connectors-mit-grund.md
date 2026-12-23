@@ -85,7 +85,8 @@ Verifikation durch Lesen voraus, nach i) wird eine nicht sicher ausführbare Ope
 solches Feld kann eine Fachdomäne deshalb nicht verwalten. Bisher sagte der Vertrag nicht, was `fields` bedeutet; ein
 Connector hätte das Feld nennen können, und sein Entfernen wäre ohne Aufruf `VERIFIED` geworden. Für `iam` bleibt die
 Angabe ein eigener Schritt am Vertrag der IAM-Ziele. Braucht ihn später auch die Bibliothek, kommt eine zusätzliche,
-wahlfreie Angabe im Deskriptor hinzu; ohne sie gilt weiter „jedes genannte Feld ist lesbar“, und kein Connector bricht.
+wahlfreie Angabe im Deskriptor hinzu; ohne sie gilt weiter „jedes genannte Feld ist lesbar“, und kein Connector muss
+seinen Quelltext ändern. Übersetzte Connectoren sind dann neu zu übersetzen.
 
 **Getrennt von [ADR-0187](0187-werte-eines-auftrags-je-versuch.md),** weil es jeden Connector jeder Fachdomäne betrifft,
 ADR-0187 allein Fachdomänen mit pseudonymisierten Werten.
@@ -120,8 +121,11 @@ Ergebnisse ergänzt werden, bevor er zum ersten Mal festgeschrieben wird?
 - Negativ, akzeptiert: Weist das Ziel einen Entzug ab, liest der Adapter von `iam` das Ziel, bevor er antwortet, und
   danach liest die Bibliothek. Der Vertrag bräuchte sonst die Liste der abgewiesenen Entzüge.
 - Negativ, akzeptiert: Einen nicht deklarierten Grund verwirft die Bibliothek ohne Meldung; `PTC-CT-18` findet ihn.
-- Negativ, akzeptiert: Eine Fachdomäne kann ein nur schreibbares Feld nicht über die Bibliothek verwalten. Das zu ändern
-  hieße, die Verifikation durch Lesen im Lastenheft zu lockern.
+- Negativ, akzeptiert: Ein Feld, das ein Ziel nie zurückgibt, ist außerhalb von `iam` nicht verwaltbar, auch wenn das
+  Ziel davon nur einen Hash zeigt. Verlangt ein Ziel beim Anlegen eines Kontos ein Passwort, kann die Bibliothek es dem
+  Connector nicht liefern. Ein geheimes Feld, das das Ziel lesbar zurückgibt, bleibt verwaltbar. Eine Ausnahme verlangt
+  zuerst eine Änderung des Lastenhefts, weil Erfolg dort die Verifikation durch Lesen voraussetzt. Ob Open PAM ein
+  solches Feld braucht, ist dort angefragt und noch offen.
 - Negativ, akzeptiert: Nennt ein Ziel während der Bestandsaufnahme eine Wartezeit, erfährt die Bibliothek sie nicht.
 - Aufwand: eine Schnittstelle mit einer Operation, ein Parameter, zwei Ergebnisformen, zwei Felder am Auftrag, ein
   Feld im Deskriptor. Der Keycloak-Connector wendet den neuen Rang an und nennt bei `STOPPED` einen früheren
@@ -139,7 +143,8 @@ Ergebnisse ergänzt werden, bevor er zum ersten Mal festgeschrieben wird?
 
 ## Entwurf der Spezifikation
 
-Es entsteht weder ein Fehlercode noch ein Audit-Ereignis noch eine Berechtigung. SPEC-677 Nr. 8 belegt ADR-0187.
+Es entsteht weder ein Fehlercode noch ein Audit-Ereignis noch eine Berechtigung. SPEC-677 Nr. 8 belegt ADR-0187;
+deren Text in der Spezifikation ist der Bezugsstand.
 `FOUND`, `PAGE` und `InventoryItem` bleiben, wie sie dann stehen, auch mit `ownershipMarker` (ADR-0189) und `active`
 (ADR-0190).
 
@@ -175,9 +180,11 @@ und als Absatz danach:
 > Wartezeit, die das Ziel nennt. `UNREADABLE` trägt `CONNECTOR_RETRYABLE` bei vorübergehendem und
 > `CONNECTOR_PERMANENT_FAILURE` bei dauerhaftem Fehler; die besonderen Codes dieser Nummer gehen vor.
 >
-> Zeigt dem Connector sein Lesen einen Teil des zu Entfernenden nicht, sendet er entweder auch dieses Entfernen oder
-> in diesem `apply` gar nichts. Erkennt er, dass dem Konto dafür das Leserecht fehlt, ist das Ergebnis weiter
-> `REJECTED`. Für `iam` gilt stattdessen SPEC-137 Nr. 11.
+> Zeigt dem Connector sein Lesen einen Teil des zu Entfernenden nicht, sendet er das Entfernen des übrigen trotzdem und,
+> soweit das Ziel es annimmt, auch das des nicht gezeigten. Blieb ein Teil ungesendet, ist das Ergebnis nie `APPLIED`,
+> sondern `RETRYABLE` mit `CONNECTOR_RETRYABLE`, wenn kein anderer Ausgang vorgeht. Erkennt er, dass dem Konto dafür das
+> Leserecht fehlt, ist das Ergebnis stattdessen `REJECTED`; das übrige sendet er auch dann. Für `iam` gilt stattdessen
+> SPEC-137 Nr. 11.
 
 **SPEC-678 Nr. 1,** statt „Eine neue Ergebnisform, Treffermenge, externe Kennung, Auftragskennung oder eine zusätzliche
 Markerfähigkeit wird nicht vorausgesetzt.“:
@@ -195,7 +202,11 @@ Markerfähigkeit wird nicht vorausgesetzt.“:
 
 > `fields` nennt jedes Feld der Klasse, das der Connector unterstützt und dessen Inhalt `read` vollständig und mit dem
 > Sollwert vergleichbar zeigt. Ein Feld, das das Ziel beim Lesen nicht, nur teilweise oder nur verändert liefert, etwa
-> als Hash, nennt er nicht. Belegt ist das mit `PTC-CT-01`. Für `iam` gelten SPEC-137 Nr. 11 und SPEC-450 Nr. 3.
+> als Hash, nennt er nicht. `secret` ändert daran nichts: Die Angabe regelt, wo ein Wert erscheinen darf, nicht, ob das
+> Ziel ihn zeigt. Auch ein Feld mit `secret` führt eine Bindung nur, wenn `read` seinen Wert liefert. Die Bibliothek
+> vergleicht ihn im Arbeitsspeicher als Ganzes mit dem Sollwert und speichert den gelesenen Wert nicht. Belegt ist das
+> mit `PTC-CT-01`, für ein Feld nach `partField` mit `written = false` mit `PTC-CT-14`. Für `iam` gelten SPEC-137 Nr. 11
+> und SPEC-450 Nr. 3.
 
 **SPEC-675 Nr. 5 b),** nach den Sätzen zum Nachweis für `partsGuarded`:
 
@@ -203,7 +214,8 @@ Markerfähigkeit wird nicht vorausgesetzt.“:
 > `fields` des Connectors nicht nennt oder für das der Nachweis fehlt (SPEC-678 Nr. 2).
 
 **SPEC-681,** `CAPABILITY_MISSING`, Auslöser ergänzt um: „Freigabe einer Bindung mit einem Feld, das der Connector nicht
-nachweislich liest (SPEC-675 Nr. 5 b))“.
+nachweislich liest (SPEC-675 Nr. 5 b))“. Im Satz zu den Codes am Auftrag der Fachdomäne `iam` kommt hinzu: „, dazu
+`PRINCIPAL_KEY_UNAVAILABLE` aus der Prüfung des Adapters (SPEC-674 Nr. 4)“.
 
 **SPEC-677,** neu nach Nr. 8:
 
@@ -249,9 +261,10 @@ nachweislich liest (SPEC-675 Nr. 5 b))“.
 
 > `outcomeUnknown` ist wahr, solange ein Aufruf des Auftrags in `calls` steht (SPEC-677 Nr. 3). `visibleUntil` ist das
 > Ende des Sichtbarkeitsfensters nach SPEC-138 Nr. 5; der Worker setzt es bei `readAfterWrite = BOUNDED`. Den
-> `reasonCode` nennt das Ergebnis des Connectors oder `REFUSED`; der Worker übernimmt ihn unverändert.
+> `reasonCode` aus dem Ergebnis des Connectors übernimmt der Worker unverändert, außer bei `RETRIES_EXHAUSTED`.
 
-**SPEC-674 Nr. 4,** nach dem Absatz zu den Werten nach Nr. 3 f):
+**SPEC-674 Nr. 4,** als eigener Absatz am Ende der Beschreibung von `IamTargetConnector`, vor
+„Für die Fachdomäne `iam`“:
 
 > **Ergebnisse für `iam`:** Der Adapter ruft in `ApplySession.beforeWrite` nach seinen Prüfungen zu Ausnehmung und
 > Erstübernahme den `WriteGuard`. Er übersetzt `ACCEPTED` in `APPLIED`, `ALREADY_PRESENT` in sich selbst, `STOPPED` in
@@ -309,12 +322,13 @@ Reihenfolgen: `OUTCOME_UNKNOWN`.
 | `PRV-CT-144` | e), f) | Fake-Connector mit zwei Zielaufrufen je `apply`. Jede Zeile der Tabelle in SPEC-677 Nr. 9 b), je ohne und mit `PROCEED`, dazu die Ausnahme: Zustand, `attempts`, `readRetries`, `calls`, `outcomeUnknown`. Neue Sollversion zwischen beiden Aufrufen: zweiter nicht gesendet, `DISCARDED`, kein offener Aufruf; war der erste unbekannt: `calls` behält ihn. Anlage auf ein fremdes Objekt mit `ALREADY_PRESENT`: kein Eigentum, `OWNERSHIP_MISSING`, Objekt unverändert. `BOUNDED`: vor `visibleUntil` kein erneutes Schreiben, kein Zähler steigt. Zugang gewechselt, das zu entziehende Mitglied für den neuen unsichtbar, Connector meldet `APPLIED` ohne `PROCEED`: nie `VERIFIED`, `readRetries` steigt, am Ende `QUARANTINED`; ebenso, wenn eine andere Operation derselben Übernahme gesendet wurde, dann steigt allein `attempts`. Gegenprobe: gleicher Zugang, Mitglied fehlt: `VERIFIED` |
 | `PRV-CT-145` | f), Negative (Redaction) | Deklarierter Grund an `REJECTED`, `RETRYABLE`, `UNKNOWN` und `UNREADABLE`: am Auftrag und als `cause` im Audit-Ereignis. Nicht deklarierter Grund mit einem synthetischen Zielwert: in keiner Tabelle, keinem Audit-Ereignis, Log, Fehler, Trace und Metrikwert; Zustand wie ohne Grund. Grund mit falscher Form im Deskriptor: `CONNECTOR_CONFIGURATION_INVALID` beim Start. `retryAfter` kleiner als das Backoff, größer und über der Höchstwartezeit, auch bei `UNKNOWN` und `UNREADABLE`: Wartezeit nach SPEC-166. Bestandslauf mit nicht lesbarer Seite und deklariertem Grund: `INCOMPLETE`, Grund als `cause` im Audit-Ereignis des Laufs |
 | `PRV-CT-146` | l) | Allein `iam`: jede Zeile der Tabelle in SPEC-674 Nr. 4 und jede Übersetzung davor. Zwei Entzüge, einer abgewiesen, einer angenommen und noch sichtbar: `RETRYABLE`; danach nicht mehr sichtbar: `QUARANTINED` mit dem Grund der Abweisung. Zuerst ein behaltener Wert, dann ein anderer Entzug abgewiesen: Grund des Entzugs. Ausnehmung trifft über die Kennung: `QUARANTINED` mit `SCOPE_VIOLATION`, kein schreibender Zielaufruf. Suchschlüssel nicht verfügbar: `RETRYABLE` mit `PRINCIPAL_KEY_UNAVAILABLE`. Ausnehmung entsteht zwischen zwei Entzügen, der erste mit unbekanntem Ausgang: `RECONCILING`. Überholt: `DISCARDED`, `lastReasonCode` `SUPERSEDED`, `lastErrorCode` ungesetzt |
-| `PRV-CT-157` | f), i) | Fachdomäne außer `iam`, Vorlage mit einem Feld, das der Deskriptor nicht nennt, und eine mit einem genannten Feld ohne bestandenen `PTC-CT-01`: Freigabe je `CAPABILITY_MISSING`, kein Aufruf, geltende Fassung unverändert. Dieselbe Vorlage ohne das Feld: `ACTIVE` |
-| `PTC-CT-17` | e) | Jede Operation: Die Zahl der `PROCEED` ist die der schreibenden Zielaufrufe, jedes liegt unmittelbar davor. `STOP` beim ersten und, wo es einen gibt, beim zweiten: kein weiterer schreibender Zielaufruf, `STOPPED`; nach unbekanntem Ausgang des ersten `UNKNOWN`. Nach vorübergehendem Fehler des ersten und `STOP` vor dem zweiten: `STOPPED`. Klasse in `unguardedClasses`: Das Lesen der Teile liegt vor `beforeWrite`, zwischen `PROCEED` und Senden kein Zielaufruf. Ziel mit Entwurf und Commit: ein `PROCEED`, unmittelbar vor dem Commit; nach `STOP` ist das Ziel unverändert, auch nachdem ein anderer seinen eigenen Entwurf übernommen hat. Außer für `iam`: Entfernen zweier Inhalte, von denen das Lesen einen nicht zeigt: beide gesendet oder keiner. Anlage auf ein vorhandenes Objekt: `ALREADY_PRESENT`, Objekt unverändert |
+| `PRV-CT-157` | f), i) | Fachdomäne außer `iam`, Vorlage mit einem Feld, das der Deskriptor nicht nennt, und eine mit einem genannten Feld ohne bestandenen `PTC-CT-01`: Freigabe je `CAPABILITY_MISSING`, kein Aufruf, geltende Fassung unverändert. Dieselbe Vorlage ohne das Feld: `ACTIVE`. Klasse mit beobachtetem `partField` und einem nur bei der Anlage gesetzten Feld, beide belegt: `ACTIVE`. Feld mit `secret`, belegt: `ACTIVE`; geänderter Sollwert, das Ziel zeigt noch den alten: nicht `VERIFIED`, danach den neuen: `VERIFIED`; der gelesene Wert steht in keiner Tabelle, soweit er nicht der Sollwert ist. Feld mit `secret`, nicht genannt: `CAPABILITY_MISSING` |
+| `PTC-CT-17` | e) | Jede Operation: Die Zahl der `PROCEED` ist die der schreibenden Zielaufrufe, jedes liegt unmittelbar davor. `STOP` beim ersten und, wo es einen gibt, beim zweiten: kein weiterer schreibender Zielaufruf, `STOPPED`; nach unbekanntem Ausgang des ersten `UNKNOWN`. Nach vorübergehendem Fehler des ersten und `STOP` vor dem zweiten: `STOPPED`. Klasse in `unguardedClasses`: Das Lesen der Teile liegt vor `beforeWrite`, zwischen `PROCEED` und Senden kein Zielaufruf. Ziel mit Entwurf und Commit: ein `PROCEED`, unmittelbar vor dem Commit; nach `STOP` ist das Ziel unverändert, auch nachdem ein anderer seinen eigenen Entwurf übernommen hat. Außer für `iam`: Entfernen zweier Inhalte, von denen das Lesen einen nicht zeigt: der sichtbare ist danach entfernt; blieb der andere ungesendet, ist das Ergebnis nicht `APPLIED`. Anlage auf ein vorhandenes Objekt: `ALREADY_PRESENT`, Objekt unverändert |
 | `PTC-CT-18` | f), Negative (Redaction) | Je Fehler, den das Ziel im Test liefern kann, mit einem synthetischen Wert in der Antwort: Grund fehlt oder steht in `reasonCodes`, der Wert steht in keinem Ergebnis. Nennt das Ziel eine Wartezeit, trägt sie `retryAfter`. Zwei Zielaufrufe, einer vorübergehend und einer unbekannt, in beiden Reihenfolgen: `UNKNOWN` |
 
-`PTC-CT-01` erhält im Fall „, dazu außer für `iam` je geschriebenem Feld aus `fields` das Setzen, Ändern
-und Entfernen“ und im Orakel „; `read` zeigt danach jedes dieser Felder mit dem verlangten Inhalt“.
+`PTC-CT-01` erhält im Fall „, dazu außer für `iam` je geschriebenem Feld aus `fields` das Setzen, Ändern und Entfernen,
+soweit die Beschreibung die Operation nennt und das Feld im Ziel änderbar ist; der Nachweis nennt, was entfiel“ und im
+Orakel „; `read` zeigt danach jedes dieser Felder mit dem verlangten Inhalt“.
 
 **Sicht:** `ARC-222` erhält den Satz: „Vor jedem schreibenden Zielaufruf fragt der Connector die Bibliothek; sein
 Ergebnis nennt einen Grund aus einer deklarierten Menge, nie einen Wert des Ziels.“
@@ -336,10 +350,13 @@ Ergebnis nennt einen Grund aus einer deklarierten Menge, nie einen Wert des Ziel
 | Grund der ersten Abweisung, auch wenn sie einen behaltenen Wert betrifft | `PRV-CT-146` |
 | Überholter Auftrag mit `lastErrorCode` `ORDER_SUPERSEDED` | `PRV-CT-146` |
 | Freigabe prüft `fields` nicht; prüft allein den Deskriptor, nicht den Nachweis (je eine) | `PRV-CT-157` |
+| Freigabe verlangt auch für ein beobachtetes Feld `PTC-CT-01` | `PRV-CT-157` |
+| Feld mit `secret` gilt ohne Vergleich als bestätigt | `PRV-CT-157` |
 | Fake-Connector nennt ein Feld, das er beim Lesen weglässt | `PTC-CT-01` |
 | Fake-Connector liest die Teile nach `PROCEED` | `PTC-CT-17` |
 | Fake-Connector lässt den Entwurf nach `STOP` für andere übernehmbar stehen | `PTC-CT-17` |
-| Fake-Connector sendet allein das Entfernen des sichtbaren Inhalts | `PTC-CT-17` |
+| Fake-Connector meldet `APPLIED`, obwohl ein Teil ungesendet blieb | `PTC-CT-17` |
+| Fake-Connector sendet wegen des nicht gezeigten Inhalts nichts | `PTC-CT-17` |
 | Vorübergehender Fehler vor `STOP` ergibt `RETRYABLE` | `PTC-CT-17` |
 | Nicht deklarierter Grund wird übernommen | `PRV-CT-145` |
 | Grund fehlt im Audit-Ereignis; `retryAfter` wirkt bei `UNREADABLE` nicht (je eine) | `PRV-CT-145` |
@@ -375,6 +392,8 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   Aufruf, Anhalten durch die Prüfungen des Adapters, Grund bei `DISCARDED`, Begriff des schreibenden Zielaufrufs,
   Grund am Bestandslauf. Neu hinzugekommen: Bedeutung von `fields`, Entfernen eines nicht sichtbaren Inhalts neben
   anderen.
+- 2026-12-23: Nach der Nachschau ergänzt: Das Sichtbare wird immer entfernt, Nachweis für beobachtete und nur bei der
+  Anlage gesetzte Felder, Verhältnis zu `secret`. Mit dem Text von ADR-0187 in der Spezifikation abgeglichen.
 
 ---
 
