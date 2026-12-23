@@ -62,24 +62,24 @@ N als Kandidaten aus, beide nach der Objektsperre (V12).
 | Teil | Träger |
 |---|---|
 | neuntens: nichts geschrieben, Entzug aus der Ereignisversion, mit und ohne `EVALUATE_RULE`, auch hinter einem Warteschritt; Grund im Audit; dazu allein eine Zuweisung | dieser Slice, V1 bis V4, V10 |
-| neuntens: Eingang geschrieben, Entzug im Zweifel, mit und ohne `EVALUATE_RULE`; dazu allein eine Zuweisung | [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) C13, C14 |
-| neuntens: verbundenes Objekt innerhalb einer Stunde, gleicher Stand wie die eigene Notiz; Änderung vor dem Auslöser | [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B1, B2 |
-| zehntens, alle vier Abläufe und `stepDeferrals` | [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) T1, T2 |
-| elftens | [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) T3 bis T5, B3 |
-| zwölftens: Verbot zu Gunsten von V, auch allein aus einem offenen Eintrag; fehlende Felder | [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B4, B5 |
-| zwölftens: Ergebnis im Zweifel ohne `decisionId` | [slice-648](slice-648-entzug-im-zweifel.md) Z11 |
+| neuntens: Eingang geschrieben, Entzug im Zweifel, mit und ohne `EVALUATE_RULE`; dazu allein eine Zuweisung | [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) C13, C14 |
+| neuntens: verbundenes Objekt innerhalb einer Stunde, gleicher Stand wie die eigene Notiz; Änderung vor dem Auslöser | [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B1, B2 |
+| zehntens, alle vier Abläufe und `stepDeferrals` | [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) T1, T2 |
+| elftens | [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) T3 bis T5, B3 |
+| zwölftens: Verbot zu Gunsten von V, auch allein aus einem offenen Eintrag; fehlende Felder | [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B4, B5 |
+| zwölftens: Ergebnis im Zweifel ohne `decisionId` | [slice-648](../open/slice-648-entzug-im-zweifel.md) Z11 |
 | zwölftens: Wert auf O fest, V in der neuesten Urhebermenge | dieser Slice, V9 |
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Instanz mit eigenen Einträgen in `originalState` —
-  [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md): Ob ein Eintrag in das Attribut eingeht,
+  [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md): Ob ein Eintrag in das Attribut eingeht,
   bestimmt erst er.
-- Kein Entzug im Zweifel — [slice-648](slice-648-entzug-im-zweifel.md).
-- Kein Warten — [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) und
-  [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Bis dahin entzieht der Schritt auch,
+- Kein Entzug im Zweifel — [slice-648](../open/slice-648-entzug-im-zweifel.md).
+- Kein Warten — [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) und
+  [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Bis dahin entzieht der Schritt auch,
   während
-  eine Neuberechnung nach einer Aktivierung aussteht; [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md)
+  eine Neuberechnung nach einer Aktivierung aussteht; [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md)
   W11 stellt das Warten davor.
 - Keine Auswertung eines Kandidaten nach einer Schreibung derselben Transaktion: Der gemeinsame Lesestand aus
   [slice-639](../done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) gilt für die ganze
@@ -87,7 +87,7 @@ N als Kandidaten aus, beide nach der Objektsperre (V12).
   der ganze Weg von O bis zum nächsten Befehl sind deshalb vor der ersten Schreibung ausgewertet (V11).
 - Kein unbestimmtes Attribut, das erst eine Validierung liest: N liest nach `SPEC-401` Nr. 4 b) seinen Weg und seine
   Befehlsfelder. Ein Fehler aus `prepare` behält seinen Ausgang (V8); die Validierungen am Prozessbefehl baut
-  [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md).
+  [slice-696](../open/slice-696-validierungen-am-prozessbefehl-auswerten.md).
 - Keine Regel für Bestandsinstanzen ohne Liste: `SPEC-401` Nr. 4 a) (6) nimmt sie aus.
 
 ## 2. Definition of Done
@@ -177,30 +177,30 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | Satz | Ausgang |
 |---|---|
 | (7) Satz 1: N ergibt keinen Befehl | V1, V2, V7 |
-| (7) „und ist nach (4) nicht zu warten“ | Ausnahme: [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) W11, [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
-| (7): Attribut auf O offen; Urheber der fremd festgestellten Änderungen | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-648](slice-648-entzug-im-zweifel.md), [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| (7) „und ist nach (4) nicht zu warten“ | Ausnahme: [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) W11, [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| (7): Attribut auf O offen; Urheber der fremd festgestellten Änderungen | Ausnahme: [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-648](../open/slice-648-entzug-im-zweifel.md), [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
 | (7): O trägt es aus der Ereignisversion und führt zum Entzug; Urheber von O; kein gescheiterter Versuch | V1, V3, V9 |
-| (7): sonst gilt k), andernfalls scheitert der Versuch; `SPEC-340` Nr. 3 d) und Nr. 7 a) | Scheitern: V4, V5, V8; k) mit belegter Änderung am auslösenden Objekt: Ausnahme, [slice-703](slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
+| (7): sonst gilt k), andernfalls scheitert der Versuch; `SPEC-340` Nr. 3 d) und Nr. 7 a) | Scheitern: V4, V5, V8; k) mit belegter Änderung am auslösenden Objekt: Ausnahme, [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
 | (7): hinzugekommen sind auch Identitäten fremder Änderungen; f) | V10 |
 | (7): der nächste Befehl zählt auch hinter Warteschritten, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` | V3; V4 |
 | `SPEC-123`: `UNDETERMINED_ATTRIBUTE`, Vorrang von `ADDED_IDENTITY` | V10 |
 | (7): Regelschritt mit `decisionId` und Beleg der Auswertung auf O; `SPEC-462` Nr. 3; `SPEC-124` | V2, V3 |
 | `SPEC-462` Nr. 2 c) und Nr. 3: Ohne unbestimmtes Attribut gilt am Regelschritt der Stand beim Schritt | V13 |
 | `SPEC-401` Nr. 4 g): fehlende Herkunft, gelöschte Ereignisversion | V8 |
-| (7): Regelschritt im Zweifel | Ausnahme: [slice-648](slice-648-entzug-im-zweifel.md) Z11 |
+| (7): Regelschritt im Zweifel | Ausnahme: [slice-648](../open/slice-648-entzug-im-zweifel.md) Z11 |
 | (7): der folgende Befehl wertet neu aus | V2, V11 |
 | `SPEC-457` Nr. 5 a): direkte Attribute allein aus der Instanz des Kandidaten, Version der Position; Relationen aus der bisherigen Lesesicht | V2, V7; V5 |
-| Nr. 5 a): Version einer überlagerten oder entfernten Position | Ausnahme: ohne eigene Einträge gibt es keine; mit Einträgen [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
-| Nr. 5 a): Vergleich eines pseudonymisierten Werts | Ausnahme: [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
+| Nr. 5 a): Version einer überlagerten oder entfernten Position | Ausnahme: ohne eigene Einträge gibt es keine; mit Einträgen [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
+| Nr. 5 a): Vergleich eines pseudonymisierten Werts | Ausnahme: [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | Nr. 5 a): gemeinsamer Lesestand beider Kandidaten, auch nach fremder Änderung | V12 |
 | Nr. 5 a): Mandant vor jedem Zugriff | bestehender Fall in `ProcessStepEvaluationTest.kt` |
 | Nr. 5 a) schweigt zur Auswertung nach einer eigenen Schreibung derselben Transaktion | Der Slice braucht sie nicht: V11 hält die Reihenfolge |
 | (6): ohne Liste gilt (7) nicht | V6 |
 | a), letzter Absatz: Urhebermengen aus dem neuesten Stand | V9 |
 | `SPEC-401` Nr. 4 h), neuntens und zwölftens | Tabelle in §1 |
-| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Neuntens“ (`make test`, `make e2e-embedded`): „der Schritt Versuche verbraucht“ · „nur nach dem Warten“ · „`EVALUATE_RULE` ausgenommen“ · „O eine Rolle vergibt“ | V1 · V1 · V2 · V4; mit eigener Schreibung [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md); „vor dem Auslöser“ und „Stand ohne die Stelle“ [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Neuntens“ (`make test`, `make e2e-embedded`): „der Schritt Versuche verbraucht“ · „nur nach dem Warten“ · „`EVALUATE_RULE` ausgenommen“ · „O eine Rolle vergibt“ | V1 · V1 · V2 · V4; mit eigener Schreibung [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md); „vor dem Auslöser“ und „Stand ohne die Stelle“ [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zwölftens“ (`make test`), Teil „O die Urheber aus der Ereignisversion“ | V9 |
-| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function, übrige Zeilen | Ausnahme: „Zehntens“, „Elftens“ [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md); „Speichervertrag“ [slice-640](../done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function, übrige Zeilen | Ausnahme: „Zehntens“, „Elftens“ [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md); „Speichervertrag“ [slice-640](../done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
 | DoD Befehl / Regelschritt | V1, V3 bis V12, K1 / V2 bis V6, V8, V10 bis V13, K1 |
 
 ## 4. Trigger
@@ -218,22 +218,22 @@ den Zweig von slice-650 gelesen (`7b3d5c246`); ändern Review oder Verifikation 
 Planner die Zeile vor dem Start neu.
 
 **Reihenfolge zu slice-696 und slice-633:** Dieser Slice geht vor
-[slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md). Inhaltlich braucht keiner den
+[slice-696](../open/slice-696-validierungen-am-prozessbefehl-auswerten.md). Inhaltlich braucht keiner den
 anderen, und den Hauptcode teilen sie nicht. Gemeinsam sind `ProzessStandwahlPostgresTest.kt`, `soll.tsv` und
 `docs/user/regelpakete.md`; außerdem prüft slice-696 mit W1 bis W5 die Wahl zwischen N und O, die dieser Slice ändert.
 Beide laufen deshalb nacheinander.
-[slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+[slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
 ändert `ProcessKernel.kt` und `soll.tsv` und läuft ebenfalls nicht daneben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md)
-und [slice-648](slice-648-entzug-im-zweifel.md) beginnen.
+[slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md)
+und [slice-648](../open/slice-648-entzug-im-zweifel.md) beginnen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Der Liefer-Punkt „Regelschritt“ geht als eigener Slice, mit V2, V13 und den Teilen
   von V3, V4, V6, V8 und V10 bis V12 am `EVALUATE_RULE`, vor
-  [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md).
+  [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md).
 - `in-progress` → `open` (blockiert): Der Regelschritt kann das auslösende Objekt nicht sperren, ohne die Folge aus
   `SPEC-386` Nr. 6 zu verletzen; der Architect entscheidet. Ebenso, wenn ein Kandidat erst nach einer Schreibung
   derselben Transaktion auszuwerten ist: Dazu sagt `SPEC-457` Nr. 5 a) nichts.
@@ -254,7 +254,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) entzieht der Schritt, statt eine Neuberechnung
+- Bis [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) entzieht der Schritt, statt eine Neuberechnung
   nach
   einer Aktivierung abzuwarten. Er nimmt damit höchstens eine Rolle, die der neue Wert erhielte — **Ausgang:** bei der
   Closure.

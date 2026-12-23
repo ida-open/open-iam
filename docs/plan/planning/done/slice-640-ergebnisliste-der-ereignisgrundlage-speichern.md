@@ -195,7 +195,7 @@ einmal vor dem Review, und §7 nennt Exit und Commit.
 | `SPEC-454` Nr. 11: `start_revision` und `own_writes` fehlen allein an Instanzen aus der Zeit vor der Spalte | Zwischenstand: bis [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) fehlen beide auch an jeder neuen Instanz (S4) |
 | `SPEC-124`, `results[]`: `decisionId` optional | S8; Bilden: [slice-648](../open/slice-648-entzug-im-zweifel.md) |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Speichervertrag und Upgrade“ (`make contract-test`, `make integration-test`) | S7 |
-| ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-651](../open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
+| ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Speichervertrag und Upgrade“ (`make contract-test`, `make integration-test`) | S2, S3 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Instanzabfrage“ (`make test`) | S5 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Instanz ohne Liste; Zwischenstand mit Spalte ohne Einträge“ (`make test`) | S4 |

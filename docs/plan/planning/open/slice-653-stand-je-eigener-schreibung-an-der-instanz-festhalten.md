@@ -122,7 +122,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-124`: im selben Commit; niemand ergänzt die Felder | R3 |
 | `SPEC-124`: fehlt eines, gilt der Beleg nicht; `blockWaits` | Ausnahme: [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B5, T2 |
 | `SPEC-386` Nr. 9 a) (1): Form der Stelle | R2 |
-| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function | Ausnahme: Keine Zeile prüft das Schreiben allein; Speicherung [slice-640](../done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) S7, Wirkung nach der Tabelle in §1 von [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function | Ausnahme: Keine Zeile prüft das Schreiben allein; Speicherung [slice-640](../done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) S7, Wirkung nach der Tabelle in §1 von [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | DoD Anlage / Schreibung | R1, R3 / R2 bis R4 |
 
 ## 4. Trigger
