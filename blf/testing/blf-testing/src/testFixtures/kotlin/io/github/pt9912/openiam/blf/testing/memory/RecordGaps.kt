@@ -33,19 +33,25 @@ internal object RecordGaps {
     }
 
     /** Der Wert, den `update` mit der Verletzung [defect] statt [value] in [column] schreibt; sonst [value]. */
-    fun updated(defect: Defect?, column: RecordColumn, value: RecordValue?): RecordValue? {
-        if (column.required) return value
-        val json = column.type == RecordColumnType.JSON
-        val integer = column.type == RecordColumnType.BIGINTEGER
-        return when (defect) {
-            Defect.RECORD_UPDATE_EMPTY_WRITES_ABSENT -> value.takeUnless { it == EMPTY }
-            Defect.RECORD_UPDATE_ZERO_WRITES_ABSENT -> value.takeUnless { it == ZERO }
-            Defect.RECORD_UPDATE_ABSENT_WRITES_EMPTY -> if (json) value ?: EMPTY else value
-            Defect.RECORD_UPDATE_ABSENT_WRITES_ZERO -> if (integer) value ?: ZERO else value
-            Defect.RECORD_UPDATE_LIST_WRITES_EMPTY -> if (value is RecordValue.Json && isList(value)) EMPTY else value
-            Defect.RECORD_UPDATE_NUMBER_WRITES_ZERO -> if (value is TypedValue.Integer) ZERO else value
-            else -> value
-        }
+    fun updated(defect: Defect?, column: RecordColumn, value: RecordValue?): RecordValue? = when {
+        column.required -> value
+        column.type == RecordColumnType.JSON -> updatedList(defect, value)
+        column.type == RecordColumnType.BIGINTEGER -> updatedNumber(defect, value)
+        else -> value
+    }
+
+    private fun updatedList(defect: Defect?, value: RecordValue?): RecordValue? = when (defect) {
+        Defect.RECORD_UPDATE_EMPTY_WRITES_ABSENT -> value.takeUnless { it == EMPTY }
+        Defect.RECORD_UPDATE_ABSENT_WRITES_EMPTY -> value ?: EMPTY
+        Defect.RECORD_UPDATE_LIST_WRITES_EMPTY -> if (value is RecordValue.Json && isList(value)) EMPTY else value
+        else -> value
+    }
+
+    private fun updatedNumber(defect: Defect?, value: RecordValue?): RecordValue? = when (defect) {
+        Defect.RECORD_UPDATE_ZERO_WRITES_ABSENT -> value.takeUnless { it == ZERO }
+        Defect.RECORD_UPDATE_ABSENT_WRITES_ZERO -> value ?: ZERO
+        Defect.RECORD_UPDATE_NUMBER_WRITES_ZERO -> value?.let { ZERO }
+        else -> value
     }
 
     private fun isValue(value: RecordValue?) = value != null && value != EMPTY && value != ZERO
