@@ -173,3 +173,61 @@ Punkte kann der Implementer umsetzen. F-4 geht mit. F-5 geht an den Plan von sli
 
 **Übergabe:** Findings gehen an den Implementer, F-3 an den Architect, die Klassen in die Closure §7. Der Report ersetzt
 keine Verifikation.
+
+## Nachtrag: gemeinsame Nachschau — 2026-12-23
+
+**Gegenstand:** `f2a67e99b..bd026dda8`. **Eingang zusätzlich:** Plan slice-302 §3 (G2 bis G5, PB-1 bis PB-5) und Plan
+slice-696 auf `main`; Belege des Implementers (Mutationen, `make gates`, `make e2e-embedded`), gelesen.
+
+**Was lief (Wegwerfkopie von `bd026dda8`, danach gelöscht):** die Fälle zu Sperre, Validierung und Prozessbefehlen in
+`blf-engine` sowie `DormancyTest` und `MutationParticipantTest`, unverändert grün; drei eigene Mutationen, zwei rot,
+eine grün (N-1). Nicht selbst gefahren: PostgreSQL, `make gates`.
+
+**Frühere Befunde**
+
+- **F-1 behoben:** Teilnehmer und Ruhenssicht benutzen dieselbe Bedingung (`RestingRelations`). Ein Fall vergleicht je
+  Relationsart und Zustand die Antwort vorher mit den Einträgen nachher. Eine bestehende Beziehung bekommt keine andere
+  Antwort als bisher: Solange die Identität ausgetreten ist, lässt sich ihr Eintrag nicht bestätigen (`SPEC-340` Nr. 5
+  a)).
+- **F-2 behoben:** ein Eintrag je Regel, bei einem Fehler in einer der Sichten ohne Treffer.
+- **F-4 behoben** an der genannten Zeile; die Klasse kommt wieder vor (N-2).
+- **F-3 und F-5** stehen im Plan mit Träger slice-623.
+
+**Neue Befunde**
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | LOW | Kein Fall in `blf-engine` hält fest, dass die Sperre alle aktiven Stände ansieht. Prüft `governs` allein den ersten Stand, bleiben alle Fälle grün; in PB-1 ist immer nur ein Stand aktiv. Der Code ist richtig. Es genügt, in PB-1 zusätzlich einen Stand ohne Validierung zu aktivieren, der in der Folge der Stände vorn steht. | Plan slice-302, PB-1 | `ProcessValidationLockTest.kt`, `ProcessValidationLockRelationTest.kt` | ja — Mutation gelaufen | Tragende Stelle ohne Fall |
+| N-2 | LOW | Neue Zeilen über 120 Zeichen: im Hauptquelltext eine (`governs`), in Tests sechs. Die Klasse kommt zum dritten Mal vor; deshalb alle auf einmal: `ObjectValidations.kt` 27, `ProcessValidationLockRelationTest.kt` 99, `ProcessValidationLockTest.kt` 15, `PrincipalIdentityDurchstichTest.kt` 314, `ValidierungDurchstichTest.kt` 174, 175 und 216. | Reviewer-Skill, Zeilenlänge | wie genannt | ja — Zeichen der neuen Zeilen gezählt | Zeile über 120 Zeichen |
+| N-3 | INFO | PB-4 hat keinen Fall über den ganzen Prozessschritt. Hinnehmbar, siehe Antwort 3. | Plan slice-302, PB-4 | `ProcessCommandStep.kt` · `OWN_ADVANTAGE_FALLBACK` | ja — W1 bis W5 in slice-696 | Zusammenspiel ohne eigenen Fall |
+
+**Antworten**
+
+1. **Sperre:** Sie trifft die richtigen Befehle.
+   - Es zählt der Typ des Objekts bzw. der Quelle, wie in `SPEC-461` Nr. 3 a); der Typ des Ziels zählt nicht.
+   - Sie greift allein bei einer Änderung, nach der Prüfung auf eigene Vorteile, über `prepare` und `execute`.
+   - `DELETE_RELATION` und `REPLACE_RELATION` sind eingeschlossen. `END_ASSIGNMENT` ist nicht betroffen, weil
+     `role_assignment` verwaltet ist.
+   - **Entzug:** Dass er scheitert, ist richtig. `SPEC-461` Nr. 3 d) zählt die ausgenommenen Entzüge auf und nennt
+     `DELETE_RELATION` und `REPLACE_RELATION` eines Prozesses ausdrücklich als geprüft. Ohne Auswertung bliebe nur, an
+     der Validierung vorbei zu schreiben. Die Sperre selbst steht nicht in der Spezifikation, zu Recht: Sie ist ein
+     Zwischenstand. Der Plan (§3), slice-696 und `docs/user/regelpakete.md` nennen sie samt Entzug und Endzustand
+     `FAILED`.
+   - **PB-5** ist für beide Handler gedeckt, mit und ohne aktiven Stand; die Mutation des Implementers ist rot.
+2. **Geänderte E2E-Fälle:** Beide Erwartungen sind richtig.
+   - `PrincipalIdentityDurchstichTest`: Die Antwort „ruhend“ vor dem Commit folgt aus `SPEC-341` Nr. 1 f). Was der
+     Fall vorher über die Ruhenssicht belegte, belegt jetzt die Zahl der Einträge: null vor, einer nach dem Commit.
+   - Relationsfall: Der frühere Fehlschlag kam vom Aufbau. Anlegen und Entfernen teilten sich eine Quelle, die
+     höchstens ein Ziel zulässt, und die Prozesse laufen in beliebiger Folge. Jetzt hat jeder Relationsbefehl eine
+     eigene Quelle. Die Erwartung ist nicht gelockert, das Entfernen ist nun für sich sichtbar.
+3. **PB-4 im ganzen Prozessschritt:** hinnehmbar. Der Rückgriff hängt allein am Code `OWN_ADVANTAGE_REJECTED` aus der
+   Vorbereitung; das prüft `ProcessStandwahlTest`. Dass beide Handler diesen Code vor der Sperre liefern, prüfen die
+   Fälle PB-4. Fehlte die Reihenfolge, scheiterte der Schritt ohne Wirkung; geschrieben würde nichts. slice-696 baut die
+   Stelle um und führt dafür W1 bis W5.
+
+**Beim Merge:** `main` hat inzwischen Konflikte mit dem Zweig in `spec/specification.md` (`SPEC-461` Nr. 3 a) und b),
+Historie), `harness/README.md` und `docs/developer/spec-abdeckung.md`. In `SPEC-461` gelten beide Zusätze: der Satz zum
+Ruhen bei der Anlage aus diesem Zweig und der zu den beiden Sichten von `main`.
+
+**Verdikt der Nachschau:** nicht blockierend; 0 HIGH, 0 MEDIUM, 2 LOW, 1 INFO. N-1 und N-2 gehen vor dem Merge mit, ohne
+weitere Nachschau.
