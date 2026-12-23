@@ -133,7 +133,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | Satz 2: gleich gebliebenes Attribut trägt nichts bei | E2, E8 |
 | Satz 3: offener Eintrag allein mit den Urhebern seines Attributs | E4 |
 | Satz 4: nicht die Urhebermengen der Eingangsstände, entfernte Beiträge und fortbestehende Vermerke | E3, E7, Z1 (d) |
-| Satz 5: Ereignisse aus Prozessbefehlen und `EMIT_EVENT` | Ausnahme: gebaut mit [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) |
+| Satz 5: Ereignisse aus Prozessbefehlen und `EMIT_EVENT` | Ausnahme: gebaut mit [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) |
 | `SPEC-402` Nr. 9 c): `checked` allein durch Befehl oder Lauf | E6, Z1 (e) |
 | `SPEC-441` Nr. 4 f) (3): Der Kern übergibt beim Zurückschreiben die Menge des Ereignisses | E1 |
 | [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md), Fitness Function `POL-E2E-060` a) bis d); Trigger: Ein Prozess liest ein Attribut ohne dessen Urhebermenge | Z1; der Trigger ist nicht eingetreten, [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) ist gebaut |
@@ -146,7 +146,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
 [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md) und
-[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegen in `done/`, und
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegen in `done/`, und
 kein Slice in `in-progress/` nennt in §3 `RecalculationRunner.kt`, `RecalculationRightCheck.kt` oder
 `ObjectWriteBack.kt`.
 
