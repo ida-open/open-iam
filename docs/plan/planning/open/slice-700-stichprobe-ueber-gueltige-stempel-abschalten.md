@@ -108,7 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `AGENTS.md` §3.8 | update | Durchsetzung: „Einen von Hand geschriebenen Stempel mit passendem Hash findet kein Lauf von sich aus; hier und darüber hinaus hält der Reviewer die Regel.“ |
 | `harness/README.md` §Sensors | update | Zeilen `make spec-abdeckung-selbsttest`, `make test`, `make stempel-probe` |
 | `harness/sensors/stempel-check.md` §Grenze | update | Den von Hand geschriebenen Stempel findet kein Lauf von sich aus. Eine geänderte Messdatei mit nachgetragener Prüfsumme fällt allein auf, wenn `STICHPROBE` die Einheit nennt und ein Modul mit der frischen Messung unter seine Untergrenze fällt |
-| `docs/plan/planning/observations/BEO-ALL/eingang-eines-stempels-fehlt/observation.md` | update | Schluss des Satzes: „… und die Einheit gilt weiter als `PASS`, bis sich ein bekannter Eingang ändert.“ |
+| `docs/plan/planning/observations/BEO-ALL/eingang-eines-stempels-fehlt/state.md` | update | Eine Einheit mit fehlendem Eingang gilt weiter als `PASS`, bis sich ein bekannter Eingang ändert; keine Stichprobe trifft sie mehr von selbst |
 | `harness/sensors/test.md`, `coverage-check.md`, `contract-test.md`, `architecture-check.md`, `e2e-report.md`, `spec-abdeckung.md`, `integration-test.md` (nur §Beispiele) | update | Die Stichprobe gibt es allein mit `STICHPROBE` |
 | `docs/developer/bauen-und-testen.md` §Stempel der Test-Tasks | update | Doku-Änderung fährt keine Einheit; `STICHPROBE` als freiwillige Wahl |
 | `stempel/` | update | alle Stempel aus `make gates` und `make integration-test` (`AGENTS.md` §3.8) |
