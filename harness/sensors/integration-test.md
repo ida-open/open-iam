@@ -23,6 +23,9 @@ Docker oder ein Image fehlt, der Bericht der Fälle fehlt, ein Paar hat kein `sc
 eine seiner Dateien, ein Verzeichnis ist Paar und Migrationspaar zugleich, die Gegenprobe eines DDL-Vergleichs greift
 nicht. Exit-Codes nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4.
 
+Jeder Lauf von `make test` räumt den Bericht von `make contract-test` ab, auch der Lauf in `make spec-abdeckung`. Danach
+endet `make integration-test` mit Exit 2, bis `make contract-test` erneut gelaufen ist. · seit slice-700
+
 `make integration-test-<Projekt>` fährt die Einheiten eines Projekts, die Generator-Einheit zuerst. `make
 integration-ddl-schreiben-<Projekt>` schreibt neutrale Schemas und DDL jedes Paars und Migrationspaars neu: beim Archiv
 aus der ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung` des Adapters, der die neutralen Schemas

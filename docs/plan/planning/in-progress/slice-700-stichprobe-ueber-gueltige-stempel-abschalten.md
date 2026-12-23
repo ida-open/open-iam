@@ -66,38 +66,38 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Übernahme:** Ohne `STICHPROBE` und ohne `STICHPROBE_INTEGRATION` wird jede Einheit mit passendem Stempel
+- [x] **Übernahme:** Ohne `STICHPROBE` und ohne `STICHPROBE_INTEGRATION` wird jede Einheit mit passendem Stempel
       übernommen; P1 bis P3, P9, P10, I1 und I2 sind grün, ihre Mutationen rot.
-- [ ] **Handschalter:** `STICHPROBE` und `STICHPROBE_INTEGRATION` wirken wie bisher, und ein späterer Lauf ohne
+- [x] **Handschalter:** `STICHPROBE` und `STICHPROBE_INTEGRATION` wirken wie bisher, und ein späterer Lauf ohne
       `STICHPROBE` nennt keine Einheit; P4 bis P7 und I3 bis I6 sind grün, ihre Mutationen rot.
-- [ ] **Texte:** `AGENTS.md` §3.8, die Sensor-Beschreibungen, `harness/README.md` und die Entwicklerdokumentation stehen
+- [x] **Texte:** `AGENTS.md` §3.8, die Sensor-Beschreibungen, `harness/README.md` und die Entwicklerdokumentation stehen
       im selben Commit wie das Skript im Wortlaut aus
       [ADR-0210](../../adr/0210-keine-stichprobe-ueber-gueltige-stempel.md) und
       [ADR-0213](../../adr/0213-keine-stichprobe-bei-make-integration-test.md), je §Texte außerhalb der Spezifikation.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in `make stempel-probe` und wird unter ihrer Mutation rot, in einer Wegwerfkopie
+- [x] Jede Zelle aus §3 hat ihren Fall in `make stempel-probe` und wird unter ihrer Mutation rot, in einer Wegwerfkopie
       auf committetem Stand.
-- [ ] `grep` nach „Stichprobe“ und `STICHPROBE` über `AGENTS.md`, `harness/`, `docs/developer/`, `repo.mk`,
+- [x] `grep` nach „Stichprobe“ und `STICHPROBE` über `AGENTS.md`, `harness/`, `docs/developer/`, `repo.mk`,
       `tools/repo/` und `.claude/` nennt keine Stelle mehr, die eine selbsttätige Stichprobe von `make test` oder
       `make integration-test` beschreibt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Ein zweiter Lauf danach nennt jede
       Einheit übernommen und fährt keine (I1 am echten Baum).
-- [ ] Der Diff ändert `tools/repo/stempel.sh` und `tools/repo/gradle.sh`. Beide gehören zum Rahmen nach `SPEC-513`
+- [x] Der Diff ändert `tools/repo/stempel.sh` und `tools/repo/gradle.sh`. Beide gehören zum Rahmen nach `SPEC-513`
       Anm. 6 Satz 3 und sind damit Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt alle E2E-Targets
       nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün. Danach ein zweiter Lauf nach einer Änderung allein unter `docs/`: Die Ausgabe nennt jede
-      stempelbare Einheit als übernommen; §7 nennt beide Dauern.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün (der Lauf auf `main` steht aus, siehe §7). Danach ein zweiter Lauf nach einer Änderung allein
+      unter `docs/`: Die Ausgabe nennt jede stempelbare Einheit als übernommen; §7 nennt beide Dauern.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -231,9 +231,13 @@ dasteht.
 
 - Ein verdeckter Eingang, ein wackliger Test oder ein von Hand geschriebener Stempel hält länger als bisher, bis sich
   ein bekannter Eingang ändert. Die Entscheidung nimmt das an; ihr Trigger steht im Beobachtungs-Register
-  (`BEO-ALL/eingang-eines-stempels-fehlt`, `BEO-ALL/flackernder-fall-unter-last`) — **Ausgang:** bei der Closure.
+  (`BEO-ALL/eingang-eines-stempels-fehlt`, `BEO-ALL/flackernder-fall-unter-last`)
+  — **Ausgang:** weiter offen, im Register unter
+  [Eingang eines Stempels fehlt](../observations/BEO-ALL/eingang-eines-stempels-fehlt/observation.md). Der Trigger ist
+  nicht eingetreten.
 - Einmalig fahren alle Einheiten, auch die Integrations- und Generator-Einheiten, dazu die E2E-Targets. Das kostet
-  einmal Laufzeit, auch in jedem Zweig, der `main` danach nachzieht — **Ausgang:** bei der Closure.
+  einmal Laufzeit, auch in jedem Zweig, der `main` danach nachzieht — **Ausgang:** entfallen. Hier sind die Läufe
+  gefahren (§7); in den anderen Zweigen fallen sie mit dem nächsten ohnehin nötigen Lauf zusammen (§4).
 
 ## 7. Closure-Notiz
 
@@ -249,16 +253,52 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, 2026-12-23.** `make test`, `make gates` und `make integration-test` übernehmen jede Einheit mit passendem
+Stempel. Von sich aus fährt keine mehr; `STICHPROBE` und `STICHPROBE_INTEGRATION` bleiben als Wahl von Hand.
 
-**Vorgemerkt: gemeinsamer Lauf mit slice-702, 2026-12-23, ohne `STICHPROBE`.**
+- **Was hat funktioniert:** Nach einer Änderung allein unter `docs/` dauerte `make gates` 266 s statt 1259 s; alle 53
+  Einheiten wurden übernommen. Die Probe hält die ganze Liste der Entscheidungen, nicht eine Einheit.
+- **Was ging anders als geplant:**
+  - Der Slice geht mit slice-702 in einem Merge nach `main`; beide nutzen dieselben Läufe.
+  - `make integration-test` endete zuerst mit Exit 2, siehe Lerneintrag.
+- **Berichte:** [Review](../../../reviews/2026-12-23-slice-700-stichprobe-ueber-gueltige-stempel-abschalten-review.md):
+  1 INFO. Die dort genannte Abweichung mit einem fremden `rm` im `PATH` trat in `make gates` nicht auf.
+  [Verifikation](../../../reviews/2026-12-23-slice-700-verifikation.md): keine Befunde; O-1 bis O-3 belegen die Läufe
+  unten. Die Mutationen aller Zellen sind dort rot und in der
+  [Verifikation von slice-702](../../../reviews/2026-12-23-slice-702-verifikation.md) erneut, mit dessen Änderungen.
+- **Läufe, gemeinsam mit slice-702, ohne `STICHPROBE`:**
 
-| Lauf | Commit | Exit | Dauer (s) | Load | Gefahren und übernommen |
-|---|---|---|---|---|---|
-| `make integration-test`, erster | `7440c11f6` | 0 | 407 | 12 bis 19 | alle fünf Einheiten gefahren, `PASS` |
-| `make integration-test`, zweiter | `7440c11f6` | 0 | 4 | 12 | alle fünf übernommen, keine gefahren (I1) |
-| `make gates`, erster | `fc39b1dc2` | 0 | 1259 | 11 bis 23 | 44 von 53 Einheiten übernommen, die neun Fixture-Sätze gefahren |
-| `make gates`, zweiter, nach einer Änderung allein unter `docs/` | `bbf8dfc73` | 0 | 266 | 23 | 53 von 53 Einheiten übernommen, keine gefahren |
+  | Target | Commit | Exit | Dauer (s) |
+  |---|---|---|---|
+  | `make test` | `7440c11f6` | 0 | 384 |
+  | `make contract-test`; `make spec-abdeckung` | `7440c11f6` | 0; 0 | 40; 40 |
+  | `make integration-test`, vor der Wiederholung von `make contract-test` | `7440c11f6` | 2 | 1 |
+  | `make integration-test`, erster voller Lauf: alle fünf Einheiten gefahren | `7440c11f6` | 0 | 407 |
+  | `make integration-test`, zweiter: alle fünf übernommen (I1) | `7440c11f6` | 0 | 4 |
+  | `make gates`, erster: 44 von 53 übernommen, die neun Fixture-Sätze gefahren | `fc39b1dc2` | 0 | 1259 |
+  | `make gates`, zweiter, nach einer Änderung allein unter `docs/`: 53 von 53 übernommen | `bbf8dfc73` | 0 | 266 |
+  | `make e2e-embedded` (257 Fälle, keiner rot oder übersprungen) | `490c8e4b7` | 0 | 1082 |
+  | `make keycloak-e2e-embedded` (14 Fälle, dazu einer im zweiten Testlauf) | `490c8e4b7` | 0 | 185 |
+
+  Die Last lag zwischen 7 und 28; die Dauern sind damit keine Messung ohne Fremdlast.
+  Die E2E-Läufe gelten weiter: Seit `490c8e4b7` kamen allein Dateien unter `docs/` und `spec/` und eine
+  Sensor-Beschreibung in Markdown hinzu, auch mit dem Merge `85668d313` von `main` (`SPEC-542` Anm. 10 Nr. 6 b)).
+  Danach nennt `tools/repo/stempel.sh check`, die Prüfung von `make stempel-check`, keine Einheit ohne gültigen Stempel.
+
+  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push. Bringt `main` vorher eine Datei außerhalb
+  der Ausnahme, laufen auch beide E2E-Targets erneut.
+- **Lerneintrag, geschärfte Regel:** Jeder Lauf von `make test` räumt den Bericht von `make contract-test` ab, auch der
+  in `make spec-abdeckung`. Vor `make integration-test` ist er danach neu zu bilden.
+  liegt in `harness/sensors/integration-test.md §Vertrag` · seit slice-700
+- **Beobachtungs-Register:** neu
+  [Lauf räumt den Bericht eines anderen Targets
+  ab](../observations/BEO-ALL/lauf-raeumt-bericht-eines-anderen-targets-ab/evidence/slice-700.md);
+  Beleg zu [Eingang eines Stempels fehlt](../observations/BEO-ALL/eingang-eines-stempels-fehlt/evidence/slice-700.md)
+  (offenes Risiko).
+- **Folge-Slices:** keine.
+- **Risiken aus §6:** eines weiter offen, eines entfallen; Begründung dort.
+
+Die drei Paarungen prüft die nächste Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
