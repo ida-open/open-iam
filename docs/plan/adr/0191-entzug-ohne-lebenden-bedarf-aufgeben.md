@@ -22,7 +22,9 @@ solange ein Bedarf ohne `protective` lebt oder eine lebende Schutzmaßnahme ihn 
 und Nr. 7,
 [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 5 und Nr.
 7 a), [SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr.
-2, Nr. 3 und Nr. 4 f), [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek)
+2, Nr. 3 und Nr. 4 f),
+[SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung),
+[SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -45,11 +47,14 @@ Entzug als gewollt, behandelt den Dauerzustand aber nicht.
 | Auftrag in `QUARANTINED` | `RESUME` oder `DISCARD` | nein |
 | Behandlung nach `REMOVE` oder `DISABLE` | ausgeführt oder `KEEP` | nein |
 | **zu entfernender Inhalt** | allein `VERIFIED` | **ja** |
+| zurückgehaltene Entfernung, Konflikt- oder Erweiterungssperre | nach `SPEC-676` | nein |
 | ungeklärter Schreibaufruf | allein Nachweis nach `SPEC-677` Nr. 3 | nein, bewusst |
 
 ### Trägt das Lastenheft das Aufgeben?
 
-Ja, für einen Entzug, den kein lebender Notfallentzug verlangt. Eine neue Zusage ist nicht nötig:
+Ja, als **Lesart, die der Operator bestätigt** (Frage 1), und allein für einen Entzug, den kein lebender Notfallentzug
+verlangt. Das Lastenheft sagt es für ein bestehendes Quellobjekt nicht ausdrücklich; kein Satz verbietet es, und eine
+Änderung des Lastenhefts ist nicht nötig:
 
 - [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f) sieht für dauerhafte
   Fehler manuelle Entscheidungen vor. Sie sind „autorisiert und auditiert und umgehen keine Schutzgrenzen“.
@@ -85,13 +90,17 @@ eine lebende Schutzmaßnahme entzieht, bleibt immer geschuldet.**
 4. **Audit.** Das Ereignis der Entscheidung nennt Person, Auftrag und Ressource und sagt mit `REMOVAL_ABANDONED`, dass
    ein Entzug unbestätigt aufgegeben ist. Namen und Werte nennt es nicht.
 5. **Lesesicht.** `inSync` bleibt falsch, bis ein späteres Lesen die Ressource vollständig und ohne Abweichung zeigt.
-   Sie bleibt damit in der Liste mit `openOnly`, hindert das Stilllegen aber nicht.
+   Ein Lesen unter einem anderen Zugang als dem, aus dem der Inhalt stammt, genügt dafür nicht: Er kann dort unsichtbar
+   sein. Die Ressource bleibt in der Liste mit `openOnly`, hindert das Stilllegen aber nicht.
 6. **Taucht der Inhalt wieder auf,** solange die Bindung besteht, ist er eine Abweichung, und die Fachdomäne
-   entscheidet. Ein neuer Bedarf erbt ihn nicht: Was er nicht verlangt, wird dann entfernt.
+   entscheidet. Ein neuer Bedarf erbt ihn nicht: Hat bis dahin kein Lesen nach Punkt 5 die Ressource ohne Rest gezeigt,
+   wird entfernt, was er nicht verlangt. Danach gilt wieder die gewöhnliche Vorlage von Abweichungen.
 7. **Der Name wird nicht aufbewahrt.** Er kann eine Person nennen, deren Löschen sonst unvollständig bliebe. Die
-   Bibliothek hält nur fest, dass etwas aufgegeben ist.
-8. **`iam`** ist nicht betroffen: Dort lebt der Bedarf eines Paars, solange das Paar besteht, und `retireBinding` gibt
-   es nicht.
+   Bibliothek hält nur fest, dass etwas aufgegeben ist und aus welchen Zugangskennungen es stammt.
+8. **`iam`:** Die Sätze zum Aufgeben gelten dort nicht. Der Bedarf eines Paars lebt, solange das Paar besteht, und
+   `retireBinding` gibt es nicht. `decide` mit `RESUME` und `DISCARD`, die Berechtigung und das Audit bleiben.
+9. **Meldung.** Wird der Entzug einer lebenden Schutzmaßnahme verworfen und bleibt er ohne offenen Auftrag, ist die
+   Maßnahme `PROTECTIVE_MEASURE_BLOCKED`. So bleibt er nicht unbemerkt liegen.
 
 **Geprüfte Abläufe.** `e` ist ein Bedarf ohne `protective`, `m` eine Schutzmaßnahme:
 
@@ -99,37 +108,54 @@ eine lebende Schutzmaßnahme entzieht, bleibt immer geschuldet.**
 |---|---|
 | `e` lebt, Entzug von a verworfen | geschuldet, `BINDING_IN_USE`, wie bisher |
 | danach entfällt `e` | neuer Auftrag für a; nach dessen `DISCARD` ist die Bindung stilllegbar |
-| `e` entfallen, `m` gegen x lebt, Auftrag trägt a und x, `DISCARD` | a aufgegeben, x geschuldet; eine Bestandsaufnahme, die x zeigt, erzeugt den Entzug neu; Stilllegen erst nach dem Entfall von `m` |
+| `e` entfallen, `m` gegen x lebt, Auftrag trägt a und x, `DISCARD` | a aufgegeben, x geschuldet und einmal gemeldet; eine Bestandsaufnahme, die x zeigt, erzeugt den Entzug neu; Stilllegen erst nach dem Entfall von `m` und, wenn x dann noch geschuldet ist, nach dessen Auftrag oder Verwerfen |
 | `m` verlangt `ABSENT`, `DISCARD` | nichts aufgegeben: Alles an der Ressource soll weg |
 | Das Quellobjekt von `e` ist gelöscht, `m` eines anderen lebt, `DISCARD` | a aufgegeben, x bleibt geschuldet |
 | `RETAIN`; ein Bedarf `ABSENT` entfällt, das Leeren blieb unbestätigt | der Rest ist mit `DISCARD` aufgebbar; bisher blieb er für immer offen |
 | `REMOVE`, Entzug von a verworfen | das Löschen steht weiter aus, bis zur Freigabe oder `KEEP` |
 | Hinzufügen von a mit ungeklärtem Ausgang, Entzug verworfen | Schreibsperre und `BINDING_IN_USE`, bis der Aufruf geklärt ist |
+| a unter Zugang 1 bestätigt, unter Zugang 2 unsichtbar, Entzug abgewiesen, `DISCARD` | ein Lesen unter Zugang 2 beendet das Kennzeichen nicht, `inSync` bleibt falsch; eine neue Schutzmaßnahme gegen a wird gesendet |
+| a aufgegeben, ein Lesen zeigt die Ressource ohne Rest, danach c von Hand eingefügt, neuer Bedarf mit b | c ist eine Abweichung und wird der Fachdomäne vorgelegt |
 | Neuer Bedarf entsteht gleichzeitig mit `DISCARD` | einer wartet auf den anderen; danach ist a in beiden Reihenfolgen zu entfernen, wenn es im Ziel steht und nicht verlangt ist |
 | Restore auf den Stand vor `DISCARD` | der Auftrag steht wieder in `QUARANTINED`, der Entzug ist wieder geschuldet; die Person entscheidet erneut |
 
 **Verträglichkeit mit [ADR-0190](0190-form-eines-entziehenden-bedarfs.md)** (vorgelegt): Nach ihr gilt der letzte Bedarf
 als entfallen, wenn allein noch Schutzmaßnahmen leben; für das Stilllegen zählt eine lebende Maßnahme weiter als Bedarf.
 Diese Entscheidung stellt deshalb auf Bedarfe ohne `protective` ab und schützt den Entzug der Maßnahme eigens. Beide
-gelten unabhängig voneinander und in jeder Reihenfolge der Annahme.
+gelten unabhängig voneinander und in jeder Reihenfolge der Annahme. ADR-0190 enthält den Schutz des Entzugs ebenfalls,
+in `SPEC-679` Nr. 4 f) und im letzten Satz von `SPEC-677` Nr. 5. Er wird nur einmal übernommen: In `SPEC-679` Nr. 4 f)
+entfällt der zweite, wortgleiche Einschub; in `SPEC-677` Nr. 5 gilt die Fassung dieser Entscheidung anstelle des ganzen
+Satzes, auch wenn ADR-0190 zuerst oder danach übernommen wird.
 
 **Akzeptierte Grenzen:**
 
 - Im Ziel kann ein Zugang stehen bleiben, den niemand mehr verfolgt, sobald die Bindung stillgelegt ist. Das ist der
   Inhalt der Entscheidung, die eine berechtigte Person trifft.
-- Bei einem neuen Bedarf wird auch ein von Hand eingefügter Inhalt ohne Vorlage entfernt, weil er vom aufgegebenen nicht
-  zu unterscheiden ist. Dasselbe gilt schon nach [ADR-0182](0182-loeschumfang-in-der-provisionierungsbibliothek.md).
+- Bei einem neuen Bedarf wird auch ein von Hand eingefügter Inhalt ohne Vorlage entfernt, solange kein Lesen nach Punkt
+  5 die Ressource ohne Rest gezeigt hat; bis dahin ist er vom aufgegebenen nicht zu unterscheiden. Dasselbe gilt schon
+  nach [ADR-0182](0182-loeschumfang-in-der-provisionierungsbibliothek.md).
+- Kehrt nach einem Wechsel des Zugangs der frühere nicht zurück, bleibt `inSync` falsch, auch wenn der Inhalt im Ziel
+  längst fehlt. Die Bibliothek kann das unter dem neuen Zugang nicht belegen; stillgelegt werden kann die Bindung.
 - Bleibt ein Aufruf für immer ungeklärt, bleibt auch die Bindung offen. Auswege sind ein Nachweis des Connectors oder
   bei `CONVERGENT_SET` die nachgetragene Höchstdauer `lateEffectBound`, je mit einem Lesen danach.
 
-## Frage an den Operator
+## Fragen an den Operator
 
-**Darf eine berechtigte Person einen Entzug endgültig aufgeben, der sich im Zielsystem nicht bestätigen lässt, wenn
-niemand die Ressource mehr verlangt?** Empfehlung: ja. Der entzogene Zugang kann dann im Zielsystem stehen bleiben, und
-nach dem Stilllegen der Anbindung prüft das System ihn nicht mehr. Die Entscheidung wird mit Person protokolliert und in
-der Übersicht nicht als erledigter Entzug gezeigt. Einen Notfallentzug, der noch gilt, kann niemand so aufgeben. Bei
-Nein lässt sich eine solche Anbindung erst stilllegen, wenn das Zielsystem den Entzug doch noch bestätigt oder das
-zugehörige Objekt im System gelöscht und der Auftrag danach verworfen wird.
+1. **Darf eine berechtigte Person einen ausstehenden Entzug auch dann verwerfen, wenn das zugehörige Objekt im System
+   noch besteht, aber niemand den Zugang mehr verlangt?** Empfehlung: ja. Das Lastenheft sagt das ausdrücklich nur für
+   gelöschte Objekte. Für bestehende sagt es nichts dazu; mit einem Ja bestätigst du, dass es dort ebenso gilt. Die
+   Folgen:
+   - Der entzogene Zugang kann im Zielsystem stehen bleiben, und nach dem Stilllegen der Anbindung prüft das System ihn
+     nicht mehr.
+   - Die Entscheidung wird mit Person protokolliert und in der Übersicht nicht als erledigter Entzug gezeigt.
+   - Einen Notfallentzug, der noch gilt, kann niemand so aufgeben.
+   - Braucht später doch wieder jemand den Zugang, entfernt das System darin alles, was dann nicht verlangt ist, ohne
+     Rückfrage auch von Hand Eingetragenes. Das gilt nicht mehr, sobald eine Prüfung den Zugang ohne Rest gezeigt hat.
+
+   Bei Nein lässt sich eine solche Anbindung erst stilllegen, wenn das Zielsystem den Entzug doch noch bestätigt oder
+   das zugehörige Objekt im System gelöscht und der Auftrag danach verworfen wird.
+2. **Darf ADR-0191 angenommen und in die Spezifikation übernommen werden?** Empfehlung: ja. Das setzt ein Ja zu Frage 1
+   voraus. Bei Nein bleibt es beim heutigen Verhalten wie bei einem Nein zu Frage 1.
 
 ## Verglichene Alternativen
 
@@ -144,10 +170,12 @@ zugehörige Objekt im System gelöscht und der Auftrag danach verworfen wird.
 
 ## Konsequenzen
 
-- Keine Signatur und kein Fehlercode ändern sich. `REMOVAL_ABANDONED` ist ein Wert des freien Felds `transition` in
+- Keine Signatur ändert sich, und kein Fehlercode kommt hinzu. `PROTECTIVE_MEASURE_BLOCKED` bekommt einen weiteren Fall;
+  die Liste in `SPEC-681` nennt ihn. `REMOVAL_ABANDONED` ist ein Wert des freien Felds `transition` in
   `domainProvisioning`; keine abschließende Liste der Spezifikation zählt dessen Werte auf (`SPEC-123`, `SPEC-679` Nr.
   2). Eine Audit-Aktion oder ein Ergebnis kommt nicht hinzu.
-- Der Bestand der Ressource führt ein Kennzeichen mehr, ohne Namen oder Werte.
+- Der Bestand der Ressource führt ein Kennzeichen mehr, mit Zugangskennungen, ohne Namen und Werte. Die Kennungen
+  führt er für den bestätigten Stand und den Aufrufkontext schon.
 - Wer eine Bindung stilllegen will, lässt die Bedarfe entfallen, verwirft danach die offenen Aufträge und entscheidet
   bei `REMOVE` oder `DISABLE` `KEEP` oder die Freigabe.
 
@@ -165,10 +193,17 @@ auf, …“):
 > `DISCARD` gibt die Mitglieder, Einträge und Feldwerte auf, die dieser Auftrag zu entfernen trägt, wenn die Ressource
 > bei der Entscheidung keinen lebenden Bedarf ohne `protective` hat; geprüft wird das unter der Sperre der Ressource.
 > Lebt ein solcher Bedarf, bleiben sie geschuldet (Nr. 7 a)). Was eine lebende Schutzmaßnahme entzieht, gibt `DISCARD`
-> nie auf, bei `ABSENT` also nichts. Bei einer Ressource nach SPEC-679 Nr. 4 e) gibt es außerdem die Behandlung auf, die
-> der Auftrag ausführt; sonst endet diese allein nach SPEC-675 Nr. 2 b) und c). Einen unbekannten Ausgang klärt
-> `DISCARD` nie: Schreibsperre und Aufrufkontext bleiben bis zum Nachweis nach Nr. 3. Für `iam` gilt dieser Absatz
-> nicht.
+> nie auf, bei `ABSENT` also nichts. Bleibt ein solcher Entzug nach der Entscheidung ohne offenen Auftrag, ist die
+> Schutzmaßnahme `PROTECTIVE_MEASURE_BLOCKED`, je `desiredVersion` einmal gemeldet. Bei einer Ressource nach SPEC-679
+> Nr. 4 e) gibt es außerdem die Behandlung auf, die der Auftrag ausführt; sonst endet diese allein nach SPEC-675 Nr. 2
+> b) und c). Einen unbekannten Ausgang klärt `DISCARD` nie: Schreibsperre und Aufrufkontext bleiben bis zum Nachweis
+> nach Nr. 3. Für `iam` gelten die Sätze dieser Nummer zum Aufgeben nicht; `decide` und der Satz zum unbekannten Ausgang
+> gelten auch dort. Lesart zu
+> [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f) und
+> [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung): Das Verwerfen beendet einen
+> ausstehenden Entzug auch bei bestehendem Quellobjekt, wenn kein Bedarf die Ressource mehr verlangt.
+
+(In der Spezifikation lauten die Linkziele `lastenheft.md#…`.)
 
 **SPEC-677 Nr. 7 a),** nach „bis ein Auftrag, der ihn trägt, `VERIFIED` ist“:
 
@@ -176,15 +211,20 @@ auf, …“):
 
 und vor dem Satz „Der Stand bleibt über Sollversionen, …“:
 
-> Einen aufgegebenen Inhalt führt die Bibliothek nicht mehr, auch nicht als verlangt; sie kennzeichnet allein die
-> Ressource. Zeigt ein Lesen ihn, ist er eine Abweichung nach c). Entsteht ein Bedarf ohne `protective`, ist an einer
-> gekennzeichneten Ressource jeder Inhalt des verwalteten Umfangs zu entfernen, den der nächste eindeutig lesbare
-> Vorab-Abgleich zeigt und der neue Sollzustand nicht verlangt; damit endet das Kennzeichen.
+> Einen aufgegebenen Inhalt führt die Bibliothek nicht mehr, auch nicht als verlangt. Sie kennzeichnet die Ressource und
+> hält dabei ohne Namen und Werte die Zugangskennungen fest, aus denen der letzte bestätigte Stand und jeder seither
+> gesendete Aufruf zu einem solchen Inhalt stammen. Zeigt ein Lesen ihn, ist er eine Abweichung nach c). Ein Lesen
+> **zählt** für das Kennzeichen, wenn es nach der Entscheidung begann, eindeutig ist, kein Aufruf ungeklärt ist und
+> keine andere als seine eigene Zugangskennung festgehalten ist; eine unbekannte gilt als andere. Das Kennzeichen endet
+> mit dem ersten zählenden Lesen, das den Sollzustand vollständig und ohne Abweichung zeigt. Entsteht vorher ein Bedarf
+> ohne `protective`, ist jeder Inhalt des verwalteten Umfangs zu entfernen, den ein eindeutiger Vorab-Abgleich zeigt und
+> der neue Sollzustand nicht verlangt; mit dem ersten zählenden endet das Kennzeichen. Solange eine andere
+> Zugangskennung festgehalten ist, gilt für den Entzug einer Schutzmaßnahme, deren Inhalt das Lesen nicht zeigt, die
+> Regel in Nr. 4 zum Wechsel des Zugangs.
 
 **SPEC-675 Nr. 5 f),** nach „obwohl kein Bedarf sie verlangt; das zeigt `orphaned`.“:
 
-> Nach einem aufgegebenen Entzug (SPEC-677 Nr. 5) ist es falsch, bis ein Lesen danach den Sollzustand vollständig und
-> ohne Abweichung zeigt.
+> Es ist falsch, solange die Ressource das Kennzeichen eines aufgegebenen Entzugs trägt (SPEC-677 Nr. 7 a)).
 
 **SPEC-675 Nr. 7,** in „**Offen** ist eine Ressource mit“ statt „Schreib-, Konflikt- oder Erweiterungssperre“:
 
@@ -202,11 +242,17 @@ und am Ende des Absatzes:
 
 **SPEC-679 Nr. 3,** nach „ein verlangter Inhalt ohne solchen Eintrag ist bestätigt.“:
 
-> Er führt außerdem je Ressource das Kennzeichen eines aufgegebenen Entzugs (SPEC-677 Nr. 7 a)), ohne Namen und Werte.
+> Er führt außerdem je Ressource das Kennzeichen eines aufgegebenen Entzugs (SPEC-677 Nr. 7 a)) mit den dort genannten
+> Zugangskennungen, ohne Namen und Werte.
 
-**SPEC-679 Nr. 4 f),** nach „ist aufgegeben, was dieser Auftrag trägt“:
+**SPEC-679 Nr. 4 f),** nach „ist aufgegeben, was dieser Auftrag trägt“, soweit der Zusatz dort nicht schon steht
+([ADR-0190](0190-form-eines-entziehenden-bedarfs.md) enthält ihn wortgleich):
 
 > , außer dem Entzug einer lebenden Schutzmaßnahme
+
+**SPEC-681,** Zeile `PROTECTIVE_MEASURE_BLOCKED`, am Ende der Bedeutung:
+
+> ; verworfener Entzug einer lebenden Schutzmaßnahme ohne offenen Auftrag (SPEC-677 Nr. 5)
 
 **SPEC-682,** `PRV-CT-102`, statt „Entzug mit `DISCARD` verworfen: `retireBinding` `BINDING_IN_USE`.“:
 
@@ -217,7 +263,7 @@ Neu:
 
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
-| `PRV-CT-158` | c), e), f), h) | `RETAIN`, Bedarf e entfallen, Entzug von a in `QUARANTINED`, je weil das Ziel ihn abweist und weil die Ressource nicht eindeutig lesbar ist. **Aufgeben:** `DISCARD` durch einen Berechtigten: kein Schreibaufruf, ein Audit-Ereignis mit Person, `resourceId`, `REMOVAL_ABANDONED` und ohne Namen; `inSync` falsch, die Ressource steht mit `openOnly` in der Liste; der Name a steht nirgends mehr; `retireBinding` gelingt. Ohne Berechtigung: abgewiesen, auditiert, geschuldet. **Vorab:** `DISCARD`, während e lebt: ohne `REMOVAL_ABANDONED`; nach dem Entfall von e trägt ein neuer Auftrag a, `BINDING_IN_USE`, erst nach dessen `DISCARD` gelingt es. **Schutzmaßnahme:** m gegen x lebt, der Auftrag trägt a und x: a aufgegeben, x geschuldet, `BINDING_IN_USE`; eine Bestandsaufnahme zeigt x: ein neuer Entzug von x. Dasselbe, wenn das Quellobjekt von e gelöscht ist. m mit `ABSENT`: nichts aufgegeben. **Wieder sichtbar:** Bestandsaufnahme zeigt a: `DriftHandler` gefragt, ohne Antwort kein Aufruf. Zeigt sie den Sollzustand ohne Abweichung: `inSync` wahr. **Neuer Bedarf** mit b, a steht im Ziel: a entfernt, b hinzugefügt, `DriftHandler` dazu nicht gefragt; gleichzeitig mit `DISCARD` in beiden Reihenfolgen dasselbe Ergebnis. **Ungeklärter Aufruf** `ADD_MEMBER` a: nach `DISCARD` bleibt die Schreibsperre, `BINDING_IN_USE`; nach der Klärung gelingt es. **`REMOVE`** ohne Freigabe: Nach `DISCARD` des Entzugs von a steht das Löschen aus, nach `KEEP` gelingt `retireBinding`. **`RETAIN` nach `ABSENT`:** Das Leeren blieb unbestätigt, der Bedarf mit `ABSENT` entfällt: nach `DISCARD` gelingt `retireBinding`. **Mehrdeutig ohne Offenes:** kein Auftrag, nichts zu entfernen, Bestandslauf mehrdeutig: `retireBinding` gelingt |
+| `PRV-CT-158` | c), e), f), h) | `RETAIN`, Bedarf e entfallen, Entzug von a in `QUARANTINED`, je weil das Ziel ihn abweist und weil die Ressource nicht eindeutig lesbar ist. **Aufgeben:** `DISCARD` durch einen Berechtigten: kein Schreibaufruf, ein Audit-Ereignis mit Person, `resourceId`, `REMOVAL_ABANDONED` und ohne Namen; `inSync` falsch, die Ressource steht mit `openOnly` in der Liste; der Name a steht nirgends mehr; `retireBinding` gelingt. Ohne Berechtigung: abgewiesen, auditiert, geschuldet. **Vorab:** `DISCARD`, während e lebt: ohne `REMOVAL_ABANDONED`; nach dem Entfall von e trägt ein neuer Auftrag a, `BINDING_IN_USE`, erst nach dessen `DISCARD` gelingt es. **Schutzmaßnahme:** m gegen x lebt, der Auftrag trägt a und x: a aufgegeben, x geschuldet, eine Meldung `PROTECTIVE_MEASURE_BLOCKED`, `BINDING_IN_USE`; eine Bestandsaufnahme zeigt x: ein neuer Entzug von x. Dasselbe, wenn das Quellobjekt von e gelöscht ist. m mit `ABSENT`: nichts aufgegeben. **Wieder sichtbar:** Bestandsaufnahme zeigt a: `DriftHandler` gefragt, ohne Antwort kein Aufruf. Zeigt sie den Sollzustand ohne Abweichung: `inSync` wahr. **Neuer Bedarf** mit b, a steht im Ziel: a entfernt, b hinzugefügt, `DriftHandler` dazu nicht gefragt; gleichzeitig mit `DISCARD` in beiden Reihenfolgen dasselbe Ergebnis. **Ungeklärter Aufruf** `ADD_MEMBER` a: nach `DISCARD` bleibt die Schreibsperre, `BINDING_IN_USE`; nach der Klärung gelingt es. **`REMOVE`** ohne Freigabe: Nach `DISCARD` des Entzugs von a steht das Löschen aus, nach `KEEP` gelingt `retireBinding`. **`RETAIN` nach `ABSENT`:** Das Leeren blieb unbestätigt, der Bedarf mit `ABSENT` entfällt: nach `DISCARD` gelingt `retireBinding`. **Mehrdeutig ohne Offenes:** kein Auftrag, nichts zu entfernen, Bestandslauf mehrdeutig: `retireBinding` gelingt. **Zugangswechsel:** a unter Zugang 1 bestätigt, Zugang 2 sieht a nicht, Entzug abgewiesen, `DISCARD`; Bestandslauf unter Zugang 2 ohne a: `inSync` bleibt falsch. Neue Schutzmaßnahme gegen a: ein Aufruf, erst nach `APPLIED` und Lesen `VERIFIED`. Bestandslauf unter Zugang 1 ohne a: `inSync` wahr. **Danach von Hand:** a aufgegeben, ein zählendes Lesen ohne Abweichung, c von Hand eingefügt, neuer Bedarf mit b: c bleibt und wird dem `DriftHandler` vorgelegt |
 
 ## Rote Mutationen
 
@@ -235,6 +281,10 @@ Neu:
 | neuer Bedarf lässt a als Abweichung stehen | `PRV-CT-158` |
 | Bedarf wird ohne Sperre der Ressource geprüft | `PRV-CT-158` |
 | Situationssperre zählt als offen | `PRV-CT-158` |
+| ein Lesen unter anderem Zugang beendet das Kennzeichen | `PRV-CT-158` |
+| das Kennzeichen führt keine Zugangskennung | `PRV-CT-158` |
+| das Kennzeichen endet allein mit einem neuen Bedarf | `PRV-CT-158` |
+| Verwerfen neben lebender Schutzmaßnahme ohne Meldung | `PRV-CT-158` |
 
 ## Sicht
 
@@ -243,8 +293,9 @@ Die Sicht ändert sich nicht: Weder Komponente noch Vertrauensgrenze kommen hinz
 ## Gesucht nach
 
 `DISCARD`, „aufgegeben“, „gibt auf“, „geschuldet“, „zu entfernen“, „Offen“, `BINDING_IN_USE`, `retireBinding`,
-`Schreibsperre`, `Situationssperre`, `inSync`, `openOnly`, `transition`, `ORDER_DECISION`, „verworfen“. Gelesen:
-SPEC-119 Nr. 3, SPEC-123, SPEC-675 bis SPEC-680, `PRV-CT-102`, `-115`, `-120`, `-121` in SPEC-682 sowie
+`Schreibsperre`, `Situationssperre`, `inSync`, `openOnly`, `accessId`,
+„Zugangskennung“, `PROTECTIVE_MEASURE_BLOCKED`, `transition`, `ORDER_DECISION`, „verworfen“. Gelesen:
+SPEC-119 Nr. 3, SPEC-123, SPEC-357 Nr. 3, SPEC-675 bis SPEC-681, `PRV-CT-102`, `-115`, `-120`, `-121` in SPEC-682 sowie
 [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
 [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) c), d), p),
 [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) und
@@ -263,3 +314,4 @@ und `-121` bleiben unverändert: Sie prüfen die Behandlung nach `KEEP` und den 
 | Datum | Ereignis |
 |---|---|
 | 2026-12-23 | Vorgelegt als `Proposed`; das Review gemeinsam mit dem Entwurf der Spezifikation steht aus |
+| 2026-12-23 | Review gemeinsam mit dem Entwurf der Spezifikation: sechs Befunde, alle eingearbeitet |
