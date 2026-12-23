@@ -373,8 +373,10 @@ Bestand vor der Einrichtung, verlangte Beziehungen ohne Wirkung, die selbst entf
 angelegte Ziel sowie eine Position, die die Anlage nicht nennt. Gegenproben mit einer unbeteiligten Person wirken.
 Schreibt eine Instanz einen Pfadwert und ändern sich danach Wert, Kante oder Zielobjekt, weist ihr späterer Schritt die
 Rolle zu bzw. beendet die Zuweisung wie ohne die Änderung; die Urheber des damals gelesenen Werts zählen weiter.
-Wer vor der Schreibung eine daneben gelesene Position geändert hat, zählt beim Rollenbefehl ebenfalls mit. Die
-Reihenfolge folgt aus einzeln gerufenen Schritten, nicht aus Wartezeit.
+Wer vor der Schreibung eine daneben gelesene Position geändert hat, zählt beim Rollenbefehl ebenfalls mit. Die Urheber
+eines Pfadwerts zählen auch dann, wenn die Instanz den vorhandenen Wert schreibt, davor eine fremde Version entstand und
+ihr Rollenbefehl den Wert zur Version des Ereignisses verwendet. Die Reihenfolge folgt aus einzeln gerufenen Schritten,
+nicht aus Wartezeit.
 
 Ein berechnetes Attribut trägt die Urheber jeder Eingabe, auch wenn ihre Änderung keinen neuen Wert ergab: die Eingabe
 im nicht gewählten Zweig eines `if` ohne und mit späterem Wechsel des Zweigs, dieselbe Eingabe nach dem Zurücksetzen

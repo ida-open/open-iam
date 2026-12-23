@@ -278,7 +278,7 @@ beantwortet den Prüfpunkt zu W11: Der Folgeauftrag rechnet das lesende Attribut
 | V9 | vorhandener Vermerk ohne `jobs` nach dem Upgrade; nächster Auftrag mit Gewinn | `jobs` leer gelesen; der Auftrag gilt als neu (V3) | I; Upgrade wie bei den vorhandenen Upgrade-Fällen | Lesen scheitert an der fehlenden Angabe |
 | V10 | zwei gleichzeitige Übergänge neben einer offenen Transaktion, die einen Vermerk ohne `jobs` schreibt | beide warten; nach dem Commit richtet genau einer die Spalte ein, der Vermerk trägt jedes Feld | I; dazu `make recalculation-block-upgrade` gegen einen Bestand, einmal wiederholt | Übergang ohne Tabellensperre |
 
-**Zusammentreffen mit [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)**
+**Zusammentreffen mit [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)**
 (`SPEC-388` Nr. 1 b), `SPEC-402` Nr. 7 f) und Nr. 8):
 
 | Zelle | Eingang | Ausgang | Stufe | Rote Mutation |
@@ -346,7 +346,7 @@ Stand 2026-12-22, Pläne und Zweige:
 
 | Slice | Gemeinsam | Folge |
 |---|---|---|
-| [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | `blf-engine` und `referenzanwendung`, andere Dateien | laufen nebeneinander |
+| [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | `blf-engine` und `referenzanwendung`, andere Dateien | laufen nebeneinander |
 | [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) | `blf-testing`, andere Dateien | laufen nebeneinander |
 | [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | sein Produktabschnitt ändert `ObjectMutationRights.kt`, `MutationReadView.kt` und den Vergleich pseudonymisierter Werte | nicht zugleich mit dem Produktabschnitt; wer als Zweiter beginnt, wartet auf den Merge des Ersten |
 | [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | `blf-engine`, andere Dateien | laufen nebeneinander |

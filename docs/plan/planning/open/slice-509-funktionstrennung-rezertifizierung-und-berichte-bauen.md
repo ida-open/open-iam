@@ -70,9 +70,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] `RecertificationPort` und die Prüfung der Funktionstrennung haben eine Umsetzung; die Vertragsfälle laufen gegen
-      sie. Prüfende einer nicht geschlossenen Kampagne erhalten Ruheeinträge (§3, Zellen P). Weist ein Prozess eine
-      Rolle zu, umfassen die Urheber der Wirkung auch die Zuweisungslagen, die diese Prüfung liest (`SPEC-402`
-      Nr. 7 f)). Zelle W-5 in §3 belegt es in `make e2e-embedded`.
+      sie. Weist ein Prozess eine Rolle zu, umfassen die Urheber der Wirkung auch die Zuweisungslagen, die diese
+      Prüfung liest (`SPEC-402` Nr. 7 f)). Zelle W-5 in §3 belegt es in `make e2e-embedded`.
+      Prüfende einer nicht geschlossenen Kampagne erhalten Ruheeinträge (§3, Zellen P).
 - [ ] Die Pflichtfälle nach [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) laufen
       in der Basiskomposition mit steuerbarer Uhr.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
@@ -111,6 +111,17 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/` | update | Bindung und Governance-E2E |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+**Zelle W-5** (`SEC-53`, „beendete eigene Rolle in Funktionstrennung“;
+[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Fitness Function), übernommen
+aus [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), Stufe E2E. Rolle A
+steht mit Rolle B in Funktionstrennung:
+
+| Fall | Erwartung | Rote Mutation |
+|---|---|---|
+| U beendet die eigene Rolle A; ein Prozess aus Vs Ereignis weist U die Rolle B zu | `OWN_ADVANTAGE_REJECTED`, keine Rolle | „Prüfung der Funktionstrennung bringt keine Menge“; „Zuweisungsschranke vereinigt die Zuweisungslage nicht“ |
+| wie oben, U hielt A an einer anderen Identität derselben Person | wie oben | Lagen allein an der genannten Identität gelesen |
+| Gegenprobe: X statt U beendet A | U erhält B | Urheber X zählt als Begünstigter |
+
 **Ruheeinträge** (`SPEC-340` Nr. 1, Art `REVIEWER`). Den Austritt baut
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md);
 dieser Slice meldet ihm die Stellungen und schreibt den Eintrag, wenn sie später entstehen. Stufe U ist `make test`, D
@@ -122,17 +133,6 @@ dieser Slice meldet ihm die Stellungen und schreibt den Eintrag, wenn sie späte
 | P2 | Kampagne wird angelegt oder geändert und nennt eine schon ausgetretene bzw. gelöschte Person | Eintrag im Commit der Kampagne | Eintrag allein beim Austritt | U |
 | P3 | Gegenproben: Kampagne geschlossen; Übergang nach `DISABLED` ohne `LEFT`; Kampagne eines anderen Mandanten | kein Eintrag | je Bedingung eine Auslassung | U |
 | P4 | Schreiben des Eintrags scheitert | Kampagne bzw. Austritt wird nicht festgeschrieben | Eintrag in eigener Transaktion | U |
-
-**Zelle W-5** (`SEC-53`, „beendete eigene Rolle in Funktionstrennung“;
-[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Fitness Function), übernommen
-aus [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), Stufe E2E. Rolle A
-steht mit Rolle B in Funktionstrennung:
-
-| Fall | Erwartung | Rote Mutation |
-|---|---|---|
-| U beendet die eigene Rolle A; ein Prozess aus Vs Ereignis weist U die Rolle B zu | `OWN_ADVANTAGE_REJECTED`, keine Rolle | „Prüfung der Funktionstrennung bringt keine Menge“; „Zuweisungsschranke vereinigt die Zuweisungslage nicht“ |
-| wie oben, U hielt A an einer anderen Identität derselben Person | wie oben | Lagen allein an der genannten Identität gelesen |
-| Gegenprobe: X statt U beendet A | U erhält B | Urheber X zählt als Begünstigter |
 
 **`POL-E2E-047`** (`SPEC-399`) läuft hier als Ganzes, mit Kampagne, Austrittsdatum und Ausnehmung ohne bekannte
 Urheber; [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md)

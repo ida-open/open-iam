@@ -61,7 +61,7 @@ oben.
 Träger und die Einrichtung — `StandCauseStore`, die Pflichtangabe `causes`, die Vereinigung in jedem Schreibweg samt
 den Verwendern in `open-iam-identity` und `open-iam-access` und das Upgrade mit `unknown`. Die Lesungen des Schritts,
 den Auslöser `RelationChanged.v2` in `EventTrigger` (Eingang: slice-444 §1) und die Fälle `SEC-53` im Durchstich trägt
-[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), der nach diesem Slice
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), der nach diesem Slice
 startet. Die
 Bedrohung oben mindern beide zusammen; dieser Slice allein schließt sie nicht.
 
@@ -69,7 +69,7 @@ Bedrohung oben mindern beide zusammen; dieser Slice allein schließt sie nicht.
 
 - Die Lesungen eines Schritts (`SPEC-402` Nr. 7 d) bis i)), `results[].causes`, die Urheber der Wirkung, der Auslöser
   `RelationChanged.v2` in `EventTrigger` und die Fälle `SEC-53` —
-  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); Schnitt vom
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); Schnitt vom
   2026-12-19, weil drei
   schwere Liefer-Punkte über sieben Module einen Lauf übersteigen.
 - Das auslösende Objekt selbst — die Entscheidung auf dem Stand des Ereignisses, zerlegt in `slice-057` (Grundlage der
@@ -269,7 +269,7 @@ SPEC-441 Nr. 2 g) und SPEC-455 Nr. 2 b).
   Schritt, entscheidet der Planner.
 - **Planänderung 2026-12-19** (Planner, Einsortierung): geschnitten. Der Liefer-Punkt „Schritt“, die Zeile `blf-process`
   und die Durchstich-Tests gehen an
-  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); hier bleiben Träger,
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); hier bleiben Träger,
   Verwender und
   Einrichtung.
 
@@ -298,7 +298,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt
 in `done/`.
 Beide ändern `EngineObjectWriter.kt` und die Ports in `blf-api`, und
-[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liest die Mengen dieses
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liest die Mengen dieses
 Slice an der
 Standwahl, die mit slice-545 vollständig ist. Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-api`
 (Ort: die Pläne in `in-progress/`).
@@ -334,7 +334,7 @@ dasteht.
   Mengenwachstums und maximaler Zeilengrößen liegt nicht vor; der Ausgang steht im Beobachtungs-Register
   `BEO-ALL/wachstum-gespeicherter-urhebermengen-ungemessen`.
   Das Risiko der Prüfung, die mehr abweist als nötig, steht seit dem Schnitt in §6 von
-  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** entfallen. Die unabhängige DoD-Nachschau hat die vier zunächst unvollständigen
   Orakel in V-1 bis V-4 geprüft; die tatsächliche Abschlussverifikation verankert alle geschuldeten
@@ -409,7 +409,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/wachstum-gespeicherter-urhebermengen-ungemessen`. Letzterer trägt den offenen Größen-/Messausgang.
 - **Folge-Slices:** [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) übernimmt Link
   und vollständige reguläre Archivwiederanwendung/READY.
-  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
   trägt Prozesslesungen und die vollständige Wirkungsursprungsbindung (SEC-53). Die verbleibenden Standarten
   Offers, Protection und Bestätigung tragen
   [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md),

@@ -154,3 +154,112 @@ nachgezogen · Plan hinter dem Diff
 passen in dieselbe Änderung. Kein Codewechsel nötig.
 
 **Übergabe:** V-1 bis V-4 an den Planner, der Abschnitt zur Ereignisgrundlage an den Architect.
+
+---
+
+## Nachprüfung an `ec02933db`
+
+**Gegenstand:** alles seit diesem Bericht: Plan zu V-1 bis V-4, neue Fälle zu D8, L11 und W-4, neue Läufe. Am
+Produktcode hat sich nichts geändert.
+
+**Ergebnis:** V-1 bis V-4 sind behoben, die neuen Fälle tragen, die Läufe sind grün. Eine von
+[ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) verlangte Prüfung fehlt noch
+(N-1). Der Bericht oben hat D5 zu Unrecht als vollständig bestätigt.
+
+### Neue Fälle
+
+| Gegenstand | Urteil | Beleg |
+|---|---|---|
+| D8 (W-2) | bestätigt | Fünf Lagen, je mit U abgewiesen und mit X wirksam. Rot: „nur gewählter Zweig“ in drei Lagen, „ohne neue Version nicht vereinigt“ in fünf, „nur Ursachen des Auftrags“ in vier; `direkt` bleibt dort erwartet grün, weil der Auftrag U trägt |
+| L11 (W-6) | bestätigt | Relationsart und Attribut beginnen ohne `unknown`, die Instanz wirkt; Gegenproben mit `CAUSES_MISSING`. Beide verlangten Mutationen rot, am Double und am JDBC-Träger |
+| W-4 | bestätigt | Anlage und Ende ohne Bestätigung vereinigen die Urheber des Aufrufs; je zwei Mutationen rot, dazu „Entfernen vereinigt nicht“ in `DormancyTest`. Stufe `make test` nach Auskunft des Architects |
+| V-1 bis V-4 | behoben | W-5 liegt mit Zelle und Mutationen in slice-509; Teststufen, Risiken und Dateitabelle sind nachgezogen |
+
+### Läufe
+
+| Lauf | Stand | Ergebnis |
+|---|---|---|
+| `make test`, `make contract-test`, `make integration-test`, `make stempel-check`, `make spec-abdeckung` | `a5264d041` | Exit 0; der Commit danach ändert nur Stempel und Matrix |
+| `make e2e-embedded`, erster Lauf | `ec02933db` | Exit 2, 24 von 209 Fällen rot |
+| `make e2e-embedded`, zweiter Lauf | `ec02933db` | Exit 0, 231 Fälle, keiner übersprungen |
+| `make keycloak-e2e-embedded`, `make gates` | `ec02933db` | Exit 0; der Gate-Nachweis nennt den Commit |
+
+Die Ursache des roten Laufs steht nicht im Protokoll. Der Implementer las sie vor dem zweiten Lauf in den
+JUnit-Berichten: 24-mal `No such image` zu d-migrate, sonst keine Meldung. Der Koordinator hat diese Ausgabe im
+Sitzungsprotokoll nachgesehen; der Verifier hat sie nicht selbst gesehen, die Berichte sind überschrieben. Selbst
+geprüft ist, dass das Image danach neu geholt wurde und derselbe Stand dann grün war.
+
+### Findings der Nachprüfung
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | MEDIUM | Zu W-1/X-1 fehlt Ablauf A-2': Schritt 1 schreibt nach einer fremden Zwischenversion den gleichen Wert, dann folgt `ASSIGN_ROLE` derselben Instanz unter O. D5 prüft den gleichen Wert mit zwei Prozessen, die fremde Version kommt erst nach der Schreibung. Die Mutation „Menge zur verwendeten Version lesen“ steht weder im Plan noch in einem Protokoll. DoD-Punkt 2 sagt beides zu. | [ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Fitness Function, W-1 und X-1; SEC-53 | `ProzessUrheberDurchstichTest.kt`, Fall `eine Prozessschreibung aus einer Pfadlesung trägt deren Urheber weiter`; Plan §3, D5 | ja — eigene Probe unten | verlangte Prüfung der ADR fehlt |
+| N-2 | LOW | §3 nennt `SpaetereSchemaversionProzessTest.kt`, `JdbcStandCausesTest.kt`, `MutationParticipantTest.kt`, `ArchivedIdentityDeletionTest.kt` und `harness/sensors/test.md` nicht in der Dateitabelle. Die Tabelle der Teststufen spricht von vier Lagen, es sind fünf. Austritt und Bestätigen gibt der Plan an slice-510; auf `main` trägt sie inzwischen slice-623. | Modul 9 §Rücksprungkanten | Plan §3 | ja — Abgleich mit `git diff --name-only` und `main` | Plan hinter dem Diff (wie V-4) |
+
+**Eigene Probe zu N-1**, Wegwerfkopie, ganze Klasse, 19 Fälle:
+
+| Stand | Ergebnis |
+|---|---|
+| Code unverändert, Ablauf A-2' ergänzt | grün: mit U `OWN_ADVANTAGE_REJECTED`, mit X entsteht die Rolle |
+| Mutation: Ein älterer Kandidat liest an eigenen Positionen nur die Urheber der Anlage | A-2' rot, dazu fünf bestehende Fälle; D5 bleibt grün |
+
+Der Code ist also richtig, es fehlt nur der Fall. Die Mutation ist gröber als die der ADR; dass die fünf bestehenden
+Fälle auch unter der genauen Fassung rot würden, ist damit nicht belegt.
+
+**Vollständigkeit der Klasse zu N-1.** Die übrigen Zeilen der Fitness Function haben einen Fall und ein rotes Protokoll
+oder eine Ausnahme mit Träger: W-5 mit der Funktionstrennung bei slice-509, `EMIT_EVENT` bei slice-296, Bestätigen eines
+Ruheeintrags bei slice-623. Zu
+[ADR-0151](../plan/adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md) fehlt nichts. Zur Klasse von N-2:
+Die Dateitabelle ist einmal ganz gegen `git diff --name-only` zu halten, nicht nur um die fünf Dateien zu ergänzen.
+
+### Verdikt der Nachprüfung
+
+**Abschlussreif:** noch nicht. Der Liefer-Punkt „Durchstich“ ist bis auf N-1 belegt, die übrigen Liefer-Punkte ganz.
+
+**Rest vor der Closure:**
+
+1. A-2' als Fall im Durchstich mit seiner Mutation, Zelle D5 im Plan ergänzen; N-2 im selben Zug.
+2. `main` einarbeiten. Konflikt nur im Plan slice-509. Seit `cccec450f` ändert `main` allein Dateien unter `docs/` und
+   `spec/`.
+3. Danach beide E2E-Targets neu, weil der neue Fall unter `referenzanwendung/` liegt (SPEC-542 Anm. 10 Nr. 6 b) und
+   Nr. 7), dazu Matrix, Stempel und `make gates`.
+4. Closure-Notiz, Register, Ausgang der beiden Risiken mit „bei Closure“, Paarungen, Häkchen.
+
+---
+
+## Nachprüfung an `bc16336f8`
+
+**Gegenstand:** N-1, N-2, die Abgrenzung des Punkts „Durchstich“ und die neuen Läufe. Gelesen, nichts selbst gefahren.
+
+| Gegenstand | Urteil | Beleg |
+|---|---|---|
+| N-1 | behoben | Zelle D5a fährt Ablauf A-2' in einer Instanz unter O: mit U abgewiesen, mit X entsteht die Rolle. Die Mutation merkt sich die Urhebermenge je Objektversion und liest für jeden Kandidaten die zur verwendeten Version. Das ist die Vorgabe der [ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md). Rot wird allein dieser Fall, die übrigen 18 der Klasse bleiben grün; ohne ihn hielt also kein Fall die Vorgabe |
+| N-2 | behoben | Alle vom Slice geänderten Code-, Test- und Werkzeugdateien stehen in §3; fünf Lagen und slice-623 stimmen |
+| Punkt „Durchstich“ auf SEC-53 (a) bis (g) | ehrlich abgegrenzt, Träger unvollständig (N-3) | (n) bis (p) und SPEC-401 Nr. 4 a) (1) bis (5) kamen erst mit `8531e1827` auf `main`; der Plan nennt sie als Ausnahme und sagt, dass H0 bis H13 allein Nr. 4 a) (6) belegen |
+| `make test`, `make contract-test`, `make spec-abdeckung`, `make stempel-check` | bestätigt | Exit 0 auf `75caf6c78`; danach nur Plan, Matrix und Stempel |
+| `make e2e-embedded`, `make keycloak-e2e-embedded`, `make gates` | bestätigt | Exit 0 auf `bc16336f8`; 232 und 15 Fälle, keiner rot oder übersprungen; der Gate-Nachweis nennt den Commit |
+| Stand gegen `main` | bestätigt | Der Zweig enthält `main` (`8531e1827`); die E2E-Läufe liegen nach diesem Merge |
+
+### Findings
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-3 | LOW | slice-617 ist als Träger genannt, übernimmt den Gegenstand aber nicht. Sein Plan nennt SEC-53 (n) bis (p) nirgends, führt die ADR noch als nicht angenommenen Entwurf und plant eine Angabe je Feldbeleg statt der Liste `originalState`. In §1 von slice-566 fehlt die Ausnahme ebenfalls. | [ADR-0164](../plan/adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), SPEC-401 Nr. 4 a), SEC-53 | Plan slice-617, Bezug, §2 und §3; Plan slice-566 §1 | ja — Textsuche | Ausnahme ohne übernehmenden Träger (wie V-1) |
+
+**Einordnung zu N-3:** Eine Schutzlücke durch die Ausnahme habe ich nicht gefunden. Zu (p) vereinigt
+`ProcessWaitingSteps` die Urheber des konsumierten Ereignisses schon; zu (n) hält ein Einheitsfall, dass ein Resultat
+ohne `BRANCH` nicht in die Wirkung eingeht. Es fehlen die Durchstichfälle; (o) habe ich nicht am Code geprüft.
+Vollständig ist die Klasse, wenn slice-617 (n) bis (p) und SPEC-401 Nr. 4 a) (1) bis (5) in DoD und Zellen führt. Alle
+übrigen Ausnahmen der Satztabelle sind davon nicht berührt.
+
+### Verdikt
+
+**Abschlussreif:** ja. Die drei Liefer-Punkte sind belegt, und jede von
+[ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und
+[ADR-0151](../plan/adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md) verlangte Prüfung ist vorhanden oder
+als Ausnahme mit Träger benannt. N-3 ist eine Planänderung und gehört vor das Häkchen am Punkt „Durchstich“.
+
+**Rest der Closure:** N-3, Closure-Notiz mit Exit und Commit der E2E-Läufe, Register, Ausgang der beiden Risiken mit
+„bei Closure“, Paarungen, Häkchen. Solange sich nur Dateien der Ausnahme nach SPEC-054 ändern, gelten die E2E-Läufe
+weiter. Der Zweig enthält über den Merge von `plan-start` vier Plan-Commits zu slice-304, slice-614, slice-615 und
+slice-630 bis slice-636, die noch nicht auf `main` liegen; sie gehen mit nach `main`.
