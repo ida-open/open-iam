@@ -68,7 +68,8 @@ ist bei der Eröffnung tatsächlich abgeschlossen. Die Welle bündelt diese bere
 
 **Produktstart:** [wave-004-kern](wave-004-kern.md) muss mit vollständigen Closure-Belegen in `done/` liegen,
 bevor einer der Produkt-Slices 536 bis 541 und 656 bis 659 in `in-progress/` wechselt.
-Zusätzlich gelten die individuellen Starttrigger und Dateireservierungen in §4 der Slice-Pläne. Für 538 und 540 gilt außerdem die angenommene
+Zusätzlich gelten die individuellen Starttrigger und Dateireservierungen in §4 der Slice-Pläne. Für 538 und 540 gilt
+außerdem die angenommene
 [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) als bestehende
 Entscheidung zum Restore, und für 538, 540 und 541 liegt der wellenlose
 [slice-578](open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) in `done/`; er
