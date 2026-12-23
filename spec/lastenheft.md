@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.124.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.125.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-23
 
@@ -1256,10 +1256,16 @@ abgleicht.
   Änderung aller Attribute oder Zuordnungen. Lesender Fremdbestand, verwaltete Teilbereiche und vollständig verwaltete
   Ressourcen sind zu unterscheiden. Die unterstützten Operationen und Garantien eines Connectors (einschließlich
   Verifikation, Sichtbarkeit, Bestandsumfang, Eigentumsnachweis und Konkurrenzkontrolle) sind dokumentiert und
-  nachgewiesen; nicht unterstützte oder nicht sicher ausführbare Operationen werden vor dem Schreiben abgewiesen. Ein
-  allgemeiner CRUD-Vertrag wird nicht vorausgesetzt. Zugangsdaten und geschützte Werte werden gemäß den bestehenden
-  Sicherheits- und Datenschutzanforderungen behandelt; sie dürfen nicht unzulässig in Audit, Fehlern oder Diagnose
-  erscheinen.
+  nachgewiesen; nicht unterstützte oder nicht sicher ausführbare Operationen werden vor dem Schreiben abgewiesen. Kann
+  ein Connector nicht ausschließen, dass eine Ressource zwischen der Prüfung und dem Schreibaufruf einen Bereich
+  außerhalb der Zielbindung betrifft, gibt er das an. Dann werden allein Entzüge ausgeführt, auch als Deaktivieren oder
+  Löschen, soweit sie keinen Zugang erweitern, und nur, wenn die Zielbindung diese Art von Ressourcen nennt und so
+  freigegeben ist; jede andere Änderung wird abgewiesen. Der Umfang wird in diesem Fall unmittelbar vor jedem
+  Schreibaufruf erneut geprüft; betrifft die Ressource einen fremden Bereich, unterbleibt der Aufruf, auch ein Entzug.
+  Ein Aufruf kann einen fremden Bereich dennoch treffen, der erst danach hinzukommt. Zeigt das folgende Lesen ihn, wird
+  das gemeldet; nach einem Löschen ist es nicht feststellbar. Ein allgemeiner CRUD-Vertrag wird nicht vorausgesetzt.
+  Zugangsdaten und geschützte Werte werden gemäß den bestehenden Sicherheits- und Datenschutzanforderungen behandelt;
+  sie dürfen nicht unzulässig in Audit, Fehlern oder Diagnose erscheinen.
 - j) Die Provisionierung unterstützt kontrollierte Wiederaufnahme nach Neustart und Restore. Ein Restore, den der
   Betreiber bei der Initialisierung nach LH-FA-09 angibt, darf nicht als gewöhnlicher Neustart behandelt werden. Bis zur
   sicheren Feststellung der maßgeblichen Vorgaben und Eigentumsnachweise werden Änderungen gesperrt, die veraltete
@@ -1371,7 +1377,12 @@ abgleicht.
   zwischen zwei Schreibaufrufen. Wenn: Der nächste Aufruf ansteht. Dann: Wird er nicht begonnen und die Abweisung
   erfasst.
 - **Negative (Capability):** Gegeben: Eine Operation verlangt eine nicht nachgewiesene Zielfähigkeit. Wenn: Die Freigabe
-  oder Ausführung geprüft wird. Dann: Erfolgt kein Schreibaufruf.
+  oder Ausführung geprüft wird. Dann: Erfolgt kein Schreibaufruf, außer einem Entzug nach i).
+- **Boundary (Umfang ändert sich vor dem Schreiben):** Gegeben: Ein Connector, der eine Änderung des Umfangs zwischen
+  Prüfung und Schreibaufruf nicht ausschließen kann. Wenn: Eine Zielbindung vorgelegt wird. Dann: Nennt sie die
+  betroffenen Arten von Ressourcen, und ohne Freigabe erfolgt kein Schreibaufruf. Nach der Freigabe wird ein Entzug
+  ausgeführt, eine Anlage wird abgewiesen. Kommt ein fremder Bereich nach dem ersten Abgleich und vor der erneuten
+  Prüfung hinzu, erfolgt kein Schreibaufruf, und die Abweisung wird gemeldet.
 - **Negative (Teilverwaltung):** Gegeben: Eine verwaltete Ressource enthält fremdverwaltete Attribute und Zuordnungen.
   Wenn: Ein Auftrag deren Änderung verlangt. Dann: Bleiben diese unverändert und die unzulässige Änderung wird
   abgewiesen.
@@ -8449,3 +8460,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.122.0 | 2026-12-23 | Entzug und Wiederholung nach unbekanntem Ausgang: Ein Entzug, der keinen Zugang erweitert und wirkungsgleich wiederholbar ist, läuft trotz der Schreibsperre sofort und gilt erst als verifiziert, wenn der ungeklärte Aufruf ihn nicht mehr zurücknehmen kann (LH-FA-62 e) mit „Boundary (Entzug nach unbekanntem Ausgang)“, neu); derselbe Auftrag wiederholt bei nachgewiesenem `CONVERGENT_SET` denselben Inhalt nach erneutem Lesen ohne Wartezeit (LH-FA-63 f) mit „Boundary (Wiederholung vor Ablauf)“, neu) | — |
 | 0.123.0 | 2026-12-23 | Daten ohne Mandant: Die Installation zeichnet auf, welcher Mandant welchen Verwaltungsbereich eines Ziels belegt und ob er sich mit dem eines anderen überschneidet; die Aufzeichnung gehört wie die der belegten Zugänge keinem Mandanten (LH-FA-36 b)) | — |
 | 0.124.0 | 2026-12-23 | Löschumfang bei Ressourcen einer Fachdomäne ohne IAM: Diente eine Ressource allein dem gelöschten Objekt, bleibt ihr ausstehender Entzug ausführbar, auch einer, der auf eine Freigabe wartet; ihre Kennung und die dafür nötigen Angaben bleiben, bis er verifiziert oder durch eine berechtigte Entscheidung verworfen und kein Aufruf mehr ungeklärt ist, und der offene Vorgang wird gemeldet; für die IAM-Provisionierung unverändert (LH-FA-02 mit „Boundary (Löschumfang)“, ergänzt, und „Boundary (Löschumfang, Ressource einer Fachdomäne)“, neu) | — |
+| 0.125.0 | 2026-12-23 | Umfang ändert sich zwischen Prüfung und Schreibaufruf: Kann ein Connector das nicht ausschließen, gibt er es an, und an den in der Zielbindung so genannten und freigegebenen Arten von Ressourcen werden allein Entzüge ausgeführt, nach erneuter Prüfung unmittelbar vor jedem Schreibaufruf; ein danach gelesener fremder Bereich wird gemeldet (LH-FA-62 i) mit „Negative (Capability)“, ergänzt, und „Boundary (Umfang ändert sich vor dem Schreiben)“, neu) | — |
