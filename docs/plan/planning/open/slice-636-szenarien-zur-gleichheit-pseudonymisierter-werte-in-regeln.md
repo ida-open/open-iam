@@ -134,11 +134,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
+[slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md),
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
 [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`: Alle Fälle schreiben über
-den produktiven Writer, E3 und E9 brauchen `REJECT` am Schreibpfad, E9 und E10 neue Werte im Prozessbefehl
-([slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger von slice-635),
-E2 und E5 den Lauf `PURGE_KEY_FORMS`. Kein anderer Slice wartet auf diesen.
+den produktiven Writer, E3 braucht `REJECT` am Schreibpfad, E9 und E10 brauchen ihn am Prozessbefehl (slice-696), dazu
+neue Werte im Prozessbefehl ([slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md),
+Vorgänger von slice-635), E2 und E5 den Lauf `PURGE_KEY_FORMS`. Kein anderer Slice wartet auf diesen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
