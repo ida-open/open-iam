@@ -11,6 +11,7 @@
 Wiederholung desselben Auftrags erfasst. Alles Übrige der ADR-0120 gilt fort.
 
 **Bezug:** [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), f), l),
+[LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) f), g),
 [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) i), p), q),
 [ADR-0169](0169-abloesung-und-stilllegung-einer-zielbindung.md),
 [ADR-0170](0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md) — bleiben: Die Schreibsperre endet weiter allein
@@ -23,8 +24,7 @@ Nr. 2 d), Nr. 3 und Nr. 7 a),
 Nr. 4, [SPEC-119](../../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)
 Nr. 3,
 [SPEC-138](../../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation)
-Nr. 5, `SPEC-225`
-Nr. 3 b), `SPEC-451` Nr. 3,
+Nr. 5, `SPEC-137` Nr. 11 c) (4), `SPEC-225` Nr. 3, `SPEC-450` Nr. 2 g) (1), `SPEC-451` Nr. 3,
 [SPEC-453](../../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) Nr. 1, `SPEC-220`,
 [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek),
 [ARC-222](../../../spec/architecture.md#arc-222)
@@ -50,17 +50,21 @@ ein alter Aufruf später ein entzogenes Recht zurückbringt.
   gescheiterten anderen Teils laufen. Die Ausnahmen dort nennen den unbekannten Ausgang nicht. q) sagt gegenüber einem
   verspäteten Aufruf an gemeinsamen Zielobjekten nichts zu.
   [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) erhält diese Zusagen.
-- Beides zusammen lässt offen, was mit einem Entzug geschieht, wenn der ungeklärte Aufruf ein Recht gegeben haben kann.
+- [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) f)
+  zählt die Wege einer sicheren Wiederholung abschließend auf. Bei `CONVERGENT_SET` setzt der Weg den Ablauf der
+  Höchstdauer voraus, auch für denselben Auftrag. g) stellt das jeder Fachdomäne bereit.
+- Die ersten beiden Stellen zusammen lassen offen, was mit einem Entzug geschieht, wenn der ungeklärte Aufruf ein Recht
+  gegeben haben kann.
 
 **Technik oder Zusage,** je Fall:
 
 | Fall | Braucht das Lastenheft einen Satz? |
 |---|---|
-| Derselbe Auftrag sendet dieselbe Änderung noch einmal | Nein. Setzt jeder Aufruf einen festen Zustand, ist die doppelte Wirkung nachweislich ausgeschlossen (f)); der späte erste Aufruf ändert nichts mehr |
-| Entzug, während allein ein anderer Entzug ungeklärt ist | Nein. Beide Reihenfolgen enden gleich; die sichere Fortsetzung ist damit nachgewiesen (e)) |
+| Derselbe Auftrag sendet dieselbe Änderung noch einmal | **Ja.** Setzt jeder Aufruf einen festen Zustand, ist die doppelte Wirkung ausgeschlossen; [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) f) verlangt trotzdem den Ablauf der Höchstdauer |
+| Entzug, während allein ein anderer Entzug ungeklärt ist | **Ja.** Beide Reihenfolgen enden gleich; [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) f) lässt den zweiten Entzug trotzdem warten |
 | Entzug, während ein Aufruf ungeklärt ist, der ein Recht geben kann | **Ja.** Der späte Aufruf kann den Entzug zurücknehmen. e) und „Boundary (Schutzmaßnahme)“ lassen ihn heute warten |
 
-Der Satz für den dritten Fall ist eine eigene Änderung des Lastenhefts und unten getrennt vorgelegt.
+Die Sätze sind eine eigene Änderung des Lastenhefts und unten getrennt vorgelegt.
 
 ## Kann ein verspäteter Aufruf ausgeschlossen werden?
 
@@ -98,16 +102,27 @@ sofort wiederholen zu lassen und allein andere Änderungen warten zu lassen**.
 6. **Fehlt die Angabe,** laufen Entzüge und die Wiederholung desselben Auftrags trotzdem. Ein Entzug neben einem
    möglicherweise gebenden Aufruf bleibt offen und wird wiederholt nachgelesen, höchstens alle 300 s. Eine andere
    Erweiterung dieses Kontos wartet, bis der Betreiber die Angabe nachträgt; sie gilt auch für schon offene Aufrufe. Der
-   Bericht der Initialisierung nennt das Ziel.
+   Bericht der Initialisierung nennt das Ziel. Der Ausweg ist immer die Angabe selbst: Wer die genaue Dauer nicht
+   kennt, nennt eine reichlich große, etwa einen Tag. Sie kostet nur Wartezeit, nie Sicherheit.
 7. **Alle Fachdomänen.** Die Regeln stehen in der Bibliothek. Für `iam` ist der Entzug schon als wiederholbar
    festgelegt (`SPEC-137` Nr. 11 c) (4)). Eine andere Fachdomäne braucht dafür den bestandenen Vertragsfall ihres
    Connectors; ohne ihn bleibt es bei Sperre und Meldung.
 8. **Aufträge aus der Zeit vor der Bibliothek** mit unbekanntem Ausgang zählen als gebend, ihre Frist beginnt mit der
    Übertragung. Ihre Entzüge laufen nach 2. sofort.
+9. **Entferntes Ziel.** Dort läuft kein Auftrag mehr, der den Ausgang klären könnte. Für die Prüfung auf Überschneidung
+   zählt allein, ob der Aufruf noch wirken kann: Mit dem Ende seiner Frist ist der Bereich frei, ohne Lesen. Fehlte die
+   Angabe, trägt der Betreiber sie auch für ein entferntes Ziel in der Zielliste nach; eine Bindung und Zugangsdaten
+   braucht er dafür nicht.
 
 **Folge für `iam` gegenüber heute:** Entzüge und Wiederholungen laufen gleich schnell. Neu ist das Nachlesen eines
 Entzugs. Langsamer wird allein ein **neues** Recht für ein Konto kurz nach einem Timeout: Es wartet bis zum Ablauf der
 Höchstdauer, im Standard von Keycloak gut 5 Minuten, ohne die Angabe bis zu deren Nachtrag.
+
+**Folge ohne die Angabe:** Ein Entzug oder Deaktivieren neben einem gebenden offenen Aufruf wird ausgeführt, aber nie
+bestätigt. Eine Identität mit einem solchen Konto lässt sich bis zum Nachtrag nicht löschen (`SPEC-125` i)), und der
+Bereich eines entfernten Ziels bleibt belegt. Das gilt nach dem Upgrade für jedes Ziel, bis der Betreiber die Angabe
+macht. Er vermeidet es ganz, wenn schon die Zielliste der neuen Komposition die Angabe trägt; der Nachtrag wirkt auch
+für Aufrufe, die schon offen sind.
 
 **Geprüfte Abläufe:**
 
@@ -120,21 +135,29 @@ Höchstdauer, im Standard von Keycloak gut 5 Minuten, ohne die Angabe bis zu der
 | Entzug mit Timeout, danach dieselbe Rolle neu | wartet bis zur Frist, sonst nähme der alte Aufruf sie wieder weg | `PRV-CT-131` |
 | Connector schreibt Listen als Ganzes, Entzug mit Timeout, danach zweiter Entzug | der erste zählt als gebend, weil er die alte Liste mitschreibt; der zweite wird nachgelesen | `PRV-CT-130` |
 | Keine Angabe des Betreibers | Entzug läuft und wird nachgelesen, Erweiterung wartet, nach dem Nachtrag läuft sie ohne Entscheidung einer Person | `PRV-CT-132` |
+| Worker endet nach dem Senden ohne Ergebnis, danach Entzug | der Aufruf ist gespeichert; `VERIFIED` erst nach der Frist ab der Übernahme | `PRV-CT-130` |
+| Ziel entfernt, während ein Aufruf offen ist | der Bereich ist mit dem Ende der Frist frei | `PRV-CT-79` |
 | Jüngerer Auftrag, während der ältere einen offenen Aufruf hat | der ältere endet nach einem Lesen, der offene Aufruf bleibt an der Sperre | `PRV-CT-130` |
 
 ## Fragen an den Operator
 
-**1. Lastenheft (eigene Freigabe).** Darf ein Entzug sofort laufen, obwohl ein früherer Aufruf noch ungeklärt ist, wenn
-er erst als bestätigt gilt, sobald dieser ihn nicht mehr zurücknehmen kann? **Empfehlung: ja.** Lehnt er ab, warten
-solche Entzüge bis zum Ablauf der Höchstdauer (Option A); ohne Angabe des Betreibers bleiben sie dann liegen. Der
-Widerspruch zu
-[LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) bliebe offen, und die
-Entscheidung Nr. 2, Nr. 6 und Nr. 8 wäre anzupassen.
+**1. Lastenheft (eigene Freigabe, zwei Teile).**
+
+- a) Darf ein Entzug sofort laufen, obwohl ein früherer Aufruf noch ungeklärt ist, wenn er erst als bestätigt gilt,
+  sobald dieser ihn nicht mehr zurücknehmen kann? **Empfehlung: ja.** Lehnt der Operator ab, warten Entzüge bis zum
+  Ablauf der Höchstdauer (Option A); ohne Angabe des Betreibers bleiben sie dann liegen. Der Widerspruch zu
+  [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) bliebe offen, und die Entscheidung Nr. 2, Nr. 6
+  und Nr. 8 wäre anzupassen.
+- b) Darf derselbe Auftrag dieselbe Änderung nach dem Lesen sofort wiederholen? **Empfehlung: ja.** Lehnt der Operator
+  ab, wartet auch er bis zum Ablauf der Höchstdauer, `iam` wird bei jedem Timeout langsamer als heute, und die
+  Entscheidung Nr. 3 und Nr. 6 wäre anzupassen.
 
 **2. Technik (diese ADR).** Annahme mit der Angabe des Betreibers je Ziel. **Empfehlung: ja.** Sie gilt damit als
-Nachweis nach
-[LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f), weil
-sie aus zwei Einstellungen des Servers folgt.
+Nachweis nach [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f), weil sie aus
+zwei Einstellungen des Servers folgt. Zu wissen ist dabei: Es gibt keinen Standardwert. Solange der Betreiber die Angabe
+nicht macht, wird ein Deaktivieren neben einem gebenden offenen Aufruf zwar ausgeführt, aber nie bestätigt, und die
+Identität lässt sich nicht löschen. Das betrifft nach dem Upgrade jedes Ziel ohne Angabe. Eine Bestätigung im Einzelfall
+ist geprüft und nicht gewählt (Option E): Sie verlangt dasselbe Wissen wie die Angabe, nur je Konto neu.
 
 ### Vorschlag für das Lastenheft
 
@@ -163,6 +186,22 @@ Akzeptanzkriterien dort:
   sofort ausgeführt, gilt aber nicht als verifiziert; das zurückgekehrte Recht wird erneut entzogen, und verifiziert ist
   der Entzug erst, wenn der erste Aufruf nicht mehr wirken kann.“
 
+[LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) f), nach Weg (3), vor
+„Eine fehlende Schlüsselgarantie“:
+
+> Den Ablauf von `lateEffectBound` setzen nicht voraus: ein Entzug nach
+> [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) und bei nachgewiesenem
+> `CONVERGENT_SET` die Wiederholung desselben Inhalts, soweit er noch fehlt, durch denselben Auftrag nach erneutem
+> Lesen, solange kein Aufruf eines anderen Auftrags ungeklärt ist. Beide geben keine andere Änderung frei.
+
+Neues Kriterium dort:
+
+> **Boundary (Wiederholung vor Ablauf):** Gegeben: Ein Aufruf endete ohne Antwort, `CONVERGENT_SET` ist nachgewiesen,
+> `lateEffectBound` ist nicht abgelaufen oder nicht angegeben, und kein Aufruf eines anderen Auftrags ist ungeklärt.
+> Wenn: Der Worker liest und der Zielzustand vom freigegebenen Soll abweicht. Dann: Sendet derselbe Auftrag denselben
+> Inhalt, soweit er noch fehlt, sofort erneut, und eine Änderung eines anderen Auftrags wartet, außer einem Entzug nach
+> [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e).
+
 [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) ändert sich nicht.
 
 ## Verglichene Alternativen
@@ -173,6 +212,7 @@ Akzeptanzkriterien dort:
 | B — `iam` liest und wiederholt sofort wie heute | Nichts verlangsamt sich, keine Angabe nötig | Ein zurückgekehrtes Recht bleibt bis zur Drift-Prüfung (Standard 24 Stunden) unbemerkt, obwohl der Auftrag `VERIFIED` ist; braucht eine weiter gehende Ausnahme im Lastenheft |
 | C — Keine Garantie, dauerhafte Sperre | Kein verspäteter Aufruf trifft auf eine neue Änderung | Nach einem Timeout bleibt das Konto gesperrt, auch gegen Entzüge; `KC-E2E-004` und `KC-E2E-009` scheitern |
 | **D — Entzüge und Wiederholung sofort, Entzug nachlesen, anderes wartet (gewählt)** | Kein Zugang bleibt wegen eines Timeouts offen; ein zurückgekehrtes Recht wird bemerkt; `iam` bleibt für Entzüge und Wiederholungen so schnell wie heute | Ein Satz im Lastenheft; eine Angabe je Ziel; neue Rechte warten kurz; die Sperre führt mehr als einen Aufruf |
+| E — wie D, dazu bestätigt eine berechtigte Person im Einzelfall auditiert, dass ein Aufruf nicht mehr wirkt | Löst ein einzelnes Konto ohne neuen Start der Komposition | Wer das weiß, kann auch die Höchstdauer nennen, und die gilt für alle Konten und künftige Aufrufe; nach einem Ausfall wäre jedes Konto einzeln zu bestätigen; eine irrige Bestätigung lässt ein zurückgekehrtes Recht unbemerkt; ein neuer Vorgang im öffentlichen Port |
 
 ## Konsequenzen
 
@@ -181,14 +221,19 @@ Akzeptanzkriterien dort:
   Drift-Prüfung ihn findet. Die Bibliothek kann den Wert nicht prüfen; die Betreiberanleitung nennt die Rechnung.
 - Negativ, akzeptiert: Ohne Angabe bleibt ein Entzug neben einem gebenden Aufruf offen und wird dauerhaft nachgelesen,
   höchstens ein Lesen je 300 s und Konto.
-- Folgepflicht: Betreiberanleitung mit der Rechnung für Keycloak; je Connector-Familie die Festlegungen aus dem
-  Abschnitt „Festlegung je Connector-Familie“.
+- Negativ, akzeptiert: Ohne Angabe lässt sich eine Identität mit einem solchen Entzug nicht löschen, und der Bereich
+  eines entfernten Ziels bleibt belegt. Beides endet mit dem Nachtrag.
+- Negativ, akzeptiert: Nach einem Restore kennt der Stand Aufrufe nicht, die nach der Sicherung gesendet wurden. Nimmt
+  ein solcher Aufruf einen Entzug zurück, findet das erst die Drift-Prüfung.
+- Folgepflicht: Betreiberanleitung mit der Rechnung für Keycloak, der Angabe als Schritt des Upgrades und dem Nachtrag
+  für ein entferntes Ziel; je Connector-Familie die Festlegungen aus dem Abschnitt
+  „Festlegung je Connector-Familie“.
 
 ## Fitness Function
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Testkit | `PRV-CT-130` bis `PRV-CT-132`, `PRV-CT-113` erweitert, `PTC-CT-15`; `PRV-CT-06`, `PRV-CT-53` bis `PRV-CT-57` und `PRV-CT-99` bleiben | `make test` |
+| Testkit | `PRV-CT-130` bis `PRV-CT-132`, `PRV-CT-113` erweitert, `PTC-CT-15`; `PRV-CT-57` und `PRV-CT-79` angepasst; `PRV-CT-06`, `PRV-CT-53` bis `PRV-CT-56` und `PRV-CT-99` bleiben | `make test` |
 | Integration Keycloak | `PTC-CT-15` am Ziel | `make integration-test-open-iam-connector-keycloak` |
 | E2E | `KC-E2E-004`, `KC-E2E-009` unverändert | `make keycloak-e2e-embedded` |
 
@@ -197,11 +242,15 @@ Akzeptanzkriterien dort:
 **SPEC-677 Nr. 3,** der erste Satz („Endet ein Schreibaufruf … beginnt einen Schreibaufruf.“) wird:
 
 > Endet ein Schreibaufruf ohne bekannten Ausgang (Timeout, Abbruch, `UNKNOWN`), trägt die Ressource `WriteLock {
-> resourceId, calls: List<OpenCall> }` mit `OpenCall { orderId, endedAt, removesOnly: Boolean }`. Solange `calls` nicht
-> leer ist, beginnt kein Auftrag der Ressource, auch kein neuerer und keine Schutzmaßnahme, einen Schreibaufruf außer
-> nach d) und e). `removesOnly` ist wahr, wenn der Aufruf nach Nr. 1 allein einschränkt und nichts anderes mitschreibt,
-> auch keine unveränderten Werte oder Mitglieder. Bei `iam` ist es wahr, wenn die Zielvorgabe des `apply` allein
-> Entzüge verlangte und der Connector das belegt (SPEC-674 Nr. 4). Im Zweifel ist es falsch.
+> resourceId, calls: List<OpenCall> }` mit `OpenCall { orderId, endedAt: Instant?, removesOnly: Boolean }`. Solange
+> `calls` nicht leer ist, beginnt kein Auftrag der Ressource, auch kein neuerer und keine Schutzmaßnahme, einen
+> Schreibaufruf außer nach d) und e). `removesOnly` ist wahr, wenn der Aufruf nach Nr. 1 allein einschränkt und nichts
+> anderes mitschreibt, auch keine unveränderten Werte oder Mitglieder. Bei `iam` ist es wahr, wenn die Zielvorgabe des
+> `apply` allein Entzüge verlangte und der Connector das belegt (SPEC-674 Nr. 4). Im Zweifel ist es falsch. Der Eintrag
+> wird vor dem Senden mit `removesOnly` und dem Wert von `lateEffectBound` gespeichert und nach einem bekannten Ausgang
+> entfernt. Endet der Worker ohne Ergebnis, ist `endedAt` der Zeitpunkt, zu dem ein Worker den Auftrag nach Ablauf der
+> Lease übernimmt; bis dahin hat der Aufruf keine Frist. Den Auftrag, der gerade sendet, sperrt sein eigener Eintrag
+> nicht.
 
 Buchstabe **c)** wird:
 
@@ -232,7 +281,8 @@ Danach kommen hinzu:
 > g) **Ende:** Ein geklärter Aufruf verlässt `calls`, und `outcomeUnknown` seines Auftrags wird falsch. Ist kein Auftrag
 > offen, stellt das der Vorab-Abgleich des nächsten fest. Ein Auftrag darf enden, bevor sein Aufruf geklärt ist; der
 > Aufruf bleibt in `calls`. Wird `lateEffectBound` nachgetragen oder geändert, gilt für jeden offenen Aufruf der größere
-> aus dem Wert beim Aufruf und dem aktuellen.
+> aus dem Wert beim Aufruf und dem aktuellen. Wird die Angabe entfernt, gilt für offene Aufrufe der Wert beim Aufruf
+> weiter.
 
 „Fehlt ein Nachweis sicherer Fortsetzung, bleibt die Ressource gesperrt …“ beginnt mit „Fehlt ein Nachweis sicherer
 Fortsetzung und gilt weder c) noch e), …“. Der letzte Satz des Absatzes zum Aufrufkontext wird:
@@ -259,6 +309,13 @@ der Aufzählung:
 > SPEC-428 Nr. 1); sie bleibt `ACTIVE`. Für `removesOnly` belegt die Familie, dass sie einen Entzug sendet, ohne
 > bestehende Werte oder Zuordnungen mitzuschreiben.
 
+**SPEC-674 Nr. 4 b),** am Ende der Regel zur entfernten Bindung („… oder `outcomeUnknown` trägt.“):
+
+> Ein offener Aufruf zählt dabei bis zum Ende seiner Frist (SPEC-677 Nr. 3 c)), auch ohne Auftrag und ohne Lesen; ohne
+> Frist, bis er geklärt ist. Das Ende der Frist ist mit der Bindung gespeichert. Nennt die Zielliste das entfernte Ziel
+> mit `lateEffectBound`, gilt die Angabe auch für dessen offene Aufrufe; `checkBindings` schreibt das Ende danach fort.
+> `outcomeUnknown` des Auftrags bleibt dabei bestehen (SPEC-357 Nr. 4 g)).
+
 **SPEC-674 Nr. 4 d),** anfügen:
 
 > Trägt ein übertragener Auftrag, gleich in welchem Zustand, `outcomeUnknown`, führt die Übertragung für ihn einen
@@ -274,7 +331,8 @@ der Aufzählung:
 
 > `lateEffectBound` ist die Höchstdauer, nach der ein vom Connector aufgegebener Aufruf in diesem Ziel sicher nicht mehr
 > wirkt. Der Betreiber sichert sie zu; sie hat keinen Standardwert. Ein Wert, der nicht größer als null ist, ist
-> `CONNECTOR_CONFIGURATION_INVALID`. Wie sie sich je Ziel berechnet, nennt die Betreiberanleitung.
+> `CONNECTOR_CONFIGURATION_INVALID`. Wie sie sich je Ziel berechnet, nennt die Betreiberanleitung. Die Liste darf ein
+> entferntes Ziel dafür weiter oder wieder nennen (SPEC-674 Nr. 4 b)); eine Bindung braucht es nicht.
 
 **SPEC-220, neue Nummer:**
 
@@ -297,6 +355,11 @@ der Aufzählung:
 - `RECONCILING → DISCARDED`: „bei unbekanntem Ausgang mit dessen Klärung“ wird „auch wenn der Ausgang danach unbekannt
   bleibt; den offenen Aufruf führt die Schreibsperre weiter“.
 
+**SPEC-225 Nr. 3,** nach „findet er keines, endet er ohne Anlage `VERIFIED`“: „, nach einem Aufruf mit unbekanntem
+Ausgang erst unter SPEC-677 Nr. 3 f)“. **SPEC-137 Nr. 11 c) (4),** nach „`VERIFIED` entscheidet das Lesen, nicht die
+Antwort eines Aufrufs“: „, bei einem offenen Aufruf unter SPEC-677 Nr. 3 f)“. **SPEC-450 Nr. 2 g) (1),** nach „endet
+ohne schreibenden Aufruf `VERIFIED`“: „, bei einem offenen Aufruf der Ressource erst unter SPEC-677 Nr. 3 f)“.
+
 **SPEC-225 Nr. 3 b) (3):** Die Klammer „bei unbekanntem Ausgang: sobald es ihn geklärt hat“ wird „auch wenn der Ausgang
 danach unbekannt bleibt (SPEC-677 Nr. 3 g))“. **SPEC-138 Nr. 5,** nach „folgt ein erneutes `apply` mit derselben
 Command-ID“: „, nach einem unbekannten Ausgang unter SPEC-677 Nr. 3“. **SPEC-451 Nr. 3,** erster Satz: „`outcomeUnknown`
@@ -309,16 +372,22 @@ anderes wartet.
 
 | Fall | Kriterium | Inhalt |
 |---|---|---|
-| `PRV-CT-130` | e), f), Boundary (Entzug nach unbekanntem Ausgang) | Fake-Connector mit steuerbarer Spätwirkung, Frist 10 Minuten, gestellte Uhr, je für die Beispiel-Fachdomäne und `iam`. `ADD_MEMBER` a endet `UNKNOWN`, neues Soll ohne a und mit b: Der ältere Auftrag wird `DISCARDED`, der Entzug von a wird sofort gesendet, ist nicht `VERIFIED`, und b wird nicht hinzugefügt. Der alte Aufruf wirkt: Das nächste Lesen führt zu einem zweiten Entzug. Nach der Frist und einem Lesen ohne a: `VERIFIED`, danach b. Eigener Lauf: Anlage `UNKNOWN`, neues Soll deaktiviert, Lesen ohne Treffer: nicht `VERIFIED`; das Konto erscheint und wird deaktiviert. Eigener Lauf: Connector, der die Mitglieder als Ganzes schreibt, Entzug von a `UNKNOWN`, danach Entzug von c: nicht `VERIFIED` vor der Frist. Versuche steigen allein mit Schreibaufrufen |
+| `PRV-CT-130` | e), f), Boundary (Entzug nach unbekanntem Ausgang) | Fake-Connector mit steuerbarer Spätwirkung, Frist 10 Minuten, gestellte Uhr, je für die Beispiel-Fachdomäne und `iam`. `ADD_MEMBER` a endet `UNKNOWN`, neues Soll ohne a und mit b: Der ältere Auftrag wird `DISCARDED`, der Entzug von a wird sofort gesendet, ist nicht `VERIFIED`, und b wird nicht hinzugefügt. Der alte Aufruf wirkt: Das nächste Lesen führt zu einem zweiten Entzug. Nach der Frist und einem Lesen ohne a: `VERIFIED`, danach b. Eigener Lauf: Anlage `UNKNOWN`, neues Soll deaktiviert, Lesen ohne Treffer: nicht `VERIFIED`; das Konto erscheint und wird deaktiviert. Eigener Lauf: Connector, der die Mitglieder als Ganzes schreibt, Entzug von a `UNKNOWN`, danach Entzug von c: nicht `VERIFIED` vor der Frist. Eigener Lauf: Der Worker endet nach dem Senden von `ADD_MEMBER` a ohne Ergebnis; nach Ablauf der Lease wird a entzogen: nicht `VERIFIED` vor Ablauf der Frist ab der Übernahme. Versuche steigen allein mit Schreibaufrufen |
 | `PRV-CT-131` | e), f), Boundary (unbekannter Ausgang) | `CONVERGENT_SET`, Frist 10 Minuten. `ADD_MEMBER` a `UNKNOWN` ohne Wirkung, gleicher Auftrag: nach einem Lesen sofort erneut gesendet und `VERIFIED`; der alte Aufruf wirkt danach, der Zustand bleibt. `REMOVE_MEMBER` a `UNKNOWN`: Lesen ohne a, sofort `VERIFIED`; ein neuer Bedarf mit a wartet bis zur Frist mit `WRITE_LOCKED` in `RETRYABLE`, `attempts` gleich, eine Meldung, und läuft danach. Ein neutraler Auftrag wartet ebenso. Mit `NONE`: keine Wiederholung, `QUARANTINED` |
-| `PRV-CT-132` | e), f), i) | `CONVERGENT_SET` ohne `lateEffectBound`, `iam`: Der Bericht nennt die Bindung mit `CAPABILITY_MISSING`, sie ist `ACTIVE`. Nach `UNKNOWN` einer Zuordnung läuft ihr Entzug sofort, bleibt offen und wird nach je 300 s gelesen, über mehr als `PROVISIONING_MAX_READ_RETRIES` Lesungen ohne `QUARANTINED`; eine andere Zuordnung wartet. Start mit nachgetragener Angabe: Nach deren Ablauf sind beide `VERIFIED`, ohne Entscheidung einer Person. Kleinerer Wert als beim Aufruf: Die längere Frist gilt. Wert null: `CONNECTOR_CONFIGURATION_INVALID`. Connector einer anderen Fachdomäne ohne `PTC-CT-15`: Entzug nicht gesendet, `PROTECTIVE_MEASURE_BLOCKED` |
+| `PRV-CT-132` | e), f), i) | `CONVERGENT_SET` ohne `lateEffectBound`, `iam`: Der Bericht nennt die Bindung mit `CAPABILITY_MISSING`, sie ist `ACTIVE`. Nach `UNKNOWN` einer Zuordnung läuft ihr Entzug sofort, bleibt offen und wird nach je 300 s gelesen, über mehr als `PROVISIONING_MAX_READ_RETRIES` Lesungen ohne `QUARANTINED`; eine andere Zuordnung wartet. Start mit nachgetragener Angabe: Nach deren Ablauf sind beide `VERIFIED`, ohne Entscheidung einer Person. Kleinerer Wert als beim Aufruf: Die längere Frist gilt. Entfernte Angabe: Der Wert beim Aufruf gilt für den offenen Aufruf weiter. Wert null: `CONNECTOR_CONFIGURATION_INVALID`. Connector einer anderen Fachdomäne ohne `PTC-CT-15`: Entzug nicht gesendet, `PROTECTIVE_MEASURE_BLOCKED` |
 | `PRV-CT-113`, anfügen | Boundary (Upgrade `iam`), l) | Je mit `outcomeUnknown` aus der vorherigen Fassung: ein offener Entzug, ein Auftrag in `QUARANTINED` und ein beim Löschen des Quellobjekts verworfener, danach je ein neuer Entzug derselben Ressource; zwei solche Aufträge einer Ressource. Jeder Entzug wird sofort gesendet und erst nach der Frist ab der Übertragung `VERIFIED`; eine neue Zuordnung wartet bis dahin. Ohne Nachweis für die vorherige Fassung: Der Entzug läuft, die Zuordnung wartet, Befund im Bericht |
 | `PTC-CT-15` | f), i) | Jede einschränkende Operation zweimal nacheinander, das zweite Mal ohne Wirkung am schon entzogenen Inhalt: gleicher Endzustand, kein dauerhafter Fehler, nichts anderes geändert. Für `CONVERGENT_SET` ebenso jede andere Operation, auch die Anlage: kein zweites Objekt |
 
-Bestehende Fälle: `PRV-CT-17` „Timeout, erstes Lesen ohne Änderung, neues erweiterndes Soll: weiter gesperrt bis
-`lateEffectBound`“. `PRV-CT-19` „bei Schreibsperre ohne den Beleg nach SPEC-677 Nr. 3 e)
-`PROTECTIVE_MEASURE_BLOCKED`“. `PRV-CT-75` und `PRV-CT-86`: Der Connector des Falls hat `PTC-CT-15` nicht bestanden; in
-`PRV-CT-86` zusätzlich ein Lauf mit bestandenem Fall, in dem der Entzug unter Zugang B sofort gesendet wird.
+Bestehende Fälle: `PRV-CT-57`, letzter Satz: „Vor der Frist gilt der Schutzvertrag, ausgenommen SPEC-677 Nr. 3 d) und
+e).“ `PRV-CT-79`, statt „Entferntes Ziel mit unbekanntem Ausgang: … ohne unbekannten Ausgang `ACTIVE`“: „Entferntes
+Ziel, je eigener Lauf mit verworfenem und mit zuvor `VERIFIED` beendetem Auftrag und offenem Aufruf: eine Bindung eines
+anderen Mandanten im selben Bereich `BINDING_OVERLAP`; Uhr über die Frist, erneute Übergabe: `ACTIVE`, ohne Zielaufruf.
+Ohne Angabe: weiter `BINDING_OVERLAP`; Start mit nachgetragener Angabe für das entfernte Ziel, Uhr über die Frist,
+erneute Übergabe: `ACTIVE`. Ohne offenen Aufruf: sofort `ACTIVE`“. `PRV-CT-17` „Timeout, erstes Lesen ohne Änderung,
+neues erweiterndes Soll: weiter gesperrt bis `lateEffectBound`“. `PRV-CT-19` „bei Schreibsperre ohne den Beleg nach
+SPEC-677 Nr. 3 e) `PROTECTIVE_MEASURE_BLOCKED`“. `PRV-CT-75` und `PRV-CT-86`: Der Connector des Falls hat `PTC-CT-15`
+nicht bestanden; in `PRV-CT-86` zusätzlich ein Lauf mit bestandenem Fall, in dem der Entzug unter Zugang B sofort
+gesendet wird.
 
 ## Rote Mutationen
 
@@ -339,6 +408,12 @@ Bestehende Fälle: `PRV-CT-17` „Timeout, erstes Lesen ohne Änderung, neues er
 | Nachlesen zählt als lesende Wiederholung | `PRV-CT-132` |
 | Nachgetragene Angabe gilt allein für neue Aufrufe | `PRV-CT-132` |
 | Entzug ohne Beleg der Wiederholbarkeit wird gesendet | `PRV-CT-132` |
+| Der offene Aufruf wird erst mit dem Ergebnis gespeichert | `PRV-CT-130` |
+| Nach einem Absturz beginnt die Frist mit dem Senden statt mit der Übernahme | `PRV-CT-130` |
+| Mit der entfernten Angabe entfällt die Frist offener Aufrufe | `PRV-CT-132` |
+| Offener Aufruf hält den Bereich eines entfernten Ziels über die Frist hinaus | `PRV-CT-79` |
+| Bereich ist vor dem Ende der Frist frei; ohne Angabe sofort (je eine) | `PRV-CT-79` |
+| Nachtrag gilt nicht für ein entferntes Ziel | `PRV-CT-79` |
 | Übertragung betrachtet allein offene Aufträge | `PRV-CT-113` |
 | Sperre endet mit dem ersten geklärten Auftrag | `PRV-CT-113` |
 | Lesen vor Ablauf der Frist hebt die Sperre auf | `PRV-CT-113`, `PRV-CT-131` |
@@ -359,15 +434,18 @@ Vertragsfälle:
 **Gesucht nach** `lateEffectBound`, `retrySafety`, `outcomeUnknown`, `WriteLock`, `WRITE_LOCKED`, `Schreibsperre`,
 `unbekannte* Ausgang`, `RECONCILING`, `CONVERGENT_SET`, `Aufrufkontext`, `verspätet` in Spezifikation, Sicht, Plänen,
 Anleitungen und angenommenen ADRs. Gelesen und bleibend: `SPEC-125` i) (3) (ein offener Aufruf hindert das Löschen
-weiter), `SPEC-137` Nr. 11 und Nr. 12, `SPEC-135`, `SPEC-676` Nr. 3, `SPEC-677` Nr. 6 c), `SPEC-999` Nr. 3,
-`PRV-CT-06`, `PRV-CT-52` bis `PRV-CT-57`, `PRV-CT-79`, `PRV-CT-94`, `PRV-CT-99`. Der Entwurf in
-[ADR-0177](0177-vertragsmodul-und-konfiguration-des-connectors.md) zu `SPEC-677` Nr. 3 verträgt sich: Er regelt, welcher
-Wert von `lateEffectBound` bei anderen Fachdomänen gilt.
+weiter; ein Auftrag, der nach einer Anlage deaktiviert, klärt ihn nach der Frist), `SPEC-137` Nr. 11 im Übrigen und
+Nr. 12, `SPEC-135`, `SPEC-357` Nr. 4 g), `SPEC-453` Nr. 2 (verbietet ein entferntes Ziel in der Liste nicht),
+`SPEC-676` Nr. 3, `SPEC-677` Nr. 6 c), `SPEC-999` Nr. 3, `PRV-CT-06`, `PRV-CT-52` bis `PRV-CT-56`, `PRV-CT-94`,
+`PRV-CT-99`. Der
+Entwurf in [ADR-0177](0177-vertragsmodul-und-konfiguration-des-connectors.md) zu `SPEC-677` Nr. 3 verträgt sich: Er
+regelt, welcher Wert von `lateEffectBound` bei anderen Fachdomänen gilt.
 
 ## Re-Evaluierungs-Trigger
 
 Ein Betreiber meldet, dass ein Aufruf nach der genannten Höchstdauer noch wirkte, oder Keycloak bietet in einer neu
-gepinnten Fassung ein bedingtes Schreiben für Benutzer an; festgehalten als Beobachtung im Beobachtungs-Register.
+gepinnten Fassung ein bedingtes Schreiben für Benutzer an, oder ein Betreiber kann für ein Ziel keine Höchstdauer
+nennen und braucht die Bestätigung im Einzelfall (Option E); festgehalten als Beobachtung im Beobachtungs-Register.
 
 ## Geschichte
 
