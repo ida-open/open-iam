@@ -1,6 +1,6 @@
 # ADR-0211: Lokale Stempel für die Prüfung der Build-Werkzeuge und der Dokumente
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -155,6 +155,8 @@ bei jeder solchen Änderung mit und hielte den Fall sonst allein.
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
+
 **SPEC-513 Anm. 6 Nr. 1** — „Nie gestempelt sind die Prüfungen von Umgebung und Versionen, `make docs-check`,“ wird:
 
 > Nie so gestempelt sind die Prüfungen von Umgebung und Versionen und die Dokuprüfung (für zwei davon gilt Satz 11),
@@ -224,6 +226,7 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-23 | Proposed | Entscheidung des Operators: Stempel für Werkzeuge und Dokumente; Befunde des Reviews eingearbeitet |
+| 2026-12-23 | `Accepted` durch den Operator | Text in die Spezifikation übernommen |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

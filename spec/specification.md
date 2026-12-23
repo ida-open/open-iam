@@ -3728,13 +3728,14 @@ SPEC-401 Nr. 4 a) (5) eine Folgeinstanz anlegt. `REVOKED_IN_DOUBT` mit `candidat
 `UNDETERMINED_ATTRIBUTE` mit `candidate = O` nennt die Wahl von O, wenn N ein unbestimmtes Attribut liest und O es aus
 der Ereignisversion trägt (SPEC-401 Nr. 4 a) (7)), an jedem Commit, der so wählt, auch an einem `EVALUATE_RULE`.
 Betrifft der Befehl dabei eine hinzugekommene Identität, steht stattdessen `ADDED_IDENTITY`; allen weiteren Gründen
-außer `REVOKED_IN_DOUBT` geht er vor.
+außer `REVOKED_IN_DOUBT` geht er vor. Beim Weiterlaufen nach SPEC-401 Nr. 4 k) steht er nicht.
 `REJECTED_FALLBACK` mit `candidate = O` nennt das Weiterlaufen nach SPEC-401 Nr. 4 k), auch an einem `EVALUATE_RULE` und
 bei gleichen Kandidaten; es geht `ADDED_IDENTITY`, `OWN_ADVANTAGE_FALLBACK`, `RETURN_LIMIT` und `BRANCH_CHANGE` vor.
-`rejectedCode` steht allein dabei und nennt den Fehlercode von N, bei schon gewähltem O den von O; er fehlt bei Nr. 4 k)
-(5). `omitted` steht mit `true`, wenn der Befehl ausgelassen wurde, auch bei `RETURN_LIMIT` nach Nr. 4 k) (7), und fehlt
-sonst. Ein Ereignis `REJECTED` von N entsteht beim Weiterlaufen nicht.
-Die Nutzlast nennt keine Attributwerte, Urheberlisten oder gelesenen Bedingungen. Die kanonischen Bytes und
+`rejectedCode` steht allein dabei und nennt den Fehlercode von N, bei einem unbestimmten Attribut
+`EVALUATION_BASIS_DORMANT`, bei schon gewähltem O den von O; er fehlt bei Nr. 4 k) (5). `omitted` steht mit `true`, wenn
+der Befehl ausgelassen wurde, auch bei `RETURN_LIMIT` nach Nr. 4 k) (7), und fehlt sonst. Ein Ereignis `REJECTED` von N
+entsteht beim Weiterlaufen nicht. Die Nutzlast nennt keine Attributwerte, Urheberlisten oder gelesenen Bedingungen. Die
+kanonischen Bytes und
 Hashes bestehender Ereignisse bleiben gleich. Die Kette nimmt `processSelection` nur bei vorhandenem Feld auf.
 
 **Sicherheitsrichtlinie.** `SECURITY_POLICY_RELAXED`: Die wirksame TLS-Einstellung weicht von der Voreinstellung ab,
@@ -5524,11 +5525,12 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        aus welchem Beleg: die des Beitrags, des Eintrags, der Fremdversion oder der Aktivierung, beim Unterschied der
        Quellmengen die Urhebermenge des Attributs; SPEC-402 Nr. 9 bleibt unberührt. Trägt O es aus der Ereignisversion
        und ist der nächste Befehl von O `END_ASSIGNMENT` oder `DELETE_RELATION`, wirkt O nach d) bis f) mit den
-       Urhebern von O; den Grund im Audit nennt SPEC-123. Beides ist kein gescheiterter Versuch. Sonst scheitert der
-       Versuch nach SPEC-340 Nr. 3 d). Der nächste Befehl zählt in diesem Punkt überall auch hinter Warteschritten, wie
-       beim Entzug im Zweifel, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`: Der Commit setzt den Weg von O
-       fest, der Warteschritt läuft regulär, und der Befehl danach wählt neu. Als hinzugekommen zählen auch die
-       Identitäten aus den `causes` jeder so festgestellten Änderung. Für einen `EVALUATE_RULE` unter
+       Urhebern von O; den Grund im Audit nennt SPEC-123. Beides ist kein gescheiterter Versuch. Sonst gilt k), wenn
+       dessen Voraussetzungen vorliegen; andernfalls scheitert der Versuch nach SPEC-340 Nr. 3 d). Der nächste Befehl
+       zählt in diesem Punkt überall auch hinter Warteschritten, wie beim Entzug im Zweifel, nicht aber hinter
+       `INVOKE_ACTIVITY` oder `EMIT_EVENT`: Der Commit setzt den Weg von O fest, der Warteschritt läuft regulär, und der
+       Befehl danach wählt neu. Als hinzugekommen zählen auch die Identitäten aus den `causes` jeder so festgestellten
+       Änderung. Für einen `EVALUATE_RULE` unter
        `ObjectChanged.v2`, der das Attribut liest, gelten (4), (5) und dieser Punkt ebenso: Führt O von dort als
        nächsten Befehl zu einem Entzug, auch im Zweifel, hält der Schritt das
        Regelresultat dieses Wegs mit dessen Urhebern fest. Trägt O das Attribut aus der Ereignisversion, nennt es die
@@ -5698,7 +5700,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      ergibt den Entzug, er beendete das Verbot gegen V, und V steht in der Urhebermenge von `k` im neuesten Stand:
      `FAILED`, keine Wirkung.
 
-     Fünfzehn weitere Fälle betreffen k); U ist die Person, deren Rolle der Prozess am Ende beendet, und „weiter“ heißt:
+     Neunzehn weitere Fälle betreffen k); U ist die Person, deren Rolle der Prozess am Ende beendet, und „weiter“ heißt:
      Der Schritt ist erledigt, kein Versuch ist gezählt, und die Rolle endet genau einmal.
      Erstens übernimmt `UPDATE_OBJECT` eine Angabe, und U ändert sie auf einen vergebenen Wert, je für ein gewöhnliches,
      ein stabiles und ein rückführbares Attribut: weiter, das Feld bleibt, das Audit nennt `REJECTED_FALLBACK` mit
@@ -5731,6 +5733,22 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      der Entzug allein beim Wert von O ein, endet die Rolle; eine Zuweisung an eine weitere Person nach dem Feld
      entsteht davor nicht aus dem alten Wert, auch nicht, wenn ein für das Feld über eine Beziehung gelesenes Objekt
      gelöscht ist; hat jemand das Feld nach dem Auslassen von Hand geändert, gilt die Wahl nach c).
+     Sechzehntens liest der Weg ein berechnetes Attribut `k`, und U ändert nach dem Auslöser eine Angabe, die `k` liest,
+     sodass `k` unbestimmt wird; O ergibt erst eine Zuweisung an U, dann den Entzug: weiter, keine neue Rolle, je am
+     Befehl und an einem `EVALUATE_RULE`; das Audit nennt `REJECTED_FALLBACK` mit `EVALUATION_BASIS_DORMANT`. Dasselbe
+     gilt, wenn der einzige Entzug hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` steht und wenn zugleich eine gelesene
+     Beziehung ruht, ebenso, wenn `k` durch ein anderes Objekt unbestimmt wird und U eine eingehende pseudonymisierte
+     Angabe erneut mit demselben Wert setzt; ohne Entzug auf dem Weg von O ist es ein gescheiterter Versuch.
+     Siebzehntens wird `k` unbestimmt, ohne dass jemand eine eingehende Angabe des auslösenden Objekts geändert hat:
+     allein durch eine ruhende Beziehung, durch ein anderes Objekt, durch eine Aktivierung oder schon vor dem Auslöser.
+     Jeder Fall ist ein gescheiterter Versuch, wenn der nächste Befehl kein Entzug ist, ebenso eine Instanz ohne
+     `originalState` und ein zweites unbestimmtes Attribut ohne Beleg. Achtzehntens liest eine Regel eine ruhende
+     Beziehung und eine Angabe unmittelbar: Entscheiden beide Sichten erst durch Us Änderung der Angabe verschieden,
+     weiter; ruht die Beziehung erst seit dem Auslöser und hat niemand die Angabe geändert, gescheiterter Versuch;
+     ebenso, wenn die Regel statt der Angabe ein berechnetes Attribut liest, das allein durch ein anderes Objekt oder
+     eine Aktivierung einen anderen bestimmten Wert erhielt. Neunzehntens ist `REPLACE_RELATION` der nächste und letzte
+     Entzug: Er wirkt zum ursprünglichen Ziel; nützte er V, die `k` unbestimmt gemacht oder dessen Regel aktiviert hat,
+     wirkt nichts, die Abweisung ist auditiert, und ein Versuch zählt mit `EVALUATION_BASIS_DORMANT`.
    - i) **Geprüfte Herkunft der frischen Standwahl:** Die frische Standwahl verwendet den Kandidatenvertrag nach
      SPEC-457 Nr. 5. Für das von der ausgelieferten Engine tatsächlich unterstützte direkte Ausdrucksprofil
      gilt deren interne Wertbindung nach SPEC-457 Nr. 5 e). Bei anderen gültigen Kandidatenbindungen gilt die
@@ -5814,6 +5832,17 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        - N ist nach c) gewählt und seine Vorbereitung weist mit `CommandRejected` ab, oder die Auswertung von N
          scheitert mit `EVALUATION_ERROR` oder `EVALUATION_BUDGET_EXCEEDED`, die von O nicht. Dann verwendet der Schritt
          O nach (2). `OWN_ADVANTAGE_REJECTED` folgt zuerst d).
+       - N liest ein unbestimmtes Attribut, nach a) (4) ist nicht zu warten, und a) (7) ergibt keinen Entzug. O trägt jedes
+         unbestimmte Attribut, das N liest, bestimmt aus der Ereignisversion, und für jedes ist nach a) (5) eine fremde
+         Änderung an einem eingehenden Attribut des auslösenden Objekts festgestellt; das Eingehen zählt in jeder Stufe. Eine
+         Änderung an einem anderen Objekt, an einer Relation oder an einem Ruheeintrag und eine Aktivierung genügen dafür
+         nicht, schließen den Fall neben einer solchen Änderung aber nicht aus. Dann verwendet der Schritt O nach (2). Der
+         Fall gilt nicht für eine Instanz ohne `originalState` (a) (6)).
+       - N liest kein unbestimmtes Attribut, seine Auswertung endet nach SPEC-340 Nr. 3 d) (4) mit
+         `EVALUATION_BASIS_DORMANT`, die von O nicht, und O und N tragen an mindestens einer gelesenen Position des
+         auslösenden Objekts verschiedene typisierte Werte. Ein berechnetes Attribut zählt dafür nur, wenn nach a) (5) eine
+         fremde Änderung an einem eingehenden Attribut des auslösenden Objekts festgestellt ist; ohne `originalState` zählt
+         es nicht. Dann verwendet der Schritt O nach (2).
        - O ist nach c) oder d) gewählt und weicht nach c) von N ab, und die Vorbereitung von O weist mit
          `CommandRejected` ab. Dann wird der Befehl nach (2) ausgelassen, wenn er auslassbar ist.
        - Die Vorbereitung weist O bei gleichen Kandidaten mit `OWN_ADVANTAGE_REJECTED` ab. Dann gilt dasselbe.
@@ -5830,20 +5859,24 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        mit `omitted` und den Urhebern von N in `adoptedCauses`.
      - (3) **Urheber:** In der Vorbereitung und an der Wirkung von O gelten die von O und die von N. Scheiterte die
        Auswertung von N, sind die von N die des Ereignisses und jeder Fremdänderung nach der Ereignisversion an einer
-       Position, die der Schritt oder der Weg zu ihm nennt.
-     - (4) **Regelschritt:** Unter `ObjectChanged.v2` gilt dieser Buchstabe auch für einen `EVALUATE_RULE`, dessen
-       Auswertung auf N so scheitert oder auf N eine Position nach (5) liest. Er hält das Regelresultat von O mit der
-       `decisionId` seiner Auswertung und den Urhebern nach (3) fest. Der folgende `APPLY_COMMAND` wählt neu.
+       Position, die der Schritt oder der Weg zu ihm nennt. Bei einem unbestimmten Attribut kommen die in a) (7)
+       genannten `causes` hinzu: die aller Beiträge des Vermerks und jeder als fremd festgestellten Änderung und
+       Aktivierung.
+     - (4) **Regelschritt:** Unter `ObjectChanged.v2` gilt dieser Buchstabe auch für einen `EVALUATE_RULE`, für den auf
+       N einer der Fälle nach (1) zu einer gescheiterten Auswertung oder einem unbestimmten Attribut vorliegt oder der
+       auf N eine Position nach (5) liest. Er hält das Regelresultat von O mit der `decisionId` seiner Auswertung und
+       den Urhebern nach (3) fest. Der folgende `APPLY_COMMAND` wählt neu.
      - (5) **Ausgelassene Position:** Liest N für den Befehl oder den Weg zu ihm unmittelbar am auslösenden Objekt eine
        Position, deren letzter Eintrag in `originalState` `omitted` trägt, und nennt seither keine Fremdversion sie,
        wirkt N nicht. Wählt nicht schon c) O, verwendet der Schritt O nach (2). Das gilt auch, wenn kein Entzug mehr
        aussteht; die dort auszulassenden Befehle werden auch dann ausgelassen. Liest O dabei eine offene Position, gilt
        a) (5) ohne dessen ersten Punkt.
      - (6) **Zählung:** Weiterlaufen ist kein gescheiterter Versuch. Scheitert auch O und ist der Befehl nicht
-       auslassbar, gilt der Fehler von N nach Nr. 3 e), ohne einen solchen der von O; scheitert O mit einem Fehler, der
-       keinen Versuch zählt, gilt dieser. Eine Abweisung von O mit `OWN_ADVANTAGE_REJECTED` erfasst zusätzlich ihr
-       Ereignis, beim Auslassen im Commit des Schritts, und beendet die Instanz nicht, wenn der Befehl ausgelassen wird
-       oder N mit einem anderen Fehler scheiterte. Meldet erst `apply` den Fehler, gilt Nr. 3 e).
+       auslassbar, gilt der Fehler von N nach Nr. 3 e), bei einem unbestimmten Attribut `EVALUATION_BASIS_DORMANT`, ohne
+       einen solchen der von O; scheitert O mit einem Fehler, der keinen Versuch zählt, gilt dieser. Eine Abweisung von
+       O mit `OWN_ADVANTAGE_REJECTED` erfasst zusätzlich ihr Ereignis, beim Auslassen im Commit des Schritts, und
+       beendet die Instanz nicht, wenn der Befehl ausgelassen wird oder N mit einem anderen Fehler scheiterte. Meldet
+       erst `apply` den Fehler, gilt Nr. 3 e).
      - (7) **Wegwechsel und Folgeinstanz:** Führt O auf einen anderen Weg, entfällt die Vorbereitung, es gilt e), und
        der Rückwechsel trägt `afterRejection`. Wirkt O an einem späteren Schritt allein wegen dieser Sperre, gelten (2)
        und (3). Eine Folgeinstanz entsteht allein nach f), auch wenn der Befehl von O ausgelassen wird.
@@ -11583,7 +11616,8 @@ Build-Werkzeug über einen Wrapper, Compiler, Plugins, Prüfbibliotheken), pinnt
 Version und Prüfsumme. Die Prüfungen der Umgebung und der Versionen (`make environment-check`,
 `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify`) laufen vor jedem inhaltlichen Gate,
 auch bei parallelem Lauf; ist eine rot, startet kein inhaltliches Gate. `make build-tools-verify` holt nichts aus dem
-Netz. Es verlangt für
+Netz.
+Bei unverändertem Merkmal übernimmt es sein letztes grünes Ergebnis (Anm. 6 Satz 11). Es verlangt für
 jeden Eintrag von `tools/repo/tool-pins.txt`, dass das Werkzeug abgelegt ist und genau die gepinnte Version meldet
 (Vergleich der ganzen Zeichenkette), und dass der Wrapper die Gradle-Version startet, die seine Konfiguration nennt, bei
 passender Prüfsumme des Wrapper-JAR. Das Soll liest es aus diesen Pin-Stellen. Ein fehlendes Werkzeug, eine abweichende
@@ -11602,32 +11636,30 @@ zählt nicht. Findet das Modul unter den übrigen Plänen keine Zusage, ist das 
 nicht. Geprüft ist, dass ein Bericht vorliegt, nicht sein Inhalt.
 
 Anm. 6: Stempel je Prüfeinheit.
-1. **Einheit:** je Gradle-Projekt mit Testquellen und je JDK, auf der es getestet wird, der Test-Task ohne
-   Testumgebung (`test`, `testJdk<n>`), Kennung `test-<Name des Gradle-Projekts>-jdk<n>`; dazu je Gate ein
-   Fixture-Satz, dessen Lauf allein seinen Prüfer und seine Fixtures liest, Kennung `fixtures-<Gate>`;
-   `make stempel-probe` hat zwei, je Skript einen mit dessen Namen. Fixture-Sätze
-   sind `fixtures-architecture-check`, die Beispiele von `make architecture-fixtures` (SPEC-082), und
-   `fixtures-solid-check`, die Beispiele von `make solid-fixtures` (SPEC-077, SPEC-080), und
-   `fixtures-coverage-check`, die Beispiele von `make coverage-fixtures` (SPEC-537 Anm. 8 Nr. 9), und
-   `fixtures-umzugsbilanz`, die Beispiele von `make umzugsbilanz-fixtures` (SPEC-544 Anm. 11 Nr. 8), und
-   `fixtures-spec-abdeckung-selbsttest`, die Beispiele und Mutationen von `make spec-abdeckung-selbsttest`
-   (SPEC-545 Anm. 12 Nr. 5), und
-   `fixtures-e2e-report-selbsttest`, die Beispiele und Mutationen von `make e2e-report-selbsttest`, und
-   `fixtures-stempel-probe`, die gestellten Läufe der Stempel durch `tools/repo/stempel-probe.sh`, und
+1. **Einheit:** je Gradle-Projekt mit Testquellen und je JDK, auf der es getestet wird, der Test-Task ohne Testumgebung
+   (`test`, `testJdk<n>`), Kennung `test-<Name des Gradle-Projekts>-jdk<n>`; dazu je Gate ein Fixture-Satz, dessen Lauf
+   allein seinen Prüfer und seine Fixtures liest, Kennung `fixtures-<Gate>`; `make stempel-probe` hat drei, je Skript
+   einen mit dessen Namen. Fixture-Sätze sind `fixtures-architecture-check`, die Beispiele von
+   `make architecture-fixtures` (SPEC-082), und `fixtures-solid-check`, die Beispiele von `make solid-fixtures`
+   (SPEC-077, SPEC-080), und `fixtures-coverage-check`, die Beispiele von `make coverage-fixtures` (SPEC-537 Anm. 8 Nr.
+   9), und `fixtures-umzugsbilanz`, die Beispiele von `make umzugsbilanz-fixtures` (SPEC-544 Anm. 11 Nr. 8), und
+   `fixtures-spec-abdeckung-selbsttest`, die Beispiele und Mutationen von `make spec-abdeckung-selbsttest` (SPEC-545
+   Anm. 12 Nr. 5), und `fixtures-e2e-report-selbsttest`, die Beispiele und Mutationen von `make e2e-report-selbsttest`,
+   und `fixtures-stempel-probe`, die gestellten Läufe der Stempel durch `tools/repo/stempel-probe.sh`, und
    `fixtures-integration-probe`, die gestellten Läufe der Integrationsstufe durch `tools/repo/integration-probe.sh`
-   (SPEC-542 Anm. 10 Nr. 10). Ein weiterer wird Einheit mit seiner Nennung in diesem Satz. Dazu kommen die
-   Integrations- und Generator-Einheiten nach SPEC-542
-   Anm. 10 Nr. 2 und Nr. 8 b) mit ihren Eingängen, ihrem Lauf und ihrer Stichprobe nach Anm. 10 Nr. 3 und Nr. 4.
-   Weitere Einheiten gibt es nicht. Nie gestempelt sind die Prüfungen von Umgebung und Versionen, `make docs-check`,
-   `make compose-pin-check`, `make architecture-check`, der Abgleich der erwarteten E2E-Läufe (Satz 3), die Kernprobe
-   (Satz 10), das Übersetzen aller Artefakte samt Quellsätzen `durchstich`
-   und `integration`, jeder Test mit Testumgebung über Docker Compose, Netz oder laufenden Dienst
-   außerhalb einer Integrations- oder Generator-Einheit, jeder Contract-Test mit Testumgebung außerhalb einer
-   Integrationseinheit und jeder E2E-Lauf. Ein Test mit Testumgebung liegt in einem eigenen Task, nie in einem
-   Test-Task nach Satz 1. Die Fälle des
-   Testkits gegen Testdoubles im Speicher (SPEC-299 Nr. 2) laufen in den Test-Tasks von `blf-testing` und
-   `open-iam-testing` und gehören zu deren Einheit; `make contract-test` fährt keinen eigenen Lauf, es liest den Bericht
-   dieser Einheit (Satz 2). Das Release-Gate fährt seine Contract-Tests selbst (Satz 7).
+   (SPEC-542 Anm. 10 Nr. 10), und `fixtures-lokaler-stempel-probe`, die gestellten Läufe der lokalen Stempel (Satz 11)
+   durch `tools/repo/lokaler-stempel-probe.sh`. Ein weiterer wird Einheit mit seiner Nennung in diesem Satz. Dazu kommen
+   die Integrations- und Generator-Einheiten nach SPEC-542 Anm. 10 Nr. 2 und Nr. 8 b) mit ihren Eingängen, ihrem Lauf
+   und ihrer Stichprobe nach Anm. 10 Nr. 3 und Nr. 4. Weitere Einheiten gibt es nicht. Nie so gestempelt sind die
+   Prüfungen von Umgebung und Versionen und die Dokuprüfung (für zwei davon gilt Satz 11), `make compose-pin-check`,
+   `make architecture-check`, der Abgleich der erwarteten E2E-Läufe (Satz 3), die Kernprobe (Satz 10), das Übersetzen
+   aller Artefakte samt Quellsätzen `durchstich` und `integration`, jeder Test mit Testumgebung über Docker Compose,
+   Netz oder laufenden Dienst außerhalb einer Integrations- oder Generator-Einheit, jeder Contract-Test mit Testumgebung
+   außerhalb einer Integrationseinheit und jeder E2E-Lauf. Ein Test mit Testumgebung liegt in einem eigenen Task, nie in
+   einem Test-Task nach Satz 1. Die Fälle des Testkits gegen Testdoubles im Speicher (SPEC-299 Nr. 2) laufen in den
+   Test-Tasks von `blf-testing` und `open-iam-testing` und gehören zu deren Einheit; `make contract-test` fährt keinen
+   eigenen Lauf, es liest den Bericht dieser Einheit (Satz 2). Das Release-Gate fährt seine Contract-Tests selbst (Satz
+   7).
 2. **Stempel:** je Einheit die Datei `stempel/<Kennung>`. Sie nennt Formatversion, Kennung, Eingangs-Hash (Satz 4), das
    Ergebnis `PASS` und bei einer gemessenen Einheit die Prüfsumme ihrer Messdatei, nie Rechner oder Zeit. Sie schreibt
    allein der Lauf der Einheit nach beobachtetem `PASS` — `make test` für einen Test-Task, das Target des Gates für
@@ -11698,6 +11730,9 @@ Anm. 6: Stempel je Prüfeinheit.
    `fixtures-integration-probe`: das Laufskript `tools/repo/integration-probe.sh`, die Prüfer
    `tools/repo/integration-test.sh`, `tools/repo/stempel.sh` und `build-logic/`, die Eingänge eines Fixture-Satzes mit
    Gradle, und was der gestellte Build liest: `gradle/libs.versions.toml` und `gradle/verification-metadata.xml`.
+   Bei `fixtures-lokaler-stempel-probe`: das Laufskript `tools/repo/lokaler-stempel-probe.sh`, die Prüfer
+   `tools/repo/lokaler-stempel.sh`, `tools/repo/d-check-gestempelt.sh` und `tools/repo/build-tools-verify.sh`, für die
+   Bindung des Targets `Makefile`, jede `*.mk` der Wurzel und `harness/mk/*.mk`, und `tools/repo/stempel.sh`.
 4. **Hash-Funktion:** Dateimenge sind die Dateien aus `git ls-files -co --exclude-standard` unter den Eingängen;
    Inhalt und Ausführbar-Bit kommen aus dem Arbeitsbaum. Serialisiert werden `1`, Kennung, Betriebssystem und
    Architektur (`uname -s`, `uname -m`), dann je Wert eines Fixture-Satzes in der Folge seiner Eingangsliste Name, Art
@@ -11794,7 +11829,7 @@ Anm. 6: Stempel je Prüfeinheit.
    jede Umgebungsvariable, die Satz 5 nicht nennt. Einen Test-Task anderer Form als `test` oder `testJdk<n>` erkennt der
    Lauf nicht als Einheit; er fährt immer. Ein frischer Klon deckt keinen dieser Fälle auf, er übernimmt dieselben
    Stempel.
-10. **Kernprobe:** `make stempel-probe` fährt vor seinen beiden Sätzen in jedem Lauf `tools/repo/stempel-kernprobe.sh`;
+10. **Kernprobe:** `make stempel-probe` fährt vor seinen Sätzen in jedem Lauf `tools/repo/stempel-kernprobe.sh`;
     sie ist kein Fixture-Satz und wird nie übernommen. Sie legt eine Kopie von `tools/repo/stempel.sh` in einen
     gestellten Baum, in dem ein Stellvertreter von `tools/repo/stempel-probe.sh` eine Marke setzt und mit einem
     gestellten Ausgang endet, und ruft dort den Satz `fixtures-stempel-probe`. Je Fall prüft sie an der Marke, ob er
@@ -11818,6 +11853,26 @@ Anm. 6: Stempel je Prüfeinheit.
     - `bash tools/repo/e2e-report-selbsttest.sh liste && bash tools/repo/stempel.sh satz fixtures-e2e-report-selbsttest`
 
     `make docs-check` hält beide Zeilen gegen `repo.mk` (Anm. 3).
+11. **Lokaler Stempel:** `make build-tools-verify` und `make docs-check-host` übernehmen ihr letztes grünes Ergebnis,
+    solange ihr Merkmal gleich ist; weitere Prüfungen mit lokalem Stempel gibt es nicht. Der Stempel liegt unter
+    `.harness/state/`, wird nie versioniert und gilt allein für diesen Arbeitsbaum. Er ist keine Einheit nach Satz 1:
+    Die Sätze 2 bis 10 gelten für ihn nicht. Ein übernommenes Ergebnis ist `PASS` nach SPEC-121 Nr. 2 mit Herkunft,
+    kein `SKIPPED`: Beleg ist der beobachtete Lauf mit gleichem Merkmal. **Merkmal der Build-Werkzeuge:** Modus und
+    Inhalt von `tools/repo/build-tools-verify.sh`, dem Skript des Stempels, `tools/repo/tool-pins.txt`,
+    `tools/repo/gradle.sh`, `gradlew`, jeder Datei unter `gradle/wrapper/`, `gradle/jvm-targets.properties`,
+    `gradle.properties` der Wurzel und jeder Datei unter `.mvn/`, falls es sie gibt; je Verzeichnis eines Werkzeugs
+    aus `tools/repo/tool-pins.txt` und für die Gradle-Distribution der aufgelöste Pfad und je Datei darin Name, Art,
+    Rechte, Größe, Änderungszeit und Zeit der Statusänderung; dazu, ob `.cache-gradle` ein Verweis ist, und die Namen
+    von Init-Skripten und `gradle.properties` darin, die `tools/repo/gradle.sh` abweist. Liest die Prüfung eine
+    weitere Datei, kommt sie mit derselben Änderung in diese Liste. **Merkmal der Dokumente:** Pfad, Modus und Inhalt
+    jeder versionierten und jeder neuen, nicht ignorierten Datei des Arbeitsbaums, bei Dateien unter `stempel/` allein
+    Pfad und Modus, und die Prüfsumme des Programms d-check. **Ablauf:** Bei gleichem Merkmal endet die Prüfung mit
+    Exit 0 und nennt die Übernahme. Sonst entfernt sie den Stempel und fährt. Sie schreibt ihn allein nach Exit 0 und
+    nur, wenn das Merkmal nach dem Lauf dem davor gleicht. Lässt sich das Merkmal nicht bilden oder ist der Stempel
+    nicht lesbar, fährt sie; ihr Exit gilt unverändert. `make docs-check` übernimmt nie. **Grenze:** Unbemerkt bleiben
+    ein Werkzeug mit anderem Inhalt bei gleichem Namen, gleicher Größe und gleichen Zeiten, eine Änderung außerhalb
+    der Werkzeugverzeichnisse, etwa an einer Systembibliothek, und eine von git ignorierte Datei, die ein Dokument
+    verlinkt oder d-check liest.
 
 Anm. 7: Der Signaturstand der Ports ist die Datei `tools/repo/ports/signaturstand.txt`: der Text, der den öffentlichen
 Signaturumfang der Port-Module zu einem Stand des Quelltexts festhält. Das Gate prüft, dass die Datei dem Quelltext
@@ -24667,7 +24722,8 @@ Zugriffe aus Anfragen entfernt der Austritt vor diesen Einträgen, sodass für s
      Wirkung und wird wie jeder Schrittfehler nach der Retry-Policy der Definition wiederholt (SPEC-005); ist sie
      erschöpft, geht die Instanz nach `FAILED` (SPEC-124), und ein `DECIDE` verzweigt nie. Liest der gesperrte
      Stand ein unbestimmtes Attribut, gilt zuerst SPEC-401 Nr. 4 a) (7): Ein Entzug nach dem Stand des Ereignisses oder
-     im Zweifel ist kein Schrittfehler. Die Grenzen nach SPEC-043
+     im Zweifel ist kein Schrittfehler, ebenso wenig das Weiterlaufen nach SPEC-401 Nr. 4 k), auch wenn eine
+     Entscheidung ohne unbestimmtes Attribut nach (4) endet. Die Grenzen nach SPEC-043
      gelten je Durchlauf. Die generische Auswertung erfährt die ruhenden Relationen über den Vertrag
      `RestrictedRelationSource` (SPEC-341 Nr. 1 f)); den Lebenszyklus kennt sie nicht.
    - e) Aus `account_of`, der vom System geführten Beziehung zu den Zielkonten
@@ -24720,8 +24776,8 @@ Zugriffe aus Anfragen entfernt der Austritt vor diesen Einträgen, sodass für s
    wertet ihn aus. Wer ihn liest, erteilt nichts und verweigert:
    - a) **Regelkatalog:** Ein Ausdruck, dessen Ausdrucksbaum ein unbestimmtes Attribut nennt, ist unbestimmt, ohne
      Kurzschluss: Ein davon abhängiges berechnetes Attribut ist unbestimmt, und eine Entscheidung (`DECIDE`) weist die
-     Auswertung mit `EVALUATION_BASIS_DORMANT` ab; Folgeaktionen und Zuweisungen entstehen daraus nicht. Ob
-     ein Prozessschritt trotzdem entzieht, bestimmt SPEC-401 Nr. 4 a) (7). Eine
+     Auswertung mit `EVALUATION_BASIS_DORMANT` ab; Folgeaktionen und Zuweisungen entstehen daraus nicht. Ob ein
+     Prozessschritt trotzdem entzieht oder weiterläuft, bestimmt SPEC-401 Nr. 4 a) (7) und k). Eine
      Validierung nennt kein berechnetes Attribut (SPEC-461 Nr. 3 f)).
    - b) **Berechtigungsmodell:** Eine Erlaubnisbedingung, die es nennt, trifft nicht zu, eine Verbotsbedingung trifft
      zu, gleich ob verneint oder nicht.
@@ -35668,3 +35724,5 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Stempel: Ein passender Stempel wird immer übernommen, `make test` fährt von sich aus keine Einheit mit passendem Stempel mehr; `STICHPROBE` bleibt als Wahl von Hand, die Auswahl der Integrationsstufe steht jetzt dort (SPEC-513 Anm. 6 Nr. 6, 9 und 10, SPEC-542 Anm. 10 Nr. 4) |
 | 2026-12-23 | Klargestellt: Am Ende eines Agentenlaufs genügt es auch, wenn allein seit dem gestempelten HEAD nur solche Markdown-Dateien geändert sind; für den Push bleibt es beim geprüften Inhalt (SPEC-054) |
 | 2026-12-23 | Klargestellt: Ein reiner Doku-Stand braucht vor der Übernahme allein `make docs-check-host`; am Ende eines Agentenlaufs zählt auch der Stand von `main` auf dem Remote als Basis, und beim Push entfällt der gestempelte HEAD; im strengen Modus des Stop-Hooks verlangt jeder nicht gedeckte Inhalt weiter `make gates` (SPEC-054) |
+| 2026-12-23 | Lokaler Stempel für `make build-tools-verify` und `make docs-check-host`: Bei unverändertem Merkmal übernehmen sie ihr letztes grünes Ergebnis; Fixture-Satz `fixtures-lokaler-stempel-probe` neu (SPEC-513 Anm. 6 Nr. 1, 3, 10 und 11, SPEC-487 Anm. 4) |
+| 2026-12-23 | Weiterlaufen auch bei `EVALUATION_BASIS_DORMANT`: Macht eine Änderung am auslösenden Objekt ein berechnetes Attribut unbestimmt oder lässt sie eine Entscheidung mit und ohne ruhende Beziehungen verschieden ausfallen, läuft die Instanz mit der Ereignisgrundlage weiter, wenn noch ein Entzug aussteht; hängt die Ursache an einem berechneten Attribut, allein mit Beleg der Änderung, sonst bleibt der gescheiterte Versuch. Das Audit nennt `REJECTED_FALLBACK` mit diesem Code (SPEC-401 Nr. 4 a) (7), h) und k), SPEC-123, SPEC-340 Nr. 3 d) und Nr. 7 a)) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)) |
