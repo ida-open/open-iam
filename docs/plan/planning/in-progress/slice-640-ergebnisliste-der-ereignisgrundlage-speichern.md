@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Nr. 11
 (Spalten `original_state`, `block_waits`, `start_revision`, `own_writes`) · `SPEC-256` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig `slice-640`
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -119,7 +119,8 @@ Aussagen-Berührung steht hier gar nicht.
 `referenzschema` mit
 [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
 `referenzschema`, `berechnungsstand-vorher`, `urheberstaende-vorher` und `prozessaktivierung-vorher` auch mit
-[slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md). Wer als Zweiter nach
+[slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), das in `done/`
+liegt. Wer als Zweiter nach
 `main` geht, erzeugt neu, statt den Konflikt von Hand zu lösen. Mit
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) gibt es keine gemeinsame
 Kotlin-Datei, mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) allein die

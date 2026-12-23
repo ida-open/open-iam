@@ -7,10 +7,13 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
+import java.security.MessageDigest
+import java.util.Base64
 import java.util.UUID
 
 /** Herkunft der aus dem Prüfaufbau geschriebenen Fachwerte. */
@@ -49,6 +52,7 @@ internal const val RELATION_SINGLE = "contract_relation_single"
 
 internal const val KEY_ONE = "contract-key-1"
 internal const val KEY_TWO = "contract-key-2"
+internal const val KEY_THREE = "contract-key-3"
 
 /** Eine Kennung, deren höchstes Bit gesetzt ist: nach der vorzeichenlosen Bytefolge hinter jeder `contractId`. */
 internal fun highId(number: Long): UUID = UUID(Long.MIN_VALUE, number)
@@ -70,8 +74,20 @@ internal fun contractObjectWith(
     },
 )
 
-/** Die Gleichheitsform des Klartexts [text] unter [keyId]; die Form enthält die `keyId` (SPEC-237 Nr. 3). */
-internal fun contractForm(keyId: String, text: String) = EqualityForm(keyId, "$keyId.$text")
+/** Die Gleichheitsform des Klartexts [text] unter [keyId] in der Speicherform `D1` (SPEC-237 Nr. 3). */
+internal fun contractForm(keyId: String, text: String): EqualityForm {
+    val digest = MessageDigest.getInstance("SHA-256").digest(text.encodeToByteArray())
+    return EqualityForm(keyId, "D1.$keyId." + Base64.getUrlEncoder().withoutPadding().encodeToString(digest))
+}
+
+/**
+ * Der Datensatz mit der Form des Werts je Attribut aus [forms]: Die erste genannte ist die des aktiven Schlüssels
+ * (SPEC-235 Nr. 7). Ein Attribut mit leerer Liste trägt keinen Wert.
+ */
+internal fun ObjectInstance.carrying(forms: Map<String, List<EqualityForm>>): ObjectInstance = copy(
+    properties = properties - forms.keys +
+        forms.filterValues { it.isNotEmpty() }.mapValues { (_, given) -> PseudonymizedValue(given.first().form) },
+)
 
 internal fun formsOf(vararg forms: EqualityForm): Map<String, List<EqualityForm>> =
     mapOf(FORM_ATTRIBUTE to forms.toList())

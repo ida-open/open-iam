@@ -345,6 +345,18 @@ tables:
     indices:
       - { columns: [tenant_id, form], name: ix_fe1ecba972e3899c }
     primary_key: [tenant_id, id, key_id]
+  pfv_9e1d1bcd2c9141d1:
+    columns:
+      form: { max_length: 128, required: true, type: text }
+      id: { required: true, type: uuid }
+      key_id: { max_length: 64, required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      value_form: { max_length: 128, required: true, type: text }
+    constraints:
+      - { columns: [tenant_id, id], name: fk_pfv_9e1d1bcd2c9141d1_id, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_contract_object }, type: foreign_key }
+    indices:
+      - { columns: [tenant_id, key_id], name: ix_a5b1e2118765c057 }
+    primary_key: [tenant_id, id, value_form, key_id]
   rel_contract_link:
     columns:
       relation_id: { required: true, type: uuid }

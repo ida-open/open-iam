@@ -14,6 +14,9 @@ internal object RegisteredTableNames {
 
     fun forms(typeId: String, attributeId: String): String = "pfm_${digest("$typeId.$attributeId")}"
 
+    /** Formtabelle der Werte desselben Attributs; sie führt dieselben Hexziffern wie [forms] (SPEC-256 Nr. 9 e)). */
+    fun valueForms(typeId: String, attributeId: String): String = "pfv_${digest("$typeId.$attributeId")}"
+
     fun index(table: String, column: String, unique: Boolean): String {
         val prefix = if (unique) "ux" else "ix"
         return "${prefix}_${digest("$table.$column")}"

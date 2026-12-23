@@ -407,6 +407,30 @@ tables:
     indices:
       - { columns: [tenant_id, form], name: ix_531919ccea18ed10 }
     primary_key: [tenant_id, id, key_id]
+  pfv_5cf046f4c2662027:
+    columns:
+      form: { max_length: 128, required: true, type: text }
+      id: { required: true, type: uuid }
+      key_id: { max_length: 64, required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      value_form: { max_length: 128, required: true, type: text }
+    constraints:
+      - { columns: [tenant_id, id], name: fk_pfv_5cf046f4c2662027_id, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_contract_object }, type: foreign_key }
+    indices:
+      - { columns: [tenant_id, key_id], name: ix_1531d38b4b890958 }
+    primary_key: [tenant_id, id, value_form, key_id]
+  pfv_8bff1d9e5ffa121c:
+    columns:
+      form: { max_length: 128, required: true, type: text }
+      id: { required: true, type: uuid }
+      key_id: { max_length: 64, required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      value_form: { max_length: 128, required: true, type: text }
+    constraints:
+      - { columns: [tenant_id, id], name: fk_pfv_8bff1d9e5ffa121c_id, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_contract_object }, type: foreign_key }
+    indices:
+      - { columns: [tenant_id, key_id], name: ix_0a4c8106f13b4dd4 }
+    primary_key: [tenant_id, id, value_form, key_id]
   rel_contract_relation:
     columns:
       relation_id: { required: true, type: uuid }
