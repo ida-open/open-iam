@@ -174,6 +174,14 @@ reguläre `D1`-Form am zulässigen Längenrand. Die Schemafälle prüfen die fü
 und Fremdschlüsseln, die Indexart des Quellenformats und die geschlossene Constraint-Liste. Am typisierten
 Schema prüfen sie Spaltenreihenfolge und Typen des Gleichheitsindex sowie die Spalte des erzeugten ENUM-CHECKs.
 
+## Testbindung pseudonymisierter Attribute in Ausdrücken
+
+`blf-rules` prüft die Verwendung pseudonymisierter Attribute in Bedingungen, berechneten Attributen und Befehlsfeldern
+für beide Arten der Pseudonymisierung: die zulässigen Formen, je Operation der Regelsprache mit einem Textargument jede
+Argumentstelle und die Meldung mit dem Ausdruckspfad. Eine Operation ohne Einordnung im Test lässt ihn scheitern.
+`blf-catalog` prüft die Abweisung bei Übergabe und Aktivierung neben einem aktiven Vorgänger samt Audit, `blf-engine`
+das Laden eines gespeicherten unzulässigen Stands (`SPEC-238` Nr. 1, `SPEC-041` d)). · seit slice-614
+
 ## Testbindung der Prozessausführung
 
 `blf-process` prüft für beide Adapterbindungen die regulären Aufrufe eines vollständigen Worker-Durchlaufs.

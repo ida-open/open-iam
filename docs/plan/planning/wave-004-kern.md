@@ -185,9 +185,9 @@ vergessen wird.
 | [slice-570](done/slice-570-abweichungen-von-blf-security-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von `blf-security` angleichen | SPEC-440, SPEC-382, SPEC-314, SPEC-222, SPEC-128 |
 | [slice-571](done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von Persistenz und Archiv angleichen | SPEC-441, SPEC-470, SPEC-446, SPEC-445 |
 | [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | Neuberechnung mit unbekannten Urhebern gegen jede Identität prüfen | SPEC-386, SPEC-402, [ADR-0158](../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 |
-| [slice-614](in-progress/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) | Unzulässige Verwendung pseudonymisierter Attribute in Regeln und Prozessen abweisen | SPEC-238, SPEC-186, SPEC-460 |
+| [slice-614](done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) | Unzulässige Verwendung pseudonymisierter Attribute in Regeln und Prozessen abweisen | SPEC-238, SPEC-186, SPEC-460 |
 | [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | Pseudonymisierte Attribute in Regeln über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-235, SPEC-460 |
-| [slice-630](open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) | Gleichheitsformen je Wert speichern und entfernen | SPEC-235, SPEC-256, SPEC-441 |
+| [slice-630](in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) | Gleichheitsformen je Wert speichern und entfernen | SPEC-235, SPEC-256, SPEC-441 |
 | [slice-631](open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) | Gleichheitsformen je Wert über die Lesesicht lesen | SPEC-388, SPEC-238 |
 | [slice-632](open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) | Bestand in die Formtabelle der Werte übernehmen | SPEC-256 |
 | [slice-633](open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) | Prozessschritt bei Ausfall der Schlüsselverwaltung ohne Versuch wiederholen | SPEC-124, SPEC-382, SPEC-684 |
@@ -204,6 +204,7 @@ vergessen wird.
 | [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
 | [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) | Regel-Szenarien zu fehlenden Werten und Validierungen | SPEC-466 |
 | [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
+| [slice-650](open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) | Pseudonymisierte Werte im Prozessbefehl schreiben | SPEC-401, SPEC-236, SPEC-242 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -558,12 +559,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     `blf-engine` läuft er nicht neben slice-568 oder slice-569.
   - Pseudonymisierte Attribute in Regeln ([ADR-0163](../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md)):
     slice-566 →
-    [slice-614](in-progress/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md);
-    slice-566 → [slice-630](open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) →
+    [slice-614](done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md);
+    slice-566 → [slice-630](in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) →
     [slice-631](open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md);
     [slice-634](open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
     [slice-633](open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) nach
-    slice-566, unabhängig voneinander. slice-614, slice-631 und slice-634 →
+    slice-566, slice-633 außerdem nach slice-650. slice-614, slice-631 und slice-634 →
     [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
     Anschluss von `REJECT` mit Gleichheitsvergleich in slice-302, der den Vergleich aus slice-615 benutzt. slice-615
     und slice-633 → [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-302 und
@@ -571,7 +572,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-630 und hält niemanden auf;
     [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt slice-317,
     slice-302, slice-635 und slice-280. slice-280 startet nach slice-630.
-    slice-317 und slice-316 sind keine Vorgänger; an `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht.
+    slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und slice-635; an `Basiskomposition.kt`
+    gleicht ab, wer als Zweiter nach `main` geht.
   - Ergebnis eigener Schreibungen auf O
     ([ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)):
     [slice-639](open/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
@@ -584,6 +586,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-581 und liegt in `wave-014-nachtraege-am-kern`.
   - Tresorlesung mit Sperre: slice-582 →
     [slice-638](in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-280.
+    slice-317 → [slice-650](open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und der
+    Prozessanschluss von slice-302.
   - Szenarien ohne eigenen Bau:
     [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) ohne offenen Vorgänger;
     [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) nach slice-614;

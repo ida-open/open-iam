@@ -103,7 +103,8 @@ Aussagen-Berührung steht hier gar nicht.
 **Größe:** etwa 7 Kotlin-Dateien. **Gemeinsame Dateien:** `blf-process.yaml`, `ProcessInstances.kt` und das DDL-Paar
 `referenzschema` mit
 [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); das Paar auch
-mit [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md). Wer als Zweiter nach `main` geht,
+mit [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md). Wer als Zweiter nach
+`main` geht,
 erzeugt neu.
 
 **Matrix nach Klassen:**

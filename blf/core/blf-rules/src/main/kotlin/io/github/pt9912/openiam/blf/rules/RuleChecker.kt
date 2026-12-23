@@ -49,6 +49,10 @@ class CheckedPackage(val graph: List<RuleDependency>, val decimalChoices: Set<Ex
  * bzw. `RULE_CYCLE_DETECTED`; die Meldung nennt Paket, Regel und Ausdruckspfad, keinen Wert. Eine Regel `DECIDE` führt
  * ein `when` vom Typ `BOOLEAN` und steht nicht im `dependencyGraph`, weil sie nichts schreibt (SPEC-461 Nr. 4).
  *
+ * Der Wert eines Attributs mit `pseudonymization` ungleich `NONE` steht in jedem Ausdruck allein in `exists`, `isNull`
+ * und in `eq` bzw. `ne` mit demselben Attribut (SPEC-238 Nr. 1, SPEC-186 Nr. 5); über einen Relationspfad ist auch
+ * das ein Verstoß.
+ *
  * Prozessdefinitionen (SPEC-462 Nr. 2 bis 4, SPEC-005 Nr. 2): Der Typ des Auslösers ist registriert und in
  * `schemaRefs`; bei `RelationChanged.v2` ist er der Quelltyp der Relationsart. Steht er nicht fest, führt die
  * Definition kein `EVALUATE_RULE`, und kein Feld liest `resource` (Nr. 2 b)). Für das Rollenereignis nennt die
@@ -59,14 +63,17 @@ class CheckedPackage(val graph: List<RuleDependency>, val decimalChoices: Set<Ex
  * Verstoß ist `PROCESS_DEFINITION_INVALID`.
  */
 object RuleChecker {
+    /** Typ eines Ausdrucks; [protectedAttribute] ist das pseudonymisierte Attribut, dessen Wert er weitergibt. */
     private data class ValueType(
         val type: DataType, val elementType: DataType? = null, val enumeration: EnumExpressionType? = null,
+        val protectedAttribute: AttributeRef? = null,
     )
 
     private val boolean = ValueType(DataType.BOOLEAN)
     private val decimal = ValueType(DataType.DECIMAL)
     private val listElements = CollectionExpressions.scalarTypes
     private const val TYPE_ID = "typeId"
+    private const val PROTECTED_USE = "unzulässige Verwendung eines pseudonymisierten Attributs"
     private const val PROPERTY_PREFIX = "${RulePackageReader.PROPERTIES}."
 
     /** Prüft Typen und Zyklen innerhalb des Pakets und liefert seinen `dependencyGraph`. */
@@ -90,8 +97,8 @@ object RuleChecker {
             when (val effect = rule.effect) {
                 is Effect.Decide -> {
                     rule.condition?.let { condition ->
-                        val type = typeOf(condition, snapshot, snapshots, mutableSetOf(), choices) { exprPath, reason ->
-                            reject(pkg, rule.ruleId, "$path.when$exprPath", reason)
+                        val type = resultType(condition, snapshot, snapshots, mutableSetOf(), choices) { at, reason ->
+                            reject(pkg, rule.ruleId, "$path.when$at", reason)
                         }
                         if (type != boolean) reject(pkg, rule.ruleId, "$path.when", "nicht BOOLEAN")
                     }
@@ -103,7 +110,7 @@ object RuleChecker {
                         reject(pkg, rule.ruleId, "$path.effect.attributeId", "kein @Calculated-Attribut des Typs")
                     }
                     val reads = mutableSetOf<AttributeRead>()
-                    val type = typeOf(effect.value, snapshot, snapshots, reads, choices) { exprPath, reason ->
+                    val type = resultType(effect.value, snapshot, snapshots, reads, choices) { exprPath, reason ->
                         reject(pkg, rule.ruleId, "$path.effect.value$exprPath", reason)
                     }
                     if (!assignable(type, propertyType(snapshot.typeId, target))) {
@@ -213,7 +220,7 @@ object RuleChecker {
                 is Step.ApplyCommand -> {
                     val (props, fields) = step.fields.entries.partition { it.key.startsWith(PROPERTY_PREFIX) }
                     fields.forEach { (name, expr) ->
-                        val type = typeOf(expr, snapshot, snapshots, mutableSetOf(), choices) { exprPath, reason ->
+                        val type = resultType(expr, snapshot, snapshots, mutableSetOf(), choices) { exprPath, reason ->
                             invalid("$stepPath.fields.$name$exprPath", reason)
                         }
                         checkField(step, name, expr, type, declarations) { invalid("$stepPath.fields.$name", it) }
@@ -288,7 +295,9 @@ object RuleChecker {
             val declaration = target.propertyDefinitions.firstOrNull { it.attributeId == attributeId }
                 ?: return name to "kein Attribut des Typs ${target.typeId}"
             if (declaration.calculated) return name to "berechnetes Attribut"
-            val type = typeOf(expr, subject, snapshots, mutableSetOf(), choices) { at, why -> invalid("$name$at", why) }
+            val type = resultType(expr, subject, snapshots, mutableSetOf(), choices) { at, why ->
+                invalid("$name$at", why)
+            }
             if (!assignable(type, propertyType(typeId, declaration))) {
                 return name to "Typ passt nicht zum Attribut"
             }
@@ -337,6 +346,20 @@ object RuleChecker {
         graph.sortedWith(compareBy({ it.packageId }, { it.ruleId })).forEach(::visit)
     }
 
+    /** Typ eines ganzen Ausdrucks wie [typeOf]; sein Ergebnis ist nie der Wert eines pseudonymisierten Attributs. */
+    private fun resultType(
+        expr: Expr,
+        snapshot: SchemaSnapshot?,
+        snapshots: (String) -> SchemaSnapshot?,
+        reads: MutableSet<AttributeRead>,
+        choices: MutableSet<Expr>,
+        fail: (String, String) -> Nothing,
+    ): ValueType {
+        val type = typeOf(expr, snapshot, snapshots, reads, choices, fail)
+        if (type.protectedAttribute != null) fail("", PROTECTED_USE)
+        return type
+    }
+
     /**
      * Typ eines Ausdrucks nach SPEC-460 Nr. 5 und 6 in der gelesenen Teilmenge; [reads] sammelt die gelesenen
      * Attribute, [choices] die Aufrufe `if` und `coalesce` vom Typ `DECIMAL`. Ohne [snapshot] steht der Typ von
@@ -350,10 +373,13 @@ object RuleChecker {
         choices: MutableSet<Expr>,
         fail: (String, String) -> Nothing,
     ): ValueType {
-        fun args(call: Expr.Call): List<ValueType> =
-            call.args.mapIndexed { index, arg ->
+        fun args(call: Expr.Call): List<ValueType> {
+            val types = call.args.mapIndexed { index, arg ->
                 typeOf(arg, snapshot, snapshots, reads, choices) { p, r -> fail(".args[$index]$p", r) }
             }
+            validateProtectedArguments(call.op, types, fail)
+            return types
+        }
 
         return when (expr) {
             is Expr.Literal -> ValueType(DataType.valueOf(expr.type.name))
@@ -367,6 +393,17 @@ object RuleChecker {
                 attrType(expr, snapshot ?: fail("", "der Auslöser legt keinen Objekttyp fest"), snapshots, reads, fail)
             is Expr.Call -> callType(expr, { args(expr) }, fail).also { type ->
                 if (expr.op in DecimalChoices.OPERATIONS && type == decimal) choices.add(expr)
+            }
+        }
+    }
+
+    /** Geschützte Werte stehen allein in `exists`, `isNull` und in `eq` bzw. `ne` mit demselben Attribut. */
+    private fun validateProtectedArguments(op: String, types: List<ValueType>, fail: (String, String) -> Nothing) {
+        if (op == "exists" || op == "isNull") return
+        types.forEachIndexed { index, type ->
+            val attribute = type.protectedAttribute ?: return@forEachIndexed
+            if (op != "eq" && op != "ne" || types[1 - index].protectedAttribute != attribute) {
+                fail(".args[$index]", PROTECTED_USE)
             }
         }
     }
@@ -393,7 +430,9 @@ object RuleChecker {
             if (expr.path.isNotEmpty() && declaration.pseudonymization != Pseudonymization.NONE) {
                 fail(".name", "pseudonymisiertes Relationsattribut benötigt eine geschützte Auswertung")
             }
-            propertyType(end.typeId, declaration)
+            val plain = propertyType(end.typeId, declaration)
+            if (declaration.pseudonymization == Pseudonymization.NONE) plain
+            else plain.copy(protectedAttribute = AttributeRef(end.typeId, declaration.attributeId))
         }
         reads += AttributeRead(end.typeId, expr.name, expr.path)
         if (!multiple) return type

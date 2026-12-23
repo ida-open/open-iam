@@ -106,11 +106,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/auftraege-und-warteschlangen.md` | update | Wartende Prozesse, Bedeutung des Zählers und was der Betreiber tut |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 10 Kotlin-Dateien. **Gemeinsame Dateien:** `Basiskomposition.kt` mit
+**Größe:** etwa 10 Kotlin-Dateien. **Gemeinsame Dateien:** `ProcessKernel.kt` und
+`tools/repo/process-proof/` mit [slice-650](slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md);
+`Basiskomposition.kt` mit
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); das DDL-Paar
-`referenzschema` mit [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md).
+`referenzschema` mit [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md).
 
 **Matrix nach Klassen:**
 
@@ -149,8 +151,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Produktstand von
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`.
-Weitere Vorgänger gibt es nicht; der Slice kann neben
-[slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) laufen.
+[slice-650](slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegt in `done/`:
+Er ändert dieselbe Wiederholung in `ProcessKernel.kt` und liefert den Ausfall aus `prepare` und `apply`. Der Slice kann
+neben [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) laufen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
