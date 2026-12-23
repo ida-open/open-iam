@@ -432,7 +432,7 @@ Braucht ein Modul, etwa die Object-Komponente oder `open-iam-identity`, eine Lei
 abhängen darf, ruft es einen Vertrag auf, den jenes Modul implementiert; so bleibt die Compile-Richtung erhalten. Diese
 Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 [SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 8,
-[SPEC-341](specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-388](specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 1, [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 9 k) (`OnlyByCondition`) und [SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6.
+[SPEC-341](specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-388](specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 1, [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 9 k) (`OnlyByCondition`), [SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6 und [SPEC-646](specification.md#spec-646--modul-blf-decision-ports-und-abhängigkeiten) Nr. 3.
 
 | Vertrag | Deklariert in | Implementiert von | Aufgerufen von |
 | --- | --- | --- | --- |
@@ -472,6 +472,8 @@ Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 | `TargetBindingParticipant` | `blf-api` | `open-iam-provisioning` | `blf-security` bei jeder Übergabe der Bindungen |
 | `TenantErasureParticipant` | `blf-api` | `blf-security`, `blf-provisioning` | `open-iam-identity` im Löschlauf eines Mandanten |
 | `OperatorDeclarations` | `blf-api` | `blf-security` | `open-iam-provisioning` |
+| `DecisionInvalidation` | `blf-api` | `blf-decision` | Regelkatalog bei der Aktivierung eines Modellstands, `open-iam-identity`, `open-iam-access`, `blf-security`, Module, die Objekte oder Relationen ohne die Object-Komponente schreiben |
+| `ActorSubjects` | `blf-api` | `blf-decision`, `open-iam-identity` | `blf-decision` |
 | `ModuleWorkspace` | `blf-api` | BLF-Kern | externe Fachdomänen, für eigene Datensätze |
 | `AuditRecovery` | `blf-api` | `blf-security` | Initialisierung ([`ARC-103`](#arc-103)) |
 
