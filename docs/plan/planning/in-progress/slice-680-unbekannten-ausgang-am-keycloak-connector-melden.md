@@ -47,6 +47,10 @@ Spezifikation ab; die erste und die dritte verlieren den unbekannten Ausgang, di
   vorher ein Entzug unbekannt oder vorübergehend, meldet der Connector dennoch `PERMANENT`, und der Auftrag bleibt nicht
   offen. Die Klarstellung vom 2026-12-23 (`SPEC-137` Nr. 11 c) (3)) gibt dem früheren Ausgang den Vorrang.
 
+Beim Bau kam eine vierte Stelle am selben Ergebnis hinzu: `KeycloakTarget.check` verwirft das `Retry-After` einer
+Antwort mit 5xx. `SPEC-166` verlangt es für jede Antwort, auch bei unbekanntem Ausgang und nicht lesbarem Istzustand;
+bestimmt ein 503 das Ergebnis, ist es nach `SPEC-137` Nr. 11 c) (3) sein Wert. Der Slice schließt sie mit (K-10).
+
 **Folge der ersten Stelle:** Der Auftrag gilt als geklärt. Eine neue Sollversion, die das Recht wieder erteilt, verwirft
 ihn sofort, findet die Zuordnung noch vor und endet `VERIFIED`. Wirkt der frühere Entzug danach, fehlt das neu erteilte
 Recht. Ein Zugang öffnet sich nicht.
@@ -76,8 +80,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Rang am Connector:** Von mehreren gescheiterten Entzügen meldet der Keycloak-Connector den ersten mit
-      unbekanntem Ausgang, sonst den ersten vorübergehenden, sonst die erste Abweisung; K-1 bis K-5, K-8, K-9, W-1 und
-      W-2 sind grün, ihre Mutationen rot.
+      unbekanntem Ausgang, sonst den ersten vorübergehenden, sonst die erste Abweisung; K-1 bis K-5, K-8 bis K-10,
+      W-1 und W-2 sind grün, ihre Mutationen rot.
 - [ ] **`STOP` nach unbekanntem Ausgang:** `STOPPED` nennt ihn in `failure`; K-6 und K-7 sind grün, ihre
       Mutationen rot. Der Worker bleibt unverändert; W-3 bis W-5 halten sein Verhalten.
 - [ ] **Testkit:** `TGT-CT-14` führt den vierten und den siebten Fall für jeden Connector; T-1 und T-2 sind grün, ihre
@@ -89,7 +93,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Rot vor Grün: K-1 (429 vor 503), K-6 und K-9 laufen zuerst gegen den unveränderten Hauptquelltext und sind
+- [ ] Rot vor Grün: K-1 (429 vor 503), K-6, K-9 und K-10 laufen zuerst gegen den unveränderten Hauptquelltext und sind
       rot; §7 nennt Commit und Ausgabe.
 - [ ] Bestand: Kein Fall entfällt oder zieht um (`make umzugsbilanz`). Die übrigen Fälle von `TGT-CT-14`, `PROV-E2E-019`
       und `PROV-E2E-022` bleiben grün; angepasst wird allein, was den bisherigen Rang des Doubles festhielt.
@@ -122,9 +126,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Rejections.kt` | update | `outcome()` und `outcome(read)`: Rang nach `SPEC-137` Nr. 11 c) (3); `record`: Vor dem Abbruch ohne Anmeldung oder gesicherte Verbindung geht ein früherer unbekannter oder vorübergehender Ausgang vor (K-9); dazu die Auskunft über einen unbekannten Ausgang für `STOPPED` |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTarget.kt` | update | `apply` nennt bei `STOPPED` nach einem unbekannten Ausgang `failure` mit `OUTCOME_UNKNOWN` (`SPEC-450` Nr. 6 b)) |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetKindsTest.kt` | update | K-1 bis K-9; der vierte Fall erhält die Prüfung von `failure` |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TargetTestBase.kt` | update | Der Testserver sendet je Antwort ein eigenes `Retry-After` (K-3, K-5) |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTarget.kt` | update | `apply` nennt bei `STOPPED` nach einem unbekannten Ausgang `failure` mit `OUTCOME_UNKNOWN` (`SPEC-450` Nr. 6 b)); eine Antwort mit 5xx behält ihr `Retry-After` (K-10) |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetKindsTest.kt` | update | K-1 bis K-10; der vierte Fall erhält die Prüfung von `failure` |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TargetTestBase.kt` | update | Der Testserver sendet je Antwort ein eigenes `Retry-After` (K-3, K-5, K-10) |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/Doubles.kt` | update | Das Ziel-Double meldet nach demselben Rang und nennt bei `STOPPED` den unbekannten Ausgang; ein Entzug kann verspätet wirken |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/RevocationOutcomeTest.kt` | update | W-1 bis W-5 |
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningTargetContract.kt` | update | T-1 und T-2; `failWrite` in Folge gerufen trifft die nächsten Versuche der Art in dieser Reihenfolge (KDoc, Signatur unverändert); der Hinweis nennt den vierten und den siebten Fall als geführt |
@@ -147,6 +151,7 @@ vorübergehend, 503 auf einen schreibenden Aufruf von unbekanntem Ausgang (`SPEC
 | K-7 `STOP` ohne unbekannten Ausgang | K, `TGT-CT-14` vierter Fall | `STOP` beim ersten Aufruf, nach 429 und nach 403: `STOPPED` ohne `failure` | grün | `STOPPED` nennt jeden früheren Fehler |
 | K-8 Dauerhafter Lesefehler | K, `SPEC-137` Nr. 11 c) (3) | Deaktivieren 503, eigener Lauf 429, danach scheitert das Lesen der Zuordnungen mit 403: `OUTCOME_UNKNOWN` bzw. `RETRYABLE`, nie `PERMANENT` | grün | Dauerhafter Lesefehler geht vor |
 | K-9 Anmeldung fehlt danach | K, `SPEC-137` Nr. 11 c) (3) und d) | Deaktivieren 503, eigener Lauf 429, danach antwortet das Ziel auf den nächsten Entzug zweimal mit 401: `OUTCOME_UNKNOWN` bzw. `RETRYABLE`, kein weiterer Entzug gesendet. Eigener Lauf mit einer Weiterleitung auf `http` statt 401 (`TRANSPORT_NOT_SECURED`): ebenso | rot | `CREDENTIALS_INVALID` geht vor; `TRANSPORT_NOT_SECURED` geht vor |
+| K-10 `Retry-After` bei 5xx | K, `SPEC-166`, `SPEC-137` Nr. 11 c) (3) | 503 mit und ohne `Retry-After` und 429 mit 90 s, beide Reihenfolgen: `OUTCOME_UNKNOWN` allein mit dem Wert des 503. Das Lesen des Istzustands mit 503 nennt sein `Retry-After` | rot | 5xx ohne `Retry-After`; `Retry-After` des 429 am unbekannten Ausgang |
 | W-1 Rang im Auftrag | W, `SPEC-137` Nr. 11 c) (3) | Zwei Entzüge, einer vorübergehend, einer unbekannt, je Reihenfolge ein Lauf: `RECONCILING` mit `outcomeUnknown` | grün, sobald das Double den Rang der Spezifikation meldet | Double meldet den vorübergehenden Fehler: `RETRYABLE` |
 | W-2 Verspäteter Entzug | W, `SPEC-225` Nr. 3 b) | Wie W-1; eine neue Sollversion erteilt das Recht wieder, bevor der frühere Entzug wirkt. Der neue Auftrag wartet. Der Entzug wirkt vor dem klärenden Lesen, eigener Lauf im offenen Sichtbarkeitsfenster: Der frühere Auftrag endet `DISCARDED`, der neue ordnet zu, das Recht besteht am Schluss | wie W-1 | Wie W-1: Der frühere Auftrag wird sofort verworfen, der neue endet ohne Schreiben, das Recht fehlt am Schluss |
 | W-3 `STOPPED` nach gesendetem Aufruf | W, `SPEC-450` Nr. 6 b) und g) | `STOPPED` mit `OUTCOME_UNKNOWN` und, eigener Lauf, ohne `failure`: `RECONCILING` mit `outcomeUnknown`; der nächste Lauf liest zuerst | grün | `STOPPED` führt immer nach `RETRYABLE` und setzt `outcomeUnknown` zurück |
@@ -163,7 +168,7 @@ vorübergehend, 503 auf einen schreibenden Aufruf von unbekanntem Ausgang (`SPEC
 | `SPEC-137` Nr. 11 c) (3) Satz 1: Rang der Ausgänge | K-1, K-2, K-3, T-1; W-1 |
 | `SPEC-137` Nr. 11 c) (3): Lesefehler danach, vorübergehend; dauerhaft | K-4, K-5; K-8 |
 | `SPEC-137` Nr. 11 c) (3) mit d): fehlende Verbindung oder Anmeldung danach | K-9 |
-| `SPEC-137` Nr. 11 c) (3), `SPEC-166`: `reasonCode` und `retryAfter` allein vom bestimmenden Fehler | K-3, K-5 |
+| `SPEC-137` Nr. 11 c) (3), `SPEC-166`: `reasonCode` und `retryAfter` allein vom bestimmenden Fehler | K-3, K-5, K-10 |
 | `SPEC-137` Nr. 11 c) (3), Lesen vor dem dauerhaften Ende | unverändert; `PROV-E2E-022` im Bestand |
 | `SPEC-137` Nr. 11 c) (4): Wiederholung liest zuerst | K-1, W-3 |
 | `SPEC-137` Nr. 11 e): keine neuen Rechte | K-1, K-2 |
