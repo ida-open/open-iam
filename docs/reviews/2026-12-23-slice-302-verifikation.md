@@ -192,3 +192,50 @@ Nicht gefahren: E2E-Targets, `make integration-test`, `make gates`.
 **Der Objektschreibpfad ist richtig gebaut und belegt.** Abschlussreif ist der Slice noch nicht: Vor der Closure
 braucht V-1 eine Änderung an DoD und Träger, keine am Code. V-2 bis V-4 gehen als kleine Korrekturen mit. Danach folgen
 O-1 bis O-3 am gemergten Stand.
+
+## Nachtrag: Delta bis `f0f8534c4` — 2026-12-23
+
+**Gegenstand:** `2c9c24f72..f0f8534c4`, dazu `ace065c9d` und die Merges `2a9abd061` (slice-617) und `2a4a517f5`
+(slice-546). Gelesen wurden Diffs, Plan und Protokolle; eigene Läufe außer `make docs-check-host` gab es nicht.
+
+### Stand der Befunde
+
+| Befund | Stand | Beleg |
+|---|---|---|
+| V-1 | behoben | `af0352467`: DoD 3 sagt, was der Code tut. Der Writer wertet selbst nicht aus und weist `NONE` ab; den ausgenommenen Entzug und die Prüfung bei Aufrufen anderer Module trägt slice-705 mit eigenen DoD-Punkten und Zellen (N1 bis N4, A1 bis A3) |
+| V-2 | behoben | `cbd734343`: Ein unbestimmtes Ergebnis endet mit `EVALUATION_ERROR`, wie SPEC-461 Nr. 3 b) es verlangt. Beide roten Mutationen zu K6 belegt das Protokoll des Implementers: eigener Zweig mit `EVALUATION_BASIS_DORMANT`, Ergebnis als Zulassung |
+| V-3 | behoben | `cbd734343`: beide Fälle in `ObjectValidationTest` tragen ihren Tag |
+| V-4 | behoben | `0ba75a394`: Die Bedienung nennt je Validierung einen Eintrag, je Stand des Berechtigungsmodells einen |
+| V-5 | behoben | `bc5a34c96`: K6 und Dateitabelle stimmen mit dem Diff überein |
+| V-6 | behoben | `8f22dbe79`: slice-304 nennt den Prozessweg bei slice-696 |
+| N-1, N-2 | behoben | `ace065c9d`; die eigenen Mutationen dazu stehen oben |
+
+### Besonders geprüft
+
+| Gegenstand | Ergebnis |
+|---|---|
+| Konfliktauflösung in SPEC-461 Nr. 3 | richtig: a) behält Ruhen ab Anlage und „ohne Wirkung keine Auswertung“ vom Zweig, b) die Regel zu beiden Sichten und den Ausschluss von `EVALUATION_BASIS_DORMANT` von `main`. Die Historie führt die Zeilen beider Seiten |
+| Sperre am Prozessbefehl und Eintrag der Ereignisgrundlage | richtig: `ProcessCommandStep` bereitet den Befehl vor, bevor es den Eintrag vorbereitet. Weist die Sperre ab, entsteht keiner. Der Rückgriff auf O hängt allein an `OWN_ADVANTAGE_REJECTED`; `PORT_NOT_CONFIGURED` ist nach SPEC-401 Nr. 4 k) vom Weiterlaufen ausgenommen |
+| Merge von slice-546 | berührt außer Doku und Stempeln allein die Upgrade-Werkzeuge der Referenzanwendung, keine Validierung |
+
+Neue Befunde: keine.
+
+### Läufe am Endstand
+
+Alle Zeilen beruhen auf den Protokollen des Implementers; den Stand der ersten vier nennt er. Zwischen `4db46274b` und
+`f0f8534c4` ändern sich allein die Matrix und drei Stempeldateien von `test-referenzanwendung`.
+
+| Lauf | Stand | Ergebnis |
+|---|---|---|
+| `make test` | `4db46274b` | Exit 0; beide Einheiten der Referenzanwendung gelaufen, 50 von 52 übernommen |
+| `make contract-test` | `4db46274b` | Exit 0; 599 Fälle, beide Testkits übernommen |
+| `make integration-test` | `4db46274b` | Exit 0; 5 Einheiten `PASS`, Persistenz und Keycloak-Connector übernommen |
+| `make spec-abdeckung` | `4db46274b` | Exit 0; 0 Befunde |
+| `make gates` | `f0f8534c4` | Exit 0; der Gate-Nachweis nennt diesen Commit, `make stempel-check` ohne Befund |
+| `make e2e-embedded` | `f0f8534c4` | Exit 0; Ergebnisdateien: 257 Fälle, keiner rot oder übersprungen |
+| `make keycloak-e2e-embedded` | `f0f8534c4` | Exit 0; Ergebnisdateien: 14 Fälle und der ganze Weg, keiner rot oder übersprungen |
+
+### Verdikt des Nachtrags
+
+**Erfüllt.** Die Liefer-Punkte, Tags, Matrix, Gates und Endläufe sind belegt; O-1 und O-2 sind erledigt. O-3
+(Closure-Notiz, Register, Ausgang der Risiken) liegt beim Planner und ist hier nicht geprüft.
