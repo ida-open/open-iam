@@ -61,7 +61,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Verzeichnis und Prüfung:** Einträge je freigegebener Bindung, Prüfung unter der gemeinsamen Sperrzeile und
       Befund nach [ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md); O-1 bis
-      O-6 und O-13 bis O-16 sind grün, ihre Mutationen rot.
+      O-6 und O-13 bis O-17 sind grün, ihre Mutationen rot.
 - [ ] **Abgleich und Freigabe:** Abgleich bei der Initialisierung, Verhalten nach einem Restore und Umsetzung von
       `TenantErasureParticipant`; O-7 bis O-12 sind grün, ihre Mutationen rot.
 
@@ -70,7 +70,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
-- [ ] Bestand: Die Fälle aus slice-541 und slice-666 bleiben grün, auch G-1 bis G-4 und `PRV-CT-20`, `PRV-CT-28` und
+- [ ] Bestand: Die Fälle aus slice-541 und slice-666 bleiben grün, auch G-1 bis G-3, G-4 mit der Ausnahme für den
+      Quellsatz `durchstich`, und `PRV-CT-20`, `PRV-CT-28` und
       `PRV-CT-34` im selben Mandanten.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
@@ -110,6 +111,7 @@ gegen den Bestand gelesen.
 | `blf/ports/blf-api/` | update | Vertrag `TenantErasureParticipant` (`SPEC-440` Nr. 6 m)); er entsteht hier und nicht in slice-541, weil die Bibliothek hier die erste Umsetzung stellt; slice-510 beginnt später |
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Tabellen `blf_installation_prov_area` und `blf_installation_prov_lock` ohne `tenant_id`, Prüfung unter der Sperrzeile, Abgleich in `checkBindings`, Umsetzung von `TenantErasureParticipant` (`SPEC-675` Nr. 3 d), `SPEC-679` Nr. 3) |
 | `referenzanwendung/src/durchstich/` | neu | Träger P: `PRV-CT-135`, `PRV-CT-137` und `PRV-CT-138` mit O-1 bis O-14 an PostgreSQL. Allein dieser Quellsatz bindet Bibliothek und Beispiel-Fachdomäne; die Anwendung selbst bindet die Bibliothek erst mit slice-660 |
+| `referenzanwendung/build.gradle.kts`, `tools/repo/architecture-referenzanwendung.gradle.kts`, `tools/repo/architecture/beispiele/` | update | Kanten auf die zwei Module der Bibliothek allein am Quellsatz `durchstich`; G-4 prüft weiter die Hauptquelle. Build-Datei und Sollform ändern sich gemeinsam (`SPEC-061`) |
 | neutrales Schema und DDL für den E2E-Lauf | update | Tabellen der Bibliothek und der Installation |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md` | update | `make e2e-embedded` fährt die Überschneidung über Mandanten |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-135`, `PRV-CT-137` und `PRV-CT-138` mit den Teilfällen aus O-1 bis O-14, `PRV-CT-20` über Mandanten (O-1) |
@@ -147,6 +149,7 @@ Stilllegung in slice-659.
 | O-14 Überschrittene Sperrzeit | P, `PRV-CT-138` | Die zweite Freigabe wird wiederholt und endet mit `PERSISTENCE_UNAVAILABLE` ohne Wirkung | Überschrittene Sperrzeit endet ohne Wiederholung; der erste Versuch hinterlässt einen Eintrag |
 | O-15 Tabellen der Installation | V, `SPEC-256` Nr. 11 c), `make test` | Keine Tabelle `blf_installation_` führt `tenant_id` | `tenant_id` an `blf_installation_prov_area` |
 | O-16 Befund über Mandanten | B, Zusatz nach `SPEC-428` Nr. 1 | `checkBindings` nennt bei `BINDING_OVERLAP` in `overlaps` auch die überschneidende Bindung eines anderen Mandanten. Den Befund im selben Mandanten trägt slice-541 | Allein Bindungen des eigenen Mandanten genannt |
+| O-17 Kante allein im Quellsatz | V, `make architecture-check` | `durchstich` führt die Kanten, `implementation`, `api` und `runtimeOnly` nicht | Kante in `implementation` eingetragen |
 
 **Zustandsraum (vorläufig):**
 
@@ -161,7 +164,7 @@ Stilllegung in slice-659.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat O-1 bis O-16 gegen die Spezifikation gelesen; der Bericht liegt nach
+**Einplanung** (`open` → `next`): Ein Reviewer hat O-1 bis O-17 gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md) liegt in

@@ -128,7 +128,8 @@ IAM-Komponente.
 - Zuordnung der Zugangsdaten außer `iam` — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md).
 - Angaben, nach denen Entfernen erweitert, und das Zurückhalten je Bindung —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md). Bis dahin gilt jedes Entfernen als
-  einschränkend; ohne Schreibzugriff anderer Fachdomänen (§3 „Schreibgrenze“) öffnet das keinen Zugang.
+  einschränkend; ohne Schreibzugriff anderer Fachdomänen (§3 „Schreibgrenze“) öffnet das keinen Zugang, von slice-657
+  bis slice-658 hält G-5 das fest.
 - Ablösung und Stilllegung — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md), auch die Teilfälle dazu
   aus `PRV-CT-115` und `PRV-CT-117`.
 - Wirkung der Löschfreigabe, `KEEP` und jedes Löschen im Ziel —
@@ -276,11 +277,12 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | Testdateien des neuen Moduls | neu | Kriterien in **Bezug** |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
-**Erster Signaturstand:** Dieser Slice legt jede Angabe an, die ein Connector liest oder nennt, und jeden Typ, den ein
-späterer Teil nur noch auswertet: `ConnectorDescriptor` mit `partsGuarded`, `TargetBinding` mit Umfang aus Teilen,
-`configurationDigest` und `unguardedClasses`, `RemovalRelease`, `BindingFinding.overlaps`. Eine Angabe, die angenommen
-und nicht beachtet würde, ist abgewiesen; je Angabe steht unten ein Übergangsfall. Vor dem ersten Release hängt kein
-Anwender an einem Zwischenstand. Was ein späterer Teil ergänzt:
+**Erster Signaturstand:** Dieser Slice legt jede Angabe an, die ein Connector liest oder nennt, außer den in der Tabelle
+genannten. Vor slice-658 schließt deshalb kein Slice, der einen Connector unmittelbar gegen `TargetConnector` baut. Er
+legt auch jeden Typ an, den ein späterer Teil nur noch auswertet: `ConnectorDescriptor` mit `partsGuarded`,
+`TargetBinding` mit Umfang aus Teilen, `configurationDigest` und `unguardedClasses`, `RemovalRelease`,
+`BindingFinding.overlaps`. Eine Angabe, die angenommen und nicht beachtet würde, ist abgewiesen; je Angabe steht unten
+ein Übergangsfall. Vor dem ersten Release hängt kein Anwender an einem Zwischenstand. Was ein späterer Teil ergänzt:
 
 | Slice | Ergänzt | Warum nicht hier |
 |---|---|---|
@@ -365,7 +367,10 @@ diese Stelle allein `open-iam-provisioning` ab slice-660, und nur für `iam`. Oh
 | G-3 | V, `make architecture-check` | Keine Hauptquelle und keine veröffentlichte Abhängigkeit verwendet die Testquelle; `make architecture-fixtures` führt dazu ein rotes Beispiel | Komposition bindet die Testquelle |
 | G-4 | V, `make architecture-check` | Weder ein Modul unter `iam/` noch die Referenzanwendung hat eine Projektkante auf `blf-provisioning` oder `blf-provisioning-api`; die Build-Form in `.a-check.yml` lässt sie dort nicht zu | Projektkante aus `open-iam-provisioning` oder der Referenzanwendung |
 
-G-4 endet mit [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md). G-1 bis G-3 gelten bis
+G-4 gilt bis [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md). Ab
+[slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) lässt die Build-Form der Referenzanwendung
+allein für den Quellsatz `durchstich` die Kanten auf `blf-provisioning` und `blf-provisioning-api` zu. Die Hauptquelle
+erhält sie nicht. G-1 bis G-3 gelten bis
 [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md), der sie durch die Prüfung der Zuordnung ersetzt.
 
 **Bau-Zellen zum neuen Port-Modul** (`SPEC-532`, `SPEC-279`): Skript, Selbstprobe und Textstand ändern sich in dem

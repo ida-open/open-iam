@@ -42,7 +42,9 @@ beansprucht, prüft die Bibliothek gegen die Bindungen, die
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Entfernen, das einen Zugang erweitert, und Zurückhalten je Bindung —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md). Bis dahin gilt jedes Entfernen als
-  einschränkend. Kein Release vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+  einschränkend. Deshalb bindet bis slice-658 keine Hauptquelle eine andere Fachdomäne als `iam` an die Bibliothek;
+  Beispiel-Fachdomänen gibt es allein im Test (G-5). Kein Release vor
+  [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Gegenstelle der Ziele von `iam` am produktiven Pfad —
   [slice-250](slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md).
 
@@ -114,6 +116,7 @@ gegen den Bestand gelesen.
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
+| `.a-check.yml`, `tools/repo/architecture/beispiele/`, `harness/sensors/architecture-check.md` | update | G-5 mit rotem Beispiel |
 
 Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`, I der
 IAM-Anschluss, V eine Vertrags- oder Signaturprüfung.
@@ -152,6 +155,7 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 | Gesperrter Mandant | B, `PRV-CT-87` | Kein Zugriff auf Ziel oder Zugangsdaten | Mandantensperre vor dem Zugriff nicht geprüft |
 | Leserecht | Connector-Vertrag, `PTC-CT-09` | Ohne Leserecht `UNREADABLE`; das Entfernen eines unsichtbaren Mitglieds ist `REJECTED` | `ABSENT` statt `UNREADABLE`; kürzere Menge; `APPLIED` für ein unsichtbares Mitglied |
 | Gegenstelle | Connector-Vertrag, `PTC-CT-10` | Zu einer Gegenstelle außerhalb von `endpoints` entsteht keine Verbindung; der Token-Abruf innerhalb gelingt | Weiterleitung verfolgt; Token-Abruf abgewiesen |
+| G-5 | V, `make architecture-check` | Keine Hauptquelle außerhalb von `open-iam-provisioning` bindet eine Fachdomäne an die Bibliothek; `make architecture-fixtures` führt ein rotes Beispiel | Hauptquelle der Referenzanwendung bindet eine zweite Fachdomäne |
 
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
