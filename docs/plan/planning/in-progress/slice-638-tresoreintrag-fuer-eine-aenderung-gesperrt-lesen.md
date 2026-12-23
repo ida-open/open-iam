@@ -103,7 +103,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/eigenen-adapter-schreiben.md` | update | Vertrag der neuen Operation für eigene Adapter |
 | `PostgresPseudonymVaultDurchstichTest.kt` (Referenzanwendung) | update | Zelle V8 mit der Rolle der Laufzeit |
 | `tools/repo/ports/signaturstand.txt` | erzeugt | `make port-signaturen-schreiben` |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `docs/developer/spec-abdeckung.md`, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** 17 Kotlin-Dateien, davon 5 mit wenigen Zeilen. **Gemeinsame Dateien:** `signaturstand.txt`, Sensor-
 Beschreibungen und Stempel mit
