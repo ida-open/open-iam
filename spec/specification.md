@@ -32334,7 +32334,10 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      und `orderId`; sein `version` ist der erwartete Stand für SPEC-677 Nr. 5. Mit `openOnly` stehen allein Ressourcen
      in der Liste, die einen offenen Auftrag oder eine Schreibsperre tragen, bei denen `conflict` oder `removalWithheld`
      wahr ist oder die verwaist sind und deren Behandlung nach `DISABLE` oder `REMOVE` aussteht. `inSync` sagt, ob der
-     Sollzustand zuletzt vollständig gelesen wurde (SPEC-677 Nr. 4). Mit `openOnly` steht auch eine Ressource in der
+     Sollzustand zuletzt vollständig gelesen wurde (SPEC-677 Nr. 4). Es sagt allein nicht, dass nicht mehr verlangter
+     Zugang beendet ist: Er kann bestehen, solange `removalWithheld` oder `orphaned` wahr ist (SPEC-676 Nr. 1 e) (1), Nr.
+     2 b)), bei `RETAIN` und nach `KEEP` auf Dauer. Auch dass die Bibliothek eine Ressource nicht mehr führt, sagt das
+     nicht (SPEC-679 Nr. 4 f)). Mit `openOnly` steht auch eine Ressource in der
      Liste, bei der es falsch ist. Eine Seite ist ein Lesestand; zwischen zwei Seiten kann sich der Bestand ändern, und
      maßgeblich bleibt die Prüfung der ausgeführten Operation.
 6. **Situationsklassifikation:** Der Vorab-Abgleich bewertet je betrachteter Ressource bzw. Zielobjekt die bereits
@@ -34291,3 +34294,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Lastenheft 0.125.0, Zielbindung einer Fachdomäne außer `iam`: Der Connector nennt je Klasse mit `partsGuarded`, ob ein fremder Teil zwischen Lesen und Schreiben ausgeschlossen ist. Ohne Nachweis nennt die Zielbindung die Klasse in `unguardedClasses`; dort laufen allein Entzüge, der Connector liest die Teile unmittelbar vor jedem Schreiben erneut, und ein danach gelesener fremder Teil wird gemeldet; Fälle `PRV-CT-141` und `PTC-CT-16` (SPEC-675 Nr. 3 und Nr. 5, SPEC-677 Nr. 2, Nr. 4 und Nr. 7, SPEC-678 Nr. 1 und Nr. 2, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Klargestellt, wo die Fälle `PRV-CT-135` bis `PRV-CT-140` an PostgreSQL laufen: als E2E hinter `make e2e-embedded` (SPEC-682, SPEC-542 Anm. 10) |
 | 2026-12-23 | Klargestellt: Wer die Sperre einer Zielbindung von `iam` durch einen anderen Mandanten erfährt, und dass bei fehlendem Eintrag eines Bereichs nie beide Bindungen schreiben; Fälle `PRV-CT-136` und `PRV-CT-137` genauer (SPEC-675 Nr. 5, SPEC-682) |
+| 2026-12-23 | Klargestellt: `inSync` allein sagt nicht, dass nicht mehr verlangter Zugang beendet ist (SPEC-675 Nr. 5) |
