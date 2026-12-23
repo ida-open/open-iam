@@ -50,7 +50,7 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 definiert eigene Ressourcentypen, Sollzustände und Zieloperationen, und die Bibliothek führt ihre Aufträge aus,
 verifiziert sie durch Lesen und stellt Unklares in Quarantäne.
 
-**Schnitt:** Der bisherige Slice hat sechzehn Teile, dieser ist der erste. Reihenfolge und Lieferwert der übrigen stehen
+**Schnitt:** Der bisherige Slice hat siebzehn Teile, dieser ist der erste. Reihenfolge und Lieferwert der übrigen stehen
 in [Welle 016](../wave-016-fachdomaenenunabhaengiges-blf.md) §5. Berührt ein Fall zwei Teile, trägt ihn der spätere. Der
 Vertrag von `blf-provisioning-api` ist mit dem letzten Teil vollständig; davor gibt es kein Release.
 
@@ -189,8 +189,8 @@ Teilen, `configurationDigest` und `unguardedClasses`, `releaseRemoval` mit `Remo
 `HoldState` und `HoldSplit`, `RestrictionLedger`, `ProvisioningRestorePort`, `AttemptValues` mit `RestrictingValues` und
 `CompleteValues`, `readRetries`, `reasonCode`, `outcomeUnknown` und `visibleUntil` am Auftrag, `apply` mit `WriteGuard`,
 die Ergebnisse `STOPPED` und `ALREADY_PRESENT`, `reasonCode` und `retryAfter` an den Fehlerergebnissen, `reasonCodes`
-und `fields` im Deskriptor, `DesiredState` mit `DISABLED`, `absentEntries` und `absentMembers`, `active` in
-`ReadResult.FOUND` und `InventoryItem` sowie `ownershipMarker` in `InventoryItem`. Eine Angabe, die angenommen und nicht
+und `fields` im Deskriptor, `DesiredState` mit `DISABLED`, `absentEntries` und `absentMembers`, `active` und
+`ownershipMarker`, je in `ReadResult.FOUND` und `InventoryItem`. Eine Angabe, die angenommen und nicht
 beachtet würde, ist abgewiesen; je Angabe steht unten ein Übergangsfall. Vor slice-658 schließt kein Slice, der einen
 Connector unmittelbar gegen `TargetConnector` baut. Was ein späterer Teil ergänzt:
 
@@ -216,20 +216,25 @@ gilt mit ihrem Wortlaut in `SPEC-682`; vor dem Start erhält sie nach §2 ihre Z
 Änderung am Inhalt eines geführten Bedarfs als belegt, ein ganz entfallener Bedarf löst keine Entfernung aus. Bis
 slice-674 endet ein Auftrag nach unbekanntem Ausgang in `QUARANTINED`, und die Schreibsperre bleibt. Bis
 slice-678 fragt der Connector schon vor jedem schreibenden Zielaufruf; ein Ergebnis, dessen Folge erst dort gebaut wird,
-endet in `QUARANTINED`. Die letzten drei
-weichen von `SPEC-676` Nr. 1 e) und `SPEC-677` Nr. 3 und Nr. 9 ab und sind zulässig, weil G-1 bis G-4 jedes Zielsystem
-ausschließen. Den genannten Slice nennt je Zeile die Zelle; er ersetzt den Fall.
+endet in `QUARANTINED`. Bis slice-666 ändert das Löschen eines Quellobjekts
+nichts, und bis slice-676 bleibt ein verworfener Entzug geschuldet. Wo ein Übergangsfall von der Spezifikation
+abweicht, ist das zulässig, weil G-1 bis G-4 jedes Zielsystem ausschließen. Den genannten Slice nennt je Zeile die
+Zelle; er ersetzt den Fall.
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | Klassifikation bis slice-673 | B, Übergangsfall ohne Kennung | Je eigener Lauf: (1) Ein Bedarf entfällt ganz: Sein Inhalt bleibt im Ziel, kein Auftrag entfernt ihn, der Befund ist gemeldet, und noch nicht Gesendetes davon wird nicht gesendet. (2) `adopt`: `OPERATION_NOT_RELEASED`, auditiert, nichts gespeichert. (3) Der Vorab-Abgleich zeigt weder das eigene Objekt noch belegte Abwesenheit: `QUARANTINED` ohne Schreibaufruf | (1) Entfernung gesendet; Meldung fehlt. (2) angenommen. (3) Nicht lesbar gilt als abwesend: `CREATE` |
+| Aktivsein bis slice-673 | B, Übergangsfall ohne Kennung | Je eigener Lauf liefert `read` `active` falsch und kein `active`: weder `ENABLE` noch `DISABLE` gesendet, der Auftrag wird am übrigen Inhalt verifiziert | `ENABLE` gesendet; der Auftrag wartet auf `active` |
 | Schutzmaßnahme und Deaktivieren bis slice-675 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Bedarf mit `protective = true`, Bedarf mit `DISABLED`, `absentEntries` bzw. `absentMembers` nicht leer: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert | je Angabe: angenommen und nicht beachtet |
 | Unbekannter Ausgang bis slice-674 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Antwort `UNKNOWN`; Worker endet nach dem Senden ohne Ergebnis, danach Ablauf der Lease: Der Auftrag endet `QUARANTINED`, die Schreibsperre bleibt nach vorgestellter Uhr, Neustart und `decide`, und kein Auftrag der Ressource schreibt, auch kein Entzug | Aufruf wiederholt; Sperre endet mit der Quarantäne oder durch `decide`; gesendeter Aufruf ohne Ergebnis gilt als nicht gesendet |
-| Ausgang eines Zielaufrufs bis slice-678 | B, Übergangsfall ohne Kennung | Je eigener Lauf: (1) `ALREADY_PRESENT`; `STOPPED` ohne `STOP`; Ausnahme aus `apply`; Ergebnis mit `reasonCode` oder `retryAfter`; jedes Ergebnis ohne `PROCEED` außer `STOPPED` nach `STOP`: `QUARANTINED`, nie `VERIFIED`; der Grund steht weder am Auftrag noch im Audit. (2) Deskriptor mit `reasonCodes` oder `readAfterWrite = BOUNDED`: `CONNECTOR_CONFIGURATION_INVALID` beim Start. (3) Vorlage mit einem Feld, das `fields` nicht nennt: Freigabe `CAPABILITY_MISSING` | (1) `ALREADY_PRESENT` gilt als Erfolg; Grund gespeichert. (2) angenommen und nicht beachtet. (3) freigegeben |
+| Ausgang eines Zielaufrufs bis slice-678 | B, Übergangsfall ohne Kennung | Je eigener Lauf: (1) `ALREADY_PRESENT`; `STOPPED` ohne `STOP`; Ausnahme aus `apply`; Ergebnis mit `reasonCode` oder `retryAfter`; jedes Ergebnis ohne `PROCEED` außer `STOPPED` nach `STOP`: `QUARANTINED`, nie `VERIFIED`; der Grund steht weder am Auftrag noch im Audit. Nach einer Ausnahme mit `PROCEED` bleibt außerdem die Schreibsperre wie nach `UNKNOWN`. (2) Deskriptor mit `reasonCodes` oder `readAfterWrite = BOUNDED`: `CONNECTOR_CONFIGURATION_INVALID` beim Start. (3) Vorlage mit einem Feld, das `fields` nicht nennt: Freigabe `CAPABILITY_MISSING` | (1) `ALREADY_PRESENT` gilt als Erfolg; Grund gespeichert; Ausnahme nach `PROCEED` lässt die Ressource ohne Schreibsperre. (2) angenommen und nicht beachtet. (3) freigegeben |
 | Restore bis slice-674 | B, Übergangsfall ohne Kennung | Je eigener Lauf: gebundene Umsetzung von `RestoreHold`, von `RestrictionLedger`, Initialisierung mit `RestoreNotice`: Sie scheitert mit `PORT_NOT_CONFIGURED`, kein Auftrag läuft. `ProvisioningRestorePort.release`: `OPERATION_NOT_RELEASED`, auditiert | je Lauf: angenommen; erweiternder Auftrag läuft nach dem Restore |
 | Umfang und Konfiguration bis slice-663 | B, Übergangsfall ohne Kennung | Je eigener Lauf: anderer Umfang als ein Teil der Art `target`, `leftParts` nicht leer, `configurationDigest` gesetzt, Vorlage einer `ACTIVE`-Bindung: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert, eine geltende Bindung unverändert | je Angabe: angenommen |
 | Werte je Versuch bis slice-669 | B, Übergangsfall ohne Kennung | Die Initialisierung mit einer gebundenen Umsetzung von `AttemptValues` scheitert mit `PORT_NOT_CONFIGURED`; kein Auftrag läuft | Umsetzung angenommen und nie gerufen |
 | Löschfreigabe bis slice-666 | B, Übergangsfall ohne Kennung | Je eigener Lauf mit `RELEASE` und `KEEP`, je mit lebendem und ohne lebenden Bedarf: `OPERATION_NOT_RELEASED`, auditiert, nichts gespeichert. Der Fake-Connector zeichnet kein `DELETE` auf, auch bei freigegebener Operation | je `decision`: angenommen; `DELETE` ohne Löschfreigabe gesendet |
+| Gelöschtes Quellobjekt bis slice-666 | B, Übergangsfall ohne Kennung | Das Quellobjekt eines Bedarfs wird gelöscht: Bedarf, Aufträge und Zielinhalt bleiben, der Fake-Connector zeichnet nichts auf | Bedarf entfällt ohne Entzug |
+| Verworfener Entzug bis slice-676 | B, Übergangsfall ohne Kennung | `DISCARD` eines Entzugs: kein `REMOVAL_ABANDONED`, der Inhalt bleibt zu entfernen, die nächste Sollversion entzieht ihn | Entzug gilt als erledigt |
+| Überschneidung über Mandanten bis slice-667 | B, Übergangsfall ohne Kennung | Eine Bindung eines anderen Mandanten ist im selben Bereich `ACTIVE`: Die Freigabe gelingt, `checkBindings` meldet keine Überschneidung und nennt die andere nicht | Befund nennt die Bindung des anderen Mandanten; Freigabe abgewiesen |
 | Fehlende Umsetzung bis slice-656 | B, Übergangsfall ohne Kennung | Initialisierung mit einer `ACTIVE`-Bindung ohne Umsetzung scheitert mit `PORT_NOT_CONFIGURED`; kein Auftrag läuft | Initialisierung übergeht die fehlende Umsetzung |
 
 **Schreibgrenze:** `blf-provisioning` baut eine `TargetSession` allein aus einer gebundenen Quelle, und das Modul

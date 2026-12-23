@@ -31,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Nach einem Bestandslauf liest die Fachdomäne einzeln, welche Objekte im Ziel die Bibliothek nicht führt und ob
 sie nachweislich ihre eigenen sind; ein nachweislich eigenes kann sie mit ausdrücklicher Freigabe löschen lassen.
 
-**Herkunft:** einer von sechzehn Teilen des bisherigen
+**Herkunft:** einer von siebzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Nennen und Löschen liegen zusammen,
 weil der Befund der Liste das Löschen trägt; das Löschen braucht `releaseRemoval` aus
 [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md). Der Operator hat Schnitte als
@@ -42,8 +42,10 @@ Planung freigegeben, nicht den Bau.
 - Bestandslauf, `InventoryRun` und `INCOMPLETE` bei `inventory = PARTIAL` —
   [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-16).
 - Objekte in einem Teil außerhalb der Bindung, Kopie in einem anderen Teil und neue Fassung mit einer Umsetzung ohne
-  `PTC-CT-20` — [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
-- Anderer Zugang, der das Objekt nicht sieht — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md).
+  `PTC-CT-20` — [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md). Bis dahin ist jeder Umfang außer
+  einem Teil der Art `target` und jede neue Fassung abgewiesen („Umfang und Konfiguration“ aus slice-541).
+- Anderer Zugang, der das Objekt nicht sieht — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md). Bis
+  dahin gibt es keinen Wechsel des Zugangs (G-1).
 - `absenceGrants` unter der Restore-Sperre —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md).
 - Ablösung und Liste einer Bindung in `RETIRED` — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
@@ -70,7 +72,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 673, 675, 674, 678, 671, 666 und 676 bleiben grün, auch G-1 bis G-4.
+- [ ] Bestand: Die Fälle aus slice-541, 673, 675, 674, 678, 671, 666 und 676 bleiben grün, auch G-1 bis G-4. Den
+      Übergangsfall „Merkmalsbefund bis slice-677“ aus slice-674 ersetzt N-11, „Nicht geführte Objekte bis slice-677“
+      aus slice-671 ersetzt N-1; „Fall → Ziel“ nennt beide (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);

@@ -25715,13 +25715,13 @@ Ports, Berechtigungen, Audit und Datensätze in SPEC-366, die Fehlercodes in SPE
    Gleichheitsformen (`equalityForms`, SPEC-236) die gespeicherte Form ist. Für einen neuen Text zu einem
    gespeicherten Pseudonym ergibt nachgewiesene Ungleichheit `ATTRIBUTE_SOURCE_MANAGED`. Fehlt ein nutzbares
    Vergleichsergebnis, endet die Mutation mit `PSEUDONYMIZATION_UNAVAILABLE`. Derselbe Fehler tritt im
-   Mutationspfad ein, wenn der Vergleichsaufruf technisch scheitert (SPEC-236 Nr. 5), ohne Wirkung der Mutation
-   und ohne Attributwerte in der Fehlerantwort. Ausgenommen sind allein der Lauf selbst, die
-   Läufe der Pseudonymisierung, die keinen Wert ändern, und ein zurückgehaltener Wert nach SPEC-361 Nr. 3. Eine
-   Identität ist mit höchstens einer Quelle verknüpft. Zeigt der Bestand dennoch eine Verknüpfung, deren Quelle
-   fehlt oder `REMOVED` ist oder keine wirksame Version hat (Nr. 5, Nr. 6, SPEC-362 Nr. 4 c)), oder deren Abbildung
-   sich nicht lesen lässt, ist die Menge der geführten Attribute unbekannt: Die Operation, die sie liest, endet mit
-   `PERSISTENCE_UNAVAILABLE`, und kein Attribut gilt als nicht geführt.
+   Mutationspfad ein, wenn der Vergleichsaufruf technisch scheitert (SPEC-236 Nr. 5; bei `TransactionFailed` aus dem
+   Tresor gilt Nr. 8 dort), ohne Wirkung der Mutation und ohne Attributwerte in der Fehlerantwort. Ausgenommen sind
+   allein der Lauf selbst, die Läufe der Pseudonymisierung, die keinen Wert ändern, und ein zurückgehaltener Wert nach
+   SPEC-361 Nr. 3. Eine Identität ist mit höchstens einer Quelle verknüpft. Zeigt der Bestand dennoch eine Verknüpfung,
+   deren Quelle fehlt oder `REMOVED` ist oder keine wirksame Version hat (Nr. 5, Nr. 6, SPEC-362 Nr. 4 c)), oder deren
+   Abbildung sich nicht lesen lässt, ist die Menge der geführten Attribute unbekannt: Die Operation, die sie liest,
+   endet mit `PERSISTENCE_UNAVAILABLE`, und kein Attribut gilt als nicht geführt.
 
 ### SPEC-357 — Bindung von Quellen und Zielen durch den Betreiber
 Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) a) und
@@ -27466,9 +27466,9 @@ Technische Ausführung der gemeinsamen Regeln von
      trägt Nachher die gespeicherte Form; weicht er ab, ist es genannt und trägt Nachher die neue Form; fehlt das
      Ergebnis des Vergleichs, ist es nicht genannt und trägt Nachher die neue Form. Vorher und Nachher tragen alle
      Attribute des Objekts, auch die einer Erweiterung (SPEC-253 Nr. 8), gleich über welche Sicht der Aufruf schreibt.
-     Dieses Nachher gilt allein für die Prüfung der Wächter: Lassen sie die Änderung zu, wird ein von ihr gesetzter
-     pseudonymisierter Wert auch bei gleichem Klartext nach SPEC-235 Nr. 7 a) und SPEC-440 Nr. 2 d) geschrieben,
-     gleich ob das Attribut geführt ist. Objektzustand und `applied` (SPEC-341 Nr. 1 c)) tragen dann bei
+     Das Nachher mit der gespeicherten Form gilt allein für die Prüfung der Wächter: Lassen sie die Änderung zu, wird
+     ein von ihr gesetzter pseudonymisierter Wert auch bei gleichem Klartext nach SPEC-235 Nr. 7 a) und SPEC-440 Nr. 2
+     d) geschrieben, gleich ob das Attribut geführt ist. Objektzustand und `applied` (SPEC-341 Nr. 1 c)) tragen dann bei
      `DETERMINISTIC` die Form unter dem aktiven Schlüssel, bei `TOKENIZED` die des Tresoreintrags.
      Der Wächter der Identitäten weist ein geändertes geführtes Attribut ohne Pseudonymisierung mit
      `ATTRIBUTE_SOURCE_MANAGED` ab (SPEC-356 Nr. 7); ein geändertes geführtes pseudonymisiertes Attribut, das genannt
@@ -28486,7 +28486,7 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      (SPEC-484 Nr. 1); jeder Zustand außer `APPROVED` (`REQUESTED`, `REJECTED`, `USED`, `EXPIRED`) und der Ablauf der
      Frist `REIDENTIFICATION_GRANT_INVALID`; zuletzt die Rückführbarkeit (a)). Provider und Tresor werden für diese
      Auflösung erst nach den vorangehenden Prüfungen aufgerufen. Ein Ausfall bei diesem Aufruf ist
-     `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-236 Nr. 5).
+     `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-236 Nr. 5), bei `TransactionFailed` aus dem Tresor gilt SPEC-236 Nr. 8.
 5. **Audit:** Jede Phase erzeugt in ihrer Transaktion genau ein Ereignis `REIDENTIFICATION` (SPEC-123) mit `objectRef`
    des Objekts (Anforderung, Freigabe, Ausführung) bzw. des Provisionierungsauftrags (Pfad des Auftrags) bzw. des Laufs
    (Nr. 7), `outcome`
@@ -34812,3 +34812,4 @@ Integrationseinheit des Persistenzadapters.
 | 2026-12-23 | Klargestellt: Hält der Connector nach `STOP` aus `lockShared` an, nennt `STOPPED` einen früheren unbekannten Ausgang in `failure` wie nach `STOP` aus `beforeWrite`. `TGT-CT-13` um einen zweiten Lauf ergänzt (SPEC-450 Nr. 6 g) und Nr. 10) ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Wirksame Freigabe einer Zielbindung erkennen: `BindingView` nennt mit `approvedVersion` den Stand der Vorlage, deren Freigabe zuletzt gewirkt hat. So lässt sich der Ausgang eines `approveBinding` mit unbekannter Antwort lesen, ohne es zu wiederholen, auch nach einer Sperre oder erneuten Vorlage; nach einem Restore setzt der Aufrufer einen davor begonnenen Vergleich, den er außerhalb der zurückgesetzten Datenhaltung führt, nicht fort. `proposedBy` und `approvedBy` der geltenden Fassung überstehen Sperre, Ablösung und Stilllegung. Fall `PRV-CT-159` (SPEC-675 Nr. 5, SPEC-679 Nr. 3, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Pseudonymisierte Werte, klargestellt: Das Nachher mit der gespeicherten Form gilt allein für die Prüfung der Wächter, geschrieben wird auch bei gleichem Klartext eines geführten Attributs (SPEC-366 Nr. 1 a)); Ausfall des Tresors in der Datenhaltung ist bei jeder Tresoroperation `PERSISTENCE_UNAVAILABLE` (SPEC-235 Nr. 4, SPEC-236 Nr. 8, Fehlercodes, `SEC-25` (a), `PSEUDO-E2E-011` (b)); Entzüge eines Auftrags laufen auch dann weiter (SPEC-239 Nr. 2) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) p)) |
+| 2026-12-23 | Klargestellt: Scheitert der Tresor in der Datenhaltung mit `TransactionFailed`, gilt SPEC-236 Nr. 8 auch bei der Ausführung einer Rückführung und beim Vergleich geführter Werte (SPEC-239 Nr. 4 b), SPEC-356 Nr. 7) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |

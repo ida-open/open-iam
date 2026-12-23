@@ -177,3 +177,35 @@ gemeinsamer Slice mit slice-666 wäre wieder zu groß.
 **Schnitt und Reihenfolge sind tragfähig, kein Befund blockiert.** slice-541 geht nach `next/`, sobald F-1 und F-2 (a)
 bis (c) eingetragen sind; ein weiteres Review braucht es dafür nicht. slice-660 wird vor `next/` geteilt (F-3), und die
 Korrektur am Keycloak-Connector bekommt einen eigenen Slice davor (F-4).
+
+## Nachtrag: Nachschau am Commit `8c2cc6632`
+
+**Gegenstand:** allein die Änderungen an den Plänen zwischen `e8e102fa0` und
+`8c2cc6632448b8aba5cf6b2ea2de74822236e8cb`: F-1 bis F-5, die neuen Übergangsfälle und die Teilung von slice-660. Den
+Plan zu slice-680 prüft der Report `2026-12-23-plan-slice-680-review`. Kein Test gefahren.
+
+| Befund | Stand |
+|---|---|
+| F-1 | erledigt: `active` und `ownershipMarker` stehen je in `ReadResult.FOUND` und `InventoryItem` |
+| F-2 (a) bis (e) | erledigt, je mit Fall, Mutation und ersetzender Zelle. Die geänderten Ausschlüsse der Slices 666, 671 und 673 bis 678 nennen jetzt den Stand bis dahin |
+| F-3 | erledigt mit slice-679 |
+| F-4 | erledigt mit slice-680; dessen Plan braucht vor dem Start eine Korrektur (eigener Report, F-1) |
+| F-5 | erledigt |
+
+**Übergangsfälle.** Die neuen Fälle in slice-541 (Aktivsein, gelöschtes Quellobjekt, verworfener Entzug, Überschneidung
+über Mandanten), 666, 671, 674 und 675 widersprechen weder einander noch den Zellen, die sie ersetzen. Jeder ersetzende
+Slice nennt den Fall in seinem Bestand.
+
+**Teilung 660/679.** Ein Skript hat beide Stände verglichen: 76 Zellen vorher, danach 61 in slice-660 und 15 in
+slice-679, keine verloren, keine doppelt; der Text der 15 verschobenen ist gleich. In slice-660 bleiben 53 U-Zellen.
+Die zwei Übergangsfälle sind sicher: Ein bisheriger Bereich bleibt belegt statt zu früh frei, und bei einer
+Überschneidung schreibt allein ein Mandant. slice-656 startet nach slice-679, die Kette bleibt ohne Kreis.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | LOW | O-13 nennt für die Übergabe in B noch slice-660 (U-35); die Zelle liegt in slice-679. | — | slice-667 §3, O-13 | ja, Lesen | Verweis nicht nachgezogen |
+
+**N-1,** Wortlaut: „Die Übergabe in B trägt slice-679 (U-35)“.
+
+**Verdikt der Nachschau:** Kein Befund blockiert. Die Einplanungsbedingung von slice-541 ist aus Sicht dieses Reviews
+erfüllt; seine Startbedingungen bleiben davon unberührt.

@@ -33,7 +33,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die Bibliothek ordnet jede Ressource vor dem Schreiben genau einer von sechs Situationen zu, erzwingt deren
 Mindestaktion und entfernt nur, was nach vollständig ermitteltem Bedarf niemand mehr verlangt.
 
-**Herkunft:** einer von sechzehn Teilen des bisherigen
+**Herkunft:** einer von siebzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für einen Lauf und ein Review zu groß war
 ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md), F-6). Der Operator hat Schnitte als
@@ -50,9 +50,11 @@ Planung freigegeben, nicht den Bau.
   [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md). Bis dahin gelten dessen
   Übergangsfälle aus slice-541.
 - `RESTORE` einer Abweichung und Bestandslauf (`PRV-CT-47`) —
-  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md).
+  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md). Bis dahin gilt die Zelle „Ohne Vorlage“ aus
+  slice-541.
 - Löschen mit Freigabe (`PRV-CT-50`, `PRV-CT-51`, Z-19, Z-24, L-22, L-23) —
-  [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md).
+  [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md). Bis dahin gelten die Übergangsfälle
+  „Löschfreigabe“ und „Gelöschtes Quellobjekt“ aus slice-541.
 - Teil von `iam` — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md); automatische
   Erstübernahme (`PRV-CT-59`) — [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md).
 
@@ -76,8 +78,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Die Fälle aus slice-541 bleiben grün, auch G-1 bis G-4; ihre Beispiel-Fachdomäne beginnt mit einem Aufbau
-      nach `SPEC-676` Nr. 1 a). Den Übergangsfall „Klassifikation bis slice-673“ ersetzen die Zellen unten; „Fall →
-      Ziel“ nennt ihn (`make umzugsbilanz`).
+      nach `SPEC-676` Nr. 1 a). Die Übergangsfälle „Klassifikation bis slice-673“ und „Aktivsein bis slice-673“ ersetzen
+      die Zellen unten; „Fall → Ziel“ nennt sie (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -174,7 +176,7 @@ nicht kennt, wird nicht unterstellt. Rote Mutationen zu den Zellen ohne diese Sp
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | Letzter Bedarf mit `RETAIN` | B, `PRV-CT-102` | Alles bestätigt: kein Aufruf. Danach neuer Bedarf allein mit b und mit Vollständigkeitsbeleg: a ohne Vorlage entfernt. Anlage dauerhaft gescheitert und verworfen: kein Löschauftrag | Bestätigtes gilt als entfallen; Bestätigtes gilt auch nach dem neuen Bedarf als verlangt; nie hergestellte Anwesenheit ist zu entfernen |
-| Aktivsein | B, `PRV-CT-102` | `onLastDemand = DISABLE`: genau ein `DISABLE`, `VERIFIED`. Eine Schutzmaßnahme mit `DISABLED`: slice-675 (Z-29). Die Angaben der Vorlage: slice-671 (V-4) | Aktivsein nicht geführt |
+| Aktivsein | B, `PRV-CT-102` | `onLastDemand = DISABLE`: genau ein `DISABLE`, `VERIFIED`. Liefert `read` danach kein `active`: nicht `VERIFIED`. Den Ausgang im Einzelnen trägt slice-675 (M-12). Eine Schutzmaßnahme mit `DISABLED`: slice-675 (Z-29). Die Angaben der Vorlage: slice-671 (V-4) | Aktivsein nicht geführt; fehlendes `active` gilt als inaktiv |
 
 **Zustandsraum (vorläufig):**
 

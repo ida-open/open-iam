@@ -34,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die Bibliothek nimmt den Bestand eines Ziels auf, legt jede Abweichung der Fachdomäne vor und handelt nach
 deren Antwort: zurückführen, allein einschränken oder nur melden.
 
-**Herkunft:** einer von sechzehn Teilen des bisherigen
+**Herkunft:** einer von siebzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
 für ein Review zu groß war ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md)). Beide Gegenstände
 liegen zusammen, weil Bestandsaufnahme und Auftrag dieselbe Vorlage rufen. Der Operator hat den Schnitt als Planung
@@ -53,7 +53,7 @@ freigegeben, nicht den Bau.
   — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Nicht geführte Objekte einzeln nennen und entfernen, und `foreign` ohne die nachweislich eigenen —
   [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md). Bis dahin besteht
-  kein `PTC-CT-20`, und jedes nicht geführte Objekt zählt in `foreign`.
+  kein `PTC-CT-20`, und jedes nicht geführte Objekt zählt in `foreign` (Übergangsfall in §3).
 - Aufgegebener Inhalt, der wieder erscheint —
   [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md) (A-13).
 
@@ -150,6 +150,7 @@ nichts anderes, ist `inventory = COMPLETE` nachgewiesen (Vorspann von `SPEC-682`
 | V-19 Gleichzeitiges Ende | B, Zusatz nach `SPEC-679` Nr. 1 | Zwei Instanzen beenden denselben Lauf gleichzeitig: ein Ende, ein Bericht | Ende ohne Vergleich des Zustands: zwei Berichte |
 | V-20 Objekt ohne `active` | B, `PRV-CT-156` | `list` liefert zu einer geführten Ressource einer Klasse mit `DISABLE` kein `active`: Der Lauf ist `COMPLETE`, keine Abweichung zum Aktivsein | Lauf endet `INCOMPLETE`; fehlendes `active` ergibt eine Abweichung |
 | V-21 Grund einer nicht lesbaren Seite | B, `PRV-CT-145` | Seite `UNREADABLE` mit deklariertem Grund: Der Lauf endet `INCOMPLETE`, der Grund steht als `cause` im Audit-Ereignis des Laufs. Nicht deklarierter Grund mit synthetischem Wert: ohne `cause`, der Wert steht nirgends | Grund einer nicht lesbaren Seite fehlt im Audit-Ereignis; nicht deklarierter Grund übernommen |
+| Nicht geführte Objekte bis slice-677 | B, Übergangsfall ohne Kennung | Lauf mit je einem nicht geführten Objekt mit `ownershipMarker` wahr, falsch und leer: `COMPLETE`, `foreign` ist 3, keines wird genannt oder geändert. In slice-677 ersetzt N-1 den Fall | Objekt mit wahrem Merkmal fehlt in der Zahl; Name im Audit |
 
 **Zustandsraum (vorläufig):**
 
@@ -167,8 +168,8 @@ nichts anderes, ist `inventory = COMPLETE` nachgewiesen (Vorspann von `SPEC-682`
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-20 gegen die Spezifikation gelesen; der Bericht liegt nach
-der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-21 und den Übergangsfall gegen die Spezifikation gelesen;
+der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md)
 liegt in `done/`. Über jede

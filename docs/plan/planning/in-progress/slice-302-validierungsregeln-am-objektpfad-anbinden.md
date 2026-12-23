@@ -196,6 +196,9 @@ Prozesspfad erst nach den Lieferungen von 617 und 650 an.
 - `in-progress` → `next`: Ein für den Nachweis nötiger deklarierter Ausdruck braucht einen eigenen Träger.
 - `in-progress` → `open`: Das aktive Paket oder der gemeinsame Writer sind im Produktaufbau nicht bindbar.
 
+**Gemeinsam mit slice-650:** `EngineObjectWriter.kt`, `Basiskomposition.kt` und `soll.tsv` teilt dieser Slice mit
+slice-650; wer als Zweiter nach `main` geht, liest das Delta neu und fährt die Fälle beider Slices.
+
 ## 5. Closure-Trigger
 
 Der vollständige reguläre Schreib- und Prozesspfad samt PostgreSQL-Nachweis liegt auf `main`, einschließlich
