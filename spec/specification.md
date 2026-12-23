@@ -14494,7 +14494,8 @@ nächste Lauf von `make gates`. Dieselbe Menge gilt am Ende eines Agentenlaufs: 
 Lauf von `make gates`, wenn er gegenüber dem zuletzt grün geprüften Inhalt, dem gestempelten HEAD oder dem lokal
 bekannten Stand von `main` auf dem Remote allein solche Dateien ändert und keinen Dateimodus, Symlink oder Gitlink;
 liegt kein Nachweis vor, gilt allein der Stand von `main`. Eine der drei Basen genügt. Das Doku-Gate läuft dann erst
-beim Push. Nicht committete Änderungen hält am Laufende nichts auf; der Push verlangt einen sauberen Arbeitsbaum.
+beim Push. Nicht committete Änderungen hält am Laufende nichts auf; der Push verlangt einen sauberen Arbeitsbaum. Ist
+der strenge Modus des Stop-Hooks eingeschaltet, verlangt jeder nicht gedeckte Inhalt einen Lauf von `make gates`.
 Geprüfter Inhalt ist der Arbeitsbaum, den der letzte grüne Lauf von `make gates` gelesen hat, auch wenn er da noch nicht
 committet war; liegt er nicht mehr vor, entfällt diese Basis beim Push. Der Hook ist ein Stolperdraht:
 `git push --no-verify` umgeht ihn, ein Hook ohne Ausführbit im Arbeitsbaum läuft nicht (git meldet nur einen Hinweis),
@@ -35666,4 +35667,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Klargestellt: Am Ende eines Agentenlaufs deckt der Gate-Nachweis auch einen neuen HEAD, der gegenüber dem zuletzt grün geprüften Inhalt allein Markdown-Dateien unter `docs/`, `spec/` und der Wurzel ändert; Basis ist dort und beim Push dieser Inhalt statt des gestempelten HEAD (SPEC-054) |
 | 2026-12-23 | Stempel: Ein passender Stempel wird immer übernommen, `make test` fährt von sich aus keine Einheit mit passendem Stempel mehr; `STICHPROBE` bleibt als Wahl von Hand, die Auswahl der Integrationsstufe steht jetzt dort (SPEC-513 Anm. 6 Nr. 6, 9 und 10, SPEC-542 Anm. 10 Nr. 4) |
 | 2026-12-23 | Klargestellt: Am Ende eines Agentenlaufs genügt es auch, wenn allein seit dem gestempelten HEAD nur solche Markdown-Dateien geändert sind; für den Push bleibt es beim geprüften Inhalt (SPEC-054) |
-| 2026-12-23 | Klargestellt: Ein reiner Doku-Stand braucht vor der Übernahme allein `make docs-check-host`; am Ende eines Agentenlaufs zählt auch der Stand von `main` auf dem Remote als Basis, und beim Push entfällt der gestempelte HEAD (SPEC-054) |
+| 2026-12-23 | Klargestellt: Ein reiner Doku-Stand braucht vor der Übernahme allein `make docs-check-host`; am Ende eines Agentenlaufs zählt auch der Stand von `main` auf dem Remote als Basis, und beim Push entfällt der gestempelte HEAD; im strengen Modus des Stop-Hooks verlangt jeder nicht gedeckte Inhalt weiter `make gates` (SPEC-054) |
