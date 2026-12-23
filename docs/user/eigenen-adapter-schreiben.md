@@ -583,7 +583,11 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
   nichts an; `reseal` tut dasselbe für einen neuen Suchschlüssel, den ein anderer Eintrag trägt. `addRef` und `reseal`
   für einen unbekannten Eintrag werfen eine Ausnahme ohne Änderung, `release` kehrt dafür ohne Wirkung zurück.
   `eraseTenant(tx, tenantId, limit)` entfernt höchstens `limit` Einträge des Mandanten und nennt ihre Zahl; 0 heißt,
-  dass keiner mehr besteht. Die Meldung einer Ausnahme nennt weder Klartext noch Schlüsselmaterial.
+  dass keiner mehr besteht. `getForUpdate` sperrt einen vorhandenen Eintrag ausschließlich bis zum Ende der Transaktion
+  und liefert danach seinen vollständigen aktuellen Stand, auch die Suchschlüssel, die der vorige Halter der Sperre
+  festgeschrieben hat; für einen unbekannten Eintrag ist es `null`. `addRef`, `release`, `reseal` und `eraseTenant`
+  warten auf dieselbe Sperre, `find` und `get` nicht. Die Meldung einer Ausnahme nennt weder Klartext noch
+  Schlüsselmaterial.
 - `PseudonymKeyProvider`: `keys(tenantId)`, `activeKeyId(tenantId, purpose)`, `keyState(tenantId, keyId)`,
   `mac(tenantId, keyId, input)`, `seal(tenantId, keyId, plaintext, aad)`, `open(tenantId, keyId, sealed, aad)`,
   `randomBytes(n)` und `destroyKeys(tenantId)`. Zwecke sind `MAC` und `VAULT` mit verschiedenen Schlüsseln je Mandant;

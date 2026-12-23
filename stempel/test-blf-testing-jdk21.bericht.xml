@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="445" failures="0" errors="0">
+<testsuite name="contract-test" tests="446" failures="0" errors="0">
   <testcase classname="memory.unit-of-work" name="PERS-CT-01"/>
   <testcase classname="memory.unit-of-work" name="PERS-CT-03"/>
   <testcase classname="memory.unit-of-work" name="ISO-07"/>
@@ -128,6 +128,7 @@
   <testcase classname="memory.pseudonym-vault" name="VLT-CT-04"/>
   <testcase classname="memory.pseudonym-vault" name="VLT-CT-05"/>
   <testcase classname="memory.pseudonym-vault" name="VLT-CT-06"/>
+  <testcase classname="memory.pseudonym-vault" name="VLT-CT-07"/>
   <testcase classname="memory.pseudonym-vault" name="ISO-01"/>
   <testcase classname="memory.pseudonym-vault" name="ISO-02"/>
   <testcase classname="memory.pseudonym-vault" name="ISO-03"/>

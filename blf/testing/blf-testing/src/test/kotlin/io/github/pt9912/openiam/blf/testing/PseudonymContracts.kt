@@ -18,8 +18,9 @@ internal object PseudonymContracts {
     private const val ADAPTER = MemoryContracts.ADAPTER
 
     private fun vault(defect: PseudonymDefect?, timing: ContractTiming): PseudonymVaultSubject {
-        val database = MemoryDatabase(null, timing.onManualClock().clock, timing.deadline)
-        return PseudonymVaultSubject(MemoryUnitOfWork(database), MemoryPseudonymVault(defect))
+        val manual = timing.onManualClock()
+        val database = MemoryDatabase(null, manual.clock, manual.deadline)
+        return PseudonymVaultSubject(MemoryUnitOfWork(database), MemoryPseudonymVault(defect), manual)
     }
 
     /** `portId` und der Einstieg des Ports gegen das Testdouble. */
@@ -79,7 +80,7 @@ internal object PseudonymContracts {
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(
         "pseudonym-key" to listOf("PKP-CT-01", "PKP-CT-02", "PKP-CT-03", "PKP-CT-04", "PKP-CT-05", "ISO-01"),
         "pseudonym-vault" to listOf(
-            "VLT-CT-01", "VLT-CT-02", "VLT-CT-03", "VLT-CT-04", "VLT-CT-05", "VLT-CT-06",
+            "VLT-CT-01", "VLT-CT-02", "VLT-CT-03", "VLT-CT-04", "VLT-CT-05", "VLT-CT-06", "VLT-CT-07",
             "ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06",
         ),
         "lookup-key" to listOf("LKP-CT-01", "LKP-CT-02", "LKP-CT-03", "ISO-01"),

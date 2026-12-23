@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (vierter Bauschritt,
-erster Teil)
+erster Teil) · [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 2 (ohne Frist)
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (3) und (4) · `SPEC-124` (`stepDeferrals`) · `SPEC-386` Nr. 8 e) und
 Nr. 9 a) (3) · `SPEC-454` Nr. 3 c) · `SPEC-004` h) · `SPEC-128` · `SPEC-684` · `SPEC-1000` — gelesen, nicht geändert.
@@ -46,8 +46,13 @@ keine Rolle.
   [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), weil er die Quellmengen aus
   [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) braucht. Der Schutz vor einer Rolle aus eigener
   Angabe hängt nicht daran und ist hier vollständig.
-- Kein Warten auf die Aufgabe eines Vermerks: Sie entsteht erst mit
-  [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md), der diese Zellen trägt.
+- Kein Warten auf die Aufgabe eines Vermerks und keine Frist: Die Aufgabe entsteht erst mit
+  [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md), das Warten darauf baut
+  [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Auf einen gewöhnlichen Auftrag
+  wartet der Schritt nach `SPEC-401` Nr. 4 a) (4) ohne Höchstzahl, auch nach einer fremden Änderung.
+- Kein eigener Ausgang für ein unbestimmtes Attribut —
+  [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); hier kommt nur das Warten
+  davor.
 - Keine Ausnahme nach zwei Unterschriften — die Auswahl nach `SPEC-402` Nr. 9 baut
   [slice-530](slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md); die Zelle dazu steht dort.
 
@@ -103,7 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessTransitions.kt` | update | Prüfung vor der Wahl, Übergang ohne Versuch, Urheber der Einträge |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Abfrage) und ihr Port in `blf-api`, `signaturstand.txt` | neu / update | offene Einträge, Aktivierungsauftrag und Aufträge je Objekt; Abhängigkeit im `dependencyGraph` der aktiven Stände |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Abfrage an den Prozesskern |
-| neue Klasse für W1 bis W9 in `blf-process`; Fall zur Abfrage in `blf-engine`; Vertragsfall und Speicher-Double im Testkit, falls ein Port entsteht | neu | Zellen der Stufe Unit |
+| neue Klasse für W1 bis W12 in `blf-process`; Fall zur Abfrage in `blf-engine`; Vertragsfall und Speicher-Double im Testkit, falls ein Port entsteht | neu | Zellen der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessUrheberDurchstichTest.kt` | update | Zellen der Stufe E2E |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt` | update | `blf.recalculation.deferred` und Logeintrag je Durchlauf ohne Versuch |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Prozesse, die auf eine Neuberechnung warten: `RUNNING`, gleicher `currentStep`, `nextRunAt` rückt weiter; beide Zähler, ihre `code` und was hilft |
@@ -127,6 +132,8 @@ gesperrte Stand):
 | W8 | allein O las die Angabe von U; der Leser liest ein daraus berechnetes Attribut, ein- und zweistufig, Neuberechnung offen bzw. fertig | U erhält keine Rolle | Unit, E2E | nur die Urheber des berechneten Attributs zählen; nur eine Stufe |
 | W9 | wie W8, N liest dasselbe Attribut | Urheber von N unverändert | Unit | Urheber des Eintrags zählen auch für N |
 | W10 | Lease inzwischen vergeben; Abbruch während des Wartens | keine Buchung; Abbruch wirkt | Unit | Buchung ohne Prüfung der Lease |
+| W11 | N liest das Attribut unbestimmt, O trüge einen Entzug, je am `EVALUATE_RULE` und am `APPLY_COMMAND`: Aktivierungsauftrag offen; danach fertig, das Attribut bestimmt; danach fertig, weiter unbestimmt | wartet ohne Entzug; Wahl mit dem neuen Wert; Entzug nach (7) | Unit | (7) gilt vor dem Warten; allein `APPLY_COMMAND` wartet |
+| W12 | gewöhnlicher Auftrag aus der eigenen Schreibung offen, dazu eine fremde Änderung, mehr als acht Durchläufe | wartet weiter, `blockWaits` bleibt ohne Wert | Unit | die Frist gilt für jeden Auftrag |
 
 **Satztabelle:**
 
@@ -139,15 +146,17 @@ gesperrte Stand):
 | Satz 2: wann sie aussteht | W1, W2 |
 | Satz 3: Quarantäne und `POLICY_LIMIT_EXCEEDED`; `causes` für beide | W3, W4 |
 | `SPEC-401` Nr. 4 h), erstens, über ein berechnetes Attribut; fünftens | W8; W2 |
-| „Warten“: Schreibung aus einer Activity | Ausnahme: Den Beleg liefert [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) O15, das Warten prüft [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) W1 |
-| „Warten“ zur Aufgabe eines Vermerks | Ausnahme: [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) |
+| „Warten“: Schreibung aus einer Activity | Ausnahme: Den Beleg liefert [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) O15, das Warten prüft [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) W1 |
+| „Warten“ zur Aufgabe eines Vermerks, Frist | Ausnahme: [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| (7): „und ist nach (4) nicht zu warten“; (4) gilt auch am `EVALUATE_RULE` | W11 |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 2, zweiter Spiegelstrich: gewöhnlicher Auftrag ohne Höchstzahl | W12 |
 | `SPEC-124`, `SPEC-684`, `SPEC-128`: `stepDeferrals`, Wartezeit, Zähler und Logeintrag ab der Höchstwartezeit | W6, W10 |
 | `SPEC-004` h), `SPEC-1000`, `SPEC-128`: Zähler und Logeintrag der Neuberechnung | W7; Aufgabe eines Vermerks zählt nicht: Ausnahme, [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | `SPEC-454` Nr. 3 c): `WAIT` mit der Wartezeit | W1, W6 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „der Leser liest allein ein daraus berechnetes Attribut“ (`make test`, `make e2e-embedded`) | W8 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Neuberechnung endet wiederholt mit `POLICY_LIMIT_EXCEEDED`“ (`make test`) | W4 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Nach dem Auslöser aktivierter Stand gibt U eine Rolle“ (`make test`, `make e2e-embedded`) | W2, W3; Teilfall „nach zwei Unterschriften ausgenommen“ [slice-530](slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) |
-| DoD Warten / Urheber / Sichtbar | W1 bis W6, W10 / W8, W9 / W6, W7 |
+| DoD Warten / Urheber / Sichtbar | W1 bis W6, W10 bis W12 / W8, W9 / W6, W7 |
 
 ## 4. Trigger
 
@@ -155,13 +164,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
+[slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) (nach
+[slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md)),
 [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
 [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen
 in `done/`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) beginnt.
+[slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) und
+[slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) beginnen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

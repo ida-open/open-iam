@@ -116,7 +116,9 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   vollständige Rückrollen von DDL und Einrichtung.
   Zur Versionsherkunft hält die Einheit die registrierte Historie, die Transaktionsbindung und die Löschung.
   Nach der Bereinigung der Outbox liest sie den Positions-, Entscheidungs- und Branch-Bezug eines Prozessbefehls.
-  Die Tresorfälle tragen Rollenbindung, Referenzänderung und die Wirkung bei Eindeutigkeitsverletzung.
+  Die Tresorfälle tragen Rollenbindung, Referenzänderung und die Wirkung bei Eindeutigkeitsverletzung. `VLT-CT-07`
+  beobachtet die Sperre des gebundenen Eintrags an zwei Verbindungen bis Commit und Abbruch, auch gegen jede ändernde
+  Operation; die Laufzeitrolle bindet allein über die freigegebene Funktion.
   Die Vertragsfälle `PERS-CT-28` laufen gegen PostgreSQL in den Aufbauten von Satz-, Relations-, Zähler- und
   Neuberechnungsspeicher: Nach der Verletzung oder dem gemeldeten `CONFLICT` endet `execute` mit einer Ausnahme, und
   nichts ist festgeschrieben. Die Fristfälle lassen den Lesegang der Policy an einer Sperre (`57014`) und an einer
