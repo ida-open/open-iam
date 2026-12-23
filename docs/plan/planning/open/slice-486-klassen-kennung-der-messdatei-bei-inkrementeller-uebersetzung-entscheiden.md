@@ -77,14 +77,18 @@ Hauptzweig.
 ## 2. Definition of Done
 
 - [ ] Stempel gemessener Einheiten tragen die Prüfsumme ihrer Messdatei, und eine grüne Stichprobe lässt `stempel/`
-      byte-gleich; jede Zelle S1 bis S11 in §3 ist mit ihrer roten Mutation belegt.
-- [ ] Die Übersetzung der Hauptquellen hängt nicht am Verlauf der Arbeitskopie (Zelle U1 bis U3 in §3).
+      byte-gleich; jede Zelle S1 bis S17 und G1 in §3 ist mit ihrer roten Mutation oder Gegenprobe belegt.
+- [ ] Die Übersetzung der Hauptquellen hängt nicht am Verlauf der Arbeitskopie (Zelle U1 bis U4 in §3), für Java belegt
+      durch die wirksame Einstellung, nicht durch eine Abweichung.
 - [ ] [ADR-0160](../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md) ist `Accepted`;
       Spezifikation, `harness/sensors/stempel-check.md` und die Träger aus §3 stehen im selben Stand wie der Code; die
       zwei Regeln in Schritt 18 sind entfernt, und Zelle Z1 ist belegt.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
       Verifikation belegt die DoD.
 - [ ] `make gates` grün, `make integration-test` hat jede Einheit neu gestempelt.
+- [ ] Der Diff ändert den Rahmen nach `SPEC-513` Anm. 6 Satz 3, einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die
+      Closure fährt jedes E2E-Target nach Nr. 1 dort einmal, nacheinander, auf dem Stand für `main`; §7 nennt je Target
+      Exit und Commit. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
@@ -99,33 +103,50 @@ Hauptzweig.
 | `harness/sensors/stempel-check.md`, `harness/README.md` | neu, update | Dateiaufbau und Zeile im Index: auf dem Zweig, kommt mit dem Bau auf den Hauptzweig |
 | `harness/sensors/coverage-check.md`, `harness/sensors/durchstich-abdeckung.md`, `docs/developer/bauen-und-testen.md` (Absatz zur Messdatei) | update | verweisen auf den Aufbau, nennen die Prüfsumme |
 | `tools/repo/stempel.sh` | update | Stempel schreiben und lesen, Passprüfung, Stichprobe, Herkunft, `check`; auch `satz` und die Integrationseinheiten schreiben nach grüner Stichprobe nichts neu |
-| `tools/repo/spec-abdeckung.sh`, `tools/repo/coverage-check.sh`, `tools/repo/durchstich-abdeckung.sh`, `build-logic/src/main/java/openiam/abdeckung/Abdeckung.java`, `repo.mk` | update | allein Kommentare, die für die Zeilenform auf `SPEC-537` oder `SPEC-513` zeigen |
+| `tools/repo/spec-abdeckung.sh`, `tools/repo/coverage-check.sh`, `tools/repo/durchstich-abdeckung.sh`, `build-logic/src/main/java/openiam/abdeckung/Abdeckung.java` | update | allein Kommentare, die für die Zeilenform auf `SPEC-537` oder `SPEC-513` zeigen |
 | `gradle.properties`, `build-logic/src/main/kotlin/openiam.library.gradle.kts` | update | Kotlin und Java der Hauptquellen nicht inkrementell. Der Java-Task der Hauptquellen trägt die Einstellung als `inputs.property`, damit ein vorhandenes `build/` neu übersetzt wird; beim Kotlin-Task genügt die Einstellung selbst (gemessen, `belege/0160/altbestand.txt`). Die ersten Stempel nach dem Bau entstehen in einer Arbeitskopie ohne `build/`. |
 | `tools/repo/stempel-probe.sh` | update | Zellen unten; gestellte Stempel gemessener Einheiten tragen die Prüfsumme |
+| `tools/repo/spec-abdeckung/beispiele.sh`, `tools/repo/spec-abdeckung-selbsttest.sh` | update | `SPEC-545`: ein Beispiel für „Stempelform ungültig“ mit Prüfsumme am Integrationsstempel, dazu seine Mutation (Zelle S4) |
 | `.claude/commands/implement-slice.md` Schritt 18 | update | Zwei Regeln entfallen im Commit des Baus: das Entfernen der Build-Verzeichnisse vor den Schlussläufen (seit slice-075) und das Zurücksetzen der Messdatei (seit wave-012-teststufen) |
 | `docs/plan/planning/observations/BEO-ALL/`: `abdeckungsbit-schwankt-mit-dem-timing/state.md`, `worktree-verdeckt-fehler-des-hauptbaums/state.md` | update | Beide nennen diesen Slice als Träger; Stand nach dem Bau |
 | `stempel/` | erzeugt | allein durch `make gates` und `make integration-test` |
 
-`.githooks/pre-push`, `tools/harness/record-gates.sh` und `.gitattributes` bleiben unverändert.
+`.githooks/pre-push`, `tools/harness/record-gates.sh`, `.gitattributes` und `repo.mk` bleiben unverändert; `repo.mk`
+nennt keine Zeilenform.
 
-**Festlegungen, Erwartung und rote Mutation** (Fall in `make stempel-probe`, wo nichts anderes steht):
+**Ein Slice, zwei Commits im Bau.** Der Slice wird nicht geschnitten. Die Übersetzung (`gradle.properties`,
+`build-logic/`, Zellen U1 bis U4) und die Prüfsumme (`tools/repo/stempel.sh`, Proben, Kommentare, Zellen S1 bis S17)
+sind je ein eigener Commit. Jede der zwei Regeln in Schritt 18 entfällt in dem Commit, der sie ersetzt. Beide Commits
+ändern den Eingang jeder Test-Einheit; die Stempel entstehen einmal, nach dem zweiten.
+
+**Festlegungen, Erwartung und rote Mutation** (Fall in `make stempel-probe`, wo nichts anderes steht). U1, U3, U4, G1
+und Z1 sind einmalige Proben in einer Wegwerfkopie des committeten Stands; ihr Protokoll mit Commit, Befehl, Exit und
+Ergebnis je Seite steht im Verifikationsbericht unter `docs/reviews/`.
 
 | Zelle | Festlegung | Erwartung | Rote Mutation |
 |---|---|---|---|
 | S1 | `SPEC-513` Satz 2: Prüfsumme im Stempel | Stempel nach `PASS` nennt das SHA-256 der abgelegten Messdatei | Prüfsumme über den Kopf statt über alle Bytes |
 | S2 | Satz 2: Messdatei geändert, Kopf gleich | Einheit fährt | Passprüfung ohne Vergleich der Prüfsumme |
 | S3 | Satz 2: Stempel gemessener Einheit ohne Prüfsumme | Einheit fährt; `stempel-check` rot | fehlende Angabe gilt als passend |
-| S4 | Satz 2: Prüfsumme an nicht gemessener Einheit (andere JDK, Fixture-Satz, Integration) | Einheit fährt; `stempel-check` rot, bei Integration ebenso | Angabe überall erlaubt |
+| S4 | Satz 2: Prüfsumme an nicht gemessener Einheit (andere JDK, Fixture-Satz, Integration) | Einheit fährt; `stempel-check` rot, bei Integration ebenso; `make spec-abdeckung` nennt den Integrationsstempel „Stempelform ungültig“ (Beispiel in `make spec-abdeckung-selbsttest`) | Angabe überall erlaubt; im Selbsttest: der Leser überspringt die Zeile der Prüfsumme |
 | S5 | Satz 6: Stichprobe `PASS`, frische Messung weicht ab | Stempel, Berichte und Messdatei byte-gleich, Exit 0 | bisheriger Zweig, der die Messdatei neu schreibt |
-| S6 | `SPEC-537` Nr. 3: Herkunft bei `stichprobe` | nennt die frische Messdatei unter `build/stempel/abdeckung/` mit dem Eingangs-Hash; `coverage-check` nimmt sie an | Herkunft nennt die abgelegte |
+| S6 | `SPEC-537` Nr. 3: Herkunft bei `stichprobe` | nennt die frische Messdatei unter `build/stempel/abdeckung/` mit dem Eingangs-Hash; dass `coverage-check` sie liest, belegt G1 | Herkunft nennt die abgelegte |
 | S7 | Satz 6: Stichprobe nicht `PASS` | Stempel, Berichte und Messdatei gelöscht, Exit 1 | Beleggruppe bleibt liegen |
 | S8 | Satz 8: Messdatei mit anderer Prüfsumme | `stempel-check` Exit 1 mit Datei und Grund | Vergleich in `check` entfernt |
 | S9 | Satz 5: Gradle scheitert, alter Stempel mit anderem Hash | Beleggruppe samt Messdatei byte-gleich; stimmt die Prüfsumme nicht, wird sie entfernt | Gültigkeit ohne Prüfsumme geprüft |
 | S10 | Satz 2 und 8: Stempel ohne Messdatei | Einheit fährt; `stempel-check` Exit 1 mit Datei und Grund | `check` geht allein die vorhandenen Dateien durch |
 | S11 | Satz 6: Stichprobe `PASS` bei Fixture-Satz und Integrationseinheit | der Stempel wird nicht neu geschrieben (dieselbe Datei, dieselbe Änderungszeit) | bisheriges Schreiben mit gleichem Inhalt |
-| U1 | `SPEC-537` Nr. 1: benutzte gegen frische Arbeitskopie | Ablauf wie `belege/0160/gegen.sh`, aber ohne `-Pkotlin.incremental` und mit `gradle.properties` und `build-logic/` des gebauten Stands über beiden Commits: Übersetzung von `7850d3dad` auf `b049d1788` ergibt dieselben Klassendateien wie die frische. Für Java nennt der Bericht die wirksame Einstellung des Tasks; einen Fall mit Abweichung gibt es nicht. | Kotlin-Einstellung zurückgenommen: `RecalculationPreparation` weicht ab |
+| S12 | Satz 2 und 8, `SPEC-537` Nr. 2: Messdatei ungültig, die Prüfsumme im Stempel passt zu ihr | `stempel-check` Exit 1 mit Datei und eigenem Grund je Fall: andere Formatversion, andere Kennung, anderer Eingangs-Hash, fremdes Feld, Klasse ohne ausgeführte Probe, doppelte Klasse, Klasse außer Byte-Ordnung. Bei den ersten drei fährt die Einheit außerdem. Heute teilen sich fremdes Feld und fehlende Probe eine Meldung, ebenso doppelt und außer Ordnung; der Bau trennt sie. | je Grund seine Prüfung entfernt; bei den ersten drei in der Passprüfung und in `check` je für sich |
+| S13 | Satz 8: Stempel einer Testkit-Einheit, beide Berichtsdateien fehlen | `stempel-check` Exit 1 mit Datei und Grund | `check` geht allein die vorhandenen Dateien durch (heutiges Verhalten) |
+| S14 | Satz 2: Form der Prüfsumme: doppelt, an falscher Stelle, Großbuchstaben, falsche Länge | je Form fährt die Einheit; `stempel-check` Exit 1 | je Form ihre Prüfung gelockert |
+| S15 | Satz 6: Stichprobe `PASS`, eine andere Einheit rot, Gradle-Exit 0 | Beleggruppe der Stichprobe byte-gleich, Exit 1, keine Herkunft der Messung | Beleggruppe jeder Stichprobe bei rotem Abschluss gelöscht |
+| S16 | [ADR-0160](../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md) Nr. 2, Satz 5: Stichprobe `PASS`, Gradle-Exit ungleich 0 | Beleggruppe samt Messdatei entfernt, Exit 1 | grüne Stichprobe bleibt liegen |
+| S17 | Satz 5: Stempel nach Berichten und Messdatei | Verschieben der Messdatei scheitert: Exit 2, kein Stempel, Gruppe entzogen | Stempel vorher verschoben und Entzug ausgelassen |
+| U1 | `SPEC-537` Nr. 1: benutzte gegen frische Arbeitskopie | Ablauf wie `belege/0160/gegen.sh`, aber ohne `-Pkotlin.incremental` und mit `gradle.properties` und `build-logic/` des gebauten Stands über beiden Commits: Übersetzung von `7850d3dad` auf `b049d1788` ergibt dieselben Klassendateien wie die frische. Das Protokoll nennt die wirksame Einstellung von `compileKotlin` und `compileJava` jedes Projekts mit `openiam.library`: nicht inkrementell. Einen Fall mit Abweichung gibt es für Java nicht. | Kotlin-Einstellung zurückgenommen: `RecalculationPreparation` weicht ab; Java-Einstellung zurückgenommen: das Protokoll nennt `compileJava` inkrementell |
 | U2 | `SPEC-537` Nr. 6: fremde Klassen-Kennung | bleibt Exit 2 (`make coverage-fixtures`, vorhandener Fall) | vorhandene Mutation |
 | U3 | `SPEC-537` Nr. 1: `build/` aus der Zeit vor dem Bau | inkrementell von `7850d3dad` auf `b049d1788` übersetzt, dann der gebaute Stand von `gradle.properties` und `build-logic/` darüber: `classes` ergibt dieselben Klassendateien wie frisch, und `:blf-engine:compileJava` läuft | Kotlin-Einstellung entfernt: `RecalculationPreparation` weicht ab; `inputs.property` entfernt: `:blf-engine:compileJava` bleibt `UP-TO-DATE` |
+| U4 | [ADR-0160](../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md) Nr. 4: gleicher Eingang übersetzt nicht neu | zweiter Lauf von `classes` ohne Änderung: `compileKotlin` und `compileJava` jedes Projekts mit `openiam.library` sind `UP-TO-DATE` oder `NO-SOURCE` | `outputs.upToDateWhen { false }` an beiden Tasks |
+| G1 | Ziel dieses Slice, Satz 6: gleicher Stand, `STICHPROBE=test-referenzanwendung-jdk21 make gates` zweimal | committeter Stand mit gültigen Stempeln: beide Läufe Exit 0, `git status` leer, der Nachweis nennt den Commit, `coverage-check` liest die Messdatei unter `build/stempel/abdeckung/`, und der Pre-Push-Hook, mit gestellter Ref-Zeile für `main` aufgerufen und ohne Push, endet mit Exit 0. Der Fall zählt allein, wenn die frische Messdatei in mindestens einem Lauf von der abgelegten abweicht. | Gegenprobe am Stand vor dem Bau, mit abweichender Messung: `stempel/` ist geändert, und der Hook weist ab |
 
 Der vorhandene Fall „Stichprobe, Messung weicht ab: Messdatei neu“ in `tools/repo/stempel-probe.sh` kippt zu S5.
 
@@ -166,13 +187,18 @@ zurückzusetzen) und die Zellen U1 und U3 (nichts zu löschen).
 
 | Zelle | Festlegung | Erwartung | Rote Mutation |
 |---|---|---|---|
-| Z1 | `SPEC-513` Satz 2 und 3: Stempel aus der Zeit vor dem Bau | Wegwerfkopie, Stand eines offenen Zweigs mit dem Bau zusammengeführt, `stempel/` von der Seite des Zweigs: `make test` übernimmt keine Einheit, `make integration-test` ebenso (hier genügt der Vergleich mit `stempel.sh integration-hash`), danach ist `make stempel-check` grün | Eingangsliste ohne `tools/repo/stempel.sh` (vorhandene Mutation der Kernprobe) |
+| Z1 | `SPEC-513` Satz 2 und 3: Stempel aus der Zeit vor dem Bau | Wegwerfkopie, Stand eines offenen Zweigs mit dem Bau zusammengeführt, `stempel/` von der Seite des Zweigs: `make test` übernimmt keine Einheit, die Targets der Fixture-Sätze keinen Satz, `make integration-test` ebenso keine Einheit (hier genügt der Vergleich mit `stempel.sh integration-hash`), danach ist `make stempel-check` grün | `SATZ_EINGANG[fixtures-umzugsbilanz]` ohne `tools/repo/stempel.sh`, schon im Stand, der den alten Stempel schrieb: Der Satz wird mit altem Stempel übernommen. Fehlt der Eintrag erst im neuen Stand, ändert sich mit der Liste auch der Hash, und der Satz fährt. |
+
+Für Test- und Integrationseinheiten gibt es zu Z1 keine einzelne Mutation: Ihr Hash ändert sich an mehreren Dateien des
+Rahmens.
 
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `build-logic/`, `gradle.properties`,
 `tools/repo/stempel.sh`, `tools/repo/stempel-probe.sh` oder `tools/repo/coverage/`. Am 2026-12-23 erfüllt, geprüft an
-den Zweigen `slice-302`, `slice-317`, `slice-566` und `slice-582`.
+den Zweigen `slice-302`, `slice-317`, `slice-566` und `slice-582`. Eine Änderung an
+`repo.mk` hält den Start nicht auf: Dieser Slice ändert die Datei nicht. `slice-582` ergänzt dort ein Target; als Teil
+des Rahmens entwertet das Stempel, und dafür gilt §3 „Laufende Zweige“.
 
 - `in-progress` → `open`: Ein anderer Lauf ändert den Messort nach
   [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md).
