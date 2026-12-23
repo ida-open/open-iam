@@ -374,7 +374,8 @@ seinen Bestand gelesen.
 [slice-688](slice-688-warten-auf-ein-belegtes-ziel.md)
 liegt in `done/`. Der Vertrag, über den eine Übergabe des Betreibers die Bindungen von `iam` überträgt, steht in der
 Spezifikation ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil B),
-und §3 führt Fälle und Mutationen. [slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
+und §3 führt Fälle und Mutationen.
+[slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
 liegt in `done/`.
 
 Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
@@ -430,7 +431,8 @@ die Closure-Notiz nennt Review, Verifikation und Lerneintrag.
   U-46 prüfen ihn.
 - Fehler auf `main`, bestätigt im [Review zu ADR-0188](../../../reviews/2026-12-23-adr-0188-review.md): Der
   Keycloak-Connector verdeckt einen unbekannten Ausgang. — **Ausgang:** entfallen:
-  [slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) behebt es vor diesem Slice; U-50 und U-55
+  [slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
+   behebt es vor diesem Slice; U-50 und U-55
   halten es über den Umzug.
 - Umfang: Nach der Teilung trägt der Slice 58 U-Zellen neben den Zellen zu Abweichung und IAM-Anschluss. U-55 bis U-65
   gehören zum Adapter und lassen sich nicht vor den Umzug legen. — **Ausgang:** bei der Closure.

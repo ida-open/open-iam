@@ -18,7 +18,7 @@ heutigen Connector),
 und Nr. 10 (`TGT-CT-14` vierter und siebter Fall) · gelesen: `SPEC-138` Nr. 5, `SPEC-220` Nr. 5 c), `SPEC-225` Nr. 3 b),
 `SPEC-542` Anm. 10 Nr. 6 und Nr. 7
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-680.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -55,7 +55,8 @@ Recht. Ein Zugang öffnet sich nicht.
 
 - Schreibsperre mit Frist nach unbekanntem Ausgang (`SPEC-677` Nr. 3) — sie entsteht mit der Bibliothek;
   [slice-674](../open/slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md), für `iam`
-  [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md). Bis dahin schützt das klärende Lesen,
+  [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
+   Bis dahin schützt das klärende Lesen,
   bei einem Ziel mit verzögerter Sichtbarkeit auch deren Fenster; eine Wirkung danach bleibt möglich.
 - Adapter auf die Bibliothek und derselbe Rang dort (U-50, U-55) —
   [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md); die Fälle von hier laufen dort als
