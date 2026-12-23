@@ -42,8 +42,10 @@ Prozessbefehl auf einen Typ mit aktiver Validierung endet ohne Wirkung.
 - Die Auswertung von `REJECT` am Prozessbefehl baut slice-696. Bis dahin sperrt dieser Slice den Weg: Führt ein aktiver
   Stand eine Validierung für den Typ des Objekts bzw. der Quelle und änderte der Befehl etwas, endet er mit
   `PORT_NOT_CONFIGURED`.
-- Die Entzugswege außerhalb des generischen Kerns nutzen den bestehenden Writer-Vertrag
-  `validations = NONE` beim jeweiligen Umbau ihres produktiven IAM-Pfads.
+- Den Entzug ohne Validierung (`validations = NONE`, SPEC-461 Nr. 3 d)) lässt slice-705 im `ObjectWriter` zu;
+  [slice-508](../open/slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) (Austritt, Fristende,
+  Widerruf) und [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md)
+  (Rezertifizierung) benutzen ihn. Bis dahin weist der Writer `NONE` ab, und im Produkt gibt es keinen dieser Wege.
 - [Slice 303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) trägt `DECIDE` und `REQUEST_ACTION`.
 - [Slice 304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den vollständigen öffentlichen
   `BusinessLogicRuntime` und trägt sämtliche
@@ -88,8 +90,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       deren frühere Versionen und wertfreie Angaben bleiben erhalten (SPEC-123, SPEC-440 Nr. 2 h)).
       303 vervollständigt REG-E2E-013 um den regulären nachgelagerten Prozessbefehl.
 - [ ] Regulärer Relationsentzug, Objektlöschung und Rückschreibung belegen ihre jeweilige Prüfgrenze
-      nach SPEC-461 Nr. 3 d) und e). Der gemeinsame Writer prüft ordnungsgemäße Anwendungsaufrufe und
-      bewahrt die vorgesehene Ausnahme für die Träger des fachlich ausgenommenen Entzugs.
+      nach SPEC-461 Nr. 3 d) und e). Jeder Objekt- und Relationsbefehl am Objektport wird geprüft, auch das
+      Entfernen von Hand. Der interne `ObjectWriter` wertet selbst keine Validierung aus und weist
+      `validations = NONE` ab; den ausgenommenen Entzug nach SPEC-461 Nr. 3 d) und die Prüfung bei Aufrufen anderer
+      Module baut slice-705.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
