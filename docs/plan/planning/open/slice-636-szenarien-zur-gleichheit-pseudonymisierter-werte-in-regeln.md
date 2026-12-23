@@ -121,7 +121,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `PSEUDO-E2E-014`: Regel `eq` vor und nach der Vernichtung | E2 |
 | `PSEUDO-E2E-014`: Eindeutigkeit, Auswahl, gleichzeitige Anlagen, `TOKENIZED`, `REKEY_VAULT` | Ausnahme: anderer Gegenstand (§1); Träger [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | `PSEUDO-E2E-023` (a) bis (f), Löschen | E4 bis E8 |
-| `PSEUDO-E2E-024` (d), (e) | E9, E10; (a) bis (c) und (g) [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), (f) [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
+| `PSEUDO-E2E-024` (d), (e) | E9, E10; (a) bis (c) und (g) [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), (f) [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
 | `SPEC-242`: Test-Provider, gesteuerte Zeit ohne reales Warten, Scanner | E6, E8 und die Fixture |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile E2E | E2 bis E7 |
 | DoD Regeln / Prozess | E1 bis E3 / E4 bis E10 |
@@ -140,7 +140,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`: Alle Fälle schreiben über
 den produktiven Writer, E3 braucht `REJECT` mit Vergleich über einen Pfad (slice-704), E9 und E10 brauchen ihn am
 Prozessbefehl (slice-696), dazu neue Werte im Prozessbefehl
-([slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger von slice-635),
+([slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger von slice-635),
 E2 und E5 den Lauf `PURGE_KEY_FORMS`. Kein anderer Slice wartet auf diesen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

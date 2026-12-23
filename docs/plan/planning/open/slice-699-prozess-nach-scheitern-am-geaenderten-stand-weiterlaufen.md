@@ -215,7 +215,7 @@ der Vorlage unter `docs/reviews/`. Der Text der Spezifikation ist gegengelesen
 
 **Start** (`next` → `in-progress`):
 [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
-[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md),
+[slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md),
 [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md),
 [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md) und
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`, und der Operator hat den Bau

@@ -27,7 +27,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 Konflikt wiederholt, hält sich daran. Ohne Angabe gilt weiter 5.
 
 **Herkunft:** Schluss-Review zu
-[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), G-3.
+[slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), G-3.
 
 **Ist im Code,** geprüft am 2026-12-23: Die `Basiskomposition` reicht den Wert allein an den Prozesskern
 (`processTransactionAttempts`). `ObjectComponent`, `RulePackageCatalog`, `SchemaQuery`, `RecalculationRunner` und

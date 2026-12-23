@@ -110,7 +110,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** etwa 10 Kotlin-Dateien. **Gemeinsame Dateien:** `ProcessKernel.kt` und
 `tools/repo/process-proof/` mit
-[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) und
+[slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) und
 [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md);
 `Basiskomposition.kt` mit
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
@@ -133,7 +133,7 @@ Aussagen-Berührung steht hier gar nicht.
 | D8 | Signale zu D1 und D3 | je Durchlauf 1 mit `code`, ohne Kennung und Wert; Log mit `instance_id`, `step_id`, `code`; kein Signal bei gezählten Versuchen | Unit | Zählung fehlt; Kennung als Attribut |
 | D9 | Bestandsinstanz ohne Wert in `step_deferrals`; neue Instanz | gelesen als 0; angelegt mit 0 | Unit und Integration | Lesen scheitert am fehlenden Wert |
 
-**Bestandsfälle aus [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md)
+**Bestandsfälle aus [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md)
 mit geänderter Erwartung:**
 
 | Fall | Heute | Danach |
@@ -169,7 +169,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Produktstand von
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`.
-[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegt in `done/`:
+[slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegt in `done/`:
 Er ändert dieselbe Wiederholung in `ProcessKernel.kt` und liefert den Ausfall aus `prepare` und `apply`.
 [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md)
 ändert `ProcessKernel.kt` und `soll.tsv` ebenfalls; dieser Slice läuft nicht neben ihm.

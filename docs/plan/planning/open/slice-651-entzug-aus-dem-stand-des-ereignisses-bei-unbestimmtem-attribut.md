@@ -211,7 +211,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md)
 und
-[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegen in `done/`, und kein
+[slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegen in `done/`, und kein
 Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessKernel.kt` oder `ProcessStepEvaluation.kt`. Der
 Operator hat den Bau am 2026-12-23 freigegeben; der Slice beginnt, sobald einer der drei Plätze frei ist. §3 ist gegen
 den Zweig von slice-650 gelesen (`7b3d5c246`); ändern Review oder Verifikation dort `ProcessKernel.kt`, liest der
