@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # stempel-probe.sh — Faelle der Berichts- und Mess-Zweige von tools/repo/stempel.sh fuer die Testkit-Einheiten und
-# die gemessenen Einheiten (ADR-0094, ADR-0099; LH-FA-21, LH-QA-19).
+# die gemessenen Einheiten (ADR-0094, ADR-0099, ADR-0160; LH-FA-21, LH-QA-19).
 # Aufruf: stempel-probe.sh
 # Zusage: Je Fall liegt eine Kopie von stempel.sh in einem temporaeren git-Baum mit einer Testkit-Einheit (test-blf-
 # testing-jdk21). `plan` uebernimmt die Einheit allein, wenn zum Stempel mit gleichem Hash beide Berichtsdateien als
@@ -9,10 +9,13 @@
 # der Stichprobe Byte fuer Byte (cmp), loescht bei einer Abweichung Stempel und Berichtsdateien und schreibt herkunft
 # und build/reports/contract-test/. `check` weist jede Berichtsdatei ab, deren Stempel, zweite Datei oder Kopf PASS
 # fehlt, oder die keiner Testkit-Einheit gehoert. Die Einheit ist zugleich gemessen (Uebersetzungsziel 21): `plan`
-# uebernimmt sie allein mit stempel/<Kennung>.abdeckung zum Hash des Stempels (messung_vorhanden), `abschluss` legt die
-# Textform aus <arbeit>/abdeckung.txt mit Kopf neben den Stempel, auch in der Stichprobe, macht ein PASS ohne Textform
-# zu ERROR und schreibt build/stempel/abdeckung/herkunft; `check` weist eine Messdatei ohne Stempel, mit fremdem Kopf,
-# fremder Zeile, ohne Byte-Ordnung oder einer nicht gemessenen Einheit ab. Jeder Fall prueft Exit UND einen Satz der
+# uebernimmt sie allein mit stempel/<Kennung>.abdeckung zu Hash und Pruefsumme des Stempels (messung_vorhanden),
+# `abschluss` legt die Textform aus <arbeit>/abdeckung.txt mit Kopf neben den Stempel, der ihre Pruefsumme nennt, macht
+# ein PASS ohne Textform zu ERROR und schreibt build/stempel/abdeckung/herkunft. Eine Stichprobe mit PASS laesst die
+# Beleggruppe liegen; ihre frische Messdatei liegt unter build/stempel/abdeckung/. `check` weist eine Messdatei ohne
+# Stempel, mit anderer Pruefsumme, fremdem Kopf, fremder Zeile, einer Klasse ohne Probe, doppelt oder ausser
+# Byte-Ordnung oder einer nicht gemessenen Einheit ab, dazu einen Stempel, dem eine Datei seiner Gruppe fehlt oder
+# dessen Pruefsumme fehlt, unzulaessig ist oder eine andere Form hat. Jeder Fall prueft Exit UND einen Satz der
 # Ausgabe oder den Zustand von stempel/. Fehlabschluesse vergleichen die vollstaendige alte Gruppe und die Herkunft des
 # aktuellen Laufs. Die Fixture-Faelle halten die Git-Daten des Aufrufers und die Dateigrenze des Satzes.
 # Die Saetze der drei Selbsttests (e2e-report-selbsttest, stempel-probe, integration-probe) und die Saetze
@@ -63,10 +66,33 @@ baum() {
 	: >"$l/werte"
 }
 
-# stempel_hash <hash>: stempel/<kennung> mit dem Hash und die Messdatei der Einheit dazu.
+# stempel_datei <kennung> <hash>: der Stempel einer gemessenen Einheit mit der Pruefsumme der abgelegten Messdatei.
+stempel_datei() {
+	printf 'format 1\neinheit %s\nhash %s\nmessdatei %s\nergebnis PASS\n' "$1" "$2" \
+		"$(pruefsumme "$t/stempel/$1.abdeckung")" >"$t/stempel/$1"
+}
+
+pruefsumme() { sha256sum <"$1" | cut -c1-64; }
+
+# stempel_hash <hash>: die Messdatei der Einheit und stempel/<kennung> dazu.
 stempel_hash() {
-	printf 'format 1\neinheit %s\nhash %s\nergebnis PASS\n' "$kennung" "$1" >"$t/stempel/$kennung"
 	messung "$kennung" "$1" "$text_a"
+	stempel_datei "$kennung" "$1"
+}
+
+# gruppe_merken, gruppe_gleich <Name>: jede Datei der Beleggruppe ist seit dem Merken byte-gleich.
+gruppe_merken() {
+	rm -rf "$tmp/gruppe"
+	mkdir "$tmp/gruppe"
+	cp "$t/stempel/$kennung" "$t/stempel/$kennung.bericht.json" "$t/stempel/$kennung.bericht.xml" \
+		"$t/stempel/$kennung.abdeckung" "$tmp/gruppe/"
+}
+gruppe_gleich() {
+	local endung
+	for endung in "" .bericht.json .bericht.xml .abdeckung; do
+		ist "$1: $kennung$endung bytegleich" \
+			"$(cmp -s "$tmp/gruppe/$kennung$endung" "$t/stempel/$kennung$endung" && echo ja || echo nein)" ja
+	done
 }
 
 # messung <kennung> <hash> <text>: stempel/<kennung>.abdeckung mit Kopf und Text.
@@ -157,15 +183,39 @@ berichte "$json_a"
 rm "$t/stempel/$kennung.bericht.json"
 ln -s "$tmp/baum/stempel/$kennung" "$t/stempel/$kennung.bericht.json"
 ist "plan: Berichtsdatei als Link faehrt die Einheit" "$(plan_entscheidung)" gelaufen
-ist "plan: der Stempel selbst bleibt vier Zeilen" "$(wc -l <"$t/stempel/$kennung")" 4
 rm "$t/stempel/$kennung.bericht.json"
 berichte "$json_a"
 rm "$t/stempel/$kennung.abdeckung"
 plan_fall "plan: gemessene Einheit ohne Messdatei faehrt" gelaufen
-messung "$kennung" "$(printf '%064d' 7)" "$text_a"
-plan_fall "plan: Messdatei mit anderem Hash faehrt" gelaufen
-messung "$kennung" "$h" "$text_a"
-plan_fall "plan: Messdatei mit dem Hash des Stempels wird uebernommen" uebernommen
+stempel_hash "$h"
+plan_fall "plan: Messdatei mit Hash und Pruefsumme des Stempels wird uebernommen" uebernommen
+messung "$kennung" "$h" "$text_b"
+plan_fall "plan: Messdatei geaendert, Kopf gleich, faehrt" gelaufen
+stempel_datei "$kennung" "$h"
+plan_fall "plan: geaenderte Messdatei mit nachgetragener Pruefsumme wird uebernommen" uebernommen
+# Kopf der Messdatei: Die Pruefsumme im Stempel passt je zu ihr.
+kopf_formen() {
+	printf '%s\n' "Formatversion|1s/.*/format 2/|nicht format 1" "Kennung|2s/.*/einheit test-andere-jdk21/|nicht einheit" \
+		"Eingangs-Hash|3s/.*/hash $(printf '%064d' 7)/|nicht der Hash des Stempels"
+}
+while IFS='|' read -r form ausdruck _; do
+	stempel_hash "$h"
+	sed -i "$ausdruck" "$t/stempel/$kennung.abdeckung"
+	stempel_datei "$kennung" "$h"
+	plan_fall "plan: Messdatei mit anderer Angabe $form faehrt" gelaufen
+done < <(kopf_formen)
+# Zeile der Pruefsumme im Stempel: Ohne sie und in jeder anderen Form passt er nicht. Spalte 3 ist die Meldung von check.
+summen_formen() {
+	printf '%s\n' "fehlt|4d|Zeile 4 ist nicht 'messdatei" "doppelt|4p|Zeile 5 ist nicht 'ergebnis PASS'" \
+		"an falscher Stelle|3{h;d};4G|Zeile 3 ist nicht 'hash" "in Grossbuchstaben|4s/ .*/\\U&/|Zeile 4 ist nicht" \
+		"mit 63 Ziffern|4s/.\$//|Zeile 4 ist nicht" "mit 65 Ziffern|4s/\$/0/|Zeile 4 ist nicht"
+}
+while IFS='|' read -r form ausdruck _; do
+	stempel_hash "$h"
+	sed -i "$ausdruck" "$t/stempel/$kennung"
+	plan_fall "plan: Pruefsumme $form: Einheit faehrt" gelaufen
+done < <(summen_formen)
+stempel_hash "$h"
 mv "$t/stempel/$kennung.abdeckung" "$tmp/messung"
 ln -s "$tmp/messung" "$t/stempel/$kennung.abdeckung"
 plan_fall "plan: Messdatei als Link faehrt" gelaufen
@@ -259,6 +309,9 @@ frisch "$json_a" PASS
 abschluss 0
 ist "abschluss gelaufen PASS: Messdatei mit Kopf" "$(cat "$t/stempel/$kennung.abdeckung")" \
 	"$(printf 'format 1\neinheit %s\nhash %s\n%s' "$kennung" "$h" "$text_a")"
+ist "abschluss gelaufen PASS: Stempel mit Pruefsumme der Messdatei" "$(cat "$t/stempel/$kennung")" \
+	"$(printf 'format 1\neinheit %s\nhash %s\nmessdatei %s\nergebnis PASS' "$kennung" "$h" \
+		"$(pruefsumme "$t/stempel/$kennung.abdeckung")")"
 ist "abschluss gelaufen PASS: Herkunft der Messung" "$(cat "$messherkunft")" \
 	"$kennung	gelaufen	$h	PASS	stempel/$kennung.abdeckung"
 
@@ -276,10 +329,29 @@ stempel_hash "$h"
 berichte "$json_a"
 E=stichprobe H="$h"
 text_frisch="$text_b" frisch "$json_a" PASS
+gruppe_merken
 abschluss 0
 ist "abschluss Stichprobe, Messung weicht ab: Exit" "$RC" 0
-ist "abschluss Stichprobe, Messung weicht ab: Messdatei neu" "$(tail -n 1 "$t/stempel/$kennung.abdeckung")" "$text_b"
-vorhanden "abschluss Stichprobe, Messung weicht ab: Stempel bleibt" "stempel/$kennung" ja
+gruppe_gleich "abschluss Stichprobe, Messung weicht ab"
+ist "abschluss Stichprobe, Messung weicht ab: Herkunft nennt die frische" "$(cat "$messherkunft")" \
+	"$kennung	stichprobe	$h	PASS	build/stempel/abdeckung/$kennung.abdeckung"
+ist "abschluss Stichprobe, Messung weicht ab: frische Messdatei" \
+	"$(cat "$t/build/stempel/abdeckung/$kennung.abdeckung")" \
+	"$(printf 'format 1\neinheit %s\nhash %s\n%s' "$kennung" "$h" "$text_b")"
+
+# Stichprobe PASS neben einer roten Einheit bei Gradle-Exit 0.
+baum
+stempel_hash "$h"
+berichte "$json_a"
+E=stichprobe H="$h"
+text_frisch="$text_b" frisch "$json_a" PASS
+mkdir -p "$t/blf-api/build/test-results/test"
+printf '<testsuite name="api" failures="1" errors="0"/>\n' >"$t/blf-api/build/test-results/test/TEST-api.xml"
+gruppe_merken
+zweite_zeile="test-blf-api-jdk21"$'\t:blf-api:test\tblf-api\tgelaufen\t'"$h"$'\t-' abschluss 0
+ist "Stichprobe PASS, andere Einheit rot: Exit" "$RC" 1
+gruppe_gleich "Stichprobe PASS, andere Einheit rot"
+vorhanden "Stichprobe PASS, andere Einheit rot: keine Herkunft der Messung" build/stempel/abdeckung/herkunft nein
 
 baum
 E=nicht-stempelbar H=-
@@ -387,6 +459,12 @@ ist "historischer Bericht leer: Exit" "$RC" 1
 gruppe_fehlt "historischer Bericht leer"
 
 anderer_eingang
+messung "$kennung" "$alt" "$text_b"
+abschluss 17
+ist "historische Messdatei mit anderer Pruefsumme: Exit" "$RC" 1
+gruppe_fehlt "historische Messdatei mit anderer Pruefsumme"
+
+anderer_eingang
 stempel_hash "ungueltig"
 abschluss 17
 ist "historischer Hash ungueltig: Exit" "$RC" 1
@@ -441,8 +519,8 @@ for gradle_exit in 0 17; do
 	anderer_eingang
 	frisch "$json_b" PASS
 	iam=test-open-iam-testing-jdk21
-	printf 'format 1\neinheit %s\nhash %s\nergebnis PASS\n' "$iam" "$h" >"$t/stempel/$iam"
 	messung "$iam" "$h" "$text_a"
+	stempel_datei "$iam" "$h"
 	printf '%s\n' "$json_a" >"$t/stempel/$iam.bericht.json"
 	printf '%s\n' "$xml" >"$t/stempel/$iam.bericht.xml"
 	mkdir -p "$t/open-iam-testing/build/test-results/test" "$l/arbeit/open-iam-testing-test/bericht/open-iam-testing"
@@ -478,6 +556,7 @@ case "${PROBE_FEHLER:-bericht}:$1" in
 		cp -R "${1%/*}" "${1%/*/*}.unterbrochen"
 		exit 49
 		;;
+	messdatei:*/.abschluss.*/abdeckung) exit 49 ;;
 	gruppe:*/test-open-iam-testing-jdk21/bericht.xml|status:*/laufstatus.neu)
 		grep -Fxq "hash $PROBE_HASH" "$PROBE_ERSTE" && printf 'ja\n' >"$PROBE_PFAD"
 		exit 49
@@ -509,6 +588,14 @@ abschluss 0
 ist "Wiederholung trotz liegengebliebener Vorbereitung: Exit" "$RC" 0
 ist "liegengebliebene Vorbereitung faellt nicht in die Stempelpruefung" 	"$(bash "$t/tools/repo/stempel.sh" check)" "stempel-check: Selbstprobe und Stempel gueltig"
 
+# Scheitert das Verschieben der Messdatei, liegt noch kein Stempel.
+anderer_eingang
+frisch "$json_b" PASS
+PATH="$tmp/verschiebefehler:$PATH" PROBE_MV="$mv_befehl" PROBE_FEHLER=messdatei abschluss 0
+ist "Ablagefehler der Messdatei: Exit" "$RC" 2
+gruppe_fehlt "Ablagefehler der Messdatei"
+plan_fall "Ablagefehler der Messdatei: Einheit faehrt erneut" gelaufen
+
 zwei_gruppen() {
 	anderer_eingang
 	frisch "$json_b" PASS
@@ -520,8 +607,8 @@ zwei_gruppen() {
 	printf '%s\n' "$xml" >"$iam_frisch/contract-test.xml"
 	printf '%s\n' "$xml" >"$t/open-iam-testing/build/test-results/test/TEST-iam.xml"
 	iam_zeile="$iam"$'\t:open-iam-testing:test\topen-iam-testing\tgelaufen\t'"$neu"$'\t-'
-	alt="$t/stempel/test-unbeteiligt-jdk21"
-	printf 'format 1\neinheit test-unbeteiligt-jdk21\nhash %s\nergebnis PASS\n' "$h" >"$alt"
+	alt="$t/stempel/test-unbeteiligt-jdk25"
+	printf 'format 1\neinheit test-unbeteiligt-jdk25\nhash %s\nergebnis PASS\n' "$h" >"$alt"
 	cp "$alt" "$l/unbeteiligt"
 }
 
@@ -569,7 +656,7 @@ for endung in "" .bericht.json .bericht.xml .abdeckung; do
 	vorhanden "moeglicher Entzug: zweite Gruppe$endung fehlt" "stempel/$iam$endung" nein
 done
 vorhanden "blockierter Entzug: Vormerkung der ersten Gruppe" "$entzug/$kennung" ja
-vorhanden "blockierter Entzug: unbeteiligte Einheit ohne Vormerkung" "$entzug/test-unbeteiligt-jdk21" nein
+vorhanden "blockierter Entzug: unbeteiligte Einheit ohne Vormerkung" "$entzug/test-unbeteiligt-jdk25" nein
 vorhanden "blockierter Entzug: kein laufstatus" "$aktuell/laufstatus" nein
 
 rm "$l/plan"
@@ -669,23 +756,64 @@ check_baum
 rm "$t/stempel/$kennung" "$t/stempel/$kennung.bericht.json" "$t/stempel/$kennung.bericht.xml"
 check_fall "check: Messdatei ohne Stempel" 1 "ohne gueltigen Stempel"
 check_baum
-messung "$kennung" "$(printf '%064d' 7)" "$text_a"
-check_fall "check: Messdatei mit anderem Hash als der Stempel" 1 "nicht der Hash des Stempels"
+messung "$kennung" "$h" "$text_b"
+check_fall "check: Messdatei mit anderer Pruefsumme" 1 "stempel/$kennung.abdeckung hat eine andere Pruefsumme"
 check_baum
-messung "$kennung" "$h" "$text_a frei"
-check_fall "check: Messdatei mit fremdem Feld" 1 "keine Klasse mit ausgefuehrter Probe"
+rm "$t/stempel/$kennung.abdeckung"
+check_fall "check: Stempel ohne Messdatei" 1 "stempel/$kennung ohne stempel/$kennung.abdeckung"
 check_baum
-messung "$kennung" "$h" "klasse 0123456789abcdef io/github/pt9912/openiam/A 0000"
-check_fall "check: Messdatei mit einer Klasse ohne ausgefuehrte Probe" 1 "keine Klasse mit ausgefuehrter Probe"
+rm "$t/stempel/$kennung.bericht.json" "$t/stempel/$kennung.bericht.xml"
+check_fall "check: Stempel ohne beide Berichtsdateien" 1 "stempel/$kennung ohne stempel/$kennung.bericht.json"
+while IFS='|' read -r form ausdruck meldung; do
+	check_baum
+	sed -i "$ausdruck" "$t/stempel/$kennung.abdeckung"
+	stempel_datei "$kennung" "$h"
+	check_fall "check: Messdatei mit anderer Angabe $form" 1 "stempel/$kennung.abdeckung Zeile ${ausdruck%%s*}: $meldung"
+done < <(kopf_formen)
+klasse_b='klasse 0123456789abcdef io/github/pt9912/openiam/B 1'
+while IFS='|' read -r form zeile text; do
+	check_baum
+	messung "$kennung" "$h" "$(printf '%b' "$text")"
+	stempel_datei "$kennung" "$h"
+	check_fall "check: Messdatei mit $form" 1 "stempel/$kennung.abdeckung Zeile $zeile"
+done <<<"fremdem Feld|4: keine Zeile klasse|$text_a frei
+fremder Zeile|5: keine Zeile klasse|$text_a\\nfrei
+einer Klasse ohne ausgefuehrte Probe|4: Klasse ohne ausgefuehrte Probe|klasse 0123456789abcdef io/github/pt9912/openiam/A 0000
+doppelter Klasse|5: Klasse doppelt|$text_a\\n$text_b
+Namen ausser Byte-Ordnung|5: nicht in Byte-Ordnung|$klasse_b\\n$text_a
+Kennungen ausser Byte-Ordnung|5: nicht in Byte-Ordnung|${text_a/0123/1123}\\n$text_a"
 check_baum
-messung "$kennung" "$h" "klasse 0123456789abcdef io/github/pt9912/openiam/B 1
-$text_a"
-check_fall "check: Messdatei ausser Byte-Ordnung" 1 "nicht in Byte-Ordnung"
+messung "$kennung" "$h" "$text_a
+${text_a/0123/1123}
+$klasse_b"
+stempel_datei "$kennung" "$h"
+check_fall "check: Messdatei mit gleichem Namen und zwei Kennungen in Ordnung" 0 ""
+while IFS='|' read -r form ausdruck meldung; do
+	check_baum
+	sed -i "$ausdruck" "$t/stempel/$kennung"
+	check_fall "check: Pruefsumme $form" 1 "stempel/$kennung: $meldung"
+done < <(summen_formen)
 check_baum
 printf '%s\n' test-blf-testing-jdk25 >>"$t/build/stempel/einheiten"
 printf 'format 1\neinheit test-blf-testing-jdk25\nhash %s\nergebnis PASS\n' "$h" >"$t/stempel/test-blf-testing-jdk25"
 messung test-blf-testing-jdk25 "$h" "$text_a"
 check_fall "check: Messdatei einer nicht gemessenen Einheit" 1 "keiner gemessenen Einheit"
+
+# Pruefsumme an einer nicht gemessenen Einheit: eine andere JDK und ein Fixture-Satz.
+baum
+andere=test-blf-testing-jdk25
+printf 'einheit\t%s\t:blf-testing:testJdk25\n' "$andere" >>"$l/huelle/blf-testing"
+bash "$t/tools/repo/stempel.sh" plan "$l" >/dev/null
+hash_andere="$(awk -F '\t' -v k="$andere" '$1 == k { print $5 }' "$l/plan")"
+mkdir -p "$t/build/stempel"
+printf '%s\n' "$andere" fixtures-umzugsbilanz >"$t/build/stempel/einheiten"
+for fall in "ohne Pruefsumme|uebernommen|0|" "mit Pruefsumme|gelaufen|1|Zeile 4 ist nicht 'ergebnis PASS'"; do
+	IFS='|' read -r form entscheidung rc_soll meldung <<<"$fall"
+	printf 'format 1\neinheit %s\nhash %s\n%sergebnis PASS\n' "$andere" "$hash_andere" \
+		"$([ "$form" = "ohne Pruefsumme" ] || printf 'messdatei %064d\n.' 1)" | sed 's/^\.//' >"$t/stempel/$andere"
+	ist "plan: andere JDK $form" "$(kennung="$andere" plan_entscheidung)" "$entscheidung"
+	check_fall "check: andere JDK $form" "$rc_soll" "$meldung"
+done
 
 # satz_fall <Name> <gelaufen|uebernommen>: Ausgang und Entscheidung des gestellten Fixture-Satzes.
 satz_fall() {
@@ -833,6 +961,17 @@ zellen() {
 	satz_lauf "$satz" 0
 	satz_ist "$satz ohne Stempel" 0 ja ja "stempel: $satz gelaufen PASS"
 	satz_lauf "$satz" 0
+	sed '3a messdatei '"$(printf '%064d' 1)" "$t/stempel/$satz" >"$tmp/mit-summe"
+	cp "$t/stempel/$satz" "$tmp/ohne-summe"
+	mkdir -p "$t/build/stempel"
+	printf '%s\n' "$satz" >"$t/build/stempel/einheiten"
+	check_fall "check: $satz ohne Pruefsumme" 0 ""
+	cp "$tmp/mit-summe" "$t/stempel/$satz"
+	check_fall "check: $satz mit Pruefsumme" 1 "stempel/$satz: Zeile 4 ist nicht 'ergebnis PASS'"
+	satz_lauf "$satz" 0
+	satz_ist "$satz, Stempel mit Pruefsumme" 0 ja ja "stempel: $satz gelaufen PASS"
+	ist "$satz, Stempel mit Pruefsumme: neu ohne sie" "$(cmp -s "$tmp/ohne-summe" "$t/stempel/$satz" && echo ja || echo nein)" ja
+	satz_lauf "$satz" 0
 	satz_ist "$satz, gleicher Eingang" 0 nein ja "stempel: $satz uebernommen PASS (stempel/$satz, $(satz_hash))"
 	for datei in "${ZELLEN_DATEIEN[@]}"; do
 		vorher="$(satz_hash)"
@@ -860,7 +999,10 @@ zellen() {
 	satz_ist "$satz, Rotation" 0 ja ja "stempel: $satz stichprobe PASS"
 	stichprobe_waehlen fest
 	ist "$satz, STICHPROBE: Wahl" "$WAHL" "stichprobe fest"
+	touch -d 2020-01-01 "$t/stempel/$satz"
+	vorher="$(stat -c '%i %Y' "$t/stempel/$satz")"
 	satz_lauf "$satz" 0
+	ist "$satz, STICHPROBE: Stempel nicht neu geschrieben" "$(stat -c '%i %Y' "$t/stempel/$satz")" "$vorher"
 	satz_ist "$satz, STICHPROBE" 0 ja ja "stempel: $satz stichprobe PASS"
 
 	cp "$t/stempel/$satz" "$tmp/alt"

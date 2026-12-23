@@ -1836,14 +1836,16 @@ b_integrationsstatus() {
 		integration-g-jdk21
 		integration-h-jdk21
 		integration-i-jdk21
+		integration-k-jdk21
 		test-f-jdk21
 	TXT
 	local teil
-	for teil in a b c d_jdk f g h i u; do integrationsstempel "integration-$teil-jdk21"; done
+	for teil in a b c d_jdk f g h i k u; do integrationsstempel "integration-$teil-jdk21"; done
 	sed -i 's/^format 1$/format 2/' stempel/integration-b-jdk21
 	sed -i 's/^einheit integration-f-jdk21$/einheit integration-a-jdk21/' stempel/integration-f-jdk21
 	sed -i 's/^ergebnis PASS$/ergebnis FAIL/' stempel/integration-g-jdk21
 	printf '\n' >>stempel/integration-h-jdk21
+	sed -i "3a messdatei $FREMDER_HASH" stempel/integration-k-jdk21
 	mv stempel/integration-i-jdk21 stempel/gestelltes-ziel
 	ln -s gestelltes-ziel stempel/integration-i-jdk21
 	mkdir -p "$SOLL/hashdaten"
@@ -1851,6 +1853,7 @@ b_integrationsstatus() {
 	printf '%s\n' "$FREMDER_HASH" >"$SOLL/hashdaten/integration-c-jdk21"
 	printf '%s\n' 'nicht-stempelbar (gestellter Eingang)' >"$SOLL/hashdaten/integration-d_jdk-jdk21"
 	cp "$SOLL/hashdaten/integration-a-jdk21" "$SOLL/hashdaten/integration-i-jdk21"
+	cp "$SOLL/hashdaten/integration-a-jdk21" "$SOLL/hashdaten/integration-k-jdk21"
 	datei a/src/integration/kotlin/p/AlphaIntegrationTest.kt <<-'KT'
 		class AlphaIntegrationTest {
 		    /** @spec SPEC-001 */
@@ -1879,6 +1882,7 @@ b_integrationsstatus() {
 		| `integration-g-jdk21` | nicht bewertet | Stempelform ungültig |
 		| `integration-h-jdk21` | nicht bewertet | Stempelform ungültig |
 		| `integration-i-jdk21` | nicht bewertet | Stempelform ungültig |
+		| `integration-k-jdk21` | nicht bewertet | Stempelform ungültig |
 		| `integration-z.jdk-jdk25` | nicht bewertet | Stempel fehlt |
 	MD
 	matrix '| [SPEC-001](../../spec/specification.md#spec-001--eins) | 0 | 0 | 1 | 1 |'
