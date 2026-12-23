@@ -5805,6 +5805,48 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Die übrigen Gegenfälle und fachlichen Zusagen, zulässige andere Kandidatenbindungen und Ausführungsprofile,
      die sonstigen vollständigen Sicherheits-, End-to-End- und Release-Nachweise nach dem Lastenheft und
      SPEC-057 bleiben nach ihren jeweiligen Verträgen geschuldet.
+   - k) **Weiterlaufen nach einem Scheitern:** Ein Entzug ist in diesem Buchstaben ein `APPLY_COMMAND` mit
+     `END_ASSIGNMENT`, `DELETE_RELATION` oder `REPLACE_RELATION`.
+     - (1) **Voraussetzungen:** Der fällige oder ein von ihm auf dem Weg von O erreichbarer Schritt ist ein Entzug; ein
+       `BRANCH` nach einem noch nicht ausgeführten `EVALUATE_RULE` nimmt dafür beide Ziele, und ein Schritt hinter einem
+       Warteschritt, `EMIT_EVENT` oder `INVOKE_ACTIVITY` zählt. O liest keine offene Position (a) (5)). Außerdem gilt
+       einer dieser Fälle:
+       - N ist nach c) gewählt und seine Vorbereitung weist mit `CommandRejected` ab, oder die Auswertung von N
+         scheitert mit `EVALUATION_ERROR` oder `EVALUATION_BUDGET_EXCEEDED`, die von O nicht. Dann verwendet der Schritt
+         O nach (2). `OWN_ADVANTAGE_REJECTED` folgt zuerst d).
+       - O ist nach c) oder d) gewählt und weicht nach c) von N ab, und die Vorbereitung von O weist mit
+         `CommandRejected` ab. Dann wird der Befehl nach (2) ausgelassen, wenn er auslassbar ist.
+       - Die Vorbereitung weist O bei gleichen Kandidaten mit `OWN_ADVANTAGE_REJECTED` ab. Dann gilt dasselbe.
+
+       Ausgenommen sind `CAUSES_MISSING`, `PORT_NOT_CONFIGURED`, `OBJECT_VERSION_CONFLICT`, fehlende Herkunft (g)) und
+       jeder Fehler, der nach Nr. 3 e) (3) keinen Versuch zählt.
+     - (2) **Wirkung:** Auslassbar ist jeder Befehl außer `END_ASSIGNMENT` und `DELETE_RELATION`, wenn danach auf dem
+       Weg von O noch ein Entzug erreichbar ist. Verwendet der Schritt O, wirken `END_ASSIGNMENT` und `DELETE_RELATION`
+       nach bestandener Vorbereitung. `REPLACE_RELATION` wirkt ebenso, wenn die Relation zu `previousTargetId` besteht;
+       besteht sie nicht, wird der Befehl ausgelassen. Weist seine Vorbereitung ihn ab, wird er ausgelassen, wenn er
+       auslassbar ist, sonst gilt (6). `UPDATE_OBJECT`, `CREATE_OBJECT`, `CREATE_RELATION`, `ASSIGN_ROLE` und
+       `REQUEST_ASSIGNMENT` werden ohne Vorbereitung von O ausgelassen. Ausgelassen heißt: Der Befehl wird nicht
+       angewandt, und der Schritt endet mit `NO_EFFECT`. Bei `UPDATE_OBJECT` nennt der Eintrag nach a) (1), was O ergab,
+       mit `omitted` und den Urhebern von N in `adoptedCauses`.
+     - (3) **Urheber:** In der Vorbereitung und an der Wirkung von O gelten die von O und die von N. Scheiterte die
+       Auswertung von N, sind die von N die des Ereignisses und jeder Fremdänderung nach der Ereignisversion an einer
+       Position, die der Schritt oder der Weg zu ihm nennt.
+     - (4) **Regelschritt:** Unter `ObjectChanged.v2` gilt dieser Buchstabe auch für einen `EVALUATE_RULE`, dessen
+       Auswertung auf N so scheitert oder auf N eine Position nach (5) liest. Er hält das Regelresultat von O mit der
+       `decisionId` seiner Auswertung und den Urhebern nach (3) fest. Der folgende `APPLY_COMMAND` wählt neu.
+     - (5) **Ausgelassene Position:** Liest N für den Befehl oder den Weg zu ihm unmittelbar am auslösenden Objekt eine
+       Position, deren letzter Eintrag in `originalState` `omitted` trägt, und nennt seither keine Fremdversion sie,
+       wirkt N nicht. Wählt nicht schon c) O, verwendet der Schritt O nach (2). Das gilt auch, wenn kein Entzug mehr
+       aussteht; die dort auszulassenden Befehle werden auch dann ausgelassen. Liest O dabei eine offene Position, gilt
+       a) (5) ohne dessen ersten Punkt.
+     - (6) **Zählung:** Weiterlaufen ist kein gescheiterter Versuch. Scheitert auch O und ist der Befehl nicht
+       auslassbar, gilt der Fehler von N nach Nr. 3 e), ohne einen solchen der von O; scheitert O mit einem Fehler, der
+       keinen Versuch zählt, gilt dieser. Eine Abweisung von O mit `OWN_ADVANTAGE_REJECTED` erfasst zusätzlich ihr
+       Ereignis, beim Auslassen im Commit des Schritts, und beendet die Instanz nicht, wenn der Befehl ausgelassen wird
+       oder N mit einem anderen Fehler scheiterte. Meldet erst `apply` den Fehler, gilt Nr. 3 e).
+     - (7) **Wegwechsel und Folgeinstanz:** Führt O auf einen anderen Weg, entfällt die Vorbereitung, es gilt e), und
+       der Rückwechsel trägt `afterRejection`. Wirkt O an einem späteren Schritt allein wegen dieser Sperre, gelten (2)
+       und (3). Eine Folgeinstanz entsteht allein nach f), auch wenn der Befehl von O ausgelassen wird.
 
 ### SPEC-402 — Urheber: Erzeuger, `causes` und Träger
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g); sie gilt bei jeder Umsetzung der
@@ -5900,48 +5942,6 @@ Policy.
      außerhalb des Frameworks: Sie haben die Zeile nicht und prüfen nichts.
 4. **Wirkung:** Die Ausschlüsse nach SPEC-348 Nr. 11 prüft allein die Verarbeitung (SPEC-382 Nr. 5 f)); die übrigen
    Erzeuger geben die Urheber weiter, ohne selbst danach zu prüfen.
-   - k) **Weiterlaufen nach einem Scheitern:** Ein Entzug ist in diesem Buchstaben ein `APPLY_COMMAND` mit
-     `END_ASSIGNMENT`, `DELETE_RELATION` oder `REPLACE_RELATION`.
-     - (1) **Voraussetzungen:** Der fällige oder ein von ihm auf dem Weg von O erreichbarer Schritt ist ein Entzug; ein
-       `BRANCH` nach einem noch nicht ausgeführten `EVALUATE_RULE` nimmt dafür beide Ziele, und ein Schritt hinter einem
-       Warteschritt, `EMIT_EVENT` oder `INVOKE_ACTIVITY` zählt. O liest keine offene Position (a) (5)). Außerdem gilt
-       einer dieser Fälle:
-       - N ist nach c) gewählt und seine Vorbereitung weist mit `CommandRejected` ab, oder die Auswertung von N
-         scheitert mit `EVALUATION_ERROR` oder `EVALUATION_BUDGET_EXCEEDED`, die von O nicht. Dann verwendet der Schritt
-         O nach (2). `OWN_ADVANTAGE_REJECTED` folgt zuerst d).
-       - O ist nach c) oder d) gewählt und weicht nach c) von N ab, und die Vorbereitung von O weist mit
-         `CommandRejected` ab. Dann wird der Befehl nach (2) ausgelassen, wenn er auslassbar ist.
-       - Die Vorbereitung weist O bei gleichen Kandidaten mit `OWN_ADVANTAGE_REJECTED` ab. Dann gilt dasselbe.
-
-       Ausgenommen sind `CAUSES_MISSING`, `PORT_NOT_CONFIGURED`, `OBJECT_VERSION_CONFLICT`, fehlende Herkunft (g)) und
-       jeder Fehler, der nach Nr. 3 e) (3) keinen Versuch zählt.
-     - (2) **Wirkung:** Auslassbar ist jeder Befehl außer `END_ASSIGNMENT` und `DELETE_RELATION`, wenn danach auf dem
-       Weg von O noch ein Entzug erreichbar ist. Verwendet der Schritt O, wirken `END_ASSIGNMENT` und `DELETE_RELATION`
-       nach bestandener Vorbereitung. `REPLACE_RELATION` wirkt ebenso, wenn die Relation zu `previousTargetId` besteht;
-       besteht sie nicht, wird der Befehl ausgelassen. Weist seine Vorbereitung ihn ab, wird er ausgelassen, wenn er
-       auslassbar ist, sonst gilt (6). `UPDATE_OBJECT`, `CREATE_OBJECT`, `CREATE_RELATION`, `ASSIGN_ROLE` und
-       `REQUEST_ASSIGNMENT` werden ohne Vorbereitung von O ausgelassen. Ausgelassen heißt: Der Befehl wird nicht
-       angewandt, und der Schritt endet mit `NO_EFFECT`. Bei `UPDATE_OBJECT` nennt der Eintrag nach a) (1), was O ergab,
-       mit `omitted` und den Urhebern von N in `adoptedCauses`.
-     - (3) **Urheber:** In der Vorbereitung und an der Wirkung von O gelten die von O und die von N. Scheiterte die
-       Auswertung von N, sind die von N die des Ereignisses und jeder Fremdänderung nach der Ereignisversion an einer
-       Position, die der Schritt oder der Weg zu ihm nennt.
-     - (4) **Regelschritt:** Unter `ObjectChanged.v2` gilt dieser Buchstabe auch für einen `EVALUATE_RULE`, dessen
-       Auswertung auf N so scheitert oder auf N eine Position nach (5) liest. Er hält das Regelresultat von O mit der
-       `decisionId` seiner Auswertung und den Urhebern nach (3) fest. Der folgende `APPLY_COMMAND` wählt neu.
-     - (5) **Ausgelassene Position:** Liest N für den Befehl oder den Weg zu ihm unmittelbar am auslösenden Objekt eine
-       Position, deren letzter Eintrag in `originalState` `omitted` trägt, und nennt seither keine Fremdversion sie,
-       wirkt N nicht. Wählt nicht schon c) O, verwendet der Schritt O nach (2). Das gilt auch, wenn kein Entzug mehr
-       aussteht; die dort auszulassenden Befehle werden auch dann ausgelassen. Liest O dabei eine offene Position, gilt
-       a) (5) ohne dessen ersten Punkt.
-     - (6) **Zählung:** Weiterlaufen ist kein gescheiterter Versuch. Scheitert auch O und ist der Befehl nicht
-       auslassbar, gilt der Fehler von N nach Nr. 3 e), ohne einen solchen der von O; scheitert O mit einem Fehler, der
-       keinen Versuch zählt, gilt dieser. Eine Abweisung von O mit `OWN_ADVANTAGE_REJECTED` erfasst zusätzlich ihr
-       Ereignis, beim Auslassen im Commit des Schritts, und beendet die Instanz nicht, wenn der Befehl ausgelassen wird
-       oder N mit einem anderen Fehler scheiterte. Meldet erst `apply` den Fehler, gilt Nr. 3 e).
-     - (7) **Wegwechsel und Folgeinstanz:** Führt O auf einen anderen Weg, entfällt die Vorbereitung, es gilt e), und
-       der Rückwechsel trägt `afterRejection`. Wirkt O an einem späteren Schritt allein wegen dieser Sperre, gelten (2)
-       und (3). Eine Folgeinstanz entsteht allein nach f), auch wenn der Befehl von O ausgelassen wird.
 5. **Durchsetzung:** `CauseSet` ist ein Typ in `blf-api`, der sich ohne `origins` oder mit leeren `actors` ohne
    `DRIFT`, `OPERATION` oder `unknown` nach Nr. 8 nicht bilden lässt (`CAUSES_MISSING`); die Transaktion wird dabei
    zurückgerollt. `OutboxStore` und `RecalculationStore` nehmen Urheber allein in diesem Typ an (SPEC-441). Die
