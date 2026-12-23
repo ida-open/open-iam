@@ -16,7 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 1, 2 und 7 ·
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (5), c), d), f) und g) · `SPEC-124` · `SPEC-238` Nr. 1 c) ·
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (5), c), d), f) und g) · `SPEC-441` Nr. 4 f) (3) · `SPEC-124` ·
+`SPEC-238` Nr. 1 c) ·
 `SPEC-242` (`PSEUDO-E2E-024` (f)) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
@@ -100,11 +101,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProcessCommandStep.kt`, `ProcessInstances.kt`, `ProcessTransitions.kt` (`blf-process`) | update | `FAILED` mit Folgeinstanz |
 | `ProcessStandwahlTest.kt`, `ProcessStandwahlCausesTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für O1 bis O14 | update / neu | Zellen der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Zellen der Stufe E2E |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommands.kt`, `ProcessVersionHistory.kt` (`blf-process`) | update | `execute` nennt seine Instanz im Versionsbeleg; Lesen eines Belegs mit leerem `fields` |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Prozesse, die mit `PROVENANCE_MISSING` enden, und ihre Folgeinstanz |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 9 Kotlin-Dateien.
+**Größe:** etwa 11 Kotlin-Dateien.
 
 **Matrix nach Klassen** (U ist die betroffene Person, X eine unbeteiligte; O ist die Ereignisgrundlage, N der
 gesperrte Stand):
@@ -118,6 +120,7 @@ gesperrte Stand):
 | O5 | erneute Auswertung scheitert sonst; benötigte Eingabe ist selbst offen | offen | Unit | Fehler beendet den Schritt; Offenheit geht über den Eintrag verloren |
 | O6 | pseudonymisiertes Attribut, auf O und N verschiedene Werte, alles lesbar | O trägt die Form des Schreibers, nicht offen | Unit | Klartext auf O |
 | O7 | Activity: Eingabe ohne fremde Änderung; mit; nicht feststellbar | gesperrte Version; offen; `PROVENANCE_MISSING` | Unit, E2E | je Ausgang ein anderer; nur die Position, nicht Parameter und Weg zählen |
+| O15 | `execute` aus einer Activity und unter einem anderen Auslöser schreibt eine Objektversion; danach liest ein Schritt die Position; eine andere Instanz schrieb sie so | `processWrite` mit Instanz-, Schritt- und Befehlskennung, `fields` leer; O7 gilt; die der anderen Instanz ist fremd | Unit, E2E | Beleg ohne `instanceId`; leeres `fields` gilt als Feldbeleg oder als fehlende Herkunft |
 | O8 | offen, N ist `END_ASSIGNMENT` bzw. `DELETE_RELATION` | N wirkt | Unit, E2E | Instanz hält |
 | O9 | offen, weder N noch ein möglicher nächster Befehl von O betrifft eine hinzugekommene Identität | N wirkt, auch hinter `BRANCH` und Warteschritt gesucht | Unit, E2E | nur der Befehl von N wird geprüft; nur ein Ziel des `BRANCH` |
 | O10 | wie O9, aber der N-Zweig ist nach e) gesperrt; das Feld mit der Identität liest die offene Position | N wirkt nicht | Unit | Sperre entfällt; Identität gilt als nicht betroffen |
@@ -138,6 +141,7 @@ gesperrte Stand):
 | (5) „Offen“: getilgter berechneter Wert | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md); Tilgung baut [slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md) |
 | (5) „Offen“: `PSEUDONYMIZATION_UNAVAILABLE` | O4 |
 | (5) „Activity“ | O7 |
+| `SPEC-441` Nr. 4 f) (3): `processWrite` bei `execute` | O15 |
 | (5) erster Ausgang | O8, O9, O10 |
 | (5) zweiter Ausgang | Ausnahme: [slice-648](slice-648-entzug-im-zweifel.md) |
 | (5) dritter Ausgang, auch nach Abweisung; Folgeinstanz mit dem Commit von `FAILED` | O11 |
@@ -146,7 +150,7 @@ gesperrte Stand):
 | `SPEC-124`: `adoptedCauses` zählt allein für c) | O12 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht, getilgt, pseudonymisiert …“ (`make test`, `make e2e-embedded`) | O1 bis O3, O5, O7 bis O9, O11; Ausgang „möglicher Entzug von O“ [slice-648](slice-648-entzug-im-zweifel.md); „getilgt“ [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „U ändert `s` nach dem Auslöser …“ | O12 bei direkter Lesung; über ein berechnetes Attribut [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
-| DoD Erkennen / Ausgang / Übernommene Angaben | O1 bis O7, O13, O14 / O8 bis O11 / O12 |
+| DoD Erkennen / Ausgang / Übernommene Angaben | O1 bis O7, O13 bis O15 / O8 bis O11 / O12 |
 
 ## 4. Trigger
 
@@ -165,7 +169,8 @@ nennt in §3 `ProcessStandwahl.kt`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): O7 geht als eigener Slice zur Activity.
+- `in-progress` → `next` (zu groß): O7 und O15 gehen gemeinsam als eigener Slice zur Activity, vor
+  [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md).
 - `in-progress` → `open` (blockiert): Für eine Schreibung einer Activity ist nicht gespeichert, was ihre Parameter
   lasen; der Architect entscheidet, wo es steht.
 

@@ -137,7 +137,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | T10 | Berechnung ohne Änderung am Vermerk | weder Vermerk noch Urhebermenge geschrieben | `version` steigt bei jeder Berechnung | U |
 | T11 | `unknown`: Stelle durch Unbeteiligten neu geschrieben (n); Urhebermenge danach | beendet; Urhebermenge behält `unknown` | `unknown` bleibt am Vermerk; Ende entfernt es aus der Urhebermenge | U |
 | T12 | Weiterer Wert derselben Berechnung neben einem zurückgehaltenen | geprüft mit dem zurückgehaltenen als `UndeterminedValue` | Prüfung mit dem vorgesehenen Wert | U |
-| Z1 | `POL-E2E-058` (a), (b), (c), (f), (g), (h), (i), (j), (l), (m), (n), (o), je mit ihrer genannten roten Mutation | wie dort | wie dort, je Teilfall | U |
+| Z1 | `POL-E2E-058` (a), (b), (c), (f), (g), (h), (i), (j), (l), (m), (n), (o), (q), (r), je mit ihrer genannten roten Mutation | wie dort | wie dort, je Teilfall | U |
 | Z2 | `POL-E2E-061` (i) und (j): Vermerk ohne `contributions` aus einem Vorteil und aus einem Verwerfen, der zweite ohne Identitätsverwaltung | wie dort | wie dort | U |
 | S1 | Ende und gleichzeitiger neuer Beitrag, zwei Verbindungen | kein Beitrag geht verloren; Konflikt und neuer Versuch | Entfernen ohne Vergleich der `version` | I |
 | D1 | B, D, E und F aus `POL-E2E-047`, alle Eingaben neu geschrieben | bestimmt, kein Vermerk; Urhebermenge behält `unknown` | wie T1 | D |

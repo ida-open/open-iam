@@ -118,8 +118,8 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 |---|---|---|---|---|
 | N1 | Schreibwege: Objektbefehl, Relationsbefehl, Prozessbefehl, Lauf einer Quelle, erneut angewendete Löschung | je Weg ein Beitrag mit `revision` und Urhebern der Änderung | ein Weg übergeht den Aufruf, je Weg eine | U |
 | N2 | Attribut: anderer Wert; derselbe Wert, auch in anderer Kodierung; Wert entfernt | Beitrag; keiner; Beitrag | jeder Schreibvorgang zählt | U |
-| N3 | Pseudonymisiertes Attribut: gleicher und anderer Wert, auch nach einem Schlüsselwechsel | keiner, aber ein offener Eintrag mit `sameValue`, den die nächste Berechnung als Beitrag übernimmt; Beitrag, `sameValue` falsch | gespeicherte Formen werden verglichen; `sameValue` wird nicht gesetzt oder nicht übernommen | U |
-| N9 | Pseudonymisiertes Attribut ohne gemeinsamen lesbaren Schlüssel, gleicher und anderer Klartext | wie der gleiche Wert in N3; die Änderung scheitert nicht | nicht entscheidbar gilt als anderer Wert | U |
+| N3 | Pseudonymisiertes Attribut: gleicher und anderer Wert, auch nach einem Schlüsselwechsel | im Commit der Änderung ein Beitrag mit `sameValue` am Vermerk und am offenen Eintrag, dazu eine Aufgabe; ebenso, `sameValue` falsch | gespeicherte Formen werden verglichen; `sameValue` wird nicht gesetzt; der Beitrag entsteht erst mit einer Berechnung | U |
+| N9 | Pseudonymisiertes Attribut ohne gemeinsamen lesbaren Schlüssel, gleicher und anderer Klartext; der andere auch, während die Relation dorthin entfernt ist (`POL-E2E-058` (q), Eintragen) | wie der gleiche Wert in N3; U steht am Vermerk, auch ohne Weg; die Änderung scheitert nicht | nicht entscheidbar gilt als anderer Wert; `sameValue` steht erst nach einer Berechnung am Vermerk | U |
 | N4 | Relation zum geführten Ziel angelegt, entfernt; zu einem anderen Ziel | Beitrag; Beitrag; keiner | Ziel wird nicht verglichen | U |
 | N5 | Ruheeintrag der geführten Relation angelegt, erneuert, bestätigt, entfernt (`POL-E2E-058` (m)) | je ein Beitrag an der Relation | Ruheeintrag ist keine Änderung der Relation, je Art eine | U |
 | N6 | Stelle nicht mehr auf dem Weg: C entfernt die Relation, U ändert E1 (`POL-E2E-058` (g)) | Beitrag von U steht am Vermerk | Suche allein über abhängige Objekte | U |
@@ -131,9 +131,9 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | T3 | Löschen eines Objekts, an dem eine Stelle liegt, ohne Relation | Aufgabe entsteht | Aufgabe allein nach einem Beitrag | U |
 | S1 | Rollback der Änderung; gleichzeitige Änderung des Vermerks | keine Spur; Konflikt und neuer Versuch, beide Beiträge stehen | Eintrag in eigener Transaktion; Versionsvergleich entfällt | U |
 | S2 | S1 und N6 mit zwei Verbindungen gegen PostgreSQL | wie U | wie S1 | I |
-| W1 | Prozess schreibt S und liest danach K, das aus S berechnet ist und einen Vermerk trägt; die Definition hört nicht auf die Änderung von K; der gewöhnliche Auftrag ist fertig, die Aufgabe des Vermerks `PENDING`, `IN_PROGRESS`, durch eine jüngere ersetzt; danach ergibt sie `baseline` | keine Wahl, `WAIT`, je Stand; danach Wahl mit dem Wert, der Entzug wirkt | der Schritt kennt die Aufgabe des Vermerks nicht; allein die erste Aufgabe zählt | U |
+| W1 | Prozess schreibt S, je mit `APPLY_COMMAND` und aus einer Activity, und liest danach K, das aus S berechnet ist und einen Vermerk trägt; die Definition hört nicht auf die Änderung von K; der gewöhnliche Auftrag ist fertig, die Aufgabe des Vermerks `PENDING`, `IN_PROGRESS`, durch eine jüngere ersetzt; danach ergibt sie `baseline` | keine Wahl, `WAIT`, je Stand; danach Wahl mit dem Wert, der Entzug wirkt | der Schritt kennt die Aufgabe des Vermerks nicht; allein die erste Aufgabe zählt | U |
 | W2 | wie W1; die Aufgabe steht `PENDING`, ein Zwischenwert dahinter hat einen Auftrag in `QUARANTINED`; einen, der zuletzt mit `POLICY_LIMIT_EXCEEDED` endete (Zustände gestellt) | wartet nicht; seine `causes` zählen für O und N | der Schritt wartet ohne Ende | U |
-| W3 | Vermerk allein mit Beiträgen an Stellen, die der Prozess nicht schrieb; mit der Regel einer nach dem Auslöser aktivierten Änderung | wartet nicht; wartet | jeder Vermerk hält an; Aktivierung übergangen | U |
+| W3 | Vermerk allein mit Beiträgen an Stellen, die der Prozess nicht schrieb, auch von einer anderen Instanz; Version einer Activity ohne `processWrite` (Bestand); Vermerk mit der Regel einer nach dem Auslöser aktivierten Änderung | wartet nicht; wartet nicht; wartet | jeder Vermerk hält an; Aktivierung übergangen | U |
 | D1 | `POL-E2E-058` (g) bis zur Änderung von U, mit Worker | Vermerk nennt U an E1 | wie N6 | D |
 
 **Satztabelle:**
@@ -146,7 +146,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | Das Löschen trägt die Relationen ein, die es entfernt | L1 |
 | Eine Änderung an einer Stelle, die kein Vermerk führt, ist kein Beitrag | N7 |
 | Nr. 8 e): `sameValue`; nicht entscheidbar gilt als derselbe Wert | N3, N9 |
-| `SPEC-401` Nr. 4 a) (4) „Warten“: Aufgabe des Vermerks; Ausnahme bei Zwischenwerten; `causes` für beide | W1 bis W3; dass eine Aufgabe auf Zwischenwerte wartet, baut [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
+| `SPEC-401` Nr. 4 a) (4) „Warten“: Aufgabe des Vermerks; Ausnahme bei Zwischenwerten; `causes` für beide | W1 bis W3; `SPEC-401` Nr. 4 h), achtens: W1 bis W3, seine Signale [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) W6; dass eine Aufgabe auf Zwischenwerte wartet, baut [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | Auftrag: `version` erhöht, Aufgabe im selben Commit mit `blockId`, `version` und den Urhebern | T1, T3, S1 |
 | Auftrag nach einer Berechnung, die einen abgelösten Beitrag lässt | Ausnahme: [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1: Zwei Ursachen sind nur gleich, wenn Kennung und Version gleich sind; die Aufgabe entsteht ohne Ereignis | T1 |

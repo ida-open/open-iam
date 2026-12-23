@@ -167,3 +167,36 @@ durch fremde Handlung · Kennzeichen ohne genannte Quelle · Randform der Zählu
 **Merge-blockierend:** ja, allein wegen F-1. `f191c60a1` und `ffee623b0` sind davon nicht betroffen.
 
 **Übergabe:** F-1, F-2, F-4 und F-5 an den Verfasser, F-3 an den Architect. Dieser Report ersetzt keine Verifikation.
+
+---
+
+# Fix-Nachweis zu F-1, F-2, F-4 und F-5 — 2026-12-23
+
+Eintrag des Verfassers (Architect), keine Nachschau. Hergeleitet, nicht ausgeführt.
+
+| Punkt | Behebung |
+|---|---|
+| F-1 | SPEC-386 Nr. 9 a) (1) „Führen“: Auch eine Änderung mit `sameValue` trägt ihren Beitrag sofort in jeden Vermerk ein, der die Stelle führt, und löst dort nichts ab. `POL-E2E-058` (q) baut Ablauf 1 nach; rot, wenn der Beitrag erst nach einer Berechnung am Vermerk steht. N3 und N9 in slice-627 erwarten den Beitrag im Commit der Änderung |
+| F-2 | Je Regel ein Pflichtfall, siehe Tabelle unten |
+| F-4 | SPEC-441 Nr. 4 f) (3): `execute`, auch aus einer Activity, schreibt `processWrite` mit Instanz-, Schritt- und Befehlskennung und leerem `fields`. SPEC-401 Nr. 4 a) (4) „Warten“ erkennt daran und an `changedAttributeIds` die eigene Position. Grenze für Bestandsversionen ohne diese Angabe samt Folge steht dort. Zellen: O15 in slice-641, W1 und W3 in slice-627 |
+| F-5 | SPEC-237 Nr. 4: Ein erster Konflikt im letzten erlaubten Durchlauf endet mit `PERSISTENCE_UNAVAILABLE`, bei `TRANSACTION_MAX_ATTEMPTS` 1 schon im einzigen. `PSEUDO-E2E-024` (h), zweiter Lauf; P17 in slice-650 |
+
+F-3 ist offen; der Architect beantwortet die Frage, bevor etwas eingetragen wird. Kein neuer Fall setzt eine Antwort
+voraus.
+
+**Vollständigkeitsprobe:**
+
+| Regel | Pflichtfall in der Spezifikation | Zelle im Plan |
+|---|---|---|
+| eine gemeinsame Wiederholung | `PSEUDO-E2E-024` (h), erster Lauf | P14, P15 (slice-650) |
+| erster Konflikt im letzten Durchlauf | `PSEUDO-E2E-024` (h), zweiter Lauf | P17 (slice-650) |
+| `sameValue`: speichern | `PERS-CT-25` | V6 (slice-625) |
+| `sameValue`: setzen und sofort eintragen, auch nicht entscheidbar | `POL-E2E-058` (q) | N3, N9 (slice-627), Z1 (slice-628) |
+| `sameValue`: nicht ablösen, vereinigen, abgelöst werden | `POL-E2E-058` (r) | A6, A7, Z1 (slice-628) |
+| Warten auf die Aufgabe des Vermerks, samt Quarantäne und fremden Beiträgen | SPEC-401 Nr. 4 h), achtens | W1 bis W3 (slice-627) |
+| eigene Position erkennen, auch aus einer Activity | SPEC-401 Nr. 4 h), achtens | O15 (slice-641), W1, W3 (slice-627) |
+| `blf.process.step.deferred` mit `RECALCULATION_PENDING` | SPEC-401 Nr. 4 h), achtens | W6 (slice-642) |
+| `blf.recalculation.deferred` | `POL-E2E-061` (h) | W7 (slice-642), W1 (slice-629) |
+
+Nicht als Szenario, allein als Zelle: eine echte Änderung, die zwischen zwei vereinigten Beiträgen lag
+und spät eintrifft (A7), und das Token (P16).

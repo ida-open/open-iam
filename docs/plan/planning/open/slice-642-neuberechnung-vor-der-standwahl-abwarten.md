@@ -139,6 +139,7 @@ gesperrte Stand):
 | Satz 2: wann sie aussteht | W1, W2 |
 | Satz 3: Quarantäne und `POLICY_LIMIT_EXCEEDED`; `causes` für beide | W3, W4 |
 | `SPEC-401` Nr. 4 h), erstens, über ein berechnetes Attribut; fünftens | W8; W2 |
+| „Warten“: Schreibung aus einer Activity | Ausnahme: Den Beleg liefert [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) O15, das Warten prüft [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) W1 |
 | „Warten“ zur Aufgabe eines Vermerks | Ausnahme: [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) |
 | `SPEC-124`, `SPEC-684`, `SPEC-128`: `stepDeferrals`, Wartezeit, Zähler und Logeintrag ab der Höchstwartezeit | W6, W10 |
 | `SPEC-004` h), `SPEC-1000`, `SPEC-128`: Zähler und Logeintrag der Neuberechnung | W7; Aufgabe eines Vermerks zählt nicht: Ausnahme, [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
