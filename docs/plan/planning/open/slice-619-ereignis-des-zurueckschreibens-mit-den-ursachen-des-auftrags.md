@@ -44,6 +44,10 @@ Prüfung: Auftrag, offene Einträge und Vermerk, dazu `checked`. Dieselbe Menge 
 Folgeaufträge. `SPEC-386` Nr. 8 d) nennt für das Ereignis allein die Ursachen des Auftrags. Der Weg ohne Guard hält das
 ein. Die Abweichung besteht seit Dezember 2026 und stammt nicht aus slice-582.
 
+**Hinweis aus der Verifikation von slice-582 (V-5):** Weist die gemeinsame Prüfung der Attribute ohne Vermerk ab, nimmt
+das Ereignis auch die Urheber der Vermerke anderer Attribute auf (`RecalculationRightCheck`, `causes()`). Kein Test hält
+das: Ohne diese Urheber bleiben alle Tests grün. Zelle E7 hält das Ziel fest.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung an der Prüfung und ihren Urhebern — sie folgt `SPEC-386` Nr. 8 b) und ist mit slice-582 belegt.
@@ -114,6 +118,7 @@ Aussagen-Berührung steht hier gar nicht.
 | E4 | Auftrag selbst mit `unknown`; mit `checked` und `onlyBy` am Eintrag | unverändert im Ereignis | Eintrag wird neu gebildet | U |
 | E5 | Guard gebunden; kein Guard | gleiches Ereignis | nur ein Weg wird geändert | U |
 | E6 | Abgewiesen: Attribut wird unbestimmt | Ereignis nennt A; Vermerk und Urhebermenge wie bisher | Vermerk verliert Urheber | U |
+| E7 | Gemeinsame Prüfung weist ab; an einem anderen Attribut desselben Objekts steht ein Vermerk von C | Ereignis nennt A, nicht C; Vermerk von C unverändert | Urheber aller Vermerke im Ereignis | U |
 | K1 | Attribut X fließt in Y; offener Eintrag von B an einer Eingabe von X; Y gibt B ein Recht | nach Antwort auf Frage 1, B zählt bei Y | Folgeauftrag ohne B | U |
 | D1 | E1 gegen PostgreSQL, Ereignis aus der Outbox gelesen | Ereignis nennt A | wie E1 | D |
 
