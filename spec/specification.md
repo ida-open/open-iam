@@ -5318,8 +5318,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        `changedAttributeIds` nennt und deren `processWrite` ihre `instanceId` trägt, auch aus einer Activity (SPEC-441
        Nr. 4 f) (3)). **Grenze:** Fehlt `processWrite` einer Bestandsversion einer Activity, gilt die Schreibung hier
        nicht als eigene, und der Schritt wartet ihretwegen nicht. Liest N das Attribut dann unbestimmt, gilt (7).
-       Führt O dort zu keinem Entzug, ist das ein gescheiterter Versuch; mit erschöpften Versuchen endet die Instanz
-       sichtbar mit `FAILED`, ohne dass ein Recht entsteht, und ein Entzug bleibt aus.
+       Scheitert der Versuch danach, endet die Instanz mit erschöpften Versuchen sichtbar mit `FAILED`, ohne dass ein
+       Recht entsteht, und ein Entzug bleibt aus.
        Steht für ein solches Attribut, das O oder N für diesen Schritt liest, noch die Neuberechnung aus
        einer eigenen Schreibung oder aus einer Aktivierung aus, die seine Regel einführt oder ändert, fällt keine
        Wahl: Der Schritt endet ohne Wirkung und wird ohne Versuch und ohne Höchstzahl wiederholt, beim Warten auf die
@@ -5396,7 +5396,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
          `FAILED` abweichend von g) die Folgeinstanz nach f) an, wenn deren Auslöser belegt ist.
      - (6) **Bestand:** Jede neu angelegte Instanz führt `originalState`, zunächst leer, sobald der Kern Einträge nach
        (1) schreibt, nicht früher. Fehlt die Liste, begann die Instanz davor; sie bleibt bis zu ihrem Ende ohne Liste,
-       und (1) bis (5) gelten für sie nicht. O übernimmt dann eine Eigenänderung allein, wenn ihr Feldbeleg (SPEC-441
+       und (1) bis (5) und (7) gelten für sie nicht; liest N ein unbestimmtes Attribut, scheitert der Versuch nach
+       SPEC-340 Nr. 3 d). O übernimmt dann eine Eigenänderung allein, wenn ihr Feldbeleg (SPEC-441
        Nr. 4 f)) auf O denselben Weg, dieselben Regelresultate und dieselbe typisierte Wirkung nachweist; steht eine
        Abweichung fest, bleibt O unverändert. Bei einem Ausdruck mit Relationspfad gilt die Wirkung als gleich, wenn
        alle direkt gelesenen Positionen und gelesenen Regelresultate gleich sind; der heutige Pfadwert zählt nicht.
