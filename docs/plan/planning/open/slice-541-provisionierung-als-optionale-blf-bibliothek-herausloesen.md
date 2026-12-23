@@ -265,7 +265,7 @@ Zelle; er ersetzt den Fall.
 | Versionswechsel bis slice-685 | B, Übergangsfall ohne Kennung | Nach der Freigabe einer anderen Version zeigt diese das eigene Objekt nicht: Ein offener Entzug ist ohne Aufruf `VERIFIED` | Der Entzug bleibt offen, oder ein Aufruf wird gesendet |
 | Abwesenheit bestätigen bis slice-686 | B, Übergangsfall ohne Kennung | `confirmAbsence` ohne `ABSENCE_CONFIRM`: `ACCESS_DENIED`; mit ihr `OPERATION_NOT_RELEASED`, je auditiert; Ressource und Aufträge unverändert | Aufruf angenommen; Audit-Ereignis fehlt |
 | Bindung ohne Klassen bis slice-687 | B, Übergangsfall ohne Kennung | Vorlage mit leeren `classes` und `scope.classes`: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert; jede gespeicherte Bindung trägt `connectorId` und `connectorVersion` | Vorlage angenommen; Bindung ohne Umsetzung wird `ACTIVE` |
-| Zulassung bis slice-689 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Initialisierung mit einer `AdmissionBinding` und mit einem `DeferredConnector`: Sie scheitert mit `PORT_NOT_CONFIGURED`, kein Auftrag läuft. Sonst ist `lockId` an jedem Auftrag und Audit-Ereignis leer | Umsetzung angenommen und nie gefragt: Ein gesperrter Connector läuft; `DeferredConnector` angenommen und sofort erzeugt |
+| Zulassung bis slice-689 | B, Übergangsfall ohne Kennung | Je eigener Lauf: (1) Initialisierung mit einer `AdmissionBinding`; (2) mit einem `DeferredConnector` ohne sie: Sie scheitert mit `PORT_NOT_CONFIGURED` und `ConnectorAdmission`, kein `create`, kein Auftrag läuft. In slice-689 ersetzt ZU-1 den Lauf (1), ZU-21 übernimmt (2) unverändert. Sonst ist `lockId` an jedem Auftrag und Audit-Ereignis leer | Umsetzung angenommen und nie gefragt: Ein gesperrter Connector läuft; `DeferredConnector` angenommen und sofort erzeugt |
 | Aktivsein bis slice-673 | B, Übergangsfall ohne Kennung | Je eigener Lauf liefert `read` `active` falsch und kein `active`: weder `ENABLE` noch `DISABLE` gesendet, der Auftrag wird am übrigen Inhalt verifiziert | `ENABLE` gesendet; der Auftrag wartet auf `active` |
 | Schutzmaßnahme und Deaktivieren bis slice-675 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Bedarf mit `protective = true`, Bedarf mit `DISABLED`, `absentEntries` bzw. `absentMembers` nicht leer: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert | je Angabe: angenommen und nicht beachtet |
 | Unbekannter Ausgang bis slice-674 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Antwort `UNKNOWN`; Worker endet nach dem Senden ohne Ergebnis, danach Ablauf der Lease: Der Auftrag endet `QUARANTINED`, die Schreibsperre bleibt nach vorgestellter Uhr, Neustart und `decide`, und kein Auftrag der Ressource schreibt, auch kein Entzug | Aufruf wiederholt; Sperre endet mit der Quarantäne oder durch `decide`; gesendeter Aufruf ohne Ergebnis gilt als nicht gesendet |
@@ -414,9 +414,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
   ebenso über jede weitere vorgelegte ADR, die einen Typ von `blf-provisioning-api` ändert. Nimmt der Operator eine an,
   steht ihr Text gegengelesen in der Spezifikation, und §3 führt den Teil dieses Slice. Steht keine solche ADR auf
   `Proposed`, ist die Bedingung erfüllt.
-- Der Text von [ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) und
-  [ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md) in der Spezifikation ist gegengelesen; was das
-  Gegenlesen ändert, ist in den Plänen nachgezogen.
 - Der Operator hat den Bau dieses Slice freigegeben; die Freigabe der Schnitte ist das nicht.
 
 **Bindung nach außen:** in `done/`, bevor

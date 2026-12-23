@@ -43,7 +43,9 @@ als Erweiterung. So bleiben die Fälle ungeteilt. Der Operator hat Schnitte als 
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
 - Antwort `UNAVAILABLE` nach einer früheren, `outageLimit`, Zeitgrenze und Ausnahme aus `admit` (`PRV-CT-182`) —
   [slice-690](slice-690-ausfall-der-quelle-fuer-zulassungen.md).
-- `iam` — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-69).
+- `AdmissionBinding` für `iam` und dessen leere `lockId` —
+  [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-69); hier allein der `DeferredConnector`
+  für `iam` (ZU-21).
 - Quelle des Betreibers selbst: Sie liegt außerhalb der Datenhaltung und dieses Repositories; hier entstehen der Vertrag
   und die Betreiberpflicht in der Dokumentation.
 - Schutz vor Code, der schon geladen ist — nicht vorgesehen
@@ -57,7 +59,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Sperre:** Frage vor jedem Aufruf, Folge am Auftrag und Kennung der Sperre; ZU-1 bis ZU-12 sind grün, ihre
       Mutationen rot.
-- [ ] **Späte Erzeugung:** `DeferredConnector` und beigelegte Beschreibung; ZU-13 bis ZU-20 sind grün, ihre Mutationen
+- [ ] **Späte Erzeugung:** `DeferredConnector` und beigelegte Beschreibung; ZU-13 bis ZU-21 sind grün, ihre Mutationen
       rot.
 - [ ] **Dokumentation:** Die Anwender- und die Betreiberdokumentation nennen, dass eine Sperre auch Entzüge anhält, was
       der Betreiber dann am Ziel tut, wie die Quelle zu führen ist und wann ein Neustart ohne den Connector nötig ist.
@@ -69,7 +71,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Die Fälle aller vorigen Teile bleiben grün, auch U-69 aus slice-660. Den Übergangsfall „Zulassung bis
-      slice-689“ aus slice-541 ersetzen ZU-1 und ZU-13; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+      slice-689“ aus slice-541 ersetzen ZU-1 und ZU-21; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -106,12 +108,14 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Frage vor der Session und in `beforeWrite`, Stand je Instanz, Folge am Auftrag, `lockId`; Bindung je Fachdomäne, einmalige Erzeugung und Vergleich der Beschreibung |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-181`, `PRV-CT-183` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für ZU-21 |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-06`: beigelegte Beschreibung gegen `descriptor()` |
 | `docs/user/eigenen-adapter-schreiben.md`, `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, Betreiberanleitung der Release-Dokumentation | update | dritter Liefer-Punkt |
 | `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Neue Fälle in `make contract-test`; Matrix neu erzeugt |
 
 Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`, C der
-Connector-Vertrag am Fake-Connector in `make contract-test`; der Fake-Connector trägt je Mutation den Fehler.
+Connector-Vertrag am Fake-Connector in `make contract-test`; der Fake-Connector trägt je Mutation den Fehler. I ist der
+IAM-Anschluss.
 
 **Sperre** (`SPEC-677` Nr. 2 a) 6.; die Quelle antwortet `DENIED` mit L1; Bindungen im aktiven Mandanten A und im
 gesperrten B, je ein offener Entzug, in A auch eine Schutzmaßnahme und eine Erweiterung):
@@ -129,7 +133,7 @@ gesperrten B, je ein offener Entzug, in A auch eine Schutzmaßnahme und eine Erw
 | ZU-9 Zwischen zwei Zielaufrufen | B, `PRV-CT-181` | `DENIED` nach dem ersten: `STOP`, kein zweiter, `STOPPED`; mit unbekanntem Ausgang des ersten `UNKNOWN` und Schreibsperre | Zulassung gilt auch für den nächsten Aufruf; `beforeWrite` fragt nicht |
 | ZU-10 Vor dem bestätigenden Lesen | B, `PRV-CT-181` | `DENIED` nach `APPLIED`: Nach dem Ende `VERIFIED` ohne weiteres Schreiben | Nach der Sperre erneut geschrieben |
 | ZU-11 Ende der Sperre | B, `PRV-CT-181` | Wieder `ADMITTED`: alle `VERIFIED` ohne Entscheidung einer Person | Auftrag bleibt bis zu einer Entscheidung liegen |
-| ZU-12 Bindung des Vertrags | B, `PRV-CT-182` | Zweite Umsetzung derselben Fachdomäne: `PORT_NOT_CONFIGURED` mit `ConnectorAdmission`. Ohne Umsetzung läuft alles | Die zweite ersetzt die erste; ohne Umsetzung gilt nicht zugelassen |
+| ZU-12 Bindung des Vertrags | B, `PRV-CT-182` | Zweite Umsetzung derselben Fachdomäne: `PORT_NOT_CONFIGURED` mit `ConnectorAdmission`. Ohne Umsetzung läuft alles mit einem `TargetConnector`; `DeferredConnector`: ZU-21 | Die zweite ersetzt die erste; ohne Umsetzung gilt nicht zugelassen |
 
 **Späte Erzeugung** (`SPEC-678` Nr. 1 und Nr. 2):
 
@@ -142,6 +146,7 @@ gesperrten B, je ein offener Entzug, in A auch eine Schutzmaßnahme und eine Erw
 | ZU-17 Fehler aus `descriptor()` | B, Zusatz nach `SPEC-678` Nr. 1 | Wie ZU-16 | Ausnahme beendet den Worker; sie gilt als Abweichung |
 | ZU-18 Falsche Form der Umsetzung | B, `PRV-CT-183` | `TargetConnector` bei umgesetztem Vertrag: `PORT_NOT_CONFIGURED` mit `DeferredConnector` | `TargetConnector` wird trotz Vertrag angenommen |
 | ZU-19 Grund der Bibliothek | B, `PRV-CT-183`; die drei übrigen als Zusatz nach `SPEC-678` Nr. 2 | `reasonCodes` nennt je einen der vier Gründe, die allein die Bibliothek setzt: `CONNECTOR_CONFIGURATION_INVALID` | je Grund: angenommen |
+| ZU-21 Späte Erzeugung ohne Vertrag | B und I, `PRV-CT-183` | `DeferredConnector` ohne umgesetzten Vertrag, je eigener Lauf für eine Fachdomäne (B) und für `iam` (I): Der Start endet mit `PORT_NOT_CONFIGURED` und `ConnectorAdmission`, kein `create`, kein Auftrag läuft | Ein `DeferredConnector` ohne umgesetzten Vertrag wird angenommen; er wird allein für `iam` angenommen |
 | ZU-20 Beigelegte Beschreibung | C, `PTC-CT-06` | Liegt dem Artefakt eine bei, gleicht sie `descriptor()` in allen Angaben | Eine Garantie, eine Operation, ein Grund weicht ab |
 
 **Zustandsraum (vorläufig):**
@@ -165,7 +170,7 @@ gesperrten B, je ein offener Entzug, in A auch eine Schutzmaßnahme und eine Erw
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat ZU-1 bis ZU-20 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat ZU-1 bis ZU-21 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
