@@ -207,6 +207,7 @@ vergessen wird.
 | [slice-650](in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) | Pseudonymisierte Werte im Prozessbefehl schreiben | SPEC-401, SPEC-236, SPEC-242 |
 | [slice-651](open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) | Entzug aus dem Stand des Ereignisses bei unbestimmtem Attribut | SPEC-401, SPEC-124 |
 | [slice-696](open/slice-696-validierungen-am-prozessbefehl-auswerten.md) | Validierungen am Prozessbefehl auswerten | SPEC-461, SPEC-401, SPEC-440 |
+| [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -598,6 +599,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Validierungen am Prozessbefehl: slice-302, slice-617 und slice-650 →
     [slice-696](open/slice-696-validierungen-am-prozessbefehl-auswerten.md) → slice-636. Er läuft nicht neben slice-633
     oder slice-641.
+  - Weiterlaufen nach einem Scheitern
+    ([ADR-0208](../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md)): slice-650, slice-651, slice-696
+    und slice-641 → [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
+    Er läuft nicht neben slice-642 oder slice-648. Den Teil zu `REQUEST_ASSIGNMENT` trägt
+    slice-616 in `wave-005-iam`.
   - Szenarien ohne eigenen Bau:
     [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) ohne offenen Vorgänger;
     [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) nach slice-614;

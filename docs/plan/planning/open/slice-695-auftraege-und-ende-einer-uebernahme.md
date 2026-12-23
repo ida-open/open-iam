@@ -10,10 +10,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), f), h), i) ·
 [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) c), d) ·
-[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md)
+[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) ·
+[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 5 c), d) · `SPEC-676` Nr. 3 b) · `SPEC-677` Nr. 1 · `SPEC-679` Nr. 2 bis Nr. 4
-· `SPEC-681` · `SPEC-682` (`PRV-CT-177`, `PRV-CT-178` ohne die Teilfälle späterer Slices)
+**Berührte Spec-Stellen:** `SPEC-674` Nr. 3 · `SPEC-675` Nr. 5 c), d) · `SPEC-676` Nr. 3 b) · `SPEC-677` Nr. 1, Nr. 7 f)
+· `SPEC-679` Nr. 2 bis Nr. 4 · `SPEC-681` · `SPEC-682` (`PRV-CT-177`, `PRV-CT-178`, `PRV-CT-179` ohne die Teilfälle
+späterer Slices)
 
 **Verantwortlich:** —
 
@@ -42,12 +44,13 @@ freigegeben, nicht den Bau.
 - Übernahme mit einer Operation ohne Nachweis —
   [slice-684](slice-684-nicht-nachgewiesene-operationen-in-der-zielbindung.md) (NN-14).
 - Klasse in `unguardedClasses` — [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
-- Erweiternde Entfernung in einer Übernahme —
+- Erweiternde Entfernung in einer Übernahme, auch im Teil „Neustart“ von `PRV-CT-179` —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md); die Angaben dazu entstehen erst
   dort.
 - Ausfall der Quelle für Zulassungen (`PRV-CT-182`) —
   [slice-690](slice-690-ausfall-der-quelle-fuer-zulassungen.md) (AQ-6).
-- Erneute Übernahme einer eigenen Ressource nach einer Ablösung —
+- Erneute Übernahme einer eigenen Ressource nach einer Ablösung, auch der eigene Entzug neben ihr (`PRV-CT-179`,
+  „Eigene Ressource“) —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - `iam`, dort unverändert — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-70).
 - Wiedererteilen eines Entzugs nach einem Abbruch — nicht vorgesehen
@@ -60,13 +63,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Aufnahme und Abschluss:** Eine Absicht, je Art ein Auftrag, Reihenfolge und gemeinsames `ADOPTED`; EA-1 bis
-      EA-16 und EA-30 bis EA-32 sind grün, ihre Mutationen rot.
+      EA-16 und EA-30 bis EA-37 sind grün, ihre Mutationen rot.
 - [ ] **Ende ohne Übernahme:** Abbruch, Meldung, Stand des Objekts und neue Ableitung; EA-17 bis EA-29 sind grün, ihre
       Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, dass Entzüge zuerst wirken und nach einem Abbruch bestehen
-      bleiben, wie eine gescheiterte Übernahme endet, was die beiden Meldungen bedeuten und dass ein Mensch einen
-      Entzug im Zielsystem zurücknimmt. Die Fachdomäne lässt nacheinander mehrere Aufträge je Art und einen ohne
-      Operation zu.
+      bleiben, wie eine gescheiterte Übernahme endet, was die beiden Meldungen bedeuten, dass ein verbotener Inhalt am
+      fremden Objekt bis zum Abschluss bleibt und dass ein Mensch einen Entzug im Zielsystem zurücknimmt. Die Fachdomäne
+      vergleicht allein Aufträge mit `adoption` mit der Freigabe der Übernahme und lässt nacheinander mehrere Aufträge
+      je Art und einen ohne Operation zu.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -108,9 +112,9 @@ gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Zuordnung der Aufträge zur Absicht, Reihenfolge des Markers, Abschluss, Abbruch mit neuer Ableitung, Angabe zum Ende ohne `ADOPTED`, Zähler je Inhalt, Vorschau |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-177`, `PRV-CT-178` nach den Zellen unten |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
+| `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Zuordnung der Aufträge zur Absicht, `adoption`, an der Absicht festgehaltenes Eigentum und bisheriger Umfang, Entzug mit `ADOPTED`, Reihenfolge des Markers, Abschluss, Abbruch mit neuer Ableitung, Angabe zum Ende ohne `ADOPTED`, Zähler je Inhalt, Vorschau |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-177` bis `PRV-CT-179` nach den Zellen unten |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector; ihr `OrderStore` vergleicht allein Aufträge mit `adoption` mit der Freigabe |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | dritter Liefer-Punkt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
@@ -137,11 +141,16 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | EA-9 Gemischter Auftrag | B, `PRV-CT-177` | Fachdomäne mit `RestoreHold`: ein Auftrag, Entzug, b, Marker in dieser Folge, `ADOPTED`; Abbruch wie EA-17 | Marker vor b; der Auftrag wird geteilt |
 | EA-10 Marker mit Zugang | B, Zusatz nach `SPEC-675` Nr. 5 d) (3) | Das Feld des Markers trägt `grants`: Er steht im erweiternden Auftrag, ein neutraler entsteht nicht | Marker steht immer in einem neutralen Auftrag |
 | EA-11 Ersatz zwischen zwei Aufträgen | B, `PRV-CT-177` | Der Test ersetzt das Objekt nach dem Entzug: kein weiterer Aufruf, auch nicht der Marker, `OWNERSHIP_MISSING` | `targetIdentity` allein beim ersten Auftrag verglichen |
-| EA-12 Freigabe deckt den Entzug nicht | B, `PRV-CT-178` | Mitglied x, Schutzmaßnahme gegen x, ihr Auftrag in `QUARANTINED` mit `OWNERSHIP_MISSING`, dazu ein offener erweiternder. Die Freigabe nennt x nicht: `ACCESS_DENIED`, beide Aufträge unverändert | Ein abgewiesenes `adopt` überholt die alten Aufträge; der Entzug von x fehlt im Auftrag der Übernahme und bleibt unbemerkt |
+| EA-12 Freigabe deckt den Entzug nicht | B, `PRV-CT-178` | Mitglied x, Schutzmaßnahme gegen x, ihr Auftrag in `QUARANTINED` mit `OWNERSHIP_MISSING`, dazu ein offener erweiternder. Die Freigabe nennt x nicht: `ACCESS_DENIED`, beide Aufträge unverändert | Ein abgewiesenes `adopt` überholt die alten Aufträge; der Entzug von x fehlt im Auftrag der Übernahme und bleibt unbemerkt; `adopt` gelingt trotz des nicht gedeckten x |
 | EA-13 Freigabe deckt ihn | B, `PRV-CT-178` | Wie EA-12, die Freigabe nennt x: beide `DISCARDED` mit `ORDER_SUPERSEDED`, x entfernt, `ADOPTED`, die Meldung zur Schutzmaßnahme endet | Ein alter Auftrag bleibt offen; x gilt mit dem überholten Auftrag als aufgegeben |
 | EA-14 Anderer Auftrag läuft | B, `PRV-CT-178` | Je eigener Lauf in `IN_PROGRESS` und in `RECONCILING`: `WRITE_LOCKED`, nichts geändert | `adopt` gelingt neben einem laufenden Auftrag |
 | EA-15 Erweiterungssperre | B, `PRV-CT-178` | Die Übernahme entfernt x und setzt danach den Marker, sonst nichts, `ADOPTED`; nach dem Ende der Sperre folgt b auf dem gewöhnlichen Weg. Eigener Lauf, beides nicht zu schreiben: ein Auftrag ohne Operation, `ADOPTED`. Eigener Lauf, das Feld des Markers trägt `grants`: Er wird unter der Sperre nicht geschrieben | b wird unter der Sperre gesendet; Marker fehlt; kein Auftrag ohne Operation; ein erweiternder Marker wird unter der Sperre geschrieben |
 | EA-16 Vorschau und Umfang | B, Zusatz nach `SPEC-675` Nr. 5 c), d) (2) | Die Vorschau nennt jeden geschuldeten Entzug, auch den einer Schutzmaßnahme, und dass Entzüge zuerst wirken und nach einem Abbruch bleiben. Ein ohne Vollständigkeitsbeleg zurückgehaltener Entzug steht in keinem Auftrag der Übernahme und bleibt gemeldet | Vorschau verschweigt einen Entzug; sie verschweigt die Folge eines Abbruchs; der Auftrag trägt auch Zurückgehaltenes |
+| EA-33 Verbotener Inhalt kommt hinzu | B, `PRV-CT-179` | Schutzmaßnahme gegen z, das bei der Aufnahme fehlt; die Freigabe nennt z nicht. Der Test fügt z hinzu, je eigener Lauf bei offenem Entzug von a und vor dem Lesen des Marker-Auftrags: keine Vorlage, kein Aufruf entfernt z, genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED`, `ADOPTED` | Der offene Entzug nimmt z ungedeckt mit; z hält die Übernahme an; z bleibt ungemeldet; z wird vor `ADOPTED` entzogen (je eine) |
+| EA-34 Entzug mit dem Abschluss | B, `PRV-CT-179` | Fortsetzung von EA-33: Die Transaktion, die `ADOPTED` speichert, legt einen Auftrag mit `adoption` falsch an. Er entfernt z ohne neue Freigabe der Übernahme, die Meldung endet. Eigener Lauf, z ist vor dem Lesen zum Abschluss wieder fort: kein Auftrag | Nach `ADOPTED` entsteht kein Auftrag für z; der Auftrag für z trägt `adoption` wahr; der Auftrag entsteht erst nach dem Commit von `ADOPTED` |
+| EA-35 Freigabe nennt z; Abbruch | B, `PRV-CT-179` | Die Freigabe nennt z als entfallend: Die Übernahme entfernt z. Eigener Lauf wie EA-33, Abbruch vor `ADOPTED`: ein Auftrag für z ohne Aufruf in `QUARANTINED` mit `OWNERSHIP_MISSING`; neue Freigabe mit z als entfallend und `adopt`: z entfernt, `ADOPTED` | Auch ausgewiesenes z wartet bis `ADOPTED`; nach dem Abbruch wird z am fremden Objekt entzogen |
+| EA-36 Neustart | B, Zusatz zu `PRV-CT-179` nach `SPEC-679` Nr. 3 | Neustart, nachdem der Marker gesetzt ist und bevor sein Auftrag verifiziert; z kommt hinzu: kein Aufruf für z vor `ADOPTED`, danach wie EA-34. Der Wortlaut mit erweiternder Entfernung: slice-658 | Nach einem Neustart gilt das Objekt am eigenen Marker als eigen; das Eigentum bei der Aufnahme ist nicht gespeichert |
+| EA-37 Kennzeichen | B, `PRV-CT-179` | Das `create` jedes Auftrags der Übernahme trägt `adoption` wahr, auch das eines weiteren wie in EA-5; der Wert bleibt nach ihrem Ende. Jeder andere Auftrag trägt falsch, auch aus der neuen Ableitung nach EA-26 | Ein weiterer Auftrag trägt falsch; der Wert wechselt mit dem Ende; ein Auftrag aus der neuen Ableitung trägt wahr |
 
 **Ende ohne Übernahme** (`SPEC-675` Nr. 5 d) (6)):
 
@@ -177,7 +186,12 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | (4) Bis `ADOPTED` bleibt zu entfernen und hinzuzufügen, was die Freigabe ausweist und die Übernahme umfasst | EA-5 |
 | (4) Ausgewiesenes, das seither fehlt oder ersetzt ist, stellt die Übernahme wieder her | EA-30, EA-32 |
 | (4) Nicht ausgewiesenes hindert `ADOPTED` nicht und bleibt; jede Antwort wirkt wie `REPORT_ONLY`; danach neue Vorlage (auch `SPEC-679` Nr. 1) | EA-31 |
-| (4) Inhalt, dessen Abwesenheit eine lebende Schutzmaßnahme verlangt: weiter `SPEC-677` Nr. 7 f) | [slice-675](slice-675-schutzmassnahme-und-deaktivierender-bedarf.md) |
+| (4) Nicht ausgewiesener Inhalt, dessen Abwesenheit eine lebende Schutzmaßnahme verlangt: keine Abweichung, in keinem Auftrag der Übernahme, hindert `ADOPTED` nicht, gemeldet | EA-33; war er schon bei der Aufnahme da: EA-12 |
+| (4) Fremde Ressource: Auftrag in der Transaktion von `ADOPTED`; er gehört nicht zur Übernahme | EA-34, EA-35 |
+| (4) Eigene Ressource: Auftrag neben der Übernahme, Reihenfolge, Inhalt, Ende, `RELEASE_WITHDRAWN`; Inhalt außerhalb des bisherigen Umfangs | [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) |
+| `SPEC-674` Nr. 3 und `SPEC-675` Nr. 5 c) (2): `adoption`; Vergleich mit der Freigabe allein bei Aufträgen damit | EA-37; EA-34; `iam` [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-70) |
+| `SPEC-677` Nr. 7 f): Vorrang von Nr. 5 d) (4) bei offener Übernahmeabsicht | EA-33; ohne Übernahme [slice-675](slice-675-schutzmassnahme-und-deaktivierender-bedarf.md) (M-13) |
+| `SPEC-679` Nr. 3: `adoption` am Auftrag; Eigentum bei der Aufnahme, bisheriger Umfang | EA-37; EA-36, Umfang [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) |
 | (4) Je Art höchstens ein offener; weiterer Auftrag | EA-5 |
 | (4) Weiterer abgewiesen: keiner sendet, `ACCESS_DENIED` | EA-8 |
 | (4) Zum dritten Mal: `DRIFT_DETECTED`; Aufträge nach (1) zählen nicht; je Inhalt | EA-6; EA-6; EA-7 |
@@ -208,6 +222,7 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | `SPEC-679` Nr. 4 a): stabile Kennung in der Übernahmeabsicht bis zu deren Ende | EA-22; Ende der Ressource [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md) (L-25) |
 | `SPEC-681`: `ORDER_SUPERSEDED`, `WRITE_LOCKED` | EA-13, EA-17; EA-3, EA-14 |
 | Fitness Function [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md): `PRV-CT-177` und `PRV-CT-178` in `make contract-test` | EA-1 bis EA-6, EA-9, EA-11 bis EA-15, EA-17 bis EA-20, EA-26 und EA-30 bis EA-32, der Lauf liest den Bericht aus `make test`; Teilfälle nach §1 in den dort genannten Slices |
+| Fitness Function [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md): `PRV-CT-179`, `PRV-CT-178` in `make contract-test`; Signatur | EA-33 bis EA-35, EA-37; EA-12; `make port-signaturen-check`, das Feld entsteht in [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) |
 
 **Zustandsraum (vorläufig):**
 
@@ -219,14 +234,14 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | Freigabe | deckt alles · deckt einen Auftrag nicht · deckt einen geschuldeten Entzug nicht · entzogen |
 | Fachdomäne | ohne · mit `RestoreHold` |
 | Erweiterungssperre | besteht nicht · besteht · endet nach der Übernahme |
-| Ziel nach einem Aufruf | wie geschrieben · Inhalt kehrt ein-, zwei-, dreimal zurück · ausgewiesener Inhalt fehlt · ist geändert · nicht ausgewiesener kommt hinzu · ersetzt · trägt das eigene Merkmal |
+| Ziel nach einem Aufruf | wie geschrieben · Inhalt kehrt ein-, zwei-, dreimal zurück · ausgewiesener Inhalt fehlt · ist geändert · nicht ausgewiesener kommt hinzu, ohne · mit Schutzmaßnahme dagegen · ersetzt · trägt das eigene Merkmal |
 | Ende | `ADOPTED` · verworfen · Freigabe entzogen · neue Sollversion · Quellobjekt gelöscht |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat EA-1 bis EA-32 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat EA-1 bis EA-37 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
