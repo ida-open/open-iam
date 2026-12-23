@@ -134,3 +134,30 @@ fun `ein fremder Handler nimmt NO_EFFECT nicht an`() {
 
 **Nicht mergereif.** Vor dem Merge sind F-1 nach dem ergänzten Entwurf und F-2 zu beheben. F-3 entscheidet sich mit dem
 Wortlaut. F-4 und F-5 verlangen in slice-650 nichts. Die Nachschau umfasst nur diese Änderungen.
+
+## Nachtrag: Nachschau am Stand `185264aa0`
+
+**Gegenstand:** nur der Diff von `585f672a3` bis `185264aa0`, gelesen. Eigene Testläufe oder Mutationen gab es nicht.
+Der Gate-Nachweis im Arbeitsordner nennt `185264aa0`.
+
+| Befund | Stand | Beleg |
+|---|---|---|
+| F-1 | erledigt | `prepare` ruft `requireUnique` erst nach `checkActiveModel` und `checkRights` auf. Fälle zu P20 und P20 a je für ein gewöhnliches, ein D- und ein T-Attribut, für Anlegen und Ändern |
+| F-2 | erledigt | Fall `ein fremder Handler nimmt NO_EFFECT nicht an`; ohne die Besitzerprüfung war er im Review rot |
+| F-3 | erledigt | SPEC-440 Nr. 5 gilt nach dem berichtigten Satz auch bei `execute`; Fall zu P20 b, KDoc passt |
+
+**Spezifikation:** SPEC-401 Nr. 4 d) trägt den Satz des Architects wörtlich, SPEC-440 Nr. 5 den berichtigten. Die
+Historienzeile passt zu beiden.
+
+**Erkennbarkeit:** Bei eigenem Vorteil oder Ausfall seiner Prüfung wird die Eindeutigkeit nicht mehr geprüft. Es gibt
+also keinen Fehler, der in Antwort, Log oder Audit erscheinen könnte. Der Fall zu P20 vergleicht Code, Ereignis,
+Ursache, unterdrückte Ausnahmen und Log mit denen eines freien Werts.
+
+**Verdikt:** Abschnitte 1 und 2 sind frei. Abschnitt 3 kann beginnen, sobald slice-617 auf `main` liegt, `main`
+eingearbeitet und das Delta neu gelesen ist, wie der Plan es verlangt.
+
+**Offen, ohne die Abschnitte aufzuhalten:**
+
+- Abschnitt 3 belegt für P20 das Wirken von O und das Rollenende, für P20 a den ungezählten Versuch.
+- Die Abdeckungsmatrix enthält die neuen Fälle noch nicht. Sie wird nach dem Einarbeiten von `main` neu erzeugt.
+- Für `make e2e-embedded` vor dem Review liegt weiter keine Angabe zu Stand und Exit vor.
