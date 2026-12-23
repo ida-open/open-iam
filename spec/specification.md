@@ -1621,7 +1621,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      - (1) **Form von `equalityForms`:** je `attributeId` die Formen des Werts als Liste von `{ keyId, form }` (SPEC-235
        Nr. 7, SPEC-256 Nr. 9: `key_id`, `form`). Eine Liste ersetzt die Formen des Attributs, eine leere entfernt sie;
        ein Attribut, das die Map nicht nennt, behält sie (SPEC-235 Nr. 7 a)). Die Map nennt allein Attribute mit
-       `DETERMINISTIC`; wie der Adapter sie ablegt, wählt er.
+       `DETERMINISTIC`; wie der Adapter sie ablegt, wählt er. Nennt sie Formen zu einem Attribut, das in `instance`
+       keine Form trägt, ist das ein Programmfehler (Ausnahme ohne Fehlercode, SPEC-446 Nr. 3 h)) vor jedem Zugriff
+       auf die Datenhaltung, auch bei abweichender `expectedVersion`. Dass die Form aus `instance` eine der genannten
+       ist (SPEC-235 Nr. 7), stellt der Aufrufer sicher; der Speicher prüft es nicht.
      - (2) **Eintrag einer Seite (Seitenform):** `page` und `pageByValue` liefern eine Liste von `{ id, version }`, in
        `blf-api` ein Typ mit diesen zwei Feldern, ohne `nextCursor` und ohne Gesamtzahl. Dieselben zwei Felder tragen
        die `items` von `ObjectPage`, der Seite der Driving Ports (SPEC-025, SPEC-440 Nr. 1); ob beide ein Typ sind,
@@ -33031,3 +33034,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-23 | Klargestellt, Entzug aus dem Wert der Ereignisversion bei unbestimmtem Attribut: Das Audit nennt den Grund `UNDETERMINED_ATTRIBUTE`, bei einer betroffenen hinzugekommenen Identität `ADDED_IDENTITY`; der nächste Befehl zählt auch hinter Warteschritten, nicht hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` (SPEC-123, SPEC-401 Nr. 4 a) (7) und h)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-23 | Klargestellt, Text für den Betreiber zum Tresor: Für den Nachtrag von Funktionen an einer bestehenden Anlage gelten dieselben Regeln für Bezeichner und Rollen; er ist wiederholbar und ändert weder Einträge noch Rechte an den Tabellen (SPEC-256 Nr. 7) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
 | 2026-12-23 | Klargestellt, Entzug im Zweifel: Er zählt nicht hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`, denn beide sind selbst die nächste Wirkung (SPEC-401 Nr. 4 a) (5)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-23 | Persistenz-Ports: Gleichheitsformen zu einem Attribut ohne Form im Objektzustand sind ein Programmfehler vor jedem Zugriff; dass die Form im Objektzustand unter den genannten ist, stellt der Aufrufer sicher (SPEC-441 Nr. 4 a) (1)) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
