@@ -1,6 +1,6 @@
 # ADR-0201: Ein von anderen belegtes Ziel verbraucht keine Wiederholung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -166,6 +166,14 @@ Quarantäne endet.
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
+
+- Vergeben: Die Metrik `blf.provisioning.target.occupied.age` ist `SPEC-1004`.
+- Gekürzt wegen der Zeilenlänge: In der Tabelle zu SPEC-677 Nr. 9 b) steht „außer für `iam` gilt e)“, ohne Änderung des
+  Sinns.
+- Form: `PTC-CT-27` steht in der Tabelle der Connectoren, die Fall und Orakel trennt; der Inhalt ist auf beide Spalten
+  verteilt.
+
 **SPEC-678 Nr. 1,** im Typ `WriteOutcome` statt `STOPPED`:
 
 ```text
@@ -290,3 +298,4 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 
 - 2026-12-23: Vorgelegt als `Proposed`, Anlass ist eine Frage von Open NET. Befunde des Reviews gemeinsam mit
   dem Entwurf der Spezifikation eingearbeitet.
+- 2026-12-23: `Accepted` durch den Operator.
