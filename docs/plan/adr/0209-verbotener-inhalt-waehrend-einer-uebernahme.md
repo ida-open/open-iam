@@ -39,7 +39,7 @@ Offen ist, was daraus folgt:
 | Fall | Was der Text ergibt |
 |---|---|
 | **Fremdes Konto,** ohne Eigentumsnachweis | [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) d): Allein die freigegebene Übernahme darf schreiben. z kann vor dem Abschluss nicht entzogen werden. Ob z die Übernahme aufhält, ist nicht gesagt |
-| **Eigenes Konto,** Nachweis schon vor der Übernahme, etwa nach einer Ablösung der Zielbindung | Der Entzug nach Nr. 7 f) braucht die Übernahme nicht und gilt heute. Ihn bis zum Abschluss warten zu lassen, wäre eine neue Festlegung, und die Wartezeit hätte kein Ende, wenn die Übernahme in `HELD` oder `QUARANTINED` hängt |
+| **Eigenes Konto,** Nachweis schon vor der Übernahme, etwa nach einer Ablösung der Zielbindung | Verwaltet die Bibliothek z dort schon, braucht der Entzug nach Nr. 7 f) die Übernahme nicht und gilt heute. Ihn bis zum Abschluss warten zu lassen, wäre eine neue Festlegung, und die Wartezeit hätte kein Ende, wenn die Übernahme in `HELD` oder `QUARANTINED` hängt. Kommt z erst mit der Übernahme in die Verwaltung, darf die Bibliothek ihn vorher nicht ändern |
 | **Prüfung durch die Fachdomäne** | Ihr `OrderStore` vergleicht während der Übernahme jeden Auftrag mit der Freigabe. Er erkennt nicht, dass der Entzug von z nicht dazugehört, und wiese ihn ab |
 
 **Technik oder Zusage:** Technik.
@@ -48,12 +48,13 @@ Verwaltungsumfang, e) verlangt die Meldung nicht ausführbarer Schutzmaßnahmen.
 
 ## Entscheidung
 
-Wir lassen das Eigentum entscheiden, nicht die laufende Übernahme.
+Wir lassen Eigentum und bisherigen Verwaltungsumfang entscheiden, nicht die laufende Übernahme.
 
 1. **Fremdes Konto:** z bleibt bis zum Abschluss, wird sofort als Sicherheitsproblem gemeldet und hält die Übernahme
    nicht auf. Direkt mit dem Abschluss entsteht der Entzug, ohne neue Freigabe der Übernahme.
-2. **Eigenes Konto:** z wird sofort entzogen, mit einem eigenen Auftrag neben der Übernahme. Allein ein noch offener
-   Entzug der Übernahme geht vor, weil je Art höchstens ein Auftrag offen ist; so lange ist z gemeldet.
+2. **Eigenes Konto:** Verwaltet die Bibliothek z dort schon, wird es entzogen, sobald ein Lesen es zeigt, mit einem
+   eigenen Auftrag neben der Übernahme. Allein ein noch offener Entzug der Übernahme geht vor, weil je Art höchstens ein
+   Auftrag offen ist; so lange ist z gemeldet. Kommt z erst mit der Übernahme in die Verwaltung, gilt Nr. 1.
 3. **Kein Auftrag der Übernahme nimmt z auf,** solange die Freigabe seinen Entfall nicht ausweist.
 4. **Kennzeichen:** Jeder Auftrag sagt, ob er zu einer Übernahme gehört. Die Fachdomäne vergleicht allein solche mit der
    Freigabe der Übernahme.
@@ -64,43 +65,48 @@ Wir lassen das Eigentum entscheiden, nicht die laufende Übernahme.
 
 **Anforderung:** Keine. Das Lastenheft bleibt, wie es ist.
 
-**Technik:** Ein Recht ist an einem Konto verboten, das der Bibliothek schon gehört. Das Konto wird gerade neu
-übernommen, und die Freigabe dafür nennt dieses Recht nicht. Nun trägt es jemand von Hand ein. Soll die Bibliothek es
-sofort wieder entziehen, ohne auf das Ende der Übernahme zu warten?
+**Technik:** Ein Konto gehört der Bibliothek schon, und ein bestimmtes Recht ist dort verboten. Das Konto wird gerade
+neu übernommen, und die Freigabe dafür nennt dieses Recht nicht. Nun trägt es jemand von Hand ein. Soll die Bibliothek
+es entziehen, sobald sie es bemerkt, ohne auf das Ende der Übernahme zu warten?
 
 - **Ja (Empfehlung):** Das Verbot wirkt wie sonst auch. Läuft gerade ein anderer Entzug der Übernahme, kommt dieser
   zuerst. Scheitert der Entzug, wartet die Übernahme mit dem Hinzufügen weiterer Rechte, und die Störung ist gemeldet.
-  Aufträge erhalten ein Kennzeichen, das Open PAM und Open NET auswerten müssen.
 - **Nein:** Der Entzug wartet auf den Abschluss oder Abbruch der Übernahme. Hängt sie, bleibt das verbotene Recht so
-  lange bestehen, gemeldet, aber wirksam. Das Kennzeichen entfällt.
+  lange bestehen, gemeldet, aber wirksam.
 
-Bei einem fremden Konto gibt es diese Wahl nicht: Dort darf vor dem Abschluss nur geschrieben werden, was freigegeben
-ist.
+In beiden Fällen erhalten Aufträge ein Kennzeichen, das jede Fachdomäne mit Übernahmen auswertet, etwa Open PAM. Keine
+Wahl gibt es, wenn das Konto fremd ist oder die Bibliothek dieses Recht erst durch die Übernahme verwaltet: Dann wird
+vor dem Abschluss nur geschrieben, was freigegeben ist, und das verbotene Recht bleibt bis dahin gemeldet bestehen.
 
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
 |---|---|---|
 | A — Nichts festlegen | Kein Aufwand | Der Entzug am eigenen Konto wird von der Fachdomäne abgewiesen; am fremden ist offen, ob die Übernahme hängt |
-| B — z wartet immer bis zum Abschluss | Eine Regel, kein Kennzeichen | Verschiebt einen Entzug, der heute sofort gilt, bei hängender Übernahme ohne Ende |
+| B — z wartet immer bis zum Abschluss | Eine Regel | Verschiebt einen Entzug, der heute sofort gilt, bei hängender Übernahme ohne Ende |
 | C — z hält die Übernahme an und verlangt eine neue Freigabe | Niemand übersieht z | Wer z einträgt, kann jede Übernahme anhalten; z bliebe dann erst recht stehen |
 | D — Der offene Entzug der Übernahme nimmt z mit | Schnellster Weg | Sendet am fremden Konto, was niemand freigegeben hat |
-| **E — Eigentum entscheidet (gewählt)** | Kein Entzug kommt später als heute; am fremden Konto geschieht nur Freigegebenes | Ein Kennzeichen am Auftrag |
+| F — Die Fachdomäne unterscheidet mit vorhandenen Angaben | Kein neues Feld | Sie sieht Art, Operationen und Sollversion, aber nicht, ob der Auftrag zur Übernahme gehört oder ob diese beendet ist. Ließe sie jeden Entzug zu, den eine eigene Schutzmaßnahme verlangt, fiele ein nicht gedeckter Auftrag der Übernahme am fremden Konto nicht mehr auf |
+| **E — Eigentum entscheidet (gewählt)** | Kein Entzug kommt später als heute; am fremden Konto und außerhalb des bisherigen Umfangs geschieht nur Freigegebenes | Ein Kennzeichen am Auftrag |
 
 ## Konsequenzen
 
-- Positiv: Eine laufende Übernahme schwächt keine Schutzmaßnahme an einem eigenen Konto.
-- Negativ, akzeptiert: Am fremden Konto bleibt z bis zum Abschluss wirksam. Hängt die Übernahme, beendet sie eine
-  Entscheidung oder eine neue Sollversion; eine neue Freigabe kann z dann als entfallend nennen.
+- Positiv: Eine laufende Übernahme schwächt keine Schutzmaßnahme, die die Bibliothek an einem eigenen Konto schon
+  durchsetzen konnte.
+- Negativ, akzeptiert: Am fremden Konto und außerhalb des bisherigen Umfangs bleibt z bis zum Abschluss wirksam. Hängt
+  die Übernahme, beendet sie eine Entscheidung oder eine neue Sollversion; eine neue Freigabe kann z dann als
+  entfallend nennen.
 - Negativ, akzeptiert: Steht der Entzug der Übernahme in `QUARANTINED`, wartet z auch am eigenen Konto auf die
   Entscheidung dazu. Das gilt ohne Übernahme für jeden offenen Entzug ebenso.
-- Aufwand: ein Feld an `ProvisioningOrder` in `blf-provisioning-api`, eine Spalte, ein Vertragsfall.
+- Aufwand: ein Feld an `ProvisioningOrder` in `blf-provisioning-api`, eine Spalte, zwei Angaben zur Übernahmeabsicht,
+  ein Vertragsfall.
 
 ## Fitness Function
 
 | Zusage | Prüfung |
 |---|---|
-| Zeitpunkt, Meldung, Abschluss, Kennzeichen | `PRV-CT-179` in `make contract-test` |
+| Zeitpunkt, Meldung, Umfang, Abschluss, Kennzeichen | `PRV-CT-179` in `make contract-test` |
+| Vor der Aufnahme vorhandener, nicht gedeckter Inhalt | `PRV-CT-178` in `make contract-test` |
 | Signatur | `make port-signaturen-check` |
 
 ## Entwurf der Spezifikation
@@ -124,13 +130,15 @@ keine öffentlichen Zusatzfelder“:
 **SPEC-675 Nr. 5 d) (4),** statt „Für einen Inhalt, dessen Abwesenheit eine lebende Schutzmaßnahme verlangt, gelten die
 drei vorigen Sätze nicht; für ihn gilt weiter SPEC-677 Nr. 7 f).“:
 
-> Verlangt eine lebende Schutzmaßnahme die Abwesenheit eines solchen Inhalts, ist er nie eine Abweichung (SPEC-677 Nr. 7
-> f)). Kein Auftrag der Übernahme nimmt ihn auf, und er hindert `ADOPTED` nicht. Die Schutzmaßnahme ist
-> `PROTECTIVE_MEASURE_BLOCKED`, bis sein Entzug beginnen darf, je `desiredVersion` einmal gemeldet. War die Ressource
-> schon vor der Aufnahme eigen (Nr. 4 a)), entsteht der Auftrag nach SPEC-677 Nr. 7 f) neben der Übernahme, sobald kein
-> einschränkender offen ist; ein weiterer einschränkender der Übernahme entsteht erst nach dessen Ende. Sonst entsteht
-> er in der Transaktion, die `ADOPTED` speichert, wenn deren Lesen den Inhalt zeigt. Er gehört nicht zur Übernahme, und
-> sein Ende beendet sie nicht; für die Reihenfolge gilt SPEC-677 Nr. 1.
+> Verlangt eine lebende Schutzmaßnahme die Abwesenheit eines Inhalts, dessen Entfall die Freigabe nicht ausweist und den
+> erst ein Lesen nach der Aufnahme zeigt, ist er nie eine Abweichung (SPEC-677 Nr. 7 f)). Kein Auftrag der Übernahme
+> nimmt ihn auf, und er hindert `ADOPTED` nicht. Die Schutzmaßnahme ist `PROTECTIVE_MEASURE_BLOCKED`, bis sein Entzug
+> beginnen darf, je `desiredVersion` einmal gemeldet. War die Ressource bei der Aufnahme eigen (Nr. 6 Rang 5 oder 6) und
+> gehörte der Inhalt schon zu ihrem verwalteten Umfang, entsteht der Auftrag nach SPEC-677 Nr. 7 f) neben der Übernahme,
+> sobald kein einschränkender offen ist; ein weiterer einschränkender der Übernahme entsteht erst nach dessen Ende.
+> Sonst entsteht er in der Transaktion, die `ADOPTED` speichert, wenn deren Lesen den Inhalt zeigt. Er trägt allein
+> solche Inhalte und gehört nicht zur Übernahme. Sein Ende beendet sie nicht, außer mit `RELEASE_WITHDRAWN`: Dann endet
+> sie nach (6), wie wenn einer ihrer Aufträge `DISCARDED` ist. Für die Reihenfolge gilt SPEC-677 Nr. 1.
 
 **SPEC-677 Nr. 7 f),** statt des letzten Satzes:
 
@@ -139,13 +147,14 @@ drei vorigen Sätze nicht; für ihn gilt weiter SPEC-677 Nr. 7 f).“:
 
 **SPEC-679 Nr. 3,** bei den Spalten von `blf_prov_order`:
 
-> `blf_prov_order` führt `adoption`.
+> `blf_prov_order` führt `adoption`. Mit der Übernahmeabsicht hält die Bibliothek fest, ob die Ressource bei der
+> Aufnahme eigen war und welchen Umfang sie bis dahin verwaltete.
 
 ### Vertragsfall
 
 | Fall | Kriterium | Ablauf und Erwartung |
 |---|---|---|
-| `PRV-CT-179` | e), h), i), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) d) | Lebende Schutzmaßnahme gegen z, z fehlt bei der Aufnahme; Übernahme entfernt a, fügt b hinzu, setzt einen Marker; die Freigabe nennt z nicht. **Fremdes Objekt:** Der Test fügt z hinzu, je eigener Lauf bei offenem Entzug von a und vor dem Lesen des Marker-Auftrags: keine Vorlage, kein Aufruf entfernt z, genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED`, `ADOPTED`; danach ein Auftrag mit `adoption` falsch, der z ohne neue Freigabe entfernt, und die Meldung endet. Die Freigabe nennt z als entfallend: Die Übernahme entfernt z. Abbruch vor `ADOPTED`: Auftrag für z ohne Aufruf in `QUARANTINED` mit `OWNERSHIP_MISSING`; neue Freigabe mit z als entfallend und `adopt`: z entfernt, `ADOPTED`. **Eigene Ressource,** nach einer Ablösung erneut übernommen: z kommt hinzu, während b in `QUARANTINED` und in eigenem Lauf in `HELD` steht: z sofort entfernt, `adoption` falsch, Absicht weiter offen; `RESUME` bzw. Freigabe: `ADOPTED`. z kommt bei offenem Entzug von a hinzu: erst a, dann z, dann b; der Aufruf zu a nennt z nicht. Entzug von z scheitert: b wartet, gemeldet. Das `create` jedes Auftrags der Übernahme trägt `adoption` wahr. Fachdomäne `iam`: unverändert |
+| `PRV-CT-179` | e), h), i), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) d) | Lebende Schutzmaßnahme gegen z, z fehlt bei der Aufnahme; Übernahme entfernt a, fügt b hinzu, setzt einen Marker; die Freigabe nennt z nicht. **Fremdes Objekt:** Der Test fügt z hinzu, je eigener Lauf bei offenem Entzug von a und vor dem Lesen des Marker-Auftrags: keine Vorlage, kein Aufruf entfernt z, genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED`, `ADOPTED`; danach ein Auftrag mit `adoption` falsch, der z ohne neue Freigabe entfernt, und die Meldung endet. Die Freigabe nennt z als entfallend: Die Übernahme entfernt z. Abbruch vor `ADOPTED`: Auftrag für z ohne Aufruf in `QUARANTINED` mit `OWNERSHIP_MISSING`; neue Freigabe mit z als entfallend und `adopt`: z entfernt, `ADOPTED`. **Eigene Ressource,** nach einer Ablösung erneut übernommen: z kommt hinzu, während b in `QUARANTINED` und in eigenem Lauf in `HELD` steht, danach Bestandslauf: z entfernt, `adoption` falsch, Absicht weiter offen; `RESUME` bzw. Freigabe: `ADOPTED`. z kommt bei offenem Entzug von a hinzu: erst a, dann z, dann b; der Aufruf zu a nennt z nicht. Entzug von z scheitert: b wartet, gemeldet. a kommt wieder hinzu, während der Auftrag für z offen ist: Sein Aufruf nennt a nicht, danach entzieht ein Auftrag mit `adoption` wahr a. Freigabe entzogen, während b in `QUARANTINED` steht: Auftrag für z `DISCARDED` mit `RELEASE_WITHDRAWN`, Absicht beendet; mit der neuen, freigegebenen Sollversion wird z entfernt. Mitglieder verwaltet die Ressource erst mit der neuen Übernahme: kein Aufruf für z vor `ADOPTED`, keine `FIELD_NOT_MANAGED`, danach entfernt. **Neustart,** nachdem der Marker am fremden Objekt gesetzt ist und bevor eine erweiternde Entfernung folgt, z kommt hinzu: kein Aufruf für z vor `ADOPTED`. Das `create` jedes Auftrags der Übernahme trägt `adoption` wahr. Fachdomäne `iam`: unverändert |
 
 ## Rote Mutationen
 
@@ -156,7 +165,12 @@ drei vorigen Sätze nicht; für ihn gilt weiter SPEC-677 Nr. 7 f).“:
 | Nach `ADOPTED` entsteht kein Auftrag für z | `PRV-CT-179` |
 | Am eigenen Objekt wartet z bis `ADOPTED` | `PRV-CT-179` |
 | Am fremden Objekt wird z vor `ADOPTED` entzogen | `PRV-CT-179` |
-| Der Auftrag für z trägt `adoption` wahr; das Ende dieses Auftrags beendet die Übernahme (je eine) | `PRV-CT-179` |
+| Der Auftrag für z trägt `adoption` wahr; sein Ende mit `VERIFIED` beendet die Übernahme (je eine) | `PRV-CT-179` |
+| z außerhalb des bisherigen Umfangs erhält sofort einen Auftrag | `PRV-CT-179` |
+| Der Auftrag für z nimmt a mit | `PRV-CT-179` |
+| `RELEASE_WITHDRAWN` am Auftrag für z lässt die Absicht offen | `PRV-CT-179` |
+| Nach einem Neustart gilt das Objekt am eigenen Marker als eigen | `PRV-CT-179` |
+| Ein vor der Aufnahme vorhandener, nicht gedeckter Inhalt lässt `adopt` gelingen | `PRV-CT-178` |
 
 ## Sicht
 
@@ -165,9 +179,9 @@ Die Sicht ändert sich nicht: keine neue Komponente, Schnittstelle oder Vertraue
 ## Gesucht nach
 
 „Schutzmaßnahme“, `PROTECTIVE_MEASURE_BLOCKED`, „Übernahmeabsicht“, `ProvisioningOrder`, `OrderStore`, `waiting_since`
-und „Zusatzfelder“ in der Spezifikation. Gegen den Entwurf gelesen: `SPEC-674` Nr. 3, `SPEC-675` Nr. 4 a) und Nr. 5 c)
-und d), `SPEC-677` Nr. 1 und Nr. 7, `SPEC-679` Nr. 1 und Nr. 3, `PRV-CT-102`, `PRV-CT-177`, `PRV-CT-178`. Ein neuer
-Fehlercode, eine neue Aktion und ein neues Audit-Ereignis entstehen nicht.
+und „Zusatzfelder“ in der Spezifikation. Gegen den Entwurf gelesen: `SPEC-674` Nr. 3, `SPEC-675` Nr. 5 c) und d), Nr. 6
+und Nr. 7 c), `SPEC-677` Nr. 1, Nr. 2 und Nr. 7, `SPEC-679` Nr. 1 und Nr. 3, `PRV-CT-102`, `PRV-CT-177`, `PRV-CT-178`.
+Ein neuer Fehlercode, eine neue Aktion und ein neues Audit-Ereignis entstehen nicht.
 
 ## Trigger für Re-Evaluierung
 
@@ -177,5 +191,6 @@ Fehlercode, eine neue Aktion und ein neues Audit-Ereignis entstehen nicht.
 ## Geschichte
 
 - 2026-12-23: Vorgelegt als `Proposed`. Anlass ist ein Befund beim Gegenlesen der Klarstellung zu ADR-0206.
+- 2026-12-23: Nach dem Review ergänzt: bisheriger Verwaltungsumfang, Inhalt und Ende des eigenen Auftrags, Frage.
 
 *Nach `Accepted` ist diese ADR immutable; Änderungen entstehen als neue ADR mit `Supersedes ADR-0209`.*
