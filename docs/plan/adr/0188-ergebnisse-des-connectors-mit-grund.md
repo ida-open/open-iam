@@ -1,6 +1,6 @@
 # ADR-0188: Ergebnisse des Connectors mit Grund, Wartezeit und Freigabe je Zielaufruf
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -124,8 +124,8 @@ Ergebnisse ergänzt werden, bevor er zum ersten Mal festgeschrieben wird?
 - Negativ, akzeptiert: Ein Feld, das ein Ziel nie zurückgibt, ist außerhalb von `iam` nicht verwaltbar, auch wenn das
   Ziel davon nur einen Hash zeigt. Verlangt ein Ziel beim Anlegen eines Kontos ein Passwort, kann die Bibliothek es dem
   Connector nicht liefern. Ein geheimes Feld, das das Ziel lesbar zurückgibt, bleibt verwaltbar. Eine Ausnahme verlangt
-  zuerst eine Änderung des Lastenhefts, weil Erfolg dort die Verifikation durch Lesen voraussetzt. Ob Open PAM ein
-  solches Feld braucht, ist dort angefragt und noch offen.
+  zuerst eine Änderung des Lastenhefts, weil Erfolg dort die Verifikation durch Lesen voraussetzt. Open PAM braucht kein
+  solches Feld: Passwörter, Schlüssel und Tokens setzt und wechselt es über eigene Verträge außerhalb der Aufträge.
 - Negativ, akzeptiert: Nennt ein Ziel während der Bestandsaufnahme eine Wartezeit, erfährt die Bibliothek sie nicht.
 - Aufwand: eine Schnittstelle mit einer Operation, ein Parameter, zwei Ergebnisformen, zwei Felder am Auftrag, ein
   Feld im Deskriptor. Der Keycloak-Connector wendet den neuen Rang an und nennt bei `STOPPED` einen früheren
@@ -142,6 +142,13 @@ Ergebnisse ergänzt werden, bevor er zum ersten Mal festgeschrieben wird?
 | Form des Vertrags | `make port-signaturen-check` |
 
 ## Entwurf der Spezifikation
+
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Er weicht an diesen Stellen ab:
+
+- Die Zeilen `PTC-CT-17` und `PTC-CT-18` sind auf die Spalten Fall und Orakel der Tabelle verteilt und nennen ihr
+  Kriterium nicht.
+- `TGT-CT-14` ist mit demselben Inhalt in den Satzbau der Zeile eingepasst; das Ergebnis nennt den Rang in `SPEC-137`
+  Nr. 11 c) (3), statt ihn zu wiederholen.
 
 Es entsteht weder ein Fehlercode noch ein Audit-Ereignis noch eine Berechtigung. SPEC-677 Nr. 8 belegt ADR-0187;
 deren Text in der Spezifikation ist der Bezugsstand.
@@ -394,6 +401,7 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   anderen.
 - 2026-12-23: Nach der Nachschau ergänzt: Das Sichtbare wird immer entfernt, Nachweis für beobachtete und nur bei der
   Anlage gesetzte Felder, Verhältnis zu `secret`. Mit dem Text von ADR-0187 in der Spezifikation abgeglichen.
+- 2026-12-23: `Accepted` durch den Operator.
 
 ---
 

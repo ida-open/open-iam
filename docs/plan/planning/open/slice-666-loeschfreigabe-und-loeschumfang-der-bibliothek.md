@@ -13,6 +13,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 einer Fachdomäne)“) · [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)
 (Löschen und Abwesenheit) · [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md),
 [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md),
+[ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) (Ende der Löschfreigabe),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 2 b) und c) · `SPEC-676` Nr. 1 · `SPEC-677` Nr. 1 e), Nr. 2 e), Nr. 3,
@@ -31,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Ressource im Ziel wird allein mit ausdrücklicher Freigabe der Fachdomäne gelöscht, und nach dem Löschen
 eines Quellobjekts bleibt in der Bibliothek keine Angabe zu ihm, sobald seine Zugänge entzogen sind.
 
-**Herkunft:** einer von zwölf Teilen des bisherigen
+**Herkunft:** einer von sechzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Beide Gegenstände liegen zusammen, weil `PRV-CT-121` sie gemeinsam prüft. Der Operator
 hat den Schnitt als Planung freigegeben, nicht den Bau.
@@ -46,6 +47,11 @@ hat den Schnitt als Planung freigegeben, nicht den Bau.
   lesen die Fälle die Freigabe über die Antwort des Aufrufs und das Journal des Connectors.
 - Löschfreigabe und Löschen einer Ressource mit zurückgehaltenem Inhalt (`E2E-065` (o)) —
   [slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md), der das Zurückhalten baut.
+- Löschfreigabe und gelöschtes Quellobjekt neben einer allein lebenden Schutzmaßnahme und Aufgeben eines Entzugs durch
+  `DISCARD` bei bestehendem Quellobjekt (`PRV-CT-156`, `PRV-CT-158`) —
+  [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md).
+- `releaseRemoval` für ein nicht geführtes, nachweislich eigenes Objekt (`SPEC-675` Nr. 4 d)) —
+  [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md).
 - `iam` — für sie gelten Löschfreigabe und Löschumfang der Bibliothek nicht; das prüft
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - Angaben in eigenen Datensätzen einer Fachdomäne, einem eigenen `OrderStore` und eigenen Freigabedatensätzen — die
@@ -74,7 +80,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 673, 674 und 671 bleiben grün, auch G-1 bis G-4. Den Übergangsfall
+- [ ] Bestand: Die Fälle aus slice-541, 673, 675, 674, 678 und 671 bleiben grün, auch G-1 bis G-4. Den Übergangsfall
       „Löschfreigabe bis slice-666“ ersetzen `PRV-CT-115` und `PRV-CT-116`; „Fall → Ziel“ nennt ihn (`make
       umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
@@ -135,7 +141,7 @@ zur Lesesicht in slice-656, der zu `iam` in slice-660.
 | L-5 Quarantäne aus anderem Grund | B, `PRV-CT-115` | `DELETE` vom Ziel `REJECTED`: erneute Freigabe, danach Aufbau und Nachermittlung, je ohne Schreibaufruf; erst nach `RESUME` ein weiterer | Freigabe umgeht die Quarantäne; Aufbau ersetzt jeden offenen Auftrag |
 | L-6 Verworfen | B, `PRV-CT-115` | Nach `DISCARD` bzw. `RELEASE_WITHDRAWN`, danach Aufbau: kein Auftrag; nach neuer Freigabe gelöscht. `ORDER_SUPERSEDED` beendet sie nicht | Freigabe überdauert `DISCARD`; sie überdauert `RELEASE_WITHDRAWN`; sie endet auch mit `ORDER_SUPERSEDED` |
 | L-7 Sperren | B, `PRV-CT-115` | Schreibsperre bei einem Connector ohne bestandenen Fall `PTC-CT-15` bzw. Bindung `BLOCKED`: Der Auftrag entsteht, wartet und läuft nach dem Ende | Sperre verhindert den Auftrag und geht mit der Freigabe verloren; Auftrag umgeht die Sperre |
-| L-8 Abweisungen | B, `PRV-CT-115` | Ohne `DELETE` in `released` und bei `RETAIN` ohne Bedarf mit `ABSENT` `OPERATION_NOT_RELEASED`, ohne Eigentum `OWNERSHIP_MISSING`, je auditiert und ohne gespeicherte Freigabe | je Code: Prüfung fehlt; die Freigabe wird trotzdem gespeichert |
+| L-8 Abweisungen | B, `PRV-CT-115` | Ohne `DELETE` in `released` und bei `RETAIN` ohne Bedarf mit `ABSENT` `OPERATION_NOT_RELEASED`, ohne Eigentum `OWNERSHIP_MISSING` (Ausnahme nach `SPEC-675` Nr. 4 d): slice-677), je auditiert und ohne gespeicherte Freigabe | je Code: Prüfung fehlt; die Freigabe wird trotzdem gespeichert |
 | L-9 Fremde Ressource und Audit | B, `PRV-CT-115` | Unbekannte und fremde `resourceId`: `ACCESS_DENIED`, auditiert, der andere Mandant unverändert. Erteilen, Ersetzen, Ende und `KEEP` stehen je einmal im Audit, mit Person bei jedem Aufruf | Mandant nicht geprüft; je Ereignis: fehlt |
 | L-10 Behalten | B, `PRV-CT-115` | `KEEP`, je eigener Lauf: verwaist ohne Auftrag; Vorabfreigabe `{d1}`, danach d1 entfallen; Auftrag in `QUARANTINED` nach `REJECTED`; nach `DISCARD`; ohne `DELETE` in `released`: kein weiteres `DELETE`, Ziel unverändert. Ein offener Entzug eines Mitglieds wird `VERIFIED`. Neuer Bedarf, wieder entfallen: `REMOVAL_NOT_AUTHORIZED` | Ressource bleibt offen; Vorabfreigabe bleibt; Auftrag läuft weiter; `KEEP` verlangt ein freigegebenes `DELETE`; auch der übrige Entzug entfällt; neuer Bedarf beendet es nicht |
 | L-11 Behalten bei unbekanntem Ausgang | B, `PRV-CT-115` | `KEEP` nach `UNKNOWN` des `DELETE`: kein weiterer Aufruf, die Schreibsperre bleibt; der Arbeitslauf liest ohne Schreibaufruf, höchstens je Höchstwartezeit, und klärt. Mit bestandenem Fall `PTC-CT-15` läuft ein offener Entzug eines Mitglieds vor dem Ende der Frist | Sperre entfällt mit `KEEP`; kein Lesen ohne offenen Auftrag; der überholte Auftrag hält den Entzug auf |
@@ -144,12 +150,12 @@ zur Lesesicht in slice-656, der zu `iam` in slice-660.
 | L-14 Behalten abgewiesen | B, `PRV-CT-115` | Falsche `demands` `OBJECT_VERSION_CONFLICT`; lebendes `ABSENT` und `RETAIN` je `OPERATION_NOT_RELEASED`; ohne Wirkung | je Prüfung: fehlt |
 | L-15 Freigabeprüfung | B, `PRV-CT-115` | `ReleaseCheck` antwortet nach dem fachlichen Stand und kennt die abgeleitete Version nicht: gelöscht | Falsche `resourceId` übergeben; `RELEASED` zu einer abgeleiteten Version gilt nicht |
 | L-16 Vorab | B, `PRV-CT-116` | Freigabe `{d1}`, d1 entfällt: gelöscht ohne `REMOVAL_NOT_AUTHORIZED` | Die Ableitung beim Entfall liest die Freigabe nicht |
-| L-17 Ende durch neuen Bedarf | B, `PRV-CT-116` | Beendet: d2 kommt hinzu; d1 entfällt ohne Beleg und wird mit derselben `demandId` erneut erfasst; anderes `source`; m wechselt von `ABSENT` auf `PRESENT`; ein Bedarf wechselt von `protective` auf nicht `protective`. Bestehen bleibt sie, wenn der Aufbau d1 unverändert oder mit geändertem übrigem Inhalt nennt | Neuer Bedarf beendet sie nicht; erneut erfasster gilt nicht als neu; jede Erfassung beendet sie; je Wechsel: beendet nicht |
+| L-17 Ende durch neuen Bedarf | B, `PRV-CT-116`, `PRV-CT-156` | Beendet: d2 kommt hinzu, je mit `PRESENT` und mit `DISABLED`; d1 entfällt ohne Beleg und wird mit derselben `demandId` erneut erfasst; anderes `source`; m ohne `protective` wechselt von `ABSENT` auf `PRESENT` und, eigener Lauf, auf `DISABLED`; ein Bedarf wechselt von `protective` auf nicht `protective`. Bestehen bleibt sie, wenn der Aufbau d1 unverändert oder mit geändertem übrigem Inhalt nennt | Neuer Bedarf beendet sie nicht; einer mit `DISABLED` beendet sie nicht; erneut erfasster gilt nicht als neu; jede Erfassung beendet sie; je Wechsel: beendet nicht |
 | L-18 Erwartete Bedarfe | B, `PRV-CT-116` | Leeres `demands` bei lebendem d1 und `{d1}` bei verwaister Ressource: `OBJECT_VERSION_CONFLICT`. Freigabe und Erfassung von d2 gleichzeitig, in beiden Reihenfolgen: nie ein `DELETE` nach dem Commit von d2 | `demands` nicht verglichen; Vergleich ohne Sperre der Ressource |
 | L-19 Schutzmaßnahme | B, `PRV-CT-116` | Freigabe `{d1}`, danach m mit `ABSENT`: kein `DELETE`; `{d1, m}` ersetzt sie, `DELETE` läuft. Vorrangiges m mit Beleg, Freigabe `{d1, m}`, danach d2: `DELETE` läuft; entfällt m vorher, folgt nach dem Entfall von d1 und d2 keines | `ABSENT` ohne Nennung genügt; alte Freigabe wird trotz anderer `demands` zurückgegeben; neuer Bedarf beendet auch die der Maßnahme; sie gilt nach dem Entfall der Maßnahme weiter |
-| L-20 Deaktivieren | B, `PRV-CT-117` | `DISABLE` ohne `absenceGrants`: ein `DISABLE` ohne `releaseRemoval`. Vorher `KEEP`: kein `DISABLE`, die Ressource bleibt aktiv; nach `RELEASE` deaktiviert | Deaktivieren verlangt immer eine Freigabe; `KEEP` gilt allein für `REMOVE` |
+| L-20 Deaktivieren | B, `PRV-CT-117`, `PRV-CT-156` | `DISABLE` ohne `absenceGrants`: ein `DISABLE` ohne `releaseRemoval`. Vorher `KEEP`: kein `DISABLE`, die Ressource bleibt aktiv; nach `RELEASE` deaktiviert. Freigabe `{d1, m}`, die Schutzmaßnahme m mit `DISABLED` wird `VERIFIED`, d1 lebt: Die Freigabe besteht | Das Deaktivieren der Maßnahme beendet die Freigabe; Deaktivieren verlangt immer eine Freigabe; `KEEP` gilt allein für `REMOVE` |
 | L-21 Freigegebene Entfernung | B, `PRV-CT-02` | Klasse mit allein `CREATE` und `DELETE`: Die Anlage steht seit slice-541; mit Löschfreigabe ist die Entfernung `VERIFIED` | `DELETE` verlangt eine Operation, die die Klasse nicht hat |
-| L-22 Schutzmaßnahme `ABSENT` mit Löschfreigabe | B, `PRV-CT-19`, Z-28 (1) | Ein Bedarf verlangt die Ressource, eine vorrangige Schutzmaßnahme `ABSENT`; mit Beleg, `DELETE` freigegeben, Löschfreigabe erteilt, eigene Ressource vorhanden: Der Fake-Connector zeichnet allein `DELETE` auf, `PROVISIONING_CONFLICT` ist gemeldet. (2) bis (5) aus Z-28 trägt slice-541 | Konfliktsperre hält auch das freigegebene Löschen der Maßnahme auf |
+| L-22 Schutzmaßnahme `ABSENT` mit Löschfreigabe | B, `PRV-CT-19`, Z-28 (1) | Ein Bedarf verlangt die Ressource, eine vorrangige Schutzmaßnahme `ABSENT`; mit Beleg, `DELETE` freigegeben, Löschfreigabe erteilt, eigene Ressource vorhanden: Der Fake-Connector zeichnet allein `DELETE` auf, `PROVISIONING_CONFLICT` ist gemeldet. (2) bis (5) aus Z-28 trägt slice-675 | Konfliktsperre hält auch das freigegebene Löschen der Maßnahme auf |
 | L-23 Beleg entfällt vor dem Schreiben | B, `PRV-CT-48`, `SPEC-676` Nr. 1 e) (3) | Der Löschauftrag steht, danach verliert die Ressource den Beleg: Auf der bestätigten Ressource `REMOVAL_NOT_AUTHORIZED`, bei mehrdeutig `WRITE_LOCKED`, je `QUARANTINED` ohne `DELETE` | Löschen prüft den Beleg beim Schreiben nicht; Löschen auf der bestätigten Ressource endet mit `WRITE_LOCKED` |
 
 **Zellen aus der Klassifikation, die eine Löschfreigabe brauchen** (Herkunft:
@@ -186,7 +192,7 @@ slice-656.
 | E-10 Allein verlangt, freigegeben | B, `PRV-CT-121` | `REMOVE` mit Vorabfreigabe, O gelöscht: ein `DELETE`, `VERIFIED`; danach keine Angabe und kein Datensatz der Ressource, Aufträge mit Kennungen | Die Ressource bleibt nach `VERIFIED` bestehen |
 | E-11 Allein verlangt, ohne Freigabe | B, `PRV-CT-121` | Kein `DELETE`, `ORPHANED` und `REMOVAL_NOT_AUTHORIZED` gemeldet, Feldwerte und bestätigte Mitglieder sofort entfernt, Schlüssel vorhanden; nach `RELEASE` gelöscht und nirgends mehr. In eigenem Lauf `KEEP`: entfallen, auditiert, Ziel unverändert. Beides ebenso, wenn die Fachdomäne den Bedarf vorher oder in derselben Transaktion entfallen lässt | `REMOVE` ohne Freigabe gilt nicht als ausstehend; `KEEP` lässt die Angaben stehen; eine schon vorher verwaiste Ressource bleibt vom Löschen unberührt; bestätigte Inhalte bleiben bis zum Löschen gespeichert |
 | E-12 `DISABLE` und `RETAIN` | B, `PRV-CT-121` | `DISABLE`: deaktiviert, dann entfallen. `RETAIN` ohne offenen Entzug: sofort entfallen, Ziel unverändert; mit offenem Entzug von a läuft dieser zuerst | Die Ressource entfällt trotz offenem Entzug sofort; sie entfällt vor dem Deaktivieren |
-| E-13 Aufgegeben | B, `PRV-CT-121` | `DELETE` abgewiesen, `DISCARD`: entfallen, auditiert, Ziel unverändert. Entzug von a verworfen, während `REMOVE` auf die Freigabe wartet: Das Löschen steht weiter aus | `DISCARD` lässt ihre Angaben stehen; `DISCARD` eines Mitgliedsentzugs gibt auch das Löschen auf |
+| E-13 Aufgegeben | B, `PRV-CT-121` | `DELETE` abgewiesen, `DISCARD`: entfallen, auditiert, Ziel unverändert. Entzug von a verworfen, während `REMOVE` auf die Freigabe wartet: Das Löschen steht weiter aus. Neben einer lebenden Schutzmaßnahme: slice-676 (A-8) | `DISCARD` lässt ihre Angaben stehen; `DISCARD` eines Mitgliedsentzugs gibt auch das Löschen auf |
 | E-14 Verworfen bei unbekanntem Ausgang | B, `PRV-CT-121` | `DISCARD`, je mit `IDEMPOTENCY_KEY` und `CONDITIONAL_WRITE`: Ein neuer Bedarf auf denselben Schlüssel erweitert nicht vor der Klärung; ohne ihn klärt der Arbeitslauf den Ausgang, sobald das Ziel die Wirkung zeigt, und die Ressource entfällt. Ohne Wirkung bei unverändertem Stand bleiben Kennung und Sperre | `DISCARD` hebt die Schreibsperre auf; nach `DISCARD` klärt niemand den Ausgang; jedes Lesen klärt den Aufruf |
 | E-15 Laufende Anlage | B, `PRV-CT-121` | `CREATE` gesendet und angehalten, O gelöscht: Die Ressource bleibt geführt; nach der Antwort wird sie nach `REMOVE` behandelt | Ein laufender Auftrag gilt nicht als ausstehend |
 | E-16 Ohne Beleg | B, `PRV-CT-121` | `RETAIN`, O gelöscht: Ressource und Eigentumsnachweis bleiben, die Situation ist gemeldet; ein danach ermittelter Bedarf von P übernimmt sie, ein späterer Entzug für P läuft | Ein fehlender Beleg gilt nicht als ausstehend; die Meldung entfällt |
@@ -224,15 +230,14 @@ Bericht liegt nach der Vorlage unter `docs/reviews/`.
 `done/`. [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md) und
 [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md) sind angenommen, ihr Text steht
 gegengelesen in der Spezifikation ([Gegenlesen der
-Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md)). Über
-[ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md),
-[ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) (auch ein Bedarf mit `DISABLED` beendet dort die
-Löschfreigabe) und jede weitere vorgelegte ADR, die `SPEC-675` Nr. 2 oder `SPEC-679` Nr. 4 ändert, ist entschieden;
-nimmt der Operator sie an, führt §3 den Teil dieses Slice. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`
-oder `ObjectMutationHooks.kt`, und der Operator hat den Bau freigegeben.
+Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md)). Über jede vorgelegte ADR, die
+`SPEC-675` Nr. 2 oder `SPEC-679` Nr. 4 ändert, ist entschieden; nimmt der Operator sie an, führt §3 den Teil dieses
+Slice. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `ObjectMutationHooks.kt`, und der Operator hat
+den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) beginnt; kein Release der Bibliothek vor
+[slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md)
+beginnt; kein Release der Bibliothek vor
 [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

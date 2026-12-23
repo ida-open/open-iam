@@ -1,6 +1,6 @@
 # ADR-0189: Objekte im Ziel, die die Bibliothek nicht führt, nennen und eigene entfernen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -206,6 +206,15 @@ Bei Nein zu beiden bleibt nach jeder Wiederherstellung die Prüfung im Zielsyste
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Er weicht an diesen Stellen ab:
+
+- `SPEC-486` Nr. 1 nennt als Einheit der Arbeit `DOMAIN_INVENTORY_RUN` auch einen Lauf mit abgelaufener Liste; der
+  Entwurf änderte allein die Tabelle.
+- `SPEC-288` nennt für die Prüfreihenfolge der neuen Liste `SPEC-679` Nr. 1.
+- `SPEC-679` Nr. 2 sagt, welchen Objektbezug die Abweisung zu einer unbekannten `runId` trägt; die Aufzählung dort ist
+  abschließend und kannte allein die `resourceId`.
+- Die Konstante trägt `SPEC-1002`; die Fälle nennen statt des Teils ihr Kriterium.
+
 **SPEC-678 Nr. 1**, zusätzliches Feld in `InventoryItem` und ein Absatz nach „nicht das Eigentum eines konkreten
 Objekts.“ (A); die übrigen Felder des Typs bleiben, wie sie sind:
 
@@ -384,3 +393,4 @@ Objekte“. Eine neue Komponente oder Vertrauensgrenze entsteht nicht.
 | 2026-12-23 | Vorgelegt als `Proposed` |
 | 2026-12-23 | Review von ADR und Entwurf: neun Befunde, alle eingearbeitet |
 | 2026-12-23 | Nachschau: vier Befunde, alle eingearbeitet |
+| 2026-12-23 | `Accepted` durch den Operator |
