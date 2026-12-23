@@ -100,3 +100,16 @@ Geschichte, Verweis zu „Proposed“:
 
 **Annehmbar: ja**, mit dem Wortlaut zu F-1 vor der Annahme. F-2 bis F-6 sind Textkorrekturen und können im selben Zug
 mitgehen. Eine weitere Runde ist nicht nötig.
+
+## Nachtrag: Übernahme gegengelesen
+
+**Gegenstand:** Commit `ddf8db33b` auf `plan-start`. **Ergebnis: in Ordnung**, keine neuen Befunde.
+
+- **F-1 bis F-5:** eingearbeitet wie vorgeschlagen; der Trigger zum CI-Runner ist gestrichen.
+- **F-6:** Die Abweichung ist richtig. `observation.md` ist nach Baseline-Regelwerk `modul-06-roadmap.md` ab Anlage
+  unveränderlich, `state.md` trägt den veränderlichen Stand. Mein Vorschlag hatte das übersehen.
+- **SPEC-513 Anm. 6 Nr. 6:** maschinell wortgleich mit dem geprüften Entwurf, bis auf den Umbruch. Nr. 9 (vier
+  Änderungen), Nr. 10 und SPEC-542 Anm. 10 Nr. 4 (zwei Änderungen) stimmen beim Lesen mit ihm überein.
+- **Reststellen:** Jede verbliebene Nennung in der Spezifikation meint die Wahl von Hand, den Wert der Herkunft, die
+  Integrationsstufe oder die Historie. Die Texte in `AGENTS.md`, `harness/` und `docs/developer/` ändert erst der Bau.
+- **ADR-Index:** Die Teilablösung steht bei allen fünf betroffenen ADRs.
