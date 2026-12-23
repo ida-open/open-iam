@@ -193,9 +193,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [ADR-0210](../../adr/0210-keine-stichprobe-ueber-gueltige-stempel.md)
 steht auf `Accepted`, ihr Text steht gegengelesen in der Spezifikation, und beides liegt auf `main`. Für I1 bis I6
 gilt dasselbe mit [ADR-0213](../../adr/0213-keine-stichprobe-bei-make-integration-test.md).
-Kein Slice in
-`in-progress/` nennt in §3 `tools/repo/stempel.sh` oder `tools/repo/stempel-probe.sh`. Der Operator hat den Bau am
-2026-12-23 freigegeben. Der Slice hat Vorrang vor neuen Slices.
+Kein Slice in `in-progress/` nennt in §3 `tools/repo/stempel.sh` oder `tools/repo/stempel-probe.sh`. Der Operator hat
+den Bau am 2026-12-23 freigegeben. Der Slice hat Vorrang vor neuen Slices.
 
 **Merge nach `main`:** erst, wenn
 [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),

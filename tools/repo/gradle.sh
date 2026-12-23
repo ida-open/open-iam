@@ -246,7 +246,8 @@ esac
 # `test` (ADR-0070): Gradle mit fester Umgebung und --continue, Laufverzeichnis ausserhalb des Arbeitsbaums; Hash
 # und Uebernahme entscheidet tools/repo/stempel.sh plan im Lauf, Stempel und Bericht stempel.sh abschluss.
 # STICHPROBE=<Kennung>[,<Kennung>] nennt Einheiten, die trotz passendem Stempel fahren (ADR-0210). Die Werte der
-# Fixture-Saetze (etwa A_CHECK_REF) legt stempel.sh werte vor Gradle im Laufverzeichnis ab; Gradle selbst erhaelt sie nicht. Exit wie stempel.sh abschluss.
+# Fixture-Saetze (etwa A_CHECK_REF) legt stempel.sh werte vor Gradle im Laufverzeichnis ab; Gradle selbst erhaelt sie
+# nicht. Exit wie stempel.sh abschluss.
 if [ "$command" = test ]; then
 	lauf="$(mktemp -d)" || die "mktemp scheitert"
 	trap 'rm -rf "$lauf"' EXIT
