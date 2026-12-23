@@ -43,9 +43,10 @@ Urheber, auch die der Stände, die er prüft, und keiner von ihnen entscheidet d
 Vorgesetzte oder eine frühere Zuweisung, und ein Prozess aus dem Ereignis einer anderen beantragt danach eine Rolle für
 sie. Fehlt sie unter den Urhebern, könnte sie über den Antrag entscheiden oder ohne Genehmigungspflicht profitieren.
 
-**Herkunft:** [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) sagt in §2
-die Urheber der Stände zu, die der Antrag prüft (`SPEC-402` Nr. 7 f)). Der Befehl hat keinen Handler, und kein offener
-Slice nannte ihn. `slice-380` §1 hatte ihn `open-iam-governance` zugeordnet, ohne einen Slice zu nennen;
+**Herkunft:** [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) nimmt die
+Urheber der Stände, die der Antrag prüft (`SPEC-402` Nr. 7 f)), in §1 aus und übergibt sie diesem Slice. Der Befehl hat
+keinen Handler, und kein offener Slice nannte ihn. `slice-380` §1 hatte ihn `open-iam-governance` zugeordnet, ohne
+einen Slice zu nennen;
 [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) baut nur `AccessRequestPort` und
 `AccessOffers`. Es gibt noch kein Release.
 

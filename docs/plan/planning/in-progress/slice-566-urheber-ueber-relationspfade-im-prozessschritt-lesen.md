@@ -113,13 +113,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md); die Zuweisungslagen, die die
       Funktionstrennung liest, trägt
       [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md).
-- [ ] Durchstich: Die Fälle `SEC-53` (`SPEC-057`), darunter das Beispiel aus §1 und ein Fall mit `RelationChanged.v2`,
-      mit erzwungener Reihenfolge, je rot unter den Mutationen der Fitness Function von
-      [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und unter denen von
-      `SEC-53` (a) bis (g), die Angebotslage in (g) ausgenommen (Träger: §3, Satztabelle). Ausgenommen ist auch die
-      Mutation „Prüfung der Funktionstrennung bringt keine Menge“ (W-5); sie trägt
-      [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md);
-      zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
+- [ ] Durchstich: Die Fälle `SEC-53` (`SPEC-057`) sind belegt, im Durchstich oder als Einheitsfall (`SPEC-402`
+      Nr. 7 l)), je auf der Stufe aus §3, „Stufe der Fälle“. Im Durchstich liegen darunter das Beispiel aus §1, ein
+      Fall mit `RelationChanged.v2` und der nicht gewählte Zweig (D8), je mit erzwungener Reihenfolge. Jeder Fall wird
+      rot unter seiner Mutation aus der Fitness Function von
+      [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und aus `SEC-53` (a)
+      bis (g). Ausgenommen sind die Angebotslage in (g) und `EMIT_EVENT` (Träger: §3, Satztabelle) und die Mutation
+      „Prüfung der Funktionstrennung bringt keine Menge“ (W-5; Träger:
+      [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md)). Zu
+      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
 - [ ] Aus slice-315 übernommen: Die Zellen ND-1 und ND-3 aus §3 sind belegt, jede unter ihrer Mutation rot.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
@@ -164,14 +166,17 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung`: `Basiskomposition.kt`, `ProzessTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessHerkunftSpeicherTest.kt` | update / Abgleich | Tatsächliche Bindung der Step-Auswertung mit den zuständigen Stand- und Relationslesern; regulärer Produktaufruf und Erhalt der Ergebnis-, Herkunfts- und Speicherbelege. |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommands.kt` | update | `UPDATE_OBJECT` liest die Menge von `$id` des Zielobjekts unter der Objektsperre und vereinigt sie mit den Urhebern der Wirkung für Objektereignis und Audit |
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommandsTest.kt` | update | Fälle der Objektbefehle zum Liefer-Punkt „Lesungen“ |
+| `InMemory.kt` im selben Paket | update | Speicher-Double mit den Urheberträgern der Befehlstests |
 | `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt` im selben Paket | neu | Aufbau der beiden Befehlstests als eigene Klasse; die Testklassen halten so die Grenze `MAX_LINES_PER_CLASS` |
 | `ProzessUrheberFixture.kt`, `ProzessUrheberDurchstichTest.kt`, `StandCauseUpgradePostgresTest.kt`, `BrokerIntakePostgresFixture.kt` unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu / update | `SEC-53` mit erzwungener Reihenfolge, Beispiel aus §1, `RelationChanged.v2` |
 | `referenzanwendung/src/test/`: `BasiskompositionTest.kt` | update | ND-1 |
+| `ProzessLadeauditDurchstichTest.kt` (Durchstich), `ProzessHerkunftPruefer.kt` (Test) unter `referenzanwendung/src/` | update | Aufbau und Prüfung folgen den Resultaten mit `causes` |
 | `docs/user/regelpakete.md`, `harness/sensors/durchstich.md` | update | Auslöser `RelationChanged.v2`, Urheber gelesener Stände, neue Durchstichklasse |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 | `blf-api`: `ProcessReadCauses.kt` | neu | Vertrag nach [ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md): `StepCauseEvaluation`, `ProcessCandidateCauseEvaluation` und ihre Ergebnisformen |
 | `blf-process`: `ProcessPathWrite.kt`, `ProcessHistoricalWrite.kt`, `ProcessPathWriteTest.kt` | neu / update | Frühere Eigenschreibung mit Relationspfad gilt nach ihrem gespeicherten Beleg (Zellen H0 bis H13) |
-| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Prozessklassen |
+| `blf-process`: `ProcessReadBinding.kt` | neu | Bindet je Auswertung die Urheber der gelesenen Stände an Resultat und Wirkung |
+| `tools/repo/process-proof/`: `soll.tsv`, `AuthorityRules.java` | update | Sollform und zulässige Übergänge der geänderten Prozessklassen |
 | `blf-process`: `ProcessCandidateObservation.kt`, `CheckedProcessCandidate.kt`, `ProcessClaimPlanner.kt` | update | Kandidatenauswertung mit Ursachen, Bindung der Ursachen an den geprüften Kandidaten, Endzustand bei ungültigen gespeicherten Ursachen |
 | `blf-engine`: `ObjectProcessRelationCommands.kt`, `ProcessCommandChecks.kt`, `ObjectComponent.kt`, `ObjectProcessCommands.kt` | update | Kantenmenge der Quelle und `$id` von Quelle und Ziel gehen in die Urheber des Relationsbefehls ein (`SPEC-402` Nr. 7 f), `SEC-53` (e)) |
 | `blf-testing`: `ProcessStepReadCausesTest.kt` (neu), `ProcessStepEvaluationTest.kt`, `ProcessWorld.kt` und die übrigen Aufbauten mit `ProcessKernel` oder `ProcessStepEvaluation` | update | Auswertung mit Ursachen am echten Evaluator über die Speicher-Doubles |
@@ -196,6 +201,7 @@ Aufruf und am Kandidaten, also für O und N):
 | L8 | Kante wird zwischen dem Lesen der Relationen und dem des Trägers festgeschrieben (W-3) | die Menge enthält deren Urheber | Träger vor den Relationen lesen | U |
 | L9 | `DECIDE` ohne `when` | trifft zu (`SPEC-461` Nr. 1) | fehlendes `when` als falsch | U |
 | L10 | Auslöser `RelationChanged.v2` mit `relationTypeId` | auslösendes Objekt hat den Quelltyp der Relationsart (`SPEC-462` Nr. 2 b)) | Zieltyp statt Quelltyp | U |
+| L11 | Relationsart einer späteren Schemaversion an einem Objekt der Einrichtung (W-6) | Kantenmenge ohne `unknown`; die Instanz wirkt (Nr. 7 h) (1)) | Ersatz der Kantenmenge immer aus `$id` | U |
 
 **Resultat, Wirkung und Auslöser** (`ProcessReadCausesTest`, `ProcessStandwahlCausesTest`, `ProcessInstancesTest`,
 `EventTriggerTest` in `blf-process`):
@@ -238,6 +244,7 @@ Aufruf und am Kandidaten, also für O und N):
 | D5 | W-1, X-1: eigene Prozessschreibung aus einer Pfadlesung, auch mit gleichem Wert | Ereignis des zweiten Prozesses trägt die Urheber der gelesenen Stände | Prozessschreibung vereinigt allein die Urheber der Instanz |
 | D6 | W-2: berechnetes Attribut ohne Formänderung | wie D1 | Zurückschreiben vereinigt allein die Ursachen des Auftrags |
 | D7 | U beendet die eigene Rolle A, ein Prozess weist ihr A erneut zu; der Teil von W-5 zur Zuweisungslage | `OWN_ADVANTAGE_REJECTED`, keine Rolle; W-5 mit Rolle B: slice-509 | Zuweisungsschranke vereinigt die Zuweisungslage nicht |
+| D8 | W-2, Ablauf A-3: `c = if(flag, x, y)`, `flag` falsch; U setzt `x`, `c` bleibt; V setzt `flag`, ein Prozess liest `c` | wie D1; mit X statt U entsteht die Rolle | Zurückschreiben vereinigt allein die Mengen des gewählten Zweigs |
 | Da | (a) Bestand vor der Einrichtung | `FAILED` mit `CAUSES_MISSING`; die Position trägt `unknown` und V | Anlegen ohne Ersatzmenge |
 | Db | (b) Relation, die besteht, anlegen; die fehlt, entfernen | Kantenmenge enthält die `causes` | bei `NO_EFFECT` nicht vereinigen |
 | Dc | (c) Ruheeinträge anlegen, erneuern, entfernen; übrige Wege siehe unter der Tabelle | Kantenmenge enthält je Weg die `causes` (Einheitsfall in `DormancyTest`) | `RENEW` vereinigt nicht; `REMOVE` vereinigt nicht |
@@ -245,6 +252,18 @@ Aufruf und am Kandidaten, also für O und N):
 | De | (e) U entfernt die eigene Relation mit `max` 1, ein Prozess legt für U eine neue an, auch auf ein von U angelegtes Ziel | `OWN_ADVANTAGE_REJECTED` | wie B4 |
 | Df | (f) nicht genannte Position eines von U angelegten Objekts | `OWN_ADVANTAGE_REJECTED` | Ersatz ohne `$id` |
 | Dg | (g) Einrichtung mit zwei Mandanten und mehreren Objekten (`StandCauseUpgradePostgresTest`) | je Mandant ein `CAUSES_UNKNOWN` | Ereignis je Objekt; Einrichtungsstand fehlt |
+
+**Stufe der Fälle** aus `SEC-53`, die nicht im Durchstich liegen. `SPEC-402` Nr. 7 l) lässt Durchstich- und
+Einheitsfälle zu, ohne sie einem Fall zuzuordnen; die Spalte „beide“ in `SPEC-057` nennt die Kompositionen, keine
+Teststufe.
+
+| Fall | Stufe | Festlegung | Beleg |
+|---|---|---|---|
+| (c) Ruheeintrag | U | `SPEC-402` Nr. 7 l); [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-4 nennt `make contract-test` | Dc, `DormancyTest` in `make test` |
+| (d) Schranke ohne Wirkung | U | `SPEC-402` Nr. 7 l) | Dd, `AssignmentGateTest` |
+| nebenläufige Relation | U | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-3: `make test` | L8 |
+| neue Relationsart | U | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-6: `make test` | L11, fehlt noch; `PERS-CT-29` und `JdbcStandCausesTest` prüfen allein das neue Attribut |
+| nicht gewählter Zweig | U und D | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-2: `make e2e-embedded` | U: `RelationPathRecalculationTest`, aus slice-061; D: D8, fehlt noch |
 
 Einheitsfälle für Dc und Dd lässt `SPEC-402` Nr. 7 l) zu. Austritt, Bestätigen und Ende ohne Bestätigung haben im Code
 allein ihren Port, keine Umsetzung; ihre Fälle entstehen mit ihr. Der Einheitsfall belegt die drei Änderungsarten des
@@ -287,7 +306,7 @@ Stufe D ist `ProzessUrheberDurchstichTest`, Stufe U `ProcessPathWriteTest` in `b
 | Ersatz bei fehlendem Träger | L4, L5, Da, Df |
 | `EventTrigger` liest bei `RelationChanged.v2` die Quelle | L10, T1 bis T3, D4 |
 | `UPDATE_OBJECT` und `CREATE_OBJECT` | B1 bis B3 |
-| Durchstich `SEC-53`, Beispiel aus §1, erzwungene Reihenfolge | D1 bis D7, Da bis Dg |
+| Fälle `SEC-53`, Beispiel aus §1, erzwungene Reihenfolge | Im Durchstich D1 bis D8, Da, Db, De bis Dg; als Einheitsfall Dc, Dd, L8 und L11 (Tabelle „Stufe der Fälle“) |
 | `EMIT_EVENT` (W-7), `result`-Knoten, Activity | Ausnahme: Schrittarten und Knoten bauen slice-296, slice-312 bzw. slice-297; der Vertrag führt `resultSteps` bereits |
 | Angebotslage in (g) | Nicht in diesem Slice: der Stand `Offers` ist nicht gebaut; Träger ist [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) (§1) |
 | Fälle (h) bis (m) | Ausnahme: slice-561, slice-562 und slice-563 (§1) |
@@ -510,11 +529,16 @@ dasteht.
   Urheber und Fall; §1, §2 und §3 sind darauf angepasst.
 - Wirkte eine frühere Eigenschreibung nach einer Fremdänderung auf N und liest derselbe Ausdruck einen Pfad und die
   geänderte Position, nennt der gespeicherte Beleg die Wirkung auf O nicht (`SPEC-441` Nr. 4 f), Zelle H9). Die
-  Instanz endet dann mit `PROVENANCE_MISSING`, sobald sie die Position liest. — **Ausgang:** weiter offen;
+  Instanz endet dann mit `PROVENANCE_MISSING`, sobald sie die Position liest. Auch `END_ASSIGNMENT` unterbleibt dann:
+  Die Person behält die Rolle, selbst wenn der Pfad unverändert ist. — **Ausgang:** weiter offen;
   [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - Ein Feld ohne Pfad, dessen direkte Lesung sich vor der Eigenschreibung fremd geändert hat, bleibt ungeklärt, wenn ein
   anderes Feld desselben Schritts heute keinen Wert ergibt; der Auswertungsport wertet allein ganze Schritte aus. —
   **Ausgang:** weiter offen; ebenfalls slice-617.
+- O verliert eine eigene Schreibung, wenn die Instanz auf O und N verschiedene Wege ging, auch wenn der Schritt auf
+  beiden gleich wirkt. Das gilt auf `main` schon; mit den hier zugelassenen Relationspfaden wird der Kreis der
+  betroffenen Definitionen größer. — **Ausgang:** weiter offen;
+  [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`). —
   **Ausgang:** bei Closure.
 
