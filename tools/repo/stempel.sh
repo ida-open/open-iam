@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# stempel.sh — Stempel je Pruefeinheit: Hash-Funktion samt Eingangsliste und Selbstprobe, Plan mit Stichprobe,
+# stempel.sh — Stempel je Pruefeinheit: Hash-Funktion samt Eingangsliste und Selbstprobe, Plan mit Uebernahme,
 # Abschluss mit Stempel und Bericht, Lauf eines Fixture-Satzes, Pruefung der Stempel (ADR-0070).
 # Aufruf: stempel.sh selbstprobe
 #         stempel.sh werte <lauf>            (tools/repo/gradle.sh test vor Gradle)
@@ -73,7 +73,6 @@ RAHMEN=(build-logic settings.gradle.kts build.gradle.kts gradle.properties gradl
 	tools/repo/gradle.sh tools/repo/stempel.sh Makefile ':(glob)*.mk' ':(glob)harness/mk/*.mk')
 # Hash des festen Baums der Selbstprobe.
 SELBSTPROBE_HASH=7295fb9bbf3afd81b8521f0fecf76d9d4834e10164a61680c0ae4a47e13e7050
-STICHPROBE_ZAHL=2
 # Module des Testkits, deren Test-Task den Bericht von make contract-test schreibt (ADR-0094).
 BERICHT_MODULE=(blf-testing open-iam-testing)
 BERICHT_KOPF='{"gate":"contract-test","status":"PASS"'
@@ -874,7 +873,7 @@ werte() {
 
 # plan <lauf>: liest <lauf>/huelle/* und <lauf>/werte, schreibt <lauf>/plan mit je Einheit
 # kennung TAB taskpfad TAB projektverzeichnis TAB entscheidung TAB hash TAB grund (bei einem Satz Task und Verzeichnis
-# `-`) und <lauf>/stichprobe.art (fest oder rotiert).
+# `-`). Eine Einheit mit passendem Stempel wird uebernommen (ADR-0210); faehrt sie trotzdem, nennt <lauf>/stichprobe sie.
 plan() {
 	local lauf="$1" datei art a b projekt kennung task verz q os arch zeile
 	beleggruppen_entziehen || die "offener Belegentzug konnte nicht abgeschlossen werden"
@@ -900,7 +899,7 @@ plan() {
 	tabelle "$root"
 	os="$(uname -s)" || die "uname scheitert"
 	arch="$(uname -m)" || die "uname scheitert"
-	local -a passend=() kennungen=()
+	local -a kennungen=()
 	declare -A ENTSCHEIDUNG=() H=() G=()
 	mapfile -t kennungen < <(printf '%s\n' "${!EINHEIT_TASK[@]}" "${!SATZ_LAUF[@]}" | LC_ALL=C sort)
 	for kennung in "${kennungen[@]}"; do
@@ -933,14 +932,13 @@ plan() {
 		else
 			if stempel_gueltig "$kennung" && [ "$STEMPEL_HASH" = "${H[$kennung]}" ]; then
 				ENTSCHEIDUNG[$kennung]="uebernommen"
-				passend+=("$kennung")
 			else
 				ENTSCHEIDUNG[$kennung]="gelaufen"
 			fi
 		fi
 	done
 	WERTE=()
-	# Stichprobe: <lauf>/stichprobe nennt sie fest, sonst folgt sie dem Hash des Arbeitsbaums ohne stempel/.
+	# Stichprobe von Hand: Allein <lauf>/stichprobe nennt Einheiten, die trotz passendem Stempel fahren.
 	local -a stichprobe=()
 	if [ -s "$lauf/stichprobe" ]; then
 		IFS=',' read -r -a stichprobe <"$lauf/stichprobe"
@@ -950,16 +948,6 @@ plan() {
 			esac
 			[ "${ENTSCHEIDUNG[$kennung]:-}" = uebernommen ] || die "STICHPROBE: $kennung hat keinen passenden Stempel"
 		done
-		echo fest >"$lauf/stichprobe.art"
-	elif [ "${#passend[@]}" -le "$STICHPROBE_ZAHL" ]; then
-		stichprobe=("${passend[@]}")
-		echo rotiert >"$lauf/stichprobe.art"
-	else
-		arbeitsbaum_hash
-		local i1=$((16#${HASH:0:8} % ${#passend[@]})) i2=$((16#${HASH:8:8} % (${#passend[@]} - 1)))
-		[ "$i2" -lt "$i1" ] || i2=$((i2 + 1))
-		stichprobe=("${passend[$i1]}" "${passend[$i2]}")
-		echo rotiert >"$lauf/stichprobe.art"
 	fi
 	for kennung in "${stichprobe[@]}"; do ENTSCHEIDUNG[$kennung]=stichprobe; done
 	: >"$lauf/plan.neu"
@@ -1243,11 +1231,7 @@ abschluss() {
 	mv "$root/build/stempel/saetze.neu" "$root/build/stempel/saetze"
 	mv "$root/build/stempel/einheiten.neu" "$root/build/stempel/einheiten"
 	if [ "${#stichprobe[@]}" -gt 0 ]; then
-		if [ "$(cat "$lauf/stichprobe.art" 2>/dev/null)" = fest ]; then
-			echo "stempel: Stichprobe fest nach STICHPROBE: ${stichprobe[*]}"
-		else
-			echo "stempel: Stichprobe rotiert nach dem Hash des Arbeitsbaums: ${stichprobe[*]}"
-		fi
+		echo "stempel: Stichprobe nach STICHPROBE: ${stichprobe[*]}"
 	fi
 	echo "stempel: $uebernommen von $stempelbar stempelbaren Einheiten uebernommen"
 	[ "$rc" -eq 0 ] || rot=1

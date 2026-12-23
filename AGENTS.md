@@ -203,9 +203,9 @@ Auflösung ist sicher, ein unpassender Stempel lässt die Einheit fahren.
 **Begründung:** Ein übernommenes Ergebnis zählt als `PASS`, weil ein Lauf mit gleichem Eingang es beobachtet hat; ein
 von Hand geschriebener Stempel behauptet einen Lauf, den es nicht gab.
 
-**Durchsetzung:** `make stempel-check` in `make gates` weist Stempel ohne Einheit, ohne `PASS` und mit fremdem Feld ab;
-einen von Hand geschriebenen Stempel mit passendem Hash findet erst die Stichprobe, die `make test` wählt. Darüber
-hinaus hält der Reviewer die Regel. Auflösungs-Trigger: Die ADR wird `Deprecated` oder abgelöst.
+**Durchsetzung:** `make stempel-check` in `make gates` weist Stempel ohne Einheit, ohne `PASS` und mit fremdem Feld
+ab. Einen von Hand geschriebenen Stempel mit passendem Hash findet kein Lauf von sich aus; hier und darüber hinaus
+hält der Reviewer die Regel. Auflösungs-Trigger: Die ADR wird `Deprecated` oder abgelöst.
 
 ### 3.9 Fachliche Gleichheit folgt der Wertsemantik
 

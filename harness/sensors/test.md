@@ -6,7 +6,7 @@ Schreiber und Nachberechnung prüfen den Herkunftsport vor der ersten Versionswi
 Eigen- und Fremdpositionen auch bei gleicher Pseudonymform.
 
 `make test` übersetzt die Projekte und ihre gebundenen Quellsätze und fährt die Unit-Testeinheiten je JDK nach
-`gradle/jvm-targets.properties`. Der Lauf übernimmt Ergebnisse mit passenden Stempeln und prüft eine Stichprobe.
+`gradle/jvm-targets.properties`. Der Lauf übernimmt jedes Ergebnis mit passendem Stempel.
 Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 und `SPEC-513`.
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
 entstehen im selben Lauf. Die Referenzanwendung übersetzt auch den getrennten Statusdienst des Messarchivs.
@@ -448,9 +448,10 @@ Unit-Tests verwenden hier die gebundenen Speicher und internen Fakes im Prozess.
 
 ## Ausgabe und Ausgänge
 
-`make test` nennt pro Testeinheit Ausführung, Übernahme oder Stichprobe und das Ergebnis. Ein Fehlschlag des Builds,
-einer Prüfung oder eines Belegabgleichs färbt das Target rot. `make stempel-check` prüft die Belege im weiteren
-Gate-Lauf. Format, Herkunft und Artefaktpfade stehen unter
+`make test` nennt pro Testeinheit Ausführung oder Übernahme und das Ergebnis, eine Stichprobe allein mit
+`STICHPROBE=<Kennung>[,<Kennung>]` ([ADR-0210](../../docs/plan/adr/0210-keine-stichprobe-ueber-gueltige-stempel.md)).
+Ein Fehlschlag des Builds, einer Prüfung oder eines Belegabgleichs färbt das Target rot. `make stempel-check` prüft die
+Belege im weiteren Gate-Lauf. Format, Herkunft und Artefaktpfade stehen unter
 [Stempel der Test-Tasks](../../docs/developer/bauen-und-testen.md#stempel-der-test-tasks).
 
 ## Bindung

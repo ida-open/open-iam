@@ -9,7 +9,7 @@
 #   tools/repo/e2e-report/laeufe.tsv        erwartete Laeufe: Komposition, Target, Gradle-Task
 #   build/e2e/<Komposition>/<Task>/         lauf.tsv und junit/*.xml je Lauf (tools/repo/e2e-lauf.sh)
 #   HEAD von git in <verz>; der Arbeitsbaum ist ohne Aenderungen gegen HEAD (git status, build/ und stempel/
-#   ausgenommen; die Stempel sind kein Eingang, und die Stichprobe von make test darf sie neu schreiben), und die
+#   ausgenommen; die Stempel sind kein Eingang, und make test schreibt sie nach einem Lauf neu), und die
 #   Fallliste ist nicht aelter als der Commit HEAD. So gelten Lastenheft, Spezifikation, Liste und Tags fuer HEAD.
 # Geschrieben wird build/e2e-report/ mit matrix.md, bericht.json (functionCoverage) und berichte/<Komposition>-<Task>.json
 # (ein Objekt je JUnit-Zeile); bei Exit 2 vor dem Schreiben nichts, ein vorhandenes build/e2e-report/ bleibt dann stehen.
