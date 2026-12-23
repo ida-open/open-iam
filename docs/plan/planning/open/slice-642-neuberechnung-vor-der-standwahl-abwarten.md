@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 erster Teil)
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (3) und (4) · `SPEC-124` (`stepDeferrals`) · `SPEC-386` Nr. 8 e) und
-Nr. 9 a) (3) · `SPEC-454` Nr. 3 c) · `SPEC-015` · `SPEC-684` — gelesen, nicht geändert.
+Nr. 9 a) (3) · `SPEC-454` Nr. 3 c) · `SPEC-004` h) · `SPEC-128` · `SPEC-684` · `SPEC-1000` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -46,8 +46,8 @@ keine Rolle.
   [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), weil er die Quellmengen aus
   [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) braucht. Der Schutz vor einer Rolle aus eigener
   Angabe hängt nicht daran und ist hier vollständig.
-- Kein Zählen in `blf.process.step.deferred`: Nach `SPEC-124` ist das Warten kein Fehler und zählt allein in
-  `stepDeferrals`.
+- Kein Warten auf die Aufgabe eines Vermerks: Sie entsteht erst mit
+  [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md), der diese Zellen trägt.
 - Keine Ausnahme nach zwei Unterschriften — die Auswahl nach `SPEC-402` Nr. 9 baut
   [slice-530](slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md); die Zelle dazu steht dort.
 
@@ -65,8 +65,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `POLICY_LIMIT_EXCEEDED` wartet er nicht, und ihre Urheber zählen für beide Kandidaten.
 - [ ] **Urheber:** Die Urheber eines Eintrags zählen für O auch dann, wenn O allein ein daraus berechnetes Attribut
       liest, über jede Stufe.
-- [ ] **Sichtbar:** Ein dauerhaft wartender Prozess ist für den Betreiber so erkennbar, wie der Architect es zu F-23
-      festlegt.
+- [ ] **Sichtbar:** Ein lange wartender Prozess zählt in `blf.process.step.deferred` mit `RECALCULATION_PENDING`, eine
+      ohne Versuch wiederholte Neuberechnung in `blf.recalculation.deferred`, je mit Logeintrag.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -105,7 +105,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Abfrage an den Prozesskern |
 | neue Klasse für W1 bis W9 in `blf-process`; Fall zur Abfrage in `blf-engine`; Vertragsfall und Speicher-Double im Testkit, falls ein Port entsteht | neu | Zellen der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessUrheberDurchstichTest.kt` | update | Zellen der Stufe E2E |
-| `docs/user/auftraege-und-warteschlangen.md` | update | Prozesse, die auf eine Neuberechnung warten: woran man sie erkennt und was hilft |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt` | update | `blf.recalculation.deferred` und Logeintrag je Durchlauf ohne Versuch |
+| `docs/user/auftraege-und-warteschlangen.md` | update | Prozesse, die auf eine Neuberechnung warten: `RUNNING`, gleicher `currentStep`, `nextRunAt` rückt weiter; beide Zähler, ihre `code` und was hilft |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -121,8 +122,8 @@ gesperrte Stand):
 | W3 | Auftrag in `QUARANTINED` | wartet nicht, `causes` zählen für O und N | Unit, E2E | wartet; `causes` zählen nur für N |
 | W4 | letzter Durchlauf endete mit `POLICY_LIMIT_EXCEEDED`, auch während der Wiederholung | wie W3 | Unit | wartet während `IN_PROGRESS` |
 | W5 | ausstehende Neuberechnung stammt aus fremder Schreibung, betrifft ein nicht gelesenes Attribut oder ein anderes Objekt; Aktivierung lässt die Regel gleich | wartet nicht | Unit | jeder offene Auftrag hält an |
-| W6 | mehr Durchläufe als die Höchstzahl der Versuche | `RUNNING`, `stepAttempts` gleich, `stepDeferrals` wächst, Wartezeit bis 300 s; `blf.process.step.deferred` bleibt 0, kein Fehlerlog | Unit | zählt als Versuch; zählt als Fehler |
-| W7 | Neuberechnung endet wiederholt mit `POLICY_UNAVAILABLE` | Schritt wartet; Signal nach der Antwort zu F-23 | Unit | Schritt entscheidet mit dem alten Wert; Signal fehlt |
+| W6 | mehr Durchläufe als die Höchstzahl der Versuche | `RUNNING`, `stepAttempts` gleich, `stepDeferrals` wächst, Wartezeit bis 300 s; bis zum achten Durchlauf bleibt `blf.process.step.deferred` 0 ohne Logeintrag, ab dem neunten (Backoff vor dem Jitter 300 s) je Durchlauf 1 mit `RECALCULATION_PENDING` und Logeintrag | Unit | zählt als Versuch; zählt vom ersten Durchlauf an; zählt nie; Grenze mit Jitter bestimmt |
+| W7 | Neuberechnung endet wiederholt mit `POLICY_UNAVAILABLE` | Schritt wartet; `blf.recalculation.deferred` je Durchlauf 1 mit `code`, Logeintrag mit `job_id` und `code`, ohne Kennung am Zähler; ebenso bei `POLICY_LIMIT_EXCEEDED`; ein gezählter Versuch zählt dort nicht | Unit | Schritt entscheidet mit dem alten Wert; Signal fehlt; jeder Fehler zählt |
 | W8 | allein O las die Angabe von U; der Leser liest ein daraus berechnetes Attribut, ein- und zweistufig, Neuberechnung offen bzw. fertig | U erhält keine Rolle | Unit, E2E | nur die Urheber des berechneten Attributs zählen; nur eine Stufe |
 | W9 | wie W8, N liest dasselbe Attribut | Urheber von N unverändert | Unit | Urheber des Eintrags zählen auch für N |
 | W10 | Lease inzwischen vergeben; Abbruch während des Wartens | keine Buchung; Abbruch wirkt | Unit | Buchung ohne Prüfung der Lease |
@@ -138,12 +139,15 @@ gesperrte Stand):
 | Satz 2: wann sie aussteht | W1, W2 |
 | Satz 3: Quarantäne und `POLICY_LIMIT_EXCEEDED`; `causes` für beide | W3, W4 |
 | `SPEC-401` Nr. 4 h), erstens, über ein berechnetes Attribut; fünftens | W8; W2 |
-| `SPEC-124`: `stepDeferrals`, Wartezeit, kein Fehler, kein Zähler | W6, W10 |
+| „Warten“: Schreibung aus einer Activity | Ausnahme: Den Beleg liefert [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) O15, das Warten prüft [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) W1 |
+| „Warten“ zur Aufgabe eines Vermerks | Ausnahme: [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) |
+| `SPEC-124`, `SPEC-684`, `SPEC-128`: `stepDeferrals`, Wartezeit, Zähler und Logeintrag ab der Höchstwartezeit | W6, W10 |
+| `SPEC-004` h), `SPEC-1000`, `SPEC-128`: Zähler und Logeintrag der Neuberechnung | W7; Aufgabe eines Vermerks zählt nicht: Ausnahme, [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | `SPEC-454` Nr. 3 c): `WAIT` mit der Wartezeit | W1, W6 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „der Leser liest allein ein daraus berechnetes Attribut“ (`make test`, `make e2e-embedded`) | W8 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Neuberechnung endet wiederholt mit `POLICY_LIMIT_EXCEEDED`“ (`make test`) | W4 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Nach dem Auslöser aktivierter Stand gibt U eine Rolle“ (`make test`, `make e2e-embedded`) | W2, W3; Teilfall „nach zwei Unterschriften ausgenommen“ [slice-530](slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) |
-| DoD Warten / Urheber / Sichtbar | W1 bis W6, W10 / W8, W9 / W7 |
+| DoD Warten / Urheber / Sichtbar | W1 bis W6, W10 / W8, W9 / W6, W7 |
 
 ## 4. Trigger
 
@@ -154,10 +158,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
 [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
 [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen
-in `done/`. Der Architect hat F-23 aus dem
-[Review](../../../reviews/2026-12-23-adr-0164-ergebnis-auf-der-ereignisgrundlage-review.md) beantwortet, und W7
-nennt das Signal. Die Frage lautet: Bekommt `blf.recalculation.pending` einen Alarm, oder zeigt die Abfrage der
-Instanz `stepDeferrals` mit dem Grund?
+in `done/`.
+
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -181,8 +185,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Fällt die Policy dauerhaft aus, wartet der Prozess ebenso lange (F-23). Kein Recht entsteht dabei, ein Entzug
-  verzögert sich — **Ausgang:** bei der Closure.
+- Fällt die Policy dauerhaft aus oder ändern sich die Eingaben fortlaufend, wartet der Prozess ebenso lange. Kein Recht
+  entsteht dabei, ein Entzug verzögert sich; beide Zähler zeigen es (W6, W7) — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
