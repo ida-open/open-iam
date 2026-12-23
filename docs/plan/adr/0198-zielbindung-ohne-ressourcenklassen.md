@@ -1,6 +1,6 @@
 # ADR-0198: Zielbindung ohne Ressourcenklassen für Bereiche, die eine Fachdomäne ohne die Bibliothek nutzt
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -129,6 +129,12 @@ ersten Signaturstand.
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
+
+- Eigene Ergänzung: Auch die Beschreibung der Ports in der Sicht (`ARC-223`) nennt die Umsetzung allein für
+  Zielbindungen mit Ressourcenklassen.
+- Rückverfolgbarkeit: `PRV-CT-180` steht bei beiden Anforderungen des Bezugs.
+
 **SPEC-675 Nr. 3,** Typ: `connectorId: Text?, connectorVersion: Text?`. Nach dem Absatz zu `unguardedClasses`:
 
 > **Bindung ohne Klassen,** außer für `iam`: Sind `classes` und `scope.classes` leer, belegt die Bindung ihre Teile
@@ -226,6 +232,7 @@ belegt allein ihren Umfang; die Bibliothek ruft ihr Ziel nicht auf.“
 |---|---|
 | 2026-12-23 | Vorgelegt als `Proposed`; gemeinsam mit einer Entscheidung zu Adaptersperren |
 | 2026-12-23 | Nach dem Review auf die Zielbindung ohne Klassen begrenzt und umbenannt; Regel nach einem Restore ergänzt |
+| 2026-12-23 | `Accepted` durch den Operator |
 
 ---
 
