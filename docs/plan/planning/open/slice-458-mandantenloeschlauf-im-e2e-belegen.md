@@ -78,7 +78,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Moduldatensätzen für Zugriffsanfragen und in den Belegungen der Betreiberbindungen auf Ebene der Installation. Am
       Ende des produktiven Laufs ist für A jeder dieser Bestände leer und für B jeder Vergleichsbestand in Inhalt und
       Umfang unverändert. Der Scanner findet die synthetischen Testwerte von A in Objekt, Historie, Outbox, Aufträgen
-  und Tresor nicht mehr.
+      und Tresor nicht mehr.
 - [ ] Schlüsselgrenze: gesteuerter Provider meldet nacheinander `PENDING`, `DESTROYED` mit einem Schlüssel ohne
       `destroyedAt` und vollständig `DESTROYED`. Bis dahin bleibt A `DELETION_PENDING` mit
       `iam.tenant.erasure.pending`, `CANCEL_DELETION` ergibt `TENANT_TRANSITION_INVALID` und A-Aufrufe bleiben
