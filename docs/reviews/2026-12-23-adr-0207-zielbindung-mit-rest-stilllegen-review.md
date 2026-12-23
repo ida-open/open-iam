@@ -274,3 +274,80 @@ SPEC-679 Nr. 3, statt des Satzes „Eine neue Nummer erhält dagegen …“:
 `PRV-CT-203`, bei „Je einzeln nach der Stilllegung“: „eine Ablösung nimmt am selben Teil die Klasse des belegten
 Bereichs hinzu: `BINDING_OVERLAP`, die Vorgängerin läuft weiter; eine, die allein eine Klasse umbenennt, gelingt“.
 Mutation: „Eine hinzugekommene Klasse behält die frühere `approval_seq`“. Damit ist die ADR vorlagereif.
+
+## Nachtrag: Übernahme gegengelesen (`de8f87882`, `3fbbf5f40`, `12cde2d15`)
+
+Die Zitate des Entwurfs sind maschinell gegen die Spezifikation verglichen, ohne Zeilenumbrüche und Auszeichnung; alle
+übrigen Stellen sind gelesen. Ausgeführt ist kein Fall.
+
+1. **Übernahme: vollständig und wortgleich.** Das gilt für das Lastenheft 0.128.0 mit Satz und Kriterium und für die
+   Spezifikation samt `PRV-CT-202` und `PRV-CT-203`. Kein **[Satz]**, kein Verweis auf eine ADR oder einen Slice kam in
+   die Spec-Straten. Der Wortvergleich zeigt keinen verlorenen Text. Die ADR ist gegenüber `5bf11358c` allein in Status,
+   Übernahmevermerk mit den eigenen Ergänzungen und Geschichte geändert. Die Erwartung zu `SEC-538` trägt: Jede Aussage
+   hat eine Prüfung in einem der beiden Fälle.
+2. **`ResourceView`: richtig wiederhergestellt.** Die Zeile gleicht der am Vorgänger von `74394ec59`.
+   [ADR-0197](../plan/adr/0197-abwesenheit-einer-ressource-bestaetigen.md) fügt dort allein zwei Felder ein und streicht
+   keines. Der Wortvergleich von `74394ec59` zeigt keine weitere verlorene Zeile.
+3. **`inSync` nach `abandonBinding`: folgt aus dem angenommenen Text, keine neue Entscheidung.** Die ADR gibt den Rest
+   auf. Für einen aufgegebenen Entzug setzt SPEC-677 Nr. 7 a) das Kennzeichen, und mit ihm ist `inSync` falsch
+   (SPEC-675 Nr. 5 f)). Es endet allein mit einem Lesen, und nach der Stilllegung liest niemand mehr. Ohne den Satz
+   bliebe ein Fall unklar: Bei einem zurückgehaltenen Entzug oder einem Löschen ohne Freigabe kann das letzte Lesen dem
+   Sollzustand entsprochen haben; sobald die Ressource nicht mehr offen ist, läse sich `inSync` als wahr.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-2 | LOW | SPEC-675 Nr. 7 f) sagt nicht ausdrücklich, dass die Stilllegung mit Rest das Kennzeichen setzt | SPEC-675 Nr. 5 f), SPEC-677 Nr. 7 a) | SPEC-675 Nr. 7 f) (3) | ja, `PRV-CT-202` | Folgestelle |
+
+**Wortlaut zu N-2,** SPEC-675 Nr. 7 f) (3), nach „Kein Entzug und keine Behandlung steht mehr aus.“:
+
+> Jede Ressource, die dabei offen war, trägt danach das Kennzeichen eines aufgegebenen Entzugs (SPEC-677 Nr. 7 a)). Weil
+> niemand mehr liest, endet es allein mit der Ressource; `inSync` bleibt falsch.
+
+`PRV-CT-202`, am Ende von „Mit Rest“:
+
+> `inSync` ist danach an beiden falsch, auch nach einem Neustart. Eigener Lauf: verwaist mit `REMOVE` ohne Freigabe, das
+> letzte Lesen entsprach dem Sollzustand: nach der Stilllegung `inSync` falsch.
+
+Mutation: „Die Stilllegung mit Rest setzt das Kennzeichen nicht“, rot in `PRV-CT-202`.
+
+Die Spezifikation ist fortschreibbar; die ADR bleibt unverändert. Der Satz gehört als Klarstellung in ihre Historie.
+
+**Verdikt:** Die Übernahme ist in Ordnung. N-2 blockiert nicht.
+
+**Klarstellung `8b46cedf9` (SPEC-675 Nr. 5 d) (4)), mitgelesen:**
+
+- **Wieder hinzufügen: folgt aus dem angenommenen Text.** Bis `ADOPTED` bleibt hinzuzufügen, was die Freigabe ausweist.
+  Ein ausgewiesenes, seither fehlendes Mitglied ist damit hinzuzufügen und nicht „bestätigt und fehlend“, also keine
+  Abweichung nach SPEC-677 Nr. 7 c). Der Satz ist nötig: Als Abweichung mit der Antwort `REPORT_ONLY` würde es nie
+  hinzugefügt, und der Abschluss nach (5) bliebe aus.
+- **Nicht ausgewiesenes Mitglied im Ziel:** Es ist eine Abweichung und wird vorgelegt. Mit `REPORT_ONLY` endet die
+  Übernahme mit `ADOPTED`: (5) verlangt die Wirkungen der Freigabe, und seine Abwesenheit ist keine davon. Sie hängt
+  dann nicht. Der Text sagt das aber nicht, und bei `RESTORE` oder `RESTRICT` ist das Ende offen, siehe N-3.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-3 | MEDIUM, blockiert nicht | Drei Lücken in der Klarstellung. **Antwort:** `RESTORE` und `RESTRICT` machen das nicht ausgewiesene Mitglied nach SPEC-677 Nr. 7 d) zu entfernen und legen einen Auftrag an. Die Freigabe deckt ihn nicht; ob er die Übernahme anhält, ist offen. **Abschluss:** Weist die Freigabe die vollständige Zielmenge aus, lässt sich „alle Wirkungen“ als genau diese Menge lesen; dann schlösse die Übernahme nie ab. **Umfang:** Genannt sind allein Mitglieder; ein ausgewiesener Eintrag oder Feldwert, der seither fehlt, ließe sich im Umkehrschluss als Abweichung lesen | SPEC-675 Nr. 5 c) (3) und d) (5), SPEC-677 Nr. 7 d), SPEC-679 Nr. 1 | SPEC-675 Nr. 5 d) (4) | ja, `PRV-CT-177` | Ende nicht festgelegt |
+
+**Wortlaut zu N-3,** statt der beiden ergänzten Sätze ab „Hinzuzufügen ist auch …“:
+
+> Hinzuzufügen ist auch ein ausgewiesenes Mitglied, ein ausgewiesener Eintrag oder Feldwert, der bei der Freigabe schon
+> vorhanden war und seither fehlt oder ersetzt ist; bis `ADOPTED` ist das keine Abweichung nach SPEC-677 Nr. 7 c). Ein
+> nicht ausgewiesener, seither hinzugekommener Inhalt ist eine Abweichung und hindert `ADOPTED` nicht. Die Übernahme
+> entfernt ihn nicht (c) (3)): Solange ihre Absicht offen ist, wirkt jede Antwort des `DriftHandler` wie `REPORT_ONLY`.
+> Nach `ADOPTED` legt die nächste Bestandsaufnahme ihn erneut vor, und dann gilt SPEC-677 Nr. 7 d).
+
+Auch das ist keine neue Entscheidung: c) (3) lässt ohne neue Freigabe keine weitere Wirkung zu, `RESTORE` autorisiert
+keine Übernahme und keine unzulässige Änderung, und jede Bestandsaufnahme fragt erneut (SPEC-679 Nr. 1). Eine
+Schutzmaßnahme gegen den Inhalt bleibt unberührt; sie beendet die Übernahme mit einer neuen Sollversion.
+
+`PRV-CT-177`, statt des Satzes zu y:
+
+> In eigenen Läufen fügt der Test y hinzu, das die Freigabe nicht ausweist, Antwort `REPORT_ONLY`, `RESTRICT` und
+> `RESTORE`: Kein Aufruf und kein Auftrag entfernt y, `ADOPTED` folgt. Danach Bestandsaufnahme mit `RESTRICT`: ein
+> Entzug von y. Ein ausgewiesener vorhandener Feldwert wird geändert: Die Übernahme setzt ihn wieder, ohne Vorlage.
+
+Mutationen, rot in `PRV-CT-177`: „y hindert `ADOPTED`“, „`RESTRICT` legt während der Übernahme einen Auftrag an“, „Ein
+geänderter ausgewiesener Feldwert gilt als Abweichung“.
+
+**Verdikt dazu:** Der Satz zum Wiederhinzufügen stimmt. N-3 gehört in dieselbe Stelle, bevor die Antwort an Open PAM die
+Abweichungen zusagt; die Frage selbst ist mit Ja zu beantworten.
