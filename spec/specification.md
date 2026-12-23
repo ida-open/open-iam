@@ -4271,7 +4271,7 @@ ProcessInstance {
   awaited[] { eventId, type, change?, occurredAt, causes, consumedBy? }, stepAttempts, stepDeferrals, nextRunAt,
   waitUntil?, leaseVersion, leaseUntil?, executionPending?: WAKE | CANCEL, traceContext?, version,
   triggerObjectVersion?, triggerCauses?, pathChanges?, branchReturns[] { branchId, fromTarget, throughObjectVersion },
-  originalState[]? { commandId, attributeId, version, value?: OriginalValue, causes },
+  originalState[]? { commandId, attributeId, version, value?: OriginalValue, causes, adoptedCauses?: CauseSet },
   followUpOf? { instanceId, stepId }
 }
 OriginalValue = { version } | { inputs[] OriginalInput } | { open: true }
@@ -4297,10 +4297,14 @@ Commit-Reihenfolge, was der Schritt auf der Ereignisgrundlage ergab (SPEC-401 Nr
 auslösenden Objekts nach dem Schritt, auch wenn ein anderer sie schrieb, und gilt als Positionsversion des Werts auf O
 (SPEC-457 Nr. 5 a)). `value` nennt die Objektversion, die an derselben Position denselben Wert trägt, oder die
 Eingaben des Feldausdrucks, bei einer offenen Eingabe `open` (SPEC-401 Nr. 4 a) (5)); es fehlt, wenn O an der Position
-nichts schrieb. Die Liste entsteht im Commit des Schritts allein im Kern, nennt keinen Wert und entfällt mit der
-Instanz. Kein Driving Port, kein Audit-Ereignis, Log, Trace und keine Metrik gibt sie aus. Trägt `causes` eines
-Eintrags `unknown`, gilt für O dasselbe wie bei einem Regelresultat. Eine Folgeinstanz beginnt mit leerer Liste. Fehlt
-die Liste, gilt SPEC-401 Nr. 4 a) (6); niemand ergänzt sie.
+nichts schrieb. `adoptedCauses` steht allein, wenn die Schreibung mit N ohne Wirkung blieb (`NO_EFFECT`) und N für den
+Feldwert oder den Weg zum Befehl fremde Änderungen las: die Vereinigung der Urheber, die N daraus nach SPEC-401 Nr. 4
+b) führte, auch aus früheren Einträgen. Bei einer Wirkung trägt sie der Feldbeleg der Version (SPEC-441 Nr. 4 f)). Es
+zählt allein nach SPEC-401 Nr. 4 a) (5) für c), nicht für O und nicht in der Prüfung auf eigene Vorteile. Die Liste
+entsteht im Commit des Schritts allein im Kern, nennt keinen Wert und entfällt mit der Instanz. Kein Driving Port,
+kein Audit-Ereignis, Log, Trace und keine Metrik gibt sie aus. Trägt `causes` eines Eintrags `unknown`, gilt für O
+dasselbe wie bei einem Regelresultat. Eine Folgeinstanz beginnt mit leerer Liste. Fehlt die Liste, gilt SPEC-401 Nr. 4
+a) (6); niemand ergänzt sie.
 `results[].causes` ist die Urhebermenge des Regelresultats, die Vereinigung der Mengen der Stände,
 die seine Auswertung las (SPEC-402 Nr. 7 e)). Jedes neu festgehaltene Regelresultat führt ein gültiges `CauseSet`:
 Die Auswertung liest auch das fachlich erforderliche Bestehen ihres auslösenden Objekts (`$id`, SPEC-462 Nr. 2 c)).
@@ -5273,7 +5277,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        jeder Stufe. Auch hinzugekommen nach c) sind über ein Attribut nach (4) allein Identitäten aus den Urhebern
        solcher Änderungen und Aktivierungen. Für c) gehören zu den fremden Änderungen an einer gelesenen Position oder
        einem Eingang auch solche, die nach b) über eine eigene Schreibung dorthin gelangten, samt denen, die deren Weg
-       bestimmten; das gilt auch, wenn die eigene Schreibung ohne Wirkung blieb (`NO_EFFECT`).
+       bestimmten; das gilt auch, wenn die eigene Schreibung ohne Wirkung blieb (`NO_EFFECT`); ihre Urheber stehen
+       dann in `adoptedCauses` des Eintrags (SPEC-124).
        - **Festgestellt** ist sie, wenn O an einer eingehenden Position des auslösenden Objekts einen anderen
          typisierten Wert trägt als die gesperrte Version oder dort eine Fremdversion nach der Ereignisversion eine
          solche Position nennt; wenn sich die Quellmengen des Attributs (SPEC-997) in Ereignisversion und gesperrter
@@ -5415,24 +5420,27 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Wirkungs-Audit der alleinigen Ausführung von O. Mit `ASSIGN_ROLE` trägt die Identität aus N die Rolle schon,
      und N wäre ohne die Eigengunstprüfung `NO_EFFECT`. Mit einem Objektbefehl ändert N einen Wert, denn ohne
      geänderten Wert stellt die Prüfung keinen Vorteil fest (SPEC-386 Nr. 4).
-     Sechs weitere Fälle betreffen a), je mit U als Person des auslösenden Objekts. Erstens gelangt allein O über eine
-     Regel zum Schreibschritt, die eine Angabe von U liest, und N schreibt denselben Wert: U zählt, wenn O ihn später
-     liest, unmittelbar oder über ein berechnetes Attribut, und erhält daraus keine Rolle. Zweitens schreiben O und N
-     auf verschiedenen Wegen denselben Wert, oder ein anderer hat ihn vorher gesetzt und N ändert nichts: O trägt den
-     neuen Wert und vergibt nichts aus dem alten. Drittens schreibt ein auf N gewählter Schritt `max` aus einem
-     Pfadwert und einer fremd geänderten Position, Pfad 1, auf O 3, auf N 5; danach steigt der Pfadwert auf 5, und U
-     ändert eine eigene Angabe, nach der N nichts mehr entzieht: O ergibt weiter 3, und das `END_ASSIGNMENT`, das bei
-     sofortiger Verarbeitung eintritt, tritt ein. Es tritt auch ein, wenn das über den Pfad gelesene Objekt inzwischen
-     gelöscht ist, dann im Zweifel. Viertens hängt der Entzug an einem Attribut, das aus der geschriebenen Position
-     und über eine Relation aus einem Objekt Y berechnet wird, und U ändert Y nach dem Auslöser so, dass N nichts mehr
-     entzieht: Er tritt ein, bei unveränderter Position aus dem Wert der Ereignisversion, sonst im Zweifel. Fünftens
-     ergibt erst ein nach dem Auslöser aktivierter Stand, für den U als auslösend zählt, aus der geschriebenen
-     Position den Wert, der U eine Rolle gibt: Der Schritt wartet auf die Neuberechnung, und U erhält sie nicht.
-     Sechstens schreibt der Prozess einen Eingang eines berechneten Attributs, das sich dadurch nicht ändert, und
-     liest es danach; U hat eine gelesene Angabe allein vor dem Ereignis gesetzt, trägt aus einem früheren Lauf eine
-     Rolle, die der andere Wert des Attributs beendet hätte, und nach dem Ereignis ändert niemand etwas: O und N sind
-     gleich. Die erneute Zuweisung an U wird nach d) abgewiesen, und die bestehende Rolle bleibt. Ändert dagegen ein
-     Dritter nach dem Ereignis einen Eingang, gilt (5).
+     Sieben weitere Fälle betreffen a), je mit U als Person des auslösenden Objekts. Erstens gelangt allein O über
+     eine Regel zum Schreibschritt, die eine Angabe von U liest, und N schreibt denselben Wert: U zählt, wenn O ihn
+     später liest, unmittelbar oder über ein berechnetes Attribut, und erhält daraus keine Rolle. Zweitens schreiben O
+     und N auf verschiedenen Wegen denselben Wert, oder ein anderer hat ihn vorher gesetzt und N ändert nichts: O
+     trägt den neuen Wert und vergibt nichts aus dem alten. Drittens schreibt ein auf N gewählter Schritt `max` aus
+     einem Pfadwert und einer fremd geänderten Position, Pfad 1, auf O 3, auf N 5; danach steigt der Pfadwert auf 5,
+     und U ändert eine eigene Angabe, nach der N nichts mehr entzieht: O ergibt weiter 3, und das `END_ASSIGNMENT`,
+     das bei sofortiger Verarbeitung eintritt, tritt ein. Es tritt auch ein, wenn das über den Pfad gelesene Objekt
+     inzwischen gelöscht ist, dann im Zweifel. Viertens hängt der Entzug an einem Attribut, das aus der geschriebenen
+     Position und über eine Relation aus einem Objekt Y berechnet wird, und U ändert Y nach dem Auslöser so, dass N
+     nichts mehr entzieht: Er tritt ein, bei unveränderter Position aus dem Wert der Ereignisversion, sonst im
+     Zweifel. Fünftens ergibt erst ein nach dem Auslöser aktivierter Stand, für den U als auslösend zählt, aus der
+     geschriebenen Position den Wert, der U eine Rolle gibt: Der Schritt wartet auf die Neuberechnung, und U erhält
+     sie nicht. Sechstens schreibt der Prozess einen Eingang eines berechneten Attributs, das sich dadurch nicht
+     ändert, und liest es danach; U hat eine gelesene Angabe allein vor dem Ereignis gesetzt, trägt aus einem früheren
+     Lauf eine Rolle, die der andere Wert des Attributs beendet hätte, und nach dem Ereignis ändert niemand etwas: O
+     und N sind gleich. Die erneute Zuweisung an U wird nach d) abgewiesen, und die bestehende Rolle bleibt. Ändert
+     dagegen ein Dritter nach dem Ereignis einen Eingang, gilt (5). Siebtens kopiert der Prozess `s` nach `c`, `k`
+     wird aus `c` berechnet, und bei „ja“ endet eine Rolle von U. U setzt `s` nach dem Ereignis auf „nein“, ein
+     Dritter setzt `c` danach auf denselben Wert, und die Schreibung bleibt ohne Wirkung: Der Eintrag nennt U in
+     `adoptedCauses`, U zählt als hinzugekommen, und die Rolle endet; ohne dieses Feld bliebe sie.
 
    - i) **Geprüfte Herkunft der frischen Standwahl:** Die frische Standwahl verwendet den Kandidatenvertrag nach
      SPEC-457 Nr. 5. Für das von der ausgelieferten Engine tatsächlich unterstützte direkte Ausdrucksprofil
