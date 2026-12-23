@@ -183,7 +183,7 @@ Nicht eingetragen; gilt erst mit der Annahme.
 > Schritt ebenso acht Durchläufe.
 > Elftens wird die Aufgabe nach einer einzelnen Änderung vor dem Ende der Frist fertig: Das berechnete Ergebnis wirkt.
 > Steht die Aufgabe aus und ändert nach dem Auslöser niemand etwas, wartet der Schritt auch nach dem neunten Durchlauf;
-> ebenso, wenn ihr letzter Durchlauf mit `POLICY_UNAVAILABLE` endete und danach jemand geändert hatte. Die eigene
+> ebenso, wenn jemand etwas geändert hat und ihr letzter Durchlauf danach mit `POLICY_UNAVAILABLE` endete. Die eigene
 > Schreibung zählt nie als fremd, auch an einer Relation.
 > Zwölftens beendet der Entzug im Zweifel ein Verbot zu Gunsten von V, der geändert hat: Die Prüfung weist ihn ab,
 > `FAILED`, keine Wirkung. Fehlt `ownRevisions`, gilt ein Beitrag nicht allein wegen seiner `revision` als fremd.
