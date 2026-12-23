@@ -57,7 +57,7 @@ am gesperrten Stand aus und zählt den Fehler als Versuch.
 
 | Teil | Träger |
 |---|---|
-| neuntens: nichts geschrieben, Entzug aus der Ereignisversion, mit und ohne `EVALUATE_RULE`; dazu allein eine Zuweisung | dieser Slice, V1, V2, V4 |
+| neuntens: nichts geschrieben, Entzug aus der Ereignisversion, mit und ohne `EVALUATE_RULE`, auch hinter einem Warteschritt; Grund im Audit; dazu allein eine Zuweisung | dieser Slice, V1 bis V4, V10 |
 | neuntens: Eingang geschrieben, Entzug im Zweifel, mit und ohne `EVALUATE_RULE`; dazu allein eine Zuweisung | [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) C13, C14 |
 | neuntens: verbundenes Objekt innerhalb einer Stunde, gleicher Stand wie die eigene Notiz; Änderung vor dem Auslöser | [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B1, B2 |
 | zehntens, alle vier Abläufe und `stepDeferrals` | [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) T1, T2 |
@@ -145,8 +145,8 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 |---|---|---|---|---|
 | V1 | Die Regel ergab schon „nein“, `END_ASSIGNMENT` ist fällig; U ändert eine andere Angabe, die `k` liest, die Berechnung weist sie ab, keine Aufgabe steht aus; ebenso `DELETE_RELATION` | Rolle bzw. Relation endet genau einmal, `stepAttempts` gleich, Urheber sind die von O | Unit, E2E | der Fehler von N beendet den Versuch; die Regel gilt nur nach einem Warten |
 | V2 | wie V1, `k` ist schon unbestimmt, wenn der `EVALUATE_RULE` fällig ist | Resultat „nein“ mit `decisionId`, `processBasis` O und Urhebern; danach endet die Rolle | Unit, E2E | der Regelschritt ist ausgenommen; das Resultat nennt N oder keinen Beleg |
-| V3 | N führte wegen einer fremden Änderung zu einem anderen Zweig, dann wird `k` unbestimmt; O führt über `BRANCH`, eine weitere Regel und einen Warteschritt zum Entzug | Wegwechsel nach e) mit dem Resultat von O; `k` bleibt über das Warten unbestimmt, der Entzug wirkt danach genau einmal | Unit | nur der fällige Schritt wird geprüft; der Warteschritt beendet die Suche nach dem nächsten Befehl |
-| V4 | O führt als nächstem Befehl zu `ASSIGN_ROLE`, zu `UPDATE_OBJECT` oder zu `END`, je am Regelschritt und am Befehl | gescheiterter Versuch wie bisher, nach dem letzten `FAILED`; keine Rolle, keine Änderung | Unit, E2E für `ASSIGN_ROLE` | O wirkt mit jedem Befehl; das Resultat von O wird trotzdem gehalten |
+| V3 | N führte wegen der Änderung eines nicht betroffenen Dritten zu einem anderen Zweig, dann wird `k` unbestimmt; O führt über `BRANCH`, eine weitere Regel, die ebenfalls `k` liest, und einen Warteschritt zum Entzug | Wegwechsel nach e) mit dem Resultat von O; `k` bleibt über das Warten unbestimmt, der Entzug wirkt danach genau einmal; das Audit des Wegwechsels nennt `UNDETERMINED_ATTRIBUTE` und `branchStepId` | Unit | nur der fällige Schritt wird geprüft; der Warteschritt beendet die Suche nach dem nächsten Befehl; am `EVALUATE_RULE` beendet er sie; `BRANCH_CHANGE` verdrängt den Grund |
+| V4 | O führt als nächstem Befehl zu `ASSIGN_ROLE`, zu `UPDATE_OBJECT` oder zu `END`, oder zum Entzug erst hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`; je am Regelschritt und am Befehl | gescheiterter Versuch wie bisher, nach dem letzten `FAILED`; keine Rolle, keine Änderung | Unit, E2E für `ASSIGN_ROLE` | O wirkt mit jedem Befehl; die Suche läuft über eine Activity oder `EMIT_EVENT` hinweg; das Resultat von O wird trotzdem gehalten |
 | V5 | `k` war schon beim Ereignis unbestimmt; `k` liegt am verbundenen Objekt und wird über eine Relation gelesen | auch O liest es unbestimmt: gescheiterter Versuch | Unit | unbestimmt gilt auf O als „nein“ |
 | V6 | Instanz ohne `originalState`; Instanz mit einem Eintrag darin; `EVALUATE_RULE` einer Instanz unter `ObjectChanged.v1` | je gescheiterter Versuch wie bisher | Unit | je Stand: er gilt als leere Liste |
 | V7 | ein Feld des Entzugs liest das unbestimmte Attribut unmittelbar, ohne `EVALUATE_RULE` davor; ein Feld `properties.*` eines `UPDATE_OBJECT` liest es | der Wert der Ereignisversion gilt, der Entzug wirkt; gescheiterter Versuch | Unit | allein Regeln zählen; N wirkt mit dem unbestimmten Wert |
@@ -165,7 +165,7 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | (7): O trägt es aus der Ereignisversion und führt zum Entzug; Urheber von O; kein gescheiterter Versuch | V1, V3, V9 |
 | (7): sonst scheitert der Versuch; `SPEC-340` Nr. 3 d) und Nr. 7 a) | V4, V5, V8 |
 | (7): hinzugekommen sind auch Identitäten fremder Änderungen; f) | V10 |
-| (7): der nächste Befehl zählt auch hinter Warteschritten | V3 |
+| (7): der nächste Befehl zählt auch hinter Warteschritten, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` | V3; V4 |
 | `SPEC-123`: `UNDETERMINED_ATTRIBUTE`, Vorrang von `ADDED_IDENTITY` | V10 |
 | (7): Regelschritt mit `decisionId` und Beleg der Auswertung auf O; `SPEC-462` Nr. 3; `SPEC-124` | V2, V3 |
 | (7): Regelschritt im Zweifel | Ausnahme: [slice-648](slice-648-entzug-im-zweifel.md) Z11 |
