@@ -611,14 +611,14 @@ SPEC-465; der Inhalt steht im Ereignis selbst, einen Verweis auf eine gesondert 
 
 ```text
 RecalculationJob {
-  tenantId, jobId, objectId, typeId, ruleVersion, causeId, causeVersion, causes, status, attempts, nextRunAt,
-  leaseVersion, leaseUntil
+  tenantId, jobId, objectId, typeId, ruleVersion, causeId, causeVersion, causes, resumedBy?, status, attempts,
+  nextRunAt, leaseVersion, leaseUntil
 }
 ```
 
-`typeId` ist der Typ des Objekts. `causeId` und `causeVersion` bezeichnen die Ursache
-([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1). `tenantId` ist der Mandant der Ursache; ein Worker verarbeitet den
-Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
+`resumedBy` nennt die Wiederaufnehmenden nach f), ohne Wiederaufnahme fehlt es. `typeId` ist der Typ des Objekts.
+`causeId` und `causeVersion` bezeichnen die Ursache ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1). `tenantId` ist der
+Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
 
 - a) `status` ist eine geschlossene Menge (SPEC-121 Nr. 1): `PENDING`, `IN_PROGRESS`, `COMPLETED`, `QUARANTINED`,
   `DISCARDED`.
@@ -661,11 +661,12 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
   ihrer eigenen Urhebermenge nach SPEC-402 Nr. 7 c) (2). Auch bei gleicher gespeicherter Form und ohne neue Version
   vereinigt dieselbe Transaktion die so verlangten Positionen über `StandCauseStore.unite`. Ein nach dem Vorrang
   ausgelassenes Ergebnis schreibt keinen Stand, ebenso ein zurückgehaltenes, das dem Vermerk keinen Beitrag
-  hinzufügt. Bei `COMPLETED` und bei der Wiederholung nach `POLICY_LIMIT_EXCEEDED` mit der geschuldeten Wirkung
-  nach SPEC-386 Nr. 9 a) (3) bindet der jeweilige Compare-and-Set auf die `leaseVersion` den geschuldeten
-  Auftragszustand, die Attribut-, Urheber-, Vermerk- und Auditwirkungen in einem Commit; scheitert er, entfällt alles.
-  Bei `POLICY_UNAVAILABLE` gilt der Wiederholungsweg ohne Wirkung nach SPEC-386 Nr. 9 a) (3). Das Verwerfen folgt l),
-  das Beenden eines Vermerks durch Bestätigen SPEC-403 Nr. 4.
+  hinzufügt. Ein unbestimmtes Ergebnis setzt `UndeterminedValue` mit Vermerk nach SPEC-386 Nr. 9 a) (2). Bei `COMPLETED`
+  und bei der Wiederholung nach `POLICY_LIMIT_EXCEEDED` mit der geschuldeten Wirkung nach SPEC-386 Nr. 9 a) (3) bindet
+  der jeweilige Compare-and-Set auf die `leaseVersion` den geschuldeten Auftragszustand, die Attribut-, Urheber-,
+  Vermerk- und Auditwirkungen in einem Commit; scheitert er, entfällt alles. Bei `POLICY_UNAVAILABLE` gilt der
+  Wiederholungsweg ohne Wirkung nach SPEC-386 Nr. 9 a) (3). Das Verwerfen folgt l), das Beenden eines Vermerks durch
+  Bestätigen SPEC-403 Nr. 4.
   - **Gelesen und unverändert (Lesart der Spezifikation, vom Operator am 2026-12-17 bestätigt):** Einen fälligen
     Auftrag, den die Übernahme liest, aber weder übernimmt noch ändert, zählt sie nicht zur Gruppe; sie liest hinter
     ihm weiter, bis die Gruppe voll ist oder kein weiterer fälliger Auftrag folgt. Unverändert bleibt etwa ein
@@ -6756,7 +6757,8 @@ jeder.
      noch nicht verarbeiteten Änderungen oder nach einer Aktivierung kann erst die Berechnung zu Gunsten wirken (Nr. 4
      f)). Wirkt ihr Zurückschreiben zu Gunsten (Nr. 4, SPEC-404) oder überschreitet die Prüfung ihre Grenze, erhält das
      Attribut den Wert `UndeterminedValue` (SPEC-340 Nr. 7), sodass weder aus dem neuen noch aus dem alten Wert eine
-     Erlaubnis folgt und jedes Verbot darauf zutrifft. Das Framework führt:
+     Erlaubnis folgt und jedes Verbot darauf zutrifft. Einen Vermerk erhält es auch, wenn das Ergebnis selbst
+     unbestimmt ist, gleich aus welchem Grund (SPEC-340 Nr. 7), denn dann ist noch nichts geprüft. Das Framework führt:
 
      ```text
      RecalculationBlock {
@@ -6770,11 +6772,16 @@ jeder.
      Attribut in sie einging, trägt der Vermerk zusätzlich `baselineErased`, und als Wert vorher gilt
      `UndeterminedValue` (SPEC-998 Nr. 4 d) und Nr. 5 a)); ohne `baselineErased` heißt eine fehlende `baseline` „vorher
      kein Wert“. `blockId` vergibt das Anlegen.
-     **Grundsatz:** Jede Änderung, die seit `baseline` in das Attribut eingeht, steht mit ihren Urhebern als Beitrag am
-     Vermerk, bis eine jüngere Änderung derselben Stelle sie ablöst. Die Prüfung, die den Vermerk beendet, das
-     Bestätigen (SPEC-403) und die Folgen (Nr. 8 d)) verwenden genau diese Beiträge. Das gilt gleich, ob die Berechnung
-     schrieb, abgewiesen wurde, über der Grenze lag oder zurückgehalten wurde und ob ihr Auftrag verworfen ist. So hängt
-     das Ergebnis nicht davon ab, wann verarbeitet wird ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)).
+     **Grundsatz:** Jede Änderung, mit der eine Berechnung des Attributs seit `baseline` rechnet, und jede spätere
+     Änderung einer so geführten Stelle steht mit ihren Urhebern als Beitrag am Vermerk, bis eine jüngere Änderung
+     derselben Stelle sie ablöst. Die Prüfung, die den Vermerk beendet, das Bestätigen (SPEC-403) und die Folgen (Nr. 8
+     d)) verwenden genau diese Beiträge. Das gilt gleich, ob die Berechnung schrieb, abgewiesen wurde, über der Grenze
+     lag, zurückgehalten wurde oder kein bestimmtes Ergebnis hatte und ob ihr Auftrag verworfen ist.
+     **Grenze:** Kein Beitrag ist eine Änderung, mit der keine Berechnung des Attributs rechnet: Sie ließ einen
+     Zwischenwert gleich, oder ihr Weg entfiel vor der Berechnung. Sie hat am Wert keinen Anteil, bis eine andere
+     Änderung ihn herstellt. Deren Urheber zählen; wer allein die frühere Änderung bewirkt hat, gewinnt dann durch die
+     Handlung eines anderen und nicht durch seine eigene ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)).
+     Lief vorher eine Berechnung mit ihr oder ist ihr Eintrag noch offen, zählt er mit.
      Das Setzen von `UndeterminedValue`, ein Beitrag, den eine Berechnung dem Vermerk neu hinzufügt, und das Ende des
      Vermerks schreiben das Attribut nach SPEC-402 Nr. 7 c) (2) und SPEC-441 Nr. 4 g) (2), auch bei gleicher Form ohne
      neue Version; aus seiner Urhebermenge entfernt weder ein abgelöster Beitrag noch das Ende des Vermerks etwas, auch
@@ -6794,8 +6801,10 @@ jeder.
        Urheber eines Auftrags, die in keinem offenen Eintrag stehen, der ihn nennt, kommen zu jedem dieser Beiträge; bei
        der Aufgabe eines Vermerks (unten), die kein Eintrag nennt, sind das allein die Wiederaufnehmenden (`resumedBy`,
        SPEC-004 f)), und sie kommen zu jedem Beitrag des Vermerks. Hat ein Attribut, das sich ändert oder einen Vermerk
-       erhält, sonst keinen Beitrag, stehen die Urheber des Auftrags an der Stelle seiner Regel. Nach dem Bestätigen
-       eines Werts trägt sein Eintrag die Beiträge des Vermerks, jeden zusätzlich mit den Bestätigenden.
+       erhält, sonst keinen Beitrag, stehen die Urheber des Auftrags an der Stelle seiner Regel, mit der `revision`, die
+       deren Beitrag trägt: Mit den Urhebern einer Aktivierung werden sie vereinigt, und erst eine geänderte Regel löst
+       sie ab. Nach dem Bestätigen eines Werts trägt sein Eintrag die Beiträge des Vermerks, jeden zusätzlich mit den
+       Bestätigenden.
        **Führen:** Die Berechnung, die einen Vermerk anlegt oder vorfindet und nicht beendet, trägt ihre Beiträge zu dem
        Attribut ein, auch wenn sie das Ergebnis allein zurückhält oder nach dem Vorrang (SPEC-004 j)) auslässt. Außerdem
        trägt jede Transaktion, die eine geführte Stelle ändert, ihren Beitrag in jeden Vermerk des Mandanten ein, der
@@ -6809,7 +6818,8 @@ jeder.
        **Ablösen:** Unter den Beiträgen einer Berechnung und eines Vermerks gilt: Bei gleicher Stelle und `revision`
        werden die Urheber vereinigt, und `rejected` bleibt. Ein Beitrag mit höherer `revision` löst die mit niedrigerer
        ab, gleich wer ihn bewirkt hat und in welcher Folge sie eintreffen; er beginnt mit `rejected` falsch. Abgelöst
-       ist auch jeder Beitrag an einem Objekt, das nicht mehr besteht. Abgelöste Beiträge entfernt allein eine
+       ist auch jeder Beitrag, dessen `objectId` ein Objekt nennt, das nicht mehr besteht; das gelöschte Ziel einer
+       Relation (`targetId`) löst ihn nicht ab. Abgelöste Beiträge entfernt allein eine
        Berechnung des Attributs, und erst, wenn jedes andere berechnete Attribut aktuell ist, das es über seine Eingaben
        liest, auch mittelbar, und das nicht derselbe Auftrag rechnet: Bis dahin kann der frühere Wert noch in einem
        solchen Zwischenwert stehen. Aktuell ist es, wenn kein Auftrag in `PENDING`, `IN_PROGRESS` oder `QUARANTINED` es
@@ -6820,8 +6830,15 @@ jeder.
        abgelösten Beitrag lässt, erhöht die `version` des Vermerks und legt im selben Commit eine Aufgabe für sein
        Attribut an, mit `causeId` = `blockId`, `causeVersion` = neuer `version` und den Urhebern der Beiträge als
        `causes` ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1).
-     - (2) **Ende.** Der Vermerk endet mit einer Berechnung, die `baseline` ergibt, oder wenn kein Beitrag `rejected`
-       ist und die Berechnung gegen `baseline` mit den Urhebern nach Nr. 8 b) besteht. Ist ein Beitrag `rejected`, hält
+     - (2) **Ende.** Ein Vermerk endet allein mit einem bestimmten Ergebnis, einem Wert oder „nicht gesetzt“: mit einer
+       Berechnung, die `baseline` ergibt, oder wenn kein Beitrag `rejected` ist und die Berechnung gegen `baseline` mit
+       den Urhebern nach Nr. 8 b) besteht. Ist das Ergebnis unbestimmt, gibt es nichts zu prüfen: Besteht kein Vermerk,
+       legt die Berechnung ihn mit dem letzten bestimmten Wert als `baseline` an; ihre Beiträge kommen nach (1) hinzu,
+       ohne `rejected` zu setzen, und das Attribut trägt `UndeterminedValue`. Jeder nicht abgelöste Beitrag bleibt.
+       Dauerhaft hält das keinen Vermerk: Wird eine unbestimmte Eingabe bestimmt, ist das eine Änderung ihres Werts;
+       ändern sich ruhende Beziehungen, entstehen Aufgaben nach SPEC-340 Nr. 5 c); eine Regel ohne die Eingabe rechnet
+       der Auftrag ihrer Aktivierung. Jede davon rechnet das Attribut neu, und ohne `rejected` endet der Vermerk mit
+       der ersten Berechnung, die ein bestimmtes Ergebnis hat und besteht. Ist ein Beitrag `rejected`, hält
        die Berechnung ihr Ergebnis zurück und schreibt den Wert nicht, auch nicht nach einer unbeteiligten Änderung
        anderer Stellen. Für die Prüfung der übrigen Werte derselben Berechnung gilt das Attribut dann als
        `UndeterminedValue`. Wirkt die Berechnung zu Gunsten, sind danach alle Beiträge des Vermerks `rejected`: Jede
@@ -6832,7 +6849,8 @@ jeder.
        wird. Eine Berechnung, die keinen Beitrag neu einträgt, um Urheber ergänzt, ablöst oder auf `rejected` setzt,
        schreibt weder den Vermerk noch die Urhebermenge.
      - (3) Der Auftrag ist bei `OWN_ADVANTAGE_REJECTED` und bei einem zurückgehaltenen Ergebnis `COMPLETED`, jeweils mit
-       Audit (`REJECTED`); bei `POLICY_LIMIT_EXCEEDED` wird er nach SPEC-382 Nr. 7 wiederholt; SPEC-998 Nr. 4 d) bleibt
+       Audit (`REJECTED`), bei einem unbestimmten Ergebnis ohne zurückhaltenden Beitrag `COMPLETED` ohne dieses Audit;
+       bei `POLICY_LIMIT_EXCEEDED` wird er nach SPEC-382 Nr. 7 wiederholt; SPEC-998 Nr. 4 d) bleibt
        unberührt; bei `POLICY_UNAVAILABLE` schreibt er nichts und wird wiederholt. Allein die Aufgabe des Vermerks nach
        (1) wartet auf die Zwischenwerte: Steht nach ihrer Berechnung noch ein abgelöster Beitrag am Vermerk und ist
        dessen `version` ihre `causeVersion`, geht sie nach `PENDING`, ohne dass `attempts` steigt, mit dem Backoff wie
@@ -6841,12 +6859,22 @@ jeder.
        den Beiträgen des verworfenen Auftrags nach (1), keiner davon `rejected`; er endet deshalb nach (2) mit der
        nächsten Berechnung, die besteht. Besteht schon ein Vermerk, bleiben seine `baseline` und seine Beiträge, und die
        des verworfenen Auftrags kommen nach (1) hinzu. Beide enden auch mit dem Bestätigen (SPEC-403).
+     - (5) **Bestand ohne Beiträge**, auch aus einer Sicherung: Ein Vermerk ohne `contributions` gilt als Vermerk mit
+       einem Beitrag an der Stelle der Regel seines Attributs, mit seinen gespeicherten `causes`, der `revision`
+       dieser Regel und `rejected`; fehlen auch die `causes`, tritt `unknown` an ihre Stelle. Er endet mit `baseline`,
+       einer geänderten Regel oder dem Bestätigen. Ein offener Eintrag ohne `revision` gilt mit 0; nennt er ein
+       berechnetes Attribut ohne
+       `contributions`, stehen seine `causes` an der Stelle der Regel dieses Attributs. Die Werte setzt das Upgrade
+       oder das Einspielen, bevor eine Berechnung läuft. Ein unbestimmtes Attribut ohne Vermerk hat
+       `UndeterminedValue` als Wert vorher, wie bei `baselineErased`.
    - b) **Prozessschritt:** Wirkt ein Befehl zu Gunsten, hat er keine Wirkung, die Instanz geht ohne Wiederholung nach
      `FAILED`, und spätere Schritte laufen nicht; bei `POLICY_LIMIT_EXCEEDED` und `POLICY_UNAVAILABLE` wird der Schritt
      nach SPEC-382 Nr. 7 wiederholt. Eine Einschränkung, die ein späterer Schritt gesetzt hätte, unterbleibt.
    - c) Eine Rücksetzung von Hand gibt es nicht. Der Rückweg führt über das Neuschreiben der Stellen nach a) (2), auch
      ohne eingebundene Identitätsverwaltung und bei einer berechneten Eingabe über deren nicht berechnete Eingaben, und
-     über das Bestätigen (SPEC-403). Das Bestehen eines Objekts löst allein sein Löschen ab. Bis dahin fehlen auch
+     über das Bestätigen (SPEC-403). Nicht neu zu schreiben sind das Bestehen eines Objekts und eine Relation zu einem
+     gelöschten Ziel; beide löst allein das Löschen des Objekts ab, das `objectId` nennt. Eine Regel löst allein ein
+     Stand ab, der sie ändert. Bis dahin fehlen auch
      Unbeteiligten die Rechte, die an dem Attribut hängen, und aus ihm entsteht weder ein Konto noch eine Zuordnung.
 
 ### SPEC-387 — Berechtigungsabfragen
@@ -7675,8 +7703,9 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
 ### SPEC-403 — Bestätigen unbestimmter berechneter Werte
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) l) und
 [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j). Gegenstand sind allein Werte mit
-`RecalculationBlock` (SPEC-386 Nr. 9 a)); unbestimmte Werte aus ruhenden Beziehungen (SPEC-340 Nr. 7) bestätigt niemand
-so.
+`RecalculationBlock` (SPEC-386 Nr. 9 a)), deren Vorschau einen bestimmten Wert ergibt. Solange die Regel selbst nichts
+Bestimmtes ergibt, etwa aus ruhenden Beziehungen oder einer unbestimmten Eingabe (SPEC-340 Nr. 7), bestätigt niemand
+so; `list` nennt den Wert auch dann.
 
 1. **Port:** Der Driving Port `UndeterminedValuePort` (`blf-api`, Umsetzung `blf-engine`):
 
@@ -7714,7 +7743,8 @@ so.
    Die Textform hat 64 kleingeschriebene Hexadezimalzeichen. `confirm` übernimmt sie unverändert aus der Vorschau.
    Der Wert steht allein in der Antwort, nie in Log, Trace, Audit oder Ereignis;
    Eingaben zeigt die Vorschau nicht. Ein berechnetes Attribut ist nie pseudonymisiert (SPEC-253). Gibt es zu Objekt
-   und Attribut keinen Vermerk, ist die Vorschau `UNDETERMINED_CONFIRMATION_INVALID`, nach der Prüfung von Berechtigung
+   und Attribut keinen Vermerk oder ist das Ergebnis der Regel unbestimmt, ist die Vorschau
+   `UNDETERMINED_CONFIRMATION_INVALID`, ebenso `confirm`, nach der Prüfung von Berechtigung
    und Lesbarkeit (Nr. 2).
 4. **Bestätigung:** eine entscheidende Handlung, in dieser Reihenfolge: Berechtigung und Lesbarkeit, Vermerk
    (`UNDETERMINED_CONFIRMATION_INVALID`), Bedingung nach SPEC-348 Nr. 2 (`IDENTITY_CONTEXT_MISSING` bzw.
@@ -8051,7 +8081,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
    | Zu Gunsten eines Urhebers, auch bei `unknown` irgendeiner Identität (SPEC-386 Nr. 9 a)) | ja | unbestimmt, Vermerk | getilgt | getilgt, gehalten nach Nr. 3 dort |
    | `POLICY_LIMIT_EXCEEDED` | ja | unbestimmt, Vermerk; der Auftrag folgt weiter SPEC-386 Nr. 9 a) (3) | getilgt | getilgt, gehalten nach Nr. 3 dort |
    | Ein bestehender Vermerk hält den Wert zurück (SPEC-386 Nr. 9 a) (2)) | ja | bleibt unbestimmt | getilgt | getilgt, gehalten nach Nr. 3 dort |
-   | Eine Eingabe ist unbestimmt oder die Sichten weichen ab (SPEC-340 Nr. 7) | ja | unbestimmt, ohne Vermerk | getilgt | getilgt, gehalten nach Nr. 3 dort |
+   | Eine Eingabe ist unbestimmt oder die Sichten weichen ab (SPEC-340 Nr. 7) | ja | unbestimmt, Vermerk ohne `rejected` (SPEC-386 Nr. 9 a) (2)) | getilgt | getilgt, gehalten nach Nr. 3 dort |
    | `QUARANTINED`, auch nach `RULE_SNAPSHOT_UNAVAILABLE` (SPEC-004 e)) | ja, für jede Position des Auftrags, auch eine ausgelassene | unbestimmt, Vermerk des Verwerfens (SPEC-386 Nr. 9 a) (4)) | getilgt | getilgt, gehalten nach Nr. 3 dort |
    | Kein aktiver Stand führt das Attribut (Nr. 3 c)) | ja | unbestimmt, Vermerk des Verwerfens | getilgt | getilgt, gehalten nach Nr. 3 dort |
    | `DISCARDED` (SPEC-004 l)) | schon mit `QUARANTINED` geendet | bleibt unbestimmt | schon getilgt | schon getilgt |
@@ -8769,7 +8799,7 @@ Transportabbildung steht in SPEC-129. Jede Abweisung lässt den Zustand unverän
 | `SELF_APPOINTMENT_REJECTED` | [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k) | Benennung der eigenen Person als Verantwortliche, auch eines Zielobjekts, Prüfende, benannte Genehmigende oder Vertretung (SPEC-348 Nr. 10, SPEC-424 Nr. 5 a)) |
 | `POLICY_RELATION_TARGET_MISSING` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) k) | Erlaubnis für `relation.*` ohne Angabe zum Ziel (SPEC-384 Nr. 3) |
 | `POLICY_MODEL_TESTS_FAILED` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) e) | Modell ohne Prüffall oder mit scheiterndem (SPEC-384 Nr. 4) |
-| `UNDETERMINED_CONFIRMATION_INVALID` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) l) | Kein Vermerk zu Objekt und Attribut (SPEC-403) |
+| `UNDETERMINED_CONFIRMATION_INVALID` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) l) | Kein Vermerk zu Objekt und Attribut, oder die Regel ergibt weiter keinen bestimmten Wert (SPEC-403) |
 | `UNDETERMINED_VALUE_CHANGED` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) l) | Eingaben, Regelstand oder Vermerk seit der Vorschau geändert (SPEC-403) |
 | `CAUSES_CONFIRMATION_OPEN` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) m) | Zum Gegenstand ist schon eine Vorlage offen (SPEC-994 Nr. 2) |
 | `CAUSES_CONFIRMATION_INVALID` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) m) | Keine offene Vorlage zur `confirmationId` (SPEC-994 Nr. 6) |
@@ -14849,8 +14879,9 @@ führt ihn; sein Nachweis ist der nach SPEC-299 Nr. 5.
 | POL-E2E-056 | Neuableitung mit scheiternden Paaren (Fehlerinjektion): eines in der ersten Gruppe, eines, das den Worker jedes Mal abbrechen lässt, dahinter Paare mit fälligem Entzug, mit `readDerivation` nach dem ersten Fehlschlag; Ausfall der Datenhaltung; Austritt eines gescheiterten Paars; Lesen der Neuableitung ohne Berechtigung und mit eingeschränkter Leseberechtigung auf die Subjekte; Wiederaufnahme mit der gelesenen `derivationId`, ohne und mit Berechtigung, ohne Fehleintrag; eine spätere Freigabe | Alle übrigen Paare erhalten ihre Aufträge; der Fehleintrag nach dem ersten Fehlschlag `PENDING`, danach `QUARANTINED` mit `TARGET_DERIVATION_FAILED`, auditiert mit `derivationId`, Metrik über null; `readDerivation` zeigt `INCOMPLETE`, die Zahl und die lesbaren Fehleinträge, sonst `restrictedToReadable`, ohne Berechtigung `ACCESS_DENIED`; der Ausfall zählt nicht; der Austritt erzeugt seinen Auftrag; `ACCESS_DENIED`, nach Behebung `COMPLETED`, sonst `TARGET_CHANGE_STATE_INVALID`; der frühere Lauf `SUPERSEDED` |
 | POL-E2E-057 | Unbekannte Urheber bei Verboten, Konten und Zuordnungen, `account` registriert: Neuberechnungen mit `unknown`, einmal allein und einmal neben einem bekannten, unbeteiligten Urheber; der neue Wert von G verlangt für eine unbeteiligte Identität eine Zuordnung, der von H für keine; je ein Prozess mit `unknown` beendet eine von ihm angelegte Zuweisung bzw. entfernt eine Relation: (a) Rolle mit einer Berechtigung, die ein Verbot nennt; (b) Relationsart in einem Weg eines Verbots; (c) Relation, ohne die ein Ziel für die Identität an ihrem Ende neu eine Zuordnung verlangt; (d) keines davon; alles auch mit eigener Policy | G unbestimmt mit Vermerk und ohne Auftrag, H trägt den neuen Wert, in beiden Durchgängen; (a), (b) und (c) ohne Wirkung, Instanz `FAILED` mit `CAUSES_MISSING`; (d) wirkt; mit eigener Policy wirken (a) und (b), G und (c) bleiben wie zuvor. Rot unter „`DerivedEffectGuard` erhält `unknown` nicht“ (G, c), „bekannter Urheber verdrängt `unknown`“ (G im zweiten Durchgang), „Schranke übergibt dem Guard `unknown` nicht“ (a, b), „`OWN_ADVANTAGE_REJECTED` unverändert gemeldet“ (a bis c) und „jeder Entzug mit `unknown` abgewiesen“ (d) |
 | POL-E2E-058 | Beiträge am Vermerk, nicht berechnete Eingaben: Attribut A aus E1 und E2 an je einem verbundenen Objekt, E3 liest A auch; A ist unbestimmt wegen eines Vorteils für U, der E1 und E2 schrieb; V, W, C und D sind unbeteiligt, nach jeder Änderung läuft die Berechnung: (a) V schreibt E1, der Wert wirkt noch zu Gunsten von U, dann E2, ohne Vorteil für U oder V; (b) V schreibt E1, W schreibt E2, zusammen zu Gunsten von V, dann schreibt C erst E1, dann E2; (c) U ändert E3 ohne Vorteil, danach schreibt C E1 und E2, zusammen zu Gunsten von U; (d) eine Änderung mit `unknown` setzt E1 so, dass A niemandem etwas gibt, D bestätigt, danach schreibt C E2; (e) V schreibt E1 und bestätigt A; (f) V schreibt E1, eine Änderung mit `unknown` ändert E1 erneut, V schreibt E2, zu Gunsten einer beliebigen Identität; (g) V schreibt E1, C entfernt die Relation zum Objekt von E1, U ändert E1, C legt die Relation wieder an, V schreibt E2, zu Gunsten von U; (h) C entfernt die Relation zum Objekt von E1, schreibt E2 und zuletzt E1; (i) V schreibt E1 und E2, die Prüfung überschreitet einmal ihre Grenze, die Wiederholung besteht; (j) V aktiviert allein als Person eine neue Regel für A, die V begünstigt, danach schreibt C E1 und E2; (k) U ändert erstmals E3, der Auftrag geht nach `QUARANTINED` und wird verworfen, danach schreibt C E1 und E2, zu Gunsten von U; (l) das Löschprotokoll löscht nach einem Restore das Objekt von E1 mit `unknown`, danach ändert C E2, zu Gunsten einer beliebigen Identität; (m) U bestätigt den Ruheeintrag einer Relation auf dem Weg zu E3, danach schreibt C E1 und E2, zu Gunsten von U; (n) eigener Aufbau: Vermerk allein aus einer Änderung von E3 mit `unknown`, C schreibt E3; (o) eigener Aufbau ohne Vermerk: U und danach C schreiben E1, bevor eine Berechnung läuft, der Wert von C gibt U ein Recht; (p) wie (i), aber zwischen Grenze und Wiederholung geht die Aufgabe des Vermerks nach `QUARANTINED`, D nimmt sie wieder auf und bestätigt A danach | (a), (h), (i), (n) und (o) bestimmt, Vermerk entfernt; (b) nach W unbestimmt und jeder Beitrag `rejected`, nach dem ersten Schreiben von C weiter unbestimmt, nach dem zweiten bestimmt; (c), (f), (g), (j), (k), (l) und (m) unbestimmt, kein Recht; (d) das Bestätigen `FOUR_EYES_VIOLATION`, nach C bestimmt; (e) und (p) `FOUR_EYES_VIOLATION`, in (i) und (p) steht U an keinem Beitrag. Rot unter „ein zurückgehaltenes Ergebnis setzt `rejected`“ (a), „Vorteil setzt `rejected` nicht“ (b), „zurückgehaltenes Ergebnis trägt keinen Beitrag ein“ (c, d), „Bestätigen prüft allein `rejected` Beiträge“ (e), „`unknown` wird an einer neu geschriebenen Stelle nicht eingetragen“ (f), „Suche allein über abhängige Objekte“ (g), „geänderter Vermerk legt keinen Auftrag an“ (h), „Grenze setzt `rejected`“ (i), „Aktivierung ist kein Beitrag“ (j), „Verwerfen entfernt die Beiträge“ (k), „Löschen trägt die entfernten Relationen nicht ein“ (l), „Ruheeintrag ist keine Änderung der Relation“ (m), „jede gelesene Eingabe ist neu zu schreiben“ (n), „abgelöster Beitrag zählt in der Prüfung“ (o), „Urheber der Aufgabe des Vermerks kommen zu den Beiträgen zurück“ (i) und „`resumedBy` ist kein Beitrag“ (p) |
-| POL-E2E-059 | Beiträge über berechnete Eingaben, mit und ohne eingebundene Identitätsverwaltung: A liest E1 an einem anderen Objekt, E1 ist berechnet aus B1 und B2; U schrieb B1, A ist deshalb unbestimmt zu Gunsten von U: (a) V ändert B2 und damit E1; (b) danach schreibt C B1, E1 ändert sich, ohne Vorteil für U, V oder C; (c) wie (b), aber E1 bleibt gleich, und A wirkt für C und V nicht zu Gunsten; (d) A liest B1 auch direkt, C schreibt B1, die Berechnung von A läuft vor der von E1 und danach noch einmal; (e) E1 hat einen eigenen Vermerk mit Beiträgen von U und V, V schreibt die Stelle von U neu, E1 wird bestimmt; (f) C schreibt B1, bevor der Auftrag aus der Änderung von U lief, und dieser läuft zuletzt; (g) E1 wird durch D bestätigt, während U an B1 beitrug, A wirkt zu Gunsten von U; (h) B1 liegt an einem dritten Objekt, C entfernt die Relation dorthin und schreibt B1, die Berechnung von A läuft vor der von E1 und danach noch einmal; (i) wie (b), und am Objekt von E1 liegt ein berechnetes G desselben Pakets, das A liest und selbst einen Vermerk mit einem abgelösten Beitrag führt | (a) unbestimmt; (b), (c) und (i) bestimmt, Vermerk entfernt, in beiden Aufbauten, in (i) auch G, sobald A bestimmt ist; (d) und (h) vor der Berechnung von E1 unbestimmt ohne Recht für U, danach bestimmt; (e) der Eintrag zu E1 nennt V, nicht U; (f) bestimmt; (g) unbestimmt, der Vermerk nennt U und D an B1. Rot unter „eine berechnete Eingabe ist selbst die Stelle und ihr jüngster Schreiber der Urheber“ (a), „Beiträge einer berechneten Eingabe werden nie abgelöst“ (b), „die Aufgabe des Vermerks endet, solange ein abgelöster Beitrag an ihm steht“ (c), „jüngerer Beitrag löst sofort ab“ (d), „entfernte Beiträge stehen im Eintrag“ (e), „der zuletzt eingetroffene Beitrag gilt“ (f), „nach dem Bestätigen zählt allein D“ (g), „aktuell allein nach offenen Einträgen derselben Stelle“ (h) und „die Aufgabe eines Vermerks zählt als Auftrag des Zwischenwerts“ (i) |
+| POL-E2E-059 | Beiträge über berechnete Eingaben: A liest E1 an einem anderen Objekt, E1 ist berechnet aus B1 und B2; U schrieb B1, A ist deshalb unbestimmt zu Gunsten von U; (b), (c) und (i) auch in einem zweiten Aufbau ohne eingebundene Identitätsverwaltung, in dem A unbestimmt ist, weil der Auftrag für A aus der Änderung von U nach `QUARANTINED` ging und verworfen wurde: (a) V ändert B2 und damit E1; (b) danach schreibt C B1, E1 ändert sich, ohne Vorteil für U, V oder C; (c) wie (b), aber E1 bleibt gleich, und A wirkt für C und V nicht zu Gunsten; (d) A liest B1 auch direkt, C schreibt B1, die Berechnung von A läuft vor der von E1 und danach noch einmal; (e) E1 hat einen eigenen Vermerk mit Beiträgen von U und V, V schreibt die Stelle von U neu, E1 wird bestimmt; (f) C schreibt B1, bevor der Auftrag aus der Änderung von U lief, und dieser läuft zuletzt; (g) E1 wird durch D bestätigt, während U an B1 beitrug, A wirkt zu Gunsten von U; (h) B1 liegt an einem dritten Objekt, C entfernt die Relation dorthin und schreibt B1, die Berechnung von A läuft vor der von E1 und danach noch einmal; (i) wie (b), und am Objekt von E1 liegt ein berechnetes G desselben Pakets, das A liest und selbst einen Vermerk mit einem abgelösten Beitrag führt | (a) unbestimmt; (b), (c) und (i) bestimmt, Vermerk entfernt, in beiden Aufbauten, in (i) auch G, sobald A bestimmt ist; (d) und (h) vor der Berechnung von E1 unbestimmt ohne Recht für U, danach bestimmt; (e) der Eintrag zu E1 nennt V, nicht U; (f) bestimmt; (g) unbestimmt, der Vermerk nennt U und D an B1. Rot unter „eine berechnete Eingabe ist selbst die Stelle und ihr jüngster Schreiber der Urheber“ (a), „Beiträge einer berechneten Eingabe werden nie abgelöst“ (b), „die Aufgabe des Vermerks endet, solange ein abgelöster Beitrag an ihm steht“ (c), „jüngerer Beitrag löst sofort ab“ (d), „entfernte Beiträge stehen im Eintrag“ (e), „der zuletzt eingetroffene Beitrag gilt“ (f), „nach dem Bestätigen zählt allein D“ (g), „aktuell allein nach offenen Einträgen derselben Stelle“ (h) und „die Aufgabe eines Vermerks zählt als Auftrag des Zwischenwerts“ (i) |
 | POL-E2E-060 | Urheber der Folgen eines Zurückschreibens; je ein Prozess auf das Ereignis, der das Attribut nicht liest, weist eine Rolle zu: (a) die Berechnung zum Auftrag von V liest einen offenen Eintrag von W, Rolle für W; (b) ein Auftrag rechnet X1 aus F1 und Y1 aus F2, F1 mit offener Änderung mit `unknown`, X1 bleibt gleich, Y1 ändert sich durch V, Rolle für eine unbeteiligte Identität; (c) A mit Vermerk aus Beiträgen von U, V schreibt E1, C schreibt E2, der Vermerk endet, Rolle für V und in eigenem Lauf für U; (d) neben (a) besteht am selben Objekt ein fortbestehender Vermerk mit einem Beitrag von D, Rolle für D; (e) Q unterschrieb und aktivierte mit einer zweiten Person das Regelpaket und änderte F1 ungeprüft; der Wert läuft über ein berechnetes Attribut in A und gibt Q ein Recht | (a) `OWN_ADVANTAGE_REJECTED`, keine Rolle, Ereignis und Versionsherkunft nennen V und W; (b) die Rolle ist zugewiesen, das Ereignis trägt kein `unknown`; (c) V erhält keine Rolle, U erhält sie; (d) D erhält die Rolle; (e) A unbestimmt. Rot unter „Ereignis allein mit den Ursachen des Auftrags“ (a), „Ereignis mit den Einträgen aller Eingaben der Berechnung“ (b), „Ereignis ohne die Beiträge des endenden Vermerks“ und „mit abgelösten Beiträgen“ (c), „mit den Beiträgen jedes Vermerks“ (d) und „das Zurückschreiben setzt `checked`“ (e) |
+| POL-E2E-061 | Unbestimmte Ergebnisse und Vermerk: A liest E1, E2 und E3, E3 ist berechnet aus B3; C und D sind unbeteiligt: (a) U ändert E1, V ändert E2, jede Änderung allein ohne Vorteil, zusammen zu Gunsten von U, die Prüfung überschreitet einmal ihre Grenze; vor der Wiederholung ändert W B3, der Auftrag für E3 geht nach `QUARANTINED` und wird verworfen, A wird berechnet, danach schreibt C den alten Wert von B3; (b) A ohne Vermerk, E3 wie in (a) unbestimmt; U ändert E1 so, dass A mit dem alten Wert von E3 U ein Recht gibt, A wird berechnet, danach schreibt C den alten Wert von B3; (c) A ohne Vermerk, eine Relation auf dem Weg zu E2 ruht, die Sichten weichen ab; U ändert E1 wie in (b), A wird berechnet, danach bestätigt D den Ruheeintrag; (d) der Auftrag für A aus der Änderung von U an E1 wird verworfen, danach wie (a) ab der Änderung von W; (e) wie (b), aber der Wert von A gibt niemandem ein Recht; (f) wie (c), ohne Änderung von U, D erhält aus dem bisherigen Wert von A ein Recht; (g) in (b) vor der Änderung von C Liste, Vorschau und Bestätigung durch D; (h) die Policy ist während der Berechnung nach einer Änderung von U an E1 einmal nicht erreichbar; (i) ein gespeicherter Vermerk ohne `contributions` mit U in `causes`, danach schreibt C E1 und E2, zu Gunsten von U | (a) bis (d) nach der letzten Änderung unbestimmt, kein Recht für U, der Vermerk nennt U; (e) nach C bestimmt, Vermerk entfernt; (f) nach D der bisherige Wert, Vermerk entfernt; (g) die Liste nennt A, Vorschau und Bestätigung `UNDETERMINED_CONFIRMATION_INVALID`, der Vermerk bleibt; (h) bis zur Wiederholung kein Wert und kein Beitrag geändert, der offene Eintrag von U besteht, die Wiederholung prüft mit U; (i) unbestimmt, kein Recht. Rot unter „ein unbestimmtes Ergebnis besteht und beendet den Vermerk“ (a, d), „ein unbestimmtes Ergebnis legt keinen Vermerk an“ (b, c), „ein unbestimmtes Ergebnis setzt `rejected`“ (e), „`baseline` des Vermerks ist der unbestimmte Wert“ (f), „bestätigt wird auch ohne bestimmten Wert“ (g), „bei nicht erreichbarer Policy endet der Auftrag“ (h) und „Vermerk ohne `contributions` hat keinen Urheber“ (i) |
 
 - a) **Messung:** `make performance-test` (SPEC-203 Nr. 7) misst in `PERF_TEST_ENVIRONMENT` (SPEC-188) mit der
   Datenhaltung der Referenzanwendung im Lastprofil mit `PERF_POLICY_PROFILE` (SPEC-400) Einzelentscheidung, Stapel mit
@@ -23914,10 +23945,10 @@ Zugriffe aus Anfragen entfernt der Austritt vor diesen Einträgen, sodass für s
    Umhängen oder Lösen des Principals, ohne Klartext; wird derselbe Principal erneut zugeordnet, wirkt die Stellung erst
    nach der Bestätigung. Außer durch Bestätigung entfällt er nur mit dem Löschen der Rolle bzw. des Angebots oder dem
    Schließen der Kampagne.
-7. **Unbestimmte berechnete Attribute:** Ein berechnetes Attribut, dessen Sichten nach Nr. 3 d) abweichen, und eines mit
-   einem Vermerk nach SPEC-386 Nr. 9 a) trägt den Wert `UndeterminedValue` (SPEC-001, SPEC-256 Nr. 2). Er ist weder ein
-   Wert noch „nicht gesetzt“; weder `exists`, `isNull` noch eine Verneinung wertet ihn aus. Wer ihn liest, erteilt
-   nichts und verweigert:
+7. **Unbestimmte berechnete Attribute:** Ein berechnetes Attribut, dessen Sichten nach Nr. 3 d) abweichen oder das
+   nach a) unbestimmt ist, und jedes andere mit einem Vermerk nach SPEC-386 Nr. 9 a) trägt den Wert `UndeterminedValue`
+   (SPEC-001, SPEC-256 Nr. 2). Er ist weder ein Wert noch „nicht gesetzt“; weder `exists`, `isNull` noch eine Verneinung
+   wertet ihn aus. Wer ihn liest, erteilt nichts und verweigert:
    - a) **Regelkatalog:** Ein Ausdruck, dessen Ausdrucksbaum ein unbestimmtes Attribut nennt, ist unbestimmt, ohne
      Kurzschluss: Ein davon abhängiges berechnetes Attribut ist unbestimmt, und eine Entscheidung (`DECIDE`) weist die
      Auswertung mit `EVALUATION_BASIS_DORMANT` ab; Folgeaktionen und Zuweisungen entstehen daraus nicht. Eine
