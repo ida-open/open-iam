@@ -14,7 +14,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
 [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) ·
-[ADR-0160](../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md) (Proposed).
+[ADR-0160](../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md).
 
 **Berührte Spec-Stellen:** SPEC-513 (Anm. 6), SPEC-537 (Anm. 8), SPEC-540 (Anm. 9), SPEC-542 (Anm. 10), SPEC-545
 (Anm. 12).
@@ -27,14 +27,18 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Der Architect entscheidet über den ersten Re-Evaluierungs-Trigger von
+**Ziel:** Gleicher Eingang lässt `stempel/` nach `make gates` unverändert, und dieselben Quellen ergeben in jeder
+Arbeitskopie dieselbe Klassen-Kennung. Der Slice baut, was
+[ADR-0160](../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md) entscheidet.
+
+**Erster Gegenstand: Klassen-Kennung.** Auslöser ist der erste Re-Evaluierungs-Trigger von
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), der an der Closure von
 `wave-011-testabdeckung` eingetreten ist: Auf `main` (`b9f5d0294`) übernahm `make gates` die Stempel
 `test-blf-persistence-postgresql-jdk21` und `test-referenzanwendung-jdk21` mit passendem Hash, und `make coverage-check`
 endete mit Exit 2 und dem Befund `fremde-kennung` für `PostgresOutboxStore` (Messdatei `096ebf266e6b5efb`, übersetzte
 Klasse `55283bde72c76837`). Die Klasse war in der Arbeitskopie inkrementell neu übersetzt, ihre Quelle unverändert seit
 `81e2bd207`. Ein frischer Worktree auf `3ff282526` übersetzte dieselbe Klasse passend, und `make coverage-check` war
-grün. Zu entscheiden ist, ob die Annahme gleicher Klassendateien bei gleichem Eingang für inkrementelle Übersetzung
+grün. Zu entscheiden war, ob die Annahme gleicher Klassendateien bei gleichem Eingang für inkrementelle Übersetzung
 trägt, und wenn nicht, welcher Weg sie herstellt (etwa Übersetzung ohne inkrementellen Zustand für gestempelte
 Einheiten, Kennung aus dem Stempellauf oder Entzug des Stempels bei fremder Kennung).
 
@@ -48,21 +52,23 @@ endeten mit Exit 0, und derselbe Commit war danach nicht pushbar:
   Wiederherstellen der committeten Messdatei (`.claude/commands/implement-slice.md` Schritt 18) passt der Nachweis
   nicht mehr.
 
-**Entscheidung (Vorschlag des Architect, 2026-12-22):**
-[ADR-0160](../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md). Der Stempel einer gemessenen
-Einheit nennt die Prüfsumme ihrer Messdatei, und eine grüne Stichprobe schreibt nichts unter `stempel/`. Die
-Hauptquellen werden ohne Zustand einer früheren Übersetzung übersetzt. Der Dateiaufbau der Stempel steht in
-`harness/sensors/stempel-check.md`, die Regeln bleiben in der Spezifikation (Entscheidung des Operators, 2026-12-22).
+**Entscheidung (Operator, 2026-12-23):**
+[ADR-0160](../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md) ist angenommen, der Bau in diesem
+Slice freigegeben.
 
-Der Slice trägt Entscheidung und Bau: Spezifikation und Beschreibung nennen den Zielzustand und kommen zusammen mit dem
-Code auf den Hauptzweig. Nimmt der Operator die ADR an und soll der Bau getrennt laufen, bleiben Spezifikation und
-Beschreibung bis dahin auf dem Zweig.
+- Der Stempel einer gemessenen Einheit nennt die Prüfsumme ihrer Messdatei, und eine grüne Stichprobe schreibt nichts
+  unter `stempel/`.
+- Die Hauptquellen werden ohne Zustand einer früheren Übersetzung übersetzt.
+- Wann ein Stempel gilt, steht allein in der Spezifikation. Sein Dateiaufbau steht allein in
+  `harness/sensors/stempel-check.md`.
+
+Spezifikation und Beschreibung nennen den Zielzustand. Sie liegen auf dem Zweig und kommen zusammen mit dem Code auf den
+Hauptzweig.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung an Stempeln oder Messdateien von Hand — `AGENTS.md` §3.8.
 - Keine Lockerung des Pre-Push-Hooks und kein `--no-verify` als Ausweg — `AGENTS.md` §3.6.
-- Kein Bau vor der Annahme der ADR — bis dahin ist sie ein Vorschlag.
 - Kein Umzug der Beschreibung anderer Werkzeuge nach `harness/sensors/` — der Operator hat allein die Stempel genannt.
 - Keine Sperre gegen zwei Gate-Läufe in derselben Arbeitskopie — akzeptiertes Negativ der ADR.
 - Keine Änderung an Tests, deren Messung schwankt — die Schwankung ist nach der ADR kein Befund mehr.
@@ -74,10 +80,11 @@ Beschreibung bis dahin auf dem Zweig.
       byte-gleich; jede Zelle S1 bis S11 in §3 ist mit ihrer roten Mutation belegt.
 - [ ] Die Übersetzung der Hauptquellen hängt nicht am Verlauf der Arbeitskopie (Zelle U1 bis U3 in §3).
 - [ ] [ADR-0160](../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md) ist `Accepted`;
-      Spezifikation, `harness/sensors/stempel-check.md` und die Träger aus §3 stehen im selben Stand wie der Code.
+      Spezifikation, `harness/sensors/stempel-check.md` und die Träger aus §3 stehen im selben Stand wie der Code; die
+      zwei Regeln in Schritt 18 sind entfernt, und Zelle Z1 ist belegt.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
       Verifikation belegt die DoD.
-- [ ] `make gates` grün.
+- [ ] `make gates` grün, `make integration-test` hat jede Einheit neu gestempelt.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
@@ -87,16 +94,16 @@ Beschreibung bis dahin auf dem Zweig.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/0160-*.md`, `docs/plan/adr/belege/0160/`, `docs/plan/adr/README.md` | neu, update | Entscheidung, Probe, Index; Teilablösung bei 0070, 0094, 0099 mit der Annahme |
-| `spec/specification.md` | update | Regeln der Stempel; Historie-Zeile mit der Annahme |
-| `harness/sensors/stempel-check.md`, `harness/README.md` | neu, update | Dateiaufbau und Zeile im Index |
+| `docs/plan/adr/0160-*.md`, `docs/plan/adr/belege/0160/`, `docs/plan/adr/README.md` | neu, update | Entscheidung, Probe, Index; Teilablösung bei 0070, 0094, 0099: erledigt mit der Annahme |
+| `spec/specification.md` | update | Regeln der Stempel samt Historie-Zeile: auf dem Zweig, kommt mit dem Bau auf den Hauptzweig |
+| `harness/sensors/stempel-check.md`, `harness/README.md` | neu, update | Dateiaufbau und Zeile im Index: auf dem Zweig, kommt mit dem Bau auf den Hauptzweig |
 | `harness/sensors/coverage-check.md`, `harness/sensors/durchstich-abdeckung.md`, `docs/developer/bauen-und-testen.md` (Absatz zur Messdatei) | update | verweisen auf den Aufbau, nennen die Prüfsumme |
 | `tools/repo/stempel.sh` | update | Stempel schreiben und lesen, Passprüfung, Stichprobe, Herkunft, `check`; auch `satz` und die Integrationseinheiten schreiben nach grüner Stichprobe nichts neu |
 | `tools/repo/spec-abdeckung.sh`, `tools/repo/coverage-check.sh`, `tools/repo/durchstich-abdeckung.sh`, `build-logic/src/main/java/openiam/abdeckung/Abdeckung.java`, `repo.mk` | update | allein Kommentare, die für die Zeilenform auf `SPEC-537` oder `SPEC-513` zeigen |
 | `gradle.properties`, `build-logic/src/main/kotlin/openiam.library.gradle.kts` | update | Kotlin und Java der Hauptquellen nicht inkrementell. Der Java-Task der Hauptquellen trägt die Einstellung als `inputs.property`, damit ein vorhandenes `build/` neu übersetzt wird; beim Kotlin-Task genügt die Einstellung selbst (gemessen, `belege/0160/altbestand.txt`). Die ersten Stempel nach dem Bau entstehen in einer Arbeitskopie ohne `build/`. |
 | `tools/repo/stempel-probe.sh` | update | Zellen unten; gestellte Stempel gemessener Einheiten tragen die Prüfsumme |
-| `.claude/commands/implement-slice.md` Schritt 18 | update | Die Regel zum Wiederherstellen der Messdatei entfällt |
-| `docs/plan/planning/observations/BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing/state.md` | update | Stand nach dem Bau |
+| `.claude/commands/implement-slice.md` Schritt 18 | update | Zwei Regeln entfallen im Commit des Baus: das Entfernen der Build-Verzeichnisse vor den Schlussläufen (seit slice-075) und das Zurücksetzen der Messdatei (seit wave-012-teststufen) |
+| `docs/plan/planning/observations/BEO-ALL/`: `abdeckungsbit-schwankt-mit-dem-timing/state.md`, `worktree-verdeckt-fehler-des-hauptbaums/state.md` | update | Beide nennen diesen Slice als Träger; Stand nach dem Bau |
 | `stempel/` | erzeugt | allein durch `make gates` und `make integration-test` |
 
 `.githooks/pre-push`, `tools/harness/record-gates.sh` und `.gitattributes` bleiben unverändert.
@@ -136,36 +143,54 @@ Der vorhandene Fall „Stichprobe, Messung weicht ab: Messdatei neu“ in `tools
 | Pin `stempel-kernprobe` in `.d-check.yml` | bleibt: Satz 10 ist unverändert |
 | Die drei abgelösten ADRs (Kopf dieses Plans) | bleiben unverändert; die Teilablösung steht in der neuen ADR |
 
-**Historie-Zeile der Spezifikation, einzutragen mit der Annahme:**
+**Regeln in Schritt 18.** Bis der Bau auf dem Hauptzweig liegt, gelten beide Regeln weiter, auch für diesen Slice. Auf
+einem laufenden Zweig entfallen sie, sobald er den Hauptzweig mit dem Bau einarbeitet. Ohne sie tragen Zelle S5 (nichts
+zurückzusetzen) und die Zellen U1 und U3 (nichts zu löschen).
 
-> Stempel: Prüfsumme der Messdatei bei gemessenen Einheiten, Geltung eines Stempels als eine Regel, grüne Stichprobe
-> ändert `stempel/` nicht und liefert der Auswertung ihre frische Messung; Hauptquellen werden ohne Zustand einer
-> früheren Übersetzung übersetzt; Angaben statt Zeilenfolge bei Stempel und Messdatei (SPEC-513, SPEC-537, SPEC-540,
-> SPEC-542, SPEC-545)
+**Laufende Zweige**, geprüft an `slice-566` (`ec02933db`) und `slice-582` (`60fcf5e8a`): Kein Zweig ändert
+`tools/repo/stempel.sh`, `tools/repo/stempel-probe.sh`, `build-logic/`, `gradle.properties` oder die Abdeckung.
+`slice-582` ändert `repo.mk`, `tools/repo/gradle.sh`, `harness/README.md` und den Stempel `fixtures-stempel-probe`.
+
+- **Stempel aus der Zeit vor dem Bau gelten nach dem Einarbeiten nicht.** `tools/repo/stempel.sh` ist Eingang jeder
+  Einheit, also passt kein alter Eingangs-Hash; dem Stempel einer gemessenen Einheit fehlt außerdem die Prüfsumme. Das
+  gilt in beide Richtungen: für den Zweig, der den Hauptzweig mit dem Bau einarbeitet, und für diesen Slice, wenn einer
+  der Zweige vorher auf dem Hauptzweig liegt.
+- **Wer als Zweiter kommt, fährt alles einmal:** `make gates` und `make integration-test`, und er committet die Stempel
+  dieses Laufs. Bis dahin ist `make stempel-check` ohne vorherigen Lauf rot, und das ist richtig; die Datei wird nicht
+  von Hand angepasst (`AGENTS.md` §3.8). Ein unpassender Integrationsstempel ist dort nur ein Hinweis, deshalb prüft die
+  Closure des Zweigs ihn eigens (Schritt 18, Regel seit slice-384).
+- **Konflikte unter `stempel/`** löst der Merge-Treiber mit der eigenen Seite; jede Auflösung ist sicher, weil die
+  Einheit danach ohnehin fährt.
+- **Meldung:** Der Lauf dieses Slice sagt den Läufen der offenen Zweige Bescheid, sobald der Bau auf dem Hauptzweig
+  liegt.
+
+| Zelle | Festlegung | Erwartung | Rote Mutation |
+|---|---|---|---|
+| Z1 | `SPEC-513` Satz 2 und 3: Stempel aus der Zeit vor dem Bau | Wegwerfkopie, Stand eines offenen Zweigs mit dem Bau zusammengeführt, `stempel/` von der Seite des Zweigs: `make test` übernimmt keine Einheit, `make integration-test` ebenso (hier genügt der Vergleich mit `stempel.sh integration-hash`), danach ist `make stempel-check` grün | Eingangsliste ohne `tools/repo/stempel.sh` (vorhandene Mutation der Kernprobe) |
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`): Die ADR ist angenommen, und kein Slice in `in-progress/` ändert
-`build-logic/`, `tools/repo/stempel.sh` oder `tools/repo/coverage/`.
+**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `build-logic/`, `gradle.properties`,
+`tools/repo/stempel.sh`, `tools/repo/stempel-probe.sh` oder `tools/repo/coverage/`. Am 2026-12-23 erfüllt, geprüft an
+den Zweigen `slice-302`, `slice-317`, `slice-566` und `slice-582`.
 
-- `in-progress` → `next`: Der Operator nimmt die ADR nicht an.
 - `in-progress` → `open`: Ein anderer Lauf ändert den Messort nach
   [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md).
 
 ## 5. Closure-Trigger
 
-Die Entscheidung ist angenommen, die DoD bestätigt, und die Closure-Notiz nennt den Lerneintrag.
+Die DoD ist bestätigt, und die Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- Bis zur Entscheidung kann `make gates` in einer Arbeitskopie mit inkrementellem Zustand rot sein, ohne dass der
+- Bis zum Bau kann `make gates` in einer Arbeitskopie mit inkrementellem Zustand rot sein, ohne dass der
   Stand fehlerhaft ist. **Ausgang** · siehe §7.
 
-- Bis zur Entscheidung kann ein Commit trotz grüner Gates nicht pushbar sein, solange die Stichprobe eine Einheit mit
+- Bis zum Bau kann ein Commit trotz grüner Gates nicht pushbar sein, solange die Stichprobe eine Einheit mit
   schwankender Messung trifft. Jeder weitere Commit, auch einer allein an Doku, ändert die Wahl. **Ausgang** · siehe §7.
 
 - Der Bau ändert den Hash jeder Einheit; auf dem Hauptzweig parallel entstandene Stempel passen danach nicht, und jeder
-  offene Zweig fährt nach dem Merge einmal alles. **Ausgang** · siehe §7.
+  offene Zweig fährt nach dem Merge einmal alles (§3, Laufende Zweige). **Ausgang** · siehe §7.
 
 ## 7. Closure-Notiz
 
@@ -175,12 +200,14 @@ Entsteht bei der Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
-**Vorgelagert — Sub-Area-Wahl prüfen.** Der Gegenstand ist eine Entscheidung über ein Werkzeug der Entwicklung; er
+**Vorgelagert — Sub-Area-Wahl prüfen.** Der Gegenstand ist ein Werkzeug der Entwicklung; er
 berührt keinen Produktcode.
 
-**Vorgelagert — offene Beobachtungen sichten.** Das [Beobachtungs-Register](../observations/README.md) wird beim
-Übergang nach `next/` gesichtet. Der zweite Gegenstand ist die Beobachtung
-`BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing` (Beleg slice-315); ihr Stand nennt diesen Slice als Träger.
+**Vorgelagert — offene Beobachtungen sichten.** Das [Beobachtungs-Register](../observations/README.md) ist am
+2026-12-23 gesichtet. Träger ist dieser Slice für `BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing` und
+`BEO-ALL/worktree-verdeckt-fehler-des-hauptbaums`. Nahe liegen
+`BEO-ALL/merge-nach-main-behaelt-veralteten-integrationsstempel` und `BEO-ALL/commit-loescht-stempel-seiner-einheiten`;
+beide bleiben offen, §3 (Laufende Zweige) nennt den Umgang für den Übergang.
 
 Alle berührten Sub-Areas sind nach den [Konventionen](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)
 Greenfield geführt.
