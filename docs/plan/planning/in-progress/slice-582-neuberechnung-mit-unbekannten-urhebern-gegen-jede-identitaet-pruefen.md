@@ -278,6 +278,13 @@ beantwortet den Prüfpunkt zu W11: Der Folgeauftrag rechnet das lesende Attribut
 | V9 | vorhandener Vermerk ohne `jobs` nach dem Upgrade; nächster Auftrag mit Gewinn | `jobs` leer gelesen; der Auftrag gilt als neu (V3) | I; Upgrade wie bei den vorhandenen Upgrade-Fällen | Lesen scheitert an der fehlenden Angabe |
 | V10 | zwei gleichzeitige Übergänge neben einer offenen Transaktion, die einen Vermerk ohne `jobs` schreibt | beide warten; nach dem Commit richtet genau einer die Spalte ein, der Vermerk trägt jedes Feld | I; dazu `make recalculation-block-upgrade` gegen einen Bestand, einmal wiederholt | Übergang ohne Tabellensperre |
 
+**Zusammentreffen mit [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)**
+(`SPEC-388` Nr. 1 b), `SPEC-402` Nr. 7 f) und Nr. 8):
+
+| Zelle | Eingang | Ausgang | Stufe | Rote Mutation |
+|---|---|---|---|---|
+| Z1 | `DELETE_RELATION` ohne `unknown` am Prozess; die Kantenmenge oder `$id` eines Endes trägt es | Befehl wirkt, `RightsChange.unknown` ist wahr | U | Angabe am Guard fest falsch; Guard erhält allein die Urheber des Prozesses |
+
 **Ganzer Weg** (`make e2e-embedded`):
 
 | Zelle | Eingang | Ausgang | Rote Mutation |

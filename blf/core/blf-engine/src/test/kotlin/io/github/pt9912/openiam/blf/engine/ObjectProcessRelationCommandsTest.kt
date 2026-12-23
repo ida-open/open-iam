@@ -597,8 +597,9 @@ internal class ObjectProcessRelationCommandsTest : RelationCommandsFixture() {
 
     /**
      * Trägt ein geprüfter Stand `unknown`, sind `CREATE_RELATION` und `REPLACE_RELATION` `CAUSES_MISSING` ohne Wirkung;
-     * `DELETE_RELATION` wirkt, und die Kantenmenge trägt danach `unknown`.
+     * `DELETE_RELATION` wirkt, die Prüfung der Rechteänderung erhält `unknown`, und die Kantenmenge trägt es danach.
      *
+     * @spec SPEC-388 Nr. 1 b) Herkunft von unknown
      * @spec SPEC-402 Nr. 7 i)
      * @spec SPEC-402 Nr. 8 CAUSES_MISSING außer bei DELETE_RELATION
      */
@@ -617,7 +618,9 @@ internal class ObjectProcessRelationCommandsTest : RelationCommandsFixture() {
                 assertProcessEvent(rejection.event, "RELATION_CREATE", "REJECTED", "CAUSES_MISSING")
             }
             relation(LINK, n.id, p.id, UUID(0, 11))
+            checked.clear()
             assertEquals(CommandResult.Outcome.APPLIED, run(DELETE, fields(LINK, n.id, p.id)).outcome, "$stand")
+            assertEquals(listOf(true), checked.map { it.first.unknown }, "$stand")
             assertEquals(true, state.standCauses.getValue(tenant to edges).unknown, "$stand")
             state.audit.clear()
         }
