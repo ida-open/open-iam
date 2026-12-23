@@ -132,7 +132,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet;
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegt in `done/`, damit auch
-[slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) und
+[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) und
 [slice-640](../done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md), und kein Slice
 in `in-progress/` nennt
 in §3 `ObjectProcessObjectCommands.kt` oder `ProcessKernel.kt`.

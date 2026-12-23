@@ -39,7 +39,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 gelöscht oder verändert hat, gilt die Position als offen. Der gesperrte Stand N wirkt dann, wenn er entzieht oder
 niemand Hinzugekommenes betroffen ist. Sonst endet die Instanz ohne Wirkung, und eine Folgeinstanz prüft neu.
 
-**Ist:** Nach [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) endet jede Instanz
+**Ist:** Nach [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) endet jede Instanz
 mit nicht mehr lesbarer Eingabe mit `PROVENANCE_MISSING`, auch wenn N nur entziehen würde.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -158,7 +158,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
+[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) liegen in `done/`: O2, O3, O6
 und O14 brauchen geschriebene pseudonymisierte Werte und ihren Vergleich im Schritt; dass ein Prozess solche Werte
