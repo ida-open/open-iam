@@ -1,51 +1,54 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
-import io.github.pt9912.openiam.blf.api.RegularPublication
-import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.CounterKey
-import io.github.pt9912.openiam.blf.api.CounterMode
-import io.github.pt9912.openiam.blf.api.CatalogView
-import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
-import io.github.pt9912.openiam.blf.api.PolicyRequest
-import io.github.pt9912.openiam.blf.api.PolicyReadView
-import io.github.pt9912.openiam.blf.api.PolicyPort
-import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AllowlistPort
 import io.github.pt9912.openiam.blf.api.AuditChainStore
+import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BindingKind
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BrokerVerdict
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
+import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.IssuerKeyRecordPort
-import io.github.pt9912.openiam.blf.api.AuthorizationStep
-import io.github.pt9912.openiam.blf.api.Responsible
+import io.github.pt9912.openiam.blf.api.LogEntry
+import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
+import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MessageIntakePort
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
-import io.github.pt9912.openiam.blf.api.ObjectStore
-import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OperatorBinding
-import io.github.pt9912.openiam.blf.api.IntakeResult
-import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.PolicyDecision
+import io.github.pt9912.openiam.blf.api.PolicyPort
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessInstanceQueryPort
-import io.github.pt9912.openiam.blf.api.ProcessStepPort
-import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.ProcessStarter
+import io.github.pt9912.openiam.blf.api.ProcessStepPort
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.Responsible
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RuleCatalogPort
 import io.github.pt9912.openiam.blf.api.SchemaQueryPort
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -54,25 +57,26 @@ import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TargetRemovalParticipant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
-import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
-import io.github.pt9912.openiam.blf.engine.requireParticipantPorts
-import io.github.pt9912.openiam.iam.identity.RecordDurableMarkLedger
-import io.github.pt9912.openiam.iam.identity.IdentityInitializationPorts
-import io.github.pt9912.openiam.iam.access.AccessInitializationPorts
-import io.github.pt9912.openiam.iam.provisioning.ProvisioningInitializationPorts
-import io.github.pt9912.openiam.iam.api.UnapprovedAssignments
-import io.github.pt9912.openiam.iam.api.DurableMarkLedger
 import io.github.pt9912.openiam.blf.engine.ActorPersons
+import io.github.pt9912.openiam.blf.engine.ArchiveDeletionReplay
 import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
+import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
+import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
+import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
+import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
 import io.github.pt9912.openiam.blf.engine.ObjectProcessObjectCommands
 import io.github.pt9912.openiam.blf.engine.ObjectProcessRelationCommands
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
@@ -80,12 +84,12 @@ import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RecalculationCatchup
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
-import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
-import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
-import io.github.pt9912.openiam.blf.engine.RuleGraphCalculationPreview
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
+import io.github.pt9912.openiam.blf.engine.RuleGraphCalculationPreview
 import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.engine.VerifiedBrokerEvent
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
+import io.github.pt9912.openiam.blf.engine.requireParticipantPorts
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
@@ -93,87 +97,97 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSource
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPseudonymVault
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSource
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.policy.ModelRightsChangeGuard
-import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.policy.TenantModelPolicy
-import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
-import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
-import io.github.pt9912.openiam.blf.engine.VerifiedBrokerEvent
+import io.github.pt9912.openiam.blf.process.ProcessCommandModes
 import io.github.pt9912.openiam.blf.process.ProcessInstanceQueries
 import io.github.pt9912.openiam.blf.process.ProcessKernel
-import io.github.pt9912.openiam.blf.process.StandwahlPorts
-import io.github.pt9912.openiam.blf.process.ProcessCommandModes
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
+import io.github.pt9912.openiam.blf.process.StandwahlPorts
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
 import io.github.pt9912.openiam.blf.security.AdoptOperatorBindings
 import io.github.pt9912.openiam.blf.security.AuditIssuerKeyRecord
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
-import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
-import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
-import io.github.pt9912.openiam.iam.access.OpenAccessRequests
-import io.github.pt9912.openiam.iam.access.RecordEffectiveRoles
-import io.github.pt9912.openiam.iam.access.RecordPlannedAccess
-import io.github.pt9912.openiam.iam.access.RoleResponsibilities
-import io.github.pt9912.openiam.iam.access.RoleOwnerSource
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
+import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
+import io.github.pt9912.openiam.iam.access.AccessInitializationPorts
+import io.github.pt9912.openiam.iam.access.AccessMutationParticipant
 import io.github.pt9912.openiam.iam.access.AssignmentGate
 import io.github.pt9912.openiam.iam.access.AssignmentPeople
+import io.github.pt9912.openiam.iam.access.OpenAccessRequests
+import io.github.pt9912.openiam.iam.access.RecordEffectiveRoles
+import io.github.pt9912.openiam.iam.access.RoleOwnerSource
+import io.github.pt9912.openiam.iam.access.RoleResponsibilities
+import io.github.pt9912.openiam.iam.access.grant.RecordPlannedAccess
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Correlation
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
-import io.github.pt9912.openiam.iam.api.IdentityDirectory
+import io.github.pt9912.openiam.iam.api.DurableMarkLedger
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.EntitlementGrants
 import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
+import io.github.pt9912.openiam.iam.api.IdentityDirectory
 import io.github.pt9912.openiam.iam.api.ObjectMapping
 import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
+import io.github.pt9912.openiam.iam.api.UnapprovedAssignments
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
+import io.github.pt9912.openiam.iam.identity.DormantPosition
+import io.github.pt9912.openiam.iam.identity.DormantRelationWriter
+import io.github.pt9912.openiam.iam.identity.IdentityInitializationPorts
 import io.github.pt9912.openiam.iam.identity.IdentityMutationGuard
 import io.github.pt9912.openiam.iam.identity.IdentityMutationParticipant
-import io.github.pt9912.openiam.iam.identity.RecordAssignmentRevision
-import io.github.pt9912.openiam.iam.identity.DormantPosition
+import io.github.pt9912.openiam.iam.identity.MarkArchiveDelivery
 import io.github.pt9912.openiam.iam.identity.OrganisationRootCommands
 import io.github.pt9912.openiam.iam.identity.OrganisationRootCreation
 import io.github.pt9912.openiam.iam.identity.PersonCreation
 import io.github.pt9912.openiam.iam.identity.PersonCreationCommands
+import io.github.pt9912.openiam.iam.identity.RecordAssignmentRevision
 import io.github.pt9912.openiam.iam.identity.RecordDormancy
+import io.github.pt9912.openiam.iam.identity.RecordDurableMarkLedger
 import io.github.pt9912.openiam.iam.identity.RecordIdentityDirectory
 import io.github.pt9912.openiam.iam.identity.RecordPrincipalIdentity
+import io.github.pt9912.openiam.iam.identity.SourceMarkArchiveReplay
+import io.github.pt9912.openiam.iam.provisioning.AccountExemptionArchiveReplay
 import io.github.pt9912.openiam.iam.provisioning.DesiredStateRecorder
 import io.github.pt9912.openiam.iam.provisioning.OrderProcessor
+import io.github.pt9912.openiam.iam.provisioning.ProvisioningInitializationPorts
+import io.github.pt9912.openiam.iam.provisioning.ProvisioningMutationParticipant
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningTargetBinding
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
 import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
+import io.github.pt9912.openiam.referenzanwendung.komposition.ArchiveTransport
+import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
+import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
+import io.github.pt9912.openiam.referenzanwendung.komposition.MarkReplay
+import io.github.pt9912.openiam.referenzanwendung.komposition.ObjectPersistence
+import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
+import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
+import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
 import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
-import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
-import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
-import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
-import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
-import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
-import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
 
 /**
  * Basiskomposition der Referenzanwendung in einem JVM-Prozess: verdrahtet Kern, Policy, Katalog der Regelpakete,
@@ -233,6 +247,7 @@ class Basiskomposition(
     typeArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = emptyMap(),
     moduleParticipants: Map<String, MutationParticipant?> = emptyMap(),
     provisioningEnabled: Boolean = true,
+    archiveObservability: ObservabilityPort? = calculationMessaging?.observability,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val typeRegistry = registry ?: LEGACY_REGISTRY
@@ -297,16 +312,10 @@ class Basiskomposition(
     /** Ein Speicher je gebundener Modulressource. Gemeinsam erreichen sie alle zugehörigen Mandantentabellen. */
     val recordStores: List<RecordStore> = resources.values.toList()
 
-    private val objectPersistence = if (registry == null) {
-        val store = PostgresObjectStore()
-        ObjectPersistence(store, store)
-    } else {
-        val store = PostgresRegisteredObjectStore(registry.snapshots)
-        ObjectPersistence(store, store)
-    }
+    private val objectPersistence = ObjectPersistence.of(registry)
     private val objectStore = objectPersistence.store
+    private val standCauses = PostgresStandCauseStore(objectStore)
 
-    private class ObjectPersistence(val store: ObjectStore, val versionProvenance: ObjectVersionProvenanceStore)
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
     private val boundIdentity = identityBindings(checkNotNull(identityLookupKeys))
@@ -389,7 +398,8 @@ class Basiskomposition(
     val desiredState: DesiredStateParticipant get() = provisioningDesiredState ?: missingProvisioning()
 
     private val provisioningDesiredState = provisioningRecords?.let { records ->
-        DesiredStateRecorder(objectStore, relations, records, directory, targetBindings, clock, processAudit)
+        DesiredStateRecorder(objectStore, relations, records, directory, targetBindings, clock, processAudit,
+            assignsRoles = readsRoleAssignments(registry))
     }
     private val assignmentUpdates = assignmentParticipant ?: provisioningDesiredState
 
@@ -410,6 +420,7 @@ class Basiskomposition(
             ?: AssignmentPeople.recorded(directory),
         rights = rightsGuard,
         accountRegistered = typeRegistry.snapshot("account") != null,
+        standCauses = standCauses,
     )
 
     /**
@@ -418,7 +429,7 @@ class Basiskomposition(
      * der Objektpersistenz (Nr. 4); er entsteht beim ersten Zugriff, weil die Objektkomponente nach ihm steht.
      */
     val processes: ProcessKernel by lazy {
-        val evaluation = ProcessStepEvaluation(stands, objectStore)
+        val evaluation = ProcessStepEvaluation(stands, objectStore, relations, standCauses)
         ProcessKernel(
             unitOfWork, tenants, processRecords, catalog, evaluation,
             listOf(access.assign, access.end) + objectCommands(),
@@ -543,10 +554,23 @@ class Basiskomposition(
     private val protectedMutations = objectMutationRights()
 
     private val identityParticipant = IdentityMutationParticipant(
-        boundIdentity.records, boundIdentity.directory, boundIdentity.dormancy,
-        boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock,
+        boundIdentity.records, boundIdentity.directory,
+        DormantRelationWriter(boundIdentity.records, standCauses, catalog),
+        boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock, standCauses,
     )
-    private val participantsByModule = moduleParticipants + ("open-iam-identity" to identityParticipant)
+    private val accessParticipant =
+        AccessMutationParticipant(access, accessRecords, catalog, standCauses, events, clock)
+    private val provisioningParticipant = provisioningRecords?.let { records ->
+        ProvisioningMutationParticipant(records, relations, catalog, checkNotNull(provisioningDesiredState), clock,
+            audit)
+    }
+    private val participantsByModule = buildMap<String, MutationParticipant?> {
+        put("open-iam-access", accessParticipant)
+        put("open-iam-identity", identityParticipant)
+        if (provisioningParticipant != null) put("open-iam-provisioning", provisioningParticipant)
+        putAll(moduleParticipants)
+        put("open-iam-identity", identityParticipant)
+    }
     private val initializers = buildMap<String, TypedInitializationParticipant> {
         val registered = typeRegistry.snapshots.map { it.typeId }.toSet()
         if ("open-iam-provisioning" in resources) {
@@ -590,11 +614,18 @@ class Basiskomposition(
         pseudonymEquality = pseudonymEquality,
         correlationIds = correlationIds,
         versionProvenance = objectPersistence.versionProvenance,
+        standCauses = standCauses,
         moduleCreations = listOfNotNull(organisationRoot?.binding(), identityPerson?.binding()),
         readUnitOfWork = rightsReads,
         modelAttributeChecks = tenantPolicyEnabled,
         rightsMutation = protectedMutations,
     )
+
+    private val archiveDeletionReplay = ArchiveDeletionReplay(checkNotNull(identityDeletionArchive), objects,
+        moduleRegistry, tenants, typeRegistry.snapshots, archiveObservability)
+    private val sourceMarkReplay =
+        SourceMarkArchiveReplay(unitOfWork, checkNotNull(identityMarkArchive), identityRecords,
+        standCauses, tenants, counters, audit, clock, archiveObservability)
 
     val commands: ObjectCommandPort = object : ObjectCommandPort by objects {}
 
@@ -658,6 +689,7 @@ class Basiskomposition(
     /** Schließt den Vorrat der Verbindungen; die Worker dieses Replikats sind vorher beendet. */
     override fun close() {
         initialized.set(false)
+        archiveTransport.close()
         brokerReception?.close()
         pool.close()
     }
@@ -676,12 +708,41 @@ class Basiskomposition(
             processes, idleWait, withAdapter = processExecution != null, cleanupInterval = eventCausesCleanupInterval,
         )
 
-    val durableMarkLedger: DurableMarkLedger = RecordDurableMarkLedger(identityRecords)
+    private val markLedger = RecordDurableMarkLedger(identityRecords)
+    val durableMarkLedger: DurableMarkLedger = markLedger
+
+    /** Ohne das Provisionierungsmodul bleiben die Vermerke der Ausnehmungen in der Ablage (SPEC-362 Nr. 6 d)). */
+    private val exemptionReplay = provisioningRecords?.let { records ->
+        AccountExemptionArchiveReplay(unitOfWork, checkNotNull(identityMarkArchive), records, markLedger, tenants,
+            counters, audit, clock, archiveObservability)
+    }
+
+    private val markReplay = MarkReplay(
+        MarkCategory.entries.filter { it != MarkCategory.ACCOUNT_EXEMPTION || exemptionReplay != null }.toSet(),
+        { id, categories ->
+            if (MarkCategory.ACCOUNT_EXEMPTION in categories) exemptionReplay?.apply(id)
+            sourceMarkReplay.apply(id)
+        },
+        { category ->
+            archiveObservability?.log(LogEntry(LogLevel.INFO, clock.now(), "Archived marks without their module",
+                mapOf("category" to category.name)))
+        },
+    )
+
+    private val archiveTransport = ArchiveTransport(
+        unitOfWork, tenants, DeletionArchiveDelivery(unitOfWork, objectStore, checkNotNull(identityDeletionArchive)),
+        MarkArchiveDelivery(unitOfWork, tenants, markLedger, checkNotNull(identityMarkArchive)), clock,
+        archiveObservability,
+    )
+
+    /** Vollständiger ausstehender Archivbestand am Initialisierungseinstieg vor dem Hintergrundtransport. */
+    val pendingArchiveEntries: Long
     val unapprovedAssignments: UnapprovedAssignments = RecordEffectiveRoles(accessRecords, objectStore)
 
     /** Umsetzung von `IamBackgroundWorkPort` für `PROVISIONING_ORDER` (SPEC-531). */
     private val orderProcessor = provisioningRecords?.let { records ->
-        OrderProcessor(unitOfWork, records, objectStore, relations, targetBindings, clock, audit, tenants)
+        OrderProcessor(unitOfWork, records, objectStore, relations, targetBindings, clock, audit, tenants,
+            standCauses = standCauses, lookupKeys = identityLookupKeys)
     }
     val provisioningWork: IamBackgroundWorkPort get() = orderProcessor ?: missingProvisioning()
 
@@ -714,11 +775,19 @@ class Basiskomposition(
                     IdentityInitializationPorts.DESIRED_STATE_PARTICIPANT.bind(assignmentUpdates),
                 )))
             }
-            val registration = identityArchiveStartup.initialize(moduleRegistry, participants)
+            val registration = identityArchiveStartup.initialize(moduleRegistry, participants,
+                replayDeletions = archiveDeletionReplay::apply,
+                replayMarks = markReplay)
+            pendingArchiveEntries = try {
+                archiveTransport.pendingCount()
+            } catch (failure: TransactionFailed) {
+                throw InitializationFailed(ErrorCode.PERSISTENCE_UNAVAILABLE).also { it.initCause(failure) }
+            }
             moduleRegistry.start(registration) {
                 processes.restoreExecutions()
                 brokerReception?.start()
                 initialized.set(true)
+                archiveTransport.start()
             }
         } catch (failure: RuntimeException) {
             close()
@@ -902,6 +971,14 @@ class Basiskomposition(
         /** Grundbestand des Durchstichs; der Schemaaufbau ergänzt Adapter- und Modultabellen vor dem Start. */
         fun schema(): String = checkNotNull(Basiskomposition::class.java.getResource("/schema/durchstich.sql")).readText()
     }
+}
+
+/**
+ * Wahr, wenn ein Typ in [registry] `role_assignment` deklariert; der Bestandsaufbau ohne Registry führt die Relation.
+ */
+internal fun readsRoleAssignments(registry: TypeRegistry?): Boolean = registry == null ||
+    registry.snapshots.any { type ->
+    type.relationDefinitions.any { it.relationId == "role_assignment" }
 }
 
 /** Prüft die Profilbindungen der Basiswurzel vor dem ersten Verbindungsaufruf. */

@@ -42,8 +42,14 @@ sealed interface Effect {
 /** Regel; `condition` ist `when` (SPEC-461 Nr. 1), bei `DECIDE` und `REJECT`. */
 data class Rule(val ruleId: String, val typeId: String, val effect: Effect, val condition: Expr? = null)
 
-/** Auslöser einer Definition mit dem aus Angabe oder Ereignistyp ermittelten Objekttyp (SPEC-462 Nr. 2). */
-data class Trigger(val eventType: String, val typeId: String, val change: String?)
+/**
+ * Auslöser einer Definition mit dem aus Angabe oder Ereignistyp ermittelten Objekttyp (SPEC-462 Nr. 2). [typeId] fehlt
+ * bei `RelationChanged.v2`; dort ist der Objekttyp der Quelltyp von [relationTypeId], ohne diese Angabe steht er nicht
+ * fest.
+ */
+data class Trigger @JvmOverloads constructor(
+    val eventType: String, val typeId: String?, val change: String?, val relationTypeId: String? = null,
+)
 
 /** Schritt einer Definition (SPEC-462); `next` fehlt, wenn der nächste der Liste folgt. */
 sealed interface Step {
@@ -111,17 +117,16 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  * Prozessdefinitionen liest er nach SPEC-462 Nr. 1 bis 4 und 7 mit der Struktur nach Nr. 8; ein Verstoß darin trägt
  * `processDefinition`. Der gebundene Prozesskern liefert Ereignistypen und Befehlsfelder zur Prüfung (SPEC-457).
  *
- * Grenze: `segregationRules` und `policyModel`, die Wirkung `REQUEST_ACTION`, `when`
- * außer bei `DECIDE` und `REJECT`, Relationspfade außerhalb von `SET_CALCULATED_ATTRIBUTE` und `REJECT`,
- * Literaltypen außerhalb der
- * geschlossenen Menge, die Funktionen
- * außer [OPERATIONS], Auslöser außer `ObjectChanged.v2` und `RoleAssignmentChanged.v1`, Schritte außer
- * `EVALUATE_RULE`, `BRANCH`, `APPLY_COMMAND` und den Warteschritten sowie Befehle außerhalb der Deklarationen oder mit
- * `validFrom` oder `validTo` weisen das Lesen ab, unter einem Auslöser `ObjectChanged.v2` auch ein Befehl, dessen
- * Deklaration nicht `candidate` ist (SPEC-401 Nr. 3 b)).
+ * Grenze: `segregationRules` und `policyModel`, die Wirkung `REQUEST_ACTION`, `when` außer bei `DECIDE` und `REJECT`,
+ * Literaltypen außerhalb der geschlossenen Menge, die Funktionen außer [OPERATIONS], Auslöser außer `ObjectChanged.v2`,
+ * `RelationChanged.v2` und `RoleAssignmentChanged.v1`, Schritte außer `EVALUATE_RULE`, `BRANCH`, `APPLY_COMMAND` und
+ * den Warteschritten sowie Befehle außerhalb der Deklarationen oder mit `validFrom` oder `validTo` weisen das Lesen ab,
+ * unter einem Auslöser `ObjectChanged.v2` auch ein Befehl, dessen Deklaration nicht `candidate` ist (SPEC-401 Nr. 3
+ * b)).
  */
 object RulePackageReader {
     const val OBJECT_CHANGED = "ObjectChanged.v2"
+    const val RELATION_CHANGED = "RelationChanged.v2"
     const val ROLE_ASSIGNMENT_CHANGED = "RoleAssignmentChanged.v1"
     const val ROLE_ASSIGNMENT_SUBJECT_TYPE = "identity"
 
@@ -160,6 +165,7 @@ object RulePackageReader {
     private val NOT_SUPPORTED_TOP_LEVEL = setOf("segregationRules", "policyModel")
     private val NOT_SUPPORTED_STEPS = setOf("EMIT_EVENT", "INVOKE_ACTIVITY")
     private val CHANGES = setOf("CREATED", "UPDATED", "DELETED")
+    private val RELATION_CHANGES = CHANGES - "UPDATED"
     private val POLICY_DATETIME = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,6})?Z")
     private val UUID_FORM = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
     private val CONSTANT = Regex("[A-Za-z][A-Za-z0-9_]{0,63}")
@@ -280,18 +286,11 @@ object RulePackageReader {
         val effectPath = "$path.effect"
         known(effect, setOf("kind", "code"), effectPath)
         val code = str(effect, "code", effectPath).also { matches(it, CONSTANT, "$effectPath.code") }
-        return Rule(ruleId, typeId, Effect.Reject(code), condition(fields, path, allowRelationPaths = true))
+        return Rule(ruleId, typeId, Effect.Reject(code), condition(fields, path))
     }
 
-    private fun condition(
-        fields: Map<String, JsonValue>, path: String, allowRelationPaths: Boolean = false,
-    ): Expr? {
-        val condition = fields["when"]?.let { expr(it, "$path.when", allowRelationPaths = allowRelationPaths) }
-        if (condition != null && depth(condition) > MAX_EXPRESSION_DEPTH) {
-            throw PackageFormatException("$path.when", "tiefer als MAX_EXPRESSION_DEPTH")
-        }
-        return condition
-    }
+    private fun condition(fields: Map<String, JsonValue>, path: String): Expr? =
+        fields["when"]?.let { boundedRelationExpression(it, "$path.when") }
 
     private fun setCalculatedRule(
         effect: Map<String, JsonValue>,
@@ -618,6 +617,7 @@ object RulePackageReader {
         val trigger = obj(fields["trigger"] ?: throw PackageFormatException(triggerPath, "fehlt"), triggerPath)
         return when (str(trigger, "eventType", triggerPath)) {
             OBJECT_CHANGED -> objectChangedTrigger(trigger, triggerPath)
+            RELATION_CHANGED -> relationChangedTrigger(trigger, triggerPath)
             ROLE_ASSIGNMENT_CHANGED -> roleAssignmentTrigger(trigger, triggerPath, declarations)
             else -> throw PackageFormatException("$triggerPath.eventType", "unbekannter Ereignistyp auf diesem Weg")
         }
@@ -630,6 +630,16 @@ object RulePackageReader {
         if (change != null && change !in CHANGES)
             throw PackageFormatException("$path.change", "unbekannte Änderung")
         return Trigger(OBJECT_CHANGED, typeId, change)
+    }
+
+    private fun relationChangedTrigger(fields: Map<String, JsonValue>, path: String): Trigger {
+        known(fields, setOf("eventType", "relationTypeId", "change"), path)
+        val relationTypeId = fields["relationTypeId"]?.let { strValue(it, "$path.relationTypeId") }
+            ?.also { matches(it, IDENTIFIER, "$path.relationTypeId") }
+        val change = fields["change"]?.let { strValue(it, "$path.change") }
+        if (change != null && change !in RELATION_CHANGES)
+            throw PackageFormatException("$path.change", "unbekannte Änderung")
+        return Trigger(RELATION_CHANGED, null, change, relationTypeId)
     }
 
     private fun roleAssignmentTrigger(
@@ -702,7 +712,7 @@ object RulePackageReader {
         known(fields, setOf("stepId", "type", "next", "eventType", "change", "timeoutSeconds"), path)
         val type = str(fields, "eventType", path)
         val change = fields["change"]?.let { strValue(it, "$path.change") }
-        val hasChange = type == OBJECT_CHANGED || type == "RelationChanged.v2"
+        val hasChange = type == OBJECT_CHANGED || type == RELATION_CHANGED
         if (type.isBlank() || (!hasChange && declarations?.eventTypes?.none { it.type == type } == true)) {
             throw PackageFormatException("$path.eventType", "unbekannter Ereignistyp")
         }
@@ -733,12 +743,21 @@ object RulePackageReader {
                 throw PackageFormatException("$path.fields.${it.name}", "fehlt")
             }
         }
-        val read = values.mapValues { (name, value) -> expr(value, "$path.fields.$name") } +
+        val read = values.mapValues { (name, value) -> boundedRelationExpression(value, "$path.fields.$name") } +
             properties.entries.associate { (attributeId, value) ->
                 matches(attributeId, ATTRIBUTE_ID, "$path.fields.$PROPERTIES.$attributeId")
-                "$PROPERTIES.$attributeId" to expr(value, "$path.fields.$PROPERTIES.$attributeId")
+                "$PROPERTIES.$attributeId" to boundedRelationExpression(value, "$path.fields.$PROPERTIES.$attributeId")
             }
         return Step.ApplyCommand(stepId, next, commandType, read)
+    }
+
+    /** Ein Regelausdruck oder Befehlsfeld mit Pfad unter der gemeinsamen Ausdruckstiefengrenze (SPEC-460 Nr. 11). */
+    private fun boundedRelationExpression(json: JsonValue, path: String): Expr {
+        val expression = expr(json, path, allowRelationPaths = true)
+        if (depth(expression) > MAX_EXPRESSION_DEPTH) {
+            throw PackageFormatException(path, "tiefer als MAX_EXPRESSION_DEPTH")
+        }
+        return expression
     }
 
     /**

@@ -134,7 +134,7 @@ class OutboxUndNeuberechnungsspeicherIntegrationTest {
         val any = UUID.randomUUID()
         val activation = { t: TenantId -> ActivationJob(t, "p", 1, "identity", causes, null, false, 1) }
         val cause = { t: TenantId -> OpenInputCause(t, any, any, "x", null, null, any, 1, null, causes, null) }
-        val block = { t: TenantId -> RecalculationBlock(t, any, "x", null, emptyList(), causes, Instant.EPOCH, 1) }
+        val block = { t: TenantId -> RecalculationBlock(t, any, "x", null, emptyList(), causes, emptyList(), Instant.EPOCH, 1) }
         return mapOf(
             "completeJob" to { tx, t -> jobs.completeJob(tx, t, any) },
             "insertActivation" to { tx, t -> jobs.insertActivation(tx, t, activation(t)) },

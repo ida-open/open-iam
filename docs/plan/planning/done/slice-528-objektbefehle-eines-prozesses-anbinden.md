@@ -74,8 +74,8 @@ Relationsport; an ihm ändert sich allein der Typ der Felder (§3, Gruppe der Nu
   die Handler `prepare` und `apply` nach SPEC-401 Nr. 3 b) wie die Relationsbefehle, und ein späterer Befehl derselben
   Instanz nach einer eigenen Schreibung am auslösenden Objekt endet bis slice-545 nach SPEC-401 Nr. 4 g).
 - Pseudonymisierte Attribute produktiv schreiben —
-  [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) baut den Writer. Hier liegt nur der
-  Fall nach c) am Port-Double: ein pseudonymisiertes Attribut ist zulässig und nie `NO_EFFECT`.
+  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) baut den Writer.
+  Hier liegt nur der Fall nach c) am Port-Double: ein pseudonymisiertes Attribut ist zulässig und nie `NO_EFFECT`.
 - Operationen der Regelsprache auf Datum, Zeit und Sammlungen —
   [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md), der den Gegenstand von
   [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md) übernommen hat. Dieser Slice führt die Werttypen
@@ -85,9 +85,9 @@ Relationsport; an ihm ändert sich allein der Typ der Felder (§3, Gruppe der Nu
   [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md); der Objektbefehl geht durch
   den Objektpfad, den slice-302 erweitert, und hängt nicht von ihm ab.
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
-  [slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und
+  [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und
   Einrichtung) und
-  [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
   (Lesungen des Schritts), wie bei den Relationsbefehlen. slice-566 trägt auch die Vereinigung der Stände, die ein
   Objektbefehl vor der Wirkung prüft (`$id` des Zielobjekts, SPEC-402 Nr. 7 f)), mit den Urhebern der Wirkung; bis
   dahin tragen Objektereignis und Audit die `causes` der Instanz nach SPEC-402 Nr. 7 e).
@@ -304,7 +304,7 @@ die Operatoren trägt [slice-308](../done/slice-308-sammlungs-regelausdruecke-an
 |---|---|
 | SPEC-401 Nr. 1 e) Prüfung eines Objektbefehls aus einer Activity | Träger [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md); der Handler prüft dieselben Felder (H5, H6, H11, H12) |
 | SPEC-401 Nr. 1 e) (4) Position nach Nr. 4 | Träger [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md) |
-| SPEC-440 Nr. 2 d) Gleichheitsformen neu bilden, neuer Wert eines pseudonymisierten Attributs | Träger [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
+| SPEC-440 Nr. 2 d) Gleichheitsformen neu bilden, neuer Wert eines pseudonymisierten Attributs | Träger [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
 | SPEC-401 Nr. 2 Frage an den Port nach SPEC-382 Nr. 5 f), Prüfung nach SPEC-404 | wie bei den Relationsbefehlen nicht gebaut; Träger die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md), wie in [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) §3 |
 | E2E-055 formaler Bericht | Träger [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) |
 
@@ -523,10 +523,11 @@ Bedarf führt er nicht ein.
 - Review F-3 (Nutzerdoku ohne Literal `typeId`), F-4 (§3), F-5 (Satzverweis in der DoD), F-8 (Nutzerdoku zu `DATE`,
   `DATETIME`, `ENUM`): geschlossen in `866bd7422`.
 - Review F-6 (INFO, Urheber der geprüften Stände): gedeckt durch
-  [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (`870efa954`): Liefer-Punkt
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (`870efa954`):
+  Liefer-Punkt
   „Objektbefehle“ mit Fall je Befehl und Mutation, Zeile `ObjectProcessObjectCommands.kt` in der Datei-Tabelle.
 - Review F-7 (INFO, neuer pseudonymisierter Wert scheitert erst in `apply`): Träger
-  [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), erster Liefer-Punkt (diese
+  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), erster Liefer-Punkt (diese
   Closure).
 - Review „nicht geprüft: `AssignmentGate`“ und die Frage der Verifikation zur `StoreViolation` dort: festgelegt in
   `3260fe871` (`SPEC-401` Nr. 3 e)); Bau bei
@@ -538,7 +539,7 @@ Bedarf führt er nicht ein.
   Nachprüfung je Erwartung nachgerechnet. Die zwei Fälle mit Anlage vor dem Branch sind auf `078dcf3cc` grün (§3).
 - Verifikation V-2 (MEDIUM, Integrationsstempel): Closure-Pflicht, Beleg oben.
 - Verifikation V-3 (LOW, Träger ohne konkreten Satz): in dieser Closure geschlossen.
-  [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) nennt in §1 und im ersten
+  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) nennt in §1 und im ersten
   Liefer-Punkt den Weg der Prozessbefehle mit neuem pseudonymisiertem Wert, den umzustellenden Fall, den fallenden
   Satz der Nutzerdoku und den Fall der Standwahl zu F-7.
   [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md) nennt in §1 und im Liefer-Punkt

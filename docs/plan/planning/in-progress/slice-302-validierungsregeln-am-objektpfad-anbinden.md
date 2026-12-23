@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-025 · SPEC-041 · SPEC-123 · SPEC-440 · SPEC-442 · SPEC-456 · SPEC-460 · SPEC-461.
 
-**Verantwortlich:** Codex (Implementer), Zweig slice-302.
+**Verantwortlich:** Claude (Implementer), Zweig slice-302.
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09.
 
@@ -45,8 +45,20 @@ neuen Stand ab. Der gemeinsame Kern liefert strukturierte Regelbefunde für die 
   `BusinessLogicRuntime` und trägt sämtliche
   Nachweise des regulären `validate`-Aufrufs nach SPEC-456 einschließlich Schema- und Regelbefunden,
   Aufrufform, Leserechten und Ladeaudit. Der in diesem Slice gebaute Kern wird dafür wiederverwendet.
+- Beim Einarbeiten von `main` gilt für `REJECT` die Prüfung pseudonymisierter Attribute aus
+  [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md).
+  Die auf `REJECT` beschränkte zweite Prüfung im `RuleChecker` dieses Zweigs entfällt; es bleibt eine einzige
+  (SPEC-238 Nr. 1).
 - Die benötigten Ausdrucksfamilien folgen den Typ- und Auswertungsregeln aus SPEC-186 und SPEC-460.
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
+- [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die
+  tatsächliche Pseudonymbildung und Gleichheitsformbindung im gemeinsamen Writer am Objektport. Neue Werte über
+  Prozessbefehle liefert [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md);
+  der Anschluss von `REJECT` am Prozessbefehl folgt auf ihn.
+  317 liefert die fachliche Eindeutigkeitsprüfung am vorgesehenen Speicherstand und die zugehörige
+  Datenbankgrenze nach SPEC-253 Nr. 6. 302 bindet seine synchronen Regeln nach dieser integrierten Prüfstufe
+  gemäß der Wert-/Gleichheitsformsemantik nach SPEC-235 Nr. 4 und SPEC-238 Nr. 1. Die bereits gelieferten geschützten
+  Schreib- und Herkunftsverträge bleiben wirksam.
 
 ## 2. Definition of Done
 
@@ -80,6 +92,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün.
+- [ ] Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal
+      zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Das ist eine Vorgabe des Operators vom 2026-12-22
+      nach dem roten Closure-Lauf von slice-315; die E2E-Läufe an der Closure bleiben geschuldet.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -106,6 +121,24 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung`: `Basiskomposition.kt`, `BlfModelComposition.kt`, neuer PostgreSQL-Validierungsdurchstich; bestehende `RegistryObjectPortDurchstichTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt` | update / neu | Produktbindung, Paketannahme, Schreib-/Prozesspfad, REG-E2E-013 Objektteil einschließlich historischem Audit, Abweisung und Rollback; bestehende Aufrufer erhalten. |
 | `tools/repo/process-proof/`, `tools/repo/ports/signaturstand.txt`, `harness/README.md`, betroffene `harness/sensors/`, `docs/developer/spec-abdeckung.md` | update / Abgleich | Geänderte Produktformen fachlich prüfen und unabhängig belegen, tatsächlich erzeugter Signatur-/Sensor-/Matrixstand nach main-Abgleich. |
 
+**Planpräzisierung 2026-12-22 (freigegeben):** SPEC-440 Nr. 5 j)–l), SPEC-235 Nr. 4, SPEC-253 Nr. 6 und
+SPEC-461 Nr. 3 b) binden Pseudonymisierung und Eindeutigkeit vor der synchronen Validierung. Die tatsächliche
+314-Bindung `Basiskomposition.bindPseudonymEquality` vergleicht vorhandene geführte Werte. Der
+061-Bauabschnitt `c8471dd38` enthält bereits den gemeinsamen Writer mit dem bisherigen geschützten
+Bestandsvergleich; seine `plan`-Vorschau hat für neu zu schreibende Werte noch keine Gleichheitsformbindung.
+317 liefert die tatsächlichen geschützten Schreibformen am gemeinsamen geplanten Stand samt vorgelagerter
+fachlicher Eindeutigkeitsprüfung und dem zugehörigen Eindeutigkeitsvertrag der Datenhaltung einschließlich
+konkurrierender Schreibvorgänge (SPEC-253 Nr. 6). 302 übernimmt die in 317 regulär nachgewiesene
+Prüfstufe und belegt ihre tatsächliche Reihenfolge vor REJECT in derselben Mutation.
+Die tatsächlich angebundenen zulässigen geschützten Regelformen verwenden den gemeinsamen Formenleser nach
+SPEC-238 Nr. 1. Reguläre Produktfälle belegen den typgeprüften neuen gespeicherten Wertzustand und die
+Stufenfolge aus §2 am Objekt- und Prozess-Writer einschließlich der in 317 gebundenen Formen und des
+vorhandenen geschützten Bestands. Die vollständigen ursprünglichen Regel-, Fehler-, Audit-, Herkunfts- und
+Rollback-Belege gelten am integrierten Produktstand. Der schon disjunkt gebaute Parser-/Checker-/Validierungskern
+bleibt Grundlage der Lieferung. Nach der bereits festgelegten Urheberfolge und den tatsächlichen
+Writer-/Kompositionsdateiübergaben integriert 302 die vollständige 317-Lieferung auf seinem Zweig, bevor es den
+regulären Writeranschluss mit diesem Stand vollendet, und die Lieferung von slice-650 vor dem Prozessanschluss.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
@@ -119,14 +152,22 @@ Validierungsgrundlage ist der Eingang von 304. Alle öffentlichen `validate`-Pfl
 
 **Schreibübergabe:** Während 061 und 315 ihre tatsächlichen gemeinsamen Writer-/Katalog-/Kompositionsdateien
 beanspruchen, bearbeitet 302 in seiner Arbeitskopie Paketmodell, Regelchecker, den eigenen Validierungskern
-und seine eigenen Fallträger. 061 → 315 → 566 hat Vorrang bei den gemeinsamen Dateien. Die Abschlussintegration
-am Writer und an der
-Komposition folgt der tatsächlichen Übergabe nach Wellenplan §5. `ObjectProcessObjectCommands.kt` und
-die übrigen von 566 beanspruchten Prozessdateien bleiben bis zu dessen Integration vollständig bei 566.
-Die regulären 302-Prozessfälle bauen darauf auf. Die übergebenen Produkt-/Teststände werden
-integriert, bevor 302 den Anschlussteil ändert; der vollständige reguläre Durchstich prüft auch den erhaltenen
-Standursprungs-/Replay-Vertrag. Signaturstand, Strukturprüfungen, Sensoren und Matrix werden seriell nach
-Zusammenführung erzeugt. Die Abschlussbelege liegen auf dem integrierten Produktstand.
+und seine eigenen Fallträger. 061 → 315 → 566 hat Vorrang bei den gemeinsamen Dateien. Nach der Prüfung und
+unabhängigen Sichtung des ersten stabilen Paket-/Checker-Abschnitts gibt 302 die Schreibarbeit an
+`RulePackage.kt`, `RuleChecker.kt` und den gemeinsam berührten Reader-/Checker-Fällen bis zur tatsächlichen
+Integration von 566 ab. Dieser Teilstand verbleibt bis zur vollständigen 302-Lieferung auf dem Zweig slice-302.
+566 kann nach unabhängig geprüfter und freigegebener Umplanung zuerst die in 566 §3 reservierte Paket- und
+Typbindung der zulässigen Relationspfade in vorhandenen Prozessregeln und Befehlsfeldern auf der 061-Grundlage
+bauen. Der vollständige 566-Anschluss der produktiven Prozesslesungen folgt auf dem integrierten 315-Stand.
+Der Start des unabhängigen Abschnitts benötigt keine Teillieferung von 302.
+`ObjectProcessObjectCommands.kt` und die übrigen von 566 beanspruchten Prozessdateien bleiben bis zu dessen
+Integration vollständig bei 566. Nach dessen Closure integriert 302 den tatsächlich gelieferten 566-Stand in
+seinen Zweig und führt die Änderungen an Parser, Checker und ihren Fällen unter Erhalt der Prozesslesungen
+zusammen. Die vollständige reguläre REJECT-Writer-/Kompositionsbindung und ihre Abnahme folgen dem integrierten
+Stand und prüfen auch den erhaltenen Standursprungs-/Replay-Vertrag. Bis zur Übergabe darf 302 an seinen
+konkreten disjunkten Fachkern-Dateien und eigenen Fällen weiterarbeiten. Signaturstand, Strukturprüfungen,
+Sensoren und Matrix werden seriell nach Zusammenführung erzeugt. Die Abschlussbelege liegen auf dem
+integrierten Produktstand.
 
 - **Startabgleich 2026-12-22:** Die nachgeprüfte Runtime-Umplanung ist mit der Operator-Wellenfreigabe angenommen.
   slice-305 ist nach Gegenstandsübernahme geschlossen, 061 arbeitet an der Objektfortschreibung. Die registrierten
@@ -200,6 +241,8 @@ Die vollständige Zuordnung des öffentlichen Runtime-Nachweises in 304 ist frei
 Writer- und Kompositionsdateien werden vor der jeweiligen Anschlussarbeit nach §3 übergeben.
 Die Prozessdateien `ObjectProcessObjectCommands.kt`, `ProcessKernel.kt` und `ProcessCommandStep.kt`
 stehen bis nach der Integration von 566 ausschließlich jenem Slice zur Verfügung.
+Danach gehören `ProcessKernel.kt` und `ProcessStandwahl.kt` slice-617 bis zu dessen Closure; 302 bindet den
+Prozesspfad erst nach den Lieferungen von 617 und 650 an.
 
 **Rückführungen**
 
@@ -208,7 +251,9 @@ stehen bis nach der Integration von 566 ausschließlich jenem Slice zur Verfügu
 
 ## 5. Closure-Trigger
 
-Der vollständige reguläre Schreib- und Prozesspfad samt PostgreSQL-Nachweis liegt auf `main`.
+Der vollständige reguläre Schreib- und Prozesspfad samt PostgreSQL-Nachweis liegt auf `main`, einschließlich
+seiner Anbindung an die integrierte geschützte Writer-Wirkung von slice-317 und deren fachliche Eindeutigkeitsstufe.
+Der reguläre Nachweis belegt ihre tatsächliche Reihenfolge vor der synchronen Validierung.
 Die gemeinsame Fachsemantik steht 304 zur Verfügung; die tatsächliche Writer-/Kompositionsintegration
 und die Erhaltbelege der zuvor gebauten Pfade liegen vor. `make gates` und die nach SPEC-542 Anm. 10 Nr. 7
 geschuldeten seriellen `make e2e-embedded` und `make keycloak-e2e-embedded` bestehen.

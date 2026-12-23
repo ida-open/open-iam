@@ -17,7 +17,7 @@ internal class CheckedProcessCandidate private constructor(
     private val stepId: String,
 ) {
     private val snapshot = candidate.immutable()
-    private val checkedCauses = CheckedCandidateCauses(current.causes, contributions)
+    private val checkedCauses = CheckedCandidateCauses(current.causes, contributions, snapshot.stands)
     val causes get() = checkedCauses.causes
     val foreignContributions get() = checkedCauses.foreignContributions
     val kind get() = snapshot.kind
@@ -85,14 +85,20 @@ internal class CheckedProcessCandidate private constructor(
     }
 }
 
-/** Die getrennte, eventuell leere Fremdbeitragssammlung und der daraus gebundene nichtleere Urheberwert. */
-internal class CheckedCandidateCauses(context: CauseSet, contributions: List<CauseSet>) {
+/**
+ * Die getrennte, eventuell leere Fremdbeitragssammlung und der daraus gebundene nichtleere Urheberwert. Die Mengen der
+ * gelesenen Stände [stands] gehen allein in [causes] ein, nicht in [foreignContributions] (SPEC-402 Nr. 7 e)).
+ */
+internal class CheckedCandidateCauses(
+    context: CauseSet, contributions: List<CauseSet>, stands: List<CauseSet> = emptyList(),
+) {
     val foreignContributions = java.util.List.copyOf(contributions.map(CauseSet::immutableSnapshot))
-    val causes = ProcessStandwahl.union(context.immutableSnapshot(), foreignContributions).immutableSnapshot()
+    val causes = ProcessStandwahl.union(context.immutableSnapshot(), foreignContributions + stands).immutableSnapshot()
 }
 
 private fun ProcessStandwahl.Kandidat.immutable() = copy(
     causes = causes.immutableSnapshot(),
+    stands = java.util.List.copyOf(stands.map(CauseSet::immutableSnapshot)),
     weg = ProcessStandwahl.Weg(
         java.util.List.copyOf(weg.path), java.util.List.copyOf(weg.results), weg.reached,
         java.util.List.copyOf(weg.abzweige), Collections.unmodifiableMap(weg.ruleReads.mapValues { (_, reads) ->

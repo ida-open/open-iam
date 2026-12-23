@@ -38,6 +38,9 @@ interface IdentityDirectory {
     /** Die Personen der Identität (SPEC-348 Nr. 5), für die Prüfung der Vier-Augen-Regel an einem Auftrag. */
     fun personIds(tx: Transaction, tenantId: TenantId, identityId: UUID): List<String>
 
+    /** Alle Identitäten der genannten Person im gebundenen Mandantenbestand. */
+    fun members(tx: Transaction, tenantId: TenantId, personId: UUID): Set<UUID>
+
     /**
      * Angaben für die Zuweisungsschranke, die Wirksamkeit der Verantwortlichen zu [at]; `null`, wenn die Identität
      * keinen Datensatz des Lebenszyklus führt.

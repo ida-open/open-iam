@@ -59,14 +59,14 @@ object RelationStoreContract {
     /** Legt die Objekte mit den Kennungen [ids] im Mandanten an: die Enden der Relationen. */
     private fun RelationStoreSubject.seed(tenantId: TenantId, vararg ids: UUID) =
         unitOfWork.inTenant(tenantId) { tx ->
-            ids.forEach { objects.insert(tx, tenantId, contractObjectWith(it, 1, "Ende", tenantId = tenantId)) }
+            ids.forEach { objects.insertFixture(tx, tenantId, contractObjectWith(it, 1, "Ende", tenantId = tenantId)) }
         }
 
     private fun RelationStoreSubject.seed(tenantId: TenantId, vararg numbers: Long) =
         seed(tenantId, *numbers.map(::contractId).toTypedArray())
 
     private fun RelationStoreSubject.insert(tenantId: TenantId, relation: RelationInstance) =
-        unitOfWork.inTenant(tenantId) { tx -> store.insert(tx, tenantId, relation) }
+        unitOfWork.inTenant(tenantId) { tx -> store.insert(tx, tenantId, relation, fixtureOperationCauses) }
 
     private fun RelationStoreSubject.find(tenantId: TenantId, relation: RelationInstance) =
         unitOfWork.read(tenantId) { tx -> store.find(tx, tenantId, relation.relationTypeId, relation.relationId) }
@@ -113,7 +113,7 @@ object RelationStoreContract {
     private fun abortKeepsNothing(subject: RelationStoreSubject) = with(subject) {
         seed(A, 10L, 20L)
         val created = relation(A, 1, 10, 20)
-        val insert: (Transaction) -> Unit = { tx -> store.insert(tx, A, created) }
+        val insert: (Transaction) -> Unit = { tx -> store.insert(tx, A, created, fixtureOperationCauses) }
         abortAfterEachWrite(unitOfWork, TransactionScope.Tenant(A), listOf(insert), "RelationStore") {
             bySource(A, created.sourceId).isEmpty() && byTarget(A, created.targetId).isEmpty() &&
                 between(A, created.sourceId, created.targetId) == null
@@ -127,7 +127,7 @@ object RelationStoreContract {
         }
         oracle(find(A, created) == created) { "festgeschriebene Relation ist über find nicht sichtbar" }
         unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
-            oracle(store.delete(tx, A, TYPE, created.relationId, 1)) { "delete mit gültiger Version ist false" }
+            oracle(store.delete(tx, A, TYPE, created.relationId, 1, fixtureOperationCauses)) { "delete mit gültiger Version ist false" }
         }
         oracle(bySource(A, created.sourceId) == listOf(created)) { "abgebrochenes delete entfernte die Relation" }
         unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
@@ -146,11 +146,11 @@ object RelationStoreContract {
         val stale = relation(A, 2, 1, 2, version = 2)
         insert(A, stale)
         unitOfWork.inTenant(A) { tx ->
-            oracle(!store.delete(tx, A, TYPE, stale.relationId, 1)) { "delete mit veralteter Version ist true" }
+            oracle(!store.delete(tx, A, TYPE, stale.relationId, 1, fixtureOperationCauses)) { "delete mit veralteter Version ist true" }
         }
         oracle(find(A, stale) == stale) { "delete mit veralteter Version entfernte die Relation" }
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.delete(tx, A, TYPE, stale.relationId, 2)) { "delete mit gültiger Version ist false" }
+            oracle(store.delete(tx, A, TYPE, stale.relationId, 2, fixtureOperationCauses)) { "delete mit gültiger Version ist false" }
         }
         oracle(find(A, stale) == null) { "delete mit gültiger Version ließ die Relation stehen" }
 
@@ -163,7 +163,7 @@ object RelationStoreContract {
         insert(A, relation(A, 5, 2, 3, type = RELATION_SINGLE))
         insert(A, relation(A, 6, 1, 3, type = RELATION_MANY))
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.delete(tx, A, RELATION_SINGLE, single.relationId, 1)) {
+            oracle(store.delete(tx, A, RELATION_SINGLE, single.relationId, 1, fixtureOperationCauses)) {
                 "delete der Relation bei max 1 mit gültiger Version ist false"
             }
         }
@@ -189,12 +189,12 @@ object RelationStoreContract {
     private fun RelationStoreSubject.operations(t: TenantId): List<Pair<String, (Transaction) -> Unit>> {
         val created = relation(t, 1, 1, 2)
         return listOf(
-            "insert" to { tx -> store.insert(tx, t, created) },
+            "insert" to { tx -> store.insert(tx, t, created, fixtureOperationCauses) },
             "find" to { tx -> store.find(tx, t, TYPE, created.relationId) },
             "between" to { tx -> store.between(tx, t, TYPE, created.sourceId, created.targetId) },
             "bySource" to { tx -> store.bySource(tx, t, TYPE, created.sourceId, null, 1) },
             "byTarget" to { tx -> store.byTarget(tx, t, TYPE, created.targetId, null, 1) },
-            "delete" to { tx -> store.delete(tx, t, TYPE, created.relationId, 1) },
+            "delete" to { tx -> store.delete(tx, t, TYPE, created.relationId, 1, fixtureOperationCauses) },
             "eraseTenant" to { tx -> store.eraseTenant(tx, t, 1) },
         )
     }
@@ -213,7 +213,7 @@ object RelationStoreContract {
         for ((name, call) in operations(B)) {
             expectScopeViolation("$name mit B in TENANT(A)", listOf(B.value)) {
                 unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
-                    store.insert(tx, A, marker)
+                    store.insert(tx, A, marker, fixtureOperationCauses)
                     call(tx)
                 }
             }
@@ -222,7 +222,7 @@ object RelationStoreContract {
         }
         for (scope in listOf(TransactionScope.Tenant(A), TransactionScope.Installation)) {
             expectScopeViolation("insert mit der Relation von B und tenantId A in $scope", listOf(B.value)) {
-                unitOfWork.execute(scope) { tx -> store.insert(tx, A, relation(B, 7, 1, 2)) }
+                unitOfWork.execute(scope) { tx -> store.insert(tx, A, relation(B, 7, 1, 2), fixtureOperationCauses) }
             }
         }
         oracle(bySource(A, contractId(1)).isEmpty() && bySource(B, contractId(1)) == listOf(keptInB)) {
@@ -348,7 +348,7 @@ object RelationStoreContract {
         val onlyB = relation(B, 5, 14, 24)
         insert(B, onlyB)
         unitOfWork.inTenant(A) { tx ->
-            oracle(!store.delete(tx, A, TYPE, onlyB.relationId, onlyB.version)) {
+            oracle(!store.delete(tx, A, TYPE, onlyB.relationId, onlyB.version, fixtureOperationCauses)) {
                 "delete unter A entfernte eine Relation aus B"
             }
             oracle(store.eraseTenant(tx, A, LIMIT) == 0) {

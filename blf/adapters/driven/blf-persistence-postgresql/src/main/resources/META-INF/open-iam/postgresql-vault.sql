@@ -37,6 +37,27 @@ AS $function$
     ORDER BY l.key_id COLLATE "C", l.mac COLLATE "C"
 $function$;
 
+-- Die Lesung nach der Sperre ist eine eigene Anweisung: Unter READ COMMITTED sieht sie auch die Suchschluessel, die
+-- der vorige Halter festgeschrieben hat. Ohne gesperrte Zeile gibt es kein Ergebnis.
+CREATE FUNCTION blf_vault.get_entry_for_update(p_tenant text, p_type text, p_attribute text, p_token text)
+RETURNS TABLE(token text, seal_key_id text, sealed text, ref_count bigint, key_id text, mac text)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $function$
+BEGIN
+    PERFORM 1 FROM blf_vault.blf_vault_entry AS e
+    WHERE e.tenant_id = p_tenant AND e.type_id = p_type AND e.attribute_id = p_attribute AND e.token = p_token
+    FOR UPDATE;
+    IF NOT FOUND THEN
+        RETURN;
+    END IF;
+    RETURN QUERY
+        SELECT bound.*
+        FROM blf_vault.get_entry(p_tenant, p_type, p_attribute, p_token) AS bound
+        ORDER BY bound.key_id COLLATE "C", bound.mac COLLATE "C";
+END;
+$function$;
+
 CREATE FUNCTION blf_vault.find_entry(p_tenant text, p_type text, p_attribute text, p_key_id text, p_mac text)
 RETURNS TABLE(token text, seal_key_id text, sealed text, ref_count bigint, key_id text, mac text)
 LANGUAGE sql STABLE SECURITY DEFINER
@@ -195,6 +216,7 @@ $function$;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA blf_vault FROM PUBLIC, "{{runtime_role}}";
 GRANT USAGE ON SCHEMA blf_vault TO "{{runtime_role}}";
 GRANT EXECUTE ON FUNCTION blf_vault.get_entry(text, text, text, text) TO "{{runtime_role}}";
+GRANT EXECUTE ON FUNCTION blf_vault.get_entry_for_update(text, text, text, text) TO "{{runtime_role}}";
 GRANT EXECUTE ON FUNCTION blf_vault.find_entry(text, text, text, text, text) TO "{{runtime_role}}";
 GRANT EXECUTE ON FUNCTION blf_vault.insert_entry(text, text, text, text, text, text, bigint, text[], text[])
     TO "{{runtime_role}}";

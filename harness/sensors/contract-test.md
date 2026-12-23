@@ -5,15 +5,44 @@
 PERS-CT-20 unterscheidet vier Formen der Versionsherkunft. Die bestätigte Menge bleibt bei Wiederverwendung des
 Eingabesets lesbar. Der Fall prüft Rollback, Mandantengrenze und Löschung.
 
+Der Vertragslauf `stand-cause-store` (PERS-CT-29) prüft Einrichtung, transaktionale Urhebervereinigung,
+Mandantengrenze, reguläre Objektanlage mit der exakten Positionsmenge und Anlageurhebern samt gemeinsamem
+Rücklauf von Objekt und Erstträgern, die benannte Objektänderung einschließlich gleicher Werte, Entfernung,
+Historie, ungenannter Positionen, Versionskonflikt und Rollback sowie neutrale fehlerhafte Zuordnungen und
+Nachzustände mit unberührtem Objekt, Historie und Trägern, Kantenanlage und
+Löschung, typgebundene Objektträgerentfernung von Anker, Attribut und Kantenmenge bei erhaltenem Nachbarbestand
+und Erasure. Bei einer Zuweisung belegt er die Entfernung über
+beide Objektbezüge. Die Verknüpfungslage übernimmt den Identitätsanker, vereinigt die Ursachen in beiden
+Mandanten, übersteht Rollback und entfällt mit ihrer Identität. Der Teil-Vermerk nennt die noch ausstehenden Anteile.
+
 `make contract-test` führt die Berichte der Port- und Modulvertragsfälle aus `make test` zusammen.
 Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul und der Stempel
 mit demselben Eingang. Der Bericht hält die Zuordnung zu Modul und Port sowie Teil-Vermerke fest.
 Je registriertem Fall des Policy-Katalogs trägt der Bericht die Ausführung am Double und an `TenantModelPolicy`.
 Er gleicht jede weitere Adapterkennung mit der Fallmenge des einmal registrierten Katalogs ab.
+`RCG-CT-01` prüft `RightsChangeGuard` mit unbekannten Urhebern: gegen jede Identität über einen Weg und ohne Weg, neben
+bekannten Handelnden, mit `onlyBy`, ohne Modell, in den unzulässigen Kontexten und im anderen Mandanten.
 `PERS-CT-02` beobachtet erneutes Teilen desselben Zählers nach geteilter, ausschließlicher und erhöhender
 Bindung mit Gegenanforderung einer zweiten Transaktion bis zur Freigabe.
+`PERS-CT-11` lässt zwei Transaktionen denselben nicht geführten Mandantensatz lesen und anlegen; die zweite wartet und
+endet mit `CONFLICT`. `PERS-CT-13` liest die Zeitpunkte der Outbox auf die Nanosekunde zurück, `PERS-CT-18` weist das
+Ereignis einer fremden Kette aus `seal` ab, und `PERS-CT-21` weist Suchwerte ab, die nicht zum Attribut passen.
+Die Fälle von `object-store` zählen über `removeForms` in einer abgebrochenen Transaktion die Gleichheitsformen des
+geltenden Stands und die je Wert abgelegten: Ein neuer Wert, eine leere Liste und ein nicht genanntes Attribut lassen
+frühere Formen stehen, Löschen, Tilgung und das Entfernen eines Schlüssels nehmen sie mit.
+Formen zu einem Attribut, das der Datensatz nicht als Form trägt, weist der Speicher vor jedem Zugriff ab, auch bei
+veralteter Version.
+`PERS-CT-09` schreibt und liest an einer `json`- und einer `biginteger`-Spalte ohne `required` je keinen Wert, die
+leere Liste bzw. 0 und einen anderen Wert, mit `insert` und mit `update` von jedem Stand in jeden anderen. In
+`expected` trifft jeder der drei Stände bei `update` und `delete` allein sich selbst.
+· seit slice-640
 `PERS-CT-10` beobachtet einen offenen numerischen Bereich mit Primärschlüssel-Präfix, erster Zeile, Fortsetzung
 und leerem Ergebnis.
+`VLT-CT-07` bindet einen Tresoreintrag in einer Transaktion: Eine zweite gebundene Lesung und jede ändernde Operation
+warten bis zu ihrem Ende und sehen danach den festgeschriebenen Stand, nach Abbruch den vorherigen; `find` und `get`
+antworten währenddessen. · seit slice-638
+`TGT-CT-16` vergleicht `matchKey` mit der Vergleichsregel, die der Aufbau des Ziels unabhängig nennt, ohne Zugriff auf
+Ziel und Zugangsdaten, und liest den bekannten, den fehlenden und den nicht bestimmbaren Abgleichswert.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.
 
 ## Grenze — was das Grün nicht abdeckt
@@ -23,6 +52,8 @@ Katalog und einer Lesesicht im Speicher.
 Teil-Vermerke zeigen die Grenze je Fall. Produktive Adapterpfade belegen die Integrationseinheiten der umgestellten
 Adapter (`make integration-test`) und die bestehenden E2E-Targets (`SPEC-542` Anm. 10 Nr. 1). Ein übernommener
 Bericht gilt für den vom Stempel erfassten Eingang.
+Der Bericht führt `RCG-CT-01` am Double. Gegen `ModelRightsChangeGuard` läuft derselbe Katalog in `make test`; dort
+weicht allein der Unterfall mit `onlyBy` ohne unbekannte Urheber ab, und der Test hält genau diese Abweichung fest.
 Die Stichprobe in `make test` führt ausgewählte Einheiten erneut aus.
 
 ## Ausgabe und Ausgänge
@@ -48,6 +79,8 @@ Das [Berichtsskript](../../tools/repo/contract-test.sh) gibt den konkreten Befun
 [ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
 [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität).
 
+PERS-CT-22 und ISO-06 beobachten den vollständigen Long-Rückstand unabhängig von der Seitengrenze,
+Mandanteneinträge, bestätigte Einträge, Erasure und Mandantengrenze. PERS-CT-18 trägt die Geltungsraumprüfung.
 Der öffentliche Aufbau von PERS-CT-22 öffnet nach dem Einrichten der Daten getrennte Leser mit eingeschränkter
 Registrierung. Er vergleicht ihre wirksamen Typen und Relationsarten mit der Anforderung und liest den tatsächlichen
 Bestand unter den Objektkennungen beider Mandanten.

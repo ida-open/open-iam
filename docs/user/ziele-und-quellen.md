@@ -1532,6 +1532,7 @@ eigenen Connectoren sagt der Connector, welche Klassen dazu zählen; das Framewo
 | `BINDING_VIOLATION` | Gegenstelle nicht durch die Betreiberbindung gedeckt |
 | `TRANSPORT_NOT_SECURED` | [Verbindung nicht absicherbar](betrieb-transportabsicherung.md#eine-gescheiterte-verbindung-beheben) |
 | `MATCH_AMBIGUOUS` | mehr als ein Objekt zum Abgleichsmerkmal |
+| `MATCH_VALUE_UNDETERMINED` | Am Ziel gibt es ausgenommene Konten, und der Abgleichswert des gelesenen Kontos ist nicht bestimmbar; Entzüge an einem verwalteten Konto wirken, alles andere unterbleibt |
 | `VERIFICATION_MISMATCH` | Zustand im Ziel weicht nach allen Versuchen ab |
 | `RETRIES_EXHAUSTED` | Versuche erschöpft |
 

@@ -2,7 +2,9 @@
 
 **Status:** Accepted, teils abgelöst durch
 [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md)
-(Nr. 7 a))
+(Nr. 7 a)) und durch
+[ADR-0158](0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md)
+(Nr. 2 b), ein Satz)
 
 **Datum:** 2026-12-19
 
@@ -295,3 +297,4 @@ sodass es Urheber führt; oder eine neue Leseform von Ständen nach
 | 2026-12-19 | Accepted, U1 (`unknown`) ohne Change Request; Lesart zu Konten bestätigt | Operator |
 | 2026-12-19 | Teilweise abgelöst durch ADR-0132 (Nr. 7 a): Bindung nach den Modulen der Datenhaltung statt nach Objekttypen); die übrige Entscheidung gilt | [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) |
 | 2026-12-19 | Referenz-Nachzug `Schärft:`: `SPEC-125` g) (7) bis (9) ergänzt; `SPEC-125` g) (2) bis (4), `SPEC-402` Nr. 7, `SPEC-341` Nr. 1 und Nr. 7, `SPEC-346` Nr. 5 g), `SPEC-309` Nr. 3 und `SPEC-310` Nr. 6 a) gestrichen, die der Diff für diese Entscheidung nicht bewegt; Entscheidung unverändert | slice-558 |
+| 2026-12-22 | Teilweise abgelöst durch ADR-0158 (Nr. 2 b): der Satz zum einmal unbestimmten berechneten Wert); die übrige Entscheidung gilt | [ADR-0158](0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) |

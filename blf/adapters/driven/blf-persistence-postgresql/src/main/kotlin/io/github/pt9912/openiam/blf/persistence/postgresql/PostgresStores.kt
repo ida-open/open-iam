@@ -1,5 +1,11 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectValues
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
@@ -79,7 +85,7 @@ class PostgresTenantRegistry : TenantRegistry {
         ).use {
             it.setString(1, tenant.tenantId.value)
             bindFields(connection, it, 2, tenant)
-            it.executeUpdate()
+            tx.conflictOnDuplicate { it.executeUpdate() }
         }
     }
 
@@ -174,14 +180,15 @@ class PostgresTenantRegistry : TenantRegistry {
  * `tenant_id`, `id`, `schema_version`, `version` und je Attribut eine Spalte gleichen Namens. Jede Abfrage nennt
  * `tenant_id` (SPEC-300 Nr. 5). Die Spaltenarten liest der Speicher aus der Datenbank: Text, Boolean und Ganzzahl.
  *
- * Grenze: `pageByValue`, `removeForms`, `eraseTenant`, das Löschprotokoll (`recordDeletion`,
- * `pendingDeletions`, `confirmArchived`) und nicht leere Gleichheitsformen sind nicht umgesetzt und enden mit
- * [UnsupportedOperationException] nach der Prüfung des Geltungsraums: Das Schema des Durchstichs führt keine
- * Formtabellen und kein Löschprotokoll. `insert` und `update` melden eine verletzte Eindeutigkeit
- * (`@Unique` auf der Spalte, SQLSTATE 23505) nicht als [StoreViolationCode.UNIQUENESS_VIOLATED], sondern als
- * `SQLException`: Die Tabellen des Durchstichs führen keinen eindeutigen Index auf einem Attribut, und der Aufbau der
- * Meldung mit Typ und Attribut folgt der Schemadatei (SPEC-256 Nr. 4). `OBJECT_REFERENCED` meldet `delete` bei jedem
- * Fremdschlüssel auf das Objekt, auch bei dem der Quelle einer Relation. Auflösung: Träger ist die Zeile
+ * Grenze: `pageByValue`, `removeForms`, `eraseTenant`, `recordDeletion`, `confirmArchived` und nicht leere
+ * Gleichheitsformen sind nicht umgesetzt und enden mit [UnsupportedOperationException] nach der Prüfung des
+ * Geltungsraums: Das Schema des Durchstichs führt keine Formtabellen und kein Löschprotokoll. Ohne die Tabelle
+ * `blf_deletion_log` steht keine Löschung zur Übergabe aus; führt das Schema sie, enden auch `pendingDeletions` und
+ * `countPendingDeletions` mit [UnsupportedOperationException]. `insert` und `update` melden eine verletzte
+ * Eindeutigkeit (`@Unique` auf der Spalte, SQLSTATE 23505) nicht als [StoreViolationCode.UNIQUENESS_VIOLATED], sondern
+ * als `SQLException`: Die Tabellen des Durchstichs führen keinen eindeutigen Index auf einem Attribut, und der Aufbau
+ * der Meldung mit Typ und Attribut folgt der Schemadatei (SPEC-256 Nr. 4). `OBJECT_REFERENCED` meldet `delete` bei
+ * jedem Fremdschlüssel auf das Objekt, auch bei dem der Quelle einer Relation. Auflösung: Träger ist die Zeile
  * `wave-003-persistenz` der Roadmap.
  */
 class PostgresObjectStore internal constructor(
@@ -217,14 +224,17 @@ class PostgresObjectStore internal constructor(
         tenantId: TenantId,
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
+        causes: StandCauses,
     ) {
-        val database = openAccess(tx, tenantId)
-        if (instance.tenantId != tenantId) throw ScopeViolation()
+        requireObjectCreation(tx, tenantId, instance, causes)
         requireNoForms(equalityForms)
+        instance.properties.values.forEach(::legacyObjectParameter)
+        val database = openAccess(tx, tenantId)
         val table = table(instance.typeId)
         val attributes = attributeColumns(database.sql, table)
         write(database.sql, table, tenantId, instance, attributes)
         write(database.sql, "${table}_history", tenantId, instance, attributes)
+        database.initializeStandCauses(instance, causes)
         database.trackWrittenVersion(instance)
     }
 
@@ -234,23 +244,36 @@ class PostgresObjectStore internal constructor(
         instance: ObjectInstance,
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
+        writtenProperties: Map<String, ObjectValue?>,
+        causes: StandCauses,
     ): Boolean {
-        val database = openAccess(tx, tenantId)
-        if (instance.tenantId != tenantId) throw ScopeViolation()
+        requireObjectWriteScope(tx, tenantId, instance)
+        requireStoredObjectValues(instance.properties.values)
+        requireStoredObjectValues(writtenProperties.values)
         requireNoForms(equalityForms)
+        instance.properties.values.forEach(::legacyObjectParameter)
+        writtenProperties.values.forEach(::legacyObjectParameter)
+        requireStoredObjectWrite(instance, writtenProperties, causes)
+        val database = openAccess(tx, tenantId)
         val table = table(instance.typeId)
+        val stored = database.find("SELECT * FROM $table WHERE tenant_id = ? AND id = ? FOR UPDATE",
+            tenantId, instance.id, instance.typeId) ?: return false
+        if (stored.version != expectedVersion) return false
+        val next = storedObjectAfterWrite(stored, instance, writtenProperties)
         val attributes = attributeColumns(database.sql, table)
-        unknown(instance, attributes)
+        unknown(next, attributes)
+        require(writtenProperties.keys.all { it in attributes }) { "Nicht registrierte Schreibposition" }
         val assignments = (listOf("schema_version", "version") + attributes).joinToString(", ") { "$it = ?" }
-        val fields = attributes.map { legacyObjectParameter(instance.properties[it]) }
-        val key = listOf(tenantId.value, instance.id, expectedVersion)
+        val fields = attributes.map { legacyObjectParameter(next.properties[it]) }
+        val key = listOf(tenantId.value, next.id, expectedVersion)
         val updated = database.sql.update(
             "UPDATE $table SET $assignments WHERE tenant_id = ? AND id = ? AND version = ?",
-            listOf(instance.schemaVersion, instance.version) + fields + key,
+            listOf(next.schemaVersion, next.version) + fields + key,
         )
         if (updated == 0) return false
-        write(database.sql, "${table}_history", tenantId, instance, attributes)
-        database.trackWrittenVersion(instance)
+        write(database.sql, "${table}_history", tenantId, next, attributes)
+        database.uniteStandCauses(next, causes)
+        database.trackWrittenVersion(next)
         return true
     }
 
@@ -280,6 +303,7 @@ class PostgresObjectStore internal constructor(
         }
         if (removed == 0) return false
         database.removeRecalculationStands(tenantId, objectId)
+        database.removeStandCauses(tenantId, typeId, objectId)
         database.sql.update("DELETE FROM ${table}_history WHERE tenant_id = ? AND id = ?", key)
         return true
     }
@@ -361,8 +385,21 @@ class PostgresObjectStore internal constructor(
     }
 
     override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int): List<DeletionEntry> {
-        openAccess(tx, tenantId)
-        throw unsupported("pendingDeletions")
+        requireNoDeletionLog(openAccess(tx, tenantId).sql, "pendingDeletions")
+        return emptyList()
+    }
+
+    override fun countPendingDeletions(tx: Transaction, tenantId: TenantId): Long {
+        requireNoDeletionLog(openAccess(tx, tenantId).sql, "countPendingDeletions")
+        return 0
+    }
+
+    private fun requireNoDeletionLog(sql: RecordSql, operation: String) {
+        val present = sql.query("SELECT to_regclass('blf_deletion_log') IS NOT NULL", emptyList()) { rows ->
+            check(rows.next())
+            checkNotNull(rows.boolean(1))
+        }
+        if (present) throw unsupported(operation)
     }
 
     override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
@@ -420,6 +457,9 @@ internal interface LegacyObjectAccess {
     fun versions(query: String, tenantId: TenantId, objectId: UUID, typeId: String): List<ObjectInstance>
     fun trackWrittenVersion(instance: ObjectInstance)
     fun removeRecalculationStands(tenantId: TenantId, objectId: UUID)
+    fun removeStandCauses(tenantId: TenantId, typeId: String, objectId: UUID)
+    fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses)
+    fun uniteStandCauses(instance: ObjectInstance, causes: StandCauses)
 }
 
 private class JdbcLegacyObjectAccess(private val tx: Transaction, private val connection: Connection) :
@@ -439,12 +479,36 @@ private class JdbcLegacyObjectAccess(private val tx: Transaction, private val co
     override fun removeRecalculationStands(tenantId: TenantId, objectId: UUID) =
         connection.removeRecalculationStands(tenantId, objectId)
 
+    override fun removeStandCauses(tenantId: TenantId, typeId: String, objectId: UUID) =
+        JdbcStandCauses(connection, tenantId).removeObject(typeId, objectId)
+
+    override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) =
+        JdbcStandCauses(connection, instance.tenantId).initialize(instance, causes)
+
+    override fun uniteStandCauses(instance: ObjectInstance, causes: StandCauses) =
+        JdbcStandCauses(connection, instance.tenantId).unitePositions(instance, causes)
+
     private fun <T> read(query: String, tenantId: TenantId, objectId: UUID, map: (ResultSet) -> T): T =
         connection.prepareStatement(query).use {
             it.setString(1, tenantId.value)
             it.setObject(2, objectId)
             it.executeQuery().use(map)
         }
+}
+
+/** Geltungsraumprüfung vor dem Öffnen des Speicherzugriffs. */
+internal fun requireObjectWriteScope(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) {
+    val scope = tx.scope
+    if (instance.tenantId != tenantId || scope is TransactionScope.Tenant && scope.tenantId != tenantId) {
+        throw ScopeViolation()
+    }
+}
+
+/** Die Urheberschlüssel und die portable Wertform der Anlage werden vor dem Speicherzugriff geprüft. */
+internal fun requireObjectCreation(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, causes: StandCauses) {
+    requireObjectWriteScope(tx, tenantId, instance)
+    require(causes.keys == instance.properties.keys + "\$id") { "Urheberzuordnung der Objektanlage fehlt oder weicht ab" }
+    requireStoredObjectValues(instance.properties.values)
 }
 
 private val LEGACY_OBJECT_FRAMEWORK_COLUMNS = setOf("tenant_id", "id", "schema_version", "version")
@@ -890,15 +954,21 @@ class PostgresRecordStore internal constructor(
  */
 class PostgresRelationStore internal constructor(
     snapshots: Collection<SchemaSnapshot>?,
+    private val writeCauses: (Transaction, TenantId, StandKey.Edges, CauseSet) -> Unit,
     private val openSql: (Transaction, TenantId) -> RecordSql,
 ) : RelationStore {
-    constructor(snapshots: Collection<SchemaSnapshot>? = null) :
-        this(snapshots, { tx, tenantId -> JdbcRecordSql(tx.jdbc(tenantId)) })
+    constructor(snapshots: Collection<SchemaSnapshot>? = null) : this(snapshots,
+        { tx, tenantId, stand, causes -> JdbcStandCauses(tx.jdbc(tenantId), tenantId).unite(stand, causes) },
+        { tx, tenantId -> JdbcRecordSql(tx.jdbc(tenantId)) })
 
     constructor() : this(null)
 
     private val relations: Map<String, RelationDefinition>? =
         snapshots?.flatMap { it.relationDefinitions }?.associateBy { it.relationId }?.toSortedMap()
+
+    private val sourceTypes = snapshots?.flatMap { snapshot ->
+        snapshot.relationDefinitions.map { it.relationId to snapshot.typeId }
+    }?.toMap()
 
     val registeredRelationIds: Set<String>? get() = relations?.keys?.toSet()
 
@@ -939,10 +1009,11 @@ class PostgresRelationStore internal constructor(
         }
     }
 
-    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) {
         val database = openSql(tx, tenantId)
         if (relation.tenantId != tenantId) throw ScopeViolation()
         val relationTable = table(relation.relationTypeId)
+        val sourceType = sourceType(database, relation.relationTypeId)
         val maxOne = maxOneIndexes(database, relation.relationTypeId, relationTable)
         try {
             database.update(
@@ -958,6 +1029,21 @@ class PostgresRelationStore internal constructor(
                 throw StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, relationTypeId = relation.relationTypeId)
             }
             throw failure
+        }
+        writeCauses(tx, tenantId, StandKey.Edges(sourceType, relation.sourceId, relation.relationTypeId), causes)
+    }
+
+    /** In der Altform bindet der deklarierte Quellen-FK die Art an das installierte Layoutinventar. */
+    private fun sourceType(database: RecordSql, relationTypeId: String): String {
+        if (sourceTypes != null) return sourceTypes.getValue(relationTypeId)
+        val inventory = ReplayCatalogReader(database).inventory()
+        val table = checkNotNull(inventory.relations[relationTypeId]) { "Relationslayout fehlt" }
+        val sources = database.query(LEGACY_SOURCE_TABLE, listOf(table)) { rows ->
+            buildList { while (rows.next()) add(checkNotNull(rows.text(1))) }
+        }
+        val source = checkNotNull(sources.singleOrNull()) { "Quellen-Fremdschlüssel fehlt oder ist mehrdeutig" }
+        return checkNotNull(inventory.objects.entries.singleOrNull { it.value == source }?.key) {
+            "Quellenlayout fehlt"
         }
     }
 
@@ -989,11 +1075,19 @@ class PostgresRelationStore internal constructor(
         relationTypeId: String,
         relationId: UUID,
         expectedVersion: Long,
-    ): Boolean =
-        openSql(tx, tenantId).update(
-            "DELETE FROM ${table(relationTypeId)} WHERE tenant_id = ? AND relation_id = ? AND version = ?",
+        causes: CauseSet,
+    ): Boolean {
+        val database = openSql(tx, tenantId)
+        val relationTable = table(relationTypeId)
+        val sourceType = sourceType(database, relationTypeId)
+        val source = database.query(
+            "DELETE FROM $relationTable WHERE tenant_id = ? AND relation_id = ? AND version = ? " +
+                "RETURNING source_id",
             listOf(tenantId.value, relationId, expectedVersion),
-        ) == 1
+        ) { rows -> if (rows.next()) checkNotNull(rows.value(1, UUID::class.java)) else null } ?: return false
+        writeCauses(tx, tenantId, StandKey.Edges(sourceType, source, relationTypeId), causes)
+        return true
+    }
 
     override fun byTarget(
         tx: Transaction,
@@ -1079,6 +1173,15 @@ class PostgresRelationStore internal constructor(
 
     private companion object {
         const val COLUMNS = "relation_id, source_id, target_id, version"
+        const val LEGACY_SOURCE_TABLE = "SELECT target.relname FROM pg_constraint c " +
+            "JOIN pg_class target ON target.oid = c.confrelid WHERE c.conrelid = to_regclass(?) " +
+            "AND c.contype = 'f' AND target.relnamespace = to_regnamespace(current_schema()) AND " +
+            "ARRAY(SELECT a.attname::text FROM unnest(c.conkey) WITH ORDINALITY AS k(attnum, position) " +
+            "JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.position) " +
+            "= ARRAY['tenant_id', 'source_id'] AND " +
+            "ARRAY(SELECT a.attname::text FROM unnest(c.confkey) WITH ORDINALITY AS k(attnum, position) " +
+            "JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.position) " +
+            "= ARRAY['tenant_id', 'id']"
         val FOREIGN_KEY_VIOLATIONS = setOf("23001", "23503")
         const val UNIQUE_VIOLATION = "23505"
     }

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -69,7 +70,7 @@ import org.junit.jupiter.api.io.TempDir
 class PrincipalIdentityDurchstichTest {
     private val now = Instant.parse("2099-12-11T00:00:00Z")
     private val principal = Actor("https://idp.example", "a-person")
-    private val tenants = Mandanten(16)
+    private val tenants = Mandanten(22)
     private val keys = PgLookupKeys()
     private val registry = Basiskomposition.registry(listOf(PrincipalReadTestTypes), "referenzanwendung")
     private val records = PostgresRecordStore()
@@ -122,23 +123,28 @@ class PrincipalIdentityDurchstichTest {
         assertEquals("DurableMarkArchive", missingMarks.port)
     }
 
-    /** @spec SPEC-428 Nr. 3 f) Startgrenze bei Archivvermerk und fehlendem ArchiveRestore */
+    /** @spec SPEC-428 Nr. 3 f) und SPEC-362 Nr. 6 · tatsächlicher Quellenvermerk vor Starterfolg. */
     @Test
     fun `vorhandener Archivvermerk wird vor der Freigabe des registrierten Profils gelesen`() {
         val tenant = tenant()
         val checked = archive.archive()
         val payload = CanonicalJson.write(mapOf(
             "sourceId" to UUID.randomUUID().toString(), "identityId" to UUID.randomUUID().toString(),
-            "kind" to "UNLINKED", "keyId" to "active", "mac" to "0".repeat(64),
+            "kind" to "UNLINKED", "keyId" to "active", "mac" to "0".repeat(43),
         ))
-        checked.append(MarkEntry(tenant, MarkCategory.SOURCE_BLOCK, UUID.randomUUID().toString(), MarkOp.SET, payload, now))
+        val mark = UUID.randomUUID()
+        checked.append(MarkEntry(tenant, MarkCategory.SOURCE_BLOCK, mark.toString(), MarkOp.SET, payload, now))
         try {
-            val missingRestore = assertThrows(InitializationFailed::class.java) {
-                Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
-                    identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked)
+            Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+                identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked).use { started ->
+                tx(tenant) { transaction ->
+                    val stored = records.get(transaction, tenant, "iam_source_block", listOf(RecordValue.Uuid(mark)), LockMode.NONE)
+                    assertEquals(TypedValue.Text("UNLINKED"), stored?.fields?.get("kind"))
+                }
+                val result = started.commands.create(context(tenant), ObjectCreation("after-mark", "identity",
+                    mapOf("x_given_name" to TypedValue.Text("Werk"))))
+                assertEquals(result.objectId, started.queries.get(context(tenant), "identity", result.objectId).id)
             }
-            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingRestore.code)
-            assertEquals("ArchiveRestore", missingRestore.port)
         } finally {
             checked.purge(tenant)
         }
@@ -160,20 +166,28 @@ class PrincipalIdentityDurchstichTest {
         }
     }
 
-    /** @spec SPEC-428 Nr. 3 f) Startgrenze bei archivierter Löschung und fehlendem ArchiveRestore */
+    /** @spec SPEC-428 Nr. 3 f) und SPEC-125 g) · tatsächlicher Abschluss vor der Freigabe und Wiederholung. */
     @Test
-    fun `vorhandene archivierte Löschung hält den Start bis zur Wiederanwendung geschlossen`(@TempDir work: Path) {
+    fun `vorhandene archivierte Löschung wirkt vor der Freigabe genau einmal`(@TempDir work: Path) {
         val tenant = tenant()
         ArchivePostgresFixture(work.resolve("deletion-archive")).use { archive ->
             val checked = archive.archive()
             val objectId = create(tenant)
             checked.append(DeletionEntry(tenant, objectId, now))
-            val missingRestore = assertThrows(InitializationFailed::class.java) {
+            repeat(2) {
                 Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
-                    identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked)
+                    identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked).use { started ->
+                    assertEquals(ErrorCode.OBJECT_NOT_FOUND, assertThrows(BlfException::class.java) {
+                        started.queries.get(context(tenant), "identity", objectId)
+                    }.code)
+                    tx(tenant) { transaction ->
+                        val objectStore = PostgresRegisteredObjectStore(registry.snapshots)
+                        assertNull(objectStore.find(transaction, tenant, "identity", objectId, false))
+                        assertTrue(objectStore.versions(transaction, tenant, "identity", objectId).isEmpty())
+                        assertNull(records.get(transaction, tenant, "iam_identity_lifecycle", listOf(TypedValue.Text(objectId.toString())), LockMode.NONE))
+                    }
+                }
             }
-            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingRestore.code)
-            assertEquals("ArchiveRestore", missingRestore.port)
         }
     }
 
@@ -357,7 +371,7 @@ class PrincipalIdentityDurchstichTest {
         records.insert(transaction, tenant, "iam_source_link", Record(mapOf(
             "source_id" to source, "link_id" to RecordValue.Uuid(UUID.randomUUID()),
             "identity_id" to RecordValue.Uuid(identity), "key_id" to TypedValue.Text("active"),
-            "correlation_mac" to TypedValue.Text("0".repeat(64)), "version" to initial,
+            "correlation_mac" to TypedValue.Text("0".repeat(43)), "version" to initial,
         )))
     }
 
@@ -456,7 +470,7 @@ class PrincipalIdentityDurchstichTest {
         tx(tenant) {
             app.relations.insert(it, tenant, RelationInstance(
                 tenant, UUID.randomUUID(), "identity_responsible", service, person, 1,
-            ))
+            ), fixtureOperationCauses)
         }
         val link = seedLink(tenant, principal, service)
         val readers = app.identityReads()
@@ -582,7 +596,7 @@ class PrincipalIdentityDurchstichTest {
 @Relation(id = "incoming_identity_probe", target = "identity", min = 0)
 private class PrincipalReadProbe
 
-private object PrincipalReadTestTypes : TypeModuleProvider {
+internal object PrincipalReadTestTypes : TypeModuleProvider {
     override val types: List<Class<*>> = listOf(PrincipalReadProbe::class.java)
 }
 

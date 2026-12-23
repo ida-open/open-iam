@@ -171,6 +171,22 @@ je gesetztem pseudonymisierten Attribut die Formen des neuen Werts; fehlt ein Ei
 Attribut nach der Änderung offen: Eine Erlaubnis bleibt möglich, und ein möglicher Vorteil zu eigenen Gunsten wird
 abgewiesen.
 
+**Gleichheitsformen im Objektspeicher:** `insert` und `update` erhalten in `equalityForms` je stabil pseudonymisiertem
+Attribut die Formen des neuen Werts, je Schlüssel eine. Der Speicher führt sie zweimal:
+
+- **geltender Stand:** Die genannten Formen ersetzen die bisherigen, eine leere Liste entfernt sie. Darauf beruhen
+  Auswahl und Eindeutigkeit.
+- **je Wert:** Dieselben Formen stehen zusätzlich unter der Form, die der übergebene Datensatz für das Attribut trägt.
+  Eine spätere Änderung ergänzt hier nur; sie entfernt nichts und ändert keine vorhandene Form.
+
+Nennt `equalityForms` Formen zu einem Attribut, das der Datensatz nicht als Form trägt, werfen Sie eine Ausnahme ohne
+Fehlercode, bevor Sie auf die Datenhaltung zugreifen, auch bei veralteter Version. Ob die Form des Datensatzes unter den
+genannten ist, prüfen Sie nicht; das stellt der Aufrufer sicher.
+
+`delete` und `eraseTenant` entfernen beide Ablagen. `removeForms` wählt nach dem Schlüssel der einzelnen Form, zählt
+beide Ablagen gemeinsam gegen `limit` und nennt erst dann 0, wenn beide keine Form des Schlüssels mehr führen. Die
+Fälle `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-21`, `PERS-CT-22`, `ISO-02` und `ISO-03` prüfen das über diese Zahl.
+
 In `PERS-CT-04` muss der Speicher ein Objekt mit noch vorhandener ein- oder ausgehender Relation mit
 `OBJECT_REFERENCED` stehen lassen. Beim Anlegen einer Relation müssen Quelle und Ziel mit ihrem deklarierten Typ im
 Mandanten bestehen, andernfalls meldet der Relationsspeicher `RELATION_INVALID`.
@@ -314,7 +330,7 @@ den Testlauf fehlschlagen lässt.
 
 | Modulvertrag | Einstieg in `blf-testing` | Kennung im Bericht | Fälle |
 |---|---|---|---|
-| RightsChangeGuard | `RightsChangeGuardContract` | `rights-change-guard` | `ISO-01` |
+| RightsChangeGuard | `RightsChangeGuardContract` | `rights-change-guard` | `ISO-01`, `RCG-CT-01` |
 | PolicyModelCompiler | `PolicyModelCompilerContract` | `policy-model-compiler` | `ISO-01` |
 | CalculatedValuePreview | `CalculatedValuePreviewContract` | `calculated-value-preview` | `ISO-01`, `CVP-CT-01` |
 | EffectiveRoleSource | `EffectiveRoleSourceContract` | `effective-role-source` | `ISO-01`, `ERS-CT-01` |
@@ -334,6 +350,14 @@ Einzelwert.
 beendete Zuweisung her, `PlannedAccess.reserveExisting` einen bestehenden und `PlannedAccess.reserveEnded` einen
 beendeten Zugriff. Die Voreinstellung der drei Funktionen wirft `UnsupportedOperationException`; Ihre Fixture
 überschreibt sie, sonst scheitern die beiden Fälle mit dieser Ausnahme, `ISO-01` besteht weiter.
+
+`RightsChange` nennt mit `unknown`, ob auslösende Urheber unbekannt sind. Mit `unknown` prüft ein eigener
+`RightsChangeGuard` jede Identität des Mandanten und nimmt keine über `onlyBy`, `checked` oder `exemptAt` aus; ohne die
+Angabe prüft er allein die genannten Handelnden, bei leerer Liste niemanden. Zulässig ist `unknown` beim Rückschreiben
+einer Berechnung und in der Verarbeitung, in jedem anderen Kontext antwortet der Port mit `IllegalArgumentException`.
+`RCG-CT-01` prüft das. Dafür legt Ihre `RightsModels` Objekte mit Attributen (`addInstance`), Beziehungen
+(`addRelation`) und Rollen (`grantPermission`) an und aktiviert mit `allowReadWhen` eine Erlaubnis, die einen
+Attributwert verlangt, über eine Beziehung oder ohne Weg.
 
 ## Den Adapter einbinden
 
@@ -575,7 +599,11 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
   nichts an; `reseal` tut dasselbe für einen neuen Suchschlüssel, den ein anderer Eintrag trägt. `addRef` und `reseal`
   für einen unbekannten Eintrag werfen eine Ausnahme ohne Änderung, `release` kehrt dafür ohne Wirkung zurück.
   `eraseTenant(tx, tenantId, limit)` entfernt höchstens `limit` Einträge des Mandanten und nennt ihre Zahl; 0 heißt,
-  dass keiner mehr besteht. Die Meldung einer Ausnahme nennt weder Klartext noch Schlüsselmaterial.
+  dass keiner mehr besteht. `getForUpdate` sperrt einen vorhandenen Eintrag ausschließlich bis zum Ende der Transaktion
+  und liefert danach seinen vollständigen aktuellen Stand, auch die Suchschlüssel, die der vorige Halter der Sperre
+  festgeschrieben hat; für einen unbekannten Eintrag ist es `null`. `addRef`, `release`, `reseal` und `eraseTenant`
+  warten auf dieselbe Sperre, `find` und `get` nicht. Die Meldung einer Ausnahme nennt weder Klartext noch
+  Schlüsselmaterial.
 - `PseudonymKeyProvider`: `keys(tenantId)`, `activeKeyId(tenantId, purpose)`, `keyState(tenantId, keyId)`,
   `mac(tenantId, keyId, input)`, `seal(tenantId, keyId, plaintext, aad)`, `open(tenantId, keyId, sealed, aad)`,
   `randomBytes(n)` und `destroyKeys(tenantId)`. Zwecke sind `MAC` und `VAULT` mit verschiedenen Schlüsseln je Mandant;

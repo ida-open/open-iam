@@ -25,7 +25,7 @@ Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-223`
 · `SPEC-276` · `SPEC-277` · `SPEC-394` · `SPEC-395` — gelesen, nicht geändert.
-Festlegung aus slice-558 §3 (F58): `SPEC-222` Nr. 2 c) — gelesen, nicht geändert.
+`SPEC-222` Nr. 3 und `SPEC-193` (Prüfpunkte im Abstand, Wiederholung nach Signaturausfall) — gelesen, nicht geändert.
 Aus slice-557 §6 (F-6): `SPEC-441` Nr. 2 a) · `SPEC-388` Nr. 7 e) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
@@ -51,9 +51,9 @@ dabei `SPEC-385` Nr. 4 a) (Vergleich zweier pseudonymisierter Werte über die Gl
 Erklärung, keine Form in der Erklärung) und `SEC-530` ((a) ohne Form in der Erklärung, (d) Ausfall von `keys` in der
 Abfrage `POLICY_UNAVAILABLE`), aus
 [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §6.
-Mit der Erzeugung eines Prüfpunkts entsteht ein Fall über sie, der die Abweisung nach `SPEC-222` Nr. 2 c) belegt
-(slice-558 §3, F58): Eine unzulässige Zeichenkette ergibt `IllegalArgumentException` vor `sign`, der Signierer wird
-nicht gerufen, und es entsteht weder Prüfpunkt noch `AUDIT_CHECKPOINT`.
+Die Erzeugung eines Prüfpunkts und ihren Fall nach `SPEC-222` Nr. 2 c) (slice-558 §3, F58) liefert vorher
+[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md); das
+Aufbewahrungsverfahren benutzt dieselbe Erzeugung.
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
@@ -83,10 +83,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] `AuditRetention` hat eine Umsetzung, die der Worker des Kerns fällig ausführt; die Vertragsfälle des Testkits
-      laufen gegen sie, und jeder Lauf löst einen Prüfpunkt aus.
-- [ ] Die Erzeugung eines Prüfpunkts hat einen Fall nach `SPEC-222` Nr. 2 c) (slice-558 §3, F58): Eine unzulässige
-      Zeichenkette ergibt `IllegalArgumentException` vor `sign`, der Signierer wird nicht gerufen, und es entsteht weder
-      Prüfpunkt noch `AUDIT_CHECKPOINT`; die Mutation „Prüfung nach `sign`“ ist in einem eigenen Arbeitsbaum rot.
+      laufen gegen sie, und jeder Lauf löst einen Prüfpunkt aus. Derselbe Worker erzeugt je Mandant und für die
+      Installation Prüfpunkte im Abstand `AUDIT_CHAIN_SIGNING_INTERVAL` und wiederholt nach einem Signaturausfall nach
+      `SPEC-222` Nr. 3; `SEC-97` belegt es.
 - [ ] `PolicyQueryPort` hat in `blf-policy` eine Umsetzung, gebunden in der Referenzanwendung; die Vertragsfälle
       laufen gegen sie, und die Initialisierung weist eine TLS-Einstellung unter der Untergrenze oder eine Abweichung
       ohne Begründung mit eindeutiger Fehlerkennung ab. Unter `withinPolicyBudget` laufen Anweisungen über die
@@ -139,7 +138,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) ist
-eröffnet, und §3 nennt höchstens zwei der drei Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile
+eröffnet,
+[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in
+`done/`, und §3 nennt höchstens zwei der drei Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile
 übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

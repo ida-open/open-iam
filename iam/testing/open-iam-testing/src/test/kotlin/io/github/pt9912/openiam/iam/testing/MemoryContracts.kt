@@ -1,8 +1,9 @@
 package io.github.pt9912.openiam.iam.testing
 
-import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.BindingKind
+import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.testing.ContractReport
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Correlation
@@ -14,57 +15,58 @@ import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetRef
 import io.github.pt9912.openiam.iam.testing.memory.AccessDueDefect
 import io.github.pt9912.openiam.iam.testing.memory.AccessEvidenceDefect
-import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessWork
+import io.github.pt9912.openiam.iam.testing.memory.AssignmentDefect
 import io.github.pt9912.openiam.iam.testing.memory.BatchDefect
+import io.github.pt9912.openiam.iam.testing.memory.CampaignDefect
 import io.github.pt9912.openiam.iam.testing.memory.ChangeDefect
-import io.github.pt9912.openiam.iam.testing.memory.ReleaseDefect
 import io.github.pt9912.openiam.iam.testing.memory.CommandDefect
 import io.github.pt9912.openiam.iam.testing.memory.DeputyDefect
+import io.github.pt9912.openiam.iam.testing.memory.DrivingDefect
+import io.github.pt9912.openiam.iam.testing.memory.GrantDefect
+import io.github.pt9912.openiam.iam.testing.memory.InventoryDefect
+import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessGrants
+import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessOffers
 import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessReportFixture
 import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessReports
 import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessRequests
-import io.github.pt9912.openiam.iam.testing.memory.CampaignDefect
-import io.github.pt9912.openiam.iam.testing.memory.MemoryRecertifications
-import io.github.pt9912.openiam.iam.testing.memory.RequestDefect
-import io.github.pt9912.openiam.iam.testing.memory.MemoryDeputies
-import io.github.pt9912.openiam.iam.testing.memory.MemorySodExceptions
-import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
-import io.github.pt9912.openiam.iam.testing.memory.SodDefect
-import io.github.pt9912.openiam.iam.testing.memory.MemoryGovernanceTransitions
-import io.github.pt9912.openiam.iam.testing.memory.MemoryGovernanceWorld
-import io.github.pt9912.openiam.iam.testing.memory.MemoryOrderWorld
-import io.github.pt9912.openiam.iam.testing.memory.MemoryProvisioningOrders
-import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetAdoption
-import io.github.pt9912.openiam.iam.testing.memory.OrderDefect
-import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetMapping
-import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetWorld
-import io.github.pt9912.openiam.iam.testing.memory.TargetChangeEngine
-import io.github.pt9912.openiam.iam.testing.memory.TargetConfigDefect
-import io.github.pt9912.openiam.iam.testing.memory.PageDefect
-import io.github.pt9912.openiam.iam.testing.memory.DrivingDefect
+import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessWork
 import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessWorld
-import io.github.pt9912.openiam.iam.testing.memory.InventoryDefect
-import io.github.pt9912.openiam.iam.testing.memory.MemoryInventoryPort
-import io.github.pt9912.openiam.iam.testing.memory.MemoryInventoryWorld
-import io.github.pt9912.openiam.iam.testing.memory.AssignmentDefect
-import io.github.pt9912.openiam.iam.testing.memory.GrantDefect
-import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessGrants
-import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessOffers
-import io.github.pt9912.openiam.iam.testing.memory.MemoryRoleAssignments
-import io.github.pt9912.openiam.iam.testing.memory.MemoryRoleCatalog
-import io.github.pt9912.openiam.iam.testing.memory.OfferRuleDefect
-import io.github.pt9912.openiam.iam.testing.memory.RoleRecalculationDefect
-import io.github.pt9912.openiam.iam.testing.memory.RoleRuleDefect
+import io.github.pt9912.openiam.iam.testing.memory.MemoryDeputies
 import io.github.pt9912.openiam.iam.testing.memory.MemoryDirectory
 import io.github.pt9912.openiam.iam.testing.memory.MemoryDrivingAdapter
+import io.github.pt9912.openiam.iam.testing.memory.MemoryGovernanceTransitions
+import io.github.pt9912.openiam.iam.testing.memory.MemoryGovernanceWorld
 import io.github.pt9912.openiam.iam.testing.memory.MemoryIdentitySource
+import io.github.pt9912.openiam.iam.testing.memory.MemoryInventoryPort
+import io.github.pt9912.openiam.iam.testing.memory.MemoryInventoryWorld
+import io.github.pt9912.openiam.iam.testing.memory.MemoryMatchRule
+import io.github.pt9912.openiam.iam.testing.memory.MemoryOrderWorld
+import io.github.pt9912.openiam.iam.testing.memory.MemoryProvisioningOrders
 import io.github.pt9912.openiam.iam.testing.memory.MemoryProvisioningTarget
+import io.github.pt9912.openiam.iam.testing.memory.MemoryRecertifications
+import io.github.pt9912.openiam.iam.testing.memory.MemoryRoleAssignments
+import io.github.pt9912.openiam.iam.testing.memory.MemoryRoleCatalog
+import io.github.pt9912.openiam.iam.testing.memory.MemorySodExceptions
 import io.github.pt9912.openiam.iam.testing.memory.MemorySourceFixture
+import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetAdoption
 import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetFixture
+import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetMapping
 import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetReferences
+import io.github.pt9912.openiam.iam.testing.memory.MemoryTargetWorld
+import io.github.pt9912.openiam.iam.testing.memory.OfferRuleDefect
+import io.github.pt9912.openiam.iam.testing.memory.OrderDefect
+import io.github.pt9912.openiam.iam.testing.memory.PageDefect
 import io.github.pt9912.openiam.iam.testing.memory.ReferenceDefect
+import io.github.pt9912.openiam.iam.testing.memory.ReleaseDefect
+import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
+import io.github.pt9912.openiam.iam.testing.memory.RequestDefect
+import io.github.pt9912.openiam.iam.testing.memory.RoleRecalculationDefect
+import io.github.pt9912.openiam.iam.testing.memory.RoleRuleDefect
 import io.github.pt9912.openiam.iam.testing.memory.SameAsDefect
+import io.github.pt9912.openiam.iam.testing.memory.SodDefect
 import io.github.pt9912.openiam.iam.testing.memory.SourceDefect
+import io.github.pt9912.openiam.iam.testing.memory.TargetChangeEngine
+import io.github.pt9912.openiam.iam.testing.memory.TargetConfigDefect
 import io.github.pt9912.openiam.iam.testing.memory.TargetDefect
 
 /** Die Aufbauten der Testdoubles im Speicher, je Port mit einer Verletzung einspielbar. */
@@ -114,6 +116,7 @@ internal object MemoryContracts {
                 wrap(MemoryProvisioningTarget(fixture, defect, reportsRejected), fixture),
                 fixture,
                 targetRef(),
+                comparison(fixture, defect),
                 reportsRejectedRevocations = reportsRejected,
                 uniqueMatchKey = uniqueMatchKey,
                 targetDerivedReasonCode = targetDerivedReasonCode,
@@ -243,6 +246,21 @@ internal object MemoryContracts {
         command: CommandDefect? = null,
         paging: PageDefect? = null,
     ): ContractReport = TargetAdoptionContract.run(ADAPTER_ID) { targetConfig(defect, command, paging) }
+
+    /** Das Double vergleicht ohne Groß- und Kleinschreibung; seine zweite Regel vergleicht genau. */
+    private fun comparison(fixture: MemoryTargetFixture, defect: TargetDefect?): MatchComparison {
+        fun text(value: String) = TypedValue.Text(value)
+        val bound = targetRef()
+        val field = bound.mapping.objects.map { it.copy(correlation = it.correlation.copy(target = "phone")) }
+        return MatchComparison(
+            equal = listOf(text("M-1") to text("m-1"), text("e\u0301") to text("\u00c9")),
+            different = listOf(text("m-1") to text("m-2"), text("m-1") to text("m-1 ")),
+            invalid = TypedValue.Bool(true),
+            unproven = bound.copy(mapping = bound.mapping.copy(objects = field)),
+            mandatory = false,
+            changedRule = MemoryProvisioningTarget(fixture, defect, rule = MemoryMatchRule.EXACT),
+        )
+    }
 
     private fun targetRef(): TargetRef {
         val grants = listOf("g-a", "g-b", "g-c").map { TargetGrant("group", it) }

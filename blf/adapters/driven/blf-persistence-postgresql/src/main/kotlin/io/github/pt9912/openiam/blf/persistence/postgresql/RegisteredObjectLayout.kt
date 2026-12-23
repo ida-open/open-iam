@@ -1,13 +1,20 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
 import java.util.UUID
+
+/** Formen eines Attributs: [table] führt den geltenden Stand, [valueTable] jeden Wert unter seiner [valueForm]. */
+internal class WrittenForms(
+    val table: String, val valueTable: String, val valueForm: String?, val forms: List<EqualityForm>,
+)
 
 /** Zuordnung zwischen unveränderlichen Snapshot-Deklarationen und den Spalten einer Objekttabelle. */
 internal class RegisteredObjectLayout(snapshot: SchemaSnapshot) {
@@ -16,7 +23,7 @@ internal class RegisteredObjectLayout(snapshot: SchemaSnapshot) {
     val history: String = RegisteredTableNames.history(typeId)
     val properties: List<RegisteredObjectProperty> = snapshot.propertyDefinitions.map { RegisteredObjectProperty(it, typeId) }
     val byAttribute: Map<String, RegisteredObjectProperty> = properties.associateBy { it.attributeId }
-    val formTables: List<String> = properties.mapNotNull { it.forms }
+    val formTables: List<String> = properties.flatMap { listOfNotNull(it.forms, it.valueForms) }
     val uniqueAttributes: Map<String, String> = uniqueAttributes()
     val textExclusions: Map<String, String> = properties.filter { it.unique && it.equalityIndex }.associate {
         RegisteredTableNames.index(table, it.column, true) to it.attributeId
@@ -43,6 +50,19 @@ internal class RegisteredObjectLayout(snapshot: SchemaSnapshot) {
         }
     }
 
+    /**
+     * Je genanntem Attribut die Formen mit ihren Tabellen. Nennt [equalityForms] Formen, trägt [instance] die Form des
+     * Werts, unter der sie stehen (SPEC-441 Nr. 4 a)).
+     */
+    fun writtenForms(instance: ObjectInstance, equalityForms: Map<String, List<EqualityForm>>): List<WrittenForms> =
+        equalityForms.map { (attribute, forms) ->
+            val property = byAttribute[attribute]
+            val table = requireNotNull(property?.forms) { "Attribut trägt keine Gleichheitsformen" }
+            val valueForm = (instance.properties[attribute] as? PseudonymizedValue)?.form
+            require(forms.isEmpty() || valueForm != null) { "Gleichheitsformen ohne Form im Objektzustand" }
+            WrittenForms(table, checkNotNull(property.valueForms), valueForm, forms)
+        }
+
     fun historical(row: RecordRows, tenantId: TenantId): ObjectInstance = storedObject(row, tenantId) {
         val state = JsonReader.read(checkNotNull(row.text(row.index("state")))) as Map<*, *>
         state.entries.associate { (key, value) ->
@@ -64,6 +84,7 @@ internal class RegisteredObjectLayout(snapshot: SchemaSnapshot) {
     private fun recordValue(instance: ObjectInstance, property: RegisteredObjectProperty): RecordValue? {
         val value = instance.properties[property.attributeId] ?: return null
         if (value == UndeterminedValue && property.calculated) return null
+        property.requireWriteForm(value)
         return requireNotNull(property.physical(value)) { "Objektwert hat keine Speicherform im registrierten Typ" }
     }
 

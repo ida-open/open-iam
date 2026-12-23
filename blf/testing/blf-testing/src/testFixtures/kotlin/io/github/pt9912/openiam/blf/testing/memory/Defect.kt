@@ -5,6 +5,8 @@ package io.github.pt9912.openiam.blf.testing.memory
  * Zusage, die der Name nennt, und der Fall, der sie prüft, muss rot werden (ContractViolationTest).
  */
 enum class Defect {
+    STAND_CAUSE_CONSERVATIVE_READ,
+    STAND_CAUSE_REFUSES_INSTALLATION,
     /** Neutrale Verzeichnis- und Layoutwerte der reinen Testkit-Sensorprobe. */
     MANIFEST_NEUTRAL_VALUES,
 
@@ -59,6 +61,21 @@ enum class Defect {
     /** `update` entfernt die Gleichheitsformen der Attribute, die es nicht nennt. */
     FORMS_CLEARED_BY_UNMENTIONED,
 
+    /** `insert` und `update` legen keine Form je Wert ab. */
+    VALUE_FORMS_DROPPED,
+
+    /** Jede Form steht unter sich selbst statt unter der Form des Objektzustands. */
+    VALUE_FORMS_UNDER_OWN_FORM,
+
+    /** Ein neuer Wert entfernt die Formen der früheren Werte. */
+    VALUE_FORMS_EARLIER_REMOVED,
+
+    /** Derselbe Wert erneut ersetzt die unter ihm abgelegten Formen, statt sie zu ergänzen. */
+    VALUE_FORMS_SAME_VALUE_REPLACED,
+
+    /** Eine leere Liste entfernt auch die Formen je Wert. */
+    VALUE_FORMS_CLEARED_BY_EMPTY,
+
     /** `delete` prüft die Version nicht. */
     DELETE_STALE_VERSION_ACCEPTED,
 
@@ -70,6 +87,15 @@ enum class Defect {
 
     /** `delete` lässt die Gleichheitsformen stehen. */
     DELETE_KEEPS_FORMS,
+
+    /** `insert` bemerkt Formen ohne Form im Objektzustand erst nach dem Schreiben des Objekts. */
+    VALUE_FORMS_CHECKED_LATE,
+
+    /** `update` bemerkt Formen ohne Form im Objektzustand erst nach dem Versionsvergleich. */
+    VALUE_FORMS_CHECKED_AFTER_VERSION,
+
+    /** `delete` lässt die Formen je Wert stehen. */
+    DELETE_KEEPS_VALUE_FORMS,
 
     /** `delete` löscht ein Objekt mit eingehender Relation. */
     REFERENCED_DELETE_ALLOWED,
@@ -105,6 +131,15 @@ enum class Defect {
     /** `removeForms` entfernt die Formen jedes Schlüssels. */
     REMOVE_FORMS_ALL_KEYS,
 
+    /** `removeForms` lässt die Formen je Wert stehen und zählt sie nicht. */
+    REMOVE_FORMS_SKIPS_VALUES,
+
+    /** `removeForms` wendet `limit` je Ablage an statt auf beide zusammen. */
+    REMOVE_FORMS_LIMIT_PER_STORE,
+
+    /** `removeForms` wählt die Formen je Wert nach dem Schlüssel der Ablageform statt nach ihrem eigenen. */
+    REMOVE_FORMS_BY_VALUE_FORM,
+
     /** `removeForms` nennt `limit` statt der Zahl der entfernten Formen. */
     REMOVE_FORMS_COUNT_IS_LIMIT,
 
@@ -131,6 +166,9 @@ enum class Defect {
 
     /** `eraseTenant` lässt die Gleichheitsformen stehen. */
     ERASE_KEEPS_FORMS,
+
+    /** `eraseTenant` lässt die Formen je Wert stehen. */
+    ERASE_KEEPS_VALUE_FORMS,
 
     /** `eraseTenant` entfernt auch die ausstehenden Einträge des Löschprotokolls. */
     ERASE_REMOVES_PENDING,
@@ -617,6 +655,9 @@ enum class Defect {
     /** `eraseTenant` zählt die Kennungen in `jobs` und `inputs` mit. */
     ERASE_COUNTS_NESTED,
 
+    /** `eraseTenant` zählt die Einträge in `jobs` eines Vermerks mit. */
+    ERASE_COUNTS_BLOCK_JOBS,
+
     /** `eraseTenant` leert `jobs` und `inputs`, statt den Datensatz zu entfernen. */
     ERASE_LEAVES_HALF,
 
@@ -649,6 +690,12 @@ enum class Defect {
 
     /** Der skalare Zugang liefert einen Vermerk mit einem Ausgangswert außerhalb von `TypedValue` ohne Ausgangswert. */
     BLOCK_SCALAR_HIDES_FORM,
+
+    /** Ein Vermerk wird ohne seine `jobs` gespeichert. */
+    BLOCK_DROPS_JOBS,
+
+    /** Die `causes` der Einträge in `jobs` eines Vermerks sind vertauscht gespeichert. */
+    BLOCK_SWAPS_JOB_CAUSES,
 
     /** Der Schlüssel eines offenen Eintrags führt die `changeId` nicht. */
     OPEN_CAUSE_KEY_WITHOUT_CHANGE,
@@ -836,6 +883,18 @@ enum class Defect {
     /** `insert` und `update` speichern `recordedDestroyedKeys` aufsteigend sortiert. */
     REGISTRY_SORTS_DESTROYED_KEYS,
 
+    /** `insert` überschreibt den vorhandenen Mandantensatz statt `CONFLICT` zu melden. */
+    REGISTRY_INSERT_OVERWRITES,
+
+    /** `append` nimmt ein Ereignis, das nicht zur Kette des Geltungsraums gehört. */
+    APPEND_FOREIGN_EVENT,
+
+    /** `pageByValue` findet zu einem unzulässigen Suchwert nichts, statt mit einem Programmfehler zu enden. */
+    PAGE_BY_VALUE_UNFIT_VALUE_EMPTY,
+
+    /** `append`, `markHandled` und `markSent` kürzen Zeitpunkte auf Mikrosekunden. */
+    OUTBOX_TIMES_IN_MICROS,
+
     /** `find` beachtet `equals` allein für die erste Spalte des Index. */
     RECORD_FIND_EQUALS_FIRST_ONLY,
 
@@ -883,4 +942,64 @@ enum class Defect {
 
     /** Mit Schlüssel allein aus `tenant_id` liefert `get` ohne eigenen Satz den eines anderen Mandanten. */
     RECORD_SINGLE_READS_OTHER_TENANT,
+
+    /** `get` liest eine `json`-Spalte ohne Wert als leere Liste. */
+    RECORD_JSON_ABSENT_READS_EMPTY,
+
+    /** `get` liest eine leere Liste einer `json`-Spalte als fehlend. */
+    RECORD_JSON_EMPTY_READS_ABSENT,
+
+    /** `get` liest eine `biginteger`-Spalte ohne Wert als 0. */
+    RECORD_INTEGER_ABSENT_READS_ZERO,
+
+    /** `get` liest 0 einer `biginteger`-Spalte als fehlend. */
+    RECORD_INTEGER_ZERO_READS_ABSENT,
+
+    /** `expected` ohne Wert trifft bei `update` eine leere Liste. */
+    RECORD_UPDATE_ABSENT_MATCHES_EMPTY,
+
+    /** `expected` ohne Wert trifft bei `update` die 0. */
+    RECORD_UPDATE_ABSENT_MATCHES_ZERO,
+
+    /** `expected` ohne Wert trifft bei `update` jeden Wert außer der leeren Liste und 0. */
+    RECORD_UPDATE_ABSENT_MATCHES_VALUE,
+
+    /** `expected` mit leerer Liste trifft bei `update` das Fehlen. */
+    RECORD_UPDATE_EMPTY_MATCHES_ABSENT,
+
+    /** `expected` mit 0 trifft bei `update` das Fehlen. */
+    RECORD_UPDATE_ZERO_MATCHES_ABSENT,
+
+    /** `expected` ohne Wert trifft bei `delete` eine leere Liste. */
+    RECORD_DELETE_ABSENT_MATCHES_EMPTY,
+
+    /** `expected` ohne Wert trifft bei `delete` die 0. */
+    RECORD_DELETE_ABSENT_MATCHES_ZERO,
+
+    /** `expected` ohne Wert trifft bei `delete` jeden Wert außer der leeren Liste und 0. */
+    RECORD_DELETE_ABSENT_MATCHES_VALUE,
+
+    /** `expected` mit leerer Liste trifft bei `delete` das Fehlen. */
+    RECORD_DELETE_EMPTY_MATCHES_ABSENT,
+
+    /** `expected` mit 0 trifft bei `delete` das Fehlen. */
+    RECORD_DELETE_ZERO_MATCHES_ABSENT,
+
+    /** `update` auf eine leere Liste entfernt den Wert. */
+    RECORD_UPDATE_EMPTY_WRITES_ABSENT,
+
+    /** `update` auf 0 entfernt den Wert. */
+    RECORD_UPDATE_ZERO_WRITES_ABSENT,
+
+    /** `update` einer `json`-Spalte auf keinen Wert schreibt eine leere Liste. */
+    RECORD_UPDATE_ABSENT_WRITES_EMPTY,
+
+    /** `update` einer `biginteger`-Spalte auf keinen Wert schreibt 0. */
+    RECORD_UPDATE_ABSENT_WRITES_ZERO,
+
+    /** `update` auf eine Liste mit Eintrag schreibt eine leere Liste. */
+    RECORD_UPDATE_LIST_WRITES_EMPTY,
+
+    /** `update` einer `biginteger`-Spalte ohne `required` auf eine Zahl schreibt 0. */
+    RECORD_UPDATE_NUMBER_WRITES_ZERO,
 }

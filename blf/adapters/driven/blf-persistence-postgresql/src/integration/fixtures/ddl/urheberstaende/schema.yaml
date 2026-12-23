@@ -1,0 +1,30 @@
+name: "open-iam"
+schema_format: "1.0"
+tables:
+  blf_installation_stand_cause_upgrade:
+    columns:
+      binding: { required: true, type: text }
+      singleton: { required: true, type: boolean }
+    constraints:
+      - { expression: "singleton = TRUE", name: ck_blf_installation_stand_cause_upgrade_singleton, type: check }
+    primary_key: [singleton]
+  blf_stand_cause:
+    columns:
+      causes: { required: true, type: text }
+      object_id: { required: true, type: uuid }
+      object_type_id: { required: true, type: text }
+      related_object_id: { type: uuid }
+      setup: { required: true, type: boolean }
+      stand_key: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, object_type_id, object_id], name: ix_blf_stand_cause_object }
+      - { columns: [tenant_id, related_object_id], name: ix_blf_stand_cause_related_object }
+    primary_key: [tenant_id, stand_key]
+  blf_stand_cause_setup:
+    columns:
+      members: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      type_id: { required: true, type: text }
+    primary_key: [tenant_id, type_id]
+version: "1.0.0"

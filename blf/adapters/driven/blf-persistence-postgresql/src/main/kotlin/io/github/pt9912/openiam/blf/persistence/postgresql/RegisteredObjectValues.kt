@@ -8,6 +8,8 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.api.ValueMatch
+import io.github.pt9912.openiam.blf.model.acceptsNumericConstraints
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.isWellFormedUtf16
 import java.math.BigDecimal
@@ -23,10 +25,29 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
     val column: String = RegisteredTableNames.column(attributeId)
     val calculated: Boolean = definition.calculated
     val unique: Boolean = definition.unique
+    val tokenized: Boolean = definition.pseudonymization == Pseudonymization.TOKENIZED
     val equalityIndex: Boolean = definition.usesJsonText && (definition.indexed || unique)
     val forms: String? = if (definition.pseudonymization == Pseudonymization.DETERMINISTIC) {
         RegisteredTableNames.forms(typeId, attributeId)
     } else null
+
+    /** Formtabelle der Werte; sie besteht genau dort, wo [forms] besteht. */
+    val valueForms: String? = forms?.let { RegisteredTableNames.valueForms(typeId, attributeId) }
+
+    /** Wertart, numerische Speicherform und Pseudonymisierungsmodus folgen der Deklaration. */
+    fun requireWriteForm(value: ObjectValue) {
+        require(definition.acceptsNumericConstraints(value)) { "Objektwert überschreitet die registrierte Wertform" }
+        if (value is PseudonymizedValue) {
+            require(when (definition.pseudonymization) {
+                Pseudonymization.DETERMINISTIC -> value.form.startsWith("D1.")
+                Pseudonymization.TOKENIZED -> value.form.startsWith("T1.")
+                Pseudonymization.NONE -> false
+            }) { "Objektwert hat keine Speicherform im registrierten Typ" }
+        }
+        if (value is TypedValue.Text && definition.dataType == DataType.ENUM) {
+            require(value.value in definition.enumValues.orEmpty()) { "Objektwert ist kein registrierter Enum-Wert" }
+        }
+    }
 
     fun physical(value: ObjectValue): RecordValue? = when (value) {
         is TypedValue.Text -> physicalText(value)
@@ -134,6 +155,17 @@ private fun logicalDecimalListElement(value: Any?): BigDecimal {
     val number = BigDecimal(value)
     require(decimalListText(number) == value) { "Dezimalliste enthält eine nichtkanonische Zahl" }
     return number
+}
+
+/**
+ * Zulässige Werte von `pageByValue` (SPEC-441 Nr. 4 a) (3)): bei `COLUMN` Formen allein und nur bei einem Attribut mit
+ * `TOKENIZED` ([tokenized]); ein unbestimmter Wert nirgends.
+ */
+internal fun requireSearchForms(tokenized: Boolean, match: ValueMatch, values: List<ObjectValue>) {
+    require(UndeterminedValue !in values) { "Suchwert ist unbestimmt" }
+    require(match == ValueMatch.FORM_TABLE || values.all { (it is PseudonymizedValue) == tokenized }) {
+        "Suchwert hat nicht die Speicherform des Attributs"
+    }
 }
 
 private val undetermined = mapOf("undetermined" to true)

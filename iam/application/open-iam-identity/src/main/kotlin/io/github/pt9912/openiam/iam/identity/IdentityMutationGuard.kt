@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.identity
 
+import io.github.pt9912.openiam.iam.identity.sourcelink.RecordSourceAttributes
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue

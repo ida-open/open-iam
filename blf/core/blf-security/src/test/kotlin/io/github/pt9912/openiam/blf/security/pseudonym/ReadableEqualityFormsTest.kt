@@ -207,7 +207,8 @@ class ReadableEqualityFormsTest {
     /**
      * Frist in einer Entscheidung über einer budgetierten Quelle: Die Sicht reicht das Budget weiter. Ist
      * die Restfrist beim ersten Abruf verbraucht, ist `equalityForms` `POLICY_UNAVAILABLE`, ohne `keys` zu rufen;
-     * innerhalb der Restfrist liefert sie die lesbaren Formen.
+     * innerhalb der Restfrist liefert sie die lesbaren Formen. Budget und gestellte Uhr lassen dem Aufruf von `keys`
+     * die echte Zeit bis `POLICY_MAX_DURATION`.
      *
      * @spec SPEC-388 Nr. 7 b) Frist ist die Restfrist der Entscheidung
      * @spec SPEC-388 Nr. 7 e)
@@ -216,11 +217,11 @@ class ReadableEqualityFormsTest {
     fun `Frist in der Entscheidung ist die Restfrist`() {
         val inner = Budgeted(tenant, stored)
         val view = decorated(inner) as BudgetedPolicyReadView
-        unavailable { view.withinPolicyBudget(50) { clock += 50_000_000; view.forms() } }
+        unavailable { view.withinPolicyBudget(50_000) { clock += 50_000_000_000; view.forms() } }
         assertEquals(0, keys.calls)
         clock = 0
-        assertEquals(readable, view.withinPolicyBudget(50) { clock += 49_000_000; view.forms() })
-        assertEquals(listOf(50L, 50L), inner.budgets)
+        assertEquals(readable, view.withinPolicyBudget(50_000) { clock += 49_000_000_000; view.forms() })
+        assertEquals(listOf(50_000L, 50_000L), inner.budgets)
     }
 
     /**
@@ -233,13 +234,13 @@ class ReadableEqualityFormsTest {
     @Test
     fun `Restfrist endet mit der Entscheidung und folgt der kuerzeren Frist`() {
         val later = decorated(Source(tenant, stored)) as BudgetedPolicyReadView
-        later.withinPolicyBudget(50) { clock += 40_000_000 }
-        assertEquals(readable, later.withinPolicyBudget(50) { clock += 45_000_000; later.forms() })
+        later.withinPolicyBudget(50_000) { clock += 40_000_000_000 }
+        assertEquals(readable, later.withinPolicyBudget(50_000) { clock += 45_000_000_000; later.forms() })
         assertEquals(1, keys.calls)
         clock = 0
         val nested = decorated(Source(tenant, stored)) as BudgetedPolicyReadView
         unavailable {
-            nested.withinPolicyBudget(50) { nested.withinPolicyBudget(1_000) { clock += 60_000_000; nested.forms() } }
+            nested.withinPolicyBudget(50_000) { nested.withinPolicyBudget(1_000_000) { clock += 60_000_000_000; nested.forms() } }
         }
         assertEquals(1, keys.calls)
     }
@@ -296,11 +297,11 @@ class ReadableEqualityFormsTest {
         assertTrue(view is BudgetedPolicyReadView, "$view")
         val budgeted = view as BudgetedPolicyReadView
         var runs = 0
-        unavailable { budgeted.withinPolicyBudget(50) { runs++; clock += 50_000_000; budgeted.forms() } }
+        unavailable { budgeted.withinPolicyBudget(50_000) { runs++; clock += 50_000_000_000; budgeted.forms() } }
         assertEquals(0, keys.calls)
         clock = 0
-        assertEquals(readable, budgeted.withinPolicyBudget(50) { runs++; clock += 49_000_000; budgeted.forms() })
-        assertNull(budgeted.withinPolicyBudget<String?>(50) { runs++; null })
+        assertEquals(readable, budgeted.withinPolicyBudget(50_000) { runs++; clock += 49_000_000_000; budgeted.forms() })
+        assertNull(budgeted.withinPolicyBudget<String?>(50_000) { runs++; null })
         assertEquals(3, runs)
         clock += 10_000_000_000
         assertEquals(readable, decorated(Source(tenant, stored)).forms())

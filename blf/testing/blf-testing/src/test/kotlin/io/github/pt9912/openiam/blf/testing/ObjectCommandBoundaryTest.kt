@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.DataType
@@ -48,6 +49,7 @@ internal class ObjectCommandBoundaryTest {
         world.memoryUnitOfWork, world.objects, OutboxEventWriter(world.outbox), world.authorization, world.audit,
         CatalogView { typeId -> snapshots.singleOrNull { it.typeId == typeId } }, listOf(participant), { now },
         ledger = world.ledger { now }, counters = world.counters, isManagedType = { it == MANAGED },
+        standCauses = MemoryStandCauseStore(),
     )
     private val context = SecurityContext(
         "registry-principal", "USER", "https://idp.example", tenant.value, null,
@@ -83,7 +85,7 @@ internal class ObjectCommandBoundaryTest {
     @Test
     fun `verwalteter Typ weist direkte Befehle nach Berechtigung vor Version und Schema ab`() {
         val managed = ObjectInstance(tenant, UUID(0, 1), MANAGED, "", 1, mapOf("name" to TypedValue.Text("Einheit")))
-        world.memoryUnitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> world.objects.insert(tx, tenant, managed) }
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> world.objects.insertFixture(tx, tenant, managed) }
         val inaccessible = context.copy(permissions = emptySet())
         val create = ObjectCreation("managed-create", MANAGED, managed.properties)
         val stale = ObjectUpdate("managed-update", MANAGED, managed.id, 0, mapOf("name" to TypedValue.Text("changed")))

@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
@@ -38,25 +41,26 @@ internal object PolicyDatenSicht {
                 tenantId: TenantId,
                 instance: ObjectInstance,
                 equalityForms: Map<String, List<EqualityForm>>,
-            ) = plainObjects.insert(tx, tenantId, instance.copy(typeId = OBJECT), equalityForms)
+                causes: StandCauses,
+            ) = plainObjects.insert(tx, tenantId, instance.copy(typeId = OBJECT), equalityForms, causes)
         }
         val relations = mitEnden(PostgresRelationStore(snapshots), plainObjects)
         val source = Uebersetzt(PostgresPolicyDataSource(snapshots))
         return PolicyDataSourceSubject(
             unitOfWork, source, objects, relations,
-            ObjectSeed { tx, tenant, instance -> objects.insert(tx, tenant, instance) },
+            ObjectSeed { tx, tenant, instance -> objects.insertFixture(tx, tenant, instance) },
         )
     }
 
     private fun mitEnden(relations: RelationStore, objects: ObjectStore) = object : RelationStore by relations {
-        override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+        override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) {
             val version = snapshots.single { it.typeId == NODE }.version
             for (id in setOf(relation.sourceId, relation.targetId)) {
                 if (objects.find(tx, tenantId, NODE, id, false) == null) {
-                    objects.insert(tx, tenantId, ObjectInstance(tenantId, id, NODE, version, 1, emptyMap()))
+                    objects.insertFixture(tx, tenantId, ObjectInstance(tenantId, id, NODE, version, 1, emptyMap()))
                 }
             }
-            relations.insert(tx, tenantId, relation.copy(relationTypeId = relation.relationTypeId.replace('-', '_')))
+            relations.insert(tx, tenantId, relation.copy(relationTypeId = relation.relationTypeId.replace('-', '_')), causes)
         }
     }
 

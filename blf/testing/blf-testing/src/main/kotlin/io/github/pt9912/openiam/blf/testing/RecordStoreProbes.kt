@@ -63,10 +63,12 @@ object RecordStoreProbes {
 
     /**
      * `PERS-CT-09`, Probetabellen: `json` als Wert im eindeutigen Index `type: equality` (SPEC-446 Nr. 3 c),
-     * SPEC-470 Nr. 6 a)) und `max_length` mit Speicherform von `decimal`, `date` und `boolean` (SPEC-470 Nr. 4).
+     * SPEC-470 Nr. 6 a)), `json` und `biginteger` ohne `required` mit und ohne Wert und `max_length` mit Speicherform
+     * von `decimal`, `date` und `boolean` (SPEC-470 Nr. 4).
      */
     fun constraints(subject: RecordStoreSubject) {
         equality(subject)
+        absence(subject)
         lengths(subject)
     }
 
@@ -107,6 +109,55 @@ object RecordStoreProbes {
             oracle(store.update(tx, A, JSONS, listOf(text("q1")), expected, doc("q1", """{"a":3}""").without("id"))) {
                 "expected in anderer Schreibweise trifft den gespeicherten json-Wert nicht"
             }
+        }
+    }
+
+    /**
+     * Fehlen, leere Liste und Liste mit Eintrag sind an einer `json`-Spalte drei Stände, Fehlen, 0 und eine andere Zahl
+     * an einer `biginteger`-Spalte ebenso (SPEC-446 Nr. 3 b) und e)).
+     */
+    private fun absence(subject: RecordStoreSubject) = with(subject) {
+        val lists = listOf(null, "[]", """[{"a":1},{"a":0}]""")
+        states(JSONS, "doc", lists.map { value -> value?.let { RecordValue.Json(it) } })
+        states(table.name, "rank", listOf(null, 0L, 7L).map { value -> value?.let { TypedValue.Integer(it) } })
+    }
+
+    /**
+     * `insert` hält jeden der drei Stände [values] der Spalte [column]. `update` und `delete` treffen einen Datensatz
+     * allein mit dem eigenen Stand in `expected`; jeder andere ergibt `false` ohne Wirkung. `update` führt von jedem
+     * Stand in jeden anderen.
+     */
+    private fun RecordStoreSubject.states(table: String, column: String, values: List<RecordValue?>) {
+        fun state(value: RecordValue?) = record(column to value)
+        fun named(value: RecordValue?) = "$table.$column ${value ?: "ohne Wert"}"
+        fun expectStored(id: String, value: RecordValue?, what: String) {
+            val found = read(table, text(id))
+            oracle(found != null && found.get(column) == value) { "$what ${named(value)} liest $found" }
+        }
+        val scope = TransactionScope.Tenant(A)
+        fun update(id: String, expected: RecordValue?, value: RecordValue?) = unitOfWork.execute(scope) { tx ->
+            store.update(tx, A, table, listOf(text(id)), state(expected), state(value))
+        }
+        fun delete(id: String, expected: RecordValue?) = unitOfWork.execute(scope) { tx ->
+            store.delete(tx, A, table, listOf(text(id)), state(expected))
+        }
+        val rows = values.mapIndexed { index, value -> "a$index" to value }
+        put(A, table, *rows.map { (id, value) -> Record(state(value).fields + ("id" to text(id))) }.toTypedArray())
+        for ((id, value) in rows) {
+            expectStored(id, value, "insert:")
+            for (other in values - value) {
+                oracle(!update(id, other, value)) { "update: expected ${named(other)} trifft ${named(value)}" }
+                oracle(!delete(id, other)) { "delete: expected ${named(other)} trifft ${named(value)}" }
+                expectStored(id, value, "abgewiesene Änderung:")
+            }
+        }
+        for ((id, value) in rows) {
+            oracle(delete(id, value)) { "delete: expected ${named(value)} trifft den eigenen Stand nicht" }
+        }
+        put(A, table, Record(state(values[0]).fields + ("id" to text("a0"))))
+        for ((from, to) in listOf(0, 1, 2, 0, 2, 1, 0).map(values::get).zipWithNext()) {
+            oracle(update("a0", from, to)) { "update: expected ${named(from)} trifft den eigenen Stand nicht" }
+            expectStored("a0", to, "update:")
         }
     }
 

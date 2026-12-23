@@ -66,6 +66,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `open-iam-connector-active-directory` hat Hauptcode, der den Connector-Vertrag
       ([ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md)) erfüllt; die Vertragsfälle des Testkits
       laufen gegen ihn in `make test`, und `make contract-test` führt seinen Bericht.
+      `TGT-CT-18` belegt die mitzusendenden Felder (`carriedFields`, SPEC-450 Nr. 3); Vertrag und Fall liefert
+      [slice-586](slice-586-mitzusendende-felder-in-provisionierungsauftraegen-fuehren.md).
+      Nach SPEC-450 Nr. 10 gehören `TGT-CT-16` und `TGT-CT-17` dazu, mit der wirklich gebundenen Vergleichsregel:
+      Active Directory: die belegte Vergleichsregel des konkret abgebildeten Abgleichsmerkmals.
+      Gleiche und verschiedene zulässige Werte, die technische Vergleichskennung und ihre Bindung, aufruffreie
+      Formermittlung sowie tatsächliche readState- und listAccounts-Lesefakten samt Fehlerfolge werden belegt.
 - [ ] Die Integrations-E2E nach
       [LH-QA-36](../../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e) laufen
       reproduzierbar gegen die Testinstanz eines AD-kompatiblen Domänencontrollers; ein eigenes Target steht in
@@ -75,6 +81,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
+
+**Wiederholbare Aufrufe** (Teil des ersten Liefer-Punkts;
+[ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md)): `PTC-CT-15` läuft gegen
+den Ziel-Connector, jede Operation zweimal; der Connector nennt danach `CONVERGENT_SET` oder `NONE` und ob ein Entzug
+andere Werte mitschreibt. Die Betreiberdokumentation nennt mit Fundstelle beim Hersteller, woraus der Betreiber
+`lateEffectBound` für dieses Ziel berechnet, nie einen Standardwert.
 
 ### Abnahme- und Closure-Pflichten
 

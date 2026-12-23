@@ -328,7 +328,7 @@ class OrderStateMachineTest {
     @Test
     fun `Auftrag und Zielvorgabe überstehen den Datensatz unverändert`() {
         val full = order.copy(
-            desired = order.desired.copy(assignments = listOf(TargetGrant("REALM_ROLE", "viewer"), TargetGrant("CLIENT_ROLE", "r", "app"))),
+            desired = order.desired!!.copy(assignments = listOf(TargetGrant("REALM_ROLE", "viewer"), TargetGrant("CLIENT_ROLE", "r", "app"))),
             leaseUntil = now,
             externalId = "x",
             verification = Verification(now, "x", listOf(TargetGrant("REALM_ROLE", "viewer"))),

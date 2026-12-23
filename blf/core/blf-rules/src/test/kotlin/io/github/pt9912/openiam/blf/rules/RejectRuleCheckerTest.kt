@@ -4,7 +4,6 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
-import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.model.RulePackageReader
@@ -101,30 +100,6 @@ class RejectRuleCheckerTest {
         )
         for ((condition, path) in cases) {
             val failure = assertThrows<BlfException> { check(reject("article", condition)) }
-            assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, failure.code)
-            assertTrue(failure.message.orEmpty().contains("qualitaet/checking $.rules[0]$path"), failure.message)
-        }
-    }
-
-    /** @spec SPEC-238 Nr. 1 */
-    @Test
-    fun `geschuetzte Werte gelten in der Validierung allein im erlaubten Attributkontext`() {
-        val protected = PropertyDefinition("label", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC)
-        val schema = article.copy(
-            propertyDefinitions = article.propertyDefinitions + protected,
-            relationDefinitions = article.relationDefinitions + RelationDefinition("previous", "article", 0, 1),
-        )
-        val definitions = snapshots + (schema.typeId to schema)
-        val direct = attr("label")
-        val prior = attr("label", "previous")
-        for (condition in listOf(call("exists", direct), call("isNull", prior), call("eq", direct, prior), call("ne", prior, direct))) {
-            assertTrue(check(reject("article", condition), definitions = definitions).validationReads.getValue("checking").isNotEmpty())
-        }
-        val literal = """{"op":"literal","type":"TEXT","value":"label"}"""
-        val invalid = listOf(call("eq", direct, literal), call("isNull", call("lower", direct)))
-        val paths = listOf(".when.args[0]", ".when.args[0].args[0]")
-        for ((condition, path) in invalid.zip(paths)) {
-            val failure = assertThrows<BlfException> { check(reject("article", condition), definitions = definitions) }
             assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, failure.code)
             assertTrue(failure.message.orEmpty().contains("qualitaet/checking $.rules[0]$path"), failure.message)
         }

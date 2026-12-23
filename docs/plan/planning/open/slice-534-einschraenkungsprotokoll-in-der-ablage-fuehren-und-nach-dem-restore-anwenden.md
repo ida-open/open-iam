@@ -47,7 +47,7 @@ gelesen, nicht geändert: `SPEC-982` (Port, Arten, Ablage, Löschen) · `SPEC-98
 Nr. 1, Nr. 3 und Nr. 4 · `SPEC-227` Nr. 1 · `SPEC-228` Anm. 1 · `SPEC-226` Nr. 6 d) · `SPEC-346` Nr. 2 und Nr. 8 ·
 `SPEC-348` Nr. 1 und Nr. 8 · `SPEC-382` Nr. 5 h) · `SPEC-411` · `SPEC-428` Nr. 1 und Nr. 3 d) und f) · `SPEC-301`
 Nr. 5 b) · `SPEC-366` Nr. 5 · `SPEC-299` Nr. 6 · `SPEC-500` (`RLA-CT-01` bis `RLA-CT-03`) · `SPEC-123` · `SPEC-234`
-(`LC-E2E-015`, `LC-E2E-016`) · `SPEC-203` Nr. 4 d) (e) · `SEC-528`, `SEC-529` · Rückverfolgbarkeitstabelle `SPEC-280` ·
+(`LC-E2E-015`, `LC-E2E-016`) · `SEC-528`, `SEC-529` · Rückverfolgbarkeitstabelle `SPEC-280` ·
 `ARC-523`, `ARC-097`, `ARC-102`, `ARC-103` und Ablauf R1 bis R9. Schon vorher festgelegt: der Fall der Angabe zum
 Auslöser in `SPEC-224` Nr. 3 a) bis e), Zweck `HOLD_TRIGGER` in `SPEC-346` Nr. 2, `SPEC-546`,
 `HOLD_TRIGGER_KEY_UNAVAILABLE` in `SPEC-120` und `SPEC-129`, Verwahrung nach `SPEC-202` Nr. 6. `SPEC-428` Nr. 1
@@ -106,7 +106,8 @@ keinen Port für das Protokoll; `InitializationReport` (`Lifecycle.kt`) hat in `
   ([ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) Nr. 3, `SPEC-428`
   Nr. 3 f)); ihre Ablage bauen sie selbst.
 - Bindung der Wiederanwendung von Löschprotokoll und Vermerken in der Initialisierung —
-  [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `wave-004-kern`; dieser Slice setzt sie
+  [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `wave-004-kern` ; dieser
+  Slice setzt sie
   voraus und fügt den Schritt des Protokolls an.
 - Wiederanwenden der Einträge mit `unknown` in `causes` und Bindung des Protokolls nach dem Modulverzeichnis
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 5 und 6,
@@ -118,18 +119,21 @@ keinen Port für das Protokoll; `InitializationReport` (`Lifecycle.kt`) hat in `
   [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md), Rezertifizierung
   [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md)) — sie schreiben ihren Eintrag mit
   ihrem Bau; Liefer-Punkt 2 liefert den Vertrag im Testkit, gegen den sie geprüft werden. §3 nennt die Wege, die am
-  Start bestehen. Die Wege des Lebenszyklus und der Quellenläufe aus
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) liegen am Start in `src/main`
+  Start bestehen. Die Wege des Lebenszyklus aus
+  [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) und der
+  Quellenläufe aus [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) liegen
+  am Start in `src/main`
   (§4); ihre Einträge schreibt dieser Slice.
 
 **Schnitt des gemeinsamen Aufhebens (Review A-3, entschieden):** Dieser Slice baut das Aufheben einer angewendeten
 Sicherheitssperre, das gemeinsame Aufheben und die wiederholbare Abweisung bei nicht erreichbarer Schlüsselverwaltung
-(Liefer-Punkt 1), nicht [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). Grund: Der
-Fall entsteht allein mit einer angewendeten Sperre (`appliedHold`,
+(Liefer-Punkt 1), nicht [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md).
+Grund: Der Fall entsteht allein mit einer angewendeten Sperre (`appliedHold`,
 `SPEC-985` Nr. 3), und die entsteht erst mit dem Anwenden dieses Slice;
-[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) baut Sperre und Aufheben
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) baut Sperre und Aufheben
 mit `holdTriggeredBy` und hätte keinen Zustand, an dem die Fälle prüfbar wären. Dafür startet dieser Slice nach
-[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (§4) und erweitert dessen Befehle am
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) (§4) und
+erweitert dessen Befehle am
 `IdentityLifecyclePort`, statt sie selbst zu bauen.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als einer mit vier erfundenen; die vier
@@ -168,11 +172,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       (`SPEC-982`, `SPEC-411`), `IamRestrictionLedger` in `open-iam-api` mit Umsetzung in `open-iam-identity`, Eintrag
       in der Transaktion jeder Einschränkung auf den Wegen, die am Start in `src/main` liegen, Schreiben nach dem Commit
       mit der Angabe zum Auslöser, Rückstand bei nicht erreichbarer Ablage oder Schlüsselverwaltung und Bestätigen nach
-      `SPEC-983`, Entfernen beim Löschen eines Mandanten (`SPEC-982` Nr. 5, `SPEC-301` Nr. 5 b)), steigende Zeitpunkte
-      je Identität mit `lastRestrictionAt` (`SPEC-983` Nr. 2, `SPEC-224` Nr. 1), Tabelle und Umstellung bestehender
-      Ablagen (`SPEC-411` Nr. 4 a), Nr. 6, Nr. 7 und Nr. 9); `RLA-CT-01` bis `RLA-CT-03` im Testkit (`blf-testing`)
-      gegen Double und Adapter; Fälle in `make test` und in der Integrationseinheit von `blf-archive-postgresql`,
-      darunter „Boundary (Ablage nicht erreichbar)“ und „Negative (gescheiterte Transaktion)“ samt Gegenprobe.
+      `SPEC-983`, Entfernen beim Löschen eines Mandanten (`SPEC-982` Nr. 5, `SPEC-301` Nr. 5 b)), kein Versand ab dem
+      Beginn seines Löschlaufs (E-1, E-2 in §3), steigende Zeitpunkte je Identität mit `lastRestrictionAt` (`SPEC-983`
+      Nr. 2, `SPEC-224` Nr. 1), Tabelle und Umstellung bestehender Ablagen (`SPEC-411` Nr. 4 a), Nr. 6, Nr. 7 und Nr.
+      9); `RLA-CT-01` bis `RLA-CT-03` im Testkit (`blf-testing`) gegen Double und Adapter; Fälle in `make test` und in
+      der Integrationseinheit von `blf-archive-postgresql`, darunter „Boundary (Ablage nicht erreichbar)“ und „Negative
+      (gescheiterte Transaktion)“ samt Gegenprobe.
 - [ ] **Anwenden in der Initialisierung:** `applyRestrictionLog` je Teilnehmer nach `SPEC-984` und `SPEC-428` Nr. 1
       und Nr. 3 f) mit den Fällen „Happy Path“ und allen Boundary-Kriterien von
       [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)
@@ -182,8 +187,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Nr. 3 c), `SPEC-224` Nr. 1, `SPEC-339` Nr. 3 a), `SPEC-359` Nr. 5 i)); die Kriterien zum Auslöser der Sperre aus
       Lastenheft 0.106.0, 0.107.1, 0.108.0, 0.109.0 und 0.109.1 (Bezug), darunter „Negative (Ausfall ohne Frist)“ mit
       mindestens 100 Versuchen über mindestens 400 Tage gesteuerter Uhr; die Restore-Fälle `LC-E2E-015` und
-      `LC-E2E-016` (`SPEC-234`) in `make e2e-embedded`, solange das Makefile kein eigenes Target dafür führt, der
-      Restore-Test nach `SPEC-203` Nr. 4 d) (e) und `SEC-528`.
+      `LC-E2E-016` (`SPEC-234`) in `make e2e-embedded`, solange das Makefile kein eigenes Target dafür führt, und
+      `SEC-528` (a) und (b). Den Restore-Test nach `SPEC-203` Nr. 4 d) (e) fährt
+      [slice-580](slice-580-wiederherstellung-der-datenhaltung-messen.md); `SEC-528` (c) und (d) trägt
+      [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -245,11 +252,25 @@ vor dem Code.
 | `blf/adapters/driven/blf-persistence-postgresql/` (neutrales Schema, DDL) | update | `iam_restriction_applied`, `iam_restriction_pending`, `iam_hold_release_consent` (`SPEC-366` Nr. 5) |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ArchiveContracts.kt` | update | `RLA-CT-01` bis `RLA-CT-03` |
 | Wege der Einschränkungen in `iam/application/open-iam-identity/`, `open-iam-access/`, `open-iam-governance/` | update | Eintrag in der Transaktion über `IamRestrictionLedger`, je Weg, der am Start in `src/main` liegt |
-| Lebenszyklus in `iam/application/open-iam-identity/` (Umsetzung aus [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)) | update | `appliedHold`, Prüfung der Angabe, `CONSENT_HOLD_RELEASE` (Liefer-Punkt 1) |
-| Schritt der Initialisierung (Ort nach [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) | update | `applyRestrictionLog` vor `READY` (`SPEC-428` Nr. 3 f)) |
+| Lebenszyklus in `iam/application/open-iam-identity/` (Umsetzung aus [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md)) | update | `appliedHold`, Prüfung der Angabe, `CONSENT_HOLD_RELEASE` (Liefer-Punkt 1) |
+| Schritt der Initialisierung (Ort nach [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) | update | `applyRestrictionLog` vor `READY` (`SPEC-428` Nr. 3 f)) |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Bindung des Ports |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/ArchiveTransport.kt`, `ArchiveTransportTest.kt` | update | Versand ausstehender Einträge des Einschränkungsprotokolls als dritte Art mit eigenem Backoff und Rückstand (`SPEC-411` Nr. 2, `SPEC-983` Nr. 3); heute führt er Löschprotokoll und Vermerke |
 | Testdateien in `blf-archive-postgresql`, `blf-testing`, `open-iam-*` und `referenzanwendung`, `JavaCallersTest.java` (`JAV-01`) | neu / update | Happy, Boundary, Negative nach [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore); Java-Aufruf neuer Operationen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
+
+**Bau-Zellen zum Versand ab Beginn des Löschlaufs eines Mandanten** (`SPEC-411` Nr. 6 b), `SPEC-301` Nr. 1 c)); die
+Fälle zu Vermerken und Löschprotokoll trägt
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (M-2 bis M-4):
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| E-1 | `make test`: Mandanten A und B in `DELETION_PENDING` mit je einem ausstehenden Eintrag, allein A mit `erasureStartedAt`; Versand für beide | A: kein `append`, der Eintrag bleibt ausstehend. B: genau ein `append`, der Eintrag ist ausgebucht | Prüfung auf `erasureStartedAt` im Versand entfernt |
+| E-2 | `make test`: Der Löschlauf will beginnen, während `append` noch läuft | `erasureStartedAt` wird erst gesetzt, wenn der Eintrag bestätigt und ausgebucht ist | Versand liest den Mandantensatz ohne geteilte Sperre |
+| E-3 | `make e2e-embedded`, `E2E-067` (b), Teil zu `applyRestrictionLog`, mit dem Testmodul aus [slice-661](slice-661-eigene-datensaetze-externer-module.md): Der Teilnehmer des Moduls schreibt beim Anwenden, je Mandant in `ACTIVE`, `SUSPENDED` und `DELETION_PENDING` (`SPEC-446` Nr. 7 a)) | Gelingt mit Audit; nach `CANCEL_DELETION` gilt die Einschränkung. Aufruf von einem anderen Thread und für einen anderen Mandanten: `NOT_INITIALIZED` | Während des Schritts gelingt jeder Aufruf; `execute` weist den gesperrten Mandanten ab; Ausnahme allein in `SUSPENDED` |
+
+E-3 setzt [slice-661](slice-661-eigene-datensaetze-externer-module.md) in `done/` voraus; liegt er beim Start noch nicht
+dort, trägt der spätere der beiden die Zelle.
 
 **Zustandsraum (die Matrix mit Fällen steht vor dem ersten Code-Commit hier):**
 
@@ -261,7 +282,7 @@ vor dem Code.
 | Transaktion | abgeschlossen · gescheitert (Versionskonflikt, Policy) |
 | Initialisierung | mit Restore-Angabe · ohne (Neustart) · Restore ohne Angabe |
 | Eintrag gegen Stand | nicht enthalten · enthalten · Objekt fehlt im Stand · Objekt gelöscht im Verlustfenster |
-| Mandant | aktiv · gesperrt |
+| Mandant | aktiv · gesperrt · zur Löschung vorgemerkt, vor und ab `erasureStartedAt` |
 | Angabe zum Auslöser | prüfbar · Form ungültig · Schlüssel endgültig fehlend · Schlüsselverwaltung nicht erreichbar |
 | Zustimmung zum gemeinsamen Aufheben | keine · erste erfasst · erste abgelaufen · erste mit anderem Fall |
 
@@ -277,15 +298,20 @@ blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Archives.kt` 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Welle `wave-005-iam` ist eröffnet (`ls docs/plan/planning/wave-005-*.md` hat
-einen Treffer auf `main`), [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und
-[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) liegen in `done/`, und
+einen Treffer auf `main`), [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) liegen in `done/`, ebenso
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md),
+[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) und
+[slice-579](slice-579-textform-des-suchschluessels-der-principals-angleichen.md) (Form von
+`principalKey` im Eintrag `PRINCIPAL_LINK_END`), und
 [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) steht auf `Accepted`
 (ADR-Index).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Schritt nach `SPEC-428` Nr. 3 f) verlangt eine Umsetzung
-  der Initialisierung, die [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) nicht geliefert hat.
+  der Initialisierung, die [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
+  nicht geliefert hat.
   Dann trägt ein eigener Slice diesen Teil, und dieser behält Protokoll und Anwenden.
 - `in-progress` → `open` (blockiert): Eine Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; ein Antrag
   dazu liegt unter `docs/plan/cr/` und ist nicht angenommen.
@@ -322,7 +348,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
 - Das gemeinsame Aufheben einer Sicherheitssperre bei nicht prüfbarem Auslöser und die wiederholbare Abweisung baute
   kein Slice verbindlich (Review A-3 zum Antrag „Ausweg bei nicht prüfbarem Auslöser der Sicherheitssperre“):
   *entfallen*. Dieser Slice baut beides in Liefer-Punkt 1, Grund in §1 („Schnitt des gemeinsamen Aufhebens“);
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) schließt es in §1 aus.
+  [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) schließt es in §1 aus.
 - Wege der Einschränkungen, die erst
   [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) und
   [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) bauen, schreiben ihren Eintrag

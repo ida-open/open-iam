@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BackgroundWork
@@ -148,14 +150,15 @@ internal class ObjektFallbackFixture(
     private fun probe(identity: UUID, token: String, clear: String): UUID = app.unitOfWork.execute(scope) { tx ->
         val id = UUID.randomUUID()
         val version = checkNotNull(registry.snapshot(TYPE)).version
-        objects.insert(tx, tenant, ObjectInstance(tenant, id, TYPE, version, 1, mapOf(
+        objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, TYPE, version, 1, mapOf(
             NAME to text(CLOSED), SECRET to PseudonymizedValue("T1.$token"),
         )))
+        insertActiveLifecycle(tx, tenant, id, now)
         val attribute = AttributeContext(tenant, TYPE, SECRET)
         app.pseudonymVault.insert(tx, tenant, VaultEntry(attribute, token,
             listOf(VaultLookup(FallbackKeys.PREVIOUS, keys.lookup(tenant, TYPE, SECRET, clear))), "seed-seal",
             ByteArray(32), 1))
-        app.relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), LINK, id, identity, 1))
+        app.relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), LINK, id, identity, 1), fixtureOperationCauses)
         id
     }
 
@@ -175,7 +178,7 @@ internal class ObjektFallbackFixture(
         records.insert(tx, tenant, "iam_source_link", Record(mapOf(
             "source_id" to source, "link_id" to RecordValue.Uuid(UUID.randomUUID()),
             "identity_id" to RecordValue.Uuid(id), "key_id" to text("active"),
-            "correlation_mac" to text("0".repeat(64)), "version" to revision,
+            "correlation_mac" to text("0".repeat(43)), "version" to revision,
         )))
     }
 

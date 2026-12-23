@@ -1,0 +1,62 @@
+name: open-iam
+schema_format: '1.0'
+tables:
+  iam_account_creation:
+    columns:
+      created_at: { required: true, timezone: true, type: datetime }
+      marker: { required: true, type: text }
+      object_id: { required: true, type: text }
+      target_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, target_id, object_id]
+  iam_provisioning_order:
+    columns:
+      attempts: { required: true, type: biginteger }
+      binding_id: { required: true, type: text }
+      causes: { required: true, type: text }
+      command_id: { required: true, type: text }
+      correlation_id: { max_length: 128, required: true, type: text }
+      created_at: { required: true, timezone: true, type: datetime }
+      desired: { required: true, type: text }
+      desired_version: { required: true, type: biginteger }
+      external_id: { type: text }
+      last_error_code: { type: text }
+      last_reason_code: { type: text }
+      lease_until: { timezone: true, type: datetime }
+      lease_version: { required: true, type: biginteger }
+      mapping_version: { required: true, type: biginteger }
+      next_run_at: { required: true, timezone: true, type: datetime }
+      order_id: { required: true, type: text }
+      outcome_unknown: { required: true, type: boolean }
+      read_retries: { required: true, type: biginteger }
+      state: { required: true, type: text }
+      subject_id: { required: true, type: text }
+      subject_person_ids: { required: true, type: json }
+      subject_type_id: { required: true, type: text }
+      target_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      verification: { type: text }
+      version: { required: true, type: biginteger }
+      visible_until: { timezone: true, type: datetime }
+    indices:
+      - { columns: [tenant_id, state, next_run_at], name: iam_provisioning_order_state_next_run_at }
+      - { columns: [tenant_id, subject_id], name: iam_provisioning_order_subject_id }
+      - { columns: [tenant_id, target_id, state], name: iam_provisioning_order_target_id_state }
+      - { columns: [tenant_id, target_id, subject_id, desired_version], name: iam_provisioning_order_target_subject_version, unique: true }
+    primary_key: [tenant_id, order_id]
+  iam_target_pair:
+    columns:
+      desired_version: { required: true, type: biginteger }
+      ever_managed: { required: true, type: boolean }
+      external_id: { type: text }
+      stable_id: { type: text }
+      subject_id: { required: true, type: text }
+      subject_type_id: { required: true, type: text }
+      target_id: { required: true, type: text }
+      target_type: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, subject_id], name: iam_target_pair_subject_id }
+    primary_key: [tenant_id, target_id, subject_id]
+version: '1.0.0'

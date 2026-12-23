@@ -68,6 +68,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] Beide Module haben Hauptcode nach dem Vertrag ihrer Ports; die Vertragsfälle laufen in `make test`.
+      `TGT-CT-18` belegt am Ziel-Connector die mitzusendenden Felder (`carriedFields`, SPEC-450 Nr. 3); Vertrag und
+      Fall liefert [slice-586](slice-586-mitzusendende-felder-in-provisionierungsauftraegen-fuehren.md).
+      Für den Ziel-Connector gehören `TGT-CT-16` und `TGT-CT-17` nach SPEC-450 Nr. 10 dazu: die belegte
+      Vergleichsregel für das tatsächlich abgebildete Abgleichsmerkmal, gleiche und verschiedene zulässige Werte,
+      technische
+      Vergleichskennung und ihre Bindung, aufruffreie Formermittlung und tatsächliche readState- und
+      listAccounts-Lesefakten samt vorgeschriebenen Fehlerausgängen.
 - [ ] Die Integrations-E2E nach
       [LH-QA-41](../../../../spec/lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e) laufen
       gegen die Emulation, die das Zugriffstoken prüft;
@@ -77,6 +84,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
+
+**Wiederholbare Aufrufe** (Teil des ersten Liefer-Punkts;
+[ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md)): `PTC-CT-15` läuft gegen
+den Ziel-Connector, jede Operation zweimal; der Connector nennt danach `CONVERGENT_SET` oder `NONE` und ob ein Entzug
+andere Werte mitschreibt. Die Betreiberdokumentation nennt mit Fundstelle beim Hersteller, woraus der Betreiber
+`lateEffectBound` für dieses Ziel berechnet, nie einen Standardwert.
+
+**Ausfall des Tresors** (Teil des ersten Liefer-Punkts): `PSEUDO-E2E-019` (l) läuft mit diesem Ziel: Ein Auftrag mit
+Sollzustand `DISABLED` endet auch ohne Tresor `VERIFIED`, ohne Aufruf des Connectors; rot, wenn der Vorbehalt aus
+[slice-665](slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) auch hier gilt.
 
 ### Abnahme- und Closure-Pflichten
 

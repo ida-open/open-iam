@@ -18,8 +18,13 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.B
  * Aufbau der Fälle von `PseudonymVault`: die `UnitOfWork` und der Tresor. Den Zustand stellt jeder Fall über die
  * Operationen des Ports her und liest ihn über `get` und `find`; der Aufrufer legt die Mandanten
  * [ContractTenants.A] und [ContractTenants.B] an.
+ * [timing] gilt für die gleichzeitigen Transaktionen von `VLT-CT-07`.
  */
-class PseudonymVaultSubject(val unitOfWork: UnitOfWork, val vault: PseudonymVault)
+class PseudonymVaultSubject(
+    val unitOfWork: UnitOfWork,
+    val vault: PseudonymVault,
+    val timing: ContractTiming = ContractTiming(),
+)
 
 /** Fälle des Ports `PseudonymVault` (`portId` [PORT_ID]) nach SPEC-500 und SPEC-304 Nr. 1. */
 object PseudonymVaultContract {
@@ -37,6 +42,7 @@ object PseudonymVaultContract {
         ContractCase("VLT-CT-04", ::resealReplacesSealAndLookups),
         ContractCase("VLT-CT-05", ::abortAndEraseTenant),
         ContractCase("VLT-CT-06", ::unknownEntriesAndTheLimitOfErase),
+        ContractCase("VLT-CT-07") { subject -> PseudonymVaultBinding(subject).check() },
         ContractCase("ISO-01", ::readsStayInTheTenant),
         ContractCase("ISO-02", ::lookupStaysInTheTenant),
         ContractCase("ISO-03", ::changesStayInTheTenant),
@@ -62,7 +68,7 @@ object PseudonymVaultContract {
         context(tenantId, attribute), token, listOf(VaultLookup("k1", bytes(mac))), "vk-1", bytes(sealed), refCount,
     )
 
-    private fun same(left: VaultEntry?, right: VaultEntry?): Boolean = when {
+    internal fun same(left: VaultEntry?, right: VaultEntry?): Boolean = when {
         left == null || right == null -> left == null && right == null
         else -> left.context == right.context && left.token == right.token && left.sealKeyId == right.sealKeyId &&
             left.refCount == right.refCount && left.sealed.contentEquals(right.sealed) &&
@@ -427,6 +433,7 @@ object PseudonymVaultContract {
         val extra = entry(B, "t-forbidden", "m-forbidden")
         val operations: Map<String, (Transaction) -> Unit> = mapOf(
             "get" to { vault.get(it, A, inB.context, inB.token) },
+            "getForUpdate" to { vault.getForUpdate(it, A, inB.context, inB.token) },
             "find" to { vault.find(it, A, inB.context, "k1", bytes("m-b")) },
             "insert" to { vault.insert(it, A, extra) },
             "addRef" to { vault.addRef(it, A, inB.context, inB.token) },
@@ -448,6 +455,7 @@ object PseudonymVaultContract {
     private fun PseudonymVaultSubject.rejectsDifferentTransactionTenant(inB: VaultEntry) {
         val operations: Map<String, (Transaction) -> Unit> = mapOf(
             "get" to { vault.get(it, B, inB.context, inB.token) },
+            "getForUpdate" to { vault.getForUpdate(it, B, inB.context, inB.token) },
             "find" to { vault.find(it, B, inB.context, "k1", bytes("m-b")) },
             "insert" to { vault.insert(it, B, entry(B, "t-forbidden", "m-forbidden")) },
             "addRef" to { vault.addRef(it, B, inB.context, inB.token) },

@@ -1,5 +1,13 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.ObjectStoreWrites
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
@@ -87,10 +95,12 @@ class InMemoryState {
     val tokenReferences = mutableMapOf<Pair<AttributeContext, String>, Int>()
     val sequences = mutableMapOf<Triple<TenantId, UUID, String>, Map<String, Long>>()
     val commands = mutableMapOf<CommandKey, Pair<CommandDigest, CommandReplay>>()
+    val standCauses = mutableMapOf<Pair<TenantId, StandKey>, CauseSet>()
 
     fun snapshot(): Snapshot = Snapshot(
         objects.toMap(), history.toList(), outbox.toList(), audit.toList(), participated.toList(), writes.toList(), jobs.toMap(),
         commands.toMap(), sequences.toMap(), openCauses.toList(), tokenReferences.toMap(), versionProofs.toMap(),
+        standCauses.toMap(),
     )
 
     fun restore(saved: Snapshot) {
@@ -118,6 +128,8 @@ class InMemoryState {
         sequences.putAll(saved.sequences)
         commands.clear()
         commands.putAll(saved.commands)
+        standCauses.clear()
+        standCauses.putAll(saved.standCauses)
     }
 
     class Snapshot(
@@ -133,6 +145,7 @@ class InMemoryState {
         val openCauses: List<OpenInputCause>,
         val tokenReferences: Map<Pair<AttributeContext, String>, Int>,
         val versionProofs: Map<ObjectInstance, ObjectVersionProvenance>,
+        val standCauses: Map<Pair<TenantId, StandKey>, CauseSet>,
     )
 }
 
@@ -156,6 +169,42 @@ class InMemoryUnitOfWork(private val state: InMemoryState) : UnitOfWork {
             throw failure
         }
     }
+}
+
+/** Menge der Position `$id` eines vorhandenen Objekts ohne Handelnde. */
+internal val SETUP_CAUSES = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+
+/** Legt [instance] mit [causes] als Menge seiner Position `$id` ab. */
+internal fun InMemoryState.seed(instance: ObjectInstance, causes: CauseSet = SETUP_CAUSES): ObjectInstance {
+    objects[Triple(instance.tenantId, instance.typeId, instance.id)] = instance
+    standCauses[instance.tenantId to StandKey.Position(instance.typeId, instance.id)] = causes
+    return instance
+}
+
+/** Die Ursachenschreibung des Objekt- und Relationstests gehört zum Snapshot der Transaktion. */
+internal class InMemoryStandCauses(private val state: InMemoryState) : StandCauseStore {
+    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet {
+        requireOwnTenant(tx, tenantId)
+        val anchor = when (stand) {
+            is StandKey.Position -> StandKey.Position(stand.typeId, stand.objectId)
+            is StandKey.Edges -> StandKey.Position(stand.typeId, stand.sourceId)
+            is StandKey.Assignments -> StandKey.Position("identity", stand.identityId)
+            is StandKey.Link -> StandKey.Position("identity", stand.identityId)
+        }
+        return state.standCauses[tenantId to stand] ?: state.standCauses[tenantId to anchor]
+            ?: CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
+    }
+
+    override fun unite(tx: Transaction, tenantId: TenantId, stand: StandKey, causes: CauseSet) {
+        val existing = read(tx, tenantId, stand)
+        state.standCauses[tenantId to stand] = CauseSet.of(existing.origins + causes.origins,
+            existing.actors + causes.actors, existing.unknown || causes.unknown)
+    }
+
+    override fun recordSetup(tx: Transaction, tenantId: TenantId, typeId: String, members: Set<String>) =
+        error("kein Einrichtungsfall")
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("kein Tilgungsfall")
 }
 
 /** Objekte im Speicher; Löschen, Seiten, Formen und Löschprotokoll braucht kein Test dieses Moduls. */
@@ -197,12 +246,18 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore, ObjectVer
         tenantId: TenantId,
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
+        causes: StandCauses,
     ) {
         requireOwnTenant(tx, tenantId)
         check(instance.tenantId == tenantId)
+        require(causes.keys == instance.properties.keys + "\$id") { "Abweichende Anlageursachen" }
         state.objects[Triple(tenantId, instance.typeId, instance.id)] = instance
         state.history += tenantId to instance
         state.writes += "object"
+        state.standCauses[tenantId to StandKey.Position(instance.typeId, instance.id)] = causes.getValue("\$id")
+        instance.properties.keys.forEach { attribute ->
+            state.standCauses[tenantId to StandKey.Position(instance.typeId, instance.id, attribute)] = causes.getValue(attribute)
+        }
     }
 
     override fun update(
@@ -211,14 +266,22 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore, ObjectVer
         instance: ObjectInstance,
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
+        writtenProperties: Map<String, ObjectValue?>,
+        causes: StandCauses,
     ): Boolean {
         requireOwnTenant(tx, tenantId)
         check(instance.tenantId == tenantId)
         val key = Triple(tenantId, instance.typeId, instance.id)
-        if (state.objects[key]?.version != expectedVersion) return false
-        state.objects[key] = instance
-        state.history += tenantId to instance
+        requireStoredObjectWrite(instance, writtenProperties, causes)
+        val stored = state.objects[key] ?: return false
+        if (stored.version != expectedVersion) return false
+        val next = storedObjectAfterWrite(stored, instance, writtenProperties)
+        state.objects[key] = next
+        state.history += tenantId to next
         state.writes += "object"
+        for ((attribute, cause) in causes) {
+            InMemoryStandCauses(state).unite(tx, tenantId, StandKey.Position(next.typeId, next.id, attribute), cause)
+        }
         return true
     }
 
@@ -255,6 +318,9 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore, ObjectVer
         throw UnsupportedOperationException()
 
     override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int) =
+        throw UnsupportedOperationException()
+
+    override fun countPendingDeletions(tx: Transaction, tenantId: TenantId) =
         throw UnsupportedOperationException()
 
     override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
@@ -521,4 +587,24 @@ internal object SharedCounter : CounterStore {
     }
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
+}
+
+/** Fachobjekt des Prüfaufbaus mit einer angegebenen Anlageursache. */
+internal fun ObjectStoreWrites.insertFixture(
+    tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
+    equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+    causeSet: CauseSet = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
+) = insert(tx, tenantId, instance, equalityForms,
+    (instance.properties.keys + "\$id").associateWith { causeSet })
+
+/** Der Prüfaufbau benennt die geschriebenen Werte und ausdrückliche Entfernungen. */
+internal fun ObjectStoreWrites.updateFixture(
+    tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
+    equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+    causeSet: CauseSet = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
+    removedProperties: Set<String> = emptySet(),
+): Boolean {
+    val written = (instance.properties.keys + removedProperties).associateWith { instance.properties[it] }
+    return update(tx, tenantId, instance, expectedVersion, equalityForms, written,
+        written.keys.associateWith { causeSet })
 }

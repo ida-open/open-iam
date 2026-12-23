@@ -1,0 +1,205 @@
+# Slice slice-671: Bestandslauf und Vorlage von Abweichungen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt — eines von `open/`, `next/`,
+`in-progress/`, `done/`. Er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine. Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei aus `open/`
+oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
+leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
+
+**Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e),
+f), h), Boundary, Negative ·
+[LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) ·
+[ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) ·
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+
+**Berührte Spec-Stellen:** `SPEC-679` Nr. 1 und Nr. 2 · `SPEC-677` Nr. 7 d) · `SPEC-676` Nr. 3 · `SPEC-675` Nr. 6 ·
+`SPEC-486` · `SPEC-674` Nr. 2 · `SPEC-682` (`PRV-CT-07`, `PRV-CT-15`, `PRV-CT-47`, Teilfälle aus `PRV-CT-98` bis
+`PRV-CT-100`, `PRV-CT-102` und `PRV-CT-114`)
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
+
+**Ziel:** Die Bibliothek nimmt den Bestand eines Ziels auf, legt jede Abweichung der Fachdomäne vor und handelt nach
+deren Antwort: zurückführen, allein einschränken oder nur melden.
+
+**Herkunft:** einer von zwölf Teilen des bisherigen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
+für ein Review zu groß war ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md)). Beide Gegenstände
+liegen zusammen, weil Bestandsaufnahme und Auftrag dieselbe Vorlage rufen. Der Operator hat den Schnitt als Planung
+freigegeben, nicht den Bau.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Stand je Inhalt, Operationen und Verifikation eines Auftrags —
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); bis zu diesem Slice wird eine
+  Abweichung dort im Audit gemeldet und nicht zurückgeführt.
+- `inSync`, `drift` und die übrigen Lesesichten —
+  [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md).
+- Bestandslauf ohne passende Zuordnung der Zugangsdaten und Wechsel des Zugangs —
+  [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md); Rangfolge der Werte und Sperre der Bindung —
+  [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md); Lauf für eine Bindung in `RETIRED`
+  — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Nicht geführte Objekte einzeln nennen und entfernen —
+  [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md) ist nicht angenommen (§4).
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
+
+### Liefer-Punkte
+
+- [ ] **Vorlage und Antwort:** `DriftHandler` mit den Angaben der Vorlage und der Wirkung jeder Antwort; V-1 bis V-12
+      sind grün, ihre Mutationen rot.
+- [ ] **Bestandslauf:** `DomainInventoryPort` mit Bearbeitung über die Schleife, Wiederaufnahme, Unvollständigkeit und
+      Klassifikation; V-13 bis V-19 sind grün, ihre Mutationen rot.
+- [ ] **Dokumentation:** Die Anwenderdokumentation nennt die drei Antworten, wann erneut gefragt wird und was ein
+      unvollständiger Lauf nicht belegt.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
+      Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
+      zitierten ADRs mit ihrer Teststufe.
+      Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
+- [ ] Bestand: Die Fälle aus slice-541, 673 und 674 bleiben grün, auch G-1 bis G-4 und die Zelle „Ohne Vorlage“.
+- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
+      `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
+      `main` in den Zweig.
+- [ ] Signaturstand der Ports nachgezogen
+      ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); `JAV-01` deckt jede neue
+      Operation.
+- [ ] Der Slice ändert die Schleife in der Komposition: Der Implementer fährt vor dem Review einmal zusätzlich
+      `make e2e-embedded`; die Läufe an der Closure bleiben geschuldet.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+      die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
+      dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+      unabhängige Verifikation belegt die DoD.
+- [ ] Doku-Update für die geänderten öffentlichen Verträge (§3).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
+
+Die Pfade in `blf-provisioning` und `blf-provisioning-api` legt
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an; vor `next/` wird die Tabelle
+gegen den Bestand gelesen.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/ports/blf-provisioning-api/` | update | `DomainInventoryPort`, `InventoryRun`, `DriftHandler`, `Drift`, `FieldDrift`, `DriftDirection`, `DriftDecision` (`SPEC-679` Nr. 1) |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Work.kt` | update | Arbeit `DOMAIN_INVENTORY_RUN` (`SPEC-486`) |
+| `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/DomainInventory.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Bestandslauf, Befund und Meldung |
+| `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Vorlage in eigener Transaktion, Rückführung im Auftrag, Schleife mit der zweiten Arbeit, Datensatz des Laufs |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Fälle nach dem Kopf dieses Plans |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/BackgroundWorkScenarios.kt` | update | `BGW-SC` für `DOMAIN_INVENTORY_RUN` |
+| `tools/repo/ports/signaturstand.txt` | update | Textstand |
+| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/developer/auftraege-und-warteschlangen.md` | update | dritter Liefer-Punkt, zweite Arbeit |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
+
+Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| V-1 Keine stille Rückkehr | B, `PRV-CT-98` | Soll `{a, b, c}`, b fehlt im Ziel, Antwort `REPORT_ONLY`, neues Soll `{b, c}`: `DriftHandler` erhält zur neuen `desiredVersion` `missingMembers` `{b}` und leere `additionalMembers`; ohne Bestandsaufnahme davor ebenso. Danach `{b, c, d}`: b erneut vorgelegt. b kommt erst nach `RESTORE` zurück, ebenso ein Eintrag eines Felds mit `UNION` | `REPORT_ONLY` gilt über die Sollversion hinaus; b kommt ohne `RESTORE` zurück |
+| V-2 Fehlende Ressource | B, `PRV-CT-99` | Nach `RESTORE` Anlage mit ganzem Soll | `RESTORE` legt allein mit dem neuen Mitglied an |
+| V-3 Lebende Schutzmaßnahme | B, `PRV-CT-102` | Von Hand erneut eingefügtes x wird nach einer Bestandsaufnahme ohne Vorlage entfernt; nach dem Ende der Maßnahme wird x vorgelegt | Wartet auf eine Antwort |
+| V-4 Aktivsein | B, `PRV-CT-102` | Von Hand wieder aktiviert: `activeDiffers` ohne `presenceDiffers`; Ressource gelöscht: umgekehrt | Aktivsein als `presenceDiffers` gemeldet |
+| V-5 Antworten | B, `PRV-CT-100` | `RESTORE`: x entfernt, dann b hinzugefügt; `RESTRICT`: allein x entfernt; `REPORT_ONLY`: kein Auftrag. Neues Soll mit d vor dem Schreiben der Rückführung: b und d kommen; neues Soll ohne b: b nicht. Ohne Vollständigkeitsbeleg bleibt x auch bei `RESTORE` | `RESTRICT` wie `RESTORE`; Rückführung geht mit der neuen Version verloren; x ohne Beleg entfernt |
+| V-6 Früher Verlangtes | B, `PRV-CT-100` | War x früher verlangt und bestätigt entfernt, ist es wieder eingefügt eine Abweichung und wird vorgelegt | Früher Verlangtes wird ohne Vorlage entfernt |
+| V-7 Angaben der Vorlage | B, `PRV-CT-100` | `missingMembers` `{b}`, `additionalMembers` `{x}`; Feld mit `UNION`: `LESS`, `MORE`, `BOTH`; Feld mit `EXCLUSIVE` ohne Rangfolge und Feld mit `secret`: `UNKNOWN`. Audit, Log und Metrik nennen weder Namen von Mitgliedern noch Feldwerte | Fehlend und zusätzlich vertauscht; Richtung statt `UNKNOWN` geraten; Name im Audit |
+| V-8 Feld ohne Rangfolge | B, `PRV-CT-100` | Bei `RESTRICT` kein Aufruf | Leeres Feld geschrieben |
+| V-9 Häufigkeit der Vorlage | B, `PRV-CT-100` | Neues Soll mit d, b fehlt; der erweiternde Auftrag erhält `REPORT_ONLY` und scheitert vorübergehend: Der nächste Versuch fügt d hinzu, und `decide` läuft in dieser `desiredVersion` genau einmal zu b. Danach zwei Bestandsaufnahmen bei unverändertem Soll: je eine weitere Vorlage zu b | Jeder Versuch des Auftrags legt dieselbe Abweichung erneut vor; die Bestandsaufnahme überspringt eine in dieser `desiredVersion` schon beantwortete |
+| V-10 Vorlage scheitert | B, `PRV-CT-100` | `decide` wirft: wie `REPORT_ONLY`; der laufende Auftrag wird `VERIFIED`, die Vorlage steht mit `DRIFT_DETECTED` im Audit (`SPEC-679` Nr. 2). Ohne Umsetzung: slice-541, hier nach einer Bestandsaufnahme | Auftrag bricht ab; gilt als `RESTORE`; Audit-Ereignis fehlt |
+| V-11 `RESTORE` unter einer Schutzmaßnahme | B, `PRV-CT-19` und `PRV-CT-48`, zu Z-06, Z-28 und Z-29 | Je eigener Lauf mit `RESTORE`: abweichendes neutrales Feld, abwesende Ressource bei `ABSENT`, deaktivierte bei `DISABLE`: kein Schreibaufruf, kein `CREATE`, kein `ENABLE` | Der Weg über `DriftHandler` prüft die Sperre nicht |
+| V-12 Sperren | B, `PRV-CT-102` | Erweiterungssperre und `RESTORE`: x entfernt, b erst nach ihrem Ende. Nach einem Restore mit Angabe kein Aufruf für ein bestätigtes, fehlendes a; nach `RESTORE` `HELD` bis zur Freigabe; ein Entzug läuft sofort | Erweiternder Auftrag unter der Erweiterungssperre; Rückführung läuft unter der Restore-Sperre |
+| V-13 Abgebrochener Bestandslauf | B, `PRV-CT-114` | Nach Abbruch der Bearbeitung endet der Lauf mit genau einem Bericht | Lauf wird nicht wieder aufgenommen und bleibt `RUNNING`; jeder Versuch schreibt einen Bericht |
+| V-14 Gesperrte Bindung | B, `PRV-CT-114` | Bindung nach `run` und vor der Bearbeitung gesperrt: Der Lauf endet `INCOMPLETE` mit `BINDING_NOT_ACTIVE` | Lauf bleibt `RUNNING` |
+| V-15 Anstoß | B, `BGW-SC` | Die Szenarien nach `SPEC-486` Nr. 4 laufen für `DOMAIN_INVENTORY_RUN`; höchstens ein Lauf je Mandant und Aufruf | `more` stets falsch; gelöschter Mandant bearbeitet |
+| V-16 Unvollständiger Lauf | B, `PRV-CT-15`, `PRV-CT-47` | Fehlende Seite oder `complete = false`: `INCOMPLETE` mit `INVENTORY_INCOMPLETE`; weder Verwaist- noch Abwesenheitsbeleg, keine Entfernung und keine Anlage | Fehlende Seite gilt als leer; fehlendes Objekt gilt als abwesend |
+| V-17 Klassifikation im Lauf | B, `PRV-CT-47`, Zusatz nach `SPEC-679` Nr. 1 | Vollständiger Lauf mit fremdem, außerhalb liegendem, mehrdeutigem und verwaistem Objekt: je eine Meldung mit der Situation, keine Zieländerung, mehrdeutig gesperrt; auch `RESTORE` übernimmt nichts Fremdes | `RESTORE` übernimmt ein fremdes Objekt; verwaist nicht gemeldet |
+| V-18 Vorlage aus dem Lauf | B, `PRV-CT-07` | Abweichung in der Bestandsaufnahme gefunden: `DriftHandler` entscheidet, `drifts` zählt sie | Lauf meldet ohne Vorlage |
+| V-19 Gleichzeitiges Ende | B, Zusatz nach `SPEC-679` Nr. 1 | Zwei Instanzen beenden denselben Lauf gleichzeitig: ein Ende, ein Bericht | Ende ohne Vergleich des Zustands: zwei Berichte |
+
+**Zustandsraum (vorläufig):**
+
+| Achse | Stände |
+|---|---|
+| Bestandslauf | läuft durch · Bearbeitung abgebrochen · Bindung vor der Bearbeitung gesperrt |
+| Antwort des `DriftHandler` | `RESTORE` · `RESTRICT` · `REPORT_ONLY` · scheitert · nicht umgesetzt |
+| Abweichung | Inhalt fehlt · zusätzlich · beides · Ressource fehlt · Aktivsein; gefunden durch Auftrag · Bestandsaufnahme |
+| Soll zwischen Antwort und Schreiben | unverändert · erweitert · ohne das Fehlende |
+| Bestand | vollständig · Seite nicht lesbar · `complete = false` |
+| Sperre | keine · Erweiterungssperre · Sperre nach Restore |
+| Vollständigkeitsbeleg | vorhanden · fehlt |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-19 gegen die Spezifikation gelesen; der Bericht liegt nach
+der Vorlage unter `docs/reviews/`.
+
+**Start** (`next` → `in-progress`): [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md)
+liegt in `done/`. Über [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md) und jede weitere
+vorgelegte ADR, die `SPEC-679` Nr. 1 oder `SPEC-677` Nr. 7 ändert, ist entschieden; nimmt der Operator sie an, führt §3
+den Teil dieses Slice oder nennt dessen Träger. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der
+Operator hat den Bau freigegeben.
+
+**Bindung nach außen:** in `done/`, bevor
+[slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md) beginnt; kein Release der Bibliothek vor
+[slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Vorlage und Bestandslauf gehen nicht in
+  einem Review durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten.
+- `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
+  Präzisierung verlangt eine neue Entscheidung des Architects.
+
+## 5. Closure-Trigger
+
+Die Liefer-Punkte sind belegt, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz nennt Review,
+Verifikation und Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+- Zwei Instanzen können das Ziel in einem Lauf doppelt lesen (`SPEC-679` Nr. 1). Der Aufwand ist nicht gemessen. —
+  **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
+[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)).
+
+**Vorgelagert — offene Beobachtungen sichten:** beim Übergang nach `next/` gegen das
+[Register](../observations/README.md).
+
+Alle berührten Sub-Areas GF.

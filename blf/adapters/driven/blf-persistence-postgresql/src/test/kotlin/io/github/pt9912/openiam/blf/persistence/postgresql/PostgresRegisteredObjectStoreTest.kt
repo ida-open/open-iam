@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectEntry
@@ -35,7 +38,7 @@ class PostgresRegisteredObjectStoreTest {
     private val after = UUID(0, 4)
     private val instance = ObjectInstance(
         tenant, id, PERSON, "schema", 5,
-        mapOf("name" to TypedValue.Text("Nia"), "secret" to PseudonymizedValue("form-aktiv"), "slug" to TypedValue.Text("LIVE")),
+        mapOf("name" to TypedValue.Text("Nia"), "secret" to PseudonymizedValue("D1.key-aktuell.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"), "slug" to TypedValue.Text("LIVE")),
     )
     private val access = RegisteredAccessProbe()
     private val sql = access.sql
@@ -69,18 +72,39 @@ class PostgresRegisteredObjectStoreTest {
             { unopened.versions(tx, other, PERSON, id) },
             { unopened.page(tx, other, PERSON, after, 3) },
             { unopened.pageByValue(tx, other, PERSON, "name", ValueMatch.COLUMN, listOf(TypedValue.Text("Nia")), after, 3) },
-            { unopened.insert(tx, other, foreign, emptyMap()) },
-            { unopened.insert(tx, tenant, foreign, emptyMap()) },
-            { unopened.insert(installation, tenant, foreign, emptyMap()) },
-            { unopened.update(tx, other, foreign, 4, emptyMap()) },
-            { unopened.update(tx, tenant, foreign, 4, emptyMap()) },
-            { unopened.update(installation, tenant, foreign, 4, emptyMap()) },
+            { unopened.insertFixture(tx, other, foreign, emptyMap()) },
+            { unopened.insertFixture(tx, tenant, foreign, emptyMap()) },
+            { unopened.insertFixture(installation, tenant, foreign, emptyMap()) },
+            { unopened.updateFixture(tx, other, foreign, 4, emptyMap()) },
+            { unopened.updateFixture(tx, tenant, foreign, 4, emptyMap()) },
+            { unopened.updateFixture(installation, tenant, foreign, 4, emptyMap()) },
             { unopened.delete(tx, other, PERSON, id, 4) },
             { unopened.removeForms(tx, other, PERSON, "secret", "key", 3) },
             { unopened.eraseTenant(tx, other, 3) },
         )
         val messages = mismatches.map { assertThrows<ScopeViolation> { it() }.message }.toSet()
         assertEquals(setOf("der Mandant passt nicht zum Geltungsraum"), messages)
+    }
+
+    /** @spec SPEC-441 Nr. 4 g) (2) · gültige Speicherform und Zuordnung vor jedem Speicherzugriff */
+    @Test
+    fun rejectsOrdinaryInputMismatchesBeforeAccess() {
+        val unopened = PostgresRegisteredObjectStore(snapshots) { _, _ -> error("Fehlerhafte Eingabe erreichte den Speicher") }
+        val named = mapOf("name" to instance.properties["name"])
+        val origin = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        val origins = mapOf("name" to origin)
+        assertThrows<IllegalArgumentException> { unopened.update(tx, tenant, instance, 4, emptyMap(), named, emptyMap()) }
+        assertThrows<IllegalArgumentException> {
+            unopened.update(tx, tenant, instance, 4, emptyMap(), named, origins + ("slug" to origin))
+        }
+        assertThrows<IllegalArgumentException> {
+            unopened.update(tx, tenant, instance, 4, emptyMap(), mapOf("name" to TypedValue.Text("anderer Wert")), origins)
+        }
+        val unformed = PseudonymizedValue("D1.fixture.ungespeicherteForm")
+        val image = instance.copy(properties = instance.properties + ("secret" to unformed))
+        assertThrows<IllegalArgumentException> {
+            unopened.update(tx, tenant, image, 4, emptyMap(), mapOf("secret" to unformed), mapOf("secret" to origin))
+        }
     }
 
     /**
@@ -109,7 +133,7 @@ class PostgresRegisteredObjectStoreTest {
         val found = namedRows(
             mapOf(
                 "id" to id, "schema_version" to "schema", "version" to 5L, "a_alias" to null,
-                "a_name" to "\"Nia\"", "a_secret" to "form-aktiv", "a_slug" to "LIVE",
+                "a_name" to "\"Nia\"", "a_secret" to "D1.key-aktuell.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "a_slug" to "LIVE",
             ),
         )
         sql.expectQuery(FIND + " FOR UPDATE", key(tenant), found)
@@ -118,7 +142,7 @@ class PostgresRegisteredObjectStoreTest {
         sql.expectQuery(FIND, key(tenant), namedRows(
             mapOf(
                 "id" to id, "schema_version" to "schema", "version" to 5L, "a_alias" to null,
-                "a_name" to "\"Nia\"", "a_secret" to "form-aktiv", "a_slug" to "LIVE",
+                "a_name" to "\"Nia\"", "a_secret" to "D1.key-aktuell.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "a_slug" to "LIVE",
             ),
         ))
         assertEquals(instance, store.find(installation, tenant, PERSON, id, false))
@@ -192,6 +216,45 @@ class PostgresRegisteredObjectStoreTest {
     }
 
     /**
+     * Ein unbestimmter Wert ist überall ein Programmfehler; `COLUMN` nimmt bei einem Attribut mit `TOKENIZED` allein
+     * eine Form, sonst keine. Die Ausnahme steht vor jeder Anweisung, auch wenn ein passender Wert vor dem unpassenden
+     * steht. Ein Attribut, das der Typ nicht führt, zählt als eines ohne `TOKENIZED`; ein zulässiger Wert trifft dort
+     * nichts.
+     *
+     * @spec SPEC-441 Nr. 4 a) (3)
+     */
+    @Test
+    fun rejectsSearchValuesThatDoNotFitTheAttributeBeforeAnyStatement() {
+        val form = PseudonymizedValue("T1." + "A".repeat(43))
+        val text = TypedValue.Text("Nia")
+        val tokens = PostgresRegisteredObjectStore(listOf(SchemaSnapshot("token", "schema", listOf(
+            PropertyDefinition("name", DataType.TEXT),
+            PropertyDefinition("token", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
+        ), emptyList()))) { _, _ -> access }
+        val unfit = listOf(
+            Triple("token", ValueMatch.COLUMN, listOf(text)),
+            Triple("token", ValueMatch.COLUMN, listOf(UndeterminedValue)),
+            Triple("token", ValueMatch.COLUMN, listOf(form, text)),
+            Triple("name", ValueMatch.COLUMN, listOf(form)),
+            Triple("name", ValueMatch.COLUMN, listOf(UndeterminedValue)),
+            Triple("name", ValueMatch.COLUMN, listOf(text, form)),
+            Triple("name", ValueMatch.FORM_TABLE, listOf(UndeterminedValue)),
+            Triple("unbekannt", ValueMatch.COLUMN, listOf(UndeterminedValue)),
+            Triple("unbekannt", ValueMatch.COLUMN, listOf(form)),
+            Triple("unbekannt", ValueMatch.FORM_TABLE, listOf(UndeterminedValue)),
+        )
+        for ((attribute, match, values) in unfit) {
+            val failure = assertThrows<RuntimeException>("$attribute $match $values") {
+                tokens.pageByValue(tx, tenant, "token", attribute, match, values, null, 3)
+            }
+            assertEquals(IllegalArgumentException::class.java, failure.javaClass)
+        }
+        assertEquals(emptyList<ObjectEntry>(),
+            tokens.pageByValue(tx, tenant, "token", "unbekannt", ValueMatch.COLUMN, listOf(text), null, 3))
+        sql.assertComplete()
+    }
+
+    /**
      * @spec SPEC-441 Nr. 4 a) (3) · Formvergleich bindet Mandant, Objekt und nur die gewählte Attributtabelle
      * @spec SPEC-256 Nr. 9 d) · mehrere Formen liefern dasselbe Objekt einmal
      */
@@ -224,25 +287,36 @@ class PostgresRegisteredObjectStoreTest {
         expectHistory()
         sql.expectUpdate("DELETE FROM $FORMS_SECRET WHERE tenant_id = ? AND id = ?", key(tenant), 0)
         sql.expectUpdate("INSERT INTO $FORMS_SECRET (tenant_id, id, key_id, form) VALUES (?, ?, ?, ?)",
-            key(tenant) + listOf("key-aktuell", "form-aktiv"), 1)
-        store.insert(tx, tenant, instance, mapOf("secret" to listOf(EqualityForm("key-aktuell", "form-aktiv"))))
+            key(tenant) + listOf("key-aktuell", CURRENT_FORM), 1)
+        sql.expectUpdate(VALUE_INSERT, key(tenant) + listOf(CURRENT_FORM, "key-aktuell", CURRENT_FORM), 1)
+        val origin = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        val causes = (instance.properties.keys + "\$id").associateWith { origin }
+        store.insert(tx, tenant, instance, mapOf("secret" to listOf(EqualityForm("key-aktuell", "D1.key-aktuell.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"))), causes)
         assertEquals(listOf(written()), access.written)
+        assertEquals(listOf(instance to causes), access.initialized)
         sql.assertComplete()
     }
 
     /**
+     * Die Anweisung an die Formtabelle der Werte lässt eine vorhandene Zeile stehen; dass sie unverändert bleibt,
+     * halten die Integrationsfälle.
+     *
      * @spec SPEC-441 Nr. 4 a), b) und f) (2) · passende Version ersetzt nur die genannten Formensätze
+     * @spec SPEC-256 Nr. 9 e) · jede genannte Form steht zusätzlich unter der Form des Objektzustands
      */
     @Test
     fun updatesTheMatchingVersionAndReplacesTheNamedFormsOnly() {
+        expectLocked()
         sql.expectUpdate(UPDATE, updateParameters(4), 1)
         expectHistory()
         sql.expectUpdate("DELETE FROM $FORMS_SECRET WHERE tenant_id = ? AND id = ?", key(tenant), 2)
         val formInsert = "INSERT INTO $FORMS_SECRET (tenant_id, id, key_id, form) VALUES (?, ?, ?, ?)"
-        sql.expectUpdate(formInsert, key(tenant) + listOf("key-aktuell", "form-aktiv"), 1)
-        sql.expectUpdate(formInsert, key(tenant) + listOf("key-frueher", "form-alt"), 1)
-        assertTrue(store.update(tx, tenant, instance, 4, mapOf("secret" to listOf(
-            EqualityForm("key-aktuell", "form-aktiv"), EqualityForm("key-frueher", "form-alt"),
+        sql.expectUpdate(formInsert, key(tenant) + listOf("key-aktuell", "D1.key-aktuell.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"), 1)
+        sql.expectUpdate(formInsert, key(tenant) + listOf("key-frueher", "D1.key-frueher.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBE"), 1)
+        sql.expectUpdate(VALUE_INSERT, key(tenant) + listOf(CURRENT_FORM, "key-aktuell", CURRENT_FORM), 0)
+        sql.expectUpdate(VALUE_INSERT, key(tenant) + listOf(CURRENT_FORM, "key-frueher", FORMER_FORM), 1)
+        assertTrue(store.updateFixture(tx, tenant, instance, 4, mapOf("secret" to listOf(
+            EqualityForm("key-aktuell", "D1.key-aktuell.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"), EqualityForm("key-frueher", "D1.key-frueher.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBE"),
         ))))
         assertEquals(listOf(written()), access.written)
         sql.assertComplete()
@@ -274,7 +348,7 @@ class PostgresRegisteredObjectStoreTest {
             1,
         )
 
-        registered.insert(tx, tenant, uncomputed, emptyMap())
+        registered.insertFixture(tx, tenant, uncomputed, emptyMap())
         assertEquals(listOf(WrittenObjectVersion(tenant, "scored", id, 5)), access.written)
 
         sql.expectQuery(
@@ -288,19 +362,36 @@ class PostgresRegisteredObjectStoreTest {
     /** @spec SPEC-441 Nr. 4 a) (1) · eine genannte leere Liste entfernt die Formen, ein fehlender Schlüssel erhält sie */
     @Test
     fun clearsAnExplicitlyEmptyFormListAndLeavesUnmentionedFormsAlone() {
+        expectLocked()
         sql.expectUpdate(UPDATE, updateParameters(4), 1)
         expectHistory()
         sql.expectUpdate("DELETE FROM $FORMS_ALIAS WHERE tenant_id = ? AND id = ?", key(tenant), 2)
-        assertTrue(store.update(tx, tenant, instance, 4, mapOf("alias" to emptyList())))
+        assertTrue(store.updateFixture(tx, tenant, instance, 4, mapOf("alias" to emptyList())))
         sql.assertComplete()
+    }
+
+    /**
+     * Formen ohne Form im Objektzustand und Formen an einem Attribut ohne Formtabelle öffnen den Speicher nicht.
+     *
+     * @spec SPEC-441 Nr. 4 a) (1) · beide sind ein Programmfehler vor jedem Zugriff auf die Datenhaltung
+     */
+    @Test
+    fun rejectsFormsWithoutAStoredValueBeforeAnyStatement() {
+        val unopened = PostgresRegisteredObjectStore(snapshots) { _, _ -> error("Fehlerhafte Eingabe erreichte den Speicher") }
+        val forms = listOf(EqualityForm("key-aktuell", CURRENT_FORM))
+        for (attribute in listOf("alias", "name", "unbekannt")) {
+            val given = mapOf(attribute to forms)
+            assertThrows<IllegalArgumentException>(attribute) { unopened.insertFixture(tx, tenant, instance, given) }
+            assertThrows<IllegalArgumentException>(attribute) { unopened.updateFixture(tx, tenant, instance, 4, given) }
+        }
     }
 
     /** @spec SPEC-441 Nr. 4 b) und f) (2) · abweichende Version erzeugt weder Änderung noch neue Herkunftsversion */
     @Test
     fun leavesFormsAndHistoryAloneAfterARejectedUpdate() {
         for (expected in listOf(3L, 6L)) {
-            sql.expectUpdate(UPDATE, updateParameters(expected), 0)
-            assertFalse(store.update(tx, tenant, instance, expected, mapOf("secret" to emptyList())))
+            expectLocked()
+            assertFalse(store.updateFixture(tx, tenant, instance, expected, mapOf("secret" to emptyList())))
         }
         assertTrue(access.written.isEmpty())
         sql.assertComplete()
@@ -311,15 +402,16 @@ class PostgresRegisteredObjectStoreTest {
     fun mapsTheMatchingUniqueConstraintWithoutReturningStoredValues() {
         sql.expectWriteError(INSERT, key(tenant) + listOf("schema", 5L) + values(),
             PostgresRecordStoreTest.ServerFailure("23505", UNIQUE_SLUG, null))
-        val ordinary = assertThrows<StoreViolation> { store.insert(tx, tenant, instance, emptyMap()) }
+        val ordinary = assertThrows<StoreViolation> { store.insertFixture(tx, tenant, instance, emptyMap()) }
         assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, ordinary.code)
         assertEquals(PERSON, ordinary.typeId)
         assertEquals("slug", ordinary.attributeId)
         assertEquals("UNIQUENESS_VIOLATED", ordinary.message)
 
+        expectLocked()
         sql.expectWriteError(UPDATE, updateParameters(4),
             PostgresRecordStoreTest.ServerFailure("23P01", UNIQUE_NAME, null))
-        val exclusion = assertThrows<StoreViolation> { store.update(tx, tenant, instance, 4, emptyMap()) }
+        val exclusion = assertThrows<StoreViolation> { store.updateFixture(tx, tenant, instance, 4, emptyMap()) }
         assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, exclusion.code)
         assertEquals(PERSON, exclusion.typeId)
         assertEquals("name", exclusion.attributeId)
@@ -334,14 +426,15 @@ class PostgresRegisteredObjectStoreTest {
      */
     @Test
     fun reportsTheUniqueFormAtItsOwningProperty() {
+        expectLocked()
         sql.expectUpdate(UPDATE, updateParameters(4), 1)
         expectHistory()
         sql.expectUpdate("DELETE FROM $FORMS_SECRET WHERE tenant_id = ? AND id = ?", key(tenant), 0)
         val formInsert = "INSERT INTO $FORMS_SECRET (tenant_id, id, key_id, form) VALUES (?, ?, ?, ?)"
-        sql.expectWriteError(formInsert, key(tenant) + listOf("key-aktuell", "form-aktiv"),
+        sql.expectWriteError(formInsert, key(tenant) + listOf("key-aktuell", "D1.key-aktuell.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"),
             PostgresRecordStoreTest.ServerFailure("23505", UNIQUE_FORM, null))
         val failure = assertThrows<StoreViolation> {
-            store.update(tx, tenant, instance, 4, mapOf("secret" to listOf(EqualityForm("key-aktuell", "form-aktiv"))))
+            store.updateFixture(tx, tenant, instance, 4, mapOf("secret" to listOf(EqualityForm("key-aktuell", "D1.key-aktuell.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"))))
         }
         assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, failure.code)
         assertEquals("secret", failure.attributeId)
@@ -364,6 +457,7 @@ class PostgresRegisteredObjectStoreTest {
         expectErasure(PERSON, id)
         assertTrue(store.delete(tx, tenant, PERSON, id, 5))
         assertEquals(listOf(tenant to id), access.removedStands)
+        assertEquals(listOf(Triple(tenant, PERSON, id)), access.removedCauses)
         sql.assertComplete()
     }
 
@@ -395,7 +489,7 @@ class PostgresRegisteredObjectStoreTest {
     fun passesOtherWriteFailuresThroughUnchanged() {
         val insertFailure = SQLException("Serialisierung", "40001")
         sql.expectWriteError(INSERT, key(tenant) + listOf("schema", 5L) + values(), insertFailure)
-        assertSame(insertFailure, assertThrows<SQLException> { store.insert(tx, tenant, instance, emptyMap()) })
+        assertSame(insertFailure, assertThrows<SQLException> { store.insertFixture(tx, tenant, instance, emptyMap()) })
 
         val deleteFailure = SQLException("Serialisierung", "40001")
         sql.expectQuery(DELETE_LOCK, key(tenant) + 5L, namedRows(mapOf("found" to 1L)))
@@ -423,6 +517,8 @@ class PostgresRegisteredObjectStoreTest {
         expectErasure(SERVICE, third)
         assertEquals(3, store.eraseTenant(tx, tenant, 3))
         assertEquals(listOf(tenant to id, tenant to second, tenant to third), access.removedStands)
+        assertEquals(listOf(Triple(tenant, PERSON, id), Triple(tenant, SERVICE, second),
+            Triple(tenant, SERVICE, third)), access.removedCauses)
 
         sql.expectQuery(ERASE_PERSON, listOf(other.value, 3), namedRows())
         sql.expectQuery(ERASE_SERVICE, listOf(other.value, 3), namedRows())
@@ -434,7 +530,12 @@ class PostgresRegisteredObjectStoreTest {
         sql.assertComplete()
     }
 
-    /** @spec SPEC-441 Nr. 4 d) · Löschen von Formen bindet Mandant, Schlüssel und Maximalzahl und zählt die Formen */
+    /**
+     * Ist `limit` nicht ausgeschöpft, gilt der Rest für die Formen je Wert; ist es ausgeschöpft, bleibt deren Tabelle
+     * unberührt.
+     *
+     * @spec SPEC-441 Nr. 4 d) · Löschen von Formen bindet Mandant, Schlüssel und Maximalzahl und zählt beide Ablagen
+     */
     @Test
     fun boundsFormRemovalToTheRequestedAttributeAndKey() {
         val remove = """
@@ -443,8 +544,20 @@ class PostgresRegisteredObjectStoreTest {
                 ORDER BY id LIMIT ? FOR UPDATE
             ) DELETE FROM $FORMS_SECRET WHERE (tenant_id, id, key_id) IN (SELECT tenant_id, id, key_id FROM batch)
         """.trimIndent()
-        sql.expectUpdate(remove, listOf(tenant.value, "key-alt", 2), 1)
-        assertEquals(1, store.removeForms(tx, tenant, PERSON, "secret", "key-alt", 2))
+        val removeValues = """
+            WITH batch AS MATERIALIZED (
+                SELECT tenant_id, id, value_form, key_id FROM $VALUES_SECRET WHERE tenant_id = ? AND key_id = ?
+                ORDER BY id, value_form LIMIT ? FOR UPDATE
+            ) DELETE FROM $VALUES_SECRET WHERE (tenant_id, id, value_form, key_id) IN (SELECT tenant_id, id, value_form, key_id FROM batch)
+        """.trimIndent()
+        sql.expectUpdate(remove, listOf(tenant.value, "key-alt", 3), 1)
+        sql.expectUpdate(removeValues, listOf(tenant.value, "key-alt", 2), 2)
+        assertEquals(3, store.removeForms(tx, tenant, PERSON, "secret", "key-alt", 3))
+        sql.expectUpdate(remove, listOf(tenant.value, "key-alt", 2), 2)
+        assertEquals(2, store.removeForms(tx, tenant, PERSON, "secret", "key-alt", 2))
+        sql.expectUpdate(remove, listOf(tenant.value, "key-alt", 2), 0)
+        sql.expectUpdate(removeValues, listOf(tenant.value, "key-alt", 2), 0)
+        assertEquals(0, store.removeForms(tx, tenant, PERSON, "secret", "key-alt", 2))
         assertEquals(0, store.removeForms(tx, tenant, PERSON, "name", "key-alt", 2))
         sql.assertComplete()
     }
@@ -461,8 +574,16 @@ class PostgresRegisteredObjectStoreTest {
     }
 
     private fun expectDeleteForms(objectId: UUID) {
-        sql.expectUpdate("DELETE FROM $FORMS_ALIAS WHERE tenant_id = ? AND id = ?", key(tenant, objectId), 1)
-        sql.expectUpdate("DELETE FROM $FORMS_SECRET WHERE tenant_id = ? AND id = ?", key(tenant, objectId), 1)
+        for (table in listOf(FORMS_ALIAS, VALUES_ALIAS, FORMS_SECRET, VALUES_SECRET)) {
+            sql.expectUpdate("DELETE FROM $table WHERE tenant_id = ? AND id = ?", key(tenant, objectId), 1)
+        }
+    }
+
+    private fun expectLocked() {
+        sql.expectQuery("$FIND FOR UPDATE", key(tenant), namedRows(mapOf(
+            "id" to id, "schema_version" to "schema", "version" to 4L, "a_alias" to null,
+            "a_name" to "\"Nia\"", "a_secret" to "D1.key-aktuell.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "a_slug" to "LIVE",
+        )))
     }
 
     private fun written() = WrittenObjectVersion(tenant, PERSON, id, 5)
@@ -477,7 +598,7 @@ class PostgresRegisteredObjectStoreTest {
 
     private fun entry(objectId: UUID, version: Long): Map<String, Any?> = mapOf("id" to objectId, "version" to version)
 
-    private fun values(): List<Any?> = listOf(null, RecordJsonParameter("\"Nia\""), "form-aktiv", "LIVE")
+    private fun values(): List<Any?> = listOf(null, RecordJsonParameter("\"Nia\""), "D1.key-aktuell.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "LIVE")
 
     private fun updateParameters(expected: Long): List<Any?> =
         listOf("schema", 5L) + values() + key(tenant) + expected
@@ -486,6 +607,9 @@ class PostgresRegisteredObjectStoreTest {
         override val sql = RecordSqlProbe()
         val written = mutableListOf<WrittenObjectVersion>()
         val removedStands = mutableListOf<Pair<TenantId, UUID>>()
+        val removedCauses = mutableListOf<Triple<TenantId, String, UUID>>()
+        val initialized = mutableListOf<Pair<ObjectInstance, StandCauses>>()
+        val united = mutableListOf<Pair<ObjectInstance, StandCauses>>()
 
         override fun trackWrittenVersion(instance: ObjectInstance) {
             written += WrittenObjectVersion(instance.tenantId, instance.typeId, instance.id, instance.version)
@@ -493,6 +617,18 @@ class PostgresRegisteredObjectStoreTest {
 
         override fun removeRecalculationStands(tenantId: TenantId, id: UUID) {
             removedStands += tenantId to id
+        }
+
+        override fun uniteStandCauses(instance: ObjectInstance, causes: StandCauses) {
+            united += instance to causes
+        }
+
+        override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) {
+            initialized += instance to causes
+        }
+
+        override fun removeStandCauses(tenantId: TenantId, typeId: String, id: UUID) {
+            removedCauses += Triple(tenantId, typeId, id)
         }
     }
 
@@ -514,9 +650,15 @@ class PostgresRegisteredObjectStoreTest {
         const val ERASE_SERVICE = "SELECT id FROM obj_service WHERE tenant_id = ? ORDER BY id LIMIT ? FOR UPDATE"
         const val HISTORY_INSERT =
             "INSERT INTO obj_person_history (tenant_id, id, schema_version, version, state) VALUES (?, ?, ?, ?, ?)"
-        const val HISTORY_STATE = """{"name":"Nia","secret":"form-aktiv","slug":"LIVE"}"""
+        const val HISTORY_STATE = """{"name":"Nia","secret":"D1.key-aktuell.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","slug":"LIVE"}"""
         const val FORMS_ALIAS = "pfm_0307af23b2bbae1f"
         const val FORMS_SECRET = "pfm_eb1d00ffbfae1ab7"
+        const val VALUES_ALIAS = "pfv_0307af23b2bbae1f"
+        const val VALUES_SECRET = "pfv_eb1d00ffbfae1ab7"
+        const val VALUE_INSERT = "INSERT INTO $VALUES_SECRET (tenant_id, id, value_form, key_id, form) " +
+            "VALUES (?, ?, ?, ?, ?) ON CONFLICT (tenant_id, id, value_form, key_id) DO NOTHING"
+        const val CURRENT_FORM = "D1.key-aktuell.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        const val FORMER_FORM = "D1.key-frueher.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBE"
         const val UNIQUE_NAME = "ux_9b2caccef3fbc7d4"
         const val UNIQUE_SLUG = "ux_bce2e831146a2e06"
         const val UNIQUE_FORM = "ux_9d13c847a834645a"

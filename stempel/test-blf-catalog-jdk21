@@ -1,4 +1,5 @@
 format 1
 einheit test-blf-catalog-jdk21
-hash d47b0b602fb3f2ab791d9b26a22ad84bea2336a7cc82ca3545c655660fba9a30
+hash 3521a7ff8f897eba7d90ccb4c063269c1c301e995987189775d6ffcf8e91fb02
+messdatei 5af7f903e574c5788d189d2a70c9db9829914ab5a9ac4f8466e197b2fa20af2e
 ergebnis PASS

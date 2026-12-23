@@ -177,6 +177,13 @@ CREATE TABLE "blf_installation_replay_catalog" (
     PRIMARY KEY ("singleton")
 );
 
+CREATE TABLE "blf_installation_stand_cause_upgrade" (
+    "binding" TEXT NOT NULL,
+    "singleton" BOOLEAN NOT NULL,
+    CONSTRAINT "ck_blf_installation_stand_cause_upgrade_singleton" CHECK (singleton = TRUE),
+    PRIMARY KEY ("singleton")
+);
+
 CREATE TABLE "blf_open_input_cause" (
     "attribute_id" TEXT,
     "cause_id" UUID NOT NULL,
@@ -272,6 +279,7 @@ CREATE TABLE "blf_process_effective" (
 
 CREATE TABLE "blf_process_instance" (
     "awaited" JSONB,
+    "block_waits" BIGINT,
     "branch_returns" JSONB,
     "causes" TEXT NOT NULL,
     "correlation_id" VARCHAR(128) NOT NULL,
@@ -287,11 +295,14 @@ CREATE TABLE "blf_process_instance" (
     "lease_until" TIMESTAMP WITH TIME ZONE,
     "lease_version" BIGINT NOT NULL,
     "next_run_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "original_state" JSONB,
+    "own_writes" JSONB,
     "package_digest" TEXT NOT NULL,
     "package_id" TEXT NOT NULL,
     "path_changes" BIGINT,
     "results" JSONB NOT NULL,
     "start_key" TEXT,
+    "start_revision" BIGINT,
     "status" TEXT NOT NULL,
     "step_attempts" BIGINT NOT NULL,
     "subject_id" UUID,
@@ -330,6 +341,7 @@ CREATE TABLE "blf_recalculation_block" (
     "baseline" TEXT,
     "causes" TEXT NOT NULL,
     "inputs" TEXT NOT NULL,
+    "jobs" TEXT,
     "object_id" UUID NOT NULL,
     "since" TIMESTAMP WITH TIME ZONE NOT NULL,
     "since_submicro" BIGINT,
@@ -399,6 +411,24 @@ CREATE TABLE "blf_rule_package_state" (
     PRIMARY KEY ("tenant_id", "state_key")
 );
 
+CREATE TABLE "blf_stand_cause" (
+    "causes" TEXT NOT NULL,
+    "object_id" UUID NOT NULL,
+    "object_type_id" TEXT NOT NULL,
+    "related_object_id" UUID,
+    "setup" BOOLEAN NOT NULL,
+    "stand_key" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "stand_key")
+);
+
+CREATE TABLE "blf_stand_cause_setup" (
+    "members" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "type_id" TEXT NOT NULL,
+    PRIMARY KEY ("tenant_id", "type_id")
+);
+
 CREATE TABLE "blf_tenant" (
     "deletion_due_at" TEXT,
     "erasure_started_at" TEXT,
@@ -444,13 +474,39 @@ CREATE TABLE "iam_access_grant" (
     PRIMARY KEY ("tenant_id", "grant_id")
 );
 
+CREATE TABLE "iam_access_target" (
+    "revision" BIGINT NOT NULL,
+    "target_id" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "target_id")
+);
+
 CREATE TABLE "iam_account_creation" (
     "created_at" TIMESTAMP WITH TIME ZONE NOT NULL,
-    "marker" TEXT NOT NULL,
+    "delivered_id" TEXT,
+    "marker" TEXT,
     "object_id" TEXT NOT NULL,
     "target_id" TEXT NOT NULL,
     "tenant_id" VARCHAR(64) NOT NULL,
     PRIMARY KEY ("tenant_id", "target_id", "object_id")
+);
+
+CREATE TABLE "iam_account_exemption" (
+    "account_mac" VARCHAR(64) NOT NULL,
+    "causes" TEXT NOT NULL,
+    "exempted_by" JSONB,
+    "exemption_id" UUID NOT NULL,
+    "external_id" TEXT,
+    "justification" TEXT,
+    "key_id" TEXT NOT NULL,
+    "match_comparison_id" VARCHAR(64),
+    "match_mac" VARCHAR(64),
+    "state" TEXT NOT NULL,
+    "target_id" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "until" TIMESTAMP WITH TIME ZONE,
+    "version" BIGINT NOT NULL,
+    PRIMARY KEY ("tenant_id", "exemption_id")
 );
 
 CREATE TABLE "iam_assignment_revision" (
@@ -547,7 +603,7 @@ CREATE TABLE "iam_provisioning_order" (
     "command_id" TEXT NOT NULL,
     "correlation_id" VARCHAR(128) NOT NULL,
     "created_at" TIMESTAMP WITH TIME ZONE NOT NULL,
-    "desired" TEXT NOT NULL,
+    "desired" TEXT,
     "desired_version" BIGINT NOT NULL,
     "external_id" TEXT,
     "last_error_code" TEXT,
@@ -600,12 +656,39 @@ CREATE TABLE "iam_source" (
     PRIMARY KEY ("tenant_id", "source_id")
 );
 
+CREATE TABLE "iam_source_block" (
+    "block_id" UUID NOT NULL,
+    "created_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "identity_id" UUID NOT NULL,
+    "key_id" TEXT NOT NULL,
+    "kind" TEXT NOT NULL,
+    "mac" TEXT NOT NULL,
+    "source_id" UUID NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "block_id")
+);
+
 CREATE TABLE "iam_source_configuration" (
     "columns" JSONB NOT NULL,
     "config_version" BIGINT NOT NULL,
     "source_id" UUID NOT NULL,
     "tenant_id" VARCHAR(64) NOT NULL,
     PRIMARY KEY ("tenant_id", "source_id", "config_version")
+);
+
+CREATE TABLE "iam_source_holdback" (
+    "beneficiary_person_ids" JSONB NOT NULL,
+    "correlation_mac" TEXT,
+    "created_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "holdback_id" UUID NOT NULL,
+    "key_id" TEXT,
+    "name" TEXT NOT NULL,
+    "object_id" UUID,
+    "run_id" UUID NOT NULL,
+    "source_id" UUID,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "version" BIGINT NOT NULL,
+    PRIMARY KEY ("tenant_id", "holdback_id")
 );
 
 CREATE TABLE "iam_source_link" (
@@ -627,6 +710,7 @@ CREATE TABLE "iam_source_revision" (
 );
 
 CREATE TABLE "iam_target_pair" (
+    "activation_pending" BOOLEAN,
     "desired_version" BIGINT NOT NULL,
     "ever_managed" BOOLEAN NOT NULL,
     "external_id" TEXT,
@@ -662,6 +746,7 @@ CREATE TABLE "obj_contract_object" (
     "a_scheduledat" TIMESTAMP WITH TIME ZONE,
     "a_summary" JSONB,
     "a_tag" UUID,
+    "a_token" TEXT,
     "id" UUID NOT NULL,
     "schema_version" TEXT NOT NULL,
     "tenant_id" VARCHAR(64) NOT NULL,
@@ -728,6 +813,26 @@ CREATE TABLE "pfm_8bff1d9e5ffa121c" (
     PRIMARY KEY ("tenant_id", "id", "key_id")
 );
 
+CREATE TABLE "pfv_5cf046f4c2662027" (
+    "form" VARCHAR(128) NOT NULL,
+    "id" UUID NOT NULL,
+    "key_id" VARCHAR(64) NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "value_form" VARCHAR(128) NOT NULL,
+    CONSTRAINT "fk_pfv_5cf046f4c2662027_id" FOREIGN KEY ("tenant_id", "id") REFERENCES "obj_contract_object" ("tenant_id", "id") ON DELETE RESTRICT,
+    PRIMARY KEY ("tenant_id", "id", "value_form", "key_id")
+);
+
+CREATE TABLE "pfv_8bff1d9e5ffa121c" (
+    "form" VARCHAR(128) NOT NULL,
+    "id" UUID NOT NULL,
+    "key_id" VARCHAR(64) NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "value_form" VARCHAR(128) NOT NULL,
+    CONSTRAINT "fk_pfv_8bff1d9e5ffa121c_id" FOREIGN KEY ("tenant_id", "id") REFERENCES "obj_contract_object" ("tenant_id", "id") ON DELETE RESTRICT,
+    PRIMARY KEY ("tenant_id", "id", "value_form", "key_id")
+);
+
 CREATE TABLE "rel_contract_relation" (
     "relation_id" UUID NOT NULL,
     "source_id" UUID NOT NULL,
@@ -782,6 +887,10 @@ CREATE UNIQUE INDEX "ux_blf_recalculation_cause" ON "blf_recalculation_job" ("te
 
 CREATE UNIQUE INDEX "ux_blf_rule_package_receipt_sequence" ON "blf_rule_package_receipt" ("tenant_id", "sequence");
 
+CREATE INDEX "ix_blf_stand_cause_object" ON "blf_stand_cause" ("tenant_id", "object_type_id", "object_id");
+
+CREATE INDEX "ix_blf_stand_cause_related_object" ON "blf_stand_cause" ("tenant_id", "related_object_id");
+
 CREATE INDEX "iam_access_grant_end" ON "iam_access_grant" ("tenant_id", "state", "valid_to");
 
 CREATE INDEX "iam_access_grant_identity_id" ON "iam_access_grant" ("tenant_id", "identity_id");
@@ -793,6 +902,12 @@ CREATE INDEX "iam_access_grant_relation_type_id" ON "iam_access_grant" ("tenant_
 CREATE INDEX "iam_access_grant_start" ON "iam_access_grant" ("tenant_id", "state", "valid_from");
 
 CREATE INDEX "iam_access_grant_target_id" ON "iam_access_grant" ("tenant_id", "target_id");
+
+CREATE INDEX "iam_account_exemption_account_mac" ON "iam_account_exemption" ("tenant_id", "target_id", "key_id", "account_mac");
+
+CREATE INDEX "iam_account_exemption_match_mac" ON "iam_account_exemption" ("tenant_id", "target_id", "key_id", "match_mac");
+
+CREATE INDEX "iam_account_exemption_until" ON "iam_account_exemption" ("tenant_id", "until");
 
 CREATE UNIQUE INDEX "iam_dormant_link_identity" ON "iam_dormant_link" ("tenant_id", "identity_id", "link_key");
 
@@ -830,6 +945,14 @@ CREATE INDEX "iam_role_assignment_role_id" ON "iam_role_assignment" ("tenant_id"
 
 CREATE INDEX "iam_role_assignment_start" ON "iam_role_assignment" ("tenant_id", "state", "valid_from");
 
+CREATE INDEX "iam_source_block_identity" ON "iam_source_block" ("tenant_id", "identity_id");
+
+CREATE INDEX "iam_source_block_mac" ON "iam_source_block" ("tenant_id", "key_id", "mac");
+
+CREATE UNIQUE INDEX "iam_source_holdback_object" ON "iam_source_holdback" ("tenant_id", "object_id", "name");
+
+CREATE UNIQUE INDEX "iam_source_holdback_source" ON "iam_source_holdback" ("tenant_id", "source_id", "key_id", "correlation_mac", "name");
+
 CREATE UNIQUE INDEX "iam_source_link_identity" ON "iam_source_link" ("tenant_id", "identity_id");
 
 CREATE INDEX "iam_source_link_mac" ON "iam_source_link" ("tenant_id", "key_id", "correlation_mac");
@@ -837,6 +960,8 @@ CREATE INDEX "iam_source_link_mac" ON "iam_source_link" ("tenant_id", "key_id", 
 CREATE INDEX "iam_target_pair_subject_id" ON "iam_target_pair" ("tenant_id", "subject_id");
 
 CREATE INDEX "ix_02dc5bb3b682462f" ON "obj_contract_object" ("tenant_id", "a_phone");
+
+CREATE INDEX "ix_122dcb7eedd3d297" ON "obj_contract_object" ("tenant_id", "a_token");
 
 CREATE INDEX "ix_47a5ef51d3826c3e" ON "obj_contract_object" ("tenant_id", "a_duedate");
 
@@ -851,6 +976,10 @@ ALTER TABLE "obj_contract_object" ADD CONSTRAINT "ux_88b84b715d7cf1a7" EXCLUDE U
 CREATE UNIQUE INDEX "ux_eb3109f5a6871309" ON "pfm_5cf046f4c2662027" ("tenant_id", "form");
 
 CREATE INDEX "ix_531919ccea18ed10" ON "pfm_8bff1d9e5ffa121c" ("tenant_id", "form");
+
+CREATE INDEX "ix_1531d38b4b890958" ON "pfv_5cf046f4c2662027" ("tenant_id", "key_id");
+
+CREATE INDEX "ix_0a4c8106f13b4dd4" ON "pfv_8bff1d9e5ffa121c" ("tenant_id", "key_id");
 
 CREATE INDEX "ix_4fa2441b602d256f" ON "rel_contract_relation" ("tenant_id", "target_id");
 

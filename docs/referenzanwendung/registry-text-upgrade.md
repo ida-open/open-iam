@@ -108,6 +108,19 @@ vor der Umschaltung. Setzen Sie die JDBC-Adresse auf die wiederhergestellte Date
 die Worker der neuen Version. Bei einem gemeldeten Vorrangkonflikt bleibt die Startsperre bestehen.
 
 
+## Vermerke mit beitragenden Aufträgen
+
+Ein Vermerk führt neben seinen Eingaben die Aufträge, die zu ihm beitrugen. Halten Sie die Referenzanwendung mit allen
+Replikaten und Workern an und sichern Sie die Datenbank. Setzen Sie `OPENIAM_RECALCULATION_BLOCK_UPGRADE_JDBC_URL` auf
+die PostgreSQL-Datenbank und führen Sie `make recalculation-block-upgrade` aus. Der Einstieg leitet die neutrale
+Tabelle aus dem Adapter ab, lässt das gepinnte d-migrate die Spaltenergänzung erzeugen und installiert sie in einer
+Transaktion. Danach starten ausschließlich Replikate der neuen Version.
+
+Vorhandene Vermerke behalten jedes Feld und führen danach keinen Auftrag. Der nächste Auftrag, dessen Berechnung
+abgewiesen wird, trägt sich als neuer ein. Eine Wiederholung des Aufrufs, etwa nach einer verlorenen Bestätigung,
+meldet die vorhandene Spalte und ändert nichts. Die Referenzanwendung mit dem Schema `durchstich.sql` ergänzt die Spalte
+beim Anwenden dieser Datei.
+
 ## Upgrade der Versionsherkunft
 
 Die Herkunftsergänzung gehört vor die Initialisierung der Adapter mit dem neuen Versionsschreiber.
@@ -147,16 +160,33 @@ Stammt der Bestand aus der Zeit vor den nativen Datensatztypen, führen Sie zuer
 [PostgreSQL-Vorschritt](../../blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/postgresql-record-types.sql)
 des Adapters aus.
 
-Das Upgrade besteht aus zwei Paaren, die nacheinander laufen:
+Das Upgrade besteht aus drei Paaren, die nacheinander laufen:
 
 1. **Wartezeiten und Aufträge:** vom
    [Ausgangsschema](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/process-waiting-upgrade-before.yaml)
    zum
    [Schema ohne Startschlüssel](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/process-start-key-upgrade-before.yaml).
-2. **Startschlüssel und Felder der Ereignisgrundlage:** vom Schema ohne Startschlüssel zur aktuellen neutralen
-   [Prozessressource](../../blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml).
+2. **Startschlüssel und Felder der Ereignisgrundlage:** vom Schema ohne Startschlüssel zum
+   [Schema ohne Belegfelder](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/process-original-state-upgrade-before.yaml).
+3. **Belegfelder:** vom Schema ohne Belegfelder zur aktuellen neutralen
+   [Prozessressource](../../blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml). Das
+   Paar ergänzt an der Prozessinstanz die Spalten `original_state`, `own_writes`, `start_revision` und `block_waits`.
 
-Hat der Bestand die Wartezeiten bereits, aber noch keinen Startschlüssel, entfällt Paar 1. Erzeugen Sie je Paar ein
+Dazu kommen zwei Nachschritte des Adapters: der Nachschritt der gewöhnlichen Schlüssel (unten) und der
+[Nachschritt der Folgeschlüssel](#folgeschlüssel-der-folgeinstanzen). Was läuft, richtet sich nach den Spalten, die die
+Tabelle `blf_process_instance` schon hat:
+
+| Bestand | Paare | Nachschritt der gewöhnlichen Schlüssel | Nachschritt der Folgeschlüssel |
+|---|---|---|---|
+| ohne Wartezeiten (`wait_until` fehlt) | 1, 2, 3 | läuft | entfällt, der Bestand führt noch keine Folgeinstanzen |
+| mit Wartezeiten, ohne Startschlüssel (`start_key` fehlt) | 2, 3 | läuft | entfällt, der Bestand führt noch keine Folgeinstanzen |
+| mit Startschlüssel, ohne Belegfelder (`original_state` fehlt) | 3 | entfällt, jede Instanz hat ihren Schlüssel | läuft |
+| mit Belegfeldern | keines | entfällt | läuft, wenn er an diesem Bestand noch nicht lief |
+
+Ein zweiter Lauf des Nachschritts der Folgeschlüssel ändert nichts; im Zweifel führen Sie ihn aus.
+
+Halten Sie für jedes Paar und jeden Nachschritt alle Prozesse an und starten Sie nach dem letzten Commit allein die neue
+Anwendung; ein älterer Stand kennt die ergänzten Spalten nicht. Erzeugen Sie je Paar ein
 Vorwärtsskript; legen Sie dazu die Schemadateien des Paars als `before.yaml` und `after.yaml` ab. Verwenden Sie das
 d-migrate-Image aus dem [Schemaskript der E2E](../../tools/repo/durchstich-schema.sh).
 
@@ -165,19 +195,36 @@ d-migrate schema migrate --strict --dialect=postgresql --target-version=19 \
   --source=after.yaml --target=file:before.yaml --output=up.sql
 ```
 
-Spielen Sie bei angehaltener Anwendung in einer Transaktion zuerst das Skript von Paar 1, dann das von Paar 2 ein und
-führen Sie in derselben Transaktion danach den
-[PostgreSQL-Nachschritt](../../blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/postgresql-process-start-key.sql)
+Spielen Sie bei angehaltener Anwendung in einer Transaktion die Skripte der Paare aus der Tabelle in ihrer Folge ein.
+Lief darin Paar 2, führen Sie in derselben Transaktion danach den
+[Nachschritt der gewöhnlichen Schlüssel](../../blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/postgresql-process-start-key.sql)
 aus. Er gibt jeder Bestandsinstanz ihren gewöhnlichen Startschlüssel aus Definition und Auslöseereignis; erst danach
 ist die Eindeutigkeit des Starts für den Bestand wirksam. `make e2e-embedded`
 belegt am zuvor konvertierten Bestand, dass die bestehenden Instanzwerte erhalten bleiben und
 die neuen Frist-, Vormerkungs- und Auftragsfelder mit SQL-NULL beginnen. Ereignisversion, ursprüngliche Urheber,
-Wegwechsel, Rückwechsel und Folgeanlage einer Bestandsinstanz bleiben SQL-NULL; die Wegwechselzahl gilt dann als 0.
-`make integration-test-blf-persistence-postgresql` fährt beide Paare in dieser Folge mit dem Nachschritt und belegt
-den Startschlüssel des Bestands und die Eindeutigkeit.
+Wegwechsel, Rückwechsel, Folgeanlage und die vier Belegfelder einer Bestandsinstanz bleiben SQL-NULL; die
+Wegwechselzahl gilt dann als 0. Das Fehlen eines Belegfelds ist weder eine leere Liste noch 0; es wird nicht
+nachträglich gefüllt.
+`make integration-test-blf-persistence-postgresql` fährt die drei Paare in dieser Folge mit dem Nachschritt und belegt
+den Startschlüssel des Bestands und die Eindeutigkeit, dazu Paar 3 allein an einem Bestand mit Startschlüssel.
 Der resultierende Katalog
 entspricht dem Neuaufbau für Prozessinstanzen, Korrelationssperren, erwartete Ereignisse und
-die übrigen Tabellen des Vorschritts. Starten Sie die neue Anwendung nach bestätigtem Commit.
+die übrigen Tabellen des Vorschritts; die Tabellen der Kontoanlagen und der Provisionierungsaufträge bringt erst das
+[Paar der Kontoanlage](#kontoanlage-und-ausnehmungen-nachrüsten) auf den Stand des Neuaufbaus.
+Starten Sie die neue Anwendung erst, wenn alle Paare und Nachschritte aus der Tabelle bestätigt festgeschrieben sind.
+
+### Kontoanlage und Ausnehmungen nachrüsten
+
+Führt Ihr Bestand noch keine Tabelle `iam_account_exemption`, ergänzen Sie sie bei angehaltener Anwendung zusammen mit
+den Spalten für die vom Ziel gelieferte Kennung und das ausstehende erste Aktivieren. Dabei wird die Zielvorgabe der
+Provisionierungsaufträge optional, weil das Löschen einer Identität sie entfernt. Das Paar führt vom
+[Ausgangsschema](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/account-creation-upgrade-before.yaml)
+zur aktuellen
+[Ressource der Provisionierung](../../iam/application/open-iam-provisioning/src/main/resources/META-INF/open-iam/schema/open-iam-provisioning.yaml).
+Erzeugen Sie das Vorwärtsskript wie oben und spielen Sie es in einer Transaktion ein. Bestehende Aufträge,
+Anlagenachweise und Zielpaare behalten ihre Werte, die neuen Spalten beginnen mit SQL-NULL; ein leeres ausstehendes
+Aktivieren gilt als nicht ausstehend. `make integration-test-blf-persistence-postgresql` belegt das und den Katalog der
+Neuinstallation.
 
 ### Folgeschlüssel der Folgeinstanzen
 
@@ -195,11 +242,11 @@ bindet sie ohne Schemaänderung an den neuen Schlüssel:
 - Die übrigen Zeilen behalten Schlüssel, Kennung und Status und laufen zu Ende. Der Nachschritt löscht und beendet keine
   Instanz und ergänzt weder Ereignisversion noch Urheber. Ein zweiter Lauf ändert nichts.
 
-Führen Sie ihn bei angehaltener Anwendung in einer Transaktion aus; er sperrt die Prozesstabelle selbst. Laufen beide
-Nachschritte, kommt er nach dem [Nachschritt der gewöhnlichen
-Schlüssel](../../blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/postgresql-process-start-key.sql).
-Ein Bestand, der den Startschlüssel schon hat, fährt allein diesen Nachschritt. Starten Sie die neue Anwendung erst nach
-seinem Commit.
+Führen Sie ihn bei angehaltener Anwendung in einer Transaktion aus; er sperrt die Prozesstabelle selbst. Ob er an Ihrem
+Bestand läuft und welche Paare dazukommen, sagt die
+[Tabelle der Bestände](#prozesswartezeiten-und-aufträge-nachrüsten). An einem Bestand mit Startschlüssel und ohne
+Belegfelder laufen Paar 3 und danach dieser Nachschritt, in derselben oder in einer eigenen Transaktion. Starten Sie die
+neue Anwendung erst nach dem letzten Commit.
 
 Läuft die neue Anwendung vor dem Nachschritt, findet sie eine Bestandszeile mit altem Schlüssel nicht. Wählt dann ein
 Schritt ihrer Elterninstanz bei der gesperrten Version ihres Ereignisses den Stand des Auslösers wegen einer
@@ -241,3 +288,33 @@ Halten Sie die Access-Schreiber und Replikate vor der Anwendung des erzeugten Sk
 den Plan an einer Kopie der Ausgangsdatenbank und wenden Sie das Skript in einer Transaktion an.
 Nach erfolgreichem Commit kann die neue Komposition die Access-Datenquellen binden.
 Die PostgreSQL-Integrationsprüfung beobachtet den Zugriff auf einen bereits vor der Ergänzung vorhandenen Satz.
+
+## Einrichtung der Urheberträger im Entwicklungsaltbestand
+
+Die Einrichtung der Urheberträger ist ein einmaliger Schemawechsel nach SPEC-402 Nr. 7 j). Halten Sie alle Schreiber
+und Bereitstellungsvorgänge der Installation an. Sichern Sie den ursprünglichen Stand. Eine frische Installation mit
+heutigem Schema legt die Urheberträger bei der Anlage der Objekte an.
+
+Legen Sie in `STAND_CAUSE_UPGRADE_DIR` die vollständigen neutralen Schemadateien des tatsächlich installierten
+Ausgangsstands (`source.yaml`) und des vorgesehenen Zielstands (`target.yaml`) ab. `layout.manifest` stammt aus der
+dokumentierten vollständigen Layoutinventur des Ausgangsstands, einschließlich fortbestehender historischer
+Tabellen. Die drei Tabellen der neutralen Ergänzung stehen im Zielstand. Die sonstigen Deklarationen sind identisch.
+
+Setzen Sie `OPENIAM_STAND_CAUSE_UPGRADE_REVISION`, `OPENIAM_STAND_CAUSE_SOURCE_JDBC_URL` und
+`OPENIAM_STAND_CAUSE_TARGET_JDBC_URL` für getrennte Prüfbestände auf dem jeweiligen Schemastand. Wählen Sie über
+`OPENIAM_STAND_CAUSE_UPGRADE_PROFILE` die gebundene Referenztypregistrierung (`legacy`, `registry` oder `modell`).
+`make stand-cause-upgrade-plan` erzeugt die neutrale Ergänzung mit dem Generator, prüft beide physischen Kataloge und
+bindet Revision, Snapshot, Layoutinventur, Schemadateien, Kataloge und DDL in `upgrade.properties`.
+
+Setzen Sie `OPENIAM_STAND_CAUSE_UPGRADE_JDBC_URL` für die angehaltene Ausgangsdatenbank. Führen Sie `make
+stand-cause-upgrade` mit derselben Planablage und demselben Einrichtungsprofil aus. Der Lauf erzeugt das neutrale DDL
+erneut und vergleicht es mit dem gebundenen Plan. Katalogprüfung, DDL, alle Einrichtungsstände und die Mandanten-
+Audits liegen in einer Installationstransaktion. Jeder Mandant mit einer neuen Objektkennzeichnung erhält ein
+`CAUSES_UNKNOWN`-Audit. Der bestätigte Abschluss ist ein installationsbezogener Datensatz. Der Lauf nennt die Zahl
+der neu kennzeichnenden Mandanten, bei programmgesteuerter Bindung eines Telemetrieports zählt
+`blf.causes.unknown` nach Commit je Mandant einmal.
+
+Beim Aufruf desselben gebundenen abgeschlossenen Upgrades entsteht keine weitere Einrichtung. Ein Ziellayout ohne
+passenden Abschlussbeleg und abweichende Kataloge erfordern die Klärung des
+Bereitstellungsstands vor dem Start der neuen Schreiber.
+Bei fehlender Commitbestätigung führen Sie denselben gebundenen Plan erneut unter Wartungsbedingungen aus.

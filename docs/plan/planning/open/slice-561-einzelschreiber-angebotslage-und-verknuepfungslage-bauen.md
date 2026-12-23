@@ -44,8 +44,9 @@ Bau“), festgelegt in [slice-558](../done/slice-558-spezifikation-der-offenen-s
 §3, Zeile F01b.
 
 **Bedrohung, im Wortlaut** (Grenze `ARC-004`): Ein Prozessbefehl prüft Bedingungen außerhalb der Stände, die
-[slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
-[slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) bauen: vorgemerkte Zugriffe, das Angebot
+[slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) bauen: vorgemerkte
+Zugriffe, das Angebot
 einer Art, die Verknüpfung einer Identität mit einer Quelle und die Bedingungen der Policy. Ändert eine Person eine
 dieser Grundlagen zu ihren Gunsten, prüft die Instanz ihre Wirkung ohne deren Urheber (Angriffe A1 bis A3 und (i) in
 `SEC-53`).
@@ -53,7 +54,8 @@ dieser Grundlagen zu ihren Gunsten, prüft die Instanz ihre Wirkung ohne deren U
 **Ziel:** Die Bedingungen eines Prozessbefehls lesen Stände mit Urhebermenge.
 Der Unterbau der beiden einzigen Fachschreiber, `Link` in den Persistenzadaptern und beide vollständigen
 Einzelschreiber-Architekturprüfungen liegen aus
-[slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) auf main. Hier werden dieselben Schreiber
+[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) auf main. Hier werden dieselben
+Schreiber
 für die übrigen regulären Wege erweitert sowie die eigenständigen Prozess- und Offers-Lesungen gebaut:
 
 - Zugriffsdatensätze `iam_access_grant` ändert allein ein Schreiber in `open-iam-access`, mit `CauseSet` als
@@ -73,17 +75,19 @@ für die übrigen regulären Wege erweitert sowie die eigenständigen Prozess- u
 
 - Die beiden einzigen Fachschreiber mit dem tatsächlichen W4-Archivaufruf, der `Link`-Stand in beiden
   Persistenzadaptern und die Architekturprüfung samt all ihren Sensorbeispielen und Grenzen — Gegenstand von
-  [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Dieser Slice übernimmt den vorhandenen
+  [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Dieser Slice übernimmt den
+  vorhandenen
   Schreiberbestand und ergänzt die weiteren eigenen Fachwege; vorhandene Fach- und Vertragsfälle gelten fort.
 - Der Träger `StandCauseStore`, die Pflichtangabe `causes` an `ObjectStore` und `RelationStore` — Gegenstand von
-  [slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); die Lesungen eines
+  [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); die Lesungen eines
   Schritts — Gegenstand
   von
-  [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md). Dieser Slice setzt beide voraus (§4).
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md). Dieser Slice setzt
+  beide voraus (§4).
 - Das Anwenden des Löschprotokolls an einem Angebot
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 b)) —
   [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), weil es `replayDeletion` aus
-  [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) voraussetzt.
+  [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) voraussetzt.
 - Die Bestätigung von `unknown` in `Offers` und `Link` —
   [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
 
@@ -183,9 +187,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
-[slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) sowie
-[slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegen in `done/`; `StandCauseStore`, die
+[slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) sowie
+[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegen in `done/` ;
+`StandCauseStore` , die
 Pflichtangabe `causes`
 und die Lesungen eines Schritts stehen damit auf `main`.
 

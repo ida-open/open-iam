@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -82,6 +83,7 @@ internal class LocalRelationSchedulingTest {
         unitOfWork, objects, OutboxEventWriter(world.outbox), world.authorization, world.audit, catalog, listOf(reject),
         { now }, recalculation = RecalculationScheduler(stands, jobs, { now }, relations = relations),
         ledger = world.ledger { now }, counters = world.counters, relations = relations,
+        standCauses = MemoryStandCauseStore(),
     )
     private val runner = RecalculationRunner(
         unitOfWork, world.tenants, jobs, objects, stands, component, { now }, world.counters,
@@ -178,12 +180,12 @@ internal class LocalRelationSchedulingTest {
                         END -> mapOf("name" to old, "note" to old)
                         else -> mapOf("name" to old)
                     }
-                    objects.insert(tx, tenantId, ObjectInstance(tenantId, id(number), typeId, "", 1, properties))
+                    objects.insertFixture(tx, tenantId, ObjectInstance(tenantId, id(number), typeId, "", 1, properties))
                 }
                 edges.withIndex().filter { it.value.tenant == tenantId }.forEach { (index, edge) ->
                     // Die Kennung der Relation bestimmt den Seitencursor; ihre Ordnung weicht von der der Quelle ab.
                     relations.insert(tx, tenantId,
-                        RelationInstance(tenantId, id(3000 - index), edge.name, id(edge.source), id(edge.target), 1))
+                        RelationInstance(tenantId, id(3000 - index), edge.name, id(edge.source), id(edge.target), 1), fixtureOperationCauses)
                 }
             }
         }

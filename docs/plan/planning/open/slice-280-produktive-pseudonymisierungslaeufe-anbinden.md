@@ -138,6 +138,23 @@ Aussagen-Berührung steht hier gar nicht.
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
 
+- **Gebundene Tresorlesung (freigegeben 2026-12-22):** Der REKEY_VAULT-Worker übernimmt die in
+  [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) gelieferte
+  `getForUpdate`-Bindung nach SPEC-236 Nr. 8 j) vor Öffnung und Änderung des jeweiligen Eintrags nach
+  SPEC-241 Nr. 2 b). Die Gruppen-, Fencing-, Retry- und Fortschrittsregeln sowie der vollständige Erhalt der
+  übrigen Suchschlüssel und der Referenzzahl gelten fort. Der reguläre Produkt- und PostgreSQL-Beleg hält
+  die neue Siegelung, die vollständigen Suchschlüssel, die Referenzzahl und unveränderte Objektversionen
+  am festgeschriebenen Gruppenstand. Die legitime Wiederanwendung der Gruppe belegt den vorhandenen
+  Wiederanlaufvertrag. Die gemeinsame AAD-Bildung aus slice-317 wird auch für Öffnen und erneutes Siegeln verwendet.
+
+- **Planänderung 2026-12-23** (Planner, [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md)):
+  Zu `PURGE_KEY_FORMS` kommt je ein Fall hinzu: Formen je Wert unter dem vernichteten Schlüssel, auch für frühere
+  Werte, sind nach dem Lauf entfernt, die unter anderen Schlüsseln bleiben (rote Mutation: Der Lauf endet, sobald die
+  Formen des geltenden Stands leer sind); trägt eine Wiederherstellung sie zurück, entfernt der erneut angelegte Lauf
+  sie (rote Mutation: Die Prüfung nach der Wiederherstellung liest allein die Formen des geltenden Stands). Die
+  Wirkung auf Regeln in `PSEUDO-E2E-014` und `-023` trägt
+  [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -145,9 +162,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet.
 [Slice 318](../done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert Schlüsselbestand
-und Siegelzeile. [Slice 317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) bindet
+und Siegelzeile. [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) bindet
 die produktive Speicherung der Formen für die Laufnachweise.
+[slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) liegt in
+`done/`: Er liefert Port und Adapter der gebundenen aktuellen Tresorlesung nach SPEC-236 Nr. 8 j), an die der Worker
+anschließt.
 `BackgroundWorkPort` führt den Lauf über den vorhandenen Claim-/Wiederaufnahme-Vertrag.
+[slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt in `done/`: Der Lauf
+`PURGE_KEY_FORMS` entfernt auch die je Wert abgelegten Formen und endet erst, wenn `removeForms` für beide Ablagen 0
+meldet.
 
 **Rückführungen**
 
@@ -176,6 +199,9 @@ dasteht.
 - Ein übernommener Lease-Verlust verdoppelt Fortschritt oder Migrationszählung. **Ausgang:** bei Closure.
 - Der beobachtete Abschluss eines Laufs wird mit einem Schlüsselwechsel verwechselt, obwohl seine `sealKeyId`
   die frühere Siegelzeile zeigt. **Ausgang:** bei Closure.
+- `removeForms` sucht bei jedem Aufruf zuerst in der Formtabelle des geltenden Stands; sie hat keinen Index auf `key_id`
+  (`SPEC-256` Nr. 9), und der Lauf ruft es wiederholt, bis beide Formtabellen leer sind. Die Laufzeit an einem großen
+  Bestand ist nicht gemessen. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

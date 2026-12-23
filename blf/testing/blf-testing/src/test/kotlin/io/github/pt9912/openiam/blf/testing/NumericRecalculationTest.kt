@@ -24,6 +24,8 @@ import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
@@ -98,7 +100,10 @@ internal class NumericRecalculationTest {
         val events = world.events()
         val stand = world.catalog.active.getValue(TENANT).single().stand
         val ref = StepRef(stand.packageId, stand.version, stand.digest, "numeric_process", "check")
-        val evaluation = ProcessStepEvaluation(RuleStands(world.catalog, ProcessDeclarations(emptyList())), world.objects)
+        val evaluation = ProcessStepEvaluation(
+            RuleStands(world.catalog, ProcessDeclarations(emptyList())), world.objects, MemoryRelationStore(null),
+            MemoryStandCauseStore(),
+        )
         val failure = assertThrows<BlfException> {
             world.unitOfWork.execute(TransactionScope.Tenant(TENANT)) {
                 evaluation.evaluate(it, TENANT, ref, id, emptyMap(), UUID(0, 9).toString())
@@ -122,6 +127,7 @@ internal class NumericRecalculationTest {
             unitOfWork, objects, OutboxEventWriter(world.outbox), world.authorization, world.audit, catalog,
             emptyList(), { now }, recalculation = RecalculationScheduler(stands, jobs, { now }),
             ledger = world.ledger { now }, counters = world.counters,
+            standCauses = MemoryStandCauseStore(),
         )
         val runner = RecalculationRunner(
             unitOfWork, world.tenants, jobs, objects, stands, component, { now }, world.counters,

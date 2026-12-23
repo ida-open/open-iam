@@ -1,4 +1,4 @@
-# Slice slice-530: Auslösende Urhebereinträge in Handler und Zuweisungsschranke nach ihrer Rolle wählen
+# Slice slice-530: Auslösende Urhebereinträge in Handler, Zuweisungsschranke und Rechteprüfung nach ihrer Rolle wählen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -19,8 +19,8 @@ Regelpakets)“, „Boundary (eigene genehmigte Anfrage)“ ·
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) · [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md)
 
-**Berührte Spec-Stellen:** SPEC-402 Nr. 9 a), b), d), e), g) · SPEC-348 Nr. 5 · SPEC-386 Nr. 3 · SPEC-401 Nr. 3 e)
-(3) und die Menge der Abweisungen · SPEC-441 Nr. 4 c) · SPEC-388 Nr. 1 a)
+**Berührte Spec-Stellen:** SPEC-402 Nr. 9 a), b), d) bis h), j) bis l) · SPEC-348 Nr. 5 · SPEC-386 Nr. 3 · SPEC-401 Nr.
+3 e) (3) und die Menge der Abweisungen · SPEC-441 Nr. 4 c) · SPEC-388 Nr. 1 a) und b) · SPEC-304 (`RCG-CT-01` (f))
 
 **Verantwortlich:** —
 
@@ -37,15 +37,16 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Beide Auswahlen der auslösenden Urhebereinträge folgen SPEC-402 Nr. 9 e) und g) für alle drei Arten von
-`onlyBy`: `triggering` der Relationsbefehle eines Prozesses (`ObjectProcessRelationCommands`, an
-`ObjectMutationRights.check`) und `triggering` der Zuweisungsschranke (`AssignmentGate`, Zuweisen und Beenden). Ein
+**Ziel:** Drei Aufrufer wählen die auslösenden Urhebereinträge über eine gemeinsame Funktion nach SPEC-402 Nr. 9 l), für
+alle drei Arten von `onlyBy`: `triggering` der Relationsbefehle eines Prozesses (`ObjectProcessRelationCommands`, an
+`ObjectMutationRights.check`), `triggering` der Zuweisungsschranke (`AssignmentGate`, Zuweisen und Beenden) und die
+Rechteprüfung `ModelRightsChangeGuard` in jedem `context`, auch beim Zurückschreiben berechneter Werte. Ein
 Eintrag mit `onlyBy` ist nicht auslösend, solange nach dem Stand der Prüfung die Personen, an die Nr. 9 e) die Ausnahme
 knüpft, nicht dieselbe sind: Ersteller und Freigebender bei `ACTIVATION`, Vorlegender und Freigebender bei
 `TARGET_CHANGE`, Antragsteller und zählende Zustimmende bei `OWN_ASSIGNMENT`; eine Person bleibt nach Nr. 9 g)
 auslösend, sobald einer ihrer zählenden Einträge keinen geltenden `onlyBy` trägt.
 
-Drei Abweichungen des Bestands schließt der Slice:
+Vier Abweichungen des Bestands schließt der Slice:
 
 - a) **Rolle der Einträge.** `ActorRecord` trägt keine Rolle, `OnlyBy.Activation` allein das Paket. Der Handler
   vergleicht deshalb jedes Paar mit demselben Bezug, auch den Eintrag des Aktivierenden (Nr. 9 b) setzt `ACTIVATION`
@@ -59,8 +60,11 @@ Drei Abweichungen des Bestands schließt der Slice:
   `CommandRejected`, übernimmt `ProcessKernel` ihn (`FINAL_CODES`) und beendet die Instanz ohne Wiederholung. Nach
   SPEC-401 Nr. 3 e) (3) ist jede andere Ausnahme ein gescheiterter Versuch nach `retryPolicy`. Heute wirft kein
   ausgelieferter Handler den Code so.
+- d) **Rechteprüfung.** `ModelRightsChangeGuard` wählt nicht aus: Jeder bekannte Eintrag zählt, auch mit geltendem
+  `onlyBy`. Er weist damit strenger ab als SPEC-402 Nr. 9 verlangt, und `RCG-CT-01` (f) besteht gegen ihn nicht
+  (Code-Review zu slice-582, F-1).
 
-Heute ist a) und b) unerreichbar: Kein Hauptquelltext setzt `onlyBy`; allein `CauseSetCodec` in `blf-api` bildet es
+Heute ist a), b) und d) unerreichbar: Kein Hauptquelltext setzt `onlyBy`; allein `CauseSetCodec` in `blf-api` bildet es
 beim Lesen. Die Auswahl muss stehen, bevor der erste Schreiber landet (§4).
 
 Herkunft: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md), Code-Review
@@ -83,8 +87,10 @@ als Träger.
   `DerivedEffectGuard`. Dieser Slice hält Nr. 9 g) an der Auswahl in `make test`, nicht im Durchstich.
 - Die Person der Identität beim Stand des Auslösens (SPEC-402 Nr. 9 e) „auch nach dem Stand der Prüfung“ ist hier die
   heutige Person) — [slice-355](slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md).
-- `checked` und die Regeln beim Zurückschreiben (Nr. 9 c), f), i)) — eigene Wege der Neuberechnung, die die Auswahl
-  dieses Slice nicht lesen.
+- Das Setzen von `checked` und `exemptAt` (Nr. 9 c) und j)) und die Prüfung mit `unknown` — das Setzen gehört zum
+  jeweiligen Schreiber, `unknown` am Guard ist mit
+  [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) belegt.
+  Das Lesen beider Angaben in der Auswahl gehört dazu (Liefer-Punkt 1).
 
 ## 2. Definition of Done
 
@@ -106,24 +112,25 @@ nach `retryPolicy`.
 
 ### Liefer-Punkte
 
-- [ ] **Eine Auswahl, zwei Pfade.** `ObjectProcessRelationCommands` und `AssignmentGate` wählen die auslösenden
-      Einträge über dieselbe Stelle nach SPEC-402 Nr. 9 e) und g) für `OWN_ASSIGNMENT`, `ACTIVATION` und
-      `TARGET_CHANGE`; die Fälle folgen der Matrix in §3, je Pfad. Darunter: Aktivierender und Ersteller sind dieselbe
-      Person, Ersteller und Freigebender nicht — die Einträge sind nicht auslösend, die Wirkung zugunsten des
-      Erstellers tritt ein; Ersteller und Freigebender sind nach dem Stand der Prüfung dieselbe Person — die Einträge
-      zählen, `OWN_ADVANTAGE_REJECTED`; eine zählende Zustimmende ist dieselbe Person wie der Antragsteller —
-      `OWN_ASSIGNMENT` zählt; ein weiterer Eintrag derselben Person ohne `onlyBy` hebt die Ausnahme auf (Nr. 9 g)).
+- [ ] **Eine Auswahl, drei Aufrufer.** `ObjectProcessRelationCommands`, `AssignmentGate` und `ModelRightsChangeGuard`
+      wählen die auslösenden Einträge über dieselbe Stelle nach SPEC-402 Nr. 9 e) und g) für `OWN_ASSIGNMENT`,
+      `ACTIVATION` und `TARGET_CHANGE`; die Fälle folgen der Matrix in §3, je Pfad. Darunter: Aktivierender und
+      Ersteller sind dieselbe Person, Ersteller und Freigebender nicht — die Einträge sind nicht auslösend, die Wirkung
+      zugunsten des Erstellers tritt ein; Ersteller und Freigebender sind nach dem Stand der Prüfung dieselbe Person —
+      die Einträge zählen, `OWN_ADVANTAGE_REJECTED`; eine zählende Zustimmende ist dieselbe Person wie der Antragsteller
+      — `OWN_ASSIGNMENT` zählt; ein weiterer Eintrag derselben Person ohne `onlyBy` hebt die Ausnahme auf (Nr. 9 g)).
       Nach dem Nachreview (2026-12-19,
-      [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 F29): Die
-      Auswahl nach SPEC-402 Nr. 9 l) nimmt den Weg und wendet f), h) und j) an; die Matrix in §3 führt jeden dort
-      genannten Aufrufer mit denselben Erwartungen, je Weg von `RightsChangeGuard` einen Fall (Zurückschreiben mit
-      `checked`, Entscheiden und Bestätigen mit jedem Eintrag) und einen Zugriff mit `exemptAt`; rot unter einer
-      eigenen Auswahl in einem Aufrufer. Aufrufer außerhalb der zwei Pfade dieses Slice bekommen ihren Fall mit ihrem
-      Bau. Stand nach k) (2): Stand 1 mit A und B, Stand 2 mit C und D, C und D zusammengeführt — die Ausnahme aus
-      Stand 1 gilt, die aus Stand 2 nicht; rot unter „Bedingung über jeden Stand“ und „allein der jüngste Stand“.
-      `ACTIVATION` mit `version` geht durch den Codec hin und zurück, ohne `version` gilt es nicht. Komposition mit
-      `open-iam-governance` ohne gebundene `OnlyByCondition` scheitert mit `PORT_NOT_CONFIGURED`, rot unter „fehlende
-      Umsetzung ergibt `false`“ (k) (4)).
+      [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 F29): Die Auswahl
+      nach SPEC-402 Nr. 9 l) nimmt den Weg und wendet f), h) und j) an; die Matrix in §3 führt jeden dort genannten
+      Aufrufer mit denselben Erwartungen, je Weg von `RightsChangeGuard` einen Fall (Zurückschreiben mit `checked`,
+      Entscheiden und Bestätigen mit jedem Eintrag) und einen Zugriff mit `exemptAt`; rot unter einer eigenen Auswahl in
+      einem Aufrufer. Aufrufer außerhalb dieser drei bekommen ihren Fall mit ihrem Bau. Stand nach k) (2): Stand 1 mit A
+      und B, Stand 2 mit C und D, C und D zusammengeführt — die Ausnahme aus Stand 1 gilt, die aus Stand 2 nicht; rot
+      unter „Bedingung über jeden Stand“ und „allein der jüngste Stand“. An `ModelRightsChangeGuard` gelten die Zellen
+      G1 bis G7 in §3. `RCG-CT-01` (f) besteht gegen ihn, und die Ausnahme, die slice-582 im Vertragslauf für (f)
+      festhält, entfällt. `ACTIVATION` mit `version` geht durch den Codec hin und zurück, ohne `version` gilt es nicht.
+      Komposition mit `open-iam-governance` ohne gebundene `OnlyByCondition` scheitert mit `PORT_NOT_CONFIGURED`, rot
+      unter „fehlende Umsetzung ergibt `false`“ (k) (4)).
 - [ ] **Abweisung aus einem Handler.** Eine `BlfException(OWN_ADVANTAGE_REJECTED)` aus einem Handler ist nach SPEC-401
       Nr. 3 e) (3) ein gescheiterter Versuch nach `retryPolicy`; Fall in `make test` mit einem Handler, der den Code
       als Ausnahme wirft, gegen `CommandRejected` mit demselben Code. Eine `StoreViolation` an einer Operation, die
@@ -137,10 +144,10 @@ nach `retryPolicy`.
 ### Abnahme- und Closure-Pflichten
 
 - [ ] Zustands- und Satztabelle: §3 nennt nach dem Commit der Entscheidung und vor dem ersten Code-Commit die Matrix
-      (Pfad × Art von `onlyBy` × Personenstand der Rollen × weitere Einträge der Person) und jeden Satz von SPEC-402
-      Nr. 9 a), b), e), g), SPEC-401 Nr. 3 e) mit (3) und SPEC-441 Nr. 4 c) mit Fall, Probe mit Träger oder
+      (Pfad × Art von `onlyBy` × Personenstand der Rollen × weitere Einträge der Person) und jeden Satz von SPEC-402 Nr.
+      9 a), b), e) bis h) und j) bis l), SPEC-401 Nr. 3 e) mit (3) und SPEC-441 Nr. 4 c) mit Fall, Probe mit Träger oder
       Ausnahme mit Grund.
-- [ ] Mutationen auf committetem Stand in einer Wegwerfkopie, je Pfad: Rolle übergangen (jedes Paar verglichen),
+- [ ] Mutationen auf committetem Stand in einer Wegwerfkopie, je Aufrufer: Rolle übergangen (jedes Paar verglichen),
       Personenvergleich übergangen, `OWN_ASSIGNMENT` immer auslösend bzw. nie, g) übergangen; je mit dem Fall, der rot
       wird, in §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
@@ -183,11 +190,38 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen
 | `tools/repo/ports/signaturstand.txt` | update | Textstand (`make port-signaturen-schreiben`) |
 | `blf/core/blf-engine/…/ObjectProcessRelationCommands.kt` | update | `triggering` liest die gemeinsame Auswahl, Liefer-Punkt 2 |
 | `iam/application/open-iam-access/…/AssignmentGate.kt` | update | `triggering` liest die gemeinsame Auswahl, `OWN_ASSIGNMENT` nach Nr. 9 e) (b)), Liefer-Punkt 2 |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelRightsChangeGuard.kt` | update | ruft die gemeinsame Auswahl in jedem `context`; `RCG-CT-01` (f) |
+| `blf/core/blf-policy/src/test/`, Vertragslauf von `RCG-CT-01` in `blf/testing/blf-testing/` | update | Gegenfälle ohne `unknown`; Ausnahme für (f) entfällt |
 | Umsetzungen des Vertrags in `blf-catalog`, `open-iam-provisioning`, `open-iam-governance` | neu | Personenbedingung je Bezug nach [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) Nr. 2 |
 | `referenzanwendung/…/komposition/Basiskomposition.kt` | update | Bindung der Umsetzungen |
 | `blf/core/blf-process/…/ProcessKernel.kt` | update | `FINAL_CODES` und Code einer fremden Ausnahme nach SPEC-401 Nr. 3 e) (3), Liefer-Punkt 3 |
 | `ObjectProcessRelationCommandsTest`, `AssignmentGateTest`, `ProcessKernelTest` | update | Fälle der Matrix und Liefer-Punkt 3 |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
+
+**Zellen der Rechteprüfung** (`ModelRightsChangeGuard`; ohne `unknown`, soweit nicht genannt. Die Matrix der übrigen
+Aufrufer folgt vor dem Code):
+
+| Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| G1 | Zurückschreiben, Eintrag mit geltendem `onlyBy`, seine Identität gewinnt (`RCG-CT-01` (f)) | `Allow` | jeder bekannte Eintrag zählt | `make test`, `make contract-test` |
+| G2 | wie G1, der `onlyBy` gilt nach Nr. 9 k) nicht | `OWN_ADVANTAGE_REJECTED` | `onlyBy` gilt ohne Nachfrage | `make test` |
+| G3 | Zurückschreiben, Eintrag von Q mit `checked`, daneben ein geltender `onlyBy`, sonst niemand (Nr. 9 f)) | `Allow` | `checked` wird nicht gelesen | `make test` |
+| G4 | Zurückschreiben, Eintrag mit `checked`, kein `onlyBy` in der Menge | `OWN_ADVANTAGE_REJECTED` | `checked` nimmt allein aus | `make test` |
+| G5 | `COMMAND` und `PROCESSING`: Eintrag mit geltendem `onlyBy`; Eintrag mit `checked` neben einem fremden `onlyBy` | `Allow`; `OWN_ADVANTAGE_REJECTED` | f) gilt in jedem `context` | `make test` |
+| G6 | `PROCESS_REQUEST_DECISION` und `CONFIRM_UNDETERMINED`, Eintrag mit geltendem `onlyBy` bzw. mit `checked` (Nr. 9 h)) | `OWN_ADVANTAGE_REJECTED` | Auswahl gilt auch dort | `make test` |
+| G7 | `exemptAt`: Erlaubnis zu der genannten Identität und Beziehung; andere Erlaubnis; Zurückschreiben (Nr. 9 j)) | `Allow`; sonst `OWN_ADVANTAGE_REJECTED` | `exemptAt` nimmt für jede Erlaubnis aus | `make test` |
+
+Mit `unknown` bleibt es bei der Abweisung; das hält P18 aus slice-582.
+
+**Übernommen am 2026-12-23** aus der Fitness Function der
+[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md):
+
+| Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| G8 | Ein nach dem Auslöser aktivierter Stand gibt U eine Rolle; U hat ihn unterschrieben und ist nach zwei Unterschriften ausgenommen; der Prozess hat die Neuberechnung abgewartet | U erhält die Rolle | Ausnahme gilt am Auftrag, aber nicht am Prozessbefehl | `make test`, `make e2e-embedded` |
+
+Das Warten selbst baut [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md); liegt es beim Start nicht
+in `done/`, geht G8 dorthin.
 
 ## 4. Trigger
 
@@ -196,13 +230,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Ein Slice, dessen §3 in einem Hauptquelltext `onlyBy` setzt, geht nach
 `in-progress/`; jener landet nicht vor diesem. Gemessen wird mit `grep -rlE --include=*.kt` und dem Muster
-`OnlyBy\.(OwnAssignment|Activation|TargetChange)\(`
-über `blf`, `iam` und `referenzanwendung`, Treffer unter `src/main/`, auf dem Zweig jenes Slice; heute nennt es
-allein `CauseSetCodec.kt`, jede weitere Datei löst aus. Kandidaten sind
-[slice-324](slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) und der Antragsweg von `wave-005-iam`.
-Abhängigkeit: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) liegt in
-`done/`, und [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) ist angenommen, mit ihren
-Sätzen in SPEC-402 Nr. 9. Im Start-Commit nimmt der Planner Liefer-Punkte 2 und 3 aus
+`OnlyBy\.(OwnAssignment|Activation|TargetChange)\(` über `blf`, `iam` und `referenzanwendung`, Treffer unter
+`src/main/`, auf dem Zweig jenes Slice; heute nennt es allein `CauseSetCodec.kt`, jede weitere Datei löst aus.
+Kandidaten sind [slice-324](slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) und der Antragsweg von
+`wave-005-iam`. Abhängigkeit: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) und
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen in
+`done/`, und [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) ist angenommen, mit ihren Sätzen
+in SPEC-402 Nr. 9. Im Start-Commit nimmt der Planner Liefer-Punkte 2 und 3 aus
 [slice-356](slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md) mit Verweis auf
 diesen Slice heraus.
 
@@ -212,6 +246,8 @@ diesen Slice heraus.
   [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) verlangt eine Lesesicht der Personen über
   Paket, Zieländerung und Anfrage, die noch nicht gebaut ist (etwa SPEC-408); dann trägt ein eigener Slice die Art ohne
   Quelle, und dieser behält die übrigen.
+- `in-progress` → `next` (zu groß): Der Umbau von `ModelRightsChangeGuard` braucht mehr als den Aufruf der Auswahl; er
+  geht dann in einen eigenen Slice mit derselben Bindung an den ersten Schreiber von `onlyBy`.
 - `in-progress` → `open` (blockiert): [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) wird
   abgelehnt, oder die Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; dann wartet der Slice auf die neue
   Festlegung bzw. den Change Request nach

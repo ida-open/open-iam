@@ -174,6 +174,13 @@ tables:
     constraints:
       - { expression: "singleton = TRUE", name: ck_blf_installation_replay_singleton, type: check }
     primary_key: [singleton]
+  blf_installation_stand_cause_upgrade:
+    columns:
+      binding: { required: true, type: text }
+      singleton: { required: true, type: boolean }
+    constraints:
+      - { expression: "singleton = TRUE", name: ck_blf_installation_stand_cause_upgrade_singleton, type: check }
+    primary_key: [singleton]
   blf_open_input_cause:
     columns:
       attribute_id: { type: text }
@@ -245,6 +252,7 @@ tables:
   blf_process_instance:
     columns:
       awaited: { type: json }
+      block_waits: { type: biginteger }
       branch_returns: { type: json }
       causes: { required: true, type: text }
       correlation_id: { max_length: 128, required: true, type: text }
@@ -260,11 +268,14 @@ tables:
       lease_until: { timezone: true, type: datetime }
       lease_version: { required: true, type: biginteger }
       next_run_at: { required: true, timezone: true, type: datetime }
+      original_state: { type: json }
+      own_writes: { type: json }
       package_digest: { required: true, type: text }
       package_id: { required: true, type: text }
       path_changes: { type: biginteger }
       results: { required: true, type: json }
       start_key: { type: text }
+      start_revision: { type: biginteger }
       status: { required: true, type: text }
       step_attempts: { required: true, type: biginteger }
       subject_id: { type: uuid }
@@ -305,6 +316,7 @@ tables:
       baseline: { type: text }
       causes: { required: true, type: text }
       inputs: { required: true, type: text }
+      jobs: { type: text }
       object_id: { required: true, type: uuid }
       since: { required: true, timezone: true, type: datetime }
       since_submicro: { type: biginteger }
@@ -381,6 +393,25 @@ tables:
       state_key: { required: true, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
     primary_key: [tenant_id, state_key]
+  blf_stand_cause:
+    columns:
+      causes: { required: true, type: text }
+      object_id: { required: true, type: uuid }
+      object_type_id: { required: true, type: text }
+      related_object_id: { type: uuid }
+      setup: { required: true, type: boolean }
+      stand_key: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, object_type_id, object_id], name: ix_blf_stand_cause_object }
+      - { columns: [tenant_id, related_object_id], name: ix_blf_stand_cause_related_object }
+    primary_key: [tenant_id, stand_key]
+  blf_stand_cause_setup:
+    columns:
+      members: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      type_id: { required: true, type: text }
+    primary_key: [tenant_id, type_id]
   blf_tenant:
     columns:
       deletion_due_at: { type: text }
@@ -441,14 +472,42 @@ tables:
       - { columns: [tenant_id, state, valid_from], name: iam_access_grant_start }
       - { columns: [tenant_id, target_id], name: iam_access_grant_target_id }
     primary_key: [tenant_id, grant_id]
+  iam_access_target:
+    columns:
+      revision: { required: true, type: biginteger }
+      target_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, target_id]
   iam_account_creation:
     columns:
       created_at: { required: true, timezone: true, type: datetime }
-      marker: { required: true, type: text }
+      delivered_id: { type: text }
+      marker: { type: text }
       object_id: { required: true, type: text }
       target_id: { required: true, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
     primary_key: [tenant_id, target_id, object_id]
+  iam_account_exemption:
+    columns:
+      account_mac: { max_length: 64, required: true, type: text }
+      causes: { required: true, type: text }
+      exempted_by: { type: json }
+      exemption_id: { required: true, type: uuid }
+      external_id: { type: text }
+      justification: { type: text }
+      key_id: { required: true, type: text }
+      match_comparison_id: { max_length: 64, type: text }
+      match_mac: { max_length: 64, type: text }
+      state: { required: true, type: text }
+      target_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      until: { timezone: true, type: datetime }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, target_id, key_id, account_mac], name: iam_account_exemption_account_mac }
+      - { columns: [tenant_id, target_id, key_id, match_mac], name: iam_account_exemption_match_mac }
+      - { columns: [tenant_id, until], name: iam_account_exemption_until }
+    primary_key: [tenant_id, exemption_id]
   iam_assignment_revision:
     columns:
       identity_id: { required: true, type: uuid }
@@ -548,7 +607,7 @@ tables:
       command_id: { required: true, type: text }
       correlation_id: { max_length: 128, required: true, type: text }
       created_at: { required: true, timezone: true, type: datetime }
-      desired: { required: true, type: text }
+      desired: { type: text }
       desired_version: { required: true, type: biginteger }
       external_id: { type: text }
       last_error_code: { type: text }
@@ -608,6 +667,20 @@ tables:
       tenant_id: { max_length: 64, required: true, type: text }
       version: { required: true, type: biginteger }
     primary_key: [tenant_id, source_id]
+  iam_source_block:
+    columns:
+      block_id: { required: true, type: uuid }
+      created_at: { required: true, timezone: true, type: datetime }
+      identity_id: { required: true, type: uuid }
+      key_id: { required: true, type: text }
+      kind: { required: true, type: text }
+      mac: { required: true, type: text }
+      source_id: { required: true, type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, identity_id], name: iam_source_block_identity }
+      - { columns: [tenant_id, key_id, mac], name: iam_source_block_mac }
+    primary_key: [tenant_id, block_id]
   iam_source_configuration:
     columns:
       columns: { required: true, type: json }
@@ -615,6 +688,23 @@ tables:
       source_id: { required: true, type: uuid }
       tenant_id: { max_length: 64, required: true, type: text }
     primary_key: [tenant_id, source_id, config_version]
+  iam_source_holdback:
+    columns:
+      beneficiary_person_ids: { required: true, type: json }
+      correlation_mac: { type: text }
+      created_at: { required: true, timezone: true, type: datetime }
+      holdback_id: { required: true, type: uuid }
+      key_id: { type: text }
+      name: { required: true, type: text }
+      object_id: { type: uuid }
+      run_id: { required: true, type: uuid }
+      source_id: { type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, object_id, name], name: iam_source_holdback_object, unique: true }
+      - { columns: [tenant_id, source_id, key_id, correlation_mac, name], name: iam_source_holdback_source, unique: true }
+    primary_key: [tenant_id, holdback_id]
   iam_source_link:
     columns:
       correlation_mac: { required: true, type: text }
@@ -636,6 +726,7 @@ tables:
     primary_key: [tenant_id]
   iam_target_pair:
     columns:
+      activation_pending: { type: boolean }
       desired_version: { required: true, type: biginteger }
       ever_managed: { required: true, type: boolean }
       external_id: { type: text }
@@ -671,6 +762,7 @@ tables:
       a_scheduledat: { timezone: true, type: datetime }
       a_summary: { type: json }
       a_tag: { type: uuid }
+      a_token: { type: text }
       id: { required: true, type: uuid }
       schema_version: { required: true, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
@@ -680,6 +772,7 @@ tables:
       - { expression: "a_category IN ('FIXED', 'OPEN')", name: ck_a_category, type: check }
     indices:
       - { columns: [tenant_id, a_phone], name: ix_02dc5bb3b682462f }
+      - { columns: [tenant_id, a_token], name: ix_122dcb7eedd3d297 }
       - { columns: [tenant_id, a_duedate], name: ix_47a5ef51d3826c3e }
       - { columns: [tenant_id, a_amount], name: ix_994975ab7c4bf19b }
       - { columns: [tenant_id, a_scheduledat], name: ix_ccd21dced109fc6d }
@@ -733,6 +826,30 @@ tables:
     indices:
       - { columns: [tenant_id, form], name: ix_531919ccea18ed10 }
     primary_key: [tenant_id, id, key_id]
+  pfv_5cf046f4c2662027:
+    columns:
+      form: { max_length: 128, required: true, type: text }
+      id: { required: true, type: uuid }
+      key_id: { max_length: 64, required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      value_form: { max_length: 128, required: true, type: text }
+    constraints:
+      - { columns: [tenant_id, id], name: fk_pfv_5cf046f4c2662027_id, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_contract_object }, type: foreign_key }
+    indices:
+      - { columns: [tenant_id, key_id], name: ix_1531d38b4b890958 }
+    primary_key: [tenant_id, id, value_form, key_id]
+  pfv_8bff1d9e5ffa121c:
+    columns:
+      form: { max_length: 128, required: true, type: text }
+      id: { required: true, type: uuid }
+      key_id: { max_length: 64, required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      value_form: { max_length: 128, required: true, type: text }
+    constraints:
+      - { columns: [tenant_id, id], name: fk_pfv_8bff1d9e5ffa121c_id, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_contract_object }, type: foreign_key }
+    indices:
+      - { columns: [tenant_id, key_id], name: ix_0a4c8106f13b4dd4 }
+    primary_key: [tenant_id, id, value_form, key_id]
   rel_contract_relation:
     columns:
       relation_id: { required: true, type: uuid }

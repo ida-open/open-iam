@@ -1,6 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCatalogDigest
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
@@ -85,17 +85,7 @@ object RegistryTextUpgrade {
         plan: CatalogBoundUpgradePlan,
         openSession: () -> UpgradeInstallSession,
     ) {
-        val manifest = Properties()
-        Files.newBufferedReader(directory.resolve("upgrade.properties")).use(manifest::load)
-        fun required(key: String) = requireNotNull(manifest.getProperty(key)?.takeIf(String::isNotBlank)) { key }
-        val revision = required("revision")
-        require(required("source.schema") == plan.sourceDigest) { "Abweichende Ausgangsdatei: $revision" }
-        require(required("target.schema") == plan.targetDigest) { "Abweichende Zieldatei: $revision" }
-        require(required("ddl") == plan.ddlDigest && required("report") == plan.reportDigest) {
-            "Abweichendes Upgrade-Skript oder Generatorbericht: $revision"
-        }
-        val source = required("source.catalog")
-        val target = required("target.catalog")
+        val (revision, source, target) = readBinding(directory, plan)
         openSession().use { session ->
             require(session.autoCommit)
             session.autoCommit = false
@@ -114,6 +104,21 @@ object RegistryTextUpgrade {
                 throw failure
             }
         }
+    }
+
+    internal data class BoundCatalogs(val revision: String, val sourceCatalog: String, val targetCatalog: String)
+
+    internal fun readBinding(directory: Path, plan: CatalogBoundUpgradePlan): BoundCatalogs {
+        val manifest = Properties()
+        Files.newBufferedReader(directory.resolve("upgrade.properties")).use(manifest::load)
+        fun required(key: String) = requireNotNull(manifest.getProperty(key)?.takeIf(String::isNotBlank)) { key }
+        val revision = required("revision")
+        require(required("source.schema") == plan.sourceDigest) { "Abweichende Ausgangsdatei: $revision" }
+        require(required("target.schema") == plan.targetDigest) { "Abweichende Zieldatei: $revision" }
+        require(required("ddl") == plan.ddlDigest && required("report") == plan.reportDigest) {
+            "Abweichendes Upgrade-Skript oder Generatorbericht: $revision"
+        }
+        return BoundCatalogs(revision, required("source.catalog"), required("target.catalog"))
     }
 
     private class JdbcUpgradeSession(
@@ -150,47 +155,6 @@ object RegistryTextUpgrade {
         catalogDigest(connection, RegistryTextUpgradePlan(directory).tables)
 
     /** Prüfsumme über Tabellen, Spalten, Constraints und Indizes der genannten Tabellen im Schema `public`. */
-    fun catalogDigest(connection: Connection, tables: Collection<String>): String {
-        val names = connection.createArrayOf("text", tables.toTypedArray())
-        try {
-            return connection.prepareStatement(catalogQuery).use { statement ->
-                statement.setArray(1, names)
-                statement.executeQuery().use { rows ->
-                    Sha256.hex(buildString {
-                        while (rows.next()) appendLine(rows.getString(1))
-                    })
-                }
-            }
-        } finally {
-            names.free()
-        }
-    }
-
-    private val catalogQuery = """
-            WITH managed AS (
-                SELECT c.oid, c.relname, c.relkind, c.relispartition
-                FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-                WHERE n.nspname = 'public' AND c.relname = ANY (?)
-            )
-            SELECT definition FROM (
-                SELECT jsonb_build_array('table', m.relname, m.relkind, m.relispartition)::text definition FROM managed m
-                UNION ALL
-                SELECT jsonb_build_array('column', m.relname, a.attname, format_type(a.atttypid, a.atttypmod),
-                    a.attnotnull, a.attidentity, a.attgenerated, nc.nspname, col.collname,
-                    pg_get_expr(d.adbin, d.adrelid))::text
-                FROM managed m JOIN pg_attribute a ON a.attrelid = m.oid
-                LEFT JOIN pg_collation col ON col.oid = a.attcollation
-                LEFT JOIN pg_namespace nc ON nc.oid = col.collnamespace
-                LEFT JOIN pg_attrdef d ON d.adrelid = m.oid AND d.adnum = a.attnum
-                WHERE a.attnum > 0 AND NOT a.attisdropped
-                UNION ALL
-                SELECT jsonb_build_array('constraint', m.relname, c.conname, c.convalidated,
-                    pg_get_constraintdef(c.oid))::text
-                FROM managed m JOIN pg_constraint c ON c.conrelid = m.oid
-                UNION ALL
-                SELECT jsonb_build_array('index', m.relname, i.indisvalid, i.indisready,
-                    pg_get_indexdef(i.indexrelid))::text
-                FROM managed m JOIN pg_index i ON i.indrelid = m.oid
-            ) physical_catalog ORDER BY definition COLLATE "C"
-        """.trimIndent()
+    fun catalogDigest(connection: Connection, tables: Collection<String>): String =
+        PostgresCatalogDigest.read(connection, tables)
 }

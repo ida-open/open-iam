@@ -1,0 +1,5 @@
+commit 318edcf8077f9d145b63a8cd5fe43c0e8021f7a1
+stichprobe test-blf-catalog-jdk21,test-blf-rules-jdk21
+beginn 2026-12-22 10:24:15
+ende 2026-12-22 10:31:29
+exit 0

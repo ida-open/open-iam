@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
@@ -35,6 +38,7 @@ internal class ObjectRelationWriter(
     private val store: RelationStore?,
     private val markings: (String, String) -> RelationPortAccess?,
     private val ids: () -> UUID,
+    private val standCauses: StandCauseStore? = null,
     private val beforeObjectLocks: (Transaction, TenantId, List<RelationEnd>) -> Unit,
 ) {
     fun find(tx: Transaction, tenantId: TenantId, typeId: String, id: UUID): RelationInstance? =
@@ -117,14 +121,19 @@ internal class ObjectRelationWriter(
         return RelationPlan(changes.flatMap { it.removed }, changes.flatMap { it.requested })
     }
 
-    fun apply(tx: Transaction, tenantId: TenantId, sourceId: UUID, plan: RelationPlan): AppliedRelations {
-        plan.removed.forEach { remove(tx, tenantId, it) }
+    fun apply(
+        tx: Transaction, tenantId: TenantId, sourceId: UUID, plan: RelationPlan, causes: CauseSet,
+    ): AppliedRelations {
+        plan.removed.forEach { remove(tx, tenantId, it, causes) }
         val added = mutableListOf<RelationInstance>()
         val requested = plan.requested.map { (request, existing) ->
-            existing ?: RelationInstance(tenantId, ids(), request.relationTypeId, sourceId, request.targetId, 1)
+            existing?.also { relation ->
+                val sourceType = checkNotNull(catalog.relation(relation.relationTypeId)).sourceTypeId
+                unchanged(tx, tenantId, StandKey.Edges(sourceType, relation.sourceId, relation.relationTypeId), causes)
+            } ?: RelationInstance(tenantId, ids(), request.relationTypeId, sourceId, request.targetId, 1)
                 .also { relation ->
                     try {
-                        requiredStore().insert(tx, tenantId, relation)
+                        requiredStore().insert(tx, tenantId, relation, causes)
                     } catch (conflict: StoreViolation) {
                         throw BlfException(INSERT_VIOLATIONS[conflict.code] ?: throw conflict)
                     }
@@ -134,8 +143,16 @@ internal class ObjectRelationWriter(
         return AppliedRelations(plan.removed, added, requested)
     }
 
-    fun remove(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
-        if (!requiredStore().delete(tx, tenantId, relation.relationTypeId, relation.relationId, relation.version)) {
+    /** Vereinigt die Urheber einer verlangten, bereits bestehenden oder wirkungsgleichen Kantenmenge. */
+    fun unchanged(tx: Transaction, tenantId: TenantId, stand: StandKey.Edges, causes: CauseSet) {
+        val store = standCauses ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+        store.unite(tx, tenantId, stand, causes)
+    }
+
+    fun remove(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) {
+        val removed = requiredStore().delete(tx, tenantId, relation.relationTypeId, relation.relationId,
+            relation.version, causes)
+        if (!removed) {
             throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
         }
     }

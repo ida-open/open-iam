@@ -190,6 +190,12 @@ private class MemoryLayoutObservations(declarations: RecordDeclarations, private
                         form.typeId == typeId && form.attributeId == property.attributeId
                     }
                 }
+                put(identity(MemoryValueForms.KIND, typeId, property.attributeId)) { memory ->
+                    memory.entries(MemoryValueForms.KIND).keys.none { key ->
+                        val form = key.id as ValueFormKey
+                        form.typeId == typeId && form.attributeId == property.attributeId
+                    }
+                }
             }
         }
     }

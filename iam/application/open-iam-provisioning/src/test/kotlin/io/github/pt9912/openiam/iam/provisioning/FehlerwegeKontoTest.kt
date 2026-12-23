@@ -3,12 +3,14 @@ package io.github.pt9912.openiam.iam.provisioning
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.Difference
@@ -34,7 +36,7 @@ import java.util.UUID
 class FehlerwegeKontoTest : ProvisioningFixture() {
     private val window = Duration.ofSeconds(300)
     private val delayedWorker = ProvisioningWorker(
-        OrderProcessor(uow, records, objects, relations, listOf(binding.copy(visibilityWindow = window)), clock, audit, activeTenants(tenant), random = NO_JITTER),
+        OrderProcessor(uow, records, objects, relations, listOf(binding.copy(visibilityWindow = window)), clock, audit, activeTenants(tenant), random = NO_JITTER, standCauses = objects.standCauses),
     )
 
     /** Die schreibenden Aufrufe eines Auftrags, der das Konto anlegt und die Rolle zuordnet. */
@@ -108,7 +110,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     /** Das Schreiben von `VERIFIED` scheitert mit [failure]: Der Auftrag zählt, das Log trägt Auftrag, Mandant und Ausnahme. */
     private fun verifiedFailsWith(failure: RuntimeException) {
         val logger = RecordingLogger()
-        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), random = NO_JITTER, log = logger))
+        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), random = NO_JITTER, log = logger, standCauses = objects.standCauses))
         assign()
         objects.failNextInsert = failure
 
@@ -263,6 +265,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         }
         val own = ProvisioningWorker(OrderProcessor(
             uncertain, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), random = NO_JITTER,
+            standCauses = objects.standCauses,
         ))
 
         assertEquals(0, own.runOnce())
@@ -274,7 +277,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         assertEquals(CREATE_AND_ASSIGN, target.writes)
     }
 
-    // Ein überholter Lauf kann einen Nachweis speichern; er sendet nichts und macht kein fremdes Objekt verwaltet.
+    // Ein überholter Lauf speichert keinen Nachweis, sendet nichts und macht kein fremdes Objekt verwaltet.
 
     /** Ein anderer Worker übernimmt die Lease des laufenden Auftrags, einmal, zu Beginn des `apply`. */
     private fun overtakeOnce() {
@@ -298,7 +301,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
      * @spec SPEC-365 Nr. 3 c)
      */
     @Test
-    fun `ein überholter Lauf speichert höchstens einen Nachweis ohne Objekt, der nächste Lauf legt das Objekt mit ihm an`() {
+    fun `ein überholter Lauf speichert keinen Nachweis, der nächste Lauf legt das Objekt mit eigenem an`() {
         overtakeOnce()
         assign()
 
@@ -306,7 +309,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
 
         assertEquals(0, target.writes, "ein überholter Lauf sendet nichts")
         assertTrue(target.users.isEmpty())
-        val stored = proofs().single()
+        assertTrue(proofs().isEmpty(), "ohne Lease kein Nachweis")
         assertEquals(0, orders().single().attempts)
         assertEquals(2, orders().single().leaseVersion, "der Stand des übernehmenden Workers bleibt")
 
@@ -314,8 +317,8 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         worker.runOnce()
 
         assertEquals(OrderState.VERIFIED, orders().single().state)
-        assertEquals(listOf(stored), proofs(), "es bleibt bei einem Nachweis")
-        assertEquals(stored, target.users.values.single().marker, "das Objekt trägt das Kennzeichen des Nachweises")
+        assertNotNull(target.users.values.single().marker, "das Objekt trägt das Kennzeichen seines Nachweises")
+        assertNotNull(account())
         assertEquals(CREATE_AND_ASSIGN, target.writes)
     }
 
@@ -342,22 +345,26 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
 
     // permissions und die Zahl der Zuweisungen brechen die Meldung, sie schneiden nichts ab.
 
+    /** @spec SPEC-308 Nr. 1 a) · allein die Liste von Texten ist ein Wert von `permissions` */
     @Test
-    fun `ein permissions-Text, der kein JSON-Array aus Texten ist, bricht die Zuweisung, nichts wird abgeschnitten`() {
-        listOf("kein json", "{}", "null", "[1]", "[\"reports.read\", 1]").forEach { text ->
-            objects.put(ObjectInstance(tenant, role, "role", "", 1, mapOf("permissions" to TypedValue.Text(text))))
+    fun `permissions, das keine Liste von Texten ist, bricht die Zuweisung, nichts wird abgeschnitten`() {
+        listOf(
+            TypedValue.Text("[\"reports.read\"]"), TypedValue.Text("reports.read"), TypedValue.Bool(true),
+            ObjectValue.IntegerList(listOf(1)), UndeterminedValue,
+        ).forEach { value ->
+            objects.put(ObjectInstance(tenant, role, "role", "", 1, mapOf("permissions" to value)))
 
-            assertThrows<RuntimeException>(text) { assign() }
+            assertThrows<IllegalStateException>("$value") { assign() }
 
-            assertTrue(orders().isEmpty(), text)
-            assertTrue(roleAssignments().isEmpty(), "die Zuweisung der Meldung bleibt nicht stehen: $text")
-            assertTrue(target.users.isEmpty(), text)
+            assertTrue(orders().isEmpty(), "$value")
+            assertTrue(roleAssignments().isEmpty(), "die Zuweisung der Meldung bleibt nicht stehen: $value")
+            assertTrue(target.users.isEmpty(), "$value")
         }
     }
 
     private fun assignOthers(count: Int) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
         repeat(count) {
-            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", UUID.randomUUID(), identity, 1))
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", UUID.randomUUID(), identity, 1), fixtureOperationCauses)
         }
     }
 
@@ -367,12 +374,12 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         objects.put(
             ObjectInstance(
                 tenant, other, "role", "", 1,
-                mapOf("permissions" to TypedValue.Text("[\"anderes.recht\"]")),
+                mapOf("permissions" to ObjectValue.TextList(listOf("anderes.recht"))),
             ),
         )
         assign()
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", other, identity, 1))
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", other, identity, 1), fixtureOperationCauses)
         }
         objects.put(ObjectInstance(tenant, other, "role", "", 2, mapOf("permissions" to TypedValue.Text("kein json"))))
 

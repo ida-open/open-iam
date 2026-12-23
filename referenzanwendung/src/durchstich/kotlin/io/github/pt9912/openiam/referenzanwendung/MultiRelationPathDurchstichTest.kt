@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -24,25 +23,31 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.process.StepOutcome
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
+import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.iam.access.AssignmentGate
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import java.math.BigDecimal
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
-import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 
 /** REG-E2E-016 liest sortierte Mehrfachpfade; eine Kantenlöschung stößt die Neuberechnung rückwärts an. */
@@ -150,10 +155,13 @@ class MultiRelationPathDurchstichTest {
             app.unitOfWork.execute(scope) { tx ->
                 val before = checkNotNull(objects.find(tx, tenant, TYPE, subjectId, forUpdate = true))
                 val dormant = before.copy(version = 2, properties = mapOf("eligible" to UndeterminedValue))
-                assertTrue(objects.update(tx, tenant, dormant, before.version))
+                assertTrue(objects.updateFixture(tx, tenant, dormant, before.version))
             }
             val ref = StepRef(stand.packageId, stand.version, stand.digest, "dormant", "check")
-            val evaluation = ProcessStepEvaluation(RuleStands(catalog, AssignmentGate.DECLARATIONS), objects)
+            val evaluation = ProcessStepEvaluation(
+                RuleStands(catalog, AssignmentGate.DECLARATIONS), objects, PostgresRelationStore(registry.snapshots),
+                PostgresStandCauseStore(objects),
+            )
             val failure = assertThrows<BlfException> {
                 app.unitOfWork.execute(scope) { tx ->
                     evaluation.evaluate(tx, tenant, ref, subjectId, emptyMap(), context.correlationId)
@@ -224,20 +232,20 @@ class MultiRelationPathDurchstichTest {
             )
             for (root in listOf(graph.root, graph.empty)) {
                 val input = mapOf("refresh" to TypedValue.Bool(false), "integer_input" to TypedValue.Integer(7L))
-                objects.insert(tx, tenant, instance(root, input))
+                objects.insertFixture(tx, tenant, instance(root, input))
                 jobs.insert(tx, tenant, RecalculationJob(
                     tenant, root, root, TYPE, pinned, root, 1,
                     CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
                     RecalculationStatus.PENDING, 0, Instant.EPOCH, 0, null,
                 ))
             }
-            graph.ends.zip(endValues).forEach { (end, values) -> objects.insert(tx, tenant, instance(end, values)) }
+            graph.ends.zip(endValues).forEach { (end, values) -> objects.insertFixture(tx, tenant, instance(end, values)) }
             val targets = graph.ends.take(1) + graph.ends
             targets.forEachIndexed { index, end ->
                 val branch = id(graph.base + 10 + index)
-                objects.insert(tx, tenant, instance(branch, emptyMap()))
-                app.relations.insert(tx, tenant, edge(graph, index, MANY, graph.root, branch))
-                app.relations.insert(tx, tenant, edge(graph, index + 10, ONE, branch, end))
+                objects.insertFixture(tx, tenant, instance(branch, emptyMap()))
+                app.relations.insert(tx, tenant, edge(graph, index, MANY, graph.root, branch), fixtureOperationCauses)
+                app.relations.insert(tx, tenant, edge(graph, index + 10, ONE, branch, end), fixtureOperationCauses)
             }
         }
 
@@ -245,7 +253,7 @@ class MultiRelationPathDurchstichTest {
         val target = graph.ends.first()
         val old = checkNotNull(objects.find(tx, tenant, TYPE, target, forUpdate = true))
         val changed = old.copy(version = 2, properties = element("𐀀", -7L, "0.0100"))
-        assertTrue(objects.update(tx, tenant, changed, old.version))
+        assertTrue(objects.updateFixture(tx, tenant, changed, old.version))
     }
 
     private fun drain(app: Basiskomposition, roots: Set<UUID>) {

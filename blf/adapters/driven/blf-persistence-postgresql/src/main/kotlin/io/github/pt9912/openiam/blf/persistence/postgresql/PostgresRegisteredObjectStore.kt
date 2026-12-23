@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectValues
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -97,7 +101,9 @@ class PostgresRegisteredObjectStore internal constructor(
     ): List<ObjectEntry> {
         val database = accessFor(tx, tenantId).sql
         val layout = layout(typeId)
-        val property = layout.byAttribute[attributeId] ?: return emptyList()
+        val property = layout.byAttribute[attributeId]
+        requireSearchForms(property?.tokenized == true, match, values)
+        if (property == null) return emptyList()
         val selection = when (match) {
             ValueMatch.COLUMN -> columnSelection(tenantId, property, values)
             ValueMatch.FORM_TABLE -> formSelection(property, values)
@@ -167,17 +173,21 @@ class PostgresRegisteredObjectStore internal constructor(
         tenantId: TenantId,
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
+        causes: StandCauses,
     ) {
-        if (instance.tenantId != tenantId) throw ScopeViolation()
-        val access = accessFor(tx, tenantId)
+        requireObjectCreation(tx, tenantId, instance, causes)
         val layout = layout(instance.typeId)
+        val fields = layout.parameters(instance)
+        val forms = layout.writtenForms(instance, equalityForms)
+        val access = accessFor(tx, tenantId)
         uniqueViolations(layout) {
             val columns = listOf("tenant_id", "id", "schema_version", "version") + layout.valueColumns
             val sql = "INSERT INTO ${layout.table} (${columns.joinToString()}) VALUES (${placeholders(columns.size)})"
             val parameters = objectKey(tenantId, instance.id) +
-                listOf(instance.schemaVersion, instance.version) + layout.parameters(instance)
+                listOf(instance.schemaVersion, instance.version) + fields
             access.sql.update(sql, parameters)
-            writeVersion(access.sql, layout, instance, equalityForms)
+            writeVersion(access.sql, layout, instance, forms)
+            access.initializeStandCauses(instance, causes)
             access.trackWrittenVersion(instance)
         }
     }
@@ -188,19 +198,37 @@ class PostgresRegisteredObjectStore internal constructor(
         instance: ObjectInstance,
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
+        writtenProperties: Map<String, ObjectValue?>,
+        causes: StandCauses,
     ): Boolean {
-        if (instance.tenantId != tenantId) throw ScopeViolation()
-        val access = accessFor(tx, tenantId)
+        requireObjectWriteScope(tx, tenantId, instance)
+        requireStoredObjectValues(instance.properties.values)
+        requireStoredObjectValues(writtenProperties.values)
         val layout = layout(instance.typeId)
+        layout.parameters(instance)
+        require(writtenProperties.keys.all { it in layout.byAttribute }) { "Nicht registrierte Schreibposition" }
+        layout.parameters(instance.copy(properties = writtenProperties.mapNotNull { (key, value) ->
+            value?.let { key to it }
+        }.toMap()))
+        requireStoredObjectWrite(instance, writtenProperties, causes)
+        val forms = layout.writtenForms(instance, equalityForms)
+        val access = accessFor(tx, tenantId)
+        val key = objectKey(tenantId, instance.id)
+        val lockSql = "SELECT * FROM ${layout.table} WHERE tenant_id = ? AND id = ? FOR UPDATE"
+        val stored = access.sql.query(lockSql, key) { rows ->
+            if (rows.next()) layout.live(rows, tenantId) else null
+        } ?: return false
+        if (stored.version != expectedVersion) return false
+        val next = storedObjectAfterWrite(stored, instance, writtenProperties)
         return uniqueViolations(layout) {
             val columns = listOf("schema_version", "version") + layout.valueColumns
             val sql = "UPDATE ${layout.table} SET ${columns.joinToString { "$it = ?" }} " +
                 "WHERE tenant_id = ? AND id = ? AND version = ?"
-            val parameters = listOf(instance.schemaVersion, instance.version) + layout.parameters(instance) +
-                objectKey(tenantId, instance.id) + expectedVersion
+            val parameters = listOf(next.schemaVersion, next.version) + layout.parameters(next) + key + expectedVersion
             if (access.sql.update(sql, parameters) == 0) false else {
-                writeVersion(access.sql, layout, instance, equalityForms)
-                access.trackWrittenVersion(instance)
+                writeVersion(access.sql, layout, next, forms)
+                access.uniteStandCauses(next, causes)
+                access.trackWrittenVersion(next)
                 true
             }
         }
@@ -210,24 +238,27 @@ class PostgresRegisteredObjectStore internal constructor(
         database: RecordSql,
         layout: RegisteredObjectLayout,
         instance: ObjectInstance,
-        equalityForms: Map<String, List<EqualityForm>>,
+        writtenForms: List<WrittenForms>,
     ) {
         val sql = "INSERT INTO ${layout.history} (tenant_id, id, schema_version, version, state) VALUES (?, ?, ?, ?, ?)"
         val state = instance.properties.mapValues { (_, value) -> objectHistoryValue(value) }
         val parameters = objectKey(instance.tenantId, instance.id) +
             listOf(instance.schemaVersion, instance.version, recordParameter(RecordValue.Json(recordJson(state))))
         database.update(sql, parameters)
-        for ((attribute, forms) in equalityForms) {
-            val table = requireNotNull(layout.byAttribute[attribute]?.forms) { "Attribut trägt keine Gleichheitsformen" }
-            deleteStored(database, table, instance.tenantId, instance.id)
-            if (forms.isNotEmpty()) insertForms(database, table, instance, forms)
+        for (written in writtenForms) {
+            deleteStored(database, written.table, instance.tenantId, instance.id)
+            if (written.forms.isNotEmpty()) insertForms(database, instance, written)
         }
     }
 
-    private fun insertForms(database: RecordSql, table: String, instance: ObjectInstance, forms: List<EqualityForm>) {
-        val sql = "INSERT INTO $table (tenant_id, id, key_id, form) VALUES (?, ?, ?, ?)"
+    /** Ersetzt ist allein der geltende Stand; unter der Ablageform vorhandene Zeilen bleiben (SPEC-256 Nr. 9 e)). */
+    private fun insertForms(database: RecordSql, instance: ObjectInstance, written: WrittenForms) {
         val key = objectKey(instance.tenantId, instance.id)
-        database.updateEach(sql, forms.map { key + listOf(it.keyId, it.form) })
+        val sql = "INSERT INTO ${written.table} (tenant_id, id, key_id, form) VALUES (?, ?, ?, ?)"
+        database.updateEach(sql, written.forms.map { key + listOf(it.keyId, it.form) })
+        val valueSql = "INSERT INTO ${written.valueTable} (tenant_id, id, value_form, key_id, form) " +
+            "VALUES (?, ?, ?, ?, ?) ON CONFLICT (tenant_id, id, value_form, key_id) DO NOTHING"
+        database.updateEach(valueSql, written.forms.map { key + listOf(written.valueForm, it.keyId, it.form) })
     }
 
     override fun delete(
@@ -284,14 +315,26 @@ class PostgresRegisteredObjectStore internal constructor(
     ): Int {
         val database = accessFor(tx, tenantId).sql
         require(limit > 0) { "limit muss positiv sein" }
-        val forms = layout(typeId).byAttribute[attributeId]?.forms ?: return 0
+        val property = layout(typeId).byAttribute[attributeId] ?: return 0
+        val current = property.forms ?: return 0
+        val selection = listOf(tenantId.value, keyId)
+        val removed = removeKeyForms(database, current, "tenant_id, id, key_id", "id", selection + limit)
+        if (removed == limit) return removed
+        val values = checkNotNull(property.valueForms)
+        val key = "tenant_id, id, value_form, key_id"
+        return removed + removeKeyForms(database, values, key, "id, value_form", selection + (limit - removed))
+    }
+
+    private fun removeKeyForms(
+        database: RecordSql, table: String, key: String, order: String, parameters: List<Any>,
+    ): Int {
         val sql = """
             WITH batch AS MATERIALIZED (
-                SELECT tenant_id, id, key_id FROM $forms WHERE tenant_id = ? AND key_id = ?
-                ORDER BY id LIMIT ? FOR UPDATE
-            ) DELETE FROM $forms WHERE (tenant_id, id, key_id) IN (SELECT tenant_id, id, key_id FROM batch)
+                SELECT $key FROM $table WHERE tenant_id = ? AND key_id = ?
+                ORDER BY $order LIMIT ? FOR UPDATE
+            ) DELETE FROM $table WHERE ($key) IN (SELECT $key FROM batch)
         """.trimIndent()
-        return database.update(sql, listOf(tenantId.value, keyId, limit))
+        return database.update(sql, parameters)
     }
 
     private fun eraseObject(
@@ -305,6 +348,7 @@ class PostgresRegisteredObjectStore internal constructor(
             throw failure
         }
         access.removeRecalculationStands(tenantId, id)
+        access.removeStandCauses(tenantId, layout.typeId, id)
         deleteStored(access.sql, layout.history, tenantId, id)
     }
 
@@ -340,6 +384,9 @@ internal interface RegisteredObjectAccess {
     val sql: RecordSql
     fun trackWrittenVersion(instance: ObjectInstance)
     fun removeRecalculationStands(tenantId: TenantId, id: UUID)
+    fun removeStandCauses(tenantId: TenantId, typeId: String, id: UUID)
+    fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses)
+    fun uniteStandCauses(instance: ObjectInstance, causes: StandCauses)
 }
 
 private class JdbcRegisteredObjectAccess(private val tx: Transaction, private val connection: Connection) :
@@ -348,6 +395,13 @@ private class JdbcRegisteredObjectAccess(private val tx: Transaction, private va
     override fun trackWrittenVersion(instance: ObjectInstance) = tx.trackWrittenVersion(instance)
     override fun removeRecalculationStands(tenantId: TenantId, id: UUID) =
         connection.removeRecalculationStands(tenantId, id)
+    override fun removeStandCauses(tenantId: TenantId, typeId: String, id: UUID) =
+        JdbcStandCauses(connection, tenantId).removeObject(typeId, id)
+    override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) =
+        JdbcStandCauses(connection, instance.tenantId).initialize(instance, causes)
+
+    override fun uniteStandCauses(instance: ObjectInstance, causes: StandCauses) =
+        JdbcStandCauses(connection, instance.tenantId).unitePositions(instance, causes)
 }
 
 private fun objectKey(tenantId: TenantId, id: UUID): List<Any> = listOf(tenantId.value, id)

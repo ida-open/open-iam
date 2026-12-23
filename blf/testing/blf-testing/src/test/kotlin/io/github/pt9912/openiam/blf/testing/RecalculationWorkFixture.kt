@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -34,7 +38,13 @@ import java.util.UUID
 /** Ausgangsbestand mit gebundenen Speichern, festen Zeitpunkten und lesbarem Regelstand. */
 internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
     val world = EngineWorld(*tenantIds)
-    val now: Instant = Instant.parse("2026-12-01T10:00:00Z")
+    var now: Instant = Instant.parse("2026-12-01T10:00:00Z")
+        private set
+
+    fun advanceTo(instant: Instant) {
+        require(instant >= now)
+        now = instant
+    }
     val clock = Clock { now }
     private val objectIds = mutableSetOf<UUID>()
     private val catalog = PackageCatalog(listOf(PERSON, TEAM))
@@ -42,6 +52,7 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
     private val component = ObjectComponent(
         world.memoryUnitOfWork, world.objects, OutboxEventWriter(world.outbox), world.authorization,
         world.audit, catalog, emptyList(), clock, ledger = world.ledger(clock), counters = world.counters,
+        standCauses = MemoryStandCauseStore(),
     )
 
     fun <T> inTenant(tenant: TenantId, work: (Transaction) -> T): T =
@@ -54,18 +65,35 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
                 "value":{"op":"$displayOperator","args":[{"op":"attr","source":"resource","name":"name"}]}}}]}
         """.trimIndent())
 
+    fun publishMixed(tenant: TenantId): RuleStand = catalog.activate(tenant, """
+        {"formatVersion":"1","packageId":"mixed","version":"1","schemaRefs":["person"],"rules":[
+          {"ruleId":"display","typeId":"person","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+            "attributeId":"display","value":{"op":"attr","source":"resource","name":"basis"}}},
+          {"ruleId":"other","typeId":"person","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+            "attributeId":"other","value":{"op":"attr","source":"resource","name":"name"}}}]}
+    """.trimIndent())
+
+    fun publishBasis(tenant: TenantId): RuleStand = catalog.activate(tenant, """
+        {"formatVersion":"1","packageId":"basis","version":"1","schemaRefs":["person"],"rules":[
+          {"ruleId":"basis","typeId":"person","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+            "attributeId":"basis","value":{"op":"attr","source":"resource","name":"name"}}}]}
+    """.trimIndent())
+
     fun storeObject(tenant: TenantId, number: Long, type: String = TYPE): UUID {
         val snapshot = checkNotNull(catalog.snapshot(type))
         val created = newObject(tenant, number, snapshot, "Ada")
-        inTenant(tenant) { tx -> world.objects.insert(tx, tenant, created) }
+        inTenant(tenant) { tx -> world.objects.insertFixture(tx, tenant, created) }
         return created.id
     }
 
-    /** Die Erstberechnung setzt den Zielwert in Version 2. Die Änderung in Version 3 lässt ihren Zielwert gleich. */
-    fun enqueue(tenant: TenantId, number: Long, stand: RuleStand, dueAt: Instant = now): RecalculationJob {
-        val created = newObject(tenant, number, PERSON, "Ada")
+    /** Die Erstberechnung setzt den Zielwert in Version 2. Der Eingangsname bestimmt die nächste Berechnung. */
+    fun enqueue(tenant: TenantId, number: Long, stand: RuleStand, dueAt: Instant = now,
+        inputName: String = " Ada ", previousCalculatedValues: Map<String, ObjectValue> = emptyMap(),
+    ): RecalculationJob {
+        val initial = newObject(tenant, number, PERSON, "Ada")
+        val created = initial.copy(properties = initial.properties + previousCalculatedValues)
         val calculated = created.copy(version = 2, properties = created.properties + ("display" to TypedValue.Text("Ada")))
-        val changed = calculated.copy(version = 3, properties = calculated.properties + ("name" to TypedValue.Text(" Ada ")))
+        val changed = calculated.copy(version = 3, properties = calculated.properties + ("name" to TypedValue.Text(inputName)))
         val attempts = if (dueAt.isAfter(now)) 1 else 0
         val job = RecalculationJob(
             tenant, UUID(1, number), changed.id, TYPE, RuleVersion(stand.packageId, stand.version), changed.id,
@@ -73,9 +101,9 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
             RecalculationStatus.PENDING, attempts, dueAt, attempts.toLong(), null,
         )
         inTenant(tenant) { tx ->
-            world.objects.insert(tx, tenant, created)
-            check(world.objects.update(tx, tenant, calculated, created.version))
-            check(world.objects.update(tx, tenant, changed, calculated.version))
+            world.objects.insertFixture(tx, tenant, created)
+            check(world.objects.updateFixture(tx, tenant, calculated, created.version))
+            check(world.objects.updateFixture(tx, tenant, changed, calculated.version))
             world.jobs.insert(tx, tenant, job)
         }
         return job
@@ -113,9 +141,11 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
     fun jobs(tenant: TenantId): List<RecalculationJob> =
         inTenant(tenant) { tx -> world.jobs.list(tx, tenant, null, null, null, 100) }
 
-    fun runner(claimSize: Int): RecalculationRunner = RecalculationRunner(
+    fun runner(claimSize: Int, rights: RecalculationRightsSource = { _, _ -> RecalculationRights(null, emptyMap()) },
+        guard: RightsChangeGuard? = null,
+    ): RecalculationRunner = RecalculationRunner(
         world.memoryUnitOfWork, world.tenants, world.jobs, world.objects, stands, component, clock, world.counters,
-        { _, _ -> RecalculationRights(null, emptyMap()) }, claimSize = claimSize, leaseDuration = LEASE,
+        rights, claimSize = claimSize, leaseDuration = LEASE, guard = guard,
     )
 
     companion object {
@@ -124,6 +154,8 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
         private val PERSON = SnapshotForm.derive(TYPE, listOf(
             PropertyDefinition("name", DataType.TEXT, required = true),
             PropertyDefinition("display", DataType.TEXT, calculated = true),
+            PropertyDefinition("basis", DataType.TEXT, calculated = true),
+            PropertyDefinition("other", DataType.TEXT, calculated = true),
         ), emptyList())
         private val TEAM = SnapshotForm.derive("team", listOf(
             PropertyDefinition("name", DataType.TEXT, required = true),

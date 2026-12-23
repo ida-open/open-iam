@@ -11,12 +11,13 @@ import io.github.pt9912.openiam.blf.api.CommandReplay
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
-import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.ProvenanceRuleState
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.StepInputs
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -27,6 +28,8 @@ import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -45,7 +48,10 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         listOf(copy, check, inspect), null, null)
     private val row = mapOf("source" to "alt", "copy" to "anfang", "label" to "anfang", "enabled" to "ja")
 
-    private val evaluation = ProcessCandidateEvaluation { _, _, step, candidate, _, _ ->
+    private val evaluatedSteps = mutableListOf<String>()
+    private val evaluation: ProcessCandidateCauseEvaluation = withCandidateCauses({ current, _, step, candidate, _, _ ->
+        evaluatedIn += current to candidate.inputObjectVersion
+        evaluatedSteps += step.stepId
         when (step.stepId) {
             "gate", "read" -> {
                 val key = if (step.stepId == "gate") "enabled" else "label"
@@ -69,7 +75,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
                 CandidateStepInputs(StepInputs(null, null, values), fieldDependencies = dependencies)
             }
         }
-    }
+    }) { step, inputs -> subjectReads(definition.step(step.stepId), inputs.ruleDependencies, inputs.fieldDependencies) }
     private val history = object : ObjectVersionProvenanceStore {
         override fun read(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID,
             fromVersion: Long, throughVersion: Long) = versions.values.filter { it.instance.version in fromVersion..throughVersion }
@@ -126,6 +132,27 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         written(id, 3, edited + mapOf("copy" to "fremd", "label" to "fest"),
             write.fieldProvenance.filter { it.attributeId == "label" })
         assertThrows<ProcessStandwahl.ProvenanceMissing> { run(id, inspect) }
+    }
+
+    /**
+     * Nach einer eigenen Schreibung wertet der Schritt die Kandidaten und die Nachprüfung der geschriebenen Felder am
+     * selben Transaktionsobjekt aus; der Schreibschritt selbst kommt allein in der Nachprüfung vor.
+     *
+     * @spec SPEC-457 Nr. 5 a)
+     * @spec SPEC-401 Nr. 4 a)
+     */
+    @Test
+    fun `die Nachpruefung einer Eigenschreibung hat die Transaktion der Kandidaten`() {
+        version(1, row, p1)
+        val id = start(1, p1, correlation = "nachpruefung")
+        written(id, 2, row + mapOf("copy" to "alt", "label" to "fest"), run(id, copy).gewaehlt.fieldProvenance)
+        evaluatedIn.clear()
+        evaluatedSteps.clear()
+
+        run(id, inspect)
+        assertTrue(copy.stepId in evaluatedSteps)
+        assertTrue(inspect.stepId in evaluatedSteps)
+        evaluatedIn.forEach { assertSame(tx, it.first) }
     }
 
     /**
@@ -217,10 +244,12 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         val proof = ProcessFieldProvenance("label", emptyList(), emptyList(), emptyList())
         val definition = definition.copy(steps = listOf(copy.copy(fields = copy.fields.filterKeys { it != "properties.copy" }), check, inspect))
         val current = instance(id).copy(currentStep = inspect.stepId)
-        val reader = ProcessCandidateEvaluation { a, b, step, value, result, correlation ->
+        val reader = withCandidateCauses({ a, b, step, value, result, correlation ->
             val inputs = evaluation.evaluate(a, b, step, value, result, correlation)
             if (step.stepId == copy.stepId) inputs.copy(result = inputs.result.copy(values = inputs.result.values - "properties.label"))
             else inputs
+        }) { step, inputs ->
+            subjectReads(definition.step(step.stepId), inputs.ruleDependencies, inputs.fieldDependencies)
         }
         written(id, 2, row - "label", listOf(proof))
 

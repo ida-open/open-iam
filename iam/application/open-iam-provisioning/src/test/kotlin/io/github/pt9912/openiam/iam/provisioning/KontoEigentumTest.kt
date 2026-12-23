@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -9,6 +11,7 @@ import io.github.pt9912.openiam.iam.api.DirectoryState
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import java.util.Base64
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -124,6 +127,29 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(1, replaced().size)
         assertEquals(
             Drift("kc", "ACCOUNT_REPLACED", identityId = identity.toString()),
+            replaced().single().drift,
+        )
+    }
+
+    /**
+     * Mit verfügbarem Suchschlüssel nennt die Meldung den Suchwert der Kennung des Paars, nicht den der fremden.
+     *
+     * @spec SPEC-123 g)
+     */
+    @Test
+    fun `ACCOUNT_REPLACED nennt den Suchwert der Kennung des Paars`() {
+        own()
+        account("fremd", stableId = "S1")
+        assign()
+
+        OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant),
+            random = NO_JITTER, standCauses = objects.standCauses, lookupKeys = FakeLookupKeys("k-1"))
+            .runProvisioning(tenant)
+
+        val mac = FakeLookupKeys.hmac("k-1", """["account-exemption","t-1","kc","ID","K1"]""".toByteArray())
+        assertEquals(
+            Drift("kc", "ACCOUNT_REPLACED", identityId = identity.toString(),
+                accountRef = Base64.getUrlEncoder().withoutPadding().encodeToString(mac)),
             replaced().single().drift,
         )
     }
@@ -266,18 +292,27 @@ class KontoEigentumTest : ProvisioningFixture() {
      * @spec SEC-103 (h)
      * @spec SPEC-365 Nr. 3 d)
      * @spec SPEC-253 Nr. 10 c)
+     * @spec SPEC-441 Nr. 4 g) (2) Standursachen bei gleicher Objektversion
      */
     @Test
     fun `SEC-103 (h) ein geltendes account bleibt unverändert, ohne Ereignis und ohne neue Version`() {
         val user = own()
+        val before = checkNotNull(account())
+        val attribute = StandKey.Position("account", before.id, "external_id")
+        val initial = uow.execute(TransactionScope.Tenant(tenant)) { tx -> objects.standCauses.read(tx, tenant, attribute) }
         assign()
 
         worker.runOnce()
 
-        assertEquals(OrderState.VERIFIED, orders().single().state)
+        val verified = orders().single()
+        assertEquals(OrderState.VERIFIED, verified.state)
         assertEquals(setOf("viewer"), user.roles)
         assertEquals(0, replaced().size)
         assertEquals(1, account()!!.version, "nicht neu geschrieben")
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertEquals(CauseSet.of(initial.origins + verified.causes.origins, initial.actors + verified.causes.actors,
+                initial.unknown || verified.causes.unknown), objects.standCauses.read(tx, tenant, attribute))
+        }
         assertEquals(listOf("K1", "S1", true), pair().let { listOf(it.externalId, it.stableId, it.everManaged) })
     }
 
@@ -323,11 +358,45 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertNull(account()!!.properties["activation_pending"])
     }
 
+    /**
+     * @spec SPEC-253 Nr. 10 c) Urheber der bei einer Verifikation entfernten optionalen Eigenschaft
+     * @spec SPEC-441 Nr. 4 g) (2) Benannte Entfernung und erhaltene Nachbarposition
+     */
+    @Test
+    fun `neues Zielobjekt ohne stableId entfernt nur die benannte optionale Eigenschaft`() {
+        own()
+        val initial = checkNotNull(account())
+        val extension = TypedValue.Text("erhalten")
+        objects.put(initial.copy(properties = initial.properties + ("x_note" to extension)))
+        val removed = StandKey.Position("account", initial.id, "stable_id")
+        val neighbor = StandKey.Position("account", initial.id, "x_note")
+        val before = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            objects.standCauses.read(tx, tenant, removed) to objects.standCauses.read(tx, tenant, neighbor)
+        }
+        target.users.remove("K1")
+        assign()
+        worker.runOnce()
+
+        val verified = orders().single()
+        val current = checkNotNull(account())
+        assertEquals(OrderState.VERIFIED, verified.state)
+        assertEquals(2L, current.version)
+        assertNull(pair().stableId)
+        assertNull(current.properties["stable_id"])
+        assertEquals(extension, current.properties["x_note"])
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val expected = CauseSet.of(before.first.origins + verified.causes.origins,
+                before.first.actors + verified.causes.actors, before.first.unknown || verified.causes.unknown)
+            assertEquals(expected, objects.standCauses.read(tx, tenant, removed))
+            assertEquals(before.second, objects.standCauses.read(tx, tenant, neighbor))
+        }
+    }
+
     private fun verify(externalId: String?, state: TargetObjectState?): Boolean {
         val desired = TargetObject(identity, "user", TypedValue.Text("ada@example.org"), state = TargetObjectState.ACTIVE)
         val order = pendingOrder(identity, desired)
             .copy(state = OrderState.VERIFIED, verification = Verification(clock.now, externalId, emptyList(), state))
-        return uow.execute(TransactionScope.Tenant(tenant)) { Accounts(objects, relations, records, clock).verified(it, order) }
+        return uow.execute(TransactionScope.Tenant(tenant)) { Accounts(objects, relations, records, clock, standCauses = objects.standCauses).verified(it, order) }
     }
 
     /**
@@ -355,11 +424,26 @@ class KontoEigentumTest : ProvisioningFixture() {
     fun `ohne externalId der Verifikation und des Paars schreibt VERIFIED das account nicht`() {
         pairOf(null)
         account("fremd")
+        val initial = checkNotNull(account())
+        val positions = (initial.properties.keys + "stable_id").map { attribute ->
+            StandKey.Position("account", initial.id, attribute)
+        } + StandKey.Position("account", initial.id)
+        val before = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            positions.associateWith { position ->
+                objects.standCauses.unite(tx, tenant, position, fixtureOperationCauses)
+                objects.standCauses.read(tx, tenant, position)
+            }
+        }
 
         assertFalse(verify(null, null))
 
         assertEquals("fremd", externalIdOf())
         assertEquals(1, account()!!.version)
+        assertEquals(initial, account())
+        val after = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            positions.associateWith { objects.standCauses.read(tx, tenant, it) }
+        }
+        assertEquals(before, after)
     }
 
     /**

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -70,14 +71,14 @@ class PolicyFristIntegrationTest {
         val first = UUID.randomUUID()
         val second = UUID.randomUUID()
         unit.execute(scope) { tx ->
-            objects.insert(tx, tenant, node(first))
+            objects.insertFixture(tx, tenant, node(first))
             vorDerEntscheidung()
             val view = source.view(tx, scope, null) as BudgetedPolicyReadView
             val failure = assertThrows(BlfException::class.java) {
                 view.withinPolicyBudget(FRIST_MILLIS) { view.find(GELESENER_TYP, UUID.randomUUID()) }
             }
             assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
-            objects.insert(tx, tenant, node(second))
+            objects.insertFixture(tx, tenant, node(second))
         }
         unit.execute(scope) { tx ->
             for (id in listOf(first, second)) assertNotNull(objects.find(tx, tenant, NODE, id, false), "$id")

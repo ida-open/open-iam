@@ -1,0 +1,217 @@
+# Slice slice-635: Pseudonymisierte Werte im Prozessschritt vergleichen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
+[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) (Regeln, c)) ·
+[ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) (Nr. 1, 3 und 6)
+
+**Berührte Spec-Stellen:** `SPEC-238` Nr. 1 d) und f) · `SPEC-401` Nr. 1 und Nr. 4 · `SPEC-457` Nr. 2 und Nr. 5 a) ·
+`SPEC-124` · `SPEC-441` Nr. 2 e) · `SPEC-460` Nr. 5 — gelesen, nicht geändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Ein Prozessschritt vergleicht pseudonymisierte Werte wie eine Regel. Das gilt auch für den Wert der Version,
+die den Prozess ausgelöst hat: Das Ergebnis hängt nicht davon ab, wann der Schritt läuft. Prozessfelder und
+Entscheidungsregeln dürfen den Vergleich über Relationspfade nennen.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein neuer Vergleich — er steht seit
+  [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) an einer Stelle;
+  dieser Slice bindet ihn an die Auswertung des Schritts.
+- Keine Wiederholung und kein Zähler —
+  [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) baut sie;
+  hier prüft ein Fall den Code bis zum Prozesskern.
+- Kein `result` und keine Eingaben daraus — [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md). Keine
+  Wirkung `REQUEST_ACTION` — [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Auswertung:** `EVALUATE_RULE` und `APPLY_COMMAND` vergleichen über Gleichheitsformen, für das gespeicherte
+      Objekt und für beide Kandidaten, auch mit dem Wert einer früheren Version.
+- [ ] **Übergabe:** `exists`, `isNull` und `eq`/`ne` desselben Attributs sind auch über Relationspfade im `when` von
+      `DECIDE` und in Feldern von `APPLY_COMMAND` zulässig; ein anderer Gebrauch endet wie bei
+      [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md).
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+      Dieser Slice ändert den Start oder die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | Vergleich je Weg, eine Sicht je `work` |
+| `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Sperre des Pfads in Prozessfeldern und `when` ersetzen |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Quelle an die Auswertung des Schritts |
+| `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; U5 aus [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechselt |
+| `ProcessStepEvaluationTest.kt`, `ProcessCandidateObservationBindingTest.kt`, `ProcessStepReadCausesTest.kt` (`blf-testing`); neue Klasse für P1 bis P8 | update / neu | Zellen |
+| Testaufbauten, die `ProcessStepEvaluation` erzeugen | update | neuer Parameter |
+| `tools/repo/process-proof/` | update | Sollform; das Delta wird vor dem Fortschreiben gelesen |
+| `docs/user/regelpakete.md` | update | Vergleiche in Prozessen |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Größe:** etwa 13 Kotlin-Dateien, davon rund 6 mit einer Zeile. **Gemeinsame Dateien:** `ProcessStepEvaluation.kt`
+und `RuleChecker.kt` mit [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
+[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md), die danach folgen.
+
+**Matrix nach Klassen:**
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| T1 | Zellen U1 bis U4 aus [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) im `when` von `DECIDE` | zulässige angenommen, übrige `RULE_PACKAGE_REJECTED` | Unit | Sperre bleibt; Pfadlesung ungeprüft |
+| T2 | dieselben in Feldern von `APPLY_COMMAND`: Feld `BOOLEAN` mit `eq` über Pfad; `if(eq(…), "x", "y")`; Wert selbst über Pfad, auch in `properties.*` | die ersten beiden angenommen, der Wert `PROCESS_DEFINITION_INVALID` mit Ausdruckspfad | Unit | nur Regeln werden geprüft; gleiches Zielattribut gilt als zulässig |
+| P1 | O unter `k1` und `k2`, M nur unter `k1`; Schritt wertet die Ereignisversion aus, vor und nach einer Zwischenänderung von O | beide Male „gleich“ | Unit | Formen des geltenden statt des gelesenen Werts |
+| P2 | P1 mit vernichtetem `k1`, Formen noch gespeichert und schon entfernt | jedes Mal `EVALUATION_ERROR` | Unit | nur die Form im Zustand; unlesbarer Schlüssel zählt |
+| P3 | Auswertung des gespeicherten Objekts, des Kandidaten N und des Ausweichkandidaten, je direkte Position und Pfad | gleiches Ergebnis bei gleichem Wert; Lesungen und Urheber wie ohne Pseudonymisierung | Unit | ein Weg vergleicht noch die Form; Position des Kandidaten mit Formen des gespeicherten Objekts |
+| P4 | O bzw. das Ziel des Pfads inzwischen gelöscht | `CONFLICT` ohne Wirkung | Unit | `EVALUATION_ERROR` oder „ungleich“ |
+| P5 | `keys` fällt aus; beschädigte Form; danach behoben, mit dem echten Prozesskern | `PSEUDONYMIZATION_UNAVAILABLE`, kein Versuch gezählt, danach genau eine Wirkung | Unit | Code geht auf dem Weg zum Kern verloren und zählt als Versuch |
+| P6 | V4 und V5 aus [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) je einmal im Schritt | fehlender Wert vor Fehler; `TOKENIZED` ohne Lesung | Unit | Weg umgeht den gemeinsamen Vergleich |
+| P7 | aufzeichnende Quelle: beide Kandidaten und mehrere Felder in einem `work` | höchstens eine Sicht, allein `valueEqualityForms`, Mandant und Transaktion des Schritts | Unit | Sicht je Kandidat; eigene Transaktion |
+| P8 | Audit, Log und Ergebnis des Schritts | weder Form noch `keyId` | Unit | Form in der Meldung |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-238` Nr. 1: gilt auch im Prozessschritt; Zulässigkeit mit `PROCESS_DEFINITION_INVALID` | T1, T2, P3 |
+| d) Satz 2: frühere Version und Position eines Kandidaten | P1, P3 |
+| d) Satz 3: Zwischenänderung macht den Vergleich weder anders noch unentscheidbar | P1 |
+| d) Satz 4 bis 6: entscheidbar, solange ein gemeinsamer Schlüssel lesbar ist; Einführung eines Schlüssels | P1, P2 |
+| d) letzter Satz: Objekt gelöscht ist `CONFLICT` | P4 |
+| e), f): nicht entscheidbar; Ausfall; Wiederholung nach `SPEC-124` | P2, P5, P6 |
+| a), b): Sicht, Mandant, Transaktion, keine Ausgabe | P7, P8 |
+| `SPEC-457` Nr. 2: Fehler der Auswertung, `PSEUDONYMIZATION_UNAVAILABLE` ohne Versuch | P5 |
+| `SPEC-457` Nr. 5 a): Vergleich eines Kandidatenwerts nach `SPEC-238` Nr. 1 d); fremder Mandant vor jedem Zugriff | P3; bestehender Fall |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „frühere Version“ | P1, P2 |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Prozesskern-Tests, Ausfall“ | [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); Verbindung P5 |
+| `PSEUDO-E2E-023` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| DoD Auswertung / Übergabe | P1 bis P8 / T1, T2 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`):
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
+[slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) liegen in
+`done/`.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Die Übergabe mit T1 und T2 folgt in einem eigenen Slice; bis dahin bleibt die
+  Sperre.
+- `in-progress` → `open` (blockiert): Der Kandidat trägt die Form der früheren Version nicht bis zum Vergleich.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die Urheber der Lesungen über Pfade
+  ([slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)) könnten durch die
+  Formlesung zusätzliche Stände nennen; P3 hält das — **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-engine`, `blf-rules`
+und die Referenzanwendung.
+
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`.
+
+Alle berührten Sub-Areas GF.

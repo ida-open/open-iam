@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.Record
@@ -25,7 +26,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 /**
  * Neutrale Upgrades (SPEC-542 Anm. 10 Nr. 8): Auf einer Kopie des DDL-Fixtures `upgrade-vorher` mit Bestand im
  * früheren Modulschema installiert jeder Fall den Hinweg `up.sql` eines Migrationspaars, der Fall des Startschlüssels
- * die Hinwege zweier Paare in Folge und den Nachschritt des Adapters. Danach liest der
+ * die Hinwege der drei Prozesspaare in Folge und den Nachschritt des Adapters. Danach liest der
  * Satzspeicher mit dem Schema des Moduls den Bestand unverändert, und die neuen Tabellen nehmen Sätze an. Die Fälle der
  * Folgeanlage und des Nachschritts der Folgeschlüssel laufen auf einer Kopie des DDL-Fixtures `referenzschema`.
  */
@@ -83,7 +84,7 @@ class NeutralesUpgradeIntegrationTest {
         ))
         val alt = PostgresRecordStore(vorher, listOf("identity-revision-upgrade-before"))
         val former = unit.execute(scope) { tx ->
-            objects.insert(tx, tenant, existing)
+            objects.insertFixture(tx, tenant, existing)
             alt.insert(tx, tenant, LIFECYCLE, lifecycle)
             checkNotNull(alt.get(tx, tenant, LIFECYCLE, key, LockMode.NONE))
         }
@@ -126,8 +127,9 @@ class NeutralesUpgradeIntegrationTest {
     }
 
     /**
-     * Eine Bestandsinstanz aus dem Schema vor den Wartezeiten erhält über beide Prozess-Hinwege und den Nachschritt
-     * des Adapters ihren gewöhnlichen Startschlüssel in der Textform des Kerns, ohne Ereignisversion und Urheber.
+     * Eine Bestandsinstanz aus dem Schema vor den Wartezeiten erhält über die drei Prozess-Hinwege und den
+     * Nachschritt des Adapters ihren gewöhnlichen Startschlüssel in der Textform des Kerns, ohne Ereignisversion,
+     * Urheber und Belegfelder.
      * Danach nimmt die Tabelle eine Folgeanlage mit derselben Triggerkennung an und weist dieselbe Folgeanlage und
      * denselben gewöhnlichen Schlüssel ein zweites Mal ab.
      *
@@ -139,18 +141,13 @@ class NeutralesUpgradeIntegrationTest {
         val unit = unit(url)
         val trigger = UUID.randomUUID()
         val definition = "def\"\\\u0001\u00e4"
-        val row = Record(mapOf(
-            "instance_id" to RecordValue.Uuid(UUID.randomUUID()), "package_id" to text("p"),
-            "definition_id" to text(definition), "definition_version" to text("1"), "package_digest" to text("d"),
-            "trigger_event_id" to RecordValue.Uuid(trigger),
-            "trigger_occurred_at" to RecordValue.DateTime(Instant.EPOCH),
-            "causes" to text("{}"), "status" to text("RUNNING"), "correlation_id" to text("c"),
-            "current_step" to text("s"), "results" to RecordValue.Json("[]"), "step_attempts" to TypedValue.Integer(0),
-            "next_run_at" to RecordValue.DateTime(Instant.EPOCH), "lease_version" to TypedValue.Integer(0),
-        ))
+        val row = altinstanz(definition, trigger)
         val alt = PostgresRecordStore(vorher, listOf("process-waiting-upgrade-before"))
         unit.execute(scope) { tx -> alt.insert(tx, tenant, PROCESS, row) }
-        upgrade(url, "process-waiting-upgrade", "process-start-key-upgrade", nachschritt = PROCESS_START_KEY)
+        upgrade(
+            url, "process-waiting-upgrade", "process-start-key-upgrade", "process-original-state-upgrade",
+            nachschritt = PROCESS_START_KEY,
+        )
         val current = PostgresRecordStore(nachher, listOf("blf-process"))
         val key = listOf(checkNotNull(row.fields["instance_id"]))
         val upgraded = checkNotNull(unit.execute(scope) { tx -> current.get(tx, tenant, PROCESS, key, LockMode.NONE) })
@@ -158,7 +155,7 @@ class NeutralesUpgradeIntegrationTest {
         assertEquals(text(ordinary), upgraded.fields["start_key"])
         assertEquals(row.fields, upgraded.fields.filterKeys { it in row.fields })
         for (column in listOf("trigger_object_version", "trigger_causes", "path_changes", "branch_returns",
-            "follow_up_of", "awaited", "wait_until")) {
+            "follow_up_of", "awaited", "wait_until") + BELEGFELDER) {
             assertNull(upgraded.fields[column], column)
         }
         val followUp = Record(row.fields + mapOf(
@@ -174,6 +171,62 @@ class NeutralesUpgradeIntegrationTest {
             assertEquals("blf_process_instance_start", violation.constraint)
         }
         assertEquals(2L, count(url, PROCESS))
+    }
+
+    /**
+     * Eine Bestandsinstanz mit Startschlüssel behält über den Hinweg `process-original-state-upgrade` jeden Wert und
+     * beginnt an `original_state`, `own_writes`, `start_revision` und `block_waits` mit SQL-NULL. Danach nimmt sie
+     * nacheinander Einträge und Zahlen, leere Listen und 0 und wieder keinen Wert an und liest jeden Stand, wie er
+     * geschrieben ist; ein `update` einer anderen Spalte lässt die vier stehen.
+     *
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `Upgrade der Belegfelder beginnt ohne Wert und unterscheidet Fehlen, Leere und Wert`() {
+        val url = umgebung.datenbank(UPGRADE_VORHER)
+        val unit = unit(url)
+        upgrade(url, "process-waiting-upgrade", "process-start-key-upgrade", nachschritt = PROCESS_START_KEY)
+        val trigger = UUID.randomUUID()
+        val row = Record(altinstanz("d", trigger).fields + mapOf(
+            "start_key" to text(CanonicalJson.write(listOf("ordinary", "d", trigger.toString()))),
+            "trigger_object_version" to TypedValue.Integer(3), "path_changes" to TypedValue.Integer(1),
+        ))
+        val key = listOf(checkNotNull(row.fields["instance_id"]))
+        val alt = PostgresRecordStore(vorher, listOf("process-original-state-upgrade-before"))
+        unit.execute(scope) { tx -> alt.insert(tx, tenant, PROCESS, row) }
+
+        upgrade(url, "process-original-state-upgrade")
+
+        val current = PostgresRecordStore(nachher, listOf("blf-process"))
+        fun stored() =
+            checkNotNull(unit.execute(scope) { tx -> current.get(tx, tenant, PROCESS, key, LockMode.NONE) }).fields
+        fun written(changed: Map<String, RecordValue?>) = assertEquals(true, unit.execute(scope) { tx ->
+            current.update(tx, tenant, PROCESS, key, Record(emptyMap()), Record(changed))
+        })
+        assertEquals(row.fields, stored().filterValues { it != null })
+
+        val entry = mapOf(
+            "original_state" to RecordValue.Json(
+                """[{"attributeId":"name","causes":{"actors":[],"origins":["INSTALLATION"]},"commandId":"b",""" +
+                    """"version":4}]""",
+            ),
+            "own_writes" to RecordValue.Json(
+                """[{"revision":7,"site":{"attributeId":"name","objectId":"${UUID(0, 1)}"}}]""",
+            ),
+            "start_revision" to TypedValue.Integer(6), "block_waits" to TypedValue.Integer(2),
+        )
+        val empty = mapOf(
+            "original_state" to RecordValue.Json("[]"), "own_writes" to RecordValue.Json("[]"),
+            "start_revision" to TypedValue.Integer(0), "block_waits" to TypedValue.Integer(0),
+        )
+        for (belegfelder in listOf(entry, empty)) {
+            written(belegfelder)
+            assertEquals(row.fields + belegfelder, stored().filterValues { it != null })
+        }
+        written(mapOf("current_step" to text("t")))
+        assertEquals(row.fields + empty + ("current_step" to text("t")), stored().filterValues { it != null })
+        written(BELEGFELDER.associateWith { null })
+        assertEquals(row.fields + ("current_step" to text("t")), stored().filterValues { it != null })
     }
 
     /**
@@ -404,6 +457,17 @@ class NeutralesUpgradeIntegrationTest {
         }
     }
 
+    /** Eine laufende Instanz in den Spalten des Schemas vor den Wartezeiten. */
+    private fun altinstanz(definition: String, trigger: UUID) = Record(mapOf(
+        "instance_id" to RecordValue.Uuid(UUID.randomUUID()), "package_id" to text("p"),
+        "definition_id" to text(definition), "definition_version" to text("1"), "package_digest" to text("d"),
+        "trigger_event_id" to RecordValue.Uuid(trigger),
+        "trigger_occurred_at" to RecordValue.DateTime(Instant.EPOCH),
+        "causes" to text("{}"), "status" to text("RUNNING"), "correlation_id" to text("c"),
+        "current_step" to text("s"), "results" to RecordValue.Json("[]"), "step_attempts" to TypedValue.Integer(0),
+        "next_run_at" to RecordValue.DateTime(Instant.EPOCH), "lease_version" to TypedValue.Integer(0),
+    ))
+
     private fun count(url: String, table: String): Long = DriverManager.getConnection(url).use { connection ->
         connection.createStatement().use { statement ->
             statement.executeQuery("SELECT count(*) FROM $table").use { rows -> rows.next(); rows.getLong(1) }
@@ -421,6 +485,7 @@ class NeutralesUpgradeIntegrationTest {
         const val CLAIM = "blf_installation_binding_claim"
         const val SEAL = "blf_pseudonym_seal_state"
         const val PROCESS = "blf_process_instance"
+        val BELEGFELDER = listOf("original_state", "own_writes", "start_revision", "block_waits")
         const val PROCESS_START_KEY = "/META-INF/open-iam/postgresql-process-start-key.sql"
         const val PROCESS_FOLLOW_UP_KEY = "/META-INF/open-iam/postgresql-process-follow-up-key.sql"
     }

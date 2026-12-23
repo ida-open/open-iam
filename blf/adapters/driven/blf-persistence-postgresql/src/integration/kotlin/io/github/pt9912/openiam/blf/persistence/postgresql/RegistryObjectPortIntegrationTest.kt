@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.updateFixture
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
@@ -56,7 +58,7 @@ class RegistryObjectPortIntegrationTest {
         val canonical = initial + ("scheduledAt" to ObjectValue.DateTime(micro))
         val id = UUID.randomUUID()
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-            objects.insert(tx, tenant, ObjectInstance(tenant, id, OBJECT, "", 1, initial))
+            objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, OBJECT, "", 1, initial))
         }
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
             val v1 = checkNotNull(objects.find(tx, tenant, OBJECT, id, false))
@@ -71,10 +73,10 @@ class RegistryObjectPortIntegrationTest {
             }
             assertEquals(listOf(v1), objects.versions(tx, tenant, OBJECT, v1.id))
             val v2 = v1.copy(version = 2, properties = v1.properties + ("summary" to UndeterminedValue) +
-                ("email" to PseudonymizedValue("T1.bound-form")))
-            assertTrue(objects.update(tx, tenant, v2, 1))
+                ("email" to PseudonymizedValue("D1.fixture.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")))
+            assertTrue(objects.updateFixture(tx, tenant, v2, 1))
             val v3 = v2.copy(version = 3, properties = v2.properties + ("summary" to TypedValue.Text("bestimmt")))
-            assertTrue(objects.update(tx, tenant, v3, 2))
+            assertTrue(objects.updateFixture(tx, tenant, v3, 2))
             assertEquals(listOf(v1, v2, v3), objects.versions(tx, tenant, OBJECT, v1.id))
             assertEquals(v3, objects.find(tx, tenant, OBJECT, v1.id, false))
         }
@@ -97,9 +99,9 @@ class RegistryObjectPortIntegrationTest {
         val second = UUID.randomUUID()
         val third = UUID.randomUUID()
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-            objects.insert(tx, tenant, listObject(first, "list-one", nullText, numbers))
-            objects.insert(tx, tenant, listObject(second, "list-two", markerText))
-            objects.insert(tx, tenant, listObject(third, "list-three", empty))
+            objects.insertFixture(tx, tenant, listObject(first, "list-one", nullText, numbers))
+            objects.insertFixture(tx, tenant, listObject(second, "list-two", markerText))
+            objects.insertFixture(tx, tenant, listObject(third, "list-three", empty))
         }
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
             assertEquals(listOf(first), columnIds(tx, "labels", nullText))
@@ -128,7 +130,7 @@ class RegistryObjectPortIntegrationTest {
             ObjectInstance(tenant, UUID.randomUUID(), OBJECT, "", 1,
                 mapOf("name" to TypedValue.Text("glyph"), "glyph" to TypedValue.Text(glyph)))
         }
-        unit.execute(TransactionScope.Tenant(tenant)) { tx -> stored.forEach { objects.insert(tx, tenant, it) } }
+        unit.execute(TransactionScope.Tenant(tenant)) { tx -> stored.forEach { objects.insertFixture(tx, tenant, it) } }
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
             for (instance in stored) {
                 assertEquals(instance, objects.find(tx, tenant, OBJECT, instance.id, false))
@@ -144,8 +146,8 @@ class RegistryObjectPortIntegrationTest {
         val left = ObjectInstance(tenant, id, OBJECT, "v", 1, mapOf("name" to TypedValue.Text("eins")))
         val right = ObjectInstance(tenant, id, "contract_other_object", "v", 1, emptyMap())
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-            objects.insert(tx, tenant, left)
-            objects.insert(tx, tenant, right)
+            objects.insertFixture(tx, tenant, left)
+            objects.insertFixture(tx, tenant, right)
         }
         val failure = assertThrows<IllegalStateException> {
             unit.execute(TransactionScope.Tenant(tenant)) { tx -> objects.typeOf(tx, tenant, id) }
@@ -172,7 +174,7 @@ class RegistryObjectPortIntegrationTest {
                 val owner = scope.tenantId
                 for (id in ids) {
                     val properties = mapOf("name" to TypedValue.Text("Gerät"))
-                    objects.insert(tx, owner, ObjectInstance(owner, id, OBJECT, "", 1, properties))
+                    objects.insertFixture(tx, owner, ObjectInstance(owner, id, OBJECT, "", 1, properties))
                     stands.recordCompletedSequence(tx, owner, id, packageId, markers.keys, markers.getValue("name"))
                     assertEquals(markers, stands.completedSequences(tx, owner, id, packageId))
                 }
@@ -231,7 +233,7 @@ class RegistryObjectPortIntegrationTest {
                 assertTrue("summary" !in states[0])
                 assertEquals(mapOf("undetermined" to true), states[1]["summary"])
                 assertEquals("bestimmt", states[2]["summary"])
-                assertEquals("T1.bound-form", states[1]["email"])
+                assertEquals("D1.fixture.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", states[1]["email"])
                 assertTrue("dueDate" in states[0] && "a_duedate" !in states[0])
                 assertEquals(emptyList<Long>(), states[0]["numbers"])
             }

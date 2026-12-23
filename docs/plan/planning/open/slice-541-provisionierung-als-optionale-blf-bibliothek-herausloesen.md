@@ -6,34 +6,34 @@
 oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
 leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
+**Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
-**Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) a) bis l), Happy,
-Boundary, Negative · Folgeänderungen aus Lastenheft 0.105.0 und 0.105.1:
-[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) (Abgrenzung der IAM-Provisionierung),
-[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+**Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) a) bis k) ·
 [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
-[LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (dauerhafte Absicht
-und Worker), [LH-FA-16](../../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) und
-[LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) (Publikation,
-Kompatibilität und Migration der API),
-[LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) d),
-[LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) d) und k),
+[LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
+[LH-FA-16](../../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom),
+[LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases),
+[LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) d), k),
 [LH-QA-01](../../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
 [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
 [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [LH-QA-16](../../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität) ·
-[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md), abgelöst in Nr. 1 durch
-[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
-[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
+[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md),
+[ADR-0154](../../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md),
+[ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md),
+[ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md);
+allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md),
+[ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md),
+[ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md),
+[ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md),
+[ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md),
+[ADR-0187](../../adr/0187-werte-eines-auftrags-je-versuch.md)
 
-**Berührte Spec-Stellen:** `SPEC-119` (Zustandsmaschine der Aufträge) · `ARC-005` (Provisioning-Komponente) · `ARC-043`
-(Provisionierungszustandsmaschine) · `SPEC-532` (Signaturstand) ·
-[`LH-FA-62.a`](../../../../spec/specification.md#lh-fa-62a--fachdomänenunabhängige-provisionierung), `SPEC-674` bis
-`SPEC-682` · `ARC-222`, `ARC-223` · gelesen für die minimale Umsetzung von `RestoreHold` für `iam`: `SPEC-451`,
-`SPEC-137` Nr. 11 a), `SPEC-988` Nr. 3. Die Zustandsmaschine liegt nach `SPEC-119` Nr. 3 und `SPEC-674` Nr. 2 in
-`blf-provisioning`.
+**Berührte Spec-Stellen:** `SPEC-674` bis `SPEC-679`, `SPEC-681`, `SPEC-682` · `SPEC-119` Nr. 3 · `SPEC-279` Nr. 2 b) ·
+`SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-446` Nr. 7 d) · `SPEC-486` · `SPEC-532` · `ARC-005`, `ARC-043`, `ARC-222`,
+`ARC-223`
 
 **Verantwortlich:** —
 
@@ -43,115 +43,88 @@ Kompatibilität und Migration der API),
 
 ## 1. Ziel und Abgrenzung
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — Schnitt nach Lieferwert,
-nicht nach Schichten; jeder Slice ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin des
-Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des Ausschlusses stehen in **eben diesem Abschnitt** des
-Baseline-Regelwerks, zusammen mit der Begründungs-Pflicht je Punkt.
+**Ziel:** Eine Kotlin/JVM-Anwendung ohne IAM-Abhängigkeit bindet die Provisionierung als optionale BLF-Bibliothek ein,
+definiert eigene Ressourcentypen, Sollzustände und Zieloperationen, und die Bibliothek führt ihre Aufträge aus,
+verifiziert sie durch Lesen und stellt Unklares in Quarantäne.
 
-**Ziel:** Eine Kotlin/JVM-Anwendung ohne IAM-Abhängigkeit bindet die Provisionierung als optionale, versionierte
-BLF-Bibliothek ein, definiert eigene Ressourcentypen, Sollzustände und Zieloperationen und erhält Konflikt- und
-Schreibsperren, Verifikation durch Lesen, Quarantäne und eine Sperre nach einem Restore je Fachdomäne; die
-IAM-Provisionierung behält jede Zusage; die Extraktion entscheidet
-[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md), die Technik steht in `SPEC-674` bis
-`SPEC-682`.
+**Schnitt:** Der bisherige Slice hat zwölf Teile, dieser ist der erste. Reihenfolge und Lieferwert der übrigen stehen in
+[Welle 016](../wave-016-fachdomaenenunabhaengiges-blf.md) §5. Berührt ein Fall zwei Teile, trägt ihn der spätere. Der
+Vertrag von `blf-provisioning-api` ist mit dem letzten Teil vollständig; davor gibt es kein Release.
 
-**Minimale Umsetzung von `RestoreHold` für `iam`:** Damit zwischen diesem Slice und
-[slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) kein Stand
-entsteht, in dem die Fachdomäne `iam` gemischte Aufträge ohne Umsetzung von `RestoreHold` bildet (`SPEC-677` Nr. 1 d))
-oder unter die Sperre nach `SPEC-680` Nr. 1 bis Nr. 3 fällt (`SPEC-680` Nr. 4), setzt dieser Slice `RestoreHold` für
-`iam` in `open-iam-provisioning` minimal um: `state` liefert `NONE`, weil vor slice-535 weder `RestartHold` noch
-`TargetPair.retainedHold` bestehen; `split` teilt die Operationen eines Auftrags nach `SPEC-451` nach `SPEC-674` Nr. 3
-d), sodass `kind` eines gemischten Auftrags aus `split` folgt (`SPEC-677` Nr. 1 d)) und die Prüfung f) über
-`RestoreHold` läuft, nicht nach `SPEC-680` Nr. 2. Ob diese Lesart `SPEC-674` Nr. 3 d), `SPEC-677` und `SPEC-680` Nr. 4
-trägt, prüft der Architect vor dem Code (§3 *Teil A*).
+**Zwei Umsetzungen im Übergang:** Bis [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md)
+führt `open-iam-provisioning` seine Aufträge mit der heutigen Zustandsmaschine aus. Beide verwalten nie dasselbe Ziel:
+Keine Komposition mit `iam` bindet die Bibliothek ein (G-4), und ohne Quelle für Zugangsdaten schreibt die Bibliothek
+nirgends (G-1). Die Prüfung auf Überschneidung genügt dafür nicht, weil die Bindungen von `iam` bis zum Umzug nicht in
+`blf_prov_binding` stehen.
 
-**Herkunft:** Lastenheft 0.105.0 und 0.105.1, angenommener Antrag [CR — Fachdomänenunabhängige
-Provisionierung](../../cr/CR-fachdomaenenunabhaengige-provisionierung.md). Der Slice ist ein Schnitt mit
-Entscheidungsgegenstand und bleibt deshalb ein Slice; zeigen die Festlegungen mehr als drei Liefer-Punkte, gilt die
-Rückführung nach §4.
-
-Bestand am Basis-Commit `6fbf9d408`: Die Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`,
-`OrderProcessor.kt`) und ihr Port in `open-iam-api` (`ProvisioningOrders.kt`); `ARC-005` führt die Provisionierung als
-IAM-Komponente.
+**Herkunft:** angenommener Antrag
+[CR — Fachdomänenunabhängige Provisionierung](../../cr/CR-fachdomaenenunabhaengige-provisionierung.md). Bestand: Die
+Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `OrderProcessor.kt`), ihr Port in
+`open-iam-api` (`ProvisioningOrders.kt`).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Der Ausbau der minimalen Umsetzung von `RestoreHold` für `iam` zur vollen (`state` mit `ACTIVE` aus `RestartHold`
-  und `RETAINED` aus `TargetPair.retainedHold`) und die Wiederanlaufsperre der IAM-Provisionierung (`RestartHold`,
-  `HELD` in `ProvisioningOrderState`, `listHeld`, `releaseHeld`) —
-  [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md), der nach
-  diesem Slice startet und die Umsetzung aus diesem Slice übernimmt;
-  [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) lässt die Sperre bei
-  [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore).
+- Situationsklassifikation, Vollständigkeitsbeleg, letzter Bedarf, Schutzmaßnahme, Erweiterungssperre und Erstübernahme
+  — [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md).
+- Restore-Sperre, `RestoreHold`, gemischter Auftrag und jede Fortsetzung nach unbekanntem Ausgang —
+  [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md).
+- Bestandslauf, `DriftHandler` und Rückführung — [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md).
+  Bis dahin steht eine Abweichung im Audit, und nichts wird zurückgeführt.
+- Wirkung der Löschfreigabe, `KEEP`, jedes Löschen im Ziel und der Löschumfang nach dem Löschen eines Quellobjekts —
+  [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md). Bis dahin bleiben Bedarfe und Aufträge
+  stehen.
+- Überschneidung mit einer Bindung eines anderen Mandanten und `TenantErasureParticipant` —
+  [slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md). Hier vergleicht die Freigabe die
+  Bindungen desselben Mandanten, auch die anderer Fachdomänen.
+- Teile des Umfangs, neue Fassung einer geltenden Bindung, Prüfwert der Konfiguration, offene Klassen (`PRV-CT-105` bis
+  `PRV-CT-109`, `PRV-CT-111`, `PRV-CT-141`, `PTC-CT-16`) —
+  [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
+- Ablauf eines Versuchs mit `AttemptValues` (`PRV-CT-142`, `PRV-CT-143`, `PTC-CT-19`) —
+  [slice-669](slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md).
+- Umzug von `iam`, Migration der API, Entfernen der heutigen Zustandsmaschine und der Teil jedes Falls für `iam` —
+  [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
+- Leseoperationen des `DomainProvisioningPort`, `bindingFindings` im Bericht und Start bei fehlendem Connector —
+  [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md).
+- Zuordnung der Zugangsdaten außer `iam` — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md).
+- Öffnendes Entfernen und Zurückhalten je Bindung —
+  [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md). Bis dahin gilt jedes
+  Entfernen als einschränkend; G-1, danach G-5 hält fest, dass das keinen Zugang öffnet.
+- Ablösung und Stilllegung, auch die Teilfälle aus `PRV-CT-115` und `PRV-CT-117` —
+  [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Arbeitsbereich für eigene Datensätze — [slice-661](slice-661-eigene-datensaetze-externer-module.md) davor; hier liegt
+  der gemeinsame Commit mit Bedarf und Auftrag (`PRV-CT-103`).
 - Neue Connectoren — [slice-501](slice-501-scim-connector-als-provisionierungsziel-bauen.md) bis
-  [slice-505](slice-505-active-directory-connector-als-provisionierungsziel-bauen.md) und die übrigen Connector-Slices;
-  sie bauen gegen den Connector-Vertrag nach `SPEC-678`.
-- Fachliche Ableitung des Sollzustands einer Nicht-IAM-Fachdomäne
-  ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) d)) — Sache der
-  Anwendung; die Abnahme nutzt eine Beispiel-Fachdomäne im Test.
-- Veröffentlichung der Bibliothek als Artefakt — `wave-008-release`; dieser Slice legt das Modul im BOM an.
-
-**Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als einer mit vier erfundenen; die vier
-Klassen sind ein Suchraster, keine Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit Kennung — und
-die Kennung muss den Punkt auch annehmen)? Was bleibt als **Bestand** bewusst stehen (mit Begründung)? Was wäre ein
-**anderer Vorgang**? Welche **Schicht** rührt der Slice nicht an?
-
-Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt: Wer später etwas mitnimmt, das hier
-ausgeschlossen war, hat den Plan **geändert**, nicht nur ergänzt.
+  [slice-505](slice-505-active-directory-connector-als-provisionierungsziel-bauen.md) und die übrigen Connector-Slices.
+- Fachliche Ableitung des Sollzustands einer Fachdomäne — Sache der Anwendung. Veröffentlichung — `wave-008-release`.
 
 ## 2. Definition of Done
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr
-heißt: der Slice ist zu groß und gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
-Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
-
 ### Liefer-Punkte
 
-Die Festlegungen stehen vor diesem Slice: [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md)
-(Accepted, löst [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) Nr. 1 im Ort der Zustandsmaschine
-ab; Fitness Functions `ARCH-NEG-38` und `ARCH-NEG-39`); Module und Migration `SPEC-674`, Ressourcen und
-Verwaltungsbereiche `SPEC-675`, Sollzustand und Konflikte `SPEC-676`, Auftrag und Schreibsperre `SPEC-677`,
-Connector-Vertrag `SPEC-678`, Bestand und Audit `SPEC-679`, Restore-Sperre `SPEC-680`, Fehlercodes `SPEC-681`, Fälle
-`PRV-CT` und `PTC-CT` in `SPEC-682`; Sicht `ARC-222`, `ARC-223`, `ARC-005`, `ARC-043`. Connector-Identität und
--Version in der Zielbindung legt [slice-559](slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md)
-vor diesem Slice fest; er zieht §3 dieses Plans mit den Bau-Zellen nach.
-
-- [ ] **Bibliothek:** Module `blf-provisioning-api` und `blf-provisioning` mit Zustandsmaschine, Sperren, Verifikation,
-      Quarantäne und Restore-Sperre ohne IAM-Typen; Fälle zu den Kriterien von
-      [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) mit einer
-      Beispiel-Fachdomäne ohne IAM-Abhängigkeit.
-- [ ] **Vertrag `RestoreHold`:** Vertrag `RestoreHold` mit `HoldState` und `HoldSplit` in `blf-provisioning-api`
-      anlegen (`SPEC-674` Nr. 3 d)), Aufrufer der Prüfung f) im Worker von `blf-provisioning` (`SPEC-677` Nr. 2 f)):
-      ohne Umsetzung prüft er nach `SPEC-680` Nr. 2, mit Umsetzung teilt er den Versuch; `kind` eines gemischten
-      Auftrags aus `split` (`SPEC-677` Nr. 1 d)). Minimale Umsetzung für die Fachdomäne `iam` in
-      `open-iam-provisioning` nach §1 und §3 *Teil A*: `state` gleich `NONE`, `split` nach `SPEC-674` Nr. 3 d) auf dem
-      Auftrag nach `SPEC-451`, gebunden an die Fachdomäne `iam`; den Ausbau trägt
-      [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md).
-      Fälle: Beispiel-Fachdomäne ohne `RestoreHold` mit getrennten Aufträgen je Art; eine Umsetzung von `RestoreHold`
-      im Test mit gemischtem Auftrag nach dem Restore, Entzug gesendet und verifiziert, erlaubender Teil `HELD`,
-      Compare-and-Set bei beendeter Sperre nach `PENDING`, `kind = EXTENDING` bei nicht leerem `permitting`; Fachdomäne
-      `iam`: gemischter Auftrag mit `kind` aus `split`, Prüfung f) über `RestoreHold` ohne Zurückhalten, keine
-      `ProvisioningRestoreLock` für `iam` nach einem Restore mit Angabe.
-- [ ] **IAM-Provisionierung auf der Bibliothek:** `open-iam-provisioning` nutzt die Bibliothek, Signaturstand und
-      Migration der API nach `SPEC-674` Nr. 3; die bestehenden Vertrags- und E2E-Fälle der Provisionierung laufen
-      unverändert grün ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l)).
+- [ ] **Bibliothek:** Module `blf-provisioning-api` und `blf-provisioning` ohne IAM-Typen mit Bindung, Bedarf und
+      Sollzustand, Auftrag, Schleife, Verifikation, Quarantäne, Stand je Inhalt und gemeinsamem Commit; belegt mit einer
+      Beispiel-Fachdomäne ohne IAM-Abhängigkeit durch die Zellen in §3.
+- [ ] **Port-Modul und Schreibgrenze:** Der erste Signaturstand, die Architekturregeln, G-1 bis G-4 und die
+      Übergangsfälle sind grün, ihre Mutationen rot.
+- [ ] **Dokumentation:** Die Anwenderdokumentation nennt Einbindung, Grundablauf und die Grenzen aus §1.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Teil A: Der Architect hat die Lesart der minimalen Umsetzung nach §3 *Teil A* bestätigt oder die Spezifikation
-      vor dem ersten Code-Commit präzisiert; der Beleg steht in §7.
-- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit die Matrix und
-      jeden Satz der zitierten Kriterien und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder
-      Ausnahme mit Grund.
-- [ ] Mutationen auf committetem Stand in einer Wegwerfkopie: Konfliktsperre entfernt, Schreibbestätigung als
-      Verifikation gewertet, Sperre bei unbekanntem Ausgang aufgehoben, Restore-Sperre der Fachdomäne entfernt,
-      Prüfung f) mit `RestoreHold` als Abweisung vor dem Schreibaufruf, `permitting` der Fachdomäne `iam` leer, IAM-Typ
-      in der Bibliothek referenziert (a-check); je mit dem Fall, der rot wird, in §3.
+- [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
+      Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
+      zitierten ADRs mit ihrer Teststufe.
+      Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
+- [ ] Spec-Review der Festlegungen nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) liegt vor dem
+      ersten Code-Commit vor; ein Review einer übernommenen ADR zählt für deren Stellen.
+- [ ] Bestand: Die Vertrags-, Integrations- und E2E-Fälle von `iam` laufen unverändert.
+- [ ] Der Slice ändert Start und Verdrahtung der Komposition: Der Implementer fährt vor dem Review einmal zusätzlich
+      `make e2e-embedded`; die Läufe an der Closure bleiben geschuldet.
+- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
-      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
-      spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
-      in den Zweig.
-- [ ] Signaturstand der Ports nachgezogen, wenn `blf-api` oder `open-iam-api` sich ändern
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
+      `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
+      `main` in den Zweig.
+- [ ] Signaturstand der Ports nachgezogen, `open-iam-api` unverändert
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); `JAV-01` deckt jede neue
       Operation.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
@@ -161,11 +134,9 @@ vor diesem Slice fest; er zieht §3 dieses Plans mit den Bau-Zellen nach.
       dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
-      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen (`SPEC-674`
-      bis `SPEC-682`) bekommen ein Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) vor
-      dem Code; unabhängige Verifikation belegt die DoD.
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+      unabhängige Verifikation belegt die DoD.
+- [ ] Doku-Update für die geänderten öffentlichen Verträge (§3).
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
@@ -173,143 +144,242 @@ vor diesem Slice fest; er zieht §3 dieses Plans mit den Bau-Zellen nach.
 
 ## 3. Plan (vor Code)
 
-Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area? — diese Liste liefert die
-**Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
-hier gar nicht.
-
-Reihenfolge: erst das Spec-Review der Festlegungen und *Teil A*, dann Matrix und Satztabelle hier, dann Code. Die
-Module nennt `SPEC-674`.
+Die Bauform folgt der tatsächlichen Modulstruktur nach `SPEC-674`; ändert sie sich, zieht derselbe Commit die Tabelle
+nach.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `blf/ports/blf-provisioning-api/` | neu | `TargetConnector` und alle Verträge und Datentypen nach „Erster Signaturstand“ |
+| `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ProvisioningWorker.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Auftrag, Prüfungen je Schreibaufruf, Vorab-Abgleich, Verifikation, Quarantäne |
+| `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/DesiredStateRecorderImpl.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Erfassung, Zusammenführung, Stand je Inhalt |
+| `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ResourceOwnership.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Stabile Kennung und lokaler Beleg der eigenen Anlage |
+| `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/adapter/driving/DomainProvisioningWorker.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Schleife über `BackgroundWorkPort` (`SPEC-279` Nr. 2 b), `SPEC-674` Nr. 2) |
+| `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | neu | Bindung, Bedarf, Ressource, Auftrag, Sperren |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Work.kt` | update | Arbeit `DOMAIN_PROVISIONING_ORDER` (`SPEC-486`) |
+| `blf/ports/blf-api/`, `blf/core/blf-engine/` | update | `InitializationParticipant.checkBindings` mit `BindingFinding`, darin `overlaps` mit `BindingKey`, und ihr Aufruf (`SPEC-428` Nr. 1 und Nr. 3 e)) |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `PRV-CT-01`, `PRV-CT-02` (Anlage), `PRV-CT-03`, `PRV-CT-05`, `PRV-CT-11` bis `PRV-CT-14`, `PRV-CT-16`, `PRV-CT-18`, `PRV-CT-20` bis `PRV-CT-24`, `PRV-CT-26`, `PRV-CT-28` bis `PRV-CT-31`, `PRV-CT-33`, `PRV-CT-34`, `PRV-CT-37` bis `PRV-CT-39`, `PRV-CT-98` bis `PRV-CT-100`, `PRV-CT-103`, `PRV-CT-114`, `PRV-CT-141`, je mit den Teilfällen der Zellen unten; `PRV-CT-20` ohne die Teile über Mandanten (slice-667) und gegen ein Ziel von `iam` (slice-660, U-7), `PRV-CT-34` ohne die Trennung nach Teilen und `PRV-CT-37` ohne die Konfiguration (slice-663); dazu die Übergangsfälle |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningDomainFixture.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Beispiel-Fachdomäne mit `OrderStore`, `ReleaseCheck` und `ProvisioningAuthority` |
+| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | neu | `PTC-CT-01`, `PTC-CT-02`, `PTC-CT-04` bis `PTC-CT-07`, `PTC-CT-12` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/BackgroundWorkScenarios.kt` und sein Lauf gegen `blf-provisioning` | update | `BGW-SC` für `DOMAIN_PROVISIONING_ORDER` (`SPEC-486` Nr. 4) |
+| `tools/repo/ports/signaturstand.txt`, `tools/repo/ports/port-signaturen.sh`, `tools/repo/ports/signaturprobe.sh` | update | Textstand, `blf-provisioning-api` in Modulliste und Selbstprobe (`SPEC-532`) |
+| `settings.gradle.kts`, BOM, `.a-check.yml`, `tools/repo/architecture/beispiele/`, `harness/sensors/architecture-check.md` | update | Neue Module, `ARCH-NEG-38` und `ARCH-NEG-39`; `blf-provisioning-api` als Port-Modul (`HEX-05`, `ARCH-NEG-17`); `adapter.driving` von `blf-provisioning` als Zone mit Verbotsliste (`ARCH-NEG-23`); `RestrictionLogArchive`, `StandCauseStore` und `DerivationStore` in allen Verbotslisten; Beispiele nach `SPEC-082` |
+| `harness/README.md` §Sensors | update | Drei Port-Module statt zwei bei `make port-signaturen-check` und `make port-signaturen-schreiben`; neue Fälle in `make contract-test` |
+| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/README.md` | neu / update | dritter Liefer-Punkt, Ablage nach [MR-002](../../../../harness/conventions/MR-002-dokumentation-nach-zielgruppe.md) |
+| `docs/developer/auftraege-und-warteschlangen.md`, `docs/user/eigenen-adapter-schreiben.md` | update | Arbeit der Bibliothek, wartender Auftrag bei gesperrter Bindung, Bindung der Schleife |
 | `spec/specification.md`, `spec/architecture.md` | update | nur wenn der Bau eine Festlegung präzisiert, mit Historie-Zeile |
-| `blf/core/blf-provisioning/` | neu | Zustandsmaschine, Sperren, Verifikation (`SPEC-674` Nr. 1) |
-| `blf/ports/blf-provisioning-api/` | neu | Port `TargetConnector` und Verträge der Bibliothek, darunter `RestoreHold`, `HoldState` und `HoldSplit` (`SPEC-674` Nr. 1 und Nr. 3 d)) |
-| `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | Migration nach `SPEC-674` Nr. 3 |
-| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningOrder.kt`, `OrderProcessor.kt` | refactor | auf die Bibliothek |
-| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/IamRestoreHold.kt` | neu | minimale Umsetzung von `RestoreHold` für `iam` und ihre Bindung an den Worker (§1, *Teil A*; `SPEC-674` Nr. 3 d), `SPEC-677` Nr. 1 d), `SPEC-680` Nr. 4) |
-| `tools/repo/ports/signaturstand.txt` | update | Textstand |
-| `settings.gradle.kts`, BOM, a-check-Regeln | update | neue Module, Abhängigkeitsrichtung, `ARCH-NEG-38` und `ARCH-NEG-39` |
-| `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | update | Vertrag gegen die Bibliothek |
-| Testdateien des neuen Moduls | neu | Kriterien in **Bezug** |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
+
+**Erster Signaturstand:** Dieser Slice legt jede Angabe an, die ein Connector liest oder nennt, und jeden Typ, den ein
+späterer Teil nur noch auswertet, darunter `ConnectorDescriptor` mit `partsGuarded`, `TargetBinding` mit Umfang aus
+Teilen, `configurationDigest` und `unguardedClasses`, `releaseRemoval` mit `RemovalRelease`, `adopt`, `RestoreHold` mit
+`HoldState` und `HoldSplit`, `RestrictionLedger`, `ProvisioningRestorePort`, `AttemptValues` mit `RestrictingValues` und
+`CompleteValues`, `readRetries` und `reasonCode` am Auftrag. Eine Angabe, die angenommen und nicht beachtet würde, ist
+abgewiesen; je Angabe steht unten ein Übergangsfall. Vor slice-658 schließt kein Slice, der einen Connector unmittelbar
+gegen `TargetConnector` baut. Was ein späterer Teil ergänzt:
+
+| Slice | Ergänzt | Warum nicht hier |
+|---|---|---|
+| slice-671 | `DomainInventoryPort`, `InventoryRun`, `DriftHandler`, `Drift` mit seinen Teilen, `DriftDecision`, Arbeit `DOMAIN_INVENTORY_RUN` in `blf-api` | Kein Connector setzt sie um; hier hätten sie keine Aufrufstelle |
+| slice-673, slice-674, slice-666, slice-663, slice-669 | nichts | Sie bauen die Wirkung der Typen von hier |
+| slice-667 | `TenantErasureParticipant` in `blf-api`, nichts in `blf-provisioning-api` | Die erste Umsetzung entsteht dort; hier hätte der Vertrag weder Umsetzung noch Fall |
+| slice-660 | `TargetBindingParticipant` in `blf-api`, `RETIRED` | Beides dient allein der Übergabe von `iam`; in den Übergang nach `RETIRED` führt hier kein Weg |
+| slice-656 | Leseoperationen des Driving Ports, `BindingView`, `ResourceView`, `OrderSummary` | Eigene Operationen, die kein Connector umsetzt; ohne Lesesicht wären sie ein Vertrag ohne Fall |
+| slice-657 | `TargetSession.endpoints`, `BindingView.accessId` | Die Gegenstellen kommen aus der Zuordnung des Betreibers (`SPEC-357`), die dort entsteht; bis dahin läuft allein der Fake-Connector mit einer Quelle im Test |
+| slice-658 | Angaben zur Wirkung des Entfernens, `confirmationMaxAge`, `holdExtensions` und Verwandtes, `InitializationHoldCheck` | Eine Angabe wie `absenceGrants`, die niemand auswertet, stufte ein öffnendes Löschen als Entzug ein; sie abzuweisen verlangte je Angabe einen Übergangsfall |
+| slice-659 | `replaces`, `BindingSuccession`, `retireBinding` | Eigene Operationen, deren Ablehnung kein Verhalten belegt |
+
+Eine angenommene Entscheidung, die einen Typ dieses Stands ändert, steht vor dem Start in dieser Liste (§4).
+
+**Träger:** B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`, V eine
+Prüfung am Quelltext oder Build. Fälle binden Quelle und Schleife allein im Test. Eine Fallkennung ohne eigene Zelle
+gilt mit ihrem Wortlaut in `SPEC-682`; vor dem Start erhält sie nach §2 ihre Zelle.
+
+**Übergänge:** Bis slice-673 gilt eine Änderung am Inhalt eines geführten Bedarfs als belegt, ein ganz entfallener
+Bedarf löst keine Entfernung aus. Bis slice-674 endet ein Auftrag nach unbekanntem Ausgang in `QUARANTINED`, und die
+Schreibsperre bleibt. Beides weicht von `SPEC-676` Nr. 1 e) und `SPEC-677` Nr. 3 ab und ist zulässig, weil G-1 bis
+G-4 jedes Zielsystem ausschließen. Den genannten Slice nennt je Zeile die Zelle; er ersetzt den Fall.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Klassifikation bis slice-673 | B, Übergangsfall ohne Kennung | Je eigener Lauf: (1) Ein Bedarf entfällt ganz: Sein Inhalt bleibt im Ziel, kein Auftrag entfernt ihn, der Befund ist gemeldet, und noch nicht Gesendetes davon wird nicht gesendet. (2) Bedarf mit `protective = true`: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert. (3) `adopt`: `OPERATION_NOT_RELEASED`, auditiert, nichts gespeichert. (4) Der Vorab-Abgleich zeigt weder das eigene Objekt noch belegte Abwesenheit: `QUARANTINED` ohne Schreibaufruf | (1) Entfernung gesendet; Meldung fehlt. (2), (3) angenommen. (4) Nicht lesbar gilt als abwesend: `CREATE` |
+| Unbekannter Ausgang bis slice-674 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Antwort `UNKNOWN`; Worker endet nach dem Senden ohne Ergebnis, danach Ablauf der Lease: Der Auftrag endet `QUARANTINED`, die Schreibsperre bleibt nach vorgestellter Uhr, Neustart und `decide`, und kein Auftrag der Ressource schreibt, auch kein Entzug | Aufruf wiederholt; Sperre endet mit der Quarantäne oder durch `decide`; gesendeter Aufruf ohne Ergebnis gilt als nicht gesendet |
+| Restore bis slice-674 | B, Übergangsfall ohne Kennung | Je eigener Lauf: gebundene Umsetzung von `RestoreHold`, von `RestrictionLedger`, Initialisierung mit `RestoreNotice`: Sie scheitert mit `PORT_NOT_CONFIGURED`, kein Auftrag läuft. `ProvisioningRestorePort.release`: `OPERATION_NOT_RELEASED`, auditiert | je Lauf: angenommen; erweiternder Auftrag läuft nach dem Restore |
+| Umfang und Konfiguration bis slice-663 | B, Übergangsfall ohne Kennung | Je eigener Lauf: anderer Umfang als ein Teil der Art `target`, `leftParts` nicht leer, `configurationDigest` gesetzt, Vorlage einer `ACTIVE`-Bindung: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert, eine geltende Bindung unverändert | je Angabe: angenommen |
+| Werte je Versuch bis slice-669 | B, Übergangsfall ohne Kennung | Die Initialisierung mit einer gebundenen Umsetzung von `AttemptValues` scheitert mit `PORT_NOT_CONFIGURED`; kein Auftrag läuft | Umsetzung angenommen und nie gerufen |
+| Löschfreigabe bis slice-666 | B, Übergangsfall ohne Kennung | Je eigener Lauf mit `RELEASE` und `KEEP`, je mit lebendem und ohne lebenden Bedarf: `OPERATION_NOT_RELEASED`, auditiert, nichts gespeichert. Der Fake-Connector zeichnet kein `DELETE` auf, auch bei freigegebener Operation | je `decision`: angenommen; `DELETE` ohne Löschfreigabe gesendet |
+| Fehlende Umsetzung bis slice-656 | B, Übergangsfall ohne Kennung | Initialisierung mit einer `ACTIVE`-Bindung ohne Umsetzung scheitert mit `PORT_NOT_CONFIGURED`; kein Auftrag läuft | Initialisierung übergeht die fehlende Umsetzung |
+
+**Schreibgrenze:** `blf-provisioning` baut eine `TargetSession` allein aus einer gebundenen Quelle, und das Modul
+liefert keine. Die Quelle wird an genau einer Stelle je Fachdomäne gebunden; außerhalb von Tests verwendet diese Stelle
+allein `open-iam-provisioning` ab slice-660, und nur für `iam`.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| G-1 | B, Fall „ohne Quelle“ | Komposition ohne `iam` über die öffentlichen Einstiege mit einer Fachdomäne, deren Bindung `ACTIVE` ist und je einen fälligen Entzug und einen erweiternden Auftrag hat: kein Aufruf von `SecretProvider` oder Connector für sie, auch kein lesender, kein Auftrag `VERIFIED` | Worker ruft den Connector ohne Quelle |
+| G-2 | V, `make port-signaturen-check` und `make architecture-check` | Kein Port in `blf-api` und `blf-provisioning-api` nimmt je Bindung außer `iam` Zugangsdaten entgegen; `TargetSession` baut allein `blf-provisioning`. Die Stelle zum Binden der Quelle verwendet keine Hauptquelle außerhalb von `blf-provisioning` | Port nimmt eine `SecretRef` je Bindung an; Hauptquelle eines anderen Moduls bindet eine Quelle |
+| G-3 | V, `make architecture-check` | Keine Hauptquelle und keine veröffentlichte Abhängigkeit verwendet die Testquelle; `make architecture-fixtures` führt dazu ein rotes Beispiel | Komposition bindet die Testquelle |
+| G-4 | V, `make architecture-check` | Weder ein Modul unter `iam/` noch die Referenzanwendung hat eine Projektkante auf `blf-provisioning` oder `blf-provisioning-api`; die Build-Form in `.a-check.yml` lässt sie dort nicht zu | Projektkante aus `open-iam-provisioning` oder der Referenzanwendung |
+
+G-4 gilt bis slice-660; ab slice-667 lässt die Build-Form der Referenzanwendung die zwei Kanten allein für den Quellsatz
+`durchstich` zu. G-1 bis G-3 gelten bis slice-657, der sie durch die Prüfung der Zuordnung ersetzt.
+
+**Port-Modul** (`SPEC-532`, `SPEC-279`): Skript, Selbstprobe und Textstand ändern sich in dem Commit, der
+`blf-provisioning-api` anlegt.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Stand mit drei Modulen | V, `SIG-01` | Der Textstand führt `blf-api`, `blf-provisioning-api` und `open-iam-api` in dieser Folge und gleicht dem Soll-Text | Modul fehlt in der Modulliste; andere Folge |
+| Voreinstellung in einem Konstruktor | V, `SIG-04` | `absent: Boolean = false` statt `absent: Boolean` in `Klasse` endet mit Exit 1 | Normalisierung entfernt Voreinstellungen |
+| Modul ohne Quelldatei | V, `SIG-06` | `blf-provisioning-api` ohne Hauptquelldatei endet mit Exit 2 | Leeres Modul wird übergangen |
+| Port außerhalb der Port-Module | V, `HEX-05`, `ARCH-NEG-17` | Das Beispiel in `blf-provisioning` deklariert die fünf Port-Namen aus `blf-provisioning-api`; Befund ist jede der Zeilen 3 bis 7. Dieselben Ports in `blf-provisioning-api` bleiben ohne Befund | je Port-Name: fehlt im Muster; `blf-provisioning-api` fehlt in der Liste der Port-Module |
+| Kanten der zwei Module | V, `ARCH-NEG-38`, `ARCH-NEG-39` | Je Modul ist ein Import aus IAM ein Befund, ebenso `blf-model` in `blf-provisioning-api`, `blf-policy` in `blf-provisioning` und `blf-provisioning-api` in `blf-engine`; die erlaubten Kanten bleiben ohne Befund | je Kante: in der Allowlist erlaubt |
+
+**Connector-Identität und -Version**
+([ADR-0154](../../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md)):
+
+| Stelle | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|
+| 675 Nr. 3 b), `PRV-CT-28` | Identität/Version gebunden, Wechselbefund mit Sperre; übrige Gründe bleiben | Abweichungsbefund fehlt oder trifft falsche Bindung |
+| 677 Nr. 2 a), `PRV-CT-29` | Regulärer Worker erhält den eindeutig priorisierten Mandanten-, Bindungs- oder Versionsbefund, Versionsabbruch vor Versand ohne zusätzlichen Versuch, bei Versionssperre Quarantäne und bei allein lokal abweichendem Stand Wiederaufnahme; `BINDING_NOT_ACTIVE` nach den Zellen „Wartender Entzug“ und „Freigabe weckt“ | Maßgeblicher Befund, Meldung, Auftragszustand oder Versuchszählung ist falsch |
+| 674 Nr. 3/4 c), 675 Nr. 5, `PRV-CT-30/31` | Erneute Vorlage mit gültigem Revisionsstand, Zustimmung anderer Person und unveränderten Referenzen; bei unabhängiger Überlappungs- oder manueller Sperre Behebung nachgewiesen bzw. gesondert autorisiert, andernfalls Sperrgrund, Vorlage und Revision erhalten, korrekter Befund | Falsche Revision/Person/Referenz oder falscher Befund einer unabhängig geprüften Sperre |
+| 678 Nr. 1, `PRV-CT-33` | Eindeutige Zuordnung, Startfehler bei Mehrdeutigkeit oder ungültiger Beschreibung | Fehlercode oder Zuordnungsbefund fehlt |
+| 675 Nr. 3 a), `PRV-CT-34` | Gemeinsame Abgrenzung und Nachweis der Koordination, auch fachdomänenübergreifend | Bereichsbefund weicht von freigegebener Zuordnung ab |
+| 678 Nr. 2, `PRV-CT-37` | Ausführungsgrundlage an tatsächlich nachgewiesenen Kontext gebunden | Diagnose der Fähigkeit bzw. nachgewiesene Ergebnisform weicht ab |
+| 677 Nr. 2 a), `PRV-CT-38` | Mehrteiliger regulärer Auftrag mit bestätigter erster Teilwirkung: legitime zwischenzeitliche Bindungssperre hat neue Revision; nächste reguläre Ausführungsprüfung liefert `BINDING_NOT_ACTIVE`, Audit und erhält Teilwirkung, kein weiterer Zielaufruf, kein `VERIFIED` | Revision oder zugehöriger regulärer Auftragsbefund stimmt mit dem tatsächlichen Bindungsstand nicht überein |
+| 675 Nr. 5 b), 677, `PRV-CT-39` | Regulär offener Auftrag ohne unbekannten Ausgang: nach Neufreigabe derselben Bindung tatsächlicher Vorab-Abgleich der freigegebenen Umsetzung vor erstem Schreiben, aktueller Befund berücksichtigt und vollständige Verifikation | Vorab-Abgleich oder seine Reihenfolge bzw. sein berücksichtigter Befund fehlt im beobachteten regulären Ablauf |
+| 678 Nr. 1/2, `PTC-CT-06/07` | Identität, Version und Nachweiszuordnung der Connector-Fälle vollständig | Versions-/Kontextangabe ist ungültig oder fehlt |
+
+**Schleife, Reihenfolge und wartender Auftrag** (`SPEC-279` Nr. 2 b), `SPEC-428` Nr. 1, `SPEC-486`, `SPEC-674` Nr. 2,
+`SPEC-675` Nr. 3 a), `SPEC-677` Nr. 1 e) und Nr. 2 a)). Der Re-Evaluierungs-Trigger von
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) zu Nr. 6 tritt ein und ist bestätigt:
+[Review der Spec-Lücken](../../../reviews/2026-12-23-spec-luecken-vor-slice-541-und-660-review.md), „Worker und Anstoß“.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Schleife führt aus | B, `PRV-CT-114` | Komposition ohne IAM-Module: Allein die gebundene Schleife führt einen fälligen Auftrag zu `VERIFIED` | Schleife nicht gebunden: Auftrag bleibt `PENDING` |
+| Startsignal | B, `PRV-CT-114` | Vor dem Startsignal ruft die Schleife nichts auf | Startsignal nicht beachtet: Aufruf vor `READY` |
+| Zwei Instanzen | B, `PRV-CT-114` | Ein Auftrag, ein Schreibaufruf | Übernahme ohne Compare-and-Set |
+| Wartender Entzug | B, `PRV-CT-29` | Gesperrte Bindung, zwei Durchgänge: `RETRYABLE`, `attempts` unverändert, nicht `QUARANTINED`, der Befund genau einmal auditiert und gemeldet. Mit Schutzmaßnahme: slice-673 | `BINDING_NOT_ACTIVE` verbraucht einen Versuch; Meldung bei jedem Durchgang |
+| Freigabe weckt | B, `PRV-CT-29` | Mit der Freigabe der Bindung ist der Entzug bei unveränderter Uhr fällig und wird `VERIFIED` | Freigabe setzt nicht auf fällig |
+| Überschneidung im Befund | B, Zusatz nach `SPEC-428` Nr. 1 | `checkBindings` nennt bei `BINDING_OVERLAP` in `overlaps` jede überschneidende Bindung desselben Mandanten, auch die einer anderen Fachdomäne; bei jedem anderen Code ist die Liste leer. Die eines anderen Mandanten trägt slice-667 (O-16) | Allein Bindungen der eigenen Fachdomäne genannt; `overlaps` stets leer |
+| Je `ACTIVE` | B, Zusatz nach `SPEC-675` Nr. 3 a) | `blf_prov_binding` hält fest, dass eine Bindung `ACTIVE` war, auch nach Sperre und erneuter Vorlage; eine nur vorgelegte trägt das Merkmal nicht. Die Wirkung für `iam` prüft slice-660 (U-12) | Erneute Vorlage löscht das Merkmal; Vorlage setzt es |
+| Anstoß | B, `BGW-SC` für `DOMAIN_PROVISIONING_ORDER` | Die Szenarien nach `SPEC-486` Nr. 4 laufen gegen den Worker von `blf-provisioning`. `DOMAIN_INVENTORY_RUN`: slice-671 (V-15) | `more` stets falsch; gelöschter Mandant bearbeitet |
+| Schleife allein über den Port | V, `ARCH-NEG-23` | Das Beispiel im Paket `adapter.driving` von `blf-provisioning` ist ein Befund `forbidden-construct` | `UnitOfWork` in der Schleife importiert; Zeile `blf-provisioning` fehlt in der Verbotsliste, Beispiel ohne Befund |
+| Laufender Aufruf, `SPEC-677` Nr. 1 e) | B, `PRV-CT-05` | `ADD_MEMBER` für X gesendet, Wirkung und Antwort am Fake-Connector zurückgehalten: Der jüngere Entzug von X ruft bis zur Antwort nichts auf und endet nicht `VERIFIED`, bevor der ältere Auftrag abgeschlossen ist; danach fehlt X im Ziel | Die Prüfung auf ältere Aufträge in `IN_PROGRESS` und `RECONCILING` entfällt: Der Entzug liest X als abwesend und endet `VERIFIED`, danach wirkt `ADD_MEMBER` |
+| Z-12, `SPEC-677` Nr. 1 e) (`RECONCILING`, jede Art) | B, `PRV-CT-05` | Der ältere Auftrag steht nach bekanntem Ausgang wegen abweichenden Istzustands in `RECONCILING`: Ein jüngerer einschränkender, erweiternder und neutraler Auftrag ruft je nichts auf, bis der ältere den Zustand verlässt | Prüfung nennt allein `IN_PROGRESS`; Prüfung gilt allein für `RESTRICTING` |
+| Z-13, `SPEC-677` Nr. 1 e) (überholter Auftrag) | B, `PRV-CT-05` | Älterer Auftrag mit zwei Schreibaufrufen, der jüngere entsteht während des ersten: Der zweite wird nicht gesendet. Der ältere endet `DISCARDED`, nie `VERIFIED`, auch wenn er nur einen Schreibaufruf hat | Aktualität wird allein zu Beginn des Versuchs geprüft; überholter Auftrag verifiziert noch und endet `VERIFIED` |
+| Z-15, `SPEC-677` Nr. 1 e) (andere Zustände) | B, `PRV-CT-05` | Älterer Auftrag je in `PENDING`, `RETRYABLE` mit laufendem Backoff, `QUARANTINED`, je ohne unbekannten Ausgang: Der jüngere Entzug läuft ohne Vorstellen der Uhr. `HELD`: slice-674 | Jeder nicht abgeschlossene ältere Auftrag hält den jüngeren auf |
+| Z-16, `SPEC-677` Nr. 1 e) (Warten) | B, `PRV-CT-05` | Während des Wartens bleiben `attempts` und `code` des jüngeren unverändert, es entsteht keine Abweisung im Audit und keine Meldung | Warten endet als `RETRYABLE` mit gezähltem Versuch oder wird gemeldet |
+| Z-25, `SPEC-677` Nr. 2 e) (Bindung des Befunds) | B, `PRV-CT-21`, `PRV-CT-38`, `PRV-CT-39` | Zwischen Vorab-Abgleich und Versand ändert sich der Bindungs- oder Eigentumsstand erkennbar: Vor dem Versand liest der Auftrag erneut und entscheidet nach dem neuen Befund; die übrigen Prüfungen laufen je Schreibaufruf | Befund des ersten Lesens gilt für den ganzen Auftrag |
+
+**Abweichung und gewollte Änderung** (`SPEC-677` Nr. 1 f), Nr. 4 und Nr. 7, `SPEC-679` Nr. 2;
+[ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)). Schutzmaßnahme, Aktivsein und letzter
+Bedarf: slice-673; unbekannter Ausgang: slice-674; Vorlage und Antworten: slice-671; `inSync`: slice-656; Wechsel des
+Zugangs: slice-657; Rangfolge der Werte, `LAST` und Leeren vor dem Löschen: slice-658.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Keine stille Rückkehr | B, `PRV-CT-98` | Soll `{a, b, c}`, b fehlt im Ziel, neues Soll `{b, c}`: Das Journal zeigt genau `REMOVE_MEMBER` a, der Auftrag ist `VERIFIED`, b fehlt weiter. Danach `{b, c, d}`: genau `ADD_MEMBER` d. Vorlage und Rückkehr nach `RESTORE`: slice-671 (V-1) | Operationen aus Soll gegen Istzustand |
+| Ohne Vorlage | B, `PRV-CT-100`, Teilfall „nicht umgesetzt“ | Findet ein Auftrag eine Abweichung, steht sie mit `DRIFT_DETECTED` und `REPORT_ONLY` im Audit, der Auftrag wird `VERIFIED`, und nichts wird zurückgeführt; ohne Namen von Mitgliedern und Feldwerte | Abweichung ohne Audit-Ereignis; ohne Umsetzung zurückgeführt; Name im Audit |
+| Ganze Listenfelder | B, `PRV-CT-98`, `PRV-CT-100` | Feld mit `UNION`: Geschrieben werden `{c}`, dann `{c, d}`, nie b; ein zusätzliches x bleibt | Soll geschrieben; Schnittmenge aus Istzustand und Soll geschrieben |
+| Verifikation des Teils | B, `PRV-CT-98` | Der Entzug ist neben einer Abweichung `VERIFIED`, aber erst nach dem Lesen seines Teils | Ganzes Soll verlangt; Teil ungeprüft `VERIFIED` |
+| Geschuldetes bleibt | B, `PRV-CT-99` | Nach gescheitertem Hinzufügen von b fügt die nächste Version b ohne Vorlage hinzu. Nach gescheitertem Entzug von a entfernt die nächste Version a vor `ADD_MEMBER` d | Operationen allein aus zwei Sollversionen; Stand mit dem Auftrag verworfen; Fehlendes immer Abweichung |
+| Ende des Entzugs | B, `PRV-CT-99` | a gelesen weg, c vorübergehend gescheitert, a wieder eingefügt: Der nächste Versuch entfernt a. Verspätete Wirkung und unbekannter Ausgang: slice-674 | „Zu entfernen“ endet mit dem ersten Lesen |
+| Fehlende Ressource | B, `PRV-CT-99` | Der Entzug ist `VERIFIED` ohne Schreibaufruf; ein neues Mitglied endet `QUARANTINED` mit `DRIFT_DETECTED`, ohne Anlage. Anlage nach `RESTORE`: slice-671 (V-2) | Anlage trotz fehlender Ressource |
+| Einzelwert entfällt | B, `PRV-CT-99` | Ein von Hand geändertes Feld ohne `UNION` ist nach dem Entfall leer | Von Hand geänderter Wert bleibt stehen |
+| Geheimes Listenfeld | B, `PRV-CT-100` | Entfällt ein Eintrag eines Felds mit `UNION` und `secret`, enthält der geschriebene Wert ihn nicht | Kein Auftrag beim Entfall eines Eintrags |
+| Nur das genannte Mitglied | Connector-Vertrag am Fake-Connector, `PTC-CT-12` | Allein das genannte Mitglied ändert sich, wenn ein früheres fehlt und ein fremdes zusätzlich steht; mit `VERSION_TAG` wird bei einer Änderung zwischen Lesen und Schreiben nicht geschrieben oder neu gelesen | Gemerkte Liste geschrieben; trotz geändertem Stand geschrieben |
+| Liste offener Klassen bei der Art `target` | B, `PRV-CT-141`, Teilfall „Art `target`“ | Connector ohne Nachweis für `partsGuarded`: `unguardedClasses` ist leer, auch wenn der Aufrufer eine Klasse nennt; eine Anlage läuft. Erstübernahme: slice-673 | Bindung an das ganze Ziel nennt Klassen; Angabe des Aufrufers übernommen |
+
+**Gemeinsamer Commit mit eigenen Datensätzen** (`SPEC-446` Nr. 7 d);
+[ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Ein Commit | B, `PRV-CT-103` | Genehmigung, Bedarf und Audit in einem Commit; Fehler nach `audit` und `record`: nichts davon | `audit` schreibt in eigener Transaktion |
+| Umgekehrte Reihenfolge | B, `PRV-CT-103` | Zwei gleichzeitige Transaktionen über dieselben Ressourcen: beide Ergebnisse vollständig | Konflikt nicht wiederholt |
 
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
 |---|---|
-| Sollzustand je Ressource | einer freigegeben · Konflikt · priorisierte Schutzmaßnahme |
-| Bedarf | mehrere · einer entfällt · letzter entfällt |
-| Ausgang des Schreibaufrufs | bestätigt und gelesen · nur bestätigt · unbekannt · verspätet wirksam |
-| Zielfähigkeit | Wiederholung sicher · nicht sicher |
-| Initialisierung | mit Restore-Angabe · ohne |
-| `RestoreHold` der Fachdomäne | nicht umgesetzt · umgesetzt mit `NONE` · `ACTIVE` · `RETAINED` · `iam` minimal (`NONE`) |
-| Operationen eines Auftrags von `iam` | allein einschränkend · allein erlaubend · gemischt · allein andere Attribute |
-| Komposition | ohne IAM · mit IAM |
-
-Messbefehl für den Bestand: `git ls-files iam/application/open-iam-provisioning | grep -c '\.kt$'` und `grep -rn
-'open-iam' --include=*.kts blf | head`.
-
-### Teil A — Lesart der minimalen Umsetzung für `iam` (Architect, vor dem Code)
-
-Der Architect prüft gegen den Wortlaut und hält das Ergebnis vor dem ersten Code-Commit fest; verlangt eine Antwort eine
-Präzisierung, steht sie mit Historie-Zeile in `spec/specification.md`:
-
-1. Trägt `SPEC-674` Nr. 3 d) eine Umsetzung für `iam`, deren `state` `NONE` liefert, solange weder `RestartHold` noch
-   `TargetPair.retainedHold` bestehen, oder verlangt der Satz „`ACTIVE` aus `RestartHold`, `RETAINED` aus
-   `TargetPair.retainedHold`“ beide Quellen schon mit der ersten Umsetzung?
-2. Erfüllt `split` nach `SPEC-674` Nr. 3 d) auf dem Auftrag nach `SPEC-451` (`restricting` nach `SPEC-137` Nr. 11 a),
-   `permitting` nach `SPEC-988` Nr. 3) die Bedingung von `SPEC-677` Nr. 1 d) für die gemischten Aufträge von `iam`?
-3. Hält der Zwischenstand `SPEC-680` Nr. 4 ein, wenn ein Restore mit Angabe für `iam` weder `ProvisioningRestoreLock`
-   noch `RestartHold` setzt, bis slice-535 `RestartHold` nach `SPEC-988` Nr. 2 baut?
+| Sollzustand je Ressource | einer freigegeben · Konflikt |
+| Bedarf | einer · mehrere; Inhalt geändert · ganz entfallen (Übergang) |
+| Andere Bindung im selben Bereich | keine · nur vorgelegt · freigegeben; derselben · einer anderen Fachdomäne im selben Mandanten |
+| Ausgang des Schreibaufrufs | bestätigt und gelesen · nur bestätigt · unbekannt (Übergang) |
+| Älterer Auftrag der Ressource | keiner · ausstehend · Schreibaufruf läuft · `RECONCILING` nach bekanntem Ausgang · `QUARANTINED` |
+| Umfang und Konfiguration | ein Teil der Art `target` ohne Prüfwert · alles andere abgewiesen bis slice-663 |
+| Umsetzung des Connectors in der Instanz | freigegebene · andere Identität oder Version · fehlt |
+| Zustand der Bindung | `PROPOSED` · `ACTIVE` · `BLOCKED`; je schon einmal `ACTIVE` · nie |
+| Anstoß | Schleife vor dem Startsignal · danach · zwei Instanzen · nicht gebunden |
+| Quelle der Zugangsdaten | Test · keine (G-1) |
+| Stand eines Inhalts | hinzuzufügen · bestätigt · zu entfernen; Inhalt ist Anwesenheit, Aktivsein, Mitglied, Eintrag eines Felds mit `UNION`, Wert eines anderen Felds oder ein Feld mit `secret` als Ganzes |
+| Abweichung | keine · Inhalt fehlt · zusätzlich · beides · Ressource fehlt; gefunden durch einen Auftrag |
+| Komposition | ohne IAM (G-4) |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die Welle `wave-016-fachdomaenenunabhaengiges-blf` ist eröffnet (ihre Welle-Datei
-liegt flach unter `docs/plan/planning/` auf `main`), und
-[slice-559](slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md) liegt in `done/`: Er legt
-Connector-Identität, Connector-Version in der Zielbindung und die Zuordnung von Connector und Bindung fest, bevor dieser
-Slice den Signaturstand von `blf-provisioning-api` festlegt.
+**Einplanung** (`open` → `next`): Ein Reviewer hat die Übergangsfälle und die Aufteilung der Zellen auf slice-541, 673
+und 674 gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
+
+**Start** (`next` → `in-progress`), alle Bedingungen:
+
+- Die Welle ist eröffnet, und [wave-004-kern](../wave-004-kern.md) liegt in `done/`.
+- [slice-661](slice-661-eigene-datensaetze-externer-module.md),
+  [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) und
+  [slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegen in `done/`.
+- Der Signaturstand steht fest: Über
+  [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md),
+  [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md),
+  [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) und jede weitere vorgelegte ADR, die einen Typ
+  von `blf-provisioning-api` ändert, ist entschieden. Nimmt der Operator eine an, steht ihr Text gegengelesen in der
+  Spezifikation, und §3 führt den Teil dieses Slice. Steht keine solche ADR auf `Proposed`, ist die Bedingung erfüllt.
+- Der Operator hat den Bau dieses Slice freigegeben; die Freigabe der Schnitte ist das nicht.
+
+**Bindung nach außen:** in `done/`, bevor
+[slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Das Review von
-  [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) verlangt eine Änderung des
-  Connector-Vertrags, die jeder gebaute Connector umsetzen muss; dann trägt ein eigener Slice die Connectoren, und
-  dieser behält Bibliothek und IAM-Umzug.
-- `in-progress` → `open` (blockiert): Die Migration der API nach
-  [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) verlangt
-  eine Übergangsfrist, die das Lastenheft nicht nennt; ein Antrag nach
-  [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter `docs/plan/cr/` und ist
-  nicht angenommen.
-- `in-progress` → `open` (blockiert): *Teil A* verneint eine der Fragen nach §3, und die Präzisierung, die die
-  minimale Umsetzung trägt, verlangt eine Zusage, die das Lastenheft nicht trägt; ein Antrag nach
-  [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter `docs/plan/cr/` und ist
-  nicht angenommen.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Bibliothek und Port-Modul gehen nicht in einem Review
+  durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten. Verlangt der Bau eine Änderung, die jeder gebaute
+  Connector umsetzen muss, trägt ein eigener Slice die Connectoren.
+- `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
+  Präzisierung verlangt eine neue Entscheidung des Architects.
 
 ## 5. Closure-Trigger
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Closure- und Lerneintrag-Regeln — zwei
-beobachtbare Kriterien **und** ein Lerneintrag; ohne ihn ist der Slice nur abgelegt.
-
-Die Liefer-Punkte sind belegt, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz verankert
-Spec-Review, Code-Review und Verifikation.
+Die Liefer-Punkte sind belegt, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz nennt Review,
+Verifikation und Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst —
-**jedes** Risiko bekommt genau **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang dasteht.
-
-- Der Umzug ändert Signaturstand und Pakete der Provisionierung; offene Slices, die `open-iam-provisioning` ändern
-  ([slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md), die
-  übrigen Provisionierungs-Slices von `wave-005-iam` nach der [Roadmap](../in-progress/roadmap.md#nächste-wellen),
-  [slice-519](slice-519-fehlercodes-erschoepfter-und-voruebergehender-auftraege-setzen.md) aus
-  `wave-014-nachtraege-am-kern`, Connector-Slices), starten nach diesem Slice und lesen danach andere Pfade. Der Planner
-  zieht deren §3 vor ihrem Übergang nach `next/` nach.
-- Übergangsfrage: Ohne Umsetzung von `RestoreHold` für `iam` widerspräche der Stand zwischen diesem Slice und
-  [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md)
-  `SPEC-677` Nr. 1 d) (die Aufträge von `iam` sind je Paar gemischt, `SPEC-451`) und `SPEC-680` Nr. 4 (für `iam` keine
-  Sperre nach Nr. 1 bis Nr. 3). — **Ausgang:** entfallen durch Entscheidung des Operators vom 2026-12-18: Dieser Slice
-  liefert die minimale Umsetzung nach §1 (`state` gleich `NONE`, `split` nach `SPEC-674` Nr. 3 d)), die Lesart prüft
-  der Architect in §3 *Teil A*; verneint er sie, gilt die Rückführung `in-progress` → `open` nach §4.
-- [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) lässt eine priorisierte
-  Schutzmaßnahme trotz Konflikt zu; eine falsch priorisierte entscheidet einen fachlichen Konflikt. Die Matrix führt das
-  Paar Konflikt × Schutzmaßnahme.
+- Bis zum Umzug bestehen zwei Zustandsmaschinen. Ein Fehler, den der Bau hier in der heutigen findet, wird an beiden
+  Stellen behoben oder als Vermerk an slice-660 gegeben. — **Ausgang:** bei der Closure.
+- Bis slice-673, 674 und 666 folgt die Bibliothek der Spezifikation nur mit den Übergangsfällen aus §3. Verhindert ist
+  die Folge durch G-1 bis G-4 und dadurch, dass es kein Release gibt. — **Ausgang:** bei der Closure.
+- `BEO-ALL/schluessel-ohne-dimension-des-datenmodells`: Schlüssel und Sperren der neuen Tabellen brauchen Mandant,
+  Ziel, Umfang und Version. — **Ausgang:** bei der Closure.
+- `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung`: Die Fehlerausgänge des Connectorpfads sind an der wirklichen
+  Schnittstelle zu beobachten; slice-574 liefert die Regel davor. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register (vorhandene
-`BEO-<KUERZEL>/<slug>` **zitieren** statt neu formulieren — sonst zählt das Register zwei Namen getrennt) ·
-`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das Feld `liegt in` steht **nur**, wenn mit
-diesem Slice wirklich etwas verkörpert wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
-Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt diese Sektion die Zeile `Gegenstand:` mit
-Kennung oder Grund und jedes Risiko aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
-(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer übernimmt).
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+Entsteht bei der Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Sub-Area-Modus-Begründung — dort
-die **zwei vorgelagerten Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und Slice-Typ) und die **vier
-Pflichtkriterien** (Konventionen-Dichte · Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
-nicht mehr.
-
-**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen in **jedem** Slice-Plan — sie hängen
-weder am Modus noch am Slice-Typ. Bedingt ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
-Hälften.
-
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
-[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice berührt die
-Spezifikation, die Sicht, zwei neue BLF-Module, `open-iam-api`, `open-iam-provisioning` und
-`open-iam-testing`.
+[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)).
 
-**Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist beim Anlegen am 2026-12-17
-gesichtet. Treffer: `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (verkörpert) —
-[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) steht vor dem Code;
-`BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` — umziehende Fälle stehen in „Fall → Ziel“ dieses Plans (`make
-umzugsbilanz`). Beim Start erneut zu sichten.
+**Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist am 2026-12-17 gesichtet.
+Treffer neben §6: `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (verkörpert) und
+`BEO-ALL/abdeckung-beim-umzug-der-tests-verloren`. Beim Start erneut zu sichten.
 
 Alle berührten Sub-Areas GF.

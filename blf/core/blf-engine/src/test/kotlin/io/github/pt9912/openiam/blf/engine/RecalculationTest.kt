@@ -240,7 +240,7 @@ internal class RecalculationTest : RecalculationFixture() {
             CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()), RecalculationStatus.PENDING, 0, now, 0, null,
         )
         unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
-            assertTrue(objects.update(tx, a, storedInput, row.version))
+            assertTrue(objects.updateFixture(tx, a, storedInput, row.version))
             jobs.insert(tx, a, job)
         }
         val rights = RecalculationRightsSource { _, _ ->

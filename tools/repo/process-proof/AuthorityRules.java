@@ -61,7 +61,7 @@ final class AuthorityRules {
             edge(COMMAND, "insertFollowUp", PROC + "ProcessStart$FollowUp$Companion", "of"),
             edge(COMMAND, "executeHandler", API + "ProcessCommandHandler", "execute"),
             edge(COMMAND, "applyPrepared", API + "ProcessCandidateCommandHandler", "apply"),
-            new Edge(KERNEL, "claimOne", INSTANCES, "write", 3),
+            new Edge(KERNEL, "claimOne", INSTANCES, "write", 4),
             edge(KERNEL, "applyStep", INSTANCES, "write"), edge(KERNEL, "fail", INSTANCES, "write"),
             edge(KERNEL, "finishExpiredLease", INSTANCES, "write"), edge(KERNEL, "enqueueCancellation", INSTANCES, "write"),
             edge(ABORTS, "finishAbort", INSTANCES, "write"), edge(EVENTS, "markOne", INSTANCES, "write"),
@@ -73,10 +73,13 @@ final class AuthorityRules {
             edge(PG + "ProcessActivationInstallation", "install", PG + "ProcessActivationInstallation$CheckedInstallation", "execute"),
             edge(PG + "ProcessActivationInstallation$CheckedInstallation", "execute", PG + "CreateOnlyProcessSchema", "ddl"));
 
-    /** Der bestehende Modulressourcen-Löschweg ist eine eigene zulässige Erasure-Kante. */
+    /** Modulressourcen und Standträger haben eigene, geschlossene Erasure-Kanten. */
     private static final List<Edge> ERASURE_EDGES = List.of(
             edge(PG + "PostgresRecordStore", "<init>", PG + "RecordErasure$Companion", "of"),
             edge(PG + "PostgresRecordStore", "eraseTenant", PG + "RecordErasure", "erase"),
+            edge(PG + "PostgresStandCauseStore", "eraseTenant", PG + "JdbcStandCauses", "eraseTenant"),
+            edge(PG + "JdbcStandCauses", "eraseTenant", PG + "RecordErasure$Companion", "standCauses"),
+            edge(PG + "JdbcStandCauses", "eraseTenant", PG + "RecordErasure", "erase"),
             edge(PG + "RecordErasure", "erase", PG + "TableErasure", "erase"));
 
     private static final Set<String> PRIVATE_VALUES = Set.of(

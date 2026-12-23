@@ -44,7 +44,7 @@ Mitschreibern und der vollständigen Pflichtbindung der Referenzinstallation aus
 - [Slice 314](../done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) liefert die
   gemeinsamen Gleichheitsformen für den Schutz pseudonymisierter geführter Werte.
 - Dieser Slice bindet und prüft die aktiven Archivports. Die Wiederanwendung mit vorhandenem Archivbestand
-  trägt [Slice 315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) nach Slice 300.
+  trägt [Slice 315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) nach Slice 300.
   [Slice 316](../open/slice-316-explizite-archivabschaltung-anbinden.md) trägt die ausdrückliche Betriebsoption.
   Die Referenz verwendet grundsätzlich den aktiven Weg.
 
@@ -178,7 +178,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-301.md).
 - **Folge-Slices:** [Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
-  bindet die rechtswirksame Sperrwahl. [Slice 315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
+  bindet die rechtswirksame Sperrwahl.
+  [Slice 315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
   trägt die Wiederanwendung bei vorhandenem Archiv.
 - **Vorgängerberichte:** [Erstprüfung](../../../reviews/2026-12-09-slice-301-code.md) ·
   [Erste Nachschau](../../../reviews/2026-12-09-slice-301-code-r2.md).

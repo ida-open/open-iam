@@ -46,16 +46,57 @@ class PostgresSchemaTest {
         assertArrayEquals(second.toByteArray(), first.toByteArray())
     }
 
-    /**
-     * Eine Ableitung ohne Tabelle ergibt eine `IllegalArgumentException` und gilt so im Code. SPEC-470 Nr. 2 nennt
-     * „mindestens eine“ Tabelle für die Schemadatei; für `deriveExtension` nennt die Spezifikation die Form nicht.
-     */
+    /** @spec SPEC-256 Nr. 1 a) · eine Wahl ohne Tabelle ist ein Programmfehler */
     @Test
     fun `Eine Schemaergänzung braucht mindestens eine Tabelle`() {
         assertThrows(IllegalArgumentException::class.java) {
             PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(), emptySet())
         }
     }
+
+    /** @spec SPEC-256 Nr. 1 a) · unbekannte Tabelle des Grundschemas und Grundtabelle in einer Modulressource */
+    @Test
+    fun `Eine Schemaergänzung weist unbekannte Tabellen und eine Grundtabelle im Modul ab`() {
+        resource("module", module)
+        resource("collision", module.replace("iam_test_record", "blf_outbox"))
+        URLClassLoader(arrayOf(root.toUri().toURL()), null).use { loader ->
+            for ((modules, base) in listOf(
+                listOf("module") to setOf("blf_outbox", "blf_unbekannt"),
+                listOf("collision") to emptySet(),
+                listOf("collision") to setOf("blf_tenant"),
+            )) {
+                assertThrows(IllegalArgumentException::class.java, {
+                    PostgresSchema.deriveExtension(loader, modules, base)
+                }, "$modules $base")
+            }
+        }
+    }
+
+    /**
+     * Jede Grundtabelle, gewählt mit den Tabellen, auf die sie verweist, und die Modultabelle gleichen in der Ergänzung
+     * Zeichen für Zeichen ihrem Eintrag der vollen Datei, mit Spalten und Constraints.
+     *
+     * @spec SPEC-256 Nr. 1 a) · jede Tabelle der Ergänzung gleicht der Tabelle der vollen Datei
+     */
+    @Test
+    fun `Jede Tabelle einer Schemaergänzung gleicht der Tabelle der vollen Datei`() {
+        resource("module", module)
+        val full = tableTexts(derive(emptyList(), "module"))
+        val moduleTables = setOf("iam_test_record")
+        assertTrue(full.keys.containsAll(moduleTables + "blf_outbox"))
+        URLClassLoader(arrayOf(root.toUri().toURL()), null).use { loader ->
+            for (name in full.keys - moduleTables) {
+                val chosen = full.keys.filterTo(mutableSetOf(name)) { "table: $it }" in full.getValue(name) }
+                val extension = tableTexts(PostgresSchema.deriveExtension(loader, listOf("module"), chosen))
+                assertEquals(full.filterKeys { it in chosen + moduleTables }, extension)
+            }
+        }
+    }
+
+    /** Der Text je Tabelle der Schemadatei, vom Namen bis vor den nächsten. */
+    private fun tableTexts(file: PostgresSchemaFile): Map<String, String> =
+        file.toByteArray().decodeToString().substringAfter("\ntables:\n").split(Regex("(?m)^(?= {2}\\w+:$)"))
+            .filter(String::isNotBlank).associateBy { it.trimStart().substringBefore(":") }
 
     /**
      * Der Check `ck_blf_installation_audit_singleton` gehört zum Grundschema des Adapters; die Spezifikation nennt ihn
@@ -114,6 +155,52 @@ class PostgresSchemaTest {
         val expectedFormColumn =
             "\n  pfm_bb082f6f37798bb2:\n    columns:\n      form: { max_length: 128, required: true, type: text }\n"
         assertTrue(expectedFormColumn in schema)
+    }
+
+    /**
+     * Je `DETERMINISTIC`-Attribut, mit und ohne `@Unique`, eine Formtabelle der Werte mit den Hexziffern seiner
+     * Formtabelle; ein Attribut mit `TOKENIZED` und ein gewöhnliches erhalten keine.
+     *
+     * @spec SPEC-256 Nr. 9 e) · Spalten, Primär- und Fremdschlüssel und der Index ohne `unique` auf den Schlüssel
+     * @spec SPEC-256 Nr. 5 · Präfix `pfv_`
+     * @spec SPEC-256 Nr. 11 a) · mandantengebunden
+     */
+    @Test
+    fun `Jedes stabil pseudonymisierte Attribut erhält eine Formtabelle der Werte`() {
+        val attributes = listOf(
+            PropertyDefinition("mail", DataType.TEXT, unique = true, pseudonymization = Pseudonymization.DETERMINISTIC),
+            PropertyDefinition("phone", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
+            PropertyDefinition("token", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
+            PropertyDefinition("name", DataType.TEXT, unique = true),
+        )
+        val tables = SnapshotSchemaTables.derive(listOf(SchemaSnapshot("carrier", "1", attributes, emptyList())))
+        SchemaTableValidation.validate(tables)
+        fun digits(text: String) = HexFormat.of().formatHex(
+            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()),
+        ).take(16)
+        val names = listOf("mail", "phone").map { digits("carrier.$it") }
+        assertEquals(names.map { "pfv_$it" }.toSet(), tables.keys.filter { it.startsWith("pfv_") }.toSet())
+        assertEquals(names.map { "pfm_$it" }.toSet(), tables.keys.filter { it.startsWith("pfm_") }.toSet())
+        val text = SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 128)
+        val key = SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 64)
+        for (table in names.map { "pfv_$it" }) {
+            assertEquals(
+                SchemaTable(
+                    columns = mapOf(
+                        "tenant_id" to key, "id" to SchemaColumn(SchemaColumnType.UUID, required = true),
+                        "value_form" to text, "key_id" to key, "form" to text,
+                    ),
+                    primaryKey = listOf("tenant_id", "id", "value_form", "key_id"),
+                    indices = listOf(SchemaIndex(
+                        "ix_${digits("$table.key_id")}", listOf("tenant_id", "key_id"), unique = false, equality = false,
+                    )),
+                    constraints = listOf(SchemaConstraint.ForeignKey(
+                        "fk_${table}_id", listOf("tenant_id", "id"), "obj_carrier", listOf("tenant_id", "id"),
+                    )),
+                ),
+                tables.getValue(table),
+            )
+        }
     }
 
     @Test

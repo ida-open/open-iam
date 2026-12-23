@@ -228,7 +228,7 @@ internal class ProcessInstanceQueriesTest {
         val ref = test.startWaiting(test.kernel(), tenant)
         val subject = (test.instances(tenant).single().fields.getValue("subject_id") as RecordValue.Uuid).value
         test.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-            objects.insert(tx, tenant, ObjectInstance(tenant, subject, "identity", "", 1, emptyMap()))
+            objects.insertFixture(tx, tenant, ObjectInstance(tenant, subject, "identity", "", 1, emptyMap()))
         }
         val denied = PermissionAuthorization(setOf(tenant))
         for (error in listOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED)) {
@@ -280,7 +280,7 @@ internal class ProcessInstanceQueriesTest {
 
     private fun subject(tenant: TenantId): UUID = UUID.randomUUID().also { id ->
         test.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-            objects.insert(tx, tenant, ObjectInstance(tenant, id, "identity", "", 1, emptyMap()))
+            objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, "identity", "", 1, emptyMap()))
         }
     }
 

@@ -57,6 +57,10 @@ Grund mit dem gelesenen Pfad.
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine Änderung der Port-Signaturen — die Verträge stehen in `blf-api`; eine Änderung wäre ein Vertragsbruch und ein
   eigener Schritt des Architects.
+- Keine Erfassung eines Restore — `AuditRecovery`, Prüfpunkt mit Lücke, `applyRestore` der Teilnehmer und die Prüfung
+  je Kette baut [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md)
+  vorher, weil Slices anderer Wellen sie brauchen. `initialize` ruft diesen Schritt an der Stelle nach `SPEC-428`
+  Nr. 3 d) und übernimmt `restoreId` und `auditVerification` in den Bericht.
 - Keine Fehlercodes erschöpfter Neuberechnungsaufträge — sie trägt
   [slice-519](slice-519-fehlercodes-erschoepfter-und-voruebergehender-auftraege-setzen.md).
 
@@ -70,7 +74,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] `AuditQueryPort` und `RecalculationJobPort` haben je eine Umsetzung in `src/main`, die die bestehenden
-      Vertragsfälle des Testkits bestehen und die die Basiskomposition bindet.
+      Vertragsfälle des Testkits bestehen und die die Basiskomposition bindet. Beim regulären Verwerfen eines
+      Auftrags bindet die Umsetzung die nach SPEC-004 l) und SPEC-386 Nr. 9 a) (4) geschuldeten Attributpositionen
+      samt Urhebermenge an den in
+      [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) vorgesehenen
+      gemeinsamen Speichervertrag (SPEC-441 Nr. 4 g) (2)); die regulären Fach- und PostgreSQL-Fälle beobachten diese
+      Wirkung
+      auch bei gleichem unbestimmtem Wert zusammen mit Vermerk, dem `DISCARDED`-Compare-and-Set und Audit. Die
+      jeweils gültige Festlegung zum überholten Wert und die unveränderten Standmengen der übrigen Positionen sind
+      Teil desselben Nachweises.
 - [ ] `FrameworkLifecycle` hat eine Umsetzung in `src/main` mit der Frist nach `SPEC-434` (Default, Wert 0, eigene Frist
       des Aufrufs geht vor); das Lesen der Ablage hält `SPEC-435` mit Default, Grenzwert 1 und abgewiesenem Wert 0.
 - [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren
@@ -118,12 +130,28 @@ Aussagen-Berührung steht hier gar nicht.
 **Zustandsraum und Satztabelle.** Vor dem Start trägt §3 je Position aus **Bezug** die Matrix des Zustandsraums, den
 der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
 
+- **Berichtbindung der Archiv- und Mandantenbestände:** `FrameworkLifecycle.initialize` übernimmt den vollständigen
+  gespeicherten `Long`-Rückstandsbestand aus 315 in `InitializationReport.pendingArchiveEntries` (SPEC-411 Nr. 2 und Nr.
+  10 d)). Der reguläre Berichtfall verwendet tatsächliche ausstehende Lösch- und weitere gebundene Archiveinträge und
+  deren bestätigte Nachholung. `archive` übernimmt er aus
+  [slice-316](slice-316-explizite-archivabschaltung-anbinden.md). Er prüft die vollständige Zahl, auch bei
+  abgeschalteter Ablage, und deren aktualisierten Stand nach regulärem Wiederanlauf. Die von 510 gelieferte eigene
+  Wiederanwendung eines Mandanteneintrags bindet der Lifecycle vor `READY` nach SPEC-301 Nr. 7 und trägt die tatsächlich
+  noch ausstehenden Mandantenlöschungen in `pendingTenantDeletions`. Der reguläre Startbericht beobachtet den
+  festgeschriebenen Mandantenstand und die Freigabe der übrigen Mandanten nach Anwendung.
+- **Restore-Angabe über den Port:** `initialize` mit `RestoreNotice` führt den Schritt aus slice-578 genau einmal vor
+  jedem anderen Schreiben aus; der Bericht trägt `restoreId` und je Kette eine Prüfung, ohne Angabe fehlen beide. Ein
+  zweiter Aufruf nach `READY` mit anderer Angabe ist `INITIALIZATION_STATE_INVALID` ohne Wirkung. Rot, wenn `initialize`
+  die Angabe nicht weiterreicht oder den Bericht ohne Prüfung liefert (Unit).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert eine der Dateien aus §3, und §3 trägt Matrix und
+**Start** (`next` → `in-progress`):
+[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in
+`done/`. Kein Slice in `in-progress/` ändert eine der Dateien aus §3, und §3 trägt Matrix und
 Satztabelle je Position.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

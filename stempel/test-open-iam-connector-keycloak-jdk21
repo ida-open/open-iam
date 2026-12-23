@@ -1,4 +1,5 @@
 format 1
 einheit test-open-iam-connector-keycloak-jdk21
-hash 3a2818af8949cdc5da543a785702efd78e4eb5bdc70cf5a531660dfa6367aa35
+hash acd0d902367e371b4c18c364096a2539f4fc596d66c54155ab427e27331a4a0b
+messdatei 01ad4145839ab9d7c7aacc7bc018a1ef6799d4fec854aa556da187aa73a683d6
 ergebnis PASS

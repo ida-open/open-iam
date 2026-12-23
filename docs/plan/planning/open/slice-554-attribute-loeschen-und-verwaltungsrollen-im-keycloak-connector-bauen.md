@@ -59,10 +59,13 @@ Keycloak geben) nennt sie als Grenze; dieser Slice nimmt die Grenzen zurück.
 Spezifikation; der Architect liest trotzdem vor dem Code:
 
 1. Welche Felder des Ports dieser Slice nachzieht und welche bei der Angleichung von `ProvisioningTarget` an `SPEC-450`
-   bleiben (Zeile `wave-006-adapter` der Roadmap), und ob die Felder nach slice-541 im selben Modul liegen
+   bleiben (Zeile `wave-006-adapter` der Roadmap), und ob die Felder nach slice-660 im selben Modul liegen
    ([ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md)).
 2. Welche Attribute der Abbildung Keycloak schreibt und vergleicht (Stammdaten nach Nr. 6, Benutzerattribute neben dem
    Kennzeichen der Anlage), und wie ein Attribut ohne Wert und ein mehrwertiges Attribut am Ziel gelesen werden.
+   Dazu: ob das User Profile eines Realms ein Attribut so einstellen kann, dass der Connector es schreiben, aber nicht
+   lesen darf. Dann liegt [slice-668](slice-668-entfernen-eines-beim-lesen-nicht-gezeigten-werts.md) in `done/`,
+   bevor dieser Slice schließt.
 3. Ob das Zurückhalten nach Nr. 8 g) allein das Framework aus `administrativeRights` des Vorab-Abgleichs trägt
    (`SPEC-450` Nr. 2 f)) oder ob `apply` es selbst prüft; und welcher Aufruf die effektiven Rollen des Service-Accounts
    liest, ohne den Selbsttest nach Nr. 9 zu wiederholen.
@@ -99,7 +102,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       unberührt, kein Vergleich), Ort (`readState` mit Differenz `ATTRIBUTE` · `apply` mit Anlage · mit Änderung),
       Service-Account (nie `ATTRIBUTE`, Nr. 8 d)); `TGT-CT-12` Fall 1 (Antwort 400 auf ein Stammdatum) und Fall 2
       (`emailVerified`) im Keycloak-Connector. Jeder neue Fall trägt das Tag seiner Stelle und wird unter einer je
-      Fall benannten Mutation rot.
+      Fall benannten Mutation rot. Die Zellen zum Ausnehmungsschutz mit Feldern (§3) gehören dazu.
 - [ ] Löschen und Verwaltungsrollen (`SPEC-220` Nr. 5, Nr. 8 e) und g)): Zustandsraum mit Sollzustand `DELETED`
       (mit · ohne `allowDelete`) gegen Konto (Benutzer · Service-Account · eigener Service-Account · nicht gefunden ·
       schon gelöscht), Wiederholung nach Zeitüberschreitung mit Zielwirkung; Zuordnung einer Rolle aus
@@ -147,15 +150,31 @@ Aussagen-Berührung steht hier gar nicht.
 **Fall → Ziel:** „ein Auftrag zum Löschen entzieht allein, der Benutzer bleibt bestehen und aktiv“
 (`KeycloakTargetSelbsttestTest`) → Fall zu Nr. 5 mit `allowDelete` und ohne; Rest: keiner.
 
+**Zellen des Ausnehmungsschutzes mit Feldern**, aus slice-315 übernommen (Code-Review Teil B, F-4). Voraussetzung ist,
+dass [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `done/` liegt; er bringt
+den Ausnehmungsschutz und die zugehörige Spezifikation nach `main`. Die Kennungen A-n sind die seiner Tabelle in §3.
+„Nicht vergleichbar“, „Wert-Treffer“ und „fremde Ausnehmung“ haben die dortige Bedeutung. Sie laufen in
+`AusnehmungsschutzTest` gegen eine Zielvorgabe mit Feldern; das Konto ist verwaltet. Ein freigeschaltetes Feld in der
+Vorgabe setzt voraus, dass Teil A es diesem Slice zuweist; weist er es der Angleichung in `wave-006-adapter` zu, nennt
+der Planner dort einen Träger, bevor dieser Slice startet.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| A-1, Feld | Ausnehmung nicht vergleichbar; Auftrag allein mit Entfernen eines freigeschalteten Werts | Wert im Ziel entfernt, `VERIFIED` | Entfernen eines Werts nicht als Entzug behandelt |
+| A-5, Feld | Ausnehmung mit der Kennung des Kontos, je ohne Vergleichskennung und mit gleichem Abgleichswert; derselbe Auftrag | kein schreibender Aufruf, `SCOPE_VIOLATION` | Treffer der Kennung als Wert-Treffer behandelt |
+| A-7, Feld | Wert-Treffer; derselbe Auftrag | Wert im Ziel entfernt, `VERIFIED`; das ausgenommene Konto unverändert | Wert-Treffer hält Entzüge auf |
+| A-2 und A-9, Attribut | nicht vergleichbar bzw. Wert-Treffer; Auftrag mit Entzug und geändertem Attribut in der Vorgabe | Entzug wirksam, Attribut nicht geschrieben, danach `QUARANTINED` mit `OPERATION_UNSUPPORTED` bzw. `SCOPE_VIOLATION` | volle Zielvorgabe übergeben |
+| A-5, A-8 und A-18, Attribut | Treffer der Kennung, Abgleichswert nicht bestimmbar bzw. `matchKey` nicht verfügbar; Auftrag allein mit geändertem Attribut in der Vorgabe | kein schreibender Aufruf; Code wie in slice-315 je Zelle | Attribut der Vorgabe an der Prüfung vorbei geschrieben |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-006-adapter` ist eröffnet;
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-551 liegen in `done/`
-(dieser Slice ändert `open-iam-provisioning` und `KeycloakTarget.kt`). Teil B startet erst, wenn die Antworten aus
-Teil A und, falls die Spezifikation geändert ist, das Spec-Review dazu auf `main` liegen.
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) und slice-551 liegen in `done/`
+(dieser Slice ändert `open-iam-provisioning` und `KeycloakTarget.kt`). slice-315 liegt in `done/`. Teil B startet
+erst, wenn die Antworten aus Teil A und, falls die Spezifikation geändert ist, das Spec-Review dazu auf `main` liegen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -184,7 +203,7 @@ dasteht.
 - Das Löschen ändert das Verhalten, das `make keycloak-e2e-embedded` fährt, falls die Referenzanwendung eine Abbildung
   mit `allowDelete` führt; ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7 entsteht erst mit einer Datei unter
   `referenzanwendung/` — **Ausgang:** bei Closure.
-- Felder des Ports, die slice-541 verschiebt, kollidieren mit den Feldern dieses Slice — **Ausgang:** bei Closure.
+- Felder des Ports, die slice-660 verschiebt, kollidieren mit den Feldern dieses Slice — **Ausgang:** bei Closure.
 - `TargetTestBase` beantwortet die Suche `/clients?clientId=realm-management&first=0&max=100` still mit der
   Pflichteinrichtung, weil sie zugleich Aufruf (1) des Selbsttests ist; ein Fall zu Nr. 8 g), der den Client
   `realm-management` der Positivliste sucht, sähe diese Suche nicht in `calls` (slice-551, Code-Review F-5) —

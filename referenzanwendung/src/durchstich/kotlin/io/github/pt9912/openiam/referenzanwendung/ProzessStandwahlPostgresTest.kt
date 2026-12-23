@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ProcessNext
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Assignment
@@ -158,15 +159,37 @@ class ProzessStandwahlPostgresTest {
         }
     }
 
+    /** @spec SPEC-402 Nr. 7 k) Auch die fachlichen Stände des zuvor angelegten Subjekts behalten ihre Urheber. */
+    @Test
+    fun `die historische Anlageursache bleibt bei der späteren fremden Delegation wirksam`() {
+        ProzessRechteFixture(url, "prozess-delegation-anlageursache", archive.archive(), paket = DELEGATION).use { test ->
+            val subject = test.create(test.operatorContext, "berichte", "subjekt")
+            test.create(test.operatorContext, "vertrieb", "delegat")
+            val before = test.state()
+            test.delegate(test.otherContext, subject, test.own, "vorlauf")
+            test.drain()
+            val after = test.state()
+            assertEquals(before.assignments, after.assignments)
+            assertEquals(before.relations, after.relations)
+            assertEquals(before.events, after.events)
+            assertEquals(before.revisions, after.revisions)
+            assertEquals(emptyList<List<UUID>>(), test.reported)
+            assertEquals(listOf(Audit("REJECTED", "OWN_ADVANTAGE_REJECTED", "CREATE")), after.audits - before.audits)
+            val instance = after.instances.single { it.subject == subject }
+            assertEquals("FAILED", instance.status)
+            assertEquals(1L, instance.attempts)
+        }
+    }
+
     /**
      * Fallback-Probe mit dem Paket [DELEGATION]: Die Prozessinstanz weist die Rolle der Identität aus `x_delegate` des
-     * auslösenden Objekts zu. Vorlauf: P1 (ohne Identität) setzt `x_delegate` des Subjekts auf
-     * [ProzessRechteFixture.own], die Instanz weist ihr die Rolle zu. Ereignis: P2 (Identität `own`) setzt `x_delegate`
+     * auslösenden Objekts zu. P1 (ohne Identität) legt Subjekt und spätere Identität von P2 regulär an. Vorlauf: P1
+     * setzt `x_delegate` des Subjekts auf [ProzessRechteFixture.own], die Instanz weist ihr die Rolle zu. Ereignis: P2 (Identität `own`) setzt `x_delegate`
      * auf eine dritte Identität D; Instanz I entsteht mit den Urhebern {P2}. Fremdänderung: P1 setzt `x_delegate`
      * zurück auf `own`; ihre Instanz wartet. I läuft danach: O nennt D, N nennt `own`, beide auf dem Weg `assign`, mit
      * verschiedenen Feldern. Die Urheber von N sind {P2, P1}; hinzugekommen ist P1 ohne Identität, also wirkt N. Ohne
      * die Prüfung auf eigene Vorteile wäre N `NO_EFFECT`, weil `own` die Rolle trägt; die Prüfung weist N ab, weil
-     * `own` die Identität von P2 ist. Der Schritt fällt auf O zurück und weist D die Rolle mit den Urhebern {P2} zu.
+     * `own` die Identität von P2 ist. Der Schritt fällt auf O zurück und weist D die Rolle zu.
      *
      * Der Commit von I gleicht dem Commit derselben Instanz ohne Fremdänderung, in der O allein wirkt: neue
      * Zuweisungen, `ROLE_ASSIGNMENT_CHANGE`, `RoleAssignmentChanged.v1`, `assignmentRevision` je Identität als Änderung
@@ -336,7 +359,7 @@ class ProzessStandwahlPostgresTest {
                 test.copyInput(test.otherContext, subject, original)
                 val parent = test.running("eigenkopie", subject).single()
                 val startingCauses = test.instanceCauses(parent)
-                val expectedCauses = if (change) {
+                val startAndVersion = if (change) {
                     test.delegate(test.otherContext, subject, other, "delegat")
                     val source = test.versionCauses(subject, test.objectState(subject).version)
                     CauseSet.of(
@@ -354,6 +377,7 @@ class ProzessStandwahlPostgresTest {
                 assertEquals(expectedCopy, state.properties["x_copy"])
                 assertEquals(TypedValue.Text("belegt"), state.properties["x_marker"])
                 assertCopyProvenance(test.processWrite(subject, state.version), parent, subject, input.version, change)
+                val expectedCauses = assignmentInputCauses(test, startAndVersion, subject, expected)
                 repeat(4) {
                     if (test.instanceStatus(parent) == "RUNNING") test.app.processSteps.advance(ref)
                 }
@@ -394,6 +418,19 @@ class ProzessStandwahlPostgresTest {
         val fields = write["fields"] as List<*>
         assertEquals(expectedFields.size, fields.size)
         assertEquals(expectedFields, fields.toSet())
+    }
+
+    /** Die Ursachensammlung nimmt die tatsächlich gelesenen Eingangsstände vor der regulären Zuweisung auf. */
+    private fun assignmentInputCauses(
+        test: ProzessRechteFixture, initial: CauseSet, subject: UUID, identity: UUID,
+    ): CauseSet {
+        val role = ProzessRechteFixture.ROLE
+        val stands = listOf(StandKey.Position("identity", subject, "x_copy"),
+            StandKey.Position("identity", subject, "x_marker"), StandKey.Position("identity", identity),
+            StandKey.Position("role", role), StandKey.Assignments(identity, role))
+        val causes = stands.map(test::standCause) + initial
+        return CauseSet.of(causes.flatMap { it.origins }.toSet(), causes.flatMap { it.actors }.toSet(),
+            causes.any { it.unknown })
     }
 
     /**
@@ -484,8 +521,9 @@ class ProzessStandwahlPostgresTest {
     private data class Lauf(val commit: Commit, val selections: List<String>, val fallback: Boolean)
 
     private fun fallback(name: String, foreign: Boolean): Lauf =
-        ProzessRechteFixture(url, name, archive.archive(), paket = DELEGATION).use { test ->
-            val subject = test.create(test.operatorContext, "berichte", "subjekt")
+        ProzessRechteFixture(url, name, archive.archive(), paket = DELEGATION,
+            independentlyCreatedIdentity = true).use { test ->
+            val subject = test.create(test.otherContext, "berichte", "subjekt")
             val delegate = test.create(test.operatorContext, "vertrieb", "delegat")
             test.delegate(test.otherContext, subject, test.own, "vorlauf")
             test.drain()

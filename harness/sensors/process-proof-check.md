@@ -16,10 +16,14 @@ Konstruktionen, mutable Kontextfelder und die Quellenfelder der Aktivierungsrela
 Der Sensor umfasst die Schreiborte des Prozessmoduls, die Aufrufe der Übergabeklassen,
 die wirkenden Handler und die Transaktions-/Publikations-/Installationsroutinen sowie den getrennten
 Löschpfad der tatsächlichen Modulressourcen. Die gebaute Modulliste, der profilgebundene Ressourcenspeicherbau
-und die Liste der davon abgeleiteten Löschspeicher stehen im gleichen konkreten Körperkreis.
+und die Liste der davon abgeleiteten Löschspeicher stehen im gleichen konkreten Körperkreis. Der
+Standträger-Löschpfad hält zusätzlich die öffentliche Speichergrenze, die JDBC-Brücke mit gebundener Verbindung
+und Mandant sowie die eigene Fabrik- und Wirkungsortbindung des begrenzten Erasure-Helfers. Der Hauptkonstruktorkörper
+bindet dieselbe gemeinsame Standursacheninstanz an die Zuweisungsschranke.
 Die Ausdrucksrelationen umfassen die tatsächlich gebauten Namensmuster und ihren Verbrauch im Reader und
 Regelziel, die konkrete Enum-Domäne des Datensatzfelds samt Typentscheidung, und die reguläre Datensatzlesung
-bis zum tatsächlichen Modellprüfergebnis. Die vollständigen ausgewählten Methoden einschließlich
+bis zum tatsächlichen Modellprüfergebnis. Zur Typentscheidung einer Regel gehören die Prüfung ihres Ergebnisses und
+die ihrer Argumente auf Werte pseudonymisierter Attribute. Die vollständigen ausgewählten Methoden einschließlich
 Initialisierung, Datenprojektion und Kotlin-Brücken halten die konkreten Eingabe- und Rückgabebindungen.
 Die REJECT-Reader- und Typprüfbrücken führen die konkrete Bedingungsform, den Endtyp, die bezeichnete
 Attributposition, den geschlossenen Attributkontext und die geprüften Lesewege im selben Körperkreis.

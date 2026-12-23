@@ -31,6 +31,10 @@ class PostgresPseudonymVault internal constructor(
     override fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry? =
         accessFor(tx, tenantId, context).get(context, token)?.let { entry(context, it) }
 
+    override fun getForUpdate(
+        tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String,
+    ): VaultEntry? = accessFor(tx, tenantId, context).getForUpdate(context, token)?.let { entry(context, it) }
+
     override fun insert(tx: Transaction, tenantId: TenantId, entry: VaultEntry) {
         val access = accessFor(tx, tenantId, entry.context)
         require(entry.refCount > 0) { "refCount muss positiv sein" }
@@ -115,6 +119,7 @@ internal data class VaultEntryValues(
 internal interface VaultAccess {
     fun find(context: AttributeContext, keyId: String, mac: String): VaultEntryValues?
     fun get(context: AttributeContext, token: String): VaultEntryValues?
+    fun getForUpdate(context: AttributeContext, token: String): VaultEntryValues?
     fun insert(context: AttributeContext, values: VaultEntryValues): Boolean
     fun addRef(context: AttributeContext, token: String): Boolean
     fun release(context: AttributeContext, token: String)
@@ -137,6 +142,10 @@ private class JdbcVaultAccess(private val connection: Connection, private val te
 
     override fun get(context: AttributeContext, token: String): VaultEntryValues? = vaultQuery(
         "SELECT * FROM $VAULT_SCHEMA.get_entry(?, ?, ?, ?)", { bindToken(context, token) }, { readEntry() },
+    )
+
+    override fun getForUpdate(context: AttributeContext, token: String): VaultEntryValues? = vaultQuery(
+        "SELECT * FROM $VAULT_SCHEMA.get_entry_for_update(?, ?, ?, ?)", { bindToken(context, token) }, { readEntry() },
     )
 
     override fun insert(context: AttributeContext, values: VaultEntryValues): Boolean = vaultQuery(

@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OutboundMessage
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SpanStart
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -144,6 +145,7 @@ internal class BrokerIntakePostgresFixture(private val url: String, name: String
     }
 }
 
+/** Nimmt als Momentmetrik allein den Rückstand der Ablagen an, den jede Komposition mit Beobachter meldet. */
 internal class BrokerSignalsProbe : ObservabilityPort {
     data class Count(val name: String, val attributes: Map<String, String>)
 
@@ -161,7 +163,10 @@ internal class BrokerSignalsProbe : ObservabilityPort {
 
     override fun startSpan(span: SpanStart) = error("Kein Span im Eingangstest")
     override fun record(name: String, value: Double, attributes: Map<String, String>) = error("Keine Zeitmetrik")
-    override fun gauge(name: String, read: () -> List<Sample>) = error("Keine Momentmetrik")
+    override fun gauge(name: String, read: () -> List<Sample>): Registration {
+        assertEquals("blf.archive.pending.age", name)
+        return Registration { }
+    }
     override fun currentTraceContext() = null
 }
 

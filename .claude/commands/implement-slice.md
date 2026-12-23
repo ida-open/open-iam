@@ -109,6 +109,8 @@ emittierten Durchsetzungsschicht):
     sind; einen Architect-Teil trägt er nicht. Fällt beim Bau eine Lücke der Spezifikation auf, hält der Lauf an
     dieser Stelle an und meldet sie dem Architect; der Code folgt der Festlegung, eine fehlerhafte Spezifikation wird
     verbessert, nie nach dem Code geschrieben. · seit wave-004-kern — Durchsetzung: Review; permanent.
+    Die Meldung, auch eine aus Review, Verifikation oder Koordination, beschreibt den Fall und fragt, was gelten soll;
+    was gebaut ist, steht getrennt dabei und gilt nicht als Vorschlag. · seit slice-315 — Durchsetzung: Review; permanent.
 10. WIP-Limit = 1 pro Implementer (Modul 5): kein paralleles `in-progress/`.
 11. Lifecycle-Rücksprungkanten (Modul 5), falls sich der Slice als falsch erweist: zu groß →
     `in-progress → next` (zurück zur Zerlegung); blockiert → `in-progress → open` (Carveout,
@@ -199,7 +201,9 @@ Die Regeln halten den Speicher des Rechners, nicht die Zahl der Agenten.
   Doku-Weg direkt. Für den Push gelten die gleichen Speicher- und Werkzeugprüfungen. Wenn ein laufendes Gate
   dieselbe Gradle-Ablage nutzt, kann der Push aus einem sauberen separaten Worktree auf dem exakten Liefercommit
   mit eigenem gepinntem Gradle-Verzeichnis laufen.
-- **E2E-Targets** laufen nur an der Closure eines Slice mit Auslöser, nie parallel zu einem anderen E2E-Lauf.
+- **E2E-Targets** laufen an der Closure eines Slice mit Auslöser, nie parallel zu einem anderen E2E-Lauf. Ändert der
+  Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich vor
+  dem Review (Schritt 18).
 
 Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
 
@@ -233,8 +237,11 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     Bestätigung ist die häufigste Verifier-Lücke"; eine DoD-Verletzung ist eine Verifier-only-Klasse,
     unsichtbar für Review und Tests). Ausgeführte Sensors + Restrisiken berichten.
     **In diesem Repo:** Die E2E-Targets (jedes bestehende nach `SPEC-542` Anm. 10 Nr. 1; `make help` nennt sie) fährt
-    der Implementer nicht; ändert der Diff einen Auslöser nach Nr. 7 dort, laufen sie je Slice einmal an der Closure auf
-    dem Stand, der nach `main` geht ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
+    der Implementer nicht, mit einer Ausnahme: Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt er
+    `make e2e-embedded` einmal vor der Übergabe an das Review, nennt Exit und Commit im Bericht und behebt einen roten
+    Lauf vorher (seit slice-315). Der Lauf ersetzt keinen an der Closure. Ändert der Diff
+    einen Auslöser nach Nr. 7 dort, laufen die E2E-Targets je Slice einmal an der Closure auf dem Stand, der nach
+    `main` geht ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
     [ADR-0112](../../docs/plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). Seine Belege sind `make test`, die
     Integrationseinheiten, die der Slice berührt, die Mutationsproben und `make gates`. Durchsetzung: Review; permanent.
     · seit slice-330
@@ -243,12 +250,6 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     Markdown-Datei); `make stempel-check` nennt dann keine Einheit ohne gültigen Stempel. Fehlt einer, fährt der Lauf
     `make integration-test` und committet die Stempel ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Durchsetzung: Review und
     Verifikation; Auflösungs-Trigger: [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) wird abgelöst oder `Deprecated`. · seit slice-384
-    Schreibt ein Lauf eine Messdatei unter `stempel/` neu, während der Stempel ihrer Einheit gleich bleibt (gleicher
-    Eingang, `PASS`), stellt er die committete Messdatei mit `git checkout -- <datei>` wieder her, statt sie zu
-    committen; eine geänderte Messdatei gehört allein zu einem geänderten Eingang ihrer Einheit. Vor den E2E-Läufen und
-    `make e2e-report` steht der Arbeitsbaum so ohne Änderung. · seit wave-012-teststufen — Durchsetzung: Review und
-    Verifikation; Auflösungs-Trigger: Eine Einheit misst bei gleichem Eingang gleich, oder
-    [ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) wird abgelöst.
     Ein Merge von `main` in den Zweig ist ein eigener Stand: Vor der Übergabe an Review oder Verifikation hat er einen
     grünen `make gates`, auch wenn er ohne Konflikt lief; ein Commit des Plans trägt keinen Code, damit jeder Commit
     des Zweigs übersetzt. Durchsetzung: Review und Verifikation, für `main` der Pre-Push-Hook; permanent.
