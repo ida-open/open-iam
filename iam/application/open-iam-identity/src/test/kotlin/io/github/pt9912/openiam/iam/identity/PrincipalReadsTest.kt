@@ -39,8 +39,8 @@ class PrincipalReadsTest {
     private val keys = MemoryLookupKeys(null)
     private val directory = RecordIdentityDirectory(records, MemoryRelationStore(null))
     private val principals = RecordPrincipalIdentity(records, directory, keys)
-    private val dormancy = RecordDormancy(records, keys)
-    private val withoutKeys = RecordDormancy(records, MemoryLookupKeys(null))
+    private val dormancy = dormancy(keys)
+    private val withoutKeys = dormancy(MemoryLookupKeys(null))
     private val principalKeys = PrincipalKeys(keys)
 
     /**
@@ -105,6 +105,9 @@ class PrincipalReadsTest {
         )
         single.forEach { assertEquals(emptyList<String>(), tables.getValue(it).key, it) }
     }
+
+    private fun dormancy(lookupKeys: MemoryLookupKeys) =
+        RecordDormancy(records, lookupKeys, directory, IdentityWelt::relation, IdentityWelt::relationAccess)
 
     private fun tenant(id: String, zone: String?): TenantId = TenantId(id).also { tenant ->
         keys.activate(tenant, LookupPurpose.PRINCIPAL_LINK, "active")

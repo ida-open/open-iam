@@ -9,7 +9,6 @@ import io.github.pt9912.openiam.blf.api.RuleRejection
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.Effect
-import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.Rule
 
 /**
@@ -27,8 +26,8 @@ internal data class ValidationFindings(
 
 /**
  * Wertet die Validierungen der bestätigten Stände am vorgesehenen Objektbild aus (SPEC-461 Nr. 3 b)). Jede Regel
- * läuft mit dem vorhandenen Ausdrucksbudget; eine Ablehnung in einer der beiden Lesesichten lehnt ab (SPEC-340
- * Nr. 3 d)).
+ * läuft je Lesesicht mit dem vorhandenen Ausdrucksbudget; eine Ablehnung in einer der beiden lehnt ab (SPEC-340
+ * Nr. 3 d)). Beide Durchläufe sind eine Auswertung und ergeben einen Eintrag, bei einem Fehler ohne Treffer.
  * Ein Auswertungsfehler behält seinen Fehlercode. Der Abnehmer von [evaluate] erhält auch die bis zum Fehler
  * ausgewerteten Stände für das Audit nach SPEC-123.
  */
@@ -65,28 +64,17 @@ internal object ValidationRules {
             return true
         }
         val prepared = views(stand, rule)
-        val first = evaluateView(stand, rule, condition, resource, prepared.all, uuidAttributes, record)
-        val second = prepared.withoutDormant?.let { without ->
-            evaluateView(stand, rule, condition, resource, without, uuidAttributes, record)
-        }
-        return first || second == true
-    }
-
-    private fun evaluateView(
-        stand: LoadedStand, rule: Rule, condition: Expr, resource: ObjectInstance,
-        related: Map<List<String>, ResolvedRelationPath>, uuidAttributes: Set<String>,
-        record: (AuditEvaluation) -> Unit,
-    ): Boolean {
-        var matched = false
+        var rejected = false
         try {
-            val value = Evaluator.evaluate(
-                condition, resource, related, uuidAttributes, decimalChoices = stand.decimalChoices,
-            )
-            matched = rejects(value)
-            return matched
+            rejected = listOfNotNull(prepared.all, prepared.withoutDormant).map { related ->
+                rejects(Evaluator.evaluate(
+                    condition, resource, related, uuidAttributes, decimalChoices = stand.decimalChoices,
+                ))
+            }.any { it }
         } finally {
-            record(evaluation(stand, rule, matched))
+            record(evaluation(stand, rule, rejected))
         }
+        return rejected
     }
 
     private fun rejects(value: ObjectValue?): Boolean = when (value) {

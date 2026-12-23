@@ -99,9 +99,12 @@ class ValidationRulesTest {
         assertEquals(listOf(evaluated("allowed", "1")), result.evaluations)
     }
 
-    /** @spec SPEC-340 Nr. 3 d) (2) */
+    /**
+     * @spec SPEC-340 Nr. 3 d) (2)
+     * @spec SPEC-123 Ausgewertete Regeln a)
+     */
     @Test
-    fun `eine Ablehnung in einer der beiden Lesesichten lehnt ab und beide Auswertungen erscheinen`() {
+    fun `eine Ablehnung in einer der beiden Lesesichten lehnt ab und steht als eine Auswertung im Audit`() {
         val stands = loaded(file("check", "1", rule("all", call("exists", related)), rule("without", call("not", call("exists", related)))))
         val path = listOf("department")
         val all = ResolvedRelationPath(listOf(target), ExpressionBudget.sizeOf(target, emptySet()))
@@ -110,10 +113,27 @@ class ValidationRulesTest {
             ValidationViews(mapOf(path to all), mapOf(path to without))
         }
         assertEquals(listOf(rejection("check", "1", "all"), rejection("check", "1", "without")), result.rejections)
-        assertEquals(
-            listOf(evaluated("check", "1", "all"), evaluated("check", "1"), evaluated("check", "1"), evaluated("check", "1", "without")),
-            result.evaluations,
-        )
+        assertEquals(listOf(evaluated("check", "1", "all"), evaluated("check", "1", "without")), result.evaluations)
+    }
+
+    /**
+     * Die eine Lesesicht lehnt ab, der anderen fehlt der vorbereitete Pfad, in beiden Folgen.
+     *
+     * @spec SPEC-123 Ausgewertete Regeln a) und b)
+     * @spec SPEC-461 Nr. 6
+     */
+    @Test
+    fun `ein Fehler in einer der beiden Lesesichten ergibt einen Eintrag ohne Treffer`() {
+        val stands = loaded(file("check", "1", rule("without", call("not", call("exists", related)))))
+        val rejecting = mapOf(listOf("department") to ResolvedRelationPath(emptyList(), 0))
+        for (views in listOf(ValidationViews(rejecting, emptyMap()), ValidationViews(emptyMap(), rejecting))) {
+            val observed = mutableListOf<AuditEvaluation>()
+            val failure = assertThrows<BlfException> {
+                ValidationRules.evaluate(stands, resource, emptySet(), { _, _ -> views }, observed::add)
+            }
+            assertEquals(ErrorCode.EVALUATION_ERROR, failure.code)
+            assertEquals(listOf(evaluated("check", "1")), observed)
+        }
     }
 
     /** @spec SPEC-461 Nr. 6 ein fehlender vorbereiteter Pfad */

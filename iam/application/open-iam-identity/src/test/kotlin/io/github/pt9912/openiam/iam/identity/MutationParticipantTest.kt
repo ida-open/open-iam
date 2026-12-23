@@ -22,9 +22,6 @@ import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
-import io.github.pt9912.openiam.blf.api.RegisteredRelation
-import io.github.pt9912.openiam.blf.api.RelationDefinition
-import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StandKey
@@ -49,9 +46,7 @@ import org.junit.jupiter.api.assertThrows
 
 /**
  * [IdentityMutationParticipant] über die gebundenen Doubles ([IdentityWelt]) und eine [RecordSicht], die Sperren und
- * Schreibvorgänge festhält. Der Katalog nennt die Relationen der IAM-Typartefakte mit ihrer Kennzeichnung als verwaltet
- * (SPEC-253 Nr. 10 d)) und zwei Relationen eines Typmoduls: `probe_link` (nicht verwaltet, Ziel `identity`) und
- * `managed_probe` (verwaltet, Quelle `identity`).
+ * Schreibvorgänge festhält. Der Katalog nennt die Relationsarten von [IdentityWelt].
  */
 class MutationParticipantTest {
     private val now = Instant.parse("2099-12-13T08:00:00Z")
@@ -60,16 +55,14 @@ class MutationParticipantTest {
     private val observedRelationAccess = mutableListOf<String>()
     private val catalog = object : CatalogView {
         override fun snapshot(typeId: String) = null
-        override fun relation(relationTypeId: String) = RELATIONS[relationTypeId]?.let { (source, target) ->
-            RegisteredRelation(source, RelationDefinition(relationTypeId, target, 0, null))
-        }
+        override fun relation(relationTypeId: String) = IdentityWelt.relation(relationTypeId)
     }
     private val participant = IdentityMutationParticipant(
         sicht, welt.directory, DormantRelationWriter(sicht, welt.standCauses, catalog),
         RecordAssignmentRevision(sicht), catalog,
-        { _, relationTypeId ->
+        { typeId, relationTypeId ->
             observedRelationAccess += relationTypeId
-            RelationPortAccess(managed = relationTypeId in MANAGED)
+            IdentityWelt.relationAccess(typeId, relationTypeId)
         }, Clock { now }, welt.standCauses,
     )
 
@@ -454,6 +447,36 @@ class MutationParticipantTest {
     }
 
     /**
+     * Je Relationsart, auch einer unbekannten, und je Zustand der Identität an Quelle oder Ziel: Die Ruhenssicht nennt
+     * vor der Änderung genau die Relationen, für die der Teilnehmer danach einen Eintrag schreibt.
+     *
+     * @spec SPEC-341 Nr. 1 f) eine noch nicht bestehende Beziehung, deren Anlage einen Ruheeintrag schreibt
+     * @spec SPEC-340 Nr. 1
+     */
+    @Test
+    fun `die Ruhenssicht nennt vorher genau die Relationen, die ab ihrer Anlage ruhen`() {
+        val states = listOf(LifecycleState.ACTIVE to null, LifecycleState.PLANNED to null) +
+            LifecycleReason.entries.map { LifecycleState.DISABLED to it } +
+            (LifecycleState.DELETED to LifecycleReason.LEFT)
+        val relations = states.flatMap { (state, reason) ->
+            (IdentityWelt.RELATIONS.keys + "undeclared").flatMap { type ->
+                val end = welt.identity(state = state, reason = reason)
+                val other = welt.identity()
+                listOf(RelationRef(type, end, other), RelationRef(type, other, end))
+            }
+        }
+        val before = welt.tx { welt.dormancy.restricted(it, welt.tenant, relations) }
+
+        applied(MutationChange(addedRelations = relations))
+
+        val written = entries().map {
+            RelationRef(it.text("relation_type_id"), it.uuid("source_id"), it.uuid("target_id"))
+        }.toSet()
+        assertEquals(relations.map { it in written }, before)
+        assertEquals(setOf(false, true), before.toSet())
+    }
+
+    /**
      * @spec SPEC-341 Nr. 9 und Nr. 11 b), Zählerschreibung je benannter Identität in vorzeichenloser UUID-Reihenfolge
      */
     @Test
@@ -628,16 +651,5 @@ class MutationParticipantTest {
         const val ASSIGNMENTS = "iam_assignment_revision"
         const val PARTIES = "party_person_ids"
         val TENANT_REVISIONS = listOf(ORG, PRINCIPALS, SOURCES)
-        val RELATIONS = mapOf(
-            "identity_unit" to (IDENTITY to ORG_UNIT), "identity_manager" to (IDENTITY to IDENTITY),
-            RESPONSIBLE to (IDENTITY to IDENTITY), "org_unit_parent" to (ORG_UNIT to ORG_UNIT),
-            "role_assignment" to (IDENTITY to "role"), "account_of" to ("account" to IDENTITY),
-            "probe_link" to ("probe" to IDENTITY), "peer_link" to (IDENTITY to IDENTITY),
-            "managed_probe" to (IDENTITY to "probe"),
-        )
-        val MANAGED = setOf(
-            "identity_unit", "identity_manager", RESPONSIBLE, "org_unit_parent", "role_assignment", "account_of",
-            "managed_probe",
-        )
     }
 }

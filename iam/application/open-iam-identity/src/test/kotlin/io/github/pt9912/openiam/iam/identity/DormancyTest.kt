@@ -18,6 +18,9 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.testing.memory.MemoryLookupKeys
+import io.github.pt9912.openiam.iam.domain.LifecycleReason
+import io.github.pt9912.openiam.iam.domain.LifecycleState
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -38,8 +41,8 @@ class DormancyTest {
     private val welt = IdentityWelt()
     private val catalog = object : CatalogView {
         override fun snapshot(typeId: String) = null
-        override fun relation(relationTypeId: String) = if (relationTypeId == "identity_manager")
-            RegisteredRelation("identity", RelationDefinition(relationTypeId, "identity", 0, 1)) else null
+        override fun relation(relationTypeId: String) =
+            RegisteredRelation("identity", RelationDefinition(relationTypeId, "identity", 0, 1))
     }
     private val writer = DormantRelationWriter(welt.records, welt.standCauses, catalog)
     private val a = UUID.randomUUID()
@@ -80,6 +83,81 @@ class DormancyTest {
             ),
         )
         assertEquals(emptyList<Boolean>(), restricted())
+    }
+
+    /** Noch nicht bestehende Relation der Art [type] mit [identity] an der Quelle oder am Ziel. */
+    private fun planned(type: String, identity: UUID, source: Boolean = false) =
+        if (source) RelationRef(type, identity, UUID.randomUUID()) else RelationRef(type, UUID.randomUUID(), identity)
+
+    /**
+     * Ohne Eintrag ruht eine Relation, deren Anlage einen schreibt: zu einer ausgetretenen oder gelöschten Identität,
+     * an beiden Enden, bei `identity_responsible` allein zum Ziel. Keine Ruhe entsteht zu einer Identität in einem
+     * anderen Zustand, für `role_assignment`, `account_of` und eine andere verwaltete Art.
+     *
+     * @spec SPEC-341 Nr. 1 f) eine noch nicht bestehende Beziehung
+     * @spec SPEC-340 Nr. 1
+     * @spec LH-FA-32 Ruhende Beziehungen, auch in dieser Zeit angelegte
+     */
+    @Test
+    fun `eine noch nicht bestehende Relation ruht, wenn ihre Anlage einen Eintrag schreibt`() {
+        val left = welt.identity(state = LifecycleState.DISABLED, reason = LifecycleReason.LEFT)
+        val deleted = welt.identity(state = LifecycleState.DELETED, reason = LifecycleReason.LEFT)
+        val others = listOf(
+            welt.identity(), welt.identity(state = LifecycleState.PLANNED),
+            welt.identity(state = LifecycleState.DISABLED, reason = LifecycleReason.SECURITY_HOLD),
+            welt.identity(state = LifecycleState.DISABLED, reason = LifecycleReason.TEMPORARY_ABSENCE),
+        )
+        val resting = listOf(
+            planned("probe_link", left), planned("probe_link", deleted), planned("peer_link", left, source = true),
+            planned("identity_unit", left, source = true), planned("identity_manager", left),
+            planned("identity_manager", deleted, source = true), planned("identity_responsible", left),
+        )
+        val awake = others.map { planned("probe_link", it) } + listOf(
+            planned("identity_responsible", left, source = true), planned("role_assignment", left, source = true),
+            planned("account_of", left), planned("managed_probe", left, source = true),
+            planned("probe_link", left, source = true),
+        )
+
+        assertEquals(resting.map { true }, restricted(*resting.toTypedArray()))
+        assertEquals(awake.map { false }, restricted(*awake.toTypedArray()))
+        assertTrue(entries().isEmpty())
+    }
+
+    /** @spec SPEC-341 Nr. 1 f) unbekannte Relationsart: allein der Eintrag */
+    @Test
+    fun `eine unbekannte Relationsart ruht allein nach ihrem Eintrag`() {
+        val left = welt.identity(state = LifecycleState.DISABLED, reason = LifecycleReason.LEFT)
+        val recorded = planned("undeclared", left)
+        record(left, recorded, emptyList())
+
+        assertEquals(listOf(true, false), restricted(recorded, planned("undeclared", left)))
+    }
+
+    /**
+     * Eine Seite von Relationen an derselben Identität liest deren Lebenszyklus einmal, dazu einmal den jedes anderen
+     * Endes. Eine Relation mit Eintrag, eine ohne Identität an ihren Enden und eine vom System geführte lesen keinen.
+     *
+     * @spec SPEC-341 Nr. 1 f) Aufwand der Antwort in der Lesesicht der Policy
+     */
+    @Test
+    fun `je Aufruf liest die Ruhenssicht den Lebenszyklus einer Identität höchstens einmal`() {
+        val manager = welt.identity()
+        val staff = List(3) { welt.identity() }
+        val recorded = RelationRef("identity_manager", a, b)
+        record(a, recorded, emptyList())
+        val relations = staff.map { RelationRef("identity_manager", it, manager) } +
+            listOf(recorded, RelationRef("org_unit_parent", a, b), RelationRef("role_assignment", a, b))
+        val seen = RecordSicht(welt.records)
+        val dormancy = RecordDormancy(seen, MemoryLookupKeys(null), RecordIdentityDirectory(seen, welt.relations),
+            IdentityWelt::relation, IdentityWelt::relationAccess)
+
+        val answer = welt.tx { dormancy.restricted(it, welt.tenant, relations) }
+
+        assertEquals(listOf(false, false, false, true, false, false), answer)
+        val reads = seen.calls.filter { it.operation == "get" }.map { it.key.single() }
+        assertEquals((staff + manager).map { TypedValue.Text(it.toString()) }.toSet(), reads.toSet())
+        assertEquals(staff.size + 1, reads.size)
+        assertEquals(relations.size, seen.calls.count { it.operation == "find" })
     }
 
     /**

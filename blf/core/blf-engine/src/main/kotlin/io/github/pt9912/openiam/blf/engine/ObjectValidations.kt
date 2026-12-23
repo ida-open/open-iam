@@ -15,10 +15,7 @@ import java.util.UUID
 
 /**
  * Validierungen des Schreibpfads am vorgesehenen Stand (SPEC-461 Nr. 3, SPEC-440 Nr. 5 j)). [restricted] nennt die
- * ruhenden Beziehungen; ohne ihn ruht keine.
- *
- * Grenze: Eine Beziehung, die dieselbe Änderung anlegt, gilt als ruhend allein, wenn [restricted] sie schon vor dem
- * Schreiben nennt.
+ * ruhenden Beziehungen, auch unter denen, die die Änderung anlegt; ohne ihn ruht keine.
  */
 class ObjectValidations(
     private val stands: RuleStands,
@@ -45,8 +42,8 @@ class ObjectValidations(
 
 /** Validierungen eines Befehls am Objektport; ohne [validations] sind keine gebunden. */
 internal class CommandValidation(
-    private val validations: ObjectValidations?, private val catalog: CatalogView, private val objects: ObjectStoreReads,
-    private val relations: RelationStore?,
+    private val validations: ObjectValidations?, private val catalog: CatalogView,
+    private val objects: ObjectStoreReads, private val relations: RelationStore?,
 ) {
     /**
      * Weist mit [ValidationRulesRejected] und dem Ereignis des Befehls ab (SPEC-123, „Ausgewertete Regeln“ c)); ohne

@@ -117,7 +117,10 @@ class ValidationReadsTest {
         assertEquals(List(2) { listOf(direct, head) }, asked)
     }
 
-    /** @spec SPEC-340 Nr. 3 d) (2) Ablehnung in einer der beiden Sichten, auch hinter dem ersten Schritt */
+    /**
+     * @spec SPEC-340 Nr. 3 d) (2) Ablehnung in einer der beiden Sichten, auch hinter dem ersten Schritt
+     * @spec SPEC-123 Ausgewertete Regeln a) beide Durchläufe sind eine Auswertung
+     */
     @Test
     fun `eine ruhende Beziehung an jeder Stelle des Pfads fehlt allein in der zweiten Sicht`() {
         val direct = edge("department", article, first)
@@ -128,9 +131,19 @@ class ValidationReadsTest {
             val path = attr("department", "head")
             val result = evaluate(call("exists", path), call("isNull", path))
             assertEquals(listOf("r0", "r1"), result.rejected(), "$resting")
-            assertEquals(listOf(entry("r0"), entry(), entry(), entry("r1")), result.evaluations, "$resting")
+            assertEquals(listOf(entry("r0"), entry("r1")), result.evaluations, "$resting")
             state.objects.clear()
         }
+    }
+
+    /** @spec SPEC-123 Ausgewertete Regeln a) beide Durchläufe ohne Ablehnung */
+    @Test
+    fun `lehnt keine der beiden Sichten ab, entsteht ein Eintrag ohne Treffer`() {
+        dormant += edge("department", article, first)
+        val never = call("and", call("exists", attr("department")), call("isNull", attr("department")))
+        val result = evaluate(never)
+        assertEquals(emptyList<String>(), result.rejected())
+        assertEquals(listOf(entry()), result.evaluations)
     }
 
     /** @spec SPEC-340 Nr. 3 d) ohne die ruhenden, die übrigen Relationen bleiben */

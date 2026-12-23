@@ -7,29 +7,53 @@ import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
+import java.util.UUID
 
 /** Status der über einen Principal ausgewiesenen Stellung (SPEC-340 Nr. 2 und 3 c)). */
 enum class DormantPosition { ROLE_OWNER, ROLE_APPROVER, OFFER_APPROVER, REVIEWER }
 
-/** Lesesicht der ruhenden Relationen und Stellungen (SPEC-340 Nr. 3). */
-class RecordDormancy(private val records: RecordStore, keys: LookupKeyProvider) : RestrictedRelationSource {
+/**
+ * Lesesicht der ruhenden Relationen und Stellungen (SPEC-340 Nr. 3). `relation` und `relationAccess` beschreiben die
+ * Relationsarten wie bei [IdentityMutationParticipant]; eine unbekannte Art ruht allein nach ihrem Eintrag.
+ */
+class RecordDormancy(
+    private val records: RecordStore,
+    keys: LookupKeyProvider,
+    directory: RecordIdentityDirectory,
+    relation: (String) -> RegisteredRelation?,
+    relationAccess: (String, String) -> RelationPortAccess?,
+) : RestrictedRelationSource {
     private val principalKeys = PrincipalKeys(keys)
+    private val resting = RestingRelations(directory, relation, relationAccess)
 
+    /**
+     * Wahr mit einem Ruheeintrag oder wenn die Anlage der Relation einen schreibt. Der Aufruf liest den Lebenszyklus
+     * allein ohne Eintrag und je Identität höchstens einmal.
+     */
     override fun restricted(tx: Transaction, tenantId: TenantId, relations: List<RelationRef>): List<Boolean> {
         requireIdentityScope(tx, tenantId)
+        val left = mutableMapOf<UUID, Boolean>()
         return relations.map { relation ->
-            val equals = listOf(
-                TypedValue.Text(relation.relationTypeId),
-                RecordValue.Uuid(relation.sourceId),
-                RecordValue.Uuid(relation.targetId),
-            )
-            records.find(tx, tenantId, TABLE, RecordQuery(RELATION_INDEX, equals, limit = 1)).records.isNotEmpty()
+            recorded(tx, tenantId, relation) || resting.candidates(relation).any { identityId ->
+                left.getOrPut(identityId) { resting.hasLeft(tx, tenantId, identityId) }
+            }
         }
+    }
+
+    private fun recorded(tx: Transaction, tenantId: TenantId, relation: RelationRef): Boolean {
+        val equals = listOf(
+            TypedValue.Text(relation.relationTypeId),
+            RecordValue.Uuid(relation.sourceId),
+            RecordValue.Uuid(relation.targetId),
+        )
+        return records.find(tx, tenantId, TABLE, RecordQuery(RELATION_INDEX, equals, limit = 1)).records.isNotEmpty()
     }
 
     fun isDormant(

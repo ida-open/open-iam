@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
@@ -119,9 +120,51 @@ class ValidierungDurchstichTest {
             assertEquals(3L, test.app.commands.update(test.context, rename("active", test, 2, "aktiv")).version)
             test.dormantLink()
             test.rejected("OBJECT_UPDATE", listOf(RuleRejection("check-required", "1", "required", "LinkRequired")),
-                listOf(entry("check-required", "1"), entry("check-required", "1", "required"),
-                    entry("mutation-policy", "1"))) {
+                listOf(entry("check-required", "1", "required"), entry("mutation-policy", "1"))) {
                 test.app.commands.update(test.context, rename("dormant", test, 3, "ruhend"))
+            }
+        }
+    }
+
+    /**
+     * Die Regel verlangt die Beziehung [LINK]. Anlage, Ändern mit neuer Beziehung und `createRelation` gelingen zur
+     * aktiven Identität; zur ausgetretenen ruht dieselbe Beziehung ab ihrer Anlage, und jeder Befehl wird abgewiesen.
+     *
+     * @spec SPEC-461 Nr. 3 a) eine angelegte Beziehung, die ab ihrer Anlage ruht
+     * @spec SPEC-340 Nr. 1 und Nr. 3 d) (2)
+     * @spec SPEC-341 Nr. 1 f)
+     */
+    @Test
+    fun `eine neue Beziehung zu einer ausgetretenen Identitaet zaehlt ab ihrer Anlage als fehlend`() {
+        MutationRightsFixture(url, "validation-resting", archive.archive()).use { test ->
+            test.activate("1", null)
+            test.activateBytes(LINK_REQUIRED)
+            val commands = test.app.commands
+            val target = listOf(RelationAddition(LINK, test.otherIdentity))
+            val name = mapOf("name" to TypedValue.Text("neu"))
+            fun writes(run: String): List<Pair<String, () -> Unit>> {
+                val changed = test.seedProbe("ändern")
+                val linked = test.seedProbe("verknüpfen")
+                return listOf(
+                    "OBJECT_CREATE" to {
+                        commands.create(test.context, ObjectCreation("$run-create", TYPE, name, relations = target))
+                    },
+                    "OBJECT_UPDATE" to {
+                        commands.update(test.context,
+                            ObjectUpdate("$run-update", TYPE, changed, 1, name, addRelations = target))
+                    },
+                    "RELATION_CREATE" to {
+                        commands.createRelation(test.context,
+                            RelationCreation("$run-link", LINK, linked, test.otherIdentity))
+                    },
+                )
+            }
+            for ((_, write) in writes("active")) write()
+
+            test.otherIdentityLeft()
+            for ((action, write) in writes("left")) {
+                test.rejected(action, listOf(RuleRejection("check-required", "1", "required", "LinkRequired")),
+                    listOf(entry("check-required", "1", "required"), entry("mutation-policy", "1")), write)
             }
         }
     }

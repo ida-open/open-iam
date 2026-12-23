@@ -261,6 +261,12 @@ internal class MutationRightsFixture(
         )))
     }
 
+    /** Setzt die zweite Identität auf den Zustand nach einem Austritt; Ruheeinträge entstehen dabei keine. */
+    fun otherIdentityLeft() = app.unitOfWork.execute(scope) { tx ->
+        check(records.update(tx, tenant, "iam_identity_lifecycle", listOf(text(ids.other.toString())),
+            Record(emptyMap()), Record(mapOf("state" to text("DISABLED"), "reason" to text("LEFT")))))
+    }
+
     /** Ereignisse der Kette des Mandanten in ihrer Reihenfolge. */
     fun auditDrafts(): List<AuditEventDraft> = app.unitOfWork.execute(scope) { tx ->
         app.auditChain.records(tx, scope, null, 1_000).map { it.event.draft }

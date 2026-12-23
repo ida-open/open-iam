@@ -51,7 +51,10 @@ data class RelationRef(val relationTypeId: String, val sourceId: UUID, val targe
 
 /** Nennt der Auswertung die ruhenden Beziehungen eines Mandanten (SPEC-341 Nr. 1 f)); Umsetzung `open-iam-identity`. */
 fun interface RestrictedRelationSource {
-    /** Je Eintrag von [relations], in dessen Reihenfolge: wahr, wenn die Beziehung ruhend ist. */
+    /**
+     * Je Eintrag von [relations], in dessen Reihenfolge: wahr, wenn die Beziehung ruht oder, solange sie noch nicht
+     * besteht, ab ihrer Anlage ruht.
+     */
     fun restricted(tx: Transaction, tenantId: TenantId, relations: List<RelationRef>): List<Boolean>
 }
 

@@ -686,7 +686,10 @@ class Basiskomposition(
         val directory = RecordIdentityDirectory(identityRecords, relations)
         return IdentityBindings(
             identityRecords, directory, RecordPrincipalIdentity(identityRecords, directory, lookupKeys),
-            RecordDormancy(identityRecords, lookupKeys), RecordAssignmentRevision(identityRecords),
+            RecordDormancy(
+                identityRecords, lookupKeys, directory, { catalog.relation(it) }, typeRegistry.markings::portAccess,
+            ),
+            RecordAssignmentRevision(identityRecords),
         )
     }
 

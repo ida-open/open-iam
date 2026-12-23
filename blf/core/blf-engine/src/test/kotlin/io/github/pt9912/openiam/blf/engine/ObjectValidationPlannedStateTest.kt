@@ -189,7 +189,7 @@ internal class ObjectValidationPlannedStateTest : ObjectValidationFixture() {
         activate("check", "1", absent)
         val change = ObjectUpdate("update", "article", stored.id, 1, mapOf("blank" to yes()))
         dormant += RelationRef("department", stored.id, unit.id)
-        rejected("OBJECT_UPDATE", listOf(entry("check"), entry("check", "r0"))) { port.update(context, change) }
+        rejected("OBJECT_UPDATE", listOf(entry("check", "r0"))) { port.update(context, change) }
         dormant.clear()
         assertEquals(2L, port.update(context, change).version)
     }

@@ -128,7 +128,8 @@ Aussagen-Berührung steht hier gar nicht.
 **Stand nach dem Einarbeiten von `main` (`c17c6e6f8`, mit slice-317):** Paketmodell, Regelprüfer und Validierungskern
 sind gebaut und getestet ([Review](../../../reviews/2026-12-23-slice-302-kern-review.md)). Der Objektschreibpfad ist
 nach der Matrix des Anschlusses angebunden
-([Review](../../../reviews/2026-12-23-slice-302-schreibpfad-review.md)). Prozessbefehle werten Validierungen erst nach slice-617 und slice-650 aus.
+([Review](../../../reviews/2026-12-23-slice-302-schreibpfad-review.md)). Prozessbefehle werten Validierungen erst nach
+slice-617 und slice-650 aus.
 
 | Teil | Stand | Wartet auf |
 |---|---|---|
@@ -154,8 +155,9 @@ auch wenn eine spätere Auswertung scheitert (SPEC-123).
   Änderung ohne Wirkung (SPEC-440 Nr. 2 d) und e)) ist kein Ändern im Sinn von SPEC-461 Nr. 3 a).
 - Ohne eigene Bindung liest `ObjectComponent` die Stände des gebundenen `RecalculationScheduler`; ohne beide endet ein
   Schreiben bei aktiven Regelständen mit `PORT_NOT_CONFIGURED`. Kein aktives `REJECT` bleibt still ohne Wirkung.
-- `evaluations` führt je ausgewerteter Validierung einen Eintrag, auch bei zwei Durchläufen, und je Berechtigungsmodell, nach dem eine Frage zur
-  Änderung entschieden wurde, einen (SPEC-123 a) zählt das Modell, nicht die Frage).
+- `evaluations` führt je ausgewerteter Validierung einen Eintrag, auch bei zwei Durchläufen, und je
+  Berechtigungsmodell, nach dem eine Frage zur Änderung entschieden wurde, einen (SPEC-123 a) zählt das Modell, nicht
+  die Frage).
 - `restricted` nennt auch eine Beziehung als ruhend, die es noch nicht gibt, wenn sie ab ihrer Anlage ruht (SPEC-341
   Nr. 1 f)). Der gelesene Zustand der Identität bleibt bis zum Schreiben gleich, weil `lockBeforeObjects` ihre
   `assignmentRevision` vorher sperrt.
@@ -196,9 +198,10 @@ zulässt: Ohne den Vergleich aus slice-615 vergliche die Engine gespeicherte For
 K6 prüft den Kern allein: Unbestimmt ist nur ein berechnetes Attribut, und ein Paket, dessen Validierung eines liest,
 weist der Regelprüfer ab (C2).
 
-**Außerhalb dieses Slice, Träger slice-569** (Zeile 16 aus slice-434 §1): Nennt ein Pfad mit höchstens einem Ziel ein Attribut, das der Zieltyp nicht
-führt, liefert der `Evaluator` auf `main` einen fehlenden Wert statt `EVALUATION_ERROR` (SPEC-461 Nr. 6, Befund F-5 des
-ersten Reviews). Die Prüfung beim Laden weist ein solches Paket vorher ab, sodass keine Validierung den Wert erreicht.
+**Außerhalb dieses Slice, Träger slice-569** (Zeile 16 aus slice-434 §1): Nennt ein Pfad mit höchstens einem Ziel ein
+Attribut, das der Zieltyp nicht führt, liefert der `Evaluator` auf `main` einen fehlenden Wert statt `EVALUATION_ERROR`
+(SPEC-461 Nr. 6, Befund F-5 des ersten Reviews). Die Prüfung beim Laden weist ein solches Paket vorher ab, sodass keine
+Validierung den Wert erreicht.
 
 **Matrix des Anschlusses.** „Kein Rest“ heißt: Objekte, Historie, Beziehungen, Outbox, Aufträge, Ledger und Standurheber
 gleichen dem Stand vor dem Aufruf.
