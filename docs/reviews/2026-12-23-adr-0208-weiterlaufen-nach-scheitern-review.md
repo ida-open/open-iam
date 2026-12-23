@@ -206,3 +206,90 @@ Bei „eintragen“ heißt es statt „und lässt aus, was nicht entzieht“:
 ## Verdikt
 
 **Nicht vorlagereif.** F-1 und F-2 sind vorher zu beheben; der Wortlaut liegt bei. Die Richtung trägt.
+
+---
+
+## Nachschau zu `2014c60db` und `3f1172037` — 2026-12-23
+
+Gelesen ist das Delta der ADR, dazu SPEC-124, SPEC-401 Nr. 4 a) und h), SPEC-402 Nr. 7,
+[ADR-0046](../plan/adr/0046-urheber-und-prozessbefehle.md), die Pläne slice-617, slice-650 und slice-696 und der
+betroffene Code. Tests sind nicht gefahren.
+
+### Stand der Befunde
+
+| ID | Stand |
+|---|---|
+| F-1 | erledigt. Die Prüfung eines auszulassenden Befehls entscheidet nicht mehr, auch wenn O schon gewählt war; Nr. 3 und R9 belegen die Versetzung |
+| F-2 | erledigt. „Auslassen“ ist die Entscheidung, die Alternativen sind richtig gegenübergestellt |
+| F-3, F-4, F-6, F-7 | erledigt |
+| F-5 | entfallen, es gibt keinen Vergleich mit neueren Werten mehr |
+
+Die Abweichungen vom vorgeschlagenen Wortlaut sind begründet: Buchstabe k) (1) deckt zusätzlich das schon gewählte O ab,
+ohne das die häufigste Zeile der Versetzung offen bliebe. Das Lastenheft nennt zusätzlich das erneute Setzen und den
+anderen Auslöser; beides ist richtig.
+
+### Neue Befunde
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | MEDIUM | Der Operator erfährt nicht, dass der Entzug auch **ohne** spätere Änderung ohne Ersatz eintritt, wenn die neue Rolle als eigener Vorteil abgewiesen wird. Sein Auftrag nennt allein die spätere Änderung. Heute behält die Person dann die alte Rolle. Der Satz unter Frage 2 nennt die Folge, nicht diesen Anlass | Nr. 1, dritter Fall | Fragen an den Operator | nein, Review | Entscheidungsgrundlage |
+| N-2 | MEDIUM | Zwei Regeln widersprechen sich, wenn ein ausgelassenes Feld auf O offen ist, etwa weil ein darüber gelesenes Objekt gelöscht wurde: k) (5) sagt, N wirke nicht; a) (5) lässt N unter seinen Bedingungen wirken. Dann könnte eine Zuweisung an eine dritte Person nach dem alten Feldwert entstehen | SPEC-401 Nr. 4 a) (5) | Entwurf k) (5) | ja, R15 (b) mit gelöschtem Objekt | Regeln überlappen |
+| N-3 | LOW | Zwei Folgestellen fehlen: SPEC-462 Nr. 3 und Nr. 4 verweisen nur für die gescheiterte Auswertung auf k), nicht für ein ausgelassenes Feld; der Zustandsautomat der Prozessinstanz in der Sicht führt jeden Befehl zu Gunsten nach `FAILED` | Entwurf k) (4), (5) | Entwurf zu SPEC-462; `spec/architecture.md` | nein, Review | Folgestelle |
+
+Keiner blockiert. N-1 gehört trotzdem vor die Vorlage, weil er die Frage selbst betrifft; der Text ist fertig.
+
+### Wortlaut
+
+**N-1,** neue Frage nach Frage 1:
+
+> **Frage 2: Soll die alte Rolle auch enden, wenn der Prozess die neue nicht vergeben darf?**
+>
+> Eine Person wird versetzt. Der Prozess soll ihr die neue Rolle geben und danach die alte beenden. Hat sie eine
+> Angabe, nach der sich die neue Rolle richtet, irgendwann selbst gesetzt, darf der Prozess ihr die neue Rolle nicht
+> geben. Heute bricht er dann ab, und sie behält die alte.
+>
+> - **Ja (Empfehlung):** Die alte Rolle endet. Niemand hält sie fest, indem er die eigene Angabe noch einmal speichert.
+>   Nachteil: Auch wer nichts abwenden wollte, steht ohne beide Rollen da, bis jemand die neue von Hand vergibt. Der
+>   Prozess gilt als beendet; der Hinweis steht nur im Audit.
+> - **Nein:** Der Prozess bricht ab wie heute. Wer die Angabe selbst setzen darf, kann den Entzug so weiter abwenden.
+
+Lautet die Antwort „Nein“, entfallen der dritte Fall in Nr. 1 und in k) (1), und die zweite Zeile in Nr. 3 kommt unter
+„Hingenommen“.
+
+**N-2,** am Ende von k) (5):
+
+> Liest O dabei eine offene Position, gilt a) (5) ohne dessen ersten Punkt.
+
+**N-3,** SPEC-462 Nr. 3 und Nr. 4:
+
+> Scheitert allein die Auswertung am gesperrten Stand oder liest sie ein ausgelassenes Feld, gilt SPEC-401 Nr. 4 k).
+
+Sicht, Übergang `RUNNING --> FAILED`:
+
+> Policy erschöpft, Timeout oder Befehl zu Gunsten eines Urhebers ohne späteren Entzug
+
+### Antworten
+
+1. **Lesart des Architects: richtig.** Nach SPEC-402 Nr. 7 b) vereinigt auch ein gleicher Wert die Urheber der
+   Position, und nach d) zählt der neueste Stand für beide Kandidaten. `EngineObjectWriter` tut das über
+   `unitePositions`. U kann den Entzug heute also durch erneutes Speichern abwenden, wenn der Prozess U davor eine Rolle
+   zuweist. Zeitpunkte trägt die Menge nicht; der Fall ohne spätere Änderung lässt sich nicht abtrennen.
+2. **Neue Wege zu einem Recht:** Aus der ersten und zweiten Ergänzung keine, denn ausgelassene Befehle bewirken nichts,
+   und jeder Entzug wird weiter darauf geprüft, ob er ein Verbot aufhebt. Die dritte schließt einen Weg, weil aus dem
+   alten Feldwert keine Rolle entsteht; offen bleibt der Randfall N-2. `REPLACE_RELATION` kann einer dritten Person ein
+   Recht geben; das ist genannt.
+3. **[ADR-0046](../plan/adr/0046-urheber-und-prozessbefehle.md):** Die Ablösung betrifft allein die Konsequenz zur
+   unterbliebenen Einschränkung und ist richtig benannt.
+4. **slice-650:** passt. P20 bis P20 b belegen den bestehenden Rückgriff, der vorgeht; nichts ist jetzt anders zu bauen.
+5. **[ADR-0164](../plan/adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) und slice-617:**
+   passt. `omitted` ist ein optionales Feld; das Lesen der Einträge in `OriginalState` weist unbekannte Felder ab und
+   wird erst mit dem Bau dieser Entscheidung erweitert. Jetzt ist nichts anders zu bauen.
+6. **slice-696:** Nach der Annahme gelten B3 und D2a mit `FAILED` allein ohne folgenden Entzug auf dem Weg von O.
+7. **Was der Operator entscheiden muss:** Frage 1 und die neue Frage aus N-1. Die bisherige Frage 2 zum Feld ist
+   richtig und verständlich, aber zweitrangig: Die Empfehlung schreibt nichts und vergibt nichts. Sie kann als ein Satz
+   zur Kenntnis stehen. Zu nennen ist außerdem, dass ein über ein anderes Objekt belegter Wert den Entzug weiter
+   aufhält. Alle übrigen Grenzen können in der ADR bleiben.
+
+### Verdikt der Nachschau
+
+**Vorlagereif**, mit N-1 und N-2 vor der Vorlage eingearbeitet. Eine weitere Nachschau ist dafür nicht nötig.
