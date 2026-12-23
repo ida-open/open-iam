@@ -182,3 +182,146 @@ einer selbst geschriebenen Position ableitet, nicht nur die Position selbst.
 
 **Übergabe:** F-7 bis F-11 an den Architect, die Wahl zu F-8 danach an den Operator, der Schnitt an den Planner. Der
 Report ersetzt keine Verifikation.
+
+## Nachtrag: Nachschau an `2af38c0ae`
+
+**Gegenstand:** Diff `5cedc8ba5..2af38c0ae` (ADR, Spezifikation, ADR-Index, `belege/0164`). **Datum:** 2026-12-23.
+Blockierend ist hier nur ein konkreter Ablauf, der jemandem zu Unrecht ein Recht gibt oder schlechter ausgeht als die
+bisherige Regel auf `main`. Gelesen sind Diff, ADR, Modell und die genannten Stellen der Spezifikation; das Modell lief
+erneut. Produkttests liefen nicht.
+
+### Ausgang der früheren Findings
+
+| ID | Ausgang |
+|---|---|
+| F-7 | Der beschriebene Ablauf ist geschlossen: Liest O `k`, zählen auch die Urheber aus dem Eintrag zu `c`. Dieselbe Klasse bleibt an anderer Stelle offen, siehe F-12 |
+| F-8 | geschlossen für kopierte, gerechnete und berechnete Werte, auch bei ausstehender Neuberechnung. Offen bleibt der Rest, siehe F-14 |
+| F-9 | geschlossen: Instanzen ohne Liste behalten die bisherige Regel |
+| F-10 | geschlossen: Eine von einer Activity geschriebene Position ist offen |
+| F-11 | geschlossen. Im Index steht zwischen den Verweisen auf 0098 („Supersedes teils“) und 0135 ein Komma; ob 0135 mitgemeint ist, bleibt unklar |
+
+### Neue Findings
+
+| ID | Schwere | Befund | Quelle | Stelle | Klasse |
+|---|---|---|---|---|---|
+| F-12 | HIGH | Berechnet ein Kandidat ein Attribut selbst, zählen nur die Urheber seiner Eingänge. Wer allein am gespeicherten Attribut oder an der offenen Neuberechnung steht, entfällt, vor allem wer das Regelpaket aktiviert hat | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), SPEC-386 Nr. 8 b), SPEC-402 Nr. 9 b) | SPEC-401 Nr. 4 a) (4), SPEC-402 Nr. 7 e) | Urheber gehen bei abgeleiteten Werten verloren (wie F-4 und F-7) |
+| F-13 | HIGH | O berechnet das Attribut mit dem heutigen Wert eines über eine Relation gelesenen Objekts. Bisher trug O den Wert der Ereignisversion. Die betroffene Person kann so den eigenen Entzug abwenden | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) | SPEC-401 Nr. 4 a) (4), SPEC-457 Nr. 5 a) | O nimmt heutige Werte auf |
+| F-14 | HIGH bei A, entfällt bei B | Die betroffene Person kann den Rest allein und gezielt herbeiführen und behält damit ihr Recht | SPEC-125 b), SPEC-383, SPEC-386 Nr. 4 | SPEC-401 Nr. 4 a) (5), ADR „Rest“ | Eigener Entzug abwendbar |
+| F-15 | MEDIUM | Legt schon der zweite Bauschritt leere Listen an, ohne Einträge zu schreiben, verliert O nach dem dritten Schritt die Schreibungen dieser Instanzen | SPEC-401 Nr. 4 a) (6) | ADR „Konsequenzen“, Bauschritte | Zwischenstand |
+| F-16 | LOW | „Rest“ verlangt, dass O und N Verschiedenes ergaben. Bei einer Activity ist die Position immer offen; dort genügt eine eigene Änderung der Person | SPEC-401 Nr. 4 a) (5) | ADR „Rest“ | Beschreibung zu eng |
+
+#### Ablauf zu F-12
+
+X ist die Identität von U. `k` wird aus `c` berechnet. Das Regelpaket zu `k` unterschreiben U und V; V hat keine
+zugeordnete Identität. Deshalb entsteht keine Ausnahme nach SPEC-402 Nr. 9 b), und U zählt als auslösend.
+
+1. T löst den Prozess aus. S schreibt `c = "ja"`. `k` ist nach der alten Regel „leer“.
+2. Der neue Stand wird aktiviert. Nach ihm ergibt `c = "ja"` den Wert `k = "voll"`.
+3. Ein späterer Schritt gibt X eine Rolle, wenn `k = "voll"`.
+
+Auf `main` liest der Schritt das gespeicherte `k`. Nach der Neuberechnung steht U an dieser Position, und die Zuweisung
+wird mit `OWN_ADVANTAGE_REJECTED` abgewiesen. Vor der Neuberechnung ist `k` noch „leer“. Neu berechnen O und N `k`
+selbst nach dem aktiven Stand, in beiden Fällen „voll“, und tragen nur die Urheber von `c`, also T. **U erhält die
+Rolle.** Steht die Neuberechnung noch aus, umgeht der Schritt außerdem ihre Prüfung, die den Wert unbestimmt gemacht
+hätte. Das Modell zeigt das nicht: Es zählt die Urheber am gespeicherten `k` mit, die Spezifikation nicht.
+
+#### Ablauf zu F-13
+
+X ist die Identität von U, Y ein Objekt, das U ändern darf. `k = "entziehen"`, wenn `c = "ja"` und `Y.x = "hoch"`.
+
+1. Beim Auslöser gilt `c = "ja"`, `Y.x = "hoch"`, also `k = "entziehen"`. S schreibt `c = "ja"`; der Eintrag entsteht
+   auch ohne Änderung.
+2. U setzt `Y.x = "niedrig"`. Die Neuberechnung schreibt `k = "nichts"`, mit U als Urheber.
+3. Ein späterer Schritt beendet die Zuweisung von X, wenn `k = "entziehen"`.
+
+Auf `main` ist U hinzugekommen, O wirkt mit `k` aus der Ereignisversion, und die Zuweisung endet. Neu berechnet auch O
+`k` mit dem heutigen `Y.x`. O und N ergeben beide keinen Entzug. **U behält die Rolle durch die eigene Änderung.** Im
+Modell hängt `k` nur an direkten Attributen; der Fall kommt dort nicht vor.
+
+### Antworten auf die Fragen
+
+**1. F-7, F-8 und Entzug bei anderen.** F-7 und F-8 sind in den beschriebenen Abläufen geschlossen. „N wirkt, wenn es
+entzieht“ gibt niemandem ein neues Mittel gegen andere: N entzieht nur, was der aktuelle Stand ergibt, und jede fremde
+Änderung löst ohnehin eine eigene Instanz aus, die auf diesem Stand beginnt. Hebt der Entzug ein Verbot zu Gunsten eines
+Urhebers auf, weist die Prüfung ihn ab.
+
+**2. Eigenes Auswerten.** O und N verwenden dieselbe Regelfassung, den aktiven Stand, und denselben Lesestand. Die
+Grenzen für den Aufwand gelten. Berechnete Attribute sind nie pseudonymisiert, und ein bereits unbestimmter Wert bleibt
+unbestimmt. Nicht gewahrt ist die Prüfung der Neuberechnung (F-12). Unbekannte Urheber gehen nicht verloren, soweit
+dieselbe Änderung auch einen Eingang schreibt; `slice-582` berührt die Festlegung sonst nicht.
+
+**3. Kann die Person den Rest selbst herbeiführen? Ja.** Löschen verlangt `object.delete` und dass keine Beziehung mehr
+auf das Objekt zeigt; diese entfernt `relation.delete`. Beides kann das Berechtigungsmodell der Person für eigene
+Objekte erlauben. Die Prüfung auf eigene Vorteile hält sie nicht auf: Sie fragt nach einem gewonnenen Recht oder einem
+entfallenen Verbot, und ein behaltenes Recht ist keines von beiden. Auch die Fremdänderung, durch die O und N
+auseinandergehen, kann von der Person selbst stammen, denn fremd heißt nur „nicht von dieser Instanz“. Bei einer
+Activity braucht sie nicht einmal das Löschen (F-16).
+
+**4. Die 1.948 Läufe.** Mit A nicht hinnehmbar. Dass `main` in 1.900 davon nur zufällig richtig entzieht, hilft nicht:
+Die Person kann den schlechteren Ausgang gezielt wählen. Mit B entfallen alle 1.948.
+
+**5. Eine ADR, vier Bauschritte.** Das trägt. Die Zwischenstände sind nach den Regeln nicht schlechter als `main`, wenn
+die Liste erst mit dem Schritt beginnt, der Einträge schreibt (F-15). Bis zum vierten Schritt liest O berechnete
+Attribute wie bisher aus der Ereignisversion; F-7 entsteht dabei nicht.
+
+### Empfehlung: B, im Zweifel entziehen
+
+B heißt hier: Ist O offen und könnte O je nach Wert der offenen Position entziehen, wirkt der Entzug; sonst bleibt es
+beim Halt. Ich habe das an den 25.888 Halten des Modells nachgerechnet, in einer Wegwerfkopie:
+
+| | A, anhalten | B, im Zweifel entziehen |
+|---|---|---|
+| Fälliger Entzug bleibt aus | 5.872 | 0 |
+| davon schlechter als `main` | 1.948 | 0 |
+| Entzug, den die sofortige Verarbeitung nicht ergäbe | 0 | 2.148, in 2.132 davon entzieht auch `main` |
+| Halt | 25.888 | 17.868 |
+
+- Bei A entscheidet die betroffene Person, ob sie ihr Recht behält. Bei B kann sie durch Löschen nichts gewinnen.
+- Der Fehler von B trifft nur Personen, die selbst nachträglich etwas geändert haben, und lässt sich durch eine neue
+  Zuweisung beheben. Ein Dritter, der das gelesene Objekt löschen darf, kann ihn dann allerdings auslösen; der Entzug
+  braucht deshalb einen eigenen Grund im Audit.
+- B gilt nur für `END_ASSIGNMENT` und `DELETE_RELATION`, deren Ziel ohne die offene Position feststeht. Ein
+  `UPDATE_OBJECT`, das etwas einschränkt, endet weiter mit `FAILED`. Das gehört in ADR und Anwenderdokumentation.
+
+**Der vorgeschlagene Satz für das Lastenheft** passt nicht zu B, und auch für A rate ich ab:
+
+- „Niemand gewinnt daraus ein Recht“ stimmt wörtlich, verdeckt aber die Folge: Die Person behält ein Recht, das ihr
+  entzogen werden müsste, und kann das selbst herbeiführen.
+- Die bestehenden Ausnahmen in Buchstabe g gehen nur zu Lasten der betroffenen Person. Dieser Satz wäre die erste zu
+  ihren Gunsten.
+
+Auch B braucht einen Satz, denn das Ergebnis hängt dann ebenfalls vom Zeitpunkt ab. Sinngemäß: Nicht zugesagt ist, dass
+ein Recht bestehen bleibt, wenn eine für die Entscheidung nötige Angabe inzwischen fehlt und die betroffene Person
+danach selbst etwas geändert hat; im Zweifel wird entzogen. Über den Satz entscheidet der Betreiber.
+
+### Hinweise für den Bau
+
+1. Scheitert die eigene Berechnung im Schritt, etwa weil die Regel selbst fehlerhaft ist, fehlt ein Ausgang. Die ADR
+   verlangt den Entzug auch bei einer Neuberechnung in Quarantäne; das gelingt nur, wenn die Berechnung im Schritt
+   gelingt.
+2. Ein Eintrag mit berechnetem Wert nennt seinen Regelstand. Ist dieser Stand später nicht mehr lesbar, sollte die
+   Position offen sein; (5) nennt den Fall nicht.
+3. Fälle zu F-12 und F-13 gehören in die Fitness Function und ins Modell: Regelpaket vom Begünstigten unterschrieben,
+   und `k` mit einem Eingang über eine Relation.
+4. Der Plan von `slice-617` beschreibt noch das Kennzeichen im Feldbeleg und braucht einen neuen Schnitt.
+
+### Negativbefunde
+
+| Bereich | Ergebnis |
+|---|---|
+| Modell | erneut gelaufen: Alle Summen der README, 5.160.960 Läufe, 9.760 und 1.948 bestätigt |
+| Entzug durch N gegen Dritte | geprüft, ohne Befund |
+| Pseudonymisierte Werte im Eintrag | geprüft, ohne Befund |
+| Folgeinstanz mit leerer Liste | geprüft, ohne Befund |
+| Referenz-Richtung der Spezifikation | geprüft, ohne Befund |
+
+### Verdikt der Nachschau
+
+**Merge-blockierend:** ja, wegen F-12 und F-13, dazu F-14, solange A gilt. **Vorlagereif:** nein. HIGH 3, MEDIUM 1,
+LOW 1, INFO 0.
+
+**Finding-Klasse:** F-12 ist nach F-4 und F-7 das dritte Finding derselben Klasse. Verlangt ist die vollständige
+Abdeckung: Für jeden Wert, den ein Kandidat selbst berechnet, zählen die Urheber aller Quellen, also der Eingänge, der
+Einträge, der gespeicherten Position, der offenen Neuberechnung und der Aktivierung des verwendeten Stands.
+
+**Übergabe:** F-12 bis F-16 an den Architect, die Wahl zwischen A und B mit dem Satz zum Lastenheft an den Betreiber.
