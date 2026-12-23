@@ -352,7 +352,17 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+Entsteht bei der Closure; bis dahin stehen hier die Läufe am gemergten Stand:
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make test`, `make contract-test`, `make integration-test`, `make spec-abdeckung` | `3892f1127` | je 0 |
+| `make e2e-embedded` | `3892f1127` | 0 |
+| `make gates` | `33bf3de73` | 0 |
+| `make keycloak-e2e-embedded` (14 Fälle, dazu einer im zweiten Testlauf) | `1809677bf` | 0 |
+
+`3892f1127` enthält den Merge von `main` (`92d9e7616`), `518ebb70f` den von `494ad8051`. Von `3892f1127` bis `1809677bf`
+ändern sich allein Dateien unter `docs/`, `spec/` und `stempel/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
