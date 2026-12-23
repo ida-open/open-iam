@@ -149,7 +149,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | Nr. 8 e): `contributions` allein an berechneten Attributen, nach Nr. 8 d) | V3 für die Form; Inhalt: [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) |
 | `SPEC-441` Nr. 6 e): Regeln von `blockKeysBySites`, Gleichheit zweier Stellen | V2, V5 |
 | Nr. 6: `eraseTenant` zählt Beiträge nicht und entfernt keinen Datensatz halb | V4 |
-| Nr. 10: jede Operation in genau einem Teil des Ports | Prüfung des Signaturstands (`make port-signaturen-check`); die Zahl 28 erreicht [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) |
+| Nr. 10: jede Operation in genau einem Teil des Ports | Prüfung des Signaturstands (`make port-signaturen-check`); die 32 Operationen in fünf Teilen erreichen [slice-637](slice-637-portablen-zugang-zu-vermerken-verlangen.md) und [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) |
 | [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md), Fitness Function | Ausnahme: prüft die Regeln, nicht die Form — [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md), [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md), [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md), [slice-622](slice-622-vermerk-bei-nicht-mehr-rechterelevantem-attribut-halten.md), [slice-619](slice-619-ereignis-des-zurueckschreibens-mit-den-ursachen-des-auftrags.md) |
 | DoD Port / Engine / Bestand | V1 bis V5 / W1 bis W4, D1 / B1 bis B3 |
 

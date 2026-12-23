@@ -133,7 +133,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | Nr. 4: Der Auftrag bleibt nach seinem Abschluss bestehen | P1, A5 |
 | `SPEC-441` Nr. 6: `activationsOf` alle dieses Typs jedes Pakets, nach `revision` | P1 |
 | Nr. 6: `updateActivation` ändert allein diesen Typ, per Compare-and-Set | P1 |
-| Nr. 10: 28 Operationen in vier Teilen | `make port-signaturen-check`, nach [slice-625](slice-625-beitraege-eines-vermerks-speichern.md) |
+| Nr. 10: 32 Operationen in fünf Teilen | `make port-signaturen-check`, nach [slice-625](slice-625-beitraege-eines-vermerks-speichern.md) und [slice-637](slice-637-portablen-zugang-zu-vermerken-verlangen.md) |
 | `SPEC-386` Nr. 9 a) (1): Fehlen dem Auftrag die Felder, gelten jedes berechnete Attribut des Typs und 0 | B1 für das Lesen; die Wirkung: [slice-621](slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md) |
 | [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md), Fitness Function | Ausnahme: prüft die Berechnung — [slice-621](slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md) |
 | DoD Schreiben / Lesen / Bestand | A1 bis A6, D1 / P1 / B1 |
@@ -144,8 +144,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) und
-[slice-625](slice-625-beitraege-eines-vermerks-speichern.md) liegen in `done/`, die angenommenen
+[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md),
+[slice-625](slice-625-beitraege-eines-vermerks-speichern.md) und
+[slice-637](slice-637-portablen-zugang-zu-vermerken-verlangen.md) liegen in `done/`, die angenommenen
 [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) und
 [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) liegen auf `main`, und kein Slice in
 `in-progress/` nennt in §3 `RulePackageCatalog.kt` oder ändert den Port `RecalculationStore`.

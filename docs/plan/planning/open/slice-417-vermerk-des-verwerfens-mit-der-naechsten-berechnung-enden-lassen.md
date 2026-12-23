@@ -49,11 +49,6 @@ brauchen: Den Vermerk des Verwerfens schreibt bis
 **Herkunft:** Review von
 [slice-379](../done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md), F-1 und F-5.
 
-**Zweiter Gegenstand, eine Entscheidung:** Ein Speicher ohne `PortableRecalculationBlocks` führt allein `TypedValue`;
-bei einem Listenwert endet die Engine dort mit `POLICY_UNAVAILABLE` (`SPEC-441` Nr. 6 i)). Vor dem Start entscheidet
-der Architect, ob das als benannte Grenze bleibt oder der portable Zugang für jeden Speicher der Komposition Pflicht
-wird. Beide Speicher der Komposition führen ihn.
-
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Port zum Verwerfen und Wiederaufnehmen —
@@ -62,7 +57,8 @@ wird. Beide Speicher der Komposition führen ihn.
   [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md).
 - Kein Bestätigen — [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md); hier wird es in
   `POL-E2E-058` (p) nur benutzt.
-- Kein neuer Adapter ohne `PortableRecalculationBlocks` — die Entscheidung betrifft die Spezifikation.
+- Kein Umbau des Zugangs zu Vermerken mit Listenwert —
+  [slice-637](slice-637-portablen-zugang-zu-vermerken-verlangen.md), liegt vorher.
 
 ## 2. Definition of Done
 
@@ -115,7 +111,6 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/` | update | Verwerfen und Wiederaufnehmen aus slice-522: Beiträge bilden und eintragen |
 | `blf/testing/blf-testing/src/testFixtures/`, `blf/testing/blf-testing/src/main/`, `blf/adapters/driven/blf-persistence-postgresql/src/main/` | update | Feld in beiden Speichern, Schema, Vertragsfall |
 | `blf/testing/blf-testing/src/test/` (`RecalculationBlockBaselineTest.kt`, `RecalculationBlockJobsTest.kt`, `BlockBaselineWorld.kt`), `blf/adapters/driven/blf-persistence-postgresql/src/integration/`, `referenzanwendung/src/durchstich/` | update | Zellen |
-| `spec/specification.md` (`SPEC-441` Nr. 6 i)) | keine Änderung hier | die Entscheidung zum zweiten Gegenstand trägt der Architect vorher ein |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Matrix nach Klassen** (Stufe U ist `make test`, I `make integration-test`, D `make e2e-embedded`). A ist das
@@ -127,7 +122,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | V2 | Auftrag mit zwei Attributen, der Wert des einen schon überholt | Vermerk allein am anderen | jedes Attribut des Auftrags | U |
 | V3 | Auftrag aus offenen Einträgen: Verwerfen nimmt ihn heraus | Beiträge stehen am Vermerk, bevor der Eintrag entfällt; Folge der Schritte in einem Commit | Eintrag wird zuerst entfernt | U |
 | V4 | Scheitern je Schritt: Vermerk, Wert, Urhebermenge, Zustand, Audit | Auftrag bleibt `QUARANTINED`, keine Teilwirkung, Wiederholung mit derselben `commandId` ohne Schaden | je Schritt eigene Transaktion | U, I |
-| V5 | Listenwert als `baseline` | Vermerk entsteht | `POLICY_UNAVAILABLE` bei einem Speicher mit portablem Zugang | U |
+| V5 | Listenwert als `baseline` | Vermerk entsteht | `POLICY_UNAVAILABLE` | U |
 | R1 | Wiederaufnehmen einmal, zweimal durch verschiedene Personen; nie | `resumedBy` vereinigt; fehlt | letzter ersetzt; leere Menge statt fehlend | U, I |
 | R2 | Aufgabe eines Vermerks wiederaufgenommen; gewöhnlicher Auftrag wiederaufgenommen | allein die Wiederaufnehmenden kommen zu jedem Beitrag; dazu die Urheber ohne Eintrag | `resumedBy` ist kein Beitrag; Urheber der Aufgabe kommen zu den Beiträgen zurück (p) | U |
 | Z1 | Die Teilfälle aus „Berührte Spec-Stellen“, je mit ihrer genannten roten Mutation | wie dort | wie dort, je Teilfall | U |
@@ -157,9 +152,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
 [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md),
 [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md),
-[slice-622](slice-622-vermerk-bei-nicht-mehr-rechterelevantem-attribut-halten.md) und
-[slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) liegen in `done/`, die Entscheidung zum
-zweiten Gegenstand (§1) steht fest, und kein Slice in `in-progress/` nennt in §3 `RecalculationRunner.kt`.
+[slice-622](slice-622-vermerk-bei-nicht-mehr-rechterelevantem-attribut-halten.md),
+[slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) und
+[slice-637](slice-637-portablen-zugang-zu-vermerken-verlangen.md) liegen in `done/`, und kein Slice in `in-progress/`
+nennt in §3 `RecalculationRunner.kt`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-585](slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) beginnt; dort endet nach einer Löschung

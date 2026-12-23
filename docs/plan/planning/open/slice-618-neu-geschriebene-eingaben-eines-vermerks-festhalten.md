@@ -137,7 +137,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | F2 | Vermerk besteht, die Berechnung hält ihr Ergebnis zurück und wäre für sich ohne Vorteil (`POL-E2E-058` (c), Eintragen) | Beitrag an E3 kommt hinzu | zurückgehaltenes Ergebnis trägt nichts ein | U |
 | F3 | Ergebnis nach dem Vorrang aus `SPEC-004` j) ausgelassen, Vermerk besteht | Beitrag kommt hinzu, Wert und Berechnungsstand unverändert | ausgelassenes Ergebnis trägt nichts ein | U |
 | F4 | Beitrag derselben Stelle: gleiche `revision`; höhere; niedrigere | Urheber vereinigt; beide nebeneinander; beide nebeneinander | die jüngere ersetzt die ältere schon hier | U |
-| F5 | Wiederholung desselben Auftrags; Auftrag ohne neuen Beitrag | weder Vermerk noch Urhebermenge geschrieben | jede Berechnung erhöht `version` | U |
+| F5 | Wiederholung desselben Auftrags; Auftrag ohne neuen Beitrag | weder Vermerk noch Urhebermenge geschrieben; der Berechnungsstand ist festgehalten | jede Berechnung erhöht `version`; ohne neuen Beitrag kein Berechnungsstand | U |
 | F6 | `unknown` und gebundener Urheber (`onlyBy`) im Eintrag | unverändert am Beitrag und in der Urhebermenge | `unknown` allein am Vermerk | U |
 | F7 | Ergänzung scheitert an der `version`; Abschluss scheitert an der Lease | keine Teilwirkung; der Eintrag nennt den Auftrag weiter | Auftrag wird vor dem Eintragen entfernt | U |
 | F8 | Die Berechnung ergibt `baseline`, während andere Beiträge stehen | Vermerk beendet, wie bisher | Eintragen verhindert das Ende | U |
@@ -161,7 +161,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | (1) Führen, Satz 1: eintragen auch bei zurückgehaltenem und ausgelassenem Ergebnis | F2, F3 |
 | Bei gleicher Stelle und `revision` werden die Urheber vereinigt | F4 |
 | Nr. 8 e): `contributions` allein am Eintrag eines berechneten Attributs | E1 |
-| `SPEC-004` j): zurückgehaltenes Ergebnis ohne neuen Beitrag schreibt keinen Stand der Urheber | F5 |
+| `SPEC-004` j): zurückgehaltenes Ergebnis ohne neuen Beitrag vereinigt keine Urhebermenge, hält aber den Berechnungsstand fest | F5 |
 | [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md), `POL-E2E-058` und `POL-E2E-059` | B3, B7, F2 für das Eintragen; die Fälle als Ganzes: [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md) und [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | DoD Bilden / Eintragen / Weitergeben | B1 bis B8 / F1 bis F8, D1 / E1 |
 
