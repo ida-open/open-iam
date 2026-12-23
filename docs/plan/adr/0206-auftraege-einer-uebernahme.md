@@ -78,8 +78,8 @@ Wir führen eine Übernahme als eine Absicht mit einem Auftrag je Art und einem 
 Das Wegfallen gelingt, das Hinzufügen nicht, und jemand bricht ab. Soll das weggefallene Recht dann weg bleiben?
 
 - **Ja (Empfehlung):** Das Konto gilt weiter als fremd, das Recht bleibt entfernt. Die Vorschau sagt das vorher, und der
-  Abbruch wird als unvollständig gemeldet. Zurückgeben muss es ein Mensch im Zielsystem, oder die Übernahme wird neu
-  freigegeben.
+  Abbruch wird als unvollständig gemeldet. Soll es doch wieder gelten, muss es ein Mensch im Zielsystem
+  zurückgeben. Eine neu freigegebene Übernahme holt allein das Fehlende nach.
 - **Nein:** Dann müsste die Bibliothek ein entzogenes Recht an einem fremden Konto wieder erteilen. Das braucht eine
   eigene fachliche Freigabe je Fall und einen neuen Entwurf. Bis dahin bleiben die offenen Punkte ungeregelt, und Open
   PAM lässt weiter höchstens einen Auftrag je Art zu.
