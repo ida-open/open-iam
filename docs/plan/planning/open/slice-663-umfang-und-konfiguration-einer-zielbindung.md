@@ -15,10 +15,12 @@ i), j) · [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md),
 [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md),
 [ADR-0185](../../adr/0185-pruefwert-nach-dem-restore.md)
 (ohne Ablösung),
+[ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md)
+(ohne `absenceGrants`, Ablösung und Lesesicht),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
-**Berührte Spec-Stellen:** `SPEC-674` Nr. 1 · `SPEC-675` Nr. 1, Nr. 3 und Nr. 5 a), b) · `SPEC-677` Nr. 2 und Nr. 3 ·
-`SPEC-678` Nr. 1 und Nr. 2 · `SPEC-679` · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
+**Berührte Spec-Stellen:** `SPEC-674` Nr. 1 · `SPEC-675` Nr. 1, Nr. 3 und Nr. 5 a), b) · `SPEC-677` Nr. 2 bis 4 und Nr.
+7 a) · `SPEC-678` Nr. 1 und Nr. 2 · `SPEC-679` · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
 
 **Verantwortlich:** —
 
@@ -33,7 +35,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Zielbindung umfasst mehrere benannte Teile eines Ziels und eine freigegebene Konfiguration ihres
 Connectors; beides ändert sich erst mit der Freigabe durch eine zweite Person, während die geltende Fassung weiterläuft.
 
-**Herkunft:** zweiter von sieben Teilen des bisherigen
+**Herkunft:** vierter von neun Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil die
 angenommenen ADRs ihn zu groß gemacht hätten.
 
@@ -53,6 +55,10 @@ von `iam` als Teile, und ihre Prüfung auf Überschneidung vergleicht Teile.
   fehlt oder die `leftParts` nennt, `SCHEMA_VALIDATION_FAILED`.
 - Das Kennzeichen nach einem Restore bei einer Ablösung (`PRV-CT-105` (d), aus (g) der Restore vor eine Ablösung, aus
   (h) die Ablösungen) — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- `PRV-CT-141` für ein `DELETE` mit `absenceGrants` —
+  [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md), der die Angabe baut; für `inSync`
+  und die Sicht — [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md); für eine
+  Ablösung — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Prüfung externer Vertragsmodule — kein Gate dieses Repos sieht sie; die Dokumentation nennt die Bedingungen
   ([ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md)).
 
@@ -62,21 +68,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Teile und Fassungen:** Umfang aus Teilen, Überschneidung je Teil und vorgelegte neben geltender Fassung; die
-      Zellen zu `PRV-CT-34`, `PRV-CT-106` bis `PRV-CT-109`, `PRV-CT-111`, `PRV-CT-135`, `PRV-CT-137` und `PTC-CT-14`
-      sind grün, ihre Mutationen rot.
+- [ ] **Teile und Fassungen:** Umfang aus Teilen, Überschneidung je Teil, vorgelegte neben geltender Fassung und Schutz
+      der Teile beim Schreiben; die Zellen zu `PRV-CT-34`, `PRV-CT-106` bis `PRV-CT-109`, `PRV-CT-111`, `PRV-CT-135`,
+      `PRV-CT-137`, `PRV-CT-141`, `PTC-CT-14` und `PTC-CT-16` sind grün, ihre Mutationen rot.
 - [ ] **Konfiguration:** Prüfwert, Nachweise je Wert und Verhalten nach einem Wechsel und nach einem Restore; die Zellen
       zu `PRV-CT-37`, `PRV-CT-105`, `PTC-CT-08` und `PTC-CT-13` sind grün, ihre Mutationen rot.
-- [ ] **Dokumentation:** Umfang aus Teilen, Bedingungen des Vertragsmoduls, Bildung des Prüfwerts und die Pflicht,
-      frühere Fassungen der Konfiguration vorzuhalten, stehen in der Anwenderdokumentation.
+- [ ] **Dokumentation:** Umfang aus Teilen, Klassen ohne nachgewiesenes `partsGuarded`, Bedingungen des Vertragsmoduls,
+      Bildung des Prüfwerts und die Pflicht, frühere Fassungen der Konfiguration vorzuhalten, stehen in der
+      Anwenderdokumentation.
 
 ### Abnahme- und Closure-Pflichten
 
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
-- [ ] Bestand: Die Fälle aus slice-541 bleiben grün, auch G-1 bis G-4. Den Übergangsfall „Umfang und Konfiguration bis
-      slice-663“ ersetzen `PRV-CT-105`, `PRV-CT-106` und `PRV-CT-109`; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 666 und 667 bleiben grün, auch G-1 bis G-4. Den Übergangsfall „Umfang und
+      Konfiguration bis slice-663“ ersetzen `PRV-CT-105`, `PRV-CT-106` und `PRV-CT-109`; „Fall → Ziel“ nennt ihn (`make
+      umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -114,14 +122,17 @@ gegen den Bestand gelesen.
 |---|---|---|
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Vergleich der Teile, Fassungen, Nachweis je `configurationDigest`, Kennzeichen nach einem Restore |
 | `blf/ports/blf-provisioning-api/` | update | Beschreibung der Angaben; die Datentypen stehen seit slice-541 |
-| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-08` für zwei Konfigurationen einer Umsetzung, `PTC-CT-13`, `PTC-CT-14` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-105` bis `PRV-CT-109` und `PRV-CT-111`, Teilfälle aus `PRV-CT-34`, `PRV-CT-37`, `PRV-CT-135` und `PRV-CT-137` |
+| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-08` für zwei Konfigurationen einer Umsetzung, `PTC-CT-13`, `PTC-CT-14`, `PTC-CT-16` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-105` bis `PRV-CT-109`, `PRV-CT-111` und `PRV-CT-141` ohne die Teilfälle späterer Slices, Teilfälle aus `PRV-CT-34`, `PRV-CT-37`, `PRV-CT-135` und `PRV-CT-137` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/eigenen-adapter-schreiben.md` | update | dritter Liefer-Punkt |
+| `referenzanwendung/src/durchstich/` | update | Träger P: Teilfälle aus `PRV-CT-135` und `PRV-CT-137` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
-Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`, P derselbe
-Vertragslauf an PostgreSQL an dem Ort, den slice-541 §3 nennt.
+Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`.
+Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzanwendung/` hinter `make e2e-embedded` (`SPEC-682`).
+Sagt eine Zelle nichts anderes, ist `partsGuarded` für jede Klasse mit `partField` nachgewiesen (Vorspann von
+`SPEC-682`).
 
 **Bau-Zellen zu den Teilen einer Zielbindung und zur neuen Fassung** (`SPEC-675` Nr. 1, Nr. 3 und Nr. 5, `SPEC-678`,
 `SPEC-679`; [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md)). Der Teil von `iam` liegt in slice-660,
@@ -147,6 +158,24 @@ in slice-659.
 | Restore und Schweigen | B, `PRV-CT-111` | Restore vor die Freigabe eines Teils: Umfang der Sicherung gilt, Entzug läuft, Erweiterung `HELD`. Kein Name eines Teils in Audit, Fehlern, Logs und Metriken der Fälle dieses Slice; der Datensatz je `version` zeigt ihre Teile | Audit nennt einen Teil |
 | Teile am Connector | Connector-Vertrag am Fake-Connector, `PTC-CT-14` | Wie in `SPEC-682`: je Teil eigene `externalKey`, `UNREADABLE` ohne Leserecht, Teil außerhalb genannt, Anlage und Wechsel mit p9 `REJECTED` ohne schreibenden Aufruf | `externalKey` ohne Teil; Teile bei der Anlage nicht geprüft; Teile außerhalb weggelassen; nicht lesbarer Teil übersprungen |
 | Entfallender Teil bis slice-659 | B, Übergangsfall ohne Kennung | Vorlage ohne einen bisherigen Teil und Vorlage mit `leftParts`: `SCHEMA_VALIDATION_FAILED`, geltende Fassung unverändert. In slice-659 ersetzt `PRV-CT-110` den Fall | Vorlage angenommen |
+
+**Bau-Zellen zum Schutz der Teile beim Schreiben** (`SPEC-675` Nr. 3 und Nr. 5 a), b), `SPEC-677` Nr. 2 e), Nr. 4 und
+Nr. 7 a), `SPEC-678` Nr. 1 und Nr. 2; [ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md)).
+k1 ist eine Klasse mit, k2 eine ohne Nachweis für `partsGuarded`, beide mit `partField`. Die Bindung führt eine
+Fachdomäne mit `RestoreHold`; für `iam` ist die Liste leer (slice-660, U-49), deshalb liegt der gemischte Auftrag hier.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Liste der Vorlage | B, `PRV-CT-141` | `unguardedClasses` nennt allein k2, auch wenn der Aufrufer anderes angibt. Je eigener Lauf: Der Deskriptor nennt wahr, bestanden ist nur `PTC-CT-14` bzw. nur `PTC-CT-16`: genannt | Liste des Aufrufers übernommen; Behauptung zählt ohne `PTC-CT-14`; sie zählt ohne `PTC-CT-16` |
+| Schreiben an k1 und k2 | B, `PRV-CT-141` | An k1 laufen alle Operationen. An k2 laufen `REMOVE_MEMBER` und das einschränkende `DELETE` mit Löschfreigabe; Anlage, Erweiterung und neutrale Änderung sind je `CAPABILITY_MISSING` ohne Aufruf | je Anlage, Erweiterung und neutrale Änderung: läuft an k2; Entzug an k2 abgewiesen |
+| Gemischter Auftrag | B, `PRV-CT-141` | An k2: Der Entzug ist gesendet und verifiziert, danach `QUARANTINED` mit `CAPABILITY_MISSING` | Auch der Entzug des gemischten Auftrags abgewiesen; Erweiterung gesendet |
+| Geheimes Listenfeld | B, `PRV-CT-141` | Feld mit `UNION`, `secret` und `grants` an k2, ein Eintrag entfällt: `CAPABILITY_MISSING` ohne Aufruf und je `desiredVersion` genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED` ohne Wert, auch ohne Schutzmaßnahme (`SPEC-677` Nr. 7 a)) | Die Meldung hängt allein an den Sperren für Erweiterungen; je Versuch gemeldet |
+| Erstübernahme | B, `PRV-CT-141` | `adopt` an k2 ist `CAPABILITY_MISSING`, kein Auftrag und keine Übernahmeabsicht. Eine offene Übernahme mit einem zu entfernenden und einem hinzuzufügenden Mitglied, danach nennt eine neue Fassung die Klasse: kein Aufruf, `QUARANTINED` mit `CAPABILITY_MISSING` | `adopt` legt den Auftrag an; das Entfernen der Übernahme wird gesendet |
+| Nachweis entfällt | B, `PRV-CT-141` | Zwischen Vorlage und Freigabe entfällt der Nachweis für k1: `CAPABILITY_MISSING`, die geltende Fassung ist unverändert | Freigabe prüft den Nachweis nicht erneut |
+| Nachweis kommt hinzu | B, `PRV-CT-141` | Nach der Freigabe kommt der Nachweis für k2 hinzu: Die sonst gleiche Vorlage ist eine neue Fassung mit leerer Liste; nach ihrer Freigabe läuft die Anlage. Kommt er zwischen Vorlage und Freigabe hinzu, gelingt die Freigabe (Zusatz nach `SPEC-675` Nr. 5 b)) | Geänderte Liste gilt als gleicher Inhalt; genannte Klasse mit Nachweis hindert die Freigabe |
+| Fremder Teil nach dem Entzug | B, `PRV-CT-141` | Während eines `REMOVE_MEMBER` an k2 erscheint ein fremder Teil: Das Lesen danach bestätigt den Auftrag, eine Meldung `FIELD_NOT_MANAGED` ohne Namen, der nächste Auftrag ohne Aufruf. `inSync` prüft slice-656 | Danach gelesener fremder Teil nicht gemeldet; Meldung nennt den Teil |
+| Angabe wahr | Connector-Vertrag am Fake-Connector, `PTC-CT-16` | Je Operation der Beschreibung samt Anlage und `DELETE` kommt der fremde Teil nach dem Lesen des Connectors und vor der Wirkung hinzu: Ziel unverändert, `REJECTED` oder `RETRYABLE`, nie `APPLIED` oder `UNKNOWN`. Steht der Teil in der Adresse: Er lässt sich nicht ändern, oder es entsteht eine andere Ressource, und die geschriebene liegt in der Bindung | Allein der Versionsstand der Ressource abgesichert, nicht die Gruppe; Anlage ohne Absicherung; `DELETE` ohne Absicherung; greifende Absicherung meldet `UNKNOWN` |
+| Klasse in der Liste | Connector-Vertrag am Fake-Connector, `PTC-CT-16` | Bei jeder Angabe des Deskriptors kommt der fremde Teil nach dem `read` der Bibliothek und vor `apply` hinzu: `REJECTED` mit `FIELD_NOT_MANAGED`; Lesen in `apply` vorübergehend gestört: `RETRYABLE`; je kein schreibender Zielaufruf | Bei Angabe falsch vor einem Entzug nicht gelesen; vor einem `DELETE` nicht gelesen; bei Angabe wahr trotz Eintrag nicht gelesen; gestörtes Lesen übergangen |
 
 **Bau-Zellen zur Konfiguration des Connectors** (`SPEC-674` Nr. 1, `SPEC-675` Nr. 3 b) und Nr. 5 b), `SPEC-678` Nr. 1
 und Nr. 2; [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md)). Befund in Lesesicht und
@@ -193,6 +222,9 @@ slice-659.
 | Achse | Stände |
 |---|---|
 | Umfang der Bindung | `target` · ein Teil · mehrere; im Ziel innerhalb · außerhalb · nicht bestimmbar · nicht lesbar |
+| Nachweis für `partsGuarded` | vorhanden · fehlt · behauptet ohne `PTC-CT-14` · ohne `PTC-CT-16` · entfällt vor · kommt vor · kommt nach der Freigabe |
+| Operation an einer Klasse ohne Nachweis | Anlage · erweiternd · neutral · einschränkend · `DELETE` · gemischt · neue · offene Erstübernahme |
+| Fremder Teil im Ziel | keiner · vor dem `read` · zwischen `read` und `apply` · zwischen Lesen des Connectors und Wirkung · nach dem Entzug |
 | Fassung der Bindung | allein geltende · daneben vorgelegte · ersetzt · entfallen |
 | Konfiguration | keine · freigegebener Wert · anderer Wert mit · ohne Nachweis · früherer Wert nach Restore |
 | Kennzeichen nach einem Restore | keines · geltender Stand für alle festgehaltenen belegt · einer fehlt · unbestimmt; nach einem · nach zwei Restores; bestätigt |
@@ -207,13 +239,14 @@ slice-659.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in `done/`.
+[slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) liegt in `done/`.
 [ADR-0185](../../adr/0185-pruefwert-nach-dem-restore.md) ist angenommen, ihr Text steht gegengelesen in der
 Spezifikation ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md));
 damit ist F-1 aus dem [Review der früheren
-Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0175-0176-0177-0179-review.md) behoben. Über
-[ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md) ist entschieden; nimmt der Operator sie an, steht ihr
-Text in der Spezifikation, und §3 führt Fälle und rote Mutationen. Kein Slice in `in-progress/` nennt in §3
+Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0175-0176-0177-0179-review.md) behoben.
+[ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md) ist angenommen, ihr Text steht in der
+Spezifikation. Ein Reviewer hat die Zellen zu `PRV-CT-141` und `PTC-CT-16` gegen sie gelesen; der Bericht liegt unter
+`docs/reviews/`. Kein Slice in `in-progress/` nennt in §3
 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
@@ -236,7 +269,8 @@ Verifikation und Lerneintrag.
 
 - Verlangt der Bau eine Änderung an den Datentypen aus slice-541, ändert sich der Signaturstand ein zweites Mal. Vor dem
   ersten Release ist das zulässig; die Closure nennt die Änderung. — **Ausgang:** bei der Closure.
-- Umfang: Mit den Zellen zum Stand nach einem Restore wächst der zweite Liefer-Punkt. Trägt er vor `next/` nicht, ist
+- Umfang: Mit den Zellen zum Stand nach einem Restore wächst der zweite Liefer-Punkt, mit denen zum Schutz der Teile
+  der erste. Trägt er vor `next/` nicht, ist
   die Naht zwischen Teilen und Konfiguration (§4). — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz

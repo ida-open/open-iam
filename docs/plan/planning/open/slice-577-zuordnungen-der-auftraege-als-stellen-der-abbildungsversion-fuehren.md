@@ -63,8 +63,8 @@ Gruppenklasse, weil erst dort ein gelöschtes Quellobjekt im Ziel eine Gruppe se
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) baut `ProvisioningOrderPort`.
 - Der Löschumfang in den Aufträgen des gelöschten Objekts selbst —
   [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md).
-- Aufträge anderer Fachdomänen in `blf-provisioning` — die Frage steht in
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) §4.
+- Aufträge anderer Fachdomänen in `blf-provisioning` — ihren Löschumfang baut
+  [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md).
 - Kein geänderter Port der Connectoren: Sie erhalten und melden weiter `TargetGrant`; das Auflösen liegt im Framework.
 
 ## 2. Definition of Done

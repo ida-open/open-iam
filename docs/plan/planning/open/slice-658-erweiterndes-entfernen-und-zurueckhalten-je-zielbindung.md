@@ -14,10 +14,12 @@ i), j) · [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md),
 [ADR-0181](../../adr/0181-zurueckhalten-bei-der-initialisierung.md),
 [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md)
 (Teilfall mit `absenceGrants`),
+[ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md)
+(`absenceGrants`),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 1 und Nr. 5 f) · `SPEC-676` Nr. 1 e) und Nr. 3 · `SPEC-677` Nr. 1 und Nr. 6
-· `SPEC-674` Nr. 3 e) · `SPEC-428` Nr. 1 · `SPEC-679` Nr. 2 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 1 und Nr. 5 f) · `SPEC-676` Nr. 1 e) und Nr. 3 · `SPEC-677` Nr. 1, Nr. 2 e)
+und Nr. 6 · `SPEC-674` Nr. 3 e) · `SPEC-428` Nr. 1 · `SPEC-679` Nr. 2 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
 
 **Verantwortlich:** —
 
@@ -32,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Entfernen, das einen Zugang öffnet, gilt als Erweiterung und wartet auf dieselben Freigaben; eine Fachdomäne
 kann erweiternde Aufträge einer Zielbindung zurückhalten, auch schon bei der Initialisierung, ohne Entzüge anzuhalten.
 
-**Herkunft:** sechster von sieben Teilen des bisherigen
+**Herkunft:** achter von neun Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -53,7 +55,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Erweiterndes Entfernen:** Angaben an Klasse, Mitgliedern und Feld, Einstufung und Reihenfolge nach
       [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md); die Zellen zu `PRV-CT-89`, `PRV-CT-90`,
-      `PRV-CT-92`, `PRV-CT-93` und `PRV-CT-117` und die zu
+      `PRV-CT-92`, `PRV-CT-93`, `PRV-CT-117` und `PRV-CT-141` und die zu
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot,
       und `PTC-CT-11` läuft.
 - [ ] **Zurückhalten je Bindung:** `holdExtensions`, `releaseExtensions`, `confirmEnvironment` und Höchstalter nach
@@ -131,6 +133,7 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Abweisen vor Zurückhalten | B, `PRV-CT-89` | Ohne Eigentum `OWNERSHIP_MISSING`, ohne Löschfreigabe `REMOVAL_NOT_AUTHORIZED`, nie `HELD`, nichts geleert | `HELD` vor der Prüfung von Eigentum oder Löschfreigabe; Leeren ohne Löschfreigabe |
 | Ersatz | B, `PRV-CT-89` | Die alte Ressource behält alle Einträge, bis die neue `VERIFIED` und die Löschfreigabe erteilt ist | Leeren oder Löschen ohne Löschfreigabe, sobald der Bedarf entfallen ist |
 | Deaktivieren, das öffnet | B, `PRV-CT-117` | `DISABLE` mit `absenceGrants`: nichts geleert oder deaktiviert, `REMOVAL_NOT_AUTHORIZED`; nach der Freigabe geleert und deaktiviert | Deaktivieren verlangt mit `absenceGrants` keine Freigabe; geleert vor der Freigabe |
+| Öffnendes Löschen an einer offenen Klasse | B, `PRV-CT-141` | Klasse in `unguardedClasses`, `DELETE` mit `absenceGrants`, Löschfreigabe erteilt: `CAPABILITY_MISSING`, kein `DELETE` | Erweiterndes `DELETE` läuft an einer genannten Klasse |
 | Letzter Eintrag eines Felds | B, `PRV-CT-90` | `LAST`: `{a}` nach `{b}` ist ein Aufruf, `{a, c}` nach `{b, c}` erst `{c}`, dann `{b, c}`; `ALWAYS`: erst `{a, b}`, dann `{b}` | Schnittmenge auch, wenn sie leer ist; `LAST` wie `NEVER`; `LAST` wie `ALWAYS`; einschränkender Schritt entfällt bei mehreren Einträgen |
 | Reihenfolge bei Mitgliedern | B, `PRV-CT-90` | `ADD_MEMBER` vor `REMOVE_MEMBER`; ist es `REJECTED`, folgt kein `REMOVE_MEMBER`, die Teilwirkung ist erfasst, nichts wird kompensiert | Entfernung zuerst; Entfernung trotz gescheiterter Operation; Kompensation |
 | Neutraler Auftrag davor | B, `PRV-CT-90` | Ist er nicht `VERIFIED`, auch `DISCARDED`, folgt keine erweiternde Entfernung | `DISCARDED` des neutralen Auftrags genügt |
@@ -198,7 +201,7 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Zweite Umsetzung | B, `PRV-CT-119` | Zwei Umsetzungen für eine Fachdomäne: `PORT_NOT_CONFIGURED` | Die zuletzt gebundene gilt |
 | Log und Audit | B, `PRV-CT-118`, `PRV-CT-119` | Ein `WARN` mit Mandant, Fachdomäne, Bindung und Code und ein Audit-Ereignis mit `cause` ohne Werte, beides allein bei neu gesetzter Ursache | Logeintrag fehlt; Logeintrag auch bei schon gesetzter Ursache; Ereignis oder `cause` fehlt |
 | Gesperrte Bindung | B, `PRV-CT-119` | Eine Bindung in `BLOCKED` wird gefragt | `BLOCKED` ausgelassen |
-| Mandant im Löschlauf | B, Zusatz nach `SPEC-428` Nr. 1 | `erasureStartedAt` ist gesetzt: keine Abfrage, keine Ursache; in `DELETION_PENDING` ohne `erasureStartedAt` wird gefragt | Ausnahme fehlt; sie gilt schon ab `DELETION_PENDING` |
+| Mandant im Löschlauf | B, Zusatz nach `SPEC-428` Nr. 1 und `SPEC-677` Nr. 6 f) | `erasureStartedAt` ist gesetzt: keine Abfrage, keine Ursache; in `DELETION_PENDING` ohne `erasureStartedAt` wird gefragt | Ausnahme fehlt; sie gilt schon ab `DELETION_PENDING` |
 
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 1 f) und g), Nr. 4 und Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
@@ -215,6 +218,7 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Achse | Stände |
 |---|---|
 | Wirkung des Entfernens | einschränkend · erweiternd als Ganzes (`absenceGrants`) · erweiternd beim letzten Eintrag (`LAST`) · bei jedem (`ALWAYS`) |
+| Klasse | mit Nachweis für `partsGuarded` · in `unguardedClasses` |
 | Gründe des Zurückhaltens | keiner · Restore-Sperre · gesetzte Sperre mit einer · mit mehreren Ursachen · Bestätigung fällig; einzeln und zusammen |
 | Auftrag | allein einschränkend · allein erweiternd · neutral · gemischt mit `RestoreHold` |
 | Vollständigkeitsbeleg | vorhanden · fehlt · entfällt vor dem Schreibaufruf |
@@ -252,9 +256,9 @@ Verifikation und Lerneintrag.
 - Zwei Entscheidungen in einem Lauf: `PRV-CT-93` prüft beide zusammen (Schutzmaßnahme unter der Sperre der Bindung).
   Trägt der Umfang vor `next/` nicht, ist die Naht nach dem ersten Liefer-Punkt, dieser Teilfall geht in den
   späteren. — **Ausgang:** bei der Closure.
-- `SPEC-677` Nr. 6 f) nennt die Ausnahme für einen Mandanten im Löschlauf nicht, `SPEC-428` Nr. 1 nennt sie (F-1 im
-  [Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md)). Die Zelle
-  „Mandant im Löschlauf“ folgt `SPEC-428`. — **Ausgang:** bei der Closure.
+- `SPEC-677` Nr. 6 f) nannte die Ausnahme für einen Mandanten im Löschlauf nicht (F-1 im
+  [Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md)). —
+  **Ausgang:** entfallen: Die Spezifikation nennt sie seit 2026-12-23 an beiden Stellen.
 - [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) führt Teilfälle zu öffnendem Entfernen und
   zum Leeren vor dem Löschen. — **Ausgang:** entfallen: Sie ist seit
   2026-12-23 angenommen, die Zellen stehen in §3.

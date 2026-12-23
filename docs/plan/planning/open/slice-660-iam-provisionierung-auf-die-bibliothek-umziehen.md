@@ -23,7 +23,8 @@ automatischen Erstübernahme · [ADR-0120](../../adr/0120-provisionierung-als-op
 (Teil A für `iam`, Teil B),
 [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md),
 [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md)
-(`iam` bleibt ausgenommen)
+(`iam` bleibt ausgenommen),
+[ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md) (`iam` mit leerer Liste)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 3 · `SPEC-676` Nr.
 1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f) · `SPEC-680` Nr. 4 · `SPEC-119` Nr. 3 · `SPEC-082`, `SPEC-202` Nr. 6,
@@ -44,7 +45,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die IAM-Provisionierung läuft als Fachdomäne `iam` auf `blf-provisioning` und behält jede Zusage; ihre
 bisherige Zustandsmaschine und ihr bisheriger Worker sind entfernt.
 
-**Herkunft:** dritter von sieben Teilen des bisherigen
+**Herkunft:** fünfter von neun Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -100,7 +101,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Erstübernahme (§1), sind am integrierten regulären IAM-Pfad belegt. Die Zellen zu
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot.
 - [ ] **Zielbindungen von `iam`:** Übertragung bei Upgrade, Übergabe, Ersatz und Entfernen nach `SPEC-674` Nr. 4 a), b),
-      d) und e); U-3 bis U-8, U-11 bis U-13, U-15 bis U-48 und die Zelle zu `PRV-CT-32` sind grün, ihre Mutationen
+      d) und e); U-3 bis U-8, U-11 bis U-13, U-15 bis U-49 und die Zelle zu `PRV-CT-32` sind grün, ihre Mutationen
       rot. Der Betreiber kann `lateEffectBound` je Ziel nach der Dokumentation berechnen, setzen und nachtragen.
 - [ ] **Eine Umsetzung:** `RestoreHold` für `iam` ist an den Worker der Bibliothek gebunden, und die bisherige Umsetzung
       ist entfernt; U-1, U-2, U-9, U-10, U-14 und Z-30 sind grün, ihre Mutationen rot. Fachdomäne `iam`: gemischter
@@ -166,6 +167,7 @@ gegen den Bestand gelesen.
 | `iam/application/open-iam-provisioning/build.gradle.kts`, `.a-check.yml`, `tools/repo/architecture/beispiele/` | update | Projektkanten auf die zwei Module der Bibliothek; G-4 aus slice-541 entfällt; Regel und Beispiele zu `ARCH-NEG-44`, dazu `harness/sensors/architecture-check.md` |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | update | Worker, Schleife und Teilnehmer der Bibliothek binden, dazu den Vertrag der Übergabe |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | IAM-Anschluss für `PRV-CT-20`, `PRV-CT-27`, `PRV-CT-32`, `PRV-CT-34`, `PRV-CT-79`, `PRV-CT-112` ohne das Stilllegen (slice-659), `PRV-CT-113`, `PRV-CT-136`, die Teile von `iam` aus `PRV-CT-137` und `PRV-CT-138`, `PRV-CT-139` ohne `DOMAIN_TARGET` (slice-657), `PRV-CT-140`, die Teile von `iam` aus `PRV-CT-105`, `PRV-CT-106`, `PRV-CT-130` und `PRV-CT-132` und die Teilfälle von `iam` aus `PRV-CT-102` und `PRV-CT-114` |
+| `referenzanwendung/src/durchstich/` | update | Träger P: Zellen dieses Slice mit „I und P“ an PostgreSQL |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakIntegrationTest.kt` | update | `PTC-CT-12` und `PTC-CT-15` am echten Ziel |
 | Betreiberanleitung der Release-Dokumentation, `docs/user/ziele-und-quellen.md` | update | Übergang beim Upgrade: alle alten Instanzen vorher beenden, danach keine mehr starten, Ziele von `iam` vorher mit den Bindungen anderer Fachdomänen abgleichen (`SPEC-202` Nr. 6, `SPEC-674` Nr. 4 d)); überschneidende Ziele und ihre Lösung, Ersatz und Entfernen eines Ziels |
 | `docs/user/komposition.md`, `docs/user/ziele-und-quellen.md`, Betreiberanleitung | update | `lateEffectBound` je Ziel: Bedeutung, Berechnung für Keycloak (`SPEC-137` Nr. 11), kein Standardwert; Upgrade-Schritt: Angabe vor der ersten Initialisierung setzen, für ein entferntes Ziel nachtragen |
@@ -219,10 +221,10 @@ der Spezifikation.
 
 **Bau-Zellen zu Überschneidung über Mandanten und Übergabe** (`SPEC-674` Nr. 4 b), `SPEC-675` Nr. 3 d) und e),
 `SPEC-357` Nr. 2 und Nr. 3, `SPEC-440` Nr. 6 l), `SPEC-677` Nr. 2 a);
-[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)).
-A und B sind zwei Mandanten. Träger P ist derselbe Vertragslauf an PostgreSQL an dem Ort, den slice-541 §3 nennt. Die
-Zellen ohne `iam` trägt slice-541 (O-1 bis O-15). U-8b, U-8c und U-13 prüfen dieselbe Regel an `PRV-CT-79` und
-bleiben.
+[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)). A und B sind zwei
+Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzanwendung/` hinter `make e2e-embedded`
+(`SPEC-682`). Die Zellen ohne `iam` trägt slice-667 (O-1 bis O-16). U-8b, U-8c und U-13 prüfen dieselbe Regel an
+`PRV-CT-79` und bleiben.
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
@@ -249,6 +251,7 @@ bleiben.
 | U-46 Fehlender Vertrag | I und P, `PRV-CT-140` | `open-iam-provisioning` ohne gebundenen Vertrag: `PORT_NOT_CONFIGURED`. Ohne `open-iam-provisioning` startet die Komposition ohne ihn | Fehlender Vertrag bleibt unbemerkt; er ist auch ohne `open-iam-provisioning` Pflicht |
 | U-47 Löschen ohne `RemovalRelease` | I, `PRV-CT-115` | Konto in `DELETED` mit `allowDelete = true`: gelöscht und `VERIFIED` ohne `RemovalRelease` | Die Prüfung vor dem Schreiben verlangt auch für `iam` eine `RemovalRelease` |
 | U-48 Löschumfang von `iam` | I, Zusatz nach `SPEC-679` Nr. 4 | Löschen einer Identität mit offenen und abgeschlossenen Aufträgen: Es gilt allein `SPEC-125` e); der Teilnehmer von `blf-provisioning` ändert keinen Auftrag und keine Ressource von `iam` | `MutationParticipant.applied` der Bibliothek wirkt auch für `iam` |
+| U-49 Keine offenen Klassen für `iam` | I, Zusatz nach `SPEC-675` Nr. 3 | Der Connector eines Ziels von `iam` nennt `partsGuarded` falsch: `unguardedClasses` seiner Bindung ist nach Upgrade und nach Übergabe leer; Anlage und gemischter Auftrag laufen wie bisher (Z-30) | Übertragung trägt die Klasse ein; Klasse ohne Nachweis hält auch Aufträge von `iam` an |
 
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):

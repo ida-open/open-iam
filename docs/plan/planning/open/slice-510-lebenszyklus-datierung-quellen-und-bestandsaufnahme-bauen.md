@@ -236,7 +236,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/` | update | Bindung und E2E |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/AustrittUeberAlleModuleTest.kt` | update | Löschlauf in diesem Test angehalten (M-1) |
 | `iam/application/open-iam-identity/src/test/` (Fall zu `MarkArchiveDelivery`) | neu | Versand der Vermerke ab Beginn des Löschlaufs (M-2, M-4) |
-| `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/AdoptOperatorBindings.kt` | update | Umsetzung von `TenantErasureParticipant` für `blf_installation_binding_claim` (`SPEC-440` Nr. 6 m)); den Vertrag in `blf-api` und die Umsetzung in `blf-provisioning` legt slice-541 an. `releaseClaims` hat bisher keinen Aufrufer außerhalb der Tests |
+| `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/AdoptOperatorBindings.kt` | update | Umsetzung von `TenantErasureParticipant` für `blf_installation_binding_claim` (`SPEC-440` Nr. 6 m)); den Vertrag in `blf-api` und die Umsetzung in `blf-provisioning` legt slice-667 an. `releaseClaims` hat bisher keinen Aufrufer außerhalb der Tests |
 | `iam/application/open-iam-identity/src/main/` (Löschlauf) | update | Aufruf jedes Teilnehmers bis 0, `DELETED` erst danach; Prüfung bei der Initialisierung (`SPEC-301` Nr. 5 b) und c)) |
 | `referenzanwendung/src/main/`, `referenzanwendung/src/test/` | update | Bindung beider Teilnehmer; M-5 und M-6 laufen hier, weil `open-iam-identity` keine Kante auf `blf-security` haben darf |
 | `blf/core/blf-engine/src/test/` (Fall zu `DeletionArchiveDelivery`) | neu | Versand des Löschprotokolls ab Beginn des Löschlaufs (M-3) |
@@ -388,7 +388,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   alten; was gilt, wenn der neue Auftrag vor der Bestätigung endet. Der Planner trägt danach die Zellen in §3 ein.
 
 **Einplanung** (`open` → `next`), für den Teil mit dem Löschworker:
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in `done/`; er legt den
+[slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) liegt in `done/`; er legt den
 Vertrag `TenantErasureParticipant` an, den die Spezifikation festlegt
 ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil C).
 

@@ -83,7 +83,7 @@ flowchart LR
         W11[wave-011 Testabdeckung]
         W12[wave-012 Teststufen] --> W7
         W11 --> W15[wave-015 Restabdeckung]
-        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663"| W16[wave-016 Fachdomänenunabhängiges BLF]
+        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667"| W16[wave-016 Fachdomänenunabhängiges BLF]
         W16 --> W8
         W16 -.->|"slice-660 vor den Slices an open-iam-provisioning"| W5
         W16 -.->|"slice-660 vor slice-554"| W6
@@ -101,7 +101,7 @@ flowchart LR
     linkStyle default stroke:#555555,stroke-width:1.5px
 ```
 
-Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die dreizehn W16-Produktstarts; die Welle wird
+Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die fünfzehn W16-Produktstarts; die Welle wird
 aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die übrigen gestrichelten Kanten binden nur einen
 Teil von `wave-005-iam`, `wave-006-adapter` und `wave-014-nachtraege-am-kern`:
 die Slices, die `open-iam-provisioning` ändern (Trigger-Spalte, in `wave-006-adapter` allein `slice-554`, in
@@ -114,7 +114,8 @@ Der wellenlose
 [slice-578](../open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) startet nach
 `slice-315` und wartet nicht auf die Closure von `wave-004-kern`. Er liegt vor `slice-534`, `slice-535` und dem Teil von
 `slice-510` mit der Bestandsaufnahme (W5),
-`slice-538`, `slice-540`, `slice-661` und `slice-541` samt `slice-663` und `slice-660` (W16) sowie `slice-514` und
+`slice-538`, `slice-540`, `slice-661` und `slice-541` samt den folgenden Teilen `slice-666`,
+`slice-667`, `slice-663` und `slice-660` (W16) sowie `slice-514` und
 `slice-522` (W14); die Bedingung steht in deren Start-Trigger. Der Graph führt allein Wellen.
 
 Parallele Sessions:
@@ -404,3 +405,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-663](../open/slice-663-umfang-und-konfiguration-einer-zielbindung.md) zwischen `slice-541` und `slice-660`: Er übernimmt aus `slice-541` Teile, Fassungen und Konfiguration einer Zielbindung, die Datentypen bleiben dort. `slice-660` startet nach `slice-663`. | [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md) und [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) hätten `slice-541` zu groß gemacht; ein Übergangsfall weist bis dahin jeden anderen Umfang ab. |
 | 2026-12-23 | `wave-005-iam` erhält [slice-664](../open/slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md) (pseudonymisierte Werte im Auftrag auflösen) und danach [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) (Entzüge bei Ausfall von Tresor oder Policy). | `PSEUDO-E2E-007`, `PSEUDO-E2E-018`, `PSEUDO-E2E-019` und `PSEUDO-E2E-022` hatten keinen Träger; kein Auftrag löst heute einen pseudonymisierten Wert auf. `slice-660` zieht allein den Bestand um. |
 | 2026-12-23 | `wave-008-release` startet erst mit der schriftlichen Bestätigung des Datenschutzbeauftragten nach [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten), die auch die Ausnahme aus [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md) umfasst. | Nach dem Löschen eines Objekts hält ein ungeklärter Aufruf die Kennung der Ressource, unter Umständen ohne Ende. |
+| 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält zwischen `slice-541` und `slice-663` [slice-666](../open/slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md) (Löschfreigabe und Löschumfang) und [slice-667](../open/slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) (Überschneidung über Mandanten). `slice-663` startet nach `slice-667`. | `slice-541` war für ein Review zu groß. Der Operator hat das Anlegen der Pläne freigegeben, nicht den Bau. |
