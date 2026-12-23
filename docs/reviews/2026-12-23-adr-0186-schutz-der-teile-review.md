@@ -197,3 +197,80 @@ falschen Ort · Zwei Regeln für einen Fall · Orakel zu weit
 
 **Noch nicht vorlagereif.** Der Ansatz trägt. Vor der Vorlage sind F-1 bis F-3 einzuarbeiten, F-4 und F-5 können mit.
 Wird der Wortlaut übernommen, genügt ein Blick auf den Diff.
+
+---
+
+## Nachschau am Stand `90403c24c`
+
+**Gegenstand:** allein der Diff von [ADR-0186](../plan/adr/0186-schutz-der-teile-beim-schreiben.md) mit der neuen
+Empfehlung „Allein Entzüge“, gelesen gegen Spezifikation und Lastenheft desselben Commits. **Datum:** 2026-12-23.
+
+F-1 bis F-5 sind eingearbeitet. Neu:
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | HIGH, vor der Vorlage | Das Kriterium „Negative (Capability)“ bleibt unverändert und verlangt weiter, dass auch der Entzug unterbleibt. Die ADR sagt das selbst. Mein Wortlaut zu F-1 hatte die Stelle ausgelassen. | [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) | ADR · „Wortlaut für das Lastenheft“ | nein, Review | Folgestelle nicht nachgezogen |
+| N-2 | MEDIUM, vor der Vorlage | „Ohne `PTC-CT-14` allein entziehen“ steht in der ADR, aber nicht im Entwurf. Besteht ein Connector `PTC-CT-16` und nicht `PTC-CT-14`, fehlt seine Klasse in der Liste, und die alte Regel gilt: Bestehendes darf er ändern. | SPEC-678 Nr. 1, Nr. 2 | ADR · `Supersedes`; Entwurf zu SPEC-678 Nr. 2 | ja, `PRV-CT-141` | Entscheidung nicht im Entwurf |
+| N-3 | MEDIUM, vor der Vorlage | Die Erstübernahme ist nicht geregelt. Entfernt sie ein Mitglied und schreibt zugleich ein eigenes Merkmal, liefe das Entfernen, der Rest wäre abgewiesen: Ein fremdes Objekt ist geändert und nicht übernommen. | SPEC-675 Nr. 5 c), d) | ADR · Entwurf zu SPEC-677 Nr. 2 e) | ja, `PRV-CT-141` | Randfall nicht geregelt |
+| N-4 | MEDIUM, vor der Vorlage | Beim Ersetzen eines Werts bleibt der alte Zugang offen. Die ADR nennt das, die Frage an den Operator nicht. Bei geheimen Listen bleibt außerdem die Meldung aus, die es für andere Sperren gibt. | SPEC-677 Nr. 1 b), Nr. 7 a) | ADR · Frage 1; „Konsequenzen“ | teils, `PRV-CT-141` | Entscheidungsfrage unvollständig |
+| N-5 | LOW | „ein Deaktivieren und ein Löschen, das keinen Zugang erweitert“: Der Nebensatz bezieht sich allein auf das Löschen. Auch ein Deaktivieren kann erweitern. | SPEC-675 Nr. 1, `absenceGrants` | ADR · „Wortlaut für das Lastenheft“ | nein, Review | Wortlaut mehrdeutig |
+
+### Wortlaut
+
+**N-1, Lastenheft,** Kriterium „Negative (Capability)“, letzter Satz:
+
+> Dann: Erfolgt kein Schreibaufruf, außer einem Entzug nach i).
+
+Das gilt auch für „Alles“, dort mit „außer nach i) bei so freigegebener Zielbindung“.
+
+**N-2, SPEC-678 Nr. 2,** statt „Die Zusage gilt nur mit bestandenem Fall `PTC-CT-16`; sonst gilt falsch.“:
+
+> Die Zusage gilt nur, wenn `PTC-CT-14` und `PTC-CT-16` bestanden sind; sonst gilt falsch.
+
+Entscheidung Nr. 2 der ADR nennt ebenfalls beide Fälle. In `PRV-CT-141` nach „Behauptet der Deskriptor wahr ohne
+`PTC-CT-16`: genannt.“: „Ebenso mit `PTC-CT-16` und ohne `PTC-CT-14`.“
+
+**N-3, SPEC-677 Nr. 2 e),** am Ende des neuen Absatzes:
+
+> `adopt` zu einer Ressource dieser Klasse ist `CAPABILITY_MISSING`, ohne Auftrag und ohne Übernahmeabsicht. Der Auftrag
+> einer schon offenen Übernahme sendet nichts, auch nichts Einschränkendes, und geht mit diesem Code nach `QUARANTINED`.
+
+In `PRV-CT-141`: „`adopt` an der zweiten: `CAPABILITY_MISSING`, kein Auftrag. Offene Übernahme mit einem zu entfernenden
+und einem hinzuzufügenden Mitglied, neue Fassung nennt die Klasse: kein Aufruf.“ Rote Mutation: Das Entfernen der
+Übernahme wird gesendet.
+
+**N-4, Frage 1,** Antwort „Allein Entzüge“, statt des letzten Satzes:
+
+> Neues lässt sich auf diesen Zielen erst mit dem Nachweis anlegen oder übernehmen, und Bestehendes erst dann erweitern
+> oder sonst ändern. Soll ein Wert durch einen anderen ersetzt werden, bleibt bis dahin der alte bestehen, auch wenn er
+> Zugang gibt. Beenden lässt er sich nur durch einen eigenen Entzug.
+
+SPEC-677 Nr. 7 a), im Satz zu Feldern mit `secret`, `UNION` und `grants`, statt „Hält eine Sperre für Erweiterungen (Nr.
+6, SPEC-676 Nr. 3, SPEC-680) sie zurück“:
+
+> Hält eine Sperre für Erweiterungen (Nr. 6, SPEC-676 Nr. 3, SPEC-680) sie zurück oder weist Nr. 2 e) sie wegen
+> `unguardedClasses` ab
+
+**N-5, Lastenheft i),** statt „Dann werden allein Entzüge ausgeführt, auch ein Deaktivieren und ein Löschen, das keinen
+Zugang erweitert, und nur, wenn“:
+
+> Dann werden allein Entzüge ausgeführt, auch als Deaktivieren oder Löschen, soweit sie keinen Zugang erweitern, und
+> nur, wenn
+
+### Antworten
+
+- **Lastenheft-Satz und Kriterium:** in der Sache richtig, mit N-1 und N-5. Das neue Kriterium ist prüfbar und passt.
+- **Gemischte Aufträge:** passt.
+  - **Reihenfolge:** Einschränkendes läuft ohnehin zuerst, erweiterndes Entfernen zuletzt. Der Ausgang entspricht der
+    Teilwirkung in SPEC-677 Nr. 4. Ein Auftrag in `QUARANTINED` hält einen späteren Entzug nicht auf.
+  - **Ersetzen:** Bei Mitgliedern und Listen entfällt der alte Eintrag, der neue wird abgewiesen. Bei einem einzelnen
+    Wert bleibt der alte (N-4).
+  - **[ADR-0183](../plan/adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md):** Nach einem unbekannten Ausgang
+    läuft der Entzug und wartet auf seine Bestätigung; erst danach endet der gemischte Auftrag. Ein früherer
+    erweiternder Aufruf wird nicht wiederholt, bleibt aber bis zum Ende seiner Frist als offen geführt. Das ist richtig.
+- **Connectoren ohne `PTC-CT-14`:** Die neue Grenze soll auch für sie gelten, und das ist folgerichtig: Wer die Teile
+  nicht belegt bestimmen kann, kann sie auch nicht belegt schützen. Im Entwurf steht es erst mit N-2.
+- **Fragetext:** Die drei Antworten und die Aufteilung in drei Fragen sind richtig. Es fehlt N-4.
+
+**Verdikt der Nachschau: vorlagereif, sobald N-1 bis N-4 übernommen sind.** N-5 kann mit. Bei Übernahme im Wortlaut ist
+keine weitere Nachschau nötig.
