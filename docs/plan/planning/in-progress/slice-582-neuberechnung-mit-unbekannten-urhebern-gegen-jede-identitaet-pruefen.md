@@ -94,7 +94,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Prüfung gegen jede Identität:** Bei unbekannten Urhebern prüft die Neuberechnung nach `SPEC-386` Nr. 3 gegen
       jede Identität, die das geänderte Objekt ist oder über einen Weg erreicht, und bei einer Regel ohne Weg gegen
       jede, für die ihre übrigen Teile nicht sicher falsch sind. Der Aufwand zählt zur Grenze nach Nr. 5.
-      `RCG-CT-01` besteht gegen das Double und gegen `ModelRightsChangeGuard`.
+      `RCG-CT-01` besteht gegen das Double ganz und gegen `ModelRightsChangeGuard` bis auf (f). Die Auswahl nach
+      `onlyBy`, `checked` und `exemptAt` ohne `unknown` und damit (f) am Guard trägt
+      [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md).
 - [ ] **Vermerk:** `jobs` führt je Auftrag seine Urheber. Ein neuer Auftrag, neue Urheber desselben Auftrags und eine
       Wiederholung ohne Änderung wirken nach `SPEC-386` Nr. 9 a) (2) und (3), in beiden Persistenzadaptern und mit
       einem Weg für vorhandene Vermerke.
@@ -106,7 +108,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
       Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
 - [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
-      Dieser Slice ändert Schema und Startdaten, und E1 bis E5 laufen dort. Die Läufe an der Closure bleiben geschuldet.
+      Dieser Slice ändert Schema und Startdaten, und E1 bis E4 und E6 laufen dort. Die Läufe an der Closure bleiben
+      geschuldet.
 - [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
@@ -171,14 +174,15 @@ jede Identität mit einem vorgemerkten Zugriff auf auch bei D und E.
 Stand 2026-12-22, Plan gegen Spezifikation und Code gelesen. Vier Stellen weichen vom Plan ab:
 
 - **`onlyBy`, `checked`, `exemptAt` ohne `unknown`:** `ModelRightsChangeGuard` wählt die auslösenden Einträge heute
-  nicht aus, jeder bekannte Eintrag zählt; kein Hauptquelltext setzt `onlyBy`. Die Auswahl nach `SPEC-402` Nr. 9 baut
-  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md). Hier belegt P18 deshalb
-  allein die Hälfte mit `unknown`; `RCG-CT-01` (f) besteht gegen das Double, der Lauf gegen `ModelRightsChangeGuard`
-  hält fest, dass allein (f) abweicht.
+  nicht aus, jeder bekannte Eintrag zählt; kein Hauptquelltext setzt `onlyBy`. Die Auswahl nach `SPEC-402` Nr. 9 am
+  Guard baut [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md)
+  (Zellen G1 bis G7). Hier belegt P18 deshalb allein die Hälfte mit `unknown`; `RCG-CT-01` (f) besteht gegen das
+  Double, der Lauf gegen `ModelRightsChangeGuard` hält fest, dass allein (f) abweicht.
 - **`rewritten`:** Kein Hauptquelltext setzt die Angabe; sie wird nur gespeichert und gelesen. Ein Vermerk mit Eingaben
   endet im Betrieb heute allein durch eine Berechnung, die `baseline` ergibt. W6 belegt das Ende mit gesetzter Angabe
-  am Speicher. E5 ist auf dem regulären Weg nicht erreichbar, bis `SPEC-386` Nr. 9 a) (1) gebaut ist; einen Träger
-  dafür nennt noch kein Plan (§6). Statt dessen läuft W7 in E2E als E6.
+  am Speicher. E5 ist auf dem regulären Weg nicht erreichbar, bis `SPEC-386` Nr. 9 a) (1) gebaut ist; Träger ist
+  [slice-618](../open/slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md).
+  Statt dessen läuft W7 in E2E als E6.
 - **Eingaben des Vermerks:** Die Berechnung nach dem Entfernen einer Beziehung liest die entfernte nicht mehr. `inputs`
   nimmt deshalb auch die offenen Einträge auf, deren `jobs` den Auftrag nennen (`SPEC-386` Nr. 9 a), „die Änderungen
   ihrer Auftragsursachen“) — Zelle W8.
@@ -219,7 +223,7 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | P15 | `unknown` neben zwei Handelnden, einer ohne Identität, ohne Gewinn | `evaluatedActorIndexes` nennt allein den anderen | U | jede gefundene Identität trägt eine Position bei |
 | P16 | `unknown` mit `COMMAND`, `PROCESS_REQUEST_DECISION` und `CONFIRM_UNDETERMINED`, je mit und ohne aktives Modell | `IllegalArgumentException` ohne Kennungen und ohne Datenzugriff | U, V | `unknown` in jedem `context` angenommen; Prüfung erst nach dem Modell |
 | P17 | keine Handelnden, kein `unknown`; eine Identität gewinnt | `Allow` mit leerer Menge | U, V | leere Liste gilt als unbekannt |
-| P18 | `unknown` neben einem bekannten Urheber, dessen Identität gewinnt, je mit geltendem `onlyBy`, mit `checked` und mit `exemptAt`; Gegenfall je ohne `unknown` | `OWN_ADVANTAGE_REJECTED`; Gegenfall `Allow` | U; V für `onlyBy` | die Ausnahme des Eintrags gilt trotz `unknown`, je Angabe eine |
+| P18 | `unknown` neben einem bekannten Urheber, dessen Identität gewinnt, je mit `onlyBy`, mit `checked` und mit `exemptAt`; ohne `unknown`: slice-530 | `OWN_ADVANTAGE_REJECTED` | U; V für `onlyBy` | die Ausnahme des Eintrags gilt trotz `unknown`, je Angabe eine |
 
 **Zurückschreiben** (`RecalculationRightCheck`):
 
@@ -230,7 +234,7 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | W3 | Guard weist einen Gewinn ab; Guard überschreitet die Grenze | je `UndeterminedValue` und Vermerk, Audit `REJECTED`; Auftrag abgeschlossen bzw. wiederholt | U, E (Gewinn) | Grenze schreibt den neuen Wert |
 | W4 | `POLICY_UNAVAILABLE` bei `unknown` | nichts geschrieben, Auftrag wiederholt | U | Wert unbestimmt gesetzt |
 | W5 | Vermerk mit `unknown`: Berechnung las drei Eingaben, für eine besteht ein offener Eintrag | `inputs` führt alle drei | U | allein offene Einträge im Vermerk |
-| W6 | Vermerk mit `unknown`, alle Eingaben von Unbeteiligten neu geschrieben | Wert bestimmt, Vermerk beendet; Urhebermenge behält `unknown` | U, E | Vermerk hält trotz neu geschriebener Eingaben; `unknown` aus der Urhebermenge entfernt |
+| W6 | Vermerk mit `unknown`, alle Eingaben von Unbeteiligten neu geschrieben | Wert bestimmt, Vermerk beendet; Urhebermenge behält `unknown` | U | Vermerk hält trotz neu geschriebener Eingaben; `unknown` aus der Urhebermenge entfernt |
 | W7 | Vermerk mit `unknown`, Berechnung ergibt `baseline` | Vermerk beendet | U, E | Vergleich mit dem unbestimmten Wert |
 | W8 | Auftrag aus einer entfernten Beziehung, die die Berechnung nicht mehr liest | `inputs` führt die Beziehung | U | allein gelesene Einträge im Vermerk |
 | W9 | zwei Attribute, eines mit endendem Vermerk; erst beide neuen Werte zusammen ergeben den Vorteil | Vermerk bleibt | U | jedes Attribut gegen den Stand vor der Berechnung verglichen |
@@ -241,6 +245,9 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 W10 bis W12 folgen aus F-2 des Code-Reviews. `SPEC-386` Nr. 8 regelt allein die Urheber je zurückgeschriebenem
 Attribut. Den Umfang legen Nr. 9 a) („erhält das Attribut den Wert `UndeterminedValue`“) und `SPEC-004` j) fest: Ohne
 Stand bleiben allein ein nach dem Vorrang ausgelassenes und ein durch einen Vermerk zurückgehaltenes Ergebnis.
+
+**Prüfpunkt für die Verifikation zu W11, nicht geprüft:** Liest `note` das abgewiesene Attribut, läuft nach der
+Abweisung ein Folgeauftrag, der `note` neu rechnet? W11 belegt allein den Wert derselben Berechnung.
 
 **Vermerk** (`SPEC-386` Nr. 9 a) (2) und (3), `SPEC-441` Nr. 6):
 
@@ -265,7 +272,7 @@ Stand bleiben allein ein nach dem Vorrang ausgelassenes und ein durch einen Verm
 | E2 | wie E1, der neue Wert gibt niemandem ein Recht | neuer Wert, kein Vermerk | wie P2 |
 | E3 | Kontrolle: Die begünstigte Person entfernt die Beziehung selbst | `OWN_ADVANTAGE_REJECTED` am Befehl | Prüfung am Befehl entfernt |
 | E4 | B bis F aus `POL-E2E-047`, je Attribut mit einem Auftrag, dessen Urheber unbekannt sind | C neu; B, D, E, F unbestimmt | wie P1 bis P6, je Attribut eine |
-| E5 | danach alle Eingaben von B, D, E und F neu geschrieben | wieder bestimmt, kein Vermerk | offen, siehe „Abgleich vor dem Bau“ |
+| E5 | danach alle Eingaben von B, D, E und F neu geschrieben | wieder bestimmt, kein Vermerk | Ausnahme: slice-618, siehe „Abgleich vor dem Bau“ |
 | E6 | nach E1 ergibt eine weitere Berechnung wieder `baseline` | bestimmt, kein Vermerk | wie W7 |
 
 ### Satztabelle
@@ -283,13 +290,13 @@ Stand bleiben allein ein nach dem Vorrang ausgelassenes und ein durch einen Verm
 | `SPEC-388` Nr. 1 b) (1) | P1, P10 |
 | `SPEC-388` Nr. 1 b) (2), `RCG-CT-02` | Ausnahme: slice-354; bis dahin bleibt das Verhalten bei `PROCESSING` gleich, vorhandene Fälle zu `END_ASSIGNMENT` und `DELETE_RELATION` |
 | `SPEC-388` Nr. 1 b) (3) | P16 |
-| `SPEC-304` `RCG-CT-01` | Vertragsfall (a) bis (j), Double und `ModelRightsChangeGuard` |
+| `SPEC-304` `RCG-CT-01` | Vertragsfall (a) bis (j) am Double; an `ModelRightsChangeGuard` ohne (f), Träger slice-530 |
 | dieselbe Stelle: `P` aus Personen der `actors`, Dienstidentitäten | Ausnahme: unverändert, vorhandene Fälle in `RightsChangeGuardTest` und `OwnAdvantageCommandTest` |
 | `SPEC-386` Nr. 5 Ergebnisse | P1, P12, P14, W3, W4 |
 | `SPEC-386` Nr. 9 a) Wert unbestimmt, Form des Vermerks | W3, V1, V7 |
 | `SPEC-386` Nr. 9 a) allein „das Attribut“; `SPEC-004` j) Ergebnisumfang | W10, W11, W12 |
 | `SPEC-386` Nr. 9 a) `baselineErased` | Ausnahme: [slice-585](../open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) |
-| `SPEC-386` Nr. 9 a) (1) `rewritten` | Ausnahme: nicht gebaut, Träger offen (§6); Wirkung der gesetzten Angabe in W6 |
+| `SPEC-386` Nr. 9 a) (1) `rewritten` | Ausnahme: Träger slice-618; Wirkung der gesetzten Angabe in W6 |
 | `SPEC-386` Nr. 9 a) (2) Ende des Vermerks | W6, W7, V6 |
 | `SPEC-386` Nr. 9 a) (2) Auftrag, der noch nicht beitrug; weitere Urheber desselben Auftrags | V3, V4, V5 |
 | `SPEC-386` Nr. 9 a) (2) Prüfung jedes anderen Werts nimmt die `causes` jedes bestehenden Vermerks hinzu | W1 |
@@ -303,7 +310,7 @@ Stand bleiben allein ein nach dem Vorrang ausgelassenes und ein durch einen Verm
 | `SPEC-404` Nr. 4 | Ausnahme: slice-523 (§1) |
 | `POL-E2E-057` | Ausnahme: (a), (b) und (d) slice-354; G, H und (c) slice-523 |
 | `SPEC-441` Nr. 6 d), f) und i) | V7, V8, V9, V10 |
-| `POL-E2E-047`, Anteil der Berechnung | E4; E5 offen; das Bestätigen dort: slice-583, das ganze Szenario: slice-509 |
+| `POL-E2E-047`, Anteil der Berechnung | E4; E5: slice-618; das Bestätigen dort: slice-583, das ganze Szenario: slice-509 |
 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Löschen nach Restore; [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l) und m) | E1, E2, E3 |
 
 Den vollständigen Restore mit einem Sicherungswerkzeug fährt der Slice nicht: E1 stellt den Zustand danach her, und der
@@ -370,24 +377,30 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- In großen Mandanten kann die Prüfung ihre Grenze überschreiten; wie oft, ist nicht gemessen.
-  [slice-359](../open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md) misst den Aufwand großer
-  Änderungen, nicht diesen Fall. — **Ausgang:** bei der Closure.
-- [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) prüft Urheber an einem
-  bestehenden Vermerk nach `SPEC-386` Nr. 9 a) (2); der Satz hat sich mit dem Lastenheft 0.115.0 geändert. Wer zuerst
-  baut, prüft den geltenden Wortlaut. — **Ausgang:** bei der Closure.
-
+- In großen Mandanten kann die Prüfung ihre Grenze überschreiten; wie oft, ist nicht gemessen. Aufwand und Zeit misst
+  [slice-620](../open/slice-620-aufwand-der-suche-bei-unbekannten-urhebern-messen.md). —
+  **Ausgang:** weiter offen, slice-620.
 - Die Suche nach Identitäten zählt in großen Mandanten viel Aufwand: `EffectiveRoleSource` und `PlannedRelationSource`
   antworten nur je Identität, eine Suche von der Berechtigung oder der Beziehung aus bieten sie nicht. Eine
   Überschreitung ist sicher (der Wert wird unbestimmt), kann nach einem Restore aber viele Werte treffen. —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** weiter offen, slice-620.
+- Die Suche fragt die vorgemerkten Beziehungen je Identität ab; bei großen Mandanten kostet eine Berechnung mit
+  unbekannten Urhebern entsprechend viele Abfragen unter dem Rechtezähler. — **Ausgang:** weiter offen, slice-620.
+- `rewritten` setzt kein Hauptquelltext (`SPEC-386` Nr. 9 a) (1)); ein Vermerk endet damit nur über `baseline`, und E5
+  läuft hier nicht. Träger ist [slice-618](../open/slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md). —
+  **Ausgang:** weiter offen, slice-618.
+- Das Ereignis des Zurückschreibens trägt die vereinigten Urheber der Prüfung, `SPEC-386` Nr. 8 d) nennt allein die des
+  Auftrags. Die Menge ist größer als verlangt; die Abweichung bestand vor diesem Slice. Träger ist
+  [slice-619](../open/slice-619-ereignis-des-zurueckschreibens-mit-den-ursachen-des-auftrags.md). —
+  **Ausgang:** weiter offen, slice-619.
+- Ob nach einer Abweisung ein Folgeauftrag ein Attribut neu rechnet, das das abgewiesene liest, ist nicht geprüft
+  (Prüfpunkt zu W11 in §3). — **Ausgang:** bei der Closure, nach der Verifikation.
+- [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) prüft Urheber an einem
+  bestehenden Vermerk nach `SPEC-386` Nr. 9 a) (2); der Satz hat sich mit dem Lastenheft 0.115.0 geändert. Wer zuerst
+  baut, prüft den geltenden Wortlaut. — **Ausgang:** bei der Closure.
 - Das Upgrade vorhandener Vermerke trifft Installationen mit laufenden Aufträgen. — **Ausgang:** bei der Closure.
 
 **Fragen an den Architect:** keine offen.
-- `rewritten` setzt kein Hauptquelltext (`SPEC-386` Nr. 9 a) (1)); ein Vermerk endet damit nur über `baseline`, und E5
-  bleibt offen. Der Planner entscheidet über den Träger. — **Ausgang:** bei der Closure.
-- Die Suche fragt die vorgemerkten Beziehungen je Identität ab; bei großen Mandanten kostet eine Berechnung mit
-  unbekannten Urhebern entsprechend viele Abfragen unter dem Rechtezähler. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
