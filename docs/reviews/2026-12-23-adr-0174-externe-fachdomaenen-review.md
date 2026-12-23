@@ -215,3 +215,56 @@ ausdrücklich ergänzt. Die neuen Fallnummern sind frei.
 **Verdikt:** 4a und `decision_delegation` sind vorlagereif. Die Punkte 1, 3 und 4b sind es nach dem Einarbeiten der
 blockierenden Befunde; der gewählte Weg bleibt überall derselbe. Eine zweite volle Runde ist nicht nötig, ein
 Gegenlesen der geänderten Sätze genügt.
+
+---
+
+## H. Nachtrag 2026-12-23: Nachschau zu den geschützten Typen
+
+**Gegenstand:** `b40f9e646`; [ADR-0174](../plan/adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md)
+umfasst nur noch Punkt 1. F-1 bis F-5 sind eingearbeitet, ebenso der passende Teil von F-11. Ein neuer Befund blockiert.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-12 | HIGH, blockiert | Über eine nicht geprüfte Änderung kann ein weiterer Bedarf entstehen als genehmigt. Ablauf: Die geschützte Regel R erlaubt Zugriff allein von Gruppe G. Nach der Sicherung wurde G gelöscht, R vorher mit Genehmigung geändert. Der Restore bringt R und G zurück, das Löschprotokoll löscht G und entfernt die Relation von R auf G. `applied` leitet den Bedarf von R neu ab, nun ohne Quelle, und das heißt in vielen Zielen „von überall“. Niemand hat das genehmigt. Ohne `RestoreNotice` läuft der Auftrag nach `READY` sofort, mit Angabe nach Freigabe der Restore-Sperre. | [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i); SPEC-125 g) (4) und (6) | [ADR-0174](../plan/adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) · „führt allein die eigenen Datensätze und Bedarfe nach“ | ja, `E2E-065` erweitert | Weg ohne Wächter schreibt neuen Inhalt |
+| F-13 | LOW | Zwei kleinere Ergänzungen, siehe unten. | — | — | nein | Unvollständige Folgestellen |
+
+**F-12,** SPEC-253 Nr. 12 e), statt des Satzes „Für eine nicht geprüfte Änderung verlangt es …“:
+
+> Für eine nicht geprüfte Änderung verlangt es keine Genehmigung. Es führt die eigenen Datensätze nach und erfasst den
+> Entfall der Bedarfe zum gelöschten Objekt; offene Genehmigungen dazu entfallen. Verliert ein fortbestehendes
+> geschütztes Objekt dabei eine Relation, verlangt der nachgeführte Bedarf nichts, was der bisherige nicht verlangt hat.
+> Wäre er weiter, etwa weil eine Einschränkung wegfällt, entfällt er ganz, bis eine genehmigte Änderung ihn neu erfasst.
+
+`E2E-065`, Teil Löschung, zusätzlich: „Der gelöschte Nachbar ist die einzige Einschränkung des fortbestehenden Objekts,
+Restore ohne Angabe: Dessen Bedarf ist entfallen, kein Auftrag ohne die Einschränkung.“ Rote Mutation:
+„`applied` erfasst nach einer nicht geprüften Änderung einen weiteren Bedarf“.
+
+**F-13,** nicht blockierend:
+
+- `E2E-065`: „Zwei parallele Verbräuche“ sollte eine Anlage sein. Bei einer Änderung weist schon die erwartete Version
+  den zweiten Aufruf ab, bei der Anlage allein der Verbrauch.
+- SPEC-253 Nr. 12 e): „Kein Attribut eines solchen Typs, auch keines aus einer Erweiterung, trägt …“. Heute ist kein
+  geschützter Typ erweiterbar; die Freigabe eigener Typen für Erweiterungen kommt aber getrennt.
+
+**Antworten.**
+
+1. Die Abweichung ist richtig begründet, mein früherer Wortlaut war zu eng. Nach dem Restore steht der Bedarf zum
+   gelöschten Objekt wieder in der Datenhaltung. Führt `applied` ihn nicht nach, bleibt die Ressource im Ziel. SPEC-676
+   Nr. 1 d) verlangt das Nachführen ebenso. Den Weg zu einem ungeprüften weiteren Bedarf gibt es aber, siehe F-12.
+2. `@ParticipantRequired` außer `identity`: ohne Befund. Kein anderer Typ des Frameworks trägt die Kennzeichnung.
+3. Eine Genehmigung für eine Anlage ist nicht mehrfach verwendbar. `applied` verbraucht sie per Compare-and-Set im
+   selben Commit. Von zwei gleichzeitigen Anlagen endet eine mit `CONFLICT`, ihre Wiederholung weist der Wächter ab. Die
+   Wiederholung mit gleicher `commandId` liefert das erste Ergebnis, ohne den Wächter zu fragen.
+4. `rejected` ohne eigenes Ereignis: richtig. Die Abweisung eines `MutationGuard` erfasst das Framework nach SPEC-123
+   e) selbst, solange kein Teilnehmer ein eigenes Ereignis liefert.
+5. Genehmigungen aus der Zeit vor einem Restore: Der Wächter kann `lastRestoreId` in der Transaktion des Aufrufs lesen.
+   Die Lücke vor `READY` aus dem Bericht zu [ADR-0179](../plan/adr/0179-arbeitsbereich-eines-externen-moduls.md), dort
+   F-1, betrifft diesen Weg nicht, weil die Objektports vor `READY` abweisen.
+6. Die Grenze ist durchgesetzt. Beide Eigenschaften entstehen allein durch die Annotation, und die Registrierung weist
+   sie bei jedem Start ab. Sie passt zum Lastenheft:
+   [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) überlässt die Wahl der
+   Deklaration, und eine Kombination mit geschützten Typen sagt es nirgends zu.
+
+**Verdikt zum Nachtrag:** nicht vorlagereif, bis F-12 eingearbeitet ist. Wird der Wortlaut mit Teilfall und Mutation
+übernommen, ist kein weiteres Gegenlesen nötig. Die Annahme setzt die von
+[ADR-0179](../plan/adr/0179-arbeitsbereich-eines-externen-moduls.md) voraus.
