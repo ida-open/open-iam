@@ -14,9 +14,10 @@
 [ADR-0120](0120-provisionierung-als-optionale-blf-bibliothek.md) — ergänzt, nichts davon abgelöst
 
 **Schärft:** [SPEC-446](../../../spec/specification.md#spec-446--datensätze-und-recordstore) Nr. 1, 2 und 5, neu Nr. 7,
-[SPEC-123](../../../spec/specification.md#spec-123--audit-ereignis) a) bis c),
+[SPEC-123](../../../spec/specification.md#spec-123--audit-ereignis) a) bis c) und e),
 [SPEC-256](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 1, 5 und 11,
 [SPEC-386](../../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) Nr. 6,
+[SPEC-428](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 2,
 [SPEC-441](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 9,
 [SPEC-085](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog),
 [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek)
@@ -55,7 +56,10 @@ dem Modul zugleich nur seine eigenen Tabellen gibt.
 
 1. **Transaktion:** Das Modul führt seine fachliche Änderung in `execute` aus. Der Arbeitsbereich öffnet die
    Transaktion, nimmt die ersten Sperren in der richtigen Reihenfolge, wiederholt bei Konflikten und schreibt das Audit
-   zuletzt.
+   zuletzt. Vor `READY` weist er ab wie jeder Driving Port. Sonst könnte ein Aufruf nach einem Restore eine alte
+   Genehmigung verbrauchen, bevor der Restore erfasst ist. Schreiben darf vorher allein ein Teilnehmer, den die
+   Initialisierung gerade zum Anwenden der Ablage gerufen hat, und dieser auch in einem gesperrten Mandanten: Eine
+   Einschränkung aus der Ablage ginge dort sonst verloren.
 2. **Tabellen** heißen `ext_<kürzel>_…` und gehören immer einem Mandanten. So greifen Mandantentrennung, Löschlauf und
    Austragen ohne neuen Mechanismus.
 3. **Audit:** eine neue Aktion mit Kennungen und Codes, ohne Freitext und ohne Werte.
@@ -81,6 +85,9 @@ IAM-Modul zur Anwendungsschicht.
 | Genehmigung verbraucht, danach Restore auf den Stand davor | gilt nicht, bis sie erneut erteilt ist | `PRV-CT-104` |
 | Zweiter Restore, seine Uhrzeit liegt vor der des ersten | Kennung wechselt trotzdem | `PRV-CT-104` |
 | Restore bei gesperrtem Mandanten, danach Aufheben | Genehmigung gilt nicht | `PRV-CT-104` |
+| Aufruf der Fachdomäne während der Initialisierung mit Restore | abgewiesen, Genehmigung unverbraucht | `E2E-067` |
+| Ablage nennt eine Einschränkung, Mandant gesperrt | Teilnehmer schreibt sie vor `READY` | `E2E-067` |
+| Abbruch beim Erfassen des Restores | Prüfpunkt und Restore-Zeile beide oder keines | `PRV-CT-104` |
 | Mandant wird gelöscht, Tabellen des Moduls belegt | alle Zeilen entfernt | `E2E-067` |
 
 ## Verglichene Alternativen
@@ -104,6 +111,8 @@ vergessener Schritt ließe alte Genehmigungen gelten.
   und kann ihn nicht erzwingen; die Anwenderdokumentation nennt ihn als Pflicht.
 - Negativ, akzeptiert: Ein Restore ohne `RestoreNotice` ändert die Kennung nicht. Das gilt für jede andere Folge eines
   Restores ebenso (`SPEC-428` Nr. 6).
+- Pflicht des Betreibers: Jeder Restore braucht eine neue `restoreId`. Enthält die Sicherung die Kennung schon, fehlen
+  alle Folgen des Restores, nicht nur diese. Das gilt heute schon; die Betriebsdokumentation nennt es.
 - Negativ, akzeptiert: Zwei Module mit gleichem Kürzel fallen nur auf, wenn eine Komposition beide bindet.
 - Ausgeschlossen: Tabellen ohne Mandant. Sie ließen sich später ergänzen.
 - Folgepflicht: Vertrag und Regeln vor dem ersten Signaturstand der Provisionierungsbibliothek; Kapitel für Fachdomänen
@@ -134,7 +143,7 @@ Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
 > übergibt, und die Probetabellen (SPEC-441 Nr. 9) sind davon ausgenommen.
 
 **SPEC-446 Nr. 5,** Zeile `blf_restore`: „(erfasste Restores je Mandant, je mit der `sequence` des Prüfpunkts nach
-SPEC-222 Nr. 5 (d)) · Index `sequence`“.
+SPEC-222 Nr. 5 (d), geschrieben in der Transaktion dieses Prüfpunkts) · Index `sequence`“.
 
 **SPEC-446 Nr. 7,** neu:
 
@@ -153,14 +162,20 @@ SPEC-222 Nr. 5 (d)) · Index `sequence`“.
 >                       outcome: EXECUTED | REJECTED, code: Text? }
 >    ```
 >
->    - a) `execute` öffnet eine Transaktion des Mandanten, sperrt den Rechtezähler geteilt und danach den Mandantensatz
->      geteilt. Ist der Mandant nicht `ACTIVE`, gilt dessen Code nach SPEC-301, und `work` läuft nicht. Ein Konflikt
->      wiederholt `work` nach SPEC-441 Nr. 2; danach ist er `PERSISTENCE_UNAVAILABLE`. `work` hat deshalb keine Wirkung
->      außerhalb der Transaktion. Ein `execute` in einem anderen ist ein Programmfehler (Ausnahme ohne Fehlercode). Eine
->      Berechtigung prüft `execute` nicht; das tut das Modul vor dem Aufruf.
+>    - a) Solange `state` nicht `READY` ist, weist `execute` mit `NOT_INITIALIZED` ab, vor jedem Zugriff auf die
+>      Datenhaltung (SPEC-428 Nr. 2 a)). Ausgenommen ist ein Aufruf in SPEC-428 Nr. 3 f), mit dem ein Teilnehmer der
+>      Fachdomäne die Ablage auf ihren Bestand anwendet (SPEC-676 Nr. 1 d)). Das ist allein ein Aufruf innerhalb von
+>      `applyRestrictionLog` oder `applyArchivedMarks`, auf demselben Thread und für den dort übergebenen Mandanten; er
+>      gelingt auch, wenn dieser `SUSPENDED` ist. `execute` öffnet eine Transaktion des Mandanten, sperrt den
+>      Rechtezähler geteilt und danach den Mandantensatz geteilt. Ist der Mandant sonst nicht `ACTIVE`, gilt dessen Code
+>      nach SPEC-301, und `work` läuft nicht. Ein Konflikt wiederholt `work` nach SPEC-441 Nr. 2; danach ist er
+>      `PERSISTENCE_UNAVAILABLE`. `work` hat deshalb keine Wirkung außerhalb der Transaktion. Ein `execute` in einem
+>      anderen ist ein Programmfehler (Ausnahme ohne Fehlercode). Eine Berechtigung prüft `execute` nicht; das tut das
+>      Modul vor dem Aufruf.
 >    - b) `records` bedient allein die Tabellen der eigenen Ressource; jede andere ist ein Programmfehler ohne Zugriff.
->      `eraseTenant` steht dort nicht zur Verfügung. `records` und `lastRestoreId` nehmen auch die Transaktion, die
->      `MutationGuard`, `MutationParticipant` und die Verträge der Provisionierungsbibliothek (SPEC-674 Nr. 3)
+>      `eraseTenant` steht dort nicht zur Verfügung. Datensätze zu einem gelöschten Objekt entfernt das Modul in
+>      `applied`, beim Löschprotokoll in `replayDeletion`. `records` und `lastRestoreId` nehmen auch die Transaktion,
+>      die `MutationGuard`, `MutationParticipant` und die Verträge der Provisionierungsbibliothek (SPEC-674 Nr. 3)
 >      übergeben.
 >    - c) `audit` sammelt Ereignisse; `execute` schreibt sie als letzten Schritt. Außerhalb von `execute` ist es ein
 >      Programmfehler; schreibt das Modul in einem Vertrag nach b), belegt das das Audit-Ereignis des auslösenden
@@ -178,6 +193,10 @@ SPEC-222 Nr. 5 (d)) · Index `sequence`“.
 >      zählt. Der Löschlauf eines Mandanten (Nr. 3 i)) und das Austragen (SPEC-428 Nr. 8 b)) gelten unverändert; solange
 >      eine Tabelle des Moduls Datensätze führt, ist das Austragen `IN_USE`.
 
+**SPEC-428 Nr. 2,** nach dem ersten Satz:
+
+> Dasselbe gilt für `ModuleWorkspace.execute` mit der Ausnahme nach SPEC-446 Nr. 7 a).
+
 **SPEC-386 Nr. 6,** Sperrreihenfolge, nach den Prozessinstanzen:
 
 > Datensätze eines externen Moduls (aufsteigend nach Tabelle und Schlüssel; ausgenommen die eines `OrderStore` der
@@ -192,6 +211,8 @@ SPEC-222 Nr. 5 (d)) · Index `sequence`“.
 - b) neue Aktion `DOMAIN_RECORD_CHANGE`.
 - c) neuer Bezug „`DOMAIN_RECORD` für einen Datensatz eines externen Moduls (`id` = `recordId`, ohne `version`, SPEC-446
   Nr. 7)“.
+- e) Die Aufzählung der erfassten Abweisungen nennt nach der Provisionierungsbibliothek „die eines externen Moduls
+  (SPEC-446 Nr. 7 c))“.
 
 **SPEC-256:** Nr. 1 nennt neben `blf_` und `iam_` die externen Module mit dem Präfix `ext_` (SPEC-446 Nr. 2); Nr. 5 und
 Nr. 11 a) führen `ext_` in ihrer Aufzählung.
@@ -201,9 +222,9 @@ Nr. 11 a) führen `ext_` in ihrer Aufzählung.
 | Fall | Inhalt |
 |---|---|
 | `PERS-CT-36` | `RecordStore` mit der Ressource eines externen Moduls: Eigene Tabelle bedient, Mandanten getrennt. Falscher Präfix, zwei Kürzel in einer Ressource, gleiches Kürzel zweier Module, Tabelle ohne Mandant: je Ausnahme beim Binden |
-| `E2E-067` | Basiskomposition mit einem Testmodul: (a) `records` weist fremde, `blf_`- und `iam_`-Tabellen und `eraseTenant` ohne Zugriff ab. (b) `execute`: Mandant gesperrt, `work` läuft nicht, `TENANT_SUSPENDED`; Konflikt zweier Transaktionen, `work` läuft erneut, ein Ergebnis und ein Audit-Ereignis; verschachtelt: Ausnahme; Ausnahme in `work`: kein Datensatz, kein Audit; Freitext in `code`: Ausnahme. (c) Löschlauf entfernt alle Zeilen des Mandanten, keine eines anderen. (d) Austragen erst `IN_USE`, nach dem Leeren `DEREGISTERED` |
-| `PRV-CT-103` | Genehmigung, Bedarf und Audit in einem Commit; Fehler nach `record`: nichts davon. Zwei gleichzeitige Transaktionen über dieselben zwei Ressourcen in umgekehrter Eingabereihenfolge: beide Ergebnisse vollständig. Erstübernahme einer einzelnen Ressource durch eine externe Fachdomäne: Auftrag und Bezug zur Freigabe in einem Commit; Abbruch davor: keines von beiden |
-| `PRV-CT-104` | Offene Genehmigung, danach Restore mit Angabe: nicht verwendbar, nach erneuter Erteilung verwendbar. Zweiter Restore auf eine Sicherung, die den ersten enthält, mit früherem `restoredAt`: wieder nicht verwendbar. Mandant beim Restore gesperrt, danach aufgehoben: nicht verwendbar |
+| `E2E-067` | Basiskomposition mit einem Testmodul: (a) `records` weist fremde, `blf_`- und `iam_`-Tabellen und `eraseTenant` ohne Zugriff ab. (b) `execute`: Mandant gesperrt, `work` läuft nicht, `TENANT_SUSPENDED`; Konflikt zweier Transaktionen, `work` läuft erneut, ein Ergebnis und ein Audit-Ereignis; verschachtelt: Ausnahme; Ausnahme in `work` nach `audit`: kein Datensatz, kein Audit; das Anhängen des Ereignisses scheitert: kein Datensatz; der Commit scheitert: kein Audit; Freitext in `code`: Ausnahme; vor `initialize`, während Schritt d) mit `RestoreNotice` und nach `shutdown`: `NOT_INITIALIZED`, `work` läuft nicht. In Schritt f) schreibt der Teilnehmer des Testmoduls in `applyRestrictionLog`, je in einem aktiven und einem gesperrten Mandanten: gelingt, mit Audit; zugleich ein Aufruf von einem anderen Thread, und einer des Teilnehmers für einen anderen Mandanten: `NOT_INITIALIZED`. (c) Löschlauf entfernt alle Zeilen des Mandanten, keine eines anderen. (d) Austragen erst `IN_USE`, nach dem Leeren `DEREGISTERED` |
+| `PRV-CT-103` | Genehmigung, Bedarf und Audit in einem Commit; Fehler nach `audit` und `record`: nichts davon. Zwei gleichzeitige Transaktionen über dieselben zwei Ressourcen in umgekehrter Eingabereihenfolge: beide Ergebnisse vollständig. Erstübernahme einer einzelnen Ressource durch eine externe Fachdomäne: Auftrag und Bezug zur Freigabe in einem Commit; Abbruch davor: keines von beiden |
+| `PRV-CT-104` | Offene Genehmigung, danach Restore mit Angabe: nicht verwendbar, nach erneuter Erteilung verwendbar. Zweiter Restore auf eine Sicherung, die den ersten enthält, mit früherem `restoredAt`: wieder nicht verwendbar. Mandant beim Restore gesperrt, danach aufgehoben: nicht verwendbar. Abbruch nach dem Schreiben der Restore-Zeile, vor dem Commit des Prüfpunkts: keine Zeile; die Wiederholung ergibt genau eine, mit der `sequence` des Prüfpunkts |
 
 ## Rote Mutationen
 
@@ -212,6 +233,10 @@ Nr. 11 a) führen `ext_` in ihrer Aufzählung.
 | Der Speicher nimmt eine `ext_`-Tabelle ohne Mandant an | `PERS-CT-36` |
 | `records` reicht jede Tabelle durch | `E2E-067` (a) |
 | `execute` prüft den Zustand des Mandanten nicht | `E2E-067` (b) |
+| `execute` prüft den Zustand des Frameworks nicht | `E2E-067` (b) |
+| Während Schritt f) gelingt jeder Aufruf von `execute` | `E2E-067` (b) |
+| Beim Anwenden der Ablage weist `execute` einen gesperrten Mandanten ab | `E2E-067` (b) |
+| Die Zeile in `blf_restore` entsteht in eigener Transaktion | `PRV-CT-104` |
 | `audit` schreibt in eigener Transaktion | `E2E-067` (b), `PRV-CT-103` |
 | Der Löschlauf übergeht `ext_`-Tabellen | `E2E-067` (c) |
 | Der Bezug zur Freigabe entsteht nach dem Commit des Auftrags | `PRV-CT-103` |
@@ -227,9 +252,10 @@ Fachdomänen).
 
 `RecordStore`, `UnitOfWork`, `blf_installation_`, `iam_`, `blf_restore`, `restoreId`, `RestoreNotice`, `applyRestore`,
 `InitializationParticipant`, `OrderStore`, `DesiredStateRecorder`, `Sperrreihenfolge`, `Probetabelle`,
-`domainProvisioning`, `eraseTenant`. Gelesen: `SPEC-123`, `SPEC-222` Nr. 5, `SPEC-256` Nr. 1, 5 und 11, `SPEC-279` Nr.
-1, `SPEC-299` Nr. 1 und 2, `SPEC-301` Nr. 5, `SPEC-386` Nr. 6, `SPEC-428` Nr. 3, 6 und 8, `SPEC-440` Nr. 6, `SPEC-441`
-Nr. 2 und 9, `SPEC-442`, `SPEC-446`, `SPEC-674` Nr. 3, `SPEC-675` Nr. 5, `SPEC-676` Nr. 1, `SPEC-680`.
+`domainProvisioning`, `eraseTenant`, `NOT_INITIALIZED`, `applyRestrictionLog`, `applyArchivedMarks`. Gelesen:
+`SPEC-123`, `SPEC-222` Nr. 5, `SPEC-256` Nr. 1, 5 und 11, `SPEC-279` Nr. 1, `SPEC-299` Nr. 1 und 2, `SPEC-301` Nr. 5,
+`SPEC-386` Nr. 6, `SPEC-428` Nr. 1 bis 8, `SPEC-440` Nr. 6, `SPEC-441` Nr. 2 und 9, `SPEC-442`, `SPEC-446`, `SPEC-674`
+Nr. 3, `SPEC-675` Nr. 5, `SPEC-676` Nr. 1, `SPEC-680`, `SPEC-984`.
 
 ## Trigger für Re-Evaluierung
 
@@ -240,6 +266,7 @@ Nr. 2 und 9, `SPEC-442`, `SPEC-446`, `SPEC-674` Nr. 3, `SPEC-675` Nr. 5, `SPEC-6
 
 - 2026-12-23: Vorgelegt als `Proposed`. Der Inhalt stand zuvor als Punkt 3 in
   [ADR-0174](0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) und ist dort entfernt.
+- 2026-12-23: Befunde des Reviews eingearbeitet: Abweisung vor `READY`, Zeitpunkt der Restore-Zeile, Fälle zum Audit.
 
 ---
 
