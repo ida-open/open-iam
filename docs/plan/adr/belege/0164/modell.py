@@ -1,119 +1,220 @@
-"""Modell der Standwahl fuer ADR-0164. X ist die Identitaet von U; alle Befehle betreffen X.
-R0(h) -> R1(b) | ueberspringen | anderer Befehl K; dann S: c := Ausdruck; dann Leser L ueber c und g."""
+"""Rechenmodell zu ADR-0164. X ist die Identitaet von U; alle Befehle betreffen X.
+
+R0(h) -> R1(b) | direkt | anderer Befehl K; dann S: c := Ausdruck; dann L ueber (c oder k) und g.
+k ist berechnet: 'ja', wenn c 'ja' ist und m nicht 'nein'. Massstab ist die sofortige Verarbeitung: derselbe Prozess
+ohne fremde Aenderung nach dem Ausloeser, mit abgeschlossener Neuberechnung.
+"""
 from itertools import product
 from collections import Counter
-OPEN=object()
-EXPR=['ja','nein','kopie_s','result','rechnung_s','result_oder_s']
-def S_value(e,s,r1):              # r1 None = nicht ausgewertet
-    return {'ja':'ja','nein':'nein','kopie_s':s,'rechnung_s':s,
-            'result':'ja' if (True if r1 is None else r1) else 'nein',
-            'result_oder_s':'ja' if (r1 is True or s=='ja') else 'nein'}[e]
-def evalS(e,skip,st):
-    """Weg, erreicht?, Wert, gelesene Attribute"""
-    reads={'h'}; r1=None
-    if st['h']=='ja': r1=st['b']=='ja'; reads.add('b'); way='R1'
-    else:
-        way=skip
-        if skip=='K': return way,False,None,reads
-    if e in('kopie_s','rechnung_s','result_oder_s'): reads.add('s')
-    return (way,r1),True,S_value(e,st['s'],r1),reads
-def evalL(tree,skip,st):
-    order,acts=tree; reads={'h'}
-    if st['h']!='ja' and skip=='K': return 'K',reads
-    for a,act in zip(order,acts):
-        reads.add(a)
-        if st[a] is OPEN: return OPEN,reads
-        if st[a]=='ja': return act,reads
-    return acts[2],reads
-def run(cfg,design):
-    e,skip,tree,ev,ub,p1,p2,u2=cfg
-    now=dict(ev); W={a:{'V'} for a in ev}
-    for a in ub: W[a]={'U'}
-    event=dict(now)
-    foreign={}                                   # Attribut -> Personen nach dem Ausloeser
-    def change(who,a,v):
-        now[a]=v; W[a]=W[a]|{who}; foreign.setdefault(a,set()).add(who)
-    for a,v in p1: change('P',a,v)
-    # Schritt S
-    o=evalS(e,skip,event); n=evalS(e,skip,now)
-    O=dict(event); extra=set(); info={}
-    if n[1]:                                     # gelaufener Weg fuehrt zu S
-        same=(o[0],o[2])==(n[0],n[2]); pick=o if same else n
-        before=now['c']; now['c']=pick[2]; W['c']=W['c']|set().union(*(W[r] for r in pick[3]))
-        changed=before!=now['c']
-        ideal=o[2] if o[1] else event['c']
-        oc=set().union(*(W[r] for r in o[3]))
-        info=dict(weg=o[0]==n[0],erreicht=o[1],wert=o[2]==n[2],nand=changed,oand=o[1] and o[2]!=event['c'])
-        if design=='weit':   O['c']=now['c'] if changed and o[1] and o[2]==n[2] else event['c']
-        elif design=='eng':  O['c']=now['c'] if changed and o[1] and o[2]==n[2] and o[0]==n[0] else event['c']
-        elif design=='fund':
-            if o[1]:
-                extra=oc
-                found=o[2] in (now['c'],event['c']) or e!='rechnung_s'
-                O['c']=o[2] if found else OPEN
-        elif design=='wert':
-            if o[1]: extra=oc; O['c']=o[2]
-        if not o[1] and design in('fund','wert'): extra=oc
-    else: return None
-    trueO=dict(event); trueO['c']=ideal
-    for a,v in p2: change('P',a,v)
-    for a,v in u2: change('U',a,v)
-    # Schritt L
-    ao,ro=evalL(tree,skip,O); an,rn=evalL(tree,skip,now)
-    co=set().union(*(W[r] for r in ro))|(extra if 'c' in ro else set()); cn=set().union(*(W[r] for r in rn))
-    # Fremdherkunft von N; ueber c auch die Eingaenge von S
-    src=set(rn)|(pick[3] if 'c' in rn else set())
-    added='U' in set().union(set(),*(foreign.get(r,set()) for r in src))
-    grant=lambda a:a in('A','B')
+
+OPEN = object()
+ATTRS = 'hbscmg'
+EXPR = ['ja', 'nein', 'kopie_s', 'result', 'result_oder_s', 'rechnung_s', 'pfad_s']
+DESIGNS = ['main', 'fund', 'neu']
+ACTS = [('A', 'B', '-'), ('A', '-', 'END'), ('END', 'A', '-'), ('-', 'B', 'A'), ('-', 'A', 'END')]
+flip = {'ja': 'nein', 'nein': 'ja'}
+
+
+def calc(c, m):
+    return OPEN if c is OPEN else 'ja' if c == 'ja' and m == 'ja' else 'nein'
+
+
+def step_s(expr, skip, st):
+    """Weg, erreicht, Wert, gelesene Attribute."""
+    reads = {'h'}
+    r1 = None
+    if st['h'] == 'ja':
+        r1 = st['b'] == 'ja'
+        reads.add('b')
+    elif skip == 'K':
+        return 'K', False, None, reads
+    if '_s' in expr:
+        reads.add('s')
+    value = {'ja': 'ja', 'nein': 'nein', 'kopie_s': st['s'], 'rechnung_s': st['s'], 'pfad_s': st['s'],
+             'result': 'ja' if r1 is None or r1 else 'nein',
+             'result_oder_s': 'ja' if r1 or st['s'] == 'ja' else 'nein'}[expr]
+    return ('S', r1), True, value, reads
+
+
+def step_l(order, acts, skip, st):
+    reads = {'h'}
+    if st['h'] != 'ja' and skip == 'K':
+        return 'K', reads
+    for name, act in zip(order, acts):
+        reads.add(name)
+        if st[name] is OPEN:
+            return OPEN, reads
+        if st[name] == 'ja':
+            return act, reads
+    return acts[2], reads
+
+
+def immediate(cfg, event):
+    expr, skip, order, acts = cfg[:4]
+    st = dict(event)
+    _, reached, value, _ = step_s(expr, skip, st)
+    if reached:
+        st['c'] = value
+    st['k'] = calc(st['c'], st['m'])
+    return step_l(order, acts, skip, st)[0]
+
+
+def run(cfg, design):
+    expr, skip, order, acts, base, u_before, p_before, p_after, u_after, pending, deleted = cfg
+    event = dict(base)
+    event['k'] = calc(event['c'], event['m'])
+    now = dict(event)
+    who = {a: {'V'} for a in ATTRS}
+    for a in u_before:
+        who[a] = {'U'}
+    who['k'] = who['c'] | who['m']
+    foreign = {}
+
+    def change(person, a):
+        now[a] = flip[now[a]]
+        who[a] = who[a] | {person}
+        foreign.setdefault(a, set()).add(person)
+
+    for a in p_before:
+        change('P', a)
+    o, n = step_s(expr, skip, event), step_s(expr, skip, now)
+    if not n[1]:
+        return None
+    pick = o if (o[0], o[2]) == (n[0], n[2]) else n
+    changed = now['c'] != pick[2]
+    now['c'] = pick[2]
+    who['c'] = who['c'] | set().union(*(who[a] for a in pick[3]))
+    entry = set().union(*(who[a] for a in o[3]))
+    O = dict(event)
+    unknown = False
+    if design == 'main':
+        if changed and o[0] == n[0] and o[2] == n[2]:
+            O['c'] = now['c']
+    elif o[1]:
+        O['c'] = o[2]
+        if o[2] != now['c']:
+            unknown = expr == 'pfad_s' and deleted and o[2] != event['c']
+            if design == 'fund':
+                unknown = unknown or o[2] != event['c'] and expr == 'rechnung_s'
+        if unknown:
+            O['c'] = OPEN
+    for a in p_after:
+        change('P', a)
+    fresh = calc(now['c'], now['m'])
+    if not pending:
+        now['k'] = fresh
+        who['k'] = who['k'] | who['c'] | who['m']
+    stored = now['k']
+    if design == 'neu':
+        O['k'], now['k'] = calc(O['c'], O['m']), fresh
+    elif design == 'fund':
+        same = O['c'] is not OPEN and O['c'] == now['c'] and O['m'] == now['m']
+        O['k'] = stored if same and not pending else OPEN
+    for a in u_after:
+        change('U', a)
+    ao, ro = step_l(order, acts, skip, O)
+    an, rn = step_l(order, acts, skip, now)
+
+    def causes(reads, original):
+        out = set().union(*(who[a] for a in reads))
+        if 'k' in reads and design == 'neu':
+            out |= who['c'] | who['m']
+        own = 'c' in reads or ('k' in reads and design == 'neu')
+        return out | entry if original and own and design != 'main' else out
+
+    co, cn = causes(ro, True), causes(rn, False)
+    src = set(rn) | ({'c', 'm'} if 'k' in rn else set())
+    if 'c' in src:
+        src |= pick[3]
+    added = any('U' in foreign.get(a, ()) for a in src)
+    grant = ('A', 'B')
     if ao is OPEN:
-        if added: res,by='FAILED','-'
-        elif grant(an) and 'U' in cn: res,by='FAILED','-'
-        else: res,by=an,'N'
+        if design == 'neu':
+            safe = an == 'END' or not added and not (an in grant and 'U' in cn)
+            act, by = (an, 'N') if safe else ('FAILED', '-')
+        elif added or an in grant and 'U' in cn:
+            act, by = 'FAILED', '-'
+        else:
+            act, by = an, 'N'
     else:
-        if ao==an: act,by,c=ao,'O',co
-        elif added: act,by,c=ao,'O',co
-        else: act,by,c=an,'N',cn
-        if grant(act) and 'U' in c:
-            if by=='N' and not(grant(ao) and 'U' in co): act,by=ao,'O'
-            else: act,by='abgewiesen',by
-        res=act
-    E,_=evalL(tree,skip,trueO)
-    # Ereignislauf ohne die Aenderungen von U vor dem Ausloeser
-    ev0=dict(event)
-    for a in ub: ev0[a]='nein' if ev0[a]=='ja' else 'ja'
-    o0=evalS(e,skip,ev0); t0=dict(ev0)
-    if o0[1]: t0['c']=o0[2]
-    E0,_=evalL(tree,skip,t0)
-    bad=[]
-    if by=='O' and grant(res) and res!=E: bad.append('Recht ohne Ereignisgrundlage')
-    if by=='O' and grant(res) and res==E and E0!=E and ub: bad.append('Recht aus eigener Angabe von U')
-    if by=='O' and E=='END' and res!='END' and res!='FAILED': bad.append('Entzug still ausgeblieben')
-    info.update(res=res,by=by,E=E,an=an,added=added)
-    return bad,info
-attrs='hbscg'
-def cfgs():
-    trees=[(o,a) for o in(('c','g'),('g','c')) for a in(('A','B','-'),('A','-','END'),('END','A','-'),('-','B','A'),('-','A','END'))]
-    vals=['ja','nein']
-    for e,skip,tree in product(EXPR,['S','K'],trees):
-        for evv in product(vals,repeat=5):
-            ev=dict(zip(attrs,evv)); fl=lambda a:'nein' if ev[a]=='ja' else 'ja'
-            for ub in((),('b',),('s',),('h',)):
-                for p1 in((),('h',),('b',),('s',),('c',),('h','c'),('h','s')):
-                    for p2 in((),('h',),('g',)):
-                        for u2 in((),('g',)):
-                            yield e,skip,tree,ev,ub,tuple((a,fl(a)) for a in p1),\
-                              tuple((a,ev[a] if a in p1 else fl(a)) for a in p2),tuple((a,fl(a)) for a in u2)
-if __name__=='__main__':
-    for d in('weit','eng','fund','wert'):
-        c=Counter(); ex={}; n=0; keys=Counter(); failed=Counter()
-        for cfg in cfgs():
-            r=run(cfg,d)
-            if r is None: continue
-            n+=1; bad,i=r
-            c['FAILED']+=i['res']=='FAILED'
-            if i['res']=='FAILED': failed[cfg[0]]+=1
-            for b in bad:
-                c[b]+=1; ex.setdefault(b,(cfg,i)); keys[(i['weg'],i['wert'],i['nand'],i['oand'],b)]+=1
-        print('==',d,n,dict(c),dict(failed))
-        for k,v in sorted(keys.items(),key=str): print('  ',k,v)
-        for b,x in ex.items(): print('   Bsp',b,x)
+        act, by = (ao, 'O') if ao == an or added else (an, 'N')
+        if act in grant and 'U' in (co if by == 'O' else cn):
+            if by == 'N' and not (ao in grant and 'U' in co):
+                act, by = ao, 'O'
+            else:
+                act = 'abgewiesen'
+    ideal = immediate(cfg, event)
+    without = dict(event)
+    for a in u_before:
+        without[a] = flip[without[a]]
+    true_now = dict(now)
+    true_now['k'] = fresh
+    current = step_l(order, acts, skip, true_now)[0]
+    bad = None
+    if by == 'O' and act in grant and act != ideal:
+        bad = 'Recht, das sofort nicht entstünde'
+    elif by == 'O' and act in grant and u_before and immediate(cfg, without) != act:
+        bad = 'Recht aus eigener Angabe'
+    elif by != 'N' and ideal == 'END' and act != 'END':
+        bad = 'Entzug bleibt aus'
+    elif by == 'N' and act not in (current, 'abgewiesen'):
+        bad = 'Wirkung aus veraltetem berechnetem Wert'
+    way = 'unerreicht' if not o[1] else 'gleich' if o[0] == n[0] else 'anderer'
+    return bad, dict(act=act, by=by, ideal=ideal, current=current, weg=way, wert=o[2] == n[2], nand=changed,
+                     oand=o[1] and o[2] != event['c'], k=order[0] == 'k' or order[1] == 'k', pending=pending,
+                     deleted=deleted, expr=expr, open=unknown)
+
+
+def configs():
+    orders = [('c', 'g'), ('g', 'c'), ('k', 'g'), ('g', 'k')]
+    for expr, skip, order, acts in product(EXPR, 'SK', orders, ACTS):
+        for values in product(('ja', 'nein'), repeat=6):
+            base = dict(zip(ATTRS, values))
+            for u_before in ((), ('b',), ('s',), ('h',)):
+                for p_before in ((), ('h',), ('b',), ('s',), ('c',), ('h', 'c'), ('h', 's')):
+                    for p_after, u_after in product(((), ('h',), ('g',), ('m',)), ((), ('g',))):
+                        for pending in (False, True) if 'k' in order else (False,):
+                            for deleted in (False, True) if expr == 'pfad_s' else (False,):
+                                yield (expr, skip, order, acts, base, u_before, p_before, p_after, u_after, pending,
+                                       deleted)
+
+
+if __name__ == '__main__':
+    kinds = ['Recht, das sofort nicht entstünde', 'Recht aus eigener Angabe', 'Entzug bleibt aus',
+             'Wirkung aus veraltetem berechnetem Wert']
+    total, table, rest = {d: Counter() for d in DESIGNS}, {}, Counter()
+    worse = Counter()
+    for cfg in configs():
+        results = [run(cfg, d) for d in DESIGNS]
+        if results[0] is None:
+            continue
+        info = results[-1][1]
+        leser = {'END': 'entzieht', '-': 'nichts', 'K': 'anderer Befehl'}.get(info['ideal'], 'vergibt')
+        ja = {True: 'ja', False: 'nein'}
+        key = (info['weg'], 'gleich' if info['wert'] else 'anderer', ja[info['nand']], ja[info['oand']],
+               'berechnet' if info['k'] else 'direkt', leser)
+        row = table.setdefault(key, [0] * 5)
+        row[0] += 1
+        for i, (design, (bad, got)) in enumerate(zip(DESIGNS, results)):
+            total[design]['Läufe'] += 1
+            total[design][bad] += bad is not None
+            total[design]['Halt'] += got['act'] == 'FAILED'
+            total[design]['N entzieht'] += got['open'] and got['act'] == 'END' != got['ideal']
+            row[1 + i] += bad is not None
+        row[4] += info['act'] == 'FAILED'
+        if results[0][0] is None and (results[-1][0] or info['act'] == 'FAILED'):
+            worse[results[-1][0] or 'Halt', info['open'], results[0][1]['act'], info['act'], info['ideal']] += 1
+        if results[-1][0]:
+            rest[results[-1][0], info['expr'], info['deleted'], info['open'], info['current']] += 1
+    print('| Fassung | ' + ' | '.join(kinds) + ' | Halt |')
+    print('|---' * (len(kinds) + 2) + '|')
+    for d in DESIGNS:
+        print(f'| `{d}` | ' + ' | '.join(str(total[d][k]) for k in kinds) + f" | {total[d]['Halt']} |")
+    print('\nLäufe:', total['neu']['Läufe'])
+    print('Offen, N entzieht, sofort nicht:', total['neu']['N entzieht'])
+    print('Rest:', dict(rest))
+    print('Schlechter als main:', dict(worse), '\n')
+    print('| Weg | Wert O/N | N ändert | O ändert | Leser liest | Sofort | Läufe | `main` | `fund` | `neu` | Halt |')
+    print('|---' * 11 + '|')
+    for key in sorted(table):
+        print('| ' + ' | '.join(key) + ' | ' + ' | '.join(map(str, table[key])) + ' |')
