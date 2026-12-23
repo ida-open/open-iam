@@ -295,7 +295,7 @@ beantwortet den Prüfpunkt zu W11: Der Folgeauftrag rechnet das lesende Attribut
 | E2 | wie E1, der neue Wert gibt niemandem ein Recht | neuer Wert, kein Vermerk | wie P2 |
 | E3 | Kontrolle: Die begünstigte Person entfernt die Beziehung selbst | `OWN_ADVANTAGE_REJECTED` am Befehl | Prüfung am Befehl entfernt |
 | E4 | B bis F aus `POL-E2E-047`, je Attribut mit einem Auftrag, dessen Urheber unbekannt sind | C neu; B, D, E, F unbestimmt | wie P1 bis P6, je Attribut eine |
-| E5 | danach alle Eingaben von B, D, E und F neu geschrieben | wieder bestimmt, kein Vermerk | Ausnahme: slice-628, siehe „Abgleich vor dem Bau“ |
+| E5 | danach alle Eingaben von B, D, E und F neu geschrieben | wieder bestimmt, kein Vermerk | Ausnahme: [slice-628](../open/slice-628-vermerk-beenden-und-beitraege-abloesen.md), siehe „Abgleich vor dem Bau“ |
 | E6 | nach E1 ergibt eine weitere Berechnung wieder `baseline` | bestimmt, kein Vermerk | wie W7 |
 
 ### Satztabelle
@@ -335,7 +335,7 @@ beantwortet den Prüfpunkt zu W11: Der Folgeauftrag rechnet das lesende Attribut
 | `SPEC-404` Nr. 4 | Ausnahme: slice-523 (§1) |
 | `POL-E2E-057` | Ausnahme: (a), (b) und (d) slice-354; G, H und (c) slice-523 |
 | `SPEC-441` Nr. 6 d), f) und i) | V7, V8, V9, V10 |
-| `POL-E2E-047`, Anteil der Berechnung | E4; E5: slice-628; das Bestätigen dort: slice-583, das ganze Szenario: slice-509 |
+| `POL-E2E-047`, Anteil der Berechnung | E4; E5: [slice-628](../open/slice-628-vermerk-beenden-und-beitraege-abloesen.md); das Bestätigen dort: slice-583, das ganze Szenario: slice-509 |
 | [ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md), Fitness Function: `PERS-CT-34`, `PERS-CT-35` (`make contract-test`, `make integration-test`) | Ausnahme: [slice-581](../open/slice-581-quellmengen-berechneter-werte-fuehren.md), Quellmengen |
 | dieselbe: `TGT-CT-18` (`make contract-test`) | Ausnahme: [slice-586](../open/slice-586-mitzusendende-felder-in-provisionierungsauftraegen-fuehren.md), je Connector slice-501 bis slice-506 |
 | dieselbe: `E2E-063` (`make e2e-embedded`) | Ausnahme: [slice-584](../open/slice-584-berechnete-werte-geloeschter-objekte-tilgen.md), offener Teil von Lauf (8) [slice-585](../open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) |
