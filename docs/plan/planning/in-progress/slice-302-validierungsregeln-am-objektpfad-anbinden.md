@@ -125,7 +125,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-api`: `Errors.kt`, `Runtime.kt`, `Authorization.kt`; `blf-security`: `DefaultAuthorizationStep.kt` | update | `VALIDATION_RULE_REJECTED`, `ValidationRulesRejected` mit den `RuleRejection`-Befunden; `AuthorizationDenied` trägt den Modellstand einer verneinten Frage bis zum Audit. |
 | `blf-engine`: `ObjectValidations.kt` (neu), `EvaluatedStands.kt` (neu), `CalculatedChange.kt` (neu, aus `ObjectComponent` herausgezogen; Klassenlänge nach SPEC-180), `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectTransactions.kt`, `ObjectMutationRights.kt`, `RecalculationScheduler.kt` | neu / update | Vorgesehener Stand, Auswertung im Schreibpfad, ausgewertete Stände für jedes Ereignis, Befunde bis zum Aufrufer. `EngineObjectWriter.kt` bleibt unverändert. |
 | `blf-engine` Tests: `ObjectValidationTest.kt`, `ObjectValidationPlannedStateTest.kt`, `ObjectValidationFixture.kt` (neu), `ObjectMutationRightsOrderTest.kt`, `ObjectRemovalLocksTenantTest.kt`, `ValidationRulesTest.kt`; `blf-security`: `SecurityTest.kt` mit dem Fall zu `AuthorizationDenied`; Bindung in `SpaetereSchemaversionProzessTest.kt` (`blf-testing`) und `ProzessHerkunftSpeicherTest.kt` (`referenzanwendung`) | neu / update | Matrix des Anschlusses. |
-| `blf-engine`: `ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`, `ObjectProcessCommands.kt`, `ObjectComponent.kt`, `ObjectValidations.kt`; `ProcessValidationLockTest.kt`, `ProcessValidationLockRelationTest.kt` (neu), `ValidationPackages.kt` (neu), `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt` | update / neu | Sperre der Prozessbefehle am Ende von `prepare` (Zeilen PB-1 bis PB-5). |
+| `blf-engine`: `ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`, `ObjectProcessCommands.kt`, `ObjectComponent.kt`, `ObjectValidations.kt`; `ProcessValidationLockTest.kt`, `ProcessValidationLockRelationTest.kt` (neu), `ValidationPackages.kt` (neu), `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt`, `ObjectProcessObjectCommandsTest.kt` (Bindung) | update / neu | Sperre der Prozessbefehle am Ende von `prepare` (Zeilen PB-1 bis PB-5). |
 | `docs/user/regelpakete.md` | update | Grenze am Prozessbefehl. |
 | `open-iam-identity`: `RestingRelations.kt` (neu), `RecordDormancy.kt`, `IdentityMutationParticipant.kt`; Tests `DormancyTest.kt`, `MutationParticipantTest.kt`, `IdentityWelt.kt`, `PrincipalReadsTest.kt`; `blf-api`: KDoc in `PolicyData.kt` | neu / update | Eine Bedingung für das Ruhen ab der Anlage; der Teilnehmer schreibt danach, `restricted` antwortet danach (SPEC-341 Nr. 1 f)). |
 | `spec/specification.md` | update, eigener Commit | Klarstellung zu SPEC-341 Nr. 1 f), SPEC-461 Nr. 3 a) und SPEC-123. |
@@ -266,6 +266,10 @@ Validierung zusammen mit den Prozesslesungen aus slice-566 und der Prüfung aus 
 Der [Istnachweis R8](../../../reviews/2026-12-22-slice-302-formfortschreibung-istnachweis-r8.md) gilt für den Stand
 vor dem Einarbeiten von `main`; die Körper von `RuleChecker` und `RulePackage` weichen jetzt davon ab. Das Review
 bestätigt das neue Delta unabhängig.
+
+**Läufe:** `make spec-abdeckung` und `make gates` auf dem Stand mit der Sperre am Prozessbefehl liefen ohne Stichprobe
+(`STICHPROBE` als leere Liste): Jeder gültige Stempel zählt, keine Einheit fährt zusätzlich. Das ist eine Vorgabe des
+Operators vom 2026-12-23; die Läufe davor zogen die Stichprobe.
 
 ## 4. Trigger
 
