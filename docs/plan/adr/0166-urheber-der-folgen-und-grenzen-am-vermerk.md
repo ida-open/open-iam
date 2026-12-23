@@ -1,6 +1,6 @@
 # ADR-0166: Urheber der Folgen einer Neuberechnung und Grenzen am Vermerk
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -82,6 +82,7 @@ Wir wählen **A: Ein Urheber zählt dort, wo seine Änderung in den Wert eingeht
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-23 | Proposed | slice-618, slice-619 |
+| 2026-12-23 | Accepted | Freigabe durch den Operator |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
