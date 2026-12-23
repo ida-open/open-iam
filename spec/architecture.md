@@ -1738,9 +1738,10 @@ Transaktion und legt die Vorgängerin still. Zugangsdaten und Gegenstellen einer
 zu; die Bibliothek liest sie über `OperatorDeclarations`. Erweitert das Entfernen einer Ressource nach Angabe der
 Fachdomäne einen Zugang, entfernt die Bibliothek zuerst, was die Ressource gewährt, und behandelt das Löschen als
 Erweiterung. Eine Fachdomäne kann Erweiterungen einer Zielbindung zurückhalten oder von einer regelmäßigen Bestätigung
-der Zielumgebung abhängig machen; Entzüge laufen dabei weiter. Ein Auftrag führt allein aus, was die Fachdomäne geändert
-hat; was im Ziel davon unabhängig abweicht, legt die Bibliothek ihr zur Entscheidung vor. Für die Fachdomäne `iam`
-stellt jeder Auftrag den ganzen Sollzustand her.
+der Zielumgebung abhängig machen, das Zurückhalten auch schon bei der Initialisierung, bevor ein Worker startet; Entzüge
+laufen dabei weiter. Ein Auftrag führt allein aus, was die Fachdomäne geändert hat; was im Ziel davon unabhängig
+abweicht, legt die Bibliothek ihr zur Entscheidung vor. Für die Fachdomäne `iam` stellt jeder Auftrag den ganzen
+Sollzustand her.
 
 ```mermaid
 sequenceDiagram

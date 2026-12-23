@@ -246,6 +246,12 @@ Validierung verletzen; prüfen Sie die im Audit entfernten Beziehungen.
   Prozess ohne Adapter, der nach einem Restore vor dem Prozess mit Adapter startet, wenn die Sicherung das Merkmal nicht
   trägt.
 
+Eine Anwendung mit einer eigenen Fachdomäne der Provisionierung kann ihre Zielbindungen beim Start prüfen und
+erweiternde Aufträge zurückhalten, bis sie die Bindung freigibt; Entzüge laufen weiter. Das gilt nur für diese
+Fachdomäne und nur, wenn die Anwendung die Abfrage bindet. Es ersetzt die Restore-Angabe nicht: Übergeben Sie sie bei
+jedem Restore. Starten Sie nach einem Restore auch keine ältere Fassung der Anwendung ohne diese Abfrage; sie prüft
+nichts und führt erweiternde Aufträge aus, die noch nicht zurückgehalten sind.
+
 ### Die Befunde der Audit-Prüfung nach einem Restore auswerten
 
 **Wann:** nach jeder Initialisierung mit Restore-Angabe. **Ein Befund lässt die Initialisierung nicht scheitern**, und

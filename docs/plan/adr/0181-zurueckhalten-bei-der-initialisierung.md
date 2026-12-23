@@ -1,6 +1,6 @@
 # ADR-0181: Erweiterungen schon bei der Initialisierung zurückhalten
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -253,6 +253,7 @@ Neustart, der ihre Erweiterungen anhielt, jeweils festgehalten als Beobachtung i
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
+| 2026-12-23 | `Accepted` durch den Operator | — |
 | 2026-12-23 | Befunde F-1 bis F-7 des Reviews eingearbeitet, weiter `Proposed`: geteilte Sperre, Konflikt, Log, Grenzen | [ADR-0177](0177-vertragsmodul-und-konfiguration-des-connectors.md), Entwurf |
 | 2026-12-23 | Proposed; Anlass ist eine Frage der externen Fachdomäne Open NET | ergänzt [ADR-0172](0172-erweiterungen-je-zielbindung-zurueckhalten.md) |
 
