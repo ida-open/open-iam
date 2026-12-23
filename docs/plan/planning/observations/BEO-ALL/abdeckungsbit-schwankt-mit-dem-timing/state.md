@@ -1,6 +1,5 @@
-**Stand:** geplant — slice-486 entscheidet, ob ein Stichprobenlauf mit unverändertem Stempel die Messdatei schreibt.
-Bis dahin gilt `.claude/commands/implement-slice.md` Schritt 18, Regel zur Messdatei bei gleichem Stempel
-· seit wave-012-teststufen. Durchsetzung: Review und Verifikation; Auflösungs-Trigger: Eine Einheit misst bei gleichem
-Eingang gleich, oder
-[ADR-0099](../../../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) wird abgelöst. Die Regel
-trägt nicht, wenn der Gate-Nachweis den Baum mit der neu geschriebenen Messdatei deckt (`evidence/slice-315.md`).
+**Stand:** geplant —
+[slice-486](../../../in-progress/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md)
+baut [ADR-0160](../../../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md) Nr. 1 und 2: Der Stempel
+nennt die Prüfsumme der Messdatei, und eine Stichprobe mit `PASS` schreibt nichts unter `stempel/`. Gehalten von
+`make stempel-probe`.
