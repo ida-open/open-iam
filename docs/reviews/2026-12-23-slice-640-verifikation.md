@@ -173,3 +173,45 @@ Vertragsfall, nicht das Verhalten. V-2 passt in denselben Commit, V-3 in den Pla
 
 **Übergabe:** an den Implementer für V-1 und V-2, an den Planner für V-3; die Klassen gehen in §7. Eine Nachverifikation
 beschränkt sich auf den Vertragsfall, seine Verletzungen und die neuen Läufe.
+
+## Nachtrag — V-1 bis V-3 und Endstand — 2026-12-23
+
+**Gegenstand:** `slice-640` @ `0079035bd`; `main` @ `f0aa70c70` mit slice-639 ist enthalten. Gelesen sind Diff und
+Protokolle; eigene Läufe gab es außer `make docs-check-host` nicht.
+
+| ID | Ausgang | Beleg |
+|---|---|---|
+| V-1 | behoben | `PERS-CT-09` schreibt jeden Stand mit `insert`, führt mit `update` von jedem in jeden anderen und hält jeden in `expected` von `update` und `delete` gegen die anderen, bei Abweisung ohne Wirkung. Das deckt den Wortlaut von SPEC-441 Nr. 9; KDoc und Sensor-Beschreibung sagen dasselbe |
+| V-2 | behoben | vier beschädigte Formen von `adoptedCauses`, dazu die gültige als Gegenprobe; die Mutation V17 ist rot |
+| V-3 | behoben | Der Plan nennt das Format aus SPEC-124 und slice-617 als Träger; die drei Zeilen der Satztabelle stehen |
+
+**Rote Belege zu V-1:** Mit dem alten Vertragsfall blieben 11 der 16 neuen Verletzungen unbemerkt (`v1-rot.log`). Mit
+dem neuen sind V13 bis V16 am Double und P4 an PostgreSQL rot, jeweils am Vertrag selbst, ebenso drei weitere Mutationen
+an PostgreSQL. Die Mutation V17b am Feld `causes` übersetzte nicht und zählt nicht; `causes` war schon vorher als
+beschädigt geprüft.
+
+**Teilung nach den Mutationen (`6f53f3a38`):** Der erneute Lauf der 16 Verletzungen reicht. Geändert hat sich allein
+`updated` in `RecordGaps.kt`, die Funktion, die Verletzungen einspielt. Ohne Verletzung gibt sie davor wie danach
+den Wert unverändert zurück. Vertragsfall, Adapter und der Vergleich mit `expected` sind seit den Mutationen gleich
+geblieben, V13 bis V17 und die an PostgreSQL gelten also weiter. Alle 16 Fälle liefen nach der Teilung: Bericht von
+`ContractViolationTest` mit 771 Fällen, 0 Fehler, keiner übersprungen. Jeder verlangt, dass genau `PERS-CT-09` rot wird.
+
+**slice-639:** Sein Diff ändert unter `blf-process` nur Tests und schreibt keines der vier Felder. In `soll.tsv` bleiben
+gegenüber `main` dieselben vier Zeilen.
+
+| Lauf | Stand | Exit | Fälle |
+|---|---|---|---|
+| `make process-proof-check` | `6f53f3a38` | 0 | je JDK 3562 Formen, 0 Befunde |
+| `make test` | `6f53f3a38` | 0 | `blf-process` und `blf-testing` gelaufen, nicht übernommen |
+| `make contract-test` | `6f53f3a38` | 0 | 599 `PASS`, 0 `FAIL` |
+| `make integration-test` | `6f53f3a38` | 0 | 204, keiner übersprungen; 5 Einheiten `PASS` |
+| `make spec-abdeckung` | `fae7e8287` | 0 | 0 Befunde |
+| `make e2e-embedded` | `0079035bd` | 0 | 238, keiner übersprungen |
+| `make keycloak-e2e-embedded` | `0079035bd` | 0 | 15 (14 und 1), keiner übersprungen |
+| `make gates` | `0079035bd` | 0 | darin `make stempel-check`: Stempel gültig |
+
+Von `6f53f3a38` bis `0079035bd` ändern sich allein `stempel/` und die Matrix.
+
+**Endverdikt:** nicht mehr merge-blockierend. Beide Liefer-Punkte und die Zeilen zu Zellen, Matrix, Stempeln, E2E, Gates
+und Review sind bestätigt, neue Befunde gibt es nicht. Ausstehend sind Closure-Notiz, Register und der Ausgang des
+Risikos aus §6; die drei Paarungen prüft die Wellen-Closure.
