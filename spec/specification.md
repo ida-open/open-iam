@@ -106,29 +106,6 @@ von Relationsschritten bis zur Länge des Pfads (höchstens `maxDepth`, SPEC-043
 6. **Gelöschtes Objekt:** Ging ein Attribut eines gelöschten Objekts allein über Berechnungen in einen Wert ein, wird
    dieser Wert auch dann neu berechnet, wenn keine Relation mehr zu dem Objekt führt, und aus früheren Versionen
    entfernt (SPEC-997, SPEC-998).
-7. **Reihenfolge bei einer Aktivierung** ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)): Eine Änderung,
-   die vor der Aktivierung festgeschrieben ist, wird mit dem Stand davor zu Ende gerechnet, bevor eine Berechnung eine
-   neue oder geänderte Regel anwendet. So hängt das Ergebnis nicht davon ab, wann die Worker laufen.
-   - a) **`asOf`** ist der Stand des Rechtezählers (SPEC-386 Nr. 6), zu dem ein offener Eintrag und ein Auftrag gehören.
-     Der Eintrag einer Mutation trägt ihre `revision`, der eines Zurückschreibens das kleinste `asOf` aus seinem Auftrag
-     und den offenen Einträgen, die dessen Berechnung liest. Ein Auftrag übernimmt das seines Eintrags, der aus einer
-     Aktivierung die `revision` des Aktivierungsauftrags; jeder andere trägt den Stand der Transaktion, die ihn anlegt.
-     Fehlt `asOf` im Bestand, gilt 0.
-   - b) **Stand eines Auftrags** aus einem Eintrag: Gibt es für den Typ des Objekts einen Aktivierungsauftrag des
-     Pakets, dessen `revision` über `asOf` und dessen `sequence` über jedem Berechnungsstand dieses Pakets am Objekt
-     (SPEC-004 j)) liegt, ist es der aktivierte Stand unmittelbar vor dem ältesten solchen; ohne einen Stand davor
-     entsteht kein Auftrag. Sonst ist es der aktive. Die betroffenen Objekte nach Nr. 2 bestimmt der `dependencyGraph`
-     dieses Stands.
-   - c) **Warten:** Rechnet eine Berechnung eine Regel an einem Objekt erstmals (SPEC-386 Nr. 9 a) (1)), wartet sie,
-     solange im Mandanten ein offener Eintrag besteht, dessen `asOf` unter der `revision` des Aktivierungsauftrags
-     dieser Regel liegt und dessen Eingabe ihre neue oder ihre bisherige Fassung laut `dependencyGraph` liest, auch über
-     andere berechnete Attribute, gleich an welchem Objekt. Der Auftrag geht nach `PENDING`, ohne dass `attempts`
-     steigt, mit dem Backoff wie nach `POLICY_LIMIT_EXCEEDED` (SPEC-382 Nr. 7). Hat ein solcher Eintrag noch keine
-     `jobs`, legt der Worker sie nach Nr. 5 b) an, ohne deren Frist abzuwarten. Die Menge dieser Einträge ist mit der
-     Aktivierung festgelegt, und ihre Folgen enden mit dem zyklenfreien Graphen; keine Berechnung wartet dauerhaft.
-   - d) **Gescheiterte Verarbeitung:** Auf einen Eintrag, dessen `jobs` alle in `QUARANTINED` stehen, wartet sie nicht:
-     Sonst wirkte auch eine Regel, die ein Recht entzieht, erst nach einer Entscheidung von Hand. Die Urheber des
-     Eintrags zählen dann mit, wo die Berechnung seine Eingabe liest.
 
 ### LH-FA-04.a — Prozessausführung
 Definition aus dem aktiven, von zwei Personen freigegebenen Regelpaket referenzieren (SPEC-005); Befehle allein aus der
@@ -637,15 +614,14 @@ SPEC-465; der Inhalt steht im Ereignis selbst, einen Verweis auf eine gesondert 
 
 ```text
 RecalculationJob {
-  tenantId, jobId, objectId, typeId, ruleVersion, causeId, causeVersion, causes, asOf, resumedBy?, status, attempts,
+  tenantId, jobId, objectId, typeId, ruleVersion, causeId, causeVersion, causes, resumedBy?, status, attempts,
   nextRunAt, leaseVersion, leaseUntil
 }
 ```
 
-`resumedBy` nennt die Wiederaufnehmenden nach f), ohne Wiederaufnahme fehlt es. `typeId` ist der Typ des Objekts, `asOf`
-die Einordnung nach [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 7 a). `causeId` und `causeVersion` bezeichnen die
-Ursache ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1). `tenantId` ist der Mandant der Ursache; ein Worker verarbeitet
-den Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
+`resumedBy` nennt die Wiederaufnehmenden nach f), ohne Wiederaufnahme fehlt es. `typeId` ist der Typ des Objekts.
+`causeId` und `causeVersion` bezeichnen die Ursache ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1). `tenantId` ist der
+Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
 
 - a) `status` ist eine geschlossene Menge (SPEC-121 Nr. 1): `PENDING`, `IN_PROGRESS`, `COMPLETED`, `QUARANTINED`,
   `DISCARDED`.
@@ -669,11 +645,11 @@ den Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
   vereinigten Urhebern, auch den offenen (SPEC-386 Nr. 8 b) und e), Nr. 9 a)). `POLICY_UNAVAILABLE` und
   `POLICY_LIMIT_EXCEEDED` erhöhen `attempts` nicht (SPEC-382 Nr. 7). `PERSISTENCE_UNAVAILABLE` zählt einen Versuch wie
   jeder andere Fehler, auch wenn es aus dem Warten am Vorrat der Verbindungen folgt (SPEC-441 Nr. 2 h) (3)).
-- i) `ruleVersion` nennt `packageId` und `version` genau eines Stands, bei einem Auftrag aus einer Änderung den nach
-  [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 7 b). Ein Auftrag rechnet allein dessen berechnete Attribute am Objekt und
-  schreibt sie in einer Mutation; liest die Ursache Regeln mehrerer Pakete, entsteht je Paket ein Auftrag. Bei einem
-  Auftrag aus einer Aktivierung ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4, `causeId` = `packageId`) nennt
-  `ruleVersion` dasselbe Paket; ein Auftrag mit anderem Paket lässt sich nicht bilden (`IllegalArgumentException`).
+- i) `ruleVersion` nennt `packageId` und `version` genau eines Stands. Ein Auftrag rechnet allein dessen berechnete
+  Attribute am Objekt und schreibt sie in einer Mutation; liest die Ursache Regeln mehrerer Pakete, entsteht je Paket
+  ein Auftrag. Bei einem Auftrag aus einer Aktivierung ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4,
+  `causeId` = `packageId`) nennt `ruleVersion` dasselbe Paket; ein Auftrag mit anderem Paket lässt sich nicht
+  bilden (`IllegalArgumentException`).
 - j) **Übernahme und Abschluss:** Eine Transaktion übernimmt nach b) bis zu einer Gruppe fälliger Aufträge des Mandanten
   (`RECALCULATION_CLAIM_SIZE`, SPEC-510) und schreibt fest, bevor einer verarbeitet wird; einen Auftrag, den eine andere
   Übernahme gerade sperrt, überspringt sie. Je Auftrag schreibt danach eine eigene Transaktion die Werte zurück und
@@ -1921,7 +1897,6 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      updateActivation(tx, tenantId, activation, expectedVersion): Boolean
      addOpenCause(tx, tenantId, cause: OpenInputCause)
      openCauses(tx, tenantId, objectIds[]): List<OpenInputCause>
-     openCausesBefore(tx, tenantId, revision, after?, limit): List<OpenInputCause>    // `asOf` < `revision`
      removeOpenCauses(tx, tenantId, objectId)
      attachJobs(tx, tenantId, changeId, jobIds[])
      unattachedCauses(tx, tenantId, after?, limit): List<OpenInputCause>    // ohne `jobs`
@@ -1958,16 +1933,16 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    `openActivations` liefert die mit `completed` falsch aller Typen, `activationsOf` alle dieses Typs jedes Pakets, und
    `updateActivation` ändert allein den Auftrag dieses Typs, per Compare-and-Set auf `version`. Ein Typ gilt als
    ausstehend (SPEC-386 Nr. 4 g)), solange ein Auftrag mit seiner `typeId` offen ist.
-   `unattachedCauses` dient dem Nachholen ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 5), `openCausesBefore` dem Warten
-   (dort Nr. 7 c)), `list` dem Port nach SPEC-489.
+   `unattachedCauses` dient dem Nachholen ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 5), `list` dem Port nach
+   SPEC-489.
 
-   Der Port hat 29 Operationen und besteht nach Nr. 10 aus vier Teilen, die jede Operation genau einmal tragen:
+   Der Port hat 28 Operationen und besteht nach Nr. 10 aus vier Teilen, die jede Operation genau einmal tragen:
    `RecalculationStoreJobs` (`find`, `findByCause`, `insert`, `update`, `due`, `countPending`, `countQuarantined`,
    `unfinished`, `list`, `completeJob`), `RecalculationStoreInputs` (`insertActivation`, `openActivations`,
-   `activationsOf`, `updateActivation`, `addOpenCause`, `openCauses`, `openCausesBefore`, `removeOpenCauses`,
-   `attachJobs`, `unattachedCauses`, `eraseTenant`), `RecalculationStoreBlocks` (`findBlock`, `blocksOf`, `putBlock`,
-   `removeBlock`, `blocks`, `blockKeysBySites`) und `RecalculationStoreStands` (`completedSequences`,
-   `recordCompletedSequence`).
+   `activationsOf`, `updateActivation`, `addOpenCause`, `openCauses`, `removeOpenCauses`, `attachJobs`,
+   `unattachedCauses`,
+   `eraseTenant`), `RecalculationStoreBlocks` (`findBlock`, `blocksOf`, `putBlock`, `removeBlock`, `blocks`,
+   `blockKeysBySites`) und `RecalculationStoreStands` (`completedSequences`, `recordCompletedSequence`).
 
    - a) **`completeJob`** entfernt `jobId` aus `jobs` jedes Eintrags des Mandanten; ein Eintrag mit leerer Liste
      entfällt (SPEC-386 Nr. 8 e)). Ein Eintrag ohne `jobs` und jeder andere Auftrag bleiben. Es setzt keinen Zustand und
@@ -2170,7 +2145,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-09` | `RecordStore`: `update` und `delete` mit abweichendem `expected`; zweiter Datensatz mit gleichem Wert eines eindeutigen Index und zwei ohne Wert; `insertIfAbsent` zweimal; zwei Transaktionen sperren denselben Schlüssel ohne Datensatz; eine Transaktion hält `SHARED` auf einen Datensatz, eine zweite fordert `EXCLUSIVE` und wartet, danach fordert die erste denselben Schlüssel erneut `SHARED` an (Wiedereintritt) und eine dritte `SHARED` (`get` und `find`) | `false` ohne Wirkung; `RecordViolation` mit dem Namen des Index, die ohne Wert gelingen; `true`, dann `false`; die zweite wartet oder ist `CONFLICT`; die erste erhält ihn sofort, ohne Verklemmung, und beendet; die dritte erhält den Datensatz erst nach dem Ende der zweiten (Vorrang) |
    | `PERS-CT-10` | `RecordStore`: `find` über Primärschlüssel und Index mit `equals`, Grenzen, fehlenden Werten, `descending` und Seiten zu einem Datensatz; Mehrspalten-Primärschlüssel mit Gleichheits-Prefix und offenem numerischem Bound, erstem, fehlendem und weiterem Element; `count`; `eraseTenant` von A mit Verweisen zwischen Tabellen; in einer Tabelle mit Schlüssel allein aus `tenant_id`, in der A und B je einen Datensatz haben, ein zweiter Datensatz von A, `insertIfAbsent`, `update`, `delete` sowie `get`, `find` ohne Index und `count` mit und ohne den Datensatz von A | Reihenfolge und Seiten nach SPEC-446 Nr. 3 f), jeder Datensatz genau einmal; Zahl wie die Liste; A leer, B unverändert; der zweite Datensatz `RecordViolation` mit `primary_key` ohne Wirkung, `insertIfAbsent` `false`; `update` und `delete` mit leerem `key` treffen den Datensatz von A; mit ihm liefern `get`, `find` und `count` genau ihn, ohne ihn `null`, keinen und 0, nie den von B |
    | `PERS-CT-11` | `TenantRegistry`: `insert` und `update` mit abgeschlossenen und offenen Einträgen in `locks`, danach `find`; `update` mit veralteter `version`; `EXCLUSIVE` während einer Transaktion mit `SHARED` und umgekehrt; wartende `EXCLUSIVE` vor später angefordertem `SHARED`; zwei Transaktionen lesen denselben, nicht geführten Satz mit `find` (`NONE`) und legen ihn mit `insert` an | Jeder Eintrag unverändert gelesen; `false` ohne Wirkung; die jeweils zweite Sperre erhält den Satz erst nach dem Ende der ersten; Vorrang; die zweite endet nach dem Commit der ersten mit `TransactionFailed` `CONFLICT`, ihr Satz ist nicht gespeichert |
-   | `PERS-CT-12` | `RecalculationStore`: offene Einträge mit und ohne `jobs` in zwei Mandanten; `unattachedCauses` und `list` über mehrere Seiten, `list` mit `status` und `objectId`; `openCausesBefore` mit einer `revision` unter, gleich und über dem `asOf` je eines Eintrags, über mehrere Seiten; `countQuarantined`; Aktivierungsaufträge zweier Typen T1 und T2 derselben `(packageId, sequence)` mit `insertActivation`, derselbe Schlüssel `(packageId, sequence, typeId)` ein zweites Mal, `updateActivation` für T1 mit veralteter und mit passender `version`, ein Auftrag mit `completed` wahr, `openActivations`; `activationsOf` für T1 mit Aufträgen zweier Pakete, die spätere `revision` zuerst angelegt, und einem in B; `due` von A zu `now` über Aufträge in `PENDING` mit `nextRunAt` vor, gleich und nach `now`, zwei davon mit gleichem `nextRunAt`, in `IN_PROGRESS` mit `leaseUntil` vor, gleich und nach `now`, in `COMPLETED` und `QUARANTINED` und einem fälligen in B, ohne und mit `limit` 2; ein fälliger, den eine zweite Transaktion sperrt; in einer Transaktion `due` mit `limit` 3, Übernahme des ersten, `QUARANTINED` des zweiten und ein zweites `due` | Allein die Einträge ohne `jobs` bzw. die passenden Aufträge des Mandanten, jeder genau einmal, mit `causeId`, `causeVersion`, `eventId`, `causes`, `revision` und `asOf` unverändert; `openCausesBefore` allein die Einträge mit kleinerem `asOf`, auch die mit `jobs`; Zahl wie die Liste; je `(packageId, sequence, typeId)` genau ein Auftrag, ein zweiter wird nicht angelegt (Ausnahme oder ohne Wirkung); `updateActivation` mit veralteter `version` ist `false` ohne Wirkung, mit passender ändert es allein den Auftrag von T1 und der von T2 bleibt unverändert; `openActivations` führt die Aufträge aller Typen mit `completed` falsch, keinen abgeschlossenen; `activationsOf` allein die von T1 in A, auch den abgeschlossenen, aufsteigend nach `revision`, mit `attributeIds` und `causes` unverändert; `due` liefert allein die fälligen von A (`nextRunAt` gleich `now` und `leaseUntil` gleich `now` dabei, die danach nicht) aufsteigend nach `nextRunAt`, bei Gleichstand nach `jobId`, mit `limit` 2 die ersten beiden, den gesperrten nicht; das zweite `due` führt den dritten wieder, nicht die beiden geänderten |
+   | `PERS-CT-12` | `RecalculationStore`: offene Einträge mit und ohne `jobs` in zwei Mandanten; `unattachedCauses` und `list` über mehrere Seiten, `list` mit `status` und `objectId`; `countQuarantined`; Aktivierungsaufträge zweier Typen T1 und T2 derselben `(packageId, sequence)` mit `insertActivation`, derselbe Schlüssel `(packageId, sequence, typeId)` ein zweites Mal, `updateActivation` für T1 mit veralteter und mit passender `version`, ein Auftrag mit `completed` wahr, `openActivations`; `activationsOf` für T1 mit Aufträgen zweier Pakete, die spätere `revision` zuerst angelegt, und einem in B; `due` von A zu `now` über Aufträge in `PENDING` mit `nextRunAt` vor, gleich und nach `now`, zwei davon mit gleichem `nextRunAt`, in `IN_PROGRESS` mit `leaseUntil` vor, gleich und nach `now`, in `COMPLETED` und `QUARANTINED` und einem fälligen in B, ohne und mit `limit` 2; ein fälliger, den eine zweite Transaktion sperrt; in einer Transaktion `due` mit `limit` 3, Übernahme des ersten, `QUARANTINED` des zweiten und ein zweites `due` | Allein die Einträge ohne `jobs` bzw. die passenden Aufträge des Mandanten, jeder genau einmal, mit `causeId`, `causeVersion`, `eventId` und `causes` unverändert; Zahl wie die Liste; je `(packageId, sequence, typeId)` genau ein Auftrag, ein zweiter wird nicht angelegt (Ausnahme oder ohne Wirkung); `updateActivation` mit veralteter `version` ist `false` ohne Wirkung, mit passender ändert es allein den Auftrag von T1 und der von T2 bleibt unverändert; `openActivations` führt die Aufträge aller Typen mit `completed` falsch, keinen abgeschlossenen; `activationsOf` allein die von T1 in A, auch den abgeschlossenen, aufsteigend nach `revision`, mit `attributeIds` und `causes` unverändert; `due` liefert allein die fälligen von A (`nextRunAt` gleich `now` und `leaseUntil` gleich `now` dabei, die danach nicht) aufsteigend nach `nextRunAt`, bei Gleichstand nach `jobId`, mit `limit` 2 die ersten beiden, den gesperrten nicht; das zweite `due` führt den dritten wieder, nicht die beiden geänderten |
    | `PERS-CT-13` | `OutboxStore`: `markHandled` zweimal; Zeilen ohne `handledAt`, mit `handledAt` und mit `sentAt` in zwei Mandanten, auch mit gleichem `occurredAt`; `unsent` mit `after` über mehrere Seiten; `occurredAt`, `handledAt` und `sentAt` mit Nanosekundenanteil 1 und 999 999 999, `trace` | `true`, dann `false`; `unhandled` führt allein Zeilen ohne beide; `unsent` liefert jede unversandte Zeile des Mandanten genau einmal in fester Ordnung mit `handledAt`; `unsent`, `unhandled` und `trace` liefern jeden Zeitpunkt auf die Nanosekunde gleich |
    | `PERS-CT-14` | `RecordStore`: in einer Tabelle mit `TEXT`-Schlüssel und eindeutigem Index zwei Datensätze, deren Werte sich allein in der Groß- und Kleinschreibung unterscheiden (`correlation_id` in zwei Schreibweisen derselben UUID), `get`, `find` mit `equals` und Sperre auf die eine; derselbe Wert in gleicher Schreibweise zweimal mit `insertIfAbsent`; in einer Spalte vom Typ `uuid` dieselbe UUID in zwei Schreibweisen | Zwei Datensätze ohne `RecordViolation`; `get` und `equals` treffen allein die genannte Schreibweise, die Sperre auf die eine hält die andere nicht auf; `true`, dann `false`; im Typ `uuid` ein Datensatz, die zweite Schreibweise `false` bzw. `RecordViolation` |
    | `PERS-CT-15` | `CounterStore`: `RIGHTS` von A, nie erhöht, `ADVANCE` ohne `expected` und `READ` in derselben Transaktion; in einer zweiten `ADVANCE` mit `expected` 1 und `READ`; in einer dritten `ADVANCE` mit `expected` 1; danach `READ` auf `RIGHTS` von A, `PACKAGE(p)` von A und `RIGHTS` von B | `ADVANCE` liefert 1 und `READ` 1; `ADVANCE` liefert 2 und `READ` 2; `CONFLICT` ohne Wirkung; der Stand von A bleibt 2, `PACKAGE(p)` und `RIGHTS` von B stehen auf 0 |
@@ -6746,12 +6721,12 @@ schon besteht, gelten bei jeder.
    Outbox-Eintrag, Auftrag, fälligen Datum, jeder Prozessinstanz und jedem offenen Eintrag nach e).
    - a) **Erzeuger und Träger:** abschließend nach SPEC-402 Nr. 2.
    - b) Ein Recalculation-Auftrag: die Ursachen der auslösenden Änderung, beim Zusammenfassen gleicher Aufträge
-     vereinigt. Eine Berechnung prüft mit der Vereinigung der Ursachen ihres Auftrags (bei einem aus einer Aktivierung
-     nach Nr. 9 a) (1)), der offenen Einträge aller Eingaben, die sie liest, der Urheber jeder Regel, die nach Nr. 9 a)
-     (1) ein Beitrag ist, und der Urheber jedes Beitrags in den Vermerken ihrer Attribute, ohne die, deren Beitrag nach
-     Nr. 9 a) (1) abgelöst und entfernt ist: Ihre Änderung geht nicht mehr ein. So zählt auch eine festgeschriebene
-     Änderung, deren Ereignis noch nicht verarbeitet ist. Das Zurückschreiben vereinigt außerdem die Urhebermenge jedes
-     zurückgeschriebenen Attributs nach SPEC-402 Nr. 7 c) (2); diese Mengen gehen nicht in die Prüfung ein.
+     vereinigt. Eine Berechnung prüft mit der Vereinigung der Ursachen ihres Auftrags, der offenen Einträge aller
+     Eingaben, die sie liest, der Urheber jeder Regel, die nach Nr. 9 a) (1) ein Beitrag ist, und der Urheber jedes
+     Beitrags in den Vermerken ihrer Attribute, ohne die, deren Beitrag nach Nr. 9 a) (1) abgelöst und entfernt ist:
+     Ihre Änderung geht nicht mehr ein. So zählt auch eine festgeschriebene Änderung, deren Ereignis noch nicht
+     verarbeitet ist. Das Zurückschreiben vereinigt außerdem die Urhebermenge jedes zurückgeschriebenen Attributs nach
+     SPEC-402 Nr. 7 c) (2); diese Mengen gehen nicht in die Prüfung ein.
    - c) Eine Prozessinstanz: die Vereinigung der Ursachen des auslösenden und jedes weiteren konsumierten Ereignisses
      (`WAIT_FOR_EVENT`). Für den fälligen Befehl nach SPEC-401 zählt zusätzlich die belegte relevante Fremdherkunft
      des tatsächlich gewählten Kandidaten. Dazu gehört auch der fremde Ursprung eines Feldwerts oder einer
@@ -6772,18 +6747,17 @@ schon besteht, gelten bei jeder.
 
      ```text
      OpenInputCause { tenantId, changeId, objectId, attributeId?, relationTypeId?, targetId?, causeId, causeVersion,
-                      eventId?, causes, revision, asOf, contributions[]?, jobs[]? }
+                      eventId?, causes, revision, contributions[]?, jobs[]? }
      ```
 
      `changeId` ist die Kennung der Änderung, aus der die Aufträge entstehen; sie hat genau eine Ursache (`causeId`,
      `causeVersion`, [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1) und höchstens ein Ereignis (`eventId`, ohne eines
      bei ruhenden Relationen). Beim Anlegen eines Objekts mit einem berechneten Attribut entsteht außerdem ein Eintrag
      ohne `attributeId` und Relation. `revision` ist der Stand des Rechtezählers (Nr. 6) in der Transaktion der
-     Änderung, `asOf` die Einordnung nach [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 7 a). `contributions` steht allein
-     am Eintrag eines berechneten Attributs und nennt die Beiträge nach d) mit Stelle, `revision` und Urhebern (Nr. 9
-     a)); jeder andere Eintrag ist selbst der eine Beitrag seiner Eingabe. `jobs` setzt die Transaktion, die die
-     Aufträge anlegt (Anwendungsfall der Mutation, Calculation-Consumer bzw. Nachholen nach
-     [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 5), allein solange es fehlt, mit den Kennungen aller Aufträge der
+     Änderung. `contributions` steht allein am Eintrag eines berechneten Attributs und nennt die Beiträge nach d) mit
+     Stelle, `revision` und Urhebern (Nr. 9 a)); jeder andere Eintrag ist selbst der eine Beitrag seiner Eingabe. `jobs`
+     setzt die Transaktion, die die Aufträge anlegt (Anwendungsfall der Mutation, Calculation-Consumer bzw. Nachholen
+     nach [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 5), allein solange es fehlt, mit den Kennungen aller Aufträge der
      Änderung, auch zusammengefasster; eine zweite Zustellung ändert nichts. Die Transaktion, die einen Auftrag
      abschließt oder verwirft (SPEC-004 l)), entfernt ihn aus jedem Eintrag. Mit leerer Liste, auch wenn aus der
      Änderung kein Auftrag entsteht, entfällt der Eintrag; ein Auftrag in `QUARANTINED` bleibt in der Liste.
@@ -6830,25 +6804,24 @@ schon besteht, gelten bei jeder.
          berechnete Attribut des Objekts, das der Ausdruck liest, auch ein nicht gesetztes, und für das Bestehen, wenn
          er `$id` liest;
        - die Beiträge jedes berechneten Attributs, das derselbe Auftrag ändert und der Ausdruck liest;
-       - seine Regel, wenn die Berechnung sie an diesem Objekt erstmals rechnet, gleich aus welchem Auftrag, mit
-         `revision` und `causes` ihres Aktivierungsauftrags ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4). Das ist der
-         jüngste desselben Pakets, der das Attribut nennt und dessen `sequence` nicht über der des gepinnten Stands
-         liegt. Erstmals rechnet sie die Regel, solange der Berechnungsstand des Attributs (SPEC-004 j)) fehlt oder
-         unter dieser `sequence` liegt, nicht aber an einem Objekt, dessen offener Eintrag der Anlage keine niedrigere
-         `revision` hat: Es entstand nach der Aktivierung. Danach ist die Regel ein Beitrag, wenn ein offener Eintrag
-         eingeht, dessen `asOf` unter ihrer `revision` liegt: Er wirkt dann erstmals mit ihr zusammen. Fehlen dem
+       - seine Regel mit `revision` und `causes` ihres Aktivierungsauftrags ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr.
+         4): bei einem Auftrag aus einer Aktivierung, die sie neu einführt oder ändert, und bei jedem anderen, wenn die
+         Berechnung sie an diesem Objekt erstmals rechnet. Ihr Aktivierungsauftrag ist der jüngste desselben Pakets, der
+         das Attribut nennt und dessen `sequence` nicht über der des gepinnten Stands liegt. Erstmals rechnet sie die
+         Regel, solange der Berechnungsstand des Attributs (SPEC-004 j)) fehlt oder unter dieser `sequence` liegt, nicht
+         aber an einem Objekt, dessen offener Eintrag der Anlage keine niedrigere `revision` hat: Es entstand nach der
+         Aktivierung. Danach ist die Regel ein Beitrag, wenn der offene Eintrag eines berechneten Attributs eingeht, der
+         einen Beitrag mit niedrigerer `revision` nennt: Diese Änderung wirkt dann erstmals mit ihr zusammen. Fehlen dem
          Aktivierungsauftrag im Bestand `attributeIds` oder `revision`, gelten jedes berechnete Attribut des Typs und 0;
        - für jedes berechnete Attribut, das eine Sicht nach SPEC-340 Nr. 3 d) dabei selbst berechnet, dessen Beiträge
          nach dieser Liste.
 
-       Die Urheber der Aktivierung am Auftrag aus ihr zählen allein über den Beitrag der Regel; rechnet er keine Regel
-       erstmals, zählen sie allein, wenn ein Attribut sonst keinen Beitrag hat (unten). Andere Urheber eines Auftrags,
-       die in keinem offenen Eintrag stehen, der ihn nennt, kommen zu jedem dieser Beiträge; bei der Aufgabe eines
-       Vermerks (unten), die kein Eintrag nennt, sind das allein die Wiederaufnehmenden (`resumedBy`, SPEC-004 f)), und
-       sie kommen zu jedem Beitrag des Vermerks. Hat ein Attribut, das sich ändert oder einen Vermerk erhält, sonst
-       keinen Beitrag, stehen die Urheber des Auftrags an der Stelle seiner Regel, mit der `revision` des jüngsten
-       Aktivierungsauftrags seines Pakets, der das Attribut nennt: Mit den Urhebern einer Aktivierung werden sie
-       vereinigt, und erst eine geänderte Regel löst sie ab. Nach dem Bestätigen eines Werts trägt sein Eintrag die
+       Urheber eines Auftrags, die in keinem offenen Eintrag stehen, der ihn nennt, kommen zu jedem dieser Beiträge; bei
+       der Aufgabe eines Vermerks (unten), die kein Eintrag nennt, sind das allein die Wiederaufnehmenden (`resumedBy`,
+       SPEC-004 f)), und sie kommen zu jedem Beitrag des Vermerks. Hat ein Attribut, das sich ändert oder einen Vermerk
+       erhält, sonst keinen Beitrag, stehen die Urheber des Auftrags an der Stelle seiner Regel, mit der `revision` des
+       jüngsten Aktivierungsauftrags seines Pakets, der das Attribut nennt: Mit den Urhebern einer Aktivierung werden
+       sie vereinigt, und erst eine geänderte Regel löst sie ab. Nach dem Bestätigen eines Werts trägt sein Eintrag die
        Beiträge des Vermerks, jeden zusätzlich mit den Bestätigenden.
        **Führen:** Die Berechnung, die einen Vermerk anlegt oder vorfindet und nicht beendet, trägt ihre Beiträge zu dem
        Attribut ein, auch wenn sie das Ergebnis allein zurückhält oder nach dem Vorrang (SPEC-004 j)) auslässt. Außerdem
@@ -6893,11 +6866,9 @@ schon besteht, gelten bei jeder.
        `rejected`: Jede dieser Stellen ist neu zu schreiben. Eine überschrittene Grenze setzt `rejected` nicht, denn sie
        stellt keinen Vorteil fest; besteht die Wiederholung, endet der Vermerk. Ebenso wenig setzt es eine Prüfung,
        solange ein abgelöster Beitrag noch am Vermerk steht; darüber entscheidet die Berechnung, die ihn entfernt.
-       Dasselbe gilt für eine Berechnung mit einem Stand vor einer Aktivierung ([LH-FA-03.a](#lh-fa-03a--recalculation)
-       Nr. 7 b)), in die ein Beitrag mit einer `revision` ab dieser Aktivierung eingeht; darüber entscheidet die
-       Berechnung mit dem neuen Stand. `unknown` in einem Beitrag prüft gegen jede Identität (SPEC-402 Nr. 8) und
-       entfällt mit dem Beitrag, wenn dieser abgelöst wird. Eine Berechnung, die keinen Beitrag neu einträgt, um Urheber
-       ergänzt, ablöst oder auf `rejected` setzt, schreibt weder den Vermerk noch die Urhebermenge.
+       `unknown` in einem Beitrag prüft gegen jede Identität (SPEC-402 Nr. 8) und entfällt mit dem Beitrag, wenn dieser
+       abgelöst wird. Eine Berechnung, die keinen Beitrag neu einträgt, um Urheber ergänzt, ablöst oder auf `rejected`
+       setzt, schreibt weder den Vermerk noch die Urhebermenge.
      - (3) Der Auftrag ist bei `OWN_ADVANTAGE_REJECTED` und bei einem zurückgehaltenen Ergebnis `COMPLETED`, jeweils mit
        Audit (`REJECTED`), bei einem unbestimmten Ergebnis ohne zurückhaltenden Beitrag `COMPLETED` ohne dieses Audit;
        bei `POLICY_LIMIT_EXCEEDED` wird er nach SPEC-382 Nr. 7 wiederholt; SPEC-998 Nr. 4 d) bleibt
@@ -6908,9 +6879,7 @@ schon besteht, gelten bei jeder.
      - (4) **Vermerk des Verwerfens** (SPEC-004 l)): Er entsteht mit `baseline` gleich dem letzten bestimmten Wert und
        den Beiträgen des verworfenen Auftrags nach (1), keiner davon `rejected`; er endet deshalb nach (2) mit der
        nächsten Berechnung, die besteht. Besteht schon ein Vermerk, bleiben seine `baseline` und seine Beiträge, und die
-       des verworfenen Auftrags kommen nach (1) hinzu. Beide enden auch mit dem Bestätigen (SPEC-403). Das gilt ebenso
-       für den Beitrag der Regel, wenn eine Aufgabe aus einer Aktivierung verworfen wird: Ihre Urheber zählen am Vermerk
-       weiter und enden mit ihm.
+       des verworfenen Auftrags kommen nach (1) hinzu. Beide enden auch mit dem Bestätigen (SPEC-403).
      - (5) **Bestand ohne Beiträge**, auch aus einer Sicherung: Ein Vermerk ohne `contributions` gilt als Vermerk mit
        einem Beitrag an der Stelle der Regel seines Attributs, mit seinen gespeicherten `causes` und der `revision`
        dieser Regel, nicht `rejected`; fehlen auch die `causes`, tritt `unknown` an ihre Stelle. Ob er aus einem Vorteil
@@ -7797,9 +7766,9 @@ so; `list` nennt den Wert auch dann.
    Die Textform hat 64 kleingeschriebene Hexadezimalzeichen. `confirm` übernimmt sie unverändert aus der Vorschau.
    Der Wert steht allein in der Antwort, nie in Log, Trace, Audit oder Ereignis;
    Eingaben zeigt die Vorschau nicht. Ein berechnetes Attribut ist nie pseudonymisiert (SPEC-253). Gibt es zu Objekt
-   und Attribut keinen Vermerk oder ist das Ergebnis der Regel unbestimmt oder müsste eine Berechnung mit ihr noch nach
-   [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 7 c) warten, ist die Vorschau `UNDETERMINED_CONFIRMATION_INVALID`, ebenso
-   `confirm`, nach der Prüfung von Berechtigung und Lesbarkeit (Nr. 2).
+   und Attribut keinen Vermerk oder ist das Ergebnis der Regel unbestimmt, ist die Vorschau
+   `UNDETERMINED_CONFIRMATION_INVALID`, ebenso `confirm`, nach der Prüfung von Berechtigung
+   und Lesbarkeit (Nr. 2).
 4. **Bestätigung:** eine entscheidende Handlung, in dieser Reihenfolge: Berechtigung und Lesbarkeit, Vermerk
    (`UNDETERMINED_CONFIRMATION_INVALID`), Bedingung nach SPEC-348 Nr. 2 (`IDENTITY_CONTEXT_MISSING` bzw.
    `ACCESS_DENIED`), weder Person noch Principal eines Urhebers in einem Beitrag des Vermerks oder der Regel von
@@ -14938,7 +14907,7 @@ führt ihn; sein Nachweis ist der nach SPEC-299 Nr. 5.
 | POL-E2E-059 | Beiträge über berechnete Eingaben: A liest E1 an einem anderen Objekt, E1 ist berechnet aus B1 und B2; U schrieb B1, A ist deshalb unbestimmt zu Gunsten von U; (b), (c) und (i) auch in einem zweiten Aufbau ohne eingebundene Identitätsverwaltung, in dem A unbestimmt ist, weil der Auftrag für A aus der Änderung von U nach `QUARANTINED` ging und verworfen wurde: (a) V ändert B2 und damit E1; (b) danach schreibt C B1, E1 ändert sich, ohne Vorteil für U, V oder C; (c) wie (b), aber E1 bleibt gleich, und A wirkt für C und V nicht zu Gunsten; (d) A liest B1 auch direkt, C schreibt B1, die Berechnung von A läuft vor der von E1 und danach noch einmal; (e) E1 hat einen eigenen Vermerk mit Beiträgen von U und V, V schreibt die Stelle von U neu, E1 wird bestimmt; (f) C schreibt B1, bevor der Auftrag aus der Änderung von U lief, und dieser läuft zuletzt; (g) E1 wird durch D bestätigt, während U an B1 beitrug, A wirkt zu Gunsten von U; (h) B1 liegt an einem dritten Objekt, C entfernt die Relation dorthin und schreibt B1, die Berechnung von A läuft vor der von E1 und danach noch einmal; (i) wie (b), und am Objekt von E1 liegt ein berechnetes G desselben Pakets, das A liest und selbst einen Vermerk mit einem abgelösten Beitrag führt | (a) unbestimmt; (b), (c) und (i) bestimmt, Vermerk entfernt, in beiden Aufbauten, in (i) auch G, sobald A bestimmt ist; (d) und (h) vor der Berechnung von E1 unbestimmt ohne Recht für U, danach bestimmt; (e) der Eintrag zu E1 nennt V, nicht U; (f) bestimmt; (g) unbestimmt, der Vermerk nennt U und D an B1. Rot unter „eine berechnete Eingabe ist selbst die Stelle und ihr jüngster Schreiber der Urheber“ (a), „Beiträge einer berechneten Eingabe werden nie abgelöst“ (b), „die Aufgabe des Vermerks endet, solange ein abgelöster Beitrag an ihm steht“ (c), „jüngerer Beitrag löst sofort ab“ (d), „entfernte Beiträge stehen im Eintrag“ (e), „der zuletzt eingetroffene Beitrag gilt“ (f), „nach dem Bestätigen zählt allein D“ (g), „aktuell allein nach offenen Einträgen derselben Stelle“ (h) und „die Aufgabe eines Vermerks zählt als Auftrag des Zwischenwerts“ (i) |
 | POL-E2E-060 | Urheber der Folgen eines Zurückschreibens; je ein Prozess auf das Ereignis, der das Attribut nicht liest, weist eine Rolle zu: (a) die Berechnung zum Auftrag von V liest einen offenen Eintrag von W, Rolle für W; (b) ein Auftrag rechnet X1 aus F1 und Y1 aus F2, F1 mit offener Änderung mit `unknown`, X1 bleibt gleich, Y1 ändert sich durch V, Rolle für eine unbeteiligte Identität; (c) A mit Vermerk aus Beiträgen von U, V schreibt E1, C schreibt E2, der Vermerk endet, Rolle für V und in eigenem Lauf für U; (d) neben (a) besteht am selben Objekt ein fortbestehender Vermerk mit einem Beitrag von D, Rolle für D; (e) Q unterschrieb und aktivierte mit einer zweiten Person das Regelpaket und änderte F1 ungeprüft; der Wert läuft über ein berechnetes Attribut in A und gibt Q ein Recht | (a) `OWN_ADVANTAGE_REJECTED`, keine Rolle, Ereignis und Versionsherkunft nennen V und W; (b) die Rolle ist zugewiesen, das Ereignis trägt kein `unknown`; (c) V erhält keine Rolle, U erhält sie; (d) D erhält die Rolle; (e) A unbestimmt. Rot unter „Ereignis allein mit den Ursachen des Auftrags“ (a), „Ereignis mit den Einträgen aller Eingaben der Berechnung“ (b), „Ereignis ohne die Beiträge des endenden Vermerks“ und „mit abgelösten Beiträgen“ (c), „mit den Beiträgen jedes Vermerks“ (d) und „das Zurückschreiben setzt `checked`“ (e) |
 | POL-E2E-061 | Unbestimmte Ergebnisse und Vermerk: A liest E1, E2 und E3, E3 ist berechnet aus B3; C und D sind unbeteiligt: (a) U ändert E1, V ändert E2, jede Änderung allein ohne Vorteil, zusammen zu Gunsten von U, die Prüfung überschreitet einmal ihre Grenze; vor der Wiederholung ändert W B3, der Auftrag für E3 geht nach `QUARANTINED` und wird verworfen, A wird berechnet, danach schreibt C den alten Wert von B3; (b) A ohne Vermerk, E3 wie in (a) unbestimmt; U ändert E1 so, dass A mit dem alten Wert von E3 U ein Recht gibt, A wird berechnet, danach schreibt C den alten Wert von B3; (c) A ohne Vermerk, eine Relation auf dem Weg zu E2 ruht, die Sichten weichen ab; U ändert E1 wie in (b), A wird berechnet, danach bestätigt D den Ruheeintrag; (d) der Auftrag für A aus der Änderung von U an E1 wird verworfen, danach wie (a) ab der Änderung von W; (e) wie (b), aber der Wert von A gibt niemandem ein Recht; (f) wie (c), ohne Änderung von U, D erhält aus dem bisherigen Wert von A ein Recht; (g) in (b) vor der Änderung von C Liste, Vorschau und Bestätigung durch D; (h) die Policy ist während der Berechnung nach einer Änderung von U an E1 einmal nicht erreichbar; (i) ein gespeicherter Vermerk ohne `contributions` mit U in `causes`, danach schreibt C E1 und E2, zu Gunsten von U; (j) wie (i), in einem Aufbau ohne eingebundene Identitätsverwaltung, der Vermerk stammt aus einem Verwerfen | (a) bis (d) nach der letzten Änderung unbestimmt, kein Recht für U, der Vermerk nennt U; (e) nach C bestimmt, Vermerk entfernt; (f) nach D der bisherige Wert, Vermerk entfernt; (g) die Liste nennt A, Vorschau und Bestätigung `UNDETERMINED_CONFIRMATION_INVALID`, der Vermerk bleibt; (h) bis zur Wiederholung kein Wert und kein Beitrag geändert, der offene Eintrag von U besteht, die Wiederholung prüft mit U; (i) unbestimmt, kein Recht; (j) bestimmt, Vermerk entfernt. Rot unter „ein unbestimmtes Ergebnis besteht und beendet den Vermerk“ (a, d), „ein unbestimmtes Ergebnis legt keinen Vermerk an“ (b, c), „ein unbestimmtes Ergebnis setzt `rejected`“ (e), „`baseline` des Vermerks ist der unbestimmte Wert“ (f), „bestätigt wird auch ohne bestimmten Wert“ (g), „bei nicht erreichbarer Policy endet der Auftrag“ (h) „Vermerk ohne `contributions` hat keinen Urheber“ (i) und „Vermerk ohne `contributions` ist `rejected`“ (j) |
-| POL-E2E-062 | Aktivierung und noch nicht verarbeitete Änderungen: berechnetes Attribut Y, das E1 und E2 liest; P unterschreibt und aktiviert, wo nichts anderes steht, als einzige Person mit Identität, P und Q sind zwei Personen mit Identität, C, D und T sind unbeteiligt; „jede Reihenfolge“ heißt: je ein Lauf mit Verarbeitung vor der Aktivierung, mit dem Auftrag der Änderung zuerst und mit dem der Aktivierung zuerst, in der verteilten Komposition auch mit dem Ereignis der Änderung noch in der Outbox: (a) neue Regel für Y zu Gunsten von P, danach ändert C E1, der Auftrag aus dieser Änderung läuft vor dem aus der Aktivierung, und umgekehrt; (b) wie (a), unterschrieben von P und Q; (c) U ändert E1 und V E2, danach aktivieren P und Q eine neue Regel für Y zu Gunsten von U, jede Reihenfolge; (d) wie (c), das Paket führt schon ein Attribut W, das E1 und E2 liest und sich durch beide Änderungen ändert; (e) Y besteht und gibt niemandem etwas; U ändert E1, V E2, danach aktivieren P und Q eine geänderte Regel für Y zu Gunsten von U, jede Reihenfolge; (f) wie (e), beide ändern vor jeder Verarbeitung, und schon die alte Regel gibt U aus beiden Änderungen zusammen ein Recht, in einem eigenen Lauf liest die neue Regel E2 nicht mehr; (g) wie (e), aber E1 liegt an einem anderen Objekt und geht über ein dort berechnetes Z in Y ein; (h) wie (a), das Objekt entsteht nach der Aktivierung und bevor der Worker es erreicht, einmal ohne Erhöhung des Rechtezählers; (i) ein weiterer Stand desselben Pakets, von R aktiviert, ändert allein die Regel für Z, danach ändert C E1, Y wirkt zu Gunsten von R; (j) nach der ersten Berechnung von Y mit der neuen Regel, ohne Vorteil, ändert C E1 zu Gunsten von P, der Auftrag der Aktivierung läuft erst danach; (k) wie (a), die Aufgabe der Aktivierung geht nach `QUARANTINED` und wird verworfen, bevor C E1 ändert; (l) wie (a), danach bestätigt D den Wert und C ändert E1 erneut zu Gunsten von P; (m) wie (a), Y gibt für sich kein Recht; danach startet eine Änderung von T an einem dritten Attribut einen Prozess, der P eine Rolle zuweist, wenn Y den neuen Wert trägt, je ein Lauf vor und nach dem Auftrag der Aktivierung, und einmal, während ein Ruheeintrag auf dem Weg den Prozess Y selbst berechnen lässt; (n) wie (e), die Aufträge aus beiden Änderungen stehen in `QUARANTINED`; (o) C ändert E1 an einem anderen Objekt, das über Z in Y eingeht, der Auftrag für Z steht in `QUARANTINED`; P aktiviert eine geänderte Regel für Y, die erst mit dem neuen Z P begünstigt, Y wird berechnet, danach wird der Auftrag wiederaufgenommen; (p) Y besteht, U ändert E1, P und Q aktivieren eine geänderte Regel, die niemandem etwas gibt, und vor jeder Verarbeitung ändert C danach E2 so, dass allein die alte Regel C ein Recht gäbe; (q) zwei Aktivierungen durch P und Q nacheinander ändern Y, vor jeder ändern U und V je eine Eingabe, die alte Regel gibt niemandem etwas, beide neuen geben U ein Recht, die Aufträge der Aktivierungen laufen zuerst und in umgekehrter Folge | (a) in beiden Reihenfolgen unbestimmt, kein Recht; (b) bis (e), (g) und (q) der Wert in jedem Lauf geschrieben, in (d) auch W; (f) in jedem Lauf unbestimmt, auch nach der Berechnung mit der neuen Regel; (h), (i) und (j) geschrieben; (k) unbestimmt, der Vermerk nennt P an der Stelle der Regel; (l) nach D und nach C geschrieben; (m) die Zuweisung `OWN_ADVANTAGE_REJECTED` in jedem Lauf; (n) die Berechnung wartet nicht, Y unbestimmt; (o) unbestimmt, der Vermerk nennt P; (p) geschrieben. Rot unter „die Urheber der Aktivierung zählen allein in ihrem eigenen Auftrag“ (a, b), „wer vor der Aktivierung eine Eingabe änderte, zählt für die neue Regel“ (c), „die Berechnung mit der neuen Regel wartet nicht“ (d, e, f), „gewartet wird allein auf Eingaben der neuen Fassung“ (f), „gewartet wird allein auf Einträge am selben Objekt“ (g), „ein Auftrag aus einer früheren Änderung rechnet mit dem aktiven Stand“ (e, f in der verteilten Komposition), „jedes Objekt des Typs“ und „allein eine höhere `revision` der Anlage“ (h), „jede Aktivierung des Pakets zählt für jedes Attribut“ (i), „die Urheber zählen bis zum Ende des Auftrags der Aktivierung“ (j), „Verwerfen entfernt den Beitrag der Regel“ (k), „Bestätigen hält keinen Berechnungsstand fest“ (l), „die Urheber der Regel fehlen in der Urhebermenge“ und „fehlen beim selbst berechneten Attribut“ (m), „gewartet wird auch auf `QUARANTINED`“ (n), „die Regel zählt allein bei der ersten Berechnung“ (o), „eine Berechnung mit früherem Stand setzt immer `rejected`“ (p) und „der Stand eines Auftrags ist der vor der jüngsten Aktivierung“ (q) |
+| POL-E2E-062 | Erste Berechnung mit einer neuen oder geänderten Regel: berechnetes Attribut Y, das E1 und E2 liest; P unterschreibt und aktiviert, wo nichts anderes steht, als einzige Person mit Identität, P und Q sind zwei Personen mit Identität, C, D und T sind unbeteiligt: (a) neue Regel für Y zu Gunsten von P, danach ändert C E1, der Auftrag aus dieser Änderung läuft vor dem aus der Aktivierung, und umgekehrt; (b) wie (a), unterschrieben von P und Q, in einem eigenen Lauf ändert C E1 geprüft schon vor der Aktivierung und die neue Regel wirkt zu Gunsten von C; (c) wie (a), aber C legt das Objekt nach der Aktivierung an, und der Auftrag aus der Anlage läuft zuerst, einmal ohne Erhöhung des Rechtezählers; (d) nach der ersten Berechnung von Y mit der Regel von P aktiviert R einen weiteren Stand desselben Pakets, der allein die Regel für Z ändert, danach ändert C E1, Y wirkt zu Gunsten von R, der Auftrag aus der Änderung läuft zuerst; (e) der Auftrag aus einer Änderung von D berechnet Y erstmals mit der neuen Regel, ohne Vorteil, danach ändert C E1 zu Gunsten von P, und dessen Auftrag läuft vor dem der Aktivierung; (f) der Vermerk zu Y besteht schon aus einem Vorteil von U, P aktiviert eine geänderte Regel, vor jeder Berechnung damit bestätigt D ihren Wert, danach ändert C E1 zu Gunsten von P, und dessen Auftrag läuft vor dem der Aktivierung; (g) wie (a), Y gibt für sich kein Recht; danach startet eine Änderung von T an einem dritten Attribut einen Prozess, der P eine Rolle zuweist, wenn Y den neuen Wert trägt, je ein Lauf vor und nach dem Auftrag der Aktivierung, und einmal, während ein Ruheeintrag auf dem Weg den Prozess Y selbst berechnen lässt; (h) C ändert eine Eingabe an einem anderen Objekt, die über ein dort berechnetes Z in Y eingeht, der Auftrag für Z steht in `QUARANTINED`; P aktiviert eine geänderte Regel für Y, die P erst mit dem neuen Z begünstigt, Y wird berechnet, danach wird der Auftrag wiederaufgenommen; (i) wie (f), aber statt D will P bestätigen | (a) in beiden Reihenfolgen unbestimmt, kein Recht; (b) geschrieben, in beiden Läufen und Reihenfolgen; (c), (d) und (e) geschrieben; (f) nach D und nach C geschrieben; (g) die Zuweisung `OWN_ADVANTAGE_REJECTED` in jedem Lauf; (h) unbestimmt, der Vermerk nennt P; (i) `FOUR_EYES_VIOLATION`, der Vermerk bleibt. Rot unter „die Urheber der Aktivierung zählen allein in ihrem eigenen Auftrag“ (a, b), „jedes Objekt des Typs“ und „allein eine höhere `revision` der Anlage“ (c), „jede Aktivierung des Pakets zählt für jedes Attribut“ (d), „die Urheber zählen bis zum Ende des Auftrags der Aktivierung“ (e), „Bestätigen hält keinen Berechnungsstand fest“ (f), „die Urheber der Regel fehlen in der Urhebermenge“ und „fehlen beim selbst berechneten Attribut“ (g), „die Regel zählt allein bei der ersten Berechnung“ (h) und „das Bestätigen prüft allein gegen die Beiträge am Vermerk“ (i) |
 | POL-E2E-063 | Vermerk und Wechsel des Modells: Attribut A liest E1 und E2; Modell M1 liest A, M2 liest A nicht; daneben ein berechnetes Attribut N, das kein Modell liest; C ist unbeteiligt: (a) A ist unbestimmt wegen eines Vorteils für U, der E1 schrieb; M2 wird aktiv, eine Berechnung ändert N und ergibt für A denselben abgewiesenen Wert, danach wird der Inhalt von M1 als neuer Stand aktiv, und A wird noch einmal berechnet; (b) wie (a), aber statt M2 eine eigene Umsetzung der Policy ohne Berechtigungsmodell; (c) wie (a) bis M2, danach schreibt C E1; (d) wie (a) bis M2, danach bestätigt D den Wert; (e) A trägt einen Vermerk aus einem Verwerfen, M2 wird aktiv, C ändert E2; (f) ohne Vermerk: M2 ist aktiv, U ändert E1, A wird geschrieben, danach geben zwei andere Personen den Inhalt von M1 frei und er wird aktiv | (a) und (b) N geschrieben, A bleibt unbestimmt, der Vermerk trägt U, U hat auch unter M1 kein Recht; (c) bis (e) bestimmt, Vermerk entfernt; (f) U hat das Recht, keine Neuberechnung und kein Vermerk entstehen. Rot unter „ein Vermerk hält allein, solange das aktive Modell das Attribut liest“ (a, b), „ein Vermerk endet nur unter einem Modell, das das Attribut liest“ (c, d, e) und „die Aktivierung eines Modells prüft gespeicherte Werte“ (f) |
 
 - a) **Messung:** `make performance-test` (SPEC-203 Nr. 7) misst in `PERF_TEST_ENVIRONMENT` (SPEC-188) mit der
