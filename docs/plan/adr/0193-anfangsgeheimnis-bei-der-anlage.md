@@ -169,6 +169,9 @@ bestünde alles und hielte ein neu angelegtes Konto für das alte. Wir legen fes
    Konten, denn bei einem fremden steht der Wert vorher nicht.
 3. Ein neuer Vertragsfall löscht das Konto am Ziel, legt es gleichnamig neu an und verlangt eine andere Kennung. Ohne
    ihn gelten Anlage und Übernahme dieser Klasse als nicht nachgewiesen. Bestehendes Eigentum bleibt.
+4. Jeder Schreibauftrag an den Connector außer der Anlage nennt die zuletzt gelesene Kennung
+   (`WriteOperation.targetIdentity`). Nimmt das Ziel sie als Adresse oder Bedingung an, schreibt der Connector allein
+   so; sonst liest er sie unmittelbar vor dem Schreiben erneut. Trifft er ein anderes Konto an, schreibt er nicht.
 
 ### Übernahme eines vom Betreiber angelegten Kontos
 
@@ -235,6 +238,9 @@ Kontos ein zufälliges Passwort erzeugen, wenn das Ziel sonst kein Konto anlegt?
 - **Außerhalb gelöschte und gleichnamig neu angelegte Konten:** Die Bibliothek ändert das neue nicht und kann es bisher
   auch nicht einfach erneut übernehmen. Darüber wird vor der ersten festen Fassung der Schnittstelle
   eigens entschieden.
+- **Ein Konto, das genau im Moment des Schreibens ersetzt wird:** Nimmt das Ziel nur den Namen an, kann eine Änderung,
+  Sperre oder Löschung dann das neue Konto treffen. Das Fenster ist kurz und besteht schon heute. Eine Änderung fällt
+  beim Lesen danach auf, eine Löschung nicht.
 
 **Eigene Frage, Verwaltung allein am Namen:** Soll die Bibliothek ein Konto auch dann übernehmen oder nach eigener
 Anlage weiterführen dürfen, wenn das Ziel es nur am Namen führt?
@@ -275,8 +281,9 @@ und mit freigeben“ wie bei `partsGuarded` ist nicht möglich: Dort erlaubt das
 - Negativ, akzeptiert: Ohne Nachweis nach Teil B entfällt an einem Ziel auch das Sperren und der Entzug über die
   betroffene Operation. Eine Schutzmaßnahme wird dort als blockiert gemeldet, statt ein Passwort zu verlieren.
 - Negativ, akzeptiert: Wird ein Konto genau zwischen dem letzten Lesen und dem Schreiben ersetzt, trifft die Änderung
-  das neue. Das gilt wie bei jeder Änderung an einem eigenen Konto, außer das Ziel nimmt die Kennung als Adresse. Das
-  Lesen danach erkennt es: Es entsteht kein Eigentum, und die Fachdomäne erfährt davon.
+  das neue. Das gilt wie bei jeder Änderung an einem eigenen Konto, außer das Ziel nimmt die Kennung als Adresse oder
+  Bedingung an. Das Lesen danach erkennt es, und die Fachdomäne erfährt davon; bei einer Übernahme entsteht kein
+  Eigentum. Nach einem Löschen ist es nicht feststellbar.
 - Negativ, akzeptiert: Ein nach dem Löschen verspätet entstandenes Konto ohne eigenes Merkmal bleibt stehen. Niemand
   kennt sein Passwort, es ist aber aktiv; der Betreiber entfernt es am Ziel.
 - Negativ, akzeptiert: Ein Connector, der allein `CONDITIONAL_WRITE` nachweist, wiederholt eine Anlage mit unbekanntem
@@ -289,10 +296,10 @@ und mit freigeben“ wie bei `partsGuarded` ist nicht möglich: Dort erlaubt das
   Connector den Wert nach dem Aufruf nicht weiter hält.
 - Folge für die Fachdomäne: Jede Anlage hinterlässt ein unbekanntes Passwort, auch die erneute nach einem Löschen im
   Ziel. Sie setzt das nutzbare Passwort nach jeder verifizierten Anlage, nicht nur nach der ersten.
-- Aufwand: zwei Felder in `ConnectorClass`, eines in `TargetBinding`, ein Parameter an `adopt`, eine Prüfung im
-  Connector, eine in der Bibliothek und die Vertragsfälle `PRV-CT-160` bis `-163` und `PTC-CT-21` bis `-24`. Felder und
-  Parameter gehören in den ersten Signaturstand von `blf-provisioning-api`: `DomainProvisioningPort` setzt auch die
-  Fachdomäne um (`SPEC-675` Nr. 5 c) (1)), eine spätere Änderung bräche sie.
+- Aufwand: zwei Felder in `ConnectorClass`, je eines in `TargetBinding` und `WriteOperation`, ein Parameter an
+  `adopt`, zwei Prüfungen im Connector, eine in der Bibliothek und die Vertragsfälle `PRV-CT-160` bis `-163` und
+  `PTC-CT-21` bis `-24`. Felder und Parameter gehören in den ersten Signaturstand von `blf-provisioning-api`:
+  `DomainProvisioningPort` setzt auch die Fachdomäne um (`SPEC-675` Nr. 5 c) (1)), eine spätere Änderung bräche sie.
 
 ## Fitness Function
 
@@ -302,6 +309,7 @@ und mit freigeben“ wie bei `partsGuarded` ist nicht möglich: Dort erlaubt das
 | Keine Anlage überschreibt ein inzwischen entstandenes Objekt (Teil B) | `PTC-CT-22` in `make contract-test` |
 | Keine Änderung und keine Übernahme berührt ein Passwort; ein Hash gelangt nicht ins Leseergebnis (Teil B) | `PTC-CT-23` in `make contract-test` |
 | Ein ersetztes Konto zeigt eine andere Kennung | `PTC-CT-24` in `make contract-test` |
+| Ein nach dem Lesen der Bibliothek ersetztes Konto wird nicht beschrieben und nicht gelöscht | `PTC-CT-24` in `make contract-test` |
 | Ein nach der Freigabe ersetztes Konto wird nicht übernommen | `PRV-CT-162` in `make contract-test` |
 | Deaktivierte Anlage ist belegt, auch wenn das Aktivieren scheitert | `PRV-CT-163` in `make contract-test` |
 | Bedingte Anlage wird nach unbekanntem Ausgang nicht wiederholt; Übernahme ohne nachgewiesenes `CREATE` | `PRV-CT-161`, `PRV-CT-162` in `make contract-test` |
@@ -355,7 +363,7 @@ beginnt außer nach e) erst, wenn der Ausgang des ersten feststeht.“:
 
 **SPEC-681,** `CAPABILITY_MISSING`, Auslöser ergänzt um: „Anlage mit einem Anfangsgeheimnis, das die Bindung nicht nennt
 (SPEC-678 Nr. 2)“ und „Anlage oder Erstübernahme ohne nachgewiesene stabile Kennung (SPEC-678 Nr. 1)“.
-`OWNERSHIP_MISSING` ergänzt um „oder abweichende `targetIdentity` (SPEC-675 Nr. 5 d))“.
+`OWNERSHIP_MISSING` ergänzt um „oder abweichende `targetIdentity` (SPEC-675 Nr. 5 d), SPEC-678 Nr. 1)“.
 
 **SPEC-682 Nr. 1:**
 
@@ -398,15 +406,25 @@ beginnt außer nach e) erst, wenn der Ausgang des ersten feststeht.“:
 > schreibt. Ohne bestandenen Fall `PTC-CT-24` gelten `CREATE` und die Übernahme für die Klasse als nicht nachgewiesen;
 > trägt allein ein Wert der Anlage die Kennung, gilt das für die Übernahme immer. `adopt` ist dann `CAPABILITY_MISSING`,
 > ohne Auftrag und ohne Übernahmeabsicht. Fehlt die Angabe in einem Ergebnis, ist die Kennung nicht belegt.
+> `WriteOperation.targetIdentity` nennt die Kennung, die der Vorab-Abgleich zuletzt gelesen hat, bei `CREATE` und für
+> `iam` ist sie leer. Nimmt das Ziel sie als Adresse oder als Bedingung an, schreibt der Connector allein so. Sonst
+> liest er sie in `apply` vor `beforeWrite` erneut. Weicht sie ab, ist das Ergebnis `REJECTED` mit `OWNERSHIP_MISSING`
+> ohne schreibenden Zielaufruf.
 >
 > **Deaktivierte Anlage:** Legt das Ziel eine Ressource ohne Anmeldegeheimnis allein deaktiviert an, legt `CREATE` sie
 > deaktiviert an und endet mit `APPLIED`; das Aktivieren ist die eigene Operation `ENABLE` desselben Auftrags.
+
+Im Port erhält `WriteOperation` am Ende das Feld `targetIdentity: Text?`.
 
 **SPEC-678 Nr. 2,** `ConnectorClass` erhält das Feld `identityField: Text?`, dazu:
 
 > `identityField` nennt das Feld in `FOUND` und `InventoryItem`, das die stabile Kennung (Nr. 1) trägt, leer ohne eine
 > solche. Die Dokumentation des Connectors nennt, was sie trägt, und ihre Schreibweise. Für `iam` ist es leer; dort
 > gelten die Eigentumsnachweise nach SPEC-138 und SPEC-365.
+>
+> Lesart zu [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) b) und c):
+> Die Angabe ist keine zusätzliche Fähigkeit. Sie nennt, unter welchem Feld die stabile Kennung steht, die c) für jede
+> Zuordnung verlangt.
 
 **SPEC-675 Nr. 4 a),** am Ende:
 
@@ -434,10 +452,10 @@ des Aufrufs. Im letzten Absatz heißt es „es werden außer `targetIdentity` ke
 
 **SPEC-675 Nr. 5 d),** nach dem ersten Satz:
 
-> `targetIdentity` ist nicht leer. Die Bibliothek speichert sie mit der Übernahmeabsicht und vergleicht sie vor jedem
-> Schreibaufruf und bei der Verifikation mit der gelesenen Kennung (SPEC-678 Nr. 1). Weicht diese ab oder fehlt sie,
-> sendet der Auftrag nichts mehr und endet mit `OWNERSHIP_MISSING` in `QUARANTINED`; es entsteht kein
-> Eigentumsnachweis. Ein Aufruf mit anderer `targetIdentity` ist ein abweichender.
+> Außer für `iam` gilt: `targetIdentity` ist nicht leer. Die Bibliothek speichert sie mit der Übernahmeabsicht und
+> vergleicht sie vor jedem Schreibaufruf und bei der Verifikation mit der gelesenen Kennung (SPEC-678 Nr. 1). Weicht
+> diese ab oder fehlt sie, sendet der Auftrag nichts mehr und endet mit `OWNERSHIP_MISSING` in `QUARANTINED`; es
+> entsteht kein Eigentumsnachweis. Ein Aufruf mit anderer `targetIdentity` ist ein abweichender.
 
 **SPEC-677 Nr. 3 b),** am Ende:
 
@@ -458,7 +476,7 @@ des Aufrufs. Im letzten Absatz heißt es „es werden außer `targetIdentity` ke
 |---|---|---|
 | `PTC-CT-22` | Außer für `iam`, je Klasse mit `CREATE`: Der Test legt ein Objekt mit demselben Schlüssel und anderem Inhalt an, nachdem der Connector zuletzt gelesen hat und bevor sein anlegender Zielaufruf wirkt; ebenso bei einer Anlage, die erst nach verlorener Antwort wirkt. Vergibt das Ziel die Kennung selbst, führt der Nachweis das als Grund | Das Objekt des Tests ist unverändert, auch in Feldern, die die Klasse nicht führt; das Ergebnis ist `ALREADY_PRESENT` oder `RETRYABLE`, bei verlorener Antwort `UNKNOWN`, nie `APPLIED` |
 | `PTC-CT-23` | Außer für `iam`, je Klasse und beschriebener Operation außer `CREATE` und `DELETE`, dazu die Operationen einer Übernahme: Das Objekt trägt ein vom Test gesetztes Anmeldegeheimnis, soweit die Klasse eines kennt, und einen Inhalt, den die Klasse nicht führt; beides ändert der Test in einem zweiten Durchgang zwischen Lesen und Schreiben des Connectors. Das Ziel liefert beim Lesen einen Hash mit. Das Geheimnis prüft der Test durch Anmelden. Der Nachweis nennt, welche Inhalte er geprüft hat und welche sich auf keinem Weg beobachten lassen; für diese belegt das Journal, dass der Aufruf allein die genannten Felder überträgt | Das zuletzt vom Test gesetzte Geheimnis gilt, der andere Inhalt steht unverändert, oder das Ergebnis ist `RETRYABLE` ohne Wirkung. Hash und Geheimnis stehen in keinem `FOUND`, `InventoryItem`, Log, Fehler oder Audit |
-| `PTC-CT-24` | Außer für `iam`, je Klasse mit `CREATE` oder Übernahme: `read`; der Test löscht das Objekt unmittelbar am Ziel und legt es unter demselben Schlüssel mit gleichem Inhalt neu an, ohne eine eindeutige Angabe der ersten Anlage zu übernehmen; `read`. Dazu ein `UPDATE` ohne Ersatz | Nach dem Ersatz zeigt `identityField` eine andere oder keine Kennung, nach dem `UPDATE` dieselbe. Der Nachweis nennt, was die Kennung trägt. Verweigert das Ziel den Namen, führt er das als Grund |
+| `PTC-CT-24` | Außer für `iam`, je Klasse mit `CREATE` oder Übernahme: `read`; der Test löscht das Objekt unmittelbar am Ziel und legt es unter demselben Schlüssel mit gleichem Inhalt neu an, ohne eine eindeutige Angabe der ersten Anlage zu übernehmen; `read`. Dazu ein `UPDATE` ohne Ersatz. Außerdem Ersatz nach dem Lesen der Bibliothek und vor `apply`, je Operation außer `CREATE`, auch `DELETE`; nimmt das Ziel die Kennung als Adresse oder Bedingung an, auch ein Ersatz unmittelbar vor dem schreibenden Zielaufruf | Vor dem Ersatz zeigt `identityField` eine nicht leere Kennung. Trägt sie ein Wert der Anlage, legt der Connector das erste Objekt an. Nach dem Ersatz zeigt `identityField` eine andere oder keine Kennung, nach dem `UPDATE` dieselbe. Bei Ersatz vor `apply` und, soweit geprüft, unmittelbar vor dem Zielaufruf: `REJECTED` mit `OWNERSHIP_MISSING`, das neue Objekt ist unverändert. Der Nachweis nennt, was die Kennung trägt. Verweigert das Ziel den Namen, führt er das als Grund |
 
 ## Rote Mutationen
 
@@ -478,7 +496,9 @@ des Aufrufs. Im letzten Absatz heißt es „es werden außer `targetIdentity` ke
 | Ändern schreibt das ganze Objekt ohne Passwort; schreibt den gelesenen Hash ohne Bedingung zurück (je eine) | `PTC-CT-23` |
 | Hash steht im Leseergebnis | `PTC-CT-23` |
 | Connector gibt den wieder vergebbaren Namen als Kennung aus; die Kennung wechselt bei jedem `UPDATE` (je eine) | `PTC-CT-24` |
-| Connector verwirft die Kennung mit den ungefragten Angaben | `PTC-CT-24` |
+| Connector verwirft die Kennung mit den ungefragten Angaben oder lässt `identityField` immer leer (je eine) | `PTC-CT-24` |
+| Connector beachtet `targetIdentity` nicht; allein bei `DELETE` nicht; schlägt die Kennung selbst nach und schreibt an die gefundene (je eine) | `PTC-CT-24` |
+| Ziel nimmt die Kennung als Adresse oder Bedingung an, der Connector schreibt dennoch über den Namen | `PTC-CT-24` |
 | `adopt` vergleicht `targetIdentity` nicht; vergleicht nur vor dem ersten Aufruf; vergleicht nicht bei der Verifikation (je eine) | `PRV-CT-162` |
 | `adopt` läuft ohne `PTC-CT-24` oder mit einem Wert der Anlage als Kennung (je eine) | `PRV-CT-162` |
 | Verspätet Entstandenes ohne Merkmal wird gelöscht; mit Merkmal gilt es als mehrdeutig und bleibt (je eine) | `PRV-CT-161` |
@@ -527,6 +547,8 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   Teil B um das Ändern und Lesen erweitert, Grenze bei Zielen ohne stabile Kennung benannt.
 - 2026-12-23: Review eingearbeitet (`docs/reviews/2026-12-23-adr-0193-review.md`): stabile Kennung als prüfbare Angabe,
   `adopt` mit freigegebener Kennung, Spätwirkung nach dem Löschen, Folgen für Sperren und Entzug in den Fragen.
+- 2026-12-23: Nachschau eingearbeitet: Der Schreibaufruf nennt die gelesene Kennung, der Ersatz im Moment des Schreibens
+  steht in Konsequenzen und Frage, `PTC-CT-24` verlangt eine nicht leere Kennung.
 
 ---
 
