@@ -183,7 +183,7 @@ folgt der Festlegung.
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
 [slice-579](slice-579-textform-des-suchschluessels-der-principals-angleichen.md) liegt in `done/` (Ruheeinträge zu
 Stellungen tragen `principalKey`), ebenso
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) (A-15 ändert die
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (A-15 ändert die
 Provisionierung), und kein Slice in `in-progress/` nennt in §3 `DormantRelationWriter.kt` oder
 `IdentityMutationParticipant.kt`.
 

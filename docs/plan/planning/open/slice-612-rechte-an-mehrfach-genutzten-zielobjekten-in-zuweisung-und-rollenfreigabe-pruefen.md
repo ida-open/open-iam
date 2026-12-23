@@ -133,7 +133,7 @@ Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
+**Start** (`next` → `in-progress`): [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md),
 [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md),
 [slice-247](slice-247-connector-mapping-und-sichtbarkeitsfenster.md) und
 [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) liegen in `done/`, und kein Slice in
