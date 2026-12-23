@@ -34,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die Bibliothek nimmt den Bestand eines Ziels auf, legt jede Abweichung der Fachdomäne vor und handelt nach
 deren Antwort: zurückführen, allein einschränken oder nur melden.
 
-**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+**Herkunft:** einer von einunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
 für ein Review zu groß war ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md)). Beide Gegenstände
 liegen zusammen, weil Bestandsaufnahme und Auftrag dieselbe Vorlage rufen. Der Operator hat den Schnitt als Planung

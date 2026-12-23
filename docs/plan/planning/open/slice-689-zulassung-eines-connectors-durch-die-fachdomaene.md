@@ -31,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 Zugangsdaten, und vor der ersten Zulassung läuft kein Code von ihm. Nach dem Ende der Sperre laufen die Aufträge von
 selbst weiter.
 
-**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+**Herkunft:** einer von einunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) angelegt. Er liegt nach slice-657 und
 slice-658: Erst dort entsteht die Session aus der Zuordnung des Betreibers, und erst dort zählt ein öffnendes Löschen
@@ -122,7 +122,7 @@ gesperrten B, je ein offener Entzug, in A auch eine Schutzmaßnahme und eine Erw
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
-| ZU-1 Kein Aufruf | B, `PRV-CT-181` | In A kein Aufruf und keine Session, auch nicht für den Entzug; Code, Grund `CONNECTOR_NOT_ADMITTED` und L1 am Auftrag | Session entsteht vor der Frage; Entzug läuft trotz `DENIED` |
+| ZU-1 Kein Aufruf | B, `PRV-CT-181` | In A kein Aufruf und keine Session, auch nicht für den Entzug; Code, Grund `CONNECTOR_NOT_ADMITTED` und L1 am Auftrag; `openOrders` nennt Code und Grund (`PRV-CT-70`, fünfter Auftrag, bis hier gestellt in slice-656) | Session entsteht vor der Frage; Entzug läuft trotz `DENIED` |
 | ZU-2 Kein Versuch, keine Sperre | B, `PRV-CT-181` | `RETRYABLE`, `attempts` und `readRetries` gleich über mehr als `PROVISIONING_MAX_READ_RETRIES` Übernahmen; die Ressource ist nicht gesperrt | Zählt einen Versuch; eine lesende Wiederholung; sperrt die Ressource |
 | ZU-3 Audit und Meldung | B, `PRV-CT-181` | Je Auftrag ein Ereignis, dazu einmal `PROTECTIVE_MEASURE_BLOCKED`, alle mit L1; keine Metrik nennt L1 | `lockId` fehlt am Auftragsereignis; an der Meldung; Metrik nennt sie |
 | ZU-4 Bestandslauf | B, `PRV-CT-181` | `INCOMPLETE` mit demselben Code und L1, kein Aufruf | `list` fragt nicht; `lockId` fehlt am Bestandslauf |

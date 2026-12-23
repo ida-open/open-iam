@@ -27,7 +27,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Änderung lässt alles stehen, was sie nicht nennt, und trifft nie ein Objekt, das inzwischen unter
 demselben Namen neu entstanden ist. Operationen ohne diesen Nachweis sendet die Bibliothek nicht.
 
-**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+**Herkunft:** einer von einunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) angelegt. Die Typen und `PTC-CT-22` liegen in
 slice-541; beide übrigen Fälle hätten ihn wieder zu groß gemacht. Der Operator hat Schnitte als Planung

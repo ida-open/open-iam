@@ -57,7 +57,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die IAM-Provisionierung läuft als Fachdomäne `iam` auf `blf-provisioning` und behält jede Zusage; ihre
 bisherige Zustandsmaschine und ihr bisheriger Worker sind entfernt.
 
-**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+**Herkunft:** einer von einunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -277,7 +277,7 @@ Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzan
 | U-63 Ausnehmung nach unbekanntem Ausgang | I, `PRV-CT-146` | Die Ausnehmung entsteht zwischen zwei Entzügen, der erste mit unbekanntem Ausgang: `RECONCILING`, der Aufruf steht in `calls` | Ausgang der Prüfung geht dem unbekannten vor |
 | U-64 Rückfrage am echten Ziel | Integrationseinheit des Keycloak-Connectors, `PTC-CT-17` | Zahl und Lage der `PROCEED` je schreibendem Zielaufruf, `STOP` beim ersten und zweiten, vorhandenes Objekt: `ALREADY_PRESENT`, unverändert. Entwurf und Klasse in `unguardedClasses` entfallen für Keycloak | Rollen und Gruppen eines `apply` mit einer Rückfrage gesendet |
 | U-65 Grund am echten Ziel | Integrationseinheit des Keycloak-Connectors, `PTC-CT-18` | Je Fehler, den der Realm liefern kann, mit synthetischem Wert in der Antwort: Grund aus `reasonCodes` oder keiner, der Wert steht in keinem Ergebnis; `Retry-After` als `retryAfter`; Rang in beiden Reihenfolgen | Text des Ziels als Grund übernommen; `Retry-After` geht verloren |
-| U-66 Ohne Nachweise der Anlage und Änderung | I, `PRV-CT-160`, `PRV-CT-167`, Zusatz nach `SPEC-678` Nr. 1 | Connector eines Ziels von `iam` ohne `PTC-CT-22` bis `PTC-CT-24`: Anlage und Änderung laufen wie bisher; `initialSecretClasses` und `unprovenOperations` sind nach Upgrade und Übergabe leer, `identityField` und `targetIdentity` sind leer | Bibliothek verlangt die Nachweise auch für `iam`: Anlage endet `CAPABILITY_MISSING`; `targetIdentity` gesetzt |
+| U-66 Ohne Nachweise der Anlage und Änderung | I, `PRV-CT-160`, `PRV-CT-167`, Zusatz nach `SPEC-678` Nr. 1 | Connector eines Ziels von `iam` ohne `PTC-CT-22` bis `PTC-CT-24`: Anlage und Änderung laufen wie bisher; `initialSecretClasses` und `unprovenOperations` sind nach Upgrade und Übergabe leer, `identityField`, `targetIdentity` und `confirmedState` sind leer | Bibliothek verlangt die Nachweise auch für `iam`: Anlage endet `CAPABILITY_MISSING`; `targetIdentity` gesetzt |
 | U-67 Beleg aufgeben und Fehlen bestätigen | I, `PRV-CT-165`, `PRV-CT-172` | `releaseOwnership` und `confirmAbsence` für eine Ressource von `iam`: je `ACCESS_DENIED`, auditiert, Beleg unverändert, kein Zielzugriff | Die `ProvisioningAuthority` von `iam` erlaubt `OWNERSHIP_RELEASE`; sie erlaubt `ABSENCE_CONFIRM` |
 | U-68 Andere Version des Connectors | I, `PRV-CT-168`, `PRV-CT-169` | Nach dem Wechsel mit der Komposition des Betreibers erfüllt `ABSENT` den Entzug; für ein nicht gezeigtes Mitglied kein Aufruf | Regel für die ganze Ressource gilt auch für `iam`; Regel für nicht gezeigten Inhalt gilt auch für `iam` |
 | U-69 Belegtes Ziel und Zulassung | I, `PRV-CT-200`, `PRV-CT-182` | `STOPPED` ohne `STOP` länger als die Höchstwartezeit: wie bisher, `waitingSince` leer, keine Meldung, beide Angaben des Ergebnisses leer. Eine `AdmissionBinding` für `iam`: `PORT_NOT_CONFIGURED`; `lockId` ist an jedem Auftrag leer | Regel zum Warten gilt auch für `iam`; Vertrag für `iam` angenommen |

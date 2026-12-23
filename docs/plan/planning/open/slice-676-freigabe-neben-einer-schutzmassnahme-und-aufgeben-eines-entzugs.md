@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 die Maßnahme aufzugeben. Einen Entzug, den kein Bedarf mehr braucht und den das Ziel ablehnt, kann ein Berechtigter
 ausdrücklich aufgeben.
 
-**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+**Herkunft:** einer von einunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Er trägt die Teile von
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) und
 [ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md), die Löschfreigabe und Löschumfang voraussetzen;

@@ -29,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 bestätigen zwei berechtigte Personen sein Fehlen. Danach zählt das nächste Lesen; taucht das Objekt wieder auf, gilt die
 Bestätigung nicht mehr.
 
-**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+**Herkunft:** einer von einunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) angelegt. Er liegt nach slice-656 und slice-657,
 weil er die Lesesicht erweitert und den Wechsel des Zugangs braucht; Umbenennungsbefund und Versionswechsel kommen aus
@@ -43,6 +43,8 @@ freigegeben, nicht den Bau.
 - Zweifel nach einer Ablösung aus `PRV-CT-171` und Übergang von Bestätigung und Vermerk —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - `iam` aus `PRV-CT-172` — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-67).
+- Zwei Anmeldekonten derselben Person (`PRV-CT-176`) —
+  [slice-694](slice-694-personenvergleich-der-provisionierungsbibliothek.md).
 - Prüfung der Aussage durch die Bibliothek — nicht vorgesehen
   ([ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md)).
 - Fehlt nur ein Mitglied oder Feldwert, sendet die Bibliothek den Entzug ohnehin —
@@ -67,9 +69,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 667, 663, 683, 684, 685, 660,
-      679, 656, 657 und 669 bleiben grün, auch G-5. Den Übergangsfall „Abwesenheit bestätigen bis slice-686“ aus
-      slice-541 ersetzen AB-1, AB-2 und AB-8; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 691, 667, 663, 683, 684, 685,
+      688, 660, 679, 656, 657 und 669 bleiben grün, auch G-5. Den Übergangsfall „Abwesenheit bestätigen bis slice-686“
+      aus slice-541 ersetzen AB-1, AB-2 und AB-8; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -145,7 +147,7 @@ Ziel.
 | AB-18 Verwaist | B, `PRV-CT-173` | Nach dem letzten Bedarf gelöscht verlangt: kein Aufruf, auch kein Entzug eines Mitglieds, ohne neue Freigabe; `ORPHANED` gemeldet | Die frühere Löschfreigabe lebt auf; Mitglieder werden ohne Freigabe entfernt |
 | AB-19 Kein erledigter Entzug | B, `PRV-CT-173` | Allein Anwesenheit verlangt: Ein nicht verlangtes Mitglied wird dem `DriftHandler` vorgelegt und bleibt bei `REPORT_ONLY` | Nicht verlangter Inhalt ohne Vorlage entfernt |
 | AB-20 Umbenennung danach | B, `PRV-CT-173` | Ein Bestandslauf zeigt die bisherige Kennung unter anderem Namen: `ABSENCE_REFUTED`, gemeldet, der Entzug steht wieder aus, nach `RESTORE` keine Anlage; endet der Befund, ist eine neue Bestätigung möglich | Ein Umbenennungsbefund nach der Bestätigung ändert nichts |
-| AB-21 Andere Kennung | B, `PRV-CT-173` | Mehrdeutig, `identityChanged` wahr, kein Aufruf | Ein anderes Objekt gilt als wieder gezeigtes eigenes |
+| AB-21 Andere Kennung | B, `PRV-CT-173` | Klasse, deren Kennung das Ziel vergibt: mehrdeutig, `identityChanged` wahr, kein Aufruf | Ein anderes Objekt gilt als wieder gezeigtes eigenes |
 | AB-22 Restore | B, `PRV-CT-173` | Auf den Stand vor Q: Der Zweifel besteht wieder, der Entzug ist nicht `VERIFIED` | Vermerk übersteht den Restore außerhalb der Datenhaltung |
 | AB-23 Ende des Vermerks | B, Zusatz nach `SPEC-675` Nr. 6 | Nach eigener Anlage in `APPLIED` zeigt ein Lesen das neue Objekt: keine Widerlegung, keine Meldung | Vermerk überdauert die eigene Anlage |
 | AB-24 Quellobjekt gelöscht | B, Zusatz nach `SPEC-679` Nr. 4 | Der Entzug hing allein am Zweifel: Mit `VERIFIED` entfällt die Ressource samt Bestätigung und Vermerk | Vermerk hält die Ressource |

@@ -66,8 +66,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 667 und 663 bleiben grün. Den
-      Übergangsfall „Werte je Versuch bis slice-669“ ersetzen `PRV-CT-142` und `PRV-CT-143`; „Fall → Ziel“ nennt ihn
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 691, 667 und 663 bleiben grün.
+      Den Übergangsfall „Werte je Versuch bis slice-669“ ersetzen `PRV-CT-142` und `PRV-CT-143`; „Fall → Ziel“ nennt ihn
       (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`

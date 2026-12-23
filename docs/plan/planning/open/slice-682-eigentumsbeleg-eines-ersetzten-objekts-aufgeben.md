@@ -11,10 +11,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) b), c), e), f),
 i), j) · [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) c), d) ·
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) („Boundary (Löschumfang)“) ·
-[ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md)
+[ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md),
+[ADR-0205](../../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md) (Wert der Anlage)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 4 e) und Nr. 5 · `SPEC-677` Nr. 5 und Nr. 7 · `SPEC-679` Nr. 1 und Nr. 4 a) ·
-`SPEC-681` · `SPEC-682` (`PRV-CT-164` bis `PRV-CT-166` ohne die Teilfälle späterer Slices, `SEC-533`)
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 4 e), f) und Nr. 5 · `SPEC-677` Nr. 5 und Nr. 7 · `SPEC-679` Nr. 1 und Nr. 4
+a) · `SPEC-681` · `SPEC-682` (`PRV-CT-164` bis `PRV-CT-166` ohne die Teilfälle späterer Slices, `releaseOwnership` aus
+`PRV-CT-191`, `SEC-533`)
 
 **Verantwortlich:** —
 
@@ -30,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 Eigentumsbeleg auf. Danach gilt das neue Objekt als fremd, bis eine andere Person es übernimmt; Geschuldetes bleibt und
 bleibt gemeldet.
 
-**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+**Herkunft:** einer von einunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) angelegt. Er setzt Klassifikation,
 Schutzmaßnahme, Restore, Bestandslauf, Löschfreigabe, Aufgeben eines Entzugs und Merkmal voraus (slice-673, 675, 674,
@@ -50,6 +52,11 @@ freigegeben, nicht den Bau.
   über die Bibliothek (G-4).
 - Einordnung eines ersetzten Objekts als mehrdeutig und `adopt` ohne vorheriges Aufgeben (`PRV-CT-162`) —
   [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md).
+- Anzeige einer verlorenen Kennung und Entzug nach Bestätigung (`PRV-CT-190` bis `PRV-CT-194`) —
+  [slice-692](slice-692-verlorene-kennung-anzeigen.md) und
+  [slice-693](slice-693-entzug-bei-verlorener-kennung-bestaetigen.md).
+- Zwei Anmeldekonten derselben Person (`PRV-CT-176`) —
+  [slice-694](slice-694-personenvergleich-der-provisionierungsbibliothek.md).
 - Übernahme ohne Freigabe oder durch dieselbe Person — nicht vorgesehen
   ([ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md)).
 
@@ -59,8 +66,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Befund und Aufgeben:** Ersatz- und Umbenennungsbefund, Berechtigung, Abweisungen und Audit; B-1 bis B-14 sind
-      grün, ihre Mutationen rot.
+- [ ] **Befund und Aufgeben:** Ersatz- und Umbenennungsbefund, Berechtigung, Abweisungen und Audit; B-1 bis B-14 und
+      B-27 sind grün, ihre Mutationen rot.
 - [ ] **Wirkung und Übernahme:** Geschuldetes bleibt, nichts entsteht ohne Bedarf, Übernahme durch eine andere Person,
       Restore und Löschumfang; B-15 bis B-26 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt den Weg vom ersetzten Konto bis zur Übernahme, die Pflicht der
@@ -115,8 +122,9 @@ gegen den Bestand gelesen.
 
 Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`. Sagt eine Zelle
 nichts anderes, sind `PTC-CT-20`, `PTC-CT-22` bis `PTC-CT-24` und `inventory = COMPLETE` nachgewiesen. „Ersetzt“ heißt:
-Der Test löscht das eigene Konto im Ziel und legt eines gleichen Namens mit anderer Kennung an. Jede Abweisung prüft
-dazu: Beleg und Aufträge unverändert, auditiert, kein Zugriff auf das Ziel.
+Der Test löscht das eigene Konto im Ziel und legt eines gleichen Namens mit anderer Kennung an. Die Kennung der Klasse
+vergibt das Ziel; allein B-27 nimmt eine Klasse mit einem Wert der Anlage. Jede Abweisung prüft dazu: Beleg und Aufträge
+unverändert, auditiert, kein Zugriff auf das Ziel.
 
 **Befund und Aufgeben** (`SPEC-675` Nr. 4 e)):
 
@@ -136,6 +144,7 @@ dazu: Beleg und Aufträge unverändert, auditiert, kein Zugriff auf das Ziel.
 | B-12 Ende durch Übernahme | B, `PRV-CT-165` | Das alte Konto wird als eigene Ressource übernommen, danach ein weiterer Bestandslauf: Das Aufgeben gelingt | Lauf nach der Übernahme setzt den Befund erneut |
 | B-13 Umbenennung erst nach dem Aufgeben | B, `PRV-CT-165` | Ein Lauf nach dem Aufgeben zeigt das alte Konto: `adopt` durch B `OBJECT_VERSION_CONFLICT` ohne Auftrag; die Schutzmaßnahme bleibt gemeldet, nicht `VERIFIED` | Befund bleibt beim Übernehmen ohne Wirkung |
 | B-14 Form des Codes | B, Zusatz nach `SPEC-675` Nr. 4 e) | `causeCode` mit ungültiger Form nach `SPEC-677` Nr. 6 a): `SCHEMA_VALIDATION_FAILED`, ohne den Wert im Audit | Form nicht geprüft |
+| B-27 Wert der Anlage | B, `PRV-CT-191` | Der Test ändert den Wert, der die Kennung trägt: `releaseOwnership` ist `CAPABILITY_MISSING`, der Beleg unverändert. Trägt der Test den Wert wieder ein, ist das Objekt eigen, und der Entzug läuft nach `RESUME` | `releaseOwnership` gelingt bei geändertem Wert der Anlage |
 
 **Wirkung und Übernahme** (`SPEC-675` Nr. 4 e) (1) bis (4), `SPEC-679` Nr. 4 a)):
 
@@ -159,6 +168,7 @@ dazu: Beleg und Aufträge unverändert, auditiert, kein Zugriff auf das Ziel.
 | Achse | Stände |
 |---|---|
 | Objekt unter dem Namen | dasselbe · ersetzt · erneut ersetzt · abwesend · zwei Treffer · Kennung nicht belegt · nach eigenem `DELETE` entstanden |
+| Träger der Kennung | vom Ziel vergeben · Wert der Anlage |
 | Bisheriges Objekt | gelöscht · umbenannt, vom Lauf gezeigt vor · nach dem Ersatz · erst nach dem Aufgeben · als eigene Ressource geführt |
 | Eigenes Merkmal am neuen Objekt | nein · ja |
 | Offenes beim Aufruf | nichts · Ausgang unbekannt · `IN_PROGRESS` · Übernahmeabsicht |
@@ -171,7 +181,7 @@ dazu: Beleg und Aufträge unverändert, auditiert, kein Zugriff auf das Ziel.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat B-1 bis B-26 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat B-1 bis B-27 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
@@ -179,7 +189,7 @@ nach der Vorlage unter `docs/reviews/`.
 `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) beginnt; kein Release der Bibliothek vor
+[slice-691](slice-691-uebernahme-beendet-die-loeschfreigabe.md) beginnt; kein Release der Bibliothek vor
 slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
