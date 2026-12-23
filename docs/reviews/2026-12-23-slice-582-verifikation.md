@@ -188,3 +188,107 @@ aus §1 ist mitgebaut. W10 bis W12 und V10 stehen im Plan. Der Plan nennt slice-
 
 **Übergabe:** V-1 geht an den Implementer, V-2 und V-4 an den Planner. Nach V-1 genügt eine Nachschau auf diese Änderung
 und die ausstehenden Läufe.
+
+---
+
+## Nachschau zu V-1 — 2026-12-23
+
+**Gegenstand:** `7d19eaa8f..3222ad248`. Gelesen über `git show` und `git diff`, dazu die Protokolle des Implementers.
+Kein eigener Lauf. Die Läufe mit Docker gehören nicht dazu.
+
+**Ergebnis:** V-1 ist geschlossen. Zwei Hinweise, keiner blockiert.
+
+| Frage | Ergebnis |
+|---|---|
+| Berechnungsstand an der Grenze | `recordStand` läuft ohne Bedingung vor `writeCompared`, in derselben Transaktion wie Werte, Vermerk und Auftrag. Scheitert der Vergleich der Lease, entfällt alles |
+| Wiederholung | unverändert `RETRY` ohne gezählten Versuch. Vorrang und Ablage lassen dieselbe Folge erneut zu (SPEC-441 h)), der Auftrag rechnet also wieder |
+| Unterdrücktes Ergebnis des geprüften Attributs | nein. Ausgelassen wird allein das Ergebnis eines älteren Stands. Der Auftrag des neueren bleibt fällig, und der Vermerk hält `calc` bis dahin unbestimmt |
+| Auftrag des älteren Stands | endet `COMPLETED` und verlässt die offenen Einträge, wie SPEC-004 j) es bei ausgelassenen Ergebnissen verlangt. Bei geschriebenem und abgewiesenem Ergebnis galt das schon vorher |
+
+**Zurückgehaltene Ergebnisse:** Mit SPEC-004 j) verträglich. Der Satz „schreiben keinen Stand“ steht im Absatz zu
+Urhebermengen und `StandCauseStore.unite`, meint also den Urheberstand. Für den Berechnungsstand nennt j) den
+gesicherten
+und den unbestimmt gesetzten Wert; das zurückgehaltene Ergebnis nennt es nicht ausdrücklich. Der Vorrang verlangt das
+Festhalten der Sache nach: Er fragt nach einer festgeschriebenen Berechnung mit höherer Folge. Ohne Eintrag beendete ein
+Auftrag des älteren Stands den Vermerk mit einem überholten Ergebnis (Mutation W13b). Beim Abschluss mit `COMPLETED`
+verhielt sich der Code schon vor dem Slice so.
+
+**Fälle:** W13 bis W15 halten, was ihre Zellen sagen. Alle Mutationen sind rot; W14b und W15 waren es erst nach der
+Schärfung in `f1757baeb`. `make gates` endete auf `3222ad248` mit Exit 0; die Stempel der drei Integrationseinheiten
+sind weiter ungültig.
+
+| ID | Kategorie | Befund | Pfad |
+|---|---|---|---|
+| V-6 | INFO | W13 wiederholt den Auftrag des neueren Stands, prüft aber dessen Ausgang nicht. Dass er an der Grenze `RETRY` bleibt, belegt dort kein Vergleich. Ein `assertEquals(outcome, …)` in der Schleife genügt. | `RecalculationBlockJobsTest` · „ein Auftrag des aelteren Stands ueberschreibt“ |
+| V-7 | INFO | Der Kommentar „Jeder Ausgang mit Commit“ ist zu weit: Auch die Wiederholung nach `POLICY_UNAVAILABLE` schreibt den Auftrag fest, ohne Berechnungsstand (so W14). Treffend: „Jeder Ausgang, der Werte schreibt, bestätigt oder zurückhält“. | `RecalculationRunner.recordStand` |
+
+Zur Spezifikation: Ein Halbsatz in SPEC-004 j) zum zurückgehaltenen Ergebnis würde die Lesart festhalten. Er passt in
+den Entwurf, den der Architect zu slice-621 vorbereitet.
+
+Die Antwort zu W11 ist mit W15 belegt; das Risiko in §6 kann als entfallen schließen.
+
+## Abschlussprüfung — 2026-12-23
+
+**Gegenstand:** `80c8660a5`. Danach kommt `main` mit slice-566 in den Zweig; die Läufe sind dort zu wiederholen.
+
+**Ergebnis:** Auf diesem Stand sind alle Liefer-Punkte belegt und alle Befunde V-1 bis V-7 erledigt oder bei einem
+Träger. Zu schließen ist der Slice erst nach dem Einarbeiten von `main` und dem Rest unten.
+
+### Befunde
+
+| ID | Stand |
+|---|---|
+| V-2 | erledigt: Der dritte Liefer-Punkt grenzt E5 und die offene Anfrage aus F mit Träger ab |
+| V-3 | erledigt: alle drei Integrationseinheiten gelaufen, Stempel gültig |
+| V-4 | Träger slice-622, in DoD, Satztabelle und §6 genannt |
+| V-5 | Träger slice-619, Zelle E7 |
+| V-6 | erledigt: W13 prüft jetzt den Ausgang der Wiederholung |
+| V-7 | erledigt: Der Kommentar nennt Schreiben, Bestätigen und Zurückhalten und nimmt `POLICY_UNAVAILABLE` aus |
+
+Der Nachtrag der DoD-Zeilen sagt nichts zu, was nicht gebaut ist. Träger von E5 ist nach dem Neuschnitt slice-628; der
+Plan nennt noch slice-618.
+
+### Läufe
+
+Gelesen sind die Protokolle und die Testberichte im Arbeitsbaum. Den Commit nennt nur der Gate-Nachweis; bei den
+übrigen Läufen folgt er aus Skript und Zeitstempeln.
+
+| Lauf | Stand | Ergebnis |
+|---|---|---|
+| `make test` | `60fcf5e8a` | erfolgreich; `blf-engine`, `blf-policy` und `blf-testing` ohne übersprungenen Fall |
+| `make contract-test` | `60fcf5e8a` | 598 PASS, 0 FAIL |
+| `make solid-check` | `60fcf5e8a` | 0 FAIL |
+| `make integration-test` | `734ded20e` | 5 Einheiten PASS: drei Integrationseinheiten gelaufen (8, 176 und 10 Fälle, keiner übersprungen), DDL des Archivs als Stichprobe, DDL der Persistenz aus dem Stempel übernommen |
+| `make spec-abdeckung` | `778561ae8` | 0 Befunde, Matrix committet |
+| `make e2e-embedded` | `80c8660a5` | 217 Fälle, keiner übersprungen oder rot, darunter die vier Fälle zum Restore mit unbekannten Urhebern |
+| `make keycloak-e2e-embedded` | `80c8660a5` | 14 Fälle und der ganze Weg mit 1 Fall, keiner übersprungen oder rot |
+| `make gates` | `80c8660a5` | Exit 0, der Gate-Nachweis nennt den Commit; `stempel-check` nennt keine Einheit mehr |
+
+### Liefer-Punkte
+
+| Punkt | Stand | Beleg |
+|---|---|---|
+| Prüfung gegen jede Identität | bestätigt | wie oben; `RCG-CT-01` (f) am Guard bei slice-530 |
+| Vermerk mit `jobs` | bestätigt | W- und V-Zellen im Double, die Persistenz-Einheit mit V9 und V10 gegen PostgreSQL |
+| Nachweis B bis F und Restore | bestätigt | voller Lauf von `make e2e-embedded` nach allen Codeänderungen |
+
+### Hält ein Vermerk nach einem Wechsel des Paketstands länger als nötig?
+
+**Am heutigen Code nach Lesung nein.** Der Ablauf aus der Prüfung des Spezifikationsentwurfs setzt eine wartende Aufgabe
+des Vermerks und neu geschriebene Eingaben voraus. Beides gibt es nicht: Kein Hauptquelltext setzt `rewritten`, und eine
+solche Aufgabe legt niemand an. Ein Vermerk endet heute allein, wenn eine Berechnung den Ausgangswert ergibt.
+
+Der ausgelassene ältere Auftrag nimmt dafür nichts weg. Ist die Regel gleich geblieben, hat die Berechnung des neueren
+Stands dieselben Eingaben gelesen und hätte den Vermerk selbst beendet. Spätere Änderungen erhalten Aufträge am aktiven
+Stand. Hat sich die Regel geändert, darf das ältere Ergebnis nicht zählen (W13). Nicht untersucht ist eine Änderung, die
+gleichzeitig mit der Aktivierung festgeschrieben wird. Mit dem Setzen von `rewritten` und der Aufgabe des Vermerks wird
+der Ablauf erreichbar; der Slice, der sie baut, braucht dafür einen Fall.
+
+### Rest vor der Closure
+
+1. `main` mit slice-566 einarbeiten; Signaturstand, Matrix und Stempel neu erzeugen; `make test`,
+   `make integration-test`, `make spec-abdeckung`, beide E2E-Targets und `make gates` wiederholen.
+2. Plan: E5 zu slice-628; der Satz „Ausstehend sind alle drei Einheiten“ in der DoD ist überholt.
+3. §6: Ausgänge zu slice-568 und zum Upgrade. Das Upgrade kann nach V9, V10 und dem Lauf des Targets als entfallen
+   schließen.
+4. §7: Exit und Commit je Lauf, auch des Laufs vor dem Review, Lerneintrag, Register und Paarungen.
