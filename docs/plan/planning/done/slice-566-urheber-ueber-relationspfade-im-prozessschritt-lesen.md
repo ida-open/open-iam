@@ -94,7 +94,7 @@ Instanz. `CREATE_OBJECT` hat kein Zielobjekt und trägt die Urheber der Wirkung.
   Lesestand von O und N (`SPEC-457` Nr. 5 a)) und nicht die Fälle `SEC-53` (n) bis (p): Sie kamen mit
   [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
   und dem Lastenheft 0.118.0 nach dem Bau hinzu. Alles trägt
-  [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
+  [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
 
 ## 2. Definition of Done
@@ -313,7 +313,7 @@ Die Zellen H0 bis H13 folgen der Fassung von `SPEC-401` Nr. 4 a) vor
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md). Sie gilt nach Nr. 4 a)
 (6) für jede Instanz ohne `originalState` weiter, und dieser Slice legt die Liste an keiner Instanz an. Nr. 4 a) (1)
 bis (5) ist hier eine Ausnahme, Träger
-[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md);
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md);
 das betrifft vor allem H8 bis H12.
 
 | Zelle | Änderung nach Schritt 1 | `ASSIGN_ROLE` | `END_ASSIGNMENT` | Stufe |
@@ -352,8 +352,8 @@ das betrifft vor allem H8 bis H12.
 | `EMIT_EVENT` (W-7), `result`-Knoten, Activity | Ausnahme: Schrittarten und Knoten bauen slice-296, slice-312 bzw. slice-297; der Vertrag führt `resultSteps` bereits |
 | Angebotslage in (g) | Nicht in diesem Slice: der Stand `Offers` ist nicht gebaut; Träger ist [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) (§1) |
 | Fälle (h) bis (m) | Ausnahme: slice-561, slice-562 und slice-563 (§1) |
-| Fälle (n) bis (p) | Ausnahme: seit dem Lastenheft 0.118.0; Träger ist [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
-| `SPEC-401` Nr. 4 a) (1) bis (5) und die Fälle dazu in Nr. 4 h) | Ausnahme: neu gefasst mit [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md); Träger ist [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). H0 bis H13 belegen Nr. 4 a) (6) |
+| Fälle (n) bis (p) | Ausnahme: seit dem Lastenheft 0.118.0; Träger ist [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| `SPEC-401` Nr. 4 a) (1) bis (5) und die Fälle dazu in Nr. 4 h) | Ausnahme: neu gefasst mit [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md); Träger ist [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). H0 bis H13 belegen Nr. 4 a) (6) |
 | ND-1, ND-3 | Tabelle „Aus slice-315 übernommen“ |
 
 **Vorgezogener Bauabschnitt: Paket- und Typbindung (freigegeben am 2026-12-22).** Der eigenständig
@@ -576,14 +576,14 @@ dasteht.
   geänderte Position, nennt der gespeicherte Beleg die Wirkung auf O nicht (`SPEC-441` Nr. 4 f), Zelle H9). Die
   Instanz endet dann mit `PROVENANCE_MISSING`, sobald sie die Position liest. Auch `END_ASSIGNMENT` unterbleibt dann:
   Die Person behält die Rolle, selbst wenn der Pfad unverändert ist. — **Ausgang:** eingetreten und
-  übergeben: [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
+  übergeben: [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - Ein Feld ohne Pfad, dessen direkte Lesung sich vor der Eigenschreibung fremd geändert hat, bleibt ungeklärt, wenn ein
   anderes Feld desselben Schritts heute keinen Wert ergibt; der Auswertungsport wertet allein ganze Schritte aus. —
   **Ausgang:** eingetreten und übergeben, ebenfalls slice-617.
 - O verliert eine eigene Schreibung, wenn die Instanz auf O und N verschiedene Wege ging, auch wenn der Schritt auf
   beiden gleich wirkt. Das gilt auf `main` schon; mit den hier zugelassenen Relationspfaden wird der Kreis der
   betroffenen Definitionen größer. — **Ausgang:** eingetreten und
-  übergeben: [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
+  übergeben: [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`). —
   **Ausgang:** eingetreten und in diesem Slice behoben: Zwei Mutationen zu D8 blieben zuerst grün, der Fall D5a fehlte
   (§7).
@@ -679,7 +679,7 @@ reservierten Quell-/Testdateien sowie die 54 tatsächlichen Stempel-/Messdateien
   [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-566.md),
   [DoD sagt Ungebautes zu](../observations/BEO-ALL/dod-sagt-ungebautes-zu/evidence/slice-566.md).
 - **Folge-Slices:**
-  [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md)
+  [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md)
   (`originalState`, gemeinsamer Lesestand, `SEC-53` (n) bis (p); vor dem Start zu teilen),
   [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md) (Antrag),
   [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) (Funktionstrennung, W-5).

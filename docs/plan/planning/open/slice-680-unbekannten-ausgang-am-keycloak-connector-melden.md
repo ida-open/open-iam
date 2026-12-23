@@ -191,7 +191,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 auf `main` gelesen; seine Befunde F-1 und F-2 sind eingetragen.
 
 **Start** (`next` → `in-progress`):
-[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) liegt in `done/`; so
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) liegt in `done/`; so
 ist die Reihenfolge der Läufe festgelegt. Die Klarstellung zu `SPEC-137` Nr. 11 c) (3), `SPEC-166` und `SPEC-220` Nr. 5
 c) vom 2026-12-23 liegt auf `main`. Kein Slice in `in-progress/` nennt in §3 `open-iam-provisioning`, den
 Keycloak-Connector oder `open-iam-testing`. Der Operator hat den Bau am 2026-12-23 freigegeben. W016, die W4-Closure und

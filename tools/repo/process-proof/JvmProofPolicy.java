@@ -9,7 +9,9 @@ final class JvmProofPolicy {
             "blf/process/LoadedProcessDefinition", "blf/process/AbortProcess", "blf/process/ProcessStart",
             "blf/process/InstanceTransition", "blf/process/WaitChange", "blf/process/PathProgress", "blf/process/DispatchMaintenance",
             "blf/process/ProcessExecutionAuthorityKt", "blf/process/ProcessActivation", "blf/process/ProcessAborts", "blf/process/ProcessEvents", "blf/process/ProcessInstances",
-            "blf/process/ProcessAwaiting", "blf/process/ProcessDispatch", "blf/catalog/CatalogPublicationProof", "blf/catalog/PackageStates",
+            "blf/process/ProcessAwaiting", "blf/process/ProcessDispatch",
+            "blf/process/OriginalStateRecording",
+            "blf/catalog/CatalogPublicationProof", "blf/catalog/PackageStates",
             "blf/persistence/postgresql/PostgresProcessActivationUpgrade", "blf/persistence/postgresql/ProcessActivationInstallation",
             "blf/persistence/postgresql/CreateOnlyProcessSchema", "blf/persistence/postgresql/RecordErasure",
             "blf/persistence/postgresql/JdbcTableErasure", "blf/persistence/postgresql/TableErasure");

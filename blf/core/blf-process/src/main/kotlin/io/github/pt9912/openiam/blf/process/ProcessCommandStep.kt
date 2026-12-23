@@ -74,6 +74,10 @@ internal fun interface InstanceInsert {
  * (SPEC-123): Ereignisversion, gesperrte Version, Kandidat, Grund, beim Wegwechsel der Branch und bei der hier
  * angelegten Folgeinstanz ihre Kennung. Ein Wegwechsel bei gleichem Weg und gleichen Feldern beider Kandidaten nennt
  * `BRANCH_CHANGE`. Wirkt O bei gleichem Weg und gleichen Feldern ohne Wegwechsel, entsteht keines.
+ *
+ * Ein `UPDATE_OBJECT` einer Instanz mit `originalState` liefert deren neue Einträge ([OriginalStateRecording]): Sie
+ * liegen vor der Anwendung des Befehls bereit, sein Ergebnis bestimmt allein die Version nach dem Schritt. Ein
+ * Wegwechsel und ein Replay liefern keine.
  */
 internal class ProcessCommandStep(
     private val handlers: Map<String, ProcessCommandHandler>,
@@ -202,6 +206,7 @@ internal class ProcessCommandStep(
             stepSource { prepare(tx, current, step, chosen, held, handler) }
         }
         checkEnding(step, prepared.outcome == CommandResult.Outcome.APPLIED, held)
+        val recording = stepSource { wahl.recording?.prepare(chosen, key.commandId) }
         val result = stepSource {
             try {
                 applyPrepared(continuation, handler, prepared)
@@ -217,7 +222,7 @@ internal class ProcessCommandStep(
         reason?.let { select(tx, current, step, wahl, chosen, it, followUp = followUp) }
         val chosenResults = chosen.results.map { it.copy(processBasis = chosen.basis(it.stepId, wahl.lockedVersion)) }
         val kept = current.results.filter { old -> chosenResults.none { it.stepId == old.stepId } }
-        return Gewaehlt(kept + chosenResults)
+        return Gewaehlt(kept + chosenResults, recorded = recording?.committed(result).orEmpty())
     }
 
     /**
