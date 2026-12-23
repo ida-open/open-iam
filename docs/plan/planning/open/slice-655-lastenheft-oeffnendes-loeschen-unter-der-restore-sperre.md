@@ -10,7 +10,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) ·
-[ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md) (vorgeschlagen, setzt diese Änderung voraus)
+[ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md) (setzt diese Änderung voraus)
 
 **Verantwortlich:** —
 
@@ -61,6 +61,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ## 3. Plan
 
 ### Textvorschlag
+
+**Annahme:** Der Operator hat den Text samt Akzeptanzkriterium am 2026-12-23 freigegeben, dazu getrennt die ADR. Er
+steht wörtlich im Lastenheft 0.119.0.
 
 **[LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j), bisher:**
 
