@@ -178,6 +178,7 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | `settings.gradle.kts`, `tools/repo/architecture-settings.gradle.kts` und a-check-Regeln | update | neue Module und ihre Grenzen, `ARCH-NEG-36` und `ARCH-NEG-37` ([LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
 | `blf/testing/blf-testing/` | update | Vertragsfälle und Double der Sicherheitsinformationen |
 | Testdateien des neuen Moduls | neu | Kriterien in **Bezug** |
+| `docs/user/regelpakete.md` | update | `decision_delegation` in der Aufzählung der verwalteten Typen, für die eine `REJECT`-Regel unzulässig ist (`SPEC-253` Nr. 10 d)) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
 **Bau-Zellen zum Typ der Stellvertretungen** ([ADR-0178](../../adr/0178-typartefakt-der-stellvertretungen.md),
@@ -189,6 +190,11 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | D-2 | `E2E-066` (b): Anlegen, Ändern und Löschen über den Objektport; Anlegen über `DecisionAdminPort.delegate` | je `MANAGED_TYPE_WRITE_REJECTED` ohne Mutation; `delegate` gelingt | Der Typ trägt kein `@Managed`; rot auch im Test des Typartefakts, der die Kennzeichnung und genau die Attribute nach `SPEC-648` Nr. 1 e) hält | `make e2e-embedded`, `make test` |
 | D-3 | `E2E-066` (c): dieselbe Installation ohne `blf-decision-types` | `TYPE_REGISTRATION_INVALID` mit `decision_delegation` in `parameter` | `blf-decision` verlangt den Typ nicht | `make e2e-embedded` |
 | D-4 | Build-Dateien: `blf-decision-types` nennt allein `blf-api`; `blf-decision` nennt `blf-decision-types` nicht | kein Befund | Die Build-Datei von `blf-decision-types` nennt `blf-model`; die von `blf-decision` nennt `blf-decision-types` | `make architecture-check` |
+
+**Verteilter Lauf:** `E2E-066` gilt nach `SPEC-085` in beiden Läufen. D-1 bis D-3 tragen den der Basiskomposition. Den
+der weiteren Komposition mit `make e2e-distributed` übernimmt
+[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), der dieses Target erst baut. Liegt
+er vor diesem Slice in `done/`, fährt dieser Slice D-1 bis D-3 auch dort, mit denselben Mutationen.
 
 `E2E-060` bleibt grün: Ein Typmodul der Anwendung mit `@Managed` wird weiter abgewiesen. Pflicht-Ports nach `SPEC-646`
 Nr. 1 c), die erst [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) füllt, bindet
