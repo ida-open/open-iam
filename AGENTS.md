@@ -252,9 +252,11 @@ Pro Slice:
 3. Betroffene Requirement-/ADR-IDs identifizieren.
 4. Kleinste sinnvolle Änderung planen.
 5. Engsten nützlichen Sensor laufen lassen.
-6. Repo-weiten Gate-Lauf vor Handoff (`make gates`).
+6. Repo-weiten Gate-Lauf vor Handoff (`make gates`); für einen reinen Doku-Stand genügt `make docs-check-host`
+   (`SPEC-054`, Menge in [`tools/repo/doku-weg.sh`](tools/repo/doku-weg.sh)).
 7. Doku/Indizes aktualisieren, falls ein öffentlicher Vertrag berührt.
-8. Ausgeführte Sensors und verbleibende Risiken berichten — keine Erfolgsmeldung ohne Gate-Ausführung.
+8. Ausgeführte Sensors und verbleibende Risiken berichten — keine Erfolgsmeldung ohne Gate-Ausführung;
+   bei einem reinen Doku-Stand ist das `make docs-check-host`.
 
 **Parallele Läufe.** Das WIP-Limit zählt pro Lauf — je Lauf ein `git worktree`
 (oder ein weiterer Klon) und ein Zweig. Läuft dieser Workflow parallel zu einem

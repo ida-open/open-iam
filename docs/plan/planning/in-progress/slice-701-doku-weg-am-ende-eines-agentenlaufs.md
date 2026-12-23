@@ -101,7 +101,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/harness/record-gates.sh` | update | Tree des Arbeitsbaums samt neuer, nicht ignorierter Dateien nach `.harness/state/gates-passed.tree`, über einen eigenen Index; der Index des Aufrufers bleibt unberührt. Der alte Eintrag fällt vorher weg |
 | `.claude/hooks/stop-require-gates.sh` | update | Vor dem Blockieren, außer im strengen Modus: Doku-Weg gegen Tree, gestempelten HEAD und `refs/remotes/origin/main`; die Abfrage „kein Nachweis“ folgt danach. Kopfkommentar |
 | `.githooks/pre-push` | update | Funktionen aus `doku-weg.sh`; zweite Basis des Doku-Wegs ist der Tree statt des gestempelten HEAD. Dessen Prüfung auf Modus, Symlink und Gitlink im ersten Weg bleibt. Kopfkommentar |
-| `tools/repo/pre-push-probe.sh` | update | Zellen unten, für beide Hooks; der Nachweis kommt aus dem echten `record-gates.sh`. Bestehend geändert: 13 und 15 laufen ohne Tree und bleiben abgewiesen, die Meldung nennt den fehlenden Tree; 9a und 25g bleiben durchgelassen, die Meldung nennt den geprüften Inhalt |
+| `tools/repo/pre-push-probe.sh` | update | Zellen unten, für beide Hooks; der Nachweis kommt aus dem echten `record-gates.sh`. Bestehend geändert: 13 und 15 laufen ohne Tree und bleiben abgewiesen, die Meldung nennt den fehlenden Tree; 9a und 25g bleiben durchgelassen, die Meldung nennt den geprüften Inhalt. Die Probe setzt ihre Locale: 27b liest eine englische Meldung von git und war mit deutscher Locale rot |
 | `harness/README.md` | update | §Sensors: Zeile `make pre-push-probe`, Absatz zum Push-Hook; §Minimal agent workflow Nr. 6 |
 | `AGENTS.md` §6 Nr. 6 und Nr. 8 | update | Reiner Doku-Stand: `make docs-check-host` genügt, auch als Beleg der Erfolgsmeldung |
 | `.claude/commands/implement-slice.md` | update | Absatz „Gate-Nachweis + Stop-Hook“ und Schritt 16 |
@@ -125,9 +125,10 @@ Mutation der anderen Basen rot. Wo ein Aufbau mehrere Fälle trägt, stehen sie 
 
 | Zelle | Klasse | Erwartung | Rote Mutation |
 |---|---|---|---|
+| S0 | Stop: gleicher HEAD mit ungedeckter Änderung; neuer HEAD mit dem geprüften Inhalt | frei, je Fall | der Weg über den gleichen HEAD entfällt; der über den gleichen Hash |
 | S1, S7 | Stop: Gate-Lauf, danach ein Doku-Commit; derselbe Stand im strengen Modus, über die Datei und über die Variable | frei; streng blockiert, je Fall | der Doku-Weg entfällt; er gilt auch im strengen Modus |
 | S2 | Stop: statt Doku je Code, eine Datei unter `stempel/`, eine `.md` unter `.claude/`, eine `compose.yaml` unter `docs/`; allein und mit Doku gemischt | blockiert, je Fall | die Menge umfasst jede `.md`; jede Datei unter `docs/`; eine Doku-Datei genügt |
-| S3 | Stop: an einer `.md` unter `docs/` Dateimodus geändert, Symlink, Gitlink | blockiert, je Fall | der Aufruf von `modus_grund` entfällt |
+| S3 | Stop: an einer `.md` unter `docs/` Dateimodus samt Text geändert, Symlink, Gitlink | blockiert, je Fall | der Aufruf von `modus_grund` entfällt |
 | S4, S5, S13 | Stop: Gate-Lauf mit nicht committeter Codeänderung, neuer Codedatei und geschriebenem Stempel; alles committet, dann ein Doku-Commit; danach weiterer Code ohne Commit | frei, vor und nach dem weiteren Code | die Basis Tree entfällt; der Tree entsteht aus HEAD; neue Dateien fehlen im Tree; verglichen wird der Arbeitsbaum statt HEAD |
 | S6 | Stop: Gate-Lauf mit nicht committetem Code, danach allein ein Doku-Commit | frei | die Basis gestempelter HEAD entfällt |
 | S8 | Stop: Tree fehlt; Tree unlesbar; je mit gültigem und mit unbrauchbarem gestempeltem HEAD | gültiger HEAD: Doku frei, Code blockiert; unbrauchbarer: blockiert, auch bei Doku | ein fehlender Tree gilt als ohne Unterschied; ein Fehler von git gilt als leerer Unterschied |
@@ -137,6 +138,16 @@ Mutation der anderen Basen rot. Wo ein Aufbau mehrere Fälle trägt, stehen sie 
 | S12a | Stop: Nachweis alt; HEAD gleich `origin/main` mit neuem Code; danach ein Doku-Commit | frei, je Stand | die Basis `origin/main` entfällt; ein leerer Unterschied zählt nicht |
 | S12b | Stop: wie S12a nach dem Doku-Commit, ohne jeden Nachweis und mit einer nicht committeten Datei | frei | die Abfrage „kein Nachweis“ steht vor dem Doku-Weg |
 | S12d | Stop: seit `origin/main` Code; seit `origin/main` ein Moduswechsel; Code auch ohne jeden Nachweis bei sauberem Baum | blockiert, je Fall | `origin/main` zählt ohne Prüfung der Pfade; ohne Prüfung der Modi; ohne Nachweis genügt der saubere Baum |
+| S9b | wie S9, der Stop hat schon einmal blockiert | frei | das Einbinden steht vor dem Schleifen-Schutz |
+| S14 | Stop: `diffsha` fehlt, Tree und gestempelter HEAD liegen, `origin/main` fehlt; kein Nachweis, kein `origin/main`, sauberer Baum | blockiert, je Fall | Tree und HEAD zählen ohne Nachweis; ohne Nachweis genügt der saubere Baum |
+| T1, T2 | `record-gates.sh`: Index mit vorgemerkter Änderung, neue ausführbare, gelöschte, ignorierte und doch geführte, verdeckte Datei | Index Byte für Byte gleich; der Tree ist der des späteren Commits | der Tree entsteht im Index des Aufrufers; `assume-unchanged` und `skip-worktree` bleiben in der Kopie |
+| T3 | `record-gates.sh`: der Hash scheitert | rot, der alte Tree ist weg | der alte Eintrag bleibt liegen |
+
+**Gleicher Hash bei geändertem Modus:** Der Hash sieht keinen Dateimodus. Ein Commit, der allein einen Modus ändert,
+geht am Laufende wie bisher über den gleichen Hash frei; der Push weist ihn ab (Fall 20). S3 ändert deshalb auch Text.
+
+**Frischer Klon:** Ohne Nachweis entscheidet allein `origin/main`. Ein sauberer Baum ohne Nachweis und ohne
+`origin/main` blockiert (S14); bisher ging er frei.
 
 **Satztabelle:**
 

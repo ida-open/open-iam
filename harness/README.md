@@ -113,7 +113,7 @@ Diese Datei dupliziert sie nicht.
 | `make integration-ddl-schreiben-blf-persistence-postgresql` | Neutrale Schemas aus dem Snapshot und DDL der Persistenz neu schreiben; Docker (`SPEC-542`) | [ADR-0102](../docs/plan/adr/0102-teststufen-unit-integration-e2e.md), [LH-QA-34](../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) |
 | `make stempel-treiber` | Merge-Treiber für `stempel/` einrichten, ein Konflikt behält die eigene Seite; läuft mit `make hooks-install` | [ADR-0070](../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
 | `make contract-test-probe` | Exit-Zweige für Abschlussstatus, Belegentzug, Herkunft, Berichte und Kataloge mit zusätzlichen Adapterläufen ([Skript](../tools/repo/contract-test-probe.sh)); ohne Netz und Docker | [LH-FA-21](../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
-| `make pre-push-probe` | Proben des pre-push-Hooks gegen temporäre git-Repos, mit echtem `git push`, ohne Netz und Docker ([Skript](../tools/repo/pre-push-probe.sh)) | [LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
+| `make pre-push-probe` | Proben des pre-push-Hooks und des Stop-Hooks samt Doku-Weg gegen temporäre git-Repos, mit echtem `git push`, ohne Netz und Docker ([Skript](../tools/repo/pre-push-probe.sh)) | [LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | `make pre-push-traeger` | `.githooks/pre-push` liegt und ist ausführbar; läuft mit `make hooks-install` | [LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | [`make durchstich-abdeckung`](sensors/durchstich-abdeckung.md) | Nach `make test` Integration und E2E mit Agent. Zeilen und Zweige je Modul allein und mit `make test`, JDBC-Klassen separat. Ohne Schwelle und Stempel. Docker (`SPEC-540`). | [ADR-0099](../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0102](../docs/plan/adr/0102-teststufen-unit-integration-e2e.md), [ADR-0101](../docs/plan/adr/0101-abdeckungsziel-allein-an-make-test.md) |
 | [`make spec-abdeckung`](sensors/spec-abdeckung.md) | Fallliste und [Matrix](../docs/developer/spec-abdeckung.md) nach `make test`. Prüft Tag-Stellen, Vertragskennungen, vollständige Adapterläufe, Matrixziele und Integrationsstempel (`SPEC-545`). | [ADR-0111](../docs/plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0113](../docs/plan/adr/0113-existenz-von-stellen-in-abdeckungstags-pruefen.md), [ADR-0114](../docs/plan/adr/0114-kennungen-aus-vertragsberichten-pruefen.md), [ADR-0115](../docs/plan/adr/0115-integrationsnachweis-je-einheit-in-der-abdeckungsmatrix.md) |
@@ -129,7 +129,10 @@ Closure-Kriterien der Slices und Wellen. Docker dient in `make gates` dem Archit
 Der Laufstatus pro Commit steht in CI.
 
 Nach `make hooks-install` prüft der [Pre-Push-Hook](../.githooks/pre-push) den Stand für
-`main` und den dazugehörigen Gate-Nachweis. `make pre-push-probe` belegt sein Verhalten.
+`main` und den dazugehörigen Gate-Nachweis. Der [Stop-Hook](../.claude/hooks/stop-require-gates.sh) prüft ihn am Ende
+eines Agentenlaufs. Für einen reinen Doku-Stand verlangt keiner von beiden `make gates`; beim Push läuft
+`make docs-check-host`. Die Menge der Doku-Dateien steht in [`doku-weg.sh`](../tools/repo/doku-weg.sh), die Regel in
+`SPEC-054`. `make pre-push-probe` belegt das Verhalten beider Hooks.
 
 **Grenze nach der Archivierung:** `make doc-trace` führt archivierte Slices nicht in der Spalte „Slices“.
 
@@ -184,7 +187,7 @@ Zeile.
 3. Betroffene IDs identifizieren.
 4. Kleinste Änderung planen.
 5. Engsten nützlichen Sensor laufen lassen.
-6. Repo-weiten Gate-Lauf vor Handoff (`make gates`).
+6. Repo-weiten Gate-Lauf vor Handoff (`make gates`); für einen reinen Doku-Stand genügt `make docs-check-host`.
 7. Doku/Indizes aktualisieren, falls ein öffentlicher Vertrag berührt.
 8. Ausgeführte Sensors und verbleibende Risiken berichten.
 
