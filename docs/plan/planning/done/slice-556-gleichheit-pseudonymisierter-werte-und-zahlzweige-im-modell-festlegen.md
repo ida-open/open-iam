@@ -86,7 +86,7 @@ der dieselbe Lesart schon festlegt.
   **Berichtigung 2026-12-22:** Das ist der Stand des Codes, nicht die Regel. `SPEC-238` Nr. 1 lässt `exists`, `isNull`
   und `eq`/`ne` desselben Attributs auch über Relationspfade zu und verlangt den Vergleich über die Gleichheitsformen.
   Die Abweisung unzulässiger Formen trägt
-  [slice-614](../open/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md),
+  [slice-614](../next/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md),
   Pfade und Vergleich trägt
   [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
 - Kein `in` und kein `containsItem` in Regeln, kein `in` im Modell — `SPEC-460` Nr. 5 nennt beide in der Menge der
