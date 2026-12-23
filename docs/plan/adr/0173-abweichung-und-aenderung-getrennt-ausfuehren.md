@@ -1,6 +1,6 @@
 # ADR-0173: Abweichung und gewollte Änderung getrennt ausführen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -124,6 +124,8 @@ Abweichung, und über sie entscheidet allein die Fachdomäne**.
 
 ## Fragen an den Operator
 
+Beide beantwortet am 2026-12-23: Die Lesart ist bestätigt, und der Satz steht im Lastenheft 0.120.0. Vorgelegt war:
+
 Eine: Bestätigt er eine Lesart von
 [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f), die auf die Abnahme wirkt?
 Der Wortlaut knüpft den Erfolg bisher an den ganzen Sollzustand: „Erfolg setzt die vollständige Verifikation des
@@ -172,7 +174,10 @@ wäre eine eigene Änderung am Lastenheft.
 
 ## Entwurf der Spezifikation
 
-Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Dabei angepasst: In `SPEC-679` Nr. 3
+stehen die zu führenden Inhalte am Satzende, und das Ablaufbild zu
+[ARC-222](../../../spec/architecture.md#arc-222) nennt für `VERIFIED` den Teil des Auftrags, für `iam` den ganzen
+Sollzustand.
 
 **SPEC-677 Nr. 7,** neu:
 
@@ -384,6 +389,7 @@ ein Zugang kehrte ohne `RESTORE` in ein Ziel zurück, jeweils festgehalten als B
 | 2026-12-23 | Proposed; Anlass ist ein Anliegen der externen Fachdomäne Open PAM | — |
 | 2026-12-23 | Review eingearbeitet (F-1 bis F-9) und an die übernommenen Entscheidungen angeglichen. Vom Wortlaut des Berichts weichen ab: F-1 (Vorrang der Regel zum Wechsel des Zugangs), F-2 (`activeDiffers`), F-5 (Einschränkung auf Felder ohne `secret`, Meldung unter einer Sperre), F-6 („auch ohne Auftrag“), F-8 (Fortbestand bestätigter Inhalte nach dem letzten Bedarf) | [Bericht](../../reviews/2026-12-23-adr-0173-review.md) |
 | 2026-12-23 | F-10 bis F-12 der Nachschau im Wortlaut übernommen; Frage an den Operator nennt die Wirkung auf die Abnahme | [Bericht](../../reviews/2026-12-23-adr-0173-review.md) |
+| 2026-12-23 | Accepted durch den Operator, samt der vorgelegten Lesart | „Entscheidung“ |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
