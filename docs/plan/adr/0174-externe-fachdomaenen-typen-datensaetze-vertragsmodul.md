@@ -52,6 +52,10 @@ Genehmigung per Compare-and-Set und erfasst die Bedarfe; Objekt, Verbrauch und B
   Löschwirkung und im Löschlauf eines Mandanten. `applied` erfährt je Änderung, ob der Wächter sie geprüft hat, und
   verlangt nur dann eine Genehmigung. Sonst startete eine Installation nach einem Restore nicht mehr, sobald das
   Löschprotokoll ein geschütztes Objekt nennt.
+- Eine nicht geprüfte Änderung erweitert keinen Zugang. Löscht das Löschprotokoll einen Nachbarn, den ein
+  fortbestehendes geschütztes Objekt nennt, etwa die einzige zugelassene Gruppe einer Regel, wäre der neu abgeleitete
+  Bedarf in vielen Zielen weiter als der genehmigte. Auch ein entfallender Bedarf kann öffnen, wenn er einen sperrenden
+  Eintrag trug. Deshalb bleibt in beiden Fällen der bisherige Bedarf, bis die Fachdomäne eine Änderung genehmigt.
 - Eine Genehmigung aus der Zeit vor einem Restore gilt nicht; das legt der Arbeitsbereich fest.
 - Fehlt der Wächter oder nennen ihn zwei, startet die Installation nicht. Ein vergessener Wächter öffnet den Typ also
   nicht.
@@ -75,6 +79,7 @@ Genehmigung per Compare-and-Set und erfasst die Bedarfe; Objekt, Verbrauch und B
 | Widerruf zwischen Prüfung und Verbrauch | nichts geschrieben |
 | Abbruch zwischen Genehmigung und Objektport | Genehmigung bleibt offen; Wiederholung mit gleicher `commandId` |
 | Restore, danach löscht das Löschprotokoll das Objekt oder seinen Nachbarn | gelingt ohne Genehmigung, Installation startet |
+| Das Löschprotokoll entfernt die einzige Einschränkung eines fortbestehenden Objekts | bisheriger Bedarf bleibt, kein Auftrag |
 | Genehmigung verbraucht, danach Restore auf den Stand davor | Genehmigung gilt nicht |
 
 Alle Zeilen belegt `E2E-065`.
@@ -103,6 +108,13 @@ Annahme oder Ablehnung. Fachlich offen ist nichts; Lastenheft und ADRs tragen di
 - Negativ: Mehrere geschützte Objekte ändern sich nicht in einem Commit; jeder Aufruf ändert eines.
 - Negativ, akzeptiert: Der Verbrauch einer Genehmigung hat kein eigenes Audit-Ereignis. Ihn belegt das der
   Objektänderung mit derselben `correlationId`.
+- Negativ, akzeptiert: Bleibt nach einem Restore ein bisheriger Bedarf stehen, behält auch ein gelöschter Nachbar seinen
+  Zugang im Ziel, bis die Fachdomäne eine Änderung genehmigt. Das betrifft allein Fälle, in denen das Entfernen selbst
+  einen Zugang öffnen würde.
+- Negativ, akzeptiert: Der Bedarf zu einem Objekt, das das Löschprotokoll löscht, entfällt immer; diese Löschung war
+  genehmigt. Hatte die Ressource inzwischen weitere, mit dem Restore verlorene Einträge, kann so ihr letzter entfallen.
+  Mit `RestoreNotice` wartet das auf die Freigabe der Restore-Sperre, ohne Angabe nicht. Jeder Restore gehört deshalb
+  angegeben; das sagt die Betriebsdokumentation.
 - Negativ, akzeptiert: Wer einen Typ erst nachträglich schützt, zu dessen Relationen schon Zugriffe über ein Angebot
   bestehen, muss vorher Angebot und Zugriffe beenden. Sonst hielte der Wächter deren Ende auf. Eine Prüfung dafür
   entsteht nicht: Bisher kann keine Fachdomäne einen Typ schützen, und ein neuer Typ ist von Anfang an geschützt.
@@ -140,9 +152,14 @@ Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
 >   Objekt, erwartete Version, Werte und Relationen, bei einer Anlage Typ, Werte und Relationen. Ob eine Genehmigung
 >   nach einem Restore gilt, legt SPEC-446 Nr. 7 e) fest. `applied` verbraucht die Genehmigung jeder geprüften Änderung
 >   an einem solchen Typ in derselben Transaktion; ist sie dort nicht mehr offen, ist das `TransactionFailed(CONFLICT)`.
->   Für eine nicht geprüfte Änderung verlangt es keine Genehmigung und führt allein die eigenen Datensätze und Bedarfe
->   nach; offene Genehmigungen zu einem gelöschten Objekt entfallen. Kein Attribut eines solchen Typs trägt
->   `@Calculated` oder `@Pseudonymized`, sonst `TYPE_REGISTRATION_INVALID` mit dem Feldpfad.
+>   Für eine nicht geprüfte Änderung verlangt es keine Genehmigung. Es führt die eigenen Datensätze nach und erfasst den
+>   Entfall der Bedarfe zum gelöschten Objekt; offene Genehmigungen dazu entfallen. Verliert ein fortbestehendes
+>   geschütztes Objekt dabei eine Relation, verlangt der nachgeführte Bedarf nichts, was der bisherige nicht verlangt
+>   hat, und lässt nichts entfallen, dessen Entfernen nach SPEC-677 Nr. 1 b) erweitert, gemessen am Sollzustand der
+>   Ressource nach der Transaktion. Ist das nicht möglich, etwa weil eine Einschränkung wegfiele, bleibt der bisherige
+>   Bedarf unverändert, bis eine genehmigte Änderung ihn ersetzt; das Modul hält das in seinen Datensätzen fest. Kein
+>   Attribut eines solchen Typs, auch keines aus einer Erweiterung, trägt `@Calculated` oder `@Pseudonymized`, sonst
+>   `TYPE_REGISTRATION_INVALID` mit dem Feldpfad.
 
 In der Lesart am Ende von d) steht statt „nur an Typen der IAM-Typartefakte“: „nur an den aufgezählten Typen und
 Relationen“.
@@ -180,7 +197,7 @@ geschützten Typ (SPEC-253 Nr. 12 e))“.
 
 | Fall | Inhalt |
 |---|---|
-| `E2E-065` | **Genehmigung:** Schreiben ohne, mit abweichender und mit passender Genehmigung über Objektport, Relationsport, Prozessbefehl und Regelpaket: allein die passende gelingt, sonst `MANAGED_TYPE_WRITE_REJECTED` mit Audit. Zwei parallele Verbräuche: einer gelingt. Widerruf der Genehmigung, nachdem der Wächter sie gelesen hat und bevor `applied` läuft: Objekt unverändert, kein Bedarf, Genehmigung widerrufen. Abbruch und Wiederholung mit gleicher `commandId`: eine Wirkung. **Löschung:** Restore mit einem danach gelöschten geschützten Objekt und mit einem danach gelöschten Nachbarn, auf den es zeigt: Die Initialisierung endet `READY`, Objekt und Relation fehlen, der Bedarf zum gelöschten Objekt ist entfallen. Verbrauchte Genehmigung, danach Restore auf den Stand davor: abgewiesen. **Einrichtung:** Wächter fehlt, doppelt, ohne Teilnehmer: `PORT_NOT_CONFIGURED`; unbekannter Typ in `guardedTypes`, Attribut mit `@Calculated` oder `@Pseudonymized`: `TYPE_REGISTRATION_INVALID`. Zugriffsangebot auf eine Relation eines geschützten Typs, als `relationTypeId` und als `responsibleRelationTypeId`: `ACCESS_OFFER_INVALID` |
+| `E2E-065` | **Genehmigung:** Schreiben ohne, mit abweichender und mit passender Genehmigung über Objektport, Relationsport, Prozessbefehl und Regelpaket: allein die passende gelingt, sonst `MANAGED_TYPE_WRITE_REJECTED` mit Audit. Zwei parallele Anlagen mit derselben Genehmigung: eine gelingt. Widerruf der Genehmigung, nachdem der Wächter sie gelesen hat und bevor `applied` läuft: Objekt unverändert, kein Bedarf, Genehmigung widerrufen. Abbruch und Wiederholung mit gleicher `commandId`: eine Wirkung. **Löschung:** Restore mit einem danach gelöschten geschützten Objekt und mit einem danach gelöschten Nachbarn, auf den es zeigt: Die Initialisierung endet `READY`, Objekt und Relation fehlen, der Bedarf zum gelöschten Objekt ist entfallen. Der gelöschte Nachbar ist die einzige Einschränkung des fortbestehenden Objekts, Restore ohne Angabe: Dessen Bedarf ist unverändert, kein Auftrag. Dasselbe, wenn der Nachbar ein sperrendes Mitglied einer gemeinsamen Ressource trägt (`memberRemovalGrants` `ALWAYS`) und ein zweites Objekt dort weiter einen Bedarf hat: Das Mitglied bleibt im Ziel. Gegenprobe: Das Objekt nennt zwei zugelassene Nachbarn, einer wird gelöscht: Allein dessen Eintrag wird entzogen. Verbrauchte Genehmigung, danach Restore auf den Stand davor: abgewiesen. **Einrichtung:** Wächter fehlt, doppelt, ohne Teilnehmer: `PORT_NOT_CONFIGURED`; unbekannter Typ in `guardedTypes`, Attribut mit `@Calculated` oder `@Pseudonymized`: `TYPE_REGISTRATION_INVALID`. Zugriffsangebot auf eine Relation eines geschützten Typs, als `relationTypeId` und als `responsibleRelationTypeId`: `ACCESS_OFFER_INVALID` |
 | `E2E-060` | Lauf (b) entfällt hier; (a), (c), (d), (e) bleiben `TYPE_REGISTRATION_INVALID` |
 
 ## Rote Mutationen
@@ -193,6 +210,9 @@ Alle werden in `E2E-065` rot.
 | `applied` verbraucht ohne Vergleich des Zustands | Genehmigung, Widerruf |
 | `applied` verlangt auch beim Anwenden des Löschprotokolls eine Genehmigung | Löschung |
 | `applied` lässt den Bedarf zum gelöschten Objekt bestehen | Löschung |
+| `applied` erfasst nach einer nicht geprüften Änderung einen weiteren Bedarf | Löschung |
+| `applied` lässt den Bedarf des fortbestehenden Objekts ganz entfallen | Löschung |
+| Der bisherige Bedarf bleibt auch dann, wenn der Entzug allein einschränkt | Löschung |
 | Der Wächter vergleicht den festgehaltenen Restore nicht | Löschung |
 | Eine Installation ohne Wächter startet | Einrichtung |
 | Die Registrierung nimmt ein pseudonymisiertes Attribut an | Einrichtung |
@@ -205,9 +225,10 @@ Alle werden in `E2E-065` rot.
 ## Gesucht nach
 
 `@ParticipantRequired`, `teilnehmerpflichtig`, `@Managed`, `MANAGED_TYPE_WRITE_REJECTED`, `MutationGuard`,
-`MutationParticipant`, `MutationChange`, `replayDeletion`, `ACCESS_OFFER_INVALID`. Gelesen: `SPEC-120`, `SPEC-123` e),
-`SPEC-125` g), `SPEC-253` Nr. 8 bis 12, `SPEC-341` Nr. 1, `SPEC-366` Nr. 1, `SPEC-423`, `SPEC-424`, `SPEC-428` Nr. 1 und
-3, `SPEC-440`, `SPEC-441`, `SPEC-446`, der Fall `E2E-060`.
+`MutationParticipant`, `MutationChange`, `replayDeletion`, `ACCESS_OFFER_INVALID`, `absenceGrants`,
+`memberRemovalGrants`, `onLastDemand`. Gelesen: `SPEC-120`, `SPEC-123` e), `SPEC-125` g), `SPEC-253` Nr. 8 bis 12,
+`SPEC-341` Nr. 1, `SPEC-366` Nr. 1, `SPEC-423`, `SPEC-424`, `SPEC-428` Nr. 1 und 3, `SPEC-440`, `SPEC-441`, `SPEC-446`,
+`SPEC-675` Nr. 1, 2 und 7, `SPEC-676`, `SPEC-677` Nr. 1 und 7, der Fall `E2E-060`.
 
 ## Trigger für Re-Evaluierung
 
@@ -222,6 +243,7 @@ Ort für beide: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 - 2026-12-23: Auf geschützte Typen beschränkt und nach dem Review überarbeitet. Eigene Datensätze stehen in
   [ADR-0179](0179-arbeitsbereich-eines-externen-moduls.md); die Freigabe eigener Typen für Erweiterungen und das
   Vertragsmodul mit der Konfiguration des Connectors werden getrennt vorgelegt.
+- 2026-12-23: Befunde der Nachschau eingearbeitet: Eine nicht geprüfte Änderung erweitert keinen Zugang.
 
 ---
 
