@@ -1,0 +1,213 @@
+# Slice slice-654: Zielbindungen und ihren Bestand lesbar machen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt — eines von `open/`, `next/`,
+`in-progress/`, `done/`. Er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine. Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei aus `open/`
+oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
+leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** ohne Zuordnung, vorgeschlagen für
+[wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md). Spec-Slice vor
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), der den Signaturstand von
+`blf-provisioning-api` festlegt und den Bau trägt.
+
+**Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), f), i), k) ·
+[ADR-0154](../../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md) ·
+[ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md) und
+[ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md) (beide vorgeschlagen; dieser Entwurf gilt auch
+ohne sie)
+
+**Berührte Spec-Stellen:** `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-674` Nr. 3, Nr. 4 c), d) und e) · `SPEC-675` Nr. 3 b)
+und Nr. 5 · `SPEC-682` · `SPEC-288` · `ARC-103`, `ARC-223`
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Architect). **Datum:** 2026-12-23.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
+
+**Ziel:** Eine Fachdomäne kann ihre Zielbindungen lesen und auflisten, mit Zustand, Sperrgründen und Revision, und je
+Bindung die Ressourcen mit Schreibsperre, Eigentum und offenen Aufträgen. Der Bericht der Initialisierung nennt
+gesperrte Bindungen aller Fachdomänen, auch `iam`.
+
+**Anlass:** Anliegen der externen Fachdomäne Open NET vom 2026-12-23, Material eines Dritten. Nach einer Versionssperre
+braucht die erneute Vorlage die aktuelle `version` der Bindung (`SPEC-675` Nr. 5 a)), und keine Operation liefert sie.
+Die Person, die freigibt, sieht weder offene Aufträge noch Schreibsperren.
+
+**Einordnung:** Technik, ohne ADR. Das Lastenheft verlangt autorisierte und auditierte manuelle Entscheidungen
+([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f)) und eine Bibliothek
+„mit dokumentierten öffentlichen Ports“ (k)). `SPEC-675` Nr. 3 b) und `SPEC-674` Nr. 4 d) und e) verlangen die
+Sichtbarkeit im Bericht schon; `SPEC-428` Nr. 1 führt dafür kein Feld. Der Entwurf schließt diese Lücke und wählt keine
+Architektur: Er ändert keine Schutzprüfung und keinen Zustand.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein Bau und keine Signatur in Kotlin —
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) legt die Typen an.
+- Keine neue Sicht für `iam`: Dort lesen die bestehenden Ports Aufträge und Bestand; eine zweite Sicht umginge deren
+  Aktionen.
+- Keine Entscheidung zu fehlendem Connector, Ablösung oder Stilllegung — die beiden ADRs.
+- Kein Feld für die Situationssperre einer Ressource (`SPEC-675` Nr. 6): Der betroffene Auftrag nennt sie mit
+  `WRITE_LOCKED`, und die Meldung nennt die Situation.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
+
+### Liefer-Punkte
+
+- [ ] Der Entwurf aus §3 steht nach Annahme in `spec/specification.md` und `spec/architecture.md`, mit Historie-Zeile.
+- [ ] §3 von [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) führt die Zellen aus
+      §3.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Annahme durch den Operator nach dem Review von Entwurf und beiden ADRs gegeneinander.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; Beobachtungs-Register fortgeschrieben.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md` | update | Text unten |
+| `spec/architecture.md` | update | Text unten |
+| `slice-541` §3 | update | Bau-Zellen |
+
+### Entwurf der Spezifikation
+
+**`SPEC-675` Nr. 5,** `DomainProvisioningPort` und Typen zusätzlich:
+
+```text
+DomainProvisioningPort {
+  binding(context, bindingId: Text): BindingView?
+  bindings(context, domainId: Text, cursor: Text?, limit: Int?): Page<BindingView>
+  bindingResources(context, bindingId: Text, openOnly: Boolean, cursor: Text?, limit: Int?): Page<ResourceView>
+}
+Page<T> { items: List<T>, nextCursor: Text? }
+BindingView { binding: TargetBinding, findings: List<ErrorCode> }
+ResourceView { …, openOrders: List<OrderSummary> }
+OrderSummary { orderId: UUID, desiredVersion: Long, kind: RESTRICTING | EXTENDING | NEUTRAL, state: OrderState,
+               code: ErrorCode?, version: Long }
+```
+
+**`SPEC-675` Nr. 5,** neuer Buchstabe f):
+
+> f) **Lesen:** `binding`, `bindings`, `bindingResources` und `resource` fragen `ProvisioningAuthority` mit `READ`,
+> `bindings` ohne `bindingId`. Sie lesen allein den Mandanten des Kontexts; eine unbekannte Bindung und eine eines
+> anderen Mandanten ergeben gleichermaßen kein Ergebnis bzw. eine leere Seite. Sie ändern nichts, greifen nicht auf das
+> Ziel zu und legen weder Feldwerte noch Zugangsdaten offen. `limit` folgt SPEC-288; `bindings` ist nach `bindingId`,
+> `bindingResources` nach `resourceId` geordnet. `findings` nennt jeden geführten Sperrgrund in der Reihenfolge nach b)
+> und danach den Befund der lesenden Instanz zur eingebundenen Umsetzung (`PORT_NOT_CONFIGURED` oder
+> `CONNECTOR_VERSION_CHANGED`), jeden Code einmal; `binding.blockedCode` bleibt der maßgebliche Grund. `openOrders`
+> nennt jeden Auftrag der Ressource, der weder `VERIFIED` noch `DISCARDED` ist, nach `desiredVersion` und `orderId`;
+> sein `version` ist der erwartete Stand für SPEC-677 Nr. 5. Mit `openOnly` stehen allein Ressourcen mit offenem
+> Auftrag, Schreib- oder Konfliktsperre in der Liste. Eine Seite ist ein Lesestand; zwischen zwei Seiten kann sich der
+> Bestand ändern, und maßgeblich bleibt die Prüfung der ausgeführten Operation.
+
+**`SPEC-674` Nr. 3,** `AuthorityOperation` zusätzlich `READ`. Der Satz „Die Verfahren der Ports nach SPEC-675 Nr. 5
+fragen ihn vor jeder Wirkung“ wird ergänzt um „und vor jedem Lesen“. **Nr. 4 c),** Zusatz:
+
+> `READ` ist `DENY` mit `ACCESS_DENIED`; Bindungen, Bestand und Aufträge liest `iam` über ihre eigenen Ports.
+
+**`SPEC-428` Nr. 1,** `InitializationReport` zusätzlich:
+
+```text
+bindingFindings[]: BindingFinding
+BindingFinding { tenantId, domainId: String, bindingId: String, state: String, version: Long, codes[]: ErrorCode }
+```
+
+`InitializationParticipant` zusätzlich `checkBindings(): List<BindingFinding>`. Dazu:
+
+> - `checkBindings` ruft die Initialisierung in Nr. 3 e) nach `recordInstallationSettings` auf. `blf-provisioning` prüft
+>   darin jede Zielbindung nach SPEC-675 Nr. 3 b), für `iam` nach SPEC-674 Nr. 4 d) und e), schreibt Sperren mit ihrem
+>   Audit und liefert jede Bindung mit Sperrgrund oder Befund. Andere Teilnehmer liefern eine leere Liste.
+>
+> `bindingFindings` nennt je Mandant und Fachdomäne, auch `iam`, jede solche Bindung mit Zustand, Revision und allen
+> Codes in der Reihenfolge nach SPEC-675 Nr. 5 b), bei jeder Initialisierung erneut, auch wenn sie schon vorher gesperrt
+> war. Es nennt weder Ziel noch Zugangsdaten. Eine fehlende technische Grundlage nach SPEC-674 Nr. 4 e) steht als
+> `CAPABILITY_MISSING`.
+
+**`SPEC-428` Nr. 3 e),** Zusatz am Ende: „ sowie Prüfung der Zielbindungen (`checkBindings`)“. Die Prüfung liegt nach
+dem Restore (Nr. 3 d)), weil sie schreibt und den wiederhergestellten Stand beurteilt, und nicht in
+`checkStoredConfiguration`, das allein liest.
+
+**`SPEC-675` Nr. 3 b)** und **`SPEC-674` Nr. 4 d)** und **e):** „im Initialisierungsbericht“ erhält jeweils den Verweis
+„(`bindingFindings`, SPEC-428 Nr. 1)“. **`SPEC-288`:** zu den Listen treten die nach `SPEC-675` Nr. 5 f).
+
+**`SPEC-682`,** neue Fälle:
+
+| Kennung | Kriterium | Fall und Orakel |
+|---|---|---|
+| `PRV-CT-69` | e), i) | Bindungen in `PROPOSED`, `ACTIVE`, `BLOCKED` mit zwei Sperrgründen, eine eines anderen Mandanten: `bindings` nennt über mehrere Seiten jede eigene genau einmal, mit `state`, `blockedCode`, `version` und beiden Gründen in Rangfolge; `binding` zur fremden wie zur unbekannten ohne Ergebnis. Mit der gelesenen `version` gelingt die erneute Vorlage nach einer Versionssperre |
+| `PRV-CT-70` | e), f), i) | Ressourcen ohne Offenes, mit Schreibsperre, mit Konflikt und mit je einem Auftrag jedes Zustands: `bindingResources` nennt Sperre, Eigentum und genau die nicht abgeschlossenen Aufträge, `openOnly` lässt allein die Ressource ohne Offenes weg; `decide` gelingt mit der gelesenen `version`; kein Zugriff auf Ziel oder Zugangsdaten, kein Feldwert in der Sicht; ohne `READ` und für `iam` `ACCESS_DENIED`; `limit` 0 und 1001 `SCHEMA_VALIDATION_FAILED` |
+| `PRV-CT-71` | e), i), l) | Initialisierung mit Versionssperre, vorher bestehender manueller Sperre, IAM-Überschneidung und IAM-Versionsbefund bei `ACTIVE`: `bindingFindings` nennt genau diese mit Zustand, Revision und Codes, eine unauffällige nicht; die zweite Initialisierung nennt die weiter gesperrten erneut, ohne neues Audit-Ereignis der Sperre; mit `RestoreNotice` steht `AUDIT_RESTORE` vor dem Ereignis der Sperre |
+
+### Sicht
+
+[ARC-103](../../../../spec/architecture.md#arc-103): „der Bericht nennt Zielbindungen mit Sperrgrund oder Befund“.
+[ARC-223](../../../../spec/architecture.md#arc-223): „`DomainProvisioningPort`“ wird zu „`DomainProvisioningPort`, auch
+mit den Lesesichten auf Zielbindungen und ihren Bestand“.
+
+### Bau-Zellen
+
+| Zelle | Mutation | rot |
+|---|---|---|
+| Sperrgründe vollständig | allein `blockedCode` | `PRV-CT-69` |
+| Mandant des Kontexts | Filter fehlt | `PRV-CT-69` |
+| Offene Aufträge | `HELD` oder `QUARANTINED` fehlt | `PRV-CT-70` |
+| Autorisierung | `READ` nicht gefragt, je Operation | `PRV-CT-70` |
+| Bericht für `iam` | `iam` ausgelassen | `PRV-CT-71` |
+| Fortbestehende Sperre | allein neue Sperren gemeldet | `PRV-CT-71` |
+| Reihenfolge | Prüfung vor dem Restore | `PRV-CT-71` |
+
+### Abgleich
+
+Gesucht nach `ResourceView`, `DomainProvisioningPort`, `AuthorityOperation`, `Page<`, `InitializationReport`,
+„Bericht der Initialisierung“, „Initialisierungsbericht“, `TargetBinding`. Ausgang je Stelle:
+
+- `SPEC-674` Nr. 3: `OrderStore.held` nutzt `Page` ohne Definition; der Entwurf definiert sie. `OrderStore` bleibt:
+  `byResource` liefert die offenen Aufträge.
+- `SPEC-675` Nr. 5: „Jede Operation fragt `ProvisioningAuthority`“ gilt schon für `resource`, ohne passenden Wert;
+  `READ` schließt das. Eine Abweisung wird nach `SPEC-674` Nr. 3 auditiert, ein erfolgreiches Lesen nicht.
+- `SPEC-679` Nr. 3: „Die bestehenden öffentlichen Sicht- und Connector-Typen ändern sich dadurch nicht“ meint die dort
+  genannten internen Aufzeichnungen und bleibt.
+- `SPEC-301` Nr. 8 (`IamPage`): gleiche Form in `open-iam-api`; das BLF darf sie nicht verwenden.
+- `SPEC-989` (`listHeld`): eigene Sicht der Fachdomäne `iam`, bleibt.
+
+## 4. Trigger
+
+**Start** (`next` → `in-progress`): Der Operator hat den Entwurf angenommen.
+
+**Bindung nach außen:** in `done/`, bevor
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) den Signaturstand anlegt.
+
+## 5. Closure-Trigger
+
+Beide Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, und die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+- `bindingResources` liest je Seite bis zu 1000 Ressourcen und deren Aufträge über `byResource`. Der Aufwand ist nicht
+  gemessen; [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) baut die Abfrage —
+  **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert allein Dokumente.
+
+**Vorgelagert — offene Beobachtungen sichten:** beim Start gegen das [Register](../observations/README.md).
+
+Alle berührten Sub-Areas GF.
