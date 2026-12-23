@@ -262,12 +262,21 @@ Teststufe.
 | (c) Ruheeintrag | U | `SPEC-402` Nr. 7 l); [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-4 nennt `make contract-test` | Dc, `DormancyTest` in `make test` |
 | (d) Schranke ohne Wirkung | U | `SPEC-402` Nr. 7 l) | Dd, `AssignmentGateTest` |
 | nebenläufige Relation | U | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-3: `make test` | L8 |
-| neue Relationsart | U | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-6: `make test` | L11, fehlt noch; `PERS-CT-29` und `JdbcStandCausesTest` prüfen allein das neue Attribut |
-| nicht gewählter Zweig | U und D | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-2: `make e2e-embedded` | U: `RelationPathRecalculationTest`, aus slice-061; D: D8, fehlt noch |
+| neue Relationsart | U | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-6: `make test` | L11, `SpaetereSchemaversionProzessTest`: Relationsart und Attribut bis zur Wirkung der Instanz, je mit Gegenprobe; Kantenmenge am JDBC-Träger in `JdbcStandCausesTest` |
+| nicht gewählter Zweig | U und D | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-2: `make e2e-embedded` | U: `RelationPathRecalculationTest`, aus slice-061; D: D8, `ProzessUrheberDurchstichTest` mit den vier Lagen unter der Tabelle |
 
 Einheitsfälle für Dc und Dd lässt `SPEC-402` Nr. 7 l) zu. Austritt, Bestätigen und Ende ohne Bestätigung haben im Code
 allein ihren Port, keine Umsetzung; ihre Fälle entstehen mit ihr. Der Einheitsfall belegt die drei Änderungsarten des
 Schreibers `DormantRelationWriter`, über den nach `SPEC-402` Nr. 7 g) jeder dieser Wege schreibt.
+
+**Lagen von D8** (W-2), je mit U abgewiesen und mit X wirksam; `c` ist `bereich`, `x` ist `marke`, `flag` ist
+`anstoss`: Der Zweig bleibt nicht gewählt; V wählt ihn danach (Ablauf A-3); X setzt `x` vor der Wahl auf den alten Wert
+zurück; bei `c = x oder y` nimmt X danach `y` zurück (Beispiel zu Option M). Nach der Schreibung von U hat `c` keine
+neue Version. Drei Mutationen gehören dazu: allein die Mengen des gewählten Zweigs, keine Vereinigung ohne neue Version
+und allein die Ursachen des Auftrags.
+
+**Grenze von L11:** Das Objekt der Einrichtung liegt auf dem Pfad der Lesung. Ist es selbst das auslösende, liest jeder
+`EVALUATE_RULE` die Menge seiner `$id` mit `unknown` (`SPEC-402` Nr. 7 e)), und allein ein entziehender Befehl wirkt.
 
 **Frühere Eigenschreibung aus einem Relationspfad** (Befund F-1 des Reviews): Schritt 1 schreibt `marke` aus dem Pfad
 zur Einheit, danach ändert sich der Pfad, dann wirkt ein Rollenbefehl. O verwendet die beim eigenen Schritt bekannten
