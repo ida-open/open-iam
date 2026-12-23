@@ -246,6 +246,7 @@ von `PRV-CT-159` trägt [slice-659](slice-659-zielbindungen-abloesen-und-stillle
 | Kennung | eigene · eigener Mandant, andere Fachdomäne · anderer Mandant · unbekannt |
 | Umsetzung des Connectors | freigegebene · fehlt, je außer `iam` und für `iam` |
 | Zustand der Bindung | `PROPOSED` · `ACTIVE` · `BLOCKED`, je mit keinem, einem und zwei Sperrgründen |
+| Wirksame Freigabe | keine · Stand der geltenden Fassung; daneben nichts vorgelegt · erneut vorgelegt · neue Fassung vorgelegt, abgewiesen, entfallen, freigegeben, gleichzeitig freigegeben |
 | Sperre durch einen anderen Mandanten | keine · vermerkt · festgeschrieben |
 | Fassung und Nachweis | ohne · mit vorgelegter Fassung; Nachweis vorhanden · fehlt, je für Konfiguration, `lateEffectBound` und vorherige Fassung |
 | Initialisierung | erste · erneute; mit Restore-Angabe · ohne |
