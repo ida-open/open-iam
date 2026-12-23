@@ -154,7 +154,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | (2) `rejected` hält, gleich ob rechterelevant und ob ein Modell aktiv ist | T2; Wechsel des Modells: Ausnahme, [slice-622](slice-622-vermerk-bei-nicht-mehr-rechterelevantem-attribut-halten.md) |
 | (2) zurückgehaltener Wert gilt für die übrigen als `UndeterminedValue` | T12 |
 | (2) Vorteil setzt alle auf `rejected`; Grenze und abgelöster Beitrag nicht | T3, T4, T5 |
-| (2) `unknown` prüft gegen jede Identität und entfällt mit dem Beitrag | T11; Prüfung gegen jede Identität: gebaut mit [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) |
+| (2) `unknown` prüft gegen jede Identität und entfällt mit dem Beitrag | T11; Prüfung gegen jede Identität: gebaut mit [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) |
 | (2) Eine Berechnung ohne Änderung schreibt weder Vermerk noch Urhebermenge | T10 |
 | (3) Zustand des Auftrags je Ausgang | T2, T3, T5, T7, T8; warten auf Zwischenwerte: Ausnahme, [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | (4) Vermerk des Verwerfens | Ausnahme: [slice-417](slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md); die Form ohne `rejected`: Z2 |

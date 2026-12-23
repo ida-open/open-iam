@@ -144,7 +144,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md),
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md),
 [slice-625](slice-625-beitraege-eines-vermerks-speichern.md) und
 [slice-637](slice-637-portablen-zugang-zu-vermerken-verlangen.md) liegen in `done/`, die angenommenen
 [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) und

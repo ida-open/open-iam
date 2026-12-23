@@ -152,7 +152,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | Nr. 8 b): Urheber jeder Regel, die ein Beitrag ist, zählen in der Prüfung | A1, Q1 |
 | `SPEC-402` Nr. 7 c) (2): ihre Urheber in der Urhebermenge, auch bei gleichem Ergebnis und `UndeterminedValue` | M1 |
 | `SPEC-402` Nr. 7 e): Urheber der Regel eines selbst berechneten Attributs | M2 |
-| `SPEC-004` j): Berechnungsstand für gesicherte, gesetzte und zurückgehaltene Werte | R2; zurückgehalten, auch ohne neuen Beitrag: Ausnahme, belegt mit [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) (W13, W14) |
+| `SPEC-004` j): Berechnungsstand für gesicherte, gesetzte und zurückgehaltene Werte | R2; zurückgehalten, auch ohne neuen Beitrag: Ausnahme, belegt mit [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) (W13, W14) |
 | [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) Nr. 3: Ausnahme für zwei Personen, kein Warten | R5; A1 mit `QUARANTINED` |
 | [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md), Fitness Function a) bis e), g), h), j) | Z1, D1; f), i) und j) mit Bestätigen: [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) |
 | [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md), offene Grenze | Ausnahme: [slice-624](slice-624-ergebnis-nach-einer-aktivierung-unabhaengig-vom-zeitpunkt.md) |

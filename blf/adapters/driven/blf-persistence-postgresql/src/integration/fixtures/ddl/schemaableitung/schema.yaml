@@ -227,6 +227,7 @@ tables:
       baseline: { type: text }
       causes: { required: true, type: text }
       inputs: { required: true, type: text }
+      jobs: { type: text }
       object_id: { required: true, type: uuid }
       since: { required: true, timezone: true, type: datetime }
       since_submicro: { type: biginteger }

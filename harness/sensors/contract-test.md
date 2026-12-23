@@ -20,6 +20,8 @@ Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul
 mit demselben Eingang. Der Bericht hält die Zuordnung zu Modul und Port sowie Teil-Vermerke fest.
 Je registriertem Fall des Policy-Katalogs trägt der Bericht die Ausführung am Double und an `TenantModelPolicy`.
 Er gleicht jede weitere Adapterkennung mit der Fallmenge des einmal registrierten Katalogs ab.
+`RCG-CT-01` prüft `RightsChangeGuard` mit unbekannten Urhebern: gegen jede Identität über einen Weg und ohne Weg, neben
+bekannten Handelnden, mit `onlyBy`, ohne Modell, in den unzulässigen Kontexten und im anderen Mandanten.
 `PERS-CT-02` beobachtet erneutes Teilen desselben Zählers nach geteilter, ausschließlicher und erhöhender
 Bindung mit Gegenanforderung einer zweiten Transaktion bis zur Freigabe.
 `PERS-CT-11` lässt zwei Transaktionen denselben nicht geführten Mandantensatz lesen und anlegen; die zweite wartet und
@@ -38,6 +40,8 @@ Katalog und einer Lesesicht im Speicher.
 Teil-Vermerke zeigen die Grenze je Fall. Produktive Adapterpfade belegen die Integrationseinheiten der umgestellten
 Adapter (`make integration-test`) und die bestehenden E2E-Targets (`SPEC-542` Anm. 10 Nr. 1). Ein übernommener
 Bericht gilt für den vom Stempel erfassten Eingang.
+Der Bericht führt `RCG-CT-01` am Double. Gegen `ModelRightsChangeGuard` läuft derselbe Katalog in `make test`; dort
+weicht allein der Unterfall mit `onlyBy` ohne unbekannte Urheber ab, und der Test hält genau diese Abweichung fest.
 Die Stichprobe in `make test` führt ausgewählte Einheiten erneut aus.
 
 ## Ausgabe und Ausgänge

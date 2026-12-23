@@ -118,7 +118,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | E4 | Zwei geänderte Attribute mit verschiedenen Urhebern | Ereignis vereinigt; je Eintrag allein die eigenen | Einträge mit der Menge des Ereignisses | U |
 | E5 | Guard gebunden; kein Guard; `unknown` und `onlyBy` am Beitrag | gleiches Ereignis; Angaben unverändert | nur ein Weg wird geändert; Eintrag neu gebildet | U |
 | E6 | Prüfung nennt einen Urheber als geprüft | kein `checked` in Ereignis, Eintrag und Versionsherkunft | das Zurückschreiben setzt `checked` | U |
-| E7 | Gemeinsame Prüfung weist ab, an einem anderen Attribut steht ein Vermerk von C | Ereignis nennt C nicht | Urheber aller Vermerke im Ereignis ([slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), V-5) | U |
+| E7 | Gemeinsame Prüfung weist ab, an einem anderen Attribut steht ein Vermerk von C | Ereignis nennt C nicht | Urheber aller Vermerke im Ereignis ([slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), V-5) | U |
 | E8 | Wert gleich, Urhebermenge wächst | kein Ereignis; Urhebermenge vereinigt | Ereignis bei jeder Bestätigung | U |
 | K1 | X fließt in Y, offener Eintrag von B an einer Eingabe von X, Y gibt B ein Recht | Y unbestimmt, B steht am Eintrag zu X | Folgeauftrag ohne B | U |
 | Z1 | `POL-E2E-060` (a) bis (e), je mit ihrer genannten roten Mutation | wie dort | wie dort, je Teilfall | U |

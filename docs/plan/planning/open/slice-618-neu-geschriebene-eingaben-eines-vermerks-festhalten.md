@@ -49,7 +49,7 @@ verlinken.
 `baseline`. Es bleiben eher mehr Werte unbestimmt, und niemand gewinnt.
 
 **Herkunft:**
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), Zelle
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), Zelle
 E5: Ein Vermerk endet heute allein, wenn die Berechnung wieder den letzten bestimmten Wert ergibt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -171,7 +171,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md),
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md),
 [slice-625](slice-625-beitraege-eines-vermerks-speichern.md) und
 [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) liegen in `done/`, und kein Slice in
 `in-progress/` nennt in §3 `RecalculationRunner.kt`, `RecalculationRightCheck.kt` oder `ObjectWriteBack.kt`.

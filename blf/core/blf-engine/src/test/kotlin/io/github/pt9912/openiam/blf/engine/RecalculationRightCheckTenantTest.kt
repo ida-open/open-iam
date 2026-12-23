@@ -163,7 +163,8 @@ class RecalculationRightCheckTenantTest {
     }
 
     private fun blockOf(tenant: TenantId, baseline: TypedValue) =
-        RecalculationBlock(tenant, objectId, "summary", baseline, listOf(titleInput), creator, since, 3)
+        RecalculationBlock(tenant, objectId, "summary", baseline, listOf(titleInput), creator, emptyList(),
+            since, 3)
 
     /**
      * `guard.open` nennt den Mandanten des Auftrags; ein anderer ist `ScopeViolation` des Wächters.

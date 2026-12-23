@@ -476,7 +476,7 @@ class RightsChangeGuardTest {
         val end = PlannedAssignmentChange("beenden", before, before.copy(ended = true))
         val relation = RelationRef("document_owner", DOCUMENT, identity)
         val base = RightsChange(
-            AT, RightsCheckContext.PROCESSING, PlannedChange(emptyList(), emptyList()), emptyList(), listOf(end),
+            AT, RightsCheckContext.PROCESSING, false, PlannedChange(emptyList(), emptyList()), emptyList(), listOf(end),
             emptyList(), IdentityMembershipChange(emptyList(), emptyList()), null, null,
         )
         assertEquals(RightsCheck.Allow(emptySet()), world.check(base))

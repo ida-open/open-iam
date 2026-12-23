@@ -26,10 +26,16 @@ data class PlannedRelationChange(val relation: RelationRef, val before: Relation
 
 data class RelationState(val dormant: Boolean)
 
-/** Vorgesehene Änderung samt Prüfkontext und Deltas für den Rechtevergleich (SPEC-388 Nr. 1 b)). */
+/**
+ * Vorgesehene Änderung samt Prüfkontext und Deltas für den Rechtevergleich (SPEC-388 Nr. 1 b)). [unknown] ist die
+ * Angabe derselben `CauseSet`, aus der die übergebenen Handelnden stammen. Mit [unknown] prüft
+ * `RECALCULATION_WRITE` gegen jede Identität des Mandanten; in jedem Kontext außer `RECALCULATION_WRITE` und
+ * `PROCESSING` ist es `IllegalArgumentException`.
+ */
 data class RightsChange(
     val at: Instant,
     val context: RightsCheckContext,
+    val unknown: Boolean,
     val planned: PlannedChange,
     val roles: List<PlannedRoleChange>,
     val assignments: List<PlannedAssignmentChange>,

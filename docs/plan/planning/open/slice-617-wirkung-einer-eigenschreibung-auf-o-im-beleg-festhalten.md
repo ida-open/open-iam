@@ -13,13 +13,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
-[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 1, 2 und 7 ·
 [ADR-0135](../../adr/0135-positionsnachweis-je-objektversion.md) ·
-[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
+[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (dritter Bauschritt)
 
-**Berührte Spec-Stellen:** `SPEC-124` (`originalState`) · `SPEC-401` Nr. 4 a), c), g), h) und j) · `SPEC-402` Nr. 7 ·
-`SPEC-457` Nr. 5 a) · `SPEC-057` (`SEC-53` (n) bis (p)) — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-124` (`originalState`) · `SPEC-401` Nr. 4 a) (1) bis (3) und (6), g), h) und j) ·
+`SPEC-402` Nr. 7 · `SPEC-454` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -37,29 +36,46 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Instanz hält je eigener Schreibung in `originalState` fest, woraus sich der Wert auf der
-Ereignisgrundlage O ergab und wessen Angaben O dafür las. Spätere Schritte bilden O daraus. O und N lesen Relationen,
-Zielobjekte und Urheber in einem Schritt nur einmal. So legt es
-[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) fest.
+Ereignisgrundlage O ergab und wessen Angaben O dafür las. Spätere Schritte bilden den Wert der geschriebenen Position
+auf O daraus. Eine spätere Änderung an einem Pfad oder Zielobjekt ändert O nicht mehr, und wessen Angabe allein O
+las, erhält daraus keine Rolle.
 
-**Herkunft:**
+**Herkunft:** Zwei Reste aus §6 von
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md): Zelle H9 (Pfad und fremd
+geänderte Position im selben Ausdruck) und Grenze (b) (ein Feld ohne Pfad neben einem Feld, das heute keinen Wert
+ergibt). Beide enden heute mit `PROVENANCE_MISSING`; auch ein Entzug unterbleibt dann. Dazu kommen die Ausnahmen aus
+§1 desselben Slice.
 
-- Zwei Reste aus §6 von [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md):
-  Zelle H9 (Pfad und fremd geänderte Position im selben Ausdruck) und Grenze (b) (ein Feld ohne Pfad neben einem Feld,
-  das heute keinen Wert ergibt). Beide enden heute mit `PROVENANCE_MISSING`; auch ein Entzug unterbleibt dann.
-- Die Ausnahmen aus §1 desselben Slice: `SPEC-401` Nr. 4 a) (1) bis (5) mit den Fällen dazu in Nr. 4 h), `SEC-53` (n)
-  bis (p) und der gemeinsame Lesestand nach `SPEC-457` Nr. 5 a).
+**Aufteilung vom 2026-12-23:** Der Plan trug zuerst den ganzen Gegenstand der
+[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md). Er ist nach ihren
+Bauschritten geteilt; die Punkte, die
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) hierher übergab, tragen jetzt:
 
-**Umfang:** Dieser Plan trägt den ganzen Gegenstand, damit keiner der Punkte ohne Träger ist. Für einen Slice ist er zu
-groß. Vor `next` teilt der Planner ihn nach den vier Bauschritten der ADR: gemeinsamer Lesestand; Feld, Spalte und
-Upgrade; Einträge, offene Position und Entzug im Zweifel; berechnete Attribute und Warten.
+| Punkt | Träger |
+|---|---|
+| gemeinsamer Lesestand, `SPEC-457` Nr. 5 a) | [slice-639](slice-639-gemeinsamer-lesestand-beider-kandidaten.md) |
+| Feld, Spalte und Upgrade, noch ohne Liste an neuen Instanzen | [slice-640](slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
+| Einträge samt leerer Liste und `adoptedCauses`, `SPEC-401` Nr. 4 a) (1) bis (3) und (6); H9 und Grenze (b) | dieser Slice |
+| offene Position: N wirkt oder `FAILED` mit Folgeinstanz, (5) | [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
+| Entzug im Zweifel, (5) | [slice-648](slice-648-entzug-im-zweifel.md) |
+| Warten auf die Neuberechnung; Urheber der Einträge über berechnete Attribute, (3) und (4) | [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) |
+| Wert berechneter Attribute auf O und Feststellung einer fremden Änderung daran, (4) und (5) | [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
+| Fälle zu a) in Nr. 4 h) | erstens hier und in [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md), zweitens und drittens hier, drittens mit gelöschtem Objekt [slice-648](slice-648-entzug-im-zweifel.md), viertens, sechstens und siebtens [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), fünftens [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) |
+| `SEC-53` (n) bis (p) | [slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) |
+
+Zugesagt ist die Entscheidung erst, wenn alle Teile gebaut sind. Bis dahin gilt für eine offene Position weiter
+`SPEC-401` Nr. 4 g): Die Instanz endet ohne Wirkung.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Einträge für Instanzen, die ohne `originalState` begannen — für sie gilt `SPEC-401` Nr. 4 a) (6) bis zu ihrem
-  Ende; gebaut und belegt ist das mit
-  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
+- Kein Verhalten bei offener Position und keine Verwendung von `adoptedCauses` für die Wahl —
+  [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
+  [slice-648](slice-648-entzug-im-zweifel.md); hier entsteht das Feld.
+- Kein eigener Wert berechneter Attribute auf O —
+  [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md); O liest sie bis dahin wie bisher.
+- Keine Einträge für Instanzen, die ohne `originalState` begannen — für sie gilt (6) bis zu ihrem Ende; gebaut und
+  belegt ist das mit [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
 - Kein Attributwert an der Instanz und keine Änderung am Feldbeleg der Versionshistorie — die ADR verwirft beides.
-- Keine Historie für Relationen — eigene Entscheidung, hier nicht nötig.
 
 ## 2. Definition of Done
 
@@ -70,21 +86,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Festhalten und Lesestand:** Jeder Commit eines `APPLY_COMMAND` mit `UPDATE_OBJECT` schreibt die Einträge nach
-      `SPEC-401` Nr. 4 a) (1) bis (3), auch bei `NO_EFFECT`; Speichern, Lesen und Upgrade halten Einträge, leere Liste
-      und fehlende Liste auseinander. O und N verwenden denselben Lesestand (`SPEC-457` Nr. 5 a)).
-- [ ] **Verwenden:** Spätere Schritte bilden O nach `SPEC-401` Nr. 4 a) (1) bis (5), mit berechneten Attributen,
-      Warten, offener Position und Entzug im Zweifel. Die sieben Fälle zu a) in Nr. 4 h) sind belegt; H9 und Grenze
-      (b) enden für neue Instanzen nicht mehr mit `PROVENANCE_MISSING`.
-- [ ] **Nachweis:** Jede Zeile der Fitness Function der ADR ist auf jeder dort genannten Stufe belegt, dazu `SEC-53`
-      (n) bis (p) in `make e2e-embedded`, je mit Gegenprobe und roter Mutation.
+- [ ] **Festhalten:** Jeder Commit eines `APPLY_COMMAND` mit `UPDATE_OBJECT` schreibt die Einträge nach `SPEC-401`
+      Nr. 4 a) (1) bis (3), auch bei `NO_EFFECT` und dann mit `adoptedCauses`; jede neue Instanz beginnt mit leerer
+      Liste.
+- [ ] **Lesen:** Spätere Schritte bilden den Wert und die Urheber einer eigenen Schreibung auf O aus dem Eintrag. H9
+      und Grenze (b) enden für neue Instanzen nicht mehr mit `PROVENANCE_MISSING`.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
-      Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
 - [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
-      Dieser Slice ändert Start oder Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
+      Dieser Slice ändert den Start oder die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
 - [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
@@ -111,66 +124,81 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main/` | update | optionales Feld `originalState` an der Prozessinstanz; Textstand aus `make port-signaturen-schreiben` |
-| `blf/core/blf-process/src/main/` (`ProcessStandwahl.kt`, `ProcessFieldEvidence.kt`, `ProcessHistoricalWrite.kt`, `ProcessPathWrite.kt`, `ProcessInstances.kt`) | update | Einträge bilden und O daraus lesen; offene Position, Entzug im Zweifel, Warten |
-| `blf/core/blf-engine/src/main/` | update | gemeinsamer Lesestand beider Kandidaten; Auswertung auf den Eingaben eines Eintrags |
-| `blf/core/blf-process/src/test/` | update | Zellen der Stufe U; fünf Teststellen zitieren den früheren Wortlaut von `SPEC-401` Nr. 4 a) und werden nachgezogen |
-| `blf/adapters/driven/blf-persistence-postgresql/`, `tools/repo/` | update | Spalte `original_state`, Upgrade, Integrationsfälle |
-| `blf/testing/blf-testing/src/testFixtures/` | update | Double und Vertragsfall |
-| `referenzanwendung/src/durchstich/` | update | Zellen der Stufe D |
-| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Prozessklassen |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/` (neue Datei für das Bilden der Einträge; `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessTransitions.kt`) | neu / update | Einträge bilden, im Commit des Schritts speichern, O daraus lesen |
+| `ProcessHistoricalWrite.kt`, `ProcessPathWrite.kt`, `ProcessFieldEvidence.kt` (`blf-process`) | update | Zuordnung nach (6) allein noch für Instanzen ohne Liste |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt`, bei Bedarf der Port in `blf-api` mit `signaturstand.txt` | update | ein Feld auf den Eingaben eines Eintrags auswerten |
+| `ProcessOwnWritesTest.kt`, `ProcessPathWriteTest.kt`, `ProcessStandwahlTest.kt`, `StandwahlFixture.kt`; neue Klasse für die Einträge | update / neu | Zellen der Stufe Unit; fünf Teststellen zitieren den früheren Wortlaut von `SPEC-401` Nr. 4 a) und werden nachgezogen |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessUrheberDurchstichTest.kt` | update | Zellen der Stufe E2E |
+| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Matrix nach Klassen** (Stufe U ist `make test`, C `make contract-test`, I `make integration-test`, D
-`make e2e-embedded`). Stelle ist, wo nichts anderes steht, `SPEC-401` Nr. 4 a); U in den Fällen ist die betroffene
-Person, X eine unbeteiligte:
+**Größe:** etwa 13 Kotlin-Dateien. **Gemeinsame Dateien:** `ProcessKernel.kt` und `ProcessTransitions.kt` mit
+[slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md),
+`ProcessStepEvaluation.kt` mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
+[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
+[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md).
 
-| Zelle | Stelle | Klasse | Erwartung | Rote Mutation | Stufe |
-|---|---|---|---|---|---|
-| L1 | `SPEC-457` Nr. 5 a) | Kante, Zielobjekt oder Urhebermenge wird zwischen den Auswertungen von O und N geändert, je eine | beide verwenden denselben Stand | die zweite Auswertung liest neu | U, I |
-| E1 | (1) | N ändert nichts (`NO_EFFECT`), weil derselbe Wert schon steht | Eintrag entsteht; O trägt den neuen Wert | `NO_EFFECT` schreibt keinen Eintrag | U |
-| E2 | (1) | O erreicht den Schritt nicht oder nennt ein anderes Objekt | O unverändert, die Urheber seines Wegs zählen | Wert von N wird übernommen | U |
-| E3 | (1) | Wegwechsel; gescheiterter Schritt; Rollback und neuer Versuch; Wiederholung des Befehls | kein Eintrag; nach dem Rollback entsteht er neu | Eintrag in jedem Fall | U |
-| E4 | (2) | gleicher Wert auf gleichem und auf anderem Weg | Eintrag nennt die Version; O vergibt nichts aus dem alten Wert | der gleiche Weg wird verlangt | U, D |
-| E5 | (2) | Kopie, Literal, `max` und Pfadwert, auf O und N verschieden; danach geänderter Pfad (H9, Grenze (b)) | O trägt den eigenen Wert, die Zuweisung endet | O trägt den alten Wert, den von N oder den heutigen Pfadwert | U, D |
-| E6 | (2) | pseudonymisiertes Attribut mit abweichendem Wert | weder Wert noch Form im Eintrag | eines davon steht darin | U |
-| E7 | (2) | zweiter Schritt kopiert die Position | Kopie trägt Wert und Urheber von O | Kopie trägt den Wert von N | U |
-| E8 | (3) | allein O liest die Angabe von U; später liest O die Position oder ein daraus berechnetes Attribut, ein- und zweistufig | U erhält keine Rolle | Eintrag ohne Urheber; nur die Urheber des berechneten Attributs zählen | U, D |
-| R1 | (4) | Position auf O wie beim Ereignis; geändert ohne fremde Änderung; geändert mit fremder Änderung; nicht feststellbar | Ereignisversion; gesperrte Version; offen; Ereignisversion | je Ausgang ein anderer | U, D |
-| R2 | (4) | Neuberechnung aus eigener Schreibung oder Aktivierung offen; in Quarantäne; letzter Durchlauf `POLICY_LIMIT_EXCEEDED` | wartet ohne Versuch; wartet nicht, ihre `causes` zählen | Wahl vor der Neuberechnung; Warten in jedem Fall; `causes` fehlen | U, D |
-| F1 | (5) | jeder Beleg einer fremden Änderung und jeder Grund für „nicht feststellbar“, je einer | wie im Wortlaut | je Beleg: er wird nicht gelesen | U, I |
-| F2 | (5) | `adoptedCauses`: übernommene fremde Angabe, mit Wirkung und bei `NO_EFFECT` | U zählt als hinzugekommen, die Rolle endet | Feld fehlt bei `NO_EFFECT` | U, D |
-| F3 | (5) | Eingabe gelöscht, getilgt, pseudonymisiert; Auswertung scheitert; Activity mit fremd geänderter Eingabe | Position ist offen | O behält den alten Wert | U, D |
-| F4 | (5) | Auswertung auf O scheitert mit `PSEUDONYMIZATION_UNAVAILABLE` | keine Wahl, Wiederholung ohne Versuch | Position gilt als offen | U |
-| F5 | (5) | offene Position: N entzieht; niemand Hinzugekommenes betroffen; möglicher Entzug von O, auch hinter einem Warteschritt; keiner davon | N wirkt; N wirkt; `REVOKED_IN_DOUBT` mit Folgeinstanz; `FAILED` mit `PROVENANCE_MISSING` | je Ausgang ein anderer | U, D |
-| F6 | (5) | keine fremde Änderung nach dem Ereignis, U setzte eine gelesene Angabe davor | O und N gleich, bestehende Rolle bleibt, kein `REVOKED_IN_DOUBT` | Attribut ist auch ohne fremde Änderung offen | U, D |
-| B1 | (6) | Instanz ohne Liste; neue Instanz | bisherige Regel (H0 bis H13); leere Liste | fehlende Liste gilt als leer | U |
-| P1 | `SPEC-124` | Einträge, leere Liste und fehlende Liste speichern, lesen und durch das Upgrade führen | unverändert | Fehlen und Leere fallen zusammen | C, I |
-| S1 | `SPEC-124` | Instanzabfrage, Audit, Ereignis, Log, Trace, Metrik | nennen `originalState` nicht | ganze Instanz wird ausgegeben | U |
-| K1 | j) | Einträge entstehen allein im Kern | `make process-proof-check` grün | weiterer Ort bildet sie | `make process-proof-check` |
-| N1 | `SEC-53` (n) | Regelresultat des ersten Schritts wird nicht verwendet | U trägt die Rolle; Gegenproben mit `BRANCH` und mit Feld: `OWN_ADVANTAGE_REJECTED` | jedes Regelresultat zählt; Gegenproben: Resultat ohne Urheber | D |
-| N2 | `SEC-53` (o) | geprüfte Kantenmenge eines früheren Schritts | U trägt die Rolle; Gegenprobe mit Pfadlesung: `OWN_ADVANTAGE_REJECTED` | Kantenmenge zählt weiter; Gegenprobe: Pfadlesung ohne Kantenmenge | D |
-| N3 | `SEC-53` (p) | U führt das erwartete Ereignis herbei | `OWN_ADVANTAGE_REJECTED`; mit X trägt U die Rolle | Urheber des konsumierten Ereignisses nicht vereinigt | D |
+**Matrix nach Klassen** (U ist die betroffene Person, X eine unbeteiligte; O ist die Ereignisgrundlage, N der
+gesperrte Stand):
 
-Zelle D5a in [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) prüft die
-Mutation „Menge zur verwendeten Version lesen“. Mit `originalState` läuft sie erneut und muss rot bleiben.
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| E1 | ein anderer setzt vorher denselben Wert, N ändert nichts (`NO_EFFECT`) | Eintrag entsteht; O trägt den neuen Wert, keine Rolle aus dem alten | Unit | `NO_EFFECT` schreibt keinen Eintrag |
+| E2 | O erreicht den Schritt nicht; O nennt ein anderes Objekt | Wert auf O unverändert, Eintrag ohne `value` mit den Urhebern seines Wegs | Unit | Wert von N wird übernommen; Urheber fehlen |
+| E3 | Wegwechsel; gescheiterter Schritt; Rollback und neuer Versuch; Replay des Befehls | kein Eintrag; nach dem Rollback genau einer | Unit | Eintrag in jedem Fall; zweiter Eintrag beim Replay |
+| E4 | O und N schreiben denselben Wert auf verschiedenen Wegen; später wirkt O | Eintrag nennt die Version; keine Rolle aus dem alten Wert | Unit, E2E | der gleiche Weg wird verlangt |
+| E5 | Kopie, Literal, `max` und Pfadwert, auf O und N verschieden; danach ändern sich Pfad und eine eigene Angabe von U (H9, Grenze (b)) | O trägt den eigenen Wert, `END_ASSIGNMENT` wirkt | Unit, E2E | O trägt den alten Wert, den von N oder den heutigen Pfadwert, oder die Instanz hält |
+| E6 | pseudonymisiertes Attribut mit abweichendem Wert | weder Wert noch Form im Eintrag | Unit | eines davon steht darin |
+| E7 | zweiter Schritt kopiert die geschriebene Position | Kopie trägt Wert und Urheber von O | Unit | Kopie trägt den Wert von N oder ist offen |
+| E8 | allein O liest die Angabe von U, N schreibt denselben Wert; später liest O die Position | U erhält keine Rolle | Unit, E2E | Eintrag ohne Urheber |
+| E9 | Eingaben eines Eintrags: Position über einen Pfad, abwesende Position, `result`, früherer Eintrag | jede steht mit Version bzw. Bezug im Eintrag; O ergibt denselben Wert erneut | Unit | je Art: sie fehlt oder wird heute gelesen |
+| E10 | N übernimmt eine fremde Änderung bei `NO_EFFECT`, unmittelbar und über den Weg; dasselbe mit Wirkung | `adoptedCauses` nennt die Urheber; bei Wirkung fehlt das Feld, der Feldbeleg trägt sie | Unit | Feld fehlt; nur der Wert, nicht der Weg zählt |
+| E11 | O und N nennen verschiedene Positionen; mehrere Schritte | je Position ein Eintrag, in Commit-Reihenfolge gelesen | Unit | nur die Positionen von N; ältester Eintrag gilt |
+| B1 | neue Instanz und Folgeinstanz; Instanz ohne Liste | leere Liste; bisherige Regel, H0 bis H13 bleiben grün | Unit | fehlende Liste gilt als leer |
+| K1 | Einträge entstehen allein im Kern aus den Auswertungen derselben Transaktion | Prüfung grün | `make process-proof-check` | ein weiterer Ort bildet sie |
 
-Die Satztabelle trägt der Planner beim Teilen je Slice ein, aus dem Wortlaut der Spezifikation und mit jeder Zeile der
-Fitness Function der ADR.
+Zelle D5a aus [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) prüft die
+Mutation „Menge zur verwendeten Version lesen“. Sie läuft mit `originalState` erneut und muss rot bleiben.
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-401` Nr. 4 a), Einleitung: Wert der Ereignisversion, ersetzt durch das eigene Ergebnis auf O, gleich was am Objekt steht | E4, E5, E1 |
+| ebenda: O unverändert bei nicht erreichtem Schritt oder anderem Objekt; Literal aus einem nur auf N erreichten Schritt | E2; bestehender Fall zum Literal bleibt grün |
+| (1): je Position von O oder N ein Eintrag im Commit, auch bei `NO_EFFECT` | E1, E11 |
+| (1): keine spätere Änderung an Relation oder Zielobjekt ändert O | E5 |
+| (1): Wegwechsel und gescheiterter Schritt schreiben nichts | E3 |
+| (2): gleicher Wert in der Version nach dem Schritt oder der Ereignisversion | E4 |
+| (2): sonst die Eingaben, auch über Relationen, bei Abwesenheit, aus früheren Einträgen und je `result`; erneute Auswertung liest nichts Heutiges | E5, E7, E9 |
+| (2): pseudonymisiertes Attribut in der Form des Schreibers | E6 für den Eintrag; den Wert auf O belegt [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
+| (3): Urheber des Befehls bzw. des Wegs; zählen, sobald O die Position liest; N unberührt | E8, E2 |
+| (3): über ein berechnetes Attribut | Ausnahme: [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) |
+| (4), (5) | Ausnahme: [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md), [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-648](slice-648-entzug-im-zweifel.md); `adoptedCauses` festhalten E10 |
+| (6): neue Instanz mit leerer Liste; ohne Liste gilt die bisherige Regel | B1 |
+| `SPEC-124`: `version`, `value`, `adoptedCauses`, kein Wert in der Liste, Folgeinstanz leer | E1, E2, E6, E9, E10, B1 |
+| `SPEC-124`: `unknown` in `causes` eines Eintrags wirkt wie bei einem Regelresultat | E8 mit `unknown` |
+| `SPEC-454`: Spalte besteht vor dem ersten Schritt eines Kerns, der Einträge schreibt | [slice-640](slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) vor diesem Slice; B1 |
+| `SPEC-401` Nr. 4 j): Einträge aus derselben gebundenen Auswertung | K1 |
+| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Nur O liest die Angabe von U“ · „Gleicher Wert auf verschiedenen Wegen“ · „Kopie, Literal, `max` und Pfadwert“ (je `make test` und `make e2e-embedded`) | E8 · E4 · E5 |
+| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „P setzt vorher denselben Wert“ · „Zweiter Schritt kopiert“ · „O erreicht den Schritt nicht“ · „Pseudonymisiertes Attribut“ · „Instanz ohne Liste“ (`make test`) | E1 · E7 · E2 · E6 · B1 |
+| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Konstruktiver Nachweis“ (`make process-proof-check`) | K1 |
+| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, übrige Zeilen | Ausnahme: Träger in der Tabelle in §1 |
+| DoD Festhalten / Lesen | E1 bis E3, E6, E9 bis E11, B1, K1 / E4, E5, E7, E8 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Gegenstand ist nach §1 geteilt,
-[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`, und
-kein Slice in `in-progress/` nennt in §3 eine der Dateien aus `blf-process` oben.
+**Start** (`next` → `in-progress`): [slice-639](slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
+[slice-640](slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) liegen in `done/`, und kein Slice in
+`in-progress/` nennt in §3 `ProcessStandwahl.kt` oder `ProcessKernel.kt`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Einer der vier Bauschritte ist allein nicht lieferbar; der Schnitt wird neu
-  gefasst.
+- `in-progress` → `next` (zu groß): `adoptedCauses` geht mit E10 in
+  [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md), das das Feld als Erstes liest.
 - `in-progress` → `open` (blockiert): Ein Schritt erreicht `APPLY_COMMAND`, ohne dass beide Kandidaten ausgewertet
   vorliegen; der Architect entscheidet, was der Eintrag dann nennt.
 
@@ -190,10 +218,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein älterer Programmstand liest während eines Versionswechsels eine Instanz mit `originalState` und verträgt das Feld
-  nicht. Das Ergebnis der Prüfung geht vor dem Bau an den Architect — **Ausgang:** bei der Closure.
-- Bis zum letzten Bauschritt liest O berechnete Attribute wie bisher; die Entscheidung ist erst mit ihm zugesagt —
-  **Ausgang:** bei der Closure.
+- Bis [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) gebaut ist, liest O berechnete
+  Attribute wie bisher; die Entscheidung ist erst dann zugesagt — **Ausgang:** bei der Closure.
 - Instanzen ohne Liste können bis zu ihrem Ende weiter mit `PROVENANCE_MISSING` enden — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
@@ -226,11 +252,11 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-api`, `blf-process`,
-`blf-engine`, die Persistenz, das Testkit und die Referenzanwendung.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-process`,
+`blf-engine` und die Referenzanwendung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
 [Register](../observations/README.md) zu wiederholen: `BEO-ALL/tragende-stelle-ohne-fall` und
-`BEO-ALL/double-und-adapter-weichen-an-randform-ab` (Zelle P1).
+`BEO-ALL/dod-sagt-ungebautes-zu`.
 
 Alle berührten Sub-Areas GF.

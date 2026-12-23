@@ -159,7 +159,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt
 in `done/`, die angenommene [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) liegt mit ihrem
 Wortlaut auf `main`, und kein Slice in `in-progress/` ändert den Port `RecalculationStore` oder das Grundschema der
 Persistenz.

@@ -146,10 +146,11 @@ class MemoryRecalculationStoreInputs(private val defect: Defect?) : Recalculatio
     }
 
     private fun nestedIds(tx: Transaction, key: Key): Int {
-        if (defect != Defect.ERASE_COUNTS_NESTED) return 0
+        if (defect != Defect.ERASE_COUNTS_NESTED && defect != Defect.ERASE_COUNTS_BLOCK_JOBS) return 0
         return when (val stored = tx.memory().get(key)) {
-            is OpenInputCause -> stored.jobs.orEmpty().size
-            is PortableRecalculationBlock -> stored.inputs.size
+            is OpenInputCause -> if (defect == Defect.ERASE_COUNTS_NESTED) stored.jobs.orEmpty().size else 0
+            is PortableRecalculationBlock ->
+                if (defect == Defect.ERASE_COUNTS_NESTED) stored.inputs.size else stored.jobs.size
             else -> 0
         }
     }

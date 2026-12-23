@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
+import io.github.pt9912.openiam.blf.api.RecalculationBlockJob
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RuleVersion
@@ -103,6 +104,12 @@ internal fun activation(
     packageId: String = RECALC_PACKAGE,
 ) = ActivationJob(tenantId, packageId, sequence, typeId, RECALC_CAUSES, cursor, completed, version)
 
+/** Zwei beitragende Aufträge mit verschiedenen Urhebern, der zweite mit unbekannten. */
+internal val RECALC_BLOCK_JOBS = listOf(
+    RecalculationBlockJob(contractId(81), RECALC_CAUSES),
+    RecalculationBlockJob(contractId(82), CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)),
+)
+
 internal fun recalcBlock(
     tenantId: TenantId,
     objectId: UUID,
@@ -116,6 +123,7 @@ internal fun recalcBlock(
     baseline = baseline?.let { TypedValue.Text(it) },
     inputs = listOf(RecalculationBlockInput(objectId, "eingabe", null, null, false)),
     causes = RECALC_CAUSES,
+    jobs = RECALC_BLOCK_JOBS,
     since = RECALC_NOW,
     version = version,
 )

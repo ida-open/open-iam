@@ -337,6 +337,7 @@ CREATE TABLE "blf_recalculation_block" (
     "baseline" TEXT,
     "causes" TEXT NOT NULL,
     "inputs" TEXT NOT NULL,
+    "jobs" TEXT,
     "object_id" UUID NOT NULL,
     "since" TIMESTAMP WITH TIME ZONE NOT NULL,
     "since_submicro" BIGINT,

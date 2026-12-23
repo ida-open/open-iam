@@ -44,7 +44,7 @@ abgewiesen hat, weil ein Modellwechsel hin und zurück ihn ungeprüft ins Objekt
 `writeWithoutGuard` schreibt X trotz Vermerk, sobald die Berechnung auch einen anderen Wert ändert. Kehrt das frühere
 Modell zurück, ergibt jede Berechnung denselben Wert und prüft nichts mehr. Die Schritte bis zum Schreiben belegt
 eine Probe der Verifikation von
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) (V-4),
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) (V-4),
 der letzte ist am Code gelesen.
 
 **Zweiter Gegenstand, dieselbe Stelle:** Ist ein Ergebnis unbestimmt, etwa wegen einer unbestimmten Eingabe oder

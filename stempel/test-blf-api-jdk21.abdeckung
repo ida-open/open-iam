@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-api-jdk21
-hash 6fc5bf97e4e704b00c1d33da6f371c88c351ab0effb53c3d2797b08817718916
+hash 5c85dbca855919755b3e9db2d8bb266a47dd38ef2315563b5575d4e193f14c49
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000010111
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000101010101101111101111111110000000001
 klasse d01468feec6423b4 io/github/pt9912/openiam/blf/api/AddressUse 100011
@@ -135,7 +135,7 @@ klasse f37210f52491ec55 io/github/pt9912/openiam/blf/api/ProposedChange 11000100
 klasse 8a99bb8d3d0f52c7 io/github/pt9912/openiam/blf/api/PseudonymizationMode 110011
 klasse 783745ed45cf6f7a io/github/pt9912/openiam/blf/api/QueryDecision 1101011011000010000010101010110100000000000000
 klasse e67348125a11f29f io/github/pt9912/openiam/blf/api/QueryOutcome 100011
-klasse acf321fc2523a705 io/github/pt9912/openiam/blf/api/RecalculationCause$Activation 11111100000000000011
+klasse 5dbf4deb6d43e039 io/github/pt9912/openiam/blf/api/RecalculationCause$Activation 11111100000000000011
 klasse dde52bd9722d4dc4 io/github/pt9912/openiam/blf/api/RecalculationCause$Activation$Companion 101
 klasse 9b1feff52c43758a io/github/pt9912/openiam/blf/api/RecalculationJob 110001110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 klasse 0df9b0dded05af9c io/github/pt9912/openiam/blf/api/RecalculationStatus 100011
