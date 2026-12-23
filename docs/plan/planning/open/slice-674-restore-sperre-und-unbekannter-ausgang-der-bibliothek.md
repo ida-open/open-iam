@@ -34,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 einem unbekannten Ausgang setzt die Bibliothek nur mit nachgewiesener Garantie fort, und ein Entzug wartet nicht auf
 die Klärung.
 
-**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+**Herkunft:** einer von einunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für einen Lauf und ein Review zu groß war
 ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md), F-6). Der Operator hat Schnitte als

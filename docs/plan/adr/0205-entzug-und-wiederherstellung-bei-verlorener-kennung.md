@@ -1,6 +1,6 @@
 # ADR-0205: Verlorene Kennung: erwarteten Wert anzeigen, Entzug für den gelesenen Stand bestätigen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -303,6 +303,18 @@ sie beschreibt, mit zwei neuen Operationen und einem Nachweis, den jeder Connect
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
+
+- Das Lastenheft führt die Änderung seit Version 0.126.0.
+- Vergeben: Der Sicherheitstest zu `THR-514` ist `SEC-536`, der zu `THR-515` `SEC-537`.
+- Eigene Ergänzung, wie in ADR-0200 unter „Verhältnis zu ADR-0205“ vorgesehen: Die Regeln zu derselben Person nennen
+  auch die Löschfreigabe (`SPEC-675` Nr. 5, `SPEC-679` Nr. 3, `SPEC-348` Nr. 8), ebenso `SPEC-348` Nr. 13 und die Zeile
+  `FOUR_EYES_VIOLATION`.
+- Eigene Ergänzung: Im Absatz „Stabile Kennung“ von `SPEC-678` Nr. 1 ist `targetIdentity` auch bei gesetztem
+  `confirmedState` leer; sonst widerspräche er dem Absatz „Bestätigter Stand“.
+- Rückverfolgbarkeit: `PRV-CT-192` bis `PRV-CT-194` und `PTC-CT-26` stehen auch bei der Anforderung zur
+  Situationsklassifikation.
+
 Der Entwurf setzt auf dem Text auf, der mit ADR-0194 und ADR-0196 bis ADR-0198 gilt.
 
 ### Gemeinsamer Teil
@@ -550,6 +562,7 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 
 - 2026-12-23: Vorgelegt als `Proposed`, Anlass ist eine Bitte von Open NET. Der Entwurf setzt den Text aus ADR-0194
   voraus. Befunde des Reviews gemeinsam mit dem Entwurf der Spezifikation und des Lastenhefts eingearbeitet.
+- 2026-12-23: `Accepted` durch den Operator.
 
 ---
 

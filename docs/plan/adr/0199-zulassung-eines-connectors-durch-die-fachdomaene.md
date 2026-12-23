@@ -204,6 +204,8 @@ Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Te
 - Eigene Ergänzung: In `SPEC-202` Nr. 6 heißt „Das ist keine Rolle des Repositories“ jetzt „Der Betreiber der
   Installation ist …“, weil davor nun die Quelle steht.
 - Rückverfolgbarkeit: `PRV-CT-181` steht auch bei den Anforderungen zu Mandantentrennung und Audit.
+- Nachgetragen als Präzisierung in SPEC-678 Nr. 1 und `PRV-CT-183`: Ein `DeferredConnector` ohne Umsetzung von
+  `ConnectorAdmission` ist `PORT_NOT_CONFIGURED`, auch für `iam`.
 
 **SPEC-674 Nr. 3,** Typen:
 
