@@ -39,6 +39,18 @@ class ProvisioningTargetCapabilityTest {
         MemoryContracts.target(uniqueMatchKey = true, targetDerivedReasonCode = true).assertPassed()
     }
 
+    /**
+     * Die Reihenfolge der Entzüge untereinander ist am Port frei: Auch ein Ziel, das erst die Zuordnungen entzieht und
+     * zuletzt deaktiviert, besteht alle Fälle.
+     *
+     * @spec TGT-CT-14 unabhängig von der Reihenfolge der Entzüge
+     * @spec SPEC-450 Nr. 6 f)
+     */
+    @Test
+    fun `ein Double, das nach den Entzuegen deaktiviert, besteht alle Faelle`() {
+        MemoryContracts.target(deactivatesLast = true).assertPassed()
+    }
+
     /** @spec TGT-CT-01 mit uniqueMatchKey */
     @Test
     fun `mit uniqueMatchKey faerbt ein zweiter Treffer bei zwei Objekten im Ziel TGT-CT-01 rot`() {

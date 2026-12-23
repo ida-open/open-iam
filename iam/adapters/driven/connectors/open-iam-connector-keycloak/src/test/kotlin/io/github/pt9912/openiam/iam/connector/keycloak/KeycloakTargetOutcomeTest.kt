@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.iam.api.ProvisioningResult
 import io.github.pt9912.openiam.iam.api.ProvisioningResult.Outcome
 import io.github.pt9912.openiam.iam.api.RejectedRevocation
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Duration
 
@@ -293,5 +294,95 @@ class KeycloakTargetOutcomeTest : TargetKindsBase() {
     fun `fehlt die Anmeldung oder die gesicherte Verbindung ohne früheren offenen Ausgang, ist sie das Ergebnis`() {
         assertEquals("CREDENTIALS_INVALID", unconnectedAfter(204, null, redirected = false).failure!!.reasonCode)
         assertEquals("TRANSPORT_NOT_SECURED", unconnectedAfter(204, null, redirected = true).failure!!.reasonCode)
+    }
+
+    /** Text über der Grenze von 4 MiB, bis zu der der Connector eine Antwort liest. */
+    private val oversize = "x".repeat(4 * 1024 * 1024 + 1)
+
+    /** `apply`, dessen Entzug der Rolle mit [status] und [text] endet; Deaktivieren und Entzug der Gruppe wirken. */
+    private fun revokedWith(status: Int, text: String): ProvisioningResult {
+        anew()
+        viewerDefined()
+        answer(deactivate, 204)
+        answer(revokeRealm, status, text, retryAfter = 40)
+        answer(revokeGroup, 204)
+        answer(assignRealm, 204)
+        return disablingAll().also { assertTrue(revokeGroup in writes(), "$status: der übrige Entzug ist gesendet") }
+    }
+
+    /**
+     * Die Klasse eines Entzugs folgt dem Status der Antwort, auch wenn ihr Text über 4 MiB lang oder kein JSON ist: 503
+     * unbekannt, 429 vorübergehend, 403 abgewiesen, 200 angenommen, mit neuer Zuordnung danach.
+     *
+     * @spec SPEC-135 Klasse nach dem Status
+     * @spec SPEC-137 Nr. 11 c) (3) unbekannter Ausgang
+     */
+    @Test
+    fun `die Klasse eines Entzugs folgt dem Status, nicht der Größe oder dem Inhalt des Textes`() {
+        assertFailure(ErrorClass.OUTCOME_UNKNOWN, 40, revokedWith(503, oversize), "503")
+        assertFailure(ErrorClass.RETRYABLE, 40, revokedWith(429, oversize), "429")
+        val refused = revokedWith(403, oversize)
+        assertEquals("INSUFFICIENT_RIGHTS", refused.failure!!.reasonCode)
+        assertEquals(listOf(RejectedRevocation(DifferenceKind.REVOKE, "editor", "INSUFFICIENT_RIGHTS", realmEditor)), refused.rejectedRevocations)
+        for (text in listOf(oversize, "kein JSON")) {
+            val accepted = revokedWith(200, text)
+            assertEquals(Outcome.ACCEPTED to null, accepted.outcome to accepted.failure, text.take(9))
+            assertEquals(emptyList<RejectedRevocation>(), accepted.rejectedRevocations, text.take(9))
+            assertEquals(assignRealm, writes().last(), "die neue Zuordnung folgt")
+        }
+    }
+
+    /**
+     * 401 mit einem Text über 4 MiB erneuert das Token, und der Entzug geht erneut hinaus.
+     *
+     * @spec SPEC-135 401
+     */
+    @Test
+    fun `ein 401 mit zu langem Text erneuert das Token und wiederholt den Entzug`() {
+        anew()
+        viewerDefined()
+        answer(deactivate, 204)
+        answer(revokeRealm, 401, oversize)
+        answer(revokeRealm, 204)
+        answer(revokeGroup, 204)
+        answer(assignRealm, 204)
+
+        assertEquals(Outcome.ACCEPTED, disablingAll().outcome)
+        assertEquals(2, writes().count { it == revokeRealm })
+    }
+
+    /**
+     * Die Kennung des angelegten Kontos steht im Header `Location`; ein Text über 4 MiB oder ohne JSON ändert daran nichts.
+     *
+     * @spec SPEC-135 Klasse nach dem Status
+     */
+    @Test
+    fun `die Anlage liefert die Kennung auch bei zu langem oder unlesbarem Text`() {
+        for (text in listOf(oversize, "kein JSON")) {
+            answer("POST /admin/realms/ziel/users", 201, text)
+            answer("GET /admin/realms/ziel/users/u-neu", 200, """{"id":"u-neu","username":"ada@example.org","enabled":true}""")
+            answer("GET /admin/realms/ziel/users/u-neu/role-mappings/realm", 200, "[]")
+
+            val created = connector.apply(command(obj(roles = emptyList())), Session())
+
+            assertEquals(Triple(Outcome.ACCEPTED, "u-neu", null), Triple(created.outcome, created.externalId, created.failure))
+        }
+    }
+
+    /**
+     * Lesen und Anmeldung: 503 mit einem Text über 4 MiB ist vorübergehend; 200 mit einem solchen Text ist abgewiesen, der
+     * Connector liest ihn nicht.
+     *
+     * @spec SPEC-135 Klasse nach dem Status
+     */
+    @Test
+    fun `beim Lesen gilt die Grenze des Textes allein für eine angenommene Antwort`() {
+        fun read() = connector.readState(kinds, want()).failure!!
+        answer("GET $u1", 503, oversize, retryAfter = 45)
+        assertEquals(ErrorClass.RETRYABLE to Duration.ofSeconds(45), read().let { it.errorClass to it.retryAfter })
+        tokenAnswers += Answer(503, oversize)
+        assertEquals(ErrorClass.RETRYABLE, read().errorClass)
+        answer("GET $u1", 200, oversize)
+        assertEquals(ErrorClass.PERMANENT to "OPERATION_REJECTED", read().let { it.errorClass to it.reasonCode })
     }
 }

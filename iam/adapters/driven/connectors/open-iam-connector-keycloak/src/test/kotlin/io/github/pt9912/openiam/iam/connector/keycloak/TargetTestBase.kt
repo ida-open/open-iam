@@ -56,6 +56,9 @@ abstract class TargetTestBase {
     @Volatile
     protected var tokenRedirect: String? = null
 
+    /** Die nächsten Antworten des Token-Endpunkts; danach stellt er wieder Token aus. */
+    internal val tokenAnswers = ArrayDeque<Answer>()
+
     @Volatile
     protected var tokens = 0
 
@@ -119,6 +122,7 @@ abstract class TargetTestBase {
         tokens++
         tokenPaths += path
         trace += TOKEN
+        tokenAnswers.removeFirstOrNull()?.let { return it }
         return tokenRedirect?.let { Answer(302, location = it) } ?: Answer(200, """{"access_token":"t$tokens"}""")
     }
 

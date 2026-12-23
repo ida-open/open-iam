@@ -275,12 +275,16 @@ enum class MemoryMatchRule {
 /** Das Feld des Abgleichsmerkmals, für das das Ziel im Speicher seine Regel kennt. */
 const val MATCH_FIELD = "mail"
 
-/** `ProvisioningTarget` über dem Zielsystem im Speicher. */
+/**
+ * `ProvisioningTarget` über dem Zielsystem im Speicher; mit [deactivatesLast] folgt das Deaktivieren den Entzügen der
+ * Zuordnungen.
+ */
 class MemoryProvisioningTarget(
     private val fixture: MemoryTargetFixture,
     private val defect: TargetDefect?,
     private val reportsRejected: Boolean = true,
     private val rule: MemoryMatchRule = MemoryMatchRule.IGNORES_CASE,
+    private val deactivatesLast: Boolean = false,
 ) : ProvisioningTarget {
     override val targetType = "memory"
 
@@ -474,6 +478,7 @@ class MemoryProvisioningTarget(
         }
         val run = Run(session, seed.externalId, command.target)
         val revokes = planned.filter { it.first in REVOCATIONS }
+            .sortedBy { deactivatesLast && it.first == TargetAction.DEACTIVATE }
         val others = planned.filterNot { it.first in REVOCATIONS }
         val ordered = if (defect == TargetDefect.ASSIGNS_BEFORE_REVOKES) planned else resentRevokes() + revokes
         if (!send(run, ordered)) return stoppedResult(run)
