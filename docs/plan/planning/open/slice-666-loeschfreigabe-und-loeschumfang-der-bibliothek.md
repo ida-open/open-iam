@@ -31,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Ressource im Ziel wird allein mit ausdrücklicher Freigabe der Fachdomäne gelöscht, und nach dem Löschen
 eines Quellobjekts bleibt in der Bibliothek keine Angabe zu ihm, sobald seine Zugänge entzogen sind.
 
-**Herkunft:** dritter von zehn Teilen des bisherigen
+**Herkunft:** einer von zwölf Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Beide Gegenstände liegen zusammen, weil `PRV-CT-121` sie gemeinsam prüft. Der Operator
 hat den Schnitt als Planung freigegeben, nicht den Bau.
@@ -73,8 +73,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
-- [ ] Bestand: Die Fälle aus slice-541 und slice-671 bleiben grün, auch G-1 bis G-4. Den Übergangsfall „Löschfreigabe
-      bis slice-666“ ersetzen `PRV-CT-115` und `PRV-CT-116`; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+      Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
+- [ ] Bestand: Die Fälle aus slice-541, 673, 674 und 671 bleiben grün, auch G-1 bis G-4. Den Übergangsfall
+      „Löschfreigabe bis slice-666“ ersetzen `PRV-CT-115` und `PRV-CT-116`; „Fall → Ziel“ nennt ihn (`make
+      umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);

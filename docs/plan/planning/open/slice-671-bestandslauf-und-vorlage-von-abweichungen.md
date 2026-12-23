@@ -31,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die Bibliothek nimmt den Bestand eines Ziels auf, legt jede Abweichung der Fachdomäne vor und handelt nach
 deren Antwort: zurückführen, allein einschränken oder nur melden.
 
-**Herkunft:** zweiter von zehn Teilen des bisherigen
+**Herkunft:** einer von zwölf Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
 für ein Review zu groß war ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md)). Beide Gegenstände
 liegen zusammen, weil Bestandsaufnahme und Auftrag dieselbe Vorlage rufen. Der Operator hat den Schnitt als Planung
@@ -60,7 +60,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Vorlage und Antwort:** `DriftHandler` mit den Angaben der Vorlage und der Wirkung jeder Antwort; V-1 bis V-12
       sind grün, ihre Mutationen rot.
 - [ ] **Bestandslauf:** `DomainInventoryPort` mit Bearbeitung über die Schleife, Wiederaufnahme, Unvollständigkeit und
-      Klassifikation; V-13 bis V-18 sind grün, ihre Mutationen rot.
+      Klassifikation; V-13 bis V-19 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt die drei Antworten, wann erneut gefragt wird und was ein
       unvollständiger Lauf nicht belegt.
 
@@ -69,7 +69,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
-- [ ] Bestand: Die Fälle aus slice-541 bleiben grün, auch G-1 bis G-4 und die Zelle „Ohne Vorlage“.
+      Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
+- [ ] Bestand: Die Fälle aus slice-541, 673 und 674 bleiben grün, auch G-1 bis G-4 und die Zelle „Ohne Vorlage“.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -138,6 +139,7 @@ Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-
 | V-16 Unvollständiger Lauf | B, `PRV-CT-15`, `PRV-CT-47` | Fehlende Seite oder `complete = false`: `INCOMPLETE` mit `INVENTORY_INCOMPLETE`; weder Verwaist- noch Abwesenheitsbeleg, keine Entfernung und keine Anlage | Fehlende Seite gilt als leer; fehlendes Objekt gilt als abwesend |
 | V-17 Klassifikation im Lauf | B, `PRV-CT-47`, Zusatz nach `SPEC-679` Nr. 1 | Vollständiger Lauf mit fremdem, außerhalb liegendem, mehrdeutigem und verwaistem Objekt: je eine Meldung mit der Situation, keine Zieländerung, mehrdeutig gesperrt; auch `RESTORE` übernimmt nichts Fremdes | `RESTORE` übernimmt ein fremdes Objekt; verwaist nicht gemeldet |
 | V-18 Vorlage aus dem Lauf | B, `PRV-CT-07` | Abweichung in der Bestandsaufnahme gefunden: `DriftHandler` entscheidet, `drifts` zählt sie | Lauf meldet ohne Vorlage |
+| V-19 Gleichzeitiges Ende | B, Zusatz nach `SPEC-679` Nr. 1 | Zwei Instanzen beenden denselben Lauf gleichzeitig: ein Ende, ein Bericht | Ende ohne Vergleich des Zustands: zwei Berichte |
 
 **Zustandsraum (vorläufig):**
 
@@ -155,10 +157,10 @@ Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-18 gegen die Spezifikation gelesen; der Bericht liegt nach
+**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-19 gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
+**Start** (`next` → `in-progress`): [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md)
 liegt in `done/`. Über [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md) und jede weitere
 vorgelegte ADR, die `SPEC-679` Nr. 1 oder `SPEC-677` Nr. 7 ändert, ist entschieden; nimmt der Operator sie an, führt §3
 den Teil dieses Slice oder nennt dessen Träger. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der

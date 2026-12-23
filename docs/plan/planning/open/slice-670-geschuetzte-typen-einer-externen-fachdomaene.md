@@ -51,8 +51,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Schutz:** Wächter und Verbrauch der Genehmigung über alle Schreibwege; S-1 bis S-7 sind grün, ihre Mutationen
-      rot.
+- [ ] **Schutz:** Wächter und Verbrauch der Genehmigung über alle Schreibwege; S-1 bis S-7, S-13 und S-14 sind grün,
+      ihre Mutationen rot.
 - [ ] **Einrichtung:** Registrierung, Initialisierung und Zugriffsangebote weisen Unzulässiges ab; S-8 bis S-12 sind
       grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt den Schutz eines Typs, die Pflichten von Wächter und Teilnehmer
@@ -63,6 +63,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
+      Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Die Fälle zu `identity` und den verwalteten Typen des Frameworks bleiben grün. Der Fall, der
       `@ParticipantRequired` an einem Typ der Anwendung abweist, entfällt; „Fall → Ziel“ nennt ihn
       (`make umzugsbilanz`).
@@ -126,6 +127,8 @@ Träger E ist `make e2e-embedded`, U ein Unit-Test in `make test`.
 | S-10 Unzulässiges Attribut | E und U, `E2E-065` (u) am Typ | `@Calculated` bzw. `@Pseudonymized`: `TYPE_REGISTRATION_INVALID` mit Feldpfad, kein Snapshot | Registrierung nimmt ein pseudonymisiertes Attribut an; sie nimmt ein berechnetes an |
 | S-11 Zugriffsangebot | E, `E2E-065` (v) | Relation eines geschützten Typs, je als `relationTypeId` und als `responsibleRelationTypeId`: `ACCESS_OFFER_INVALID` | Angebot prüft allein `relationTypeId` |
 | S-12 Übrige Kennzeichnungen | U, `SPEC-253` Nr. 12 d) | `@Managed` und die drei Angaben an Relationen bleiben außerhalb des Frameworks abgewiesen | Freigabe gilt für jede Kennzeichnung |
+| S-13 Rückrufe des Teilnehmers | U, Zusatz nach `SPEC-341` Nr. 1 c) | `removing` und `replayDeletion` liefern außerhalb der Löschung eine leere Wirkung; `rejected` erfasst kein Ereignis | Wirkung außerhalb der Löschung; zusätzliches Ereignis bei der Abweisung |
+| S-14 Löschen eines geschützten Objekts | E, Zusatz nach `SPEC-253` Nr. 12 e) | Mit dem Objekt entfallen seine offenen Genehmigungen und eigenen Datensätze im selben Commit | Genehmigung bzw. Datensatz bleibt stehen |
 
 **Zustandsraum (vorläufig):**
 
@@ -140,7 +143,7 @@ Träger E ist `make e2e-embedded`, U ein Unit-Test in `make test`.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat S-1 bis S-12 gegen die Spezifikation gelesen; der Bericht liegt nach
+**Einplanung** (`open` → `next`): Ein Reviewer hat S-1 bis S-14 gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-661](slice-661-eigene-datensaetze-externer-module.md) (Genehmigungen in

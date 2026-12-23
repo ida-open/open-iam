@@ -28,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Der Betreiber ordnet jeder Zielbindung ihre Zugangsdaten zu; erst damit kann eine Fachdomäne außer `iam` in
 ein Zielsystem schreiben, und ohne passende Zuordnung greift die Bibliothek weder auf Ziel noch auf Zugangsdaten zu.
 
-**Herkunft:** achter von zehn Teilen des bisherigen
+**Herkunft:** einer von zwölf Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -69,6 +69,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
+      Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: `PRV-CT-14`, `PRV-CT-24`, `PRV-CT-27` und `PRV-CT-98` bis `PRV-CT-102` bleiben grün; `TargetBinding`
       erhält kein Feld für Zugangsdaten.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.

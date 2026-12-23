@@ -51,9 +51,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Zurückhalten:** Öffnendes Entfernen aus dem Löschprotokoll wird zurückgehalten und gemeldet, alles andere läuft;
-      H-1 bis H-9 sind grün, ihre Mutationen rot.
+      H-1 bis H-9 und H-16 sind grün, ihre Mutationen rot.
 - [ ] **Ende und Tilgung:** Das Zurückhalten endet allein nach `SPEC-676` Nr. 1 e) (5), und danach bleibt keine Kennung
-      des gelöschten Nachbarn; H-10 bis H-15 sind grün, ihre Mutationen rot.
+      des gelöschten Nachbarn; H-10 bis H-15 und H-17 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, woran die Fachdomäne das Zurückgehaltene erkennt und wie sie
       es auflöst.
 
@@ -62,6 +62,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
+      Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Die Fälle aus slice-666, 658 und 670 bleiben grün. G-5 aus slice-657 entfällt mit diesem Slice samt
       Beispiel.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
@@ -99,12 +100,14 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Zurückgehaltener Inhalt je Ressource und Quellobjekt, Ende, Tilgung, Meldung |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/GeschuetzterTypLoeschungTest.kt` <!-- d-check:ignore (geplante Datei) --> mit der Testfachdomäne aus slice-670 | neu | `E2E-065` |
 | neutrales Schema und DDL für den E2E-Lauf | update | neue Angaben am Ressourcenbestand |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> und sein Lauf | update | H-16 und H-17 |
 | `.a-check.yml`, `tools/repo/architecture/beispiele/`, `harness/sensors/architecture-check.md` | update | G-5 entfällt |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | dritter Liefer-Punkt |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md` | update | neue Fälle in `make e2e-embedded` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
-Alle Zellen laufen als E2E in `make e2e-embedded` (`E2E-065`). „Eintrag“ ist die einzige Einschränkung des
+H-1 bis H-15 laufen als E2E in `make e2e-embedded` (`E2E-065`), H-16 und H-17 (Träger B) im Vertragslauf der
+Bibliothek in `make test`. „Eintrag“ ist die einzige Einschränkung des
 fortbestehenden Objekts; er stammt vom gelöschten Nachbarn und trägt eine Zielkennung mit synthetischen Personendaten.
 
 | Zelle | Teil | Erwartung im regulären Nachweis | Rote Mutation |
@@ -124,6 +127,8 @@ fortbestehenden Objekts; er stammt vom gelöschten Nachbarn und trägt eine Ziel
 | H-13 Quellobjekt gelöscht | (s) | Das Löschprotokoll löscht danach auch das geschützte Objekt: Der Eintrag wird entzogen, nichts ist zurückgehalten, nach der Verifikation keine Kennung mehr | Zurückhalten bleibt nach dem Löschen des Quellobjekts bestehen |
 | H-14 Zwei Quellobjekte, eines gelöscht | (w) | Zwei geschützte Objekte verlangen denselben Eintrag, eines wird gelöscht: Der Eintrag bleibt im Ziel und gemeldet | Das Ende für ein Quellobjekt beendet das Zurückhalten des Inhalts |
 | H-15 Danach das andere geändert | (w) | Nach der genehmigten Änderung des anderen wird der Eintrag entzogen | Zurückhalten endet erst mit dem Löschen beider |
+| H-16 Deaktivieren | B, Zusatz nach `SPEC-676` Nr. 1 e) (5) | Folgt aus dem Löschprotokoll ein öffnendes `DISABLE`, wird es wie das Löschen zurückgehalten und gemeldet; eine Löschfreigabe von davor hebt es nicht auf | Allein `DELETE` zurückgehalten |
+| H-17 Entfernen erweitert nicht mehr | B, Zusatz nach `SPEC-676` Nr. 1 e) (5) | Nach einer späteren Ableitung erweitert das Entfernen des Eintrags nicht mehr: Das Zurückhalten endet, der Eintrag wird entzogen | Zurückhalten endet allein mit einer genehmigten Änderung |
 
 **Zustandsraum (vorläufig):**
 
@@ -139,7 +144,7 @@ fortbestehenden Objekts; er stammt vom gelöschten Nachbarn und trägt eine Ziel
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat H-1 bis H-15 gegen die Spezifikation gelesen; der Bericht liegt nach
+**Einplanung** (`open` → `next`): Ein Reviewer hat H-1 bis H-17 gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):

@@ -46,7 +46,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die IAM-Provisionierung läuft als Fachdomäne `iam` auf `blf-provisioning` und behält jede Zusage; ihre
 bisherige Zustandsmaschine und ihr bisheriger Worker sind entfernt.
 
-**Herkunft:** sechster von zehn Teilen des bisherigen
+**Herkunft:** einer von zwölf Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -116,6 +116,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
+      Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Kein Vertrags-, Integrations- oder E2E-Fall der Provisionierung entfällt; umziehende Fälle stehen in
       „Fall → Ziel“ (`make umzugsbilanz`). `make port-signaturen-check` zeigt `open-iam-api` unverändert. G-1
       bis G-3 aus slice-541 bleiben grün, G-2 mit der Ausnahme für `iam`.
@@ -178,8 +179,8 @@ gegen den Bestand gelesen.
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
 Träger I ist der IAM-Anschluss in `make test`, B die Bibliothek mit Beispiel-Fachdomäne, V eine Prüfung am Quelltext
-oder Build. Zellen, die [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) für B führt,
-stehen hier mit dem Teil von `iam`.
+oder Build. Zellen, die [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
+slice-673 und slice-674 für B führen, stehen hier mit dem Teil von `iam`.
 
 **Bau-Zellen zum Übergang**
 
@@ -205,7 +206,7 @@ stehen hier mit dem Teil von `iam`.
 | U-15 Aufträge einer beendeten Instanz | I, `PRV-CT-113` | Bestand der vorherigen Fassung mit zwei Aufträgen in `IN_PROGRESS` ohne gesendeten Schreibaufruf: Der mit abgelaufener Lease läuft nach dem Start, der mit laufender erst nach ihrem Ablauf | Übernahme ohne Prüfung der Lease |
 | U-16 Unbekannter Ausgang der vorherigen Fassung | I, `PRV-CT-113` | Offener Entzug, Auftrag in `QUARANTINED` und beim Löschen des Quellobjekts verworfener Auftrag mit `outcomeUnknown`, zwei solche an einer Ressource, je danach ein neuer Entzug: sofort gesendet, `VERIFIED` erst nach der Frist ab der Übertragung; eine neue Zuordnung wartet bis dahin | Allein offene Aufträge übertragen; Sperre endet mit dem ersten geklärten Aufruf; Lesen vor der Frist hebt sie auf |
 | U-17 Ohne Nachweis der vorherigen Fassung | I, `PRV-CT-113` | Entzug läuft, Zuordnung wartet; den Bericht prüft slice-656 | Entzug wartet ohne Nachweis |
-| U-18 Entzug für `iam` | I, `PRV-CT-130` | Zellen zu `PRV-CT-130` aus slice-541 mit `iam` und der Zielvorgabe eines `apply` | `removesOnly` allein aus der Art der Operation; Erweiterung läuft mit |
+| U-18 Entzug für `iam` | I, `PRV-CT-130` | Zellen zu `PRV-CT-130` aus slice-674 mit `iam` und der Zielvorgabe eines `apply` | `removesOnly` allein aus der Art der Operation; Erweiterung läuft mit |
 | U-19 Ohne `lateEffectBound` | I, `PRV-CT-132` | Bindung `ACTIVE`; Entzug nach `UNKNOWN` sofort, bleibt offen, Lesen je 300 s über die lesenden Wiederholungen hinaus ohne `QUARANTINED`; andere Zuordnung wartet; `checkBindings` nennt `CAPABILITY_MISSING` | Standardwert eingesetzt; erneutes Lesen zählt |
 | U-20 Angabe nachgetragen oder geändert | I, `PRV-CT-132` | Nachtrag: nach Ablauf beide `VERIFIED` ohne Entscheidung einer Person. Kleinerer Wert: längere Frist gilt. Entfernt: Wert beim Aufruf gilt weiter. Null: `CONNECTOR_CONFIGURATION_INVALID` | Nachtrag gilt allein für neue Aufrufe; entfernte Angabe beendet die Frist |
 | U-21 Getrennte Ziele ohne Aussage | I, `PRV-CT-106` | Zwei bisher getrennte Ziele von `iam`: beide `ACTIVE` | Zwei Ziele von `iam` brauchen eine Aussage |
@@ -277,7 +278,7 @@ Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzan
 | Negative (mehrdeutig) | I | `PRV-CT-42` | Entsprechende bestehende IAM-Mehrdeutigkeitsfälle behalten `MATCH_AMBIGUOUS` und Audit `QUARANTINED` ohne `lastErrorCode`. Sperre und Situationsmeldung ohne Zieländerung; gesperrter Schutzauftrag zusätzlich mit `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik. Ein zweiter Auftrag liest erneut: bei fortbestehender Mehrdeutigkeit `MATCH_AMBIGUOUS` und nicht `WRITE_LOCKED`, bei eindeutigem Befund läuft er. |
 | Boundary (außerhalb-der-Verwaltung) | I | `PRV-CT-44` | Regulärer IAM-Geltungsbereichsverstoß: `SCOPE_VIOLATION`, `CONNECTOR_PERMANENT_FAILURE`, Audit `PERMANENT_FAILURE` und keine Wiederaufnahme, ohne Zieländerung. Unzulässige autorisierte Schutzwirkung zusätzlich mit `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik; der Auftragsausgang bleibt. |
 | Boundary (unvollständige Bedarfsermittlung) | I | `PRV-CT-48` | Jede Zeile der Tabelle nach SPEC-676 Nr. 1 g) für `iam`: Beleg, Auftrag und Zielwirkung wie dort. `iam`: Auftrag von vor dem Upgrade, `DISABLED` und Entzug einer Zuordnung laufen als bestätigt; eine gescheiterte Neuableitung erzeugt keine Entfernung und hemmt den vorhandenen Auftrag nicht; das Einschränkungsprotokoll erzeugt einen neuen Auftrag. |
-| Boundary (Erstübernahme) | I | `PRV-CT-58` | Individuelle Vorschau und Freigabe von `iam`, `adopt` und Auftrag über den `OrderStore` von `iam`: dieselben Bezüge, Freigabebelege und Abweisungen wie in der Zelle zu `PRV-CT-58` in slice-541. |
+| Boundary (Erstübernahme) | I | `PRV-CT-58` | Individuelle Vorschau und Freigabe von `iam`, `adopt` und Auftrag über den `OrderStore` von `iam`: dieselben Bezüge, Freigabebelege und Abweisungen wie in der Zelle zu `PRV-CT-58` in slice-673. |
 | Negative (Erstübernahme ohne Freigabe) | I | `PRV-CT-60` | IAMs tatsächliche unzulässige Erstübernahme bzw. Änderung fremden Bestands behält `SCOPE_VIOLATION`, `CONNECTOR_PERMANENT_FAILURE`, Audit `PERMANENT_FAILURE` und Wiederaufnahmeausschluss. Rein lesender IAM-Fremdbestand, zulässige Sonderfälle und vorher geltende Zielgrenzen halten ihre bisherigen Ergebnisse. Unzulässige autorisierte Schutzwirkung zusätzlich mit `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik. |
 | Negative (nicht lesbar und nicht klassifizierbar) | I | `PRV-CT-62` | Regulärer IAM-Lesefehler liefert seinen bisherigen temporären/dauerhaften Fehler und dessen Auftragsfolge, kein erfundener mehrdeutiger Treffer und kein UNKNOWN nach rein lesender Operation. Nicht eindeutig bestimmbare Information: mehrdeutig, Sperre, Meldung, unverändert. |
 | Negative (Portgrenze und Kundenlogik) | V | `PRV-CT-68` | `open-iam-api` nach dem Umzug unverändert: `make port-signaturen-check` ohne Unterschied, die bestehenden Vertragsfälle von `ProvisioningTarget` und `ProvisioningOrderPort` grün. |

@@ -40,6 +40,9 @@ einer Bindung nach einem Restore entstehen erst dort.
   [slice-665](slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) mit Ausfall.
 - Teilfall „Zugang gewechselt“ aus `PRV-CT-143` —
   [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md), der den Wechsel baut.
+- Teilfall „`HELD` nach Nr. 6“ aus `PRV-CT-143` —
+  [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md),
+  das die Sperre der Bindung baut.
 - Gründe je Zielaufruf aus [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) — nicht angenommen.
 
 ## 2. Definition of Done
@@ -50,7 +53,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Ablauf je Versuch:** Reihenfolge, Zurückhalten, behaltener Wert und Ende der Übernahme; W-1 bis W-11 sind grün,
       ihre Mutationen rot.
-- [ ] **Ausgang ohne Werte:** Zustand, Zähler und Codes je Ergebnis; W-12 bis W-19 sind grün, ihre Mutationen rot.
+- [ ] **Ausgang ohne Werte:** Zustand, Zähler und Codes je Ergebnis; W-12 bis W-19 und W-21 sind grün, ihre Mutationen
+      rot.
 - [ ] **Connector-Vertrag und Dokumentation:** `PTC-CT-19` läuft (W-20), und die Anwenderdokumentation nennt, wann eine
       Fachdomäne `AttemptValues` umsetzt, was sie je Ergebnis meldet und was mit den Entzügen geschieht.
 
@@ -59,8 +63,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
-- [ ] Bestand: Die Fälle aus slice-541, 671, 666, 667 und 663 bleiben grün. Den Übergangsfall „Werte je Versuch bis
-      slice-669“ ersetzen `PRV-CT-142` und `PRV-CT-143`; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+      Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
+- [ ] Bestand: Die Fälle aus slice-541, 673, 674, 671, 666, 667 und 663 bleiben grün. Den Übergangsfall „Werte je
+      Versuch bis slice-669“ ersetzen `PRV-CT-142` und `PRV-CT-143`; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -93,7 +98,7 @@ gegen den Bestand gelesen.
 |---|---|---|
 | `blf/core/blf-provisioning/` | update | Ablauf nach `SPEC-677` Nr. 8 im Worker, Bindung einer Umsetzung je Fachdomäne |
 | `blf/ports/blf-provisioning-api/` | update | nur Beschreibung; der Vertrag steht seit slice-541 |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-142` und `PRV-CT-143` ohne „Zugang gewechselt“ |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-142` und `PRV-CT-143` ohne „Zugang gewechselt“ (slice-657) und „`HELD` nach Nr. 6“ (slice-658) |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-19`; der Fake-Connector kennt ein Feld, dessen Wert er nicht ohne Nachfolger entfernt |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/eigenen-adapter-schreiben.md` | update | dritter Liefer-Punkt |
@@ -123,6 +128,7 @@ Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-
 | W-18 Bindung wartet nach einem Restore | B, `PRV-CT-143` | Entzug gesendet und durch Lesen gezeigt, `prepareComplete` würde `REFUSED` liefern: `RECONCILING`, nicht gerufen; nach dem Ende des Wartens Ausgang nach Nr. 8 d) | `prepareComplete` trotz wartender Bindung |
 | W-19 Ohne `AttemptValues` | B, `PRV-CT-143` | Ablauf und Zahl der Zielaufrufe wie ohne Nr. 8 | Zusätzliches Lesen auch ohne Umsetzung |
 | W-20 Behaltener Wert am Connector | Connector-Vertrag am Fake-Connector, `PTC-CT-19` | Entfernen beider Inhalte in einer Operation und in zweien: Der andere fehlt, der Wert steht unverändert, `REJECTED`; nach dem Ersetzen `APPLIED`, allein der neue Wert | Behaltener Wert als `APPLIED` gemeldet; der andere Entzug deshalb nicht gesendet |
+| W-21 Zurückgehalten und nicht bestätigt | B, `PRV-CT-142`, Zusatz nach `SPEC-677` Nr. 8 b) | `withheld`, danach `READY`; das Lesen bestätigt den Auftrag nicht: Er endet wie bei `UNAVAILABLE` mit dem Grund aus `withheld` | Auftrag endet `VERIFIED`; Grund geht verloren |
 
 **Zustandsraum (vorläufig):**
 
@@ -139,7 +145,7 @@ Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat W-1 bis W-20 gegen die Spezifikation gelesen; der Bericht liegt nach
+**Einplanung** (`open` → `next`): Ein Reviewer hat W-1 bis W-21 gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) liegt in

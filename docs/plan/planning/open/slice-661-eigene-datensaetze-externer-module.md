@@ -39,7 +39,8 @@ Der Vertrag braucht die Provisionierungsbibliothek nicht; deshalb liegt er vor
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Datensatz und Bedarf in einer Transaktion und der Bezug zur Freigabe im `OrderStore` (`PRV-CT-103`) —
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); beides braucht
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und für den Bezug zur
+  Freigabe [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md); beides braucht
   `DesiredStateRecorder` und `OrderStore`.
 - Schreiben während des Anwendens der Ablage (`SPEC-428` Nr. 3 f), Teil von `E2E-067` (b)) —
   [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), der

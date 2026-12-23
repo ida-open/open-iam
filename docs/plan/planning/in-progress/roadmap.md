@@ -83,7 +83,7 @@ flowchart LR
         W11[wave-011 Testabdeckung]
         W12[wave-012 Teststufen] --> W7
         W11 --> W15[wave-015 Restabdeckung]
-        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 672"| W16[wave-016 Fachdomänenunabhängiges BLF]
+        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 674"| W16[wave-016 Fachdomänenunabhängiges BLF]
         W16 --> W8
         W16 -.->|"slice-660 vor den Slices an open-iam-provisioning"| W5
         W16 -.->|"slice-660 vor slice-554"| W6
@@ -102,7 +102,7 @@ flowchart LR
     linkStyle default stroke:#555555,stroke-width:1.5px
 ```
 
-Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die neunzehn W16-Produktstarts; die Welle wird
+Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die einundzwanzig W16-Produktstarts; die Welle wird
 aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die übrigen gestrichelten Kanten binden nur einen
 Teil von `wave-005-iam`, `wave-006-adapter` und `wave-014-nachtraege-am-kern`:
 die Slices, die `open-iam-provisioning` ändern (Trigger-Spalte, in `wave-006-adapter` allein `slice-554`, in
@@ -116,7 +116,8 @@ Der wellenlose
 [slice-578](../open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) startet nach
 `slice-315` und wartet nicht auf die Closure von `wave-004-kern`. Er liegt vor `slice-534`, `slice-535` und dem Teil von
 `slice-510` mit der Bestandsaufnahme (W5),
-`slice-538`, `slice-540`, `slice-661` und `slice-541` samt den folgenden Teilen `slice-671`,
+`slice-538`, `slice-540`, `slice-661` und `slice-541` samt den folgenden Teilen `slice-673`,
+`slice-674`, `slice-671`,
 `slice-666`, `slice-667`, `slice-663` und `slice-660` (W16) sowie `slice-514` und
 `slice-522` (W14); die Bedingung steht in deren Start-Trigger. Der Graph führt allein Wellen.
 
@@ -412,3 +413,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-671](../open/slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (Bestandslauf und Vorlage von Abweichungen) zwischen `slice-541` und `slice-666`. | Teil des bisherigen `slice-541`, der nach dem [Review der Pläne](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md) weiter zu groß war. |
 | 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-669](../open/slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md) (Werte je Versuch) nach `slice-663` und vor `slice-657`; `slice-664` startet nach ihm. | Angenommene [ADR-0187](../../adr/0187-werte-eines-auftrags-je-versuch.md); der Vertrag liegt in `slice-541`, der Ablauf hätte ihn zu groß gemacht. |
 | 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-670](../open/slice-670-geschuetzte-typen-einer-externen-fachdomaene.md) (geschützte Typen) nach `slice-661` und `slice-667` und [slice-672](../open/slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md) (Zurückhalten nach dem Löschprotokoll) zwischen `slice-658` und `slice-659`; `slice-662` startet nach `slice-670`. | Angenommene [ADR-0174](../../adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md); die geschützten Typen hatten keinen Träger, `slice-658` trägt schon drei Liefer-Punkte. |
+| 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-673](../open/slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) (Klassifikation und Vollständigkeitsbeleg) und [slice-674](../open/slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) (Restore-Sperre und unbekannter Ausgang) zwischen `slice-541` und `slice-671`. | Die [Nachschau der Pläne](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md) (F-6) fand `slice-541` für einen Lauf und ein Review zu groß. |

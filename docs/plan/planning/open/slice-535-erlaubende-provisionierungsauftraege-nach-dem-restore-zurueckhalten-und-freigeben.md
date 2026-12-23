@@ -268,7 +268,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
 **jedes** Risiko bekommt genau **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang dasteht.
 
 - [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) legt Zustandsmaschine, Vertrag
-  `RestoreHold` und Worker in der Bibliothek an,
+  `RestoreHold` und Worker in der Bibliothek an, slice-674 die Prüfung dazu,
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md)
   bindet `iam` daran; weichen Form oder Pfade dort vom Stand nach `SPEC-674` Nr. 3 d) und
   von dieser §3 ab, zieht der Planner §3 vor dem Übergang nach `next/` nach.
