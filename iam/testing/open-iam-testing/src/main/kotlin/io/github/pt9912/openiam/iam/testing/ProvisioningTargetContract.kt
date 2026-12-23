@@ -473,14 +473,14 @@ object ProvisioningTargetContract {
     private val unknown = ConnectorFailure(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
 
     /**
-     * Vierter Fall: Das Deaktivieren geht mit unbekanntem Ausgang aus, im eigenen Lauf vorübergehend, danach liefert
-     * `beforeWrite` `STOP`: `STOPPED`, kein weiterer schreibender Aufruf; `failure` nennt den unbekannten Ausgang, nach
+     * Vierter Fall: Der erste Entzug einer Zuordnung geht mit unbekanntem Ausgang aus, im eigenen Lauf vorübergehend,
+     * danach liefert `beforeWrite` `STOP`: `STOPPED`, kein weiterer schreibender Aufruf; `failure` nennt den unbekannten Ausgang, nach
      * dem vorübergehenden Fehler steht dort keiner. Die Wiederholung sendet, was fehlt.
      */
     private fun stopsAfterAnError(subject: ProvisioningTargetSubject) = with(subject) {
         for (fault in listOf(unknown, transient)) {
             val wanted = revoking()
-            fixture.failWrite(TargetAction.DEACTIVATE, fault)
+            fixture.failWrite(TargetAction.REVOKE, fault)
             val stopped = applyTo(wanted, RecordingApplySession(fixture, stopAfterFailure = true))
             val expected = fault.errorClass.takeIf { it == ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN }
             oracle(stopped.outcome == ProvisioningResult.Outcome.STOPPED && stopped.failure?.errorClass == expected) {
@@ -490,7 +490,7 @@ object ProvisioningTargetContract {
             oracle(fixture.writes().indexOfFirst { !it.applied } == fixture.writes().lastIndex) {
                 "STOP nach ${fault.errorClass}: Versuche ${fixture.writes()}, erwartet keinen nach dem Fehler"
             }
-            repeatsWhatIsMissing(subject, wanted, "STOP nach ${fault.errorClass}", deactivations = 2, revocations = 2)
+            repeatsWhatIsMissing(subject, wanted, "STOP nach ${fault.errorClass}", deactivations = 1, revocations = 3)
         }
     }
 
