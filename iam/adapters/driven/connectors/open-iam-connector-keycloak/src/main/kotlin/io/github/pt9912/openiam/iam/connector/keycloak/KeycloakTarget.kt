@@ -446,7 +446,7 @@ class KeycloakTarget(
 
         /** Ein lesender Aufruf des Selbsttests als JSON; 404 und eine 2xx, die er nicht liest, sind abgewiesen. */
         private fun selfRead(path: String): Any? {
-            val response = request("GET", path, null, write = false, selfTest = true)
+            val response = request("GET", path, null, write = false)
             if (response.status == NOT_FOUND || response.status in OK_RANGE && response.oversize) throw insufficient()
             check(response, write = false)
             return try {
@@ -474,12 +474,22 @@ class KeycloakTarget(
 
         private fun insufficient() = Failed(permanent(INSUFFICIENT_RIGHTS))
 
-        /** Ruft auf und liest die Antwort als JSON; `missingIsNull` liefert bei 404 `null`. */
+        /**
+         * Ruft auf und wertet den Status. Allein bei 2xx auf einen lesenden Aufruf liest er den Text ([json]); ein
+         * schreibender liefert `null`. `missingIsNull` liefert bei 404 `null`.
+         */
         override fun send(method: String, path: String, write: Boolean, body: String?, missingIsNull: Boolean): Any? {
             val response = raw(method, path, body, write)
             if (missingIsNull && response.status == NOT_FOUND) return null
             check(response, write)
-            return if (response.body.isBlank()) null else parse(response.body)
+            return if (write) null else json(response)
+        }
+
+        /** Der Text einer 2xx als JSON, leer `null`; über [MAX_BODY] und kein JSON ist `OPERATION_REJECTED`. */
+        private fun json(response: Response): Any? = when {
+            response.oversize -> throw Failed(permanent("OPERATION_REJECTED"))
+            response.body.isBlank() -> null
+            else -> parse(response.body)
         }
 
         fun check(response: Response, write: Boolean) {
@@ -541,17 +551,17 @@ class KeycloakTarget(
 
         /**
          * Ein Aufruf der Admin API nach bestandenem Selbsttest; bei 401 einmal mit neuem Token wiederholt (SPEC-135).
-         * Eine Antwort über [MAX_BODY] ist `OPERATION_REJECTED`.
+         * Der Aufrufer wertet zuerst den Status ([check]), auch bei einem Text über [MAX_BODY].
          */
         fun raw(method: String, path: String, body: String?, write: Boolean): Response {
             selfTest()
-            return request(method, path, body, write, selfTest = false)
+            return request(method, path, body, write)
         }
 
-        private fun request(method: String, path: String, body: String?, write: Boolean, selfTest: Boolean): Response {
-            val first = exchange(method, path, body, write, token ?: fetchToken(), selfTest)
+        private fun request(method: String, path: String, body: String?, write: Boolean): Response {
+            val first = exchange(method, path, body, write, token ?: fetchToken())
             if (first.status != UNAUTHORIZED) return first
-            return exchange(method, path, body, write, fetchToken(), selfTest)
+            return exchange(method, path, body, write, fetchToken())
         }
 
         private fun exchange(
@@ -560,7 +570,6 @@ class KeycloakTarget(
             body: String?,
             write: Boolean,
             bearer: String,
-            selfTest: Boolean,
         ): Response {
             val request = HttpRequest.newBuilder(base.resolve("/admin/realms/$realmPath$path"))
                 .timeout(timeouts.request)
@@ -575,9 +584,7 @@ class KeycloakTarget(
                     }
                 }
                 .build()
-            val response = transmit(request, write)
-            if (response.oversize && !selfTest) throw Failed(permanent("OPERATION_REJECTED"))
-            return response
+            return transmit(request, write)
         }
 
         /**
@@ -600,11 +607,10 @@ class KeycloakTarget(
                 .POST(HttpRequest.BodyPublishers.ofString(form))
                 .build()
             val response = transmit(request, write = false)
-            if (response.oversize) throw Failed(permanent("OPERATION_REJECTED"))
             if (response.status == UNAUTHORIZED || response.status == BAD_REQUEST)
                 throw Failed(permanent("CREDENTIALS_INVALID"))
             check(response, write = false)
-            val issued = (parse(response.body) as? Map<*, *>)?.get("access_token") as? String
+            val issued = (json(response) as? Map<*, *>)?.get("access_token") as? String
                 ?: throw Failed(permanent("CREDENTIALS_INVALID"))
             token = issued
             return issued
