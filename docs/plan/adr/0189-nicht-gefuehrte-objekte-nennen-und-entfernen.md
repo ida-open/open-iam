@@ -166,7 +166,7 @@ Bei Nein zu beiden bleibt nach jeder Wiederherstellung die Prüfung im Zielsyste
 > `ownershipMarker` hat in `InventoryItem` dieselbe Bedeutung wie in `FOUND`: wahr allein bei einem Merkmal, das diese
 > Bindung ihres Mandanten und ihrer Fachdomäne als eigen ausweist, auch gegenüber einer anderen Bindung am selben Ziel;
 > falsch, wenn das Objekt nachweislich kein solches trägt; sonst leer. Die Angabe gilt allein bei bestandenem Fall
-> `PTC-CT-18`; ohne ihn behandelt die Bibliothek sie im Bestandslauf als leer.
+> `PTC-CT-20`; ohne ihn behandelt die Bibliothek sie im Bestandslauf als leer.
 
 **SPEC-679 Nr. 1**, neuer Absatz am Ende, mit den Typen im Codeblock (A):
 
@@ -248,7 +248,7 @@ Bestandsaufnahme (SPEC-679 Nr. 1)“:
 | `PRV-CT-151` | A | Laufend: `PENDING`. Zweite Seite nicht lesbar und eigener Lauf mit `inventory = PARTIAL`: `run.state` `INCOMPLETE`, die gelesenen Objekte sind genannt, die Liste des vorigen vollständigen Laufs bleibt lesbar. Bindung mit `coordinationRef`: allein das eigene genannt, die übrigen in `withheld`. Nach der Frist und nach einem neuen vollständigen Lauf ist die alte Liste `EXPIRED` und ihr Datensatz leer; nach einem Restore mit Angabe ebenso. Abbruch und Neubeginn: jedes Objekt einmal |
 | `PRV-CT-152` | B | Restore mit Angabe, danach angelegtes eigenes Objekt im Ziel, Sperre besteht: Lauf, `findings` `OWN`, Bedarf `ABSENT`, `releaseRemoval` mit dessen `demandId`: genau ein `DELETE`, `VERIFIED`, Objekt fehlt; der Eintrag steht nicht mehr in der Liste. Ohne Freigabe kein Auftrag. Ebenso, wenn der Bedarf `ABSENT` vor dem Lauf erfasst war |
 | `PRV-CT-153` | B | `NOT_OWN` und `UNDETERMINED`: `releaseRemoval` `OWNERSHIP_MISSING`, kein Auftrag. `OWN`, nach der Freigabe ersetzt der Test das Objekt durch eines gleichen Namens ohne Merkmal: kein `DELETE`, `OWNERSHIP_MISSING` in `QUARANTINED`, Objekt unverändert. `OWN`, danach anderer Zugang, der das Objekt nicht sieht: nicht `VERIFIED`. `OWN` mit einem Bedarf `PRESENT`, dessen Auftrag unter der Restore-Sperre `HELD` ist: `releaseRemoval` ist `OWNERSHIP_MISSING` |
-| `PTC-CT-18` | A | `list` und `read` für Objekte mit dem Merkmal dieser Bindung, dem einer anderen Bindung, eines anderen Mandanten, einem fremden und ohne Merkmal: wahr allein beim ersten; falsch oder leer bei den übrigen; `list` und `read` widersprechen sich nicht |
+| `PTC-CT-20` | A | `list` und `read` für Objekte mit dem Merkmal dieser Bindung, dem einer anderen Bindung, eines anderen Mandanten, einem fremden und ohne Merkmal: wahr allein beim ersten; falsch oder leer bei den übrigen; `list` und `read` widersprechen sich nicht |
 
 ## Rote Mutationen
 
@@ -264,7 +264,7 @@ Bestandsaufnahme (SPEC-679 Nr. 1)“:
 | Befund als lokaler Eigentumsbeleg (`CREATED`) gespeichert | `PRV-CT-153` |
 | `releaseRemoval` ohne Unterscheidung von `OWN` oder ohne Bedarf `ABSENT` zugelassen | `PRV-CT-153` |
 | `ABSENT` unter neuem Zugang als erledigt gewertet | `PRV-CT-153` |
-| Connector meldet jedes vorhandene Merkmal als eigen | `PTC-CT-18` |
+| Connector meldet jedes vorhandene Merkmal als eigen | `PTC-CT-20` |
 
 ## Sicht
 
