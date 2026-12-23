@@ -585,3 +585,28 @@ gehört vor den Bauschritt, der die Einträge schreibt.
 
 **Verdikt:** nicht merge-blockierend. **Vorlagereif:** ja, mit dem Satz und den beiden Entscheidungen aus dem dritten
 Nachtrag. HIGH 0, MEDIUM 1, LOW 0, INFO 0. **Übergabe:** F-22 an den Architect, die Vorlage an den Betreiber.
+
+## Fünfter Nachtrag: Einarbeitung an `d18c40787`
+
+**Gegenstand:** Änderungen seit `141c8ae73`: `af0deb01a`, `b14aa90e8`, `3eb954474`, `d18c40787` und die von Hand
+zusammengeführten Stellen in `ba189f52b`. **Datum:** 2026-12-23. Am Text geprüft; Tests liefen nicht.
+
+| Punkt | Ergebnis |
+|---|---|
+| Lastenheft 0.118.0 | Beide Sätze stehen wörtlich wie in den Endfassungen an der richtigen Stelle. Sonst geändert: „in den unten nicht zugesagten Fällen“, Kopf und Historie. Kein Verweis auf ADR oder Slice |
+| F-22, `adoptedCauses` | geschlossen. Bei `NO_EFFECT` nennt der Eintrag die Urheber, bei einer Wirkung der Feldbeleg. Es zählen nur fremde Änderungen nach dem Ereignis, F-17 bleibt also geschlossen |
+| Löschumfang | passt: dieselbe Form und Lebensdauer wie `causes` im selben Eintrag, kein Wert, keine Ausgabe |
+| Warten auf eine Neuberechnung | richtig: kein Versuch, wachsende Wartezeit. Auf einen Auftrag in `QUARANTINED` oder mit `POLICY_LIMIT_EXCEEDED` wartet der Schritt nicht. Zur Sichtbarkeit F-23 |
+| `PSEUDONYMIZATION_UNAVAILABLE` auf O | verträglich mit beiden ADRs: Ein Ausfall ist behebbar, also Wiederholung. Ein vernichteter Schlüssel ergibt `EVALUATION_ERROR`, die Position ist dann offen. Der Schritt wartet also nicht auf einen Schlüssel, der nie wiederkommt |
+| SPEC-402 Nr. 7, Klarstellung | passt zu Satz A und ändert die Aufzählung in e) und f) nicht |
+| `SEC-53` (n) bis (p) | passen zu Satz A. (n) entspricht Zelle R3 von slice-566, (p) dem Vereinigen der Urheber konsumierter Ereignisse im Code |
+
+| ID | Schwere | Befund | Quelle | Stelle | Klasse |
+|---|---|---|---|---|---|
+| F-23 | LOW | Endet die Neuberechnung immer wieder mit `POLICY_UNAVAILABLE`, bleibt ihr Auftrag ohne Höchstzahl `PENDING`, und der Schritt wartet ebenso lange. Sichtbar ist das nur an `blf.recalculation.pending`, für das kein Alarm festgelegt ist. Die Instanzabfrage nennt weder `stepDeferrals` noch den Grund | SPEC-004 h), SPEC-124, SPEC-491 | SPEC-124, „Das Warten auf eine Neuberechnung ist kein Fehler“ | Dauerhaftes Warten ohne eigenes Signal |
+
+F-23 blockiert nicht: Das Warten endet mit der Störung der Policy, und kein Recht entsteht. Ein Folge-Slice kann für
+`blf.recalculation.pending` einen Alarm festlegen oder `stepDeferrals` in der Instanzabfrage zeigen.
+
+**Verdikt:** nicht merge-blockierend, darf auf `main`. HIGH 0, MEDIUM 0, LOW 1, INFO 0. **Übergabe:** F-23 an den
+Architect.
