@@ -17,12 +17,15 @@ object PostgresVaultSetup {
     }
 
     /**
-     * Erzeugt die SQL-Transaktion, die einem eingerichteten Tresor `get_entry_for_update` gibt oder sie ersetzt. Sie ist
-     * wiederholbar und lässt Einträge, Tabellen und die übrigen Funktionen unberührt. Der Betreiber führt sie mit
+     * Erzeugt die SQL-Transaktion, die einem eingerichteten Tresor `get_entry_for_update` gibt oder sie ersetzt. Sie
+     * ist wiederholbar und lässt Einträge, Tabellen und die übrigen Funktionen unberührt. Der Betreiber führt sie mit
      * seiner DDL-Rolle aus; ohne Tresorschema scheitert sie ohne Wirkung.
      */
     fun boundReadSql(ownerRole: String, runtimeRole: String): String =
-        withRoles("{{check_roles}}\n\nSET LOCAL ROLE \"{{owner_role}}\";\n\n{{bound_read}}\n\nCOMMIT;\n", ownerRole, runtimeRole)
+        withRoles(
+            "{{check_roles}}\n\nSET LOCAL ROLE \"{{owner_role}}\";\n\n{{bound_read}}\n\nCOMMIT;\n",
+            ownerRole, runtimeRole,
+        )
 
     private fun withRoles(text: String, ownerRole: String, runtimeRole: String): String {
         require(ownerRole != runtimeRole) { "Tresor braucht eine eigene Rolle" }

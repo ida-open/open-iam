@@ -363,7 +363,8 @@ Die Texte der Einrichtung und des Nachtrags setzen dieselbe Funktion ein und pr�
 `ObjectPseudonymWriteTest`, `ObjectTokenWriteTest` und `ObjectPseudonymFailureTest` in `blf-testing` fahren den Kern mit
 der Formbildung aus `blf-security` gegen den Speicher im Arbeitsspeicher: Formen und Eindeutigkeit nach einem
 Schlüsselwechsel, Zahl der Tresorverweise je Version, Reihenfolge der Sperren, Wettbewerb um Siegelzeile und
-Suchschlüssel samt Zählung der Wiederholungen und Ausfälle ohne Teilzustand. · seit slice-317
+Suchschlüssel samt Zählung der Wiederholungen und Ausfälle ohne Teilzustand. `PseudonymWriteFormsTest` hält einen
+Datenbankfehler an der Siegelzeile unverändert. · seit slice-317
 
 ## Testbindung des PostgreSQL-Archivs
 

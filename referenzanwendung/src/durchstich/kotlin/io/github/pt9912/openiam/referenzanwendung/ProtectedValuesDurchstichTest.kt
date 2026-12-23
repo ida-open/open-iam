@@ -59,8 +59,8 @@ class ProtectedValuesDurchstichTest {
 
     /**
      * Der Snapshot stammt aus den registrierten Typen und steht am Schemaport; eine ungültige Instanz scheitert an ihm,
-     * eine gültige mit Text, Zahl und Referenz trägt seine Version und ist wieder lesbar. Danach sind Snapshot und Typen
-     * unverändert.
+     * eine gültige mit Text, Zahl und Referenz trägt seine Version und ist wieder lesbar. Danach sind Snapshot und
+     * Typen unverändert.
      *
      * @spec LH-FA-01 Happy
      */
@@ -70,10 +70,12 @@ class ProtectedValuesDurchstichTest {
             val snapshot = checkNotNull(world.app.schemaQueries.getType(world.caller, TYPE))
             assertEquals(registry.snapshot(TYPE), snapshot)
             assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, world.code("Pflichtfeld") {
-                world.app.commands.create(world.caller, ObjectCreation("ohne-name", TYPE, mapOf("level" to TypedValue.Integer(1))))
+                world.app.commands.create(world.caller,
+                    ObjectCreation("ohne-name", TYPE, mapOf("level" to TypedValue.Integer(1))))
             })
             assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, world.code("Datentyp") {
-                world.app.commands.create(world.caller, ObjectCreation("falsch", TYPE, texts("name" to "a", "level" to "1")))
+                world.app.commands.create(world.caller,
+                    ObjectCreation("falsch", TYPE, texts("name" to "a", "level" to "1")))
             })
             val target = world.create()
             val values = texts("name" to "Instanz") + ("level" to TypedValue.Integer(3))
@@ -89,16 +91,16 @@ class ProtectedValuesDurchstichTest {
         }
 
     /**
-     * Gleiche Klartexte tragen dieselbe Form, verschiedene eine andere. Zum rückführbaren Wert gibt es einen Eintrag mit
-     * der Zahl der Versionen; die Wiederholung zählt nicht, ein anderer Klartext unter derselben `commandId` ist ein
-     * Konflikt, beides auch nach einem Schlüsselwechsel.
+     * Gleiche Klartexte tragen dieselbe Form, verschiedene eine andere. Zum rückführbaren Wert gibt es einen Eintrag
+     * mit der Zahl der Versionen; die Wiederholung zählt nicht, ein anderer Klartext unter derselben `commandId` ist
+     * ein Konflikt, beides auch nach einem Schlüsselwechsel.
      *
      * @spec PSEUDO-E2E-001
      * @spec PSEUDO-E2E-002
      * @spec SPEC-443 Nr. 4
      */
     @Test
-    fun `gleiche Klartexte tragen dieselbe Form und die Wiederholung bildet nichts`() = world("protected-equal") { world ->
+    fun `gleiche Klartexte tragen dieselbe Form und die Wiederholung bildet nichts`() = world("equal") { world ->
         val creation = world.creation("nick" to "ada", "pin" to "1234")
         val first = world.app.commands.create(world.caller, creation)
         val second = world.create("nick" to "ada", "pin" to "1234")
@@ -130,7 +132,7 @@ class ProtectedValuesDurchstichTest {
      * @spec PSEUDO-E2E-001
      */
     @Test
-    fun `nach einem Schlüsselwechsel gelten Gleichheit Eindeutigkeit und Token weiter`() = world("protected-rotate") { world ->
+    fun `nach einem Schlüsselwechsel gelten Gleichheit Eindeutigkeit und Token weiter`() = world("rotate") { world ->
         val first = world.create("mail" to "ada@example.org", "nick" to "ada", "phone" to "1", "pin" to "1234")
         val held = world.form(first, "nick")
         world.rotate(KeyPurpose.MAC, "mac-1", "mac-2")
@@ -154,9 +156,9 @@ class ProtectedValuesDurchstichTest {
     }
 
     /**
-     * Jede gespeicherte Version mit Token hält einen Verweis. Das Löschen gibt die Verweise aller Versionen frei: Der mit
-     * einem anderen Objekt geteilte Eintrag bleibt mit dessen Zahl, der allein getragene und die Formen des Objekts
-     * entfallen.
+     * Jede gespeicherte Version mit Token hält einen Verweis, auch wenn sie es fortführt und daneben einen anderen
+     * geschützten Wert setzt. Das Löschen gibt die Verweise aller Versionen frei: Der mit einem anderen Objekt geteilte
+     * Eintrag bleibt mit dessen Zahl, der allein getragene und die Formen des Objekts entfallen.
      *
      * @spec SPEC-236 Nr. 2 · Zahl der Versionen
      * @spec SPEC-240 Nr. 1
@@ -168,16 +170,16 @@ class ProtectedValuesDurchstichTest {
         val mail = listOf(EqualityForm("mac-1", world.form(id, "mail")))
         val shared = world.form(id, "pin")
         fun count(form: String) = world.entry("pin", form)?.refCount
-        for ((expected, change) in listOf(3L to ("name" to "neu"), 4L to ("pin" to "geteilt"))) {
+        for ((index, change) in listOf("name" to "neu", "pin" to "geteilt", "nick" to "neu").withIndex()) {
             world.update(id, change)
-            assertEquals(expected, count(shared))
+            assertEquals(index + 3L, count(shared))
         }
         world.update(id, "pin" to "allein")
         val alone = world.form(id, "pin")
         world.update(id, "pin" to null)
-        assertEquals(4L to 1L, count(shared) to count(alone))
+        assertEquals(5L to 1L, count(shared) to count(alone))
         assertEquals(listOf(id), world.byForms("mail", mail))
-        world.app.commands.delete(world.caller, ObjectDeletion("weg", TYPE, id, 5))
+        world.app.commands.delete(world.caller, ObjectDeletion("weg", TYPE, id, 6))
         assertEquals(1L to null, count(shared) to count(alone))
         assertEquals(emptyList<UUID>(), world.byForms("mail", mail))
         assertEquals(shared, world.form(other, "pin"))
@@ -217,12 +219,71 @@ class ProtectedValuesDurchstichTest {
                 }, call)
             }.exceptionOrNull()
             if (failure == null) break
-            val code = (failure as BlfException).code
-            assertTrue(code in setOf(ErrorCode.PERSISTENCE_UNAVAILABLE, ErrorCode.PSEUDONYMIZATION_UNAVAILABLE), "$what $code")
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, (failure as BlfException).code,
+                "$what nach $allowed Schreiben")
             assertEquals(before, world.rows(), "$what nach $allowed Schreiben")
             allowed++
         }
         assertTrue(allowed > 6, "$what: $allowed")
+    }
+
+    /**
+     * Scheitert ein Aufruf des Tresors oder ein Zugriff auf die Siegelzeile einmal mit einem Fehler der Datenbank,
+     * folgt die Mutation den Regeln der Datenhaltung: Nach einem Deadlock läuft sie neu und gelingt, jeder andere SQLSTATE
+     * endet mit `PERSISTENCE_UNAVAILABLE` ohne Wiederholung und Wirkung, danach gelingt derselbe Befehl. Grenze: Den
+     * Fehler wirft die Verbindung anstelle der Anweisung.
+     *
+     * @spec SPEC-236 Nr. 8
+     * @spec SPEC-441 Nr. 2 d) und e)
+     * @spec PSEUDO-E2E-011
+     */
+    @Test
+    fun `ein Datenbankfehler im Tresor und an der Siegelzeile folgt den Regeln der Datenhaltung`() {
+        fun shared(world: ProtectedValuesFixture): () -> Any? {
+            world.create("pin" to "1234")
+            val creation = world.creation("pin" to "1234")
+            return { world.app.commands.create(world.caller, creation) }
+        }
+        fun first(world: ProtectedValuesFixture): () -> Any? {
+            val creation = world.creation("pin" to "1234")
+            return { world.app.commands.create(world.caller, creation) }
+        }
+        fun resealed(world: ProtectedValuesFixture) =
+            shared(world).also { world.rotate(KeyPurpose.VAULT, "vault-1", "vault-2") }
+        fun carried(world: ProtectedValuesFixture): () -> Any? {
+            val change = world.change(world.create("pin" to "1234"), "name" to "neu")
+            return { world.app.commands.update(world.caller, change) }
+        }
+        fun deleted(world: ProtectedValuesFixture): () -> Any? {
+            val deletion = ObjectDeletion("weg", TYPE, world.create("pin" to "1234"), 1)
+            return { world.app.commands.delete(world.caller, deletion) }
+        }
+        val calls = listOf("find_entry" to ::shared, "get_entry_for_update" to ::shared, "insert_entry" to ::first,
+            "add_ref" to ::shared, "add_ref" to ::carried, "reseal_entry" to ::resealed, "release_ref" to ::deleted,
+            "FROM blf_pseudonym_seal_state" to ::shared, "INTO blf_pseudonym_seal_state" to ::first)
+        for ((index, case) in calls.withIndex()) for (state in listOf("40P01", "42883")) {
+            val (statement, prepare) = case
+            world("protected-sql-$index-${state.lowercase()}") { world ->
+                val what = "$statement ${prepare.name} $state"
+                val mutation = prepare(world)
+                val rows = world.rows()
+                var failures = 0
+                var rollbacks = 0
+                val code = world.observed({ kind, sql ->
+                    if (kind == "rollback") rollbacks++
+                    if (kind == "prepare" && statement in sql && failures++ == 0) throw SQLException("Probe", state)
+                }) { runCatching(mutation) }.exceptionOrNull()?.let { (it as BlfException).code }
+                assertEquals(1, rollbacks, what)
+                if (state == "40P01") {
+                    assertNull(code, what)
+                } else {
+                    assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code, what)
+                    assertEquals(rows, world.rows(), what)
+                    mutation()
+                }
+                assertNotEquals(rows, world.rows(), what)
+            }
+        }
     }
 
     /**
@@ -331,20 +392,23 @@ class ProtectedValuesDurchstichTest {
         val rows = world.rows()
         world.replica(behind).use { instance ->
             for (value in listOf("nick" to "ada", "nick" to "neu", "pin" to "1234", "pin" to "neu")) {
-                assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, world.code("$value") { world.create(value, on = instance) })
+                assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE,
+                    world.code("$value") { world.create(value, on = instance) })
                 assertEquals(rows, world.rows(), "$value")
             }
         }
         val after = world.create("nick" to "ada", "pin" to "1234")
-        for (attribute in listOf("nick", "pin")) assertEquals(world.form(before, attribute), world.form(after, attribute))
+        for (attribute in listOf("nick", "pin")) {
+            assertEquals(world.form(before, attribute), world.form(after, attribute))
+        }
     }
 
     /**
      * Fällt ein Aufruf der Schlüsselverwaltung aus, scheitern Anlage und Änderung ohne Objekt, Eintrag, Siegelzeile,
      * Ereignis und Audit; danach gelingt derselbe Befehl. Ein fehlender aktiver Schlüssel und die Siegelungsgrenze sind
      * am Port Fehler von `activeKeyId` und `seal`. Weder Speicher noch Log, Ausgabe und Fehlermeldung tragen den
-     * Klartext, der Tresor hält Chiffrat, Audit, Ereignis und Log tragen auch keine Form. Grenze: Den Ausfall des Tresors
-     * und die Relation unter einer Validierung prüft der Fall nicht.
+     * Klartext, der Tresor hält Chiffrat, Audit, Ereignis und Log tragen auch keine Form. Grenze: Den Ausfall des
+     * Tresors prüft der Fall zu Datenbankfehlern, die Relation unter einer Validierung keiner.
      *
      * @spec PSEUDO-E2E-011
      * @spec SPEC-235 Nr. 5
@@ -358,7 +422,8 @@ class ProtectedValuesDurchstichTest {
             val output = captured {
                 val base = world.create()
                 for (operation in listOf("keys", "activeKeyId-MAC", "activeKeyId-VAULT", "mac", "seal")) {
-                    val creation = world.creation("mail" to "$CANARY-$operation@example.org", "pin" to "$CANARY-$operation")
+                    val creation = world.creation("mail" to "$CANARY-$operation@example.org",
+                        "pin" to "$CANARY-$operation")
                     val change = world.change(base, "nick" to "$CANARY-$operation", "phone" to "$CANARY-$operation")
                     val rows = world.rows()
                     world.keys.failing = operation
@@ -381,12 +446,16 @@ class ProtectedValuesDurchstichTest {
             val visible = messages + output
             assertFalse((visible + rows.values.flatten()).any { CANARY in it })
             assertFalse(sealed.any { CANARY in String(it, Charsets.ISO_8859_1) })
-            val withoutState = rows.filterKeys { it.substringAfter('.').startsWith("blf_") && "vault" !in it }.values.flatten()
+            val withoutState = rows.filterKeys { it.substringAfter('.').startsWith("blf_") && "vault" !in it }
+                .values.flatten()
             assertTrue(withoutState.isNotEmpty())
             for (text in visible + withoutState) assertFalse(FORM.containsMatchIn(text), text)
         }
 
-    /** Alles, was [work] in Log, Ausgabe und Fehlerausgabe schreibt; vom JDBC-Treiber ohne sein Protokoll der Anweisungen. */
+    /**
+     * Alles, was [work] in Log, Ausgabe und Fehlerausgabe schreibt; vom JDBC-Treiber ohne sein Protokoll der
+     * Anweisungen.
+     */
     private fun captured(work: () -> Unit): List<String> {
         val bytes = ByteArrayOutputStream()
         val records = mutableListOf<String>()

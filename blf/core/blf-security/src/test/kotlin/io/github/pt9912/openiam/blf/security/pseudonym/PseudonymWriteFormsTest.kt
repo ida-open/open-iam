@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.blf.security.pseudonym
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
@@ -18,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.security.SecureRandom
 import java.time.Instant
@@ -26,6 +29,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -38,6 +42,7 @@ class PseudonymWriteFormsTest {
     }
     private val now = Instant.parse("2026-12-22T00:00:00Z")
     private val calls = mutableListOf<String>()
+    private val faults = HashMap<String, Exception>()
     private val keys = FixtureKeys()
     private val records = RecordPseudonymKeyStore(SealRows())
     private val vault = VaultCalls()
@@ -138,6 +143,33 @@ class PseudonymWriteFormsTest {
     }
 
     /**
+     * Der Satzspeicher meldet einen Fehler der Datenbank als Ausnahme außerhalb von `RuntimeException`. Beim Lesen,
+     * Binden und Anlegen der Siegelzeile geht er unverändert weiter; eine unlesbare Zeile und ein Fehler der
+     * Schlüsselverwaltung derselben Art sind ein Ausfall der Pseudonymisierung.
+     *
+     * @spec SPEC-236 Nr. 7 a) und b)
+     * @spec SPEC-441 Nr. 2 d)
+     */
+    @Test
+    fun `ein Datenbankfehler an der Siegelzeile bleibt unverändert und eine unlesbare Zeile ist ein Ausfall`() {
+        fun write() = writer.formForVersion(tx, context, Pseudonymization.TOKENIZED, TypedValue.Text("Probe"))
+        fun failing(operation: String, failure: Exception): Throwable? {
+            faults[operation] = failure
+            return runCatching { write() }.exceptionOrNull().also { faults.clear() }
+        }
+        val fault = IOException("Datenbank")
+        for (operation in listOf("seal-row-NONE", "seal-row-EXCLUSIVE", "insert-seal-row")) {
+            assertSame(fault, failing(operation, fault), operation)
+        }
+        write()
+        assertSame(fault, failing("seal-row-SHARED", fault))
+        for (failed in listOf(failing("seal-row-SHARED", IllegalStateException("unlesbar")),
+            failing("active-VAULT", fault), failing("mac", fault))) {
+            assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, (failed as BlfException).code)
+        }
+    }
+
+    /**
      * SPEC-236 Nr. 2 bindet den vollständigen Kontext und Token. Die feste UTF-8-LP-Folge ist der interne
      * Formatvertrag zwischen Siegelung, Rückführung und Erneuerung einer Siegelung.
      *
@@ -149,6 +181,11 @@ class PseudonymWriteFormsTest {
         val token = "A".repeat(43)
         val expected = prefixedFields(tenant.value, attribute.typeId, attribute.attributeId, token)
         assertTrue(expected.contentEquals(vaultAssociatedData(attribute, token)))
+    }
+
+    private fun call(operation: String) {
+        calls += operation
+        faults[operation]?.let { throw it }
     }
 
     private fun prefixedFields(vararg values: String): ByteArray {
@@ -191,7 +228,7 @@ class PseudonymWriteFormsTest {
 
         override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {
             check(tenantId == tenant)
-            calls += "active-$purpose"
+            call("active-$purpose")
             return active(purpose).keyId
         }
 
@@ -203,7 +240,7 @@ class PseudonymWriteFormsTest {
                 "next-mac" -> 3
                 else -> error("nicht erwartet")
             }
-            calls += "mac"
+            call("mac")
             return Mac.getInstance("HmacSHA256").apply {
                 init(SecretKeySpec(ByteArray(32) { seed.toByte() }, "HmacSHA256"))
             }.doFinal(input)
@@ -253,7 +290,7 @@ class PseudonymWriteFormsTest {
             check(tx === this@PseudonymWriteFormsTest.tx && tenantId == tenant)
             if (table == "blf_pseudonym_key") return keyRecords[key.single()]
             check(table == "blf_pseudonym_seal_state" && key == listOf(TypedValue.Text("seal")))
-            calls += "seal-row-$lock"
+            call("seal-row-$lock")
             return seal
         }
 
@@ -267,7 +304,7 @@ class PseudonymWriteFormsTest {
             }
             check(table == "blf_pseudonym_seal_state")
             check(seal == null)
-            calls += "insert-seal-row"
+            call("insert-seal-row")
             seal = record
             return true
         }

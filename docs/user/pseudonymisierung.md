@@ -29,8 +29,9 @@ Mandanten (Berechtigungen, Rückführung).
 **Erfolg:** Eine Anlage speichert die Form statt des Klartexts: `D1.<keyId>.…` bzw. `T1.…`. Das Lesen liefert die Form.
 
 **Wenn es scheitert:** `TYPE_REGISTRATION_INVALID` (anderer Datentyp, berechnetes Attribut), `PORT_NOT_CONFIGURED`
-(Ports fehlen), `PSEUDONYMIZATION_UNAVAILABLE` (kein aktiver Schlüssel, Schlüsselverwaltung oder Tresor nicht
-erreichbar). Die Mutation scheitert dann ganz; einen Rückfall auf Klartext gibt es nicht.
+(Ports fehlen), `PSEUDONYMIZATION_UNAVAILABLE` (kein aktiver Schlüssel oder Schlüsselverwaltung nicht erreichbar),
+`PERSISTENCE_UNAVAILABLE` (Datenbank mit Objekten und Tresor antwortet nicht oder verweigert den Zugriff). Die Mutation
+scheitert dann ganz; einen Rückfall auf Klartext gibt es nicht.
 
 **Beim Schreiben über den Objektport:**
 
@@ -38,8 +39,9 @@ erreichbar). Die Mutation scheitert dann ganz; einen Rückfall auf Klartext gibt
   das Attribut nicht, bleibt der Wert; `null` entfernt ihn. Ein genanntes Attribut ergibt eine neue Version, auch bei
   gleichem Klartext; ein stabiles Pseudonym entsteht dabei unter dem aktiven Schlüssel neu.
 - Die Eindeutigkeit gilt über alle lesbaren Schlüssel. `UNIQUENESS_VIOLATED` nennt das Attribut, nicht den Wert.
-- `PSEUDONYMIZATION_UNAVAILABLE` hinterlässt weder Objekt noch Tresoreintrag noch Ereignis. Wiederholen Sie denselben
-  Befehl mit derselben `commandId`, sobald Schlüsselverwaltung und Tresor wieder antworten.
+- `PSEUDONYMIZATION_UNAVAILABLE` und `PERSISTENCE_UNAVAILABLE` hinterlassen weder Objekt noch Tresoreintrag noch
+  Ereignis. Wiederholen Sie denselben Befehl mit derselben `commandId`, sobald die Schlüsselverwaltung bzw. die
+  Datenbank wieder antwortet.
 - Ein Prozessbefehl setzt keine neuen pseudonymisierten Werte; er endet mit `PSEUDONYMIZATION_UNAVAILABLE`.
 
 **Grenzen:**
@@ -78,6 +80,8 @@ Rechte am Objektschema. Verwenden Sie für die Tresorrolle keine Standardprivile
 4. Bei späteren Migrationen verwaltet das Migrationswerkzeug die beiden Tresortabellen im Schema
    `blf_vault`. Der Operator verwaltet Rollen und Funktionen mit der PostgreSQL-Einrichtung.
    Halten Sie das Protokollieren von JDBC-Parametern und SQL-Parameterwerten für diese Aufrufe ausgeschaltet.
+   Lassen Sie den Logger `org.postgresql` über der Stufe `FINEST`: Dort schreibt der JDBC-Treiber gebundene Werte und
+   damit die gespeicherten Formen ins Log.
 
 Die Funktionen schreiben in der PostgreSQL-Transaktion des Aufrufers. Commit und Rollback gelten gemeinsam
 für Objekte und Tresoreinträge. Die Rollen trennen den direkten SQL-Zugriff. Innerhalb des erlaubten

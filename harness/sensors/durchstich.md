@@ -138,8 +138,10 @@ MAC-Schlüssel beendet den Vergleich wertfrei, auch wenn die gespeicherte Form w
 Die Fälle zu geschützten Werten (`ProtectedValuesDurchstichTest`) schreiben stabile und rückführbare Attribute über den
 Objektport: Gleichheit, Eindeutigkeit und Tresorverweise auch nach einem Schlüsselwechsel, Abbruch nach jedem Schreiben
 und vor dem Commit, Wettbewerb zweier Mutationen um Siegelzeile und Eintrag, eine Instanz ohne den neuen Schlüssel und
-Ausfälle der Schlüsselverwaltung ohne Klartext in Speicher, Log und Meldung. Das Protokoll des JDBC-Treibers ist dabei
-aus. Mit freigegebenem Modell weist die Prüfung auf eigene Vorteile den eigenen Klartext an einer anderen Identität ab.
+Ausfälle der Schlüsselverwaltung ohne Klartext in Speicher, Log und Meldung. Je Tresorfunktion und an
+der Siegelzeile wird ein Deadlock wiederholt, und ein anderer Datenbankfehler endet mit `PERSISTENCE_UNAVAILABLE`. Das
+Protokoll des JDBC-Treibers ist aus. Mit freigegebenem Modell weist die Prüfung auf eigene Vorteile den eigenen Klartext
+an einer anderen Identität ab.
 · seit slice-317
 
 Die Schlüsselbestandsprobe prüft die Wartekante konkurrierender Siegelbindungen und den Abgleich hinter einem

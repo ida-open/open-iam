@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VaultEntry
@@ -14,6 +15,7 @@ import java.sql.Connection
 import java.sql.SQLException
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -98,8 +100,8 @@ class PostgresPseudonymVaultIntegrationTest {
     }
 
     /**
-     * An einem Tresor ohne `get_entry_for_update` ist die gebundene Lesung `UNAVAILABLE`, und der Eintrag bleibt. Nach dem
-     * Nachtrag bindet die Laufzeitrolle ihn vollständig, ohne Recht an den Tabellen; eine Rolle ohne Freigabe erreicht
+     * An einem Tresor ohne `get_entry_for_update` ist die gebundene Lesung `UNAVAILABLE`, und der Eintrag bleibt. Nach
+     * dem Nachtrag bindet die Laufzeitrolle ihn vollständig, ohne Recht an den Tabellen; eine Rolle ohne Freigabe erreicht
      * die Funktion nicht. Ein zweiter Lauf und der Nachtrag an einer neuen Einrichtung ändern Einträge, Funktionen und
      * Rechte nicht. Ohne Tresorschema scheitert er, ohne eines anzulegen.
      *
@@ -144,10 +146,61 @@ class PostgresPseudonymVaultIntegrationTest {
             listOf(bound.token, bound.sealKeyId, bound.refCount))
         assertArrayEquals(expected.sealed, bound.sealed)
         assertArrayEquals(expected.lookups.single().mac, bound.lookups.single().mac)
-        umgebung.connectionAs(database, APP).use { denied(it, "SELECT token FROM blf_vault.blf_vault_entry FOR UPDATE") }
+        umgebung.connectionAs(database, APP).use {
+            denied(it, "SELECT token FROM blf_vault.blf_vault_entry FOR UPDATE")
+        }
         umgebung.connectionAs(database, NO_EXECUTE).use {
             denied(it, "SELECT * FROM blf_vault.get_entry_for_update('vault-nachtrag', 'identity', 'email', 'alt')")
         }
+    }
+
+    /**
+     * Ein Fehler der Datenbank in einer Tresorfunktion verlässt den Port eingestuft: Deadlock ist `CONFLICT`, jeder
+     * andere SQLSTATE `UNAVAILABLE`. Die Ursache trägt den SQLSTATE ohne die Meldung des Servers, der Bestand bleibt,
+     * und mit der ursprünglichen Funktion gelingt derselbe Aufruf.
+     *
+     * @spec SPEC-236 Nr. 8 · `TransactionFailed` bei jeder Tresoroperation
+     * @spec SPEC-441 Nr. 2 c) und d)
+     */
+    @Test
+    fun `ein SQL-Fehler jeder Tresorfunktion ist TransactionFailed in der Einstufung der Datenhaltung`() {
+        val database = umgebung.datenbank(REFERENZSCHEMA, mandanten = false)
+        val work = PostgresUnitOfWork { umgebung.connectionAs(database, APP) }
+        val context = AttributeContext(TenantId("vault-fehler"), "identity", "email")
+        val tenant = context.tenantId
+        val scope = TransactionScope.Tenant(tenant)
+        val next = entry(context, "neu")
+        val sealed = entry(context, "neu gesiegelt")
+        val calls = mapOf<String, (Transaction) -> Any?>(
+            "find_entry" to { tx -> vault.find(tx, tenant, context, "key", "alt".toByteArray()) },
+            "get_entry" to { tx -> vault.get(tx, tenant, context, "alt") },
+            "get_entry_for_update" to { tx -> vault.getForUpdate(tx, tenant, context, "alt") },
+            "insert_entry" to { tx -> vault.insert(tx, tenant, next) },
+            "add_ref" to { tx -> vault.addRef(tx, tenant, context, "alt") },
+            "reseal_entry" to { tx -> vault.reseal(tx, tenant, context, "alt", "seal", sealed.sealed, sealed.lookups) },
+            "release_ref" to { tx -> vault.release(tx, tenant, context, "alt") },
+            "erase_tenant" to { tx -> vault.eraseTenant(tx, tenant, 1) },
+        )
+        umgebung.connectionAs(database, "postgres").use { admin ->
+            admin.executeAdmin(PostgresVaultSetup.sql(OWNER, APP))
+            work.execute(scope) { tx -> vault.insert(tx, tenant, entry(context, "alt")) }
+            val rows = admin.vaultRows()
+            val kinds = mapOf("40P01" to TransactionFailed.Kind.CONFLICT, "42883" to TransactionFailed.Kind.UNAVAILABLE)
+            for ((function, call) in calls) for ((state, kind) in kinds) {
+                val original = admin.rows("SELECT pg_get_functiondef(oid) FROM pg_proc " +
+                    "WHERE pronamespace = 'blf_vault'::regnamespace AND proname = '$function'").single()
+                admin.executeAdmin(original.substringBefore("LANGUAGE") +
+                    "LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''$SERVER_TEXT'' USING ERRCODE = ''$state''; END'")
+                val failure = assertThrows(TransactionFailed::class.java, { work.execute(scope, call) }, function)
+                assertEquals(kind, failure.kind, "$function $state")
+                val cause = failure.cause as SQLException
+                assertEquals(state, cause.sqlState, function)
+                assertFalse(SERVER_TEXT in failure.stackTraceToString(), function)
+                admin.executeAdmin(original)
+                assertEquals(rows, admin.vaultRows(), "$function $state")
+            }
+        }
+        for (call in calls.values) work.execute(scope, call)
     }
 
     /** Eigentümer, Rechte und Text jeder Funktion und Tabelle des Tresors. */
@@ -242,5 +295,6 @@ class PostgresPseudonymVaultIntegrationTest {
         const val OWNER = "tresor_owner"
         const val APP = "tresor_app"
         const val NO_EXECUTE = "tresor_no_execute"
+        const val SERVER_TEXT = "Meldung des Servers"
     }
 }

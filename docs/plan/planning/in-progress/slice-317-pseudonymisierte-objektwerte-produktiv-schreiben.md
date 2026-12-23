@@ -134,7 +134,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-model`: `PseudonymConflict.kt` | neu | Kennzeichen eines Konflikts der Pseudonymisierung; `blf-security` setzt es, `blf-engine` liest es |
-| `blf-security`: `PseudonymWriteForms.kt`, `PseudonymSealBinding.kt` | update | Wiederverwendung über `getForUpdate` auf dem gebundenen Stand; Konflikte an Siegelzeile und Suchschlüssel als `TransactionFailed(CONFLICT, cause = <Kennzeichen>)`; gebaut sind Formbildung, Siegelung und Verweiszählung |
+| `blf-security`: `PseudonymWriteForms.kt`, `PseudonymSealBinding.kt` | update | Wiederverwendung über `getForUpdate` auf dem gebundenen Stand; Konflikte an Siegelzeile und Suchschlüssel als `TransactionFailed(CONFLICT, cause = <Kennzeichen>)`; ein Datenbankfehler beim Lesen, Binden oder Anlegen der Siegelzeile geht unverändert an die Einstufung; gebaut sind Formbildung, Siegelung und Verweiszählung |
 | `blf-engine`: `EngineObjectWriter.kt`, `PseudonymVersionForms.kt` | update / neu | Formbildung nach der Schemaprüfung, Eindeutigkeit vor den Rechten, `equalityForms` an `insert` und `update`; ein eigener Vertrag der Engine für die Formbildung, weil sie `blf-security` nicht kennt (wie `PseudonymValueEquality`) |
 | `blf-engine`: `ObjectComponent.kt`, `ObjectTransactions.kt` | update | Abweisung neuer Werte in `digestForWrite` entfällt, `afterEqualityForms`; `ObjectTransactions` prüft `failed.cause` und zählt nach dem Absatz „Zählung der Wiederholungen“ |
 | `blf-engine`: `ObjectProcessObjectCommands.kt` | gelesen; Änderung nur, soweit O19 sie verlangt | Der Befehl benutzt denselben Writer; `prepare` darf keinen Tresorzustand schreiben |
@@ -147,10 +147,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-testing`: `ObjectCommandScenarios.kt`, `ObjectPortKernelFixture.kt`, `ObjectPortKernelContractTest.kt`, `ObjectPortMutationBoundaryTest.kt` | update | `OCP-SC-17` bis `OCP-SC-26` laufen heute allein gegen den Speicher-Double; danach auch gegen den Kern |
 | `RegistryObjectPortIntegrationTest.kt` | update | O2 und O10: Formen und Eindeutigkeit am PostgreSQL-Speicher |
 | `ProtectedValuesDurchstichTest.kt`, `ProtectedValuesFixture.kt`, `PseudonymAdvantageDurchstichTest.kt` | neu | Zellen mit E2E; O11 mit freigegebenem Modell |
-| `SourcePseudonymEqualityDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt`, `ProzessUrheberFixture.kt` | update | Ein gleicher Klartext bildet seine Form neu und braucht dafür die Schlüssel beider Zwecke |
-| `blf-persistence-postgresql`: `PostgresPseudonymVault.kt` | update | O16: `addRef` und `release` geben jeden SQL-Fehler unverändert an die Einstufung |
+| `SourcePseudonymEqualityDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt`, `ProzessUrheberFixture.kt` | update | Ein gleicher Klartext bildet seine Form neu und braucht dafür die Schlüssel beider Zwecke; O20 |
+| `blf-persistence-postgresql`: `PostgresPseudonymVault.kt` | update | O16: Jede Operation meldet einen SQL-Fehler als `TransactionFailed` in der Einstufung der `UnitOfWork`, mit SQLSTATE und ohne die Meldung des Servers |
 | `PostgresVaultSetup.kt`, `postgresql-vault.sql`, `postgresql-vault-bound-read.sql` und `postgresql-vault-roles.sql` (`blf-persistence-postgresql`) | update / neu | Nachtrag für einen vorher eingerichteten Tresor; Einrichtung und Nachtrag setzen denselben Text der Funktion ein |
-| `PostgresVaultSetupTest.kt`, `PostgresPseudonymVaultIntegrationTest.kt` | update | L8 und L9 |
+| `PostgresVaultSetupTest.kt`, `PostgresPseudonymVaultIntegrationTest.kt` | update | L8 und L9; O16 je Tresorfunktion |
+| `PostgresPseudonymVaultTest.kt`, `PostgresPseudonymVaultDurchstichTest.kt` | update | O16 an `release` und an `addRef` ohne Ausführungsrecht |
 | `docs/user/pseudonymisierung.md` | update | Schreiben neuer Werte über den Objektport, Verhalten bei Ausfall; Nachtrag am bestehenden Tresor |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix neu erzeugt, nach dem letzten Merge von `main` in den Zweig; Beschreibung der neuen Fälle; Stempel aus den Läufen |
 
@@ -177,7 +178,7 @@ Aussagen-Berührung steht hier gar nicht.
 | O13 | gesetzter Wert und `commandId`: Wiederholung, auch nach Schlüsselwechsel; anderer Klartext | erstes Ergebnis ohne neue Form, Referenz und Version; `COMMAND_ID_CONFLICT` | U, K, E | Wiederholung bildet erneut; Inhalt ohne den MAC des Werts |
 | O14 | gekennzeichneter Konflikt der Pseudonymisierung an Siegelzeile oder Suchschlüssel: (a) einmal; (b) zweimal, auch erst Siegelzeile, dann Suchschlüssel; (c) Siegelzeile, dann Deadlock, dann Erfolg; (d) allein gewöhnliche Konflikte; (e) der erste gekennzeichnete Konflikt im letzten erlaubten Durchlauf, auch mit `TRANSACTION_MAX_ATTEMPTS` 1 | (a) gelingt mit dem Eintrag des anderen; (b) `PSEUDONYMIZATION_UNAVAILABLE` nach genau zwei Durchläufen; (c) gelingt im dritten; (d) `PERSISTENCE_UNAVAILABLE` nach `TRANSACTION_MAX_ATTEMPTS`; (e) `PERSISTENCE_UNAVAILABLE` ohne Wiederholung, bei 1 nach dem einzigen Durchlauf | U; (a) und (b) auch K, E | keine Wiederholung; je Ursache wird einmal wiederholt (b); jeder zweite Konflikt endet (c); jeder Konflikt gilt als gekennzeichnet (d); `PSEUDONYMIZATION_UNAVAILABLE` oder ein Durchlauf über der Höchstzahl (e) |
 | O15 | Ausfall je von `activeKeyId`, `keys`, `mac`, `seal`, Tresor mit einer anderen Ausnahme als `TransactionFailed` und bei fehlendem Tresor; kein aktiver Schlüssel; als gebraucht erfasster Schlüssel fehlt; Siegelungsgrenze | `PSEUDONYMIZATION_UNAVAILABLE`, kein Objekt, kein Eintrag, kein Ereignis; nach der Behebung gelingt dieselbe Mutation | U, K, E | Klartext wird gespeichert; verkürzte Menge von Formen |
-| O16 | `TransactionFailed` aus einem Aufruf des Tresors, je Art; am PostgreSQL-Tresor ein SQL-Fehler je in `find`, `getForUpdate`, `insert`, `addRef`, `reseal` und `release`, etwa durch Entfernen der Tresorfunktion | folgt den Regeln der Datenhaltung, nicht `PSEUDONYMIZATION_UNAVAILABLE`; je Operation `TransactionFailed(UNAVAILABLE)`, am Objektport `PERSISTENCE_UNAVAILABLE`, Bestand unverändert, danach gelingt derselbe Befehl | U, I, E | jede Ausnahme wird umgedeutet; allein `addRef` und `release` deuten einen SQL-Fehler außer `CONFLICT` in `PSEUDONYMIZATION_UNAVAILABLE` um |
+| O16 | (a) `TransactionFailed` aus einem Aufruf des Tresors, je Art; (b) am PostgreSQL-Tresor ein SQL-Fehler je Funktion, `40P01` und ein anderer SQLSTATE; (c) am Objektport derselbe Fehler je in `find`, `getForUpdate`, `insert`, `addRef` (gesetzter und fortgeführter Wert), `reseal`, `release` und beim Lesen und Anlegen der Siegelzeile | (a) folgt den Regeln der Datenhaltung, nicht `PSEUDONYMIZATION_UNAVAILABLE`; (b) `40P01` `TransactionFailed(CONFLICT)`, sonst `UNAVAILABLE`, ohne Meldung des Servers, Bestand unverändert, danach gelingt der Aufruf; (c) `40P01` gelingt nach einer Wiederholung, sonst `PERSISTENCE_UNAVAILABLE` ohne Wiederholung und Wirkung, danach gelingt derselbe Befehl | (a) U; (b) I; (c) E, Siegelzeile auch U | jede Ausnahme wird umgedeutet; der Tresor wirft die `SQLException` uneingestuft; jeder SQL-Fehler gilt als `UNAVAILABLE`; die Siegelzeile wird innerhalb der Umdeutung erworben |
 | O17 | T allein fortgeführt oder entfernt, Schlüssel nicht nutzbar | gelingt ohne Schlüsselzugriff | U | aktiver Schlüssel wird stets verlangt |
 | O18 | Klartext und Formen als Kennzeichen in Audit, Ereignis, Log und Fehlerantwort, auch bei abgelehnter und gescheiterter Mutation | an keiner Stelle; der Tresor trägt nur Chiffrat | U, E | Fehlermeldung mit Wert; Ereignis mit Form |
 | O19 | Prozessbefehl mit neuem Wert, je D und T | `prepare` schreibt nichts, `apply` endet wie bisher mit `PSEUDONYMIZATION_UNAVAILABLE`; kein Eintrag, keine Siegelzeile, keine Referenz; der gespeicherte Wert wirkt weiter | U | die Formbildung des Objektports läuft auch im Prozessbefehl |
@@ -214,7 +215,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-236` Nr. 5: fehlende Verfügbarkeit; a) bis c) benötigte Schlüssel | O15; O1, O4, O17 |
 | `SPEC-236` Nr. 7 a), b), c) | O8, O15; O14; O4, O5 |
 | `SPEC-236` Nr. 8 vor a): `TransactionFailed` ist kein Ausfall, bei jeder Tresoroperation | O16 |
-| `SPEC-239` Nr. 2: Entzüge eines Auftrags bei `PERSISTENCE_UNAVAILABLE` des Tresors | Ausnahme: Dieser Slice baut keinen Auftragsweg |
+| `SPEC-239` Nr. 2: Entzüge eines Auftrags bei `PERSISTENCE_UNAVAILABLE` des Tresors | Ausnahme: slice-665; dieser Slice baut keinen Auftragsweg |
 | `SPEC-366` Nr. 1 a): Nachher gilt allein für die Prüfung der Wächter | O20 |
 | `SPEC-236` Nr. 8 j) Satz 5 und 6: binden nach der Siegelzeile, Wirkung und Suchschlüssel auf dem gebundenen Stand | O4, O5, O8, L5 |
 | ebenda Satz 7: verschwundener Eintrag oder entfallener Suchbezug ist ein gewöhnlicher `CONFLICT`, der ganze Aufruf läuft neu | O5 |
@@ -381,6 +382,7 @@ eine Versionsnummer des Tresors entsteht nicht: Es gibt kein Release, und der Au
 |---|---|---|
 | `ObjectPortKernelContractTest` „allgemeine Objektbefehle und Abfragen gegen den Kern“ | `ObjectPortKernelContractTest` „Objektbefehle und Abfragen gegen den Kern“ | Ziel hält alles |
 | `SourcePseudonymEqualityDurchstichTest` „geführte gleiche Pseudonyme behalten ihre Form und belegen jede frische Schreibung“ | `SourcePseudonymEqualityDurchstichTest` „geführte gleiche Klartexte tragen die Form des aktiven Schlüssels und belegen jede frische Schreibung“ | Ziel hält alles |
+| `PostgresPseudonymVaultTest` „Eine unterbrochene Referenzoperation ergibt den wertfreien Tresorfehler“ | `PostgresPseudonymVaultTest` „Die Freigabe eines Verweises gibt TransactionFailed unverändert weiter“ | Wertfreie Meldung: `PostgresPseudonymVaultIntegrationTest` „ein SQL-Fehler jeder Tresorfunktion ist TransactionFailed in der Einstufung der Datenhaltung“ |
 
 ## 4. Trigger
 

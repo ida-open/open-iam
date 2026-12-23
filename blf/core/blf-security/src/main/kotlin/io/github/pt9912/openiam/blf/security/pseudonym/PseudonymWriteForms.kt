@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -54,13 +55,13 @@ class PseudonymWriteForms(
     ): Map<String, PseudonymWriteResult> {
         requireKeyScope(tx, tenantId)
         val seal = if (set.values.none { it.mode == Pseudonymization.TOKENIZED }) null
-            else pseudonymOperation { sealBinding.acquire(tx, tenantId) }
+            else sealOperation { sealBinding.acquire(tx, tenantId) }
         val formed = LinkedHashMap<String, PseudonymWriteResult>()
         for (attributeId in (set.keys + carried.keys).sorted()) {
             val attribute = AttributeContext(tenantId, typeId, attributeId)
             val value = set[attributeId]
             if (value == null) retainToken(tx, attribute, carried.getValue(attributeId))
-            else formed[attributeId] = form(tx, attribute, value.mode, value.clear) { checkNotNull(seal) }
+            else formed[attributeId] = form(tx, attribute, value, seal)
         }
         return formed
     }
@@ -68,15 +69,30 @@ class PseudonymWriteForms(
     /** Die Form eines einzelnen gesetzten Werts, sonst wie [formsForVersion]. */
     fun formForVersion(
         tx: Transaction, attribute: AttributeContext, mode: Pseudonymization, proposed: TypedValue.Text,
-    ): PseudonymWriteResult = form(tx, attribute, mode, proposed) { sealBinding.acquire(tx, attribute.tenantId) }
+    ): PseudonymWriteResult {
+        val set = mapOf(attribute.attributeId to PseudonymWriteValue(mode, proposed))
+        return formsForVersion(tx, attribute.tenantId, attribute.typeId, set, emptyMap())
+            .getValue(attribute.attributeId)
+    }
+
+    /**
+     * Die Siegelzeile liest und schreibt der `RecordStore`. Ein SQL-Fehler ist dort keine `RuntimeException` und geht
+     * unverändert an die Einstufung der `UnitOfWork`; eine unlesbare Zeile ist ein Ausfall der Pseudonymisierung.
+     */
+    private inline fun <T> sealOperation(operation: () -> T): T = try {
+        operation()
+    } catch (failure: RuntimeException) {
+        if (failure is TransactionFailed || failure is ScopeViolation) throw failure
+        throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+    }
 
     private fun form(
-        tx: Transaction, attribute: AttributeContext, mode: Pseudonymization, proposed: TypedValue.Text,
-        acquired: () -> PseudonymSealState,
-    ): PseudonymWriteResult = when (mode) {
-        Pseudonymization.DETERMINISTIC -> equality.deterministicForWrite(tx, attribute, proposed)
-        Pseudonymization.TOKENIZED -> equality.read(tx, attribute, mode, proposed) { stock ->
-            val seal = acquired()
+        tx: Transaction, attribute: AttributeContext, set: PseudonymWriteValue, acquired: PseudonymSealState?,
+    ): PseudonymWriteResult = when (set.mode) {
+        Pseudonymization.DETERMINISTIC -> equality.deterministicForWrite(tx, attribute, set.clear)
+        Pseudonymization.TOKENIZED -> equality.read(tx, attribute, set.mode, set.clear) { stock ->
+            val seal = checkNotNull(acquired)
+            val proposed = set.clear
             val lookups = equality.tokenLookups(attribute, proposed, stock)
             val found = equality.findEntry(tx, attribute, stock, lookups)
             val token = if (found == null) create(tx, attribute, proposed, stock, seal, lookups)
