@@ -60,7 +60,7 @@ Prozessbefehl auf einen Typ mit aktiver Validierung endet ohne Wirkung.
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
 - [Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die
   tatsächliche Pseudonymbildung und Gleichheitsformbindung im gemeinsamen Writer am Objektport. Neue Werte über
-  Prozessbefehle liefert [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md).
+  Prozessbefehle liefert [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md).
   317 liefert die fachliche Eindeutigkeitsprüfung am vorgesehenen Speicherstand und die zugehörige
   Datenbankgrenze nach SPEC-253 Nr. 6. 302 bindet seine synchronen Regeln nach dieser integrierten Prüfstufe
   gemäß der Wert-/Gleichheitsformsemantik nach SPEC-235 Nr. 4 und SPEC-238 Nr. 1. Die bereits gelieferten geschützten

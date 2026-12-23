@@ -16,7 +16,6 @@ import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationObjectReference
 import io.github.pt9912.openiam.blf.api.MutationTargets
-import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteChange
@@ -58,6 +57,11 @@ import java.util.UUID
  * Befehl ein pseudonymisiertes Attribut, schreibt er stets eine Version (Nr. 1 e) (2)). `NO_EFFECT` ist ein
  * `UPDATE_OBJECT`, dessen Werte den gespeicherten gleichen; er vereinigt die Urheber jeder genannten Position
  * (SPEC-402 Nr. 7 b)).
+ *
+ * Die Formen neuer pseudonymisierter Werte bildet `prepare` nach Version und Schema vor jeder weiteren Prüfung, ohne
+ * zu schreiben: Eigene Vorteile und Eindeutigkeit prüft es mit genau der Form, die `apply` schreibt; ein
+ * `MutationGuard` sieht bei gleichem Klartext die gespeicherte (SPEC-401 Nr. 3 b), SPEC-366 Nr. 1 a)). Abweisung und
+ * Ausfall der Prüfung auf eigene Vorteile gehen einem vergebenen Wert vor, auch in `execute` (SPEC-401 Nr. 4 d)).
  *
  * Bei der Standwahl (SPEC-401 Nr. 3 b)) führt `prepare` Sperren und alle Prüfungen bis zum Rechtevergleich aus und
  * schreibt nichts; der Rechtevergleich läuft auch vor `NO_EFFECT` (Nr. 4 d)). `apply` schreibt Objekt, Ereignis und
@@ -131,18 +135,20 @@ class ObjectProcessObjectCommands internal constructor(
         }
 
         override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
-            require(prepared is Prepared && prepared.owner === this@ObjectProcessObjectCommands) {
+            require(prepared is Prepared && prepared.owner === this@ObjectProcessObjectCommands && prepared.tx === tx) {
                 "fremder vorbereiteter Befehl"
             }
             return rejected(tx, prepared.context) {
-                prepared.noEffect?.also { writer.unitePositions(tx, checkNotNull(prepared.before), prepared.positions) }
-                    ?: write(tx, prepared)
+                prepared.noEffect?.also {
+                    writer.unitePositions(tx, checkNotNull(prepared.change.before), prepared.positions)
+                } ?: write(tx, prepared)
             }
         }
     }
 
-    /** Ein vorbereiteter Objektbefehl; [noEffect] ist das Ergebnis ohne Wirkung, sonst schreibt [write]. */
+    /** Ein in [tx] vorbereiteter Objektbefehl; [noEffect] ist das Ergebnis ohne Wirkung, sonst schreibt [write]. */
     private inner class Prepared(
+        val tx: Transaction,
         val context: ProcessCommandContext,
         val handle: WriteHandle,
         val write: WriteContext,
@@ -150,7 +156,7 @@ class ObjectProcessObjectCommands internal constructor(
         val rejection: ObjectRejectionTarget,
         val processWrite: ProcessWriteProvenance?,
         val noEffect: CommandResult?,
-        val before: ObjectInstance?,
+        val change: PlannedObjectChange,
         val positions: StandCauses,
     ) : PreparedProcessCommand {
         val owner = this@ObjectProcessObjectCommands
@@ -195,13 +201,14 @@ class ObjectProcessObjectCommands internal constructor(
         val unchanged = change.before != null && change.before == change.after
         if (prepared == null && !unchanged) checks.checkActiveModel(tx, context, rejection)
         val checked = prepared?.let { checkRights(tx, it, checkNotNull(guard), write, change, rejection) }
+        writer.requireUnique(handle)
         if (!unchanged) validation.checkProcess(tx, tenantId, typeId)
         val noEffect = if (unchanged) CommandResult(CommandResult.Outcome.NO_EFFECT, change.before?.id) else null
         val processWrite = fieldProvenance?.let {
             ProcessWriteProvenance(context.instanceId, context.stepId, context.commandId, it)
         }
         return Prepared(
-            context, handle, write, checked, rejection, processWrite, noEffect, change.before,
+            tx, context, handle, write, checked, rejection, processWrite, noEffect, change,
             command.properties.mapValues { context.causes },
         )
     }
@@ -212,7 +219,10 @@ class ObjectProcessObjectCommands internal constructor(
     ): Long = objects.find(tx, tenantId, typeId, id, forUpdate = true)?.version
         ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
 
-    /** Plan nach Version, Schema und jedem `MutationGuard`; eine Verletzung weist den Befehl mit ihrem Code ab. */
+    /**
+     * Plan nach Version, Schema, vorgesehenen Formen und jedem `MutationGuard`; eine Verletzung weist den Befehl mit
+     * ihrem Code ab.
+     */
     private fun plan(
         tx: Transaction, handle: WriteHandle, write: WriteContext, rejection: ObjectRejectionTarget,
     ): PlannedObjectChange {
@@ -222,9 +232,10 @@ class ObjectProcessObjectCommands internal constructor(
         } catch (failure: AuditableObjectWriteRejection) {
             throw rejection.of(failure.code)
         }
-        val change = writer.plan(handle)
-        mutations.rejection(tx, write) { objectMutation(handle, change) }?.let { throw rejection.of(it) }
-        return change
+        writer.proposeVersion(handle)
+        mutations.rejection(tx, write) { objectMutation(handle, writer.guardedPlan(handle)) }
+            ?.let { throw rejection.of(it) }
+        return writer.plan(handle)
     }
 
     private fun checkRights(
@@ -257,7 +268,9 @@ class ObjectProcessObjectCommands internal constructor(
         }
         val tenantId = context.tenantId
         mutations.applied(tx, tenantId, MutationChange(
-            objects = applied.changes.map { PlannedObjectChange(it.before, it.after, emptyMap()) },
+            objects = applied.changes.map {
+                PlannedObjectChange(it.before, it.after, prepared.change.afterEqualityForms)
+            },
         ), effective.causes, effective.correlationId)
         audit.append(tx, TransactionScope.Tenant(tenantId), applied.auditEvents.map {
             checks.processed(context, it, checked)

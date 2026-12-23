@@ -1,0 +1,426 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ExtendsType
+import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.PseudonymizationMode
+import io.github.pt9912.openiam.blf.api.Pseudonymized
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresVaultSetup
+import io.github.pt9912.openiam.blf.process.ProcessKernel
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymSealState
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteForms
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteValue
+import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
+import io.github.pt9912.openiam.iam.identity.PrincipalPair
+import io.github.pt9912.openiam.iam.types.access.Role
+import java.sql.DriverManager
+import java.sql.ResultSet
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.FutureTask
+
+/**
+ * Ein Mandant [name] der Datenbank [url], in dem ein Prozess neue pseudonymisierte Werte schreibt. Ein Auftrag nennt
+ * Ziel, Wert und Weg; seine Anlage löst den Prozess aus. Die auslösende Person hat die Identität [own] und ändert den
+ * Auftrag mit [change], bevor ein Schritt läuft. Das Modell erlaubt das Löschen einer Identität, deren [ALIAS], [CARD]
+ * oder [TEAM] dem Wert der handelnden Person gleicht; ein solcher Wert am Ziel ist ihr eigener Vorteil.
+ */
+internal class ProzessPseudonymFixture(
+    private val url: String, name: String, archive: PostgresArchive, paket: String = SETZEN,
+    transactionAttempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
+) : AutoCloseable {
+    private val tenant = TenantId(name)
+    private val scope = TransactionScope.Tenant(tenant)
+    private val start = Instant.parse("2099-01-01T00:00:00Z")
+    private var now = start
+    private val lookup = PgLookupKeys().apply { register(tenant) }
+    private val signing = Freigabe()
+    private val records = PostgresRecordStore()
+    private val objects = PostgresRegisteredObjectStore(registry.snapshots)
+    private val stock = RecordPseudonymKeyStore(PostgresRecordStore(javaClass.classLoader, listOf("blf-security")))
+    private val operator = Actor("https://idp.example", "operator")
+    private val caller = SecurityContext(operator.principalId, "USER", operator.issuer, tenant.value, null,
+        setOf("iam-admin"), start, UUID.randomUUID().toString())
+    private var commands = 0
+    val keys = GestellteSchluessel()
+
+    val app = Basiskomposition(
+        { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") }, Basiskomposition.GRANTS,
+        clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
+        identityMarkArchive = archive, tenantPolicyEnabled = true, pseudonymKeys = keys,
+        processTransactionAttempts = transactionAttempts,
+    )
+
+    init {
+        keys.material.introduce(tenant, "mac-1", KeyPurpose.MAC, 256, start.minusSeconds(100))
+        keys.material.introduce(tenant, "vault-1", KeyPurpose.VAULT, 256, start.minusSeconds(100))
+        app.unitOfWork.execute(TransactionScope.Installation) {
+            app.tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, start))
+        }
+        app.unitOfWork.execute(scope) { tx ->
+            records.insert(tx, tenant, "iam_principal_state", Record(mapOf(
+                "revision" to TypedValue.Integer(0), "had_person" to TypedValue.Bool(false),
+            )))
+            records.insert(tx, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to text("UTC"))))
+        }
+        app.allowlistPort.apply(scope, signing.eintraege)
+        for (bytes in listOf(model(), paket.toByteArray())) {
+            val stand = app.rules.submit(caller, bytes, signing.nachweis(tenant, bytes)).stand
+            app.rules.activate(caller, stand.packageId, stand.version, stand.digest)
+        }
+    }
+
+    /** Legt eine Identität mit [values] an. */
+    fun identity(vararg values: Pair<String, String>): UUID = app.commands.create(caller,
+        ObjectCreation("identitaet-${++commands}", TYPE, texts(*values))).objectId
+
+    /** Legt die Identität der auslösenden Person mit [values] an. */
+    fun own(vararg values: Pair<String, String>): UUID = identity(*values).also { own ->
+        app.unitOfWork.execute(scope) { tx ->
+            records.insert(tx, tenant, "iam_principal_link", Record(PrincipalPair.records(operator).fields + mapOf(
+                "link_id" to RecordValue.Uuid(UUID.randomUUID()), "identity_id" to RecordValue.Uuid(own),
+                "version" to TypedValue.Integer(1), "key_id" to text("active"),
+                "principal_key" to text(lookup.digest(tenant, operator, "active")),
+            )))
+        }
+    }
+
+    /** Verknüpft [id] mit einer Quelle, die [attribute] führt. */
+    fun lead(id: UUID, attribute: String) = app.unitOfWork.execute(scope) { tx ->
+        val source = RecordValue.Uuid(UUID.randomUUID())
+        val revision = TypedValue.Integer(1)
+        records.insert(tx, tenant, "iam_source_revision", Record(mapOf("revision" to revision)))
+        records.insert(tx, tenant, "iam_source", Record(mapOf(
+            "source_id" to source, "state" to text("ACTIVE"), "version" to revision,
+            "effective_version" to revision,
+        )))
+        records.insert(tx, tenant, "iam_source_configuration", Record(mapOf(
+            "source_id" to source, "config_version" to revision,
+            "columns" to RecordValue.Json(CanonicalJson.write(listOf(mapOf(
+                "column" to attribute, "attributeId" to attribute, "led" to true,
+            )))),
+        )))
+        records.insert(tx, tenant, "iam_source_link", Record(mapOf(
+            "source_id" to source, "link_id" to RecordValue.Uuid(UUID.randomUUID()),
+            "identity_id" to RecordValue.Uuid(id), "key_id" to text("active"),
+            "correlation_mac" to text("0".repeat(43)), "version" to revision,
+        )))
+    }
+
+    /** Löst `mac-1` durch `mac-2` ab; `mac-1` bleibt lesbar. */
+    fun rotate() {
+        val at = start.minusSeconds(50)
+        keys.material.retire(tenant, "mac-1", at)
+        keys.material.introduce(tenant, "mac-2", KeyPurpose.MAC, 256, at)
+        app.unitOfWork.execute(scope) { tx ->
+            check(stock.compareAndSetKey(tx, tenant, null, PseudonymKeyRecord("mac-1", KeyPurpose.MAC,
+                activatedAt = start.minusSeconds(100), retiredAt = at, version = 1)))
+        }
+    }
+
+    /** Legt einen Auftrag an [target] an; [way] ist das Attribut, das der Prozess setzt. */
+    fun order(target: UUID, way: String, value: String): UUID = app.commands.create(caller, ObjectCreation(
+        "auftrag-${++commands}", ORDER, texts("x_target" to target.toString(), "x_way" to way, "x_value" to value),
+    )).objectId
+
+    /** Die auslösende Person ändert den Auftrag. */
+    fun change(order: UUID, vararg values: Pair<String, String>) {
+        app.commands.update(caller, ObjectUpdate("aenderung-${++commands}", ORDER, order, stored(ORDER, order).version,
+            texts(*values)))
+    }
+
+    fun stored(id: UUID): ObjectInstance = stored(TYPE, id)
+
+    private fun stored(type: String, id: UUID): ObjectInstance = app.unitOfWork.execute(scope) { tx ->
+        checkNotNull(objects.find(tx, tenant, type, id, forUpdate = false))
+    }
+
+    /** Die Identitäten des Mandanten mit einem gespeicherten [ALIAS]. */
+    fun withAlias(): List<UUID> = query("SELECT table_name FROM information_schema.columns WHERE " +
+        "table_schema = 'public' AND column_name = 'a_$ALIAS' AND ? <> ''") { it.getString(1) }.flatMap { table ->
+        query("SELECT id FROM \"$table\" WHERE tenant_id = ? AND a_$ALIAS IS NOT NULL") {
+            it.getObject(1, UUID::class.java)
+        }
+    }
+
+    fun form(id: UUID, attribute: String): String? = (stored(id).properties[attribute] as? PseudonymizedValue)?.form
+
+    /** Führt fällige Schritte aus, bis keiner mehr fällig ist. */
+    fun drain() {
+        repeat(DRAIN_LIMIT) {
+            if (app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).processed == 0) return
+        }
+        error("Schritte enden nicht")
+    }
+
+    /** Stellt die Uhr hinter jede Wartezeit eines gescheiterten Versuchs. */
+    fun later() {
+        now = now.plus(Duration.ofHours(1))
+    }
+
+    /** Status und gezählte Versuche der einzigen Instanz zum Auftrag [order]. */
+    fun instance(order: UUID): Pair<String, Long> = query(
+        "SELECT status, step_attempts FROM blf_process_instance WHERE tenant_id = ? AND subject_id = '$order'",
+    ) { it.getString(1) to it.getLong(2) }.single()
+
+    /** Grund jeder Auswahl eines Schritts in ihrer Reihenfolge. */
+    fun selections(): List<String> =
+        query("SELECT payload FROM blf_audit WHERE tenant_id = ? AND action = 'PROCESS_STEP_SELECTION' " +
+            "ORDER BY sequence") {
+            val payload = it.getString(1).replace(" ", "")
+            val reason = checkNotNull(Regex("\"basisReason\":\"(\\w+)\"").find(payload)).groupValues[1]
+            val candidate = checkNotNull(Regex("\"candidate\":\"(\\w)\"").find(payload)).groupValues[1]
+            "$reason $candidate"
+        }
+
+    /** Grund jeder Abweisung an einem Objekt vom Typ [TYPE]. */
+    fun rejections(): List<String> =
+        query("SELECT reason_code FROM blf_audit WHERE tenant_id = ? AND outcome = 'REJECTED' ORDER BY sequence") {
+            it.getString(1)
+        }
+
+    /** Zahl der Verweise des Tokens von [CARD] an [id]. */
+    fun references(id: UUID): Long? {
+        val token = checkNotNull(form(id, CARD)).removePrefix("T1.")
+        return app.unitOfWork.execute(scope) { tx ->
+            app.pseudonymVault.get(tx, tenant, AttributeContext(tenant, TYPE, CARD), token)?.refCount
+        }
+    }
+
+    fun vaultEntries(): Long =
+        query("SELECT count(*) FROM blf_vault.blf_vault_entry WHERE tenant_id = ?") { it.getLong(1) }.single()
+
+    /** Legt die Zeile des Siegelschlüssels an, wie eine andere Transaktion, die zuerst festschreibt. */
+    fun seal() = app.unitOfWork.execute(scope) { tx ->
+        check(stock.compareAndSetSeal(tx, tenant, null, PseudonymSealState("vault-1", start.minusSeconds(100))))
+    }
+
+    /** Schreibt den Eintrag zu [value] an [CARD], wie eine andere Transaktion, die zuerst festschreibt. */
+    fun entry(value: String) {
+        val writes = PseudonymWriteForms(keys.material, app.pseudonymVault, stock)
+        val clear = PseudonymWriteValue(Pseudonymization.TOKENIZED, TypedValue.Text(value))
+        app.unitOfWork.execute(scope) { writes.formsForVersion(it, tenant, TYPE, mapOf(CARD to clear), emptyMap()) }
+    }
+
+    fun sealed(): Boolean = app.unitOfWork.execute(scope) { stock.readSeal(it, tenant) != null }
+
+    /** Schlüssel und Form der gespeicherten Gleichheitsformen an [id]. */
+    fun equalityForms(id: UUID): List<Pair<String, String>> {
+        val tables = "SELECT table_name FROM information_schema.columns " +
+            "WHERE table_schema = 'public' AND column_name = "
+        val names = query("$tables'form' EXCEPT ${tables}'value_form' EXCEPT SELECT ? WHERE false") { it.getString(1) }
+        return names.flatMap { table ->
+            query("SELECT key_id, form FROM \"$table\" WHERE tenant_id = ? AND id = '$id' ORDER BY key_id") {
+                it.getString(1) to it.getString(2)
+            }
+        }
+    }
+
+    /** Während [work] endet jeder Aufruf der Tresorfunktion [function] mit einem Fehler, der kein Konflikt ist. */
+    fun <T> withoutFunction(function: String, work: () -> T): T {
+        val definition = query("SELECT pg_get_functiondef(p.oid) FROM pg_proc p JOIN pg_namespace n ON " +
+            "n.oid = p.pronamespace WHERE n.nspname = 'blf_vault' AND p.proname = '$function' AND ? <> ''") {
+            it.getString(1)
+        }.single()
+        val body = Regex("AS \\\$function\\\$.*\\\$function\\\$", RegexOption.DOT_MATCHES_ALL)
+        val failing = definition.replace("LANGUAGE sql", "LANGUAGE plpgsql").replace(body) {
+            "AS \$function\$ BEGIN RAISE EXCEPTION 'gestellt' USING ERRCODE = '58030'; END \$function\$"
+        }
+        execute(failing)
+        try {
+            return work()
+        } finally {
+            execute(definition)
+        }
+    }
+
+    private fun execute(sql: String) = DriverManager.getConnection(url).use { admin ->
+        admin.createStatement().use { it.execute(sql) }
+    }
+
+    private fun <T> query(sql: String, read: (ResultSet) -> T): List<T> =
+        DriverManager.getConnection(url).use { connection ->
+            connection.prepareStatement(sql).use { statement ->
+                statement.setString(1, tenant.value)
+                statement.executeQuery().use { rows -> buildList { while (rows.next()) add(read(rows)) } }
+            }
+        }
+
+    override fun close() = app.close()
+
+    companion object {
+        const val TYPE = "identity"
+        const val ORDER = "pseudonym_auftrag"
+        const val ALIAS = "x_alias"
+        const val CARD = "x_card"
+        const val TEAM = "x_team"
+        const val NOTE = "x_note"
+        private const val VAULT_OWNER = "prozess_pseudonym_vault_owner"
+        private const val RUNTIME_ROLE = "prozess_pseudonym_app"
+        private const val DRAIN_LIMIT = 20
+        private val registry = Basiskomposition.registry(listOf(ProzessPseudonymTypes), "referenzanwendung")
+
+        fun schema() = Referenzschema.registry(registry)
+
+        /** Legt die Rollen und den Tresor der Datenbank [url] an; einmal je Datenbank. */
+        fun install(url: String) = DriverManager.getConnection(url).use { admin ->
+            admin.createStatement().use { sql ->
+                sql.execute("CREATE ROLE $VAULT_OWNER NOLOGIN; CREATE ROLE $RUNTIME_ROLE LOGIN")
+                sql.execute(PostgresVaultSetup.sql(VAULT_OWNER, RUNTIME_ROLE))
+                sql.execute("GRANT USAGE ON SCHEMA public TO $RUNTIME_ROLE")
+                sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $RUNTIME_ROLE")
+            }
+        }
+
+        private fun text(value: String): TypedValue = TypedValue.Text(value)
+
+        private fun texts(vararg values: Pair<String, String>): Map<String, ObjectValue> =
+            values.associate { (id, value) -> id to text(value) }
+
+        private fun own(name: String) = """{"op":"attr","source":"resource","name":"$name"}"""
+
+        private fun literal(value: String) = """{"op":"literal","type":"TEXT","value":"$value"}"""
+
+        private fun rule(way: String) = """{"ruleId":"ist_$way","typeId":"$ORDER",
+            "when":{"op":"eq","args":[${own("x_way")},${literal(way)}]},
+            "effect":{"kind":"DECIDE","decision":"JA","explanation":"Weg"}}"""
+
+        private fun update(step: String, properties: String, next: String = "END") =
+            """{"stepId":"$step","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","next":"$next","fields":{
+                "typeId":${literal(TYPE)},"objectId":${own("x_target")},"properties":{$properties}}}"""
+
+        private fun paket(rules: List<String>, steps: List<String>) = """
+            {"formatVersion":"1","packageId":"prozess-pseudonym","version":"1","schemaRefs":["$ORDER","$TYPE"],
+             "rules":[${rules.joinToString(",")}],
+             "processes":[{"id":"pflegen",
+               "trigger":{"eventType":"ObjectChanged.v2","typeId":"$ORDER","change":"CREATED"},
+               "steps":[${steps.joinToString(",")}]}]}
+        """.trimIndent()
+
+        /** Setzt je nach Weg [CARD], [ALIAS] oder [CARD] samt [TEAM] auf den Wert des Auftrags, sonst allein [NOTE]. */
+        val SETZEN = listOf(CARD, ALIAS, TEAM).let { ways ->
+            val set = mapOf(CARD to """"$CARD":${own("x_value")}""", ALIAS to """"$ALIAS":${own("x_value")}""",
+                TEAM to """"$CARD":${own("x_value")},"$TEAM":${literal("team")}""")
+            paket(ways.map(::rule), ways.flatMapIndexed { index, way ->
+                val otherwise = ways.getOrNull(index + 1)?.let { "pruefen_$it" } ?: "sonst"
+                listOf("""{"stepId":"pruefen_$way","type":"EVALUATE_RULE","ruleId":"ist_$way"}""",
+                    """{"stepId":"wahl_$way","type":"BRANCH","on":"pruefen_$way","then":"setzen_$way",
+                        "otherwise":"$otherwise"}""")
+            } + ways.map { update("setzen_$it", set.getValue(it)) } +
+                update("sonst", """"$NOTE":${literal("unbeteiligt")}"""))
+        }
+
+        /** Legt eine Identität mit [CARD] und [ALIAS] aus dem Wert des Auftrags an. */
+        val ANLEGEN = paket(emptyList(), listOf("""{"stepId":"anlegen","type":"APPLY_COMMAND",
+            "commandType":"CREATE_OBJECT","fields":{"typeId":${literal(TYPE)},
+            "properties":{"$CARD":${own("x_value")},"$ALIAS":${own("x_value")}}}}"""))
+
+        private fun model(): ByteArray {
+            val identity = mapOf("typeId" to TYPE)
+            val order = mapOf("typeId" to ORDER)
+            fun rule(id: String, actions: List<String>, resource: Any) =
+                mapOf("ruleId" to id, "effect" to "ALLOWANCE", "actions" to actions, "resource" to resource)
+            val writing = listOf("object.create", "object.update", "attribute.write", "object.read")
+            val rules = listOf(
+                rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
+                rule("write_identity", writing, identity), rule("write_order", writing, order),
+            ) + listOf(ALIAS, CARD, TEAM).map { attribute ->
+                rule("same_$attribute", listOf("object.delete"), identity) + mapOf(
+                    "condition" to mapOf("op" to "eq", "args" to listOf("resource", "subject").map { source ->
+                        mapOf("op" to "attr", "source" to source, "name" to attribute)
+                    }),
+                )
+            }
+            val objectId = "00000000-0000-0000-0000-000000000301"
+            val case = mapOf("caseId" to "write", "expected" to "ALLOW",
+                "state" to mapOf(
+                    "identities" to emptyList<Any>(), "principals" to emptyList<Any>(),
+                    "relations" to emptyList<Any>(), "roles" to emptyList<Any>(), "records" to emptyList<Any>(),
+                    "objects" to listOf(order + mapOf("objectId" to objectId, "attributes" to emptyMap<String, Any>(),
+                        "undetermined" to emptyList<String>())),
+                ),
+                "request" to mapOf(
+                    "principal" to mapOf("issuer" to "https://idp.example", "principalId" to "probe"),
+                    "action" to "object.update",
+                    "resource" to order + mapOf("kind" to "OBJECT", "objectId" to objectId),
+                ))
+            val policy = mapOf("rules" to rules, "testCases" to listOf(case),
+                "protectedAttributes" to emptyList<String>())
+            return CanonicalJson.write(mapOf(
+                "formatVersion" to "1", "packageId" to "prozess-pseudonym-policy", "version" to "1",
+                "policyModel" to policy,
+            )).toByteArray()
+        }
+    }
+}
+
+/**
+ * Schlüssel aus [material]. [onActiveSeal] und [onSeal] laufen je einmal beim nächsten Aufruf, vor dessen Ergebnis und
+ * in einem eigenen Thread, also in einer anderen Transaktion. [drawn] hält jede gezogene Zufallsfolge fest.
+ */
+internal class GestellteSchluessel(
+    val material: MemoryPseudonymKeys = MemoryPseudonymKeys(null, confirmationRequired = false),
+) : PseudonymKeyProvider by material {
+    var onActiveSeal: (() -> Unit)? = null
+    var onSeal: (() -> Unit)? = null
+    val drawn = mutableListOf<ByteArray>()
+
+    private fun elsewhere(work: () -> Unit) {
+        FutureTask(work, Unit).also { Thread(it).start() }.get()
+    }
+
+    override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {
+        if (purpose == KeyPurpose.VAULT) onActiveSeal.also { onActiveSeal = null }?.let(::elsewhere)
+        return material.activeKeyId(tenantId, purpose)
+    }
+
+    override fun seal(tenantId: TenantId, keyId: String, plaintext: ByteArray, aad: ByteArray): ByteArray {
+        onSeal.also { onSeal = null }?.let(::elsewhere)
+        return material.seal(tenantId, keyId, plaintext, aad)
+    }
+
+    override fun randomBytes(n: Int): ByteArray = material.randomBytes(n).also { drawn += it }
+}
+
+private object ProzessPseudonymTypes : TypeModuleProvider {
+    override val types = listOf(Role::class.java, PseudonymAuftrag::class.java, PseudonymPerson::class.java)
+}
+
+@ObjectType(ProzessPseudonymFixture.ORDER)
+private data class PseudonymAuftrag(val x_target: UUID?, val x_way: String?, val x_value: String?)
+
+@ExtendsType(ProzessPseudonymFixture.TYPE)
+private data class PseudonymPerson(
+    @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val x_alias: String?,
+    @Pseudonymized(PseudonymizationMode.TOKENIZED) val x_card: String?,
+    val x_team: String?,
+    val x_note: String?,
+)

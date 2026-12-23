@@ -42,7 +42,14 @@ scheitert dann ganz; einen Rückfall auf Klartext gibt es nicht.
 - `PSEUDONYMIZATION_UNAVAILABLE` und `PERSISTENCE_UNAVAILABLE` hinterlassen weder Objekt noch Tresoreintrag noch
   Ereignis. Wiederholen Sie denselben Befehl mit derselben `commandId`, sobald die Schlüsselverwaltung bzw. die
   Datenbank wieder antwortet.
-- Ein Prozessbefehl setzt keine neuen pseudonymisierten Werte; er endet mit `PSEUDONYMIZATION_UNAVAILABLE`.
+
+**Beim Schreiben über einen Prozessbefehl:**
+
+- `CREATE_OBJECT` und `UPDATE_OBJECT` setzen neue Werte nach denselben Regeln. Die Prüfung auf eigene Vorteile sieht die
+  Form, die danach gespeichert wird. Weist sie den Befehl ab, bleibt kein Tresoreintrag zurück.
+- Antwortet die Schlüsselverwaltung nicht, endet der Befehl mit `PSEUDONYMIZATION_UNAVAILABLE`; antwortet die Datenbank
+  nicht, mit `PERSISTENCE_UNAVAILABLE`. Beides schreibt nichts, und der Prozess weicht dabei nicht auf den Stand des
+  Ereignisses aus.
 
 **Grenzen:**
 

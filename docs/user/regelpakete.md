@@ -369,8 +369,9 @@ wahlfreies Feld.
 - `UPDATE_OBJECT` schreibt auf die aktuelle Version des Objekts, nicht genannte Attribute bleiben. Gleich heißt gleicher
   Wert, nicht gleiche Schreibweise: `2.0` und `2.00` sind derselbe Wert. Ein Befehl entfernt keinen Wert. Nennt er ein
   pseudonymisiertes Attribut, wirkt er stets und ist nie ohne Wirkung. Einen neuen Wert eines pseudonymisierten
-  Attributs, auch beim Anlegen, schreibt ein Befehl noch nicht; der Schritt scheitert mit
-  `PSEUDONYMIZATION_UNAVAILABLE`.
+  Attributs, auch beim Anlegen, setzen Sie im Klartext; der Befehl speichert seine geschützte Form. Was bei einem
+  Ausfall gilt, steht unter
+  [Pseudonymisierung](pseudonymisierung.md#die-pseudonymisierung-einrichten).
 - Ändert sich das Schema von `typeId` nach der Aktivierung so, dass ein genanntes Attribut fehlt oder nicht mehr passt,
   lädt das Paket nicht mehr (`RULE_SNAPSHOT_UNAVAILABLE`).
 - Fehlt bei der Ausführung der Wert eines genannten Felds oder Attributs, scheitert der Schritt mit `EVALUATION_ERROR`

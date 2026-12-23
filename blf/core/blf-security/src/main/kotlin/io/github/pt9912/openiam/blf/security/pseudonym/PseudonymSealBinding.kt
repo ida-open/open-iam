@@ -14,18 +14,30 @@ import io.github.pt9912.openiam.blf.model.PseudonymConflict
 /** Der Konflikt, den die Pseudonymisierung feststellt; die Mutation wiederholt ihn einmal (SPEC-237 Nr. 4). */
 internal fun pseudonymConflict() = TransactionFailed(TransactionFailed.Kind.CONFLICT, PseudonymConflict())
 
+/** Die geteilt gesperrte Siegelzeile; ohne [held] fehlte sie beim Vorbereiten. */
+internal class ProposedSeal(val held: PseudonymSealState?)
+
 /** Bindung des Siegelschlüssels vor der ersten Tresoroperation in der Mutation (SPEC-236 Nr. 7 a) und b)). */
 class PseudonymSealBinding(
     private val store: RecordPseudonymKeyStore,
     private val keys: PseudonymKeyProvider,
 ) {
-    fun acquire(tx: Transaction, tenantId: TenantId): PseudonymSealState {
-        val existing = store.readSeal(tx, tenantId)
-        return if (existing == null) initialize(tx, tenantId) else {
-            val current = store.readSeal(tx, tenantId, LockMode.SHARED) ?: unavailable()
-            if (current != providerSeal(tx, tenantId)) unavailable()
-            current
-        }
+    fun acquire(tx: Transaction, tenantId: TenantId): PseudonymSealState =
+        held(tx, tenantId) ?: initialize(tx, tenantId)
+
+    /** Sperrt und prüft eine vorhandene Zeile; ohne sie prüft es den aktiven Schlüssel und legt nichts an. */
+    internal fun propose(tx: Transaction, tenantId: TenantId): ProposedSeal = held(tx, tenantId)
+        ?.let { ProposedSeal(it) } ?: ProposedSeal(null).also { providerSeal(tx, tenantId) }
+
+    /** Die gesperrte Zeile aus [propose]; eine dort fehlende legt es an (SPEC-236 Nr. 7 b)). */
+    internal fun record(tx: Transaction, tenantId: TenantId, proposed: ProposedSeal): PseudonymSealState =
+        proposed.held ?: initialize(tx, tenantId)
+
+    private fun held(tx: Transaction, tenantId: TenantId): PseudonymSealState? {
+        if (store.readSeal(tx, tenantId) == null) return null
+        val current = store.readSeal(tx, tenantId, LockMode.SHARED) ?: unavailable()
+        if (current != providerSeal(tx, tenantId)) unavailable()
+        return current
     }
 
     private fun initialize(tx: Transaction, tenantId: TenantId): PseudonymSealState {

@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.TypedValue
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -94,6 +95,24 @@ internal class ProcessValidationLockTest : ObjectCommandsFixture() {
         }
         advantage = false
         assertEquals(CommandResult.Outcome.NO_EFFECT, prepare(UPDATE, update("title" to TypedValue.Text("alt"))))
+    }
+
+    /**
+     * Ein vergebener Wert ohne Vorteil weist bei beiden Befehlen mit `UNIQUENESS_VIOLATED` ohne Ereignis ab, bevor die
+     * Sperre der aktiven Validierung greift.
+     *
+     * @spec SPEC-461 Nr. 3 b) Eindeutigkeit vor der Validierung
+     */
+    @Test
+    fun `ein vergebener Wert geht der Sperre vor`() {
+        stub.activate(tenant, ValidationPackages.reject("note", "title"))
+        seed("note", UUID(0, 5), mapOf("code" to TypedValue.Text("B-2")))
+
+        val taken = "code" to TypedValue.Text("B-2")
+        for ((type, fields) in listOf(CREATE to create(taken), UPDATE to update(taken))) {
+            val rejection = assertThrows<CommandRejected>(type) { prepare(type, fields) }
+            assertEquals("UNIQUENESS_VIOLATED" to null, rejection.reasonCode to rejection.event, type)
+        }
     }
 
     /**

@@ -1158,7 +1158,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - m) Aufzeichnung der `commandId`,
    - n) Audit als letzter Schritt, beim Löschen nach g) mit den Ereignissen aus den Wirkungen (Nr. 6 i)), Commit.
 
-   Eine Abweisung rollt alles zurück; ihr Audit folgt SPEC-442.
+   Eine Abweisung rollt alles zurück; ihr Audit folgt SPEC-442. Bei einem Prozessbefehl gilt für den Vorrang
+   zwischen j) und k) SPEC-401 Nr. 4 d), auch bei `execute`; einen Rückgriff gibt es dort nicht.
 6. **Verträge:** Keine Driving Ports und kein Teil der öffentlichen API sind die folgenden Verträge in `blf-api`; über
    sie arbeiten die Object-Komponente, die anderen Kern-Module und die IAM-Module zusammen, ohne eine neue
    Modulabhängigkeit. Fehlt eine Umsetzung eines Pflichtvertrags (g)), scheitert die Initialisierung mit
@@ -5572,8 +5573,12 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      gewählten Kandidaten, im Fall von a) (7) mit den dort genannten, während `prepare` und vor `NO_EFFECT`
      ausgeführt. Die endgültige Ausführung oder
      Rückgabe ohne Wirkung folgt mit `apply` nach erfolgreicher Vorbereitung. Weist die Vorbereitung N mit
-     `OWN_ADVANTAGE_REJECTED` ab, verwendet der Schritt O. Liegt der abweisende Eintrag in einem Stand, den auch O
-     liest, weist die Prüfung O ebenso ab; O wirkt dann nur, wenn der Eintrag allein in Ständen liegt, die nur N liest.
+     `OWN_ADVANTAGE_REJECTED` ab, verwendet der Schritt O. Diese Abweisung geht in der Vorbereitung vor: Verletzt die
+     vorgesehene Änderung die Eindeutigkeit oder scheitert sie an einer Validierung (SPEC-461 Nr. 3), außer mit
+     `PSEUDONYMIZATION_UNAVAILABLE`, prüft die Vorbereitung dieselbe Änderung dennoch auf eigene Vorteile. Weist diese
+     Prüfung ab oder scheitert sie, gilt ihr Ergebnis, sonst der zuerst gefundene Fehler. Liegt der abweisende
+     Eintrag in einem Stand, den auch O liest, weist die Prüfung O ebenso ab; O wirkt dann nur, wenn der Eintrag allein
+     in Ständen liegt, die nur N liest.
      Führt O zum fälligen Befehl, bereitet er diesen
      unter denselben Transaktionsgrenzen mit den Urhebern von O vor. Führt O zum Wegwechsel, wirkt e). Der verworfene
      Versuch schreibt keinen Zustand, Command-Eintrag, Auftrag, Outbox-Eintrag oder Wirkungs-Audit. Andere
@@ -35784,3 +35789,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Klargestellt: `restricted` nennt auch eine noch nicht bestehende Beziehung als ruhend, wenn sie ab ihrer Anlage ruht; Validierungen fragen danach (SPEC-341 Nr. 1 f), SPEC-461 Nr. 3 a)). Eine Änderung ohne Wirkung wertet keine Validierung aus; `evaluations` nennt je ausgewerteter Validierung einen Eintrag, auch bei zwei Durchläufen, und je Stand des Berechtigungsmodells einen (SPEC-123) ([LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)) |
 | 2026-12-23 | `REG-E2E-019`: Eine von der Policy verweigerte Übergabe oder Aktivierung eines Regelpakets erzeugt kein Audit-Ereignis, wie SPEC-041 g) (4) festlegt (SPEC-466) |
 | 2026-12-23 | Klargestellt: Bei Keycloak bestimmen vollständige Kopfzeilen die Fehlerklasse; den Text braucht allein eine 2xx auf einen lesenden Aufruf und auf die Anforderung eines Tokens, und sein Ausbleiben oder Abreißen ist dort vorübergehend. Die Zeitgrenze je Aufruf schließt den Text ein (SPEC-135, SPEC-163) |
+| 2026-12-23 | Klargestellt: Bei einem Prozessbefehl geht die Abweisung wegen eines eigenen Vorteils einer verletzten Eindeutigkeit und einer gescheiterten Validierung vor; unter der Standwahl wirkt dann die Ereignisgrundlage (SPEC-401 Nr. 4 d), SPEC-440 Nr. 5) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |

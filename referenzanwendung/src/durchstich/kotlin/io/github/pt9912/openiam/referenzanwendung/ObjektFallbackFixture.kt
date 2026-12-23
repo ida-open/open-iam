@@ -156,7 +156,7 @@ internal class ObjektFallbackFixture(
         insertActiveLifecycle(tx, tenant, id, now)
         val attribute = AttributeContext(tenant, TYPE, SECRET)
         app.pseudonymVault.insert(tx, tenant, VaultEntry(attribute, token,
-            listOf(VaultLookup(FallbackKeys.PREVIOUS, keys.lookup(tenant, TYPE, SECRET, clear))), "seed-seal",
+            listOf(VaultLookup(FallbackKeys.PREVIOUS, keys.lookup(tenant, TYPE, SECRET, clear))), FallbackKeys.SEAL,
             ByteArray(32), 1))
         app.relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), LINK, id, identity, 1), fixtureOperationCauses)
         id
@@ -370,16 +370,20 @@ private data class ObjektFallbackProbe(
     @Pseudonymized(PseudonymizationMode.TOKENIZED) val x_secret: String?,
 )
 
-/** MAC-Schlüssel für alle Mandanten: der frühere [PREVIOUS], der die Tresorsuche trägt, und der aktive. */
+/**
+ * Schlüssel für alle Mandanten: der frühere MAC-Schlüssel [PREVIOUS], der die Tresorsuche trägt, der aktive und der
+ * Siegelschlüssel [SEAL] der angelegten Einträge.
+ */
 private class FallbackKeys(now: Instant) : PseudonymKeyProvider {
     private val previous = PseudonymKeyState(PREVIOUS, KeyPurpose.MAC, 256, now.minusSeconds(1), retiredAt = now)
     private val active = PseudonymKeyState("current", KeyPurpose.MAC, 256, now)
+    private val seal = PseudonymKeyState(SEAL, KeyPurpose.VAULT, 256, now)
 
-    override fun keys(tenantId: TenantId): List<PseudonymKeyState> = listOf(previous, active)
+    override fun keys(tenantId: TenantId): List<PseudonymKeyState> = listOf(previous, active, seal)
 
-    override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {
-        check(purpose == KeyPurpose.MAC)
-        return active.keyId
+    override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String = when (purpose) {
+        KeyPurpose.MAC -> active.keyId
+        KeyPurpose.VAULT -> seal.keyId
     }
 
     override fun keyState(tenantId: TenantId, keyId: String) = keys(tenantId).single { it.keyId == keyId }
@@ -410,5 +414,6 @@ private class FallbackKeys(now: Instant) : PseudonymKeyProvider {
 
     companion object {
         const val PREVIOUS = "previous"
+        const val SEAL = "siegel"
     }
 }

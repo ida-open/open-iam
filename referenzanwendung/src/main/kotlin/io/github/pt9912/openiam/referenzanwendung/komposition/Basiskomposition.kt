@@ -74,7 +74,6 @@ import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
-import io.github.pt9912.openiam.blf.engine.FormedPseudonym
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
 import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
@@ -128,7 +127,6 @@ import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteForms
-import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteValue
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
 import io.github.pt9912.openiam.iam.access.AccessInitializationPorts
 import io.github.pt9912.openiam.iam.access.AccessMutationParticipant
@@ -184,6 +182,7 @@ import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveSta
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
 import io.github.pt9912.openiam.referenzanwendung.komposition.MarkReplay
 import io.github.pt9912.openiam.referenzanwendung.komposition.ObjectPersistence
+import io.github.pt9912.openiam.referenzanwendung.komposition.ObjectPseudonymForms
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
@@ -215,6 +214,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [correlationIdTokenMaxLength] nimmt die optionale installationsweite Einstellung
  * `CORRELATION_ID_TOKEN_MAX_LENGTH` entgegen (SPEC-494). Ohne Angabe gilt die UUID-Form.
  * [registry] bindet die Speicher auf dem aus ihren Snapshots abgeleiteten Schema. Ohne sie gilt der Bestandsaufbau.
+ * [processTransactionAttempts] ist `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) des Prozesskerns; die übrigen Bausteine
+ * behalten ihren Standardwert.
  * Mit [calculationMessaging] legt der verifizierte Nachrichteneingang die Neuberechnungsaufträge an. Die
  * Objektmutation hält dafür die offenen Eingaben. Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe
  * nach SPEC-408.
@@ -253,6 +254,7 @@ class Basiskomposition(
     moduleParticipants: Map<String, MutationParticipant?> = emptyMap(),
     provisioningEnabled: Boolean = true,
     archiveObservability: ObservabilityPort? = calculationMessaging?.observability,
+    processTransactionAttempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val typeRegistry = registry ?: LEGACY_REGISTRY
@@ -438,7 +440,8 @@ class Basiskomposition(
         ProcessKernel(
             unitOfWork, tenants, processRecords, catalog, evaluation,
             listOf(access.assign, access.end) + objectCommands(),
-            processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
+            processAudit, clock, claimSize = eventCausesCleanupBatchSize,
+            transactionAttempts = processTransactionAttempts, ledger = ledger, counters = counters,
             eventTypes = PROZESS_DEKLARATIONEN.eventTypes,
             eventRetention = Duration.ofDays(eventRetentionDays.toLong()), execution = processExecution,
             commandModes = ProcessCommandModes { tx, tenantId, commandType, fields ->
@@ -534,16 +537,12 @@ class Basiskomposition(
         }
     }
 
-    /** Formbildung am Objektport aus denselben Schlüssel- und Tresorträgern wie Vergleich und Löschung. */
+    /** Formbildung für Objektport und Prozessbefehl aus denselben Trägern wie Vergleich und Löschung. */
     private fun bindPseudonymForms(): PseudonymVersionForms? {
-        val forms = PseudonymWriteForms(
+        val writes = PseudonymWriteForms(
             pseudonymKeys ?: return null, pseudonymVault, RecordPseudonymKeyStore(securityRecords),
         )
-        return PseudonymVersionForms { tx, version ->
-            val set = version.set.mapValues { (_, value) -> PseudonymWriteValue(value.mode, value.clear) }
-            forms.formsForVersion(tx, version.tenantId, version.typeId, set, version.carriedTokens)
-                .mapValues { (_, form) -> FormedPseudonym(form.value, form.equalityForms) }
-        }
+        return ObjectPseudonymForms(writes)
     }
 
     private fun policyWithRoles(): PolicyPort = object : PolicyPort {

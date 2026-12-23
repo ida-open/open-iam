@@ -16,9 +16,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md)
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 1 e) (2), Nr. 3 b) und e), Nr. 4 d) · `SPEC-236` Nr. 1, Nr. 7 b) und
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 1 e) (2), Nr. 3 b) und e) · `SPEC-236` Nr. 1, Nr. 7 b) und
 Nr. 8 · `SPEC-237` Nr. 4 · `SPEC-356` Nr. 7 · `SPEC-366` Nr. 1 a) · `SPEC-388` Nr. 1 b) · `SPEC-441` Nr. 2 e) ·
-`SPEC-242` (`PSEUDO-E2E-024`) — gelesen, nicht geändert.
+`SPEC-242` (`PSEUDO-E2E-024`) — gelesen, nicht geändert. `SPEC-401` Nr. 4 d) und `SPEC-440` Nr. 5 — geändert: Der eigene
+Vorteil und der Ausfall seiner Prüfung gehen der Eindeutigkeit vor.
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-650.
 
@@ -69,39 +70,39 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Prüfen und Schreiben getrennt:** `propose` nennt die vorgesehene Form und schreibt nichts, `record` schreibt
+- [x] **Prüfen und Schreiben getrennt:** `propose` nennt die vorgesehene Form und schreibt nichts, `record` schreibt
       genau diese; beides gilt nur in einer Transaktion. (P2, P4, P10)
-- [ ] **Prozessbefehl:** Beide Befehle schreiben neue Werte; `prepare` prüft eigene Vorteile und Eindeutigkeit mit der
+- [x] **Prozessbefehl:** Beide Befehle schreiben neue Werte; `prepare` prüft eigene Vorteile und Eindeutigkeit mit der
       vorgesehenen Form. Der Satz in
       [`docs/user/regelpakete.md`](../../../user/regelpakete.md#nachschlagen-befehle-eines-prozesses) „Einen neuen Wert
       eines pseudonymisierten Attributs, auch beim Anlegen, schreibt ein Befehl noch nicht“ fällt im selben Commit.
-      (P1, P3, P5, P11 bis P13, P18)
-- [ ] **Konflikt und Ausfall:** Ein Konflikt der Pseudonymisierung wiederholt den ganzen Schritt samt Wahl genau
+      (P1, P3, P5, P11 bis P13, P18, P20 bis P20 b)
+- [x] **Konflikt und Ausfall:** Ein Konflikt der Pseudonymisierung wiederholt den ganzen Schritt samt Wahl genau
       einmal. Ein Ausfall endet ohne Rückgriff auf O und ohne Teilzustand: bei den Schlüsseln und bei jeder anderen
       Ausnahme des Tresors mit `PSEUDONYMIZATION_UNAVAILABLE`, bei `TransactionFailed` der Art `UNAVAILABLE` aus dem
       Tresor in der Datenhaltung mit `PERSISTENCE_UNAVAILABLE` als gescheiterter Versuch. (P6 bis P9, P14 bis P17, P19)
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Ändert der Diff die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich vor
+- [x] Ändert der Diff die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht; die Läufe an der Closure bleiben geschuldet.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün: Exit 0 auf `de168e5c4`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -113,17 +114,25 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-security`: `PseudonymWriteForms.kt` | update | `propose` und `record`; das Schreiben am Objektport bleibt |
+| `blf-security`: `PseudonymWriteForms.kt`, `PseudonymSealBinding.kt` | update | `propose` und `record` je Version; die Siegelzeile lässt sich sperren und prüfen, ohne eine fehlende anzulegen; das Schreiben am Objektport bleibt |
 | `blf-engine`: `EngineObjectWriter.kt`, `PseudonymVersionForms.kt`, `ObjectProcessObjectCommands.kt` | update | `prepare` bildet die Form vor `plan` und `checkRights`, `Prepared` trägt sie, `write` schreibt sie; der Wächter erhält den Plan mit der gespeicherten Form, die Rechteprüfung den mit der vorgesehenen (P18); `execute` bleibt `apply` nach `prepare` |
-| `blf-process`: `ProcessKernel.kt` | update | `Conflicts` wiederholt heute jeden `CONFLICT` bis zur Höchstzahl; für den Konflikt der Pseudonymisierung gilt genau eine Wiederholung |
-| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
-| `referenzanwendung`: `Basiskomposition.kt` | update | Formbildung am Prozessbefehl |
-| `PseudonymWriteFormsTest.kt`, `ObjectProcessObjectCommandsTest.kt`, `ProcessKernelTest.kt` | update | Unit-Fälle; „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ erwartet für einen neuen Wert danach die Wirkung, ebenso der Fall zu O19 aus slice-317, der die Abweisung hält |
-| `ProzessStandwahlPostgresTest.kt`, Fixture mit Modell über ein pseudonymisiertes Attribut | update / neu | Zellen mit E |
+| `blf-process`: `ProcessKernel.kt`, `StepConflicts.kt` | update / neu | Die Zählung der Wiederholungen steht in einer eigenen Klasse: ein `CONFLICT` bis zur Höchstzahl, ein Konflikt der Pseudonymisierung genau einmal |
+| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen; Abschnitt 2 ändert sie nicht |
+| `referenzanwendung`: `Basiskomposition.kt`, `ObjectPseudonymForms.kt` | update / neu | Formbildung für Objektport und Prozessbefehl in einer eigenen Klasse; Parameter `processTransactionAttempts` für den zweiten Lauf von P17 mit E |
+| `blf-engine`: `ObjectComponent.kt` | update | KDoc zur Formbildung nennt den Prozessbefehl |
+| `PseudonymProposalTest.kt`, `ObjectPseudonymProcessTest.kt` (`blf-testing`) mit der Welt aus `ProcessPseudonymWorld.kt`, `ObjectPseudonymWorld.kt` und `ObjectPortKernelPseudonyms.kt` | neu / update | Abschnitt 1: `propose` und `record` allein; Abschnitt 2: beide Befehle mit der Formbildung des Frameworks, Tresor und Siegelzeile im Speicher |
+| `ObjectVersionProvenancePostgresTest.kt` | update | gestellte Formbildung nach der erweiterten Schnittstelle |
+| `ObjektFallbackFixture.kt` | update | Siegelschlüssel in der gestellten Schlüsselverwaltung: `propose` prüft ihn vor dem Tresor, auch zum gespeicherten Klartext |
+| `ObjectProcessObjectCommandsTest.kt`, `ProcessKernelTest.kt`, `ObjectCommandsFixture.kt`, `InMemory.kt` (`blf-engine`) | update | Unit-Fälle; der Speicher beantwortet die Eindeutigkeit; „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ hält die Abweisung ohne gebundene Formbildung, der Fall zu O19 aus slice-317 erwartet danach die Wirkung |
+| `StepConflictsTest.kt` (`blf-process`) | neu | Code nach dem Konflikt in P9, P14, P15, P17 |
+| `ProcessPseudonymStepTest.kt` mit `ProcessPseudonymKernelWorld.kt` (`blf-testing`) | neu | Abschnitt 3 mit U: Prozesskern über den echten Objektbefehlen |
+| `ProzessPseudonymDurchstichTest.kt` mit `ProzessPseudonymFixture.kt` (`referenzanwendung`) | neu | Zellen mit E |
+| `spec/specification.md` | update | `SPEC-401` Nr. 4 d), `SPEC-440` Nr. 5 und Historie: Vorrang des eigenen Vorteils vor der Eindeutigkeit |
+| `ProcessValidationLockTest.kt` (`blf-engine`) | update | Vergebener Wert ohne Vorteil vor der Sperre bei aktiver Validierung |
 | `docs/user/regelpakete.md`, `docs/user/pseudonymisierung.md` | update | Befehle schreiben neue Werte; Verhalten bei Ausfall mit beiden Codes; der Satz „Ein Prozessbefehl setzt keine neuen pseudonymisierten Werte“ fällt |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 6 Dateien im Hauptcode, 5 in den Tests, 19 Zellen. **Gemeinsame Dateien:** `ProcessKernel.kt`,
+**Größe:** etwa 6 Dateien im Hauptcode, 5 in den Tests, 22 Zellen. **Gemeinsame Dateien:** `ProcessKernel.kt`,
 `soll.tsv` und `Basiskomposition.kt` mit slice-633, der auf diesen Slice folgt; `ProcessKernel.kt`, `soll.tsv` und
 `ProzessStandwahlPostgresTest.kt` mit slice-617; `EngineObjectWriter.kt`, `Basiskomposition.kt` und `soll.tsv` mit dem
 Objektschreibpfad von slice-302. `ProcessStandwahl.kt` und `ProcessCommandStep.kt` ändert dieser Slice nicht.
@@ -133,12 +142,19 @@ Objektschreibpfad von slice-302. `ProcessStandwahl.kt` und `ProcessCommandStep.k
 | Abschnitt | Dateien | Zellen | Beginn |
 |---|---|---|---|
 | 1 | `blf-security` | `propose` und `record` allein: P10, P16 und die Anteile an P2, P4, P12 | mit dem Start |
-| 2 | `blf-engine`, `Basiskomposition.kt`, deren Zeilen in `soll.tsv` | P1 bis P5, P7, P8, P10 bis P13, P16, P18, P19 mit U am Befehl | nach Abschnitt 1; der Teil am Schritt folgt in Abschnitt 3 |
-| 3 | `ProcessKernel.kt` mit seinen Zeilen in `soll.tsv`, alle Fälle am Schritt und mit E | P6, P9, P14, P15, P17; Zählung in P19; alle Zellen mit E | slice-617 liegt auf `main` und ist eingearbeitet |
+| 2 | `blf-engine`, `Basiskomposition.kt`, deren Zeilen in `soll.tsv` | P1 bis P5, P7, P8, P10 bis P13, P16, P18 bis P20 b mit U am Befehl | nach Abschnitt 1; der Teil am Schritt folgt in Abschnitt 3 |
+| 3 | `ProcessKernel.kt` mit seinen Zeilen in `soll.tsv`, alle Fälle am Schritt und mit E | P6, P9, P14, P15, P17; Zählung in P19; in P20 das Wirken von O und das Rollenende, in P20 a der ungezählte Versuch; alle Zellen mit E | slice-617 liegt auf `main` und ist eingearbeitet |
 
 An `EngineObjectWriter.kt` und `Basiskomposition.kt` arbeiten dieser Slice und slice-302 an verschiedenen Stellen: hier
 die Formbildung, dort der Aufruf der Validierung nach Formbildung und Eindeutigkeit. Wer als Zweiter nach `main` geht,
 arbeitet `main` ein und fährt die Fälle beider Slices an diesen Dateien neu.
+
+**Stufen in `prepare`:** Version und Schema, `propose`, `MutationGuard`, eigene Vorteile, Eindeutigkeit; `apply` ruft
+`record` unmittelbar vor dem Schreiben der Objektversion. Eigene Vorteile gehen der Eindeutigkeit vor,
+anders als am Objektport (`SPEC-401` Nr. 4 d), `SPEC-440` Nr. 5): Weist ihre Prüfung ab oder fällt sie aus, gilt ihr
+Ergebnis, ebenso `POLICY_UNAVAILABLE` ohne gebundene Prüfung bei aktivem Modell. `execute` nutzt dieselbe
+Vorbereitung. `propose` steht nach `SPEC-401` Nr. 3 b) vor allen drei. Die Eindeutigkeit gilt damit in `prepare`
+auch für Attribute ohne Pseudonymisierung; die Datenhaltung prüft sie beim Schreiben weiter.
 
 **Matrix nach Klassen** (U ist `make test`, E `make e2e-embedded`; D ist ein stabiles Attribut (`DETERMINISTIC`), T ein
 rückführbares (`TOKENIZED`); in den Spalten „Klasse“ und „Erwartung“ ist U die auslösende Person):
@@ -151,24 +167,43 @@ rückführbares (`TOKENIZED`); in den Spalten „Klasse“ und „Erwartung“ i
 | P4 | `PSEUDO-E2E-024` (b): N setzt einen Klartext ohne Eintrag, ohne Vorteil für U | gespeicherte Form bytegleich mit der in `after` geprüften, ein Eintrag mit Zahl 1 | U, E | `apply` bildet die Form neu |
 | P5 | `PSEUDO-E2E-024` (c): kein Eintrag, keine Siegelzeile; N setzt X und ein gewöhnliches Attribut zu Gunsten von U, O ein unbeteiligtes | es wirkt O; danach weder Eintrag noch Siegelzeile | U, E | `prepare` legt Eintrag oder Zeile an |
 | P6 | `PSEUDO-E2E-024` (d): N setzt statt X das Attribut Y (T), das **kein Modell liest**; Klartext ohne Eintrag; eine Validierung verlangt **`ne`** zwischen Y des Objekts und Y eines verbundenen Objekts V; zwischen `prepare` und `apply` schreibt eine zweite Transaktion denselben Klartext in Y von V fest | kein Teilzustand des ersten Durchlaufs; der Schritt läuft genau einmal neu, mit der Form des fremden Eintrags; die Validierung weist ab, Y bleibt, Zahl bleibt 1 | U mit gestellter Validierung am `MutationGuard`; E erst mit echter Validierung, siehe Satztabelle | `apply` übernimmt das fremde Token ohne neue Prüfung |
-| P7 | `PSEUDO-E2E-024` (e): wie P4, in `prepare` kein nutzbarer Siegelschlüssel; Tresor mit einer anderen Ausnahme als `TransactionFailed`; am geführten D aus P18 die Schlüssel für den Vergleich nicht lesbar; danach je wieder nutzbar | `PSEUDONYMIZATION_UNAVAILABLE` aus `prepare`, kein Rückgriff auf O, kein Teilzustand; nach der Behebung wirkt N einmal; ein Ereignis `REJECTED` allein, wenn der Wächter abweist | U; ungezählter Versuch siehe Satztabelle | ein Ausfall löst den Rückgriff auf O aus |
+| P7 | `PSEUDO-E2E-024` (e): wie P4, in `prepare` kein nutzbarer Siegelschlüssel; Tresor mit einer anderen Ausnahme als `TransactionFailed`; am geführten D aus P18 die Schlüssel für den Vergleich nicht lesbar; danach je wieder nutzbar | `PSEUDONYMIZATION_UNAVAILABLE` aus `prepare`, kein Rückgriff auf O, kein Teilzustand; nach der Behebung wirkt N einmal; ein Ereignis `REJECTED` allein, wenn der Wächter abweist | U am Befehl und am Schritt; ungezählter Versuch siehe Satztabelle | ein Ausfall löst den Rückgriff auf O aus |
 | P8 | Siegelschlüssel und Tresor aus P7 fallen erst in `apply` aus | wie P7, kein Rückgriff | U | Rückgriff nach begonnener Wirkung |
 | P9 | Konflikt in `apply` an Siegelzeile, Suchschlüssel, Token; nach dem ersten Durchlauf ändert eine fremde Transaktion die Wahl; zweiter Konflikt | der ganze Schritt samt Wahl läuft genau einmal neu und wählt neu; danach `PSEUDONYMIZATION_UNAVAILABLE` | U | allein `apply` wird wiederholt; Wiederholung bis zur allgemeinen Höchstzahl; der Code verlässt die Wiederholung ohne `StepSourceFailure` |
 | P14 | Eine gemeinsame Wiederholung: Siegelzeile, dann Suchschlüssel; Siegelzeile, dann Token in `record` | je `PSEUDONYMIZATION_UNAVAILABLE` nach zwei Durchläufen, kein Teilzustand; der erste Teil ist `PSEUDO-E2E-024` (h) | U, E | jede Ursache wird für sich einmal wiederholt |
 | P15 | Konflikt an der Siegelzeile, in der Wiederholung ein Deadlock, danach Erfolg | der Schritt gelingt im dritten Durchlauf; der Deadlock folgt `SPEC-441` Nr. 2 e), alle Durchläufe zählen gegen dessen Höchstzahl | U | jeder zweite Konflikt endet mit `PSEUDONYMIZATION_UNAVAILABLE` |
 | P17 | Erster Konflikt der Pseudonymisierung im letzten erlaubten Durchlauf: nach vier Deadlocks; mit `TRANSACTION_MAX_ATTEMPTS` 1 (`PSEUDO-E2E-024` (h), zweiter Lauf) | `PERSISTENCE_UNAVAILABLE` ohne weiteren Durchlauf und ohne Teilzustand | U; der zweite Teil auch E | Durchlauf über die Höchstzahl; Code `PSEUDONYMIZATION_UNAVAILABLE` |
 | P16 | Token schon vergeben: beim Ziehen in `propose`; erst in `record`, weil es zwischen `propose` und `record` vergeben wurde | neues Token im selben Durchlauf, keine Wiederholung; der Schritt läuft genau einmal neu und zieht dann ein neues Token | U | `propose` meldet einen Konflikt; `record` schreibt ein anderes als das geprüfte Token |
-| P10 | vorbereitete Form in einer anderen Transaktion oder an einem fremden Writer benutzt; Textausgabe des Vorbereiteten | abgewiesen ohne Wirkung; ohne Klartext | U | vorbereiteter Befehl ist übertragbar |
+| P10 | vorbereitete Form in einer anderen Transaktion oder an einem fremden Writer benutzt; Textausgabe des Vorbereiteten | abgewiesen ohne Wirkung; ohne Klartext | U | vorbereiteter Befehl ist übertragbar; eine fremde Komponente nimmt `NO_EFFECT` an |
 | P11 | Befehl aus einer Activity (`execute`) mit neuem Wert, je D und T | wirkt wie P1 mit denselben Prüfungen | U | `execute` umgeht die Vorbereitung |
 | P12 | `PSEUDO-E2E-024` (g): wie P3 mit D; die Identität von U trägt ihren Wert allein mit einer Form unter S1, danach ist S2 aktiv und S1 lesbar; zweiter Lauf mit einem Klartext, den keine Identität trägt | `OWN_ADVANTAGE_REJECTED` für N, es wirkt O; im zweiten Lauf wirkt N, und die gespeicherten Gleichheitsformen sind die der Prüfung | U, E | `propose` nennt allein die Form des aktiven Schlüssels; `propose` nennt keine Gleichheitsformen |
-| P13 | Eindeutigkeit im Prozessbefehl: Klartext eines anderen Objekts, je D unter anderem Schlüssel und T | `UNIQUENESS_VIOLATED` schon in `prepare`, ohne Ereignis und ohne Tresorzustand | U | Prüfung erst in `apply`; Prüfung gegen die aktive Form allein |
+| P13 | Eindeutigkeit im Prozessbefehl: Klartext eines anderen Objekts ohne Vorteil für U, je D unter anderem Schlüssel und T | `UNIQUENESS_VIOLATED` schon in `prepare`, ohne Ereignis und ohne Tresorzustand | U | Prüfung erst in `apply`; Prüfung gegen die aktive Form allein |
 | P18 | Gegenstück zu O20 aus slice-317: `UPDATE_OBJECT` setzt ein geführtes D einer verknüpften Identität nach einem Schlüsselwechsel auf denselben Klartext; Gegenfall: anderer Klartext | zugelassen: Der `MutationGuard` erhält die gespeicherte Form, die Prüfung eigener Vorteile und `record` die vorgesehene unter dem aktiven Schlüssel; Objektzustand und `applied` tragen sie, `version` steigt um 1, nie `NO_EFFECT`; Gegenfall `ATTRIBUTE_SOURCE_MANAGED` ohne neue Version und ohne neue Form | U, E | der Wächter erhält die vorgesehene Form; `record` schreibt die gespeicherte Form; die Prüfung eigener Vorteile oder `applied` erhält die gespeicherte Form |
 | P19 | `TransactionFailed` der Art `UNAVAILABLE` aus dem Tresor in der Datenhaltung, je Tresoraufruf in `prepare` und in `apply`; danach wieder nutzbar; Ausfall bis zur Höchstzahl der Versuche | die Ausnahme erreicht den Prozesskern unverändert (`PERSISTENCE_UNAVAILABLE`), kein `CommandRejected`, kein Ereignis `REJECTED`, kein Rückgriff auf O, kein Teilzustand; der Durchlauf zählt als gescheiterter Versuch, nach der Behebung wirkt N genau einmal; mit erschöpften Versuchen `FAILED` | U; E mit einem SQL-Fehler der Tresorfunktion, dessen SQLSTATE kein Konflikt ist (nicht `40001`, nicht `40P01`), je einmal in `prepare` und in `apply` | `TransactionFailed` wird zu `PSEUDONYMIZATION_UNAVAILABLE` umgedeutet; der Durchlauf zählt nicht; `TransactionFailed` löst den Rückgriff auf O aus |
+| P20 | N setzt einen `@Unique`-Wert, den ein anderes Objekt trägt und der U nützt, O einen freien ohne Vorteil; auf dem Weg von O folgt `END_ASSIGNMENT` für eine Rolle von U; je ein gewöhnliches, ein D- und ein T-Attribut | `OWN_ADVANTAGE_REJECTED` für N; Ergebnis, Audit und Log sind dieselben wie bei einem freien Wert mit demselben Vorteil (P3); es wirkt O mit `OWN_ADVANTAGE_FALLBACK`, die Rolle wird beendet, von N bleibt kein Zustand, auch nicht im Tresor | U, mit der wirklichen Vorbereitung | Eindeutigkeit bricht vor der Vorteilsprüfung ab; der Eindeutigkeitsfehler hängt an der Abweisung oder steht im Log |
+| P20 a | wie P20, die Vorteilsprüfung von N scheitert mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`; zweiter Lauf ohne gebundene Rechteprüfung bei aktivem Modell | der Fehler der Prüfung bzw. `POLICY_UNAVAILABLE`, kein Rückgriff, kein gezählter Versuch | U | der Eindeutigkeitsfehler verdeckt den Ausfall; `checkActiveModel` läuft nach der Eindeutigkeit |
+| P20 b | `execute` mit vergebenem Wert und Vorteil für U | `OWN_ADVANTAGE_REJECTED` mit dem Ereignis `REJECTED`, ohne Wirkung | U | `execute` meldet die Eindeutigkeit zuerst |
 
 Den Code nach einem Konflikt (P9, P14, P17) prüft ein Fall an der Klasse, die im Prozesskern über die Wiederholung
 entscheidet: Der zweite Konflikt endet mit `StepSourceFailure` um `PSEUDONYMIZATION_UNAVAILABLE`, der erste im letzten
 erlaubten Durchlauf mit dem unveränderten `TransactionFailed`. Am Schritt und in E prüfen diese Zellen die Zahl der
 Durchläufe, die neue Wahl und den fehlenden Teilzustand.
+
+**Konflikte mit E:** Der Prozessschritt hält unter einem freigegebenen Modell die Rechtesperre, sodass kein Objektbefehl
+desselben Mandanten dazwischen festschreibt. Die Fälle zu P14 und P17 legen Siegelzeile und Tresoreintrag deshalb in
+einer zweiten Transaktion über die Speicherports an, ausgelöst beim Zugriff des Schritts auf die Schlüsselverwaltung.
+
+**Ausfall des Tresors mit E:** Nach einem SQL-Fehler nimmt die PostgreSQL-Transaktion keine Anweisung mehr an. Ein
+Rückgriff auf O endete dort mit demselben Ergebnis, und die Umdeutung des Codes zählt bis slice-633 denselben Versuch;
+beide roten Mutationen zu P19 hält deshalb allein der Fall mit U. Mit E wird P19 rot, wenn der Durchlauf nicht zählt.
+
+**Bekannte Grenze:** `processTransactionAttempts` setzt `TRANSACTION_MAX_ATTEMPTS` allein für den Prozesskern, obwohl
+`SPEC-445` den Wert je Installation führt. Ohne Angabe gilt an jedem Baustein der Standardwert 5. Träger der
+gemeinsamen Einstellung:
+[slice-715](../open/slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md).
+
+**Zusätzliche Läufe vor dem Review:** `make e2e-embedded` auf `53b779bb5` Exit 0 nach Abschnitt 2 und auf `6218e42f7`
+Exit 0 nach Abschnitt 3.
 
 **Satztabelle:**
 
@@ -197,6 +232,8 @@ Durchläufe, die neue Wahl und den fehlenden Teilzustand.
 | `SPEC-401` Nr. 3 e) (3): Abweisung mit `PSEUDONYMIZATION_UNAVAILABLE` ist kein Versuch | Ausnahme: slice-633; der Code entsteht in P7 bis P9 |
 | `SPEC-401` Nr. 3 e): Ausfall der Datenhaltung ist keine Abweisung und ein gescheiterter Versuch | P19 |
 | `SPEC-401` Nr. 4 d): Rückgriff auf O allein bei `OWN_ADVANTAGE_REJECTED`; verworfener Versuch schreibt nichts | P3, P5, P7 |
+| `SPEC-401` Nr. 4 d): Der eigene Vorteil und der Ausfall seiner Prüfung gehen der Eindeutigkeit vor | P20, P20 a; ohne Vorteil P13; Vorrang vor einer Validierung: Ausnahme slice-696, bis dahin endet ein Befehl unter aktiver Validierung danach mit `PORT_NOT_CONFIGURED` |
+| `SPEC-440` Nr. 5: Vorrang auch bei `execute` | P20 b |
 | `SPEC-401` Nr. 4 a) (2): Auswerten auf der Ereignisgrundlage legt keine Form an | Ausnahme: slice-641 |
 | `PSEUDO-E2E-024` (a), (b), (c), (g) | P3, P4, P5, P12 mit E |
 | `PSEUDO-E2E-024` (d), (e) | P6, P7 mit U; als Szenario slice-636 |
@@ -204,7 +241,13 @@ Durchläufe, die neue Wahl und den fehlenden Teilzustand.
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 1 (`VLT-CT-07` und `VLT-CT-01` bis `-06`) | Vorleistung: slice-638; hier bleiben sie grün (`make contract-test`, `make integration-test-blf-persistence-postgresql`) |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 2 (geschriebene Version, Referenzen, gemeinsamer Commit und Rollback, Wiederholung) | Prozessweg: P1, P4 mit E, P9 mit U; Objektport: slice-317; Lauf: slice-280 |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 3 (Signaturen, Matrix, Gates) | `make gates`, `make spec-abdeckung` |
-| DoD Prüfen und Schreiben getrennt / Prozessbefehl / Konflikt und Ausfall | P2, P4, P10 / P1, P3, P5, P11 bis P13, P18 / P6 bis P9, P14 bis P17, P19 |
+| DoD Prüfen und Schreiben getrennt / Prozessbefehl / Konflikt und Ausfall | P2, P4, P10 / P1, P3, P5, P11 bis P13, P18, P20 bis P20 b / P6 bis P9, P14 bis P17, P19 |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ObjectProcessObjectCommandsTest` „ein Prozessbefehl bildet auch mit gebundener Formbildung keine neue Form“ | `ObjectProcessObjectCommandsTest` „ein Prozessbefehl schreibt mit gebundener Formbildung die vorgesehene Form“ | `ObjectProcessObjectCommandsTest` „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ |
 
 ## 4. Trigger
 
@@ -251,7 +294,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Zwischen `prepare` und `apply` hält der Schritt die Siegelzeile geteilt; ein wartender Abgleich des Schlüssels wartet
-  so lange mit — **Ausgang:** bei der Closure.
+  so lange mit — **Ausgang:** entfallen. `SPEC-236` Nr. 7 a) verlangt die geteilte Sperre bis zum Commit, am Objektport
+  wie hier. Der Abgleich wartet allein auf Transaktionen, die die Zeile beim Anfordern schon halten; spätere warten auf
+  ihn (Nr. 7 e), `PERS-CT-09`). Neu ist allein, dass die Prüfungen des Schritts in diese Zeit fallen. Eine lange
+  gehaltene Sperre verzögert den Wechsel, ohne Verlust von Daten; diesen Rest führt `THR-096`.
 
 ## 7. Closure-Notiz
 
@@ -267,7 +313,61 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, 2026-12-23.** Ein Prozess setzt mit `CREATE_OBJECT` und `UPDATE_OBJECT` neue Werte pseudonymisierter
+Attribute. Geprüft wird genau die Form, die danach gespeichert wird; ein verworfener Befehl hinterlässt nichts im
+Tresor.
+
+- **Was hat funktioniert:** Die Abschnitte 1 und 2 liefen neben slice-617, ohne `ProcessKernel.kt` zu berühren. Das
+  Startreview fand vor dem Bau, dass der Prozesskern den Code nach einem Konflikt nicht ausgibt; `StepConflicts` hat
+  deshalb einen eigenen Unit-Test.
+- **Was ging anders als geplant:**
+  - F-1 (HIGH): Die Vorbereitung prüfte die Eindeutigkeit vor dem eigenen Vorteil. Ein vergebener Wert, der auch der
+    auslösenden Person nützt, verhinderte so den Rückgriff auf die Ereignisgrundlage und damit einen Entzug. Der
+    Architect hat den Vorrang festgelegt (`f07d9e92f`), der Code folgt ihm (`c4621a416`); P20 bis P20 b kamen hinzu.
+  - Zwei Mutationen zu P19 bleiben gegen PostgreSQL grün, weil die Transaktion nach einem SQL-Fehler nichts mehr
+    annimmt. Beide hält der Fall in `make test` (§3).
+- **Berichte:** [Startreview](../../../reviews/2026-12-23-slice-650-startreview.md): 1 MEDIUM, 5 LOW, eingearbeitet.
+  [Review der Abschnitte 1 und 2](../../../reviews/2026-12-23-slice-650-abschnitte-1-2-review.md) mit Nachschau: 1 HIGH,
+  1 MEDIUM, 1 LOW, behoben; 2 INFO.
+  [Schluss-Review](../../../reviews/2026-12-23-slice-650-abschnitt-3-review.md): mergereif, 2 LOW, 1 INFO.
+  [Verifikation](../../../reviews/2026-12-23-slice-650-verifikation.md): bestätigt, 3 LOW, 1 INFO.
+  G-1 (zugleich V-4), G-2, V-2 und V-3 sind mit `33d8f5dad` behoben, V-1 im Plan von slice-633 mit `22899f377`; G-3
+  trägt slice-715.
+- **Läufe zur Closure,** nach dem letzten Merge von `main` (`acd7a34b2`):
+
+  | Lauf | Commit | Exit | Nachweis |
+  |---|---|---|---|
+  | `make test`, `make contract-test`, `make integration-test`, `make spec-abdeckung` | `3cb4a367e` | je 0 | Angabe des Koordinators; dazu Stempel und Matrix in `de168e5c4` |
+  | `make gates` | `de168e5c4` | 0 | Gate-Nachweis nennt diesen Commit |
+  | `make e2e-embedded` | `de168e5c4` | 0 | Laufnachweis: 264 Fälle, kein Fehler, keiner übersprungen |
+  | `make keycloak-e2e-embedded`, danach | `de168e5c4` | 0 | Laufnachweis: 14 Fälle und der ganze Weg, kein Fehler, keiner übersprungen |
+
+  Zwischen `3cb4a367e` und `de168e5c4` ändern sich allein Matrix und `stempel/`. Nach `de168e5c4` ändert die Closure
+  allein Dateien unter `docs/` (`SPEC-542` Anm. 10 Nr. 6 b)). `tools/repo/stempel.sh check`, die Prüfung von
+  `make stempel-check`, nennt keine Einheit ohne gültigen Stempel.
+
+  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push.
+- **Lerneintrag, benannte Spec-Lücke:** `SPEC-401` Nr. 4 d) band den Rückgriff auf die Ereignisgrundlage an einen
+  einzigen Fehlercode und sagte nicht, was gilt, wenn zugleich ein anderer Fehler vorliegt. Damit entschied die
+  Reihenfolge der Prüfungen über einen Entzug. Geschlossen für die Eindeutigkeit in `SPEC-401` Nr. 4 d) und `SPEC-440`
+  Nr. 5. Schema, Wächter und Validierung führt slice-699 (R2), die Reihenfolge zur Validierung slice-696.
+- **Beobachtungs-Register:** neu
+  [früherer Fehler](../observations/BEO-ALL/frueherer-fehler-verdeckt-den-rueckgriff/evidence/slice-650.md) (F-1).
+  Belege zu
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-650.md) (F-2, G-1),
+  [Kotlin-Zeile über 120](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-650.md) (G-2),
+  [Kopf hinter dem Diff](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/evidence/slice-650.md) (V-3) und
+  [Nachweis ohne Träger](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-650.md) (G-3).
+- **Träger des Übrigen:**
+  [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+  (Zählung bei `PSEUDONYMIZATION_UNAVAILABLE`, samt den Fällen aus V-1),
+  [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) (P6 mit echter
+  Validierung als E9, `PSEUDO-E2E-024` (e) als E10),
+  [slice-696](../open/slice-696-validierungen-am-prozessbefehl-auswerten.md) (Validierungen am Prozessbefehl),
+  [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) (`PSEUDO-E2E-024` (f)) und
+  [slice-715](../open/slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md)
+  (Höchstzahl je Installation).
+- **Risiken aus §6:** eines, entfallen; Begründung dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
