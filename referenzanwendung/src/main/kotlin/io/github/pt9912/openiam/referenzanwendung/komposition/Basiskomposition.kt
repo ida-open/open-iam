@@ -214,8 +214,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [correlationIdTokenMaxLength] nimmt die optionale installationsweite Einstellung
  * `CORRELATION_ID_TOKEN_MAX_LENGTH` entgegen (SPEC-494). Ohne Angabe gilt die UUID-Form.
  * [registry] bindet die Speicher auf dem aus ihren Snapshots abgeleiteten Schema. Ohne sie gilt der Bestandsaufbau.
- * [processTransactionAttempts] ist `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) des Prozesskerns; die übrigen Bausteine behalten
- * ihren Standardwert.
+ * [processTransactionAttempts] ist `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) des Prozesskerns; die übrigen Bausteine
+ * behalten ihren Standardwert.
  * Mit [calculationMessaging] legt der verifizierte Nachrichteneingang die Neuberechnungsaufträge an. Die
  * Objektmutation hält dafür die offenen Eingaben. Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe
  * nach SPEC-408.
@@ -440,8 +440,8 @@ class Basiskomposition(
         ProcessKernel(
             unitOfWork, tenants, processRecords, catalog, evaluation,
             listOf(access.assign, access.end) + objectCommands(),
-            processAudit, clock, claimSize = eventCausesCleanupBatchSize, transactionAttempts = processTransactionAttempts,
-            ledger = ledger, counters = counters,
+            processAudit, clock, claimSize = eventCausesCleanupBatchSize,
+            transactionAttempts = processTransactionAttempts, ledger = ledger, counters = counters,
             eventTypes = PROZESS_DEKLARATIONEN.eventTypes,
             eventRetention = Duration.ofDays(eventRetentionDays.toLong()), execution = processExecution,
             commandModes = ProcessCommandModes { tx, tenantId, commandType, fields ->

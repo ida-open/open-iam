@@ -16,9 +16,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md)
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 1 e) (2), Nr. 3 b) und e), Nr. 4 d) · `SPEC-236` Nr. 1, Nr. 7 b) und
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 1 e) (2), Nr. 3 b) und e) · `SPEC-236` Nr. 1, Nr. 7 b) und
 Nr. 8 · `SPEC-237` Nr. 4 · `SPEC-356` Nr. 7 · `SPEC-366` Nr. 1 a) · `SPEC-388` Nr. 1 b) · `SPEC-441` Nr. 2 e) ·
-`SPEC-242` (`PSEUDO-E2E-024`) — gelesen, nicht geändert.
+`SPEC-242` (`PSEUDO-E2E-024`) — gelesen, nicht geändert. `SPEC-401` Nr. 4 d) und `SPEC-440` Nr. 5 — geändert: Der eigene
+Vorteil und der Ausfall seiner Prüfung gehen der Eindeutigkeit vor.
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-650.
 
@@ -126,6 +127,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `StepConflictsTest.kt` (`blf-process`) | neu | Code nach dem Konflikt in P9, P14, P15, P17 |
 | `ProcessPseudonymStepTest.kt` mit `ProcessPseudonymKernelWorld.kt` (`blf-testing`) | neu | Abschnitt 3 mit U: Prozesskern über den echten Objektbefehlen |
 | `ProzessPseudonymDurchstichTest.kt` mit `ProzessPseudonymFixture.kt` (`referenzanwendung`) | neu | Zellen mit E |
+| `spec/specification.md` | update | `SPEC-401` Nr. 4 d), `SPEC-440` Nr. 5 und Historie: Vorrang des eigenen Vorteils vor der Eindeutigkeit |
+| `ProcessValidationLockTest.kt` (`blf-engine`) | update | Vergebener Wert ohne Vorteil vor der Sperre bei aktiver Validierung |
 | `docs/user/regelpakete.md`, `docs/user/pseudonymisierung.md` | update | Befehle schreiben neue Werte; Verhalten bei Ausfall mit beiden Codes; der Satz „Ein Prozessbefehl setzt keine neuen pseudonymisierten Werte“ fällt |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -193,6 +196,9 @@ einer zweiten Transaktion über die Speicherports an, ausgelöst beim Zugriff de
 **Ausfall des Tresors mit E:** Nach einem SQL-Fehler nimmt die PostgreSQL-Transaktion keine Anweisung mehr an. Ein
 Rückgriff auf O endete dort mit demselben Ergebnis, und die Umdeutung des Codes zählt bis slice-633 denselben Versuch;
 beide roten Mutationen zu P19 hält deshalb allein der Fall mit U. Mit E wird P19 rot, wenn der Durchlauf nicht zählt.
+
+**Bekannte Grenze:** `processTransactionAttempts` setzt `TRANSACTION_MAX_ATTEMPTS` allein für den Prozesskern, obwohl
+`SPEC-445` den Wert je Installation führt. Ohne Angabe gilt an jedem Baustein der Standardwert 5.
 
 **Zusätzliche Läufe vor dem Review:** `make e2e-embedded` auf `53b779bb5` Exit 0 nach Abschnitt 2 und auf `6218e42f7`
 Exit 0 nach Abschnitt 3.

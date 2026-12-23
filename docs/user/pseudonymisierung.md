@@ -48,8 +48,8 @@ scheitert dann ganz; einen Rückfall auf Klartext gibt es nicht.
 - `CREATE_OBJECT` und `UPDATE_OBJECT` setzen neue Werte nach denselben Regeln. Die Prüfung auf eigene Vorteile sieht die
   Form, die danach gespeichert wird. Weist sie den Befehl ab, bleibt kein Tresoreintrag zurück.
 - Antwortet die Schlüsselverwaltung nicht, endet der Befehl mit `PSEUDONYMIZATION_UNAVAILABLE`; antwortet die Datenbank
-  nicht, mit `PERSISTENCE_UNAVAILABLE`. Beides schreibt nichts, und der Prozess weicht dabei nicht auf einen früheren
-  Regelstand aus.
+  nicht, mit `PERSISTENCE_UNAVAILABLE`. Beides schreibt nichts, und der Prozess weicht dabei nicht auf den Stand des
+  Ereignisses aus.
 
 **Grenzen:**
 
