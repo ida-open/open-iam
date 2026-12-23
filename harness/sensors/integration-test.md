@@ -30,8 +30,8 @@ aus dem Snapshot und den Modulkopien im Testquelltext ableitet (Paare `auftrag-a
 `berechnungsstand`, `berechnungsstand-vorher`, `grundschema`, `listenobjekt`, `policydaten`, `referenzschema`,
 `satztabellen`, `schemaableitung`, `upgrade-vorher`, `urheberstaende`, `urheberstaende-vorher`;
 Migrationspaare `access-read-upgrade`, `account-creation-upgrade`, `auftrag-praezision`,
-`auftrag-upgrade`, `identity-revision-upgrade`, `process-start-key-upgrade`, `process-waiting-upgrade`,
-`pseudonym-state-upgrade`, `vermerk-upgrade`). Keines der drei steht in `make gates`.
+`auftrag-upgrade`, `identity-revision-upgrade`, `process-original-state-upgrade`, `process-start-key-upgrade`,
+`process-waiting-upgrade`, `pseudonym-state-upgrade`, `vermerk-upgrade`). Keines der drei steht in `make gates`.
 
 ## Ablauf
 
@@ -172,9 +172,12 @@ und unveränderter Nachbarposition sowie Text-, Ganzzahl- und Dezimallisten in
 Objektspalte und Historie als exakte JSON-Strings und die Abweisung nichtkanonischer Werte. Auf `upgrade-vorher`
 installiert sie den Hinweg je Migrationspaar und liest den Bestand im Schema des Moduls; die früheren Modulschemas
 liegen allein unter `ddl/upgrade-vorher/module/`, die Zielschemas sind die Kopien unter `ddl/referenzschema/module/`
-oder, bei `process-waiting-upgrade`, das Ausgangsschema von `process-start-key-upgrade`. Nach beiden Prozess-Hinwegen
+oder das Ausgangsschema des nächsten Paars: bei `process-waiting-upgrade` das von `process-start-key-upgrade`, bei
+diesem das von `process-original-state-upgrade`. Nach den drei Prozess-Hinwegen
 und dem Nachschritt `postgresql-process-start-key.sql` trägt eine Bestandsinstanz ihren gewöhnlichen Startschlüssel
-ohne Ereignisversion und Urheber; eine Folgeanlage mit derselben Triggerkennung kommt hinzu, eine wiederholte
+ohne Ereignisversion, Urheber und Belegfelder. Nach `process-original-state-upgrade` allein behält eine Instanz mit
+Startschlüssel ihre Werte, beginnt an den vier Belegfeldern ohne Wert und liest Einträge, leere Listen, 0 und keinen
+Wert je so, wie sie geschrieben sind. Eine Folgeanlage mit derselben Triggerkennung kommt hinzu, eine wiederholte
 Folgeanlage und ein wiederholter gewöhnlicher Schlüssel scheitern am eindeutigen Index. Auf `referenzschema` scheitert
 dieselbe Folgeanlage aus einem zweiten Schritt (gleiche Elterninstanz, gleiches Ereignis) am eindeutigen Index, die zu
 einem anderen Ereignis derselben Elterninstanz gelingt. Der Nachschritt `postgresql-process-follow-up-key.sql` bindet
@@ -184,10 +187,11 @@ Schlüssel ihn an die kleinste `instance_id` als vorzeichenlose Bytefolge, vergi
 zweiter Lauf ändert nichts, und in zwei Mandanten mit demselben Schlüssel gilt die Regel je Mandant.
 Auf einer leeren Datenbank mit der Altform `record-types-legacy.sql` fährt sie den Vorschritt
 `postgresql-record-types.sql` des Adapters mit Abbruch ohne Änderung und danach die Hinwege von
-`process-waiting-upgrade` und `process-start-key-upgrade` mit dem Nachschritt; die Prozesstabellen gleichen danach
-denen von `referenzschema`, die Tabellen der Kontoanlagen und der Provisionierungsaufträge denen von `upgrade-vorher`,
-die Audit-Tabellen ihrer Altform bis auf `correlation_id`. Der Hinweg `account-creation-upgrade` erhält Anlagenachweis,
-Zielpaar und Auftrag des Bestands, macht die Zielvorgabe optional und ergibt für Kontoanlage, Zielpaar, Auftrag und
+`process-waiting-upgrade`, `process-start-key-upgrade` und `process-original-state-upgrade` mit dem Nachschritt; die
+Prozesstabellen gleichen danach denen von `referenzschema`, die Tabellen der Kontoanlagen und der
+Provisionierungsaufträge denen von `upgrade-vorher`, die Audit-Tabellen ihrer Altform bis auf `correlation_id`. Der
+Hinweg `account-creation-upgrade` erhält Anlagenachweis, Zielpaar und Auftrag des Bestands, macht die Zielvorgabe
+optional und ergibt für Kontoanlage, Zielpaar, Auftrag und
 Ausnehmung den Katalog von `referenzschema`.
 Der Speicher der Neuberechnung liest skalare und portable Vermerke aus derselben
 Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren Leser weisen sie ab, und zwei Kodierungen

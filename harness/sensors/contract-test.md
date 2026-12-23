@@ -32,6 +32,10 @@ geltenden Stands und die je Wert abgelegten: Ein neuer Wert, eine leere Liste un
 frühere Formen stehen, Löschen, Tilgung und das Entfernen eines Schlüssels nehmen sie mit.
 Formen zu einem Attribut, das der Datensatz nicht als Form trägt, weist der Speicher vor jedem Zugriff ab, auch bei
 veralteter Version.
+`PERS-CT-09` schreibt und liest an einer `json`- und einer `biginteger`-Spalte ohne `required` je keinen Wert, die
+leere Liste bzw. 0 und einen anderen Wert, mit `insert` und mit `update` von jedem Stand in jeden anderen. In
+`expected` trifft jeder der drei Stände bei `update` und `delete` allein sich selbst.
+· seit slice-640
 `PERS-CT-10` beobachtet einen offenen numerischen Bereich mit Primärschlüssel-Präfix, erster Zeile, Fortsetzung
 und leerem Ergebnis.
 `VLT-CT-07` bindet einen Tresoreintrag in einer Transaktion: Eine zweite gebundene Lesung und jede ändernde Operation
