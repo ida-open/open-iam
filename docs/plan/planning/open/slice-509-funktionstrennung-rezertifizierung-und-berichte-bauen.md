@@ -119,7 +119,9 @@ B bis F zur Berechnung vorher belegt.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): slice-507 und slice-508 liegen in `done/`.
+**Start** (`next` → `in-progress`): slice-507 und slice-508 liegen in `done/`, ebenso
+[slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md): Ohne ihn werden die Werte in
+`POL-E2E-047` nach dem Neuschreiben nicht wieder bestimmt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

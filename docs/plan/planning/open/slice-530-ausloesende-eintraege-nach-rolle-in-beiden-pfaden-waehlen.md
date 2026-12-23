@@ -20,7 +20,7 @@ Regelpakets)“, „Boundary (eigene genehmigte Anfrage)“ ·
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) · [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md)
 
 **Berührte Spec-Stellen:** SPEC-402 Nr. 9 a), b), d), e), g) · SPEC-348 Nr. 5 · SPEC-386 Nr. 3 · SPEC-401 Nr. 3 e)
-(3) und die Menge der Abweisungen · SPEC-441 Nr. 4 c) · SPEC-388 Nr. 1 a)
+(3) und die Menge der Abweisungen · SPEC-441 Nr. 4 c) · SPEC-388 Nr. 1 a) und b) · SPEC-304 (`RCG-CT-01` (f))
 
 **Verantwortlich:** —
 
@@ -83,8 +83,10 @@ als Träger.
   `DerivedEffectGuard`. Dieser Slice hält Nr. 9 g) an der Auswahl in `make test`, nicht im Durchstich.
 - Die Person der Identität beim Stand des Auslösens (SPEC-402 Nr. 9 e) „auch nach dem Stand der Prüfung“ ist hier die
   heutige Person) — [slice-355](slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md).
-- `checked` und die Regeln beim Zurückschreiben (Nr. 9 c), f), i)) — eigene Wege der Neuberechnung, die die Auswahl
-  dieses Slice nicht lesen.
+- Das Setzen von `checked` und `exemptAt` (Nr. 9 c), i)) und die Prüfung mit `unknown` — das Setzen gehört zum
+  jeweiligen Schreiber, `unknown` am Guard ist mit
+  [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) belegt.
+  Das Lesen beider Angaben in der Auswahl gehört dazu (Liefer-Punkt 1).
 
 ## 2. Definition of Done
 
@@ -121,6 +123,10 @@ nach `retryPolicy`.
       eigenen Auswahl in einem Aufrufer. Aufrufer außerhalb der zwei Pfade dieses Slice bekommen ihren Fall mit ihrem
       Bau. Stand nach k) (2): Stand 1 mit A und B, Stand 2 mit C und D, C und D zusammengeführt — die Ausnahme aus
       Stand 1 gilt, die aus Stand 2 nicht; rot unter „Bedingung über jeden Stand“ und „allein der jüngste Stand“.
+      `ModelRightsChangeGuard` ruft die Auswahl in jedem `context`, auch beim Zurückschreiben (Nr. 9 f) und l)); ohne
+      `unknown` besteht `RCG-CT-01` (f) gegen ihn, und die Gegenfälle von P18 aus slice-582 mit geltendem `onlyBy`, mit
+      `checked` und mit `exemptAt` enden nach Nr. 9 e), f) und j). Die Ausnahme für (f) im Lauf gegen
+      `ModelRightsChangeGuard` entfällt; rot, wenn der Guard jeden bekannten Eintrag zählt.
       `ACTIVATION` mit `version` geht durch den Codec hin und zurück, ohne `version` gilt es nicht. Komposition mit
       `open-iam-governance` ohne gebundene `OnlyByCondition` scheitert mit `PORT_NOT_CONFIGURED`, rot unter „fehlende
       Umsetzung ergibt `false`“ (k) (4)).
@@ -183,6 +189,8 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen
 | `tools/repo/ports/signaturstand.txt` | update | Textstand (`make port-signaturen-schreiben`) |
 | `blf/core/blf-engine/…/ObjectProcessRelationCommands.kt` | update | `triggering` liest die gemeinsame Auswahl, Liefer-Punkt 2 |
 | `iam/application/open-iam-access/…/AssignmentGate.kt` | update | `triggering` liest die gemeinsame Auswahl, `OWN_ASSIGNMENT` nach Nr. 9 e) (b)), Liefer-Punkt 2 |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelRightsChangeGuard.kt` | update | ruft die gemeinsame Auswahl in jedem `context`; `RCG-CT-01` (f) |
+| `blf/core/blf-policy/src/test/`, Vertragslauf von `RCG-CT-01` in `blf/testing/blf-testing/` | update | Gegenfälle ohne `unknown`; Ausnahme für (f) entfällt |
 | Umsetzungen des Vertrags in `blf-catalog`, `open-iam-provisioning`, `open-iam-governance` | neu | Personenbedingung je Bezug nach [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) Nr. 2 |
 | `referenzanwendung/…/komposition/Basiskomposition.kt` | update | Bindung der Umsetzungen |
 | `blf/core/blf-process/…/ProcessKernel.kt` | update | `FINAL_CODES` und Code einer fremden Ausnahme nach SPEC-401 Nr. 3 e) (3), Liefer-Punkt 3 |
@@ -196,13 +204,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Ein Slice, dessen §3 in einem Hauptquelltext `onlyBy` setzt, geht nach
 `in-progress/`; jener landet nicht vor diesem. Gemessen wird mit `grep -rlE --include=*.kt` und dem Muster
-`OnlyBy\.(OwnAssignment|Activation|TargetChange)\(`
-über `blf`, `iam` und `referenzanwendung`, Treffer unter `src/main/`, auf dem Zweig jenes Slice; heute nennt es
-allein `CauseSetCodec.kt`, jede weitere Datei löst aus. Kandidaten sind
-[slice-324](slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) und der Antragsweg von `wave-005-iam`.
-Abhängigkeit: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) liegt in
-`done/`, und [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) ist angenommen, mit ihren
-Sätzen in SPEC-402 Nr. 9. Im Start-Commit nimmt der Planner Liefer-Punkte 2 und 3 aus
+`OnlyBy\.(OwnAssignment|Activation|TargetChange)\(` über `blf`, `iam` und `referenzanwendung`, Treffer unter
+`src/main/`, auf dem Zweig jenes Slice; heute nennt es allein `CauseSetCodec.kt`, jede weitere Datei löst aus.
+Kandidaten sind [slice-324](slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) und der Antragsweg von
+`wave-005-iam`. Abhängigkeit: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) und
+[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen in
+`done/`, und [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) ist angenommen, mit ihren Sätzen
+in SPEC-402 Nr. 9. Im Start-Commit nimmt der Planner Liefer-Punkte 2 und 3 aus
 [slice-356](slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md) mit Verweis auf
 diesen Slice heraus.
 
@@ -212,6 +220,8 @@ diesen Slice heraus.
   [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) verlangt eine Lesesicht der Personen über
   Paket, Zieländerung und Anfrage, die noch nicht gebaut ist (etwa SPEC-408); dann trägt ein eigener Slice die Art ohne
   Quelle, und dieser behält die übrigen.
+- `in-progress` → `next` (zu groß): Der Umbau von `ModelRightsChangeGuard` braucht mehr als den Aufruf der Auswahl; er
+  geht dann in einen eigenen Slice mit derselben Bindung an den ersten Schreiber von `onlyBy`.
 - `in-progress` → `open` (blockiert): [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) wird
   abgelehnt, oder die Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; dann wartet der Slice auf die neue
   Festlegung bzw. den Change Request nach
