@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (Fitness Function, Zeile „Autorisierungs-E2E“) ·
 [ADR-0050](../../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md)
 
-**Berührte Spec-Stellen:** `SPEC-384` Nr. 1, Nr. 5, Nr. 6 und Nr. 8 · `SPEC-383` Nr. 1 · `SPEC-041` a) bis h) ·
+**Berührte Spec-Stellen:** `SPEC-384` Nr. 1, Nr. 5, Nr. 6 und Nr. 8 · `SPEC-383` Nr. 1 · `SPEC-041` a) bis i) ·
 `SPEC-301` Nr. 3 · `SPEC-352` · `SPEC-446` Nr. 5 · `SPEC-354` · `SPEC-399` (`POL-E2E-012`, `POL-E2E-013`) — gelesen,
 nicht geändert.
 
@@ -40,8 +40,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Installation hat ein eigenes, freigegebenes Berechtigungsmodell. Es entscheidet über die
-Mandantenverwaltung und über seine eigene Änderung; ohne aktives Modell ist beides verweigert, und niemand kann sich
-dauerhaft aussperren.
+Mandantenverwaltung und über seine eigene Änderung. Ohne aktives Modell ist die Mandantenverwaltung verweigert; das
+erste Modell und der Weg aus einer Aussperrung brauchen zwei zugelassene Unterschriften, keine Erlaubnis.
 
 **Befund:** `TenantModelPolicy.decideInstallation` und `GrantPolicy.decideInstallation` antworten fest mit `DENY`. Der
 Katalog nimmt allein Pakete eines Mandanten an; eine Ablage für Pakete der Installation gibt es nicht.
