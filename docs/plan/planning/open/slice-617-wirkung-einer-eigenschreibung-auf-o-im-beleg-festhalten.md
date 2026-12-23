@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0135](../../adr/0135-positionsnachweis-je-objektversion.md) ·
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (dritter Bauschritt)
 
-**Berührte Spec-Stellen:** `SPEC-124` (`originalState`) · `SPEC-401` Nr. 4 a) (1) bis (3) und (6), g), h) und j) ·
+**Berührte Spec-Stellen:** `SPEC-124` (`originalState`) · `SPEC-401` Nr. 4 a) (1) bis (3)
+und (6), g), h) und j) ·
 `SPEC-402` Nr. 7 · `SPEC-454` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
@@ -61,6 +62,9 @@ Bauschritten geteilt; die Punkte, die
 | Warten auf die Neuberechnung; Urheber der Einträge über berechnete Attribute, (3) und (4) | [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) |
 | Wert berechneter Attribute auf O und Feststellung einer fremden Änderung daran, (4) und (5) | [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | Fälle zu a) in Nr. 4 h) | erstens hier und in [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md), zweitens und drittens hier, drittens mit gelöschtem Objekt [slice-648](slice-648-entzug-im-zweifel.md), viertens, sechstens und siebtens [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), fünftens [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) |
+| Entzug aus dem Stand des Ereignisses bei unbestimmtem Attribut ohne eigene Schreibung, (7) | [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
+| Warten auf die Aufgabe eines Vermerks, Frist und Beleg aus dem Rechtezähler, (4) und (5) | [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| Fälle neuntens bis zwölftens in Nr. 4 h) | Tabelle in §1 von [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | `SEC-53` (n) bis (p) | [slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) |
 
 Zugesagt ist die Entscheidung erst, wenn alle Teile gebaut sind. Bis dahin gilt für eine offene Position weiter
@@ -73,6 +77,12 @@ Zugesagt ist die Entscheidung erst, wenn alle Teile gebaut sind. Bis dahin gilt 
   [slice-648](slice-648-entzug-im-zweifel.md); hier entsteht das Feld.
 - Kein eigener Wert berechneter Attribute auf O —
   [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md); O liest sie bis dahin wie bisher.
+- Kein `startRevision` und kein `ownWrites` —
+  [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md): Beide werden
+  zusammen und für jede Schreibung geschrieben, auch die einer Activity; ein halb geführtes Feld machte eine eigene
+  Schreibung fremd.
+- Kein eigener Ausgang für ein unbestimmtes Attribut —
+  [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md).
 - Keine Einträge für Instanzen, die ohne `originalState` begannen — für sie gilt (6) bis zu ihrem Ende; gebaut und
   belegt ist das mit [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
 - Kein Attributwert an der Instanz und keine Änderung am Feldbeleg der Versionshistorie — die ADR verwirft beides.
@@ -176,6 +186,8 @@ Mutation „Menge zur verwendeten Version lesen“. Sie läuft mit `originalStat
 | (3): über ein berechnetes Attribut | Ausnahme: [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) |
 | (4), (5) | Ausnahme: [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md), [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-648](slice-648-entzug-im-zweifel.md); `adoptedCauses` festhalten E10 |
 | (6): neue Instanz mit leerer Liste; ohne Liste gilt die bisherige Regel | B1 |
+| (6): (7) gilt ohne Liste nicht; ein unbestimmtes Attribut auf N ist dort ein gescheiterter Versuch | [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) V6; bis dahin bestehendes Verhalten |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function | Ausnahme: Träger in §1 von [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); Speicherung [slice-640](slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
 | `SPEC-124`: `version`, `value`, `adoptedCauses`, kein Wert in der Liste, Folgeinstanz leer | E1, E2, E6, E9, E10, B1 |
 | `SPEC-124`: `unknown` in `causes` eines Eintrags wirkt wie bei einem Regelresultat | E8 mit `unknown` |
 | `SPEC-454`: Spalte besteht vor dem ersten Schritt eines Kerns, der Einträge schreibt | [slice-640](slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) vor diesem Slice; B1 |
@@ -220,7 +232,9 @@ dasteht.
 
 - Bis [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) gebaut ist, liest O berechnete
   Attribute wie bisher; die Entscheidung ist erst dann zugesagt — **Ausgang:** bei der Closure.
-- Instanzen ohne Liste können bis zu ihrem Ende weiter mit `PROVENANCE_MISSING` enden — **Ausgang:** bei der Closure.
+- Instanzen ohne Liste können bis zu ihrem Ende weiter mit `PROVENANCE_MISSING` enden, und ein unbestimmtes
+  Attribut hält bei ihnen den Entzug weiter auf (`SPEC-401` Nr. 4 a) (6)). Ein Release gibt es noch nicht —
+  **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
