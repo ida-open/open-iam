@@ -156,7 +156,8 @@ Eindeutigkeit vor Validierung.
 
 U ist die auslösende Person, N der gesperrte Stand, O der Stand des Ereignisses. In D2a bis D2g ist Z ein verbundenes
 Objekt, dessen Wert die Validierung liest; dort löst P den Prozess aus, U und V sind weitere Personen. In B3, W2, W5,
-D2a, D2c und D2g folgt auf dem Weg von O kein Entzug; nur dann bleibt es nach
+D1 (Abweisung), D2a, D2c, D2g und den E2E-Läufen von A1 und A2 mit verletzter Validierung folgt auf dem Weg von O kein
+Entzug; nur dann bleibt es nach
 [ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md) bei dieser Erwartung. Folgt einer, trägt
 den Fall [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
 

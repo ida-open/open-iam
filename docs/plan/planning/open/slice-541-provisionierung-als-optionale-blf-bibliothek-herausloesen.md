@@ -237,7 +237,8 @@ und `fields` im Deskriptor, `DesiredState` mit `DISABLED`, `absentEntries` und `
 und `AdmissionBinding`, `DeferredConnector`, `confirmedState` in `WriteOperation` mit `ConfirmedState` und
 `ContentState`. Eine Angabe, die angenommen und nicht beachtet würde, ist abgewiesen; je Angabe steht unten ein
 Übergangsfall. `adoption` schreibt allein die Bibliothek: Hier ist es an jedem Auftrag falsch, wahr wird es mit
-slice-695. Vor slice-658 schließt kein Slice, der einen Connector unmittelbar gegen `TargetConnector` baut. Was ein
+slice-695. Bis dahin vergleicht die Fachdomäne bei `create` jeden Auftrag einer übernommenen Ressource mit der
+Freigabe. Vor slice-658 schließt kein Slice, der einen Connector unmittelbar gegen `TargetConnector` baut. Was ein
 späterer Teil ergänzt:
 
 | Slice | Ergänzt | Warum nicht hier |
