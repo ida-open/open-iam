@@ -50,8 +50,9 @@ ursprünglichen Angaben weiterlaufen, damit ein späterer Entzug nicht ausbleibt
 sich selbst ein Recht gewinnt. Den Eintritt einer späteren Einschränkung nimmt es nur für den Fall aus, dass sich nach
 einer Änderung „nicht mehr feststellen“ lässt, was sich ohne sie ergeben hätte. Hier lässt es sich feststellen: Welcher
 Entzug folgt, steht auf O fest. [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) trägt das
-Weiterlaufen also, sagt es aber nicht zu. [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)
-entscheidet den Fall nicht. Deshalb Frage 1.
+Weiterlaufen also, sagt es aber nicht zu.
+[LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) entscheidet den Fall nicht.
+Deshalb Frage 1.
 
 ## Entscheidung
 
