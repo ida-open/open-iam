@@ -73,6 +73,10 @@ Recht. Ein Zugang öffnete sich nicht.
 - Der Abbruch selbst bei fehlender Anmeldung oder ungesicherter Verbindung — `SPEC-137` Nr. 11 d): Danach geht kein
   weiterer Entzug hinaus, und ohne früheren unbekannten oder vorübergehenden Ausgang bleibt das Ergebnis, wie es ist.
   Hier ändert sich allein der Rang (K-9).
+- Frist über den ganzen Aufruf samt Text der Antwort (F-5 des Reviews, `SPEC-163`) — Bestand, den der Diff nicht
+  berührt; slice-714.
+- `Retry-After` eines Versuchs, der mit `STOPPED` endet (F-3 des Reviews) — der Worker wertet es nicht aus, und er
+  bleibt hier unverändert; slice-660 (U-71).
 - Änderung am Worker (`OrderProcessor.kt`, `OrderStateMachine.kt`) — er verhält sich nach beiden Ergebnissen richtig;
   W-3 bis W-5 halten es.
 - Änderung an `open-iam-api` — `ProvisioningResult.failure` und `OUTCOME_UNKNOWN` bestehen.
@@ -137,6 +141,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/Doubles.kt` | update | Das Ziel-Double meldet nach demselben Rang und nennt bei `STOPPED` den unbekannten Ausgang; ein Entzug kann verspätet wirken |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/UnknownOutcomeTest.kt` | neu | W-1 bis W-5 |
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningTargetContract.kt` | update | T-1 und T-2; `failWrite` in Folge gerufen trifft die nächsten Versuche der Art in dieser Reihenfolge (KDoc, Signatur unverändert); der Hinweis nennt den vierten und den siebten Fall als geführt |
+| `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/MemoryContracts.kt`, `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningTargetCapabilityTest.kt` | update | T-2: Aufbau eines Doubles, das nach den Entzügen deaktiviert, und der Fall, dass es alle Vertragsfälle besteht |
 | `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/memory/MemoryProvisioningTarget.kt`, `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/TargetCatalog.kt` | update | Folge von Fehlern je Art; Das Double nennt bei `STOPPED` den unbekannten Ausgang. Defekte `TRANSIENT_HIDES_UNKNOWN`, `STOPPED_HIDES_UNKNOWN` und `STOPPED_NAMES_ANY_FAILURE` mit `TGT-CT-14` als rotem Fall; `IGNORES_STOP` und `IGNORES_STOP_AFTER_FIRST` werden dort ebenfalls rot |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakZiel.kt` | update | Folge von Fehlern je Art für T-1, unbekannter Ausgang vor `STOP` für T-2 am echten Ziel |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel allein aus den Läufen |
@@ -152,7 +157,7 @@ vorübergehend, 503 auf einen schreibenden Aufruf von unbekanntem Ausgang (`SPEC
 | K-3 Der erste seiner Klasse | K, `SPEC-137` Nr. 11 c) (3) | Zwei Entzüge mit 429, eigener Lauf mit 503, und verschiedenem `Retry-After`: Es gilt das erste, gleich ob es das kleinere oder das größere ist. Zwei Abweisungen: die erste (dritter Fall) | grün; bei 503 rot (K-10) | Letzter der Klasse gewinnt |
 | K-4 Lesefehler nach unbekanntem Ausgang | K, `SPEC-137` Nr. 11 c) (3) | Deaktivieren 503, danach scheitert das Lesen der Zuordnungen mit 503: `OUTCOME_UNKNOWN` | grün | Lesefehler geht vor |
 | K-5 Lesefehler nach anderem Fehler | K, `TGT-CT-14` fünfter Fall | Deaktivieren 403, eigener Lauf 429, danach scheitert das Lesen vorübergehend: `RETRYABLE`, kein Entzug gesendet. Deaktivieren 429 mit `Retry-After` 60, dann Lesen mit 503 und, eigener Lauf, mit 429 und anderem Wert: `RETRYABLE` mit 60 s | grün | Frühere Abweisung geht dem Lesefehler vor; Lesefehler ersetzt den früheren vorübergehenden Fehler |
-| K-6 `STOP` nach unbekanntem Ausgang | K, `TGT-CT-14` vierter Fall | Je eigener Lauf Deaktivieren 503 und Deaktivieren 429, Rolle 503; danach `STOP`: `STOPPED`, `failure` nennt `OUTCOME_UNKNOWN`, kein weiterer schreibender Aufruf | rot | `failure` bleibt leer |
+| K-6 `STOP` nach unbekanntem Ausgang | K, `TGT-CT-14` vierter Fall | Je eigener Lauf Deaktivieren 503, Deaktivieren 429 und Rolle 503, Deaktivieren 503 und Rolle 429; danach `STOP`: `STOPPED`, `failure` nennt `OUTCOME_UNKNOWN`, kein weiterer schreibender Aufruf | rot | `failure` bleibt leer; `failure` nennt ihn allein als letzten Fehler |
 | K-7 `STOP` ohne unbekannten Ausgang | K, `TGT-CT-14` vierter Fall | `STOP` beim ersten Aufruf, nach 429 und nach 403: `STOPPED` ohne `failure` | grün | `STOPPED` nennt jeden früheren Fehler |
 | K-8 Dauerhafter Lesefehler | K, `SPEC-137` Nr. 11 c) (3) | Deaktivieren 503, eigener Lauf 429, danach scheitert das Lesen der Zuordnungen mit 403: `OUTCOME_UNKNOWN` bzw. `RETRYABLE`, nie `PERMANENT` | grün | Dauerhafter Lesefehler geht vor |
 | K-9 Anmeldung fehlt danach | K, `SPEC-137` Nr. 11 c) (3) und d) | Deaktivieren 503, eigener Lauf 429, danach antwortet das Ziel auf den nächsten Entzug zweimal mit 401: `OUTCOME_UNKNOWN` bzw. `RETRYABLE`, kein weiterer Entzug gesendet. Eigener Lauf mit einer Weiterleitung auf `http` statt 401 (`TRANSPORT_NOT_SECURED`): ebenso | rot | `CREDENTIALS_INVALID` geht vor; `TRANSPORT_NOT_SECURED` geht vor; allein der unbekannte Ausgang geht vor |
@@ -277,6 +282,7 @@ standen auf `8e6b452e2` noch in `KeycloakTargetKindsTest`; ihr Text ist seither 
 | K-4: Lesefehler geht unbekanntem Ausgang vor | „scheitert das Lesen nach einem unbekannten Ausgang …“ |
 | K-5: Abweisung geht Lesefehler vor; Lesefehler ersetzt vorübergehenden | „scheitert das Lesen nach einer Abweisung …“; „… nach einem vorübergehenden Fehler …“ |
 | K-6: `failure` bleibt leer | „… nach einem unbekannten Ausgang STOP, nennt STOPPED ihn“ |
+| K-6: `failure` nennt den unbekannten Ausgang allein als letzten Fehler, auf `f051a9fec` | „… nach einem unbekannten Ausgang STOP, nennt STOPPED ihn“, dritter Lauf |
 | K-7: `STOPPED` nennt jeden früheren Fehler | „… STOP ohne unbekannten Ausgang, nennt STOPPED keinen Fehler“ |
 | K-8: dauerhafter Lesefehler geht vor | „scheitert das Lesen nach einem unbekannten Ausgang …“, „… nach einem vorübergehenden Fehler …“ |
 | K-9: jeder der beiden Gründe geht vor; allein der unbekannte Ausgang geht vor | „fehlt danach die Anmeldung oder die gesicherte Verbindung …“ |
