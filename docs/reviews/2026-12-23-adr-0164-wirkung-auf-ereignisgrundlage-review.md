@@ -202,3 +202,81 @@ von O ohnehin mit (SPEC-402 Nr. 7 e)). Einen Prüffall für die Urheber bei zusa
 Eigenschreibung wegen einer Lesung übernimmt, die nur O hatte, auch bei der Prüfung des Bestands.
 
 **Übergabe:** F-4 geht an den Architect.
+
+## Nachtrag: Zweite Nachschau an `9f4a4c4fc`
+
+Geprüft ist allein der Diff `cc4029a3a..9f4a4c4fc`, am Text; ein Testlauf gehört nicht dazu.
+
+**F-4 ist geschlossen:** Der dort beschriebene Ablauf ergibt `DIFFERENT`, und U erhält die Rolle nicht. Die engere Regel
+öffnet aber die Gegenrichtung (F-5).
+
+| Nr. | Kategorie | Befund | Quelle | Stelle |
+|---|---|---|---|---|
+| F-5 | HIGH | O verliert eine eigene Schreibung, die auf beiden Wegen gleich entsteht, und behält den überholten Wert. Ein späterer Schritt vergibt daraus eine Rolle, die weder der Ereignisstand noch der aktuelle Stand ergibt | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) | ADR Nr. 1 a), Prüfungstabelle „Zusammenlaufende Zweige“: „Ein unzulässiges Recht entsteht daraus nicht“ |
+| F-6 | MEDIUM | „Lesen dieselben Stände“ gilt über Relationen nur, wenn beide Auswertungen denselben Lesestand haben. Das ist nirgends zugesagt und hat keinen Prüffall | SPEC-401 Nr. 4 i), SPEC-457 Nr. 5 a) | ADR Nr. 1 b); SPEC-441 Nr. 4 f) (3) |
+
+### Ablauf zu F-5
+
+X ist die Identität von U. Die Prozessdefinition:
+
+- R0 liest `h`. Bei `h = "links"` folgt R1, sonst gleich S. Auf R1 folgt ebenfalls S.
+- S schreibt an X `c = "nein"`, auf beiden Wegen.
+- R2: Bei `c = "ja"` vergibt der Prozess Rolle A an X und endet. Sonst folgt R3: Bei `g = "x"` vergibt er Rolle B an X.
+
+1. Beim Auslöser durch T sind `h = "links"`, `g = "alt"` und `c = "ja"`; `c` hat die Personalabteilung gesetzt.
+2. P setzt `h = "rechts"`. S ist fällig: Der Weg weicht ab, N wirkt und schreibt „nein“. Die Angabe ist `DIFFERENT`, O
+   behält `c = "ja"`.
+3. U setzt `g = "x"`.
+4. N kommt zu Rolle B an X. U ist hinzugekommen, also wirkt O. O liest `c = "ja"` und führt zu Rolle A.
+5. O las `h` und `c`, nicht den neuen Stand von `g`, den allein N auf seinem Weg liest. In den Urhebern stehen T, P und
+   die Personalabteilung, nicht U. Die Prüfung lässt Rolle A zu.
+6. Die Folgeinstanz findet `c = "nein"` vor, kommt zu Rolle B und wird wegen U abgewiesen. Rolle A bleibt.
+
+| Vergleich | Ergebnis |
+|---|---|
+| ohne die Änderung von P | O trägt „nein“, keine Rolle |
+| ohne die Änderung von U | N wirkt, keine Rolle |
+| mit beiden | U hat Rolle A |
+
+U gewinnt die Rolle also erst durch die eigene Änderung an `g`, und das Ergebnis hängt vom Zeitpunkt der Änderung von P
+ab. Beides schließt die Anforderung aus. Die Begründung der ADR trägt hier nicht: Die Urheber an `c` nennen U nicht, und
+die Folgeinstanz holt nur einen ausgebliebenen Entzug nach, sie nimmt keine zu Unrecht vergebene Rolle zurück.
+
+**Korrektur am ersten Bericht:** Dort steht zu F-1, ein Weg zu einem unzulässigen Recht sei nicht gefunden. Betrachtet
+war nur der Fall, dass P selbst die Rolle erhält. Mit einer dritten Person gibt es den Weg.
+
+**Gleiche Klasse, schon bisher:** Setzt P statt `h` vor S `c = "nein"`, ändert S auf N nichts.
+Es entsteht kein Eintrag, O behält „ja“, ab Schritt 3 läuft alles gleich. Diese Regel ist nicht neu; die ADR schreibt
+sie in der Zeile „Feld, das am gesperrten Objekt nichts ändert“ fest. Ob sie hier oder getrennt behandelt wird,
+entscheidet der Architect.
+
+### Ablauf zu F-6
+
+Die Auswertungen von O und N laufen nacheinander. Schreibt dazwischen jemand die Beziehung von Objekt Y1 auf Y2 um und
+liest die Transaktion je Anweisung den neuesten Stand, liest O den Wert von Y1 und N denselben Wert von Y2. Wirkt N
+wegen eines zweiten Felds, ist die Angabe `SAME`, und der Urheber des Werts an Y1 fehlt an der Position. Das Fenster ist
+sehr klein; für sich hält der Befund die Vorlage nicht auf.
+
+### Antworten
+
+1. **Ganze Klasse von F-4:** ja, bei gemeinsamem Lesestand (F-6). Pfade beginnen bei beiden Kandidaten am selben Objekt.
+   Beziehungen und Zielobjekte kommen für beide aus der laufenden Transaktion, nicht aus der Ereignisversion. Eine
+   vorher geänderte Beziehung führt deshalb beide auf dasselbe Ziel, eine später geänderte berührt die Angabe nicht.
+2. **Bestand, verschiedenes Regelresultat:** Für fehlende Urheber sicher, denn O übernimmt nichts. Der Fall endete
+   bisher ohne Wirkung und läuft jetzt mit dem alten Wert weiter; damit gilt F-5 auch hier.
+3. **Verhältnis zu ADR 0098:** Als Ergänzung zulässig. „Maßgeblich“ ist dort nicht näher bestimmt, und die ADR nennt
+   ihre Lesart offen; eine Ablösung braucht es dafür nicht. Das Streichen von „einschließlich einer Entfernung“ ist in
+   Ordnung, weil kein Prozessbefehl einen Wert entfernt.
+4. **Prüffälle:** Alle neuen Fälle sind herstellbar, und die genannten Mutationen machen sie rot. „Derselbe Weg, ein
+   `result` weicht ab, gleicher Wert“ braucht ein zweites, abweichendes Feld, sonst wirkt O. Im Bestandsfall muss die
+   Regel der Verzweigung ohne Relationspfad auskommen, sonst bleibt er offen. Ein Fall zu F-5 fehlt.
+
+### Verdikt der zweiten Nachschau
+
+**Merge-blockierend:** ja, wegen F-5. **Vorlagereif:** nein. HIGH 1, MEDIUM 1, LOW 0, INFO 0.
+
+**Finding-Klasse:** O weicht von dem ab, was die Instanz auf dem Ereignisstand selbst geschrieben hätte. F-4 und F-5
+sind die beiden Richtungen: einen Wert ohne seine Urheber übernehmen, oder einen eigenen Wert verlieren. Die Korrektur
+muss beide zugleich abdecken, auch für den Bestand.
+
+**Übergabe:** F-5 und F-6 gehen an den Architect.
