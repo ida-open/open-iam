@@ -151,3 +151,49 @@ beantwortbar. F-2 und F-3 gelten für beide.
 
 **Verdikt:** nicht vorlagereif, bis F-1 bis F-5 eingearbeitet sind. Der gewählte Weg trägt; alle Befunde sind einzelne
 Sätze. Danach genügt ein Gegenlesen der geänderten Stellen.
+
+---
+
+## F. Nachtrag 2026-12-23: Gegenlesen der Überarbeitung
+
+**Gegenstand:** `c0b4ee3b9` gegen `1e55dbf80`. F-1 bis F-7 sind eingearbeitet. Ein neuer Befund blockiert.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-8 | MEDIUM, blockiert | Nach einer zurückgezogenen Vorlage lässt sich keine neue Fassung mehr vorlegen. Ablauf: geltend 5, vorgelegt 6. Eine Vorlage mit dem Inhalt der geltenden verwirft die 6. Danach zeigt die Lesesicht nur die 5. Verlangt ist aber der höchste je vergebene Stand, und den zeigt niemand mehr. Jede Vorlage mit 5 ist `OBJECT_VERSION_CONFLICT`. Der Satz stand schon in der ersten Fassung; ich hatte ihn übersehen. | SPEC-675 Nr. 5 a) | [ADR-0175](../plan/adr/0175-zielbindung-mit-mehreren-teilen.md) · „`binding.version` ist der höchste vergebene Stand“ | ja, `PRV-CT-109` erweitert | Zwei Stände, ein Zähler |
+| F-9 | LOW | Drei Unschärfen, siehe unten. | — | — | nein | Unscharfer Bezug |
+
+**F-8,** SPEC-675 Nr. 5 a), statt „`binding.version` ist der höchste vergebene Stand“:
+
+> `binding.version` einer Vorlage nennt den Stand der vorgelegten Fassung, ohne eine solche den der geltenden
+
+`PRV-CT-109` zusätzlich: „Vorlage mit dem Inhalt der geltenden: Die vorgelegte ist fort. Danach eine neue mit dem Stand
+der geltenden: gelingt mit einer nie vergebenen `version`.“ Rote Mutation: „Die Vorlage verlangt den höchsten je
+vergebenen Stand“.
+
+**F-9,** nicht blockierend:
+
+- SPEC-678 Nr. 1: „Einen Teil, der in keinem gleichen der Bindung steht“ ist unverständlich. Besser: „Einen Teil, der
+  keinem Teil der Bindung gleicht,“.
+- SPEC-678 Nr. 1, vorletzter Satz: `UPDATE` ändert je nach Feld die Teile oder nicht. Gälte die ganze Operation als
+  nicht nachgewiesen, fiele auch ein Entzug über ein anderes Feld aus. Besser: „`CREATE` gilt ohne bestandenen Fall
+  `PTC-CT-14` als nicht nachgewiesen (Nr. 2); jede andere Operation weist der Connector nur dann mit `WRITE_LOCKED` ab,
+  wenn sie die Teile ändert.“
+- `PTC-CT-14` zusätzlich: „Gruppe, deren Teile nicht lesbar sind: `REJECTED` mit `WRITE_LOCKED`, kein schreibender
+  Zielaufruf“. Beim Fall mit p9 gehört der Code `FIELD_NOT_MANAGED` dazu.
+
+**Antworten.**
+
+1. Zusätzliche Sätze: SPEC-675 Nr. 3 a) trägt. Eine Aussage gilt nur zwischen Namen der genannten Form, alles andere
+   bleibt gesperrt. Nr. 5 a), geschlossene Liste und eigene `version`: richtig, bis auf F-8. Nr. 5 b) für nicht aktive
+   Bindungen: richtig, sonst ließe sich die Prüfung über eine gesperrte Bindung umgehen. SPEC-677 Nr. 2 e) ist
+   schlüssig. Die drei Sätze in SPEC-678 Nr. 1 sind in der Sache richtig, siehe F-9.
+2. Nr. 7 d) schließt die Lücke zwischen Freigabe und gleichzeitigem Bedarf. `leftParts`, die Klarstellung zu `iam` und
+   die Grenze ohne `partField` sind ohne Befund.
+3. Die Fälle decken die Regeln, jede genannte Mutation wird rot. Es fehlen allein die Ergänzungen aus F-8 und F-9.
+4. Die Aussage stimmt: `TargetConnector` und `WriteOutcome` bleiben gleich. Session und Bindung tragen die nötigen
+   Angaben, `REJECTED` trägt einen Code, und beide Codes bestehen. `CAPABILITY_MISSING` trifft für `CREATE` zu. Bei
+   `UPDATE` kann die Bibliothek nicht wissen, ob ein Feld die Teile ändert; dort weist der Connector ab.
+
+**Verdikt zum Nachtrag:** nicht vorlagereif, bis F-8 eingearbeitet ist. Es ist ein Halbsatz mit Teilfall. Wird er
+wörtlich übernommen, ist kein weiteres Gegenlesen nötig.
