@@ -38,6 +38,10 @@ gesperrte Bindungen aller Fachdomänen, auch `iam`.
 braucht die erneute Vorlage die aktuelle `version` der Bindung (`SPEC-675` Nr. 5 a)), und keine Operation liefert sie.
 Die Person, die freigibt, sieht weder offene Aufträge noch Schreibsperren.
 
+**Vorrang:** Die Lücke betrifft jede Aktualisierung eines Connectors, auch die Rückkehr zur alten Version, nicht nur den
+Wechsel auf einen anderen. Bis zur erneuten Freigabe stehen auch die Entzüge der Bindung still. Dieser Slice geht
+deshalb den beiden ADRs und jeder weiteren Ergänzung der Zielbindungen vor; keine davon ist Voraussetzung.
+
 **Einordnung:** Technik, ohne ADR. Das Lastenheft verlangt autorisierte und auditierte manuelle Entscheidungen
 ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f)) und eine Bibliothek
 „mit dokumentierten öffentlichen Ports“ (k)). `SPEC-675` Nr. 3 b) und `SPEC-674` Nr. 4 d) und e) verlangen die
@@ -88,30 +92,36 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 ```text
 DomainProvisioningPort {
-  binding(context, bindingId: Text): BindingView?
+  binding(context, domainId: Text, bindingId: Text): BindingView?
   bindings(context, domainId: Text, cursor: Text?, limit: Int?): Page<BindingView>
-  bindingResources(context, bindingId: Text, openOnly: Boolean, cursor: Text?, limit: Int?): Page<ResourceView>
+  bindingResources(context, domainId: Text, bindingId: Text, openOnly: Boolean, cursor: Text?, limit: Int?):
+      Page<ResourceView>
 }
 Page<T> { items: List<T>, nextCursor: Text? }
 BindingView { binding: TargetBinding, findings: List<ErrorCode> }
-ResourceView { …, openOrders: List<OrderSummary> }
+ResourceView { …, removalWithheld: Boolean, openOrders: List<OrderSummary> }
 OrderSummary { orderId: UUID, desiredVersion: Long, kind: RESTRICTING | EXTENDING | NEUTRAL, state: OrderState,
                code: ErrorCode?, version: Long }
 ```
 
 **`SPEC-675` Nr. 5,** neuer Buchstabe f):
 
-> f) **Lesen:** `binding`, `bindings`, `bindingResources` und `resource` fragen `ProvisioningAuthority` mit `READ`,
-> `bindings` ohne `bindingId`. Sie lesen allein den Mandanten des Kontexts; eine unbekannte Bindung und eine eines
-> anderen Mandanten ergeben gleichermaßen kein Ergebnis bzw. eine leere Seite. Sie ändern nichts, greifen nicht auf das
-> Ziel zu und legen weder Feldwerte noch Zugangsdaten offen. `limit` folgt SPEC-288; `bindings` ist nach `bindingId`,
-> `bindingResources` nach `resourceId` geordnet. `findings` nennt jeden geführten Sperrgrund in der Reihenfolge nach b)
-> und danach den Befund der lesenden Instanz zur eingebundenen Umsetzung (`PORT_NOT_CONFIGURED` oder
-> `CONNECTOR_VERSION_CHANGED`), jeden Code einmal; `binding.blockedCode` bleibt der maßgebliche Grund. `openOrders`
-> nennt jeden Auftrag der Ressource, der weder `VERIFIED` noch `DISCARDED` ist, nach `desiredVersion` und `orderId`;
-> sein `version` ist der erwartete Stand für SPEC-677 Nr. 5. Mit `openOnly` stehen allein Ressourcen mit offenem
-> Auftrag, Schreib- oder Konfliktsperre in der Liste. Eine Seite ist ein Lesestand; zwischen zwei Seiten kann sich der
-> Bestand ändern, und maßgeblich bleibt die Prüfung der ausgeführten Operation.
+> f) **Lesen:** `binding`, `bindings` und `bindingResources` fragen zuerst `ProvisioningAuthority` mit `READ` für die
+> genannte Fachdomäne, `bindings` ohne `bindingId`; ohne Erlaubnis ist jede Kennung `ACCESS_DENIED`, auch eine
+> unbekannte. Danach wird `limit` nach SPEC-288 geprüft. Eine unbekannte Bindung und eine eines anderen Mandanten oder
+> einer anderen Fachdomäne ergeben gleichermaßen kein Ergebnis bzw. eine leere Seite. `resource` fragt `READ` für die
+> Fachdomäne der Ressource; eine unbekannte `resourceId` und eine eines anderen Mandanten sind `ACCESS_DENIED`. Die
+> Operationen ändern nichts, greifen nicht auf das Ziel zu und legen weder Feldwerte noch Zugangsdaten oder deren
+> Referenz offen. `bindings` ist nach `bindingId`, `bindingResources` nach `resourceId` geordnet. `findings` nennt jeden
+> geführten Sperrgrund in der Reihenfolge nach b) und danach den Befund der lesenden Instanz zur eingebundenen Umsetzung
+> (`PORT_NOT_CONFIGURED` oder `CONNECTOR_VERSION_CHANGED`), jeden Code einmal; `binding.blockedCode` bleibt der
+> maßgebliche Grund. `conflict` ist wahr unter der Konfliktsperre und unter der Erweiterungssperre (SPEC-676 Nr. 2 und
+> Nr. 3), `removalWithheld`, solange eine Entfernung oder Schutzmaßnahme nach SPEC-676 Nr. 1 e) zurückgehalten ist.
+> `openOrders` nennt jeden Auftrag der Ressource, der weder `VERIFIED` noch `DISCARDED` ist, nach `desiredVersion` und
+> `orderId`; sein `version` ist der erwartete Stand für SPEC-677 Nr. 5. Mit `openOnly` stehen allein Ressourcen in der
+> Liste, die einen offenen Auftrag oder eine Schreibsperre tragen, bei denen `conflict` oder `removalWithheld` wahr ist
+> oder die verwaist sind und deren Behandlung nach `DISABLE` oder `REMOVE` aussteht. Eine Seite ist ein Lesestand;
+> zwischen zwei Seiten kann sich der Bestand ändern, und maßgeblich bleibt die Prüfung der ausgeführten Operation.
 
 **`SPEC-674` Nr. 3,** `AuthorityOperation` zusätzlich `READ`. Der Satz „Die Verfahren der Ports nach SPEC-675 Nr. 5
 fragen ihn vor jeder Wirkung“ wird ergänzt um „und vor jedem Lesen“. **Nr. 4 c),** Zusatz:
@@ -147,8 +157,8 @@ dem Restore (Nr. 3 d)), weil sie schreibt und den wiederhergestellten Stand beur
 
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
-| `PRV-CT-69` | e), i) | Bindungen in `PROPOSED`, `ACTIVE`, `BLOCKED` mit zwei Sperrgründen, eine eines anderen Mandanten: `bindings` nennt über mehrere Seiten jede eigene genau einmal, mit `state`, `blockedCode`, `version` und beiden Gründen in Rangfolge; `binding` zur fremden wie zur unbekannten ohne Ergebnis. Mit der gelesenen `version` gelingt die erneute Vorlage nach einer Versionssperre |
-| `PRV-CT-70` | e), f), i) | Ressourcen ohne Offenes, mit Schreibsperre, mit Konflikt und mit je einem Auftrag jedes Zustands: `bindingResources` nennt Sperre, Eigentum und genau die nicht abgeschlossenen Aufträge, `openOnly` lässt allein die Ressource ohne Offenes weg; `decide` gelingt mit der gelesenen `version`; kein Zugriff auf Ziel oder Zugangsdaten, kein Feldwert in der Sicht; ohne `READ` und für `iam` `ACCESS_DENIED`; `limit` 0 und 1001 `SCHEMA_VALIDATION_FAILED` |
+| `PRV-CT-69` | e), i) | Bindungen in `PROPOSED`, `ACTIVE`, `BLOCKED` mit zwei Sperrgründen, je eine eines anderen Mandanten und einer anderen Fachdomäne: `bindings` nennt über mehrere Seiten jede eigene genau einmal, mit `state`, `blockedCode`, `version` und beiden Gründen in Rangfolge; mit `READ` sind `binding` und `bindingResources` zu beiden fremden wie zur unbekannten ohne Ergebnis. Mit der gelesenen `version` gelingt die erneute Vorlage nach einer Versionssperre |
+| `PRV-CT-70` | e), f), i) | Ressourcen ohne Offenes, mit Schreibsperre, mit Konflikt, mit Erweiterungssperre, mit zurückgehaltener Entfernung, verwaist mit `REMOVE` ohne Freigabe, verwaist mit `RETAIN` und mit je einem Auftrag jedes Zustands: `bindingResources` nennt Sperre, Eigentum, `conflict`, `removalWithheld` und genau die nicht abgeschlossenen Aufträge, `openOnly` lässt allein die ohne Offenes und die mit `RETAIN` weg; `decide` gelingt mit der gelesenen `version`; kein Zugriff auf Ziel oder Zugangsdaten, kein Feldwert in der Sicht; ohne `READ` und für `iam` `ACCESS_DENIED`, dieselbe Antwort für vorhandene und unbekannte Kennung und auch bei `limit` 0; mit `READ` `limit` 0 und 1001 `SCHEMA_VALIDATION_FAILED` |
 | `PRV-CT-71` | e), i), l) | Initialisierung mit Versionssperre, vorher bestehender manueller Sperre, IAM-Überschneidung und IAM-Versionsbefund bei `ACTIVE`: `bindingFindings` nennt genau diese mit Zustand, Revision und Codes, eine unauffällige nicht; die zweite Initialisierung nennt die weiter gesperrten erneut, ohne neues Audit-Ereignis der Sperre; mit `RestoreNotice` steht `AUDIT_RESTORE` vor dem Ereignis der Sperre |
 
 ### Sicht
@@ -164,7 +174,10 @@ mit den Lesesichten auf Zielbindungen und ihren Bestand“.
 | Sperrgründe vollständig | allein `blockedCode` | `PRV-CT-69` |
 | Mandant des Kontexts | Filter fehlt | `PRV-CT-69` |
 | Offene Aufträge | `HELD` oder `QUARANTINED` fehlt | `PRV-CT-70` |
+| Zurückgehaltenes und Verwaistes sichtbar | `openOnly` lässt sie weg; `removalWithheld` stets falsch | `PRV-CT-70` |
 | Autorisierung | `READ` nicht gefragt, je Operation | `PRV-CT-70` |
+| Keine Existenzaussage | Suche der Kennung vor `READ`; Prüfung von `limit` vor `READ` | `PRV-CT-70` |
+| Fachdomäne | `domainId` nicht gegen die Bindung geprüft | `PRV-CT-69` |
 | Bericht für `iam` | `iam` ausgelassen | `PRV-CT-71` |
 | Fortbestehende Sperre | allein neue Sperren gemeldet | `PRV-CT-71` |
 | Reihenfolge | Prüfung vor dem Restore | `PRV-CT-71` |
@@ -180,6 +193,9 @@ Gesucht nach `ResourceView`, `DomainProvisioningPort`, `AuthorityOperation`, `Pa
   `READ` schließt das. Eine Abweisung wird nach `SPEC-674` Nr. 3 auditiert, ein erfolgreiches Lesen nicht.
 - `SPEC-679` Nr. 3: „Die bestehenden öffentlichen Sicht- und Connector-Typen ändern sich dadurch nicht“ meint die dort
   genannten internen Aufzeichnungen und bleibt.
+- Zustand `RETIRED` aus [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md): Wird sie
+  angenommen, trägt eine solche Bindung keinen Sperrgrund, `findings` ist leer, und `bindingFindings` nennt sie nicht;
+  der Satz steht dort.
 - `SPEC-301` Nr. 8 (`IamPage`): gleiche Form in `open-iam-api`; das BLF darf sie nicht verwenden.
 - `SPEC-989` (`listHeld`): eigene Sicht der Fachdomäne `iam`, bleibt.
 

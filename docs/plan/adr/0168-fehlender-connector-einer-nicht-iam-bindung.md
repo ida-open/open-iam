@@ -8,7 +8,8 @@
 
 **Bezug:** [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), f), i), j), l),
 [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
-(Initialisierung), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) m),
+(Initialisierung), [LH-FA-26](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries)
+(Negative), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) m),
 [ADR-0154](0154-connector-identitaet-und-version-in-der-zielbindung.md) und
 [ADR-0120](0120-provisionierung-als-optionale-blf-bibliothek.md) — ergänzt, kein Teil davon abgelöst: Keine der beiden
 entscheidet, was eine fehlende Umsetzung bei der Initialisierung bewirkt.
@@ -18,8 +19,10 @@ entscheidet, was eine fehlende Umsetzung bei der Initialisierung bewirkt.
 [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 3 b),
 [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2 a),
 [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1,
-[SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek), die Zeile `PORT_NOT_CONFIGURED` in
-SPEC-120, [ARC-222](../../../spec/architecture.md#arc-222), [ARC-103](../../../spec/architecture.md#arc-103)
+[SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung)
+(Einleitung), [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek), die Zeile
+`PORT_NOT_CONFIGURED` in SPEC-120, SPEC-129 (Bootstrap-Fehler), [ARC-222](../../../spec/architecture.md#arc-222),
+[ARC-103](../../../spec/architecture.md#arc-103)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -39,12 +42,17 @@ werden Aktualität des Auftrags, gültige fachliche Freigabe und technische Ausf
 Zielbindung und Verwaltungsumfang geprüft.“ Und es verlangt die Meldung: „nicht ausführbare Schutzmaßnahmen werden als
 Sicherheitsproblem gemeldet.“
 [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
-lässt eine Komposition „ohne einen verlangten Port“ scheitern. Welche Ports eine Komposition verlangt, legt die
-Spezifikation fest. Ein Connector ist Voraussetzung für das Schreiben an seinem Ziel, nicht für den Betrieb der
-Installation; so behandelt die Spezifikation schon eine Bindung, die nicht `ACTIVE` ist: Fehlt ihr der Connector,
-startet die Installation. Wo das Lastenheft das Scheitern will, sagt es das, nämlich für die IAM-Provisionierung
-([LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) m)): „Fehlt in der Konfiguration ein Ziel mit
-freigegebener Abbildung, ohne dass es entfernt wurde, scheitert die Initialisierung“.
+lässt eine Komposition „ohne einen verlangten Port“ scheitern.
+[LH-FA-26](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) verlangt bei fehlender
+Port-Implementierung einen „Bootstrap-/Buildfehler“ für die „IAM-/IGA-Module“; dort bleibt es dabei (Nr. 7).
+Der Connector einer anderen Fachdomäne gehört nicht zu diesen Modulen. Dass er auch kein verlangter Port nach
+[LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+ist, ist eine **Auslegung**, kein Wortlaut: Das Lastenheft sagt nicht, welche Ports verlangt sind. Sie steht unten als
+Frage an den Operator. Für sie spricht: Ein Connector ist Voraussetzung für das Schreiben an seinem Ziel, nicht für den
+Betrieb der Installation; so behandelt die Spezifikation schon eine Bindung, die nicht `ACTIVE` ist: Fehlt ihr der
+Connector, startet die Installation. Wo das Lastenheft das Scheitern will, sagt es das, nämlich für die
+IAM-Provisionierung ([LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) m)): „Fehlt in der Konfiguration
+ein Ziel mit freigegebener Abbildung, ohne dass es entfernt wurde, scheitert die Initialisierung“.
 
 **Vorhandener Mechanismus:** `SPEC-677` Nr. 2 a) 4. prüft bei jedem Versuch die eingebundene Umsetzung einer
 `ACTIVE`-Bindung und weist mit `PORT_NOT_CONFIGURED` ab, wenn sie fehlt. Dieser Schutz trägt ohne Start-Abbruch.
@@ -71,7 +79,7 @@ sie**.
    `PROTECTIVE_MEASURE_BLOCKED`, wie bei der Versionssperre. Solange derselbe Befund am selben Auftrag fortbesteht,
    entsteht die Meldung einmal, nicht je Runde.
 6. **Bericht.** Der Bericht der Initialisierung nennt jede gesperrte und jede so angehaltene Bindung aller Fachdomänen
-   als Feld, je Grund ein Eintrag.
+   als Feld, ein Eintrag je Bindung mit allen Gründen.
 7. **`iam` bleibt.** Dort scheitert die Initialisierung weiter (`SPEC-453` Nr. 2, `SPEC-428` Nr. 3 a)).
    [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) hält die bestehenden
    Anforderungen und Sicherheitsgrenzen der IAM-Provisionierung unverändert; ein Betrieb, in dem Austritt und Sperre in
@@ -89,9 +97,23 @@ sie**.
   bestehen und endet nur nach `SPEC-677` Nr. 3.
 - **Restore:** Der Befund steht nicht in der Datenhaltung, also stellt ihn kein Restore her und hebt ihn keiner auf.
   Restore-Sperre und Befund wirken nebeneinander.
-- **Gleichzeitige Instanzen:** Eine Instanz ohne Connector ändert die Bindung nicht und hält so keine Instanz mit
-  Connector auf. Ein gespeicherter Sperrzustand täte das. Die Pflicht zu gleicher Komposition aller Instanzen
-  (`SPEC-675` Nr. 3 c)) bleibt.
+- **Gleichzeitige Instanzen:** Eine Instanz ohne Connector ändert die Bindung nicht. Übernimmt sie einen Auftrag,
+  verzögert sie ihn um die Höchstwartezeit; ein gespeicherter Sperrzustand hielte ihn bis zu einer neuen Freigabe an.
+  Die Pflicht zu gleicher Komposition aller Instanzen (`SPEC-675` Nr. 3 c)) bleibt.
+- **Dauerhaftes Fehlen:** Soll eine Bindung bis zu einer Entscheidung sicher nicht schreiben, sperrt die Fachdomäne sie
+  mit `blockBinding`; danach braucht die Rückkehr `BINDING_REOPEN`. Die Betreiberanleitung nennt beides.
+
+## Frage an den Operator
+
+Darf die Installation starten, wenn allein einer Bindung außerhalb der Fachdomäne `iam` der Connector fehlt? Das ist die
+Auslegung von
+[LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+(„ohne einen verlangten Port“) zusammen mit
+[LH-FA-26](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries).
+
+**Empfehlung: ja.** Kein Schutz entfällt, weil jeder Schreibaufruf die Umsetzung prüft, und die Entzüge aller übrigen
+Ziele laufen weiter. Mit der Annahme dieser ADR ist die Auslegung bestätigt. Bei Nein bleibt das Scheitern der
+Initialisierung, und Alternative A gilt.
 
 ## Verglichene Alternativen
 
@@ -173,8 +195,8 @@ Schreiben freigegeben werden.“:
 
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
-| `PRV-CT-72` | e), i) | Zwei Fachdomänen mit je einer `ACTIVE`-Bindung und offenem Entzug, allein die erste ohne Umsetzung: `READY`; `bindingFindings` nennt genau die erste mit `ACTIVE` und `PORT_NOT_CONFIGURED`; der Entzug der zweiten ist `VERIFIED`. Auftrag der ersten: kein Zugriff auf Ziel oder Zugangsdaten, `RETRYABLE` mit `PORT_NOT_CONFIGURED`, `attempts` unverändert, nächster Versuch nach der Höchstwartezeit. Mit einer Schutzmaßnahme und gestellter Uhr über drei Runden: genau ein `PROTECTIVE_MEASURE_BLOCKED` und eine Abweisung im Audit. Dieselbe Lage für `iam`: Die Initialisierung scheitert mit `PORT_NOT_CONFIGURED` |
-| `PRV-CT-73` | e), i), j) | Fortsetzung von `PRV-CT-72`, je eigener Lauf: gleiche Identität und Version wieder gebunden, die Bindung hat dieselbe `version`, der Entzug läuft ohne Freigabe; andere Version, Versionssperre nach `PRV-CT-28`; daneben manuelle Sperre bzw. `BINDING_OVERLAP`, Auftragscode `BINDING_NOT_ACTIVE`, `blockedCode` unverändert, der Bericht nennt beide Gründe; Schreibsperre aus einem unbekannten Ausgang besteht nach der Rückkehr fort; zwei Instanzen, eine ohne Umsetzung: Die andere führt den Auftrag aus |
+| `PRV-CT-72` | e), i) | Zwei Fachdomänen mit je einer `ACTIVE`-Bindung und offenem Entzug, allein die erste ohne Umsetzung: `READY`; `bindingFindings` nennt genau die erste mit `ACTIVE` und `PORT_NOT_CONFIGURED`; der Entzug der zweiten ist `VERIFIED`. Auftrag der ersten: kein Zugriff auf Ziel oder Zugangsdaten, `RETRYABLE` mit `PORT_NOT_CONFIGURED`, `attempts` unverändert, nächster Versuch nach der Höchstwartezeit. Je angehaltener Bindung genau ein Audit-Ereignis und ein `WARN`-Eintrag mit `tenant_id`, Fachdomäne und `bindingId`, für die zweite Fachdomäne keiner. Mit einer Schutzmaßnahme und gestellter Uhr über drei Runden: genau ein `PROTECTIVE_MEASURE_BLOCKED` und eine Abweisung im Audit. Dieselbe Lage für `iam`: Die Initialisierung scheitert mit `PORT_NOT_CONFIGURED` |
+| `PRV-CT-73` | e), i), j) | Fortsetzung von `PRV-CT-72`, je eigener Lauf: gleiche Identität und Version wieder gebunden, die Bindung hat dieselbe `version`, der Entzug läuft ohne Freigabe; andere Version, Versionssperre nach `PRV-CT-28`; daneben manuelle Sperre bzw. `BINDING_OVERLAP`, Auftragscode `BINDING_NOT_ACTIVE`, `blockedCode` unverändert, der Bericht nennt beide Gründe; Schreibsperre aus einem unbekannten Ausgang besteht nach der Rückkehr fort; zwei Instanzen, eine ohne Umsetzung übernimmt den Auftrag zuerst: Die andere führt ihn nach gestellter Uhr aus |
 
 **Sicht:** [ARC-222](../../../spec/architecture.md#arc-222), Abschnitt „Auftrag der Provisionierungsbibliothek“, ein
 Satz: „Fehlt die Umsetzung einer Zielbindung einer anderen Fachdomäne als `iam`, schreibt allein diese Bindung nicht;
@@ -189,6 +211,7 @@ gesperrte und angehaltene Zielbindungen.
 | Keine gespeicherte Sperre | Initialisierung setzt `BLOCKED` | `PRV-CT-73`, zweite Instanz und unveränderte `version` |
 | Kein Versuchsverbrauch, keine Quarantäne | Versuch zählt oder Zustand `QUARANTINED` | `PRV-CT-72` |
 | Meldung einmal | Ereignis je Runde | `PRV-CT-72` |
+| Audit und Log beim Start | Audit-Ereignis fehlt; `WARN`-Eintrag fehlt; Eintrag auch für die unauffällige Bindung | `PRV-CT-72` |
 | Vorrang | Befund vor manueller Sperre | `PRV-CT-73` |
 | `iam` | Ausnahme gilt auch für `iam` | `PRV-CT-72` |
 
