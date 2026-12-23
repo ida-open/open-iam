@@ -557,3 +557,31 @@ weitere volle Nachschau ist nicht nötig, der Abgleich dieses einen Satzes genü
 
 **Übergabe:** F-20 und F-21 an den Architect, der Satz und die beiden Entscheidungen aus dem zweiten Nachtrag an den
 Betreiber.
+
+## Vierter Nachtrag: Abgleich an `21992a7fb`
+
+**Gegenstand:** Diff `d92dd5d36..21992a7fb`, allein zu F-20 und F-21. **Datum:** 2026-12-23. Das Modell lief erneut;
+Produkttests liefen nicht.
+
+| ID | Ausgang |
+|---|---|
+| F-20 | geschlossen: Der Zusatz zählt fremde Änderungen mit, die der Prozess selbst in einen Eingang übernahm, samt Weg und bei `NO_EFFECT`. Der Prüffall nennt den Ablauf und die rote Mutation |
+| F-21 | geschlossen: ADR und Zeile von SPEC-683 nennen die Stunde |
+
+**Modell:** U ändert jetzt auch vor dem Schreiben. `B` rechnet nach dem neuen Wortlaut und hat keinen Fehler. Die
+Gegenprobe `eng` lässt den Zusatz weg; dort wendet U in 4.288 Läufen den eigenen Entzug ab. Ohne den Satz wird das
+Modell also rot.
+
+**Vorher Bestätigtes:** unberührt. Alte Angaben von U zählen weiter nicht als hinzugekommen, denn der Zusatz spricht nur
+von fremden Änderungen; ohne fremde Änderung zweifelt und hält `B` in keinem Lauf (F-17). Für direkt gelesene
+Positionen sagt der Zusatz dasselbe wie Buchstabe b).
+
+| ID | Schwere | Befund | Quelle | Stelle | Klasse |
+|---|---|---|---|---|---|
+| F-22 | MEDIUM, nicht blockierend | Bei `NO_EFFECT` entsteht keine Version. Wessen Änderung N dabei las, steht dann nirgends: Der Eintrag in `originalState` führt nur die Urheber von O. Der Zusatz verlangt die Angabe aber für die Wahl | SPEC-124, SPEC-401 Nr. 4 a) (3) und (5) | SPEC-124, Feld `originalState` | Angabe ohne Träger |
+
+F-22 blockiert nicht: Die Regel ist eindeutig, und der zweite Prüffall wird rot, wenn die Angabe fehlt. Der Träger
+gehört vor den Bauschritt, der die Einträge schreibt.
+
+**Verdikt:** nicht merge-blockierend. **Vorlagereif:** ja, mit dem Satz und den beiden Entscheidungen aus dem dritten
+Nachtrag. HIGH 0, MEDIUM 1, LOW 0, INFO 0. **Übergabe:** F-22 an den Architect, die Vorlage an den Betreiber.
