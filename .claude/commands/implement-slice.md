@@ -250,16 +250,6 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     Markdown-Datei); `make stempel-check` nennt dann keine Einheit ohne gültigen Stempel. Fehlt einer, fährt der Lauf
     `make integration-test` und committet die Stempel ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Durchsetzung: Review und
     Verifikation; Auflösungs-Trigger: [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) wird abgelöst oder `Deprecated`. · seit slice-384
-    Vor den Schlussläufen und nach dem Einarbeiten von `main` übersetzt der Lauf frisch: Er entfernt die
-    Build-Verzeichnisse der Module seiner Arbeitskopie. Sonst passen Messdateien nicht zu den Klassen eines anderen
-    Arbeitsbaums, und `make coverage-check` endet dort mit `fremde-kennung`. · seit slice-075 — Durchsetzung: Review;
-    Auflösungs-Trigger: slice-486 liegt in `done/`.
-    Schreibt ein Lauf eine Messdatei unter `stempel/` neu, während der Stempel ihrer Einheit gleich bleibt (gleicher
-    Eingang, `PASS`), stellt er die committete Messdatei mit `git checkout -- <datei>` wieder her, statt sie zu
-    committen; eine geänderte Messdatei gehört allein zu einem geänderten Eingang ihrer Einheit. Vor den E2E-Läufen und
-    `make e2e-report` steht der Arbeitsbaum so ohne Änderung. · seit wave-012-teststufen — Durchsetzung: Review und
-    Verifikation; Auflösungs-Trigger: Eine Einheit misst bei gleichem Eingang gleich, oder
-    [ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) wird abgelöst.
     Ein Merge von `main` in den Zweig ist ein eigener Stand: Vor der Übergabe an Review oder Verifikation hat er einen
     grünen `make gates`, auch wenn er ohne Konflikt lief; ein Commit des Plans trägt keinen Code, damit jeder Commit
     des Zweigs übersetzt. Durchsetzung: Review und Verifikation, für `main` der Pre-Push-Hook; permanent.

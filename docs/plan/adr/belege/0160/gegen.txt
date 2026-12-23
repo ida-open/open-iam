@@ -1,0 +1,12 @@
+alt-true inkrementell=true Stand=7850d3dad Exit=0 Sekunden=159
+folge-true inkrementell=true Stand=b049d1788 Exit=0 Sekunden=80
+nichts-true inkrementell=true Stand=b049d1788 Exit=0 Sekunden=17
+frisch-true inkrementell=true Stand=b049d1788 Exit=0 Sekunden=103
+alt-false inkrementell=false Stand=7850d3dad Exit=0 Sekunden=111
+folge-false inkrementell=false Stand=b049d1788 Exit=0 Sekunden=101
+nichts-false inkrementell=false Stand=b049d1788 Exit=0 Sekunden=21
+frisch-false inkrementell=false Stand=b049d1788 Exit=0 Sekunden=131
+Vergleich folge-true / frisch-true: 1 abweichende Klassen von 3893
+Vergleich folge-false / frisch-false: 0 abweichende Klassen von 3893
+Vergleich frisch-true / frisch-false: 0 abweichende Klassen von 3893
+gegenfertig

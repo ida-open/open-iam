@@ -37,11 +37,13 @@
 # Gemessene Einheiten (ADR-0099 Nr. 4 und 5) sind test-<projekt>-jdk<z> mit <z> aus gradle/jvm-targets.properties
 # (Zeile des Projekts, sonst default). Ihr Test-Task schreibt die Textform der Messung nach
 # <lauf>/arbeit/<projekt>-test/abdeckung.txt; abschluss setzt die Kopfzeilen format, einheit und hash davor und legt
-# sie nach PASS als stempel/<Kennung>.abdeckung neben den Stempel, auch in der Stichprobe, bei einer nicht stempelbaren
-# Einheit unter build/stempel/abdeckung/. Ein Stempel einer gemessenen Einheit ohne Messdatei mit seinem Hash passt
-# nicht, und ein PASS ohne Textform ist ERROR. Nach gruenem Abschluss stehen unter build/stempel/abdeckung/ herkunft (je
-# gemessener Einheit `<Kennung> TAB <Entscheidung> TAB <Hash oder -> TAB <Ergebnis> TAB <Messdatei>`), module und
-# werkzeug.
+# sie nach PASS als stempel/<Kennung>.abdeckung neben den Stempel, der ihr SHA-256 nennt (ADR-0160 Nr. 1), in der
+# Stichprobe und bei einer nicht stempelbaren Einheit allein unter build/stempel/abdeckung/. Ein PASS ohne Textform ist
+# ERROR. Nach gruenem Abschluss stehen unter build/stempel/abdeckung/ herkunft (je gemessener Einheit
+# `<Kennung> TAB <Entscheidung> TAB <Hash oder -> TAB <Ergebnis> TAB <Messdatei>`), module und werkzeug.
+# Geltung (SPEC-513 Anm. 6 Satz 2): stempel_gueltig prueft Stempel, Berichtsdateien und Messdatei; passend ist ein
+# gueltiger Stempel mit dem Eingangs-Hash der Einheit. Den Dateiaufbau beschreibt harness/sensors/stempel-check.md.
+# Eine Stichprobe mit PASS schreibt in keinem Unterbefehl eine Datei unter stempel/ (Satz 6).
 # Kopplung: tools/repo/gradle.sh legt <lauf> an und ruft werte und abschluss; build-logic/src/main/kotlin/
 # openiam.stempel.gradle.kts schreibt die Huelle, die Module und das Werkzeug, liest den Plan und setzt
 # OPENIAM_CONTRACT_BERICHT; repo.mk ruft satz und check; tools/repo/contract-test.sh liest herkunft und Berichte,
@@ -59,7 +61,7 @@
 # compose_form die Form
 # der Compose-Datei; ein Befund ist Exit 2 im Lauf und Exit 1 in check. integration faehrt die Einheiten ohne passenden
 # Stempel und im Aggregat eine Stichprobe (STICHPROBE_INTEGRATION oder nach dem Hash des Arbeitsbaums), schreibt nach
-# PASS den Stempel und loescht ihn sonst.
+# PASS den Stempel einer Einheit, die keinen passenden hat, und loescht ihn, wenn sie nicht PASS ist.
 set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
@@ -167,18 +169,28 @@ gemessen() {
 	[ "$jdk" = "$ziel" ]
 }
 
-# messdatei_passend <datei> <kennung> <hash>: eine regulaere Datei (kein Link), deren drei erste Zeilen format 1,
-# einheit <kennung> und hash <hash> sind.
-messdatei_passend() {
-	[ -f "$1" ] && [ ! -L "$1" ] &&
-		[ "$(head -n 3 "$1")" = "$(printf 'format %s\neinheit %s\nhash %s' "$FORMAT" "$2" "$3")" ]
+# lf_am_ende <datei>: wahr, wenn das letzte Byte der Datei LF ist.
+lf_am_ende() {
+	[ "$(tail -c 1 -- "$1" | wc -l)" -eq 1 ]
 }
 
-# messung_vorhanden <kennung> <hash>: wahr fuer eine nicht gemessene Einheit und fuer eine gemessene, zu deren Stempel
-# stempel/<kennung>.abdeckung mit diesem Hash liegt.
+# datei_summe <datei>: SHA-256 ueber alle Bytes der Datei nach DATEI_SUMME.
+datei_summe() {
+	DATEI_SUMME="$(sha256sum <"$1")" || die "sha256sum scheitert fuer $1"
+	DATEI_SUMME="${DATEI_SUMME%% *}"
+	[[ "$DATEI_SUMME" =~ ^[0-9a-f]{64}$ ]] || die "sha256sum liefert keinen Hash fuer $1"
+}
+
+# messung_vorhanden <kennung> <hash> <pruefsumme>: wahr fuer eine nicht gemessene Einheit und fuer eine gemessene, deren
+# stempel/<kennung>.abdeckung eine regulaere Datei (kein Link) ist, messdatei_form erfuellt und diese Pruefsumme hat.
+# check urteilt mit derselben messdatei_form.
 messung_vorhanden() {
+	local datei="$root/stempel/$1.abdeckung"
 	gemessen "$1" || return 0
-	messdatei_passend "$root/stempel/$1.abdeckung" "$1" "$2"
+	[ -f "$datei" ] && [ ! -L "$datei" ] || return 1
+	messdatei_form "$datei" "$1" "$2" 2>/dev/null || return 1
+	datei_summe "$datei"
+	[ "$DATEI_SUMME" = "$3" ]
 }
 
 # Arbeitsdateien eines Aufrufs; der Aufruf raeumt sie beim Ende ab.
@@ -649,10 +661,12 @@ integration() {
 		printf '%s\n' "${formfehler[@]}" >&2
 		exit 2
 	fi
-	# Stichprobe allein im Aggregat: STICHPROBE_INTEGRATION legt sie fest, sonst der Hash des Arbeitsbaums.
+	# Stichprobe allein im Aggregat und mit passendem Stempel: STICHPROBE_INTEGRATION legt sie fest, sonst der Hash des
+	# Arbeitsbaums. Eine Einheit ohne passenden Stempel faehrt ohnehin und schreibt ihn.
 	if [ -z "$auswahl" ]; then
 		if [ -n "${STICHPROBE_INTEGRATION:-}" ]; then
-			[ -z "${ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]+x}" ] || ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]=stichprobe
+			[ "${ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]:-}" != uebernommen ] ||
+				ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]=stichprobe
 		elif [ "${#passend[@]}" -gt 0 ]; then
 			arbeitsbaum_hash
 			i=$((16#${HASH:0:8} % ${#passend[@]}))
@@ -685,8 +699,8 @@ integration() {
 			echo "integration: $kennung ${ENTSCHEIDUNG[$kennung]} $status (${H[$kennung]})"
 			mkdir -p "$root/stempel"
 			if [ "$status" = PASS ]; then
-				printf 'format %s\neinheit %s\nhash %s\nergebnis PASS\n' "$FORMAT" "$kennung" "${H[$kennung]}" \
-					>"$root/stempel/$kennung"
+				[ "${ENTSCHEIDUNG[$kennung]}" = stichprobe ] ||
+					stempel_schreiben "$root/stempel/$kennung" "$kennung" "${H[$kennung]}"
 			else
 				loeschen "$kennung" "${ENTSCHEIDUNG[$kennung]}" "${H[$kennung]}" "ist $status" || fehler=1
 			fi
@@ -772,24 +786,53 @@ integration_check() {
 	done
 }
 
-# stempel_lesen <datei> <kennung>: Hash eines gueltigen Stempels nach STEMPEL_HASH, sonst Befund nach STEMPEL_BEFUND.
+# stempel_schreiben <ziel> <kennung> <hash> [<messdatei>]: der Stempel nach PASS; bei einer gemessenen Einheit nennt er
+# das SHA-256 ihrer Messdatei.
+stempel_schreiben() {
+	local summe=""
+	if [ -n "${4:-}" ]; then
+		datei_summe "$4"
+		summe="messdatei $DATEI_SUMME"$'\n'
+	fi
+	printf 'format %s\neinheit %s\nhash %s\n%sergebnis PASS\n' "$FORMAT" "$2" "$3" "$summe" >"$1"
+}
+
+# stempel_lesen <datei> <kennung>: prueft den Aufbau eines Stempels. STEMPEL_HASH und bei einer gemessenen Einheit
+# STEMPEL_SUMME (Pruefsumme der Messdatei) tragen seine Angaben; bei einem Verstoss sind beide leer, und STEMPEL_BEFUND
+# nennt ihn.
 stempel_lesen() {
-	local datei="$1" kennung="$2" zeile n=0
-	local -a soll=("format $FORMAT" "einheit $kennung" "hash " "ergebnis PASS")
-	STEMPEL_HASH="" STEMPEL_BEFUND=""
+	local datei="$1" kennung="$2" zeile n=0 hash="" summe=""
+	local -a soll=("format $FORMAT" "einheit $kennung" hash "ergebnis PASS")
+	! gemessen "$kennung" || soll=("${soll[@]:0:3}" messdatei "ergebnis PASS")
+	STEMPEL_HASH="" STEMPEL_SUMME="" STEMPEL_BEFUND=""
 	[ -f "$datei" ] && [ ! -L "$datei" ] || { STEMPEL_BEFUND="keine Datei" && return 0; }
 	while IFS= read -r zeile || [ -n "$zeile" ]; do
-		if [ "$n" -ge 4 ]; then
-			STEMPEL_BEFUND="unbekanntes Feld: $zeile" && STEMPEL_HASH="" && return 0
-		elif [ "$n" -eq 2 ]; then
-			[[ "$zeile" =~ ^hash\ ([0-9a-f]{64})$ ]] || { STEMPEL_BEFUND="Zeile 3 ist nicht 'hash <64 Hex>': $zeile" && return 0; }
-			STEMPEL_HASH="${BASH_REMATCH[1]}"
-		elif [ "$zeile" != "${soll[$n]}" ]; then
-			STEMPEL_BEFUND="Zeile $((n + 1)) ist nicht '${soll[$n]}': $zeile" && STEMPEL_HASH="" && return 0
+		if [ "$n" -ge "${#soll[@]}" ]; then
+			STEMPEL_BEFUND="unbekanntes Feld: $zeile" && return 0
 		fi
+		case "${soll[$n]}" in
+		hash | messdatei)
+			[[ "$zeile" =~ ^${soll[$n]}\ ([0123456789abcdef]{64})$ ]] ||
+				{ STEMPEL_BEFUND="Zeile $((n + 1)) ist nicht '${soll[$n]} <64 Hex>': $zeile" && return 0; }
+			if [ "${soll[$n]}" = hash ]; then hash="${BASH_REMATCH[1]}"; else summe="${BASH_REMATCH[1]}"; fi
+			;;
+		*)
+			[ "$zeile" = "${soll[$n]}" ] ||
+				{ STEMPEL_BEFUND="Zeile $((n + 1)) ist nicht '${soll[$n]}': $zeile" && return 0; }
+			;;
+		esac
 		n=$((n + 1))
 	done <"$datei"
-	[ "$n" -eq 4 ] || { STEMPEL_BEFUND="$n von 4 Zeilen" && STEMPEL_HASH="" && return 0; }
+	[ "$n" -eq "${#soll[@]}" ] || { STEMPEL_BEFUND="$n von ${#soll[@]} Zeilen" && return 0; }
+	lf_am_ende "$datei" || { STEMPEL_BEFUND="letzte Zeile ohne LF" && return 0; }
+	STEMPEL_HASH="$hash" STEMPEL_SUMME="$summe"
+}
+
+# stempel_gueltig <kennung>: wahr, wenn stempel/<kennung> dem Aufbau folgt und die Dateien der Beleggruppe zu ihm
+# gehoeren; STEMPEL_HASH traegt dann seinen Eingangs-Hash.
+stempel_gueltig() {
+	stempel_lesen "$root/stempel/$1" "$1"
+	[ -n "$STEMPEL_HASH" ] && bericht_vorhanden "$1" && messung_vorhanden "$1" "$STEMPEL_HASH" "$STEMPEL_SUMME"
 }
 
 # satz_eingang <kennung>: die Pathspecs des Satzes nach EINGANG.
@@ -888,9 +931,7 @@ plan() {
 		if [ -n "${G[$kennung]}" ]; then
 			ENTSCHEIDUNG[$kennung]="nicht-stempelbar"
 		else
-			stempel_lesen "$root/stempel/$kennung" "$kennung"
-			if [ -n "$STEMPEL_HASH" ] && [ "$STEMPEL_HASH" = "${H[$kennung]}" ] && bericht_vorhanden "$kennung" &&
-				messung_vorhanden "$kennung" "$STEMPEL_HASH"; then
+			if stempel_gueltig "$kennung" && [ "$STEMPEL_HASH" = "${H[$kennung]}" ]; then
 				ENTSCHEIDUNG[$kennung]="uebernommen"
 				passend+=("$kennung")
 			else
@@ -1008,12 +1049,10 @@ bericht_status() {
 	fi
 }
 
-# fehlabschluss <kennung> <entscheidung> <hash> <rc>: ein belegter anderer Eingang behält seine Gruppe.
+# fehlabschluss <kennung> <entscheidung> <hash> <rc>: ein gültiger Stempel zu einem anderen Eingang behält seine Gruppe.
 fehlabschluss() {
 	local kennung="$1" hash="$3"
-	stempel_lesen "$root/stempel/$kennung" "$kennung"
-	if [[ "$hash" =~ ^[0-9a-f]{64}$ ]] && [ -n "$STEMPEL_HASH" ] &&
-		[ "$STEMPEL_HASH" != "$hash" ] && bericht_vorhanden "$kennung" && messung_vorhanden "$kennung" "$STEMPEL_HASH"; then
+	if [[ "$hash" =~ ^[0-9a-f]{64}$ ]] && stempel_gueltig "$kennung" && [ "$STEMPEL_HASH" != "$hash" ]; then
 		echo "stempel: $kennung Altbeleg $STEMPEL_HASH bleibt erhalten (Plan $hash, Gradle-Exit $4)"
 	else
 		loeschen "$kennung" "$2" "$hash" "Gradle-Exit $4"
@@ -1047,7 +1086,7 @@ stempel_ablage() (
 			cp "$frisch/contract-test.xml" "$gruppe/bericht.xml"
 		fi
 		[ -z "$messung" ] || cp "$messung" "$gruppe/abdeckung"
-		printf 'format %s\neinheit %s\nhash %s\nergebnis PASS\n' "$FORMAT" "$kennung" "$hash" >"$gruppe/stempel"
+		stempel_schreiben "$gruppe/stempel" "$kennung" "$hash" "$messung"
 	done
 	mkdir "$ENTZUG"
 	entzug_angelegt=1
@@ -1122,7 +1161,7 @@ messung_frisch() {
 abschluss() {
 	local lauf="$1" rc="$2" kennung task verz entscheidung hash grund status rot=0 uebernommen=0 stempelbar=0
 	local modul frisch ziel einheiten="" saetze="" messungen="" ausgabefehler=0 datei
-	local -a stichprobe=() neu=() berichte=() ungestempelt=()
+	local -a stichprobe=() neu=() berichte=() frische=()
 	ziel="$root/build/reports/contract-test"
 	rm -f "$ziel/laufstatus" || ausgabefehler=1
 	rm -rf "$ziel" || ausgabefehler=1
@@ -1174,9 +1213,9 @@ abschluss() {
 		[ ! -f "$lauf/abdeckung/$kennung" ] || [ "$status" != PASS ] || MESSUNG="$lauf/abdeckung/$kennung"
 		if gemessen "$kennung"; then
 			datei="stempel/$kennung.abdeckung"
-			if [ "$entscheidung" = nicht-stempelbar ]; then
+			if [ "$entscheidung" != gelaufen ]; then
 				datei="build/stempel/abdeckung/$kennung.abdeckung"
-				[ -z "$MESSUNG" ] || ungestempelt+=("$MESSUNG")
+				[ -z "$MESSUNG" ] || frische+=("$MESSUNG")
 			fi
 			printf -v messungen '%s%s\t%s\t%s\t%s\t%s\n' "$messungen" "$kennung" "$entscheidung" "$hash" "$status" "$datei"
 		fi
@@ -1189,8 +1228,6 @@ abschluss() {
 		elif [ "$entscheidung" = stichprobe ] && [ "$status" != PASS ]; then
 			loeschen "$kennung" "$entscheidung" "$hash" "ist $status" || ausgabefehler=1
 		elif [ "$entscheidung" = gelaufen ] && [ "$status" = PASS ]; then
-			neu+=("$kennung" "$hash" "$frisch" "$MESSUNG")
-		elif [ "$entscheidung" = stichprobe ] && [ "$status" = PASS ] && [ -n "$MESSUNG" ]; then
 			neu+=("$kennung" "$hash" "$frisch" "$MESSUNG")
 		fi
 		[ "$status" = PASS ] || rot=1
@@ -1217,7 +1254,7 @@ abschluss() {
 	printf '%s\n' "$rot" >"$ziel/laufstatus.neu" || die "Abschlussstatus konnte nicht vorbereitet werden"
 	if [ "$rot" -eq 0 ]; then
 		stempel_ablage "$ziel" "${neu[@]}"
-		messung_ablage "$lauf" "$messungen" "${ungestempelt[@]}" || die "Herkunft der Messung konnte nicht abgelegt werden"
+		messung_ablage "$lauf" "$messungen" "${frische[@]}" || die "Herkunft der Messung konnte nicht abgelegt werden"
 	else
 		[ ! -d "$ziel/laufstatus" ] || die "Abschlussstatus ist ein Verzeichnis"
 		mv "$ziel/laufstatus.neu" "$ziel/laufstatus" || die "Abschlussstatus konnte nicht abgelegt werden"
@@ -1233,8 +1270,8 @@ integration_ablage() {
 	mkdir -p "${INTEGRATION%/*}" && cp -R "$1/integration" "$INTEGRATION"
 }
 
-# messung_ablage <lauf> <herkunft> [<messdatei einer nicht stempelbaren Einheit>]...: build/stempel/abdeckung/ mit
-# herkunft, module, werkzeug und den Messdateien nicht stempelbarer Einheiten; herkunft entsteht zuletzt.
+# messung_ablage <lauf> <herkunft> [<frische messdatei>]...: build/stempel/abdeckung/ mit herkunft, module, werkzeug und
+# den Messdateien der Stichprobe und der nicht stempelbaren Einheiten; herkunft entsteht zuletzt.
 messung_ablage() {
 	local lauf="$1" herkunft="$2" datei
 	shift 2
@@ -1251,8 +1288,9 @@ messung_ablage() {
 }
 
 # satz <kennung>: rechnet den Hash des Fixture-Satzes, uebernimmt bei passendem Stempel, faehrt sonst sein Skript und
-# schreibt nach PASS den Stempel, loescht ihn sonst. Stichprobe ist der Satz, wenn build/stempel/saetze ihn mit
-# gleichem Hash so nennt; ohne diese Zeile entscheidet allein der Stempel.
+# schreibt nach PASS den Stempel, ausser in der Stichprobe, und loescht ihn, wenn der Satz nicht PASS ist. Stichprobe
+# ist der Satz, wenn build/stempel/saetze ihn mit gleichem Hash so nennt; ohne diese Zeile entscheidet allein der
+# Stempel.
 satz() {
 	local kennung="$1" entscheidung os arch hash status rc=0 k e h
 	[ -n "${SATZ_LAUF[$kennung]+x}" ] || die "kein Fixture-Satz: $kennung"
@@ -1291,7 +1329,7 @@ satz() {
 		echo "stempel: $kennung $entscheidung $status ($hash)"
 		mkdir -p "$root/stempel"
 		if [ "$status" = PASS ]; then
-			printf 'format %s\neinheit %s\nhash %s\nergebnis PASS\n' "$FORMAT" "$kennung" "$hash" >"$root/stempel/$kennung"
+			[ "$entscheidung" = stichprobe ] || stempel_schreiben "$root/stempel/$kennung" "$kennung" "$hash"
 		else
 			loeschen "$kennung" "$entscheidung" "$hash" "ist $status"
 		fi
@@ -1304,8 +1342,9 @@ satz() {
 }
 
 # messdatei_form <datei> <kennung> <hash>: Kopf format 1, einheit, hash, dann je Zeile
-# `klasse <16 Hex> <Name> <Proben aus 0 und 1 mit mindestens einer 1>`, streng aufsteigend nach Name, dann Kennung, in
-# Byte-Ordnung; meldet die erste abweichende Zeile.
+# `klasse <16 Hex> <Name> <Proben aus 0 und 1 mit mindestens einer 1>`, aufsteigend nach Name, dann Kennung, in
+# Byte-Ordnung, jede Klasse (Name und Kennung) einmal, die letzte Zeile mit LF. <Name> ist der JVM-Name einer Klasse
+# unter io/github/pt9912/openiam/. Meldet die erste abweichende Zeile mit ihrem Grund.
 messdatei_form() {
 	LC_ALL=C awk -v k="$2" -v h="$3" -v f="$FORMAT" -v d="stempel/${1##*/}" '
 		function fehler(grund) { printf "stempel-check: %s Zeile %d: %s\n", d, NR, grund > "/dev/stderr"; schlecht = 1; exit 1 }
@@ -1314,9 +1353,14 @@ messdatei_form() {
 		NR == 3 { if ($0 != "hash " h) fehler("nicht der Hash des Stempels"); next }
 		{
 			n = split($0, t, " ")
-			if ($0 !~ /^klasse [0-9a-f]+ [^ ]+ [01]*1[01]*$/ || n != 4 || length(t[2]) != 16)
-				fehler("keine Klasse mit ausgefuehrter Probe")
-			if (NR > 4 && (t[3] < name || (t[3] == name && t[2] <= id))) fehler("nicht in Byte-Ordnung")
+			t[2] = t[2] ""
+			if ($0 !~ /^klasse [0-9a-f]+ [^ ]+ [01]+$/ || n != 4 || length(t[2]) != 16)
+				fehler("keine Zeile klasse mit Kennung, Name und Proben")
+			if (t[3] !~ /^io\/github\/pt9912\/openiam(\/[^[:space:][:cntrl:].;[\/]+)+$/)
+				fehler("kein Klassenname unter io/github/pt9912/openiam/")
+			if (t[4] !~ /1/) fehler("Klasse ohne ausgefuehrte Probe")
+			if (NR > 4 && t[3] == name && t[2] == id) fehler("Klasse doppelt")
+			if (NR > 4 && (t[3] < name || (t[3] == name && t[2] < id))) fehler("nicht in Byte-Ordnung")
 			name = t[3]; id = t[2]
 		}
 		END {
@@ -1325,7 +1369,8 @@ messdatei_form() {
 				exit 1
 			}
 		}
-	' "$1"
+	' "$1" || return 1
+	lf_am_ende "$1" || { echo "stempel-check: stempel/${1##*/}: letzte Zeile ohne LF" >&2 && return 1; }
 }
 
 check() {
@@ -1353,8 +1398,13 @@ check() {
 			elif [ -L "$datei" ] || [ ! -f "$datei" ]; then
 				echo "stempel-check: stempel/$kennung ist keine regulaere Datei" >&2
 				befund=1
-			elif ! messdatei_form "$datei" "$k" "$STEMPEL_HASH"; then
-				befund=1
+			else
+				messdatei_form "$datei" "$k" "$STEMPEL_HASH" || befund=1
+				datei_summe "$datei"
+				if [ "$DATEI_SUMME" != "$STEMPEL_SUMME" ]; then
+					echo "stempel-check: stempel/$kennung hat eine andere Pruefsumme, als stempel/$k nennt" >&2
+					befund=1
+				fi
 			fi
 			continue
 			;;
@@ -1390,6 +1440,14 @@ check() {
 			echo "stempel-check: stempel/$kennung: $STEMPEL_BEFUND" >&2
 			befund=1
 		fi
+		local -a gruppe=()
+		[ -z "${BERICHT_KENNUNG[$kennung]+x}" ] || gruppe+=("$datei.bericht.json" "$datei.bericht.xml")
+		! gemessen "$kennung" || gruppe+=("$datei.abdeckung")
+		for k in "${gruppe[@]}"; do
+			[ ! -e "$k" ] && [ ! -L "$k" ] || continue
+			echo "stempel-check: stempel/$kennung ohne stempel/${k##*/}" >&2
+			befund=1
+		done
 	done
 	tabelle "$root"
 	integration_check

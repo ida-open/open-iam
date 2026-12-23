@@ -1040,6 +1040,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-099](../../spec/specification.md#spec-099--primärer-consumer-vertrag) |
 | [SPEC-100](../../spec/specification.md#spec-100--iam-modulgrenzen) |
 | [SPEC-1000](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-1001](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-101](../../spec/specification.md#spec-101--bootstrap-in-der-jvm-der-anwendung) |
 | [SPEC-102](../../spec/specification.md#spec-102--weitere-komposition-und-remote-api) |
 | [SPEC-103](../../spec/specification.md#spec-103--iam-bom-und-publikation) |

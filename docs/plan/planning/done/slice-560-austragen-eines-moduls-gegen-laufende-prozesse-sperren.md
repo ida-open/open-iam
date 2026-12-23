@@ -203,7 +203,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Der erste Vollgate auf `e6582ee75` endete bei `coverage-check` mit drei fremden Klassenkennungen
   derselben Klasse in übernommenen Abdeckungsbelegen. Den Präzedenzfall derselben Klasse belegt
   slice-381 §3; die Analyse der Klassenkennung ist Gegenstand von
-  [slice-486](../in-progress/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md).
+  [slice-486](../done/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md).
   Die tatsächliche reguläre Stichprobe der drei JDK21-Testeinheiten bestand in 58 s (Gradle-Laufzeit).
   Der Commit `d1f92f0a3` enthält genau die drei neu erzeugten Abdeckungsbelege, der Normstand ist
   unverändert. Der vollständige anschließende Gate-Lauf meldete Exit 0.
