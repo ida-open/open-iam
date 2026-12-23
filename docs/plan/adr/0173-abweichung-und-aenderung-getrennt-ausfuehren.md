@@ -105,8 +105,8 @@ Abweichung, und über sie entscheidet allein die Fachdomäne**.
 - **Gefolgerte Entfernung:** Unverlangtes ohne vollständig ermittelten Bedarf wird auch bei `RESTORE` nicht entfernt
   (`SPEC-676` Nr. 1 e)).
 - **Wechsel der Zugangsdaten** nach [ADR-0170](0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md): Sieht ein
-  neues Konto weniger, erscheint Bestätigtes als fehlend. Es wird gemeldet, nicht wieder angelegt. Wann Unsichtbares
-  einen Entzug nicht erfüllt, legt jene ADR fest und bleibt davor zu prüfen.
+  neues Konto weniger, erscheint Bestätigtes als fehlend. Es wird gemeldet, nicht wieder angelegt. Unsichtbares erfüllt
+  keinen Entzug; die Regel jener ADR geht vor.
 - **Öffnendes Entfernen** nach [ADR-0171](0171-entfernen-das-einen-zugang-erweitert.md): Einstufung und Reihenfolge
   bleiben. Verglichen wird das Ziel nicht mit dem Soll, sondern mit dem, was der Auftrag erreichen darf. Dabei entsteht
   ein neuer Fall: Das Soll `{a, b}` wird `{b}`, b fehlt im Ziel, und eine leere Liste heißt „alle“. Der Entzug von a
@@ -171,17 +171,22 @@ Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
 >    Behandlung nach SPEC-675 Nr. 2 b) noch eine Schutzmaßnahme sie deaktiviert.
 >    - a) **Stände:** Die Bibliothek führt einen Inhalt als **hinzuzufügen**, wenn der Sollzustand ihn verlangt und kein
 >      Lesen ihn seither gezeigt hat; als **bestätigt**, sobald ein Lesen ihn zeigt; als **zu entfernen**, wenn er
->      entfallen ist, bis ein Auftrag, der ihn trägt, `VERIFIED` ist. Solange der Ausgang eines Schreibaufrufs an der
->      Ressource unbekannt ist (Nr. 3), ändert kein Lesen einen Stand. Ein Bestandslauf beendet „zu entfernen“ nie.
->      Entfällt ein Inhalt, ist er zu entfernen, gleich ob er hinzuzufügen oder bestätigt war. Verlangt eine neue
->      Sollversion einen zu entfernenden Inhalt wieder, ist er hinzuzufügen. Ein neuer Wert eines Felds ohne `UNION`
->      ersetzt den bisherigen; entfällt der Wert, ist zu entfernen, was das Ziel in diesem Feld führt. Ein Feld mit
->      `secret` ist als Ganzes ein Inhalt, auch mit `UNION`: Ändert sich sein Sollwert, wird der ganze neue Sollwert
->      geschrieben. Entfällt der letzte Bedarf, gelten bestätigte Inhalte weiter als verlangt, bis eine Behandlung nach
->      SPEC-675 Nr. 2 b) sie ändert; hinzuzufügende sind zu entfernen. Wird die Ressource gelöscht oder nach Nr. 1 g)
->      geleert, ist jeder Inhalt ihres verwalteten Umfangs zu entfernen, auch ein nie verlangter. Der Stand bleibt über
->      Sollversionen, verworfene und gescheiterte Aufträge bestehen. Bei einer Erstübernahme (SPEC-675 Nr. 5 c)) sind
->      auch die Inhalte zu entfernen, deren Entfall die Freigabe ausweist.
+>      entfallen ist, bis ein Auftrag, der ihn trägt, `VERIFIED` ist. Nr. 4, letzter Absatz, geht vor: Nach einem
+>      Wechsel des Zugangs erfüllt ein unsichtbarer Inhalt keinen Entzug, auch nicht nach e). Solange der Ausgang eines
+>      Schreibaufrufs an der Ressource unbekannt ist (Nr. 3), ändert kein Lesen einen Stand. Ein Bestandslauf beendet
+>      „zu entfernen“ nie. Entfällt ein Inhalt, ist er zu entfernen, gleich ob er hinzuzufügen oder bestätigt war.
+>      Verlangt eine neue Sollversion einen zu entfernenden Inhalt wieder, ist er hinzuzufügen. Ein neuer Wert eines
+>      Felds ohne `UNION` ersetzt den bisherigen; entfällt der Wert, ist zu entfernen, was das Ziel in diesem Feld
+>      führt. Ein Feld mit `secret` ist als Ganzes ein Inhalt, auch mit `UNION`: Ändert sich sein Sollwert, wird der
+>      ganze neue Sollwert geschrieben. Bei einem solchen Feld mit `UNION` und `grants` ist nicht unterscheidbar, ob die
+>      Änderung auch einen Eintrag entzieht. Hält eine Sperre für Erweiterungen (Nr. 6, SPEC-676 Nr. 3, SPEC-680) sie
+>      zurück, meldet die Bibliothek das deshalb je `desiredVersion` einmal als `PROTECTIVE_MEASURE_BLOCKED`, auch ohne
+>      Schutzmaßnahme. Entfällt der letzte
+>      Bedarf, gelten bestätigte Inhalte weiter als verlangt, bis eine Behandlung nach SPEC-675 Nr. 2 b) sie ändert;
+>      hinzuzufügende sind zu entfernen. Wird die Ressource gelöscht oder nach Nr. 1 g) geleert, ist jeder Inhalt ihres
+>      verwalteten Umfangs zu entfernen, auch ein nie verlangter. Der Stand bleibt über Sollversionen, verworfene und
+>      gescheiterte Aufträge bestehen. Bei einer Erstübernahme (SPEC-675 Nr. 5 c)) sind auch die Inhalte zu entfernen,
+>      deren Entfall die Freigabe ausweist.
 >    - b) **Aufträge:** Eine Sollversion erhält einen Auftrag je Art, für die etwas hinzuzufügen oder zu entfernen ist.
 >      **Schreibziel** ist der im Vorab-Abgleich gelesene Istzustand ohne das zu Entfernende und mit dem
 >      Hinzuzufügenden. Operationen und ihre Art folgen aus dem Unterschied zwischen Istzustand und Schreibziel. Ein
@@ -213,9 +218,10 @@ Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
 
 **SPEC-677 Nr. 3,** nach c):
 
-> Bei einer Fachdomäne außer `iam` ist das freigegebene Soll in a) bis c) der Teil des Auftrags nach Nr. 4. Ein erneuter
-> Aufruf entsteht aus dem neu gelesenen Istzustand (Nr. 7 b)). Unterscheidet sich sein Inhalt vom ersten, ist er ein
-> eigener Aufruf mit eigenem Schlüssel und beginnt erst, wenn der Ausgang des ersten feststeht.
+> Bei einer Fachdomäne außer `iam` ist der vollständige freigegebene Sollzustand im Absatz vor a) und das freigegebene
+> Soll in a) bis c) der Teil des Auftrags nach Nr. 4. Ein erneuter Aufruf entsteht aus dem neu gelesenen Istzustand (Nr.
+> 7 b)). Unterscheidet sich sein Inhalt vom ersten, ist er ein eigener Aufruf mit eigenem Schlüssel und beginnt erst,
+> wenn der Ausgang des ersten feststeht.
 
 **SPEC-677 Nr. 4,** statt des ersten Satzes:
 
@@ -241,27 +247,25 @@ Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
 DriftHandler { decide(tx: Transaction, tenantId: TenantId, drift: Drift): DriftDecision }
 DriftDecision = RESTORE | RESTRICT | REPORT_ONLY
 Drift { resourceId: UUID, desiredVersion: Long, fields: List<FieldDrift>, missingMembers: Set<Text>,
-        additionalMembers: Set<Text>, presenceDiffers: Boolean }
+        additionalMembers: Set<Text>, presenceDiffers: Boolean, activeDiffers: Boolean }
 FieldDrift { field: Text, direction: DriftDirection }
 DriftDirection = LESS | MORE | BOTH | UNKNOWN
 ```
 
-Statt des letzten Absatzes; der Halbsatz zur Erweiterungssperre bleibt, und die Einstufung einer Rückführung folgt aus
-SPEC-677 Nr. 7 b) und d):
+Statt des letzten Absatzes; die Einstufung einer Rückführung folgt aus SPEC-677 Nr. 1 f) und Nr. 7 b):
 
 > `missingMembers` nennt bestätigte Mitglieder, die im Ziel fehlen, `additionalMembers` solche, die dort ohne Verlangen
 > stehen. `direction` ist bei `UNION` `LESS`, wenn dem Ziel Einträge fehlen, `MORE`, wenn es zusätzliche hat, `BOTH` bei
-> beidem; sonst, für ein Feld mit `secret` und wo die Richtung nicht bestimmbar ist, `UNKNOWN`. Ob mehr Einträge mehr
-> Zugang bedeuten, sagt die Deklaration der Klasse. `Drift` nennt keine Feldwerte. Fehlt die Ressource, ist
-> `presenceDiffers` wahr, und die übrigen Angaben sind leer. Weicht allein ab, ob die Ressource aktiv ist, ist
-> `presenceDiffers` ebenfalls wahr; die übrigen Angaben bleiben gefüllt. Namen von Mitgliedern stehen in keinem
-> Audit-Ereignis, Fehler, Log, Trace, Metrikwert und keiner Lesesicht. Die Antworten wirken nach SPEC-677 Nr. 7 d).
-> `REPORT_ONLY` ändert nichts und gilt für die vorgelegte Abweichung in ihrer `desiredVersion`; jede Bestandsaufnahme
-> fragt erneut. Die Vorlage läuft in eigener Transaktion mit der Ressource gesperrt und nennt allein, was nach dem dann
-> geltenden Stand noch eine Abweichung ist. Scheitert sie oder fehlt eine Umsetzung, gilt `REPORT_ONLY`.
-
-Mit [ADR-0171](0171-entfernen-das-einen-zugang-erweitert.md) zusätzlich: „Bei einem Feld mit `narrowToWide`, das beide
-Werte führt, ist `direction` `LESS`, wenn der Wert im Ziel vor dem verlangten steht, sonst `MORE`.“
+> beidem. Bei einem Feld mit `narrowToWide`, das beide Werte führt, ist sie `LESS`, wenn der Wert im Ziel vor dem
+> verlangten steht, sonst `MORE`. In jedem anderen Fall und für ein Feld mit `secret` ist sie `UNKNOWN`. Ob mehr
+> Einträge mehr Zugang bedeuten, sagt die Deklaration der Klasse. `Drift` nennt keine Feldwerte. Fehlt die Ressource,
+> ist `presenceDiffers` wahr, und die übrigen Angaben sind leer. `activeDiffers` ist wahr, wenn die Ressource besteht
+> und ihr Aktivsein abweicht; die übrigen Angaben bleiben dann gefüllt. Namen von Mitgliedern stehen in keinem
+> Audit-Ereignis, Fehler, Log, Trace, Metrikwert und keiner Lesesicht. Die Antworten wirken nach SPEC-677 Nr. 7 d),
+> unter der Erweiterungssperre (SPEC-676 Nr. 3) allein mit einem einschränkenden Auftrag. `REPORT_ONLY` ändert nichts
+> und gilt für die vorgelegte Abweichung in ihrer `desiredVersion`; jede Bestandsaufnahme fragt erneut. Die Vorlage
+> läuft in eigener Transaktion mit der Ressource gesperrt und nennt allein, was nach dem dann geltenden Stand noch eine
+> Abweichung ist. Scheitert sie oder fehlt eine Umsetzung, gilt `REPORT_ONLY`.
 
 **SPEC-679 Nr. 2,** erfasst werden zusätzlich „jede vorgelegte Abweichung mit der Antwort als `transition` und
 `DRIFT_DETECTED` als `code`, auch wenn die Vorlage scheiterte“. **Nr. 3,** nach „die Nachweise der aktuellen
@@ -273,12 +277,25 @@ Sollzustand zuletzt vollständig gelesen wurde (SPEC-677 Nr. 4). Mit `openOnly` 
 bei der es falsch ist.“
 
 **SPEC-675 Nr. 7,** in „**Offen** ist eine Ressource mit“ nach „nicht abgeschlossenem Auftrag“: „, zu entfernendem
-Inhalt (SPEC-677 Nr. 7)“. In c) nach „Vollständigkeitsbeleg, `RemovalRelease` und alle Sperren bleiben.“:
+Inhalt (SPEC-677 Nr. 7), auch ohne Auftrag“. In c) nach „Vollständigkeitsbeleg, `RemovalRelease` und alle Sperren
+bleiben.“:
 
 > Der Stand je Inhalt (SPEC-677 Nr. 7) bleibt und folgt den Umbenennungen der Felder.
 
-**SPEC-677 Nr. 1,** statt „Je Art entsteht höchstens ein Auftrag.“: „Je Art ist höchstens ein Auftrag offen.“ In f)
-steht statt „Sollzustand“ bzw. „Soll“ „Schreibziel nach Nr. 7 b)“.
+**SPEC-677 Nr. 1,** statt „Je Art entsteht höchstens ein Auftrag.“: „Je Art ist höchstens ein Auftrag offen.“ Nr. 1 f)
+lautet danach ganz:
+
+> - f) **Maßstab:** Die Art einer Operation folgt aus dem Unterschied zwischen dem im Vorab-Abgleich gelesenen
+>   Istzustand und dem Schreibziel nach Nr. 7 b). Felder mit `UNION` ohne `secret` und Mitglieder werden je Eintrag
+>   verglichen: Der einschränkende Auftrag setzt ein Feld auf die gemeinsamen Einträge von Istzustand und Schreibziel,
+>   danach setzt der andere das Schreibziel. Bliebe bei `LAST` dazwischen kein Eintrag, lässt der einschränkende Schritt
+>   genau einen der gelesenen Einträge stehen, vorzugsweise einen, den keine Schutzmaßnahme entfernt, sonst den in der
+>   Zeichenfolge kleinsten; gibt es nur einen, entfällt der Schritt. Den letzten Eintrag entfernt erst der erweiternde
+>   Auftrag, bei einem Feld in dem Aufruf, der das Schreibziel setzt. Bei `ALWAYS` kommt zuerst die Vereinigung von
+>   Istzustand und Schreibziel, dann das Schreibziel. Ein Auftrag sendet allein Operationen seiner Art. Verlangt der
+>   Unterschied eine Operation einer Art, für die in dieser `desiredVersion` kein offener Auftrag besteht, legt die
+>   Bibliothek ihn an, unter der Erweiterungssperre (SPEC-676 Nr. 3) allein einen einschränkenden. Dieser Buchstabe gilt
+>   nicht für `iam` (d)).
 
 **SPEC-682 Nr. 1,** neue Fälle:
 
@@ -288,7 +305,7 @@ steht statt „Sollzustand“ bzw. „Soll“ „Schreibziel nach Nr. 7 b)“.
 | `PRV-CT-99` | e), f) | Hinzufügen von b scheitert, `QUARANTINED`; neues Soll ohne a, mit b: a entfernt und `VERIFIED`, b hinzugefügt, keine Vorlage zu b. Entzug von a scheitert, neues Soll mit d: `REMOVE_MEMBER` a vor `ADD_MEMBER` d. a entfällt, bevor es bestätigt ist, und steht nach verspäteter Wirkung im Ziel: wird entfernt. Hinzufügen von a mit unbekanntem Ausgang, a entfällt, erstes Lesen zeigt a nicht, danach wirkt der Aufruf: a wird ohne Vorlage entfernt. Entzug von a und c, a gelesen weg, c vorübergehend gescheitert, der Test fügt a wieder ein: Der nächste Versuch entfernt a. Ressource im Ziel gelöscht: Entzug `VERIFIED` ohne Schreibaufruf, neues Mitglied `QUARANTINED` mit `DRIFT_DETECTED`, keine Anlage; nach `RESTORE` Anlage mit ganzem Soll. Feld und Mitglieder mit `LAST`, Soll `{a, b}` nach `{b}`, b fehlt im Ziel: kein Aufruf, `QUARANTINED` mit `DRIFT_DETECTED`; nach `RESTORE` beim Feld ein Aufruf mit `{b}`, bei Mitgliedern `ADD_MEMBER` b vor `REMOVE_MEMBER` a; Soll leer: a wird entfernt. Feld ohne `UNION` im Ziel von Hand geändert, dann entfallen: leer |
 | `PRV-CT-100` | h) | b fehlt, x steht zusätzlich im Ziel: `missingMembers` `{b}`, `additionalMembers` `{x}`. `RESTORE`: x entfernt, dann b hinzugefügt; `RESTRICT`: allein x entfernt; `REPORT_ONLY`: kein Auftrag. x war früher verlangt und bestätigt entfernt: ebenso eine Abweichung. `RESTORE`, vor dem Schreiben neues Soll mit d: b und d; neues Soll ohne b: b nicht. `decide` wirft bzw. ist nicht umgesetzt: wie `REPORT_ONLY`, der laufende Auftrag `VERIFIED`. Ohne Vollständigkeitsbeleg bleibt x auch bei `RESTORE`. Felder mit `UNION`: `LESS`, `MORE`, `BOTH`; Feld mit `EXCLUSIVE` ohne Rangfolge und Feld mit `secret`: `UNKNOWN`. Feld mit Rangfolge `[DENY, ALLOW]`, Soll `DENY`, im Ziel `ALLOW`, `RESTRICT`: ein Aufruf mit `DENY`; Soll `ALLOW`, im Ziel `DENY`, und Feld ohne Rangfolge: kein Aufruf. Feld mit `UNION` und `secret`, ein Eintrag entfällt: Der geschriebene Wert enthält ihn nicht. Suche nach b, x und den Feldwerten in Audit, Log, Metrik und Lesesicht: kein Treffer |
 | `PRV-CT-101` | f) | Je `CONVERGENT_SET`, `IDEMPOTENCY_KEY`, `CONDITIONAL_WRITE`: Schreiben eines ganzen Felds ohne a endet mit `UNKNOWN`, danach entfernt der Test b im Ziel. Nach nachgewiesener Fortsetzung: Ist a weg, `VERIFIED` ohne weiteren Aufruf; steht a noch, enthält der nächste Aufruf weder a noch b. Bei `IDEMPOTENCY_KEY` trägt er einen neuen Schlüssel und beginnt erst, wenn der erste Ausgang feststeht |
-| `PRV-CT-102` | e), j), l) | Schutzmaßnahme gegen das von Hand eingefügte x: entfernt ohne Vorlage, b bleibt weg. x entfernt und `VERIFIED`, der Test fügt x erneut ein, Bestandsaufnahme: x ohne Vorlage entfernt; nach dem Ende der Schutzmaßnahme: Abweichung. `onLastDemand = DISABLE` und eine Schutzmaßnahme mit `DISABLE`: je genau ein `DISABLE`, `VERIFIED`; von Hand wieder aktiviert nach dem letzten Bedarf: Abweichung. `RETAIN`, letzter Bedarf entfällt, alles bestätigt: kein Aufruf, `retireBinding` gelingt. Ablösung mit umbenanntem Feld, ein bestätigter Eintrag fehlt im Ziel: Abweichung, kein Aufruf. Entzug mit `DISCARD` verworfen: `retireBinding` `BINDING_IN_USE`. Löschen einer Klasse mit `absenceGrants`, x von Hand eingefügt: x beim Leeren entfernt. Unter der Erweiterungssperre und `RESTORE`: x entfernt, b erst danach. Restore mit Angabe, Sicherung führt a als bestätigt, im Ziel fehlt es: kein Aufruf für a; nach `RESTORE` `HELD` bis zur Freigabe; ein Entzug läuft sofort. `iam` mit `REPORT_ONLY` und neuem Auftrag: Differenz zum ganzen Soll wie bisher |
+| `PRV-CT-102` | e), j), l) | Schutzmaßnahme gegen das von Hand eingefügte x: entfernt ohne Vorlage, b bleibt weg. x entfernt und `VERIFIED`, der Test fügt x erneut ein, Bestandsaufnahme: x ohne Vorlage entfernt; nach dem Ende der Schutzmaßnahme: Abweichung. `onLastDemand = DISABLE` und eine Schutzmaßnahme mit `DISABLE`: je genau ein `DISABLE`, `VERIFIED`; von Hand wieder aktiviert nach dem letzten Bedarf: Abweichung mit `activeDiffers` und ohne `presenceDiffers`; Ressource gelöscht: umgekehrt. Feld mit `UNION`, `secret` und `grants` unter der Sperre der Bindung, ein Eintrag entfällt: `HELD`, genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED` ohne Wert, nach dem Ende geschrieben. Bestätigtes Mitglied entfällt nach einem Wechsel des Zugangs und ist unsichtbar: ein Aufruf, erst danach `VERIFIED`. `RETAIN`, letzter Bedarf entfällt, alles bestätigt: kein Aufruf, `retireBinding` gelingt. Ablösung mit umbenanntem Feld, ein bestätigter Eintrag fehlt im Ziel: Abweichung, kein Aufruf. Entzug mit `DISCARD` verworfen: `retireBinding` `BINDING_IN_USE`. Löschen einer Klasse mit `absenceGrants`, x von Hand eingefügt: x beim Leeren entfernt. Unter der Erweiterungssperre und `RESTORE`: x entfernt, b erst danach. Restore mit Angabe, Sicherung führt a als bestätigt, im Ziel fehlt es: kein Aufruf für a; nach `RESTORE` `HELD` bis zur Freigabe; ein Entzug läuft sofort. `iam` mit `REPORT_ONLY` und neuem Auftrag: Differenz zum ganzen Soll wie bisher |
 
 **SPEC-682 Nr. 2,** neuer Fall:
 
@@ -310,9 +327,11 @@ Fachdomäne `iam` stellt jeder Auftrag den ganzen Sollzustand her.“
 | Geschuldetes bleibt | Operationen allein aus zwei Sollversionen; Stand mit dem Auftrag verworfen | `PRV-CT-99` |
 | Ende des Entzugs | ein Lesen unter der Schreibsperre ändert den Stand; „zu entfernen“ endet mit dem ersten Lesen | `PRV-CT-99` |
 | Nie bestätigt | Fehlendes immer als Abweichung | `PRV-CT-99` |
-| Aktivsein | wird nicht geführt | `PRV-CT-102` |
+| Aktivsein | wird nicht geführt; steht als `presenceDiffers` | `PRV-CT-102` |
 | Einzelwert | `RESTRICT` schreibt ein leeres Feld | `PRV-CT-100` |
-| Geheimes Listenfeld | kein Auftrag beim Entfall eines Eintrags | `PRV-CT-100` |
+| Geheimes Listenfeld | kein Auftrag beim Entfall eines Eintrags; unter einer Sperre ohne Meldung | `PRV-CT-100`, `PRV-CT-102` |
+| Wechsel des Zugangs | unsichtbarer Inhalt beendet „zu entfernen“ | `PRV-CT-102` |
+| Eine Rückführung unter der Erweiterungssperre | legt einen erweiternden Auftrag an | `PRV-CT-102` |
 | Letzter Bedarf mit `RETAIN` | bestätigte Inhalte gelten als entfallen | `PRV-CT-102` |
 | Ablösung und Stilllegung | Stand unter dem alten Feldnamen verloren; Stilllegung trotz zu entfernendem Inhalt | `PRV-CT-102` |
 | Fehlende Ressource | Anlage durch einen Auftrag ohne `RESTORE` | `PRV-CT-99` |
@@ -345,8 +364,8 @@ ein Zugang kehrte ohne `RESTORE` in ein Ziel zurück, jeweils festgehalten als B
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-23 | Proposed; Anlass ist ein Anliegen der externen Fachdomäne Open PAM | unabhängig entscheidbar von [ADR-0170](0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md) und [ADR-0171](0171-entfernen-das-einen-zugang-erweitert.md) |
-| 2026-12-23 | Review eingearbeitet (F-1 bis F-9); ergänzt um den Fortbestand bestätigter Inhalte nach dem letzten Bedarf | [Bericht](../../reviews/2026-12-23-adr-0173-review.md) |
+| 2026-12-23 | Proposed; Anlass ist ein Anliegen der externen Fachdomäne Open PAM | — |
+| 2026-12-23 | Review eingearbeitet (F-1 bis F-9) und an die übernommenen Entscheidungen angeglichen. Vom Wortlaut des Berichts weichen ab: F-1 (Vorrang der Regel zum Wechsel des Zugangs), F-2 (`activeDiffers`), F-5 (Einschränkung auf Felder ohne `secret`, Meldung unter einer Sperre), F-6 („auch ohne Auftrag“), F-8 (Fortbestand bestätigter Inhalte nach dem letzten Bedarf) | [Bericht](../../reviews/2026-12-23-adr-0173-review.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
