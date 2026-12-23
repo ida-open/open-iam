@@ -146,7 +146,11 @@ das Merkmal ebenso (Fälle in L3). Heute gibt es die Datei nicht.
 
 **Nach dem Review:** F-1 (eigenes git-Repository im Arbeitsbaum) schließt L4: Das Merkmal ist nicht bildbar, die Prüfung
 fährt ohne Stempel. F-2 (Verweis ins Leere unter `.cache-gradle/init.d/`) schließt L3. Mutationen: Die Prüfung auf ein
-Verzeichnis entfällt; die Prüfung auf einen Verweis entfällt.
+Verzeichnis entfällt, und in den Inhalt gehen allein reguläre Dateien ein; die Prüfung auf einen Verweis entfällt.
+
+**Nach der Verifikation:** V-1: Die Stellvertreter in `tools/repo/stempel-probe.sh` vermerken ihren Namen, und jeder
+Fall eines gefahrenen Satzes hält ihn gegen das erwartete Laufskript, für alle Fixture-Sätze. Mutation: Der Eintrag
+eines Satzes in `SATZ_LAUF` zeigt auf ein anderes Laufskript.
 
 **Satztabelle:**
 
@@ -227,6 +231,15 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Entsteht bei der Closure.
+
+**Vorgemerkt: Dauer, vorläufig.** Je drei Läufe auf `d09b62823` bei Load 27 bis 32; im gemeinsamen Lauf neu zu messen.
+Bei `make docs-check-host` ohne Stempel fehlte auch der Stempel der Build-Werkzeuge, die davor laufen.
+
+| Aufruf | ohne Stempel (s) | mit Stempel (s) | Erwartung der ADR |
+|---|---|---|---|
+| `make docs-check-host` | 9,5 / 9,4 / 9,2 | 0,90 / 0,93 / 0,84 | beide zusammen übernommen 0,2 bis 0,4 s |
+| `make build-tools-verify` | 1,6 / 1,8 / 1,7 | 0,08 / 0,08 / 0,07 | wie oben |
+| `tools/repo/lokaler-stempel-probe.sh` | 2,9 / 2,9 / 3,1 | — | 3 bis 5 s |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

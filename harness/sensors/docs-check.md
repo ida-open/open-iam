@@ -74,7 +74,8 @@ Pfad und Modus. Merkmal und Ablauf legt
 unter `.harness/state/lokaler-stempel/`. `make docs-check` übernimmt nie. Die Fälle fährt `make stempel-probe`.
 
 Grenze: Ein übernommenes Ergebnis bemerkt keine Änderung an einer von git ignorierten Datei, die ein Dokument verlinkt
-oder d-check liest.
+oder d-check liest, und nicht den Wegfall eines verlinkten Verzeichnisses, in dem keine versionierte und keine neue,
+nicht ignorierte Datei liegt, etwa eines leeren.
 
 ## Bindung
 

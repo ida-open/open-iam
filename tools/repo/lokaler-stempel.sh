@@ -11,7 +11,8 @@
 # Kopplung: Liest eine Pruefung eine weitere Datei, kommt sie in merkmal_build_tools; das Merkmal der Dokumente ist der
 # ganze Arbeitsbaum. Aufrufer: tools/repo/build-tools-verify.sh und tools/repo/d-check-gestempelt.sh.
 # Grenze: Ein Werkzeug mit anderem Inhalt bei gleichem Namen, gleicher Groesse und gleichen Zeiten, eine Aenderung
-# ausserhalb der Werkzeugverzeichnisse und eine von git ignorierte Datei, die ein Dokument verlinkt, sieht er nicht.
+# ausserhalb der Werkzeugverzeichnisse, eine von git ignorierte Datei, die ein Dokument verlinkt oder d-check liest, und
+# den Wegfall eines verlinkten Verzeichnisses ohne versionierte und ohne neue, nicht ignorierte Datei sieht er nicht.
 set -uo pipefail
 export LC_ALL=C
 

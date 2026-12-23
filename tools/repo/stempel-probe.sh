@@ -21,10 +21,10 @@
 # aktuellen Laufs. Die Fixture-Faelle halten die Git-Daten des Aufrufers und die Dateigrenze des Satzes.
 # Die Saetze der vier Selbsttests (e2e-report-selbsttest, stempel-probe, integration-probe, lokaler-stempel-probe) und
 # die Saetze fixtures-solid-check und fixtures-coverage-check fahren je mit einem Stellvertreter ihres Laufskripts:
-# Uebernahme bei gleichem Eingang und nach jeder fremden Datei, Lauf nach jedem geaenderten Eingang, Stichprobe mit STICHPROBE und
-# Uebernahme im Lauf danach, roter Ausgang mit und ohne Stichprobe. Ein weiterer Baum mit passendem Stempel jeder
-# Einheit haelt die ganze Liste der Entscheidungen von `plan` (ADR-0210): Ohne STICHPROBE faehrt genau, was keinen
-# passenden Stempel hat; eine Kennung ohne passenden Stempel ist Exit 2 ohne Plan. Die Kernprobe
+# Uebernahme bei gleichem Eingang und nach jeder fremden Datei, Lauf nach jedem geaenderten Eingang, Stichprobe mit
+# STICHPROBE und Uebernahme im Lauf danach, roter Ausgang mit und ohne Stichprobe. Ein weiterer Baum mit passendem
+# Stempel jeder Einheit haelt die ganze Liste der Entscheidungen von `plan` (ADR-0210): Ohne STICHPROBE faehrt genau,
+# was keinen passenden Stempel hat; eine Kennung ohne passenden Stempel ist Exit 2 ohne Plan. Die Kernprobe
 # tools/repo/stempel-kernprobe.sh laeuft gegen stempel.sh und jede Mutation aus KERN_MUTATIONEN; rot faehrt kein Satz.
 # Aufrufer: make stempel-probe als Satz fixtures-stempel-probe nach der Kernprobe; ein passender Stempel wird
 # uebernommen.
@@ -899,7 +899,7 @@ ist "Unbeteiligte Projektquelle: Stempel bytegleich" \
 
 # Die Saetze der vier Selbsttests in make gates (SPEC-513 Anm. 6 Nr. 1, 3, 6 und 7), dazu fixtures-solid-check, dessen
 # Lauf wie integration-probe gradlew der Wurzel startet, und fixtures-coverage-check, der es nicht tut. Je Satz ein eigener Baum mit allen
-# Dateien aus ZELLEN_DATEIEN; sein Laufskript ist ein Stellvertreter, der eine Marke setzt und mit dem gestellten
+# Dateien aus ZELLEN_DATEIEN; sein Laufskript ist ein Stellvertreter, der seinen Namen vermerkt und mit dem gestellten
 # Ausgang endet. zellen_eingaenge nennt die Eingaenge unabhaengig von SATZ_EINGANG in stempel.sh.
 ZELLEN_SAETZE=(fixtures-e2e-report-selbsttest fixtures-stempel-probe fixtures-integration-probe
 	fixtures-lokaler-stempel-probe fixtures-solid-check fixtures-coverage-check)
@@ -948,23 +948,44 @@ zellen_eingaenge() {
 	esac
 }
 
-# stellvertreter <Laufskript> <Ablage>: setzt <Ablage>/marke und endet mit der Zahl in <Ablage>/ausgang.
-stellvertreter() {
-	printf ': >"%s/marke"\nread -r ausgang <"%s/ausgang"\nexit "$ausgang"\n' "$2" "$2" >"$1"
+# satz_skript <Kennung>: der Name des Laufskripts, unabhaengig von SATZ_LAUF in stempel.sh.
+satz_skript() {
+	case "$1" in
+	fixtures-architecture-check) echo architecture-fixtures.sh ;;
+	fixtures-coverage-check) echo coverage-fixtures.sh ;;
+	fixtures-e2e-report-selbsttest) echo e2e-report-selbsttest.sh ;;
+	fixtures-integration-probe) echo integration-probe.sh ;;
+	fixtures-lokaler-stempel-probe) echo lokaler-stempel-probe.sh ;;
+	fixtures-solid-check) echo solid-fixtures.sh ;;
+	fixtures-spec-abdeckung-selbsttest) echo spec-abdeckung-selbsttest.sh ;;
+	fixtures-stempel-probe) echo stempel-probe.sh ;;
+	fixtures-umzugsbilanz) echo umzugsbilanz-fixtures.sh ;;
+	*) echo "ohne Laufskript: $1" ;;
+	esac
 }
 
-# satz_lauf <Kennung> <Ausgang des Laufskripts>: Ausgabe in $AUS, Exit in $RC, Marke gesetzt in $MARKE.
+# stellvertreter <Laufskript> <Ablage>: schreibt seinen Dateinamen nach <Ablage>/marke und endet mit der Zahl in
+# <Ablage>/ausgang.
+stellvertreter() {
+	printf 'echo "%s" >>"%s/marke"\nread -r ausgang <"%s/ausgang"\nexit "$ausgang"\n' "${1##*/}" "$2" "$2" >"$1"
+}
+
+# satz_lauf <Kennung> <Ausgang des Laufskripts>: Ausgabe in $AUS, Exit in $RC, in $MARKE das gestartete
+# Laufskript oder nein.
 satz_lauf() {
 	RC=0 MARKE=nein
 	rm -f "$tmp/marke"
 	printf '%s\n' "$2" >"$tmp/ausgang"
 	AUS="$(bash "$t/tools/repo/stempel.sh" satz "$1" 2>&1)" || RC=$?
-	[ ! -e "$tmp/marke" ] || MARKE=ja
+	[ ! -e "$tmp/marke" ] || MARKE="$(<"$tmp/marke")"
 }
 
-# satz_ist <Name> <Exit> <gefahren> <Stempel danach> <Zeile der Ausgabe>
+# satz_ist <Name> <Exit> <gefahren> <Stempel danach> <Zeile der Ausgabe>: gefahren heisst, das Laufskript des Satzes
+# startete, und nur es.
 satz_ist() {
-	ist "$1: Exit, gefahren" "$RC $MARKE" "$2 $3"
+	local skript="$3"
+	[ "$3" = nein ] || skript="$(satz_skript "$satz")"
+	ist "$1: Exit, gefahrenes Laufskript" "$RC $MARKE" "$2 $skript"
 	vorhanden "$1: Stempel" "stempel/$satz" "$4"
 	ist "$1: Ausgabe" "$(grep -cF -- "$5" <<<"$AUS" || true)" 1
 }
@@ -1099,7 +1120,11 @@ uebernahme_faelle() {
 	done
 	bash "$t/tools/repo/stempel.sh" werte "$l"
 	plan_ist "Uebernahme, kein Stempel" "${UEBERNAHME_EINHEITEN[@]}"
-	for s in "${UEBERNAHME_EINHEITEN[@]}"; do [ "$s" = "$kennung" ] || satz_lauf "$s" 0; done
+	for s in "${UEBERNAHME_EINHEITEN[@]}"; do
+		[ "$s" != "$kennung" ] || continue
+		satz_lauf "$s" 0
+		satz="$s" satz_ist "Uebernahme, erster Lauf $s" 0 ja ja "stempel: $s gelaufen PASS"
+	done
 	cp -R "$t/stempel" "$tmp/alle-stempel"
 
 	plan_ist "Uebernahme, alle Stempel passen"
@@ -1185,7 +1210,7 @@ rezeptzeile() {
 	rm -f "$tmp/marke"
 	(cd "$t" && bash tools/repo/stempel-kernprobe.sh && bash tools/repo/stempel.sh satz fixtures-stempel-probe) \
 		>/dev/null 2>&1 || RC=$?
-	[ ! -e "$tmp/marke" ] || MARKE=ja
+	[ ! -e "$tmp/marke" ] || MARKE="$(<"$tmp/marke")"
 }
 
 # kern_mutante <Name> <sed-Ausdruck>: laeuft in einer Subshell mit eigenem $tmp; `intakt` faehrt ohne Mutation.
@@ -1200,7 +1225,7 @@ kern_mutante() {
 	if [ "$1" = intakt ]; then
 		printf '# geaendert\n' >>"$t/tools/repo/stempel.sh"
 		rezeptzeile
-		ist "Kernprobe $1: Exit, Satz gefahren" "$RC $MARKE" "0 ja"
+		ist "Kernprobe $1: Exit, Satz gefahren" "$RC $MARKE" "0 stempel-probe.sh"
 		return 0
 	fi
 	sed -e "$2" "$wurzel/tools/repo/stempel.sh" >"$t/tools/repo/stempel.sh"
