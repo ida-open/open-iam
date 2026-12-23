@@ -162,3 +162,114 @@ Zieladresse, vom Framework höchstens `blf-api` und `blf-provisioning-api`, kein
 **Teil B: vorlagereif, nein.** F-1, F-2 und F-3 zuerst einarbeiten. Der gewählte Weg trägt; jeder der drei Befunde ist
 mit dem Wortlaut in Abschnitt B behoben. Danach genügt ein Gegenlesen dieser Stellen. Entschieden wird B erst nach
 [ADR-0175](../plan/adr/0175-zielbindung-mit-mehreren-teilen.md).
+
+---
+
+## F. Nachtrag: Gegenlesen von `ba759bda6`
+
+**Gegenstand:** die geänderten Stellen in
+[ADR-0177](../plan/adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) und die drei Abweichungen vom Wortlaut in
+Abschnitt B. **Modell:** claude-opus-5-6 · **Datum:** 2026-12-23. Wieder allein aus dem Text hergeleitet.
+
+F-1 bis F-7 sind eingearbeitet. Neu:
+
+| ID | Teil | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|---|
+| F-8 | B | HIGH, blockiert | Das benannte Restrisiko ist vermeidbar. Unterbleibt der Handgriff nach dem Restore, gilt ein Entzug als erfüllt, obwohl der Zugang besteht, und niemand erfährt davon. Die Begründung „Die Bibliothek kann das nicht prüfen“ stimmt nicht: Der spätere Wert ist in der Datenhaltung verloren, der Nachweis für das Paar steht aber in der Komposition, denn ohne ihn wäre er nie freigegeben worden. | [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f) und j) | [ADR-0177](../plan/adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) · „Pflicht des Betreibers“ | ja, `PRV-CT-105` geändert | Unsicherer Zustand ohne Handgriff (wie F-2) |
+| F-9 | B | HIGH, blockiert | „Die folgenden Sätze gelten nicht für `iam`“ reicht weiter als gewollt. Der Einschub steht mitten in SPEC-678 Nr. 2. Danach folgen dort die bestehenden Sätze, nach denen eine Garantie ohne bestandene Fälle als `NONE` zählt und eine nicht nachgewiesene Operation `CAPABILITY_MISSING` ist. Wörtlich gälten sie für `iam` nicht mehr, und eine nicht nachgewiesene Konfiguration käme durch. | [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) und l), SPEC-678 Nr. 2 | [ADR-0177](../plan/adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) · Entwurf zu SPEC-678 Nr. 2 | ja, Fall `iam` in `PRV-CT-105` | Reichweite des Einschubs (wie F-3) |
+| F-10 | B | MEDIUM, blockiert | Die Ergänzung um den unbeantworteten Aufruf ist richtig, sperrt aber auch eine Anlage, die danach sicher nicht gewirkt hat. Ablauf: Freigabe während einer gesendeten Anlage, das Ziel antwortet mit 429, der Auftrag geht nach `RETRYABLE`. Der nächste Versuch liest `ABSENT`, und das ist mehrdeutig. Die Ausnahme verlangt eine Klärung nach SPEC-677 Nr. 3, die es nach einer klaren Antwort nicht gibt. Die Ressource lässt sich nie mehr anlegen. | SPEC-675 Nr. 7 c), SPEC-677 Nr. 3 | [ADR-0177](../plan/adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) · „noch nicht beantwortet ist“ | ja, `PRV-CT-105` erweitert | Regel zu weit (wie F-1) |
+| F-11 | B | LOW | Drei Stellen sind ungenau, zwei davon nach meinem Wortlaut, siehe unten. | SPEC-675 Nr. 3 b), SPEC-677 Nr. 2 a) 4., SPEC-678 Nr. 1 | [ADR-0177](../plan/adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) · Entwurf zu Teil B | nein | Bezug unklar |
+
+### Wortlaut
+
+**F-8, sicherer Weg ohne Handgriff.** Die Bibliothek erkennt selbst, dass es zum wiederhergestellten Wert einen späteren
+geben kann, und behandelt ihn dann wie einen Wert ohne Nachweis. Die Wirkung ist dieselbe wie im Entwurf, nur ohne
+Zutun des Betreibers. In SPEC-675 Nr. 3 ersetzt das die drei Sätze ab „Den Nachweis eines früheren Werts“:
+
+> Ein Nachweis `PTC-CT-08` für zwei Werte nennt den früheren und den späteren und, ob er auch umgekehrt bestanden ist.
+> Die Komposition hält ihn vor, solange eine aufbewahrte Sicherung den früheren nennt.
+>
+> **Nach einem Restore:** Mit `RestoreNotice` kennzeichnet `applyRestore` jede Bindung einer Fachdomäne außer `iam`, die
+> nicht `RETIRED` ist. Solange das Kennzeichen besteht, vergleicht die Bibliothek den geltenden Wert, auch einen leeren,
+> mit jedem Wert, der von ihm aus über einen oder mehrere solcher Nachweise als späterer erreichbar ist. Ist für einen
+> davon nicht belegt, dass der geltende die unter ihm angelegten Objekte liest, gilt für jeden Auftrag SPEC-677 Nr. 2 a)
+> 4. wie ohne Nachweis, und kein Bestandslauf beginnt (`CAPABILITY_MISSING`). Nach der Freigabe eines anderen Werts gilt
+> dieselbe Prüfung für diesen. Das Kennzeichen endet mit einer nach dem Restore vorgelegten und freigegebenen Fassung,
+> die den geltenden Wert wiederholt; damit bestätigt die Fachdomäne ihn als den zuletzt freigegebenen. Solange es
+> besteht, ist eine Vorlage mit dem Inhalt der geltenden Fassung deshalb eine neue Fassung und verwirft keine.
+
+Dazu gehören:
+
+- SPEC-679 Nr. 3: `blf_prov_binding` führt das Kennzeichen.
+- Entscheidungstext und Konsequenzen: Die „Pflicht des Betreibers“ entfällt. Statt dessen: „Nach einem Restore mit
+  Angabe wartet eine Bindung, wenn es zu ihrem Wert einen späteren gibt, dessen Objekte er nicht nachweislich findet.
+  Das trifft auch eine Bindung, die den späteren Wert nie hatte, wenn eine andere derselben Umsetzung ihn erhielt; die
+  Fachdomäne bestätigt dann den geltenden mit einer Freigabe.“
+- Verbleibende Grenze: „Nach einem Restore läuft keine ältere Komposition, der Nachweise späterer Werte fehlen.“ Das ist
+  kein Handgriff, sondern der Verzicht auf einen zusätzlichen Rückschritt.
+- `PRV-CT-105`, statt des Laufs mit entferntem Nachweis: „Restore mit Angabe auf den früheren Wert, alle Nachweise
+  unverändert vorhanden; unter dem späteren entstand ein Objekt mit eigenen Merkmalen, das der frühere nicht findet: Ein
+  Entzug wartet mit `CAPABILITY_MISSING`, keine Anlage, kein Bestandslauf; nach Freigabe des späteren wird er
+  `VERIFIED`. Derselbe Lauf mit drei Werten: Nach Freigabe des mittleren wartet er weiter. Umkehrung belegt: Er läuft
+  sofort. Geltender Wert erneut freigegeben: Er läuft.“
+- Rote Mutationen: „Der spätere Wert wird nach dem Restore nicht beachtet“, „Nur der unmittelbar nächste Wert zählt“,
+  „Jede Freigabe beendet das Kennzeichen“.
+
+**F-9,** statt „Die folgenden Sätze gelten nicht für `iam`.“ und dem Folgesatz:
+
+> Die übrigen Sätze dieser Nummer gelten auch für `iam`, ausgenommen die nächsten vier. Zwei Bindungen derselben
+> Umsetzung dürfen verschiedene Werte tragen.
+
+Die vier sind: verschiedene Werte je Bindung, Angaben je `configurationDigest`, Verwendung statt des Deskriptors,
+Festhalten im Aufrufkontext. Sie bleiben unverändert hintereinander stehen.
+
+**F-10,** SPEC-675 Nr. 5 b), nach „mit den dort genannten Ausnahmen“:
+
+> Ausgenommen ist auch eine Ressource, die allein wegen des unbeantworteten Aufrufs dazugehört, sobald er mit `REJECTED`
+> oder `RETRYABLE` beantwortet ist.
+
+`PRV-CT-105` zusätzlich: „Antwortet das Ziel auf die bei der Freigabe offene Anlage mit `RETRYABLE`, legt der nächste
+Versuch das Objekt an“. Rote Mutation: „Eine abgewiesene Anlage bleibt mehrdeutig“.
+
+**F-11:**
+
+- SPEC-675 Nr. 3 b): Der Absatz endet mit Sätzen zu `iam`. „Bei einer solchen Bindung“ bezöge sich darauf. Besser:
+  „Fehlt bei einer Bindung einer Fachdomäne außer `iam` allein der Nachweis …“.
+- SPEC-677 Nr. 2 a) 4.: „Wartezeit, Audit und Meldung folgen der Regel für eine fehlende Umsetzung.“ Sonst ist offen, ob
+  300 s oder das Backoff eines nicht gezählten Versuchs gilt.
+- SPEC-678 Nr. 1: „gleich aus welchem Grund der Connector abbricht“ träfe auch eine klare Abweisung des Ziels und die
+  Connectoren von `iam`. Besser: „Bemerkt der Connector den Mangel erst nach einem gesendeten schreibenden Teilschritt,
+  ist das Ergebnis `UNKNOWN`.“
+
+### Antworten
+
+**Abweichung 1, `iam`.** In der Sache richtig und mit
+[LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) vereinbar. Ein Nachweis gilt
+nur, wo er Produkt, Version und ausgewiesene Konfiguration umfasst; ein eigener je Ziel ist dafür nicht nötig. Eine
+nicht umfasste Konfiguration zählt als `NONE`, sobald F-9 behoben ist. Die beiden Läufe in `PRV-CT-105` prüfen beide
+Richtungen.
+
+**Abweichung 2, unbeantworteter Aufruf.** Notwendig und richtig: Ohne sie entstünde ein zweites Objekt. Es fehlt F-10.
+
+**Abweichung 3, eigene Merkmale.** Richtig. Ohne sie wäre das Objekt nach dem Restore fremd, und der Entzug würde nach
+j) abgewiesen statt ausgeführt.
+
+**Restrisiko.** Mit e) vereinbar, mit f) und j) nicht. Nach f) setzt Erfolg die Verifikation voraus, und ein Lesen, das
+das Objekt nicht finden kann, ist keine. Nach j) beweist die wiederhergestellte Datenhaltung allein nichts, hier
+bestimmte sie aber den Wert. Eine Betreiberpflicht nennt das Lastenheft allein für die Abgrenzung unabhängiger
+Installationen.
+
+**Die beiden vorgeschlagenen Wege:**
+
+| Weg | Urteil |
+|---|---|
+| `ABSENT` nach jedem Restore erst nach einem Treffer | Sicher, aber zu weit: Was nie angelegt wurde, zeigt kein Lesen. Neue Objekte ließen sich nicht mehr anlegen, und ein Entzug dazu bliebe offen. Beschränkt auf Ressourcen mit Eigentumsnachweis verfehlt er den Fall aus F-2. |
+| Bestätigung bei der Freigabe der Restore-Sperre | Trägt nicht: Entzüge laufen vor dieser Freigabe, und genau sie gelten zu Unrecht als erfüllt. |
+| Prüfung gegen die Nachweise der Komposition (F-8) | Sicher ohne Handgriff. Entzüge laufen nach dem Restore sofort, außer es gibt einen späteren Wert ohne belegte Umkehrung. |
+
+### Verdikt zum Nachtrag
+
+**Teil A: vorlagereif, ja.** Client-Bibliothek, Testkit und der Satz für „allein A“ sind richtig übernommen.
+
+**Teil B: vorlagereif, nein.** F-8, F-9 und F-10 zuerst einarbeiten; F-11 kann mit. Wird der Wortlaut übernommen, ist
+Teil B vorlagereif, und ein weiteres Gegenlesen braucht es nur bei Abweichungen davon.
