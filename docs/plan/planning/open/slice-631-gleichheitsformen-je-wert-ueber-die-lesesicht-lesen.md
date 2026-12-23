@@ -140,7 +140,7 @@ geht, gleicht ab.
 | 7 b): Frist, Ausfall, nicht gehalten | L9; Frist in einer Entscheidung unverändert, bestehende Fälle |
 | `PDS-CT-07`, jeder Teil | L1 bis L6 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile `PDS-CT-07`: alle sechs Mutationen | L1 bis L6 und [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) S3, S6, S7 |
-| `SPEC-238` Nr. 1 b): „Eine Kennung eines anderen Mandanten ergibt die leere Liste“ | L4 folgt `SPEC-388` Nr. 7 b) und `PDS-CT-07` (`null`); Frage in §6 |
+| `SPEC-238` Nr. 1 b) in der Fassung vom 2026-12-23: Die Kennung eines anderen Mandanten ergibt wie eine unbekannte `null`, die leere Liste gehört allein zu einem Objekt des eigenen Mandanten | L3, L4; dass die Engine beide gleich behandelt: [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) (V9) |
 | DoD Operation / Filter | L1 bis L6 / L7 bis L10 |
 
 ## 4. Trigger
@@ -173,10 +173,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Frage an den Architect, hält den Slice nicht auf: `SPEC-238` Nr. 1 b) nennt für die Kennung eines anderen Mandanten
-  die leere Liste, `SPEC-388` Nr. 7 b), `PDS-CT-07` und
-  [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) nennen `null`. Gebaut wird `null`; die
-  Engine liest nur Objekte des eigenen Mandanten und erreicht den Fall nicht — **Ausgang:** bei der Closure.
 - Eine Testsicht, die Aufrufe weiterreicht, könnte ungefiltert antworten und einen Fehler verdecken — **Ausgang:** bei
   der Closure.
 
