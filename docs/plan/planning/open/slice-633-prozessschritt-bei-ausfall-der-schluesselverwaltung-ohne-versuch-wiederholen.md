@@ -119,7 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| D1 | `PSEUDONYMIZATION_UNAVAILABLE` aus der Auswertung, aus `prepare` und aus dem Befehl, je mehr Durchläufe als `maxAttempts` | Instanz bleibt `RUNNING`, `stepAttempts` unverändert, `stepDeferrals` gleich der Zahl der Durchläufe | Unit | Durchlauf zählt als Versuch; nur ein Weg ist ausgenommen |
+| D1 | `PSEUDONYMIZATION_UNAVAILABLE` aus der Auswertung, aus `prepare`, aus dem Befehl und aus dem zweiten Konflikt der Pseudonymisierung, je mehr Durchläufe als `maxAttempts`; Gegenfall: Der erste Konflikt im letzten erlaubten Durchlauf zählt als Versuch | Instanz bleibt `RUNNING`, `stepAttempts` unverändert, `stepDeferrals` gleich der Zahl der Durchläufe | Unit | Durchlauf zählt als Versuch; nur ein Weg ist ausgenommen |
 | D2 | D1 mit beschädigter gespeicherter Form als Ursache | wie D1 | Unit | Unterscheidung nach Ursache |
 | D3 | Wartezeit bei fester Zufallsquelle über 10 Durchläufe, je für die drei Codes | 2 s, 4 s, 8 s … höchstens 300 s, auch nach dem Jitter | Unit | Wartezeit aus `stepAttempts`; Grenze vor dem Jitter; Policy-Codes bleiben bei 2 s |
 | D4 | Behebung nach mehr als `maxAttempts` Durchläufen, mit `END_ASSIGNMENT` und mit `DELETE_RELATION` | der Entzug wirkt genau einmal; ein erneuter Aufruf wirkt nicht erneut | Unit | Aufgabe nach der Höchstzahl; Wiederholung mit neuer `commandId` |
