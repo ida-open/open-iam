@@ -34,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 einem unbekannten Ausgang setzt die Bibliothek nur mit nachgewiesener Garantie fort, und ein Entzug wartet nicht auf
 die Klärung.
 
-**Herkunft:** einer von zwanzig Teilen des bisherigen
+**Herkunft:** einer von vierundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für einen Lauf und ein Review zu groß war
 ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md), F-6). Der Operator hat Schnitte als
@@ -228,7 +228,7 @@ liegt in `done/`. Über jede vorgelegte ADR, die `SPEC-677` Nr. 2 f), Nr. 3 oder
 Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md)
-beginnt; kein Release der Bibliothek vor slice-659.
+beginnt; kein Release der Bibliothek vor slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

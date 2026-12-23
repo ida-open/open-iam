@@ -37,7 +37,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Zielbindung umfasst mehrere benannte Teile eines Ziels und eine freigegebene Konfiguration ihres
 Connectors; beides ändert sich erst mit der Freigabe durch eine zweite Person, während die geltende Fassung weiterläuft.
 
-**Herkunft:** einer von zwanzig Teilen des bisherigen
+**Herkunft:** einer von vierundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil die
 angenommenen ADRs ihn zu groß gemacht hätten.
 
@@ -61,6 +61,9 @@ von `iam` als Teile, und ihre Prüfung auf Überschneidung vergleicht Teile.
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md), der die Angabe baut; für `inSync`
   und die Sicht — [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md); für eine
   Ablösung — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Liste nicht nachgewiesener Operationen (`PRV-CT-167`) —
+  [slice-684](slice-684-nicht-nachgewiesene-operationen-in-der-zielbindung.md); Fehlen nach einer anderen
+  `connectorVersion` (`PRV-CT-168`) — [slice-685](slice-685-fehlen-nach-einem-versionswechsel-des-connectors.md).
 - Prüfung externer Vertragsmodule — kein Gate dieses Repos sieht sie; die Dokumentation nennt die Bedingungen
   ([ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md)).
 
@@ -262,7 +265,7 @@ Spezifikation. Ein Reviewer hat die Zellen zu `PRV-CT-141` und `PTC-CT-16` gegen
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-683](slice-683-anfangsgeheimnis-bei-der-anlage.md) beginnt; kein Release der Bibliothek vor
-[slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+[slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -11,10 +11,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) b), c), e), f),
 h) · [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) („Boundary (Löschumfang,
 Ressource einer Fachdomäne)“) · [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md),
-[ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md)
+[ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md),
+[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (neues Objekt nach dem Löschen)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 2 b) und c) · `SPEC-677` Nr. 5 und Nr. 7 a) · `SPEC-679` Nr. 2 bis Nr. 4 ·
-`SPEC-681` · `SPEC-682` (`PRV-CT-158` ohne die Teilfälle späterer Slices, Teilfälle aus `PRV-CT-102` und `PRV-CT-156`)
+`SPEC-681` · `SPEC-682` (`PRV-CT-158` ohne die Teilfälle späterer Slices, Teilfälle aus
+`PRV-CT-102`, `PRV-CT-156` und `PRV-CT-161`)
 
 **Verantwortlich:** —
 
@@ -30,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 die Maßnahme aufzugeben. Einen Entzug, den kein Bedarf mehr braucht und den das Ziel ablehnt, kann ein Berechtigter
 ausdrücklich aufgeben.
 
-**Herkunft:** einer von zwanzig Teilen des bisherigen
+**Herkunft:** einer von vierundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Er trägt die Teile von
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) und
 [ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md), die Löschfreigabe und Löschumfang voraussetzen;
@@ -60,7 +62,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Behandlung neben einer Schutzmaßnahme:** Löschfreigabe, `KEEP` und gelöschtes Quellobjekt bei allein lebender
       Maßnahme; A-1 bis A-8 sind grün, ihre Mutationen rot.
-- [ ] **Aufgeben:** Wirkung von `DISCARD`, Kennzeichen an der Ressource, Meldung und Audit; A-9 bis A-18 sind grün,
+- [ ] **Aufgeben:** Wirkung von `DISCARD`, Kennzeichen an der Ressource, Meldung und Audit; A-9 bis A-19 sind grün,
       ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, wann `DISCARD` einen Entzug aufgibt, was danach im Ziel
       stehen kann und dass der Entzug einer lebenden Schutzmaßnahme geschuldet bleibt.
@@ -106,7 +108,7 @@ gegen den Bestand gelesen.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Behandlung bei allein lebender Maßnahme, Aufgeben unter der Sperre der Ressource, Kennzeichen eines aufgegebenen Entzugs |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-158`, Teilfälle aus `PRV-CT-102` und `PRV-CT-156` nach den Zellen unten |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-158`, Teilfälle aus `PRV-CT-102` und `PRV-CT-156` nach den Zellen unten, Teilfall aus `PRV-CT-161` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | dritter Liefer-Punkt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -143,6 +145,7 @@ ohne `protective`, m eine Schutzmaßnahme, a ein Mitglied, das allein e verlangt
 | A-16 Ungeklärter Aufruf | B, `PRV-CT-158` | `ADD_MEMBER` a ohne geklärten Ausgang, `DISCARD`: Die Schreibsperre bleibt bis zur Klärung. `retireBinding`: slice-659 | `DISCARD` hebt die Schreibsperre auf |
 | A-17 Behandlung bleibt | B, `PRV-CT-158` | `REMOVE` ohne Freigabe: Nach `DISCARD` des Entzugs von a steht das Löschen aus; eine Freigabe löscht | `DISCARD` beendet auch die Behandlung nach `REMOVE` |
 | A-18 Ende des Kennzeichens | B, `PRV-CT-158` | a aufgegeben, ein zählendes Lesen ohne Abweichung, c von Hand eingefügt, neuer Bedarf mit b: c bleibt und wird dem `DriftHandler` vorgelegt. `inSync`: slice-656; anderer Zugang: slice-657 | Kennzeichen endet allein mit einem neuen Bedarf |
+| A-19 Fremdes nach dem Löschen | B, `PRV-CT-161` | Wie L-24 aus slice-666, `QUARANTINED` mit `OWNERSHIP_MISSING`: Danach entfällt ein Bedarf mit `ABSENT`, `DISCARD`: kein offener Auftrag, keine Löschfreigabe, das Objekt steht. Mit neuem Bedarf `PRESENT`, Vorschau und Freigabe gelingt `adopt` | `DISCARD` lässt die Löschfreigabe bestehen; `adopt` verlangt vorher `releaseOwnership` |
 
 **Zustandsraum (vorläufig):**
 
@@ -159,7 +162,7 @@ ohne `protective`, m eine Schutzmaßnahme, a ein Mitglied, das allein e verlangt
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat A-1 bis A-18 gegen die Spezifikation gelesen; der Bericht liegt nach
+**Einplanung** (`open` → `next`): Ein Reviewer hat A-1 bis A-19 gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md) liegt in
@@ -168,7 +171,7 @@ der Vorlage unter `docs/reviews/`.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md) beginnt; kein Release der Bibliothek vor
-[slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+[slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

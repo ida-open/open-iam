@@ -28,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 verwendet ihn für diesen einen Aufruf und verwirft ihn. Er tut das allein für eine Klasse, die die freigegebene
 Zielbindung nennt.
 
-**Herkunft:** einer von zwanzig Teilen des bisherigen
+**Herkunft:** einer von vierundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) angelegt. Die geänderte Liste einer geltenden
 Bindung setzt die neue Fassung aus slice-663 voraus; dort hätte der Gegenstand den größten Teil der Bibliothek noch
@@ -155,8 +155,8 @@ nach der Vorlage unter `docs/reviews/`.
 `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnt; kein Release der Bibliothek vor
-slice-659.
+[slice-684](slice-684-nicht-nachgewiesene-operationen-in-der-zielbindung.md) beginnt; kein Release der Bibliothek vor
+slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

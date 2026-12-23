@@ -156,8 +156,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Start** (`next` → `in-progress`): [wave-004-kern](../wave-004-kern.md) und
 [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) liegen in `done/`,
 kein Slice in `in-progress/` nennt in §3 `PostgresSchema.kt` oder die Initialisierung in `blf-engine`, und der Operator
-hat den Bau freigegeben. Über [ADR-0198](../../adr/0198-zielbindung-ohne-ressourcenklassen.md)
-und jede weitere vorgelegte ADR, die den Arbeitsbereich ändert, ist entschieden.
+hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) beginnt.

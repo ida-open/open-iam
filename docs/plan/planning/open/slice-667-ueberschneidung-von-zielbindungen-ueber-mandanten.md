@@ -29,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Zwei Zielbindungen schreiben nie in denselben Bereich eines Ziels, auch nicht aus zwei Mandanten und auch
 nicht nach zwei gleichzeitigen Freigaben; die andere Bindung erfährt allein der Betreiber.
 
-**Herkunft:** einer von zwanzig Teilen des bisherigen
+**Herkunft:** einer von vierundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Der Operator hat den Schnitt als Planung freigegeben, nicht den Bau.
 
@@ -53,6 +53,8 @@ die Prüfung im selben Mandanten aus slice-541, weil ohne Zugangsdaten niemand s
   die Prüfung auf fehlende Teilnehmer —
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). Hier entsteht der Vertrag
   `TenantErasureParticipant` in `blf-api` mit der Umsetzung der Bibliothek; ihre Fälle rufen ihn selbst.
+- Bindung ohne Klassen (`PRV-CT-180`), auch über Mandanten —
+  [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 - Neue Typen in `blf-provisioning-api`: `BindingFinding.overlaps` steht seit slice-541.
 
 ## 2. Definition of Done
@@ -178,7 +180,7 @@ Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) beginnt; kein Release der Bibliothek vor
-[slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+[slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

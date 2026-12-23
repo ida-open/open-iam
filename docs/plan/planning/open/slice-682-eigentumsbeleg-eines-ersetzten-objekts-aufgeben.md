@@ -30,7 +30,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 Eigentumsbeleg auf. Danach gilt das neue Objekt als fremd, bis eine andere Person es übernimmt; Geschuldetes bleibt und
 bleibt gemeldet.
 
-**Herkunft:** einer von zwanzig Teilen des bisherigen
+**Herkunft:** einer von vierundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) angelegt. Er setzt Klassifikation,
 Schutzmaßnahme, Restore, Bestandslauf, Löschfreigabe, Aufgeben eines Entzugs und Merkmal voraus (slice-673, 675, 674,
@@ -180,7 +180,7 @@ nach der Vorlage unter `docs/reviews/`.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) beginnt; kein Release der Bibliothek vor
-slice-659.
+slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

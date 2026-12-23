@@ -31,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne entzieht mit einer Schutzmaßnahme genau das, was sie nennt, auch gegen widersprechende
 Bedarfe, und verlangt mit einem Bedarf, dass eine Ressource deaktiviert ist.
 
-**Herkunft:** einer von zwanzig Teilen des bisherigen
+**Herkunft:** einer von vierundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 aus
 [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) abgetrennt: Mit den Formen aus
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) trüge er Klassifikation, Beleg und
@@ -198,7 +198,7 @@ liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, 
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) beginnt; kein Release der Bibliothek vor
-slice-659.
+slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
