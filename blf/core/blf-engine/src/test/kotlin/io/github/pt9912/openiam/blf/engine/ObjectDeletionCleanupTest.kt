@@ -247,6 +247,8 @@ class ObjectDeletionCleanupTest {
             error("nicht gebraucht")
         override fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
             error("nicht gebraucht")
+        override fun getForUpdate(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
+            error("nicht gebraucht")
         override fun insert(tx: Transaction, tenantId: TenantId, entry: VaultEntry) = error("nicht gebraucht")
         override fun addRef(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
             error("nicht gebraucht")

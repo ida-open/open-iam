@@ -1385,6 +1385,7 @@ class VaultEntry( val context: AttributeContext, val token: String, val lookups:
 interface PseudonymVault {
 fun find(tx: Transaction, tenantId: TenantId, context: AttributeContext, keyId: String, mac: ByteArray): VaultEntry?
 fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry?
+fun getForUpdate(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry?
 fun insert(tx: Transaction, tenantId: TenantId, entry: VaultEntry)
 fun addRef(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String)
 fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String)

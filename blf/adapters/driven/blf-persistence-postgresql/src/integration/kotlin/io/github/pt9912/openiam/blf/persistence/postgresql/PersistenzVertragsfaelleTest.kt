@@ -498,6 +498,6 @@ class PersistenzVertragsfaelleTest {
         const val INSTALLATION = "contract-installation"
         const val AUDIT_CLEAR = "TRUNCATE blf_audit, blf_audit_head, blf_audit_checkpoint, " +
             "blf_installation_audit_event, blf_installation_audit_head, blf_installation_audit_checkpoint"
-        val VAULT_CASES = (1..6).map { "VLT-CT-0$it" } + listOf("ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06")
+        val VAULT_CASES = (1..7).map { "VLT-CT-0$it" } + listOf("ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06")
     }
 }
