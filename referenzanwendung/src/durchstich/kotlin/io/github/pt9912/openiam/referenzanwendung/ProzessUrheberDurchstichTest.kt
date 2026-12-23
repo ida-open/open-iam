@@ -203,6 +203,35 @@ class ProzessUrheberDurchstichTest {
     }
 
     /**
+     * V legt den Eintrag mit `marke` = `berichte` an, danach folgt eine Version von X. Schritt 1 schreibt denselben
+     * Wert aus dem Pfad zur Einheit, die U benannt hat, und erzeugt keine Version. Der Rollenbefehl derselben Instanz
+     * verwendet `marke` zur Version des Ereignisses und zählt trotzdem U mit. Hat X die Einheit benannt, entsteht die
+     * Rolle.
+     *
+     * @spec SEC-53 eigene Prozessschreibung aus einer Pfadlesung auch mit gleichem Wert nach fremder Zwischenversion
+     * @spec SPEC-402 Nr. 7 c) (3)
+     */
+    @Test
+    fun `eine Eigenschreibung mit gleichem Wert nach fremder Version zählt beim Rollenbefehl der Instanz mit`() {
+        assertAll(listOf(true, false).map { own -> { assertSameValue(own) } })
+    }
+
+    private fun assertSameValue(own: Boolean) = fixture("gleich-$own", pfadkopie(ASSIGN, "leer")).use { test ->
+        val unit = test.unit(test.x, "haus")
+        test.write(if (own) test.u else test.x, UNIT, unit, "name", "berichte")
+        val member = test.member(test.v, test.person, unit, mapOf("marke" to "berichte"))
+        val created = test.state(MEMBER, member).version
+        test.write(test.x, MEMBER, member, "anstoss", "neu")
+        val marke = StandKey.Position(MEMBER, member, "marke")
+        assertEquals(setOf("v"), actors(test.causes(marke)))
+        test.step()
+        assertEquals(created + 1, test.state(MEMBER, member).version)
+        assertEquals(own, "u" in actors(test.causes(marke)))
+        assertEquals(listOf("RUNNING"), test.instances(ROLLE, member).map { it.first })
+        if (own) assertRejected(test, member) else assertAssigned(test, member, test.person)
+    }
+
+    /**
      * V hängt den Eintrag von einer Einheit `berichte` an die, deren Namen U auf denselben Wert gesetzt hat: Das
      * berechnete `bereich` behält seinen Wert, sein Auftrag trägt allein V. Die erste Berechnung löst eine eigene
      * Instanz aus, die denselben Stand liest.
