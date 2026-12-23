@@ -183,6 +183,8 @@ anschließt.
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt in `done/`: Der Lauf
 `PURGE_KEY_FORMS` entfernt auch die je Wert abgelegten Formen und endet erst, wenn `removeForms` für beide Ablagen 0
 meldet.
+Der Operator hat die offene Frage zum `reasonCode` aus §6 entschieden; Ort ist die Historie der Spezifikation oder, wenn
+der Text bleibt, §3 dieses Plans.
 
 **Rückführungen**
 
@@ -214,6 +216,10 @@ dasteht.
 - `removeForms` sucht bei jedem Aufruf zuerst in der Formtabelle des geltenden Stands; sie hat keinen Index auf `key_id`
   (`SPEC-256` Nr. 9), und der Lauf ruft es wiederholt, bis beide Formtabellen leer sind. Die Laufzeit an einem großen
   Bestand ist nicht gemessen. **Ausgang:** bei Closure.
+- **Offene Frage an den Operator, vor dem Start zu entscheiden:** Welchen `reasonCode` trägt das Laufereignis nach
+  `SPEC-241` Nr. 2 c), wenn der Lauf wegen `TransactionFailed` aus dem Tresor in `QUARANTINED` endet? Der Text nennt bei
+  Nichtverfügbarkeit `PSEUDONYMIZATION_UNAVAILABLE`; nach `SPEC-236` Nr. 8 ist `TransactionFailed` kein Ausfall der
+  Pseudonymisierung. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

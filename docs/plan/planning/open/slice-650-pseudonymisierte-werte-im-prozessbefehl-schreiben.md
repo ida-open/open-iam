@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md)
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 1 e) (2), Nr. 3 b) und e), Nr. 4 d) · `SPEC-236` Nr. 1, Nr. 7 b) und
-Nr. 8 j) · `SPEC-237` Nr. 4 · `SPEC-388` Nr. 1 b) · `SPEC-242` (`PSEUDO-E2E-024`) — gelesen, nicht geändert.
+Nr. 8 · `SPEC-237` Nr. 4 · `SPEC-356` Nr. 7 · `SPEC-366` Nr. 1 a) · `SPEC-388` Nr. 1 b) · `SPEC-441` Nr. 2 e) ·
+`SPEC-242` (`PSEUDO-E2E-024`) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -34,8 +35,10 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein Prozess setzt mit `CREATE_OBJECT` und `UPDATE_OBJECT` neue Werte pseudonymisierter Attribute. Der Schritt
-prüft mit genau der Form, die er danach schreibt. Verwirft er den Befehl, bleibt im Tresor nichts zurück.
+**Ziel:** Ein Prozess setzt mit `CREATE_OBJECT` und `UPDATE_OBJECT` neue Werte pseudonymisierter Attribute. Eigene
+Vorteile und Eindeutigkeit prüft der Schritt mit genau der Form, die er danach schreibt. Der `MutationGuard` sieht bei
+gleichem Klartext dagegen die gespeicherte Form (`SPEC-366` Nr. 1 a)). Verwirft der Schritt den Befehl, bleibt im Tresor
+nichts zurück.
 
 **Ist:** `prepare` und `apply` sind seit
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) getrennt. Ein neuer Wert
@@ -72,9 +75,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       vorgesehenen Form. Der Satz in
       [`docs/user/regelpakete.md`](../../../user/regelpakete.md#nachschlagen-befehle-eines-prozesses) „Einen neuen Wert
       eines pseudonymisierten Attributs, auch beim Anlegen, schreibt ein Befehl noch nicht“ fällt im selben Commit.
-      (P1, P3, P5, P11 bis P13)
+      (P1, P3, P5, P11 bis P13, P18)
 - [ ] **Konflikt und Ausfall:** Ein Konflikt der Pseudonymisierung wiederholt den ganzen Schritt samt Wahl genau
-      einmal; ein Ausfall endet mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückgriff auf O. (P6 bis P9, P14 bis P17)
+      einmal. Ein Ausfall endet ohne Rückgriff auf O und ohne Teilzustand: bei den Schlüsseln und bei jeder anderen
+      Ausnahme des Tresors mit `PSEUDONYMIZATION_UNAVAILABLE`, bei `TransactionFailed` der Art `UNAVAILABLE` aus dem
+      Tresor in der Datenhaltung mit `PERSISTENCE_UNAVAILABLE` als gescheiterter Versuch. (P6 bis P9, P14 bis P17, P19)
 
 ### Abnahme- und Closure-Pflichten
 
@@ -109,18 +114,31 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-security`: `PseudonymWriteForms.kt` | update | `propose` und `record`; das Schreiben am Objektport bleibt |
-| `blf-engine`: `EngineObjectWriter.kt`, `ObjectProcessObjectCommands.kt` | update | `prepare` bildet die Form vor `plan` und `checkRights`, `Prepared` trägt sie, `write` schreibt sie; `execute` bleibt `apply` nach `prepare` |
+| `blf-engine`: `EngineObjectWriter.kt`, `PseudonymVersionForms.kt`, `ObjectProcessObjectCommands.kt` | update | `prepare` bildet die Form vor `plan` und `checkRights`, `Prepared` trägt sie, `write` schreibt sie; der Wächter erhält den Plan mit der gespeicherten Form, die Rechteprüfung den mit der vorgesehenen (P18); `execute` bleibt `apply` nach `prepare` |
 | `blf-process`: `ProcessKernel.kt` | update | `Conflicts` wiederholt heute jeden `CONFLICT` bis zur Höchstzahl; für den Konflikt der Pseudonymisierung gilt genau eine Wiederholung |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `referenzanwendung`: `Basiskomposition.kt` | update | Formbildung am Prozessbefehl |
-| `PseudonymWriteFormsTest.kt`, `ObjectProcessObjectCommandsTest.kt`, `ProcessKernelTest.kt` | update | Unit-Fälle; „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ erwartet für einen neuen Wert danach die Wirkung |
+| `PseudonymWriteFormsTest.kt`, `ObjectProcessObjectCommandsTest.kt`, `ProcessKernelTest.kt` | update | Unit-Fälle; „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ erwartet für einen neuen Wert danach die Wirkung, ebenso der Fall zu O19 aus slice-317, der die Abweisung hält |
 | `ProzessStandwahlPostgresTest.kt`, Fixture mit Modell über ein pseudonymisiertes Attribut | update / neu | Zellen mit E |
-| `docs/user/regelpakete.md` | update | Befehle schreiben neue Werte; Verhalten bei Ausfall |
+| `docs/user/regelpakete.md`, `docs/user/pseudonymisierung.md` | update | Befehle schreiben neue Werte; Verhalten bei Ausfall mit beiden Codes; der Satz „Ein Prozessbefehl setzt keine neuen pseudonymisierten Werte“ fällt |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 5 Dateien im Hauptcode, 5 in den Tests, 13 Zellen. **Gemeinsame Dateien:** `ProcessKernel.kt`,
-`soll.tsv` und `Basiskomposition.kt` mit slice-633; `EngineObjectWriter.kt`, `ObjectProcessObjectCommands.kt` und
-`Basiskomposition.kt` mit slice-302. Beide folgen auf diesen Slice.
+**Größe:** etwa 6 Dateien im Hauptcode, 5 in den Tests, 19 Zellen. **Gemeinsame Dateien:** `ProcessKernel.kt`,
+`soll.tsv` und `Basiskomposition.kt` mit slice-633, der auf diesen Slice folgt; `ProcessKernel.kt`, `soll.tsv` und
+`ProzessStandwahlPostgresTest.kt` mit slice-617; `EngineObjectWriter.kt`, `Basiskomposition.kt` und `soll.tsv` mit dem
+Objektschreibpfad von slice-302. `ProcessStandwahl.kt` und `ProcessCommandStep.kt` ändert dieser Slice nicht.
+
+**Reihenfolge des Baus:**
+
+| Abschnitt | Dateien | Zellen | Beginn |
+|---|---|---|---|
+| 1 | `blf-security` | `propose` und `record` allein: P10, P16 und die Anteile an P2, P4, P12 | mit dem Start |
+| 2 | `blf-engine`, `Basiskomposition.kt`, deren Zeilen in `soll.tsv` | P1 bis P5, P7, P8, P10 bis P13, P16, P18, P19 mit U am Befehl | nach Abschnitt 1; der Teil am Schritt folgt in Abschnitt 3 |
+| 3 | `ProcessKernel.kt` mit seinen Zeilen in `soll.tsv`, alle Fälle am Schritt und mit E | P6, P9, P14, P15, P17; Zählung in P19; alle Zellen mit E | slice-617 liegt auf `main` und ist eingearbeitet |
+
+An `EngineObjectWriter.kt` und `Basiskomposition.kt` arbeiten dieser Slice und slice-302 an verschiedenen Stellen: hier
+die Formbildung, dort der Aufruf der Validierung nach Formbildung und Eindeutigkeit. Wer als Zweiter nach `main` geht,
+arbeitet `main` ein und fährt die Fälle beider Slices an diesen Dateien neu.
 
 **Matrix nach Klassen** (U ist `make test`, E `make e2e-embedded`; D ist ein stabiles Attribut (`DETERMINISTIC`), T ein
 rückführbares (`TOKENIZED`); in den Spalten „Klasse“ und „Erwartung“ ist U die auslösende Person):
@@ -133,8 +151,8 @@ rückführbares (`TOKENIZED`); in den Spalten „Klasse“ und „Erwartung“ i
 | P4 | `PSEUDO-E2E-024` (b): N setzt einen Klartext ohne Eintrag, ohne Vorteil für U | gespeicherte Form bytegleich mit der in `after` geprüften, ein Eintrag mit Zahl 1 | U, E | `apply` bildet die Form neu |
 | P5 | `PSEUDO-E2E-024` (c): kein Eintrag, keine Siegelzeile; N setzt X und ein gewöhnliches Attribut zu Gunsten von U, O ein unbeteiligtes | es wirkt O; danach weder Eintrag noch Siegelzeile | U, E | `prepare` legt Eintrag oder Zeile an |
 | P6 | `PSEUDO-E2E-024` (d): N setzt statt X das Attribut Y (T), das **kein Modell liest**; Klartext ohne Eintrag; eine Validierung verlangt **`ne`** zwischen Y des Objekts und Y eines verbundenen Objekts V; zwischen `prepare` und `apply` schreibt eine zweite Transaktion denselben Klartext in Y von V fest | kein Teilzustand des ersten Durchlaufs; der Schritt läuft genau einmal neu, mit der Form des fremden Eintrags; die Validierung weist ab, Y bleibt, Zahl bleibt 1 | U mit gestellter Validierung am `MutationGuard`; E erst mit echter Validierung, siehe Satztabelle | `apply` übernimmt das fremde Token ohne neue Prüfung |
-| P7 | `PSEUDO-E2E-024` (e): wie P4, kein nutzbarer Siegelschlüssel, danach wieder | `PSEUDONYMIZATION_UNAVAILABLE` aus `prepare`, kein Rückgriff auf O, kein Teilzustand; nach der Behebung wirkt N einmal | U; ungezählter Versuch siehe Satztabelle | ein Ausfall löst den Rückgriff auf O aus |
-| P8 | Schlüssel oder Tresor fallen erst in `apply` aus | wie P7, kein Rückgriff | U | Rückgriff nach begonnener Wirkung |
+| P7 | `PSEUDO-E2E-024` (e): wie P4, in `prepare` kein nutzbarer Siegelschlüssel; Tresor mit einer anderen Ausnahme als `TransactionFailed`; am geführten D aus P18 die Schlüssel für den Vergleich nicht lesbar; danach je wieder nutzbar | `PSEUDONYMIZATION_UNAVAILABLE` aus `prepare`, kein Rückgriff auf O, kein Teilzustand; nach der Behebung wirkt N einmal | U; ungezählter Versuch siehe Satztabelle | ein Ausfall löst den Rückgriff auf O aus |
+| P8 | Dieselben zwei Ausfälle erst in `apply` | wie P7, kein Rückgriff | U | Rückgriff nach begonnener Wirkung |
 | P9 | Konflikt in `apply` an Siegelzeile, Suchschlüssel, Token; nach dem ersten Durchlauf ändert eine fremde Transaktion die Wahl; zweiter Konflikt | der ganze Schritt samt Wahl läuft genau einmal neu und wählt neu; danach `PSEUDONYMIZATION_UNAVAILABLE` | U | allein `apply` wird wiederholt; Wiederholung bis zur allgemeinen Höchstzahl |
 | P14 | Eine gemeinsame Wiederholung: Siegelzeile, dann Suchschlüssel; Siegelzeile, dann Token in `record` | je `PSEUDONYMIZATION_UNAVAILABLE` nach zwei Durchläufen, kein Teilzustand; der erste Teil ist `PSEUDO-E2E-024` (h) | U, E | jede Ursache wird für sich einmal wiederholt |
 | P15 | Konflikt an der Siegelzeile, in der Wiederholung ein Deadlock, danach Erfolg | der Schritt gelingt im dritten Durchlauf; der Deadlock folgt `SPEC-441` Nr. 2 e), alle Durchläufe zählen gegen dessen Höchstzahl | U | jeder zweite Konflikt endet mit `PSEUDONYMIZATION_UNAVAILABLE` |
@@ -144,6 +162,8 @@ rückführbares (`TOKENIZED`); in den Spalten „Klasse“ und „Erwartung“ i
 | P11 | Befehl aus einer Activity (`execute`) mit neuem Wert, je D und T | wirkt wie P1 mit denselben Prüfungen | U | `execute` umgeht die Vorbereitung |
 | P12 | `PSEUDO-E2E-024` (g): wie P3 mit D; die Identität von U trägt ihren Wert allein mit einer Form unter S1, danach ist S2 aktiv und S1 lesbar; zweiter Lauf mit einem Klartext, den keine Identität trägt | `OWN_ADVANTAGE_REJECTED` für N, es wirkt O; im zweiten Lauf wirkt N, und die gespeicherten Gleichheitsformen sind die der Prüfung | U, E | `propose` nennt allein die Form des aktiven Schlüssels; `propose` nennt keine Gleichheitsformen |
 | P13 | Eindeutigkeit im Prozessbefehl: Klartext eines anderen Objekts, je D unter anderem Schlüssel und T | `UNIQUENESS_VIOLATED` schon in `prepare`, ohne Ereignis und ohne Tresorzustand | U | Prüfung erst in `apply`; Prüfung gegen die aktive Form allein |
+| P18 | Gegenstück zu O20 aus slice-317: `UPDATE_OBJECT` setzt ein geführtes D einer verknüpften Identität nach einem Schlüsselwechsel auf denselben Klartext; Gegenfall: anderer Klartext | zugelassen: Der `MutationGuard` erhält die gespeicherte Form, die Prüfung eigener Vorteile und `record` die vorgesehene unter dem aktiven Schlüssel; Objektzustand und `applied` tragen sie, `version` steigt um 1, nie `NO_EFFECT`; Gegenfall `ATTRIBUTE_SOURCE_MANAGED` ohne neue Version und ohne neue Form | U, E | der Wächter erhält die vorgesehene Form; `record` schreibt die gespeicherte Form |
+| P19 | `TransactionFailed` der Art `UNAVAILABLE` aus dem Tresor in der Datenhaltung, je Tresoraufruf in `prepare` und in `apply`; danach wieder nutzbar; Ausfall bis zur Höchstzahl der Versuche | die Ausnahme erreicht den Prozesskern unverändert (`PERSISTENCE_UNAVAILABLE`), kein `CommandRejected`, kein Ereignis `REJECTED`, kein Rückgriff auf O, kein Teilzustand; der Durchlauf zählt als gescheiterter Versuch, nach der Behebung wirkt N genau einmal; mit erschöpften Versuchen `FAILED` | U; E mit einem SQL-Fehler der Tresorfunktion, je einmal in `prepare` und in `apply` | `TransactionFailed` wird zu `PSEUDONYMIZATION_UNAVAILABLE` umgedeutet; der Durchlauf zählt nicht |
 
 **Satztabelle:**
 
@@ -160,12 +180,17 @@ rückführbares (`TOKENIZED`); in den Spalten „Klasse“ und „Erwartung“ i
 | `PSEUDO-E2E-024` (h) | P14, P17 mit E |
 | `SPEC-388` Nr. 1 b), `SPEC-235` Nr. 4: `afterEqualityForms` vor der Prüfung auf eigene Vorteile | P12 |
 | `SPEC-253` Nr. 6 am Prozessbefehl | P13 |
+| `SPEC-366` Nr. 1 a): Nachher mit der gespeicherten Form allein für die Wächter; geschrieben wird auch bei gleichem Klartext, Objektzustand und `applied` mit der Form unter dem aktiven Schlüssel | P18; T mit dem Token des Eintrags P1 |
+| `SPEC-356` Nr. 7: gleicher Klartext eines geführten Attributs unverändert, ein anderer `ATTRIBUTE_SOURCE_MANAGED`, über `APPLY_COMMAND` wie über den Objektport | P18 |
+| `SPEC-356` Nr. 7: fehlendes oder gescheitertes Vergleichsergebnis `PSEUDONYMIZATION_UNAVAILABLE` ohne Wirkung | P7 am geführten D; scheitert der Vergleich mit `TransactionFailed`, P19 |
+| `SPEC-236` Nr. 8 vor a): `TransactionFailed` ist kein Ausfall der Operation, bei jeder Tresoroperation | P19; `CONFLICT` P15 |
 | `SPEC-401` Nr. 1 e) (2): pseudonymisiertes Attribut zulässig, nie `NO_EFFECT` | P1 |
 | `SPEC-401` Nr. 3 b): `propose` vor den Prüfungen, `record` in `apply` | P2 bis P5, P12 |
-| `SPEC-401` Nr. 3 b): Ausfall in Vorbereitung oder `apply` ohne Rückgriff | P7, P8 |
+| `SPEC-401` Nr. 3 b): Ausfall in Vorbereitung oder `apply` ohne Rückgriff | P7, P8, P19 |
 | `SPEC-401` Nr. 3 b): Wiederholung umfasst den ganzen Schritt samt Wahl | P6, P9 |
 | `SPEC-401` Nr. 3 b): `execute` außerhalb der Standwahl | P11 |
-| `SPEC-401` Nr. 3 e) (3): Ausfall ist kein Versuch | Ausnahme: slice-633; der Code entsteht in P7 bis P9 |
+| `SPEC-401` Nr. 3 e) (3): Abweisung mit `PSEUDONYMIZATION_UNAVAILABLE` ist kein Versuch | Ausnahme: slice-633; der Code entsteht in P7 bis P9 |
+| `SPEC-401` Nr. 3 e): Ausfall der Datenhaltung ist keine Abweisung und ein gescheiterter Versuch | P19 |
 | `SPEC-401` Nr. 4 d): Rückgriff auf O allein bei `OWN_ADVANTAGE_REJECTED`; verworfener Versuch schreibt nichts | P3, P5, P7 |
 | `SPEC-401` Nr. 4 a) (2): Auswerten auf der Ereignisgrundlage legt keine Form an | Ausnahme: slice-641 |
 | `PSEUDO-E2E-024` (a), (b), (c), (g) | P3, P4, P5, P12 mit E |
@@ -174,7 +199,7 @@ rückführbares (`TOKENIZED`); in den Spalten „Klasse“ und „Erwartung“ i
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 1 (`VLT-CT-07` und `VLT-CT-01` bis `-06`) | Vorleistung: slice-638; hier bleiben sie grün (`make contract-test`, `make integration-test-blf-persistence-postgresql`) |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 2 (geschriebene Version, Referenzen, gemeinsamer Commit und Rollback, Wiederholung) | Prozessweg: P1, P4 mit E, P9 mit U; Objektport: slice-317; Lauf: slice-280 |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 3 (Signaturen, Matrix, Gates) | `make gates`, `make spec-abdeckung` |
-| DoD Prüfen und Schreiben getrennt / Prozessbefehl / Konflikt und Ausfall | P2, P4, P10 / P1, P3, P5, P11 bis P13 / P6 bis P9, P14 bis P17 |
+| DoD Prüfen und Schreiben getrennt / Prozessbefehl / Konflikt und Ausfall | P2, P4, P10 / P1, P3, P5, P11 bis P13, P18 / P6 bis P9, P14 bis P17, P19 |
 
 ## 4. Trigger
 
@@ -183,12 +208,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
-liegt in `done/` (erfüllt am 2026-12-23), und der Architect hat zwei Befunde aus dessen
-[Code-Review](../../../reviews/2026-12-23-slice-317-review.md) entschieden: F-7 (`SPEC-366` Nr. 1 a), Bezug von „Dieses
-Nachher“) und F-8 (`SPEC-239` Nr. 4 b), Code bei Ausfall des Tresors in der Datenhaltung). Ort der Entscheidung ist die
-Historie der Spezifikation oder, wenn der Text bleibt, §3 dieses Plans. Danach folgen
+liegt in `done/`, und die Befunde F-7 (`SPEC-366` Nr. 1 a)) und F-8 (`SPEC-239` Nr. 4 b)) aus dessen
+[Code-Review](../../../reviews/2026-12-23-slice-317-review.md) sind in der Spezifikation entschieden. Beides ist am
+2026-12-23 erfüllt, F-7 und F-8 mit Commit `46e82e1a3`. Danach folgen
 [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
 und der Prozessanschluss von [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
+
+**Neben slice-617:** Dieser Slice kann beginnen, solange slice-617 gebaut wird, aber nicht vor ihm schließen.
+`ProcessKernel.kt` gehört bis zu dessen Closure allein ihm; Abschnitt 3 aus §3 wartet deshalb, bis slice-617 auf
+`main` liegt. Die Abschnitte 1 und 2 berühren von den Dateien aus dessen §3 allein `soll.tsv`, an anderen Zeilen; nach
+dem Einarbeiten von `main` wird das Delta neu gelesen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
