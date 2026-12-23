@@ -8595,7 +8595,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
 | `SPEC-163` | `TARGET_REQUEST_TIMEOUT` | 30 s | Timeout-Budget je Aufruf an das Zielsystem (SPEC-094) |
 | `SPEC-164` | `ORDER_LEASE_DURATION` | 300 s | Dauer, für die ein Worker einen Provisionierungsauftrag hält; der Worker verlängert sie während der Bearbeitung; Fencing nach SPEC-119 Nr. 3 |
 | `SPEC-165` | `PROVISIONING_MAX_ATTEMPTS` | 8 | Höchstzahl der Versuche eines Provisionierungsauftrags; nach Erschöpfung `QUARANTINED` mit `RETRIES_EXHAUSTED` (SPEC-119 Nr. 3) |
-| `SPEC-166` | `PROVISIONING_BACKOFF` | Anfangswartezeit 2 s, Faktor 2, Höchstwartezeit 300 s, Jitter ±20 % auf das Backoff; die Höchstwartezeit gilt nach dem Jitter (das Ergebnis liegt nie darüber) | Exponentielles Backoff mit Jitter zwischen den Wiederholungen; nennt das Ziel ein `Retry-After` r, gilt die Wartezeit min(max(Backoff, r), Höchstwartezeit), für jede Antwort des Ziels mit einem r, auch bei unbekanntem Ausgang und nicht lesbarem Istzustand; ein r über der Höchstwartezeit ergibt genau die Höchstwartezeit, auf r wird kein Jitter angewandt (SPEC-119 Nr. 3) |
+| `SPEC-166` | `PROVISIONING_BACKOFF` | Anfangswartezeit 2 s, Faktor 2, Höchstwartezeit 300 s, Jitter ±20 % auf das Backoff; die Höchstwartezeit gilt nach dem Jitter (das Ergebnis liegt nie darüber) | Exponentielles Backoff mit Jitter zwischen den Wiederholungen; nennt das Ziel ein `Retry-After` r, gilt die Wartezeit min(max(Backoff, r), Höchstwartezeit), für jede Antwort des Ziels mit einem r, auch bei unbekanntem Ausgang und nicht lesbarem Istzustand; antwortet das Ziel in einem `apply` mehrmals, zählt allein das r der Antwort, die das Ergebnis bestimmt (SPEC-137 Nr. 11 c) (3), SPEC-678 Nr. 1); ein r über der Höchstwartezeit ergibt genau die Höchstwartezeit, auf r wird kein Jitter angewandt (SPEC-119 Nr. 3) |
 | `SPEC-213` | `JOB_RETRY_POLICY` | Lease `ORDER_LEASE_DURATION` (SPEC-164); Backoff wie `PROVISIONING_BACKOFF` (SPEC-166); Höchstversuche `MAX_RECALC_ATTEMPTS` (SPEC-007); Zustandsübergänge und Ergebnisse eines Auftrags nur per Compare-and-Set auf die `leaseVersion` des übernehmenden Workers | Wiederholung, Lease und Fencing der Recalculation-Aufträge (SPEC-004); ein Worker, dessen Schreibversuch am Compare-and-Set scheitert, verwirft sein Ergebnis |
 | `SPEC-214` | `PROCESS_RETRY_DEFAULTS` | Je Step Höchstversuche `MAX_RECALC_ATTEMPTS` (SPEC-007), Backoff wie SPEC-166, Timeout je Step `ORDER_LEASE_DURATION` (SPEC-164); `WAIT_FOR_EVENT` und `WAIT_FOR_TIMER` tragen ihre Frist in der Definition | Defaults von `retryPolicy` und `timeoutPolicy` einer Prozessdefinition, die keine eigenen Werte nennt (SPEC-005, SPEC-124); erschöpfte Policy oder Timeout führt nach `FAILED` |
 | `SPEC-210` | `PROVISIONING_MAX_READ_RETRIES` | 8 | Höchstzahl lesender Wiederholungen eines Auftrags (Fehler vor dem ersten schreibenden Aufruf, nicht lesbarer Istzustand; ein Policy-Fehler zählt nicht, SPEC-382 Nr. 7), unabhängig vom Versuchszähler; nach Erschöpfung `QUARANTINED` mit `RETRIES_EXHAUSTED`; ein Lease-Ablauf ohne abgesetzten schreibenden Aufruf zählt dazu; bei nicht verfügbarem Tresor zählt allein ein Übergang ohne schreibenden Aufruf dazu (SPEC-239 Nr. 2 c)); das erneute Lesen bei verzögerter Sichtbarkeit zählt nicht dazu, es begrenzt `TARGET_VISIBILITY_WINDOW` (SPEC-119 Nr. 3, SPEC-138 Nr. 5); das erneute Lesen wegen eines offenen Aufrufs zählt nicht dazu (SPEC-677 Nr. 3 f)); die Wiederaufnahme aus der Quarantäne setzt den Zähler zurück; Prüfung: `PROV-E2E-005` (SPEC-155) |
@@ -15937,7 +15937,9 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
    - c) **Vorübergehend oder unbekannt:** Für SPEC-137 Nr. 11 c) (2) gelten bei einem schreibenden Aufruf 429
      (vorübergehend, ohne Zielwirkung), 5xx, Zeitüberschreitung und Verbindungsabbruch (unbekannter Ausgang) nach
      SPEC-135. Der Connector sendet danach die übrigen Entzüge, auch nach 429. Scheitert danach das Lesen der
-     Zuordnungen vorübergehend, endet der Aufruf mit diesem Fehler, nicht mit der Abweisung eines früheren Entzugs.
+     Zuordnungen, bestimmt der Rang nach SPEC-137 Nr. 11 c) (3) das Ergebnis: Ein unbekannter Ausgang und ein früheres
+     429 gehen vor, das 429 mit seinem `Retry-After`; sonst endet der Aufruf bei einem vorübergehenden Fehler des Lesens
+     mit diesem, nicht mit der Abweisung eines früheren Entzugs.
 6. **Vergleich:** Verglichen werden die Stammdaten der Abbildung (etwa `username`, `firstName`, `lastName`, `email`),
    der Zustand (`enabled`), die Rollen- und Gruppenzuordnungen der Abbildung (SPEC-138 Nr. 7); Attribute außerhalb der
    Abbildung werden weder verglichen noch geändert. Verglichen werden die unmittelbaren Zuordnungen, nicht die
@@ -18648,9 +18650,12 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
         Nr. 5 c)). Ohne Verbindung oder Anmeldung gilt Nr. 11 d).
       - (3) **Ergebnis des Aufrufs:** Gingen mehrere Entzüge eines `apply` verschieden aus, ist es der erste mit
         unbekanntem Ausgang, sonst der erste vorübergehende Fehler, sonst die erste Abweisung. Scheitert danach ein
-        lesender Aufruf, der die Entzüge bestimmt, vorübergehend, ist es dieser Fehler und nicht eine frühere Abweisung;
-        ein unbekannter Ausgang geht auch ihm vor. So bleibt der Auftrag offen, solange ein Entzug aussteht, und trägt
-        am Ende den `reasonCode` der ersten Abweisung.
+        lesender Aufruf dieses `apply`, der die Entzüge bestimmt, steht er im selben Rang: vorübergehend als
+        vorübergehender Fehler, der einer früheren Abweisung vorgeht, einem früheren vorübergehenden Fehler nicht;
+        dauerhaft wie eine Abweisung. Ein unbekannter Ausgang und ein früherer vorübergehender Fehler gehen also beiden
+        vor, ebenso einer danach fehlenden Verbindung oder Anmeldung (d)). `reasonCode` und `retryAfter` des Ergebnisses
+        sind die des so bestimmten Fehlers, nie die eines anderen. So bleibt der Auftrag offen, solange ein Entzug
+        aussteht, und trägt am Ende den `reasonCode` der ersten Abweisung.
 
         Das Lesen vor dem dauerhaften Ende wertet die Entzüge nach `rejectedRevocations` (SPEC-450 Nr. 2 h)). Der
         `reasonCode` der ersten Abweisung ((1)) ist der des ersten Eintrags der Liste; ist sie leer und der Auftrag
@@ -35528,3 +35533,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Klargestellt: Die Stände, die eine Validierung bei einem Prozessbefehl liest, bringen ihre Urheber in die Prüfung auf eigene Vorteile und in die Wirkung ein (SPEC-402 Nr. 7 f), SPEC-401 Nr. 2) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g), h)) |
 | 2026-12-23 | Klargestellt: Nach einer Stilllegung mit Rest trägt jede dabei offene Ressource das Kennzeichen eines aufgegebenen Entzugs, `inSync` bleibt falsch. `PRV-CT-202` ergänzt (SPEC-675 Nr. 7 f) (3), SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Klargestellt: Eine Übernahme stellt auch einen ausgewiesenen Eintrag oder Feldwert wieder her, der seither fehlt oder ersetzt ist. Ein nicht ausgewiesener, hinzugekommener Inhalt hindert `ADOPTED` nicht; bis dahin wirkt jede Antwort des `DriftHandler` wie `REPORT_ONLY`. Für den Inhalt einer lebenden Schutzmaßnahme gilt weiter SPEC-677 Nr. 7 f). `PRV-CT-177` ergänzt (SPEC-675 Nr. 5 d) (4), SPEC-679 Nr. 1, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | Klargestellt: Rang des Ergebnisses eines `apply`, wenn nach einem Entzug das Lesen scheitert: Ein unbekannter Ausgang und ein früherer vorübergehender Fehler gehen dem Fehler des Lesens vor, auch einem dauerhaften; Grund und Wartezeit sind die des bestimmenden Fehlers (SPEC-137 Nr. 11 c) (3), SPEC-166, SPEC-220 Nr. 5 c)) ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) p), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e)) |
