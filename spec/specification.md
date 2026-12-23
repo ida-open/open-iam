@@ -3806,6 +3806,9 @@ die erfasste Änderung ausgewertet wurden, gleich mit welchem Ergebnis, je Auswe
   Berechtigungsmodell, nach dem eine Frage zur Änderung entschieden wurde, auch bei der Prüfung auf eigene Vorteile
   (`PolicyDecision.model`; eine eigene Umsetzung ohne diese Angabe ergibt keinen Eintrag); und bei einem Befehl eines
   Prozesses jedes `EVALUATE_RULE` der Instanz, das vor ihm ausgeführt wurde (SPEC-462 Nr. 3).
+  Bei Validierungen ist eine Auswertung die einer Regel; ihre beiden Durchläufe mit und ohne ruhende Beziehungen
+  (SPEC-340 Nr. 3 d)) sind eine. Ein Stand des Berechtigungsmodells steht je Änderung einmal, gleich wie viele Fragen
+  er entschieden hat.
 - b) `decisionId` steht, wo die Auswertung eine hat. `matchedRuleIds` nennt die Regeln, die das Ergebnis bestimmt
   haben: abweisende Validierungen, die rechnende Regel eines berechneten Attributs, die Regel eines zutreffenden
   `EVALUATE_RULE` und die verletzte oder durch eine Ausnahme gedeckte Funktionstrennungsregel; beim Berechtigungsmodell
@@ -9723,7 +9726,8 @@ effect { kind: SET_CALCULATED_ATTRIBUTE, attributeId, value }
 3. **Validierung (`REJECT`):** `typeId` ist kein verwalteter Typ (SPEC-253 Nr. 10 d)).
    - a) Außer nach d) und e) wird sie bei jedem Anlegen und Ändern eines Objekts des Typs am neuen Stand ausgewertet,
      gleich wer schreibt, und beim Anlegen oder Entfernen einer nicht verwalteten Relation, deren Quelle das Objekt ist,
-     nicht jedoch beim Entfernen durch das Löschen eines Objekts.
+     nicht jedoch beim Entfernen durch das Löschen eines Objekts. Zum neuen Stand gehört, ob eine angelegte Beziehung
+     ruht (SPEC-341 Nr. 1 f)). Eine Änderung ohne Wirkung nach SPEC-440 Nr. 2 d) und e) wertet keine Validierung aus.
    - b) Sie weist ab, wenn `when` wahr ist **oder fehlt**. Alle Validierungen werden ausgewertet. Weist eine ab, ist
      das Ergebnis `VALIDATION_RULE_REJECTED` mit `rejections[] { packageId, rulePackageVersion, ruleId, code }`,
      aufsteigend nach
@@ -24717,7 +24721,9 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      eines Mandanten nennt, sodass sie mit und ohne diese auswertet (SPEC-340 Nr. 3), implementiert von
      `open-iam-identity`:
      `restricted(tx, tenantId, relations[] { relationTypeId, sourceId, targetId }): List<Boolean>`, in der Reihenfolge
-     der Anfrage;
+     der Anfrage. Wahr ist die Antwort auch für eine Beziehung, die noch nicht besteht, wenn sie ab ihrer Anlage ruht:
+     Für ihre Merkmale besteht ein Ruheeintrag, oder ihre Anlage schreibt einen (SPEC-340 Nr. 1). Validierungen fragen
+     deshalb auch nach den Beziehungen, die die Änderung anlegt (SPEC-461 Nr. 3);
    - g) `RestrictionRecalculation` in `blf-api`, implementiert vom generischen Kern: legt in der Transaktion des
      Aufrufers die Neuberechnungsaufgaben einer geänderten Einschränkung einer Relation an, mit Ursache nach
      [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1;
@@ -34813,3 +34819,4 @@ Integrationseinheit des Persistenzadapters.
 | 2026-12-23 | Wirksame Freigabe einer Zielbindung erkennen: `BindingView` nennt mit `approvedVersion` den Stand der Vorlage, deren Freigabe zuletzt gewirkt hat. So lässt sich der Ausgang eines `approveBinding` mit unbekannter Antwort lesen, ohne es zu wiederholen, auch nach einer Sperre oder erneuten Vorlage; nach einem Restore setzt der Aufrufer einen davor begonnenen Vergleich, den er außerhalb der zurückgesetzten Datenhaltung führt, nicht fort. `proposedBy` und `approvedBy` der geltenden Fassung überstehen Sperre, Ablösung und Stilllegung. Fall `PRV-CT-159` (SPEC-675 Nr. 5, SPEC-679 Nr. 3, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Pseudonymisierte Werte, klargestellt: Das Nachher mit der gespeicherten Form gilt allein für die Prüfung der Wächter, geschrieben wird auch bei gleichem Klartext eines geführten Attributs (SPEC-366 Nr. 1 a)); Ausfall des Tresors in der Datenhaltung ist bei jeder Tresoroperation `PERSISTENCE_UNAVAILABLE` (SPEC-235 Nr. 4, SPEC-236 Nr. 8, Fehlercodes, `SEC-25` (a), `PSEUDO-E2E-011` (b)); Entzüge eines Auftrags laufen auch dann weiter (SPEC-239 Nr. 2) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) p)) |
 | 2026-12-23 | Klargestellt: Scheitert der Tresor in der Datenhaltung mit `TransactionFailed`, gilt SPEC-236 Nr. 8 auch bei der Ausführung einer Rückführung und beim Vergleich geführter Werte (SPEC-239 Nr. 4 b), SPEC-356 Nr. 7) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
+| 2026-12-23 | Klargestellt: `restricted` nennt auch eine noch nicht bestehende Beziehung als ruhend, wenn sie ab ihrer Anlage ruht; Validierungen fragen danach (SPEC-341 Nr. 1 f), SPEC-461 Nr. 3 a)). Eine Änderung ohne Wirkung wertet keine Validierung aus; `evaluations` nennt je ausgewerteter Validierung einen Eintrag, auch bei zwei Durchläufen, und je Stand des Berechtigungsmodells einen (SPEC-123) ([LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)) |
