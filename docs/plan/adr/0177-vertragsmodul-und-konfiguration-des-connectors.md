@@ -1,6 +1,6 @@
 # ADR-0177: Vertragsmodul und Konfiguration im Connector einer externen Fachdomäne
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -127,13 +127,12 @@ neue Fassung derselben Bindung**.
 
 ## Fragen an den Operator
 
-Annahme oder Ablehnung, für A und B getrennt möglich. B wird erst nach
-[ADR-0175](0175-zielbindung-mit-mehreren-teilen.md) entschieden. Fachlich offen ist nichts; Lastenheft und ADRs tragen
-die Festlegungen.
+Beide Teile sind angenommen; die beiden Fälle unten sind damit gegenstandslos. Gefragt war: Annahme oder Ablehnung, für
+A und B getrennt möglich. B wird erst nach [ADR-0175](0175-zielbindung-mit-mehreren-teilen.md) entschieden. Fachlich
+offen ist nichts; Lastenheft und ADRs tragen die Festlegungen.
 
-- **Allein A:** B und alles, was ihn nennt, entfallen vor der Annahme aus dieser ADR; ein Satz im Entwurf zu Teil A ist
-  für diesen Fall gekennzeichnet und kommt dann hinzu. Dann bleibt die Lücke aus dem Kontext offen: Die Fachdomäne hält
-  allein, dass die Konfiguration zu den Nachweisen passt.
+- **Allein A:** B und alles, was ihn nennt, entfallen vor der Annahme aus dieser ADR. Dann bleibt die Lücke aus dem
+  Kontext offen: Die Fachdomäne hält allein, dass die Konfiguration zu den Nachweisen passt.
 - **ADR-0175 wird abgelehnt:** Dann ist eine andere Konfiguration eine Ablösung der Bindung, und B wird vor der Annahme
   so umgestellt: `configurationDigest` gehört zu dem, was eine erneute Vorlage nicht ändert und eine Ablösung ändern
   darf; der Nachweis für das Paar und die Regel zu `ABSENT` gelten dann nach `SPEC-675` Nr. 7 b) und c). Alles Übrige
@@ -186,7 +185,10 @@ die Festlegungen.
 
 ## Entwurf der Spezifikation
 
-Gilt je Teil erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
+Mit der Annahme beider Teile in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Stellen, die der Entwurf
+nicht nennt, sind dabei nachgezogen: `SPEC-202` Nr. 6 (Nachweise auf allen Instanzen), `SPEC-428` Nr. 1
+(`bindingFindings`), die Ausnahme von der Situationssperre in `SPEC-678` Nr. 1, `SPEC-679` Nr. 2, `SPEC-680` Nr. 1,
+`SPEC-681` (Auslöser des Codes) und die Zuordnung zu den Anforderungen.
 
 ### Entwurf zu Teil A
 
@@ -207,11 +209,6 @@ Gilt je Teil erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
 > erhält keine `TargetSession`, nutzt eigene, rein lesende Zugangsdaten und nie die der Zuordnung einer Bindung
 > (SPEC-357 Nr. 2 b)). Ihr Ergebnis ist kein Abgleich nach SPEC-675 Nr. 6, kein Eigentumsnachweis und kein Nachweis nach
 > SPEC-678 Nr. 2.
-
-Wird allein Teil A angenommen, kommt am Ende des ersten Absatzes hinzu; mit Teil B entfällt der Satz:
-
-> Ändert die Fachdomäne, was der Connector über das Vertragsmodul liest, gelten die Nachweise nach SPEC-678 Nr. 2 erst
-> nach neuem Lauf; die Bibliothek erkennt die Änderung nicht.
 
 **SPEC-678 Nr. 1,** statt „Vor der Freigabe der Bindung gibt es keine Session, auch keine lesende.“:
 
@@ -401,6 +398,7 @@ Ort für beide: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 - 2026-12-23: Befunde F-1 bis F-7 des Reviews eingearbeitet, weiter `Proposed`.
 - 2026-12-23: Befunde F-8 bis F-14 eingearbeitet, weiter `Proposed`: Die Bibliothek prüft nach einem Restore selbst,
   statt den Betreiber einen Nachweis entfernen zu lassen.
+- 2026-12-23: `Accepted` durch den Operator, beide Teile.
 
 ---
 
