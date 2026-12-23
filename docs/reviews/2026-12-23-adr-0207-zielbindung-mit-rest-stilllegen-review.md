@@ -351,3 +351,17 @@ geänderter ausgewiesener Feldwert gilt als Abweichung“.
 
 **Verdikt dazu:** Der Satz zum Wiederhinzufügen stimmt. N-3 gehört in dieselbe Stelle, bevor die Antwort an Open PAM die
 Abweichungen zusagt; die Frage selbst ist mit Ja zu beantworten.
+
+**Berichtigung zu N-3, Schutzmaßnahme (Hinweis des Architect):** Der Widerspruch besteht. Lebt schon vor der Übernahme
+eine Schutzmaßnahme gegen den hinzugekommenen Inhalt z, ist er nach SPEC-677 Nr. 7 f) nie eine Abweichung und wird nicht
+vorgelegt; mein Wortlaut und der Satz „Eine Schutzmaßnahme gegen den Inhalt bleibt unberührt …“ übersahen das. Der
+Vorschlag, den Auftrag für z abweisen zu lassen, trägt nur teilweise: Ein schon offener einschränkender Auftrag nähme z
+nach SPEC-677 Nr. 7 b) ungedeckt mit, und ob die Übernahme anhält oder abschließt, hinge davon ab, welches Lesen z
+zuerst zeigt. Empfohlen ist deshalb der Weg, den SPEC-675 Nr. 5 d) für den Bedarf mit `ABSENT` schon geht: z hält die
+Übernahme nicht an, die Schutzmaßnahme ist bis dahin `PROTECTIVE_MEASURE_BLOCKED`, und mit `ADOPTED` entsteht der
+Entzug ohne Vorlage und ohne neue Freigabe. SPEC-677 Nr. 7 f) und SPEC-679 Nr. 1 verweisen darauf, letztere außer für
+`iam`. `PRV-CT-177` erhält eigene Läufe dazu. N-3 bleibt MEDIUM und blockiert nicht.
+
+**Mitgelesen:** `4c16e183c` übernimmt N-2 wie vorgeschlagen. `0926afb46` (SPEC-402 Nr. 7 f)) folgt aus der allgemeinen
+Regel derselben Stelle, ohne Befund; die offene Frage in §6 und Zelle D2 von `slice-696` sind damit beantwortet und dort
+nachzuziehen.
