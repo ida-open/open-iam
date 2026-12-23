@@ -368,8 +368,13 @@ angelegte Ziel sowie eine Position, die die Anlage nicht nennt. Gegenproben mit 
 Schreibt eine Instanz einen Pfadwert und ändern sich danach Wert, Kante oder Zielobjekt, weist ihr späterer Schritt die
 Rolle zu bzw. beendet die Zuweisung wie ohne die Änderung; die Urheber des damals gelesenen Werts zählen weiter.
 Wer vor der Schreibung eine daneben gelesene Position geändert hat, zählt beim Rollenbefehl ebenfalls mit. Die
-Reihenfolge folgt aus einzeln gerufenen Schritten, nicht aus Wartezeit. Ruheeinträge, Zuweisungsschranke ohne Wirkung
-und eine nebenläufig festgeschriebene Kante belegt `make test`.
+Reihenfolge folgt aus einzeln gerufenen Schritten, nicht aus Wartezeit.
+
+Ein berechnetes Attribut trägt die Urheber jeder Eingabe, auch wenn ihre Änderung keinen neuen Wert ergab: die Eingabe
+im nicht gewählten Zweig eines `if` ohne und mit späterem Wechsel des Zweigs, dieselbe Eingabe nach dem Zurücksetzen
+durch eine andere Person und ein Glied eines `or`, das erst durch eine spätere Änderung allein trägt. Je Lage entsteht
+die Rolle, wenn eine unbeteiligte Person schreibt. Ruheeinträge, Zuweisungsschranke ohne Wirkung, eine nebenläufig
+festgeschriebene Kante sowie Relationsart und Attribut einer späteren Schemaversion belegt `make test`.
 
 ## Einrichtung der Urheberträger
 

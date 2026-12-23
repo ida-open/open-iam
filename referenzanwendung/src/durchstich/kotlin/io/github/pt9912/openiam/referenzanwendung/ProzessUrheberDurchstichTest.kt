@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.referenzanwendung.ProzessUrheberFixture.Companion.CLEAR
@@ -49,12 +50,15 @@ class ProzessUrheberDurchstichTest {
     private fun fixture(name: String, paket: ByteArray) =
         ProzessUrheberFixture(url, "urheber-$name", archive.archive(), paket)
 
-    /** Die [runs] Instanzen zu [member] weisen der Person von U nichts zu und enden ohne Wiederholung. */
-    private fun assertRejected(test: ProzessUrheberFixture, member: UUID, runs: Int = 1) {
+    /**
+     * [runs] Instanzen zu [member] weisen der Person von U nichts zu und enden ohne Wiederholung; [ended] weitere enden
+     * ohne Rollenbefehl.
+     */
+    private fun assertRejected(test: ProzessUrheberFixture, member: UUID, runs: Int = 1, ended: Int = 0) {
         test.drain()
         assertEquals(emptyList<UUID>(), test.assigned())
         assertEquals(List(runs) { "REJECTED" to "OWN_ADVANTAGE_REJECTED" }, test.audits(ASSIGNMENT))
-        assertEquals(List(runs) { "FAILED" to 1L }, test.instances(ROLLE, member))
+        assertEquals(List(ended) { "COMPLETED" to 0L } + List(runs) { "FAILED" to 1L }, test.instances(ROLLE, member))
     }
 
     private fun assertAssigned(test: ProzessUrheberFixture, member: UUID, identity: UUID) {
@@ -223,6 +227,41 @@ class ProzessUrheberDurchstichTest {
             assertEquals(version, test.state(MEMBER, member).version)
             test.write(test.v, MEMBER, member, "anstoss", "1")
             assertRejected(test, member, runs = 2)
+        }
+    }
+
+    /**
+     * `bereich` verwendet je Lage eine Eingabe, die U geschrieben hat und deren Berechnung keine neue Version ergab.
+     * Danach löst V oder X die Berechnung und die Instanz aus. Schreibt X statt U, entsteht die Rolle.
+     *
+     * @spec SEC-53 berechnetes Attribut ohne Formänderung
+     * @spec SPEC-402 Nr. 7 c) (2) nicht gewählter Zweig
+     */
+    @Test
+    fun `ein berechnetes Attribut trägt die Urheber jeder Eingabe, auch im nicht gewählten Zweig`() {
+        assertAll(EINGABEN.flatMap { (name, case) ->
+            listOf(true, false).map { own -> { assertInput("$name-$own", case, own) } }
+        })
+    }
+
+    /** Fährt [case]; mit [own] schreibt U die Eingabe, sonst X. */
+    private fun assertInput(name: String, case: Eingabe, own: Boolean) = fixture(name, case.paket).use { test ->
+        val unit = test.unit(test.x, case.unit)
+        val member = test.member(test.x, test.person, unit, case.values)
+        test.calculate()
+        val version = test.state(MEMBER, member).version
+        case.change(test, if (own) test.u else test.x, member)
+        assertEquals(version + case.changes, test.state(MEMBER, member).version, name)
+        val area = StandKey.Position(MEMBER, member, "bereich")
+        assertEquals(own, "u" in actors(test.causes(area)), name)
+        test.write(if (case.byV) test.v else test.x, MEMBER, member, "anstoss", case.trigger)
+        test.calculate()
+        assertEquals(TypedValue.Text("berichte"), test.state(MEMBER, member).properties["bereich"], name)
+        if (own) {
+            assertRejected(test, member, case.runs, case.ended)
+        } else {
+            test.drain()
+            assertEquals(listOf(test.person), test.assigned(), name)
         }
     }
 
@@ -544,6 +583,53 @@ class ProzessUrheberDurchstichTest {
               "attributeId":"bereich","value":${path("name", UNIT_LINK)}}}""",
             decide("trifft", equal(own("bereich"), "berichte")),
         ), listOf(roleProcess(ROLLE, "trifft", "ASSIGN_ROLE")))
+
+        /** Wie [BERECHNET] mit [value] als Ausdruck von `bereich`. */
+        private fun bereich(value: String) = paket(listOf(
+            """{"ruleId":"bereich","typeId":"$MEMBER","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+              "attributeId":"bereich","value":$value}}""",
+            decide("trifft", equal(own("bereich"), "berichte")),
+        ), listOf(roleProcess(ROLLE, "trifft", "ASSIGN_ROLE")))
+
+        /** `marke`, wenn `anstoss` gesetzt ist, sonst der Name der Einheit. */
+        private val ZWEIG = bereich("""{"op":"if","args":[${equal(own("anstoss"), "an")},${own("marke")},
+            ${path("name", UNIT_LINK)}]}""")
+
+        /** `berichte`, wenn `marke` oder `anstoss` gesetzt ist. */
+        private val ODER = bereich("""{"op":"if","args":[{"op":"or","args":[${equal(own("marke"), "an")},
+            ${equal(own("anstoss"), "an")}]},${literal("berichte")},${literal("haus")}]}""")
+
+        /**
+         * Schreibungen von `marke` durch den Handelnden der Lage, die letzte bei [reset] durch X, danach `anstoss` =
+         * [trigger]. [runs] Instanzen lesen `berichte`, [ended] gelten einer Version davor; beide zählen die
+         * Instanzen der Berechnungen mit.
+         */
+        class Eingabe(
+            val paket: ByteArray, val unit: String, val values: Map<String, String>, private val mark: String,
+            val trigger: String, val runs: Int, val ended: Int = 0, private val reset: String? = null,
+            val byV: Boolean = true,
+        ) {
+            val changes = if (reset == null) 1 else 2
+
+            fun change(test: ProzessUrheberFixture, writer: SecurityContext, member: UUID) {
+                test.write(writer, MEMBER, member, "marke", mark)
+                test.calculate()
+                if (reset != null) test.write(test.x, MEMBER, member, "marke", reset)
+                test.calculate()
+            }
+        }
+
+        private val NICHT_GESETZT = mapOf("marke" to "haus", "anstoss" to "aus")
+
+        /** Lagen aus ADR-0125: Ablauf A-3 ohne und mit Wechsel, mit zurückgesetztem `x`, Beispiel zu Option M. */
+        val EINGABEN = mapOf(
+            "zweig" to Eingabe(ZWEIG, "berichte", NICHT_GESETZT, "leer", "nein", runs = 3),
+            "wechsel" to Eingabe(ZWEIG, "haus", NICHT_GESETZT, "berichte", "an", runs = 1, ended = 3),
+            "zurueck" to Eingabe(ZWEIG, "haus", NICHT_GESETZT + ("marke" to "berichte"), "leer", "an", runs = 1,
+                ended = 4, reset = "berichte"),
+            "oder" to Eingabe(ODER, "haus", mapOf("marke" to "aus", "anstoss" to "an"), "an", "aus", runs = 3,
+                byV = false),
+        )
 
         val ZUWEISUNGSLAGE = paket(
             listOf(decide("rein", MARKE_REIN), decide("raus", equal(own("marke"), "raus"))),

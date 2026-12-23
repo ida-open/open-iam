@@ -302,6 +302,9 @@ Vorzustand, Schreibauftrag und Rückgabestand. Die Tilgungsfälle prüfen Restli
 die PostgreSQL-Einheit trägt tatsächliche Sperr- und Löschwirkung.
 Die Sitzungsfälle beobachten Sperrerwerb, Rücknahme, Autocommit und Freigabe am gebundenen Zugriff.
 Sie prüfen die Identität des Primärfehlers und die Zuordnung unterdrückter Folgefehler.
+Zu einem Objekt der Einrichtung lesen Fälle Relationsart und Attribut einer späteren Schemaversion: Beide beginnen ohne
+`unknown`, und eine Instanz, die sie über eine Relation liest, wirkt. Nennt der Einrichtungssatz das Element, wird
+der Befehl mit `CAUSES_MISSING` abgewiesen.
 
 ## Testbindung der PostgreSQL-Outbox
 
