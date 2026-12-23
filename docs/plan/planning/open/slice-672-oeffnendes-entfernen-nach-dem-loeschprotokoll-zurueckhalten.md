@@ -154,7 +154,7 @@ aus slice-666 liegen damit vor. Kein Slice in `in-progress/` nennt in §3 `blf-p
 Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) beginnt; kein
-Release der Bibliothek vor slice-659.
+Release der Bibliothek vor slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

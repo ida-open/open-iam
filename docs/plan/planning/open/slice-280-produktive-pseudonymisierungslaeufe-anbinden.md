@@ -90,6 +90,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Boundary tragen je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und
       der ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
+- [ ] [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)
+      Negative „neuer Schlüssel fehlt einer Instanz“, Teil Migrationsauftrag und Gleichheitsabfrage, hat einen
+      bestandenen Fall in `make e2e-embedded` (Zelle M1 in §3), dessen `@spec`-Tag Kennung, Kriterium und Teil nennt.
+      Den Teil Anlage belegt
+      [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) (L7).
 - [ ] Die Stellen `SPEC-248` und `SPEC-495` tragen je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt
       und der ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
@@ -155,6 +160,13 @@ Aussagen-Berührung steht hier gar nicht.
   Wirkung auf Regeln in `PSEUDO-E2E-014` und `-023` trägt
   [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 
+- **Planänderung 2026-12-23** (Planner, Closure von slice-317): Zelle M1 und ihre Zeile in §2 kommen hinzu. Der Fall
+  gehört zum zweiten Liefer-Punkt; ein weiterer entsteht nicht.
+
+  | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+  |---|---|---|---|---|
+  | M1 | Der erfasste aktive Schlüssel fehlt in `keys` der Instanz A, je `MAC` und `VAULT`; A führt den Lauf `REKEY_VAULT` bis `MAX_RECALC_ATTEMPTS` aus; danach Gleichheitsabfrage und Anlage mit demselben Klartext auf Instanz B, je stabil und rückführbar | Jeder Versuch endet mit `PSEUDONYMIZATION_UNAVAILABLE` und zählt (`SPEC-241` Nr. 2 b)), am Ende steht `QUARANTINED`; `cursor`, `processed` und Tresoreinträge bleiben unverändert; die Abfrage auf B findet das vorhandene Objekt, die Anlage trägt dasselbe Pseudonym wie zuvor; nach `resume` auf B endet der Lauf `COMPLETED` | E (`make e2e-embedded`) | A verarbeitet die Gruppe mit ihrem kürzeren Schlüsselbestand; der Versuch zählt nicht |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -162,7 +174,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet.
 [Slice 318](../done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert Schlüsselbestand
-und Siegelzeile. [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) bindet
+und Siegelzeile. [Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) bindet
 die produktive Speicherung der Formen für die Laufnachweise.
 [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) liegt in
 `done/`: Er liefert Port und Adapter der gebundenen aktuellen Tresorlesung nach SPEC-236 Nr. 8 j), an die der Worker
@@ -171,6 +183,8 @@ anschließt.
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt in `done/`: Der Lauf
 `PURGE_KEY_FORMS` entfernt auch die je Wert abgelegten Formen und endet erst, wenn `removeForms` für beide Ablagen 0
 meldet.
+Der Operator hat die offene Frage zum `reasonCode` aus §6 entschieden; Ort ist die Historie der Spezifikation oder, wenn
+der Text bleibt, §3 dieses Plans.
 
 **Rückführungen**
 
@@ -202,6 +216,10 @@ dasteht.
 - `removeForms` sucht bei jedem Aufruf zuerst in der Formtabelle des geltenden Stands; sie hat keinen Index auf `key_id`
   (`SPEC-256` Nr. 9), und der Lauf ruft es wiederholt, bis beide Formtabellen leer sind. Die Laufzeit an einem großen
   Bestand ist nicht gemessen. **Ausgang:** bei Closure.
+- **Offene Frage an den Operator, vor dem Start zu entscheiden:** Welchen `reasonCode` trägt das Laufereignis nach
+  `SPEC-241` Nr. 2 c), wenn der Lauf wegen `TransactionFailed` aus dem Tresor in `QUARANTINED` endet? Der Text nennt bei
+  Nichtverfügbarkeit `PSEUDONYMIZATION_UNAVAILABLE`; nach `SPEC-236` Nr. 8 ist `TransactionFailed` kein Ausfall der
+  Pseudonymisierung. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

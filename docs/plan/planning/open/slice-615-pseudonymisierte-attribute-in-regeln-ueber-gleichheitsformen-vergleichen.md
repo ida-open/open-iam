@@ -127,7 +127,7 @@ Aussagen-Berührung steht hier gar nicht.
 **Größe:** etwa 18 Kotlin-Dateien. **Gemeinsame Dateien:** `Evaluator.kt`, `RelationExpressionReads.kt` und
 `RuleChecker.kt` auch mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), der
 diesen Stand übernimmt; `Basiskomposition.kt` mit
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 
 **Matrix nach Klassen:**
 
@@ -188,7 +188,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md),
 [slice-631](slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) und
 [slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) liegen in `done/`.
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
 Fälle schreiben Objekte mit Formen am Objektspeicher.
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) schließt `REJECT` erst nach diesem
 Slice an.

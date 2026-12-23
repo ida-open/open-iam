@@ -29,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Zwei Zielbindungen schreiben nie in denselben Bereich eines Ziels, auch nicht aus zwei Mandanten und auch
 nicht nach zwei gleichzeitigen Freigaben; die andere Bindung erfährt allein der Betreiber.
 
-**Herkunft:** einer von zwölf Teilen des bisherigen
+**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Der Operator hat den Schnitt als Planung freigegeben, nicht den Bau.
 
@@ -43,14 +43,18 @@ die Prüfung im selben Mandanten aus slice-541, weil ohne Zugangsdaten niemand s
 - Teilbaum, Alias und einzelne Teile — [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md), der den
   Umfang aus Teilen baut.
 - Stilllegung, Ablösung und entfallender Teil — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
-- `contested`, frühere Bereiche und jede Übergabe des Betreibers — sie entstehen allein für `iam`;
+- Jede Übergabe des Betreibers — sie entsteht allein für `iam`;
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
+- `contested` und frühere Bereiche, ebenfalls allein für `iam` —
+  [slice-679](slice-679-fruehere-bereiche-und-sperre-ueber-mandanten-fuer-iam.md).
 - Bericht der Initialisierung mit `overlaps` —
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md).
 - Der Löschlauf eines Mandanten, der die Teilnehmer nach `SPEC-440` Nr. 6 m) ruft, die Umsetzung in `blf-security` und
   die Prüfung auf fehlende Teilnehmer —
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). Hier entsteht der Vertrag
   `TenantErasureParticipant` in `blf-api` mit der Umsetzung der Bibliothek; ihre Fälle rufen ihn selbst.
+- Bindung ohne Klassen (`PRV-CT-180`), auch über Mandanten —
+  [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 - Neue Typen in `blf-provisioning-api`: `BindingFinding.overlaps` steht seit slice-541.
 
 ## 2. Definition of Done
@@ -71,9 +75,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 673, 674, 671 und 666 bleiben grün, auch G-1 bis G-3, G-4 mit der Ausnahme für
-      den Quellsatz `durchstich`, und `PRV-CT-20`, `PRV-CT-28` und
-      `PRV-CT-34` im selben Mandanten.
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677 und 682 bleiben grün, auch G-1 bis
+      G-3, G-4 mit der Ausnahme für den Quellsatz `durchstich`, und `PRV-CT-20`, `PRV-CT-28` und `PRV-CT-34` im selben
+      Mandanten. Den Übergangsfall „Überschneidung über Mandanten bis slice-667“ aus slice-541 ersetzen O-1 und O-16;
+      „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -142,11 +147,11 @@ Stilllegung in slice-659.
 | O-6 Gesperrt bleibt belegt | B und P, `PRV-CT-137` | Die Bindung von B ist manuell gesperrt bzw. danach erneut vorgelegt: Die Freigabe in A ist `BINDING_OVERLAP` | Manuelle Sperre entfernt den Eintrag |
 | O-7 Löschlauf in Gruppen | B und P, `PRV-CT-137` | B ist gesperrt und in `DELETION_PENDING`: belegt. `releaseInstallationRecords` mit `limit` 1 und Abbruch dazwischen: setzt fort und liefert am Ende 0; danach kein Eintrag von B, der Bereich ist in A freigebbar, die Einträge von A sind unverändert. `limit` 0: Ausnahme, nichts entfernt | Teilnehmer entfernt Einträge anderer Mandanten; er entfernt mehr als `limit`; `limit` 0 liefert 0 |
 | O-8 Neustart im Löschlauf | B und P, `PRV-CT-137` | `erasureStartedAt` von B ist gesetzt und die erste Gruppe freigegeben: Die Initialisierung legt keinen Eintrag neu an | Abgleich legt für einen Mandanten im Löschlauf an |
-| O-9 Restore | B und P, `PRV-CT-137` | Restore mit Angabe: Die Einträge bestehen. Die Belegungen der Zugänge prüft slice-660 (U-34) | `applyRestore` leert das Verzeichnis |
+| O-9 Restore | B und P, `PRV-CT-137` | Restore mit Angabe: Die Einträge bestehen. Die Belegungen der Zugänge prüft slice-679 (U-34) | `applyRestore` leert das Verzeichnis |
 | O-10 Fehlender Eintrag | B und P, `PRV-CT-137` | Kein Schreibaufruf, `BINDING_NOT_ACTIVE`; die nächste Initialisierung legt ihn an, danach läuft der Auftrag | Fehlender Eintrag gilt als frei zum Schreiben; Abgleich fehlt |
 | O-11 Fehlender Eintrag, Bereich vergeben | B und P, `PRV-CT-137`, eigener Lauf | Der Eintrag von A fehlt, B wird im selben Bereich `ACTIVE`: A schreibt nicht. Nächste Initialisierung: A `BLOCKED` mit `BINDING_OVERLAP`, auditiert, B unverändert, ab da nie beide `ACTIVE` (§6) | Abgleich legt ohne Prüfung an |
 | O-12 Überzähliger Eintrag | B und P, `PRV-CT-137` | Nach der Initialisierung fort; eine zweite schreibt nichts und nimmt die Sperrzeile nicht | Überzähliger Eintrag bleibt; Initialisierung schreibt ohne Abweichung |
-| O-13 Sperrreihenfolge | P, `PRV-CT-138` | Die Freigabe in A hält die Sperrzeile, zugleich laufen der Teilnehmer für B und Worker in A und B: Alle enden ohne `40P01`; ein Worker schreibt weiter, während die Sperrzeile gehalten ist. Die Übergabe in B trägt slice-660 (U-35) | Sperrzeile nach den Zielbindungen genommen; der Worker nimmt sie |
+| O-13 Sperrreihenfolge | P, `PRV-CT-138` | Die Freigabe in A hält die Sperrzeile, zugleich laufen der Teilnehmer für B und Worker in A und B: Alle enden ohne `40P01`; ein Worker schreibt weiter, während die Sperrzeile gehalten ist. Die Übergabe in B trägt slice-679 (U-35) | Sperrzeile nach den Zielbindungen genommen; der Worker nimmt sie |
 | O-14 Überschrittene Sperrzeit | P, `PRV-CT-138` | Die zweite Freigabe wird wiederholt und endet mit `PERSISTENCE_UNAVAILABLE` ohne Wirkung | Überschrittene Sperrzeit endet ohne Wiederholung; der erste Versuch hinterlässt einen Eintrag |
 | O-15 Tabellen der Installation | V, `SPEC-256` Nr. 11 c), `make test` | Keine Tabelle `blf_installation_` führt `tenant_id` | `tenant_id` an `blf_installation_prov_area` |
 | O-16 Befund über Mandanten | B, Zusatz nach `SPEC-428` Nr. 1 | `checkBindings` nennt bei `BINDING_OVERLAP` in `overlaps` auch die überschneidende Bindung eines anderen Mandanten. Den Befund im selben Mandanten trägt slice-541 | Allein Bindungen des eigenen Mandanten genannt |
@@ -168,13 +173,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat O-1 bis O-17 gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md) liegt in
+**Start** (`next` → `in-progress`):
+[slice-682](slice-682-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) liegt in
 `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder die Initialisierung in `blf-engine`, und der
 Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) beginnt; kein Release der Bibliothek vor
-[slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+[slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

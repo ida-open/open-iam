@@ -74,7 +74,9 @@ import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
+import io.github.pt9912.openiam.blf.engine.FormedPseudonym
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
 import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
 import io.github.pt9912.openiam.blf.engine.ObjectProcessObjectCommands
@@ -124,6 +126,8 @@ import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteForms
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteValue
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
 import io.github.pt9912.openiam.iam.access.AccessInitializationPorts
 import io.github.pt9912.openiam.iam.access.AccessMutationParticipant
@@ -529,6 +533,18 @@ class Basiskomposition(
         }
     }
 
+    /** Formbildung am Objektport aus denselben Schlüssel- und Tresorträgern wie Vergleich und Löschung. */
+    private fun bindPseudonymForms(): PseudonymVersionForms? {
+        val forms = PseudonymWriteForms(
+            pseudonymKeys ?: return null, pseudonymVault, RecordPseudonymKeyStore(securityRecords),
+        )
+        return PseudonymVersionForms { tx, version ->
+            val set = version.set.mapValues { (_, value) -> PseudonymWriteValue(value.mode, value.clear) }
+            forms.formsForVersion(tx, version.tenantId, version.typeId, set, version.carriedTokens)
+                .mapValues { (_, form) -> FormedPseudonym(form.value, form.equalityForms) }
+        }
+    }
+
     private fun policyWithRoles(): PolicyPort = object : PolicyPort {
         override fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision {
             val enriched = request.withEffectiveRoles(view, clock) { configuredAccess.roles }
@@ -612,6 +628,7 @@ class Basiskomposition(
         deletionVault = pseudonymVault,
         pseudonymKeys = pseudonymKeys,
         pseudonymEquality = pseudonymEquality,
+        pseudonymForms = bindPseudonymForms(),
         correlationIds = correlationIds,
         versionProvenance = objectPersistence.versionProvenance,
         standCauses = standCauses,

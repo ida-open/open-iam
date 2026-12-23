@@ -16,6 +16,8 @@ i), j) · [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md),
 (Teilfall mit `absenceGrants`),
 [ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md)
 (`absenceGrants`),
+[ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (`absenceGrants`),
+[ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) (`absenceGrants`),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 1 und Nr. 5 f) · `SPEC-676` Nr. 1 e) und Nr. 3 · `SPEC-677` Nr. 1, Nr. 2 e)
@@ -34,7 +36,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Entfernen, das einen Zugang öffnet, gilt als Erweiterung und wartet auf dieselben Freigaben; eine Fachdomäne
 kann erweiternde Aufträge einer Zielbindung zurückhalten, auch schon bei der Initialisierung, ohne Entzüge anzuhalten.
 
-**Herkunft:** einer von zwölf Teilen des bisherigen
+**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -58,7 +60,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Erweiterndes Entfernen:** Angaben an Klasse, Mitgliedern und Feld, Einstufung und Reihenfolge nach
       [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md); die Zellen zu `PRV-CT-89`, `PRV-CT-90`,
-      `PRV-CT-92`, `PRV-CT-93`, `PRV-CT-117` und `PRV-CT-141` und die zu
+      `PRV-CT-92`, `PRV-CT-93`, `PRV-CT-117`, `PRV-CT-141`, `PRV-CT-152` und `PRV-CT-156` und die zu
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot,
       und `PTC-CT-11` läuft.
 - [ ] **Zurückhalten je Bindung:** `holdExtensions`, `releaseExtensions`, `confirmEnvironment` und Höchstalter nach
@@ -117,7 +119,7 @@ gegen den Bestand gelesen.
 | `blf/ports/blf-provisioning-api/`, `blf/core/blf-provisioning/` | update | Vertrag `InitializationHoldCheck`; Abfrage je Bindung in `checkBindings`, Ursache, Logeintrag und Audit (`SPEC-674` Nr. 3 e), `SPEC-677` Nr. 6 f)) |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ersatz einer Ressource, deren Löschen öffnet, Zurückhalten und Höchstalter mit der Voraussetzung gleich gehender Uhren, `InitializationHoldCheck` und das Angleichen des Stands vor `releaseExtensions` |
 | Connector-Vertrag des Testkits und sein Lauf | update | `PTC-CT-11` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-89`, `PRV-CT-90` und `PRV-CT-92` bis `PRV-CT-97` (`PRV-CT-88` und `PRV-CT-91` sind nicht vergeben), `PRV-CT-118` und `PRV-CT-119`, Teilfälle aus `PRV-CT-10`, `PRV-CT-117`, `PRV-CT-143`, `PRV-CT-99`, `PRV-CT-100` und `PRV-CT-102` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-89`, `PRV-CT-90` und `PRV-CT-92` bis `PRV-CT-97` (`PRV-CT-88` und `PRV-CT-91` sind nicht vergeben), `PRV-CT-118` und `PRV-CT-119`, Teilfälle aus `PRV-CT-10`, `PRV-CT-117`, `PRV-CT-152`, `PRV-CT-156`, `PRV-CT-143`, `PRV-CT-99`, `PRV-CT-100` und `PRV-CT-102` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-93`, `PRV-CT-95` und `PRV-CT-118` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -136,7 +138,9 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Leeren vor Löschen | B, `PRV-CT-89` | Auch ohne Restore wird vor dem Löschen geleert; Leeren `REJECTED`: `QUARANTINED`, kein `DELETE` | Leeren fehlt; Leeren im erweiternden Auftrag; `DELETE` trotz abgelehnten Leerens |
 | Abweisen vor Zurückhalten | B, `PRV-CT-89` | Ohne Eigentum `OWNERSHIP_MISSING`, ohne Löschfreigabe `REMOVAL_NOT_AUTHORIZED`, nie `HELD`, nichts geleert | `HELD` vor der Prüfung von Eigentum oder Löschfreigabe; Leeren ohne Löschfreigabe |
 | Ersatz | B, `PRV-CT-89` | Die alte Ressource behält alle Einträge, bis die neue `VERIFIED` und die Löschfreigabe erteilt ist | Leeren oder Löschen ohne Löschfreigabe, sobald der Bedarf entfallen ist |
-| Deaktivieren, das öffnet | B, `PRV-CT-117` | `DISABLE` mit `absenceGrants`: nichts geleert oder deaktiviert, `REMOVAL_NOT_AUTHORIZED`; nach der Freigabe geleert und deaktiviert | Deaktivieren verlangt mit `absenceGrants` keine Freigabe; geleert vor der Freigabe |
+| Deaktivieren, das öffnet | B, `PRV-CT-117` | `DISABLE` nach `onLastDemand` mit `absenceGrants`: nichts geleert oder deaktiviert, `REMOVAL_NOT_AUTHORIZED`; nach der Freigabe geleert und deaktiviert | Deaktivieren verlangt mit `absenceGrants` keine Freigabe; geleert vor der Freigabe |
+| Bedarf mit `DISABLED`, der öffnet | B, `PRV-CT-156` | Schutzmaßnahme m mit `DISABLED`, danach e entfallen: zuerst geleert, dann `DISABLE`, beides ohne Löschfreigabe. Eigener Lauf: e wechselt auf `DISABLED` und nennt a: geleert, `DISABLE`, danach `inSync` wahr und kein Hinzufügen von a; e wechselt zurück: `ENABLE` und a | `DISABLE` ohne vorheriges Leeren; geleerte Inhalte werden unter `DISABLED` wieder hinzugefügt; `DISABLED` verlangt eine Löschfreigabe |
+| Nicht geführtes Objekt | B, `PRV-CT-152` | Befund `OWN`, Bedarf `ABSENT` und Löschfreigabe unter der Restore-Sperre: sofort geleert, `DELETE` erst nach deren Freigabe | Das Leeren verlangt verwaltete Felder an der Ressource; `DELETE` läuft unter der Restore-Sperre |
 | Öffnendes Löschen an einer offenen Klasse | B, `PRV-CT-141` | Klasse in `unguardedClasses`, `DELETE` mit `absenceGrants`, Löschfreigabe erteilt: `CAPABILITY_MISSING`, kein `DELETE` | Erweiterndes `DELETE` läuft an einer genannten Klasse |
 | Letzter Eintrag eines Felds | B, `PRV-CT-90` | `LAST`: `{a}` nach `{b}` ist ein Aufruf, `{a, c}` nach `{b, c}` erst `{c}`, dann `{b, c}`; `ALWAYS`: erst `{a, b}`, dann `{b}` | Schnittmenge auch, wenn sie leer ist; `LAST` wie `NEVER`; `LAST` wie `ALWAYS`; einschränkender Schritt entfällt bei mehreren Einträgen |
 | Reihenfolge bei Mitgliedern | B, `PRV-CT-90` | `ADD_MEMBER` vor `REMOVE_MEMBER`; ist es `REJECTED`, folgt kein `REMOVE_MEMBER`, die Teilwirkung ist erfasst, nichts wird kompensiert | Entfernung zuerst; Entfernung trotz gescheiterter Operation; Kompensation |
@@ -235,15 +239,16 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) liegt in `done/`.
+**Start** (`next` → `in-progress`): [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md) liegt in `done/`.
 [ADR-0181](../../adr/0181-zurueckhalten-bei-der-initialisierung.md) ist angenommen, ihr Text steht gegengelesen in der
 Spezifikation ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md));
 §3 führt Fälle und rote Mutationen. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
 `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md) beginnt; kein
-Release der Bibliothek vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+[slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md) oder
+[slice-689](slice-689-zulassung-eines-connectors-durch-die-fachdomaene.md) beginnt; kein
+Release der Bibliothek vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -1,15 +1,12 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
-import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
 import java.sql.Connection
@@ -18,7 +15,10 @@ import java.sql.ResultSet
 import java.sql.SQLException
 import java.util.Base64
 
-/** Tresor-Port über die freigegebenen Funktionen derselben JDBC-Transaktion (SPEC-236 Nr. 1 und 8). */
+/**
+ * Tresor-Port über die freigegebenen Funktionen derselben JDBC-Transaktion (SPEC-236 Nr. 1 und 8). Ein SQL-Fehler jeder
+ * Operation ist `TransactionFailed` in der Einstufung der `UnitOfWork`.
+ */
 class PostgresPseudonymVault internal constructor(
     private val openAccess: (Transaction, TenantId) -> VaultAccess,
 ) : PseudonymVault {
@@ -44,20 +44,12 @@ class PostgresPseudonymVault internal constructor(
     }
 
     override fun addRef(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
-        val added = changeReference { accessFor(tx, tenantId, context).addRef(context, token) }
+        val added = accessFor(tx, tenantId, context).addRef(context, token)
         check(added) { "Tresorverweis kann nicht erhöht werden" }
     }
 
     override fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
-        changeReference { accessFor(tx, tenantId, context).release(context, token) }
-
-    /** Konflikte erreichen die Unit of Work mit SQLSTATE. Andere SQL-Fehler beenden die Referenzänderung wertfrei. */
-    private inline fun <T> changeReference(operation: () -> T): T = try {
-        operation()
-    } catch (failure: SQLException) {
-        if (PostgresUnitOfWork.classify(failure).kind == TransactionFailed.Kind.CONFLICT) throw failure
-        throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
-    }
+        accessFor(tx, tenantId, context).release(context, token)
 
     override fun reseal(
         tx: Transaction,
@@ -220,13 +212,18 @@ private class JdbcVaultAccess(private val connection: Connection, private val te
         return VaultEntryValues(token, sealKeyId, sealed, refCount, lookups)
     }
 
-    /** Die Klassifikation der UnitOfWork braucht den SQLSTATE, die Meldung bleibt frei von PostgreSQL-Werten. */
+    /**
+     * Ein SQL-Fehler verlässt den Tresor eingestuft (SPEC-441 Nr. 2 c) und d)); das Framework deutet jede andere
+     * Ausnahme als Ausfall der Pseudonymisierung. Die Ursache trägt den SQLSTATE ohne die Meldung von PostgreSQL.
+     */
     private fun <T> vaultQuery(sql: String, bind: PreparedStatement.() -> Unit, read: ResultSet.() -> T): T = try {
         connection.prepareStatement(sql).use { statement ->
             statement.bind()
             statement.executeQuery().use { it.read() }
         }
     } catch (failure: SQLException) {
-        throw SQLException("Tresorspeicher konnte die Operation nicht ausführen", failure.sqlState)
+        throw PostgresUnitOfWork.classify(
+            SQLException("Tresorspeicher konnte die Operation nicht ausführen", failure.sqlState),
+        )
     }
 }

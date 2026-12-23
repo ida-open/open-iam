@@ -41,7 +41,7 @@ einen Schlüsselwechsel, nach einer Vernichtung, bei einem Ausfall und im Prozes
 - Kein Bau des Laufs `PURGE_KEY_FORMS` — [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md); die
   Teilfälle danach stehen hier.
 - Keine übrigen Teile von `PSEUDO-E2E-005` (Typdeklaration, Policy), `-011` (Provider, Tresor, Siegelungsgrenze:
-  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)) und `-014`
+  [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)) und `-014`
   (Eindeutigkeit, Auswahl, `TOKENIZED`) — anderer Gegenstand.
 - Kein eigenes Target `make pseudonymization-e2e-embedded` — die Fälle laufen in `make e2e-embedded`, bis ein Slice
   das Target nach `SPEC-242` baut.
@@ -117,11 +117,11 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | `PSEUDO-E2E-005`: Pakete, Auswertung, Abweisung, aktiver Snapshot | E1; `D1`-Werte ohne gemeinsamen Schlüssel: E2 |
 | `PSEUDO-E2E-005`: Typdeklarationen; Anfrage an die Policy | Ausnahme: anderer Gegenstand (§1) |
-| `PSEUDO-E2E-011`: Relation bei Ausfall von `keys` und nach Wiederherstellung | E3; die übrigen Teile [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
+| `PSEUDO-E2E-011`: Relation bei Ausfall von `keys` und nach Wiederherstellung | E3; die übrigen Teile [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
 | `PSEUDO-E2E-014`: Regel `eq` vor und nach der Vernichtung | E2 |
 | `PSEUDO-E2E-014`: Eindeutigkeit, Auswahl, gleichzeitige Anlagen, `TOKENIZED`, `REKEY_VAULT` | Ausnahme: anderer Gegenstand (§1); Träger offen, siehe §6 |
 | `PSEUDO-E2E-023` (a) bis (f), Löschen | E4 bis E8 |
-| `PSEUDO-E2E-024` (d), (e) | E9, E10; (a) bis (c) und (g) [slice-650](slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), (f) [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
+| `PSEUDO-E2E-024` (d), (e) | E9, E10; (a) bis (c) und (g) [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), (f) [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
 | `SPEC-242`: Test-Provider, gesteuerte Zeit ohne reales Warten, Scanner | E6, E8 und die Fixture |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile E2E | E2 bis E7 |
 | DoD Regeln / Prozess | E1 bis E3 / E4 bis E10 |
@@ -132,12 +132,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
 [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`: Alle Fälle schreiben über
 den produktiven Writer, E3 und E9 brauchen `REJECT` am Schreibpfad, E9 und E10 neue Werte im Prozessbefehl
-([slice-650](slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger von slice-635),
+([slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger von slice-635),
 E2 und E5 den Lauf `PURGE_KEY_FORMS`. Kein anderer Slice wartet auf diesen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

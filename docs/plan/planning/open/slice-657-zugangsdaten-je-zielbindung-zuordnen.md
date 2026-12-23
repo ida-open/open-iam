@@ -10,7 +10,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), f), i), j) ·
 [ADR-0170](../../adr/0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md),
-[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+[ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) (`APPLIED` ohne
+`PROCEED`), [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (Löschen nach dem
+Wechsel), [ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md) (Kennzeichen je Zugang),
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
+[ADR-0196](../../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) (gemeinsame Regel zum nicht
+gezeigten Inhalt)
 
 **Berührte Spec-Stellen:** `SPEC-357` · `SPEC-440` Nr. 6 · `SPEC-446` · `SPEC-674` Nr. 4 · `SPEC-675` Nr. 5 f) ·
 `SPEC-677` Nr. 2 a), e) und Nr. 3 · `SPEC-678` Nr. 1 · `ARC-090`, `ARC-223` · `SPEC-681`, `SPEC-682`
@@ -28,7 +33,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Der Betreiber ordnet jeder Zielbindung ihre Zugangsdaten zu; erst damit kann eine Fachdomäne außer `iam` in
 ein Zielsystem schreiben, und ohne passende Zuordnung greift die Bibliothek weder auf Ziel noch auf Zugangsdaten zu.
 
-**Herkunft:** einer von zwölf Teilen des bisherigen
+**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -38,13 +43,17 @@ beansprucht, prüft die Bibliothek gegen die Bindungen, die
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Nicht gezeigter Inhalt nach einer anderen `connectorVersion` (`PRV-CT-169`) —
+  [slice-685](slice-685-fehlen-nach-einem-versionswechsel-des-connectors.md). Hier kommt der Zugang zur selben
+  Regel hinzu.
+- Ausweg bei wirklich fehlender Ressource — [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md).
 - Zuordnung bei einer Ablösung (Teilfall aus `PRV-CT-84`) —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Entfernen, das einen Zugang erweitert, und Zurückhalten je Bindung —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md). Bis dahin gilt jedes Entfernen als
   einschränkend. Deshalb bindet bis slice-672 keine Hauptquelle eine andere Fachdomäne als `iam` an die Bibliothek;
   Beispiel-Fachdomänen gibt es allein im Test (G-5). Kein Release vor
-  [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+  [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 - Gegenstelle der Ziele von `iam` am produktiven Pfad —
   [slice-250](slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md).
 
@@ -57,9 +66,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Zuordnung:** `DOMAIN_TARGET` in der Übergabe des Betreibers mit Prüfung, Belegung über Mandanten, Audit und
       Zugangskennung; die Zellen zu `PRV-CT-83`, `PRV-CT-85` und `PRV-CT-139` sind grün, ihre Mutationen rot.
 - [ ] **Ausführung:** Prüfung der Zuordnung vor jedem Zugriff, Verhalten nach Kontowechsel, Restore und Neustart; die
-      Zellen zu `PRV-CT-84`, `PRV-CT-86`, `PRV-CT-87`, `PRV-CT-102` und der `accessId` aus `PRV-CT-105` und
-      `PRV-CT-109` sind grün, ihre Mutationen rot. Sie lösen G-1 bis
-      G-3 aus [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und U-1 aus
+      Zellen zu `PRV-CT-84`, `PRV-CT-86`, `PRV-CT-87`, `PRV-CT-102`, `PRV-CT-144`, `PRV-CT-153`, `PRV-CT-158` und der
+      `accessId` aus `PRV-CT-105` und `PRV-CT-109` sind grün, ihre Mutationen rot. Sie lösen G-1 bis G-3 aus
+      [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und U-1 aus
       [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) ab: Testquelle und Beispiel entfallen,
       die Vertragsfälle nutzen die Zuordnung.
 - [ ] **Connector-Vertrag:** `PTC-CT-09` und `PTC-CT-10` laufen gegen den Fake-Connector und jeden gebauten Connector.
@@ -70,8 +79,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: `PRV-CT-14`, `PRV-CT-24`, `PRV-CT-27` und `PRV-CT-98` bis `PRV-CT-102` bleiben grün; `TargetBinding`
-      erhält kein Feld für Zugangsdaten.
+- [ ] Bestand: `PRV-CT-14`, `PRV-CT-24`, `PRV-CT-27` und `PRV-CT-98` bis `PRV-CT-102`, `PRV-CT-168` und `PRV-CT-169`
+      bleiben grün; `TargetBinding` erhält kein Feld für Zugangsdaten.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -113,7 +122,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Prüfung der Zuordnung, Zugangskennung im Aufrufkontext |
 | Betreiberanleitung der Release-Dokumentation | update | Zuordnung der Zugangsdaten je Zielbindung, Wechsel der Referenz, rein lesende Zugangsdaten der Fachdomäne außerhalb der Bibliothek ([ADR-0170](../../adr/0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md)) |
 | Connector-Vertrag des Testkits und seine Läufe | update | `PTC-CT-09`, `PTC-CT-10` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-83` bis `PRV-CT-87`, Teilfall des Zugangswechsels aus `PRV-CT-102`, `accessId` aus `PRV-CT-105` und `PRV-CT-109` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-83` bis `PRV-CT-87`, Teilfälle des Zugangswechsels aus `PRV-CT-102`, `PRV-CT-144`, `PRV-CT-153` und `PRV-CT-158`, `accessId` aus `PRV-CT-105` und `PRV-CT-109` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -164,6 +173,9 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | Wechsel des Zugangs | B, `PRV-CT-102` | Ein bestätigtes Mitglied entfällt nach dem Wechsel und ist unter dem neuen Zugang unsichtbar: genau ein Aufruf, erst danach `VERIFIED` | Unsichtbarer Inhalt beendet „zu entfernen“ |
+| Nichts gesendet nach dem Wechsel | B, `PRV-CT-144` | Das zu entziehende Mitglied ist für den neuen Zugang unsichtbar, der Connector meldet `APPLIED` ohne `PROCEED`: nie `VERIFIED`, `RETRYABLE`, `readRetries` steigt, am Ende `QUARANTINED` und gemeldet. Wurde eine andere Operation derselben Übernahme gesendet: ebenso, allein `attempts` steigt. Gegenprobe mit gleichem Zugang: `VERIFIED` | `APPLIED` ohne `PROCEED` gilt als gesendetes Entfernen; `PROCEED` einer anderen Operation derselben Übernahme zählt für `APPLIED` |
+| Nicht geführtes Objekt | B, `PRV-CT-153` | Befund `OWN` und Löschfreigabe, danach ein anderer Zugang, der das Objekt nicht sieht: nicht `VERIFIED` | `ABSENT` unter dem neuen Zugang bestätigt das Löschen |
+| Aufgegebener Entzug | B, `PRV-CT-158` | a unter Zugang 1 bestätigt, Zugang 2 sieht a nicht, Entzug abgewiesen, `DISCARD`: Nach einem Bestandslauf unter Zugang 2 ohne a bleibt `inSync` falsch. Eine neue Schutzmaßnahme gegen a sendet einen Aufruf und ist erst nach `APPLIED` und Lesen `VERIFIED`. Eigener Lauf: Bestandslauf unter Zugang 1 ohne a: `inSync` wahr | Ein Lesen unter anderem Zugang beendet das Kennzeichen; das Kennzeichen führt keine Zugangskennung |
 | Wechsel mit Werten je Versuch | B, `PRV-CT-143`, Teilfall „Zugang gewechselt“ | Fachdomäne mit `AttemptValues`; das neue Konto zeigt das zu entziehende Mitglied nicht, `prepareComplete` würde `REFUSED` liefern: Der Entzug wird gesendet, `prepareComplete` folgt erst nach `APPLIED` und erneutem Lesen. Weist das Ziel ab: `QUARANTINED` ohne `prepareComplete` | Ein nicht gezeigter Entzug gilt ohne Aufruf als bestätigt |
 
 **Zustandsraum (vorläufig):**
@@ -187,8 +199,8 @@ in `in-progress/` ändert `SPEC-357` oder nennt in §3 `blf-security`. Kein Slic
 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) beginnt; kein Release der Bibliothek
-vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+[slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md) beginnt; kein Release der Bibliothek
+vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

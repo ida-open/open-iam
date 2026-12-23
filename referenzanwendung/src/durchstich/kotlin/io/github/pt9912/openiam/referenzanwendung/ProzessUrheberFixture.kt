@@ -427,19 +427,20 @@ private data class UrheberMitglied(
 @ExtendsType("identity")
 private data class UrheberIdentitaet(@Pseudonymized(PseudonymizationMode.TOKENIZED) val x_kennung: String?)
 
-/** MAC-Schlüssel für alle Mandanten: bis [rotated] ist [FIRST] aktiv, danach der zweite. */
+/** MAC-Schlüssel für alle Mandanten: bis [rotated] ist [FIRST] aktiv, danach der zweite. Der Siegelschlüssel bleibt. */
 private class UrheberKeys(private val now: Instant) : PseudonymKeyProvider {
     var rotated = false
 
     override fun keys(tenantId: TenantId): List<PseudonymKeyState> {
         val since = now.minusSeconds(1)
-        if (!rotated) return listOf(PseudonymKeyState(FIRST, KeyPurpose.MAC, 256, since))
-        return listOf(PseudonymKeyState(FIRST, KeyPurpose.MAC, 256, since, retiredAt = now),
+        val vault = PseudonymKeyState(VAULT, KeyPurpose.VAULT, 256, since)
+        if (!rotated) return listOf(PseudonymKeyState(FIRST, KeyPurpose.MAC, 256, since), vault)
+        return listOf(vault, PseudonymKeyState(FIRST, KeyPurpose.MAC, 256, since, retiredAt = now),
             PseudonymKeyState(SECOND, KeyPurpose.MAC, 256, now))
     }
 
     override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {
-        check(purpose == KeyPurpose.MAC)
+        if (purpose == KeyPurpose.VAULT) return VAULT
         return if (rotated) SECOND else FIRST
     }
 
@@ -464,7 +465,8 @@ private class UrheberKeys(private val now: Instant) : PseudonymKeyProvider {
         return mac(tenant, FIRST, bytes.array())
     }
 
-    override fun seal(tenantId: TenantId, keyId: String, plaintext: ByteArray, aad: ByteArray) = error("keine Ablage")
+    override fun seal(tenantId: TenantId, keyId: String, plaintext: ByteArray, aad: ByteArray): ByteArray =
+        if (keyId == VAULT) ByteArray(32) else error("Ablage allein unter dem Siegelschlüssel")
     override fun open(tenantId: TenantId, keyId: String, sealed: ByteArray, aad: ByteArray) = error("keine Öffnung")
     override fun randomBytes(n: Int) = error("kein Zufall erforderlich")
     override fun destroyKeys(tenantId: TenantId) = error("keine Vernichtung")
@@ -472,5 +474,6 @@ private class UrheberKeys(private val now: Instant) : PseudonymKeyProvider {
     companion object {
         const val FIRST = "erster"
         private const val SECOND = "zweiter"
+        private const val VAULT = "siegel"
     }
 }

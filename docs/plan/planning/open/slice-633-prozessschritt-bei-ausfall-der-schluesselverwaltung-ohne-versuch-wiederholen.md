@@ -107,9 +107,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 10 Kotlin-Dateien. **Gemeinsame Dateien:** `ProcessKernel.kt` und
-`tools/repo/process-proof/` mit [slice-650](slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md);
+`tools/repo/process-proof/` mit
+[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md);
 `Basiskomposition.kt` mit
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); das DDL-Paar
 `referenzschema` ändert auch das abgeschlossene
@@ -119,7 +120,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| D1 | `PSEUDONYMIZATION_UNAVAILABLE` aus der Auswertung, aus `prepare` und aus dem Befehl, je mehr Durchläufe als `maxAttempts` | Instanz bleibt `RUNNING`, `stepAttempts` unverändert, `stepDeferrals` gleich der Zahl der Durchläufe | Unit | Durchlauf zählt als Versuch; nur ein Weg ist ausgenommen |
+| D1 | `PSEUDONYMIZATION_UNAVAILABLE` aus der Auswertung, aus `prepare`, aus dem Befehl und aus dem zweiten Konflikt der Pseudonymisierung, je mehr Durchläufe als `maxAttempts`; Gegenfall: Der erste Konflikt im letzten erlaubten Durchlauf zählt als Versuch | Instanz bleibt `RUNNING`, `stepAttempts` unverändert, `stepDeferrals` gleich der Zahl der Durchläufe | Unit | Durchlauf zählt als Versuch; nur ein Weg ist ausgenommen |
 | D2 | D1 mit beschädigter gespeicherter Form als Ursache | wie D1 | Unit | Unterscheidung nach Ursache |
 | D3 | Wartezeit bei fester Zufallsquelle über 10 Durchläufe, je für die drei Codes | 2 s, 4 s, 8 s … höchstens 300 s, auch nach dem Jitter | Unit | Wartezeit aus `stepAttempts`; Grenze vor dem Jitter; Policy-Codes bleiben bei 2 s |
 | D4 | Behebung nach mehr als `maxAttempts` Durchläufen, mit `END_ASSIGNMENT` und mit `DELETE_RELATION` | der Entzug wirkt genau einmal; ein erneuter Aufruf wirkt nicht erneut | Unit | Aufgabe nach der Höchstzahl; Wiederholung mit neuer `commandId` |
@@ -152,7 +153,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Produktstand von
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`.
-[slice-650](slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegt in `done/`:
+[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegt in `done/`:
 Er ändert dieselbe Wiederholung in `ProcessKernel.kt` und liefert den Ausfall aus `prepare` und `apply`.
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt in `done/`.
 

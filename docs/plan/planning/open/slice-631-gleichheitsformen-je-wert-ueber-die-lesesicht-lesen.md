@@ -108,7 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** etwa 24 Kotlin-Dateien, davon rund 12 mit einer Zeile. **Gemeinsame Dateien:** `MutationReadView.kt` und
 `signaturstand.txt` auch mit
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); wer als Zweiter nach `main`
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); wer als Zweiter nach `main`
 geht, gleicht ab.
 
 **Matrix nach Klassen:**

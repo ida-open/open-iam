@@ -119,7 +119,7 @@ vergessen wird.
 | [slice-314](done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) | Gleichheitsformen geführter Identity-Werte | SPEC-236, SPEC-356 |
 | [slice-315](done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) | Aktive Archivwiederanwendung vor Freigabe | SPEC-125, SPEC-362, SPEC-411, SPEC-428 |
 | [slice-316](open/slice-316-explizite-archivabschaltung-anbinden.md) | Explizite Archivabschaltung und Wiederanschluss | SPEC-352, SPEC-411, SPEC-428 |
-| [slice-317](in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | Pseudonymisierte Objektwerte schreiben | SPEC-235, SPEC-236, SPEC-240, SPEC-440 |
+| [slice-317](done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | Pseudonymisierte Objektwerte schreiben | SPEC-235, SPEC-236, SPEC-240, SPEC-440 |
 | [slice-318](done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) | Schlüsselbestand und Siegelzeile | SPEC-236, SPEC-237 |
 | [slice-319](done/slice-319-portable-neuberechnungsbasis-speichern.md) | Portable Ausgangswerte für Neuberechnungsvermerke | SPEC-386, SPEC-441 |
 | [slice-321](done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) | Löschen und Relationsbefehle unter aktivem Modell | SPEC-386, SPEC-440, SPEC-441 |
@@ -204,7 +204,7 @@ vergessen wird.
 | [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
 | [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) | Regel-Szenarien zu fehlenden Werten und Validierungen | SPEC-466 |
 | [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
-| [slice-650](open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) | Pseudonymisierte Werte im Prozessbefehl schreiben | SPEC-401, SPEC-236, SPEC-242 |
+| [slice-650](in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) | Pseudonymisierte Werte im Prozessbefehl schreiben | SPEC-401, SPEC-236, SPEC-242 |
 | [slice-651](open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) | Entzug aus dem Stand des Ereignisses bei unbestimmtem Attribut | SPEC-401, SPEC-124 |
 
 ### Anschlussbedingungen aus der Roadmap
@@ -248,7 +248,7 @@ vergessen wird.
   Neuberechnungsvermerks. Slice 291 setzt den portablen Blockspeicher voraus.
 - [Slice 318](done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert den erfassten
   Schlüsselbestand und die Siegelzeile für Slice 314 und
-  [Slice 317](in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+  [Slice 317](done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
   Slice 317 bindet die Pseudonymisierung im regulären Objekt-Writer und liefert den geplanten neuen geschützten
   Speicher-/Gleichheitsformstand samt fachlicher Eindeutigkeitsprüfung und Datenbankgrenze vor der synchronen
   Validierung (SPEC-235 Nr. 4, SPEC-253 Nr. 6). 302 setzt seinen vollständigen regulären Writeranschluss
@@ -592,7 +592,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Vermerke aus slice-627.
   - Tresorlesung mit Sperre: slice-582 →
     [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-280.
-    slice-317 → [slice-650](open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und der
+    slice-317 → [slice-650](in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und
+    der
     Prozessanschluss von slice-302.
   - Szenarien ohne eigenen Bau:
     [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) ohne offenen Vorgänger;

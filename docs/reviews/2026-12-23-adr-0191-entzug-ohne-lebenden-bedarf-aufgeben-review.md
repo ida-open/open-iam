@@ -150,3 +150,57 @@ In `PRV-CT-158` beim Teilfall m gegen x nach „x geschuldet,“: „eine Meldun
 
 **Noch nicht vorlagereif.** Der Ansatz trägt und ist die kleinste Lösung. Vor der Vorlage sind F-1 bis F-4 zu
 übernehmen, alle mit fertigem Wortlaut. F-5 empfehle ich gleich mitzunehmen; F-6 geht an den Verfasser.
+
+## Gegenlesen der Übernahme
+
+**Gegenstand:** Übernahme in `639a82dce`, gelesen gegen den angenommenen Entwurf in `352e32a42` und gegen
+[ADR-0190](../plan/adr/0190-form-eines-entziehenden-bedarfs.md), übernommen in `02a009ac6`. Verglichen sind alle Sätze
+des Entwurfs mit der Spezifikation, maschinell und danach von Hand; ausgeführt ist nichts.
+
+**Ergebnis:** vollständig und im Wortlaut übernommen, kein Befund. F-1 bis F-6 sind enthalten.
+
+- Der Zusatz in SPEC-679 Nr. 4 f) steht genau einmal.
+- SPEC-677 Nr. 5 trägt den Wortlaut dieser ADR; der frühere Satz aus
+  [ADR-0190](../plan/adr/0190-form-eines-entziehenden-bedarfs.md) ist ersetzt, nicht verdoppelt. Sein Inhalt gilt
+  weiter: Was eine lebende Schutzmaßnahme entzieht, gibt `DISCARD` nie auf.
+- Abdeckungstabelle, SPEC-681 und Historie sind nachgezogen; im Index ist
+  [ADR-0173](../plan/adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) teils abgelöst.
+
+**Verträglichkeit mit [ADR-0190](../plan/adr/0190-form-eines-entziehenden-bedarfs.md):**
+
+| Ablauf | Ergebnis nach dem endgültigen Text |
+|---|---|
+| Allein m lebt, der Auftrag trägt a und x, `DISCARD` | a aufgegeben, x geschuldet und gemeldet; `PRV-CT-156` und `PRV-CT-158` widersprechen sich nicht |
+| m mit `DISABLED`, derselbe Auftrag führt auch die Behandlung nach `DISABLE` aus, Quellobjekt gelöscht, `DISCARD` | die Behandlung endet, das Deaktivieren für m bleibt geschuldet |
+| Bedarf mit `DISABLED` ohne `protective` lebt, `DISCARD` | nichts aufgegeben, denn es lebt ein Bedarf ohne `protective` |
+| m lebt nach dem Aufgeben von a, `retireBinding` | `BINDING_IN_USE`, weil dort jede lebende Schutzmaßnahme zählt; erst nach ihrem Entfall und dem Ende ihres Entzugs möglich |
+| Kennzeichen besteht, neue Schutzmaßnahme | entfernt allein, was sie nennt; das Kennzeichen bleibt |
+
+### Aussage für Open NET: Ende der Löschfreigabe
+
+Belegt am Stand `639a82dce`:
+
+| Aussage | Stelle |
+|---|---|
+| Sie endet mit einem neuen Bedarf ohne `protective`, der nicht `ABSENT` verlangt, also `PRESENT` oder `DISABLED` | SPEC-675 Nr. 2 c) (2) |
+| Neu ist auch ein wieder erfasster und ein geführter, dessen `source` wechselt oder der von `ABSENT` auf einen anderen Wert oder von `protective` auf nicht `protective` wechselt; bloß geänderter Inhalt zählt nicht | ebenda |
+| Ausnahme: Lebt dabei ein genannter Bedarf mit `ABSENT`, bleibt sie allein für dessen Löschen | ebenda |
+| Sie endet mit dem verifizierten Löschen, mit dem verifizierten Deaktivieren nach `onLastDemand = DISABLE` und wenn ihr Auftrag verworfen oder mit `RELEASE_WITHDRAWN` beendet ist | ebenda |
+| `KEEP` und eine neue Freigabe ersetzen sie; mit der Ressource entfällt sie | SPEC-675 Nr. 2 c) (3), (5); SPEC-679 Nr. 4 f) |
+| Zeitablauf und Neustart beenden sie nicht | SPEC-675 Nr. 2 c) (2) |
+| Ändert sich `onLastDemand` der Klasse, wirkt sie beim Entfall des letzten Bedarfs nicht, besteht aber | ebenda |
+| Eine neue Schutzmaßnahme beendet sie nicht, gleich in welcher Form | ebenda: allein ein Bedarf ohne `protective` |
+| Leben nur noch Schutzmaßnahmen ohne `ABSENT`, gilt der letzte Bedarf als entfallen; eine Freigabe, die eine später erfasste nicht nennt, bleibt dafür gültig | SPEC-675 Nr. 2 b) |
+| Das Löschen, das eine Schutzmaßnahme mit `ABSENT` verlangt, braucht eine Freigabe, die gerade sie in `demands` nennt | SPEC-675 Nr. 2 c) (1) |
+| Deaktivieren und das Entfernen einzelner Inhalte durch eine Schutzmaßnahme brauchen keine; ihr verifiziertes Deaktivieren beendet eine bestehende nur, wenn es zugleich die Behandlung nach `onLastDemand = DISABLE` erledigt | SPEC-675 Nr. 2 b), c) (2); SPEC-677 Nr. 1 g) |
+| `demands` nennt alle lebenden Bedarfe, auch Schutzmaßnahmen; sonst `OBJECT_VERSION_CONFLICT` | SPEC-675 Nr. 2 c) |
+
+> Eine Löschfreigabe läuft nicht ab. Sie endet, wenn ein neuer gewöhnlicher Bedarf die Ressource verlangt, auch in
+> deaktivierter Form, wenn das Löschen oder das vorgesehene Deaktivieren bestätigt ist, wenn der zugehörige Auftrag
+> verworfen oder eure fachliche Freigabe zurückgezogen wird und wenn ihr `KEEP` erklärt. Eine neue Freigabe ersetzt sie.
+> Ausnahme beim neuen Bedarf: Nennt die Freigabe einen noch lebenden Bedarf mit `ABSENT`, bleibt sie allein für dessen
+> Löschen bestehen. Eine Schutzmaßnahme beendet sie nicht. Verlangt die Schutzmaßnahme selbst das Löschen, braucht ihr
+> eine Freigabe, die genau diese Maßnahme nennt: zuerst die Maßnahme erfassen, danach `releaseRemoval` mit allen
+> lebenden Bedarfen aufrufen, auch den Schutzmaßnahmen. Für „deaktivieren“ und „einzelne Einträge entfernen“ braucht
+> eine Schutzmaßnahme keine Löschfreigabe. Alle übrigen Bedingungen gelten auch dort, etwa dass alle Bedarfe der
+> Ressource ermittelt sind; ist die Maßnahme nicht ausführbar, meldet die BLF `PROTECTIVE_MEASURE_BLOCKED`.

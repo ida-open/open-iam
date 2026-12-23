@@ -9,10 +9,11 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f), i),
-Negative · [ADR-0187](../../adr/0187-werte-eines-auftrags-je-versuch.md)
+Negative · [ADR-0187](../../adr/0187-werte-eines-auftrags-je-versuch.md),
+[ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) (Zähler, `REJECTED`)
 
-**Berührte Spec-Stellen:** `SPEC-677` Nr. 3 f), Nr. 4 und Nr. 8 · `SPEC-674` Nr. 3 f) · `SPEC-681` · `SPEC-682`
-(`PRV-CT-142`, `PRV-CT-143`, `PTC-CT-19`)
+**Berührte Spec-Stellen:** `SPEC-677` Nr. 3 f), Nr. 4, Nr. 8 und Nr. 9 b) · `SPEC-674` Nr. 3 f) · `SPEC-681` ·
+`SPEC-682` (`PRV-CT-142`, `PRV-CT-143`, `PTC-CT-19`)
 
 **Verantwortlich:** —
 
@@ -43,7 +44,8 @@ einer Bindung nach einem Restore entstehen erst dort.
 - Teilfall „`HELD` nach Nr. 6“ aus `PRV-CT-143` —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md),
   das die Sperre der Bindung baut.
-- Gründe je Zielaufruf aus [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) — nicht angenommen.
+- Grund, Wartezeit und Folge je Ergebnis eines Zielaufrufs (`SPEC-677` Nr. 9) —
+  [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md).
 
 ## 2. Definition of Done
 
@@ -64,8 +66,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 673, 674, 671, 666, 667 und 663 bleiben grün. Den Übergangsfall „Werte je
-      Versuch bis slice-669“ ersetzen `PRV-CT-142` und `PRV-CT-143`; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 667 und 663 bleiben grün. Den
+      Übergangsfall „Werte je Versuch bis slice-669“ ersetzen `PRV-CT-142` und `PRV-CT-143`; „Fall → Ziel“ nennt ihn
+      (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -116,15 +119,15 @@ Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-
 | W-6 Klasse in `unguardedClasses` | B, `PRV-CT-142` | Entzug gesendet, danach `QUARANTINED` mit `CAPABILITY_MISSING` ohne `prepareComplete` | `prepareComplete` bei `unguardedClasses` gerufen |
 | W-7 Wert nur mit Nachfolger entfernbar | B, `PRV-CT-142` | Entfernen des Werts `REJECTED`, Entzug des Mitglieds bestätigt, `prepareComplete`, dann zuerst der Wert ersetzt, dann das neue Mitglied, `VERIFIED`. Ersetzen abgewiesen: kein neues Mitglied, `QUARANTINED`. Unter der Sperre und bei `CAPABILITY_MISSING` bleibt der Wert | Behaltener Wert hält `prepareComplete` auf; neues Recht vor dem Ersetzen; neues Recht trotz abgewiesenem Ersetzen |
 | W-8 Kein behaltener Wert | B, `PRV-CT-142` | Ohne verlangten Nachfolger: `QUARANTINED` ohne `prepareComplete`. Feld mit a und b, verlangt b und c, Entfernen von a abgewiesen: `QUARANTINED`, c nie gesendet | Abgewiesenes Entfernen ohne verlangten Nachfolger gilt als behaltener Wert; ebenso das eines von mehreren Werten |
-| W-9 Angenommen, nicht wirksam | B, `PRV-CT-142` | Entfernen `APPLIED`, der Wert wird weiter gezeigt: offen, kein `prepareComplete` | Angenommenes, nicht wirksames Entfernen gilt als behaltener Wert |
+| W-9 Angenommen, nicht wirksam | B, `PRV-CT-142` | Entfernen `APPLIED`, `RETRYABLE` bzw. `UNKNOWN`, der Wert wird weiter gezeigt: offen, kein `prepareComplete` | Angenommenes, nicht wirksames Entfernen gilt als behaltener Wert |
 | W-10 Ende der Übernahme | B, `PRV-CT-142` | `release` je Übernahme genau einmal, auch nach Ausnahme und Lease-Verlust; die zweite Übernahme trägt eine neue `attemptId` | `release` nach einer Ausnahme ausgelassen; `attemptId` wiederverwendet |
 | W-11 Kein Klartext | B, `PRV-CT-142` | Ein synthetischer Klartext, auch im Text einer Ausnahme, steht in keiner Tabelle, keinem Audit-Ereignis, Log, Fehler, Trace und Metrikwert | Text der Ausnahme protokolliert |
-| W-12 Ergebnis und Entzug | B, `PRV-CT-143` | `UNAVAILABLE`, `UNDECIDED`, `REFUSED` und Ausnahme, je ohne und mit gesendetem Entzug (acht Läufe): Zustand, `attempts`, `readRetries`, `code` und `reasonCode` nach `SPEC-677` Nr. 8 d) | `UNDECIDED` erhöht einen Zähler; `UNAVAILABLE` erhöht keinen; `UNAVAILABLE` nach einem Entzug erhöht auch `readRetries`; `REFUSED` wird wiederholt; `reasonCode` geht verloren |
-| W-13 Dauerhaft nicht verfügbar | B, `PRV-CT-143` | Nach der Höchstzahl `QUARANTINED` mit `RETRIES_EXHAUSTED`; `reasonCode` ist der `code` des letzten Versuchs | `RETRIES_EXHAUSTED` ohne den `code` des letzten Versuchs |
+| W-12 Ergebnis und Entzug | B, `PRV-CT-143` | `UNAVAILABLE`, `UNDECIDED`, `REFUSED` und Ausnahme, je ohne und mit gesendetem Entzug (acht Läufe): Zustand, `attempts`, `readRetries`, `code` und `reasonCode` nach `SPEC-677` Nr. 8 d). „Gesendet“ heißt mit `PROCEED`: Meldet der Connector für den Entzug `APPLIED` ohne `PROCEED` und fehlt der Inhalt unter gleichem Zugang, zählt der Lauf wie ohne Entzug | `UNDECIDED` erhöht einen Zähler; `UNAVAILABLE` erhöht keinen; `UNAVAILABLE` nach einem Entzug erhöht auch `readRetries`; `REFUSED` wird wiederholt; `reasonCode` geht verloren; `APPLIED` ohne `PROCEED` zählt als Schreibaufruf |
+| W-13 Dauerhaft nicht verfügbar | B, `PRV-CT-143` | Nach der Höchstzahl `QUARANTINED` mit `RETRIES_EXHAUSTED`; `reasonCode` ist der `code` des letzten Versuchs, auch wenn dieser selbst einen Grund nannte | `RETRIES_EXHAUSTED` ohne den `code` des letzten Versuchs |
 | W-14 Lange unentschieden | B, `PRV-CT-143` | `UNDECIDED` öfter als beide Höchstzahlen zusammen: weiter `RETRYABLE`, danach `READY`: `VERIFIED` | Höchstzahl der Übernahmen statt der Zähler |
 | W-15 Ausnahme | B, `PRV-CT-143` | `CONNECTOR_RETRYABLE`; aus `prepareRestricting` ohne Zielaufruf | Ausnahme ohne `code`; Zielaufruf nach einer Ausnahme aus `prepareRestricting` |
 | W-16 Offener Aufruf eines anderen Auftrags | B, `PRV-CT-143` | Entzug durch Lesen gezeigt, `prepareComplete` würde `REFUSED` bzw. `UNAVAILABLE` liefern: `RECONCILING`, nicht gerufen, kein Zähler steigt; wirkt der Aufruf verspätet, wird der Entzug erneut gesendet; nach der Frist Ausgang nach Nr. 8 d) | Offener Aufruf bleibt unbeachtet, bei `REFUSED` und bei `UNAVAILABLE`; Warten erhöht einen Zähler |
-| W-17 Entzug mit unbekanntem Ausgang | B, `PRV-CT-143` | `RECONCILING`, kein `prepareComplete` | `prepareComplete` nach unbekanntem Ausgang gerufen |
+| W-17 Entzug mit unbekanntem Ausgang | B, `PRV-CT-143` | Ergebnis `UNKNOWN` und Ausnahme aus `apply` nach `PROCEED`: je `RECONCILING`, ein Versuch, kein `prepareComplete` | `prepareComplete` nach unbekanntem Ausgang gerufen |
 | W-18 Bindung wartet nach einem Restore | B, `PRV-CT-143` | Entzug gesendet und durch Lesen gezeigt, `prepareComplete` würde `REFUSED` liefern: `RECONCILING`, nicht gerufen; nach dem Ende des Wartens Ausgang nach Nr. 8 d) | `prepareComplete` trotz wartender Bindung |
 | W-19 Ohne `AttemptValues` | B, `PRV-CT-143` | Ablauf und Zahl der Zielaufrufe wie ohne Nr. 8 | Zusätzliches Lesen auch ohne Umsetzung |
 | W-20 Behaltener Wert am Connector | Connector-Vertrag am Fake-Connector, `PTC-CT-19` | Entfernen beider Inhalte in einer Operation und in zweien: Der andere fehlt, der Wert steht unverändert, `REJECTED`; nach dem Ersetzen `APPLIED`, allein der neue Wert | Behaltener Wert als `APPLIED` gemeldet; der andere Entzug deshalb nicht gesendet |
@@ -149,9 +152,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) liegt in
-`done/`. Über [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) ist entschieden, weil sie dieselben
-Zähler und Codes ändert; nimmt der Operator sie an, sind W-12 bis W-18 gegen ihren Text gelesen. Kein Slice in
-`in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
+`done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-664](slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md) und

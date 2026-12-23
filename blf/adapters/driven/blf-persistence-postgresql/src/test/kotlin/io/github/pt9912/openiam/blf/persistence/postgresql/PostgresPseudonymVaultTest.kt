@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
@@ -111,16 +112,15 @@ class PostgresPseudonymVaultTest {
         assertEquals(listOf(Token(context, token), Token(context, "unbekannt")), probe.releases)
     }
 
-    /** @spec SPEC-236 Nr. 8 · wertfreier Fehler bei Datenzugriff auf einen Verweis */
+    /** @spec SPEC-236 Nr. 8 · `TransactionFailed` aus einem Verweis bleibt unverändert */
     @Test
-    fun `Eine unterbrochene Referenzoperation ergibt den wertfreien Tresorfehler`() {
-        val detail = "technisches Detail"
-        probe.releaseError = SQLException(detail, "08006")
+    fun `Die Freigabe eines Verweises gibt TransactionFailed unverändert weiter`() {
+        val expected = PostgresUnitOfWork.classify(SQLException("Tresorspeicher", "08006"))
+        probe.releaseError = expected
 
-        val failure = assertThrows<Exception> { store.release(tx, tenant, context, token) }
+        assertSame(expected, assertThrows<TransactionFailed> { store.release(tx, tenant, context, token) })
 
         assertEquals(listOf(Token(context, token)), probe.releases)
-        assertFalse(failure.message.orEmpty().contains(detail))
     }
 
     /** @spec SPEC-236 Nr. 8 d) und f) · neue Siegelung und Suchschlüssel sowie fehlender oder kollidierender Eintrag */
@@ -214,7 +214,7 @@ class PostgresPseudonymVaultTest {
         var found: VaultEntryValues? = null
         var inserted = true
         var added = true
-        var releaseError: SQLException? = null
+        var releaseError: TransactionFailed? = null
         var resealed: Boolean? = true
         var erased = 0
 

@@ -430,6 +430,7 @@ dessen erwartete Tokenform. `vaultFindCalls` zählt alle Suchaufrufe und belegt,
 Siegelzeile der Tresorsuche zuvorkommt. Der Bericht weist fehlende Fehlersteuerung oder Tresorbeobachtung aus.
 Der Speicherbeleg prüft die Siegelzeile und das verbrauchte Providerbudget nach einem Abbruch. Persistierte
 Tresoreinträge in der Produkttransaktion, Audit, Ereignis und Log gehören zu `PSEUDO-E2E-011`.
+`ObjectPortKernelContractTest` fährt dieselben Fälle gegen den Kern mit gebundener Formbildung aus `blf-security`.
 
 `LifecycleScenarios.runWithParticipants(adapterId) { ... }` führt unter `framework-lifecycle` die Basis- und
 Teilnahmeszenarien aus. Die Factory liefert je Fall ein frisches `LifecycleParticipationSubject` mit dem

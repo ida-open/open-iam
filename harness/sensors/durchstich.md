@@ -129,10 +129,20 @@ Die erlaubte gewöhnliche Relation
 schreibt den erhöhten Zähler und ihren Ruheeintrag im selben Commit. Das erzeugte
 d-migrate-Upgrade fügt die Revisionsdatensätze hinzu und erhält bestehende Identitätsdaten.
 Der Quellschutzfall prüft Wertgleichheit und wertfreies Audit. Der fachliche Urheber steht in
-Versionsherkunft und Outbox. Die pseudonymisierte Abfrage prüft deterministische Form und Token mit
-beibehaltenem Objektstand, Tresorverweis und Befehls-Replay. Eine gewöhnliche Änderung führt das vorhandene
+Versionsherkunft und Outbox. Ein geführter gleicher Klartext bleibt zulässig: Die
+deterministische Form entsteht unter dem aktiven Schlüssel neu, das Token bleibt mit neuer Siegelung und einem weiteren
+Verweis, und das Replay liefert das erste Ergebnis. Eine gewöhnliche Änderung führt das vorhandene
 Token mit einem zusätzlichen Versionsverweis fort. Ein beim Provider fehlender erfasster
 MAC-Schlüssel beendet den Vergleich wertfrei, auch wenn die gespeicherte Form weiterhin berechenbar ist.
+
+Die Fälle zu geschützten Werten (`ProtectedValuesDurchstichTest`) schreiben stabile und rückführbare Attribute über den
+Objektport: Gleichheit, Eindeutigkeit und Tresorverweise auch nach einem Schlüsselwechsel, Abbruch nach jedem Schreiben
+und vor dem Commit, Wettbewerb zweier Mutationen um Siegelzeile und Eintrag, eine Instanz ohne den neuen Schlüssel und
+Ausfälle der Schlüsselverwaltung ohne Klartext in Speicher, Log und Meldung. Je Tresorfunktion und an
+der Siegelzeile wird ein Deadlock wiederholt, und ein anderer Datenbankfehler endet mit `PERSISTENCE_UNAVAILABLE`. Das
+Protokoll des JDBC-Treibers ist aus. Mit freigegebenem Modell weist die Prüfung auf eigene Vorteile den eigenen Klartext
+an einer anderen Identität ab.
+· seit slice-317
 
 Die Schlüsselbestandsprobe prüft die Wartekante konkurrierender Siegelbindungen und den Abgleich hinter einem
 wartenden Schreiber. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu

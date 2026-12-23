@@ -101,7 +101,8 @@ import java.util.UUID
  * Mit gebundener [ObjectMutationRights] prüfen Anlegen, Ändern, Löschen und die Relationsbefehle auf eigene Vorteile
  * (SPEC-440 Nr. 5 k)). Ohne sie weist ein aktives Modell mit `POLICY_UNAVAILABLE` ab: Löschen und Entfernen einer
  * Relation stets, Anlegen und Ändern mit Relationsänderung und Anlegen einer noch nicht bestehenden Relation.
- * Grenze: Geschützte Schreibwerte und synchrone Validierungsregeln liegen außerhalb des geteilten Schreibpfads.
+ * Mit gebundener [PseudonymVersionForms] schreiben Anlegen und Ändern neue Werte pseudonymisierter Attribute, ohne sie
+ * weisen sie mit `PSEUDONYMIZATION_UNAVAILABLE` ab. Grenze: Synchrone Validierungsregeln prüft der Schreibpfad nicht.
  * Die generische Löschung weist Typen mit Pflichtteilnehmer ab und räumt gebundene Speicher nach SPEC-125 d) auf.
  * Eine erfolglose Modell- oder Identitätsprüfung mit Auditereignis nimmt den Rechtezähler geteilt (SPEC-442 Nr. 1 c)).
  */
@@ -135,6 +136,7 @@ class ObjectComponent(
     pseudonymEquality: PseudonymValueEquality? = null,
     private val rightsMutation: ObjectMutationRights? = null,
     standCauses: StandCauseStore? = null,
+    pseudonymForms: PseudonymVersionForms? = null,
 ) : ObjectCommandPort, ObjectQueryPort {
     private val mutations = ObjectMutationHooks(participants.toList(), guards.toList())
     private val deletionCleanup = ObjectDeletionCleanup(objects, deletionVault, recalculation)
@@ -152,7 +154,7 @@ class ObjectComponent(
     }
     private val writer = EngineObjectWriter(
         objects, catalog, events, clock, ids, recalculation, effectIds, versionProvenance, pseudonymEquality, deletionVault,
-        rightsMutation, standCauses,
+        rightsMutation, standCauses, pseudonymForms,
     )
     internal val writeBack = ObjectWriteBack(objects, writer, mutations, audit, clock, ids, effectIds)
     private val archivedDeletion = ArchivedObjectDeletion(unitOfWork, objects, this.counters, catalog, mutations,
@@ -334,10 +336,12 @@ class ObjectComponent(
             plan.mutation(after.id).copy(objects = listOf(objectChange), comparedPseudonymAttributes = attributes)
         }
         if (prepared == null && plan.changes) checkActiveModel(tx, caller, rejection)
-        val digest = digestForWrite(content, protected, writer.unchangedPseudonyms(handle))
+        val digest = content.fresh(protected, pseudonymKeys)
+        writer.formVersion(handle)
+        val planned = writer.plan(handle)
         val checked = prepared?.let {
             checkNotNull(rightsMutation).check(tx, it, checkNotNull(handleRights), caller.call.time,
-                write, writer.plan(handle), plan, rejection)
+                write, planned, plan, rejection)
         }
         val checkedWrite = checked?.write ?: write
         val (applied, related) = writer.afterObjectWrite(handle, checkedWrite, checked?.audit, checked != null) { id ->
@@ -349,7 +353,7 @@ class ObjectComponent(
         val events = objectEvents + if (checked?.audit == null) relationEvents else
             relationEvents.map { it.copy(rightsChange = checked.audit) }
         mutations.applied(tx, key.tenantId, related.relations.mutation().copy(
-            objects = applied.changes.map { PlannedObjectChange(it.before, it.after, emptyMap()) },
+            objects = applied.changes.map { PlannedObjectChange(it.before, it.after, planned.afterEqualityForms) },
         ), checkedWrite.causes, checkedWrite.correlationId)
         val result = objectResult.copy(relations = related.relations.requested.map {
             WrittenRelation(it.relationTypeId, it.relationId, it.targetId)
@@ -416,16 +420,6 @@ class ObjectComponent(
     private fun protectedAttributes(snapshot: SchemaSnapshot?): Set<String> =
         snapshot?.propertyDefinitions.orEmpty().filter { it.pseudonymization != Pseudonymization.NONE }
             .mapTo(mutableSetOf()) { it.attributeId }
-
-    private fun digestForWrite(
-        content: ObjectCommandContent, protected: Set<String>, unchanged: Set<String>,
-    ): CommandDigest {
-        val digest = content.fresh(protected, pseudonymKeys)
-        if (content.properties.any { (id, value) -> value != null && id in protected && id !in unchanged }) {
-            throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
-        }
-        return digest
-    }
 
     private fun <T> mutation(
         tenantId: TenantId, correlationId: String, readReplay: (String) -> T, work: (Transaction) -> T,

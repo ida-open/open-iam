@@ -1,0 +1,211 @@
+# Slice slice-686: Abwesenheit einer Ressource bestätigen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt — eines von `open/`, `next/`,
+`in-progress/`, `done/`. Er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine. Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei aus `open/`
+oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
+leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
+
+**Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), e), f), i),
+j) · [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a), c), f) ·
+[ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md)
+
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 5 f) und Nr. 6 · `SPEC-677` Nr. 4, Nr. 6 a) und Nr. 7 a), c), e) · `SPEC-679`
+Nr. 2 und Nr. 3 · `SPEC-681` · `SPEC-682` (`PRV-CT-171` bis `PRV-CT-173` ohne Ablösung und `iam`, `SEC-534`)
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
+
+**Ziel:** Kann die Bibliothek nach einem Wechsel nicht sagen, ob ein Objekt fehlt oder nur nicht gefunden wird,
+bestätigen zwei berechtigte Personen sein Fehlen. Danach zählt das nächste Lesen; taucht das Objekt wieder auf, gilt die
+Bestätigung nicht mehr.
+
+**Herkunft:** einer von siebenundzwanzig Teilen des bisherigen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
+[ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) angelegt. Er liegt nach slice-656 und slice-657,
+weil er die Lesesicht erweitert und den Wechsel des Zugangs braucht; Umbenennungsbefund und Versionswechsel kommen aus
+slice-682 und slice-685. Der Operator hat Schnitte als Planung
+freigegeben, nicht den Bau.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- `confirmAbsence` und `ABSENCE_CONFIRM` als Typen —
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+- Zweifel nach einer Ablösung aus `PRV-CT-171` und Übergang von Bestätigung und Vermerk —
+  [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- `iam` aus `PRV-CT-172` — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-67).
+- Prüfung der Aussage durch die Bibliothek — nicht vorgesehen
+  ([ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md)).
+- Fehlt nur ein Mitglied oder Feldwert, sendet die Bibliothek den Entzug ohnehin —
+  [slice-685](slice-685-fehlen-nach-einem-versionswechsel-des-connectors.md) und slice-657.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
+
+### Liefer-Punkte
+
+- [ ] **Bestätigen:** Zweifel, zwei Personen, erneutes Lesen und Abweisungen; AB-1 bis AB-15 sind grün, ihre Mutationen
+      rot.
+- [ ] **Widerlegen:** Wieder gezeigtes, umbenanntes und fremdes Objekt, Restore; AB-16 bis AB-24 sind grün, ihre
+      Mutationen rot.
+- [ ] **Dokumentation:** Die Anwenderdokumentation nennt, was beide Personen im Ziel prüfen, den empfohlenen
+      Bestandslauf davor, die Folge eines Irrtums und dass die Fachdomäne jeweils die handelnde Person übergibt.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
+      Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
+      zitierten ADRs mit ihrer Teststufe.
+      Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 667, 663, 683, 684, 685, 660,
+      679, 656, 657 und 669 bleiben grün, auch G-5. Den Übergangsfall „Abwesenheit bestätigen bis slice-686“ aus
+      slice-541 ersetzen AB-1, AB-2 und AB-8; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
+      `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
+      `main` in den Zweig.
+- [ ] Signaturstand der Ports nachgezogen
+      ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); `JAV-01` deckt jede neue
+      Operation.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+      die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
+      dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+      unabhängige Verifikation belegt die DoD.
+- [ ] Doku-Update für die geänderten öffentlichen Verträge (§3).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
+
+Die Pfade in `blf-provisioning` und `blf-provisioning-api` legt
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an; vor `next/` wird die Tabelle
+gegen den Bestand gelesen.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/ports/blf-provisioning-api/` | update | `ResourceView.absenceUnconfirmed` und `absenceStatedBy` |
+| `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Abwesenheitszweifel, erste Bestätigung und Vermerk an der Ressource; `confirmAbsence`; Widerlegung durch Auftrag und Bestandslauf; Audit |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-171` bis `PRV-CT-173` ohne die Teilfälle späterer Slices und ohne `iam` |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
+| `tools/repo/ports/signaturstand.txt` | update | Textstand |
+| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | dritter Liefer-Punkt |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
+
+Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`. P und Q sind
+zwei berechtigte Personen. Der Test löscht das Objekt im Ziel und wechselt danach, je eigener Lauf, Prüfwert, Zugang
+oder `connectorVersion`. Jede Abweisung prüft dazu: Aufträge und Sperren unverändert, auditiert, kein Zugriff auf das
+Ziel.
+
+**Bestätigen** (`SPEC-675` Nr. 6):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| AB-1 Erste Bestätigung | B, `PRV-CT-171` | Je Art des Wechsels: mehrdeutig, `absenceUnconfirmed` wahr. P: `false`, `absenceStatedBy` ist P, kein Lesen; der Entzug eines vor dem Wechsel bestätigten Mitglieds bleibt offen | Die erste Bestätigung wirkt |
+| AB-2 Zweite Bestätigung | B, `PRV-CT-171` | Q: `true`; der Auftrag liest erneut und ist `VERIFIED`, kein Schreibaufruf | `VERIFIED` ohne erneutes Lesen; der Entzug des früher bestätigten Mitglieds wird trotz bestätigter Abwesenheit gesendet |
+| AB-3 Löschen und Schutzmaßnahme | B, `PRV-CT-171` | `DELETE` mit Löschfreigabe und Schutzmaßnahme `ABSENT` ebenso; deren Meldung endet | Bestätigung wirkt allein für den Entzug eines Inhalts; Meldung bleibt |
+| AB-4 Anwesenheit verlangt | B, `PRV-CT-171` | Nach Q keine Anlage, nach `RESTORE` genau eine | Nach der Bestätigung entsteht ohne `RESTORE` eine Anlage |
+| AB-5 Lesen nach Q | B, `PRV-CT-171` | Zeigt es das Objekt: Der Entzug wird gesendet. Ist es nicht lesbar: nicht `VERIFIED` | Bestätigung geht dem Lesen vor |
+| AB-6 Erneuter Wechsel | B, `PRV-CT-171` | Danach ein weiterer Zugangswechsel: kein neuer Zweifel | Ein erneuter Zugangswechsel setzt den Zweifel wieder |
+| AB-7 Audit | B, `PRV-CT-171` | `ABSENCE_STATED` und `ABSENCE_CONFIRMED` mit Person und Code, ohne `externalKey` und Kennung | Audit fehlt; es nennt den `externalKey` |
+| AB-8 Ohne Berechtigung | B, `PRV-CT-172` | Ohne `ABSENCE_CONFIRM` und mit der `resourceId` eines anderen Mandanten: `ACCESS_DENIED` | `ABSENCE_CONFIRM` nicht gefragt; andere Mandanten erhalten einen eigenen Code |
+| AB-9 Dieselbe Person | B, `PRV-CT-172` | Zweimal P: `FOUR_EYES_VIOLATION` | Dieselbe Person genügt |
+| AB-10 Ohne Zweifel | B, `PRV-CT-172` | Je einzeln Ressource gezeigt, nicht lesbar, `ABSENT` ohne Zweifel, andere `desiredVersion`: `OBJECT_VERSION_CONFLICT` | Wirkt ohne Zweifel; bei nicht lesbarem Ziel; `expectedVersion` nicht verglichen |
+| AB-11 Offenes | B, `PRV-CT-172` | Je einzeln Aufruf mit unbekanntem Ausgang, Auftrag in `IN_PROGRESS`, offene Übernahmeabsicht: `WRITE_LOCKED` | Wirkt trotz unbekanntem Ausgang; trotz laufendem Auftrag; trotz Übernahmeabsicht |
+| AB-12 Zustand der Bindung | B, `PRV-CT-172` | In `BLOCKED`: `BINDING_NOT_ACTIVE`; wartend nach einem Restore: `CAPABILITY_MISSING` | Wirkt an einer gesperrten Bindung; trotz Warten nach dem Restore |
+| AB-13 Umbenannt | B, `PRV-CT-172` | Objekt umbenannt und vom Bestandslauf gezeigt: `OBJECT_VERSION_CONFLICT` | Wirkt trotz Umbenennungsbefund |
+| AB-14 Erste Bestätigung entfällt | B, `PRV-CT-172` | Nach P ändert sich je einzeln ein Bedarf, die Fassung, der Zugang: `absenceStatedBy` leer, Q liefert `false` | Sie überdauert eine neue `desiredVersion`; eine neue Fassung; einen Zugangswechsel |
+| AB-15 Form und Wiederholung | B, Zusatz nach `SPEC-675` Nr. 5 und Nr. 6 | `causeCode` mit ungültiger Form: `SCHEMA_VALIDATION_FAILED`, der Wert steht nicht im Audit. Wiederholung mit derselben `commandId`: gleiche Antwort, kein zweites Ereignis | Form nicht geprüft; die Wiederholung durch P zählt als zweite Bestätigung |
+
+**Widerlegen** (`SPEC-675` Nr. 6, `SPEC-677` Nr. 7 c)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| AB-16 Wieder gezeigt | B, `PRV-CT-173` | Je eigener Lauf durch Auftrag und Bestandslauf, bisherige Kennung, ein verlangtes und ein nicht mehr verlangtes Mitglied: `ABSENCE_REFUTED`, gemeldet, ohne Vorlage genau ein Entzug des zweiten | Ein späteres Vorfinden ändert nichts; es wird nur als Abweichung vorgelegt; allein ein Auftrag widerlegt |
+| AB-17 Schutzmaßnahme | B, `PRV-CT-173` | Mit `DISABLED`: wieder deaktiviert | Schutzmaßnahme gilt nach der Bestätigung als dauerhaft erledigt |
+| AB-18 Verwaist | B, `PRV-CT-173` | Nach dem letzten Bedarf gelöscht verlangt: kein Aufruf, auch kein Entzug eines Mitglieds, ohne neue Freigabe; `ORPHANED` gemeldet | Die frühere Löschfreigabe lebt auf; Mitglieder werden ohne Freigabe entfernt |
+| AB-19 Kein erledigter Entzug | B, `PRV-CT-173` | Allein Anwesenheit verlangt: Ein nicht verlangtes Mitglied wird dem `DriftHandler` vorgelegt und bleibt bei `REPORT_ONLY` | Nicht verlangter Inhalt ohne Vorlage entfernt |
+| AB-20 Umbenennung danach | B, `PRV-CT-173` | Ein Bestandslauf zeigt die bisherige Kennung unter anderem Namen: `ABSENCE_REFUTED`, gemeldet, der Entzug steht wieder aus, nach `RESTORE` keine Anlage; endet der Befund, ist eine neue Bestätigung möglich | Ein Umbenennungsbefund nach der Bestätigung ändert nichts |
+| AB-21 Andere Kennung | B, `PRV-CT-173` | Mehrdeutig, `identityChanged` wahr, kein Aufruf | Ein anderes Objekt gilt als wieder gezeigtes eigenes |
+| AB-22 Restore | B, `PRV-CT-173` | Auf den Stand vor Q: Der Zweifel besteht wieder, der Entzug ist nicht `VERIFIED` | Vermerk übersteht den Restore außerhalb der Datenhaltung |
+| AB-23 Ende des Vermerks | B, Zusatz nach `SPEC-675` Nr. 6 | Nach eigener Anlage in `APPLIED` zeigt ein Lesen das neue Objekt: keine Widerlegung, keine Meldung | Vermerk überdauert die eigene Anlage |
+| AB-24 Quellobjekt gelöscht | B, Zusatz nach `SPEC-679` Nr. 4 | Der Entzug hing allein am Zweifel: Mit `VERIFIED` entfällt die Ressource samt Bestätigung und Vermerk | Vermerk hält die Ressource |
+
+**Zustandsraum (vorläufig):**
+
+| Achse | Stände |
+|---|---|
+| Ursache des Zweifels | keine · anderer Prüfwert · anderer Zugang · andere Version · Ablösung (slice-659) · Umbenennung nach der Bestätigung |
+| Letztes Lesen | gezeigt · `ABSENT` · nicht lesbar |
+| Bestätigung | keine · durch P · durch P und Q; danach unverändert · Bedarf, Fassung oder Zugang geändert · widerlegt |
+| Verlangt | Entzug eines Inhalts · `DELETE` · Schutzmaßnahme · Anwesenheit; Bedarf lebt · verwaist · Quellobjekt gelöscht |
+| Offenes | nichts · Ausgang unbekannt · `IN_PROGRESS` · Übernahmeabsicht · Umbenennungsbefund |
+| Objekt danach | fehlt · bisherige Kennung · unter anderem Namen · andere Kennung |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Einplanung** (`open` → `next`): Ein Reviewer hat AB-1 bis AB-24 gegen die Spezifikation gelesen; der Bericht liegt
+nach der Vorlage unter `docs/reviews/`.
+
+**Start** (`next` → `in-progress`):
+[slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) liegt in
+`done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
+
+**Bindung nach außen:** in `done/`, bevor
+[slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) beginnt; kein Release der Bibliothek
+vor slice-687.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Bestätigen und Widerlegen gehen nicht in einem Review
+  durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten.
+- `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
+  Präzisierung verlangt eine neue Entscheidung des Architects.
+
+## 5. Closure-Trigger
+
+Die Liefer-Punkte sind belegt, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz nennt Review,
+Verifikation und Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+- Irren sich beide Personen und findet der Connector das Objekt nie, bleibt ein Zugang unbemerkt bestehen. Die
+  Entscheidung nimmt das hin; die Dokumentation nennt die Prüfung davor. — **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
+[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)).
+
+**Vorgelagert — offene Beobachtungen sichten:** beim Übergang nach `next/` gegen das
+[Register](../observations/README.md).
+
+Alle berührten Sub-Areas GF.
