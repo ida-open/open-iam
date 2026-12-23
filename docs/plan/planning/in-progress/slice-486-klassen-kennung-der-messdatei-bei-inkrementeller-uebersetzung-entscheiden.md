@@ -76,22 +76,24 @@ Hauptzweig.
 
 ## 2. Definition of Done
 
-- [ ] Stempel gemessener Einheiten tragen die Prüfsumme ihrer Messdatei, und eine grüne Stichprobe lässt `stempel/`
+- [x] Stempel gemessener Einheiten tragen die Prüfsumme ihrer Messdatei, und eine grüne Stichprobe lässt `stempel/`
       byte-gleich; jede Zelle S1 bis S17 und G1 in §3 ist mit ihrer roten Mutation oder Gegenprobe belegt.
-- [ ] Die Übersetzung der Hauptquellen hängt nicht am Verlauf der Arbeitskopie (Zelle U1 bis U4 in §3), für Java belegt
+- [x] Die Übersetzung der Hauptquellen hängt nicht am Verlauf der Arbeitskopie (Zelle U1 bis U4 in §3), für Java belegt
       durch die wirksame Einstellung, nicht durch eine Abweichung.
-- [ ] [ADR-0160](../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md) ist `Accepted`;
+- [x] [ADR-0160](../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md) ist `Accepted`;
       Spezifikation, `harness/sensors/stempel-check.md` und die Träger aus §3 stehen im selben Stand wie der Code; die
       zwei Regeln in Schritt 18 sind entfernt, und Zelle Z1 ist belegt.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
       Verifikation belegt die DoD.
-- [ ] `make gates` grün, `make integration-test` hat jede Einheit neu gestempelt.
-- [ ] Der Diff ändert den Rahmen nach `SPEC-513` Anm. 6 Satz 3, einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die
+- [x] `make integration-test` hat jede Einheit neu gestempelt.
+- [ ] `make gates` grün. Auf `513d43d0b` endete es mit Exit 0; der Lauf auf `main` nach dem Merge steht aus und erfolgt
+      vor dem Push.
+- [x] Der Diff ändert den Rahmen nach `SPEC-513` Anm. 6 Satz 3, einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die
       Closure fährt jedes E2E-Target nach Nr. 1 dort einmal, nacheinander, auf dem Stand für `main`; §7 nennt je Target
       Exit und Commit. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -171,7 +173,8 @@ Der Fall „abschluss Stichprobe, Messung weicht ab“ in `tools/repo/stempel-pr
 einem laufenden Zweig entfallen sie, sobald er den Hauptzweig mit dem Bau einarbeitet. Ohne sie tragen Zelle S5 (nichts
 zurückzusetzen) und die Zellen U1 und U3 (nichts zu löschen).
 
-**Laufende Zweige**, geprüft an `slice-566` (`ec02933db`) und `slice-582` (`60fcf5e8a`): Kein Zweig ändert
+**Laufende Zweige**, vor dem Bau geprüft an `slice-566` (`ec02933db`) und `slice-582` (`60fcf5e8a`), an der Closure an
+`slice-302` (`36b6c5250`), `slice-317` (`967ea069d`) und `slice-640` (`7bf795f56`): Kein Zweig ändert
 `tools/repo/stempel.sh`, `tools/repo/stempel-probe.sh`, `build-logic/`, `gradle.properties` oder die Abdeckung.
 `slice-582` ändert `repo.mk`, `tools/repo/gradle.sh`, `harness/README.md` und den Stempel `fixtures-stempel-probe`.
 
@@ -213,17 +216,90 @@ Die DoD ist bestätigt, und die Closure-Notiz nennt den Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - Bis zum Bau kann `make gates` in einer Arbeitskopie mit inkrementellem Zustand rot sein, ohne dass der
-  Stand fehlerhaft ist. **Ausgang** · siehe §7.
+  Stand fehlerhaft ist. **Ausgang:** entfallen. Die Hauptquellen übersetzt der Build ohne Zustand einer früheren
+  Übersetzung, auch über einem `build/` aus der Zeit davor (Zellen U1 und U3).
 
 - Bis zum Bau kann ein Commit trotz grüner Gates nicht pushbar sein, solange die Stichprobe eine Einheit mit
-  schwankender Messung trifft. Jeder weitere Commit, auch einer allein an Doku, ändert die Wahl. **Ausgang** · siehe §7.
+  schwankender Messung trifft. Jeder weitere Commit, auch einer allein an Doku, ändert die Wahl.
+  **Ausgang:** entfallen. Eine grüne Stichprobe schreibt nichts unter `stempel/` (Zellen S5 und G1).
 
 - Der Bau ändert den Hash jeder Einheit; auf dem Hauptzweig parallel entstandene Stempel passen danach nicht, und jeder
-  offene Zweig fährt nach dem Merge einmal alles (§3, Laufende Zweige). **Ausgang** · siehe §7.
+  offene Zweig fährt nach dem Merge einmal alles (§3, Laufende Zweige). **Ausgang:** eingetreten, wie geplant. Es
+  betrifft slice-302, slice-317 und slice-640; danach ist es erledigt.
 
 ## 7. Closure-Notiz
 
-Entsteht bei der Closure.
+**Closure, 2026-12-23.**
+
+- **Was hat funktioniert:** Gleicher Eingang lässt `stempel/` nach `make gates` unverändert. In der Probe G1 maß die
+  Stichprobe zweimal anders als die abgelegte Messdatei, der Arbeitsbaum blieb sauber, und der Pre-Push-Hook nahm den
+  Commit an; vor dem Bau wies er ihn ab. Eine benutzte Arbeitskopie übersetzt dieselben Klassendateien wie eine
+  frische. Zwei Handgriffe aus Schritt 18 entfallen damit.
+- **Was ging anders als geplant:** Das Review fand, dass `make stempel-check` den Klassennamen und das letzte LF nicht
+  prüfte (F-1). Seither prüfen Passprüfung und `check` die Messdatei mit derselben Funktion. Die Verifikation fand
+  denselben Rand bei den beiden anderen Lesern, `make spec-abdeckung` und `make coverage-check` (V-1, V-2); auch sie
+  weisen jetzt eine letzte Zeile ohne LF ab.
+- **Roter Schlusslauf:** `make e2e-embedded` endete auf `9730c7bd7` mit Exit 2, weil in `AustrittUeberAlleModuleTest`
+  ein Vermerk vor dem Zählen fehlte. Der Archivversand der Komposition trägt Vermerke aktiver Mandanten planmäßig
+  aus. Rot war der Testaufbau, nicht das Produkt. Beide Mandanten tragen jetzt `erasureStartedAt`. Mit 3 s Verzögerung
+  vor dem Zählen ist die alte Fassung rot und die neue grün.
+- **Berichte:** [Review zu ADR und Plan](../../../reviews/2026-12-22-adr-0160-slice-486-review.md) ·
+  [Code-Review](../../../reviews/2026-12-23-slice-486-review.md) mit Fix-Nachweis und Nachschau: 0 HIGH, 0 MEDIUM,
+  3 LOW, 5 INFO, F-1 bis F-3 behoben ·
+  [Verifikation](../../../reviews/2026-12-23-slice-486-verifikation.md): 0 HIGH, 0 MEDIUM, 3 LOW, 1 INFO. V-1 bis V-3
+  behoben in `fe0faf8d9` und `32a527c97`, V-4 mit der Closure. Der Nachtrag der
+  Verifikation bestätigt V-1 bis V-3.
+- **Mutationen:** S1 bis S17 je rot in `make stempel-probe`, bei S4 und S11 auch an Integrationseinheiten; nach F-1
+  sind die Mutationen der berührten Zellen neu gefahren und rot, nach V-1 und V-2 die neuen
+  zu S12 in `make spec-abdeckung-selbsttest` und `make coverage-fixtures`. U1, U3, U4, G1 und Z1 belegen einmalige
+  Proben; Protokolle im Verifikationsbericht.
+- **Läufe an der Closure:**
+
+  | Target | Commit | Exit |
+  |---|---|---|
+  | `make test` | `f5773a187` | 0 |
+  | `make contract-test` | `7fcbe1488` | 0 |
+  | `make integration-test` | `7fcbe1488` | 0 |
+  | `make spec-abdeckung` | `513d43d0b` | 0 |
+  | `make e2e-embedded` | `513d43d0b` | 0 |
+  | `make keycloak-e2e-embedded` | `513d43d0b` | 0 |
+  | `make gates` mit `make stempel-check` | `513d43d0b` | 0 |
+
+  Auslöser der E2E-Läufe sind der geänderte Rahmen und `AustrittUeberAlleModuleTest.kt` (`SPEC-542` Anm. 10 Nr. 7).
+  `7fcbe1488`, `513d43d0b` und `1d2b334bd` tragen allein die Stempel des Laufs davor. Danach kam `main` (`bb23bd03a`)
+  mit Dateien allein unter `docs/` und `spec/`; das löst nach Nr. 6 dort keinen neuen Lauf aus.
+  `tools/repo/stempel.sh check` endet auf dem Merge `83db73434` mit Exit 0.
+
+  In `make integration-test` liefen vier Einheiten. `ddl-blf-archive-postgresql` war Stichprobe mit `PASS`; ihr Stempel
+  stammt aus dem Bau, denn auf `9730c7bd7` liefen alle fünf Einheiten.
+
+  `make gates` auf dem Merge steht aus: Der Zweig geht ohne Squash nach `main`, und der Lauf erfolgt dort vor dem Push.
+  Bringt `main` vorher eine Datei außerhalb der Ausnahme, laufen auch die E2E-Targets erneut.
+  Die Matrix nennt `SPEC-1001` noch nicht, das mit `main` (`bb23bd03a`) kam; auch dort fehlt es. `make spec-abdeckung`
+  erzeugt sie auf `main` neu.
+- **Lerneintrag, neuer Sensor:** Stempel und Messdatei gehören jetzt nachprüfbar zusammen. Fehlt die Prüfsumme oder
+  weicht sie ab, fährt die Einheit, und `make stempel-check` ist rot. Zwei Regeln, die ein Lauf von Hand befolgen
+  musste, sind durch den Bau ersetzt.
+  liegt in `harness/sensors/stempel-check.md` §Vertrag · seit slice-486
+- **Beobachtungs-Register:** verkörpert sind
+  [Messdatei schwankt](../observations/BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing/state.md) und
+  [Fehler allein im Hauptbaum](../observations/BEO-ALL/worktree-verdeckt-fehler-des-hauptbaums/state.md). Belege zu
+  [Messdatei schwankt](../observations/BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing/evidence/slice-486.md),
+  [Wächter-Rand](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-486.md),
+  [Target-Zeile](../observations/BEO-ALL/target-zeile-hinter-dem-inhalt/evidence/slice-486.md) und
+  [Datei-Tabelle des Plans](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-486.md). Neu ist
+  [Hintergrundlauf im Test](../observations/BEO-ALL/hintergrundlauf-aendert-den-testaufbau/evidence/slice-486.md).
+- **Finding-Klassen ohne eigene Beobachtung:** F-2 (Beschreibung nennt nicht jeden Fall) ist behoben. F-4
+  (`STICHPROBE_INTEGRATION` ohne passenden Stempel) beschreibt gewolltes Verhalten. F-5 (`build-logic` bleibt
+  inkrementell) ist nach `SPEC-537` Anm. 8 Nr. 1 kein Gegenstand. F-6 ist mit `make integration-test` erledigt.
+  V-4 (Aufzählung laufender Zweige) ist in §3 nachgezogen.
+- **Restrisiken der Verifikation:** Schwankt der Wert eines Moduls um seine Untergrenze, greift der
+  Re-Evaluierungs-Trigger von [ADR-0160](../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md). Die
+  ganze Übersetzung eines geänderten Projekts und das Ändern von Messdatei und Prüfsumme zugleich von Hand sind dort
+  bzw. in `AGENTS.md` §3.8 als bekannte Grenze geführt.
+- **Folge-Slices:** slice-510 hält den Löschlauf in `AustrittUeberAlleModuleTest` an (F-7, Zelle M-1) und belegt, dass
+  der Archivversand ab `erasureStartedAt` nichts überträgt (F-8, Zelle M-2). slice-302, slice-317 und slice-640 fahren
+  nach dem Einarbeiten von `main` `make gates` und `make integration-test` einmal ganz.
 
 
 

@@ -6,7 +6,7 @@ Rot heißt: Unter `stempel/` liegt eine Datei, die kein gültiger Stempel einer 
 Welche Einheiten es gibt, wann ein Stempel gilt und passt, was die Stichprobe tut und was dieses Target abweist, legt
 [`SPEC-513`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 6) fest, Inhalt und Auswertung der
 Messdatei [`SPEC-537`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 8). Diese Datei
-beschreibt, wie die Dateien aufgebaut sind und wie ein Lauf zu lesen ist.
+beschreibt, wie die Dateien aufgebaut sind und wie ein Lauf zu lesen ist. · seit slice-486
 
 ## Dateiaufbau
 

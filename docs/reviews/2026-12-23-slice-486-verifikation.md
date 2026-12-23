@@ -219,3 +219,44 @@ Aufzählung eines vergänglichen Zustands
 - **V-3 und V-4** behebt die Closure im Plan.
 
 **Übergabe:** an den Planner für die Closure.
+
+## Nachtrag: Nachschau zu V-1 bis V-3
+
+**Datum:** 2026-12-23. **Umfang:** allein die Korrekturen `fe0faf8d9`, `32a527c97` und `f5773a187`, geprüft am Stand
+`1d2b334bd`, dazu die Schlussläufe danach. Keine neue Runde über den übrigen Slice.
+
+**Ergebnis:** V-1, V-2 und V-3 sind behoben. Kein neuer Befund.
+
+| ID | Korrektur | Eigener Beleg |
+|---|---|---|
+| V-1 | `tools/repo/spec-abdeckung.sh` verwirft einen Integrationsstempel, dessen letzte Zeile kein LF trägt; die Matrix nennt `Stempelform ungültig` | Beispiel `integrationsstatus` grün; Mutation `integrationsstempel-ohne-letztes-lf` rot in diesem Beispiel |
+| V-2 | `Abdeckung.java` trennt allein an LF und verwirft eine Messdatei ohne letztes LF; `make coverage-check` endet mit Exit 2 | `coverage-fixtures.sh` mit der Korrektur Exit 0; ohne die Prüfung des LF Exit 1 mit Befund `ohne-letztes-lf`; mit dem Leser vor der Korrektur Exit 1 mit Befund an `ohne-letztes-lf` und `zeilenende-crlf` |
+| V-3 | Die Dateitabelle nennt `harness/sensors/integration-test.md` und `tools/repo/coverage-fixtures.sh`; die Zeilen der Leser und der Beispiele sowie Zelle S12 beschreiben die Prüfung des LF | Abgleich mit `git diff --name-only` |
+
+Die Mutationen liefen in einer Wegwerfkopie von `1d2b334bd`, die gelöscht ist. Aus dem Selbsttest von
+`spec-abdeckung` lief dort allein das eine Beispiel mit der einen Mutation; den vollen Satz (75 Beispiele, 120
+Mutationen, `PASS`) belegt das Protokoll von `make gates`.
+
+**U1, U3 und U4 sind nicht zu wiederholen.** Sie messen die Übersetzung der Hauptquellen und hängen an
+`gradle.properties`, `build-logic/src/main/kotlin/openiam.library.gradle.kts` und den übrigen Build-Dateien. Von
+`c7fe98e70` bis `1d2b334bd` ändert sich darunter allein `Abdeckung.java`, der Leser der Messdatei. Er übersetzt nichts
+und stellt keinen Übersetzungs-Task ein; auch der Merge mit slice-630 ändert keine Build-Datei.
+
+**Schlussläufe nach der Korrektur**, aus den Protokollen gelesen, nicht wiederholt:
+
+| Lauf | Stand | Ergebnis |
+|---|---|---|
+| `make test` | `f5773a187` | Exit 0 |
+| `make contract-test` | `7fcbe1488` | Exit 0 |
+| `make integration-test` | `7fcbe1488` | Exit 0 |
+| `make spec-abdeckung` | `513d43d0b` | Exit 0, 0 Befunde |
+| `make e2e-embedded` | `513d43d0b` | Exit 0 |
+| `make keycloak-e2e-embedded` | `513d43d0b` | Exit 0 |
+| `make gates` | `513d43d0b` | Exit 0 |
+
+Keiner dieser Läufe änderte eine Datei außerhalb von `stempel/`. Nach `513d43d0b` ändern sich bis `83db73434` (Merge
+von `main`) allein Stempel, Dokumente und Spezifikation; das löst nach `SPEC-542` Anm. 10 keinen neuen
+E2E-Lauf aus. `stempel.sh check` endet auf `83db73434` mit Exit 0 und ohne Hinweis. `make gates` ist auf diesem Merge
+nicht belegt; den Lauf für den Stand, der nach `main` geht, schuldet die Closure.
+
+**Verdikt:** bestätigt.
