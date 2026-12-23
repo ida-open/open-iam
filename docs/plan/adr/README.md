@@ -1,3 +1,4 @@
+| [0171](0171-entfernen-das-einen-zugang-erweitert.md) | Entfernen, das einen Zugang erweitert | Proposed | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), [ADR-0120](0120-provisionierung-als-optionale-blf-bibliothek.md) |
 # ADR-Index — Open IAM
 
 > **Derivativ:** Quelle der Wahrheit sind die ADR-Dateien; dieser Index ist
