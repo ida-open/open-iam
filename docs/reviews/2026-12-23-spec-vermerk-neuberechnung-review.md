@@ -298,3 +298,74 @@ sobald Us Änderung verarbeitet ist.
 Zur Kenntnis: Einzelne Stellen lassen sich nicht neu schreiben (Antwort 3 (c), F-18); dort bleibt das Bestätigen.
 Die erste Entscheidung aus dem Review oben ist mit der Neufassung gegenstandslos, die zweite ist im Entwurf zu Gunsten
 des unbeteiligten Prozesses beantwortet.
+
+---
+
+# Zweite Nachschau zum Vermerk — 2026-12-23
+
+**Gegenstand:** Zweig `spec-vermerk` @ `e754a5a4a` (nicht auf `main`), verglichen mit `d58d85da5`; allein
+`spec/specification.md`. Alle Abläufe sind aus dem Text hergeleitet, keiner ist ausgeführt. Die Ergänzung zu slice-621
+(`678079c97`) hat einen eigenen Report: `2026-12-23-adr-0165-urheber-aktivierung-review.md`.
+
+## Stand der Findings F-12 bis F-18
+
+| ID | Stand | Beleg |
+|---|---|---|
+| F-12 | als Klasse geschlossen | Ein Vermerk endet allein mit einem bestimmten Ergebnis, und ein unbestimmtes legt einen an. Das deckt Verwerfen, Grenze, ruhende Beziehungen und unbestimmte Eingaben ab; `POL-E2E-061` (a) bis (h) |
+| F-13 | geschlossen als benannte Grenze | siehe Antwort 2 |
+| F-14 | geschlossen | Der zweite Aufbau in `POL-E2E-059` entsteht durch Verwerfen |
+| F-15 | geschlossen | Die `revision` ist genannt; zum Übergang nach slice-621 siehe F-3 des anderen Reports |
+| F-16 | geschlossen, mit neuer Folge F-19 | SPEC-386 Nr. 9 a) (5), `POL-E2E-061` (i) |
+| F-17, F-18 | geschlossen | `resumedBy` steht im Datensatz; das gelöschte Ziel einer Relation löst nicht ab |
+
+## Neue Findings
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-19 | MEDIUM | Ein gespeicherter Vermerk ohne `contributions` gilt als `rejected`, auch einer aus einem Verwerfen. Ohne Identitätsverwaltung kann ihn niemand bestätigen, und neu geschriebene Eingaben helfen nicht. Er endet dann allein mit `baseline` oder einer geänderten Regel (Ablauf 8). | [ADR-0083](../plan/adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md) Nr. 4, [ADR-0045](../plan/adr/0045-aenderungen-zu-eigenen-gunsten.md) Nr. 6 | `spec/specification.md` · „einem Beitrag an der Stelle der Regel seines Attributs“ | nein — `POL-E2E-061` (i) prüft allein einen Vermerk mit Vorteil | Wert bleibt ohne Rückweg unbestimmt |
+
+### Ablauf 8 zu F-19
+
+In einer Installation ohne Identitätsverwaltung wurde vor slice-618 ein Auftrag für A verworfen. Nach slice-618 gilt
+der Vermerk als `rejected`. C schreibt E1 und E2 neu, die Berechnung ergibt einen bestimmten Wert ungleich `baseline`
+und gäbe niemandem etwas. Sie hält ihr Ergebnis trotzdem zurück. Bestätigen verlangt eine Identität
+(`IDENTITY_CONTEXT_MISSING`). Betroffen sind allein Entwicklungsbestand und Sicherungen daraus; ein Release gibt es
+nicht, und eine geänderte Regel gibt den Wert frei. Deshalb blockiert F-19 nicht.
+
+## Antworten auf die Prüffragen
+
+1. **Hängt ein Wert dauerhaft?** Bei neuen Vermerken nicht. Wird eine Eingabe bestimmt, ändern sich ruhende Beziehungen
+   oder die Regel, entsteht ein Auftrag, und ohne `rejected` endet der Vermerk mit dem ersten bestimmten Ergebnis, das
+   besteht. Das gilt ohne Identitätsverwaltung ebenso wie nach einem Verwerfen. Solange eine Beziehung ruht und die
+   Sichten abweichen, bleibt der Wert unbestimmt; das verlangt SPEC-340 schon heute. Ausnahme ist der Bestand (F-19).
+2. **Trägt die Begründung zu F-13?** Ja. Der Satz „nicht davon ab, wann verarbeitet wird“ in
+   [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) hat als Gegenstand das Zusammenwirken
+   „solcher“, also der zuvor ausgenommenen Zuweisungen, Aktivierungen, Zieländerungen und Bestätigungen, auch
+   mit vorhandenen Angaben. Ändern U und C gewöhnliche Angaben, ist keine davon beteiligt. Schon `POL-E2E-037`
+   hängt so vom Zeitpunkt ab. Us Vorteil folgt aus der Handlung von C, nicht aus einer Verarbeitung, die U
+   ausgelöst hat. Eine Änderung des Lastenhefts ist dafür **nicht** nötig. Sobald eine der ausgenommenen
+   Handlungen beteiligt ist, trägt die Begründung nicht mehr; für die Aktivierung führt das zu F-2 im anderen
+   Report, und dort widerspricht der Entwurf.
+3. **Schnitt:**
+
+   | Stand | Sicher | Gegenüber `main` mit slice-582 |
+   |---|---|---|
+   | slice-618 | ja, wenn er F-12 enthält und Beiträge über berechnete Eingaben mit ihren Stellen weitergibt, ohne sie abzulösen | mehr Werte bleiben unbestimmt, bis der Folge-Slice kommt; niemand gewinnt. Bestand: F-19 |
+   | slice-619 | ja, nach slice-618, denn die Urheber je Attribut stammen aus den Beiträgen | Unbeteiligte werden seltener abgewiesen |
+   | Folge-Slice (Ablösen über berechnete Eingaben) | ja | stellt den Rückweg über die Eingaben her. Im Zweig `plan-start` liegt dafür noch kein Plan |
+   | slice-621 | erst nach F-1 und F-2 des anderen Reports | bis dahin bleiben die Lücken der Aktivierung wie auf `main`. Übergang: dort F-3 |
+
+## Verdikt der zweiten Nachschau
+
+**Vorlagereif:** ja. **Blockierend:** nichts. F-19 geht an den Verfasser.
+
+| Kategorie | Anzahl neu |
+|---|---|
+| HIGH | 0 |
+| MEDIUM | 1 |
+| LOW | 0 |
+
+**Entscheidung des Operators:** Ist die Grenze aus F-13 annehmbar? Sie steht auch in
+[ADR-0165](../plan/adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) als hingenommene Bedrohung und lässt sich
+dort mit entscheiden. Das gilt ebenso für die Lesart zu
+[ADR-0046](../plan/adr/0046-urheber-und-prozessbefehle.md) Nr. 1, auf der slice-619 beruht.
