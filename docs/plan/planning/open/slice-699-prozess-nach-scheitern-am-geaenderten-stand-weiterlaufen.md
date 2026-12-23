@@ -171,7 +171,7 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | Z3 | N scheitert; der Entzug nach O höbe ein Verbot zu Gunsten einer Person auf, die allein Urheber von N ist, auch bei nicht auswertbarem N | keine Wirkung, Abweisung auditiert | Unit | die Urheber von N fehlen, je Weg |
 | Z4 | R15 (b) ohne einen Entzug danach; dieselbe Zuweisung wird auf N und auf O zulässig | ausgelassen, `COMPLETED` | Unit | (5) gilt nur bei ausstehendem Entzug |
 | Z5 | Auslöser `RelationChanged.v2`; Instanz ohne belegte Ereignisgrundlage; Instanz ohne `originalState`, deren Befehl ausgelassen wird | Ausgang wie ohne k); wie ohne k); weiter, am Feld gilt danach die Wahl nach c) | Unit | k) gilt für jeden Auslöser; fehlende Liste bricht den Schritt ab |
-| Z6 | U macht ein berechnetes Attribut unbestimmt, O trägt es aus der Ereignisversion; nächster Befehl von O ist `ASSIGN_ROLE`, danach der Entzug. Eigener Lauf: der Entzug folgt erst hinter `INVOKE_ACTIVITY`; kein Entzug danach | weiter, keine Rolle vergeben; weiter; gescheiterter Versuch wie V4 aus slice-651 | Unit | unbestimmtes Attribut ist von k) ausgenommen; `ASSIGN_ROLE` nach O wirkt |
+| Z6 | U macht ein berechnetes Attribut unbestimmt, O trägt es aus der Ereignisversion; nächster Befehl von O ist `ASSIGN_ROLE`, kein Entzug danach | gescheiterter Versuch wie V4 aus slice-651, keine Rolle vergeben | Unit | `ASSIGN_ROLE` nach O wirkt |
 | Z7 | Audit: Weiterlaufen bei hinzugekommener Identität, bei gleichen Kandidaten, am Regelschritt, nach (5), bei `RETURN_LIMIT` nach (7) | `REJECTED_FALLBACK` geht den anderen Gründen vor; `rejectedCode` nennt N, bei gewähltem O dessen Code, fehlt nach (5); `omitted` nur beim Auslassen; kein `REJECTED` von N | Unit | `ADDED_IDENTITY` geht vor; `rejectedCode` steht auch nach (5); `omitted` steht immer |
 | D1 | `POL-E2E-064` mit seinen drei genannten Mutationen | wie dort | E2E | wie dort |
 
@@ -191,7 +191,7 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | (6): Zählung; eigener Vorteil von O; Fehler erst beim Schreiben | R1, Z2; R9a, R9b; R12 |
 | (7): Wegwechsel, spätere Schritte unter der Sperre; Folgeinstanz | R11; R13 |
 | Nr. 3 e) (3), `SPEC-386` Nr. 9 b): kein `FAILED`, wenn k) gilt, sonst sofort | R9, R9a; R6 |
-| Nr. 4 a) (7): sonst scheitert der Versuch, danach k) | Z6 |
+| Nr. 4 a) (7): sonst scheitert der Versuch; k) nennt diesen Fall nicht | Z6 und V4 aus [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | Nr. 4 h): fünfzehn Gegenfälle, im neunten auch die vorher gesetzte Angabe | R1 bis R15, R9a, R9b |
 | `SPEC-123`, `SPEC-124`: neue Angaben | Z7, R14; R11, R15 |
 | `SPEC-462` Nr. 3 und Nr. 4 | R4, R15 |
@@ -205,8 +205,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Einplanung** (`open` → `next`): Ein Reviewer hat die Zellen gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`. Der Text der Spezifikation ist gegengelesen
-([Bericht](../../../reviews/2026-12-23-adr-0208-weiterlaufen-nach-scheitern-review.md)). Der Architect hat die Lesart zu
-Z6 aus §6 bestätigt.
+([Bericht](../../../reviews/2026-12-23-adr-0208-weiterlaufen-nach-scheitern-review.md)).
 
 **Start** (`next` → `in-progress`):
 [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
@@ -214,8 +213,8 @@ Z6 aus §6 bestätigt.
 [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md),
 [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md) und
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`, und der Operator hat den Bau
-freigegeben. slice-651 geht voraus, weil er dieselben Dateien ändert und Z6 auf ihm aufbaut. Der Planner liest §3 dann
-gegen den Stand auf `main`. [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) und
+freigegeben. slice-651 geht voraus, weil er dieselben Dateien ändert und V4 dort den Fall zu Z6 festlegt. Der Planner
+liest §3 dann gegen den Stand auf `main`. [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) und
 [slice-648](slice-648-entzug-im-zweifel.md) ändern dieselben Dateien; dieser Slice läuft nicht neben ihnen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt, damit vor
@@ -248,11 +247,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- `SPEC-401` Nr. 4 a) (7) lässt den Versuch bei einem unbestimmten Attribut scheitern, wenn O nicht unmittelbar zum
-  Entzug führt. Dieser Plan liest k) als danach anwendbar (Z6), weil die Auswertung von N dann mit `EVALUATION_ERROR`
-  endet und die von O nicht. V4 aus slice-651 gilt damit nur noch ohne späteren Entzug; seinen Teil mit einem Entzug
-  hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` ersetzt Z6. Der Architect bestätigt die Lesart vor der Einplanung —
-  **Ausgang:** bei der Closure.
+- Liest N ein unbestimmtes Attribut und führt O nicht unmittelbar zum Entzug, scheitert der Versuch nach `SPEC-401`
+  Nr. 4 a) (7) mit `EVALUATION_BASIS_DORMANT`. Diesen Code nennt k) (1) nicht; ein späterer Entzug bleibt dann aus, und
+  V4 aus slice-651 gilt vollständig. Der Architect legt dazu eine Folge-ADR vor (Nummer 0212). Nimmt der Operator sie
+  an, zieht der Planner Z6 und V4 nach — **Ausgang:** offen bis zur Entscheidung über die Folge-ADR.
 - Eine Instanz, die bisher mit `FAILED` auffiel, endet nun regulär, und Ausgelassenes zeigt allein das Audit. Die
   Entscheidung nimmt das an; die Anwenderdokumentation nennt es — **Ausgang:** bei der Closure.
 
