@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-457` Nr. 5 a) und b) · `SPEC-401` Nr. 4 · `SPEC-402` Nr. 7 d) und e) ·
 `SPEC-542` Anm. 10 Nr. 2 und 7 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig `slice-639`
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
