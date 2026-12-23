@@ -1,6 +1,6 @@
 # ADR-0175: Zielbindung mit mehreren Teilen und neue Fassung ohne Unterbrechung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -203,6 +203,11 @@ Empfehlung: ja. Vier-Augen-Freigabe und Prüfung auf Überschneidung bleiben gle
 | Form der öffentlichen Typen | `make port-signaturen-check` |
 
 ## Entwurf der Spezifikation
+
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Stellen, die der Entwurf nicht nennt,
+sind dabei nachgezogen: `SPEC-202` Nr. 6 (Aussagen zur Abgrenzung als Aufgabe des Betreibers), `SPEC-674` Nr. 4 a),
+`SPEC-681` (Auslöser der Codes), `PRV-CT-77`, die Bedrohung `THR-207` und die Zuordnung zu
+[LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung).
 
 **Grenzwert,** neue Zeile (nächste freie Nummer, derzeit `SPEC-1001`): `BINDING_MAX_PARTS`, 1000 (ganze Zahl, mindestens
 1), konfigurierbar je Installation: „Höchstzahl der Teile im Umfang einer Zielbindung (SPEC-675 Nr. 3); eine Vorlage mit
@@ -412,3 +417,4 @@ bleibt.
 | 2026-12-23 | Proposed; Anlass ist ein Wunsch der externen Fachdomäne Open NET | Review gemeinsam mit dem Entwurf der Spezifikation steht aus |
 | 2026-12-23 | Befunde F-1 bis F-7 des Reviews eingearbeitet, weiter Proposed | Review-Report [`2026-12-23-adr-0175-zielbindung-mehrere-teile-review.md`](../../reviews/2026-12-23-adr-0175-zielbindung-mehrere-teile-review.md) — der Verweis verfällt mit dem Bericht |
 | 2026-12-23 | F-8 und F-9 aus dem Gegenlesen übernommen, weiter Proposed | derselbe Bericht, Abschnitt F |
+| 2026-12-23 | `Accepted` durch den Operator; die Frage oben ist mit Ja beantwortet | — |
