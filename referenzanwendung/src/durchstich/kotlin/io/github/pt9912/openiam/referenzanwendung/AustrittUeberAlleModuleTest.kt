@@ -23,7 +23,8 @@ import org.junit.jupiter.api.TestInstance
  * [Referenzschema.module] gegenüber dem Schema ohne Module hinzufügt; jede liegt in der Datenbank. Je Tabelle tragen
  * A und B eine Zeile mit Werten nach dem Spaltentyp. `eraseTenant` mit A auf jedem Speicher von
  * [Basiskomposition.recordStores], wiederholt bis 0, lässt in keiner dieser Tabellen eine Zeile von A, und die Zeile
- * von B steht in jeder noch.
+ * von B steht in jeder noch. Beide Mandanten tragen `erasureStartedAt`: Ab dann überträgt der Archivversand der
+ * Komposition ihre ausstehenden Vermerke nicht mehr, und die Zeile in `iam_mark_pending` bleibt bis `eraseTenant`.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AustrittUeberAlleModuleTest {
@@ -61,14 +62,21 @@ class AustrittUeberAlleModuleTest {
             }
             assertEquals(tables.associateWith { 1 }, tables.associateWith { rows(connection, it, a) })
         }
-        for (store in app.recordStores) {
-            while (app.unitOfWork.execute(TransactionScope.Tenant(a)) { store.eraseTenant(it, a, ERASE_LIMIT) } > 0) {
-                continue
-            }
-        }
+        erase(a)
         connections().use { connection ->
             assertEquals(tables.associateWith { 0 }, tables.associateWith { rows(connection, it, a) })
             assertEquals(tables.associateWith { 1 }, tables.associateWith { rows(connection, it, b) })
+        }
+        erase(b)
+    }
+
+    private fun erase(tenant: TenantId) {
+        for (store in app.recordStores) {
+            while (app.unitOfWork.execute(TransactionScope.Tenant(tenant)) {
+                    store.eraseTenant(it, tenant, ERASE_LIMIT)
+                } > 0) {
+                continue
+            }
         }
     }
 
@@ -94,9 +102,11 @@ class AustrittUeberAlleModuleTest {
     private fun tableNames(schema: ByteArray): Set<String> =
         TABLE.findAll(schema.decodeToString().substringAfter("\ntables:\n")).map { it.groupValues[1] }.toSet()
 
+    /** Ein Mandant im Löschlauf nach dessen erster Transaktion (SPEC-301 Nr. 5 b)). */
     private fun newTenant(): TenantId = TenantId("t-" + UUID.randomUUID().toString().take(8)).also {
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(it), TenantState.ACTIVE, 1, Instant.EPOCH))
+            app.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(it), TenantState.DELETION_PENDING, 1,
+                Instant.EPOCH, deletionDueAt = Instant.EPOCH, erasureStartedAt = Instant.EPOCH))
         }
     }
 

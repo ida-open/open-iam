@@ -26,6 +26,14 @@ kotlin {
     jvmToolchain(compileJdk)
 }
 
+// Die Hauptquellen uebersetzt der Build ganz, ohne Zustand einer frueheren Uebersetzung (SPEC-537 Anm. 8 Nr. 1); fuer
+// Kotlin setzt es kotlin.incremental in gradle.properties. Gradle zaehlt options.isIncremental nicht zu den Eingaengen;
+// als inputs.property uebersetzt eine Aenderung der Einstellung ein vorhandenes build/ neu.
+tasks.compileJava {
+    options.isIncremental = false
+    inputs.property("openiam.inkrementell", options.isIncremental)
+}
+
 dependencies {
     testImplementation(platform(libs.findLibrary("junit-bom").get()))
     testImplementation(libs.findLibrary("junit-jupiter").get())

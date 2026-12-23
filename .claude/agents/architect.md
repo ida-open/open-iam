@@ -84,6 +84,10 @@ Legt eine Änderung der Spezifikation eine geschlossene Menge fest (Liste, Aufz�
 vor dem Text gegen den Bestand: jede Stelle, die die Menge trifft, mit ihrem Ausgang. Ein Befund an einem Element wird
 an der ganzen Menge geschlossen. · seit wave-012-teststufen — Durchsetzung: Review; permanent.
 
+Führt ein Entwurf ein Audit-Ereignis, einen Fehlercode oder eine andere Kennung neu ein, hältst du sie vor der Vorlage
+gegen jede abschließende Liste der Spezifikation, die solche Kennungen aufzählt; der Entwurf nennt die Listen, die er
+ergänzt. · seit slice-654 — Durchsetzung: Review; permanent.
+
 Bevor du einen Satz der Spezifikation änderst oder als Grundlage einer Entscheidung nimmst, durchsuchst du die ganze
 Spezifikation nach jeder Stelle, die dieselbe Festlegung trifft: ihre Kennung (`SPEC-<NNN>` mit Nummer, Fallkennung,
 Fehlercode, Aktion) und ihren Gegenstand (Port, Speicher, Befehl, Attribut, Feld). Jede Fundstelle liest du gegen den

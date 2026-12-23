@@ -24,9 +24,9 @@ Ablauf ([Skript](../../tools/repo/durchstich-abdeckung.sh)):
    Umgebungsvariable `OPENIAM_DURCHSTICH_ABDECKUNG` lässt `tools/repo/gradle.sh` die Gradle-Eigenschaft
    `openiam.durchstich.abdeckung` setzen; nur dann hängt `openiam.stempel` den Agent an `integrationTest`,
    `durchstichTest`, `keycloakTest` und `ganzerWegTest`.
-3. Je Lauf die Messdatei `build/durchstich-abdeckung/<Lauf>.abdeckung` mit Kopf `format 1`, `einheit <Lauf>`,
-   `hash -`; `<Lauf>` ist die Kennung der Integrationseinheit, `e2e-embedded`, `keycloak-e2e-embedded-keycloak` oder
-   `keycloak-e2e-embedded-ganzer-weg`. Nie unter `stempel/`.
+3. Je Lauf die Messdatei `build/durchstich-abdeckung/<Lauf>.abdeckung`
+   ([Aufbau](stempel-check.md#dateiaufbau)); `<Lauf>` ist die Kennung der Integrationseinheit, `e2e-embedded`,
+   `keycloak-e2e-embedded-keycloak` oder `keycloak-e2e-embedded-ganzer-weg`. Nie unter `stempel/`.
 4. Dreimal `openiam.abdeckung.Abdeckung auswerten` gegen die Module aus `make test`: Läufe mit Testumgebung allein,
    `make test` allein, vereinigt. Die drei Auswertungen verwenden dieselben JDBC-Klassenausnahmen wie
    [`make coverage-check`](coverage-check.md#jdbc-klassen).

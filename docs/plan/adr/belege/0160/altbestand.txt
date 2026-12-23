@@ -1,0 +1,11 @@
+0-alt Stand=7850d3dad Exit=0 :blf-engine:compileKotlin=ausgefuehrt compileJava=ausgefuehrt Uebersetzungen aktuell=0 ausgefuehrt=29
+1-folge Stand=b049d1788 Exit=0 :blf-engine:compileKotlin=ausgefuehrt compileJava=ausgefuehrt Uebersetzungen aktuell=2 ausgefuehrt=26
+2-eigenschaft Stand=b049d1788 Exit=0 :blf-engine:compileKotlin=ausgefuehrt compileJava=UP-TO-DATE Uebersetzungen aktuell=5 ausgefuehrt=23
+3-build-logic Stand=b049d1788 Exit=0 :blf-engine:compileKotlin=ausgefuehrt compileJava=UP-TO-DATE Uebersetzungen aktuell=4 ausgefuehrt=24
+4-eingang Stand=b049d1788 Exit=0 :blf-engine:compileKotlin=ausgefuehrt compileJava=ausgefuehrt Uebersetzungen aktuell=1 ausgefuehrt=28
+5-frisch Stand=b049d1788 Exit=0 :blf-engine:compileKotlin=ausgefuehrt compileJava=ausgefuehrt Uebersetzungen aktuell=0 ausgefuehrt=29
+Vergleich 1-folge / 5-frisch: 3 abweichende Klassen von 3893
+Vergleich 2-eigenschaft / 5-frisch: 2 abweichende Klassen von 3893
+Vergleich 3-build-logic / 5-frisch: 1 abweichende Klassen von 3893
+Vergleich 4-eingang / 5-frisch: 0 abweichende Klassen von 3893
+fertig

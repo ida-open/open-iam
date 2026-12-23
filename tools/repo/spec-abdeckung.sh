@@ -33,7 +33,8 @@
 # Grenze (Nr. 6): Der Lauf prueft die Existenz der Stelle. Das Review haelt ihren Wortlaut gegen den Test.
 # Kopplung: die Erkennung ERKENNUNG in tools/repo/umzugsbilanz.sh (gelesen zwischen `read -r -d '' ERKENNUNG <<'AWK'`
 # und `AWK`; SPEC_ABDECKUNG_UMZUGSBILANZ nennt eine andere Datei), die Zeilenform der Herkunft und des Berichts in
-# tools/repo/stempel.sh, die Beispiele und Mutationen in tools/repo/spec-abdeckung-selbsttest.sh.
+# tools/repo/stempel.sh, der Aufbau des Integrationsstempels in harness/sensors/stempel-check.md, die Beispiele und
+# Mutationen in tools/repo/spec-abdeckung-selbsttest.sh.
 set -euo pipefail
 export LC_ALL=C
 
@@ -221,6 +222,7 @@ while IFS= read -r kennung; do
 			NR == 4 && $0 == "ergebnis PASS" { ergebnis = 1 }
 			END { if (NR == 4 && format && einheit && hash != "" && ergebnis) print hash }
 		' "$stempel")" || die "$stempel ist unlesbar"
+		[ "$(tail -c 1 -- "$stempel" | wc -l)" -eq 1 ] || stempelhash=""
 		if [ -z "$stempelhash" ]; then
 			grund="Stempelform ungültig"
 		else
