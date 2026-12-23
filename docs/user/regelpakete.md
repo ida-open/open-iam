@@ -151,8 +151,9 @@ erschließen soll, aus Validierungen fern, die Ändernde ohne Leserecht auslöse
 **Schritte:**
 
 1. [Lesen Sie das Audit](betrieb-audit.md#das-audit-eines-mandanten-lesen) und suchen Sie das Ereignis zur Änderung.
-2. `evaluations` nennt je ausgewertetem Stand Paket und Version, wo vorhanden die `decisionId`, und die Regeln, die das
-   Ergebnis bestimmt haben (`matchedRuleIds`), auch beim Berechtigungsmodell den Stand.
+2. `evaluations` führt je Auswertung einen Eintrag mit Paket und Version, wo vorhanden der `decisionId`, und den Regeln,
+   die das Ergebnis bestimmt haben (`matchedRuleIds`). Jede Validierung ist eine eigene Auswertung: Ein Paket mit zwei
+   Validierungen erscheint zweimal mit derselben Version. Das Berechtigungsmodell steht je Stand einmal.
 3. Lesen Sie die Regeln, Codes und Erklärungstexte in der Paketdatei dieser Version; ihr Digest steht im Audit der
    Aktivierung.
 
