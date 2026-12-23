@@ -1,6 +1,6 @@
 # ADR-0167: Entzug bei unbestimmtem Attribut nach fremder Änderung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -25,7 +25,7 @@ verwendet den regulären Fehlerweg.“ Alles Übrige beider ADRs gilt fort.
 
 **Schärft:** [SPEC-401](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 4 a) und h),
 [SPEC-124](../../../spec/specification.md#spec-124--prozessinstanz),
-SPEC-340 Nr. 3 d) und Nr. 7 a), SPEC-462 Nr. 3
+SPEC-340 Nr. 3 d) und Nr. 7 a), SPEC-462 Nr. 3 und Nr. 4, SPEC-454 Nr. 11, SPEC-441 Nr. 4 f), SPEC-456 Nr. 5
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -77,7 +77,7 @@ bekommen**.
    Schreibung in Stelle **und** Stand übereinstimmt. Gelesen wird sie aus einem Beitrag am Vermerk oder aus dem offenen
    Eintrag einer Quelle, auch der eines Zwischenwerts. Der Eintrag eines berechneten Attributs selbst zählt nicht, denn
    er trägt den Stand des Zurückschreibens; es zählen allein seine Beiträge. Auch das Schreiben desselben Werts ist eine
-   Änderung (`sameValue`, siehe „Offene Frage“).
+   Änderung (`sameValue`, siehe „Entschiedene Frage“).
 4. **Regelschritt.** Liest schon ein `EVALUATE_RULE` das unbestimmte Attribut, gelten Nr. 1 bis 3 dort ebenso. Führt O
    zu einem Entzug, hält der Schritt das Regelergebnis dieses Wegs fest, und der Prozess läuft dorthin weiter. Im
    Zweifel gab es keine Auswertung mit Ergebnis; das festgehaltene Ergebnis nennt dann keine `decisionId`. Der Befehl
@@ -96,7 +96,10 @@ Warten ist deshalb nicht geschuldet; es vermeidet unnötige Entzüge. Trägt O d
 zweifelhaft: Der Entzug ist das Ergebnis der sofortigen Verarbeitung. War K schon vor dem Auslöser unbestimmt und ändert
 danach niemand etwas, greift der Satz nicht, und es bleibt beim bisherigen Ausgang.
 
-## Offene Frage an den Operator
+## Entschiedene Frage
+
+**Entschieden am 2026-12-23 durch den Operator: ja.** Erneutes Speichern desselben pseudonymisierten Werts zählt als
+fremde Änderung. Vorgelegt war:
 
 Zählt es als fremde Änderung, wenn jemand ein pseudonymisiertes Attribut erneut mit demselben Wert beschreibt? Der Text
 „etwas geändert“ trägt das nur knapp. Dafür spricht, dass dabei neue Gleichheitsformen entstehen, mit denen neu
@@ -125,7 +128,7 @@ dass jemand den Entzug hinauszögert, solange er denselben Wert an der Quelle ei
 - Die Regel gilt auch für Prozesse ohne eigene Schreibung.
 - Gebaut werden kann sie erst mit offenen Positionen, Entzug im Zweifel und berechneten Attributen auf O; die Frist erst
   mit dem Warten auf die Aufgabe des Vermerks. Bis dahin entsteht kein Recht, aber der Entzug kann ausbleiben.
-- Die Spezifikation ändert sich erst mit der Annahme.
+- Die Spezifikation ist mit der Annahme nachgezogen.
 
 **Hingenommene Bedrohungen.**
 
@@ -141,7 +144,7 @@ Urheber zählt. Sonst hilft eine neue Zuweisung.
 
 ## Entwurf für die Spezifikation
 
-Nicht eingetragen; gilt erst mit der Annahme.
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
 
 **SPEC-124, Felder nach `stepDeferrals`: `blockWaits?`, `startRevision?`,
 `ownWrites[]? { site: ContributionSite, revision }`:**
@@ -224,7 +227,7 @@ Nicht eingetragen; gilt erst mit der Annahme.
 > „nein“, ein Dritter bringt `k` danach auf „ja“, und eine Änderung von V macht `k` unbestimmt. O ergibt den Entzug, er
 > beendete das Verbot gegen V, und V steht in der Urhebermenge von `k` im neuesten Stand: `FAILED`, keine Wirkung.
 
-Mit der Annahme gleicht derselbe Commit an: in SPEC-401 Nr. 4 a) (4) die Grenze zu Bestandsversionen einer Activity, in
+Mit der Annahme sind angeglichen: in SPEC-401 Nr. 4 a) (4) die Grenze zu Bestandsversionen einer Activity, in
 SPEC-124 den Satz „am Schritt ändert sich dadurch nichts“ und die nun optionale `decisionId` in `results`, in SPEC-340
 Nr. 3 d) und Nr. 7 a) und in SPEC-462 Nr. 3 den Verweis auf Punkt (7), in SPEC-401 Nr. 4 c) und d) den Vorrang von
 Punkt (7) und in SPEC-454 die Spalten der Prozessinstanz. Der Index nennt ADR-0098 und ADR-0164 als teils abgelöst.
@@ -257,6 +260,7 @@ Die Fälle stehen vollständig im Entwurf zu SPEC-401 Nr. 4 h).
 | 2026-12-23 | Proposed | F-3 im [Review](../../reviews/2026-12-23-plan-start-gleicher-wert-warten-wiederholung-review.md); der Verweis verfällt mit seinem Ziel |
 | 2026-12-23 | Neu gefasst: eine Regel für das unbestimmte Attribut, das Warten nur als Versuch davor | [Review](../../reviews/2026-12-23-adr-0167-ende-des-wartens-review.md); der Verweis verfällt mit seinem Ziel |
 | 2026-12-23 | Nach der Nachschau: Beleg aus Stelle und Stand, Urheber jeder fremden Änderung, Teilablösung von ADR-0098 | derselbe Bericht, Nachschau F-7 bis F-11 |
+| 2026-12-23 | Accepted durch den Operator, mit der Lesart, dass erneutes Speichern desselben pseudonymisierten Werts als Änderung zählt | „Entschiedene Frage“ |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

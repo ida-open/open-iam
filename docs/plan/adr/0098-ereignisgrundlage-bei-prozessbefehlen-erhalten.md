@@ -1,6 +1,7 @@
 # ADR-0098: Ereignisgrundlage bei Prozessbefehlen erhalten
 
-**Status:** Accepted
+**Status:** Accepted, teils abgelöst durch [ADR-0167](0167-ende-des-wartens-bei-fremder-aenderung.md) (Nr. 3 und Nr. 5,
+allein bei einem unbestimmten Attribut auf N und einem Entzug aus O)
 
 **Datum:** 2026-12-09
 
