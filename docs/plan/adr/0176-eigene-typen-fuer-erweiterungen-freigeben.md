@@ -1,6 +1,6 @@
 # ADR-0176: Eigene Typen einer Fachdomäne für Erweiterungen freigeben
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -125,8 +125,8 @@ neue Annotation, keinen neuen Port, keinen Zustand und keinen Fehlercode.
 
 ## Textvorschlag zum Lastenheft
 
-Gilt erst mit der Annahme; [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) bleibt bis
-dahin unverändert. Die Fassung ist 1a. Die Links stehen nur hier; im Lastenheft stehen die Kennungen ohne Link.
+Angenommen in der Fassung 1a und als Version 0.121.0 ins Lastenheft übernommen; maßgeblich ist seitdem sein Text. Die
+Links stehen nur hier; im Lastenheft stehen die Kennungen ohne Link.
 
 **Einleitung,** Ende des Satzes:
 
@@ -198,7 +198,11 @@ Typerweiterung“. Glossar „Typmodul“: „von der Anwendung und von fachlich
 
 ## Entwurf der Spezifikation
 
-Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
+Mit der Annahme in die Spezifikation übernommen, ausgenommen Teil e); maßgeblich ist seitdem ihr Text. Teil e) und der
+Teilfall in `E2E-065` stehen aus, bis auch [ADR-0174](0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md)
+angenommen ist. Stellen, die der Entwurf nicht nennt, sind dabei nachgezogen: die Aufzählung der Typmodule in
+[`LH-FA-01.a`](../../../spec/specification.md#lh-fa-01a--typregistrierung-und-snapshot-ableitung) und die Zuordnung zu
+den Anforderungen.
 
 **SPEC-253 Nr. 8,** Einleitung sowie a), b), c) (a), (c), (d) und d) lauten:
 
@@ -309,6 +313,8 @@ Ort für beide: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   [ADR-0174](0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md).
 - 2026-12-23: Befunde F-1 bis F-6 des Reviews eingearbeitet: Lastenheft-Text, Technik und Reichweite der Ablösung nennen
   dieselben Erweiternden, und der Operator wählt, ob auch andere Fachdomänen dazugehören.
+- 2026-12-23: `Accepted` durch den Operator, Frage 1 mit 1a. Teil e) des Entwurfs gilt erst mit
+  [ADR-0174](0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md).
 
 ---
 
