@@ -28,15 +28,16 @@ Kompatibilität und Migration der API),
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md), abgelöst in Nr. 1 durch
 [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md),
 [ADR-0156](../../adr/0156-situationsklassifikation-aus-nachgewiesenen-abgleichsfakten.md),
+[ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
 **Berührte Spec-Stellen:** `SPEC-119` (Zustandsmaschine der Aufträge) · `ARC-005` (Provisioning-Komponente) · `ARC-043`
 (Provisionierungszustandsmaschine) · `SPEC-532` (Signaturstand) ·
 [`LH-FA-62.a`](../../../../spec/specification.md#lh-fa-62a--fachdomänenunabhängige-provisionierung), `SPEC-674` bis
-`SPEC-682` · `ARC-222`, `ARC-223` · gelesen für die minimale Umsetzung von `RestoreHold` für `iam`: `SPEC-451`,
-`SPEC-137` Nr. 11 a), `SPEC-988` Nr. 3. Die Zustandsmaschine liegt nach `SPEC-119` Nr. 3 und `SPEC-674` Nr. 2 in
-`blf-provisioning`.
+`SPEC-682` · `SPEC-428` Nr. 1 und Nr. 3 (`checkBindings`, `bindingFindings`) · `ARC-222`, `ARC-223`, `ARC-103` · gelesen
+für die minimale Umsetzung von `RestoreHold` für `iam`: `SPEC-451`, `SPEC-137` Nr. 11 a), `SPEC-988` Nr. 3. Die
+Zustandsmaschine liegt nach `SPEC-119` Nr. 3 und `SPEC-674` Nr. 2 in `blf-provisioning`.
 
 **Verantwortlich:** —
 
@@ -216,6 +217,8 @@ Module nennt `SPEC-674`.
 | `blf/testing/blf-testing/`, Tests der neuen Bibliothek | update / neu | Vollständige Klassifikations- und Abnahmezellen nach 573 mit Beispiel-Fachdomäne und vorhandenen Connector-Fakten. |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/README.md` | neu / update | Anwenderdokumentation der Bibliothek: sechs Situationsnamen, verbindliche Mindestaktionen, Erweiterungssperre neben einer Schutzmaßnahme mit Ende allein durch die Fachdomäne, Eingangs- und Vertragsgrenzen. Ablage nach [MR-002](../../../../harness/conventions/MR-002-dokumentation-nach-zielgruppe.md) für Anwender des Frameworks. |
 | `blf/ports/blf-provisioning-api/` | neu | Port `TargetConnector` und Verträge der Bibliothek, darunter `RestoreHold`, `HoldState` und `HoldSplit` (`SPEC-674` Nr. 1 und Nr. 3 d)) |
+| `blf/ports/blf-api/`, `blf/core/blf-engine/` | update | `InitializationReport.bindingFindings`, `BindingFinding`, `InitializationParticipant.checkBindings` und ihr Aufruf nach `SPEC-428` Nr. 3 e) |
+| Betreiberanleitung der Release-Dokumentation | update | Zielbindung ohne Connector: Bericht, Audit und Log auswerten, dauerhaftes Anhalten mit `blockBinding` und Rückkehr mit `BINDING_REOPEN` ([ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)) |
 | `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | Migration nach `SPEC-674` Nr. 3 |
 | `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningOrder.kt`, `OrderProcessor.kt` | refactor | auf die Bibliothek |
 | `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/IamRestoreHold.kt` | neu | minimale Umsetzung von `RestoreHold` für `iam` und ihre Bindung an den Worker (§1, *Teil A*; `SPEC-674` Nr. 3 d), `SPEC-677` Nr. 1 d), `SPEC-680` Nr. 4) |
@@ -254,6 +257,37 @@ sicherer Fortsetzung bleiben frühere Nachweise, Aufträge, Eigentumsbelege und 
 Die Betreiberanleitung belegt die koordinierte Einführung, die Versionsevidenz und die gemeinsame Bereichsprüfung.
 Die neuen Fälle gehören vollständig in die Abnahme von Slice 541; Slice 559 ist ausschließlich ihre Spec-Festlegung.
 
+**Bau-Zellen zu Lesesichten und Bericht** (`SPEC-675` Nr. 5 f), `SPEC-674` Nr. 3 und Nr. 4 c), `SPEC-428` Nr. 1 und
+Nr. 3 e), `SPEC-288`; festgelegt in
+[slice-654](slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md)). Träger B ist die Bibliothek, I der
+IAM-Anschluss:
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Sperrgründe vollständig | B, `PRV-CT-69` | `findings` nennt beide Sperrgründe in Rangfolge | allein `blockedCode` |
+| Mandant des Kontexts | B, `PRV-CT-69` | Eine Bindung eines anderen Mandanten ergibt kein Ergebnis und steht in keiner Seite | Filter fehlt |
+| Fachdomäne | B, `PRV-CT-69` | Eine Bindung einer anderen Fachdomäne ergibt mit `READ` kein Ergebnis | `domainId` nicht gegen die Bindung geprüft |
+| Offene Aufträge | B, `PRV-CT-70` | `openOrders` nennt jeden Auftrag außer in `VERIFIED` und `DISCARDED` | `HELD` oder `QUARANTINED` fehlt |
+| Zurückgehaltenes und Verwaistes sichtbar | B, `PRV-CT-70` | `removalWithheld` ist wahr; `openOnly` nennt die zurückgehaltene Entfernung und die verwaiste Ressource mit ausstehender Behandlung | `openOnly` lässt sie weg; `removalWithheld` stets falsch |
+| Autorisierung | B und I, `PRV-CT-70` | Ohne `READ` und für `iam` ist jede Leseoperation `ACCESS_DENIED` | `READ` nicht gefragt, je Operation |
+| Keine Existenzaussage | B, `PRV-CT-70` | Ohne `READ` dieselbe Antwort für vorhandene und unbekannte Kennung und bei `limit` 0 | Suche der Kennung vor `READ`; Prüfung von `limit` vor `READ` |
+| Bericht für `iam` | I, `PRV-CT-71` | `bindingFindings` nennt die Überschneidung und den Versionsbefund von `iam` | `iam` ausgelassen |
+| Fortbestehende Sperre | B, `PRV-CT-71` | Die zweite Initialisierung nennt die weiter gesperrte Bindung erneut, ohne neues Audit-Ereignis | allein neue Sperren gemeldet |
+| Reihenfolge | B, `PRV-CT-71` | `AUDIT_RESTORE` steht vor dem Ereignis der Sperre | Prüfung vor dem Restore |
+
+**Bau-Zellen zum fehlenden Connector** (`SPEC-675` Nr. 3 b), `SPEC-677` Nr. 2 a), `SPEC-678` Nr. 1, `SPEC-428` Nr. 3
+a), `SPEC-679` Nr. 2; [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Start trotz fehlender Umsetzung | B, `PRV-CT-72` | `READY`; der Entzug der anderen Fachdomäne ist `VERIFIED` | Initialisierung wirft `PORT_NOT_CONFIGURED` |
+| Keine gespeicherte Sperre | B, `PRV-CT-73` | Bindung bleibt `ACTIVE` mit gleicher `version`; die zweite Instanz führt den Auftrag nach gestellter Uhr aus | Initialisierung setzt `BLOCKED` |
+| Kein Versuchsverbrauch, keine Quarantäne | B, `PRV-CT-72` | `RETRYABLE` mit `PORT_NOT_CONFIGURED`, `attempts` unverändert, nächster Versuch nach der Höchstwartezeit | Versuch zählt; Zustand `QUARANTINED` |
+| Meldung einmal | B, `PRV-CT-72` | Über drei Runden eine Abweisung im Audit und ein `PROTECTIVE_MEASURE_BLOCKED` | Ereignis je Runde |
+| Audit und Log beim Start | B, `PRV-CT-72` | Je angehaltener Bindung ein Audit-Ereignis und ein `WARN`-Eintrag, für die andere keiner | Audit-Ereignis fehlt; `WARN`-Eintrag fehlt; Eintrag auch für die unauffällige Bindung |
+| Vorrang | B, `PRV-CT-73` | Bei manueller Sperre bzw. `BINDING_OVERLAP` ist der Auftragscode `BINDING_NOT_ACTIVE`, `blockedCode` bleibt | Befund vor manueller Sperre |
+| `iam` | I, `PRV-CT-72` | Für `iam` scheitert die Initialisierung mit `PORT_NOT_CONFIGURED` | Ausnahme gilt auch für `iam` |
+
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
@@ -264,6 +298,7 @@ Die neuen Fälle gehören vollständig in die Abnahme von Slice 541; Slice 559 i
 | Ausgang des Schreibaufrufs | bestätigt und gelesen · nur bestätigt · unbekannt · verspätet wirksam |
 | Älterer Auftrag der Ressource | keiner · ausstehend · Schreibaufruf läuft · Ausgang unbekannt |
 | Zielfähigkeit | Wiederholung sicher · nicht sicher |
+| Umsetzung des Connectors in der Instanz | freigegebene · andere Identität oder Version · fehlt, je außer `iam` und für `iam` |
 | Initialisierung | mit Restore-Angabe · ohne |
 | `RestoreHold` der Fachdomäne | nicht umgesetzt · umgesetzt mit `NONE` · `ACTIVE` · `RETAINED` · `iam` minimal (`NONE`) |
 | Operationen eines gemischten Auftrags je Stand von `RestoreHold` | alles zulässig · erlaubender Teil unzulässig; `NONE` (Z-30) · `ACTIVE` und `RETAINED` (Z-27) |
@@ -425,7 +460,7 @@ dazu Auftrag, Bestand und Meldung. Die Zuordnung Satz zu Zelle steht in §3 von 
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContract.kt` | Gemeinsamer regulärer Vertragsfallträger für die tatsächlichen Bibliotheks- und IAM-Umsetzungen. <!-- d-check:ignore --> |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContractTest.kt` | Reguläre Bibliothek und kontrollierte Connector-Fakten, alle `PRV-CT-40` bis `PRV-CT-68` soweit fachdomänenunabhängig, mit den Teilfällen dieser Fallkennungen aus Z-05 bis Z-08, Z-10, Z-18, Z-19, Z-22 bis Z-24, Z-26, Z-28 und Z-29. Tatsächlicher Auftrags-, Bestands- und Abgleichspfad, Beobachtung der Mindestaktionen und Vollständigkeit. <!-- d-check:ignore --> |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningClassificationContractTest.kt` | Regulärer IAM-Anschluss für `PRV-CT-42`, `PRV-CT-44`, `PRV-CT-48`, `PRV-CT-58` bis `PRV-CT-60`, `PRV-CT-62` und `PRV-CT-68` mit den Teilfällen des Trägers I aus Z-11, Z-20 bis Z-23 und Z-26, bestehende Ziel-, Inventur-, Vorschau-, Erstübernahme- und E2E-Fälle einschließlich tatsächlich unzulässiger IAM-Aufträge und ihrer Fehler-/Auditfolgen. <!-- d-check:ignore --> |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` | Vertragsfallträger für `PRV-CT-01` bis `PRV-CT-39`, mit den Teilfällen dieser Fallkennungen aus Z-01 bis Z-04, Z-06 bis Z-09, Z-12 bis Z-16, Z-18, Z-19, Z-25 und Z-27 bis Z-30. <!-- d-check:ignore --> |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` | Vertragsfallträger für `PRV-CT-01` bis `PRV-CT-39` und `PRV-CT-69` bis `PRV-CT-73`, mit den Teilfällen dieser Fallkennungen aus Z-01 bis Z-04, Z-06 bis Z-09, Z-12 bis Z-16, Z-18, Z-19, Z-25 und Z-27 bis Z-30. <!-- d-check:ignore --> |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` | Lauf dieser Fälle gegen die Bibliothek mit Beispiel-Fachdomäne und Fake-Connector, darunter `PRV-CT-05` und `PRV-CT-19`. <!-- d-check:ignore --> |
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | IAM-Vertragslauf für Z-17 und den Teilfall des Trägers I aus Z-30; die dort genannten `LC-E2E-014`, `IDN-E2E-011` und `PROV-E2E-019` behalten ihre E2E-Träger. |
 | Bestehende Signaturprüfungen, `docs/user/ressourcen-provisionieren.md` und `docs/user/eigenen-adapter-schreiben.md` <!-- d-check:ignore (erste Datei geplant) --> | `PRV-CT-67`/`PRV-CT-68`, dokumentierte Situationsnamen und Mindestaktionen, unveränderte Port-/Connector-Vertragssignaturen der Klassifikation. |
@@ -454,8 +489,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`), alle vier Ergebnisse stehen vorher in §6:
 
 - Der Planner hat den Umfang ausdrücklich bewertet: Tragen die drei Liefer-Punkte mit den Fallzellen, den Bau-Zellen
-  und Z-01 bis Z-30 einen Lauf und eine Review-Sitzung, oder wird geschnitten? Naheliegende Naht ist die zwischen
-  Bibliothek und IAM-Anschluss. Ein Schnitt ordnet jede Zelle genau einem Träger zu.
+  (auch zu Lesesichten und fehlendem Connector) und Z-01 bis Z-30 einen Lauf und eine Review-Sitzung, oder wird
+  geschnitten? Naheliegende Naht ist die zwischen Bibliothek und IAM-Anschluss. Ein Schnitt ordnet jede Zelle genau
+  einem Träger zu.
 - Der Architect hat festgelegt, in welcher Form ein Bedarf `DISABLE` verlangt. `SPEC-676` Nr. 3 nennt `DISABLE` als
   Vorgabe einer Schutzmaßnahme; `DesiredState` in `SPEC-675` Nr. 2 kennt allein `presence` mit `PRESENT` und `ABSENT`,
   `fields` und `members`. Z-29 hängt daran.
@@ -487,6 +523,17 @@ sind auf `main` integriert. Der Normstand von 559 ist darin erhalten.
 
 [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) liegt
 in `done/`.
+
+[slice-654](slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md) (Lesesichten und Bericht) liegt in `done/`.
+
+Der Operator hat über diese vier Vorschläge entschieden, weil jeder den ersten Signaturstand von `blf-provisioning-api`
+oder die Prüfungen vor dem Schreiben ändert:
+[ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md) (Ablösung und Stilllegung),
+[ADR-0170](../../adr/0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md) (Zugangsdaten),
+[ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md) (Entfernen, das einen Zugang erweitert) und
+[ADR-0172](../../adr/0172-erweiterungen-je-zielbindung-zurueckhalten.md) (Erweiterungen zurückhalten). Für jede
+angenommene steht der Text in der Spezifikation, und §3 führt ihre Fälle und roten Mutationen; für eine verworfene
+entsteht hier nichts.
 
 Der eigenständige Harness-Träger
 [slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegt ebenfalls in `done/`; seine

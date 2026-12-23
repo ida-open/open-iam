@@ -13,12 +13,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), f), i), k) ·
 [ADR-0154](../../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md) ·
-[ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md) und
-[ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md) (beide vorgeschlagen; dieser Entwurf gilt auch
-ohne sie)
+[ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md) (angenommen) und
+[ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md) (vorgeschlagen; dieser Text gilt auch ohne
+sie)
 
 **Berührte Spec-Stellen:** `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-674` Nr. 3, Nr. 4 c), d) und e) · `SPEC-675` Nr. 3 b)
-und Nr. 5 · `SPEC-682` · `SPEC-288` · `ARC-103`, `ARC-223`
+und Nr. 5 · `SPEC-681` (Einleitung) · `SPEC-682` · `SPEC-288` · `ARC-103`, `ARC-223`
 
 **Verantwortlich:** —
 
@@ -87,6 +87,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `slice-541` §3 | update | Bau-Zellen |
 
 ### Entwurf der Spezifikation
+
+Vom Operator angenommen am 2026-12-23 und in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
 
 **`SPEC-675` Nr. 5,** `DomainProvisioningPort` und Typen zusätzlich:
 
