@@ -1,6 +1,6 @@
 # ADR-0171: Entfernen, das einen Zugang erweitert
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -108,9 +108,10 @@ gewährt**.
 
 ## Fragen an den Operator
 
-Keine zur Technik. Voraussetzung ist seine Freigabe der Änderung des Lastenhefts, über die er getrennt entscheidet: Darf
-nach einem Restore ein Löschen oder Entfernen auf die Freigabe warten, wenn die Fachdomäne festgelegt hat, dass es einen
-Zugang öffnet, auch wenn damit im Einzelfall ein Entzug wartet? Lehnt er ab, wird diese ADR nicht angenommen.
+Keine zur Technik. Voraussetzung war seine Freigabe der Änderung des Lastenhefts, über die er getrennt entschieden hat
+(**2026-12-23: ja**, Lastenheft 0.119.0). Vorgelegt war: Darf nach einem Restore ein Löschen oder Entfernen auf die
+Freigabe warten, wenn die Fachdomäne festgelegt hat, dass es einen Zugang öffnet, auch wenn damit im Einzelfall ein
+Entzug wartet? Lehnt er ab, wird diese ADR nicht angenommen.
 
 ## Verglichene Alternativen
 
@@ -142,7 +143,9 @@ Zugang öffnet, auch wenn damit im Einzelfall ein Entzug wartet? Lehnt er ab, wi
 
 ## Entwurf der Spezifikation
 
-Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Dabei gilt für den Auftrag nach
+`SPEC-677` Nr. 1 f), dass unter der Erweiterungssperre allein ein einschränkender entsteht, und die Zeile
+`REMOVAL_NOT_AUTHORIZED` in `SPEC-681` nennt auch die übrigen erweiternden Entfernungen.
 
 **SPEC-675 Nr. 1,** `ResourceClass` zusätzlich `absenceGrants: Boolean, memberRemovalGrants: RemovalEffect`, `FieldDecl`
 zusätzlich `removalGrants: RemovalEffect, narrowToWide: List<TypedValue>`, dazu `RemovalEffect = NEVER | LAST | ALWAYS`.
@@ -277,6 +280,7 @@ festgehalten als Beobachtung im Beobachtungs-Register.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-23 | Proposed; Anlass ist ein Anliegen der externen Fachdomäne Open NET | setzt eine Änderung von [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) voraus |
+| 2026-12-23 | Accepted durch den Operator, zusammen mit der Änderung von [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) im Lastenheft 0.119.0 | „Fragen an den Operator“ |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
