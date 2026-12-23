@@ -157,7 +157,7 @@ class PostgresRecalculationIntegrationTest {
         val db = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
         val first = cause(null)
         val second = first.copy(targetId = id(6))
-        val firstBlock = RecalculationBlock(a, first.objectId, "name", null, emptyList(), escaped, now, 1)
+        val firstBlock = RecalculationBlock(a, first.objectId, "name", null, emptyList(), escaped, emptyList(), now, 1)
         val secondBlock = firstBlock.copy(attributeId = "surname")
         db.inTenant(a) { tx ->
             store.addOpenCause(tx, a, second)
@@ -184,7 +184,7 @@ class PostgresRecalculationIntegrationTest {
     fun `ein Vermerk speichert die Pseudonymform unterscheidbar von gleichlautendem Text`() {
         val db = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
         val form = "D1.contract-key.c2VhbGVk"
-        val block = RecalculationBlock(a, id(71), "name", PseudonymizedValue(form), emptyList(), escaped, now, 1)
+        val block = RecalculationBlock(a, id(71), "name", PseudonymizedValue(form), emptyList(), escaped, emptyList(), now, 1)
         val text = block.copy(baseline = TypedValue.Text(form), version = 2)
         db.inTenant(a) { assertTrue(store.putBlock(it, a, block, null)) }
         assertEquals(block, db.inTenant(a) { store.findBlock(it, a, block.objectId, block.attributeId) })

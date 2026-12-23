@@ -74,7 +74,7 @@ widerlegt, bleibt der Test als Beleg, und die Lücke endet mit einem Eintrag in 
 
 **Verhältnis zu anderen Slices:** Kein Slice trug die beiden Lücken.
 
-- [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) prüft
+- [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) prüft
   Berechnungen mit unbekannten Urhebern. Er ändert, wie die Prüfung vorhandene Urheber behandelt; hier fehlt ein
   bekannter Urheber in der Menge. Beide ändern dieselben Klassen, dieser Slice folgt ihm.
 - [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) setzt `rewritten` an Vermerken. Ein
@@ -190,7 +190,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) und
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) und
 [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) liegen in `done/`, Ziel und Zellen sind
 nach den Antworten des Architects neu gefasst (Hinweis in §1), die Antworten stehen auf `main` in `SPEC-386` Nr. 8
 bzw. `SPEC-004` j), und kein Slice in

@@ -153,8 +153,8 @@ class ObjectMutationRights(
         val plannedRelations = plannedRelations(tx, write.tenantId, source, relations)
         val relevant = auditChange(prepared, objects, plannedRelations)
         val planned = PlannedChange(objects, plannedRelations)
-        val command = RightsChange(at, context, planned, emptyList(), emptyList(), emptyList(),
-            IdentityMembershipChange(emptyList(), emptyList()), null, null)
+        val command = RightsChange(at, context, write.causes.unknown, planned, emptyList(), emptyList(),
+            emptyList(), IdentityMembershipChange(emptyList(), emptyList()), null, null)
         val checked = when (val decision = guard.check(tx, handle, command, write.actors)) {
             is RightsCheck.Reject -> throw rejection.of(decision.code, rightsChange = relevant)
             is RightsCheck.Allow -> write.actors.mapIndexed { index, actor ->

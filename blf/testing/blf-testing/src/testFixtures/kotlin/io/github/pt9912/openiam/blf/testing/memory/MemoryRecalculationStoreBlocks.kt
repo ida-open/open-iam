@@ -15,7 +15,7 @@ private data class BlockKey(val objectId: UUID, val attributeId: String)
 private fun PortableRecalculationBlock.blockKey() = BlockKey(key.objectId, key.attributeId)
 
 private fun RecalculationBlock.portable() = PortableRecalculationBlock(
-    RecalculationBlockKey(tenantId, objectId, attributeId), baseline, inputs, causes, since, version,
+    RecalculationBlockKey(tenantId, objectId, attributeId), baseline, inputs, causes, jobs, since, version,
 )
 
 private val BLOCKS_PAGING =
@@ -52,11 +52,16 @@ class MemoryRecalculationStoreBlocks(private val defect: Defect?) :
     }
 
     private fun PortableRecalculationBlock.scalarWith(baseline: TypedValue?) = RecalculationBlock(
-        key.tenantId, key.objectId, key.attributeId, baseline, inputs, causes, since, version,
+        key.tenantId, key.objectId, key.attributeId, baseline, inputs, causes, jobs, since, version,
     )
 
     private fun stored(block: PortableRecalculationBlock): PortableRecalculationBlock {
         val form = block.baseline
+        if (defect == Defect.BLOCK_DROPS_JOBS) return block.copy(jobs = emptyList())
+        if (defect == Defect.BLOCK_SWAPS_JOB_CAUSES) {
+            val causes = block.jobs.map { it.causes }.reversed()
+            return block.copy(jobs = block.jobs.zip(causes) { job, other -> job.copy(causes = other) })
+        }
         return if (defect == Defect.BLOCK_PORTABLE_DROPS_FORM && form != null && form !is TypedValue) {
             block.copy(baseline = null)
         } else {

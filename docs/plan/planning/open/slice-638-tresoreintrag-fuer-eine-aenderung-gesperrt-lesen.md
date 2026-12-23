@@ -104,7 +104,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** etwa 13 Kotlin-Dateien, davon rund 5 mit einer Zeile. **Gemeinsame Dateien:** `signaturstand.txt`, Sensor-
 Beschreibungen und Stempel mit
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md); Port
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md); Port
 und Adapter mit [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), das danach
 darauf aufsetzt.
 
@@ -150,7 +150,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt
 in `done/`. Es ändert dieselben Textstände und Sensor-Beschreibungen.
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) folgen diesem Slice.

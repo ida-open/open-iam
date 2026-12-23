@@ -44,7 +44,8 @@ einen Träger.
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
 - Kein Lauf in der verteilten Komposition — sie baut
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.
-- Keine übrigen Szenarien aus der Zeile der ADR — sie prüfen andere Regeln; sie sammelt slice-649.
+- Keine übrigen Szenarien aus der Zeile der ADR — sie prüfen andere Regeln; sie sammelt
+  [slice-649](slice-649-offene-szenarien-zu-eigenen-vorteilen-belegen.md).
 - Kein eigenes Target für diese Szenarien: Das in der ADR genannte gibt es nicht; die Fälle laufen in `make
   e2e-embedded`.
 
@@ -149,7 +150,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die übrigen Szenarien der Zeile sammelt slice-649; prüft einer seiner Teile gleichzeitige Änderungen im selben Aufbau,
+- Die übrigen Szenarien der Zeile sammelt
+  [slice-649](slice-649-offene-szenarien-zu-eigenen-vorteilen-belegen.md); prüft einer seiner Teile gleichzeitige
+  Änderungen im selben Aufbau,
   entsteht der Fall doppelt. Der Schnitt von slice-649 gleicht das ab — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz

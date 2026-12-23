@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
+import io.github.pt9912.openiam.blf.api.RecalculationBlockJob
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
@@ -161,7 +162,8 @@ class RecalculationRightCheckTest {
         before(stored = single)
         val saved = written.single()
         assertEquals(
-            RecalculationBlock(tenant, objectId, "summary", TypedValue.Text("alt"), emptyList(), creator, Instant.EPOCH, 1),
+            RecalculationBlock(tenant, objectId, "summary", TypedValue.Text("alt"), emptyList(), creator,
+                listOf(RecalculationBlockJob(jobId, creator)), Instant.EPOCH, 1),
             saved.copy(inputs = emptyList()),
         )
         val input = RecalculationBlockInput(objectId, "title", null, null, rewritten = false)
@@ -191,12 +193,13 @@ class RecalculationRightCheckTest {
         val creationInput = RecalculationBlockInput(objectId, null, null, null, rewritten = false)
         val since = Instant.parse("2020-01-02T03:04:05Z")
         existing += RecalculationBlock(tenant, objectId, "summary", TypedValue.Text("alt"), listOf(input), other,
-            since, 3)
+            emptyList(), since, 3)
         before()
         val expectedCauses = CauseSet.of(creator.origins + other.origins, creator.actors + other.actors)
         val saved = written.single()
         assertEquals(
-            RecalculationBlock(tenant, objectId, "summary", TypedValue.Text("alt"), emptyList(), expectedCauses, since, 4),
+            RecalculationBlock(tenant, objectId, "summary", TypedValue.Text("alt"), emptyList(), expectedCauses,
+                listOf(RecalculationBlockJob(jobId, creator)), since, 4),
             saved.copy(inputs = emptyList()),
         )
         assertEquals(mapOf(input to 1, creationInput to 1), saved.inputs.groupingBy { it }.eachCount())
@@ -226,8 +229,9 @@ class RecalculationRightCheckTest {
 
     private fun block(
         baseline: ObjectValue? = TypedValue.Text("alt"), inputs: List<RecalculationBlockInput> = listOf(titleInput),
-        attribute: String = "summary", version: Long = 3,
-    ) = RecalculationBlock(tenant, objectId, attribute, baseline as TypedValue?, inputs, other, since, version)
+        attribute: String = "summary", version: Long = 3, causes: CauseSet = other,
+        jobs: List<RecalculationBlockJob> = emptyList(),
+    ) = RecalculationBlock(tenant, objectId, attribute, baseline as TypedValue?, inputs, causes, jobs, since, version)
 
     private fun checked(decision: RecalculationRightCheck.Decision) =
         decision.causes.actors.associate { it.principalId to it.checked }

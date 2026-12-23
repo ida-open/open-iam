@@ -1,0 +1,1 @@
+ALTER TABLE "blf_recalculation_block" ADD COLUMN "jobs" TEXT;

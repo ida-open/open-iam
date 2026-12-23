@@ -160,7 +160,9 @@ zuerst nach `main`.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): slice-582 liegt auf `main` in `done/`, und einer der drei Plätze ist frei. Der
+**Start** (`next` → `in-progress`):
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt auf `main`
+in `done/`, und einer der drei Plätze ist frei. Der
 Operator hat den Bau am 2026-12-23 freigegeben.
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
 Fälle übergeben die Formen selbst.

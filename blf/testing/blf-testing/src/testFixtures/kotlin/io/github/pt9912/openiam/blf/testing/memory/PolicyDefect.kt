@@ -364,6 +364,30 @@ enum class PolicyDefect {
     GUARD_REPORTS_ALL_ACTORS,
     GUARD_REPORTS_ACTORS_WITHOUT_MODEL,
 
+    /** Der Guard wertet `unknown` nicht aus. */
+    GUARD_IGNORES_UNKNOWN,
+
+    /** Der Guard prüft neben bekannten Handelnden trotz `unknown` allein diese. */
+    GUARD_UNKNOWN_KEEPS_TO_ACTORS,
+
+    /** Ein Eintrag mit `onlyBy` nimmt seine Identität trotz `unknown` aus. */
+    GUARD_ONLY_BY_DESPITE_UNKNOWN,
+
+    /** Eine leere Liste der Handelnden gilt als unbekannt. */
+    GUARD_EMPTY_ACTORS_UNKNOWN,
+
+    /** `unknown` weist jede Änderung ab. */
+    GUARD_UNKNOWN_ALWAYS_REJECTS,
+
+    /** Die Suche bei `unknown` liest jeden Mandanten. */
+    GUARD_UNKNOWN_SEARCHES_FOREIGN,
+
+    /** Die Suche bei `unknown` lässt Regeln ohne Weg aus. */
+    GUARD_UNKNOWN_SKIPS_PATHLESS,
+
+    /** `unknown` gilt in jedem Kontext. */
+    GUARD_UNKNOWN_ANYWHERE,
+
     COMPILER_REQUIRES_RECEIPT,
     COMPILER_PERSISTS_CANDIDATE,
 

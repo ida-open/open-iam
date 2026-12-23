@@ -291,8 +291,9 @@ internal object GuardFixture {
         relations: List<PlannedRelationChange> = emptyList(),
         context: RightsCheckContext = RightsCheckContext.COMMAND,
         assignments: List<PlannedAssignmentChange> = emptyList(),
+        unknown: Boolean = false,
     ) = RightsChange(
-        AT, context, PlannedChange(objects, relations), emptyList(), assignments, emptyList(),
+        AT, context, unknown, PlannedChange(objects, relations), emptyList(), assignments, emptyList(),
         IdentityMembershipChange(emptyList(), emptyList()), null, null,
     )
 }
