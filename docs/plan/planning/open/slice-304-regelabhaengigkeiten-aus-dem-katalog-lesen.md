@@ -186,8 +186,9 @@ verbindlich; Beobachtung des Produkts über den vollständigen tatsächlich gebu
 einen Wert, den `validate` oder `change` von `evaluate` vorgibt, vergleicht die Engine mit den Formen aus
 `Pseudonymizer.equalityForms`, ohne Tresoreintrag (`SPEC-238` Nr. 1 c); rote Mutation: Formen des gespeicherten
 Werts). Ein solcher Wert eines `TOKENIZED`-Attributs ohne Eintrag ist sich selbst gleich und jeder gespeicherten Form
-ungleich (rote Mutation: `EVALUATION_ERROR`). Die Leserechte und `pseudonym.query` nach `SPEC-456` Nr. 6 bleiben
-Bedingung des Aufrufs (`SPEC-238` Nr. 1 b); rote Mutation: Das Recht wird nicht geprüft).
+ungleich (rote Mutation: `EVALUATION_ERROR`). Für Validierungen übernimmt er die Bindung aus
+[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md). Die Leserechte und `pseudonym.query` nach
+`SPEC-456` Nr. 6 bleiben Bedingung des Aufrufs (`SPEC-238` Nr. 1 b); rote Mutation: Das Recht wird nicht geprüft).
 
 **Schreibübergabe:** 304 startet nach 302/303 und neuer Bestätigung des integrierten Laufzeitbestands. 061/315
 haben Vorrang bei Standursprungs-, Writer- und Initialisierungsdateien; die folgende 566/561-Kette bleibt bestehen.
@@ -203,7 +204,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Signierte aktive und frühere Paketstände sind im Produktaufbau lesbar.
 [Slice 302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
 [Slice 303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liegen in `done/` auf `main`.
-Ihre gemeinsamen Fachkerne stehen zur Verfügung.
+Ihre gemeinsamen Fachkerne stehen zur Verfügung. Ebenso liegt
+[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) in `done/`: `validate` wertet
+Validierungen mit seinem Vergleich aus.
 Der registrierte Suchpfad und die Gleichheitsbindung aus 314 sind verfügbar. Die Sicherheitskontext- und
 Kennungsprüfung aus 062 ist produktiv bindbar. Nach 303 besitzt 312 zuerst die gemeinsam beanspruchten
 Auswertungsdateien, insbesondere `Evaluator.kt`. Als Startvoraussetzung für 304 liegt 312 integriert
