@@ -91,6 +91,10 @@ den Ziel-Connector, jede Operation zweimal; der Connector nennt danach `CONVERGE
 andere Werte mitschreibt. Die Betreiberdokumentation nennt mit Fundstelle beim Hersteller, woraus der Betreiber
 `lateEffectBound` für dieses Ziel berechnet, nie einen Standardwert.
 
+**Ausfall des Tresors** (Teil des ersten Liefer-Punkts): `PSEUDO-E2E-019` (l) läuft mit diesem Ziel: Ein Auftrag mit
+Sollzustand `DISABLED` endet auch ohne Tresor `VERIFIED`, ohne Aufruf des Connectors; rot, wenn der Vorbehalt aus
+[slice-665](slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) auch hier gilt.
+
 ### Abnahme- und Closure-Pflichten
 
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
