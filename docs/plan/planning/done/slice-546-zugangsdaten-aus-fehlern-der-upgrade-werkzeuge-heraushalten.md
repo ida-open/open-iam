@@ -49,7 +49,7 @@ stammt aus dem Review der Überschussrechte vom 2026-12-17 (F-4). Die Profile un
       (`password=` und Benutzerinformation) auf und prüft, dass das Kennwort weder in der Meldung noch im Stacktrace
       samt Ursachen erscheint (Negative-Kriterium des Bezugs).
 - [x] Der Hinweis in `docs/referenzanwendung/registry-text-upgrade.md` nennt den behobenen Zustand.
-- [ ] `make gates` grün — offen bis zum Lauf auf `main` nach dem Merge, siehe §7.
+- [x] `make gates` grün — Exit 0 auf `main` nach dem Merge, `65be8d8b6`, siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
       Verifikation belegt die DoD.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -170,9 +170,7 @@ Protokoll die Variable und den SQLSTATE, nicht die Adresse und kein Kennwort.
   mit den Hooks und Skripten aus slice-701 Dateien außerhalb der Ausnahme (Nr. 6 b) dort). Seit `8c542c72a` ändern sich
   hier und auf `main` (bis `3895d8421`) allein Dateien unter `docs/` und `spec/`.
 
-  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push. Der letzte Lauf, Exit 0 auf `c087b9bc1`,
-  liegt vor den Korrekturen aus Review und Verifikation. Bringt `main` vor dem Merge eine Datei außerhalb der Ausnahme,
-  laufen auch die E2E-Targets erneut.
+  Der Lauf `make gates` auf `main` nach dem Merge endete auf `65be8d8b6` mit Exit 0, vor dem Push.
 - **Lerneintrag, neuer Sensor:** Eine Ausnahme zu fangen hält ein Geheimnis nicht zurück, wenn die Bibliothek es auch
   protokolliert. `ToolConnectionTest` prüft Meldung, Ursachen, Protokoll und die Ausgabe gestarteter Prozesse. Ein Fall
   an den Klassendateien hält, dass kein anderer Code der Referenzanwendung `DriverManager` ruft; ein neues Werkzeug mit
