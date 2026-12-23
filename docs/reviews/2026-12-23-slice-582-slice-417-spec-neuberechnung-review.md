@@ -102,3 +102,28 @@ Nr. 6 mit `PERS-CT-25` und an SPEC-238 Nr. 1 b) sind ohne Befund.
 
 **Übergabe:** F-1 geht an den Verfasser. Zu schließen sind Text und Prüffall gemeinsam; betroffen ist auch der Plan zu
 slice-629, der das Warten der Aufgabe baut. Dieser Report ersetzt keine Verifikation.
+
+---
+
+# Letzte Nachschau zu F-1 — 2026-12-23
+
+**Gegenstand:** `8bc59df70` auf `spec-vermerk` (nicht auf `main`), verglichen mit `90f37a536`, allein
+`spec/specification.md`. Hergeleitet, nicht ausgeführt.
+
+**F-1:** geschlossen. In Ablauf 1 lässt die Aufgabe mit S1 ihr Ergebnis aus und legt im selben Commit eine mit S2 an.
+Diese rechnet A, entfernt den abgelösten Beitrag und beendet den Vermerk. `POL-E2E-059` (j) hält das; mit (k) ist auch
+belegt, warum ein zurückgehaltenes Ergebnis den Berechnungsstand festhalten muss.
+
+| Prüffrage | Ergebnis |
+|---|---|
+| Endlosschleife | Nein. Aktiviert wird allein ein Stand mit höherer `sequence` als jeder frühere (SPEC-041 f)). Die neue Aufgabe wird deshalb nur nach einer weiteren Aktivierung wieder ausgelassen. Jede ausgelassene legt höchstens eine an, und ohne Vermerk keine |
+| Dauerhaft hängender Wert | Nein, solange der aktive Stand das Attribut führt. Die neue Aufgabe trägt die neue `version` und wartet selbst auf offene Zwischenwerte |
+| Alter Wert durch älteren Auftrag | Nein. Sein Ergebnis wird ausgelassen, und er entfernt keinen Beitrag. Hat der neuere Stand A noch nicht gerechnet, gilt der Schreibpfad aus [ADR-0061](../plan/adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md), und bei geänderter Regel folgt der Auftrag der Aktivierung |
+| Aktiver Stand führt das Attribut nicht | Vermerk und unbestimmter Wert bleiben. Es gibt keine Regel, also nichts zu berechnen und nichts zu bestätigen; wie in SPEC-998 Nr. 3 c). Führt ein späterer Stand das Attribut wieder ein, rechnet sein Auftrag es neu, und der Vermerk kann enden. Ein Recht entsteht bis dahin nicht |
+| [ADR-0061](../plan/adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md), [ADR-0165](../plan/adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md), [ADR-0166](../plan/adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) | Verträglich. Der ausgelassene Auftrag schließt regulär ab, der neuere Stand behält Vorrang, und kein Beitrag geht verloren |
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-2 | LOW | Die ausgelassene Aufgabe erhöht die `version` des Vermerks, ohne einen Beitrag zu ändern. Der letzte Satz von (2) sagt, eine solche Berechnung schreibe den Vermerk nicht. Gemeint ist die Ausnahme in (1); am Ablauf ändert sich nichts. | SPEC-386 Nr. 9 a) (1) und (2) | `spec/specification.md` · „setzt, schreibt weder den Vermerk noch die Urhebermenge“ | nein | Allgemeiner Satz nennt neue Ausnahme nicht |
+
+**Merge-blockierend:** nein. F-2 geht an den Verfasser.
