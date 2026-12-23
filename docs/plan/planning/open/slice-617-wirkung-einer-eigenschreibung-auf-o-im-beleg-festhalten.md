@@ -195,7 +195,7 @@ Mutation „Menge zur verwendeten Version lesen“. Sie läuft mit `originalStat
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Nur O liest die Angabe von U“ · „Gleicher Wert auf verschiedenen Wegen“ · „Kopie, Literal, `max` und Pfadwert“ (je `make test` und `make e2e-embedded`) | E8 · E4 · E5 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „P setzt vorher denselben Wert“ · „Zweiter Schritt kopiert“ · „O erreicht den Schritt nicht“ · „Pseudonymisiertes Attribut“ · „Instanz ohne Liste“ (`make test`) | E1 · E7 · E2 · E6 · B1 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Konstruktiver Nachweis“ (`make process-proof-check`) | K1 |
-| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, übrige Zeilen | Ausnahme: Träger in der Tabelle in §1 |
+| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, übrige Zeilen | Ausnahme: Träger in der Tabelle in §1; „Fremde Änderung am verbundenen Objekt, an der Relation, durch Aktivierung“ samt Aufteilung der Teststufen in [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), C7, C7a und C9 |
 | DoD Festhalten / Lesen | E1 bis E3, E6, E9 bis E11, B1, K1 / E4, E5, E7, E8 |
 
 ## 4. Trigger

@@ -108,9 +108,11 @@ Port, ist das eine Planänderung vor dem Code.
 
 **Teststufe von L4:** Die Fitness Function von
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) nennt
-`make integration-test`. `SPEC-542` Anm. 10 Nr. 2 schließt dort jedes Projekt des Core aus (`ARCH-NEG-31`), und den
-Lesestand hält die Engine. Die Spezifikation geht vor: Am Speicher zeigt L4a, dass eine zweite Lesung die fremde
-Änderung sieht; dass die Auswertung sie nicht verwendet, zeigt L4 mit Engine und PostgreSQL in `make e2e-embedded`.
+`make test` und `make integration-test`. Den Lesestand hält die Engine; der Core gehört nach
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 b) und `SPEC-542` Anm. 10
+Nr. 2 nicht in die Integration eines Adapters. `make integration-test` belegt deshalb den Teil des Speichers (L4a):
+Eine zweite Lesung sieht die fremde Änderung. Dass die Auswertung sie nicht verwendet, belegen L1 bis L3 in `make test`
+und L4 mit Engine und PostgreSQL in `make e2e-embedded`. Zusammen decken sie die Zeile; die ADR bleibt unverändert.
 
 **Größe:** etwa 7 Kotlin-Dateien. **Gemeinsame Dateien mit laufenden Slices:** `RelationExpressionReads.kt` und
 `tools/repo/process-proof/` mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md);
@@ -133,8 +135,8 @@ gleichen beim Merge ab.
 | L1 | Zielobjekt wird zwischen den Auswertungen von O und N geändert | gleicher Wert auf beiden | Unit | zweite Auswertung liest neu |
 | L2 | Kante wird dazwischen entfernt bzw. angelegt | gleiche Kantenmenge auf beiden | Unit | wie L1, nur Kanten |
 | L3 | Urhebermenge des Zielobjekts oder der Kantenmenge wächst dazwischen | gleiche Urheber auf beiden | Unit | wie L1, nur Urheber |
-| L4 | L1 bis L3 mit Engine und PostgreSQL; eine zweite Verbindung schreibt dazwischen fest | wie dort | E2E (`make e2e-embedded`) | wie L1 |
-| L4a | Zielobjekt, Kante und Urhebermenge zweimal in einer Transaktion gelesen; eine zweite schreibt dazwischen fest | die zweite Lesung am Speicher liefert den neuen Stand | Integration | der Fall schreibt nicht fest |
+| L4 | L1 bis L3 mit Engine und PostgreSQL; eine zweite Verbindung schreibt dazwischen fest | wie dort | E2E (`make e2e-embedded`) | Zielobjekt, Kanten bzw. Urheber werden neu gelesen, je einzeln rot |
+| L4a | Zielobjekt, Kante und Urhebermenge zweimal in einer Transaktion gelesen; eine zweite schreibt dazwischen fest | die zweite Lesung am Speicher liefert den neuen Stand | Integration | die Transaktion liest aus einem festen Schnappschuss (`REPEATABLE READ`) |
 | L5 | nächster Schritt; Wiederholung nach Rollback; anderer Mandant; zwei zugleich offene Transaktionen | jede liest neu, keine sieht den Stand der anderen | Unit | Lesestand überlebt die Transaktion; er hängt an einem gleichen statt am selben Transaktionsobjekt |
 | L6 | O und N lesen verschiedene Pfade | jeder Pfad wird gelesen, keiner fehlt | Unit | zweite Auswertung liest nur, was die erste las |
 | L7 | Lesung scheitert bei der ersten Auswertung | Fehler wie bisher, kein leerer Stand für die zweite | Unit | Fehler wird als „nichts gefunden“ gemerkt |
@@ -154,7 +156,7 @@ gleichen beim Merge ab.
 | `SPEC-457` Nr. 5 b): Fehler und Auswertungsgrenzen wie bei Nr. 1 | L7, L9 |
 | `SPEC-402` Nr. 7 d): Mengen aus dem neuesten Stand ihres Trägers | L3, L5; der erste gelesene Stand des Schritts gilt nach `SPEC-457` Nr. 5 a) für beide Kandidaten |
 | `SPEC-457` Nr. 5 a): Vergleich pseudonymisierter Werte | Ausnahme: [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
-| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Zielobjekt wird zwischen den Auswertungen von O und N geändert“ (`make test`, `make integration-test`) | L1, L3 in `make test`; L4a in `make integration-test`, L4 in `make e2e-embedded` (Absatz „Teststufe von L4“) |
+| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Zielobjekt wird zwischen den Auswertungen von O und N geändert“ (`make test`, `make integration-test`) | L1 bis L3 in `make test`; L4a in `make integration-test`, L4 in `make e2e-embedded` (Absatz „Teststufe von L4“) |
 | ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | DoD Lesestand | L1 bis L10 |
 
