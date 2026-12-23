@@ -45,8 +45,11 @@ Plan trägt diese Szenarien, und kein Fall nennt ihre Kennung.
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
 - Kein Lauf in der verteilten Komposition — sie baut
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.
-- Kein `POL-E2E-046` — das trägt slice-647 (kommt mit der nächsten Planung), ebenso slice-645 und slice-646 die
-  Szenarien `REG-E2E-003` bis `REG-E2E-007`.
+- Kein `POL-E2E-046` — das trägt
+  [slice-647](slice-647-gleichzeitige-aenderungen-zum-eigenen-vorteil-in-zielen.md).
+- Kein `REG-E2E-003` bis `REG-E2E-007` — sie tragen
+  [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) und
+  [slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md).
 - Kein `SEC-46`, `SEC-55` und `SEC-56` — den ganzen Katalog aus `SPEC-057` führt
   [slice-518](slice-518-security-negativtests-mit-runner-fixtures-und-bericht-bauen.md) aus.
 - Kein eigenes Target für diese Szenarien: Das in der ADR genannte gibt es nicht; die Fälle laufen in `make
@@ -117,7 +120,7 @@ deshalb zu Recht. Der Schnitt gibt jeder Zeile ihre Zellen und roten Mutationen.
 
 | Satz | Ausgang |
 |---|---|
-| [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md), Fitness Function, Zeile „Autorisierungs-E2E“ | Szenarien der Tabelle darüber; `POL-E2E-046`: slice-647 |
+| [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md), Fitness Function, Zeile „Autorisierungs-E2E“ | Szenarien der Tabelle darüber; `POL-E2E-046`: [slice-647](slice-647-gleichzeitige-aenderungen-zum-eigenen-vorteil-in-zielen.md) |
 | dieselbe, Zeile „Security-Negativtests“ | Ausnahme: slice-518 |
 
 ## 4. Trigger
