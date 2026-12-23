@@ -68,8 +68,9 @@ Abweichung, und über sie entscheidet allein die Fachdomäne**.
    wenn der ganze Sollzustand gelesen ist.
 6. **Ganze Listen.** Kann ein Ziel nur die ganze Liste schreiben, wird sie aus dem gelesenen Istzustand gebildet, nie
    aus dem Soll. Ein fehlendes Mitglied kommt so nicht wieder hinein.
-7. **Entzug geht vor.** Ein Entzug wartet auf keine Antwort. Eine Schutzmaßnahme macht ihren Inhalt zu Entfernendem,
-   auch wenn er nur als Abweichung im Ziel steht.
+7. **Entzug geht vor.** Ein Entzug wartet auf keine Antwort. Einzige Ausnahme: Er selbst öffnete einen Zugang für alle,
+   weil im Ziel ein verlangter Eintrag fehlt und die Liste sonst leer wäre. Eine Schutzmaßnahme macht ihren Inhalt zu
+   Entfernendem, auch wenn er nur als Abweichung im Ziel steht.
 8. **`iam`** ändert sich nicht.
 
 **Geprüfte Abläufe** — gesucht nach einem Entzug, der hängen bleibt, und einem Zugang, der ohne Freigabe entsteht:
