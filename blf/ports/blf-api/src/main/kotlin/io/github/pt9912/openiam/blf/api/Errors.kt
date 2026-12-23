@@ -107,7 +107,17 @@ enum class ErrorCode {
 
     /** Die Laufzeitgrenze der Auswertung ist überschritten (SPEC-043 d)). */
     EVALUATION_TIMEOUT,
+
+    /** Mindestens eine Validierung weist die Änderung ab (SPEC-461 Nr. 3 b)); siehe [ValidationRulesRejected]. */
+    VALIDATION_RULE_REJECTED,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */
 open class BlfException(val code: ErrorCode, message: String = code.name) : RuntimeException(message)
+
+/**
+ * `VALIDATION_RULE_REJECTED` mit jeder abweisenden Regel, aufsteigend nach `packageId` und `ruleId` (SPEC-461
+ * Nr. 3 b)).
+ */
+class ValidationRulesRejected(val rejections: List<RuleRejection>) :
+    BlfException(ErrorCode.VALIDATION_RULE_REJECTED)

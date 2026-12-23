@@ -119,7 +119,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
+[slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
 [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liegen in `done/`: Sie binden `REJECT` und
 `DECIDE` an.
 

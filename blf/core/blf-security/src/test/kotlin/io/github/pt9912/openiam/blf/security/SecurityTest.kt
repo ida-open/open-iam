@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.security
 
+import io.github.pt9912.openiam.blf.api.AuthorizationDenied
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -8,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IdentityKind
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyDecision
@@ -121,6 +123,15 @@ class SecurityTest {
             assertThrows<BlfException> { step(allow).resolve(tx, ctx, LockMode.SHARED) }.code
         }
         assertEquals(listOf(ErrorCode.ACCESS_DENIED, ErrorCode.TENANT_UNKNOWN, ErrorCode.TENANT_SUSPENDED), codes)
+    }
+
+    /** @spec SPEC-123 Ausgewertete Regeln a) Berechtigungsmodell der verneinten Frage */
+    @Test
+    fun `die verneinte Frage nennt der Engine den entscheidenden Stand`() {
+        val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        val stand = ModelStand("policy", "3", 7)
+        val deny = policy { PolicyDecision(PolicyDecision.Outcome.DENY, model = stand) }
+        assertEquals(stand, assertThrows<AuthorizationDenied> { step(deny).authorize(tx, caller, question) }.model)
     }
 
     /** @spec SPEC-382 Nr. 1 b) und Nr. 2 f) */

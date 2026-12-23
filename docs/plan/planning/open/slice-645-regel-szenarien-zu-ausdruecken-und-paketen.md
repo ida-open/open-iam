@@ -46,8 +46,8 @@ abgewiesen, Rechenergebnisse stimmen bis zur letzten Stelle, und zwei Pakete kom
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
 - Kein `REG-E2E-005` und `-006` — [slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md),
   weil `REJECT` und `DECIDE` noch nicht angebunden sind.
-- Kein `REG-E2E-014` — es prüft Entzüge über Quellen, Anfragen und Kampagnen, die erst die IAM-Wellen bauen; ein
-  Träger fehlt noch (§6).
+- Kein `REG-E2E-014` — es prüft Entzüge über Quellen, Anfragen und Kampagnen, die erst die IAM-Wellen bauen; Träger ist
+  [slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md).
 - Kein Lauf in der verteilten Komposition — sie baut
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.
 
@@ -155,8 +155,8 @@ dasteht.
 
 - Die Dauer von `make e2e-embedded` wächst; die Fälle zu A1 und A2 bis A5 teilen sich je eine Komposition —
   **Ausgang:** bei der Closure.
-- `REG-E2E-014` hat keinen Träger; er gehört nach `wave-005-iam`, der Planner legt ihn dort an — **Ausgang:** bei der
-  Closure.
+- `REG-E2E-014` läuft erst in `wave-005-iam`; Träger ist
+  [slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md) — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

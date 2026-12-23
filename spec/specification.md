@@ -3813,6 +3813,9 @@ die erfasste Änderung ausgewertet wurden, gleich mit welchem Ergebnis, je Auswe
   Berechtigungsmodell, nach dem eine Frage zur Änderung entschieden wurde, auch bei der Prüfung auf eigene Vorteile
   (`PolicyDecision.model`; eine eigene Umsetzung ohne diese Angabe ergibt keinen Eintrag); und bei einem Befehl eines
   Prozesses jedes `EVALUATE_RULE` der Instanz, das vor ihm ausgeführt wurde (SPEC-462 Nr. 3).
+  Bei Validierungen ist eine Auswertung die einer Regel; ihre beiden Durchläufe mit und ohne ruhende Beziehungen
+  (SPEC-340 Nr. 3 d)) sind eine. Ein Stand des Berechtigungsmodells steht je Änderung einmal, gleich wie viele Fragen
+  er entschieden hat.
 - b) `decisionId` steht, wo die Auswertung eine hat. `matchedRuleIds` nennt die Regeln, die das Ergebnis bestimmt
   haben: abweisende Validierungen, die rechnende Regel eines berechneten Attributs, die Regel eines zutreffenden
   `EVALUATE_RULE` und die verletzte oder durch eine Ausnahme gedeckte Funktionstrennungsregel; beim Berechtigungsmodell
@@ -9858,7 +9861,8 @@ effect { kind: SET_CALCULATED_ATTRIBUTE, attributeId, value }
 3. **Validierung (`REJECT`):** `typeId` ist kein verwalteter Typ (SPEC-253 Nr. 10 d)).
    - a) Außer nach d) und e) wird sie bei jedem Anlegen und Ändern eines Objekts des Typs am neuen Stand ausgewertet,
      gleich wer schreibt, und beim Anlegen oder Entfernen einer nicht verwalteten Relation, deren Quelle das Objekt ist,
-     nicht jedoch beim Entfernen durch das Löschen eines Objekts.
+     nicht jedoch beim Entfernen durch das Löschen eines Objekts. Zum neuen Stand gehört, ob eine angelegte Beziehung
+     ruht (SPEC-341 Nr. 1 f)). Eine Änderung ohne Wirkung nach SPEC-440 Nr. 2 d) und e) wertet keine Validierung aus.
    - b) Sie weist ab, wenn `when` wahr ist **oder fehlt**. Alle Validierungen werden ausgewertet. Weist eine ab, ist das
      Ergebnis `VALIDATION_RULE_REJECTED` mit `rejections[] { packageId, rulePackageVersion, ruleId, code }`, aufsteigend
      nach `packageId` und `ruleId`; gespeichert wird nichts. Sie folgen auf die Prüfung der Eindeutigkeit (SPEC-235 Nr.
@@ -15224,7 +15228,7 @@ Technische Ausführung des Nachweises zu SPEC-456, SPEC-457 und SPEC-460 bis SPE
 | REG-E2E-016 | Berechnete Listenattribute über einen Pfad mit mindestens einem Mehrfachschritt, je eines mit Texten, Ganzzahlen und Dezimalzahlen; zwei Wege erreichen dasselbe Objekt. Dieselbe Kommandofolge zweimal mit anders vergebenen Objektkennungen, die Werte gegen die Kennungsfolge geordnet. Gegenfall ohne beitragenden Wert | Gleiche Listen auch nach Rücklesen und Neuberechnung; Zahlen numerisch aufsteigend (z. B. -2, 9, 10), Texte nach der Bytefolge der kanonischen Textform, ein Element je beitragendem Weg. Der Gegenfall liefert die typisierte leere Liste |
 | REG-E2E-017 | `analyzeDependencies` ohne Paket, für ein Paket, für eine frühere und für eine nie aktivierte Version, mit einer Regel über einen Pfad und einer berechnenden; Principal ohne `schema.read`; zweiter Mandant | Je Regel die gelesenen Attribute mit Typ und Pfad und das geschriebene, in fester Reihenfolge; `RULE_SNAPSHOT_UNAVAILABLE`; `ACCESS_DENIED`; keine Regel des anderen Mandanten; nichts geändert |
 | REG-E2E-018 | `advance` für eine Instanz während des Backoffs, während eines laufenden Timers, während der Lease eines anderen Aufrufs und beim Warten auf ein fehlendes Ereignis | Je `WAIT` ohne Wirkung: Schritt, Versuche, Urheber, Outbox und Audit unverändert |
-| REG-E2E-019 | `submit` durch einen Principal im Mandantenkontext ohne `rulepackage.submit`; `activate` eines gültig unterschriebenen Stands durch einen ohne `rulepackage.activate`; gelungene Übergabe ohne Aktivierung | `ACCESS_DENIED` ohne Entgegennahme bzw. ohne Wechsel des aktiven Stands, je ein `RULE_PACKAGE_CHANGE` mit `REJECTED`; die Übergabe erzeugt genau ein `RULE_PACKAGE_CHANGE` mit `transition` `RECEIVED` und dem Ersteller in `author` |
+| REG-E2E-019 | `submit` durch einen Principal im Mandantenkontext ohne `rulepackage.submit`; `activate` eines gültig unterschriebenen Stands durch einen ohne `rulepackage.activate`; gelungene Übergabe ohne Aktivierung | `ACCESS_DENIED` ohne Entgegennahme bzw. ohne Wechsel des aktiven Stands, je ohne `RULE_PACKAGE_CHANGE` (SPEC-041 g) (4)); die Übergabe erzeugt genau ein `RULE_PACKAGE_CHANGE` mit `transition` `RECEIVED` und dem Ersteller in `author` |
 
 ### SPEC-304 — Mandantentrennung im Nachweis
 Technische Ausführung des Nachweises von [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
@@ -24953,7 +24957,9 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      eines Mandanten nennt, sodass sie mit und ohne diese auswertet (SPEC-340 Nr. 3), implementiert von
      `open-iam-identity`:
      `restricted(tx, tenantId, relations[] { relationTypeId, sourceId, targetId }): List<Boolean>`, in der Reihenfolge
-     der Anfrage;
+     der Anfrage. Wahr ist die Antwort auch für eine Beziehung, die noch nicht besteht, wenn sie ab ihrer Anlage ruht:
+     Für ihre Merkmale besteht ein Ruheeintrag, oder ihre Anlage schreibt einen (SPEC-340 Nr. 1). Validierungen fragen
+     deshalb auch nach den Beziehungen, die die Änderung anlegt (SPEC-461 Nr. 3);
    - g) `RestrictionRecalculation` in `blf-api`, implementiert vom generischen Kern: legt in der Transaktion des
      Aufrufers die Neuberechnungsaufgaben einer geänderten Einschränkung einer Relation an, mit Ursache nach
      [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1;
@@ -35768,3 +35774,5 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Auch `make integration-test` fährt von sich aus keine Einheit mit passendem Stempel mehr; `STICHPROBE_INTEGRATION` bleibt als Wahl von Hand (SPEC-542 Anm. 10 Nr. 4 und Nr. 11) |
 | 2026-12-23 | Merkmal der Build-Werkzeuge des lokalen Stempels um `gradle/gradle-daemon-jvm.properties` ergänzt: `gradlew --version` liest die Datei, falls es sie gibt; entsteht, ändert oder entfällt sie, fährt `make build-tools-verify` (SPEC-513 Anm. 6 Nr. 11) |
 | 2026-12-23 | Lokaler Stempel der Dokumentprüfung: Mit einem eigenen git-Repository im Arbeitsbaum, das git allein als Verzeichnis nennt, lässt sich das Merkmal nicht bilden, die Prüfung fährt; Grenze um den Wegfall eines verlinkten leeren Verzeichnisses ergänzt (SPEC-513 Anm. 6 Nr. 11) |
+| 2026-12-23 | Klargestellt: `restricted` nennt auch eine noch nicht bestehende Beziehung als ruhend, wenn sie ab ihrer Anlage ruht; Validierungen fragen danach (SPEC-341 Nr. 1 f), SPEC-461 Nr. 3 a)). Eine Änderung ohne Wirkung wertet keine Validierung aus; `evaluations` nennt je ausgewerteter Validierung einen Eintrag, auch bei zwei Durchläufen, und je Stand des Berechtigungsmodells einen (SPEC-123) ([LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)) |
+| 2026-12-23 | `REG-E2E-019`: Eine von der Policy verweigerte Übergabe oder Aktivierung eines Regelpakets erzeugt kein Audit-Ereignis, wie SPEC-041 g) (4) festlegt (SPEC-466) |

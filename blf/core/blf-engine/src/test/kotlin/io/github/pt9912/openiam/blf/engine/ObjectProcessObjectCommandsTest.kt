@@ -740,11 +740,10 @@ internal class ObjectProcessObjectCommandsTest : ObjectCommandsFixture() {
                 "at":{"op":"literal","type":"DATETIME","value":"2026-02-28T01:02:03.000001Z"},
                 "kind":{"op":"literal","type":"ENUM","value":"a"}}}}]}]}"""
         val stand = stub.activate(tenant, file, declarations)
-        val evaluation = ProcessStepEvaluation(
-            RuleStands(catalog, declarations), objects, UnusedRelations, InMemoryStandCauses(state),
-        )
+        val stands = RuleStands(catalog, declarations)
+        val evaluation = ProcessStepEvaluation(stands, objects, UnusedRelations, InMemoryStandCauses(state))
         val ref = StepRef(stand.packageId, stand.version, stand.digest, "pflegen", "pflege")
-        val port = component()
+        val port = component(validations = ObjectValidations(stands))
         val result = unitOfWork.execute(scope) { tx ->
             val inputs = evaluation.evaluate(tx, tenant, ref, stored.id, emptyMap(), "korrelation")
             handler(port, UPDATE).execute(tx, context(), inputs.values)

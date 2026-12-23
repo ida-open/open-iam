@@ -1,12 +1,12 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.Caller
-import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
@@ -39,6 +39,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -93,6 +94,8 @@ class ObjectMutationRightsOrderTest {
         if (permit) MutationVerdict.Allow else MutationVerdict.Reject(ErrorCode.ACCESS_DENIED)
     }
     private var advantage = false
+    private var refusal = ErrorCode.OWN_ADVANTAGE_REJECTED
+    private var evaluatedActors = setOf(0)
     private val rightsGuard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
             requireOwnTenant(tx, tenantId)
@@ -104,16 +107,17 @@ class ObjectMutationRightsOrderTest {
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
         ): RightsCheck {
             phases += "Rechte prüfen"
-            return if (advantage) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED) else RightsCheck.Allow(setOf(0))
+            return if (advantage) RightsCheck.Reject(refusal) else RightsCheck.Allow(evaluatedActors)
         }
     }
     private val snapshot = SchemaSnapshot("note", "", listOf(PropertyDefinition("title", DataType.TEXT)), emptyList())
-    private val catalog = CatalogView { snapshot.takeIf { schema -> schema.typeId == it } }
+    private val catalog = StubCatalog(listOf(snapshot))
+    private val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
     private val model = ObjectMutationModel(
         ModelStand("policy", "1", 1), setOf(CalculatedAttributeRef("note", "title")), emptySet(),
     )
     private val rights = ObjectMutationRights(
-        RuleStands(catalog, ProcessDeclarations(emptyList())),
+        stands,
         { tx, tenant -> requireOwnTenant(tx, tenant); model },
         { tx, tenant -> requireOwnTenant(tx, tenant); RecalculationRights(null, emptyMap()) },
         rightsGuard,
@@ -122,7 +126,7 @@ class ObjectMutationRightsOrderTest {
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), authorization,
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
         counters = counters, guards = listOf(guard), rightsMutation = rights, versionProvenance = memory,
-        standCauses = InMemoryStandCauses(state),
+        standCauses = InMemoryStandCauses(state), validations = ObjectValidations(stands),
     )
     private val caller = SecurityContext(
         principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
@@ -218,5 +222,65 @@ class ObjectMutationRightsOrderTest {
         val audit = state.audit.last()
         assertEquals(listOf("REJECTED", "OWN_ADVANTAGE_REJECTED"), listOf(audit.outcome, audit.reasonCode))
         assertEquals(AuditRightsChange(listOf("title"), emptyList()), audit.rightsChange)
+    }
+
+    /** Eine Regel an `note`: [title] weist ab, jeder andere Titel ist zulässig. */
+    private fun forbid(title: String) = catalog.activate(tenant, """{"formatVersion":"1","packageId":"check",
+        "version":"1","schemaRefs":["note"],"rules":[{"ruleId":"title","typeId":"note","when":{"op":"eq","args":[
+        {"op":"attr","source":"resource","name":"title"},{"op":"literal","type":"TEXT","value":"$title"}]},
+        "effect":{"kind":"REJECT","code":"Denied"}}]}""")
+
+    private val checkStand = AuditEvaluation("check", "1", matchedRuleIds = emptyList())
+    private val modelStand = AuditEvaluation("policy", "1", matchedRuleIds = emptyList())
+
+    /**
+     * Wächter, Validierung und Vorteileprüfung weisen zugleich ab; es gewinnt der Wächter, ohne ihn die Validierung.
+     *
+     * @spec SPEC-440 Nr. 5 i), j) und k) Validierung nach MutationGuard und vor der Rechteprüfung
+     */
+    @Test
+    fun `eine Validierung laeuft nach dem MutationGuard und vor der Rechteprüfung`() {
+        val created = created()
+        forbid("Neu")
+        advantage = true
+        permit = false
+        assertEquals(ErrorCode.ACCESS_DENIED,
+            assertThrows<BlfException> { port.update(caller, update(created)) }.code)
+        assertNull(state.audit.last().evaluations)
+        permit = true
+        phases.clear()
+        assertEquals(ErrorCode.VALIDATION_RULE_REJECTED,
+            assertThrows<BlfException> { port.update(caller, update(created)) }.code)
+        assertEquals(opening + listOf("Rechte öffnen", "Objekt", "MutationGuard") + auditTransaction, phases)
+        assertEquals(listOf(checkStand.copy(matchedRuleIds = listOf("title"))), state.audit.last().evaluations)
+    }
+
+    /**
+     * Die Vorteileprüfung nennt ihr Modell, wo sie danach entschieden hat; die Validierungen davor stehen daneben.
+     *
+     * @spec SPEC-123 Ausgewertete Regeln a) und c) Prüfung auf eigene Vorteile, abgewiesene Änderung
+     */
+    @Test
+    fun `das Ereignis der Vorteileprüfung führt Validierungen und Modell`() {
+        val created = created()
+        forbid("Alt")
+        advantage = true
+        val expected = mapOf(
+            ErrorCode.OWN_ADVANTAGE_REJECTED to listOf(checkStand, modelStand),
+            ErrorCode.POLICY_LIMIT_EXCEEDED to listOf(checkStand, modelStand),
+            ErrorCode.POLICY_UNAVAILABLE to listOf(checkStand),
+        )
+        for ((code, evaluations) in expected) {
+            refusal = code
+            assertEquals(code, assertThrows<BlfException> { port.update(caller, update(created)) }.code)
+            assertEquals(code.name to evaluations, state.audit.last().let { it.reasonCode to it.evaluations })
+        }
+        advantage = false
+        port.update(caller, update(created))
+        assertEquals(listOf(checkStand, modelStand), state.audit.last().evaluations)
+        evaluatedActors = emptySet()
+        val later = mapOf("title" to TypedValue.Text("Neuer"))
+        port.update(caller, ObjectUpdate("later", "note", created.objectId, 2, later))
+        assertEquals(listOf(checkStand), state.audit.last().evaluations)
     }
 }

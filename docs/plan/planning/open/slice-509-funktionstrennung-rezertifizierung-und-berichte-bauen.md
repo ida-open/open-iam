@@ -72,7 +72,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `RecertificationPort` und die Prüfung der Funktionstrennung haben eine Umsetzung; die Vertragsfälle laufen gegen
       sie. Weist ein Prozess eine Rolle zu, umfassen die Urheber der Wirkung auch die Zuweisungslagen, die diese
       Prüfung liest (`SPEC-402` Nr. 7 f)). Zelle W-5 in §3 belegt es in `make e2e-embedded`.
-      Prüfende einer nicht geschlossenen Kampagne erhalten Ruheeinträge (§3, Zellen P).
+      Prüfende einer nicht geschlossenen Kampagne erhalten Ruheeinträge (§3, Zellen P). Der Entzug eines Zugriffs aus
+      einer Kampagne gelingt auch bei verletzter Validierung (§3, Zelle V1).
 - [ ] Die Pflichtfälle nach [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) laufen
       in der Basiskomposition mit steuerbarer Uhr.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
@@ -89,6 +90,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] **E2E-Szenarien:** `POL-E2E-029`, `POL-E2E-041` laufen vollständig in `make e2e-embedded`. Jeder Teilfall des
+      Wortlauts hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle,
+      bevor der Slice nach `in-progress/` geht.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -121,6 +125,13 @@ steht mit Rolle B in Funktionstrennung:
 | U beendet die eigene Rolle A; ein Prozess aus Vs Ereignis weist U die Rolle B zu | `OWN_ADVANTAGE_REJECTED`, keine Rolle | „Prüfung der Funktionstrennung bringt keine Menge“; „Zuweisungsschranke vereinigt die Zuweisungslage nicht“ |
 | wie oben, U hielt A an einer anderen Identität derselben Person | wie oben | Lagen allein an der genannten Identität gelesen |
 | Gegenprobe: X statt U beendet A | U erhält B | Urheber X zählt als Begünstigter |
+
+**Entzug trotz Validierung** (`SPEC-461` Nr. 3 d)). Die Wege entfernen Beziehungen über den `ObjectWriter` mit
+`validations = NONE` aus [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md).
+
+| Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| V1 | Validierung der Quelle trifft nach dem Entzug eines Zugriffs zu; je ein Lauf: Entscheidung `REVOKE`, `autoRevoke` | die Beziehung ist entfernt; kein `VALIDATION_RULE_REJECTED`, `evaluations` nennt keine Validierung | je Weg `APPLY` statt `NONE` | U, D |
 
 **Ruheeinträge** (`SPEC-340` Nr. 1, Art `REVIEWER`). Den Austritt baut
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md);

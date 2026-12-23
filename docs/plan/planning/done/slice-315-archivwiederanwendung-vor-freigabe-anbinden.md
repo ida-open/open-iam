@@ -758,7 +758,7 @@ Nach `40efad430` änderten sich zwei Testklassen im Quellsatz `durchstich`, der 
   des Lebenszyklus, eine Probe ohne die neue Momentmetrik und ein Fall, der einen Rollback aus dem Start mitzählte
   (`40efad430`). Der Hauptcodefehler war in `make test` prüfbar, es fehlte die Zelle. Der letzte entsteht erst, wenn
   mehrere Testklassen dieselbe Ablage benutzen. Auf Vorgabe des Operators fahren
-  [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
+  [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
   [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
   [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
   `make e2e-embedded` einmal zusätzlich vor dem Review, wenn sie Start oder Verdrahtung ändern.

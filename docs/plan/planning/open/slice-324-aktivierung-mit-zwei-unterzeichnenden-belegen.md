@@ -66,6 +66,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die verlangte Zuordnung im Ziel entsteht für beide Unterzeichnenden; `DerivedEffectGuard` lässt sie zu.
 - [ ] Unterzeichnet eine Person mit Identität und ein Principal ohne Identität, bleibt der Wert der Person unbestimmt
       und sie erhält daraus keine Zuordnung.
+- [ ] **E2E-Szenarien:** `POL-E2E-049`, `POL-E2E-052` laufen vollständig in `make e2e-embedded`. Jeder Teilfall des
+      Wortlauts hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle,
+      bevor der Slice nach `in-progress/` geht.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

@@ -33,7 +33,7 @@ internal class ObjectRemovalLocksTenantTest {
     }
     private val lockedFor = mutableListOf<TenantId>()
     private val writer = ObjectRelationWriter(
-        InMemoryObjects(state), catalog, PermissionAuthorization(state), null, { _, _ -> null }, UUID::randomUUID,
+        InMemoryObjects(state), catalog, null, { _, _ -> null }, UUID::randomUUID,
     ) { _, tenantId, _ -> lockedFor += tenantId }
     private val tx = object : Transaction {
         override val scope: TransactionScope = TransactionScope.Tenant(own)

@@ -17,6 +17,7 @@ class ObjectProcessCommands internal constructor(
     writer: EngineObjectWriter,
     mutations: ObjectMutationHooks,
     rights: ObjectMutationRights?,
+    validation: CommandValidation,
     isManagedType: (String) -> Boolean,
     audit: AuditWriter,
     clock: Clock,
@@ -24,11 +25,11 @@ class ObjectProcessCommands internal constructor(
 ) {
     /** `CREATE_RELATION`, `DELETE_RELATION` und `REPLACE_RELATION`. */
     val relations = ObjectProcessRelationCommands(
-        objects, catalog, relationWriter, writer, mutations, rights, isManagedType, audit, clock, effectIds,
+        objects, catalog, relationWriter, writer, mutations, rights, validation, isManagedType, audit, clock, effectIds,
     )
 
     /** `CREATE_OBJECT` und `UPDATE_OBJECT`. */
     val objects = ObjectProcessObjectCommands(
-        objects, catalog, writer, mutations, rights, isManagedType, audit, clock, effectIds,
+        objects, catalog, writer, mutations, rights, validation, isManagedType, audit, clock, effectIds,
     )
 }

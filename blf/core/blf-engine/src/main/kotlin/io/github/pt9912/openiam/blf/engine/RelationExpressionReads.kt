@@ -25,12 +25,13 @@ internal data class ResolvedRelationPath(
     val edgeStands: Set<StandKey.Edges> = emptySet(),
 )
 
-/** Liest die Schritte eines typgeprüften Pfads im Mandanten der Auswertung. */
+/** Liest die Schritte eines typgeprüften Pfads im Mandanten der Auswertung; eine Beziehung aus [excluded] fehlt. */
 internal class RelationExpressionReads(
     private val tx: Transaction,
     private val stands: RuleStands,
     private val objects: ObjectStoreReads,
     private val relations: RelationStore?,
+    private val excluded: Set<RelationRef> = emptySet(),
 ) {
     private val touched = linkedSetOf<ReadObject>()
     private val followed = linkedSetOf<RelationRef>()
@@ -76,6 +77,7 @@ internal class RelationExpressionReads(
                         touched += ReadObject(source.typeId, source.id)
                         edgeStands += StandKey.Edges(source.typeId, source.id, relationId)
                         for (edge in edges(source, definition)) {
+                            if (edge.mutationRef() in excluded) continue
                             if (multiple) prefetch.step()
                             val target = readTarget(source, definition, edge)
                             touched += ReadObject(target.typeId, target.id)

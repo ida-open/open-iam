@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.ObjectProcessRelationCommands
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
@@ -103,6 +104,7 @@ internal class SpaetereSchemaversionProzessTest {
             OutboxEventWriter(world.outbox, ProcessStarter { tx, tenant, entry -> kernel.start(tx, tenant, entry) }),
             world.authorization, audit, catalog, emptyList(), { NOW }, ledger = world.ledger { NOW },
             counters = world.counters, relations = world.relations, standCauses = world.standCauses,
+            validations = ObjectValidations(RuleStands(catalog, DECLARATIONS)),
         )
         private val kernel: ProcessKernel by lazy {
             val evaluation = ProcessStepEvaluation(

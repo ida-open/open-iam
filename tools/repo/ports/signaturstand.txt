@@ -347,6 +347,7 @@ fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<Polic
 fun decideInstallation(view: PolicyReadView, request: InstallationPolicyRequest): PolicyDecision
 fun deleteTenant(tenantId: TenantId)
 }
+class AuthorizationDenied(val model: ModelStand?) : BlfException(ErrorCode.ACCESS_DENIED)
 class AuditedAuthorizationRejection(code: ErrorCode, val event: AuditEventDraft) : BlfException(code)
 data class Caller( val tenantId: TenantId, val principal: Principal, val call: Call, val identity: CallerIdentity? = null, )
 data class Question(val action: String, val resource: Resource)
@@ -572,8 +573,11 @@ EVENT_CONFIGURATION_INVALID,
 AUDIT_CONFIGURATION_INVALID,
 EVALUATION_BASIS_DORMANT,
 EVALUATION_TIMEOUT,
+VALIDATION_RULE_REJECTED,
 }
 open class BlfException(val code: ErrorCode, message: String = code.name) : RuntimeException(message)
+class ValidationRulesRejected(val rejections: List<RuleRejection>) :
+BlfException(ErrorCode.VALIDATION_RULE_REJECTED)
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Events.kt
 package io.github.pt9912.openiam.blf.api
 import java.time.Instant

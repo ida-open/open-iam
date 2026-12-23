@@ -1,0 +1,43 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
+import io.github.pt9912.openiam.blf.api.AuthorizationDenied
+import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.ModelStand
+import io.github.pt9912.openiam.blf.api.PolicyDecision
+import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.Transaction
+
+/**
+ * Die für einen Befehl bisher ausgewerteten Stände (SPEC-123, „Ausgewertete Regeln“): je Auswertung einer Validierung
+ * ein Eintrag, je Berechtigungsmodell einer ohne Regeln. Ein Objekt gehört zu einem Durchlauf eines Befehls.
+ */
+internal class EvaluatedStands {
+    private val validations = mutableListOf<AuditEvaluation>()
+    private val models = linkedSetOf<AuditEvaluation>()
+
+    fun validation(evaluation: AuditEvaluation) {
+        validations += evaluation
+    }
+
+    fun model(stand: ModelStand?) {
+        if (stand != null) models += AuditEvaluation(stand.packageId, stand.version, matchedRuleIds = emptyList())
+    }
+
+    /** Aufsteigend nach Paket und Version, sonst in der Folge der Auswertung; `null` ohne Auswertung. */
+    fun entries(): List<AuditEvaluation>? = (validations + models)
+        .sortedWith(compareBy({ it.packageId }, { it.rulePackageVersion })).takeIf { it.isNotEmpty() }
+
+    /** Der Autorisierungsschritt [step], der das Modell jeder Entscheidung festhält, auch einer verneinten. */
+    fun recording(step: AuthorizationStep): AuthorizationStep = object : AuthorizationStep by step {
+        override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> =
+            try {
+                step.authorize(tx, caller, questions).onEach { model(it.model) }
+            } catch (denied: AuthorizationDenied) {
+                model(denied.model)
+                throw BlfException(denied.code)
+            }
+    }
+}

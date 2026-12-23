@@ -81,7 +81,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       führen beim anschließenden Prozessbefehl jeweils zu `OWN_ADVANTAGE_REJECTED`. Die Gegenprobe aus der
       Fitnessfunktion „Suche nach dem Angebot ohne Menge“ wird im Durchstich rot. Benannte Genehmigende eines Angebots
       erhalten Ruheeinträge (§3, Zellen G).
-- [ ] Beginn, Ende und Ausfall befristeter Zuweisungen laufen mit steuerbarer Uhr über die Hintergrundarbeit.
+- [ ] Beginn, Ende und Ausfall befristeter Zuweisungen laufen mit steuerbarer Uhr über die Hintergrundarbeit. Austritt,
+      Fristende und Widerruf entziehen einen Zugriff auch dann, wenn eine Validierung danach verletzt ist (§3, Zellen
+      V).
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
@@ -119,6 +121,15 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich/` | update | SEC-53 (j) an der produktiven Angebotsänderung mit aktivem Modell, beiden Änderungen und dem Prozessausgang nach [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md). |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+**Entzug trotz Validierung** (`SPEC-461` Nr. 3 d)). Die Wege entfernen Beziehungen über den `ObjectWriter` mit
+`validations = NONE` aus [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md).
+
+| Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| V1 | Validierung der Quelle trifft nach dem Entzug zu; je ein Lauf: Austritt mit `LEFT` von Hand und fällig, Fristende, `AccessGrantPort.revoke`, Anfrage `REVOKE` | die Beziehung ist entfernt; kein `VALIDATION_RULE_REJECTED`, `evaluations` nennt keine Validierung | je Weg `APPLY` statt `NONE` | U; D für Austritt und Fristende |
+| V2 | wie V1, die Auswertung der Validierung würde scheitern | wie V1 | Auswertung läuft vor dem Entzug | U |
+| V3 | Gegenproben: Beginn und Anlage eines Zugriffs unter einer zutreffenden Validierung; `deleteRelation` an demselben Zugriff | `VALIDATION_RULE_REJECTED` | `NONE` auf jedem Weg des Moduls | U |
+
 **Ruheeinträge** (`SPEC-340` Nr. 1, Art `OFFER_APPROVER`). Den Austritt baut
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md);
 dieser Slice meldet ihm die Stellungen und schreibt den Eintrag, wenn sie später entstehen. Stufe U ist `make test`, D
@@ -137,7 +148,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
-slice-234, slice-507 (`RoleCatalogPort` für `SPEC-413`) und slice-623 (Austritt mit Ruheeinträgen) liegen in `done/`.
+[slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) (Entzug ohne Validierung), slice-234, slice-507
+(`RoleCatalogPort` für `SPEC-413`) und slice-623 (Austritt mit Ruheeinträgen) liegen in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
