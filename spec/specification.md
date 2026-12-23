@@ -6891,7 +6891,8 @@ schon besteht, gelten bei jeder.
        solange ein abgelöster Beitrag noch am Vermerk steht; darüber entscheidet die Berechnung, die ihn entfernt.
        `unknown` in einem Beitrag prüft gegen jede Identität (SPEC-402 Nr. 8) und entfällt mit dem Beitrag, wenn dieser
        abgelöst wird. Eine Berechnung, die keinen Beitrag neu einträgt, um Urheber ergänzt, ablöst oder auf `rejected`
-       setzt, schreibt weder den Vermerk noch die Urhebermenge.
+       setzt, schreibt weder den Vermerk noch die Urhebermenge; allein die Aufgabe eines Vermerks, die ihr Ergebnis nach
+       dem Vorrang auslässt, erhöht dessen `version` nach (1).
      - (3) Der Auftrag ist bei `OWN_ADVANTAGE_REJECTED` und bei einem zurückgehaltenen Ergebnis `COMPLETED`, jeweils mit
        Audit (`REJECTED`), bei einem unbestimmten Ergebnis ohne zurückhaltenden Beitrag `COMPLETED` ohne dieses Audit;
        bei `POLICY_LIMIT_EXCEEDED` wird er nach SPEC-382 Nr. 7 wiederholt; SPEC-998 Nr. 4 d) bleibt unberührt; bei
