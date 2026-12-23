@@ -28,13 +28,15 @@ Verträge), [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierun
 [LH-RB-14](../../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) ·
 [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md);
-[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) (Proposed)
+[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) (Proposed),
+[ADR-0178](../../adr/0178-typartefakt-der-stellvertretungen.md)
 
 **Berührte Spec-Stellen:** `SPEC-382` (Policy-Port) · `SPEC-384` (Berechtigungsmodell, Quellen von Bedingungen) ·
 [`LH-FA-58.a`](../../../../spec/specification.md#lh-fa-58a--fachdomänenunabhängige-zugriffsentscheidung),
 [`LH-FA-59.a`](../../../../spec/specification.md#lh-fa-59a--sicherheitsinformationen-und-auflagen), `SPEC-646` bis
-`SPEC-651`, `SPEC-656` bis `SPEC-659`, `SPEC-661` bis `SPEC-665`, `SPEC-673`, `SPEC-027` (`decisionModel`) · `ARC-215`
-bis `ARC-217`, `ARC-220`, `ARC-221`.
+`SPEC-651`, `SPEC-656` bis `SPEC-659`, `SPEC-661` bis `SPEC-665`, `SPEC-673`, `SPEC-027` (`decisionModel`) ·
+Typ der Stellvertretungen: `SPEC-253` Nr. 1 und Nr. 10 bis Nr. 12, `SPEC-107`, `SPEC-279` Nr. 2,
+`E2E-066` (`SPEC-085`) · `ARC-063`, `ARC-215` bis `ARC-217`, `ARC-220`, `ARC-221`.
 
 **Verantwortlich:** —
 
@@ -118,6 +120,9 @@ Fitness Functions `ARCH-NEG-36` und `ARCH-NEG-37`),
       und Bindung, getrennte Ausgänge für fehlend, veraltet, nicht vertrauenswürdig, widersprüchlich und nicht
       verfügbar, Auflagen als Teil der Entscheidung; Fälle zu den Kriterien von
       [LH-FA-59](../../../../spec/lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen).
+- [ ] **Typ der Stellvertretungen** ([ADR-0178](../../adr/0178-typartefakt-der-stellvertretungen.md)): Das
+      Artefakt `blf-decision-types` mit dem verwalteten Typ `decision_delegation`, von `blf-decision` verlangt; die
+      Zellen D-1 bis D-4 in §3 bestehen.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -166,10 +171,28 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` (Verträge der Entscheidung, der Sicherheitsinformationen und der Auflagen) | neu | öffentliche Verträge nach [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `blf/core/blf-decision/` | neu | Auswertung ohne IAM-Fachtypen (`SPEC-646`) |
-| `settings.gradle.kts` und a-check-Regeln | update | neues Modul und seine Grenzen, `ARCH-NEG-36` und `ARCH-NEG-37` ([LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
+| `blf/types/blf-decision-types/` | neu | Typmodul `decision_delegation`, Paket `io.github.pt9912.openiam.blf.decision.types`, allein auf `blf-api` (`SPEC-646` Nr. 1 e)), mit Beschreibungen nach `SPEC-253` Nr. 13 und dem Test des Typartefakts; Ort neben `blf/core/`, wie `iam/types/`, weil a-check die Regeln der Typmodule je Pfad anwendet |
+| `blf/core/blf-catalog/`, `TypeRules.kt` | update | `decision_delegation` in der Liste zu `@Managed` (`SPEC-253` Nr. 12 d)); dass `blf-decision` den Typ verlangt (`SPEC-253` Nr. 11), meldet das Modul bei der Initialisierung |
+| `blf/bom/`, `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` | update | BOM führt beide neuen JARs (`SPEC-060`); Untergrenze je neuem Modul |
+| `.a-check.yml`, Lauf `TypeModule*Test` in `blf-testing` | update | Schicht, Allowlist, Importliste und Sperrliste der Typmodule (`SPEC-076` d)) auch für `blf/types/`; Sollform der Projekte |
+| `settings.gradle.kts` und a-check-Regeln | update | neue Module und ihre Grenzen, `ARCH-NEG-36` und `ARCH-NEG-37` ([LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
 | `blf/testing/blf-testing/` | update | Vertragsfälle und Double der Sicherheitsinformationen |
 | Testdateien des neuen Moduls | neu | Kriterien in **Bezug** |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
+
+**Bau-Zellen zum Typ der Stellvertretungen** ([ADR-0178](../../adr/0178-typartefakt-der-stellvertretungen.md),
+`SPEC-646` Nr. 1 e)):
+
+| Zelle | Fall | Erwartung | Rote Mutation | Lauf |
+|---|---|---|---|---|
+| D-1 | `E2E-066` (a): Installation mit `blf-decision` und `blf-decision-types` | `READY` | `decision_delegation` fehlt in der Liste der verwalteten Typen | `make e2e-embedded` |
+| D-2 | `E2E-066` (b): Anlegen, Ändern und Löschen über den Objektport; Anlegen über `DecisionAdminPort.delegate` | je `MANAGED_TYPE_WRITE_REJECTED` ohne Mutation; `delegate` gelingt | Der Typ trägt kein `@Managed`; rot auch im Test des Typartefakts, der die Kennzeichnung und genau die Attribute nach `SPEC-648` Nr. 1 e) hält | `make e2e-embedded`, `make test` |
+| D-3 | `E2E-066` (c): dieselbe Installation ohne `blf-decision-types` | `TYPE_REGISTRATION_INVALID` mit `decision_delegation` in `parameter` | `blf-decision` verlangt den Typ nicht | `make e2e-embedded` |
+| D-4 | Build-Dateien: `blf-decision-types` nennt allein `blf-api`; `blf-decision` nennt `blf-decision-types` nicht | kein Befund | Die Build-Datei von `blf-decision-types` nennt `blf-model`; die von `blf-decision` nennt `blf-decision-types` | `make architecture-check` |
+
+`E2E-060` bleibt grün: Ein Typmodul der Anwendung mit `@Managed` wird weiter abgewiesen. Pflicht-Ports nach `SPEC-646`
+Nr. 1 c), die erst [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) füllt, bindet
+der Fall als Double.
 
 **Zustandsraum (vorläufig):**
 
@@ -260,7 +283,8 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
 [harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice berührt die
-Spezifikation, eine ADR, `blf-api`, ein neues Modul unter `blf/core/` und `blf-testing`.
+Spezifikation, zwei ADRs, `blf-api`, je ein neues Modul unter `blf/core/` und `blf/types/`, `blf-catalog` und
+`blf-testing`.
 
 **Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist beim Anlegen am 2026-12-17
 gesichtet. Treffer: `BEO-ALL/umsetzung-vor-der-abloesenden-adr` (verkörpert) — die ADR steht vor dem Code;
