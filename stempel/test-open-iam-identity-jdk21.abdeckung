@@ -1,6 +1,6 @@
 format 1
 einheit test-open-iam-identity-jdk21
-hash ed4ae7b97ce2fc997b846fa01597737d77501bb46afb116f4ffbe4534e7728fa
+hash 1941d3ac071abee6ae35343e89a602709fe6871fcee443406d7ed7b1f01d5ec0
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000110001
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1110000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111110000000000000000000000000001010101011001000001
@@ -86,7 +86,7 @@ klasse 38eec88803a4e300 io/github/pt9912/openiam/blf/api/RelationRef 11111000000
 klasse 85db2bfe56bf8c2a io/github/pt9912/openiam/blf/api/RemovalEffect 1101101101101101101111110000001000000000000000000000000000000000000
 klasse d94857c6133b5ded io/github/pt9912/openiam/blf/api/ScopeViolation 1
 klasse 3065b62ea33ce2e9 io/github/pt9912/openiam/blf/api/SecurityContext 11000000000000000000000000000000000000000010000000000
-klasse 14db6f5665dc6f8c io/github/pt9912/openiam/blf/api/StandKey$Edges 111110000000000001000001
+klasse 14db6f5665dc6f8c io/github/pt9912/openiam/blf/api/StandKey$Edges 111110000000000001100001
 klasse 441058d80280ac22 io/github/pt9912/openiam/blf/api/StandKey$Link 11100000010001
 klasse 9e9592b1ad945a48 io/github/pt9912/openiam/blf/api/StandKey$Position 11011110000000000000101000001
 klasse b3d2510793c96d04 io/github/pt9912/openiam/blf/api/Tenant 11011010101011110000000000000000000000000000000000000000000000000000000000
