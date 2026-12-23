@@ -221,8 +221,8 @@ dasteht.
 - `SPEC-340` Nr. 1 verlangt Ruheeinträge auch für benannte Genehmigende eines Zugriffsangebots und Prüfende einer
   Kampagne. Angebote und Kampagnen bauen
   [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) und
-  [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md); beide Pläne nennen die Meldung
-  noch nicht. — **Ausgang:** bei der Closure.
+  [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md); beide Pläne
+  tragen die Zellen dazu (dort §3). — **Ausgang:** bei der Closure.
 - Drei Liefer-Punkte tragen zwei Gegenstände; wird die Matrix der Übergänge zu groß, geht die Datierung in einen eigenen
   Slice. — **Ausgang:** bei der Closure.
 
