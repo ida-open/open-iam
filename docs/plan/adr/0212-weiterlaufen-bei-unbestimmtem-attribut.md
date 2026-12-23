@@ -9,8 +9,9 @@
 **Supersedes:** [ADR-0167](0167-ende-des-wartens-bei-fremder-aenderung.md), allein in Nr. 1 dritter Punkt und allein
 unter den Voraussetzungen aus Nr. 1: Es bleibt dann nicht beim gescheiterten Versuch, und eine Beziehung kann an Stelle
 einer bestehenden entstehen. Außerdem [ADR-0208](0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md), allein in
-Nr. 1 und im Text zu k) (1): Die Fehler, nach denen O gilt, werden um die beiden Fälle aus Nr. 1 erweitert, und beim
-unbestimmten Attribut gilt nicht, dass ein weiterer Beleg der Ursache entbehrlich ist. Alles Übrige gilt fort.
+Nr. 1 und im Text zu k) (1): Die Fehler, nach denen O gilt, werden um die beiden Fälle aus Nr. 1 erweitert, und in
+beiden gilt nicht, dass ein weiterer Beleg der Ursache entbehrlich ist, sobald sie an einem berechneten Attribut hängt.
+Alles Übrige gilt fort.
 
 **Bezug:** [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g),
 [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
@@ -64,8 +65,9 @@ Wie bisher muss auf dem Weg von O ein Entzug ausstehen. Dazu kommt einer dieser 
   Prozess. Als Beleg zählt, was SPEC-401 Nr. 4 a) (5) schon heute zählt, eingeschränkt auf Attribute dieses
   Objekts. Auch das erneute Setzen desselben Werts zählt, soweit es dort belegt ist.
 - **Eine Entscheidung fällt auf N mit und ohne ruhende Beziehungen verschieden aus, auf O nicht,** und N liest dabei
-  kein unbestimmtes Attribut. Ein weiterer Beleg ist hier nicht nötig: O und N lesen dieselben Beziehungen und
-  unterscheiden sich allein in den Angaben des Objekts.
+  kein unbestimmtes Attribut. O und N müssen sich dabei in einer gelesenen Angabe des auslösenden Objekts unterscheiden.
+  Bei einem berechneten Attribut genügt der Unterschied allein nicht, denn er kann von einem anderen Objekt oder einer
+  Aktivierung kommen; dort ist derselbe Beleg nötig wie im ersten Fall.
 
 | Ursache | Ausgang |
 |---|---|
@@ -93,9 +95,9 @@ deshalb verschieden sein, ohne dass jemand das auslösende Objekt geändert hat.
 ### 3. Wer als auslösend zählt
 
 Beim Weiterlaufen zählen die Urheber von O **und** von N. Zu N gehören bei einem unbestimmten Attribut auch die Urheber
-aller Beiträge seines Vermerks und jeder als fremd festgestellten Änderung. So gewinnt niemand, der K unbestimmt
-macht. Für den unmittelbaren Entzug nach ADR-0167 bleiben es die Urheber von O; dort steht auch, wer K unbestimmt
-gemacht hat, weil O die Urhebermenge aus dem neuesten Stand nimmt.
+aller Beiträge seines Vermerks und jeder als fremd festgestellten Änderung und Aktivierung. So gewinnt niemand, der K
+unbestimmt macht. Für den unmittelbaren Entzug nach ADR-0167 bleiben es die Urheber von O; dort steht auch, wer K
+unbestimmt gemacht hat, weil O die Urhebermenge aus dem neuesten Stand nimmt.
 
 ### 4. Was im Audit steht
 
@@ -107,18 +109,30 @@ Beide Gründe treffen nie denselben Schritt: Nr. 2 entscheidet, welcher Weg gilt
 Positionen, die das Weiterlaufen ausschließt. Einen neuen Grund, Fehlercode oder eine neue Aktion gibt es nicht; die
 abschließende Liste von `basisReason` bleibt.
 
-## Frage an den Operator
+## Zur Annahme durch den Operator
 
-> Eine Person ändert nach dem Start eines Prozesses eine eigene Angabe. Dadurch lässt sich ein berechneter Wert nicht
-> mehr bestimmen, und der Prozess kommt nicht bis zu dem Schritt, der ihre alte Rolle beendet. Soll er auch dann mit den
-> ursprünglichen Angaben weiterlaufen und die alte Rolle beenden?
+Das Lastenheft sagt seit 0.129.0 zu, dass eine spätere Änderung am auslösenden Objekt einen Entzug nicht aufhält. Ein
+Fall ist technisch noch offen: Die Änderung macht einen berechneten Wert unbestimmt. Diese Entscheidung schließt ihn.
+Eine andere Antwort brauchte eine Ausnahme im Lastenheft.
 
-- **Ja (Empfehlung):** Das Lastenheft sagt es schon zu. Niemand hält eine Rolle fest, indem er einen berechneten Wert
-  unbestimmt macht. Nachteil: Die neue Rolle wird sofort ausgelassen, auch wenn sich der Wert kurz darauf wieder
-  bestimmen ließe. Jemand muss sie dann von Hand vergeben; der Hinweis steht nur im Audit. Das trifft auch eine Person,
-  deren Angabe ein Dritter berechtigt geändert hat.
-- **Nein:** Der Prozess scheitert wie heute, und die alte Rolle bleibt. Dann widerspricht die Spezifikation der Zusage
-  in [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), und dort wäre eine Ausnahme nötig.
+**Was dann geschieht:** Der Prozess läuft mit den Angaben weiter, die beim Auslöser galten. Er beendet die alte Rolle
+und lässt aus, was nichts entzieht.
+
+Was damit in Kauf genommen wird:
+
+- Eine neue Rolle entfällt sofort, auch wenn sich der Wert kurz darauf wieder bestimmen ließe. Jemand muss sie dann von
+  Hand vergeben; der Hinweis steht nur im Audit. Das trifft auch eine Person, deren Angabe ein Dritter berechtigt
+  geändert hat.
+- Soll der Prozess eine Beziehung umstellen, geht sie auf das Ziel, das beim Auslöser galt, auch wenn sich dieses Ziel
+  aus dem inzwischen unbestimmten Wert ergab.
+
+**Die Wahl:** sofort weiterlaufen oder erst, wenn alle Versuche verbraucht sind?
+
+- **Sofort (Empfehlung):** Der Entzug verzögert sich nicht, und der Prozess verhält sich wie bei jeder anderen Störung
+  dieser Art nach ADR-0208.
+- **Erst nach allen Versuchen (Alternative D):** Wird der Wert vorher wieder bestimmt, entfällt nichts. Bis dahin
+  bleibt die alte Rolle bestehen. Bleibt der Wert unbestimmt, treten beide Folgen trotzdem ein. Der Entwurf wäre dafür
+  zu ändern.
 
 **Zur Kenntnis:** Wurde der Wert aus einem anderen Grund unbestimmt, etwa durch eine Änderung an einem anderen Objekt,
 bleibt es beim Scheitern. Das Lastenheft sagt dort nichts zu.
@@ -141,7 +155,11 @@ bleibt es beim Scheitern. Das Lastenheft sagt dort nichts zu.
 - **Bestand:** Laufende Instanzen folgen der Regel ab dem nächsten Schritt, solche ohne Liste der eigenen Schreibungen
   beim unbestimmten Attribut nicht.
 - **Speicher und Schema:** unverändert.
-- **Aufwand:** klein, zusätzlich zu ADR-0208 und ADR-0167, deren Bau vorausgesetzt ist. Das ist eine Schätzung.
+- **Aufwand:** klein, zusätzlich zu
+  [ADR-0164](0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md),
+  [ADR-0167](0167-ende-des-wartens-bei-fremder-aenderung.md) und
+  [ADR-0208](0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md), deren Bau vorausgesetzt ist, samt der
+  Feststellung fremder Änderungen aus dem Rechtezähler. Das ist eine Schätzung.
 
 **Hingenommen:**
 
@@ -158,15 +176,15 @@ den Entzug.
 
 | Fall | Aufbau | Erwartung | Rote Mutation | Target |
 |---|---|---|---|---|
-| U1 | U ändert eine eingehende Angabe, K wird unbestimmt; je am Befehl und am Regelschritt | weiter, keine neue Rolle, `REJECTED_FALLBACK` mit `EVALUATION_BASIS_DORMANT`; `omitted` am Befehl, nicht am Regelschritt | der Fehlercode fehlt in k); `ASSIGN_ROLE` wirkt nach O; Regelschritt ausgenommen | `make test`, `make e2e-embedded` |
+| U1 | (a) U ändert eine eingehende Angabe, K wird unbestimmt; je am Befehl und am Regelschritt; (b) K liest eine pseudonymisierte Angabe und wird nach dem Auslöser durch ein anderes Objekt unbestimmt; U setzt die Angabe erneut mit demselben Wert | je weiter, keine neue Rolle, `REJECTED_FALLBACK` mit `EVALUATION_BASIS_DORMANT`; `omitted` am Befehl, nicht am Regelschritt | (a) der Fehlercode fehlt in k); `ASSIGN_ROLE` wirkt nach O; Regelschritt ausgenommen; (b) eine Änderung mit `sameValue` zählt nicht | `make test`, `make e2e-embedded` |
 | U2 | wie U1, der einzige Entzug steht hinter `INVOKE_ACTIVITY`, eigener Lauf hinter `EMIT_EVENT` | weiter, die Activity läuft bzw. das Ereignis entsteht einmal | Suche endet an Activity oder `EMIT_EVENT`; der Schritt wird übersprungen | `make test` |
 | U3 | wie U1 ohne Entzug auf dem Weg von O | gescheiterter Versuch, danach `FAILED` | Bedingung „Entzug steht aus“ fehlt | `make test` |
 | U4 | K wird allein dadurch unbestimmt, dass eine gelesene Beziehung nach dem Auslöser ruht; am Objekt ändert niemand etwas, eigener Lauf: nur eine Angabe, die K nicht liest | gescheiterter Versuch | k) gilt bei jeder Ursache; jede Änderung am Objekt zählt | `make test` |
 | U5 | K liest eine Angabe eines anderen Objekts, U ändert allein diese | gescheiterter Versuch | Beleg an einem anderen Objekt zählt | `make test` |
 | U6 | U ändert eine eingehende Angabe, und zugleich ruht eine gelesene Beziehung | weiter | jede zweite Ursache schließt k) aus | `make test` |
 | U7 | (a) K schon beim Auslöser unbestimmt; (b) allein die Regel von K neu aktiviert; (c) Instanz ohne `originalState`; (d) zwei unbestimmte Attribute, Beleg nur für eines | je gescheiterter Versuch | (a) unbestimmt gilt auf O als „nein“; (b) Aktivierung zählt als Beleg; (c) fehlende Liste gilt als leer; (d) ein Beleg genügt für alle | `make test` |
-| U8 | Eine Regel liest unmittelbar eine ruhende Beziehung und eine Angabe. (a) U ändert die Angabe, nun entscheiden beide Sichten verschieden, auf O gleich; (b) niemand ändert etwas, die Beziehung ruht seit dem Auslöser, und beide Sichten entscheiden verschieden | (a) weiter; (b) gescheiterter Versuch | (a) allein unbestimmte Attribute zählen; (b) O wird nicht auf seine Auswertbarkeit geprüft | `make test` |
-| U9 | `REPLACE_RELATION` ist nächster und letzter Entzug: (a) die bisherige Beziehung besteht; (b) sie nützte auf O der Person V, die K unbestimmt gemacht hat | (a) Beziehung zum ursprünglichen Ziel, Urheber von O und N; (b) keine Wirkung, Abweisung auditiert, ein Versuch mit `EVALUATION_BASIS_DORMANT` | (b) nur die Urheber von O ohne den neuesten Stand zählen; die Beiträge des Vermerks fehlen | `make test` |
+| U8 | Eine Regel liest unmittelbar eine ruhende Beziehung und eine Angabe. (a) U ändert die Angabe, nun entscheiden beide Sichten verschieden, auf O gleich; (b) niemand ändert etwas, die Beziehung ruht seit dem Auslöser, und beide Sichten entscheiden verschieden; (c) die Regel liest ein berechnetes Attribut und die ruhende Beziehung; allein ein anderes Objekt ändert sich, das Attribut bekommt einen anderen bestimmten Wert, und nun entscheiden beide Sichten verschieden | (a) weiter; (b) und (c) gescheiterter Versuch | (a) allein unbestimmte Attribute zählen; (b) O wird nicht auf seine Auswertbarkeit geprüft; (c) jeder Unterschied an einem berechneten Attribut zählt | `make test` |
+| U9 | `REPLACE_RELATION` ist nächster und letzter Entzug: (a) die bisherige Beziehung besteht; (b) der Ersatz nützte auf O der Person V, die K unbestimmt gemacht hat, eigener Lauf: die neben einer belegten Änderung die Regel von K aktiviert hat | (a) Beziehung zum ursprünglichen Ziel, Urheber von O und N; (b) keine Wirkung, Abweisung auditiert, ein Versuch mit `EVALUATION_BASIS_DORMANT` | (b) nur die Urheber von O ohne den neuesten Stand zählen; die Beiträge des Vermerks fehlen; die Urheber der Aktivierung fehlen | `make test` |
 | U10 | Nächster Befehl von O ist `END_ASSIGNMENT`; Ursache wie U1 und wie U5 | die Rolle endet je nach ADR-0167, Audit `UNDETERMINED_ATTRIBUTE`, bei hinzugekommener U `ADDED_IDENTITY` | k) geht a) (7) vor; `REJECTED_FALLBACK` verdrängt den Grund | `make test` |
 
 ## Entwurf der Spezifikation
@@ -182,19 +200,22 @@ Entzug aussteht.
 
 **SPEC-401 Nr. 4 k) (1),** nach dem ersten Fall zwei weitere:
 
-> - N liest ein unbestimmtes Attribut, und a) (7) ergibt keinen Entzug. O trägt jedes unbestimmte Attribut, das N liest,
->   bestimmt aus der Ereignisversion, und für jedes ist nach a) (5) eine fremde Änderung an einem eingehenden Attribut
->   des auslösenden Objekts festgestellt; das Eingehen zählt in jeder Stufe. Eine Änderung an einem anderen Objekt, an
->   einer Relation oder an einem Ruheeintrag und eine Aktivierung genügen dafür nicht, schließen den Fall neben einer
->   solchen Änderung aber nicht aus. Dann verwendet der Schritt O nach (2). Der Fall gilt nicht für eine Instanz ohne
->   `originalState` (a) (6)).
-> - N liest kein unbestimmtes Attribut, und seine Auswertung endet nach SPEC-340 Nr. 3 d) (4) mit
->   `EVALUATION_BASIS_DORMANT`, die von O nicht. Dann verwendet der Schritt O nach (2).
+> - N liest ein unbestimmtes Attribut, nach a) (4) ist nicht zu warten, und a) (7) ergibt keinen Entzug. O trägt jedes
+>   unbestimmte Attribut, das N liest, bestimmt aus der Ereignisversion, und für jedes ist nach a) (5) eine fremde
+>   Änderung an einem eingehenden Attribut des auslösenden Objekts festgestellt; das Eingehen zählt in jeder Stufe. Eine
+>   Änderung an einem anderen Objekt, an einer Relation oder an einem Ruheeintrag und eine Aktivierung genügen dafür
+>   nicht, schließen den Fall neben einer solchen Änderung aber nicht aus. Dann verwendet der Schritt O nach (2). Der
+>   Fall gilt nicht für eine Instanz ohne `originalState` (a) (6)).
+> - N liest kein unbestimmtes Attribut, seine Auswertung endet nach SPEC-340 Nr. 3 d) (4) mit
+>   `EVALUATION_BASIS_DORMANT`, die von O nicht, und O und N tragen an mindestens einer gelesenen Position des
+>   auslösenden Objekts verschiedene typisierte Werte. Ein berechnetes Attribut zählt dafür nur, wenn nach a) (5) eine
+>   fremde Änderung an einem eingehenden Attribut des auslösenden Objekts festgestellt ist; ohne `originalState` zählt
+>   es nicht. Dann verwendet der Schritt O nach (2).
 
 **SPEC-401 Nr. 4 k) (3),** am Ende:
 
 > Bei einem unbestimmten Attribut kommen die in a) (7) genannten `causes` hinzu: die aller Beiträge des Vermerks und
-> jeder als fremd festgestellten Änderung.
+> jeder als fremd festgestellten Änderung und Aktivierung.
 
 **SPEC-401 Nr. 4 k) (4),** erster Satz:
 
@@ -211,16 +232,19 @@ Entzug aussteht.
 > Sechzehntens liest der Weg ein berechnetes Attribut `k`, und U ändert nach dem Auslöser eine Angabe, die `k` liest,
 > sodass `k` unbestimmt wird; O ergibt erst eine Zuweisung an U, dann den Entzug: weiter, keine neue Rolle, je am Befehl
 > und an einem `EVALUATE_RULE`; das Audit nennt `REJECTED_FALLBACK` mit `EVALUATION_BASIS_DORMANT`. Dasselbe gilt, wenn
-> der einzige Entzug hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` steht und wenn zugleich eine gelesene Beziehung ruht;
-> ohne Entzug auf dem Weg von O ist es ein gescheiterter Versuch. Siebzehntens wird `k` unbestimmt, ohne dass jemand
-> eine eingehende Angabe des auslösenden Objekts geändert hat: allein durch eine ruhende Beziehung, durch ein anderes
-> Objekt, durch eine Aktivierung oder schon vor dem Auslöser. Jeder Fall ist ein gescheiterter Versuch, wenn der nächste
-> Befehl kein Entzug ist, ebenso eine Instanz ohne `originalState` und ein zweites unbestimmtes Attribut ohne Beleg.
-> Achtzehntens liest eine Regel eine ruhende Beziehung und eine Angabe unmittelbar: Entscheiden beide Sichten erst durch
-> Us Änderung der Angabe verschieden, weiter; ruht die Beziehung erst seit dem Auslöser und hat niemand die Angabe
-> geändert, gescheiterter Versuch. Neunzehntens ist `REPLACE_RELATION` der nächste und letzte Entzug: Er wirkt zum
-> ursprünglichen Ziel; nützte er V, die `k` unbestimmt gemacht hat, wirkt nichts, die Abweisung ist auditiert, und ein
-> Versuch zählt mit `EVALUATION_BASIS_DORMANT`.
+> der einzige Entzug hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` steht und wenn zugleich eine gelesene Beziehung ruht,
+> ebenso, wenn `k` durch ein anderes Objekt unbestimmt wird und U eine eingehende pseudonymisierte Angabe erneut mit
+> demselben Wert setzt; ohne Entzug auf dem Weg von O ist es ein gescheiterter Versuch. Siebzehntens wird `k`
+> unbestimmt, ohne dass jemand eine eingehende Angabe des auslösenden Objekts geändert hat: allein durch eine ruhende
+> Beziehung, durch ein anderes Objekt, durch eine Aktivierung oder schon vor dem Auslöser. Jeder Fall ist ein
+> gescheiterter Versuch, wenn der nächste Befehl kein Entzug ist, ebenso eine Instanz ohne `originalState` und ein
+> zweites unbestimmtes Attribut ohne Beleg. Achtzehntens liest eine Regel eine ruhende Beziehung und eine Angabe
+> unmittelbar: Entscheiden beide Sichten erst durch Us Änderung der Angabe verschieden, weiter; ruht die Beziehung erst
+> seit dem Auslöser und hat niemand die Angabe geändert, gescheiterter Versuch; ebenso, wenn die Regel statt der Angabe
+> ein berechnetes Attribut liest, das allein durch ein anderes Objekt oder eine Aktivierung einen anderen bestimmten
+> Wert erhielt. Neunzehntens ist `REPLACE_RELATION` der nächste und letzte Entzug: Er wirkt zum ursprünglichen Ziel;
+> nützte er V, die `k` unbestimmt gemacht oder dessen Regel aktiviert hat, wirkt nichts, die Abweisung ist auditiert,
+> und ein Versuch zählt mit `EVALUATION_BASIS_DORMANT`.
 
 **SPEC-123,** `processSelection`: „allen weiteren Gründen außer `REVOKED_IN_DOUBT` geht er vor.“ bleibt; danach:
 
@@ -253,6 +277,7 @@ Auswertung auf k). SPEC-401 Nr. 4 a) (6) bleibt, weil Instanzen ohne `originalSt
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-23 | Proposed | — |
+| 2026-12-23 | Nach Review überarbeitet: Beleg auch bei bestimmtem berechnetem Attribut, Urheber einer Aktivierung, Vorlage statt Frage, Fälle U1 (b) und U8 (c) | Review-Report 2026-12-23 zu ADR-0212; der Verweis verfällt mit seinem Ziel |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
