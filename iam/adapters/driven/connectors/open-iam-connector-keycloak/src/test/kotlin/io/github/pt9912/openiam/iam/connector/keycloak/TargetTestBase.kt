@@ -47,7 +47,8 @@ abstract class TargetTestBase {
     /** Jeder Aufruf der Admin-API und des Token-Endpunkts (`TOKEN`), in Reihenfolge. */
     protected val trace: MutableList<String> = Collections.synchronizedList(mutableListOf())
     protected val bodies: MutableList<String> = Collections.synchronizedList(mutableListOf())
-    protected val answers = ConcurrentHashMap<String, ArrayDeque<Pair<Int, String>>>()
+    internal val answers = ConcurrentHashMap<String, ArrayDeque<Answer>>()
+
     /** Der Ort (`Location`), den die Antwort auf den Schlüssel einer Weiterleitung trägt. */
     protected val locations = ConcurrentHashMap<String, String>()
 
@@ -92,7 +93,8 @@ abstract class TargetTestBase {
         val path = exchange.requestURI.rawPath + (exchange.requestURI.rawQuery?.let { "?$it" } ?: "")
         val key = "${exchange.requestMethod} $path"
         val request = exchange.requestBody.use { String(it.readAllBytes()) }
-        val (answered, body, location) = if (path.endsWith("/openid-connect/token")) tokenReply(path) else recordedReply(key, path, request)
+        val reply = if (path.endsWith("/openid-connect/token")) tokenReply(path) else recordedReply(key, path, request)
+        val answered = reply.status
         if (answered == DROP) {
             exchange.close()
             return
@@ -104,30 +106,30 @@ abstract class TargetTestBase {
             answered
         }
         if (status == 201) exchange.responseHeaders.add("Location", "http://x/admin/realms/ziel/users/u-neu")
-        if (status in 300..399) location?.let { exchange.responseHeaders.add("Location", it) }
-        val bytes = body.toByteArray()
+        if (status in 300..399) reply.location?.let { exchange.responseHeaders.add("Location", it) }
+        reply.retryAfter?.let { exchange.responseHeaders.add("Retry-After", it.toString()) }
+        val bytes = reply.body.toByteArray()
         exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
         if (bytes.isNotEmpty()) exchange.responseBody.use { it.write(bytes) }
         exchange.close()
     }
 
-    /** Antwort, Rumpf und Ort einer Weiterleitung des Token-Endpunkts. */
-    private fun tokenReply(path: String): Triple<Int, String, String?> {
+    /** Antwort des Token-Endpunkts; mit [tokenRedirect] eine Weiterleitung dorthin. */
+    private fun tokenReply(path: String): Answer {
         tokens++
         tokenPaths += path
         trace += TOKEN
-        val location = tokenRedirect
-        return if (location != null) Triple(302, "", location) else Triple(200, """{"access_token":"t$tokens"}""", null)
+        return tokenRedirect?.let { Answer(302, location = it) } ?: Answer(200, """{"access_token":"t$tokens"}""")
     }
 
     /**
      * Zeichnet den Aufruf auf und antwortet, wie der Fall es festgelegt hat; einen Aufruf des Selbsttests ohne
      * festgelegte Antwort mit der Pflichtmenge.
      */
-    private fun recordedReply(key: String, path: String, request: String): Triple<Int, String, String?> {
-        if (answers[key]?.firstOrNull()?.first == DROP) {
+    private fun recordedReply(key: String, path: String, request: String): Answer {
+        if (answers[key]?.firstOrNull()?.status == DROP) {
             if (trace.lastOrNull() != key) trace += key
-            return Triple(DROP, "", null)
+            return Answer(DROP)
         }
         trace += key
         val selfTest = selfTestAnswer(key)
@@ -135,10 +137,10 @@ abstract class TargetTestBase {
             calls += key
             bodies += request
         }
-        val (status, body) = answers[key]?.removeFirstOrNull()
-            ?: selfTest
-            ?: if (key.startsWith("GET ") && path.endsWith("/groups")) 200 to "[]" else 404 to ""
-        return Triple(status, body, locations[key])
+        val answer = answers[key]?.removeFirstOrNull()
+            ?: selfTest?.let { Answer(it.first, it.second) }
+            ?: if (key.startsWith("GET ") && path.endsWith("/groups")) Answer(200, "[]") else Answer(404)
+        return answer.copy(location = locations[key])
     }
 
     /** Die Antwort der Pflichteinrichtung auf einen Aufruf des Selbsttests in einem beliebigen Realm, sonst `null`. */
@@ -177,8 +179,9 @@ abstract class TargetTestBase {
         answer(key, status)
     }
 
-    protected fun answer(key: String, status: Int, body: String = "") {
-        answers.getOrPut(key) { ArrayDeque() }.add(status to body)
+    /** Die nächste noch nicht festgelegte Antwort auf [key]; [retryAfter] ist ihr `Retry-After` in Sekunden. */
+    protected fun answer(key: String, status: Int, body: String = "", retryAfter: Long? = null) {
+        answers.getOrPut(key) { ArrayDeque() }.add(Answer(status, body, retryAfter))
     }
 
     protected val connector = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, anchors(LOCAL))
@@ -210,6 +213,17 @@ abstract class TargetTestBase {
 
     protected fun command(obj: TargetObject) = ProvisioningCommand("cmd", "corr", ref, obj)
 }
+
+/**
+ * Eine Antwort des Testservers; [retryAfter] ist ihr `Retry-After` in Sekunden, [location] ihr Ort, den sie allein als
+ * Weiterleitung trägt.
+ */
+internal data class Answer(
+    val status: Int,
+    val body: String = "",
+    val retryAfter: Long? = null,
+    val location: String? = null,
+)
 
 private const val HANG = -1
 private const val DROP = -2
