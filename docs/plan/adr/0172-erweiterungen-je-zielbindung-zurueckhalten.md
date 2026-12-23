@@ -1,6 +1,6 @@
 # ADR-0172: Erweiterungen je Zielbindung zurückhalten
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -140,7 +140,9 @@ Keine.
 
 ## Entwurf der Spezifikation
 
-Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Dabei nachgezogen: `SPEC-677` Nr. 1
+nennt Nr. 6 als weiteren Grund für `HELD`, `SPEC-681` die neuen Auslöser von `SCHEMA_VALIDATION_FAILED`, und `reasons`
+einer Bindung in `RETIRED` ist leer (`SPEC-675` Nr. 5 f)).
 
 **SPEC-674 Nr. 3,** `AuthorityOperation` zusätzlich `EXTENSION_HOLD | EXTENSION_RELEASE | ENVIRONMENT_CONFIRM`. **Nr. 4
 c),** alle drei sind für `iam` für jeden Principal `DENY` mit `ACCESS_DENIED`.
@@ -262,6 +264,7 @@ als Beobachtung im Beobachtungs-Register.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-23 | Proposed; Anlass ist ein Anliegen der externen Fachdomäne Open NET | unabhängig entscheidbar von [ADR-0171](0171-entfernen-das-einen-zugang-erweitert.md) |
+| 2026-12-23 | Accepted durch den Operator | „Entscheidung“ |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
