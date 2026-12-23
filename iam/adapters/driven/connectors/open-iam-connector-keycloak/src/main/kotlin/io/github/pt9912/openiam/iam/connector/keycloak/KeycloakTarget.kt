@@ -170,12 +170,11 @@ class KeycloakTarget(
                     Created.Present -> return result(ProvisioningResult.Outcome.ALREADY_PRESENT, failures)
                     Created.Stopped -> return result(ProvisioningResult.Outcome.STOPPED, failures)
                 }
-            val outcome = if (change(call, command.target, obj, externalId, session, failures)) {
-                ProvisioningResult.Outcome.ACCEPTED
+            if (change(call, command.target, obj, externalId, session, failures)) {
+                result(ProvisioningResult.Outcome.ACCEPTED, failures, externalId)
             } else {
-                ProvisioningResult.Outcome.STOPPED
+                result(ProvisioningResult.Outcome.STOPPED, failures, externalId, failures.unknown())
             }
-            result(outcome, failures, externalId)
         } catch (failure: Failed) {
             result(ProvisioningResult.Outcome.FAILED, failures, failure = failure.failure)
         }
@@ -308,14 +307,16 @@ class KeycloakTarget(
 
     /**
      * Deaktivieren zuerst (SPEC-220 Nr. 5), dann die Entzüge, dann Aktivieren und neue Zuordnungen (SPEC-450 Nr. 6 f));
-     * `false` nach `STOP`. Jeder schreibende Aufruf geht über `beforeWrite`, auch der Entzug nach einem Fehler. Weist
-     * das Ziel das Deaktivieren oder einen Entzug dauerhaft ab (SPEC-135: 403, 404 auf eine Definition, übrige 4xx)
-     * oder geht er mit unbekanntem Ausgang aus (5xx, Zeitüberschreitung), sendet er die übrigen Entzüge dennoch, danach
-     * kein neues Recht, und `apply` endet mit dem Fehler des ersten Entzugs, der nicht dauerhaft ausging, sonst mit dem
-     * `reasonCode` der ersten Abweisung, bei 403 `INSUFFICIENT_RIGHTS` (SPEC-450 Nr. 6 f), SPEC-220 Nr. 5 a), SPEC-137
-     * Nr. 11 c)). Ohne Verbindung oder Anmeldung (`CREDENTIALS_INVALID`, `TRANSPORT_NOT_SECURED`, SPEC-137 Nr. 11 d))
-     * bricht er ab; 429 zählt als vorübergehend (SPEC-220 Nr. 5 c)). Scheitert das Lesen der Zuordnungen danach
-     * vorübergehend, endet er mit diesem Fehler, nicht mit einer Abweisung. Hindert die Vorgabe ein Grund außer den
+     * `false` nach `STOP`; ein unbekannter Ausgang davor steht in [failures] und im Ergebnis `STOPPED` (SPEC-450 Nr. 6
+     * b)). Jeder schreibende Aufruf geht über `beforeWrite`, auch der Entzug nach einem Fehler. Weist das Ziel das
+     * Deaktivieren oder einen Entzug dauerhaft ab (SPEC-135: 403, 404 auf eine Definition, übrige 4xx), geht er
+     * vorübergehend (429) oder mit unbekanntem Ausgang aus (5xx, Zeitüberschreitung, Verbindungsabbruch, SPEC-220 Nr. 5
+     * c)), sendet er die übrigen Entzüge dennoch, danach kein neues Recht, und `apply` endet mit dem ersten unbekannten
+     * Ausgang, sonst mit dem ersten vorübergehenden Fehler, sonst mit dem `reasonCode` der ersten Abweisung, bei 403
+     * `INSUFFICIENT_RIGHTS` (SPEC-450 Nr. 6 f), SPEC-220 Nr. 5 a), SPEC-137 Nr. 11 c)). Ohne Verbindung oder Anmeldung
+     * (`CREDENTIALS_INVALID`, `TRANSPORT_NOT_SECURED`, SPEC-137 Nr. 11 d)) bricht er ab; ein unbekannter oder
+     * vorübergehender Ausgang davor bleibt das Ergebnis. Im selben Rang steht ein Fehler beim Lesen der Zuordnungen
+     * nach dem Deaktivieren ([Collected.outcome]). Hindert die Vorgabe ein Grund außer den
      * Entzügen ([GrantPlan.blocked]), endet er nach den Entzügen mit `ACCEPTED`: das Lesen danach zeigt die Entzüge und
      * scheitert dann mit diesem Grund. Das Ergebnis nennt die abgewiesenen Entzüge in der Reihenfolge der Entzüge, je
      * mit `reasonCode` (SPEC-450 Nr. 2 h)). Grenze: Die Entzüge von Realm-Rollen und die je Client gehen in einem
@@ -489,7 +490,10 @@ class KeycloakTarget(
                     status in REDIRECTS -> permanent(redirectReason(response.location))
                     status == TOO_MANY_REQUESTS ->
                         ConnectorFailure(ErrorClass.RETRYABLE, retryAfter = response.retryAfter)
-                    status >= 500 -> ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE)
+                    status >= 500 -> ConnectorFailure(
+                        if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE,
+                        retryAfter = response.retryAfter,
+                    )
                     status == UNAUTHORIZED -> permanent("CREDENTIALS_INVALID")
                     status == FORBIDDEN -> permanent(INSUFFICIENT_RIGHTS)
                     status == NOT_FOUND -> permanent("TARGET_DEFINITION_MISSING")
