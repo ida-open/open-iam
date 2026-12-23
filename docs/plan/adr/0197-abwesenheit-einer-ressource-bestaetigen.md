@@ -1,6 +1,6 @@
 # ADR-0197: Zwei Personen bestätigen, dass eine Ressource im Ziel fehlt
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -164,6 +164,13 @@ wird. Sollen zwei berechtigte Personen bestätigen dürfen, dass es fehlt?
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
+
+- Eigene Ergänzung: Die Zeile `FOUR_EYES_VIOLATION` der Fehlercodes nennt die zweite Bestätigung durch dieselbe Person.
+- Eigene Ergänzung: „Eine Bestätigung, die nichts beendet, erfasst kein Ereignis“ (`SPEC-679` Nr. 2) meint die
+  Bestätigung der Umgebung und sagt das jetzt; die erste Bestätigung einer Abwesenheit wird erfasst.
+- Der Sicherheitstest zu `THR-513` ist `SEC-534`.
+
 **SPEC-674 Nr. 3,** `AuthorityOperation` erhält nach `OWNERSHIP_RELEASE` den Wert `ABSENCE_CONFIRM`. **Nr. 4,** im Satz
 zu `OWNERSHIP_RELEASE`: Auch auf `ABSENCE_CONFIRM` antwortet `ProvisioningAuthority` für `iam` mit `DENY` und
 `ACCESS_DENIED`.
@@ -300,3 +307,4 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 
 - 2026-12-23: Vorgelegt als `Proposed`, Anlass ist eine Frage von Open PAM. Der Entwurf setzt den Text aus ADR-0194
   voraus. Befunde des Reviews gemeinsam mit dem Entwurf der Spezifikation eingearbeitet.
+- 2026-12-23: `Accepted` durch den Operator.
