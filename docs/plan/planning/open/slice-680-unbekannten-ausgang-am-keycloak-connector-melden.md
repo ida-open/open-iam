@@ -75,8 +75,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       grün, ihre Mutationen rot.
 - [ ] **`STOP` nach unbekanntem Ausgang:** `STOPPED` nennt ihn in `failure`; K-6 und K-7 sind grün, ihre
       Mutationen rot. Der Worker bleibt unverändert; W-3 bis W-5 halten sein Verhalten.
-- [ ] **Testkit:** `TGT-CT-14` führt den siebten Fall für jeden Connector; T-1 ist grün, der Defekt rot.
-
+- [ ] **Testkit:** `TGT-CT-14` führt den vierten und den siebten Fall für jeden Connector; T-1 und T-2 sind grün, ihre
+      Defekte rot.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -119,11 +119,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Rejections.kt` | update | `outcome()` und `outcome(read)`: Rang nach `SPEC-137` Nr. 11 c) (3); dazu die Auskunft über einen unbekannten Ausgang für `STOPPED` |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTarget.kt` | update | `apply` nennt bei `STOPPED` nach einem unbekannten Ausgang `failure` mit `OUTCOME_UNKNOWN` (`SPEC-450` Nr. 6 b)) |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetKindsTest.kt` | update | K-1 bis K-7; der vierte Fall erhält die Prüfung von `failure` |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TargetTestBase.kt` | update | Der Testserver sendet je Antwort ein eigenes `Retry-After` (K-3) |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/Doubles.kt` | update | Das Ziel-Double meldet nach demselben Rang und nennt bei `STOPPED` den unbekannten Ausgang; ein Entzug kann verspätet wirken |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/RevocationOutcomeTest.kt` | update | W-1 bis W-5 |
-| `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningTargetContract.kt` | update | T-1; `failWrite` in Folge gerufen trifft die nächsten Versuche der Art in dieser Reihenfolge (KDoc, Signatur unverändert); der Hinweis zu nicht geführten Fällen nennt den siebten nicht mehr |
-| `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/memory/MemoryProvisioningTarget.kt`, `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/TargetCatalog.kt` | update | Folge von Fehlern je Art; Defekt `TRANSIENT_HIDES_UNKNOWN` mit `TGT-CT-14` als rotem Fall |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakZiel.kt` | update | Folge von Fehlern je Art für T-1 am echten Ziel |
+| `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningTargetContract.kt` | update | T-1 und T-2; `failWrite` in Folge gerufen trifft die nächsten Versuche der Art in dieser Reihenfolge (KDoc, Signatur unverändert); der Hinweis nennt den vierten und den siebten Fall als geführt |
+| `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/memory/MemoryProvisioningTarget.kt`, `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/TargetCatalog.kt` | update | Folge von Fehlern je Art; Das Double nennt bei `STOPPED` den unbekannten Ausgang. Defekte `TRANSIENT_HIDES_UNKNOWN` und `STOPPED_HIDES_UNKNOWN` mit `TGT-CT-14` als rotem Fall; `IGNORES_STOP_AFTER_FIRST` wird dort ebenfalls rot |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakZiel.kt` | update | Folge von Fehlern je Art für T-1, unbekannter Ausgang vor `STOP` für T-2 am echten Ziel |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel allein aus den Läufen |
 
 Träger K ist der Connector gegen seinen Testserver, W der heutige Worker gegen das Ziel-Double, T das Testkit; alle drei
@@ -145,6 +146,7 @@ vorübergehend, 503 auf einen schreibenden Aufruf von unbekanntem Ausgang (`SPEC
 | W-4 Überholt während des Aufrufs | W, `SPEC-450` Nr. 6 b), `SPEC-225` Nr. 3 b) | Die neue Sollversion entsteht zwischen zwei Entzügen, der erste endete unbekannt; `beforeWrite` liefert deshalb `STOP`: Der Auftrag wird nicht verworfen, bevor das Lesen ihn klärt; Ausgang wie W-2 | grün | wie W-3 |
 | W-5 `STOPPED` ohne gesendeten Aufruf | W, `SPEC-450` Nr. 6 g) | `STOP` vor dem ersten schreibenden Aufruf: `RETRYABLE`, kein Versuch gezählt. Eine Ausnehmung, die zwischen zwei Entzügen entsteht, nach unbekanntem erstem: `RECONCILING`, nicht ihr Grund | grün | Jedes `STOPPED` führt nach `RECONCILING`; Grund der Ausnehmung geht vor |
 | T-1 Siebter Fall im Testkit | T, `TGT-CT-14` siebter Fall | Zwei Entzüge, `RETRYABLE` und `OUTCOME_UNKNOWN`, beide Reihenfolgen: `OUTCOME_UNKNOWN`, danach sendet die Wiederholung, was fehlt. Keycloak: am echten Ziel grün | Fall fehlt | Defekt `TRANSIENT_HIDES_UNKNOWN` |
+| T-2 Vierter Fall im Testkit | T, `TGT-CT-14` vierter Fall | Das Deaktivieren endet mit unbekanntem Ausgang, danach liefert `beforeWrite` `STOP`: `STOPPED`, `failure` nennt `OUTCOME_UNKNOWN`, kein weiterer schreibender Aufruf; die Wiederholung sendet, was fehlt. Eigener Lauf mit vorübergehendem Fehler vor `STOP`: `STOPPED` ohne `failure`. Keycloak: am echten Ziel grün | Fall fehlt; das Double liefert `STOPPED` ohne `failure` | Defekt `STOPPED_HIDES_UNKNOWN`; am echten Ziel die Mutation aus K-6 |
 
 **Satztabelle:**
 
@@ -156,10 +158,10 @@ vorübergehend, 503 auf einen schreibenden Aufruf von unbekanntem Ausgang (`SPEC
 | `SPEC-137` Nr. 11 c) (3), Lesen vor dem dauerhaften Ende | unverändert; `PROV-E2E-022` im Bestand |
 | `SPEC-137` Nr. 11 c) (4): Wiederholung liest zuerst | K-1, W-3 |
 | `SPEC-137` Nr. 11 e): keine neuen Rechte | K-1, K-2 |
-| `SPEC-450` Nr. 6 b): `failure` bei `STOPPED` | K-6, K-7; W-3 |
+| `SPEC-450` Nr. 6 b): `failure` bei `STOPPED` | K-6, K-7, T-2; W-3 |
 | `SPEC-450` Nr. 6 g): Folge von `STOPPED` am Auftrag | W-3 bis W-5, ohne Änderung am Worker |
-| `SPEC-450` Nr. 10, `TGT-CT-14` vierter und siebter Fall | K-1, K-2, K-6, K-7, T-1 |
-| Fitness Function von [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md), `TGT-CT-14` | K-1, K-6, T-1 in `make test`; die Fälle der Bibliothek tragen slice-678 und slice-660 |
+| `SPEC-450` Nr. 10, `TGT-CT-14` vierter und siebter Fall | K-1, K-2, K-6, K-7, T-1, T-2 |
+| Fitness Function von [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md), `TGT-CT-14` | K-1, K-6, T-1, T-2 in `make test`; die Fälle der Bibliothek tragen slice-678 und slice-660 |
 | Fitness Function von [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) und [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) | Läufe nach §2; kein eigener Fall |
 
 **Zustandsraum:**
@@ -180,9 +182,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 [Startreview](../../../reviews/2026-12-23-plan-slice-680-review.md) hat den Plan gegen die Spezifikation und den Bestand
 auf `main` gelesen; seine Befunde F-1 und F-2 sind eingetragen.
 
-**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` nennt in §3 `open-iam-provisioning`,
-den Keycloak-Connector oder `open-iam-testing`. Der Operator hat den Bau am 2026-12-23 freigegeben. W016, die W4-Closure
-und slice-541 sind keine Bedingung.
+**Start** (`next` → `in-progress`):
+[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) liegt in `done/`; so
+ist die Reihenfolge der Läufe festgelegt. Kein Slice in `in-progress/` nennt in §3 `open-iam-provisioning`, den
+Keycloak-Connector oder `open-iam-testing`. Der Operator hat den Bau am 2026-12-23 freigegeben. W016, die W4-Closure und
+slice-541 sind keine Bedingung.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnt.
