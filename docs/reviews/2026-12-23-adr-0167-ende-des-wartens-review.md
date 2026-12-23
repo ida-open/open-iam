@@ -307,3 +307,45 @@ braucht keiner der drei Wortlaute.
 | F-12 | Wortlaut in SPEC-401 Nr. 4 a) (6) übernommen, `bc2332c02` |
 | F-13 | Wortlaut in SPEC-401 Nr. 4 a) (4) „Grenze“ übernommen, `bc2332c02` |
 | F-14 | Statuszeile von [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) nennt alle drei Teilablösungen mit Links, im Commit dieses Nachweises |
+
+---
+
+# Gegenlesen von `fad2044b5` und `c487c26a6` — 2026-12-23
+
+Durch den Reviewer, am Text. Gelesen sind die geänderten Sätze in SPEC-123 und SPEC-401 Nr. 4, dazu SPEC-401 Nr. 4 a)
+(4) bis (6) und c) bis h), SPEC-462, die ADRs und der Plan slice-651.
+
+**1. `UNDETERMINED_ATTRIBUTE` ist eine technische Festlegung, keine neue Entscheidung.**
+[ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 8 verlangt den Grund im Audit und
+überlässt der Spezifikation die Feldform. Die Wahl selbst hat
+[ADR-0167](../plan/adr/0167-ende-des-wartens-bei-fremder-aenderung.md) entschieden.
+
+- Kein vorhandener Wert passt: `FOREIGN_CHANGE` steht für eine Wahl zwischen zwei Befehlen, hier ergibt N keinen.
+  `OWN_ADVANTAGE_FALLBACK` verlangt eine Abweisung von N, `RETURN_LIMIT` einen gesperrten N-Zweig, `REVOKED_IN_DOUBT`
+  ein offenes Attribut auf O.
+- Der Vorrang ist eindeutig: `REVOKED_IN_DOUBT`, dann `ADDED_IDENTITY` bei betroffener hinzugekommener Identität, dann
+  `UNDETERMINED_ATTRIBUTE`, dann die übrigen. `PROVENANCE_MISSING` steht allein mit `REJECTED` und ohne Kandidat und
+  trifft damit nie zusammen.
+- Leser der geschlossenen Liste sind SPEC-123, `AuditProcessSelection.kt` und der Signaturstand der Ports. slice-651
+  führt die beiden letzten in §3, dazu die Anwenderdokumentation. Weitere Aufzählungen gibt es nicht.
+
+**2. Der nächste Befehl hinter Warteschritten folgt aus der Zusage.**
+[LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) spricht von der nächsten Wirkung; ein
+Warteschritt ist keine. Kein Widerspruch zu (4) bis (6): (4) entscheidet vorher über das Warten auf die Berechnung, (5)
+zählt wörtlich ebenso, und (6) nimmt Bestandsinstanzen aus. Kein Widerspruch zu SPEC-462 und
+[ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 4: Der Commit setzt allein den Weg
+fest, der Warteschritt läuft mit seinem Zeitlimit, und kein Ereignis wird vorweggenommen. Ein `BRANCH` liest allein
+Regelresultate, der Weg auf O hängt also nicht vom Ausgang des Wartens ab.
+
+**3. Neuntens deckt beides, V3 und V10 im Kern auch.** Die Lücken stehen in F-15 und F-16.
+
+| ID | Kategorie | Befund | Stelle | Wortlaut |
+|---|---|---|---|---|
+| F-15 | LOW | Die Trägertabelle ordnet die beiden neuen Teile von neuntens keiner Zelle zu | slice-651 §1, erste Zeile „neuntens“ | Teil: „neuntens: nichts geschrieben, Entzug aus der Ereignisversion, mit und ohne `EVALUATE_RULE`, auch hinter einem Warteschritt; Grund im Audit; dazu allein eine Zuweisung“. Träger: „dieser Slice, V1 bis V4, V10“ |
+| F-16 | LOW | V3 belegt den Warteschritt sicher nur am fälligen Befehl: Ob die weitere Regel `k` liest, sagt die Zelle nicht. Dann bliebe ein Bau grün, der am `EVALUATE_RULE` den Entzug hinter dem Warteschritt nicht sieht. Auch der Vorrang vor `BRANCH_CHANGE` hat keine Mutation | slice-651 §3, V3 | Klasse: „N führte wegen der Änderung eines nicht betroffenen Dritten zu einem anderen Zweig, dann wird `k` unbestimmt; O führt über `BRANCH`, eine weitere Regel, die ebenfalls `k` liest, und einen Warteschritt zum Entzug“. Erwartung, Zusatz: „; das Audit des Wegwechsels nennt `UNDETERMINED_ATTRIBUTE` und `branchStepId`“. Mutation, Zusatz: „; am `EVALUATE_RULE` beendet er sie; `BRANCH_CHANGE` verdrängt den Grund“ |
+| F-17 | LOW | Offen lässt der Satz, was bei einer Activity oder einem `EMIT_EVENT` vor dem Entzug gilt. Beide sind selbst Wirkungen; „nächste Wirkung“ ist dann nicht der Entzug | SPEC-401 Nr. 4 a) (7) | nach „wie beim Entzug im Zweifel“: „, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`“ |
+
+F-15 bis F-17 blockieren nicht. F-17 legt fest, was der Text bei enger Lesart schon sagt; er gilt für (5) ebenso.
+
+**Merge-reif:** ja. Kein Widerspruch zu ADR oder Lastenheft, kein Verstoß gegen die Decken-Regel, und jede neue
+Zusage hat ihre Prüfform. Eine weitere Nachschau braucht keiner der Wortlaute.
