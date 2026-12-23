@@ -259,14 +259,17 @@ Teststufe.
 
 | Fall | Stufe | Festlegung | Beleg |
 |---|---|---|---|
-| (c) Ruheeintrag | U | `SPEC-402` Nr. 7 l); [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-4 nennt `make contract-test` | Dc, `DormancyTest` in `make test` |
+| (c) Ruheeintrag | U | `SPEC-340` Nr. 1 legt den Schreiber als Anwendungsklasse fest, `SPEC-402` Nr. 7 l) lässt den Einheitsfall zu. W-4 ([ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)) teilt sich: Träger `PERS-CT-29` in `make contract-test` und `make integration-test`, Schreiber Dc (`DormancyTest`) in `make test`, mit der Mutation aus W-4 | Dc, `DormancyTest`; `MutationParticipantTest`, `ArchivedIdentityDeletionTest` |
 | (d) Schranke ohne Wirkung | U | `SPEC-402` Nr. 7 l) | Dd, `AssignmentGateTest` |
 | nebenläufige Relation | U | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-3: `make test` | L8 |
 | neue Relationsart | U | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-6: `make test` | L11, `SpaetereSchemaversionProzessTest`: Relationsart und Attribut bis zur Wirkung der Instanz, je mit Gegenprobe; Kantenmenge am JDBC-Träger in `JdbcStandCausesTest` |
 | nicht gewählter Zweig | U und D | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-2: `make e2e-embedded` | U: `RelationPathRecalculationTest`, aus slice-061; D: D8, `ProzessUrheberDurchstichTest` mit den vier Lagen unter der Tabelle |
 
-Einheitsfälle für Dc und Dd lässt `SPEC-402` Nr. 7 l) zu. Austritt, Bestätigen und Ende ohne Bestätigung haben im Code
-allein ihren Port, keine Umsetzung; ihre Fälle entstehen mit ihr. Der Einheitsfall belegt die drei Änderungsarten des
+Einheitsfälle für Dc und Dd lässt `SPEC-402` Nr. 7 l) zu. Zwei Wege bestehen im Code: die Anlage einer Relation
+zu einer ausgetretenen oder gelöschten Identität und das Ende ohne Bestätigung durch die archivierte Löschung. Ihre
+Fälle prüfen die Kantenmenge in `MutationParticipantTest` und `ArchivedIdentityDeletionTest`. Austritt und Bestätigen
+haben allein ihren Port; ihre Fälle entstehen mit slice-510, bei der Verantwortung mit slice-462. Der Einheitsfall
+belegt die drei Änderungsarten des
 Schreibers `DormantRelationWriter`, über den nach `SPEC-402` Nr. 7 g) jeder dieser Wege schreibt.
 
 **Lagen von D8** (W-2), je mit U abgewiesen und mit X wirksam; `c` ist `bereich`, `x` ist `marke`, `flag` ist
