@@ -18,7 +18,8 @@
 **Schärft:**
 [SPEC-674](../../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration)
 Nr. 3,
-[SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2 a),
+[SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2 a) und
+Nr. 8 e),
 [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1 und Nr. 2,
 [SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 2 und
 Nr. 3, [SPEC-120](../../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts),
@@ -138,7 +139,9 @@ zulässig. Er ist dann Teil der Umsetzung: `connectorVersion` und die Nachweise 
 - Ob eine andere Stelle der Anwendung Klassen des Adapters vorher lädt, sieht die Bibliothek nicht.
 - Setzen und Aufheben einer Sperre stehen nicht im Audit der BLF, nur die Folgen je Auftrag. An einer Ressource ohne
   offenen Auftrag und in `findings` ist die Sperre nicht zu sehen; die Übersicht führt die Quelle.
-- Fristen laufen je Instanz und können deshalb zu verschiedenen Zeiten enden.
+- Stand und Frist gelten je Instanz. Hat allein eine andere die Sperre noch gelesen, bevor die Quelle ausfiel, kann
+  diese bis zum Ende ihrer Frist weiter entziehen. Weil jede Instanz mindestens etwa jede Minute fragt, betrifft das
+  allein eine Sperre unmittelbar vor dem Ausfall.
 
 ## Fragen an den Operator
 
@@ -147,9 +150,11 @@ zulässig. Er ist dann Teil der Umsetzung: `connectorVersion` und die Nachweise 
    entzogene Zugänge bleiben dort bestehen, bis die Sperre endet oder jemand am Ziel eingreift. Empfehlung: ja. Das
    Lastenheft bleibt unverändert.
 2. **Dürfen Entzüge weiterlaufen, wenn die Quelle ausfällt, bis zu einer Frist des Betreibers von höchstens 24 Stunden,
-   ohne Angabe 0?** Folge mit Frist: Ein Adapter kann in dieser Zeit lesen und entziehen, obwohl er inzwischen gesperrt
-   wurde. Folge ohne Frist: Mit dem Ausfall ruhen sofort auch alle Entzüge dieser Fachdomäne. Empfehlung: ja. Der
-   Höchstwert ist abgewogen, nicht gemessen.
+   ohne Angabe 0?** Folge mit Frist: Ein inzwischen gesperrter Adapter erhält bis zu ihrem Ende weiter Zugangsdaten. Die
+   BLF beauftragt ihn nur mit Lesen und Entziehen; ist sein Code bösartig, kann sie anderes nicht verhindern. Startet
+   eine Instanz im Ausfall neu, entzieht auch sie nichts, bis die Quelle antwortet. Folge ohne Frist: Mit dem Ausfall
+   ruhen sofort auch alle Entzüge dieser Fachdomäne. Bei „nein“ entfallen `outageLimit` und die Zeile „innerhalb der
+   Frist“; alles andere bleibt. Empfehlung: ja. Der Höchstwert ist abgewogen, nicht gemessen.
 
 ## Verglichene Alternativen
 
@@ -199,18 +204,25 @@ Admission = ADMITTED | DENIED { lockId: UUID? } | UNAVAILABLE
 AdmissionBinding { domainId: Text, admission: ConnectorAdmission, outageLimit: Duration }
 ```
 
-`ProvisioningOrder` erhält `lockId: UUID?` nach `reasonCode`. Neuer Buchstabe:
+`ProvisioningOrder` erhält `lockId: UUID?` nach `reasonCode`. Dazu:
+
+> `lockId` ist gesetzt, solange `reasonCode` `CONNECTOR_NOT_ADMITTED` ist und die Antwort eine Kennung nannte, sonst
+> leer.
+
+Neuer Buchstabe:
 
 > - g) **`ConnectorAdmission`** setzt eine Fachdomäne außer `iam` um, die für die Installation Freigaben oder Sperren
 >   ihrer Connectoren führt. Die Komposition bindet ihn mit `AdmissionBinding` höchstens einmal je Fachdomäne; eine
 >   zweite Umsetzung und eine für `iam` sind `PORT_NOT_CONFIGURED` mit `ConnectorAdmission`. Ohne Umsetzung ist jeder
 >   Connector zugelassen. `outageLimit` legt der Betreiber fest, von 0 bis 24 Stunden, ohne Angabe 0; ein anderer Wert
 >   ist `INSTALLATION_CONFIGURATION_INVALID` mit `outageLimit` in `parameter` (SPEC-428 Nr. 3 a)). `admit` liest bei
->   jeder Frage die Quelle des Betreibers (SPEC-202 Nr. 6), begrenzt die Wartezeit auf sie und ruft weder Ziel noch
->   Connector auf. `DENIED` heißt gesperrt, dann mit der Kennung der Sperre, oder nicht freigegeben, dann ohne.
->   `UNAVAILABLE` heißt, dass sie nicht lesbar ist oder nicht rechtzeitig antwortet; eine frühere Antwort gibt die
->   Umsetzung nicht zurück. Eine Ausnahme gilt als `UNAVAILABLE`; ihr Text steht in keinem Log, Fehler oder
->   Audit-Ereignis. Die Umsetzung ist kein Connector; Nr. 1 a) begrenzt ihre Abhängigkeiten nicht.
+>   jeder Frage die Quelle des Betreibers (SPEC-202 Nr. 6) und ruft weder Ziel noch Connector auf. `DENIED` heißt
+>   gesperrt, dann mit der Kennung der Sperre, oder nicht freigegeben, dann ohne. `UNAVAILABLE` heißt, dass sie nicht
+>   lesbar ist oder nicht rechtzeitig antwortet; eine frühere Antwort gibt die Umsetzung nicht zurück. Die Bibliothek
+>   wartet je Frage höchstens `ADMISSION_TIMEOUT`; danach gilt `UNAVAILABLE`, und eine spätere Antwort bleibt ohne
+>   Wirkung. Solange die Umsetzung eine so abgelaufene Frage nicht beendet hat, stellt die Instanz dieser Umsetzung
+>   keine weitere; jede gilt sofort als `UNAVAILABLE`. Eine Ausnahme gilt als `UNAVAILABLE`; ihr Text steht in keinem
+>   Log, Fehler oder Audit-Ereignis. Die Umsetzung ist kein Connector; Nr. 1 a) begrenzt ihre Abhängigkeiten nicht.
 
 **SPEC-677 Nr. 2 a),** neue Ziffer nach 5.:
 
@@ -218,10 +230,10 @@ AdmissionBinding { domainId: Text, admission: ConnectorAdmission, outageLimit: D
 >    fragt vor jedem `read`, `list` und `apply`, gleich welcher Vorgang ihn verlangt, bevor sie eine `TargetSession`
 >    bildet, und in jedem `beforeWrite`, je außerhalb einer Transaktion und vor der, die den Aufruf festhält. Eine
 >    Antwort gilt allein für diesen Aufruf. Die Angaben der Frage sind die der Bindung.
->    - (1) **Stand je Instanz:** Je `AdmissionRequest` hält sie im Arbeitsspeicher die letzte Antwort außer
->      `UNAVAILABLE` und bei `ADMITTED` den Beginn der Frage, gemessen mit einer Uhr, die nicht zurückspringt. In jedem
->      Arbeitslauf fragt sie für jede eingebundene Umsetzung und jeden `configurationDigest` mit Nachweis auch ohne
->      fälligen Auftrag, höchstens einmal je Minute.
+>    - (1) **Stand je Instanz:** Je `AdmissionRequest` hält sie im Arbeitsspeicher die Antwort auf die zuletzt begonnene
+>      Frage, die nicht mit `UNAVAILABLE` endete, und bei `ADMITTED` den Beginn der Frage, gemessen mit einer Uhr, die
+>      nicht zurückspringt. In jedem Arbeitslauf fragt sie für jede eingebundene Umsetzung und jeden
+>      `configurationDigest` mit Nachweis auch ohne fälligen Auftrag, höchstens einmal je Minute.
 >    - (2) **`DENIED`:** Sie ruft den Connector nicht auf und bildet keine Session; in `beforeWrite` liefert sie `STOP`.
 >      Das gilt für jeden Auftrag, auch einen Entzug. Grund ist `CONNECTOR_NOT_ADMITTED`, `lockId` die der Antwort.
 >    - (3) **`UNAVAILABLE`:** Ist die letzte Antwort `DENIED`, gilt (2) mit deren `lockId`. Ist sie `ADMITTED` und liegt
@@ -234,8 +246,18 @@ AdmissionBinding { domainId: Text, admission: ConnectorAdmission, outageLimit: D
 >      keinen Versuch und keine lesende Wiederholung und geht nach `RETRYABLE` mit der Höchstwartezeit nach SPEC-166,
 >      nie nach `QUARANTINED`. Eine Situation und eine Sperre der Ressource entstehen daraus nicht. Schon gesendete
 >      Aufrufe folgen Nr. 3 und 4. Trägt er Code, Grund und `lockId` schon aus seinem letzten Versuch, entstehen weder
->      Audit-Ereignis noch Meldung erneut, auch nicht `PROTECTIVE_MEASURE_BLOCKED`. Ein Bestandslauf endet `INCOMPLETE`
->      mit demselben Code.
+>      Audit-Ereignis noch Meldung erneut, auch nicht `PROTECTIVE_MEASURE_BLOCKED`. Dasselbe gilt, wenn der Grund
+>      `ADMISSION_UNAVAILABLE` wäre und der Auftrag schon `CONNECTOR_NOT_ADMITTED` trägt; Grund und `lockId` bleiben
+>      dann stehen. Ein Bestandslauf endet `INCOMPLETE` mit demselben Code.
+
+**SPEC-677 Nr. 8 e),** nach dem Satz zu `CAPABILITY_MISSING`:
+
+> Darf er sie nach Nr. 2 a) 6. (3) nicht senden, geht er nach den Entzügen mit dessen Folge nach `RETRYABLE`, ebenso
+> ohne `prepareComplete`, außer ein Aufruf des Auftrags in `calls` ist noch zu klären.
+
+Im Satz danach „Beides geschieht“ zu „Das geschieht je“.
+
+**Neuer Wert** neben `HOLD_TRIGGER_KEY_TIMEOUT` (SPEC-546): `ADMISSION_TIMEOUT`, 5 s, fest, Kennung bei der Übernahme.
 
 **SPEC-678 Nr. 1,** bei der Einbindung je Fachdomäne und Zielart:
 
@@ -294,8 +316,11 @@ Fake, der allein antwortet; Frist, Stand und Folge liegen in der Bibliothek.
 | Fall | Bezug | Inhalt |
 |---|---|---|
 | `PRV-CT-181` | e), i), j) | **Gesperrter Connector,** Bindungen in A (aktiv) und B (gesperrter Mandant), je ein offener Entzug, in A auch eine Schutzmaßnahme und eine Erweiterung; die Quelle antwortet `DENIED` mit L1. In A: kein Aufruf, keine Session, Code, Grund `CONNECTOR_NOT_ADMITTED` und L1 am Auftrag, `RETRYABLE`, `attempts` und `readRetries` gleich über mehr als `PROVISIONING_MAX_READ_RETRIES` Übernahmen, keine Sperre der Ressource. Je Auftrag ein Audit-Ereignis, dazu einmal `PROTECTIVE_MEASURE_BLOCKED`, alle mit L1; keine Metrik nennt L1. Bestandslauf: `INCOMPLETE`. L2 statt L1: genau ein weiteres Ereignis je Auftrag. Ohne `lockId`: ebenso, das Feld leer. B wird wieder aktiv: ebenso. Restore mit Angabe: ebenso, die Quelle antwortet unverändert. Bindung mit anderem Connector derselben Fachdomäne: läuft. `DENIED` zwischen zwei schreibenden Zielaufrufen eines `apply`: `STOP`, kein zweiter, `STOPPED`; mit unbekanntem Ausgang des ersten `UNKNOWN` und Schreibsperre. `DENIED` nach `APPLIED` vor dem Lesen: danach `VERIFIED` ohne weiteres Schreiben. Wieder `ADMITTED`: alle `VERIFIED` ohne Entscheidung einer Person |
-| `PRV-CT-182` | e), i) | **Ausfall der Quelle,** steuerbare Uhr, `outageLimit` 1 h, zuletzt `ADMITTED`, dann `UNAVAILABLE`: Entzug, Leeren vor einem öffnenden Löschen und Bestandslauf laufen. Das öffnende Löschen, Erweiterung und neutraler Auftrag lesen, schreiben nicht und tragen `ADMISSION_UNAVAILABLE` ohne `lockId`. Vom gemischten Auftrag (Fachdomäne mit `RestoreHold`) geht allein der einschränkende Teil hinaus, eine Übernahme sendet nichts. Unbekannter Ausgang einer Erweiterung und Entzug derselben Ressource: gelesen, dann entzogen. Nach genau 1 h läuft der Entzug noch, danach kein Aufruf; ebenso zwischen zwei Zielaufrufen (`STOP`). Ohne Auftrag seit mehr als 1 h, der Arbeitslauf fragt weiter: Der Entzug läuft nach Beginn des Ausfalls. Eigene Läufe: `outageLimit` 0 kein Aufruf; zuletzt `DENIED` mit L1 bleibt so ohne Frist; `admit` wirft mit synthetischem Wert im Text wie `UNAVAILABLE`, der Wert steht nirgends; Neustart im Ausfall `READY` ohne Aufruf, nach `ADMITTED` laufen die Aufträge ohne Neustart. `outageLimit` 25 h und negativ: `INSTALLATION_CONFIGURATION_INVALID`. Zweite Umsetzung und Umsetzung für `iam`: `PORT_NOT_CONFIGURED`. Ohne Umsetzung läuft alles |
+| `PRV-CT-182` | e), i) | **Ausfall der Quelle,** steuerbare Uhr, `outageLimit` 1 h, zuletzt `ADMITTED`, dann `UNAVAILABLE`: Entzug, Leeren vor einem öffnenden Löschen und Bestandslauf laufen. Das öffnende Löschen, Erweiterung und neutraler Auftrag lesen, schreiben nicht und tragen `ADMISSION_UNAVAILABLE` ohne `lockId`. Vom gemischten Auftrag (Fachdomäne mit `RestoreHold`) geht allein der einschränkende Teil hinaus, eine Übernahme sendet nichts. Unbekannter Ausgang einer Erweiterung und Entzug derselben Ressource: gelesen, dann entzogen. Nach genau 1 h läuft der Entzug noch, danach kein Aufruf; ebenso zwischen zwei Zielaufrufen (`STOP`). Ohne Auftrag seit mehr als 1 h, der Arbeitslauf fragt weiter: Der Entzug läuft nach Beginn des Ausfalls. Eigene Läufe: `outageLimit` 0 kein Aufruf; zuletzt `DENIED` mit L1 bleibt so ohne Frist; `admit` wirft mit synthetischem Wert im Text wie `UNAVAILABLE`, der Wert steht nirgends; Neustart im Ausfall `READY` ohne Aufruf, nach `ADMITTED` laufen die Aufträge ohne Neustart. `outageLimit` 25 h und negativ: `INSTALLATION_CONFIGURATION_INVALID`. Zweite Umsetzung und Umsetzung für `iam`: `PORT_NOT_CONFIGURED`. Ohne Umsetzung läuft alles. `admit` kehrt nicht zurück: nach 5 s wie `UNAVAILABLE`; der Auftrag einer zweiten Fachdomäne läuft; die späte Antwort `ADMITTED` ändert den Stand nicht. Fachdomäne mit `AttemptValues`, Erweiterung im Ausfall: kein `prepareComplete` |
 | `PRV-CT-183` | e), i) | **`DeferredConnector`:** Initialisierung, Vorlage und Freigabe gelingen ohne `create`; ebenso bei `DENIED` und bei `UNAVAILABLE` ohne frühere Antwort. Nach `ADMITTED` genau einmal, auch bei zwei gleichzeitigen Aufträgen, und vor der ersten Session. Je eigener Lauf mit abweichender Version, Operation und Garantie: kein `read`, `list` und `apply`, keine Session, `DESCRIPTOR_MISMATCH`, `attempts` gleich, ein Logeintrag. `create` wirft einmal mit synthetischem Wert: `CONNECTOR_CREATION_FAILED`, der Wert steht nirgends, die nächste Übernahme läuft. `TargetConnector` bei umgesetztem Vertrag: `PORT_NOT_CONFIGURED`. `reasonCodes` nennt `CONNECTOR_NOT_ADMITTED`: `CONNECTOR_CONFIGURATION_INVALID` |
+
+`PTC-CT-06`, ergänzt: „liegt dem Artefakt eine Beschreibung bei (SPEC-678 Nr. 1), gleicht sie `descriptor()` in allen
+Angaben“.
 
 `PTC-CT-25` aus dem ersten Entwurf entfällt; die Nummer ist frei.
 
@@ -320,6 +345,9 @@ Fake, der allein antwortet; Frist, Stand und Folge liegen in der Bibliothek.
 | Ohne frühere Antwort gilt `UNAVAILABLE` als zugelassen | `PRV-CT-182` |
 | Eine Ausnahme gilt als `ADMITTED`; ihr Text steht im Log (je eine) | `PRV-CT-182` |
 | `outageLimit` über 24 h wird angenommen | `PRV-CT-182` |
+| `admit` ohne Zeitgrenze | `PRV-CT-182` |
+| Eine späte Antwort zählt | `PRV-CT-182` |
+| Ein durch den Ausfall zurückgehaltener Auftrag löst Werte auf | `PRV-CT-182` |
 | `create` oder `descriptor()` läuft vor der Zulassung (je eine) | `PRV-CT-183` |
 | Der Vergleich der Beschreibung fehlt; prüft allein die Version (je eine) | `PRV-CT-183` |
 | Ein `TargetConnector` wird trotz Vertrag angenommen | `PRV-CT-183` |
@@ -347,6 +375,7 @@ Zielbindung erhält er dadurch nicht; sie braucht weiter die Freigabe durch zwei
 | `SPEC-674` Nr. 3 | Typen, `ProvisioningOrder` und g) ergänzt |
 | `SPEC-677` Nr. 1 | unverändert; `kind` und gemischter Auftrag werden verwendet |
 | `SPEC-677` Nr. 2 a) 4., 2 f), 3, 4, 6 | unverändert; `beforeWrite` führt die Prüfungen nach Nr. 2 schon aus, die Folge gleicht der einer nicht verwendbaren Konfiguration |
+| `SPEC-677` Nr. 8 e) | Zurückhalten beim Ausfall ergänzt |
 | `SPEC-678` Nr. 1 und 2 | späte Erzeugung und vorbehaltene Gründe ergänzt; Signatur von `TargetConnector` unverändert |
 | `SPEC-679` Nr. 1 | unverändert; `InventoryRun` nennt den Code, die Kennung steht im Audit |
 | `SPEC-679` Nr. 2 und 3, `SPEC-682` | ergänzt |
@@ -369,6 +398,7 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 | Datum | Ereignis |
 |---|---|
 | 2026-12-23 | Vorgelegt als `Proposed`, aus einem gemeinsamen ersten Entwurf mit [ADR-0198](0198-zielbindung-ohne-ressourcenklassen.md) herausgelöst; Review-Befunde dazu und Antworten von Open PAM eingearbeitet |
+| 2026-12-23 | Befunde des Reviews gemeinsam mit dem Entwurf der Spezifikation eingearbeitet |
 
 ---
 
