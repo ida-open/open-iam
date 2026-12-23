@@ -28,7 +28,7 @@ Verträge), [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierun
 [LH-RB-14](../../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) ·
 [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md);
-[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) (Proposed),
+[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md),
 [ADR-0178](../../adr/0178-typartefakt-der-stellvertretungen.md)
 
 **Berührte Spec-Stellen:** `SPEC-382` (Policy-Port) · `SPEC-384` (Berechtigungsmodell, Quellen von Bedingungen) ·
@@ -104,7 +104,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 Die Festlegungen stehen vor diesem Slice:
-[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) (Proposed, Modul `blf-decision`,
+[ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) (Modul `blf-decision`,
 Fitness Functions `ARCH-NEG-36` und `ARCH-NEG-37`),
 [`LH-FA-58.a`](../../../../spec/specification.md#lh-fa-58a--fachdomänenunabhängige-zugriffsentscheidung),
 [`LH-FA-59.a`](../../../../spec/specification.md#lh-fa-59a--sicherheitsinformationen-und-auflagen), `SPEC-646` bis
@@ -174,8 +174,8 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | `blf/types/blf-decision-types/` | neu | Typmodul `decision_delegation`, Paket `io.github.pt9912.openiam.blf.decision.types`, allein auf `blf-api` (`SPEC-646` Nr. 1 e)), mit Beschreibungen nach `SPEC-253` Nr. 13 und dem Test des Typartefakts; Ort neben `blf/core/`, wie `iam/types/`, weil a-check die Regeln der Typmodule je Pfad anwendet |
 | `blf/core/blf-catalog/`, `TypeRules.kt` | update | `decision_delegation` in der Liste zu `@Managed` (`SPEC-253` Nr. 12 d)); dass `blf-decision` den Typ verlangt (`SPEC-253` Nr. 11), meldet das Modul bei der Initialisierung |
 | `blf/bom/`, `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` | update | BOM führt beide neuen JARs (`SPEC-060`); Untergrenze je neuem Modul |
-| `.a-check.yml`, Lauf `TypeModule*Test` in `blf-testing` | update | Schicht, Allowlist, Importliste und Sperrliste der Typmodule (`SPEC-076` d)) auch für `blf/types/`; Sollform der Projekte |
-| `settings.gradle.kts` und a-check-Regeln | update | neue Module und ihre Grenzen, `ARCH-NEG-36` und `ARCH-NEG-37` ([LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
+| `.a-check.yml`, `blf/testing/blf-testing/build.gradle.kts` samt Lauf `TypeModule*Test` | update | Schicht, Allowlist, Importliste und Sperrliste der Typmodule (`SPEC-076` d)) auch für `blf/types/`; Sollform der Projekte. Die Eigenschaft `openiam.typeModules.directory` nennt heute allein `iam/types`; der Lauf liest danach beide Verzeichnisse |
+| `settings.gradle.kts`, `tools/repo/architecture-settings.gradle.kts` und a-check-Regeln | update | neue Module und ihre Grenzen, `ARCH-NEG-36` und `ARCH-NEG-37` ([LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
 | `blf/testing/blf-testing/` | update | Vertragsfälle und Double der Sicherheitsinformationen |
 | Testdateien des neuen Moduls | neu | Kriterien in **Bezug** |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
