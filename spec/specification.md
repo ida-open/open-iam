@@ -643,7 +643,10 @@ Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses 
 - g) Lease, Backoff und Fencing: SPEC-213.
 - h) Das Rückschreiben fragt den Port nicht (SPEC-382 Nr. 5 f)); es unterliegt der Prüfung auf Vorteile mit den
   vereinigten Urhebern, auch den offenen (SPEC-386 Nr. 8 b) und e), Nr. 9 a)). `POLICY_UNAVAILABLE` und
-  `POLICY_LIMIT_EXCEEDED` erhöhen `attempts` nicht (SPEC-382 Nr. 7). `PERSISTENCE_UNAVAILABLE` zählt einen Versuch wie
+  `POLICY_LIMIT_EXCEEDED` erhöhen `attempts` nicht (SPEC-382 Nr. 7). Jeder solche Durchlauf zählt in
+  `blf.recalculation.deferred` (SPEC-1000) und erzeugt einen Logeintrag mit `job_id` und `code`, ohne Werte (SPEC-128).
+  Das Warten der Aufgabe eines Vermerks auf Zwischenwerte (SPEC-386 Nr. 9 a) (3)) ist kein Fehler und zählt dort nicht.
+  `PERSISTENCE_UNAVAILABLE` zählt einen Versuch wie
   jeder andere Fehler, auch wenn es aus dem Warten am Vorrat der Verbindungen folgt (SPEC-441 Nr. 2 h) (3)).
 - i) `ruleVersion` nennt `packageId` und `version` genau eines Stands. Ein Auftrag rechnet allein dessen berechnete
   Attribute am Objekt und schreibt sie in einer Mutation; liest die Ursache Regeln mehrerer Pakete, entsteht je Paket
@@ -1058,6 +1061,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - d) Gleichen alle genannten Werte den gespeicherten und ändert sich keine Relation, entsteht weder Version noch
      Ereignis noch Audit; das Ergebnis nennt den Stand. Nennt die Änderung ein pseudonymisiertes Attribut, gilt sie
      stets als Änderung, auch für den Befehl eines Prozesses; sie bildet die Gleichheitsformen neu (SPEC-235 Nr. 7 a)).
+     Beiträge am Vermerk einer Neuberechnung löst sie allein mit einem anderen Wert ab (SPEC-386 Nr. 9 a) (1)).
      Auch ohne Version vereinigt die Transaktion die Urhebermengen der genannten Positionen, und ohne Wirkung nach e)
      die der Kantenmenge (SPEC-402 Nr. 7 b)).
      Die fachlich geänderten Attributpositionen jeder gespeicherten neuen Version belegt SPEC-441 Nr. 4 f) (3).
@@ -1984,7 +1988,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      `blockKeysBySites` liefert den Schlüssel jedes Vermerks des Mandanten, dessen `contributions` eine der genannten
      Stellen oder irgendeine Stelle mit einer der `objectIds` als `objectId` führen, jeden einmal und in dieser Folge.
      Leere Listen liefern nichts. Zwei Stellen sind gleich, wenn alle fünf Felder gleich sind, ein fehlendes ist gleich
-     einem fehlenden; `revision`, `causes` und `rejected` zählen nicht. `blockKeysBySites` gilt für Vermerke jeder
+     einem fehlenden; `revision`, `sameValue`, `causes` und `rejected` zählen nicht. `blockKeysBySites` gilt für
+     Vermerke jeder
      Wertform und liest keinen Ausgangswert.
    - f) **`eraseTenant`:** Ein Datensatz ist ein Auftrag, ein Aktivierungsauftrag, ein offener Eintrag mit seinen `jobs`
      oder ein Vermerk mit seinen `contributions`; der Aufruf zählt diese Zeilen aller vier Arten, nicht die Kennungen in
@@ -2161,7 +2166,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-22` | `ObjectStore`, Löschprotokoll: `recordDeletion` dreier Einträge mit gleichem `deletedAt` (Kennungen mit unterschiedlichem ersten Byte, eingefügt in anderer Reihenfolge) und eines des Mandanten ohne `objectId`; `pendingDeletions` mit `limit` 2 und ohne und `countPendingDeletions` im leeren und gefüllten Bestand sowie nach den nachfolgenden Löschprotokolloperationen; bei je einer regulär abgebrochenen Transaktion mit einer weiteren `recordDeletion` bzw. `confirmArchived` Zählung vor Abbruch und nach Rücknahme; getrennte Zählung der Löschprotokolle in A und B; dasselbe `recordDeletion` mit anderem `deletedAt`; `confirmArchived` des ersten, dann nochmals und für einen nie aufgenommenen Eintrag, danach `recordDeletion` des bestätigten; in A drei Objekte, davon eines mit drei Versionen und zwei Formen, ein ausstehender Eintrag, in B ein Objekt: `eraseTenant` von A mit `limit` 2, nochmals mit 2, nochmals; zusätzlich `lockReplaySubject` bei eingeschränkter Registrierung, mit anwesendem bzw. fehlendem Objekt und vorhandenen eingehenden und ausgehenden Relationen | Gleichstand nach `objectId` aufsteigend, der Eintrag des Mandanten zuerst; die ersten zwei bzw. alle vier. Die Anzahl ist im leeren Bestand 0 und nach den vier Einträgen 4, unabhängig vom Seitenlimit. Sie zählt genau die tatsächlich ausstehenden Einträge einschließlich des Mandanteneintrags. Die Anzahl bleibt bei wirkungslosen Aufrufen erhalten, sinkt nur bei der wirksamen Bestätigung des ausstehenden Eintrags, folgt den eigenen Schreibungen der Transaktion und bleibt nach ihrer Rücknahme im vorherigen Stand. A und B liefern je ihren vollständigen Bestand und `eraseTenant` erhält die ausstehenden Einträge samt Anzahl; das zweite `recordDeletion` ändert nichts, der erste `deletedAt` bleibt; das zweite und das unbekannte `confirmArchived` ohne Wirkung, der bestätigte Eintrag wird nicht erneut ausstehend; `eraseTenant` nennt 2, dann 1, dann 0, entfernt Objekte samt Historie und Formen, lässt den ausstehenden Eintrag und das Löschprotokoll stehen (der bestätigte bleibt bestätigt) und ändert B nicht. Der Bestandsaufruf nennt gespeicherten Typ und tatsächlich beteiligte Arten unabhängig von der Registrierung, liefert nur bei fehlendem Objekt `null` und übernimmt keine Relation eines anderen Mandanten. |
    | `PERS-CT-23` | `OutboxStore`: in A vier Zeilen, drei davon mit `markSent` zu einem `sentAt` vor, gleich und nach `sentUntil`, die vierte ohne `sentAt`; in B eine mit `sentAt` vor `sentUntil`; `purgeSent` von A mit `limit` 1, nochmals mit 10, nochmals; `markHandled` und `markSent` in A mit einer unbekannten `eventId` und mit der der Zeile von B | 1, dann 1, dann 0; entfernt sind die Zeilen mit `sentAt` vor und gleich `sentUntil` (`trace` liefert `null`), die mit `sentAt` danach und die ohne bleiben unverändert, B ändert sich nicht; beide Aufrufe `false` ohne Wirkung und ohne Ausnahme, die Zeile von B bleibt unmarkiert |
    | `PERS-CT-24` | `RecalculationStore`, Aufträge: in A sechs Aufträge eines Objekts, je einer in `IN_PROGRESS`, `QUARANTINED`, `COMPLETED` und `DISCARDED` und zwei in `PENDING` mit verschiedener `ruleVersion`, in B einer in `PENDING`; `countPending`, `countQuarantined`, `unfinished` mit dem Objekt, `list` ohne `status` und mit `DISCARDED`; drei offene Einträge mit `jobs` `[j1, j2]`, `[j1]` und ohne `jobs`, `completeJob` von j1, nochmals, von j2 und von einer unbekannten Kennung | `countPending` 1 und 1, `countQuarantined` 1, jeweils ohne B; `unfinished` führt die zwei in `PENDING`, `IN_PROGRESS` und `QUARANTINED`, nicht `COMPLETED` und `DISCARDED`; `list` alle sechs aufsteigend nach `jobId`, mit `DISCARDED` genau einen; nach j1 führt der erste Eintrag `[j2]`, der zweite entfällt, der dritte ist unverändert, die Wiederholung ändert nichts; nach j2 entfällt auch der erste; kein Auftrag ändert seinen Zustand, die unbekannte Kennung ohne Wirkung |
-   | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk; `removeBlock` mit veralteter und mit passender `version` und für `(objectId, attributeId)` ohne Vermerk, neben einem zweiten Vermerk desselben Objekts; ein Vermerk mit zwei Beiträgen derselben Stelle mit verschiedener `revision`, einer `rejected`, und einem an einer Regel; ein offener Eintrag mit `contributions`; `blockKeysBySites` mit zwei Stellen, die beide derselbe Vermerk führt und eine davon ein zweiter an einem anderen Objekt, mit einer Relation zu anderem `targetId`, mit derselben Position mit und ohne `packageId`, mit einer Stelle allein mit `objectId`, mit dieser Kennung in `objectIds`, mit einer, die allein ein anderer Mandant führt, und mit leeren Listen; über den portablen Zugang je ein Vermerk mit abwesendem Ausgangswert, `Text`, `Integer`, `Bool`, `Decimal`, `Date`, `DateTime`, `IntegerList`, leerer `IntegerList`, `TextList` und `DecimalList`, `putPortableBlock` mit passender `expectedVersion` über den Vermerk mit `IntegerList`. Berechnungsstand desselben Attributs in zwei Paketen und Mandanten; höhere Folge und Wiederholung; Aufruf für mehrere Attribute mit einer älteren Folge | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert; `removeBlock` mit veralteter Version und ohne Vermerk ist `false` ohne Wirkung, mit passender `true`, und danach fehlt allein der genannte Vermerk; jeder Beitrag kommt mit Stelle, `revision`, `causes` und `rejected` unverändert zurück, beide derselben Stelle nebeneinander; `blockKeysBySites` liefert jeden der beiden Schlüssel einmal, aufsteigend, mit `packageId` allein den Vermerk mit dem Beitrag der Regel, mit der Kennung in `objectIds` jeden Vermerk mit einer Stelle an diesem Objekt, für die übrigen Aufrufe nichts, und der offene Eintrag kommt mit `revision` und `contributions` unverändert zurück; `blockKeysBySites` liefert auch den Schlüssel eines Vermerks mit einem Ausgangswert außerhalb von `TypedValue`; der portable Zugang liefert jeden dieser Vermerke mit seinem Ausgangswert in dessen Form, `findBlock` und `blocksOf` den Vermerk mit abwesendem Ausgangswert, `Text`, `Integer` oder `Bool` wie er, `findBlock`, `blocksOf` und `blocks` enden bei einem Vermerk mit einem anderen Ausgangswert mit `IllegalStateException`. Berechnungsstände sind je Mandant, Objekt, Attribut und Paket getrennt; die höhere Folge bleibt und der Konflikt hinterlässt keine teilweise Fortschreibung |
+   | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk; `removeBlock` mit veralteter und mit passender `version` und für `(objectId, attributeId)` ohne Vermerk, neben einem zweiten Vermerk desselben Objekts; ein Vermerk mit zwei Beiträgen derselben Stelle mit verschiedener `revision`, einer `rejected`, einer mit `sameValue`, und einem an einer Regel; ein offener Eintrag mit `contributions`, einer mit `sameValue`; `blockKeysBySites` mit zwei Stellen, die beide derselbe Vermerk führt und eine davon ein zweiter an einem anderen Objekt, mit einer Relation zu anderem `targetId`, mit derselben Position mit und ohne `packageId`, mit einer Stelle allein mit `objectId`, mit dieser Kennung in `objectIds`, mit einer, die allein ein anderer Mandant führt, und mit leeren Listen; über den portablen Zugang je ein Vermerk mit abwesendem Ausgangswert, `Text`, `Integer`, `Bool`, `Decimal`, `Date`, `DateTime`, `IntegerList`, leerer `IntegerList`, `TextList` und `DecimalList`, `putPortableBlock` mit passender `expectedVersion` über den Vermerk mit `IntegerList`. Berechnungsstand desselben Attributs in zwei Paketen und Mandanten; höhere Folge und Wiederholung; Aufruf für mehrere Attribute mit einer älteren Folge | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert; `removeBlock` mit veralteter Version und ohne Vermerk ist `false` ohne Wirkung, mit passender `true`, und danach fehlt allein der genannte Vermerk; jeder Beitrag kommt mit Stelle, `revision`, `sameValue`, `causes` und `rejected` unverändert zurück, beide derselben Stelle nebeneinander; `blockKeysBySites` liefert jeden der beiden Schlüssel einmal, aufsteigend, mit `packageId` allein den Vermerk mit dem Beitrag der Regel, mit der Kennung in `objectIds` jeden Vermerk mit einer Stelle an diesem Objekt, für die übrigen Aufrufe nichts, und jeder offene Eintrag kommt mit `revision`, `sameValue` und `contributions` unverändert zurück; `blockKeysBySites` liefert auch den Schlüssel eines Vermerks mit einem Ausgangswert außerhalb von `TypedValue`; der portable Zugang liefert jeden dieser Vermerke mit seinem Ausgangswert in dessen Form, `findBlock` und `blocksOf` den Vermerk mit abwesendem Ausgangswert, `Text`, `Integer` oder `Bool` wie er, `findBlock`, `blocksOf` und `blocks` enden bei einem Vermerk mit einem anderen Ausgangswert mit `IllegalStateException`. Berechnungsstände sind je Mandant, Objekt, Attribut und Paket getrennt; die höhere Folge bleibt und der Konflikt hinterlässt keine teilweise Fortschreibung |
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Beiträgen, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Beiträge, solange er besteht), B ändert sich nicht |
    | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, je einmal mit `TENANT(A)` und mit `INSTALLATION`; `work` hält den Thread fest, in dem es läuft | In beiden Geltungsräumen ist es der Thread, der `execute` gerufen hat |
    | `PERS-CT-28` | Abgebrochene Transaktion (Nr. 2 a)), `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; in einer zweiten Ausführung fängt `work` sie und ruft danach `get` von d1; in einer dritten Ausführung, im Aufbau von `relation-store`, nachdem eine eigene Transaktion Quelle und Ziel angelegt hat, legt es eine Relation r1 zwischen ihnen an und eine zweite mit derselben `relationId`, fängt die `StoreViolation` und kehrt normal zurück; in einer vierten, wieder über die Probetabellen, schreibt es d1, fängt einen Fehler der Datenhaltung, den das Mittel `ContractWriteFaults.failNextWrite` des Aufbaus (Fehlerinjektion nach SPEC-087 und SPEC-299 Nr. 2 d)) am folgenden Schreiben in der Datenhaltung auslöst, und kehrt normal zurück; in einer fünften, im Aufbau von `counter-store`, `RIGHTS` von A nie erhöht, ruft es `ADVANCE` ohne `expected` und danach `ADVANCE` mit `expected` 0, fängt das `TransactionFailed` mit `CONFLICT` und kehrt normal zurück; im Aufbau von `recalculation-store`, nachdem eine eigene Transaktion einen Auftrag j1 mit einer Änderung als Ursache, einen Auftrag j2 mit eigener Kennung und einer Aktivierung als Ursache, sonst gleich j1 (Objekt, Regelversion, `causeVersion`), angelegt und für ein Objekt o1 die Folge 4 eines Attributs geschrieben hat: in einer sechsten legt es einen Auftrag j3 mit eigener Ursache an, dann eine Kopie von j2 mit der Kennung von j1, deren Ursache schon belegt ist, sodass das Anlegen nichts schreibt und die Kennung vergleicht, fängt das `CONFLICT` und kehrt normal zurück; in einer siebten schreibt es mit `recordCompletedSequence` die Folge 1 für ein Objekt o2, dann die Folge 2 desselben Attributs für o1, fängt das `CONFLICT` und kehrt normal zurück; nach jeder Ausführung in einer neuen Transaktion `get` von d1, `find` von r1, `READ` auf `RIGHTS` von A, `find` von j3 bzw. `completedSequences` von o2 | Jede der sieben Ausführungen endet mit einer Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; in der zweiten wirft schon das `get` nach der Verletzung; d1, r1 und j3 sind nicht festgeschrieben, `RIGHTS` von A steht auf 0, o2 hat keine Folge |
@@ -4355,8 +4360,12 @@ um 1 und setzt `nextRunAt` auf `now` plus das Backoff nach SPEC-166 für die so 
 wächst damit bis zur Höchstwartezeit. Ein neuer Schritt und ein gezählter Versuch setzen `stepDeferrals` auf 0; fehlt
 es bei einer Bestandsinstanz, gilt 0. Eine Höchstzahl hat es nicht. Jeder Durchlauf ohne Versuch, der wegen eines
 Fehlers endet, zählt in `blf.process.step.deferred` (SPEC-684) und erzeugt einen Logeintrag mit `instance_id`,
-`step_id` und `code`, ohne Werte (SPEC-128). Das Warten auf eine Neuberechnung ist kein Fehler und zählt allein in
-`stepDeferrals`. Dauerhaft fehlende erforderliche Herkunft beendet den Schritt nach SPEC-401 Nr. 4 g).
+`step_id` und `code`, ohne Werte (SPEC-128). Das Warten auf eine Neuberechnung ist kein Fehler und zählt zunächst allein
+in `stepDeferrals`. Jeder solche Durchlauf, dessen Backoff vor dem Jitter die Höchstwartezeit erreicht (SPEC-166), zählt
+ebenso in `blf.process.step.deferred` und erzeugt den Logeintrag, beides mit `code` gleich `RECALCULATION_PENDING`. So
+wird ein dauerhaftes Warten sichtbar, gleich woran die Neuberechnung hängt; am Schritt ändert sich dadurch nichts.
+`RECALCULATION_PENDING` steht allein in Metrik und Logeintrag, kein Aufruf liefert ihn.
+Dauerhaft fehlende erforderliche Herkunft beendet den Schritt nach SPEC-401 Nr. 4 g).
 
 `status` ist eine geschlossene Menge (SPEC-121 Nr. 1): `RUNNING`, `COMPLETED`, `FAILED`, `ABORTED`; zulässig sind nur
 `RUNNING → COMPLETED`, `RUNNING → FAILED` und `RUNNING → ABORTED` (SPEC-005 Nr. 4), alle Endzustände sind terminal.
@@ -5290,7 +5299,12 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        einer eigenen Schreibung oder aus einer Aktivierung aus, die seine Regel einführt oder ändert, fällt keine
        Wahl: Der Schritt endet ohne Wirkung und wird ohne Versuch und ohne Höchstzahl wiederholt. Sie steht aus,
        solange der offene Eintrag (SPEC-386 Nr. 8 e)) noch keine Aufträge nennt, der Aktivierungsauftrag für den Typ
-       nicht abgeschlossen ist oder ein Auftrag daraus für das Objekt in `PENDING` oder `IN_PROGRESS` steht. Auf einen
+       nicht abgeschlossen ist oder ein Auftrag daraus für das Objekt in `PENDING` oder `IN_PROGRESS` steht. Trägt das
+       Attribut einen Vermerk mit einem Beitrag an einer Position, die diese Instanz geschrieben hat, oder an der Regel
+       einer solchen Aktivierung, steht sie auch aus, solange dessen Aufgabe (SPEC-386 Nr. 9 a) (1)) in `PENDING` oder
+       `IN_PROGRESS` steht, auch eine jüngere, die an ihre Stelle trat. Wartet diese Aufgabe ihrerseits auf einen
+       Zwischenwert, dessen Auftrag in `QUARANTINED` steht oder zuletzt mit `POLICY_LIMIT_EXCEEDED` endete, wartet der
+       Schritt nicht; auch dann zählen die `causes` nach dem folgenden Satz. Auf einen
        Auftrag in `QUARANTINED` und auf einen, dessen letzter Durchlauf mit `POLICY_LIMIT_EXCEEDED` endete (SPEC-386
        Nr. 9 a) (3)), wartet der Schritt nicht, auch nicht während dessen Wiederholung; seine `causes` zählen dann für
        beide Kandidaten mit.
@@ -6908,15 +6922,19 @@ schon besteht, gelten bei jeder.
 
      ```text
      OpenInputCause { tenantId, changeId, objectId, attributeId?, relationTypeId?, targetId?, causeId, causeVersion,
-                      eventId?, causes, revision, contributions[]?, jobs[]? }
+                      eventId?, causes, revision, sameValue, contributions[]?, jobs[]? }
      ```
 
      `changeId` ist die Kennung der Änderung, aus der die Aufträge entstehen; sie hat genau eine Ursache (`causeId`,
      `causeVersion`, [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1) und höchstens ein Ereignis (`eventId`, ohne eines
      bei ruhenden Relationen). Beim Anlegen eines Objekts mit einem berechneten Attribut entsteht außerdem ein Eintrag
      ohne `attributeId` und Relation. `revision` ist der Stand des Rechtezählers (Nr. 6) in der Transaktion der
-     Änderung. `contributions` steht allein am Eintrag eines berechneten Attributs und nennt die Beiträge nach d) mit
-     Stelle, `revision` und Urhebern (Nr. 9 a)); jeder andere Eintrag ist selbst der eine Beitrag seiner Eingabe. `jobs`
+     Änderung. `sameValue` ist wahr, wenn die Änderung ein pseudonymisiertes Attribut mit dem Wert schrieb, den es im
+     gesperrten Stand schon trug (SPEC-440 Nr. 2 d)): Neu sind dann allein die Gleichheitsformen. Verglichen wird nach
+     SPEC-238 Nr. 1; ist der Vergleich nicht entscheidbar, gilt der Wert als derselbe. Sonst ist es falsch.
+     `contributions` steht allein am Eintrag eines berechneten Attributs und nennt die Beiträge nach d) mit Stelle,
+     `revision`, `sameValue` und Urhebern (Nr. 9 a)); jeder andere Eintrag ist selbst der eine Beitrag seiner Eingabe.
+     `jobs`
      setzt die Transaktion, die die Aufträge anlegt (Anwendungsfall der Mutation, Calculation-Consumer bzw. Nachholen
      nach [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 5), allein solange es fehlt, mit den Kennungen aller Aufträge der
      Änderung, auch zusammengefasster; eine zweite Zustellung ändert nichts. Die Transaktion, die einen Auftrag
@@ -6933,7 +6951,7 @@ schon besteht, gelten bei jeder.
      ```text
      RecalculationBlock {
        blockId, tenantId, objectId, attributeId, baseline, baselineErased,
-       contributions[] { site: ContributionSite, revision, causes: CauseSet, rejected }, since, version
+       contributions[] { site: ContributionSite, revision, sameValue, causes: CauseSet, rejected }, since, version
      }
      ContributionSite { objectId, attributeId?, relationTypeId?, targetId?, packageId? }
      ```
@@ -6961,7 +6979,8 @@ schon besteht, gelten bei jeder.
        `relationTypeId`, `targetId`) oder die Regel eines berechneten Attributs (`objectId`, `attributeId`,
        `packageId`). Beiträge einer Berechnung zu einem Attribut sind:
        - die offenen Einträge der Eingaben, die sein Ausdruck liest: je Eintrag dessen `contributions`, sonst seine
-         Eingabe mit `revision` und `causes`; der Eintrag ohne `attributeId` und Relation (Anlage) steht für jedes nicht
+         Eingabe mit `revision`, `sameValue` und `causes`; der Eintrag ohne `attributeId` und Relation (Anlage) steht
+         für jedes nicht
          berechnete Attribut des Objekts, das der Ausdruck liest, auch ein nicht gesetztes, und für das Bestehen, wenn
          er `$id` liest;
        - die Beiträge jedes berechneten Attributs, das derselbe Auftrag ändert und der Ausdruck liest;
@@ -6991,7 +7010,9 @@ schon besteht, gelten bei jeder.
        sie führt (`blockKeysBySites`, SPEC-441 Nr. 6 e)), auch wenn die Stelle nicht mehr auf dem Weg der Berechnung
        liegt; eine Regel ändert dabei die Berechnung, die ihren neuen Stand an diesem Objekt erstmals rechnet. Eine
        Änderung ist bei einem Attribut ein anderer Wert, bei einer Relation das Anlegen oder Entfernen und das Anlegen,
-       Erneuern, Bestätigen oder Entfernen ihres Ruheeintrags (SPEC-340); Schreiben desselben Werts ist keine. Das
+       Erneuern, Bestätigen oder Entfernen ihres Ruheeintrags (SPEC-340); Schreiben desselben Werts ist keine. An einem
+       pseudonymisierten Attribut entsteht dafür dennoch ein offener Eintrag mit `sameValue` (Nr. 8 e)); an den Vermerk
+       bringt ihn erst die Berechnung, die ihn liest. Das
        Löschen eines Objekts trägt in jeden Vermerk, der eine Stelle an ihm führt, die Relationen ein, die es entfernt:
        Allein über sie wirkt es fort. Eine Änderung außerhalb des Wegs an einer Stelle, die kein Vermerk führt, ist kein
        Beitrag; sie geht erst mit der Änderung ein, die den Weg herstellt, und deren Urheber zählen.
@@ -6999,7 +7020,12 @@ schon besteht, gelten bei jeder.
        werden die Urheber vereinigt, und `rejected` bleibt. Ein Beitrag mit höherer `revision` löst die mit niedrigerer
        ab, gleich wer ihn bewirkt hat und in welcher Folge sie eintreffen; er beginnt mit `rejected` falsch. Abgelöst
        ist auch jeder Beitrag, dessen `objectId` ein Objekt nennt, das nicht mehr besteht; das gelöschte Ziel einer
-       Relation (`targetId`) löst ihn nicht ab. Abgelöste Beiträge entfernt allein eine Berechnung des Attributs, deren
+       Relation (`targetId`) löst ihn nicht ab.
+       Ein Beitrag mit `sameValue` löst keinen anderen ab, denn der Wert ist noch der des früheren Beitrags; er zählt
+       neben ihm, weil die neuen Gleichheitsformen in die Berechnung eingehen. Mehrere solche Beiträge derselben Stelle
+       werden zu einem vereinigt, mit der höchsten `revision`, und `rejected` bleibt. Ein Beitrag ohne `sameValue` mit
+       höherer `revision` löst auch ihn ab; bei gleicher `revision` ist der vereinigte Beitrag einer ohne `sameValue`.
+       Abgelöste Beiträge entfernt allein eine Berechnung des Attributs, deren
        Ergebnis der Vorrang nicht auslässt, und erst, wenn jedes andere berechnete Attribut aktuell ist, das es über
        seine Eingaben liest, auch mittelbar, und das nicht derselbe Auftrag rechnet: Bis dahin kann der frühere Wert
        noch in einem solchen Zwischenwert stehen. Aktuell ist es, wenn kein Auftrag in `PENDING`, `IN_PROGRESS` oder
@@ -7054,7 +7080,8 @@ schon besteht, gelten bei jeder.
        gegen `baseline` mit allen gespeicherten Urhebern. Besteht sie, endet er nach (2). **Grenze:** Liest kein aktives
        Modell das Attribut bei dieser Berechnung, besteht sie auch, wenn der Vermerk aus einem Vorteil stammt. Das
        betrifft allein Vermerke, die ohne `contributions` gespeichert sind. Ein offener Eintrag ohne `revision` gilt mit
-       0; nennt er ein berechnetes Attribut ohne `contributions`, stehen seine `causes` an der Stelle der Regel dieses
+       0, ein Eintrag oder Beitrag ohne `sameValue` mit falsch; nennt der Eintrag ein berechnetes Attribut ohne
+       `contributions`, stehen seine `causes` an der Stelle der Regel dieses
        Attributs. Die Werte setzt das Upgrade oder das Einspielen, bevor eine Berechnung läuft. Ein unbestimmtes
        Attribut ohne Vermerk hat `UndeterminedValue` als Wert vorher, wie bei `baselineErased`.
    - b) **Prozessschritt:** Wirkt ein Befehl zu Gunsten, hat er keine Wirkung, die Instanz geht ohne Wiederholung nach
@@ -8595,8 +8622,9 @@ Logfelder: `timestamp` (Format `LOG_TIMESTAMP_FORMAT`, SPEC-268), `correlation_i
 Mandanten trägt, SPEC-300 Nr. 10), `operation`, `result`, `duration_ms`, bei Entscheidungen der Policy `action`,
 `outcome` und `code`, bei einem gescheiterten Zustellversuch im Prozess `consumer`, `event_id` und `event_type`
 (SPEC-492 Nr. 3 e)), bei einem Prüfpunkt der Audit-Kette `sequence` (SPEC-222 Nr. 2 e)), bei einem `Error` im Worker
-`error` (SPEC-486 Nr. 5 d)), bei einem wegen eines Fehlers ohne Versuch wiederholten Prozessschritt
-`instance_id`, `step_id` und `code` (SPEC-124); für die Kette der Installation
+`error` (SPEC-486 Nr. 5 d)), bei einem ohne Versuch wiederholten Prozessschritt, soweit SPEC-124 einen Eintrag verlangt,
+`instance_id`, `step_id` und `code`, bei einem ohne Versuch wiederholten Neuberechnungsauftrag `job_id` und `code`
+(SPEC-004 h)); für die Kette der Installation
 trägt der Eintrag statt `tenant_id` das Feld `scope` mit dem Wert `installation` (SPEC-222 Nr. 2 e) und Nr. 3, SPEC-352
 Nr. 4). Logeinträge, Spans und
 Fehlerantworten tragen keine Attributwerte (nur Kennungen), keine Tokens und keine Secrets (SPEC-119 Nr. 6).
@@ -9101,7 +9129,8 @@ Daneben gelten `ACCESS_DENIED`, `PORT_NOT_CONFIGURED`, `RETRIES_EXHAUSTED`,
 | `SPEC-016` | `iam.connector.operation` | connector_type, outcome | Keine Credentials |
 | `SPEC-490` | `blf.recalculation.quarantined` (Zahl der Neuberechnungsaufträge in `QUARANTINED`) | rule_class | Keine Kennungen, Principals oder Werte |
 | `SPEC-493` | `blf.events.delivery.failed` (Zahl der gescheiterten Zustellversuche an Verbraucher im Prozess, SPEC-492 Nr. 3 e)) | consumer, event_type | Keine Kennungen, Principals oder Werte |
-| `SPEC-684` | `blf.process.step.deferred` (Zahl der Durchläufe eines Prozessschritts, die wegen eines Fehlers ohne Versuch wiederholt werden, SPEC-124; Alarm bei fortgesetztem Anstieg) | code (`PSEUDONYMIZATION_UNAVAILABLE`, `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`) | Keine Kennungen, Principals oder Werte |
+| `SPEC-684` | `blf.process.step.deferred` (Zahl der Durchläufe eines Prozessschritts, die wegen eines Fehlers oder wegen langen Wartens auf eine Neuberechnung ohne Versuch wiederholt werden, SPEC-124; Alarm bei fortgesetztem Anstieg) | code (`PSEUDONYMIZATION_UNAVAILABLE`, `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` oder `RECALCULATION_PENDING`) | Keine Kennungen, Principals oder Werte |
+| `SPEC-1000` | `blf.recalculation.deferred` (Zahl der Durchläufe eines Neuberechnungsauftrags, die wegen eines Fehlers ohne Versuch wiederholt werden, SPEC-004 h); Alarm bei fortgesetztem Anstieg) | code (`POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`) | Keine Kennungen, Principals oder Werte |
 | `SPEC-334` | `iam.access.due.age` (Sekunden seit der Fälligkeit des ältesten fälligen, noch nicht ausgeführten Übergangs der Governance, SPEC-315) | module | Keine Personenkennungen |
 | `SPEC-380` | `iam.source.due.age` (Sekunden seit der Fälligkeit des ältesten fälligen, noch nicht ausgeführten Verfalls eines angehaltenen Laufs oder Endes einer Ausnehmung; Alarm über dem Doppelten von `SOURCE_DUE_CHECK_INTERVAL`) | module | Keine Personenkennungen, Pfade oder Werte |
 | `SPEC-396` | `blf.policy.decision` (Zahl der Entscheidungen) | action, outcome, code | Keine Kennungen, Principals oder Werte |
@@ -10928,7 +10957,7 @@ Technische Ausführung von [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-
    - a) Verteilungen in Sekunden (`record`): `blf.object.command.duration`, `blf.policy.decision.duration`.
    - b) Zähler (`count`): `iam.connector.operation`, `blf.policy.decision`, `blf.causes.unknown`, `blf.events.rejected`,
      `blf.provisioning.derivation.failed`, `blf.reidentification.count`, `blf.audit.checkpoint`,
-     `blf.events.delivery.failed`, `blf.process.step.deferred`. Gezählt wird nach dem
+     `blf.events.delivery.failed`, `blf.process.step.deferred`, `blf.recalculation.deferred`. Gezählt wird nach dem
      Commit der gezählten Änderung, ohne Änderung beim Eintreten.
    - c) Momentwerte (`gauge`): `blf.recalculation.pending`, `blf.recalculation.quarantined`, `blf.archive.pending.age`,
      `blf.audit.checkpoint.age`, `iam.access.due.age`, `iam.source.due.age`, `iam.lifecycle.due.age`,
@@ -32872,3 +32901,5 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-23 | Vermerk der Neuberechnung nach einer Aktivierung: Lässt die Aufgabe eines Vermerks ihr Ergebnis nach dem Vorrang aus, legt sie im selben Commit eine am aktiven Stand an; eine ausgelassene Berechnung entfernt keinen Beitrag (SPEC-004 j), SPEC-386 Nr. 9 a) (1) und (3), POL-E2E-059 (j) und (k)) ([LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-23 | Befehle eines Prozesses mit pseudonymisiertem Wert: Die Vorbereitung prüft mit der vorgesehenen Form und schreibt nichts, `apply` schreibt genau diese; Operationen `propose` und `record` (SPEC-236 Nr. 1, SPEC-237 Nr. 4, SPEC-401 Nr. 3 b)), Vergleich eines Werts der Ereignisgrundlage ohne Tresoreintrag (SPEC-238 Nr. 1 c), SPEC-401 Nr. 4 a) (2)), Szenario `PSEUDO-E2E-024` (SPEC-242) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-23 | Pseudonymisierung, Klarstellung der einen Wiederholung einer Mutation: Sie gilt für Konflikte am Suchschlüssel, an der Zeile des Siegelschlüssels und am Token in `record` gemeinsam; jeder andere Fehler der Transaktion folgt der allgemeinen Regel (SPEC-236 Nr. 7 b), SPEC-237 Nr. 4) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
+| 2026-12-23 | Vermerk der Neuberechnung bei pseudonymisierten Attributen: Das erneute Schreiben desselben Werts trägt `sameValue` am offenen Eintrag und am Beitrag, zählt neben dem früheren Beitrag und löst ihn nicht ab (SPEC-386 Nr. 8 e) und Nr. 9 a), SPEC-440 Nr. 2 d), SPEC-441 Nr. 6 e) und Nr. 9) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
+| 2026-12-23 | Warten auf eine Neuberechnung: Ein Prozessschritt wartet auch auf die Aufgabe eines Vermerks, an dem seine eigene Schreibung steht (SPEC-401 Nr. 4 a) (4)); langes Warten und Neuberechnungsaufträge, die ohne Versuch wiederholt werden, sind an Zählern und Logeinträgen zu sehen (SPEC-004 h), SPEC-124, SPEC-128, SPEC-684, SPEC-1000) ([LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
