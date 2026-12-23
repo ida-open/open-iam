@@ -9,10 +9,12 @@
 **Bezug:** [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), e), f), i),
 [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) (Löschumfang),
 [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e),
+[ADR-0171](0171-entfernen-das-einen-zugang-erweitert.md),
 [ADR-0197](0197-abwesenheit-einer-ressource-bestaetigen.md),
 [ADR-0198](0198-zielbindung-ohne-ressourcenklassen.md),
 [ADR-0199](0199-zulassung-eines-connectors-durch-die-fachdomaene.md),
 [ADR-0201](0201-warten-auf-ein-belegtes-ziel.md),
+[ADR-0205](0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md),
 [ADR-0206](0206-auftraege-einer-uebernahme.md) — bleiben, werden ergänzt
 
 **Supersedes:** —
@@ -37,7 +39,7 @@ Nr. 4,
 Open PAM fragt: Ein Connector wird auf Dauer nicht mehr zugelassen oder nicht mehr eingebunden. Wie wird der Bereich
 seiner Zielbindung wieder frei?
 
-**Heute gar nicht, wenn etwas offen ist.** Geprüft:
+**Heute auf keinem vorgesehenen Weg, wenn etwas offen ist.** Geprüft:
 
 | Weg | Warum er nicht trägt |
 |---|---|
@@ -46,6 +48,7 @@ seiner Zielbindung wieder frei?
 | Bindung manuell sperren | Der Auftrag wartet dann mit `BINDING_NOT_ACTIVE`, ebenfalls nie in Quarantäne |
 | `KEEP` | Beendet allein das ausstehende Löschen oder Deaktivieren, nicht den Entzug eines Mitglieds oder Werts |
 | Ablösung | Verlangt eine neue Umsetzung und den bestandenen Übergang `PTC-CT-08` von der alten. Beides kann es auf Dauer nicht geben |
+| Andere Version einbinden | Die Versionssperre führt nach `QUARANTINED`, `DISCARD` gelingt dann. Das braucht eine Umsetzung, die niemand will, eine Person genügt, und ein ungeklärter Aufruf bleibt offen |
 | Stilllegung | `BINDING_IN_USE`, solange eine Ressource offen ist |
 
 **Verwerfen allein genügte auch nicht.** Einen Aufruf mit unbekanntem Ausgang klärt `DISCARD` nie (`SPEC-677` Nr. 5).
@@ -71,9 +74,12 @@ entscheiden das. Einzelne wartende Aufträge lassen sich weiter nicht verwerfen.
    demselben Grund. Eine Liste erlaubter Wartegründe ist deshalb nicht nötig.
 2. **Kein Bedarf lebt mehr,** auch keine Schutzmaßnahme. Die Fachdomäne beendet sie vorher selbst. So gibt die
    Bibliothek nie auf, was fachlich noch verlangt ist.
-3. **Was noch ausführbar ist, wird ausgeführt.** Ist der Connector brauchbar, hindert ein Entzug, der noch nicht
-   versucht wurde. Ein Ausfall der Zulassungsquelle zählt als vorübergehend und macht ihn nicht unbrauchbar.
-4. **Zwei Personen** sehen denselben Rest und bestätigen ihn. Ändert er sich dazwischen, beginnt es neu.
+3. **Was noch ausführbar ist, wird ausgeführt.** Solange der Connector brauchbar ist, hindert jeder ausstehende Entzug,
+   auch ein schon versuchter und einer ohne Auftrag. Ausgenommen sind einer in Quarantäne und einer, der hinter einem
+   Aufruf ohne Nachweis sicherer Fortsetzung wartet. Ein Ausfall der Zulassungsquelle und ein Neustart zählen als
+   vorübergehend und machen den Connector nicht unbrauchbar.
+4. **Zwei Personen** sehen denselben Rest und den Grund, warum der Connector nicht arbeiten kann, und bestätigen beides.
+   Ändert sich etwas davon dazwischen, beginnt es neu.
 5. **Der Rest ist aufgegeben,** auditiert und gemeldet je Ressource: Im Ziel können Rechte stehen bleiben. Die
    Bibliothek ändert dort nichts.
 6. **Der Bereich wird frei, sobald kein alter Aufruf mehr wirken kann.** Ohne ungeklärten Aufruf ist das sofort, sonst
@@ -89,18 +95,20 @@ entscheiden das. Einzelne wartende Aufträge lassen sich weiter nicht verwerfen.
 | Neue Bindung im selben Bereich | Sobald er frei ist, wie jede neue: Vorlage, Freigabe durch eine andere Person, Prüfung auf Überschneidung |
 | Zurückgebliebene Objekte | Bezug und Eigentumsnachweis gehen nicht über. Eigen ist ein Objekt der neuen Bindung nur nach deren eigenen Belegen (`SPEC-675` Nr. 4), sonst fremd und allein durch Übernahme zu verwalten |
 | Ungeklärter Aufruf | Bleibt aufgezeichnet, wird aber nicht mehr gelesen; er hält allein noch den Bereich |
-| Löschen eines Quellobjekts | Ein aufgegebener Entzug steht nicht mehr aus; Angaben bleiben höchstens, bis der Bereich frei ist |
+| Löschen eines Quellobjekts | Ein aufgegebener Entzug steht nicht mehr aus; Angaben bleiben höchstens, bis der Bereich frei ist und der nächste Arbeitslauf das feststellt |
 | Restore auf einen Stand davor | Die Bindung besteht wieder, der Rest ebenso. Die Stilllegung ist zu wiederholen, nach der Freigabe der Restore-Sperre |
 
 ### Berührte Entscheidungen
 
 | ADR | Ausgang |
 |---|---|
+| ADR-0171 | Ein zurückgehaltener Entzug wartet ohne Aufruf und oft ohne Auftrag. Mit brauchbarem Connector hindert er die Stilllegung, sonst gehört er zum Rest |
 | ADR-0196 | Unberührt; der Zweifel an einer Abwesenheit endet mit der Bindung |
 | ADR-0197 | Muster für zwei Aufrufe verschiedener Personen |
 | ADR-0198 | Eine Bindung ohne Klassen hat keine Ressourcen und nutzt weiter die gewöhnliche Stilllegung |
 | ADR-0199 | `CONNECTOR_NOT_ADMITTED` wartet weiter. Ist die Quelle auf Dauer weg, bindet der Betreiber den Connector nicht mehr ein oder antwortet mit `DENIED` |
 | ADR-0201 | Die dort angenommene Grenze „Ein wartender Auftrag lässt sich nicht verwerfen“ bleibt |
+| ADR-0205 | Ein Entzug bei verlorener Kennung wartet ohne Aufruf auf seine Bestätigung. Mit brauchbarem Connector hindert er die Stilllegung, außer in `QUARANTINED`; sonst gehört er zum Rest |
 | ADR-0206 | Eine offene Übernahme endet mit ihren Aufträgen nach den dortigen Regeln, ohne neue Ableitung |
 
 ## Fragen an den Operator
@@ -110,9 +118,11 @@ entscheiden das. Einzelne wartende Aufträge lassen sich weiter nicht verwerfen.
 Ein Connector fällt für immer weg, und einige Entzüge konnten nicht mehr ausgeführt werden. Dürfen zwei berechtigte
 Personen die Verbindung zum Ziel trotzdem beenden, damit der Bereich neu vergeben werden kann?
 
-- **Ja (Empfehlung):** Beide sehen, wie viele Ressourcen und Entzüge offen sind, und bestätigen das. Rechte im
-  Zielsystem können stehen bleiben; ein Mensch muss sie dort entfernen. Jede betroffene Ressource wird gemeldet und
-  auditiert. Könnte der Connector einen noch nicht versuchten Entzug ausführen, ist es nicht möglich.
+- **Ja (Empfehlung):** Vorher beendet die Fachdomäne jeden Bedarf und jede Schutzmaßnahme und sperrt die Verbindung.
+  Beide Personen sehen, was offen ist und warum der Connector nicht arbeiten kann, und bestätigen es. Das ist endgültig,
+  auch wenn der Connector später zurückkommt. Rechte im Zielsystem können stehen bleiben; ein Mensch muss sie dort
+  entfernen. Jede betroffene Ressource wird gemeldet und auditiert. Solange der Connector einen Entzug noch ausführen
+  könnte, ist es nicht möglich.
 - **Nein:** Die Verbindung bleibt gesperrt, und der Bereich bleibt auf Dauer belegt. Die Entzüge bleiben als offen
   gemeldet.
 
@@ -122,17 +132,24 @@ Ein Schreibaufruf ging hinaus, und niemand weiß, ob er gewirkt hat oder noch wi
 nie nachgewiesen, wie lange so etwas dauern kann. Dürfen zwei Personen bestätigen, dass der Aufruf nicht mehr wirken
 kann, etwa weil das Zielsystem neu aufgesetzt wurde?
 
-- **Ja (Empfehlung):** Der Bereich wird dann frei. Irren sich beide, kann ein alter Aufruf noch etwas ändern, während
-  schon die neue Verbindung dort arbeitet. Das Lastenheft erhält den Satz unten.
+- **Ja (Empfehlung):** Der Bereich wird dann sofort frei. Irren sich beide, kann ein alter Aufruf noch etwas ändern,
+  während schon die neue Verbindung dort arbeitet. Das Lastenheft erhält den Satz unten.
 - **Nein:** Der Bereich bleibt in diesem Fall belegt, und mit ihm bleiben die Angaben des ungeklärten Aufrufs, auch nach
-  dem Löschen des Quellobjekts. Alle anderen Fälle sind mit der ersten Frage gelöst.
+  dem Löschen des Quellobjekts. In allen anderen Fällen genügt die erste Frage.
 
 **Wortlaut,** [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), nach „bis
 eine sichere Fortsetzung nachgewiesen ist.“:
 
-> Wird die Zielbindung stillgelegt und ist nicht nachgewiesen, wie lange ein solcher Aufruf noch wirken kann, genügt
-> dafür, dass zwei berechtigte Personen unabhängig vom Connector feststellen, dass er im Ziel nicht mehr wirken kann;
-> die Feststellung wird auditiert.
+> Wird die Zielbindung stillgelegt und ist nicht nachgewiesen, wie lange ein solcher Aufruf noch wirken kann, gilt die
+> sichere Fortsetzung auch dann als nachgewiesen, wenn zwei berechtigte Personen unabhängig vom Connector feststellen,
+> dass er im Ziel nicht mehr wirken kann; die Feststellung wird auditiert.
+
+Dazu ein Akzeptanzkriterium nach „Boundary (verspätete Wirkung)“:
+
+> - **Boundary (Feststellung bei Stilllegung):** Gegeben: Eine stillgelegte Zielbindung mit einem Aufruf ohne bekannten
+>   Ausgang, für den nicht nachgewiesen ist, wie lange er noch wirken kann. Wenn: Eine berechtigte Person feststellt,
+>   dass er nicht mehr wirken kann, und danach eine zweite. Dann: Bleibt der Bereich nach der ersten Feststellung für
+>   andere Zielbindungen gesperrt und wird mit der zweiten frei; beide sind auditiert.
 
 Die zweite Frage setzt ein Ja zur ersten voraus. Teile des Entwurfs, die allein sie betreffen, sind mit **[Satz]**
 gekennzeichnet und entfallen bei Nein.
@@ -152,8 +169,9 @@ gekennzeichnet und entfallen bei Nein.
 
 - Positiv: Eine Zielbindung ist nicht mehr auf Dauer blockiert, nur weil ihr Connector fehlt.
 - Negativ, akzeptiert: Im Ziel können Rechte stehen bleiben. Die Meldung nennt Ressourcen, nicht deren Inhalte.
-- Negativ, akzeptiert: Ob der Connector brauchbar ist, beurteilt die Instanz, die den Aufruf bearbeitet. Alle Instanzen
-  führen nach `SPEC-675` Nr. 3 c) dieselbe Zuordnung; für die Zulassung zählt ihre letzte eigene Antwort.
+- Negativ, akzeptiert: Der Betreiber kann einen Connector absichtlich entfernen oder sperren und so das Aufgeben
+  ermöglichen. Beide Personen sehen den Grund, und das Audit hält ihn fest; verhindern kann die Bibliothek es nicht.
+- Negativ, akzeptiert: Ein Entzug, der mit brauchbarem Connector auf ein belegtes Ziel wartet, hindert die Stilllegung.
 - Negativ, akzeptiert: Ein einzelner wartender Auftrag einer Bindung, die weiterlaufen soll, bleibt unverwerfbar.
 - Aufwand: zwei Operationen und eine Berechtigung im ersten Signaturstand von `blf-provisioning-api`, ein Vermerk an der
   Bindung, zwei Vertragsfälle.
@@ -197,7 +215,8 @@ und bei den Typen:
 
 ```text
 BindingRemainder { bindingId: Text, resources: Int, removals: Int, unknownCalls: Int, unboundedCalls: Int,
-                   digest: Text, statedBy: PrincipalRef?, areaHeld: Boolean, areaUntil: Instant? }
+                   digest: Text, statedBy: PrincipalRef?, areaHeld: Boolean, areaUntil: Instant?,
+                   connectorCode: ErrorCode?, connectorReason: Text? }
 ```
 
 `lateEffectsExcluded` und `unboundedCalls` gehören zu **[Satz]**. In der Aufzählung zu `ActorRecord` steht nach „je
@@ -209,11 +228,12 @@ erster Bestätigung einer Abwesenheit“: „, je erster Bestätigung einer Stil
 >   nicht mehr ausgeführt werden. Es fragt `BINDING_ABANDON`; `causeCode` hat die Form nach SPEC-677 Nr. 6 a). Es
 >   greift nicht auf das Ziel zu.
 >   - (1) **Rest:** `bindingRemainder` fragt `READ` und liefert die Zahl der offenen Ressourcen, der Ressourcen davon
->     mit einem ausstehenden Entzug nach SPEC-679 Nr. 4 e) (1) oder (2) und der Aufrufe in `calls`. `digest` ist
->     SHA-256 über `resourceId`, `desiredVersion` und offene Aufrufe jeder offenen Ressource, geordnet nach
->     `resourceId`. `bindingResources` mit `openOnly` nennt sie einzeln. `areaHeld` ist wahr, solange der Bereich nach
->     (4) belegt ist, `areaUntil` das Ende, wenn eines feststeht. Eine unbekannte Bindung und eine eines anderen
->     Mandanten sind `ACCESS_DENIED`.
+>     mit einem ausstehenden Entzug nach SPEC-679 Nr. 4 e) (1) oder (2) und der Aufrufe in `calls`. `digest` ist SHA-256
+>     über `resourceId`, `desiredVersion` und offene Aufrufe jeder offenen Ressource, geordnet nach `resourceId`.
+>     `bindingResources` mit `openOnly` nennt sie einzeln. `areaHeld` ist wahr, solange der Bereich nach (4) belegt ist,
+>     `areaUntil` das Ende, wenn eines feststeht. `connectorCode` und `connectorReason` nennen, warum der Connector nach
+>     (2) nicht brauchbar ist, sonst sind sie leer. Beide gehen in `digest` ein und stehen am Audit-Ereignis der ersten
+>     und der zweiten Bestätigung. Eine unbekannte Bindung und eine eines anderen Mandanten sind `ACCESS_DENIED`.
 >   - (2) **Abweisung:** Nach der Autorisierung ist `abandonBinding`, auditiert und ohne Wirkung,
 >     - `BINDING_NOT_ACTIVE`, wenn die Bindung `RETIRED` ist,
 >     - `OBJECT_VERSION_CONFLICT` bei anderem Stand der Bindung oder anderem `digest` als dem aktuellen,
@@ -223,26 +243,36 @@ erster Bestätigung einer Abwesenheit“: „, je erster Bestätigung einer Stil
 >       eine Nachfolgerin vorgelegt ist oder ein Entzug noch ausführbar ist,
 >     - `FOUR_EYES_VIOLATION`, wenn die geltende erste Bestätigung von derselben Person stammt.
 >
->     **Noch ausführbar** ist ein Entzug, wenn ein Auftrag ihn trägt, der weder in `QUARANTINED` noch in `RECONCILING`
->     steht, und der Connector brauchbar ist. Brauchbar ist er, wenn SPEC-677 Nr. 2 a) 3. bis 6. ihn ohne die manuelle
->     Sperre nicht abwiese; eine Abweisung allein mit `ADMISSION_UNAVAILABLE` zählt nicht.
+>     **Noch ausführbar** ist jeder ausstehende Entzug, auch ohne Auftrag, solange der Connector brauchbar ist.
+>     Ausgenommen ist einer, dessen Auftrag in `QUARANTINED` steht, und einer, dessen Auftrag allein wegen eines offenen
+>     Aufrufs wartet, für den kein Nachweis nach SPEC-677 Nr. 3 a) bis c) eine sichere Fortsetzung trägt. Brauchbar ist
+>     er, wenn SPEC-677 Nr. 2 a) 3. bis 6. den Entzug ohne die manuelle Sperre nicht abwiese. Vor der ersten gelungenen
+>     Übergabe der Instanz im Mandanten (SPEC-357 Nr. 5) gilt er als brauchbar. Zu 6. fragt die Instanz vor der
+>     Transaktion erneut; allein die Antwort `DENIED` auf diese Frage macht ihn unbrauchbar.
 >   - (3) **Zwei Personen:** Ohne geltende erste Bestätigung hält der Aufruf sie mit Person und `digest` fest und
->     liefert `false`. Sie entfällt mit einem anderen `digest`, mit dem Ende der manuellen Sperre und mit
->     `RestoreNotice` in `applyRestore`. Der Aufruf einer anderen Person liefert `true` und wirkt in einer Transaktion:
->     Die Bindung ist `RETIRED`, und jeder nicht abgeschlossene Auftrag ist mit seinem letzten `code` `DISCARDED`, ohne
->     neue Ableitung. Kein Entzug und keine Behandlung steht mehr aus. Der Stand je Inhalt (SPEC-677 Nr. 7),
->     Löschfreigaben und eine Übernahmeabsicht enden, diese ohne `ADOPTED`. Eigentumsnachweise und `calls` bleiben
->     aufgezeichnet.
+>     liefert `false`. Sie entfällt mit einem anderen `digest`, mit dem Ende der manuellen Sperre, außer durch die
+>     Stilllegung, und mit `RestoreNotice` in `applyRestore`; eine erste Bestätigung nach (5) an einer stillgelegten
+>     Bindung entfällt mit einem anderen `digest` oder dem Ende des belegten Bereichs **[Satz]**. Der Aufruf einer
+>     anderen Person liefert `true` und wirkt in einer Transaktion, die die Bindung vor den Prüfungen nach (2)
+>     ausschließlich sperrt; ein Bedarf, der darauf wartet, scheitert danach mit `BINDING_NOT_ACTIVE` (d)): Die Bindung
+>     ist `RETIRED`, und jeder nicht abgeschlossene Auftrag ist mit seinem letzten `code` `DISCARDED`, ohne neue
+>     Ableitung. Kein Entzug und keine Behandlung steht mehr aus. Der Stand je Inhalt (SPEC-677 Nr. 7), Löschfreigaben
+>     und eine Übernahmeabsicht enden, diese ohne `ADOPTED`. Eigentumsnachweise und `calls` bleiben aufgezeichnet. Die
+>     Transaktion leert `operations` jedes Auftrags der Bindung, abweichend von SPEC-679 Nr. 4 b) auch bei ungeklärtem
+>     Aufruf; vom Aufruf bleibt, was seine Frist bestimmt. Ein laufender Bestandslauf endet `INCOMPLETE`. Eine beendete
+>     Übernahme ist nach SPEC-679 Nr. 2 auditiert, ohne `orderId`. Die erste Bestätigung ändert `version` nicht.
 >   - (4) **Bereich:** Ist kein Aufruf ungeklärt, entfallen die Einträge nach Nr. 3 d) sofort. Sonst bleiben sie als
 >     frühere (`former`) und zählen gegen jede andere Bindung bis `countsUntil`, dem spätesten Ende der Frist der
->     offenen Aufrufe (SPEC-677 Nr. 3 c)), auch ohne Lesen. Für diese Prüfung hat jeder Aufruf eine Frist, für dessen
->     Konfiguration `lateEffectBound` angegeben ist. Fehlt einem die Frist, bleibt `countsUntil` leer, und die Einträge
->     zählen weiter. Ein Eintrag, der nicht mehr zählt, folgt Nr. 3 d) (1).
+>     offenen Aufrufe (SPEC-677 Nr. 3 c)), auch ohne Lesen; die Ausnahme für eine nachgewiesene Koordination (Nr. 3 a))
+>     gilt ihnen gegenüber allein für eine Bindung, die bei der Stilllegung schon freigegeben war. Für diese Prüfung hat
+>     jeder Aufruf eine Frist, für dessen Konfiguration `lateEffectBound` angegeben ist. Fehlt einem die Frist, bleibt
+>     `countsUntil` leer, und die Einträge zählen weiter. Ein Eintrag, der nicht mehr zählt, folgt Nr. 3 d) (1).
 >   - (5) **Ende ohne Frist [Satz]:** Mit `lateEffectsExcluded` sagen beide Personen aus, dass sie unabhängig vom
 >     Connector festgestellt haben, dass kein offener Aufruf der Bindung im Ziel mehr wirken kann. Dann entfallen die
->     Einträge mit der zweiten Bestätigung. Die zweite Person gibt denselben Wert an wie die erste, sonst ist es
->     `OBJECT_VERSION_CONFLICT`. Abweichend von (2) ist der Aufruf mit `true` auch zu einer so stillgelegten Bindung
->     zulässig, solange ihr Bereich belegt ist; geprüft werden dann allein Stand, `digest` und Personen.
+>     Einträge mit der zweiten Bestätigung. Nennt ein Aufruf, auch der derselben Person, einen anderen Wert als die
+>     geltende erste Bestätigung, ersetzt er sie und liefert `false`. Abweichend von (2) ist der Aufruf mit `true` auch
+>     zu einer so stillgelegten Bindung zulässig, solange ihr Bereich belegt ist; geprüft werden dann allein Stand,
+>     `digest` und Personen.
 
 Der `digest` einer schon stillgelegten Bindung umfasst allein ihre Ressourcen mit offenem Aufruf **[Satz]**.
 
@@ -260,13 +290,16 @@ Absatzes:
 
 **SPEC-679 Nr. 3,** bei `blf_prov_binding`:
 
-> Es führt die erste Bestätigung einer Stilllegung mit Rest mit `ActorRecord` und `digest`, bis sie entfällt oder
-> wirkt, und danach, dass die Bindung mit Rest stillgelegt ist.
+> Es führt die erste Bestätigung einer Stilllegung mit Rest mit `ActorRecord` und `digest`, bis sie entfällt oder wirkt,
+> und danach, dass die Bindung mit Rest stillgelegt ist, dazu die `bindingId` jeder Bindung, für die nach SPEC-675 Nr. 7
+> f) (4) die Ausnahme für eine nachgewiesene Koordination gilt, bis der Bereich frei ist.
 
 **SPEC-679 Nr. 4 e),** nach der Liste (1) bis (6):
 
 > An einer Ressource einer mit Rest stillgelegten Bindung (SPEC-675 Nr. 7 f)) steht allein (4) aus, und auch das nur,
-> solange deren Bereich belegt ist. Lesart zu
+> solange deren Bereich belegt ist. Das Ende stellt der Arbeitslauf der Aufträge fest, spätestens eine Höchstwartezeit
+> nach SPEC-166 nach `countsUntil`, auch ohne eingebundene Umsetzung und ohne Zugriff auf das Ziel. In derselben
+> Transaktion entfallen die Einträge des Bereichs und nach f) jede Ressource, an der nichts mehr aussteht. Lesart zu
 > [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung): Ein Aufruf, der nicht mehr wirken
 > kann und dessen Ziel niemand mehr liest, ist nicht mehr zu klären.
 
@@ -274,18 +307,20 @@ Absatzes:
 noch ausführbarem Entzug (SPEC-675 Nr. 7 f))“, `WRITE_LOCKED` zusätzlich „`abandonBinding` bei laufendem Auftrag oder
 Restore-Sperre (SPEC-675 Nr. 7 f))“.
 
-**Bedrohungsregister:** `THR-517` | R/E | „Jemand legt eine Zielbindung mit Rest still, um einen Entzug nicht
-auszuführen, oder ein alter Aufruf wirkt noch im neu vergebenen Bereich“ | Minderung: manuelle Sperre, eigene
-Berechtigung, zwei Personen am selben Rest, Abweisung bei ausführbarem Entzug, Meldung je Ressource, Bereich bis zum
-Ende der Frist belegt
-| `SEC-538`: `PRV-CT-202`, `PRV-CT-203`.
+**Bedrohungsregister,** neue Zeile:
+
+| ID | STRIDE | Angriffsweg / Asset | Scope | Inhärentes Risiko | Gegenmaßnahme | Negativtest |
+|---|---|---|---|---|---|---|
+| THR-517 | R/E | Jemand legt eine Zielbindung mit Rest still, um einen Entzug nicht auszuführen, oder ein alter Aufruf wirkt noch im neu vergebenen Bereich, bei DF-135; A-123 | Beide | Hoch | Manuelle Sperre, eigene Berechtigung, zwei Personen am selben Rest, Abweisung bei ausführbarem Entzug, Grund der Unbrauchbarkeit im Rest und im Audit, Meldung je Ressource, Bereich bis zum Ende der Frist belegt (SPEC-675 Nr. 7 f)) | SEC-538 |
+
+`SEC-538` verweist auf `PRV-CT-202` und `PRV-CT-203`.
 
 ### Vertragsfälle
 
 | Fall | Kriterium | Ablauf und Erwartung |
 |---|---|---|
-| `PRV-CT-202` | e), f), i), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e) | Bindung mit zwei Ressourcen, je ein Mitglied zu entfernen, letzter Bedarf entfallen. Je eigener Lauf wartet der Auftrag mit `PORT_NOT_CONFIGURED`, mit `CONNECTOR_NOT_ADMITTED` und wegen fehlenden Nachweises: `retireBinding` ist `BINDING_IN_USE`. **Mit Rest:** nach `blockBinding` zeigt `bindingRemainder` zwei Ressourcen und zwei Entzüge; P1 `false`, P2 `true`: `RETIRED`, beide Aufträge `DISCARDED`, kein Aufruf des Connectors, ein `BINDING_ABANDONED`, je Ressource ein `REMOVAL_ABANDONED` in Audit und Outbox; eine neue Bindung im selben Bereich ist sofort freigebbar. **Abgewiesen,** je ohne Wirkung und auditiert: ohne manuelle Sperre, mit lebendem Bedarf, mit lebender Schutzmaßnahme, mit vorgelegter Nachfolgerin `BINDING_IN_USE`; Auftrag in `IN_PROGRESS` und Restore-Sperre `WRITE_LOCKED`; zweimal P1 `FOUR_EYES_VIOLATION`; ohne `BINDING_ABANDON` und für `iam` `ACCESS_DENIED`. **Brauchbarer Connector:** Entzug in `RETRYABLE`: `BINDING_IN_USE`, ebenso wenn die Quelle allein `UNAVAILABLE` liefert; in `QUARANTINED`: zulässig. **Geändert** zwischen P1 und P2: `OBJECT_VERSION_CONFLICT`, danach bestätigt P2 als erste Person. **Offene Übernahme:** Absicht beendet, kein `ADOPTED`, kein neuer Auftrag |
-| `PRV-CT-203` | c), e), j), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang, Ressource einer Fachdomäne)“ | Steuerbare Uhr; ein Aufruf mit unbekanntem Ausgang, `lateEffectBound` 1 h, Bindung mit Rest stillgelegt. **Bis zum Ende der Frist:** Freigabe einer anderen Bindung im selben Bereich, auch eines anderen Mandanten, `BINDING_OVERLAP`; `areaHeld` wahr, `areaUntil` nennt das Ende. Danach gelingt sie, ohne Lesen. Neustart dazwischen: gleich. **Ohne Frist:** nach beliebiger Zeit `BINDING_OVERLAP`. **[Satz]** P1 und P2 mit `lateEffectsExcluded`: sofort freigebbar, ein `LATE_EFFECTS_EXCLUDED`; allein P1: weiter belegt; verschiedene Werte: `OBJECT_VERSION_CONFLICT`. **Löschumfang:** Quellobjekt nach der Stilllegung gelöscht: Mit dem Ende des belegten Bereichs entfallen Ressource, `externalKey` und Eigentumsnachweis; ohne ungeklärten Aufruf sofort, auch ohne Vollständigkeitsbeleg. **Restore** mit Angabe auf den Stand vor der Stilllegung: Bindung und Aufträge bestehen, die erste Bestätigung nicht; `abandonBinding` ist `WRITE_LOCKED` und gelingt nach der Freigabe der Restore-Sperre |
+| `PRV-CT-202` | e), f), i), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e) | Bindung mit zwei Ressourcen, je ein Mitglied zu entfernen, letzter Bedarf entfallen. Je eigener Lauf wartet der Auftrag mit `PORT_NOT_CONFIGURED`, mit `CONNECTOR_NOT_ADMITTED` und wegen fehlenden Nachweises: `retireBinding` ist `BINDING_IN_USE`. **Mit Rest:** nach `blockBinding` zeigt `bindingRemainder` zwei Ressourcen und zwei Entzüge; P1 `false`, P2 `true`: `RETIRED`, beide Aufträge `DISCARDED`, kein Aufruf des Connectors, ein `BINDING_ABANDONED`, je Ressource ein `REMOVAL_ABANDONED` in Audit und Outbox; eine neue Bindung im selben Bereich ist sofort freigebbar. **Abgewiesen,** je ohne Wirkung und auditiert: ohne manuelle Sperre, mit lebendem Bedarf, mit lebender Schutzmaßnahme, mit vorgelegter Nachfolgerin `BINDING_IN_USE`; Auftrag in `IN_PROGRESS` und Restore-Sperre `WRITE_LOCKED`; zweimal P1 `FOUR_EYES_VIOLATION`; ohne `BINDING_ABANDON` und für `iam` `ACCESS_DENIED`. **Brauchbarer Connector:** Entzug in `RETRYABLE`: `BINDING_IN_USE`, ebenso wenn die Quelle allein `UNAVAILABLE` liefert; in `QUARANTINED`: zulässig. Je einzeln: zurückgehaltener Entzug ohne Auftrag, `REMOVE` ohne Freigabe, `RECONCILING` mit Frist: `BINDING_IN_USE`. `RETRYABLE` hinter einem Aufruf ohne Frist, ohne `PTC-CT-15`: zulässig. Neu gestartete Instanz vor ihrer ersten Übergabe: `BINDING_IN_USE`. **Grund:** Der Rest nennt je Lauf den Grund; er ändert sich zwischen P1 und P2: `OBJECT_VERSION_CONFLICT`. **Geändert** zwischen P1 und P2: `OBJECT_VERSION_CONFLICT`, danach bestätigt P2 als erste Person. **Gleichzeitig** entsteht ein Bedarf, beide Reihenfolgen: `BINDING_IN_USE` oder `BINDING_NOT_ACTIVE` für den Bedarf. **Offene Übernahme:** Absicht beendet, kein `ADOPTED`, kein neuer Auftrag |
+| `PRV-CT-203` | c), e), j), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang, Ressource einer Fachdomäne)“ | Steuerbare Uhr; ein Aufruf mit unbekanntem Ausgang, `lateEffectBound` 1 h, Bindung mit Rest stillgelegt. **Bis zum Ende der Frist:** Freigabe einer anderen Bindung im selben Bereich, auch eines anderen Mandanten, `BINDING_OVERLAP`; `areaHeld` wahr, `areaUntil` nennt das Ende. Danach gelingt sie, ohne Lesen. Neustart dazwischen: gleich. **Koordination:** Neue Bindung mit derselben nachgewiesenen `coordinationRef` vor dem Ende der Frist: `BINDING_OVERLAP`; eine schon freigegebene läuft weiter. **Ohne Frist:** nach beliebiger Zeit `BINDING_OVERLAP`. **[Satz]** P1 und P2 mit `lateEffectsExcluded`: sofort freigebbar, ein `LATE_EFFECTS_EXCLUDED`; allein P1: weiter belegt; verschiedene Werte: Der zweite Aufruf ersetzt den ersten und liefert `false`. **Löschumfang:** Quellobjekt nach der Stilllegung gelöscht: Mit dem Ende des belegten Bereichs entfallen Ressource, `externalKey` und Eigentumsnachweis; ohne ungeklärten Aufruf sofort, auch ohne Vollständigkeitsbeleg. Ende der Frist ohne weitere Freigabe und ohne Umsetzung: Nach einem Arbeitslauf steht keine Angabe mehr, auch nicht in einem Auftrag. **Restore** mit Angabe auf den Stand vor der Stilllegung: Bindung und Aufträge bestehen, die erste Bestätigung nicht; `abandonBinding` ist `WRITE_LOCKED` und gelingt nach der Freigabe der Restore-Sperre |
 
 ## Rote Mutationen
 
@@ -294,12 +329,17 @@ Ende der Frist belegt
 | Eine Person genügt; die zweite bestätigt einen anderen Rest (je eine) | `PRV-CT-202` |
 | Ohne manuelle Sperre zulässig; trotz lebender Schutzmaßnahme zulässig (je eine) | `PRV-CT-202` |
 | Ein ausführbarer Entzug hindert nicht; ein Ausfall der Quelle gilt als unbrauchbarer Connector (je eine) | `PRV-CT-202` |
+| Ein Entzug ohne Auftrag hindert nicht; ein Entzug hinter einem Aufruf ohne Frist hindert auf Dauer (je eine) | `PRV-CT-202` |
+| Fehlende Übergabe gilt als unbrauchbar; der Grund fehlt im Rest (je eine) | `PRV-CT-202` |
+| Die Bindung ist nicht gesperrt: Ein Bedarf entsteht an einer stillgelegten Bindung | `PRV-CT-202` |
 | Der Rest wird nicht je Ressource gemeldet | `PRV-CT-202` |
 | Nach der Stilllegung entsteht eine neue Ableitung | `PRV-CT-202` |
 | Für `iam` zulässig | `PRV-CT-202` |
 | Der Bereich ist trotz ungeklärtem Aufruf sofort frei; er wird ohne Frist durch Zeitablauf frei (je eine) | `PRV-CT-203` |
 | Der Bereich bleibt nach dem Ende der Frist belegt | `PRV-CT-203` |
-| **[Satz]** Die Aussage einer Person gibt den Bereich frei | `PRV-CT-203` |
+| Koordination hebt den belegten Bereich auf | `PRV-CT-203` |
+| Angaben bleiben bis zur nächsten Freigabe; `operations` bleibt gefüllt (je eine) | `PRV-CT-203` |
+| **[Satz]** Die Aussage einer Person gibt den Bereich frei; verschiedene Werte geben ihn frei (je eine) | `PRV-CT-203` |
 | Angaben eines gelöschten Quellobjekts bleiben an der stillgelegten Bindung | `PRV-CT-203` |
 | Die erste Bestätigung überdauert den Restore | `PRV-CT-203` |
 
@@ -327,6 +367,7 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 
 ## Geschichte
 
-- 2026-12-23: Vorgelegt als `Proposed`. Anlass ist eine Frage von Open PAM. Review steht aus.
+- 2026-12-23: Vorgelegt als `Proposed`. Anlass ist eine Frage von Open PAM. Die Befunde des Reviews sind gemeinsam mit
+  dem Entwurf der Spezifikation eingearbeitet.
 
 *Nach `Accepted` ist diese ADR immutable; Änderungen entstehen als neue ADR mit `Supersedes ADR-0207`.*
