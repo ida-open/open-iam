@@ -16,7 +16,8 @@ c)) · [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-
 [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) (Nr. 3)
 
 **Berührte Spec-Stellen:** `SPEC-235` Nr. 7 d) und e) · `SPEC-256` Nr. 5, Nr. 9 e) und Nr. 11 a) · `SPEC-441` Nr. 4 a)
-und d) · `SPEC-240` Nr. 1 und Nr. 3 · `SPEC-241` Nr. 2 — gelesen, nicht geändert.
+und d) · `SPEC-240` Nr. 1 und Nr. 3 · `SPEC-241` Nr. 2. Geändert ist allein `SPEC-441` Nr. 4 a) (1): Der Satz nennt die
+Folge zu Zelle S9. Alle anderen sind gelesen, nicht geändert.
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-630.
 
@@ -59,31 +60,32 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Schreiben:** `insert` und `update` ergänzen die übergebenen Formen unter der Form aus dem Objektzustand und
+- [x] **Schreiben:** `insert` und `update` ergänzen die übergebenen Formen unter der Form aus dem Objektzustand und
       lassen dort abgelegte stehen, in PostgreSQL und im Double.
-- [ ] **Entfernen:** Löschen des Objekts und des Mandanten sowie `removeForms` erfassen beide Tabellen; `removeForms`
+- [x] **Entfernen:** Löschen des Objekts und des Mandanten sowie `removeForms` erfassen beide Tabellen; `removeForms`
       zählt beide gegen `limit`.
-- [ ] **Schema:** Die Ableitung erzeugt je `DETERMINISTIC`-Attribut die Tabelle `pfv_` nach `SPEC-256` Nr. 9 e).
+- [x] **Schema:** Die Ableitung erzeugt je `DETERMINISTIC`-Attribut die Tabelle `pfv_` nach `SPEC-256` Nr. 9 e).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [ ] `make gates` grün. Auf `b92e05060` endete es mit Exit 0; der Lauf auf `main` nach dem Merge steht aus und erfolgt
+      vor dem Push.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -98,12 +100,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/RegisteredTableNames.kt`, `RegisteredObjectLayout.kt`, `RegisteredObjectValues.kt`, `SnapshotSchemaTables.kt`, `SchemaTableValidation.kt` | update | Name, Tabelle, Index und Präfix `pfv_` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresRegisteredObjectStore.kt` | update | Schreiben, Löschen, `removeForms` |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Persistence.kt` | update | KDoc von `insert`, `update`, `delete`, `removeForms` nennt beide Ablagen; Signaturen bleiben |
-| `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/` (`MemoryObjectAndRelationStores.kt`, `MemoryInstallationManifestStore.kt`, `MemoryPersistence.kt`, `Defect.kt`; neu `MemoryValueForms.kt`) | update | Dieselbe Ablage im Double, gezielte Verletzungen zu S2 bis S7 |
+| `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/` (`MemoryObjectAndRelationStores.kt`, `MemoryInstallationManifestStore.kt`, `MemoryPersistence.kt`, `Defect.kt`; neu `MemoryValueForms.kt`) | update | Dieselbe Ablage im Double, gezielte Verletzungen zu S2 bis S7 und S9 |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/` (`ObjectStoreRules.kt`, `ObjectStoreContract.kt`, `ObjectStoreIsolation.kt`, `ObjectStoreSupport.kt`, `StoreContractData.kt`) | update | Der Objektzustand der Fälle trägt die Form seines Werts; `removeForms` zählt beide Ablagen |
-| `PostgresSchemaTest.kt`, `PostgresRegisteredObjectStoreTest.kt`, `MemoryDoublesTest.kt`, `PersistenzVertragsfaelleTest.kt`, `ContractViolationTest.kt`, `MemoryErasureLimitTest.kt`; neu `GleichheitsformenJeWertIntegrationTest.kt` | update, neu | Zellen S1 bis S9 |
+| `PostgresSchemaTest.kt`, `PostgresRegisteredObjectStoreTest.kt`, `PersistenzVertragsfaelleTest.kt`, `ContractViolationTest.kt`, `MemoryErasureLimitTest.kt`; neu `GleichheitsformenJeWertIntegrationTest.kt` | update, neu | Zellen S1 bis S9 |
 | DDL-Paare unter `src/integration/fixtures/ddl/`, deren Ableitung ein `DETERMINISTIC`-Attribut führt (`referenzschema`, `policydaten`, `urhebervertrag`, `berechnungsstand-vorher`, `prozessaktivierung-vorher`, `upgrade-vorher`, `urheberstaende-vorher`, `urhebervertrag-vorher`) | erzeugt | `make integration-ddl-schreiben-blf-persistence-postgresql`; die Stände `*-vorher` leitet der Adapter aus demselben Snapshot ab, ihnen fehlt allein die Tabelle ihres Übergangs |
 | `ObjectDeletionCleanupDurchstichTest.kt` (Referenzanwendung) | update | Löschweg am ganzen Weg, neue Tabelle in der Liste der geprüften (Zelle S7) |
 | `docs/user/eigenen-adapter-schreiben.md` | update | Pflicht des Objektspeichers |
+| `spec/specification.md` | update | `SPEC-441` Nr. 4 a) (1): Formen ohne Form im Objektzustand sind ein Programmfehler vor jedem Zugriff (Zelle S9), samt Zeile der Historie |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Nicht berührt, geprüft:** `PostgresReplayInventory.kt` und `ReplayCatalogReader.kt` führen allein Objekt- und
@@ -138,9 +141,15 @@ zuerst nach `main`.
 nach derselben Stelle der Aufrufer sicher; der Speicher prüft es nicht, und kein Fall verlangt es.
 
 **Zu S5 und S7:** „Jede Version schreibt“ macht allein den Unit-Fall rot, denn er weist jede nicht erwartete Anweisung
-ab; im Integrationsfall bleibt sie unsichtbar, weil dieselben Zeilen schon stehen. Der E2E-Fall zu S7 hat keine eigene
-Mutation: Er ruft dasselbe Löschen, das die Mutationen in Unit und Integration rot machen, und blieben Zeilen stehen,
-wiese der Fremdschlüssel das Löschen des Objekts ab.
+ab; im Integrationsfall bleibt sie unsichtbar, weil dieselben Zeilen schon stehen. Den E2E-Fall zu S7 machen drei
+Mutationen rot, die die Verifikation nachgetragen hat:
+
+- Das Löschen erfasst `pfv_` nicht: Der Fremdschlüssel weist das Löschen des Objekts mit `OBJECT_REFERENCED` ab.
+- Das Löschen nimmt die Formen aller Objekte des Mandanten mit: Die Form des verbleibenden Objekts fehlt.
+- Die Formen je Wert werden nicht abgelegt: Vor dem Löschen stehen 0 statt 3 Zeilen.
+
+Die Mandantenbedingung hält der E2E-Fall nicht, weil er einen einzigen Mandanten führt; sie ist in Unit und Integration
+rot belegt.
 
 **Beobachtung am Port:** Bis [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) zeigt
 allein die Zählung von `removeForms` die Ablage je Wert. Die Vertragsfälle zählen deshalb in einer abgebrochenen
@@ -210,12 +219,19 @@ dasteht.
 
 - Die Einrichtung eines Schemas mit Bestand ohne
   [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) ließe frühere Werte ohne Formen;
-  bis dahin gibt es nur Entwicklungsbestände — **Ausgang:** bei der Closure.
+  bis dahin gibt es nur Entwicklungsbestände — **Ausgang:** weiter offen. Träger ist
+  [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md), dessen Ziel die Übernahme ist.
 - Eine zusätzliche Zeile je gesetztem Wert und Schlüssel verlangsamt Schreibvorgänge; keine Messung hält das —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** weiter offen, im Register als
+  [Aufwand der Formen je Wert](../observations/BEO-ALL/aufwand-der-formen-je-wert-ungemessen/observation.md).
 - `removeForms` sucht bei jedem Aufruf zuerst in `pfm_`, die keinen Index auf `key_id` führt; ein Lauf über viele Formen
   je Wert liest diese Zeilen des Mandanten jedes Mal. Gemessen ist das nicht. Träger ist der Lauf selbst,
-  [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) §6 — **Ausgang:** bei der Closure.
+  [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) §6 — **Ausgang:** weiter offen, bei
+  diesem Träger und im Register unter derselben Beobachtung.
+- Der Speicher prüft nicht, ob die Form im Objektzustand unter den übergebenen ist; nach `SPEC-441` Nr. 4 a) (1) sichert
+  das der Aufrufer zu. Übergibt er eine andere, liegen die Formen unter einer falschen Ablageform. Produktiv übergibt
+  noch niemand Formen — **Ausgang:** weiter offen. Träger ist
+  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) §6, der den Aufrufer baut.
 
 ## 7. Closure-Notiz
 
@@ -231,7 +247,54 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, 2026-12-23.**
+
+- **Was hat funktioniert:** Der Objektspeicher legt die Gleichheitsformen eines stabil pseudonymisierten Werts
+  zusätzlich unter der Form ab, die der Wert im Objektzustand trägt. Sie bleiben stehen, wenn das Objekt einen anderen
+  Wert erhält. Löschen, Tilgung des Mandanten und `removeForms` entfernen sie. Speicher und PostgreSQL bestehen
+  dieselben Vertragsfälle. Gelesen wird die neue Tabelle noch nicht.
+- **Was ging anders als geplant:** Das Double wies Formen ohne Form im Objektzustand erst ab, nachdem Objekt und Version
+  geschrieben waren (F-1). Der Fall sah es nicht, weil er nach dem Rollback las. Jetzt prüft das Double vor dem ersten
+  Zugriff, und `PERS-CT-21` fängt die Ausnahme, schreibt fest und findet nichts. Die Spezifikation nannte dazu keine
+  Folge (F-2); der Satz steht seit `28398a6ee` dort.
+- **Berichte:** [Code-Review](../../../reviews/2026-12-23-slice-630-review.md) mit Fix-Nachweis: 0 HIGH, 0 MEDIUM, 2
+  LOW, 4 INFO; [Verifikation](../../../reviews/2026-12-23-slice-630-verifikation.md): 0 HIGH, 0 MEDIUM, 2 LOW. V-1 und
+  V-2 betrafen den Plan und sind mit der Closure berichtigt.
+- **Mutationen:** 19 vor dem Review, danach „jede Version schreibt“ zu S5 im Unit-Fall und zu S9 je zwei
+  am Double und am PostgreSQL-Adapter; drei am E2E-Fall zu S7 in der Verifikation. Alle rot, die Kontrollläufe grün.
+- **Läufe:**
+
+  | Target | Commit | Exit |
+  |---|---|---|
+  | `make test`, `make contract-test` | `84e20957e` | je 0 |
+  | `make integration-test` | `84e20957e` | 0 |
+  | `make e2e-embedded` | `b92e05060` | 0 |
+  | `make keycloak-e2e-embedded` | `b92e05060` | 0 |
+  | `make gates` | `b92e05060` | 0 |
+  | `make spec-abdeckung`, `make stempel-check` | `4864effe9` | je 0 |
+
+  Auslöser der E2E-Läufe ist `ObjectDeletionCleanupDurchstichTest.kt` (`SPEC-542` Anm. 10 Nr. 7). `4864effe9` ist der
+  Merge von `main` (`1ef8d8a37`). Von `84e20957e` bis `b92e05060` ändern sich allein Stempel und Matrix, danach allein
+  Dateien unter `docs/` und `spec/`; das löst nach Nr. 6 dort keinen neuen E2E-Lauf aus.
+
+  `make gates` auf dem Merge steht aus: Der Zweig geht ohne Squash nach `main`, und der Lauf erfolgt dort vor dem Push.
+  Bringt `main` vorher eine Datei außerhalb dieser Ausnahme, laufen auch die E2E-Targets erneut.
+- **Lerneintrag, benannte Spec-Lücke:** `SPEC-441` Nr. 4 a) (1) ließ offen, was gilt, wenn `equalityForms` ein Attribut
+  nennt, das im Objektzustand keine Form trägt. Double und Adapter füllten die Lücke verschieden. Die Stelle nennt jetzt
+  Folge und Zeitpunkt, auch bei veralteter Version, und weist die Zusage über die passende Form dem Aufrufer zu.
+  `PERS-CT-21` hält die Folge an jeder Umsetzung.
+- **Beobachtungs-Register:** neu
+  [Aufwand der Formen je Wert](../observations/BEO-ALL/aufwand-der-formen-je-wert-ungemessen/evidence/slice-630.md);
+  Belege zu
+  [Double und Adapter](../observations/BEO-ALL/double-und-adapter-weichen-an-randform-ab/evidence/slice-630.md)
+  (dritter Beleg, die Wellen-Closure weist den Ausgang zu),
+  [Ist
+  festgeschrieben](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-630.md)
+  und [Datei-Tabelle des Plans](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-630.md).
+- **Finding-Klassen ohne eigene Beobachtung:** F-3 (Zusage des Aufrufers) trägt slice-317. F-4 und V-2 (Mutation
+  genannt, nicht gefahren) sind mit den nachgetragenen Mutationen erledigt, F-6 (Matrix im Merge) mit dem Neuerzeugen.
+- **Folge-Slices:** slice-631 (Lesen über die Lesesicht), slice-632 (Bestand), slice-317 (Formen produktiv übergeben),
+  slice-280 (Lauf `PURGE_KEY_FORMS`, Laufzeit von `removeForms`).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -408,6 +408,10 @@ dasteht.
   eingerichteter Tresor kennt `blf_vault.get_entry_for_update` nicht. Mit dem ersten Aufrufer in diesem Slice endet dort
   jede Wiederverwendung eines Tokens mit `UNAVAILABLE`, bis der Betreiber den Nachtrag ausführt; geschrieben wird dabei
   nichts. L8 und L9 prüfen den Nachtrag, `docs/user/pseudonymisierung.md` beschreibt ihn — **Ausgang:** bei der Closure.
+- Der Objektspeicher legt die Gleichheitsformen je Wert unter der Form aus dem Objektzustand ab und prüft nicht, ob sie
+  unter den übergebenen ist (`SPEC-441` Nr. 4 a) (1)). Dieser Slice baut den ersten produktiven Aufrufer und muss es
+  zusichern: Die Form des aktiven Schlüssels im Objektzustand ist eine der Formen in `equalityForms` (O1). Übernommen
+  aus slice-630 — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
