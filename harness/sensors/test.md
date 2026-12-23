@@ -355,7 +355,7 @@ Der Objektbefehl bindet die gewählten Feldbelege an die tatsächlich geänderte
 Die Unit-Fälle zur Versionsherkunft beobachten Bereich, einmalige Ergänzung des Schreibnachweises und
 Feldzuordnung im Codec.
 Die Tresorfälle beobachten Kontext, Suchschlüssel und Bytewerte an gebundenen Aufträgen sowie die Ausgänge
-bei Fund, Fehlen, Duplikat und begrenzter Tilgung.
+bei Fund, Fehlen, Duplikat und begrenzter Tilgung. Die gebundene Lesung geht als eigener Auftrag weiter.
 
 ## Testbindung des PostgreSQL-Archivs
 

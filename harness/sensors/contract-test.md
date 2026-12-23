@@ -32,6 +32,9 @@ geltenden Stands und die je Wert abgelegten: Ein neuer Wert, eine leere Liste un
 frühere Formen stehen, Löschen, Tilgung und das Entfernen eines Schlüssels nehmen sie mit.
 `PERS-CT-10` beobachtet einen offenen numerischen Bereich mit Primärschlüssel-Präfix, erster Zeile, Fortsetzung
 und leerem Ergebnis.
+`VLT-CT-07` bindet einen Tresoreintrag in einer Transaktion: Eine zweite gebundene Lesung und jede ändernde Operation
+warten bis zu ihrem Ende und sehen danach den festgeschriebenen Stand, nach Abbruch den vorherigen; `find` und `get`
+antworten währenddessen. · seit slice-638
 `TGT-CT-16` vergleicht `matchKey` mit der Vergleichsregel, die der Aufbau des Ziels unabhängig nennt, ohne Zugriff auf
 Ziel und Zugangsdaten, und liest den bekannten, den fehlenden und den nicht bestimmbaren Abgleichswert.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.

@@ -116,7 +116,7 @@ fährt die Altform, die Integrationsfälle stehen deshalb in einer eigenen Klass
 Zweiter nach `main` geht, erzeugt es neu.
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) ändert
 `PostgresRegisteredObjectStoreTest.kt`.
-[slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md)
+[slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md)
 kann daneben laufen (gemeinsam: `PersistenzVertragsfaelleTest.kt`, Matrix, Sensor-Beschreibungen, Stempel) und geht
 zuerst nach `main`.
 

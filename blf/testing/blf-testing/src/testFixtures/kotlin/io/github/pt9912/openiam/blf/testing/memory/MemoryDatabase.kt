@@ -186,7 +186,9 @@ class MemoryLocks(private val defect: Defect?, private val clock: ContractClock,
         clock.changed()
     }
 
+    /** Wer ausschließlich hält, erhält jede Sperre desselben Gegenstands erneut, auch vor Wartenden. */
     private fun grantable(entry: Entry, waiter: Waiter): Boolean {
+        if (entry.holders[waiter.owner] == LockMode.EXCLUSIVE) return true
         val others = entry.holders.filterKeys { it !== waiter.owner }
         val ahead = entry.queue.takeWhile { it !== waiter }
         return when (waiter.mode) {

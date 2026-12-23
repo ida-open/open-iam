@@ -101,6 +101,9 @@ Die Fallback-Probe mit `UPDATE_OBJECT` läuft in einer eigenen Datenbank mit Tre
 die Prüfung auf eigene Vorteile den gesperrten Stand ab, wirkt der Stand des Ereignisses, und der Commit gleicht bei
 Rechtezähler, Tresorreferenzen und Audit dem Lauf ohne Fremdänderung.
 
+Die Laufzeitrolle des Tresors bindet einen Eintrag über die freigegebene Funktion und liest die Tabellen des Tresors
+nicht selbst.
+
 Die neutrale Neuberechnung belegt aus dem registrierten Schema die Rechtezählermodi beider Modellstände,
 Modellwechsel während der Vorbereitung, Kausalbelege aus Objektport und Outbox, den wertfreien Update-Audit
 sowie die abgewiesene Schreibtransaktion mit unverändertem Befehlsledger und die gezielte Entfernung erledigter

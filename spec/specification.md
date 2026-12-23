@@ -3625,7 +3625,7 @@ chainMaintenance { transferred? { count, from, to }, removed? { count, from, to 
 processSelection {
   stepId, eventObjectVersion?, lockedObjectVersion?, candidate?: O | N, branchStepId?, followUpInstanceId?,
   basisReason: FOREIGN_CHANGE | ADDED_IDENTITY | OWN_ADVANTAGE_FALLBACK | RETURN_LIMIT | BRANCH_CHANGE |
-               PROVENANCE_MISSING | REVOKED_IN_DOUBT
+               PROVENANCE_MISSING | REVOKED_IN_DOUBT | UNDETERMINED_ATTRIBUTE
 }
 ```
 
@@ -3638,6 +3638,10 @@ Fehlt die erforderliche Herkunft dauerhaft, schreibt der Commit von `FAILED` die
 Versionsfeld steht, soweit die Version beim Fehlerabschluss sicher bekannt ist; `followUpInstanceId` steht, wenn er nach
 SPEC-401 Nr. 4 a) (5) eine Folgeinstanz anlegt. `REVOKED_IN_DOUBT` mit `candidate = O` nennt einen Entzug im Zweifel
 (SPEC-401 Nr. 4 a) (5)) an jedem Commit, der den Weg dorthin wählt oder ihn ausführt; er geht den übrigen Gründen vor.
+`UNDETERMINED_ATTRIBUTE` mit `candidate = O` nennt die Wahl von O, wenn N ein unbestimmtes Attribut liest und O es aus
+der Ereignisversion trägt (SPEC-401 Nr. 4 a) (7)), an jedem Commit, der so wählt, auch an einem `EVALUATE_RULE`.
+Betrifft der Befehl dabei eine hinzugekommene Identität, steht stattdessen `ADDED_IDENTITY`; allen weiteren Gründen
+außer `REVOKED_IN_DOUBT` geht er vor.
 Die Nutzlast nennt keine Attributwerte, Urheberlisten oder gelesenen Bedingungen. Die kanonischen Bytes und
 Hashes bestehender Ereignisse bleiben gleich. Die Kette nimmt `processSelection` nur bei vorhandenem Feld auf.
 
@@ -5384,10 +5388,11 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
          Liest das Feld, das die Identität nennt, eine offene Position, gilt sie als hinzugekommen, sobald es eine
          solche gibt.
        - **Entzug im Zweifel:** Führt O bei irgendeinem Wert der offenen Position als nächsten Befehl zu
-         `END_ASSIGNMENT` oder `DELETE_RELATION`, auch über Warteschritte, und liest kein Feld dieses Befehls eine
-         offene Position, gilt dieser Weg als Wahl von O. Dabei nimmt jeder `BRANCH`, der von ihr abhängt, beide
-         Ziele; jeder andere folgt seiner Auswertung auf O. Bei mehreren solchen Befehlen gilt der erste in der
-         Reihenfolge `then` vor `otherwise`, dessen Zuweisung oder Relation besteht. Besteht keine, gibt es nichts zu
+         `END_ASSIGNMENT` oder `DELETE_RELATION`, auch über Warteschritte, nicht aber hinter `INVOKE_ACTIVITY` oder
+         `EMIT_EVENT`, und liest kein Feld dieses Befehls eine offene Position, gilt dieser Weg als Wahl von O. Dabei
+         nimmt jeder `BRANCH`, der von ihr abhängt, beide Ziele; jeder andere folgt seiner Auswertung auf O. Bei
+         mehreren solchen Befehlen gilt der erste in der Reihenfolge `then` vor `otherwise`, dessen Zuweisung oder
+         Relation besteht. Besteht keine, gibt es nichts zu
          entziehen, und es gilt der nächste Punkt. Vorbereitung, Wegwechsel und Folgeinstanz folgen d) bis f), das
          Audit nennt den Grund `REVOKED_IN_DOUBT` (SPEC-123). Urheber sind die von O und N, bei einem unbestimmten
          Attribut auch die in (7) genannten.
@@ -5409,17 +5414,20 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        aus welchem Beleg: die des Beitrags, des Eintrags, der Fremdversion oder der Aktivierung, beim Unterschied der
        Quellmengen die Urhebermenge des Attributs; SPEC-402 Nr. 9 bleibt unberührt. Trägt O es aus der Ereignisversion
        und ist der nächste Befehl von O `END_ASSIGNMENT` oder `DELETE_RELATION`, wirkt O nach d) bis f) mit den
-       Urhebern von O. Beides ist kein gescheiterter Versuch. Sonst scheitert der Versuch nach SPEC-340 Nr. 3 d). Als
-       hinzugekommen zählen auch die Identitäten aus den `causes` jeder so festgestellten Änderung. Für einen
-       `EVALUATE_RULE` unter `ObjectChanged.v2`, der das Attribut liest, gelten (4), (5) und dieser Punkt ebenso: Führt
-       O von dort als nächsten Befehl zu einem Entzug, auch im Zweifel, hält der Schritt das Regelresultat dieses Wegs
-       mit dessen Urhebern fest. Trägt O das Attribut aus der Ereignisversion, nennt es die `decisionId` und den Beleg
-       der Auswertung auf O. Im Zweifel fehlt `decisionId`, denn keine Auswertung hatte ein Ergebnis; ein Decision
-       Trace mit Ergebnis entsteht nicht, Feld- und Wegbelege (SPEC-441 Nr. 4 f)) nennen `NOT_EVALUATED`, und das Audit
-       nennt `REVOKED_IN_DOUBT` mit Schritt und Versionen (SPEC-123). Ein so festgehaltenes Resultat ist keine fehlende
-       Herkunft nach g) und keine Grundlage der nächsten Wahl: Der folgende `APPLY_COMMAND` wertet die Regel für beide
-       Kandidaten neu aus. Die `decisionId` einer Wirkung danach folgt SPEC-462 Nr. 4 wie ohne ausgeführten
-       `EVALUATE_RULE`.
+       Urhebern von O; den Grund im Audit nennt SPEC-123. Beides ist kein gescheiterter Versuch. Sonst scheitert der
+       Versuch nach SPEC-340 Nr. 3 d). Der nächste Befehl zählt in diesem Punkt überall auch hinter Warteschritten, wie
+       beim Entzug im Zweifel, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`: Der Commit setzt den Weg von O
+       fest, der Warteschritt läuft regulär, und der Befehl danach wählt neu. Als hinzugekommen zählen auch die
+       Identitäten aus den `causes` jeder so festgestellten Änderung. Für einen `EVALUATE_RULE` unter
+       `ObjectChanged.v2`, der das Attribut liest, gelten (4), (5) und dieser Punkt ebenso: Führt O von dort als
+       nächsten Befehl zu einem Entzug, auch im Zweifel, hält der Schritt das
+       Regelresultat dieses Wegs mit dessen Urhebern fest. Trägt O das Attribut aus der Ereignisversion, nennt es die
+       `decisionId` und den Beleg der Auswertung auf O. Im Zweifel fehlt `decisionId`, denn keine Auswertung hatte ein
+       Ergebnis; ein Decision Trace mit Ergebnis entsteht nicht, Feld- und Wegbelege (SPEC-441 Nr. 4 f)) nennen
+       `NOT_EVALUATED`, und das Audit nennt `REVOKED_IN_DOUBT` mit Schritt und Versionen (SPEC-123). Ein so
+       festgehaltenes Resultat ist keine fehlende Herkunft nach g) und keine Grundlage der nächsten Wahl: Der folgende
+       `APPLY_COMMAND` wertet die Regel für beide Kandidaten neu aus. Die `decisionId` einer Wirkung danach folgt
+       SPEC-462 Nr. 4 wie ohne ausgeführten `EVALUATE_RULE`.
 
      Die Urhebermengen der Stände, die O liest, auch über Relationen, nimmt O nicht zur Ereignisversion, sondern aus
      dem neuesten Stand ihrer Träger; sie kommen zu den Urhebern der Instanz hinzu (SPEC-402 Nr. 7 d) und e)).
@@ -5554,7 +5562,10 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Befehl allein eine Zuweisung in Betracht, entsteht keine Rolle. Dasselbe Ergebnis folgt, wenn U ein verbundenes
      Objekt innerhalb einer Stunde nach dem Auslöser ändert und der Prozess danach eine Notiz schreibt, die den
      Rechtezähler nicht erhöht: Us Änderung und die Notiz tragen denselben Stand, und die Rolle endet im Zweifel. Lag
-     Us Änderung vor dem Auslöser und ändert danach niemand etwas, entsteht kein Entzug im Zweifel.
+     Us Änderung vor dem Auslöser und ändert danach niemand etwas, entsteht kein Entzug im Zweifel. Liegt der Entzug
+     aus dem Wert der Ereignisversion hinter einem Warteschritt, wartet die Instanz auf dem Weg von O; ist `k` danach
+     weiter unbestimmt, endet die Rolle. Hat allein ein Dritter geändert, der nicht betroffen ist, nennt das Audit
+     dabei `UNDETERMINED_ATTRIBUTE`, und keine Folgeinstanz entsteht; ist U hinzugekommen, nennt es `ADDED_IDENTITY`.
      Zehntens ist der Aufbau wie in achtens, und vor jedem Durchlauf ändert jemand eine andere Angabe, die `k` liest:
      einmal U, einmal ein Dritter V, einmal U mit demselben pseudonymisierten Wert, einmal U die Quelle eines
      Zwischenwerts, der gleich bleibt, während deren Eintrag offen ist. Im neunten wartenden Durchlauf endet die Rolle
@@ -29445,7 +29456,9 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
    Präfix `blf_vault_`; sie tragen `tenant_id` (Nr. 11). Bietet der Adapter dem Betreiber den Text dieser Anlage,
    setzt er darin allein Bezeichner der Form `[a-z][a-z0-9_]{0,62}` ein und verlangt verschiedene Eigentümer- und
    Laufzeitrolle und ein Quellschema außerhalb des Schemas des Tresors; ein anderer Aufruf ist ein Programmfehler
-   (`IllegalArgumentException`) und liefert keinen Text.
+   (`IllegalArgumentException`) und liefert keinen Text. Für einen Text, der einer bestehenden Anlage Funktionen
+   nachträgt, gilt dasselbe ohne das Quellschema; er ist wiederholbar und ändert weder Einträge noch die Rechte an den
+   Tabellen.
 8. **Eigene Persistenz:** Wie eine eigene Persistenz anstelle von `blf-persistence-postgresql` ihr Schema ableitet,
    anlegt und aktuell hält, legt das Framework nicht fest; sie leitet ihre Schemadatei bzw. ihr Schema selbst ab. Sie
    besteht die Port-Contract-Fixtures (SPEC-078), darunter `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED`; die Verwendung
@@ -33015,3 +33028,6 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-23 | Warten auf eine Neuberechnung: Ein Prozessschritt wartet auch auf die Aufgabe eines Vermerks, an dem seine eigene Schreibung steht (SPEC-401 Nr. 4 a) (4)); langes Warten und Neuberechnungsaufträge, die ohne Versuch wiederholt werden, sind an Zählern und Logeinträgen zu sehen (SPEC-004 h), SPEC-124, SPEC-128, SPEC-684, SPEC-1000) ([LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
 | 2026-12-23 | Nachgeschärft: Das Schreiben desselben pseudonymisierten Werts steht sofort an jedem Vermerk, der die Stelle führt (SPEC-386 Nr. 9 a) (1)); eine Schreibung über `execute` nennt ihre Instanz im Versionsbeleg, daran erkennt der Schritt eine eigene Position (SPEC-441 Nr. 4 f), SPEC-401 Nr. 4 a) (4)); Code eines Konflikts im letzten erlaubten Durchlauf (SPEC-237 Nr. 4); Fälle dazu (`POL-E2E-058` (q) und (r), `POL-E2E-061` (h), `PSEUDO-E2E-024` (h), SPEC-401 Nr. 4 h)) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-23 | Prozessschritt bei unbestimmtem Attribut: Der gesperrte Stand ergibt dann keinen Befehl; ein Entzug wirkt aus dem Stand des Ereignisses oder nach einer festgestellten fremden Änderung im Zweifel, auch für `EVALUATE_RULE`, sonst scheitert der Versuch wie bisher; das Warten auf die Aufgabe eines Vermerks endet bei fremder Änderung nach acht Durchläufen; die Instanz hält dafür `blockWaits`, `startRevision` und `ownWrites`, und ein im Zweifel festgehaltenes Regelresultat nennt keine `decisionId`; vier Fälle dazu (SPEC-124, SPEC-340 Nr. 3 d) und Nr. 7 a), SPEC-401 Nr. 3 a) und Nr. 4 a), c), d) und h), SPEC-441 Nr. 4 f), SPEC-454 Nr. 11, SPEC-456 Nr. 5, SPEC-462 Nr. 3 und Nr. 4) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-23 | Klargestellt, Entzug aus dem Wert der Ereignisversion bei unbestimmtem Attribut: Das Audit nennt den Grund `UNDETERMINED_ATTRIBUTE`, bei einer betroffenen hinzugekommenen Identität `ADDED_IDENTITY`; der nächste Befehl zählt auch hinter Warteschritten, nicht hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` (SPEC-123, SPEC-401 Nr. 4 a) (7) und h)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-23 | Klargestellt, Text für den Betreiber zum Tresor: Für den Nachtrag von Funktionen an einer bestehenden Anlage gelten dieselben Regeln für Bezeichner und Rollen; er ist wiederholbar und ändert weder Einträge noch Rechte an den Tabellen (SPEC-256 Nr. 7) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
+| 2026-12-23 | Klargestellt, Entzug im Zweifel: Er zählt nicht hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`, denn beide sind selbst die nächste Wirkung (SPEC-401 Nr. 4 a) (5)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |

@@ -99,7 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`; neue Datei für die möglichen nächsten Befehle | update / neu | offene Position, Wahl, Suche über beide Ziele eines `BRANCH` |
 | `ProcessCommandStep.kt`, `ProcessInstances.kt`, `ProcessTransitions.kt` (`blf-process`) | update | `FAILED` mit Folgeinstanz |
-| `ProcessStandwahlTest.kt`, `ProcessStandwahlCausesTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für O1 bis O14 | update / neu | Zellen der Stufe Unit |
+| `ProcessStandwahlTest.kt`, `ProcessStandwahlCausesTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für O1 bis O15 | update / neu | Zellen der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Zellen der Stufe E2E |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommands.kt`, `ProcessVersionHistory.kt` (`blf-process`) | update | `execute` nennt seine Instanz im Versionsbeleg; Lesen eines Belegs mit leerem `fields` |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Prozesse, die mit `PROVENANCE_MISSING` enden, und ihre Folgeinstanz |
@@ -170,7 +170,7 @@ nennt in §3 `ProcessStandwahl.kt`.
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): O7 und O15 gehen gemeinsam als eigener Slice zur Activity, vor
-  [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md).
+  [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md).
 - `in-progress` → `open` (blockiert): Für eine Schreibung einer Activity ist nicht gespeichert, was ihre Parameter
   lasen; der Architect entscheidet, wo es steht.
 

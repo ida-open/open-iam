@@ -54,6 +54,18 @@ class PostgresPseudonymVaultTest {
         assertEquals(listOf(tx to tenant, installation to tenant, tx to tenant, tx to tenant), binds)
     }
 
+    /** @spec SPEC-236 Nr. 8 j) · eigener gesperrter Leseauftrag mit vollständigem Eintrag oder null */
+    @Test
+    fun `Gebundene Lesung geht als eigener Auftrag weiter und liefert den Eintrag oder null`() {
+        probe.found = values(2L)
+        assertEntry(context, requireNotNull(store.getForUpdate(tx, tenant, context, token)))
+        probe.found = null
+        assertNull(store.getForUpdate(tx, tenant, context, "unbekannt"))
+
+        assertEquals(listOf(Token(context, token), Token(context, "unbekannt")), probe.bindings)
+        assertTrue(probe.gets.isEmpty())
+    }
+
     /** @spec SPEC-236 Nr. 8 b) · abweichender Kontext oder abgewiesene Bindung ohne Tresorauftrag */
     @Test
     fun `Unpassender Kontext und abgewiesene Mandantenbindung lassen Aufträge aus`() {
@@ -62,8 +74,11 @@ class PostgresPseudonymVaultTest {
         assertThrows<ScopeViolation> { store.get(installation, tenant, foreign, token) }
         assertThrows<ScopeViolation> { store.find(tx, tenant, foreign, "suche-1", mac) }
         assertThrows<ScopeViolation> { store.get(tx, other, foreign, token) }
+        assertThrows<ScopeViolation> { store.getForUpdate(installation, tenant, foreign, token) }
+        assertThrows<ScopeViolation> { store.getForUpdate(tx, other, foreign, token) }
 
-        assertEquals(listOf(tx to other), binds)
+        assertEquals(listOf(tx to other, tx to other), binds)
+        assertTrue(probe.bindings.isEmpty())
         assertTrue(probe.finds.isEmpty())
         assertTrue(probe.gets.isEmpty())
     }
@@ -190,6 +205,7 @@ class PostgresPseudonymVaultTest {
     private class VaultAccessProbe : VaultAccess {
         val finds = mutableListOf<Find>()
         val gets = mutableListOf<Token>()
+        val bindings = mutableListOf<Token>()
         val insertions = mutableListOf<Insert>()
         val increases = mutableListOf<Token>()
         val releases = mutableListOf<Token>()
@@ -209,6 +225,11 @@ class PostgresPseudonymVaultTest {
 
         override fun get(context: AttributeContext, token: String): VaultEntryValues? {
             gets += Token(context, token)
+            return found
+        }
+
+        override fun getForUpdate(context: AttributeContext, token: String): VaultEntryValues? {
+            bindings += Token(context, token)
             return found
         }
 
