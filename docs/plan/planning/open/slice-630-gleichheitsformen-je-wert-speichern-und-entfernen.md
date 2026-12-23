@@ -111,7 +111,8 @@ Aussagen-Berührung steht hier gar nicht.
 [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); wer als
 Zweiter nach `main` geht, erzeugt es neu.
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) ändert
-`PostgresRegisteredObjectStoreTest.kt`. [slice-638](slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md)
+`PostgresRegisteredObjectStoreTest.kt`.
+[slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md)
 kann daneben laufen (gemeinsam: `PersistenzVertragsfaelleTest.kt`, Matrix, Sensor-Beschreibungen, Stempel) und geht
 zuerst nach `main`.
 
