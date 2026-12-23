@@ -90,7 +90,7 @@ final class AuthorityRules {
             edge(ORIGINAL + "Entry", "<init>", ORIGINAL + "Entry", "<init>"),
             edge(ORIGINAL + "Entry", "copy", ORIGINAL + "Entry", "<init>"),
             edge(ORIGINAL + "Entry", "copy", ORIGINAL + "Entry", "copy"),
-            edge(PROC + "ProcessStandwahl", "choose", ORIGINAL + "Recording", "<init>"),
+            edge(PROC + "ProcessStandwahl", "recording", ORIGINAL + "Recording", "<init>"),
             edge(COMMAND, "candidate", ORIGINAL + "Recording", "prepare"),
             edge(ORIGINAL + "Recording", "prepare", ORIGINAL + "Recording$Prepared", "<init>"),
             edge(COMMAND, "candidate", ORIGINAL + "Recording$Prepared", "committed"));

@@ -128,6 +128,37 @@ class ProzessEreignisgrundlageDurchstichTest {
         }
     }
 
+    /**
+     * Schritt 1 schreibt den schon vorhandenen Wert aus dem Namen der Einheit und erzeugt keine Version. Danach wirkt
+     * der gesperrte Stand, weil eine Angabe von X den Weg ändert: Er liest die Position zur selben Version und zählt den
+     * mit, der die Einheit benannt hat. Bei X entsteht die Rolle.
+     *
+     * @spec SPEC-401 Nr. 4 a) (3) die Lesungen des gesperrten Stands berührt der Eintrag nicht
+     * @spec SPEC-402 Nr. 7 c) (3)
+     */
+    @Test
+    fun `der gesperrte Stand liest nach einer Schreibung ohne Wirkung die gewachsenen Urheber`() {
+        val rules = listOf(decide("lage", equal(own("anstoss"), "neu")))
+        val route = """
+            {"stepId":"lage","type":"EVALUATE_RULE","ruleId":"lage"},
+            {"stepId":"gabel","type":"BRANCH","on":"lage","then":"wirken","otherwise":"umweg"},
+            {"stepId":"umweg","type":"EVALUATE_RULE","ruleId":"lage"},"""
+        for (own in listOf(true, false)) {
+            fixture("gesperrt-$own", paket(path("name", UNIT_LINK), ASSIGN, ASSIGN, rules, before = route)).use { test ->
+                val unit = test.unit(test.x, "haus")
+                test.write(if (own) test.u else test.x, UNIT, unit, "name", "berichte")
+                val member = test.member(test.v, test.person, unit, mapOf("marke" to "berichte"))
+                test.write(test.x, MEMBER, member, "anstoss", "neu")
+                val version = test.state(MEMBER, member).version
+                test.step()
+                assertEquals(version, test.state(MEMBER, member).version)
+                test.drain()
+                assertEquals(if (own) emptyList() else listOf(test.person), test.assigned())
+                assertEquals(listOf(if (own) "FAILED" else "COMPLETED"), test.instances(PROCESS, member).map { it.first })
+            }
+        }
+    }
+
     /** Ein Eintrag von V zu [unit] mit `anstoss` = `berichte`, dessen Person die Rolle aus dem Paket schon trägt. */
     private fun roleHolder(test: ProzessUrheberFixture, unit: UUID): UUID {
         val first = test.member(test.x, test.person, test.unit(test.x, "haus"), mapOf("anstoss" to "leer"))
@@ -171,11 +202,12 @@ class ProzessEreignisgrundlageDurchstichTest {
         )
 
         /**
-         * Schritt [steps], dann `marke` = [value], dann [then] bei `berichte`, sonst [otherwise]. Daneben weist der
+         * Schritt [steps], dann `marke` = [value], bei `berichte` [before] und [then], sonst [otherwise]. Daneben weist der
          * Prozess `geben` die Rolle zu, wenn eine Änderung `anstoss` auf `geben` setzt.
          */
         fun paket(
             value: String, then: String, otherwise: String, rules: List<String> = emptyList(), steps: String = "",
+            before: String = "",
         ) = """{"formatVersion":"1","packageId":"grundlage","version":"1","schemaRefs":["$MEMBER","$UNIT","identity"],
             "rules":[${(rules + STANDARD).joinToString(",")}],
             "processes":[{"id":"$PROCESS",
@@ -183,7 +215,8 @@ class ProzessEreignisgrundlageDurchstichTest {
               {"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
                 "typeId":${literal(MEMBER)},"objectId":${own("\$id")},"properties":{"marke":$value}}},
               {"stepId":"pruefen","type":"EVALUATE_RULE","ruleId":"trifft"},
-              {"stepId":"wahl","type":"BRANCH","on":"pruefen","then":"wirken","otherwise":"sonst"},
+              {"stepId":"wahl","type":"BRANCH","on":"pruefen","then":"${if (before.isEmpty()) "wirken" else "lage"}",
+                "otherwise":"sonst"},$before
               ${role("wirken", then, "END")},${role("sonst", otherwise)}]},
               {"id":"geben","trigger":{"eventType":"ObjectChanged.v2","typeId":"$MEMBER","change":"UPDATED"},"steps":[
               {"stepId":"pruefen","type":"EVALUATE_RULE","ruleId":"geben"},

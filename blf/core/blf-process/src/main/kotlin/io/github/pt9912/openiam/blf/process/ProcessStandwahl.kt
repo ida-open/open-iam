@@ -158,8 +158,7 @@ internal class ProcessStandwahl(
         val gelaufen = taken(definition, current)
         val definitions = mutableMapOf(current.instanceId to definition)
         val versions = ProcessVersionHistory(history, event.instance, locked, current.instanceId,
-            if (current.originalState != null) emptySet()
-            else legacyFields(tx, current, definition, history.values)) { write ->
+            legacyFields(tx, current, definition, history.values)) { write ->
             val source = definitions[write.instanceId] ?: lookupWriter(tx, current.tenantId, write.instanceId)
                 ?.also { definitions[write.instanceId] = it }
             source?.writtenFields(write, locked.typeId)
@@ -185,10 +184,17 @@ internal class ProcessStandwahl(
         }
         val folge = if (grund == Grund.ADDED_IDENTITY) followUp(history, eventVersion, locked.version) else null
         val gewaehlt = if (grund == Grund.FOREIGN_CHANGE) n else o
-        val recording = if (current.originalState == null || step.commandType != UPDATE_OBJECT) null
-            else OriginalStateRecording(current, step, event.instance, locked, o, n, versions)
-        return Wahl(gewaehlt, o, grund, gelaufen, eventVersion, locked.version, folge, recording)
+        return Wahl(
+            gewaehlt, o, grund, gelaufen, eventVersion, locked.version, folge, recording(current, step, o, n, versions),
+        )
     }
+
+    private fun recording(
+        current: ProcessInstance, step: Step.ApplyCommand, o: CheckedProcessCandidate, n: CheckedProcessCandidate,
+        versions: ProcessVersionHistory,
+    ): OriginalStateRecording? =
+        if (current.originalState == null || step.commandType != UPDATE_OBJECT) null
+        else OriginalStateRecording(current, step, versions.event, versions.locked, o, n, versions)
 
     /** Grundlage O: aus `originalState`, ohne Liste aus den belegten Eigenwirkungen (Nr. 4 a) (6)). */
     private fun original(
@@ -337,14 +343,16 @@ internal class ProcessStandwahl(
     /**
      * Eine bestehende aktive Instanz kann einen Objektbefehl vor Einführung der Positionsbelege ausgeführt haben.
      * Der Ergebniseintrag hält APPLIED und das Ziel fest. Der unveränderliche Beleg einer neuen Eigenversion trägt
-     * dieselbe Befehlskennung. Die Differenz nennt Felder mit zweifelhaftem Bezug zu einer älteren Version.
+     * dieselbe Befehlskennung. Die Differenz nennt Felder mit zweifelhaftem Bezug zu einer älteren Version. Eine
+     * Instanz mit `originalState` hat keine solchen Befehle.
      */
     private fun legacyFields(
         tx: Transaction, current: ProcessInstance, definition: ProcessDefinition,
         history: Collection<ObjectVersionWithProvenance>,
     ): Set<String> {
         val start = checkNotNull(current.triggerObjectVersion)
-        if (history.none { it.instance.version > start && it.provenance?.processWrite == null }) {
+        val complete = history.none { it.instance.version > start && it.provenance?.processWrite == null }
+        if (current.originalState != null || complete) {
             return emptySet()
         }
         val recorded = history.mapNotNull { it.provenance?.processWrite?.commandId }.toSet()
