@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
@@ -10,7 +11,10 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
 
-/** `PseudonymVault` im Speicher: Einträge liegen in der Transaktion des Aufrufers (SPEC-236 Nr. 1). */
+/**
+ * `PseudonymVault` im Speicher: Einträge liegen in der Transaktion des Aufrufers (SPEC-236 Nr. 1). `getForUpdate` und
+ * jede ändernde oder entfernende Operation nehmen dieselbe Sperre je Eintrag (Nr. 8 j)).
+ */
 class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVault {
     private fun owner(tenantId: TenantId, context: AttributeContext) =
         if (defect == PseudonymDefect.VAULT_CONTEXT_TENANT_WINS) context.tenantId else tenantId
@@ -49,6 +53,65 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
         return tx.memory().get(slot(owner, context, token)) as VaultEntry?
     }
 
+    private fun lock(tx: Transaction, key: Key) = tx.memory().lock(key, LockMode.EXCLUSIVE)
+
+    /**
+     * Der Eintrag aus [read], gesperrt bis zum Ende der Transaktion und nach dem Erwerb der Sperre erneut gelesen;
+     * `null` ohne Sperre für einen unbekannten. [ignored] ist die Verletzung, die ohne Sperre liest.
+     */
+    private fun bind(
+        tx: Transaction,
+        tenantId: TenantId,
+        ignored: PseudonymDefect,
+        read: () -> VaultEntry?,
+    ): VaultEntry? {
+        val seen = read() ?: return null
+        if (defect == ignored) return seen
+        lock(tx, slot(owner(tenantId, seen.context), seen.context, seen.token))
+        return if (defect == PseudonymDefect.VAULT_BOUND_STALE) seen else read()
+    }
+
+    /** `get` und `find` warten nur unter der Verletzung [waiting] auf die Sperre von [entry]. */
+    private fun waitIf(waiting: PseudonymDefect, tx: Transaction, tenantId: TenantId, entry: VaultEntry) {
+        if (defect == waiting) lock(tx, slot(tenantId, entry.context, entry.token))
+    }
+
+    override fun getForUpdate(
+        tx: Transaction,
+        tenantId: TenantId,
+        context: AttributeContext,
+        token: String,
+    ): VaultEntry? {
+        val unchecked = defect == PseudonymDefect.VAULT_BOUND_SCOPE_NOT_CHECKED
+        val bound = bind(tx, tenantId, PseudonymDefect.VAULT_BOUND_WITHOUT_LOCK) {
+            if (unchecked) tx.memory().get(slot(tenantId, context, token)) as VaultEntry?
+            else stored(tx, tenantId, context, token)
+        }
+        return when {
+            bound == null -> unknownBound(tx, tenantId, context, token)
+            defect == PseudonymDefect.VAULT_BOUND_DROPS_LOOKUP -> copy(bound, lookups = bound.lookups.take(1))
+            defect == PseudonymDefect.VAULT_BOUND_DROPS_REF_COUNT -> copy(bound, refCount = 1)
+            else -> bound
+        }
+    }
+
+    /** `null` ohne Sperre; die Verletzungen werfen, liefern einen Platzhalter oder sperren den fehlenden Eintrag. */
+    private fun unknownBound(
+        tx: Transaction,
+        tenantId: TenantId,
+        context: AttributeContext,
+        token: String,
+    ): VaultEntry? {
+        when (defect) {
+            PseudonymDefect.VAULT_BOUND_THROWS_FOR_UNKNOWN -> throw NoSuchElementException("getForUpdate")
+            PseudonymDefect.VAULT_BOUND_PLACEHOLDER_FOR_UNKNOWN ->
+                return VaultEntry(context, token, emptyList(), "", ByteArray(0), 0)
+            PseudonymDefect.VAULT_BOUND_LOCKS_UNKNOWN -> lock(tx, slot(tenantId, context, token))
+            else -> Unit
+        }
+        return null
+    }
+
     override fun find(
         tx: Transaction,
         tenantId: TenantId,
@@ -67,11 +130,13 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
                 rows(tx, tenantId, all = true).values.any { it.lookups.any { held -> held.mac.contentEquals(mac) } }
             if (foreign || defect == PseudonymDefect.VAULT_FIND_THROWS_FOR_UNKNOWN) throw NoSuchElementException("find")
         }
+        found?.let { waitIf(PseudonymDefect.VAULT_FIND_WAITS_FOR_BINDING, tx, tenantId, it) }
         return found
     }
 
     override fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry? {
         val found = stored(tx, tenantId, context, token)
+        found?.let { waitIf(PseudonymDefect.VAULT_GET_WAITS_FOR_BINDING, tx, tenantId, it) }
         if (found != null) return found
         val foreign = defect == PseudonymDefect.VAULT_READ_THROWS_FOR_FOREIGN &&
             rows(tx, tenantId, all = true).values.any { it.token == token }
@@ -151,7 +216,8 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
     }
 
     override fun addRef(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
-        val entry = stored(tx, tenantId, context, token)
+        val ignored = PseudonymDefect.VAULT_ADDREF_IGNORES_BINDING
+        val entry = bind(tx, tenantId, ignored) { stored(tx, tenantId, context, token) }
             ?: return unknown(defect == PseudonymDefect.VAULT_ADDREF_UNKNOWN_SILENT, "addRef")
         val step = if (defect == PseudonymDefect.VAULT_ADDREF_NO_INCREMENT) 0 else 1
         write(tx, slot(owner(tenantId, context), entry.context, token), copy(entry, refCount = entry.refCount + step))
@@ -164,7 +230,8 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
     }
 
     override fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
-        val entry = releasable(tx, tenantId, context, token)
+        val ignored = PseudonymDefect.VAULT_RELEASE_IGNORES_BINDING
+        val entry = bind(tx, tenantId, ignored) { releasable(tx, tenantId, context, token) }
             ?: return unknown(defect != PseudonymDefect.VAULT_RELEASE_UNKNOWN_THROWS, "release")
         val key = slot(owner(tenantId, context), entry.context, token)
         val remaining = entry.refCount - 1
@@ -185,7 +252,8 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
         sealed: ByteArray,
         lookups: List<VaultLookup>,
     ) {
-        val entry = stored(tx, tenantId, context, token)
+        val ignored = PseudonymDefect.VAULT_RESEAL_IGNORES_BINDING
+        val entry = bind(tx, tenantId, ignored) { stored(tx, tenantId, context, token) }
             ?: return unknown(defect == PseudonymDefect.VAULT_RESEAL_UNKNOWN_SILENT, "reseal", sealed)
         val checked = defect != PseudonymDefect.VAULT_RESEAL_ACCEPTS_FOREIGN_LOOKUP
         if (checked && takenByOther(tx, tenantId, entry, lookups)) throw uniqueness(entry.context)
@@ -211,8 +279,20 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
             PseudonymDefect.VAULT_ERASE_ONE_UNDER_LIMIT -> maxOf(limit - 1, 0)
             else -> limit
         }
-        val removed = held.take(bound.coerceAtLeast(0))
-        removed.forEach { erase(tx, it) }
-        return if (defect == PseudonymDefect.VAULT_ERASE_COUNT_IS_LIMIT) limit else removed.size
+        val removed = eraseBound(tx, held, bound)
+        return if (defect == PseudonymDefect.VAULT_ERASE_COUNT_IS_LIMIT) limit else removed
+    }
+
+    /** Sperrt und entfernt höchstens [bound] der Einträge [held]; ein inzwischen entfernter zählt nicht. */
+    private fun eraseBound(tx: Transaction, held: List<Key>, bound: Int): Int {
+        var removed = 0
+        for (key in held) {
+            if (removed >= bound) break
+            if (defect != PseudonymDefect.VAULT_ERASE_IGNORES_BINDING) lock(tx, key)
+            if (tx.memory().get(key) == null) continue
+            erase(tx, key)
+            removed++
+        }
+        return removed
     }
 }
