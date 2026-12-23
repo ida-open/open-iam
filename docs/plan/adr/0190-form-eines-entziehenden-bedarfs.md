@@ -1,6 +1,6 @@
 # ADR-0190: Form eines Bedarfs, der deaktiviert oder einzelne Inhalte entzieht
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -176,6 +176,16 @@ Löschfreigabe, und bis dahin ist die Ressource gemeldet und nicht `inSync`.
 | Signaturstand von `blf-provisioning-api` | `make port-signaturen-check` |
 
 ## Entwurf der Spezifikation
+
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Er weicht an diesen Stellen ab:
+
+- Inhaltliche Ergänzung in `SPEC-679` Nr. 4 a) und e): Auch eine Ressource, bei der allein noch Schutzmaßnahmen leben,
+  behält Typ und Kennung der Quellobjekte ihrer entfallenen Bedarfe, bis ein Bedarf ohne `protective` entsteht; wird das
+  letzte davon gelöscht, gilt e). Der Entwurf ließ offen, wie das Löschen nach
+  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Angaben eines schon vorher
+  entfallenen Bedarfs dort findet. `PRV-CT-156` prüft das mit.
+- Die Zeile zu [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) nennt deshalb
+  `PRV-CT-156`.
 
 **SPEC-675 Nr. 1,** im Absatz zu `partField`, statt „Ein Sollzustand mit Anwesenheit nennt mindestens einen Teil.“:
 
@@ -421,6 +431,7 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   nach dem Löschen des Quellobjekts nennt lebende Schutzmaßnahmen.
 - 2026-12-23: Ergänzt, dass `DISCARD` nach dem Löschen des Quellobjekts den Entzug einer lebenden Schutzmaßnahme nicht
   aufgibt.
+- 2026-12-23: `Accepted` durch den Operator.
 
 ---
 
