@@ -120,12 +120,15 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-api`: `Errors.kt`, `Runtime.kt`, `Authorization.kt`; `blf-security`: `DefaultAuthorizationStep.kt` | update | `VALIDATION_RULE_REJECTED`, `ValidationRulesRejected` mit den `RuleRejection`-Befunden; `AuthorizationDenied` trägt den Modellstand einer verneinten Frage bis zum Audit. |
 | `blf-engine`: `ObjectValidations.kt` (neu), `EvaluatedStands.kt` (neu), `CalculatedChange.kt` (neu, aus `ObjectComponent` herausgezogen; Klassenlänge nach SPEC-180), `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectTransactions.kt`, `ObjectMutationRights.kt`, `RecalculationScheduler.kt` | neu / update | Vorgesehener Stand, Auswertung im Schreibpfad, ausgewertete Stände für jedes Ereignis, Befunde bis zum Aufrufer. `EngineObjectWriter.kt` bleibt unverändert. |
 | `blf-engine` Tests: `ObjectValidationTest.kt`, `ObjectValidationPlannedStateTest.kt`, `ObjectValidationFixture.kt` (neu), `ObjectMutationRightsOrderTest.kt`, `ObjectRemovalLocksTenantTest.kt`, `ValidationRulesTest.kt`; `blf-security`: `SecurityTest.kt` mit dem Fall zu `AuthorizationDenied`; Bindung in `SpaetereSchemaversionProzessTest.kt` (`blf-testing`) und `ProzessHerkunftSpeicherTest.kt` (`referenzanwendung`) | neu / update | Matrix des Anschlusses. |
-| `referenzanwendung`: `Basiskomposition.kt`, `BlfModelComposition.kt`, `ValidierungDurchstichTest.kt` (neu); bestehende `RegistryObjectPortDurchstichTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt` | update / neu | Produktbindung, Paketannahme, Schreib-/Prozesspfad, REG-E2E-013 Objektteil einschließlich historischem Audit, Abweisung und Rollback; bestehende Aufrufer erhalten. |
+| `open-iam-identity`: `RestingRelations.kt` (neu), `RecordDormancy.kt`, `IdentityMutationParticipant.kt`; Tests `DormancyTest.kt`, `MutationParticipantTest.kt`, `IdentityWelt.kt`, `PrincipalReadsTest.kt`; `blf-api`: KDoc in `PolicyData.kt` | neu / update | Eine Bedingung für das Ruhen ab der Anlage; der Teilnehmer schreibt danach, `restricted` antwortet danach (SPEC-341 Nr. 1 f)). |
+| `spec/specification.md` | update, eigener Commit | Klarstellung zu SPEC-341 Nr. 1 f), SPEC-461 Nr. 3 a) und SPEC-123. |
+| `referenzanwendung`: `MutationRightsFixture.kt`, `Basiskomposition.kt`, `BlfModelComposition.kt`, `ValidierungDurchstichTest.kt` (neu); bestehende `RegistryObjectPortDurchstichTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt` | update / neu | Produktbindung, Paketannahme, Schreib-/Prozesspfad, REG-E2E-013 Objektteil einschließlich historischem Audit, Abweisung und Rollback; bestehende Aufrufer erhalten. |
 | `tools/repo/process-proof/`, `tools/repo/ports/signaturstand.txt`, `harness/README.md`, betroffene `harness/sensors/`, `docs/developer/spec-abdeckung.md` | update / Abgleich | Geänderte Produktformen fachlich prüfen und unabhängig belegen, tatsächlich erzeugter Signatur-/Sensor-/Matrixstand nach main-Abgleich. |
 
 **Stand nach dem Einarbeiten von `main` (`c17c6e6f8`, mit slice-317):** Paketmodell, Regelprüfer und Validierungskern
 sind gebaut und getestet ([Review](../../../reviews/2026-12-23-slice-302-kern-review.md)). Der Objektschreibpfad ist
-nach der Matrix des Anschlusses angebunden. Prozessbefehle werten Validierungen erst nach slice-617 und slice-650 aus.
+nach der Matrix des Anschlusses angebunden
+([Review](../../../reviews/2026-12-23-slice-302-schreibpfad-review.md)). Prozessbefehle werten Validierungen erst nach slice-617 und slice-650 aus.
 
 | Teil | Stand | Wartet auf |
 |---|---|---|
@@ -137,6 +140,7 @@ nach der Matrix des Anschlusses angebunden. Prozessbefehle werten Validierungen 
 | Anlage, Änderung, Relation, Rückschreibung, Entzug, Löschung; Audit, Ladeaudit, PostgreSQL-Fall, REG-E2E-013 (Objektteil) | gebaut | — |
 | Vergleich pseudonymisierter Werte über Gleichheitsformen und Aufheben der Pfadsperre für `REJECT` | offen | [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | Prozessbefehl | offen | slice-617 und slice-650 |
+| Prüfung auf eigene Vorteile bei einer neu angelegten ruhenden Beziehung (Befund F-3 des zweiten Reviews) | nicht in diesem Slice, siehe §6 | slice-623 |
 
 **Anschluss an den Schreibpfad:** Die Regeln laufen nach Pseudonymisierung und Eindeutigkeit am vorgesehenen Stand
 (SPEC-440 Nr. 5 j), SPEC-235 Nr. 4, SPEC-253 Nr. 6). `ValidationReads` liest Objekte und Beziehungen aus der Sicht,
@@ -150,11 +154,15 @@ auch wenn eine spätere Auswertung scheitert (SPEC-123).
   Änderung ohne Wirkung (SPEC-440 Nr. 2 d) und e)) ist kein Ändern im Sinn von SPEC-461 Nr. 3 a).
 - Ohne eigene Bindung liest `ObjectComponent` die Stände des gebundenen `RecalculationScheduler`; ohne beide endet ein
   Schreiben bei aktiven Regelständen mit `PORT_NOT_CONFIGURED`. Kein aktives `REJECT` bleibt still ohne Wirkung.
-- `evaluations` führt je Auswertung einer Validierung einen Eintrag und je Berechtigungsmodell, nach dem eine Frage zur
+- `evaluations` führt je ausgewerteter Validierung einen Eintrag, auch bei zwei Durchläufen, und je Berechtigungsmodell, nach dem eine Frage zur
   Änderung entschieden wurde, einen (SPEC-123 a) zählt das Modell, nicht die Frage).
-- Grenze: Legt die Änderung eine Beziehung an, für die erst `MutationParticipant` einen Ruheeintrag schreibt (SPEC-340
-  Nr. 1), nennt `RestrictedRelationSource` sie bei der Validierung noch nicht als ruhend. SPEC-341 Nr. 1 f) sagt zu
-  geplanten Beziehungen nichts; der Bericht legt die Lücke vor.
+- `restricted` nennt auch eine Beziehung als ruhend, die es noch nicht gibt, wenn sie ab ihrer Anlage ruht (SPEC-341
+  Nr. 1 f)). Der gelesene Zustand der Identität bleibt bis zum Schreiben gleich, weil `lockBeforeObjects` ihre
+  `assignmentRevision` vorher sperrt.
+- Kosten in der Lesesicht der Policy: `restricted` liest je Beziehung den Ruheeintrag und, wenn keiner besteht, je
+  Aufruf und beteiligter Identität höchstens einmal den Lebenszyklus. Beziehungen ohne beteiligte Identität und die
+  Arten, die nicht ruhen, lösen keine weitere Lesung aus. Der Aufwand der Policy zählt Schritte der Auswertung, nicht
+  diese Lesungen; begrenzt sind sie durch die Frist der Entscheidung.
 
 **Pseudonymisierte Attribute:** Für `REJECT` gilt dieselbe Prüfung wie für `DECIDE` und berechnete Attribute
 (slice-614). Der Relationspfad zu einem pseudonymisierten Attribut bleibt gesperrt, obwohl SPEC-238 Nr. 1 b) ihn
@@ -188,9 +196,9 @@ zulässt: Ohne den Vergleich aus slice-615 vergliche die Engine gespeicherte For
 K6 prüft den Kern allein: Unbestimmt ist nur ein berechnetes Attribut, und ein Paket, dessen Validierung eines liest,
 weist der Regelprüfer ab (C2).
 
-**Außerhalb dieses Slice, ohne Träger:** Nennt ein Pfad mit höchstens einem Ziel ein Attribut, das der Zieltyp nicht
+**Außerhalb dieses Slice, Träger slice-569** (Zeile 16 aus slice-434 §1): Nennt ein Pfad mit höchstens einem Ziel ein Attribut, das der Zieltyp nicht
 führt, liefert der `Evaluator` auf `main` einen fehlenden Wert statt `EVALUATION_ERROR` (SPEC-461 Nr. 6, Befund F-5 des
-Reviews). Die Prüfung beim Laden weist ein solches Paket vorher ab, sodass keine Validierung den Wert erreicht.
+ersten Reviews). Die Prüfung beim Laden weist ein solches Paket vorher ab, sodass keine Validierung den Wert erreicht.
 
 **Matrix des Anschlusses.** „Kein Rest“ heißt: Objekte, Historie, Beziehungen, Outbox, Aufträge, Ledger und Standurheber
 gleichen dem Stand vor dem Aufruf.
@@ -218,6 +226,10 @@ gleichen dem Stand vor dem Aufruf.
 | F2 | Stand mit falschem Digest | `RULE_PACKAGE_INTEGRITY_FAILED`, Ladeereignis (SPEC-041 i)) | `ObjectValidationTest` | Laden abgefangen |
 | F3 | aktive Stände ohne Bindung | `PORT_NOT_CONFIGURED` | `ObjectValidationTest` | Prüfung der Bindung entfernt |
 | G1 | ruhende Beziehung am gebundenen Ruhestand | Ablehnung aus der zweiten Sicht (SPEC-340 Nr. 3 d) (2)) | `ObjectValidationPlannedStateTest`, `ValidierungDurchstichTest` | Quelle in `ObjectValidations` bzw. in `Basiskomposition` nicht weitergereicht |
+| G2 | Antwort für eine noch nicht bestehende Beziehung: Identität ausgetreten, gelöscht, aktiv, geplant, gesperrt, beurlaubt; `role_assignment`, `account_of`, andere verwaltete und unbekannte Art; `identity_responsible` mit ausgetretener Quelle bzw. ausgetretenem Ziel | wahr genau dort, wo der Teilnehmer danach einen Eintrag schreibt; unbekannte Art allein nach dem Eintrag (SPEC-340 Nr. 1, SPEC-341 Nr. 1 f)) | `DormancyTest`, Abgleich in `MutationParticipantTest` | allein Einträge zählen; `SECURITY_HOLD` zählt mit; Ausnahme für `account_of` entfernt; Quelle von `identity_responsible` zählt mit |
+| G2b | mehrere Beziehungen an derselben Identität, eine mit Eintrag, eine ohne beteiligte Identität | je Aufruf und Identität eine Lesung des Lebenszyklus, sonst keine | `DormancyTest` | Lesung je Beziehung |
+| G3 | Anlage, `addRelations` und `createRelation` mit erstmaliger Beziehung zu ausgetretener bzw. aktiver Identität; die Regel verlangt die Beziehung | `VALIDATION_RULE_REJECTED`, kein Rest, kein Ruheeintrag; mit aktiver Identität gelingt es (SPEC-461 Nr. 3 a), SPEC-340 Nr. 3 d) (2)) | `ValidierungDurchstichTest` | Bedingung aus G2 entfernt |
+| G5 | ruhende Beziehung: Ablehnung allein in der ersten, allein in der zweiten, in keiner Sicht; Fehler in der zweiten nach Ablehnung in der ersten | genau ein Eintrag, mit der Regel bei Ablehnung in einer Sicht; sonst und bei Fehler ohne Treffer (SPEC-123, SPEC-340 Nr. 3 d)) | `ValidationReadsTest`, `ValidationRulesTest` | Eintrag je Durchlauf; nur der erste bzw. nur der zweite Durchlauf zählt; Treffer trotz Fehler |
 | H1 | PostgreSQL, zwei Validierungspakete, ein Berechnungspaket, neuer Stand danach | REG-E2E-013 Objektteil: Stände je Ereignis, Befunde nach Paket und Regel, kein Rest, frühere Ereignisse unverändert | `ValidierungDurchstichTest` | Auswertung an der Bindung der Komposition abgeschaltet |
 
 **Formprüfung:** `tools/repo/process-proof/` liest die Bedingung, den Endtyp, den Attributkontext und die Lesewege der
@@ -269,6 +281,12 @@ dasteht.
 - Eine zugelassene Ausnahme könnte auch einen regulären Relationsentzug von der Prüfung befreien.
   **Ausgang:** bei Closure.
 - Eine abgewiesene Regel könnte ein bereits erzeugtes Ereignis oder eine Teilmutation zurücklassen.
+  **Ausgang:** bei Closure.
+- Die Prüfung auf eigene Vorteile führt eine neu angelegte Beziehung als nicht ruhend
+  (`ObjectMutationRights.plannedRelations`) und weist deshalb auch eine Anlage ab, aus der bis zur Bestätigung nichts
+  Gewährendes folgt. Das ist strenger als nötig und ohne Austritt und Bestätigung im Produkt unschädlich. Die Lockerung
+  kommt mit [slice-623](../open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) zusammen
+  mit der Prüfung in `DormancyPort.confirm` (Befund F-3 des zweiten Reviews).
   **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
