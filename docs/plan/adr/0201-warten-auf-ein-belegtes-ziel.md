@@ -62,7 +62,7 @@ weder Grund noch Wartezeit, und nichts wird je gemeldet. Ein Connector könnte s
 ## Entscheidung
 
 Wir wählen: **`STOPPED` gilt auch, wenn andere das Ziel belegen. Es nennt Grund und Wartezeit. Der Auftrag wartet ohne
-Höchstzahl und läuft von selbst weiter; dauert es länger als fünf Minuten, wird es gemeldet.**
+Höchstzahl und läuft von selbst weiter; dauert es an, wird es nach fünf bis etwa zehn Minuten gemeldet.**
 
 1. **Kein neuer Code, kein neues Ergebnis.** `STOPPED` erhält `reasonCode` und `retryAfter`. Den Grund deklariert der
    Connector wie jeden anderen, etwa `CANDIDATE_LOCKED`.
@@ -70,15 +70,17 @@ Höchstzahl und läuft von selbst weiter; dauert es länger als fünf Minuten, w
    nichts gesendet wurde, weiß die Bibliothek selbst: Es gab kein `PROCEED`. Gab es eines, zählt es wie bisher.
 3. **Für jeden Auftrag,** nicht nur für Entzüge. Sonst landeten Erweiterungen desselben Geräts in Quarantäne.
 4. **Wartezeit wächst mit der Dauer:** zuerst 2 s, danach so lange, wie schon gewartet wurde, höchstens 300 s. Nach
-   einer kurzen Belegung läuft ein Entzug also schnell, nach einer langen spätestens nach fünf Minuten.
+   einer kurzen Belegung läuft ein Entzug also schnell, nach einer langen mit dem nächsten Versuch, höchstens fünf
+   Minuten später.
 5. **Meldung,** damit nichts verdeckt bleibt:
    - sofort ein Audit-Ereignis mit dem Grund,
    - beim ersten Versuch nach mehr als 300 s ein zweites, für eine Schutzmaßnahme als `PROTECTIVE_MEASURE_BLOCKED`,
    - die ganze Zeit eine Metrik mit dem Alter des ältesten Wartens und Alarm über 300 s.
 6. **Vertragsfall:** Ein Connector darf `STOPPED` ohne `STOP` nur liefern, wenn eine Sperre oder offene Änderung anderer
    es erzwingt. Verbindungsfehler, abgewiesene Anmeldung und Zeitüberschreitung bleiben Fehler und zählen.
-7. **Schutzmaßnahme in Quarantäne:** Endet ihr Auftrag in `QUARANTINED`, gleich warum, wird sie als blockiert gemeldet.
-   Das schließt die zweite Lücke, auch für jede andere Ursache.
+7. **Schutzmaßnahme in Quarantäne:** Endet ihr Auftrag in `QUARANTINED`, gleich warum, wird sie als blockiert gemeldet,
+   außer für `iam`: Dort hat ein Zielobjekt genau einen Bedarf, eine eigene Schutzmaßnahme daneben gibt es nicht. Das
+   schließt die zweite Lücke, auch für jede andere Ursache.
 
 `iam` bleibt unverändert, auch sein `STOPPED` ohne `STOP`.
 
@@ -87,14 +89,15 @@ hier ist nichts wiederholt worden, weil nichts gesendet wurde. Eine Frist, in de
 Lastenheft für die Provisionierung nicht. Dass begrenzt wiederholt und nach einer Frist eskaliert wird, verlangt es für
 die Durchsetzung von Zugriffsentscheidungen
 ([LH-FA-61](../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) i)); auch dem
-widerspricht das Warten nicht, weil es nach fünf Minuten gemeldet wird.
+widerspricht das Warten nicht: Wiederholt ist nichts, weil nichts gesendet wurde, und gemeldet wird es nach fünf bis
+etwa zehn Minuten.
 
 ## Geprüfte Abläufe
 
 | Ablauf | Ergebnis |
 |---|---|
 | Jemand hält die Sperre 20 s | Versuche nach etwa 2, 4, 8, 16 und 32 s; der letzte gelingt. Keine Meldung |
-| Jemand hält sie zwei Stunden | Meldung nach fünf bis etwa zehn Minuten; nach der Freigabe läuft der Entzug spätestens nach fünf Minuten |
+| Jemand hält sie zwei Stunden | Meldung nach fünf bis etwa zehn Minuten; nach der Freigabe läuft der Entzug mit dem nächsten Versuch, höchstens fünf Minuten später |
 | Mehrere Aufträge der Bibliothek zum selben Gerät, auch aus zwei Instanzen | Einer schreibt, die anderen warten; keiner verbraucht eine Wiederholung |
 | Erster Teil eines `apply` geschrieben, dann belegt | Es gab ein `PROCEED`: `RECONCILING`, ein Versuch gezählt, wie heute |
 | Belegt, danach Verbindung gestört | Der Fehler zählt als lesende Wiederholung; nach acht `QUARANTINED` |
@@ -109,7 +112,10 @@ widerspricht das Warten nicht, weil es nach fünf Minuten gemeldet wird.
   ([LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) d)).
 - Ein Connector, der entgegen seinem Vertrag jeden Fehler als belegt meldet, hält Aufträge auf. Metrik und Meldung
   zeigen es, die Bibliothek beendet es nicht.
-- Entstehen laufend neue Sollversionen, beginnt die Zeit jeweils neu.
+- Entstehen laufend neue Sollversionen, beginnt die Zeit jeweils neu. Das gilt auch für die Meldung: Ändert sich die
+  Ressource alle paar Minuten, wird eine wartende Schutzmaßnahme nie als blockiert gemeldet.
+- Meldet ein Ziel die Belegung erst am schreibenden Aufruf, zählt jeder Fehlschlag weiter als Versuch, und der Auftrag
+  endet nach acht in Quarantäne.
 - Ein wartender Auftrag lässt sich nicht verwerfen, wie jeder in `RETRYABLE`. Er endet mit einer neuen Sollversion.
 
 ## Frage an den Operator
@@ -119,13 +125,16 @@ widerspricht das Warten nicht, weil es nach fünf Minuten gemeldet wird.
 **Technik:** Ein Zielgerät ist gerade von jemand anderem gesperrt, und eine Änderung kann deshalb nicht geschrieben
 werden. Soll der Auftrag warten und von selbst weiterlaufen, sobald das Gerät frei ist?
 
-- **Ja (Empfehlung):** Ein dringender Entzug läuft spätestens fünf Minuten nach dem Ende der Sperre, ohne dass jemand
-  eingreift. Dauert die Sperre länger als fünf Minuten, wird das gemeldet, bei einer Schutzmaßnahme als
-  Sicherheitsproblem. Nachteil: Der Auftrag wartet so lange, wie das Gerät gesperrt ist; beenden muss das der Betreiber.
+- **Ja (Empfehlung):** Der Auftrag versucht es spätestens alle fünf Minuten erneut und läuft, sobald das Gerät dabei
+  frei ist, ohne dass jemand eingreift. Warten mehrere Aufträge auf dasselbe Gerät, kann einer dabei noch einmal warten
+  müssen. Hält die Sperre an, wird das nach fünf bis etwa zehn Minuten gemeldet, bei einer Schutzmaßnahme als
+  Sicherheitsproblem; die Metrik zeigt es ab fünf Minuten. Nachteil: Der Auftrag wartet so lange, wie das Gerät gesperrt
+  ist; beenden muss das der Betreiber. Geräte, die eine Sperre erst beim Schreiben melden, sind nicht erfasst.
 - **Nein:** Nach etwa vier Minuten bleibt der Auftrag liegen, auch wenn das Gerät danach frei wird. Jemand muss jeden
   einzelnen wieder anstoßen. Später nachzurüsten bräche die Schnittstelle für Open NET und Open PAM.
 
-Mit der Annahme wird außerdem jede Schutzmaßnahme gemeldet, die in Quarantäne endet. Das sagt das Lastenheft schon zu.
+Mit der Annahme wird außerdem jede Schutzmaßnahme einer Fachdomäne außer der IAM-Provisionierung gemeldet, die in
+Quarantäne endet.
 
 ## Verglichene Alternativen
 
@@ -166,13 +175,14 @@ STOPPED { reasonCode: Text?, retryAfter: Duration? }
 Statt des Satzes „`STOPPED` heißt, dass er deshalb oder wegen einer eigenen Sperre anhielt und der Ausgang jedes
 gesendeten Aufrufs bekannt ist.“:
 
-> `STOPPED` heißt, dass er deshalb, wegen einer eigenen Sperre oder, außer für `iam`, wegen eines **belegten Ziels**
-> anhielt und der Ausgang jedes gesendeten Aufrufs bekannt ist. Belegt ist das Ziel, wenn es das Schreiben nicht
-> zulässt, solange ein anderer eine Sperre hält oder eigene Änderungen offen hat, auch ein anderes `apply`. Ein
-> Verbindungsfehler, eine Zeitüberschreitung, eine abgewiesene Anmeldung oder ein fehlendes Recht ist keine Belegung.
-> Sperren, die ein Schreiben im Ziel braucht, nimmt der Connector vor `beforeWrite`. Offene Änderungen anderer verwirft
-> er nie, und eine fremde Sperre bricht er nie. Ohne `STOP` nennt er außer für `iam` einen `reasonCode`; `retryAfter`
-> nennt er nur, wenn das Ziel eine Wartezeit angibt. Nach `STOP` und für `iam` sind beide leer.
+> `STOPPED` heißt, dass er deshalb, für `iam` wegen einer eigenen Sperre oder für jede andere Fachdomäne wegen eines
+> **belegten Ziels** anhielt und der Ausgang jedes gesendeten Aufrufs bekannt ist. Belegt ist das Ziel, wenn es das
+> Schreiben nicht zulässt, solange ein anderer eine Sperre hält oder eigene Änderungen offen hat, auch ein anderes
+> `apply`. Ein Verbindungsfehler, eine Zeitüberschreitung, eine abgewiesene Anmeldung oder ein fehlendes Recht ist keine
+> Belegung. Sperren, die ein Schreiben im Ziel braucht, nimmt der Connector vor `beforeWrite` und gibt sie mit dem Ende
+> des `apply` frei, auch nach `STOP` und nach einem Fehler. Offene Änderungen anderer verwirft er nie, und eine fremde
+> Sperre bricht er nie. Ohne `STOP` nennt er außer für `iam` einen `reasonCode`; `retryAfter` nennt er nur, wenn das
+> Ziel eine Wartezeit angibt. Nach `STOP` und für `iam` sind beide leer.
 
 Der Satz zu `reasonCode` gilt unverändert auch hier.
 
@@ -181,12 +191,12 @@ für `iam` nach e)“. **Nr. 9 e),** neu:
 
 > - e) **Belegtes Ziel,** außer für `iam`: Endet eine Übernahme ohne `PROCEED` mit `STOPPED` ohne `STOP`, wartet der
 >   Auftrag in `RETRYABLE`, für jede Art und nie mit `QUARANTINED` als Folge. `waitingSince` hält den Beginn fest und
->   wird leer, sobald eine Übernahme anders endet. `code` ist `CONNECTOR_RETRYABLE`, `reasonCode` der genannte Grund.
->   Als Backoff nach SPEC-166 gilt die Zeit seit `waitingSince`, mindestens die Anfangswartezeit; Jitter, `retryAfter`
->   und Höchstwartezeit gelten wie dort. Ein Audit-Ereignis entsteht mit dem Beginn und mit einem anderen Grund. Endet
->   eine Übernahme so, wenn seit `waitingSince` mehr als die Höchstwartezeit vergangen ist, meldet die Bibliothek das
->   Warten je Beginn einmal mit `transition = TARGET_OCCUPIED`, eine Schutzmaßnahme außerdem als
->   `PROTECTIVE_MEASURE_BLOCKED`.
+>   wird leer, sobald eine Übernahme anders endet oder der Auftrag ohne Übernahme `DISCARDED` wird. `code` ist
+>   `CONNECTOR_RETRYABLE`, `reasonCode` der genannte Grund. Als Backoff nach SPEC-166 gilt die Zeit seit `waitingSince`,
+>   mindestens die Anfangswartezeit; Jitter, `retryAfter` und Höchstwartezeit gelten wie dort. Ein Audit-Ereignis
+>   entsteht mit dem Beginn und mit einem anderen Grund. Endet eine Übernahme so, wenn seit `waitingSince` mehr als die
+>   Höchstwartezeit vergangen ist, meldet die Bibliothek das Warten je Beginn einmal mit `transition = TARGET_OCCUPIED`,
+>   eine Schutzmaßnahme außerdem als `PROTECTIVE_MEASURE_BLOCKED`.
 
 **SPEC-674 Nr. 3,** `ProvisioningOrder` erhält nach `visibleUntil` das Feld `waitingSince: Instant?`. Dazu:
 
@@ -219,9 +229,9 @@ ein belegtes Ziel über die Höchstwartezeit hinaus (SPEC-677 Nr. 9 e))“.
 
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
-| `PRV-CT-200` | e), f), i) | Fake-Connector liefert `STOPPED` ohne `STOP` mit deklariertem Grund; steuerbare Uhr, Jitter fest. Je ein Entzug, eine Erweiterung und eine Schutzmaßnahme. **Kurz:** frei nach 20 s: Übernahmen nach 2, 4, 8, 16 und 32 s, die letzte `VERIFIED`; `readRetries` und `attempts` vorher 0; ein Audit-Ereignis mit dem Grund, keine Meldung. **Lang:** mehr Übernahmen als beide Höchstzahlen zusammen: nie `QUARANTINED`, Abstand nie über 300 s; nach mehr als 300 s je Auftrag genau einmal `TARGET_OCCUPIED`, für die Schutzmaßnahme genau einmal `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik; die Metrik zeigt das Alter und nach dem Ende 0. Danach frei: `VERIFIED` ohne Entscheidung. Andere Instanz übernimmt: `waitingSince` gleich. `retryAfter` größer als der Backoff: Es gilt. Anderer Grund: ein weiteres Audit-Ereignis. **Abgrenzung:** nach einem `PROCEED` derselben Übernahme: `RECONCILING`, `attempts` steigt um eins. Danach `RETRYABLE` ohne `PROCEED`: `waitingSince` leer, `readRetries` steigt, nach der Höchstzahl `QUARANTINED`. Nicht deklarierter Grund: verworfen, sonst gleich. Fachdomäne `iam`: `waitingSince` leer, keine Meldung |
+| `PRV-CT-200` | e), f), i) | Fake-Connector liefert `STOPPED` ohne `STOP` mit deklariertem Grund; steuerbare Uhr, Jitter fest. Je ein Entzug, eine Erweiterung und eine Schutzmaßnahme. **Kurz:** frei nach 20 s: Übernahmen nach 2, 4, 8, 16 und 32 s, die letzte `VERIFIED`; `readRetries` und `attempts` vorher 0; ein Audit-Ereignis mit dem Grund, keine Meldung. **Lang:** mehr Übernahmen als beide Höchstzahlen zusammen: nie `QUARANTINED`, Abstand nie über 300 s; nach mehr als 300 s je Auftrag genau einmal `TARGET_OCCUPIED`, für die Schutzmaßnahme genau einmal `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik; die Metrik zeigt das Alter und nach dem Ende 0. Danach frei: `VERIFIED` ohne Entscheidung. Quellobjekt während des Wartens gelöscht: `DISCARDED`, `waitingSince` leer, Metrik 0. Andere Instanz übernimmt: `waitingSince` gleich. `retryAfter` größer als der Backoff: Es gilt. Anderer Grund: ein weiteres Audit-Ereignis. **Abgrenzung:** nach einem `PROCEED` derselben Übernahme: `RECONCILING`, `attempts` steigt um eins. Danach `RETRYABLE` ohne `PROCEED`: `waitingSince` leer, `readRetries` steigt, nach der Höchstzahl `QUARANTINED`. Nicht deklarierter Grund: verworfen, sonst gleich. Fachdomäne `iam`: `waitingSince` leer, keine Meldung |
 | `PRV-CT-201` | e), Negative (Fehler und Quarantäne) | Schutzmaßnahme, je eigener Lauf: `REJECTED`, erschöpfte lesende Wiederholungen, erschöpfte Versuche: `QUARANTINED` und genau einmal `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik. Wegen der Teile abgewiesen: ebenfalls genau einmal. Nach `RESUME` erneut in `QUARANTINED`: eine zweite Meldung. Gegenprobe: gewöhnlicher Entzug mit `REJECTED`: `QUARANTINED`, keine solche Meldung |
-| `PTC-CT-27` | i) | Außer für `iam`, für jedes Ziel, das ein Schreiben wegen einer Sperre oder offener Änderungen anderer ablehnt; je Operation. **Belegt** durch eine fremde Sperre und in eigenem Lauf durch fremde offene Änderungen, je über jeden Schreibweg des Ziels: `STOPPED` mit deklariertem Grund, `beforeWrite` nicht gerufen, Ziel unverändert, die fremden Änderungen und die fremde Sperre bestehen weiter. Danach freigegeben: Derselbe Aufruf ist `APPLIED`. **Nicht belegt:** Verbindung abgelehnt, Zeitüberschreitung, Anmeldung abgewiesen, Recht fehlt: nie `STOPPED` |
+| `PTC-CT-27` | i) | Außer für `iam`, für jedes Ziel, das ein Schreiben wegen einer Sperre oder offener Änderungen anderer ablehnt; je Operation. **Belegt** durch eine fremde Sperre und in eigenem Lauf durch fremde offene Änderungen, je über jeden Schreibweg des Ziels: `STOPPED` mit deklariertem Grund, `beforeWrite` nicht gerufen, Ziel unverändert, die fremden Änderungen und die fremde Sperre bestehen weiter. Kann der Connector die Belegung an diesem Ziel vor dem schreibenden Aufruf weder feststellen noch durch eine eigene Sperre ausschließen, ist `beforeWrite` genau einmal gerufen, alles andere gleich; der Nachweis nennt das. Nach `STOP` und nach einem Fehler vor dem Schreiben kann ein anderer sofort sperren. Danach freigegeben: Derselbe Aufruf ist `APPLIED`. **Nicht belegt:** Verbindung abgelehnt, Zeitüberschreitung, Anmeldung abgewiesen, Recht fehlt: nie `STOPPED` |
 
 ## Rote Mutationen
 
@@ -275,5 +285,5 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 
 ## Geschichte
 
-- 2026-12-23: Vorgelegt als `Proposed`, Anlass ist eine Frage von Open NET. Das Review gemeinsam mit dem Entwurf der
-  Spezifikation steht aus.
+- 2026-12-23: Vorgelegt als `Proposed`, Anlass ist eine Frage von Open NET. Befunde des Reviews gemeinsam mit
+  dem Entwurf der Spezifikation eingearbeitet.
