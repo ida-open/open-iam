@@ -41,7 +41,8 @@ zwischen O und N kommt dann nie daher, dass jemand zwischen den beiden Lesungen 
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Einträge in `originalState` — [slice-640](../next/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md)
+- Keine Einträge in `originalState` —
+  [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md)
   und
   [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); dieser Slice ändert allein,
   wie
