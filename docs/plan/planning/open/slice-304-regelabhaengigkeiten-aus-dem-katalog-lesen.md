@@ -53,12 +53,12 @@ die echte Simulation und die typisierte Gleichheitsauswahl.
 
 **Abgrenzung**
 
-- [Slice 302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liefert den vollständigen
-  Validierungsregelpfad am schreibenden Objekt-/Relations-/Prozessweg;
-  [Slice 303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liefert die produktiven
-  Entscheidungswirkungen im Prozess. Ihre gemeinsamen Fachkerne werden
-  am öffentlichen Runtime-Eingang wiederverwendet. Alle ursprünglichen öffentlichen Aufrufnachweise
-  aus 302 und 303 werden hier vollständig abgenommen.
+- [Slice 302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liefert den
+  Validierungsregelpfad am schreibenden Objekt- und Relationsweg,
+  [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md) den am Prozessweg; [Slice
+  303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liefert die produktiven Entscheidungswirkungen im
+  Prozess. Ihre gemeinsamen Fachkerne werden am öffentlichen Runtime-Eingang wiederverwendet. Alle ursprünglichen
+  öffentlichen Aufrufnachweise aus 302, 303 und 696 werden hier vollständig abgenommen.
 - Der Gegenstand von [Slice 305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) einschließlich aller
   Such-/Audit-/Schlüssel- und E2E-/SEC-Belege ist der
   dritte Lieferpunkt dieses Slice. Die schreibende Pflege der Formen und Indizes verwendet den Bestand
@@ -173,12 +173,11 @@ Aussagen-Berührung steht hier gar nicht.
   und Abgrenzung bleiben.
 
 **Planpräzisierung 2026-12-21 (Planner):** 302 und 303 liefern eigenständig die regulär bereits aufrufbaren
-Schreib- bzw. Prozesswirkungen. 304 übernimmt sämtliche ursprünglichen Verpflichtungen ihrer öffentlichen
-Runtime-Aufrufe und den vollständigen Gegenstand von
-[Slice 305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md).
-Die drei Lieferpunkte ergeben den ganzen
-öffentlichen Port. Die allgemeinen Testkit-Fälle und alle zusätzlichen PG-/Audit-/Security-/Release-Belege sind
-verbindlich; Beobachtung des Produkts über den vollständigen tatsächlich gebundenen Runtime-Eingang.
+Schreib- bzw. Entscheidungswirkungen, 696 die Validierungen am Befehl eines Prozesses. 304 übernimmt sämtliche
+ursprünglichen Verpflichtungen ihrer öffentlichen Runtime-Aufrufe und den vollständigen Gegenstand von [Slice
+305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md). Die drei Lieferpunkte ergeben den ganzen öffentlichen
+Port. Die allgemeinen Testkit-Fälle und alle zusätzlichen PG-/Audit-/Security-/Release-Belege sind verbindlich;
+Beobachtung des Produkts über den vollständigen tatsächlich gebundenen Runtime-Eingang.
 
 **Planänderung 2026-12-23** (Planner, [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md)):
 `validate` und `evaluate` benutzen den Vergleich aus

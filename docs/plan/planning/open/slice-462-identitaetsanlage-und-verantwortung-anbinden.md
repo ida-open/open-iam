@@ -155,10 +155,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
 [slice-416](../done/wave-011-testabdeckung/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
-ist abgeschlossen und
-die autoritative Objektanlage, das IAM-Relationsmodell und die für
-Verantwortung geltende SoD-Prüfung stehen für eine Bindung in der IAM-Komposition bereit. Dieser Slice trägt
-die erste Bindung von `IdentityPort.create` und `assignResponsible`.
+ist abgeschlossen,
+[slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) liegt in `done/` (Validierungen beim Schreiben über
+den `ObjectWriter`), und die autoritative Objektanlage, das IAM-Relationsmodell und die für Verantwortung geltende
+SoD-Prüfung stehen für eine Bindung in der IAM-Komposition bereit. Dieser Slice trägt die erste Bindung von
+`IdentityPort.create` und `assignResponsible`.
 
 **Rückführungen**
 

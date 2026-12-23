@@ -66,6 +66,9 @@ abweicht, folgt der Code ihr.
   [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Stelle
   Nr. 8 wird
   vor dem Start gegen den geltenden Wortlaut gelesen.
+- `validations = NONE` und Beziehungen als Änderung des `ObjectWriter` (Nr. 11) —
+  [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) lässt beides zu. Hier bleibt `NONE` abgewiesen;
+  der Fall belegt die Reaktion.
 - Keine Änderung der Spezifikation — eine Lücke geht als Frage an die Spezifikation (Rückführung in §4).
 
 ## 2. Definition of Done
