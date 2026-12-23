@@ -11,12 +11,13 @@ import io.github.pt9912.openiam.blf.api.CommandReplay
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
-import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.ProvenanceRuleState
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.StepInputs
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -45,7 +46,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         listOf(copy, check, inspect), null, null)
     private val row = mapOf("source" to "alt", "copy" to "anfang", "label" to "anfang", "enabled" to "ja")
 
-    private val evaluation = ProcessCandidateEvaluation { _, _, step, candidate, _, _ ->
+    private val evaluation: ProcessCandidateCauseEvaluation = withCandidateCauses({ _, _, step, candidate, _, _ ->
         when (step.stepId) {
             "gate", "read" -> {
                 val key = if (step.stepId == "gate") "enabled" else "label"
@@ -69,7 +70,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
                 CandidateStepInputs(StepInputs(null, null, values), fieldDependencies = dependencies)
             }
         }
-    }
+    }) { step, inputs -> subjectReads(definition.step(step.stepId), inputs.ruleDependencies, inputs.fieldDependencies) }
     private val history = object : ObjectVersionProvenanceStore {
         override fun read(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID,
             fromVersion: Long, throughVersion: Long) = versions.values.filter { it.instance.version in fromVersion..throughVersion }
@@ -217,10 +218,12 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         val proof = ProcessFieldProvenance("label", emptyList(), emptyList(), emptyList())
         val definition = definition.copy(steps = listOf(copy.copy(fields = copy.fields.filterKeys { it != "properties.copy" }), check, inspect))
         val current = instance(id).copy(currentStep = inspect.stepId)
-        val reader = ProcessCandidateEvaluation { a, b, step, value, result, correlation ->
+        val reader = withCandidateCauses({ a, b, step, value, result, correlation ->
             val inputs = evaluation.evaluate(a, b, step, value, result, correlation)
             if (step.stepId == copy.stepId) inputs.copy(result = inputs.result.copy(values = inputs.result.values - "properties.label"))
             else inputs
+        }) { step, inputs ->
+            subjectReads(definition.step(step.stepId), inputs.ruleDependencies, inputs.fieldDependencies)
         }
         written(id, 2, row - "label", listOf(proof))
 

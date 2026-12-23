@@ -1,19 +1,15 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.api.CommandResult
-import io.github.pt9912.openiam.blf.api.CauseSet
-import io.github.pt9912.openiam.blf.api.CauseOrigin
-import io.github.pt9912.openiam.blf.api.StandKey
-import io.github.pt9912.openiam.blf.testing.insertFixture
-import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
-import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
-import io.github.pt9912.openiam.blf.api.RegularPublication
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CandidateSubject
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandRecord
+import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.CommandStore
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -22,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.ObservedProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
@@ -32,7 +29,9 @@ import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -53,6 +52,7 @@ import io.github.pt9912.openiam.blf.process.StandwahlPorts
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditChainStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditLog
 import io.github.pt9912.openiam.blf.testing.memory.MemoryClock
@@ -66,6 +66,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
@@ -189,7 +190,9 @@ private class HerkunftsKomposition {
         Basiskomposition.INSTALLATION_ID, allowlist, counters, activationJobs = jobs::insertActivation,
     )
     private val directory = RecordIdentityDirectory(records, relations)
-    private val evaluation = ProcessStepEvaluation(RuleStands(catalog, declarations), objects)
+    private val evaluation = ProcessStepEvaluation(
+        RuleStands(catalog, declarations), objects, relations, standCauses,
+    )
     private val events = OutboxEventWriter(outbox, ProcessStarter { tx, tenantId, entry ->
         processes.start(tx, tenantId, entry)
     })
@@ -283,12 +286,15 @@ private class HerkunftsKomposition {
         "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
     )
 
-    private fun beobachteteAuswertung() = object : ObservedProcessCandidateEvaluation by evaluation {
-        override fun evaluateObserved(
+    private fun beobachteteAuswertung() = object :
+        ProcessCandidateCauseEvaluation, ObservedProcessCandidateEvaluation by evaluation {
+        override fun evaluateWithCauses(
             tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
             results: Map<String, Boolean>, correlationId: String,
-        ) = evaluation.evaluateObserved(tx, tenantId, step, subject, results, correlationId).also {
-            spur.evaluations += HerkunftsSpur.Auswertung(tx, tenantId, step, subject, correlationId, it)
+        ) = evaluation.evaluateWithCauses(tx, tenantId, step, subject, results, correlationId).also {
+            spur.evaluations += HerkunftsSpur.Auswertung(
+                tx, tenantId, step, subject, correlationId, checkNotNull(it.observed),
+            )
         }
     }
 

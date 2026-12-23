@@ -15,7 +15,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
-import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -38,8 +38,9 @@ import java.util.UUID
  * ([Grund.ADDED_IDENTITY]), sonst O, wenn der N-Zweig nach e) gesperrt ist ([Grund.RETURN_LIMIT]), sonst N.
  * Hinzugekommen ist eine `identityId` oder `personId` eines Urhebers einer relevanten Fremdänderung, die kein
  * Urheber des Auslöseereignisses trägt. Zu den relevanten Ursprüngen zählen die gelesenen Versionen einer
- * Eigenkopie. Die Urheber von O sind die der Instanz, die von N zusätzlich die
- * der relevanten Fremdänderungen.
+ * Eigenkopie. Die Urheber von O sind die der Instanz, die von N zusätzlich die der relevanten Fremdänderungen; zu
+ * beiden kommen die Mengen der Stände, die der Kandidat für seine Felder und die `BRANCH` seines Wegs gelesen hat
+ * (SPEC-402 Nr. 7 e)). Sie gehen nicht in die hinzugekommenen Identitäten ein.
  *
  * Gesperrt ist der N-Zweig, wenn N an einem `BRANCH` das Ziel nimmt, das `branchReturns` der Instanz für diesen
  * Branch als verlassen nennt, und keine Version nach der dort genannten gesperrten Version ein Attribut ändert, das
@@ -54,7 +55,7 @@ import java.util.UUID
 internal class ProcessStandwahl(
     private val objects: LockedObjects,
     private val versions: ObjectVersionProvenanceStore,
-    private val evaluation: ProcessCandidateEvaluation,
+    private val evaluation: ProcessCandidateCauseEvaluation,
     private val ledger: CommandLedger,
     private val historicalDefinition: (Transaction, TenantId, UUID) -> ProcessDefinition?,
 ) {
@@ -62,7 +63,7 @@ internal class ProcessStandwahl(
 
     /**
      * Ein Kandidat: Weg bis zum fälligen Schritt oder bis `END`, die dabei genommenen Branches, Regelergebnisse,
-     * Felder und Urheber.
+     * Felder, Urheber der Instanz und in [stands] die Mengen, von denen Wirkung und Erreichen abhängen.
      */
     data class Kandidat(
         val kind: ProcessDecisionBasis.Candidate,
@@ -74,6 +75,7 @@ internal class ProcessStandwahl(
         val reads: Set<String>,
         val positionVersions: Map<String, Long>,
         val observation: CandidatePositionObservation,
+        val stands: List<CauseSet> = emptyList(),
     ) {
         val path: List<String> get() = weg.path
         val results: List<ProcessInstance.StepResult> get() = weg.results
@@ -113,7 +115,12 @@ internal class ProcessStandwahl(
         val reached: Boolean,
         val abzweige: List<Abzweig>,
         val ruleReads: Map<String, Set<String>> = emptyMap(),
-    )
+    ) {
+        /** Die Mengen der Regelresultate, über die die genommenen `BRANCH` entscheiden (SPEC-402 Nr. 7 e)). */
+        fun branchCauses(definition: ProcessDefinition): List<CauseSet> = abzweige
+            .map { (definition.step(it.branchId) as Step.Branch).on }.distinct()
+            .mapNotNull { rule -> results.firstOrNull { it.stepId == rule }?.causeSet() }
+    }
 
     /** Auslöser einer Folgeinstanz nach f): Ereignis der gesperrten Version und Urheber der Versionen danach. */
     class Folgegrundlage(val locked: ObjectVersionWithProvenance, val causes: CauseSet)
@@ -121,15 +128,17 @@ internal class ProcessStandwahl(
     /** Fehlende Herkunft nach g); [lockedVersion] ist die gesperrte Version des auslösenden Objekts. */
     class ProvenanceMissing(message: String, val lockedVersion: Long) : RuntimeException(message)
 
+    /** [conditions] nennt je `ruleId` die Bedingung der Regeln, die [definition] auswertet. */
     fun choose(
         tx: Transaction,
         current: ProcessInstance,
         definition: ProcessDefinition,
         step: Step.ApplyCommand,
+        conditions: Map<String, Expr> = emptyMap(),
     ): Wahl {
         val eventVersion = checkNotNull(current.triggerObjectVersion)
         val subjectId = checkNotNull(current.subjectId)
-        val locked = objects.lock(tx, current.tenantId, definition.trigger.typeId, subjectId)
+        val locked = objects.lock(tx, current.tenantId, checkNotNull(definition.trigger.typeId), subjectId)
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.stepId}: auslösendes Objekt fehlt")
         val history = versions.read(tx, current.tenantId, locked.typeId, locked.id, eventVersion, locked.version)
             .associateBy { it.instance.version }
@@ -138,9 +147,7 @@ internal class ProcessStandwahl(
         if (event.provenance == null) {
             throw ProvenanceMissing("${step.stepId}: Herkunft der Ereignisversion", locked.version)
         }
-        val gelaufen = walk(definition, current) { rule ->
-            current.results.firstOrNull { it.stepId == rule.stepId } to emptySet()
-        }
+        val gelaufen = taken(definition, current)
         val definitions = mutableMapOf(current.instanceId to definition)
         val versions = ProcessVersionHistory(history, event.instance, locked, current.instanceId,
             legacyFields(tx, current, definition, history.values)) { write ->
@@ -149,7 +156,8 @@ internal class ProcessStandwahl(
             source?.writtenFields(write, locked.typeId)
         }
         val original = versions.original { own, previousO, previousN, after, unproven ->
-            checkedPositions(tx, current, definition, own, previousO, previousN, after, unproven, locked.version)
+            checkedPositions(tx, current, Gebunden(definition, conditions), own, previousO,
+                CandidateSubject(previousN, previousN.version), after, unproven, locked.version)
         }
         val o = CheckedProcessCandidate.original(
             tx, current, step.stepId,
@@ -208,11 +216,11 @@ internal class ProcessStandwahl(
         val rulePositions = mutableMapOf<String, Set<String>>()
         var fields = emptyMap<String, CandidateDependencies>()
         val matched = mutableMapOf<String, Boolean>()
+        val decided = mutableListOf<ProcessInstance.StepResult>()
+        val stands = mutableListOf<CauseSet>()
         val weg = walk(definition, current) { rule ->
-            val evaluated = evaluateCandidateWithObservation(
-                evaluation, tx, current.tenantId, current.stepRef(rule.stepId), rule, subject,
-                matched.toMap(), current.correlationId,
-            )
+            val bound = evaluateCandidateWithCauses(evaluation, tx, definition, current, rule, subject, matched.toMap())
+            val evaluated = bound.evaluated
             observations.include(evaluated)
             val inputs = evaluated.inputs
             inputs.ruleDependencies?.let { rules[rule.stepId] = it }
@@ -225,14 +233,20 @@ internal class ProcessStandwahl(
             reads += ruleReads
             val matchedNow = inputs.result.matched == true
             matched[rule.stepId] = matchedNow
-            ProcessInstance.StepResult(rule.stepId, matchedNow, inputs.result.decisionId
-                ?: throw ProvenanceMissing("fehlende Entscheidung für ${rule.stepId}", lockedVersion)) to ruleReads
+            val result = ProcessInstance.StepResult(
+                rule.stepId, matchedNow, inputs.result.decisionId
+                    ?: throw ProvenanceMissing("fehlende Entscheidung für ${rule.stepId}", lockedVersion),
+                causes = bound.reads.resultCauses(decided),
+            )
+            decided += result
+            result to ruleReads
         }
         val values = if (!weg.reached) null else {
-            val evaluated = evaluateCandidateWithObservation(
-                evaluation, tx, current.tenantId, current.stepRef(current.currentStep),
-                definition.step(current.currentStep), subject, matched.toMap(), current.correlationId,
+            val bound = evaluateCandidateWithCauses(
+                evaluation, tx, definition, current, definition.step(current.currentStep), subject, matched.toMap(),
             )
+            stands += bound.reads.contributions(decided)
+            val evaluated = bound.evaluated
             observations.include(evaluated)
             val inputs = evaluated.inputs
             fields = inputs.fieldDependencies
@@ -244,65 +258,52 @@ internal class ProcessStandwahl(
             ProcessFieldEvidence(current, definition, weg, rules, fields, lockedVersion).properties(step)
         return Kandidat(
             kind, weg, values, current.causes, subject.inputObjectVersion, proofs, reads, subject.positionVersions,
-            observations.complete(reads),
+            observations.complete(reads), weg.branchCauses(definition) + stands,
         )
     }
 
-    /**
-     * Weg vom ersten Schritt bis zum fälligen Schritt oder bis `END`; [decide] liefert je Regelschritt das Ergebnis
-     * und die gelesenen Attribute.
-     */
-    private fun walk(
-        definition: ProcessDefinition,
-        current: ProcessInstance,
-        decide: (Step.EvaluateRule) -> Pair<ProcessInstance.StepResult?, Set<String>>,
-    ): Weg {
-        val path = mutableListOf<String>()
-        val results = mutableListOf<ProcessInstance.StepResult>()
-        val matched = mutableMapOf<String, Boolean>()
-        val abzweige = mutableListOf<Abzweig>()
-        val ruleReads = mutableMapOf<String, Set<String>>()
-        fun settle(from: String): String {
-            var id = from
-            while (id != ProcessDefinition.END) {
-                val branch = definition.step(id) as? Step.Branch ?: return id
-                id = if (matched[branch.on] == true) branch.then else branch.otherwise
-                abzweige += Abzweig(branch.stepId, id, path.size)
-            }
-            return id
-        }
-        var id = settle(definition.steps.first().stepId)
-        while (id != ProcessDefinition.END && id != current.currentStep && id !in path) {
-            path += id
-            val step = definition.step(id)
-            if (step is Step.EvaluateRule) {
-                val (result, read) = decide(step)
-                matched[step.stepId] = result?.matched == true
-                result?.let { results += it }
-                ruleReads[step.stepId] = read
-            }
-            id = settle(next(step) ?: definition.following(step))
-        }
-        val reached = id == current.currentStep
-        return Weg(if (reached) path + id else path, results, reached, abzweige, ruleReads)
-    }
+    private class Gebunden(val definition: ProcessDefinition, val conditions: Map<String, Expr>)
 
-    /** Wertet den gebundenen Schreibschritt auf seinen beiden damaligen Eingängen aus, ohne den Befehl anzuwenden. */
+    /**
+     * Prüft den gebundenen Schreibschritt an seinen beiden damaligen Eingängen, ohne den Befehl anzuwenden. Liest die
+     * Definition einen Relationspfad, gilt allein der gespeicherte Beleg ([ProcessPathWrite]); nennt er die Wirkung auf
+     * O nicht, bleibt die Position ungeklärt. Ohne Pfad bestätigt die Auswertung beider Eingänge.
+     */
     private fun checkedPositions(
-        tx: Transaction, current: ProcessInstance, definition: ProcessDefinition, write: ProcessWriteProvenance,
-        original: CandidateSubject, previous: ObjectInstance, after: ObjectInstance,
+        tx: Transaction, current: ProcessInstance, bound: Gebunden, write: ProcessWriteProvenance,
+        original: CandidateSubject, previous: CandidateSubject, after: ObjectInstance,
         unproven: Set<String>, lockedVersion: Long,
     ): Map<String, Boolean> {
+        val definition = bound.definition
         val step = definition.steps.filterIsInstance<Step.ApplyCommand>().firstOrNull { it.stepId == write.stepId }
             ?: return emptyMap()
         val pathChanges = write.commandId.substringAfterLast(':').toLongOrNull() ?: return emptyMap()
         if (pathChanges !in 0..current.pathChanges || step.commandType != "UPDATE_OBJECT" ||
             write.commandId != "${current.instanceId}:${step.stepId}:$pathChanges") return emptyMap()
         val historical = current.copy(currentStep = step.stepId, pathChanges = pathChanges)
-        val o = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.O, original, lockedVersion)
-        val n = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.N,
-            CandidateSubject(previous, previous.version), lockedVersion)
-        return ProcessHistoricalWrite(after, o, n, unproven).overlays(write.fields)
+        if (!ProcessPathWrite.concerns(definition, bound.conditions)) {
+            val o = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.O, original, lockedVersion)
+            val n = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.N, previous, lockedVersion)
+            return ProcessHistoricalWrite(after, o, n, unproven).overlays(write.fields)
+        }
+        val recorded = ProcessPathWrite(definition, historical, bound.conditions, original, previous, after,
+            lockedVersion) { evaluatedStep, subject, results ->
+            withoutValue {
+                evaluateCandidateWithCauses(evaluation, tx, definition, historical, evaluatedStep, subject, results)
+                    .evaluated.inputs.result
+            }
+        }
+        return write.fields.mapNotNull { proof ->
+            recorded.overlay(proof, unproven)?.let { proof.attributeId to it }
+        }.toMap()
+    }
+
+    /** `null`, wenn die Auswertung am heutigen Relationsstand keinen Wert ergibt. */
+    private fun <T> withoutValue(evaluate: () -> T): T? = try {
+        evaluate()
+    } catch (failure: BlfException) {
+        if (failure.code !in WITHOUT_VALUE) throw failure
+        null
     }
 
     /**
@@ -321,7 +322,7 @@ internal class ProcessStandwahl(
         val recorded = history.mapNotNull { it.provenance?.processWrite?.commandId }.toSet()
         val updates = definition.steps.filterIsInstance<Step.ApplyCommand>().filter {
             it.commandType == "UPDATE_OBJECT" &&
-                (it.fields["typeId"] as? Expr.Literal)?.value == TypedValue.Text(definition.trigger.typeId)
+                (it.fields["typeId"] as? Expr.Literal)?.value == definition.trigger.typeId?.let(TypedValue::Text)
         }
         return buildSet {
             for (step in updates) {
@@ -390,7 +391,52 @@ internal class ProcessStandwahl(
         }
 
     companion object {
+        private val WITHOUT_VALUE = setOf(ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BASIS_DORMANT)
         private val SUBJECT_FIELDS = listOf("identityId", "objectId", "sourceId", "targetId", "previousTargetId")
+
+        /**
+         * Weg vom ersten Schritt bis zum fälligen Schritt oder bis `END`; [decide] liefert je Regelschritt das
+         * Ergebnis und die gelesenen Attribute.
+         */
+        fun walk(
+            definition: ProcessDefinition,
+            current: ProcessInstance,
+            decide: (Step.EvaluateRule) -> Pair<ProcessInstance.StepResult?, Set<String>>,
+        ): Weg {
+            val path = mutableListOf<String>()
+            val results = mutableListOf<ProcessInstance.StepResult>()
+            val matched = mutableMapOf<String, Boolean>()
+            val abzweige = mutableListOf<Abzweig>()
+            val ruleReads = mutableMapOf<String, Set<String>>()
+            fun settle(from: String): String {
+                var id = from
+                while (id != ProcessDefinition.END) {
+                    val branch = definition.step(id) as? Step.Branch ?: return id
+                    id = if (matched[branch.on] == true) branch.then else branch.otherwise
+                    abzweige += Abzweig(branch.stepId, id, path.size)
+                }
+                return id
+            }
+            var id = settle(definition.steps.first().stepId)
+            while (id != ProcessDefinition.END && id != current.currentStep && id !in path) {
+                path += id
+                val step = definition.step(id)
+                if (step is Step.EvaluateRule) {
+                    val (result, read) = decide(step)
+                    matched[step.stepId] = result?.matched == true
+                    result?.let { results += it }
+                    ruleReads[step.stepId] = read
+                }
+                id = settle(next(step) ?: definition.following(step))
+            }
+            val reached = id == current.currentStep
+            return Weg(if (reached) path + id else path, results, reached, abzweige, ruleReads)
+        }
+
+        /** Der gelaufene Weg der Instanz aus ihren gespeicherten Resultaten. */
+        fun taken(definition: ProcessDefinition, current: ProcessInstance): Weg = walk(definition, current) { rule ->
+            current.results.firstOrNull { it.stepId == rule.stepId } to emptySet()
+        }
 
         fun union(first: CauseSet, others: List<CauseSet>): CauseSet = others.fold(first, ::union)
 

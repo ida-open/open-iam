@@ -136,7 +136,7 @@ Verantwortung und Verantwortungskonflikt aus
 Bestätigung (`SPEC-338` Nr. 4). Sie entfernt ihn über `DormantRelationWriter`, der die Urheber im selben Commit in die
 Kantenmenge aus Dienstidentität und `identity_responsible` vereinigt
 ([ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-4).
-[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
 belegt den Schreiber allein. Austritt und `DormancyPort.confirm` trägt
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md).
 Den Ruheeintrag legt der Testaufbau über den Schreiber an. Alle Zellen laufen in `make test`.
