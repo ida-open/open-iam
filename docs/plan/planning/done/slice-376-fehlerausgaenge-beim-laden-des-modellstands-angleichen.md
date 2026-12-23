@@ -568,7 +568,7 @@ dasteht.
   `PostgresOutboxStore` (Messdatei `d4fd3b3faa317bc5`, übersetzte Klasse `68ad8e6dd5aa6348`), auch nach Löschen des
   Build-Verzeichnisses von `blf-persistence-postgresql`. Der Diff berührt das Modul nicht; die frisch übersetzte Klasse
   ist in den Worktrees von slice-380 und slice-454 bytegleich. Träger der Ursache:
-  [slice-486](../in-progress/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md).
+  [slice-486](../done/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md).
   Stand nach dem Merge von `main` (`64eaa31d3`, Commit `b9313fe50`): Stempel und Messdatei von
   `test-blf-persistence-postgresql-jdk21` waren die von `main`. Die Nacharbeit 4 ändert `blf-model` und damit den
   Eingang der Einheit; `make gates` auf `4bc474b50` fuhr sie mit `PASS` und schrieb Stempel und Messdatei (Commit
@@ -704,7 +704,7 @@ Nach Nr. 6 b) fährt ein Diff ohne Auslöser keines.
 - Implementer-Lauf ohne Festlegung, L2 bis L5 wartend: *entfallen*. Die Festlegung kam vor dem Code dieser Zellen,
   gebaut in `64bb7f0af`.
 - `fremde-kennung` in `make coverage-check`: *entfallen*, wie in §6 belegt (`7acaa8783`). Die Ursache trägt weiter
-  [slice-486](../in-progress/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md).
+  [slice-486](../done/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md).
 - Festlegung des Architects zu L2 bis L5: *eingetreten*, im Slice geschlossen (slice-376). Sie gab den beiden ersten
   Punkten ihren Weg.
 - Codes von `ModelRightsChangeGuard.outcome`: *eingetreten*, im Slice geschlossen (slice-376). Zelle G1, Mutationen in

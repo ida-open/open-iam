@@ -288,7 +288,7 @@ dasteht.
   (Messdatei `d4fd3b3faa317bc5`, übersetzte Klasse `68ad8e6dd5aa6348`), auch nach Löschen des Build-Verzeichnisses
   von `blf-persistence-postgresql`. Der Diff berührt das Modul nicht; die frisch übersetzte Klasse ist im Worktree von
   slice-376 bytegleich, dort trat derselbe Befund auf. Träger der Ursache:
-  [slice-486](../in-progress/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md).
+  [slice-486](../done/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md).
   Stempel und Messdatei von `test-blf-persistence-postgresql-jdk21` sind seit dem Merge von `main` (`64eaa31d3`)
   gleich denen auf `main`, die slice-486 aus frischer Übersetzung schrieb; `make gates` ist danach auf `242b813a3`
   grün.
@@ -347,7 +347,7 @@ abweichender Antwort.
   [slice-529](../open/slice-529-zeitzone-der-installation-lesen-und-bei-der-initialisierung-erfassen.md). Er führt die
   sechs Sätze aus `SPEC-339` Nr. 2 im Ziel und in der DoD. Sein Start hängt an slice-522 und slice-510.
 - `fremde-kennung` in `make coverage-check` für `PostgresOutboxStore`: *eingetreten*, Träger der Ursache
-  [slice-486](../in-progress/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md). Im
+  [slice-486](../done/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md). Im
   Zweig
   ist das Symptom seit dem Merge von `main` (`64eaa31d3`) weg, `make gates` auf `242b813a3` und `d2ec46e87` grün.
 
