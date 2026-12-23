@@ -172,7 +172,8 @@ object ProvisioningTargetContract {
             ),
             ContractCase("TGT-CT-14", ::keepsRevocationsAfterAnError).partial(
                 "nur der erste, der vierte, der sechste und der siebte Fall: ohne Zielwirkung bei verlorener " +
-                    "Antwort, attributes und gleichnamige Zuordnungen des Ports; ohne das Ziel, das bei REVOKE kein grant nennt",
+                    "Antwort, attributes und gleichnamige Zuordnungen des Ports; ohne das Ziel, das bei REVOKE " +
+                    "kein grant nennt",
             ),
             ContractCase("TGT-CT-16", ::comparesMatchValues),
         ),
@@ -483,8 +484,8 @@ object ProvisioningTargetContract {
             val stopped = applyTo(wanted, RecordingApplySession(fixture, stopAfterFailure = true))
             val expected = fault.errorClass.takeIf { it == ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN }
             oracle(stopped.outcome == ProvisioningResult.Outcome.STOPPED && stopped.failure?.errorClass == expected) {
-                "STOP nach ${fault.errorClass}: ${stopped.outcome} (${stopped.failure}), erwartet STOPPED mit failure " +
-                    "$expected"
+                "STOP nach ${fault.errorClass}: ${stopped.outcome} (${stopped.failure}), erwartet STOPPED " +
+                    "mit failure $expected"
             }
             oracle(fixture.writes().indexOfFirst { !it.applied } == fixture.writes().lastIndex) {
                 "STOP nach ${fault.errorClass}: Versuche ${fixture.writes()}, erwartet keinen nach dem Fehler"
@@ -524,8 +525,8 @@ object ProvisioningTargetContract {
     }
 
     /**
-     * Die Wiederholung von [wanted] stellt den Sollzustand her; danach zählt das Journal beider Aufrufe [deactivations],
-     * [revocations] und eine Zuordnung.
+     * Die Wiederholung von [wanted] stellt den Sollzustand her; danach zählt das Journal beider Aufrufe
+     * [deactivations], [revocations] und eine Zuordnung.
      */
     private fun repeatsWhatIsMissing(
         subject: ProvisioningTargetSubject,
