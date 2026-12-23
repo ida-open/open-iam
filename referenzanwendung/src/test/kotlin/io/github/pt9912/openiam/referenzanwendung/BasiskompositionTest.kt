@@ -548,6 +548,27 @@ class BasiskompositionTest {
         assertTrue(failure.message.orEmpty().startsWith("countPendingDeletions:"), failure.message)
     }
 
+    /**
+     * Der Bestandsspeicher führt kein Löschprotokoll: Eine archivierte Löschung zu einem vorhandenen Objekt beendet den
+     * Start, und der Bestand bleibt.
+     *
+     * @spec SPEC-125 g) (9), SPEC-428 Nr. 4 · ein Fehler der Anwendung verhindert die Freigabe, der Bestand bleibt
+     */
+    @Test
+    fun `Ohne Typregister beendet eine archivierte Löschung zu einem vorhandenen Objekt den Start`() {
+        val plain = Bestandsinstallation(typed = false)
+        val stored = plain.seedIdentity()
+        val before = plain.database.snapshot()
+
+        val failure = assertThrows<InitializationFailed> {
+            plain.start(listOf(DeletionEntry(plain.tenant, stored, plain.now)))
+        }
+
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertTrue(failure.cause?.message.orEmpty().startsWith("recordDeletion:"), failure.stackTraceToString())
+        assertEquals(before, plain.database.snapshot())
+    }
+
     /** @spec SPEC-301 Nr. 7 · SPEC-428 Nr. 3 f) ohne Mandantenwiederanwendung keine Freigabe */
     @Test
     fun `Ein archivierter Mandanteneintrag verhindert ohne Wiederanwendungsweg die Freigabe`() {
@@ -776,13 +797,26 @@ class BasiskompositionTest {
 
             fun withoutDeletionLog(schema: ByteArray): ByteArray =
                 schema.decodeToString().replace(Regex("(?m)^  blf_deletion_log:\n(?:    .*\n)+"), "").encodeToByteArray()
+
+            /** [schema] mit den Tabellen der Identität in der Form, die der Speicher ohne Typregister liest. */
+            fun legacyIdentity(schema: ByteArray): ByteArray {
+                val layouts = checkNotNull(BasiskompositionTest::class.java.getResourceAsStream(LEGACY_LAYOUTS))
+                    .use { it.readBytes().decodeToString() }
+                return listOf("obj_identity", "obj_identity_history").fold(schema.decodeToString()) { text, table ->
+                    val block = Regex("(?m)^  $table:\n(?:    .*\n)+")
+                    text.replace(checkNotNull(block.find(text)).value, checkNotNull(block.find(layouts)).value)
+                }.encodeToByteArray()
+            }
+
+            const val LEGACY_LAYOUTS = "/durchstich/schema/stand-cause-legacy-layouts.yaml"
         }
 
         val tenant = TenantId("wiederanwendung")
         val now: Instant = Instant.parse("2026-02-03T04:05:06Z")
         private val registry = Basiskomposition.registry(modules)
         private val schema = Referenzschema.registry(registry)
-        val database = TabellenDatenbank(schema.toByteArray().let { if (deletionLog) it else withoutDeletionLog(it) })
+        val database = TabellenDatenbank(schema.toByteArray().let { if (deletionLog) it else withoutDeletionLog(it) }
+            .let { if (typed) it else legacyIdentity(it) })
 
         init {
             val manifest = checkNotNull(schema.replayInventory).manifest
@@ -836,6 +870,24 @@ class BasiskompositionTest {
                     ObjectInstance(tenant, role, "role", version, 1, ROLE))
             }
             relate(app, "role_assignment", role, identity)
+        }
+
+        /** Legt eine Identität in der Tabelle des Aufbaus ohne Typregister an, ohne die Komposition zu starten. */
+        fun seedIdentity(): UUID {
+            val id = UUID(0, 9)
+            database.open().use { connection ->
+                connection.prepareStatement(
+                    "INSERT INTO obj_identity (tenant_id, id, schema_version, version, x_given_name) " +
+                        "VALUES (?, ?, ?, 1, ?)",
+                ).use {
+                    it.setString(1, tenant.value)
+                    it.setObject(2, id)
+                    it.setString(3, Basiskomposition.IDENTITY.version)
+                    it.setString(4, "Anna")
+                    it.executeUpdate()
+                }
+            }
+            return id
         }
 
         fun relate(app: Basiskomposition, type: String, source: UUID, target: UUID) =

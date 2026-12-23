@@ -1,7 +1,10 @@
 package io.github.pt9912.openiam.iam.identity
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MarkOp
@@ -11,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
@@ -40,8 +44,8 @@ class ArchivedIdentityDeletionTest {
         catalog, { _, _ -> RelationPortAccess(managed = true) }, Clock { now }, welt.standCauses)
     private val ledger = RecordDurableMarkLedger(welt.records)
 
-    private fun replay(type: String, id: UUID) = welt.tx {
-        participant.replayDeletion(it, welt.tenant, type, id, fixtureOperationCauses, CORRELATION)
+    private fun replay(type: String, id: UUID, causes: CauseSet = fixtureOperationCauses) = welt.tx {
+        participant.replayDeletion(it, welt.tenant, type, id, causes, CORRELATION)
     }
 
     private fun row(table: String, vararg key: RecordValue) =
@@ -119,6 +123,39 @@ class ArchivedIdentityDeletionTest {
         assertEquals(setOf(a, b, c), sources())
         replay("identity", a)
         assertEquals(setOf(b), sources())
+    }
+
+    /**
+     * Die archivierte Löschung des Ziels beendet den Ruheeintrag ohne Bestätigung; die Kantenmenge der fortbestehenden
+     * Quelle trägt danach auch die Urheber der Löschung. Eine Relation ohne die gelöschte Identität behält ihre Menge.
+     *
+     * @spec SPEC-402 Nr. 7 b) (2) Ende eines Ruheeintrags ohne Bestätigung
+     */
+    @Test
+    fun `Die archivierte Löschung des Ziels vereinigt ihre Urheber in die Kantenmenge der Quelle`() {
+        val target = welt.identity()
+        val relations = listOf(target, welt.identity()).map { RelationRef(MANAGER, welt.identity(), it) }
+        val creation = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "anlage")))
+        val deletion = CauseSet.of(setOf(CauseOrigin.APPROVAL), setOf(ActorRecord("https://idp.example", "loeschung")))
+        fun causes() = welt.tx { tx ->
+            relations.map { welt.standCauses.read(tx, welt.tenant, StandKey.Edges("identity", it.sourceId, MANAGER)) }
+        }
+        welt.tx { tx -> relations.forEach {
+            dormancy.record(tx, welt.tenant, DormantRelationEntry(it.targetId, it, emptyList(), now), creation)
+        } }
+        val before = causes()
+
+        replay("identity", target, deletion)
+
+        val remaining = welt.tx { tx ->
+            welt.records.pages(tx, welt.tenant, RecordDormancy.TABLE, null, emptyList())
+                .map { it.uuid("target_id") }.toList()
+        }
+        assertEquals(listOf(relations[1].targetId), remaining)
+        val united = before[0].let {
+            CauseSet.of(it.origins + deletion.origins, it.actors + deletion.actors, it.unknown)
+        }
+        assertEquals(listOf(united, before[1]), causes())
     }
 
     /**

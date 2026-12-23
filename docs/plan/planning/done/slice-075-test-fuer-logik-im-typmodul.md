@@ -218,7 +218,7 @@ Architects braucht das nicht: Die Spezifikation bindet den Teil „bis dahin das
 
 | Slice | Gemeinsam | Umgang |
 |---|---|---|
-| [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | Matrix, Stempel, `harness/README.md` | Kein gemeinsamer Quelltext: 566 ändert `blf-model`, `blf-model-tests`, `blf-process`, `blf-engine`, `blf-rules`, `blf-api` und `referenzanwendung`, dieser Slice `blf-testing`. Wer später nach `main` geht, erzeugt Matrix und Stempel nach dem Merge neu |
+| [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | Matrix, Stempel, `harness/README.md` | Kein gemeinsamer Quelltext: 566 ändert `blf-model`, `blf-model-tests`, `blf-process`, `blf-engine`, `blf-rules`, `blf-api` und `referenzanwendung`, dieser Slice `blf-testing`. Wer später nach `main` geht, erzeugt Matrix und Stempel nach dem Merge neu |
 | [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | `blf-testing` (andere Dateien), Matrix, Stempel | wie oben |
 | [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | `harness/README.md`, Sensor-Beschreibungen, Matrix, Stempel | wie oben |
 

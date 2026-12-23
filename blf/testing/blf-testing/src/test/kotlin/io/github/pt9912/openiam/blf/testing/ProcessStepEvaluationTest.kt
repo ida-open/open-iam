@@ -57,7 +57,9 @@ internal class ProcessStepEvaluationTest {
     private val activeCatalog = object : CatalogView by catalog {
         override fun activeStands(tx: Transaction, tenantId: TenantId) = listOf(active, alternate)
     }
-    private val engine = ProcessStepEvaluation(RuleStands(activeCatalog, DECLARATIONS), objects)
+    private val engine = ProcessStepEvaluation(
+        RuleStands(activeCatalog, DECLARATIONS), objects, world.relations, world.standCauses,
+    )
     private val evaluate: StepEvaluation = engine
     private val candidates: ProcessCandidateEvaluation = engine
 

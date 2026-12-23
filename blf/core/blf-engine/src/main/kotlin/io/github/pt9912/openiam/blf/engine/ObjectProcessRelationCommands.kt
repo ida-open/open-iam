@@ -43,7 +43,8 @@ import java.util.UUID
  * Port nicht (SPEC-401 Nr. 2); er prüft verwaltete Typen und Relationen, die Enden, die Kardinalität, jeden
  * `MutationGuard` und die Vorteile der auslösenden Urheber (SPEC-386 Nr. 4, Nr. 8 c), SPEC-402 Nr. 9) und wirkt ganz
  * oder gar nicht. Handelnder des Audits ist [PROCESS_ACTOR] (SPEC-348 Nr. 11); die Ereignisse tragen die `causes` der
- * Instanz. Mit `unknown` führt allein `DELETE_RELATION` aus (SPEC-402 Nr. 8).
+ * Prüfung: die des Kontexts, vereinigt mit den Mengen der Kantenmenge und von `$id` der Quelle und jedes genannten
+ * Ziels (SPEC-402 Nr. 7 f)). Mit `unknown` führt allein `DELETE_RELATION` aus (SPEC-402 Nr. 8).
  *
  * Bei der Standwahl (SPEC-401 Nr. 3 b)) führt `prepare` Sperren und alle Prüfungen bis zum Rechtevergleich aus und
  * schreibt nichts; `apply` schreibt Relationen, Ereignisse und Audit des vorbereiteten Befehls oder gibt das
@@ -146,13 +147,13 @@ class ObjectProcessRelationCommands internal constructor(
     }
 
     private fun prepare(
-        tx: Transaction, context: ProcessCommandContext, command: RelationCommand, persons: ActorPersons?,
+        tx: Transaction, chosen: ProcessCommandContext, command: RelationCommand, persons: ActorPersons?,
     ): Prepared {
-        val tenantId = context.tenantId
+        val tenantId = chosen.tenantId
         val relationTypeId = command.relationTypeId
         if (!IDENTIFIER.matches(relationTypeId)) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
-        val rejection = rejectionTarget(context, command)
-        if (context.causes.unknown && command.kind != Kind.DELETE) throw rejection.of(ErrorCode.CAUSES_MISSING)
+        val rejection = rejectionTarget(chosen, command)
+        checkKnown(chosen, command, rejection)
         val prepared = writer.prepareRelation(tx, tenantId, relationTypeId)
         mutations.lock(tx, tenantId, MutationTargets(null, setOf(relationTypeId)))
         val handle = prepared?.let { LoadRejections.model { checkNotNull(rights).guard.open(tx, tenantId) } }
@@ -170,12 +171,15 @@ class ObjectProcessRelationCommands internal constructor(
         checkEnds(tx, tenantId, declaration, stored.typeId, additions)
         val plan = relationWriter.plan(tx, tenantId, stored.id, listOf(declaration.definition), additions,
             listOfNotNull(current))
+        val stand = StandKey.Edges(stored.typeId, stored.id, relationTypeId)
+        val ends = locked.values.filterNotNull().map { StandKey.Position(it.typeId, it.id) }
+        val context = checks.reading(tx, chosen, writer.requiredStandCauses(), listOf(stand) + ends)
+        checkKnown(context, command, rejection)
         val write = WriteContext(
             tenantId, context.causes, checks.triggering(tx, context, persons), context.correlationId,
             WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
         )
         mutations.rejection(tx, write) { plan.mutation(stored.id) }?.let { throw rejection.of(it) }
-        val stand = StandKey.Edges(stored.typeId, stored.id, relationTypeId)
         if (!plan.changes) {
             val result = CommandResult(
                 CommandResult.Outcome.NO_EFFECT, plan.requested.singleOrNull()?.second?.relationId,
@@ -207,6 +211,13 @@ class ObjectProcessRelationCommands internal constructor(
         val target = command.removedTargetId ?: return null
         return relationWriter.bySource(tx, tenantId, command.relationTypeId, command.sourceId)
             .firstOrNull { it.targetId == target }
+    }
+
+    /** Mit `unknown` führt allein `DELETE_RELATION` aus (SPEC-402 Nr. 8). */
+    private fun checkKnown(
+        context: ProcessCommandContext, command: RelationCommand, rejection: ObjectRejectionTarget,
+    ) {
+        if (context.causes.unknown && command.kind != Kind.DELETE) throw rejection.of(ErrorCode.CAUSES_MISSING)
     }
 
     private fun checkManaged(declaration: RegisteredRelation?, rejection: ObjectRejectionTarget) {

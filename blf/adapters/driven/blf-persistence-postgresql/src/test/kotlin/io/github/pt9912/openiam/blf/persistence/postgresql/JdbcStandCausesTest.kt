@@ -102,6 +102,30 @@ class JdbcStandCausesTest {
         jdbc.finished()
     }
 
+    /** @spec SPEC-402 Nr. 7 h) (1) Kantenmenge einer Relationsart, die der Einrichtungsstand nicht nennt */
+    @Test
+    fun `Kantenmenge einer spaeteren Relationsart beginnt und waechst ohne unknown`() {
+        val jdbc = StandJdbcProbe()
+        val access = JdbcStandCauses(jdbc.connection, tenant)
+        val later = StandKey.Edges(type, id, "later")
+        val laterKey = """["edges","device","$id","later"]"""
+        fun missing(key: String) {
+            jdbc.carrier(tenant, key)
+            jdbc.carrier(tenant, anchorKey, unknown, true)
+            jdbc.select(SETUP_READ, listOf(tenant.value, type), listOf(listOf("""["name","owner"]""")))
+        }
+        missing(edgeKey)
+        assertEquals(unknown, access.read(edge))
+        missing(laterKey)
+        assertEquals(operation, access.read(later))
+        jdbc.lock(tenant, laterKey)
+        missing(laterKey)
+        val united = CauseSet.of(operation.origins + second.origins, second.actors)
+        jdbc.write(tenant, laterKey, type, id, null, united, false)
+        access.unite(later, second)
+        jdbc.finished()
+    }
+
     /** @spec SPEC-402 Nr. 7 j) Die gebundene einmalige Einrichtung liest Seiten, schreibt Träger und hält den Typstand. */
     @Test
     fun `Einrichtung kennzeichnet Bestand und Wiederkehr laesst ihn unveraendert`() {

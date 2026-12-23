@@ -22,12 +22,12 @@ import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.StepInputs
-import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
 import java.util.UUID
 
@@ -43,6 +43,9 @@ internal class FinalWithoutEffect(
 /** Der Befehl verlangt einen anderen Modus des Rechtezählers als den gehaltenen. */
 internal class ChangeRightsMode(val mode: CounterMode) : RuntimeException()
 
+/** Eingaben eines Schritts mit der geprüften Urheberausgabe desselben Aufrufs. */
+internal class BoundStepInputs(val inputs: StepInputs, val reads: ReadBinding)
+
 /** Legt eine Instanz an; die Felder nennt der Kern. */
 internal fun interface InstanceInsert {
     fun insert(start: ProcessStart)
@@ -52,7 +55,9 @@ internal fun interface InstanceInsert {
  * Fälliger `APPLY_COMMAND` des Kerns. Unter `ObjectChanged.v2` endet ein frischer Befehl einer Instanz ohne
  * Ereignisversion mit fehlender Herkunft (SPEC-401 Nr. 4 g)), mit und ohne [standwahl]. Mit Ereignisversion endet er
  * ohne [standwahl] oder ohne [ProcessCandidateCommandHandler] auf dem `EVALUATION_ERROR`-Pfad ohne gebundenen Handler
- * (SPEC-401 Nr. 3 b)). Bei einem anderen Auslöser wertet er die Felder am Stand beim Schritt aus und ruft `execute`.
+ * (SPEC-401 Nr. 3 b)). Bei einem anderen Auslöser wertet er die Felder am Stand beim Schritt aus und ruft `execute`
+ * mit den Urhebern der Instanz, der gelesenen Stände und der Regelresultate jedes `BRANCH` auf dem gelaufenen Weg
+ * (SPEC-402 Nr. 7 e)).
  * Sonst wählt [ProcessStandwahl] den Kandidaten (SPEC-401 Nr. 4 c)); der Schritt sperrt danach die Instanz
  * `EXCLUSIVE`, bereitet den gewählten Kandidaten vor und wendet ihn an. Eine `BlfException` oder `CommandRejected`
  * aus Wahl, Vorbereitung und Anwendung erreicht den Kern als [StepSourceFailure]. Weist die Vorbereitung von N mit
@@ -80,7 +85,7 @@ internal class ProcessCommandStep(
     private val records: RecordStore,
     private val audit: AuditWriter,
     private val clock: Clock,
-    private val evaluate: (Transaction, ProcessInstance, StepRef) -> StepInputs,
+    private val evaluate: (Transaction, ProcessInstance, ProcessDefinition, Step) -> BoundStepInputs,
     private val context: (ProcessInstance, Step) -> ProcessCommandContext,
     private val insert: InstanceInsert,
 ) {
@@ -91,7 +96,6 @@ internal class ProcessCommandStep(
         val current = continuation.current
         val definition = continuation.definition
         val step = definition.step(current.currentStep) as Step.ApplyCommand
-        val ref = current.stepRef(step.stepId)
         val chooser = standwahl
         val candidateHandler = handlers[step.commandType] as? ProcessCandidateCommandHandler
         val underStandwahl = definition.trigger.eventType == EventTrigger.OBJECT_CHANGED
@@ -104,23 +108,30 @@ internal class ProcessCommandStep(
         if (chooser != null && underStandwahl && candidateHandler != null) {
             return candidate(continuation, key, held, chooser, candidateHandler)
         }
-        val inputs = stepSource { evaluate(tx, current, ref) }
+        val evaluated = stepSource { evaluate(tx, current, definition, step) }
+        val inputs = evaluated.inputs
         handler ?: throw StepSourceFailure(
             BlfException(ErrorCode.EVALUATION_ERROR, "${step.commandType}: kein Handler gebunden"),
         )
         checkMode(tx, current, step, inputs.values, held)
-        val result = stepSource { executeHandler(continuation, handler, inputs.values) }
+        val result = stepSource { executeHandler(continuation, handler, evaluated) }
         checkEnding(step, result.outcome == CommandResult.Outcome.APPLIED, held)
         record(tx, key, result)
         return null
     }
 
     private fun executeHandler(
-        continuation: ContinueProcess, handler: ProcessCommandHandler, values: Map<String, ObjectValue>,
+        continuation: ContinueProcess, handler: ProcessCommandHandler, evaluated: BoundStepInputs,
     ): CommandResult {
         val current = continuation.current
-        val step = continuation.definition.step(current.currentStep)
-        return handler.execute(continuation.tx, context(current, step), values)
+        val definition = continuation.definition
+        val stands = ProcessStandwahl.taken(definition, current).branchCauses(definition) +
+            evaluated.reads.contributions(current.results)
+        val context = context(current, definition.step(current.currentStep))
+        return handler.execute(
+            continuation.tx, context.copy(causes = ProcessStandwahl.union(current.causes, stands)),
+            evaluated.inputs.values,
+        )
     }
 
     private fun applyPrepared(
@@ -165,7 +176,7 @@ internal class ProcessCommandStep(
         val definition = continuation.definition
         val step = definition.step(current.currentStep) as Step.ApplyCommand
         val wahl = try {
-            stepSource { chooser.choose(tx, current, definition, step) }
+            stepSource { chooser.choose(tx, current, definition, step, continuation.loaded.conditions) }
         } catch (missing: ProcessStandwahl.ProvenanceMissing) {
             throw provenanceMissing(current, step, missing.lockedVersion)
         }

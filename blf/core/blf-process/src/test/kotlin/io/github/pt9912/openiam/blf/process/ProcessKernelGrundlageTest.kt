@@ -225,13 +225,13 @@ class ProcessKernelGrundlageTest {
             override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
                 RuleStandContent(stand, read.canonical)
         },
-        evaluation = StepEvaluation { _, _, _, _, _, _ ->
+        evaluation = withCauses({ _, _, _, _, _, _ ->
             evaluationFailure?.let { failure ->
                 if (evaluationNoted && failure is RejectedRulePackageLoad) LoadRejections.rules { throw failure }
                 throw failure
             }
             StepInputs(true, UUID.randomUUID(), emptyMap())
-        },
+        }) { ref -> subjectReads(read.content.stepOf(ref)) },
         handlers = emptyList(),
         audit = ProcessStepAudit(object : AuditWriter {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {

@@ -200,7 +200,7 @@ Rückstand; Anwenden bleibt nach dem Wiedereinschalten aus.
 
 | Slice | Gemeinsam | Folge |
 |---|---|---|
-| [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | `Basiskomposition.kt`, `BasiskompositionTest` | dieser Slice startet danach (§4) |
+| [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | `Basiskomposition.kt`, `BasiskompositionTest` | dieser Slice startet danach (§4) |
 | [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | `Basiskomposition.kt` in ihren späteren Abschnitten | nicht zugleich; wer als Zweiter beginnt, wartet auf den Merge des Ersten |
 | [slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md), [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | DDL-Fixtures, `durchstich.sql`, `blf-testing` (andere Dateien außer Signaturstand) | slice-571 ist abgeschlossen; neben slice-582 läuft dieser Slice, wer später nach `main` geht, erzeugt die Dateien neu |
 
@@ -217,7 +217,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
 liegt in `done/`, und kein Slice ändert zugleich `Basiskomposition.kt`. Bei slice-317 und slice-302 zählt der Beginn
 des Abschnitts, der diese Datei ändert (Ort: ihre Pläne in `in-progress/` und ihre Zweige). Der aktive Archivpfad aus
 slice-315 liegt auf `main`; die Auditkette der Installation und das Grundschema sind gebunden (erfüllt am 2026-12-22).

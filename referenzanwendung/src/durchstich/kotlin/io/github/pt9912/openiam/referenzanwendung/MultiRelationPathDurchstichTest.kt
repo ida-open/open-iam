@@ -1,9 +1,5 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.testing.updateFixture
-import io.github.pt9912.openiam.blf.testing.insertFixture
-import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
-import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -27,25 +23,31 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.process.StepOutcome
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
+import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.iam.access.AssignmentGate
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import java.math.BigDecimal
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
-import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 
 /** REG-E2E-016 liest sortierte Mehrfachpfade; eine Kantenlöschung stößt die Neuberechnung rückwärts an. */
@@ -156,7 +158,10 @@ class MultiRelationPathDurchstichTest {
                 assertTrue(objects.updateFixture(tx, tenant, dormant, before.version))
             }
             val ref = StepRef(stand.packageId, stand.version, stand.digest, "dormant", "check")
-            val evaluation = ProcessStepEvaluation(RuleStands(catalog, AssignmentGate.DECLARATIONS), objects)
+            val evaluation = ProcessStepEvaluation(
+                RuleStands(catalog, AssignmentGate.DECLARATIONS), objects, PostgresRelationStore(registry.snapshots),
+                PostgresStandCauseStore(objects),
+            )
             val failure = assertThrows<BlfException> {
                 app.unitOfWork.execute(scope) { tx ->
                     evaluation.evaluate(tx, tenant, ref, subjectId, emptyMap(), context.correlationId)
