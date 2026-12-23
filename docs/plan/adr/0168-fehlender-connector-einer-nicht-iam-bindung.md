@@ -1,6 +1,6 @@
 # ADR-0168: Fehlender Connector einer aktiven Nicht-IAM-Bindung hält allein diese Bindung an
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -19,6 +19,7 @@ entscheidet, was eine fehlende Umsetzung bei der Initialisierung bewirkt.
 [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 3 b),
 [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2 a),
 [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1,
+[SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 2,
 [SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung)
 (Einleitung), [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek), die Zeile
 `PORT_NOT_CONFIGURED` in SPEC-120, SPEC-129 (Bootstrap-Fehler), [ARC-222](../../../spec/architecture.md#arc-222),
@@ -44,13 +45,13 @@ Sicherheitsproblem gemeldet.“
 [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
 lässt eine Komposition „ohne einen verlangten Port“ scheitern.
 [LH-FA-26](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) verlangt bei fehlender
-Port-Implementierung einen „Bootstrap-/Buildfehler“ für die „IAM-/IGA-Module“; dort bleibt es dabei (Nr. 7).
-Der Connector einer anderen Fachdomäne gehört nicht zu diesen Modulen. Dass er auch kein verlangter Port nach
+Port-Implementierung einen „Bootstrap-/Buildfehler“ für die „IAM-/IGA-Module“; dort bleibt es dabei (Nr. 7). Der
+Connector einer anderen Fachdomäne gehört nicht zu diesen Modulen. Dass er auch kein verlangter Port nach
 [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
-ist, ist eine **Auslegung**, kein Wortlaut: Das Lastenheft sagt nicht, welche Ports verlangt sind. Sie steht unten als
-Frage an den Operator. Für sie spricht: Ein Connector ist Voraussetzung für das Schreiben an seinem Ziel, nicht für den
-Betrieb der Installation; so behandelt die Spezifikation schon eine Bindung, die nicht `ACTIVE` ist: Fehlt ihr der
-Connector, startet die Installation. Wo das Lastenheft das Scheitern will, sagt es das, nämlich für die
+ist, ist eine **Auslegung**, kein Wortlaut: Das Lastenheft sagt nicht, welche Ports verlangt sind. Der Operator hat sie
+bestätigt (siehe „Entschiedene Frage“). Für sie spricht: Ein Connector ist Voraussetzung für das Schreiben an seinem
+Ziel, nicht für den Betrieb der Installation; so behandelt die Spezifikation schon eine Bindung, die nicht `ACTIVE` ist:
+Fehlt ihr der Connector, startet die Installation. Wo das Lastenheft das Scheitern will, sagt es das, nämlich für die
 IAM-Provisionierung ([LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) m)): „Fehlt in der Konfiguration
 ein Ziel mit freigegebener Abbildung, ohne dass es entfernt wurde, scheitert die Initialisierung“.
 
@@ -103,7 +104,10 @@ sie**.
 - **Dauerhaftes Fehlen:** Soll eine Bindung bis zu einer Entscheidung sicher nicht schreiben, sperrt die Fachdomäne sie
   mit `blockBinding`; danach braucht die Rückkehr `BINDING_REOPEN`. Die Betreiberanleitung nennt beides.
 
-## Frage an den Operator
+## Entschiedene Frage
+
+**Entschieden am 2026-12-23 durch den Operator: ja.** Die Installation startet, wenn einer aktiven Bindung außerhalb der
+Fachdomäne `iam` der Connector fehlt; für `iam` scheitert die Initialisierung weiter. Vorgelegt war:
 
 Darf die Installation starten, wenn allein einer Bindung außerhalb der Fachdomäne `iam` der Connector fehlt? Das ist die
 Auslegung von
@@ -143,10 +147,12 @@ Initialisierung, und Alternative A gilt.
 
 ## Entwurf der Spezifikation
 
-Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert. Das Berichtsfeld `bindingFindings[] { tenantId,
-domainId, bindingId, state, version, codes[] }` und die Operation `checkBindings` des Teilnehmers, die es füllt, gehören
-zum Entwurf der Lesesichten auf Zielbindungen: Die Spezifikation verlangt die Sichtbarkeit einer gesperrten Bindung im
-Bericht schon heute. Wird diese ADR vor jenem Entwurf umgesetzt, bringt sie Feld und Operation in dieser Form mit.
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Dabei nennt auch die Liste der
+auditierten Vorgänge in `SPEC-679` Nr. 2 den Befund nach `SPEC-675` Nr. 3 b). Das Berichtsfeld `bindingFindings[] {
+tenantId, domainId, bindingId, state, version, codes[] }` und die Operation `checkBindings` des Teilnehmers, die es
+füllt, gehören zum Entwurf der Lesesichten auf Zielbindungen: Die Spezifikation verlangt die Sichtbarkeit einer
+gesperrten Bindung im Bericht schon heute. Wird diese ADR vor jenem Entwurf umgesetzt, bringt sie Feld und Operation in
+dieser Form mit.
 
 **SPEC-675 Nr. 3 b),** statt „Fehlt die Umsetzung, gilt `PORT_NOT_CONFIGURED`; fehlt sie bei einer aktiven Bindung,
 scheitert die Initialisierung. Für `iam` gilt die Betreiberübernahme nach SPEC-674 Nr. 4 e).“:
@@ -234,6 +240,7 @@ Beobachtungs-Register; oder das Lastenheft erlaubt der IAM-Provisionierung einen
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-23 | Proposed; Anlass ist ein Anliegen der externen Fachdomäne Open NET | unabhängig entscheidbar von [ADR-0169](0169-abloesung-und-stilllegung-einer-zielbindung.md) |
+| 2026-12-23 | Accepted durch den Operator, samt der Auslegung zu [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) und [LH-FA-26](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) | „Entschiedene Frage“ |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
