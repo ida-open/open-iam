@@ -260,3 +260,12 @@ Entzug abwenden, allein mit Messaging-Adapter, an einem verbundenen Objekt und b
 
 **Auslegung zu F-9:** Steht der Wert auf O fest, zählen für die Prüfung weiter allein die Urheber von O. Der Entzug
 tritt dann auch ohne die fremde Änderung ein.
+
+---
+
+# Nachtrag des Reviewers zur Auslegung zu F-9 (`e88bd9821`) — 2026-12-23
+
+Die Regel hält, ihre Begründung nicht: Hat ein Dritter K auf „ja“ gebracht, träte der Entzug ohne Vs Änderung nicht ein;
+V gewinnt trotzdem nichts, weil die Berechnung, die K wegen V unbestimmt setzt, V in die Urhebermenge von K aufnimmt
+(SPEC-004 j)), O diese Menge im neuesten Stand liest (SPEC-402 Nr. 7 d)) und die Prüfung den Entzug deshalb abweist.
+**Vorlagereif:** ja; den Begründungssatz in Entscheidung Nr. 5 vor der Annahme entsprechend ersetzen.
