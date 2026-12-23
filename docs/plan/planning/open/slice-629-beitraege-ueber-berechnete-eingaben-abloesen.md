@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md)
 
 **Berührte Spec-Stellen:** `SPEC-386` Nr. 9 a) (1) „Ablösen“ (Bedingung der Zwischenwerte) und „Auftrag“ (Satz zur
-Berechnung), (3) letzter Satz, Nr. 9 c) · `POL-E2E-059` — gelesen, nicht geändert.
+Berechnung, ausgelassene Aufgabe), (3) letzte Sätze, Nr. 9 c) · `SPEC-004` j) (Vorrang) · `POL-E2E-059` — gelesen, nicht
+geändert.
 
 **Verantwortlich:** —
 
@@ -47,6 +48,9 @@ berechneten Eingaben dahinter neu geschrieben und alle Zwischenwerte nachgerechn
 - Kein zweiter Aufbau aus einem Verwerfen für (b), (c) und (i) —
   [slice-417](slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md), sobald der Hauptcode
   Aufträge verwirft.
+- Keine Sperre zwischen einer Änderung und einer Aktivierung — `SPEC-386` Nr. 6 ordnet beide über den Rechtezähler, eine
+  wartet auf die andere. Es bleiben zwei Reihenfolgen; beide prüft W7. Die Sperre besteht schon und ändert sich hier
+  nicht.
 
 ## 2. Definition of Done
 
@@ -60,8 +64,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Aktuell:** Ein abgelöster Beitrag entfällt erst, wenn jedes andere berechnete Attribut, das der Wert auch
       mittelbar liest, nach `SPEC-386` Nr. 9 a) (1) aktuell ist.
 - [ ] **Warten:** Die Aufgabe des Vermerks läuft weiter, bis kein abgelöster Beitrag mehr an ihm steht, ohne Versuche
-      zu verbrauchen; eine Berechnung, die einen zurücklässt, sorgt für eine Aufgabe.
-- [ ] **Nachweis:** `POL-E2E-059` (a) bis (f), (h) und (i) bestehen im Aufbau mit Vorteil.
+      zu verbrauchen; eine Berechnung, die einen zurücklässt, sorgt für eine Aufgabe am aktiven Stand, ebenso die
+      Aufgabe selbst, wenn sie ihr Ergebnis nach dem Vorrang auslässt.
+- [ ] **Nachweis:** `POL-E2E-059` (a) bis (f) und (h) bis (k) bestehen im Aufbau mit Vorteil.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -93,8 +98,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationBlockNotes.kt` | update | Bedingung vor dem Entfernen |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt` | update | Aufgabe des Vermerks zurück nach `PENDING` |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationBlockNotes.kt` | update | Bedingung vor dem Entfernen; eine ausgelassene Berechnung entfernt nichts |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt` | update | Aufgabe des Vermerks zurück nach `PENDING`; neue Aufgabe am aktiven Stand |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationPreparation.kt` | update | mittelbar gelesene berechnete Attribute und ihre Aufträge |
 | `blf/core/blf-engine/src/test/`, `blf/testing/blf-testing/src/test/` (`RecalculationBlockJobsTest.kt`, `BlockBaselineWorld.kt`) | update | Zellen |
 | `referenzanwendung/src/durchstich/` | update | Zelle D1 |
@@ -110,11 +115,16 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | G3 | Zwischenwert zwei Stufen entfernt; an einem anderen Objekt; vom selben Auftrag gerechnet | zählt; zählt; zählt nicht | allein unmittelbar gelesene Zwischenwerte | U |
 | G4 | Offen ist allein die Aufgabe eines Vermerks am Zwischenwert (i) | aktuell | die Aufgabe eines Vermerks zählt als Auftrag des Zwischenwerts | U |
 | G5 | C entfernt die Relation zum Objekt der Eingabe, der Zwischenwert ist noch nicht gerechnet (h) | nicht aktuell | aktuell allein nach offenen Einträgen derselben Stelle | U |
+| G6 | Berechnung, deren Ergebnis der Vorrang auslässt; alle Zwischenwerte aktuell | abgelöste Beiträge bleiben am Vermerk | auch eine ausgelassene entfernt sie | U |
 | W1 | Aufgabe des Vermerks gerechnet, abgelöster Beitrag bleibt, `version` gleich `causeVersion` | `PENDING`, `attempts` unverändert, Backoff wie nach `POLICY_LIMIT_EXCEEDED` | die Aufgabe endet (c); ein Versuch wird gezählt | U |
 | W2 | wie W1, `version` ist höher | `COMPLETED`, die jüngere Aufgabe wartet | beide warten | U |
-| W3 | Gewöhnlicher Auftrag ändert den Vermerk und lässt einen abgelösten Beitrag | neue Aufgabe mit neuer `version` | keine Aufgabe, der Vermerk bleibt stehen | U |
+| W3 | Gewöhnlicher Auftrag ändert den Vermerk und lässt einen abgelösten Beitrag | neue Aufgabe am aktiven Stand mit neuer `version` | keine Aufgabe, der Vermerk bleibt stehen | U |
 | W4 | Zwei Vermerke lesen den Wert des jeweils anderen Objekts | beide enden | Aufgaben warten aufeinander | U |
-| Z1 | `POL-E2E-059` (a), (b), (c), (d), (e), (f), (h), (i), je mit ihrer genannten roten Mutation | wie dort | wie dort, je Teilfall | U |
+| W5 | Aufgabe des Vermerks am älteren Stand lässt ihr Ergebnis aus; `version` des Vermerks gleich `causeVersion`; höher; je mit und ohne abgelösten Beitrag | `COMPLETED`, `version` steigt, neue Aufgabe am aktiven Stand | neue Aufgabe allein bei gleicher `version`; allein mit abgelöstem Beitrag | U |
+| W6 | wie W5, der aktive Stand führt das Attribut nicht | `COMPLETED`, keine neue Aufgabe | neue Aufgabe ohne Blick auf den aktiven Stand | U |
+| W7 | Die Aufgabe des Vermerks wartet; C schreibt eine Eingabe neu, während ein neuerer Stand desselben Pakets aktiviert wird: Änderung zuerst festgeschrieben; Aktivierung zuerst | in beiden Reihenfolgen A bestimmt, Vermerk entfernt, kein Auftrag mehr fällig | die neue Aufgabe erhält den Stand der wartenden | U |
+| W8 | Gewöhnlicher Auftrag am älteren Stand lässt sein Ergebnis aus, ein Vermerk besteht | Vermerk und `version` unverändert, keine neue Aufgabe | jede ausgelassene Berechnung legt eine Aufgabe an | U |
+| Z1 | `POL-E2E-059` (a) bis (f), (h) bis (k), je mit ihrer genannten roten Mutation | wie dort | wie dort, je Teilfall | U |
 | D1 | (b) und (d) über Befehle und Worker gegen PostgreSQL | wie dort | wie Z1 | D |
 
 **Satztabelle:**
@@ -123,12 +133,18 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 |---|---|
 | (1) Ablösen erst, wenn jedes andere berechnete Attribut aktuell ist, auch mittelbar, und nicht derselbe Auftrag es rechnet | G1 bis G3 |
 | (1) Aktuell: kein Auftrag in `PENDING`, `IN_PROGRESS`, `QUARANTINED`, ohne die Aufgaben eines Vermerks; kein offener Eintrag ohne `jobs` | G1, G2, G4, G5 |
+| (1) Ablösen allein durch eine Berechnung, deren Ergebnis der Vorrang nicht auslässt | G6 |
 | (1) Bis dahin zählen abgelöste Beiträge weiter mit | Z1 (d), (h) |
-| (1) Auftrag: jede Berechnung, die den Vermerk ändert und einen abgelösten Beitrag lässt | W3 |
+| (1) Auftrag: jede Berechnung, die den Vermerk ändert und einen abgelösten Beitrag lässt; Aufgabe am aktiven Stand | W3, W7 |
+| (1) Auftrag: ausgelassene Aufgabe eines Vermerks, gleich welche `version` und ob ein abgelöster Beitrag besteht; keine, wenn der aktive Stand das Attribut nicht führt | W5, W6 |
+| (3) Ausgelassene Berechnung schreibt den Vermerk nicht; Ausnahme ist seine Aufgabe | W5, W8 |
+| (3) Ausgelassene Aufgabe ist `COMPLETED` | W5 |
+| `SPEC-004` j) Aufgabe des Vermerks geht auf den aktiven Stand über | W5, W7, Z1 (j), (k) |
+| `SPEC-386` Nr. 6: Änderung und Aktivierung laufen nacheinander | W7 für beide Reihenfolgen; Sperre: Ausnahme, besteht und bleibt unverändert (§1) |
 | (3) Allein die Aufgabe des Vermerks wartet; höhere `version` überlässt der jüngeren | W1, W2 |
 | Nr. 9 c): Rückweg bei einer berechneten Eingabe über deren nicht berechnete Eingaben | Z1 (b), (c) |
 | [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md), Fitness Function `POL-E2E-059` | Z1; (g): [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md); zweiter Aufbau von (b), (c), (i): [slice-417](slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) |
-| DoD Aktuell / Warten / Nachweis | G1 bis G5 / W1 bis W4 / Z1, D1 |
+| DoD Aktuell / Warten / Nachweis | G1 bis G6 / W1 bis W8 / Z1, D1 |
 
 ## 4. Trigger
 
