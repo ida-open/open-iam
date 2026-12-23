@@ -110,6 +110,7 @@ Hauptzweig.
 | `.claude/commands/implement-slice.md` Schritt 18 | update | Zwei Regeln entfallen im Commit des Baus: das Entfernen der Build-Verzeichnisse vor den Schlussläufen (seit slice-075) und das Zurücksetzen der Messdatei (seit wave-012-teststufen) |
 | `docs/plan/planning/observations/BEO-ALL/`: `abdeckungsbit-schwankt-mit-dem-timing/state.md`, `worktree-verdeckt-fehler-des-hauptbaums/state.md` | update | Beide nennen diesen Slice als Träger; Stand nach dem Bau |
 | `stempel/` | erzeugt | allein durch `make gates` und `make integration-test` |
+| `referenzanwendung/src/durchstich/…/AustrittUeberAlleModuleTest.kt` | Testaufbau | Rot im Schlusslauf `make e2e-embedded` auf `9730c7bd7`: Der Archivversand der Komposition trug den Vermerk vor dem Zählen aus. Beide Mandanten tragen jetzt `erasureStartedAt`, damit überträgt er sie nicht. Belegt mit 3 s Verzögerung vor dem Zählen: alte Fassung rot, neue grün |
 
 `.githooks/pre-push`, `tools/harness/record-gates.sh`, `.gitattributes` und `repo.mk` bleiben unverändert; `repo.mk`
 nennt keine Zeilenform.
