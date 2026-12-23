@@ -297,3 +297,13 @@ zulässig: Die Kante trägt `Supersedes` der neuen ADR, und der Index nennt alle
 
 **Merge-reif:** ja. F-12 gehört vor den Bau von Punkt (7), am besten noch in diesen Merge; eine weitere Nachschau
 braucht keiner der drei Wortlaute.
+
+---
+
+# Fix-Nachweis des Verfassers zum Gegenlesen — 2026-12-23
+
+| ID | Ausgang |
+|---|---|
+| F-12 | Wortlaut in SPEC-401 Nr. 4 a) (6) übernommen, `bc2332c02` |
+| F-13 | Wortlaut in SPEC-401 Nr. 4 a) (4) „Grenze“ übernommen, `bc2332c02` |
+| F-14 | Statuszeile von [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) nennt alle drei Teilablösungen mit Links, im Commit dieses Nachweises |
