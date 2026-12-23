@@ -14,13 +14,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:**
 [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) ·
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
-[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und h) ·
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 5 ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
 
-**Berührte Spec-Stellen:** `SPEC-461` Nr. 3 a) bis d) und f), Nr. 6 · `SPEC-401` Nr. 1, Nr. 3 b) und e), Nr. 4 d) ·
-`SPEC-440` Nr. 5 · `SPEC-123`, „Ausgewertete Regeln“ a) bis c) · `SPEC-340` Nr. 3 d) · `SPEC-402` Nr. 7 f) (offene
-Frage in §6) — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-461` Nr. 3 a) bis d) und f), Nr. 6 · `SPEC-401` Nr. 1, Nr. 2, Nr. 3 b) und e), Nr. 4 d)
+· `SPEC-440` Nr. 5 · `SPEC-123`, „Ausgewertete Regeln“ a) bis c) · `SPEC-340` Nr. 3 d) · `SPEC-402` Nr. 7 f) — gelesen,
+nicht geändert.
 
 **Verantwortlich:** —
 
@@ -42,15 +42,24 @@ der Änderung durch eine Person. Eine verletzte Validierung verhindert die Ände
 Vorteil geht dabei vor: Verletzt der gesperrte Stand N eine Validierung und nützte er der auslösenden Person, wirkt der
 Stand des Ereignisses O.
 
-**Die Lücke:** [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) schließt die
-Validierungen an die Objektbefehle an,
-[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) baut die Objektbefehle eines
-Prozesses ohne sie. Bis zu diesem Slice schreibt ein Prozess Werte und Relationen, die eine Validierung abwiese.
+**Ausgangslage:** [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) wertet
+Validierungen allein an den Objektbefehlen aus. Ein Prozessbefehl auf einen Typ mit aktiver `REJECT`-Regel ist dort
+gesperrt: Er endet ohne Wirkung mit `PORT_NOT_CONFIGURED`. Das gilt auch für `DELETE_RELATION`; bis zu diesem Slice
+scheitert damit auch ein Entzug durch einen Prozess an solchen Typen. Dieser Slice ersetzt die Sperre durch die
+Auswertung. Die Zelle S1 aus slice-302 kehrt sich um: Eine Regel, die nicht zutrifft, lässt den Befehl jetzt wirken (A1,
+A2). S2 bis S4 bleiben grün.
+
+**Urheber der gelesenen Stände:** Eine Person kann eine Validierung öffnen, indem sie ein verbundenes Objekt ändert. Die
+Urheber jedes Stands, den eine Validierung am Prozessbefehl liest, gehen deshalb in die Prüfung auf eigene Vorteile und
+in die Wirkung ein. Die gelesenen Stände stehen vor der Vorteilsprüfung fest; das Ergebnis der Validierung wird erst
+danach gemeldet. Scheitert schon das Ermitteln, wirkt der Befehl nicht. Am Objektport zählt weiter allein der aufrufende
+Principal.
 
 **Ist im Code** (Zweig von slice-650): `ObjectProcessObjectCommands.kt` prüft in der Vorbereitung Schema, Teilnehmer,
 eigene Vorteile und Eindeutigkeit; `ObjectProcessRelationCommands.kt` prüft Enden, Teilnehmer und eigene Vorteile. Beide
-führen `execute` als `apply` nach `prepare` aus. Der Anschluss gehört hinter die letzte dieser Prüfungen, einmal je
-Handler. Die Auswertung selbst (`CommandValidation`, `ObjectValidations`) liefert slice-302 und bleibt unverändert.
+führen `execute` als `apply` nach `prepare` aus. Das Ergebnis der Auswertung gehört hinter die letzte dieser Prüfungen,
+einmal je Handler, an die Stelle der Sperre aus slice-302; die gelesenen Stände gehören davor. Die Auswertung
+(`CommandValidation`, `ObjectValidations`) liefert slice-302; sie nennt hier zusätzlich, welche Stände sie liest.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -83,13 +92,19 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Stand aus. Eine Verletzung ist `CommandRejected` mit `VALIDATION_RULE_REJECTED`, ohne Teilzustand.
 - [ ] **Relationsbefehle:** Dasselbe gilt für `CREATE_RELATION`, `DELETE_RELATION` und `REPLACE_RELATION` am
       Objekt der Quelle.
-- [ ] **Vorrang des eigenen Vorteils:** Verletzt N eine Validierung und bringt einen eigenen Vorteil, wirkt O
-      (`OWN_ADVANTAGE_FALLBACK`); fällt die Vorteilsprüfung aus, gilt ihr Fehler.
+- [ ] **Eigener Vorteil:** Die Urheber der gelesenen Stände zählen (D2a bis D2g). Verletzt N eine Validierung und bringt
+      einen eigenen Vorteil, wirkt O (`OWN_ADVANTAGE_FALLBACK`); fällt die Vorteilsprüfung aus, gilt ihr Fehler.
 
 ### Abnahme- und Closure-Pflichten
 
 - [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Bestand: S2 bis S4 aus slice-302 bleiben grün. S1 ersetzen A1 und A2; „Fall → Ziel“ nennt es
+      (`make umzugsbilanz`).
+- [ ] `docs/user/regelpakete.md` nennt die Folgen: Validierungen gelten auch für Prozesse. Wer einen gelesenen Stand je
+      geschrieben hat, wird als Begünstigter abgewiesen. Liest eine Validierung einen Stand mit unbekannten Urhebern,
+      entzieht ein Prozess nur noch, bis zwei Personen den Stand bestätigt haben. Der Hinweis auf die Sperre aus
+      slice-302 entfällt.
 - [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
@@ -118,25 +133,28 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommands.kt` | update | Auswertung nach Vorteil und Eindeutigkeit; `evaluations` am Ereignis |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessRelationCommands.kt` | update | Auswertung nach der Vorteilsprüfung; `evaluations` am Ereignis |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommands.kt` | update | gelesene Stände vor der Vorteilsprüfung, Auswertung nach Vorteil und Eindeutigkeit statt der Sperre; `evaluations` am Ereignis |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessRelationCommands.kt` | update | gelesene Stände vor, Auswertung nach der Vorteilsprüfung statt der Sperre; `evaluations` am Ereignis |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessCommands.kt`, `ObjectComponent.kt` | update | beide Handler erhalten die Bindung der Validierungen aus slice-302 |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectValidations.kt` | Abgleich | wiederverwendet; geändert nur, wenn die Aufrufform nicht passt |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectValidations.kt`, `CommandValidation.kt` | update | nennen die gelesenen Stände; die Sperrfunktion aus slice-302 entfällt. Den Ort liest der Planner beim Start gegen `main` |
 | `ObjectProcessObjectCommandsTest.kt`, `ObjectProcessRelationCommandsTest.kt` (`blf-engine`) | update | Zellen der Stufe Unit |
 | `blf-process`: `ProcessCommandStepTest.kt` oder der Träger, den slice-650 für P20 führt | update | W1 bis W5: Wahl zwischen N und O |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `BlfModelComposition.kt` | update | produktive Bindung |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ValidierungDurchstichTest.kt` (aus slice-302) | update | Zellen der Stufe E2E |
-| `docs/user/regelpakete.md` | update | Validierungen gelten auch für Prozesse; Folge für den Prozess |
+| `docs/user/regelpakete.md` | update | Folgen für Prozesse nach §2 |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa acht Kotlin-Dateien, 19 Zellen, drei Liefer-Punkte.
+**Größe:** etwa neun Kotlin-Dateien, 25 Zellen, drei Liefer-Punkte.
 
 **Zustandsraum:** Befehlsart (fünf) × Ergebnis der Validierung (zugelassen, verletzt, Auswertungsfehler, keine Regel,
 keine Wirkung) × Weg (Standwahl mit `prepare`/`apply`, `execute`) × eigener Vorteil (nein, ja, Prüfung fällt aus) ×
-Eindeutigkeit (frei, verletzt). Rangfolge: eigener Vorteil vor Eindeutigkeit vor Validierung.
+Eindeutigkeit (frei, verletzt) × gelesener Stand (von der begünstigten Person, von einer anderen, unbekannt, leere
+Kantenmenge, hinter einer ruhenden Beziehung, vom Befehl selbst geschrieben). Rangfolge: eigener Vorteil vor
+Eindeutigkeit vor Validierung.
 
-U ist die auslösende Person, N der gesperrte Stand, O der Stand des Ereignisses.
+U ist die auslösende Person, N der gesperrte Stand, O der Stand des Ereignisses. In D2a bis D2g ist Z ein verbundenes
+Objekt, dessen Wert die Validierung liest; dort löst P den Prozess aus, U und V sind weitere Personen.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -158,7 +176,13 @@ U ist die auslösende Person, N der gesperrte Stand, O der Stand des Ereignisses
 | W4 | N nützt U, und die Validierung endet mit `EVALUATION_BASIS_DORMANT` bzw. `EVALUATION_ERROR` | O wirkt | Unit | allein `VALIDATION_RULE_REJECTED` tritt hinter den Vorteil zurück |
 | W5 | Rückgriff auf O, O verletzt selbst eine Validierung; N endet mit `PSEUDONYMIZATION_UNAVAILABLE` (gestellter Fehler) | `VALIDATION_RULE_REJECTED` für O, keine Wirkung; kein Rückgriff | Unit | O wirkt ungeprüft; der Ausfall führt zu O |
 | D1 | Audit bei Erfolg, bei Abweisung je Versuch und nach dem Rückgriff | `evaluations` nennt jede Auswertung des gewählten Kandidaten, auch ohne Treffer; Abweisung `REJECTED` mit Code und abweisender Regel, Handelndem, Paket und `decisionId` der Instanz; kein Attributwert in Audit, Fehler und Log | Unit, E2E | Auswertungen fehlen; die von N stehen am Ereignis von O; der Wert steht im Fehler |
-| D2 | die Validierung liest ein verbundenes Objekt, dessen Stand eine andere Person schrieb | Urheber des Befehls nach der Antwort auf die Frage in §6 | Unit | die Urheber fehlen bzw. stehen entgegen der Antwort darin |
+| D2a | U ändert Z so, dass die Validierung nicht mehr abweist; P löst den Prozess aus. Er schreibt U einen Wert, der ein Recht gibt; N und O lesen Z | `OWN_ADVANTAGE_REJECTED`, `FAILED` ohne Wiederholung, nichts geschrieben | Unit, E2E | die Menge von Z ist nicht vereinigt; sie ist erst nach der Vorteilsprüfung vereinigt |
+| D2b | wie D2a, begünstigt ist V | gelingt; Ereignis und geschriebener Stand führen U | Unit | die Menge geht nur in die Prüfung ein, nicht in die Wirkung |
+| D2c | die Validierung trifft nicht zu; ihr Pfad ist leer, weil U die Beziehung entfernte | wie D2a | Unit | nur Stände abweisender Validierungen zählen; die leere Kantenmenge ist ausgelassen |
+| D2d | der Stand von Z trägt `unknown`; `UPDATE_OBJECT` und `DELETE_RELATION` | `CAUSES_MISSING`; das Entfernen gelingt und trägt `unknown` weiter | Unit | `unknown` geht beim Vereinigen verloren |
+| D2e | U schrieb früher das Attribut, das der Befehl jetzt überschreibt; die Validierung liest nur dieses | gelingt | Unit | der alte Stand der geschriebenen Position zählt |
+| D2f | U öffnet die Validierung über Z, V schreibt selbst am Objektport zugunsten von U | gelingt, Urheber ist allein V | Unit | die Vereinigung gilt auch am Objektport |
+| D2g | Zusatz nach `SPEC-402` Nr. 7 f): Z ist allein über eine ruhende Beziehung erreichbar, sonst wie D2a | wie D2a | Unit | allein die Sicht ohne ruhende Beziehungen bringt Stände ein |
 
 **Satztabelle:**
 
@@ -177,9 +201,11 @@ U ist die auslösende Person, N der gesperrte Stand, O der Stand des Ereignisses
 | Nr. 4 d) mit `SPEC-440` Nr. 5: der eigene Vorteil und der Ausfall seiner Prüfung gehen der Validierung vor, sonst gilt der zuerst gefundene Fehler | W1, W3, W4; W2 |
 | `SPEC-123`, „Ausgewertete Regeln“ a) bis c) | D1; ausgeführte `EVALUATE_RULE` der Instanz [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | `SPEC-041` i): Ladeaudit | A7 |
-| `SPEC-402` Nr. 7 f) | D2 |
+| `SPEC-402` Nr. 7 f), `SPEC-401` Nr. 2: gelesene Positionen und Kantenmengen, auch leere, gleich ob zutreffend; geschriebene Position; vor der Vorteilsprüfung; allein am Prozessbefehl | D2a bis D2c; D2e; D2a; D2f |
+| Nr. 7 f): beide Sichten; ein angelegtes Objekt bringt keine Menge mit | D2g; A1 (`CREATE_OBJECT`, der Stand führt allein die Urheber der Werte) |
+| `SPEC-402`: `unknown` | D2d |
 | [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 5 | W1, W2; die Fitness Function wird beim Übergang nach `in-progress` Zeile für Zeile zugeordnet |
-| DoD Objektbefehle / Relationsbefehle / Vorrang | A1, A4 bis A9, B1 bis B3, D1, D2 / A2 bis A6, D1, D2 / W1 bis W5 |
+| DoD Objektbefehle / Relationsbefehle / Vorrang | A1, A4 bis A9, B1 bis B3, D1 / A2 bis A6, D1 / W1 bis W5, D2a bis D2g |
 
 ## 4. Trigger
 
@@ -188,16 +214,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
 [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) und
-[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegen in `done/`, die Frage
-in §6 zu `SPEC-402` Nr. 7 f) ist in der Spezifikation entschieden, und der Operator hat den Bau freigegeben. Der Planner
-liest §3 dann gegen den Stand auf `main`.
+[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegen in `done/`, die
+Klarstellung zu `SPEC-402` Nr. 7 f) und `SPEC-401` Nr. 2 vom 2026-12-23 liegt auf `main`, und der Operator hat den Bau
+freigegeben. Der Planner liest §3 dann gegen den Stand auf `main`.
 [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) ändern dieselben Dateien (`Basiskomposition.kt`
 und `soll.tsv` bzw. `ObjectProcessObjectCommands.kt`); dieser Slice läuft nicht neben ihnen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) beginnt, bevor `wave-004-kern`
-schließt und damit vor dem ersten Release (`wave-008-release`): Bis dahin umgeht ein Prozess jede Validierung.
+schließt und damit vor dem ersten Release (`wave-008-release`): Bis dahin ist ein Prozessbefehl auf Typen mit aktiver
+`REJECT`-Regel gesperrt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -222,14 +249,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Offene Frage an den Architect, vor dem Start zu klären:** Bringt ein Stand, den eine Validierung liest, seine
-  Urheber in den Befehl ein? `SPEC-402` Nr. 7 f) verlangt das für jede Bedingung nach `SPEC-401` Nr. 2, die einen Stand
-  liest; Nr. 2 nennt die Validierungen aber nicht, und keine Ausnahme nennt sie. Empfehlung: ja. Sonst kann U eine
-  Validierung durch eine Änderung am verbundenen Objekt öffnen und erscheint nicht unter den Urhebern der Wirkung, die
-  sie dadurch erhält. Die Vorteilsprüfung läuft vor der Validierung; bei „ja“ müssen die gelesenen Stände deshalb vor
-  ihr feststehen — **Ausgang:** offen; bei der Closure.
-- Ein bestehender Prozess kann nach diesem Slice an einer Validierung scheitern, die er bisher umging. Es gibt noch kein
-  Release; `docs/user/regelpakete.md` nennt die Folge — **Ausgang:** bei der Closure.
+- Bringt ein Stand, den eine Validierung am Prozessbefehl liest, seine Urheber ein? Ja; der Architect hat es am
+  2026-12-23 beantwortet, `SPEC-402` Nr. 7 f) nennt es ausdrücklich — **Ausgang:** entfallen; D2a bis D2g tragen es.
+- Ein Prozess, der heute wirkt, kann an einer Validierung oder an den Urhebern eines gelesenen Stands scheitern. Es gibt
+  noch kein Release; `docs/user/regelpakete.md` nennt die Folge — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
