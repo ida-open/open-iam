@@ -241,7 +241,8 @@ Verifikation und Lerneintrag.
   — **Ausgang:** bei der Closure.
 - Die Zeitgrenze eines Aufrufs endet mit den Kopfzeilen der Antwort; bleibt der Text aus, wartet der Connector, bis das
   Ziel die Verbindung schließt (F-5 des Reviews, Bestand).
-  Träger: [slice-714](../open/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md). — **Ausgang:** bei der Closure.
+  Träger: [slice-714](../open/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md).
+  — **Ausgang:** bei der Closure.
 - Nach `STOPPED` mit unbekanntem Ausgang wertet der Worker das `Retry-After` des Ziels nicht aus (F-3 des Reviews).
   Träger: [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-71).
   — **Ausgang:** bei der Closure.
