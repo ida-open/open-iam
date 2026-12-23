@@ -121,6 +121,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-engine`: `ObjectComponent.kt` | update | KDoc zur Formbildung nennt den Prozessbefehl |
 | `PseudonymProposalTest.kt`, `ObjectPseudonymProcessTest.kt` (`blf-testing`) mit der Welt aus `ProcessPseudonymWorld.kt`, `ObjectPseudonymWorld.kt` und `ObjectPortKernelPseudonyms.kt` | neu / update | Abschnitt 1: `propose` und `record` allein; Abschnitt 2: beide Befehle mit der Formbildung des Frameworks, Tresor und Siegelzeile im Speicher |
 | `ObjectVersionProvenancePostgresTest.kt` | update | gestellte Formbildung nach der erweiterten Schnittstelle |
+| `ObjektFallbackFixture.kt` | update | Siegelschlüssel in der gestellten Schlüsselverwaltung: `propose` prüft ihn vor dem Tresor, auch zum gespeicherten Klartext |
 | `ObjectProcessObjectCommandsTest.kt`, `ProcessKernelTest.kt`, `ObjectCommandsFixture.kt`, `InMemory.kt` (`blf-engine`) | update | Unit-Fälle; der Speicher beantwortet die Eindeutigkeit; „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ hält die Abweisung ohne gebundene Formbildung, der Fall zu O19 aus slice-317 erwartet danach die Wirkung |
 | `ProzessStandwahlPostgresTest.kt`, Fixture mit Modell über ein pseudonymisiertes Attribut | update / neu | Zellen mit E |
 | `docs/user/regelpakete.md`, `docs/user/pseudonymisierung.md` | update | Befehle schreiben neue Werte; Verhalten bei Ausfall mit beiden Codes; der Satz „Ein Prozessbefehl setzt keine neuen pseudonymisierten Werte“ fällt |
