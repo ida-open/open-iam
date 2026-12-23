@@ -87,44 +87,44 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Rang am Connector:** Von mehreren gescheiterten Entzügen meldet der Keycloak-Connector den ersten mit
+- [x] **Rang am Connector:** Von mehreren gescheiterten Entzügen meldet der Keycloak-Connector den ersten mit
       unbekanntem Ausgang, sonst den ersten vorübergehenden, sonst die erste Abweisung; K-1 bis K-5, K-8 bis K-11,
       W-1 und W-2 sind grün, ihre Mutationen rot.
-- [ ] **`STOP` nach unbekanntem Ausgang:** `STOPPED` nennt ihn in `failure`; K-6 und K-7 sind grün, ihre
+- [x] **`STOP` nach unbekanntem Ausgang:** `STOPPED` nennt ihn in `failure`; K-6 und K-7 sind grün, ihre
       Mutationen rot. Der Worker bleibt unverändert; W-3 bis W-5 halten sein Verhalten.
-- [ ] **Testkit:** `TGT-CT-14` führt den vierten und den siebten Fall für jeden Connector; T-1 und T-2 sind grün, ihre
+- [x] **Testkit:** `TGT-CT-14` führt den vierten und den siebten Fall für jeden Connector; T-1 und T-2 sind grün, ihre
       Defekte rot.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
+- [x] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Rot vor Grün: K-1 (429 vor 503), K-6, K-9, K-10 und K-11 laufen zuerst gegen den unveränderten Hauptquelltext und
+- [x] Rot vor Grün: K-1 (429 vor 503), K-6, K-9, K-10 und K-11 laufen zuerst gegen den unveränderten Hauptquelltext und
       sind rot; §7 nennt Commit und Ausgabe.
-- [ ] Bestand: Kein Fall entfällt oder zieht um (`make umzugsbilanz`). Die übrigen Fälle von `TGT-CT-14`, `PROV-E2E-019`
+- [x] Bestand: Kein Fall entfällt oder zieht um (`make umzugsbilanz`). Die übrigen Fälle von `TGT-CT-14`, `PROV-E2E-019`
       und `PROV-E2E-022` bleiben grün; angepasst wird allein, was den bisherigen Rang des Doubles festhielt.
-- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+- [x] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
       `main` in den Zweig.
-- [ ] `make port-signaturen-check` zeigt den Signaturstand unverändert
+- [x] `make port-signaturen-check` zeigt den Signaturstand unverändert
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
-- [ ] Integration (`SPEC-542` Anm. 10 Nr. 6 a)): Hauptquelle und Quellsatz `integration` des Connectors ändern sich, der
+- [x] Integration (`SPEC-542` Anm. 10 Nr. 6 a)): Hauptquelle und Quellsatz `integration` des Connectors ändern sich, der
       Stempel `integration-open-iam-connector-keycloak-jdk21` wird ungültig. Der Implementer fährt
       `make integration-test` am Stand der Verifikation und committet die Stempel; `make stempel-check` nennt danach
       keine Einheit ohne gültigen Stempel.
-- [ ] E2E (`SPEC-542` Anm. 10 Nr. 7): Der Diff ändert keinen Auslöser, die Closure schuldet kein E2E-Target. §7 belegt
+- [x] E2E (`SPEC-542` Anm. 10 Nr. 7): Der Diff ändert keinen Auslöser, die Closure schuldet kein E2E-Target. §7 belegt
       es mit `git diff --name-only` gegen `main`. Kommt doch ein Auslöser hinzu, laufen alle E2E-Targets nach Nr. 6 b).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+- [x] `make gates` grün: Exit 0 auf `ee5ab79a9`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Doku: Kein öffentlicher Vertrag ändert sich; das KDoc der geänderten Stellen nennt den neuen Rang.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku: Kein öffentlicher Vertrag ändert sich; das KDoc der geänderten Stellen nennt den neuen Rang.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die nächste Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register), auch für wellenlose Arbeit.
 
 ## 3. Plan (vor Code)
@@ -236,23 +236,62 @@ Verifikation und Lerneintrag.
   Zweigen weder den Connector noch `open-iam-provisioning` noch `open-iam-testing`; der Plan von slice-650 nennt keines
   davon. Gemeinsam sind allein
   `docs/developer/spec-abdeckung.md` und `stempel/`; beide entstehen nach dem letzten Merge von `main` neu. —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** entfallen. Beide Slices liegen auf `main`, und nach dem letzten Merge sind Matrix und Stempel gültig.
 - Eine Wirkung nach dem klärenden Lesen und außerhalb des Sichtbarkeitsfensters bleibt bis slice-660 möglich (§1).
-  — **Ausgang:** bei der Closure.
+  — **Ausgang:** eingetreten als Grenze des gebauten Stands, übergeben an slice-660 (Schreibsperre mit Frist).
 - Die Zeitgrenze eines Aufrufs endet mit den Kopfzeilen der Antwort; bleibt der Text aus, wartet der Connector, bis das
   Ziel die Verbindung schließt (F-5 des Reviews, Bestand).
   Träger: [slice-714](../open/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md).
-  — **Ausgang:** bei der Closure.
+  — **Ausgang:** eingetreten, übergeben an slice-714; das Review hat es gemessen.
 - Nach `STOPPED` mit unbekanntem Ausgang wertet der Worker das `Retry-After` des Ziels nicht aus (F-3 des Reviews).
   Träger: [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-71).
-  — **Ausgang:** bei der Closure.
+  — **Ausgang:** eingetreten, übergeben an slice-660 (U-71).
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Belege des Baus; die Closure-Notiz selbst entsteht bei der Closure.
+**Closure, 2026-12-23.** Endet ein Entzug am Keycloak-Ziel mit unbekanntem Ausgang, meldet der Connector das vor jedem
+anderen Fehler und auch nach `STOP`. Der Auftrag liest dann zuerst, bevor ein neuerer beginnt.
+
+- **Was hat funktioniert:** Das Startreview nahm die geplante Änderung am Worker heraus, weil er sich schon richtig
+  verhielt; W-3 bis W-5 halten das jetzt. Jeder Fehler des Connectors war vor der Korrektur als roter Fall belegt.
+- **Was ging anders als geplant:**
+  - Zwei Stellen kamen hinzu: das verworfene `Retry-After` bei 5xx (K-10) und die Größe der Antwort vor ihrem Status
+    (K-11, F-2 des Reviews).
+  - F-1: Der neue vierte Fall von `TGT-CT-14` wies ein Ziel ab, das zuletzt deaktiviert. Er lässt die Reihenfolge der
+    Entzüge jetzt frei.
+  - V-1: In K-6 fehlte der Lauf, in dem auf den unbekannten Ausgang noch ein anderer Fehler folgt (`f051a9fec`).
+- **Berichte:** [Startreview](../../../reviews/2026-12-23-plan-slice-680-review.md): 1 HIGH, 1 LOW, eingearbeitet.
+  [Review](../../../reviews/2026-12-23-slice-680-review.md) mit Nachschau: 2 MEDIUM, 1 LOW, 1 INFO, dann 1 MEDIUM aus
+  dem Bestand (F-5); F-1, F-2 und F-4 behoben, F-3 und F-5 übergeben.
+  [Verifikation](../../../reviews/2026-12-23-slice-680-verifikation.md): bestätigt, 2 LOW, behoben mit `f051a9fec` und
+  `c3ce27df5`.
+- **Läufe zur Closure:** `make spec-abdeckung` nach dem letzten Merge von `main`, auf `6ddd38629`: Exit 0, 0 Befunde,
+  Matrix unverändert, alle 53 Einheiten übernommen. Dort nennt auch `tools/repo/stempel.sh check`, die Prüfung von
+  `make stempel-check`, keine Einheit ohne gültigen Stempel. Der Merge brachte allein zwei Pläne unter `docs/`.
+
+  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push.
+- **Lerneintrag, neuer Sensor:** `TGT-CT-14` prüft im Testkit für jeden Connector, dass ein unbekannter Ausgang weder
+  hinter einem anderen Fehler noch hinter `STOP` verschwindet. Dazu gehört ein zweites Double mit anderer, ebenfalls
+  zulässiger Reihenfolge: Es wird rot, wenn ein Vertragsfall das Verhalten eines einzelnen Ziels voraussetzt.
+- **Beobachtungs-Register:** neu
+  [Ziel im Vertragsfall](../observations/BEO-ALL/vertragsfall-verlangt-verhalten-eines-ziels/evidence/slice-680.md)
+  (F-1). Belege zu
+  [Port-Vertrag verletzt](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-680.md)
+  (F-2),
+  [Frist deckt nur einen Teil](../observations/BEO-ALL/frist-deckt-nur-einen-teil-des-weges/evidence/slice-680.md)
+  (F-5),
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-680.md) (V-1) und
+  [Plan-Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-680.md) (V-2).
+- **Folge-Slices:** [slice-714](../open/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) (F-5) und
+  [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (F-3 als U-71, Schreibsperre).
+- **Risiken aus §6:** eines entfallen, drei eingetreten und übergeben; Begründung dort.
+
+Die drei Paarungen prüft die nächste Wellen-Closure.
+
+### Belege des Baus
 
 **Rot vor Grün:** Commit `7b1fb5e7f` trägt die Fälle des Connectors bei unverändertem Hauptquelltext; dort sind neun
 Fälle rot, der Bestand sonst grün:
@@ -308,8 +347,9 @@ standen auf `8e6b452e2` noch in `KeycloakTargetKindsTest`; ihr Text ist seither 
 `4e9afcdee`, nach dem Merge von `main` (`8b5bab548`); `make gates` mit Exit 0 auf `ee5ab79a9`
 (Umzugsbilanz: kein Fall bilanzpflichtig).
 
-**E2E:** `git diff --name-only 8b5bab548` nennt keine Datei unter `referenzanwendung/`, `referenzanwendung-typen/`,
-`tools/repo/` oder im Rahmen; kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+**E2E:** `git diff --name-only 8b5bab548`, zur Closure erneut gegen `main` (`ac7c96fcc`), nennt keine Datei unter
+`referenzanwendung/`, `referenzanwendung-typen/`, `tools/repo/` oder im Rahmen;
+kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
