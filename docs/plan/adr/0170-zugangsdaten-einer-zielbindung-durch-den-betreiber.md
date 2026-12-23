@@ -23,9 +23,9 @@ allein der Betreiber; offen ist, wie sie zu einer Zielbindung einer anderen Fach
 Nr. 4 a) und b),
 [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 3, 5, 6 und Nr. 7
 b), [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2 a),
-3, 4 und 5, [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1,
-[SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 1 und
-2, [SPEC-680](../../../spec/specification.md#spec-680--restore-sperre-je-fachdomäne) Nr. 2,
+3 und 4, [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1,
+[SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 1,
+[SPEC-680](../../../spec/specification.md#spec-680--restore-sperre-je-fachdomäne) Nr. 2,
 [SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung),
 [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek), die Datensatzliste des BLF,
 [ARC-090](../../../spec/architecture.md#arc-090), [ARC-222](../../../spec/architecture.md#arc-222)
@@ -86,16 +86,12 @@ keine neue Freigabe**.
    - Fehlt ein Mitglied oder Feldwert, den der letzte bestätigte Stand führte, sendet die Bibliothek den Entzug
      trotzdem.
    - Ein Nachweis sicherer Fortsetzung nach unbekanntem Ausgang trägt nur, wenn er den Wechsel des Kontos einschließt.
-9. **Ausweg.** Damit eine Ressource nicht für immer gesperrt bleibt, wenn ihr Objekt wirklich weg ist und der frühere
-   Zugang nicht mehr gilt, kann eine berechtigte Person die Abwesenheit bestätigen. Das ist eine auditierte Entscheidung
-   am Auftrag; eine Sperre wegen unbekannten Ausgangs hebt sie nicht auf. Sie gilt ebenso nach einer Ablösung nach
-   [ADR-0169](0169-abloesung-und-stilllegung-einer-zielbindung.md).
-10. **Start einer Instanz.** Bis zu ihrer ersten Übergabe übernimmt eine Instanz keinen Auftrag. Bleibt die Übergabe
-    länger als die Höchstwartezeit aus, meldet sie jeden fälligen Auftrag einmal. Mit der Übergabe laufen wartende
-    Aufträge sofort.
-11. **Vor der Freigabe** liest die Bibliothek nichts: Eine Session erhält allein die freigegebene Umsetzung. Liest eine
-   Fachdomäne vorher selbst, etwa zur Prüfung der Eignung, tut sie das außerhalb der Bibliothek und braucht hier keine
-   Zuordnung.
+9. **Start einer Instanz.** Bis zu ihrer ersten Übergabe übernimmt eine Instanz keinen Auftrag. Bleibt die Übergabe
+   länger als die Höchstwartezeit aus, meldet sie jeden Auftrag, der so lange fällig ist, einmal. Mit der Übergabe
+   laufen wartende Aufträge sofort.
+10. **Vor der Freigabe** liest die Bibliothek nichts: Eine Session erhält allein die freigegebene Umsetzung. Liest eine
+    Fachdomäne vorher selbst, etwa zur Prüfung der Eignung, tut sie das außerhalb der Bibliothek und braucht hier keine
+    Zuordnung.
 
 **Durchdacht:**
 
@@ -110,9 +106,9 @@ keine neue Freigabe**.
   braucht eine andere Referenz; die Betreiberanleitung nennt das.
 - **Mehrere Instanzen:** Die Zuordnung steht in der Datenhaltung, alle Instanzen verwenden denselben Stand. Eine Instanz
   gibt sie erst nach einer eigenen gelungenen Übergabe heraus. Bleibt sie bei einer aus, hält das die anderen nicht auf:
-  Ein von ihr gemeldeter Auftrag bleibt fällig, und sie übernimmt ihn nicht erneut. Übergeben zwei Instanzen
-  verschiedene Listen, gilt die letzte, und jeder Wechsel ist auditiert; gleiche Listen sind Betreiberpflicht wie bei
-  `iam`.
+  Ein von ihr gemeldeter Auftrag bleibt fällig, und sie übernimmt ihn frühestens nach der Höchstwartezeit erneut.
+  Übergeben zwei Instanzen verschiedene Listen, gilt die letzte, und jeder Wechsel ist auditiert; gleiche Listen sind
+  Betreiberpflicht wie bei `iam`.
 - **Wechsel während eines Auftrags:** Die Zuordnung wird je Aufruf geprüft. Ein laufender Aufruf bleibt; der nächste
   beginnt erst mit einer neuen Session.
 - **Ablösung einer Bindung** nach [ADR-0169](0169-abloesung-und-stilllegung-einer-zielbindung.md): Die Nachfolgerin hat
@@ -126,18 +122,7 @@ keine neue Freigabe**.
 
 ## Fragen an den Operator
 
-Darf eine berechtigte Person bestätigen, dass ein verwaltetes Objekt im Ziel nicht mehr besteht, wenn die Bibliothek es
-nach einem Wechsel von Konto oder Connector nicht selbst belegen kann (Nr. 9)? Das Lastenheft verlangt „nachgewiesene
-Zielabwesenheit“ ([LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a) (3))
-und sagt nicht, ob die Erklärung einer Person sie nachweisen kann. Für die unsichere Wiederholung erlaubt es in f) die
-Fortsetzung „durch autorisierte, auditierte Freigabe unter den weiterhin geltenden Schutzgrenzen“.
-
-**Empfehlung: ja.** Irrt die Person, bleibt ein Zugriff bestehen, den die Bibliothek für beendet hält; Person und
-Zeitpunkt stehen im Audit, und zeigt ein späteres Lesen das Objekt, wird es als Abweichung gemeldet. Bei Nein entfallen
-Nr. 9 und der Fall `PRV-CT-88`; eine solche Ressource bleibt gesperrt, bis der frühere Zugang wieder gilt, nach einer
-Ablösung auf Dauer. Der übrige Entwurf hängt nicht daran.
-
-Keine Frage ist, dass der Betreiber allein zuordnet und kein Principal einen Wechsel freigibt; das folgt aus
+Keine. Dass der Betreiber allein zuordnet und kein Principal einen Wechsel freigibt, folgt aus
 [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) i).
 
 ## Verglichene Alternativen
@@ -157,20 +142,20 @@ Keine Frage ist, dass der Betreiber allein zuordnet und kein Principal einen Wec
 - Negativ, akzeptiert: Der Bericht der Initialisierung nennt eine fehlende Zuordnung nicht, weil sie erst danach
   übergeben wird. Lesesicht, Auftrag, Audit und das Log nach jeder Übergabe nennen sie.
 - Negativ, akzeptiert: Fehlt ein verwaltetes Objekt nach einem Wechsel im Ziel und hat der neue Zugang es nie
-  vorgefunden, bleibt die Ressource mehrdeutig, bis der frühere Zugang wieder gilt oder eine berechtigte Person die
-  Abwesenheit bestätigt.
+  vorgefunden, bleibt die Ressource gesperrt und gemeldet, bis der frühere Zugang wieder gilt. Ein Entzug gilt dort
+  nicht als erfüllt, und eine Anlage unterbleibt. Eine Bestätigung durch eine Person ist nicht vorgesehen: Das
+  Lastenheft verlangt die nachgewiesene Abwesenheit.
 - Negativ, akzeptiert: Nach einem Kontowechsel kann ein Entzug gesendet werden, dessen Wirkung schon besteht. Weist das
   Ziel ihn ab, entscheidet eine Person über den Auftrag.
-- Folgepflicht: Signaturstände von `blf-api` und `blf-provisioning-api`, Fälle `PRV-CT-83` bis `PRV-CT-88`, `PTC-CT-09`
-  und `PTC-CT-10`, Betreiberanleitung (Zuordnung, gleiche Listen, Leserechte, Kontowechsel, Bestätigung der
-  Abwesenheit).
+- Folgepflicht: Signaturstände von `blf-api` und `blf-provisioning-api`, Fälle `PRV-CT-83` bis `PRV-CT-87`, `PTC-CT-09`
+  und `PTC-CT-10`, Betreiberanleitung (Zuordnung, gleiche Listen, Leserechte, Kontowechsel).
 
 ## Fitness Function
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Testkit | `PRV-CT-83` bis `PRV-CT-88`, `PTC-CT-09`, `PTC-CT-10`; `PRV-CT-14`, `PRV-CT-24` und `PRV-CT-27` bleiben | `make test` |
-| Signaturstand | `OperatorBinding.kind`, `domainId`, `OperatorDeclarations.domainTargetAccess` in `blf-api`; `TargetSession`, `BindingView.accessId` und `CONFIRM_ABSENT` in `blf-provisioning-api`; `TargetBinding` ohne Feld für Zugangsdaten | `make port-signaturen-check` |
+| Testkit | `PRV-CT-83` bis `PRV-CT-87`, `PTC-CT-09`, `PTC-CT-10`; `PRV-CT-14`, `PRV-CT-24` und `PRV-CT-27` bleiben | `make test` |
+| Signaturstand | `OperatorBinding.kind`, `domainId`, `OperatorDeclarations.domainTargetAccess` in `blf-api`; `TargetSession` und `BindingView.accessId` in `blf-provisioning-api`; `TargetBinding` ohne Feld für Zugangsdaten | `make port-signaturen-check` |
 
 ## Entwurf der Spezifikation
 
@@ -237,10 +222,10 @@ b),** nach „ohne dass die Übergabe scheitert“: „; eine Kennung einer ande
 > (Rang 1), wenn die Bibliothek sie unter dem aktuellen Zugang (SPEC-357 Nr. 3) nie vorgefunden hat (`FOUND`); ein
 > früheres `ABSENT` zählt nicht. Ausgenommen ist eine Ressource, deren Abwesenheit zuletzt verifiziert wurde und für die
 > seither kein Schreibaufruf gesendet wurde, und eine Anlage, deren Ausgang nach SPEC-677 Nr. 3 als nicht gewirkt
-> geklärt ist. Verlangt der Sollzustand Anwesenheit, genügt außerdem, dass jeder Schreibaufruf für die Ressource unter
-> dem aktuellen Zugang gesendet wurde: Die Anlage wird dann nach SPEC-677 Nr. 3 fortgesetzt. Einen Entzug erfüllt das
-> nicht. Die Bibliothek führt je solcher Ressource die Zugangskennungen, unter denen sie sie vorgefunden und beschrieben
-> hat.
+> geklärt ist. Verlangt der Sollzustand Anwesenheit, genügt außerdem, dass es für die Ressource mindestens einen
+> Schreibaufruf gab und jeder unter dem aktuellen Zugang gesendet wurde: Die Anlage wird dann nach SPEC-677 Nr. 3
+> fortgesetzt. Einen Entzug erfüllt das nicht. Die Bibliothek führt je solcher Ressource die Zugangskennungen, unter
+> denen sie sie vorgefunden und beschrieben hat.
 
 **SPEC-675 Nr. 7 b),** Zusatz, wenn die Ablösung einer Zielbindung angenommen ist:
 
@@ -258,8 +243,10 @@ b),** nach „ohne dass die Übergabe scheitert“: „; eine Kennung einer ande
 >    Auftrag geht ohne Versuchsverbrauch nach `RETRYABLE` und beginnt mit dem Vorab-Abgleich neu.
 >    Vor der ersten gelungenen Übergabe der Instanz im Mandanten (SPEC-357 Nr. 5) übernimmt sie dort keinen Auftrag
 >    einer Fachdomäne außer `iam`. Bleibt die Übergabe länger als die Höchstwartezeit nach SPEC-166 seit `READY` aus,
->    übernimmt sie einen fälligen Auftrag allein, um ihn mit `BINDING_VIOLATION` zu melden, und nur, wenn er diesen Code
->    nicht schon trägt; er bleibt dabei sofort fällig.
+>    übernimmt sie allein Aufträge, die seit mindestens dieser Zeit fällig sind, und nur, um sie mit `BINDING_VIOLATION`
+>    zu melden; für `claim` ist `now` dann der um die Höchstwartezeit frühere Zeitpunkt. Der Auftrag ist danach ab
+>    sofort wieder fällig, für die meldende Instanz so erst nach einer weiteren Höchstwartezeit. Ein neuer Auftrag trägt
+>    als `nextAttemptAt` den Zeitpunkt seines Entstehens.
 >    Nach jeder gelungenen Übergabe setzt die Bibliothek die nach dieser Ziffer wartenden Aufträge jeder Bindung mit
 >    passender Zuordnung auf sofort fällig. Außerdem schreibt sie je `ACTIVE`-Bindung des Mandanten ohne passende
 >    Zuordnung und je Zuordnung ohne Zielbindung einen Logeintrag der Stufe `WARN` mit `tenant_id`, Fachdomäne und
@@ -279,16 +266,6 @@ die Zugangskennung“. Nach dem Satz zu „Eine bloß gleich benannte Garantie d
 > anderen Zugang als dem aktuellen (SPEC-357 Nr. 3), gilt der Entzug nicht schon deshalb als erfüllt: Er wird gesendet
 > und ist erst nach `APPLIED` und erneutem Lesen `VERIFIED`. Das gilt für jeden Versuch, bis der Aufruf unter dem
 > aktuellen Zugang `APPLIED` ist. Weist das Ziel ihn ab, geht der Auftrag nach `QUARANTINED` und wird gemeldet.
-
-**SPEC-677 Nr. 5,** `decision` zusätzlich `CONFIRM_ABSENT`, und am Ende:
-
-> `CONFIRM_ABSENT` ist die Erklärung der entscheidenden Person, dass das Objekt der Ressource im Ziel nicht mehr
-> besteht. Sie ist allein an einem Auftrag einer Fachdomäne außer `iam` in `QUARANTINED` zulässig, dessen Ressource
-> keine Schreibsperre trägt und allein deshalb mehrdeutig ist, weil `ABSENT` nach SPEC-675 Nr. 6 oder nach einer
-> Ablösung nicht zählt; sonst ist sie `PROVISIONING_ORDER_STATE_INVALID`. Der Auftrag beginnt wie bei `RESUME` mit
-> Lesen. Ist das Ergebnis wieder `ABSENT`, gilt die Abwesenheit als verifiziert; bei `FOUND` und `UNREADABLE` hat die
-> Erklärung keine Wirkung. Zeigt ein späteres Lesen das Objekt, ohne dass seither eine Anlage gesendet wurde, gilt sie
-> nicht mehr, und der Befund wird als Abweichung gemeldet.
 
 **SPEC-678 Nr. 1,** `TargetSession`:
 
@@ -311,17 +288,13 @@ Im Absatz darunter statt „`secrets` ist allein die Referenz, aufgelöst je Ver
 > Ohne passende Zuordnung (SPEC-677 Nr. 2 a) 5.) beginnt kein Lauf (`BINDING_VIOLATION`); wechselt die Zugangskennung
 > während eines Laufs, endet er `INCOMPLETE`.
 
-**SPEC-679 Nr. 2,** Zusatz: „Eine bestätigte Abwesenheit (SPEC-677 Nr. 5) steht mit `transition` `ABSENCE_CONFIRMED` und
-der entscheidenden Person im Audit.“
-
 **SPEC-680 Nr. 2,** nach „etwa eine Schreib- oder Versionssperre (SPEC-677 Nr. 2)“: „, eine nach der Initialisierung
 ausstehende Übergabe des Betreibers (SPEC-357 Nr. 5)“.
 
 **SPEC-681,** Einleitung, zu den daneben geltenden Codes:
 
 > `BINDING_VIOLATION` heißt, dass die Zuordnung des Betreibers für Ziel und Zugangsdaten fehlt oder nicht passt
-> (SPEC-677 Nr. 2 a) 5.); anders als bei `iam` wartet der Auftrag. `PROVISIONING_ORDER_STATE_INVALID` heißt, dass die
-> Entscheidung zum Zustand oder Grund des Auftrags nicht passt (SPEC-677 Nr. 5).
+> (SPEC-677 Nr. 2 a) 5.); anders als bei `iam` wartet der Auftrag.
 
 **SPEC-682 Nr. 1,** neue Fälle:
 
@@ -330,9 +303,8 @@ ausstehende Übergabe des Betreibers (SPEC-357 Nr. 5)“.
 | `PRV-CT-83` | i), Negative (Mandantengrenze) | Zwei Bindungen eines Mandanten mit derselben Referenz: beide Aufträge `VERIFIED`, der Connector erhält genau die zugeordneten Referenzen, Gegenstellen und Workload-Identität; ebenso allein mit Workload-Identität und mit zwei Referenzen. Dieselbe Referenz in einem zweiten Mandanten, als `DOMAIN_TARGET`, als `TARGET` und als Quelle: Übergabe `OPERATOR_BINDING_INVALID`, kein Stand geändert, der andere Mandant nicht genannt. `domainId` `iam`, ohne Referenz und Workload-Identität, mit `targetId` bzw. `settings`: abgewiesen. `proposeBinding` mit einem Punkt in `bindingId` oder der Kennung einer anderen Fachdomäne: `SCHEMA_VALIDATION_FAILED`; Übergabe eines `TARGET` mit der Kennung einer Bindung einer anderen Fachdomäne: `OPERATOR_BINDING_INVALID`. `targetKind` gleich der Kennung eines ausgelieferten Adapters: angenommen |
 | `PRV-CT-84` | e), i) | Zwei `ACTIVE`-Bindungen, eine ohne Zuordnung, je eigener Lauf auch mit anderem Port, anderem `adapterType` und einer Zuordnung allein unter anderer Fachdomäne: Initialisierung `READY`; die Bindung bleibt `ACTIVE` mit gleicher `version`; kein Aufruf von `SecretProvider` oder Connector, `RETRYABLE` mit `BINDING_VIOLATION`, `attempts` unverändert; über drei Runden mit gestellter Uhr genau eine Abweisung im Audit und bei einer Schutzmaßnahme ein `PROTECTIVE_MEASURE_BLOCKED`; `findings` nennt den Code, ein Bestandslauf beginnt nicht. Die andere Bindung arbeitet. Je ein `WARN`-Eintrag für die Bindung ohne Zuordnung und für eine Zuordnung mit unbekannter `bindingId`, ohne fälligen Auftrag, und keiner für die passende. Nach der Übergabe läuft der Entzug ohne Freigabe und ohne weiteres Warten. Ablösung mit passender Zuordnung allein der Vorgängerin: Freigabe `BINDING_VIOLATION`, beide Bindungen unverändert; mit Zuordnung der Nachfolgerin gelingt sie |
 | `PRV-CT-85` | e), i) | Wechsel der Referenz: Bindung `ACTIVE`, gleiche `version`, ein offener Entzug läuft mit der neuen; `accessId` neu, genau ein `OPERATOR_BINDING_CHANGE` mit `bindingId`. Neuer Wert hinter derselben Referenz: `accessId` gleich, kein Ereignis, der nächste Versuch löst neu auf. Rückkehr: frühere `accessId`. Derselbe Zugang in einer zweiten Fachdomäne: andere `accessId`. Wechsel zwischen zwei Aufrufen eines Auftrags: kein weiterer Aufruf mit der alten Session, danach Vorab-Abgleich und `VERIFIED`. Weder Referenz noch Wert noch ein Hash davon in Lesesicht, Audit, Fehler, Log, Trace und Metrik |
-| `PRV-CT-86` | e), f) | Schreibsperre aus einem Aufruf unter Zugang A, danach Zugang B: mit `IDEMPOTENCY_KEY` ohne Nachweis über beide Konten kein Schreibaufruf, `PROTECTIVE_MEASURE_BLOCKED` für die Schutzmaßnahme; mit Nachweis oder nach Rückkehr zu A läuft der Entzug. Unter B liefert der Connector für eine verwaltete Ressource `ABSENT`: der Entzug ist nicht `VERIFIED`, keine Anlage, gemeldet; ein zweites `ABSENT` unter B zählt weiter nicht; nach einem `FOUND` unter B zählt ein späteres. Eine Anlage mit Timeout ohne Wirkung wird unter demselben Zugang nach dem Nachweis fortgesetzt; verlangt der Sollzustand nach einer Anlage in `APPLIED`, die nie gelesen wurde, Abwesenheit, ist der Entzug bei `ABSENT` nicht erfüllt. Eine unter A verifiziert gelöschte Ressource lässt sich unter B neu anlegen, und eine neue Schutzmaßnahme ist erfüllt. Unter B fehlt ein zuvor bestätigtes Mitglied bzw. ein Feldwert im Ergebnis, sein Entzug ist offen: genau ein Aufruf wird gesendet, auch wenn ein erster Versuch nach dem Lesen abbrach; bei `REJECTED` `QUARANTINED`, nie `VERIFIED` |
-| `PRV-CT-87` | j) | Restore mit Angabe: vor der erneuten Übergabe kein Zugriff auf Ziel oder Zugangsdaten; danach läuft der Entzug, der erweiternde Auftrag bleibt `HELD`. Restore ohne Angabe und gewöhnlicher Neustart: ebenso kein Zugriff vor der Übergabe. Übergabe kurz nach `READY`: keine Meldung, der Entzug läuft ohne Warten auf die Höchstwartezeit; ohne Übergabe wird er nach ihr genau einmal gemeldet und läuft mit der späteren Übergabe sofort. Zwei Instanzen, eine dauerhaft ohne gelungene Übergabe: Die andere führt auch einen von der ersten gemeldeten Auftrag ohne Wartezeit aus. Mandant gesperrt: kein Zugriff |
-| `PRV-CT-88` | e), f), Boundary (manuelle Entscheidung) | Entzug und Anlage, je mehrdeutig wegen `ABSENT` unter neuem Zugang bzw. nach einer Ablösung: `CONFIRM_ABSENT` ohne Berechtigung abgewiesen und auditiert; mit ihr ist der Entzug nach erneutem `ABSENT` `VERIFIED` und die Anlage läuft, `ABSENCE_CONFIRMED` mit der Person im Audit. Liefert das Lesen `FOUND`, läuft der Entzug als Schreibaufruf. Mit Schreibsperre, bei mehreren Treffern, an einem Auftrag mit anderem Grund und für `iam`: `PROVISIONING_ORDER_STATE_INVALID`, nichts geändert. Zeigt ein späterer Bestandslauf das Objekt: Abweichung gemeldet |
+| `PRV-CT-86` | e), f) | Schreibsperre aus einem Aufruf unter Zugang A, danach Zugang B: mit `IDEMPOTENCY_KEY` ohne Nachweis über beide Konten kein Schreibaufruf, `PROTECTIVE_MEASURE_BLOCKED` für die Schutzmaßnahme; mit Nachweis oder nach Rückkehr zu A läuft der Entzug. Unter B liefert der Connector für eine verwaltete Ressource `ABSENT`: der Entzug ist nicht `VERIFIED`, keine Anlage, gemeldet; ein zweites `ABSENT` unter B zählt weiter nicht; nach einem `FOUND` unter B zählt ein späteres. Eine Anlage mit Timeout ohne Wirkung wird unter demselben Zugang nach dem Nachweis fortgesetzt; verlangt der Sollzustand nach einer Anlage in `APPLIED`, die nie gelesen wurde, Abwesenheit, ist der Entzug bei `ABSENT` nicht erfüllt. Eine unter A verifiziert gelöschte Ressource lässt sich unter B neu anlegen, und eine neue Schutzmaßnahme ist erfüllt. Eine unter A übernommene, nie beschriebene Ressource liefert unter B `ABSENT`: keine Anlage, gemeldet. Unter B fehlt ein zuvor bestätigtes Mitglied bzw. ein Feldwert im Ergebnis, sein Entzug ist offen: genau ein Aufruf wird gesendet, auch wenn ein erster Versuch nach dem Lesen abbrach; bei `REJECTED` `QUARANTINED`, nie `VERIFIED` |
+| `PRV-CT-87` | j) | Restore mit Angabe: vor der erneuten Übergabe kein Zugriff auf Ziel oder Zugangsdaten; danach läuft der Entzug, der erweiternde Auftrag bleibt `HELD`. Restore ohne Angabe und gewöhnlicher Neustart: ebenso kein Zugriff vor der Übergabe. Übergabe kurz nach `READY`: keine Meldung, der Entzug läuft ohne Warten auf die Höchstwartezeit; ohne Übergabe wird er nach ihr genau einmal gemeldet und läuft mit der späteren Übergabe sofort. Zwei Instanzen, eine dauerhaft ohne gelungene Übergabe: Die andere führt auch einen von der ersten gemeldeten Auftrag ohne Wartezeit aus. Ein Auftrag, der bei der Instanz mit Übergabe zweimal vorübergehend scheitert: keine Meldung durch die andere; ohne jede Übergabe über drei Höchstwartezeiten je Auftrag eine Meldung und höchstens drei Übernahmen. Mandant gesperrt: kein Zugriff |
 
 **SPEC-682 Nr. 2,** neue Fälle:
 
@@ -364,20 +336,18 @@ Zugangsdaten zu Zielbindungen anderer Fachdomänen“ entgegen. [ARC-222](../../
 | Zugangskennung | aus der Referenz berechnet; bei Rückkehr neu; je Aufruf nicht geprüft; über Fachdomänen gleich | `PRV-CT-85` |
 | Redaction | Referenz im Audit oder in der Lesesicht | `PRV-CT-85` |
 | Unbekannter Ausgang | Zugangskennung nicht im Aufrufkontext | `PRV-CT-86` |
-| Abwesenheit | `ABSENT` unter neuem Zugang zählt; ein früheres `ABSENT` gilt als vorgefunden; ein Schreibaufruf genügt auch für einen Entzug | `PRV-CT-86` |
+| Abwesenheit | `ABSENT` unter neuem Zugang zählt; ein früheres `ABSENT` gilt als vorgefunden; ein Schreibaufruf genügt auch für einen Entzug; die Bedingung gilt ohne jeden Schreibaufruf als erfüllt | `PRV-CT-86` |
 | Kein dauerhafter Stillstand | Schreibaufruf genügt auch für die Anlage nicht; Ausnahme fehlt, je für verifiziert gelöscht und für geklärte Anlage | `PRV-CT-86` |
 | Unsichtbarer Inhalt | Entzug ohne Aufruf `VERIFIED`; Regel nur beim ersten Lesen; `REJECTED` als erfüllt | `PRV-CT-86` |
-| Bestätigte Abwesenheit | ohne Berechtigung, ohne erneutes Lesen, trotz Schreibsperre oder für `iam` wirksam; Person fehlt im Audit | `PRV-CT-88` |
 | Restore | Stand der Sicherung gilt | `PRV-CT-87` |
-| Startfenster | Auftrag vor der Übergabe übernommen; gemeldeter Auftrag wartet oder wird erneut übernommen; Meldung bleibt ganz aus; Übergabe setzt ihn nicht fällig | `PRV-CT-87` |
+| Startfenster | Auftrag vor der Übergabe übernommen; gemeldeter Auftrag wartet oder wird erneut übernommen; Meldung bleibt ganz aus; Übergabe setzt ihn nicht fällig; `claim` mit dem aktuellen Zeitpunkt | `PRV-CT-87` |
 | Leserecht, Gegenstelle | `ABSENT` statt `UNREADABLE`; `APPLIED` für ein unsichtbares Mitglied; Weiterleitung verfolgt | `PTC-CT-09`, `PTC-CT-10` |
 
 **Gesucht nach** `SecretRef`, `secretRefs`, `TargetSession`, `workloadIdentity`, `OperatorDeclarations`,
 `OperatorBinding`, `blf_operator_binding`, `blf_installation_binding_claim`, `BINDING_VIOLATION`, `kind = TARGET`,
-„Zugangsdaten“ im Lastenheft, `ABSENT`, `RESUME`, „Zielabwesenheit“, „vorbehalten“. Gelesen und mit ihrem Ausgang:
-`SPEC-357` Nr. 1, 2, 3, 5, `SPEC-440` Nr. 6, `SPEC-674` Nr. 4 a) und b), `SPEC-675` Nr. 3, 5, 6 und 7 b), `SPEC-677` Nr.
-2 a), 3, 4 und 5, `SPEC-678` Nr. 1, `SPEC-679` Nr. 1 und 2, `SPEC-680` Nr. 2, `SPEC-681`, `SPEC-682` — geändert;
-`SPEC-483` (`decide` für `iam` mit `RESUME`, `DISCARD`, `RENEW`) — bleibt, eigener Port; `SPEC-357` Nr. 4, 6 und 7,
+„Zugangsdaten“ im Lastenheft, `ABSENT`, „Zielabwesenheit“, „vorbehalten“. Gelesen und mit ihrem Ausgang: `SPEC-357` Nr.
+1, 2, 3, 5, `SPEC-440` Nr. 6, `SPEC-674` Nr. 4 a) und b), `SPEC-675` Nr. 3, 5, 6 und 7 b), `SPEC-677` Nr. 2 a), 3 und 4,
+`SPEC-678` Nr. 1, `SPEC-679` Nr. 1, `SPEC-680` Nr. 2, `SPEC-681`, `SPEC-682` — geändert; `SPEC-357` Nr. 4, 6 und 7,
 `SPEC-453` — bleiben, gelten `TARGET` und `iam`; `SPEC-095` f), `SPEC-141` Nr. 1 und `SEC-45` — bleiben, sie gelten
 schon für jedes Ziel; `SPEC-139` (`BINDING_VIOLATION` mit Quarantäne) — bleibt, gilt den Aufträgen von `iam`; `SPEC-501`
 (`referenceSecretRefs`) — bleibt, allein `TARGET`; `SPEC-678` Nr. 2 (Nachweis je Konfiguration) — bleibt.
@@ -386,7 +356,7 @@ schon für jedes Ziel; `SPEC-139` (`BINDING_VIOLATION` mit Quarantäne) — blei
 
 Eine nutzende Fachdomäne meldet ein Ziel, dessen Zugangsdaten nicht je Bindung, sondern je Ressource verschieden sein
 müssen; oder ein Betreiber meldet, dass Ressourcen nach einem Kontowechsel wegen nie gelesener Objekte mehrdeutig
-blieben und das Bestätigen je Auftrag nicht reichte, jeweils festgehalten als Beobachtung im Beobachtungs-Register.
+blieben, jeweils festgehalten als Beobachtung im Beobachtungs-Register.
 
 ## Geschichte
 

@@ -190,9 +190,8 @@ Bindung bestehen; das verlangt e). Ein Ausweg wäre eine neue Zusage.
   nicht stilllegen. Sie bleibt gesperrt sichtbar und schreibt nicht; ihr Bereich bleibt belegt.
 - Negativ, akzeptiert: Verschwindet ein verwaltetes Objekt im Ziel zwischen der letzten Bestätigung und dem ersten Lesen
   der Nachfolgerin, bleibt seine Ressource mehrdeutig; ihr Auftrag endet durch eine autorisierte Entscheidung, und unter
-  diesem Schlüssel entsteht sie danach nicht neu. Ein Bestandslauf gleich nach der Freigabe verkleinert das Fenster. Den
-  Ausweg, die auditierte Bestätigung der Abwesenheit durch eine berechtigte Person, schlägt
-  [ADR-0170](0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md) für beide Fälle vor.
+  diesem Schlüssel entsteht sie danach nicht neu. Ein Bestandslauf gleich nach der Freigabe verkleinert das Fenster.
+  Eine Bestätigung durch eine Person ist nicht vorgesehen; die Ressource bleibt gesperrt und gemeldet.
 - Negativ, akzeptiert: Ein Feld mit berechtigendem Wert, das die neue Klasse nicht führt, muss vor der Ablösung unter
   der Vorgängerin geleert werden.
 - Folgepflicht: neue Typen im ersten Signaturstand von `blf-provisioning-api`, Fälle `PRV-CT-74` bis `PRV-CT-82` und
