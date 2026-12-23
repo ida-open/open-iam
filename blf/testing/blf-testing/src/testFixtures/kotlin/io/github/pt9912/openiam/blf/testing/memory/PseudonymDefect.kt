@@ -171,6 +171,48 @@ enum class PseudonymDefect {
     /** `reseal` weist einen Suchschlüssel ab, den der Eintrag selbst schon trägt. */
     VAULT_RESEAL_REJECTS_OWN_LOOKUP,
 
+    /** `getForUpdate` nennt allein den ersten Suchschlüssel. */
+    VAULT_BOUND_DROPS_LOOKUP,
+
+    /** `getForUpdate` nennt `refCount` 1 statt der gespeicherten Zahl. */
+    VAULT_BOUND_DROPS_REF_COUNT,
+
+    /** `getForUpdate` endet für einen unbekannten Eintrag mit einer Ausnahme. */
+    VAULT_BOUND_THROWS_FOR_UNKNOWN,
+
+    /** `getForUpdate` liefert für einen unbekannten Eintrag einen leeren. */
+    VAULT_BOUND_PLACEHOLDER_FOR_UNKNOWN,
+
+    /** `getForUpdate` hält eine Sperre für einen unbekannten Eintrag. */
+    VAULT_BOUND_LOCKS_UNKNOWN,
+
+    /** `getForUpdate` prüft Mandant und Kontext nicht. */
+    VAULT_BOUND_SCOPE_NOT_CHECKED,
+
+    /** `getForUpdate` liest ohne Sperre. */
+    VAULT_BOUND_WITHOUT_LOCK,
+
+    /** `getForUpdate` liefert den Stand von vor dem Warten auf die Sperre. */
+    VAULT_BOUND_STALE,
+
+    /** `addRef` übergeht die Sperre des gebundenen Eintrags. */
+    VAULT_ADDREF_IGNORES_BINDING,
+
+    /** `release` übergeht die Sperre des gebundenen Eintrags. */
+    VAULT_RELEASE_IGNORES_BINDING,
+
+    /** `reseal` übergeht die Sperre des gebundenen Eintrags. */
+    VAULT_RESEAL_IGNORES_BINDING,
+
+    /** `eraseTenant` übergeht die Sperre des gebundenen Eintrags. */
+    VAULT_ERASE_IGNORES_BINDING,
+
+    /** `get` wartet auf die Sperre des gebundenen Eintrags. */
+    VAULT_GET_WAITS_FOR_BINDING,
+
+    /** `find` wartet auf die Sperre des gebundenen Eintrags. */
+    VAULT_FIND_WAITS_FOR_BINDING,
+
     /** `mac` ist nicht stabil. */
     LOOKUP_MAC_NOT_STABLE,
 

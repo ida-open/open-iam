@@ -21,6 +21,7 @@ import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.SQLException
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -140,6 +141,37 @@ class PostgresPseudonymVaultDurchstichTest {
             assertNull(objects.find(tx, tenantId, context.typeId, objectId, false))
             assertEquals(1L, vault.get(tx, tenantId, context, entry.token)?.refCount)
         }
+    }
+
+    /**
+     * @spec SPEC-236 Nr. 1 und Nr. 8 j) Die Laufzeitrolle bindet den vollständigen Eintrag über die freigegebene Funktion und liest die Tabellen nicht selbst. Einer Rolle ohne Ausführungsrecht fehlt die gebundene Lesung.
+     */
+    @Test
+    fun `Laufzeitrolle bindet den Tresoreintrag ohne Recht an den Tabellen`() {
+        val context = AttributeContext(TenantId("vault-bindung"), "identity", "email")
+        val tenantId = context.tenantId
+        val scope = TransactionScope.Tenant(tenantId)
+        val entry = entry(context, "bound-proof", refs = 2)
+        work.execute(scope) { tx -> vault.insert(tx, tenantId, entry) }
+        work.execute(scope) { tx ->
+            val bound = checkNotNull(vault.getForUpdate(tx, tenantId, context, entry.token))
+            assertEquals(entry.refCount, bound.refCount)
+            assertEquals(entry.sealKeyId, bound.sealKeyId)
+            assertArrayEquals(entry.sealed, bound.sealed)
+            assertArrayEquals(entry.lookups.single().mac, bound.lookups.single().mac)
+        }
+        for (table in listOf("blf_vault_entry", "blf_vault_lookup")) connectionAs(APP).use { runtime ->
+            val denied = assertThrows(SQLException::class.java) {
+                runtime.executeAdmin("SELECT token FROM blf_vault.$table")
+            }
+            assertEquals("42501", denied.sqlState)
+        }
+        val fault = assertThrows(TransactionFailed::class.java) {
+            PostgresUnitOfWork { connectionAs(NO_EXECUTE) }.execute(scope) { tx ->
+                vault.getForUpdate(tx, tenantId, context, entry.token)
+            }
+        }
+        assertEquals("42501", (fault.cause as SQLException).sqlState)
     }
 
     private fun assertVisible(context: AttributeContext, objectId: UUID, token: String, expected: Boolean) {
