@@ -1,6 +1,6 @@
 # ADR-0164: Ergebnis eigener Schreibungen auf der Ereignisgrundlage festhalten
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -213,3 +213,9 @@ Prozess selbst übernahm. Es belegt die Regel, nicht den Code.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-23 | Proposed | — |
+| 2026-12-23 | Accepted durch den Menschen nach gemeinsamer Prüfung von ADR und Spezifikation mit Nachschauen und der Ergänzung des Lastenhefts | [Review](../../reviews/2026-12-23-adr-0164-ergebnis-auf-der-ereignisgrundlage-review.md) |
+
+Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
+Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
+`Supersedes ADR-NNNN` (Baseline-Regelwerk `modul-04-adrs.md`
+§Hard Rule für Accepted-ADRs).
