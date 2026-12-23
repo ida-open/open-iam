@@ -1,6 +1,6 @@
 # ADR-0178: Der Typ der Stellvertretungen als eigenes Typartefakt von `blf-decision`
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -79,6 +79,14 @@ Zustand und kein Fehlercode kommt hinzu. Das Lastenheft bleibt unverändert.
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Stellen, die der Entwurf nicht nennt,
+sind dabei nachgezogen:
+[`LH-FA-01.a`](../../../spec/specification.md#lh-fa-01a--typregistrierung-und-snapshot-ableitung) Nr. 1, `SPEC-085`
+(verbindliche Szenarien), `SPEC-110` (Typartefakte im `open-iam-bom`), die Zuordnung zu
+[LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) und
+[LH-FA-58](../../../spec/lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) und in der Sicht die
+Beschriftung von `ARC-063` in zwei Diagrammen.
+
 - **SPEC-253 Nr. 1, Vorspann, zweiter Halbsatz:** „die Typartefakte der IAM-Module folgen Nr. 7, das Typartefakt
   `blf-decision-types` folgt SPEC-646 Nr. 1 e).“
 - **SPEC-253 Nr. 10 d):** Der erste Satz beginnt „`role`, `account`, `org_unit`, `access_offer` und
@@ -151,6 +159,7 @@ Spezifikation, Sicht, ADRs und Plänen. Gelesen: `SPEC-059` bis `SPEC-062`, `SPE
 ## Geschichte
 
 - 2026-12-23: Vorgelegt als `Proposed`.
+- 2026-12-23: `Accepted` durch den Operator.
 
 ---
 
