@@ -560,7 +560,7 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
             "zwei Lesungen" to { nodes -> nodes.at(2) { it + it } },
             "keine Lesung" to { nodes -> nodes.at(2) { emptyList() } },
             "fremdes Attribut am zweiten Weg" to { nodes -> nodes.at(1) { listOf(it[0], it[1].copy(attributeId = "label")) } },
-            "fehlender Knoten" to { nodes -> nodes.drop(1) },
+            "fehlender Knoten" to { nodes -> nodes.dropLast(1) },
             "doppelter Knoten" to { nodes -> nodes + nodes.last() },
         )
         fun prepared(): UUID {
