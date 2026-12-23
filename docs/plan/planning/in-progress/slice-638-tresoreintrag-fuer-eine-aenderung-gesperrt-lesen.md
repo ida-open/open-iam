@@ -110,7 +110,7 @@ Beschreibungen und Stempel mit
 und Adapter mit [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), das danach
 darauf aufsetzt.
 
-**Nebeneinander mit [slice-630](../open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md):** möglich.
+**Nebeneinander mit [slice-630](../next/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md):** möglich.
 Dieser
 Slice ändert kein abgeleitetes Schema und kein DDL-Paar; die Funktion steht in `postgresql-vault.sql`. Gemeinsam sind
 `PersistenzVertragsfaelleTest.kt`, Matrix, Sensor-Beschreibungen und Stempel; wer als Zweiter nach `main` geht, erzeugt

@@ -125,7 +125,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt
+**Start** (`next` → `in-progress`): [slice-630](../next/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt
 in `done/`. Der Slice hält
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) nicht auf.

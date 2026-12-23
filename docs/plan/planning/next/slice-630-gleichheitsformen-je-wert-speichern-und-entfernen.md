@@ -42,12 +42,12 @@ anderen Wert erhält. Löschen und `removeForms` entfernen sie.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Leseoperation an der Lesesicht und kein `PDS-CT-07` —
-  [slice-631](slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md); hier prüfen die Fälle die
+  [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md); hier prüfen die Fälle die
   gespeicherten Zeilen.
-- Keine Übernahme eines Bestands — [slice-632](slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
+- Keine Übernahme eines Bestands — [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Keine Bildung der Formen: Der Speicher legt ab, was der Aufrufer in `equalityForms` übergibt; den produktiven Weg
   baut [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
-- Kein Lauf `PURGE_KEY_FORMS` — [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ruft
+- Kein Lauf `PURGE_KEY_FORMS` — [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ruft
   `removeForms` bis 0.
 
 ## 2. Definition of Done
@@ -108,7 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 16 Kotlin-Dateien. **Gemeinsame Dateien:** das DDL-Paar `referenzschema` auch mit
-[slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); wer als
+[slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); wer als
 Zweiter nach `main` geht, erzeugt es neu.
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) ändert
 `PostgresRegisteredObjectStoreTest.kt`.
@@ -135,25 +135,25 @@ zuerst nach `main`.
 |---|---|
 | `SPEC-235` Nr. 7 e) Satz 1: Formen zu jedem Wert je Version, je Objekt und Attribut | S2, S3 |
 | e) Satz 2: setzende Mutation ergänzt, entfernt keine; eine andere schreibt nichts | S3, S4, S5 |
-| e) Satz 3: jede Version findet die Formen über ihren Zustand | [slice-631](slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) (`PDS-CT-07`) |
+| e) Satz 3: jede Version findet die Formen über ihren Zustand | [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) (`PDS-CT-07`) |
 | e) Satz 4: derselbe Wert erneut; Rückkehr nach Schlüsselwechsel | S4 |
 | e) Satz 5: allein Regeln lesen sie, Auswahl, Eindeutigkeit und Policy die des geltenden Stands | S3; bestehende Fälle zu `pageByValue` und `@Unique` bleiben grün |
 | e) Satz 6 und 7: entfallen mit dem Objekt oder dem Schlüssel; die Ablageform bleibt stehen | S6, S7 |
-| Nr. 7 d) und `SPEC-240` Nr. 3: Entfernen nach der Vernichtung | S6; der Lauf mit [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
+| Nr. 7 d) und `SPEC-240` Nr. 3: Entfernen nach der Vernichtung | S6; der Lauf mit [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | `SPEC-240` Nr. 1: Löschen entfernt sie | S7 |
-| `SPEC-240` Nr. 2: Löschung nach einem Restore erneut anwenden | S7: Die Wiederanwendung ruft dasselbe `delete`; der Lauf für vernichtete Schlüssel mit [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
+| `SPEC-240` Nr. 2: Löschung nach einem Restore erneut anwenden | S7: Die Wiederanwendung ruft dasselbe `delete`; der Lauf für vernichtete Schlüssel mit [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | `SPEC-256` Nr. 9 e) und Nr. 5: Tabelle, Spalten, Schlüssel, Index, Präfix | S1 |
 | Nr. 9 e) letzter Satz: vorhandene Zeile bleibt; Schreiben in der Transaktion der Mutation (d)) | S4, S8 |
-| Nr. 9 f): Bestand | [slice-632](slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) |
+| Nr. 9 f): Bestand | [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) |
 | Nr. 11 a): mandantengebunden | S1, S7 |
 | `SPEC-441` Nr. 4 b): zusätzlich ablegen; `delete` entfernt alle | S2 bis S4, S7 |
 | `SPEC-441` Nr. 4 d): `removeForms` zählt beide, 0 heißt beide leer | S6 |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: `removeForms` nur am geltenden Stand; Zeilen beim Löschen stehen lassen; frühere Zeilen beim Setzen entfernen | S6, S7, S3; als Vertragsfall mit [slice-631](slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile a-check (`make architecture-check`) und Test des Starts (`make test`) | Ausnahme: [slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) |
-| dieselbe, Test an der gebauten Komposition; Engine-Tests Werte, Sicht und Ausfall (`make test`) | Ausnahme: [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); der gesetzte Wert mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
-| dieselbe, Engine-Tests, frühere Version (`make test`) | Ausnahme: [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
-| dieselbe, Prozesskern-Tests, Ausfall (`make test`) | Ausnahme: [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) |
-| dieselbe, E2E (`PSEUDO-E2E-011`, `-014`, `-023`) | Ausnahme: [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: `removeForms` nur am geltenden Stand; Zeilen beim Löschen stehen lassen; frühere Zeilen beim Setzen entfernen | S6, S7, S3; als Vertragsfall mit [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile a-check (`make architecture-check`) und Test des Starts (`make test`) | Ausnahme: [slice-634](../open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) |
+| dieselbe, Test an der gebauten Komposition; Engine-Tests Werte, Sicht und Ausfall (`make test`) | Ausnahme: [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); der gesetzte Wert mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
+| dieselbe, Engine-Tests, frühere Version (`make test`) | Ausnahme: [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
+| dieselbe, Prozesskern-Tests, Ausfall (`make test`) | Ausnahme: [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) |
+| dieselbe, E2E (`PSEUDO-E2E-011`, `-014`, `-023`) | Ausnahme: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Schreiben / Entfernen / Schema | S2 bis S5, S8 / S6, S7 / S1 |
 
 ## 4. Trigger
@@ -191,7 +191,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Einrichtung eines Schemas mit Bestand ohne
-  [slice-632](slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) ließe frühere Werte ohne Formen; bis
+  [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) ließe frühere Werte ohne Formen; bis
   dahin gibt es nur Entwicklungsbestände — **Ausgang:** bei der Closure.
 - Eine zusätzliche Zeile je gesetztem Wert und Schlüssel verlangsamt Schreibvorgänge; keine Messung hält das —
   **Ausgang:** bei der Closure.

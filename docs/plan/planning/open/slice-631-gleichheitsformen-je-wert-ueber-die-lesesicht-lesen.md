@@ -139,7 +139,7 @@ geht, gleicht ab.
 | 7 b): Persistenzadapter filtert nicht | L1: Der Vertrag läuft ohne Dekorator und ohne `keys` |
 | 7 b): Frist, Ausfall, nicht gehalten | L9; Frist in einer Entscheidung unverändert, bestehende Fälle |
 | `PDS-CT-07`, jeder Teil | L1 bis L6 |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile `PDS-CT-07`: alle sechs Mutationen | L1 bis L6 und [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) S3, S6, S7 |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile `PDS-CT-07`: alle sechs Mutationen | L1 bis L6 und [slice-630](../next/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) S3, S6, S7 |
 | `SPEC-238` Nr. 1 b) in der Fassung vom 2026-12-23: Die Kennung eines anderen Mandanten ergibt wie eine unbekannte `null`, die leere Liste gehört allein zu einem Objekt des eigenen Mandanten | L3, L4; dass die Engine beide gleich behandelt: [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) (V9) |
 | DoD Operation / Filter | L1 bis L6 / L7 bis L10 |
 
@@ -148,7 +148,7 @@ geht, gleicht ab.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt
+**Start** (`next` → `in-progress`): [slice-630](../next/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt
 in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

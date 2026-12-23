@@ -112,7 +112,7 @@ Aussagen-Berührung steht hier gar nicht.
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); das DDL-Paar
-`referenzschema` mit [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md).
+`referenzschema` mit [slice-630](../next/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md).
 
 **Matrix nach Klassen:**
 
@@ -153,7 +153,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`.
 [slice-650](slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegt in `done/`:
 Er ändert dieselbe Wiederholung in `ProcessKernel.kt` und liefert den Ausfall aus `prepare` und `apply`. Der Slice kann
-neben [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) laufen.
+neben [slice-630](../next/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) laufen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
