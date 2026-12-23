@@ -127,7 +127,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 |---|---|---|
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Rejections.kt` | update | `outcome()` und `outcome(read)`: Rang nach `SPEC-137` Nr. 11 c) (3); `record`: Vor dem Abbruch ohne Anmeldung oder gesicherte Verbindung geht ein früherer unbekannter oder vorübergehender Ausgang vor (K-9); dazu die Auskunft über einen unbekannten Ausgang für `STOPPED` |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTarget.kt` | update | `apply` nennt bei `STOPPED` nach einem unbekannten Ausgang `failure` mit `OUTCOME_UNKNOWN` (`SPEC-450` Nr. 6 b)); eine Antwort mit 5xx behält ihr `Retry-After` (K-10) |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetKindsTest.kt` | update | K-1 bis K-10; der vierte Fall erhält die Prüfung von `failure` |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetOutcomeTest.kt` | neu | K-1 bis K-10; eigene Klasse, weil `KeycloakTargetKindsTest` sonst `MAX_LINES_PER_CLASS` (`make solid-check`) überschreitet |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetKindsTest.kt`, `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TargetKindsBase.kt` | update, neu | Der vierte Fall erhält die Prüfung von `failure`; den gemeinsamen Aufbau der beiden Klassen trägt `TargetKindsBase` |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TargetTestBase.kt` | update | Der Testserver sendet je Antwort ein eigenes `Retry-After` (K-3, K-5, K-10) |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/Doubles.kt` | update | Das Ziel-Double meldet nach demselben Rang und nennt bei `STOPPED` den unbekannten Ausgang; ein Entzug kann verspätet wirken |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/UnknownOutcomeTest.kt` | neu | W-1 bis W-5 |
@@ -247,7 +248,8 @@ Fälle rot, der Bestand sonst grün:
 | K-10 | „503 mit 40 s, zuerst: true ==> expected: <PT40S> but was: <null>“; ebenso die Teile mit 503 in K-3 und K-4 |
 
 **Mutationen:** auf Commit `8e6b452e2` in einer Wegwerfkopie, die beiden mit † auf `c167b0722`. Alle sind rot, je mit
-diesen Fällen (Testklasse `KeycloakTargetKindsTest` für K, `UnknownOutcomeTest` für W):
+diesen Fällen (Testklasse `KeycloakTargetOutcomeTest` für K, `UnknownOutcomeTest` für W). Die Fälle K standen dabei noch
+in `KeycloakTargetKindsTest`; ihr Text ist seither unverändert, allein die Klasse ist neu:
 
 | Mutation | Rote Fälle, neben weiteren |
 |---|---|
@@ -267,10 +269,6 @@ diesen Fällen (Testklasse `KeycloakTargetKindsTest` für K, `UnknownOutcomeTest
 | W-5: jedes `STOPPED` nach `RECONCILING`; Grund der Ausnehmung geht vor | „STOPPED vor dem ersten schreibenden Aufruf …“; „eine Ausnehmung nach einem Entzug …“ |
 | T-1, T-2: Defekte des Doubles | `TGT-CT-14` je Defekt rot, gehalten von `TargetCatalog.kt` in `make test` |
 | T-1, T-2 am echten Ziel †: Mutationen aus K-1 und K-6 | `TGT-CT-14` in `make integration-test-open-iam-connector-keycloak` |
-
-**Läufe:** `make test`, `make contract-test`, `make integration-test` und `make spec-abdeckung` mit Exit 0 auf
-`adec5dae7`; `make port-signaturen-check`, `make umzugsbilanz` (0 bilanzpflichtig) und `make stempel-check` mit Exit 0
-auf `c167b0722`.
 
 **E2E:** `git diff --name-only 8a734a333` nennt keine Datei unter `referenzanwendung/`, `referenzanwendung-typen/`,
 `tools/repo/` oder im Rahmen; kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
