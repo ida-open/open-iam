@@ -55,8 +55,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Zuordnung:** `DOMAIN_TARGET` in der Übergabe des Betreibers mit Prüfung, Belegung über Mandanten, Audit und
       Zugangskennung; die Zellen zu `PRV-CT-83` und `PRV-CT-85` sind grün, ihre Mutationen rot.
 - [ ] **Ausführung:** Prüfung der Zuordnung vor jedem Zugriff, Verhalten nach Kontowechsel, Restore und Neustart; die
-      Zellen zu `PRV-CT-84`, `PRV-CT-86` und `PRV-CT-87` sind grün, ihre Mutationen rot. Sie lösen G-1 bis G-3 aus
-      [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und U-1 aus
+      Zellen zu `PRV-CT-84`, `PRV-CT-86`, `PRV-CT-87` und `PRV-CT-102` sind grün, ihre Mutationen rot. Sie lösen G-1 bis
+      G-3 aus [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und U-1 aus
       [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) ab: Testquelle und Beispiel entfallen,
       die Vertragsfälle nutzen die Zuordnung.
 - [ ] **Connector-Vertrag:** `PTC-CT-09` und `PTC-CT-10` laufen gegen den Fake-Connector und jeden gebauten Connector.
@@ -66,7 +66,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
-- [ ] Bestand: `PRV-CT-14`, `PRV-CT-24` und `PRV-CT-27` bleiben grün; `TargetBinding` erhält kein Feld für Zugangsdaten.
+- [ ] Bestand: `PRV-CT-14`, `PRV-CT-24`, `PRV-CT-27` und `PRV-CT-98` bis `PRV-CT-102` bleiben grün; `TargetBinding`
+      erhält kein Feld für Zugangsdaten.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -108,7 +109,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Prüfung der Zuordnung, Zugangskennung im Aufrufkontext |
 | Betreiberanleitung der Release-Dokumentation | update | Zuordnung der Zugangsdaten je Zielbindung, Wechsel der Referenz, rein lesende Zugangsdaten der Fachdomäne außerhalb der Bibliothek ([ADR-0170](../../adr/0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md)) |
 | Connector-Vertrag des Testkits und seine Läufe | update | `PTC-CT-09`, `PTC-CT-10` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-83` bis `PRV-CT-87` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-83` bis `PRV-CT-87`, Teilfall des Zugangswechsels aus `PRV-CT-102` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -147,6 +148,13 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 | Gesperrter Mandant | B, `PRV-CT-87` | Kein Zugriff auf Ziel oder Zugangsdaten | Mandantensperre vor dem Zugriff nicht geprüft |
 | Leserecht | Connector-Vertrag, `PTC-CT-09` | Ohne Leserecht `UNREADABLE`; das Entfernen eines unsichtbaren Mitglieds ist `REJECTED` | `ABSENT` statt `UNREADABLE`; kürzere Menge; `APPLIED` für ein unsichtbares Mitglied |
 | Gegenstelle | Connector-Vertrag, `PTC-CT-10` | Zu einer Gegenstelle außerhalb von `endpoints` entsteht keine Verbindung; der Token-Abruf innerhalb gelingt | Weiterleitung verfolgt; Token-Abruf abgewiesen |
+
+**Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7;
+[ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Wechsel des Zugangs | B, `PRV-CT-102` | Ein bestätigtes Mitglied entfällt nach dem Wechsel und ist unter dem neuen Zugang unsichtbar: genau ein Aufruf, erst danach `VERIFIED` | Unsichtbarer Inhalt beendet „zu entfernen“ |
 
 **Zustandsraum (vorläufig):**
 
@@ -191,8 +199,8 @@ Verifikation und Lerneintrag.
 - `PTC-CT-09` und `PTC-CT-10` können an einem gebauten Connector eine Änderung verlangen, die einen eigenen Lauf
   braucht; dann gilt die Rückführung nach §4. — **Ausgang:** bei der Closure.
 - [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) nennt den Kontowechsel, nach dem
-  Bestätigtes als fehlend erscheint. Ist sie angenommen, steht die Zelle dazu vor `next/` in §3. — **Ausgang:** bei der
-  Closure.
+  Bestätigtes als fehlend erscheint. — **Ausgang:** entfallen: Sie ist seit
+  2026-12-23 angenommen, die Zellen stehen in §3.
 
 ## 7. Closure-Notiz
 

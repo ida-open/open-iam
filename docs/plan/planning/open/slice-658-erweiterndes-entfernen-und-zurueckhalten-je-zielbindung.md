@@ -48,7 +48,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Erweiterndes Entfernen:** Angaben an Klasse, Mitgliedern und Feld, Einstufung und Reihenfolge nach
       [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md); die Zellen zu `PRV-CT-89`, `PRV-CT-90`,
-      `PRV-CT-92` und `PRV-CT-93` sind grün, ihre Mutationen rot, und `PTC-CT-11` läuft.
+      `PRV-CT-92` und `PRV-CT-93` und die zu
+      [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot,
+      und `PTC-CT-11` läuft.
 - [ ] **Zurückhalten je Bindung:** `holdExtensions`, `releaseExtensions`, `confirmEnvironment` und Höchstalter nach
       [ADR-0172](../../adr/0172-erweiterungen-je-zielbindung-zurueckhalten.md); die Zellen zu `PRV-CT-94` bis
       `PRV-CT-97` sind grün, ihre Mutationen rot.
@@ -58,8 +60,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
-- [ ] Bestand: `PRV-CT-04`, `PRV-CT-08`, `PRV-CT-09`, `PRV-CT-19`, `PRV-CT-21`, `PRV-CT-25` und `PRV-CT-26` bleiben
-      grün; `ErrorCode` bleibt unverändert.
+- [ ] Bestand: `PRV-CT-04`, `PRV-CT-08`, `PRV-CT-09`, `PRV-CT-19`, `PRV-CT-21`, `PRV-CT-25`, `PRV-CT-26` und
+      `PRV-CT-98` bis `PRV-CT-102` bleiben grün; `ErrorCode` bleibt unverändert.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -97,7 +99,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Einstufung am Istzustand, Leeren vor Löschen, `blf_prov_extension_hold` |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ersatz einer Ressource, deren Löschen öffnet, Zurückhalten und Höchstalter mit der Voraussetzung gleich gehender Uhren |
 | Connector-Vertrag des Testkits und sein Lauf | update | `PTC-CT-11` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-89`, `PRV-CT-90` und `PRV-CT-92` bis `PRV-CT-97` (`PRV-CT-88` und `PRV-CT-91` sind nicht vergeben) |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-89`, `PRV-CT-90` und `PRV-CT-92` bis `PRV-CT-97` (`PRV-CT-88` und `PRV-CT-91` sind nicht vergeben), Teilfälle aus `PRV-CT-99`, `PRV-CT-100` und `PRV-CT-102` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-93` und `PRV-CT-95` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -160,6 +162,16 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Restore | B, `PRV-CT-97` | Die Bestätigung der Sicherung gilt nicht, die gesetzte Sperre besteht fort | Bestätigung der Sicherung gilt; Restore löscht die gesetzte Sperre |
 | Neue Freigabe | B, `PRV-CT-97` | Die Bestätigung ist gelöscht, die gesetzte Sperre bleibt | `approveBinding` behält die Bestätigung; `approveBinding` löscht die Sperre |
 
+**Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 1 f) und g), Nr. 4 und Nr. 7;
+[ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Leerer Rest bei `LAST` | B, `PRV-CT-99` | `{a, b}` nach `{b}`, b fehlt im Ziel: kein Aufruf, `QUARANTINED` mit `DRIFT_DETECTED`. Nach `RESTORE` beim Feld ein Aufruf mit `{b}`, bei Mitgliedern `ADD_MEMBER` b vor `REMOVE_MEMBER` a. Soll leer: a wird entfernt | Letzter Eintrag trotz nicht leerem Soll entfernt; auch bei leerem Soll nicht entfernt |
+| Rangfolge und `RESTRICT` | B, `PRV-CT-100` | `[DENY, ALLOW]`: Soll `DENY`, im Ziel `ALLOW`: ein Aufruf mit `DENY`, Richtung `MORE`; Soll `ALLOW`, im Ziel `DENY`: kein Aufruf, Richtung `LESS` (`SPEC-679` Nr. 1) | Leeres Feld geschrieben; Rangfolge umgekehrt gelesen; `UNKNOWN` trotz Rangfolge |
+| Geheimes Listenfeld unter der Sperre der Bindung | B, `PRV-CT-102` | Feld mit `UNION`, `secret` und `grants`, ein Eintrag entfällt: `HELD`, genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED` ohne Wert, nach dem Ende geschrieben | Keine Meldung; mehrfach gemeldet; vor dem Ende geschrieben |
+| Löschen mit `absenceGrants` | B, `PRV-CT-102` | Von Hand eingefügtes x wird beim Leeren ohne Vorlage entfernt | x bleibt stehen oder wird vorgelegt |
+
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
@@ -199,8 +211,8 @@ Verifikation und Lerneintrag.
   Trägt der Umfang vor `next/` nicht, ist die Naht zwischen den zwei Liefer-Punkten, dieser Teilfall geht in den
   späteren. — **Ausgang:** bei der Closure.
 - [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) führt Teilfälle zu öffnendem Entfernen und
-  zum Leeren vor dem Löschen. Ist sie angenommen, stehen die Zellen dazu vor `next/` in §3. — **Ausgang:** bei der
-  Closure.
+  zum Leeren vor dem Löschen. — **Ausgang:** entfallen: Sie ist seit
+  2026-12-23 angenommen, die Zellen stehen in §3.
 
 ## 7. Closure-Notiz
 

@@ -52,9 +52,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Ablösung:** `replaces`, Übernahme des Bestands und Übersetzung alter Angaben nach
       [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md); die Zellen zu `PRV-CT-74` bis
-      `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84` und
-      `PRV-CT-97` sind grün, ihre Mutationen rot.
-- [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` sind grün, ihre Mutationen rot.
+      `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84`,
+      `PRV-CT-97` und `PRV-CT-102` sind grün, ihre Mutationen rot.
+- [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` und die der Stilllegung aus
+      `PRV-CT-102` sind grün, ihre Mutationen rot.
 - [ ] **`iam`:** `retireBinding` und `replaces` sind für `iam` abgewiesen; die Zelle „Operationen für `iam`“ ist grün,
       ihre Mutation rot.
 
@@ -63,7 +64,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
-- [ ] Bestand: `PRV-CT-20`, `PRV-CT-23`, `PRV-CT-27` und `PRV-CT-36` bleiben grün, ebenso U-8a und U-8b aus slice-660.
+- [ ] Bestand: `PRV-CT-20`, `PRV-CT-23`, `PRV-CT-27`, `PRV-CT-36` und `PRV-CT-98` bis `PRV-CT-102` bleiben grün,
+      ebenso U-8a und U-8b aus slice-660.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -102,7 +104,7 @@ gegen den Bestand gelesen.
 | `iam/application/open-iam-provisioning/` | update | Abweisung von `retireBinding` und `replaces` (`SPEC-674` Nr. 4 c)); Abgleich mit dem Übergang aus slice-660 |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ablösung und Stilllegung |
 | Connector-Vertrag des Testkits und sein Lauf je Paar einer Ablösung | update | `PTC-CT-08` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-74` bis `PRV-CT-78` und `PRV-CT-80` bis `PRV-CT-82`, dazu die Teilfälle der Ablösung aus `PRV-CT-84` und `PRV-CT-97` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-74` bis `PRV-CT-78` und `PRV-CT-80` bis `PRV-CT-82`, dazu die Teilfälle aus `PRV-CT-84`, `PRV-CT-97` und `PRV-CT-102` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-79`, Zelle „Operationen für `iam`“ |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -151,6 +153,16 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Ablösung braucht die Zuordnung | B, `PRV-CT-84` | Allein die Zuordnung der Vorgängerin: Freigabe `BINDING_VIOLATION`, beide Bindungen unverändert; mit der der Nachfolgerin gelingt sie | Freigabe ohne Zuordnung der Nachfolgerin gelingt |
 | Ablösung | B, `PRV-CT-97` | Die Ursachen beider Bindungen stehen an der Nachfolgerin, die Bestätigung nicht; an der abgelösten ist jede Operation `BINDING_NOT_ACTIVE` | Ursachen einer der beiden Bindungen gehen verloren; Bestätigung geht über |
 
+**Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7, `SPEC-675` Nr. 7;
+[ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Umbenanntes Feld | B, `PRV-CT-102` | Ein bestätigter Eintrag fehlt nach der Ablösung im Ziel: Abweichung, kein Aufruf | Stand unter dem alten Feldnamen verloren |
+| Geschuldeter Entzug | B, `PRV-CT-102` | Entzug mit `DISCARD` verworfen: `retireBinding` ist `BINDING_IN_USE` | Stilllegung trotz zu entfernendem Inhalt |
+| Stilllegung mit `RETAIN` | B, `PRV-CT-102` | `retireBinding` gelingt, wenn alles bestätigt ist, auch nach verworfener Anlage | Bestätigtes gilt als zu entfernen; nie hergestellte Anwesenheit gilt als zu entfernen |
+| Lebende Schutzmaßnahme | B, `PRV-CT-102` | Nach `VERIFIED` gelingt die Ablösung mit geänderter Klasse | Inhalt bleibt zu entfernen, die Ablösung wird abgewiesen |
+
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
@@ -193,7 +205,8 @@ Verifikation und Lerneintrag.
   an und startet nach slice-660. Startet er vor diesem Slice, liest dieser §3 gegen den Bestand. — **Ausgang:** bei der
   Closure.
 - [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) führt Teilfälle zu Ablösung und
-  Stilllegung. Ist sie angenommen, stehen die Zellen dazu vor `next/` in §3. — **Ausgang:** bei der Closure.
+  Stilllegung. — **Ausgang:** entfallen: Sie ist seit
+  2026-12-23 angenommen, die Zellen stehen in §3.
 
 ## 7. Closure-Notiz
 

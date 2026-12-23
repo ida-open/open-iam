@@ -52,7 +52,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Lesesichten:** `resource`, `binding`, `bindings` und `bindingResources` mit `READ` in `blf-provisioning-api` und
-      `blf-provisioning`; die Zellen zu `PRV-CT-69` und `PRV-CT-70` sind grün, ihre Mutationen rot.
+      `blf-provisioning`; die Zellen zu `PRV-CT-69` und `PRV-CT-70` und zu
+      [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot.
 - [ ] **Bericht:** `InitializationReport.bindingFindings`; die Zellen zu `PRV-CT-71` und zu den Bestandsfällen sind
       grün, ihre Mutationen rot.
 - [ ] **Fehlender Connector:** Start und Aufträge nach
@@ -64,8 +65,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
-- [ ] Bestand: `PRV-CT-28`, `PRV-CT-29`, `PRV-CT-31`, `PRV-CT-33` und `PRV-CT-35` bleiben grün, ebenso G-1 bis G-3 aus
-      slice-541 und U-1 aus slice-660.
+- [ ] Bestand: `PRV-CT-28`, `PRV-CT-29`, `PRV-CT-31`, `PRV-CT-33` und `PRV-CT-35` bleiben grün, ebenso `PRV-CT-98` bis
+      `PRV-CT-102`, G-1 bis G-3 aus slice-541 und U-1 aus slice-660. Den Übergangsfall „Fehlende Umsetzung“ aus
+      slice-541 ersetzt `PRV-CT-72`; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -106,7 +108,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/` | update | Lesesichten, Befund der Umsetzung, `RETRYABLE` ohne Versuch, Audit und `WARN` |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Lesesichten und Bericht |
 | Betreiberanleitung der Release-Dokumentation | update | Zielbindung ohne Connector: Bericht, Audit und Log auswerten, dauerhaftes Anhalten mit `blockBinding` und Rückkehr mit `BINDING_REOPEN` ([ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28` und `PRV-CT-32` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73`, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100` und `PRV-CT-102`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28` und `PRV-CT-32` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-70` bis `PRV-CT-72` und die Bericht-Teilfälle für `iam` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -156,6 +158,16 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Kein Zugriff | B, `PRV-CT-72` | Weder Ziel noch Zugangsdaten werden angesprochen | Zugangsdaten vor der Prüfung der Umsetzung aufgelöst |
 | Rückkehr | B, `PRV-CT-73` | Gleiche Umsetzung: Entzug ohne Freigabe; andere Version: Versionssperre; Schreibsperre aus unbekanntem Ausgang besteht fort | Rückkehr verlangt eine Freigabe; Version nicht verglichen; Schreibsperre mit der Rückkehr gelöst |
 
+**Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7, `SPEC-675` Nr. 5 f);
+[ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| `inSync` | B, `PRV-CT-98` | Falsch bei gemeldeter Abweichung trotz `VERIFIED`; nach `RESTORE` und Lesen wahr | `inSync` folgt dem Auftragszustand |
+| `openOnly` | B, Zusatz zu `PRV-CT-98` nach `SPEC-675` Nr. 5 f) | Nennt auch eine Ressource, bei der allein `inSync` falsch ist | Filter ohne `inSync` |
+| Lebende Schutzmaßnahme | B, `PRV-CT-102` | Entzug `VERIFIED`, sonst keine Abweichung: `inSync` ist wahr | Inhalt bleibt nach `VERIFIED` zu entfernen |
+| Keine Namen | B, `PRV-CT-100` | Namen von Mitgliedern und Feldwerte stehen in keiner Lesesicht | Sicht nennt abweichende Mitglieder |
+
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
@@ -165,6 +177,7 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Umsetzung des Connectors | freigegebene · fehlt, je außer `iam` und für `iam` |
 | Zustand der Bindung | `PROPOSED` · `ACTIVE` · `BLOCKED`, je mit keinem, einem und zwei Sperrgründen |
 | Initialisierung | erste · erneute; mit Restore-Angabe · ohne |
+| Sollzustand der Ressource | vollständig gelesen · Abweichung gemeldet · zurückgeführt · lebende Schutzmaßnahme |
 
 ## 4. Trigger
 
@@ -195,8 +208,8 @@ Verifikation und Lerneintrag.
 - `bindingResources` liest je Seite bis zu 1000 Ressourcen und deren Aufträge über `byResource`. Der Aufwand ist nicht
   gemessen (Herkunft: [slice-654](../done/slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md) §6). —
   **Ausgang:** bei der Closure.
-- [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) verlangt `ResourceView.inSync`. Ist sie
-  angenommen, steht die Zelle dazu vor `next/` in §3. — **Ausgang:** bei der Closure.
+- [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) verlangt `ResourceView.inSync`. —
+  **Ausgang:** entfallen: Sie ist seit 2026-12-23 angenommen, die Zellen stehen in §3.
 
 ## 7. Closure-Notiz
 

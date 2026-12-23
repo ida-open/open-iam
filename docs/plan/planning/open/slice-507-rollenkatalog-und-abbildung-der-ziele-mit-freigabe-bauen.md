@@ -14,6 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) Happy ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Negative ·
 [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) Happy, Boundary, Negative ·
+[LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) Boundary (bereits
+freigegebene automatische IAM-Erstübernahme) ·
 [ADR-0040](../../adr/0040-governance-rollen-anfragen-funktionstrennung.md),
 [ADR-0047](../../adr/0047-zielaenderungen-mit-zweiter-person.md),
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
@@ -21,7 +23,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-409` — gelesen, nicht geändert; Träger dieser Stellen nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine
-Änderung ist ein eigener Schritt des Architects.
+Änderung ist ein eigener Schritt des Architects. Zur automatischen Erstübernahme außerdem gelesen: `SPEC-365` Nr. 2,
+`SPEC-677` Nr. 2 e) (2) und (3), `PRV-CT-59` in `SPEC-682`.
 
 **Verantwortlich:** —
 
@@ -74,7 +77,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `RoleCatalog` und `TargetConfiguration` haben eine Umsetzung in den IAM-Modulen, gebunden in der
       Referenzanwendung;
       die Vertragsfälle des Testkits laufen gegen sie.
-      Die freigegebene automatische Erstübernahme wirkt im Schreibpfad; die Zellen aus §3 sind belegt.
+      Die freigegebene automatische Erstübernahme wirkt im Schreibpfad auf der Bibliothek; die Zellen aus §3,
+      darunter `PRV-CT-59` und der Teil aus Z-21, sind belegt.
 - [ ] Vorlegen, Freigeben, Zurückweisen und Zurückziehen halten Vier-Augen, Sperre der vorlegenden Person und Audit.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
@@ -110,16 +114,24 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `iam/application/open-iam-access/src/` | update | Rollenpflege mit Freigabe |
 | `iam/application/open-iam-provisioning/src/` | update | Abbildung und Erstübernahme mit Freigabe |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningClassificationContractTest.kt` <!-- d-check:ignore (legt slice-660 an) --> | update | IAM-Anschluss für `PRV-CT-59` und den Teil aus Z-21 |
 | `referenzanwendung/src/main/` | update | Bindung der Umsetzungen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
-**Zellen des Ausnehmungsschutzes bei automatischer Erstübernahme**, aus slice-315 übernommen (Code-Review Teil B,
-F-4). Voraussetzung ist, dass [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in
-`done/` liegt; er bringt den Ausnehmungsschutz und die zugehörige Spezifikation nach `main`. Die Kennungen A-n sind
-die seiner Tabelle in §3. „Nicht vergleichbar“, „Wert-Treffer“ und „fremde Ausnehmung“ haben die dortige Bedeutung.
-Baut slice-660 den Schreibpfad der automatischen Erstübernahme schon für `PRV-CT-59`, laufen die Zellen hier gegen
-ihn. Jede Zelle hat `autoAdopt` eingeschaltet und einen nicht verwalteten Fund über das Abgleichsmerkmal; sie prüft
-den Code am Auftrag und den `reasonCode` im Audit.
+**Zellen der automatischen Erstübernahme auf der Bibliothek**, aus slice-660 übernommen. Träger ist der IAM-Anschluss in
+`make test`; den Schreibpfad baut dieser Slice auf `blf-provisioning`.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Freigegebene Automatik | I, `PRV-CT-59` | Vorab freigegebene IAM-Automatik bei neuem zulässigem Fall: reguläre Felddifferenz und Verifikation ohne zusätzliche individuelle Vorschau oder Freigabe; vorhandene IAM-Ausschlüsse und Abweisungen bleiben | Individuelle Vorschau oder Freigabe verlangt; Übernahme ohne Verifikation abgeschlossen; Ausschluss übergangen |
+| Z-21, Teil der Automatik | I, `PRV-CT-59`, `SPEC-677` Nr. 2 e) (2) und (3) | Der als fremd eingestufte Treffer wird allein unter den Voraussetzungen von `SPEC-365` übernommen; ohne sie bleibt es bei `SCOPE_VIOLATION` ohne Wiederaufnahme (`PRV-CT-60` in slice-660) | Einstufung als fremd weist auch die zulässige Übernahme ab; Übernahme ohne freigegebene Einstellung |
+
+**Zellen des Ausnehmungsschutzes bei automatischer Erstübernahme**, aus slice-315 übernommen (Code-Review Teil B, F-4).
+Voraussetzung ist, dass [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `done/` liegt;
+er bringt den Ausnehmungsschutz und die zugehörige Spezifikation nach `main`. Die Kennungen A-n sind die seiner Tabelle
+in §3. „Nicht vergleichbar“, „Wert-Treffer“ und „fremde Ausnehmung“ haben die dortige Bedeutung. Die Zellen laufen gegen
+denselben Schreibpfad wie `PRV-CT-59`. Jede Zelle hat `autoAdopt` eingeschaltet und einen nicht verwalteten Fund über
+das Abgleichsmerkmal; sie prüft den Code am Auftrag und den `reasonCode` im Audit.
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |
 |---|---|---|---|
@@ -139,7 +151,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Zielkonfiguration und Erstübernahme im Schreibpfad ein Lauf sind. Bei einem Schnitt trägt der Teil mit der
 Zielkonfiguration die gespeicherten Abbildungsversionen und die Zellen aus §3.
 
-**Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet.
+**Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) liegt in `done/`: Die Erstübernahme
+schreibt über die Bibliothek.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -167,9 +181,8 @@ dasteht.
 
 - Rollenpflege und Zielabbildung teilen das Muster der Freigabe, nicht den Code; ein gemeinsamer Baustein könnte den
   Slice sprengen. — **Ausgang:** bei der Closure.
-- `PRV-CT-59` in slice-660 setzt die automatische Erstübernahme am regulären IAM-Pfad voraus, die heute kein
-  Schreibpfad führt; slice-660 liegt vor diesem Slice. Wer den Pfad baut, klärt der Planner vor `next/` von slice-660.
-  — **Ausgang:** bei der Closure.
+- Einstellung, Freigabe, Schreibpfad und `PRV-CT-59` liegen zusammen in diesem Slice und vergrößern ihn; die Bewertung
+  zur Einplanung (§4) schließt sie ein. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
