@@ -212,13 +212,14 @@ internal abstract class RelationCommandsFixture {
 
     protected fun component(
         bound: ObjectMutationRights? = rights, managedType: String? = null, managedRelation: String? = null,
+        validations: ObjectValidations? = null,
     ) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), relations = relationStore,
         relationAccess = { _, relation -> RelationPortAccess(managed = relation == managedRelation) },
         rightsMutation = bound,
-        standCauses = InMemoryStandCauses(state),
+        standCauses = InMemoryStandCauses(state), validations = validations,
     )
 
     protected val n = seed("note", UUID(0, 3))

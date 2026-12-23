@@ -49,7 +49,7 @@ Relationspfad ab, und `ValueType` trug nicht, von welchem Attribut ein Wert stam
 
 **Warum ein eigener Slice:** Die Abweisung ist eine Prüfung bei der Übergabe und hängt nicht an den Gleichheitsformen.
 Sie kann vor [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
-[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) gebaut werden.
+[slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) gebaut werden.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -60,7 +60,7 @@ Sie kann vor [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produkti
   [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
 - Keine Änderung am Evaluator —
   [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
-- Keine Prüfung von `REJECT` — [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt
+- Keine Prüfung von `REJECT` — [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt
   sie; er übernimmt beim Einarbeiten von `main` die Prüfung von hier und behält eine einzige.
 - Keine Ausgabe in `REQUEST_ACTION` und keine Werte in `DECIDE` — die Regelsprache des Codes kennt `REQUEST_ACTION`
   nicht, und `DECIDE` trägt nur feste Texte;
@@ -129,7 +129,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Gemeinsame Dateien:** `RuleChecker.kt` ändern auch
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) und
-[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md). 566 liegt auf `main`; dieser
+[slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md). 566 liegt auf `main`; dieser
 Slice geht vor 302 nach `main`. Der Zweig von 302 führt den passenden Aufbau
 (`ValueType.protectedAttribute`, `validateProtectedArguments`) schon für `REJECT`; der Implementer liest ihn und baut
 denselben Aufbau für alle Ausdrücke.
@@ -167,7 +167,7 @@ denselben Aufbau für alle Ausdrücke.
 | Nr. 1: Die Positivliste der Funktionen wird nicht erweitert | R5: Die Menge der Operationen im Fall ist die der Regelsprache; der Slice ergänzt keine |
 | Nr. 1: Bedingung eines Berechtigungsmodells | Ausnahme: gebaut, `blf-policy` |
 | Nr. 1: Formen `T1` ohne Gleichheitsformen verglichen; Vorschau der Policy | Ausnahme: Laufzeit — [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
-| Nr. 1 a) bis f): Leseweg, Sichtbarkeit, gesetzte Werte, Formen, Ausfall | Ausnahme: Laufzeit — [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) und [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); gesetzte Werte [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
+| Nr. 1 a) bis f): Leseweg, Sichtbarkeit, gesetzte Werte, Formen, Ausfall | Ausnahme: Laufzeit — [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) und [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); gesetzte Werte [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, alle Zeilen | Ausnahme: Keine prüft die Übergabe. Komposition, Werte, Sicht und Ausfall der Engine: [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); `PDS-CT-07`: [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) und [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md); Ausfall im Prozesskern: [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); Start und a-check: [slice-634](../open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md); frühere Version: [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); E2E: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function „Regelpaket-Prüfung“ (`make rule-package-check`): ungültige Ausdrücke vor der Veröffentlichung abgelehnt | K1, R2 bis R7 in `make test`; das genannte Target gibt es nicht. Zyklische Ausdrücke: Ausnahme, gebaut und hier unverändert |
 | [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function „Security-Negativtest“ (`make security-negative-test`): ungültige Regelpakete abgelehnt | K1 in `make test`; das genannte Target gibt es nicht. Ressourcenerschöpfung: Ausnahme, die Grenzen der Auswertung ändern sich nicht |
@@ -179,7 +179,7 @@ denselben Aufbau für alle Ausdrücke.
 | `SPEC-460` Nr. 1: Regeln, Felder und Parameter einer Prozessdefinition verwenden denselben Ausdruck | R1 bis R8, P1 bis P4 über dieselbe Prüfung; Parameter von `INVOKE_ACTIVITY`: Ausnahme, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md); `condition` eines Modells: gebaut, `blf-policy` |
 | `SPEC-401` Nr. 1 e) (5): ein `PseudonymizedValue` passt nicht zum Typ des Attributs | P2 |
 | `SPEC-401` Nr. 1 e): Zielattribut darf pseudonymisiert sein | P3 |
-| `SPEC-461`: `when` und Ausdruck je Wirkung | R1 bis R6 am `when` von `DECIDE` und am Wert von `SET_CALCULATED`, das kein `when` führt; `when` von `REJECT`: [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), von `REQUEST_ACTION`: [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
+| `SPEC-461`: `when` und Ausdruck je Wirkung | R1 bis R6 am `when` von `DECIDE` und am Wert von `SET_CALCULATED`, das kein `when` führt; `when` von `REJECT`: [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md), von `REQUEST_ACTION`: [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | `SPEC-041` d): Inhalt beim Laden nicht mehr gültig | K2 |
 | `PSEUDO-E2E-005`: Pakete mit `concat`, `lower`, Literal, berechnetem Attribut; aktiver Snapshot unverändert | R2, R5, R7, K1; der Lauf als E2E mit [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | `PSEUDO-E2E-005`, übrige Teile: Typdeklarationen; Anfrage an die Policy; Vergleich ohne gemeinsamen Schlüssel | Ausnahme: anderer Gegenstand — Prüfung der Typdeklaration und Policy sind gebaut; der Vergleich mit [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
@@ -195,7 +195,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `979674db7`). Die Freigabe des Operators hat der Koordinator am 2026-12-23 mitgeteilt. Fehlercode und Lesart hat der
 Architect am 2026-12-22 bestätigt (§3, Satztabelle).
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
-[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) müssen nicht fertig sein; dieser
+[slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) müssen nicht fertig sein; dieser
 Slice geht vor 302 nach `main`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -237,9 +237,9 @@ dasteht.
   erwarteter Abweisung, `ObjectCommandCheckTest` als Ziel eines Literals) verwenden allein diese beiden Pakete solche
   Attribute, beide in zulässiger Form (gelesen; ihre E2E-Targets fährt dieser Slice nicht). Einen Bestand im Betrieb
   gibt es nicht.
-- [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt auf seinem Zweig eine
+- [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt auf seinem Zweig eine
   zweite, auf `REJECT` beschränkte Prüfung; bleiben beide stehen, laufen sie auseinander — **Ausgang:** weiter
-  offen. Träger ist [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), §1:
+  offen. Träger ist [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md), §1:
   Seine zweite Prüfung entfällt beim Einarbeiten von `main`.
 
 

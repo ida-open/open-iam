@@ -14,9 +14,9 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 2 und Nr. 6 · `SPEC-676` Nr. 1 e), Nr. 2 und Nr. 3 · `SPEC-677` Nr. 1, Nr. 2
-e) und Nr. 7 · `SPEC-678` Nr. 1 · `SPEC-682` (`PRV-CT-19`, `PRV-CT-155`, `PRV-CT-156` ohne die Teilfälle späterer
-Slices, Teilfälle aus `PRV-CT-05`, `PRV-CT-29`, `PRV-CT-42`, `PRV-CT-44`, `PRV-CT-48`, `PRV-CT-60`, `PRV-CT-62` und
-`PRV-CT-102`)
+e) und Nr. 7, darin f) · `SPEC-678` Nr. 1 · `SPEC-682` (`PRV-CT-19`, `PRV-CT-155`, `PRV-CT-156` ohne die Teilfälle
+späterer Slices, Teilfälle aus `PRV-CT-05`, `PRV-CT-29`, `PRV-CT-42`, `PRV-CT-44`, `PRV-CT-48`, `PRV-CT-60`, `PRV-CT-62`
+und `PRV-CT-102`)
 
 **Verantwortlich:** —
 
@@ -31,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne entzieht mit einer Schutzmaßnahme genau das, was sie nennt, auch gegen widersprechende
 Bedarfe, und verlangt mit einem Bedarf, dass eine Ressource deaktiviert ist.
 
-**Herkunft:** einer von siebzehn Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 aus
 [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) abgetrennt: Mit den Formen aus
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) trüge er Klassifikation, Beleg und
@@ -67,7 +67,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Schutzmaßnahme:** Formen, Vorrang, Erweiterungssperre und Meldung; die Zellen Z-01 bis Z-09, Z-26, Z-28, Z-29
       und die beiden Tabellen dazu sind grün, ihre Mutationen rot.
-- [ ] **Form und Aktivsein:** Formregeln, Bedarf mit `DISABLED` und allein lebende Schutzmaßnahme; M-1 bis M-12 sind
+- [ ] **Form und Aktivsein:** Formregeln, Bedarf mit `DISABLED` und allein lebende Schutzmaßnahme; M-1 bis M-13 sind
       grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt die Formen eines entziehenden Bedarfs, was `DISABLED` nicht
       anlegt, und das Ende der Erweiterungssperre allein durch die Fachdomäne.
@@ -172,7 +172,9 @@ Die Klasse führt `DISABLE` und `ENABLE`, wo nichts anderes steht; e ist ein Bed
 | M-10 Allein m mit `ABSENT` | B, `PRV-CT-156` | `onLastDemand = DISABLE`, ohne Freigabe: kein Aufruf, `PROTECTIVE_MEASURE_BLOCKED`. Besteht die Ressource nicht: kein Aufruf. Mit Freigabe: slice-676 (A-4) | Ohne Freigabe gelöscht; nicht gemeldet |
 | M-11 Allein m ohne Beleg | B, `PRV-CT-156` | e entfällt ohne Beleg: nicht als verwaist gemeldet, keine Behandlung; ein vorher belegter Entzug von m läuft | Ohne Beleg gilt die Ressource als verwaist; der belegte Entzug hält an |
 | M-12 Lesen ohne `active` | B, `PRV-CT-156` | Klasse mit `DISABLE`, `read` liefert `FOUND` ohne `active`: wie `UNREADABLE` mit `CONNECTOR_PERMANENT_FAILURE`, kein Schreibaufruf. In `list`: slice-671 (V-20) | Fehlendes `active` gilt als aktiv; es gilt als inaktiv |
+| M-13 Inhalt kehrt zurück | B, Zusatz nach `SPEC-677` Nr. 7 f) | Nach dem verifizierten Entzug von x fügt der Test x wieder ein, die Maßnahme lebt; ein Auftrag mit anderem Inhalt liest das Ziel: ein einschränkender Auftrag zur aktuellen `desiredVersion` entfernt x. Eigener Lauf, ein einschränkender ist offen: kein zweiter. Nach einer Bestandsaufnahme: slice-671 (V-3); während einer Übernahme: slice-695 (EA-33) | x bleibt, bis sich der Sollzustand ändert; zweiter offener einschränkender Auftrag; neue `desiredVersion` |
 | Maßnahme unter der Schreibsperre bis slice-674 | B, Übergangsfall ohne Kennung | Unbekannter Ausgang eines früheren Aufrufs, danach eine vorrangige Schutzmaßnahme: kein Schreibaufruf, `PROTECTIVE_MEASURE_BLOCKED` gemeldet, die Maßnahme bleibt offen. In slice-674 ersetzt Z-03 den Fall | Maßnahme schreibt unter der Sperre; Meldung fehlt |
+| Schutzmaßnahme in Quarantäne bis slice-688 | B, Übergangsfall ohne Kennung | `REJECTED` an einer Schutzmaßnahme: `QUARANTINED`, noch keine Meldung `PROTECTIVE_MEASURE_BLOCKED`. In slice-688 ersetzt BZ-13 den Fall | Auftrag endet nicht in `QUARANTINED` |
 
 **Zustandsraum (vorläufig):**
 
@@ -198,7 +200,7 @@ liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, 
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) beginnt; kein Release der Bibliothek vor
-slice-659.
+slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

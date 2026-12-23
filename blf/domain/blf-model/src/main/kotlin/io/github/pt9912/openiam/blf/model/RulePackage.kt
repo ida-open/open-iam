@@ -30,14 +30,16 @@ sealed interface Expr {
     data class Call(val op: String, val args: List<Expr>) : Expr
 }
 
-/** Wirkung einer Regel (SPEC-461); gelesen werden `SET_CALCULATED_ATTRIBUTE` und `DECIDE`. */
+/** Wirkung einer Regel (SPEC-461); gelesen werden `SET_CALCULATED_ATTRIBUTE`, `REJECT` und `DECIDE`. */
 sealed interface Effect {
     data class SetCalculated(val attributeId: String, val value: Expr) : Effect
+
+    data class Reject(val code: String) : Effect
 
     data class Decide(val decision: String, val explanation: String) : Effect
 }
 
-/** Regel; `condition` ist `when` (SPEC-461 Nr. 1), allein bei `DECIDE`. */
+/** Regel; `condition` ist `when` (SPEC-461 Nr. 1), bei `DECIDE` und `REJECT`. */
 data class Rule(val ruleId: String, val typeId: String, val effect: Effect, val condition: Expr? = null)
 
 /**
@@ -109,13 +111,13 @@ data class RulePackage(
 class ReadPackage(val content: RulePackage, val canonical: String, val digest: String)
 
 /**
- * Liest eine Paketdatei (SPEC-463 Nr. 1 und 2, Ausdrücke nach SPEC-460 Nr. 2 und 4, Regeln nach SPEC-461 Nr. 1 und 2).
+ * Liest eine Paketdatei (SPEC-463 Nr. 1 und 2, Ausdrücke nach SPEC-460 Nr. 2 und 4, Regeln nach SPEC-461 Nr. 1 bis 4).
  * Ein Verstoß ist eine [PackageFormatException] mit Feldpfad. Die Typen gegen die Snapshots prüft `blf-rules`.
  *
  * Prozessdefinitionen liest er nach SPEC-462 Nr. 1 bis 4 und 7 mit der Struktur nach Nr. 8; ein Verstoß darin trägt
  * `processDefinition`. Der gebundene Prozesskern liefert Ereignistypen und Befehlsfelder zur Prüfung (SPEC-457).
  *
- * Grenze: `segregationRules` und `policyModel`, die Wirkungen `REJECT` und `REQUEST_ACTION`, `when` außer bei `DECIDE`,
+ * Grenze: `segregationRules` und `policyModel`, die Wirkung `REQUEST_ACTION`, `when` außer bei `DECIDE` und `REJECT`,
  * Literaltypen außerhalb der geschlossenen Menge, die Funktionen außer [OPERATIONS], Auslöser außer `ObjectChanged.v2`,
  * `RelationChanged.v2` und `RoleAssignmentChanged.v1`, Schritte außer `EVALUATE_RULE`, `BRANCH`, `APPLY_COMMAND` und
  * den Warteschritten sowie Befehle außerhalb der Deklarationen oder mit `validFrom` oder `validTo` weisen das Lesen ab,
@@ -252,7 +254,8 @@ object RulePackageReader {
         val effect = obj(fields["effect"] ?: throw PackageFormatException(effectPath, "fehlt"), effectPath)
         val kind = str(effect, "kind", effectPath)
         if (kind == "DECIDE") return decideRule(fields, effect, ruleId, typeId, path)
-        if ("when" in fields) throw PackageFormatException("$path.when", "allein bei DECIDE")
+        if (kind == "REJECT") return rejectRule(fields, effect, ruleId, typeId, path)
+        if ("when" in fields) throw PackageFormatException("$path.when", "allein bei DECIDE und REJECT")
         if (kind != "SET_CALCULATED_ATTRIBUTE") unsupportedEffect(kind, effectPath)
         return setCalculatedRule(effect, ruleId, typeId, effectPath)
     }
@@ -270,9 +273,24 @@ object RulePackageReader {
         val explanation = str(effect, "explanation", effectPath)
         if (explanation.length !in 1..2000)
             throw PackageFormatException("$effectPath.explanation", "nicht 1 bis 2000 Zeichen")
-        val condition = fields["when"]?.let { boundedRelationExpression(it, "$path.when") }
-        return Rule(ruleId, typeId, Effect.Decide(decision, explanation), condition)
+        return Rule(ruleId, typeId, Effect.Decide(decision, explanation), condition(fields, path))
     }
+
+    private fun rejectRule(
+        fields: Map<String, JsonValue>,
+        effect: Map<String, JsonValue>,
+        ruleId: String,
+        typeId: String,
+        path: String,
+    ): Rule {
+        val effectPath = "$path.effect"
+        known(effect, setOf("kind", "code"), effectPath)
+        val code = str(effect, "code", effectPath).also { matches(it, CONSTANT, "$effectPath.code") }
+        return Rule(ruleId, typeId, Effect.Reject(code), condition(fields, path))
+    }
+
+    private fun condition(fields: Map<String, JsonValue>, path: String): Expr? =
+        fields["when"]?.let { boundedRelationExpression(it, "$path.when") }
 
     private fun setCalculatedRule(
         effect: Map<String, JsonValue>,
@@ -294,7 +312,7 @@ object RulePackageReader {
     }
 
     private fun unsupportedEffect(kind: String, effectPath: String): Nothing {
-        if (kind in setOf("REJECT", "REQUEST_ACTION")) {
+        if (kind == "REQUEST_ACTION") {
             throw PackageFormatException("$effectPath.kind", "$kind ist auf diesem Weg nicht unterstützt")
         }
         throw PackageFormatException("$effectPath.kind", "unbekannte Wirkung")

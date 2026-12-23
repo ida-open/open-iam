@@ -80,9 +80,11 @@ internal class ReadBinding(definition: ProcessDefinition, step: Step, private va
             expressions.flatMap { it.resultSteps }.distinct()
                 .mapNotNull { id -> results.firstOrNull { it.stepId == id }?.causeSet() }
 
-    /** `results[].causes` eines `EVALUATE_RULE` (SPEC-124). */
-    fun resultCauses(results: List<ProcessInstance.StepResult>): ResultCauses.Known {
-        val all = contributions(results)
+    /** `results[].causes` eines `EVALUATE_RULE` (SPEC-124), mit [recorded] aus den Einträgen gelesener Positionen. */
+    fun resultCauses(
+        results: List<ProcessInstance.StepResult>, recorded: List<CauseSet> = emptyList(),
+    ): ResultCauses.Known {
+        val all = contributions(results) + recorded
         return ResultCauses.Known(ProcessStandwahl.union(all.first(), all.drop(1)).immutableSnapshot())
     }
 }

@@ -156,7 +156,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   Mutation.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet; slice-660
-und slice-507 liegen in `done/` (bei einem Schnitt von slice-507 der Teil mit der Zielkonfiguration), und kein Slice
+und slice-507 liegen in `done/` (bei einem Schnitt von slice-507 der Teil mit der Zielkonfiguration), ebenso
+[slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md) (Quellobjekte ohne
+Lebenszyklus, Zelle G-8), und kein Slice
 in `in-progress/` ändert den Auftragsfluss von `open-iam-provisioning`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor der erste Connector mit Gruppenklasse schließt

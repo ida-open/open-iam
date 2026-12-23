@@ -82,7 +82,7 @@ Relationsport; an ihm ändert sich allein der Typ der Felder (§3, Gruppe der Nu
   nach b) durch
   Deklaration, Übergabe und Schreiben, nicht ihre Operatoren.
 - Validierungsregeln am Objektpfad —
-  [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md); der Objektbefehl geht durch
+  [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md); der Objektbefehl geht durch
   den Objektpfad, den slice-302 erweitert, und hängt nicht von ihm ab.
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
   [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und

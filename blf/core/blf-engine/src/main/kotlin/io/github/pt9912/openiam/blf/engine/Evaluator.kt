@@ -153,7 +153,7 @@ object Evaluator {
             )
         }
         val path = input.related[expr.path]
-            ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Vorbereiteter Relationspfad fehlt")
+            ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Vorbereiteter Relationspfad fehlt")
         input.budget.inputBytes(path.inputBytes)
         path.failure?.let { throw it }
         input.stands?.let { stands ->

@@ -45,7 +45,7 @@ Im selben Upgrade kommen die drei Felder aus [ADR-0167](../../adr/0167-ende-des-
 `blockWaits`. Ein festgehaltenes Regelresultat darf außerdem ohne `decisionId` stehen.
 
 **Warum getrennt:** Der Kern bildet Einträge erst mit
-[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Bis dahin legt er die
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Bis dahin legt er die
 Liste
 an
 keiner Instanz an, sonst gälte eine Instanz als vollständig belegt, an der frühere Schreibungen fehlen.
@@ -53,7 +53,7 @@ keiner Instanz an, sonst gälte eine Instanz als vollständig belegt, an der fr�
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Einträge und keine leere Liste an neuen Instanzen —
-  [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
+  [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - Kein Befüllen der drei Felder: `startRevision` und `ownWrites` schreibt
   [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md), `blockWaits`
   [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Ein Regelresultat ohne
@@ -125,7 +125,7 @@ Aussagen-Berührung steht hier gar nicht.
 liegt. Wer als Zweiter nach
 `main` geht, erzeugt neu, statt den Konflikt von Hand zu lösen. Mit
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) gibt es keine gemeinsame
-Kotlin-Datei, mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) allein die
+Kotlin-Datei, mit [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) allein die
 Sollstände unter `tools/repo/process-proof/`; Matrix, Sensor-Beschreibungen und Stempel entstehen nach dem letzten
 Merge von `main` neu.
 
@@ -144,7 +144,7 @@ einmal vor dem Review, und §7 nennt Exit und Commit.
   Nr. 6 e) gilt dem gespeicherten Ergebnis und bleibt bei `results`.
 - `expressionPath` speichert und liest der Slice als Text, ohne seine Form zu prüfen. `SPEC-124` legt sie fest (Weg über
   `args[<i>]`, leerer Text für den Ausdruck selbst); Bildung und Prüfung trägt
-  [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
+  [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - `ContributionSite` entsteht in `blf-process`; `blf-api` ändert sich nicht.
   [slice-625](../open/slice-625-beitraege-eines-vermerks-speichern.md) braucht dieselbe Form am Vermerk.
 - Das Migrationspaar vergleicht beide Seiten ohne `blf_process_abort` und `blf_process_effective` wie das zweite Paar;
@@ -178,12 +178,12 @@ einmal vor dem Review, und §7 nennt Exit und Commit.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-124`: Felder eines Eintrags und Commit-Reihenfolge | S1; ihre Bildung [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
-| `SPEC-124`: kein Wert in der Liste | S1 an der Form; Bildung [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| `SPEC-124`: Felder eines Eintrags und Commit-Reihenfolge | S1; ihre Bildung [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| `SPEC-124`: kein Wert in der Liste | S1 an der Form; Bildung [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | `SPEC-124`: kein Driving Port, Audit-Ereignis, Log, Trace, keine Metrik gibt sie aus | S5 |
 | `SPEC-124`: fehlt die Liste, gilt (6); niemand ergänzt sie | S3, S4 |
-| `SPEC-124`: Folgeinstanz beginnt mit leerer Liste; entfällt mit der Instanz | Ausnahme: [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); Löschen der Zeile besteht |
-| `SPEC-401` Nr. 4 a) (6) Satz 1: neue Instanz führt die Liste, sobald der Kern Einträge schreibt, nicht früher | S4 „nicht früher“; das Übrige [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| `SPEC-124`: Folgeinstanz beginnt mit leerer Liste; entfällt mit der Instanz | Ausnahme: [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); Löschen der Zeile besteht |
+| `SPEC-401` Nr. 4 a) (6) Satz 1: neue Instanz führt die Liste, sobald der Kern Einträge schreibt, nicht früher | S4 „nicht früher“; das Übrige [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | (6) Satz 2 bis 5: Verhalten ohne Liste | gebaut mit [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), bleibt grün |
 | `SPEC-454`: Spalten `original_state` und `own_writes` (`json`), `block_waits`, `start_revision`, ohne Vorgabewert; bestehende Zeilen bleiben ohne Wert | S2, S3, S7 |
 | `SPEC-454`: Spalte vor dem ersten Schritt eines Kerns, der sie kennt; danach kein Kern ohne sie | Ausnahme: Ablauf des Betriebs, steht in der Anleitung zum Upgrade; keine Probe |
@@ -191,7 +191,7 @@ einmal vor dem Review, und §7 nennt Exit und Commit.
 | `SPEC-454`: Spaltentypen und Bedeutung „ohne Wert gilt 0“ bei `block_waits` | S7 liest fehlend und 0 verschieden; die Gleichsetzung wendet erst [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) an |
 | `SPEC-124`: `startRevision`, `ownWrites`, `blockWaits` speichern; fehlt eines im Bestand, ergänzt es niemand | S7, S4; Bilden: [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) und [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
 | `SPEC-441` Nr. 9, `PERS-CT-09`: `json` und `biginteger` ohne `required` mit fehlendem Wert, leerer Liste bzw. 0 und anderem Wert, je mit `insert` und `update`; `expected` trifft allein den eigenen Stand | S2, S7 am Vertrag |
-| `SPEC-124`: eine ungültige Form eines Eintrags, auch seiner `causes` oder `adoptedCauses`, ist ein Lesefehler der Instanz | S6; die Form von `expressionPath` [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| `SPEC-124`: eine ungültige Form eines Eintrags, auch seiner `causes` oder `adoptedCauses`, ist ein Lesefehler der Instanz | S6; die Form von `expressionPath` [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | `SPEC-454` Nr. 11: `start_revision` und `own_writes` fehlen allein an Instanzen aus der Zeit vor der Spalte | Zwischenstand: bis [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) fehlen beide auch an jeder neuen Instanz (S4) |
 | `SPEC-124`, `results[]`: `decisionId` optional | S8; Bilden: [slice-648](../open/slice-648-entzug-im-zweifel.md) |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Speichervertrag und Upgrade“ (`make contract-test`, `make integration-test`) | S7 |
@@ -199,7 +199,7 @@ einmal vor dem Review, und §7 nennt Exit und Commit.
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Speichervertrag und Upgrade“ (`make contract-test`, `make integration-test`) | S2, S3 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Instanzabfrage“ (`make test`) | S5 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Instanz ohne Liste; Zwischenstand mit Spalte ohne Einträge“ (`make test`) | S4 |
-| ebenda, übrige Zeilen, auch „Konstruktiver Nachweis“ | Ausnahme: Träger in §1 von [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| ebenda, übrige Zeilen, auch „Konstruktiver Nachweis“ | Ausnahme: Träger in §1 von [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | DoD Speichern / Nicht nach außen | S1 bis S3, S6 bis S9 / S4, S5 |
 
 ## 4. Trigger
@@ -309,7 +309,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - F-3 (Regelresultat ohne `decisionId` lesbar, aber noch nicht verwendbar):
     [slice-648](../open/slice-648-entzug-im-zweifel.md), Zelle Z11. Bis dahin erzeugt kein Weg ein solches Resultat.
   - Bildung und Prüfung von `expressionPath`:
-    [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). `startRevision`
+    [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). `startRevision`
     und
     `ownWrites` fehlen an neuen Instanzen bis
     [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md), `blockWaits` füllt

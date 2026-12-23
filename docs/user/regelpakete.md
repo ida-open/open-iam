@@ -151,8 +151,9 @@ erschließen soll, aus Validierungen fern, die Ändernde ohne Leserecht auslöse
 **Schritte:**
 
 1. [Lesen Sie das Audit](betrieb-audit.md#das-audit-eines-mandanten-lesen) und suchen Sie das Ereignis zur Änderung.
-2. `evaluations` nennt je ausgewertetem Stand Paket und Version, wo vorhanden die `decisionId`, und die Regeln, die das
-   Ergebnis bestimmt haben (`matchedRuleIds`), auch beim Berechtigungsmodell den Stand.
+2. `evaluations` führt je Auswertung einen Eintrag mit Paket und Version, wo vorhanden der `decisionId`, und den Regeln,
+   die das Ergebnis bestimmt haben (`matchedRuleIds`). Jede Validierung ist eine eigene Auswertung: Ein Paket mit zwei
+   Validierungen erscheint zweimal mit derselben Version. Das Berechtigungsmodell steht je Stand einmal.
 3. Lesen Sie die Regeln, Codes und Erklärungstexte in der Paketdatei dieser Version; ihr Digest steht im Audit der
    Aktivierung.
 
@@ -198,6 +199,13 @@ Eine Validierung wird beim Anlegen und Ändern eines Objekts des Typs ausgewerte
 nicht verwalteten Relation, deren Quelle das Objekt ist, nicht beim Entfernen durch das Löschen eines Objekts und nicht
 beim Zurückschreiben berechneter Werte.
 
+**Grenze: Befehle eines Prozesses.** Ein Prozess wertet Validierungen noch nicht aus. Führt ein aktiver Stand eine
+`REJECT`-Regel für den Typ des Objekts bzw. der Quelle, schreibt ein `APPLY_COMMAND` mit `CREATE_OBJECT`,
+`UPDATE_OBJECT`, `CREATE_RELATION`, `DELETE_RELATION` oder `REPLACE_RELATION` dort nicht, auch wenn die Regel nicht
+zuträfe: Der Schritt scheitert mit `PORT_NOT_CONFIGURED`, und nach dem letzten Versuch seiner `retryPolicy` endet die
+Instanz in `FAILED`. Ein Befehl, der nichts ändert, bleibt zulässig. Setzen Sie `REJECT` deshalb nicht für einen Typ
+ein, den ein Prozess schreibt.
+
 **Entzug halten Validierungen nicht auf.** Ausgewertet wird auch nicht, wenn eine solche Relation entfernt wird durch
 
 - einen Austritt,
@@ -206,9 +214,9 @@ beim Zurückschreiben berechneter Werte.
 - den Entzug in einer Rezertifizierung, auch den automatischen.
 
 Dabei entsteht weder `VALIDATION_RULE_REJECTED` noch ein Fehler der Auswertung, und das Audit nennt dafür keinen
-Regelstand. Jedes andere Entfernen bleibt geprüft, auch von Hand und durch die Befehle eines Prozesses. Auch ein
-[Lauf einer führenden Quelle](ziele-und-quellen.md#einen-lauf-der-quelle-ausführen-und-freigeben) wendet ein
-Austrittsdatum an, wenn eine Validierung die übrigen Änderungen des Datensatzes abweist.
+Regelstand. Jedes andere Entfernen bleibt geprüft, auch von Hand; für die Befehle eines Prozesses gilt die Grenze
+oben. Auch ein [Lauf einer führenden Quelle](ziele-und-quellen.md#einen-lauf-der-quelle-ausführen-und-freigeben)
+wendet ein Austrittsdatum an, wenn eine Validierung die übrigen Änderungen des Datensatzes abweist.
 
 **Zurückschreiben halten Validierungen nicht auf.** Schreibt das Framework einen berechneten Wert zurück, auch einen
 unbestimmten oder bestätigten, wertet es keine Validierung aus.

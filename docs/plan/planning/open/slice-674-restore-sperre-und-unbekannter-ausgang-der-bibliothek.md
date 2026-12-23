@@ -12,12 +12,13 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 Boundary, Negative · [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)
 (Wiederaufnahme) · [ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md),
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md),
-[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md)
+[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md),
+[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (Anlage nach unbekanntem Ausgang)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 3 d) · `SPEC-676` Nr. 1 d) und Nr. 3 d) · `SPEC-677` Nr. 1 d), Nr. 2 f), Nr. 3
 und Nr. 4 · `SPEC-678` Nr. 2 · `SPEC-680` Nr. 1 bis Nr. 3 · `SPEC-682` (`PRV-CT-06`, `PRV-CT-08` bis `PRV-CT-10`,
 `PRV-CT-17`, `PRV-CT-25`, `PRV-CT-35`, `PRV-CT-36`, `PRV-CT-52` bis `PRV-CT-57`, `PRV-CT-101`, `PRV-CT-130` bis
-`PRV-CT-132`, `PTC-CT-03`, `PTC-CT-15`)
+`PRV-CT-132`, `PRV-CT-161` ohne das Löschen, `PTC-CT-03`, `PTC-CT-15`)
 
 **Verantwortlich:** —
 
@@ -33,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 einem unbekannten Ausgang setzt die Bibliothek nur mit nachgewiesener Garantie fort, und ein Entzug wartet nicht auf
 die Klärung.
 
-**Herkunft:** einer von siebzehn Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für einen Lauf und ein Review zu groß war
 ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md), F-6). Der Operator hat Schnitte als
@@ -47,6 +48,8 @@ Planung freigegeben, nicht den Bau.
 - Löschen eines eigenen Objekts ohne lokalen Beleg nach dem Restore (`SPEC-680` Nr. 2) —
   [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (N-11). Bis dahin gilt „Merkmalsbefund“
   aus §3.
+- Freigegebenes `DELETE` aus `PRV-CT-161` — [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md);
+  mit eigenem Merkmal [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md).
 - Umsetzung von `RestoreHold` für `iam` und der Teil von `iam` aus `PRV-CT-130` bis `PRV-CT-132` —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - Rückführung einer Abweichung unter der Restore-Sperre —
@@ -83,7 +86,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 673 und 675 bleiben grün, auch G-1 bis G-4. Die Übergangsfälle „Unbekannter
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673 und 675 bleiben grün, auch G-1 bis G-4. Die Übergangsfälle „Unbekannter
       Ausgang bis slice-674“ und „Restore bis slice-674“ ersetzen die Zellen unten, „Maßnahme unter der Schreibsperre
       bis slice-674“ aus slice-675 ersetzt Z-03; „Fall → Ziel“ nennt sie
       (`make umzugsbilanz`).
@@ -120,7 +123,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ProvisioningWorker.kt` <!-- d-check:ignore (geplante Datei) --> | update | Prüfung f), offene Aufrufe, Entzug und Wiederholung nach `SPEC-677` Nr. 3 |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/RestoreLock.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `ProvisioningRestoreLock`, `ProvisioningRestorePort`, Teilnahme an `applyRestore` |
 | `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Restore-Sperre, offene Aufrufe mit Frist und Aufrufkontext |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Fälle nach dem Kopf dieses Plans, Teilfälle aus `PRV-CT-05`, `PRV-CT-19`, `PRV-CT-26`, `PRV-CT-99` und `PRV-CT-114` nach den Zellen unten |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Fälle nach dem Kopf dieses Plans, Teilfälle aus `PRV-CT-05`, `PRV-CT-19`, `PRV-CT-26`, `PRV-CT-99` und `PRV-CT-114` nach den Zellen unten; Teilfälle aus `PRV-CT-161` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-52` bis `PRV-CT-57`, Teilfälle aus `PRV-CT-42`, `PRV-CT-48` und `PRV-CT-58` |
 | Läufe beider Vertragsdateien, Beispiel-Fachdomäne und eine Test-Fachdomäne mit `RestoreHold` | update | Lauf gegen die Bibliothek; Fake-Connector mit steuerbarer Spätwirkung |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-03` und `PTC-CT-15` |
@@ -170,6 +173,8 @@ ist 10 Minuten, die Uhr gestellt.
 | Derselbe Auftrag | B, `PRV-CT-131` | `ADD_MEMBER` a ohne Wirkung: nach einem Lesen sofort erneut gesendet und `VERIFIED`; die späte Wirkung ändert nichts | Derselbe Auftrag wartet auf die Frist |
 | Neuer Bedarf nach Entzug | B, `PRV-CT-131` | `REMOVE_MEMBER` a `UNKNOWN`, Lesen ohne a: sofort `VERIFIED`. Neuer Bedarf mit a und ein neutraler Auftrag warten mit `WRITE_LOCKED` in `RETRYABLE`, `attempts` gleich, eine Meldung, und laufen nach der Frist | Neuer Bedarf läuft vor der Frist; Warten zählt oder endet `QUARANTINED` |
 | Ohne sichere Wiederholung | B, `PRV-CT-131` | `NONE`: keine Wiederholung, `QUARANTINED` | `NONE` gilt wie `CONVERGENT_SET` |
+| Bedingte Anlage | B, `PRV-CT-161` | `CONDITIONAL_WRITE`: Anlage endet `UNKNOWN`, das Lesen zeigt nichts: keine zweite Anlage, Ressource gesperrt, `QUARANTINED` | Bedingte Anlage gilt als sichere Wiederholung und wird erneut gesendet |
+| Wiederholte Anlage | B, `PRV-CT-161` | `CONVERGENT_SET`, Frist 10 Minuten: Die Wiederholung wirkt, `VERIFIED`; die erste Anlage wirkt danach verspätet: ein Objekt | `CONVERGENT_SET` wartet mit der Wiederholung der Anlage auf die Frist |
 | Ohne Beleg | B, `PRV-CT-132`, letzter Satz | Connector ohne bestandenen Fall `PTC-CT-15`: Entzug nicht gesendet, `PROTECTIVE_MEASURE_BLOCKED` | Entzug ohne Beleg gesendet |
 | Wiederholbare Aufrufe | Connector-Vertrag am Fake-Connector, `PTC-CT-15` | Jede einschränkende Operation zweimal, für `CONVERGENT_SET` auch jede andere samt Anlage: gleicher Endzustand, kein dauerhafter Fehler, kein zweites Objekt | Zweites Entfernen `REJECTED`; zweite Anlage erzeugt ein Objekt |
 | Fortsetzung mit geändertem Inhalt | B, `PRV-CT-101`, Connector ohne bestandenen Fall `PTC-CT-15`, je `CONVERGENT_SET`, `IDEMPOTENCY_KEY`, `CONDITIONAL_WRITE` | Schreiben ohne a endet `UNKNOWN`, danach entfernt der Test b. Nach nachgewiesener Fortsetzung: Ist a weg, `VERIFIED` ohne weiteren Aufruf; steht a noch, enthält der nächste Aufruf weder a noch b. Bei `IDEMPOTENCY_KEY` trägt er einen neuen Schlüssel und beginnt erst, wenn der erste Ausgang feststeht | Alter Inhalt erneut gesendet; neuer Inhalt mit altem Schlüssel; Beginn vor feststehendem Ausgang |
@@ -223,7 +228,7 @@ liegt in `done/`. Über jede vorgelegte ADR, die `SPEC-677` Nr. 2 f), Nr. 3 oder
 Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md)
-beginnt; kein Release der Bibliothek vor slice-659.
+beginnt; kein Release der Bibliothek vor slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -130,6 +130,9 @@ enum class StepOutcome { STEPPED, RETRY, FAILED, ABORTED, DISCARDED, RESTING }
  * `pathChanges` wächst um eins und bei der Wahl von O hält `branchReturns` die Rückwechselgrenze; der Zielschritt
  * läuft beim nächsten fälligen Aufruf. Die `commandId` eines Befehls trägt die Wegwechselzahl.
  *
+ * Jede neue Instanz beginnt mit leerem `originalState`; der Commit eines `UPDATE_OBJECT` unter der Standwahl verlängert
+ * es (SPEC-401 Nr. 4 a) (1), (6)). Eine Instanz ohne Liste bleibt ohne.
+ *
  * Die Wahl des abweichenden Kandidaten, der Rückgriff auf O, die Folgeanlage und der Wegwechsel schreiben im selben
  * Commit `PROCESS_STEP_SELECTION` mit `EXECUTED`; fehlende Herkunft schreibt es mit `REJECTED` im Commit von `FAILED`
  * (SPEC-123).
@@ -568,6 +571,7 @@ class ProcessKernel(
         stepSource { current.requireResultCauses() }
         var results = current.results
         var extra: PathProgress? = null
+        var recorded = emptyList<OriginalStateEntry>()
         val next = when (step) {
             is Step.EvaluateRule -> {
                 val evaluated = stepSource { evaluate(tx, current, definition, step) }
@@ -584,6 +588,7 @@ class ProcessKernel(
                 chosen?.let {
                     results = it.results
                     extra = it.changes
+                    recorded = it.recorded
                 }
                 chosen?.target ?: step.next ?: definition.following(step)
             }
@@ -594,7 +599,8 @@ class ProcessKernel(
         if (current.leaseUntil?.let { now >= it } == true) throw Fenced()
         if (following == ProcessDefinition.END) clearCommands(tx, current)
         instances.lockUnchanged(tx, current)
-        if (!instances.write(InstanceTransition.StepProgress(continuation, following, results, now, extra))) throw Fenced()
+        val progress = InstanceTransition.StepProgress(continuation, following, results, now, extra, recorded)
+        if (!instances.write(progress)) throw Fenced()
         return StepOutcome.STEPPED
     }
 
@@ -994,6 +1000,7 @@ private class ProcessEvents(
                 .takeIf { event.type == EventTrigger.OBJECT_CHANGED },
             "path_changes" to TypedValue.Integer(0),
             "branch_returns" to ProcessInstances.encodeBranchReturns(emptyList()),
+            "original_state" to ProcessEvidenceJson.encodeOriginalState(emptyList()),
             "start_key" to text(start.startKey),
             "awaited" to AwaitedEvent.encode(awaiting.forNewInstance(tx, tenantId, event, definition.steps)),
             "wait_until" to waitingDeadline(definition, first, now),

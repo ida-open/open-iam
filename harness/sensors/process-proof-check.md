@@ -20,13 +20,20 @@ und die Liste der davon abgeleiteten Löschspeicher stehen im gleichen konkreten
 Standträger-Löschpfad hält zusätzlich die öffentliche Speichergrenze, die JDBC-Brücke mit gebundener Verbindung
 und Mandant sowie die eigene Fabrik- und Wirkungsortbindung des begrenzten Erasure-Helfers. Der Hauptkonstruktorkörper
 bindet dieselbe gemeinsame Standursacheninstanz an die Zuweisungsschranke.
+Einträge der Ereignisgrundlage (`originalState`) bildet allein der Commit des Befehlsschritts aus den Kandidaten seiner
+Standwahl; der zweite Konstruktionsort ist das Lesen der Spalte. Die Ortsregeln halten beide, die Kopie eines Eintrags
+und die Aufrufe von Vorbereitung und Abschluss, die Sollform hält den Körper der Bildung.
 Die Ausdrucksrelationen umfassen die tatsächlich gebauten Namensmuster und ihren Verbrauch im Reader und
 Regelziel, die konkrete Enum-Domäne des Datensatzfelds samt Typentscheidung, und die reguläre Datensatzlesung
 bis zum tatsächlichen Modellprüfergebnis. Zur Typentscheidung einer Regel gehören die Prüfung ihres Ergebnisses und
 die ihrer Argumente auf Werte pseudonymisierter Attribute. Die vollständigen ausgewählten Methoden einschließlich
 Initialisierung, Datenprojektion und Kotlin-Brücken halten die konkreten Eingabe- und Rückgabebindungen.
-Die unabhängige Prüfung
-liest die gebaute Quellform gegen die fachliche Relation und den normierten Zustand.
+Die REJECT-Reader- und Typprüfbrücken führen die konkrete Bedingungsform, den Endtyp, die bezeichnete
+Attributposition, den geschlossenen Attributkontext und die geprüften Lesewege im selben Körperkreis.
+Die konkrete Klasse `AttributeRead` bindet dabei Endtyp, Attributkennung und Relationspfad einschließlich
+Konstruktor, Feldern und Zugriffsmethoden. Der reguläre Checkerfall liest jedes der drei zurückgegebenen
+Wertfelder und prüft es gegen direkt vorgegebene Erwartungen.
+Die unabhängige Prüfung liest die gebaute Quellform gegen die fachliche Relation und den normierten Zustand.
 
 ## Beispiele
 
@@ -60,6 +67,8 @@ im jeweiligen realen Aufbau.
 [ADR-0145](../../docs/plan/adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) ·
 [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [`SPEC-005`](../../spec/specification.md#spec-005--prozessdefinition) und `SPEC-082`.
+[ADR-0164](../../docs/plan/adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) und
+`SPEC-401` Nr. 4 j).
 [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0149](../../docs/plan/adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) ·

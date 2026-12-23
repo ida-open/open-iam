@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AttributeRead
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.DataType
@@ -21,8 +22,8 @@ import io.github.pt9912.openiam.blf.rules.RuleDependency
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Geladener Stand: Regeln, Prozessdefinitionen, `dependencyGraph` und die Aufrufe `if` und `coalesce` vom Typ `DECIMAL`
- * aus der Typprüfung (`DecimalChoices`).
+ * Geladener Stand: Regeln, Prozessdefinitionen, `dependencyGraph` und aus der Typprüfung die Aufrufe `if` und
+ * `coalesce` vom Typ `DECIMAL` (`DecimalChoices`) und je Regel `REJECT` ihre Lesewege.
  */
 class LoadedStand(
     val stand: RuleStand,
@@ -30,6 +31,7 @@ class LoadedStand(
     val graph: List<RuleDependency>,
     val processes: List<ProcessDefinition> = emptyList(),
     val decimalChoices: Set<Expr> = emptySet(),
+    val validationReads: Map<String, Set<AttributeRead>> = emptyMap(),
 ) {
     val ruleVersion = RuleVersion(stand.packageId, stand.version)
 }
@@ -86,8 +88,10 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
         } catch (failure: BlfException) {
             throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${stand.packageId}: ${failure.message}")
         }
-        return LoadedStand(stand, read.content.rules, checked.graph, read.content.processes, checked.decimalChoices)
-            .also { loaded[key(tenantId, stand)] = it }
+        return LoadedStand(
+            stand, read.content.rules, checked.graph, read.content.processes, checked.decimalChoices,
+            checked.validationReads,
+        ).also { loaded[key(tenantId, stand)] = it }
     }
 
     private fun key(tenantId: TenantId, stand: RuleStand) =

@@ -56,7 +56,8 @@ import java.util.UUID
  * `PERSISTENCE_UNAVAILABLE`, `ACCESS_DENIED` und `TransactionFailed` reichen unverändert durch.
  *
  * Grenze: Die Frage an den Port bei einem geschützten Merkmal (SPEC-382 Nr. 5 f)) und die Prüfung nach SPEC-404 laufen
- * hier nicht.
+ * hier nicht. Eine aktive Validierung für den Typ der Quelle wertet der Befehl nicht aus: `prepare` endet dann
+ * nach der Prüfung auf Vorteile mit `PORT_NOT_CONFIGURED`, ein Befehl ohne Wirkung ist `NO_EFFECT`.
  */
 class ObjectProcessRelationCommands internal constructor(
     private val objects: ObjectStore,
@@ -65,6 +66,7 @@ class ObjectProcessRelationCommands internal constructor(
     private val writer: EngineObjectWriter,
     private val mutations: ObjectMutationHooks,
     private val rights: ObjectMutationRights?,
+    private val validation: CommandValidation,
     private val isManagedType: (String) -> Boolean,
     private val audit: AuditWriter,
     private val clock: Clock,
@@ -187,6 +189,7 @@ class ObjectProcessRelationCommands internal constructor(
             return Prepared(context, stored.id, plan, write, null, stand, result)
         }
         val checked = checkRights(tx, context, prepared, handle, write, plan, stored.id, rejection)
+        validation.checkProcess(tx, tenantId, stored.typeId)
         return Prepared(context, stored.id, plan, write, checked, stand, null)
     }
 

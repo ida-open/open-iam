@@ -1,0 +1,243 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
+import io.github.pt9912.openiam.blf.api.AuthorizationDenied
+import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.BoundObjectCreator
+import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CommandLedger
+import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.DeletionDeclarations
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ModelStand
+import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectEntry
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PolicyDecision
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationPortAccess
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
+import io.github.pt9912.openiam.blf.api.RuleRejection
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.ValidationRulesRejected
+import io.github.pt9912.openiam.blf.api.ValueMatch
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.assertThrows
+import java.time.Instant
+import java.util.UUID
+
+/**
+ * Objektport mit gebundenen Validierungen. `article` führt über `department` (höchstens eine) und `reviewers` zu
+ * `unit`, `unit` über `head` zurück zu `article`; `code` ist eindeutig.
+ */
+internal abstract class ObjectValidationFixture {
+    protected val tenant = TenantId("validation")
+    protected val state = InMemoryState().apply { tenants += tenant }
+    private val article = SchemaSnapshot("article", "", listOf(
+        PropertyDefinition("blank", DataType.BOOLEAN), PropertyDefinition("code", DataType.TEXT, unique = true),
+        PropertyDefinition("score", DataType.INTEGER),
+    ), listOf(RelationDefinition("department", "unit", 0, 1), RelationDefinition("reviewers", "unit", 0, null)))
+    private val unit = SchemaSnapshot("unit", "", listOf(PropertyDefinition("blank", DataType.BOOLEAN)),
+        listOf(RelationDefinition("head", "article", 0, 1)))
+    private val relationTypes = listOf(article, unit).flatMap { type ->
+        type.relationDefinitions.map { RegisteredRelation(type.typeId, it, removedWithTarget = true) }
+    }
+    protected val stub = StubCatalog(listOf(article, unit))
+    protected val catalog = object : CatalogView by stub {
+        override fun relation(relationTypeId: String) =
+            relationTypes.singleOrNull { it.definition.relationId == relationTypeId }
+
+        override fun deletionDeclarations(typeId: String) =
+            DeletionDeclarations(false, relationTypes.filter { it.definition.targetTypeId == typeId })
+    }
+    protected val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
+    protected val rows = mutableMapOf<UUID, RelationInstance>()
+    protected val dormant = mutableSetOf<RelationRef>()
+    protected val restricted = RestrictedRelationSource { _, _, asked -> asked.map { it in dormant } }
+
+    /** Ist es gesetzt, entscheidet die Autorisierung jede Frage mit dieser Entscheidung. */
+    protected var decision: PolicyDecision? = null
+
+    /** Ist es gesetzt, verneint die Autorisierung jede Frage nach diesem Stand. */
+    protected var deniedBy: ModelStand? = null
+    private val permissions = PermissionAuthorization(state)
+    private val authorization = object : AuthorizationStep by permissions {
+        override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> =
+            permissions.authorize(tx, caller, questions).map {
+                deniedBy?.let { stand -> throw AuthorizationDenied(stand) }
+                decision ?: it
+            }
+    }
+    private val memory = InMemoryObjects(state)
+    private val objects = object : ObjectStore by memory {
+        override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+            state.objects.keys.singleOrNull { it.first == tenantId && it.third == objectId }?.second
+
+        override fun pageByValue(
+            tx: Transaction, tenantId: TenantId, typeId: String, attributeId: String, match: ValueMatch,
+            values: List<ObjectValue>, after: UUID?, limit: Int,
+        ) = state.objects.values.filter { it.typeId == typeId && it.properties[attributeId] in values }.take(limit)
+            .map { ObjectEntry(it.id, it.version) }
+
+        override fun delete(
+            tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long,
+        ) = state.objects.remove(Triple(tenantId, typeId, objectId)) != null
+
+        override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) =
+            emptyList<ObjectInstance>()
+
+        override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) = Unit
+    }
+    private val relations = object : RelationStore by UnusedRelations {
+        override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
+            rows[relationId]?.takeIf { it.relationTypeId == relationTypeId }
+
+        override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) {
+            rows[relation.relationId] = relation
+            unite(tx, relation, causes)
+        }
+
+        override fun delete(
+            tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
+            causes: CauseSet,
+        ): Boolean {
+            unite(tx, rows.remove(relationId) ?: return false, causes)
+            return true
+        }
+
+        private fun unite(tx: Transaction, relation: RelationInstance, causes: CauseSet) {
+            val source = checkNotNull(catalog.relation(relation.relationTypeId)).sourceTypeId
+            InMemoryStandCauses(state).unite(
+                tx, tenant, StandKey.Edges(source, relation.sourceId, relation.relationTypeId), causes,
+            )
+        }
+
+        override fun bySource(
+            tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
+        ) = page(after, limit) { it.relationTypeId == relationTypeId && it.sourceId == sourceId }
+
+        override fun byTarget(
+            tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int,
+        ) = page(after, limit) { it.relationTypeId == relationTypeId && it.targetId == targetId }
+
+        private fun page(after: UUID?, limit: Int, matches: (RelationInstance) -> Boolean) = rows.values
+            .filter(matches).sortedBy { it.relationId }.filter { after == null || it.relationId > after }.take(limit)
+    }
+
+    private val ledger = object : CommandLedger by InMemoryLedger(state) {
+        override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) = Unit
+    }
+
+    /** Eingang des führenden Moduls für den verwalteten Typ aus [component]. */
+    protected lateinit var creator: BoundObjectCreator
+
+    protected fun component(
+        validations: ObjectValidations? = ObjectValidations(stands, restricted), managed: String? = null,
+    ) = ObjectComponent(
+        InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), authorization,
+        InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH }, ledger = ledger,
+        counters = SharedCounter, relations = relations, isManagedType = { it == managed },
+        relationAccess = { _, _ -> RelationPortAccess(managed = false) }, versionProvenance = memory,
+        standCauses = InMemoryStandCauses(state), validations = validations,
+        moduleCreations = listOfNotNull(managed?.let { type ->
+            ModuleObjectCreation(type, "ModulePort.create", "unit.manage") { creator = it }
+        }),
+    )
+
+    /** Der Port allein mit einer Neuberechnung nach [scheduled], ohne eigene Bindung der Validierungen. */
+    protected fun scheduledComponent(scheduled: RuleStands) = ObjectComponent(
+        InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), authorization,
+        InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH }, ledger = ledger, counters = SharedCounter,
+        relations = relations, versionProvenance = memory, standCauses = InMemoryStandCauses(state),
+        recalculation = RecalculationScheduler(scheduled, InMemoryJobs(state), { Instant.EPOCH }),
+    )
+
+    protected val port = component()
+    protected val context = SecurityContext(
+        principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
+        identityId = null, permissions = setOf(
+            "object.create", "object.update", "object.read", "object.delete", "relation.create", "relation.delete",
+            "unit.manage",
+        ),
+        authenticatedAt = Instant.EPOCH, correlationId = UUID(0, 77).toString(),
+    )
+
+    protected fun seed(type: String, id: Long, vararg values: Pair<String, ObjectValue>): ObjectInstance =
+        state.seed(ObjectInstance(tenant, UUID(0, id), type, "", 1, mapOf(*values)))
+
+    protected fun link(type: String, source: ObjectInstance, target: ObjectInstance, id: Long) =
+        RelationInstance(tenant, UUID(1, id), type, source.id, target.id, 1).also { rows[it.relationId] = it }
+
+    protected fun yes() = TypedValue.Bool(true)
+    protected fun no() = TypedValue.Bool(false)
+
+    protected fun activate(packageId: String, version: String = "1", vararg conditions: String) =
+        stub.activate(tenant, packageFile(packageId, version, *conditions))
+
+    /** Je Bedingung eine Regel `r0`, `r1`, … an `article` mit dem Code `Denied`. */
+    protected fun packageFile(packageId: String, version: String, vararg conditions: String) =
+        """{"formatVersion":"1","packageId":"$packageId","version":"$version","schemaRefs":["article","unit"],
+            "rules":[${conditions.withIndex().joinToString { (index, condition) ->
+            """{"ruleId":"r$index","typeId":"article","when":$condition,"effect":{"kind":"REJECT","code":"Denied"}}"""
+        }}]}"""
+
+    protected fun attr(name: String, vararg path: String) =
+        """{"op":"attr","source":"resource","name":"$name"${
+            if (path.isEmpty()) "" else ""","path":[${path.joinToString { "\"$it\"" }}]"""
+        }}"""
+
+    protected fun call(op: String, vararg args: String) = """{"op":"$op","args":[${args.joinToString()}]}"""
+
+    protected fun integer(value: Int) = """{"op":"literal","type":"INTEGER","value":"$value"}"""
+
+    protected fun entry(packageId: String, vararg matched: String, version: String = "1") =
+        AuditEvaluation(packageId, version, matchedRuleIds = matched.toList())
+
+    protected fun denied(packageId: String, ruleId: String, version: String = "1") =
+        RuleRejection(packageId, version, ruleId, "Denied")
+
+    /** Alles außer dem Audit, das eine abgewiesene Änderung unverändert lassen muss. */
+    private fun remains() = listOf(
+        state.objects.toMap(), state.history.toList(), rows.toMap(), state.outbox.toList(), state.jobs.toMap(),
+        state.commands.toMap(), state.standCauses.toMap(), state.versionProofs.toMap(),
+    )
+
+    /** Der Aufruf endet mit [code] und hinterlässt allein [events] Auditereignisse. */
+    protected fun failed(code: ErrorCode, events: Int = 0, work: () -> Unit): BlfException {
+        val before = remains()
+        val audited = state.audit.size
+        val failure = assertThrows<BlfException> { work() }
+        assertEquals(code, failure.code)
+        assertEquals(before, remains())
+        assertEquals(audited + events, state.audit.size)
+        return failure
+    }
+
+    /** Abweisung durch Validierungen mit ihrem Ereignis; liefert die Befunde. */
+    protected fun rejected(action: String, evaluations: List<AuditEvaluation>, work: () -> Unit): List<RuleRejection> {
+        val failure = failed(ErrorCode.VALIDATION_RULE_REJECTED, events = 1, work = work) as ValidationRulesRejected
+        val event = state.audit.last()
+        assertEquals(listOf(action, "REJECTED", "VALIDATION_RULE_REJECTED", context.correlationId),
+            listOf(event.action, event.outcome, event.reasonCode, event.correlationId))
+        assertEquals(evaluations, event.evaluations)
+        return failure.rejections
+    }
+}

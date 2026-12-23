@@ -163,7 +163,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md),
 [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) und
 [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) liegen in `done/`, damit alle Vorgänger
-([slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
+([slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
 [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](slice-648-entzug-im-zweifel.md),
 [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md)), und kein Slice in `in-progress/`
 nennt in §3 `ProcessStandwahl.kt` oder `ProcessKernel.kt`.

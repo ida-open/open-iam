@@ -37,7 +37,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Zielbindung umfasst mehrere benannte Teile eines Ziels und eine freigegebene Konfiguration ihres
 Connectors; beides ändert sich erst mit der Freigabe durch eine zweite Person, während die geltende Fassung weiterläuft.
 
-**Herkunft:** einer von siebzehn Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil die
 angenommenen ADRs ihn zu groß gemacht hätten.
 
@@ -61,6 +61,9 @@ von `iam` als Teile, und ihre Prüfung auf Überschneidung vergleicht Teile.
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md), der die Angabe baut; für `inSync`
   und die Sicht — [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md); für eine
   Ablösung — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Liste nicht nachgewiesener Operationen (`PRV-CT-167`) —
+  [slice-684](slice-684-nicht-nachgewiesene-operationen-in-der-zielbindung.md); Fehlen nach einer anderen
+  `connectorVersion` (`PRV-CT-168`) — [slice-685](slice-685-fehlen-nach-einem-versionswechsel-des-connectors.md).
 - Prüfung externer Vertragsmodule — kein Gate dieses Repos sieht sie; die Dokumentation nennt die Bedingungen
   ([ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md)).
 
@@ -86,9 +89,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 673, 675, 674, 678, 671, 666, 676, 677 und 667 bleiben grün, auch G-1 bis G-3
-      und G-4 mit der Ausnahme für den Quellsatz `durchstich`. Den Übergangsfall „Umfang und Konfiguration bis
-      slice-663“ ersetzen `PRV-CT-105`, `PRV-CT-106` und `PRV-CT-109`; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 691, 695 und 667 bleiben grün,
+      auch G-1 bis G-3 und G-4 mit der Ausnahme für den Quellsatz `durchstich`. Den Übergangsfall „Umfang und
+      Konfiguration bis slice-663“ ersetzen `PRV-CT-105`, `PRV-CT-106` und `PRV-CT-109`; „Fall → Ziel“ nennt ihn
+      (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -261,8 +265,8 @@ Spezifikation. Ein Reviewer hat die Zellen zu `PRV-CT-141` und `PTC-CT-16` gegen
 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnt; kein Release der Bibliothek vor
-[slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+[slice-683](slice-683-anfangsgeheimnis-bei-der-anlage.md) beginnt; kein Release der Bibliothek vor
+[slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

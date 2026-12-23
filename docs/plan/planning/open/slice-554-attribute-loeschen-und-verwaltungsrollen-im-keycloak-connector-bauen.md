@@ -115,6 +115,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Doku und Grenze: `docs/user/betrieb-rechte-im-ziel.md`, `docs/user/ziele-und-quellen.md` und das KDoc von
       `KeycloakTarget` nennen Attribute, Löschen und Nr. 8 g) als geführt; jede verbleibende Grenze ist gegen den Code
       gelesen, mit Ergebnis je Aussage in §3.
+- [ ] **E2E-Szenarien:** `PROV-E2E-010`, `KC-E2E-011`, `KC-E2E-013`, `KC-E2E-014` laufen vollständig in `make
+      keycloak-e2e-embedded`. Jeder Teilfall des Wortlauts hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt
+      die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice nach `in-progress/` geht.
 - [ ] `make gates` grün; `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); `make spec-abdeckung` ohne Befund, die
       Matrix mit Commit; ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die

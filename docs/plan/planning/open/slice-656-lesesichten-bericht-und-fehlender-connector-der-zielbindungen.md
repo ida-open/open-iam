@@ -21,7 +21,9 @@ l) · [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md),
 [ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md) (Lesesicht),
 [ADR-0192](../../adr/0192-wirksame-freigabe-einer-zielbindung-erkennen.md) (ohne Ablösung und
 Stilllegung),
-[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
+[ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) (Lesesicht),
+[ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md) (Lesesicht und Bericht)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3 b), Nr. 5 a) und Nr. 5 f) · `SPEC-674` Nr. 3 und Nr. 4 c) bis e) ·
 `SPEC-677` Nr. 2 a) · `SPEC-678` Nr. 1 · `SPEC-428` Nr. 1 und Nr. 3 · `SPEC-679` Nr. 2 und Nr. 3 · `SPEC-288` ·
@@ -41,7 +43,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 der Bericht der Initialisierung nennt jede Bindung mit Sperrgrund oder Befund, und ein fehlender Connector hält
 außerhalb von `iam` allein die betroffene Bindung an.
 
-**Herkunft:** einer von siebzehn Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -51,6 +53,8 @@ außerhalb von `iam` allein die betroffene Bindung an.
   [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md).
 - `extensionHold`, `holds` und `causes` in den Sichten —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md).
+- `absenceUnconfirmed` und `absenceStatedBy` —
+  [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md).
 - `RETIRED` in den Sichten — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Schreibzugriff einer Fachdomäne außer `iam`: Die Grenze aus
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) §3 gilt weiter (G-1 bis G-3),
@@ -66,9 +70,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       `blf-provisioning`; die Zellen zu `PRV-CT-69` und `PRV-CT-70` und zu
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sowie zu `PRV-CT-109` und zur Lesesicht
       aus `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-136`, `PRV-CT-141`, `PRV-CT-156`,
-      `PRV-CT-158` und die zu `PRV-CT-159` sind grün, ihre Mutationen rot.
+      `PRV-CT-158`, `PRV-CT-164` bis `PRV-CT-167`, `PRV-CT-174`, `PRV-CT-175` und die zu `PRV-CT-159` sind grün, ihre
+      Mutationen rot.
 - [ ] **Bericht:** `InitializationReport.bindingFindings`; die Zellen zu `PRV-CT-71` und zu den Bestandsfällen sowie zu
-      `PRV-CT-105`, `PRV-CT-113`, `PRV-CT-132`, `PRV-CT-136` und `PRV-CT-139` sind grün, ihre Mutationen rot.
+      `PRV-CT-105`, `PRV-CT-113`, `PRV-CT-132`, `PRV-CT-136`, `PRV-CT-139` und `PRV-CT-167` sind grün, ihre Mutationen
+      rot.
 - [ ] **Fehlender Connector:** Start und Aufträge nach
       [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md); die Zellen zu `PRV-CT-72` und
       `PRV-CT-73` sind grün, ihre Mutationen rot.
@@ -117,13 +123,13 @@ gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-provisioning-api/` | update | Leseoperationen, `Page`, `BindingView`, `ResourceView`, `OrderSummary`, `READ` in `AuthorityOperation` |
+| `blf/ports/blf-provisioning-api/` | update | Leseoperationen, `Page`, `BindingView`, `ResourceView`, `OrderSummary` mit `code`, `reasonCode`, `attempts`, `readRetries` und `waitingSince`, `READ` in `AuthorityOperation` |
 | `blf/ports/blf-api/`, `blf/core/blf-engine/` | update | `InitializationReport.bindingFindings`, Übernahme aus `checkBindings` |
 | `blf/core/blf-provisioning/` | update | Lesesichten, Befund der Umsetzung, `RETRYABLE` ohne Versuch, Audit und `WARN`; `approveBinding` setzt `approvedVersion` in seiner Transaktion; `binding` liest geltende Fassung, vorgelegte und `approvedVersion` in einer Abfrage |
 | `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Spalte für `approvedVersion` in `blf_prov_binding` (`SPEC-679` Nr. 3) |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Lesesichten und Bericht. `inSync` ist falsch, solange die Ressource offen ist. Bei `RETAIN` und nach `KEEP` kann es wahr sein, obwohl kein Bedarf sie verlangt; das zeigt `orphaned` (`SPEC-675` Nr. 5 f)). Nach dem Aufgeben eines Entzugs bleibt es falsch, bis ein Lesen den Sollzustand zeigt. `unguardedClasses` und seine Folge. Ausgang eines `approveBinding` ohne Antwort an `approvedVersion` erkennen, mit der Grenze nach einem Restore |
 | Betreiberanleitung der Release-Dokumentation | update | Zielbindung ohne Connector: Bericht, Audit und Log auswerten, dauerhaftes Anhalten mit `blockBinding` und Rückkehr mit `BINDING_REOPEN` ([ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73` und `PRV-CT-159` ohne Ablösung und Stilllegung, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100`, `PRV-CT-102`, `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-141`, `PRV-CT-156` und `PRV-CT-158`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73` und `PRV-CT-159` ohne Ablösung und Stilllegung, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100`, `PRV-CT-102`, `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-141`, `PRV-CT-156` und `PRV-CT-158`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112`; Teilfälle der Lesesicht aus `PRV-CT-164` bis `PRV-CT-166`; Lesesicht und Bericht aus `PRV-CT-167`; Lesesicht aus `PRV-CT-174` und `PRV-CT-175` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector; Haltepunkt im Lesen von `blf_prov_binding` (Zelle „Gleichzeitige Freigabe“) |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-70` bis `PRV-CT-72` und die Bericht-Teilfälle für `iam`, darunter die aus `PRV-CT-136` und `PRV-CT-139` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -142,6 +148,9 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Mandant des Kontexts | B, `PRV-CT-69` | Eine Bindung eines anderen Mandanten ergibt kein Ergebnis und steht in keiner Seite | Filter fehlt |
 | Fachdomäne | B, `PRV-CT-69` | Eine Bindung einer anderen Fachdomäne ergibt mit `READ` kein Ergebnis | `domainId` nicht gegen die Bindung geprüft |
 | Offene Aufträge | B, `PRV-CT-70` | `openOrders` nennt jeden Auftrag außer in `VERIFIED` und `DISCARDED` | `HELD` oder `QUARANTINED` fehlt |
+| Ursache offener Aufträge | B, `PRV-CT-70` | `openOrders` nennt je Auftrag `code`, `reasonCode`, `attempts`, `readRetries` und `waitingSince` wie gespeichert, geprüft an fünf Aufträgen in `RETRYABLE`. Mit `CONNECTOR_RETRYABLE`: (1) belegtes Ziel ohne früheren Fehlversuch, (2) belegtes Ziel nach einem Fehlversuch, (3) Fehlversuch vor und (4) nach dem ersten `PROCEED`. (5) Mit `CONNECTOR_CONFIGURATION_INVALID` und `CONNECTOR_NOT_ADMITTED`; diesen Stand schreibt der Test bis slice-689 über den `OrderStore`. Allein (1) und (2) tragen `waitingSince`. Bei (1) und (5) sind beide Zähler 0, bei (2) zählt der frühere Fehlversuch weiter, bei (3) ist `readRetries` über 0 und `attempts` 0, bei (4) umgekehrt | `reasonCode` bleibt leer; `waitingSince` bleibt leer; `waitingSince` aus „beide Zähler 0“ abgeleitet; `attempts` und `readRetries` vertauscht; `attempts` nennt die Summe |
+| Zähler nach der Wiederaufnahme | B, Zusatz nach `SPEC-675` Nr. 5 f) | Auftrag nach erschöpften lesenden Wiederholungen und, eigener Lauf, nach erschöpften Versuchen in `QUARANTINED`: Der erschöpfte Zähler steht in der Sicht. Nach `RESUME` sind beide 0, nach einem weiteren Fehlversuch zählt allein dieser | Zähler laufen über `RESUME` hinweg weiter; allein einer wird zurückgesetzt |
+| Angaben vor dem nächsten Ausgang | B, Zusatz nach `SPEC-675` Nr. 5 f) | Während der erneuten Übernahme eines Auftrags in `RETRYABLE` nach belegtem Ziel (`IN_PROGRESS`, Haltepunkt) und nach `RESUME` (`RECONCILING`) stehen `code`, `reasonCode` und `waitingSince` des letzten Ausgangs. Ein neuer Auftrag in `PENDING` ohne früheren Ausgang: alle drei leer | Die Übernahme leert die Angaben; `RESUME` leert sie; ein neuer Auftrag trägt die des überholten |
 | Zurückgehaltenes und Verwaistes sichtbar | B, `PRV-CT-70` | `removalWithheld` ist wahr; `openOnly` nennt die zurückgehaltene Entfernung und die verwaiste Ressource mit ausstehender Behandlung | `openOnly` lässt sie weg; `removalWithheld` stets falsch |
 | Autorisierung | B und I, `PRV-CT-70` | Ohne `READ` und für `iam` ist jede Leseoperation `ACCESS_DENIED` | `READ` nicht gefragt, je Operation |
 | Keine Existenzaussage | B, `PRV-CT-70` | Ohne `READ` dieselbe Antwort für vorhandene und unbekannte Kennung und bei `limit` 0 | Suche der Kennung vor `READ`; Prüfung von `limit` vor `READ` |
@@ -186,6 +195,10 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Bedarf mit `DISABLED` | B, `PRV-CT-156` | Die Ressource fehlt: `inSync` wahr, auch wenn der Bedarf Felder und Mitglieder nennt. Ohne Beleg: `removalWithheld` | Fehlen gilt als Abweichung; `removalWithheld` stets falsch |
 | Allein eine Schutzmaßnahme lebt | B, `PRV-CT-156` | m mit `absentMembers`, e entfallen: `orphaned`, auch wenn m erst danach erfasst wurde; ohne Beleg nicht. m mit `ABSENT` ohne Freigabe: `inSync` falsch | Lebende Schutzmaßnahme zählt als letzter Bedarf; `orphaned` ohne Beleg; `inSync` wahr bei gesperrter Maßnahme |
 | Aufgegebener Entzug | B, `PRV-CT-158`, `PRV-CT-156` | Nach `DISCARD` ist `inSync` falsch, und `openOnly` nennt die Ressource, ebenso bei gelöschtem Quellobjekt neben einer lebenden Schutzmaßnahme; zeigt eine Bestandsaufnahme den Sollzustand ohne Abweichung: `inSync` wahr | `inSync` wird mit `DISCARD` wahr; das Kennzeichen endet allein mit einem neuen Bedarf |
+| Ersetztes Objekt | B, `PRV-CT-164`, `PRV-CT-165` | Klasse, deren Kennung das Ziel vergibt: Nach dem Lesen des ersetzten Kontos ist `identityChanged` wahr, nach `releaseOwnership` falsch; bei neuem Objekt nach eigenem `DELETE` falsch. Die Kennung steht nicht in der Sicht | `identityChanged` bleibt nach dem Aufgeben wahr; Ersatz nach eigenem `DELETE` gemeldet; Sicht nennt die Kennung |
+| Umbenanntes Objekt | B, `PRV-CT-165` | Klasse wie zuvor: `previousFoundElsewhere` ist wahr, sobald der Bestandslauf das bisherige Konto unter anderem Namen zeigt, und bleibt es nach einem nicht lesbaren Lauf; falsch nach Löschen und Lauf in `COMPLETE` und nach der Übernahme als eigene Ressource | Trotz Umbenennungsbefund falsch; bleibt nach dessen Ende wahr |
+| Beleg aufgegeben | B, `PRV-CT-166` | Klasse wie zuvor, nach `releaseOwnership`: `removalRelease` leer, `inSync` falsch bis zum Ende des Vermerks | `inSync` wahr; beendete Löschfreigabe genannt |
+| Übernahme und Löschfreigabe | B, `PRV-CT-174`, `PRV-CT-175` | Nach der Aufnahme von `adopt` ist `removalRelease` leer, auch nach einer gescheiterten Übernahme; nach einem abgewiesenen `adopt` steht sie unverändert | Sicht nennt eine beendete Freigabe; sie ist nach einer Abweisung leer |
 | Keine Namen | B, `PRV-CT-100` | Namen von Mitgliedern und Feldwerte stehen in keiner Lesesicht | Sicht nennt abweichende Mitglieder |
 
 **Bau-Zellen zu vorgelegter Fassung und fehlendem Nachweis** (`SPEC-675` Nr. 5 f), `SPEC-428` Nr. 1;
@@ -197,6 +210,8 @@ B ist die Bibliothek, I der IAM-Anschluss:
 |---|---|---|---|
 | Vorgelegte Fassung | B, `PRV-CT-109` | `proposed` zeigt die Vorlage mit eigener `version`, die geltende bleibt daneben; ohne Vorlage leer | Sicht zeigt die vorgelegte als geltende |
 | Offene Klassen | B, Zusatz nach `SPEC-675` Nr. 3 zu `PRV-CT-141` | `binding` und `proposed` nennen je ihre eigene `unguardedClasses`: Die geltende nennt die Klasse, die nach hinzugekommenem Nachweis vorgelegte nicht | `proposed` zeigt die Liste der geltenden Fassung; Liste fehlt in der Sicht |
+| Nicht nachgewiesene Operationen | B, `PRV-CT-167` | Die zweite Person liest die Liste unter `proposed`; die geltende Fassung zeigt daneben ihre eigene. Allein genannte Operationen ohne Nachweis: kein Befund | `proposed` zeigt die Liste der geltenden; genannte Operation steht dauernd in `findings` |
+| Entfallener Nachweis einer Operation | B, `PRV-CT-167` | Nach der Freigabe entfallen: `ACTIVE`, Liste unverändert, `findings` und nach erneuter Initialisierung `bindingFindings` nennen `CAPABILITY_MISSING` | Befund fehlt in `findings`; er fehlt im Bericht |
 | Fehlender Nachweis der Konfiguration | B, `PRV-CT-105` | `findings` und Bericht der Instanz ohne Nachweis nennen `CAPABILITY_MISSING`, ebenso nach Restore auf einen früheren Wert | `findings` übergeht den Nachweis |
 | Fehlende Angabe `lateEffectBound` | I, `PRV-CT-132` | Der Bericht nennt die Bindung von `iam` mit `ACTIVE` und `CAPABILITY_MISSING` | Bericht nennt allein gesperrte Bindungen |
 | Fehlender Nachweis der vorherigen Fassung | I, `PRV-CT-113` | Der Bericht nennt den Befund | Befund fehlt |
@@ -265,7 +280,7 @@ Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-prov
 freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) beginnt; kein
-Release der Bibliothek vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+Release der Bibliothek vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -35,7 +35,10 @@ sealed interface OriginalValue {
 
 /** Eingabe eines Feldausdrucks (SPEC-124, `OriginalInput`). */
 sealed interface OriginalInput {
-    /** Lesungen des Teilausdrucks unter [expressionPath]; der Pfad ist hier ein Text ohne geprüfte Form. */
+    /**
+     * Lesungen des `attr`-Knotens unter [expressionPath]. Den Pfad bildet `attributeNodes`; ob er zur Definition passt,
+     * prüft [OriginalStateValues] vor der erneuten Auswertung.
+     */
     data class Expression(val expressionPath: String, val reads: List<OriginalRead>) : OriginalInput
 
     /** Ergebnis des Regelschritts [stepId]; ohne [matched] liegt keines vor. */
@@ -44,12 +47,15 @@ sealed interface OriginalInput {
 
 /** Lesung eines Teilausdrucks (SPEC-124, `OriginalRead`). */
 sealed interface OriginalRead {
+    val attributeId: String
+
     /** Die Position [attributeId] eines Objekts in [version]. */
-    data class Position(val typeId: String, val objectId: UUID, val version: Long, val attributeId: String) :
-        OriginalRead
+    data class Position(
+        val typeId: String, val objectId: UUID, val version: Long, override val attributeId: String,
+    ) : OriginalRead
 
     /** Der frühere Eintrag zu [commandId] und [attributeId]. */
-    data class Entry(val commandId: String, val attributeId: String) : OriginalRead
+    data class Entry(val commandId: String, override val attributeId: String) : OriginalRead
 }
 
 /**

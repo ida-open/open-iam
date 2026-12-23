@@ -21,8 +21,6 @@ import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.iam.api.DirectoryReason
-import io.github.pt9912.openiam.iam.api.DirectoryState
 import io.github.pt9912.openiam.iam.domain.IdentityLifecycle
 import java.util.UUID
 
@@ -32,11 +30,12 @@ class IdentityMutationParticipant(
     private val directory: RecordIdentityDirectory,
     private val dormancy: DormantRelationWriter,
     private val assignmentRevision: RecordAssignmentRevision,
-    private val catalog: CatalogView,
-    private val relationAccess: (String, String) -> RelationPortAccess?,
+    catalog: CatalogView,
+    relationAccess: (String, String) -> RelationPortAccess?,
     private val clock: Clock,
     standCauses: StandCauseStore,
 ) : MutationParticipant {
+    private val resting = RestingRelations(directory, catalog::relation, relationAccess)
     private val lifecycle = IdentityLifecycleRecorder(records, clock)
     private val archive = IdentityArchiveCleanup(records, directory,
         RecordSourceMarks(records, RecordSourceLinks(records, standCauses), RecordDurableMarkLedger(records)), clock)
@@ -80,7 +79,7 @@ class IdentityMutationParticipant(
             it.before?.takeIf { old -> old.typeId == IDENTITY && it.after == null }?.id
         }
         if (removedIdentities.isEmpty()) advanceRelationRevisions(tx, tenantId, change, relations)
-        assignmentRevision.advance(tx, tenantId, relations.flatMap(::identities) + removedIdentities)
+        assignmentRevision.advance(tx, tenantId, relations.flatMap(resting::identities) + removedIdentities)
         change.addedRelations.forEach { recordDormancy(tx, tenantId, it, causes) }
     }
 
@@ -122,29 +121,11 @@ class IdentityMutationParticipant(
     }
 
     private fun recordDormancy(tx: Transaction, tenantId: TenantId, relation: RelationRef, causes: CauseSet) {
-        if (relation.relationTypeId in SYSTEM_RELATIONS) return
-        val registration = catalog.relation(relation.relationTypeId) ?: return
-        val managed = relationAccess(registration.sourceTypeId, relation.relationTypeId)?.managed == true
-        if (managed && relation.relationTypeId !in DORMANCY_RELATIONS) return
-        val participants = identities(relation)
-        val candidates = if (relation.relationTypeId == RESPONSIBLE) listOf(relation.targetId) else participants
-        for (identityId in candidates) {
-            val state = directory.lifecycle(tx, tenantId, identityId)
-            if (state?.state == DirectoryState.DELETED ||
-                state?.state == DirectoryState.DISABLED && state.reason == DirectoryReason.LEFT
-            ) {
-                val people = participants.flatMap { directory.personIds(tx, tenantId, it) }
-                dormancy.record(tx, tenantId, DormantRelationEntry(identityId, relation, people, clock.now()), causes)
-            }
+        for (identityId in resting.candidates(relation)) {
+            if (!resting.hasLeft(tx, tenantId, identityId)) continue
+            val people = resting.identities(relation).flatMap { directory.personIds(tx, tenantId, it) }
+            dormancy.record(tx, tenantId, DormantRelationEntry(identityId, relation, people, clock.now()), causes)
         }
-    }
-
-    private fun identities(relation: RelationRef): List<UUID> {
-        val registration = catalog.relation(relation.relationTypeId) ?: return emptyList()
-        return listOfNotNull(
-            relation.sourceId.takeIf { registration.sourceTypeId == IDENTITY },
-            relation.targetId.takeIf { registration.definition.targetTypeId == IDENTITY },
-        )
     }
 
     private companion object {
@@ -153,7 +134,5 @@ class IdentityMutationParticipant(
         const val RESPONSIBLE = "identity_responsible"
         const val ORGANISATION_TABLE = "iam_org_revision"
         val ORGANISATION = setOf("org_unit_parent", "identity_unit", "identity_manager")
-        val SYSTEM_RELATIONS = setOf("role_assignment", "account_of")
-        val DORMANCY_RELATIONS = setOf("identity_unit", "identity_manager", RESPONSIBLE)
     }
 }

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.rules
 
+import io.github.pt9912.openiam.blf.api.AttributeRead
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
@@ -20,7 +21,8 @@ import org.junit.jupiter.api.assertThrows
 /**
  * Verwendung pseudonymisierter Attribute in Regeln und Befehlsfeldern, je Fall für beide Arten der Pseudonymisierung.
  * `secret` und `other` sind pseudonymisiert, `name` ist ein gewöhnliches Attribut desselben Typs. Verglichen wird die
- * ganze Meldung einer Abweisung; sie nennt weder ein Literal noch den Ausdruck.
+ * ganze Meldung einer Abweisung; sie nennt weder ein Literal noch den Ausdruck. Jeder Ausdruck einer Regel steht im
+ * `when` von `DECIDE` und von `REJECT` und als Wert eines berechneten Attributs.
  */
 class PseudonymizedAttributeUseTest {
     private val declarations = ProcessDeclarations(listOf(
@@ -62,14 +64,19 @@ class PseudonymizedAttributeUseTest {
     private val zero = """{"op":"literal","type":"INTEGER","value":"0"}"""
     private val texts = """{"op":"literal","type":"LIST<TEXT>","value":["x"]}"""
 
-    private fun check(kind: Pseudonymization, body: String): List<RuleDependency> {
+    private fun check(kind: Pseudonymization, body: String): List<RuleDependency> = checkTyped(kind, body).graph
+
+    private fun checkTyped(kind: Pseudonymization, body: String): CheckedPackage {
         val file = """{"formatVersion":"1","packageId":"p","version":"1","schemaRefs":["person"],$body}"""
         val content = RulePackageReader.read(file.toByteArray(), declarations).content
-        return RuleChecker.check(content, { id -> person(kind).takeIf { it.typeId == id } }, declarations)
+        return RuleChecker.checkTyped(content, { id -> person(kind).takeIf { it.typeId == id } }, declarations)
     }
 
     private fun condition(expr: String) = """"rules":[{"ruleId":"r","typeId":"person","when":$expr,
         "effect":{"kind":"DECIDE","decision":"D","explanation":"x"}}]"""
+
+    private fun validation(expr: String) = """"rules":[{"ruleId":"r","typeId":"person","when":$expr,
+        "effect":{"kind":"REJECT","code":"C"}}]"""
 
     private fun calculated(target: String, expr: String) = """"rules":[{"ruleId":"r","typeId":"person",
         "effect":{"kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"$target","value":$expr}}]"""
@@ -94,10 +101,11 @@ class PseudonymizedAttributeUseTest {
         assertEquals(code to "$subject $path: $reason", failure.code to failure.message, hint)
     }
 
-    /** Weist einen Ausdruck vom Typ `BOOLEAN` in beiden Stellen einer Regel mit dem Pfad [at] ab. */
+    /** Weist einen Ausdruck vom Typ `BOOLEAN` in jeder Stelle einer Regel mit dem Pfad [at] ab. */
     private fun assertRuleRejected(kind: Pseudonymization, expr: String, at: String, reason: String = PROTECTED) {
         val rejected = ErrorCode.RULE_PACKAGE_REJECTED
         assertRejected(kind, condition(expr), rejected, "$.rules[0].when$at", reason)
+        assertRejected(kind, validation(expr), rejected, "$.rules[0].when$at", reason)
         assertRejected(kind, calculated("known", expr), rejected, "$.rules[0].effect.value$at", reason)
     }
 
@@ -116,6 +124,10 @@ class PseudonymizedAttributeUseTest {
         )
         for (expr in allowed) {
             assertEquals(emptyList<RuleDependency>(), check(kind, condition(expr)), expr)
+            val rejecting = checkTyped(kind, validation(expr))
+            assertEquals(emptyList<RuleDependency>(), rejecting.graph, expr)
+            val validated = rejecting.validationReads.getValue("r")
+            assertEquals(true, AttributeRead("person", "secret", emptyList()) in validated, expr)
             val rule = check(kind, calculated("known", expr)).single()
             assertEquals(AttributeRef("person", "known"), rule.writes)
             assertEquals(true, AttributeRef("person", "secret") in rule.reads, expr)
@@ -245,6 +257,7 @@ class PseudonymizedAttributeUseTest {
         check(kind, calculated("label", name))
         assertRejected(kind, calculated("label", secret), rejected, "$.rules[0].effect.value")
         assertRejected(kind, condition(secret), rejected, "$.rules[0].when")
+        assertRejected(kind, validation(secret), rejected, "$.rules[0].when")
     }
 
     /**

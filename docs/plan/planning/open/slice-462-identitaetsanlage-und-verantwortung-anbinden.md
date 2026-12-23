@@ -98,6 +98,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Stelle `SPEC-343` trägt mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren Wortlaut
       prüft; die mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt
       sie nicht mehr unter „Ohne Nachweis“.
+- [ ] **E2E-Szenarien:** `POL-E2E-030` läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts hat einen
+      Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice
+      nach `in-progress/` geht.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -155,10 +158,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
 [slice-416](../done/wave-011-testabdeckung/slice-416-luecken-der-geschuetzten-aenderung-und-der-verantwortlichkeiten.md)
-ist abgeschlossen und
-die autoritative Objektanlage, das IAM-Relationsmodell und die für
-Verantwortung geltende SoD-Prüfung stehen für eine Bindung in der IAM-Komposition bereit. Dieser Slice trägt
-die erste Bindung von `IdentityPort.create` und `assignResponsible`.
+ist abgeschlossen,
+[slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) liegt in `done/` (Validierungen beim Schreiben über
+den `ObjectWriter`), und die autoritative Objektanlage, das IAM-Relationsmodell und die für Verantwortung geltende
+SoD-Prüfung stehen für eine Bindung in der IAM-Komposition bereit. Dieser Slice trägt die erste Bindung von
+`IdentityPort.create` und `assignResponsible`.
 
 **Rückführungen**
 

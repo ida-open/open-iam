@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.125.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.129.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-23
 
@@ -1224,11 +1224,14 @@ abgleicht.
   Freigabe und technische Ausführungsberechtigung einschließlich Zielbindung und Verwaltungsumfang geprüft. Erkennbar
   überholte oder nicht mehr freigegebene Aufträge beginnen keinen weiteren Schreibaufruf. Bereits abgesendete Aufrufe
   können nachträglich wirksam werden; bei unbekanntem Ausgang bleibt die betroffene Ressource für weitere
-  Schreibzugriffe gesperrt, bis eine sichere Fortsetzung nachgewiesen ist. Eine Schutzmaßnahme hebt diese technische
-  Sperre nicht auf. Ein Entzug, der keinen Zugang erweitert und dessen Wiederholung nachweislich keine weitere Wirkung
-  hat, wird trotz der Sperre sofort ausgeführt; er gibt keine andere Änderung frei. Kann der ungeklärte Aufruf ihn noch
-  zurücknehmen, gilt der Entzug nicht als verifiziert und wird, wenn nötig, wiederholt, bis das ausgeschlossen ist.
-  Nicht ausführbare Schutzmaßnahmen werden als Sicherheitsproblem gemeldet.
+  Schreibzugriffe gesperrt, bis eine sichere Fortsetzung nachgewiesen ist. Wird die Zielbindung stillgelegt und ist
+  nicht nachgewiesen, wie lange ein solcher Aufruf noch wirken kann, gilt die sichere Fortsetzung auch dann als
+  nachgewiesen, wenn zwei berechtigte Personen unabhängig vom Connector feststellen, dass er im Ziel nicht mehr wirken
+  kann; die Feststellung wird auditiert. Eine Schutzmaßnahme hebt diese technische Sperre nicht auf. Ein Entzug, der
+  keinen Zugang erweitert und dessen Wiederholung nachweislich keine weitere Wirkung hat, wird trotz der Sperre sofort
+  ausgeführt; er gibt keine andere Änderung frei. Kann der ungeklärte Aufruf ihn noch zurücknehmen, gilt der Entzug
+  nicht als verifiziert und wird, wenn nötig, wiederholt, bis das ausgeschlossen ist. Nicht ausführbare Schutzmaßnahmen
+  werden als Sicherheitsproblem gemeldet.
 - f) Auftragsverarbeitung, Wiederholungen, Verifikation durch Lesen, Behandlung unbekannter Ausgänge, Quarantäne,
   Eigentumsnachweis, Mandantentrennung und Audit sind fachdomänenunabhängig nutzbar. Eine Schreibbestätigung allein gilt
   nicht als Verifikation. Teilweise ausgeführte Änderungen werden erfasst; Erfolg setzt die vollständige Verifikation
@@ -1239,7 +1242,8 @@ abgleicht.
   doppelte fachliche Wirkung durch nachgewiesene Zielsystemfähigkeiten ausgeschlossen werden kann; andernfalls bleibt
   der Auftrag gesperrt oder quarantänisiert. Ein einmaliges Lesen genügt nicht, wenn ein früherer Aufruf noch verspätet
   wirksam werden kann. Dauerhafte Fehler und ausgeschöpfte Wiederholungen werden kontrolliert behandelt; manuelle
-  Entscheidungen sind autorisiert und auditiert und umgehen keine Schutzgrenzen.
+  Entscheidungen sind autorisiert und auditiert und umgehen keine Schutzgrenzen; der bestätigte Entzug nach
+  [LH-FA-63](#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) j) ist keine Umgehung.
 - g) Fachliche Änderungen und die dauerhafte Erfassung der daraus entstehenden Provisionierungsabsicht werden atomar
   gespeichert. Externe Zieloperationen erfolgen außerhalb dieser Transaktion. Bei verzögerter Ableitung muss die
   dauerhaft gespeicherte Absicht nach Neustart vollständig und ohne doppelte fachliche Wirkung verarbeitet werden. Eine
@@ -1251,7 +1255,8 @@ abgleicht.
 - i) Die Fachdomäne verantwortet die fachliche Autorisierung und Freigabe. Die generische Provisionierung erzwingt
   Mandanten- und Zielbindung, freigegebene Verwaltungsgrenzen, Eigentumsnachweis und Ausführungsberechtigung. Der
   Connector erzwingt die zielsystemspezifischen technischen Schutzgrenzen, Transportabsicherung und zulässigen
-  Operationen. Unzulässige oder nicht sicher bestimmbare Änderungen werden abgewiesen. Eigentumsnachweis und
+  Operationen. Unzulässige oder nicht sicher bestimmbare Änderungen werden abgewiesen, außer einem bestätigten Entzug
+  nach [LH-FA-63](#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) j). Eigentumsnachweis und
   freigegebener Verwaltungsumfang sind getrennt zu prüfen: Eigentum an einer Ressource berechtigt nicht automatisch zur
   Änderung aller Attribute oder Zuordnungen. Lesender Fremdbestand, verwaltete Teilbereiche und vollständig verwaltete
   Ressourcen sind zu unterscheiden. Die unterstützten Operationen und Garantien eines Connectors (einschließlich
@@ -1346,8 +1351,9 @@ abgleicht.
   Schutzmaßnahme. Wenn: Die betroffene Ressource verarbeitet wird. Dann: Erfolgt kein Schreibzugriff auf sie; der
   Konflikt wird erfasst.
 - **Negative (Verwaltungsgrenze):** Gegeben: Fremdbestand, fehlender Eigentumsnachweis oder nicht freigegebene
-  Operation. Wenn: Ein Auftrag eine unzulässige Änderung verlangt. Dann: Erfolgt kein Zielschreibzugriff; die Abweisung
-  wird erfasst.
+  Operation. Wenn: Ein Auftrag eine unzulässige Änderung verlangt. Dann: Erfolgt kein Zielschreibzugriff außer einem
+  bestätigten Entzug nach [LH-FA-63](#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) j); die Abweisung wird
+  erfasst.
 - **Negative (Mandantengrenze):** Gegeben: Ein Auftrag verweist auf eine fremde Mandantenbindung. Wenn: Er verarbeitet
   wird. Dann: Erfolgt kein Zugriff auf deren Ziel oder Zugangsdaten; die Abweisung wird auditiert.
 - **Negative (Bestandsaufnahme):** Gegeben: Eine Bestandsseite kann nicht gelesen werden. Wenn: Der Abgleich erfolgt.
@@ -1358,6 +1364,10 @@ abgleicht.
   Ein neuer Sollzustand vorliegt und ein erstes Lesen keine Änderung zeigt. Dann: Bleibt weiteres Schreiben außer
   Entzügen nach e) gesperrt, bis sichere Fortsetzung nachgewiesen ist; ohne Nachweis erfolgt sonst kein weiterer
   Schreibaufruf.
+- **Boundary (Feststellung bei Stilllegung):** Gegeben: Eine stillgelegte Zielbindung mit einem Aufruf ohne bekannten
+  Ausgang, für den nicht nachgewiesen ist, wie lange er noch wirken kann. Wenn: Eine berechtigte Person feststellt, dass
+  er nicht mehr wirken kann, und danach eine zweite. Dann: Bleibt der Bereich nach der ersten Feststellung für andere
+  Zielbindungen gesperrt und wird mit der zweiten frei; beide sind auditiert.
 - **Boundary (Entzug nach unbekanntem Ausgang):** Gegeben: Ein Aufruf, der ein Recht herstellt, endete ohne Antwort und
   kann noch wirksam werden, und die Wiederholung eines Entzugs hat im Ziel nachweislich keine weitere Wirkung. Wenn: Das
   Recht danach entzogen wird und der erste Aufruf erst nach dem Entzug wirkt. Dann: Ist der Entzug sofort ausgeführt,
@@ -1433,8 +1443,8 @@ Der BLF-Kern bleibt ohne Provisionierung nutzbar.
   selbst wertet die bereits vorliegenden Fakten und Bedarfsinformationen aus, ohne zusätzliche Connector-Aufrufe
   oder Netzwerkzugriffe zu benötigen. Eine Treffermenge wird nicht vorausgesetzt. Die Zuordnung beruht auf den
   Eigentumsmerkmalen und der stabilen Kennung. Vorhandene Port- und Connector-Verträge, öffentliche Signaturen und
-  die Signatur-Baseline bleiben unverändert. Die nach f) geschuldeten erneuten Lesungen zur sicheren Wiederaufnahme
-  bleiben Teil des Abgleichs.
+  die Signatur-Baseline bleiben unverändert, außer für den bestätigten Entzug nach j). Die nach f) geschuldeten erneuten
+  Lesungen zur sicheren Wiederaufnahme bleiben Teil des Abgleichs.
 - c) Ein eindeutig zugeordneter Treffer mit eigenen Eigentumsmerkmalen und passender stabiler Kennung ist bestätigt,
   soweit die Zuordnungsreihenfolge nach a) und die Bedarfsregel nach e) es ergeben. Bei einem eindeutig
   identifizierten Treffer mit fehlenden eigenen Zielmerkmalen trägt der nachgewiesene lokale Eigentumsbeleg des
@@ -1451,9 +1461,9 @@ Der BLF-Kern bleibt ohne Provisionierung nutzbar.
   Eigentums- oder Identitätsangaben, darunter mehrere Objekte mit denselben Abgleichsmerkmalen und fremde Merkmale
   trotz lokalem Eigentumsbeleg, ergeben mehrdeutig. Nicht-Lesbarkeit oder unzureichende tatsächlich nachgewiesene
   Fakten ergeben ebenfalls mehrdeutig. Bei mehrdeutigen oder nicht klassifizierbaren Objekten wird der Auftrag
-  gesperrt und gemeldet, es findet kein Schreiben statt. Einen beliebigen Treffer auszuwählen ist unzulässig. Der
-  Eigentumsnachweis und der freigegebene Verwaltungsumfang bleiben getrennte Prüfungen nach
-  [LH-FA-62](#lh-fa-62--fachdomänenunabhängige-provisionierung) i). Die Klassifikation setzt keine zusätzlichen
+  gesperrt und gemeldet, es findet kein Schreiben statt außer einem bestätigten Entzug nach j). Einen beliebigen Treffer
+  auszuwählen ist unzulässig. Der Eigentumsnachweis und der freigegebene Verwaltungsumfang bleiben getrennte Prüfungen
+  nach [LH-FA-62](#lh-fa-62--fachdomänenunabhängige-provisionierung) i). Die Klassifikation setzt keine zusätzlichen
   Connector-Fähigkeiten oder Port-Fakten voraus. Die für die jeweilige Entscheidung notwendigen Tatsachen müssen
   im Rahmen des bestehenden Connector-Vertrags tatsächlich nachweisbar sein. Zielbezogene Nachweispflichten der
   IAM-Provisionierung nach [LH-FA-05](#lh-fa-05--provisionierung) k) und den geltenden Zielanforderungen bleiben gültig.
@@ -1539,16 +1549,28 @@ Der BLF-Kern bleibt ohne Provisionierung nutzbar.
   nach c), d) und h) ein. Die Engine entscheidet keine fachlichen Konflikte.
 - h) Für jede Situation ist die Mindestaktion dokumentiert und durch Bibliothekstests der fachdomänenunabhängigen
   Provisionierung gesichert: bestätigt (Abgleich, Ausführung nach Freigabe und Verifikation), ziel-fehlend (Anlage
-  nach Freigabe, sofern Anwesenheit verlangt wird), mehrdeutig (Sperre und Meldung, kein Schreiben), fremd (Meldung,
-  kein Schreiben außer der ausdrücklich freigegebenen Erstübernahme nach d)), außerhalb-der-Verwaltung (Meldung,
-  kein Schreiben), verwaist (Meldung, fachlich autorisierte und auditierte Behandlung nach e)). Die Tests prüfen
-  je Situation auch die negativen Ausgänge und die vollständige eindeutige Zuordnung.
-  Die Situationsnamen und Mindestaktionen werden dokumentiert.
-  Die Adapter-Lastenhefte, die diese Bibliothek nutzen,
-  beziehen sich auf das gemeinsame Vokabular.
+  nach Freigabe, sofern Anwesenheit verlangt wird), mehrdeutig (Sperre und Meldung, kein Schreiben außer einem
+  bestätigten Entzug nach j)), fremd (Meldung, kein Schreiben außer der ausdrücklich freigegebenen Erstübernahme nach
+  d)), außerhalb-der-Verwaltung (Meldung, kein Schreiben), verwaist (Meldung, fachlich autorisierte und auditierte
+  Behandlung nach e)). Die Tests prüfen je Situation auch die negativen Ausgänge und die vollständige eindeutige
+  Zuordnung. Die Situationsnamen und Mindestaktionen werden dokumentiert. Die Adapter-Lastenhefte, die diese Bibliothek
+  nutzen, beziehen sich auf das gemeinsame Vokabular.
 - i) Korrelationen beruhen ausschließlich auf deklarativen Abgleichsmerkmalen und Eigentumsmerkmalen. Ausführbarer
   Kundencode, insbesondere eine ausführbare Korrelations- oder Hook-Schnittstelle, ist in der Klassifikation
   unzulässig ([LH-QA-01](#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik)).
+- j) Trägt allein ein bei der Anlage geschriebener Wert die stabile Kennung und fehlt er an dem einzigen Treffer zu
+  einer Ressource mit lokalem Eigentumsbeleg oder weicht er ab, bleibt das Objekt mehrdeutig. Eine berechtigte Person
+  kann dann einen fachlich freigegebenen Entzug für genau den gelesenen Stand bestätigen, nachdem sie ihn und den
+  letzten bekannten Stand gesehen hat; von geheimen Feldern sieht sie nie einen Wert, sondern allein, ob sie abweichen
+  und ob der Entzug sie ändert, und nur an die Abweichung ist die Bestätigung insoweit gebunden. Ausgeführt wird er
+  allein, soweit er keinen Zugang herstellt oder erweitert, und nur, wenn nachgewiesen ist, dass der bestätigte Stand
+  bis zur Wirkung des Schreibaufrufs unverändert gilt. Ein Löschen verlangt außerdem die Löschfreigabe durch eine andere
+  Person. Abgewiesen wird die Bestätigung, wenn dem Framework bekannt ist, dass das bisherige Objekt unter anderem Namen
+  besteht oder inzwischen fehlte, wenn der Bereich mit einer anderen Zielbindung koordiniert genutzt wird oder wenn sich
+  der gelesene Stand nicht vergleichen lässt. Trägt das Objekt ein fremdes Eigentumsmerkmal oder ist nach einem Restore
+  die Sperre nach [LH-FA-62](#lh-fa-62--fachdomänenunabhängige-provisionierung) j) nicht aufgelöst, erfolgt kein
+  Schreibzugriff. Die Bestätigung wird auditiert, ist kein Eigentumsnachweis und gibt keine andere Änderung frei. Für
+  die IAM-Provisionierung gilt dieser Buchstabe nicht.
 
 **Akzeptanzkriterien:**
 
@@ -1561,7 +1583,12 @@ Der BLF-Kern bleibt ohne Provisionierung nutzbar.
   angelegt. Es entsteht kein zweites Zielobjekt.
 - **Negative (mehrdeutig):** Gegeben: Im Abgleich wurden zwei zu den Abgleichsmerkmalen passende Zielobjekte oder
   widersprüchliche Eigentumsmerkmale beobachtet. Wenn: der Vorab-Abgleich läuft. Dann: wird mehrdeutig klassifiziert,
-  der Auftrag gesperrt und gemeldet, und kein Schreibzugriff findet statt.
+  der Auftrag gesperrt und gemeldet, und kein Schreibzugriff außer einem bestätigten Entzug nach j) findet statt.
+- **Boundary (bestätigter Entzug bei verlorener Kennung):** Gegeben: Eine verwaltete Ressource, deren bei der Anlage
+  geschriebene Kennung im Ziel geleert wurde, und ein freigegebener Entzug. Wenn: der Abgleich läuft, danach eine
+  unberechtigte und dann eine berechtigte Person den gelesenen Stand bestätigt. Dann: wird die erste abgewiesen, und es
+  erfolgt kein Schreibzugriff; nach der zweiten wird allein der Entzug ausgeführt und durch Lesen verifiziert; das
+  Objekt bleibt mehrdeutig. Ändert sich das Objekt nach der Bestätigung, erfolgt kein Schreibzugriff.
 - **Negative (fremd):** Gegeben: Ein Zielobjekt mit gleichem Namen ohne eigene Eigentumsmerkmale und ohne
   tragfähigen lokalen Eigentumsbeleg. Wenn: der Vorab-Abgleich ohne freigegebene Erstübernahme läuft. Dann: wird
   fremd klassifiziert, das Objekt gemeldet und nicht verändert.
@@ -1588,10 +1615,11 @@ Der BLF-Kern bleibt ohne Provisionierung nutzbar.
   bisher bestätigt, bisher verwaist und der erste Abgleich ohne bisherige Einstufung.
 - **Negative (aktuelle Schutzfakten):** Gegeben: Eine früher bestätigte Ressource mit unvollständiger
   Bedarfsermittlung. Wenn: der aktuelle Abgleich einen nicht lesbaren oder widersprüchlichen Zielbefund ergibt.
-  Dann: gilt mehrdeutig mit Sperre, Meldung und ohne Schreibzugriff. Bei eindeutigem aktuell fremdem Bestand oder
-  eindeutig überschrittener Verwaltungsgrenze gilt die entsprechend aktuelle Schutzsituation nach a), einschließlich
-  ihrer Meldung und Schreibgrenze. Erfüllt ein eindeutig bestimmter Fremdtreffer die Verwaltungskriterien nicht,
-  gilt außerhalb-der-Verwaltung nach a) (2). Ein früherer bestätigter Zustand hebt diese Folgen nicht auf.
+  Dann: gilt mehrdeutig mit Sperre, Meldung und ohne Schreibzugriff außer einem bestätigten Entzug nach j). Bei
+  eindeutigem aktuell fremdem Bestand oder eindeutig überschrittener Verwaltungsgrenze gilt die entsprechend aktuelle
+  Schutzsituation nach a), einschließlich ihrer Meldung und Schreibgrenze. Erfüllt ein eindeutig bestimmter Fremdtreffer
+  die Verwaltungskriterien nicht, gilt außerhalb-der-Verwaltung nach a) (2). Ein früherer bestätigter Zustand hebt diese
+  Folgen nicht auf.
 - **Boundary (Zielabwesenheit und letzter Bedarf):** Gegeben: Der letzte lebende fachliche Bedarf entfällt, die
   Zielabwesenheit ist nachgewiesen und Abwesenheit ist der freigegebene Sollzustand. Wenn: der Abgleich läuft.
   Dann: gilt ziel-fehlend, der Sollzustand ist erfüllt und es findet weder eine Anlage noch eine Entfernung statt.
@@ -1648,7 +1676,8 @@ Der BLF-Kern bleibt ohne Provisionierung nutzbar.
   Treffermenge allein begründet keine Mehrdeutigkeit oder zusätzliche Abfrage.
 - **Negative (nicht lesbar und nicht klassifizierbar):** Gegeben: Ein Connector meldet Nicht-Lesbarkeit oder die
   vorliegenden Informationen erlauben keine eindeutige Klassifikation. Wenn: der Vorab-Abgleich läuft. Dann: gilt
-  mehrdeutig, der betroffene Auftrag wird gesperrt und gemeldet, und ein Schreibzugriff erfolgt nicht.
+  mehrdeutig, der betroffene Auftrag wird gesperrt und gemeldet, und ein Schreibzugriff außer einem bestätigten Entzug
+  nach j) erfolgt nicht.
 - **Boundary (Merkmalsnachzug):** Gegeben: Ein eindeutig identifizierter Treffer mit lebendem Bedarf ohne eigene
   Zielmerkmale, mit tragfähigem lokalem Eigentumsbeleg und ohne widersprechende fremde Merkmale. Wenn: der Abgleich
   mit einem Connector läuft, der Eigentumsmerkmale unterstützt. Dann: gilt bestätigt. Fehlende Zielmerkmale werden
@@ -1661,8 +1690,8 @@ Der BLF-Kern bleibt ohne Provisionierung nutzbar.
   Eigentumsbeleg bei einem Connector mit Markerunterstützung. Seine tatsächlich verfügbaren Bestandsfakten können
   fehlende eigene Merkmale und vorhandene fremde Merkmale nicht zuverlässig unterscheiden. Wenn: der Abgleich läuft.
   Dann: ergibt diese unbestimmbare Eigentumslage mehrdeutig, der Auftrag bleibt gesperrt und gemeldet, und weder
-  ein Merkmalsnachzug noch ein sonstiger Schreibzugriff findet statt. Es wird keine zusätzliche Fähigkeit des
-  Connectors vorausgesetzt.
+  ein Merkmalsnachzug noch ein sonstiger Schreibzugriff außer einem bestätigten Entzug nach j) findet statt. Es wird
+  keine zusätzliche Fähigkeit des Connectors vorausgesetzt.
 - **Negative (widersprechende Fremdmerkmale):** Gegeben: Ein Treffer ohne eigene Zielmerkmale trägt trotz lokalem
   Eigentumsbeleg widersprechende fremde Eigentumsmerkmale. Wenn: der Vorab-Abgleich läuft. Dann: gilt mehrdeutig,
   der Auftrag wird gesperrt und gemeldet, und es findet kein Schreibzugriff statt.
@@ -1675,15 +1704,15 @@ Der BLF-Kern bleibt ohne Provisionierung nutzbar.
 - **Negative (Portgrenze und Kundenlogik):** Gegeben: Der bestehende öffentliche Port- und Connector-Vertrag und
   die bestehenden Vertrags- und Signaturprüfungen. Wenn: die Klassifikation bereitgestellt und ihre
   Schnittstellengrenze geprüft wird. Dann: bestehen die vorhandenen Vertrags- und Signaturprüfungen sowie die
-  Qualitätsprüfungen ohne Änderung der vorhandenen Port-Verträge, zugehörigen Vertragsprüfungen und
-  Signatur-Baseline. Ausführbarer Kundencode wird gemäß
+  Qualitätsprüfungen ohne Änderung der vorhandenen Port-Verträge, zugehörigen Vertragsprüfungen und Signatur-Baseline,
+  außer für den bestätigten Entzug nach j). Ausführbarer Kundencode wird gemäß
   [LH-QA-01](#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) abgewiesen, und keine ausführbare
   Korrelations- oder Hook-Schnittstelle wird bereitgestellt.
 
-**Out-of-Scope:** Neue oder geänderte öffentliche Ports, Port-Methoden, Signatur-Baselines oder Connector-Verträge,
-eine zusätzliche Korrelationssprache, ausführbarer Kundencode, fachliche Konfliktentscheidungen der Engine,
-Änderungen an den bestehenden IAM-Bestandsaufnahme- und Provisionierungszusagen sowie Open NET und Open PAM als
-Liefergegenstand oder Voraussetzung.
+**Out-of-Scope:** Neue oder geänderte öffentliche Ports, Port-Methoden, Signatur-Baselines oder Connector-Verträge außer
+für den bestätigten Entzug nach j), eine zusätzliche Korrelationssprache, ausführbarer Kundencode, fachliche
+Konfliktentscheidungen der Engine, Änderungen an den bestehenden IAM-Bestandsaufnahme- und Provisionierungszusagen sowie
+Open NET und Open PAM als Liefergegenstand oder Voraussetzung.
 
 ---
 
@@ -6055,14 +6084,21 @@ Beziehungen und Bedingungen entscheidet.
   bestehen bleibt: Kommt als nächste Wirkung ein Entzug in Betracht, darf sie entziehen. Kommt keiner in Betracht, darf
   sie ohne weitere Wirkung enden, ebenso, wenn sich nicht feststellen lässt, ob es eine solche Änderung gab. Nicht
   zugesagt ist dann, dass eine spätere Einschränkung derselben Verarbeitung eintritt. Der Entzug und dieses Ende sind
-  mit ihrem Grund auditiert. Wer eine Verarbeitung auslöst, gewinnt für sich selbst damit ohne die Zustimmung anderer
-  weder ein Recht noch eine Rolle noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene
-  Zugriffsanfrage genehmigt er nicht. Ein Entzug in einem Ziel (LH-FA-05 p)) scheitert nicht an der Policy: Die dafür
-  nötige Rückführung (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und bleibt auditiert.
-  Ebenso braucht das Anwenden des Einschränkungsprotokolls bei der Initialisierung (LH-FA-55 d)) keine eigene Erlaubnis
-  der Policy; es genügt die Berechtigung, die bei der Einschränkung geprüft wurde. Ebenso brauchen eine Schutzoperation
-  nach LH-FA-61 k) und ein Notfallentzug nach LH-FA-57 h) keine Erlaubnis der Policy; beide schränken allein ein,
-  sperren oder beenden und heben kein Verbot auf.
+  mit ihrem Grund auditiert. Scheitert eine Regel oder ein Befehl der Verarbeitung allein, weil nach dem Auslöser eine
+  Angabe des auslösenden Objekts geändert, erneut gesetzt oder entfernt wurde, hält das einen späteren Entzug einer
+  Rolle oder Beziehung nicht auf: Die Verarbeitung läuft dann mit den Angaben beim Auslöser weiter und lässt aus, was
+  nicht entzieht. Eine Beziehung legt sie dabei allein an Stelle einer bestehenden an. Das ist mit seinem Grund
+  auditiert. Nicht zugesagt ist es, wenn der Entzug von etwas Ausgelassenem abhängt, wenn ihn eigener Programmcode der
+  Anwendung ausführt oder solcher davor scheitert, wenn er selbst auch mit den Angaben beim Auslöser unzulässig ist,
+  wenn ein anderes Ereignis als die Änderung dieses Objekts die Verarbeitung ausgelöst hat und wenn das auslösende
+  Objekt gelöscht ist. Wer eine Verarbeitung auslöst, gewinnt für sich selbst damit ohne die Zustimmung anderer weder
+  ein Recht noch eine Rolle noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene Zugriffsanfrage
+  genehmigt er nicht. Ein Entzug in einem Ziel (LH-FA-05 p)) scheitert nicht an der Policy: Die dafür nötige Rückführung
+  (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und bleibt auditiert. Ebenso braucht das
+  Anwenden des Einschränkungsprotokolls bei der Initialisierung (LH-FA-55 d)) keine eigene Erlaubnis der Policy; es
+  genügt die Berechtigung, die bei der Einschränkung geprüft wurde. Ebenso brauchen eine Schutzoperation nach LH-FA-61
+  k) und ein Notfallentzug nach LH-FA-57 h) keine Erlaubnis der Policy; beide schränken allein ein, sperren oder beenden
+  und heben kein Verbot auf.
 - h) Aus welchen Beziehungen und Attributen das aktivierte Modell Rechte ableitet und aus welchen die freigegebenen
   Regeln und Abbildungen Konten und Zuordnungen in Zielen ableiten ([Sollzustand](#glossar-sollzustand)), ist aus ihnen
   erkennbar. Die Änderung einer solchen Beziehung oder eines solchen Attributs ist geschützt: Sie unterliegt der Policy
@@ -6245,6 +6281,11 @@ Beziehungen und Bedingungen entscheidet.
   einer Zugriffsanfrage, und eine Identität, die die neue Rolle schon trägt. Wenn: der Wechsel erfolgt. Dann: enden nur
   die von Prozessen des Pakets angelegten Zuweisungen, die übrigen bleiben, die bestehende neue Zuweisung bleibt
   unverändert, und der Prozess läuft zu Ende.
+- **Boundary (Scheitern durch spätere Änderung):** Gegeben: Ein Prozess, der eine Angabe eines Objekts in ein
+  eindeutiges Attribut übernimmt und danach eine Rolle einer Person beendet, und ein zweiter, der ihr vor dem Beenden
+  eine andere Rolle nach dieser Angabe zuweist. Wenn: sie die Angabe nach dem Auslöser so ändert, dass der erste Schritt
+  scheitert, in weiteren Läufen erneut mit demselben Wert setzt und entfernt. Dann: endet die Rolle in jedem Lauf, die
+  andere erhält sie nicht, ein seither von Hand geänderter Wert bleibt, und das Audit nennt den Grund.
 - **Boundary (Anfrage für die auslösende Person):** Gegeben: Ein Prozess, der für die auslösende Person eine
   genehmigungspflichtige Rolle anfragt. Wenn: sie ihn auslöst, selbst zu entscheiden versucht und danach eine
   unbeteiligte berechtigte Person genehmigt. Dann: entsteht die Anfrage, die eigene Entscheidung wird abgewiesen und
@@ -8461,3 +8502,7 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.123.0 | 2026-12-23 | Daten ohne Mandant: Die Installation zeichnet auf, welcher Mandant welchen Verwaltungsbereich eines Ziels belegt und ob er sich mit dem eines anderen überschneidet; die Aufzeichnung gehört wie die der belegten Zugänge keinem Mandanten (LH-FA-36 b)) | — |
 | 0.124.0 | 2026-12-23 | Löschumfang bei Ressourcen einer Fachdomäne ohne IAM: Diente eine Ressource allein dem gelöschten Objekt, bleibt ihr ausstehender Entzug ausführbar, auch einer, der auf eine Freigabe wartet; ihre Kennung und die dafür nötigen Angaben bleiben, bis er verifiziert oder durch eine berechtigte Entscheidung verworfen und kein Aufruf mehr ungeklärt ist, und der offene Vorgang wird gemeldet; für die IAM-Provisionierung unverändert (LH-FA-02 mit „Boundary (Löschumfang)“, ergänzt, und „Boundary (Löschumfang, Ressource einer Fachdomäne)“, neu) | — |
 | 0.125.0 | 2026-12-23 | Umfang ändert sich zwischen Prüfung und Schreibaufruf: Kann ein Connector das nicht ausschließen, gibt er es an, und an den in der Zielbindung so genannten und freigegebenen Arten von Ressourcen werden allein Entzüge ausgeführt, nach erneuter Prüfung unmittelbar vor jedem Schreibaufruf; ein danach gelesener fremder Bereich wird gemeldet (LH-FA-62 i) mit „Negative (Capability)“, ergänzt, und „Boundary (Umfang ändert sich vor dem Schreiben)“, neu) | — |
+| 0.126.0 | 2026-12-23 | Entzug bei verlorener Kennung: Fehlt einem verwalteten Objekt der bei der Anlage geschriebene Wert, der allein seine Kennung trägt, oder weicht er ab, kann eine berechtigte Person einen freigegebenen Entzug für genau den gelesenen Stand bestätigen; das Objekt bleibt mehrdeutig, Löschen verlangt außerdem die Löschfreigabe durch eine andere Person, für die IAM-Provisionierung gilt es nicht (LH-FA-63 j) und „Boundary (bestätigter Entzug bei verlorener Kennung)“, neu; LH-FA-63 c), h), „Negative (mehrdeutig)“, „Negative (aktuelle Schutzfakten)“, „Negative (nicht lesbar und nicht klassifizierbar)“, „Negative (unbestimmbare Markersemantik)“ und „Out-of-Scope“ sowie LH-FA-62 f), i) und „Negative (Verwaltungsgrenze)“, ergänzt) | — |
+| 0.127.0 | 2026-12-23 | Klarstellung zum bestätigten Entzug bei verlorener Kennung: Auch die Aussagen, dass vorhandene Port- und Connector-Verträge und die Signatur-Baseline unverändert bleiben, nehmen ihn aus, wie schon „Out-of-Scope“ (LH-FA-63 b) und „Negative (Portgrenze und Kundenlogik)“, ergänzt) | — |
+| 0.128.0 | 2026-12-23 | Stilllegung einer Zielbindung mit ungeklärtem Schreibaufruf: Ist nicht nachgewiesen, wie lange der Aufruf noch wirken kann, gilt die sichere Fortsetzung auch dann als nachgewiesen, wenn zwei berechtigte Personen unabhängig vom Connector feststellen, dass er im Ziel nicht mehr wirken kann; die Feststellung wird auditiert (LH-FA-62 e) mit „Boundary (Feststellung bei Stilllegung)“, neu) | — |
+| 0.129.0 | 2026-12-23 | Scheitern einer Verarbeitung durch eine spätere Änderung: Wird eine Angabe des auslösenden Objekts nach dem Auslöser geändert, erneut gesetzt oder entfernt und scheitert deshalb ein Schritt, hält das einen späteren Entzug einer Rolle oder Beziehung nicht auf; die Verarbeitung lässt aus, was nicht entzieht (LH-FA-50 g), ergänzt, und „Boundary (Scheitern durch spätere Änderung)“, neu) | — |

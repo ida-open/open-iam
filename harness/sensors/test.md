@@ -182,6 +182,23 @@ Argumentstelle und die Meldung mit dem Ausdruckspfad. Eine Operation ohne Einord
 `blf-catalog` prüft die Abweisung bei Übergabe und Aktivierung neben einem aktiven Vorgänger samt Audit, `blf-engine`
 das Laden eines gespeicherten unzulässigen Stands (`SPEC-238` Nr. 1, `SPEC-041` d)). · seit slice-614
 
+## Testbindung der Validierungsregeln
+
+`blf-model-tests` und `blf-rules` prüfen Form, Typen und Lesewege einer Regel `REJECT`, `blf-catalog` ihre Übergabe und
+Aktivierung. `blf-engine` prüft die Auswertung am geladenen Stand mit und ohne ruhende Beziehungen, die Reihenfolge der
+Abweisungen und die Auditangaben je Auswertung (`SPEC-461` Nr. 3, `SPEC-340` Nr. 3 d)).
+Am Objektport prüft `blf-engine` den vorgesehenen Stand mit neuen, entfernten und ersetzten Beziehungen, die Stelle
+zwischen Eindeutigkeit, `MutationGuard` und der Prüfung auf eigene Vorteile, den unveränderten Bestand nach einer
+Abweisung und `evaluations` je Ereignis samt Berechtigungsmodell (`SPEC-440` Nr. 5 i) bis k), `SPEC-123`).
+Laufen beide Durchläufe mit und ohne ruhende Beziehungen, steht je Regel ein Eintrag im Audit.
+`open-iam-identity` prüft, dass die Ruhenssicht vor dem Schreiben genau die Beziehungen nennt, für die der Teilnehmer
+danach einen Ruheeintrag schreibt, und den Lebenszyklus je Aufruf und Identität höchstens einmal liest (`SPEC-341`
+Nr. 1 f)).
+`blf-security` prüft den Modellstand einer verneinten Frage. Prozessbefehle werten keine Validierung aus: `blf-engine`
+prüft je Befehlsart, dass ein wirksamer Befehl auf einen Typ mit aktiver Validierung nach der Prüfung auf eigene
+Vorteile mit `PORT_NOT_CONFIGURED` endet, ein Befehl ohne Wirkung `NO_EFFECT` bleibt und andere Regeln nicht sperren.
+· seit slice-302
+
 ## Testbindung der Prozessausführung
 
 `blf-process` prüft für beide Adapterbindungen die regulären Aufrufe eines vollständigen Worker-Durchlaufs.
@@ -354,6 +371,12 @@ Der Objektbefehl bindet die gewählten Feldbelege an die tatsächlich geänderte
 Die Fälle zum Lesestand ändern Zielobjekt, Kante oder Urhebermenge zwischen den Auswertungen beider Kandidaten in
 derselben Transaktion. Sie prüfen gleiche Werte und Urheber, die neue Lesung im nächsten Schritt, am gespeicherten
 Objekt und in der Berechnung, den Fehler der ersten Lesung und den Aufwand an der Grenze.
+Die Fälle zur Ereignisgrundlage lesen `original_state` nach jedem Schreibschritt: Versionen, Eingaben je Lesung und
+Regelschritt, Urheber und übernommene Urheber, ohne Werte. Der folgende Schritt entscheidet auf O nach dem Eintrag.
+Wegwechsel, Abweisung, Rollback und Replay schreiben keinen; ein Eintrag, der nicht zur Definition passt, macht die
+Position offen. Lesungen, die nicht zu ihrem Teilausdruck passen, beenden den Schritt vor der Schreibung; ein fehlender
+oder nicht nachgewiesener Regelstand lässt ihn scheitern, ohne die Position offen zu machen. Die Engine-Fälle halten die
+Lesungen je Teilausdruck und die erneute Auswertung auf ihnen, auch bei fehlendem Pfad und fremdem Mandanten.
 
 Die Unit-Fälle zur Versionsherkunft beobachten Bereich, einmalige Ergänzung des Schreibnachweises und
 Feldzuordnung im Codec.
@@ -592,6 +615,10 @@ Textform der Suchwerte; ein `CLEAR` aus der Ablage wird nicht erneut ausstehend.
 die Folgen einer archivierten Löschung für Principal, Lebenszyklus, erste Person, Ruheeinträge und Sperrvermerke.
 Endet dabei ein Ruheeintrag, trägt die Kantenmenge der fortbestehenden Quelle auch die Urheber der Löschung; ebenso
 vereinigt der Ruheeintrag einer neuen Relation zu einer ausgetretenen oder gelöschten Identität die Urheber des Aufrufs.
+
+Fälle zum Verbindungsaufbau der Upgrade-Profile und der Audit-Prüfung halten Kennwort und Treibertext aus Meldung,
+Ursache und Protokoll heraus. Vier Profile und die Audit-Prüfung starten dafür als eigener Prozess; geprüft werden ihr
+Status und ihre Ausgabe.
 
 ## Testbindung der Archivwiederanwendung
 

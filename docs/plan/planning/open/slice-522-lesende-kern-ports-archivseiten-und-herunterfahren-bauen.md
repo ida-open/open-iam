@@ -100,6 +100,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] **E2E-Szenarien:** `E2E-017`, `E2E-038` laufen vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts
+      hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der
+      Slice nach `in-progress/` geht. Zu `E2E-017` baut dieser Slice auch die Abweisung: Ohne `UnitOfWork` scheitert
+      die Initialisierung mit `TRANSACTION_ADAPTER_NOT_CONFIGURED` (`SPEC-120`), bevor eine Anfrage angenommen wird,
+      und die Testdatenbank sieht keine Anweisung. Rot, wenn der Start ohne `UnitOfWork` gelingt oder einen anderen
+      Code meldet.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

@@ -28,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordedFieldInputs
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -42,6 +43,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
@@ -215,7 +217,7 @@ private class HerkunftsKomposition {
     private val objectPort = ObjectComponent(
         unit, objects, events, authorization, audit, catalog, listOf(IdentityLifecycleRecorder(records, clock)),
         clock, ledger = ledger, counters = counters, relations = relations,
-        standCauses = standCauses,
+        standCauses = standCauses, validations = ObjectValidations(RuleStands(catalog, declarations)),
     )
 
     fun anlegen(): HerkunftsSoll {
@@ -296,6 +298,10 @@ private class HerkunftsKomposition {
                 tx, tenantId, step, subject, correlationId, checkNotNull(it.observed),
             )
         }
+
+        override fun evaluateRecorded(
+            tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs,
+        ) = evaluation.evaluateRecorded(tx, tenantId, step, field, inputs)
     }
 
     private fun beobachteteHistorie() = object : ObjectVersionProvenanceStore by objects {

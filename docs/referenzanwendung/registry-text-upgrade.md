@@ -6,10 +6,17 @@ Schemadatei ab. d-migrate erzeugt die PostgreSQL-DDL.
 [ADR-0028](../plan/adr/0028-persistenzschema-ableitung-der-schemadatei.md) ·
 [ADR-0097](../plan/adr/0097-postgresql-hash-regeln-fuer-gewoehnlichen-objekttext.md)
 
-Tragen Sie kein Kennwort in die Variablen `OPENIAM_…_JDBC_URL` dieser Seite ein. Eine ungültige Adresse geben die
-Werkzeuge derzeit samt Kennwort im Fehlertext aus. Legen Sie das Kennwort in die Kennwortdatei des PostgreSQL-Treibers
-(`~/.pgpass` oder die Datei, die `PGPASSFILE` nennt), lesbar allein für das Betriebskonto. Setzen Sie die Variablen
-aus einer geschützten Prozessumgebung, nicht als Argument auf der Befehlszeile und nicht in einer Datei im Repository.
+Legen Sie das Kennwort nicht in die Variablen `OPENIAM_…_JDBC_URL` dieser Seite, sondern in die Kennwortdatei des
+PostgreSQL-Treibers (`~/.pgpass` oder die Datei, die `PGPASSFILE` nennt), lesbar allein für das Betriebskonto. Setzen
+Sie die Variablen aus einer geschützten Prozessumgebung, nicht als Argument auf der Befehlszeile und nicht in einer
+Datei im Repository.
+
+Kommt keine Verbindung zustande, nennt die Meldung der Werkzeuge die Variable und den SQLSTATE, nicht die Adresse und
+nicht den Text des Treibers. `08001` steht für einen nicht erreichbaren Server, einen Rechnernamen oder ein Schema
+der Adresse, das der Treiber nicht kennt, `99999` in der Regel für eine Adresse, die er nicht lesen kann, `28P01` für
+ein abgewiesenes Kennwort, `08004` meist für ein fehlendes Kennwort: Der Treiber hat in der Kennwortdatei keinen
+passenden Eintrag gefunden. Die übrigen Werte des Servers erklärt die
+[Liste der Fehlercodes von PostgreSQL](https://www.postgresql.org/docs/current/errcodes-appendix.html).
 
 ## Migrationspaket vorbereiten
 
@@ -186,9 +193,12 @@ Tabelle `blf_process_instance` schon hat:
 Ein zweiter Lauf des Nachschritts der Folgeschlüssel ändert nichts; im Zweifel führen Sie ihn aus.
 
 Halten Sie für jedes Paar und jeden Nachschritt alle Prozesse an und starten Sie nach dem letzten Commit allein die neue
-Anwendung; ein älterer Stand kennt die ergänzten Spalten nicht. Erzeugen Sie je Paar ein
-Vorwärtsskript; legen Sie dazu die Schemadateien des Paars als `before.yaml` und `after.yaml` ab. Verwenden Sie das
-d-migrate-Image aus dem [Schemaskript der E2E](../../tools/repo/durchstich-schema.sh).
+Anwendung; ein älterer Stand kennt die ergänzten Spalten nicht. Arbeitet ein älterer Kern nach dem Upgrade weiter,
+hält er die Ergebnisse seiner Schreibschritte nicht fest. Ändert ein solcher Schritt keinen Wert, ist das später nicht
+erkennbar; der Prozess rechnet dann mit dem alten Wert weiter, und ein Entzug kann ausbleiben.
+
+Erzeugen Sie je Paar ein Vorwärtsskript; legen Sie dazu die Schemadateien des Paars als `before.yaml` und `after.yaml`
+ab. Verwenden Sie das d-migrate-Image aus dem [Schemaskript der E2E](../../tools/repo/durchstich-schema.sh).
 
 ```sh
 d-migrate schema migrate --strict --dialect=postgresql --target-version=19 \

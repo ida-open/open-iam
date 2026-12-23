@@ -76,7 +76,8 @@ import java.util.UUID
  * oder Schreiben meldet (SPEC-440 Nr. 3). `PERSISTENCE_UNAVAILABLE` und `TransactionFailed` reichen unverändert durch.
  *
  * Grenze: Die Frage an den Port bei einem geschützten Merkmal (SPEC-382 Nr. 5 f)) und die Prüfung nach SPEC-404 laufen
- * hier nicht.
+ * hier nicht. Eine aktive Validierung für den Typ des Objekts wertet der Befehl nicht aus: `prepare` endet dann
+ * nach der Prüfung auf Vorteile mit `PORT_NOT_CONFIGURED`, ein `UPDATE_OBJECT` ohne Wirkung ist `NO_EFFECT`.
  */
 class ObjectProcessObjectCommands internal constructor(
     private val objects: ObjectStore,
@@ -84,6 +85,7 @@ class ObjectProcessObjectCommands internal constructor(
     private val writer: EngineObjectWriter,
     private val mutations: ObjectMutationHooks,
     private val rights: ObjectMutationRights?,
+    private val validation: CommandValidation,
     private val isManagedType: (String) -> Boolean,
     private val audit: AuditWriter,
     private val clock: Clock,
@@ -200,6 +202,7 @@ class ObjectProcessObjectCommands internal constructor(
         if (prepared == null && !unchanged) checks.checkActiveModel(tx, context, rejection)
         val checked = prepared?.let { checkRights(tx, it, checkNotNull(guard), write, change, rejection) }
         writer.requireUnique(handle)
+        if (!unchanged) validation.checkProcess(tx, tenantId, typeId)
         val noEffect = if (unchanged) CommandResult(CommandResult.Outcome.NO_EFFECT, change.before?.id) else null
         val processWrite = fieldProvenance?.let {
             ProcessWriteProvenance(context.instanceId, context.stepId, context.commandId, it)
