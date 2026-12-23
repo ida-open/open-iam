@@ -229,3 +229,38 @@ In der Datei steht sie in einer Zeile, die Kennung als Link.
 ### Verdikt der Nachschau
 
 **Vorlagereif.** N-1 und N-2 sollten vor der Vorlage mit hinein; eine weitere Nachschau brauchen sie nicht.
+
+---
+
+## Übernahme `f564e34cb` und `463f95b10` — 2026-12-23
+
+Verglichen ist die Spezifikation vor `463f95b10` mit der nach `f564e34cb`, wortweise und je Abschnitt, damit neben dem
+Wortlaut auch die Lage jeder Einfügung geprüft ist. Jeder Block der beiden Entwürfe ist zusätzlich im neuen Text
+gesucht. Tests sind nicht gefahren.
+
+**Keine Findings.**
+
+| Geprüft | Ergebnis |
+|---|---|
+| SPEC-401 Nr. 4 a) (7) | wörtlich, an der Stelle von „Sonst scheitert der Versuch“; der Satz zum nächsten Befehl bleibt |
+| SPEC-401 Nr. 4 h) | „Neunzehn“; sechzehntens bis neunzehntens hinter fünfzehntens und vor i) |
+| SPEC-401 Nr. 4 k) (1) | beide Fälle wörtlich, hinter dem ersten und vor den beiden zu O; „Dann gilt dasselbe“ bezieht sich weiter auf den Fall davor |
+| SPEC-401 Nr. 4 k) (3), (4), (6) | wörtlich, am Ende von (3), als erster Satz von (4), hinter „Nr. 3 e)“ in (6) |
+| SPEC-123 | beide Einfügungen wörtlich, in den Sätzen zu `UNDETERMINED_ATTRIBUTE` und zu `rejectedCode` |
+| SPEC-340 Nr. 3 d) und Nr. 7 a) | wörtlich, an der Stelle der ersetzten Sätze |
+| Historie | je eine Zeile am Ende, richtige Stellen, keine Entscheidung und kein Slice genannt; keine bestehende Zeile geändert |
+| Index und Vermerke | Entscheidung angenommen, die beiden teils abgelösten tragen den Vermerk in Datei und Index; geändert ist dort allein der Status |
+| Entscheidung selbst | N-1 bis N-3 eingearbeitet, „sofort“ vermerkt, sonst unverändert |
+
+**Teil zu [ADR-0211](../plan/adr/0211-lokale-stempel-fuer-build-werkzeuge-und-doku.md)** gegen `fe441b8fa`:
+vollständig und wörtlich. SPEC-513 Anm. 6 Nr. 1 (drei Stellen), Nr. 3 am Ende, Nr. 10, Nr. 11 vor Anm. 7, SPEC-487
+Anm. 4 und die Zeile der Historie stehen an der vorgesehenen Stelle. Der Vermerk zur Teilablösung steht wie im Entwurf
+vorgesehen allein im Index. `f564e34cb` ändert an diesem Teil nichts.
+
+Außer diesen Einfügungen unterscheidet sich kein Wort der Spezifikation; die gleichzeitige Bearbeitung hat nichts
+verloren oder verdoppelt. Dass der Text zu dieser Entscheidung in einem Commit mit anderer Kennung liegt, nennt die
+Nachricht von `f564e34cb`; das genügt.
+
+### Verdikt der Übernahme
+
+**In Ordnung.**
