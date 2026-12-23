@@ -144,3 +144,99 @@ ausdrücklich nennen; will er sie nicht tragen, braucht es dafür einen Satz im 
 F-5 gehören in dieselbe Korrektur, halten die Vorlage allein aber nicht auf.
 
 **Übergabe:** alle Findings an den Verfasser (Architect). Dieser Report ersetzt keine Verifikation.
+
+---
+
+# Nachschau zur Neufassung `7c2eabffa` — 2026-12-23
+
+Einmalige Nachschau durch den Reviewer. Gegenstand sind die neu gefasste ADR und ihr Entwurf für die Spezifikation. Die
+Abläufe sind am Text hergeleitet, nicht ausgeführt.
+
+## Frühere Findings
+
+| ID | Ergebnis | Begründung |
+|---|---|---|
+| F-1 | behoben, Rest vertretbar | Der offene Eintrag an der Quelle des Zwischenwerts belegt die Änderung. Um die Aufgabe des Vermerks aufzuhalten, muss bei jedem ihrer Läufe ein Auftrag für den Zwischenwert offen sein, und solange er offen ist, besteht auch der Eintrag. U müsste also jeden Lauf der Aufgabe treffen und zugleich jeden Durchlauf des Schritts verfehlen. Ein praktikabler Weg, den Entzug dauerhaft zu verhindern, ist das nicht, auch nicht über Relationen |
+| F-2 | behoben | Punkt (7) gilt mit und ohne Warten. Ein Weg am Beleg vorbei steht in F-8 |
+| F-3 | behoben | `blockWaits` zählt allein dieses Warten und beginnt nach einem Versuch nicht neu |
+| F-4 | behoben | Die Fälle stehen im Entwurf; zu ergänzen sind die aus F-7 bis F-9 |
+| F-5 | behoben | Die Begründung folgt jetzt dem Wortlaut; das Schreiben desselben Werts ist als Frage herausgestellt |
+| F-6 | entfallen | Der Rechtezähler wird nicht mehr zusätzlich erhöht |
+
+## Neue Findings
+
+| ID | Kategorie | Befund | Quelle | Stelle | Klasse |
+|---|---|---|---|---|---|
+| F-7 | HIGH | Der offene Eintrag eines Zwischenwerts trägt die `revision` des Zurückschreibens, nicht die der Änderung dahinter. Eine eigene Schreibung oder eine Änderung vor dem Auslöser gilt so als fremd und danach geschehen; es wird im Zweifel entzogen, obwohl niemand etwas geändert hat | SPEC-386 Nr. 8 e); [ADR-0164](../plan/adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) Nr. 5; Buchstabe g | Entwurf zu SPEC-401 Nr. 4 a) (5) | Beleg ordnet eine Änderung falsch zu |
+| F-8 | HIGH | `ownRevisions` nennt auch Stände, die eine eigene Transaktion nur gelesen und nicht erhöht hat. Denselben Stand trägt dann die fremde Änderung davor, und sie gilt als eigene | SPEC-386 Nr. 6 | Entwurf zu SPEC-124 und SPEC-401 Nr. 4 a) (5) | Beleg ordnet eine Änderung falsch zu |
+| F-9 | HIGH | Belegt allein ein offener Eintrag die fremde Änderung, fehlen deren Urheber in der Prüfung auf eigene Vorteile. Beendet der Entzug ein Verbot gegen sie, gewinnen sie ein Recht | Buchstabe g; Entscheidung Nr. 5 | Entwurf zu SPEC-401 Nr. 4 a) (7) | Urheber einer Wirkung fehlen |
+| F-10 | HIGH | O wirkt jetzt auch, ohne dass eine hinzugekommene Identität betroffen ist, und ein Fehler von N nimmt nicht mehr den regulären Fehlerweg. Das ändert [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 3 und Nr. 5; `Supersedes` nennt sie nicht | AGENTS.md §3.5 | Kopf der ADR | Teilablösung unvollständig |
+| F-11 | LOW | Hält `EVALUATE_RULE` im Zweifel ein Regelresultat fest, gab es keine Auswertung mit bestimmtem Ergebnis. Was `decisionId` und Beleg dann nennen, fehlt. Unter den anzugleichenden Stellen fehlt SPEC-340 Nr. 7 a) | SPEC-462 Nr. 3; SPEC-441 Nr. 4 f) | Entwurf zu Punkt (7) | Nachzug unvollständig |
+
+F-7 und F-8 sind dieselbe Klasse. Die Korrektur muss deshalb jede Herkunft einer `revision` abdecken: Beitrag am
+Vermerk, offener Eintrag einer nicht berechneten Eingabe, offener Eintrag eines Zwischenwerts, je bei erhöhender und bei
+geteilter Sperre.
+
+### Ablauf zu F-7
+
+1. Der Prozess schreibt `s` mit Stand 11; `ownRevisions` nennt die Anlage mit 10 und die Schreibung mit 11.
+2. Die Neuberechnung ändert daraus den Zwischenwert M und erhöht den Zähler auf 12. Der offene Eintrag zu M trägt 12,
+   in seinen `contributions` steht `s` mit 11.
+3. Der Auftrag für K geht in `QUARANTINED`; der Eintrag zu M bleibt damit offen, und der Schritt wartet nicht.
+4. 12 ist höher als 10 und steht nicht in der Liste, also gilt eine fremde Änderung als festgestellt. Ist K unbestimmt,
+   endet die Rolle im Zweifel.
+
+**Richtung:** Bei einem Eintrag mit `contributions` zählen allein diese, nicht seine eigene `revision`.
+
+### Ablauf zu F-8
+
+1. Die Instanz entsteht bei Stand 10 und schreibt `s` mit Stand 11, einem Eingang von K. K wird auf O „nein“.
+2. U ändert x mit Stand 12; die Berechnung weist den Vorteil ab, und K bleibt unbestimmt.
+3. Der nächste Schritt schreibt eine Notiz, die für keine Berechtigung zählt. Er sperrt den Zähler geteilt und hält 12
+   fest.
+4. Der Beitrag von U trägt 12, gilt also als eigen. Liegt x an einem verbundenen Objekt, fehlt in der ersten Stunde auch
+   der andere Beleg: Der Versuch scheitert, am Ende steht `FAILED`, und die Rolle bleibt.
+
+**Richtung:** Die Liste nennt je eigener Schreibung Stelle und Stand; eigen ist allein, was in beidem übereinstimmt.
+Das trennt auch eine eigene Relation von einer fremden.
+
+### Ablauf zu F-9
+
+1. V trägt eine Rolle mit einem Verbot, das V trifft. Der Prozess beendet sie, wenn K „nein“ ergibt.
+2. V schreibt laufend X, die Quelle des Zwischenwerts M; M bleibt gleich. Am Vermerk von K entsteht kein Beitrag.
+3. Nach der Frist belegt der offene Eintrag zu X die fremde Änderung, und die Rolle endet im Zweifel. Damit entfällt
+   das Verbot.
+4. Geprüft wird mit den Urhebern von O, N und den Beiträgen des Vermerks. V ist nicht darunter.
+
+**Richtung:** Für d) und für hinzugekommene Identitäten zählen die Urheber jeder Änderung, die nach (5) als fremd
+festgestellt ist, gleich aus welchem Beleg.
+
+## Antworten auf die Fragen
+
+1. **F-1, Rest:** vertretbar, siehe oben. Zur dritten hingenommenen Bedrohung: Zwischen Auslöser und Anlage liegt nur
+   mit einem Messaging-Adapter Zeit; ohne ihn entsteht die Instanz in derselben Transaktion. Mit ihm kann eine einzige
+   Änderung in diesem Fenster den Entzug abwenden, wenn sie ein verbundenes Objekt trifft und der Prozess selbst einen
+   Eingang von K schreibt. Das ist eng und hinnehmbar, die ADR sollte diese Folge aber so benennen.
+2. **`ownRevisions`:** Activities und Wiederanlauf sind in Ordnung. Befehle einer Activity gehören zur Transaktion des
+   Schritts, und eine Wiederholung mit gleicher `commandId` wirkt nicht neu. Falsch zugeordnet wird nach F-7 und F-8.
+3. **`EVALUATE_RULE`:** kein Widerspruch in der Sache. O rechnet mit einem bestimmten Wert oder entzieht nur im Zweifel;
+   aus dem unbestimmten Wert entsteht weiter nichts Gewährendes. Offen ist allein F-11.
+4. **Kein neues Recht:** bis auf F-9. Der falsche Entzug durch Dritte ist begrenzt: Trägt O den Wert der
+   Ereignisversion, ist der Entzug das Ergebnis der sofortigen Verarbeitung; im Zweifel geht das Warten voraus, soweit
+   eine Aufgabe zu einer eigenen Schreibung aussteht.
+5. **Teilablösung:** gegenüber
+   [ADR-0164](../plan/adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) eng und richtig,
+   gegenüber [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) unvollständig (F-10).
+   Dass F-2 schon eine Lücke der geltenden Regeln ist, trifft zu. In der Liste der Slices fehlen
+   slice-627, der das Warten auf die Aufgabe des Vermerks baut (W1 bis W3), und slice-617, der die Instanz bei
+   Anlage und Schreibung ergänzt.
+6. **Pflichtfälle:** Jede Entscheidung hat einen Fall mit roter Mutation. Hinzu kommen F-7 in elftens (eigene Schreibung
+   über einen Zwischenwert; rot, wenn die `revision` des Eintrags zählt), F-8 in neuntens (eigene Schreibung ohne
+   Erhöhung nach der Änderung von U; rot, wenn allein der Stand verglichen wird) und F-9 in zwölftens (Beleg allein über
+   einen offenen Eintrag; rot, wenn nur Beiträge des Vermerks zählen).
+
+## Verdikt der Nachschau
+
+**Vorlagereif:** nein, noch nicht, wegen F-7 bis F-10. Der Ansatz trägt und bleibt. Zu ändern sind der Vergleich in
+SPEC-401 Nr. 4 a) (5) samt Form von `ownRevisions`, die Urheber in Punkt (7), der Kopf der ADR und drei Pflichtfälle.
+Folgt die Korrektur den genannten Richtungen, genügt ein Fix-Nachweis des Verfassers ohne weitere Nachschau.
