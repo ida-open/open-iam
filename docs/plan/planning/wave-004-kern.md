@@ -204,7 +204,7 @@ vergessen wird.
 | [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
 | [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) | Regel-Szenarien zu fehlenden Werten und Validierungen | SPEC-466 |
 | [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
-| [slice-650](open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) | Pseudonymisierte Werte im Prozessbefehl schreiben | SPEC-401, SPEC-236, SPEC-242 |
+| [slice-650](in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) | Pseudonymisierte Werte im Prozessbefehl schreiben | SPEC-401, SPEC-236, SPEC-242 |
 | [slice-651](open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) | Entzug aus dem Stand des Ereignisses bei unbestimmtem Attribut | SPEC-401, SPEC-124 |
 
 ### Anschlussbedingungen aus der Roadmap
@@ -592,7 +592,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Vermerke aus slice-627.
   - Tresorlesung mit Sperre: slice-582 →
     [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-280.
-    slice-317 → [slice-650](open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und der
+    slice-317 → [slice-650](in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und der
     Prozessanschluss von slice-302.
   - Szenarien ohne eigenen Bau:
     [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) ohne offenen Vorgänger;

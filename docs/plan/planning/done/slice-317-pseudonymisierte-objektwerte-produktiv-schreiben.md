@@ -51,7 +51,7 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
   Die Wiederverwendung des bestehenden Lösch-Cleanup führt den versionsbezogenen Freigabepfad fort.
 - Kein neuer Wert über einen Prozessbefehl (`CREATE_OBJECT`, `UPDATE_OBJECT`): Er muss prüfen, ohne zu schreiben, und
   braucht dafür die Trennung in `propose` und `record`. Das baut
-  [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) auf diesem Slice auf; bis dahin
+  [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) auf diesem Slice auf; bis dahin
   weist der
   Befehl solche Werte ab wie heute (O19).
 - Kein `getForUpdate` am Port, an den Adaptern und im Vertrag (`VLT-CT-07`): Das liefert
@@ -210,7 +210,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-235` Nr. 7 a) bis c): ersetzen, entfernen, unverändert lassen, neue Schlüssel nur mit Klartext | O2 |
 | `SPEC-235` Nr. 7 e): Formen je Wert | Ausnahme: [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md); hier übergeben (O1) |
 | `SPEC-236` Nr. 1: `pseudonymize` und Formbildung in der `UnitOfWork` des Aufrufers, Gleichheitsformen aus demselben Schlüsselbestand | O1, L3 |
-| `SPEC-236` Nr. 1: `propose`, `record`, `ProposedPseudonym` | Ausnahme: [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) |
+| `SPEC-236` Nr. 1: `propose`, `record`, `ProposedPseudonym` | Ausnahme: [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) |
 | `SPEC-236` Nr. 2: Zahl der Versionen, Reihenfolge der Attribute | L1, O8 |
 | `SPEC-236` Nr. 5: fehlende Verfügbarkeit; a) bis c) benötigte Schlüssel | O15; O1, O4, O17 |
 | `SPEC-236` Nr. 7 a), b), c) | O8, O15; O14; O4, O5 |
@@ -221,7 +221,7 @@ Aussagen-Berührung steht hier gar nicht.
 | ebenda Satz 7: verschwundener Eintrag oder entfallener Suchbezug ist ein gewöhnlicher `CONFLICT`, der ganze Aufruf läuft neu | O5 |
 | ebenda Satz 8: ungültiger gespeicherter Stand | O5, gebundener Eintrag mit fremdem Kontext oder ungültigem Token |
 | ebenda Satz 9: engere Wiederholung | O14 |
-| ebenda Satz 10: Entscheidung für die tatsächliche Mutation | am Objektport O9, O11; im Prozessbefehl [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) |
+| ebenda Satz 10: Entscheidung für die tatsächliche Mutation | am Objektport O9, O11; im Prozessbefehl [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) |
 | ebenda Satz 11: gemeinsamer Commit und Rollback | L3 |
 | ebenda Satz 1 bis 4, 13 und 14; Satz 12 | Vorleistung: [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md); Ausnahme: [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | `SPEC-236` Nr. 1: getrennter Datenbankzugang des Tresors, auch nach dem Nachtrag | L8 |
@@ -233,12 +233,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-240` Nr. 1: Freigabe je Version, Reihenfolge, Formen | L2 |
 | `SPEC-253` Nr. 6: Prüfung nach der Pseudonymisierung, Index, fehlender Wert | O9, O10 |
 | `SPEC-388` Nr. 1 b): Inhalt von `afterEqualityForms` | O12 |
-| `SPEC-401` Nr. 1 e) (2), Nr. 3 b), Nr. 3 e) (3), Nr. 4 a) (2) und d): Prozessbefehl mit pseudonymisiertem Wert | Ausnahme: [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md); bis dahin O19 |
+| `SPEC-401` Nr. 1 e) (2), Nr. 3 b), Nr. 3 e) (3), Nr. 4 a) (2) und d): Prozessbefehl mit pseudonymisiertem Wert | Ausnahme: [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md); bis dahin O19 |
 | `SPEC-440` Nr. 2 d) und Nr. 5 c), g) bis m) | O2, O13; O7, O9, O11, L3 |
 | `SPEC-443` Nr. 3 und 4: MAC nach Berechtigung, Version und Schema; Wiederholung | O7, O13 |
 | `PSEUDO-E2E-001`, `-002`: gleiche und verschiedene Klartexte | O1, O3 mit E |
 | `PSEUDO-E2E-011`; `SEC-25` (a) und (d) am Schreibweg | (a) O15, (b) O16, je mit E; Relation unter einer Validierung: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
-| `PSEUDO-E2E-024` (a) bis (h) | Ausnahme: (a) bis (c), (g) und (h) [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), (d) und (e) slice-636, (f) slice-641 |
+| `PSEUDO-E2E-024` (a) bis (h) | Ausnahme: (a) bis (c), (g) und (h) [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), (d) und (e) slice-636, (f) slice-641 |
 | `SEC-23` (a) und (d) am Schreibweg; `SEC-530` (b) | O18; O11 |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 1 (`VLT-CT-07`, `VLT-CT-01` bis `-06`; `make contract-test`, `make integration-test-blf-persistence-postgresql`) | Vorleistung: [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md); hier bleiben sie grün |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 2 (gültige Objektversion, vollständige Suchschlüssel, Referenzen je Version, gemeinsamer Commit und Rollback, Wiedererfassung, Wiederholung; `make test`, `make integration-test`) | O3 bis O5, O13, O14, L1, L3 bis L5 in U und E; in I am PostgreSQL-Speicher O2 und O10 |
@@ -258,7 +258,7 @@ Konflikt folgt wie bisher `TRANSACTION_MAX_ATTEMPTS`; alle Durchläufe zählen g
 erste gekennzeichnete Konflikt im letzten erlaubten Durchlauf auf, gibt es keine Wiederholung, und der Aufruf endet mit
 `PERSISTENCE_UNAVAILABLE` (`SPEC-237` Nr. 4). Eine Kollision des
 Tokens löst der Objektport im selben Durchlauf mit einem neuen Token; als Konflikt tritt sie erst in
-[slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) auf.
+[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) auf.
 
 **Nachtrag am bestehenden Tresor** (F-2 aus dem Review zu slice-638): Der Weg folgt der Einrichtung. Der Adapter gibt
 dem Betreiber einen SQL-Text (`PostgresVaultSetup`, neue Funktion neben `sql`), der Betreiber führt ihn bei
@@ -364,7 +364,7 @@ eine Versionsnummer des Tresors entsteht nicht: Es gibt kein Release, und der Au
   `PseudonymEqualityFormsTest`; Review ohne Befund. `PseudonymWriteForms` ist noch nirgends verdrahtet und liest den
   Eintrag bisher ohne Sperre.
 - **Schnitt 2026-12-23:** Der Prozessbefehl liegt in
-  [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md). Wo ältere Punkte dieser Sektion
+  [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md). Wo ältere Punkte dieser Sektion
   den Prozessschreibweg
   nennen, gilt er dort. Der Umbau in `prepare` und `apply` aus slice-566 ist dessen Grundlage.
 - **Nebeneinander:** mit slice-630 möglich; gemeinsam sind `PostgresRegisteredObjectStoreTest.kt`,
@@ -404,7 +404,7 @@ fest. Vorhandene gemeinsame Fixtures sind lesend verwendbar.
 Zweig eingearbeitet ist. Die Schreib- und Prozessverträge aus slice-061, slice-315, slice-566 und slice-582 liegen auf
 `main`, ebenso die Klarstellung in `SPEC-237` Nr. 4 zur Zählung. Auf slice-561, slice-562
 und slice-563 wartet der Slice nicht.
-[slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) folgt auf diesen Slice.
+[slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) folgt auf diesen Slice.
 Nach der vollständigen Closure von 317 erhält 302 dessen integrierte neue geschützte Writer- und
 Gleichheitsformbindung einschließlich der bereits vollständig gebauten und regulär belegten fachlichen
 Eindeutigkeitsstufe und Datenbankgrenze. 302 belegt auf diesem integrierten Stand die tatsächliche Reihenfolge
@@ -446,7 +446,7 @@ dasteht.
   zusichern: Die Form des aktiven Schlüssels im Objektzustand ist eine der Formen in `equalityForms` (O1). Übernommen
   aus slice-630 — **Ausgang:** entfallen. O1 hält am Objektport, dass die Form des aktiven Schlüssels unter den
   übergebenen ist. Der Prozessbefehl weist neue Werte bis
-  [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) ab (O19).
+  [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) ab (O19).
 
 ## 7. Closure-Notiz
 
@@ -517,7 +517,7 @@ gemeinsam mit Formen, Tresor, Audit und Outbox.
   | Migrationsauftrag und Gleichheitsabfrage, wenn der neue Schlüssel einer Instanz fehlt | [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle M1 |
   | Entzüge eines Auftrags bei Ausfall des Tresors (`SPEC-239` Nr. 2) | [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md), T2 und T3 |
   | Relation unter einer Validierung (`PSEUDO-E2E-011`) | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), E3 |
-  | Neuer Wert im Prozessbefehl | [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), P1 bis P17 |
+  | Neuer Wert im Prozessbefehl | [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), P1 bis P17 |
 
 - **An den Architect, nach dem Merge und vor dem Bau von slice-650:** F-7: In `SPEC-366` Nr. 1 a) ist der Bezug von
   „Dieses Nachher gilt allein …“ unklar; Vorschlag „Das Nachher mit der gespeicherten Form gilt allein …“. F-8:
