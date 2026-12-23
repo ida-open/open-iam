@@ -259,7 +259,7 @@ Die neuen Fälle gehören vollständig in die Abnahme von Slice 541; Slice 559 i
 
 **Bau-Zellen zu Lesesichten und Bericht** (`SPEC-675` Nr. 5 f), `SPEC-674` Nr. 3 und Nr. 4 c), `SPEC-428` Nr. 1 und
 Nr. 3 e), `SPEC-288`; festgelegt in
-[slice-654](slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md)). Träger B ist die Bibliothek, I der
+[slice-654](../done/slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md)). Träger B ist die Bibliothek, I der
 IAM-Anschluss:
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
@@ -535,7 +535,8 @@ sind auf `main` integriert. Der Normstand von 559 ist darin erhalten.
 [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) liegt
 in `done/`.
 
-[slice-654](slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md) (Lesesichten und Bericht) liegt in `done/`.
+[slice-654](../done/slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md) (Lesesichten und Bericht) liegt
+in `done/`.
 
 Der Operator hat über diese vier Vorschläge entschieden, weil jeder den ersten Signaturstand von `blf-provisioning-api`
 oder die Prüfungen vor dem Schreiben ändert:
@@ -617,7 +618,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
   Der eigenständige Harness-Träger 574 schließt die übergreifende
   Beobachtung vor dem Start dieses Slice.
 - `bindingResources` liest je Seite bis zu 1000 Ressourcen und deren Aufträge über `byResource`. Der Aufwand ist nicht
-  gemessen (Herkunft: [slice-654](slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md) §6).
+  gemessen (Herkunft: [slice-654](../done/slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md) §6).
 
 ## 7. Closure-Notiz
 

@@ -8,7 +8,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Welle:** ohne Zuordnung, vorgeschlagen für
 [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md). Spec-Slice vor
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), der den Signaturstand von
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), der den Signaturstand von
 `blf-provisioning-api` festlegt und den Bau trägt.
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), f), i), k) ·
@@ -51,7 +51,7 @@ Architektur: Er ändert keine Schutzprüfung und keinen Zustand.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Bau und keine Signatur in Kotlin —
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) legt die Typen an.
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) legt die Typen an.
 - Keine neue Sicht für `iam`: Dort lesen die bestehenden Ports Aufträge und Bestand; eine zweite Sicht umginge deren
   Aktionen.
 - Keine Entscheidung zu fehlendem Connector, Ablösung oder Stilllegung — die beiden ADRs.
@@ -65,8 +65,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [x] Der Entwurf aus §3 steht nach Annahme in `spec/specification.md` und `spec/architecture.md`, mit Historie-Zeile.
-- [x] §3 von [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) führt die Zellen aus
-      §3.
+- [x] §3 von [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) führt
+      die Zellen aus §3.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -206,7 +206,7 @@ Gesucht nach `ResourceView`, `DomainProvisioningPort`, `AuthorityOperation`, `Pa
 **Start** (`next` → `in-progress`): Der Operator hat den Entwurf angenommen.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) den Signaturstand anlegt.
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) den Signaturstand anlegt.
 
 ## 5. Closure-Trigger
 
@@ -215,9 +215,10 @@ Beide Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, und die Clos
 ## 6. Risiken und offene Punkte
 
 - `bindingResources` liest je Seite bis zu 1000 Ressourcen und deren Aufträge über `byResource`. Der Aufwand ist nicht
-  gemessen; [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) baut die Abfrage —
+  gemessen; [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) baut die
+  Abfrage —
   **Ausgang:** weiter offen. Träger ist §6 von
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), der die Abfrage baut.
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), der die Abfrage baut.
 
 ## 7. Closure-Notiz
 
@@ -226,7 +227,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtun
 
 - **Ergebnis:** Der Operator hat den Entwurf am 2026-12-23 angenommen. Spezifikation und Sicht tragen ihn mit
   Historie-Zeile seit `0fadcacdf`; die Bau-Zellen stehen seit `0b2abe6e9` in
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
 - **Was hat funktioniert:** Das [Review](../../../reviews/2026-12-23-adr-0168-adr-0169-slice-654-review.md) las
   den Entwurf zusammen mit [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md) und
   [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md). Der einzige blockierende Befund am Entwurf
@@ -247,7 +248,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtun
 - **Beobachtungs-Register:** neuer Beleg zu `BEO-ALL/abschliessende-liste-unvollstaendig` (F-21) und zu
   `BEO-ALL/zusage-ohne-prueffall` (F-5, F-23).
 - **Folge:** Bau und Abnahme der Fälle `PRV-CT-69` bis `PRV-CT-73` liegen in
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
