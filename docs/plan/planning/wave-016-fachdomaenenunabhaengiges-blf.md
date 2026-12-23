@@ -207,7 +207,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Vertrag von `blf-provisioning-api` ist mit 687 vollständig; davor gibt es kein Release, auch nicht des Umzugs. Jeder
   Teil braucht für den Bau eine eigene Freigabe des Operators.
 - **680 → 660:** Der wellenlose
-  [slice-680](in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) behebt den
+  [slice-680](done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) behebt den
   verdeckten unbekannten Ausgang am heutigen Keycloak-Connector. Er braucht die Bibliothek nicht und kann vor 541
   laufen; 660 hält seine Fälle als Bestand.
 - **663 → 669 → 657:** 669 baut die Werte je Versuch in der Bibliothek, 657 ergänzt den Fall nach einem Wechsel des

@@ -104,7 +104,7 @@ eines gemischten Auftrags aus `split` folgt und die Prüfung f) über `RestoreHo
   [slice-679](slice-679-fruehere-bereiche-und-sperre-ueber-mandanten-fuer-iam.md), direkt danach. Bis dahin gelten
   die zwei Übergangsfälle in §3.
 - Korrektur des heutigen Connectors: Rang mehrerer Ausgänge und `failure` bei `STOPPED` —
-  [slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md), davor.
+  [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md), davor.
 - Zeitgrenze des Connectors über den ganzen Aufruf samt Text —
   [slice-714](slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md), davor.
 - Änderung an `open-iam-api` — `SPEC-674` Nr. 4: `ProvisioningTarget`, `ProvisioningOrderPort` und ihre Typen bleiben.
@@ -379,7 +379,7 @@ seinen Bestand gelesen.
 liegt in `done/`. Der Vertrag, über den eine Übergabe des Betreibers die Bindungen von `iam` überträgt, steht in der
 Spezifikation ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil B),
 und §3 führt Fälle und Mutationen.
-[slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
+[slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
 und [slice-714](slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md)
 liegen in `done/`.
 
@@ -436,7 +436,7 @@ die Closure-Notiz nennt Review, Verifikation und Lerneintrag.
   U-46 prüfen ihn.
 - Fehler auf `main`, bestätigt im [Review zu ADR-0188](../../../reviews/2026-12-23-adr-0188-review.md): Der
   Keycloak-Connector verdeckt einen unbekannten Ausgang. — **Ausgang:** entfallen:
-  [slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
+  [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
    behebt es vor diesem Slice; U-50 und U-55
   halten es über den Umzug.
 - Umfang: Nach der Teilung trägt der Slice 59 U-Zellen neben den Zellen zu Abweichung und IAM-Anschluss. U-55 bis U-65
