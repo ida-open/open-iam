@@ -47,7 +47,7 @@ liefert die Entscheidungswirkungssemantik für den späteren Runtime-Einstieg.
 
 - Die Wirkung `REQUEST_ACTION` ist eine Entscheidungsausgabe. Der Aufrufer verwendet den Effekt nach
   seinem Anwendungsfall. Die Auswertung selbst erzeugt weder Mutation noch Auftrag.
-- [Slice 302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liefert die gemeinsame
+- [Slice 302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liefert die gemeinsame
   Regelvalidierung.
   [Slice 304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet alle vier öffentlichen
   Runtime-Operationen. Die ursprünglichen Pflichten

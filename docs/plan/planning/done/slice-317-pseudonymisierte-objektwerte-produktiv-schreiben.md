@@ -64,7 +64,7 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
   [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Kein Vergleich in Regeln und keine Validierung am Schreibweg —
   [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
-  [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
+  [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
 
 ## 2. Definition of Done
 
@@ -205,7 +205,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | `SPEC-235` Nr. 3: gespeicherte Form, Eingabe stets Klartext, beschädigte Form | O1, O3, O6; beschädigt: vorhandene Fälle in `EngineObjectWriterTest` |
 | `SPEC-235` Nr. 4: Reihenfolge, gemeinsamer Commit, fail-closed | O7, O9, O11, L3; O15 |
-| `SPEC-235` Nr. 4: synchrone Regeln auf dem Zustand mit den Pseudonymen | Ausnahme: [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
+| `SPEC-235` Nr. 4: synchrone Regeln auf dem Zustand mit den Pseudonymen | Ausnahme: [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
 | `SPEC-235` Nr. 4 letzter Absatz: `afterEqualityForms`; ein Schreibweg, der nicht pseudonymisieren kann, weist ab | O11, O12; Writer ohne gebundene Formbildung in O15, Prozessbefehl in O19 |
 | `SPEC-235` Nr. 5: Klartext nur im Speicher des Aufrufs; Ereignisse und Ausgaben ohne Wert und Form | O18 |
 | `SPEC-235` Nr. 7 a) bis c): ersetzen, entfernen, unverändert lassen, neue Schlüssel nur mit Klartext | O2 |

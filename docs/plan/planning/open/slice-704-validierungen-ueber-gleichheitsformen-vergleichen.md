@@ -39,7 +39,7 @@ Schlüsselwechsel und mit dem Wert, den die Änderung gerade setzt. Eine Regel w
 mit gleicher Personalnummer ist unzulässig“ wird damit angenommen und wirkt, am Objektbefehl und am Befehl eines
 Prozesses.
 
-**Ist nach [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md):**
+**Ist nach [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md):**
 
 - Eine Validierung, die ein pseudonymisiertes Attribut über einen Relationspfad liest, weist die Übergabe des Pakets mit
   `RULE_PACKAGE_REJECTED` ab. `SPEC-238` Nr. 1 lässt sie zu.
@@ -54,7 +54,7 @@ Prozesses.
   [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) an einer Stelle;
   dieser Slice bindet ihn an die Validierungen und gibt ihm die Formen gesetzter Werte.
 - Keine Auswertung an sich, am Objektbefehl oder am Prozessbefehl —
-  [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
+  [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
   [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md) bauen sie.
 - Kein `validate` und `evaluate` mit vorgegebenen Werten —
   [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzt die Bindung aus diesem Slice.
@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectValidations.kt`, `ValidationReads.kt`, `ValidationRules.kt` | update | Vergleich aus [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) binden; Formen der gesetzten Werte; eine Sicht für beide Lesesichten |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt` und die Handler der Prozessbefehle | update | Formen der Änderung (`afterEqualityForms`) an die Validierung |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `BlfModelComposition.kt` | update | Quelle im Dekorator an die Validierungen |
-| `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; Zelle C4 aus [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und der Teil `REJECT` von U5 aus [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechseln |
+| `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; Zelle C4 aus [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und der Teil `REJECT` von U5 aus [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechseln |
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse), `ObjectValidationFixture.kt` | neu / update | R1 bis R8, B1 bis B3 |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (Klasse aus [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)) | update | C1 |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ValidierungDurchstichTest.kt` | update | R1 bis R3 und B1 mit PostgreSQL |
@@ -170,7 +170,7 @@ Ausfall und Fehler.
 | `SPEC-461` Nr. 3 a) und b): Anlage, Änderung, Beziehung; weist ab bei wahr und fehlend; ruhende Beziehung | R1, R2, R5; R7 |
 | `SPEC-461` Nr. 3 d): Entzug ohne Validierung | R6 |
 | `SPEC-461` Nr. 3 f): kein berechnetes Attribut | T2 |
-| `SPEC-235` Nr. 4: Validierung nach Pseudonymisierung und Eindeutigkeit | bestehender Fall aus [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md); R2 |
+| `SPEC-235` Nr. 4: Validierung nach Pseudonymisierung und Eindeutigkeit | bestehender Fall aus [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md); R2 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Engine-Tests, Werte“: gesetzter Wert | R2; rote Mutation dort: gespeicherte Formen für den gesetzten Wert |
 | `PSEUDO-E2E-005`, `PSEUDO-E2E-011` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Übergabe / Objektbefehle / Prozessbefehle | T1, T2 / R1 bis R8, C1 / B1 bis B3 |
@@ -184,7 +184,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), der den Vergleich
       baut,
-- [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), der die Auswertung am Objektbefehl
+- [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md), der die Auswertung am Objektbefehl
       baut,
 - [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md), der sie am Prozessbefehl baut: Beide Wege
   bekommen den Vergleich in einem Zug, und beide Slices ändern `ObjectValidations.kt`.

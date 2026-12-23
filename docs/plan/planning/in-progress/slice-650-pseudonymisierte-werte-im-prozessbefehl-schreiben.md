@@ -53,7 +53,7 @@ Dieser baut den Schreibweg am Objektport; `prepare` braucht zusätzlich eine For
 - Kein ungezählter Versuch bei Ausfall: Dieser Slice liefert den Code ohne Rückgriff auf O; das Zählen und Warten baut
   [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) danach.
 - Keine echte Validierung am Schreibweg —
-  [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
+  [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
   Hier weist ein gestellter `MutationGuard` ab.
 - Kein Wert auf der Ereignisgrundlage ohne Tresoreintrag (`PSEUDO-E2E-024` (f)) —
   [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
@@ -217,7 +217,7 @@ liegt in `done/`, und die Befunde F-7 (`SPEC-366` Nr. 1 a)) und F-8 (`SPEC-239` 
 [Code-Review](../../../reviews/2026-12-23-slice-317-review.md) sind in der Spezifikation entschieden. Beides ist am
 2026-12-23 erfüllt, F-7 und F-8 mit Commit `46e82e1a3`. Danach folgen
 [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
-und der Prozessanschluss von [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
+und der Prozessanschluss von [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
 
 **Neben slice-617:** Dieser Slice kann beginnen, solange slice-617 gebaut wird, aber nicht vor ihm schließen.
 `ProcessKernel.kt` gehört bis zu dessen Closure allein ihm; Abschnitt 3 aus §3 wartet deshalb, bis slice-617 auf

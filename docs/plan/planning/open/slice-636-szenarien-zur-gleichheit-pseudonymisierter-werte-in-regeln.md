@@ -133,7 +133,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
-[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
+[slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
 [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md),
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
