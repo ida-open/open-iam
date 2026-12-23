@@ -325,3 +325,140 @@ Abdeckung: Für jeden Wert, den ein Kandidat selbst berechnet, zählen die Urheb
 Einträge, der gespeicherten Position, der offenen Neuberechnung und der Aktivierung des verwendeten Stands.
 
 **Übergabe:** F-12 bis F-16 an den Architect, die Wahl zwischen A und B mit dem Satz zum Lastenheft an den Betreiber.
+
+## Zweiter Nachtrag: Nachschau an `6be70d639`
+
+**Gegenstand:** Diff `44a0acb94..6be70d639` (ADR, Spezifikation, ADR-Index, `belege/0164`). **Datum:** 2026-12-23.
+Blockierend ist nur ein konkreter Ablauf mit Recht zu Unrecht, gezieltem Missbrauch oder einem klar schlechteren Ausgang
+als auf `main` im gewöhnlichen Betrieb. Das Modell lief erneut, dazu eigene Auszählungen in einer Wegwerfkopie.
+Produkttests liefen nicht.
+
+### Ausgang von F-12 bis F-16
+
+| ID | Ausgang |
+|---|---|
+| F-12 | geschlossen: Kein Kandidat berechnet selbst, und der Schritt wartet auf den Aktivierungsauftrag. Zum Verhältnis zu ADR 0165 siehe Antwort 1 |
+| F-13 | geschlossen: O trägt den Wert der Ereignisversion, sonst ist das Attribut offen |
+| F-14 | für den nächsten Befehl geschlossen durch Fassung B; für spätere Befehle siehe F-18 |
+| F-15 | geschlossen: Die Liste entsteht erst mit dem Bauschritt, der Einträge schreibt |
+| F-16 | geschlossen: Die ADR beschreibt den Halt jetzt vollständig |
+
+### Neue Findings
+
+| ID | Schwere | Befund | Quelle | Stelle | Klasse |
+|---|---|---|---|---|---|
+| F-17 | HIGH | Der Entzug im Zweifel trifft auch jemanden, wenn seit dem auslösenden Ereignis niemand etwas geändert hat. Eine berechtigte Rolle endet, die auf `main` bestehen bleibt | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), SPEC-401 Nr. 4 d), SPEC-309 Nr. 3 h) | SPEC-401 Nr. 4 a) (5), erster und zweiter Punkt; ADR, Fitness Function | Entzug ohne Zweifel am Sachverhalt |
+| F-18 | MEDIUM | Nach `FAILED` entfällt ein späterer Entzug. Die Folgeinstanz holt ihn nur nach, wenn der heutige Stand ihn noch ergibt | SPEC-386 Nr. 9 b), SPEC-401 Nr. 4 f) | SPEC-401 Nr. 4 a) (5), dritter Punkt; ADR „Grenzen“ | Eigener Entzug abwendbar (wie F-8 und F-14) |
+| F-19 | MEDIUM | Überschreitet die Prüfung der Neuberechnung dauerhaft ihre Grenze, bleibt der Auftrag ohne Höchstzahl in `PENDING`. Der Schritt wartet dann unbegrenzt, auch vor einem Entzug | SPEC-382 Nr. 7, SPEC-386 Nr. 9 a) (3) | SPEC-401 Nr. 4 a) (4) | Warten ohne Ende |
+
+#### Ablauf zu F-17
+
+Regelpaket: `k` ist „ja“, wenn `c` und `m` „ja“ sind. Der Prozess kopiert `s` nach `c`. Danach gilt: Bei `k = ja` endet
+Rolle A, sonst weist er bei `g = ja` Rolle A zu.
+
+1. X hat früher `s = ja` selbst gepflegt und trägt Rolle A aus einem früheren Lauf desselben Pakets. `c` und `m` sind
+   „nein“, also auch `k`; `g` ist „ja“.
+2. Die Personalstelle löst den Prozess aus. Danach ändert niemand mehr etwas.
+3. Der Prozess setzt `c = ja`. Die Neuberechnung ergibt wieder `k = nein`, denn `m` ist „nein“.
+4. Der Schritt liest `k`. Auf O ist es offen, weil `c` jetzt anders ist als in der Ereignisversion.
+5. N ergibt „Rolle A zuweisen“. Die Zuweisung wird abgewiesen, weil X über `s` als auslösende Person zählt. Punkt 1
+   verlangt eine erfolgreiche Vorbereitung und entfällt.
+6. Bei `k = ja` würde O entziehen. Also gilt der Entzug im Zweifel, und Rolle A endet.
+
+Auf `main` wird die Zuweisung ebenfalls abgewiesen, aber die bestehende Rolle bleibt. Auch die sofortige Verarbeitung
+entzieht nicht. Eine neue Zuweisung durch denselben Prozess scheitert wieder an der Angabe von X.
+
+**Zahlen aus dem Modell** für Entzüge im Zweifel, die sofort nicht einträten:
+
+| Läufe | Anzahl | davon entzieht `main` nicht |
+|---|---|---|
+| X hat nach dem Ereignis nichts geändert, keine Aktivierung | 8.040 | 3.908 |
+| davon: Niemand hat etwas geändert | 676 | 272 |
+
+**Zweiter Weg, nicht im Modell:** Die Schreibung des Prozesses trägt die Urheber aller gelesenen Stände (SPEC-402 Nr. 7
+c) (3)). Ihr Ereignis gibt sie an den Auftrag weiter, und dessen Version von `k` gilt nicht als eigene. X zählt dadurch
+als hinzugekommen, obwohl X zuletzt vor dem Ereignis etwas geändert hat.
+
+**Verlangt ist die ganze Klasse:**
+
+- Der Entzug im Zweifel setzt eine relevante fremde Änderung oder Aktivierung nach dem Ereignis voraus. Fehlt sie, ist N
+  das Ergebnis der sofortigen Verarbeitung, und eine Abweisung von N bleibt eine Abweisung.
+- Die Neuberechnung aus einer eigenen Schreibung zählt dafür und für „hinzugekommen“ nicht als fremd. Es zählen allein
+  Urheber, die aus Fremdversionen nach dem Ereignis stammen.
+- Ein Fall in der Fitness Function und im Modell belegt beides.
+
+Die Bedingung darf nicht enger sein. Verlangt man stattdessen eine hinzugekommene betroffene Person, bleiben im Modell
+6.108 fällige Entzüge aus. In allen diesen Läufen hat nach dem Ereignis jemand etwas geändert; die vorgeschlagene
+Bedingung verliert deshalb keinen davon.
+
+### Antworten auf die Fragen des zweiten Nachtrags
+
+1. **F-12 und ADR 0165:** Für Attribute, in die eine Position mit Eintrag eingeht, wartet der Schritt auf den
+   Aktivierungsauftrag. Dieser trägt seine Urheber auch dann in die Position ein, wenn ein anderer Auftrag die Regel
+   zuerst gerechnet hat und er nur bestätigt. Für andere Attribute bleibt die Lücke aus F-1 zu 0165 wie auf `main`.
+   0164 ist bis zu deren Behebung also nicht schlechter als `main`.
+2. **Grenze 1:** Ja, die Person kann den Halt herbeiführen, wenn sie eine vom Schritt gelesene Angabe ändern darf und
+   der Prozess zuvor einen Eingang desselben berechneten Attributs geschrieben hat.
+   - Das geht etwas über SPEC-386 Nr. 9 b) hinaus: Dort muss der Befehl ihr einen Vorteil bringen, hier genügt, dass er
+     sie betrifft, etwa ein harmloses `UPDATE_OBJECT` vor dem Entzug.
+   - Die Folgeinstanz holt den Entzug nach, wenn er von fremden Angaben abhängt. Ein zweites Mal gelingt der Halt mit
+     demselben Mittel nicht, denn dort zählt die Person bereits als auslösend.
+   - Er entfällt, wenn sie die Angabe geändert hat, von der er abhängt, oder wenn die Folgeinstanz vorher an einer
+     Zuweisung an sie scheitert. Das Zweite gilt heute schon.
+   - Ich stufe das nicht als blockierend ein: Der Weg braucht mehrere Bedingungen zugleich, und der Halt steht im Audit.
+     Der Betreiber muss ihn aber kennen und annehmen.
+3. **Warten:** Fremde Änderungen halten den Schritt nicht auf; er wartet nur auf Aufträge aus eigener Schreibung und
+   Aktivierung. Ein gegenseitiges Warten sehe ich nicht: Der wartende Schritt hält keine Sperre, und die Neuberechnung
+   wartet nicht auf Prozesse. Offen ist F-19; dort sollte der Schritt den Auftrag wie einen in Quarantäne behandeln.
+4. **Gezielter Entzug:** Ja, in engen Grenzen. Wer eine gelesene Angabe ändern oder das gelesene Objekt löschen darf,
+   kann bei einem laufenden Prozess dieser Form einen Entzug auslösen, den `main` nicht vornähme. Das ist der Preis
+   von B und gehört in die Entscheidung. Ganz ohne solche Änderung darf er nicht eintreten (F-17).
+5. **Halt im gewöhnlichen Betrieb:** Die rund 13 % sind keine Häufigkeit, denn das Modell zählt jede Kombination gleich.
+   Durchgespielt ist „Boundary (Wechsel durch Prozess)“ aus Buchstabe g:
+   - Der Prozess liest die Abteilung oder ein berechnetes Attribut und schreibt vorher nichts: kein Eintrag, kein
+     Warten, kein Halt.
+   - Er schreibt vorher einen Eingang des Attributs, und alle Angaben stammen von der Personalstelle: Er wartet auf die
+     Neuberechnung, dann wirkt N. Kein Halt.
+   - Wie zuvor, aber eine gelesene Angabe hat die Person früher selbst gepflegt: F-17 oder `FAILED`.
+   - Beim Eintritt lautet das Ereignis auf Anlage; die Standwahl gilt dort nicht.
+
+   Betroffen sind also nur Prozesse, die einen Eingang schreiben und danach das berechnete Attribut lesen. Selbst
+   gepflegte Angaben sind dabei aber gewöhnlich. Nach der Behebung von F-17 bleibt der Halt auf Läufe beschränkt, in
+   denen nach dem Ereignis jemand etwas geändert hat.
+
+### Bewertung des Satzes für das Lastenheft
+
+Die Richtung stimmt, der Wortlaut noch nicht:
+
+- **Zu eng:** „eine Person, die von der Verarbeitung betroffen sein kann, … selbst etwas geändert hat“. Die Regel
+  entzieht auch, wenn nur ein Dritter etwas geändert hat (7.364 Läufe im Modell).
+- **Unklar:** „nicht mehr feststellen lässt“ passt zum gelöschten Objekt, aber kaum zu einem Wert, den es nie gab, weil
+  der Prozess selbst den Eingang geschrieben hat.
+- **Widerspruch:** Der Satz davor in Buchstabe g sagt zu, das Ergebnis hänge „außer im unten nicht zugesagten Fall“
+  nicht vom Zeitpunkt ab. Mit einem weiteren Fall muss dort „außer in den unten nicht zugesagten Fällen“ stehen.
+- **Grenze 1** deckt er nicht. Dort bleibt ein Recht bestehen, statt zu entfallen; das braucht einen eigenen Satz.
+
+Vorschlag, gültig nach der Behebung von F-17:
+
+> Nicht zugesagt ist ferner, dass ein Recht oder eine Beziehung bestehen bleibt, wenn nach dem Auslöser einer
+> Verarbeitung jemand etwas geändert hat und sich deshalb nicht feststellen lässt, was sie ohne diese Änderung ergeben
+> hätte; kommt danach ein Entzug in Betracht, wird entzogen. Der Entzug und sein Grund sind auditiert. Kommt als
+> nächste Wirkung kein Entzug in Betracht, darf die Verarbeitung enden; nicht zugesagt ist dann, dass eine spätere
+> Einschränkung derselben Verarbeitung eintritt. Auch dieses Ende ist auditiert.
+
+### Negativbefunde des zweiten Nachtrags
+
+| Bereich | Ergebnis |
+|---|---|
+| Modell | erneut gelaufen: 7.464.960 Läufe, alle Tabellen der README bestätigt |
+| Recht zu Unrecht durch O oder N | geprüft, ohne Befund |
+| Gegenseitiges Warten | geprüft, ohne Befund |
+| Referenz-Richtung der Spezifikation | geprüft, ohne Befund |
+
+### Verdikt des zweiten Nachtrags
+
+**Merge-blockierend:** ja, allein wegen F-17. **Vorlagereif:** nein; nach dessen Behebung ja. HIGH 1, MEDIUM 2, LOW 0,
+INFO 0.
+
+**Übergabe:** F-17 bis F-19 an den Architect. An den Betreiber gehen nach der Behebung zwei Entscheidungen samt Satz: ob
+im Zweifel entzogen wird, auch nach der Änderung eines Dritten, und ob nach dem Halt ein späterer Entzug fehlen darf.
