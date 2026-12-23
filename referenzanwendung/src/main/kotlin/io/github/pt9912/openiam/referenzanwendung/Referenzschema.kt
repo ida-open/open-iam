@@ -16,7 +16,6 @@ import io.github.pt9912.openiam.referenzanwendung.komposition.StandCauseUpgrade
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
-import java.sql.DriverManager
 import java.time.Instant
 
 /** Schemaquellen des gemeinsamen Aufbaus für Durchstich und Messung. */
@@ -135,7 +134,7 @@ object Referenzschema {
         }
     }
 
-    private fun connection(variable: String): () -> Connection = { DriverManager.getConnection(requiredEnv(variable)) }
+    private fun connection(variable: String): () -> Connection = { ToolConnection.open(variable, requiredEnv(variable)) }
 
     private fun adoptReplayCatalog(ddl: Path) {
         connection("OPENIAM_REPLAY_CATALOG_JDBC_URL")().use { connection ->
