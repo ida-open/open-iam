@@ -188,3 +188,111 @@ unvollständigen Laufs“. In `PRV-CT-151`: „`COMPLETE`, `INCOMPLETE`, `COMPLE
 **Noch nicht vorlagereif.** F-1 bis F-6 zuerst übernehmen; F-7 bis F-9 können im selben Schritt mit. Die Richtung der
 Entscheidung ist richtig, und Teil A trägt allein, sobald F-5 und F-6 behoben sind. Danach genügt ein Blick auf den
 Diff.
+
+---
+
+## Nachschau am Stand `ef12bc52e`
+
+Gelesen ist der Diff der ADR gegenüber `a59a0bac8`, gegen die Spezifikation desselben Stands. Abläufe und Fälle sind
+am Text hergeleitet, nichts ist ausgeführt.
+
+**F-1 bis F-9 sind behoben.** Die Abweichungen vom vorgeschlagenen Wortlaut sind tragfähig, siehe unten. Neu sind vier
+Befunde, zwei davon vor der Vorlage zu beheben.
+
+| ID | Kategorie | Befund | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|
+| N-1 | MEDIUM, blockiert | SPEC-680 Nr. 2 widerspricht Teil B im Hauptfall. Dort läuft unter der Restore-Sperre sofort allein ein einschränkender Auftrag „auf eine Ressource mit Eigentumsnachweis“; das Entfernen ohne ihn „ist `OWNERSHIP_MISSING` und wird abgewiesen“. Der Merkmalsbefund ist ausdrücklich kein Eigentumsnachweis. Ablauf: Restore mit Angabe, Sperre besteht, `OWN`, Bedarf `ABSENT`, Freigabe. `PRV-CT-152` verlangt das `DELETE`, SPEC-680 Nr. 2 die Abweisung. Die ADR nennt SPEC-680 weder im Entwurf noch in `Schärft`. Der Fehler lag schon im ersten Entwurf; das erste Review hat ihn übersehen. | SPEC-680 Nr. 2 | ja, `PRV-CT-152` | Bestehende Regel nicht nachgezogen |
+| N-2 | MEDIUM, blockiert die Vorlage | Frage 2 an den Operator sagt „Einen Fall kann es nicht erkennen“. Es sind zwei: Die ADR nennt unter den akzeptierten Grenzen auch das Objekt, das jemand unter derselben Adresse samt Merkmal neu anlegt. Der Operator entscheidet sonst über eine kleinere Grenze, als sie ist. Frage 1 spricht zudem allein von mehreren Mandanten; die Regel gilt für jede Bindung mit `coordinationRef`, auch innerhalb eines Mandanten. | ADR, „Frage an den Operator“ | nein, Review | Grenze kleiner beschrieben, als sie ist (wie F-5) |
+| N-3 | LOW | `PTC-CT-08` belegt mit dem Zusatz allein die Richtung von früher nach neu. Soll ein früherer Stand nach einem Restore weiter gelten, verlangt der Fall sonst alles auch umgekehrt. Ohne den Zusatz liest der frühere Stand die nach der Sicherung angelegten Objekte als `UNDETERMINED`. Das löscht nichts Falsches, nimmt dort aber Teil B die Wirkung. | ADR · „`PTC-CT-08`, am Ende des Orakels“ | ja, `PTC-CT-08` | Umkehrrichtung fehlt |
+| N-4 | LOW | Die Schrittfolge nennt keinen Ausweg, wenn die Nachfolgerin das Objekt nach einer Ablösung nicht findet. Es gibt ihn, siehe Antwort 3. | ADR, Schrittfolge | nein, Review | Ausweg nicht genannt |
+
+Die Klasse von N-2 trat schon mit F-5 auf. Beide Fragen sind deshalb ganz gegen die akzeptierten Grenzen gelesen: Es
+fehlen allein diese beiden Angaben. Zu N-1 sind alle Stellen zu „Eigentumsnachweis“ in SPEC-675 bis SPEC-680 gelesen;
+nachzuziehen ist allein SPEC-680 Nr. 2.
+
+### Wortlaut
+
+**N-1, SPEC-680 Nr. 2,** statt „Ein einschränkender Auftrag auf eine Ressource mit Eigentumsnachweis läuft sofort; das
+Entfernen einer Ressource ohne Eigentumsnachweis ist“ (B):
+
+> Ein einschränkender Auftrag auf eine Ressource mit Eigentumsnachweis läuft sofort, ebenso das Löschen und Leeren im
+> Fall von SPEC-675 Nr. 4 d); das Entfernen einer Ressource ohne beides ist
+
+`Schärft` nennt zusätzlich SPEC-680 Nr. 2.
+
+**N-2, Frage 2,** statt „Einen Fall kann es nicht erkennen: Verwalten“ bis „wie bisher ausschließen.“:
+
+> Zwei Fälle kann es nicht erkennen. Erstens: Verwalten zwei Installationen denselben Mandanten im selben Zielbereich,
+> etwa eine aus der Sicherung gestartete Kopie, hält jede die Objekte der anderen für eigene. Das muss der Betreiber
+> wie bisher ausschließen. Zweitens: Legt jemand im Zielsystem ein Objekt unter demselben Namen am selben Ort samt
+> unserem Kennzeichen neu an, gilt es als unseres.
+
+**N-2, Frage 1,** statt „Teilen sich mehrere Mandanten einen Zielbereich“:
+
+> Teilen sich mehrere Anbindungen einen Zielbereich, auch die verschiedener Mandanten
+
+**N-3, `PTC-CT-08`,** am Ende des Zusatzes:
+
+> ; soll ein früherer Wert nach einem Restore ohne neue Freigabe weiter gelten, gilt das auch umgekehrt
+
+**N-4, Schrittfolge,** an Schritt 5:
+
+> Findet die Umsetzung das Objekt nach einer Ablösung nicht und ist es im Ziel nachweislich weg, den Bedarf ebenfalls
+> entfallen lassen und, außer bei `RETAIN`, mit `KEEP` die Behandlung beenden.
+
+### Antworten
+
+1. **F-1, `UNDETERMINED` statt „falsch“:** trägt. `UNDETERMINED` öffnet die Freigabe nie, und der Auftrag sendet allein
+   bei einem passenden eigenen Merkmal. Die engere Bedeutung von „falsch“ passt zu SPEC-678 Nr. 1, wonach „falsch“ oder
+   leer allein nichts über fremde Merkmale beweist. Der Wunsch von Open NET ist erfüllt, außer bei geteiltem Bereich.
+2. **F-2, `PTC-CT-08`:** trägt auch über mehrere Ablösungen. Der Fall gilt je Paar, und sein Orakel schließt ein, was
+   die frühere Umsetzung von einer noch früheren als eigen las. Jedes Paar gibt die Zusage also weiter. Mit
+   [ADR-0175](../plan/adr/0175-zielbindung-mit-mehreren-teilen.md) ist das vereinbar: Sie nennt den Fall
+   nicht. Er stammt aus [ADR-0169](../plan/adr/0169-abloesung-und-stilllegung-einer-zielbindung.md) und ist seither
+   ergänzt. Die Verschärfung verlangt nichts Neues in der Sache: Läse die Nachfolgerin das Merkmal nicht, wäre die
+   Ressource schon heute mehrdeutig, und kein Entzug liefe. Der Weg über `Schärft` genügt.
+3. **Befund nach der Ablösung:** Gleichbehandlung mit dem Eigentumsnachweis ist richtig; sonst gälte ein nicht
+   gefundenes Objekt als entfernt. Der Auftrag bleibt stehen, solange der Bedarf `ABSENT` lebt und kein Lesen das Objekt
+   zeigt. Dauerhaft hängt der Entzug nicht: Entfällt der Bedarf, ist bei `RETAIN` nichts mehr zu behandeln, und sonst
+   beendet `KEEP` die Behandlung, das keinen Eigentumsnachweis verlangt.
+   - **Rest, nicht neu:** Eine Stelle, die die Sperre aus dem mehrdeutigen Befund ohne ein eindeutiges Lesen beendet,
+     habe ich nur für Ressourcen gefunden, deren Quellobjekt gelöscht ist. Besteht es noch, kann die Ressource als offen
+     gelten und das Stilllegen der Bindung verhindern. Das betrifft heute jede übernommene Ressource. Es gehört in einen
+     Folge-Slice, nicht hierher.
+4. **F-3, `OWNERSHIP_MISSING` mit `QUARANTINED`:** stimmt mit SPEC-677 Nr. 2 e) überein. Der Vorrang der Ränge 1 bis 3
+   ist richtig gesetzt: mehrdeutig bleibt `WRITE_LOCKED`, außerhalb bleibt `FIELD_NOT_MANAGED`, und ein unter dem Zugang
+   vorgefundenes, inzwischen fehlendes Objekt gilt als entfernt.
+5. **Geteilter Bereich:** sicher genug, um den Namen zu zeigen. `OWN` setzt `PTC-CT-20` voraus, und das Merkmal hält
+   Mandant, Fachdomäne und Adresse fest. Ein gezeigter Name ist damit einer, den die eigene Fachdomäne selbst vergeben
+   hat. Alles andere wird gezählt. Dass dort kein Befund entsteht, lässt sich nicht umgehen: `coordinationRef` bleibt
+   bei einer neuen Fassung und bei einer Ablösung unverändert.
+
+**Kann ein fremdes Objekt gelöscht werden?** Nur in den zwei Fällen aus N-2, die sich am Merkmal nicht erkennen lassen.
+
+| Fall | Ergebnis |
+|---|---|
+| Kopie unter anderem Namen oder in einem anderen Teil | `UNDETERMINED`, keine Freigabe |
+| Merkmal eines anderen Mandanten oder einer anderen Fachdomäne | nie `OWN` |
+| Tausch des Objekts nach der Freigabe, ohne passendes eigenes Merkmal | der Auftrag liest erneut und sendet nichts |
+| Wechsel zu einer Umsetzung ohne `PTC-CT-20` nach der Freigabe | der Auftrag sendet nichts |
+| Ablösung mit geändertem Schlüssel, der ein anderes Objekt trifft | dessen Merkmal passt nicht; der Auftrag sendet nichts |
+| Andere Bindung im geteilten Bereich | kein Befund, keine Freigabe |
+
+**Fragen an den Operator:** Frist, Obergrenze, Wiederkehr des Namens, Leserecht und die Folge eines doppelten Nein sind
+richtig. Zu ändern ist N-2.
+
+**Absatz für Open NET:** In der ADR, im Commit und in den Plänen dieses Stands steht keiner; geprüft ist er deshalb
+nicht. Folgender Text gibt den Entwurf richtig wieder, solange der Operator noch nicht entschieden hat:
+
+> Vorgesehen, aber noch nicht entschieden: Die Bestandsaufnahme nennt jedes gefundene Objekt, das die BLF nicht führt,
+> mit Bindung, Klasse und `externalKey`, und dazu, ob es nachweislich eigen, nachweislich fremd oder unbekannter
+> Herkunft ist. Ausnahme: Teilt sich eine Bindung ihren Bereich nachweislich mit einer anderen, nennt die Liste allein
+> eigene Objekte und zählt die übrigen. Vollständig ist sie nur, wenn der Lauf `COMPLETE` ist und nichts allein gezählt
+> wurde. Löschen könnt ihr darüber nur eigene Objekte, mit eurer Freigabe und nicht im geteilten Bereich. Dafür muss
+> das Eigentumsmerkmal Mandant, Fachdomäne und die Adresse des Objekts im Ziel festhalten, beim Lesen mit der
+> tatsächlichen Adresse verglichen werden und eine Ablösung der Bindung überdauern. Es enthält keine Klarnamen.
+
+### Verdikt der Nachschau
+
+**Vorlagereif, sobald N-1 und N-2 im Wortlaut übernommen sind.** N-3 und N-4 können im selben Schritt mit. Eine weitere
+Durchsicht ist dafür nicht nötig.
