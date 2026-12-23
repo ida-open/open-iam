@@ -5252,9 +5252,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
 2. **Bedingungen:** Den Port fragt ein Befehl allein nach SPEC-382 Nr. 5 f). Alle übrigen Bedingungen gelten: verwaltete
    Typen und Relationen (`MANAGED_TYPE_WRITE_REJECTED`), `MutationGuard` (SPEC-366 Nr. 1 a)) mit der Zugriffsschranke
    und den Verantwortlichen eines Zielobjekts (SPEC-424), Zuweisungsschranke auch für das Beenden (SPEC-309), Antrag
-   (SPEC-310 Nr. 3) mit Funktionstrennung, Mandantentrennung, Prüfung auf Vorteile (SPEC-386, SPEC-404) und die
-   Selbstausschlüsse mit den für die Wirkung auslösenden Urhebern (SPEC-348 Nr. 11), ausgewählt nach SPEC-402 Nr. 9 l).
-   Ein Befehl wirkt ganz oder gar nicht; eine Abweisung ist auditiert (`REJECTED`).
+   (SPEC-310 Nr. 3) mit Funktionstrennung, Mandantentrennung, die Validierungen (SPEC-461 Nr. 3), Prüfung auf Vorteile
+   (SPEC-386, SPEC-404) und die Selbstausschlüsse mit den für die Wirkung auslösenden Urhebern (SPEC-348 Nr. 11),
+   ausgewählt nach SPEC-402 Nr. 9 l). Ein Befehl wirkt ganz oder gar nicht; eine Abweisung ist auditiert (`REJECTED`).
    Was ein Befehl vor der Wirkung prüft, liest er mit der Urhebermenge seines Stands, ausgenommen nach SPEC-402 Nr. 7
    f).
 3. **Aufrufweg:**
@@ -6015,7 +6015,13 @@ Policy.
        Relationsart, die der Befehl an einem Objekt schreibt, gleich ob sie jetzt geschützt sind, und an einer
        Identität ihre Verknüpfungslage;
      - der Antrag nach SPEC-310 Nr. 3: `$id` und Art der Identität, die bestehende Zuweisung als Zuweisungslage und
-       die Vorgesetzte als Kantenmenge `identity_manager` der Identität samt den Positionen ihres Ziels.
+       die Vorgesetzte als Kantenmenge `identity_manager` der Identität samt den Positionen ihres Ziels;
+     - die Validierungen (SPEC-461 Nr. 3) bei jedem Objekt- und Relationsbefehl eines Prozesses, der sie auswertet: wie
+       nach e) jede Position, die ein `attr`-Knoten nennt, und jede Kantenmenge seiner Pfade, auch eine leere, in beiden
+       Sichten nach SPEC-340 Nr. 3 d) und gleich, ob die Validierung zutrifft. Eine Position, die der Befehl selbst
+       schreibt, zählt dabei nicht als gelesen: Die Validierung sieht ihren neuen Wert, und der kommt aus Ständen nach
+       c). Ein Objekt, das der Befehl anlegt, bringt keine Menge mit. Diese Mengen stehen vor der Prüfung auf eigene
+       Vorteile fest und gehen in sie ein.
 
      Ausgenommen sind Prüfungen, die keinen Stand nach a) lesen, je mit ihrem Grund:
      - (1) die Eindeutigkeit eines Werts über die Objekte eines Typs und das Bestehen einer offenen Anfrage: Sie
@@ -35512,3 +35518,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Berichtigt, ohne geändertes Verhalten: `ResourceView` nennt wieder `removalRelease`, `inSync` und `openOrders`; die Zeile fehlte in der Signatur, die Beschreibung der Felder bestand weiter (SPEC-675 Nr. 5) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Lastenheft 0.128.0, Stilllegung einer Zielbindung mit Rest, außer für `iam`: Ist die Bindung manuell gesperrt, lebt kein Bedarf und ist kein ausstehender Entzug mehr ausführbar, legen zwei Personen sie mit `abandonBinding` und der Operation `BINDING_ABANDON` still; `bindingRemainder` zeigt vorher den Rest. Offene Aufträge werden verworfen, aufgegebene Entzüge auditiert und gemeldet. Der Bereich ist sofort frei, bei ungeklärtem Aufruf erst mit dem Ende seiner Frist, ohne Frist allein nach der Feststellung beider Personen, dass er nicht mehr wirken kann. Neu `THR-517` und `SEC-538`, Fälle `PRV-CT-202` und `PRV-CT-203` (SPEC-057, SPEC-119 Nr. 3, SPEC-348, SPEC-674 Nr. 3 und Nr. 4 c), SPEC-675 Nr. 3, Nr. 5 und Nr. 7 f), SPEC-679 Nr. 2, Nr. 3 und Nr. 4 e), SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
 | 2026-12-23 | Klargestellt: Die Freigabe einer Übernahme deckt auch das Wiederhinzufügen eines ausgewiesenen Mitglieds, das schon vorhanden war und während der Übernahme entfernt wird; ein nicht ausgewiesenes entfernt die Übernahme weiter allein nach neuer Vorschau und Freigabe. `PRV-CT-177` ergänzt (SPEC-675 Nr. 5 d) (4), SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | Klargestellt: Die Stände, die eine Validierung bei einem Prozessbefehl liest, bringen ihre Urheber in die Prüfung auf eigene Vorteile und in die Wirkung ein (SPEC-402 Nr. 7 f), SPEC-401 Nr. 2) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g), h)) |
