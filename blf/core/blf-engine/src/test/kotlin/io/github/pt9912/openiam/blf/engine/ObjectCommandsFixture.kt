@@ -36,6 +36,7 @@ import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
@@ -258,6 +259,7 @@ internal abstract class ObjectCommandsFixture {
         const val CREATE = "CREATE_OBJECT"
         const val UPDATE = "UPDATE_OBJECT"
         const val STORED_SECRET = "D1.gespeichert.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        val PROPOSED = PseudonymizedValue("T1." + "B".repeat(42) + "A")
         val TRIGGER = ActorRecord("https://idp.example", "ausloesend", UUID(0, 1), UUID(0, 101))
         val CREATOR = ActorRecord(
             "https://idp.example", "erstellend", UUID(0, 4), UUID(0, 104),

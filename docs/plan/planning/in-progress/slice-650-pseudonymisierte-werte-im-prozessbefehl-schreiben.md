@@ -116,12 +116,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-security`: `PseudonymWriteForms.kt`, `PseudonymSealBinding.kt` | update | `propose` und `record` je Version; die Siegelzeile lässt sich sperren und prüfen, ohne eine fehlende anzulegen; das Schreiben am Objektport bleibt |
 | `blf-engine`: `EngineObjectWriter.kt`, `PseudonymVersionForms.kt`, `ObjectProcessObjectCommands.kt` | update | `prepare` bildet die Form vor `plan` und `checkRights`, `Prepared` trägt sie, `write` schreibt sie; der Wächter erhält den Plan mit der gespeicherten Form, die Rechteprüfung den mit der vorgesehenen (P18); `execute` bleibt `apply` nach `prepare` |
 | `blf-process`: `ProcessKernel.kt` | update | `Conflicts` wiederholt heute jeden `CONFLICT` bis zur Höchstzahl; für den Konflikt der Pseudonymisierung gilt genau eine Wiederholung |
-| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
-| `referenzanwendung`: `Basiskomposition.kt` | update | Formbildung am Prozessbefehl |
+| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen; Abschnitt 2 ändert sie nicht |
+| `referenzanwendung`: `Basiskomposition.kt`, `ObjectPseudonymForms.kt` | update / neu | Formbildung für Objektport und Prozessbefehl in einer eigenen Klasse |
 | `blf-engine`: `ObjectComponent.kt` | update | KDoc zur Formbildung nennt den Prozessbefehl |
-| `PseudonymProposalTest.kt`, `ObjectPseudonymProcessTest.kt` (`blf-testing`) mit der Welt aus `ObjectPseudonymWorld.kt` und `ObjectPortKernelPseudonyms.kt` | neu / update | Abschnitt 1: `propose` und `record` allein; Abschnitt 2: beide Befehle mit der Formbildung des Frameworks, Tresor und Siegelzeile im Speicher |
+| `PseudonymProposalTest.kt`, `ObjectPseudonymProcessTest.kt` (`blf-testing`) mit der Welt aus `ProcessPseudonymWorld.kt`, `ObjectPseudonymWorld.kt` und `ObjectPortKernelPseudonyms.kt` | neu / update | Abschnitt 1: `propose` und `record` allein; Abschnitt 2: beide Befehle mit der Formbildung des Frameworks, Tresor und Siegelzeile im Speicher |
 | `ObjectVersionProvenancePostgresTest.kt` | update | gestellte Formbildung nach der erweiterten Schnittstelle |
-| `ObjectProcessObjectCommandsTest.kt`, `ProcessKernelTest.kt` | update | Unit-Fälle; „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ erwartet für einen neuen Wert danach die Wirkung, ebenso der Fall zu O19 aus slice-317, der die Abweisung hält |
+| `ObjectProcessObjectCommandsTest.kt`, `ProcessKernelTest.kt`, `ObjectCommandsFixture.kt`, `InMemory.kt` (`blf-engine`) | update | Unit-Fälle; der Speicher beantwortet die Eindeutigkeit; „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ hält die Abweisung ohne gebundene Formbildung, der Fall zu O19 aus slice-317 erwartet danach die Wirkung |
 | `ProzessStandwahlPostgresTest.kt`, Fixture mit Modell über ein pseudonymisiertes Attribut | update / neu | Zellen mit E |
 | `docs/user/regelpakete.md`, `docs/user/pseudonymisierung.md` | update | Befehle schreiben neue Werte; Verhalten bei Ausfall mit beiden Codes; der Satz „Ein Prozessbefehl setzt keine neuen pseudonymisierten Werte“ fällt |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -213,6 +213,12 @@ Durchläufe, die neue Wahl und den fehlenden Teilzustand.
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 2 (geschriebene Version, Referenzen, gemeinsamer Commit und Rollback, Wiederholung) | Prozessweg: P1, P4 mit E, P9 mit U; Objektport: slice-317; Lauf: slice-280 |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 3 (Signaturen, Matrix, Gates) | `make gates`, `make spec-abdeckung` |
 | DoD Prüfen und Schreiben getrennt / Prozessbefehl / Konflikt und Ausfall | P2, P4, P10 / P1, P3, P5, P11 bis P13, P18 / P6 bis P9, P14 bis P17, P19 |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ObjectProcessObjectCommandsTest` „ein Prozessbefehl bildet auch mit gebundener Formbildung keine neue Form“ | `ObjectProcessObjectCommandsTest` „ein Prozessbefehl schreibt mit gebundener Formbildung die vorgesehene Form“ | `ObjectProcessObjectCommandsTest` „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ |
 
 ## 4. Trigger
 

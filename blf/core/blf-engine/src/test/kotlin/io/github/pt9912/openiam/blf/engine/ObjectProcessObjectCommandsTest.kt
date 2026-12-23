@@ -274,7 +274,8 @@ internal class ObjectProcessObjectCommandsTest : ObjectCommandsFixture() {
     /**
      * Ein pseudonymisiertes Attribut zählt stets als Änderung: Mit dem gespeicherten Wert schreibt `UPDATE_OBJECT` eine
      * neue Version mit der gespeicherten Form, nie `NO_EFFECT`. Einen neuen Wert eines pseudonymisierten Attributs
-     * schreibt der Befehl nicht: `PSEUDONYMIZATION_UNAVAILABLE` ist eine Abweisung ohne Ereignis.
+     * schreibt der Befehl ohne gebundene Formbildung nicht: `PSEUDONYMIZATION_UNAVAILABLE` ist eine Abweisung ohne
+     * Ereignis.
      *
      * @spec SPEC-401 Nr. 1 e) (2)
      * @spec SPEC-401 Nr. 3 e)
@@ -557,36 +558,46 @@ internal class ObjectProcessObjectCommandsTest : ObjectCommandsFixture() {
     }
 
     /**
-     * Die Formbildung des Objektports gilt nicht im Prozessbefehl: Ein neuer Wert eines stabilen oder rückführbaren
-     * Attributs endet beim Anwenden mit `PSEUDONYMIZATION_UNAVAILABLE`, ohne dass `prepare` oder `apply` sie ruft und
-     * ohne Wirkung. Der gespeicherte Wert wirkt weiter und trägt seine Form.
+     * Der Prozessbefehl ruft allein `propose`, und zwar in `prepare`; `apply` ruft einmal `record` und schreibt die
+     * vorgesehene Form in Objekt und Beleg. `form` des Objektports ruft er nie.
      *
-     * @spec SPEC-235 Nr. 4 letzter Absatz · ein Schreibweg, der nicht pseudonymisieren kann, weist ab
+     * @spec SPEC-401 Nr. 3 b) · `propose` in der Vorbereitung, `record` in `apply`
      * @spec SPEC-401 Nr. 1 e) (2)
      */
     @Test
-    fun `ein Prozessbefehl bildet auch mit gebundener Formbildung keine neue Form`() {
-        var formed = 0
-        val port = component(forms = { _, _ -> formed++; emptyMap() })
+    fun `ein Prozessbefehl schreibt mit gebundener Formbildung die vorgesehene Form`() {
+        val calls = mutableListOf<String>()
+        val forms = object : PseudonymVersionForms {
+            override fun form(tx: Transaction, version: PseudonymVersion) = error("allein der Objektport")
+
+            override fun propose(tx: Transaction, version: PseudonymVersion): ProposedVersionForms {
+                calls += "propose"
+                return object : ProposedVersionForms {
+                    override val formed = version.set.mapValues { FormedPseudonym(PROPOSED, emptyList()) }
+
+                    override fun record(tx: Transaction) {
+                        calls += "record"
+                    }
+                }
+            }
+        }
         seed("note", stored.id, mapOf("secret" to PseudonymizedValue(STORED_SECRET)))
         for (attribute in listOf("secret", "pin")) {
             val value = attribute to TypedValue.Text("anders")
             for ((commandType, fields) in listOf(CREATE to create(value), UPDATE to update(value))) {
-                val rows = state.objects.toMap()
+                calls.clear()
                 unitOfWork.execute(scope) { tx ->
-                    val handler = handler(port, commandType)
+                    val handler = handler(component(forms = forms), commandType)
                     val position = ProcessFieldProvenance(attribute, emptyList(), emptyList(), emptyList())
+                    val rows = state.objects.toMap()
                     val prepared = handler.prepare(tx, context(), fields, listOf(position))
-                    assertEquals("PSEUDONYMIZATION_UNAVAILABLE",
-                        assertThrows<CommandRejected> { handler.apply(tx, prepared) }.reasonCode, "$commandType $attribute")
+                    assertEquals(listOf("propose") to rows, calls to state.objects.toMap(), "$commandType $attribute")
+                    val id = checkNotNull(handler.apply(tx, prepared).resourceId)
+                    assertEquals(PROPOSED, current(id).properties[attribute], "$commandType $attribute")
                 }
-                assertEquals(rows, state.objects, "$commandType $attribute")
-                assertEquals(emptyList<Any>(), state.outbox + state.audit, "$commandType $attribute")
+                assertEquals(listOf("propose", "record"), calls, "$commandType $attribute")
             }
         }
-        assertEquals(CommandResult.Outcome.APPLIED, run(UPDATE, update("secret" to TypedValue.Text("geheim")), port).outcome)
-        assertEquals(PseudonymizedValue(STORED_SECRET), current().properties["secret"])
-        assertEquals(0, formed)
     }
 
     /**

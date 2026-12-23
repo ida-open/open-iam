@@ -31,6 +31,7 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.OpenInputCause
@@ -303,7 +304,12 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore, ObjectVer
         values: List<ObjectValue>,
         after: UUID?,
         limit: Int,
-    ) = throw UnsupportedOperationException()
+    ): List<ObjectEntry> {
+        check(match == ValueMatch.COLUMN && after == null)
+        return state.objects.values.filter {
+            it.tenantId == tenantId && it.typeId == typeId && it.properties[attributeId] in values
+        }.map { ObjectEntry(it.id, it.version) }.take(limit)
+    }
 
     override fun removeForms(
         tx: Transaction,

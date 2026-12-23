@@ -101,8 +101,9 @@ import java.util.UUID
  * Mit gebundener [ObjectMutationRights] prüfen Anlegen, Ändern, Löschen und die Relationsbefehle auf eigene Vorteile
  * (SPEC-440 Nr. 5 k)). Ohne sie weist ein aktives Modell mit `POLICY_UNAVAILABLE` ab: Löschen und Entfernen einer
  * Relation stets, Anlegen und Ändern mit Relationsänderung und Anlegen einer noch nicht bestehenden Relation.
- * Mit gebundener [PseudonymVersionForms] schreiben Anlegen und Ändern neue Werte pseudonymisierter Attribute, ohne sie
- * weisen sie mit `PSEUDONYMIZATION_UNAVAILABLE` ab. Grenze: Synchrone Validierungsregeln prüft der Schreibpfad nicht.
+ * Mit gebundener [PseudonymVersionForms] schreiben Anlegen, Ändern und die Objektbefehle eines Prozesses neue Werte
+ * pseudonymisierter Attribute, ohne sie weisen sie mit `PSEUDONYMIZATION_UNAVAILABLE` ab. Grenze: Synchrone
+ * Validierungsregeln prüft der Schreibpfad nicht.
  * Die generische Löschung weist Typen mit Pflichtteilnehmer ab und räumt gebundene Speicher nach SPEC-125 d) auf.
  * Eine erfolglose Modell- oder Identitätsprüfung mit Auditereignis nimmt den Rechtezähler geteilt (SPEC-442 Nr. 1 c)).
  */

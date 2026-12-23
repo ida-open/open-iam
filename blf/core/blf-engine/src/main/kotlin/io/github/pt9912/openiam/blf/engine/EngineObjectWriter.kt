@@ -160,14 +160,27 @@ class EngineObjectWriter(
     }
 
     /**
-     * Die vorgesehene Änderung. Vor [formVersion] trägt sie bestätigte unveränderte Quellwerte in ihrer gespeicherten
-     * Form, danach jeden gesetzten Wert als Form samt Gleichheitsformen (SPEC-235 Nr. 4 letzter Absatz). Trägt der
-     * Vorherstand dieselbe Form, gilt der Wert nicht als gesetzt und fehlt in den Gleichheitsformen (SPEC-388
-     * Nr. 1 b)).
+     * Die vorgesehene Änderung. Vor [formVersion] und [proposeVersion] trägt sie bestätigte unveränderte Quellwerte in
+     * ihrer gespeicherten Form, danach jeden gesetzten Wert als Form samt Gleichheitsformen (SPEC-235 Nr. 4 letzter
+     * Absatz).
      */
-    internal fun plan(handle: WriteHandle): PlannedObjectChange {
+    internal fun plan(handle: WriteHandle): PlannedObjectChange = owned(handle).let { planned(it, it.after) }
+
+    /**
+     * Die vorgesehene Änderung für den `MutationGuard` nach [proposeVersion]: Ein Wert mit gleichem Klartext trägt die
+     * gespeicherte Form, jeder andere gesetzte die vorgesehene (SPEC-366 Nr. 1 a)).
+     */
+    internal fun guardedPlan(handle: WriteHandle): PlannedObjectChange {
         val bound = owned(handle)
-        val after = bound.after
+        val kept = bound.validated.unchangedPseudonyms
+        return planned(bound, bound.formed?.applyTo(bound.proposed, kept) ?: bound.proposed)
+    }
+
+    /**
+     * Trägt der Vorherstand dieselbe Form, gilt der Wert nicht als gesetzt und fehlt in den Gleichheitsformen
+     * (SPEC-388 Nr. 1 b)).
+     */
+    private fun planned(bound: Handle, after: ObjectInstance): PlannedObjectChange {
         val set = bound.formed?.equalityForms.orEmpty().filterKeys {
             bound.before?.properties?.get(it) != after.properties[it]
         }
@@ -176,15 +189,33 @@ class EngineObjectWriter(
 
     /**
      * Pseudonymisierung und Eindeutigkeit am Objektport (SPEC-440 Nr. 5 j)). Ohne gebundene Formbildung weist ein neuer
-     * pseudonymisierter Wert ab. Der Prozessbefehl ruft diese Stufe nicht, und [afterObjectWrite] weist ihn ab.
+     * pseudonymisierter Wert ab. Den Prozessbefehl führen [proposeVersion] und [requireUnique].
      */
     internal fun formVersion(handle: WriteHandle) {
         val bound = owned(handle)
-        val snapshot = bound.validated.snapshot
-        val named = bound.change.properties
         if (pseudonymForms == null) requireFormed(bound)
-        bound.formed = pseudonymForms?.formVersion(bound.tx, snapshot, bound.proposed, named)
-        objects.requireUnique(bound.tx, snapshot, bound.after, named.keys, bound.formed?.equalityForms.orEmpty())
+        val version = pseudonymVersion(bound.validated.snapshot, bound.proposed, bound.change.properties)
+        if (version != null) bound.formed = pseudonymForms?.form(bound.tx, version)?.let(version::formed)
+        requireUnique(handle)
+    }
+
+    /**
+     * Nennt die Formen, die [afterObjectWrite] schreibt, ohne etwas zu schreiben (SPEC-401 Nr. 3 b)). Ohne gebundene
+     * Formbildung weist ein neuer pseudonymisierter Wert ab.
+     */
+    internal fun proposeVersion(handle: WriteHandle) {
+        val bound = owned(handle)
+        if (pseudonymForms == null) requireFormed(bound)
+        val version = pseudonymVersion(bound.validated.snapshot, bound.proposed, bound.change.properties) ?: return
+        bound.proposal = pseudonymForms?.propose(bound.tx, version)
+        bound.formed = bound.proposal?.formed?.let(version::formed)
+    }
+
+    internal fun requireUnique(handle: WriteHandle) {
+        val bound = owned(handle)
+        val named = bound.change.properties.keys
+        val forms = bound.formed?.equalityForms.orEmpty()
+        objects.requireUnique(bound.tx, bound.validated.snapshot, bound.after, named, forms)
     }
 
     /** Ein neuer pseudonymisierter Wert ohne Form weist die Mutation ab (SPEC-235 Nr. 4). */
@@ -240,6 +271,7 @@ class EngineObjectWriter(
         }
         val provenance = requiredProvenance()
         requirePseudonymForms(after)
+        bound.proposal?.record(bound.tx)
         storeObject(bound, snapshot, after, named, write.causes)
         if (bound.formed == null) addTokenReferences(bound.tx, after)
         val relations = related(after.id)
@@ -359,7 +391,7 @@ class EngineObjectWriter(
         }
     }
 
-    /** Zählt die Token einer Version, die [formVersion] nicht gebildet hat (SPEC-236 Nr. 2). */
+    /** Zählt die Token einer Version ohne gebildete Formen (SPEC-236 Nr. 2). */
     internal fun addTokenReferences(tx: Transaction, after: ObjectInstance) {
         if (tx.scope != TransactionScope.Tenant(after.tenantId)) throw ScopeViolation()
         val references = after.properties.mapNotNull { (attributeId, value) ->
@@ -421,8 +453,11 @@ class EngineObjectWriter(
         val validated by lazy(LazyThreadSafetyMode.NONE) { owner.validated(this) }
         val proposed by lazy(LazyThreadSafetyMode.NONE) { owner.proposed(this) }
 
-        /** Die Formen der gesetzten Werte, sobald [EngineObjectWriter.formVersion] sie gebildet hat. */
+        /** Die Formen der gesetzten Werte, sobald eine der beiden Stufen sie gebildet hat. */
         var formed: FormedVersion? = null
+
+        /** Die vorgesehenen Formen, die das Schreiben noch in den Tresor überträgt. */
+        var proposal: ProposedVersionForms? = null
         val after: ObjectInstance get() = formed?.applyTo(proposed) ?: proposed
         override val before: ObjectInstance?
             get() {

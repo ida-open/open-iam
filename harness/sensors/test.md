@@ -369,6 +369,12 @@ Schlüsselwechsel, Zahl der Tresorverweise je Version, Reihenfolge der Sperren, 
 Suchschlüssel samt Zählung der Wiederholungen und Ausfälle ohne Teilzustand. `PseudonymWriteFormsTest` hält einen
 Datenbankfehler an der Siegelzeile unverändert. · seit slice-317
 
+`PseudonymProposalTest` und `ObjectPseudonymProcessTest` in `blf-testing` fahren dieselbe Welt für `CREATE_OBJECT` und
+`UPDATE_OBJECT` eines Prozesses: Die Vorbereitung schreibt nichts, Prüfung und gespeicherter Wert tragen dieselbe Form,
+der Wächter sieht bei gleichem Klartext die gespeicherte, und Ausfälle vor und beim Anwenden bleiben ohne Teilzustand.
+Die Fälle stehen am vorbereiteten Befehl; Rückgriff und Wiederholung des Prozessschritts prüfen sie nicht.
+· seit slice-650
+
 ## Testbindung des PostgreSQL-Archivs
 
 Der Unit-Quellsatz von `blf-archive-postgresql` prüft die Voreinstellungen und die inklusive Untergrenze der

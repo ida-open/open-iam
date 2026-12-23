@@ -15,12 +15,23 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
 
 /**
- * Bildet am Objektport die Formen einer neuen Objektversion in der Transaktion des Schreibers (SPEC-236 Nr. 1). Die
- * Komposition bindet die Umsetzung aus `blf-security`, die dieses Modul nicht kennt. Das Ergebnis nennt jedes gesetzte
- * Attribut. Jeder Verweis der Version auf ein Token ist danach gezählt, auch der eines fortgeführten.
+ * Bildet die Formen einer neuen Objektversion in der Transaktion des Schreibers (SPEC-236 Nr. 1). Die Komposition
+ * bindet die Umsetzung aus `blf-security`, die dieses Modul nicht kennt. Beide Wege nennen jedes gesetzte Attribut.
  */
-fun interface PseudonymVersionForms {
+interface PseudonymVersionForms {
+    /** Der Objektport: Jeder Verweis der Version auf ein Token ist danach gezählt, auch der eines fortgeführten. */
     fun form(tx: Transaction, version: PseudonymVersion): Map<String, FormedPseudonym>
+
+    /** Der Prozessbefehl: die vorgesehenen Formen, ohne etwas zu schreiben. */
+    fun propose(tx: Transaction, version: PseudonymVersion): ProposedVersionForms
+}
+
+/** Vorgesehene Formen einer Version; sie gelten allein in der Transaktion, in der sie entstanden. */
+interface ProposedVersionForms {
+    val formed: Map<String, FormedPseudonym>
+
+    /** Schreibt genau [formed] in den Tresor und zählt jeden Verweis der Version, auch den eines fortgeführten. */
+    fun record(tx: Transaction)
 }
 
 /** Die gesetzten Klartexte und die unverändert fortgeführten `T1`-Formen einer Version, je `attributeId`. */
@@ -44,13 +55,18 @@ internal class FormedVersion(formed: Map<String, FormedPseudonym>) {
         formed.filterValues { it.equalityForms.isNotEmpty() }
             .mapValues { (_, form) -> form.equalityForms.sortedBy { it.keyId } }
 
-    fun applyTo(proposed: ObjectInstance): ObjectInstance = proposed.copy(properties = proposed.properties + values)
+    /** [proposed] mit den gebildeten Formen; die Attribute in [kept] behalten ihren Wert. */
+    fun applyTo(proposed: ObjectInstance, kept: Set<String> = emptySet()): ObjectInstance =
+        proposed.copy(properties = proposed.properties + (values - kept))
 }
 
-/** Die Formbildung der im Befehl [named] gesetzten Werte von [proposed]; `null`, wenn er keinen setzt. */
-internal fun PseudonymVersionForms.formVersion(
-    tx: Transaction, snapshot: SchemaSnapshot, proposed: ObjectInstance, named: Map<String, ObjectValue?>,
-): FormedVersion? {
+/**
+ * Die im Befehl [named] gesetzten Werte und die übrigen Token von [proposed]; `null`, wenn er keinen pseudonymisierten
+ * Wert setzt.
+ */
+internal fun pseudonymVersion(
+    snapshot: SchemaSnapshot, proposed: ObjectInstance, named: Map<String, ObjectValue?>,
+): PseudonymVersion? {
     val set = snapshot.propertyDefinitions.filter { it.pseudonymization != Pseudonymization.NONE }
         .mapNotNull { property ->
             (named[property.attributeId] as? TypedValue.Text)
@@ -61,9 +77,13 @@ internal fun PseudonymVersionForms.formVersion(
     val carried = (proposed.properties - set.keys).mapNotNull { (id, value) ->
         (value as? PseudonymizedValue)?.takeIf { objectToken(it.form, unavailable) != null }?.let { id to it }
     }.toMap()
-    val formed = form(tx, PseudonymVersion(proposed.tenantId, proposed.typeId, set, carried))
-    check(formed.keys == set.keys) { "Formbildung nennt andere Attribute" }
-    return FormedVersion(formed)
+    return PseudonymVersion(proposed.tenantId, proposed.typeId, set, carried)
+}
+
+/** Die gebildeten Formen genau der gesetzten Werte dieser Version. */
+internal fun PseudonymVersion.formed(forms: Map<String, FormedPseudonym>): FormedVersion {
+    check(forms.keys == set.keys) { "Formbildung nennt andere Attribute" }
+    return FormedVersion(forms)
 }
 
 /**

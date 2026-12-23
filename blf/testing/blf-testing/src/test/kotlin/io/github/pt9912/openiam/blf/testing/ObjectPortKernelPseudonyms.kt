@@ -17,10 +17,13 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
 import io.github.pt9912.openiam.blf.engine.FormedPseudonym
+import io.github.pt9912.openiam.blf.engine.ProposedVersionForms
+import io.github.pt9912.openiam.blf.engine.PseudonymVersion
 import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymSealState
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteForms
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteResult
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteValue
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
@@ -42,11 +45,25 @@ internal class ObjectPortKernelPseudonyms(private val database: MemoryDatabase, 
     val rows = KernelSealRows(MemoryRecordStore(null, SatzWelt.deklarationen))
     val recorded = RecordPseudonymKeyStore(rows)
     val writes = PseudonymWriteForms(keys, vault, recorded)
-    val forms = PseudonymVersionForms { tx, version ->
-        val set = version.set.mapValues { (_, value) -> PseudonymWriteValue(value.mode, value.clear) }
-        writes.formsForVersion(tx, version.tenantId, version.typeId, set, version.carriedTokens)
-            .mapValues { (_, form) -> FormedPseudonym(form.value, form.equalityForms) }
+    val forms = object : PseudonymVersionForms {
+        override fun form(tx: Transaction, version: PseudonymVersion) =
+            formed(writes.formsForVersion(tx, version.tenantId, version.typeId, clear(version), version.carriedTokens))
+
+        override fun propose(tx: Transaction, version: PseudonymVersion): ProposedVersionForms {
+            val proposed = writes.propose(tx, version.tenantId, version.typeId, clear(version), version.carriedTokens)
+            return object : ProposedVersionForms {
+                override val formed = formed(proposed.values)
+
+                override fun record(tx: Transaction) = writes.record(tx, proposed)
+            }
+        }
     }
+
+    private fun clear(version: PseudonymVersion) =
+        version.set.mapValues { (_, value) -> PseudonymWriteValue(value.mode, value.clear) }
+
+    private fun formed(results: Map<String, PseudonymWriteResult>): Map<String, FormedPseudonym> =
+        results.mapValues { (_, form) -> FormedPseudonym(form.value, form.equalityForms) }
 
     /** Die festgeschriebenen Einträge des Mandanten. */
     fun entries(tenantId: TenantId): List<VaultEntry> =
