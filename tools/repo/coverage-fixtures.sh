@@ -7,7 +7,8 @@
 # und beta zur Haelfte aus; openiam.abdeckung.Abdeckung umwandeln schreibt die Textform ohne die Testklasse, der Satz
 # setzt den Kopf der Einheit test-beispiel-jdk21 davor. Die Faelle testkit und doppelt fahren mit eigener Liste der
 # Module (beta als blf-testing; beispiel/b in alpha und beta), unvertraeglich, byte-ordnung, ohne-letztes-lf,
-# zeilenende-crlf und fremde-einheit mit eigener Messdatei; fremde-einheit stellt die Messdatei eines Durchstichs (Kennung durchstich, hash -) neben die Einheit.
+# zeilenende-crlf und fremde-einheit mit eigener Messdatei; fremde-einheit stellt die Messdatei eines
+# Durchstichs (Kennung durchstich, hash -) neben die Einheit.
 # Die JDBC-Faelle stellen die Ausnahmeliste, dazu gleichnamige Klassen in getrennten Paketen und ein fremdes Modul.
 # Jeder Fall laeuft mit eigener Liste der Einheiten (EINHEITEN, sonst einheiten) und eigener Zieldatei (ZIELE, sonst
 # ziele mit default=21 und sonder=25), nie mit build/stempel/einheiten oder gradle/jvm-targets.properties; die Faelle
