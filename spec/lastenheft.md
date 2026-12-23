@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.119.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.120.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-23
 
@@ -1203,12 +1203,14 @@ abgleicht.
 - f) Auftragsverarbeitung, Wiederholungen, Verifikation durch Lesen, Behandlung unbekannter Ausgänge, Quarantäne,
   Eigentumsnachweis, Mandantentrennung und Audit sind fachdomänenunabhängig nutzbar. Eine Schreibbestätigung allein gilt
   nicht als Verifikation. Teilweise ausgeführte Änderungen werden erfasst; Erfolg setzt die vollständige Verifikation
-  des freigegebenen Sollzustands voraus. Kompensation ist nur bei eigener fachlicher Autorisierung und nachgewiesener
-  technischer Sicherheit zulässig. Systemübergreifende Atomarität wird nicht zugesagt. Wiederholungen dürfen nur
-  erfolgen, wenn eine doppelte fachliche Wirkung durch nachgewiesene Zielsystemfähigkeiten ausgeschlossen werden kann;
-  andernfalls bleibt der Auftrag gesperrt oder quarantänisiert. Ein einmaliges Lesen genügt nicht, wenn ein früherer
-  Aufruf noch verspätet wirksam werden kann. Dauerhafte Fehler und ausgeschöpfte Wiederholungen werden kontrolliert
-  behandelt; manuelle Entscheidungen sind autorisiert und auditiert und umgehen keine Schutzgrenzen.
+  des freigegebenen Sollzustands voraus. Weicht das Ziel in anderen Teilen ab, über deren Behandlung die Fachdomäne nach
+  h) entscheidet, ist eine einzelne Änderung mit der Verifikation ihres Teils ausgeführt; der Sollzustand gilt damit
+  nicht als erreicht. Kompensation ist nur bei eigener fachlicher Autorisierung und nachgewiesener technischer
+  Sicherheit zulässig. Systemübergreifende Atomarität wird nicht zugesagt. Wiederholungen dürfen nur erfolgen, wenn eine
+  doppelte fachliche Wirkung durch nachgewiesene Zielsystemfähigkeiten ausgeschlossen werden kann; andernfalls bleibt
+  der Auftrag gesperrt oder quarantänisiert. Ein einmaliges Lesen genügt nicht, wenn ein früherer Aufruf noch verspätet
+  wirksam werden kann. Dauerhafte Fehler und ausgeschöpfte Wiederholungen werden kontrolliert behandelt; manuelle
+  Entscheidungen sind autorisiert und auditiert und umgehen keine Schutzgrenzen.
 - g) Fachliche Änderungen und die dauerhafte Erfassung der daraus entstehenden Provisionierungsabsicht werden atomar
   gespeichert. Externe Zieloperationen erfolgen außerhalb dieser Transaktion. Bei verzögerter Ableitung muss die
   dauerhaft gespeicherte Absicht nach Neustart vollständig und ohne doppelte fachliche Wirkung verarbeitet werden. Eine
@@ -8398,3 +8400,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.117.0 | 2026-12-22 | Berechnete Werte im Bericht der Bestandsaufnahme: Mit dem Ende der Neuberechnung entfällt ein Wert, in den ein Attribut einer gelöschten Identität allein über Berechnungen einging, auch am Konto einer anderen Identität im vorhandenen Bericht, ausgenommen Kontoname und Distinguished Name; ein danach abgeschlossener Bericht zeigt, was das Ziel trägt (LH-FA-02 mit „Negative (Löschumfang gehaltener Bestände)“, LH-FA-46 e)) | — |
 | 0.118.0 | 2026-12-23 | Auslösende Personen und Änderungen während der Verarbeitung: Wer allein ein Hindernis eines früheren Schritts beseitigt, gilt für die Wirkungen späterer Schritte nicht als auslösende Person; auslösend bleibt, wer ein erwartetes Ereignis herbeiführt oder etwas ändert, von dem Inhalt oder Weg einer späteren Wirkung abhängen; lässt sich nach einer Änderung oder Löschung außerhalb der Verarbeitung nicht mehr feststellen, was sie ohne diese ergeben hätte, darf sie im Zweifel entziehen oder ohne weitere Wirkung enden, auditiert mit Grund (LH-FA-50 g)) | — |
 | 0.119.0 | 2026-12-23 | Löschen, das einen Zugang öffnet: Legt eine Fachdomäne das fest, wartet es nach einem Restore auf die Freigabe, und was sich ohne Öffnung entziehen lässt, wird sofort entzogen; ohne Festlegung und für die IAM-Provisionierung unverändert (LH-FA-62 j) mit „Boundary (Löschen, das einen Zugang öffnet)“, neu) | — |
+| 0.120.0 | 2026-12-23 | Einzelne Änderung neben einer Abweichung: Weicht das Ziel in anderen Teilen ab, über deren Behandlung die Fachdomäne entscheidet, ist eine einzelne Änderung mit der Verifikation ihres Teils ausgeführt; der Sollzustand gilt damit nicht als erreicht (LH-FA-62 f), klarstellend) | — |
