@@ -18269,7 +18269,8 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
      eine erlaubende Operation, und kein Entzug steht mehr aus (SPEC-988 Nr. 4).
    - `IN_PROGRESS → PENDING`: Die Wiederanlaufsperre endete vor dem Compare-and-Set nach `HELD`, und das Paar führt
      kein `retainedHold` (SPEC-988 Nr. 4 c)).
-   - `HELD → PENDING`: Freigabe (SPEC-989 Nr. 3 e)); `attempts` und `readRetries` sind 0.
+   - `HELD → PENDING`: für `iam` durch die Freigabe (SPEC-989 Nr. 3 e)), `attempts` und `readRetries` sind 0; sonst,
+     wenn kein Grund mehr besteht (SPEC-677 Nr. 6 d)), beide bleiben.
    - `RETRYABLE → IN_PROGRESS`: Der Backoff ist abgelaufen.
    - `RECONCILING → VERIFIED`: Der Istzustand entspricht dem Sollzustand, keine für den Auftrag nötige Auflösung ist
      offen, weder wegen des Tresors noch wegen der Policy (SPEC-239 Nr. 2 d) und e)), und kein offener Aufruf kann ihn
@@ -35340,3 +35341,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Lastenheft 0.126.0, verlorene Kennung, außer für `iam`: Trägt ein Wert der Anlage die stabile Kennung und fehlt er oder weicht er ab, zeigt `identityUnproven` das, und `releaseOwnership` ist `CAPABILITY_MISSING`. `expectedIdentity` zeigt den erwarteten Wert mit eigener Berechtigung und Audit. `confirmRemoval` bestätigt einen Entzug für genau den Stand nach `identityFinding`; der Connector prüft ihn als `confirmedState` bis zur Wirkung. Operationen `IDENTITY_DISCLOSE` und `REMOVAL_CONFIRM`, Übergänge `IDENTITY_DISCLOSED` und `REMOVAL_CONFIRMED`, `THR-514`, `THR-515`, SEC-536, SEC-537, Fälle `PRV-CT-190` bis `PRV-CT-194` und `PTC-CT-26`; `PRV-CT-164` bis `PRV-CT-166` und `PRV-CT-173` eingegrenzt (SPEC-348 Nr. 8 und Nr. 13, SPEC-674 Nr. 3 und Nr. 4, SPEC-675 Nr. 4 bis Nr. 6, SPEC-677 Nr. 2 e), SPEC-678 Nr. 1, SPEC-679, SPEC-681, SPEC-682) ([LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | `OrderSummary` nennt auch `reasonCode`, `attempts`, `readRetries` und `waitingSince`; Regel zum Lesen offener Aufträge; `PRV-CT-70` ergänzt (SPEC-675 Nr. 5, SPEC-682 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Klargestellt: In `PENDING`, `IN_PROGRESS` und `RECONCILING` stammen die Angaben offener Aufträge vom letzten Ausgang; die Zähler gelten seit der letzten Wiederaufnahme aus `QUARANTINED`. Zähler der fünf Aufträge in `PRV-CT-70` je Auftrag festgelegt (SPEC-675 Nr. 5, SPEC-682 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | Klargestellt, ohne geändertes Verhalten: Beim Übergang `HELD → PENDING` sind `attempts` und `readRetries` allein für `iam` 0; sonst bleiben beide (SPEC-119 Nr. 3) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
