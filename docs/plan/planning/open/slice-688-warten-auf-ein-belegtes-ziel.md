@@ -42,8 +42,8 @@ Operator hat Schnitte als Planung freigegeben, nicht den Bau.
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-69).
 - Ausgefallenes Ziel: Es endet weiter nach den Höchstzahlen in Quarantäne
   ([ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md)).
-- Entzug für einen gelesenen Stand — [ADR-0205](../../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md)
-  ist nicht entschieden.
+- Bestätigter Entzug für einen gelesenen Stand —
+  [slice-693](slice-693-entzug-bei-verlorener-kennung-bestaetigen.md).
 - Umsetzung in den Connectoren externer Fachdomänen — sie liegen außerhalb dieses Repositories; hier entsteht der
   Vertragsfall, gegen den sie laufen.
 
@@ -120,7 +120,7 @@ Connector-Vertrag am Fake-Connector in `make contract-test`; der Fake-Connector 
 | BZ-3 Meldung | B, `PRV-CT-200` | Nach mehr als 300 s je Auftrag genau einmal `TARGET_OCCUPIED` mit dem Grund als `cause` | Keine Meldung; Meldung je Übernahme |
 | BZ-4 Wartende Schutzmaßnahme | B, `PRV-CT-200` | Dazu genau einmal `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik | Schutzmaßnahme beim Warten nicht als blockiert gemeldet |
 | BZ-5 Metrik | B, `PRV-CT-200`; zwei Mandanten als Zusatz nach `SPEC-1004` | `blf.provisioning.target.occupied.age` zeigt das Alter des frühesten Beginns, auch aus einem zweiten Mandanten, und nach dem Ende 0; keine Kennung am Messwert | Messwert nennt den spätesten Beginn; er bleibt nach dem Ende stehen |
-| BZ-6 Quellobjekt gelöscht | B, `PRV-CT-200` | Während des Wartens: `DISCARDED`, `waitingSince` leer, Metrik 0 | `waitingSince` bleibt nach `DISCARDED` ohne Übernahme stehen |
+| BZ-6 Quellobjekt gelöscht | B, `PRV-CT-200` | Quellobjekt einer wartenden Erweiterung gelöscht, kein Entzug steht aus: `DISCARDED`, `waitingSince` leer, Metrik 0 | `waitingSince` bleibt nach `DISCARDED` ohne Übernahme stehen |
 | BZ-7 Andere Instanz | B, `PRV-CT-200` | Sie übernimmt: `waitingSince` gleich, Wartezeit und Meldung zählen ab dem ersten Beginn | `waitingSince` beginnt mit jeder Übernahme neu |
 | BZ-8 `retryAfter` | B, `PRV-CT-200` | Größer als das Backoff: Es gilt, höchstens 300 s | `retryAfter` an `STOPPED` wirkt nicht |
 | BZ-9 Anderer Grund | B, `PRV-CT-200` | Ein weiteres Audit-Ereignis; `waitingSince` und die eine Meldung bleiben | Ereignis je Übernahme; anderer Grund beginnt das Warten neu |

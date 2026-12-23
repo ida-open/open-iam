@@ -58,7 +58,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Gegenüberstellung und Bestätigung:** `identityFinding`, `confirmRemoval`, Wirkung und Abweisungen; BE-1 bis
       BE-14 sind grün, ihre Mutationen rot.
-- [ ] **Bindung an den Stand:** Vergleich in der Bibliothek und Prüfung ohne Lücke im Connector; BE-15 bis BE-25 sind
+- [ ] **Bindung an den Stand:** Vergleich in der Bibliothek und Prüfung ohne Lücke im Connector; BE-15 bis BE-26 sind
       grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, was die Person prüft und was sie nicht sieht; die
       Connector-Dokumentation nennt die Prüfung des bestätigten Stands und `narrowToWide` für erlaubende und sperrende
@@ -126,18 +126,18 @@ Aufruf, kein Zugriff auf das Ziel.
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
-| BE-1 Gegenüberstellung | B, `PRV-CT-192` | `ownershipMarker` leer und, eigener Lauf, wahr: `identityFinding` nennt gelesenen und bekannten Stand, den gelesenen Wert unter `identityField` und das zu entfernende Mitglied, auch wenn das Lesen es nach einem Wechsel der `connectorVersion` nicht zeigt; den erwarteten Wert nennt es nicht | Leere Angabe `ownershipMarker` verhindert den Befund; nicht gezeigtes Mitglied fehlt; erwarteter Wert genannt |
-| BE-2 Geheimes Feld | B, `PRV-CT-192` | Ein abweichendes steht allein mit Namen darin | Geheimer Wert steht in der Gegenüberstellung |
-| BE-3 Bestätigen | B, `PRV-CT-192` | `confirmRemoval`: genau ein Aufruf mit `confirmedState` und leerer `targetIdentity`, nach dem Lesen `VERIFIED`, die Meldung der Schutzmaßnahme endet | `confirmedState` bleibt leer; Meldung bleibt nach `VERIFIED` |
+| BE-1 Gegenüberstellung | B, `PRV-CT-192` | `ownershipMarker` leer und, eigener Lauf, wahr: `identityFinding` nennt gelesenen und bekannten Stand, den gelesenen Wert unter `identityField` und das zu entfernende Mitglied, auch wenn das Lesen es nach einem Wechsel der `connectorVersion` nicht zeigt; den erwarteten Wert nennt es nicht; bei einem verengenden `UPDATE` steht der zu schreibende Wert in `sets` | Leere Angabe `ownershipMarker` verhindert den Befund; nicht gezeigtes Mitglied fehlt; erwarteter Wert genannt; `sets` bleibt leer |
+| BE-2 Geheimes Feld | B, `PRV-CT-192` | Ein abweichendes steht allein mit Namen darin; eines, das der Auftrag entfernt oder verengt, steht allein mit Namen in `removesSecrets` | Geheimer Wert steht in der Gegenüberstellung; `sets` oder `removes` nennt seinen Wert |
+| BE-3 Bestätigen | B, `PRV-CT-192` | `confirmRemoval`: genau ein Aufruf mit `confirmedState` und leerer `targetIdentity`, nach dem Lesen `VERIFIED`, die Meldung der Schutzmaßnahme endet | `confirmedState` bleibt leer; `targetIdentity` ist neben `confirmedState` gesetzt; Meldung bleibt nach `VERIFIED` |
 | BE-4 Kein Eigentum | B, `PRV-CT-192` | Eigentumsnachweis unverändert, `identityUnproven` wahr, `inSync` falsch, die Erweiterung ohne Aufruf | Bestätigung macht das Objekt eigen; sie gibt auch die Erweiterung frei |
 | BE-5 Audit | B, `PRV-CT-192` | Genau ein Ereignis `REMOVAL_CONFIRMED` mit Person, Code und `orderId`, ohne Inhalte | Audit fehlt; es nennt Inhalte |
 | BE-6 Löschen | B, `PRV-CT-192` | Freigabe durch P: Bestätigung durch P `FOUR_EYES_VIOLATION`; durch Q gelöscht, danach abwesend und `VERIFIED` | Dieselbe Person gibt das Löschen frei und bestätigt es |
 | BE-7 Öffnendes Löschen | B, `PRV-CT-192` | Klasse mit `absenceGrants`: Das Leeren läuft, kein `DELETE` | Öffnendes Löschen läuft mit der Bestätigung des Leerens |
 | BE-8 Erneut gesetzt | B, `PRV-CT-192` | Der Test setzt das Mitglied nach `VERIFIED` wieder: neuer Entzug, ohne neue Bestätigung kein Aufruf | Bestätigung gilt für den nächsten Entzug |
 | BE-9 Ohne Berechtigung | B und I, `PRV-CT-193` | Ohne `REMOVAL_CONFIRM` und anderer Mandant (B), `iam` (I): `ACCESS_DENIED` für beide Operationen | `REMOVAL_CONFIRM` nicht gefragt; die `ProvisioningAuthority` von `iam` erlaubt es |
-| BE-10 Kein Befund | B, `PRV-CT-193` | Je einzeln Merkmal falsch, zwei Treffer, nicht lesbar, `coordinationRef`, Fachdomäne mit `AttemptValues`, zwischendurch als abwesend gelesen, andere `findingId`: `OBJECT_VERSION_CONFLICT` | Wirkt bei fremdem Merkmal; Befund entsteht mit `AttemptValues`; nach zwischenzeitlicher Abwesenheit; bei `coordinationRef`; `findingId` nicht verglichen |
+| BE-10 Kein Befund | B, `PRV-CT-193`; Teil außerhalb als Zusatz nach `SPEC-675` Nr. 4 g) | Je einzeln Merkmal falsch, zwei Treffer, nicht lesbar, Teil außerhalb der Bindung, `coordinationRef`, Fachdomäne mit `AttemptValues`, zwischendurch als abwesend gelesen, andere `findingId`: `OBJECT_VERSION_CONFLICT` | Wirkt bei fremdem Merkmal; Befund entsteht mit `AttemptValues`; nach zwischenzeitlicher Abwesenheit; bei `coordinationRef`; Befund entsteht trotz eines Teils außerhalb der Bindung; `findingId` nicht verglichen |
 | BE-11 Sperrendes Objekt | B, `PRV-CT-193` | Feld mit `narrowToWide` `[DENY, ALLOW]`, zuletzt `ALLOW`, je eigener Lauf gelesen `DENY`, leer, nicht genannter Wert: `OBJECT_VERSION_CONFLICT` | Bestätigt wird auch ein Objekt, das jetzt sperrt; ein leeres Feld zählt als gleich |
-| BE-12 Offenes | B, `PRV-CT-193` | Je einzeln Aufruf mit unbekanntem Ausgang, anderer Auftrag in `IN_PROGRESS`, offene Übernahmeabsicht, Restore-Sperre: `WRITE_LOCKED` | je Bedingung: Bestätigung gelingt |
+| BE-12 Offenes | B, `PRV-CT-193` | Je einzeln Aufruf mit unbekanntem Ausgang, anderer Auftrag in `IN_PROGRESS` und in `RECONCILING`, offene Übernahmeabsicht, Restore-Sperre: `WRITE_LOCKED` | je Bedingung: Bestätigung gelingt |
 | BE-13 Bindung und Nachweis | B, `PRV-CT-193` | In `BLOCKED`: `BINDING_NOT_ACTIVE`. Ohne `PTC-CT-26` und wartend nach einem Restore: `CAPABILITY_MISSING` | Wirkt an einer gesperrten Bindung; ohne Nachweis; trotz Warten nach dem Restore |
 | BE-14 Umbenannt | B, `PRV-CT-193` | Ein Bestandslauf zeigt die bisherige Kennung unter anderem Namen: `OBJECT_VERSION_CONFLICT` | Wirkt trotz Umbenennungsbefund |
 
@@ -152,6 +152,7 @@ Ziels):
 | BE-18 Umbenennung oder neue Löschfreigabe danach | B, `PRV-CT-194` | Je eigener Lauf nach der Bestätigung: Sie ist wirkungslos, kein Aufruf; die Person der neuen Freigabe ist `FOUR_EYES_VIOLATION` | Bestätigung überdauert einen Umbenennungsbefund; eine neue Löschfreigabe |
 | BE-19 Neuer Rahmen | B, `PRV-CT-194` | Je einzeln neue `desiredVersion`, neue Fassung, anderer Zugang, Restore: Bestätigung wirkungslos, Befund entfallen | Bestätigung überdauert eine neue `desiredVersion`; je weiterem Anlass: sie bleibt |
 | BE-20 Form, Wiederholung, Löschumfang | B, Zusatz nach `SPEC-675` Nr. 4 g) und `SPEC-679` Nr. 4 | Ungültiger `causeCode`: `SCHEMA_VALIDATION_FAILED`. Dieselbe `commandId`: gleiche Antwort, kein zweites Ereignis. Nach dem Ende des Auftrags steht kein Inhalt des Befunds mehr; die Aufzeichnung nennt die Quellobjekte | Form nicht geprüft; Wiederholung setzt erneut fort; Inhalte überdauern den Auftrag; `subjects` leer |
+| BE-26 Befund bleibt oder endet | B, Zusatz nach `SPEC-675` Nr. 4 g) | `RESUME` ohne Bestätigung bei gleichem Stand: gleiche `findingId`, kein Aufruf. Der Test trägt nach der Bestätigung den ursprünglichen Wert ein: Befund und Bestätigung entfallen, der Entzug läuft mit `targetIdentity` und ohne `confirmedState` | Jedes Lesen ergibt einen neuen Befund; `confirmedState` steht auch nach der Wiederherstellung |
 | BE-21 Unverändertes Objekt | C, `PTC-CT-26` | `APPLIED`, allein das Genannte entfernt | Weist einen unveränderten Stand ab; entfernt mehr als genannt |
 | BE-22 Geändert oder ersetzt | C, `PTC-CT-26` | Je Durchgang Änderung nach dem Lesen der Bibliothek und unmittelbar vor dem schreibenden Aufruf, Ersatz durch anderen Inhalt, Ersatz durch gleichen Inhalt mit anderem Wert unter `identityField`, leeres Feld gefüllt, fremdes Merkmal gesetzt: `REJECTED` mit `OWNERSHIP_MISSING`, die Änderung des Tests steht | Liest vor dem Aufruf ohne Bedingung und ohne Sperre; `identity` nicht verglichen; nicht genanntes Feld nicht verglichen; `ownershipMarker` nicht verglichen |
 | BE-23 Zweites Objekt | C, `PTC-CT-26` | Wo das Ziel es zulässt, ein zweites unter demselben Schlüssel: wie BE-22 | Ein zweites Objekt hält den Aufruf nicht auf |
@@ -166,7 +167,7 @@ Ziels):
 | Stand seit dem Befund | gleich · je Angabe geändert vor · nach der Bestätigung · unmittelbar vor dem Zielaufruf · ersetzt · zweites Objekt |
 | Operation | Entfernen eines Mitglieds · verengendes `UPDATE` · `DISABLE` · Leeren vor öffnendem Löschen · `DELETE`; eine · zwei, Abbruch dazwischen |
 | Feld mit `narrowToWide` | unverändert · sperrend · leer · nicht genannt |
-| Offenes | nichts · Ausgang unbekannt · `IN_PROGRESS` · Übernahmeabsicht · Restore-Sperre · Umbenennungsbefund |
+| Offenes | nichts · Ausgang unbekannt · `IN_PROGRESS` · `RECONCILING` · Übernahmeabsicht · Restore-Sperre · Umbenennungsbefund |
 | Bindung | `ACTIVE` · `BLOCKED` · wartend · mit `coordinationRef`; `PTC-CT-26` bestanden · nicht |
 | Person | die der Löschfreigabe · andere · ohne Berechtigung · anderer Mandant · `iam` |
 
@@ -174,7 +175,7 @@ Ziels):
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat BE-1 bis BE-25 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat BE-1 bis BE-26 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
@@ -186,8 +187,9 @@ nach der Vorlage unter `docs/reviews/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Bestätigung und Bindung an den Stand gehen nicht in einem
-  Review durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Slice geht nicht in einem Review durch. Zuerst
+  Gegenüberstellung und Connector-Vertrag, ohne jedes Schreiben (BE-1, BE-2, BE-9 bis BE-11 für `identityFinding`, BE-21
+  bis BE-25, aus BE-26 der gleiche Stand); danach Bestätigung, Wirkung und Vergleich.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 

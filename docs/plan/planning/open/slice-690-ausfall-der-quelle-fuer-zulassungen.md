@@ -48,7 +48,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Wirkung im Ausfall:** Was läuft und was wartet; AQ-1 bis AQ-9 sind grün, ihre Mutationen rot.
-- [ ] **Frist und Antwort:** Frist, Zeitgrenze, Ausnahme und Neustart; AQ-10 bis AQ-20 sind grün, ihre Mutationen rot.
+- [ ] **Frist und Antwort:** Frist, Zeitgrenze, Ausnahme und Neustart; AQ-10 bis AQ-21 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Betreiberdokumentation nennt `outageLimit` mit Höchstwert und Vorgabe 0, die Folge einer
       Frist für eine neue, noch nicht gelesene Sperre und den Neustart im Ausfall.
 
@@ -131,6 +131,7 @@ steuerbarer Uhr. Ohne andere Angabe ist `outageLimit` 1 h, die Quelle antwortet 
 | AQ-18 Zeitgrenze | B, `PRV-CT-182` | `admit` kehrt nicht zurück: nach 5 s wie `UNAVAILABLE`; der Auftrag einer zweiten Fachdomäne läuft | `admit` ohne Zeitgrenze; hängende Frage hält alle Fachdomänen auf |
 | AQ-19 Späte Antwort | B, `PRV-CT-182` | `ADMITTED` nach der Zeitgrenze ändert den Stand nicht | Späte Antwort zählt |
 | AQ-20 Offene Frage | B, Zusatz nach `SPEC-674` Nr. 3 g) | Solange die abgelaufene Frage nicht beendet ist: keine weitere an diese Umsetzung, jede gilt sofort als `UNAVAILABLE`; danach wird wieder gefragt | Hängende Fragen häufen sich; nach dem Ende wird nie mehr gefragt |
+| AQ-21 Sperre schon am Auftrag | B, Zusatz nach `SPEC-677` Nr. 2 a) 6. (4) | Auftrag trägt `CONNECTOR_NOT_ADMITTED` mit L1; eine Instanz ohne frühere Antwort übernimmt ihn im Ausfall: kein Aufruf, Grund und L1 bleiben, weder Ereignis noch Meldung | `ADMISSION_UNAVAILABLE` ersetzt den Grund; `lockId` wird leer; ein weiteres Ereignis entsteht |
 
 **Zustandsraum (vorläufig):**
 
@@ -146,7 +147,7 @@ steuerbarer Uhr. Ohne andere Angabe ist `outageLimit` 1 h, die Quelle antwortet 
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat AQ-1 bis AQ-20 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat AQ-1 bis AQ-21 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
@@ -158,8 +159,8 @@ nach der Vorlage unter `docs/reviews/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Wirkung und Frist gehen nicht in einem Review durch; die
-  Naht liegt zwischen den ersten beiden Liefer-Punkten.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Wirkung und Frist gehen nicht in einem Review durch. AQ-10,
+  AQ-11 und AQ-14 gehören zum ersten Teil; sonst liefe ein Entzug im Ausfall ohne Ende der Frist.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 
