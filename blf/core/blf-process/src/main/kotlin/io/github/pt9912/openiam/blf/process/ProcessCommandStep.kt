@@ -24,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.StepInputs
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UndeterminedAttributeRead
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
@@ -179,15 +180,13 @@ internal class ProcessCommandStep(
         val current = continuation.current
         val definition = continuation.definition
         val step = definition.step(current.currentStep) as Step.ApplyCommand
-        val wahl = try {
-            stepSource { chooser.choose(tx, current, definition, step, continuation.loaded.conditions) }
-        } catch (missing: ProcessStandwahl.ProvenanceMissing) {
-            throw provenanceMissing(current, step, missing.lockedVersion)
+        val wahl = proven(current, step) {
+            chooser.choose(tx, current, definition, step, continuation.loaded.conditions)
         }
         wahl.folge?.locked?.provenance?.objectEvent?.let { awaiting.lock(tx, current.tenantId, it.correlationId) }
         instances.lockUnchanged(tx, current)
         var chosen = wahl.gewaehlt
-        var reason = wahl.grund?.let { AuditProcessSelection.Reason.valueOf(it.name) }
+        var reason = wahl.reason()
         if (chosen.path != wahl.gelaufen.path) {
             return pathChange(continuation, wahl, chosen, reason, held)
         }
@@ -220,9 +219,46 @@ internal class ProcessCommandStep(
         record(tx, key, result)
         val followUp = wahl.folge?.let { insertFollowUp(continuation, it) }
         reason?.let { select(tx, current, step, wahl, chosen, it, followUp = followUp) }
-        val chosenResults = chosen.results.map { it.copy(processBasis = chosen.basis(it.stepId, wahl.lockedVersion)) }
-        val kept = current.results.filter { old -> chosenResults.none { it.stepId == old.stepId } }
-        return Gewaehlt(kept + chosenResults, recorded = recording?.committed(result).orEmpty())
+        return Gewaehlt(current.resultsWith(wahl.based(chosen)), recorded = recording?.committed(result).orEmpty())
+    }
+
+    /**
+     * Fälliger `EVALUATE_RULE`, dessen Auswertung am gespeicherten Objekt mit [failure] endete (SPEC-401 Nr. 4 a) (7)).
+     * Las sie ein unbestimmtes Attribut, wertet [ProcessStandwahl.decide] unter der Objektsperre aus: Ein Ergebnis
+     * von N gilt ohne Entscheidungsgrundlage. Führt O als nächstem Befehl zu einem Entzug, hält der Schritt die
+     * Regelresultate von O bis zu ihm fest oder wechselt den Weg, mit `PROCESS_STEP_SELECTION`. Sonst bleibt es bei
+     * einem Fehler, auch ohne Standwahl, bei einem anderen Auslöser als `ObjectChanged.v2` und ohne leere Liste
+     * `originalState`.
+     */
+    fun undetermined(continuation: ContinueProcess, failure: StepSourceFailure, held: CounterMode): Gewaehlt {
+        val tx = continuation.tx
+        val current = continuation.current
+        val definition = continuation.definition
+        val step = definition.step(current.currentStep) as Step.EvaluateRule
+        if (failure.failure !is UndeterminedAttributeRead || standwahl == null ||
+            definition.trigger.eventType != EventTrigger.OBJECT_CHANGED || current.originalState?.isEmpty() != true
+        ) throw failure
+        if (current.triggerObjectVersion == null) throw provenanceMissing(current, step, null)
+        val decided = proven(current, step) {
+            standwahl.decide(tx, current, definition, step, continuation.loaded.conditions)
+        }
+        val wahl = when (decided) {
+            is ProcessStandwahl.Regelwahl.Ergebnis -> return Gewaehlt(current.resultsWith(listOf(decided.result)))
+            is ProcessStandwahl.Regelwahl.Entzug -> decided.wahl
+        }
+        instances.lockUnchanged(tx, current)
+        val o = wahl.gewaehlt
+        val run = wahl.gelaufen.path
+        val reason = wahl.reason()
+        if (o.path.take(run.size) != run) return pathChange(continuation, wahl, o, reason, held)
+        select(tx, current, step, wahl, o, checkNotNull(reason))
+        return Gewaehlt(current.resultsWith(wahl.based(o).filter { it.stepId in run }))
+    }
+
+    private fun <T> proven(current: ProcessInstance, step: Step, choose: () -> T): T = try {
+        stepSource(choose)
+    } catch (missing: ProcessStandwahl.ProvenanceMissing) {
+        throw provenanceMissing(current, step, missing.lockedVersion)
     }
 
     /**
@@ -240,8 +276,8 @@ internal class ProcessCommandStep(
     ): Gewaehlt {
         val tx = continuation.tx
         val current = continuation.current
-        val step = continuation.definition.step(current.currentStep) as Step.ApplyCommand
-        checkEnding(step, ends = false, held)
+        val step = continuation.definition.step(current.currentStep)
+        if (step is Step.ApplyCommand) checkEnding(step, ends = false, held)
         val wechsel = Wegwechsel.of(current, wahl, chosen)
         val followUp = wahl.folge?.let { insertFollowUp(continuation, it) }
         select(
@@ -254,7 +290,7 @@ internal class ProcessCommandStep(
     private fun select(
         tx: Transaction,
         current: ProcessInstance,
-        step: Step.ApplyCommand,
+        step: Step,
         wahl: ProcessStandwahl.Wahl,
         chosen: CheckedProcessCandidate,
         reason: AuditProcessSelection.Reason,
@@ -289,7 +325,7 @@ internal class ProcessCommandStep(
      * Ausgang der fehlenden Herkunft nach SPEC-401 Nr. 4 g): `PROCESS_STEP_SELECTION` mit `REJECTED`, `EVALUATION_ERROR`
      * und `PROVENANCE_MISSING`, ohne Kandidaten; eine Version steht nur, wenn sie bekannt ist.
      */
-    private fun provenanceMissing(current: ProcessInstance, step: Step.ApplyCommand, lockedVersion: Long?) =
+    private fun provenanceMissing(current: ProcessInstance, step: Step, lockedVersion: Long?) =
         FinalWithoutEffect(
             "PROVENANCE_MISSING",
             selectionEvent(
@@ -346,3 +382,13 @@ internal class ProcessCommandStep(
         val PROCESS_ACTOR = Actor("system", "process")
     }
 }
+
+private fun ProcessStandwahl.Wahl.reason() = grund?.let { AuditProcessSelection.Reason.valueOf(it.name) }
+
+/** Die Regelresultate von [chosen] mit ihrer Entscheidungsgrundlage. */
+private fun ProcessStandwahl.Wahl.based(chosen: CheckedProcessCandidate) =
+    chosen.results.map { it.copy(processBasis = chosen.basis(it.stepId, lockedVersion)) }
+
+/** Die Resultate der Instanz, je Schritt ersetzt durch das aus [chosen]. */
+private fun ProcessInstance.resultsWith(chosen: List<ProcessInstance.StepResult>) =
+    results.filter { old -> chosen.none { it.stepId == old.stepId } } + chosen

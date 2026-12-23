@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -126,6 +127,9 @@ abstract class StandwahlFixture {
     protected var applyFailure: RuntimeException? = null
     protected var historyMissing = false
 
+    /** Das auslösende Objekt besteht unter der Sperre nicht mehr. */
+    protected var subjectMissing = false
+
     /** Das nächste `PROCESS_STEP_SELECTION` scheitert einmal mit `PERSISTENCE_UNAVAILABLE`. */
     protected var selectionFailure = false
 
@@ -138,14 +142,19 @@ abstract class StandwahlFixture {
           {"stepId": "route", "type": "BRANCH", "on": "check", "then": "assign", "otherwise": "END"},
           ${befehlsschritt("assign")}]"""
 
+    /** Auslöser der Definition. */
+    protected var trigger = """{"eventType": "ObjectChanged.v2", "typeId": "identity"}"""
+
     protected val read by lazy {
         RulePackageReader.read(
             """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
             "rules": [{"ruleId": "r", "typeId": "identity",
               "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
-            "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
+            "processes": [{"id": "d", "trigger": $trigger,
             "steps": $steps}]}""".toByteArray(),
-            ProcessDeclarations.of(listOf(Handler(), Handler(END_ASSIGNMENT), Handler(UPDATE_OBJECT))),
+            ProcessDeclarations.of(listOf(
+                Handler(), Handler(END_ASSIGNMENT), Handler(DELETE_RELATION), Handler(UPDATE_OBJECT),
+            )).copy(eventTypes = EVENTS),
         )
     }
     protected val stand by lazy { RuleStand("p", "1", read.digest, 1) }
@@ -343,6 +352,9 @@ abstract class StandwahlFixture {
         }
     }
 
+    /** Urheberausgabe der Auswertung am heutigen Stand. */
+    protected open fun currentReads(step: StepRef): StepReadCauses = subjectReads(read.content.stepOf(step))
+
     /** Auswertung eines Schritts am heutigen Stand, ohne Standwahl. */
     protected open fun currentInputs(step: StepRef): StepInputs = when (step.stepId) {
         "check" -> StepInputs(dept(latest()) == "berichte", UUID.randomUUID(), emptyMap())
@@ -424,8 +436,9 @@ abstract class StandwahlFixture {
             override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
                 RuleStandContent(stand, read.canonical)
         },
-        evaluation = withCauses({ _, _, step, _, _, _ -> currentInputs(step) }) { ref -> subjectReads(read.content.stepOf(ref)) },
-        handlers = listOf(Handler(), Handler(END_ASSIGNMENT), Handler(UPDATE_OBJECT)),
+        evaluation = withCauses({ _, _, step, _, _, _ -> currentInputs(step) }) { ref -> currentReads(ref) },
+        handlers = listOf(Handler(), Handler(END_ASSIGNMENT), Handler(DELETE_RELATION), Handler(UPDATE_OBJECT)),
+        eventTypes = EVENTS,
         audit = ProcessStepAudit(object : AuditWriter {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
                 if (selectionFailure && events.any { it.action == "PROCESS_STEP_SELECTION" }) {
@@ -451,7 +464,7 @@ abstract class StandwahlFixture {
         standwahl = StandwahlPorts(
             { _, _, _, _ ->
                 lockOrder += "object"
-                latest()
+                latest().takeUnless { subjectMissing }
             },
             provenanceStore,
             candidates,
@@ -592,5 +605,7 @@ internal val WEGE_ENDE = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleI
   ${befehlsschritt("t_cmd", "halt", END_ASSIGNMENT)}, ${befehlsschritt("o_cmd", "halt")},
   {"stepId": "halt", "type": "WAIT_FOR_TIMER", "durationSeconds": "86400"}]"""
 
+private val EVENTS = listOf(EventTypeDeclaration("RoleAssignmentChanged.v1", declared = false))
 private const val END_ASSIGNMENT = "END_ASSIGNMENT"
+private const val DELETE_RELATION = "DELETE_RELATION"
 private const val UPDATE_OBJECT = "UPDATE_OBJECT"

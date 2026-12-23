@@ -228,6 +228,7 @@ import java.util.UUID
 data class AuditProcessSelection( val stepId: String, val basisReason: Reason, val eventObjectVersion: Long? = null, val lockedObjectVersion: Long? = null, val candidate: ProcessDecisionBasis.Candidate? = null, val branchStepId: String? = null, val followUpInstanceId: UUID? = null, ) {
 enum class Reason {
 FOREIGN_CHANGE, ADDED_IDENTITY, OWN_ADVANTAGE_FALLBACK, RETURN_LIMIT, BRANCH_CHANGE, PROVENANCE_MISSING,
+UNDETERMINED_ATTRIBUTE,
 }
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditQuery.kt
@@ -1369,6 +1370,9 @@ val fieldNodes: Map<String, List<CandidateNodeReads>> = java.util.Map.copyOf( fi
 class RecordedFieldInputs( val subject: ObjectInstance, paths: Map<List<String>, List<ObjectInstance>>, results: Map<String, Boolean>, ) {
 val paths: Map<List<String>, List<ObjectInstance>> = java.util.Map.copyOf(paths)
 val results: Map<String, Boolean> = java.util.Map.copyOf(results)
+}
+class UndeterminedAttributeRead( code: ErrorCode, message: String = code.name, reads: List<CandidateRead> = emptyList(), ) : BlfException(code, message) {
+val reads: List<CandidateRead> = java.util.List.copyOf(reads)
 }
 interface ProcessCandidateCauseEvaluation : ProcessCandidateEvaluation {
 fun evaluateWithCauses( tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject, results: Map<String, Boolean>, correlationId: String, ): CandidateStepInputsWithCauses

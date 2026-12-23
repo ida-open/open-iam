@@ -197,11 +197,20 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 - **V4, `INVOKE_ACTIVITY` und `EMIT_EVENT`:** `RulePackageReader` weist beide Schrittarten ab, und `Step` ist
   versiegelt ohne sie. Der eigene Lauf ist heute nicht herstellbar; ihn trägt der Slice, der die Schrittart einführt.
   Alle übrigen Läufe von V4 bleiben hier.
+- **V6, `ObjectChanged.v1`:** Der Leser kennt als Objektauslöser allein `ObjectChanged.v2`. Den Lauf mit einer anderen
+  Auslöserart deckt `RoleAssignmentChanged.v1`: Auch dort fehlt die Ereignisversion, und der Versuch
+  scheitert wie bisher.
+- **Vorrang der Fehler:** Scheitert O, gilt wie bisher sein Fehler vor dem von N. Allein der Entzug nach (7) geht ihm
+  vor, weil dessen Weg am nächsten Befehl endet: Ein Fehler von O dahinter hält ihn nicht auf, gleich aus welchem Grund.
+- **`CandidateOriginStructureTest`:** Der eine Bildungsort des geprüften Kandidaten O ist jetzt `originalCandidate`, das
+  der volle und der begrenzte Weg gemeinsam nutzen; der von N bleibt `choose`.
 
 | Zelle | Zusätzliche Läufe | Rote Mutation |
 |---|---|---|
 | V2 | eine frühere Regel ergab auf N „ja“, auf O „nein“, und erst nach dem fälligen Regelschritt verzweigt ein `BRANCH` darauf | allein das Resultat des fälligen Schritts kommt von O |
 | V3 | hinter dem Entzug auf dem Weg von O liest eine Regel ein Attribut, das schon beim Ereignis unbestimmt war | der Weg von O wird bis `END` ausgewertet |
+| V3 | hinter dem Entzug scheitert die Regel auf O aus einem anderen Grund | allein ein unbestimmtes Attribut dahinter wird übergangen |
+| V5 | O liest unbestimmt, N scheitert anders oder ihm fehlt ein Beleg: ein gezählter Versuch | der Fehler von N entscheidet |
 | V6 | ohne Liste und ohne Herkunftsbeleg der Ereignisversion am `EVALUATE_RULE`: gescheiterter Versuch, kein `FAILED` | die Herkunft wird vor der Liste geprüft |
 | V7 | ein Feld ohne Wert steht vor dem Feld, das unbestimmt liest | das erste Feld ohne Wert entscheidet |
 | V8 | einer Zwischenversion, die `k` ändert, fehlt der Beleg, am Befehl und am `EVALUATE_RULE`: `FAILED` mit `PROVENANCE_MISSING` | die Fremdherkunft von N wird übergangen |

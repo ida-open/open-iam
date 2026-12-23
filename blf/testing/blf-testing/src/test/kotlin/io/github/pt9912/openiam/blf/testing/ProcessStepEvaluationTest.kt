@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedAttributeRead
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
@@ -178,6 +179,39 @@ internal class ProcessStepEvaluationTest {
     fun `ruhender Objektwert ist ein unbestimmtes Regelergebnis`() {
         val selected = subject(UndeterminedValue)
         assertFailure(ref(bound, "auswahl", "check"), selected, ErrorCode.EVALUATION_BASIS_DORMANT)
+        val failure = undetermined(ref(bound, "auswahl", "check"), mapOf("eligible" to UndeterminedValue))
+        assertEquals(ErrorCode.EVALUATION_BASIS_DORMANT to listOf("eligible"), failure)
+    }
+
+    /**
+     * Ein Feld ohne Wert steht vor dem Feld, das den unbestimmten Wert liest: Der Befehl meldet den unbestimmten Wert
+     * mit den gelesenen Positionen aller Felder, auch wenn er in einem Feld `properties` steht. Ohne unbestimmten Wert
+     * nennt der Fehler keinen.
+     *
+     * @spec SPEC-401 Nr. 4 a) (7)
+     * @spec SPEC-462 Nr. 4
+     */
+    @Test
+    fun `ein unbestimmtes Feld geht einem fehlenden Feld vor`() {
+        val objekt = catalog.activate(TENANT, OBJECT_PACKAGE)
+        val expected = ErrorCode.EVALUATION_ERROR to listOf("amount", "rank")
+        assertEquals(expected, undetermined(ref(objekt, "pflege", "update"), mapOf("rank" to UndeterminedValue)))
+        assertEquals(ErrorCode.EVALUATION_ERROR to listOf("role"),
+            undetermined(ref(bound, "ohne_eingabe", "assign"), mapOf("role" to UndeterminedValue)))
+        for (missing in listOf(emptyMap(), mapOf("role" to PseudonymizedValue("D1.fixture.${"A".repeat(43)}")))) {
+            assertEquals(null, undetermined(ref(bound, "ohne_eingabe", "assign"), missing))
+        }
+    }
+
+    /** Code und gelesene Attribute, wenn der Schritt an einem unbestimmten Wert scheitert, sonst `null`. */
+    private fun undetermined(step: StepRef, values: Map<String, ObjectValue>): Pair<ErrorCode, List<String>>? {
+        val candidate = CandidateSubject(ObjectInstance(TENANT, UUID(0, 9), TYPE, "", 2, values), 2)
+        val failure = assertThrows<BlfException> {
+            world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+                candidates.evaluate(tx, TENANT, step, candidate, emptyMap(), "c")
+            }
+        }
+        return (failure as? UndeterminedAttributeRead)?.let { it.code to it.reads.map { read -> read.attributeId } }
     }
 
     /**

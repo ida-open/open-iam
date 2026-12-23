@@ -91,6 +91,18 @@ class RecordedFieldInputs(
     val results: Map<String, Boolean> = java.util.Map.copyOf(results)
 }
 
+/**
+ * Der Schritt liest ein Attribut mit `UndeterminedValue` und hat deshalb kein Ergebnis (SPEC-401 Nr. 4 a) (7)); [code]
+ * ist `EVALUATION_BASIS_DORMANT` bei `EVALUATE_RULE` und `EVALUATION_ERROR` bei einem Befehlsfeld. [reads] nennt bei
+ * einem Kandidaten die gelesenen direkten Positionen der Regel bzw. aller Felder, sonst nichts. Jeder andere Fehler
+ * trägt diesen Typ nicht, auch nicht mit demselben Code.
+ */
+class UndeterminedAttributeRead(
+    code: ErrorCode, message: String = code.name, reads: List<CandidateRead> = emptyList(),
+) : BlfException(code, message) {
+    val reads: List<CandidateRead> = java.util.List.copyOf(reads)
+}
+
 /** [ProcessCandidateEvaluation] mit den Urhebern ihrer Lesungen, wie [StepCauseEvaluation] (SPEC-457 Nr. 6). */
 interface ProcessCandidateCauseEvaluation : ProcessCandidateEvaluation {
     fun evaluateWithCauses(

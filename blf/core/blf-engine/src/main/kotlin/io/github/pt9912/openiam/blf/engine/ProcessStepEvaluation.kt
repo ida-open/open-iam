@@ -32,6 +32,7 @@ import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedAttributeRead
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.AttributeNode
 import io.github.pt9912.openiam.blf.model.Effect
@@ -49,10 +50,11 @@ import java.util.UUID
  * beim Schritt, ohne Sperre (SPEC-462 Nr. 2 c)); fehlt es und liest der Schritt es, ist das `EVALUATION_ERROR`. Sein
  * Typ ist der des Auslösers, bei `relationTypeId` der Quelltyp der Relationsart (SPEC-462 Nr. 2 b)). `EVALUATE_RULE`
  * trifft zu, wenn `when` wahr ist oder fehlt (SPEC-461 Nr. 1 und 4), und vergibt eine neue `decisionId`. Ein
- * unbestimmtes Ergebnis meldet `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 a)). Bei `APPLY_COMMAND` hat jedes Feld einen
+ * unbestimmtes Ergebnis ist `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 a)). Bei `APPLY_COMMAND` hat jedes Feld einen
  * Wert, sonst `EVALUATION_ERROR` (SPEC-462 Nr. 4). Ein Feld `properties.<attributeId>` trägt den Wert des Attributs in
  * der Form nach SPEC-001, auch unbestimmt oder pseudonymisiert; jedes andere Feld trägt ein `TypedValue`, ein
- * unbestimmter oder pseudonymisierter Wert ist dort `EVALUATION_ERROR` (SPEC-401 Nr. 1 e) (4), (5)). Sie schreibt
+ * unbestimmter oder pseudonymisierter Wert ist dort `EVALUATION_ERROR` (SPEC-401 Nr. 1 e) (4), (5)). Scheitert der
+ * Schritt und ist ein gelesener Wert unbestimmt, trägt der Fehler die Form [UndeterminedAttributeRead]. Sie schreibt
  * nichts und wertet `correlationId` nicht aus.
  *
  * Als `ProcessCandidateEvaluation` (SPEC-457 Nr. 5) wertet sie dieselben Schritte über das Objekt des Kandidaten aus,
@@ -276,7 +278,11 @@ class ProcessStepEvaluation(
 
     /** Eingang einer Regel `DECIDE`; ohne [result] führt sie kein `when` und ist wahr (SPEC-461 Nr. 1). */
     private fun decided(result: InputValue?, chosen: Boolean): CandidateStepInputs {
-        if (result?.value == UndeterminedValue) throw BlfException(ErrorCode.EVALUATION_BASIS_DORMANT)
+        if (result?.value == UndeterminedValue) {
+            throw UndeterminedAttributeRead(
+                ErrorCode.EVALUATION_BASIS_DORMANT, reads = result.dependencies?.reads.orEmpty(),
+            )
+        }
         return CandidateStepInputs(
             StepInputs(result == null || result.value == TypedValue.Bool(true), ids(), emptyMap()),
             ruleDependencies = if (result != null) result.dependencies
@@ -284,20 +290,24 @@ class ProcessStepEvaluation(
         )
     }
 
-    /** Feldwerte eines Befehls; mit [chosen] trägt jedes Feld die Abhängigkeiten der Standwahl. */
+    /**
+     * Feldwerte eines Befehls; mit [chosen] trägt jedes Feld die Abhängigkeiten der Standwahl. Er scheitert erst nach
+     * der Auswertung aller Felder; ein unbestimmter Wert, auch in einem Feld `properties`, geht einem fehlenden vor.
+     */
     private fun commanded(
         step: StepRef, command: Step.ApplyCommand, chosen: Boolean, evaluate: (Expr, String) -> InputValue,
     ): CandidateStepInputs {
-        val fields = command.fields.mapValues { (name, expr) ->
-            val evaluated = evaluate(expr, name)
-            if (evaluated.value == null || !isFieldValue(name, evaluated.value)) {
-                throw BlfException(
-                    ErrorCode.EVALUATION_ERROR,
-                    "${step.definitionId}/${step.stepId}: Feld $name ohne Wert",
+        val fields = command.fields.mapValues { (name, expr) -> evaluate(expr, name) }
+        fields.entries.firstOrNull { (name, field) -> field.value == null || !isFieldValue(name, field.value) }
+            ?.let { (name, _) ->
+                val message = "${step.definitionId}/${step.stepId}: Feld $name ohne Wert"
+                if (fields.values.none { it.value == UndeterminedValue }) {
+                    throw BlfException(ErrorCode.EVALUATION_ERROR, message)
+                }
+                throw UndeterminedAttributeRead(
+                    ErrorCode.EVALUATION_ERROR, message, fields.values.flatMap { it.dependencies?.reads.orEmpty() },
                 )
             }
-            evaluated
-        }
         return CandidateStepInputs(
             StepInputs(null, null, fields.mapValues { (_, field) -> checkNotNull(field.value) }),
             fieldDependencies = if (!chosen) emptyMap()

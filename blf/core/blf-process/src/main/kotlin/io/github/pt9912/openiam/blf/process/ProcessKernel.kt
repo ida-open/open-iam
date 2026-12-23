@@ -120,6 +120,10 @@ enum class StepOutcome { STEPPED, RETRY, FAILED, ABORTED, DISCARDED, RESTING }
  * Wahl O wegen einer hinzugekommenen Identität, legt derselbe Commit die Folgeinstanz an (f)). Fehlende Herkunft endet
  * nach g) ohne Wiederholung in `FAILED`.
  *
+ * Liest der gesperrte Stand an einem fälligen Befehl oder `EVALUATE_RULE` ein unbestimmtes Attribut, wirkt O, wenn sein
+ * nächster Befehl ein Entzug ist (Nr. 4 a) (7)); sonst zählt der Versuch. Ein `EVALUATE_RULE` mit Ergebnis liest allein
+ * den Stand beim Schritt, ohne Objektsperre und Historie.
+ *
  * Die Auswertung liefert zu jedem Schritt die Urheber ihrer Lesungen ([StepCauseEvaluation], unter der Standwahl
  * [ProcessCandidateCauseEvaluation], SPEC-457 Nr. 6); fehlt eine dieser Bindungen, scheitert der Aufbau mit
  * `PORT_NOT_CONFIGURED`. Ein Regelresultat trägt sie in `results[].causes`, ein Befehl vereinigt sie mit den Urhebern
@@ -576,13 +580,14 @@ class ProcessKernel(
         var recorded = emptyList<OriginalStateEntry>()
         val next = when (step) {
             is Step.EvaluateRule -> {
-                val evaluated = stepSource { evaluate(tx, current, definition, step) }
-                val inputs = evaluated.inputs
-                results = results.filter { it.stepId != step.stepId } + ProcessInstance.StepResult(
-                    step.stepId, inputs.matched == true, checkNotNull(inputs.decisionId),
-                    causes = stepSource { evaluated.reads.resultCauses(current.results) },
-                )
-                step.next ?: definition.following(step)
+                val ruled = try {
+                    Gewaehlt(results.filter { it.stepId != step.stepId } + decided(tx, current, definition, step))
+                } catch (failure: StepSourceFailure) {
+                    commands.undetermined(continuation, failure, held)
+                }
+                results = ruled.results
+                extra = ruled.changes
+                ruled.target ?: step.next ?: definition.following(step)
             }
             is Step.ApplyCommand -> {
                 val key = checkNotNull(commandKey)
@@ -604,6 +609,16 @@ class ProcessKernel(
         val progress = InstanceTransition.StepProgress(continuation, following, results, now, extra, recorded)
         if (!instances.write(progress)) throw Fenced()
         return StepOutcome.STEPPED
+    }
+
+    private fun decided(
+        tx: Transaction, current: ProcessInstance, definition: ProcessDefinition, step: Step.EvaluateRule,
+    ): ProcessInstance.StepResult = stepSource {
+        val evaluated = evaluate(tx, current, definition, step)
+        ProcessInstance.StepResult(
+            step.stepId, evaluated.inputs.matched == true, checkNotNull(evaluated.inputs.decisionId),
+            causes = evaluated.reads.resultCauses(current.results),
+        )
     }
 
     private fun lockPackage(tx: Transaction, tenantId: TenantId, packageId: String) =

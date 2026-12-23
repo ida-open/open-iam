@@ -27,6 +27,8 @@ import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedAttributeRead
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.Step
 import io.github.pt9912.openiam.blf.model.attributeNodes
@@ -37,7 +39,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
  * Prozesskern aus [StandwahlFixture], dessen Doubles rechnen und schreiben: Die Auswertung bildet Bedingungen
  * ([conditions] je Regelschritt) und Felder aus den Ausdrücken der Definition am Kandidaten, einen Pfad aus [reached].
  * `UPDATE_OBJECT` schreibt am auslösenden Objekt eine Version mit Beleg, ohne Änderung ist es `NO_EFFECT`. Attribute in
- * [masked] speichert es als Pseudonym.
+ * [masked] speichert es als Pseudonym. Nennt eine Regel oder ein Feld außerhalb von `properties` ein Attribut mit
+ * `UndeterminedValue`, endet die Auswertung mit [UndeterminedAttributeRead].
  */
 abstract class OriginalStateFixture : StandwahlFixture() {
     protected var conditions = mapOf<String, Expr>()
@@ -85,6 +88,7 @@ abstract class OriginalStateFixture : StandwahlFixture() {
 
     private fun inputs(step: StepRef, candidate: CandidateSubject): CandidateStepInputs {
         fun of(expr: Expr) = value(expr, candidate.instance::directly, ::targets)
+        requireDetermined(step, candidate)
         return when (val bound = read.content.stepOf(step)) {
             is Step.ApplyCommand -> CandidateStepInputs(
                 StepInputs(null, null, bound.fields.mapValues { (name, expr) ->
@@ -102,6 +106,19 @@ abstract class OriginalStateFixture : StandwahlFixture() {
                 )
             }
         }
+    }
+
+    private fun requireDetermined(step: StepRef, candidate: CandidateSubject) {
+        val bound = read.content.stepOf(step) as? Step.ApplyCommand
+        val named = if (bound == null) listOfNotNull(conditions[step.stepId])
+        else bound.fields.filterKeys { !it.startsWith(PROPERTY) }.values
+        val undetermined = named.flatMap { it.attributeNodes() }
+            .any { value(it.attr, candidate.instance::directly, ::targets) == UndeterminedValue }
+        if (!undetermined) return
+        throw UndeterminedAttributeRead(
+            if (bound == null) ErrorCode.EVALUATION_BASIS_DORMANT else ErrorCode.EVALUATION_ERROR, step.stepId,
+            (bound?.fields?.values ?: named).flatMap { it.direct(candidate) },
+        )
     }
 
     override fun recordedValue(step: StepRef, field: String, inputs: RecordedFieldInputs): ObjectValue {
@@ -130,7 +147,9 @@ abstract class OriginalStateFixture : StandwahlFixture() {
                 (it as? TypedValue.Text)?.value ?: "-"
             })
         }
-        is Expr.Call -> {
+        is Expr.Call -> if (expr.attributeNodes().any { value(it.attr, own, targets) == UndeterminedValue }) {
+            UndeterminedValue
+        } else {
             val args = expr.args.map { value(it, own, targets) }
             when (expr.op) {
                 "coalesce" -> args.firstNotNullOfOrNull { it }
@@ -225,16 +244,18 @@ abstract class OriginalStateFixture : StandwahlFixture() {
         fun rule(id: String, next: String? = null) =
             """{"stepId": "$id", "type": "EVALUATE_RULE"${next(next)}, "ruleId": "r"}"""
 
-        fun branch(on: String, then: String, otherwise: String) =
-            """{"stepId": "weg", "type": "BRANCH", "on": "$on", "then": "$then", "otherwise": "$otherwise"}"""
+        fun branch(on: String, then: String, otherwise: String, id: String = "weg") =
+            """{"stepId": "$id", "type": "BRANCH", "on": "$on", "then": "$then", "otherwise": "$otherwise"}"""
 
         fun update(id: String, vararg fields: Pair<String, String>, next: String? = null, at: String = attr("${'$'}id")) =
             """{"stepId": "$id", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT"${next(next)}, "fields": {
             "typeId": {"op": "literal", "type": "TEXT", "value": "identity"}, "objectId": $at,
             "properties": {${fields.joinToString { (name, expr) -> "\"$name\": $expr" }}}}}"""
 
-        fun assign(id: String, identity: String, role: String) =
-            """{"stepId": "$id", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {
+        fun assign(
+            id: String, identity: String, role: String, command: String = "ASSIGN_ROLE", next: String? = null,
+        ) =
+            """{"stepId": "$id", "type": "APPLY_COMMAND", "commandType": "$command"${next(next)}, "fields": {
             "identityId": $identity, "roleId": $role}}"""
 
         fun process(vararg steps: String) = (steps.toList() +
