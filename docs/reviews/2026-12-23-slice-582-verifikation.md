@@ -305,7 +305,7 @@ der Ablauf erreichbar; der Slice, der sie baut, braucht dafür einen Fall.
 | Zelle Z1 | Belegt: Bei `unknown` allein an der Kantenmenge oder an `$id` eines Endes wirkt `DELETE_RELATION`, und die Rechteprüfung erhält `unknown`. `CREATE_RELATION` und `REPLACE_RELATION` weisen im selben Fall ab |
 | Abweisung vor der Rechteprüfung | Stimmt: `UPDATE_OBJECT` und `CREATE_RELATION`/`REPLACE_RELATION` prüfen `unknown` am Prozess und nach dem Vereinigen der Stände erneut, beides vor der Rechteprüfung. `CREATE_OBJECT` prüft es am Prozess und liest keinen bestehenden Stand |
 | Weitere Stellen aus slice-566 | V-8 und V-9 |
-| ADR-0163 | Kein Widerspruch durch slice-582 gefunden; V-10 zur Zuordnung |
+| [ADR-0163](../plan/adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) | Kein Widerspruch durch slice-582 gefunden; V-10 zur Zuordnung |
 
 | Nr. | Schwere | Befund |
 |---|---|---|
@@ -318,8 +318,9 @@ durch W1 belegt, `ObjectMutationRights` durch Z1, `AssignmentGate` ist offen; mi
 Verlangt ist: `END_ASSIGNMENT` ohne `unknown` am Prozess, je einmal mit `unknown` an der Zuweisungslage und an `$id` der
 Identität oder Rolle; der Befehl wirkt, `RightsChange.unknown` ist wahr. Rote Mutationen wie Z1, Zelle in §3.
 
-**Zu ADR-0163:** slice-582 ändert weder den Vergleich in Regeln noch die Gleichheitsformen oder die Lesesicht. Die
-begrenzte Zahl der Versuche in der Neuberechnung behält die ADR bei.
+**Zu [ADR-0163](../plan/adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md):**
+slice-582 ändert weder den Vergleich in Regeln noch die Gleichheitsformen oder die Lesesicht. Die begrenzte Zahl der
+Versuche in der Neuberechnung behält die ADR bei.
 
 **Rest vor der Closure:** V-8; danach die großen Läufe, sobald slice-566 auf `main` ist, auf dem Stand, der nach `main`
 geht. Die Punkte 2 bis 4 der Liste oben gelten weiter, soweit der Plan sie nicht schon führt.
