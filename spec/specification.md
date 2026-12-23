@@ -3592,16 +3592,15 @@ chainMaintenance { transferred? { count, from, to }, removed? { count, from, to 
   Nr. 3), der Regelpakete (SPEC-041 e)), der Berechtigungsmodelle und rechterelevanten Änderungen (SPEC-388 Nr. 3), der
   Quellen und Bestandsaufnahme (SPEC-366 Nr. 3 c)), der Zielkonfiguration (SPEC-408 Nr. 5), die Abweisungen eines
   `MutationGuard` (SPEC-366 Nr. 1 a)), jede Abweisung der Gleichheitsauswahl über ein pseudonymisiertes Attribut
-  (SPEC-238 Nr. 3 e)), die der Wiederaufnahme eines Laufs der Pseudonymisierung (SPEC-484 Nr. 4), die
-  Abweisungen durch eine Validierung („Ausgewertete Regeln“ c)), die der Freigabe zum Löschen (SPEC-483 Nr. 9), die
-  der Freigabe zurückgehaltener Aufträge (SPEC-989 Nr. 3), die der Bestätigung einer Übergabe zu einem fehlerhaften
-  Vermerk (SPEC-979 Nr. 6) und
-  jede Schreibanfrage der Objekt- und Relationsports, auch über `APPLY_COMMAND`, die wegen eines verwalteten Typs oder
-  einer verwalteten Relation, einer unbekannten Typ-, Attribut- oder Relationskennung oder mit `OBJECT_NOT_FOUND`
-  abgewiesen wird: ein Ereignis der Aktion des Commands mit `REJECTED` und dem Fehlercode, ohne Attributwerte; erfasst
-  `MutationParticipant.rejected` bereits ein Ereignis (SPEC-341 Nr. 1 c)), entfällt dieses); übrige Ablehnungen
-  protokolliert das Log ohne sensitive Payload (SPEC-128). In welcher Transaktion das Ereignis einer Abweisung entsteht,
-  legt SPEC-442 fest.
+  (SPEC-238 Nr. 3 e)), die der Wiederaufnahme eines Laufs der Pseudonymisierung (SPEC-484 Nr. 4), die Abweisungen durch
+  eine Validierung („Ausgewertete Regeln“ c)), die der Freigabe zum Löschen (SPEC-483 Nr. 9), die der Freigabe
+  zurückgehaltener Aufträge (SPEC-989 Nr. 3), die der Bestätigung einer Übergabe zu einem fehlerhaften Vermerk (SPEC-979
+  Nr. 6), die der Provisionierungsbibliothek (SPEC-679 Nr. 2) und jede Schreibanfrage der Objekt- und Relationsports,
+  auch über `APPLY_COMMAND`, die wegen eines verwalteten Typs oder einer verwalteten Relation, einer unbekannten Typ-,
+  Attribut- oder Relationskennung oder mit `OBJECT_NOT_FOUND` abgewiesen wird: ein Ereignis der Aktion des Commands mit
+  `REJECTED` und dem Fehlercode, ohne Attributwerte; erfasst `MutationParticipant.rejected` bereits ein Ereignis
+  (SPEC-341 Nr. 1 c)), entfällt dieses); übrige Ablehnungen protokolliert das Log ohne sensitive Payload (SPEC-128). In
+  welcher Transaktion das Ereignis einer Abweisung entsteht, legt SPEC-442 fest.
 - f) Ein Audit-Ereignis trägt nur Kennungen und keine Klartext-Personendaten, keine Attributwerte, keine
   Zielantworttexte und keine Secrets. Es trägt auch kein Pseudonym; die Pseudonymisierung (SPEC-235) berührt den Inhalt
   der Kette nicht. Ausgenommen sind in `governance.before` und `governance.after` von `ROLE_CHANGE` und
@@ -33098,4 +33097,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-23 | Klargestellt, Entzug im Zweifel: Er zählt nicht hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`, denn beide sind selbst die nächste Wirkung (SPEC-401 Nr. 4 a) (5)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-23 | Zielbindungen und ihr Bestand sind lesbar: `binding`, `bindings`, `bindingResources` mit der Berechtigung `READ`, Befunde je Bindung im Bericht der Initialisierung (`bindingFindings`, `checkBindings`), Fälle `PRV-CT-69` bis `PRV-CT-71` (SPEC-675 Nr. 5, SPEC-674 Nr. 3 und Nr. 4 c) bis e), SPEC-428 Nr. 1 und Nr. 3 e), SPEC-288, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Fehlt der aktiven Bindung einer Fachdomäne außer `iam` die Umsetzung des Connectors, startet die Installation: Allein diese Bindung schreibt nicht, ihre Aufträge warten ohne Versuch und ohne Quarantäne; für `iam` scheitert die Initialisierung weiter, Fälle `PRV-CT-72` und `PRV-CT-73` (SPEC-675 Nr. 3 b), SPEC-677 Nr. 2 a), SPEC-678 Nr. 1, SPEC-428 Nr. 3 a), SPEC-679 Nr. 2, SPEC-120, SPEC-129, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
-| 2026-12-23 | Audit der Provisionierungsbibliothek: Auch die Abweisung durch `ProvisioningAuthority` samt abgewiesenem Lesen ist ein Ereignis; `bindingId` und `domainId` fehlen im Block allein, wo die Abweisung sie nicht nennt. Der Bericht der Initialisierung nennt jede Bindung mit Sperrgrund oder Befund (SPEC-679 Nr. 2, SPEC-682, SPEC-428 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | Audit der Provisionierungsbibliothek: Auch die Abweisung durch `ProvisioningAuthority` samt abgewiesenem Lesen ist ein Ereignis; `bindingId` und `domainId` fehlen im Block allein, wo die Abweisung sie nicht nennt. Der Bericht der Initialisierung nennt jede Bindung mit Sperrgrund oder Befund (SPEC-679 Nr. 2, SPEC-123 e), SPEC-682, SPEC-428 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
