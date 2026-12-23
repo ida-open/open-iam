@@ -161,3 +161,17 @@ kennt neue Art von Aufgabe nicht
 blockieren nicht: Sie widersprechen weder dem Lastenheft noch einer Entscheidung, und gebaut ist davon noch nichts.
 
 **Übergabe:** F-1 an den Verfasser, F-2 und F-3 an den Architect. Dieser Report ersetzt keine Verifikation.
+
+---
+
+# Fix-Nachweis zu F-1 — 2026-12-23
+
+Eintrag des Verfassers (Architect), keine Nachschau. Hergeleitet, nicht ausgeführt.
+
+| Punkt | Behebung |
+|---|---|
+| F-1 (i) | `PSEUDO-E2E-024` (f) baut Ablauf 1 nach: Der Vergleich auf O ist ohne Tresoreintrag „ungleich“, die Rolle endet, der Tresor führt keinen Eintrag zum Klartext der Ereignisversion. Rot, wenn der Wert als nicht entscheidbar gilt oder das Auswerten einen Eintrag anlegt |
+| F-1 (ii) | `PSEUDO-E2E-024` (g) wiederholt (a) mit einem `DETERMINISTIC`-Attribut nach einem Schlüsselwechsel. Rot, wenn `propose` allein die Form unter dem aktiven Schlüssel nennt. Der zweite Lauf ohne Vorteil wird rot, wenn `propose` keine Gleichheitsformen nennt: Dann bliebe jeder Vergleich offen und jede Änderung abgewiesen |
+| `main` erneut einarbeiten | `639e15e74` ist eingearbeitet; Spezifikation und ADRs hat `main` seit dem letzten Einarbeiten nicht geändert. Verweise auf slice-582 zeigen nach `done/` |
+
+F-2 und F-3 sind unverändert offen.
