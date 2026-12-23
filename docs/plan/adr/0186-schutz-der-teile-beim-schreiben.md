@@ -11,13 +11,15 @@
 [ADR-0177](0177-vertragsmodul-und-konfiguration-des-connectors.md),
 [ADR-0183](0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md) — bleiben
 
-**Supersedes:** [ADR-0175](0175-zielbindung-mit-mehreren-teilen.md) teilweise, allein im Absatz „Ändert die Prüfung des
-Connectors den Port?“ die Aussage, dass keine Angabe im Deskriptor hinzukommt. Das dort hingenommene Restfenster bleibt
-hingenommen, wird aber angegeben und freigegeben.
+**Supersedes:** [ADR-0175](0175-zielbindung-mit-mehreren-teilen.md) teilweise, allein in drei Aussagen: dass für die
+Prüfung des Connectors keine Angabe im Deskriptor hinzukommt; dass das Fenster zwischen Lesen und Schreiben für jede
+Änderung hingenommen ist (jetzt allein für Entzüge); dass ein Connector ohne `PTC-CT-14` Bestehendes „sonst ändern“
+kann (jetzt allein entziehen).
 
 **Schärft:** [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 3 und
 Nr. 5 a), b), [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre)
-Nr. 4, [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1 und Nr. 2,
+Nr. 2 e) und Nr. 4, [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1 und
+Nr. 2,
 [SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung),
 [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek)
 
@@ -49,12 +51,12 @@ muss.
 - `VERSION_TAG` sagt etwas über die Ressource. Ändert sich die Gruppe, an der sie hängt, muss sich ihr Versionsstand
   nicht ändern. Die Angabe sagt also nicht, ob das Fenster geschlossen ist.
 
-**Verlangt das Lastenheft mehr?** Nein.
-[LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) verlangt schon, dass die
-Garantien eines Connectors samt Konkurrenzkontrolle dokumentiert und nachgewiesen sind; daraus folgt die Angabe. e)
-verlangt die Prüfung des Umfangs vor jedem Schreibaufruf; die findet statt. Ob i) „nicht sicher ausführbare Operationen
-werden vor dem Schreiben abgewiesen“ auch ein solches Fenster meint, sagt der Text nicht ausdrücklich. Die Lesart hier:
-Er meint, was vor dem Aufruf erkennbar unzulässig oder nicht bestimmbar ist. Deshalb die Frage an den Operator.
+**Reicht das Lastenheft?** Nein, es braucht einen Satz.
+[LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)
+i) verlangt, dass „nicht sicher ausführbare Operationen“ vor dem Schreiben abgewiesen werden, und das Kriterium
+„Negative (Capability)“ sagt dasselbe für eine nicht nachgewiesene Zielfähigkeit. Weiß man vor dem Aufruf, dass die
+Grenze nicht sicher gehalten werden kann, ist danach jeder Aufruf abzuweisen, auch ein Entzug. Eine Freigabe durch eine
+zweite Person ersetzt den Satz nicht. Er ist Voraussetzung dieser ADR; sein Wortlaut steht unten.
 
 ## Entscheidung
 
@@ -64,30 +66,87 @@ Er meint, was vor dem Aufruf erkennbar unzulässig oder nicht bestimmbar ist. De
    dasselbe folgt.
 2. **Nachweis.** Wahr zählt nur mit bestandenem Fall `PTC-CT-16` für Umsetzung, Version und Konfiguration, wie jede
    Garantie. Ohne ihn gilt falsch.
-3. **Freigabe.** Beim Vorlegen trägt die Bibliothek die Klassen ohne geschlossenes Fenster in die Bindung ein
-   (`unguardedClasses`). Die zweite Person gibt genau diese Vorlage frei. Will sie das nicht, lehnt sie ab.
-4. **Kleines Fenster.** Ohne geschlossenes Fenster liest der Connector die Teile unmittelbar vor jedem Schreibaufruf
-   noch einmal selbst, auch vor einem Entzug und einem Löschen. Findet er einen fremden Teil, schreibt er nicht.
-5. **Danach.** Zeigt das Lesen nach dem Schreiben einen fremden Teil, wird das gemeldet, und es folgt kein weiterer
+3. **Ohne Nachweis allein Entzüge.** Anlegen, Erweitern und jede andere Änderung weist die Bibliothek ab. Ein Entzug,
+   ein Deaktivieren und ein Löschen laufen, soweit sie keinen Zugang erweitern.
+4. **Freigabe.** Beim Vorlegen trägt die Bibliothek die Klassen ohne geschlossenes Fenster in die Bindung ein
+   (`unguardedClasses`). Die zweite Person gibt genau diese Vorlage frei, auch dass Entzüge dort einen fremden Bereich
+   treffen können. Will sie das nicht, lehnt sie ab.
+5. **Kleines Fenster.** Für diese Klassen liest der Connector die Teile unmittelbar vor jedem Schreibaufruf noch einmal
+   selbst. Findet er einen fremden Teil, schreibt er nicht; der Entzug bleibt geschuldet und wird gemeldet.
+6. **Danach.** Zeigt das Lesen nach dem Schreiben einen fremden Teil, wird das gemeldet, und es folgt kein weiterer
    Aufruf. Zurückgenommen wird nichts; das wäre ein weiterer Eingriff in den fremden Bereich.
-6. **Entzüge** folgen derselben Regel. Sie laufen, solange der Connector keinen fremden Teil findet.
+
+**Warum allein Entzüge?** Die beiden Fehler sind verschieden schwer:
+
+- **Eine Anlage oder Erweiterung** kann in einem fremden Bereich Zugang öffnen. Die Bibliothek nimmt das nicht zurück,
+  und auch der spätere Entzug wird abgewiesen, weil die Ressource dann einen fremden Teil betrifft. Der Zugang bleibt
+  offen, bis jemand im Ziel eingreift. Dass eine Anlage bis zum Nachweis wartet, öffnet dagegen nichts.
+- **Ein Entzug** kann in einem fremden Bereich höchstens Zugang wegnehmen; was beim Entfernen Zugang erweitert, zählt
+  nicht als Entzug. Das kann dort stören. Ein Verbot ließe aber jeden Zugang bestehen, der entzogen werden soll.
+  [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)
+  e) und j) geben dem Entzug auch sonst den Vorrang.
+
+Es ist dieselbe Richtung, die [ADR-0175](0175-zielbindung-mit-mehreren-teilen.md) für einen Connector ohne `PTC-CT-14`
+gewählt hat. Open NET geht ebenfalls davon aus, dass ohne Nachweis nichts angelegt oder umgehängt wird. Es rechnet aber
+damit, Bestehendes noch ändern zu können; das entfällt, denn auch eine Erweiterung einer bestehenden Regel öffnet Zugang
+im fremden Bereich.
 
 **Beide offenen Ergebnisse passen ohne spätere Änderung des Ports:** Besteht OVN mit `wait` den Fall, wird die Angabe
-wahr und die Klasse verschwindet mit der nächsten Fassung aus der Liste. Bleibt SR Linux offen, steht sie dort, und die
-Freigabe entscheidet.
+wahr, und mit der nächsten Fassung ist die Klasse voll nutzbar. Bleibt SR Linux offen, laufen dort allein Entzüge.
 
 **Zeitpunkt:** `partsGuarded` und `unguardedClasses` gehören in den ersten Signaturstand von `blf-provisioning-api`.
 Das Modul gibt es noch nicht, deshalb bricht nichts. Später wäre `partsGuarded` eine neue Pflichtangabe für jeden
 Connector.
 
-## Frage an den Operator
+## Fragen an den Operator
 
-Manche Connectoren können nicht ausschließen, dass zwischen Prüfung und Schreiben ein fremder Bereich hinzukommt. Dürfen
-sie trotzdem schreiben, wenn die Vorlage das nennt und eine zweite Person sie so freigibt?
+**Frage 1, Anforderung.** Manche Connectoren können nicht ausschließen, dass zwischen Prüfung und Schreiben ein fremder
+Bereich hinzukommt. Was dürfen sie, wenn die Vorlage das nennt und eine zweite Person sie so freigibt?
 
-- **Ja (Empfehlung):** Solche Ziele sind nutzbar, und Entzüge laufen. In seltenen Fällen kann eine Änderung, ein Entzug
-  oder ein Löschen einen fremden Bereich mit treffen. Nach einem Löschen fällt das nicht auf.
-- **Nein:** Solche Ziele bleiben gesperrt, bis der Nachweis vorliegt. Dann laufen dort auch keine Entzüge.
+- **Alles:** Solche Ziele sind voll nutzbar. Eine neue Regel kann aber auch in einem fremden Bereich Zugang öffnen. Das
+  wird gemeldet, und die Bibliothek nimmt es nicht zurück: Auch der spätere Entzug wartet, bis jemand den fremden
+  Bereich im Ziel löst. Ein Entzug oder ein Löschen kann einen fremden Bereich mit treffen; nach einem Löschen fällt das
+  nicht auf.
+- **Allein Entzüge (Empfehlung):** Zugang in einem fremden Bereich wird so nicht geöffnet. Ein Entzug oder ein Löschen
+  kann ihn weiter treffen und dort Zugang wegnehmen; nach einem Löschen fällt das nicht auf. Neues lässt sich auf diesen
+  Zielen erst mit dem Nachweis anlegen, und Bestehendes erst dann erweitern oder sonst ändern.
+- **Nichts:** Solche Ziele sind bis zum Nachweis nur lesbar. Dann laufen dort auch keine Entzüge.
+
+Wie oft ein fremder Bereich gerade in diesem Zeitraum hinzukommt, ist nicht bekannt.
+
+**Frage 2, Lastenheft,** nur bei „Alles“ oder „Allein Entzüge“: Darf der Satz dazu ins Lastenheft? Heute verlangt es,
+dass auch Entzüge abgewiesen werden. Der Wortlaut steht im nächsten Abschnitt.
+
+**Frage 3, Technik,** setzt „Allein Entzüge“ und ein Ja zu Frage 2 voraus: Darf ADR-0186 angenommen und in die
+Spezifikation übernommen werden?
+
+Bei „Alles“ entfallen Nr. 3 der Entscheidung und der Zusatz zu `SPEC-677` Nr. 2 e), und `PRV-CT-141` lässt jede Änderung
+zu. Bei „Nichts“ entfällt der Satz im Lastenheft, und die Bibliothek weist an diesen Klassen jeden Schreibaufruf ab.
+Beides ist vor der Annahme einzuarbeiten.
+
+## Wortlaut für das Lastenheft
+
+[LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)
+i), nach „werden vor dem Schreiben abgewiesen.“:
+
+> Kann ein Connector nicht ausschließen, dass eine Ressource zwischen der Prüfung und dem Schreibaufruf einen Bereich
+> außerhalb der Zielbindung betrifft, gibt er das an. Dann werden allein Entzüge ausgeführt, auch ein Deaktivieren und
+> ein Löschen, das keinen Zugang erweitert, und nur, wenn die Zielbindung diese Art von Ressourcen nennt und so
+> freigegeben ist; jede andere Änderung wird abgewiesen. Der Umfang wird in diesem Fall unmittelbar vor jedem
+> Schreibaufruf erneut geprüft; betrifft die Ressource einen fremden Bereich, unterbleibt der Aufruf, auch ein Entzug.
+> Ein Aufruf kann einen fremden Bereich dennoch treffen, der erst danach hinzukommt. Zeigt das folgende Lesen ihn, wird
+> das gemeldet; nach einem Löschen ist es nicht feststellbar.
+
+Neues Kriterium:
+
+> - **Boundary (Umfang ändert sich vor dem Schreiben):** Gegeben: Ein Connector, der eine Änderung des Umfangs zwischen
+>   Prüfung und Schreibaufruf nicht ausschließen kann. Wenn: Eine Zielbindung vorgelegt wird. Dann: Nennt sie die
+>   betroffenen Arten von Ressourcen, und ohne Freigabe erfolgt kein Schreibaufruf. Nach der Freigabe wird ein Entzug
+>   ausgeführt, eine Anlage wird abgewiesen. Kommt ein fremder Bereich nach dem ersten Abgleich und vor der erneuten
+>   Prüfung hinzu, erfolgt kein Schreibaufruf, und die Abweisung wird gemeldet.
+
+Für „Alles“ lautet der zweite Satz: „Geschrieben wird dann nur, wenn die Zielbindung diese Art von Ressourcen nennt und
+so freigegeben ist.“ Im Kriterium entfällt „eine Anlage wird abgewiesen“.
 
 ## Verglichene Alternativen
 
@@ -95,13 +154,18 @@ sie trotzdem schreiben, wenn die Vorlage das nennt und eine zweite Person sie so
 |---|---|---|
 | A — Unverändert | Nichts zu bauen | Das Fenster bleibt unsichtbar; die Garantie zur Konkurrenz ist für die Teile nicht dokumentiert |
 | B — Allein in der Dokumentation des Connectors | Kein Feld | Die freigebende Person sieht es nicht in der Vorlage; kein Vertragsfall hält die Aussage |
-| C — Ohne Nachweis kein Schreiben | Kein fremder Bereich wird getroffen | Ein Entzug bliebe liegen, obwohl ein fremder Teil selten hinzukommt; SR Linux und Open vSwitch wären bis zu einem Nachweis nur lesbar |
-| D — Ohne Nachweis allein Entzüge sperren | Kein Entzug trifft einen fremden Bereich | Zugänge ließen sich anlegen, aber nicht wegnehmen |
+| C — Ohne Nachweis kein Schreiben („Nichts“) | Kein fremder Bereich wird getroffen; das Lastenheft bleibt | Jeder Zugang, der entzogen werden soll, bleibt bis zum Nachweis offen |
+| D — Ohne Nachweis alles nach Freigabe („Alles“) | Ziele voll nutzbar | Eine Anlage kann im fremden Bereich Zugang öffnen, den danach auch kein Entzug schließt |
 | E — Angabe je Operation statt je Klasse | Genauer, falls ein Ziel nur einzelne Operationen absichert | Mehr Angaben und Fälle ohne bekannten Bedarf |
-| **F — Angabe je Klasse, Freigabe, Lesen vor und nach dem Schreiben (gewählt)** | Sichtbar und bewusst freigegeben; Entzüge laufen; trägt beide Ergebnisse der offenen Prüfungen | Zwei Felder, ein Vertragsfall; ein Lesen je Schreibaufruf bei offenem Fenster; ein kleines Fenster bleibt |
+| **F — Ohne Nachweis allein Entzüge nach Freigabe („Allein Entzüge“), Angabe je Klasse, Lesen vor und nach dem Schreiben (gewählt)** | Öffnet keinen Zugang im fremden Bereich; Entzüge laufen; trägt beide Ergebnisse der offenen Prüfungen | Auf solchen Zielen entsteht bis zum Nachweis nichts Neues; ein Entzug kann einen fremden Bereich treffen; ein Satz im Lastenheft, zwei Felder, ein Vertragsfall je Connector |
 
 ## Konsequenzen
 
+- Negativ, akzeptiert: Ein Entzug, ein Deaktivieren oder ein Löschen kann in einem fremden Bereich Zugang wegnehmen.
+- Negativ, akzeptiert: Das Ersetzen eines Werts, der Zugang gibt, zählt als Erweiterung, außer wenn der neue Wert als
+  enger deklariert ist. Es wird abgewiesen, und der bisherige Wert bleibt. Wer ihn beenden will, entzieht ihn.
+- Negativ, akzeptiert: Abgewiesene Aufträge stehen in `QUARANTINED`. Liegt der Nachweis später vor und ist die neue
+  Fassung freigegeben, brauchen sie eine Wiederaufnahme oder einen neuen Sollzustand.
 - Negativ, akzeptiert: Nach einem `DELETE` gibt es nichts mehr zu lesen. Kam vorher ein fremder Teil hinzu, bleibt das
   unbemerkt.
 - Negativ, akzeptiert: Zieht die Komposition einen Nachweis nach der Freigabe zurück, ändert sich die Liste der
@@ -116,13 +180,13 @@ sie trotzdem schreiben, wenn die Vorlage das nennt und eine zweite Person sie so
 
 | Aussage | Prüfung |
 |---|---|
-| Ein als geschlossen angegebenes Fenster ist es; sonst liest der Connector vor jedem Schreiben | `PTC-CT-16` je Connector |
-| Die Vorlage nennt offene Fenster, und die Bibliothek meldet einen danach gelesenen fremden Teil | `PRV-CT-141` in `make test` |
+| Ein als geschlossen angegebenes Fenster ist es; sonst liest der Connector unmittelbar vor jedem Schreiben | `PTC-CT-16` je Connector |
+| Die Vorlage nennt offene Fenster, dort laufen allein Entzüge, und ein danach gelesener fremder Teil wird gemeldet | `PRV-CT-141` in `make test` |
 | Form der öffentlichen Typen | `make port-signaturen-check` |
 
 ## Entwurf der Spezifikation
 
-Bezugsstand ist die Spezifikation auf `main` (`7201c3ed2`). Ein neuer Fehlercode oder ein neues Audit-Ereignis entsteht
+Bezugsstand ist die Spezifikation in `243b386e6`. Ein neuer Fehlercode oder ein neues Audit-Ereignis entsteht
 nicht.
 
 **SPEC-675 Nr. 3,** `TargetBinding` erhält nach `configurationDigest` das Feld `unguardedClasses: List<Text>`, dazu:
@@ -142,6 +206,12 @@ nicht.
 > Freigabe `CAPABILITY_MISSING`, außer bei der Art `target`. Sie verlangt dann eine neue Vorlage. Eine genannte Klasse,
 > deren Nachweis inzwischen vorliegt, hindert die Freigabe nicht.
 
+**SPEC-677 Nr. 2 e),** nach den Sätzen zu den Teilen:
+
+> Nennt `unguardedClasses` die Klasse, ist jeder erweiternde und jeder neutrale Auftrag `CAPABILITY_MISSING`, ebenso
+> jede Anlage; ein einschränkender läuft. Bei einem gemischten Auftrag (Nr. 1 d)) gilt das je Operation: Er sendet und
+> verifiziert allein die einschränkenden und geht danach mit `CAPABILITY_MISSING` nach `QUARANTINED`.
+
 **SPEC-677 Nr. 4,** am Ende:
 
 > Zeigt das Lesen nach einem Schreibaufruf einen Teil außerhalb der Bindung, folgt der Ausgang des Auftrags weiter
@@ -152,11 +222,13 @@ nicht.
 **SPEC-678 Nr. 1,** nach dem Satz „jede andere Operation weist der Connector nur dann mit `WRITE_LOCKED` ab, wenn sie
 die Teile ändert“:
 
-> Hat die Klasse ein `partField`, umfasst die Bindung nicht das ganze Ziel und ist `partsGuarded` für die Klasse nicht
-> nachgewiesen, liest der Connector die betroffenen Teile in jedem `apply` unmittelbar vor dem ersten schreibenden
-> Zielaufruf, auch vor einem Entzug und einem `DELETE`. Betrifft die Ressource einen Teil außerhalb der Bindung, ist das
-> Ergebnis `REJECTED` mit `FIELD_NOT_MANAGED`; misslingt das Lesen, ist es `RETRYABLE` mit `CONNECTOR_RETRYABLE`, je
-> ohne schreibenden Zielaufruf.
+> Nennt `session.binding.unguardedClasses` die Klasse, liest der Connector, gleich was sein Deskriptor zu `partsGuarded`
+> angibt, die betroffenen Teile in jedem `apply` unmittelbar vor dem ersten schreibenden Zielaufruf, auch vor einem
+> Entzug und einem `DELETE`. Betrifft die Ressource einen Teil außerhalb der Bindung, ist das Ergebnis `REJECTED` mit
+> `FIELD_NOT_MANAGED`; misslingt das Lesen, ist es `RETRYABLE` mit `CONNECTOR_RETRYABLE`, je ohne schreibenden
+> Zielaufruf. Für eine Operation, die ändert, welche Teile die Ressource betrifft, gilt daneben die Regel oben: Nicht
+> bestimmbare Teile sind `REJECTED` mit `WRITE_LOCKED`. `RETRYABLE` ist auch dort allein ein vorübergehend gescheitertes
+> Lesen.
 
 **SPEC-678 Nr. 2,** `ConnectorClass` erhält `partsGuarded: Boolean`, dazu:
 
@@ -167,15 +239,17 @@ die Teile ändert“:
 > falsch. Auch ein Connector, der es nicht weiß, nennt falsch. `VERSION_TAG` allein trägt sie nicht: Der Versionsstand
 > einer Ressource muss sich nicht ändern, wenn sich ihre Teile ändern.
 
-**SPEC-681,** `CAPABILITY_MISSING`, Auslöser ergänzt um: „Freigabe einer Vorlage, die eine Klasse ohne Nachweis für
+**SPEC-681,** `CAPABILITY_MISSING`, Auslöser ergänzt um: „erweiternder oder neutraler Auftrag oder Anlage an einer
+Klasse
+in `unguardedClasses` (SPEC-677 Nr. 2 e)); Freigabe einer Vorlage, die eine Klasse ohne Nachweis für
 `partsGuarded` nicht nennt (SPEC-675 Nr. 5 b))“.
 
 **SPEC-682,** neue Fälle:
 
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
-| `PTC-CT-16` | e), i) | Klasse mit `partField`, je Operation der Beschreibung samt Anlage und `DELETE`. **Angabe wahr:** Der Test ordnet der Ressource bzw. ihrer Gruppe einen fremden Teil zu, nachdem der Connector die Teile gelesen hat und bevor der Schreibaufruf wirkt: Das Ziel bleibt unverändert, das Ergebnis ist nicht `APPLIED`. Steht der Teil in der Adresse, versucht der Test, ihn zu ändern: Das Ziel lässt es nicht zu, oder es entsteht eine andere Ressource, und die geschriebene liegt in der Bindung. **Angabe falsch:** Der fremde Teil kommt nach dem `read` der Bibliothek und vor `apply` hinzu: `REJECTED` mit `FIELD_NOT_MANAGED`; Lesen in `apply` gestört: `RETRYABLE`; je kein schreibender Zielaufruf |
-| `PRV-CT-141` | e), i) | Fake-Connector mit einer Klasse mit und einer ohne Nachweis für `partsGuarded`. Vorlage: `unguardedClasses` nennt allein die zweite, auch wenn der Aufrufer anderes angibt; nach der Freigabe laufen Erweiterung, Entzug und `DELETE` beider. Behauptet der Deskriptor wahr ohne `PTC-CT-16`: genannt. Nachweis entfällt zwischen Vorlage und Freigabe: `CAPABILITY_MISSING`, geltende Fassung unverändert. Nachweis kommt nach der Freigabe hinzu: Eine sonst gleiche Vorlage ist eine neue Fassung mit leerer Liste. Bindung mit der Art `target`: leer. Fremder Teil erscheint während des Schreibaufrufs, je Erweiterung und `REMOVE_MEMBER`: Das Lesen danach bestätigt den Auftrag, Meldung mit `FIELD_NOT_MANAGED` ohne Namen, `inSync` falsch, der nächste Auftrag ohne Aufruf |
+| `PTC-CT-16` | e), i) | Klasse mit `partField`, je Operation der Beschreibung samt Anlage und `DELETE`. **Angabe wahr:** Der Test ordnet der Ressource bzw. ihrer Gruppe einen fremden Teil zu, nachdem der Connector die Teile gelesen hat und bevor der Schreibaufruf wirkt: Das Ziel bleibt unverändert, das Ergebnis ist `REJECTED` oder `RETRYABLE`, nie `APPLIED` oder `UNKNOWN`. Steht der Teil in der Adresse, versucht der Test, ihn zu ändern: Das Ziel lässt es nicht zu, oder es entsteht eine andere Ressource, und die geschriebene liegt in der Bindung. **Klasse in `session.binding.unguardedClasses`,** bei jeder Angabe: Der fremde Teil kommt nach dem `read` der Bibliothek und vor `apply` hinzu: `REJECTED` mit `FIELD_NOT_MANAGED`; Lesen in `apply` vorübergehend gestört: `RETRYABLE`; je kein schreibender Zielaufruf |
+| `PRV-CT-141` | e), i) | Fake-Connector mit einer Klasse mit und einer ohne Nachweis für `partsGuarded`. Vorlage: `unguardedClasses` nennt allein die zweite, auch wenn der Aufrufer anderes angibt; nach der Freigabe laufen an der ersten alle Operationen, an der zweiten allein der Entzug und das einschränkende `DELETE`; Anlage, Erweiterung, neutrale Änderung und ein `DELETE` mit `absenceGrants` sind dort `CAPABILITY_MISSING` ohne Aufruf. Gemischter Auftrag einer Fachdomäne mit `RestoreHold`: Der Entzug ist gesendet und verifiziert, danach `QUARANTINED` mit `CAPABILITY_MISSING`. Behauptet der Deskriptor wahr ohne `PTC-CT-16`: genannt. Nachweis entfällt zwischen Vorlage und Freigabe: `CAPABILITY_MISSING`, geltende Fassung unverändert. Nachweis kommt nach der Freigabe hinzu: Eine sonst gleiche Vorlage ist eine neue Fassung mit leerer Liste, nach deren Freigabe die Anlage läuft. Bindung mit der Art `target`: leer. Fremder Teil erscheint während eines `REMOVE_MEMBER` an der zweiten: Das Lesen danach bestätigt den Auftrag, Meldung mit `FIELD_NOT_MANAGED` ohne Namen, `inSync` falsch, der nächste Auftrag ohne Aufruf |
 
 **Sicht:** Keine Änderung.
 
@@ -186,7 +260,11 @@ die Teile ändert“:
 | Connector sichert allein den Versionsstand der Ressource, nicht die Gruppe | `PTC-CT-16` |
 | Anlage oder `DELETE` ohne Absicherung bei Angabe wahr (je eine) | `PTC-CT-16` |
 | Connector liest bei Angabe falsch vor Entzug oder `DELETE` nicht (je eine) | `PTC-CT-16` |
+| Connector mit Angabe wahr liest trotz Eintrag in `unguardedClasses` nicht | `PTC-CT-16` |
+| Greifende Absicherung meldet `UNKNOWN` | `PTC-CT-16` |
 | Gestörtes Lesen in `apply` wird übergangen | `PTC-CT-16` |
+| Anlage, Erweiterung, neutrale Änderung oder erweiterndes `DELETE` läuft an einer genannten Klasse (je eine) | `PRV-CT-141` |
+| Auch der Entzug wird abgewiesen, als eigener oder im gemischten Auftrag (je eine) | `PRV-CT-141` |
 | Behauptung des Deskriptors zählt ohne bestandenen Fall | `PRV-CT-141` |
 | Liste des Aufrufers wird übernommen | `PRV-CT-141` |
 | Freigabe prüft den Nachweis nicht erneut | `PRV-CT-141` |
@@ -205,6 +283,7 @@ braucht kein Feld: `binding` und `proposed` tragen die Liste.
 ## Trigger für Re-Evaluierung
 
 - Eine Fachdomäne meldet, dass eine Änderung trotz des Lesens davor einen fremden Teil getroffen hat.
+- Eine Fachdomäne meldet, dass ein Ziel den Nachweis dauerhaft nicht erbringen kann und Anlagen dort gebraucht werden.
 - Ein Ziel sichert nachweislich nur einzelne Operationen einer Klasse ab (Option E).
 
 Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
@@ -213,6 +292,8 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 
 - 2026-12-23: Vorgelegt als `Proposed`, Anlass ist ein Wunsch der externen Fachdomäne Open NET. Das Review gemeinsam mit
   dem Entwurf der Spezifikation steht aus.
+- 2026-12-23: F-1 bis F-5 des Reviews eingearbeitet: Satz im Lastenheft als eigene Frage, ohne Nachweis allein Entzüge,
+  erneutes Lesen nach der Liste der Bindung.
 
 ---
 
