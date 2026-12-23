@@ -1,6 +1,6 @@
 # ADR-0213: Keine Stichprobe bei `make integration-test`
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -8,7 +8,7 @@
 
 **Supersedes:** teilweise, je allein in den Sätzen aus [Umfang der Ablösung](#umfang-der-ablösung):
 [ADR-0102](0102-teststufen-unit-integration-e2e.md) Nr. 3 und Nr. 4 c) und
-[ADR-0210](0210-keine-stichprobe-ueber-gueltige-stempel.md) Nr. 5.
+[ADR-0210](0210-keine-stichprobe-ueber-gueltige-stempel.md) Nr. 5 und Zeile P8 der Fitness Function.
 
 **Bezug:** keine Anforderung des Lastenhefts; die Laufzeit der Prüfläufe ist ein Werkzeug der Entwicklung.
 
@@ -58,6 +58,7 @@ Alles hier nicht Genannte gilt fort.
 | ADR-0102 §Konsequenzen, Docker-Daemon und Kernel: „bis die Stichprobe die Einheit trifft oder das Release …“ | abgelöst durch [Konsequenzen](#konsequenzen) |
 | ADR-0102 Trigger „die Stichprobe eine Integrationseinheit nicht `PASS` findet“ | abgelöst durch den Trigger hier |
 | ADR-0210 Nr. 5, Umfangszeile zu ADR-0102 Nr. 3 und Zeile P8 der Fitness Function | abgelöst; die offene Frage dort ist beantwortet |
+| ADR-0210 §Texte außerhalb der Spezifikation und „P8 … bleiben“, soweit sie `make integration-test` unverändert lassen | abgelöst durch [Texte außerhalb der Spezifikation](#texte-außerhalb-der-spezifikation) und I1 bis I6 dieser ADR |
 
 ## Verglichene Alternativen
 
@@ -77,6 +78,8 @@ Alles hier nicht Genannte gilt fort.
 - Negativ, akzeptiert: An der Closure einer Welle belegt `make integration-test` bei lauter passenden Stempeln allein,
   dass sie zum Stand passen. Die E2E laufen dort weiter in jedem Fall.
 - Bau: Er ändert dasselbe Skript wie der Bau von ADR-0210. Beide in einem Lauf machen die Stempel nur einmal ungültig.
+  `arbeitsbaum_hash` in `tools/repo/stempel.sh` hat danach keinen Aufrufer mehr und entfällt. I1 ersetzt den Fall
+  „Aggregat mit Stempeln: eine Stichprobe“ der Integrationsprobe.
 - Folgepflicht (Annahme): Text aus [Entwurf der Spezifikation](#entwurf-der-spezifikation) mit Zeile in der Historie;
   Vermerk der Teilablösung im Index bei ADR-0102 und ADR-0210.
 
@@ -96,13 +99,16 @@ damit in `make gates`, ohne Docker. Rot macht sie die genannte Mutation von `too
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
+
 **SPEC-542 Anm. 10 Nr. 4** — von „`make integration-test` fährt zusätzlich eine Einheit …“ bis „… andere Kennung ist
 Exit 2.“ neu:
 
 > Von sich aus fährt kein Lauf eine Einheit mit passendem Stempel; passt jeder, startet er Docker nicht. **Stichprobe
 > von Hand:** `STICHPROBE_INTEGRATION=<Kennung>` nennt `make integration-test` eine Einheit mit passendem Stempel, die
 > trotzdem fährt; kein Gate und keine Closure verlangt das. Ist sie `PASS`, schreibt der Lauf ihren Stempel nicht neu.
-> Die Variable nennt allein Einheiten nach Nr. 2 und Nr. 8 b), jede andere Kennung ist Exit 2.
+> Hat die genannte Einheit keinen passenden Stempel, fährt sie wie ohne Nennung und bekommt ihn nach `PASS`. Die
+> Variable nennt allein Einheiten nach Nr. 2 und Nr. 8 b), jede andere Kennung ist Exit 2.
 
 **SPEC-542 Anm. 10 Nr. 11** — „hält ein altes `PASS`, bis die Stichprobe die Einheit trifft oder das Release sie ohne
 Stempel fährt“ wird:
@@ -143,7 +149,8 @@ Beobachtungs-Register unter `BEO-ALL/eingang-eines-stempels-fehlt`, bei einem wa
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-23 | Proposed | Entscheidung des Operators vom 2026-12-23: Stichprobe auch hier dauerhaft weg, Bau freigegeben; Wortlaut noch ohne Review |
+| 2026-12-23 | Proposed | Entscheidung des Operators vom 2026-12-23: Stichprobe auch hier dauerhaft weg, Bau freigegeben |
+| 2026-12-23 | `Accepted` durch den Operator | Befunde des Reviews vorher eingearbeitet, Text in die Spezifikation übernommen |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
