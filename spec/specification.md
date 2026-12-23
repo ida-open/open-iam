@@ -1158,7 +1158,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - m) Aufzeichnung der `commandId`,
    - n) Audit als letzter Schritt, beim Löschen nach g) mit den Ereignissen aus den Wirkungen (Nr. 6 i)), Commit.
 
-   Eine Abweisung rollt alles zurück; ihr Audit folgt SPEC-442.
+   Eine Abweisung rollt alles zurück; ihr Audit folgt SPEC-442. Bei einem Prozessbefehl gilt für den Vorrang
+   zwischen j) und k) SPEC-401 Nr. 4 d), auch bei `execute`; einen Rückgriff gibt es dort nicht.
 6. **Verträge:** Keine Driving Ports und kein Teil der öffentlichen API sind die folgenden Verträge in `blf-api`; über
    sie arbeiten die Object-Komponente, die anderen Kern-Module und die IAM-Module zusammen, ohne eine neue
    Modulabhängigkeit. Fehlt eine Umsetzung eines Pflichtvertrags (g)), scheitert die Initialisierung mit
@@ -5551,8 +5552,12 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      gewählten Kandidaten, im Fall von a) (7) mit den dort genannten, während `prepare` und vor `NO_EFFECT`
      ausgeführt. Die endgültige Ausführung oder
      Rückgabe ohne Wirkung folgt mit `apply` nach erfolgreicher Vorbereitung. Weist die Vorbereitung N mit
-     `OWN_ADVANTAGE_REJECTED` ab, verwendet der Schritt O. Liegt der abweisende Eintrag in einem Stand, den auch O
-     liest, weist die Prüfung O ebenso ab; O wirkt dann nur, wenn der Eintrag allein in Ständen liegt, die nur N liest.
+     `OWN_ADVANTAGE_REJECTED` ab, verwendet der Schritt O. Diese Abweisung geht in der Vorbereitung vor: Verletzt die
+     vorgesehene Änderung die Eindeutigkeit oder scheitert sie an einer Validierung (SPEC-461 Nr. 3), außer mit
+     `PSEUDONYMIZATION_UNAVAILABLE`, prüft die Vorbereitung dieselbe Änderung dennoch auf eigene Vorteile. Weist diese
+     Prüfung ab oder scheitert sie, gilt ihr Ergebnis, sonst der zuerst gefundene Fehler. Liegt der abweisende
+     Eintrag in einem Stand, den auch O liest, weist die Prüfung O ebenso ab; O wirkt dann nur, wenn der Eintrag allein in
+     Ständen liegt, die nur N liest.
      Führt O zum fälligen Befehl, bereitet er diesen
      unter denselben Transaktionsgrenzen mit den Urhebern von O vor. Führt O zum Wegwechsel, wirkt e). Der verworfene
      Versuch schreibt keinen Zustand, Command-Eintrag, Auftrag, Outbox-Eintrag oder Wirkungs-Audit. Andere
@@ -34813,3 +34818,4 @@ Integrationseinheit des Persistenzadapters.
 | 2026-12-23 | Wirksame Freigabe einer Zielbindung erkennen: `BindingView` nennt mit `approvedVersion` den Stand der Vorlage, deren Freigabe zuletzt gewirkt hat. So lässt sich der Ausgang eines `approveBinding` mit unbekannter Antwort lesen, ohne es zu wiederholen, auch nach einer Sperre oder erneuten Vorlage; nach einem Restore setzt der Aufrufer einen davor begonnenen Vergleich, den er außerhalb der zurückgesetzten Datenhaltung führt, nicht fort. `proposedBy` und `approvedBy` der geltenden Fassung überstehen Sperre, Ablösung und Stilllegung. Fall `PRV-CT-159` (SPEC-675 Nr. 5, SPEC-679 Nr. 3, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Pseudonymisierte Werte, klargestellt: Das Nachher mit der gespeicherten Form gilt allein für die Prüfung der Wächter, geschrieben wird auch bei gleichem Klartext eines geführten Attributs (SPEC-366 Nr. 1 a)); Ausfall des Tresors in der Datenhaltung ist bei jeder Tresoroperation `PERSISTENCE_UNAVAILABLE` (SPEC-235 Nr. 4, SPEC-236 Nr. 8, Fehlercodes, `SEC-25` (a), `PSEUDO-E2E-011` (b)); Entzüge eines Auftrags laufen auch dann weiter (SPEC-239 Nr. 2) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) p)) |
 | 2026-12-23 | Klargestellt: Scheitert der Tresor in der Datenhaltung mit `TransactionFailed`, gilt SPEC-236 Nr. 8 auch bei der Ausführung einer Rückführung und beim Vergleich geführter Werte (SPEC-239 Nr. 4 b), SPEC-356 Nr. 7) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
+| 2026-12-23 | Klargestellt: Bei einem Prozessbefehl geht die Abweisung wegen eines eigenen Vorteils einer verletzten Eindeutigkeit und einer gescheiterten Validierung vor; unter der Standwahl wirkt dann die Ereignisgrundlage (SPEC-401 Nr. 4 d), SPEC-440 Nr. 5) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
