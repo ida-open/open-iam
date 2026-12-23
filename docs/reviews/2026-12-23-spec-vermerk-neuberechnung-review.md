@@ -431,3 +431,22 @@ Allein kann U den Weg nicht gehen: Es braucht zwei freigegebene Stände.
 ## Verdikt der dritten Nachschau
 
 **Vorlagereif:** ja. **Blockierend:** nichts. Neu: HIGH 0, MEDIUM 0, LOW 1. F-20 geht an den Verfasser.
+
+---
+
+# Letzte Nachschau zum Vermerk — 2026-12-23
+
+**Gegenstand:** Zweig `spec-vermerk-a` @ `282b864ca` (von `cccec450f`, nicht auf `main`), verglichen mit `606368710`.
+
+| Stelle | Ergebnis |
+|---|---|
+| `Schärft:` nennt SPEC-386 Nr. 8 e) | richtig; schließt F-1 aus dem Report zu [ADR-0166](../plan/adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) |
+| Grenze-Satz in SPEC-386 Nr. 9 a) (5) | beschreibt F-20 richtig. Genau genommen besteht die Berechnung allein dann ungeprüft, wenn das Attribut auch keine Eingabe nach SPEC-404 Nr. 1 ist; so steht es in (2). INFO |
+| Dritte Zeile der hingenommenen Bedrohungen | richtig: Ablauf, Umfang (Bestand ohne Beiträge) und Bedingung für die erneute Prüfung stimmen mit (5) überein. Die Folgen in „Entscheidung“ und „Konsequenzen“ sind nachgezogen |
+| Umfang des Zweigs | genau Stand A: Gegenüber `606368710` weichen Spezifikation und ADR allein an diesen drei Stellen ab. `asOf`, `openCausesBefore`, `POL-E2E-062` und die ADR zu slice-621 kommen in Spezifikation, ADR und Index nicht vor. Die Reports nennen den Report zu slice-621 allein als Dateinamen, ohne Link |
+
+**Vorlagereif:** ja. **Blockierend:** nichts. F-20 ist als hingenommene Bedrohung aufgenommen und erledigt.
+
+**Entscheidungen des Operators** mit der Annahme von
+[ADR-0166](../plan/adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md): die Lesart zu
+[ADR-0046](../plan/adr/0046-urheber-und-prozessbefehle.md) Nr. 1 und die drei hingenommenen Bedrohungen.
