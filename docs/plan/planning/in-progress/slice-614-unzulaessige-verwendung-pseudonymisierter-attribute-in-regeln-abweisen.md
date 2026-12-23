@@ -59,9 +59,11 @@ Sie kann vor [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-p
 - Keine Prüfung von `REJECT` — [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt
   sie; er übernimmt beim Einarbeiten von `main` die Prüfung von hier und behält eine einzige.
 - Keine Ausgabe in `REQUEST_ACTION` und keine Werte in `DECIDE` — die Regelsprache des Codes kennt `REQUEST_ACTION`
-  nicht, und `DECIDE` trägt nur feste Texte; [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
+  nicht, und `DECIDE` trägt nur feste Texte;
+  [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
   bindet die Wirkungen an und benutzt diese Prüfung.
-- Keine Prüfung von `result` in Prozessausdrücken — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
+- Keine Prüfung von `result` in Prozessausdrücken —
+  [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
 - Keine Änderung am Berechtigungsmodell — `ModelExpressionTypes` hält die Regel dort bereits.
 
 ## 2. Definition of Done
