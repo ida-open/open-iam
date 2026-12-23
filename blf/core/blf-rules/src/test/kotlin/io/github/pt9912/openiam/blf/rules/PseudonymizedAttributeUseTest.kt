@@ -166,7 +166,8 @@ class PseudonymizedAttributeUseTest {
 
     /**
      * Jede Operation der Regelsprache ist hier eingeordnet. Je Argumentstelle, die einen `TEXT` nimmt, steht das
-     * gewöhnliche Attribut als angenommene Gegenprobe und an derselben Stelle das pseudonymisierte.
+     * gewöhnliche Attribut als angenommene Gegenprobe und an derselben Stelle das pseudonymisierte. Operationen mit
+     * eigenem Fall, darunter `dateAdd` und `dateDiff` mit ihrer Einheit, nennt `ownCase`.
      *
      * @spec SPEC-238 Nr. 1 jede Ausdrucksfunktion, jeder andere Operator
      * @spec SPEC-186 Nr. 5 geschlossene Menge
@@ -180,10 +181,11 @@ class PseudonymizedAttributeUseTest {
             "replaceLiteral" to listOf(name, name, name), "toText" to listOf(name), "toNumber" to listOf(name),
             "in" to listOf(name, texts), "containsItem" to listOf(texts, name),
         )
-        val ownCase = setOf("exists", "isNull", "eq", "ne", "lt", "le", "gt", "ge", "if", "coalesce")
+        val ownCase = setOf("exists", "isNull", "eq", "ne", "lt", "le", "gt", "ge", "if", "coalesce",
+            "dateAdd", "dateDiff")
         val withoutText = setOf(
             "and", "or", "not", "add", "sub", "mul", "div", "abs", "min", "max", "round", "floor", "ceil",
-            "size", "isEmpty", "distinct", "dateAdd", "dateDiff",
+            "size", "isEmpty", "distinct",
         )
         assertEquals(RulePackageReader.OPERATIONS.keys, textual.keys + ownCase + withoutText)
         for ((op, args) in textual) {
@@ -192,6 +194,25 @@ class PseudonymizedAttributeUseTest {
                 val protected = args.toMutableList().also { it[index] = secret }
                 assertRuleRejected(kind, call("isNull", call(op, *protected.toTypedArray())), ".args[0].args[$index]")
             }
+        }
+    }
+
+    /**
+     * Die Einheit ist ein Literal: Mit ihm sind beide Operationen angenommen, ein gewöhnliches Attribut an derselben
+     * Stelle ist als Einheit ungültig, das pseudonymisierte ist als unzulässige Verwendung abgewiesen.
+     *
+     * @spec SPEC-238 Nr. 1 jede Ausdrucksfunktion
+     * @spec SPEC-186 Nr. 5 geschlossene Menge
+     */
+    @Test
+    fun `die Einheit von dateAdd und dateDiff nimmt den geschuetzten Wert nicht`() = forEachKind { kind ->
+        val day = """{"op":"literal","type":"DATE","value":"2026-01-31"}"""
+        val one = """{"op":"literal","type":"INTEGER","value":"1"}"""
+        for ((op, second) in listOf("dateAdd" to one, "dateDiff" to day)) {
+            fun use(unit: String) = call("isNull", call(op, day, second, unit))
+            check(kind, condition(use(text("DAYS"))))
+            assertRuleRejected(kind, use(name), ".args[0].args[2]", "ungültige literale Einheit")
+            assertRuleRejected(kind, use(secret), ".args[0].args[2]")
         }
     }
 
