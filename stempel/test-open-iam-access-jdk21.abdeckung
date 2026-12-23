@@ -1,6 +1,6 @@
 format 1
 einheit test-open-iam-access-jdk21
-hash fb06b64fc6a17c749513437ff8a22ce743f8edc4652f6dcb34922a924e943e1c
+hash 9e0b5cffe63ef25df6bc2d9eef2a13113a009828387110fc8dee8a85e84dea4a
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000100001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101111101111111110000000101010101101001101010111010000000001
 klasse 1191bf6e3b20992d io/github/pt9912/openiam/blf/api/AssignmentState 111000100000101010101101000000000000
