@@ -1727,7 +1727,9 @@ Zugangsdaten und Gegenstellen einer Zielbindung ordnet allein der Betreiber zu; 
 `OperatorDeclarations`. Erweitert das Entfernen einer Ressource nach Angabe der Fachdomäne einen Zugang, entfernt die
 Bibliothek zuerst, was die Ressource gewährt, und behandelt das Löschen als Erweiterung. Eine Fachdomäne kann
 Erweiterungen einer Zielbindung zurückhalten oder von einer regelmäßigen Bestätigung der Zielumgebung abhängig machen;
-Entzüge laufen dabei weiter.
+Entzüge laufen dabei weiter. Ein Auftrag führt allein aus, was die Fachdomäne geändert hat; was im Ziel davon unabhängig
+abweicht, legt die Bibliothek ihr zur Entscheidung vor. Für die Fachdomäne `iam` stellt jeder Auftrag den ganzen
+Sollzustand her.
 
 ```mermaid
 sequenceDiagram
@@ -1755,9 +1757,9 @@ sequenceDiagram
     LIB->>DB: bei UNKNOWN Schreibsperre samt Aufrufkontext der Ressource
     LIB->>TC: read zur Verifikation oder sicheren Wiederaufnahme
     TC-->>LIB: FOUND, ABSENT oder UNREADABLE
-    LIB->>DB: VERIFIED allein bei vollständigem Nachweis des Sollzustands
-  else Situation verweigert Wirkung oder Soll bereits vollständig erfüllt
-    LIB->>DB: Meldung, Sperre oder belegter vollständiger Sollzustand ohne Schreiben
+    LIB->>DB: VERIFIED allein bei nachgewiesenem Teil des Auftrags, für iam beim ganzen Sollzustand
+  else Situation verweigert Wirkung oder Teil des Auftrags bereits erfüllt
+    LIB->>DB: Meldung, Sperre oder VERIFIED ohne Schreiben
   end
 ```
 
