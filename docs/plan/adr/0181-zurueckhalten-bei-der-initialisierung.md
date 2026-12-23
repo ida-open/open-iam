@@ -59,13 +59,16 @@ Bibliothek die vorhandene Sperre für Erweiterungen, bevor ein Worker startet**.
 
 **Woran die Fachdomäne einen Restore erkennt.** Das ist ihre Sache; die Bibliothek sieht ihn der Datenhaltung nicht an.
 Ein tragfähiger Weg: Sie führt einen Zähler im eigenen Datensatz, erhöht ihn mit jeder sicherheitsrelevanten Änderung
-und schreibt ihn nach dem Commit auch an einen Ort außerhalb der Datenhaltung. Ist der Wert in der Datenhaltung kleiner
-als der äußere, ist sie zurückgesetzt. Nach der Prüfung gleicht die Fachdomäne **zuerst** den Zähler an und beendet
-**danach** die Sperre. Andersherum setzt der nächste Start sie erneut.
+und schreibt ihn nach dem Commit auch an einen Ort außerhalb der Datenhaltung. Außen wird der Wert nur erhöht, nie
+verkleinert. Kann die Komposition ihn nicht lesen, nennt die Fachdomäne eine Ursache. Beim Angleichen setzt sie den
+eigenen Zähler mindestens auf den äußeren Wert. Ist der Wert in der Datenhaltung kleiner als der äußere, ist sie
+zurückgesetzt. Nach der Prüfung gleicht die Fachdomäne **zuerst** den Zähler an und beendet **danach** die Sperre.
+Andersherum setzt der nächste Start sie erneut.
 
 **Vorrang der Angabe.** Der richtige Weg nach einem Restore bleibt `RestoreNotice`. Nur sie erfasst die Lücke im Audit
-und schützt auch `iam`, Kampagnen und Öffnungen. Die Abfrage ist ein zusätzlicher Schutz der einen Fachdomäne für den
-Fall, dass die Angabe vergessen wurde.
+und schützt auch `iam`, Kampagnen und Öffnungen. Ohne sie kann ein Entzug als erfüllt gelten, obwohl der Zugang
+besteht; daran ändert die Abfrage nichts. Die Abfrage ist ein zusätzlicher Schutz der einen Fachdomäne für den Fall,
+dass die Angabe vergessen wurde.
 
 ### Geprüfte Abläufe
 
@@ -78,20 +81,25 @@ Fall, dass die Angabe vergessen wurde.
 | Zähler angeglichen und Sperre beendet, während eine weitere Instanz startet | keine erneute Sperre | `PRV-CT-119` |
 | Sperre beendet, Zähler nicht angeglichen, Neustart | Sperre erneut gesetzt | `PRV-CT-119` |
 | Abfrage wirft oder nennt einen unzulässigen Code | Ursache `INITIALIZATION_CHECK_FAILED`, `READY`, Entzug läuft | `PRV-CT-119` |
+| Abfrage der startenden Instanz hängt | die laufende führt Entzüge derselben Bindung weiter aus | `PRV-CT-119` |
+| Zwei startende Instanzen geraten in Konflikt | Abfrage wiederholt, keine Ursache aus dem Konflikt | `PRV-CT-119` |
 | Initialisierung scheitert in einem späteren Schritt | die Sperre bleibt; die Wiederholung ändert sie nicht | `PRV-CT-119` |
 | Restore mit Angabe und Ursache | beide Gründe; `HELD`, bis beide beendet sind | `PRV-CT-118` |
 
 ### Durchdacht
 
 - **Mehrere Instanzen nach einem Restore:** Jede fragt selbst, bevor ihre Worker starten. Keine verlässt sich darauf,
-  dass eine andere schon gefragt hat.
+  dass eine andere schon gefragt hat. Das setzt voraus, dass jede Instanz den Vertrag bindet. Eine mit älterer
+  Komposition fragt nicht und kann erweitern, bis eine andere die Ursache gesetzt hat. Nach einem Restore startet der
+  Betreiber deshalb keine ältere Komposition; die Betriebsdokumentation nennt es.
 - **Bestätigung mit Höchstalter:** Eine Bestätigung der Umgebung beendet die Ursache nicht. Beides wirkt nebeneinander.
 - **Neue Bindung nach dem Start:** Sie stammt nicht aus der Sicherung; für sie genügt `holdExtensions`.
 - **Entzüge aus der Sicherung** laufen auch dann, wenn sie nach der Sicherung aufgehoben wurden. Das gilt nach j)
   ebenso mit Angabe.
-- **Konfigurationswert des Connectors**
-  ([ADR-0177](0177-vertragsmodul-und-konfiguration-des-connectors.md), Entwurf): Dort bleibt ein nicht angegebener
-  Restore eine Grenze. Die Sperre setzt das Kennzeichen jener ADR nicht; ein Entzug kann mit dem alten Wert laufen.
+- **Konfigurationswert des Connectors** ([ADR-0177](0177-vertragsmodul-und-konfiguration-des-connectors.md), Entwurf):
+  Dort bleibt ein nicht angegebener Restore eine Grenze. Die Sperre setzt das Kennzeichen jener ADR nicht; ein Entzug
+  kann das Objekt unter dem alten Wert nicht finden und als erfüllt gelten, obwohl der Zugang besteht. Davor schützt
+  allein `RestoreNotice`.
 - **Genehmigungen eines Moduls** ([ADR-0179](0179-arbeitsbereich-eines-externen-moduls.md), Entwurf): `lastRestoreId`
   ändert sich ohne Angabe nicht. Solange die Sperre besteht, wirkt keine erweiternde Genehmigung am Ziel. Welche danach
   noch gelten, entscheidet die Fachdomäne vor dem Beenden, über ihre Datensätze oder `ReleaseCheck`.
@@ -99,7 +107,8 @@ Fall, dass die Angabe vergessen wurde.
 ## Fragen an den Operator
 
 **Technik (diese ADR):** Annahme der Abfrage. **Empfehlung: ja.** Lehnt er ab, bleibt für diesen Fall allein die
-Restore-Angabe, und ein Höchstalter hilft nur, wenn die Bestätigung in der Sicherung schon abgelaufen ist.
+Restore-Angabe, und ein Höchstalter hilft nur, wenn die Bestätigung in der Sicherung schon abgelaufen ist. Auch mit der
+Abfrage bleibt eine Grenze: Ohne Restore-Angabe kann ein Entzug als erfüllt gelten, obwohl der Zugang besteht.
 
 **Anforderung:** kein Satz nötig, nach der Lesart oben. Liest der Operator j) enger, nämlich so, dass nach einem nicht
 angegebenen Restore auch die Fachdomäne nichts zurückhalten darf, gilt diese ADR nicht ohne einen eigenen, getrennt
@@ -124,11 +133,16 @@ freizugebenden Satz am Ende von j): „Eine Fachdomäne darf ihre erweiternden �
   die Anwenderdokumentation rät davon ab.
 - Negativ, akzeptiert: Ging nur verloren, was der Zähler nicht zählt oder was noch nicht nach außen geschrieben war,
   bleibt der Restore unerkannt.
+- Negativ: Scheitert die Abfrage einer neuen Fassung beim Start, hält das die Erweiterungen auch der laufenden
+  Instanzen an, bis eine berechtigte Person die Sperre beendet; ein gelungener späterer Start beendet sie nicht.
+- **Grenze ohne Restore-Angabe:** Die Abfrage hält allein Erweiterungen zurück. Ein Entzug kann als erfüllt gelten,
+  obwohl der Zugang im Ziel besteht. Davor schützt allein `RestoreNotice`.
 - Negativ, akzeptiert: Der Bericht der Initialisierung nennt die Ursache nicht; `BindingFinding` kennt Sperrgründe der
-  Bindung, und diese bleibt `ACTIVE`. Sichtbar ist sie im Audit und in der Lesesicht.
+  Bindung, und diese bleibt `ACTIVE`. Der Betreiber sieht sie im Log, die Fachdomäne im Audit und in der Lesesicht.
 - Folgepflicht: Vertrag vor dem ersten Signaturstand der Bibliothek; Anwenderdokumentation mit dem Zähler, der
   Reihenfolge „angleichen, dann beenden“ und dem Vorrang der Restore-Angabe; `docs/user/betrieb-restore.md`, Abschnitt
-  „Ohne die Restore-Angabe“.
+  „Ohne die Restore-Angabe“: Meldet das Log eine solche Ursache nach einer vergessenen Angabe, entscheidet der
+  Betreiber vor dem Beenden der Sperre, ob er mit `RestoreNotice` neu initialisiert.
 
 ## Fitness Function
 
@@ -149,23 +163,29 @@ und nach d):
 
 > - e) `InitializationHoldCheck` setzt eine Fachdomäne um, die Erweiterungen schon bei der Initialisierung zurückhalten
 >   will (SPEC-677 Nr. 6 f)), höchstens einmal je Fachdomäne und Komposition; ohne Umsetzung nennt keine Bindung eine
->   Ursache. Er liest allein eigene Datensätze in der übergebenen Transaktion, schreibt nicht und ruft weder ein Ziel
->   noch ein anderes System auf. Einen Vergleichswert von außerhalb der Datenhaltung übergibt ihm die Komposition vor
->   `initialize`. Für die Fachdomäne `iam` wird er nie aufgerufen.
+>   Ursache. Eine zweite Umsetzung für dieselbe Fachdomäne ist `PORT_NOT_CONFIGURED` mit `InitializationHoldCheck`.
+>   `causeFor` liest allein eigene Datensätze in der übergebenen Transaktion, schreibt nicht und ruft weder ein Ziel
+>   noch ein anderes System auf. Einen Vergleichswert von außerhalb der Datenhaltung übergibt ihm die Komposition
+>   vor `initialize`. Für die Fachdomäne `iam` wird er nie aufgerufen.
 
 **SPEC-677 Nr. 6,** neu:
 
 > - f) **Bei der Initialisierung:** In jedem `checkBindings` (SPEC-428 Nr. 1), auch ohne `RestoreNotice`, ruft die
 >   Bibliothek nach der Prüfung nach SPEC-675 Nr. 3 b) für jede Bindung, die nicht `RETIRED` ist, `causeFor` der
->   Fachdomäne auf. Je Bindung sperrt sie in einer eigenen Transaktion zuerst den Datensatz zum Schreiben und fragt
->   danach. Eine genannte Ursache fügt sie wie `holdExtensions` hinzu, ohne Principal und ohne `ProvisioningAuthority`;
->   ist sie schon gesetzt, bleiben Zeitpunkt und `version`, und kein Ereignis entsteht. Ohne Ursache schreibt sie nicht
->   und beendet auch keine frühere. Wirft `causeFor` oder hat der Code nicht die Form nach a), setzt sie nach dem
->   Zurückrollen in einer neuen Transaktion die Ursache `INITIALIZATION_CHECK_FAILED` und schreibt einen Logeintrag der
->   Stufe `WARN` mit `tenant_id`, Fachdomäne und `bindingId`, ohne den Text der Ausnahme; die Initialisierung läuft
->   weiter. Ein Fehler der Datenhaltung ist davon ausgenommen und beendet sie nach SPEC-428 Nr. 4. Beendet wird jede
->   dieser Ursachen allein mit `releaseExtensions`. Die Fachdomäne gleicht vorher den Stand an, aus dem ihre Antwort
->   folgt; sonst setzt die nächste Initialisierung die Ursache erneut.
+>   Fachdomäne auf. Je Bindung sperrt sie in einer eigenen Transaktion nach dem Rechtezähler und dem Mandantensatz
+>   (SPEC-386 Nr. 6) den Datensatz geteilt und fragt danach. Nennt die Fachdomäne eine Ursache, die nicht gesetzt ist,
+>   nimmt sie die Schreibsperre und fügt die Ursache hinzu. `causeFor` liest ohne Sperre. Das Hinzufügen wirkt wie
+>   `holdExtensions`, ohne Principal und ohne `ProvisioningAuthority`. Für eine neu gesetzte Ursache schreibt sie einen
+>   Logeintrag der Stufe `WARN` mit `tenant_id`, Fachdomäne, `bindingId` und dem Code; ist sie schon gesetzt, bleiben
+>   Zeitpunkt und `version`, und kein Ereignis entsteht. Ohne Ursache schreibt sie nicht und beendet auch keine
+>   frühere. Wirft `causeFor` oder hat der Code nicht die Form nach a), setzt sie nach dem Zurückrollen in einer neuen
+>   Transaktion die Ursache `INITIALIZATION_CHECK_FAILED` und schreibt einen Logeintrag der Stufe `WARN` mit
+>   `tenant_id`, Fachdomäne und `bindingId`, ohne den Text der Ausnahme; die Initialisierung läuft weiter. Ein
+>   `CONFLICT` ist kein solcher Fehler; die Bibliothek beginnt die Transaktion samt Abfrage neu (SPEC-441 Nr. 2 e)),
+>   auch wenn `causeFor` ihn abgefangen hat. `UNAVAILABLE`, `OUTCOME_UNKNOWN` und erschöpfte Wiederholungen beenden die
+>   Initialisierung nach SPEC-428 Nr. 4. Beendet wird jede dieser Ursachen allein mit `releaseExtensions`. Die
+>   Fachdomäne gleicht vorher den Stand an, aus dem ihre Antwort folgt; sonst setzt die nächste Initialisierung die
+>   Ursache erneut.
 
 **SPEC-428 Nr. 1,** `checkBindings`, nach „schreibt Sperren mit ihrem Audit“:
 
@@ -188,8 +208,8 @@ leerer Antwort läuft der erweiternde Auftrag“. Neue Fälle, je mit der Beispi
 
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
-| `PRV-CT-118` | e), i), j) | Restore ohne Angabe, offen ein `ADD_MEMBER` und ein `REMOVE_MEMBER`, `causeFor` nennt `STATE_REWOUND` für B1 und nichts für B2: Nach `READY` ist `REMOVE_MEMBER` `VERIFIED`, `ADD_MEMBER` an B1 `HELD` mit `BINDING_HOLD`, ohne einen erweiternden Aufruf im Journal; B2 arbeitet ganz; B1 ist `ACTIVE` mit gleicher `version`; keine `ProvisioningRestoreLock`. Nach `releaseExtensions` läuft der Auftrag. Eine laufende Instanz, eine startende mit leerer Antwort: die laufende schreibt Erweiterungen weiter, der Datensatz ist unverändert. Eine startende mit Ursache: auch die laufende gibt danach keinen erweiternden Aufruf frei. Mit `RestoreNotice` und Ursache: `HELD`, bis beide beendet sind, in beiden Reihenfolgen. Fachdomäne `iam`: `causeFor` nie aufgerufen |
-| `PRV-CT-119` | e), h), i) | Zwei Instanzen nennen dieselbe Ursache: ein Eintrag, ein Audit-Ereignis mit `cause` und ohne Werte, `version` um eins erhöht; `releaseExtensions` mit dem nach dem ersten Start gelesenen Stand gelingt nach dem zweiten. Zähler angeglichen und Sperre beendet, während eine dritte Instanz am Datensatz wartet: keine neue Ursache. Beendet ohne Angleichen: der nächste Start setzt sie. Start mit leerer Antwort bei gesetzter Ursache: sie bleibt. `causeFor` wirft, nennt einen leeren Code, Kleinbuchstaben oder 65 Zeichen: `INITIALIZATION_CHECK_FAILED`, `READY`, Entzug `VERIFIED`, Log ohne Text der Ausnahme, die übrigen Bindungen geprüft. Scheitern in einem späteren Schritt und Wiederholung: Ursache und `version` unverändert. Bindung in `BLOCKED`: gefragt; in `RETIRED`: nicht gefragt |
+| `PRV-CT-118` | e), i), j) | Restore ohne Angabe, offen ein `ADD_MEMBER` und ein `REMOVE_MEMBER`, `causeFor` nennt `STATE_REWOUND` für B1 und nichts für B2: Nach `READY` ist `REMOVE_MEMBER` `VERIFIED`, `ADD_MEMBER` an B1 `HELD` mit `BINDING_HOLD`, ohne einen erweiternden Aufruf im Journal; B2 arbeitet ganz; B1 ist `ACTIVE` mit gleicher `version`; keine `ProvisioningRestoreLock`; ein Logeintrag `WARN` mit Mandant, Fachdomäne, B1 und `STATE_REWOUND`. Nach `releaseExtensions` läuft der Auftrag. Eine laufende Instanz, eine startende mit leerer Antwort: die laufende schreibt Erweiterungen weiter, der Datensatz ist unverändert. Eine startende mit Ursache: auch die laufende gibt danach keinen erweiternden Aufruf frei. Mit `RestoreNotice` und Ursache: `HELD`, bis beide beendet sind, in beiden Reihenfolgen. Fachdomäne `iam`: `causeFor` nie aufgerufen |
+| `PRV-CT-119` | e), h), i) | Zwei Instanzen nennen dieselbe Ursache: ein Eintrag, ein Audit-Ereignis mit `cause` und ohne Werte, `version` um eins erhöht, ein Logeintrag und keiner bei schon gesetzter Ursache; `releaseExtensions` mit dem nach dem ersten Start gelesenen Stand gelingt nach dem zweiten. Zähler angeglichen und Sperre beendet, während eine dritte Instanz am Datensatz wartet: keine neue Ursache. Beendet ohne Angleichen: der nächste Start setzt sie. Start mit leerer Antwort bei gesetzter Ursache: sie bleibt. `causeFor` wirft, nennt einen leeren Code, Kleinbuchstaben oder 65 Zeichen: `INITIALIZATION_CHECK_FAILED`, `READY`, Entzug `VERIFIED`, Log ohne Text der Ausnahme, die übrigen Bindungen geprüft. Während `causeFor` der startenden Instanz angehalten ist, wird ein `REMOVE_MEMBER` der laufenden an derselben Bindung `VERIFIED`. Ein einmaliger `CONFLICT` in `causeFor`, geworfen und abgefangen: neue Abfrage, `READY`, keine Ursache `INITIALIZATION_CHECK_FAILED`. Zwei Umsetzungen für eine Fachdomäne: `PORT_NOT_CONFIGURED`. Scheitern in einem späteren Schritt und Wiederholung: Ursache und `version` unverändert. Bindung in `BLOCKED`: gefragt; in `RETIRED`: nicht gefragt |
 
 **Sicht:** keine Änderung; sie sagt schon, dass eine Fachdomäne Erweiterungen einer Zielbindung zurückhalten kann.
 
@@ -205,19 +225,24 @@ leerer Antwort läuft der erweiternde Auftrag“. Neue Fälle, je mit der Beispi
 | `iam` | `causeFor` auch für `iam` | `PRV-CT-118` | 658 |
 | Wiederholung | gesetzte Ursache erhöht `version` oder schreibt ein Ereignis | `PRV-CT-119` | 658 |
 | Reihenfolge | erst gefragt, dann gesperrt | `PRV-CT-119` | 658 |
+| Warten | Schreibsperre schon vor der Abfrage | `PRV-CT-119` | 658 |
+| Konflikt | `CONFLICT` gilt als gescheiterte Abfrage; abgefangener Konflikt gilt als Antwort | `PRV-CT-119` | 658 |
+| Log | Eintrag fehlt; Eintrag auch bei schon gesetzter Ursache | `PRV-CT-118`, `PRV-CT-119` | 658 |
+| Zweite Umsetzung | die zuletzt gebundene gilt | `PRV-CT-119` | 658 |
 | Leere Antwort | sie beendet eine gesetzte Ursache | `PRV-CT-119` | 658 |
 | Fehler | Initialisierung scheitert; Fehler gilt als leere Antwort; Code ungeprüft; Text der Ausnahme im Log | `PRV-CT-119` | 658 |
 | Zustand | `RETIRED` gefragt; `BLOCKED` ausgelassen | `PRV-CT-119` | 658 |
 | Audit | Ereignis oder `cause` fehlt | `PRV-CT-119` | 658 |
 
 **Gesucht nach** `RestoreNotice`, „ohne Angabe“, „hält keinen Auftrag“, `checkBindings`, `holdExtensions`,
-`BINDING_HOLD`, `blf_prov_extension_hold`, `NOT_INITIALIZED`, `PRV-CT-10`. Gelesen und mit ihrem Ausgang: `SPEC-428`
-Nr. 1 und Nr. 6, `SPEC-674` Nr. 3, `SPEC-677` Nr. 6, `SPEC-679` Nr. 2, `PRV-CT-10` — geändert; `SPEC-428` Nr. 2 —
-bleibt, der Vertrag ist kein Driving Port; `SPEC-428` Nr. 3 d) bis h) — bleibt, die Abfrage läuft in `checkBindings`,
-also nach der Restore-Sperre und vor den Workern; `SPEC-675` Nr. 3 b) — bleibt, die Ursache ist kein Sperrgrund;
-`SPEC-677` Nr. 2 f) — bleibt, je Schreibaufruf wird derselbe Datensatz gelesen; `SPEC-680` Nr. 1 — bleibt, ohne Angabe
-entsteht keine Restore-Sperre; `SPEC-674` Nr. 4 c) — bleibt, die Operationen sind für `iam` weiter abgewiesen;
-`PRV-CT-94` bis `PRV-CT-97` — bleiben richtig.
+`BINDING_HOLD`, `blf_prov_extension_hold`, `NOT_INITIALIZED`, `PRV-CT-10`, „Sperrreihenfolge“, `CONFLICT`. Gelesen und
+mit ihrem Ausgang: `SPEC-386` Nr. 6 und `SPEC-441` Nr. 2 — bleiben, die Abfrage folgt ihnen; `SPEC-428` Nr. 1 und Nr.
+6, `SPEC-674` Nr. 3, `SPEC-677` Nr. 6, `SPEC-679` Nr. 2, `PRV-CT-10` — geändert; `SPEC-428` Nr. 2 — bleibt, der Vertrag
+ist kein Driving Port; `SPEC-428` Nr. 3 d) bis h) — bleibt, die Abfrage läuft in `checkBindings`, also nach der
+Restore-Sperre und vor den Workern; `SPEC-675` Nr. 3 b) — bleibt, die Ursache ist kein Sperrgrund; `SPEC-677` Nr. 2 f)
+— bleibt, je Schreibaufruf wird derselbe Datensatz gelesen; `SPEC-680` Nr. 1 — bleibt, ohne Angabe entsteht keine
+Restore-Sperre; `SPEC-674` Nr. 4 c) — bleibt, die Operationen sind für `iam` weiter abgewiesen; `PRV-CT-94` bis
+`PRV-CT-97` — bleiben richtig.
 
 ## Re-Evaluierungs-Trigger
 
@@ -228,6 +253,7 @@ Neustart, der ihre Erweiterungen anhielt, jeweils festgehalten als Beobachtung i
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
+| 2026-12-23 | Befunde F-1 bis F-7 des Reviews eingearbeitet, weiter `Proposed`: geteilte Sperre, Konflikt, Log, Grenzen | [ADR-0177](0177-vertragsmodul-und-konfiguration-des-connectors.md), Entwurf |
 | 2026-12-23 | Proposed; Anlass ist eine Frage der externen Fachdomäne Open NET | ergänzt [ADR-0172](0172-erweiterungen-je-zielbindung-zurueckhalten.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
