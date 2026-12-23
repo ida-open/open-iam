@@ -18,7 +18,7 @@ c)) · [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-
 **Berührte Spec-Stellen:** `SPEC-235` Nr. 7 d) und e) · `SPEC-256` Nr. 5, Nr. 9 e) und Nr. 11 a) · `SPEC-441` Nr. 4 b)
 und d) · `SPEC-240` Nr. 1 und Nr. 3 · `SPEC-241` Nr. 2 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-630.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -163,7 +163,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt auf `main`
-in `done/`, und einer der drei Plätze ist frei. Der
+in `done/` (erfüllt); einer der drei Plätze ist mit dem Abschluss von slice-614 frei. Der
 Operator hat den Bau am 2026-12-23 freigegeben.
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
 Fälle übergeben die Formen selbst.
@@ -229,8 +229,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert
 `blf-persistence-postgresql` und `blf-testing`.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` (beide
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen und vor dem Start gesichtet am 2026-12-23, im
+[Register](../observations/README.md): `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` (beide
 Ablagen bei `removeForms`).
 
 Alle berührten Sub-Areas GF.
