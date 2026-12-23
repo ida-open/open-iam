@@ -183,3 +183,100 @@ Wahl.
 
 **Noch nicht vorlagereif.** Der Ansatz trägt. Vor der Vorlage sind F-1 bis F-7 zu übernehmen, alle mit fertigem
 Wortlaut; F-8 und F-9 empfehle ich gleich mitzunehmen. Eine kurze Nachschau an F-1 bis F-3 genügt.
+
+---
+
+## Nachschau — 2026-12-23
+
+**Gegenstand:** `f3f61f07b` auf `plan-start`, gelesen gegen `7a726d23f` (dieser Report). Geprüft: F-1 bis F-3, die
+Abweichungen vom Wortlaut und die Frage an den Operator. Hergeleitet am Text, nichts ausgeführt.
+
+| Befund | Stand |
+|---|---|
+| F-1 | behoben. Der zusätzliche Satz folgt aus der Regel davor und ist richtig. `PRV-CT-166` belegt beide Seiten: ohne Bedarf und mit alleiniger Schutzmaßnahme keine Anlage, mit `PRESENT` eine mit dessen Inhalten |
+| F-2 | Ansatz richtig und besser als mein Vorschlag, weil auch `adopt` abgewiesen ist; drei Lücken (N-1 bis N-3) |
+| F-3 | behoben, mit Läufen vor und nach dem Aufgeben |
+| F-4 bis F-9 | übernommen. W-9 (f) mit dem Zusatz „die Eigentum belegt“ ist richtig, weil die bisherige Kennung im Vermerk steht. Punkt 4 ohne „und erlässt nichts“ ist richtig, denn die Löschfreigabe endet |
+
+### Neue Findings
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | MEDIUM, blockiert | Der Umbenennungsbefund besteht nur, „solange ein Ersatzbefund oder der Vermerk“ besteht. Der naheliegende Ablauf entgeht ihm: Konto wird umbenannt; ein Bestandslauf zeigt es unter neuem Namen; erst danach entsteht das neue Konto, und ein Vorab-Abgleich stellt den Ersatz fest. Beim Lauf gab es keinen Ersatzbefund, das Aufgeben gelingt. Dasselbe gilt, wenn das neue Konto zwischendurch fehlt und der Ersatzbefund endet. ADR und Frage sagen das Gegenteil zu: „Zeigt eine Bestandsaufnahme das alte Konto unter anderem Namen, weist die Bibliothek das Aufgeben ab“ | [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) | Entwurf zu SPEC-675 Nr. 4 e), „Umbenennungsbefund“ | ja, am Text | Entzug am falschen Objekt bestätigt (wie F-2) |
+| N-2 | MEDIUM, blockiert | Der Ausweg „altes Konto als eigene Ressource übernommen“ widerspricht der Pflicht und verliert den Entzug. Die Fachdomäne muss feststellen, dass das alte Objekt nicht unter anderem Namen fortbesteht; hier besteht es fort. Ablauf: Sperre offen, altes Konto unter neuem Namen mit Bedarf `PRESENT` übernommen, Befund endet, Aufgeben und Übernahme des neuen: Die Sperre ist dort `VERIFIED`, das alte Konto bleibt aktiv, und niemand hat die Fachdomäne darauf hingewiesen | wie N-1 | ebenda; „Wenn das alte Konto nur umbenannt ist“ | ja, am Text | wie F-2 |
+| N-3 | MEDIUM, blockiert | Speicherort und Dauer der Kennungen widersprechen sich. SPEC-679 Nr. 4 a) lässt sie „mit ihm“, dem Eigentumsnachweis, „oder früher“ entfallen. Die Kennung im Vermerk entsteht aber gerade, wenn dieser entfällt; wörtlich gelesen fehlt sie sofort, und die Abweisung von `adopt` ist nicht baubar. Außerdem muss der Umbenennungsbefund sich „dort“ merken, also den anderen `externalKey`. Der steht nicht unter den Orten und kann ein Personenname sein | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Löschumfang“ | Entwurf zu SPEC-679 Nr. 4 a) | ja, am Text | Angabe an zweitem Ort (wie F-4) |
+| N-4 | MEDIUM, blockiert nicht | Die Fachdomäne erkennt den Grund der Abweisung nicht. `OBJECT_VERSION_CONFLICT` steht auch für eine veraltete `targetIdentity`, und keine Sicht zeigt den Umbenennungsbefund. Sie würde vergeblich wiederholen. Ein Feld dafür ist nur vor dem ersten Signaturstand ohne Bruch möglich | SPEC-675 Nr. 5 f) | Entwurf zu SPEC-675 Nr. 5 | ja, am Text | Grund nicht sichtbar |
+| N-5 | LOW | Ohne Nachweis für `inventory = COMPLETE` beendet ein unvollständiger Lauf den Befund. Das ist nötig, sonst entstünde dort eine Sackgasse; der Text sollte sagen, dass es keine Abwesenheit belegt | [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) h) | „Umbenennungsbefund“ | ja, am Text | Genauigkeit |
+
+**Klasse „Entzug am falschen Objekt bestätigt“.** F-2, N-1 und N-2 gehören dazu. Vollständig durchgegangen:
+
+| Lage des alten Kontos | Ergebnis |
+|---|---|
+| gelöscht | nichts geht verloren |
+| umbenannt, Lauf nach dem Ersatz | abgewiesen |
+| umbenannt, Lauf vor dem Ersatz | mit W-10 abgewiesen |
+| erst nach dem Aufgeben gezeigt | `adopt` abgewiesen |
+| erst während oder nach der Übernahme gezeigt | unbemerkt, so benannt |
+| als eigene Ressource übernommen | mit W-11 Pflicht der Fachdomäne |
+| außerhalb der Bindung oder ohne Lauf | unbemerkt, so benannt |
+| Name danach frei, weil das neue Konto verschwindet | gilt als abwesend; das ist ohne diese ADR ebenso und keine Folge von ihr |
+
+### Wortlaut
+
+**W-10 (N-1, N-3, N-5).** SPEC-675 Nr. 4 e), der Absatz „Umbenennungsbefund“ lautet:
+
+> **Umbenennungsbefund:** Zeigt ein Bestandslauf der Bindung unter einem anderen `externalKey` derselben Klasse ein
+> Objekt mit der bisherigen stabilen Kennung, hält die Bibliothek allein diese Tatsache an der Ressource fest, ohne den
+> anderen `externalKey`, auch wenn noch kein Ersatzbefund besteht. Bisherige Kennung ist die des Eigentumsnachweises,
+> nach dem Aufgeben die im Vermerk nach (1). Der Befund endet, wenn ein späterer Bestandslauf in `COMPLETE` das Objekt
+> unter keinem anderen `externalKey` mehr zeigt, ohne Nachweis für `inventory = COMPLETE` einer, der jede Seite lesen
+> konnte, wenn eine andere Ressource es mit Eigentumsnachweis führt und mit dem Vermerk. Sein Ende belegt keine
+> Abwesenheit; die Pflicht der Fachdomäne vor dem Aufruf bleibt.
+
+SPEC-679 Nr. 4 a), statt „die Kennungen in Ersatzbefund und Vermerk stehen …“ bis „oder früher“:
+
+> die Kennungen in Ersatzbefund und Vermerk stehen neben dem Eigentumsnachweis unter den Orten der Angaben. Die im
+> Ersatzbefund entfällt spätestens mit dem Eigentumsnachweis, die im Vermerk mit dem Vermerk, spätestens mit der
+> Ressource.
+
+`PRV-CT-165`, im Teil „Umbenannt“: „In einem weiteren Durchgang zeigt der Bestandslauf das umbenannte Konto, bevor das
+neue entsteht und der Vorab-Abgleich es liest: ebenso `OBJECT_VERSION_CONFLICT`.“ Mutation: „Umbenennungsbefund entsteht
+nur bei schon bestehendem Ersatzbefund“, rot in `PRV-CT-165`.
+
+**W-11 (N-2).** SPEC-675 Nr. 4 e), statt „Vor dem Aufruf stellt die Fachdomäne fest, dass das bisherige Objekt nicht
+unter anderem Namen fortbesteht:“:
+
+> Vor dem Aufruf stellt die Fachdomäne fest, dass das bisherige Objekt nicht unter anderem Namen fortbesteht, oder sie
+> führt es dort als eigene Ressource und verlangt die noch geschuldeten Entzüge auch für diese:
+
+In der ADR nach „… oder unter seinem neuen Namen als eigene Ressource übernommen ist.“:
+
+> Im letzten Fall verlangt die Fachdomäne die offenen Sperren und Entzüge auch dort; die Bibliothek überträgt sie nicht.
+
+**W-12 (N-4, empfohlen).** `ResourceView` erhält nach `identityChanged` das Feld `previousFoundElsewhere: Boolean`.
+SPEC-675 Nr. 5 f):
+
+> `previousFoundElsewhere` ist wahr, solange der Umbenennungsbefund nach Nr. 4 e) besteht. Unter welchem Namen, sagt die
+> Sicht nicht; das Objekt steht in der Liste des Bestandslaufs, wenn es dort zu nennen ist (SPEC-679 Nr. 1).
+
+`PRV-CT-165` prüft das Feld im Teil „Umbenannt“; „ein Feld in `ResourceView`“ im Aufwand wird „zwei Felder“.
+
+### Antworten
+
+**1.** W-1 mit Zusatz: richtig.
+
+**2.** Eine neue Sackgasse entsteht nicht. Jeder Weg hinaus steht offen: altes Konto löschen, zurückbenennen oder
+übernehmen, danach ein Lauf. Das gilt auch ohne vollständige Bestandsaufnahme und nach Ablösung oder Restore. Die
+bisherige Kennung bis zum Ende des Vermerks zu speichern ist vertretbar: Sie dient einem Schutzzweck, stand vorher im
+Eigentumsnachweis und entfällt spätestens mit der Ressource. Nach dem Löschen des Quellobjekts bleibt sie nur, solange
+ein Entzug aussteht. Der Wortlaut muss das aber hergeben (N-3).
+
+**3.** W-7, W-9 (f) und Punkt 4 der Entscheidung: richtig.
+
+**4.** Die Frage ist verständlich und nennt alle Grenzen. Ihr Satz zur Bestandsaufnahme stimmt erst mit W-10; an der
+Frage selbst ist nichts zu ändern.
+
+### Verdikt der Nachschau
+
+**Vorlagereif: nein, noch nicht.** Mit W-10 und W-11 im Wortlaut ist sie es, ohne weitere Nachschau. W-12 empfehle ich
+gleich mitzunehmen, weil das Feld später die Schnittstelle bräche.
