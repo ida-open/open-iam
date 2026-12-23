@@ -12,10 +12,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** — (ohne Welle; Vorrang nach Entscheidung des Operators vom 2026-12-23).
 
 **Bezug:** [ADR-0210](../../adr/0210-keine-stichprobe-ueber-gueltige-stempel.md) Nr. 1 bis 4 ·
+[ADR-0213](../../adr/0213-keine-stichprobe-bei-make-integration-test.md) ·
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) (teilweise abgelöst) ·
 [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 3 und Nr. 4
 
-**Berührte Spec-Stellen:** `SPEC-513` Anm. 6 Nr. 3, 6, 9 und 10 · `SPEC-542` Anm. 10 Nr. 4, 6 und 7 — gelesen, nicht
+**Berührte Spec-Stellen:** `SPEC-513` Anm. 6 Nr. 3, 6, 9 und 10 · `SPEC-542` Anm. 10 Nr. 4, 6, 7 und 11 — gelesen, nicht
 geändert; den Text übernimmt der Architect mit der Annahme.
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-700.
@@ -33,22 +34,25 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `make test` und damit `make gates` fahren nur Einheiten ohne passenden Stempel. Nach einer Änderung allein an
-der Dokumentation fährt keine.
+**Ziel:** `make test` und damit `make gates` fahren nur Einheiten ohne passenden Stempel, ebenso
+`make integration-test`. Nach einer Änderung allein an der Dokumentation fährt keine.
 
 **Herkunft:** Der Operator hat am 2026-12-23 entschieden, die Stichprobe sofort und dauerhaft abzuschalten, und den Bau
 freigegeben. Am selben Tag hielt sie einen Gate-Lauf nach einem reinen Doku-Merge mehr als sieben Minuten auf.
+Ebenfalls am 2026-12-23 hat er die Stichprobe von `make integration-test` dauerhaft abgeschafft
+([ADR-0213](../../adr/0213-keine-stichprobe-bei-make-integration-test.md)).
 
 **Ist im Code:** `plan` in `tools/repo/stempel.sh` wählt ohne `STICHPROBE` bis zu zwei Einheiten mit passendem Stempel:
 bei höchstens zwei alle, sonst zwei nach dem Hash des Arbeitsbaums. Beide Zweige und ihre Ausgabezeile entfallen.
+`integration` wählt ohne `STICHPROBE_INTEGRATION` eine Einheit nach demselben Hash; der Zweig und die Funktion
+`arbeitsbaum_hash` entfallen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kein Ausbau von `STICHPROBE`: [ADR-0210](../../adr/0210-keine-stichprobe-ueber-gueltige-stempel.md)
-  Nr. 2 behält den Schalter ohne Pflicht.
-- Keine Änderung an der Auswahl von `make integration-test`:
-  [ADR-0210](../../adr/0210-keine-stichprobe-ueber-gueltige-stempel.md) Nr. 5 lässt sie offen; sie braucht
-  `arbeitsbaum_hash` weiter.
+- Kein Ausbau von `STICHPROBE` und `STICHPROBE_INTEGRATION`:
+  [ADR-0210](../../adr/0210-keine-stichprobe-ueber-gueltige-stempel.md) Nr. 2 und
+  [ADR-0213](../../adr/0213-keine-stichprobe-bei-make-integration-test.md) Nr. 2 behalten die Schalter ohne
+  Pflicht.
 - Kein eigener Weg für Änderungen allein an Dokumenten im Stop-Hook — ein eigener Slice, sobald der Architect ihn
   beschrieben hat.
 - Keine Verkürzung langsamer Fixture-Sätze: Mit passendem Stempel fahren sie nicht mehr.
@@ -62,23 +66,26 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Übernahme:** Ohne `STICHPROBE` nennt der Plan jede Einheit mit passendem Stempel `uebernommen`; P1 bis P3, P9
-      und P10 sind grün, ihre Mutationen rot.
-- [ ] **Handschalter:** `STICHPROBE` wirkt wie bisher, und ein späterer Lauf ohne ihn nennt keine Einheit; P4 bis P8
-      sind grün, ihre Mutationen rot.
+- [ ] **Übernahme:** Ohne `STICHPROBE` und ohne `STICHPROBE_INTEGRATION` wird jede Einheit mit passendem Stempel
+      übernommen; P1 bis P3, P9, P10, I1 und I2 sind grün, ihre Mutationen rot.
+- [ ] **Handschalter:** `STICHPROBE` und `STICHPROBE_INTEGRATION` wirken wie bisher, und ein späterer Lauf ohne
+      `STICHPROBE` nennt keine Einheit; P4 bis P7 und I3 bis I6 sind grün, ihre Mutationen rot.
 - [ ] **Texte:** `AGENTS.md` §3.8, die Sensor-Beschreibungen, `harness/README.md` und die Entwicklerdokumentation stehen
       im selben Commit wie das Skript im Wortlaut aus
-      [ADR-0210](../../adr/0210-keine-stichprobe-ueber-gueltige-stempel.md) §Texte außerhalb der Spezifikation.
+      [ADR-0210](../../adr/0210-keine-stichprobe-ueber-gueltige-stempel.md) und
+      [ADR-0213](../../adr/0213-keine-stichprobe-bei-make-integration-test.md), je §Texte außerhalb der Spezifikation.
 
 ### Abnahme- und Closure-Pflichten
 
 - [ ] Jede Zelle aus §3 hat ihren Fall in `make stempel-probe` und wird unter ihrer Mutation rot, in einer Wegwerfkopie
       auf committetem Stand.
 - [ ] `grep` nach „Stichprobe“ und `STICHPROBE` über `AGENTS.md`, `harness/`, `docs/developer/`, `repo.mk`,
-      `tools/repo/` und `.claude/` nennt keine Stelle mehr, die eine selbsttätige Stichprobe von `make test` beschreibt.
+      `tools/repo/` und `.claude/` nennt keine Stelle mehr, die eine selbsttätige Stichprobe von `make test` oder
+      `make integration-test` beschreibt.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
-      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Ein zweiter Lauf danach nennt jede
+      Einheit übernommen und fährt keine (I1 am echten Baum).
 - [ ] Der Diff ändert `tools/repo/stempel.sh` und `tools/repo/gradle.sh`. Beide gehören zum Rahmen nach `SPEC-513`
       Anm. 6 Satz 3 und sind damit Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt alle E2E-Targets
       nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
@@ -104,24 +111,29 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `tools/repo/stempel.sh` | update | Wahl nach dem Hash und Zweig „bei höchstens zwei alle“ in `plan` entfallen, ebenso `STICHPROBE_ZAHL`, die Art `rotiert` und ihre Ausgabezeile |
 | `tools/repo/stempel-probe.sh` | update | P1 bis P3 statt der Rotation; P5, P6, P9 und P10, soweit kein Fall sie schon hält; Kopfkommentar |
+| `tools/repo/stempel.sh`, `integration` | update | Wahl nach dem Hash entfällt, mit ihr `arbeitsbaum_hash` |
+| `tools/repo/integration-probe.sh` | update | I1 bis I6; Kopfkommentar |
+| `repo.mk` | update | allein der Hilfetext von `integration-test` |
+| `.claude/commands/close-welle.md` Schritt 1 | update | „mit Stempeln und Stichprobe“ wird „mit Stempeln“ |
 | `tools/repo/stempel-kernprobe.sh`, `tools/repo/e2e-report.sh`, `tools/repo/gradle.sh` | update | allein Kommentare |
 | `AGENTS.md` §3.8 | update | Durchsetzung: „Einen von Hand geschriebenen Stempel mit passendem Hash findet kein Lauf von sich aus; hier und darüber hinaus hält der Reviewer die Regel.“ |
-| `harness/README.md` §Sensors | update | Zeilen `make spec-abdeckung-selbsttest`, `make test`, `make stempel-probe` |
+| `harness/README.md` §Sensors | update | Zeilen `make spec-abdeckung-selbsttest`, `make test`, `make stempel-probe`, `make integration-test` |
 | `harness/sensors/stempel-check.md` §Grenze | update | Den von Hand geschriebenen Stempel findet kein Lauf von sich aus. Eine geänderte Messdatei mit nachgetragener Prüfsumme fällt allein auf, wenn `STICHPROBE` die Einheit nennt und ein Modul mit der frischen Messung unter seine Untergrenze fällt |
 | `docs/plan/planning/observations/BEO-ALL/eingang-eines-stempels-fehlt/state.md` | update | Eine Einheit mit fehlendem Eingang gilt weiter als `PASS`, bis sich ein bekannter Eingang ändert; keine Stichprobe trifft sie mehr von selbst |
-| `harness/sensors/test.md`, `coverage-check.md`, `contract-test.md`, `architecture-check.md`, `e2e-report.md`, `spec-abdeckung.md`, `integration-test.md` (nur §Beispiele) | update | Die Stichprobe gibt es allein mit `STICHPROBE` |
-| `docs/developer/bauen-und-testen.md` §Stempel der Test-Tasks | update | Doku-Änderung fährt keine Einheit; `STICHPROBE` als freiwillige Wahl |
+| `harness/sensors/test.md`, `coverage-check.md`, `contract-test.md`, `architecture-check.md`, `e2e-report.md`, `spec-abdeckung.md`, `integration-test.md` (§Ablauf und §Beispiele) | update | Die Stichprobe gibt es allein mit `STICHPROBE` bzw. `STICHPROBE_INTEGRATION` |
+| `docs/developer/bauen-und-testen.md` §Stempel der Test-Tasks und Zeile `make integration-test` | update | Doku-Änderung fährt keine Einheit; `STICHPROBE` als freiwillige Wahl; keine Einheit als Stichprobe im Aggregat |
 | `stempel/` | update | alle Stempel aus `make gates` und `make integration-test` (`AGENTS.md` §3.8) |
 
-**Größe:** ein Skript, seine Probe, zehn Zellen, sonst Texte.
+**Größe:** ein Skript, seine zwei Proben, 15 Zellen, sonst Texte.
 
 **Zustandsraum:** Zahl passender Stempel (keiner, einer, zwei, mindestens drei) × `STICHPROBE` (leer, passende Einheit,
 Einheit ohne passenden Stempel) × Eingang (gleich, geändert, allein Datei unter `docs/` geändert) × Stempel (passt,
 fehlt, ungültig) × Ausgang der Einheit (`PASS`, `FAIL`, `ERROR`, Bericht weicht ab). Rangfolge: Ein geänderter Eingang
 oder ungültiger Stempel fährt immer, unabhängig von `STICHPROBE`.
 
-Alle Zellen laufen in `make stempel-probe` und damit in `make gates`. P1 bis P8 sind die Fälle aus
-[ADR-0210](../../adr/0210-keine-stichprobe-ueber-gueltige-stempel.md).
+Alle Zellen laufen in `make stempel-probe` und damit in `make gates`. P1 bis P7 sind die Fälle aus
+[ADR-0210](../../adr/0210-keine-stichprobe-ueber-gueltige-stempel.md), I1 bis I6 die aus
+[ADR-0213](../../adr/0213-keine-stichprobe-bei-make-integration-test.md); I1 ersetzt P8.
 
 | Zelle | Klasse | Erwartung | Rote Mutation |
 |---|---|---|---|
@@ -132,9 +144,14 @@ Alle Zellen laufen in `make stempel-probe` und damit in `make gates`. P1 bis P8 
 | P5 | Nach P4 `make test` ohne `STICHPROBE`, danach der Satz | der Satz wird übernommen | der Abschluss lässt die alte Wahl in `build/stempel/saetze` stehen |
 | P6 | `STICHPROBE` nennt eine Einheit ohne passenden Stempel | Exit 2, kein Lauf | die Prüfung der Kennung entfällt |
 | P7 | Handschalter, Laufskript endet mit 1 und mit 2; Bericht einer Testkit-Einheit weicht ab | Exit 1, Stempel und Belege entfernt | `rote-stichprobe-endet-mit-0`; der Vergleich des Berichts entfällt |
-| P8 | `make integration-test` mit lauter passenden Stempeln | genau eine Einheit fährt | auch dort entfällt die Wahl |
 | P9 | Zu P1 ein Eingang einer Test-Einheit und eines Satzes geändert; `STICHPROBE` leer | genau die betroffenen Einheiten fahren | der Vergleich des Hashes entfällt |
 | P10 | Zu P1 je ein Stempel fehlt, trägt kein `PASS`, hat ein fremdes Feld | genau diese Einheiten fahren | ein vorhandener Stempel zählt ohne Prüfung seiner Form als passend |
+| I1 | Aggregat von `make integration-test`, jeder Stempel passt | Exit 0, jede Einheit `uebernommen`, keine gefahren, Docker nicht gerufen, `stempel/` unverändert | Wahl nach dem Hash wieder eingesetzt |
+| I2 | Aggregat, der Stempel einer Einheit passt nicht, der andere passt; je Art einmal | allein die eine fährt und bekommt ihren Stempel | wie I1 |
+| I3 | `STICHPROBE_INTEGRATION` nennt eine Einheit mit passendem Stempel; je Art einmal | allein sie fährt; `PASS`, Stempel nicht neu geschrieben | die genannte Wahl wird übergangen |
+| I4 | wie I3, das Laufskript endet mit 1 und mit 3 | Exit 1 und 2; ihr Stempel fällt weg, der andere bleibt | der Stempel bleibt nach rotem Lauf; der Exit wird verworfen |
+| I5 | `STICHPROBE_INTEGRATION` nennt eine Einheit ohne passenden Stempel; je Art einmal | sie fährt und bekommt ihren Stempel | der Lauf behandelt sie als Stichprobe und schreibt keinen |
+| I6 | `STICHPROBE_INTEGRATION` nennt eine fremde Kennung | Exit 2 vor Docker, kein Stempel geändert | die Prüfung der Kennung entfällt |
 
 **Schnitt der Fälle in `tools/repo/stempel-probe.sh`** (verfeinert vor dem Bau):
 
@@ -145,7 +162,8 @@ Alle Zellen laufen in `make stempel-probe` und damit in `make gates`. P1 bis P8 
 - P4, P5 und P7 stehen an jedem der fünf Sätze aus `ZELLEN_SAETZE`; der abweichende Bericht aus P7 ist Bestand.
 - P6 nennt vier Formen: Satz ohne Stempel, Test-Einheit mit geändertem Eingang, unbekannte Kennung, eine passende neben
   einer unpassenden. Danach liegt kein Plan, und der Abschluss endet mit 2.
-- P8 ist der Bestandsfall „Aggregat mit Stempeln“ in `tools/repo/integration-probe.sh`; das Skript ändert sich nicht.
+- I1 bis I6 stehen in `tools/repo/integration-probe.sh`; je Art heißt: Integrations- und Generator-Einheit. I2 ändert
+  je Art einen Eingang, den allein sie hat; bei der Generator-Einheit ist das ihre Compose-Datei.
 - P10 braucht für den fehlenden Stempel eine zweite Mutation: Jede stempelbare Einheit gilt als passend.
 - `plan_entscheidung` setzt `stichprobe` nicht mehr mit `uebernommen` gleich; jeder Bestandsfall mit einem Stempel hält
   damit P2.
@@ -161,9 +179,11 @@ Alle Zellen laufen in `make stempel-probe` und damit in `make gates`. P1 bis P8 
 | Nr. 6: Ausgang der Stichprobe, Beleggruppe, abweichende Messung | P4, P7; bestehende Fälle zu „abschluss Stichprobe“ |
 | Nr. 6: Reihenfolge der drei Selbsttests, Bericht je Einheit | unverändert, bestehende Fälle; Ausgabe P1 |
 | Nr. 9 und Nr. 10: Grenzen | Ausnahme: nennen, was kein Lauf findet; Text in den Sensor-Beschreibungen |
-| `SPEC-542` Anm. 10 Nr. 4: Auswahl der Integrationsstufe | P8 |
-| Fitness Function [ADR-0210](../../adr/0210-keine-stichprobe-ueber-gueltige-stempel.md), P1 bis P8 | gleichnamige Zellen in `make stempel-probe`; P8 im Satz der Integrationsprobe |
-| DoD Übernahme / Handschalter / Texte | P1 bis P3, P9, P10 / P4 bis P8 / Suchlauf nach §2 |
+| `SPEC-542` Anm. 10 Nr. 4: Auswahl der Integrationsstufe, Wahl von Hand, fremde Kennung | I1, I2; I3 bis I5; I6 |
+| `SPEC-542` Anm. 10 Nr. 11: Grenze | Ausnahme: nennt, was kein Lauf findet; kein prüfbarer Ausgang |
+| Fitness Function [ADR-0210](../../adr/0210-keine-stichprobe-ueber-gueltige-stempel.md), P1 bis P7 | gleichnamige Zellen in `make stempel-probe` |
+| Fitness Function [ADR-0213](../../adr/0213-keine-stichprobe-bei-make-integration-test.md), I1 bis I6 | gleichnamige Zellen im Satz der Integrationsprobe von `make stempel-probe` |
+| DoD Übernahme / Handschalter / Texte | P1 bis P3, P9, P10, I1, I2 / P4 bis P7, I3 bis I6 / Suchlauf nach §2 |
 
 ## 4. Trigger
 
@@ -171,7 +191,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [ADR-0210](../../adr/0210-keine-stichprobe-ueber-gueltige-stempel.md)
-steht auf `Accepted`, ihr Text steht gegengelesen in der Spezifikation, und beides liegt auf `main`. Kein Slice in
+steht auf `Accepted`, ihr Text steht gegengelesen in der Spezifikation, und beides liegt auf `main`. Für I1 bis I6
+gilt dasselbe mit [ADR-0213](../../adr/0213-keine-stichprobe-bei-make-integration-test.md).
+Kein Slice in
 `in-progress/` nennt in §3 `tools/repo/stempel.sh` oder `tools/repo/stempel-probe.sh`. Der Operator hat den Bau am
 2026-12-23 freigegeben. Der Slice hat Vorrang vor neuen Slices.
 
