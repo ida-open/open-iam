@@ -143,7 +143,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   kleinsten unterscheidbaren Zeitpunkt und liest beide Werte durch den regulären Leser wieder.
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-318.md).
-- **Folge-Slices:** [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
+- **Folge-Slices:** [Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
   übernimmt die Siegelbindung im produktiven Writer.
   [Slice 280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
   bindet den periodischen Abgleich.

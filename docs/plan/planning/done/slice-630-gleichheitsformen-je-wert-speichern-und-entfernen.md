@@ -47,7 +47,7 @@ anderen Wert erhält. Löschen und `removeForms` entfernen sie.
   gespeicherten Zeilen.
 - Keine Übernahme eines Bestands — [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Keine Bildung der Formen: Der Speicher legt ab, was der Aufrufer in `equalityForms` übergibt; den produktiven Weg
-  baut [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+  baut [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 - Kein Lauf `PURGE_KEY_FORMS` — [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ruft
   `removeForms` bis 0.
 
@@ -117,7 +117,7 @@ fährt die Altform, die Integrationsfälle stehen deshalb in einer eigenen Klass
 **Größe:** etwa 20 Kotlin-Dateien. **Gemeinsame Dateien:** das DDL-Paar `referenzschema` auch mit
 [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); wer als
 Zweiter nach `main` geht, erzeugt es neu.
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) ändert
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) ändert
 `PostgresRegisteredObjectStoreTest.kt`.
 [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md)
 kann daneben laufen (gemeinsam: `PersistenzVertragsfaelleTest.kt`, Matrix, Sensor-Beschreibungen, Stempel) und geht
@@ -192,7 +192,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt auf `main`
 in `done/` (erfüllt); einer der drei Plätze ist mit dem Abschluss von slice-614 frei. Der
 Operator hat den Bau am 2026-12-23 freigegeben.
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
 Fälle übergeben die Formen selbst.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -231,7 +231,7 @@ dasteht.
 - Der Speicher prüft nicht, ob die Form im Objektzustand unter den übergebenen ist; nach `SPEC-441` Nr. 4 a) (1) sichert
   das der Aufrufer zu. Übergibt er eine andere, liegen die Formen unter einer falschen Ablageform. Produktiv übergibt
   noch niemand Formen — **Ausgang:** weiter offen. Träger ist
-  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) §6, der den Aufrufer baut.
+  [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) §6, der den Aufrufer baut.
 
 ## 7. Closure-Notiz
 

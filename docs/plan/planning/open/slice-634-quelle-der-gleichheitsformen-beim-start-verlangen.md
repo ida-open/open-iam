@@ -104,7 +104,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 5 Kotlin-Dateien und die Beispiele. **Gemeinsame Dateien:** `Basiskomposition.kt` mit
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md).
 

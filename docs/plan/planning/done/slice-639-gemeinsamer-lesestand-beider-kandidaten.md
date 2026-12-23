@@ -125,7 +125,7 @@ eine Auswertung ihre Werte gelesen hat, und jede spätere verwendet diese Werte.
 
 **Größe:** 9 Kotlin-Dateien. **Gemeinsame Dateien mit laufenden Slices:** `tools/repo/process-proof/` mit
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
-Mit [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
+Mit [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) gibt es keine gemeinsame
 Kotlin-Datei; Matrix, Sensor-Beschreibungen und Stempel entstehen nach dem letzten Merge von `main` neu.
 

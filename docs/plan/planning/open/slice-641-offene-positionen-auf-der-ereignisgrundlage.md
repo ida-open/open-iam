@@ -159,7 +159,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) liegen in `done/`: O2, O3, O6
 und O14 brauchen geschriebene pseudonymisierte Werte und ihren Vergleich im Schritt; dass ein Prozess solche Werte
 schreibt, liefert [slice-650](slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger von slice-633.

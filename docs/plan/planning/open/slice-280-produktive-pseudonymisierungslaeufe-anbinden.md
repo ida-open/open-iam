@@ -94,7 +94,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Negative „neuer Schlüssel fehlt einer Instanz“, Teil Migrationsauftrag und Gleichheitsabfrage, hat einen
       bestandenen Fall in `make e2e-embedded` (Zelle M1 in §3), dessen `@spec`-Tag Kennung, Kriterium und Teil nennt.
       Den Teil Anlage belegt
-      [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) (L7).
+      [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) (L7).
 - [ ] Die Stellen `SPEC-248` und `SPEC-495` tragen je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt
       und der ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
@@ -174,7 +174,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet.
 [Slice 318](../done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert Schlüsselbestand
-und Siegelzeile. [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) bindet
+und Siegelzeile. [Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) bindet
 die produktive Speicherung der Formen für die Laufnachweise.
 [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) liegt in
 `done/`: Er liefert Port und Adapter der gebundenen aktuellen Tresorlesung nach SPEC-236 Nr. 8 j), an die der Worker
