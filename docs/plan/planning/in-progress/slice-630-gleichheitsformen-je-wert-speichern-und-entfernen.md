@@ -191,7 +191,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Einrichtung eines Schemas mit Bestand ohne
-  [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) ließe frühere Werte ohne Formen; bis
+  [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) ließe frühere Werte ohne Formen;
+  bis
   dahin gibt es nur Entwicklungsbestände — **Ausgang:** bei der Closure.
 - Eine zusätzliche Zeile je gesetztem Wert und Schlüssel verlangsamt Schreibvorgänge; keine Messung hält das —
   **Ausgang:** bei der Closure.

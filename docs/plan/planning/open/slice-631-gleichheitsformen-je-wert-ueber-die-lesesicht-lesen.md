@@ -148,7 +148,8 @@ geht, gleicht ab.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt
+**Start** (`next` → `in-progress`):
+[slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt
 in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
