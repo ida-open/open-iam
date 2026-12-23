@@ -224,3 +224,42 @@ Die Dateitabelle ist einmal ganz gegen `git diff --name-only` zu halten, nicht n
 3. Danach beide E2E-Targets neu, weil der neue Fall unter `referenzanwendung/` liegt (SPEC-542 Anm. 10 Nr. 6 b) und
    Nr. 7), dazu Matrix, Stempel und `make gates`.
 4. Closure-Notiz, Register, Ausgang der beiden Risiken mit „bei Closure“, Paarungen, Häkchen.
+
+---
+
+## Nachprüfung an `bc16336f8`
+
+**Gegenstand:** N-1, N-2, die Abgrenzung des Punkts „Durchstich“ und die neuen Läufe. Gelesen, nichts selbst gefahren.
+
+| Gegenstand | Urteil | Beleg |
+|---|---|---|
+| N-1 | behoben | Zelle D5a fährt Ablauf A-2' in einer Instanz unter O: mit U abgewiesen, mit X entsteht die Rolle. Die Mutation merkt sich die Urhebermenge je Objektversion und liest für jeden Kandidaten die zur verwendeten Version. Das ist die Vorgabe der [ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md). Rot wird allein dieser Fall, die übrigen 18 der Klasse bleiben grün; ohne ihn hielt also kein Fall die Vorgabe |
+| N-2 | behoben | Alle vom Slice geänderten Code-, Test- und Werkzeugdateien stehen in §3; fünf Lagen und slice-623 stimmen |
+| Punkt „Durchstich“ auf SEC-53 (a) bis (g) | ehrlich abgegrenzt, Träger unvollständig (N-3) | (n) bis (p) und SPEC-401 Nr. 4 a) (1) bis (5) kamen erst mit `8531e1827` auf `main`; der Plan nennt sie als Ausnahme und sagt, dass H0 bis H13 allein Nr. 4 a) (6) belegen |
+| `make test`, `make contract-test`, `make spec-abdeckung`, `make stempel-check` | bestätigt | Exit 0 auf `75caf6c78`; danach nur Plan, Matrix und Stempel |
+| `make e2e-embedded`, `make keycloak-e2e-embedded`, `make gates` | bestätigt | Exit 0 auf `bc16336f8`; 232 und 15 Fälle, keiner rot oder übersprungen; der Gate-Nachweis nennt den Commit |
+| Stand gegen `main` | bestätigt | Der Zweig enthält `main` (`8531e1827`); die E2E-Läufe liegen nach diesem Merge |
+
+### Findings
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-3 | LOW | slice-617 ist als Träger genannt, übernimmt den Gegenstand aber nicht. Sein Plan nennt SEC-53 (n) bis (p) nirgends, führt die ADR noch als nicht angenommenen Entwurf und plant eine Angabe je Feldbeleg statt der Liste `originalState`. In §1 von slice-566 fehlt die Ausnahme ebenfalls. | [ADR-0164](../plan/adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), SPEC-401 Nr. 4 a), SEC-53 | Plan slice-617, Bezug, §2 und §3; Plan slice-566 §1 | ja — Textsuche | Ausnahme ohne übernehmenden Träger (wie V-1) |
+
+**Einordnung zu N-3:** Eine Schutzlücke durch die Ausnahme habe ich nicht gefunden. Zu (p) vereinigt
+`ProcessWaitingSteps` die Urheber des konsumierten Ereignisses schon; zu (n) hält ein Einheitsfall, dass ein Resultat
+ohne `BRANCH` nicht in die Wirkung eingeht. Es fehlen die Durchstichfälle; (o) habe ich nicht am Code geprüft.
+Vollständig ist die Klasse, wenn slice-617 (n) bis (p) und SPEC-401 Nr. 4 a) (1) bis (5) in DoD und Zellen führt. Alle
+übrigen Ausnahmen der Satztabelle sind davon nicht berührt.
+
+### Verdikt
+
+**Abschlussreif:** ja. Die drei Liefer-Punkte sind belegt, und jede von
+[ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und
+[ADR-0151](../plan/adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md) verlangte Prüfung ist vorhanden oder
+als Ausnahme mit Träger benannt. N-3 ist eine Planänderung und gehört vor das Häkchen am Punkt „Durchstich“.
+
+**Rest der Closure:** N-3, Closure-Notiz mit Exit und Commit der E2E-Läufe, Register, Ausgang der beiden Risiken mit
+„bei Closure“, Paarungen, Häkchen. Solange sich nur Dateien der Ausnahme nach SPEC-054 ändern, gelten die E2E-Läufe
+weiter. Der Zweig enthält über den Merge von `plan-start` vier Plan-Commits zu slice-304, slice-614, slice-615 und
+slice-630 bis slice-636, die noch nicht auf `main` liegen; sie gehen mit nach `main`.
