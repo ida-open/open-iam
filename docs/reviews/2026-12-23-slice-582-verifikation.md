@@ -324,3 +324,52 @@ Versuche in der Neuberechnung behält die ADR bei.
 
 **Rest vor der Closure:** V-8; danach die großen Läufe, sobald slice-566 auf `main` ist, auf dem Stand, der nach `main`
 geht. Die Punkte 2 bis 4 der Liste oben gelten weiter, soweit der Plan sie nicht schon führt.
+
+## Abschlussbestätigung — 2026-12-23
+
+**Gegenstand:** `0124c6790`. Geprüft durch Lesen von Code, Plan und abgelegten Belegen; kein eigener Lauf.
+
+**Ergebnis:** Code, Tests und Läufe sind vollständig. Abschlussreif ist der Slice, sobald V-11 und der Rest unten im
+Plan stehen. Beides ist Plantext und braucht keinen neuen großen Lauf.
+
+**V-8 ist geschlossen** (`2b7590a91`, Zelle Z2). Der Fall prüft `END_ASSIGNMENT` mit `unknown` an `$id` der
+Identität und der Rolle, an der Zuweisungslage der Identität und an der einer weiteren derselben Person, dazu die
+Gegenprobe ohne `unknown`. Laut Protokoll machen alle sechs Mutationen diesen Fall rot.
+
+| Lauf | Stand | Exit |
+|---|---|---|
+| `make test` | `f3e11f89e` | 0 |
+| `make contract-test` | `f3e11f89e` | 0; 598 PASS, 0 FAIL |
+| `make integration-test` | `f3e11f89e` | 0; 5 Einheiten PASS |
+| `make spec-abdeckung` | `f3e11f89e` | 0; 0 Befunde |
+| `make stempel-check` | `f3e11f89e` | 0; Stempel gültig |
+| `make e2e-embedded` | `0124c6790` | 0 |
+| `make keycloak-e2e-embedded` | `0124c6790` | 0 |
+| `make gates` | `0124c6790` | 0; der Gate-Nachweis nennt den Commit |
+
+Die abgelegten Testberichte aller Läufe nennen keinen übersprungenen und keinen roten Fall. Zwischen beiden Ständen
+ändern sich allein Stempel und Matrix. `main` ist seither nur unter `docs/` weiter.
+
+**Liefer-Punkte:** Alle drei sind belegt, mit den Trägern, die die DoD nennt.
+
+| Nr. | Schwere | Befund |
+|---|---|---|
+| V-11 | MEDIUM | Die Satztabelle in §3 führt die Fitness Functions der zitierten ADRs nicht, obwohl die Regel für den Planner (seit slice-566) jede Zeile verlangt. Betroffen sind [ADR-0158](../plan/adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) und [ADR-0045](../plan/adr/0045-aenderungen-zu-eigenen-gunsten.md). Genannt ist allein `POL-E2E-047` |
+
+**Stand der Zeilen zu V-11:**
+
+| Zeile | Träger nach Suche in den Plänen |
+|---|---|
+| [ADR-0158](../plan/adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md): `PERS-CT-34`, `PERS-CT-35` | slice-581 |
+| [ADR-0158](../plan/adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md): `TGT-CT-18` | slice-586, dazu slice-501 bis slice-506 |
+| [ADR-0158](../plan/adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md): `E2E-063`, `E2E-064` | slice-584, slice-585 und weitere |
+| [ADR-0158](../plan/adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md): `POL-E2E-047` | hier E4; Rest slice-618, slice-583, slice-509 |
+| [ADR-0158](../plan/adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md): `PROV-E2E-023` | slice-587 |
+| [ADR-0045](../plan/adr/0045-aenderungen-zu-eigenen-gunsten.md): `POL-E2E-035`, `POL-E2E-037` | genannt in slice-359 bzw. slice-624; ob sie das Szenario tragen, ist nicht geprüft |
+| [ADR-0045](../plan/adr/0045-aenderungen-zu-eigenen-gunsten.md): `POL-E2E-014`, `-015`, `-032`, `-039`, `-043` bis `-046`, `SEC-46`, `SEC-55`, `SEC-56` | kein Plan und kein Test nennt die Kennung |
+
+Die letzte Zeile ist keine Lücke im Code dieses Slice. Den Träger legt der Planner fest; ob vorhandene Fälle die
+Szenarien inhaltlich schon belegen, ist nicht geprüft.
+
+**Rest vor der Closure:** V-11; in der DoD der überholte Satz „Ausstehend sind alle drei Einheiten“; in §6 die Ausgänge
+zu slice-568 und zum Upgrade; §7 mit Exit und Commit je Lauf, Lerneintrag und Register.
