@@ -121,7 +121,9 @@ Der wellenlose
 `slice-666`, `slice-676`, `slice-677`, `slice-667`, `slice-663` und `slice-660` (W16) sowie `slice-514` und
 `slice-522` (W14); die Bedingung steht in deren Start-Trigger. Der wellenlose
 [slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) wartet auf keine Welle und
-liegt vor `slice-660`. Der Graph führt allein Wellen.
+liegt vor `slice-660`; ebenso der wellenlose
+[slice-714](../open/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md), der nach
+`slice-680` startet. Der Graph führt allein Wellen.
 
 Parallele Sessions:
 
@@ -441,3 +443,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-23 | `wave-005-iam` erhält [slice-713](../open/slice-713-zielobjekte-aus-anwendungstypen-bauen.md) (Zielobjekte aus Anwendungstypen), nach `slice-660` und `slice-507`, vor `slice-577`. Der Bau ist nicht freigegeben. | `SUBJ-E2E-001` stand in keinem Plan; `slice-660` baut dieselben Dateien um, `slice-507` das Vorlegen der Abbildung, und Zelle G-8 aus `slice-577` setzt ein Quellobjekt ohne Lebenszyklus voraus. |
 | 2026-12-23 | `wave-005-iam` erhält [slice-710](../open/slice-710-policy-und-provisionierung-im-e2e-belegen.md) (sechs E2E-Szenarien zu Policy und Provisionierung), nach `slice-660` und `slice-680`, vor `slice-512`. Der Bau ist nicht freigegeben. | Vor `slice-660` belegten die Fälle eine Zustandsmaschine, die er entfernt. |
 | 2026-12-23 | Die übrigen E2E-Szenarien der Basiskomposition ohne Träger stehen in der DoD der Slices, die ihren Gegenstand bauen; `slice-510` und `slice-512` sind vor `next` zu zerlegen. | Abgleich der E2E-Szenarien; kein eigener Slice, weil Bau und Nachweis zusammengehören. |
+| 2026-12-23 | Neuer wellenloser [slice-714](../open/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) nach `slice-680` und vor `slice-660`: Die Zeitgrenze am Keycloak-Connector gilt für den ganzen Aufruf samt Text. Der Bau ist nicht freigegeben. | Nachschau zu `slice-680` (F-5): Bleibt der Text einer Antwort aus, wartet der Worker unbegrenzt. |
