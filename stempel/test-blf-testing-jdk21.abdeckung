@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-testing-jdk21
-hash 8fc17f8cd4a1754b54c5241378a4169a4aaf0c103ea183000444746e57db9bbd
+hash 4fb40601ec9c21478df93a6e7ef430429aa28a009d89076cf884f41b9a6a9e31
 klasse 7c4b09db43e1a577 io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111111111111011110100000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000001111111
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1111000000000000000
@@ -527,7 +527,7 @@ klasse ba86d2d098c18b0a io/github/pt9912/openiam/blf/engine/CalculationBrokerRol
 klasse 7052335b37ffca28 io/github/pt9912/openiam/blf/engine/CalculationChange 11011111111000000101010101100110000000000000
 klasse 3903c4d055d8621e io/github/pt9912/openiam/blf/engine/CalculationEvent 11100011101101100110111
 klasse cedcf32ff399a131 io/github/pt9912/openiam/blf/engine/CalculationEvent$Companion 111110101100011010110011001111100101110111011111001000110101001111111100110110011001011
-klasse e6438bcdb8196d3a io/github/pt9912/openiam/blf/engine/CandidateReads 111111111111111
+klasse e6438bcdb8196d3a io/github/pt9912/openiam/blf/engine/CandidateReads 111111100111111
 klasse 384687ac95107288 io/github/pt9912/openiam/blf/engine/CandidateReads$Owner 111101000101
 klasse a3bdffd8b83d921e io/github/pt9912/openiam/blf/engine/ClearPseudonymValue 1111
 klasse 47396a8203b3ecb5 io/github/pt9912/openiam/blf/engine/CommandValidation 111110100111000001
@@ -1865,7 +1865,7 @@ klasse df6541b8a1b12d78 io/github/pt9912/openiam/blf/testing/UnitOfWorkContract$
 klasse 5aa861be1fb20eb1 io/github/pt9912/openiam/blf/testing/UnitOfWorkContract$cases$4 1111
 klasse 19744344fe3b27b2 io/github/pt9912/openiam/blf/testing/UnitOfWorkSubject 11000011111
 klasse 1534eb4368c79a24 io/github/pt9912/openiam/blf/testing/Verdict 110011
-klasse 9f94c4b05ab2780f io/github/pt9912/openiam/blf/testing/WallContractClock 1111111011111111110111011111101101111
+klasse 9f94c4b05ab2780f io/github/pt9912/openiam/blf/testing/WallContractClock 1111111011111111111111011111101101111
 klasse f23266664fffa352 io/github/pt9912/openiam/blf/testing/memory/ActivationKey 110000000000000001001111
 klasse d799eacc1ba72b7e io/github/pt9912/openiam/blf/testing/memory/ActiveModel 1111
 klasse 03e1bb6216dfe6e1 io/github/pt9912/openiam/blf/testing/memory/AnswerConfig 1111
@@ -2062,7 +2062,7 @@ klasse bbf0b73aa94b3df8 io/github/pt9912/openiam/blf/testing/memory/MemoryProces
 klasse 1e8116f3dcd3c8e0 io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine$Companion 110011
 klasse e1e2fb562098495b io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine$Entry 1101111111
 klasse f3e767f10b45c806 io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine$WhenMappings 11010101
-klasse d9a419e9742fd542 io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine$Worker 110011111111111111111111011111111110111111111101111010110111111111
+klasse d9a419e9742fd542 io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine$Worker 110011111111111111111111011111111110111111111101111011110111111111
 klasse 7dac4c3bf69eee93 io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine$Worker$1 1111
 klasse dd35fa266dc1f1e3 io/github/pt9912/openiam/blf/testing/memory/MemoryPseudonymKeys 11110111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110101111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse 7c40a407889db4ae io/github/pt9912/openiam/blf/testing/memory/MemoryPseudonymKeys$Slot 11111

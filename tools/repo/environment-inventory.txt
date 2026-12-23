@@ -4,7 +4,7 @@ bash|Mindestversion|pflicht|manifest:4.4|Interpreter des Pruefskripts, tools/rep
 sed|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/ und die Hooks, tools/repo/ports/port-signaturen.sh|Genutzt wird POSIX-Verhalten, jede Version genuegt
 grep|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/ und die Hooks|Genutzt wird POSIX-Verhalten mit -E, -F, -x, dazu -o (keine POSIX-Form; GNU und BSD kennen sie), jede Version genuegt
 awk|Anwesenheit|pflicht|manifest:anwesend|Befehls-Waechter und Gate-Skripte, tools/repo/skalierungsmessung.sh, tools/repo/ports/port-signaturen.sh|Genutzt wird POSIX-Verhalten, jede Version genuegt
-find|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
+find|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness, tools/repo/ports/port-signaturen.sh, tools/repo/lokaler-stempel.sh|GNU find -printf liest Art, Rechte, Groesse und Zeiten der Werkzeugdateien
 sort|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness und make help, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 cmp|Anwesenheit|pflicht|manifest:anwesend|Skripte unter tools/harness, tools/repo/solid-fixtures.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 mktemp|Anwesenheit|pflicht|manifest:anwesend|Holskripte und .viper.sh, tools/repo/bind-worktree-tools.sh, tools/repo/skalierungsmessung.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
@@ -20,7 +20,7 @@ mkdir|Anwesenheit|pflicht|manifest:anwesend|tools/repo/stempel.sh, tools/repo/ar
 rm|Anwesenheit|pflicht|manifest:anwesend|tools/repo/stempel.sh, tools/repo/gradle.sh, tools/repo/durchstich-keycloak.sh, tools/repo/architecture-check.sh, tools/repo/skalierungsmessung.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 mv|Anwesenheit|pflicht|manifest:anwesend|tools/repo/stempel.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 chmod|Anwesenheit|pflicht|manifest:anwesend|Selbstprobe in tools/repo/stempel.sh, tools/repo/durchstich-keycloak.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
-ln|Anwesenheit|pflicht|manifest:anwesend|Selbstprobe in tools/repo/stempel.sh, tools/repo/solid-fixtures.sh|Jede Version genuegt
+ln|Anwesenheit|pflicht|manifest:anwesend|Selbstprobe in tools/repo/stempel.sh, tools/repo/lokaler-stempel-probe.sh, tools/repo/solid-fixtures.sh|Jede Version genuegt
 id|Anwesenheit|pflicht|manifest:anwesend|tools/repo/durchstich-keycloak.sh, tools/repo/architecture-check.sh, tools/repo/skalierungsmessung.sh|Jede Version genuegt
 cat|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-check.sh, tools/repo/ports/port-signaturen.sh|Jede Version genuegt
 cp|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-fixtures.sh, tools/repo/ports/port-signaturen.sh, tools/repo/solid-fixtures.sh|Genutzt wird POSIX-Verhalten mit -R, jede Version genuegt
@@ -29,7 +29,7 @@ cut|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-fixtures.sh|Ge
 wc|Anwesenheit|pflicht|manifest:anwesend|tools/repo/architecture-fixtures.sh|Genutzt wird POSIX-Verhalten mit -l, jede Version genuegt
 tail|Anwesenheit|pflicht|manifest:anwesend|tools/repo/skalierungsmessung.sh|Genutzt wird POSIX-Verhalten mit -n, jede Version genuegt
 date|Anwesenheit|pflicht|manifest:anwesend|tools/repo/solid-check.sh, tools/repo/e2e-report.sh|Genutzt wird POSIX-Verhalten mit -u und +%Y-%m-%d, dazu -r <datei> mit +%s (keine POSIX-Form; GNU und BSD kennen sie), jede Version genuegt
-touch|Anwesenheit|pflicht|manifest:anwesend|tools/repo/e2e-report/beispiele.sh|Genutzt wird POSIX-Verhalten mit -t, jede Version genuegt
+touch|Anwesenheit|pflicht|manifest:anwesend|tools/repo/e2e-report/beispiele.sh, tools/repo/lokaler-stempel-probe.sh|GNU touch mit -t, -d, -r und -h
 readlink|Anwesenheit|pflicht|manifest:anwesend|tools/harness/working-tree-hash.sh, .viper.sh, tools/repo/bind-worktree-tools.sh|Die Werkzeugbindung vergleicht Symlink-Ziele; .viper.sh loest den physischen Pfad mit -f auf
 dirname|Anwesenheit|pflicht|manifest:anwesend|tools/repo/pre-push-probe.sh, tools/repo/worktree-add.sh|Genutzt wird POSIX-Verhalten, jede Version genuegt
 od|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (run.sh, kein Gate)|Genutzt wird POSIX-Verhalten, jede Version genuegt
@@ -40,5 +40,5 @@ python3|Anwesenheit|optional|manifest:anwesend|Proben unter docs/plan/adr/belege
 timeout|Anwesenheit|optional|manifest:anwesend|Proben unter docs/plan/adr/belege/ (messen.sh; kein Gate)|Kein Gate und kein Skript unter tools/ ruft es; fehlt es, warnt die Pruefung nur. Genutzt wird timeout <sekunden> aus GNU coreutils, jede Version genuegt
 systemd-run|Anwesenheit|optional|manifest:anwesend|Proben unter docs/plan/adr/belege/ (messen.sh; kein Gate)|Kein Gate und kein Skript unter tools/ ruft es; fehlt es, warnt die Pruefung nur. Genutzt werden --user --scope -q -p MemoryMax, jede Version mit Benutzer-Instanz genuegt
 rmdir|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh|Gibt das leere Mutexverzeichnis frei
-stat|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh|GNU stat -c liest die Verzeichnisrechte
+stat|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh, tools/repo/lokaler-stempel.sh|GNU stat -c und --printf lesen Rechte und Art
 realpath|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh|GNU realpath -mz normalisiert auch fehlende Restpfade

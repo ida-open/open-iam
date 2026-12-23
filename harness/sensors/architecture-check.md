@@ -139,10 +139,10 @@ Prüfer: `.a-check.yml`, beide Sollformen, der Wert von `A_CHECK_REF`, `tools/re
 `tools/repo/architecture-fixtures.sh`, `tools/repo/architecture/beispiele/` und `tools/repo/stempel.sh`. Das Target
 läuft nach `make test` über `tools/repo/stempel.sh satz fixtures-architecture-check`: Bei passendem Stempel übernimmt
 es das Ergebnis als `PASS` mit Herkunft, sonst fährt es den Lauf und schreibt nach `PASS` den Stempel. Eine Änderung
-an Projektquellen fährt die Beispiele nicht; die Stichprobe von `make test` kann sie treffen, und ist der Lauf dann
-nicht `PASS`, löscht er den Stempel und endet mit Exit 1. Grenze: Ein Verstoß in einer Projektquelle steht auch in der
-Befundmenge der Beispiele, die Kopie enthält ihn; solange der Stempel übernommen wird, meldet ihn allein
-`make architecture-check`, das nie gestempelt ist.
+an Projektquellen fährt die Beispiele nicht. Trotz passendem Stempel fahren sie allein, wenn `STICHPROBE` sie nennt;
+ist der Lauf dann nicht `PASS`, löscht er den Stempel und endet mit Exit 1. Grenze: Ein Verstoß in einer Projektquelle
+steht auch in der Befundmenge der Beispiele, die Kopie enthält ihn; solange der Stempel übernommen wird, meldet ihn
+allein `make architecture-check`, das nie gestempelt ist.
 Jeder Fixture-Satz hat neben sich einen ungestempelten Lauf oder ein Verify seines Werkzeugs in `make gates`; hier sind
 es `make architecture-check` und `make a-check-verify`. Ein übernommener Stempel macht `make gates` deshalb nicht grün,
 wenn das Image von a-check fehlt.

@@ -23,6 +23,9 @@ Docker oder ein Image fehlt, der Bericht der Fälle fehlt, ein Paar hat kein `sc
 eine seiner Dateien, ein Verzeichnis ist Paar und Migrationspaar zugleich, die Gegenprobe eines DDL-Vergleichs greift
 nicht. Exit-Codes nach [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4.
 
+Jeder Lauf von `make test` räumt den Bericht von `make contract-test` ab, auch der Lauf in `make spec-abdeckung`. Danach
+endet `make integration-test` mit Exit 2, bis `make contract-test` erneut gelaufen ist. · seit slice-700
+
 `make integration-test-<Projekt>` fährt die Einheiten eines Projekts, die Generator-Einheit zuerst. `make
 integration-ddl-schreiben-<Projekt>` schreibt neutrale Schemas und DDL jedes Paars und Migrationspaars neu: beim Archiv
 aus der ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung` des Adapters, der die neutralen Schemas
@@ -37,11 +40,13 @@ Migrationspaare `access-read-upgrade`, `account-creation-upgrade`, `auftrag-prae
 
 `tools/repo/stempel.sh integration` liest die Hüllen, die `make test` unter `build/stempel/integration/` ablegt, prüft
 die Vorbedingungen und die Form jeder Compose-Datei vor Docker und rechnet den Hash jeder Einheit. Eine Einheit mit
-passendem Stempel wird übernommen; im Aggregat fährt eine davon als Stichprobe. Gefahren wird über
+passendem Stempel wird übernommen, von sich aus fährt keine davon; passt jeder Stempel, startet der Lauf Docker nicht
+([ADR-0213](../../docs/plan/adr/0213-keine-stichprobe-bei-make-integration-test.md)). Gefahren wird über
 `tools/repo/integration-test.sh`: Compose-Projekt je Lauf, Gradle-Task `integrationTest` über `tools/repo/gradle.sh`,
 danach `down -v`. Nach `PASS` schreibt der Lauf den Stempel einer Einheit, die keinen passenden hatte; eine Stichprobe
-mit `PASS` schreibt nichts neu. Ist eine Einheit nicht `PASS`, löscht er ihren Stempel. `STICHPROBE_INTEGRATION` macht
-eine Einheit mit passendem Stempel zur Stichprobe; eine andere fährt ohnehin.
+mit `PASS` schreibt nichts neu. Ist eine Einheit nicht `PASS`, löscht er ihren Stempel. `STICHPROBE_INTEGRATION`
+macht im Aggregat eine Einheit mit passendem Stempel zur Stichprobe; eine andere fährt ohnehin. Die Wahl ist
+freiwillig, kein Gate und keine Closure verlangt sie.
 
 `make stempel-check` rechnet die Hashes ohne Docker, nennt jede Einheit ohne gültigen Stempel und ist rot für eine
 verletzte Form und für eine Abweichung der Zeilen „Umgestellte Adapter“ und „Teilweise umgestellte Adapter“ der
@@ -51,10 +56,10 @@ Spezifikation von den Projekten mit Quellsatz `integration`: Jedes steht in gena
 
 `make stempel-probe` (in `make gates`) fährt `tools/repo/integration-probe.sh` als Fixture-Satz
 `fixtures-integration-probe` ([`SPEC-513`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6):
-Ein passender Stempel wird übernommen, die Stichprobe von `make test` fährt den Satz trotzdem. Eingänge sind das
+Ein passender Stempel wird übernommen; trotzdem fährt der Satz allein, wenn `STICHPROBE` ihn nennt. Eingänge sind das
 Skript, seine Prüfer samt `build-logic/`, der Start von Gradle samt `gradle.properties` der Wurzel und was der
-gestellte Build liest. Der Zustand der JDKs und von `.cache-gradle/` ist kein Eingang; ein Fehler daran fällt erst mit
-der Stichprobe auf.
+gestellte Build liest. Der Zustand der JDKs und von `.cache-gradle/` ist kein Eingang; ein Fehler daran fällt erst
+auf, wenn der Satz fährt.
 
 Der Satz prüft ohne Docker: Form je verbotener und erlaubter Schreibweise, Hash je eingebrachter Form und je Eingang
 der Generator-Einheit, Vorbedingungen ohne Docker-Aufruf, Lauf mit Übernahme, Stichprobe und Löschen, die

@@ -277,7 +277,7 @@ Beide Hooks prüfen das mit derselben Funktion.
   [Nachweis deckt den Baum](../observations/BEO-ALL/nachweis-deckt-den-baum-nicht-den-commit/state.md) nennt die
   Wirkung dieses Slice.
 - **Weitergegebener Teil:** Hilfetext und Kommentar von `make pre-push-probe` in `repo.mk`:
-  [slice-702](../in-progress/slice-702-lokale-stempel-fuer-dokupruefung-und-build-werkzeuge.md) §3.
+  [slice-702](../done/slice-702-lokale-stempel-fuer-dokupruefung-und-build-werkzeuge.md) §3.
 - **Risiken aus §6:** eines entfallen, eines weiter offen; Begründung dort.
 
 Die drei Paarungen prüft die nächste Wellen-Closure.

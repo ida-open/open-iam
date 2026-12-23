@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # integration-probe.sh — Faelle des Rahmens der Integrationsstufe (SPEC-542 Anm. 10 Nr. 1 a), 2 bis 5, 8 b) und 9;
-# ADR-0102).
+# ADR-0102, ADR-0213).
 # Aufruf: integration-probe.sh
 # Zusage: Je Fall liegt eine Kopie von stempel.sh in einem temporaeren git-Baum mit einem Adapter `adapter`, dessen
 # Huelle (build/stempel/integration/), Dateien ausserhalb der Huelle, die die Compose-Datei einbringt (gemeinsam/), und
@@ -8,8 +8,9 @@
 # Stellvertreter, der seine Aufrufe protokolliert und mit PROBE_RC endet, `docker` ein Stellvertreter, der seinen Aufruf
 # vermerkt. Geprueft werden: die Form der Compose-Datei (stempel.sh form) je verbotener Form und die erlaubten; der Hash
 # je eingebrachter Form, je Eingang der Generator-Einheit und gegen eine Datei ausserhalb; die Vorbedingungen von
-# stempel.sh integration ohne Aufruf von docker und ohne Aenderung von stempel/; Lauf, Uebernahme, Stichprobe, Loeschen
-# und die Reihenfolge Generator vor Integration; die Generator-Einheit eines Projekts ohne Huelle mit zwei Paaren
+# stempel.sh integration ohne Aufruf von docker und ohne Aenderung von stempel/; Lauf, Uebernahme jedes
+# passenden Stempels ohne docker, Stichprobe allein mit STICHPROBE_INTEGRATION, Loeschen und die Reihenfolge Generator
+# vor Integration; die Generator-Einheit eines Projekts ohne Huelle mit zwei Paaren
 # (Eingaenge, Lauf, Uebernahme, Abweichung); STICHPROBE in make test; stempel.sh check fuer Stempel und die Zeilen
 # „Umgestellte Adapter“ und „Teilweise umgestellte Adapter“; integration-test.sh ddl und ddl-schreiben gegen einen
 # Stellvertreter von docker, der das Schema als DDL kopiert (Paare und Migrationspaare: Aufruf, Abweichung je DDL,
@@ -147,6 +148,11 @@ docker_gerufen() {
 	local ist=nein
 	[ ! -e "$d" ] || ist=ja
 	ist "$1: docker gerufen" "$ist" "$2"
+}
+
+# gefahren: Art der Einheiten, die das Laufskript seit dem letzten Loeschen des Protokolls fuhr, durch Leerzeichen.
+gefahren() {
+	[ ! -e "$p" ] || cut -d ' ' -f1 "$p" | paste -sd ' '
 }
 
 # stempel_stand: Inhalt von stempel/ als eine Zeile je Datei mit Pruefsumme.
@@ -299,10 +305,13 @@ ist "Lauf ohne Stempel: Stempel Generator" "$(sed -n 's/^hash //p' "$t/stempel/$
 ist "Lauf ohne Stempel: kein Bericht neben dem Stempel" "$(ls "$t/stempel" | tr '\n' ' ')" "$kd $ki "
 docker_gerufen "Lauf ohne Stempel" ja
 rm -f "$p" "$d"
+vorher="$(stempel_stand)"
 lauf
 ist "Aggregat mit Stempeln: Exit" "$RC" 0
-ist "Aggregat mit Stempeln: eine Stichprobe" "$(wc -l <"$p")" 1
-meldung "Aggregat mit Stempeln" "uebernommen PASS"
+ist "Aggregat mit Stempeln: keine Einheit gefahren" "$(gefahren)" ""
+for k in "$ki" "$kd"; do meldung "Aggregat mit Stempeln, $k" "$k uebernommen PASS"; done
+docker_gerufen "Aggregat mit Stempeln" nein
+ist "Aggregat mit Stempeln: stempel/" "$(stempel_stand)" "$vorher"
 rm -f "$p" "$d"
 lauf adapter
 ist "Projekt mit Stempeln: Exit" "$RC" 0
@@ -312,7 +321,9 @@ rm -f "$p"
 for k in "$ki" "$kd"; do
 	touch -d 2020-01-01 "$t/stempel/$k"
 	vorher="$(stat -c '%i %Y' "$t/stempel/$k")"
+	rm -f "$p"
 	STICHPROBE_INTEGRATION="$k" lauf
+	ist "Stichprobe PASS $k: allein sie gefahren" "$(gefahren)" "${k%%-*}"
 	ist "Stichprobe PASS $k: Exit" "$RC" 0
 	meldung "Stichprobe PASS $k" "$k stichprobe PASS"
 	ist "Stichprobe PASS $k: Stempel nicht neu geschrieben" "$(stat -c '%i %Y' "$t/stempel/$k")" "$vorher"
@@ -325,20 +336,30 @@ for k in "$ki" "$kd"; do
 	ist "Stempel $k mit Pruefsumme einer Messdatei: neu ohne sie" \
 		"$(cmp -s "$tmp/ohne-summe" "$t/stempel/$k" && echo ja || echo nein)" ja
 done
-rm "$t/stempel/$ki"
-STICHPROBE_INTEGRATION="$ki" lauf
-meldung "STICHPROBE_INTEGRATION ohne passenden Stempel" "$ki gelaufen PASS"
-ist "STICHPROBE_INTEGRATION ohne passenden Stempel: Stempel" "$(sed -n 's/^hash //p' "$t/stempel/$ki")" "$(hash "$ki")"
-rm -f "$p"
-STICHPROBE_INTEGRATION="$ki" PROBE_RC=1 lauf
-ist "Stichprobe FAIL: Exit" "$RC" 1
-ist "Stichprobe FAIL: gefahren" "$(cut -d ' ' -f1 "$p")" integration
-ist "Stichprobe FAIL: Stempel geloescht" "$([ -e "$t/stempel/$ki" ] && echo ja || echo nein)" nein
-ist "Stichprobe FAIL: anderer Stempel bleibt" "$([ -e "$t/stempel/$kd" ] && echo ja || echo nein)" ja
+for k in "$ki" "$kd"; do
+	rm "$t/stempel/$k"
+	rm -f "$p"
+	STICHPROBE_INTEGRATION="$k" lauf
+	meldung "STICHPROBE_INTEGRATION $k ohne passenden Stempel" "$k gelaufen PASS"
+	ist "STICHPROBE_INTEGRATION $k ohne passenden Stempel: gefahren" "$(gefahren)" "${k%%-*}"
+	ist "STICHPROBE_INTEGRATION $k ohne passenden Stempel: Stempel" \
+		"$(sed -n 's/^hash //p' "$t/stempel/$k" 2>/dev/null)" "$(hash "$k")"
+done
+for k in "$ki" "$kd"; do
+	[ "$k" = "$ki" ] && anderer="$kd" || anderer="$ki"
+	for fall in "1 1" "3 2"; do
+		lauf
+		rm -f "$p"
+		STICHPROBE_INTEGRATION="$k" PROBE_RC="${fall% *}" lauf
+		ist "Stichprobe $k, Laufskript mit ${fall% *}: Exit" "$RC" "${fall#* }"
+		ist "Stichprobe $k, Laufskript mit ${fall% *}: gefahren" "$(gefahren)" "${k%%-*}"
+		ist "Stichprobe $k, Laufskript mit ${fall% *}: allein ihr Stempel geloescht" "$(ls "$t/stempel")" "$anderer"
+	done
+done
 rm -f "$p"
 PROBE_RC=3 lauf
 ist "Lauf ERROR: Exit" "$RC" 2
-ist "Lauf ERROR: kein Stempel" "$([ -e "$t/stempel/$ki" ] && echo ja || echo nein)" nein
+ist "Lauf ERROR: kein Stempel" "$([ -e "$t/stempel/$kd" ] && echo ja || echo nein)" nein
 baum
 lauf
 printf 'x' >>"$t/gemeinsam/pg_hba.conf"
@@ -346,6 +367,17 @@ rm -f "$p"
 lauf adapter
 ist "Eingang geaendert: gefahren" "$(cut -d ' ' -f1 "$p")" integration
 ist "Eingang geaendert: neuer Stempel" "$(sed -n 's/^hash //p' "$t/stempel/$ki")" "$(hash "$ki")"
+for fall in "$ki gemeinsam/pg_hba.conf" "$kd tools/repo/integration/compose-generator.yaml"; do
+	k="${fall% *}"
+	[ "$k" = "$ki" ] && anderer="$kd" || anderer="$ki"
+	printf '# x\n' >>"$t/${fall#* }"
+	rm -f "$p"
+	lauf
+	ist "Aggregat, Eingang von $k geaendert: Exit" "$RC" 0
+	ist "Aggregat, Eingang von $k geaendert: allein sie gefahren" "$(gefahren)" "${k%%-*}"
+	meldung "Aggregat, Eingang von $k geaendert" "$anderer uebernommen PASS"
+	ist "Aggregat, Eingang von $k geaendert: neuer Stempel" "$(sed -n 's/^hash //p' "$t/stempel/$k")" "$(hash "$k")"
+done
 
 # --- make stempel-check (Nr. 5, Nr. 9) ---
 

@@ -46,7 +46,7 @@ Wellen-Closure), Modul 7 (Carveouts), Modul 5 (Lifecycle). Bei Konflikt gilt der
    `done`, ein Gate rot), **schließt die Welle nicht** — kein halbfertiges `done/`. Erzeuge die Belege
    **real** (Gate-Ausgabe, Smoke-Lauf), behaupte sie nicht.
    **In diesem Repo:** Jedes bestehende E2E-Target nach `SPEC-542` Anm. 10 Nr. 1 (`make help` nennt sie) läuft je
-   einmal auf einem frischen Klon des Closure-Stands, dazu `make integration-test` mit Stempeln und Stichprobe, wenn es
+   einmal auf einem frischen Klon des Closure-Stands, dazu `make integration-test` mit Stempeln, wenn es
    eine Integrations- oder Generator-Einheit gibt; Beleg ist Exit 0 mit Commit, ein roter Lauf hält die Closure auf
    ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 c)).
    **Verifikation je Slice:** Jeder Slice der Welle trägt einen Bericht der Rolle Verifier unter `docs/reviews/`
