@@ -105,9 +105,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/stempel.sh` | update | Wahl nach dem Hash und Zweig „bei höchstens zwei alle“ in `plan` entfallen, ebenso `STICHPROBE_ZAHL`, die Art `rotiert` und ihre Ausgabezeile |
 | `tools/repo/stempel-probe.sh` | update | P1 bis P3 statt der Rotation; P5, P6, P9 und P10, soweit kein Fall sie schon hält; Kopfkommentar |
 | `tools/repo/stempel-kernprobe.sh`, `tools/repo/e2e-report.sh`, `tools/repo/gradle.sh` | update | allein Kommentare |
-| `AGENTS.md` §3.8 | update | Durchsetzung nach der ADR |
+| `AGENTS.md` §3.8 | update | Durchsetzung: „Einen von Hand geschriebenen Stempel mit passendem Hash findet kein Lauf von sich aus; hier und darüber hinaus hält der Reviewer die Regel.“ |
 | `harness/README.md` §Sensors | update | Zeilen `make spec-abdeckung-selbsttest`, `make test`, `make stempel-probe` |
-| `harness/sensors/test.md`, `stempel-check.md`, `coverage-check.md`, `contract-test.md`, `architecture-check.md`, `e2e-report.md`, `spec-abdeckung.md`, `integration-test.md` (nur §Beispiele) | update | Die Stichprobe gibt es allein mit `STICHPROBE` |
+| `harness/sensors/stempel-check.md` §Grenze | update | Den von Hand geschriebenen Stempel findet kein Lauf von sich aus. Eine geänderte Messdatei mit nachgetragener Prüfsumme fällt allein auf, wenn `STICHPROBE` die Einheit nennt und ein Modul mit der frischen Messung unter seine Untergrenze fällt |
+| `docs/plan/planning/observations/BEO-ALL/eingang-eines-stempels-fehlt/observation.md` | update | Schluss des Satzes: „… und die Einheit gilt weiter als `PASS`, bis sich ein bekannter Eingang ändert.“ |
+| `harness/sensors/test.md`, `coverage-check.md`, `contract-test.md`, `architecture-check.md`, `e2e-report.md`, `spec-abdeckung.md`, `integration-test.md` (nur §Beispiele) | update | Die Stichprobe gibt es allein mit `STICHPROBE` |
 | `docs/developer/bauen-und-testen.md` §Stempel der Test-Tasks | update | Doku-Änderung fährt keine Einheit; `STICHPROBE` als freiwillige Wahl |
 | `stempel/` | update | alle Stempel aus `make gates` und `make integration-test` (`AGENTS.md` §3.8) |
 
@@ -158,6 +160,12 @@ steht auf `Accepted`, ihr Text steht gegengelesen in der Spezifikation, und beid
 `in-progress/` nennt in §3 `tools/repo/stempel.sh` oder `tools/repo/stempel-probe.sh`. Der Operator hat den Bau am
 2026-12-23 freigegeben. Der Slice hat Vorrang vor neuen Slices.
 
+**Merge nach `main`:** erst, wenn
+[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
+[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
+[slice-546](../open/slice-546-zugangsdaten-aus-fehlern-der-upgrade-werkzeuge-heraushalten.md) in `done/` liegen, weil
+danach jeder Stempel einmal neu entsteht. Bau, Review und Verifikation warten darauf nicht.
+
 **Bindung nach außen:** Mit dem Merge passt in keinem Zweig mehr ein Stempel. Jeder laufende Slice fährt nach seinem
 nächsten Merge von `main` alle Einheiten einmal; er zieht `main` deshalb erst zu seinem nächsten ohnehin nötigen Lauf
 nach.
@@ -188,8 +196,8 @@ dasteht.
 - Ein verdeckter Eingang, ein wackliger Test oder ein von Hand geschriebener Stempel hält länger als bisher, bis sich
   ein bekannter Eingang ändert. Die Entscheidung nimmt das an; ihr Trigger steht im Beobachtungs-Register
   (`BEO-ALL/eingang-eines-stempels-fehlt`, `BEO-ALL/flackernder-fall-unter-last`) — **Ausgang:** bei der Closure.
-- Einmalig fahren alle Einheiten, auch die Integrations- und Generator-Einheiten, dazu die E2E-Targets. Das braucht
-  Docker und freien Platz dafür — **Ausgang:** bei der Closure.
+- Einmalig fahren alle Einheiten, auch die Integrations- und Generator-Einheiten, dazu die E2E-Targets. Das kostet
+  einmal Laufzeit, auch in jedem Zweig, der `main` danach nachzieht — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
