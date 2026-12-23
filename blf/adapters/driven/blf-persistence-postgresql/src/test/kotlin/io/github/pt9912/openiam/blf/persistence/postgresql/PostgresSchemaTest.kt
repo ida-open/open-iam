@@ -157,6 +157,52 @@ class PostgresSchemaTest {
         assertTrue(expectedFormColumn in schema)
     }
 
+    /**
+     * Je `DETERMINISTIC`-Attribut, mit und ohne `@Unique`, eine Formtabelle der Werte mit den Hexziffern seiner
+     * Formtabelle; ein Attribut mit `TOKENIZED` und ein gewöhnliches erhalten keine.
+     *
+     * @spec SPEC-256 Nr. 9 e) · Spalten, Primär- und Fremdschlüssel und der Index ohne `unique` auf den Schlüssel
+     * @spec SPEC-256 Nr. 5 · Präfix `pfv_`
+     * @spec SPEC-256 Nr. 11 a) · mandantengebunden
+     */
+    @Test
+    fun `Jedes stabil pseudonymisierte Attribut erhält eine Formtabelle der Werte`() {
+        val attributes = listOf(
+            PropertyDefinition("mail", DataType.TEXT, unique = true, pseudonymization = Pseudonymization.DETERMINISTIC),
+            PropertyDefinition("phone", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
+            PropertyDefinition("token", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
+            PropertyDefinition("name", DataType.TEXT, unique = true),
+        )
+        val tables = SnapshotSchemaTables.derive(listOf(SchemaSnapshot("carrier", "1", attributes, emptyList())))
+        SchemaTableValidation.validate(tables)
+        fun digits(text: String) = HexFormat.of().formatHex(
+            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()),
+        ).take(16)
+        val names = listOf("mail", "phone").map { digits("carrier.$it") }
+        assertEquals(names.map { "pfv_$it" }.toSet(), tables.keys.filter { it.startsWith("pfv_") }.toSet())
+        assertEquals(names.map { "pfm_$it" }.toSet(), tables.keys.filter { it.startsWith("pfm_") }.toSet())
+        val text = SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 128)
+        val key = SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 64)
+        for (table in names.map { "pfv_$it" }) {
+            assertEquals(
+                SchemaTable(
+                    columns = mapOf(
+                        "tenant_id" to key, "id" to SchemaColumn(SchemaColumnType.UUID, required = true),
+                        "value_form" to text, "key_id" to key, "form" to text,
+                    ),
+                    primaryKey = listOf("tenant_id", "id", "value_form", "key_id"),
+                    indices = listOf(SchemaIndex(
+                        "ix_${digits("$table.key_id")}", listOf("tenant_id", "key_id"), unique = false, equality = false,
+                    )),
+                    constraints = listOf(SchemaConstraint.ForeignKey(
+                        "fk_${table}_id", listOf("tenant_id", "id"), "obj_carrier", listOf("tenant_id", "id"),
+                    )),
+                ),
+                tables.getValue(table),
+            )
+        }
+    }
+
     @Test
     fun `Outbox-Bereichsregeln bleiben in Vollschema und Schemaergänzung erhalten`() {
         val full = derive(emptyList())

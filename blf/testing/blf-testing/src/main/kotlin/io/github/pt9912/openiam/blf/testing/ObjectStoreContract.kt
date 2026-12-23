@@ -80,7 +80,7 @@ object ObjectStoreContract {
 
     /**
      * `PERS-CT-01`: Abbruch nach jedem Schreibvorgang lässt Objekt, Historie, Gleichheitsformen und Löschprotokoll wie
-     * vor der Transaktion; festgeschrieben sind sie sichtbar.
+     * vor der Transaktion, auch die Formen je Wert; festgeschrieben sind sie sichtbar.
      */
     private fun abortKeepsNothing(subject: ObjectStoreSubject) = with(subject) {
         val id = contractId(1)
@@ -94,17 +94,17 @@ object ObjectStoreContract {
         val creation = listOf<(Transaction) -> Unit>(
             { tx ->
                 val forms = formsOf(contractForm(KEY_ONE, "a"), contractForm(KEY_TWO, "a"))
-                store.insertFixture(tx, A, contractObjectWith(id, 1, "eins", "c1"), forms)
+                store.insertFixture(tx, A, contractObjectWith(id, 1, "eins", "c1").carrying(forms), forms)
             },
             { tx ->
                 val forms = formsOf(contractForm(KEY_ONE, "a"))
-                oracle(store.updateFixture(tx, A, contractObjectWith(id, 2, "zwei", "c1"), 1, forms)) {
+                oracle(store.updateFixture(tx, A, contractObjectWith(id, 2, "zwei", "c1").carrying(forms), 1, forms)) {
                     "update mit gültiger Version ist false"
                 }
             },
             { tx ->
                 val forms = formsOf(contractForm(KEY_ONE, "b"), contractForm(KEY_TWO, "b"))
-                oracle(store.updateFixture(tx, A, contractObjectWith(id, 3, "drei", "c1"), 2, forms)) {
+                oracle(store.updateFixture(tx, A, contractObjectWith(id, 3, "drei", "c1").carrying(forms), 2, forms)) {
                     "update mit gültiger Version ist false"
                 }
             },
@@ -114,7 +114,7 @@ object ObjectStoreContract {
             stand(A, listOf(id), abortForms) == untouched
         }
         unitOfWork.inTenant(A) { tx -> creation.forEach { it(tx) } }
-        oracle(find(A, id) == contractObjectWith(id, 3, "drei", "c1")) {
+        oracle(find(A, id) == contractObjectWith(id, 3, "drei", "c1").carrying(formsOf(contractForm(KEY_ONE, "b")))) {
             "festgeschriebene Schreibvorgänge nicht sichtbar"
         }
         oracle(versions(A, id).map { it.version } == listOf(1L, 2L, 3L)) {
@@ -129,8 +129,8 @@ object ObjectStoreContract {
         val committed = stand(A, listOf(id, other), abortForms)
         val removal = listOf<(Transaction) -> Unit>(
             { tx ->
-                oracle(store.removeForms(tx, A, STORE_OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, LIMIT) == 1) {
-                    "removeForms entfernte nicht genau die eine Form von $KEY_ONE"
+                oracle(store.removeForms(tx, A, STORE_OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, LIMIT) == 3) {
+                    "removeForms entfernte nicht die geltende Form von $KEY_ONE und je Wert eine"
                 }
             },
             { tx -> oracle(store.delete(tx, A, STORE_OBJECT_TYPE, id, 3)) { "delete mit gültiger Version ist false" } },
@@ -144,6 +144,7 @@ object ObjectStoreContract {
         oracle(find(A, id) == null && versions(A, id).isEmpty() && byForm(A, *abortForms.toTypedArray()).isEmpty()) {
             "delete festgeschrieben ließ Objekt, Historie oder Formen stehen"
         }
+        oracle(countForms(A, KEY_TWO) == 0) { "delete ließ Formen eines Werts stehen" }
         oracle(pending(A).isEmpty()) { "recordDeletion und confirmArchived in einer Transaktion ließen einen Eintrag" }
     }
 
@@ -196,7 +197,8 @@ object ObjectStoreContract {
             }
             oracle(!store.delete(tx, A, STORE_OBJECT_TYPE, first, 5)) { "delete mit veralteter Version ist true" }
         }
-        oracle(find(A, first) == contractObjectWith(first, 1, "erstes", "c-10") && versions(A, first).size == 1) {
+        val stored = contractObjectWith(first, 1, "erstes", "c-10").carrying(formsOf(contractForm(KEY_ONE, "x")))
+        oracle(find(A, first) == stored && versions(A, first).size == 1) {
             "update oder delete mit veralteter Version änderte den Stand"
         }
         oracle(byForm(A, contractForm(KEY_ONE, "x").form) == entries(first)) {
@@ -213,7 +215,8 @@ object ObjectStoreContract {
                 "delete mit einer Version unter der gespeicherten ist true"
             }
         }
-        oracle(find(A, first) == contractObjectWith(first, 2, "erstes", "c-10")) {
+        val stored = contractObjectWith(first, 2, "erstes", "c-10").carrying(formsOf(contractForm(KEY_ONE, "x")))
+        oracle(find(A, first) == stored) {
             "update oder delete mit einer Version unter der gespeicherten änderte den Stand"
         }
     }
@@ -224,6 +227,8 @@ object ObjectStoreContract {
                 unitOfWork.inTenant(A) { tx -> call(tx) }
             }
         val formX = formsOf(contractForm(KEY_ONE, "x"))
+        // Der eigene Wert steht unter KEY_TWO; allein die Form unter KEY_ONE gehört schon dem ersten Objekt.
+        val alsoX = formsOf(contractForm(KEY_TWO, "x"), contractForm(KEY_ONE, "x"))
         unique("insert mit doppeltem Wert", CODE_ATTRIBUTE) { tx ->
             store.insertFixture(tx, A, contractObjectWith(third, 1, "drittes", "c-10"))
         }
@@ -231,16 +236,17 @@ object ObjectStoreContract {
             store.updateFixture(tx, A, contractObjectWith(second, 2, "zweites", "c-10"), 1)
         }
         unique("insert mit doppelter Form", FORM_ATTRIBUTE) { tx ->
-            store.insertFixture(tx, A, contractObjectWith(third, 1, "drittes", "c-12"), formX)
+            store.insertFixture(tx, A, contractObjectWith(third, 1, "drittes", "c-12").carrying(alsoX), alsoX)
         }
         unique("update auf eine doppelte Form", FORM_ATTRIBUTE) { tx ->
-            store.updateFixture(tx, A, contractObjectWith(second, 2, "zweites", "c-11"), 1, formX)
+            store.updateFixture(tx, A, contractObjectWith(second, 2, "zweites", "c-11").carrying(alsoX), 1, alsoX)
         }
         oracle(find(A, third) == null && find(A, second) == contractObjectWith(second, 1, "zweites", "c-11")) {
             "eine verletzte Eindeutigkeit ließ einen Schreibvorgang stehen"
         }
+        val own = contractObjectWith(first, 2, "erstes", "c-10").carrying(formX)
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.updateFixture(tx, A, contractObjectWith(first, 2, "erstes", "c-10"), 1, formX)) {
+            oracle(store.updateFixture(tx, A, own, 1, formX)) {
                 "update mit dem eigenen Wert und der eigenen Form ist false"
             }
         }
@@ -262,10 +268,9 @@ object ObjectStoreContract {
         }
         oracle(find(A, first) == null && versions(A, first).isEmpty()) { "delete ließ Objekt oder Historie stehen" }
         oracle(byForm(A, contractForm(KEY_ONE, "x").form).isEmpty()) { "delete ließ die Gleichheitsform stehen" }
+        oracle(countForms(A, KEY_ONE) == 0) { "delete ließ Formen eines Werts stehen" }
         oracle(find(A, second) != null) { "delete entfernte ein anderes Objekt" }
-        unitOfWork.inTenant(A) { tx ->
-            store.insertFixture(tx, A, contractObjectWith(third, 1, "drittes", "c-10"), formsOf(contractForm(KEY_ONE, "x")))
-        }
+        insert(A, third, "drittes", "c-10", "x")
         oracle(byForm(A, contractForm(KEY_ONE, "x").form) == entries(third)) {
             "nach delete ist der Wert oder die Form nicht wieder frei für ein anderes Objekt"
         }
@@ -293,14 +298,12 @@ object ObjectStoreContract {
             "typeOf" to { tx -> store.typeOf(tx, t, id) },
             "find" to { tx -> store.find(tx, t, STORE_OBJECT_TYPE, id, false) },
             "insert" to { tx ->
-                store.insertFixture(
-                    tx, t, contractObjectWith(fresh, 1, "neu", tenantId = t), formsOf(contractForm(KEY_ONE, "n")),
-                )
+                val forms = formsOf(contractForm(KEY_ONE, "n"))
+                store.insertFixture(tx, t, contractObjectWith(fresh, 1, "neu", tenantId = t).carrying(forms), forms)
             },
             "update" to { tx ->
-                store.updateFixture(
-                    tx, t, contractObjectWith(fresh, 2, "neu", tenantId = t), 1, formsOf(contractForm(KEY_ONE, "m")),
-                )
+                val forms = formsOf(contractForm(KEY_ONE, "m"))
+                store.updateFixture(tx, t, contractObjectWith(fresh, 2, "neu", tenantId = t).carrying(forms), 1, forms)
             },
             "delete" to { tx -> store.delete(tx, t, STORE_OBJECT_TYPE, fresh, 2) },
             "versions" to { tx -> store.versions(tx, t, STORE_OBJECT_TYPE, id) },

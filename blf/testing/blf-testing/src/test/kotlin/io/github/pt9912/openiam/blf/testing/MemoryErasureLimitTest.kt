@@ -68,10 +68,9 @@ class MemoryErasureLimitTest {
                 pair.forEach { objects.store.insertFixture(tx, A, contractObject(it, 1, "x")) }
             }) { tx, limit -> objects.store.eraseTenant(tx, A, limit) },
             "ObjectStore.removeForms" to Erasure({ tx ->
-                for ((id, text) in pair.zip(listOf("a", "b"))) {
-                    val forms = formsOf(contractForm(KEY_ONE, text))
-                    objects.store.insertFixture(tx, A, contractObjectWith(id, 1, "x"), forms)
-                }
+                // Eine Form des geltenden Stands und dieselbe unter ihrem Wert.
+                val forms = formsOf(contractForm(KEY_ONE, "a"))
+                objects.store.insertFixture(tx, A, contractObjectWith(pair[0], 1, "x").carrying(forms), forms)
             }) { tx, limit -> objects.store.removeForms(tx, A, STORE_OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, limit) },
             "RelationStore.eraseTenant" to Erasure({ tx ->
                 pair.forEach { objects.store.insertFixture(tx, A, contractObjectWith(it, 1, "x")) }

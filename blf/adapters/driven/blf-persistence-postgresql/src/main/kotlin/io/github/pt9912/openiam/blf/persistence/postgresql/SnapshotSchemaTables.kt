@@ -20,6 +20,8 @@ internal object SnapshotSchemaTables {
                 if (property.pseudonymization == Pseudonymization.DETERMINISTIC) {
                     val formName = RegisteredTableNames.forms(snapshot.typeId, property.attributeId)
                     addTable(formName, formTable(formName, name, property.unique))
+                    val valueName = RegisteredTableNames.valueForms(snapshot.typeId, property.attributeId)
+                    addTable(valueName, valueFormTable(valueName, name))
                 }
             }
         }
@@ -80,11 +82,25 @@ internal object SnapshotSchemaTables {
         columns = mapOf(
             TENANT to tenantColumn,
             "id" to uuidColumn,
-            "key_id" to SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 64),
-            "form" to SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 128),
+            "key_id" to formKeyColumn,
+            "form" to formColumn,
         ),
         primaryKey = objectKey + "key_id",
         indices = listOf(index(name, "form", unique)),
+        constraints = listOf(foreignKey("fk_${name}_id", "id", target)),
+    )
+
+    /** Formen je Wert unter der Form des Objektzustands; der Index trägt `removeForms` (SPEC-256 Nr. 9 e)). */
+    private fun valueFormTable(name: String, target: String): SchemaTable = SchemaTable(
+        columns = mapOf(
+            TENANT to tenantColumn,
+            "id" to uuidColumn,
+            "value_form" to formColumn,
+            "key_id" to formKeyColumn,
+            "form" to formColumn,
+        ),
+        primaryKey = objectKey + listOf("value_form", "key_id"),
+        indices = listOf(index(name, "key_id", unique = false)),
         constraints = listOf(foreignKey("fk_${name}_id", "id", target)),
     )
 
@@ -121,6 +137,8 @@ internal object SnapshotSchemaTables {
     private val tenantColumn = SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 64)
     private val uuidColumn = SchemaColumn(SchemaColumnType.UUID, required = true)
     private val versionColumn = SchemaColumn(SchemaColumnType.BIGINTEGER, required = true)
+    private val formKeyColumn = SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 64)
+    private val formColumn = SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 128)
     private val objectKey = listOf(TENANT, "id")
     private val objectColumns = mapOf(
         TENANT to tenantColumn,

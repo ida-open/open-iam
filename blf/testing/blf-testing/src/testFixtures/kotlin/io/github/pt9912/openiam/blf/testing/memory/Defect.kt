@@ -61,6 +61,21 @@ enum class Defect {
     /** `update` entfernt die Gleichheitsformen der Attribute, die es nicht nennt. */
     FORMS_CLEARED_BY_UNMENTIONED,
 
+    /** `insert` und `update` legen keine Form je Wert ab. */
+    VALUE_FORMS_DROPPED,
+
+    /** Jede Form steht unter sich selbst statt unter der Form des Objektzustands. */
+    VALUE_FORMS_UNDER_OWN_FORM,
+
+    /** Ein neuer Wert entfernt die Formen der früheren Werte. */
+    VALUE_FORMS_EARLIER_REMOVED,
+
+    /** Derselbe Wert erneut ersetzt die unter ihm abgelegten Formen, statt sie zu ergänzen. */
+    VALUE_FORMS_SAME_VALUE_REPLACED,
+
+    /** Eine leere Liste entfernt auch die Formen je Wert. */
+    VALUE_FORMS_CLEARED_BY_EMPTY,
+
     /** `delete` prüft die Version nicht. */
     DELETE_STALE_VERSION_ACCEPTED,
 
@@ -72,6 +87,15 @@ enum class Defect {
 
     /** `delete` lässt die Gleichheitsformen stehen. */
     DELETE_KEEPS_FORMS,
+
+    /** `insert` bemerkt Formen ohne Form im Objektzustand erst nach dem Schreiben des Objekts. */
+    VALUE_FORMS_CHECKED_LATE,
+
+    /** `update` bemerkt Formen ohne Form im Objektzustand erst nach dem Versionsvergleich. */
+    VALUE_FORMS_CHECKED_AFTER_VERSION,
+
+    /** `delete` lässt die Formen je Wert stehen. */
+    DELETE_KEEPS_VALUE_FORMS,
 
     /** `delete` löscht ein Objekt mit eingehender Relation. */
     REFERENCED_DELETE_ALLOWED,
@@ -107,6 +131,15 @@ enum class Defect {
     /** `removeForms` entfernt die Formen jedes Schlüssels. */
     REMOVE_FORMS_ALL_KEYS,
 
+    /** `removeForms` lässt die Formen je Wert stehen und zählt sie nicht. */
+    REMOVE_FORMS_SKIPS_VALUES,
+
+    /** `removeForms` wendet `limit` je Ablage an statt auf beide zusammen. */
+    REMOVE_FORMS_LIMIT_PER_STORE,
+
+    /** `removeForms` wählt die Formen je Wert nach dem Schlüssel der Ablageform statt nach ihrem eigenen. */
+    REMOVE_FORMS_BY_VALUE_FORM,
+
     /** `removeForms` nennt `limit` statt der Zahl der entfernten Formen. */
     REMOVE_FORMS_COUNT_IS_LIMIT,
 
@@ -133,6 +166,9 @@ enum class Defect {
 
     /** `eraseTenant` lässt die Gleichheitsformen stehen. */
     ERASE_KEEPS_FORMS,
+
+    /** `eraseTenant` lässt die Formen je Wert stehen. */
+    ERASE_KEEPS_VALUE_FORMS,
 
     /** `eraseTenant` entfernt auch die ausstehenden Einträge des Löschprotokolls. */
     ERASE_REMOVES_PENDING,

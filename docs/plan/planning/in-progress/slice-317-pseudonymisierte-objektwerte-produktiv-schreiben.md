@@ -57,7 +57,7 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
   [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) als Vorleistung. Hier
   ruft der Schreiber es auf.
 - Keine Formtabelle je Wert: Dieser Slice bildet die Gleichheitsformen und übergibt sie in `equalityForms`; ablegen
-  und entfernen baut [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), lesen
+  und entfernen baut [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), lesen
   [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md), den Bestand übernimmt
   [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Kein Vergleich in Regeln und keine Validierung am Schreibweg —
@@ -203,7 +203,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-235` Nr. 4 letzter Absatz: `afterEqualityForms`; ein Schreibweg, der nicht pseudonymisieren kann, weist ab | O11, O12; Writer ohne gebundene Formbildung in O15, Prozessbefehl in O19 |
 | `SPEC-235` Nr. 5: Klartext nur im Speicher des Aufrufs; Ereignisse und Ausgaben ohne Wert und Form | O18 |
 | `SPEC-235` Nr. 7 a) bis c): ersetzen, entfernen, unverändert lassen, neue Schlüssel nur mit Klartext | O2 |
-| `SPEC-235` Nr. 7 e): Formen je Wert | Ausnahme: [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md); hier übergeben (O1) |
+| `SPEC-235` Nr. 7 e): Formen je Wert | Ausnahme: [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md); hier übergeben (O1) |
 | `SPEC-236` Nr. 1: `pseudonymize` und Formbildung in der `UnitOfWork` des Aufrufers, Gleichheitsformen aus demselben Schlüsselbestand | O1, L3 |
 | `SPEC-236` Nr. 1: `propose`, `record`, `ProposedPseudonym` | Ausnahme: [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) |
 | `SPEC-236` Nr. 2: Zahl der Versionen, Reihenfolge der Attribute | L1, O8 |
@@ -428,6 +428,10 @@ dasteht.
   eingerichteter Tresor kennt `blf_vault.get_entry_for_update` nicht. Mit dem ersten Aufrufer in diesem Slice endet dort
   jede Wiederverwendung eines Tokens mit `UNAVAILABLE`, bis der Betreiber den Nachtrag ausführt; geschrieben wird dabei
   nichts. L8 und L9 prüfen den Nachtrag, `docs/user/pseudonymisierung.md` beschreibt ihn — **Ausgang:** bei der Closure.
+- Der Objektspeicher legt die Gleichheitsformen je Wert unter der Form aus dem Objektzustand ab und prüft nicht, ob sie
+  unter den übergebenen ist (`SPEC-441` Nr. 4 a) (1)). Dieser Slice baut den ersten produktiven Aufrufer und muss es
+  zusichern: Die Form des aktiven Schlüssels im Objektzustand ist eine der Formen in `equalityForms` (O1). Übernommen
+  aus slice-630 — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
