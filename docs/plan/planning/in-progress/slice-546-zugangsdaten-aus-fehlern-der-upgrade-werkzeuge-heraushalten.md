@@ -98,7 +98,8 @@ Grenze: Die Profile mit Migrationspaket (Registry, Versionsherkunft, Urheberträ
 sie belegt der Fall zu den Klassendateien, dass sie keinen zweiten Weg zur Verbindung haben.
 
 **Läufe:** `make solid-check` und `make process-proof-check` auf `c89e289dd`, `make test` auf `16135fe39`, je Exit 0;
-dieser `make test` lief noch mit Stichprobe. Ab dem folgenden Lauf fahren `make test` und `make gates` in diesem Slice
+dieser `make test` lief noch mit Stichprobe, der auf `56426436f` (Exit 0) ohne. Seitdem fahren
+`make test` und `make gates` in diesem Slice
 ohne Stichprobe (`STICHPROBE` als leere Liste, Vorgabe des Koordinators vom 2026-12-23): Ein gültiger Stempel wird
 übernommen. `make e2e-embedded` lief vor dem Review nicht, weil Start und Verdrahtung der Komposition unverändert sind
 und kein E2E-Skript die Upgrade-Profile oder die Audit-Prüfung startet; beide E2E-Targets laufen zur Closure.
