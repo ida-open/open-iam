@@ -349,11 +349,14 @@ internal class ProzessUrheberFixture(
 
         fun schema() = Referenzschema.registry(registry)
 
-        /** Legt die Rollen und den Tresor der Datenbank [url] an; einmal je Datenbank. */
+        /** Legt den Tresor der Datenbank [url] an, die Rollen beim ersten Aufruf je Server; einmal je Datenbank. */
         fun install(url: String) {
             DriverManager.getConnection(url).use { admin ->
                 admin.createStatement().use { sql ->
-                    sql.execute("CREATE ROLE $VAULT_OWNER NOLOGIN; CREATE ROLE $RUNTIME_ROLE LOGIN")
+                    for ((role, login) in listOf(VAULT_OWNER to "NOLOGIN", RUNTIME_ROLE to "LOGIN")) {
+                        val known = sql.executeQuery("SELECT 1 FROM pg_roles WHERE rolname = '$role'").use { it.next() }
+                        if (!known) sql.execute("CREATE ROLE $role $login")
+                    }
                     sql.execute(PostgresVaultSetup.sql(VAULT_OWNER, RUNTIME_ROLE))
                     sql.execute("GRANT USAGE ON SCHEMA public TO $RUNTIME_ROLE")
                     sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $RUNTIME_ROLE")

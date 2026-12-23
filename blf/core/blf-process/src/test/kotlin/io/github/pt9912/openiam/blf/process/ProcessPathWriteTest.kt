@@ -31,7 +31,8 @@ import org.junit.jupiter.api.assertThrows
 
 /**
  * Der Schreibschritt `copy` und die Regel `gate` lesen einen Relationspfad, dessen Wert [path] sich nach dem Schritt
- * ändert; `null` steht für einen Pfad ohne Ziel. Danach liest `inspect` eine der geschriebenen Positionen.
+ * ändert; `null` steht für einen Pfad ohne Ziel. Danach liest `inspect` eine der geschriebenen Positionen. Die Instanz
+ * führt kein `originalState`.
  */
 internal class ProcessPathWriteTest : StandwahlFixture() {
     private val tx = object : Transaction { override val scope = TransactionScope.Tenant(tenant) }
@@ -60,7 +61,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
     private val changes = listOf("berichte", "einkauf", null)
 
     /**
-     * @spec SPEC-401 Nr. 4 a) beim eigenen Schritt bekannte Eingaben und Ergebnisse
+     * @spec SPEC-401 Nr. 4 a) (6) beim eigenen Schritt bekannte Eingaben und Ergebnisse
      * @spec SPEC-457 Nr. 5 a)
      */
     @Test
@@ -77,7 +78,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
         }
     }
 
-    /** @spec SPEC-401 Nr. 4 a) der Weg des eigenen Schritts folgt der damaligen Entscheidung */
+    /** @spec SPEC-401 Nr. 4 a) (6) der Weg des eigenen Schritts folgt der damaligen Entscheidung */
     @Test
     fun `die Regel mit Pfad behält auf O ihre damalige Entscheidung`() {
         for (later in changes) {
@@ -94,7 +95,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
      * Eine Fremdänderung an `source` liegt vor der Eigenschreibung, der Schritt wirkte auf N. Je Zelle: Feld,
      * Bedingung, Lage des Pfads danach und Wert in O; `null` heißt ungeklärt.
      *
-     * @spec SPEC-401 Nr. 4 a) übernommen wird nur, was auf O dieselbe Wirkung ergibt
+     * @spec SPEC-401 Nr. 4 a) (6) übernommen wird nur, was auf O dieselbe Wirkung ergibt
      * @spec SPEC-401 Nr. 4 g)
      */
     @Test
@@ -136,7 +137,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
      * Der Pfadwert beim Schritt ergab die Wirkung allein auf N. Kein späterer Pfadwert bestätigt sie auf O, auch nicht
      * der, mit dem die heutige Auswertung auf O und N das Geschriebene ergibt.
      *
-     * @spec SPEC-401 Nr. 4 a) auf dem Fremdstand beruhende Wirkung gilt in O nicht
+     * @spec SPEC-401 Nr. 4 a) (6) auf dem Fremdstand beruhende Wirkung gilt in O nicht
      * @spec SPEC-401 Nr. 4 g)
      */
     @Test
@@ -268,7 +269,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
 
         val (event, before, after) = (1L..3L).map { versions.getValue(it).instance }
         val proof = checkNotNull(versions.getValue(3).provenance?.processWrite).fields.single()
-        val recorded = ProcessPathWrite(definition, instance(id).copy(currentStep = second.stepId), conditions,
+        val recorded = ProcessPathWrite(definition, withoutList(id).copy(currentStep = second.stepId), conditions,
             CandidateSubject(event, 1), CandidateSubject(before, 2), after, 3) { _, _, _ -> null }
         assertEquals(true, recorded.overlay(proof, emptySet()))
         assertEquals(null, recorded.overlay(proof, setOf("label")))
@@ -279,7 +280,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
      * nach seinem Beleg, das geänderte Feld daneben bleibt ungeklärt.
      * Jeder andere Fehler der Auswertung bleibt sichtbar.
      *
-     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 a) (6)
      */
     @Test
     fun `ein Fehler am heutigen Pfad betrifft die frühere Schreibung nicht`() {
@@ -313,7 +314,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
         step: Step.ApplyCommand = definition.step("copy") as Step.ApplyCommand,
     ) {
         val kind = if (versions.lastKey() == 1L) ProcessDecisionBasis.Candidate.O else ProcessDecisionBasis.Candidate.N
-        val fields = chooser(definition).candidate(tx, instance(id).copy(currentStep = step.stepId), definition, kind,
+        val fields = chooser(definition).candidate(tx, withoutList(id).copy(currentStep = step.stepId), definition, kind,
             CandidateSubject(latest(), latest().version), latest().version).fieldProvenance.map(change)
         version(number, properties, p1)
         val record = versions.getValue(number)
@@ -323,7 +324,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
 
     private fun choose(id: UUID, definition: ProcessDefinition): ProcessStandwahl.Wahl {
         val step = definition.step("inspect") as Step.ApplyCommand
-        val current = instance(id).copy(currentStep = step.stepId)
+        val current = withoutList(id).copy(currentStep = step.stepId)
         return chooser(definition).choose(tx, current, definition, step, conditions)
     }
 

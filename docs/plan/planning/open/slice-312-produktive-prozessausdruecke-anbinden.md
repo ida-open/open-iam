@@ -104,7 +104,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 **Zelle zur erneuten Auswertung.**
-[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) hält je eigener
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) hält je eigener
 Schreibung die Eingaben fest und nennt diesen Slice als Träger für `results` in der Engine.
 
 | Zelle | Aufbau | Erwartung | Teststufe | Rote Mutation |
@@ -139,7 +139,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Slice 278 und Slice 303 stellen den produktiven Schrittpfad und
 seine Entscheidungsregeln bereit.
-[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) liegt in `done/`; R-1
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) liegt in `done/`; R-1
 braucht dessen `evaluateRecorded`. Die für die geprüften Feldtypen benötigten Ausdrucksfamilien sind angebunden. Der von
 566 integrierte und unabhängig nachgewiesene Leser- und Herkunftsstand ist über 302/303 vorhanden. Nach 303 besitzt 312
 zuerst die gemeinsamen Dateiänderungen an `Evaluator.kt`, dem Paket-/Regelchecker-Bestand und `StepEvaluation`. Die

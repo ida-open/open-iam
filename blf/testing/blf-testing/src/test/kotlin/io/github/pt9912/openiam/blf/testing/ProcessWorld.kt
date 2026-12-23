@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.PackageLockAuthority
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.PublicationParticipation
 import io.github.pt9912.openiam.blf.api.RegularPublication
+import io.github.pt9912.openiam.blf.api.RecordedFieldInputs
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.StandReadContribution
 import io.github.pt9912.openiam.blf.api.StepCauseEvaluation
@@ -171,6 +172,10 @@ internal class ProcessWorld {
         ) = CandidateStepInputsWithCauses(
             CandidateStepInputs(inputs(step.stepId, subject.instance.id)), null, subjectReads(step.stepId),
         )
+
+        override fun evaluateRecorded(
+            tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs,
+        ): ObjectValue = throw UnsupportedOperationException()
     }
 
     /** Die Urheber von `$id` des auslösenden Objekts sind [CAUSES]; die Ausdrücke lesen keinen weiteren Stand. */

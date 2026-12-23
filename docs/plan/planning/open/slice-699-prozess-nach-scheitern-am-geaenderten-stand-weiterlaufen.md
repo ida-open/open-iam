@@ -65,6 +65,10 @@ führt.
 - Kein Weiterlaufen, wenn ein anderes Objekt den Wert belegt, für andere Auslöser als `ObjectChanged.v2` und für einen
   Entzug, den allein eine Activity ausführt:
   [ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md) nimmt diese Grenzen hin.
+- Kein Weiterlaufen bei `EVALUATION_BASIS_DORMANT`: die beiden Fälle in `SPEC-401` Nr. 4 k) (1) dazu, die Ergänzungen in
+  (3), (4) und (6) sowie die Fälle sechzehntens bis neunzehntens in h) trägt
+  [slice-703](slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) nach
+  [ADR-0212](../../adr/0212-weiterlaufen-bei-unbestimmtem-attribut.md).
 - Keine Nachtragsliste für Ausgelassenes: Der Hinweis steht im Audit; die Entscheidung sieht nicht mehr vor.
 
 ## 2. Definition of Done
@@ -193,8 +197,8 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | (6): Zählung; eigener Vorteil von O; Fehler erst beim Schreiben | R1, Z2; R9a, R9b; R12 |
 | (7): Wegwechsel, spätere Schritte unter der Sperre; Folgeinstanz | R11; R13 |
 | Nr. 3 e) (3), `SPEC-386` Nr. 9 b): kein `FAILED`, wenn k) gilt, sonst sofort | R9, R9a; R6 |
-| Nr. 4 a) (7): sonst scheitert der Versuch; k) nennt diesen Fall nicht | Z6 und V4 aus [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
-| Nr. 4 h): fünfzehn Gegenfälle, im neunten auch die vorher gesetzte Angabe | R1 bis R15, R9a, R9b |
+| Nr. 4 a) (7): sonst gilt k), wenn dessen Voraussetzungen vorliegen; andernfalls scheitert der Versuch | Scheitern: Z6 und V4 aus [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); die beiden Fälle in k) (1) zum unbestimmten Attribut und zu verschiedenen Sichten: Ausnahme, [slice-703](slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
+| Nr. 4 h): erster bis fünfzehnter Gegenfall zu k), im neunten auch die vorher gesetzte Angabe; sechzehnter bis neunzehnter | R1 bis R15, R9a, R9b; Ausnahme: [slice-703](slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
 | `SPEC-123`, `SPEC-124`: neue Angaben | Z7, R14; R11, R15 |
 | `SPEC-462` Nr. 3 und Nr. 4 | R4, R15 |
 | Fitness Function [ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md), R1 bis R15 | gleichnamige Zellen in der dort genannten Stufe; R14 liest `make contract-test` aus `make test` |
@@ -210,7 +214,7 @@ der Vorlage unter `docs/reviews/`. Der Text der Spezifikation ist gegengelesen
 ([Bericht](../../../reviews/2026-12-23-adr-0208-weiterlaufen-nach-scheitern-review.md)).
 
 **Start** (`next` → `in-progress`):
-[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
 [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md),
 [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md),
 [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md) und
@@ -251,10 +255,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Liest N ein unbestimmtes Attribut und führt O nicht unmittelbar zum Entzug, scheitert der Versuch nach `SPEC-401`
-  Nr. 4 a) (7) mit `EVALUATION_BASIS_DORMANT`. Diesen Code nennt k) (1) nicht; ein späterer Entzug bleibt dann aus, und
-  V4 aus slice-651 gilt vollständig. Der Architect legt dazu eine Folge-ADR vor (Nummer 0212). Nimmt der Operator sie
-  an, zieht der Planner Z6 und V4 nach — **Ausgang:** offen bis zur Entscheidung über die Folge-ADR.
+- Liest N ein unbestimmtes Attribut oder endet die Auswertung von N mit `EVALUATION_BASIS_DORMANT`, baut dieser Slice
+  das Weiterlaufen nicht; der Versuch scheitert bis dahin.
+  [ADR-0212](../../adr/0212-weiterlaufen-bei-unbestimmtem-attribut.md) ist am 2026-12-23 angenommen, der Bau liegt in
+  [slice-703](slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) — **Ausgang:** entfallen, Folge-Slice angelegt.
 - Eine Instanz, die bisher mit `FAILED` auffiel, endet nun regulär, und Ausgelassenes zeigt allein das Audit. Die
   Entscheidung nimmt das an; die Anwenderdokumentation nennt es — **Ausgang:** bei der Closure.
 

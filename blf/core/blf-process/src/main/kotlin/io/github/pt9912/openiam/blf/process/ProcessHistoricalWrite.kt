@@ -8,7 +8,10 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import java.time.temporal.ChronoUnit
 
-/** Prüft bei einer Eigenversion je Position den gespeicherten Beleg und ihre Wirkung auf dem damaligen O. */
+/**
+ * Prüft bei einer Eigenversion je Position den gespeicherten Beleg und ihre Wirkung auf dem damaligen O. Das gilt allein
+ * für eine Instanz ohne `originalState` (SPEC-401 Nr. 4 a) (6)); sonst nennt ihr Eintrag die Wirkung.
+ */
 internal class ProcessHistoricalWrite(
     private val after: ObjectInstance,
     private val original: ProcessStandwahl.Kandidat,

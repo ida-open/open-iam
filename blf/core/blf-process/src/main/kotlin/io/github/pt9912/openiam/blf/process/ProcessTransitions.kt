@@ -75,14 +75,22 @@ internal sealed interface InstanceTransition {
 
     class StepProgress(
         context: ContinueProcess, private val following: String, private val results: List<ProcessInstance.StepResult>,
-        private val now: Instant, private val path: PathProgress?,
+        private val now: Instant, private val path: PathProgress?, private val recorded: List<OriginalStateEntry>,
     ) : Progress(context) {
+        init { require(recorded.isEmpty() || current.originalState != null) }
         override fun fields() = mapOf(
             "status" to TypedValue.Text(if (following == ProcessDefinition.END) ProcessKernel.COMPLETED else ProcessKernel.RUNNING),
             "current_step" to TypedValue.Text(following), "results" to ProcessInstances.encodeResults(results),
             "step_attempts" to TypedValue.Integer(0), "lease_until" to null,
             "wait_until" to waitingDeadline(context.definition, following, now), "next_run_at" to RecordValue.DateTime(now),
-        ) + path?.fields().orEmpty()
+        ) + path?.fields().orEmpty() + originalState()
+
+        /** Allein ein Schritt mit neuen Einträgen schreibt die Liste, verlängert um sie. */
+        private fun originalState() = if (recorded.isEmpty()) emptyMap() else
+            mapOf(
+                "original_state" to
+                    ProcessEvidenceJson.encodeOriginalState(current.originalState.orEmpty() + recorded),
+            )
     }
 
     class EventProgress(
