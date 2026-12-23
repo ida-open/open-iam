@@ -61,31 +61,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Gemeinsame Prüfung:** `tools/repo/doku-weg.sh` trägt `modus_grund` und `basis_versuch`; beide Hooks rufen sie,
+- [x] **Gemeinsame Prüfung:** `tools/repo/doku-weg.sh` trägt `modus_grund` und `basis_versuch`; beide Hooks rufen sie,
       keiner führt eine eigene Fassung. `record-gates.sh` hält den geprüften Inhalt als git-Tree fest.
-- [ ] **Beide Hooks:** Der Stop-Hook lässt den Doku-Weg zu, der Push-Hook nimmt den geprüften Inhalt als Basis; alle
+- [x] **Beide Hooks:** Der Stop-Hook lässt den Doku-Weg zu, der Push-Hook nimmt den geprüften Inhalt als Basis; alle
       Zellen aus §3 sind grün, ihre Mutationen rot.
-- [ ] **Texte:** Kopfkommentare und die in §3 genannten Stellen beschreiben beide Wege; für einen reinen Doku-Stand
+- [x] **Texte:** Kopfkommentare und die in §3 genannten Stellen beschreiben beide Wege; für einen reinen Doku-Stand
       genügt dort `make docs-check-host`.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in `make pre-push-probe` und wird unter ihrer Mutation rot, in einer Wegwerfkopie
+- [x] Jede Zelle aus §3 hat ihren Fall in `make pre-push-probe` und wird unter ihrer Mutation rot, in einer Wegwerfkopie
       auf committetem Stand. Das Target ist kein Gate: §7 nennt Exit und Commit des Laufs. Die bestehenden Fälle
       bleiben grün, die in §3 genannten mit dem dort geänderten Stand.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Kein E2E: Keine Datei aus §3 ist Auslöser nach `SPEC-542` Anm. 10 Nr. 7, auch nicht über den Rahmen nach
+- [x] Kein E2E: Keine Datei aus §3 ist Auslöser nach `SPEC-542` Anm. 10 Nr. 7, auch nicht über den Rahmen nach
       `SPEC-513` Anm. 6 Nr. 3. Kommt eine dazu, fährt die Closure alle E2E-Targets auf dem Stand für `main`
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [ ] `make gates` grün — offen bis zum Lauf auf `main` nach dem Merge, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -208,9 +208,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Kein Commit hält den Tree fest; `git gc` kann ihn nach einiger Zeit entfernen. Dann bleiben die übrigen
-  Basen (S8, S11), und schlimmstenfalls ist ein Gate-Lauf nötig — **Ausgang:** bei der Closure.
+  Basen (S8, S11), und schlimmstenfalls ist ein Gate-Lauf nötig — **Ausgang:** entfallen. S8 und S11 halten,
+  dass ein fehlender oder unlesbarer Tree nichts durchlässt.
 - Ein erneuter Lauf von `ai-harness-init` kann den Stop-Hook und `record-gates.sh` durch seine Fassung ersetzen. Dann
-  blockiert der Hook wieder bei Doku-Commits; durchgelassen wird dadurch nichts — **Ausgang:** bei der Closure.
+  blockiert der Hook wieder bei Doku-Commits; durchgelassen wird dadurch nichts — **Ausgang:** weiter
+  offen, im Register als [Werkzeuglauf ersetzt angepasste
+  Fassung](../observations/BEO-ALL/werkzeuglauf-ersetzt-angepasste-fassung/observation.md). `make pre-push-probe` würde
+  dann an S1 rot; das Target ist kein Gate.
 
 ## 7. Closure-Notiz
 
@@ -226,16 +230,57 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure; bis dahin stehen hier die Läufe:
+**Closure, 2026-12-23.** Ein Commit, der allein Dokumentation ändert, hält das Ende eines Agentenlaufs nicht mehr auf.
+Beide Hooks prüfen das mit derselben Funktion.
 
-| Target | Commit | Exit |
-|---|---|---|
-| `make pre-push-probe` nach dem Merge von `main` (`b4cd342a8`) | `cecffa888` | 0 |
-| Mutationen aus §3, jede rot; T5 | `a2951fc47`; `d39b3b48f` | 1 je Mutation |
-| `make gates`, ohne Stichprobe; jeder Stempel übernommen | `8898d06d5` | 0 |
+- **Was hat funktioniert:** Der Schnitt hielt; `repo.mk` und `working-tree-hash.sh` blieben unberührt, kein Stempel
+  wurde ungültig. Am echten Arbeitsbaum gab der Stop-Hook den Doku-Commit `4da3f2ec6` nach dem Lauf auf `8898d06d5`
+  frei.
+- **Was ging anders als geplant:**
+  - F-1: Mit `diff.ignoreSubmodules=all` blieb ein neuer Gitlink unsichtbar. Beide Vergleiche setzen die Einstellung
+    jetzt selbst (S3).
+  - F-2: Der Push wies einen Stand ab, der genau der geprüfte Inhalt war, wenn eine Datei beim Lauf nur im Arbeitsbaum
+    gelöscht war. Jetzt geht er durch (S15, Fall 2).
+  - V-1: `plan-welle.md` verlangte nach jedem Commit weiter `make gates`; §3 nannte die Datei nicht.
+  - V-2: Dass `cp -p` eine im selben Augenblick geänderte Datei erkennbar hält, belegte kein Fall. T5 belegt es.
+- **Berichte:** [Code-Review](../../../reviews/2026-12-23-slice-701-doku-weg-am-ende-eines-agentenlaufs-review.md): 2
+  LOW, behoben mit `a2951fc47`. [Verifikation](../../../reviews/2026-12-23-slice-701-verifikation.md): 2 LOW,
+  behoben mit
+  `d39b3b48f`; O-1 ist der Gate-Lauf auf dem Endstand.
+- **Läufe:**
 
-Von `8898d06d5` bis `cecffa888` ändern sich die beiden Hooks, `doku-weg.sh`, die Probe, `plan-welle.md` und Dateien
-unter `docs/` und `spec/`; `make gates` läuft nach dem Merge auf `main` erneut.
+  | Target | Commit | Exit |
+  |---|---|---|
+  | `make gates`, ohne Stichprobe; jeder Stempel übernommen | `8898d06d5` | 0 |
+  | Mutationen aus §3, jede rot; die zu T5 | `a2951fc47`; `d39b3b48f` | 1 je Mutation |
+  | `make pre-push-probe` nach dem Merge von `main` (`b4cd342a8`) | `cecffa888` | 0 |
+  | `make pre-push-probe` bei der Closure, 211 Prüfungen | `17e4778be` | 0 |
+  | Prüfung von `make stempel-check` (`tools/repo/stempel.sh check`): keine Einheit ohne gültigen Stempel | `17e4778be` | 0 |
+
+  Kein E2E ist geschuldet: Der Diff enthält keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+
+  **Ausstehend:** `make gates` auf `main` (§2, §5). Seit `8898d06d5` änderten sich beide Hooks, `doku-weg.sh`, die Probe
+  und `plan-welle.md`. Der Lauf erfolgt nach dem Merge und vor dem Push.
+- **Lerneintrag, neuer Sensor:** Seit slice-082 (2026-12-02) brauchte ein reiner Doku-Stand beim Push kein `make gates`.
+  Der Stop-Hook kannte die Regel nicht und verlangte den Lauf weiter; niemand hielt beide Hooks gegeneinander. Jetzt
+  steht die Regel einmal in `tools/repo/doku-weg.sh`, und `make pre-push-probe` fährt beide Hooks mit dem Nachweis aus
+  dem echten `record-gates.sh`. Eine neue Ausnahme an einem der Hooks bekommt dort ihren Fall für beide.
+- **Beobachtungs-Register:** neu
+  [Regel nur an einem Wächter](../observations/BEO-ALL/regel-gilt-nur-an-einem-von-zwei-waechtern/evidence/slice-701.md)
+  und
+  [Werkzeuglauf ersetzt angepasste
+  Fassung](../observations/BEO-ALL/werkzeuglauf-ersetzt-angepasste-fassung/evidence/slice-701.md); Belege zu
+  [Folgestelle nicht benannt](../observations/BEO-ALL/folgestelle-der-zusage-nicht-benannt/evidence/slice-701.md) (V-1)
+  und
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-701.md) (V-2).
+  Der Stand von
+  [Nachweis deckt den Baum](../observations/BEO-ALL/nachweis-deckt-den-baum-nicht-den-commit/state.md) nennt die
+  Wirkung dieses Slice.
+- **Weitergegebener Teil:** Hilfetext und Kommentar von `make pre-push-probe` in `repo.mk`:
+  [slice-702](../in-progress/slice-702-lokale-stempel-fuer-dokupruefung-und-build-werkzeuge.md) §3.
+- **Risiken aus §6:** eines entfallen, eines weiter offen; Begründung dort.
+
+Die drei Paarungen prüft die nächste Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
