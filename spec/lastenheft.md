@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.123.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.124.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-23
 
@@ -276,7 +276,13 @@ solcher berechneter Wert, nur, soweit und solange ein ausstehender Entzug sie br
 Ziel sie nicht ersetzen. Ein berechneter Wert bleibt ebenso für einen später möglichen Entzug, solange das System ihn im
 Ziel zuletzt erfolgreich geschrieben und seither weder ersetzt noch entfernt hat. Nicht entfernt werden die externe
 Kennung des anderen Objekts, auch wenn sie so berechnet ist, und Werte in nicht berechneten Attributen anderer Objekte,
-auch in deren Versionen und Aufträgen.
+auch in deren Versionen und Aufträgen. Diente eine Ressource der fachdomänenunabhängigen Provisionierung (LH-FA-62)
+allein dem gelöschten Objekt, bleibt ihr ausstehender Entzug ebenso ausführbar, auch ein Löschen oder Deaktivieren, das
+noch auf eine Freigabe wartet. Ihre Kennung und die Angaben, die er oder ein schon gesendeter Aufruf braucht, bleiben
+allein, bis er verifiziert oder durch eine berechtigte Entscheidung verworfen und kein Aufruf mehr ungeklärt ist; der
+offene Vorgang wird gemeldet. Dasselbe gilt, solange nicht feststeht, ob ein Entzug aussteht. Für jede Ausnahme, die
+dieses Lastenheft für einen Entzug an einem anderen Objekt nennt, steht er diesem gleich. Alle übrigen Aufträge zu ihr
+werden verworfen. Für die IAM-Provisionierung ändert sich nichts.
 
 Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12), die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46) samt
 den Übergaben zu fehlerhaften (LH-FA-64), das Einschränkungsprotokoll (LH-FA-55 a)) und den Nachweis über Policy-,
@@ -320,9 +326,15 @@ das nicht. Nicht zugesagt ist, dass verbundene Objekte danach Mindestkardinalit�
   Ereignis zu O. Wenn: O gelöscht wird. Dann: sind O, seine Versionshistorie und die Attributwerte und externen
   Kennungen in allen diesen Aufträgen entfernt, ebenso das zur Rückführung gehaltene Zusatzwissen, das nur zu O gehört
   (LH-FA-33); das Ereignis trägt keine Attributwerte (LH-FA-04) und bleibt unverändert; jeder nicht abgeschlossene
-  dieser Aufträge wird verworfen und führt zu keiner Operation im Zielsystem; die abgeschlossenen behalten ihren Zustand
-  und führen ebenfalls zu keiner; in allen bleiben interne Kennungen, Status samt Fehlerkennung und Zeitpunkte; die
-  Verwerfung ist im Audit nachvollziehbar, und die Audit-Ereignisse tragen nur Kennungen (LH-RB-12).
+  dieser Aufträge wird verworfen und führt zu keiner Operation im Zielsystem, ausgenommen ein Entzug an einer Ressource
+  einer Fachdomäne ohne IAM (nächstes Kriterium); die abgeschlossenen behalten ihren Zustand und führen ebenfalls zu
+  keiner; in allen bleiben interne Kennungen, Status samt Fehlerkennung und Zeitpunkte; die Verwerfung ist im Audit
+  nachvollziehbar, und die Audit-Ereignisse tragen nur Kennungen (LH-RB-12).
+- **Boundary (Löschumfang, Ressource einer Fachdomäne):** Gegeben: Objekt O einer Fachdomäne ohne IAM und eine Ressource
+  mit nachgewiesenem Eigentum, die allein O dient und beim Wegfall des letzten Bedarfs entfernt werden soll, ohne
+  erteilte Löschfreigabe. Wenn: O gelöscht und die Freigabe danach erteilt wird; in einem zweiten Lauf wird die Löschung
+  zuvor nach einem Restore erneut angewendet. Dann: ist der offene Vorgang bis zur Freigabe gemeldet, danach ist die
+  Ressource im Ziel entfernt, und kein Auftrag und kein Bestand der Provisionierung trägt noch eine Angabe von O.
 - **Boundary (Löschumfang, Auftrag zu einem anderen Objekt):** Gegeben: Objekt O, im Ziel als Gruppe abgebildet, ohne
   eingehende Referenzen; Identität I, im Ziel noch Mitglied dieser Gruppe; ein erfolgreicher Auftrag zu I und ein nicht
   abgeschlossener, der I aus der Gruppe nimmt, je mit oder ohne deren externe Kennung. Wenn: O gelöscht und danach der
@@ -8436,3 +8448,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.121.0 | 2026-12-23 | Erweiterbare Typen fachlicher Module außerhalb des Frameworks: Ein solches Modul kann einen eigenen Typ für Erweiterungen freigeben; einen freigegebenen Typ, auch einen des Frameworks, kann außer der Anwendung auch ein anderes fachliches Modul erweitern, das die Anwendung einbindet; ein Typ ohne Freigabe des Moduls, das ihn deklariert, ist nicht erweiterbar (LH-FA-01 mit „Happy Path (Typerweiterung, Modul außerhalb des Frameworks)“ und „Negative (Typerweiterung, Freigabe entfällt)“, neu; Glossar) | — |
 | 0.122.0 | 2026-12-23 | Entzug und Wiederholung nach unbekanntem Ausgang: Ein Entzug, der keinen Zugang erweitert und wirkungsgleich wiederholbar ist, läuft trotz der Schreibsperre sofort und gilt erst als verifiziert, wenn der ungeklärte Aufruf ihn nicht mehr zurücknehmen kann (LH-FA-62 e) mit „Boundary (Entzug nach unbekanntem Ausgang)“, neu); derselbe Auftrag wiederholt bei nachgewiesenem `CONVERGENT_SET` denselben Inhalt nach erneutem Lesen ohne Wartezeit (LH-FA-63 f) mit „Boundary (Wiederholung vor Ablauf)“, neu) | — |
 | 0.123.0 | 2026-12-23 | Daten ohne Mandant: Die Installation zeichnet auf, welcher Mandant welchen Verwaltungsbereich eines Ziels belegt und ob er sich mit dem eines anderen überschneidet; die Aufzeichnung gehört wie die der belegten Zugänge keinem Mandanten (LH-FA-36 b)) | — |
+| 0.124.0 | 2026-12-23 | Löschumfang bei Ressourcen einer Fachdomäne ohne IAM: Diente eine Ressource allein dem gelöschten Objekt, bleibt ihr ausstehender Entzug ausführbar, auch einer, der auf eine Freigabe wartet; ihre Kennung und die dafür nötigen Angaben bleiben, bis er verifiziert oder durch eine berechtigte Entscheidung verworfen und kein Aufruf mehr ungeklärt ist, und der offene Vorgang wird gemeldet; für die IAM-Provisionierung unverändert (LH-FA-02 mit „Boundary (Löschumfang)“, ergänzt, und „Boundary (Löschumfang, Ressource einer Fachdomäne)“, neu) | — |
