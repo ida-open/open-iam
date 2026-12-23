@@ -16,7 +16,8 @@ nach Restore“), [LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-p
 `ReleaseCheck` zu einer Version antwortet, die die Bibliothek ohne die Fachdomäne ableitet, hier mit dem Löschen eines
 Quellobjekts; sonst wiese die Prüfung den Entzug ab, und der Zugang bliebe. Für Teil B: Eine spätere Löschfreigabe für
 eine verwaiste Ressource erzeugt den Löschauftrag, eine Vorabfreigabe wirkt beim Entfall des letzten Bedarfs, und wer
-nicht löschen will, beendet die Behandlung mit der Entscheidung `KEEP`. Das alles regelt allein sie. Wird sie nicht
+nicht löschen will, beendet die Behandlung mit der Entscheidung `KEEP`. Außerdem liest nach ihr der Arbeitslauf das
+Ziel, wenn ein Aufruf ungeklärt ist und kein Auftrag es lesen darf. Das alles regelt allein sie. Wird sie nicht
 angenommen, wird auch diese Entscheidung nicht angenommen.
 [ADR-0183](0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md) ist keine Voraussetzung: Der Entwurf gilt mit der
 heutigen Schreibsperre und mit der dort vorgeschlagenen.
@@ -171,15 +172,17 @@ leitet die Fachdomäne den Bedarf neu ab, und der alte Inhalt fällt nach Teil A
    Teil B setzt Option 1 um. Bei 2 oder 3 wird die ganze Entscheidung vor der Annahme überarbeitet und neu vorgelegt.
 2. **Frist: Wir empfehlen keine.** Nach Ablauf einer Frist gäbe es zwei Automatismen, und beide schaden: die Kennung
    löschen und den Zugang vergessen, oder ohne Freigabe entfernen. Das Ende ist auch ohne Frist bestimmt, und der
-   Vorgang bleibt gemeldet. **Eine Ausnahme:** Hat ein Connector keine nachgewiesene Garantie zu einem Aufruf mit
-   unbekanntem Ausgang, kommt dessen Klärung nie, und die Kennung bleibt ohne Ende gespeichert, auch nach `DISCARD` oder
-   `KEEP`. Will der Auftraggeber dennoch eine Höchstdauer bis zur Entscheidung, ist das eine neue Zusage im Lastenheft;
-   ihre Folge sollte allein eine Meldung sein. Der Datenschutzbeauftragte beurteilt, was wir hier nur benennen: ob ein
-   unbefristet offener Vorgang mit dem unverzüglichen Löschen und der Speicherbegrenzung (Art. 17 und 5 DSGVO) vereinbar
-   ist, ob es dafür eine organisatorische Höchstdauer braucht und wie der Fall ohne mögliche Klärung zu behandeln ist.
-   Seine schriftliche Bestätigung nach
-   [LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) muss die neue Ausnahme mit
-   umfassen.
+   Vorgang bleibt gemeldet. **Eine Ausnahme:** Lässt sich ein Aufruf mit unbekanntem Ausgang durch Lesen nicht klären,
+   etwa ohne nachgewiesene Garantie, bei einem bedingten Schreiben ohne sichtbare Wirkung oder ohne Angabe des
+   Betreibers zur Höchstdauer, bleibt die Kennung so lange gespeichert, unter Umständen ohne Ende, auch nach `DISCARD`
+   oder `KEEP`. Dasselbe gilt für einen Aufruf mit Idempotenzschlüssel, dessen Ergebnis das Ziel nicht zeigt, und für
+   eine Ressource, deren Bedarf nie vollständig ermittelt wird. Will der Auftraggeber dennoch eine Höchstdauer bis zur
+   Entscheidung, ist das eine neue Zusage im Lastenheft; ihre Folge sollte allein eine Meldung sein. Der
+   Datenschutzbeauftragte beurteilt, was wir hier nur benennen: ob ein unbefristet offener Vorgang mit dem
+   unverzüglichen Löschen und der Speicherbegrenzung (Art. 17 und 5 DSGVO) vereinbar ist, ob es dafür eine
+   organisatorische Höchstdauer braucht und wie der Fall ohne mögliche Klärung zu behandeln ist. Seine schriftliche
+   Bestätigung nach [LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) muss die neue
+   Ausnahme mit umfassen.
 
 ## Verglichene Alternativen
 
@@ -267,11 +270,12 @@ Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
 
 > Ein schon entfallener Bedarf in `removed` ist ohne Wirkung. Ist ein Bedarf noch nicht geführt oder wechselt seine
 > `source` und nennt sie einen registrierten Typ, sperrt `record` das Objekt mit `ObjectStore.find` und `forUpdate`,
-> mehrere aufsteigend nach SPEC-386 Nr. 6 und vor der ersten Ressource. Besteht es nicht, entsteht der Bedarf nicht, und
-> ein geführter mit dieser `demandId` entfällt. Ein unverändert geführter braucht die Sperre nicht: Das Löschen seines
-> Objekts entfernt ihn unter der Sperre der Ressource. Führt die Bibliothek ihn nach deren Erwerb nicht mehr, ist das
-> `CONFLICT`. Die übrigen des Aufrufs werden erfasst. Ein Deadlock mit einem gleichzeitigen Löschen ist `CONFLICT` und
-> wird wiederholt (SPEC-441 Nr. 2).
+> mehrere aufsteigend nach SPEC-386 Nr. 6 und vor der ersten Ressource; geführte Ressourcen sperrt jede Transaktion der
+> Bibliothek aufsteigend nach `resourceId`. Besteht das Objekt nicht, entsteht der Bedarf nicht, und ein geführter mit
+> dieser `demandId` entfällt. Ein unverändert geführter braucht die Sperre nicht: Das Löschen seines Objekts entfernt
+> ihn unter der Sperre der Ressource. Führt die Bibliothek ihn nach deren Erwerb nicht mehr, ist das `CONFLICT`. Die
+> übrigen des Aufrufs werden erfasst. Ein Deadlock mit einem gleichzeitigen Löschen ist `CONFLICT` und wird wiederholt
+> (SPEC-441 Nr. 2).
 
 **SPEC-675 Nr. 5 c) (2),** letzter Satz: Nach „Lease-, Status-, Wiederaufnahme- und Verifikationseinträge“ steht „und
 das Leeren von `operations` (SPEC-679 Nr. 4 b))“.
@@ -296,9 +300,12 @@ das Leeren von `operations` (SPEC-679 Nr. 4 b))“.
 >      Wurde für die Ressource nie ein Schreibaufruf gesendet und hat kein Lesen sie vorgefunden, stehen (1) und (2)
 >      nicht aus, solange (6) nicht gilt. Bestätigte Inhalte und Bedarfe werden sofort entfernt; `externalKey`,
 >      Eigentumsnachweis und zu entfernende Inhalte bleiben, bis nichts mehr aussteht. Für ihr Leeren und Löschen genügt
->      das Lesen des Ziels (SPEC-677 Nr. 1 g)); eine Abweichung an ihr wird nicht vorgelegt. Stehen (4) oder (6) aus und
->      ist kein Auftrag offen, der das Ziel lesen darf, liest der Arbeitslauf der Aufträge es dafür, höchstens je
->      Höchstwartezeit nach SPEC-166, unter den Prüfungen der Bindung und ohne Schreibaufruf.
+>      das Lesen des Ziels (SPEC-677 Nr. 1 g)); eine Abweichung an ihr wird nicht vorgelegt. Zu (4) liest der
+>      Arbeitslauf das Ziel nach SPEC-677 Nr. 3. Steht (6) aus und ist kein Auftrag offen, der das Ziel lesen darf,
+>      liest der Arbeitslauf der Aufträge es dafür, höchstens je Höchstwartezeit nach SPEC-166, unter den Prüfungen der
+>      Bindung und ohne Schreibaufruf. Ein solches Lesen klärt einen Aufruf allein, wenn es sein Ergebnis zeigt, bei
+>      `CONDITIONAL_WRITE` auch einen anderen Versionsstand als den seiner Bedingung, bei `CONVERGENT_SET` nach dem Ende
+>      seiner Frist. Sonst bleibt er ungeklärt.
 >    - f) **Ende:** Mit der Transaktion, nach der nichts mehr aussteht, oft schon der des Löschens, entfallen Ressource,
 >      Sollzustand, Stand, Eigentumsnachweis, Löschfreigabe und Sperren. Das Ziel ändert das nicht; ein dort
 >      verbliebenes Objekt ist nicht mehr verwaltet. Verwirft eine Entscheidung nach SPEC-677 Nr. 5 einen Auftrag einer
@@ -307,7 +314,7 @@ das Leeren von `operations` (SPEC-679 Nr. 4 b))“.
 >      Bezug, Schreibsperre und Aufrufkontext bleiben bis zum Nachweis nach SPEC-677 Nr. 3. Das Audit-Ereignis der
 >      Entscheidung nennt die `resourceId`. Solange etwas aussteht, nennt die Lesesicht sie mit `orphaned` und ohne
 >      Bedarf, und die Meldung `ORPHANED` steht. Ohne Vollständigkeitsbeleg nennt die Lesesicht sie nicht als
->      `orphaned`; es gilt SPEC-675 Nr. 6 Rang 7.
+>      `orphaned`; es gilt SPEC-675 Nr. 6 Rang 7, und die Meldung dieser Situation steht, solange der Beleg fehlt.
 
 **SPEC-677 Nr. 7 a),** nach „dann ist zu entfernen, was der neue Sollzustand nicht verlangt (SPEC-676 Nr. 1 e))“:
 
@@ -328,8 +335,8 @@ das Leeren von `operations` (SPEC-679 Nr. 4 b))“.
 
 | Fall | Kriterium | Inhalt |
 |---|---|---|
-| `PRV-CT-120` | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang)“ und „(…, Auftrag zu einem anderen Objekt)“, [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), e) | O und P verlangen dieselbe Ressource, O die Mitglieder a und b, P b und c, alle mit synthetischen Personendaten. Aufträge in `VERIFIED`, `DISCARDED`, `QUARANTINED` und `HELD`; O wird gelöscht. Sofort: kein Bedarf mit `source` O, `operations` jedes dieser Aufträge leer, Kennungen, Zustand, `results` und Codes unverändert. Danach genau ein Entzug von a, b und c bleiben im Ziel. Bis `VERIFIED` steht a allein an der Ressource und im Entzug, danach findet der Scanner a in keiner Tabelle der Bibliothek. Derselbe Lauf mit abgewiesenem Entzug: a bleibt bis nach `RESUME` und `VERIFIED`. Löschen, während ein Auftrag mit zwei Aufrufen a hinzufügt, nach dem ersten: kein zweiter Aufruf, `operations` mit seinem Ende leer, dann Entzug. Erster Aufruf `UNKNOWN`: Schreibaufrufe allein nach SPEC-677 Nr. 3, der Entzug ist am Ende `VERIFIED`. Derselbe Ausgang mit `DISCARD` des Auftrags, je mit `IDEMPOTENCY_KEY` und `CONDITIONAL_WRITE`: Sperre und das zur Klärung Nötige bleiben, nach der Klärung ist `operations` leer. `adopt` für eine Ressource von O: Nach dem Löschen ist der Digest der `commandId` entfernt. `record` mit einem Bedarf von O nach dem Löschen und gleichzeitig in beiden Reihenfolgen, daneben ein Bedarf von P: allein der von P ist geführt. `removed` nennt einen schon entfallenen Bedarf: gelingt. Gegenprobe: P lässt b entfallen: b wird entzogen und ist danach nirgends mehr |
-| `PRV-CT-121` | neues Kriterium, c), e) | O verlangt eine Ressource allein. **`REMOVE` mit Vorabfreigabe:** O gelöscht: ein `DELETE`, `VERIFIED`; danach keine Angabe, kein Datensatz der Ressource, Aufträge mit Kennungen. **Ohne Freigabe:** kein `DELETE`, `ORPHANED` und `REMOVAL_NOT_AUTHORIZED` gemeldet, Feldwerte und bestätigte Mitglieder sofort entfernt, Schlüssel vorhanden; nach `releaseRemoval` mit `RELEASE` gelöscht und nirgends mehr; in einem zweiten Lauf `KEEP`: entfallen, auditiert, Ziel unverändert. Beides ebenso, wenn die Fachdomäne den Bedarf vor dem Löschen oder in dessen Transaktion selbst entfallen lässt. **`DISABLE`:** deaktiviert, dann entfallen. **`RETAIN`:** ohne offenen Entzug sofort entfallen, Ziel unverändert; mit offenem Entzug von a läuft dieser zuerst. **Aufgegeben:** `DELETE` abgewiesen, `DISCARD` durch einen Berechtigten: entfallen, auditiert, Ziel unverändert. Entzug von a verworfen, während `REMOVE` auf die Freigabe wartet: Das Löschen steht weiter aus. `DISCARD` bei unbekanntem Ausgang, je mit `IDEMPOTENCY_KEY` und `CONDITIONAL_WRITE`, danach ein neuer Bedarf auf denselben Schlüssel: keine Erweiterung vor der Klärung; ohne neuen Bedarf klärt der Arbeitslauf den Ausgang, und die Ressource entfällt. **Laufende Anlage:** `CREATE` gesendet und angehalten, O gelöscht: Die Ressource bleibt geführt; nach der Antwort wird sie nach `REMOVE` behandelt. **Ohne Beleg:** `RETAIN`, O gelöscht: Ressource und Eigentumsnachweis bleiben, nicht `orphaned`; ein danach ermittelter Bedarf von P übernimmt sie, ein späterer Entzug für P läuft. **Teilnehmer der Fachdomäne,** der in `applied` einen Bedarf von Q an derselben Ressource erfasst: Sie bleibt mit ihrem Eigentumsnachweis bestehen. **Neuer Bedarf** von Q für denselben Schlüssel vor der Freigabe, mit Mitglied d: a im Ziel entzogen, d hinzugefügt, `DriftHandler` nicht gefragt. **Nie angelegt:** offene Anlage verworfen, kein Aufruf, sofort entfallen |
+| `PRV-CT-120` | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang)“ und „(…, Auftrag zu einem anderen Objekt)“, [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), e) | O und P verlangen dieselbe Ressource, O die Mitglieder a und b, P b und c, alle mit synthetischen Personendaten. Aufträge in `VERIFIED`, `DISCARDED`, `QUARANTINED` und `HELD`; O wird gelöscht. Sofort: kein Bedarf mit `source` O, `operations` jedes dieser Aufträge leer, Kennungen, Zustand, `results` und Codes unverändert. Danach genau ein Entzug von a, b und c bleiben im Ziel. Bis `VERIFIED` steht a allein an der Ressource und im Entzug, danach findet der Scanner a in keiner Tabelle der Bibliothek. Derselbe Lauf mit abgewiesenem Entzug: a bleibt bis nach `RESUME` und `VERIFIED`. Löschen, während ein Auftrag mit zwei Aufrufen a hinzufügt, nach dem ersten: kein zweiter Aufruf, `operations` mit seinem Ende leer, dann Entzug. Erster Aufruf `UNKNOWN`: Schreibaufrufe allein nach SPEC-677 Nr. 3, der Entzug ist am Ende `VERIFIED`. Derselbe Ausgang mit `DISCARD` des Auftrags, je mit `IDEMPOTENCY_KEY` und `CONDITIONAL_WRITE`: Sperre und das zur Klärung Nötige bleiben; das Ziel zeigt danach die Wirkung, und nach der Klärung ist `operations` leer. Ein zweiter Lauf ohne Wirkung bei unverändertem Stand lässt beides stehen. `adopt` für eine Ressource von O: Nach dem Löschen ist der Digest der `commandId` entfernt. `record` mit einem Bedarf von O nach dem Löschen und gleichzeitig in beiden Reihenfolgen, daneben ein Bedarf von P: allein der von P ist geführt. `removed` nennt einen schon entfallenen Bedarf: gelingt. Gegenprobe: P lässt b entfallen: b wird entzogen und ist danach nirgends mehr |
+| `PRV-CT-121` | neues Kriterium, c), e) | O verlangt eine Ressource allein. **`REMOVE` mit Vorabfreigabe:** O gelöscht: ein `DELETE`, `VERIFIED`; danach keine Angabe, kein Datensatz der Ressource, Aufträge mit Kennungen. **Ohne Freigabe:** kein `DELETE`, `ORPHANED` und `REMOVAL_NOT_AUTHORIZED` gemeldet, Feldwerte und bestätigte Mitglieder sofort entfernt, Schlüssel vorhanden; nach `releaseRemoval` mit `RELEASE` gelöscht und nirgends mehr; in einem zweiten Lauf `KEEP`: entfallen, auditiert, Ziel unverändert. Beides ebenso, wenn die Fachdomäne den Bedarf vor dem Löschen oder in dessen Transaktion selbst entfallen lässt. **`DISABLE`:** deaktiviert, dann entfallen. **`RETAIN`:** ohne offenen Entzug sofort entfallen, Ziel unverändert; mit offenem Entzug von a läuft dieser zuerst. **Aufgegeben:** `DELETE` abgewiesen, `DISCARD` durch einen Berechtigten: entfallen, auditiert, Ziel unverändert. Entzug von a verworfen, während `REMOVE` auf die Freigabe wartet: Das Löschen steht weiter aus. `DISCARD` bei unbekanntem Ausgang, je mit `IDEMPOTENCY_KEY` und `CONDITIONAL_WRITE`, danach ein neuer Bedarf auf denselben Schlüssel: keine Erweiterung vor der Klärung; ohne neuen Bedarf zeigt das Ziel danach die Wirkung, der Arbeitslauf klärt den Ausgang, und die Ressource entfällt. Ein zweiter Lauf ohne Wirkung bei unverändertem Stand lässt Kennung und Sperre stehen. **Laufende Anlage:** `CREATE` gesendet und angehalten, O gelöscht: Die Ressource bleibt geführt; nach der Antwort wird sie nach `REMOVE` behandelt. **Ohne Beleg:** `RETAIN`, O gelöscht: Ressource und Eigentumsnachweis bleiben, nicht `orphaned`, die Situation ist gemeldet; ein danach ermittelter Bedarf von P übernimmt sie, ein späterer Entzug für P läuft. **Teilnehmer der Fachdomäne,** der in `applied` einen Bedarf von Q an derselben Ressource erfasst: Sie bleibt mit ihrem Eigentumsnachweis bestehen. **Neuer Bedarf** von Q für denselben Schlüssel vor der Freigabe, mit Mitglied d: a im Ziel entzogen, d hinzugefügt, `DriftHandler` nicht gefragt. **Nie angelegt:** offene Anlage verworfen, kein Aufruf, sofort entfallen |
 | `PRV-CT-122` | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschen nach Restore)“, j) | Sicherung mit den Beständen von `PRV-CT-120` und `PRV-CT-121`, je einem offenen Entzug und einem offenen Hinzufügen von a; danach O gelöscht, Restore mit und ohne Angabe. Vor `READY` derselbe Bestand wie nach dem Löschen. Danach laufen die Entzüge sofort, a wird nie hinzugefügt, und am Ende findet der Scanner keine Angabe von O. Eine im Verlustfenster schon gelöschte Ressource mit `REMOVE`: nach der erneuten Freigabe `VERIFIED` ohne Schreibaufruf. In der Sicherung offene, im Ziel schon ausgeführte Anlage: gelesen, dann nach `REMOVE` behandelt; im Ziel nicht ausgeführt: nach dem Lesen entfallen, ohne Schreibaufruf |
 
 `PRV-CT-121` und die Teile mit der allein von O verlangten Ressource in `PRV-CT-122` gehören zu Teil B.
@@ -358,6 +365,8 @@ das Leeren von `operations` (SPEC-679 Nr. 4 b))“.
 | `DISCARD` eines Mitgliedsentzugs gibt auch das Löschen auf | `PRV-CT-121` | B |
 | `DISCARD` hebt die Schreibsperre auf | `PRV-CT-121` | B |
 | Nach `DISCARD` klärt niemand den Ausgang | `PRV-CT-121` | B |
+| Jedes Lesen klärt den Aufruf, auch ohne sichtbare Wirkung | `PRV-CT-120`, `PRV-CT-121` | A, B |
+| Bei fehlendem Beleg entfällt die Meldung | `PRV-CT-121` | B |
 | Ein laufender Auftrag gilt nicht als ausstehend | `PRV-CT-121` | B |
 | Ein fehlender Beleg gilt nicht als ausstehend | `PRV-CT-121` | B |
 | Eine offene Anlage der Sicherung gilt nicht als ausstehend | `PRV-CT-122` | B |
@@ -399,6 +408,8 @@ Ort für beide: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 - 2026-12-23: Befunde des Reviews eingearbeitet: Eine Entscheidung klärt keinen unbekannten Ausgang, „ausstehend“
   umfasst auch, was noch nicht feststeht, und beide Teile werden nur gemeinsam angenommen. Freigabeprüfung und `KEEP`
   regelt [ADR-0180](0180-wirkung-und-ende-der-loeschfreigabe.md).
+- 2026-12-23: Befunde N-1 bis N-3 der Nachschau eingearbeitet: Das Lesen klärt nicht jeden Aufruf; die allgemeine Regel
+  zum Lesen ohne Auftrag steht in [ADR-0180](0180-wirkung-und-ende-der-loeschfreigabe.md).
 
 ---
 
