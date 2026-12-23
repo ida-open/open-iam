@@ -472,6 +472,39 @@ class ObjektUndRelationsspeicherIntegrationTest {
         }
     }
 
+    /**
+     * Eine zweite Lesung derselben Transaktion sieht, was eine andere Verbindung dazwischen festgeschrieben hat: das
+     * Objekt, die Kanten einer Quelle und die Urhebermenge einer Position.
+     *
+     * @spec SPEC-457 Nr. 5 a) auch wenn jemand anderes inzwischen ändert
+     */
+    @Test
+    fun `eine zweite Lesung in derselben Transaktion sieht die fremde Festschreibung`() {
+        val tenant = newTenant()
+        val role = UUID.randomUUID()
+        val identity = UUID.randomUUID()
+        val standCauses = PostgresStandCauseStore(objects)
+        val position = StandKey.Position("identity", identity)
+        val foreignCauses = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("iss", "fremd")))
+        val edge = assignment(tenant, UUID.randomUUID(), role, identity)
+        insert(tenant, "role", role)
+        insert(tenant, "identity", identity)
+        val foreign = boundedObjectUnit("foreign-$identity")
+        tx(tenant) { reading ->
+            fun version() = objects.find(reading, tenant, "identity", identity, forUpdate = false)?.version
+            fun edges() = relations.bySource(reading, tenant, "role_assignment", role, null, 10)
+            fun actors() = standCauses.read(reading, tenant, position).actors
+            assertEquals(Triple(1L, emptyList<RelationInstance>(), emptySet<ActorRecord>()),
+                Triple(version(), edges(), actors()))
+            foreign.execute(TransactionScope.Tenant(tenant)) { writing ->
+                assertTrue(objects.updateFixture(writing, tenant, obj(tenant, "identity", identity, 2), 1))
+                relations.insert(writing, tenant, edge, fixtureOperationCauses)
+                standCauses.unite(writing, tenant, position, foreignCauses)
+            }
+            assertEquals(Triple(2L, listOf(edge), foreignCauses.actors), Triple(version(), edges(), actors()))
+        }
+    }
+
     private fun boundedObjectUnit(applicationName: String) = PostgresUnitOfWork {
         DriverManager.getConnection("$jdbcUrl&ApplicationName=$applicationName&options=-c%20statement_timeout%3D8000")
     }
