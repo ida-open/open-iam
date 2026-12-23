@@ -61,7 +61,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Der Prozesscompiler erlaubt `result` für einen früheren `EVALUATE_RULE` und die typisierten
       `resource`-Pfade aus SPEC-460. Eine falsche Schrittkennungsart, eine Vorwärtsreferenz und `result`
-      außerhalb der Prozessdefinition liefern den spezifizierten Fehler mit Pfad.
+      außerhalb der Prozessdefinition liefern den spezifizierten Fehler mit Pfad. Die Prüfung pseudonymisierter
+      Attribute aus
+      [slice-614](../in-progress/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md)
+      gilt auch für Ausdrücke mit `result`.
 - [ ] `EVALUATE_RULE` und `APPLY_COMMAND` verwenden dieselbe Typ- und Pfadsemantik. PostgreSQL belegt den
       Objektbezug am Schritt, einen tatsächlich gelesenen Relationswert und den beibehaltenen Eingabetyp
       bis zum regulären Befehlsaufruf. Ein vorhandenes `result` folgt dem gespeicherten Regelergebnis.

@@ -63,7 +63,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `ProcessActivity`, `ActivityContext`, `ProcessCommands` und `ProcessCommand` liegen in `blf-api`.
       Initialisierung prüft die registrierte Menge und die Paketprüfung die Deklaration und Parametertypen.
       Doppelregistrierung und ungültige Deklaration ergeben `ACTIVITY_CONFIGURATION_INVALID`. Eine fehlende
-      Activity, fehlende oder unzulässige Parameter ergeben `PROCESS_DEFINITION_INVALID` (E2E-013).
+      Activity, fehlende oder unzulässige Parameter ergeben `PROCESS_DEFINITION_INVALID` (E2E-013), auch ein
+      Parameter, der den Wert eines pseudonymisierten Attributs unzulässig verwendet (SPEC-238 Nr. 1, mit der Prüfung
+      aus
+      [slice-614](../in-progress/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md)).
 - [ ] `StepEvaluation` wertet Parameter lesend im gebundenen Stand aus. Fehlende Laufzeitwerte rufen die
       Activity nicht. Die Activity bekommt eine stabile Schritt-Command-ID und je Befehl eine stabile
       Ordnungszahl. Erneuter Aufruf wertet Parameter neu aus. Worker und `advance` nutzen dieselbe Ausführung.

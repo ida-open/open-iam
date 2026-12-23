@@ -45,6 +45,10 @@ neuen Stand ab. Der gemeinsame Kern liefert strukturierte Regelbefunde für die 
   `BusinessLogicRuntime` und trägt sämtliche
   Nachweise des regulären `validate`-Aufrufs nach SPEC-456 einschließlich Schema- und Regelbefunden,
   Aufrufform, Leserechten und Ladeaudit. Der in diesem Slice gebaute Kern wird dafür wiederverwendet.
+- Beim Einarbeiten von `main` gilt für `REJECT` die Prüfung pseudonymisierter Attribute aus
+  [slice-614](../in-progress/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md).
+  Die auf `REJECT` beschränkte zweite Prüfung im `RuleChecker` dieses Zweigs entfällt; es bleibt eine einzige
+  (SPEC-238 Nr. 1).
 - Die benötigten Ausdrucksfamilien folgen den Typ- und Auswertungsregeln aus SPEC-186 und SPEC-460.
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
 - [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die

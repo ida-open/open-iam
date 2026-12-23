@@ -15,7 +15,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Regeln) · [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
 [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) (angenommen; ihre
-Fitness-Tests trägt ein anderer Slice, §3)
+Fitness-Tests trägt ein anderer Slice, §3) ·
+[ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) (Sollform der
+Typentscheidung)
 
 **Berührte Spec-Stellen:** `SPEC-238` Nr. 1 · `SPEC-186` Nr. 5 · `SPEC-460` Nr. 1 und Nr. 5 · `SPEC-401` Nr. 1 e) ·
 `SPEC-041` d) · `PSEUDO-E2E-005` — gelesen, nicht geändert.
@@ -62,6 +64,9 @@ Sie kann vor [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-p
   nicht, und `DECIDE` trägt nur feste Texte;
   [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
   bindet die Wirkungen an und benutzt diese Prüfung.
+- Keine Prüfung der Parameter von `INVOKE_ACTIVITY` — das Lesen des Pakets weist diesen Schritt heute ab;
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) lässt ihn zu und benutzt diese
+  Prüfung.
 - Keine Prüfung von `result` in Prozessausdrücken —
   [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
 - Keine Änderung am Berechtigungsmodell — `ModelExpressionTypes` hält die Regel dort bereits.
@@ -157,14 +162,19 @@ denselben Aufbau für alle Ausdrücke.
 | Nr. 1: Ausgabe in `DECIDE` oder `REQUEST_ACTION` | Ausnahme: im Code nicht ausdrückbar — [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | Nr. 1: `RULE_PACKAGE_REJECTED` mit Ausdruckspfad bei der Veröffentlichung | R2 bis R7, K1 |
 | Nr. 1: Vergleich über Gleichheitsformen, `EVALUATION_ERROR` | Ausnahme: Laufzeit — [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| Nr. 1: Die Positivliste der Funktionen wird nicht erweitert | R5: Die Menge der Operationen im Fall ist die der Regelsprache; der Slice ergänzt keine |
 | Nr. 1: Bedingung eines Berechtigungsmodells | Ausnahme: gebaut, `blf-policy` |
+| Nr. 1: Formen `T1` ohne Gleichheitsformen verglichen; Vorschau der Policy | Ausnahme: Laufzeit — [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | Nr. 1 a) bis f): Leseweg, Sichtbarkeit, gesetzte Werte, Formen, Ausfall | Ausnahme: Laufzeit — [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), [slice-630](../open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) und [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); gesetzte Werte [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, alle Zeilen | Ausnahme: Keine prüft die Übergabe. Komposition, Werte, Sicht und Ausfall der Engine: [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); `PDS-CT-07`: [slice-630](../open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) und [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md); Ausfall im Prozesskern: [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); Start und a-check: [slice-634](../open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md); frühere Version: [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); E2E: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function „Regelpaket-Prüfung“ (`make rule-package-check`): ungültige Ausdrücke vor der Veröffentlichung abgelehnt | K1, R2 bis R7 in `make test`; das genannte Target gibt es nicht. Zyklische Ausdrücke: Ausnahme, gebaut und hier unverändert |
 | [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function „Security-Negativtest“ (`make security-negative-test`): ungültige Regelpakete abgelehnt | K1 in `make test`; das genannte Target gibt es nicht. Ressourcenerschöpfung: Ausnahme, die Grenzen der Auswertung ändern sich nicht |
 | [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function „Regel-E2E“: `REG-E2E-003` bis `REG-E2E-007`, `REG-E2E-014` | Ausnahme: Kein Szenario verwendet ein pseudonymisiertes Attribut; E2E zu diesem Gegenstand ist `PSEUDO-E2E-005`, [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md), Fitness Function, Zeile 1 (gebaute Form der Hauptartefakte nach `SPEC-082`) | `make process-proof-check` in `make gates`: `resultType` und `validateProtectedArguments` in der Auswahl, Sollform neu, kein Eintrag entfällt ersatzlos |
+| [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md), Fitness Function, Zeile 2 (Portvertrag und regulärer Nachweis: `make test`, `make contract-test`, `make integration-test`, `make gates`, E2E der Closure) | R1 bis K2 in `make test`; die übrigen Targets bleiben grün. Ausnahme E2E: Der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 |
 | `SPEC-186` Nr. 5: gilt in allen Ausdrücken, die Menge ist geschlossen | R5, P1, P2 |
 | `SPEC-186` Einleitung, `SPEC-460` Nr. 5, `SPEC-401` Nr. 1 a): Verstoß in einer Definition ist `PROCESS_DEFINITION_INVALID`, mit Pfad nach `SPEC-460` | P1, P2 |
+| `SPEC-460` Nr. 1: Regeln, Felder und Parameter einer Prozessdefinition verwenden denselben Ausdruck | R1 bis R8, P1 bis P4 über dieselbe Prüfung; Parameter von `INVOKE_ACTIVITY`: Ausnahme, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md); `condition` eines Modells: gebaut, `blf-policy` |
 | `SPEC-401` Nr. 1 e) (5): ein `PseudonymizedValue` passt nicht zum Typ des Attributs | P2 |
 | `SPEC-401` Nr. 1 e): Zielattribut darf pseudonymisiert sein | P3 |
 | `SPEC-461`: `when` und Ausdruck je Wirkung | R1 bis R6 am `when` von `DECIDE` und am Wert von `SET_CALCULATED`, das kein `when` führt |
