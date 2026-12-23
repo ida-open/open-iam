@@ -192,3 +192,70 @@ auditiert, ohne `orderId`. Die erste Bestätigung ändert `version` nicht.“
 **Nicht vorlagereif, bis F-1 bis F-6 eingearbeitet sind.** Mit den Wortlauten oben ist sie es ohne zweite Runde. F-7 und
 F-8 gehören in denselben Durchgang. Die Entscheidung selbst trägt: sperren, Rest zeigen, zwei Personen, Bereich bis zum
 Ende möglicher Spätwirkung belegt.
+
+## Nachtrag: Delta `435ca6cb1..094158d7f`
+
+Gelesen ist allein die Änderung dieser Datei, dazu die Regeln, auf die sie sich stützt. Ausgeführt ist kein Fall.
+
+**Befunde F-1 bis F-11:** erledigt. Die Abweichungen tragen:
+
+| ID | Abweichung | Urteil |
+|---|---|---|
+| F-3 | Die Ausnahme gilt auch für die Nachfolgerin, auch über mehrere Ablösungen | Richtig: Sonst hielte die Stilllegung eine schon laufende koordinierte Bindung auf. Der Speicherort trägt nicht, siehe N-1 |
+| F-7 | `FOUR_EYES_VIOLATION` allein bei demselben Wert; der Wert ist gespeichert | Richtig, schließt die Sackgasse für beide Personen |
+| F-10 | Übernahme ohne `orderId` und `code`; Datenfluss und Annahme in der Zeile des Bedrohungsregisters | Richtig |
+| F-11 | Bestätigung bei verlorener Kennung, außer in `QUARANTINED` | Richtig, folgt „noch ausführbar“ |
+
+**Ergänzungen des Architect:**
+
+- **Audit:** `connectorReason` an `ABANDONMENT_STATED` und `BINDING_ABANDONED` trägt. Dass auch die erste Feststellung
+  `LATE_EFFECTS_EXCLUDED` auslöst, verlangt das neue Kriterium („beide sind auditiert“).
+- **Sperrreihenfolge:** Sperrzeile vor Zielbindung passt zu SPEC-675 Nr. 3 d). Der Arbeitslauf entfernt allein und
+  braucht die Sperrzeile nicht.
+- **Auslöser des Endes:** trägt, auch wenn eine andere Freigabe die Einträge schon entfernt hat.
+- **„Allein“ wegen eines offenen Aufrufs:** Die Lesart ohne die manuelle Sperre ist nötig, weil sie immer besteht.
+- **Erste Feststellung:** Der Speicherort trägt, auch nach einem Neustart.
+- **[Satz]:** Die Kennzeichnung ist vollständig.
+- **Speicherort der Ausnahme:** trägt nicht, siehe N-1.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | MEDIUM, blockiert | Der Eintrag der stillgelegten Bindung nennt `holder` und `binding_id` koordinierter Bindungen, auch anderer Mandanten. Wird ein solcher Mandant gelöscht, bleiben beide stehen, ohne Frist auf Dauer. Verlangt ist, alle Daten des Mandanten zu entfernen; bestehen bleibt er allein als Mandantensatz und im Audit. Den vorhandenen Weg gibt es, er greift hier nicht: `releaseInstallationRecords` entfernt Zeilen mit dem Mandanten als `holder` und lässt die anderer Mandanten unberührt | [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) c), SPEC-301 Nr. 5 b), SPEC-440 Nr. 6 m) | Entwurf zu SPEC-679 Nr. 3, `blf_installation_prov_area` | ja, `PRV-CT-203` | Fremde Kennung überdauert ihren Mandanten |
+
+**Preisgabe an einen anderen Mandanten:** keine. Die Tabelle verlässt die Bibliothek allein nach SPEC-675 Nr. 3 e), und
+kein Port, Fehler oder Audit nennt die Angabe. Eine solche Aufzeichnung der Installation lässt
+[LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) b) zu. N-1 betrifft allein das
+Löschen.
+
+**Korrektur zu N-1:** keine Kennung speichern, sondern die Reihenfolge der Freigaben. Dann ist nichts zu bereinigen, der
+Löschlauf bleibt unverändert, und die Nachfolgerin ist ohne Suche über mehrere Ablösungen erkannt.
+
+SPEC-679 Nr. 3, statt des Satzes zu `holder` und `binding_id`:
+
+> `blf_installation_prov_area` führt an jedem Eintrag `approval_seq` und an einem Eintrag einer mit Rest stillgelegten
+> Bindung zusätzlich `abandon_seq`, sonst leer. Beide sind Nummern aus `last_seq` der Zeile in
+> `blf_installation_prov_lock`; wer eine vergibt, erhöht `last_seq` unter dieser Sperre um eins. Eine Bindung erhält
+> `approval_seq` mit ihrer ersten Freigabe, für `iam` mit ihrer ersten Übergabe. Eine neue Fassung, eine Nachfolgerin
+> (SPEC-675 Nr. 7 a)) und ein Ersatz (SPEC-357 Nr. 4) übernehmen sie. Kein Eintrag nennt eine andere Bindung oder deren
+> Mandanten.
+
+SPEC-675 Nr. 7 f) (4), nach „auch über mehrere Ablösungen“:
+
+> ; sie war es, wenn `approval_seq` ihrer Einträge kleiner ist als `abandon_seq` des belegten (SPEC-679 Nr. 3)
+
+Im Aufwand der Konsequenzen: „zwei Nummern am Eintrag des Bereichs und ein Zähler an der Sperrzeile“ statt „eine Angabe
+am Eintrag des Bereichs“.
+
+`PRV-CT-203`, unter „Koordination“ ergänzen:
+
+> Der Mandant der koordinierten Bindung wird vor dem Ende der Frist gelöscht: Danach nennt keine Zeile der Tabellen
+> `blf_installation_prov_` seine `tenantId` oder `bindingId`; der belegte Eintrag besteht unverändert, und die Freigabe
+> einer dritten Bindung bleibt `BINDING_OVERLAP`.
+
+| Mutation | Rot in |
+|---|---|
+| Der Eintrag nennt die koordinierte Bindung und ihren Mandanten | `PRV-CT-203` |
+| Eine neue Fassung oder eine Nachfolgerin erhält eine neue `approval_seq` (je eine) | `PRV-CT-203` |
+
+**Verdikt nach dem Delta:** Vorlagereif, sobald N-1 mit diesem Wortlaut eingearbeitet ist; eine weitere Runde braucht es
+nicht. Am Stand `094158d7f` noch nicht. Für die beiden Fragen an den Operator ändert N-1 nichts.
