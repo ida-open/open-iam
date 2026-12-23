@@ -14,11 +14,12 @@ Kriterien außer dem Teil von `iam` (slice-660), der automatischen Erstübernahm
 unbekanntem Ausgang (slice-674), dem Bestandslauf (slice-671) und dem Löschen (slice-666) ·
 [ADR-0156](../../adr/0156-situationsklassifikation-aus-nachgewiesenen-abgleichsfakten.md),
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) ·
-[ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md)
+[ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md),
+[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (Übernahme mit stabiler Kennung)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 2, Nr. 5 c) und Nr. 6 · `SPEC-676` Nr. 1 · `SPEC-677` Nr. 1, Nr. 2
 d) und e) · `SPEC-682` (`PRV-CT-04`, `PRV-CT-40` bis `PRV-CT-68` ohne die Fälle der Slices 666, 671, 674 und
-675)
+675, `PRV-CT-162`)
 
 **Verantwortlich:** —
 
@@ -33,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die Bibliothek ordnet jede Ressource vor dem Schreiben genau einer von sechs Situationen zu, erzwingt deren
 Mindestaktion und entfernt nur, was nach vollständig ermitteltem Bedarf niemand mehr verlangt.
 
-**Herkunft:** einer von siebzehn Teilen des bisherigen
+**Herkunft:** einer von zwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für einen Lauf und ein Review zu groß war
 ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md), F-6). Der Operator hat Schnitte als
@@ -55,6 +56,9 @@ Planung freigegeben, nicht den Bau.
 - Löschen mit Freigabe (`PRV-CT-50`, `PRV-CT-51`, Z-19, Z-24, L-22, L-23) —
   [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md). Bis dahin gelten die Übergangsfälle
   „Löschfreigabe“ und „Gelöschtes Quellobjekt“ aus slice-541.
+- Beleg eines ersetzten Objekts aufgeben (`PRV-CT-164` bis `PRV-CT-166`) —
+  [slice-682](slice-682-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md). Bis dahin bleibt ein ersetztes Objekt
+  mehrdeutig und gesperrt.
 - Teil von `iam` — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md); automatische
   Erstübernahme (`PRV-CT-59`) — [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md).
 
@@ -77,9 +81,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541 bleiben grün, auch G-1 bis G-4; ihre Beispiel-Fachdomäne beginnt mit einem Aufbau
-      nach `SPEC-676` Nr. 1 a). Die Übergangsfälle „Klassifikation bis slice-673“ und „Aktivsein bis slice-673“ ersetzen
-      die Zellen unten; „Fall → Ziel“ nennt sie (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541 und 681 bleiben grün, auch G-1 bis G-4; ihre Beispiel-Fachdomäne beginnt mit
+      einem Aufbau nach `SPEC-676` Nr. 1 a). Die Übergangsfälle „Klassifikation bis slice-673“ und „Aktivsein bis
+      slice-673“ ersetzen die Zellen unten; „Fall → Ziel“ nennt sie (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -117,7 +121,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Beleg, Situation, Sperren, Übernahmeabsicht |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContract.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `PRV-CT-40` bis `PRV-CT-68` nach den Zellen unten |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Lauf dieser Fälle gegen die Bibliothek |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-04`, Teilfälle aus `PRV-CT-13`, `PRV-CT-102`, `PRV-CT-103` und `PRV-CT-141` nach den Zellen unten |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-04`, Teilfälle aus `PRV-CT-13`, `PRV-CT-102`, `PRV-CT-103` und `PRV-CT-141` nach den Zellen unten, `PRV-CT-162` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningDomainFixture.kt` <!-- d-check:ignore (geplante Datei) --> | update | Aufbau, Nachermittlung, Freigabedatensatz der Erstübernahme |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | dritter Liefer-Punkt |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -155,6 +159,19 @@ nicht kennt, wird nicht unterstellt. Rote Mutationen zu den Zellen ohne diese Sp
 |---|---|---|---|---|
 | Z-18 | `SPEC-677` Nr. 2 e) Absatz 1 | B, `PRV-CT-13`, `PRV-CT-42` bis `PRV-CT-44`, `PRV-CT-67` | Der Vorab-Abgleich liefert die Fakten, jede Situation erzwingt ihre Mindestaktion. Mehrdeutig endet mit `WRITE_LOCKED`, fremd mit `OWNERSHIP_MISSING`, außerhalb-der-Verwaltung mit `FIELD_NOT_MANAGED`, je `QUARANTINED` mit Situationsbefund, Meldung und ohne Schreibaufruf | Codes von fremd und außerhalb-der-Verwaltung vertauscht; Mindestaktion wird nur gemeldet, der Schreibaufruf folgt |
 | Z-23 | `SPEC-677` Nr. 2 e) (ohne eigenes Zielobjekt) | B, `PRV-CT-41`, `PRV-CT-43`, `PRV-CT-58` | Schreiben ohne nachgewiesenes eigenes Zielobjekt allein bei belegter Abwesenheit mit freigegebener Anlage und bei freigegebener Erstübernahme; nicht lesbares Ziel und Fremdtreffer ohne Freigabe: kein `CREATE`, keine Änderung | Nicht lesbar zählt als abwesend; Erstübernahme läuft ohne Freigabe |
+
+**Übernahme mit stabiler Kennung** (`SPEC-675` Nr. 4 a) und Nr. 5 c), d), `SPEC-678` Nr. 1;
+[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Z-31 Anlage ohne Nachweis | B, `PRV-CT-162` | Klasse ohne Nachweis für `CREATE`, mit dem für `UPDATE`; Bedarf `PRESENT`, Konto fehlt: `QUARANTINED` mit `CAPABILITY_MISSING`, kein Aufruf. Der Test legt es an; `RESUME`: `OWNERSHIP_MISSING`, unverändert | `RESUME` übernimmt das fremde Konto |
+| Z-32 Übernahme danach | B, `PRV-CT-162` | `DISCARD`, Vorschau, Freigabe, `adopt`: allein die freigegebenen Unterschiede gesendet, `ADOPTED` | Fehlender Nachweis für `CREATE` sperrt auch `adopt` |
+| Z-33 Ersetztes Konto | B, `PRV-CT-162` | Das übernommene Konto wird durch eines gleichen Namens mit anderer Kennung ersetzt: mehrdeutig, `WRITE_LOCKED`, kein Aufruf | Neues Konto gleichen Namens gilt als übernommen |
+| Z-34 Ersatz während der Übernahme | B, `PRV-CT-162` | Je eigener Lauf: Ersatz nach der Freigabe und vor `adopt`; zwischen `adopt` und Vorab-Abgleich: kein Aufruf, `QUARANTINED` mit `OWNERSHIP_MISSING`. Zwischen letztem Aufruf und Verifikation: kein `ADOPTED` | `targetIdentity` nicht verglichen; allein vor dem ersten Aufruf verglichen; bei der Verifikation nicht verglichen; Übernahme allein am Namen |
+| Z-35 Ohne tragfähige Kennung | B, `PRV-CT-162` | Klasse ohne bestandenen `PTC-CT-24` und, eigener Lauf, mit einem Wert der Anlage als Kennung: `adopt` `CAPABILITY_MISSING`, ohne Auftrag und Übernahmeabsicht | `adopt` läuft ohne `PTC-CT-24`; es läuft mit einem Wert der Anlage |
+
+**Weitere Zellen zur Erstübernahme:**
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
@@ -206,7 +223,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat die Zellen gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
+**Start** (`next` → `in-progress`):
+[slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor

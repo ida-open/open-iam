@@ -27,7 +27,8 @@ j), l) · [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) und
 [ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md) (je Ablösung und
 Stilllegung), [ADR-0192](../../adr/0192-wirksame-freigabe-einer-zielbindung-erkennen.md) (Ablösung und
-Stilllegung), [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+Stilllegung), [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
+[ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) (je Ablösung und Stilllegung)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3, Nr. 5 und Nr. 7 · `SPEC-676` Nr. 1 d) und g) · `SPEC-677` Nr. 2 und Nr. 6 ·
 `SPEC-451` Nr. 4 · `SPEC-357` Nr. 4 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
@@ -45,7 +46,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne löst eine Zielbindung durch eine andere ab oder legt sie still, und Ressourcen, Eigentum,
 offene Aufträge und Sperren bleiben dabei erhalten.
 
-**Herkunft:** einer von siebzehn Teilen des bisherigen
+**Herkunft:** einer von zwanzig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -68,11 +69,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Ablösung:** `replaces`, Übernahme des Bestands und Übersetzung alter Angaben nach
       [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md); die Zellen zu `PRV-CT-74` bis
       `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84`,
-      `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-117`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-159` und zu
-      `unguardedClasses` sind grün, ihre Mutationen rot.
+      `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-117`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-159`, `PRV-CT-164` und
+      zu `unguardedClasses` sind grün, ihre Mutationen rot.
 - [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` und die der Stilllegung aus
-      `PRV-CT-115`, `PRV-CT-119`, `PRV-CT-102`, `PRV-CT-137`, `PRV-CT-156`, `PRV-CT-158` und `PRV-CT-159` sind grün,
-      ihre Mutationen rot; `retireBinding` und `replaces` sind für `iam` abgewiesen (Zelle „Operationen für `iam`“).
+      `PRV-CT-115`, `PRV-CT-119`, `PRV-CT-102`, `PRV-CT-137`, `PRV-CT-156`, `PRV-CT-158`, `PRV-CT-159`,
+      `PRV-CT-165` und `PRV-CT-166` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind für `iam`
+      abgewiesen (Zelle „Operationen für `iam`“).
 - [ ] **Entfallender Teil:** Eine neue Fassung ohne einen bisherigen Teil und `leftParts`; die Zellen zu `PRV-CT-110`,
       `PRV-CT-111`, die der neuen Fassung aus `PRV-CT-117` und `PRV-CT-137` und die der Nachfolgerin aus `PRV-CT-109`
       sind grün, ihre Mutationen rot.
@@ -123,7 +125,7 @@ gegen den Bestand gelesen.
 | `iam/application/open-iam-provisioning/` | update | Abweisung von `retireBinding` und `replaces` (`SPEC-674` Nr. 4 c)); Abgleich mit dem Übergang aus slice-660 |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ablösung und Stilllegung |
 | Connector-Vertrag des Testkits und sein Lauf je Paar einer Ablösung | update | `PTC-CT-08` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-74` bis `PRV-CT-78` und `PRV-CT-80` bis `PRV-CT-82`, `PRV-CT-110`, dazu die Teilfälle aus `PRV-CT-84`, `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-115`, `PRV-CT-117`, `PRV-CT-119`, `PRV-CT-109`, `PRV-CT-137`, `PRV-CT-111`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-156`, `PRV-CT-158` und `PRV-CT-159` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-74` bis `PRV-CT-78` und `PRV-CT-80` bis `PRV-CT-82`, `PRV-CT-110`, dazu die Teilfälle aus `PRV-CT-84`, `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-115`, `PRV-CT-117`, `PRV-CT-119`, `PRV-CT-109`, `PRV-CT-137`, `PRV-CT-111`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-156`, `PRV-CT-158` und `PRV-CT-159`; Teilfälle aus `PRV-CT-164` bis `PRV-CT-166` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-79`, Zelle „Operationen für `iam`“, und für `PRV-CT-112`, Zelle „Stilllegen gibt `iam` frei“ |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -256,6 +258,9 @@ slice-676:
 | `REMOVE` ohne Freigabe | B, `PRV-CT-158` | Nach `DISCARD` des Entzugs von a steht das Löschen aus: `BINDING_IN_USE`; nach `KEEP` gelingt es | `DISCARD` beendet auch die Behandlung nach `REMOVE` |
 | `RETAIN` nach `ABSENT` | B, `PRV-CT-158` | Das Leeren blieb unbestätigt, der Bedarf mit `ABSENT` entfällt: Nach `DISCARD` gelingt `retireBinding` | Unbestätigtes Leeren bleibt nach dem Aufgeben offen |
 | Mehrdeutig ohne Offenes | B, `PRV-CT-158` | Kein Auftrag, nichts zu entfernen, der Bestandslauf ist mehrdeutig: `retireBinding` gelingt | Situationssperre zählt als offen |
+| Aufgeben neben einer Ablösung | B, `PRV-CT-164` | Konto ersetzt; je eigener Lauf Ablösung vor und nach `releaseOwnership`: Unter der Nachfolgerin gelingt `adopt` durch B, durch A ist es `FOUR_EYES_VIOLATION` | Ressource mit Vermerk bleibt nach der Ablösung mehrdeutig; der Vermerk geht nicht über |
+| Aufgeben an einer stillgelegten Bindung | B, `PRV-CT-165` | `releaseOwnership` bei `RETIRED`: `BINDING_NOT_ACTIVE`, auditiert, Beleg unverändert | `RETIRED` nicht geprüft |
+| Geschuldetes nach dem Aufgeben | B, `PRV-CT-166` | `REMOVE` und ein zu entfernendes Mitglied stehen aus, Beleg aufgegeben: `BINDING_IN_USE`; nach `KEEP` und dem Verwerfen des Entzugs gelingt `retireBinding` | Stilllegen gelingt, obwohl Geschuldetes aussteht |
 | `KEEP` neben einer Schutzmaßnahme | B, `PRV-CT-156` | m lebt allein, `KEEP` mit `{m}`: `BINDING_IN_USE`; nach dem Entfall von m gelingt es | `retireBinding` übergeht eine lebende Schutzmaßnahme |
 
 **Zustandsraum (vorläufig):**

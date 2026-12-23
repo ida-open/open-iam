@@ -181,8 +181,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 auf `main` gelesen; seine Befunde F-1 und F-2 sind eingetragen.
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` nennt in §3 `open-iam-provisioning`,
-den Keycloak-Connector oder `open-iam-testing`, und der Operator hat den Bau freigegeben. W016, die W4-Closure und
-slice-541 sind keine Bedingung.
+den Keycloak-Connector oder `open-iam-testing`. Der Operator hat den Bau am 2026-12-23 freigegeben. W016, die W4-Closure
+und slice-541 sind keine Bedingung.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnt.
