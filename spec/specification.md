@@ -9,8 +9,9 @@
 ## 1. Algorithmen und Datenflüsse
 
 ### LH-FA-01.a — Typregistrierung und Snapshot-Ableitung
-1. Typmodule der Anwendung und der IAM-Module in der Initialisierung (SPEC-428 Nr. 3 b)) aus dem Classpath laden und
-   die beim Übersetzen erzeugten Beschreibungen ihrer Typen lesen (SPEC-253 Nr. 1, Nr. 4, Nr. 7 und Nr. 13).
+1. Typmodule der Anwendung, der IAM-Module und zu `blf-decision` (SPEC-646 Nr. 1 e)) in der Initialisierung (SPEC-428
+   Nr. 3 b)) aus dem Classpath laden und die beim Übersetzen erzeugten Beschreibungen ihrer Typen lesen (SPEC-253 Nr. 1,
+   Nr. 4, Nr. 7 und Nr. 13).
 2. Typdeklarationen, Typerweiterungen (SPEC-253 Nr. 8), Referenzen, Ergänzungen und geschlossene Mengen prüfen; Fehler:
    `TYPE_REGISTRATION_INVALID` mit Feldpfad.
 3. Je Typ den Snapshot deterministisch ableiten und seine Versionskennung bilden (SPEC-255 Nr. 1 und Nr. 2).
@@ -12497,10 +12498,10 @@ sagt `make help`.
 
 ### SPEC-059 — Maven-Artefaktkatalog und Publikationsstatus
 
-Die Matrix SPEC-107 führt 19 funktionale Artefakte, darunter `blf-security-oidc` (SPEC-109), `blf-security-proof`
-(SPEC-549) und `blf-policy`, und ein
-BOM; die IAM-Artefakte führt SPEC-110. Jeder Release veröffentlicht alle Artefakte beider Matrizen
-([LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)); BLF und IAM werden getrennt versioniert
+Die Matrix SPEC-107 führt die funktionalen Artefakte des BLF, darunter `blf-security-oidc` (SPEC-109),
+`blf-security-proof` (SPEC-549) und `blf-policy`, und ein BOM; die IAM-Artefakte führt SPEC-110. Jeder Release
+veröffentlicht alle Artefakte beider Matrizen ([LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom));
+BLF und IAM werden getrennt versioniert
 ([LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)). Jedes Artefakt erfüllt die
 dokumentierte öffentliche API, die Abhängigkeitsgrenze und die Release-Gates; erfüllt ein Artefakt sie nicht, wird der
 Release nicht veröffentlicht. Das Release-Manifest (SPEC-067) weist die veröffentlichten Artefakte aus. SPEC-107 führt
@@ -13652,7 +13653,7 @@ Outbound Port.
    | Driven Adapter | `blf-persistence-postgresql`, `blf-archive-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-process-temporal`, `blf-observability-otel`, die Artefakte `open-iam-connector-*` (SPEC-150), `open-iam-source-csv` (SPEC-358), `open-iam-source-successfactors` (SPEC-506) |
    | Komposition | kein Modul des Frameworks: die Komposition der Anwendung und die Referenzanwendung (SPEC-283) mit ihrem REST-Driving-Adapter (SPEC-129) |
    | Werkzeug außerhalb des Hexagons | `blf-testing`, `open-iam-testing` (SPEC-299 Nr. 2) |
-   | Deklaration ohne Rolle im Hexagon | Typmodule, auch die der Referenzanwendung (SPEC-283 Nr. 6), und `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` (SPEC-253 Nr. 1, SPEC-110) |
+   | Deklaration ohne Rolle im Hexagon | Typmodule, auch die der Referenzanwendung (SPEC-283 Nr. 6), und `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` (SPEC-253 Nr. 1, SPEC-110), `blf-decision-types` (SPEC-646 Nr. 1 e)) |
    | Ohne Laufzeitrolle | `blf-bom`, `open-iam-bom` |
 
    Ein neues Modul ändert die eingecheckte Sollform von `settings.gradle.kts` (SPEC-076); ohne diese Änderung meldet
@@ -13966,7 +13967,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 
 | Kennung | Umsetzende Abschnitte | Nachweis | Referenzanwendung (SPEC-283) |
 |---|---|---|---|
-| [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | [LH-FA-01.a](#lh-fa-01a--typregistrierung-und-snapshot-ableitung), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-254](#spec-254--datentypen-und-typabbildung), [SPEC-255](#spec-255--snapshot-ableitung-version-und-vergleich), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make test` (SPEC-024), E2E-001 (SPEC-085), `ARCH-NEG-12` (SPEC-082), REG-E2E-006 (SPEC-466), E2E-036, E2E-037, E2E-060 (SPEC-085) | E2E-001 (SPEC-085) → `status` |
+| [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | [LH-FA-01.a](#lh-fa-01a--typregistrierung-und-snapshot-ableitung), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-254](#spec-254--datentypen-und-typabbildung), [SPEC-255](#spec-255--snapshot-ableitung-version-und-vergleich), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make test` (SPEC-024), E2E-001 (SPEC-085), `ARCH-NEG-12` (SPEC-082), REG-E2E-006 (SPEC-466), E2E-036, E2E-037, E2E-060, E2E-066 (SPEC-085) | E2E-001 (SPEC-085) → `status` |
 | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | [LH-FA-02.a](#lh-fa-02a--objektänderung), [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-125](#spec-125--relationen-und-löschen), [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-337](#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-356](#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-416](#3-defaults-und-konstanten), [SPEC-417](#3-defaults-und-konstanten), [SPEC-428](#spec-428--initialisierung-und-abschalten), [SPEC-435](#3-defaults-und-konstanten), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-483](#spec-483--port-der-provisionierungsaufträge), [SPEC-485](#6-externe-verträge), [SPEC-997](#spec-997--herkunft-berechneter-werte), [SPEC-998](#spec-998--tilgung-berechneter-werte-nach-dem-löschen), [SPEC-999](#spec-999--berechnete-werte-gelöschter-objekte-in-provisionierungsaufträgen) | E2E-006, E2E-007, E2E-011, E2E-012 (SPEC-085), PROV-E2E-011 (SPEC-155), Restore-Test (SPEC-203 Nr. 4 (c)), PSEUDO-E2E-012 (SPEC-242), SEC-11 (SPEC-057), `make architecture-check` (SPEC-022), `make test` (SPEC-024), IDN-E2E-002 (SPEC-344), GOV-E2E-019, GOV-E2E-022 (SPEC-317), QUE-E2E-009, QUE-E2E-012, BES-E2E-010 (SPEC-367), E2E-025, E2E-026 (SPEC-085), SEC-65 (SPEC-057), E2E-028, E2E-029 (SPEC-085), SEC-70 (SPEC-057), E2E-031 (SPEC-085), LC-E2E-009 (SPEC-234), PROV-E2E-017, PROV-E2E-018 (SPEC-155), SEC-76 (SPEC-057), E2E-063, E2E-064 (SPEC-085), PROV-E2E-023 (SPEC-155), `PERS-CT-34`, `PERS-CT-35` (SPEC-441) | E2E-006, E2E-007, E2E-011, E2E-012 (SPEC-085) → `status`; PROV-E2E-011 (SPEC-155) → `status`; E2E-025, E2E-026 (SPEC-085) → `status`; E2E-031 (SPEC-085) → `status` |
 | [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | [LH-FA-03.a](#lh-fa-03a--recalculation), [SPEC-004](#spec-004--recalculation-job), [SPEC-027](#spec-027--regelpaket), [SPEC-291](#6-externe-verträge), [SPEC-213](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-011](#4-fehler-codes-und-logging-felder), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen), [SPEC-461](#spec-461--regeln-und-wirkungen), [SPEC-489](#spec-489--port-der-neuberechnungsaufträge), [SPEC-997](#spec-997--herkunft-berechneter-werte), [SPEC-998](#spec-998--tilgung-berechneter-werte-nach-dem-löschen) | E2E-002 (SPEC-085), `make test` (SPEC-024), E2E-005, E2E-018 (SPEC-085), SEC-07, SEC-07E (SPEC-057), `make rule-package-check` (SPEC-038), REG-E2E-004, REG-E2E-005, REG-E2E-007 (SPEC-466), E2E-038, E2E-042, E2E-050, E2E-053 (SPEC-085), SEC-100 (SPEC-057), REG-E2E-016 (SPEC-466), E2E-063, E2E-064 (SPEC-085) | E2E-002, E2E-005, E2E-018 (SPEC-085) → `status` |
 | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | [LH-FA-04.a](#lh-fa-04a--prozessausführung), [SPEC-005](#spec-005--prozessdefinition), [SPEC-124](#spec-124--prozessinstanz), [SPEC-027](#spec-027--regelpaket), [SPEC-041](#spec-041--regelpaket-freigabenachweis), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-214](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-418](#3-defaults-und-konstanten), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-430](#spec-430--messaging-adapter-für-apache-kafka), [SPEC-431](#spec-431--messaging-adapter-für-nats), [SPEC-454](#spec-454--prozess-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-462](#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities), [SPEC-465](#spec-465--domain-events-umschlag-und-inhalt), [SPEC-466](#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis), [SPEC-491](#spec-491--port-zum-lesen-der-prozessinstanzen) | E2E-004 (SPEC-085), `make test` (SPEC-024), E2E-005, E2E-013, E2E-023, E2E-024 (SPEC-085), SEC-52 (SPEC-057), E2E-027 (SPEC-085), SEC-66 (SPEC-057), `MSG-E2E-001` bis `MSG-E2E-010` (SPEC-307), `MSG-CT` (SPEC-429 Nr. 11), SEC-71 (SPEC-057), SEC-72 (SPEC-057), `PRC-CT` (SPEC-454 Nr. 12), `PRC-E2E-001` (SPEC-307), REG-E2E-008 bis REG-E2E-011 (SPEC-466), `ARCH-NEG-20` (SPEC-082), E2E-040, E2E-041 (SPEC-085), SEC-93, SEC-95 (SPEC-057), REG-E2E-015, REG-E2E-018 (SPEC-466), E2E-045, E2E-048, E2E-049, E2E-051 (SPEC-085), SEC-86, SEC-99, SEC-101 (SPEC-057), E2E-055, E2E-059 (SPEC-085) | E2E-004, E2E-005, E2E-013, E2E-023, E2E-024 (SPEC-085) → `status`; E2E-027 (SPEC-085) → `status`; E2E-055, E2E-059 (SPEC-085) → `status` |
@@ -14022,7 +14023,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) | [SPEC-982](#spec-982--einschränkungsprotokoll-einträge-port-und-ablage), [SPEC-983](#spec-983--einschränkungsprotokoll-führen-in-der-datenhaltung), [SPEC-984](#spec-984--einschränkungsprotokoll-anwenden-bei-der-initialisierung), [SPEC-985](#spec-985--angabe-zum-auslöser-einer-angewendeten-sicherheitssperre), [SPEC-986](#spec-986--gemeinsames-aufheben-einer-angewendeten-sicherheitssperre), [SPEC-988](#spec-988--wiederanlaufsperre-und-zustand-held), [SPEC-989](#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge), [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-428](#spec-428--initialisierung-und-abschalten) | `LC-E2E-015` bis `LC-E2E-017` (SPEC-234), `RLA-CT-01` bis `RLA-CT-03` (SPEC-500), SEC-528, SEC-529 (SPEC-057), Restore-Test (SPEC-203 Nr. 4 d) (e)), GOV-E2E-064 (SPEC-317) | `make lifecycle-e2e-embedded`, `make lifecycle-e2e-distributed` (SPEC-234) |
 | [LH-FA-56](lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) | [SPEC-042](#spec-042--security-context), [SPEC-547](#spec-547--nachweismerkmale-im-sicherheitskontext-und-in-call), [SPEC-548](#spec-548--namensräume-der-principals-und-migration), [SPEC-549](#spec-549--gemeinsamer-prüfweg-der-nachweisprofile), [SPEC-550](#spec-550--profil-x509-mit-mtls), [SPEC-551](#spec-551--profil-spiffe-x509-svid), [SPEC-552](#spec-552--profil-spiffe-jwt-svid), [SPEC-553](#spec-553--proxy-weiterleitung-und-attestierung) | SEC-121, SEC-122, SEC-127, SEC-128 (SPEC-057), `PRV-SC-01` bis `PRV-SC-24` (SPEC-573) | `E2E-061` (SPEC-085) |
 | [LH-FA-57](lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) | [SPEC-554](#spec-554--vertrauenskonfiguration), [SPEC-555](#spec-555--widerruf-status-und-zeitgrenzen), [SPEC-556](#spec-556--notfallentzug), [SPEC-557](#spec-557--vertrauens--und-sperrstände-in-der-ablage-und-bestätigung-nach-restore) | SEC-123 bis SEC-126 (SPEC-057), `TCF-SC-01` bis `TCF-SC-08`, `EMR-SC-01` bis `EMR-SC-08` (SPEC-573) | `E2E-062` (SPEC-085) |
-| [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) | [LH-FA-58.a](#lh-fa-58a--fachdomänenunabhängige-zugriffsentscheidung), [SPEC-646](#spec-646--modul-blf-decision-ports-und-abhängigkeiten), [SPEC-647](#spec-647--entscheidungsanfrage-und-entscheidung), [SPEC-648](#spec-648--entscheidungsmodell-und-auswertung), [SPEC-656](#spec-656--entscheidungssatz-erklärung-und-datenschutz), [SPEC-658](#spec-658--fehlercodes-der-dynamischen-policy) | `DEC-CT-01` bis `DEC-CT-11` ([SPEC-659](#spec-659--vertragsfälle-der-dynamischen-policy)), `DPOL-E2E-001` bis `DPOL-E2E-004`, `DPOL-E2E-016` (SPEC-660), SEC-221 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
+| [LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) | [LH-FA-58.a](#lh-fa-58a--fachdomänenunabhängige-zugriffsentscheidung), [SPEC-646](#spec-646--modul-blf-decision-ports-und-abhängigkeiten), [SPEC-647](#spec-647--entscheidungsanfrage-und-entscheidung), [SPEC-648](#spec-648--entscheidungsmodell-und-auswertung), [SPEC-656](#spec-656--entscheidungssatz-erklärung-und-datenschutz), [SPEC-658](#spec-658--fehlercodes-der-dynamischen-policy) | `DEC-CT-01` bis `DEC-CT-11` ([SPEC-659](#spec-659--vertragsfälle-der-dynamischen-policy)), `DPOL-E2E-001` bis `DPOL-E2E-004`, `DPOL-E2E-016` (SPEC-660), E2E-066 (SPEC-085), SEC-221 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
 | [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen) | [LH-FA-59.a](#lh-fa-59a--sicherheitsinformationen-und-auflagen), [SPEC-649](#spec-649--quellen-und-sicherheitsinformationen), [SPEC-650](#spec-650--auflagen), [SPEC-651](#spec-651--gültigkeitsgrenze), [SPEC-658](#spec-658--fehlercodes-der-dynamischen-policy) | `DEC-CT-07` bis `DEC-CT-09` (SPEC-659), `DPOL-E2E-005` bis `DPOL-E2E-008` (SPEC-660), SEC-226 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
 | [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) | [LH-FA-60.a](#lh-fa-60a--generische-trust-infrastruktur), [SPEC-649](#spec-649--quellen-und-sicherheitsinformationen), [SPEC-659](#spec-659--vertragsfälle-der-dynamischen-policy) | `SIG-CT-01` bis `SIG-CT-06` (SPEC-659), `DPOL-E2E-009` bis `DPOL-E2E-011` (SPEC-660), SEC-222 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
 | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) | [LH-FA-61.a](#lh-fa-61a--neubewertung-und-kontrollierte-durchsetzung), [SPEC-652](#spec-652--enforcement-points-und-lebenszyklus-des-zugriffs), [SPEC-653](#spec-653--invalidierung-neubewertung-und-maßnahmen), [SPEC-654](#spec-654--schutzoperation), [SPEC-655](#spec-655--ablage-neustart-restore-und-sperre-externer-freigaben), [SPEC-657](#spec-657--aktionen-audit-und-datensätze-der-dynamischen-policy) | `PEP-CT-01` bis `PEP-CT-06` (SPEC-659), `DPOL-E2E-012` bis `DPOL-E2E-019` (SPEC-660), SEC-223 bis SEC-225 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
@@ -14840,9 +14841,10 @@ die Zustandsorakel und Effektjournale sind der Inhalt dieses Abschnitts, das beg
 | E2E-062 | Anker V für die Mandanten A und B, W für C; Ankerwechsel mit Überlappungsfenster, Notfallentzug eines Schlüssels im Fenster; Notfallentzug von V durch den Security Officer von A, dann durch den Betreiber; Restore mit älterem Sperrstand | Wirkungen und Audit nach SPEC-556 und SPEC-557; Altschlüssel bis Fensterende angenommen, entzogener Schlüssel sofort abgewiesen | beide |
 | E2E-063 | Tilgung berechneter Werte ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), SPEC-997, SPEC-998): O mit synthetischem Wert W; X berechnet A aus W in umgeformter Schreibweise, Y berechnet B aus A, Z übernimmt B durch einen Befehl in ein nicht berechnetes Attribut; mehrere Versionen von X und Y mit W, eine frühere ohne; ein zweites Objekt O2, das A einmal mit gleichem Ergebnis bestätigt. Läufe: (1) Beziehung X zu O entfernt und neu berechnet, danach O gelöscht; (2) O mit bestehender Beziehung über O2 gelöscht, Ergebnis von A gleich; (3) Y rechnet vor X (Haltepunkt, SPEC-087); (4) Abbruch des Workers nach der ersten Gruppe; (5) Restore auf einen Stand vor der Löschung; (6) Lauf 1 mit Bestand ohne Quellmengen, eine Version von X mehr als `DERIVATION_CLOCK_MARGIN` vor O entstanden; (7) X berechnet am selben Objekt A2 aus A; (8) X berechnet zusätzlich C aus B von Y, sodass sein Auftrag zweimal rechnet, die Löschung gibt über C der löschenden Person ein Recht | Nach dem Ende der Neuberechnung enthält keine Version von X und Y den Wert in einer Schreibweise der Regeln, in (2) allein die geltende Version von A, mit der Quellmenge ohne O; die Zahl der Versionen, die übrigen Attribute und die Herkunft sind unverändert, die frühere Version ohne W behält ihren Wert; der Wert in Z bleibt; Y wartet in (3) auf X und zählt keinen Versuch; in (5) sind A und B bestimmt und tragen den neuen Wert, der keiner Identität ein Recht gibt; in (7) schreibt ein Auftrag A und A2 zusammen; in (8) sind A und B geschrieben, bevor C gerechnet ist, C zählt keinen Versuch und wird unbestimmt, weil die Urheber der Löschung bis dahin gelten; keine Tilgung ist offen, keine Quellmenge nennt O. In (6) gilt dasselbe, die frühere Version ohne W darf unbestimmt sein, die vor O entstandene behält ihren Wert. Rote Mutationen: betroffene Positionen aus den heutigen Relationen bestimmen (1); allein nach der Zeichenfolge W suchen; nur direkte Quellen führen (Y); Bestätigen ersetzt die Menge, bevor O gelöscht ist (2); der ganze Auftrag wartet statt der Position (7, 8); der Auftrag schließt ohne die ausgelassene Position ab (8); `unknown` macht jeden Wert unbestimmt (5) | beide |
 | E2E-064 | Nicht gelungene Neuberechnung nach dem Löschen (SPEC-998 Nr. 4 und Nr. 5): Aufbau wie E2E-063, A mit einer Erlaubnis und einem Verbot; (a) das Zurückschreiben wirkt zu Gunsten der löschenden Person; (b) die Neuberechnung scheitert bis `MAX_RECALC_ATTEMPTS`; (c) kein aktiver Stand führt A mehr; (d) zu A besteht schon ein Vermerk mit einer `baseline` aus W; (e) dieselbe Löschung betrifft mehr Objekte als eine Gruppe, die Hälfte scheitert; (f) die Prüfung überschreitet `POLICY_CHANGE_CHECK_EFFORT` dauerhaft; (g) die Löschung wird nach einem Restore erneut angewendet, und der neue Wert gibt einer Identität ein Recht: Bestätigen durch P, danach bestätigen V und F die Stände von X (SPEC-994), dann bestätigen V und danach P den Wert, zusätzlich mit dauerhaft überschrittener Grenze und einem weiteren Versuch zwischen der Bestätigung durch V und F und der durch P; (h) bei der Löschung steht ein Auftrag für A an X in je einem Lauf in `PENDING`, `IN_PROGRESS` (Haltepunkt vor dem Zurückschreiben), `COMPLETED`, `QUARANTINED` und `DISCARDED` (SPEC-004 a)), die Neuberechnung nach der Löschung gelingt; (i) wie (g), aber nach der Bestätigung durch V und F ergänzt eine weitere Änderung mit unbekannten Urhebern und Vorteil den Vermerk, danach bestätigt P; (j) J trug zum Vermerk bei, geht nach `QUARANTINED`, Q nimmt ihn wieder auf, danach bestätigt Q; danach in (a) Bestätigen durch eine Person, der der neue Wert ein Recht gäbe, und durch eine unbeteiligte, in (b) `resume` | A und B sind unbestimmt, keine Version und kein Vermerk trägt W, der Vermerk trägt `baselineErased`; die Erlaubnis entfällt, das Verbot trifft zu, in (e) allein an den gescheiterten Objekten, die übrigen tragen ihren neuen Wert; in (a) `OWN_ADVANTAGE_REJECTED` für die erste Person, die zweite bestätigt; in (b) endet die Unbestimmtheit mit der gelungenen Neuberechnung; in (f) ist die Tilgung beendet und B gerechnet; in (g) sind das erste Bestätigen durch P und das durch V `FOUR_EYES_VIOLATION`, das letzte durch P gelingt, auch nach dem weiteren Versuch; in (h) endet die Tilgung in jedem Lauf ohne Eingriff, A trägt den neuen Wert, keine Version trägt W, und der alte Auftrag bleibt in den Läufen `QUARANTINED` und `DISCARDED` in seinem Zustand; in (i) ist das Bestätigen durch P `FOUR_EYES_VIOLATION`, bis zwei Personen die Stände erneut bestätigt haben; in (j) `FOUR_EYES_VIOLATION`. Rote Mutationen: `QUARANTINED` lässt den alten Wert stehen; `baseline` bleibt; fehlende `baseline` gilt als „kein Wert“; `POLICY_LIMIT_EXCEEDED` beendet die Tilgung nicht (f); `unknown` im Vermerk bleibt nach der Bestätigung der Stände oder V und F treten nicht an seine Stelle (g); die Position mit unbestimmtem Wert gilt nicht als Stand (g); die Wiederholung schreibt `unknown` erneut (g); ein Auftrag in `QUARANTINED` zählt als offen (h); das Ergänzen eines Vermerks schreibt `unknown` nicht in die Position (i); allein die Kennung des Auftrags zählt (j) | beide |
+| E2E-066 | Typ der Stellvertretungen (SPEC-646 Nr. 1 e), SPEC-648 Nr. 1 e)): (a) eine Installation mit `blf-decision` und `blf-decision-types`; (b) darin Anlegen, Ändern und Löschen einer Stellvertretung über den Objektport, Anlegen über `DecisionAdminPort.delegate`; (c) dieselbe Installation ohne `blf-decision-types` | (a) endet `READY`; (b) über den Objektport `MANAGED_TYPE_WRITE_REJECTED` ohne Mutation, über `delegate` gelingt es; (c) `TYPE_REGISTRATION_INVALID` mit `decision_delegation` in `parameter` | beide |
 
-Die Szenarien E2E-001 bis E2E-056 und E2E-059 bis E2E-064 sind verbindliche Zielabdeckung. Die Szenarien laufen mit
-mindestens einer Beispieldomäne ohne IAM-Bezug; sie trägt den Nachweis der zweiten Beispieldomäne
+Die Szenarien E2E-001 bis E2E-056, E2E-059 bis E2E-064 und E2E-066 sind verbindliche Zielabdeckung. Die Szenarien laufen
+mit mindestens einer Beispieldomäne ohne IAM-Bezug; sie trägt den Nachweis der zweiten Beispieldomäne
 ([`LH-FA-09`](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)).
 IAM-JML-Szenarien werden separat in den Anwendungs- und Adapter-E2E gepflegt (SPEC-090).
 
@@ -17330,7 +17332,8 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 | `blf-catalog` | BLF-Kern: Paket-/Snapshot-Verträge mit Freigabenachweis, Allowlist und Entgegennahme (SPEC-041, SPEC-336); Typregistratur, Snapshot-Ableitung und Vergleich (SPEC-253, SPEC-255); `CatalogView` (SPEC-440 Nr. 6); Umsetzung von `SchemaQueryPort` und `SnapshotComparator` (SPEC-255) | `blf-api`, `blf-model`, `blf-rules` | Remote-Transport im Kern |
 | `blf-security` | BLF-Kern: Security-Kontext/Policies; Pseudonymisierung (Verfahren, Rückführung, Läufe, SPEC-236); Bindungen des Betreibers (SPEC-357); Autorisierungsschritt, `AuditWriter`, `CommandLedger` und `OperatorDeclarations` (SPEC-440 Nr. 6); Umsetzung von `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort` und `AuditRecovery` (SPEC-481, SPEC-482, SPEC-484); Umsetzung von `TrustProtection` und Aufruf von `DecisionInvalidation` bei Sperren und Fassungen (SPEC-646 Nr. 3 c), SPEC-653 Nr. 2 g)) | `blf-api`, `blf-model`; Kryptographie des JDK | IAM-Policy-Implementierung |
 | `blf-policy` | BLF-Kern: ausgelieferte Umsetzung der Policy mit Berechtigungsmodell, Prüffällen, Prüfung auf eigene Vorteile und Berechtigungsabfragen (SPEC-382 bis SPEC-388); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | IAM, Adapter, eigener Datenbestand; Pflichtabhängigkeit eines anderen Moduls |
-| `blf-decision` | BLF-Kern: externe Zugriffsentscheidung mit Sicherheitsinformationen, Auflagen, Enforcement Points, Invalidierung, Schutzoperation und Sperre nach einem Restore (SPEC-646 bis SPEC-660); Typmodul mit `decision_delegation` (SPEC-646 Nr. 1 e)); Umsetzung von `DecisionInvalidation`, `ActorSubjects`, `MutationGuard` und `MutationParticipant` (SPEC-646 Nr. 3); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | IAM, `blf-policy`, Adapter, Datenbestand außerhalb von `RecordStore` und Ablage; Pflichtabhängigkeit eines anderen Moduls (`ARCH-NEG-36`, `ARCH-NEG-37`) |
+| `blf-decision` | BLF-Kern: externe Zugriffsentscheidung mit Sicherheitsinformationen, Auflagen, Enforcement Points, Invalidierung, Schutzoperation und Sperre nach einem Restore (SPEC-646 bis SPEC-660); Umsetzung von `DecisionInvalidation`, `ActorSubjects`, `MutationGuard` und `MutationParticipant` (SPEC-646 Nr. 3); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | IAM, `blf-policy`, Adapter, Datenbestand außerhalb von `RecordStore` und Ablage; Pflichtabhängigkeit eines anderen Moduls (`ARCH-NEG-36`, `ARCH-NEG-37`) |
+| `blf-decision-types` | Typartefakt (Typmodul, SPEC-253 Nr. 1): Typ `decision_delegation` (SPEC-646 Nr. 1 e)) | `blf-api` (Annotationen) | Jede andere Abhängigkeit; Logik |
 | `blf-provisioning-api` | BLF-Port-Modul der Provisionierungsbibliothek: Ports, Verträge und Datentypen (SPEC-674 bis SPEC-678) | `blf-api` | IAM, Adapter, Client-Bibliotheken; Abhängigkeit eines Kern-Moduls (`ARCH-NEG-38`, `ARCH-NEG-39`) |
 | `blf-provisioning` | BLF-Kern: fachdomänenunabhängige Provisionierungsbibliothek mit Zustandsmaschine, Sperren, Prüfungen, Verifikation, Bestand und Restore-Sperre (SPEC-674 bis SPEC-682); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-provisioning-api` | IAM, Adapter, Netzwerk- und Client-Bibliotheken, `blf-decision`, `blf-policy`; Abhängigkeit eines Kern-Moduls (`ARCH-NEG-38`, `ARCH-NEG-39`) |
 | `blf-testing` | Werkzeug: Testkit/Conformance der BLF-Linie; Port-Contract-Fixtures der Ports in `blf-api` und `blf-provisioning-api` (SPEC-682) und Contract-Szenarien ihrer Driving Ports (SPEC-078, SPEC-299 Nr. 2); die Fälle der Ports in `open-iam-api` liegen in `open-iam-testing` (SPEC-110); die gebundenen Doubles als Test-Fixtures, die nicht zur veröffentlichten Komponente gehören (SPEC-299 Nr. 2 f)) | Öffentliche Test-/Runtime-APIs; die Test-Fixtures allein `blf-api`, die Hauptquellen von `blf-testing` und `snakeyaml-engine` | Produktive Abhängigkeit auf das Testkit; jede Abhängigkeit auf ein IAM-Modul; eine Kante der Test-Fixtures auf ein Modul des Kerns außer `blf-api`; der Test-Fixtures-Teil im veröffentlichten Artefakt |
@@ -17347,11 +17350,11 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 | `blf-type-processor` | Werkzeug: Prozessor der Beschreibung der Typen (SPEC-253 Nr. 13) für KSP und `javac`; läuft beim Übersetzen eines Typmoduls, nicht in der Anwendung | `blf-api`, die Schnittstelle von KSP und die Annotationsverarbeitung des JDK | Abhängigkeit zur Laufzeit; Kern, IAM, Adapter |
 | `blf-bom` | Maven POM / Versionskatalog | Nur `dependencyManagement` | Runtime-Dependency, Drittanbieter-Pins |
 
-Typmodule (SPEC-253 Nr. 1) stehen nicht in dieser Matrix: Das Typmodul der Anwendung ist ein eigenes Artefakt mit
-eigenen Koordinaten (SPEC-201), die Typartefakte der IAM-Module führt SPEC-110. Die Referenzanwendung (SPEC-283) steht
-nicht in dieser Matrix: Sie ist die vom Projekt bereitgestellte Anwendung des Nachweises und kein veröffentlichtes
-Artefakt der Library, hat keinen Eintrag im `blf-bom` (SPEC-108) und trägt keine Kompatibilitätszusage (SPEC-063).
-Dasselbe gilt für ihre Typmodule (SPEC-283 Nr. 6).
+Außer `blf-decision-types` stehen Typmodule (SPEC-253 Nr. 1) nicht in dieser Matrix: Das Typmodul der Anwendung ist ein
+eigenes Artefakt mit eigenen Koordinaten (SPEC-201), die Typartefakte der IAM-Module führt SPEC-110. Die
+Referenzanwendung (SPEC-283) steht nicht in dieser Matrix: Sie ist die vom Projekt bereitgestellte Anwendung des
+Nachweises und kein veröffentlichtes Artefakt der Library, hat keinen Eintrag im `blf-bom` (SPEC-108) und trägt keine
+Kompatibilitätszusage (SPEC-063). Dasselbe gilt für ihre Typmodule (SPEC-283 Nr. 6).
 Ihre Test-Fixtures-Kante für speichergebundene Kompositionsproben regeln SPEC-061 und SPEC-542 Anm. 10 Nr. 1 a).
 
 Die Matrix führt keine Komposition: Die Komposition, also die Verdrahtung von Kern, Ports und Adaptern zu einer
@@ -17461,7 +17464,7 @@ heißt, dass die Einbindung optional ist.
 Die Test-Fixtures-Kanten der IAM-Anwendungsmodule und die separate Test-Fixtures-Kante des Projekts
 `referenzanwendung` richten sich nach SPEC-061. Die Referenzanwendung ist kein Artefakt dieser Matrix.
 
-Die Typartefakte stehen im `open-iam-bom` und werden in die Anwendung in derselben Version eingebunden
+Die Typartefakte dieser Matrix stehen im `open-iam-bom` und werden in die Anwendung in derselben Version eingebunden
 (SPEC-253 Nr. 7).
 
 `blf-bom` verwaltet BLF-Artefakte, `open-iam-bom` IAM-Artefakte. Die Kompositionsrichtung ist `Anwendung → open-iam-api
@@ -28845,7 +28848,7 @@ Gegenstand der Abschnitte dieses Kapitels:
 ### SPEC-253 — Typdeklaration und Registrierung
 1. **Typmodul:** Ein Typmodul ist eine eigene Bibliothek (Gradle-Projekt `java-library` bzw. Kotlin-JVM-Bibliothek) und
    damit ein eigenes Maven-Artefakt: Das Typmodul der Anwendung trägt eigene Koordinaten (SPEC-201), die Typartefakte
-   der IAM-Module folgen Nr. 7.
+   der IAM-Module folgen Nr. 7, das Typartefakt `blf-decision-types` folgt SPEC-646 Nr. 1 e).
    - a) Es enthält ausschließlich Typdeklarationen, Annotationen und reine Datenklassen und hängt nur von den
      Annotationen in `blf-api`, der Kotlin-Standardbibliothek und den JDK-Datentypen nach SPEC-254 ab. Beim Übersetzen
      läuft dazu der Prozessor `blf-type-processor` (Nr. 13); er ist keine Abhängigkeit des Artefakts. Die
@@ -29078,20 +29081,20 @@ Gegenstand der Abschnitte dieses Kapitels:
       bleibt er dort, aus `IN_PROGRESS` geht er nach einem schreibenden Aufruf des Versuchs nach `RECONCILING`, ohne
       ihn gilt der Fehler ohne Zielwirkung (SPEC-119 Nr. 3); die Wiederholung liest erneut und zählt gegen
       `PROVISIONING_MAX_READ_RETRIES` (SPEC-210), nach ihrer Erschöpfung folgt `QUARANTINED` mit `RETRIES_EXHAUSTED`.
-    - d) **Verwaltete Typen:** `role`, `account`, `org_unit` und `access_offer` und die Relationen `role_assignment`,
-      `account_of`, `org_unit_parent`, `identity_unit`, `identity_manager` und `identity_responsible` sind in der
-      Deklaration als verwaltet gekennzeichnet (Form: Nr. 12 d)). `identity_manager` und `identity_responsible` legen
-      zusätzlich fest,
+    - d) **Verwaltete Typen:** `role`, `account`, `org_unit`, `access_offer` und `decision_delegation` (SPEC-648
+      Nr. 1 e)) und die Relationen `role_assignment`, `account_of`, `org_unit_parent`, `identity_unit`,
+      `identity_manager` und `identity_responsible` sind in der Deklaration als verwaltet gekennzeichnet (Form: Nr. 12
+      d)). `identity_manager` und `identity_responsible` legen zusätzlich fest,
       dass sie beim Löschen ihres Ziels entfernt werden statt es zu verhindern (SPEC-125 b)); diese Festlegung gibt es
       nur an diesen beiden Relationen der IAM-Typartefakte. Der Typ `identity` trägt außerdem die Kennzeichnung
       teilnehmerpflichtig (SPEC-341 Nr. 1); auch sie gibt es nur an Typen der IAM-Typartefakte, sie ist keine Ergänzung
       am Feld (Nr. 3) und geht nicht in den Snapshot ein. Schreib-Commands der Objekt- und Relationsports (SPEC-017,
       SPEC-018, SPEC-216, SPEC-217), `APPLY_COMMAND` auf diese Ports und Regelpaket-Operationen werden darauf mit
       `MANAGED_TYPE_WRITE_REJECTED` ohne Mutation abgewiesen; geschrieben werden sie nur von den Use Cases des führenden
-      Moduls (SPEC-308, SPEC-309, SPEC-337, SPEC-338, Provisioning-Komponente). Lesen bleibt nach SPEC-126 möglich; für
-      `org_unit_parent`, `identity_unit`, `identity_manager`, `identity_responsible` und `role_assignment` schließt die
-      Deklaration jedoch `getRelation` und `listRelations` der Objektports aus (SPEC-440 Nr. 4 d)), und die Ports ihrer
-      Module lesen sie.
+      Moduls (SPEC-308, SPEC-309, SPEC-337, SPEC-338, SPEC-648 Nr. 1 e), Provisioning-Komponente). Lesen bleibt nach
+      SPEC-126 möglich; für `org_unit_parent`, `identity_unit`, `identity_manager`, `identity_responsible` und
+      `role_assignment` schließt die Deklaration jedoch `getRelation` und `listRelations` der Objektports aus (SPEC-440
+      Nr. 4 d)), und die Ports ihrer Module lesen sie.
     - e) `org_unit`: `name` (Text, Pflicht, `@Size(1, 255)`) mit den Relationen nach SPEC-337 Nr. 1; die Relationen von
       `identity` (`identity_unit`, `identity_manager`, `identity_responsible`) deklariert das Typartefakt am Typ
       `identity` (SPEC-337, SPEC-338). Der Typ `org_unit` ist nicht erweiterbar (Nr. 8).
@@ -29102,8 +29105,8 @@ Gegenstand der Abschnitte dieses Kapitels:
       nullbar). Das Typartefakt deklariert keine Relationen; die angebotenen Beziehungen sind Relationen der Typen der
       Anwendung und nicht verwaltet.
 
-11. **Verlangte Typartefakte:** Jedes eingebundene IAM-Modul, das an der Initialisierung teilnimmt, verlangt seine
-    Typen:
+11. **Verlangte Typartefakte:** Jedes eingebundene IAM-Modul, das an der Initialisierung teilnimmt, und `blf-decision`
+    verlangen ihre Typen:
 
     | Eingebundenes Modul | Verlangte Typen |
     |---|---|
@@ -29112,6 +29115,7 @@ Gegenstand der Abschnitte dieses Kapitels:
     | `open-iam-governance` | wie `open-iam-access`, von dem es abhängt |
     | `open-iam-provisioning`, wenn `identity` registriert ist | `account` (`open-iam-provisioning-types`) |
     | `open-iam-provisioning` ohne `identity` | keine |
+    | `blf-decision` | `decision_delegation` (`blf-decision-types`) |
 
     - a) Der kleinste Satz einer Anwendung mit Identitätsverwaltung sind `open-iam-api`, `open-iam-identity` und
       `open-iam-identity-types` mit den Bausteinen des BLF, die sie verlangen.
@@ -29162,7 +29166,7 @@ Gegenstand der Abschnitte dieses Kapitels:
       Löschen ihres Ziels entfernt statt es zu verhindern) und `readableViaObjectPorts` (`false` schließt
       `getRelation` und `listRelations` der Objektports aus) an der `@Relation`. Gesetzt sind:
 
-      - `@Managed`: `role`, `account`, `org_unit`, `access_offer`.
+      - `@Managed`: `role`, `account`, `org_unit`, `access_offer`, `decision_delegation`.
       - `@ParticipantRequired`: `identity`.
       - `managed = true`: `role_assignment`, `account_of`, `org_unit_parent`, `identity_unit`, `identity_manager`,
         `identity_responsible`.
@@ -29172,10 +29176,10 @@ Gegenstand der Abschnitte dieses Kapitels:
 
       Eine Kennzeichnung an einem anderen Typ oder einer anderen Relation, auch in einem Typmodul der Anwendung, ist
       `TYPE_REGISTRATION_INVALID` mit dem Feldpfad `typeId` bzw. `typeId.relationId` ohne Wert. Die Typregistratur
-      prüft nicht, dass der genannte Typ sie trägt: Das hält der Test des Typartefakts (Nr. 7), weil eine `typeId`
-      installationsweit einmal vorkommt. Eine Kennzeichnung ist keine Ergänzung (Nr. 3), geht nicht in Snapshot,
-      kanonische Form und Version ein (SPEC-255 Nr. 1 nennt sie nicht) und gilt für die Installation, nicht je
-      Mandant. Die Typregistratur hält sie als eigene unveränderliche Sicht neben den Snapshots; die Anwendungsfälle
+      prüft nicht, dass der genannte Typ sie trägt: Das hält der Test des Typartefakts (Nr. 7, SPEC-646 Nr. 1 e)),
+      weil eine `typeId` installationsweit einmal vorkommt. Eine Kennzeichnung ist keine Ergänzung (Nr. 3), geht nicht
+      in Snapshot, kanonische Form und Version ein (SPEC-255 Nr. 1 nennt sie nicht) und gilt für die Installation, nicht
+      je Mandant. Die Typregistratur hält sie als eigene unveränderliche Sicht neben den Snapshots; die Anwendungsfälle
       nach Nr. 10 d), SPEC-125 b), SPEC-440 Nr. 4 d) und SPEC-341 Nr. 1 lesen sie dort (Lesart der Spezifikation:
       Nr. 3 und Nr. 10 d) schließen Feld und Snapshot aus, ein Typmodul darf nur von den Annotationen abhängen, und
       „nur an Typen der IAM-Typartefakte“ ist ohne Liste der Typen nicht prüfbar).
@@ -30176,8 +30180,8 @@ vorhandene Szenarien und Gates zu (SPEC-280).
      für die ganze Installation. Ein Prozess, der die Komposition für Messungen und Proben startet, führt deshalb
      `referenzanwendung-messung-types` als einziges Typmodul im Classpath; im Classpath jedes Prozesses, der eine andere
      Komposition der Referenzanwendung startet, fehlt es. Eine andere Komposition führt
-     `referenzanwendung-identity-types` und die Typartefakte, die ihre eingebundenen IAM-Module verlangen (SPEC-253
-     Nr. 11), die Basiskomposition also `open-iam-identity-types`, `open-iam-access-types` und
+     `referenzanwendung-identity-types` und die Typartefakte, die ihre eingebundenen Module verlangen (SPEC-253 Nr. 11),
+     die Basiskomposition also `open-iam-identity-types`, `open-iam-access-types` und
      `open-iam-provisioning-types`. Das gilt im Betrieb, in Messungen und in Tests gleich: Ein Test startet eine
      Komposition mit denselben Typmodulen im Classpath wie der Betrieb. Ein Fall je Komposition hält die Typmodule des
      Classpath und die Typen ihres Snapshots gegen die erwartete Menge.
@@ -30231,9 +30235,11 @@ Stelle des Lastenhefts auslegt, deren Wortlaut mehr als eine Umsetzung zulässt.
      mit `blf-decision` `ARCHIVE_CONFIGURATION_INVALID`, weil der Nachweis nach SPEC-655 dort steht.
    - d) Die Datensätze stehen im Grundschema des Moduls mit dem Präfix `blf_dp_` (SPEC-256 Nr. 1, SPEC-657 Nr. 3); jeder
      trägt `tenant_id` an erster Stelle des Schlüssels.
-   - e) Das Paket `io.github.pt9912.openiam.blf.decision.types` in `blf-decision` ist dessen Typmodul (SPEC-253 Nr. 1)
-     und deklariert allein den verwalteten Typ `decision_delegation` (SPEC-648 Nr. 1 e)); es folgt den Regeln eines
-     Typmoduls (`ARCH-NEG-12`). Die Initialisierung lädt es, wenn `blf-decision` gebunden ist.
+   - e) Das Artefakt `blf-decision-types` ist das Typmodul zu `blf-decision` (SPEC-253 Nr. 1), im Paket
+     `io.github.pt9912.openiam.blf.decision.types`. Es hängt allein von `blf-api` ab und deklariert allein den
+     verwalteten Typ `decision_delegation` (SPEC-648 Nr. 1 e)); es folgt den Regeln eines Typmoduls (`ARCH-NEG-12`).
+     Seine Version folgt dem BLF (SPEC-108 Nr. 1). `blf-decision` hängt nicht von ihm ab; die Anwendung bindet beide in
+     derselben Version ein. Fehlt es, gilt SPEC-253 Nr. 11 b).
 2. **Driving Ports:**
 
    | Port | Zweck | Aufrufer | Stelle |
@@ -30562,15 +30568,15 @@ f) und [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformat
    - c) `maxValidity` liegt zwischen 1 s und `DECISION_MAX_VALIDITY` (SPEC-661); fehlt es, gilt dieser Wert.
    - d) Jede Aktivierung schreibt die Generation des Modells in die Ablage (SPEC-655 Nr. 1) und invalidiert die
      laufenden Entscheidungen des Mandanten (SPEC-653 Nr. 2 a)).
-   - e) Stellvertretungen sind Objekte des verwalteten Typs `decision_delegation` aus dem Typmodul von `blf-decision`
-     (SPEC-646 Nr. 1 e)) mit den Attributen `representativeIssuer`, `representativeId`, `subjectType`, `subjectId`,
-     `actions` (Liste von Text), `validFrom`, `validTo` und `endedAt`; Schreiben über die Objektports ist
-     `MANAGED_TYPE_WRITE_REJECTED`, Lesen folgt SPEC-126. Anlegen und Beenden über `DecisionAdminPort.delegate` und
-     `endDelegation` verlangen `decision.delegate` (SPEC-657 Nr. 1) und `delegations.allowed` mit der Aktion im Modell,
-     sonst `DELEGATION_NOT_AUTHORIZED`. Nennt `ActorSubjects` (SPEC-646 Nr. 3 e)) für den Aufrufer den Vertreter oder
-     das Subjekt nicht als fremd, ist es eine Stellvertretung zu eigenen Gunsten: `OWN_ADVANTAGE_REJECTED`, auditiert,
-     ohne Wirkung. Eine eigene Gunst liegt vor, wenn der Aufrufer selbst Vertreter ist oder dieselbe Person wie der
-     Vertreter.
+   - e) Stellvertretungen sind Objekte des verwalteten Typs `decision_delegation` aus dem Typartefakt
+     `blf-decision-types` (SPEC-646 Nr. 1 e)) mit den Attributen `representativeIssuer`, `representativeId`,
+     `subjectType`, `subjectId`, `actions` (Liste von Text), `validFrom`, `validTo` und `endedAt`; Schreiben über die
+     Objektports ist `MANAGED_TYPE_WRITE_REJECTED`, Lesen folgt SPEC-126. Anlegen und Beenden über
+     `DecisionAdminPort.delegate` und `endDelegation` verlangen `decision.delegate` (SPEC-657 Nr. 1) und
+     `delegations.allowed` mit der Aktion im Modell, sonst `DELEGATION_NOT_AUTHORIZED`. Nennt `ActorSubjects` (SPEC-646
+     Nr. 3 e)) für den Aufrufer den Vertreter oder das Subjekt nicht als fremd, ist es eine Stellvertretung zu eigenen
+     Gunsten: `OWN_ADVANTAGE_REJECTED`, auditiert, ohne Wirkung. Eine eigene Gunst liegt vor, wenn der Aufrufer selbst
+     Vertreter ist oder dieselbe Person wie der Vertreter.
    - f) `principalMatch` sagt, welche Subjekte eines Typs einem Principal gehören: `ATTRIBUTE` die Objekte des Typs,
      deren genanntes Attribut den Text `<issuer>|<principalId>` des Principals trägt, `IDENTITY` die Identitäten, die
      `ActorSubjects` der IAM-Komposition nennt. Ohne Angabe gehört einem Principal kein Subjekt dieses Typs.
@@ -33505,3 +33511,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-23 | Port-Modul `blf-provisioning-api` in den Struktur-Regeln nachgezogen: Rollen, Port-Listen und Verbotsliste der Worker, `HEX-05`, `ARCH-NEG-17` mit Beispiel der fünf Port-Namen, Beispiele zu `ARCH-NEG-38` und `ARCH-NEG-39`, `portId` und Ort der Vertragsfälle von `TargetConnector`; `blf-decision` in den Listen des Kerns (SPEC-061, SPEC-082, SPEC-107, SPEC-279, SPEC-299 Nr. 2 und Nr. 6) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Lastenheft 0.120.0, Abweichung und gewollte Änderung getrennt: Die Bibliothek führt außer für `iam` je Inhalt einer Ressource, ob er hinzuzufügen, bestätigt oder zu entfernen ist; ein Auftrag ändert allein das Geschuldete, nie eine Abweichung, und ist an seinem Teil gemessen `VERIFIED`; über Abweichungen entscheidet die Fachdomäne im `DriftHandler` mit `RESTORE`, `RESTRICT` oder `REPORT_ONLY`; `Drift` nennt fehlende und zusätzliche Mitglieder getrennt und je Feld die Richtung; `ResourceView.inSync` sagt, ob der Sollzustand zuletzt vollständig gelesen wurde; Fälle `PRV-CT-98` bis `PRV-CT-102` und `PTC-CT-12` (SPEC-675 Nr. 5 und Nr. 7, SPEC-677 Nr. 1, Nr. 3, Nr. 4 und Nr. 7, SPEC-678 Nr. 1, SPEC-679 Nr. 1 bis Nr. 3, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Berichtigt: Die Artefaktmatrix nennt bei `open-iam-provisioning` die Aufträge über die Zustandsmaschine von `blf-provisioning` (SPEC-110, SPEC-674 Nr. 2); der Verweis auf die Regel zum Wechsel des Zugangs nennt sie beim Inhalt (SPEC-677 Nr. 7 a)); Teilfälle zur Häufigkeit der Vorlage einer Abweichung: ein Auftrag je `desiredVersion` einmal, jede Bestandsaufnahme erneut (`PRV-CT-100`); `restoreId` ist überall der Text der Restore-Angabe mit 1 bis 64 Zeichen (SPEC-428 Nr. 6), auch in den Sperren externer Freigaben und der Fachdomänen und im Audit-Block `decision` ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | Typ der Stellvertretungen als eigenes Typartefakt `blf-decision-types`: `decision_delegation` ist verwaltet und gekennzeichnet, `blf-decision` verlangt ihn, Fall `E2E-066` (SPEC-253 Nr. 1 und Nr. 10 bis Nr. 12, SPEC-646 Nr. 1 e), SPEC-648 Nr. 1 e), SPEC-107, SPEC-279 Nr. 2, SPEC-283 Nr. 6 d), SPEC-085); die Zahl der Artefakte entfällt (SPEC-059) ([LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung), [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
