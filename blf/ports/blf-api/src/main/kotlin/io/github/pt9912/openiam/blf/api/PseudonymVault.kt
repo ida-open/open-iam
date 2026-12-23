@@ -38,6 +38,15 @@ interface PseudonymVault {
     fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry?
 
     /**
+     * Der gebundene Eintrag einer Mutation (SPEC-236 Nr. 8 j)): sperrt den Eintrag zu `(context, token)` ausschließlich
+     * bis zum Ende der Transaktion und liefert danach seinen vollständigen aktuellen Stand, auch wenn der vorige Halter
+     * ihn geändert hat. `null` für einen unbekannten und für einen während des Wartens entfernten Eintrag. [addRef],
+     * [release], [reseal] und [eraseTenant] warten auf dieselbe Sperre, [find] und [get] nicht. Gewährt die
+     * Datenhaltung die Sperre oder den aktuellen Stand nicht, ist das `CONFLICT` (SPEC-441 Nr. 2 c) und d)).
+     */
+    fun getForUpdate(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry?
+
+    /**
      * Legt den Eintrag mit seinem `refCount` an. Ein `refCount` unter 1 ergibt [IllegalArgumentException] vor
      * Zugriff auf die Datenhaltung. Trifft der Eintrag `(context, token)` oder einen Suchschlüssel
      * `(context, keyId, mac)` eines vorhandenen Eintrags, wirft er [StoreViolation] mit

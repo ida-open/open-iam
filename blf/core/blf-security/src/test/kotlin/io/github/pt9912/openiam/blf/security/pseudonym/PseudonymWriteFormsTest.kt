@@ -329,6 +329,9 @@ class PseudonymWriteFormsTest {
         override fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
             error("nicht erwartet")
 
+        override fun getForUpdate(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
+            error("nicht erwartet")
+
         override fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
             error("nicht erwartet")
 

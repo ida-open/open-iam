@@ -72,6 +72,30 @@ class PostgresPseudonymVaultIntegrationTest {
         }
     }
 
+    /**
+     * Die Laufzeitrolle bindet den Eintrag allein über die freigegebene Funktion; die Tabellen kann sie weder sperren
+     * noch lesen. Eine Rolle ohne Ausführungsrecht erreicht die Funktion nicht.
+     *
+     * @spec SPEC-236 Nr. 1 · getrennter Datenbankzugang des Tresors
+     * @spec SPEC-236 Nr. 8 j) · gebundene Lesung der Laufzeitrolle
+     */
+    @Test
+    fun `Laufzeitrolle bindet den Eintrag über die Funktion ohne Recht an den Tabellen`() {
+        val context = AttributeContext(TenantId("vault-bindung"), "identity", "email")
+        unitOfWork.execute(TransactionScope.Tenant(context.tenantId)) { tx ->
+            vault.insert(tx, context.tenantId, entry(context, "bound"))
+            assertEquals("bound", vault.getForUpdate(tx, context.tenantId, context, "bound")?.token)
+        }
+        connectionAs(APP).use { runtime ->
+            denied(runtime, "SELECT token FROM blf_vault.blf_vault_entry FOR UPDATE")
+            denied(runtime, "SELECT token FROM blf_vault.blf_vault_entry")
+            denied(runtime, "SELECT mac FROM blf_vault.blf_vault_lookup")
+        }
+        connectionAs(NO_EXECUTE).use {
+            denied(it, "SELECT * FROM blf_vault.get_entry_for_update('vault-bindung', 'identity', 'email', 'bound')")
+        }
+    }
+
     /** @spec SPEC-236 Nr. 8 b), c) und g) · Kontext, Referenzzahl und Limit vor dem Funktionsaufruf */
     @Test
     fun `Bereich und Zahlengrenzen werden vor dem Funktionsaufruf geprüft`() {
@@ -81,6 +105,7 @@ class PostgresPseudonymVaultIntegrationTest {
         val context = foreign.copy(tenantId = allowed)
         restricted.execute(TransactionScope.Installation) { tx ->
             assertThrows(ScopeViolation::class.java) { vault.get(tx, allowed, foreign, "fremd") }
+            assertThrows(ScopeViolation::class.java) { vault.getForUpdate(tx, allowed, foreign, "fremd") }
             assertThrows(ScopeViolation::class.java) { vault.insert(tx, allowed, entry(foreign, "fremd")) }
             assertThrows(IllegalArgumentException::class.java) {
                 vault.insert(tx, allowed, entry(context, "null-ref", refs = 0))
@@ -89,6 +114,7 @@ class PostgresPseudonymVaultIntegrationTest {
         }
         restricted.execute(TransactionScope.Tenant(allowed)) { tx ->
             assertThrows(ScopeViolation::class.java) { vault.get(tx, foreign.tenantId, foreign, "fremd") }
+            assertThrows(ScopeViolation::class.java) { vault.getForUpdate(tx, foreign.tenantId, foreign, "fremd") }
         }
     }
 
