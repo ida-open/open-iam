@@ -68,10 +68,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Verbindung bleibt:** Eine Antwort ohne angekündigten Text endet erst, wenn die Plattform sie abgeschlossen hat.
+- [x] **Verbindung bleibt:** Eine Antwort ohne angekündigten Text endet erst, wenn die Plattform sie abgeschlossen hat.
       V-1 bis V-3 sind grün, ihre Mutationen rot; das KDoc von `UnneededText` nennt genau dieses Verhalten. Der Fall
       „eine Antwort ohne Text behält die Verbindung“ trägt kein `@spec SPEC-135` mehr (§3).
-- [ ] **Kein Hänger:** Angekündigter Text wird weiter abgebrochen, ein Fehler beendet die Antwort, und die Zeitgrenze
+- [x] **Kein Hänger:** Angekündigter Text wird weiter abgebrochen, ein Fehler beendet die Antwort, und die Zeitgrenze
       des Aufrufs gilt; stehen die Kopfzeilen bei ihrem Ablauf fest, zählt ihr Status. V-4 bis V-7 sind grün, ihre
       Mutationen rot.
 - [ ] **Gegenstelle ohne TLS:** Eine Gegenstelle, die in HTTP ohne TLS antwortet, endet mit `TRANSPORT_NOT_SECURED`, ob
@@ -81,29 +81,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Rot vor Grün: V-2 läuft zuerst gegen den unveränderten Ablauf und ist rot. V-1 kann dort ohne Last grün sein;
+- [x] Rot vor Grün: V-2 läuft zuerst gegen den unveränderten Ablauf und ist rot. V-1 kann dort ohne Last grün sein;
       dafür steht die Messung.
-- [ ] Messung, kein Gate: gleiche Zahl Aufrufe unter Last vor und nach der Korrektur, je JDK (21 und 25) und je Antwort
+- [x] Messung, kein Gate: gleiche Zahl Aufrufe unter Last vor und nach der Korrektur, je JDK (21 und 25) und je Antwort
       (200 mit Länge 0, 204). §7 nennt Commit, Aufbau, Last und Zahl der neuen Verbindungen. Nach der Korrektur ist sie
       in jedem Lauf 0.
-- [ ] Bestand: Kein Fall entfällt oder zieht um (`make umzugsbilanz`); Z-1 bis Z-15 aus slice-714 bleiben grün.
+- [x] Bestand: Kein Fall entfällt oder zieht um (`make umzugsbilanz`); Z-1 bis Z-15 aus slice-714 bleiben grün.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
-- [ ] `make test` (JDK 21 und 25), `make contract-test` und `make spec-abdeckung` mit Exit 0; die Matrix ist neu
+- [x] `make test` (JDK 21 und 25), `make contract-test` und `make spec-abdeckung` mit Exit 0; die Matrix ist neu
       erzeugt.
-- [ ] Integration (`SPEC-542` Anm. 10 Nr. 6 a)): Die Hauptquelle des Connectors ändert sich, sein Integrationsstempel
+- [x] Integration (`SPEC-542` Anm. 10 Nr. 6 a)): Die Hauptquelle des Connectors ändert sich, sein Integrationsstempel
       wird ungültig. `make integration-test` läuft am Stand der Verifikation, die Stempel sind committet;
       `make stempel-check` nennt danach keine Einheit ohne gültigen Stempel.
-- [ ] E2E (`SPEC-542` Anm. 10 Nr. 7): Der Diff ändert nach §3 keinen Auslöser, deshalb läuft keines. §7 belegt es mit
+- [x] E2E (`SPEC-542` Anm. 10 Nr. 7): Der Diff ändert nach §3 keinen Auslöser, deshalb läuft keines. §7 belegt es mit
       `git diff --name-only` gegen `main`; kommt doch einer hinzu, laufen alle E2E-Targets.
-- [ ] `make gates` mit Exit 0.
+- [ ] `make gates` mit Exit 0. — Exit 0 auf `3395f90ef`; der Lauf auf `main` steht aus, siehe §7.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung angefallen ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung angefallen ist.
       Zu prüfen sind `BEO-ALL/kommentar-beschreibt-nicht-den-code` und
       `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`. `BEO-ALL/flackernder-fall-unter-last` passt nicht ohne Weiteres: Die
       Ursache lag hier im geprüften Code.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 - [ ] Die nächste Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register), auch für wellenlose Arbeit.
 
 ## 3. Plan (vor Code)
@@ -212,17 +212,54 @@ Verifikation und Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - Dass die Plattform die Verbindung vor dem Abschluss zurücklegt, ist ihr Verhalten, keine dokumentierte Zusage; ein
-  neues JDK kann es ändern. V-1 zeigt das ohne Last womöglich nicht. — **Ausgang:** offen bis zur Closure.
+  neues JDK kann es ändern. V-1 zeigt das ohne Last womöglich nicht. — **Ausgang:** weiter offen, im Register als
+  [Plattformverhalten ohne Zusage](../observations/BEO-ALL/plattformverhalten-ohne-zusage/evidence/slice-732.md). Auf
+  den gepinnten JDKs 21.0.13.1 und 25.0.5.1 stimmt die Reihenfolge (Review und Verifikation am Quelltext, Messung in
+  §7).
+  Ändert sie sich, kostet das TLS-Handshakes; kein Ergebnis eines Aufrufs hängt daran.
 - Die Meldung, an der `Transport` eine Gegenstelle ohne TLS erkennt, kann ein neues JDK ändern. V-10 wird dann rot. —
-  **Ausgang:** offen bis zur Closure.
+  **Ausgang:** entfallen. V-10 läuft in `make test` auf beiden JDKs und fängt die Änderung ab. Bis dahin endete der
+  verpackte Fehler als Verbindungsabbruch, also auf der vorsichtigen Seite.
 - Ein anderer Fehler aus dem TLS-Aufbau kann verpackt als Verbindungsabbruch enden (§1). Eine eigene `SSLEngine`, die
   Fehler vor dem Ende des Handshakes selbst kennzeichnet, schlösse das. Träger ist
   [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) (§6 und Zelle TA-13). —
-  **Ausgang:** offen bis zur Closure.
+  **Ausgang:** weiter offen, übernommen von `slice-717`: Dessen DoD, Zelle TA-13 und §6 tragen es.
 
 ## 7. Closure-Notiz
 
-Bei der Closure ausfüllen.
+**Closure, vorbereitet am 2026-12-24.** Nach einer Antwort ohne Text nutzt der Keycloak-Connector dieselbe Verbindung
+weiter. Stehen die Kopfzeilen fest, gilt ihr Status auch nach Ablauf, Unterbrechung oder Abbruch. Eine Gegenstelle, die
+in HTTP ohne TLS antwortet, endet mit `TRANSPORT_NOT_SECURED`, auch wenn der `HttpClient` den Fehler verpackt.
+
+- **Offen vor `done/`:** Die Verifikation endet bei `9eac3ed35`. V-8 bis V-10 kamen danach und ändern `Transport.kt`.
+  Die Nachschau hat Code, Plattform und Fälle gelesen und trägt sie; Fälle, Mutationen und Lastmessung weist sie dem
+  Verifier zu. Der Punkt ist sicherheitskritisch, und seine roten Mutationen hat bisher allein der Implementer
+  beobachtet. Offen bleiben deshalb der dritte Liefer-Punkt, die Mutationen und „Review und Verifikation“.
+- **Was hat funktioniert:** Die Fälle liefen zuerst gegen den unveränderten Ablauf und waren dort rot. Die Messung
+  zeigte die Ursache, die ohne Last kaum auftritt.
+- **Was ging anders als geplant:**
+  - F-1: Ein Ablauf nach den Kopfzeilen verwarf Status und `Retry-After`. Der Slice schließt das mit V-7.
+  - Der Umfang wuchs um die Gegenstelle ohne TLS (§1), weil `make test` daran einmal rot war.
+- **Läufe und Befunde:** Abschnitte unten. Der Gate-Nachweis nennt `3395f90ef`; danach ändern sich allein
+  Markdown-Dateien unter `docs/`. `stempel.sh check` nennt keine Einheit ohne gültigen Stempel. Kein E2E-Auslöser.
+- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice, dort auch `make spec-abdeckung`.
+- **Übergabe:** [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) übernimmt die
+  übrigen verpackten Fehler des TLS-Aufbaus (TA-13).
+- **Lerneintrag, benannte Lücke:** Ein seltener roter Lauf von `make test` wurde nachgestellt statt wiederholt und war
+  ein Fehler im Connector, den schon `main` hatte: 2 bis 6 von rund 18000 Aufrufen. Der vorhandene Fall traf ihn nur
+  zufällig, weil er die Form des Fehlers der Plattform überließ. V-8 stellt sie fest ein.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Ein seltener roter Lauf gilt erst als Fehler des Tests, wenn
+  er nachgestellt und die Ursache dort belegt ist. Ändert ein Slice nach der Verifikation Hauptquellen, liest der
+  Verifier den neuen Teil, bevor der Slice schließt.
+- **Beobachtungs-Register:** Belege zu
+  [Fall flackert unter Last](../observations/BEO-ALL/flackernder-fall-unter-last/evidence/slice-732.md) (Gegenstück:
+  Ursache im Code),
+  [Kommentar neben dem Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-732.md) (F-3),
+  [Tag nennt mehr als der Fall](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-732.md)
+  (Z-13), [DoD sagt Ungebautes zu](../observations/BEO-ALL/dod-sagt-ungebautes-zu/evidence/slice-732.md) (N-1) und neu
+  [Plattformverhalten ohne Zusage](../observations/BEO-ALL/plattformverhalten-ohne-zusage/evidence/slice-732.md).
+  F-2, F-4, N-2, N-3 und V-B sind im Slice behoben, F-5 verlangt nichts; ohne Eintrag.
+- **Risiken aus §6:** eines entfallen, zwei weiter offen; Ausgänge dort.
 
 ### Belege des Baus
 
