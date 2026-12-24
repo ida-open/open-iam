@@ -119,7 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse für den Vergleich) | neu | Eine Stelle für Lesen, Entscheiden und Fehler; [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzen sie |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt`, `RelationExpressionReads.kt` | update | `eq`/`ne` kennen Typ, Objekt, Attribut und Form jedes geschützten Werts |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationPreparation.kt`, `RecalculationRunner.kt`, `RuleGraphCalculationPreview.kt` | update | Leseweg je Weg, Fehlercodes |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `PolicyQuellen.kt` | update | Quelle im Dekorator an die Engine |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `PolicyQuellen.kt` | update | `PolicyQuellen.evaluation` an die Engine reichen; slice-634 bindet sie schon, im Dekorator und auch ohne `blf-policy` |
 | `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/PseudonymizedAttributeUseTest.kt` | update | U1 bis U4; Zelle R8 aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) wird aufgeteilt |
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse), `RecalculationTest.kt`, `RuleGraphCalculationPreviewTest.kt`, `RecalculationFixture.kt`, `InMemory.kt` | neu / update | V1 bis V9, S1, W1 bis W4 |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (neue Klasse) | neu | C1 |
@@ -166,7 +166,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-238` Nr. 1 Satz 1: zulässige Formen über Pfade; jede andere abgewiesen | U1 bis U4 |
 | Satz 2: gleich, ungleich, nicht entscheidbar | V1, V2, V3 |
 | „Zwei Formen `T1` sind genau bei gleicher Form gleich“ | V5 |
-| a) Leseweg, Sicht, Mandant, Transaktion, nie `keys`, nie der Port der Policy | S1, C1; `keys` mit [slice-634](../in-progress/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) |
+| a) Leseweg, Sicht, Mandant, Transaktion, nie `keys`, nie der Port der Policy | S1, C1; `keys` mit [slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) |
 | b) nur Werte, die die Regel nennt; nichts in der Ausgabe | S1, S2; Pfade bleiben im Mandanten, bestehende Fälle |
 | b) Leserechte und `pseudonym.query` des Aufrufs | Ausnahme: gilt für `validate` und `evaluate` — [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | c) gesetzte Werte | Vorschau W3; `REJECT` mit [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); `validate` und `change` mit [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
@@ -191,7 +191,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md),
 [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) und
-[slice-634](../in-progress/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) liegen in `done/`.
+[slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) liegen in `done/`.
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
 Fälle schreiben Objekte mit Formen am Objektspeicher.
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet `REJECT` erst nach diesem

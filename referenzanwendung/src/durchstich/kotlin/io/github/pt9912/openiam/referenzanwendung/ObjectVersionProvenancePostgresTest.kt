@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
@@ -99,6 +100,7 @@ class ObjectVersionProvenancePostgresTest {
         Basiskomposition(::connection, grants = grants, registry = registry,
             identityLookupKeys = ReferenzStartarchiv.keys,
             identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+            pseudonymKeys = MemoryPseudonymKeys(null),
             clock = { NOW },
             furtherParticipants = listOf(MutationParticipant { _, _, _ ->
                 if (fail.get()) error("Abbruch nach der Versionsschreibung")
