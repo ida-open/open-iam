@@ -1,0 +1,194 @@
+# Slice slice-738: Prozess durch weitere Ereignisse des Frameworks beginnen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt — eines von `open/`, `next/`,
+`in-progress/`, `done/`. Er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine. Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei aus `open/`
+oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
+leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
+[ADR-0021](../../adr/0021-workflow-engine.md)
+
+**Berührte Spec-Stellen:** `SPEC-465` Nr. 1 und Nr. 4 (Tabelle) · `SPEC-005` Nr. 5 und 5 b) · `SPEC-462` Nr. 2 ·
+`SPEC-440` Nr. 6 h) — gelesen, nicht geändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-24.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
+
+**Ziel:** Ein `trigger` nennt jedes Ereignis, das ein eingebundenes Modul nach `SPEC-465` Nr. 4 erzeugt. Die Instanz
+beginnt an dem Objekt, das die Tabelle dort nennt, oder ohne Objekt, wo sie keines nennt.
+
+**Befund:** Der Reader nimmt allein `ObjectChanged.v2`, `RelationChanged.v2` und `RoleAssignmentChanged.v1` an und weist
+die elf übrigen Typen ab. `EventTrigger` nennt für sie kein Objekt, und die Referenzanwendung führt von ihrem Modul
+`open-iam-access` allein `RoleAssignmentChanged.v1` als erzeugten Typ, obwohl es auch `AccessGrantChanged.v1` schreibt.
+
+**Herkunft:** aus [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) geschnitten; der Auftrag
+nannte beides zusammen, und zusammen wären es zwei Reviews.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine neuen Erzeuger: Heute schreiben die Module im Hauptcode allein `RoleAssignmentChanged.v1` und
+  `AccessGrantChanged.v1`. Die übrigen Ereignisse schreibt der Slice, der ihre Fachanwendung baut; er fügt dort den
+  E2E-Beginn hinzu. Hier stehen ihre Fälle mit gestellten Zeilen in der Stufe Unit.
+- Deklarierte Typen und die Regel gegen Kreise —
+  [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md).
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
+
+### Liefer-Punkte
+
+- [ ] **Lesen:** Der Reader nimmt jeden Typ der Tabelle an, wenn sein Modul eingebunden ist, und weist jede unzulässige
+      Form ab (F1 bis F4).
+- [ ] **Beginn:** Je Typ entsteht die Instanz am Objekt nach der Tabelle, bei Ereignissen ohne Objekt ohne eines
+      (F5 bis F7).
+- [ ] **Komposition:** `AccessGrantChanged.v1` beginnt in der Referenzanwendung einen Prozess (F8).
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot, auf committetem
+      Stand in einer Wegwerfkopie; die Satztabelle in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
+      `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
+      `main` in den Zweig.
+- [ ] `make port-signaturen-check` zeigt den Signaturstand unverändert
+      ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); `make
+      process-proof-check` ist grün.
+- [ ] Die Anwenderdokumentation nennt je Ereignis das auslösende Objekt und seinen Typ und die Ereignisse ohne Objekt.
+- [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
+      dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+      die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+      jedes E2E-Target nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+      unabhängige Verifikation belegt die DoD.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt` | update | `trigger` je Typ der Tabelle, fester Typ des Objekts |
+| `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Prüfung je Typ statt allein für `RoleAssignmentChanged.v1`; Ereignis ohne Objekt |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/EventTrigger.kt` | update | Objekt und Objekttyp je Ereignis aus einer Tabelle |
+| `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt` | update | Ereignistypen des Moduls |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` prüfen, `tools/repo/process-proof/soll.tsv` | update | Deklarationen der gebundenen Module |
+| `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/`, `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/`, `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` | neu | F1 bis F7 |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | F2 und F8 in E2E |
+| `docs/user/regelpakete.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Tabelle der Ereignisse, Target-Zeilen, Matrix, Stempel aus den Läufen |
+
+**Größe:** etwa 5 Kotlin-Dateien im Hauptcode, keine Tabelle, keine DDL, kein neuer Port.
+
+**Objekt und Typ je Ereignis** (`SPEC-465` Nr. 4, Spalte „Objekt“):
+
+| Ereignis | Objekt | Typ des Objekts |
+|---|---|---|
+| `IdentityLifecycleChanged.v1`, `AccessRequestChanged.v1`, `SodConflictDetected.v1`, `AccessGrantChanged.v1` | `identityId` | `identity` |
+| `DeputyshipChanged.v1` | `representedIdentityId` | `identity` |
+| `ServiceIdentityResponsibilityLost.v1` | `serviceIdentityId` | `identity` |
+| `RoleChanged.v1` | `roleId` | `role` |
+| `AccessOfferChanged.v1` | `offerId` | `access_offer` |
+| `RecertificationCampaignChanged.v1`, `RecertificationEscalated.v1`, `SourceRunHeld.v1` | keines | — |
+
+**Zustandsraum:** Typ (elf Zeilen oben) × Modul (eingebunden, nicht) × `typeId` am `trigger` (fehlt, gleich, anders) ×
+Objekt (eines, keines) × Definition (liest das Objekt, liest es nicht) × Zeile (lesbar, nicht lesbar).
+
+„E2E“ läuft in `make e2e-embedded`, „Unit“ in `make test`. „Je Typ“ meint einen Fall mit einer Zeile je Ereignis. Alle
+Zellen sind ungeprüft.
+
+| Zelle | Lage | Erwartung (Stelle) | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| F1 | je Typ: `trigger` ohne `typeId` und, mit Objekt, mit dem festen Typ | gelesen, Typ des Objekts steht fest (`SPEC-462` Nr. 2 a)) | Unit | je Typ: Zeile fehlt |
+| F2 | je Typ: Modul nicht eingebunden, am `trigger` und an `WAIT_FOR_EVENT` | `PROCESS_DEFINITION_INVALID` am Feld (`SPEC-465` Nr. 4) | Unit, E2E für einen Typ aus `open-iam-governance` | Prüfung gegen die Tabelle statt gegen die eingebundenen Module |
+| F3 | je Typ: `typeId` eines anderen Typs; `change`; `relationTypeId` | je `PROCESS_DEFINITION_INVALID` am Feld (`SPEC-462` Nr. 2 a)) | Unit | je Feld: Prüfung entfällt |
+| F4 | Ereignis ohne Objekt: `typeId`, `EVALUATE_RULE`, `resource`; daneben eine Definition ohne sie | die ersten drei `PROCESS_DEFINITION_INVALID`, die letzte gültig (`SPEC-462` Nr. 2 b)) | Unit | Ereignis ohne Objekt gilt als `identity` |
+| F5 | je Typ mit Objekt eine gestellte Zeile, deren `aggregateId`, wo die Tabelle es zulässt, eine andere Kennung ist als das Objekt; Regel des Typs | im selben Commit eine Instanz, ihr Objekt ist die Spalte „Objekt“ (`SPEC-465` Nr. 4) | Unit | Objekt ist `aggregateId` |
+| F6 | je Typ ohne Objekt; Befehl mit Literalen, danach `EMIT_EVENT` | Instanz ohne Objekt, der Befehl wirkt einmal; das erzeugte Ereignis trägt `instanceId` als `aggregateId` und kein `typeId` | Unit | Beginn verlangt ein Objekt |
+| F7 | je Typ mit Objekt: Feld des Objekts fehlt, keine UUID, nicht kanonisch geschrieben | nicht lesbar, Ausnahme an den Schreiber, keine Instanz (`SPEC-440` Nr. 6 h)) | Unit | das Feld gilt als fehlendes Objekt |
+| F8 | Zugriff einer Identität endet in der Referenzanwendung; Prozess auf `AccessGrantChanged.v1` | im selben Commit eine Instanz an der Identität, mit den Urhebern der Änderung; sie läuft bis `COMPLETED` | E2E | Modul nennt den Typ nicht; Urheber leer |
+
+**Satztabelle:**
+
+| Satz | Zelle oder Ausnahme mit Grund |
+|---|---|
+| `SPEC-005` Nr. 5: Menge aus Ereignissen der eingebundenen Module | F1, F2 |
+| `SPEC-005` Nr. 5 b): `trigger` und `WAIT_FOR_EVENT` nennen Typen dieser Menge | F1, F2; deklarierte Typen: [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) |
+| `SPEC-465` Nr. 4: Typ gehört zur Menge, wenn sein Modul eingebunden ist | F2, F8 |
+| `SPEC-465` Nr. 4, Spalte „Objekt“ je Zeile | F5, F6; `ObjectChanged.v2`, `RelationChanged.v2`, `RoleAssignmentChanged.v1`: Bestand |
+| `SPEC-462` Nr. 2 a): fester Typ des Objekts, `change` und `relationTypeId` nur bei ihren Typen | F1, F3 |
+| `SPEC-462` Nr. 2 b): Ereignis ohne Objekt | F4 |
+| `SPEC-440` Nr. 6 h): Ableitung aus Umschlag und Inhalt, nicht lesbare Zeile | F5, F7 |
+| `SPEC-005` Nr. 6, `SPEC-462` Nr. 6: Wirkbeginn, Warten | Ausnahme: Bestand; beides hängt nicht am Typ |
+| [ADR-0021](../../adr/0021-workflow-engine.md), Fitness Function, Zeile „Test der Anlage je Ereignistyp“ | F5 und F6 in `make test`, je Typ |
+| ebenda, übrige Zeilen (Architekturtests, `PRC-CT`, `PRC-E2E-001`, Konformität, `E2E-004`, `E2E-005`, Smoke) | Ausnahme: gelten Prozess-Adapter, Modulgrenze und Wiederanlauf; dieser Slice ändert sie nicht, der Architekturtest läuft in `make gates` |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Freigabe:** Der Bau ist nicht freigegeben; der Nutzer gibt ihn eigens frei.
+
+**Einplanung** (`open` → `next`): Ein Reviewer hat F1 bis F8 gegen die Spezifikation gelesen; der Bericht liegt nach der
+Vorlage unter `docs/reviews/`.
+
+**Start** (`next` → `in-progress`): [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) liegt in
+`done/`; er bringt den Beginn ohne Objekt, und beide ändern `RulePackage.kt`, `RuleChecker.kt` und `EventTrigger.kt`.
+Kein Slice in `in-progress/` nennt in §3 eine dieser Dateien oder `AssignmentGate.kt`.
+
+**Bindung nach außen:** in `done/`, bevor [wave-004-kern](../wave-004-kern.md) schließt.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): F8 verlangt Änderungen am Schreiber des Zugriffs in
+  `open-iam-access`.
+- `in-progress` → `open` (blockiert): Das Objekt eines Typs lässt sich aus der Zeile nicht herstellen, oder die Module
+  brauchen einen neuen Vertrag, um ihre Ereignisse zu nennen; der Architect entscheidet.
+
+## 5. Closure-Trigger
+
+Die Liefer-Punkte sind belegt, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz nennt Review,
+Verifikation und Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+- Für neun Typen gibt es im Hauptcode noch keinen Schreiber; ihre Fälle arbeiten mit gestellten Zeilen. Weicht der
+  spätere Schreiber von der Tabelle ab, zeigt das erst sein eigener E2E-Fall. — **Ausgang:** bei der Closure, mit den
+  Slices, die die Fälle tragen.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
+[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice ändert
+`blf-model`, `blf-rules`, `blf-process`, `open-iam-access` und die Referenzanwendung.
+
+**Vorgelagert — offene Beobachtungen sichten:** beim Übergang nach `next/` gegen das
+[Register](../observations/README.md).
+
+Alle berührten Sub-Areas GF.
