@@ -53,21 +53,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Ziel:** Spezifikation und Konfiguration nennen für das Modul kein eigenes Ziel; CZ-1 und CZ-3 sind belegt, ihre
+- [x] **Ziel:** Spezifikation und Konfiguration nennen für das Modul kein eigenes Ziel; CZ-1 und CZ-3 sind belegt, ihre
       Mutationen wirken wie beschrieben.
-- [ ] **Untergrenze:** 80 in Spezifikation und Konfiguration; CZ-2 ist belegt, seine Mutationen rot.
+- [x] **Untergrenze:** 80 in Spezifikation und Konfiguration; CZ-2 ist belegt, seine Mutationen rot.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit der Prüfung, die sie zeigt.
+- [x] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit der Prüfung, die sie zeigt.
 - [ ] Läufe in dieser Reihenfolge: `make test`, `make coverage-check`, `make docs-check-host`, `make gates`, das auch
       `make coverage-fixtures` fährt. Die Werte des Berichts zum Endstand stehen in der Closure-Notiz. Keine E2E: kein
-      Auslöser nach `SPEC-542` Anm. 10 Nr. 7; kein eingecheckter Stempel wird ungültig.
-- [ ] `harness/sensors/coverage-check.md` im selben Commit nachgezogen.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+      Auslöser nach `SPEC-542` Anm. 10 Nr. 7; kein eingecheckter Stempel wird ungültig. — Abweichung:
+      `stempel/fixtures-coverage-check` wurde ungültig und ist erneuert, siehe §3. `make gates` Exit 0 auf `9e125a567`;
+      der Lauf auf `main` steht aus, siehe §7.
+- [x] `harness/sensors/coverage-check.md` im selben Commit nachgezogen.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt den Ausgang des eingetretenen Triggers.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag; sie nennt den Ausgang des eingetretenen Triggers.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -120,13 +122,62 @@ Die Liefer-Punkte sind belegt, `make gates` ist grün, und die Closure-Notiz nen
 
 - Ohne Pin fällt eine spätere Zeile `ziele:` in der Konfiguration, die `SPEC-538` nicht nennt, keinem Lauf auf. Das Ziel
   ist keine Schwelle; die Untergrenze bleibt gepinnt, und ein gesenktes Ziel liest das Review. Wer wieder ein Ziel
-  einträgt, trägt auch den Pin ein. — **Ausgang:** offen bis zur Closure.
-- Nach der Anhebung wird `make gates` rot, sobald das Modul rund 250 Zeilen ohne Test dazubekommt. — **Ausgang:** offen
-  bis zur Closure.
+  einträgt, trägt auch den Pin ein. — **Ausgang:** weiter offen, im Register unter
+  [Wert der Konfiguration ohne Abgleich](../observations/BEO-ALL/konfigurationswert-ohne-abgleich/observation.md).
+  Die Probe zu CZ-1 zeigt es: Mit `ziele:` und 75 bleiben `make docs-check` und `make coverage-check` grün.
+- Nach der Anhebung wird `make gates` rot, sobald das Modul rund 250 Zeilen ohne Test dazubekommt. — **Ausgang:**
+  entfallen
+  als Risiko dieses Slice. Bis zur Closure ist es nicht eingetreten, und das Rot ist die gewollte Wirkung der
+  Untergrenze. Nachgerechnet sind 252 ungedeckte Zeilen mehr noch grün, ab 253 ist das Gate rot.
 
 ## 7. Closure-Notiz
 
-Bei der Closure ausfüllen.
+**Closure, 2026-12-24.** Für `blf-persistence-postgresql` gilt wieder das Ziel aller Module, 80 % der Zeilen. Die
+Untergrenze steht nach ihrer Regel auf 80 statt 75.
+
+**Werte des Berichts** `coverage-check.json` aus `make gates` auf `9e125a567`:
+
+| Modul | Zeilen | Untergrenze | Ziel | Abstand zum Ziel | Ergebnis |
+|---|---|---|---|---|---|
+| `blf-persistence-postgresql` | 3456 von 4068 (84,9 %) | 80 | 80 | 0,0 | `PASS` |
+
+- **Ausgang des Triggers:** Der erste Re-Evaluierungs-Trigger von
+  [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md), 80 % oder mehr, ist eingetreten und vollzogen.
+  Nr. 1 ist damit ausgelaufen. Nr. 2 (Grenzen der ausgenommenen JDBC-Klassen) und Nr. 4 gelten weiter; die ADR bleibt
+  `Accepted`, eine Folge-ADR braucht es nicht. Der zweite Trigger, 75 % nicht erreichbar, ist gegenstandslos.
+- **Was hat funktioniert:** Die ADR nannte ihr Ende selbst, mit Messgröße und Folge. Der Bau brauchte darum keine neue
+  Entscheidung, und jede Zelle ließ sich mit einem kurzen Lauf belegen.
+- **Was ging anders als geplant:** Der Plan nahm an, dass kein eingecheckter Stempel ungültig wird. Die Korrektur zu F-1
+  änderte einen Kommentar in `tools/repo/coverage-check.sh`; das Skript ist Eingang von `fixtures-coverage-check`.
+  `make coverage-fixtures` hat den Stempel erneuert, siehe §3.
+- **Berichte:** [Plan-Review](../../../reviews/2026-12-24-slice-728-plan-review.md): F-1 vor dem Bau berichtigt.
+  [Review](../../../reviews/2026-12-24-slice-728-review.md): 1 LOW, 1 INFO, nicht blockierend.
+  [Verifikation](../../../reviews/2026-12-24-slice-728-verifikation.md): kein Befund.
+  - F-1 (Kommentar nennt entfallenen Inhalt): behoben, der Kopfkommentar nennt allein das Ziel 80.
+  - F-2 (Folgezeile im Index nicht nachgezogen): angeglichen. Der ADR-Index nennt bei
+    [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) und
+    [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) jetzt, dass diese Ablösung allein das Ziel der
+    Persistenz betraf und ausgelaufen ist. Sonst läse man dort weiter ein abweichendes Ziel.
+- **Läufe zur Closure:** `make gates` Exit 0 auf `9e125a567`, der Gate-Nachweis nennt diesen Commit. Die Verifikation
+  lief auf `eeb128d1d`; danach änderten sich bis `9e125a567` nur die Berichte, der Plan, der Kopfkommentar des Skripts
+  und der Stempel seiner Beispiele. Der Merge von `main` (`b76285317`) brachte allein `spec/specification.md` und einen
+  Bericht, keinen Code; die Werte oben gelten weiter. E2E ist nicht geschuldet: Der Diff ändert keinen Auslöser nach
+  `SPEC-542` Anm. 10 Nr. 7. `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
+- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice.
+- **Lerneintrag, benannte Lücke:** Kein Lauf meldet, dass der Re-Evaluierungs-Trigger einer ADR eingetreten ist. Der
+  Bericht von `make coverage-check` nannte die 84,9 % schon, und keine Closure-Notiz hielt es fest; aufgefallen ist es
+  im Plan-Review von slice-727 (F-3), das nach etwas anderem suchte. Die Prüfung aus slice-727 sieht allein Ausnahmen
+  von `make solid-check`. Bis es eine Regel gibt, findet es erst das Trigger-Audit der Wellen-Closure.
+- **Beobachtungs-Register:** Belege zu
+  [ADR-Trigger ohne Übergabe](../observations/BEO-ALL/adr-trigger-ohne-uebergabe-an-das-audit/evidence/slice-728.md)
+  (der eingetretene Trigger),
+  [Kommentar neben dem Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-728.md) (F-1)
+  und neu
+  [Wert der Konfiguration](../observations/BEO-ALL/konfigurationswert-ohne-abgleich/evidence/slice-728.md)
+  (Risiko 1). `BEO-ALL/befristete-ausnahme-ohne-aufloesenden-slice` bekommt keinen Beleg: Das gesenkte Ziel war keine
+  Ausnahme von einem Gate und hatte keinen Ablauf; gefehlt hat die Übergabe eines Triggers, und dafür gibt es den
+  ersten Eintrag.
+- **Risiken aus §6:** eines weiter offen im Register, eines entfallen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
