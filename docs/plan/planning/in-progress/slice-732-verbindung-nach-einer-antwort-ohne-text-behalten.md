@@ -142,6 +142,15 @@ das ist kein Versäumnis.
 | Fitness Function von [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) | Vertragsfälle je Connector: Bestand in `make contract-test`, unverändert; die übrigen Zeilen betrifft der Slice nicht |
 | Fitness Function von [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) und [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) | Läufe nach §2; kein eigener Fall |
 
+**Befund außerhalb des Umfangs, Gegenstelle ohne TLS:** `KeycloakTargetTest`, „eine Gegenstelle ohne TLS hinter https
+ist TRANSPORT_NOT_SECURED …“, war in `make test` auf `c8bcd9d9d` rot (JDK 21, `reasonCode` fehlt). Der Fall trifft einen
+Fehler im Connector, den schon `main` hat. Antwortet die Gegenstelle im Klartext, meldet der `HttpClient` der JDK das
+meist als `SSLException`, selten aber als `IOException` mit der `SSLException` als Ursache. `Transport.classified` sieht
+nur die äußere Ausnahme und meldet `RETRYABLE` statt `TRANSPORT_NOT_SECURED`. `SPEC-141` Nr. 3 b) und
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel)
+verlangen das dauerhafte Ende. Das betrifft jedes Ziel, das so antwortet, nicht allein den Testserver. Dieser Slice
+ändert daran nichts, weder am Connector noch am Fall; Messung in §7, Träger in §6.
+
 **Zustandsraum:**
 
 | Achse | Stände |
@@ -179,6 +188,10 @@ Verifikation und Lerneintrag.
 
 - Dass die Plattform die Verbindung vor dem Abschluss zurücklegt, ist ihr Verhalten, keine dokumentierte Zusage; ein
   neues JDK kann es ändern. V-1 zeigt das ohne Last womöglich nicht. — **Ausgang:** offen bis zur Closure.
+- Eine Gegenstelle ohne TLS endet selten vorübergehend statt mit `TRANSPORT_NOT_SECURED` (§3). Der Fall in
+  `KeycloakTargetTest` kann deshalb in `make test` rot werden, unabhängig von diesem Slice. — **Ausgang:** offen. Er
+  braucht einen eigenen Träger, vorgeschlagen ist
+  [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) (TA-3).
 
 ## 7. Closure-Notiz
 
@@ -238,13 +251,38 @@ aus `TransportTest` rot, je auf JDK 21 und 25. Auf `b18504072` sind sie grün, e
 | lesend 403 geht verloren, allein schreibende Aufrufe behalten den Status | alle drei |
 | `Retry-After` geht verloren | alle drei |
 
+**Gegenstelle ohne TLS** (§3): Aufbau des Falls aus `KeycloakTargetTest` in einer Wegwerfkopie, `readState` am
+Connector gegen den `HttpServer` der JDK, 40 rechnende Threads in derselben JVM.
+
+| Stand | JDK | Aufrufe | `RETRYABLE` statt `TRANSPORT_NOT_SECURED` |
+|---|---|---|---|
+| `018718840` (`main`) | 21 | 20638 | 4 |
+| `018718840` (`main`) | 25 | 18416 | 2 |
+| `c8bcd9d9d` | 21 | 17538 | 6 |
+| `c8bcd9d9d` | 25 | 18204 | 2 |
+
+In einem Teil dieser Reihen gab die Kopie die Ausnahme aus, 11-mal und immer dieselbe:
+`IOException: HTTP/1.1 header parser received no bytes`, Ursache
+`SSLException: Unrecognized SSL message, plaintext connection?`. Erzwungene Formen, je Reihe mindestens 20 Aufrufe,
+beide JDKs, ruhig und unter Last:
+
+| Gegenstelle | Ausnahme des Clients | Ergebnis des Connectors |
+|---|---|---|
+| antwortet, danach FIN, RST oder ungelesener Rest | `SSLException` oder `SSLHandshakeException` | `TRANSPORT_NOT_SECURED` |
+| schließt ohne Antwort, mit FIN, oder mit RST nach dem Lesen | `SSLHandshakeException` | `TRANSPORT_NOT_SECURED` |
+| RST sofort nach der Annahme, mit und ohne Antwort | meist `SSLHandshakeException`, selten `ConnectException` | meist `TRANSPORT_NOT_SECURED`, bei `ConnectException` `RETRYABLE` |
+
+Bei `ConnectException` kam die Verbindung nicht zustande, bevor TLS begann; das ist ein Verbindungsabbruch nach
+`SPEC-135`. Ein Zertifikat ohne passenden Anker endete auf beiden Ständen in allen 11120 Aufrufen mit
+`TRANSPORT_NOT_SECURED`.
+
 **Läufe** auf `9233bdad8`, also vor V-7, je Exit 0: `make test`, `make contract-test`, `make integration-test`,
 `make spec-abdeckung`.
 `2409573b3` trägt Stempel und Matrix; `make stempel-check` endet dort mit Exit 0.
 
 **E2E:** Kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. `git diff --name-only $(git merge-base main HEAD)` nennt fünf
 Dateien unter `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/`, `docs/developer/spec-abdeckung.md`,
-den Review-Bericht, diesen Plan und Dateien unter `stempel/`.
+den Review- und den Verifikationsbericht, diesen Plan und Dateien unter `stempel/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
