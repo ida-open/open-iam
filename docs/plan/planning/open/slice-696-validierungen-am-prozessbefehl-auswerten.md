@@ -263,6 +263,10 @@ dasteht.
   2026-12-23 beantwortet, `SPEC-402` Nr. 7 f) nennt es ausdrücklich — **Ausgang:** entfallen; D2a bis D2g tragen es.
 - Ein Prozess, der heute wirkt, kann an einer Validierung oder an den Urhebern eines gelesenen Stands scheitern. Es gibt
   noch kein Release; `docs/user/regelpakete.md` nennt die Folge — **Ausgang:** bei der Closure.
+- Aus slice-651 übernommen: Das KDoc des Falls „nach der abgewiesenen eigenen Berechnung endet die Rolle aus dem Stand
+  des Ereignisses“ in `MutationRightsBackgroundPostgresTest.kt` sagt, `x_display_name` ergebe beim Ereignis „nein“. Der
+  Wert ist „gesperrt“, „nein“ ist das Ergebnis der Regel. Dieser Slice berichtigt den Satz vor seinen E2E-Läufen, wenn
+  kein früherer die Datei geändert hat — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

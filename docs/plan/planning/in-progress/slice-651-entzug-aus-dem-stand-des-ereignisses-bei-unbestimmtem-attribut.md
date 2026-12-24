@@ -102,33 +102,33 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Befehl:** Liest N ein unbestimmtes Attribut, führt die Instanz eine leere Liste `originalState` und
+- [x] **Befehl:** Liest N ein unbestimmtes Attribut, führt die Instanz eine leere Liste `originalState` und
       führt O als nächsten Befehl zu `END_ASSIGNMENT` oder `DELETE_RELATION`, wirkt O nach `SPEC-401` Nr. 4 d) bis f),
       ohne gescheiterten Versuch. Jeder andere Befehl von O bleibt ein gescheiterter Versuch, auch wenn dahinter ein
       Entzug folgt.
-- [ ] **Regelschritt:** Dasselbe gilt am `EVALUATE_RULE`; er hält das Regelresultat von O mit `decisionId`, Beleg und
+- [x] **Regelschritt:** Dasselbe gilt am `EVALUATE_RULE`; er hält das Regelresultat von O mit `decisionId`, Beleg und
       Urhebern fest. Hat N ein Ergebnis, bleibt der gewöhnliche Regelschritt wie bisher (Regressionsfall V13).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] `ProzessStandwahlPostgresTest.kt` liegt unter `referenzanwendung/` und ist damit Auslöser nach `SPEC-542` Anm. 10
+- [x] `ProzessStandwahlPostgresTest.kt` liegt unter `referenzanwendung/` und ist damit Auslöser nach `SPEC-542` Anm. 10
       Nr. 7. Die Closure fährt `make e2e-embedded` und `make keycloak-e2e-embedded` nacheinander auf dem Stand für
       `main`, nach dem letzten Merge von `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün: Exit 0 auf `223d967e3`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -314,10 +314,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Bis [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) entzieht der Schritt, statt eine
-  Neuberechnung
-  nach
-  einer Aktivierung abzuwarten. Er nimmt damit höchstens eine Rolle, die der neue Wert erhielte — **Ausgang:** bei der
-  Closure.
+  Neuberechnung nach einer Aktivierung abzuwarten. Er nimmt damit höchstens eine Rolle, die der neue Wert erhielte —
+  **Ausgang:** eingetreten als Grenze des gebauten Stands, übergeben an slice-642: Zelle W11 verlangt das Warten vor dem
+  Entzug, am Befehl und am Regelschritt.
 
 ## 7. Closure-Notiz
 
@@ -333,7 +332,68 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, 2026-12-24.** Wird ein berechnetes Attribut nach dem Ereignis unbestimmt, endet die Rolle jetzt aus dem Stand
+des Ereignisses, statt dass der Prozess nach seinen Versuchen mit `FAILED` stehen bleibt. Das gilt am Befehl und am
+Regelschritt, solange der Prozess am auslösenden Objekt nichts geschrieben hat.
+
+- **Was hat funktioniert:** Das Startreview ergänzte V13; der gewöhnliche Regelschritt blieb damit nachweislich, wie er
+  war. V12 läuft mit der echten Auswertung.
+- **Was ging anders als geplant:**
+  - F-1: Die E2E-Fälle schrieben den unbestimmten Wert von Hand. Ein Fall fährt jetzt die ganze Kette, von der
+    abgewiesenen Berechnung bis zur Folgeinstanz.
+  - F-2: Der Umbau zog sechs Körper in neue Methoden, die `make process-proof-check` nicht kannte. Das Gate blieb grün
+    und hielt sie nicht mehr. Die Prüferlisten nennen sie jetzt.
+  - V-1: Kein Fall hielt, dass der nächste **Befehl** zählt und nicht der nächste Entzug. V4 hat dafür vier Läufe mehr.
+- **Berichte:** [Startreview](../../../reviews/2026-12-23-plan-slice-651-startreview.md): 2 MEDIUM, 3 LOW,
+  eingearbeitet.
+  [Review](../../../reviews/2026-12-24-slice-651-review.md) mit Nachschau: 2 MEDIUM, 1 LOW, behoben mit `2ee2a2634`;
+  2 INFO, unten mit Träger.
+  [Verifikation](../../../reviews/2026-12-24-slice-651-verifikation.md): bestätigt mit der Auflage V-1; 1 MEDIUM, 4 LOW,
+  1 INFO, alle behoben mit `2ee2a2634`. Die Nachschau hat das bestätigt.
+- **Läufe zur Closure,** nach dem letzten Merge von `main` (`b3573b461`):
+
+  | Lauf | Commit | Exit | Nachweis |
+  |---|---|---|---|
+  | `make test`, `make contract-test`, `make integration-test`, `make spec-abdeckung` | `7b67e37cd` | je 0 | Angabe des Koordinators; dazu Stempel und Matrix in `223d967e3` |
+  | `make gates` | `223d967e3` | 0 | Gate-Nachweis nennt diesen Commit |
+  | `make e2e-embedded` | `223d967e3` | 0 | Laufnachweis: 267 Fälle, kein Fehler, keiner übersprungen; darin „nach der abgewiesenen eigenen Berechnung endet die Rolle aus dem Stand des Ereignisses“ aus `MutationRightsBackgroundPostgresTest` (F-1) |
+  | `make keycloak-e2e-embedded`, danach | `223d967e3` | 0 | Laufnachweis: 14 Fälle und der ganze Weg, kein Fehler, keiner übersprungen |
+
+  Der Laufnachweis von `make keycloak-e2e-embedded` nennt den Arbeitsbaum nicht sauber: Kurz nach dem Beginn des ersten
+  Laufs kam die Nachschau im Review-Bericht hinzu. Geändert war bei der Closure allein diese Datei. Sie liegt unter
+  `docs/` und gehört zur Ausnahme nach `SPEC-542` Anm. 10 Nr. 6 b); der Lauf gilt. `make e2e-report` nähme ihn nicht an.
+
+  Zwischen `7b67e37cd` und `223d967e3` ändern sich allein Matrix und `stempel/`, danach allein Dateien unter `docs/`.
+  `tools/repo/stempel.sh check`, die Prüfung von `make stempel-check`, nennt keine Einheit ohne gültigen Stempel.
+
+  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push.
+- **Lerneintrag, benannte Spec-Lücke:** `SPEC-123` lässt offen, welchen Grund das Audit an einem `EVALUATE_RULE` nennt,
+  wenn erst der spätere Entzug eine hinzugekommene Identität betrifft (F-4). Gebaut ist `UNDETERMINED_ATTRIBUTE` am
+  Regelschritt und `ADDED_IDENTITY` am Befehl; die Folgeinstanz entsteht in beiden Lesarten. Den klarstellenden Halbsatz
+  schreibt der Architect.
+- **Beobachtungs-Register:** neu
+  [Wächter ohne Gegenstand](../observations/BEO-ALL/waechter-verliert-gegenstand-beim-umbau/evidence/slice-651.md)
+  (F-2).
+  Belege zu
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-651.md) (V-1 bis V-3),
+  [Beleg auf anderem Weg](../observations/BEO-ALL/dod-messung-auf-anderem-weg-erhoben/evidence/slice-651.md) (F-1),
+  [Lesart offen](../observations/BEO-ALL/praezisierung-laesst-lesart-offen/evidence/slice-651.md) (F-4),
+  [Kommentar neben dem Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-651.md) (F-3,
+  Nachschau),
+  [DoD sagt Ungebautes zu](../observations/BEO-ALL/dod-sagt-ungebautes-zu/evidence/slice-651.md) (V-4),
+  [Nachweis ohne Träger](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-651.md) (V-5),
+  [Plan-Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-651.md) (V-6) und
+  [Änderung im Lauf](../observations/BEO-ALL/zwei-gegenstaende-in-einer-arbeitskopie/evidence/slice-651.md)
+  (Lauf mit Keycloak).
+- **Offen mit Träger:**
+
+  | Punkt | Träger |
+  |---|---|
+  | F-4: Halbsatz in `SPEC-123` | Architect; [slice-648](../open/slice-648-entzug-im-zweifel.md) §6 verlangt ihn vor dem Start, weil er die Gründe erweitert |
+  | KDoc des neuen E2E-Falls sagt „nein“, der Wert von `x_display_name` ist „gesperrt“ | [slice-696](../open/slice-696-validierungen-am-prozessbefehl-auswerten.md) §6, sofern kein Slice davor `MutationRightsBackgroundPostgresTest.kt` ändert. Hier hätte die Änderung beide E2E-Läufe neu ausgelöst |
+  | V4 hinter `EMIT_EVENT` und `INVOKE_ACTIVITY` | [slice-296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md) und [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) |
+  | Warten auf die Neuberechnung nach einer Aktivierung | [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) W11 |
+- **Risiken aus §6:** eines, eingetreten und übergeben; Begründung dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
