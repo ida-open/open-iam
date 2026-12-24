@@ -151,7 +151,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 anderen und auf keine Welle.
 
 **Bindung nach außen:** Er liegt in `done/`, bevor
-[slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) beginnt; beide ändern den Connector.
+[slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) beginnt; beide ändern den
+Connector.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
