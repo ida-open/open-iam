@@ -602,8 +602,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704.
     Schlüsselwechsel: slice-280 → slice-739 → slice-740, dieser vor slice-168 und slice-524. slice-280 geht nach
     slice-735 und slice-296 auf `main`; bis slice-740 in `done/` liegt, gilt die Grenze aus slice-280 §1: kein
-    Vernichten eines Tresorschlüssels und kein Release. slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für
-    slice-633 und slice-635; an `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht.
+    Vernichten eines Schlüssels bis slice-739, danach keines eines Tresorschlüssels und eines `MAC`-Schlüssels allein in
+    einem Mandanten ohne rückführbares Attribut; kein Release. slice-316 ist kein Vorgänger, slice-317 nur über
+    slice-650 für slice-633 und slice-635; an `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht.
     slice-615 startet, wenn slice-735 und slice-296 auf `main` liegen: gemeinsam sind `Basiskomposition.kt` und
     `soll.tsv`, mit slice-296 auch `RuleChecker.kt`. Planreview bestanden; der Bau ist
     nicht freigegeben.

@@ -141,3 +141,83 @@ Vorbedingung der Zelle fehlt · Dateitabelle unvollständig · Stand überholt
 Satztabelle und Dateien nennt und der Satz zu F-4 (a) in der Spezifikation steht. F-6 und F-7 blockieren nicht.
 
 **Übergabe:** Die Findings gehen an den Planner, F-4 an den Architect. Der Report ersetzt keine Verifikation.
+
+---
+
+## Nachschau — 2026-12-24
+
+**Gegenstand:** Plan von `slice-280` (Teil A), Commit `0b37ca631`, Diff gegen `f1f59b81a`; dazu die angenommene
+Spezifikation auf `main`, Commit `05424ecad`.
+**Skill:** `.harness/skills/reviewer.md` @ Version 18 · **Modell:** claude-opus-5-6
+
+**Nicht gefahren.** Aussagen über Mutationen sind am Code und an der Spezifikation hergeleitet.
+
+### Stand der Befunde
+
+| ID | Stand | Beleg |
+|---|---|---|
+| F-1 | weitgehend erledigt | Satztabelle und Zellen A1 bis A16 stehen in §3; fünf Teilfälle fehlen noch, siehe N-1 |
+| F-2 | erledigt | A bleibt hier, B ist `slice-739`, C ist `slice-740`; M2 (b) liegt richtig bei C |
+| F-3 | erledigt | Regel `eq` aus `PSEUDO-E2E-015` in `slice-636`, Zelle E11; Gleichheitsauswahl bei `slice-304` oder hier, wer später schließt, in beiden Plänen genannt |
+| F-4 | erledigt | Die Sätze stehen auf `main`; A10 bis A12 folgen ihnen |
+| F-5 | erledigt | M1 in `slice-740` nennt `activatedAt` und bei `VAULT` die Zeile |
+| F-6 | erledigt | Dateitabelle vollständig |
+| F-7 | erledigt | Freigabe und Vorgänger auf dem Stand |
+
+### Geprüfte Punkte des Auftrags
+
+| Punkt | Ergebnis |
+|---|---|
+| A13 | Siegelzeile: richtig nach SPEC-236 Nr. 7 d). Der Teil „anderer Zweck“ ist zu knapp, siehe N-5 |
+| A14 | ohne Befund: Ein Abgleich ist eine Einheit (SPEC-486 Nr. 1). Dass Läufe bis B nicht als bearbeitbar zählen, verhindert das Leerdrehen |
+| A15, A16 | ohne Befund; Teststufen und Mutationen passen |
+| A und B getrennt auf `main` | vertretbar. Ein Lauf in `PENDING` ist gültig, die Auswertung nutzt Formen eines vernichteten Schlüssels schon ohne Lauf nicht mehr, und §1 schließt Vernichten und Release bis C aus |
+| Hinweis in `docs/user/pseudonymisierung.md` | richtig geplant, in der DoD und der Dateitabelle. Die Wellendatei sagt es enger, siehe N-4 |
+| `slice-304`, `slice-615` keine Startbedingung | richtig: Keine Zelle braucht Auswahl oder Regel |
+| `slice-296` | ändert `Basiskomposition.kt`, `soll.tsv` und `durchstich.md`; zuerst auf `main`, wie §4 sagt |
+| `slice-735` | im Zweig noch kein Diff; die Reihenfolge in §4 bleibt richtig |
+| `slice-632` | teilt allein `DdlFixtureQuellen.kt` und die abgeleiteten Stände; kein Vorgänger |
+
+### Neue Befunde
+
+| ID | Kategorie | Befund | Quelle | Pfad |
+|---|---|---|---|---|
+| N-1 | MEDIUM | **Dieselbe Klasse wie F-1, „Zusage ohne Zelle“.** Die Satztabelle führt SPEC-236 Nr. 4 a) bis c) und SPEC-241 Nr. 2 a) als gedeckt, fünf Teilfälle hat aber keine Zelle: (a) der erfasste aktive `MAC`-Schlüssel wechselt von keinem auf einen; (b) eine Fortschreibung mit mehreren Marken; (c) ein früheres `compromisedFrom` als das erfasste; (d) die Sicht nennt einen erfassten Schlüssel mit anderem Zweck oder späterem `compromisedFrom`; (e) die geteilte Sperre des Mandantensatzes. **Fehlerszenario** zu (d): `compareAndSetKey` weist beides mit einer Ausnahme ab. Reicht der Abgleich die Sicht ungeprüft durch, scheitert er bei jedem Durchgang, und keine andere Änderung des Mandanten wird mehr erfasst. Zu (a): Ohne Lauf fehlt bestehenden Tresoreinträgen der Suchschlüssel des neuen Schlüssels. | SPEC-236 Nr. 4, SPEC-241 Nr. 2 a); `RecordPseudonymKeyStore.kt` · `checkProgress` | Plan §3 |
+| N-2 | MEDIUM | **Die offene Frage zu `total` trifft auch diesen Slice, nicht erst `slice-740`.** Steht `total` bei der Anlage fest, muss der Abgleich ihn in seiner Transaktion setzen; dann ändern sich A3 und die Arbeit unter der ausschließlichen Sperre der Zeile. **Fehlerszenario:** A legt Läufe ohne `total` an, die Antwort verlangt ihn ab der Anlage, und C findet Läufe, die ihn nicht tragen. | SPEC-241 Nr. 2 | Plan §4, Start |
+| N-3 | LOW | „Angelegte Läufe ruhen“ kann hier nicht rot werden, weil noch niemand Läufe ausführt. A6 und der Teil aus `PSEUDO-E2E-015` belegen allein die Anlage; das Ruhen belegt B9 in `slice-739`. | SPEC-236 Nr. 4 a) | Plan §3, A6, A9, Satztabelle |
+| N-4 | LOW | Die Wellendatei schreibt „kein Vernichten eines Tresorschlüssels“, §1 schließt jeden Schlüssel aus. Bis B entfernt auch niemand die Formen eines vernichteten `MAC`-Schlüssels. | Plan §1 | `wave-004-kern`, Absatz „Schlüsselwechsel“ |
+| N-5 | LOW | A13 sagt nicht, was mit den übrigen Änderungen geschieht, wenn `keys` zur `keyId` der Zeile einen anderen Zweck nennt. Nach SPEC-236 Nr. 4 b) (3) erfasst der Abgleich sie. | SPEC-236 Nr. 4 b) (3) | Plan §3, A13 |
+
+### Wortlaut
+
+**Zu N-1**, Zellen ergänzen; damit ist die Klasse für SPEC-236 Nr. 4 und SPEC-241 Nr. 2 a) vollständig:
+
+| Zelle | Ergänzung Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| A2 | eine Fortschreibung mit zwei Marken; ein früheres `compromisedFrom` als das erfasste | je Marke ein Ereignis in der Reihenfolge der Aufzählung, `version` um eins höher; das frühere gilt, ein Ereignis `COMPROMISED` | Unit | nur das erste Ereignis; allein ein fehlendes `compromisedFrom` wird erfasst |
+| A3 | erster Abgleich ohne bestimmbaren aktiven `MAC`-Schlüssel, der zweite nennt S2 als aktiven | nach dem ersten kein Lauf, nach dem zweiten je `TOKENIZED`-Attribut ein Lauf `REKEY_VAULT` | Unit | Wechsel verlangt einen früheren erfassten aktiven Schlüssel |
+| A4 | die Sicht nennt einen erfassten Schlüssel mit anderem Zweck bzw. mit späterem `compromisedFrom`, daneben einen neuen Schlüssel | der erfasste Datensatz bleibt, der neue wird erfasst | Unit | die Sicht geht ungeprüft an den Bestand |
+| A5 | eine zweite Transaktion setzt `erasureStartedAt`, während der Abgleich offen ist | sie wartet, bis der Abgleich festgeschrieben ist; der nächste erfasst nichts | E2E | Mandantensatz ohne Sperre gelesen |
+
+**Zu N-2**, §4 Start, anfügen:
+
+> Der Bau beginnt vor der Antwort zu `total` bei `REKEY_VAULT`; das Feld ist nullbar. Auf `main` geht der Slice erst mit
+> ihr. Steht `total` bei der Anlage fest, setzt es der Abgleich, und A3 prüft den Wert; sonst entsteht der Lauf ohne
+> `total`, und A3 prüft das.
+
+**Zu N-3**, A6, Erwartung: „erfasst in den ersten drei, Läufe je Anlass in `PENDING` angelegt; in den übrigen nichts“.
+Satztabelle, Zeile Nr. 4 a): „A6; angelegte Läufe ruhen: B9 in slice-739“. Zeile `PSEUDO-E2E-015`: „alles außer Regel,
+Auswahl und dem Ruhen der Läufe“, das Ruhen mit Träger B9 in slice-739.
+
+**Zu N-4**, Wellendatei: „kein Vernichten eines Schlüssels bis slice-739, danach keines eines Tresorschlüssels,
+und eines `MAC`-Schlüssels allein in einem Mandanten ohne rückführbares Attribut; kein Release“.
+
+**Zu N-5**, A13, Erwartung, anfügen: „jede andere Änderung derselben Sicht wird erfasst“.
+
+### Verdikt der Nachschau
+
+**Start blockiert:** nein. N-1 und N-2 übernimmt der Planner mit dem Beanspruchen in §3 und §4; der Wortlaut steht
+oben. Auf `main` geht der Slice erst, wenn die Antwort zu `total` vorliegt. N-3 bis N-5 blockieren nicht. Eine weitere
+Nachschau ist nicht nötig.
+
+**Von den drei offenen Fragen** hängt hier allein `total` ab: A3, dazu das Feld in A15.

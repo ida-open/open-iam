@@ -108,7 +108,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 |---|---|---|
 | `blf/core/blf-security/src/main/` · `…/security/pseudonym/` | neu | Laufpfad, `PURGE_KEY_FORMS`, Umsetzung von `PseudonymizationRunPort` |
 | Worker aus slice-280 (`…/security/adapter/driving/`) | update | führt nach dem Abgleich fällige Läufe aus |
-| `Reidentification.kt`, `AuditIdentityChanges.kt` (`blf-api`) | update | `destroyedKeyId`, `total` nullbar, nach dem Entwurf zu `SPEC-484` und `SPEC-123` |
+| `Reidentification.kt`, `AuditIdentityChanges.kt` (`blf-api`) | update | `destroyedKeyId`, `total` nullbar, nach `SPEC-484` und `SPEC-123` |
 | `AuditIdentitySupplement.kt`, `AuditStoredDraft.kt` (`blf-model`) | update | Lesen des Ereignisses ohne `total` |
 | `tools/repo/ports/driving.tsv` und Signaturstand | update | `make port-signaturen-schreiben` |
 | `PseudonymizationRunScenarios.kt`, `BackgroundWorkScenarios.kt`, `MemoryPseudonymizationRuns.kt` (`blf-testing`) | update | neue Felder; Fixture des Abgleichs für `BGW-SC-04` |
@@ -122,26 +122,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-**Matrix nach Klassen.** Klassen ohne Zeichen nennt das
-[Planreview](../../../reviews/2026-12-24-slice-280-plan-review.md), Erwartung und Mutation dazu hat
-der Planner geschrieben. (E) stammt aus dem Entwurf der Spezifikation, (P) ganz vom Planner. Geprüft ist hier noch
-keine Zelle außer M2; der Plan geht vor dem Start in ein Planreview. Unit läuft in `make test`,
-Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
+**Matrix nach Klassen.** Die Zellen sind im
+[Planreview](../../../reviews/2026-12-24-slice-739-740-plan-review.md) gelesen, gefahren ist noch
+keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| B1 (E) | Gruppengröße 2; 3 geltende Formen, 2 je Wert; zweiter Schlüssel daneben | `processed` 2, 4, 5, dann `COMPLETED`; `total` fehlt; Formen des anderen Schlüssels bleiben | Unit | Ende nach der geltenden Ablage; Zählung in Objekten |
-| B2 (E) | Abbruch in Gruppe 2 vor dem Commit; `QUARANTINED`, dann `resume` | `processed` am Ende 5 | E2E | Zähler außerhalb der Transaktion |
-| B3 (E) | zwei vernichtete Schlüssel | zwei Läufe je Attribut, jeder entfernt allein die Formen seines `destroyedKeyId` | Unit | Lauf nimmt die Formen beider |
-| B4 | Formen am geltenden Stand und je Wert, auch früherer Werte, zweiter Schlüssel daneben, PostgreSQL | nach dem Lauf keine Zeile des vernichteten Schlüssels in beiden Ablagen, die anderen und der Objektzustand unverändert | E2E | der Lauf endet, sobald die Formen des geltenden Stands leer sind |
+| B1 | Gruppengröße 2; 3 geltende Formen, 2 je Wert; zweiter Schlüssel daneben | `processed` 2, 4, 5, dann `COMPLETED`; `total` fehlt; Formen des anderen Schlüssels bleiben | Unit | Ende nach der geltenden Ablage; Zählung in Objekten |
+| B2 | Abbruch in Gruppe 2 vor dem Commit; `QUARANTINED`, dann `resume` | `processed` am Ende 5 | E2E | Zähler außerhalb der Transaktion |
+| B3 | zwei vernichtete Schlüssel | zwei Läufe je Attribut, jeder entfernt allein die Formen seines `destroyedKeyId` | Unit | Lauf nimmt die Formen beider |
+| B4 | Formen am geltenden Stand und je Wert, auch früherer Werte, zweiter Schlüssel daneben, PostgreSQL; der Provider fällt nach der Anlage des Laufs aus | nach dem Lauf keine Zeile des vernichteten Schlüssels in beiden Ablagen, die anderen und der Objektzustand unverändert; der Lauf endet trotzdem `COMPLETED` | E2E | der Lauf endet, sobald die Formen des geltenden Stands leer sind; der Lauf liest `keys` |
 | B5 | abgelaufene Lease: ein zweites Replikat übernimmt, der alte Halter schreibt danach fest | der alte Halter ändert nichts; `processed` zählt jede Form einmal, ein Ereignis am Ende | E2E | Commit ohne Vergleich der `leaseVersion` |
-| B6 (P) | Bestand 0, 499, 500, 501 Formen mit der Vorgabe der Konfiguration | 500 je Transaktion; der Lauf endet erst mit der Gruppe, die 0 nennt | Unit | Grenze verschoben; Ende bei einer nicht vollen Gruppe |
-| B7 (P) | jeder Versuch scheitert, je Lauf: `TransactionFailed` der Objektablage; Ablauf der Lease; zuletzt das andere von beiden | nach `MAX_RECALC_ATTEMPTS` `QUARANTINED` mit `reasonCode` des letzten Versuchs: `PERSISTENCE_UNAVAILABLE` bzw. `RECALCULATION_ATTEMPTS_EXHAUSTED`; keine Meldung im Ereignis | Unit | Code des ersten Versuchs; Meldung der Ausnahme im Ereignis |
-| B8 (P) | Läufe `REKEY_VAULT` in `PENDING` neben `PURGE_KEY_FORMS` und allein | bleiben in `PENDING`, `attempts` 0, kein Ereignis; allein `WorkResult(0, false)` | Unit | Worker übernimmt jede Laufart; `more` dauernd wahr |
-| B9 (P) | Lauf im Mandanten `SUSPENDED`, `DELETION_PENDING`, nach der Entsperrung; Audit am Anfang und Ende | ruht, danach läuft er zu Ende; je ein Ereignis `PSEUDONYMIZATION_RUN` am Anfang und Ende mit Anzahl, ohne Form und Wert | Unit | gesperrter Mandant läuft; Ereignis je Gruppe |
-| B10 (P) | `list`: keine, eine, mehrere Seiten; `limit` an der Grenze; Kennung mit gesetztem höchstem Bit; `cursor` fremd oder verändert; fremder Mandant; ohne Recht | aufsteigend als vorzeichenlose Folge, ohne Lücke und Doppel; sonst der Code nach `SPEC-484` Nr. 6 | Unit | vorzeichenbehafteter Vergleich; Mandant nicht geprüft |
-| B11 (P) | `read` je Laufart und Zustand; unbekannte und fremde `runId`; ohne Recht | `destroyedKeyId` allein bei `PURGE_KEY_FORMS`, `sealKeyId` allein bei `REKEY_VAULT`; `OBJECT_NOT_FOUND`; `ACCESS_DENIED` vor der Suche | Unit | Felder vertauscht; fremder Lauf sichtbar |
-| B12 (P) | `resume`: Form der `commandId`, Recht, Lauf, Zustand, je Paar aufeinanderfolgender Prüfungen; Wiederholung mit gleicher und abweichender Eingabe | Reihenfolge nach `SPEC-484` Nr. 4 und Nr. 8; `PENDING`, Versuche 0, Ereignis `RESUMED`, Abweisung `REJECTED`; Wiederholung ohne zweite Wirkung bzw. `COMMAND_ID_CONFLICT` | Unit | Zustand vor Recht; Versuche nicht zurückgesetzt; Wiederholung wirkt zweimal |
+| B6 | Bestand 0, 499, 500, 501 Formen mit der Vorgabe der Konfiguration | 500 je Transaktion; der Lauf endet erst mit der Gruppe, die 0 nennt | Unit | Grenze verschoben; Ende bei einer nicht vollen Gruppe |
+| B7 | jeder Versuch scheitert, je Lauf: `TransactionFailed` der Objektablage; Ablauf der Lease; zuletzt das andere von beiden | nach `MAX_RECALC_ATTEMPTS` `QUARANTINED` mit `reasonCode` des letzten Versuchs: `PERSISTENCE_UNAVAILABLE` bzw. `RECALCULATION_ATTEMPTS_EXHAUSTED`; keine Meldung im Ereignis | Unit | Code des ersten Versuchs; Meldung der Ausnahme im Ereignis |
+| B8 | Läufe `REKEY_VAULT` in `PENDING` neben `PURGE_KEY_FORMS` und allein | bleiben in `PENDING`, `attempts` 0, kein Ereignis; allein `WorkResult(0, false)` | Unit | Worker übernimmt jede Laufart; `more` dauernd wahr |
+| B9 | Lauf im Mandanten `SUSPENDED`, `DELETION_PENDING`, nach der Entsperrung; Audit am Anfang und Ende | ruht, danach läuft er zu Ende; je ein Ereignis `PSEUDONYMIZATION_RUN` am Anfang und Ende mit Anzahl, ohne Form und Wert | Unit | gesperrter Mandant läuft; Ereignis je Gruppe |
+| B10 | `list`: keine, eine, mehrere Seiten; `limit` an der Grenze; Kennung mit gesetztem höchstem Bit; `cursor` fremd oder verändert; fremder Mandant; ohne Recht | aufsteigend als vorzeichenlose Folge, ohne Lücke und Doppel; sonst der Code nach `SPEC-484` Nr. 6 | Unit | vorzeichenbehafteter Vergleich; Mandant nicht geprüft |
+| B11 | `read` je Laufart und Zustand; unbekannte und fremde `runId`; ohne Recht | `destroyedKeyId` allein bei `PURGE_KEY_FORMS`, `sealKeyId` allein bei `REKEY_VAULT`; `OBJECT_NOT_FOUND`; `ACCESS_DENIED` vor der Suche | Unit | Felder vertauscht; fremder Lauf sichtbar |
+| B12 | `resume`: Form der `commandId`, Recht, Lauf, Zustand, je Paar aufeinanderfolgender Prüfungen; Wiederholung mit gleicher und abweichender Eingabe | Reihenfolge nach `SPEC-484` Nr. 4 und Nr. 8; `PENDING`, Versuche 0, Ereignis `RESUMED`, Abweisung `REJECTED`; Wiederholung ohne zweite Wirkung bzw. `COMMAND_ID_CONFLICT` | Unit | Zustand vor Recht; Versuche nicht zurückgesetzt; Wiederholung wirkt zweimal |
 | B13 | Restore trägt Formen je Wert unter dem vernichteten Schlüssel zurück; Restore ohne solche Formen | ein neuer Lauf mit `processed` 0 entfernt sie, bevor er `COMPLETED` ist; ohne Formen entsteht keiner | E2E | die Prüfung liest allein die Formen des geltenden Stands |
 | B14 | `PSEUDO-E2E-008`: ein Token von O1 und O2, O1 löschen, O2 löschen, `MAC`-Schlüssel vernichten, Prüfung der Kette | nach `SPEC-242`: `refCount` 1, dann entfernt; Scanner ohne Fund; keine Form, nicht bestätigbar; Kette ohne Befund | E2E | `release` je Objekt statt je Version; `equalityForms` bildet weiter für den Schlüssel |
 | B15 | `BGW-SC-01` bis `BGW-SC-09` mit dem Kern, `BGW-SC-04` mit vorbereitetem Abgleich | grün; der Bericht führt keinen Teil als `teil` | Unit (`make contract-test`) | gesperrter Mandant läuft; `ALL_TENANTS` vermischt Mandanten |
@@ -159,8 +157,9 @@ Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 | `SPEC-241` Nr. 2 a): Gruppen, eine Transaktion je Gruppe, Wiederholung, Lease, Fencing, Quarantäne | B1, B2, B5 bis B7 |
 | Nr. 2 b), letzter Satz: beide Ablagen, Objektzustand und andere Formen unberührt | B4 |
 | Nr. 2 c): idempotent, Fortschritt abfragbar, Ereignis am Anfang und Ende, `reasonCode` | B2, B7, B9, B11 |
-| Nr. 2 d), Entwurf: Gruppe in Formen, `processed`, kein `total`, Ende bei 0, Übernahme, kein Provider | B1 bis B3, B6, B13; Provider: B4 mit ausgefallenem Provider |
-| Nr. 2 d), Entwurf, Grenze: Transaktion aus der Zeit vor der Vernichtung | Ausnahme: ausgewiesene Grenze, keine Zusage |
+| Nr. 2 d): Gruppe in Formen, `processed`, kein `total`, Ende bei 0, Übernahme, kein Provider | B1 bis B3, B6, B13; Provider: B4 mit ausgefallenem Provider |
+| Nr. 2 d), Grenze: Transaktion aus der Zeit vor der Vernichtung | Ausnahme: ausgewiesene Grenze, keine Zusage |
+| `SPEC-236` Nr. 4 a) und `PSEUDO-E2E-015`: angelegte Läufe gesperrter und vorgemerkter Mandanten ruhen | B9 |
 | `SPEC-248`: 500 | B6 |
 | `SPEC-484` Nr. 3 bis 6, 8: Sicht, Wiederaufnahme, Mandant, Fehler, `commandId` | B10 bis B12 |
 | `SPEC-484` Nr. 7: Worker in `blf-security` über `BackgroundWorkPort` | B15 |
@@ -180,18 +179,19 @@ Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Nutzer hat am 2026-12-24 nach Angabe des Koordinators den Bau von slice-280 im alten, ungeteilten
-Umfang freigegeben; dieser Teil gehörte dazu. Ob die Freigabe für den eigenen Slice gilt, bestätigt der Nutzer vor dem
-Start.
+**Freigabe:** Der Nutzer hat den Bau am 2026-12-24 nach Angabe des Koordinators freigegeben, nach bestandener Prüfung.
+Das [Planreview](../../../reviews/2026-12-24-slice-739-740-plan-review.md) blockiert den Start nicht; eine Nachschau
+braucht es nur, wenn eine Antwort des Architects den Schnitt ändert. Entschieden ist auch: kein Release zwischen
+slice-280 und slice-740.
 
 **Start** (`next` → `in-progress`), alle drei:
 
 1. [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/`.
-2. Die Spezifikation legt auf `main` fest, was `PURGE_KEY_FORMS` je Gruppe entfernt und was `processed` und `total`
-   heißen (`SPEC-241` Nr. 2, F-4 (b)). Der Entwurf liegt vor; er lässt `total` weg und nennt `destroyedKeyId`. Beides
-   sieht der Betreiber, die Entscheidung liegt deshalb beim Nutzer.
+2. Erfüllt: `SPEC-241` Nr. 2 d) legt auf `main` fest, was eine Gruppe entfernt und was `processed` zählt. Der Nutzer hat
+   am 2026-12-24 entschieden, dass der Lauf allein die Zahl der entfernten Formen und die Kennung des vernichteten
+   Schlüssels zeigt.
 3. Der Architect hat beantwortet, woran der Schritt nach einem Restore erkennt, dass Formen unter einem vernichteten
-   Schlüssel zurückgekehrt sind (§6, erster Punkt).
+   Schlüssel zurückgekehrt sind (§6, erster Punkt). B13 bekommt danach die Erwartung.
 
 slice-304 und slice-615 sind keine Startbedingung: Keine Zelle braucht Auswahl oder Regel.
 
@@ -199,8 +199,8 @@ slice-304 und slice-615 sind keine Startbedingung: Keine Zelle braucht Auswahl o
 
 - `in-progress` → `next` (Zerlegung): Die Neuanlage nach einem Restore verlangt eine neue Operation an einem Port; sie
   geht in einen eigenen Slice davor.
-- `in-progress` → `open` (blockiert): Der angenommene Wortlaut verlangt eine Gesamtzahl vor dem Ende des Laufs, und
-  `removeForms` liefert keine.
+- `in-progress` → `open` (blockiert): Die Lauftabelle aus slice-280 trägt Lease, Versuche oder Fälligkeit nicht so, wie
+  der Laufpfad sie braucht, und ein zweites Migrationspaar genügt nicht.
 
 ## 5. Closure-Trigger
 

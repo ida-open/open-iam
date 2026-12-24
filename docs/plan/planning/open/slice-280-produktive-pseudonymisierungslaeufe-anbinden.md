@@ -18,7 +18,7 @@ Wechsel des Schlüssels) · [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md))
 · `ARC-061` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-280.
 
 **Autor:** Codex (Planner), Claude (Planner). **Datum:** 2026-12-09, geteilt am 2026-12-24.
 
@@ -52,7 +52,7 @@ Niemand arbeitet sie ab, und kein Port zeigt sie. Bis dahin gilt:
   [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c) als belegt.
 
 A darf ohne B auf `main`: Ein Lauf in `PENDING` ist ein gültiger Zustand, B und C arbeiten die angelegten Läufe später
-ab, und es gibt noch kein Release. Ein Release zwischen A und C ist damit nicht freigegeben.
+ab. Ein Release zwischen A und C gibt es nicht (Entscheidung des Nutzers, 2026-12-24).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -133,29 +133,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-**Matrix nach Klassen.** A1 bis A9 stehen im
-[Planreview](../../../reviews/2026-12-24-slice-280-plan-review.md); A2, A7 und A9 hat der Planner
-ausgeführt. (E) stammt aus dem Entwurf der Spezifikation, (P) vom Planner und ist noch nicht geprüft. Unit läuft in
-`make test`, Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
+**Matrix nach Klassen.** Alle Zellen sind im
+[Planreview](../../../reviews/2026-12-24-slice-280-plan-review.md) und seiner Nachschau gelesen, gefahren
+ist noch keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | A1 | erste Erfassung: nur aktive Schlüssel; mit abgelöstem, widerrufenem, vernichtetem | je Schlüssel ein Datensatz mit `version` 1, Marke ohne `activatedAt`; kein Lauf `REKEY_VAULT` außer bei Wechsel der Zeile; `PURGE_KEY_FORMS` bei `destroyedAt` | Unit | erste Erfassung legt immer Läufe an; `activatedAt` trotz Marke |
-| A2 | je eine Änderung: eingeführt, abgelöst, widerrufen, kompromittiert, vernichtet, erste Aktivierung | je Änderung genau ein Ereignis mit ihrem Grund, bei der Aktivierung keines; kein Schlüsselmaterial | Unit | Ereignis fehlt; Aktivierung erzeugt eines |
-| A3 | Anlässe der Läufe: Wechsel der Zeile, neuer aktiver `MAC`, Marke am `VAULT`, `MAC` vernichtet | die Läufe nach `SPEC-241` Nr. 2 a) je Attribut in `PENDING`; `sealKeyId` allein bei `REKEY_VAULT`, bei Wechsel der neue | Unit | ein Anlass fehlt; `sealKeyId` der alten Zeile |
-| A4 | veraltete Sicht: nennt einen abgelösten Schlüssel als aktiv; ein erfasster fehlt | Stand, Zeile, Ereignisse und Läufe unverändert | Unit | Wechsel der Zeile ohne Vergleich von `validFrom` |
-| A5 | zwei gleichzeitige Abgleiche; Abbruch nach dem Stand | je Änderung ein Datensatz, ein Ereignis, ein Satz Läufe; beim Abbruch nichts | E2E | Läufe in eigener Transaktion; ohne Compare-and-Set |
-| A6 | Mandant `ACTIVE`, `SUSPENDED`, `DELETION_PENDING` vor und nach `erasureStartedAt`, `DELETED` | erfasst in den ersten drei; Läufe ruhen in den gesperrten | Unit | nur `ACTIVE`; auch nach `erasureStartedAt` |
+| A2 | je eine Änderung: eingeführt, abgelöst, widerrufen, kompromittiert, vernichtet, erste Aktivierung; eine Fortschreibung mit zwei Marken; ein früheres `compromisedFrom` als das erfasste | je Änderung genau ein Ereignis mit ihrem Grund, bei der Aktivierung keines; kein Schlüsselmaterial; je Marke ein Ereignis in der Reihenfolge der Aufzählung, `version` um eins höher; das frühere `compromisedFrom` gilt, ein Ereignis `COMPROMISED` | Unit | Ereignis fehlt; Aktivierung erzeugt eines; nur das erste Ereignis; allein ein fehlendes `compromisedFrom` wird erfasst |
+| A3 | Anlässe der Läufe: Wechsel der Zeile, neuer aktiver `MAC`, Marke am `VAULT`, `MAC` vernichtet; erster Abgleich ohne bestimmbaren aktiven `MAC`-Schlüssel, der zweite nennt S2 als aktiven | die Läufe nach `SPEC-241` Nr. 2 a) je Attribut in `PENDING`; `sealKeyId` allein bei `REKEY_VAULT`, bei Wechsel der neue; nach diesem ersten kein Lauf, nach dem zweiten je `TOKENIZED`-Attribut ein Lauf `REKEY_VAULT`; `total` nach der Festlegung aus §4 | Unit | ein Anlass fehlt; `sealKeyId` der alten Zeile; Wechsel verlangt einen früheren erfassten aktiven Schlüssel |
+| A4 | veraltete Sicht: nennt einen abgelösten Schlüssel als aktiv; ein erfasster fehlt; die Sicht nennt einen erfassten Schlüssel mit anderem Zweck bzw. mit späterem `compromisedFrom`, daneben einen neuen Schlüssel | Stand, Zeile, Ereignisse und Läufe unverändert; im letzten Fall bleibt der erfasste Datensatz, und der neue wird erfasst | Unit | Wechsel der Zeile ohne Vergleich von `validFrom`; die Sicht geht ungeprüft an den Bestand |
+| A5 | zwei gleichzeitige Abgleiche; Abbruch nach dem Stand; eine zweite Transaktion setzt `erasureStartedAt`, während der Abgleich offen ist | je Änderung ein Datensatz, ein Ereignis, ein Satz Läufe; beim Abbruch nichts; die zweite Transaktion wartet, bis der Abgleich festgeschrieben ist, und der nächste erfasst nichts | E2E | Läufe in eigener Transaktion; ohne Compare-and-Set; Mandantensatz ohne Sperre gelesen |
+| A6 | Mandant `ACTIVE`, `SUSPENDED`, `DELETION_PENDING` vor und nach `erasureStartedAt`, `DELETED` | erfasst in den ersten drei, Läufe je Anlass in `PENDING` angelegt; in den übrigen nichts | Unit | nur `ACTIVE`; auch nach `erasureStartedAt` |
 | A7 | Intervall 1 s, 300 s, 0 s, 301 s | die letzten beiden `PSEUDONYMIZATION_CONFIGURATION_INVALID`, die bisherige Konfiguration bleibt | Unit | Grenze verschoben |
 | A8 | Provider fällt aus | kein Datensatz; der nächste Abgleich erfasst | Unit | Ausfall gilt als leerer Bestand |
-| A9 | `PSEUDO-E2E-015` ohne Regel und Auswahl, zwei Instanzen, Scanner; Teilfälle: Widerruf, Kompromittierung, S1 als aktiv genannt, Schlüssel mit 64 Bit, S2 fehlt in `keys`, abwechselnde und gleichzeitige Abgleiche, je aktiver, gesperrter und vorgemerkter Mandant | nach `SPEC-242`; je Teilfall eine eigene Prüfung | E2E | je Teilfall eine: Formen allein unter S2; Grund vertauscht; Marke, Länge bzw. Fehlen nicht geprüft; veraltete Sicht schreibt; gesperrter Mandant übergangen |
-| A10 (E) | S1, S2 ohne Marke; B erfasst S2 als aktiven, danach nennt A erstmals S1 | S2 bleibt der erfasste aktive; kein Lauf | Unit | `activatedAt` = Uhrzeit |
-| A11 (E) | erster Datensatz mit je einer Marke, mit zweien; `activeKeyId` nennt ihn | kein `activatedAt`; `INTRODUCED` und je Marke ein Ereignis | Unit | `activatedAt` trotz Marke; nur ein Ereignis |
-| A12 (E) | einziger `MAC`-Schlüssel vernichtet, `activeKeyId` wirft; daneben `keys` wirft | `DESTROYED` erfasst, Lauf je Attribut mit `destroyedKeyId`; bei `keys` nichts | Unit | Abgleich bricht bei `activeKeyId` ab |
-| A13 (P) | Siegelzeile, offen aus slice-409: Sicht führt V2 lesbar, aber nicht aktiv; `keys` nennt zur `keyId` der Zeile einen anderen Zweck; Zeile fehlt | die Zeile bleibt; kein erster Datensatz mit anderem Zweck als `VAULT`; die fehlende Zeile entsteht mit dem aktiven Schlüssel | Unit | Wechsel auf den jüngsten statt den aktiven; Zweck ungeprüft |
-| A14 (P) | `runDue`: Abgleich fällig, daneben Läufe in `PENDING`, auch fremder Mandanten; Abgleich nicht fällig | `WorkResult(1, false)`, dann `WorkResult(0, false)`; Läufe unverändert | Unit | `more` zählt Läufe, die noch niemand ausführt; der Worker dreht leer |
-| A15 (P) | Datenbank ohne Lauftabelle nachgerüstet, mit erfasstem Bestand | Schema gleich dem neu erzeugten; Bestand und Zeile unverändert | Integration | Spalte `destroyed_key_id` fehlt im Paar |
-| A16 (P) | Start der Komposition mit und ohne Provider; Schlüsselwechsel im laufenden Betrieb | mit Provider erfasst der Worker nach dem Start und nach dem Intervall (gesteuerte Uhr); ohne läuft kein Abgleich | E2E | Worker nicht gestartet; Abgleich allein beim Start |
+| A9 | `PSEUDO-E2E-015` ohne Regel und Auswahl, zwei Instanzen, Scanner; Teilfälle: Widerruf, Kompromittierung, S1 als aktiv genannt, Schlüssel mit 64 Bit, S2 fehlt in `keys`, abwechselnde und gleichzeitige Abgleiche, je aktiver, gesperrter und vorgemerkter Mandant | nach `SPEC-242` ohne das Ruhen der Läufe; je Teilfall eine eigene Prüfung | E2E | je Teilfall eine: Formen allein unter S2; Grund vertauscht; Marke, Länge bzw. Fehlen nicht geprüft; veraltete Sicht schreibt; gesperrter Mandant übergangen |
+| A10 | S1, S2 ohne Marke; B erfasst S2 als aktiven, danach nennt A erstmals S1 | S2 bleibt der erfasste aktive; kein Lauf | Unit | `activatedAt` = Uhrzeit |
+| A11 | erster Datensatz mit je einer Marke, mit zweien; `activeKeyId` nennt ihn | kein `activatedAt`; `INTRODUCED` und je Marke ein Ereignis | Unit | `activatedAt` trotz Marke; nur ein Ereignis |
+| A12 | einziger `MAC`-Schlüssel vernichtet, `activeKeyId` wirft; daneben `keys` wirft | `DESTROYED` erfasst, Lauf je Attribut mit `destroyedKeyId`; bei `keys` nichts | Unit | Abgleich bricht bei `activeKeyId` ab |
+| A13 | Siegelzeile, offen aus slice-409: Sicht führt V2 lesbar, aber nicht aktiv; `keys` nennt zur `keyId` der Zeile einen anderen Zweck; Zeile fehlt | die Zeile bleibt; kein erster Datensatz mit anderem Zweck als `VAULT`; die fehlende Zeile entsteht mit dem aktiven Schlüssel; jede andere Änderung derselben Sicht wird erfasst | Unit | Wechsel auf den jüngsten statt den aktiven; Zweck ungeprüft |
+| A14 | `runDue`: Abgleich fällig, daneben Läufe in `PENDING`, auch fremder Mandanten; Abgleich nicht fällig | `WorkResult(1, false)`, dann `WorkResult(0, false)`; Läufe unverändert | Unit | `more` zählt Läufe, die noch niemand ausführt; der Worker dreht leer |
+| A15 | Datenbank ohne Lauftabelle nachgerüstet, mit erfasstem Bestand | Schema gleich dem neu erzeugten; Bestand und Zeile unverändert | Integration | Spalte `destroyed_key_id` fehlt im Paar |
+| A16 | Start der Komposition mit und ohne Provider; Schlüsselwechsel im laufenden Betrieb | mit Provider erfasst der Worker nach dem Start und nach dem Intervall (gesteuerte Uhr); ohne läuft kein Abgleich | E2E | Worker nicht gestartet; Abgleich allein beim Start |
 
 **Satztabelle:**
 
@@ -163,9 +162,9 @@ ausgeführt. (E) stammt aus dem Entwurf der Spezifikation, (P) vom Planner und i
 |---|---|
 | `SPEC-236` Nr. 4: jede Änderung erkannt; Abgleich nach der Initialisierung und im Abstand | A2, A16 |
 | Nr. 4: Operationen mit Formen lesen und erfassen nichts | Probe: A9, der Stand ändert sich allein durch den Abgleich |
-| Nr. 4 a): eigene Transaktion je Mandant, Zustände; angelegte Läufe ruhen | A6 |
+| Nr. 4 a): eigene Transaktion je Mandant, Sperre des Mandantensatzes, Zustände | A5, A6; angelegte Läufe ruhen: B9 in [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
 | Nr. 4 b): was erfasst wird, einmalige Aktivierung, veraltete Sicht, erfasster aktiver Schlüssel | A1, A2, A4, A10 |
-| Nr. 4 b) (1) bis (3), Entwurf: Wert von `activatedAt`, erster Datensatz, kein aktiver Schlüssel | A10, A11, A12 |
+| Nr. 4 b) (1) bis (3): Wert von `activatedAt`, erster Datensatz, kein aktiver Schlüssel | A10, A11, A12 |
 | Nr. 4 c): genau einmal, Ereignis und Läufe in einer Transaktion, `reasonCode`, kein Schlüsselmaterial | A2, A5 |
 | Nr. 4 c), d): Abweisungen des Bestands, Geltungsraum | Probe: `PseudonymSchluesselstandTest`, `PseudonymKeyStoreTest`, gebaut mit slice-318 und slice-409 |
 | Nr. 5: `activeKeyId` nicht bestimmbar, gebrauchter Schlüssel fehlt, Aufruf scheitert | A9; je Mutation belegt in [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
@@ -179,7 +178,8 @@ ausgeführt. (E) stammt aus dem Entwurf der Spezifikation, (P) vom Planner und i
 | `SPEC-486` Nr. 1: Abgleich zählt eine Einheit, bleibt im gesperrten Mandanten bearbeitbar; `more` | A6, A14 |
 | `SPEC-486` Nr. 4: Szenarien `BGW-SC` | Ausnahme: sie bereiten Läufe vor; Träger [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
 | `SPEC-495`: 60 s, 1 s bis 300 s | A7, A16 |
-| `PSEUDO-E2E-015`: alles außer Regel und Auswahl | A9, 301 s auch A7 |
+| `PSEUDO-E2E-015`: alles außer Regel, Auswahl und dem Ruhen der Läufe | A9, 301 s auch A7 |
+| `PSEUDO-E2E-015`: Läufe gesperrter und vorgemerkter Mandanten ruhen | Ausnahme: Hier führt niemand Läufe aus; Träger [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md), B9 |
 | `PSEUDO-E2E-015`: Regel `eq` | Ausnahme: Träger [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), Zelle E11 |
 | `PSEUDO-E2E-015`: Gleichheitsauswahl | Ausnahme mit Bedingung nach §1: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn er später schließt; sonst Teilfall in A9 |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
@@ -194,14 +194,15 @@ ausgeführt. (E) stammt aus dem Entwurf der Spezifikation, (P) vom Planner und i
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Nutzer hat den Bau von slice-280 am 2026-12-24 nach Angabe des Koordinators freigegeben, im alten,
-ungeteilten Umfang.
+**Freigabe:** Der Nutzer hat den Bau am 2026-12-24 nach Angabe des Koordinators freigegeben, nach bestandener Prüfung;
+die Nachschau blockiert den Start nicht. Entschieden ist auch: kein Release zwischen slice-280 und slice-740.
 
-**Start** (`next` → `in-progress`): Die Spezifikation legt auf `main` fest, welchen Wert `activatedAt` trägt und was der
-erste Datensatz eines Schlüssels mit Marke festhält (`SPEC-236` Nr. 4 b), F-4 (a) im
-[Planreview](../../../reviews/2026-12-24-slice-280-plan-review.md)). Der Entwurf liegt vor; Zellen und Satztabelle oben
-folgen ihm und werden gegen den angenommenen Wortlaut gelesen. Er entscheidet auch über `destroyedKeyId` in der
-Lauftabelle.
+**Start** (`next` → `in-progress`), erfüllt: `SPEC-236` Nr. 4 b) legt auf `main` fest, welchen Wert `activatedAt` trägt
+und was der erste Datensatz eines Schlüssels mit Marke festhält, `SPEC-241` Nr. 2 führt `destroyedKeyId`.
+
+**Bindung vor `main`:** Der Bau beginnt vor der Antwort des Architects zu `total` bei `REKEY_VAULT`; das Feld ist
+nullbar. Auf `main` geht der Slice erst mit ihr. Steht `total` bei der Anlage fest, setzt es der Abgleich, und A3 prüft
+den Wert; sonst entsteht der Lauf ohne `total`, und A3 prüft das.
 
 Die Vorgänger [slice-318](../done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md),
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
@@ -215,7 +216,7 @@ möglichst zuerst (`DdlFixtureQuellen.kt`, DDL-Stände), slice-615 gleicht mit d
 **Rückführungen**
 
 - `in-progress` → `next` (Zerlegung): Der Abgleich verlangt eine Änderung an einem Port in `blf-api`.
-- `in-progress` → `open` (blockiert): Der angenommene Wortlaut zu `SPEC-236` Nr. 4 b) weicht vom Entwurf so ab, dass die
+- `in-progress` → `open` (blockiert): Die Antwort zu `total` ändert `SPEC-241` Nr. 2 so, dass die
   Lauftabelle andere Felder braucht.
 
 ## 5. Closure-Trigger
