@@ -11,6 +11,8 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -29,21 +31,24 @@ import java.util.concurrent.ConcurrentHashMap
  * Fälliger Abgleich des Schlüsselbestands als Arbeit `PSEUDONYMIZATION_RUN` (SPEC-236 Nr. 4, SPEC-486). Die Fälligkeit
  * gilt je Instanz und Mandant: beim ersten Aufruf nach der Initialisierung, danach im Abstand [interval]. Auch ein
  * Abgleich, dessen Provider ausfällt, ist bearbeitet; scheitert die Datenhaltung, bleibt er fällig. `more` nennt allein
- * weitere bearbeitbare Abgleiche. Die Transaktion sperrt zuerst den Rechtezähler, dann den Mandantensatz (SPEC-386
- * Nr. 6); die Aufrufe am Provider liegen vor ihr.
+ * weitere bearbeitbare Abgleiche. [types] sind die registrierten Typen, deren Attribute Läufe erhalten. Die Transaktion
+ * sperrt zuerst den Rechtezähler, dann den Mandantensatz (SPEC-386 Nr. 6); die Aufrufe am Provider liegen vor ihr.
  */
 class PseudonymKeyWork(
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,
     private val counters: CounterStore,
-    store: RecordPseudonymKeyStore,
+    records: RecordStore,
+    types: List<SchemaSnapshot>,
     private val keys: PseudonymKeyProvider,
     audit: AuditWriter,
     private val clock: Clock,
     private val initialized: () -> Boolean,
     private val interval: Duration = PSEUDONYM_KEY_CHECK_INTERVAL,
 ) : BackgroundWorkPort {
-    private val reconciliation = PseudonymKeyReconciliation(store, audit, clock)
+    private val reconciliation = PseudonymKeyReconciliation(
+        RecordPseudonymKeyStore(records), PseudonymizationRunRecords(records, types, clock), audit, clock,
+    )
     private val reconciledAt = ConcurrentHashMap<TenantId, Instant>()
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {

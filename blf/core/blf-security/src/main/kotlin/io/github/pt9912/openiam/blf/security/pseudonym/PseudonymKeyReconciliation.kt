@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -24,31 +25,41 @@ internal class PseudonymKeyChange(val before: PseudonymKeyRecord?, val after: Ps
         if (after.compromisedFrom != before?.compromisedFrom) add(PseudonymKeyChangeReason.COMPROMISED)
         if (after.destroyedAt != before?.destroyedAt) add(PseudonymKeyChangeReason.DESTROYED)
     }
+
+    val destroyed: Boolean get() = PseudonymKeyChangeReason.DESTROYED in reasons
+
+    /** Ob ein `VAULT`-Schlüssel erstmals `revokedAt` oder `compromisedFrom` erhält. */
+    val vaultExposed: Boolean
+        get() = after.purpose == KeyPurpose.VAULT && (PseudonymKeyChangeReason.REVOKED in reasons ||
+            (before?.compromisedFrom == null && after.compromisedFrom != null))
 }
 
 /**
  * Abgleich des erfassten Schlüsselbestands und der Siegelzeile eines Mandanten mit der Sicht einer Instanz
- * (SPEC-236 Nr. 4 und Nr. 7 d)). Der Aufrufer hält den Mandantensatz geteilt gesperrt. Ein verlorener Vergleich endet
- * mit `CONFLICT`, die Transaktion bleibt ohne Wirkung.
+ * (SPEC-236 Nr. 4 und Nr. 7 d)) samt den Läufen, die daraus folgen (SPEC-241 Nr. 2 a)). Der Aufrufer hält den
+ * Mandantensatz geteilt gesperrt. Ein verlorener Vergleich endet mit `CONFLICT`, die Transaktion bleibt ohne Wirkung.
  */
 internal class PseudonymKeyReconciliation(
     private val store: RecordPseudonymKeyStore,
+    private val runs: PseudonymizationRunRecords,
     private val audit: AuditWriter,
     private val clock: Clock,
 ) {
     /** Der Schlüssel der Siegelzeile erhält keinen ersten Datensatz mit einem anderen Zweck als `VAULT`. */
     fun apply(tx: Transaction, tenantId: TenantId, view: PseudonymKeyView) {
         val recorded = store.readKeys(tx, tenantId).associateBy { it.keyId }
-        val sealed = store.readSeal(tx, tenantId)?.keyId
+        val held = store.readSeal(tx, tenantId)
         val changes = view.keys
-            .filter { it.purpose == KeyPurpose.VAULT || it.keyId != sealed || it.keyId in recorded }
+            .filter { it.purpose == KeyPurpose.VAULT || it.keyId != held?.keyId || it.keyId in recorded }
             .mapNotNull { key -> change(recorded[key.keyId], key, view.active[key.purpose]) }
             .sortedWith(writeOrder)
         for (change in changes) {
             if (!store.compareAndSetKey(tx, tenantId, change.before, change.after)) conflict()
         }
         val current = recorded + changes.associate { it.after.keyId to it.after }
-        view.active[KeyPurpose.VAULT]?.let { adoptSeal(tx, tenantId, it, current[it.keyId]) }
+        val active = view.active[KeyPurpose.VAULT]
+        val adopted = active != null && adoptSeal(tx, tenantId, held, active, current[active.keyId])
+        createRuns(tx, tenantId, recorded, current, changes, sealChanged = adopted && held != null)
         val events = events(tenantId, changes)
         if (events.isNotEmpty()) audit.append(tx, tx.scope, events)
     }
@@ -70,14 +81,40 @@ internal class PseudonymKeyReconciliation(
         return PseudonymKeyChange(before, next.copy(version = Math.addExact(base.version, 1L)))
     }
 
-    /** Die Zeile wechselt allein auf den aktiven Schlüssel der Sicht: späteres `validFrom`, keine erfasste Marke. */
-    private fun adoptSeal(tx: Transaction, tenantId: TenantId, active: PseudonymKeyState, record: PseudonymKeyRecord?) {
-        if (record == null || record.purpose != KeyPurpose.VAULT || !record.canBeActive) return
-        val held = store.readSeal(tx, tenantId)
-        if (held != null && (held.keyId == active.keyId || active.validFrom <= held.validFrom)) return
+    /** Ob die Zeile auf den aktiven Schlüssel der Sicht ging: späteres `validFrom`, keine erfasste Marke. */
+    private fun adoptSeal(
+        tx: Transaction, tenantId: TenantId, held: PseudonymSealState?, active: PseudonymKeyState,
+        record: PseudonymKeyRecord?,
+    ): Boolean {
+        if (record == null || record.purpose != KeyPurpose.VAULT || !record.canBeActive) return false
+        if (held != null && (held.keyId == active.keyId || active.validFrom <= held.validFrom)) return false
         val next = PseudonymSealState(active.keyId, active.validFrom)
         if (!store.compareAndSetSeal(tx, tenantId, held, next)) conflict()
+        return true
     }
+
+    /**
+     * Mehrere Anlässe eines Abgleichs ergeben je Attribut einen Lauf `REKEY_VAULT`. Bei der ersten Erfassung des
+     * Mandanten entsteht er allein mit dem Wechsel der Zeile; das Anlegen der fehlenden Zeile ist kein Wechsel.
+     */
+    private fun createRuns(
+        tx: Transaction, tenantId: TenantId, recorded: Map<String, PseudonymKeyRecord>,
+        current: Map<String, PseudonymKeyRecord>, changes: List<PseudonymKeyChange>, sealChanged: Boolean,
+    ) {
+        val destroyedMacs = changes.filter { it.after.purpose == KeyPurpose.MAC && it.destroyed }.map { it.after.keyId }
+        val later = recorded.isNotEmpty() && (
+            activeMac(recorded) != activeMac(current) || destroyedMacs.isNotEmpty() || changes.any { it.vaultExposed }
+        )
+        if (sealChanged || later) {
+            runs.rekeyVault(tx, tenantId, store.readSeal(tx, tenantId, LockMode.SHARED)?.keyId)
+        }
+        for (keyId in destroyedMacs) runs.purgeKeyForms(tx, tenantId, keyId)
+    }
+
+    /** Der erfasste aktive `MAC`-Schlüssel: der mit dem jüngsten `activatedAt`. */
+    private fun activeMac(keys: Map<String, PseudonymKeyRecord>): String? = keys.values
+        .filter { it.purpose == KeyPurpose.MAC && it.activatedAt != null }.maxByOrNull { checkNotNull(it.activatedAt) }
+        ?.keyId
 
     private fun events(tenantId: TenantId, changes: List<PseudonymKeyChange>): List<AuditEventDraft> {
         val now = clock.now()

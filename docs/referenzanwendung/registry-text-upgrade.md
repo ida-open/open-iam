@@ -271,6 +271,24 @@ Bestandszeile danach nicht mehr, weil ihr Schlüssel belegt ist; beide Folgeinst
 `make integration-test-blf-persistence-postgresql` belegt den Nachschritt mit einer, zwei und drei Zeilen je Schlüssel,
 mit belegtem Schlüssel, mit beendeten Folgezeilen und mit einem zweiten Lauf.
 
+## Pseudonymisierungsläufe nachrüsten
+
+Führt Ihr Bestand noch keine Tabelle `blf_pseudonymization_run`, ergänzen Sie sie vor dem Start der neuen Anwendung. Der
+Abgleich des Schlüsselbestands legt darin die Läufe der Pseudonymisierung an. Halten Sie die Anwendung mit allen
+Replikaten und Workern an und sichern Sie die Datenbank.
+
+Das Paar führt vom
+[Schema ohne Lauftabelle](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/pseudonymization-run-upgrade-before.yaml)
+zur aktuellen
+[Sicherheitsressource](../../blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml).
+Fehlen auch die Tabellen `blf_pseudonym_key` und `blf_pseudonym_seal_state`, führt vorher ein Paar vom
+[Schema ohne Schlüsselstand](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/pseudonym-state-upgrade-before.yaml)
+zum Schema ohne Lauftabelle. Erzeugen Sie die Vorwärtsskripte wie bei den
+[Prozesswartezeiten](#prozesswartezeiten-und-aufträge-nachrüsten) und spielen Sie sie in einer Transaktion ein.
+
+Erfasster Schlüsselstand und Siegelzeile behalten ihre Werte, die Lauftabelle ist anfangs leer.
+`make integration-test-blf-persistence-postgresql` belegt das und den Katalog der Neuinstallation.
+
 ## Prozessaktivierung im Entwicklungsaltbestand
 
 Für einen Entwicklungsstand ohne persistierte Wirkbeginne und Abbruchfestlegungen beenden Sie alle

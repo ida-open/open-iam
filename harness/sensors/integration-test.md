@@ -34,7 +34,8 @@ aus dem Snapshot und den Modulkopien im Testquelltext ableitet (Paare `auftrag-a
 `satztabellen`, `schemaableitung`, `upgrade-vorher`, `urheberstaende`, `urheberstaende-vorher`;
 Migrationspaare `access-read-upgrade`, `account-creation-upgrade`, `auftrag-praezision`,
 `auftrag-upgrade`, `identity-revision-upgrade`, `process-original-state-upgrade`, `process-start-key-upgrade`,
-`process-step-deferrals-upgrade`, `process-waiting-upgrade`, `pseudonym-state-upgrade`, `vermerk-upgrade`).
+`process-step-deferrals-upgrade`, `process-waiting-upgrade`, `pseudonym-state-upgrade`, `pseudonymization-run-upgrade`,
+`vermerk-upgrade`).
 Keines der drei steht in `make gates`.
 
 ## Ablauf
@@ -193,6 +194,9 @@ gewöhnlichen Startschlüssel ohne Ereignisversion, Urheber, Belegfelder und Zah
 vier Belegfeldern ohne Wert und liest Einträge, leere Listen, 0 und keinen
 Wert je so, wie sie geschrieben sind. Nach `process-step-deferrals-upgrade` allein behält eine Instanz mit
 Belegfeldern ihre Werte und beginnt an `step_deferrals` ohne Wert; Bestand und neue Zeile nehmen danach Zahlen an.
+Der Hinweg `pseudonymization-run-upgrade` erhält erfassten Schlüsselstand und Siegelzeile und ergibt für beide und die
+leere Lauftabelle den Katalog von `referenzschema`; Läufe beider Arten liest und schreibt der Satzspeicher ohne `total`,
+`unreadable` und `cursor`.
 Eine Folgeanlage mit derselben Triggerkennung kommt hinzu, eine wiederholte
 Folgeanlage und ein wiederholter gewöhnlicher Schlüssel scheitern am eindeutigen Index. Auf `referenzschema` scheitert
 dieselbe Folgeanlage aus einem zweiten Schritt (gleiche Elterninstanz, gleiches Ereignis) am eindeutigen Index, die zu

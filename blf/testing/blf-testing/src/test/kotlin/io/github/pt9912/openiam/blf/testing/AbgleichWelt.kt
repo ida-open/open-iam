@@ -1,10 +1,16 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
+import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -53,8 +59,7 @@ internal class AbgleichWelt {
         keys: PseudonymKeyProvider, records: RecordStore = welt.records, unit: UnitOfWork = welt.unit,
         interval: Duration = PseudonymKeyWork.PSEUDONYM_KEY_CHECK_INTERVAL,
     ) = PseudonymKeyWork(
-        unit, welt.tenants, welt.counters, RecordPseudonymKeyStore(records), keys, welt.writer, { now }, { ready },
-        interval,
+        unit, welt.tenants, welt.counters, records, TYPES, keys, welt.writer, { now }, { ready }, interval,
     )
 
     /** Ein Abgleich von [tenantId] durch eine frische Instanz mit der Sicht [keys]. */
@@ -75,4 +80,29 @@ internal class AbgleichWelt {
     /** Die Ereignisse des Mandanten als Paare aus `objectRef.id` und `reasonCode`, in der Reihenfolge der Kette. */
     fun events(tenantId: TenantId): List<Pair<String, String?>> =
         welt.records(TransactionScope.Tenant(tenantId)).map { it.event.draft.objectRef.id to it.event.draft.reasonCode }
+
+    /** Die Läufe des Mandanten ohne `run_id`, geordnet nach Art, Typ, Attribut und Schlüssel. */
+    fun runs(tenantId: TenantId): List<Map<String, RecordValue?>> = welt.unit.execute(
+        TransactionScope.Tenant(tenantId),
+    ) {
+        welt.records.find(it, tenantId, "blf_pseudonymization_run", RecordQuery(limit = 100)).records
+    }.map { row -> row.fields.filterValues { it != null } - "run_id" }
+        .sortedBy { row -> RUN_ORDER.joinToString("|") { row[it].toString() } }
+
+    companion object {
+        private val RUN_ORDER = listOf("kind", "type_id", "attribute_id", "destroyed_key_id", "seal_key_id")
+
+        /** Zwei Typen mit `TOKENIZED`- und `DETERMINISTIC`-Attributen und einem ohne Pseudonymisierung. */
+        val TYPES = listOf(
+            SchemaSnapshot("person", "1", listOf(
+                PropertyDefinition("mail", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
+                PropertyDefinition("name", DataType.TEXT),
+                PropertyDefinition("phone", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
+            ), emptyList()),
+            SchemaSnapshot("vehicle", "1", listOf(
+                PropertyDefinition("plate", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
+                PropertyDefinition("vin", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
+            ), emptyList()),
+        )
+    }
 }
