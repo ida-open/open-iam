@@ -135,11 +135,24 @@ private class NeededText : BodySubscriber<ByteArray> {
 }
 
 /**
- * Die Antwort ist mit den Kopfzeilen fertig. Einen angekündigten Text ([announced]) bricht er ab, das schließt die
- * Verbindung; ohne einen bleibt sie für den nächsten Aufruf offen.
+ * Der Text einer Antwort, den der Aufruf nicht braucht; das Ergebnis ist leer. Einen angekündigten ([announced]) bricht
+ * er mit den Kopfzeilen ab, das schließt die Verbindung. Ohne einen endet er mit dem Abschluss durch die Plattform oder
+ * mit einem Fehler, der den Status nicht ändert.
+ * Kopplung: Die Plattform legt die Verbindung vor dem Abschluss für den nächsten Aufruf zurück. Das ist ihr Verhalten,
+ * keine dokumentierte Zusage.
  */
 internal class UnneededText(private val announced: Boolean) : BodySubscriber<ByteArray> {
-    override fun getBody(): CompletionStage<ByteArray> = CompletableFuture.completedStage(ByteArray(0))
+    private val end = CompletableFuture<ByteArray>()
+
+    init {
+        if (announced) finish()
+    }
+
+    private fun finish() {
+        end.complete(ByteArray(0))
+    }
+
+    override fun getBody(): CompletionStage<ByteArray> = end
 
     override fun onSubscribe(subscription: Flow.Subscription) {
         if (announced) subscription.cancel() else subscription.request(Long.MAX_VALUE)
@@ -147,7 +160,7 @@ internal class UnneededText(private val announced: Boolean) : BodySubscriber<Byt
 
     override fun onNext(items: List<ByteBuffer>) = Unit
 
-    override fun onError(failure: Throwable) = Unit
+    override fun onError(failure: Throwable) = finish()
 
-    override fun onComplete() = Unit
+    override fun onComplete() = finish()
 }
