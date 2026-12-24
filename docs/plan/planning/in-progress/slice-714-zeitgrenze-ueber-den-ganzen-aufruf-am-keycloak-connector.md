@@ -68,45 +68,45 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Eine Frist je Aufruf:** Sie beginnt mit dem Senden und endet mit dem letzten Byte der Antwort, für die Admin API
+- [x] **Eine Frist je Aufruf:** Sie beginnt mit dem Senden und endet mit dem letzten Byte der Antwort, für die Admin API
       und den Token-Endpunkt. Z-2 bis Z-4, Z-7 und Z-8 sind grün, ihre Mutationen rot.
-- [ ] **Ausgang nach dem Status:** Nach vollständigen Kopfzeilen bestimmt der Status das Ergebnis, ohne Warten auf den
+- [x] **Ausgang nach dem Status:** Nach vollständigen Kopfzeilen bestimmt der Status das Ergebnis, ohne Warten auf den
       Text; allein eine 2xx beim Lesen und am Token braucht ihn, ohne ihn ist das Ergebnis `RETRYABLE`, auch im
       Selbsttest. Z-1 bis Z-6 und Z-9 sind grün, ihre Mutationen rot.
-- [ ] **Schreibentscheid vor dem zweiten Senden:** Nach 401 auf einen schreibenden Aufruf ruft der Connector
+- [x] **Schreibentscheid vor dem zweiten Senden:** Nach 401 auf einen schreibenden Aufruf ruft der Connector
       `beforeWrite` erneut, nach dem neuen Token und vor dem Senden; bei `STOP` liefert er `STOPPED`. Z-10 bis Z-12 sind
       grün, ihre Mutationen rot.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
+- [x] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
-- [ ] Rot vor Grün: Z-1 bis Z-8 ohne die Gegenprobe in Z-7 und die Unterbrechung in Z-8 sowie Z-10 bis Z-12 laufen
+- [x] Rot vor Grün: Z-1 bis Z-8 ohne die Gegenprobe in Z-7 und die Unterbrechung in Z-8 sowie Z-10 bis Z-12 laufen
       zuerst gegen den unveränderten Hauptquelltext und sind rot; einen hängenden Aufruf bricht der Test nach einer
       eigenen Obergrenze ab. Die Gegenprobe, die Unterbrechung, Z-9 und Z-13 sind dort schon grün. §7 nennt Commit und
       Ausgabe.
-- [ ] Bestand: Kein Fall entfällt oder zieht um (`make umzugsbilanz`). Die Fälle zu Zeitgrenze, Rang (K-1 bis K-11 aus
+- [x] Bestand: Kein Fall entfällt oder zieht um (`make umzugsbilanz`). Die Fälle zu Zeitgrenze, Rang (K-1 bis K-11 aus
       slice-680), Größe des Texts und TLS bleiben grün; angepasst wird allein die Zahl der Rufe von
       `beforeWrite` nach 401.
-- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
-- [ ] Tags: Jeder neue Fall trägt die Kennungen, die er prüft, als `@spec`
+- [x] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
+- [x] Tags: Jeder neue Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, die Matrix ist nach dem letzten Merge von `main` neu erzeugt.
-- [ ] `make port-signaturen-check` zeigt den Signaturstand unverändert.
-- [ ] Integration (`SPEC-542` Anm. 10 Nr. 6 a)): Die Hauptquelle des Connectors ändert sich, sein Integrationsstempel
+- [x] `make port-signaturen-check` zeigt den Signaturstand unverändert.
+- [x] Integration (`SPEC-542` Anm. 10 Nr. 6 a)): Die Hauptquelle des Connectors ändert sich, sein Integrationsstempel
       wird ungültig. Der Implementer fährt `make integration-test` am Stand der Verifikation und committet die Stempel;
       `make stempel-check` nennt danach keine Einheit ohne gültigen Stempel.
-- [ ] E2E (`SPEC-542` Anm. 10 Nr. 7): Der Diff ändert nach §3 keinen Auslöser. §7 belegt es mit `git diff --name-only`
+- [x] E2E (`SPEC-542` Anm. 10 Nr. 7): Der Diff ändert nach §3 keinen Auslöser. §7 belegt es mit `git diff --name-only`
       gegen `main`; kommt doch einer hinzu, laufen alle E2E-Targets.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+- [x] `make gates` grün: Exit 0 auf `faf5768a3`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Doku: Kein öffentlicher Vertrag ändert sich; das KDoc von `KeycloakTarget` und `Transport` nennt die Frist über
+- [x] Doku: Kein öffentlicher Vertrag ändert sich; das KDoc von `KeycloakTarget` und `Transport` nennt die Frist über
       den ganzen Aufruf.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die nächste Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register), auch für wellenlose Arbeit.
 
 ## 3. Plan (vor Code)
@@ -207,17 +207,58 @@ Verifikation und Lerneintrag.
 
 - **Vertragsfall für jeden Connector:** Den Fehler kann jeder Connector mit Netzaufruf haben, und weder `TGT-CT-*` noch
   `PTC-CT-*` prüft ihn. Der Architect schlägt dafür den Fall `PTC-CT-28` vor; der Entscheid liegt beim Operator. Auf den
-  Start hier hat er keinen Einfluss. — **Ausgang:** offen.
+  Start hier hat er keinen Einfluss. — **Ausgang:** eingetreten als Lücke und geschlossen: `PTC-CT-28` steht auf
+  `main` in `SPEC-682` Nr. 2, die Zusage dazu in `SPEC-678` Nr. 1. Ihn bauen
+  [slice-716](../open/slice-716-zeitgrenze-und-lease-je-zielaufruf.md) (Testkit) und
+  [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (Lauf am Keycloak-Connector, ZG-8).
 - Dass der HTTP-Client der Plattform die Zeitgrenze mit den Kopfzeilen enden lässt, kann sich mit der Laufzeit ändern.
   Die Fälle laufen in `make test` auf jeder Laufzeit der Testeinheit; der Connector hält die Frist selbst. —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** entfallen; die Frist hängt nicht mehr an der Plattform, und die Fälle sind auf JDK 21 und 25 grün.
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Entsteht bei der Closure.
+**Closure, 2026-12-24.** Kein Aufruf des Keycloak-Connectors dauert länger als die Zeitgrenze, auch wenn das Ziel den
+Text der Antwort nicht oder nur tröpfelnd sendet. Vor jedem schreibenden Senden holt der Connector den Schreibentscheid
+ein, auch vor dem zweiten nach 401.
+
+- **Was hat funktioniert:** Das Startreview fand vor dem Bau die zweite Stelle, das erneute Senden nach 401 ohne
+  Schreibentscheid. Rot vor Grün zeigte den hängenden Aufruf an sieben Zellen.
+- **Was ging anders als geplant:**
+  - Der Abbruch wartete selbst auf den TLS-Handshake. Ein Bestandsfall fand es; der Abbruch läuft jetzt in einem eigenen
+    Thread („Im Bau gefunden“ unten).
+  - Der Aufruf bekam eine eigene Klasse `Transport`, und schreiben kann nur noch eine Stelle (`Call.write`).
+- **Berichte:** [Startreview](../../../reviews/2026-12-23-plan-slice-714-review.md), F-1 bis F-4 eingetragen.
+  [Review](../../../reviews/2026-12-24-slice-714-review.md): 2 LOW, 1 INFO, nicht merge-blockierend.
+  [Verifikation](../../../reviews/2026-12-24-slice-714-verifikation.md): bestätigt, 1 INFO.
+  F-1, F-2 und V-1 sind behoben
+  („Nach Review und Verifikation“ unten).
+- **Finding-Klassen:**
+  - Kommentar sagt mehr als der Code (F-1): behoben.
+  - Zeitabhängiger Fall (F-2): behoben, die Zeitgrenze der Fälle ist 3 s. Ein roter Lauf ist nicht bekannt.
+  - Verhalten beim Beenden (F-3): Bestand, bleibt. Eine Unterbrechung beendet die übrigen Entzüge nicht. Ihr Ausgang ist
+    unbekannt, und der nächste Versuch liest zuerst; das entspricht `SPEC-135`.
+- **Verbindungsaufbau:** Er zählt in die 30 s. Das Review hält das für `iam` für richtig: Der Aufruf endet nie
+  später als
+  die Summe von 35 s, mit der der Schreibentscheid rechnet, und der Aufbau hat seine eigene Grenze von 5 s.
+- **Lerneintrag, benannte Spec-Lücke:** Die Spezifikation begrenzte den Aufruf am Ziel, sagte aber nicht, dass der Text
+  der Antwort dazugehört, und kein Vertragsfall prüfte es. Deshalb hielt der Fehler durch Bau und Vertragstest.
+  Geschlossen auf `main`: `SPEC-135` „Text der Antwort“, `SPEC-678` Nr. 1 „Zeitgrenze“ und `PTC-CT-28` für jeden
+  Connector.
+- **Beobachtungs-Register:** Belege zu
+  [Kommentar neben dem Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-714.md) (F-1),
+  [Fall unter Last](../observations/BEO-ALL/flackernder-fall-unter-last/evidence/slice-714.md) (F-2) und
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-714.md) (V-1).
+  Der Stand zu
+  [Frist über einen Teil des Weges](../observations/BEO-ALL/frist-deckt-nur-einen-teil-des-weges/state.md)
+  nennt die Behebung. F-3 ohne
+  Eintrag, weil das Verhalten der Spezifikation entspricht.
+- **Offen mit Träger:** Die Hülle um den TLS-Fehler in `NeededText.onError` (`Transport.kt`) hat über HTTP/1.1 keine
+  Wirkung; ohne sie bleibt jeder Fall grün. `slice-717` baut dort das TLS-Profil und entscheidet, ob sie entfällt.
+- **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push.
+- **Risiken aus §6:** eines eingetreten und geschlossen, eines entfallen; Begründung dort.
 
 ### Belege des Baus
 
@@ -273,7 +314,9 @@ Zu (a): Ohne die Hülle in `NeededText.onError` bleibt der Fall grün. Über HTT
 die Plattform den TLS-Fehler in jeder Form der Länge selbst in eine `IOException`.
 
 **Läufe:** `make test`, `make contract-test`, `make integration-test` und `make spec-abdeckung` mit Exit 0 auf
-`c7b298bad`, nach dem Merge von `main` (`22f765019`). `make gates` lief mit Exit 0 vor dem Merge auf `44a7ffed5`.
+`c7b298bad`, nach dem Merge von `main` (`22f765019`). `make gates` lief mit Exit 0 auf
+`faf5768a3`, zuvor vor dem Merge auf `44a7ffed5`. Zwischen `c7b298bad` und `faf5768a3` ändern sich allein dieser Plan,
+die Matrix und `stempel/`.
 
 **E2E:** `git diff --name-only 22f765019` nennt allein den Connector, diesen Plan, die beiden Berichte, die
 Abdeckungsmatrix und `stempel/`;
