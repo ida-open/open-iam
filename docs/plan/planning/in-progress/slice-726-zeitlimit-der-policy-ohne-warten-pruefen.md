@@ -187,7 +187,17 @@ Entsteht bei der Closure.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
 [harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)).
 
-**Vorgelagert — offene Beobachtungen sichten:** beim Übergang nach `next/` gegen das
-[Register](../observations/README.md).
+**Vorgelagert — offene Beobachtungen sichten:** am 2026-12-24 vor dem ersten Code-Commit gegen das
+[Register](../observations/README.md) nachgeholt. Den Gegenstand berühren:
+
+- `BEO-ALL/fristfall-erreicht-ausgang-ueber-anderen-weg` und `BEO-ALL/fall-rot-an-anderer-stelle`: Ein Fehler der
+  Lesesicht endet ebenfalls mit `POLICY_UNAVAILABLE`. Jeder Fall mit gestellter Zeit prüft deshalb, dass die Sicht die
+  Zeit genau einmal vorgestellt hat, und ZP-1 zeigt mit derselben Sicht `ALLOW`.
+- `BEO-ALL/geaenderter-fall-ohne-tag`: Der Bestandsfall behält seine Tags; jeder neue Fall trägt eigene.
+- `BEO-ALL/generierte-methoden-verlieren-binaersignatur` und `BEO-ALL/annahme-ueber-den-compiler-ohne-pruefung`: Die
+  Klasse ist keine `data class`; `javap` hält die Konstruktoren vorher und nachher.
+- `BEO-ALL/exit-des-skripts-hinter-dem-exit-von-make`: ZP-4 nennt den Exit von `solid-check.sh`, nicht den von `make`.
+- `BEO-ALL/commit-loescht-stempel-seiner-einheiten`: Der Commit der Stempel wird gegen die Basis verglichen und
+  löscht keinen.
 
 Alle berührten Sub-Areas GF.
