@@ -15,10 +15,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 Wechsel), [ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md) (Kennzeichen je Zugang),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
 [ADR-0196](../../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) (gemeinsame Regel zum nicht
-gezeigten Inhalt)
+gezeigten Inhalt) ·
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (verschwiegenes Objekt und Mitglied)
 
 **Berührte Spec-Stellen:** `SPEC-357` · `SPEC-440` Nr. 6 · `SPEC-446` · `SPEC-674` Nr. 4 · `SPEC-675` Nr. 5 f) ·
-`SPEC-677` Nr. 2 a), e) und Nr. 3 · `SPEC-678` Nr. 1 · `ARC-090`, `ARC-223` · `SPEC-681`, `SPEC-682`
+`SPEC-677` Nr. 2 a), e) und Nr. 3 · `SPEC-678` Nr. 1 · `ARC-090`, `ARC-223` · `SPEC-681`, `SPEC-682` · `SPEC-057`
+(`SEC-540`, Teil „kein verifizierter Entzug, geschuldet und gemeldet“)
 
 **Verantwortlich:** —
 
@@ -62,6 +64,9 @@ beansprucht, prüft die Bibliothek gegen die Bindungen, die
   [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 - Gegenstelle der Ziele von `iam` am produktiven Pfad —
   [slice-250](slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md).
+- `PTC-CT-36`, der Beleg des Connectors — geliefert mit
+  [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md); `confirmAbsence` bei einem
+  verschwiegenen Objekt — [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md) (AB-10).
 
 ## 2. Definition of Done
 
@@ -71,9 +76,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Zuordnung:** `DOMAIN_TARGET` in der Übergabe des Betreibers mit Prüfung, Belegung über Mandanten, Audit und
       Zugangskennung; die Zellen zu `PRV-CT-83`, `PRV-CT-85` und `PRV-CT-139` sind grün, ihre Mutationen rot.
-- [ ] **Ausführung:** Prüfung der Zuordnung vor jedem Zugriff, Verhalten nach Kontowechsel, Restore und Neustart; die
-      Zellen zu `PRV-CT-84`, `PRV-CT-86`, `PRV-CT-87`, `PRV-CT-102`, `PRV-CT-144`, `PRV-CT-153`, `PRV-CT-158` und der
-      `accessId` aus `PRV-CT-105` und `PRV-CT-109` sind grün, ihre Mutationen rot. Sie lösen G-1 bis G-3 aus
+- [ ] **Ausführung:** Prüfung der Zuordnung vor jedem Zugriff, Verhalten nach Kontowechsel, Restore und Neustart;
+      die Zellen zu `PRV-CT-84`, `PRV-CT-86`, `PRV-CT-87`, `PRV-CT-102`, `PRV-CT-144`, `PRV-CT-153`, `PRV-CT-158`, den
+      verschwiegenen Inhalten aus `PRV-CT-220` und der `accessId` aus `PRV-CT-105` und `PRV-CT-109` sind grün, ihre
+      Mutationen rot. Sie lösen G-1 bis G-3 aus
       [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und U-1 aus
       [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) ab: Testquelle und Beispiel entfallen,
       die Vertragsfälle nutzen die Zuordnung.
@@ -126,9 +132,9 @@ gegen den Bestand gelesen.
 | `blf/core/blf-security/`: `OperatorBindingValidation.kt`, `AdoptOperatorBindings.kt`, `OperatorBindingChanges.kt`, `OperatorBindingRecords.kt`, `OperatorBindingCodec.kt`, `blf-security.yaml` | update | Prüfung, Belegung über Mandanten, Übernahme, Audit und Zugangskennung in `blf_operator_access` (`SPEC-357`, `SPEC-446`) |
 | `blf/ports/blf-provisioning-api/` | update | `TargetSession.endpoints`, `BindingView.accessId` |
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Prüfung der Zuordnung, Zugangskennung im Aufrufkontext |
-| Betreiberanleitung der Release-Dokumentation | update | Zuordnung der Zugangsdaten je Zielbindung, Wechsel der Referenz, rein lesende Zugangsdaten der Fachdomäne außerhalb der Bibliothek ([ADR-0170](../../adr/0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md)) |
+| Betreiberanleitung der Release-Dokumentation | update | Zuordnung der Zugangsdaten je Zielbindung, Wechsel der Referenz, rein lesende Zugangsdaten der Fachdomäne außerhalb der Bibliothek ([ADR-0170](../../adr/0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md)); fehlt dem Konto ein Leserecht, ruht auch der Entzug und der Zugang bleibt offen, bis das Recht besteht und eine berechtigte Person den Auftrag mit `RESUME` freigibt ([ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md)) |
 | Connector-Vertrag des Testkits und seine Läufe | update | `PTC-CT-09`, `PTC-CT-10` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-83` bis `PRV-CT-87`, Teilfälle des Zugangswechsels aus `PRV-CT-102`, `PRV-CT-144`, `PRV-CT-153` und `PRV-CT-158`, `accessId` aus `PRV-CT-105` und `PRV-CT-109` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-83` bis `PRV-CT-87`, Teilfälle des Zugangswechsels aus `PRV-CT-102`, `PRV-CT-144`, `PRV-CT-153` und `PRV-CT-158`, `accessId` aus `PRV-CT-105` und `PRV-CT-109`, verschwiegenes Objekt und Mitglied aus `PRV-CT-220` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -171,7 +177,9 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 | Zugang aus dem Verlustfenster | B, `PRV-CT-87`, Lesesicht | Ein Zugang, der erst nach der Sicherung hinzukam, erhält nach dem Restore mit seiner Übergabe eine neue `accessId`, auf beiden Instanzen dieselbe | Zugang bleibt ohne Kennung; jede Instanz vergibt eine eigene |
 | Zwei Instanzen | B, `PRV-CT-87` | Die Instanz mit Übergabe führt auch einen von der anderen gemeldeten Auftrag ohne Wartezeit aus; zu einem Auftrag, der bei ihr vorübergehend scheitert, meldet die andere nichts | Gemeldeter Auftrag wartet auch dort; `claim` mit dem aktuellen Zeitpunkt |
 | Gesperrter Mandant | B, `PRV-CT-87` | Kein Zugriff auf Ziel oder Zugangsdaten | Mandantensperre vor dem Zugriff nicht geprüft |
-| Leserecht | Connector-Vertrag, `PTC-CT-09` | Ohne Leserecht `UNREADABLE`; das Entfernen eines unsichtbaren Mitglieds ist `REJECTED` | `ABSENT` statt `UNREADABLE`; kürzere Menge; `APPLIED` für ein unsichtbares Mitglied |
+| Verschwiegenes Objekt | B, `PRV-CT-220`, Verschwiegenes Objekt | Das Ziel verschweigt ein unter demselben Zugang vorgefundenes Objekt; der Connector meldet `UNREADABLE` mit Grund. Je eigener Lauf `DELETE`, Entzug eines Mitglieds und Schutzmaßnahme mit `ABSENT`: nicht `VERIFIED`, gemeldet nach `QUARANTINED`, die Schutzmaßnahme als `PROTECTIVE_MEASURE_BLOCKED`; `inSync` falsch, kein `CREATE`, Eigentumsnachweis und Kennung bleiben. Danach lesbar und `RESUME`: Entzug gesendet und `VERIFIED` | `UNREADABLE` erfüllt den Entzug; es löst `CREATE` aus; Eigentumsnachweis oder Kennung entfällt; Meldung fehlt; `inSync` wahr |
+| Verschwiegenes Mitglied | B, `PRV-CT-220`, Verschwiegenes Mitglied | Das Objekt ist sichtbar, das zu entziehende Mitglied verschwiegen, der Connector meldet `UNREADABLE`: wie „Verschwiegenes Objekt“, und keine Vorlage mit `missingMembers` | Verschwiegenes Mitglied gilt als entfernt; es wird als fehlend vorgelegt |
+| Leserecht | Connector-Vertrag, `PTC-CT-09` | Ohne Leserecht, soweit das Ziel es erkennen lässt, `UNREADABLE`; Verschwiegenes prüft `PTC-CT-36` (slice-681). Das Entfernen eines unsichtbaren Mitglieds ist `REJECTED` | `ABSENT` statt `UNREADABLE`; kürzere Menge; `APPLIED` für ein unsichtbares Mitglied |
 | Gegenstelle | Connector-Vertrag, `PTC-CT-10` | Zu einer Gegenstelle außerhalb von `endpoints` entsteht keine Verbindung; der Token-Abruf innerhalb gelingt | Weiterleitung verfolgt; Token-Abruf abgewiesen |
 | G-5 | V, `make architecture-check` | Keine Hauptquelle außerhalb von `open-iam-provisioning` bindet eine Fachdomäne an die Bibliothek; `make architecture-fixtures` führt ein rotes Beispiel | Hauptquelle der Referenzanwendung bindet eine zweite Fachdomäne |
 
@@ -186,6 +194,10 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 | Aufgegebener Entzug | B, `PRV-CT-158` | a unter Zugang 1 bestätigt, Zugang 2 sieht a nicht, Entzug abgewiesen, `DISCARD`: Nach einem Bestandslauf unter Zugang 2 ohne a bleibt `inSync` falsch. Eine neue Schutzmaßnahme gegen a sendet einen Aufruf und ist erst nach `APPLIED` und Lesen `VERIFIED`. Eigener Lauf: Bestandslauf unter Zugang 1 ohne a: `inSync` wahr | Ein Lesen unter anderem Zugang beendet das Kennzeichen; das Kennzeichen führt keine Zugangskennung |
 | Wechsel mit Werten je Versuch | B, `PRV-CT-143`, Teilfall „Zugang gewechselt“ | Fachdomäne mit `AttemptValues`; das neue Konto zeigt das zu entziehende Mitglied nicht, `prepareComplete` würde `REFUSED` liefern: Der Entzug wird gesendet, `prepareComplete` folgt erst nach `APPLIED` und erneutem Lesen. Weist das Ziel ab: `QUARANTINED` ohne `prepareComplete` | Ein nicht gezeigter Entzug gilt ohne Aufruf als bestätigt |
 
+**Satz zum Leserecht** ([ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md), Fitness Function „`UNREADABLE`
+erfüllt einen Entzug“ in `make contract-test`): „Verschwiegenes Objekt“ und „Verschwiegenes Mitglied“. Den Connector
+prüft slice-681, die übrigen Teile von `PRV-CT-220` tragen die dort genannten Slices.
+
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
@@ -194,6 +206,7 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 | Referenz | im Mandanten einmal · mehrfach · in einem anderen Mandanten, je als `DOMAIN_TARGET`, `TARGET` und Quelle |
 | Ausgang des letzten Aufrufs unter dem früheren Zugang | bestätigt und gelesen · nur bestätigt · unbekannt, je mit und ohne bestandenen Fall `PTC-CT-15` |
 | Lesen unter dem neuen Zugang | `FOUND` · `ABSENT` · Inhalt fehlt im Ergebnis |
+| Lesen unter demselben Zugang | `FOUND` · `UNREADABLE`, weil das Ziel Objekt · Mitglied verschweigt; danach wieder lesbar |
 | Instanzen | eine · zwei, eine ohne Übergabe; je Lesesicht vor · nach der eigenen Übergabe |
 | Zugang nach einem Restore | in der Sicherung · erst danach hinzugekommen |
 
@@ -201,8 +214,9 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat „Lesesicht vor der Übergabe“ und „Zugang aus dem Verlustfenster“
-gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`. Beide sind noch ungeprüft.
+**Einplanung** (`open` → `next`): Ein Reviewer hat „Lesesicht vor der Übergabe“, „Zugang aus dem Verlustfenster“,
+„Verschwiegenes Objekt“ und „Verschwiegenes Mitglied“ gegen die Spezifikation gelesen; der Bericht liegt nach der
+Vorlage unter `docs/reviews/`. Alle vier sind noch ungeprüft.
 
 **Start** (`next` → `in-progress`):
 [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) und

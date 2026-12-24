@@ -10,10 +10,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), e), f), i),
 j) · [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a), c), f) ·
-[ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md)
+[ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) ·
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (verschwiegenes Objekt)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 5 f) und Nr. 6 · `SPEC-677` Nr. 4, Nr. 6 a) und Nr. 7 a), c), e) · `SPEC-679`
-Nr. 2 und Nr. 3 · `SPEC-681` · `SPEC-682` (`PRV-CT-171` bis `PRV-CT-173` ohne Ablösung und `iam`, `SEC-534`)
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 5 f) und Nr. 6 · `SPEC-677` Nr. 4, Nr. 6 a) und Nr. 7 a), c), e) ·
+`SPEC-679` Nr. 2 und Nr. 3 · `SPEC-681` · `SPEC-682` (`PRV-CT-171` bis `PRV-CT-173` ohne Ablösung und `iam`,
+`confirmAbsence` aus `PRV-CT-220`, `SEC-534`)
 
 **Verantwortlich:** —
 
@@ -131,7 +133,7 @@ Ziel.
 | AB-7 Audit | B, `PRV-CT-171` | `ABSENCE_STATED` und `ABSENCE_CONFIRMED` mit Person und Code, ohne `externalKey` und Kennung | Audit fehlt; es nennt den `externalKey` |
 | AB-8 Ohne Berechtigung | B, `PRV-CT-172` | Ohne `ABSENCE_CONFIRM`, mit einer unbekannten `resourceId` und der eines anderen Mandanten: `ACCESS_DENIED` | `ABSENCE_CONFIRM` nicht gefragt; andere Mandanten erhalten einen eigenen Code |
 | AB-9 Dieselbe Person | B, `PRV-CT-172` | Zweimal P: `FOUR_EYES_VIOLATION` | Dieselbe Person genügt |
-| AB-10 Ohne Zweifel | B, `PRV-CT-172` | Je einzeln Ressource gezeigt, nicht lesbar, `ABSENT` ohne Zweifel, andere `desiredVersion`: `OBJECT_VERSION_CONFLICT` | Wirkt ohne Zweifel; bei nicht lesbarem Ziel; `expectedVersion` nicht verglichen |
+| AB-10 Ohne Zweifel | B, `PRV-CT-172`; `PRV-CT-220`, Verschwiegenes Objekt | Je einzeln Ressource gezeigt, nicht lesbar, vom Ziel verschwiegen und deshalb `UNREADABLE`, `ABSENT` ohne Zweifel, andere `desiredVersion`: `OBJECT_VERSION_CONFLICT` | Wirkt ohne Zweifel; bei nicht lesbarem Ziel; `expectedVersion` nicht verglichen |
 | AB-11 Offenes | B, `PRV-CT-172` | Je einzeln Aufruf mit unbekanntem Ausgang, Auftrag in `IN_PROGRESS` und in `RECONCILING`, offene Übernahmeabsicht: `WRITE_LOCKED` | Wirkt trotz unbekanntem Ausgang; trotz laufendem Auftrag; trotz Übernahmeabsicht |
 | AB-12 Zustand der Bindung | B, `PRV-CT-172` | In `BLOCKED`: `BINDING_NOT_ACTIVE`; wartend nach einem Restore: `CAPABILITY_MISSING` | Wirkt an einer gesperrten Bindung; trotz Warten nach dem Restore |
 | AB-13 Umbenannt | B, `PRV-CT-172` | Objekt umbenannt und vom Bestandslauf gezeigt: `OBJECT_VERSION_CONFLICT` | Wirkt trotz Umbenennungsbefund |
@@ -194,6 +196,7 @@ Ziel.
 | `SPEC-679` Nr. 2 und Nr. 3: drei Ereignisse; Zweifel, Bestätigung und Vermerk gespeichert | AB-7, AB-16, AB-20; AB-22 |
 | `SPEC-681`: Codes von `confirmAbsence` | AB-8 bis AB-13, AB-15 |
 | Fitness Function [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md): `PRV-CT-171` bis `PRV-CT-173` in `make contract-test`; Signatur | AB-1 bis AB-14, AB-16 bis AB-22, der Lauf liest den Bericht aus `make test`; `make port-signaturen-check` |
+| `SPEC-678` Nr. 1, „Belegtes Leserecht“ ([ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md)) | AB-10 für `confirmAbsence`; Fitness Function und übrige Teile von `PRV-CT-220`: [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md) und die dort genannten Slices |
 
 **Zustandsraum (vorläufig):**
 
@@ -211,7 +214,7 @@ Ziel.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`): Ein Reviewer hat AB-1 bis AB-30 gegen die Spezifikation gelesen; der Bericht liegt
-nach der Vorlage unter `docs/reviews/`.
+nach der Vorlage unter `docs/reviews/`. Der Teil aus `PRV-CT-220` in AB-10 ist noch ungeprüft.
 
 **Start** (`next` → `in-progress`): [slice-729](slice-729-absicherung-einer-eigenen-lesung-der-fachdomaene.md) liegt
 in `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
