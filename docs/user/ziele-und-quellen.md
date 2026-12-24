@@ -1074,6 +1074,9 @@ Geprüft wird in der Reihenfolge Berechtigung, Version, Zustand, dann die übrig
 
 **Zustände:** `PENDING`, `IN_PROGRESS`, `RETRYABLE` und `RECONCILING` laufen selbsttätig weiter; `QUARANTINED` wartet
 auf eine Entscheidung; `VERIFIED` und `DISCARDED` sind abgeschlossen (ein verworfener lässt sich neu stellen).
+`HELD` heißt: nach einem Restore zurückgehalten. Der Auftrag würde ein Konto anlegen oder aktivieren oder ein Recht
+geben. Er wartet, bis ein Security Officer die zurückgehaltenen Aufträge freigibt; Aufträge zur eigenen Person gibt
+eine andere Person frei. Entzüge führt das Framework trotzdem aus, und das Warten zählt nicht als Versuch.
 Wiederholt wird höchstens `PROVISIONING_MAX_ATTEMPTS` (8) mal mit wachsendem Abstand. Aufträge desselben Kontos laufen
 nacheinander, ebenso Änderungen an einem Zielobjekt, das mehrere Konten betreffen, etwa an der Mitgliederliste einer
 Gruppe. Das gilt nicht für Änderungen, die Sie oder andere Systeme im Ziel vornehmen.
