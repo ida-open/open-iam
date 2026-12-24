@@ -14,7 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) (Scope).
 
-**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-128` · `SPEC-442` · `SPEC-455`
+**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-128` · `SPEC-442` · `SPEC-455` ·
+`SPEC-382` Nr. 4 · `SPEC-042` a) · `SPEC-300` Nr. 3
 
 **Verantwortlich:** —
 
@@ -38,17 +39,21 @@ Befund: `slice-039` §7, Liste Nr. 12; Verifikation von `slice-039` V-2. Nicht g
 Carveout.
 
 Zum Weg gehören die Ablehnungen von `DefaultAuthorizationStep` (`blf-security`), die kein Ereignis erzeugen und am Stand
-kein Log schreiben: `ACCESS_DENIED` für den Systemaussteller in `resolve`, `TENANT_CONTEXT_MISSING`, `TENANT_UNKNOWN`
-und `TENANT_SUSPENDED` in `resolve`, `ACCESS_DENIED` für eine reservierte Aktion ohne Security Officer, `ACCESS_DENIED`
-bei `DENY` der Policy (auch für `submit` und `activate` des Katalogs, `SPEC-041` g) (4)), `POLICY_UNAVAILABLE` ohne
-Lesesicht und bei `HIDE` außerhalb des Lesens von Attributen, und der Code einer gescheiterten Entscheidung ohne
-abgewiesenen Stand. Ein Eintrag schon heute schreibt `AuthorizationLog` allein für den Ausfall des Providers, den
-Abbruch und die inaktive Identität; die Ablehnungen mit `AuditedAuthorizationRejection` erzeugen ein Ereignis und
-gehören nicht dazu. Der Fall zu `DENY` prüft zugleich, dass keine `AuditedAuthorizationRejection` entsteht (`SPEC-041`
-g) (4)); `SecurityTest` prüft am Stand allein `BlfException`. Eingang: Review von slice-444 (Spec F-1, Code F-4, F-5).
+kein Log schreiben: `ACCESS_DENIED` für einen ungültigen Principal in `resolve` (`SPEC-382` Nr. 4),
+`TENANT_CONTEXT_MISSING`, `TENANT_UNKNOWN` und `TENANT_SUSPENDED` in `resolve`, `ACCESS_DENIED` für eine reservierte
+Aktion ohne Security Officer, `ACCESS_DENIED` bei `DENY` der Policy (auch für `submit` und `activate` des Katalogs,
+`SPEC-041` g) (4)), `POLICY_UNAVAILABLE` ohne Lesesicht und bei `HIDE` außerhalb des Lesens von Attributen, und der Code
+einer gescheiterten Entscheidung ohne abgewiesenen Stand. Ein Eintrag schon heute schreibt `AuthorizationLog` allein für
+den Ausfall des Providers, den Abbruch und die inaktive Identität; die Ablehnungen mit `AuditedAuthorizationRejection`
+erzeugen ein Ereignis und gehören nicht dazu. Der Fall zu `DENY` prüft zugleich, dass keine
+`AuditedAuthorizationRejection` entsteht (`SPEC-041` g) (4)); `SecurityTest` prüft am Stand allein `BlfException`.
+Eingang: Review von slice-444 (Spec F-1, Code F-4, F-5).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die Prüfung des Principals nach `SPEC-382` Nr. 4 und ihr verlangtes Ereignis —
+  [slice-748](slice-748-ungueltige-principals-am-driving-port-abweisen.md), am 2026-12-24 abgeteilt: Sie schützt eine
+  Vertrauensgrenze und erzeugt ein Ereignis, dieser Slice trägt die Ablehnungen ohne Ereignis.
 - Spans, Metriken und der OTLP-Export (`SPEC-455` übrige Operationen) — `wave-006-adapter` mit `blf-observability-otel`.
 
 ## 2. Definition of Done
@@ -90,6 +95,14 @@ Aussagen-Berührung steht hier gar nicht.
 | Basiskomposition der Referenzanwendung | update | Umsetzung von `ObservabilityPort`, die Logeinträge ausgibt |
 | Tests | neu / update | je Ablehnung ein Fall |
 
+**Matrix zum ungültigen Principal** (Werte wie in Zelle G1 von
+[slice-748](slice-748-ungueltige-principals-am-driving-port-abweisen.md)):
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| L1 | ungültiger Principal, lesend und schreibend, ohne verlangtes Ereignis | genau ein Logeintrag nach `SPEC-128` mit `ACCESS_DENIED`, ohne die Werte | Unit | Eintrag entfällt; Log nennt den Wert |
+| L2 | derselbe bei einer entscheidenden Handlung, deren Ereignis gelingt bzw. scheitert | gelingt: Werte nicht im Log; scheitert: ein Eintrag mit dem Code der Abweisung, ohne die Werte | Unit | Log nennt den Wert; Eintrag entfällt |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -97,6 +110,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-002-ports` liegt in `done/`; damit ist `ObservabilityPort` deklariert.
 `slice-053` liegt nicht in `in-progress/`; beide ändern `ObjectComponent.kt`.
+[slice-748](slice-748-ungueltige-principals-am-driving-port-abweisen.md) liegt in `done/`; er prüft den Principal in
+`DefaultAuthorizationStep`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
