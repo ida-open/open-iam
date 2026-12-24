@@ -107,14 +107,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Audit-Erfassung:** `AuditRecovery` hat in `blf-security` eine Umsetzung für Mandanten und Installation, auch
-      bei nicht erreichbarem Schlüssel. Die Zellen R-1 bis R-6, R-14 bis R-19, R-21, R-23, R-25 bis R-27, R-29 und
-      R-30 in §3 laufen in `make test`, R-4, R-5, R-15, R-17, R-27 und R-28 in `make e2e-embedded`, der Fall am
+      bei nicht erreichbarem Schlüssel. Die Zellen R-1 bis R-6, R-14 bis R-19, R-21, R-23, R-25 bis R-27, R-29, R-30,
+      R-33 und R-34 in §3 laufen in `make test`, R-4, R-5, R-15, R-17, R-27 und R-28 in `make e2e-embedded`, der Fall am
       Adapter zu R-17 in `make integration-test`.
 - [ ] **Initialisierung:** Der Start der Referenzanwendung nimmt die Restore-Angabe des Betreibers entgegen und führt
       die vier Schritte aus §1 in ihrer Reihenfolge aus; er erfasst den Restore vor jedem anderen Schreiben ins Audit,
       ruft danach `applyRestore` der gebundenen Teilnehmer mit den wiederhergestellten Mandanten, wendet die Ablage an
       und liefert die Prüfung je Kette. Je `restoreId` und Mandant wirkt der Teilnehmer einmal. Die Zellen R-7 bis
-      R-11, R-20, R-22 und R-24 laufen in `make test`.
+      R-11, R-20, R-22, R-24, R-31 und R-32 laufen in `make test`.
 - [ ] **Nachweis:** R-12 und R-13 laufen in `make e2e-embedded` mit eigenem Tag zu
       [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a) neben dem aus
       slice-315; R-12 belegt auch die Reihenfolge aus R-20. Die Betreiberanleitung nennt die Übergabe der Angabe, das
@@ -208,6 +208,9 @@ S die Sekunden bis `restoredAt`, n die `sequence` des neuen Prüfpunkts):
 | R-29 | wiederhergestellter Mandant ohne Ereignis und ohne Kettenkopf; erster Start ohne Schlüssel, zweiter Start mit derselben Angabe und Schlüssel | `recordRestore` liefert beide Male `true`, der Prüfpunkt ist nachgeholt, kein zweites `AUDIT_RESTORE` | `AUDIT_RESTORE` als erstes Ereignis zählt als Anlage nach dem Restore | Unit |
 | R-30 | je ein Lauf: jüngster Prüfpunkt strukturell beschädigt; jüngster lesbar mit ungültiger Signatur und gefälschtem `anchorHash`, Anfang der Kette entfernt; kein Prüfpunkt mit gültiger Signatur; Ereignis zum Kettenkopf beschädigt; ein früheres Ereignis beschädigt. Zwei weitere Läufe, je mit gekürzter Kette: (a) der Schlüssel des jüngsten Prüfpunkts fehlt im Bestand, danach nachgereicht; (b) `keys` wirft beim ersten Start, zweiter Start mit derselben Angabe | Start gelingt, `AUDIT_RESTORE` und Prüfpunkt entstehen; r ist die `sequence` des schadhaften Prüfpunkts, `anchorHash` der des jüngsten mit gültiger Signatur, sonst die Kettenwurzel; `from` ist bei beschädigtem Kopf `1970-01-01T00:00:00Z`; die Prüfung meldet den Schaden, im zweiten Lauf `CHECKPOINT_SIGNATURE_INVALID` und `CHAIN_BROKEN`, auch in einer späteren Prüfung. (a) sein `anchorHash`, `CHECKPOINT_KEY_UNKNOWN`, kein `CHAIN_BROKEN`; nach dem Nachreichen kein `MANIPULATION`. (b) nach dem ersten Start steht der Prüfpunkt aus, nach dem Nachholen trägt er den richtigen Anker | Lesen mit `checkpoints` bzw. `records`; Anker des jüngsten lesbaren Prüfpunkts ohne Prüfung der Signatur; r aus dem jüngsten gültigen; (a) unbekannte Signatur gilt als ungültig; (b) Rückfall auf die Kettenwurzel | Unit |
 | R-31 | Mandant wird `DELETED`, nachdem der Restore seinen Zustand gelesen hat; eigener Lauf mit zwei Mandanten | die Löschung wartet, danach steht keine Zeile des Mandanten ([LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) c)); alle Mandantensätze sind geteilt gesperrt, bevor die erste Zeile entsteht (`SPEC-386` Nr. 6) | Zustand ohne Sperre gelesen; Sperre je Mandant erst vor seiner Zeile | Unit |
+| R-32 | Bindung über die `Basiskomposition` übergeben, danach Start mit Restore-Angabe, erneute Übergabe und weiterer Start mit derselben Angabe | nach dem ersten Start gilt weder Bindung noch Belegung, nach dem weiteren bleiben beide | `operatorBindings` fehlt in den Teilnehmern des Restores in `Basiskomposition` | Unit (`BasiskompositionTest`) |
+| R-33 | Kette mit mehr als 100 Ereignissen vor dem Restore; zwei Starts mit derselben Angabe | `from` ist der Zeitpunkt des Kettenkopfs; ein `AUDIT_RESTORE`, ein Prüfpunkt | allein die erste Seite gelesen; `AUDIT_RESTORE` allein auf der ersten Seite gesucht | Unit |
+| R-34 | Transaktion der Erfassung scheitert ein-, vier- und fünfmal mit `CONFLICT`, einmal mit `UNAVAILABLE`; eigener Lauf: Lesen der Mandanten in der Initialisierung scheitert | bis zum fünften Versuch wiederholt, ein Ereignis und ein Prüfpunkt; danach und bei `UNAVAILABLE` sofort `PERSISTENCE_UNAVAILABLE` ohne Ereignis; eigener Lauf: `InitializationFailed` mit diesem Code und Ursache | keine Wiederholung; ein Versuch mehr; jeder Fehler wiederholt; `TransactionFailed` durchgereicht, je an Erfassung und Initialisierung | Unit |
 
 **Abgrenzung zu R-6:** Die `IllegalArgumentException` vor `sign` ist kein Signaturausfall, der Zweig aus R-5 fängt sie
 nicht ab. Als nicht erreichbar zählen allein `keys`, die Wahl des Schlüssels und `sign` (`SPEC-458` Nr. 2).
@@ -228,7 +231,7 @@ nicht ab. Als nicht erreichbar zählen allein `keys`, die Wahl des Schlüssels u
 | Nr. 4 e) | `CHECKPOINT_NEWEST_MISSING` ohne Ausweis | R-1, R-2, R-5 |
 | Nr. 5 Einleitung | vor Anfragen, je Mandant aufsteigend, `restoredAt` und `lastKnownSequence` aus der Angabe | R-1, R-7, R-8 |
 | Nr. 5 Einleitung | Aufruf bei jeder Initialisierung mit Angabe; bei schon erfasster `restoreId` kein zweites Ereignis, derselbe Rückgabewert, allein das Nachholen | R-4, R-5, R-26, R-29 |
-| Nr. 5 (a) | Kopf und r lesen; ohne Prüfpunkt r = 0; beschädigter Prüfpunkt | R-1, R-16, R-30 |
+| Nr. 5 (a) | Kopf und r lesen; ohne Prüfpunkt r = 0; beschädigter Prüfpunkt; die ganze Kette | R-1, R-16, R-30, R-33 |
 | Nr. 5 (a) | entfernte Kette eines Mandanten in `DELETED`, die Prüfung bleibt; nach dem Restore angelegter Mandant | R-18, R-26, R-29; Nachweis der verfahrensgemäßen Entfernung: Ausnahme, slice-514 |
 | Nr. 5 (a), `SPEC-354` | Installation ohne `INSTALLATION_ID`, ohne und mit Kette | R-17 |
 | Nr. 5 (b) | `from`, `to`, `fromSequence`, `toSequence`, leerer Bereich, nie benutzte Kette; Ereignis zum Kettenkopf nicht lesbar; `from` nach `to`; Millisekunden (`SPEC-268`) | R-1, R-2, R-16, R-17, R-25, R-27, R-30 |
@@ -247,10 +250,10 @@ nicht ab. Als nicht erreichbar zählen allein `keys`, die Wahl des Schlüssels u
 | `SPEC-428` Nr. 1 | Form der Restore-Angabe; Ergebnis je Kette allein mit Angabe | R-7, R-9, R-10; Ausnahme: Port und vollständiger Bericht, slice-522 |
 | Nr. 1 | `applyRestore` mit `restoredTenants`; der Teilnehmer leitet die Menge nicht selbst ab | R-26 |
 | Nr. 3 c) | Ablage erreichbar, sonst `ARCHIVE_UNAVAILABLE`; danach Module eintragen | R-20, R-12; Ausnahme: `ModuleUseStore` und Bindung, slice-572 |
-| Nr. 3 d) | vor jedem anderen Schreiben; `applyRestore` danach | R-8, R-11; Ausnahme: Merkmal des Brokers und weitere Folgen, §1 |
+| Nr. 3 d) | vor jedem anderen Schreiben; `applyRestore` danach, auch an der Betreiberbindung (`SPEC-366` Nr. 8) | R-8, R-11, R-32; Ausnahme: Merkmal des Brokers und weitere Folgen, §1 |
 | Nr. 3 f) | Ablage danach, auch ohne Angabe | R-8, R-9, R-20 |
 | Nr. 3 g) | Prüfung ohne `lastKnownSequence` | R-5, R-10 |
-| Nr. 4 | Fehler mit Code, nichts bedient, festgeschriebene Schritte bleiben | R-11, R-12, R-20 |
+| Nr. 4 | Fehler mit Code, nichts bedient, festgeschriebene Schritte bleiben | R-11, R-12, R-20, R-34 |
 | Nr. 5 | erneuter Aufruf; mehrere Instanzen | R-4, R-11, R-13; Ausnahme: Zustände des Ports, slice-522 |
 | Nr. 6 | Form der `restoreId` | vorhandener Fall `RestoreNoticeTest` |
 | Nr. 6 | Nummer je Mandant, fehlender Eintrag, Installation; einmal je `restoreId` und Mandant, auch am Teilnehmer; jede Instanz dieselbe Angabe | R-4, R-7, R-11, R-13 |
@@ -262,14 +265,17 @@ nicht ab. Als nicht erreichbar zählen allein `keys`, die Wahl des Schlüssels u
 | Nr. 6 | ausstehender Prüfpunkt hindert `READY` nicht; Nachholen ohne zweites Ereignis | R-5, R-19 |
 | Nr. 6 | ohne Angabe: Ablage ja, Lücke und Folgen nein | R-9 |
 | Nr. 8 a) | Module vor dem ersten Schreiben eines Moduls eingetragen | R-20; Ausnahme: `keeps_restriction_log`, slice-534 |
+| `SPEC-441` Nr. 2 e), `SPEC-445` | Wiederholung bei `CONFLICT` bis zum Budget | R-34 |
+| `SPEC-446` Nr. 5 | Marke je `restoreId` und Mandant in der Transaktion des Zurücksetzens; keine für einen Mandanten in `DELETED` | R-11, R-31 |
+| `SPEC-386` Nr. 6 | Mandantensätze vor den Datensätzen gesperrt | R-31 |
 | `SPEC-458` Nr. 2, Nr. 3 | Wahl des Schlüssels; Lesen vor jedem Signieren | R-21; Ausnahme: Lesen im Abstand und Kompromittierung, slice-514 |
 | Nr. 4 | Pflicht des Ports | R-22; Ausnahme: Start ohne Angabe, slice-514 |
 | `SPEC-482` Nr. 5 | Reihenfolge der Ergebnisse, entfallende Prüfung, Feld fehlt ohne Angabe, Start scheitert nicht, `ERROR` | R-9, R-10, R-17, R-18, R-24, R-30 |
 | Nr. 6 | allein die Initialisierung ruft `AuditRecovery` | Ausnahme: Verdrahtung, prüft das Review |
 | `SPEC-085` `E2E-025` | Initialisierung mit `RestoreNotice` bei angehaltener, dann erreichbarer Ablage | R-12; Ausnahme: übrige Teile, geliefert mit slice-315 |
 | `SPEC-085` `E2E-028` | zwei Instanzen mit gleicher `restoreId`, `auditVerification` je Kette | R-13; Ausnahme: übrige Teile, slice-522 |
-| DoD: Audit-Erfassung | Erfassung je Geltungsraum, auch ohne erreichbaren Schlüssel | R-1 bis R-6, R-14 bis R-19, R-21, R-23, R-25 bis R-30 |
-| DoD: Initialisierung | vier Schritte, Teilnehmer, Prüfung je Kette | R-7 bis R-11, R-20, R-22, R-24 |
+| DoD: Audit-Erfassung | Erfassung je Geltungsraum, auch ohne erreichbaren Schlüssel | R-1 bis R-6, R-14 bis R-19, R-21, R-23, R-25 bis R-30, R-33, R-34 |
+| DoD: Initialisierung | vier Schritte, Teilnehmer, Prüfung je Kette | R-7 bis R-11, R-20, R-22, R-24, R-31, R-32 |
 | DoD: Nachweis | ganzer Weg an PostgreSQL; Anleitung | R-12, R-13; Anleitung prüft das Review |
 
 **Fitness Function von**
@@ -286,9 +292,10 @@ nicht ab. Als nicht erreichbar zählen allein `keys`, die Wahl des Schlüssels u
 Die Fitness Function von [ADR-0215](../../adr/0215-restore-eines-mandanten-mit-dem-audit-ereignis-festhalten.md) trägt
 slice-661 (W-14, W-16 bis W-18), weil erst er `blf_restore` baut.
 
-**Umfang:** 30 Zellen in drei Liefer-Punkten. Das Startreview vom 2026-12-24 empfiehlt keinen Schnitt: Erfassen und
-Nachholen teilen Transaktion, Sperre, Rechnung der Lücke und Testaufbau. Baufolge: Prüfer (R-23), Erfassung, Startweg
-mit Teilnehmer, zuletzt das Nachholen. So bleibt die Naht aus §4 bis zum Schluss ohne Umbau möglich.
+**Umfang:** 34 Zellen in drei Liefer-Punkten, R-31 bis R-34 aus Review und Verifikation. Das Startreview vom
+2026-12-24 empfiehlt keinen Schnitt: Erfassen und Nachholen teilen Transaktion, Sperre, Rechnung der Lücke und
+Testaufbau. Baufolge: Prüfer (R-23), Erfassung, Startweg mit Teilnehmer, zuletzt das Nachholen. So bleibt die Naht aus
+§4 bis zum Schluss ohne Umbau möglich.
 
 **Umziehende Fälle:** Benennt oder verlegt der Bau einen Testfall, steht er mit Ziel und Rest in einer Tabelle nach
 `SPEC-544` in diesem Abschnitt (`make umzugsbilanz`).
