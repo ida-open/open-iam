@@ -25,7 +25,8 @@ Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-223`
 · `SPEC-276` · `SPEC-277` · `SPEC-394` · `SPEC-395` — gelesen, nicht geändert.
-`SPEC-222` Nr. 3 und `SPEC-193` (Prüfpunkte im Abstand, Wiederholung nach Signaturausfall) — gelesen, nicht geändert.
+`SPEC-222` Nr. 3 und Nr. 5 (g), `SPEC-193` und `SPEC-458` Nr. 3 und Nr. 4 (Prüfpunkte im Abstand, Wiederholung nach
+Signaturausfall, ausstehender Prüfpunkt nach einem Restore, Pflicht des Schlüsselports) — gelesen, nicht geändert.
 Aus slice-557 §6 (F-6): `SPEC-441` Nr. 2 a) · `SPEC-388` Nr. 7 e) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
@@ -53,7 +54,8 @@ Abfrage `POLICY_UNAVAILABLE`), aus
 [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §6.
 Die Erzeugung eines Prüfpunkts und ihren Fall nach `SPEC-222` Nr. 2 c) (slice-558 §3, F58) liefert vorher
 [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md); das
-Aufbewahrungsverfahren benutzt dieselbe Erzeugung.
+Aufbewahrungsverfahren benutzt dieselbe Erzeugung. Steht nach einem Restore ein Prüfpunkt aus, holt ihn der Worker
+dieses Slice im laufenden Betrieb nach; bis dahin holt ihn allein ein Neustart mit derselben Restore-Angabe nach (§3).
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
@@ -135,6 +137,16 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/` | update | Prüfung der TLS-Einstellung bei der Initialisierung |
 | `referenzanwendung/src/main/` | update | Bindung von Aufbewahrungsverfahren und Abfragen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
+
+**Übergabe aus** [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (ausstehender
+Prüfpunkt nach einem Restore, `SPEC-222` Nr. 3 und Nr. 5 (g)); die Zellen gehören zum ersten Liefer-Punkt:
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| P-1 | Schlüssel kehrt zurück, die Instanz führt die Angabe | nach `AUDIT_CHECKPOINT_RETRY` ein Prüfpunkt mit `gap`, ohne Neustart | Wiederholung ohne `gap` | Unit |
+| P-2 | Prüfpunkt steht aus, die Instanz führt keine Angabe, Intervall abgelaufen | kein Prüfpunkt, `WARN`, `blf.audit.checkpoint.age` wächst | regulärer Prüfpunkt mit r + 1 | Unit |
+| P-3 | Prüfpunkt steht aus, Aufbewahrungslauf, der einen braucht | nichts entfernt, `CHECKPOINT_SIGNING_UNAVAILABLE` | Lauf erzeugt einen Prüfpunkt ohne `gap` | Unit |
+| P-4 | Start ohne Restore-Angabe und ohne gebundenen `AuditKeyProvider` | `PORT_NOT_CONFIGURED` mit dem Portnamen (`SPEC-458` Nr. 4); den Start mit Angabe belegt slice-578 | Pflicht nur mit Angabe | Unit |
 
 ## 4. Trigger
 

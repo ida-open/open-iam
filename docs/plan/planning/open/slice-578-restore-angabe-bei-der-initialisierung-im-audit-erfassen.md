@@ -17,9 +17,10 @@ Audit-Ereignis je Mandant, ausgewiesene Lücke) ·
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ·
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)
 
-**Berührte Spec-Stellen:** `SPEC-222` Nr. 2 c) bis e) und Nr. 5 a) bis d) und f) · `SPEC-352` Nr. 4 · `SPEC-428` Nr. 1,
-Nr. 3 d) und g), Nr. 4 bis Nr. 6 · `SPEC-482` Nr. 5 und Nr. 6 · `SPEC-085` (`E2E-025` mit Restore-Angabe, `E2E-028` Teil
-`restore`) — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-222` Nr. 2 a) bis e), Nr. 3 (Signaturausfall), Nr. 4 a) und e) und Nr. 5 · `SPEC-352`
+Nr. 4 · `SPEC-428` Nr. 1, Nr. 3 c), d), f) und g), Nr. 4 bis Nr. 6 und Nr. 8 a) · `SPEC-458` Nr. 2 bis Nr. 4 ·
+`SPEC-482` Nr. 5 und Nr. 6 · `SPEC-085` (`E2E-025` mit Restore-Angabe, `E2E-028` Teil `restore`) — gelesen, nicht
+geändert; es gilt die Fassung mit `SPEC-222` Nr. 5 (g) (§4).
 
 **Verantwortlich:** —
 
@@ -38,7 +39,14 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Nennt der Betreiber beim Start einen Restore, erfasst die Initialisierung ihn vor jedem anderen Schreiben je
 Mandant und für die Installation genau einmal im Audit, weist die Lücke in einem signierten Prüfpunkt aus und prüft
-danach die Ketten. Eine Manipulation neben der Lücke bleibt ein Befund.
+danach die Ketten. Eine Manipulation neben der Lücke bleibt ein Befund. Ist ein Signaturschlüssel nicht erreichbar,
+startet das System dennoch; ein späterer Start mit derselben Restore-Angabe holt den Prüfpunkt nach.
+
+**Startweg:** Die `Basiskomposition` wendet heute die Ablage an, bevor sie die Module einträgt. `SPEC-428` Nr. 3 und
+Nr. 8 a) verlangen vier getrennte Schritte: Erreichbarkeit der Ablage prüfen, Module eintragen, Restore erfassen,
+Ablage anwenden. Der Restore liegt zwischen den beiden vertauschten Schritten, deshalb stellt dieser Slice die
+Reihenfolge her (R-20). Gewollte Folge: Ein eigenes Modul, dessen verlangter `MutationParticipant` fehlt, scheitert
+beim Anwenden schon beim ersten Start mit `PORT_NOT_CONFIGURED` (`SPEC-125` g) (8)).
 
 **Herkunft:** Die Verifikation von [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
 (V-2) fand für diesen Teil von [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a)
@@ -64,6 +72,13 @@ Restore-Angabe und brauchen eine Initialisierung, die sie entgegennimmt.
 - Keine weiteren Folgen des Restore nach `SPEC-428` Nr. 3 d) (Anforderungen, Öffnungen, Läufe, Kampagnen, Sperren,
   Zurückhalten von Aufträgen) — jeder Teilnehmer bringt sie mit seinem eigenen Slice in `applyRestore` mit; hier wird
   der Aufruf gebaut und am vorhandenen Teilnehmer der Betreiberbindung belegt.
+- Keine Restore-Angabe an `BlfModelComposition` — sie bindet weder Ablage noch Betreiberstart, genutzt wird sie von
+  Messung und Tests, und ihre Reihenfolge stimmt; den Port selbst baut slice-522.
+- Kein Nachholen im laufenden Betrieb und kein Alter des Prüfpunkts als Metrik — beides trägt der Worker aus
+  [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) §3; bis dahin holt
+  allein ein Neustart mit derselben Angabe nach.
+- `AuditKeyProvider` ist hier nur mit Restore-Angabe Pflicht des Starts (R-22) — ohne sie signiert bis slice-514
+  nichts; die Pflicht für jeden Start nach `SPEC-458` Nr. 4 kommt dort mit dem Worker.
 - Kein Merkmal des Brokers — es entsteht mit dem Messaging-Adapter in
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine Prüfpunkte nach Zeit oder Zahl und keine Aufbewahrung — sie trägt
@@ -81,14 +96,17 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Audit-Erfassung:** `AuditRecovery` hat in `blf-security` eine Umsetzung für Mandanten und Installation. Die
-      Zellen R-1 bis R-6 und R-14 in §3 laufen in `make test`, R-4 und R-5 auch in `make integration-test`.
-- [ ] **Initialisierung:** Der Start der Referenzanwendung nimmt die Restore-Angabe des Betreibers entgegen, erfasst sie
-      vor jedem anderen Schreiben, ruft danach `applyRestore` der gebundenen Teilnehmer, wendet die Ablage an und
-      liefert die Prüfung je Kette. Die Zellen R-7 bis R-11 laufen in `make test`.
+- [ ] **Audit-Erfassung:** `AuditRecovery` hat in `blf-security` eine Umsetzung für Mandanten und Installation, auch
+      bei nicht erreichbarem Schlüssel. Die Zellen R-1 bis R-6, R-14 bis R-19, R-21 und R-23 in §3 laufen in
+      `make test`, R-4, R-5, R-15 und R-17 auch in `make integration-test`.
+- [ ] **Initialisierung:** Der Start der Referenzanwendung nimmt die Restore-Angabe des Betreibers entgegen und führt
+      die vier Schritte aus §1 in ihrer Reihenfolge aus; er erfasst den Restore vor jedem anderen Schreiben ins Audit,
+      ruft danach `applyRestore` der gebundenen Teilnehmer, wendet die Ablage an und liefert die Prüfung je Kette. Die
+      Zellen R-7 bis R-11, R-20 und R-22 laufen in `make test`.
 - [ ] **Nachweis:** R-12 und R-13 laufen in `make e2e-embedded` mit eigenem Tag zu
       [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a) neben dem aus
-      slice-315; die Betreiberanleitung nennt, wie die Angabe übergeben wird.
+      slice-315; R-12 belegt auch die Reihenfolge aus R-20. Die Betreiberanleitung nennt die Übergabe der Angabe und das
+      Vorgehen bei nicht erreichbarem Schlüssel.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -99,8 +117,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
-      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+- [ ] Der Implementer fährt vor dem Review einmal `make e2e-embedded`, weil sich Start und Verdrahtung der Komposition
+      ändern.
+- [ ] `SPEC-542` Anm. 10 Nr. 7 ist ausgelöst (Dateien unter `referenzanwendung/`): Die Closure fährt alle E2E-Targets
+      nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -120,13 +140,18 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-security/src/main/` (Paket `audit/chain`) | neu | Umsetzung von `AuditRecovery`, Erzeugung und Signatur eines Prüfpunkts |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditVerification.kt` | update | `restoredAt` an `recordRestore` und `recordInstallationRestore` |
+| `tools/repo/ports/signaturstand.txt` | update | neu geschrieben mit `make port-signaturen-schreiben` |
+| `blf/core/blf-security/src/main/` (Paket `audit/chain`) | neu | Umsetzung von `AuditRecovery`, Wahl des Schlüssels, Erzeugung, Signatur und Nachholen eines Prüfpunkts |
+| `blf/core/blf-security/src/main/` (`audit/chain/AuditCheckpointChecks.kt`) | update | `toSequence` ist immer n - 1 (R-23) |
 | `blf/core/blf-engine/src/main/` | neu | Schritte d) und g) der Initialisierung mit `RestoreNotice` und Aufruf der Teilnehmer |
-| `referenzanwendung/src/main/` (`komposition/`) | update | Angabe des Betreibers lesen, Schritt vor `IdentityArchiveStartup` binden |
-| `blf/core/blf-security/src/test/`, `blf/core/blf-engine/src/test/`, `referenzanwendung/src/test/` | neu | R-1 bis R-11 und R-14 |
-| Integrationseinheit der Persistenz | update | R-4 und R-5 auf PostgreSQL |
-| `referenzanwendung/src/durchstich/` | neu | R-12 und R-13 |
-| `docs/user/betrieb-restore.md`, `docs/referenzanwendung/` | update | Übergabe der Angabe in der Referenzanwendung |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Angabe und `AuditKeyProvider` entgegennehmen, vier Schritte des Startwegs |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/IdentityArchiveStartup.kt` | update | Prüfen der Erreichbarkeit und Anwenden der Ablage trennen; das Eintragen der Module liegt dazwischen |
+| `blf/core/blf-security/src/test/`, `blf/core/blf-engine/src/test/`, `blf/testing/blf-testing/src/test/`, `referenzanwendung/src/test/` | neu, update | Unit-Zellen; `IdentityArchiveStartupTest`, `ProvisioningModuleStartTest` und `ManifestWiringTest` folgen dem Startweg, `AuditPruefoperationTest` folgt R-23 |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | update | R-4, R-5, R-15 und R-17 auf PostgreSQL |
+| `referenzanwendung/src/durchstich/` | neu | R-12 und R-13, Signierer mit im Lauf erzeugten Schlüsseln |
+| `docs/user/betrieb-restore.md` | update | Nach „wiederholt die Schritte des Restores nicht“: Ist der Signaturschlüssel eines Mandanten nicht erreichbar, gelingt der Start, `WARN` nennt den Mandanten, und der Prüfpunkt fehlt; nach Rückkehr des Schlüssels mit unveränderter Angabe neu starten; bis dahin meldet eine Prüfung mit einer verlorenen Nummer `CHECKPOINT_NEWEST_MISSING`. Außerdem: Eine ungültige `restoreId` weist der Konstruktor mit `IllegalArgumentException` ab, nicht `INITIALIZATION_STATE_INVALID` (`SPEC-428` Nr. 6) |
+| `docs/referenzanwendung/` | update | Übergabe der Angabe in der Referenzanwendung |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix, Stempel aus den Läufen |
 
 **Zellen** (r ist die `sequence` des jüngsten wiederhergestellten Prüfpunkts, L die `lastKnownSequence` des Betreibers,
@@ -134,35 +159,121 @@ S die Sekunden bis `restoredAt`, n die `sequence` des neuen Prüfpunkts):
 
 | Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
 |---|---|---|---|---|
-| R-1 | L angegeben, je unter, gleich und über r | n = max(r, L) + 1; bei L über r reicht `gap` von r + 1 bis L, `from` ist `occurredAt` des Kettenkopfs; Grenzen von `gap` bei L gleich und unter r nach der Festlegung aus §4 | n = r + 1 | Unit |
-| R-2 | L fehlt; S je unter und über r | n = max(r, S) + 1, `toSequence` ist n - 1 | n aus r allein | Unit |
-| R-3 | Restore eines Mandanten und der Installation | `AUDIT_RESTORE` trägt `restoreId`, Grenzen der Lücke und `headAuditId`, keine Inhalte; der Prüfpunkt ist mit dem Schlüssel des Geltungsraums signiert und als `AUDIT_CHECKPOINT` erfasst | `headAuditId` des neuen Ereignisses bzw. Schlüssel eines anderen Geltungsraums | Unit |
+| R-1 | r = 5; L = 8, L = 5, L = 3; danach je eine Prüfung mit der verlorenen Nummer 7 | L = 8: n = 9, `gap` 6 bis 8; L = 5 und L = 3: n = 6, `gap` 6 bis 5; immer `from` = `occurredAt` des Kettenkopfs, `to` = `restoredAt`; die Prüfung meldet `RESTORE_GAP`, kein `MANIPULATION`; die Prüfung mit 7 meldet nach L = 8 kein `MANIPULATION`, nach L = 5 und L = 3 `CHECKPOINT_NEWEST_MISSING` | n = r + 1; `toSequence` = L; `to` = Uhr statt `restoredAt` | Unit |
+| R-2 | L fehlt; S je unter und über r; danach Prüfung mit einer verlorenen Nummer unter n und, nach Löschen des neuen Prüfpunkts, mit n | n = max(r, S) + 1, `toSequence` ist n - 1; die verlorene Nummer ergibt kein `MANIPULATION`, der gelöschte Prüfpunkt `CHECKPOINT_NEWEST_MISSING` | n aus r allein | Unit |
+| R-3 | Restore eines Mandanten und der Installation; eigener Lauf mit einem älteren Prüfpunkt, dessen Anker nicht die Kettenwurzel ist | `AUDIT_RESTORE` trägt `restoreId`, Grenzen der Lücke und `headAuditId`, keine Inhalte; der Prüfpunkt ist mit dem Schlüssel des Geltungsraums signiert und als `AUDIT_CHECKPOINT` erfasst; `anchorHash` ist der des vorigen Prüfpunkts | `headAuditId` des neuen Ereignisses bzw. Schlüssel eines anderen Geltungsraums; Anker immer die Kettenwurzel | Unit |
 | R-4 | dieselbe `restoreId` zweimal nacheinander und in zwei Instanzen gleichzeitig; danach eine andere `restoreId` | je Kette genau ein Ereignis und ein Prüfpunkt mit `gap`; die andere `restoreId` wirkt erneut | Prüfung auf vorhandene `restoreId` ausgelassen bzw. ohne Sperre | Unit, Integration |
-| R-5 | Signierer fällt nach dem Anfügen des Ereignisses aus; danach neuer Start | Ausgang des ersten Starts nach der Festlegung aus §4; am Ende je Kette genau ein Ereignis und ein Prüfpunkt mit `gap` | Ereignis ohne Prüfpunkt gilt als erledigt | Unit, Integration |
+| R-5 | Schlüssel beim Prüfpunkt nicht erreichbar (je ein Lauf: `keys` wirft, kein gültiger Schlüssel, `sign` wirft); danach ein weiteres Ereignis; danach Start mit derselben Angabe und erreichbarem Schlüssel | Erster Start gelingt: ein `AUDIT_RESTORE`, kein Prüfpunkt, `WARN` ohne Schlüsselmaterial und ohne Text der Ausnahme. Zweiter Start: kein zweites Ereignis, ein Prüfpunkt mit den Grenzen des Ereignisses, Kopf ist das jüngste Ereignis. Dazwischen: Wirft `sign`, enthält das Ergebnis des ersten Starts auch bei L über r kein `MANIPULATION`, eine Prüfung mit L meldet `CHECKPOINT_NEWEST_MISSING`; wirft `keys`, steht `NOT_EXECUTED` im Ergebnis | Ereignis ohne Prüfpunkt gilt als erledigt; der Start scheitert; `from` aus dem Kettenkopf des zweiten Starts; Prüfung beim Start mit L; Ereignis allein gilt als Ausweis | Unit, Integration |
 | R-6 | Prüfpunkt mit unzulässiger Zeichenkette nach `SPEC-222` Nr. 2 c) (F58 aus slice-558 §3, bisher slice-514) | `IllegalArgumentException` vor `sign`; der Signierer wird nicht gerufen, es entsteht weder Prüfpunkt noch `AUDIT_CHECKPOINT` | Prüfung nach `sign` | Unit |
 | R-7 | Angabe mit L für einen von zwei Mandanten und für die Installation | aufsteigend nach `tenantId`, zuletzt die Installation; jede Kette rechnet mit ihrer Angabe, der andere Mandant ohne | L eines Mandanten für alle verwendet bzw. Installation zuerst | Unit |
 | R-8 | Angabe, dazu eine archivierte Löschung und ein archivierter Vermerk | in jeder Kette steht `AUDIT_RESTORE` vor jedem Ereignis dieses Starts; `applyRestore` läuft danach und vor der Ablage | Ablage vor dem Schritt d) angewendet | Unit |
 | R-9 | derselbe Bestand ohne Angabe | kein `AUDIT_RESTORE`, kein `applyRestore`, keine Prüfung im Ergebnis; Löschung und Vermerk wirken | Schritt d) ohne Angabe ausgeführt | Unit |
-| R-10 | Lücke mit verlorenem Prüfpunkt; dazu ein Ereignis außerhalb der Lücke entfernt | ohne Entfernen `RESTORE_GAP` als `NOTICE` und kein `MANIPULATION`; mit Entfernen `CHAIN_BROKEN`; der Start gelingt in beiden Fällen, das Ergebnis führt je Kette eine Prüfung | Befund innerhalb des Mandanten als Lücke gewertet bzw. Start scheitert am Befund | Unit |
+| R-10 | Lücke mit verlorenem Prüfpunkt; dazu ein Ereignis außerhalb der Lücke entfernt; eigener Lauf mit nicht ladbarem Schlüsselbestand eines Mandanten | ohne Entfernen `RESTORE_GAP` als `NOTICE` und kein `MANIPULATION`; mit Entfernen `CHAIN_BROKEN`; der Start gelingt in beiden Fällen, das Ergebnis führt je Kette eine Prüfung, aufsteigend nach der UTF-8-Bytefolge von `tenantId`, zuletzt die Installation ohne `tenantId`; je `MANIPULATION` und je `NOT_EXECUTED` ein Logeintrag `ERROR` mit Code und `tenant_id` | Befund innerhalb des Mandanten als Lücke gewertet bzw. Start scheitert am Befund bzw. Logeintrag bei `NOT_EXECUTED` ausgelassen | Unit |
 | R-11 | `applyRestore` eines Teilnehmers scheitert; danach neuer Start mit derselben Angabe | Fehler mit Code, keine Anfrage bedient; danach wirkt der Teilnehmer, und je Kette bleibt es bei einem Ereignis | Teilnehmer nach erfasster `restoreId` übersprungen | Unit |
 | R-12 | `E2E-025` mit Restore-Angabe: PostgreSQL zurückgesetzt, Ablage behält ihren Stand und ist zuerst angehalten | zuerst `ARCHIVE_UNAVAILABLE` ohne bediente Anfrage; danach sind Löschung und Vermerk vor der ersten Anfrage wirksam, je Kette ein `AUDIT_RESTORE` trotz zweier Versuche, die Lücke ist ausgewiesen | Angabe beim zweiten Versuch verworfen bzw. doppelt erfasst | E2E |
 | R-13 | `E2E-028`, Teil `restore`: zwei Instanzen mit derselben Angabe | beide starten; je Kette genau ein `AUDIT_RESTORE`; beide führen die Prüfung je Kette | wie R-4 | E2E |
 | R-14 | Restore eines Mandanten und der Installation, je mit und ohne Observability-Adapter | je Prüfpunkt die Metrik `blf.audit.checkpoint` und ein Logeintrag `INFO` mit `sequence` und `tenant_id` bzw. `scope`, ohne Inhalte | Meldung ausgelassen bzw. ohne `sequence` | Unit |
+| R-15 | Prüfpunkt steht aus, Schlüssel erreichbar; je ein Lauf: Start ohne Angabe; `AUDIT_RESTORE` ohne jede Angabe in die Datenbank eingefügt; Start mit derselben `restoreId`, aber anderem L bzw. anderem `restoredAt`; Start mit einer älteren `restoreId`, nachdem ein jüngeres `AUDIT_RESTORE` in der Kette steht | kein Prüfpunkt, `sign` nicht gerufen | Nachholen allein aus dem gespeicherten Ereignis; Vergleich der Werte ausgelassen; das ältere statt des jüngsten Ereignisses maßgeblich | Unit, Integration |
+| R-16 | Kette mit Ereignissen ohne Prüfpunkt; L fehlt bzw. L = 4 | `fromSequence` 1; n = S + 1 bzw. 5 | fehlender Prüfpunkt bricht ab | Unit |
+| R-17 | Kette der Installation, an die nie angefügt wurde; mit `INSTALLATION_ID`; eigener Lauf ohne sie | `AUDIT_RESTORE` ist das erste Ereignis, ohne `headAuditId`; `from` ist `1970-01-01T00:00:00Z`; Anker ist die Kettenwurzel, Kopf das Ereignis; kein `MANIPULATION`. Ohne Kennung: Schritt und Prüfung der Installation entfallen, der Start gelingt | leere Kette übersprungen; `from` = `to`; Start scheitert ohne Kennung | Unit, Integration |
+| R-18 | Mandant in `DELETED`: Kette samt Prüfpunkten vom Aufbewahrungsverfahren entfernt (Kettenkopf bleibt); eigener Lauf mit bestehender Kette | entfernt: kein Ereignis, kein `sign`, keine Prüfung im Ergebnis; bestehend: erfasst und geprüft wie jede andere | jeder Mandant in `DELETED` übersprungen; entfernte Kette geprüft (ergibt `CHAIN_BROKEN`) | Unit |
+| R-19 | Mandanten A und B, Schlüssel fehlt allein bei A | Start gelingt; B und die Installation haben ihren Prüfpunkt, A nicht; beide haben ihr Ereignis | Ausfall bei A beendet den Schritt | Unit |
+| R-20 | Startweg der `Basiskomposition` mit Restore-Angabe, Löschung und Vermerk in der Ablage; Modulverzeichnis im Sicherungsstand leer | Reihenfolge: Ablage erreichbar geprüft, Module eingetragen, `AUDIT_RESTORE`, Löschung, Vermerk, Freigabe. Bricht die Löschung ab, steht das Modulverzeichnis schon. Ohne Angabe dieselbe Reihenfolge ohne `AUDIT_RESTORE`. Ist die Ablage nicht erreichbar, ist kein Modul eingetragen | Eintragen nach dem Anwenden der Ablage (Stand auf `main`) | Unit, E2E mit R-12 |
+| R-21 | Bestand mit je einem widerrufenen, kompromittierten, abgelaufenen und noch nicht gültigen Schlüssel neben zwei gültigen; eigener Lauf mit gleichem `validFrom` | signiert wird mit dem gültigen Schlüssel mit dem spätesten `validFrom`, bei Gleichstand mit der kleinsten `keyId`; der Bestand wird vor dem Signieren gelesen | je Bedingung der Wahl einzeln ausgelassen | Unit |
+| R-22 | Start mit Restore-Angabe ohne gebundenen `AuditKeyProvider` | `PORT_NOT_CONFIGURED` mit dem Portnamen, bevor Module eingetragen sind oder ein Ereignis entsteht | fehlender Port als Signaturausfall gewertet | Unit |
+| R-23 | signierter Prüfpunkt n = r + 1 mit `gap` von r + 1 bis n - 1 bzw. mit `toSequence` unter r | der erste ergibt `RESTORE_GAP`, der zweite `CHECKPOINT_SEQUENCE_GAP` | jedes `toSequence` unter n zugelassen (Stand auf `main`) | Unit |
+
+**Abgrenzung zu R-6:** Die `IllegalArgumentException` vor `sign` ist kein Signaturausfall, der Zweig aus R-5 fängt sie
+nicht ab. Als nicht erreichbar zählen allein `keys`, die Wahl des Schlüssels und `sign` (`SPEC-458` Nr. 2).
+
+**Satztabelle.** Teststufe und rote Mutation stehen bei der Zelle.
+
+| Stelle | Aussage | Zelle, Träger oder Ausnahme mit Grund |
+|---|---|---|
+| `SPEC-222` Nr. 2 a), b) | Nummer, Kopf und Anker eines Prüfpunkts | R-1, R-2, R-3, R-17 |
+| Nr. 2 c) | `gap` nur im ersten Prüfpunkt nach einem Restore; Signatur mit dem Schlüssel des Geltungsraums | R-3, R-4 |
+| Nr. 2 c) | signierte Bytes | R-3 (Prüfung liest die Signatur); Form der Bytes: vorhandene Fälle der Prüfung an `AuditCheckpointSignatures` |
+| Nr. 2 c) | Abweisung einer unzulässigen Zeichenkette vor `sign` | R-6 |
+| Nr. 2 d) | Sperren, lesen, signieren, speichern, `AUDIT_CHECKPOINT` | R-3, R-4 (Integration mit zwei Instanzen) |
+| Nr. 2 e) | Metrik und Logeintrag `INFO` je Prüfpunkt | R-14 |
+| Nr. 3 | nicht erreichbar, auch bei nicht angelegtem Schlüssel; `WARN` ohne Schlüsselmaterial; fremder Schlüssel ersetzt nie | R-5, R-19 |
+| Nr. 3 | Abstand, Wiederholung im Betrieb, Alter als Metrik, Aufbewahrungslauf | Ausnahme: slice-514, dort drei Zellen |
+| Nr. 4 a) | Prüfung nach jedem Restore | R-10 |
+| Nr. 4 e) | `CHECKPOINT_NEWEST_MISSING` ohne Ausweis | R-1, R-2, R-5 |
+| Nr. 5 Einleitung | vor Anfragen, je Mandant aufsteigend, je `restoreId` einmal, `restoredAt` und `lastKnownSequence` aus der Angabe | R-1, R-4, R-7, R-8 |
+| Nr. 5 (a) | Kopf und r lesen; ohne Prüfpunkt r = 0 | R-1, R-16 |
+| Nr. 5 (a) | entfernte Kette eines Mandanten in `DELETED`; Installation ohne `INSTALLATION_ID` | R-18, R-17 |
+| Nr. 5 (b) | `from`, `to`, `fromSequence`, `toSequence`, leerer Bereich, nie benutzte Kette | R-1, R-2, R-16, R-17 |
+| Nr. 5 (b) | Herkunft von `lastKnownSequence` beim Betreiber | Ausnahme: Handlung des Betreibers, steht in `betrieb-restore.md` |
+| Nr. 5 (c) | `AUDIT_RESTORE` mit seinen Feldern, ohne Kopf ohne `headAuditId` | R-3, R-17 |
+| Nr. 5 (d) | n mit und ohne L; verlorene Nummer in der Lücke; Kürzung danach; zu kleines L | R-1, R-2 |
+| Nr. 5 (e) | Folgen je Teilnehmer, danach Ablage und Prüfung | R-8, R-10, R-11; Ausnahme: Inhalt der weiteren Folgen, §1 |
+| Nr. 5 (f) | Installation nach den Mandanten | R-3, R-7 |
+| Nr. 5 (g) | Ereignis bleibt, Start läuft weiter, Prüfpunkt steht aus und trägt Grenzen und jüngsten Kopf | R-5, R-19 |
+| Nr. 5 (g) | kein anderer Prüfpunkt, solange er aussteht; Aufbewahrungslauf endet mit Befund | Ausnahme: slice-514, vorher erzeugt nichts sonst einen Prüfpunkt |
+| Nr. 5 (g) | Nachholen allein mit gleicher Angabe und gleichen Werten; jüngstes Ereignis maßgeblich | R-5, R-15 |
+| Nr. 5 (g) | bis dahin erklärt kein Ausweis eine fehlende Nummer | R-5 |
+| Nr. 5, letzter Absatz | `RESTORE_GAP` gegen `CHECKPOINT_SEQUENCE_GAP`; Ereignis außerhalb der Lücke | R-10, R-23; `from` nach `to` und `sequence` ab 0 abwärts: vorhandener Fall in `AuditPruefoperationTest` |
+| `SPEC-352` Nr. 4 | `recordInstallationRestore` und `verifyInstallationChain` wirken wie je Mandant; `scope` statt `tenant_id` | R-3, R-10, R-14, R-17 |
+| `SPEC-428` Nr. 1 | Form der Restore-Angabe; Ergebnis je Kette allein mit Angabe | R-7, R-9, R-10; Ausnahme: Port und vollständiger Bericht, slice-522 |
+| Nr. 3 c) | Ablage erreichbar, sonst `ARCHIVE_UNAVAILABLE`; danach Module eintragen | R-20, R-12; Ausnahme: `ModuleUseStore` und Bindung, slice-572 |
+| Nr. 3 d) | vor jedem anderen Schreiben; `applyRestore` danach | R-8, R-11; Ausnahme: Merkmal des Brokers und weitere Folgen, §1 |
+| Nr. 3 f) | Ablage danach, auch ohne Angabe | R-8, R-9, R-20 |
+| Nr. 3 g) | Prüfung ohne `lastKnownSequence` | R-5, R-10 |
+| Nr. 4 | Fehler mit Code, nichts bedient, festgeschriebene Schritte bleiben | R-11, R-12, R-20 |
+| Nr. 5 | erneuter Aufruf; mehrere Instanzen | R-4, R-11, R-13; Ausnahme: Zustände des Ports, slice-522 |
+| Nr. 6 | Form der `restoreId` | vorhandener Fall `RestoreNoticeTest` |
+| Nr. 6 | Nummer je Mandant, fehlender Eintrag, Installation; einmal je `restoreId`; jede Instanz dieselbe Angabe | R-4, R-7, R-13 |
+| Nr. 6 | ausstehender Prüfpunkt hindert `READY` nicht; Nachholen ohne zweites Ereignis | R-5, R-19 |
+| Nr. 6 | ohne Angabe: Ablage ja, Lücke und Folgen nein | R-9 |
+| Nr. 8 a) | Module vor dem ersten Schreiben eines Moduls eingetragen | R-20; Ausnahme: `keeps_restriction_log`, slice-534 |
+| `SPEC-458` Nr. 2, Nr. 3 | Wahl des Schlüssels; Lesen vor jedem Signieren | R-21; Ausnahme: Lesen im Abstand und Kompromittierung, slice-514 |
+| Nr. 4 | Pflicht des Ports | R-22; Ausnahme: Start ohne Angabe, slice-514 |
+| `SPEC-482` Nr. 5 | Reihenfolge der Ergebnisse, entfallende Prüfung, Feld fehlt ohne Angabe, Start scheitert nicht, `ERROR` | R-9, R-10, R-17, R-18 |
+| Nr. 6 | allein die Initialisierung ruft `AuditRecovery` | Ausnahme: Verdrahtung, prüft das Review |
+| `SPEC-085` `E2E-025` | Initialisierung mit `RestoreNotice` bei angehaltener, dann erreichbarer Ablage | R-12; Ausnahme: übrige Teile, geliefert mit slice-315 |
+| `SPEC-085` `E2E-028` | zwei Instanzen mit gleicher `restoreId`, `auditVerification` je Kette | R-13; Ausnahme: übrige Teile, slice-522 |
+| DoD: Audit-Erfassung | Erfassung je Geltungsraum, auch ohne erreichbaren Schlüssel | R-1 bis R-6, R-14 bis R-19, R-21, R-23 |
+| DoD: Initialisierung | vier Schritte, Teilnehmer, Prüfung je Kette | R-7 bis R-11, R-20, R-22 |
+| DoD: Nachweis | ganzer Weg an PostgreSQL; Anleitung | R-12, R-13; Anleitung prüft das Review |
+
+**Fitness Function von**
+[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md):
+
+| Zeile | Stufe | Träger oder Ausnahme mit Grund |
+|---|---|---|
+| `E2E-025` | E2E | R-12 in `make e2e-embedded`; verteilt mit slice-512 |
+| `E2E-026`, `E2E-029`, Sicherung und Restore je Fachbereich | E2E | Ausnahme: Gegenstand ist die Ablage selbst, hier unverändert |
+| Sicherheitsfälle zu Öffnung, Bindung und Ablage | E2E | Ausnahme: kein neuer Weg für Principals; die Angabe nimmt allein der Betreiberstart an |
+| Port-Contract-Fixtures der Ablage | Unit | Ausnahme: Ports der Ablage unverändert |
+| Restore-Test: Lücke ohne Manipulationsbefund | E2E | R-12; Messung von RPO und RTO: slice-580 |
+
+**Umfang:** Es bleibt bei drei Liefer-Punkten. Der Startweg wird kein eigener Slice: Er berührt zwei Dateien der
+Komposition, und seine Reihenfolge ist erst mit dem Restore zwischen Eintragen und Anwenden vollständig prüfbar.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Der Architect hat festgelegt oder bestätigt: was für eine Kette ohne Ereignis und
-ohne Prüfpunkt gilt; welche Grenzen `gap` bei L gleich und unter r trägt; ob der Start scheitert oder der Prüfpunkt
-nachgeholt wird, wenn der Signierer beim Prüfpunkt nach dem Restore ausfällt (`SPEC-222` Nr. 3 gegen Nr. 5 d)). R-1 und
-R-5 bekommen danach ihre Erwartung.
+**Einplanung** (`open` → `next`): Die drei Fragen an den Architect sind am 2026-12-24 beantwortet, mit einer
+Entscheidung des Nutzers zur dritten:
 
-**Start** (`next` → `in-progress`):
-[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`, und kein Slice in
-`in-progress/` ändert den Startweg der Referenzanwendung oder das Paket `audit/chain` von `blf-security`. Er
-gehört zu `wave-004-kern`; die Closure der Welle wartet auf ihn, nicht er auf sie.
+- Kette ohne Ereignis oder ohne Prüfpunkt: r ist 0, `from` ist `1970-01-01T00:00:00Z`, wenn nie angefügt wurde
+  (`SPEC-222` Nr. 5 (a) und (b); R-16, R-17).
+- Grenzen von `gap` bei L gleich oder unter r: `toSequence` ist immer n - 1, der Bereich ist dann leer (Nr. 5 (b);
+  R-1).
+- Signaturausfall nach dem Restore: Das System startet auch ohne erreichbaren Signaturschlüssel; nachgeholt wird mit
+  derselben Restore-Angabe (Nr. 5 (g); R-5, R-15, R-19).
+
+Offen vor `next/` ist allein die Bestätigung des Architects zu R-23 (§6).
+
+**Start** (`next` → `in-progress`): Der Nutzer hat den Bau am 2026-12-24 freigegeben.
+[slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) liegt in `done/`,
+die Spezifikation auf `main` führt `SPEC-222` Nr. 5 (g), und kein Slice in `in-progress/` ändert den Startweg der
+Referenzanwendung oder das Paket `audit/chain` von `blf-security`.
+[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`. Er gehört zu
+`wave-004-kern`; die Closure der Welle wartet auf ihn, nicht er auf sie.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor der Teil von slice-510 mit der Bestandsaufnahme,
 [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md),
@@ -170,8 +281,10 @@ gehört zu `wave-004-kern`; die Closure der Welle wartet auf ihn, nicht er auf s
 [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md),
 [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md),
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
-[slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) oder
-[slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) beginnt.
+[slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md),
+[slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) oder
+[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) beginnt. slice-572 ändert dieselbe Stelle des
+Startwegs und baut auf den vier Schritten auf.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -196,9 +309,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Offen sind die Werte einer Kette ohne Ereignis oder ohne Prüfpunkt, die Grenzen von `gap` bei L gleich und unter r und
-  der Ausgang des Starts bei einem Signaturausfall nach dem Restore. Alle drei klärt der Architect vor `next/` (§4).
-  — **Ausgang:** bei der Closure.
+- Drei offene Fragen zur Kette ohne Ereignis, zu den Grenzen von `gap` und zum Signaturausfall. — **Ausgang:**
+  entfallen, beantwortet am 2026-12-24 (§4).
+- Die Prüfung auf `main` nimmt bei n = r + 1 jedes `toSequence` unter n hin, und ein Fall in `AuditPruefoperationTest`
+  belegt `toSequence` = L. Die neue Fassung kennt nur n - 1, nennt aber keinen Code für einen abweichenden Bereich
+  ohne Sprung. R-23 nimmt `CHECKPOINT_SEQUENCE_GAP` an; der Architect bestätigt es vor `next/`. — **Ausgang:** bei der
+  Closure.
+- Bis slice-514 holt allein ein Neustart mit derselben Angabe einen ausstehenden Prüfpunkt nach. — **Ausgang:** bei
+  der Closure.
 - [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) und
   [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) bauen auf
   Initialisierung und Prüfpunkt auf; ein anderer Zuschnitt dort verlangt einen Umbau. — **Ausgang:** bei der Closure.
@@ -236,8 +354,8 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-security`,
-`blf-engine` und die Referenzanwendung.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-api`,
+`blf-security`, `blf-engine` und die Referenzanwendung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-22, beim Start gegen das
 [Register](../observations/README.md) zu wiederholen: `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (dieser Slice ist
