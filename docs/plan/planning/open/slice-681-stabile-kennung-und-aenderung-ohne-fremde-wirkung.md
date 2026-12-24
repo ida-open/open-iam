@@ -11,7 +11,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) d), e), h), i) ·
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) ·
 [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (Nachweis am Connector) ·
-[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Beleg des Leserechts)
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Beleg des Leserechts) ·
+[ADR-0226](../../adr/0226-ohne-belegte-teile-sendet-der-connector-nichts.md) (Teile: slice-663)
 
 **Berührte Spec-Stellen:** `SPEC-678` Nr. 1 und Nr. 2 · `SPEC-677` Nr. 2 e) · `SPEC-675` Nr. 4 a) · `SPEC-681` ·
 `SPEC-682` (`PTC-CT-23`, `PTC-CT-24`, `PTC-CT-31`, `PTC-CT-36`) · `SPEC-057` (`SEC-540`, Teil „nie `ABSENT`, keine
@@ -53,6 +54,9 @@ freigegeben, nicht den Bau.
   [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md) (AB-10), Stilllegung
   [slice-697](slice-697-zielbindung-mit-rest-stilllegen.md) (SR-27); Folge eines fehlenden `PTC-CT-36` —
   [slice-684](slice-684-nicht-nachgewiesene-operationen-in-der-zielbindung.md) (NN-20 bis NN-22).
+- Teile einer Ressource und Leserecht (`PTC-CT-14` (a) bis (d), Angabe der Teile aus `PTC-CT-36` (e)) —
+  [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) (TL-1 bis TL-8); bis dahin umfasst jede Bindung
+  das ganze Ziel.
 - Einordnung eines Objekts mit anderer Kennung als mehrdeutig, `adopt` mit `targetIdentity` und sein Nachweis
   (`PRV-CT-162`) — [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md). Bis dahin ist
   `adopt` abgewiesen („Klassifikation bis slice-673“ aus slice-541).
@@ -155,13 +159,13 @@ Connector-Vertrag am Fake-Connector in `make contract-test`; der Fake-Connector 
 | K-13 Unbekannt und ohne Leserecht | C, `PTC-CT-31` | Ein Inhalt, den der Connector nicht kennt, vom Ziel oder aus einem Mitschnitt: `PRESENT`. Konto ohne Leserecht allein auf einen nicht deklarierten Teil des Objekts, je eigener Lauf abgewiesen und verschwiegen: Ergebnis `FOUND`, `UNDETERMINED`, nie `NONE` | Connector nennt für Unbekanntes `NONE`; fehlendes Leserecht ergibt `NONE`, je abgewiesen und verschwiegen; es macht das ganze Ergebnis `UNREADABLE` |
 | K-14 Ausnahmen | C, `PTC-CT-31` | Jede genannte Ausnahme: `NONE`; ein zusätzliches Anmeldegeheimnis, soweit das Ziel es zulässt: `PRESENT`. Der Nachweis nennt die geprüften Arten und die Ausnahmen mit Grund | Zusätzliches Anmeldegeheimnis gilt als Ausnahme; Ausnahme ohne Grund im Nachweis |
 | K-15 `list` und Namen | C, `PTC-CT-31` | `list` nennt je Objekt dasselbe wie `read`; Name und Wert des Inhalts stehen in keinem Ergebnis, Log, Fehler oder Audit | `list` nennt stets `NONE`; Name des Felds im Log |
-| K-16 Verschwiegener Inhalt | C, `PTC-CT-36` (a), (b), (e) | Dem Konto fehlt, je eigener Lauf, das Leserecht auf ein deklariertes Feld, ein Mitglied und die Angabe zu Kennung, Eigentum, Teilen und Aktivsein; das Ziel lässt sie ohne Fehler weg: `read` und `list` sind `UNREADABLE` | `FOUND` ohne das Feld; ohne das Mitglied; ohne die Angabe (je eine); `list` nennt den Eintrag ohne den Inhalt |
+| K-16 Verschwiegener Inhalt | C, `PTC-CT-36` (a), (b), (e) | Dem Konto fehlt, je eigener Lauf, das Leserecht auf ein deklariertes Feld, ein Mitglied und die Angabe zu Kennung, Eigentum und Aktivsein (Teile: slice-663); das Ziel lässt sie ohne Fehler weg: `read` und `list` sind `UNREADABLE` | `FOUND` ohne das Feld; ohne das Mitglied; ohne die Angabe (je eine); `list` nennt den Eintrag ohne den Inhalt |
 | K-17 Verschwiegenes Objekt | C, `PTC-CT-36` (c) | Das Ziel verschweigt das bestehende Objekt: `UNREADABLE`, nie `ABSENT` | `ABSENT` für ein verschwiegenes Objekt |
 | K-18 Weiteres Objekt der Klasse | C, `PTC-CT-36` (d) | Das Ziel verschweigt ein anderes Objekt derselben Klasse: `read` der übrigen gelingt; `list` nennt die gezeigten, `complete` ist auf der letzten Seite falsch, oder die Seite ist `UNREADABLE` | `complete` wahr trotz verschwiegenem Objekt; `read` eines gezeigten Objekts scheitert |
 | K-19 Eigene Rechte | C, `PTC-CT-36` (f) | Connector mit Abfrage der Rechte, je eigener Lauf: Das Konto darf seine Rechte nicht lesen; das Ziel verschweigt ihm eine einzelne Regel: `UNREADABLE` | Nicht lesbare Rechte gelten als erlaubt; fehlende Regel gilt als erlaubt |
 | K-20 Entzug in der Session | C, `PTC-CT-36` (g) | Das Recht entfällt zwischen zwei Aufrufen derselben Session, je über die Regel und über die Zuordnung des Kontos zu seiner Rolle, auch bei bestehender Verbindung: das zweite Lesen ist `UNREADABLE` | Beleg je Session gemerkt; Zuordnung zur Rolle nicht gelesen |
 | K-21 Entzug während des Lesens | C, `PTC-CT-36` (h) | Das Recht entfällt zwischen Beleg und Lesen und, eigener Lauf, zwischen Lesen und Ende des Belegs: nie ein Ergebnis, dem der Inhalt fehlt. Bei Abfrage davor und danach `UNREADABLE` | Rechte allein vor dem Lesen abgefragt; allein danach |
-| K-22 Schreiben ohne Leserecht | C, `PTC-CT-36` (i) | `REMOVE_MEMBER`, Entfernen eines Feldwerts und `DELETE` nach dem Entzug des Rechts, je an einem Ziel mit gezieltem Entfernen und mit ganzer Liste: `REJECTED` oder `RETRYABLE`, nie `APPLIED`; kein Schreibaufruf mit einer Liste ohne das Verschwiegene. Als Zusatz nach `SPEC-678` Nr. 1: Gezieltes Entfernen ist gesendet | Ganze Liste ohne das verschwiegene Mitglied geschrieben; `APPLIED` gemeldet; gezieltes Entfernen nicht gesendet |
+| K-22 Schreiben ohne Leserecht | C, `PTC-CT-36` (i) | `REMOVE_MEMBER`, Entfernen eines Feldwerts und `DELETE` nach dem Entzug des Rechts, je an einem Ziel mit gezieltem Entfernen und mit ganzer Liste: `REJECTED` oder `RETRYABLE`, nie `APPLIED`; kein Schreibaufruf mit einer Liste ohne das Verschwiegene. Als Zusatz nach `SPEC-678` Nr. 1: Gezieltes Entfernen ist gesendet, weil die Bindung das ganze Ziel umfasst und keine Teile zu bestimmen sind | Ganze Liste ohne das verschwiegene Mitglied geschrieben; `APPLIED` gemeldet; gezieltes Entfernen nicht gesendet |
 | K-23 Gegenprobe | C, `PTC-CT-36`, Gegenprobe | Volles Leserecht: `FOUND` mit jedem deklarierten Inhalt, auch mit einem Feld auf dem Standardwert des Ziels; fehlendes Objekt `ABSENT`; `complete` wahr | Connector meldet immer `UNREADABLE`; Standardwert gilt als verschwiegen |
 | K-24 Weg des Belegs | C, `PTC-CT-36` (a) und Nachweis; Wege als Zusatz nach `SPEC-678` Nr. 1 | Je eigener Lauf mit Zusage des Ziels, Abfrage der Rechte und ohne Beschränkung unterhalb des Zugangs; der Nachweis nennt den Weg. Weist das Ziel fehlende Rechte am Objekt ab, verschweigt aber ein Feld: `UNREADABLE`. Schaltet der Test eine abschaltbare Beschränkung zwischen zwei Lesungen ein: das zweite ist `UNREADABLE` | Zusage für das Objekt gilt auch für das Feld; abschaltbare Beschränkung allein beim ersten Lesen geprüft; Nachweis ohne Weg |
 | K-25 Code und Grund | C, Zusatz nach `SPEC-678` Nr. 1 | Fehlender Beleg: `CONNECTOR_PERMANENT_FAILURE` mit einem Grund aus `reasonCodes`; verschiedene Antworten davor und danach: `CONNECTOR_RETRYABLE`. In `apply` ebenso, `REJECTED` bzw. `RETRYABLE` | Grund fehlt; verschiedene Antworten gelten als dauerhafter Fehler, je beim Lesen und in `apply` |
@@ -206,15 +210,15 @@ nach der Vorlage unter `docs/reviews/`. K-13 in der geänderten Form und K-16 bi
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in
 `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor
-[slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) beginnt; kein Release der Bibliothek
-vor slice-687.
+**Bindung nach außen:** in `done/`, bevor [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) (Teile
+und Leserecht) und vorher schon [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md)
+beginnt; kein Release der Bibliothek vor slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Bibliothek und Connector-Vertrag gehen nicht in einem
   Review durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten. Wird allein der Connector-Vertrag zu groß,
-  bilden K-16 bis K-25 einen eigenen Slice direkt danach, in `done/` vor slice-684.
+  bilden K-16 bis K-25 einen eigenen Slice direkt danach, in `done/` vor slice-663, der auf dem Beleg aufbaut.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 

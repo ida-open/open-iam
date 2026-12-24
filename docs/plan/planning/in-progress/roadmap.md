@@ -35,9 +35,10 @@ Jedes Release liefert alles Spezifizierte ([Lastenheft
 Teil-Releases. Jeder Slice bringt die Tests seiner Zusagen mit. Slice-Pläne können für eine kommende Welle in
 `open/` liegen. Die Wellen-Datei entsteht bei der Eröffnung.
 
-**Für das Trigger-Audit der nächsten Welle, die schließt:** Der erste Re-Evaluierungs-Trigger von
-[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) ist eingetreten. Fund und Auftrag stehen in §3 von
-[wave-004-kern](../wave-004-kern.md); schließt eine andere Welle früher, übernimmt sie beides.
+**Für das Trigger-Audit der nächsten Welle, die schließt:** Ob der erste Re-Evaluierungs-Trigger von
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) eingetreten ist, entscheidet eine ausstehende Messung.
+Stand und Auftrag stehen in §3 von [wave-004-kern](../wave-004-kern.md); schließt eine andere Welle früher, übernimmt
+sie beides.
 
 | Welle | Trigger | Wichtigste Slices | Geschätzter Aufwand |
 |---|---|---|---|
@@ -473,3 +474,5 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-24 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-729](../open/slice-729-absicherung-einer-eigenen-lesung-der-fachdomaene.md) (Absicherung für eine eigene Lesung der Fachdomäne), zwischen `slice-725` und `slice-686`. `slice-720` und `slice-725` bauen außerdem, dass ein Connector ohne Nachweis der Transportabsicherung nicht aufgerufen wird, `slice-657` die Lesesicht vor der ersten Übergabe. Der Bau ist nicht freigegeben. | [ADR-0222](../../adr/0222-pruefobjekte-fuer-eigene-lesungen-der-fachdomaene.md): Eine Fachdomäne, die ein Ziel selbst liest, soll dieselbe Absicherung verwenden wie ihr Connector. Den fehlenden Nachweis und die Lesesicht regelt die ergänzte Spezifikation. |
 | 2026-12-24 | `wave-006-adapter` erhält [slice-730](../open/slice-730-verschwiegenes-beim-lesen-von-iam-zielen-festlegen.md) (Verschwiegenes beim Lesen von IAM-Zielen festlegen), vor `slice-501` bis `slice-506`; der Nutzer hat das am 2026-12-24 entschieden. Der Slice ist nur angelegt; seine Arbeit gibt der Nutzer eigens frei. | [ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) nimmt Ziele der Fachdomäne `iam` aus. Außer bei Keycloak prüft dort kein Fall, ob das Ziel Inhalte verschweigt. |
 | 2026-12-24 | In `wave-016-fachdomaenenunabhaengiges-blf` baut `slice-681` den Beleg des Leserechts am Connector, `slice-684` die Folge eines fehlenden Nachweises; `slice-541`, `slice-671`, `slice-695`, `slice-660`, `slice-657`, `slice-686` und `slice-697` tragen je einen Teil. Reihenfolge und Zahl der Slices bleiben. Der Bau ist nicht freigegeben. | [ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md): Ein Ziel kann verschweigen, was das Konto nicht lesen darf; ein Entzug darf dadurch nicht als erledigt gelten. |
+| 2026-12-24 | In `wave-016-fachdomaenenunabhaengiges-blf` baut `slice-663`, dass der Connector ohne belegte Teile nichts sendet. Die Reihenfolge bleibt: `slice-681` mit dem Beleg des Leserechts liegt schon davor; wird er geteilt, liegt auch der abgetrennte Teil vor `slice-663`. `slice-730` klärt dieselbe Frage für Ziele von `iam`. Der Bau ist nicht freigegeben. | [ADR-0226](../../adr/0226-ohne-belegte-teile-sendet-der-connector-nichts.md): Verschweigt ein Ziel einen Teil einer Gruppe, könnte ein Schreibaufruf einen fremden Bereich treffen. |
+| 2026-12-24 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-731](../open/slice-731-loeschen-eines-objekts-mit-fremden-objekten-darin-festlegen.md) (Löschen eines Objekts mit fremden Objekten darin festlegen), in `done/` vor dem Start von `slice-666`. Der Slice ist nur angelegt; seine Arbeit gibt der Nutzer eigens frei, die offenen Fragen klärt zuerst der Architect. | Nimmt das Löschen einer Ressource fremde Objekte darin mit, sagt die Spezifikation dazu nichts. Mit `slice-666` sendet die Bibliothek erstmals `DELETE`. |

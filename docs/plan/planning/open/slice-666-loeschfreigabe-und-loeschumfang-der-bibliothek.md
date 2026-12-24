@@ -239,7 +239,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) liegt in
-`done/`. [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md) und
+`done/`, ebenso
+[slice-731](slice-731-loeschen-eines-objekts-mit-fremden-objekten-darin-festlegen.md): Er legt fest, wann ein `DELETE`
+für ein Objekt mit anderen Objekten darin nachgewiesen ist, und trägt die Folge ohne Nachweis in §3 ein, bevor dieser
+Slice beginnt. [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md) und
 [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md) sind angenommen, ihr Text steht
 gegengelesen in der Spezifikation ([Gegenlesen der
 Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md)). Über jede vorgelegte ADR, die
