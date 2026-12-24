@@ -234,6 +234,7 @@ internal class PostgresPolicyDataSourceTest {
 
     private fun assertEmpty(view: PolicyReadView, typeId: String, relationTypeId: String) {
         assertNull(view.find(typeId, objectId))
+        assertNull(view.valueEqualityForms(typeId, objectId, "text", "D1.k1.A"))
         assertTrue(view.page(typeId, null, 2).isEmpty())
         for (end in listOf(RelationEnd.SOURCE, RelationEnd.TARGET)) {
             assertEquals(0L, view.count(relationTypeId, objectId, end))

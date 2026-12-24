@@ -270,7 +270,10 @@ Schemafälle prüfen Primär- und Fremdschlüsselformen. Weitere Fälle lesen un
 migrierte Urhebertexte, prüfen exakte Audit-Gap-Grenzen und die leere Policy-Lesesicht ohne gültige Typbindung.
 
 Das Löschbudget der deklarierten Tabellen läuft über eine Löschnaht je Tabelle: Restbudget, Reihenfolge, Summe und
-Halt bei ausgeschöpftem Budget. Die Policy-Lesesicht liest Objektseiten, Zahl und Seiten der Relationen beider
+Halt bei ausgeschöpftem Budget. Zu den Formen je Wert halten Fälle die gebundene Anweisung des Objektspeichers, den
+Filter der Pseudonymisierung auf lesbare Schlüssel samt Ausfall und Frist sowie das Durchreichen in Vorher- und
+Nachherbild einer Mutation. · seit slice-631
+Die Policy-Lesesicht liest Objektseiten, Zahl und Seiten der Relationen beider
 Richtungen mit dem Kennzeichen ruhend über die Satznaht. Die nicht umgesetzten Operationen des Objektspeichers öffnen
 erst den Zugriff und scheitern dann. Outbox-Speicher, Sperrschlüssel, Sperrliste des Mandantensatzes und Geltungsraum
 von Mandantenliste und Audit-Kette haben eigene Fälle. Die JDBC-Klassen aus `tools/repo/coverage/jdbc-ausnahmen.tsv`

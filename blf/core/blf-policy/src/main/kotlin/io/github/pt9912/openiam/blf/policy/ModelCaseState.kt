@@ -40,6 +40,9 @@ internal class ModelCaseState(
 
         override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) = emptyList<EqualityForm>()
 
+        override fun valueEqualityForms(typeId: String, objectId: UUID, attributeId: String, form: String) =
+            find(typeId, objectId)?.let { emptyList<EqualityForm>() }
+
         override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd) =
             edges.count { it.type == relationTypeId && it.touches(nodeId, end) }.toLong()
 

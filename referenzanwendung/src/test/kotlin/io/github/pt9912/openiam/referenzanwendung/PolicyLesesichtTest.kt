@@ -66,7 +66,7 @@ class PolicyLesesichtTest {
         assertTrue(objects.pages.isEmpty())
     }
 
-    /** Der Hilfsadapter des Referenzprofils meldet die fehlende Relationsbindung. */
+    /** Der Hilfsadapter des Referenzprofils meldet die fehlende Bindung für Relationen und für Formen je Wert. */
     @Test
     fun `Die begrenzte Objektsicht meldet den fehlenden Relationsport`() {
         val unused = RestrictedRelationSource { _, _, _ -> throw AssertionError("Kein Relationsport gebunden") }
@@ -76,9 +76,10 @@ class PolicyLesesichtTest {
             assertThrows<BlfException> { policy.view(tx, scope, unused) },
             assertThrows<BlfException> { view.count("team_mitglied", first.id, RelationEnd.TARGET) },
             assertThrows<BlfException> { view.relations("team_mitglied", first.id, RelationEnd.TARGET, null, 2) },
+            assertThrows<BlfException> { view.valueEqualityForms(type, first.id, "x_alias", "D1.k1.A") },
         )
 
-        assertEquals(List(3) { ErrorCode.PORT_NOT_CONFIGURED }, failures.map { it.code })
+        assertEquals(List(4) { ErrorCode.PORT_NOT_CONFIGURED }, failures.map { it.code })
         assertTrue(objects.finds.isEmpty())
         assertTrue(objects.pages.isEmpty())
     }
@@ -92,6 +93,7 @@ class PolicyLesesichtTest {
         assertSame(tx, view.transaction)
         assertNull(view.find(type, absent))
         assertEquals(emptyList<ObjectInstance>(), view.page(type, null, 2))
+        assertNull(view.valueEqualityForms(type, absent, "x_alias", "D1.k1.A"))
         assertEquals(0L, view.count("team_mitglied", absent, RelationEnd.TARGET))
         assertTrue(view.relations("team_mitglied", absent, RelationEnd.TARGET, null, 2).isEmpty())
     }

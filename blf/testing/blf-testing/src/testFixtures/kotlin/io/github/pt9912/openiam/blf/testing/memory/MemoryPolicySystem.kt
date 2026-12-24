@@ -21,12 +21,14 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
  * Policy, Lesesicht, Systemrollen und Cursor-Schlüssel im Speicher; [defect] spielt eine Verletzung in den Port ein,
  * den sie betrifft. Die Lesesicht liest die Objekte und Beziehungen derselben Datenhaltung, in die die Fälle schreiben.
  */
-internal class MemoryPolicySystem(private val defect: PolicyDefect?, scopeFault: ModuleScopeFault? = null) {
+internal class MemoryPolicySystem(
+    private val defect: PolicyDefect?, scopeFault: ModuleScopeFault? = null, objectDefect: Defect? = null,
+) {
     private val accesses = ModuleMemoryAccess(scopeFault)
     private val database = MemoryDatabase()
     private val determinations = MemoryDeterminations(defect)
     private val unitOfWork = OutageUnitOfWork(MemoryUnitOfWork(database), determinations, defect)
-    private val objects = MemoryObjectStore(null)
+    private val objects = MemoryObjectStore(objectDefect)
     private val relations = MemoryRelationStore(null, declaredSourceTypes = mapOf(
         "contract-link" to "contract_node", "contract-other-link" to "contract_node",
     ))
