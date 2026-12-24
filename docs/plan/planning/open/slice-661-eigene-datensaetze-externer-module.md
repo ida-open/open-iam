@@ -12,7 +12,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
-[ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md),
+[ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md), teils abgelöst durch
+[ADR-0215](../../adr/0215-restore-eines-mandanten-mit-dem-audit-ereignis-festhalten.md),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
 **Berührte Spec-Stellen:** `SPEC-446` Nr. 1, Nr. 2, Nr. 5 und Nr. 7 · `SPEC-256` Nr. 1, Nr. 5 und Nr. 11 · `SPEC-386`
@@ -140,6 +141,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | W-18 Zweiter Restore bei ausstehendem Prüfpunkt | E, `PRV-CT-104` | Zweiter Restore mit früherem `restoredAt`, Prüfpunkt des ersten steht aus: `lastRestoreId` nennt den zweiten | Auswahl nach `restoredAt` oder nach der Nummer des Prüfpunkts |
 | W-19 Mandant in `DELETED` | Unit, Zusatz nach `SPEC-446` Nr. 5 | Restore mit einem Mandanten in `DELETED`: keine Zeile, auch bei bestehender Kette | Zeile für jeden Mandanten |
 
+**Fitness Function von** [ADR-0215](../../adr/0215-restore-eines-mandanten-mit-dem-audit-ereignis-festhalten.md),
+alle Zeilen in `make e2e-embedded`:
+
+| Mutation | Zelle |
+|---|---|
+| Zeile entsteht erst mit dem Prüfpunkt | W-17 |
+| Nachholen legt eine zweite Zeile an | W-17 |
+| `lastRestoreId` wählt nach `restoredAt` oder nach der Nummer des Prüfpunkts | W-14, W-18 |
+| Zeile entsteht in eigener Transaktion | W-16 |
+
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
@@ -158,9 +169,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Start** (`next` → `in-progress`): [wave-004-kern](../wave-004-kern.md) und
 [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) liegen in `done/`,
-die ADR mit der Nummer 0215 (Restore mit dem Audit-Ereignis festhalten) ist angenommen und steht unter **Bezug**, kein
-Slice in `in-progress/` nennt in §3 `PostgresSchema.kt` oder die Initialisierung in `blf-engine`, und der Operator hat
-den Bau freigegeben.
+kein Slice in `in-progress/` nennt in §3 `PostgresSchema.kt` oder die Initialisierung in `blf-engine`, und der
+Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) beginnt.
