@@ -25,14 +25,20 @@ import io.github.pt9912.openiam.iam.api.WriteDecision
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import java.io.IOException
+import java.io.InputStream
+import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
 import java.security.KeyStore
 import java.time.Duration
 import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import javax.net.ssl.SSLSocket
 
 /**
  * Klassifikation der Antworten nach SPEC-135, Reihenfolge der Aufrufe nach SPEC-450 Nr. 6 und Transport nach SPEC-141
@@ -172,6 +178,63 @@ abstract class TargetTestBase {
     protected fun awaitClosed() {
         probing.countDown()
         closed.await()
+    }
+
+    /**
+     * Ein zweiter HTTPS-Endpunkt mit dem Zertifikat für `127.0.0.1`: Auf den Aufruf [key] sendet er wörtlich [reply]
+     * und danach nichts mehr; jeden anderen Aufruf zeichnet er auf und beantwortet ihn mit Status und Text der
+     * festgelegten Antwort, ohne weitere Kopfzeilen und ohne ihren Verlauf. [close] schließt auch die angenommenen
+     * Verbindungen.
+     */
+    internal inner class VerbatimServer(private val key: String, private val reply: String) : AutoCloseable {
+        private val listener = ServerSocket(0, 0, InetAddress.getByName("127.0.0.1"))
+        private val accepted = ConcurrentLinkedQueue<Socket>()
+        private val gone = CountDownLatch(1)
+        val endpoint = Endpoint("https", "127.0.0.1", listener.localPort)
+
+        init {
+            workers.execute {
+                generateSequence { runCatching(listener::accept).getOrNull() }.forEach { plain ->
+                    accepted += plain
+                    workers.execute { plain.use { runCatching { serve(it) } } }
+                }
+            }
+        }
+
+        /** Wartet, bis der Client die Verbindung geschlossen hat, über die [reply] ging. */
+        fun awaitClosed() = gone.await()
+
+        override fun close() {
+            listener.close()
+            accepted.forEach(Socket::close)
+        }
+
+        private fun line(input: InputStream): String =
+            generateSequence { input.read().takeIf { it >= 0 && it != '\n'.code }?.toChar() }.joinToString("").trimEnd('\r')
+
+        private fun serve(plain: Socket) {
+            val tls = serverTls(LOCAL).socketFactory.createSocket(plain, null, plain.port, false) as SSLSocket
+            tls.useClientMode = false
+            val input = tls.inputStream.buffered()
+            while (true) {
+                val request = line(input).substringBeforeLast(' ')
+                if (request.isEmpty()) return
+                val length = generateSequence { line(input).takeIf(String::isNotEmpty) }.toList()
+                    .firstOrNull { it.startsWith("Content-Length:", ignoreCase = true) }?.substringAfter(':')?.trim()
+                val body = String(input.readNBytes(length?.toInt() ?: 0))
+                val path = request.substringAfter(' ')
+                val answer =
+                    if (path.endsWith("/openid-connect/token")) tokenReply(path) else recordedReply(request, path, body)
+                val text = "HTTP/1.1 ${answer.status} -\r\nContent-Length: ${answer.body.length}\r\n\r\n${answer.body}"
+                tls.outputStream.write((if (request == key) reply else text).toByteArray())
+                tls.outputStream.flush()
+                if (request == key) {
+                    runCatching { input.readAllBytes() }
+                    gone.countDown()
+                    return
+                }
+            }
+        }
     }
 
     /** Antwort des Token-Endpunkts; mit [tokenRedirect] eine Weiterleitung dorthin. */

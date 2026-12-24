@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.http.HttpClient
+import java.net.http.HttpHeaders
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.net.http.HttpResponse.BodySubscriber
@@ -18,6 +19,7 @@ import java.util.concurrent.Flow
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLException
 import kotlin.concurrent.thread
 
@@ -38,6 +40,12 @@ private const val MAX_BODY = 4 * 1024 * 1024
 private val SUCCESS = 200..299
 
 /**
+ * Meldung der Plattform, wenn die Gegenstelle statt eines ersten TLS-Satzes etwas anderes schickt. Bis dahin ist keine
+ * Anfrage gesendet; nach einem gültigen Satz fällt sie nicht mehr.
+ */
+internal const val WITHOUT_TLS = "Unrecognized SSL message, plaintext connection?"
+
+/**
  * Ein HTTP-Aufruf mit der Frist [limit] vom Aufruf von [send] bis zum letzten Byte, das er braucht; Namensauflösung,
  * Verbindungsaufbau und TLS-Handshake zählen mit (SPEC-163). Die Frist hält er selbst; [http] trägt allein die Grenze
  * des Verbindungsaufbaus. Mit vollständigen Kopfzeilen steht das Ergebnis fest, außer bei einer 2xx auf einen lesenden
@@ -45,35 +53,49 @@ private val SUCCESS = 200..299
  */
 internal class Transport(private val http: HttpClient, private val limit: Duration) {
     /**
+     * Steht das Ergebnis mit den Kopfzeilen fest, liefert er es auch nach Ablauf, Verbindungsabbruch und Unterbrechung.
      * Ohne vollständige Kopfzeilen (Ablauf, Verbindungsabbruch, Unterbrechung) ist der Ausgang eines schreibenden
      * Aufrufs unbekannt, sonst vorübergehend; ebenso vorübergehend ist ein Text, der ausbleibt oder abreißt. Ablauf und
      * Unterbrechung brechen den Aufruf ab und schließen seine Verbindung; die Unterbrechung bleibt gesetzt.
      * Kommt die gesicherte Verbindung nicht zustande, ist es `TRANSPORT_NOT_SECURED`; reißt sie nach dem Senden, gilt
-     * der Abbruch wie oben.
+     * der Abbruch wie oben. Grenze: Der `HttpClient` verpackt einen TLS-Fehler gelegentlich. Dann ist es nur bei einer
+     * Gegenstelle ohne TLS `TRANSPORT_NOT_SECURED`, sonst ein Abbruch.
      */
     fun send(request: HttpRequest, write: Boolean): Response {
+        val settled = AtomicReference<HttpResponse.ResponseInfo>()
         val call = http.sendAsync(request) { head ->
-            if (!write && head.statusCode() in SUCCESS) NeededText() else UnneededText(announcesText(head))
+            if (!write && head.statusCode() in SUCCESS) {
+                NeededText()
+            } else {
+                settled.set(head)
+                UnneededText(announcesText(head))
+            }
         }
-        val response = try {
-            call.get(TimeUnit.NANOSECONDS.convert(limit), TimeUnit.NANOSECONDS)
+        val lost = try {
+            val response = call.get(TimeUnit.NANOSECONDS.convert(limit), TimeUnit.NANOSECONDS)
+            return response(response.statusCode(), response.headers(), response.body())
         } catch (failure: TimeoutException) {
             abort(call)
-            throw broken(write)
+            broken(write)
         } catch (failure: InterruptedException) {
             abort(call)
             Thread.currentThread().interrupt()
-            throw broken(write)
+            broken(write)
         } catch (failure: ExecutionException) {
-            throw classified(failure, write)
+            classified(failure, write)
         }
-        val bytes = response.body()
+        val head = settled.get()
+        if (head == null || lost !is Failed) throw lost
+        return response(head.statusCode(), head.headers(), ByteArray(0))
+    }
+
+    private fun response(status: Int, headers: HttpHeaders, bytes: ByteArray): Response {
         val oversize = bytes.size > MAX_BODY
         return Response(
-            response.statusCode(),
+            status,
             if (oversize) "" else String(bytes, Charsets.UTF_8),
-            response.headers().firstValue("Location").orElse(null),
-            response.headers().firstValue("Retry-After").orElse(null)
+            headers.firstValue("Location").orElse(null),
+            headers.firstValue("Retry-After").orElse(null)
                 ?.toLongOrNull()?.takeIf { it >= 0 }?.let(Duration::ofSeconds),
             oversize,
         )
@@ -97,9 +119,17 @@ internal class Transport(private val http: HttpClient, private val limit: Durati
     private fun classified(failure: Throwable, write: Boolean): Throwable = when (failure) {
         is ExecutionException, is CompletionException -> failure.cause?.let { classified(it, write) } ?: failure
         is SSLException -> Failed(permanent("TRANSPORT_NOT_SECURED"))
-        is IOException -> broken(write)
+        is IOException -> if (withoutTls(failure)) Failed(permanent("TRANSPORT_NOT_SECURED")) else broken(write)
         else -> failure
     }
+
+    /**
+     * Die Gegenstelle antwortet ohne TLS, und der `HttpClient` hat den Fehler verpackt.
+     * Abgrenzung: Es zählt allein die Meldung [WITHOUT_TLS] an der direkten Ursache. Andere `SSLException` verpackt er
+     * ebenso, auch nach dem Senden der Anfrage; sie bleiben ein Abbruch der Verbindung.
+     */
+    private fun withoutTls(failure: IOException): Boolean =
+        failure.cause.let { it is SSLException && it.message == WITHOUT_TLS }
 }
 
 /** Sammelt den Text, bis er vollständig ist oder [MAX_BODY] überschreitet; danach nimmt er nichts mehr an. */
@@ -135,11 +165,24 @@ private class NeededText : BodySubscriber<ByteArray> {
 }
 
 /**
- * Die Antwort ist mit den Kopfzeilen fertig. Einen angekündigten Text ([announced]) bricht er ab, das schließt die
- * Verbindung; ohne einen bleibt sie für den nächsten Aufruf offen.
+ * Der Text einer Antwort, den der Aufruf nicht braucht; das Ergebnis ist leer. Einen angekündigten ([announced]) bricht
+ * er mit den Kopfzeilen ab, das schließt die Verbindung. Ohne einen endet er mit dem Abschluss durch die Plattform oder
+ * mit einem Fehler, der den Status nicht ändert.
+ * Kopplung: Die Plattform legt die Verbindung vor dem Abschluss für den nächsten Aufruf zurück. Das ist ihr Verhalten,
+ * keine dokumentierte Zusage.
  */
-private class UnneededText(private val announced: Boolean) : BodySubscriber<ByteArray> {
-    override fun getBody(): CompletionStage<ByteArray> = CompletableFuture.completedStage(ByteArray(0))
+internal class UnneededText(private val announced: Boolean) : BodySubscriber<ByteArray> {
+    private val end = CompletableFuture<ByteArray>()
+
+    init {
+        if (announced) finish()
+    }
+
+    private fun finish() {
+        end.complete(ByteArray(0))
+    }
+
+    override fun getBody(): CompletionStage<ByteArray> = end
 
     override fun onSubscribe(subscription: Flow.Subscription) {
         if (announced) subscription.cancel() else subscription.request(Long.MAX_VALUE)
@@ -147,7 +190,7 @@ private class UnneededText(private val announced: Boolean) : BodySubscriber<Byte
 
     override fun onNext(items: List<ByteBuffer>) = Unit
 
-    override fun onError(failure: Throwable) = Unit
+    override fun onError(failure: Throwable) = finish()
 
-    override fun onComplete() = Unit
+    override fun onComplete() = finish()
 }
