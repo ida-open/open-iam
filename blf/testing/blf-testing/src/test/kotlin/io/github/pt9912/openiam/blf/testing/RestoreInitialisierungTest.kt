@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FindingCode
@@ -118,6 +119,25 @@ class RestoreInitialisierungTest {
         assertEquals(1, welt.restores(TransactionScope.Installation).size)
         assertEquals(7L, welt.gapCheckpoints(TransactionScope.Installation).single().sequence)
         assertTrue(welt.restores(scope(C)).isEmpty() && C !in seen.tenants.last())
+    }
+
+    /**
+     * Ein gescheiterter Teilnehmer beendet den Start mit seinem Code; derselbe Restore wirkt danach auf ihn, ohne
+     * zweites Ereignis.
+     *
+     * @spec SPEC-428 Nr. 3 d)
+     */
+    @Test
+    fun `ein gescheiterter Teilnehmer wirkt beim nächsten Start`() {
+        val welt = world(A)
+        var fails = true
+        val participant = Teilnehmer { if (fails) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE) }
+        val failure = assertThrows<InitializationFailed> { welt.start(notice(emptyMap()), participant) }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        fails = false
+        welt.start(notice(emptyMap()), participant)
+        assertEquals(listOf(setOf(A)), participant.tenants)
+        assertEquals(1, welt.restores(scope(A)).size)
     }
 
     /**

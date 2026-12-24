@@ -11,7 +11,10 @@ import io.github.pt9912.openiam.blf.api.Endpoint
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.OperatorBinding
+import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RestoreNotice
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SecretRef
@@ -554,6 +557,64 @@ class OperatorBindingOperationsTest {
     }
 
     /**
+     * Je `restoreId` und Mandant wirkt der Restore einmal über alle Instanzen: Nach erneuter Übergabe bleiben Stand,
+     * Belegungen und Zugang der ersten Instanz bei einer zweiten Instanz mit derselben Angabe, eine andere setzt erneut
+     * zurück. Ein Mandant außerhalb der wiederhergestellten bleibt samt Zugang unberührt.
+     *
+     * @spec SPEC-366 Nr. 8
+     * @spec SPEC-428 Nr. 3 d)
+     */
+    @Test
+    fun `Restore setzt je Angabe und Mandant einmal zurueck`() {
+        val first = port()
+        val other = target(B).copy(secretRefs = listOf(SecretRef("b", "b")))
+        first.apply(A, listOf(target(A)), emptyList(), null)
+        first.apply(B, listOf(other), emptyList(), null)
+        first.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(A))
+        assertNull(version(A))
+        assertEquals(setOf(B.value), claims().values.toSet())
+        assertEquals(other, first.activeTarget(B, TARGET_ID, "ziel", ADAPTER))
+        first.apply(A, listOf(target(A)), emptyList(), null)
+        val before = Triple(version(A), claims(), first.adopted(A))
+
+        for (instance in listOf(port(), first)) {
+            instance.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(A))
+        }
+        assertEquals(before, Triple(version(A), claims(), first.adopted(A)))
+        assertEquals(target(A), first.activeTarget(A, TARGET_ID, "ziel", ADAPTER))
+
+        port().applyRestore(RestoreNotice("restore-2", Instant.EPOCH, emptyMap()), setOf(A))
+        assertNull(version(A))
+        assertEquals(setOf(B.value), claims().values.toSet())
+    }
+
+    /**
+     * Scheitert das Zurücksetzen, bleibt der Stand, die Instanz gibt keinen Zugang, und dieselbe Angabe wirkt beim
+     * nächsten Versuch.
+     *
+     * @spec SPEC-428 Nr. 3 d)
+     */
+    @Test
+    fun `gescheiterter Restore wirkt mit derselben Angabe beim naechsten Versuch`() {
+        val notice = RestoreNotice("restore", Instant.EPOCH, emptyMap())
+        port().apply(A, listOf(target(A)), emptyList(), null)
+        val broken = object : RecordStore by welt.records {
+            override fun delete(
+                tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, expected: Record,
+            ): Boolean = throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        }
+        val failing = port(records = broken)
+        failing.apply(A, listOf(target(A)), emptyList(), null)
+        assertThrows<TransactionFailed> { failing.applyRestore(notice, setOf(A)) }
+        assertEquals(1L, version(A))
+        assertNull(failing.activeTarget(A, TARGET_ID, "ziel", ADAPTER))
+
+        port().applyRestore(notice, setOf(A))
+        assertNull(version(A))
+        assertTrue(claims().isEmpty())
+    }
+
+    /**
      * Ein Stand mit mehr Bindungen, als eine Seite des Satzspeichers fasst, wird ganz
      * gelesen; dieselbe Liste ändert nichts, und ein Restore entfernt jede Bindung und jede Belegung.
      *
@@ -637,7 +698,8 @@ class OperatorBindingOperationsTest {
         removal: TargetRemovalParticipant? = null,
         targetPath: Boolean = true,
         profiles: Map<String, OperatorSourceProfile> = emptyMap(),
-    ) = AdoptOperatorBindings(welt.unit, welt.records, welt.tenants, welt.counters, anhaengen, welt.clock, profiles,
+        records: RecordStore = welt.records,
+    ) = AdoptOperatorBindings(welt.unit, records, welt.tenants, welt.counters, anhaengen, welt.clock, profiles,
         targetRemoval = removal, targetPath = targetPath, maxAttempts = maxAttempts)
 
     private fun mandant(name: String, state: TenantState) = TenantId(name).also { welt.tenant(it, state) }

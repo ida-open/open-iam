@@ -1,30 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import org.junit.jupiter.api.Assertions.assertTrue
-import io.github.pt9912.openiam.iam.provisioning.ProvisioningMutationParticipant
-import io.github.pt9912.openiam.iam.access.AssignmentPeople
-import io.github.pt9912.openiam.iam.access.AssignmentGate
-import io.github.pt9912.openiam.iam.access.AccessMutationParticipant
-import io.github.pt9912.openiam.blf.testing.memory.MemoryDeterminations
-import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
-import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
-import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
-import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
-import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
-import io.github.pt9912.openiam.blf.policy.Grant
-import io.github.pt9912.openiam.blf.policy.GrantPolicy
-import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
-import io.github.pt9912.openiam.blf.engine.ObjectComponent
-import io.github.pt9912.openiam.blf.engine.ArchiveDeletionReplay
-import io.github.pt9912.openiam.blf.api.RegisteredRelation
-import io.github.pt9912.openiam.blf.api.SchemaSnapshot
-import io.github.pt9912.openiam.blf.api.MutationParticipant
-import io.github.pt9912.openiam.blf.api.SecurityContext
-import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.testing.insertFixture
-import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
-import io.github.pt9912.openiam.iam.identity.DormantRelationWriter
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -32,41 +9,66 @@ import io.github.pt9912.openiam.blf.api.DeletionDeclarations
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.InstallationManifestRead
+import io.github.pt9912.openiam.blf.api.InstallationManifestStore
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MarkCategory
+import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecretProvider
+import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.ArchiveDeletionReplay
 import io.github.pt9912.openiam.blf.engine.Deregistration
 import io.github.pt9912.openiam.blf.engine.ModuleBinding
+import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
+import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditLog
 import io.github.pt9912.openiam.blf.testing.memory.MemoryClock
+import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCounterStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDeletionLog
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDeterminations
 import io.github.pt9912.openiam.blf.testing.memory.MemoryInstallationManifestStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryMarkArchive
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemorySecrets
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
+import io.github.pt9912.openiam.iam.access.AccessMutationParticipant
+import io.github.pt9912.openiam.iam.access.AssignmentGate
+import io.github.pt9912.openiam.iam.access.AssignmentPeople
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Endpoint
+import io.github.pt9912.openiam.iam.identity.DormantRelationWriter
 import io.github.pt9912.openiam.iam.identity.IdentityMutationParticipant
 import io.github.pt9912.openiam.iam.identity.RecordAssignmentRevision
 import io.github.pt9912.openiam.iam.identity.RecordIdentityDirectory
 import io.github.pt9912.openiam.iam.provisioning.DesiredStateRecorder
 import io.github.pt9912.openiam.iam.provisioning.OrderState
+import io.github.pt9912.openiam.iam.provisioning.ProvisioningMutationParticipant
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningOrder
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningRecords
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
@@ -78,6 +80,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -107,7 +110,7 @@ class ProvisioningModuleStartTest {
         return RecordDeclarations.of(mapOf(path to checkNotNull(javaClass.classLoader.getResource(path)).readText()))
     }
 
-    private inner class Composition(provisioning: Boolean, directorySource: RecordDeclarations? = null) {
+    private inner class Composition(provisioning: Boolean, unreadableDirectory: Boolean = false) {
         private val stores = referenceModuleStores(provisioning) { artifact ->
             MemoryRecordStore(null, declarations(artifact))
         }
@@ -156,7 +159,12 @@ class ProvisioningModuleStartTest {
             }
         }
         val modules = referenceModuleRegistry(work, types, stores.keys, emptyMap(), participants) { layouts ->
-            MemoryInstallationManifestStore(directorySource ?: RecordDeclarations.load(), layouts)
+            val directory = MemoryInstallationManifestStore(RecordDeclarations.load(), layouts)
+            val broken = MemoryInstallationManifestStore(RecordDeclarations.of(emptyMap()), layouts)
+            if (!unreadableDirectory) directory
+            else object : InstallationManifestStore by directory {
+                override fun read(tx: Transaction): InstallationManifestRead = broken.read(tx)
+            }
         }
         private var ready = false
         private val port = ObjectComponent(work, objects, events,
@@ -279,6 +287,7 @@ class ProvisioningModuleStartTest {
         assertEquals(listOf(entry), deletions.list(tenant, Instant.MIN, null, 2).entries)
     }
 
+    /** @spec SPEC-125 g) (8) Das nach dem Eintragen nicht lesbare Verzeichnis beendet den Start vor der Anwendung. */
     @Test
     fun `Unlesbares Verzeichnis hält den Archivstart am betroffenen Vertrag an`() {
         val full = Composition(true)
@@ -286,8 +295,7 @@ class ProvisioningModuleStartTest {
         val obj = seedIdentity()
         val entry = DeletionEntry(tenant, subject, now)
         deletions.append(entry)
-        val unreadable = RecordDeclarations.of(emptyMap())
-        val missing = assertThrows<InitializationFailed> { Composition(false, unreadable).start() }
+        val missing = assertThrows<InitializationFailed> { Composition(false, unreadableDirectory = true).start() }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
         assertEquals("blf_installation_module", missing.port)
         assertEquals(tenant, missing.tenantId)

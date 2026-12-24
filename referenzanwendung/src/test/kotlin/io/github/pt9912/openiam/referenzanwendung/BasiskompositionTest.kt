@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OutboundMessage
 import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RestoreNotice
 import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
@@ -286,6 +287,19 @@ class BasiskompositionTest {
         }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
         assertEquals("MessageIntakePort", missing.port)
+    }
+
+    /**
+     * Eine Restore-Angabe ohne gebundenen Signierer endet vor der ersten Verbindung, also vor Modulen und Ereignissen.
+     *
+     * @spec SPEC-428 Nr. 6
+     */
+    @Test
+    fun `eine Restore-Angabe verlangt den AuditKeyProvider vor der Datenhaltung`() {
+        val missing = assertThrows<InitializationFailed> {
+            Basiskomposition(untouched, restore = RestoreNotice("restore-1", Instant.EPOCH, emptyMap()))
+        }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED to "AuditKeyProvider", missing.code to missing.port)
     }
 
     @Test
@@ -550,7 +564,7 @@ class BasiskompositionTest {
 
     /**
      * Der Bestandsspeicher führt kein Löschprotokoll: Eine archivierte Löschung zu einem vorhandenen Objekt beendet den
-     * Start, und der Bestand bleibt.
+     * Start; vom Bestand ändert sich allein das zuvor geschriebene Modulverzeichnis.
      *
      * @spec SPEC-125 g) (9), SPEC-428 Nr. 4 · ein Fehler der Anwendung verhindert die Freigabe, der Bestand bleibt
      */
@@ -566,7 +580,9 @@ class BasiskompositionTest {
 
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
         assertTrue(failure.cause?.message.orEmpty().startsWith("recordDeletion:"), failure.stackTraceToString())
-        assertEquals(before, plain.database.snapshot())
+        val directory = setOf("blf_installation_module", "blf_installation_module_lock")
+        assertEquals(before - directory, plain.database.snapshot() - directory)
+        assertTrue(plain.database.rows("blf_installation_module").isNotEmpty())
     }
 
     /** @spec SPEC-301 Nr. 7 · SPEC-428 Nr. 3 f) ohne Mandantenwiederanwendung keine Freigabe */
