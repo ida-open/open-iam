@@ -84,8 +84,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       `PRV-CT-171`, `PRV-CT-178`, `PRV-CT-179` und zu `unguardedClasses`, `unprovenOperations` und den Zeitgrenzen sind
       grün, ihre Mutationen rot.
 - [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` und die der Stilllegung aus
-      `PRV-CT-115`, `PRV-CT-119`, `PRV-CT-102`, `PRV-CT-137`, `PRV-CT-156`, `PRV-CT-158`, `PRV-CT-159`,
-      `PRV-CT-165` und `PRV-CT-166` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind für `iam`
+      `PRV-CT-115`, `PRV-CT-119`, `PRV-CT-102`, `PRV-CT-137`, `PRV-CT-156`, `PRV-CT-158`, `PRV-CT-159`, `PRV-CT-165`,
+      `PRV-CT-166` und `PRV-CT-207` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind für `iam`
       abgewiesen (Zelle „Operationen für `iam`“).
 - [ ] **Entfallender Teil:** Eine neue Fassung ohne einen bisherigen Teil und `leftParts`; die Zellen zu `PRV-CT-110`,
       `PRV-CT-111`, die der neuen Fassung aus `PRV-CT-117` und `PRV-CT-137` und die der Nachfolgerin aus `PRV-CT-109`
@@ -183,9 +183,10 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Wirksame Freigabe nach der Stilllegung | B, `PRV-CT-159` | Vorlage v freigegeben, danach `retireBinding`: `approvedVersion` v, `proposedBy` und `approvedBy` unverändert. Zusatz nach `SPEC-675` Nr. 5 f): nie freigegeben: leer | Stilllegung leert `approvedVersion` oder die Freigabepersonen |
 | Wirksame Freigabe nach der Ablösung | B, `PRV-CT-159` | Nachfolgerin: Stand ihrer Vorlage. Vorgängerin in `RETIRED`: ihr bisheriger Wert, `proposedBy` und `approvedBy` unverändert | Ablösung setzt den Wert an der Vorgängerin; Ablösung leert `approvedBy` der Vorgängerin |
 | Zeitgrenzen nach der Ablösung | B, Zusatz nach `SPEC-678` Nr. 1, „Zeitgrenzen je Ziel“ | Einbindung mit 35 s, Vorgängerin mit einem Eintrag in `bindingTimeouts` über 100 s, `apply` liest 230 s: Nach der Ablösung trägt jede Session der Nachfolgerin die 35 s, und ihr Aufruf wird gesendet. Eigener Lauf mit einem Eintrag für die Nachfolgerin, schon beim Start angegeben: Es gelten seine Werte | Eintrag der Vorgängerin geht auf die Nachfolgerin über: Der Rest reicht nicht; Eintrag ohne bestehende Zielbindung beim Start verworfen |
-| TLS nach der Ablösung | B, `PRV-CT-205`, Session (d) | Vorgängerin mit eigenem Eintrag für Anker und Abweichung, Nachfolgerin ohne: Jede Session der Nachfolgerin trägt die globalen Werte und die Anker der Einbindung | Eintrag der Vorgängerin gilt für die Nachfolgerin |
+| TLS nach der Ablösung | B, `PRV-CT-205`, Session (d) und Lesesicht | Vorgängerin mit eigenem Eintrag für Anker und Abweichung, Nachfolgerin ohne: Jede Session der Nachfolgerin trägt die globalen Werte und die Anker der Einbindung; ihr `peerTrust.tls` ändert sich allein mit den Ankern der Einbindung | Eintrag der Vorgängerin gilt für die Nachfolgerin, je in der Session und im Prüfwert |
 | SSH nach der Ablösung | B, `PRV-CT-208`, Bericht, Nachfolgerin | Vorgängerin mit `RSA_SHA2` und `passwordLogin`, Nachfolgerin ohne Eintrag: Jede Session der Nachfolgerin trägt die Voreinstellung, für sie entsteht weder Ereignis noch Eintrag in `sshDeviations` | Eintrag der Vorgängerin gilt für die Nachfolgerin |
 | Kein Betrieb nach der Stilllegung | B, `PRV-CT-78` | Bestandslauf und neuer Bedarf sind `BINDING_NOT_ACTIVE`, der Bedarf mit Rollback der fachlichen Änderung | Bestandslauf beginnt; fachliche Änderung bleibt bestehen |
+| Prüfwert nach der Stilllegung | B, `PRV-CT-207`, Lesesicht; `tls` als Zusatz nach `SPEC-675` Nr. 5 f) | Bindung mit hinterlegtem Schlüssel und eigenen Ankern: In `RETIRED` sind `peerTrust.ssh` und `peerTrust.tls` leer, auch an einer abgelösten Vorgängerin | je Wert: bleibt in `RETIRED` gefüllt |
 | `RETIRED` ist endgültig | B, `PRV-CT-78` | Vorlage, Freigabe, Sperre und erneute Stilllegung sind `BINDING_NOT_ACTIVE`, auditiert, Zustand unverändert | je Operation: gelingt an einer stillgelegten Bindung |
 | Kein Befund für Stillgelegtes | B, `PRV-CT-78` | `findings` ist leer, der Bericht der Initialisierung nennt die Bindung nicht, auch ohne Zuordnung | `findings` nennt `BINDING_VIOLATION` in `RETIRED` |
 | Operationen für `iam` | I, `PRV-CT-79` | `retireBinding` und eine Vorlage mit `replaces` sind `ACCESS_DENIED` | je Operation: für `iam` zugelassen |

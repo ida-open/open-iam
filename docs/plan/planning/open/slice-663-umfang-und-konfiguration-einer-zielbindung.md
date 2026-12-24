@@ -144,8 +144,8 @@ Sagt eine Zelle nichts anderes, ist `partsGuarded` für jede Klasse mit `partFie
 
 **Bau-Zellen zu den Teilen einer Zielbindung und zur neuen Fassung** (`SPEC-675` Nr. 1, Nr. 3 und Nr. 5, `SPEC-678`,
 `SPEC-679`; [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md)). Der Teil von `iam` liegt in slice-660,
-`proposed` in slice-656, `accessId` in slice-657, `causes` und `confirmedAt` in slice-658, die vorgelegte Nachfolgerin
-in slice-659.
+`proposed` in slice-656, `accessId` in slice-657, `peerTrust` in slice-720 und slice-725, `causes` und `confirmedAt`
+in slice-658, die vorgelegte Nachfolgerin in slice-659.
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|

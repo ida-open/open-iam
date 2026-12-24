@@ -107,7 +107,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/RulePackageCatalog.kt`, `PackageApprovals.kt` | update | Übergabe und Aktivierung im Geltungsraum der Installation; Vergleich der Principals statt der Identitäten |
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicy.kt`, `GrantPolicy.kt`, `ModelPackageReader.kt`, `ModelActions.kt` | update | Entscheidung; Prüfung der zugelassenen Quellen und Aktionen |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicy.kt`, `GrantPolicy.kt`, `ModelPackageReader.kt`, `ModelActions.kt` | update | Entscheidung; Prüfung der zugelassenen Quellen und Aktionen. Bestand seit slice-726: Der primäre Konstruktor von `TenantModelPolicy` ist `private` und nimmt die Zeitquelle; `attempt` misst mit ihr, die öffentlichen Konstruktoren bleiben |
+| `tools/repo/process-proof/soll.tsv` | update | hält Prüfwerte von `TenantModelPolicy`; Delta vor dem Fortschreiben lesen |
 | Schema des Katalogs, DDL und neutrale Schemas der Persistenz | update | `blf_installation_package_receipt` und aktiver Stand der Installation, aus den neutralen Daten erzeugt |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Verwaltungskontext und Modell der Installation eingebunden |
 | Tests der drei Module, `blf/testing/blf-testing/` (Vertragsfälle der Policy), `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | Fälle je Teststufe |

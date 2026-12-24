@@ -15,10 +15,10 @@ e), Boundary (SSH-Abweichung), Boundary (SSH, Wechsel des Schlüssels), Negative
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) c), i) ·
 [ADR-0217](../../adr/0217-ssh-zu-zielsystemen.md)
 
-**Berührte Spec-Stellen:** `SPEC-357` Nr. 1 und Nr. 2 b) · `SPEC-440` Nr. 6 · `SPEC-678` Nr. 1 (SSH je Ziel) ·
-`SPEC-1005` Nr. 3 und Nr. 7 · `SPEC-1006` · `SPEC-1007` · `SPEC-267` Nr. 11 b), f), h) und i) · `SPEC-428` Nr. 1 und
-Nr. 3 a), e) · `SPEC-120` · `SPEC-123` · `SPEC-202` Nr. 10 · `SPEC-682` (`PRV-CT-207`, `PRV-CT-208` ohne die
-Nachfolgerin, `PTC-CT-30`)
+**Berührte Spec-Stellen:** `SPEC-357` Nr. 1 und Nr. 2 b) · `SPEC-675` Nr. 5 (`peerTrust.ssh`) · `SPEC-440` Nr. 6 ·
+`SPEC-678` Nr. 1 (SSH je Ziel) · `SPEC-1005` Nr. 3 und Nr. 7 · `SPEC-1006` · `SPEC-1007` · `SPEC-267` Nr. 11 b), f),
+h) und i) · `SPEC-428` Nr. 1 und Nr. 3 a), e) · `SPEC-120` · `SPEC-123` · `SPEC-202` Nr. 10 · `SPEC-682`
+(`PRV-CT-207` ohne die Stilllegung, `PRV-CT-208` ohne die Nachfolgerin, `PTC-CT-30`)
 
 **Verantwortlich:** —
 
@@ -42,10 +42,12 @@ Die Baufreigabe gibt allein der Nutzer; sie steht aus.
 - Prüfung von Schlüssel und Zertifikat, Angebot und `SSH_KEY` — geliefert mit
   [slice-724](slice-724-ssh-gegenstelle-pruefen-und-schluesselart-ssh-key.md).
 - Einstellung nach einer Ablösung (Nachfolgerin aus `PRV-CT-208`) —
-  [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md); erst dort gibt es eine Ablösung.
+  [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md); erst dort gibt es eine Ablösung. Ebenso der leere
+  Prüfwert in `RETIRED`.
 - Warten nach gescheiterter Prüfung — geliefert mit [slice-721](slice-721-warten-auf-ein-nicht-gesichertes-ziel.md);
   hier prüft SB-2 allein, dass ein wartender Entzug nach der Übergabe weiterläuft.
-- TLS je Zielbindung — geliefert mit [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md).
+- TLS je Zielbindung — mit `BindingView.peerTrust` und `PeerTrust.tls` geliefert mit
+  [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md).
 - SSH für `iam` — nach [ADR-0217](../../adr/0217-ssh-zu-zielsystemen.md) gibt es dort keinen Weg.
 - Beweis mit einer echten SSH-Bibliothek — ihn liefert der erste Connector, der `PTC-CT-30` fährt. Eine
   SSH-Bibliothek allein für den Test wäre eine neue Abhängigkeit.
@@ -57,14 +59,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Zuordnung und Session:** `ssh` je Gegenstelle in der Zuordnung, `TargetSession.endpoints[].ssh` und
-      `TargetSession.ssh`; SB-1, SB-2 und SB-6 sind grün, ihre Mutationen rot.
+      `TargetSession.ssh`, `PeerTrust.ssh`; SB-1, SB-2, SB-6, SB-8 und SB-9 sind grün, ihre Mutationen rot.
 - [ ] **Abweichung:** `BindingTransport.ssh` mit Prüfung beim Start, Bericht `sshDeviations` und Audit; SB-3,
       SB-4 und SB-7 sind grün, ihre Mutationen rot.
 - [ ] **Connector-Vertrag und Dokumentation:** SB-5 ist grün, ihre Mutationen rot. Die Betreiberanleitung sagt:
       Den Schlüssel eines Geräts über einen vertrauenswürdigen Weg lesen, nie beim ersten Verbinden übernehmen;
       Zertifikate mit kurzer Laufzeit ausstellen, weil kein Rückruf geprüft wird, und ein verlorenes Gerät durch
       Entfernen der Stelle sperren; ein Schlüsselwechsel braucht keinen Neustart, eine Abweichung schon. Die
-      Connector-Dokumentation nennt die Pflichten aus „SSH je Ziel“.
+      Anwenderdokumentation sagt zu `peerTrust`: Er zeigt Änderungen, keine Lockerungen; gelesen wird nach jeder
+      Übergabe und nach jedem Start, sobald die erste Übergabe gelungen ist; ein leeres `accessId` ist keine Änderung;
+      `tls` wird erst verglichen, wenn alle Instanzen neu gestartet sind. Die Connector-Dokumentation nennt die
+      Pflichten aus „SSH je Ziel“.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -104,10 +109,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/OperatorBindings.kt`, Bericht der Initialisierung in `blf-api` | update | `ssh` an der Gegenstelle einer Bindung mit `DOMAIN_TARGET` und in `DomainTargetAccess`; `sshDeviations` |
-| `blf/ports/blf-provisioning-api/` <!-- d-check:ignore (geplante Datei) --> | update | `BindingTransport.ssh`, `TargetSession.ssh`, `ssh` in `TargetSession.endpoints` |
+| `blf/ports/blf-provisioning-api/` <!-- d-check:ignore (geplante Datei) --> | update | `BindingTransport.ssh`, `TargetSession.ssh`, `ssh` in `TargetSession.endpoints`, `PeerTrust.ssh` |
 | `blf/core/blf-security/`: `OperatorBindingValidation.kt`, `OperatorBindingCodec.kt`, `OperatorBindingChanges.kt` | update | Prüfung nach `SPEC-357` Nr. 2 b), Speichern, Audit ohne den Eintrag |
 | `blf/core/blf-security/src/main/`, `blf/core/blf-engine/src/main/` | update | Startschritt, Ereignis und Bericht der Abweichung mit dem Bereich `binding:<bindingId>` |
-| `blf/core/blf-provisioning/src/main/` <!-- d-check:ignore (geplante Datei) --> | update | `SshSecurity` je Session, Lesen des übernommenen Stands bei jeder Frage |
+| `blf/core/blf-provisioning/src/main/` <!-- d-check:ignore (geplante Datei) --> | update | `SshSecurity` je Session, Lesen des übernommenen Stands bei jeder Frage; Prüfwert über alle Gegenstellen in der Lesesicht |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-207`, `PRV-CT-208` |
 | Connector-Vertrag des Testkits der Bibliothek, Beispiel-Connector mit nachgestellter SSH-Verbindung | update | `PTC-CT-30`; der Beispiel-Connector trägt je Mutation den Fehler |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -126,6 +131,8 @@ Beide laufen in `make contract-test`, B auch in `make test`. Der Wortlaut der F�
 | SB-5 Durchsetzung | C, `PTC-CT-30` | Jede dort genannte Gegenstelle in `read`, `list` und `apply` mit dem dortigen Ergebnis; jede eingespielte Verletzung wird rot. Nicht anwendbare Zeilen stehen mit Grund im Nachweis | Connector fragt nicht; fragt nach der Anmeldung; behält die erste Antwort; bietet `ssh-rsa`, eine weitere MAC oder Kompression an; prüft beim Erneuern nicht; teilt die Verbindung zwischen Zielbindungen; sendet Passwort trotz `DENY` |
 | SB-6 Prüfung an der Session | B, `PRV-CT-207`, Prüfung | Die Beispiele aus slice-724 über `session.ssh`; der Schlüssel der zweiten Zielbindung gilt an der ersten nicht | Stand ohne Zielbindung gelesen; `session.ssh` nimmt jeden Schlüssel an |
 | SB-7 Abweichung je Zielbindung | B, `PRV-CT-208`, Bericht | Allein die erste Session nennt RSA und `passwordLogin`; RSA 2048 gilt dort, RSA 1024 nicht; die zweite trägt die Voreinstellung | Eintrag gilt für alle Zielbindungen |
+| SB-8 Prüfwert ändert sich | B, `PRV-CT-207`, Lesesicht; fester Wert als Zusatz nach `SPEC-675` Nr. 5 f) | `peerTrust.ssh` ändert sich, wenn ein Schlüssel oder eine Stelle hinzukommt, entfällt oder zwischen zwei Gegenstellen wechselt, auch an einer, die `target.endpoint` nicht nennt; `accessId` und `version` bleiben. Gleiche Gegenstellen und Schlüssel in einem zweiten Mandanten und in einer zweiten Fachdomäne: je ein anderer Wert. An einem Beispiel gleicht der Wert dem vorab nach der Festlegung berechneten | Allein die Gegenstelle aus `target.endpoint` geht ein; Zuordnung zur Gegenstelle fehlt; `authorities` fehlen; `tenantId` oder `domainId` fehlt; `accessId` wechselt mit dem Schlüssel |
+| SB-9 Prüfwert bleibt gleich | B, `PRV-CT-207`, Lesesicht | Gleich bei anderer Reihenfolge, doppeltem Eintrag, anderem Kommentar, anderem Leerraum zwischen Verfahren und Base64, soweit die Übergabe ihn annimmt, anderer Schreibweise von `host`, neuer `SecretRef` und über eine zweite Instanz mit gelungener Übergabe; nach einer Rückkehr der frühere Wert. Ohne `ssh` und ohne Zuordnung leer. Weder Schlüssel noch weitere Adresse stehen in der Sicht; ohne `READ` `ACCESS_DENIED` | Reihenfolge, Kommentar, Wiederholung oder Schreibweise von `host` geht ein; Zeichenfolge statt des Schlüssels geht ein; Zufallswert je Lesen oder Instanz; Sicht nennt einen Schlüssel oder eine weitere Adresse |
 
 SB-6 und SB-7 kommen zu den Zellen aus der Entscheidung hinzu, weil diese Teilfälle sonst keinen Träger hätten.
 
@@ -141,6 +148,8 @@ SB-6 und SB-7 kommen zu den Zellen aus der Entscheidung hinzu, weil diese Teilf�
 | `SPEC-1005` Nr. 7, `SPEC-267` Nr. 11 b), f), h), `SPEC-428` Nr. 1 und Nr. 3 e) | SB-3, SB-4, SB-7 |
 | `SPEC-267` Nr. 11 i), keine Änderung zur Laufzeit | Ausnahme: `bindingTransport` hat keinen Weg nach dem Start; prüft das Review |
 | `SPEC-202` Nr. 10 | Ausnahme: Zuständigkeit im Betrieb, steht in der Betreiberanleitung |
+| `SPEC-675` Nr. 5 f), `peerTrust.ssh`: Bildung über alle Gegenstellen; leer ohne `accessId` oder `ssh`; Reihenfolge, Wiederholung, Kommentar und Schreibweise | SB-8; SB-9 |
+| `SPEC-675` Nr. 5 f), `peerTrust.tls`; leer in `RETIRED` | [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md) (TB-9); [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md), „Prüfwert nach der Stilllegung“ |
 | Fitness Function [ADR-0217](../../adr/0217-ssh-zu-zielsystemen.md) (`make contract-test`) | `PRV-CT-207`: SB-1, SB-2, SB-6; `PRV-CT-208`: SB-3, SB-4; `PTC-CT-30`: SB-5 |
 | Fitness Function: SSH-Bibliothek in einem Modul | [slice-724](slice-724-ssh-gegenstelle-pruefen-und-schluesselart-ssh-key.md) |
 
@@ -151,6 +160,7 @@ SB-6 und SB-7 kommen zu den Zellen aus der Entscheidung hinzu, weil diese Teilf�
 | `ssh` der Gegenstelle | fehlt · leer · ein Schlüssel · mehrere · Stelle · ungültig; gleiche Gegenstelle zweimal, gleich · verschieden · einmal genannt |
 | Stand | unverändert · Schlüssel ergänzt · entfernt · Zuordnung entfernt · Lesen scheitert; eine · zwei Instanzen; vor · während der Session |
 | Abweichung | keine · je Verfahren · Passwort; mit · ohne Begründung; Zielbindung besteht · entsteht später |
+| Prüfwert | leer ohne Zuordnung · ohne `ssh`; Eintrag hinzu · entfernt · gewechselt · nur anders geschrieben; Schlüssel · Stelle; Gegenstelle in · außerhalb von `target.endpoint` |
 | Mandant | derselbe · anderer · später angelegt |
 | Gegenstelle | nach `PTC-CT-30`; `read` · `list` · `apply` |
 
@@ -158,7 +168,7 @@ SB-6 und SB-7 kommen zu den Zellen aus der Entscheidung hinzu, weil diese Teilf�
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat SB-1 bis SB-7 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat SB-1 bis SB-9 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [wave-004-kern](../wave-004-kern.md),
