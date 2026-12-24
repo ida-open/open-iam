@@ -51,6 +51,8 @@ außerhalb von `iam` allein die betroffene Bindung an.
 
 - Zugangskennung in `BindingView` und Befund `BINDING_VIOLATION` —
   [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md).
+- `BindingView.peerTrust` — [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md) (`tls`) und
+  [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md) (`ssh`).
 - `extensionHold`, `holds` und `causes` in den Sichten —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md).
 - `absenceUnconfirmed` und `absenceStatedBy` —
