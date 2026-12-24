@@ -45,7 +45,7 @@ Satz und kein Fall nennt Objekte darin.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Änderungen, die im Ziel als Entwurf liegen, den andere übernehmen können — geregelt in `SPEC-678`
-  Nr. 1; den Vertragsfall baut [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md).
+  Nr. 1; den Vertragsfall baut [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md).
 - Nicht deklarierter Inhalt der Ressource selbst (`undeclared`) — geregelt: Er geht mit der Ressource verloren.
 - Bau eines Connectors, des Vertragsfalls und der Folge in der Bibliothek — dieser Slice trägt sie nur in die Pläne ein;
   gebaut wird dort.

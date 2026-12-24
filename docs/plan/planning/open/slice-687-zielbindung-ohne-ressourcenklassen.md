@@ -29,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne belegt einen Bereich, den sie ohne die Bibliothek nutzt, mit einer Zielbindung ohne Klassen.
 Jede Überschneidung fällt damit auf, über Mandanten, Fachdomänen und die Ziele von `iam` hinweg.
 
-**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
+**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0198](../../adr/0198-zielbindung-ohne-ressourcenklassen.md) angelegt. Er ist der letzte: Sein Fall braucht
 Verzeichnis und Teile (slice-667, 663), Ziele von `iam` (660), Lesesicht (656), `reasons` (658) sowie Stilllegung und
