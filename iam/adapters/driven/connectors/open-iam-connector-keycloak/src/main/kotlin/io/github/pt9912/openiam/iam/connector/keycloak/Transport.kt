@@ -58,7 +58,8 @@ internal class Transport(private val http: HttpClient, private val limit: Durati
      * Aufrufs unbekannt, sonst vorübergehend; ebenso vorübergehend ist ein Text, der ausbleibt oder abreißt. Ablauf und
      * Unterbrechung brechen den Aufruf ab und schließen seine Verbindung; die Unterbrechung bleibt gesetzt.
      * Kommt die gesicherte Verbindung nicht zustande, ist es `TRANSPORT_NOT_SECURED`; reißt sie nach dem Senden, gilt
-     * der Abbruch wie oben.
+     * der Abbruch wie oben. Grenze: Der `HttpClient` verpackt einen TLS-Fehler gelegentlich. Dann ist es nur bei einer
+     * Gegenstelle ohne TLS `TRANSPORT_NOT_SECURED`, sonst ein Abbruch.
      */
     fun send(request: HttpRequest, write: Boolean): Response {
         val settled = AtomicReference<HttpResponse.ResponseInfo>()
@@ -118,9 +119,17 @@ internal class Transport(private val http: HttpClient, private val limit: Durati
     private fun classified(failure: Throwable, write: Boolean): Throwable = when (failure) {
         is ExecutionException, is CompletionException -> failure.cause?.let { classified(it, write) } ?: failure
         is SSLException -> Failed(permanent("TRANSPORT_NOT_SECURED"))
-        is IOException -> broken(write)
+        is IOException -> if (withoutTls(failure)) Failed(permanent("TRANSPORT_NOT_SECURED")) else broken(write)
         else -> failure
     }
+
+    /**
+     * Die Gegenstelle antwortet ohne TLS, und der `HttpClient` hat den Fehler verpackt.
+     * Abgrenzung: Es zählt allein die Meldung [WITHOUT_TLS] an der direkten Ursache. Andere `SSLException` verpackt er
+     * ebenso, auch nach dem Senden der Anfrage; sie bleiben ein Abbruch der Verbindung.
+     */
+    private fun withoutTls(failure: IOException): Boolean =
+        failure.cause.let { it is SSLException && it.message == WITHOUT_TLS }
 }
 
 /** Sammelt den Text, bis er vollständig ist oder [MAX_BODY] überschreitet; danach nimmt er nichts mehr an. */
