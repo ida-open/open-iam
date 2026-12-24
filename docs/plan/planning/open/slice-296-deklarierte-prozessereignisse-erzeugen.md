@@ -103,7 +103,7 @@ der festgelegten Reihenfolge aus SPEC-386 Nr. 6 und der Korrelationssperre aus S
 ausgegebenes Ereignis trifft der Kern die Rollenwahl über die vorhandene Komposition.
 
 - **Folgelauf zu V4 aus**
-  [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md):
+  [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md):
   O führt zum Entzug erst hinter `EMIT_EVENT`, und ein berechnetes Attribut wurde allein durch die Änderung eines
   anderen Objekts unbestimmt, je am `EVALUATE_RULE` und am Befehl. Erwartung nach `SPEC-401` Nr. 4 a) (7): Der Versuch
   scheitert; weder `EMIT_EVENT` noch der Entzug wirkt. Rote Mutation: Die Suche nach dem nächsten Befehl geht über
