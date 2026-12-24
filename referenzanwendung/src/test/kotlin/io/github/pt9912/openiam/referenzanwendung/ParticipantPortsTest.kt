@@ -6,6 +6,8 @@ import io.github.pt9912.openiam.blf.api.InitializationPort
 import io.github.pt9912.openiam.blf.api.InitializationPortBinding
 import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 import io.github.pt9912.openiam.blf.api.UnavailableInitializationPort
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.engine.EngineInitializationPorts
 import io.github.pt9912.openiam.blf.engine.requireParticipantPorts
 import io.github.pt9912.openiam.iam.access.AccessInitializationPorts
 import io.github.pt9912.openiam.iam.governance.GovernanceInitializationPorts
@@ -60,6 +62,30 @@ class ParticipantPortsTest {
                     checkPorts(ProvisioningInitializationPorts(types), expected)
                 }
             }
+        }
+    }
+
+    /**
+     * Die Engine verlangt die Quelle der Gleichheitsformen, sobald irgendein registrierter Typ ein stabil
+     * pseudonymisiertes Attribut führt oder die ausgelieferte Policy gebunden ist. Fehlt sie dann, nennt der Fehler den
+     * Port. Ein rückführbares Pseudonym allein verlangt sie nicht.
+     *
+     * @spec SPEC-388 Nr. 1 Pflicht von `PolicyDataSource`
+     * @spec SPEC-235 Nr. 1 `DETERMINISTIC` ohne `PolicyDataSource`
+     * @spec SPEC-101 Name des fehlenden Ports
+     */
+    @Test
+    fun `Die Engine verlangt die Quelle der Gleichheitsformen bei stabilem Attribut oder ausgelieferter Policy`() {
+        val source = setOf("PolicyDataSource")
+        val stable = TypeRegistry.register("referenzanwendung", listOf(PolicyDatenTestTypes)).snapshots
+        val reversible = TypeRegistry.register("referenzanwendung", listOf(RueckfuehrbarTestTypes)).snapshots
+        val plain = TypeRegistry.register("referenzanwendung", listOf(SchemaAbleitungTestTypes)).snapshots
+
+        checkPorts(EngineInitializationPorts(stable, modelPolicyBound = false), source)
+        checkPorts(EngineInitializationPorts(stable, modelPolicyBound = true), source)
+        for (snapshots in listOf(reversible, plain)) {
+            checkPorts(EngineInitializationPorts(snapshots, modelPolicyBound = false), emptySet())
+            checkPorts(EngineInitializationPorts(snapshots, modelPolicyBound = true), source)
         }
     }
 

@@ -24,3 +24,11 @@ private data class PdsObject(
 @Relation(id = "contract_link", target = "contract_node", min = 0)
 @Relation(id = "contract_other_link", target = "contract_node", min = 0)
 private class PdsNode
+
+/** Testtyp `contract_token`, dessen einziges pseudonymisiertes Attribut rückführbar ist. */
+object RueckfuehrbarTestTypes : TypeModuleProvider {
+    override val types: List<Class<*>> = listOf(TokenObject::class.java)
+}
+
+@ObjectType("contract_token")
+private data class TokenObject(@Pseudonymized(PseudonymizationMode.TOKENIZED) val token: String?)

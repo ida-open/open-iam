@@ -46,6 +46,7 @@ Generierte Gradle-Quellen unter `.cache-gradle/` liegen außerhalb des Scanberei
 | JDK-Technik ohne Import | ausgeschriebene Namen aus `java.sql`, `javax.sql`, `javax.naming`, `com.sun.jndi` außerhalb ihrer Adapter; hält Java und in Kotlin den Namen in einem Vorlagen-Ausdruck, sonst in Kotlin ein zweiter Befund neben `app-impurity` | `constructs` |
 | Audit-Persistenztypen | Explizite Typnamen der beiden Ports und PostgreSQL-Klassen außerhalb ihrer Rollenpfade (`ARCH-NEG-29`, `ARCH-NEG-30`, `SPEC-082`) | `constructs` |
 | Pseudonym-Schlüssel und Tresor | `PseudonymKeyProvider`, `PseudonymVault` und `PostgresPseudonymVault` außerhalb von `blf-api`, `blf-engine`, `blf-security`, Persistenz, Testkit, den beiden Integrationen, dem Durchstich und dem Paket `komposition` der Referenzanwendung (`ARCH-NEG-11`, `SPEC-082`) | `constructs` |
+| Aufruf von `keys` | Name `keys` vor `(`, auch nach Leerraum, und der Verweis `::keys` außerhalb der Hauptquellsätze von `blf-security` und `blf-testing` und des E2E-Quellsatzes der Referenzanwendung, auch in der Komposition; ausgenommen ist die Deklaration nach `fun`, auch mit Typparametern (`ARCH-NEG-11`, `SPEC-082`) | `constructs` |
 | Prozessschritt | `ProcessStepPort` außerhalb von `blf-api`, `blf-process`, `blf-process-temporal`, Testkit, dem Durchstich und dem Paket `komposition` der Referenzanwendung (`ARCH-NEG-20`, `SPEC-454` Nr. 9) | `constructs` |
 | Importe der Typmodule | Geschlossene Liste nach `SPEC-076` d) in `iam/types/`, in Kotlin und Java | `allowed_imports` |
 | Sperrliste der Typmodule | Pakete und Aufrufe nach `SPEC-076` d) in `iam/types/`, für ausgeschriebene Namen; ein gesperrter Import ist auch hier ein Befund | `constructs` |
@@ -143,6 +144,7 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 44 | `ARCH-NEG-12` | `B44Import.kt`, `B44ImportFormen.kt` und `B44ImportJava.java` (`open-iam-access-types`): Import von `AtomicLong`, `InstantSource`, `java.util.*`, `kotlin.collections.List` und in Java `Map`; Gegenprobe `B44ErlaubteImporte.java` mit jedem Eintrag der Liste | `import-unlisted` je Import; die Gegenprobe bleibt grün |
 | 45 | Quelldatei ohne Schicht | `B45OhneSchicht.kt` und `B45OhneSchichtJava.java` unter `ohne-schicht/` | `layer-unassigned` an Zeile 1 |
 | 46 | `ARCH-NEG-12` | `build.gradle.kts` je Typmodul mit Kante zu `blf-persistence-postgresql` (`SEC-26` (a)) | `shape-unlisted` je Build-Datei |
+| 47 | `ARCH-NEG-11`, Aufruf von `keys` | `B47Schluesselbestand.kt` (`blf-engine`): Aufruf mit Punkt, Verweis, impliziter Empfänger, Leerraum vor der Klammer, Umbruch nach dem Punkt; ohne Befund in ihr die Eigenschaft `keys`, `mac` und die Deklarationen mit und ohne Typparameter. `B47Randformen.kt` (`blf-engine`): nach `->`, nach `>`, nach einem Wort, im Rumpf einer Deklaration `keys`, Erweiterungsfunktion, Name in Backticks, Vorlagen-Ausdruck. `B47SchluesselbestandJava.java`: Aufruf, Verweis, Deklaration. Je eine Klasse in `blf-policy`, in der Persistenz, in `open-iam-access`, im Paket `komposition` der Referenzanwendung und im Paket `blf.testing` von `blf-engine`. Gegenprobe `B47ErlaubterBestand.kt` in `blf-security` | `construct-leak` je Fundstelle; die Gegenproben bleiben grün |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 
@@ -236,6 +238,13 @@ Die akzeptierten Negative aus
     bleiben der Import des Namens, weil vor ihm höchstens die Zeichenkette einer Datei-Annotation steht, und in Kotlin
     die Muster zu `ARCH-NEG-29`, `ARCH-NEG-30` und `ARCH-NEG-40`. Unentdeckt bleibt damit der ausgeschriebene Name und
     die Nutzung nach einem Sternimport; das hält das Review.
+14. **Aufruf von `keys` (`ARCH-NEG-11`):** Der Prüfer kennt den Typ des Empfängers nicht. Ein Fehlbefund ohne Ausnahme
+    sind eine gleichnamige Funktion eines anderen Typs, eine Erweiterungsfunktion `keys`, in Java die Deklaration und
+    eine Zeichenkette sowie in Kotlin die Deklaration mit einer Klammer in ihren Typparametern (`fun <T : () -> Unit>
+    keys(`) oder mit dem Namen in Backticks; die Abhilfe ist ein anderer Name. Ohne Befund bleiben eine Funktion von
+    `blf-security`, die den Bestand unter anderem Namen herausgibt, in Java ein Zeilenumbruch zwischen `keys` und `(`,
+    der Aufruf über Reflexion und eine Datei, deren Pfad eine der drei Zonen spiegelt. Dass die Komposition der Engine
+    die Quelle im Dekorator übergibt, sieht die Prüfung nicht.
 
 Für Regeln außerhalb des Ausdrucksvermögens von a-check hält
 [ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)

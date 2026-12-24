@@ -95,11 +95,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineInitializationPorts.kt` <!-- d-check:ignore (entsteht in diesem Slice) --> | neu | Bedingte Pflicht von `PolicyDataSource` als Startteilnehmer von `blf-engine`, in der Form der Teilnehmer der IAM-Module |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineInitializationPorts.kt` | neu | Bedingte Pflicht von `PolicyDataSource` als Startteilnehmer von `blf-engine`, in der Form der Teilnehmer der IAM-Module |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `PolicyQuellen.kt` | update | Quelle auch ohne `blf-policy` binden, wenn ein Typ sie braucht; Teilnehmer von `blf-engine` beim Start prüfen |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/GleichheitsformenStartTest.kt` <!-- d-check:ignore (entsteht in diesem Slice) -->, `PolicyQuellenTest.kt`, `ParticipantPortsTest.kt` | neu / update | Zellen Q1 bis Q4 |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/GleichheitsformenStartTest.kt`, `PolicyQuellenTest.kt`, `ParticipantPortsTest.kt` | neu / update | Zellen Q1 bis Q4 |
 | `tools/repo/process-proof/soll.tsv` | update | Zeilen der geänderten Konstruktoren und des Startblocks der Basiskomposition |
 | `.a-check.yml` | update | Textmuster mit erlaubten Orten |
+| `referenzanwendung/src/messung/kotlin/io/github/pt9912/openiam/referenzanwendung/messung/MessLookup.kt` | update | Private Funktion `keys` heißt `storedKeys`: Die Regel trifft jede gleichnamige Funktion, ein anderer Name statt einer Ausnahme (`SPEC-082`) |
 | `tools/repo/architecture/beispiele/baum/`, `erwartet.txt`, `tools/repo/architecture-fixtures.sh` | neu / update | Beispiel, Gegenproben, Zahl der Kennungen |
 | `harness/sensors/architecture-check.md` | update | Zeile des Beispiels und Grenze |
 | `docs/user/komposition.md`, `docs/user/pseudonymisierung.md` | update | neue bedingte Pflicht |
@@ -125,6 +126,11 @@ Aussagen-Berührung steht hier gar nicht.
   Der Eintrag nennt deshalb den Hauptquellsatz von `blf-testing`. Der E2E-Quellsatz der Referenzanwendung ist keine
   Hauptquelle (`SPEC-082`), a-check liest ihn aber; er bekommt einen eigenen Eintrag wie bei den Schlüsselnamen.
   Die Referenzanwendung ist `composition_root`; ohne `composition_root: forbid` wäre die Komposition ausgenommen.
+
+**Festgestellt im Bau:**
+
+- Die Prüfung des Teilnehmers steht in der Basiskomposition vor dem Verbindungsvorrat. Im Startblock zuerst käme sie
+  zu spät: Der Bau verbindet davor bereits.
 
 **Matrix nach Klassen:**
 
@@ -229,8 +235,10 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert die Startprüfung, die
 Referenzanwendung und die Architekturprüfung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen:
-`BEO-ALL/festlegung-widerspricht-architekturregel-derselben-spezifikation`.
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23,
+`BEO-ALL/festlegung-widerspricht-architekturregel-derselben-spezifikation`. Beim Bau am 2026-12-24 gegen das
+[Register](../observations/README.md) wiederholt, dazu offen: `BEO-ALL/fitness-mutation-wirkungslos` (jede Mutation wird
+vor dem Lauf auf Wirkung am Text geprüft) und `BEO-ALL/rot-bedingung-eines-falls-nicht-benannt` (Spalte „Rote
+Mutation“ in §3).
 
 Alle berührten Sub-Areas GF.

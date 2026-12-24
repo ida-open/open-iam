@@ -16,7 +16,7 @@ import javax.crypto.spec.SecretKeySpec
 class MessLookup(private val files: Map<TenantId, Path>) : LookupKeyProvider {
     private data class Key(val purpose: LookupPurpose, val id: String, val active: Boolean, val material: SecretKeySpec)
 
-    private fun keys(tenant: TenantId): List<Key> {
+    private fun storedKeys(tenant: TenantId): List<Key> {
         val records = Files.readAllLines(files.getValue(tenant)).map { line ->
             val fields = line.split('\t')
             require(fields.size == 5 && fields[0] == tenant.value && fields[2].isNotBlank())
@@ -30,13 +30,13 @@ class MessLookup(private val files: Map<TenantId, Path>) : LookupKeyProvider {
     }
 
     override fun activeKeyId(tenantId: TenantId, purpose: LookupPurpose): String =
-        keys(tenantId).single { it.purpose == purpose && it.active }.id
+        storedKeys(tenantId).single { it.purpose == purpose && it.active }.id
 
     override fun readableKeyIds(tenantId: TenantId, purpose: LookupPurpose): List<String> =
-        keys(tenantId).filter { it.purpose == purpose }.map { it.id }.also { require(it.isNotEmpty()) }
+        storedKeys(tenantId).filter { it.purpose == purpose }.map { it.id }.also { require(it.isNotEmpty()) }
 
     override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray {
-        val key = keys(tenantId).single { it.id == keyId }
+        val key = storedKeys(tenantId).single { it.id == keyId }
         return Mac.getInstance(ALGORITHM).run {
             init(key.material)
             doFinal(input)

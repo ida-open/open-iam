@@ -20,6 +20,9 @@ Mandanten (Berechtigungen, Rückführung).
    gesiegelt).
 2. **Binden Sie an:** `blf-security` (Verfahren, Rückführung, Läufe), `PseudonymKeyProvider` (Ihre
    Schlüsselverwaltung) und `PseudonymVault`. Den Tresor-Adapter liefert `blf-persistence-postgresql`.
+   Führt ein registrierter Typ ein Attribut mit `DETERMINISTIC`, binden Sie auch `PolicyDataSource` an, mit und ohne
+   `blf-policy`; die Umsetzung liefert derselbe Adapter. `EngineInitializationPorts` aus `blf-engine` nennt den Bedarf
+   zu Ihren Typen.
 3. **Richten Sie den Tresor ein.** Für den mitgelieferten Adapter folgt der Betreiber der
    [PostgreSQL-Anleitung](#den-postgresql-tresor-einrichten).
 4. **Der Betreiber legt je Mandant einen eigenen Schlüsselsatz an:** einen Schlüssel für das Pseudonym (`MAC`) und einen
@@ -29,7 +32,8 @@ Mandanten (Berechtigungen, Rückführung).
 **Erfolg:** Eine Anlage speichert die Form statt des Klartexts: `D1.<keyId>.…` bzw. `T1.…`. Das Lesen liefert die Form.
 
 **Wenn es scheitert:** `TYPE_REGISTRATION_INVALID` (anderer Datentyp, berechnetes Attribut), `PORT_NOT_CONFIGURED`
-(Ports fehlen), `PSEUDONYMIZATION_UNAVAILABLE` (kein aktiver Schlüssel oder Schlüsselverwaltung nicht erreichbar),
+(ein Port fehlt; der Fehler nennt ihn), `PSEUDONYMIZATION_UNAVAILABLE`
+(kein aktiver Schlüssel oder Schlüsselverwaltung nicht erreichbar),
 `PERSISTENCE_UNAVAILABLE` (Datenbank mit Objekten und Tresor antwortet nicht oder verweigert den Zugriff). Die Mutation
 scheitert dann ganz; einen Rückfall auf Klartext gibt es nicht.
 

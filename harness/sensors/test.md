@@ -464,6 +464,9 @@ Die Freigabefälle prüfen Paketdigest und Ed25519-Nachweis für Regel- und Mode
 gebildeter kanonischer Bytes. Sie beobachten die Rollen und den Erstellernachweis ohne Freigabesignatur.
 Modellfälle halten die Vorprüfung, das neutrale Schema und Auditentwürfe fest.
 Lesesichtfälle beobachten die gebundenen Objektabfragen und die begrenzten Policy-Adapter.
+`GleichheitsformenStartTest` baut die Basiskomposition mit und ohne Quelle der Gleichheitsformen und mit und ohne
+ausgelieferte Policy: der Fehler mit dem Port vor der ersten Verbindung, der gelungene Start und die Fälle ohne
+Bedarf. `PolicyQuellenTest` hält die daraus gebildeten Sichten. · seit slice-634
 Brokerfälle halten die Abonnements und die Aufnahme einer regulären Nachricht vor und nach der Freigabe fest.
 Upgradefälle prüfen die Dateibindung, die neutrale Historienprojektion und den ersten Quellverbindungsbezug
 eines passenden Herkunftsplans. Die Schema-CLI-Fälle prüfen die Dateien der Offline-Profile anhand ihrer Bytes,
