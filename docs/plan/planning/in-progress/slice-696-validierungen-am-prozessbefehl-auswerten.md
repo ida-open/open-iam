@@ -148,13 +148,39 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt` | update | allein das KDoc „Grenze“ zu `processCommands`; die Bindung besteht |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectValidations.kt` (mit `CommandValidation`), `ValidationReads.kt`, `ValidationRules.kt` | update | nennen die gelesenen Stände, lesen und rechnen getrennt; `checkProcess` entfällt |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessCommandChecks.kt` | update | vereinigt die Urheber der gelesenen Stände mit denen des Befehls |
-| `ObjectProcessObjectCommandsTest.kt`, `ObjectProcessRelationCommandsTest.kt` (`blf-engine`) | update | Zellen der Stufe Unit |
-| `ProcessValidationLockTest.kt`, `ProcessValidationLockRelationTest.kt` (`blf-engine`) | update | tragen PB-1 bis PB-5 und den Fall zu B1; PB-1 entfällt, Namen und KDoc nennen keine Sperre mehr |
-| neue Klasse unter `blf/testing/blf-testing/src/test/`, Aufbau nach `ProcessPseudonymKernelWorld.kt` | neu | W1 bis W5, B2, B3 und die Läufe von A7 und D2a mit Aussage zu Rückgriff oder `FAILED`: der Kern mit den wirklichen Handlern für Objekt- und Relationsbefehle und gebundenen Validierungen |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RelationExpressionReads.kt` | update | ein gescheiterter Pfad behält die bis dahin gelesenen Kantenmengen |
+| `ProcessValidationFixture.kt`, `ProcessValidationTest.kt`, `ProcessValidationCausesTest.kt` (`blf-engine`), `ObjectValidationFixture.kt` | neu, update | Zellen der Stufe Unit: Auswertung (A, B1, D1) und Urheber (D2), beide Handler über Objekten mit Beziehungen; die vorhandene Fixture bekommt Rechtevergleich und Eingriffe zwischen den Lesungen |
+| `ProcessValidationLockTest.kt`, `ProcessValidationLockRelationTest.kt` (`blf-engine`) | umbenannt, update | werden `ProcessValidationOrderTest`, `ProcessValidationOrderRelationTest`: PB-2 bis PB-5 und A8; PB-1 entfällt |
+| `ProcessValidationKernelWorld.kt`, `ProcessValidationStepTest.kt` unter `blf/testing/blf-testing/src/test/` | neu | W1 bis W5, B2, B3 und die Läufe von A7 und D2a mit Aussage zu Rückgriff oder `FAILED`: der Kern mit den wirklichen Handlern für Objekt- und Relationsbefehle und gebundenen Validierungen |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ValidierungDurchstichTest.kt` (aus slice-302) | update | Zellen der Stufe E2E |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/MutationRightsBackgroundPostgresTest.kt` | update | KDoc des Falls „nach der abgewiesenen eigenen Berechnung endet die Rolle aus dem Stand des Ereignisses“: `x_display_name` ergibt beim Ereignis „gesperrt“; „nein“ ist das Ergebnis der Regel (aus slice-651, §6) |
 | `docs/user/regelpakete.md` | update | Folgen für Prozesse nach §2 |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+### Verfeinerung am Code
+
+Gelesen am Stand `9c49f9210`.
+
+1. **Lesen:** `prepare` stellt nach Plan und `MutationGuard` fest, ob der Befehl wirkt. Wirkt er, lädt
+   `ObjectValidations` die aktiven Stände, liest für jede zutreffende Regel beide Sichten und hält sie fest. Ein
+   Ladefehler und eine fehlende Bindung enden hier, vor der Vorteilsprüfung (A7, A8).
+2. **Rechnen:** Im selben Aufruf rechnet `ValidationRules` auf den festgehaltenen Sichten. Das Ergebnis (Auswertungen,
+   Befunde oder Fehler) bleibt im Objekt der Lesung und wird noch nicht gemeldet. Eine zweite Lesung gibt es damit
+   nicht. Allein `PSEUDONYMIZATION_UNAVAILABLE` wird sofort gemeldet: `SPEC-401` Nr. 4 d) nimmt den Code vom Vorrang des
+   eigenen Vorteils aus (W5).
+3. **Stände:** Je `attr`-Knoten der Regel die Position am Objekt oder an jedem Ziel des Pfads, je Pfad jede
+   durchlaufene Kantenmenge, aus beiden Sichten. Es fehlen die vom Befehl genannten Positionen, auch wenn ein Pfad zum
+   Objekt zurückführt, und jeder Stand eines Objekts, das der Befehl anlegt.
+4. **Urheber:** Danach vereinigt `ProcessCommandChecks.reading` die Mengen dieser Stände mit denen des Befehls. Mit
+   `unknown` endet jeder Befehl außer `DELETE_RELATION` mit `CAUSES_MISSING`. Aus der vereinigten Menge entstehen die
+   auslösenden Urheber und die `causes` der Wirkung.
+5. **Melden:** Nach Vorteil und Eindeutigkeit trägt der Handler die Auswertungen in das Abweisungsziel ein und meldet
+   Fehler oder Befunde; bei Erfolg stehen sie am `WriteContext`.
+
+`ObjectComponent` liest und rechnet weiter je Regel in einem Zug.
+
+**Abweichung zu A9:** `blf-engine` kennt `ASSIGN_ROLE` und `END_ASSIGNMENT` nicht. Ihren Teil trägt ein Fall der Stufe
+E2E in `ProzessStandwahlPostgresTest`, den Teil zum Ziel ein Unit-Fall.
 
 **Prüferlisten von `make process-proof-check`:** nach diesem Plan ohne Änderung. Ändert der Bau doch `ProcessKernel`,
 `ProcessCommandStep` oder den Konstruktor von `Basiskomposition`, zieht er `tools/repo/process-proof/soll.tsv` nach und
@@ -164,6 +190,8 @@ liest das Delta vor dem Fortschreiben; ein dort herausgezogener Körper kommt in
 **Fälle, die wegfallen:** Der Implementer schreibt sie mit ihren Zielen in der Form von `SPEC-544` Anm. 11 Nr. 3 unter
 eine Überschrift „Fall → Ziel“ in diesem Abschnitt, sobald die Ziele im Code stehen:
 
+- jeder Fall aus `ProcessValidationLockTest` und `ProcessValidationLockRelationTest`, weil die Klassen den Namen
+  wechseln
 - `ProcessValidationLockTest`: „ein wirksamer Objektbefehl auf einen Typ mit aktiver Validierung endet mit
   PORT_NOT_CONFIGURED“
 - `ProcessValidationLockRelationTest`: „ein wirksamer Relationsbefehl mit aktiver Validierung der Quelle endet mit
@@ -198,7 +226,7 @@ den Fall [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-sta
 | A6 | Ruhende Beziehung: Die Validierung lehnt allein in einer Sicht ab, je Sicht ein Lauf. Eigener Lauf: Ausdruck scheitert (`EVALUATION_ERROR`). Beides auch bei `DELETE_RELATION` | `VALIDATION_RULE_REJECTED` bzw. `EVALUATION_ERROR`, nichts geschrieben | Unit | allein eine der beiden Sichten zählt; der Fehler gilt als „nicht verletzt“ |
 | A7 | Regelstand nicht ladbar | keine Wirkung; der Versuch erfasst die Ladeabweisung wie am Objektport. Nützt N zugleich U: gleich, kein Rückgriff auf O | Unit, E2E | der Ladefehler gilt als leerer Regelbestand; der Ladefehler führt zu O |
 | A8 | Handler ohne gebundene Validierungen, mit und ohne aktiven Regelstand | `PORT_NOT_CONFIGURED`, keine Wirkung; ohne Regelstand geschrieben | Unit | fehlende Bindung schreibt |
-| A9 | `ASSIGN_ROLE` und `END_ASSIGNMENT` mit verletzter Validierung auf `identity`; `CREATE_RELATION`, deren Ziel eine Validierung verletzt, die Quelle nicht | alle wirken, keine Auswertung an `identity` bzw. am Ziel | Unit | die Auswertung hängt am gemeinsamen Befehlsweg; das Ziel wird geprüft |
+| A9 | `ASSIGN_ROLE` und `END_ASSIGNMENT` mit verletzter Validierung auf `identity`; `CREATE_RELATION`, deren Ziel eine Validierung verletzt, die Quelle nicht | alle wirken, keine Auswertung an `identity` bzw. am Ziel | E2E (Rollenbefehle), Unit (Ziel) | die Auswertung hängt am gemeinsamen Befehlsweg; das Ziel wird geprüft |
 | B1 | Objektbefehl verletzt Eindeutigkeit und Validierung, ohne Vorteil | `UNIQUENESS_VIOLATED` ohne Ereignis, auch wenn die Validierung mit `EVALUATION_ERROR` endete | Unit | Validierung vor Eindeutigkeit |
 | B2 | Befehl über `execute` (anderer Auslöser als `ObjectChanged.v2`), je Handler zugelassen und verletzt | wie A1 und A2; verletzt gilt der Versuch als gescheitert | Unit | allein `prepare` der Standwahl wertet aus |
 | B3 | Verletzung über alle Versuche; Verletzung, die vor dem zweiten Versuch behoben ist; auf dem Weg von O folgt kein Entzug | nach dem letzten Versuch `FAILED`; der zweite Versuch wirkt genau einmal; keine Aufzeichnung der `commandId` vor der Wirkung | Unit, E2E | ungezählte Wiederholung; die Abweisung ist als Ergebnis aufgezeichnet |
