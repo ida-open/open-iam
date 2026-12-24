@@ -244,7 +244,8 @@ und `-013` ([slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md)
 **Auf der Zustellung im Prozess aufgesetzt:**
 [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) baut die Zustellung an Verbraucher nach
 `SPEC-492` und liest das Merkmal der Installation; wartende Instanzen setzt
-[slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) fort. Dieser Slice legt das
+[slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) fort. Dieser
+Slice legt das
 Merkmal an und entfernt es (Nr. 7 a), d) und e)), bindet Verbraucher neben dem Messaging-Adapter (Nr. 8) und belegt
 `SEC-86`, `SEC-89`, `SEC-99` und `SEC-101`.
 

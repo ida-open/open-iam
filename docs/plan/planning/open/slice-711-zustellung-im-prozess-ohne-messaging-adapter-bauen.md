@@ -54,7 +54,8 @@ und im Kern keinen Aufrufer; `sentAt` entsteht deshalb nie.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Wartende Instanzen fortsetzen und `handledAt` setzen (`EVENT_PROCESSING`, `SPEC-492` Nr. 3 a)) —
-  [slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I1 bis I3, I5 bis
+  [slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I1 bis I3,
+  I5 bis
   I13), am 2026-12-24 vorgezogen, weil slice-296 erst danach schließen kann. Hier bleiben I4 und der Zustellteil von I5.
 - Das Merkmal der Installation anlegen und entfernen (`SPEC-492` Nr. 7 a), d), e), `deliveryReturn`) — das löst erst
   ein Prozess mit Messaging-Adapter aus, und den bringt

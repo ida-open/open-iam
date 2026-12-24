@@ -631,7 +631,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     `ProcessKernel.kt` und `Basiskomposition.kt` ändern. slice-634 geht beiden voraus, slice-567 folgt slice-735:
     beide ändern denselben Worker. Planreview von slice-735 bis slice-738 bestanden
     ([Bericht](../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)). Die zwei Sätze der
-    Spezifikation für slice-735 liegen auf `main`. Den Bau von slice-736, slice-737 und slice-738 gibt der Nutzer je eigens frei.
+    Spezifikation für slice-735 liegen auf `main`. Den Bau von slice-736, slice-737 und slice-738 gibt der Nutzer je
+    eigens frei.
   - Validierungen am Prozessbefehl: slice-302, slice-617, slice-650 und slice-651 →
     [slice-696](done/slice-696-validierungen-am-prozessbefehl-auswerten.md) → slice-636. Er ist
     abgeschlossen; slice-633 und slice-641 bauen auf seinem Stand auf.

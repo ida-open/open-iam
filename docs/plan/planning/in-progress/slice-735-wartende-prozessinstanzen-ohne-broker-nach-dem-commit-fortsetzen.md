@@ -39,11 +39,13 @@ slice-296 hat das rot gesehen. Der Code weicht von `SPEC-492` Nr. 3 a) ab. Der T
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Verbraucher, `EVENT_DELIVERY`, `sentAt` — [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md)
+- Verbraucher, `EVENT_DELIVERY`, `sentAt` —
+  [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md)
   (I4, I5, Z1 bis Z11): eigener Liefer-Punkt ohne Wirkung auf Instanzen.
 - Merkmal der Installation mit Broker (`SPEC-492` Nr. 7 b) und c)) —
   [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) (Z10): Vor
-  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) legt es niemand an. Bis dahin
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) legt es niemand an. Bis
+  dahin
   schützt allein der gebundene Adapter des eigenen Prozesses (I9).
 - `E2E-041`, `E2E-044`, `SEC-87` und `SEC-88` —
   [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) (X1 bis X4), weil sie Verbraucher
