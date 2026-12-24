@@ -108,7 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-security/src/main/` (`AdoptOperatorBindings.kt`) | update | Prüfung in der Transaktion der Übernahme, nach `removals` und `store.claims`, vor `store.change` und `notifyRemoval`; die Transaktion rollt zurück, samt neuer Belegungen. Eigene Ausnahme neben `InvalidOperatorBinding`; `reject` und `event` erhalten den Code und tragen ihn als Fehler und als `reasonCode` |
-| `blf/domain/blf-model/src/main/`, `blf/domain/blf-model/src/test/` | update | Gemeinsame Prüfung, ob eine Angabe einen handelnden Principal nennt; `slice-446` verwendet sie in `blf-catalog` |
+| `blf/domain/blf-model/src/main/`, `blf/testing/blf-model-tests/src/test/` | update | Gemeinsame Prüfung, ob eine Angabe einen handelnden Principal nennt; `slice-446` verwendet sie in `blf-catalog` |
 | `blf/core/blf-security/src/test/` (`ChainedAuditWriterTest.kt`) | update | Nichtzeichen in einem Audit-Ereignis (`SPEC-440` Nr. 6 d)) |
 | `blf/ports/blf-api/src/main/` (`Errors.kt`, Port der Betreiberbindung) | update | Fehlercode, KDoc des Ports; die Signatur bleibt |
 | `blf/ports/blf-api/src/test/` (`ErrorCodeTest.kt`) | update | Name des neuen Codes (`SPEC-368`) |
@@ -132,9 +132,9 @@ anderes steht, entfernt die Übergabe ein Ziel, und `changedBy` fehlt. Die Vertr
 | P2 | Kennung mit Stand; Kennung ohne Stand, die `targetsNaming` einem Ziel zuordnet; zwei Kennungen ohne Stand, erst die zweite trifft; Ersatz des einen und Entfernen des anderen Ziels | je `OPERATOR_BINDING_ACTOR_MISSING` | Unit | Prüfung allein der Kennungen mit Stand; allein der ersten Kennung; ein Ersatz befreit die ganze Übergabe |
 | P3 | Hinzufügen; Ändern; Ersatz einer Bindung mit Stand; Ersatz bei einer Kennung ohne Stand; Entfernen einer Quellbindung; wirkungslose Kennung | gelingt ohne `changedBy` | Unit | Prüfung bei jeder Übergabe; bei jeder nicht leeren `removedBindingIds`; Ersatz gilt als Entfernen |
 | P4 | außerdem ungültig: Form der `bindingId`; weggelassene Bindung; `SecretRef` eines anderen Mandanten | je `OPERATOR_BINDING_INVALID` und ein `REJECTED` mit diesem `reasonCode` | Unit | Principal vor der Form, vor der Vollständigkeit bzw. vor der Belegung geprüft |
-| P5 | Mandant fehlt, `SUSPENDED` | `TENANT_UNKNOWN`, `TENANT_SUSPENDED`; kein Ereignis | Unit | Principal vor dem Mandanten geprüft |
+| P5 | Mandant fehlt, `SUSPENDED`; je ohne `changedBy` und mit leerem `issuer` | `TENANT_UNKNOWN`, `TENANT_SUSPENDED`; kein Ereignis; mit leerem `issuer` genau ein `WARN` | Unit | Principal vor dem Mandanten geprüft; `WARN` erst nach der Prüfung des Mandanten |
 | P6 | Liste entfernt zwei Ziele, ändert eine Bindung und fügt eine mit neuer `SecretRef` hinzu | Stand, Version, Rechtezähler und Zielentfernungen unverändert; genau ein `REJECTED` mit `reasonCode` `OPERATOR_BINDING_ACTOR_MISSING`; der Zugang zum bisherigen Ziel besteht weiter; ein anderer Mandant kann die `SecretRef` binden | Unit; Stand, Ereignis und Belegung auch Vertrag | übrige Liste übernommen; Ereignis fehlt, doppelt oder mit `OPERATOR_BINDING_INVALID`; Zugang gesperrt; Belegung bleibt |
-| P7 | das Ereignis der Abweisung lässt sich nicht erfassen | `PERSISTENCE_UNAVAILABLE`, Zugang gesperrt, bis eine Übergabe gelingt | Unit | Fehler beim Erfassen verschluckt |
+| P7 | das Ereignis der Abweisung lässt sich nicht erfassen, je ohne `changedBy` und mit leerem `issuer` | `PERSISTENCE_UNAVAILABLE`, Zugang gesperrt, bis eine Übergabe gelingt; mit leerem `issuer` genau ein `WARN` | Unit | Fehler beim Erfassen verschluckt; `WARN` allein bei erfasster Abweisung |
 | P8 | die Übergabe aus P6 danach mit Principal U | gelingt; `removed` je Ziel einmal, mit `OPERATION` und U; `actor` des `EXECUTED` ist U | Unit; Gelingen auch Vertrag | `changedBy` nicht übernommen; nur ein Ziel erhält U |
 | P9 | `changedBy` ist je: fehlt; `issuer` leer, Leerraum, mit Surrogat, mit U+FFFF, mit U+FDD0, mit U+0000; `principalId` leer, Leerraum, mit Surrogat, mit U+FFFF, mit U+FDD0; `{ system, provisioning-worker }`; Principal U; Principal mit U+0000 in `principalId`; jeweils (a) Übergabe mit Änderung, ohne ein Ziel zu entfernen, (b) Übergabe ohne Änderung, (c) ungültige Übergabe; dazu (d) wie (a), der erste Versuch endet mit einem Konflikt | (a) übernommen, genau ein Ereignis mit `EXECUTED`; (b) kein Ereignis; (c) `OPERATOR_BINDING_INVALID`, genau eines mit `REJECTED`; (d) wie (a), genau ein `WARN`. `actor` ist bei den beiden letzten Klassen der übergebene Principal, sonst `{ system, operator-binding }`. Nennt ein mitgegebenes `changedBy` keinen Principal: in (a) bis (d) genau ein `WARN` mit `operation`, `tenant_id` und `changedBy` als Ursache; der Wert steht weder im Ereignis noch im Log. Fehlt `changedBy` oder nennt es einen: kein solches `WARN` | Unit; `{ system, provisioning-worker }` in (a) und (c) sowie U in (c) auch Vertrag, ohne Log | `actor` ist `changedBy`, sobald es übergeben ist; Regel allein bei `EXECUTED`; Regel allein bei `REJECTED`; `actor` bei `REJECTED` stets der Systemakteur; allein `issuer` geprüft; je Zeichenklasse nicht geprüft; U+0000 in `principalId` gilt als „nennt nichts“; `WARN` fehlt, entsteht auch ohne `changedBy`, nennt den Wert oder entsteht je Versuch |
 
@@ -145,7 +145,7 @@ anderes steht, entfernt die Übergabe ein Ziel, und `changedBy` fehlt. Die Vertr
 | `SPEC-357` Nr. 2: Entfernen ohne Principal, „mit denselben Folgen“ | P1, P2, P6, P7 |
 | Nr. 2: `issuer` oder `principalId` nennt auch nichts mit einem Zeichen, das `SPEC-440` Nr. 6 d) ausschließt, `issuer` außerdem mit U+0000 | P1, P9 |
 | Nr. 2 und Nr. 3: `actor` in `OPERATOR_BINDING_CHANGE`; eine Angabe, die keinen nennt, steht nicht im Ereignis und macht die Übergabe ohne Entfernen eines Ziels nicht ungültig | P9 |
-| Nr. 2: genau ein Logeintrag `WARN` je Übergabe, auch abgewiesen und ohne Änderung, ohne den Wert | P1, P9 |
+| Nr. 2: genau ein Logeintrag `WARN` je Übergabe, auch abgewiesen und ohne Änderung, ohne den Wert | P1, P5, P7, P9 |
 | Nr. 2: „sonst gültig“ | P4, P5 |
 | Nr. 2: „gleich ob das Entfernen den Schutz eines Merkmals beendet“ | Ausnahme: `CAU-E2E-21` d) in `slice-603`; `blf-security` kennt keinen Schutz |
 | Nr. 2: Ersatz, wirkungslose Kennung und jede andere Änderung | P3 |
@@ -163,7 +163,9 @@ anderes steht, entfernt die Übergabe ein Ziel, und `changedBy` fehlt. Die Vertr
 | [ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Fitness Function, `CAU-E2E-21` und „Einheitsfall je Beitrag“ | Ausnahme: `slice-603` (a) bis d), Weg des Entfernens) und `slice-563` (e), übrige Wege) |
 
 **Hinweis für den Bau, Handelnder.** `reject` im Double übergibt `changedBy` an `record`; eine Verletzung „`actor` bei
-`REJECTED` stets der Systemakteur“ steht in `DrivingDefect.kt`. Die Prüfung der Angabe liegt in `blf-model`.
+`REJECTED` stets der Systemakteur“ steht in `DrivingDefect.kt`. Die Prüfung der Angabe liegt in `blf-model`. Den Eintrag
+schreibt `FrameworkLog` aus `blf-model` ohne `ObservabilityPort` (`SPEC-455` Nr. 5), einmal je Aufruf von `apply`, vor
+der Prüfung des Mandanten und außerhalb der Wiederholung. `operation` ist `applyOperatorBindings`.
 
 **Hinweis für den Bau, bestehende Fälle.** Den Principal erhalten allein Aufrufe, die ein Ziel entfernen:
 
@@ -184,7 +186,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` nennt in §3 `AdoptOperatorBindings.kt` oder
 `OperatorBindingScenarios.kt` als Datei, die er ändert, ohne dass die Änderung auf seinem Zweig committet ist. Der
 Nutzer hat den Bau am 2026-12-24 freigegeben (nach Angabe des Koordinators). Das
-[Planreview](../../../reviews/2026-12-24-slice-602-plan-review.md) ist eingearbeitet.
+[Planreview](../../../reviews/2026-12-24-slice-602-plan-review.md) und die
+[Nachschau](../../../reviews/2026-12-24-slice-602-446-plan-nachschau.md) sind eingearbeitet.
 
 **Kein Hindernis für den Start:** [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
 ändert zugleich `Errors.kt`, `ErrorCodeTest.kt` und `signaturstand.txt`. Wer als Zweiter auf `main` geht, löst den
