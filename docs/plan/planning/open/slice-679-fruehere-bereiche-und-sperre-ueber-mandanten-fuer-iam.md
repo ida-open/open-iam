@@ -33,7 +33,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Ein entferntes, ersetztes oder geändertes Ziel von `iam` gibt seinen bisherigen Bereich frei, sobald kein
 Aufruf dort mehr wirken kann, und überschneiden sich Ziele zweier Mandanten, sind beide gesperrt.
 
-**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
+**Herkunft:** einer von achtunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 aus
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) abgetrennt, weil er mit 68 Zellen
 nicht in ein Review passte ([Review](../../../reviews/2026-12-23-plaene-slice-541-673-bis-678-review.md), F-3). Die

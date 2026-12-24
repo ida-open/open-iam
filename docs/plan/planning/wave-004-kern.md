@@ -92,7 +92,9 @@ vergessen wird.
 | [slice-277](done/slice-277-produktiven-nachrichteneingang-anbinden.md) | Produktiver Nachrichteneingang | SPEC-402, SPEC-429 |
 | [slice-278](done/slice-278-produktive-prozessports-anbinden.md) | Produktive Prozessports | SPEC-454, SPEC-491 |
 | [slice-279](open/slice-279-produktive-rueckfuehrung-anbinden.md) | Produktive Rückführung | SPEC-239, SPEC-484 |
-| [slice-280](open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | Produktive Pseudonymisierungsläufe | SPEC-241, SPEC-484, SPEC-486 |
+| [slice-280](in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | Schlüsselabgleich und Anlage der Pseudonymisierungsläufe | SPEC-236, SPEC-241, SPEC-495 |
+| [slice-739](open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) | Pseudonymisierungsläufe ausführen, Suchformen entfernen | SPEC-240, SPEC-241, SPEC-484, SPEC-486 |
+| [slice-740](open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) | Tresor auf den neuen Schlüssel umstellen | SPEC-239, SPEC-241 |
 | [slice-281](done/slice-281-skalare-relationspfade-in-regeln-auswerten.md) | Skalare Relationspfade in Regeln auswerten | SPEC-186, SPEC-460, SPEC-461 |
 | [slice-282](done/slice-282-betroffene-objekte-rueckwaerts-bestimmen.md) | Betroffene Objekte rückwärts bestimmen | SPEC-026, SPEC-125, SPEC-291 |
 | [slice-283](done/slice-283-regelaktivierung-in-gruppen-abarbeiten.md) | Regelaktivierung in Gruppen abarbeiten | SPEC-004, SPEC-041, SPEC-441 |
@@ -271,7 +273,7 @@ vergessen wird.
   Speicher-/Gleichheitsformstand samt fachlicher Eindeutigkeitsprüfung und Datenbankgrenze vor der synchronen
   Validierung (SPEC-235 Nr. 4, SPEC-253 Nr. 6). 302 setzt seinen vollständigen regulären Writeranschluss
   auf den integrierten 317-Stand und belegt die Reihenfolge der gültigen Eindeutigkeitsstufe vor REJECT
-  (SPEC-461 Nr. 3 b)). Schlüsselabgleich und Laufsteuerung folgen in Slice 280,
+  (SPEC-461 Nr. 3 b)). Der Schlüsselabgleich folgt in Slice 280, die Läufe in Slice 739 und 740,
   die produktive Rückführung in Slice 279.
 
 - Regelsprache (`blf-rules`), Neuberechnung und Lifecycle (`blf-engine`), Prozesse (`blf-process`), Regelkatalog
@@ -424,8 +426,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
 - Wave 003 liefert Persistenz, Objekt- und Relationsspeicher sowie die Speicherbelege für Audit und Aufträge.
-- Die produktiven Ports aus Slice 277 und 278 gehen Slice 153 voraus. Die Rückführung und die Läufe aus
-  Slice 279 und 280 gehen Slice 168 voraus.
+- Die produktiven Ports aus Slice 277 und 278 gehen Slice 153 voraus. Die Rückführung aus Slice 279
+  und die Läufe aus Slice 739 und 740 gehen Slice 168 voraus; Slice 739 folgt Slice 280 und 632, Slice 740 folgt Slice
+  739.
 - Wave 005 baut auf dem Kern auf. Wave 007 belegt die gemeinsame Komposition mit den weiteren Adaptern.
 - Slice 281 liefert skalare Pfade für Slice 282. Der lokale Attributpfad kann vorhandene Relationen verwenden.
   Öffentliche Relationsänderungen und der Löschpfad folgen auf Slice 287 und Slice 181.
@@ -595,14 +598,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
     [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-302 und slice-635 →
     slice-303. [slice-632](in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630
-    und hält
-    niemanden auf; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
-    slice-317, slice-302, slice-696, slice-704, slice-635 und slice-280. slice-304 folgt slice-704. slice-280 startet
-    nach slice-630. slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und slice-635; an
-    `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht.
-    slice-615 startet, wenn slice-735 und slice-296 auf `main` liegen: gemeinsam sind `Basiskomposition.kt` und
-    `soll.tsv`, mit slice-296 auch `RuleChecker.kt`. Planreview bestanden; der Bau ist
-    nicht freigegeben.
+    und liegt vor slice-739; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md)
+    folgt slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704.
+    Schlüsselwechsel: slice-280 und slice-632 → slice-739 → slice-740, dieser vor slice-168 und slice-524. slice-280
+    geht nach slice-735 und slice-296 auf `main`, die Bindung an die Antwort zu `total` ist erfüllt (`SPEC-241` Nr. 2
+    e)); bis slice-740 in `done/` liegt, gilt die Grenze aus slice-280 §1: kein Vernichten eines Schlüssels bis
+    slice-739, danach keines eines Tresorschlüssels und eines `MAC`-Schlüssels allein in einem Mandanten ohne
+    rückführbares Attribut; kein Release. slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und
+    slice-635; an `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht. slice-615 startet, wenn slice-735
+    und slice-296 auf `main` liegen: gemeinsam sind `Basiskomposition.kt` und `soll.tsv`, mit slice-296 auch
+    `RuleChecker.kt`. Planreview bestanden; der Bau ist nicht freigegeben.
   - Ergebnis eigener Schreibungen auf O
     ([ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)):
     [slice-639](done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
@@ -619,7 +624,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-652](open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) braucht ihn und die Aufgaben der
     Vermerke aus slice-627.
   - Tresorlesung mit Sperre: slice-582 →
-    [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-280.
+    [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-740.
     slice-317 → [slice-650](done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und
     slice-651; diese beiden laufen nicht nebeneinander.
   - Ereignisse eines Prozesses:

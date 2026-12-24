@@ -9,7 +9,9 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) d), e), f), i),
-Negative (Fehler und Quarantäne) · [ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md)
+Boundary (Sperre am Ziel), Negative (Fehler und Quarantäne) ·
+[ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md),
+[ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md)
 
 **Berührte Spec-Stellen:** `SPEC-676` Nr. 3 · `SPEC-677` Nr. 9 · `SPEC-678` Nr. 1 · `SPEC-679` Nr. 2 und Nr. 3 ·
 `SPEC-166` · `SPEC-1004` · `SPEC-681` · `SPEC-682` (`PRV-CT-200` ohne `iam`, `PRV-CT-201`, `PTC-CT-27`)
@@ -25,10 +27,11 @@ Negative (Fehler und Quarantäne) · [ADR-0201](../../adr/0201-warten-auf-ein-be
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
 
 **Ziel:** Hält ein anderer am Ziel eine Sperre oder offene Änderungen, wartet der Auftrag und läuft von selbst weiter,
-sobald das Ziel frei ist. Dauert es an, wird es gemeldet. Eine Schutzmaßnahme, die in Quarantäne endet, ist immer
-gemeldet.
+sobald das Ziel frei ist. Dasselbe gilt, wenn das Ziel das Ende einer nötigen Sperre nicht sicherstellt oder das
+Verwerfen eines eigenen Rests abweist. Dauert es an, wird es gemeldet. Eine Schutzmaßnahme, die in Quarantäne endet, ist
+immer gemeldet.
 
-**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
+**Herkunft:** einer von achtunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md) angelegt. Er setzt Ausgang und Grund
 (slice-678), das Löschen eines Quellobjekts (slice-666) und die Abweisung wegen der Teile (slice-663) voraus. Der
@@ -42,6 +45,9 @@ Operator hat Schnitte als Planung freigegeben, nicht den Bau.
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-69).
 - Ziel, dessen Transportabsicherung scheitert — [slice-721](slice-721-warten-auf-ein-nicht-gesichertes-ziel.md),
   direkt danach.
+- Wann der Connector so anhält: abgewiesenes erstes Verwerfen — geliefert mit
+  [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md); Ende der Sperre und falsche
+  Einstellung — geliefert mit [slice-741](slice-741-sperre-am-ziel-endet-von-selbst.md).
 - Ausgefallenes Ziel: Es endet weiter nach den Höchstzahlen in Quarantäne
   ([ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md)).
 - Bestätigter Entzug für einen gelesenen Stand —
@@ -55,7 +61,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Warten:** Wartezeit, Zähler, Meldung und Metrik; BZ-1 bis BZ-12 sind grün, ihre Mutationen rot.
+- [ ] **Warten:** Wartezeit, Zähler, Meldung und Metrik; BZ-1 bis BZ-12, BZ-21 und BZ-22 sind grün, ihre
+      Mutationen rot.
 - [ ] **Quarantäne einer Schutzmaßnahme und Connector-Vertrag:** BZ-13 bis BZ-20 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Connector-Dokumentation nennt, was als belegt zählt, dass Sperren vor `beforeWrite`
       entstehen und fremde Änderungen bestehen bleiben; die Betriebsdokumentation nennt Metrik, Alarm und Eingriff.
@@ -66,10 +73,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 734, 716, 671, 666, 676, 677, 682, 691, 695, 667,
-      663, 683, 684 und 685 bleiben grün, auch G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667. Den Übergangsfall
-      „Belegtes Ziel bis slice-688“ aus slice-678 ersetzen BZ-1 und BZ-3, „Schutzmaßnahme in Quarantäne bis slice-688“
-      aus slice-675 ersetzt BZ-13; „Fall → Ziel“ nennt beide (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677, 682, 691, 695,
+      667, 663, 683, 684 und 685 bleiben grün, auch G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667. Den
+      Übergangsfall „Belegtes Ziel bis slice-688“ aus slice-678 ersetzen BZ-1 und BZ-3, „Schutzmaßnahme in Quarantäne
+      bis slice-688“ aus slice-675 ersetzt BZ-13; „Fall → Ziel“ nennt beide (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -129,6 +136,8 @@ Connector-Vertrag am Fake-Connector in `make contract-test`; der Fake-Connector 
 | BZ-10 Nach `PROCEED` | B, `PRV-CT-200` | `STOPPED` in derselben Übernahme: `RECONCILING`, `attempts` plus eins, kein Warten | `STOPPED` nach `PROCEED` wartet ohne Zähler |
 | BZ-11 Danach anderer Fehler | B, `PRV-CT-200` | `RETRYABLE` ohne `PROCEED`: `waitingSince` leer, `readRetries` steigt, nach der Höchstzahl `QUARANTINED` | `waitingSince` überdauert ein anderes Ergebnis |
 | BZ-12 Nicht deklarierter Grund | B, `PRV-CT-200` | Grund verworfen, sonst wie BZ-1 | Nicht deklarierter Grund gespeichert; er beendet das Warten |
+| BZ-21 Sperre nicht möglich | B, Zusatz nach `SPEC-677` Nr. 9 e) und dem Kriterium „Boundary (Sperre am Ziel)“ | Der Fake-Connector braucht eine Sperre; an je einer eigenen Ressource sind Entzug, Erweiterung und Schutzmaßnahme fällig. Je eigener Lauf: Die Einstellung des Ziels ist abgeschaltet; das Ziel zeigt sie nicht; es weist das Verwerfen eines eigenen Rests ab. Die Ursache wird erst nach mehr Übernahmen als beide Höchstzahlen zusammen behoben. Bis dahin: Ziel unverändert, nie `QUARANTINED`, je Auftrag genau einmal `TARGET_OCCUPIED`, für die Schutzmaßnahme genau einmal `PROTECTIVE_MEASURE_BLOCKED`. Danach alle drei `VERIFIED` ohne Entscheidung einer Person, aus dem Rest ist nichts wirksam | Je Ursache: Connector meldet sie als `REJECTED`; meldet sie als `RETRYABLE`; allein die Erweiterung wartet; nach der Behebung wird der Rest mit übernommen |
+| BZ-22 Dabei überholt | B, wie BZ-21 | Während des Wartens überholt ein neuer Sollzustand einen der Aufträge: `DISCARDED`, nach der Behebung kein Schreibaufruf zu ihm | Aktualität nach dem Warten nicht erneut geprüft |
 
 **Schutzmaßnahme in Quarantäne** (`SPEC-676` Nr. 3):
 
@@ -145,14 +154,22 @@ Connector-Vertrag am Fake-Connector in `make contract-test`; der Fake-Connector 
 |---|---|---|---|
 | BZ-17 Belegt | C, `PTC-CT-27` | Fremde Sperre und in eigenem Lauf fremde offene Änderungen: `STOPPED` mit deklariertem Grund, `beforeWrite` nicht gerufen, Ziel unverändert, fremde Sperre und Änderungen bestehen; danach freigegeben: derselbe Aufruf `APPLIED` | Verwirft fremde Änderungen; bricht die fremde Sperre; sperrt erst nach `beforeWrite` |
 | BZ-18 Vorher nicht feststellbar | C, `PTC-CT-27` | Ziel, dessen Belegung erst der schreibende Aufruf zeigt: `beforeWrite` genau einmal gerufen, sonst wie BZ-17; der Nachweis nennt das | Meldet die beim Schreiben erkannte Belegung als `RETRYABLE`; Nachweis nennt die Ausnahme nicht |
-| BZ-19 Eigene Sperre endet | C, `PTC-CT-27` | Nach `STOP` und nach einem Fehler vor dem Schreiben kann ein anderer sofort sperren | Hält die Sperre nach `STOP`; nach einem Fehler |
-| BZ-20 Nicht belegt | C, `PTC-CT-27` | Je einzeln Verbindung abgelehnt, Zeitüberschreitung, Anmeldung abgewiesen, Recht fehlt: nie `STOPPED` | Meldet eine abgelehnte Verbindung als `STOPPED` |
+| BZ-19 Eigene Sperre endet | C, `PTC-CT-27` | Nach `STOP` und nach einem Fehler vor dem Schreiben kann ein anderer sofort sperren. Kann der Connector die Sperre nicht freigeben (`PTC-CT-17` (k)), gilt die Frist aus slice-741 | Hält die Sperre nach `STOP`; nach einem Fehler |
+| BZ-20 Nicht belegt | C, `PTC-CT-27` | Je einzeln Verbindung abgelehnt, Zeitüberschreitung, Anmeldung abgewiesen, Recht fehlt: nie `STOPPED`. Ausgenommen sind allein das abgewiesene erste Verwerfen (`PTC-CT-17` (j), slice-733) und die nicht lesbare Einstellung ((k), slice-741) | Meldet eine abgelehnte Verbindung als `STOPPED`; meldet ein beim Schreiben fehlendes Recht als `STOPPED` |
+
+**Kriterium und Fitness Function:**
+
+| Stelle | Ausgang |
+|---|---|
+| Kriterium „Boundary (Sperre am Ziel)“ | BZ-21, BZ-22; am Connector: slice-733 (X-40, X-41), slice-741 (SP-4) |
+| [ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md): Warten zählt als Wiederholung; Meldung entfällt (`make contract-test`) | BZ-1, BZ-2; BZ-3 |
+| [ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md): übrige Zeilen | slice-733, slice-741, slice-663 |
 
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
 |---|---|
-| Ziel | frei · fremde Sperre · fremde offene Änderungen · gestört; Belegung vor · erst beim Schreiben erkennbar |
+| Ziel | frei · fremde Sperre · fremde offene Änderungen · Einstellung falsch · nicht sichtbar · eigener Rest nicht verwerfbar · gestört; Belegung vor · erst beim Schreiben erkennbar |
 | Ergebnis der Übernahme | `STOPPED` ohne · mit `PROCEED` · nach `STOP` · anderes Ergebnis |
 | Dauer | bis 300 s · darüber; Beginn in dieser · einer anderen Instanz |
 | Auftrag | Entzug · Erweiterung · Schutzmaßnahme |
@@ -163,7 +180,7 @@ Connector-Vertrag am Fake-Connector in `make contract-test`; der Fake-Connector 
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat BZ-1 bis BZ-20 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat BZ-1 bis BZ-22 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
