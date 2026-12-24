@@ -96,7 +96,7 @@ Aussagen-Berührung steht hier gar nicht.
 | ebenda `Referenzschema.kt` | update | Profile `value-form-upgrade-plan` und `value-form-upgrade` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/`: neue Klasse `PostgresValueFormUpgrade` neben `PostgresStandCauseUpgrade.kt` | neu | Sperren, Prüfung und Übernahme in einer Transaktion |
 | ebenda `AdvisoryLockKeys.kt` | update | Schlüssel der Sperre des Upgrades |
-| `tools/repo/`: neues Skript `value-form-upgrade.sh`, dazu `tools/repo/gradle.sh`, `repo.mk` | neu / update | Target `value-form-upgrade`, Ablauf Paar, Generator, Übernahme |
+| `tools/repo/`: neues Skript `value-form-upgrade.sh`, dazu `tools/repo/gradle.sh`, `tools/repo/environment-inventory.txt`, `repo.mk` | neu / update | Target `value-form-upgrade`, Ablauf Paar, Generator, Übernahme; Verwender von `realpath` |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`: neue Klasse `ValueFormUpgradePlanTest`, dazu `ToolConnectionTest.kt` | neu / update | B7; Kennwort der neuen Adresse bleibt verborgen |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/`: neue Klasse `FormtabelleDerWerteUpgradeIntegrationTest`, `PersistenzTestumgebung.kt`; `blf/adapters/driven/blf-persistence-postgresql/src/test/`: `DdlFixtureQuellen.kt`, `AdvisoryLockKeysTest.kt` | neu / update | B1 bis B6, B8 bis B10; Quelle der Fixtures; Schlüssel der Sperre |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/`: Ausgangsstand `formtabellen-vorher` und je `pfv_` ein Migrationspaar | neu | Ausgang mit einem klein und einem mit Großbuchstaben geschriebenen stabilen Attribut an einem Typ und einem stabilen Attribut am Typ ohne Objekte; DDL aus dem Generator |
@@ -148,7 +148,8 @@ Merkmal nach (a) schon abgelaufen und entfernt, bricht der Lauf ab; das ist die 
 es. Nach dem Versand ist `type` leer: Eine solche Zeile ohne Merkmal zählt als offen, weil ihre Art nicht mehr lesbar
 ist.
 
-**Matrix nach Klassen.** Gefahren ist noch keine Zelle.
+**Matrix nach Klassen.** Jede Zelle hat ihren Fall; jede genannte Mutation lief auf dem Stand `daadee889` und macht
+ihren Fall rot.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -163,6 +164,16 @@ ist.
 | B8 | eine zweite Verbindung hat eine Instanz in `RUNNING` geschrieben und noch nicht festgeschrieben, wenn der Lauf beginnt | der Lauf wartet und bricht nach ihrem Commit ab | Integration | Prüfung vor der Sperre |
 | B9 | `pfm_` mit Zeilen, aber kein Schlüssel der Historie ergibt ihre Hexziffern; ein Ziel mit zwei `pfv_`, von denen eine besteht | im ersten Fall Abbruch ohne Wirkung; im zweiten entsteht und füllt sich allein die fehlende, die andere bleibt unverändert | Integration | Attribut ohne Treffer wird übergangen; eine vorhandene Tabelle beendet den Lauf |
 | B10 | (a) zwei stabile Attribute in der Datei, `pfm_` nur für eines vorhanden; (b) wie (a), aber die Historie führt Formen des anderen | (a) die `pfv_` des vorhandenen entsteht und ist gefüllt, die andere fehlt und ist genannt; (b) Abbruch ohne Wirkung | Integration | (a) fehlende `pfm_` bricht ab; oder die leere `pfv_` wird angelegt; (b) Historie nicht gelesen |
+
+**Grenzen der Belege:**
+
+- Kein automatischer Fall fährt das Skript mit dem Generator. B7 hält die Schemapaare gegen die der Migrationspaare,
+  deren DDL der Generator schreibt; den ganzen Weg belegt ein Lauf von Hand an einer eigenen PostgreSQL.
+- B8 belegt das Warten an einer offenen Prozessinstanz. Ein zweiter gleichzeitiger Lauf des Upgrades hat keinen Fall.
+- Ein Klartext, der genau die Form `D1.<keyId>.<mac>` hat, ist von einer Form nicht zu unterscheiden und wird
+  übernommen; die Zeile kopiert ihn aus der Historie desselben Objekts.
+- Der Lauf kennt den Zustand der Schlüssel nicht. Führt die Historie Formen eines vernichteten Schlüssels, stehen sie
+  nach `SPEC-256` Nr. 9 f) auch in `pfv_`, selbst wenn `PURGE_KEY_FORMS` für ihn schon lief.
 
 **Satztabelle:**
 
