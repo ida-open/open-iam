@@ -218,7 +218,37 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+Die Notiz entsteht bei der Closure.
+
+### Läufe
+
+Nacheinander gefahren am 2026-12-24 auf dem Stand mit `main` `4ce502cbe`. Zwischen `3f417bd6d` und `6da1121fc` ändern
+sich allein Stempel und Matrix, danach allein Dateien unter `docs/`.
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make process-proof-check` | `3f417bd6d` | 0 |
+| `make test` | `3f417bd6d` | 0 |
+| `make contract-test` | `3f417bd6d` | 0 |
+| `make integration-test` | `3f417bd6d` | 0 |
+| `make spec-abdeckung` | `3f417bd6d` | 0 |
+| `make gates` | `6da1121fc` | 0 |
+| `make e2e-embedded` | `6da1121fc` | 0 |
+| `make keycloak-e2e-embedded` | `6da1121fc` | 0 |
+
+### Befunde aus Review und Verifikation
+
+- **F-1, V-1** ([Review](../../../reviews/2026-12-24-slice-631-review.md)): behoben mit `fd438948a`, Zelle L10a. Hält
+  der Dekorator die Menge lesbarer Schlüssel gemeinsam, je Mandant oder allein für `valueEqualityForms`, wird der
+  Fall auf JDK 21 und 25 rot.
+- **F-2:** Die Grenzen zu L1, L5, L6 und L11 stehen in §3.
+- **F-3:** Der Plan von
+  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) nennt in W3
+  den Vorrang von `afterEqualityForms` und das angelegte Objekt.
+- **V-2** ([Verifikation](../../../reviews/2026-12-24-slice-631-verifikation.md)): behoben, Zelle L4b. Ohne
+  Mandantenbedingung am Attribut ohne Formtabelle wird `PDS-CT-07` am Double und gegen PostgreSQL (Mutation auf
+  `3f417bd6d`) rot.
+- **V-3:** Der Fristfall belegt, dass der Aufruf endet, nicht den Wert 1000 ms außerhalb einer Entscheidung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
