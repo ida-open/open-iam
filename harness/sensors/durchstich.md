@@ -264,8 +264,9 @@ einer Änderung mit abweichender Schreibung weiter und beendet sich nach der Än
 
 Die Brokerkomposition registriert Prozess- und Calculation-Abonnement an einem Eingang. Eine echte, gespeicherte
 Objektänderung startet über die Prozessrolle eine Instanz und erzeugt über die Calculation-Rolle einen Auftrag.
-Erneute Zustellung wiederholt keine Wirkung. Dass der Start mit Prozessrolle eine Brokerbindung erfordert, prüft
-`make test` in `referenzanwendung` am Konstruktor der Komposition.
+Erneute Zustellung wiederholt keine Wirkung. Löst ein Ereignis eine Instanz aus und erfüllt zugleich den Warteschritt
+einer anderen, ändert der Commit keine; der Empfang der Prozessrolle legt an und setzt fort. Dass der gebundene Adapter
+für beide Abonnements genügt, prüft `make test` in `referenzanwendung` am Start der Komposition.
 
 Die Probe des Broker-Eingangs verwendet den Kernport, den Outbox-Writer und PostgreSQL. Sie prüft
 Digestfelder, Frist, Rollenfilter und den Ausgang einer Verarbeitung vor und nach dem Commit. Die Reihenfolge der

@@ -34,7 +34,7 @@ class ProzessBrokerDurchstichTest {
      */
     @Test
     fun `derselbe Brokereingang bindet Prozess und Calculation je Rolle`(@TempDir work: Path) {
-        CalculationGraphFixture("prozess_broker_rollen", work, broker = true, processEventsFromBroker = true).use { graph ->
+        CalculationGraphFixture("prozess_broker_rollen", work, broker = true, withProcess = true).use { graph ->
             val coreTypes = listOf("ObjectChanged.v2", "RelationChanged.v2")
             assertEquals(
                 setOf(SubscriptionRequest(SUBSCRIPTION, coreTypes),
@@ -76,7 +76,7 @@ class ProzessBrokerDurchstichTest {
             var now = Instant.now().plusSeconds(5)
             CalculationGraphFixture(
                 "prozess_wirkbeginn_$name", Files.createDirectory(work.resolve(name)), broker = true,
-                processEventsFromBroker = true, clock = Clock { now }, processExecution = execution,
+                withProcess = true, clock = Clock { now }, processExecution = execution,
             ).use { graph ->
                 graph.change(3, "vor Wirkbeginn", "prozess")
                 val before = graph.deliveries(id(3)).single()
@@ -105,7 +105,7 @@ class ProzessBrokerDurchstichTest {
         val activatedAt = Instant.ofEpochSecond(Instant.now().epochSecond)
         var now = activatedAt
         CalculationGraphFixture(
-            "prozess_broker_frist", work, broker = true, processEventsFromBroker = true,
+            "prozess_broker_frist", work, broker = true, withProcess = true,
             clock = Clock { now }, retentionDays = 1,
         ).use { graph ->
             val receivedAt = activatedAt.plusSeconds(1)

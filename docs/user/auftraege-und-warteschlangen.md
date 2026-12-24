@@ -94,6 +94,8 @@ Eine Prozessinstanz führt einen Prozess aus einem aktiven Regelpaket Schritt f�
 **Warten auf ein Ereignis:** Ein Ereignis legt neue Instanzen im Commit der Änderung an. Eine wartende Instanz setzt
 ohne Broker erst ein Worker danach fort; sie läuft also kurz nach der Änderung weiter, nicht mit ihr. Ist der Mandant
 gesperrt oder zur Löschung vorgemerkt, bleibt das Ereignis offen und wirkt nach der Rückkehr auf `ACTIVE` einmal.
+Für die Frist des Schritts zählt der Zeitpunkt der Verarbeitung: Läuft sie vorher ab, etwa in der Sperre oder bei einem
+Rückstand der Worker, endet die Instanz mit `FAILED`, auch wenn das Ereignis schon festgeschrieben war.
 
 **Ausfall der Schlüsselverwaltung oder der Policy:** Scheitert ein Schritt mit `PSEUDONYMIZATION_UNAVAILABLE`,
 `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`, zählt der Durchlauf nicht als Versuch. Die Instanz bleibt `RUNNING`

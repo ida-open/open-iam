@@ -146,7 +146,7 @@ internal class EventProcessingTest {
 
     /**
      * I5: Im gesperrten und im zur Löschung vorgemerkten Mandanten bleibt die Zeile offen und wirkt nach der Rückkehr
-     * genau einmal; entfernt der Löschlauf sie vorher, bleibt sie ohne Wirkung.
+     * genau einmal; ist sie mit `eraseTenant` der Outbox entfernt, bleibt sie ohne Wirkung.
      *
      * @spec SPEC-492 Nr. 5
      * @spec SPEC-486 Nr. 1

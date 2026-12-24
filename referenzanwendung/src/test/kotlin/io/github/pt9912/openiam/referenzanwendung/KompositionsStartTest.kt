@@ -145,17 +145,20 @@ class KompositionsStartTest {
         assertEquals(leases, database.startLeases)
     }
 
-    /** @spec SPEC-429 Nr. 5 d) und e), Nr. 9 Die gebundene Brokerprüfung erhält Rollentypen und Dauerhaftigkeit. */
+    /**
+     * I15 a: Der Messaging-Adapter genügt für beide Rollen; eine weitere Angabe zur Prozessrolle gibt es nicht.
+     *
+     * @spec SPEC-429 Nr. 5 d) und e), Nr. 9 Die gebundene Brokerprüfung erhält Rollentypen und Dauerhaftigkeit.
+     */
     @Test
     fun `Die Basiskomposition fordert die Abonnements ihrer gebundenen Brokerrollen an`() {
         val coreTypes = setOf("ObjectChanged.v2", "RelationChanged.v2")
-        val calculation = mapOf("blf_broker-start_recalculation" to coreTypes)
-        val combined = calculation + ("blf_broker-start_process" to (coreTypes + "RoleAssignmentChanged.v1"))
+        val expected = mapOf(
+            "blf_broker-start_recalculation" to coreTypes,
+            "blf_broker-start_process" to (coreTypes + "RoleAssignmentChanged.v1"),
+        )
 
-        for (durability in listOf(Durability.REQUIRED, Durability.DEVIATION)) {
-            assertBrokerBinding(false, durability, calculation)
-            assertBrokerBinding(true, durability, combined)
-        }
+        for (durability in listOf(Durability.REQUIRED, Durability.DEVIATION)) assertBrokerBinding(durability, expected)
     }
 
     /**
@@ -207,7 +210,6 @@ class KompositionsStartTest {
     }
 
     private fun assertBrokerBinding(
-        processEventsFromBroker: Boolean,
         durability: Durability,
         expected: Map<String, Set<String>>,
     ) {
@@ -230,7 +232,6 @@ class KompositionsStartTest {
             installationId = "broker-start",
             persistence = PersistenceSettings(connections = 1),
             lease = database::decorate,
-            processEventsFromBroker = processEventsFromBroker,
             archiveObservability = archiveObserver,
             calculationMessaging = CalculationMessaging(
                 publisher, ReferenceBrokerReceptionTest.Observer, durability = durability,

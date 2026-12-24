@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Compan
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.LEAF
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.LEAF_LINK
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.PREFIX
+import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.PROCESS_SUBSCRIPTION
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.SUBSCRIPTION
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.TAIL
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.TYPE
@@ -56,8 +57,9 @@ class CalculationMessagingDurchstichTest {
 
     private fun stablePaths(graph: CalculationGraphFixture): List<List<TypedValue.Text?>> = with(graph) {
         if (broker) assertEquals(
-            listOf(SubscriptionRequest(SUBSCRIPTION, listOf("ObjectChanged.v2", "RelationChanged.v2"))),
-            publisher.requests.single().subscriptions,
+            setOf(SubscriptionRequest(SUBSCRIPTION, CORE_TYPES),
+                SubscriptionRequest(PROCESS_SUBSCRIPTION, CORE_TYPES + "RoleAssignmentChanged.v1")),
+            publisher.requests.single().subscriptions.toSet(),
         )
         assertEquals(2L, change(3, "erstes", "anna").version)
         assertEquals(2L, change(5, "zweites", "bert").version)
@@ -306,4 +308,8 @@ class CalculationMessagingDurchstichTest {
 
     private fun values(graph: CalculationGraphFixture) =
         listOf("summary", "copy", "alternate").map { graph.value(1, it) as TypedValue.Text? }
+
+    private companion object {
+        val CORE_TYPES = listOf("ObjectChanged.v2", "RelationChanged.v2")
+    }
 }
