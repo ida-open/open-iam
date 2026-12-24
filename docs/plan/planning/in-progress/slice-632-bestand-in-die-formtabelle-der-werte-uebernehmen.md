@@ -56,31 +56,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Übernahme:** Ein Target nimmt die neutrale Schemadatei der Anwendung (Pflichtangabe), bestimmt daraus die
+- [x] **Übernahme:** Ein Target nimmt die neutrale Schemadatei der Anwendung (Pflichtangabe), bestimmt daraus die
       Tabellen `pfm_` und `pfv_` je Typ (`SPEC-256` Nr. 9), richtet die fehlenden `pfv_` in einer Transaktion ein und
       füllt sie. Führt die Datei keine `pfv_`, endet der Lauf mit Fehler (B1 bis B3, B6, B7, B9, B10).
-- [ ] **Abbruch:** Eine Instanz in `RUNNING` oder ein offenes `ObjectChanged.v2` bricht den Lauf vor jeder Wirkung ab;
+- [x] **Abbruch:** Eine Instanz in `RUNNING` oder ein offenes `ObjectChanged.v2` bricht den Lauf vor jeder Wirkung ab;
       die Meldung nennt Art und Zahl, keine Werte (B4, B5, B8).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [ ] `make gates` grün. — Exit 0 auf `d72e6a5ef`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -174,7 +174,8 @@ der Isolationsstufe in B8 auf `7cba7376c`, und macht ihren Fall rot.
   übernommen; die Zeile kopiert ihn aus der Historie desselben Objekts.
 - Der Lauf kennt den Zustand der Schlüssel nicht und übernimmt auch Formen eines vernichteten Schlüssels.
   `PURGE_KEY_FORMS` entfernt sie danach: Ohne die `pfv_` eines Attributs kann dieser Lauf dort nicht abgeschlossen
-  sein, weil `removeForms` beide Tabellen liest.
+  sein, weil `removeForms` beide Tabellen liest. Den Nachweis führt
+  [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md), B16a und B16b.
 
 **Lauf von Hand:** `make value-form-upgrade` auf Commit `7cba7376c` an PostgreSQL 19 mit der Vorgabe
 `repeatable read`. Bestand: das Schema `formtabellen-vorher`, ein Objekt mit zwei Versionen und je einer Form von
@@ -244,7 +245,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Zwischen Prüfung und Übernahme könnte ein Prozess starten; die Sperren aus §3 schließen das aus, B8 belegt es —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** entfallen. B8 wartet auf einen offenen Schreiber und bricht nach dessen Commit ab. Ohne Tabellensperre,
+  mit der Prüfung davor oder ohne gesetzte Isolationsstufe wird der Fall rot; die Verifikation hat das selbst gefahren.
 
 ## 7. Closure-Notiz
 
@@ -260,7 +262,54 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, 2026-12-24.** `make value-form-upgrade` richtet die fehlenden Formtabellen der Werte aus der Schemadatei der
+Anwendung ein und füllt sie in einer Transaktion aus dem Bestand. Läuft noch ein Prozess oder ist ein
+`ObjectChanged.v2` offen, bricht der Lauf ohne Wirkung ab und nennt Art und Zahl.
+
+- **Was hat funktioniert:** Der Planreview klärte vor dem Bau, woran ein offenes Ereignis zu erkennen ist und woher der
+  Lauf die Typen kennt. Danach fand kein Review einen Fehler an der Übernahme selbst.
+- **Was ging anders als geplant:**
+  - F-1: Der Lauf setzte keine Isolationsstufe. Unter `repeatable read` als Vorgabe der Datenbank hätte die Prüfung
+    nach der Sperre einen gerade festgeschriebenen Prozess nicht gesehen. Der Lauf setzt jetzt `READ COMMITTED`, und B8
+    fährt mit der anderen Vorgabe.
+  - B10 kam beim Start hinzu: Fehlt die `pfm_` zu einer `pfv_` der Datei, bleibt diese der übrigen Migration.
+- **Review und Verifikation:** beide nicht blockierend
+  ([Review](../../../reviews/2026-12-24-slice-632-review.md),
+  [Verifikation](../../../reviews/2026-12-24-slice-632-verifikation.md)). F-1 bis F-4 sind eingearbeitet. Die
+  Verifikation fuhr 36 eigene Mutationen, alle rot, und den ganzen Weg über das Target. V-1 steht bei den Grenzen in §3.
+- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice.
+- **Übergabe:** [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+  belegt mit B16a und B16b, dass Formen eines vernichteten Schlüssels nach der Übernahme entfernt werden.
+  Bis dahin hält allein die Lesesicht sie aus Vergleichen heraus.
+- **Lerneintrag, benannte Lücke:** Eine Prüfung nach einer Sperre sieht nur dann den Stand, auf den sie gewartet hat,
+  wenn die Transaktion danach neu liest. Das hängt an der Isolationsstufe, und deren Vorgabe gehört dem Betreiber. Der
+  Fall zur Sperre war grün, weil die Testdatenbank die übliche Vorgabe hat.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Ein Fall zu einer Sperre mit anschließender Prüfung läuft
+  auch in einer Sitzung mit `repeatable read` als Vorgabe.
+- **Beobachtungs-Register:** neu
+  [Prüfung nach der Sperre](../observations/BEO-ALL/pruefung-nach-der-sperre-ohne-festes-lesebild/evidence/slice-632.md)
+  (F-1). F-2 bis F-4 ohne Eintrag: im Slice behoben. V-1 ohne Eintrag: Der Träger bestand schon.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Der Folge-Slice nennt B16a und B16b und liegt in
+  `open/`. Der Beleg im Register liegt vor. Die Prüfung der Wellen-Closure steht aus.
+- **Risiko aus §6:** entfallen, Begründung dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make test` | `c98643118` | 0 |
+| `make contract-test` | `c98643118` | 0 |
+| `make integration-test` | `c98643118` | 0 |
+| `make spec-abdeckung` | `c98643118` | 0 |
+| `make gates` | `d72e6a5ef` | 0 |
+| `make e2e-embedded` | `d72e6a5ef` | 0 |
+| `make keycloak-e2e-embedded` | `d72e6a5ef` | 0 |
+
+`d72e6a5ef` trägt gegenüber `c98643118` allein Stempel. Der Diff ändert Dateien unter `referenzanwendung/`, deshalb
+liefen beide E2E-Targets nach `SPEC-542` Anm. 10 Nr. 7. Ihre Laufnachweise nennen `d72e6a5ef` mit sauberem Arbeitsbaum:
+276 Fälle bei `e2e-embedded`, 14 und 1 bei `keycloak-e2e-embedded`, kein Fehler, keiner übersprungen. Danach kommen
+`main` (`e2c197630`) und die Closure hinzu. Laut `git diff --name-only` ändern sie allein Dateien unter `docs/` und
+`spec/`; nach Nr. 6 b) dort gelten die Läufe weiter. `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
