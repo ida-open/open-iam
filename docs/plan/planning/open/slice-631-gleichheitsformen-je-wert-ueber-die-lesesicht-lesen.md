@@ -19,7 +19,7 @@ c)) · [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-u
 **Berührte Spec-Stellen:** `SPEC-388` Nr. 7, 7 a), 7 b) und `PDS-CT-07` · `SPEC-238` Nr. 1 d) · `SPEC-236` Nr. 3 a) ·
 `SPEC-393` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-631.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
