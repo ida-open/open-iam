@@ -9,8 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle. Vorgesehen für `wave-005-iam` als vorgelagerte Festlegung: Sie geht den betroffenen
-Arbeiten der Welle voraus (Zeile der [Roadmap](../in-progress/roadmap.md#nächste-wellen), noch nicht eröffnet).
+**Welle:** [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) (geplant). Vorgelagerte Festlegung: Sie
+geht den betroffenen Arbeiten der Welle voraus.
 
 **Bezug:** [LH-FA-39](../../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung),
 [LH-FA-42](../../../../spec/lastenheft.md#lh-fa-42--rezertifizierung),

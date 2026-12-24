@@ -9,8 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle. Vorgesehen für `wave-005-iam` (Zeile der
-[Roadmap](../in-progress/roadmap.md#nächste-wellen), noch nicht eröffnet).
+**Welle:** [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
 **Bezug:** [LH-FA-42](../../../../spec/lastenheft.md#lh-fa-42--rezertifizierung),
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),

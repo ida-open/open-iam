@@ -5,8 +5,7 @@ Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv`, siehe
 Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
-**Welle:** ohne Welle. Vorgesehen für `wave-008-release` (Zeile der
-[Roadmap](../in-progress/roadmap.md#nächste-wellen), noch nicht eröffnet) (Leistungsgate).
+**Welle:** [wave-008-release](../in-progress/roadmap.md#nächste-wellen) (geplant). Leistungsgate.
 
 **Bezug:** [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) (Scope).
 
