@@ -171,7 +171,7 @@ Jede Zelle außer C1 läuft in `make architecture-fixtures`. „Kein Befund“ h
 | K2 | `acknowledge` an der Schicht `kern-port`, dieselben vier Quotungen | Exit 2 vor a-check (`SPEC-080`, `SPEC-082`) | wie K1 |
 | K3 | `allow` und `markers.ignore_symbols`, wie bisher | Exit 2 vor a-check (`SPEC-080`) | je Schlüssel aus der Prüfung entfernt |
 | K4 | jede Form aus K1 und K3 am Anfang der Konfiguration statt am Ende | Exit 2 vor a-check (`SPEC-080`) | die Suche liest wieder aus einer Pipe mit `grep -q` |
-| C1 | Bestand | `make architecture-check` Exit 0 ohne Befund | Import von `AtomicLong` in ein Typmodul des Bestands; ein Wert aus `java.sql` ausgeschrieben im Kern; Quelldatei ohne Schicht |
+| C1 | Bestand | `make architecture-check` Exit 0 ohne Befund | Import von `AtomicLong` in ein Typmodul des Bestands; im Kern ohne Import ausgeschrieben eine Klasse aus `org.springframework` und eine aus einem Typmodul; Quelldatei ohne Schicht |
 
 ### Satztabelle
 
