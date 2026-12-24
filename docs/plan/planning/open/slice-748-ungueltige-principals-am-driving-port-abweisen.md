@@ -41,18 +41,19 @@ Logeintrag je Ablehnung. Die Prüfung schützt eine Vertrauensgrenze und schreib
 lieferbar und das Log ohne sie. Festgelegt nach [Review](../../../reviews/2026-12-24-spec-382-aussteller-review.md).
 
 **Ist, geprüft am Code von `main` am 2026-12-24:** `resolve` weist allein `issuer` `system` ab, und das vor dem
-Mandanten. Ein Principal mit einem Zeichen, das ein Audit-Ereignis nicht führen kann, kommt durch. `checkSource` und
-`checkExemptionActor` im Audit-Entwurf lassen `system` für diese Abweisung nicht zu.
+Mandanten. Ein Principal mit einem Zeichen, das ein Audit-Ereignis nicht führen kann, kommt durch.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Logeintrag — [slice-063](slice-063-log-der-ablehnungen.md) schreibt ihn für jede Ablehnung ohne Ereignis; hier
   belegen die Fälle allein, dass Ereignis und Antwort die Werte nicht nennen.
+- Keine Änderung an `checkSource` und `checkExemptionActor`: Bei dieser Abweisung fehlen `source` und `inventory`
+  (`SPEC-366` Nr. 3 a) und e)).
 - Keine Änderung an `RecordPrincipalIdentity` — der ungültige Kontext endet schon in `resolve`; die Prüfungen auf
   `system` und auf Surrogate dort bleiben.
 - Kein Weg, auf dem ein Principal ein Konto ausnimmt — den Port baut
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). Hier nimmt allein der
-  Audit-Entwurf den Akteur an; der Fall über den Port steht dann dort.
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). Hier belegt G5 das
+  Ereignis ohne `inventory`; der Fall über den Port steht dann dort.
 - Keine übrigen Texte von außen in Audit-Ereignissen —
   [slice-747](slice-747-texte-von-aussen-im-audit-ereignis-je-vertrag-festlegen.md).
 - Keine Prüfung im OIDC-Adapter — [slice-511](slice-511-providerneutrale-authentisierung-bauen.md).
@@ -69,7 +70,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Abweisung:** Jeder Driving Port, der `resolve` ruft, weist einen ungültigen Principal mit `ACCESS_DENIED` ab,
       nach dem Mandanten, vor der Zuordnung und ohne Wirkung.
 - [ ] **Ereignis:** Verlangt die Operation ein Ereignis, entsteht genau eines mit `REJECTED` und
-      `{ system, invalid-principal }`, ohne die Werte. Der Audit-Entwurf nimmt diesen Akteur allein bei `REJECTED` an.
+      `{ system, invalid-principal }`, ohne die Werte.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -103,7 +104,6 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | update | Zeichenprüfung; Aussteller nach dem Mandanten prüfen |
 | `blf/core/blf-model/src/main/` | update | Zeichenprüfung für einen Principal, gemeinsam mit der aus [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditSourceAndTargetChanges.kt` (`checkSource`, `checkExemptionActor`) | update | `{ system, invalid-principal }` allein bei `REJECTED` zulassen |
 | `blf/core/blf-catalog/src/main/` (`RulePackageCatalog.kt`) | update | Ereignis der Abweisung bei den entscheidenden Handlungen am Berechtigungsmodell |
 | `blf/core/blf-security/src/test/`, `blf/core/blf-catalog/src/test/`, `blf/core/blf-model/src/test/`, `blf/ports/blf-api/src/test/` | update | Einheitsfälle |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -120,8 +120,8 @@ des Ereignisses (gelingt, scheitert). Rangfolge: Mandant vor Principal vor Zuord
 | G2 | dieselben Werte bei einer entscheidenden Handlung | `ACCESS_DENIED`, genau ein Ereignis `REJECTED` mit `{ system, invalid-principal }`, nichts geändert, Werte nicht im Ereignis | Unit | Ereignis entfällt; Ereignis nennt den übergebenen Principal |
 | G3 | wie G2, das Schreiben des Ereignisses scheitert | `PERSISTENCE_UNAVAILABLE`, nichts geändert | Unit | Code der Abweisung statt des Fehlers |
 | G4 | ungültiger Principal; Mandant fehlt, ist unbekannt, ist gesperrt | `TENANT_CONTEXT_MISSING`, `TENANT_UNKNOWN`, `TENANT_SUSPENDED`; je kein Ereignis | Unit | Principal vor dem Mandanten geprüft |
-| G5 | Entwurf für das Ausnehmen eines Kontos und für eine Quelländerung mit `invalid-principal` und `REJECTED` | angenommen | Unit | Akteur nicht zugelassen |
-| G6 | dieselben Entwürfe mit `EXECUTED` | `IllegalArgumentException` | Unit | Akteur auch bei `EXECUTED` zugelassen |
+| G5 | Entwurf `INVENTORY_ACTION`, `REJECTED`, `{ system, invalid-principal }`, ohne `inventory` | angenommen | Unit | `INVENTORY_ACTION` verlangt immer `inventory` |
+| G6 | Entwurf mit `inventory` `EXEMPTED` bzw. `LIFTED` und Aussteller `system`, je `EXECUTED` und `REJECTED` | `IllegalArgumentException` | Unit | `system` bei `REJECTED` zugelassen |
 | G7 | `principalId` mit U+0000 | nicht deshalb abgewiesen | Unit | U+0000 auch in `principalId` abgewiesen |
 
 **Satztabelle:**
@@ -145,7 +145,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-004-kern` und
 [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) liegen in `done/`; dessen
-gemeinsame Prüfung in `blf-model` wird hier erweitert. `SPEC-366` Nr. 3 e) nennt die Ausnahme (§6). Das Planreview zu
+gemeinsame Prüfung in `blf-model` wird hier erweitert. Das Planreview zu
 diesem Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
 
 **Bindung nach außen:** [slice-063](slice-063-log-der-ablehnungen.md) beginnt danach; beide ändern
@@ -176,8 +176,7 @@ dasteht.
 
 - **Zwei Sätze zum Akteur:** `SPEC-366` Nr. 3 e) sagt, `EXEMPTED` und `LIFTED` trügen nie einen Akteur des Ausstellers
   `system`; `SPEC-382` Nr. 4 verlangt ihn bei der Abweisung eines ungültigen Principals, auch wo ein Abschnitt den
-  Principal nennt. Der Plan folgt `SPEC-382`; der Architect gleicht `SPEC-366` vor dem Start an. — **Ausgang:** bei der
-  Closure.
+  Principal nennt. — **Ausgang:** entfallen: Bei einem ungültigen Kontext fehlt `inventory` (`SPEC-366` Nr. 3 e)).
 - Eine spätere Operation mit verlangtem Ereignis übergeht den Akteur `invalid-principal`. — **Ausgang:** bei der
   Closure.
 
