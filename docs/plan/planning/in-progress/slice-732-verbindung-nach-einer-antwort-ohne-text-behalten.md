@@ -31,14 +31,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Nach einer Antwort ohne Text nutzt der Keycloak-Connector dieselbe Verbindung für den nächsten Aufruf, auch
 unter Last.
 
-**Befund:** `UnneededText` in `Transport.kt` meldet sein Ergebnis schon mit den Kopfzeilen. Bei 200 mit
-`Content-Length: 0` hat die Plattform die Verbindung dann womöglich noch nicht zurückgelegt, und der nächste Aufruf baut
-eine neue auf. Messung des Implementers unter Last: 1112 neue Verbindungen bei 1200 Aufrufen, mit der Korrektur 0 bei
-1200.
+**Befund:** `UnneededText` in `Transport.kt` meldete sein Ergebnis vor diesem Slice schon mit den Kopfzeilen. Bei 200
+mit `Content-Length: 0` hatte die Plattform die Verbindung dann womöglich noch nicht zurückgelegt, und der nächste
+Aufruf baute eine neue auf. Messung des Implementers unter Last: 1112 neue Verbindungen bei 1200 Aufrufen, mit der
+Korrektur 0 bei 1200.
 
 **Folge:** Der Fall „eine Antwort ohne Text behält die Verbindung“ (`KeycloakTargetDeadlineTest`) war unter Last rot.
-Das KDoc von `UnneededText` und die Zelle Z-13 aus slice-714 stimmen nicht. Ergebnis und Zeitgrenze eines Aufrufs sind
-nicht betroffen; im Betrieb kostet es zusätzliche TLS-Handshakes.
+Das KDoc von `UnneededText` und die Zelle Z-13 aus slice-714 stimmten nicht. Ergebnis und Zeitgrenze eines Aufrufs
+waren nicht betroffen; im Betrieb kostete es zusätzliche TLS-Handshakes.
 
 **Grundlage:** Die Spezifikation sagt die Wiederverwendung einer Verbindung nicht zu, weder in `SPEC-135` noch in
 `SPEC-163`. Der Slice stellt her, was KDoc und Fall des Connectors nennen, und ändert die Spezifikation nicht.
@@ -96,10 +96,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Transport.kt` | update | `UnneededText`: Mit angekündigtem Text ist das Ergebnis sofort da. Ohne einen ist es mit `onComplete` oder `onError` da; KDoc dazu. Für V-2 und V-5 wird die Klasse im Modul sichtbar (`internal`) |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Transport.kt` | update | `UnneededText`: Mit angekündigtem Text ist das Ergebnis sofort da. Ohne einen ist es mit `onComplete` oder `onError` da; KDoc dazu. Für V-2 und V-5 ist die Klasse im Modul sichtbar (`internal`) |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetDeadlineTest.kt` | update | V-1, V-3, V-4 und V-6; Tag am Fall aus Z-13 |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/UnneededTextTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | V-2 und V-5 unmittelbar am Empfänger, ohne Netz und ohne Last |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TargetTestBase.kt` | update, falls nötig | Antwort für V-6: Kopfzeilen mit Länge 0 ohne Abschluss |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/UnneededTextTest.kt` | neu | V-2 und V-5 unmittelbar am Empfänger, ohne Netz und ohne Last |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TargetTestBase.kt` | update | `VerbatimServer` für V-4 und V-6: Der Server der JDK sendet weder einen Text bis zum Ende der Verbindung noch unvollständige Kopfzeilen |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel allein aus den Läufen |
 
 Träger ist `make test` auf JDK 21 und 25.
@@ -114,7 +114,11 @@ Träger ist `make test` auf JDK 21 und 25.
 | V-6 Zeitgrenze | Entzug: Kopfzeilen mit 200 und `Content-Length: 0`, die Leerzeile danach fehlt | Ende an der Zeitgrenze mit `OUTCOME_UNKNOWN`, die Verbindung ist geschlossen | Warten auf die Antwort ohne Frist |
 
 Lässt sich die Mutation einer Zelle nicht wie genannt herstellen, nennt der Implementer hier eine andere, die dieselbe
-Erwartung bricht.
+Erwartung bricht. Alle ließen sich wie genannt herstellen. Bei V-3 gibt die Mutation dazu die Eigenschaft
+`jdk.httpclient.allowRestrictedHeaders` frei, sonst nimmt der `HttpClient` die Kopfzeile `Connection` nicht an.
+
+„Alle Aufrufe eines Laufs“ in V-1 und V-3 sind auch Token, Selbsttest und lesende Aufrufe: Die Fälle verlangen genau
+eine Verbindung über alle.
 
 **Tag am Fall aus Z-13:** `@spec SPEC-135` entfällt. Der Fall prüft die Verbindung, und dazu sagt `SPEC-135` nichts. Das
 KDoc nennt sie als Eigenschaft des Connectors, die die Spezifikation nicht zusagt. `SPEC-135` verliert keinen Nachweis:
@@ -176,6 +180,53 @@ Verifikation und Lerneintrag.
 ## 7. Closure-Notiz
 
 Bei der Closure ausfüllen.
+
+### Belege des Baus
+
+**Rot vor Grün:** Commit `5ff04b2b3` trägt die Fälle bei unverändertem Ablauf. Rot sind dort V-2 und V-5, je auf JDK 21
+und 25: „fertig vor dem Ende ==> expected: <false> but was: <true>“. V-1, V-3, V-4 und V-6 waren in diesem Lauf grün;
+für V-1 steht die Messung.
+
+**Messung:** vorher auf `5ff04b2b3`, nachher auf `9233bdad8`, je in einer Wegwerfkopie. Aufbau: ein `HttpClient` wie im
+Connector, ein HTTPS-Server auf `127.0.0.1`, 1200 `DELETE` nacheinander über `Transport.send`; gezählt ist jeder Wechsel
+des Client-Ports nach der ersten Verbindung. Last: 40 rechnende Threads in derselben JVM auf 20 Kernen. Auf dem Rechner
+liefen daneben andere Builds, auch in den Läufen ohne eigene Last. JDK 21.0.13.1 und 25.0.5.1.
+
+| Antwort | Last | JDK | Neue Verbindungen vorher | Nachher |
+|---|---|---|---|---|
+| 200, Länge 0 | 40 Threads | 21 | 1097 | 0 |
+| 200, Länge 0 | 40 Threads | 25 | 1132 | 0 |
+| 200, Länge 0 | keine eigene | 21 | 0 | 0 |
+| 200, Länge 0 | keine eigene | 25 | 904 | 0 |
+| 204 | 40 Threads | 21 und 25 | 0 | 0 |
+| 204 | keine eigene | 21 und 25 | 0 | 0 |
+
+204 war schon vorher unauffällig. Das ganze `apply` aus V-1 und V-3 unter derselben Last, je 100 Läufe, mehr als eine
+Verbindung: mit 200 vorher 95 (JDK 21) und 89 (JDK 25), nachher 0; mit 204 vorher und nachher 0.
+
+**Mutationen:** in einer Wegwerfkopie auf `9233bdad8`, je auf JDK 21 und 25 mit `KeycloakTargetDeadlineTest` und
+`UnneededTextTest`. Ohne Mutation sind beide Klassen grün.
+
+| Mutation | Rote Fälle |
+|---|---|
+| V-1: jede Antwort ohne gebrauchten Text gilt als angekündigt | „eine Antwort ohne Text behält die Verbindung“ (mit 200; 204 blieb grün), „ein Lesen mit 404 ohne Text behält die Verbindung“ |
+| V-2: Ergebnis mit den Kopfzeilen fertig | „eine Antwort ohne Text endet erst mit dem Abschluss“, „ein Fehler beendet eine Antwort ohne Text ohne Ausnahme“ |
+| V-2: `onComplete` beendet nicht | „eine Antwort ohne Text endet erst mit dem Abschluss“, die beiden Fälle aus V-1 und weitere |
+| V-3: jeder Aufruf meldet `Connection: close` an | „eine Antwort ohne Text behält die Verbindung“, schon mit 204, und „ein Lesen mit 404 ohne Text behält die Verbindung“ |
+| V-4: wartet auch bei angekündigtem Text auf den Abschluss | „einen angekündigten Text bricht der Entzug in jeder Form ab“ und vier Fälle aus slice-714 |
+| V-4: bricht den Text nicht ab | „einen angekündigten Text bricht der Entzug in jeder Form ab“, „nach einem Entzug ohne Text ist die Verbindung geschlossen …“ |
+| V-4: ein Text in Stücken gilt nicht als angekündigt | „einen angekündigten Text bricht der Entzug in jeder Form ab“ |
+| V-4: ein Text bis zum Ende der Verbindung gilt nicht als angekündigt | „einen angekündigten Text bricht der Entzug in jeder Form ab“ |
+| V-5: `onError` beendet nicht | „ein Fehler beendet eine Antwort ohne Text ohne Ausnahme“ |
+| V-5: `onError` macht den Ausgang zum Fehler | „ein Fehler beendet eine Antwort ohne Text ohne Ausnahme“ |
+| V-6: Warten ohne Frist | „ohne das Ende der Kopfzeilen endet ein Entzug mit der Länge 0 an der Zeitgrenze“ und fünf Fälle aus slice-714 |
+
+**Läufe** auf `9233bdad8`, je Exit 0: `make test`, `make contract-test`, `make integration-test`, `make spec-abdeckung`.
+`2409573b3` trägt Stempel und Matrix; `make stempel-check` endet dort mit Exit 0.
+
+**E2E:** Kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. `git diff --name-only $(git merge-base main HEAD)` nennt vier
+Dateien unter `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/`, `docs/developer/spec-abdeckung.md`,
+diesen Plan und Dateien unter `stempel/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
