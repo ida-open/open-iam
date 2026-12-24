@@ -253,6 +253,38 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
+### Mutationen des Implementers
+
+Je Zeile eine oder mehrere Änderungen am Stand `f8c28fd53`, jede einzeln in einer Wegwerfkopie gefahren; für den
+scheiternden Adapter und die Anlage mit den Prüfungen, die erst danach dazukamen. Jede Änderung machte den Fall rot,
+der unveränderte Stand ist grün.
+
+| Zelle | Mutation | roter Fall |
+|---|---|---|
+| D1 | `PSEUDONYMIZATION_UNAVAILABLE` fehlt in den Codes ohne Versuch | ProcessStepDeferralTest „ein Ausfall der Pseudonymisierung zählt auf keinem Weg einen Versuch“ |
+| D1 | nur Auswertungsfehler ausgenommen; nur Abweisungen ausgenommen | derselbe |
+| D1 | der erste Konflikt gilt schon als Ausfall | ProcessStepDeferralTest „der erste Konflikt im letzten erlaubten Durchlauf zählt als Versuch“ |
+| D2, Bestandsfälle | wie D1, erste Zeile | ProcessPseudonymStepTest „eine beschädigte gespeicherte Form wiederholt ohne Versuch“, „der zweite Konflikt gleich welcher Ursache wiederholt ohne Versuch“ |
+| D3 | Wartezeit aus `stepAttempts`; Grenze vor dem Jitter; Policy-Codes bleiben bei 2 s | ProcessStepDeferralTest „die Wartezeit wächst mit den Durchläufen ohne Versuch bis zur Grenze“ |
+| D4 | Aufgabe nach der Höchstzahl auch ohne Versuch | ProcessStepDeferralTest „nach der Behebung wirkt der Entzug genau einmal“ |
+| D4 | neue `commandId` je Durchlauf | ProcessStepDeferralTest „nach der Behebung wirkt der Entzug genau einmal“ |
+| D5 | neuer Schritt behält die Zahl | ProcessStepDeferralTest „nach der Behebung wirkt der Entzug genau einmal“ |
+| D5 | gezählter Versuch behält die Zahl | ProcessStepDeferralTest „ein gezählter Versuch beginnt die Durchläufe ohne Versuch neu“ |
+| D5 | Absturz oder Ende behält die Zahl; Leseprobe der Übernahme ohne den Code | ProcessStepDeferralTest „ein Absturz zählt als Versuch und beginnt die Durchläufe neu“ |
+| D6 | jeder Fehler zählt nicht als Versuch | ProcessStepDeferralTest „jeder andere Fehler zählt als Versuch“ |
+| D7 | Buchung ohne gültige Lease; Signal vor dem Commit; Signal ohne Buchung | ProcessStepDeferralTest „ohne Lease und ohne Commit bleibt der Durchlauf ohne Buchung und Signal“ |
+| D7 | Ereignis nur beim ersten Durchlauf | ProcessStepDeferralTest „jeder Durchlauf erfasst das Ereignis seiner Abweisung“ |
+| D8 | Zähler fehlt; Kennung als Attribut; Logeintrag ohne `step_id` | wie D1, erste Zeile |
+| D8 | Signal auch bei gezähltem Versuch | ProcessStepDeferralTest „jeder andere Fehler zählt als Versuch“ |
+| D8 | Ausnahme des Adapters schlägt durch; ohne Adapter kein Logeintrag | ProcessStepDeferralTest „ein fehlender oder scheiternder Adapter hält den Schritt nicht auf“ |
+| D8 | `Basiskomposition` ohne `observability` am Kern (Lauf mit Docker) | ProzessPseudonymDurchstichTest „Konflikte an Siegelzeile und Suchschlüssel teilen sich eine Wiederholung“ |
+| D9 | Lesen verlangt einen Wert | ProcessInstancesTest „eine Bestandszeile ohne step_deferrals gilt als 0“ |
+| D9 | Anlage ohne `step_deferrals` | ProcessKernelGrundlageTest „die Anlage aus ObjectChanged bindet Ereignisgrundlage, …“ |
+| D9 | `copy` der früheren Form verliert die Zahl | ProcessInstancesTest „ProcessInstance behaelt die JVM-Form ohne die Belegfelder“ |
+| D9 | Hinweg ergänzt die Spalte mit Vorgabe 0 (Lauf mit Docker) | NeutralesUpgradeIntegrationTest „Upgrade der Durchläufe ohne Versuch beginnt ohne Wert und nimmt danach Zahlen an“ |
+
+### Closure
+
 Entsteht bei der Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
