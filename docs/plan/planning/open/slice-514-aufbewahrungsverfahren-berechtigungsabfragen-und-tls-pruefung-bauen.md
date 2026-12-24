@@ -172,8 +172,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) ist
 eröffnet, [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in `done/`, die ADR
 und `SPEC-222` Nr. 4 b) (3) zum Nachweis einer entfernten Kette liegen auf `main`, soweit der Teil die Aufbewahrung
-baut, und §3 nennt höchstens zwei der drei Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile
-übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
+baut, die Frage zum Anker aus §6 ist beantwortet, und §3 nennt höchstens zwei der drei Gegenstände aus dem Ziel; sonst
+zerlegt der Planner vorher, die Teile übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490
+§3 zieht ihren Träger nach.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -199,6 +200,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
+- **Frage an den Architect, Anker eines regulären Prüfpunkts:** Nach `SPEC-222` Nr. 2 b) übernimmt auch ein regulärer
+  Prüfpunkt den Anker des vorigen, ohne dessen Signatur zu prüfen; ein gefälschter Anker würde so mit gültiger
+  Signatur fortgeschrieben. Beim Restore gilt der Anker des jüngsten Prüfpunkts mit gültiger Signatur (Nr. 5 (d),
+  Zelle R-30 aus slice-578); dieselbe Regel gehört hierher. Sie ist vor dem Start zu klären, danach erhält §3 ihre
+  Zelle. — **Ausgang:** bei der Closure.
 - slice-510 wartet für die beiden Audit-Positionen aus §1 auf das Aufbewahrungsverfahren; teilt sich dieser Slice, nennt
   der Start von slice-510 den Teil, der es baut. — **Ausgang:** bei der Closure.
 

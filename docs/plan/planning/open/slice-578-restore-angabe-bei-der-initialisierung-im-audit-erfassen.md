@@ -200,7 +200,7 @@ S die Sekunden bis `restoredAt`, n die `sequence` des neuen Prüfpunkts):
 | R-27 | `restoredAt` in Nanosekunden, Prüfpunkt steht aus, Start mit derselben Angabe, auch gegen PostgreSQL | nachgeholt; `from` und `to` auf Millisekunden abgeschnitten | Vergleich mit dem ungekürzten Wert | Unit, E2E |
 | R-28 | zwei Instanzen holen gleichzeitig nach | ein Prüfpunkt, ein `AUDIT_CHECKPOINT` | Prüfung auf vorhandenen Prüfpunkt vor der Sperre des Kettenkopfs | E2E |
 | R-29 | wiederhergestellter Mandant ohne Ereignis und ohne Kettenkopf; erster Start ohne Schlüssel, zweiter Start mit derselben Angabe und Schlüssel | `recordRestore` liefert beide Male `true`, der Prüfpunkt ist nachgeholt, kein zweites `AUDIT_RESTORE` | `AUDIT_RESTORE` als erstes Ereignis zählt als Anlage nach dem Restore | Unit |
-| R-30 | je ein Lauf: jüngster Prüfpunkt beschädigt; Ereignis zum Kettenkopf beschädigt; ein früheres Ereignis beschädigt | der Start gelingt, `AUDIT_RESTORE` und Prüfpunkt entstehen; r ist die `sequence` des beschädigten Prüfpunkts, `anchorHash` der des jüngsten lesbaren, sonst die Kettenwurzel; `from` ist bei beschädigtem Kopf `1970-01-01T00:00:00Z`; die Prüfung meldet den Schaden | Lesen mit `checkpoints` bzw. `records`, das bei Schaden `UNAVAILABLE` wirft | Unit |
+| R-30 | je ein Lauf: jüngster Prüfpunkt strukturell beschädigt; jüngster lesbar mit ungültiger Signatur und gefälschtem `anchorHash`, Anfang der Kette entfernt; kein Prüfpunkt mit gültiger Signatur; Ereignis zum Kettenkopf beschädigt; ein früheres Ereignis beschädigt | Start gelingt, `AUDIT_RESTORE` und Prüfpunkt entstehen; r ist die `sequence` des schadhaften Prüfpunkts, `anchorHash` der des jüngsten mit gültiger Signatur, sonst die Kettenwurzel; `from` ist bei beschädigtem Kopf `1970-01-01T00:00:00Z`; die Prüfung meldet den Schaden, im zweiten Lauf `CHECKPOINT_SIGNATURE_INVALID` und `CHAIN_BROKEN`, auch in einer späteren Prüfung | Lesen mit `checkpoints` bzw. `records`; Anker des jüngsten lesbaren Prüfpunkts ohne Prüfung der Signatur; r aus dem jüngsten gültigen | Unit |
 
 **Abgrenzung zu R-6:** Die `IllegalArgumentException` vor `sign` ist kein Signaturausfall, der Zweig aus R-5 fängt sie
 nicht ab. Als nicht erreichbar zählen allein `keys`, die Wahl des Schlüssels und `sign` (`SPEC-458` Nr. 2).
@@ -227,7 +227,7 @@ nicht ab. Als nicht erreichbar zählen allein `keys`, die Wahl des Schlüssels u
 | Nr. 5 (b) | `from`, `to`, `fromSequence`, `toSequence`, leerer Bereich, nie benutzte Kette; Ereignis zum Kettenkopf nicht lesbar; `from` nach `to`; Millisekunden (`SPEC-268`) | R-1, R-2, R-16, R-17, R-25, R-27, R-30 |
 | Nr. 5 (b) | Herkunft von `lastKnownSequence` beim Betreiber | Ausnahme: Handlung des Betreibers, steht in `betrieb-restore.md` |
 | Nr. 5 (c) | `AUDIT_RESTORE` mit seinen Feldern, ohne Kopf ohne `headAuditId` | R-3, R-17 |
-| Nr. 5 (d) | n mit und ohne L; verlorene Nummer in der Lücke; Kürzung danach; zu kleines L; Anker ohne vorigen und bei beschädigtem Prüfpunkt | R-1, R-2, R-16, R-30 |
+| Nr. 5 (d) | n mit und ohne L; verlorene Nummer in der Lücke; Kürzung danach; zu kleines L; Anker ohne vorigen Prüfpunkt und bei schadhaftem, auch mit ungültiger Signatur | R-1, R-2, R-16, R-30 |
 | Nr. 5 (e) | Folgen je Teilnehmer, danach Ablage und Prüfung | R-8, R-10, R-11; Ausnahme: Inhalt der weiteren Folgen, §1 |
 | Nr. 5 (f) | Installation nach den Mandanten | R-3, R-7 |
 | Nr. 5 (g) | Ereignis bleibt, Start läuft weiter, Prüfpunkt steht aus und trägt Grenzen und jüngsten Kopf | R-5, R-19 |
