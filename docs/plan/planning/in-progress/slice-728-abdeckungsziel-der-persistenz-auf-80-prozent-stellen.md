@@ -84,6 +84,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `.d-check.yml` | update | Pin `coverage-line-target` und sein Teil des Kommentars entfallen: Ohne Zeile meldet er `pinsync-no-match` |
 | `harness/sensors/coverage-check.md` | update | §Ziele: kein Modul mit eigenem Ziel, kein Pin |
 | `docs/plan/adr/README.md` | update | Status von [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md): „Accepted; Ziel nach Nr. 1 ausgelaufen“ |
+| `tools/repo/coverage-check.sh` | update | Kopfkommentar: `SPEC-538` nennt allein das Ziel 80 jedes Moduls; kein Verhalten |
+| `stempel/fixtures-coverage-check` | update | vom Lauf `make coverage-fixtures` geschrieben, siehe Abweichung |
+
+**Abweichung nach dem Review:** Der Kopfkommentar des Skripts nannte noch eigene Ziele in `SPEC-538`. Das Skript gehört
+zum Eingang von `fixtures-coverage-check`; seine Änderung macht diesen Stempel ungültig. Entgegen der Annahme in §2, kein
+eingecheckter Stempel werde ungültig, ist er darum mit `make coverage-fixtures` erneuert. Kein anderer Stempel ist
+betroffen, und ein E2E-Auslöser ist die Änderung nicht.
 
 | Zelle | Träger | Erwartung | Mutation |
 |---|---|---|---|
