@@ -119,8 +119,8 @@ class PseudonymLaufanlageTest {
     }
 
     /**
-     * Kein Anlass sind das Ablösen eines Schlüssels, ein weiterer, nicht aktiver, ein Vernichten im Tresor und ein
-     * früheres `compromisedFrom` als das erfasste.
+     * Kein Anlass sind das Ablösen eines Schlüssels, Widerruf und Kompromittierung eines `MAC`-Schlüssels, ein
+     * weiterer, nicht aktiver, ein Vernichten im Tresor und ein früheres `compromisedFrom` als das erfasste.
      *
      * @spec SPEC-241 Nr. 2 a)
      */
@@ -131,7 +131,8 @@ class PseudonymLaufanlageTest {
         active(key("mac-1", MAC), vault, old)
         reconcile()
         sicht.keys = listOf(
-            key("mac-1", MAC, retiredAt = at), key("mac-2", MAC, later), vault, key("vault-2", VAULT, later),
+            key("mac-1", MAC, retiredAt = at, revokedAt = at, compromisedFrom = at), key("mac-2", MAC, later),
+            vault, key("vault-2", VAULT, later),
             old.copy(compromisedFrom = from, destroyedAt = at),
         )
         reconcile()
