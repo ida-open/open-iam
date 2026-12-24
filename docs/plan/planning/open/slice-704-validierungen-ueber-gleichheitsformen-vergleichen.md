@@ -186,7 +186,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       baut,
 - [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md), der die Auswertung am Objektbefehl
       baut,
-- [slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md), der sie am Prozessbefehl baut: Beide Wege
+- [slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md), der sie am Prozessbefehl baut:
+  Beide Wege
   bekommen den Vergleich in einem Zug, und beide Slices ändern `ObjectValidations.kt`.
 
 Der Planner liest §3 dann gegen den Stand auf `main`.

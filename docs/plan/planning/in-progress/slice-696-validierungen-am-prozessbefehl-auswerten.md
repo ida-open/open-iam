@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 · `SPEC-440` Nr. 5 · `SPEC-123`, „Ausgewertete Regeln“ a) bis c) · `SPEC-340` Nr. 3 d) · `SPEC-402` Nr. 7 f) — gelesen,
 nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-696.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -74,9 +74,11 @@ reicht die Validierungen an beide Handler, `Basiskomposition` und `BlfModelCompo
 - Kein Vergleich pseudonymisierter Werte über Gleichheitsformen —
   [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet ihn danach an beide Wege.
 - Keine ungezählte Wiederholung bei `PSEUDONYMIZATION_UNAVAILABLE` —
-  [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md). Dieser Slice
+  [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md).
+  Dieser Slice
   hält allein fest, dass der Code keinen Rückgriff auf O auslöst.
-- Kein `DECIDE` und kein `REQUEST_ACTION` — [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+- Kein `DECIDE` und kein `REQUEST_ACTION` —
+  [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 - Keine Szenarien `PSEUDO-E2E-024` (d) und (e) —
   [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Kein eigener Vorteil einer neuen, ruhenden Beziehung —
@@ -260,13 +262,15 @@ Befunde F-1 bis F-7 des [Startreviews](../../../reviews/2026-12-24-plan-slice-69
 slice-651 geht voraus, weil er die Wahl zwischen N und O ändert, die W1 bis W5 prüfen, dazu
 `ProzessStandwahlPostgresTest.kt`; eine Zusage von ihm braucht dieser Slice nicht.
 [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
-[slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) ändern den Prozessschritt, den W1 bis W5 und B3
+[slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) ändern den Prozessschritt, den W1 bis W5
+und B3
 prüfen, slice-641 auch `ObjectProcessObjectCommands.kt` und `ProzessStandwahlPostgresTest.kt`; dieser Slice läuft nicht
 neben ihnen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) beginnt, bevor
-[slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) beginnt, bevor `wave-004-kern`
+[slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) beginnt, bevor
+`wave-004-kern`
 schließt und damit vor dem ersten Release (`wave-008-release`): Bis dahin ist ein Prozessbefehl auf Typen mit aktiver
 `REJECT`-Regel gesperrt.
 
