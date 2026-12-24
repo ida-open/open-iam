@@ -66,6 +66,11 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
   Architekturregel wird gesenkt oder ausgenommen (AGENTS.md §3.6), oder eine
   `Accepted`-ADR wird inhaltlich überschrieben statt per Folge-ADR abgelöst
   (§3.5)
+- **Eintrag in `allowed_imports` ohne Grundlage** — der Diff nimmt in `.a-check.yml` einen Eintrag auf, der weder zu
+  einem Typ nach `SPEC-254` gehört, den ein Import voraussetzt, noch zu `blf-api` noch zu den Typmodulen. Er ändert die
+  Regel `SPEC-076` d)
+  ([ADR-0074](../../docs/plan/adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 2 b)). · seit slice-604 —
+  Durchsetzung: Review; permanent
 - **Einzelschreiberzone verletzt** — die Prüfung nach SPEC-082 läuft in einem stets ausgeführten,
   ungestempelten Test und hält die tatsächlichen Hauptquellsätze samt Dateimenge. Das Review prüft zusätzlich
   zusammengesetzte Tabellennamen, ausschließlich private Tabellennamenkonstanten, Quellsatz- und Schemaortgrenzen
@@ -116,7 +121,8 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
   einem Lesepfad außerhalb von `ARC-061` innerhalb von `blf-engine` und `blf-security` (`ARCH-NEG-11`), ein Zugriff auf
   diese beiden Ports oder auf `ProcessStepPort` (`ARCH-NEG-20`) ohne ihren Namen (inferierter Typ, weitergereichtes
   Objekt, Typalias oder Unterschnittstelle aus einer Zone) oder in einem gespiegelten Zonenpfad, ein Import eines
-  Driving Ports in einem Modul einer registrierten Activity (`ARCH-NEG-19`), ein ausgeschriebener Name, den ein
+  Driving Ports in einem Modul einer registrierten Activity (`ARCH-NEG-19`), ein Import in einer Java-Datei, der allein
+  gegen die Rolle hinter einer erlaubten Modulkante verstößt (`HEX-03`), ein ausgeschriebener Name, den ein
   Textmuster oder die Worker-Bindung verbietet, nach einem `/*` oder in der Zeile nach einem `//` in einer mehrzeiligen
   Zeichenkette (`"""`, Kotlin und Java) oder in einer Zeichenkette innerhalb einer Kotlin-Vorlage
   ([Sensor-Beschreibung](../../harness/sensors/architecture-check.md) §Grenze Nr. 13). Der Reviewer sucht diese Regeln
@@ -128,8 +134,8 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
   Prüfpunkt und Restore nutzen `saveCheckpoint` im spezifizierten Ablauf. Leser halten ihre Lesemethoden,
   die Verdrahtung bindet die Ports (`SPEC-222`, `SPEC-441` Nr. 7, `SPEC-481`, `SPEC-482`). Ein übersehener Verstoß
   löst die erneute Bewertung aus ([ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 b)).
-- **Beispiel zur verbietenden Zeile** — Für neue oder geänderte Verbote in `tech`, `constructs` und der Allowlist
-  unter `shapes` prüft das Review die Zuordnung nach [ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1.
+- **Beispiel zur verbietenden Zeile** — Für neue oder geänderte Verbote in `tech`, `constructs`, `allowed_imports`,
+  `implements`, `forbidden_constructs` und der Allowlist unter `shapes` prüft das Review die Zuordnung nach [ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1.
   Für einen bisher unbelegten, jetzt prüfbaren Fall gehören Spec-Fall, Beispiel für genau diese Zeile und erwarteter
   Befund in denselben Slice. Ein fehlendes Beispiel ist MEDIUM.
 

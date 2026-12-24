@@ -42,7 +42,7 @@ Folge-ADR nach einer Messung auf ruhigem Rechner vor. Alle Läufe bisher liefen 
 alten, 6,5 s mit der neuen Konfiguration; Verifikation von slice-604: 6,8 bis 7,8 s). Der Operator wählt zwischen
 einer schnelleren Mustersuche in a-check und einer neuen Grenze. Der Punkt liegt hier, weil beide Entscheidungen
 denselben ruhigen Rechner und dieselbe Messung je Teilschritt brauchen. Übernommen aus
-[slice-604](../in-progress/slice-604-schalter-von-a-check-uebernehmen.md) (Verifikation, V-1).
+[slice-604](../done/slice-604-schalter-von-a-check-uebernehmen.md) (Verifikation, V-1).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -76,7 +76,7 @@ denselben ruhigen Rechner und dieselbe Messung je Teilschritt brauchen. Übernom
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Der Rechner hat Speicher für einen Messlauf ohne Fremdlast, und
-slice-604 liegt in `done/`: Seine Schalter ändern die Dauer von `architecture-check`.
+slice-604 liegt in `done/` (erfüllt): Seine Schalter ändern die Dauer von `architecture-check`.
 
 - `in-progress` → `next`: Die Teilschritte lassen sich nicht getrennt messen.
 - `in-progress` → `open`: Ein anderer Lauf ändert die Gate-Kette in `repo.mk` oder `harness/mk/`.
