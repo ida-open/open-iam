@@ -45,6 +45,7 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
         answers.clear()
         calls.clear()
         trace.clear()
+        ports.clear()
         tokens = 0
     }
 
@@ -449,18 +450,77 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
     }
 
     /**
-     * Eine Antwort ohne angekündigten Text, 204 oder 200 mit der Länge 0, lässt die Verbindung offen: Das Deaktivieren
-     * und beide Entzüge gehen über dieselbe.
-     *
-     * @spec SPEC-135 Klasse nach dem Status, ohne Warten auf den Text
+     * Nach einer Antwort ohne angekündigten Text, 204 oder 200 mit der Länge 0, auf das Deaktivieren und den ersten
+     * Entzug geht jeder Aufruf des `apply` über dieselbe Verbindung. Das ist eine Eigenschaft des Connectors; die
+     * Spezifikation sagt sie nicht zu.
      */
     @Test
     fun `eine Antwort ohne Text behält die Verbindung`() {
         for (status in listOf(204, 200)) {
             revoking(Answer(status), deactivated = status)
             assertEquals(Outcome.ACCEPTED, within { disablingAll() }.outcome)
-            assertEquals(ports[deactivate], ports[revokeRealm], "$status nach dem Deaktivieren")
-            assertEquals(ports[revokeRealm], ports[revokeGroup], "$status nach dem ersten Entzug")
+            assertEquals(1, ports.values.toSet().size, "Verbindungen mit $status: $ports")
+        }
+    }
+
+    /**
+     * Nach einem 404 mit der Länge 0 auf das Lesen über die Kennung geht die Suche über dieselbe Verbindung und findet
+     * keinen Benutzer. Das ist eine Eigenschaft des Connectors; die Spezifikation sagt sie nicht zu.
+     */
+    @Test
+    fun `ein Lesen mit 404 ohne Text behält die Verbindung`() {
+        answer(readUser, 404)
+        answer(users, 200, "[]")
+
+        val state = connector.read()
+
+        assertEquals(null to emptyList<Any>(), state.failure to state.matches)
+        assertEquals(listOf(readUser, users), calls)
+        assertEquals(1, ports.values.toSet().size, "Verbindungen: $ports")
+    }
+
+    private fun disablingAt(endpoint: Endpoint, target: KeycloakTarget): ProvisioningResult {
+        val command = kindsCommand(want(realmViewer, state = TargetObjectState.DISABLED))
+        val access = kinds.access.copy(endpoints = listOf(endpoint))
+        return within { target.apply(command.copy(target = kinds.copy(access = access)), Session()) }
+    }
+
+    /**
+     * Ein Entzug mit 200, dessen angekündigter Text ausbleibt, ist lange vor der Zeitgrenze angenommen, und der
+     * Connector schließt die Verbindung: mit einer Länge größer 0, in Stücken und bis zum Ende der Verbindung.
+     *
+     * @spec SPEC-135 Klasse nach dem Status, ohne Warten auf den Text
+     */
+    @Test
+    fun `einen angekündigten Text bricht der Entzug in jeder Form ab`() {
+        for (length in listOf("Content-Length: 100\r\n", "Transfer-Encoding: chunked\r\n", "")) {
+            revoking()
+            VerbatimServer(revokeRealm, "HTTP/1.1 200 OK\r\n$length\r\n").use { server ->
+                val result = disablingAt(server.endpoint, connector)
+
+                assertEquals(Outcome.ACCEPTED to null, result.outcome to result.failure, length)
+                assertEquals(listOf(deactivate, revokeRealm, revokeGroup, assignRealm), writes(), length)
+                within { server.awaitClosed() }
+            }
+        }
+    }
+
+    /**
+     * Fehlt nach 200 und der Länge 0 die Leerzeile, sind die Kopfzeilen nicht vollständig: Der Entzug endet an der
+     * Zeitgrenze mit unbekanntem Ausgang, und die Verbindung ist geschlossen.
+     *
+     * @spec SPEC-163 Ende des Aufrufs
+     * @spec SPEC-135 Timeout bei einem schreibenden Aufruf
+     */
+    @Test
+    fun `ohne das Ende der Kopfzeilen endet ein Entzug mit der Länge 0 an der Zeitgrenze`() {
+        revoking()
+        VerbatimServer(revokeRealm, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n").use { server ->
+            val result = disablingAt(server.endpoint, short)
+
+            assertEquals(Outcome.FAILED to ErrorClass.OUTCOME_UNKNOWN, result.outcome to result.failure?.errorClass)
+            assertEquals(listOf(deactivate, revokeRealm, revokeGroup), writes())
+            within { server.awaitClosed() }
         }
     }
 

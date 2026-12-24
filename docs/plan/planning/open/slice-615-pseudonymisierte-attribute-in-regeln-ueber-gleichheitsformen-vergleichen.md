@@ -17,8 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md)
 
 **Berührte Spec-Stellen:** `SPEC-238` Nr. 1 a), b), d), e) und f) · `SPEC-235` Nr. 3 und Nr. 7 b) · `SPEC-237` Nr. 4 ·
-`SPEC-388` Nr. 1 b), 1 d) und 7 · `SPEC-460` Nr. 10 · `SPEC-461` Nr. 6 · `SPEC-004` d) bis f) · `SPEC-173` — gelesen,
-nicht geändert.
+`SPEC-388` Nr. 1 b), 1 d) und 7 · `SPEC-385` Nr. 4 a) und 8 c) · `SPEC-242` (`PSEUDO-E2E-005`) · `SPEC-460` Nr. 10 ·
+`SPEC-461` Nr. 6 · `SPEC-004` d) bis f) · `SPEC-173` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -60,6 +60,9 @@ liegen jetzt in [slice-630](../done/slice-630-gleichheitsformen-je-wert-speicher
   diesen Vergleich. Bis dahin bleibt die Sperre der Pfade dort.
 - Kein `validate` und `evaluate` mit vorgegebenen Werten —
   [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+- Kein Regelteil von `PSEUDO-E2E-005` (Pakete, Vergleich ohne gemeinsamen lesbaren Schlüssel) —
+  [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) führt ihn gegen PostgreSQL; hier
+  liegen die Teile zu Typdeklaration und Policy-Port.
 - Keine Änderung am Vergleich der Policy (`SPEC-385` Nr. 4 a)) — gebaut; sein Ausgang „unbekannt“ gilt in Regeln nicht.
 
 ## 2. Definition of Done
@@ -93,9 +96,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] **E2E-Szenarien:** `PSEUDO-E2E-005` läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts hat
-      einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der
-      Slice nach `in-progress/` geht. Hier liegen die Teile zu Typdeklaration und Policy-Port; den Regelteil trägt
+- [ ] **E2E-Szenarien:** Die Teile von `PSEUDO-E2E-005` zu Typdeklaration und Policy-Port laufen in
+      `make e2e-embedded`. Jeder ihrer Teilfälle hat einen Fall mit roter Mutation (§3, Zellen Y1, Y2 und P1 bis P7);
+      sein `@spec`-Tag nennt die Kennung. Den Regelteil trägt
       [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -116,22 +119,49 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Sperre des Pfads im Ausdruck von `SET_CALCULATED` durch die Prüfung aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) ersetzen |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse für den Vergleich) | neu | Eine Stelle für Lesen, Entscheiden und Fehler; [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzen sie |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse für den Vergleich) | neu | Eine Stelle für Lesen, Entscheiden und Fehler. Sie schreibt bei beschädigter Form das Log mit Typ, Objekt und Attribut über `System.Logger`; [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzen sie |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt`, `RelationExpressionReads.kt` | update | `eq`/`ne` kennen Typ, Objekt, Attribut und Form jedes geschützten Werts |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationPreparation.kt`, `RecalculationRunner.kt`, `RuleGraphCalculationPreview.kt` | update | Leseweg je Weg, Fehlercodes |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `PolicyQuellen.kt` | update | `PolicyQuellen.evaluation` an die Engine reichen; slice-634 bindet sie schon, im Dekorator und auch ohne `blf-policy` |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | `PolicyQuellen.evaluation` an `RecalculationRunner` reichen; slice-634 bindet sie schon, im Dekorator und auch ohne `blf-policy`. Dazu ein Parameter für eine eigene Umsetzung von `PolicyPort`, ohne Angabe gilt `GrantPolicy(grants)` (P1 bis P3). Eine eigene Policy zusammen mit der ausgelieferten weist die Komposition vor der Datenhaltung ab (C3) |
+| ebenda `PolicyQuellen.kt`, `BlfModelComposition.kt` | prüfen | Beide bleiben voraussichtlich unverändert: Der Typ der zweiten Komposition führt kein pseudonymisiertes Attribut, ihre Engine erhält keine Quelle (C2) |
 | `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/PseudonymizedAttributeUseTest.kt` | update | U1 bis U4; Zelle R8 aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) wird aufgeteilt |
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse), `RecalculationTest.kt`, `RuleGraphCalculationPreviewTest.kt`, `RecalculationFixture.kt`, `InMemory.kt` | neu / update | V1 bis V9, S1, W1 bis W4 |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (neue Klasse) | neu | C1 |
-| neuer Integrationsfall der Referenzanwendung bzw. in `ObjektUndRelationsspeicherIntegrationTest.kt` | neu | V1 und V3 mit PostgreSQL |
-| `tools/repo/process-proof/` | update | Sollform der geänderten Dateien, soweit `make process-proof-check` sie nennt |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (neue Klasse) | neu | C1 bis C3 |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/TabellenDatenbank.kt`, `TabellenSql.kt` | update | Anweisungen für Übernahme und Abschluss eines Auftrags und für das Lesen der Beziehungen, soweit C1 und C2 sie brauchen |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (zwei neue Klassen, eigene Typen) | neu | V1 und V3 mit PostgreSQL; Y1, Y2, P1 bis P7. Vorbilder: `ProtectedValuesFixture.kt` für Schlüssel und Tresor, `PseudonymAdvantageDurchstichTest.kt` für das Modell |
+| `tools/repo/process-proof/soll.tsv` | update | Führt heute Formen aus `Basiskomposition.kt` und `RuleChecker.kt`; nachziehen, soweit `make process-proof-check` sie nennt |
 | `docs/user/regelpakete.md` | update | Zulässige Vergleiche über Relationen, Fehler nach der Vernichtung eines Schlüssels |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 18 Kotlin-Dateien. **Gemeinsame Dateien:** `Evaluator.kt`, `RelationExpressionReads.kt` und
-`RuleChecker.kt` auch mit
-[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), der diesen Stand übernimmt;
-`Basiskomposition.kt` mit [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+**Größe:** etwa 22 Kotlin-Dateien, davon etwa 8 im Hauptcode.
+
+**Gemeinsame Dateien und Reihenfolge.** Eine fachliche Abhängigkeit besteht zu keinem der beiden ersten:
+
+| Slice | Gemeinsame Dateien |
+|---|---|
+| [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) | `Basiskomposition.kt`, `RuleChecker.kt`, `tools/repo/process-proof/soll.tsv`, `docs/user/regelpakete.md`, `harness/sensors/test.md` und `durchstich.md`; er ändert außerdem `ProcessStepEvaluation.kt`, einen Aufrufer von `Evaluator` |
+| [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) | `Basiskomposition.kt`, `soll.tsv`, `harness/sensors/durchstich.md` |
+| [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | `Evaluator.kt`, `RelationExpressionReads.kt`, `RuleChecker.kt`, `Basiskomposition.kt`; beide übernehmen diesen Stand |
+
+Auf `main` geht zuerst slice-735, dann slice-296, dann dieser Slice, danach slice-704 und slice-635. Die Aufrufe von
+`Evaluator` in `ProcessStepEvaluation.kt` und `ValidationRules.kt` bleiben unverändert: Der Vergleich kommt als
+Angabe mit Voreinstellung hinzu. `soll.tsv` erzeugt der Slice auf dem Stand nach dem letzten Einmischen von `main`
+neu und mischt es nicht von Hand.
+
+**Abgleich mit dem Stand vom 2026-12-24** (`b81b86a32`, Zweig slice-296 auf `d1ecbf847`):
+
+| Stelle | Heute | Folge |
+|---|---|---|
+| `PolicyQuellen.evaluation` | gebunden und im Dekorator, ohne Leser; `null`, wenn kein Typ `DETERMINISTIC` führt und die ausgelieferte Policy fehlt | Übergabe an `RecalculationRunner`; ohne Quelle rechnet die Engine weiter (C2) |
+| `ReadableEqualityForms.valueEqualityForms` | filtert nach lesbaren `MAC`-Schlüsseln, `null` bleibt `null`, Ausfall `POLICY_UNAVAILABLE` | unverändert; die Engine setzt den Code um (V8) |
+| `RecalculationRunner.countsAttempt` | zählt bei `POLICY_UNAVAILABLE` keinen Versuch | Ohne Umsetzung des Codes wartete der Auftrag ohne Ende (W2) |
+| `RecalculationRunner.retryConflicts` | wiederholt bei `TransactionFailed` mit `CONFLICT` | `null` aus der Quelle ergibt diese Ausnahme, keinen `ErrorCode` (V9) |
+| `RuleGraphCalculationPreview` | wertet auf Vorher- und Nachherbild aus; das Bild kennt die Änderung nicht | Es erhält `afterEqualityForms` der Änderung (W3). Die Vorschau besteht allein mit ausgelieferter Policy und liest `PolicyQuellen.preview` |
+| `RuleChecker.attributeValueType` | sperrt jeden Pfad zu einem pseudonymisierten Attribut, für alle Arten von Ausdrücken | Die Freigabe gilt allein für `SET_CALCULATED`; der Aufrufer nennt die Art (U5) |
+| `PDS-CT-06`, `PDS-CT-07` | belegen Double und PostgreSQL ohne Dekorator und ohne Engine | bleiben unverändert; dieser Slice stützt sich auf sie und ergänzt keinen Vertragsfall |
+| Integration | Keine Integrationseinheit kennt die Engine: `blf-persistence-postgresql` hängt nicht von `blf-engine` ab, die Referenzanwendung hat keine | V1 und V3 mit PostgreSQL liegen in `make e2e-embedded` statt in der Integration |
+| Eigene Policy in der Basiskomposition | nicht einsetzbar, sie bindet fest `GrantPolicy` oder die ausgelieferte | neuer Parameter (P1 bis P3, C3) |
+| Typdeklarationen | `TypeRegistryInvalidTest` belegt beide Fälle als Unit, allein für `TOKENIZED` | Y1 und Y2 je mit beiden Arten |
 
 **Matrix nach Klassen:**
 
@@ -142,27 +172,58 @@ Aussagen-Berührung steht hier gar nicht.
 | U3 | Pfad zu gleichnamigem Attribut eines anderen Typs; Literal; Ordnung; je Familie eine Funktion; Ergebnis von `SET_CALCULATED` | `RULE_PACKAGE_REJECTED` mit Ausdruckspfad | Unit | Vergleich allein über `attributeId`; Pfadlesung ungeprüft |
 | U4 | `eq` mit Mehrfachpfad; `size`, `distinct`, `containsItem` über Mehrfachpfad | abgewiesen | Unit | Sammlung gilt als Einzelwert |
 | U5 | Pfad in einem Prozessfeld und im `when` von `DECIDE` und `REJECT` | abgewiesen wie bisher | Unit | Sperre fällt überall; die Zelle wechselt mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md), für `REJECT` mit [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) |
-| V1 | gleicher Klartext unter demselben Schlüssel; unter zwei aktiven Schlüsseln mit gemeinsamem lesbarem | `eq` wahr, `ne` falsch | Unit und Integration | Vergleich der Form im Objektzustand |
+| V1 | gleicher Klartext unter demselben Schlüssel; unter zwei aktiven Schlüsseln mit gemeinsamem lesbarem | `eq` wahr, `ne` falsch | Unit und E2E | Vergleich der Form im Objektzustand |
 | V2 | verschiedener Klartext mit gemeinsamem lesbarem Schlüssel | `eq` falsch, `ne` wahr | Unit | fehlende gleiche Form gilt als Fehler |
-| V3 | kein gemeinsamer lesbarer Schlüssel; gemeinsamer nur vernichtet, Formen noch gespeichert; leere Liste | `EVALUATION_ERROR` ohne Mutation | Unit und Integration | ergibt „ungleich“; unlesbarer Schlüssel zählt |
+| V3 | kein gemeinsamer lesbarer Schlüssel; gemeinsamer nur vernichtet, Formen noch gespeichert; leere Liste | `EVALUATION_ERROR` ohne Mutation | Unit und E2E | ergibt „ungleich“; unlesbarer Schlüssel zählt |
 | V4 | eine oder beide Seiten ohne Wert, auch bei Ausfall von `keys` | Ergebnis fehlt nach `SPEC-460` Nr. 10 a); keine Lesung der Formen | Unit | Fehler aus V3 geht vor |
-| V5 | `TOKENIZED` gegen `TOKENIZED`; `D1` neben `T1`; Wert ohne Form | gleich genau bei gleicher Form, ohne Lesung; die übrigen `EVALUATION_ERROR` | Unit | Weg über Gleichheitsformen; „ungleich“ statt Fehler |
+| V5 | `TOKENIZED` gegen `TOKENIZED`; `D1` neben `T1`; Wert ohne Form (im Objektzustand kein `PseudonymizedValue`) | gleich genau bei gleicher Form, ohne Lesung; die übrigen `EVALUATION_ERROR` | Unit | Weg über Gleichheitsformen; „ungleich“ statt Fehler |
 | V6 | `eq(a, a)` und `ne(a, a)` am selben Objekt: mit und ohne Form unter einem lesbaren Schlüssel | mit Form wahr bzw. falsch; ohne Form `EVALUATION_ERROR` | Unit | dieselbe Position gilt ohne Formen als gleich |
 | V7 | V3 im nicht gewählten Zweig von `if` und neben `false` in `and`; V3 hinter einem fehlgeschlagenen Pfad | `EVALUATION_ERROR`; im letzten Fall der frühere Fehler des Pfads | Unit | Kurzschluss; Formen werden vorab gelesen |
 | V8 | `keys` wirft bzw. überschreitet die Frist; Fehler der Datenhaltung beim Lesen; Regel ohne Vergleich bei Ausfall | `PSEUDONYMIZATION_UNAVAILABLE`; `TransactionFailed` unverändert; die letzte rechnet | Unit | `POLICY_UNAVAILABLE` wird durchgereicht; Ausfall als leere Menge; Lesung vor der Auswertung |
-| V9 | beschädigte Form; `valueEqualityForms` liefert `null` | `PSEUDONYMIZATION_UNAVAILABLE`, Log mit Objekt und Attribut ohne Form; `CONFLICT` | Unit | `EVALUATION_ERROR`; Form im Log |
+| V9 | beschädigte Form (`PseudonymizedValue`, dessen Text keiner Form nach `SPEC-235` Nr. 3 entspricht); `valueEqualityForms` liefert `null` | `PSEUDONYMIZATION_UNAVAILABLE`, Log mit Objekt und Attribut ohne Form; `TransactionFailed` mit `CONFLICT` | Unit | `EVALUATION_ERROR`; Form im Log |
 | S1 | aufzeichnende Quelle: zwei Vergleiche in einer Auswertung, mehrere Regeln in einem `work` | allein `valueEqualityForms`, Mandant und Transaktion der Auswertung, ohne `restricted`, höchstens eine Sicht je `work` | Unit | `find` an der Sicht; eigene Transaktion; Sicht je Vergleich |
 | S2 | Vergleich an den Grenzen von Schritten, `maxInputBytes` und `ENGINE_MAX_DURATION`; Fehlertext, Log und Trace | Lesen der Formen zählt nicht; Form und `keyId` stehen nirgends | Unit | Lesen zählt als Schritt oder Zeit; Form in der Meldung |
 | W1 | V1 und V3 in der Neuberechnung | Wert geschrieben bzw. nichts geschrieben, Versuch gezählt | Unit | Weg vergleicht noch die Form |
-| W2 | V8 in der Neuberechnung bis zur Höchstzahl, danach Behebung und Wiederaufnahme | `QUARANTINED` mit `PSEUDONYMIZATION_UNAVAILABLE`; danach gerechnet | Unit | Wiederholung ohne Versuch wie bei `POLICY_UNAVAILABLE` |
+| W2 | V8 in der Neuberechnung bis zur Höchstzahl, danach Behebung und Wiederaufnahme | jeder Durchlauf zählt einen Versuch; bei der Höchstzahl `QUARANTINED`, nichts geschrieben; nach Behebung und Wiederaufnahme gerechnet. Den Code `PSEUDONYMIZATION_UNAVAILABLE` belegt V8 am Vergleich | Unit | Wiederholung ohne Versuch wie bei `POLICY_UNAVAILABLE` |
 | W3 | Vorschau: V1; Änderung setzt den verglichenen Wert, mit Formen in `afterEqualityForms`; dasselbe an einem in der Änderung angelegten Objekt | Nachher mit den Formen der Änderung: `afterEqualityForms` geht `valueEqualityForms` vor, das über `MutationReadView` nur Gespeichertes liest (leere Liste, am angelegten Objekt `null`); Vorher mit den gespeicherten | Unit | Formen des vorherigen Werts im Nachher; `valueEqualityForms` zuerst gefragt (`EVALUATION_ERROR` bzw. `CONFLICT`) |
-| W4 | Vorschau: gesetzter Wert ohne Formen; V3; Ausfall von `keys` | bisheriger Wert nach `SPEC-386` Nr. 4 f); Ausfall `POLICY_UNAVAILABLE` | Unit | „ungleich“; `PSEUDONYMIZATION_UNAVAILABLE` in der Vorschau |
-| C1 | gebaute Komposition, ohne und mit `blf-policy`: Schlüssel vernichtet, Formen gespeichert, Regel mit `eq` über einen Pfad | `EVALUATION_ERROR` | Unit (`make test`) | Quelle ohne Dekorator an die Engine |
+| W4 | Vorschau: gesetzter Wert ohne Formen; V3; Ausfall von `keys`; beschädigte Form | bisheriger Wert nach `SPEC-386` Nr. 4 f); Ausfall `POLICY_UNAVAILABLE`; beschädigte Form: kein bisheriger Wert, die Prüfung auf eigene Vorteile endet mit `POLICY_UNAVAILABLE` | Unit | „ungleich“; `PSEUDONYMIZATION_UNAVAILABLE` in der Vorschau; beschädigte Form gilt als Auswertungsfehler |
+| C1 | gebaute Komposition, ohne und mit `blf-policy`: Schlüssel vernichtet, Formen gespeichert, Regel mit `eq` über einen Pfad | Auftrag `PENDING`, `attempts` 1, Objekt unverändert. Gegenprobe im selben Aufbau mit lesbarem Schlüssel: `COMPLETED`, Wert geschrieben. Den Code belegt V3 | Unit (`make test`) | Quelle ohne Dekorator an die Engine |
+| C2 | gebaute Komposition ohne `blf-policy`, Typen allein mit `TOKENIZED`, ohne Quelle: Regel mit `eq` über einen Pfad | Auftrag `COMPLETED`, Wert wahr bei gleicher Form | Unit (`make test`) | Engine verlangt die Quelle bei jedem Vergleich |
+| C3 | eigene Policy zusammen mit der ausgelieferten | Bau endet mit `IllegalArgumentException` vor der ersten Verbindung; die Prüfung steht im `init`-Block vor den übrigen Startprüfungen | Unit (`make test`) | Prüfung entfernt; die eigene Policy bleibt ungefragt |
+
+Die Gegenprobe in C1 ist Pflicht: Ohne sie unterscheidet der Fall den Auswertungsfehler nicht von einer Anweisung, die
+`TabellenDatenbank` nicht kennt.
+
+**Zellen zu `PSEUDO-E2E-005`** (Typdeklaration und Policy-Port), alle in `make e2e-embedded`:
+
+| Zelle | Teilfall | Erwartung | Rote Mutation |
+|---|---|---|---|
+| Y1 | Typdeklaration mit Datentyp Zahl, je `DETERMINISTIC` und `TOKENIZED` | Registrierung endet mit `TYPE_REGISTRATION_INVALID`, die Meldung nennt `typeId.attributeId`; keine Komposition entsteht | `AttributeReader`: Prüfung des Datentyps entfernt |
+| Y2 | nullbares Textattribut mit `@Calculated`, je `DETERMINISTIC` und `TOKENIZED` | wie Y1 | ebenda: `@Calculated` allein am Pflichtattribut geprüft |
+| P1 | eigene, aufzeichnende Policy; Anlage mit Wert eines `DETERMINISTIC`-Attributs | Anlage gelingt. Jede aufgezeichnete Anfrage zur Anlage nennt das Attribut in `proposedProtected`; keine trägt an irgendeiner Stelle Klartext oder Form, die Form gelesen am gespeicherten Objekt | `ObjectComponent.create`: `proposed` ohne Abzug der geschützten Attribute |
+| P2 | wie P1 mit `TOKENIZED` | wie P1 | `protectedAttributes` nennt allein `DETERMINISTIC` |
+| P3 | Wiederholung der Anlagen aus P1 und P2 unter derselben `commandId` | gleiches Ergebnis; die erneuten Anfragen tragen weder Klartext noch Form und nennen das Attribut | `ObjectCommandLedger.replay`: `proposed` ohne Abzug |
+| P4 | ausgelieferte Policy, eigener Typ mit `DETERMINISTIC`-Attribut `x`, handelnde Person ohne verknüpfte Identität; eine Erlaubnis ohne Bedingung und ein Verbot mit `not(eq(x, x))`, beide für `object.create` und `object.read`; Anlage mit Wert für `x` | `ACCESS_DENIED`, kein Objekt, keine Form. Gegenprobe unter demselben Modell: Ein gespeichertes Objekt mit Wert für `x` ist lesbar | `ModelEvaluation.matches`: Eine unbekannte Bedingung eines Verbots gilt als nicht erfüllt |
+| P5 | wie P4 mit `TOKENIZED` | wie P4, kein Tresoreintrag | wie P4 |
+| P6 | wie P4, statt beider Regeln allein eine Erlaubnis mit `eq(x, x)` für `object.create` und `object.read` | `ACCESS_DENIED`, kein Objekt, keine Form. Gegenprobe unter demselben Modell: Ein gespeichertes Objekt mit Wert für `x` ist lesbar | `ModelEvaluation.matches`: Eine unbekannte Bedingung einer Erlaubnis gilt als erfüllt |
+| P7 | wie P6 mit `TOKENIZED` | wie P6, kein Tresoreintrag | wie P6 |
+
+Ein tatsächlicher Vergleich ergäbe in P4 bis P7 das Gegenteil, weil `x` sich selbst
+gleich ist. Das gespeicherte Objekt der Gegenprobe entsteht mit seinen Gleichheitsformen am Objektspeicher. Alle Zellen
+benutzen einen eigenen Typ ohne IAM-Bezug; `identity` und `role` sind allein registriert, weil die Basiskomposition sie
+mit der ausgelieferten Policy verlangt. Y1 und Y2 enden vor jeder Verbindung zur Datenhaltung; sie laufen im E2E-Target,
+weil das Szenario dort steht.
+
+**Stand der Prüfung:** Planreview bestanden, mit Nachschau
+([Bericht](../../../reviews/2026-12-24-slice-615-plan-review.md)); F-1 bis F-8 sind eingearbeitet.
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
+| [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) „Boundary (Regeln)“ | U1 bis U4; Veröffentlichung mit [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| ebenda „Negative (Wert für die Policy)“ | P1 bis P7 |
+| [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung): Änderung am Pfadende stößt die Neuberechnung an | U1 (Graph nennt Pfad und Attribut); Auslösung unverändert, bestehende Fälle |
 | `SPEC-238` Nr. 1 Satz 1: zulässige Formen über Pfade; jede andere abgewiesen | U1 bis U4 |
 | Satz 2: gleich, ungleich, nicht entscheidbar | V1, V2, V3 |
 | „Zwei Formen `T1` sind genau bei gleicher Form gleich“ | V5 |
@@ -176,19 +237,35 @@ Aussagen-Berührung steht hier gar nicht.
 | f) Ausfall, Datenhaltung, erst beim Vergleich, Grenzen | V7, V8, S2 |
 | f) Neuberechnung nach `SPEC-004` d) bis f) | W2 |
 | Vorschau: Überlagerung und Fehler nach `SPEC-388` Nr. 1 d) | W3, W4 |
-| `SPEC-235` Nr. 3: beschädigte Form | V9 |
+| `SPEC-235` Nr. 3: beschädigte Form | V9, W4 |
 | `SPEC-460` Nr. 10 b): kein Kurzschluss; `SPEC-461` Nr. 6 | V7 |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: Komposition; Werte; Sicht; Ausfall | C1; V1, V5; S1; V8. „Gesetzter Wert“ mit [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), „frühere Version“ mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: Komposition; Werte; Sicht; Ausfall | C1 mit V3 für den Code; V1, V5; S1; V8. „Gesetzter Wert“ mit [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), „frühere Version“ mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
+| `SPEC-388` Nr. 1: Quelle der Engine Pflicht allein bei `DETERMINISTIC` oder mit `blf-policy` | C2; Start mit [slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md), der zwei `D1`-Werte ohne gebundene Quelle ausschließt |
+| `SPEC-388` Nr. 1, `SPEC-101`: eigene Umsetzung des Policy-Ports | P1 bis P3, C3 |
+| `SPEC-235` Nr. 1: nur Text, nicht berechnet, `TYPE_REGISTRATION_INVALID` mit Feldpfad | Y1, Y2 |
+| `SPEC-385` Nr. 4 a) und 8 c): vorgeschlagener Wert ist unbekannt | P4 bis P7 |
 | [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function: ungültige Ausdrücke vor der Veröffentlichung abgelehnt | U3, U4 |
-| `PSEUDO-E2E-005`, `-011`, `-014` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
-| DoD Vergleich / Wege / Übergabe | V1 bis V9, S1, S2 / W1 bis W4, C1 / U1 bis U5 |
+| `PSEUDO-E2E-005`: Typdeklaration mit Zahl, mit `@Calculated` | Y1, Y2 |
+| `PSEUDO-E2E-005`: Anlage bei eigener, aufzeichnender Policy, beide Arten; keine Anfrage mit Klartext oder Form; `proposedProtected` | P1, P2, P3 |
+| `PSEUDO-E2E-005`: Anlage bei der ausgelieferten mit Verbot bzw. allein Erlaubnis, beide Arten; `ACCESS_DENIED` | P4, P5 / P6, P7 |
+| `PSEUDO-E2E-005`: Pakete, Vergleich ohne gemeinsamen lesbaren Schlüssel; `-011`, `-014` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| DoD Vergleich / Wege / Übergabe | V1 bis V9, S1, S2 / W1 bis W4, C1 bis C3 / U1 bis U5 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
+**Freigabe:** Der Bau ist nicht freigegeben; der Nutzer gibt ihn eigens frei.
+
+**Einplanung** (`open` → `next`): Planreview bestanden
+([Bericht](../../../reviews/2026-12-24-slice-615-plan-review.md)); offen ist allein die Freigabe des Baus.
+
 **Start** (`next` → `in-progress`):
+[slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) und
+[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen auf `main` (gemeinsame
+Dateien, §3), und kein Slice in `in-progress/` nennt in §3 `Evaluator.kt` oder `RuleChecker.kt`. Der Abgleich in §3 ist
+gegen diesen Stand wiederholt. Fachliche Vorgänger, erfüllt:
 [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md),
 [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) und
 [slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) liegen in `done/`.
@@ -228,9 +305,11 @@ dasteht.
   der Closure.
 - Übernommen aus §6 von
   [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md): `GuardFixture` und
-  `DecisionFixture` in `blf-policy` stellen `equalityForms`, reichen `valueEqualityForms` aber an die innere Sicht
-  weiter. Eine Testsicht, die ein Fall dieses Slice benutzt, setzt beide Operationen selbst um; sonst kann sie einen
-  Fehler verdecken — **Ausgang:** bei der Closure.
+  `DecisionFixture` stellen `equalityForms`, reichen `valueEqualityForms` aber an die innere Sicht weiter. Nach dem
+  Abgleich benutzt sie allein der Testquellsatz von `blf-policy`, und die Policy ruft `valueEqualityForms` nicht; die
+  Fälle dieses Slice liegen in `blf-engine` und der Referenzanwendung. Dort besteht dieselbe Gefahr an der Sicht in
+  `RuleGraphCalculationPreviewTest.kt`: Sie nennt zu jedem Objekt die leere Liste, und W3 und W4 sähen allein den
+  bisherigen Wert. Diese Fälle stellen eine Sicht mit Formen je Wert — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

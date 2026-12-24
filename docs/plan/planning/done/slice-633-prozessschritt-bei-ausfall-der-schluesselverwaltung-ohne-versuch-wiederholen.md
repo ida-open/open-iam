@@ -331,7 +331,7 @@ verloren. Die Wartezeit wächst bis 300 s, auch bei nicht erreichbarer Policy. E
 - **Lauf auf `main`:** `make spec-abdeckung` (Matrix unverändert) und `make gates` auf `e4b705814`, je Exit 0.
 - **Bekannter roter Fall unter Last:** `KeycloakTargetDeadlineTest` „eine Antwort ohne Text behält die Verbindung“. Die
   Ursache ist geklärt und liegt im Connector, nicht in diesem Slice;
-  [slice-732](../in-progress/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) behebt sie.
+  [slice-732](../done/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) behebt sie.
 - **Lerneintrag, benannte Lücke:** Der Satz „Zeitpunkt“ in §3 nennt drei Lagen ohne Signal: fehlende Lease, Abbruch,
   gesperrter Mandant. Er kam erst beim Bau unter „Festlegungen beim Bau“ dazu, und nur die Lease hatte eine Zelle in der
   Matrix. Ein späterer Bruch hätte beendete Instanzen als wartend gemeldet, ohne dass ein Fall rot wird.
