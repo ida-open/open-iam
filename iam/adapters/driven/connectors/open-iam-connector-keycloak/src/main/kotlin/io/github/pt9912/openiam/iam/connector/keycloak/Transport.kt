@@ -40,6 +40,12 @@ private const val MAX_BODY = 4 * 1024 * 1024
 private val SUCCESS = 200..299
 
 /**
+ * Meldung der Plattform, wenn die Gegenstelle statt eines ersten TLS-Satzes etwas anderes schickt. Bis dahin ist keine
+ * Anfrage gesendet; nach einem gültigen Satz fällt sie nicht mehr.
+ */
+internal const val WITHOUT_TLS = "Unrecognized SSL message, plaintext connection?"
+
+/**
  * Ein HTTP-Aufruf mit der Frist [limit] vom Aufruf von [send] bis zum letzten Byte, das er braucht; Namensauflösung,
  * Verbindungsaufbau und TLS-Handshake zählen mit (SPEC-163). Die Frist hält er selbst; [http] trägt allein die Grenze
  * des Verbindungsaufbaus. Mit vollständigen Kopfzeilen steht das Ergebnis fest, außer bei einer 2xx auf einen lesenden
