@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
@@ -13,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -58,8 +61,9 @@ internal class AbgleichWelt {
     fun work(
         keys: PseudonymKeyProvider, records: RecordStore = welt.records, unit: UnitOfWork = welt.unit,
         interval: Duration = PseudonymKeyWork.PSEUDONYM_KEY_CHECK_INTERVAL,
+        tenants: TenantRegistry = welt.tenants, counters: CounterStore = welt.counters, clock: Clock = Clock { now },
     ) = PseudonymKeyWork(
-        unit, welt.tenants, welt.counters, records, TYPES, keys, welt.writer, { now }, { ready }, interval,
+        unit, tenants, counters, records, TYPES, keys, welt.writer, clock, { ready }, interval,
     )
 
     /** Ein Abgleich von [tenantId] durch eine frische Instanz mit der Sicht [keys]. */

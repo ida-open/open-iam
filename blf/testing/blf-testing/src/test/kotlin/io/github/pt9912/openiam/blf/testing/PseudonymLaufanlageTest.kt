@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymSealState
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -178,6 +179,79 @@ class PseudonymLaufanlageTest {
         sicht.keys = listOf(keys[0], keys[2])
         reconcile()
         assertEquals(emptyList<Any>(), welt.runs(tenant))
+    }
+
+    /**
+     * Den Wechsel des aktiven `MAC`-Schlüssels verdeckt ein `VAULT`-Schlüssel mit jüngerem `validFrom` nicht: Der
+     * Lauf entsteht mit ihm als `sealKeyId`.
+     *
+     * @spec SPEC-241 Nr. 2 a)
+     */
+    @Test
+    fun `der aktive MAC-Schlüssel wechselt auch neben einem jüngeren VAULT-Schlüssel`() {
+        val vault = key("vault-1", VAULT, later.plusSeconds(60))
+        active(key("mac-1", MAC), vault)
+        reconcile()
+        assertEquals(emptyList<Any>(), welt.runs(tenant))
+        active(key("mac-1", MAC), key("mac-2", MAC, later), vault)
+        reconcile()
+        assertEquals(rekey("vault-1"), welt.runs(tenant))
+    }
+
+    /**
+     * Entsteht die fehlende Siegelzeile im Abgleich eines anderen Anlasses, nennt der Lauf ihren Schlüssel. Besteht
+     * auch danach keine Zeile, fehlt `sealKeyId`.
+     *
+     * @spec SPEC-241 Nr. 2
+     * @spec SPEC-241 Nr. 2 a)
+     */
+    @Test
+    fun `sealKeyId nennt den Schlüssel der eben angelegten Zeile und fehlt ohne Zeile`() {
+        val without = TenantId("lauf-ohne-zeile").also(welt::tenant)
+        for ((own, vaults) in listOf(tenant to listOf(key("vault-1", VAULT)), without to emptyList())) {
+            active(key("mac-1", MAC))
+            welt.reconcile(own, sicht)
+            assertNull(welt.seal(own))
+            active(key("mac-1", MAC), key("mac-2", MAC, later), *vaults.toTypedArray())
+            welt.reconcile(own, sicht)
+            val sealKeyId = vaults.singleOrNull()?.keyId
+            assertEquals(sealKeyId, welt.seal(own)?.keyId)
+            assertEquals(rekey(sealKeyId), welt.runs(own))
+        }
+    }
+
+    /**
+     * Nennt `keys` eine Kennung doppelt, in jeder Reihenfolge einmal mit `destroyedAt`, oder eine außerhalb der Form,
+     * entsteht für sie nichts, und die Vernichtung eines anderen Schlüssels ist mit Ereignis und Läufen erfasst. Ist
+     * die Liste richtig, holt der nächste Abgleich die Vernichtung nach.
+     *
+     * @spec SPEC-236 Nr. 4 b) (3)
+     * @spec SPEC-241 Nr. 2 a)
+     */
+    @Test
+    fun `eine doppelte und eine ungültige Kennung übergeht der Abgleich, jede andere Änderung erfasst er`() {
+        val twice = key("mac-2", MAC)
+        val pair = listOf(twice, twice.copy(destroyedAt = at))
+        for ((index, order) in listOf(pair, pair.reversed()).withIndex()) {
+            val own = TenantId("lauf-doppelt-$index").also(welt::tenant)
+            sicht.keys = listOf(key("mac-1", MAC))
+            welt.reconcile(own, sicht)
+            val invalid = key("mac 3", MAC, destroyedAt = at)
+            sicht.keys = order + invalid + key("mac-1", MAC, destroyedAt = at)
+            welt.reconcile(own, sicht)
+            assertEquals(
+                listOf(PseudonymKeyRecord("mac-1", MAC, destroyedAt = at, version = 2)), welt.recorded(own),
+            )
+            val events = listOf("mac-1" to "INTRODUCED", "mac-1" to "DESTROYED")
+            assertEquals(events, welt.events(own))
+            assertEquals(purge("mac-1") + rekey(null), welt.runs(own))
+
+            sicht.keys = listOf(key("mac-1", MAC, destroyedAt = at), pair.last())
+            welt.reconcile(own, sicht)
+            assertEquals(events + listOf("mac-2" to "INTRODUCED", "mac-2" to "DESTROYED"), welt.events(own))
+            val runs = purge("mac-1") + purge("mac-2") + rekey(null) + rekey(null)
+            assertEquals(runs.groupingBy { it }.eachCount(), welt.runs(own).groupingBy { it }.eachCount())
+        }
     }
 
     /**

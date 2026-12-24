@@ -38,9 +38,15 @@ internal class PseudonymKeyView(val keys: List<PseudonymKeyState>, val active: M
         private fun activeKeyId(provider: PseudonymKeyProvider, tenantId: TenantId, purpose: KeyPurpose): String? =
             attempt { provider.activeKeyId(tenantId, purpose) }
 
-        /** Der Port legt keinen Ausnahmetyp fest; jede Ausnahme ist der Ausfall des Aufrufs (SPEC-236 Nr. 8). */
+        /**
+         * Der Port legt keinen Ausnahmetyp fest; jede Ausnahme ist der Ausfall des Aufrufs (SPEC-236 Nr. 8). Eine
+         * [InterruptedException] lässt den Faden zusätzlich unterbrochen.
+         */
         private fun <T> attempt(call: () -> T): T? = try {
             call()
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            null
         } catch (_: Exception) {
             null
         }

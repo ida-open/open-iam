@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * Die Fehlercodes der Verweisfunktionen, der führenden Quelle, des Mandantenkontexts, der Gleichheitsauswahl, der
- * Zuordnung und der IAM-Ports (Mandanten, Verantwortliche, Lebenszyklus, Principals, Quellen) stehen in der
- * Menge; ihre Namen sind der Wert nach außen.
+ * Zuordnung, der Konfiguration der Pseudonymisierung und der IAM-Ports (Mandanten, Verantwortliche, Lebenszyklus,
+ * Principals, Quellen) stehen in der Menge; ihre Namen sind der Wert nach außen.
  */
 class ErrorCodeTest {
     private val referenceCodes = listOf(
@@ -43,6 +43,8 @@ class ErrorCodeTest {
     )
 
     private val identityCodes = listOf("IDENTITY_CONTEXT_MISMATCH")
+
+    private val pseudonymCodes = listOf("PSEUDONYMIZATION_CONFIGURATION_INVALID")
 
     /**
      * Die neun Codes stehen je in der Fehlercode-Tabelle ihrer Festlegung.
@@ -94,6 +96,12 @@ class ErrorCodeTest {
         referenceCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
     }
 
+    /** @spec SPEC-236 Nr. 6 */
+    @Test
+    fun `der Code zur Konfiguration der Pseudonymisierung ist in der Menge und trägt seinen Namen`() {
+        pseudonymCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
+    }
+
     @Test
     fun `jeder Code hat einen eindeutigen Namen aus Grossbuchstaben und Unterstrichen`() {
         val names = ErrorCode.entries.map { it.name }
@@ -103,7 +111,7 @@ class ErrorCodeTest {
 
     @Test
     fun `eine BlfException ohne Meldung traegt den Namen des Codes`() {
-        val codes = referenceCodes + sourceCodes + iamPortCodes + queryCodes + identityCodes
+        val codes = referenceCodes + sourceCodes + iamPortCodes + queryCodes + identityCodes + pseudonymCodes
         codes.forEach { assertEquals(it, BlfException(ErrorCode.valueOf(it)).message) }
     }
 }

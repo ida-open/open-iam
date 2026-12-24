@@ -139,7 +139,7 @@ internal class PseudonymKeyReconciliation(
     private fun conflict(): Nothing = throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
 
     private companion object {
-        /** Systemakteur der Arbeit `PSEUDONYMIZATION_RUN` (SPEC-300 Nr. 2 d)). */
+        /** Systemakteur der Arbeit `PSEUDONYMIZATION_RUN` (SPEC-300 Nr. 2 d), SPEC-239 Nr. 7). */
         val ACTOR = Actor("system", "pseudonymization-run")
 
         /** `MAC` vor `VAULT`: Ein `VAULT`-Datensatz nimmt die ausschließliche Sperre der Siegelzeile. */

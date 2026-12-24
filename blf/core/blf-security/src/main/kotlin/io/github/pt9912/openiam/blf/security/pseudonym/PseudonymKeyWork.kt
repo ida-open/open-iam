@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -33,6 +34,8 @@ import java.util.concurrent.ConcurrentHashMap
  * Abgleich, dessen Provider ausfällt, ist bearbeitet; scheitert die Datenhaltung, bleibt er fällig. `more` nennt allein
  * weitere bearbeitbare Abgleiche. [types] sind die registrierten Typen, deren Attribute Läufe erhalten. Die Transaktion
  * sperrt zuerst den Rechtezähler, dann den Mandantensatz (SPEC-386 Nr. 6); die Aufrufe am Provider liegen vor ihr.
+ * Ein [interval] außerhalb von 1 s bis 300 s (SPEC-495) weist der Bau als [InitializationFailed] mit
+ * `PSEUDONYMIZATION_CONFIGURATION_INVALID` ab.
  */
 class PseudonymKeyWork(
     private val unitOfWork: UnitOfWork,
@@ -50,6 +53,14 @@ class PseudonymKeyWork(
         RecordPseudonymKeyStore(records), PseudonymizationRunRecords(records, types, clock), audit, clock,
     )
     private val reconciledAt = ConcurrentHashMap<TenantId, Instant>()
+
+    init {
+        if (interval !in MIN_INTERVAL..MAX_INTERVAL) {
+            throw InitializationFailed(
+                ErrorCode.PSEUDONYMIZATION_CONFIGURATION_INVALID, parameter = "PSEUDONYM_KEY_CHECK_INTERVAL",
+            )
+        }
+    }
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
         if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
@@ -76,6 +87,7 @@ class PseudonymKeyWork(
         var processed = 0
         var failed = false
         for (tenant in open) {
+            if (Thread.currentThread().isInterrupted) break
             try {
                 if (reconcileDue(tenant)) processed++
             } catch (failure: BlfException) {
@@ -87,12 +99,15 @@ class PseudonymKeyWork(
         return WorkResult(processed, false)
     }
 
-    /** Ob dieser Aufruf den Abgleich bearbeitet hat; ein gleichzeitiger derselben Instanz übernimmt ihn nicht. */
+    /**
+     * Ob dieser Aufruf den Abgleich bearbeitet hat; ein gleichzeitiger derselben Instanz übernimmt ihn nicht. Die
+     * Fälligkeit steht vor der Uhrzeit fest, damit der Anspruch eines anderen Aufrufs dazwischen den eigenen aufhebt.
+     */
     private fun reconcileDue(tenant: Tenant): Boolean {
         if (!tenant.reconcilable()) return false
         val tenantId = tenant.tenantId
-        val now = clock.now()
         val former = reconciledAt[tenantId]
+        val now = clock.now()
         if (former != null && now >= former && now < former + interval) return false
         if (!claim(tenantId, former, now)) return false
         var completed = false
@@ -144,6 +159,9 @@ class PseudonymKeyWork(
     companion object {
         /** `PSEUDONYM_KEY_CHECK_INTERVAL` (SPEC-495). */
         val PSEUDONYM_KEY_CHECK_INTERVAL: Duration = Duration.ofSeconds(60)
+
+        private val MIN_INTERVAL: Duration = Duration.ofSeconds(1)
+        private val MAX_INTERVAL: Duration = Duration.ofSeconds(300)
 
         /** `TRANSACTION_MAX_ATTEMPTS` (SPEC-445). */
         private const val TRANSACTION_MAX_ATTEMPTS = 5

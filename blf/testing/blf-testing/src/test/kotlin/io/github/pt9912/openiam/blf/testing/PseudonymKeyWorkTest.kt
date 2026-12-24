@@ -2,12 +2,23 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -20,6 +31,7 @@ import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyWork
 import java.time.Duration
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -122,6 +134,171 @@ class PseudonymKeyWorkTest {
         failing = null
         assertEquals(WorkResult(1, false), work.runDue(RUN, WorkScope.AllTenants))
         assertEquals(listOf("k-1" to "INTRODUCED"), welt.events(a))
+        failing = a
+        welt.now = welt.now.plusSeconds(60)
+        assertCode(ErrorCode.PERSISTENCE_UNAVAILABLE) { work.runDue(RUN, WorkScope.AllTenants) }
+        failing = null
+        assertEquals(WorkResult(1, false), work.runDue(RUN, WorkScope.AllTenants))
+    }
+
+    /**
+     * Geht der Mandant in den Löschlauf, nachdem der Aufruf ihn gelesen hat, erfasst die Transaktion nichts, und der
+     * Abgleich zählt nicht als bearbeitet.
+     *
+     * @spec SPEC-236 Nr. 4 a)
+     */
+    @Test
+    fun `geht der Mandant nach dem Lesen in den Löschlauf, erfasst der Abgleich nichts`() {
+        val b = TenantId("work-b").also(welt::tenant)
+        val scopes = listOf(a to WorkScope.Tenant(a), b to WorkScope.AllTenants)
+        for ((tenantId, scope) in scopes) {
+            val erasing = object : PseudonymKeyProvider by sicht {
+                override fun keys(tenantId: TenantId): List<PseudonymKeyState> =
+                    listOf(key("k-1").copy(destroyedAt = Instant.EPOCH)).also { erase(tenantId) }
+            }
+            assertEquals(WorkResult(0, false), welt.work(erasing).runDue(RUN, scope), "$scope")
+            assertEquals(emptyList<PseudonymKeyRecord>(), welt.recorded(tenantId))
+            assertEquals(emptyList<Any>(), welt.events(tenantId))
+            assertEquals(emptyList<Any>(), welt.runs(tenantId))
+        }
+    }
+
+    /**
+     * Die Transaktion des Abgleichs sperrt den Rechtezähler geteilt und danach den Mandantensatz geteilt, beide vor dem
+     * ersten Zugriff auf den Stand.
+     *
+     * @spec SPEC-236 Nr. 4 a)
+     * @spec SPEC-386 Nr. 6
+     */
+    @Test
+    fun `der Abgleich sperrt den Rechtezähler vor dem Mandantensatz und beide vor dem Stand`() {
+        val calls = mutableListOf<String>()
+        val counters = object : CounterStore by welt.welt.counters {
+            override fun lock(
+                tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
+            ): Long {
+                calls += "$counter $mode"
+                return welt.welt.counters.lock(tx, tenantId, counter, mode, expected)
+            }
+        }
+        val tenants = object : TenantRegistry by welt.welt.tenants {
+            override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
+                calls += "Mandant $lock"
+                return welt.welt.tenants.find(tx, tenantId, lock)
+            }
+        }
+        val records = object : RecordStore by welt.welt.records {
+            override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
+                calls += table
+                return welt.welt.records.find(tx, tenantId, table, query)
+            }
+        }
+        val work = welt.work(sicht, records = records, tenants = tenants, counters = counters)
+        assertEquals(WorkResult(1, false), work.runDue(RUN, WorkScope.AllTenants))
+        assertEquals(
+            listOf("${CounterKey.Rights} ${CounterMode.SHARED}", "Mandant ${LockMode.SHARED}", "blf_pseudonym_key"),
+            calls.take(3),
+        )
+    }
+
+    /**
+     * Läuft ein Abgleich, bearbeitet ein zweiter Aufruf derselben Instanz ihn nicht: weder während des Aufrufs am
+     * Provider noch, wenn beide ihn als fällig gelesen haben. Das gilt beim ersten Abgleich und beim folgenden.
+     *
+     * @spec SPEC-486 Nr. 1
+     */
+    @Test
+    fun `ein gleichzeitiger zweiter Aufruf derselben Instanz bearbeitet den Abgleich nicht`() {
+        var inKeys: (() -> Unit)? = null
+        var inClock: (() -> Unit)? = null
+        var read = 0
+        val provider = object : PseudonymKeyProvider by sicht {
+            override fun keys(tenantId: TenantId): List<PseudonymKeyState> {
+                read++
+                inKeys?.also { inKeys = null }?.invoke()
+                return sicht.keys(tenantId)
+            }
+        }
+        val clock = Clock {
+            inClock?.also { inClock = null }?.invoke()
+            welt.now
+        }
+        val results = mutableListOf<WorkResult>()
+        for (first in listOf(true, false)) {
+            val work = welt.work(provider, clock = clock)
+            if (!first) work.runTenant(a)
+            welt.now = welt.now.plusSeconds(60)
+            read = 0
+            inKeys = { results += work.runTenant(a) }
+            results += work.runTenant(a)
+            assertEquals(listOf(WorkResult(0, false), WorkResult(1, false)), results, "beim Provider, erster $first")
+            assertEquals(1, read)
+            results.clear()
+
+            val racing = welt.work(provider, clock = clock)
+            if (!first) racing.runTenant(a)
+            welt.now = welt.now.plusSeconds(60)
+            read = 0
+            inClock = { results += racing.runTenant(a) }
+            results += racing.runTenant(a)
+            assertEquals(listOf(WorkResult(1, false), WorkResult(0, false)), results, "beide fällig, erster $first")
+            assertEquals(1, read)
+            results.clear()
+        }
+    }
+
+    /**
+     * Wird der Faden während eines Aufrufs am Provider unterbrochen, bleibt er es, und der Aufruf geht zu keinem
+     * weiteren Mandanten. Der Ausfall ist wie jeder andere: Dieser Mandant ist ohne Datensatz bearbeitet.
+     *
+     * @spec SPEC-486 Nr. 1
+     */
+    @Test
+    fun `ein Unterbrechen während des Aufrufs am Provider beendet den Durchgang`() {
+        val b = TenantId("work-b").also(welt::tenant)
+        val asked = mutableListOf<TenantId>()
+        val interrupted = object : PseudonymKeyProvider by sicht {
+            override fun keys(tenantId: TenantId): List<PseudonymKeyState> {
+                asked += tenantId
+                throw InterruptedException()
+            }
+        }
+        val result = try {
+            welt.work(interrupted).runDue(RUN, WorkScope.AllTenants)
+        } finally {
+            assertTrue(Thread.interrupted())
+        }
+        assertEquals(WorkResult(1, false), result)
+        assertEquals(listOf(a), asked)
+        for (tenantId in listOf(a, b)) assertEquals(emptyList<PseudonymKeyRecord>(), welt.recorded(tenantId))
+    }
+
+    /**
+     * 1 s und 300 s gelten, je eine Nanosekunde daneben, 0 s und 301 s sind `PSEUDONYMIZATION_CONFIGURATION_INVALID`
+     * mit dem Namen des Werts; die zuvor gebaute Instanz gleicht danach in ihrem Abstand weiter ab.
+     *
+     * @spec SPEC-495
+     * @spec SPEC-236 Nr. 6
+     */
+    @Test
+    fun `ein Abstand außerhalb von 1 s bis 300 s wird abgewiesen, und die bisherige Konfiguration bleibt`() {
+        val former = welt.work(sicht, interval = Duration.ofSeconds(1))
+        assertEquals(WorkResult(1, false), former.runTenant(a))
+        val low = Duration.ofSeconds(1)
+        val high = Duration.ofSeconds(300)
+        for (invalid in listOf(Duration.ZERO, low.minusNanos(1), high.plusNanos(1), Duration.ofSeconds(301))) {
+            val failure = assertThrows<InitializationFailed>("$invalid") { welt.work(sicht, interval = invalid) }
+            assertEquals(ErrorCode.PSEUDONYMIZATION_CONFIGURATION_INVALID, failure.code)
+            assertEquals("PSEUDONYM_KEY_CHECK_INTERVAL", failure.parameter)
+        }
+        welt.now = welt.now.plus(low)
+        assertEquals(WorkResult(1, false), former.runTenant(a))
+        val longest = welt.work(sicht, interval = high)
+        assertEquals(WorkResult(1, false), longest.runTenant(a))
+        welt.now = welt.now.plus(high).minusNanos(1)
+        assertEquals(WorkResult(0, false), longest.runTenant(a))
+        welt.now = welt.now.plusNanos(1)
+        assertEquals(WorkResult(1, false), longest.runTenant(a))
     }
 
     /**
@@ -164,6 +341,15 @@ class PseudonymKeyWorkTest {
         welt.ready = false
         assertCode(ErrorCode.NOT_INITIALIZED) { work.runTenant(a) }
         assertEquals(emptyList<PseudonymKeyRecord>(), welt.recorded(a))
+    }
+
+    /** Setzt am Mandanten den Beginn des Löschlaufs. */
+    private fun erase(tenantId: TenantId) = welt.welt.unit.execute(TransactionScope.Installation) { tx ->
+        val tenant = checkNotNull(welt.welt.tenants.find(tx, tenantId, LockMode.EXCLUSIVE))
+        val erasing = tenant.copy(
+            state = TenantState.DELETION_PENDING, version = tenant.version + 1, erasureStartedAt = welt.now,
+        )
+        check(welt.welt.tenants.update(tx, erasing, tenant.version))
     }
 
     private fun assertCode(code: ErrorCode, call: () -> Unit) =
