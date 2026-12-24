@@ -6,9 +6,6 @@ Spezifikation.
 
 **Für wen:** für alle, die Open IAM kennenlernen und zuerst das Ganze sehen wollen.
 
-Die Seite zeigt das ganze Bild. Was davon noch nicht gebaut ist, ist im Schaubild der Teile gestrichelt umrandet und
-steht in der Tabelle der [Bibliotheken](#die-bibliotheken) in der Spalte „Stand“.
-
 ## Die Teile
 
 Open IAM ist kein Server, sondern eine Sammlung von Bibliotheken. Ihre Anwendung bindet sie ein und verbindet sie
@@ -63,8 +60,6 @@ flowchart TB
   style APP fill:#ffffff,stroke:#3730a3,color:#0b1220
   style IAM fill:#fff7d6,stroke:#3730a3,color:#0b1220
   style BLF fill:#fff7d6,stroke:#3730a3,color:#0b1220
-  classDef offen fill:#f8fafc,stroke:#64748b,stroke-dasharray:6 4,color:#0b1220
-  class GOV,BPROV,DEC,KX,AX offen
 ```
 
 - **Allgemeiner Teil:** Sein Kern kennt Objekte, Regeln, Prozesse, Berechtigungen und das Audit, aber nichts von IAM.
@@ -82,45 +77,42 @@ flowchart TB
 Das sind die Namen, unter denen die Teile ausgeliefert werden. Alle haben die Group-ID `io.github.pt9912.openiam`. Wie
 Sie sie einbinden, steht unter [Bausteine auswählen](komposition.md#bausteine-auswählen-und-einbinden).
 
-| Bibliothek | Aufgabe | Stand |
-|---|---|---|
-| `blf-api` | Schnittstellen (Ports) des Kerns | gebaut |
-| `blf-model` | Datenmodell der Regelpakete, Ausdrücke, Audit-Formate | gebaut |
-| `blf-rules` | Prüfung der Regeln | gebaut |
-| `blf-engine` | Objekte und Relationen, Auswertung der Regeln, Neuberechnung | gebaut |
-| `blf-catalog` | Typen, Regelpakete und ihre Freigabe | gebaut |
-| `blf-process` | Prozesse | gebaut |
-| `blf-security` | Audit, Prüfschritt vor jeder Handlung, Pseudonymisierung | gebaut |
-| `blf-policy` | mitgelieferte Berechtigungsprüfung mit Berechtigungsmodell | gebaut |
-| `blf-persistence-postgresql` | Datenhaltung in PostgreSQL | gebaut |
-| `blf-archive-postgresql` | getrennte Ablage in PostgreSQL | gebaut |
-| `blf-testing` | Testkit für eigene Adapter | gebaut |
-| `open-iam-api` | Schnittstellen (Ports) der Fachdomäne IAM | gebaut |
-| `open-iam-identity` | Identitäten und Organisation | teilweise gebaut |
-| `open-iam-access` | Rollen und Zuweisungen | teilweise gebaut |
-| `open-iam-provisioning` | Aufträge an Zielsysteme | teilweise gebaut |
-| `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` | mitgelieferte Objekttypen | gebaut |
-| `open-iam-connector-keycloak` | Zielsystem Keycloak | gebaut |
-| `open-iam-governance` | Anfragen, Genehmigungen, Rezertifizierung, Berichte | erst begonnen |
-| `blf-provisioning`, `blf-provisioning-api` | [Provisionierung für jede Fachdomäne](#provisionierung-für-jede-fachdomäne) | noch nicht gebaut |
-| `blf-decision` | externe Zugriffsentscheidungen | noch nicht gebaut |
-| `blf-messaging-kafka`, `blf-messaging-nats` | Messaging mit Kafka und NATS | noch nicht gebaut |
-| `blf-process-temporal` | Prozessausführung mit Temporal | noch nicht gebaut |
-| `blf-security-oidc` | Access Tokens eines Identity Providers | noch nicht gebaut |
-| `blf-observability-otel` | Telemetrie mit OpenTelemetry | noch nicht gebaut |
-| `blf-spring-boot-starter`, `blf-micronaut` | Integrationen für Spring Boot und Micronaut | noch nicht gebaut |
-| `open-iam-connector-scim`, `-ldap`, `-active-directory`, `-jdbc`, `-aws-iam`, `-aws-identity-center`, `-azure`, `-google`, `-kubernetes`, `-vault`, `-successfactors` | weitere Zielsysteme | noch nicht gebaut |
-| `open-iam-source-csv`, `open-iam-source-successfactors` | führende Quellen | noch nicht gebaut |
-| `blf-bom`, `open-iam-bom` | aufeinander abgestimmte Versionen je Familie | noch nicht veröffentlicht |
-
-„Teilweise gebaut“ heißt: Der Weg aus dem Beispiel unten läuft, viele [Aufrufe der Verwaltung](#was-noch-fehlt) fehlen
-noch. Veröffentlicht ist noch keine Bibliothek.
+| Bibliothek | Aufgabe |
+|---|---|
+| `blf-api` | Schnittstellen (Ports) des Kerns |
+| `blf-model` | Datenmodell der Regelpakete, Ausdrücke, Audit-Formate |
+| `blf-rules` | Prüfung der Regeln |
+| `blf-engine` | Objekte und Relationen, Auswertung der Regeln, Neuberechnung |
+| `blf-catalog` | Typen, Regelpakete und ihre Freigabe |
+| `blf-process` | Prozesse |
+| `blf-security` | Audit, Prüfschritt vor jeder Handlung, Pseudonymisierung |
+| `blf-policy` | mitgelieferte Berechtigungsprüfung mit Berechtigungsmodell |
+| `blf-persistence-postgresql` | Datenhaltung in PostgreSQL |
+| `blf-archive-postgresql` | getrennte Ablage in PostgreSQL |
+| `blf-provisioning`, `blf-provisioning-api` | [Provisionierung für jede Fachdomäne](#provisionierung-für-jede-fachdomäne) |
+| `blf-decision` | externe Zugriffsentscheidungen |
+| `blf-messaging-kafka`, `blf-messaging-nats` | Messaging mit Kafka und NATS |
+| `blf-process-temporal` | Prozessausführung mit Temporal |
+| `blf-security-oidc` | Access Tokens eines Identity Providers |
+| `blf-observability-otel` | Telemetrie mit OpenTelemetry |
+| `blf-spring-boot-starter`, `blf-micronaut` | Integrationen für Spring Boot und Micronaut |
+| `blf-testing` | Testkit für eigene Adapter |
+| `open-iam-api` | Schnittstellen (Ports) der Fachdomäne IAM |
+| `open-iam-identity` | Identitäten und Organisation |
+| `open-iam-access` | Rollen und Zuweisungen |
+| `open-iam-provisioning` | Aufträge an Zielsysteme |
+| `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` | mitgelieferte Objekttypen |
+| `open-iam-governance` | Anfragen, Genehmigungen, Rezertifizierung, Berichte |
+| `open-iam-connector-keycloak` | Zielsystem Keycloak |
+| `open-iam-connector-scim`, `-ldap`, `-active-directory`, `-jdbc`, `-aws-iam`, `-aws-identity-center`, `-azure`, `-google`, `-kubernetes`, `-vault`, `-successfactors` | weitere Zielsysteme |
+| `open-iam-source-csv`, `open-iam-source-successfactors` | führende Quellen |
+| `blf-bom`, `open-iam-bom` | aufeinander abgestimmte Versionen je Familie |
 
 ### Provisionierung für jede Fachdomäne
 
 `blf-provisioning` bringt Zielsysteme auf den gewünschten Stand, ohne etwas von IAM zu wissen. Darauf bauen
 `open-iam-provisioning` für Konten und Rechte und andere Fachdomänen auf, zum Beispiel für Netze oder für
-privilegierte Zugriffe. Bis die Bibliothek gebaut ist, steckt dieser Teil in `open-iam-provisioning`.
+privilegierte Zugriffe.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -210,19 +202,7 @@ Welche Zustände Aufträge haben und was bei Gescheitertem zu tun ist, steht unt
 | Objekttypen | Typen für Identität, Organisationseinheit, Rolle, Zugriffsangebot und Konto | bei Bedarf ein eigenes [Typmodul](komposition.md#eine-erste-iam-anwendung-vom-leeren-projekt-aufbauen) |
 | Berechtigungsprüfung | `blf-policy` | bei Bedarf eine eigene Umsetzung des Ports |
 | Datenhaltung und Ablage | PostgreSQL | bei Bedarf ein [anderes Produkt](eigenen-adapter-schreiben.md#ein-anderes-datenbankprodukt-anbinden) |
-| Zielsysteme | Keycloak | bei Bedarf ein [eigener Adapter](eigenen-adapter-schreiben.md) |
-
-## Was noch fehlt
-
-Welche Bibliotheken noch nicht gebaut sind, steht in der [Tabelle](#die-bibliotheken). Die Anleitungen beschreiben sie
-schon. Auch in den gebauten Bibliotheken fehlt noch etwas:
-
-- **Aufrufe der Verwaltung:** Die Schnittstellen stehen fest, die Umsetzung fehlt noch. Das betrifft Rollen anlegen und
-  von Hand zuweisen, Zugriffsangebote, Zugriffsanfragen und Genehmigungen, Rezertifizierung und Berichte, Identitäten
-  sperren und austreten lassen, Principals zuordnen, Mandanten verwalten, Ziele und Quellen pflegen, Aufträge einsehen
-  und entscheiden, Berechtigungen abfragen und das Audit lesen.
-
-Ein Release gibt es noch nicht. Den Stand der Arbeit zeigt die [Roadmap](../plan/planning/in-progress/roadmap.md).
+| Zielsysteme | Connectoren für Keycloak, LDAP, SCIM, Cloud und andere | bei Bedarf ein [eigener Adapter](eigenen-adapter-schreiben.md) |
 
 ## Weiter
 
