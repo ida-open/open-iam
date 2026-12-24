@@ -198,8 +198,9 @@ Nr. 1 f)).
 An den Objekt- und Relationsbefehlen eines Prozesses prüft `blf-engine` die Auswertung am vorgesehenen Stand, die Stelle
 nach eigenem Vorteil und Eindeutigkeit, Befehle ohne Wirkung, Auswertungs- und Ladefehler, die Auditangaben und die
 Abweisung ohne gebundene Validierungen. Die Urheber jedes gelesenen Stands gehen in Rechtevergleich und Wirkung ein,
-auch hinter leeren und ruhenden Beziehungen und bei einer Änderung während der Vorbereitung. `blf-testing` prüft mit dem
-Prozesskern Versuch, Rückgriff auf den Stand des Ereignisses, `FAILED` und die Aufzeichnung des Befehls (`SPEC-461`
+auch hinter leeren und ruhenden Beziehungen, an jedem Schritt und Ziel eines Pfads, für jede Validierung, vor einem
+gescheiterten Pfad und bei einer Änderung während der Vorbereitung. `blf-testing` prüft mit dem Prozesskern
+Versuch, Rückgriff auf den Stand des Ereignisses, `FAILED` und die Aufzeichnung des Befehls (`SPEC-461`
 Nr. 3, `SPEC-401` Nr. 3 b), e) und Nr. 4 d), `SPEC-402` Nr. 7). · seit slice-696
 
 ## Testbindung der Prozessausführung
