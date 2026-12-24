@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditVerificationRecord
 import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.model.AuditJson
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -49,14 +50,15 @@ internal class RestoredChain private constructor(
 
     /**
      * Lücke nach SPEC-222 Nr. 5 (b) und (d): vom Kettenkopf bis zum Restore, auf Millisekunden abgeschnitten; die
-     * Nummern reichen ohne bekannte Nummer bis zu den Sekunden von [ChainRestore.restoredAt].
+     * Nummern reichen ohne bekannte Nummer bis zu den Sekunden von [ChainRestore.restoredAt]. `null`, wenn die Nummer
+     * dahinter in keinem Audit-Ereignis mehr steht.
      */
-    fun gap(restore: ChainRestore): AuditGap {
+    fun gap(restore: ChainRestore): AuditGap? {
         val newest = newestSequence ?: 0L
         val to = restore.restoredAt.truncatedTo(ChronoUnit.MILLIS)
         val from = (headTime ?: Instant.EPOCH).truncatedTo(ChronoUnit.MILLIS)
         val last = maxOf(newest, restore.lastKnown ?: restore.restoredAt.epochSecond)
-        check(last < Long.MAX_VALUE) { "Hinter der höchsten Nummer gibt es keinen Prüfpunkt" }
+        if (last >= AuditJson.MAX_EXACT_INTEGER) return null
         return AuditGap(newest + 1, last, minOf(from, to), to)
     }
 

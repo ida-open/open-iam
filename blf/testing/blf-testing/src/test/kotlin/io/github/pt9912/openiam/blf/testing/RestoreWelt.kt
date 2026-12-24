@@ -72,6 +72,10 @@ internal class RestoreWelt(vararg tenants: TenantId = arrayOf(restoreTenant)) {
         return removed.eventHash
     }
 
+    /** Der jüngste Prüfpunkt von [scope] trägt die beschädigte Nummer [sequence]. */
+    fun damageNumber(sequence: Long, scope: TransactionScope = restoreScope) =
+        db.replaceCheckpoints(scope) { all -> all.dropLast(1) + all.last().copy(sequence = sequence) }
+
     fun record(
         restoreId: String = "restore-1", lastKnown: Long? = null, at: Instant = restoreAt,
         tenantId: TenantId = restoreTenant,

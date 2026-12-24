@@ -112,6 +112,8 @@ interface AuditRetention {
  * zwar jede mit Restore-Angabe; kein Driving Port. Je `restoreId` und Kette einmal (SPEC-222 Nr. 5): Lücke bestimmen,
  * `AUDIT_RESTORE` anfügen und den Prüfpunkt mit `gap` erzeugen. Bei schon erfasster `restoreId` entsteht kein Ereignis;
  * ein ausstehender Prüfpunkt wird nachgeholt.
+ * Lässt sich für eine neue `restoreId` keine höhere Nummer vergeben, ist das [InitializationFailed] mit
+ * `PERSISTENCE_UNAVAILABLE` und `sequence`; an diese Kette ist nichts angefügt (SPEC-222 Nr. 5 (d)).
  */
 interface AuditRecovery {
     /**

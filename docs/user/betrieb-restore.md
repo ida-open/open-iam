@@ -181,7 +181,9 @@ getrennt zurückholen.
 4. Halten Sie die [Schlüssel](#schlüssel-verwahren) verfügbar.
 5. Bereiten Sie die **Restore-Angabe** vor: `restoreId` (1 bis 64 Zeichen `[A-Za-z0-9_-]`), `restoredAt`,
    `lastKnownSequences`, wahlweise `installationSequence`. Vergeben Sie für jeden Restore eine neue `restoreId`; allein
-   ein erneuter Start zum selben Restore verwendet dieselbe. Lassen Sie sie nicht weg, ohne gelesen zu haben, was dann
+   ein erneuter Start zum selben Restore verwendet dieselbe. `restoredAt` liegt in den Jahren 1970 bis 9999 (UTC), jede
+   Nummer von 0 bis 10^15. Nennen Sie 0 allein, wenn es für diese Kette nie einen Prüfpunkt gab; kennen Sie die Nummer
+   nicht, lassen Sie den Eintrag weg. Lassen Sie die Restore-Angabe nicht weg, ohne gelesen zu haben, was dann
    [unterbleibt](#ohne-die-restore-angabe): Manches lässt sich danach nicht zurücknehmen.
 6. Nutzt Ihre Installation einen Broker, legen Sie fest, dass die Prozesse **mit** Messaging-Adapter vor denen ohne
    starten. Das Framework prüft die Reihenfolge nicht.
@@ -224,8 +226,12 @@ Adapter nach dem Anlegen des Merkmals, nimmt er es zurück; ein schon vorhandene
 gelungener Initialisierung dauerhaft. Gelang die Rücknahme nicht oder stürzte der Prozess ab, besteht es: Dann stellen
 Prozesse ohne Adapter nicht im Prozess zu, auch nachdem ein Prozess mit Adapter die Initialisierung abgeschlossen hat,
 bis Sie [zur Zustellung im Prozess zurückkehren](betrieb-messaging.md#zur-zustellung-im-prozess-zurückkehren). Die
-Wiederholung mit derselben `restoreId` wiederholt die Schritte des Restores nicht. Eine ungültige `restoreId` weist
-schon der Konstruktor der Restore-Angabe mit `IllegalArgumentException` ab.
+Wiederholung mit derselben `restoreId` wiederholt die Schritte des Restores nicht. Einen Wert außerhalb der
+zulässigen weist schon der Konstruktor der Restore-Angabe mit `IllegalArgumentException` ab; der Text nennt das Feld.
+
+**Beschädigte Prüfpunktnummer:** Endet der Start mit `PERSISTENCE_UNAVAILABLE` und `sequence`, ist die gespeicherte
+Nummer eines Prüfpunkts beschädigt; der Fehler nennt den Mandanten, ohne Mandant ist es die Kette der Installation. Ein
+erneuter Start hilft nicht. Stellen Sie eine andere Sicherung wieder her.
 
 **Signaturschlüssel nicht erreichbar:** Der Start gelingt trotzdem. Der Prüfpunkt fehlt dann, und ein Logeintrag `WARN`
 nennt den Mandanten mit `tenant_id`, die Installation mit `scope`. Ist der Schlüssel wieder erreichbar, starten Sie mit

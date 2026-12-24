@@ -2,7 +2,9 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FindingCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -45,6 +47,41 @@ class RestoreErfassungTest {
             assertEquals(listOf(FindingCode.RESTORE_GAP), welt.verify().findingCodes())
             val expected = if (sequence > 7) emptyList() else listOf(FindingCode.CHECKPOINT_NEWEST_MISSING)
             assertEquals(expected, welt.verify(lastKnown = 7).manipulations(), "bekannte Nummer $lastKnown")
+        }
+    }
+
+    /**
+     * Der höchste Prüfpunkt trägt 2^53 − 1. Lässt die gespeicherte Nummer keine höhere zu, endet das Erfassen einer
+     * neuen `restoreId` mit Code und Gegenstand, und an der Kette ändert sich nichts.
+     *
+     * @spec SPEC-222 Nr. 5 (d)
+     * @spec SPEC-428 Nr. 4
+     */
+    @Test
+    fun `eine beschädigte Nummer ohne höhere beendet das Erfassen mit Code`() {
+        val highest = 9_007_199_254_740_991L
+        for (scope in listOf(restoreScope, TransactionScope.Installation)) {
+            val tenantId = (scope as? TransactionScope.Tenant)?.tenantId
+            fun world(sequence: Long) = RestoreWelt().apply {
+                history(scope, checkpoints = 1)
+                damageNumber(sequence, scope)
+            }
+            fun RestoreWelt.recordNew() {
+                if (tenantId != null) record() else recovery().recordInstallationRestore("restore-1", restoreAt, null)
+            }
+
+            val last = world(highest - 1)
+            last.recordNew()
+            assertEquals(highest, last.gapCheckpoints(scope).single().sequence)
+
+            for (sequence in listOf(highest, Long.MAX_VALUE)) {
+                val welt = world(sequence)
+                val before = welt.db.chain(scope) to welt.db.checkpoints(scope)
+                val failure = assertThrows<InitializationFailed>("$scope $sequence") { welt.recordNew() }
+                assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+                assertEquals("sequence" to tenantId, failure.parameter to failure.tenantId)
+                assertEquals(before, welt.db.chain(scope) to welt.db.checkpoints(scope))
+            }
         }
     }
 

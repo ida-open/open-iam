@@ -142,6 +142,27 @@ class RestoreNachholenTest {
         assertEquals(1, welt.gapCheckpoints().size)
     }
 
+    /**
+     * Zu einer erfassten `restoreId` hält eine beschädigte Nummer ohne höhere den Start nicht auf.
+     *
+     * @spec SPEC-222 Nr. 5 (d)
+     */
+    @Test
+    fun `nach dem Erfassen hält eine beschädigte Nummer den Start nicht auf`() {
+        for (sequence in listOf(9_007_199_254_740_991L, Long.MAX_VALUE)) {
+            val welt = RestoreWelt()
+            welt.history(checkpoints = 1)
+            welt.record(lastKnown = 4)
+            welt.damageNumber(sequence)
+            val before = welt.db.chain(restoreScope) to welt.db.checkpoints(restoreScope)
+
+            assertTrue(welt.record(lastKnown = 4))
+
+            assertEquals(before, welt.db.chain(restoreScope) to welt.db.checkpoints(restoreScope))
+            assertEquals(1, welt.restores().size)
+        }
+    }
+
     /** @spec SPEC-352 Nr. 4 Die Abweichung an der Kette der Installation nennt `scope` statt `tenant_id`. */
     @Test
     fun `eine abweichende Angabe zur Installation nennt deren Kette`() {

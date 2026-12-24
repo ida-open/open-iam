@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
@@ -97,6 +98,7 @@ class StoredAuditRecovery(
             pendingGap(stand, restore.restoreId, computed)
                 ?: return if (stand.checkpointPending) Outcome.Deviating else Outcome.Unchanged
         } else {
+            if (computed == null) throw exhausted(chainId)
             val maintenance =
                 AuditChainMaintenance(restoreId = restore.restoreId, gap = computed, headAuditId = stand.head.auditId)
             val event = chainId.event(RestoredChain.RESTORE, ACTOR, computed.toSequence + 1, clock.now(), correlationId)
@@ -110,14 +112,19 @@ class StoredAuditRecovery(
     /**
      * Die Lücke des ausstehenden Prüfpunkts. Sie steht allein am jüngsten `AUDIT_RESTORE`, und die vorliegende Angabe
      * ergibt an der jetzigen Kette dieselben Nummern und denselben Zeitpunkt [computed]; mit vorhandenem Prüfpunkt
-     * beginnt [computed] hinter ihm und weicht ab (SPEC-222 Nr. 5 (g)).
+     * beginnt [computed] hinter ihm oder fehlt und weicht ab (SPEC-222 Nr. 5 (g)).
      */
-    private fun pendingGap(stand: RestoredChain, restoreId: String, computed: AuditGap): AuditGap? {
+    private fun pendingGap(stand: RestoredChain, restoreId: String, computed: AuditGap?): AuditGap? {
+        if (computed == null) return null
         val newest = stand.newestRestore?.takeIf { it.restoreId == restoreId }?.gap ?: return null
         return newest.takeIf {
             it.fromSequence == computed.fromSequence && it.toSequence == computed.toSequence && it.to == computed.to
         }
     }
+
+    /** Hinter der gespeicherten Nummer lässt sich keine höhere vergeben (SPEC-222 Nr. 5 (d)). */
+    private fun exhausted(chainId: AuditChainId) =
+        InitializationFailed(ErrorCode.PERSISTENCE_UNAVAILABLE, parameter = "sequence", tenantId = chainId.tenantId)
 
     private fun <T> attempt(work: () -> T): T {
         var attempt = 1
