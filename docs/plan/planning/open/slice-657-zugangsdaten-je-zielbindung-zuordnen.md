@@ -49,6 +49,9 @@ beansprucht, prüft die Bibliothek gegen die Bindungen, die
 - Ausweg bei wirklich fehlender Ressource — [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md).
 - Zuordnung bei einer Ablösung (Teilfall aus `PRV-CT-84`) —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- `ssh` an einer Gegenstelle, in der Zuordnung und in `TargetSession.endpoints` —
+  [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md). Bis dahin gibt es das Feld nicht, und kein
+  Connector baut eine SSH-Verbindung als Transportabsicherung auf.
 - Entfernen, das einen Zugang erweitert, und Zurückhalten je Bindung —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md). Bis dahin gilt jedes Entfernen als
   einschränkend. Deshalb bindet bis slice-672 keine Hauptquelle eine andere Fachdomäne als `iam` an die Bibliothek;

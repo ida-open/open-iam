@@ -41,6 +41,9 @@ Operator hat den Bau nicht freigegeben.
   [slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) und
   [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md).
 - `iam` — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (ZG-11).
+- SSH: `BindingTransport.ssh`, `TargetSession.ssh` und `ssh` an der Gegenstelle —
+  [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md), direkt danach. Bis dahin hat
+  `BindingTransport` allein die Angaben für TLS.
 - Einstellung nach einer Ablösung (TB-6, `PRV-CT-205` Session (d)) —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md); erst dort gibt es eine Ablösung.
 - Warten nach gescheiterter Prüfung — geliefert mit [slice-721](slice-721-warten-auf-ein-nicht-gesichertes-ziel.md).
@@ -155,9 +158,10 @@ Bericht liegt nach der Vorlage unter `docs/reviews/`.
 [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md) liegen in `done/`. Kein Slice in
 `in-progress/` nennt in §3 `blf-provisioning` oder `blf-security`, und der Operator hat den Bau freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md) beginnt,
-damit vor [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) und vor jedem Connector,
-der unmittelbar gegen `TargetConnector` gebaut wird. Kein Release der Bibliothek ohne diese Felder
+**Bindung nach außen:** in `done/`, bevor [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md)
+beginnt, damit vor [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md), vor
+[slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) und vor jedem Connector, der
+unmittelbar gegen `TargetConnector` gebaut wird. Kein Release der Bibliothek ohne diese Felder
 ([ADR-0216](../../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md)) und keines vor
 [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
