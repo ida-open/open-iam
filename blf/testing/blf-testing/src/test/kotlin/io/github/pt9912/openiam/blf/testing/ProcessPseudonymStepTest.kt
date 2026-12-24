@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.TENANT
 import io.github.pt9912.openiam.blf.testing.ProcessPseudonymKernelWorld.Event
 import io.github.pt9912.openiam.blf.testing.ProcessPseudonymKernelWorld.Event.LOOKUP
@@ -34,8 +35,10 @@ class ProcessPseudonymStepTest {
     }
 
     /** Der Schritt endete als gescheiterter Versuch [attempts] ohne Zustand am Ziel und im Tresor. */
-    private fun ProcessPseudonymKernelWorld.assertNoEffect(attempts: Long, state: State, what: String) {
-        assertEquals(State("setzen", "RUNNING", attempts), state, what)
+    private fun ProcessPseudonymKernelWorld.assertNoEffect(
+        attempts: Long, state: State, what: String, deferrals: Long = 0,
+    ) {
+        assertEquals(State("setzen", "RUNNING", attempts, deferrals), state, what)
         assertEquals(1L to "vorher", world.current(target).version to written(), what)
         val clear = world.pseudonyms.entries(TENANT).filter { it.context.attributeId == "pin" }.map(world::opened)
         assertFalse(clear.any { it in setOf("erster", "zweiter", "dritter") }, "$what $clear")
@@ -67,17 +70,18 @@ class ProcessPseudonymStepTest {
 
     /**
      * Alle Ursachen teilen sich die eine Wiederholung: Nach dem zweiten Konflikt, gleich welcher Ursache, endet der
-     * Schritt nach zwei Durchläufen als gescheiterter Versuch ohne Teilzustand; der nächste Versuch wirkt.
+     * Schritt nach zwei Durchläufen ohne Teilzustand und ohne gezählten Versuch; der nächste Aufruf wirkt.
      *
      * @spec SPEC-237 Nr. 4 · gemeinsame Wiederholung
      * @spec SPEC-401 Nr. 3 e)
+     * @spec SPEC-124
      */
     @Test
-    fun `der zweite Konflikt gleich welcher Ursache beendet den Versuch`() {
+    fun `der zweite Konflikt gleich welcher Ursache wiederholt ohne Versuch`() {
         for (first in listOf(SEAL, LOOKUP, TOKEN)) for (second in listOf(SEAL, LOOKUP, TOKEN)) {
             val world = changed()
             world.script += listOf(first, second)
-            world.assertNoEffect(1, world.advance(), "$first $second")
+            world.assertNoEffect(0, world.advance(), "$first $second", deferrals = 1)
             assertEquals(listOf("zweiter", "zweiter"), world.prepared, "$first $second")
 
             assertEquals(State("beenden", "RUNNING", 0), world.advance(), "$first $second")
@@ -213,6 +217,7 @@ class ProcessPseudonymStepTest {
      * die Ereignisgrundlage aus und hinterlässt keinen Zustand; danach wirkt der spätere Stand einmal.
      *
      * @spec SPEC-401 Nr. 3 b) · Ausfall ohne Rückgriff
+     * @spec SPEC-124
      */
     @Test
     fun `ein Ausfall der Pseudonymisierung führt nicht auf die Ereignisgrundlage`() {
@@ -222,8 +227,7 @@ class ProcessPseudonymStepTest {
             val before = world.world.effects()
             val faults = if (operation in listOf("find", "insert")) pseudonyms.vault.faults else pseudonyms.keys.faults
             faults.fail(TENANT, operation) { IllegalStateException("aus") }
-            val failed = world.advance()
-            assertEquals("setzen" to "RUNNING", failed.step to failed.status, operation)
+            assertEquals(State("setzen", "RUNNING", 0, 1), world.advance(), operation)
             assertEquals(listOf("zweiter"), world.prepared, operation)
             assertEquals(before, world.world.effects(), operation)
             assertEquals(emptyList<Any>(), world.selections(), operation)
@@ -231,6 +235,28 @@ class ProcessPseudonymStepTest {
             assertEquals(State("beenden", "RUNNING", 0), world.advance(), operation)
             assertEquals(2L to "zweiter", world.world.current(world.target).version to world.written(), operation)
         }
+    }
+
+    /**
+     * Eine beschädigte gespeicherte Form ist kein eigener Fall: Der Schritt wiederholt über die erlaubten Versuche
+     * hinaus ohne Versuch und wirkt nach der Berichtigung einmal.
+     *
+     * @spec SPEC-124
+     */
+    @Test
+    fun `eine beschädigte gespeicherte Form wiederholt ohne Versuch`() {
+        val world = changed(maxAttempts = 2) { this.world.create("pin" to "zweiter") }
+        world.world.pseudonyms.vault.bound = {
+            VaultEntry(it.context, it.token, emptyList(), it.sealKeyId, it.sealed, it.refCount)
+        }
+        for (run in 1L..4L) assertEquals(State("setzen", "RUNNING", 0, run), world.advance(), "$run")
+        assertEquals("vorher", world.written())
+        world.world.pseudonyms.vault.bound = { it }
+        assertEquals(State("beenden", "RUNNING", 0), world.advance())
+        assertEquals(2L to "zweiter", world.world.current(world.target).version to world.written())
+        assertEquals(State("beenden", "COMPLETED", 0), world.advance().copy(step = "beenden"))
+        world.advance()
+        assertEquals(1, world.ended)
     }
 
     /**
@@ -283,7 +309,7 @@ class ProcessPseudonymStepTest {
                     world.world.fixture.model = RuleStandContent(RuleStand("policy", "1", "sha256:policy", 1), "{}")
                 }
                 val before = world.world.effects()
-                assertEquals(State("setzen", "RUNNING", 0), world.advance(), what)
+                assertEquals(State("setzen", "RUNNING", 0, 1), world.advance(), what)
                 assertEquals(listOf("zweiter"), world.prepared, what)
                 assertEquals(before, world.world.effects(), what)
                 assertEquals(emptyList<Any>(), world.selections(), what)

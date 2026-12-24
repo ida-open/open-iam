@@ -167,7 +167,7 @@ Stammt der Bestand aus der Zeit vor den nativen Datensatztypen, führen Sie zuer
 [PostgreSQL-Vorschritt](../../blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/postgresql-record-types.sql)
 des Adapters aus.
 
-Das Upgrade besteht aus drei Paaren, die nacheinander laufen:
+Das Upgrade besteht aus vier Paaren, die nacheinander laufen:
 
 1. **Wartezeiten und Aufträge:** vom
    [Ausgangsschema](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/process-waiting-upgrade-before.yaml)
@@ -175,9 +175,13 @@ Das Upgrade besteht aus drei Paaren, die nacheinander laufen:
    [Schema ohne Startschlüssel](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/process-start-key-upgrade-before.yaml).
 2. **Startschlüssel und Felder der Ereignisgrundlage:** vom Schema ohne Startschlüssel zum
    [Schema ohne Belegfelder](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/process-original-state-upgrade-before.yaml).
-3. **Belegfelder:** vom Schema ohne Belegfelder zur aktuellen neutralen
+3. **Belegfelder:** vom Schema ohne Belegfelder zum
+   [Schema ohne Zahl der Durchläufe](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/process-step-deferrals-upgrade-before.yaml).
+   Das Paar ergänzt an der Prozessinstanz die Spalten `original_state`, `own_writes`, `start_revision` und
+   `block_waits`.
+4. **Durchläufe ohne Versuch:** vom Schema ohne Zahl der Durchläufe zur aktuellen neutralen
    [Prozessressource](../../blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml). Das
-   Paar ergänzt an der Prozessinstanz die Spalten `original_state`, `own_writes`, `start_revision` und `block_waits`.
+   Paar ergänzt an der Prozessinstanz die Spalte `step_deferrals`.
 
 Dazu kommen zwei Nachschritte des Adapters: der Nachschritt der gewöhnlichen Schlüssel (unten) und der
 [Nachschritt der Folgeschlüssel](#folgeschlüssel-der-folgeinstanzen). Was läuft, richtet sich nach den Spalten, die die
@@ -185,10 +189,11 @@ Tabelle `blf_process_instance` schon hat:
 
 | Bestand | Paare | Nachschritt der gewöhnlichen Schlüssel | Nachschritt der Folgeschlüssel |
 |---|---|---|---|
-| ohne Wartezeiten (`wait_until` fehlt) | 1, 2, 3 | läuft | entfällt, der Bestand führt noch keine Folgeinstanzen |
-| mit Wartezeiten, ohne Startschlüssel (`start_key` fehlt) | 2, 3 | läuft | entfällt, der Bestand führt noch keine Folgeinstanzen |
-| mit Startschlüssel, ohne Belegfelder (`original_state` fehlt) | 3 | entfällt, jede Instanz hat ihren Schlüssel | läuft |
-| mit Belegfeldern | keines | entfällt | läuft, wenn er an diesem Bestand noch nicht lief |
+| ohne Wartezeiten (`wait_until` fehlt) | 1, 2, 3, 4 | läuft | entfällt, der Bestand führt noch keine Folgeinstanzen |
+| mit Wartezeiten, ohne Startschlüssel (`start_key` fehlt) | 2, 3, 4 | läuft | entfällt, der Bestand führt noch keine Folgeinstanzen |
+| mit Startschlüssel, ohne Belegfelder (`original_state` fehlt) | 3, 4 | entfällt, jede Instanz hat ihren Schlüssel | läuft |
+| mit Belegfeldern, ohne Zahl der Durchläufe (`step_deferrals` fehlt) | 4 | entfällt | läuft, wenn er an diesem Bestand noch nicht lief |
+| mit Zahl der Durchläufe | keines | entfällt | läuft, wenn er an diesem Bestand noch nicht lief |
 
 Ein zweiter Lauf des Nachschritts der Folgeschlüssel ändert nichts; im Zweifel führen Sie ihn aus.
 
@@ -214,9 +219,10 @@ belegt am zuvor konvertierten Bestand, dass die bestehenden Instanzwerte erhalte
 die neuen Frist-, Vormerkungs- und Auftragsfelder mit SQL-NULL beginnen. Ereignisversion, ursprüngliche Urheber,
 Wegwechsel, Rückwechsel, Folgeanlage und die vier Belegfelder einer Bestandsinstanz bleiben SQL-NULL; die
 Wegwechselzahl gilt dann als 0. Das Fehlen eines Belegfelds ist weder eine leere Liste noch 0; es wird nicht
-nachträglich gefüllt.
-`make integration-test-blf-persistence-postgresql` fährt die drei Paare in dieser Folge mit dem Nachschritt und belegt
-den Startschlüssel des Bestands und die Eindeutigkeit, dazu Paar 3 allein an einem Bestand mit Startschlüssel.
+nachträglich gefüllt. Auch `step_deferrals` beginnt mit SQL-NULL und gilt dann als 0.
+`make integration-test-blf-persistence-postgresql` fährt die vier Paare in dieser Folge mit dem Nachschritt und belegt
+den Startschlüssel des Bestands und die Eindeutigkeit, dazu Paar 3 allein an einem Bestand mit Startschlüssel und
+Paar 4 allein an einem Bestand mit Belegfeldern.
 Der resultierende Katalog
 entspricht dem Neuaufbau für Prozessinstanzen, Korrelationssperren, erwartete Ereignisse und
 die übrigen Tabellen des Vorschritts; die Tabellen der Kontoanlagen und der Provisionierungsaufträge bringt erst das
@@ -255,8 +261,8 @@ bindet sie ohne Schemaänderung an den neuen Schlüssel:
 Führen Sie ihn bei angehaltener Anwendung in einer Transaktion aus; er sperrt die Prozesstabelle selbst. Ob er an Ihrem
 Bestand läuft und welche Paare dazukommen, sagt die
 [Tabelle der Bestände](#prozesswartezeiten-und-aufträge-nachrüsten). An einem Bestand mit Startschlüssel und ohne
-Belegfelder laufen Paar 3 und danach dieser Nachschritt, in derselben oder in einer eigenen Transaktion. Starten Sie die
-neue Anwendung erst nach dem letzten Commit.
+Belegfelder laufen die Paare 3 und 4 und danach dieser Nachschritt, in derselben oder in einer eigenen
+Transaktion. Starten Sie die neue Anwendung erst nach dem letzten Commit.
 
 Läuft die neue Anwendung vor dem Nachschritt, findet sie eine Bestandszeile mit altem Schlüssel nicht. Wählt dann ein
 Schritt ihrer Elterninstanz bei der gesperrten Version ihres Ereignisses den Stand des Auslösers wegen einer

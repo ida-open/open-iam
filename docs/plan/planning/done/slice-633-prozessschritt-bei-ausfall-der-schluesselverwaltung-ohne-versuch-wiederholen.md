@@ -60,34 +60,34 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Wiederholung:** `PSEUDONYMIZATION_UNAVAILABLE` aus Auswertung oder Befehl zählt nie als Versuch; die Instanz
+- [x] **Wiederholung:** `PSEUDONYMIZATION_UNAVAILABLE` aus Auswertung oder Befehl zählt nie als Versuch; die Instanz
       bleibt `RUNNING`, und `stepDeferrals` bestimmt die Wartezeit, auch bei `POLICY_UNAVAILABLE` und
       `POLICY_LIMIT_EXCEEDED`. Die beiden Bestandsfälle aus slice-650, die den Versuch heute zählen, erwarten danach
       das Gegenteil (§3, „Bestandsfälle“).
-- [ ] **Sichtbarkeit:** Jeder solche Durchlauf zählt in `blf.process.step.deferred` und schreibt einen Logeintrag ohne
+- [x] **Sichtbarkeit:** Jeder solche Durchlauf zählt in `blf.process.step.deferred` und schreibt einen Logeintrag ohne
       Werte.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+- [x] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
       Dieser Slice ändert den Start oder die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [ ] `make gates` grün. — Exit 0 auf `fc83172df`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -102,12 +102,19 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml` | update | Spalte `step_deferrals` |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`, `ProcessTransitions.kt`, `ProcessKernel.kt` | update | Feld, Übergänge, Fehlerbuchung, Zähler und Log |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | `ObservabilityPort` an den Prozesskern |
-| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernelTest.kt`, `ProcessCommandStepTest.kt`, `ProcessInstancesTest.kt`; neue Klasse für D1 bis D8 | update / neu | Zellen |
+| `StepDeferralSignals.kt` (`blf-process`) | neu | Zähler und Logeintrag nach dem Commit; ohne Port geht der Eintrag an `System.Logger` (`SPEC-455` Nr. 5) |
+| `StepFailure.kt` (`blf-process`) | neu | Code, Ereignis und Ladeabweisung eines gescheiterten Durchlaufs und das Backoff, aus dem Kern gelöst (`SPEC-178`, `SPEC-180`) |
+| `ProcessClaimPlanner.kt` (`blf-process`) | update | `PSEUDONYMIZATION_UNAVAILABLE` ist ein Auswertungsfehler der Leseprobe am erschöpften Budget (`SPEC-457` Nr. 2) |
+| `ProcessStepDeferralTest.kt`, `ProcessDeferralWorld.kt`, `ProcessWorld.kt` (`blf-testing`, Testquellsatz) | neu / neu / update | D1 bis D8 am Kern über den gebundenen Doubles, die Signale über `MemoryObservability` ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)) |
+| `ProcessInstancesTest.kt`, `ProcessKernelGrundlageTest.kt`, `ProcessKernelTest.kt`, `ProcessUndeterminedAttributeTest.kt` (`blf-process`) | update | D9 (Lesen, Anlage), bisherige JVM-Formen von Instanz und Kern, Leseprobe, geänderte Erwartung des Falls V8 |
 | `ProcessPseudonymStepTest.kt`, `ProcessPseudonymKernelWorld.kt` (`blf-testing`); `ProzessPseudonymDurchstichTest.kt`, `ProzessPseudonymFixture.kt` (`referenzanwendung/src/durchstich`), alle aus slice-650 | update | geänderte Erwartung der Bestandsfälle unten; `stepDeferrals` im gelesenen Stand |
-| `NeutralesUpgradeIntegrationTest.kt`, DDL-Paare mit dem Prozessmodul | update / erzeugt | Zelle D9; die Stände `*-vorher` bleiben |
+| `NeutralesUpgradeIntegrationTest.kt`, `PostgresRecordMigrationIntegrationTest.kt`, `DdlFixtureQuellen.kt` | update | Zelle D9; Migrationspaar `process-step-deferrals-upgrade` |
+| `process-step-deferrals-upgrade/`, `process-step-deferrals-upgrade-before.yaml` und die Paare mit dem Prozessmodul unter `src/integration/fixtures/ddl/` | neu / erzeugt | `upgrade-vorher` und die früheren Migrationspaare bleiben; `berechnungsstand-vorher`, `prozessaktivierung-vorher` und `urheberstaende-vorher` sind aus `referenzschema` abgeleitet und folgen ihm |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | viertes Paar im Upgrade der Prozessinstanzen |
 | `tools/repo/process-proof/` | update | Sollform der geänderten Übergänge; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Wartende Prozesse, Bedeutung des Zählers und was der Betreiber tut |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `docs/user/komposition.md` | update | Verweis auf die Wiederholung bei einem Ausfall |
+| `docs/developer/spec-abdeckung.md`, `harness/sensors/test.md`, `harness/sensors/integration-test.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 10 Kotlin-Dateien. **Gemeinsame Dateien:** `ProcessKernel.kt` und
 `tools/repo/process-proof/` mit
@@ -119,6 +126,26 @@ Aussagen-Berührung steht hier gar nicht.
 [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); das DDL-Paar
 `referenzschema` ändert auch das abgeschlossene
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md).
+
+**Festlegungen beim Bau:**
+
+- **Abgelaufene Lease:** Ein Absturz ist ein gezählter Versuch (`SPEC-454` Nr. 3 c)), den niemand bucht. Die Übernahme
+  einer Instanz, deren Zeile noch eine Lease trägt, setzt deshalb `stepDeferrals` auf 0.
+- **Ende nach erschöpftem Budget:** Auch dieser Versuch ist gezählt; `stepDeferrals` steht danach auf 0.
+- **Logfelder:** `instance_id`, `step_id` und `code`, dazu `tenant_id` und `correlation_id` nach `SPEC-128`; der Zähler
+  trägt allein `code`.
+- **Zeitpunkt:** Gezählt wird nach dem Commit der Buchung (`SPEC-455` Nr. 2 b)). Bucht der Durchlauf nichts, weil die
+  Lease fehlt, die Instanz abgebrochen oder der Mandant nicht `ACTIVE` ist, entsteht kein Signal.
+- **Befehle an Objekten und Relationen:** Seit slice-696 (auf `main` `0a8038a95`) melden sie
+  `PSEUDONYMIZATION_UNAVAILABLE` einheitlich als `CommandRejected` ohne Ereignis. D1 und D6 stellen die Abweisung so;
+  D7 stellt daneben eine mit Ereignis, das der Kern in jedem Durchlauf erfasst.
+- **Gemeinsame Dateien mit slice-696:** `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md` und die Stempel;
+  im Code keine.
+- **Verdrahtung:** `Basiskomposition` übergibt dem Kern ihren vorhandenen Beobachter; den Zähler dort hält der E2E-Fall
+  der Konflikte in `ProzessPseudonymDurchstichTest`.
+
+Gelesen wurden außerdem `SPEC-455` (Port ohne Adapter, Ausnahme des Adapters, Zeitpunkt der Zählung) und `SPEC-300`
+Nr. 10.
 
 **Matrix nach Klassen:**
 
@@ -143,6 +170,15 @@ mit geänderter Erwartung:**
 | `ProzessPseudonymDurchstichTest`, „Konflikte an Siegelzeile und Suchschlüssel teilen sich eine Wiederholung“ (E2E) | `RUNNING`, `stepAttempts` 1 in beiden Läufen | mit zwei Durchläufen `stepAttempts` 0 und `stepDeferrals` 1. Mit einem erlaubten Durchlauf bleibt es bei `stepAttempts` 1: Der erste Konflikt endet dort als gewöhnlicher (Gegenfall in D1) |
 | `ProcessPseudonymStepTest`, „ein Ausfall der Pseudonymisierung führt nicht auf die Ereignisgrundlage“ (Unit) | nennt `stepAttempts` nicht | prüft zusätzlich `stepAttempts` 0 und `stepDeferrals` 1 |
 
+Der Fall V8 „ein anderer Fehler des gesperrten Stands bleibt ohne Entzug“ in `ProcessUndeterminedAttributeTest`
+erwartet bei `PSEUDONYMIZATION_UNAVAILABLE` danach `stepAttempts` 0 statt 1.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ProcessPseudonymStepTest` „der zweite Konflikt gleich welcher Ursache beendet den Versuch“ | `ProcessPseudonymStepTest` „der zweite Konflikt gleich welcher Ursache wiederholt ohne Versuch“ | Ziel hält alles |
+
 Unverändert zählen als Versuch: der erste Konflikt im letzten erlaubten Durchlauf und der Ausfall der Datenhaltung im
 Tresor (`PERSISTENCE_UNAVAILABLE`, P19 aus slice-650). `StepConflicts.kt` liefert den Code schon und ändert sich nicht.
 Geänderte Fälle tragen `@spec`; der neue Name eines Falls steht unter „Fall → Ziel“ (`make umzugsbilanz`).
@@ -156,7 +192,8 @@ Geänderte Fälle tragen `@spec`; der neue Name eines Falls steht unter „Fall 
 | `SPEC-124`: `stepAttempts` auf den Wert vor der Übernahme, `stepDeferrals` + 1, `nextRunAt` nach `SPEC-166`, mit gültiger Lease | D1, D3, D7 |
 | `SPEC-124`: neuer Schritt und gezählter Versuch setzen auf 0; Bestandsinstanz 0; neue Instanz 0 | D5, D9 |
 | `SPEC-124`: keine Höchstzahl | D1, D4 |
-| `SPEC-124`, `SPEC-684`, `SPEC-128`: Zähler und Log | D8 |
+| `SPEC-124`, `SPEC-684`, `SPEC-128`: Zähler und Log je Durchlauf wegen eines Fehlers | D8 |
+| `SPEC-124`, `SPEC-684`: `RECALCULATION_PENDING` beim langen Warten auf eine Neuberechnung | nicht dieser Slice; [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) und [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
 | `SPEC-382` Nr. 7: Prozessschritt bei Policy-Codes mit der Wartezeit aus `stepDeferrals` | D3 |
 | `SPEC-401` Nr. 3 e): Abweisung mit diesem Code erfasst je Durchlauf ihr Ereignis; jede andere zählt | D7, D6 |
 | `SPEC-454` Nr. 3 c): `WAIT` mit der Wartezeit | D3 am Ergebnis von `advance` |
@@ -200,9 +237,10 @@ dasteht.
 
 - Eine Instanz kann lange warten, wenn niemand die Ursache behebt; das ist so entschieden
   ([ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) Nr. 6), und der Zähler zeigt es —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** entfallen als Risiko dieses Slice. Das Warten ist die entschiedene Wirkung; Zähler und Logeintrag sind
+  gebaut und belegt (D8), und `docs/user/auftraege-und-warteschlangen.md` sagt dem Betreiber, was er tut.
 - Bei `POLICY_UNAVAILABLE` wachsen Wartezeiten, die heute 2 s bleiben; ein Fall mit fester Erwartung in den E2E-Läufen
-  könnte darauf warten — **Ausgang:** bei der Closure.
+  könnte darauf warten — **Ausgang:** entfallen. Beide E2E-Targets endeten auf `fc83172df` mit Exit 0.
 
 ## 7. Closure-Notiz
 
@@ -218,7 +256,94 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+### Mutationen des Implementers
+
+Je Zeile eine oder mehrere Änderungen am Stand `f8c28fd53`, jede einzeln in einer Wegwerfkopie gefahren; für den
+scheiternden Adapter und die Anlage mit den Prüfungen, die erst danach dazukamen. Jede Änderung machte den Fall rot,
+der unveränderte Stand ist grün. Die beiden Zeilen „D7, D8“ zum Signal je Ausgang liefen am Stand `9342b7fb6`.
+
+| Zelle | Mutation | roter Fall |
+|---|---|---|
+| D1 | `PSEUDONYMIZATION_UNAVAILABLE` fehlt in den Codes ohne Versuch | ProcessStepDeferralTest „ein Ausfall der Pseudonymisierung zählt auf keinem Weg einen Versuch“ |
+| D1 | nur Auswertungsfehler ausgenommen; nur Abweisungen ausgenommen | derselbe |
+| D1 | der erste Konflikt gilt schon als Ausfall | ProcessStepDeferralTest „der erste Konflikt im letzten erlaubten Durchlauf zählt als Versuch“ |
+| D2, Bestandsfälle | wie D1, erste Zeile | ProcessPseudonymStepTest „eine beschädigte gespeicherte Form wiederholt ohne Versuch“, „der zweite Konflikt gleich welcher Ursache wiederholt ohne Versuch“ |
+| D3 | Wartezeit aus `stepAttempts`; Grenze vor dem Jitter; Policy-Codes bleiben bei 2 s | ProcessStepDeferralTest „die Wartezeit wächst mit den Durchläufen ohne Versuch bis zur Grenze“ |
+| D4 | Aufgabe nach der Höchstzahl auch ohne Versuch | ProcessStepDeferralTest „nach der Behebung wirkt der Entzug genau einmal“ |
+| D4 | neue `commandId` je Durchlauf | ProcessStepDeferralTest „nach der Behebung wirkt der Entzug genau einmal“ |
+| D5 | neuer Schritt behält die Zahl | ProcessStepDeferralTest „nach der Behebung wirkt der Entzug genau einmal“ |
+| D5 | gezählter Versuch behält die Zahl | ProcessStepDeferralTest „ein gezählter Versuch beginnt die Durchläufe ohne Versuch neu“ |
+| D5 | Absturz oder Ende behält die Zahl; Leseprobe der Übernahme ohne den Code | ProcessStepDeferralTest „ein Absturz zählt als Versuch und beginnt die Durchläufe neu“ |
+| D6 | jeder Fehler zählt nicht als Versuch | ProcessStepDeferralTest „jeder andere Fehler zählt als Versuch“ |
+| D7 | Buchung ohne gültige Lease; Signal vor dem Commit; Signal ohne Buchung | ProcessStepDeferralTest „ohne Lease und ohne Commit bleibt der Durchlauf ohne Buchung und Signal“ |
+| D7 | Ereignis nur beim ersten Durchlauf | ProcessStepDeferralTest „jeder Durchlauf erfasst das Ereignis seiner Abweisung“ |
+| D7, D8 | Signal bei jedem Ausgang außer dem verworfenen; Signal auch nach einem Abbruch vor der Buchung | ProcessStepDeferralTest „ein Abbruch vor der Buchung beendet die Instanz ohne Signal“ |
+| D7, D8 | Signal bei jedem Ausgang außer dem verworfenen; Signal auch bei gesperrtem Mandanten | ProcessStepDeferralTest „ein gesperrter Mandant lässt den Durchlauf ohne Buchung und Signal“ |
+| D8 | Zähler fehlt; Kennung als Attribut; Logeintrag ohne `step_id` | wie D1, erste Zeile |
+| D8 | Signal auch bei gezähltem Versuch | ProcessStepDeferralTest „jeder andere Fehler zählt als Versuch“ |
+| D8 | Ausnahme des Adapters schlägt durch; ohne Adapter kein Logeintrag | ProcessStepDeferralTest „ein fehlender oder scheiternder Adapter hält den Schritt nicht auf“ |
+| D8 | `Basiskomposition` ohne `observability` am Kern (Lauf mit Docker) | ProzessPseudonymDurchstichTest „Konflikte an Siegelzeile und Suchschlüssel teilen sich eine Wiederholung“ |
+| D9 | Lesen verlangt einen Wert | ProcessInstancesTest „eine Bestandszeile ohne step_deferrals gilt als 0“ |
+| D9 | Anlage ohne `step_deferrals` | ProcessKernelGrundlageTest „die Anlage aus ObjectChanged bindet Ereignisgrundlage, …“ |
+| D9 | `copy` der früheren Form verliert die Zahl | ProcessInstancesTest „ProcessInstance behaelt die JVM-Form ohne die Belegfelder“ |
+| D9 | Hinweg ergänzt die Spalte mit Vorgabe 0 (Lauf mit Docker) | NeutralesUpgradeIntegrationTest „Upgrade der Durchläufe ohne Versuch beginnt ohne Wert und nimmt danach Zahlen an“ |
+
+### Läufe
+
+Nacheinander gefahren am 2026-12-24. Zwischen `c8af81083` und `fc83172df` ändern sich allein Stempel und Matrix, danach
+allein Dateien unter `docs/`.
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make test` | `c8af81083` | 0 |
+| `make contract-test` | `c8af81083` | 0 |
+| `make integration-test` | `c8af81083` | 0 |
+| `make spec-abdeckung` | `c8af81083` | 0 |
+| `make gates` | `fc83172df` | 0 |
+| `make e2e-embedded` | `fc83172df` | 0 |
+| `make keycloak-e2e-embedded` | `fc83172df` | 0 |
+| `make e2e-embedded`, vor dem Review | `b7b3c1e2a` | 0 |
+
+### Closure
+
+**Closure, 2026-12-24.** Scheitert ein Prozessschritt an der Schlüsselverwaltung, zählt der Durchlauf nicht mehr als
+Versuch. Die Instanz bleibt `RUNNING` und wiederholt den Schritt, bis die Ursache behoben ist; ein Entzug geht nicht
+verloren. Die Wartezeit wächst bis 300 s, auch bei nicht erreichbarer Policy. Ein Zähler und ein Logeintrag zeigen es.
+
+- **Was hat funktioniert:** Die Codes ohne Versuch stehen an einer Stelle, und die Buchung hängt an der Lease. Review
+  und Verifikation fanden am Verhalten des Codes nichts zu ändern.
+- **Was ging anders als geplant:**
+  - F-1, V1: Endet die Instanz oder wird der Mandant gesperrt, während der Schritt scheitert, darf kein Signal
+    entstehen. Der Code hielt das, aber kein Fall; `879818655` ergänzt zwei Fälle mit ihren Mutationen.
+  - Der Kern wurde für die Schwellen von `make solid-check` zu groß. Fehleranalyse und Backoff stehen jetzt in
+    `StepFailure.kt`.
+- **Berichte:** [Review](../../../reviews/2026-12-24-slice-633-review.md): 1 MEDIUM, 1 LOW, 1 INFO, nicht blockierend.
+  [Verifikation](../../../reviews/2026-12-24-slice-633-verifikation.md): bestätigt mit Auflagen, alle erfüllt.
+  - F-1 und V1: behoben mit `879818655`. F-2 (vier Zeilen über 120 Zeichen): behoben.
+  - F-3: Der Zweig geht mit Merge nach `main`, nicht mit Rebase; die genannten Commits lösen dort auf.
+  - V2, V4: Satztabelle und Dateitabelle in §3 angeglichen. V5: Die Betreiberdoku sagt jetzt, dass Abstürze auch während
+    eines Ausfalls zählen. V3 ohne Umbau: Die Verdrahtung hält allein ein E2E-Fall, er lief auf `fc83172df` grün.
+- **Läufe zur Closure:** Tabelle „Läufe“ oben. Der Gate-Nachweis und die Laufnachweise beider E2E-Targets nennen
+  `fc83172df` mit sauberem Arbeitsbaum: `make e2e-embedded` 272 Fälle, `make keycloak-e2e-embedded` 14 Fälle und der
+  ganze Weg, kein Fehler, keiner übersprungen. Danach kamen der Merge von `main` (`8bff1fcb7`) und die Closure dazu; sie
+  ändern gegenüber `fc83172df` allein Dateien unter `docs/` und `spec/`. Nach `SPEC-542` Anm. 10 Nr. 6 b) gelten beide
+  E2E-Läufe weiter. `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
+- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice, dort auch `make spec-abdeckung`.
+- **Bekannter roter Fall unter Last:** `KeycloakTargetDeadlineTest` „eine Antwort ohne Text behält die Verbindung“. Die
+  Ursache ist geklärt und liegt im Connector, nicht in diesem Slice;
+  [slice-732](../in-progress/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) behebt sie.
+- **Lerneintrag, benannte Lücke:** Der Satz „Zeitpunkt“ in §3 nennt drei Lagen ohne Signal: fehlende Lease, Abbruch,
+  gesperrter Mandant. Er kam erst beim Bau unter „Festlegungen beim Bau“ dazu, und nur die Lease hatte eine Zelle in der
+  Matrix. Ein späterer Bruch hätte beendete Instanzen als wartend gemeldet, ohne dass ein Fall rot wird.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Jede Festlegung, die der Bau in §3 ergänzt, bekommt im selben
+  Zug ihre Zeile in der Matrix; nennt sie mehrere Lagen, je Lage eine.
+- **Beobachtungs-Register:** Belege zu
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-633.md) (F-1, V1),
+  [Kommentar neben dem Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-633.md) (F-1),
+  [Kotlin-Zeile über 120](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-633.md) (F-2) und
+  [Plan-Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-633.md) (V2, V4).
+  F-3 und V5 ohne Eintrag: F-3 löst der Merge, V5 ist im Slice ergänzt.
+- **Risiken aus §6:** beide entfallen; Begründung dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

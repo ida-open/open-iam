@@ -72,11 +72,14 @@ internal class ProzessPseudonymFixture(
     private var commands = 0
     val keys = GestellteSchluessel()
 
+    /** Die Signale der Komposition. */
+    val signals = BrokerSignalsProbe()
+
     val app = Basiskomposition(
         { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") }, Basiskomposition.GRANTS,
         clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
         identityMarkArchive = archive, tenantPolicyEnabled = true, pseudonymKeys = keys,
-        processTransactionAttempts = transactionAttempts,
+        processTransactionAttempts = transactionAttempts, archiveObservability = signals,
     )
 
     init {
@@ -190,6 +193,11 @@ internal class ProzessPseudonymFixture(
     fun instance(order: UUID): Pair<String, Long> = query(
         "SELECT status, step_attempts FROM blf_process_instance WHERE tenant_id = ? AND subject_id = '$order'",
     ) { it.getString(1) to it.getLong(2) }.single()
+
+    /** Aufeinanderfolgende Durchläufe ohne Versuch der einzigen Instanz zum Auftrag [order]. */
+    fun deferrals(order: UUID): Long = query(
+        "SELECT step_deferrals FROM blf_process_instance WHERE tenant_id = ? AND subject_id = '$order'",
+    ) { it.getLong(1) }.single()
 
     /** Grund jeder Auswahl eines Schritts in ihrer Reihenfolge. */
     fun selections(): List<String> =

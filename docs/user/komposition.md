@@ -672,7 +672,9 @@ steht in der Sicht auf die Instanz, im Audit und im Protokoll. Ein Ereignis eine
 auslösende Person geht in die Urheber der Instanz ein.
 
 **Wenn es scheitert:** `ACTIVITY_CONFIGURATION_INVALID`, `EVENT_CONFIGURATION_INVALID`, bei der Aktivierung eines Pakets
-`PROCESS_DEFINITION_INVALID`; eine Instanz endet in `FAILED`.
+`PROCESS_DEFINITION_INVALID`; eine Instanz endet in `FAILED`. Bleibt sie bei einem Ausfall der
+Schlüsselverwaltung oder der Policy `RUNNING`, siehe
+[Prozessinstanzen](auftraege-und-warteschlangen.md#prozessinstanzen).
 
 **Grenzen:** Status, Versuche, Fristen und Fortsetzung führt das Framework; die Engine sorgt nur dafür, dass es wieder
 aufgerufen wird, und erhält allein Mandant, Instanz- und Korrelationskennung. Ist sie nicht erreichbar, warten die

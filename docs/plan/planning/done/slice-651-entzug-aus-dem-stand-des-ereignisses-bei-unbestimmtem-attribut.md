@@ -281,7 +281,7 @@ Planner die Zeile vor dem Start neu.
 anderen, und den Hauptcode teilen sie nicht. Gemeinsam sind `ProzessStandwahlPostgresTest.kt`, `soll.tsv` und
 `docs/user/regelpakete.md`; außerdem prüft slice-696 mit W1 bis W5 die Wahl zwischen N und O, die dieser Slice ändert.
 Beide laufen deshalb nacheinander.
-[slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+[slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
 ändert `ProcessKernel.kt` und `soll.tsv` und läuft ebenfalls nicht daneben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor

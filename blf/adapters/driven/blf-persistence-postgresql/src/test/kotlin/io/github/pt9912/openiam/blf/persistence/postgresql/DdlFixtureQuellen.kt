@@ -57,7 +57,8 @@ object DdlFixtureQuellen {
         "account-creation-upgrade-before" to "open-iam-provisioning",
         "identity-revision-upgrade-before" to "open-iam-identity",
         "pseudonym-state-upgrade-before" to "blf-security",
-        "process-original-state-upgrade-before" to "blf-process",
+        "process-step-deferrals-upgrade-before" to "blf-process",
+        "process-original-state-upgrade-before" to "process-step-deferrals-upgrade-before",
         "process-start-key-upgrade-before" to "process-original-state-upgrade-before",
         "process-waiting-upgrade-before" to "process-start-key-upgrade-before",
     )
@@ -141,7 +142,8 @@ object DdlFixtureQuellen {
     private val URHEBER_TABELLEN = setOf("blf_stand_cause", "blf_stand_cause_setup", "blf_installation_stand_cause_upgrade")
 
     /** Die Prozessmodule, die [PROZESSAKTIVIERUNG_TABELLEN] führen. */
-    private val MIT_PROZESSAKTIVIERUNG = setOf("blf-process", "process-original-state-upgrade-before")
+    private val MIT_PROZESSAKTIVIERUNG =
+        setOf("blf-process", "process-step-deferrals-upgrade-before", "process-original-state-upgrade-before")
 
     /** Das neutrale Schema von [modul] aus [verzeichnis] für ein Migrationspaar. */
     private fun modulschema(verzeichnis: String, modul: String): ByteArray {
