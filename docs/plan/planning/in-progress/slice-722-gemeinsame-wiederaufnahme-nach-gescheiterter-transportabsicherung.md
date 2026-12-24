@@ -13,7 +13,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Berührte Spec-Stellen:** `SPEC-119` Nr. 3 d) · `SPEC-483` Nr. 6 · `SPEC-139` (Gründe, gelesen) · `SPEC-155`
 (`PROV-E2E-003`, gelesen)
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-722.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
@@ -33,7 +33,8 @@ der dauerhafte Fehler, allein die gemeinsame Wiederaufnahme wird weiter. Der Ope
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Umsetzung von `ProvisioningOrderPort` in `src/main` und `PROV-E2E-003` —
-  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md); heute gibt es allein den Vertrag
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md); heute gibt es allein den
+  Vertrag
   und sein Double.
 - Warten in anderen Fachdomänen — [slice-721](../open/slice-721-warten-auf-ein-nicht-gesichertes-ziel.md).
 

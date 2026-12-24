@@ -184,7 +184,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Übernommene Zellen zu `ProvisioningOrderPort`**; `PROV-E2E-003` läuft mit `RETRIES_EXHAUSTED` und mit
 `TRANSPORT_NOT_SECURED` nach dem Vertrag aus
-[slice-722](../in-progress/slice-722-gemeinsame-wiederaufnahme-nach-gescheiterter-transportabsicherung.md), der vorher in `done/`
+[slice-722](../in-progress/slice-722-gemeinsame-wiederaufnahme-nach-gescheiterter-transportabsicherung.md), der vorher
+in `done/`
 liegt:
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |
