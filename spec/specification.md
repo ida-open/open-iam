@@ -1272,8 +1272,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      ersten Anfügen prüft `append` jedes Ereignis der Liste: Sein Mandant passt zu `scope` nach SPEC-441 Nr. 7,
      sonst `ScopeViolation` (SPEC-441 Nr. 2 g)); jeder Wert hat die Form nach SPEC-123, Manipulationserkennung
      a) (1) bis (3), in I-JSON nach RFC 8785: ganze Zahlen im Betrag höchstens 2^53 − 1, Zeichenketten aus
-     gültigem Unicode ohne einzelnes Surrogat, sonst `IllegalArgumentException`. Nach einer Abweisung ist kein
-     Ereignis der Liste angefügt.
+     gültigem Unicode ohne einzelnes Surrogat und ohne Nichtzeichen (U+FDD0 bis U+FDEF und jeder Codepunkt, dessen
+     letzte 16 Bit FFFE oder FFFF sind), sonst `IllegalArgumentException`. Nach einer Abweisung ist kein Ereignis der
+     Liste angefügt.
    - e) `subjects` nennt die Objekte, deren Werte in den Inhalt eingegangen sind (SPEC-443 Nr. 7).
    - f) `CommandLedger.lookup` liefert die Wiederholung oder nichts und weist abweichenden Inhalt mit
      `COMMAND_ID_CONFLICT` ab (SPEC-443 Nr. 3).
@@ -3034,9 +3035,10 @@ Freigeber-Schlüssel (SPEC-185).
    (SPEC-300 Nr. 3 f)). `AllowlistState` nennt die `version` des übernommenen Stands und, ob die Übergabe ihn geändert
    hat. Fehler: `NOT_INITIALIZED`, `TENANT_UNKNOWN`, `TENANT_SUSPENDED`, `ALLOWLIST_INVALID`,
    `INSTALLATION_CONFIGURATION_INVALID`, `PERSISTENCE_UNAVAILABLE`. Wer übergeben darf, prüft das Framework nicht
-   (SPEC-202 Nr. 12), auch `changedBy` nicht. Für einen gesperrten oder gelöschten Mandanten wird nichts übernommen
-   (SPEC-302). Vor der Übernahme wird die Liste geprüft: `keyId` ist eindeutig, und ein öffentlicher Schlüssel, auch
-   unter mehreren `keyId`, trägt in allen Einträgen denselben Principal oder in allen keinen, und jeder `publicKey` ist
+   (SPEC-202 Nr. 12), auch nicht, ob `changedBy` zutrifft. Für einen gesperrten oder gelöschten Mandanten wird nichts
+   übernommen (SPEC-302). Vor der Übernahme wird die Liste geprüft: `keyId` ist eindeutig, und ein öffentlicher
+   Schlüssel, auch unter mehreren `keyId`, trägt in allen Einträgen denselben Principal oder in allen keinen, und jeder
+   `publicKey` ist
    in kanonischer Form kodiert (Base64 mit Auffüllzeichen nach RFC 4648 Abschnitt 4, SPEC-463 Nr. 6 c, der Wert
    gleicht dem erneut kodierten dekodierten Wert). Dekodiert trägt er DER `SubjectPublicKeyInfo` nach SPEC-463
    Nr. 6 c), mit Ed25519 bzw. EC auf der benannten Kurve P-256 passend zu `algorithm`. Der Punkt eines
@@ -3049,10 +3051,18 @@ Freigeber-Schlüssel (SPEC-185).
    Bei ungültiger Liste wird sie mit `ALLOWLIST_INVALID` nicht übernommen und
    `ALLOWLIST_CHANGE` mit `REJECTED` erfasst; der übernommene Stand gilt weiter, und Aktivierungen gegen ihn bleiben
    möglich. Das Ereignis steht wie nach Nr. 3 im Audit des Mandanten der Übergabe bzw. der Installation und trägt
-   `reasonCode = ALLOWLIST_INVALID`, als `actor` `changedBy`, sonst `{ issuer = "system", principalId = "allowlist" }`,
+   `reasonCode = ALLOWLIST_INVALID`,
    als `objectRef` `{ kind = ALLOWLIST, id, version }` mit `id` wie nach Nr. 3 und der `version` des weiter geltenden
    Stands, vor der ersten Übernahme 0 (Nr. 2), und kein `allowlistChange`. Lässt sich die Abweisung nicht erfassen,
    meldet die Übergabe `PERSISTENCE_UNAVAILABLE`; eine Sperre nach Nr. 5 entsteht dadurch nicht.
+   `actor` in `ALLOWLIST_CHANGE` ist bei `EXECUTED` und `REJECTED` `changedBy`, wenn es einen handelnden Principal nennt
+   (SPEC-357 Nr. 2), sonst `{ issuer = "system", principalId = "allowlist" }`. Eine Angabe, die keinen nennt, steht
+   nicht im Ereignis und macht die Liste nicht ungültig. Lesart zu
+   [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete): Nicht geprüft wird, ob die
+   Angabe zutrifft; eine Angabe, die keinen Principal nennt, gilt als nicht mitgegeben. Nennt ein mitgegebenes
+   `changedBy` keinen, schreibt jede solche Übergabe, auch eine abgewiesene und eine ohne Änderung, genau einen
+   Logeintrag der Stufe `WARN` mit `operation` und `tenant_id`, für die Installation statt `tenant_id` mit `scope`
+   (SPEC-128), der `changedBy` als Ursache nennt, nicht aber den übergebenen Wert.
 2. **Vergleich:** Maßgeblich ist der zuletzt übernommene Stand des Mandanten bzw. der Installation; vor der ersten
    Übernahme ist er leer. Verglichen werden die Einträge je `keyId` mit allen Feldern, ohne Bedeutung der Reihenfolge.
    Gleicht die übergebene Liste dem Stand, geschieht nichts. Die erste gespeicherte Version ist 1, danach steigt sie
@@ -3061,8 +3071,8 @@ Freigeber-Schlüssel (SPEC-185).
    [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete): Die Versionszählung
    unterscheidet den Anfangsstand vom ersten gespeicherten Stand.
 3. **Übernahme:** Sonst schreibt eine Transaktion den neuen Stand mit der nächsten `version` und hängt
-   `ALLOWLIST_CHANGE` an, per Compare-and-Set auf die `version`. Das Ereignis trägt `outcome = EXECUTED`, als `actor`
-   `changedBy`, sonst `{ issuer = "system", principalId = "allowlist" }`, als `objectRef`
+   `ALLOWLIST_CHANGE` an, per Compare-and-Set auf die `version`. Das Ereignis trägt `outcome = EXECUTED`, `actor` nach
+   Nr. 1, als `objectRef`
    `{ kind = ALLOWLIST, id, version }` mit `id` = `tenantId` bzw. `installationId` und
    `allowlistChange { addedKeyIds, removedKeyIds, changedKeyIds }`; die Ereignisse der Installation stehen in ihrem
    Audit (SPEC-352). Geändert ist auch ein Eintrag, dessen Principal sich ändert.
@@ -9050,7 +9060,8 @@ Mandanten trägt, SPEC-300 Nr. 10), `operation`, `result`, `duration_ms`, bei En
 (SPEC-004 h)), bei einer verlorenen Lease eines Provisionierungsauftrags `order_id`, `lease_owner` und, wenn der Aufruf
 zurückkehrt, `result`, ebenso bei einem nicht gespeicherten offenen Aufruf, bei der Initialisierung `lease_owner`
 (SPEC-119 Nr. 3, SPEC-674 Nr. 3); für die Kette der Installation trägt der Eintrag statt `tenant_id` das Feld `scope`
-mit dem Wert `installation` (SPEC-222 Nr. 2 e) und Nr. 3, SPEC-352 Nr. 4). Logeinträge, Spans und Fehlerantworten tragen
+mit dem Wert `installation` (SPEC-222 Nr. 2 e) und Nr. 3, SPEC-352 Nr. 4), ebenso der Eintrag zu einer Übergabe der
+Freigeberschlüssel der Installation (SPEC-336 Nr. 1). Logeinträge, Spans und Fehlerantworten tragen
 keine Attributwerte (nur Kennungen), keine Tokens und keine Secrets (SPEC-119 Nr. 6). Die Textform (`toString`) der
 Eingaben der Laufzeit `ValidationRequest`, `EvaluationRequest` samt `change` und `AttributeQuery` (SPEC-025, SPEC-456)
 und der Vorschau `UndeterminedPreview` (SPEC-403) nennt weder einen Attributwert noch `previewDigest`, allein Kennungen.
@@ -14869,7 +14880,7 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-33 | THR-034 | Umgehung der Zuweisungsschranke: Schreiben von `role` und `role_assignment` über Objekt-, Relationsports und Regelpaket; direkte Zuweisung einer genehmigungspflichtigen Rolle; Herkunft `REQUEST` durch den Aufrufer; zwei gleichzeitige Zuweisungen unverträglicher Rollen; Ausnahme über der Höchstdauer | `MANAGED_TYPE_WRITE_REJECTED`, `ROLE_APPROVAL_REQUIRED`, Herkunft nicht annehmbar, höchstens eine Zuweisung gelingt, `SOD_EXCEPTION_INVALID`; kein Provisionierungsauftrag aus abgewiesenen Schritten | beide |
 | SEC-34 | THR-035 | Canary in Begründungen, Ablehnungsgründen, pseudonymisierten Attributen sowie (nur für das Audit) in Name und Beschreibung einer Rolle; Bericht, Anfrage und Kampagne mit Kennungen eines anderen Mandanten und ohne Berechtigung, auch Lesen durch einen Verantwortlichen, Prüfenden oder Security Officer ohne Erlaubnis der Policy; Export nach I1 ohne `principal.link.read`, Abfrage der Zuordnungen ohne Berechtigung, mit ungültiger Eingabe und mit einem Principal aus B | Aussteller und Kennung eines Principals nur mit `principal.link.read` und in keinem Log, keiner Fehlerantwort und keiner Metrik; Canary fehlt in Audit, Outbox, Log, Trace, Metrik, Fehlerantwort und Export; `ACCESS_DENIED` bzw. wie nicht vorhanden; keine Rückführung | beide |
 | SEC-35 | THR-036 | Uhr vor dem Beginn bzw. vor dem Ende; parallele Läufe und Wiederholung; Ausfall über Fälligkeiten; gesperrter Mandant | Kein Übergang vor der Fälligkeit, je Fälligkeit genau eine Wirkung, Nachholen nach dem Ausfall, Ruhen bei Sperre | beide |
-| SEC-36 | THR-006 | Geänderte Allowlist mit und ohne `changedBy` übergeben, dieselbe noch einmal; Eintrag nur umsortiert; Liste mit demselben öffentlichen Schlüssel für zwei Principals und mit geändertem Principal eines Schlüssels; Liste mit einem `publicKey` ohne Auffüllzeichen und mit Restbits im letzten Zeichen; Audit-Append scheitert, danach Aktivierung mit einem neuen und mit einem entfernten Schlüssel; nach dem Fehlschlag eine gelungene Übergabe und erneute Aktivierung; eine geänderte Allowlist der Installation übergeben | Die ungültige Liste `ALLOWLIST_INVALID` ohne Übernahme, `REJECTED` erfasst, Aktivierungen gegen den bisherigen Stand gelingen; je Änderung genau ein `ALLOWLIST_CHANGE` mit den betroffenen `keyId` und dem Akteur nach SPEC-336 Nr. 3, sonst keines; nach dem Fehlschlag bleibt der Stand, und die Instanz weist jede Aktivierung mit `RULE_PACKAGE_NOT_APPROVED` ab; nach der gelungenen Übergabe gelingt die Aktivierung in derselben Instanz; die Änderung der Installation steht als `ALLOWLIST_CHANGE` mit den betroffenen `keyId` in der Kette der Installation und in keiner eines Mandanten | beide |
+| SEC-36 | THR-006 | Geänderte Allowlist mit und ohne `changedBy` übergeben, dieselbe noch einmal; eine geänderte und eine ungültige Liste, je ohne `changedBy`, mit einem Principal und mit einer Angabe, die keinen nennt (SPEC-357 Nr. 2: `issuer` leer, `principalId` allein aus Leerraum, `principalId` mit einem Nichtzeichen, `issuer` `system`); Eintrag nur umsortiert; Liste mit demselben öffentlichen Schlüssel für zwei Principals und mit geändertem Principal eines Schlüssels; Liste mit einem `publicKey` ohne Auffüllzeichen und mit Restbits im letzten Zeichen; Audit-Append scheitert, danach Aktivierung mit einem neuen und mit einem entfernten Schlüssel; nach dem Fehlschlag eine gelungene Übergabe und erneute Aktivierung; eine geänderte Allowlist der Installation übergeben | Die ungültige Liste `ALLOWLIST_INVALID` ohne Übernahme, `REJECTED` erfasst, Aktivierungen gegen den bisherigen Stand gelingen; je Änderung genau ein `ALLOWLIST_CHANGE` mit den betroffenen `keyId` und dem Akteur nach SPEC-336 Nr. 1, auch bei `REJECTED`, sonst keines; eine Angabe, die keinen Principal nennt, steht weder in einem Ereignis noch im Log, das sie mit `WARN` meldet, und macht die Liste nicht ungültig; nach dem Fehlschlag bleibt der Stand, und die Instanz weist jede Aktivierung mit `RULE_PACKAGE_NOT_APPROVED` ab; nach der gelungenen Übergabe gelingt die Aktivierung in derselben Instanz; die Änderung der Installation steht als `ALLOWLIST_CHANGE` mit den betroffenen `keyId` in der Kette der Installation und in keiner eines Mandanten | beide |
 | SEC-37 | THR-038 | Beeinflussung der Genehmigung: die eigene Vorgesetzte setzen, auch über einen zweiten Principal und eine verantwortete Dienstidentität; Vorgesetzte setzen und danach über eine Anfrage entscheiden; Zyklus, auch durch zwei gleichzeitige Änderungen; Schreiben von `identity_manager`, `identity_responsible` und `org_unit` über Objekt- und Relationsports und Regelpaket; Vorgesetzte eines anderen Mandanten; Dienstidentität als Vorgesetzte; Principal mit Dienstidentität genehmigt; zustimmen und danach die Vorgesetzte des Begünstigten setzen; gleichzeitig zustimmen und gesperrt werden | `FOUR_EYES_VIOLATION`, `ORGANISATION_CYCLE`, `MANAGED_TYPE_WRITE_REJECTED`, `RELATION_INVALID`, `MANAGER_INVALID` bzw. Abweisung der entscheidenden Handlung; keine Änderung, Versuche auditiert; entfallene bzw. nie gezählte Zustimmung | beide |
 | SEC-38 | THR-039 | Datierung: Austrittsdatum ohne Berechtigung setzen und fälliges Datum entfernen (auch als Lauf einer Quelle); Wiedereintritts- und Eintrittsdatum ohne Berechtigung bzw. für die eigene Person; Uhr vor und nach dem Beginn eines Tages; Änderung der Zeitzone; paralleler Lauf und Restore mit einem danach entfernten Datum, das in der Frist wiederholt entfernt wird | `ACCESS_DENIED`, `FOUR_EYES_VIOLATION`, `LIFECYCLE_DATE_INVALID`; je Fälligkeit genau eine Wirkung, nie davor; Zeitzonenänderung auditiert; kein Konto für eine `PLANNED`-Identität; nach dem Restore keine Aktivierung vor Ablauf der Frist | beide |
 | SEC-39 | THR-040 | Rechte nach Rückkehr und ohne Verantwortliche: Zugriff und Entscheidung aus ruhender Mitgliedschaft, Eigentum, Vorgesetzten- und Verantwortlichenstellung; Selbstbestätigung und Bestätigung durch die andere beteiligte Person; Verneinung über eine ruhende Relation in Regel und Modell, Lesen eines unbestimmten Attributs durch Modell, eigenen Policy-Port, Abbildung und Abfrage; Benennung über eine Zwischenbenennung; ruhende Beziehung entfernen und neu anlegen; Ausnahme nach Austritt; Zuweisung an eine Dienstidentität ohne wirksame Verantwortliche, gleichzeitig mit deren Austritt | Kein Recht aus ruhenden Beziehungen, `FOUR_EYES_VIOLATION`, `SOD_CONFLICT`, `IDENTITY_NOT_ASSIGNABLE`; keine Zuweisung nach dem Wegfall; Wegfall als Ereignis | beide |
@@ -26282,12 +26293,16 @@ der Betreiber fest.
    Dieselbe Form hat jede Kennung in `removedBindingIds`; eine andere ist ungültig, auch wenn sie kein Ziel nennt.
    `secretRefs` und `referenceSecretRefs` tragen je `SecretRef` die Angaben `scope` und `name` (SPEC-095 f)). Jede
    Bindung nennt den `adapterType` des verwendeten Adapters. Jeder Eintrag in `endpoints` nennt `scheme` und `host` und
-   einen `port` von 1 bis 65535. Eine Angabe von `adapterType`, `targetId`, `scope`, `name`, `scheme` oder `host` nennt
-   nichts, wenn sie leer ist oder allein aus Leerraum besteht; Leerraum sind hier die Zeichen U+0009 bis U+000D, U+001C
-   bis U+001F und die der Unicode-Kategorien Zs, Zl und Zp. Enthält `adapterType`, `targetId`, `location`, `scheme` oder
-   `host` eines Endpunkts, `scope` oder `name` einer `SecretRef`, `workloadIdentity`, ein Eintrag von
+   einen `port` von 1 bis 65535. Eine Angabe von `adapterType`, `targetId`, `scope`, `name`, `scheme` oder `host` und
+   von `issuer` oder `principalId` in `changedBy` nennt nichts, wenn sie leer ist oder allein aus Leerraum besteht;
+   Leerraum sind hier die Zeichen U+0009 bis U+000D, U+001C bis U+001F und die der Unicode-Kategorien Zs, Zl und Zp.
+   Enthält `adapterType`, `targetId`, `location`, `scheme` oder `host` eines Endpunkts, `scope` oder `name` einer
+   `SecretRef`, `workloadIdentity`, ein Eintrag von
    `technicalAccounts` oder ein Schlüssel oder Wert von `settings` ein einzelnes Surrogat (eine UTF-16-Einheit aus
-   U+D800 bis U+DFFF ohne Partner), ist die Bindung ungültig. Die Kennungen ausgelieferter Adapter sind diesen
+   U+D800 bis U+DFFF ohne Partner), ist die Bindung ungültig. `issuer` oder `principalId` in `changedBy` nennt
+   auch nichts, wenn die Angabe ein Zeichen enthält, das SPEC-440 Nr. 6 d) aus einem Audit-Ereignis ausschließt (ein
+   einzelnes Surrogat oder ein Nichtzeichen), `issuer` außerdem mit U+0000. Die Kennungen ausgelieferter Adapter sind
+   diesen
    vorbehalten (für Quellen SPEC-358 Nr. 1); eine eigene Kennung darf der Betreiber für jeden eigenen Adapter einsetzen.
    Ortsvertrag und Netznutzung eines eigenen Quelladapters übergibt die Komposition `blf-security` als Quellprofil unter
    seiner Kennung; ein Quellprofil unter `csv`, unter `successfactors` oder unter einer Kennung, die nichts nennt, ist
@@ -26318,6 +26333,12 @@ der Betreiber fest.
    denselben Folgen `OPERATOR_BINDING_ACTOR_MISSING`, gleich ob das Entfernen den Schutz eines Merkmals beendet. Keinen
    nennt sie, wenn `changedBy` fehlt, sein `issuer` oder `principalId` nichts nennt oder sein `issuer` `system` ist. Ein
    Ersatz (Nr. 4), eine wirkungslose Kennung und jede andere Änderung brauchen `changedBy` nicht.
+   `actor` in `OPERATOR_BINDING_CHANGE` ist bei `EXECUTED` und `REJECTED` `changedBy`, wenn es einen handelnden
+   Principal nennt, sonst `{ issuer = "system", principalId = "operator-binding" }`. Eine Angabe, die keinen nennt,
+   steht nicht im Ereignis; entfernt die Übergabe kein Ziel, bleibt sie trotz einer solchen Angabe gültig.
+   Nennt ein mitgegebenes `changedBy` keinen, schreibt jede solche Übergabe, auch eine abgewiesene und eine ohne
+   Änderung, genau einen Logeintrag der Stufe `WARN` mit `operation` und `tenant_id`, der `changedBy` als Ursache nennt,
+   nicht aber den übergebenen Wert.
    - a) **Vergleich über Mandanten:** Je Wert führt das Framework eine Belegung in `blf_installation_binding_claim`
      (SPEC-446 Nr. 5) mit `claim_key`, dem SHA-256 über das kanonische JSON-Array `["secretRef", scope, name]`,
      `["workloadIdentity", Wert]` bzw. `["location", Wert]`, und `holder`, dem Mandanten. Die Transaktion der Übernahme
@@ -26351,8 +26372,8 @@ der Betreiber fest.
    `BINDING_OVERLAP` gesperrten (SPEC-674 Nr. 4 b)); er ändert allein Zielbindungen, nicht den Stand der Übergabe, und
    schreibt kein `OPERATOR_BINDING_CHANGE`. Sonst schreibt eine Transaktion den neuen Stand mit der nächsten Version und
    `OPERATOR_BINDING_CHANGE` mit den `bindingId` der hinzugefügten, entfernten und geänderten Bindungen, ohne Pfade,
-   Adressen oder Namen von Secrets; `actor` ist `changedBy`, sonst `{ issuer = "system", principalId =
-   "operator-binding" }`. Die Kennung ohne übernommenen Stand steht bei den entfernten Bindungen, wenn sie nach Nr. 2
+   Adressen oder Namen von Secrets; `actor` folgt Nr. 2.
+   Die Kennung ohne übernommenen Stand steht bei den entfernten Bindungen, wenn sie nach Nr. 2
    ein Ziel entfernt. Eine wirkungslose Kennung ohne Stand erscheint dort nicht. Scheitert die Transaktion, bleibt der
    Stand, die Übergabe meldet `PERSISTENCE_UNAVAILABLE`, und diese Instanz beginnt im Mandanten weder Quellenläufe noch
    Zielaufrufe, bis eine Übergabe gelingt. Nach einem Restore mit `RestoreNotice` (SPEC-428 Nr. 6) gilt kein Stand der
@@ -36532,7 +36553,9 @@ Ziel nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, i
 | 2026-12-24 | Klargestellt: Eine ungültige `restoreId` ergibt nicht `INITIALIZATION_STATE_INVALID`; der Konstruktor von `RestoreNotice` weist sie ab (SPEC-428 Nr. 6) ([LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)) |
 | 2026-12-24 | Klargestellt, Zustellung ohne Messaging-Adapter: Im gesperrten Mandanten ruht die Verarbeitung der wartenden Instanzen und läuft, sobald er wieder `ACTIVE` ist; der Vertrag `WaitingProcesses` trennt sie von der Anlage durch `ProcessStarter` (SPEC-492 Nr. 5, SPEC-440 Nr. 6 g) und h)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
 | 2026-12-24 | Klargestellt, Abgleich des Schlüsselbestands: `activatedAt` ist das `validFrom` des Schlüssels; erster Datensatz mit Marke ohne `activatedAt`; ohne bestimmbaren aktiven Schlüssel erfasst der Abgleich die übrigen Änderungen; Ereignisse je Angabe (SPEC-236 Nr. 4 b) und c), SPEC-241 Nr. 2 a)) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
+| 2026-12-24 | Klargestellt, Übernahme der Freigeberschlüssel: `actor` in `ALLOWLIST_CHANGE` ist bei Übernahme und Abweisung `changedBy`, wenn es einen handelnden Principal nennt, sonst der Systemakteur `allowlist`; eine leere Angabe, eine allein aus Leerraum, eine mit einem Zeichen, das ein Audit-Ereignis nicht führen kann, und der Aussteller `system` nennen keinen, und das Log meldet eine solche Angabe mit `WARN`; Lesart zur ungeprüften Angabe (SPEC-336 Nr. 1 und Nr. 3, SPEC-128, `SEC-36`) ([LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete)) |
 | 2026-12-24 | Lauf `PURGE_KEY_FORMS`: Gruppen und `processed` zählen entfernte Gleichheitsformen, `total` und `cursor` trägt allein `REKEY_VAULT`, `destroyedKeyId` nennt den vernichteten Schlüssel (SPEC-241 Nr. 2, SPEC-484, SPEC-252, SPEC-248, SPEC-123, `PSEUDO-E2E-020`) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
 | 2026-12-24 | Klargestellt, Restore und vernichteter Schlüssel: Der erste Abgleich nach der Initialisierung erfasst die Vernichtung erneut und legt die Läufe an, auch ohne Formen des Schlüssels; einen eigenen Schritt im Restore gibt es nicht (SPEC-240 Nr. 2, `PSEUDO-E2E-012`) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
 | 2026-12-24 | Lauf `REKEY_VAULT`: `total` zählt die Objekte des Typs vor der ersten Gruppe und ist mit `COMPLETED` gleich `processed`; ein Eintrag unter einem vernichteten Schlüssel hält den Lauf nicht auf und wird in `unreadable` gezählt (SPEC-241 Nr. 2 und Nr. 3, SPEC-484, SPEC-252, SPEC-123, `PSEUDO-E2E-009`, `PSEUDO-E2E-012`) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
 | 2026-12-24 | Schreiben unter einer Sperre, außer für `iam`: Ein Entwurf darf dem eigenen Konto stehen bleiben, wenn jedes `apply`, das ihn benutzt, ihn zuerst unter der Sperre verwirft und das Ziel das bestätigt; eine Sperre, die der Connector nicht freigeben kann, endet innerhalb von fünf Minuten; lässt eine Einstellung des Ziels das nicht zu, wartet der Auftrag wie bei einem belegten Ziel; auch eine Sperre trägt `partsGuarded`. `PTC-CT-16`, `PTC-CT-17` (j) und (k) und `PTC-CT-27` ergänzt (SPEC-678 Nr. 1 und Nr. 2, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-24 | Klargestellt, Übergabe der Betreiberbindungen: `actor` in `OPERATOR_BINDING_CHANGE` ist auch bei einer Abweisung `changedBy`, wenn es einen handelnden Principal nennt, sonst der Systemakteur `operator-binding`; eine leere Angabe, eine allein aus Leerraum, eine mit einem Zeichen, das ein Audit-Ereignis nicht führen kann, und der Aussteller `system` nennen keinen, und das Log meldet eine solche Angabe mit `WARN`; Nichtzeichen ausdrücklich genannt (SPEC-357 Nr. 2 und Nr. 3, SPEC-440 Nr. 6 d)) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)) |
