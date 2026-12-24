@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-process-jdk21
-hash b7d7dfe2c0d6dd915bdd982f8abf6518c7d75129bc3b1338cca66ed71ae9ee27
+hash 09bf5166a42e64cf262c4a02343857b01220f619550d59ba1310bcb184b22f5f
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1100000000001000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101111111110000000000000000000000011110101011000000001
 klasse 55e5bbec362c6039 io/github/pt9912/openiam/blf/api/AttributeType 100011
@@ -50,7 +50,7 @@ klasse f3eab1801af7f009 io/github/pt9912/openiam/blf/api/EventRightsHold$Compani
 klasse f355e520f6a081a3 io/github/pt9912/openiam/blf/api/EventTypeDeclaration 1111000000000000000
 klasse 4b7634436ed620f3 io/github/pt9912/openiam/blf/api/ExpressionReadCauses 11101111
 klasse 7ef16976db8a5e5c io/github/pt9912/openiam/blf/api/FieldDeclaration 111010000000000000000000
-klasse bd4ed241bcaf026c io/github/pt9912/openiam/blf/api/InitializationFailed 110110010110100
+klasse d28ca93c06386980 io/github/pt9912/openiam/blf/api/InitializationFailed 110110010110100
 klasse ccdd1dbee64a3fc3 io/github/pt9912/openiam/blf/api/LockMode 100011
 klasse e59c5233974801e1 io/github/pt9912/openiam/blf/api/ObjectInstance 111110110000001010101011110100000000000
 klasse 5b30ed7092283abb io/github/pt9912/openiam/blf/api/ObjectRef 111010000000000000001000000000001

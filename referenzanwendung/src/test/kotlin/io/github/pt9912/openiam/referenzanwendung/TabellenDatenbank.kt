@@ -26,7 +26,8 @@ private typealias Aufruf = (Array<out Any?>) -> Any?
  * Tabellenbestand für die JDBC-Speicher der Komposition. Tabellen, Spalten, Schlüssel und Indizes stammen aus der
  * übergebenen Schemadatei. Transaktionen laufen nacheinander; ein Commit setzt den Bestand, ein Rollback verwirft ihn.
  * Primärschlüssel und Pflichtspalten gelten. Grenze: Fremdschlüssel, weitere eindeutige Indizes und Prüfbedingungen
- * wertet der Bestand nicht aus. Eine nicht unterstützte Anweisung ist ein Fehler.
+ * wertet der Bestand nicht aus. Eine nicht unterstützte Anweisung ist ein Fehler, außer bei den Leseabfragen der
+ * Audit-Kette: Sie erkennt der Bestand am Anfang ihres SQL und wertet den Rest nicht aus.
  */
 internal class TabellenDatenbank(schema: ByteArray) {
     private val tables = readTables(schema)
@@ -212,7 +213,7 @@ internal class SqlLauf(
 ) {
     private val words = SqlWorte(sql)
 
-    fun execute(): Ergebnis = catalog() ?: when {
+    fun execute(): Ergebnis = catalog() ?: auditPage() ?: installationCheckpoints() ?: when {
         words.take("SELECT") -> if (words.peek().startsWith("pg_advisory")) Ergebnis(state) else select()
         words.take("INSERT", "INTO") -> insert()
         words.take("UPDATE") -> update()
@@ -236,6 +237,33 @@ internal class SqlLauf(
         }
         return Ergebnis(state, columns = listOf("attname" to "text"), rows = names.map(::listOf))
     }
+
+    /** Seite einer Audit-Kette hinter einem Ereignis; ohne Ereignis der Seite eine Zeile allein mit der Position. */
+    private fun auditPage(): Ergebnis? {
+        if (!sql.startsWith("WITH requested AS")) return null
+        val table = tables.getValue(checkNotNull(Regex("SELECT sequence FROM ([a-z_]+)").find(sql)).groupValues[1])
+        val owner = if (table.name == "blf_audit") "tenant_id" else "installation_id"
+        val (after, key, limit) = parameters
+        val chain = rows(table).filter { it[owner] == key }.sortedBy { it["sequence"] as Long }
+        val position = if (after == null) 0L else chain.singleOrNull { it["audit_id"] == after }?.get("sequence") as Long?
+        val page = chain.filter { position != null && it["sequence"] as Long > position }.take(limit as Int)
+        return joined(listOf("cursor_sequence" to "int8"), listOf(position), table, page)
+    }
+
+    /** Prüfpunkte der Installation mit ihrer Bindung; ohne Kopf oder Prüfpunkt eine Zeile ohne Prüfpunkt. */
+    private fun installationCheckpoints(): Ergebnis? {
+        if (!sql.startsWith("SELECT head.installation_id AS bound_id")) return null
+        val head = state.getValue("blf_installation_audit_head").singleOrNull()
+        val bound = listOf(head?.get("installation_id"), head?.get("root_hash"))
+        val table = tables.getValue("blf_installation_audit_checkpoint")
+        val found = if (bound == parameters) rows(table).sortedBy { it["sequence"] as Long } else emptyList()
+        return joined(listOf("bound_id" to "text", "bound_root" to "text"), bound, table, found)
+    }
+
+    /** Die Werte [left] vor jeder Zeile von [table], ohne Zeile einmal mit leeren Spalten. */
+    private fun joined(columns: List<Pair<String, String>>, left: List<Any?>, table: Tabelle, rows: List<Zeile>) =
+        Ergebnis(state, columns = columns + table.columns.toList(),
+            rows = rows.ifEmpty { listOf(emptyMap()) }.map { row -> left + table.columns.keys.map(row::get) })
 
     private fun table(): Tabelle = tables[words.next()] ?: words.unsupported()
 

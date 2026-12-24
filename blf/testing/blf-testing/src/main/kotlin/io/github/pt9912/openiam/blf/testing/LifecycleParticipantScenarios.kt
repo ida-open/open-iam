@@ -71,7 +71,8 @@ private class Participation(
 
         override fun checkStoredConfiguration() = call(Action.STORED)
 
-        override fun applyRestore(restore: RestoreNotice) = call(Action.RESTORE, restore = restore)
+        override fun applyRestore(restore: RestoreNotice, restoredTenants: Set<TenantId>) =
+            call(Action.RESTORE, restore = restore)
 
         override fun recordInstallationSettings() = call(Action.RECORD)
 

@@ -108,7 +108,8 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Der Audit-Schreibpfad beobachtet in beiden Ketten die Kopfsperre, gespeicherte Ergänzungen und das gemeinsame
   Schreiben oder Rückrollen von Ereignis und Kopf.
   Cursor, Prüfpunkte, Archivpräfix und Kopf werden auch beim fortgeschriebenen Bestand aus dem gebundenen
-  PostgreSQL-Lesebild beobachtet.
+  PostgreSQL-Lesebild beobachtet. Ohne Installationskennung liest `readHead` allein, ob die Installation einen
+  Kettenkopf hat; jeder andere Zugriff auf ihre Kette wird abgewiesen.
   Die gemeinsamen Fälle der Urheberträger beobachten die einmalige Einrichtung, die transaktionale Mengenvereinigung,
   den Mandantenbestand, die reguläre Objektanlage mit der exakten Menge der Positionsurheber und die
   Kantenanlage und Entfernung mit fortgeschriebener Standmenge. Sie beobachten die typgebundene

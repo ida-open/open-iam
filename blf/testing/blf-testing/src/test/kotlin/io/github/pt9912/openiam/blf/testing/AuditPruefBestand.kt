@@ -13,13 +13,17 @@ import io.github.pt9912.openiam.blf.api.AuditSigningKey
 import io.github.pt9912.openiam.blf.api.AuditVerificationCheckpoint
 import io.github.pt9912.openiam.blf.api.AuditVerificationRecord
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.engine.RestoreInitialization
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import io.github.pt9912.openiam.blf.security.StoredAuditRecovery
 import io.github.pt9912.openiam.blf.security.StoredAuditVerifier
 import io.github.pt9912.openiam.blf.testing.memory.AuditDefect
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditChainStore
@@ -98,6 +102,22 @@ internal class AuditPruefBestand(defect: AuditDefect? = null) : IssuerKeyRecordF
         initialized: Boolean = true,
         signingInterval: Duration = StoredAuditVerifier.MAX_SIGNING_INTERVAL,
     ) = StoredAuditVerifier(unit, chain, tenants, keys, PRUEF_INSTALLATION, signingInterval) { initialized }
+
+    /** Die Restore-Erfassung über demselben Bestand; [keys] ist der Prüfport oder eine Sicht darauf. */
+    fun recovery(
+        keys: AuditKeyProvider = this.keys,
+        observer: ObservabilityPort? = null,
+        installationId: String? = PRUEF_INSTALLATION,
+        now: () -> Instant = { pruefZeit },
+        unit: UnitOfWork = this.unit,
+    ) = StoredAuditRecovery(
+        unit, store, tenants, ChainedAuditWriter(log, installationId, now), keys, installationId, now, observer,
+    )
+
+    /** Die Schritte der Initialisierung mit Restore-Angabe über [recovery] und [verifier]. */
+    fun restoreInitialization(
+        recovery: StoredAuditRecovery, observer: ObservabilityPort? = null, unit: UnitOfWork = this.unit,
+    ) = RestoreInitialization(unit, tenants, recovery, recovery::includesInstallation, verifier(), observer) { pruefZeit }
 
     override fun tenant(tenantId: TenantId, state: TenantState) = tenant(tenantId, state, pruefZeit)
 
@@ -241,6 +261,12 @@ internal class AuditPruefBestand(defect: AuditDefect? = null) : IssuerKeyRecordF
     /** Entfernt das Glied [auditId] aus der Mitte der Kette; Kopf und Nachfolger bleiben. */
     fun delete(scope: TransactionScope, auditId: UUID) =
         rewrite(scope) { chain -> chain.filterNot { it.event.draft.auditId == auditId } }
+
+    /** Entfernt alle Glieder und Prüfpunkte an `AuditLog` vorbei; der Kettenkopf bleibt stehen. */
+    fun clear(scope: TransactionScope) {
+        rewrite(scope) { emptyList() }
+        replaceCheckpoints(scope) { emptyList() }
+    }
 
     fun damageRecord(auditId: UUID) {
         damagedRecords += auditId

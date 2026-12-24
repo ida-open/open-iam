@@ -48,7 +48,7 @@ Restore-Test braucht eine eigene Umgebung mit Sicherung, WAL-Archiv und getrennt
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Bau der Wiederanwendung — Löschprotokoll und Vermerke liefert slice-315, die Restore-Angabe
-  [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md), das
+  [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md), das
   Einschränkungsprotokoll
   [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), das
   Zurückhalten
@@ -145,7 +145,7 @@ Pflichtläufen. Heute steht er dort nicht, und `SPEC-203` Nr. 4 nennt keinen Nam
 
 **Start** (`next` → `in-progress`): [wave-008-release](../in-progress/roadmap.md#nächste-wellen) ist eröffnet;
 [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md),
-[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md),
+[slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md),
 [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) und
 [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md)
 liegen in `done/`.
@@ -178,6 +178,9 @@ dasteht.
 
 - Die Wiederanwendung der Ablage zählt zum RTO; bei vielen Einträgen kann sie die Stunde überschreiten.
   — **Ausgang:** bei der Closure.
+- Jeder Start mit Restore-Angabe liest jede Audit-Kette von Anfang an und hält dabei die Sperre ihres Kettenkopfs; die
+  geteilten Sperren aller Mandantensätze halten bis zum Commit (Closure von slice-578). Bei vielen Mandanten und langen
+  Ketten zählt das zum RTO; der Bericht weist die Dauer dieses Schritts aus. — **Ausgang:** bei der Closure.
 - Datenumfang und Dauer passen nicht in die Umgebung der CI. — **Ausgang:** bei der Closure.
 - Der Nachweis kommt erst vor dem Release; bis dahin sind RPO und RTO ungemessen. — **Ausgang:** bei der Closure.
 

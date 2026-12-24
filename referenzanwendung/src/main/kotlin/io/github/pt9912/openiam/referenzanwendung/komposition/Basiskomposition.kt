@@ -4,12 +4,14 @@ import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AllowlistPort
 import io.github.pt9912.openiam.blf.api.AuditChainStore
+import io.github.pt9912.openiam.blf.api.AuditKeyProvider
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BindingKind
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
@@ -48,6 +50,7 @@ import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.Responsible
+import io.github.pt9912.openiam.blf.api.RestoreNotice
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RuleCatalogPort
 import io.github.pt9912.openiam.blf.api.SchemaQueryPort
@@ -75,17 +78,18 @@ import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
-import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
 import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
-import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.ObjectProcessObjectCommands
 import io.github.pt9912.openiam.blf.engine.ObjectProcessRelationCommands
+import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
+import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
 import io.github.pt9912.openiam.blf.engine.RecalculationCatchup
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
+import io.github.pt9912.openiam.blf.engine.RestoreInitialization
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.engine.RuleGraphCalculationPreview
 import io.github.pt9912.openiam.blf.engine.RuleStands
@@ -125,6 +129,8 @@ import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
+import io.github.pt9912.openiam.blf.security.StoredAuditRecovery
+import io.github.pt9912.openiam.blf.security.StoredAuditVerifier
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteForms
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
@@ -186,6 +192,7 @@ import io.github.pt9912.openiam.referenzanwendung.komposition.ObjectPseudonymFor
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
+import io.github.pt9912.openiam.referenzanwendung.komposition.RestoreStep
 import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
@@ -255,6 +262,8 @@ class Basiskomposition(
     provisioningEnabled: Boolean = true,
     archiveObservability: ObservabilityPort? = calculationMessaging?.observability,
     processTransactionAttempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
+    restore: RestoreNotice? = null,
+    auditKeys: AuditKeyProvider? = null,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val typeRegistry = registry ?: LEGACY_REGISTRY
@@ -269,6 +278,9 @@ class Basiskomposition(
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
         if (eventRetentionDays <= 0) {
             throw InitializationFailed(ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "EVENT_CAUSES_RETENTION")
+        }
+        if (restore != null && auditKeys == null) {
+            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "AuditKeyProvider")
         }
         if (processEventsFromBroker && calculationMessaging == null) {
             throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "MessageIntakePort")
@@ -757,6 +769,22 @@ class Basiskomposition(
         archiveObservability,
     )
 
+    /** Schritte mit Restore-Angabe; der Signierer der Prüfpunkte ist dann gebunden. */
+    private val restoreInitialization by lazy {
+        val keys = checkNotNull(auditKeys)
+        val recovery = StoredAuditRecovery(
+            unitOfWork, auditChain, tenants, audit, keys, installationId, clock, archiveObservability,
+        )
+        val verifier = StoredAuditVerifier(
+            PostgresUnitOfWork.readOnlySnapshot(connectionsForWork), auditChain, tenants, keys, installationId,
+        ) { true }
+        RestoreInitialization(unitOfWork, tenants, recovery, recovery::includesInstallation, verifier,
+            archiveObservability, clock)
+    }
+
+    /** Prüfung jeder Audit-Kette nach dem Restore, die der Installation zuletzt; ohne Restore-Angabe `null`. */
+    val auditVerification: List<ChainVerification>?
+
     /** Vollständiger ausstehender Archivbestand am Initialisierungseinstieg vor dem Hintergrundtransport. */
     val pendingArchiveEntries: Long
     val unapprovedAssignments: UnapprovedAssignments = RecordEffectiveRoles(accessRecords, objectStore)
@@ -797,15 +825,19 @@ class Basiskomposition(
                     IdentityInitializationPorts.DESIRED_STATE_PARTICIPANT.bind(assignmentUpdates),
                 )))
             }
-            val registration = identityArchiveStartup.initialize(moduleRegistry, participants,
+            val restoreStep = restore?.let { notice ->
+                RestoreStep(notice, restoreInitialization, participants.map { it.participant } + operatorBindings)
+            }
+            val prepared = identityArchiveStartup.initialize(moduleRegistry, participants, restoreStep,
                 replayDeletions = archiveDeletionReplay::apply,
                 replayMarks = markReplay)
+            auditVerification = prepared.auditVerification
             pendingArchiveEntries = try {
                 archiveTransport.pendingCount()
             } catch (failure: TransactionFailed) {
                 throw InitializationFailed(ErrorCode.PERSISTENCE_UNAVAILABLE).also { it.initCause(failure) }
             }
-            moduleRegistry.start(registration) {
+            moduleRegistry.start(prepared.registration) {
                 processes.restoreExecutions()
                 brokerReception?.start()
                 initialized.set(true)

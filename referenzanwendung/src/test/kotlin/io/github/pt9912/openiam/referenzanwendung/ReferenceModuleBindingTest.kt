@@ -9,6 +9,8 @@ import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.InstallationManifestStore
+import io.github.pt9912.openiam.blf.api.ManifestUnreadable
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -44,6 +46,21 @@ class ReferenceModuleBindingTest {
         registry.start(registration) {
             assertEquals(ModuleBinding.Complete, registry.deletionBinding())
         }
+    }
+
+    /** @spec SPEC-428 Nr. 4 · beim Eintragen nicht lesbares Modulverzeichnis mit Ursache */
+    @Test
+    fun `Ein beim Eintragen unlesbares Verzeichnis erhält die Bootstrapfehlerform`() {
+        val layout = CurrentModuleLayout("probe", null, emptyList())
+        val store = MemoryInstallationManifestStore(RecordDeclarations.load(), listOf(layout))
+        val unreadable = object : InstallationManifestStore by store {
+            override fun write(tx: Transaction) = throw ManifestUnreadable(IllegalStateException("nicht lesbar"))
+        }
+        val registry = ModuleRegistry(MemoryUnitOfWork(MemoryDatabase()), unreadable, listOf(InstallationModule(layout)))
+        val failure = assertThrows<InitializationFailed> { registry.registerForInitialization(emptyList()) }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals("blf_installation_module", failure.parameter)
+        assertInstanceOf(ManifestUnreadable::class.java, failure.cause)
     }
 
     @Test

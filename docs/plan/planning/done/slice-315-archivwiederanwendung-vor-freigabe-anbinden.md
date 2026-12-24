@@ -106,7 +106,7 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
 
 | Teil | Träger | Stand in dessen Plan am 2026-12-22 |
 |---|---|---|
-| a) Restore als Audit-Ereignis je Mandant, ausgewiesene Lücke, Restore-Angabe | [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md); [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) führt die Angabe über `FrameworkLifecycle` | zugesagt |
+| a) Restore als Audit-Ereignis je Mandant, ausgewiesene Lücke, Restore-Angabe | [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md); [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) führt die Angabe über `FrameworkLifecycle` | zugesagt |
 | a) Einschränkung erneut angewendet, Restore-Fall mit vier Einschränkungen | [slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), Wiederanlaufsperre [slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md), Restore-Test [slice-580](../open/slice-580-wiederherstellung-der-datenhaltung-messen.md) | zugesagt |
 | b) und c) Messung von Recovery Point Objective und Recovery Time Objective, Konsistenzprüfung mit Datenumfang | [slice-580](../open/slice-580-wiederherstellung-der-datenhaltung-messen.md) | zugesagt |
 | d) Ausfall und Rückkehr je weiterer Komposition | [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) | zugesagt: `RCV-E2E-001` bis `RCV-E2E-007` mit beiden Gegenproben |
@@ -785,7 +785,7 @@ Nach `40efad430` änderten sich zwei Testklassen im Quellsatz `durchstich`, der 
 - **Folge-Slices:** Die Träger der übrigen Teile von
   [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) stehen in der Tabelle in §1.
   Neu angelegt sind davon
-  [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) und
+  [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) und
   [slice-580](../open/slice-580-wiederherstellung-der-datenhaltung-messen.md) (RPO, RTO und Restore-Test). Das
   Angleichen von `principalKey` an Base64url trägt
   [slice-579](../open/slice-579-textform-des-suchschluessels-der-principals-angleichen.md), den Aufruf der

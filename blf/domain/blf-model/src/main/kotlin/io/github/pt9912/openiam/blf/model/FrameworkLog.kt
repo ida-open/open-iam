@@ -1,0 +1,37 @@
+package io.github.pt9912.openiam.blf.model
+
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.LogEntry
+import io.github.pt9912.openiam.blf.api.LogLevel
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import java.util.TreeMap
+
+/**
+ * Logeinträge und Zähler des Frameworks: mit [observer] an den Port, ohne ihn gehen Einträge an `System.Logger` unter
+ * [name], und Zähler entfallen (SPEC-455 Nr. 5). `message` ist ein fester Text, die Felder tragen allein Kennungen.
+ */
+class FrameworkLog(private val observer: ObservabilityPort?, private val clock: Clock, private val name: String) {
+    fun count(metric: String, attributes: Map<String, String>) {
+        observer?.count(metric, 1, attributes)
+    }
+
+    fun log(level: LogLevel, message: String, fields: Map<String, String>) {
+        if (observer != null) return observer.log(LogEntry(level, clock.now(), message, fields))
+        val text = TreeMap(fields).entries.joinToString(" ", "$message ") { "${it.key}=${it.value}" }
+        System.getLogger(name).log(SYSTEM_LEVELS.getValue(level), text)
+    }
+
+    companion object {
+        private val SYSTEM_LEVELS = mapOf(
+            LogLevel.DEBUG to System.Logger.Level.DEBUG, LogLevel.INFO to System.Logger.Level.INFO,
+            LogLevel.WARN to System.Logger.Level.WARNING, LogLevel.ERROR to System.Logger.Level.ERROR,
+        )
+
+        /** `tenant_id` eines Mandanten, für die Installation `scope` gleich `installation` (SPEC-128). */
+        fun scopeFields(scope: TransactionScope): Map<String, String> = when (scope) {
+            is TransactionScope.Tenant -> mapOf("tenant_id" to scope.tenantId.value)
+            TransactionScope.Installation -> mapOf("scope" to "installation")
+        }
+    }
+}

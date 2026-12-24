@@ -216,8 +216,15 @@ Die Komposition setzt das abgeleitete Modulschema von `open-iam-identity` und er
 Mandantenzeitzonen voraus. `identityReads()` gibt den gebundenen Objektleseport sowie
 die internen Principal- und Ruhensleser zurück.
 Beim Start prüft dieselbe Archivbindung für die vorhandenen Mandanten die unabhängige Ablage.
-Enthält sie Löschungen oder Vermerke, verlangt die Initialisierung die fachliche Restore-Anbindung
-und hält den Aufrufzugang bis dahin geschlossen.
+Danach trägt sie die Module ein und wendet Löschungen und Vermerke der Ablage an; der Aufrufzugang öffnet erst
+nach diesen Schritten.
+
+Nach einem Restore übergeben Sie `Basiskomposition` die Angabe als `restore` (`RestoreNotice`) und einen
+`AuditKeyProvider` als `auditKeys`. Ohne ihn endet der Start mit `PORT_NOT_CONFIGURED`. Der Provider muss signieren
+können und die Schlüssel je Mandant und die der Installation führen; `AuditOperatorKeyFile` genügt nicht, es liest
+allein die Schlüssel zum Prüfen. Die Komposition erfasst den Restore vor dem Anwenden der Ablage und gibt das Ergebnis
+der Prüfung je Audit-Kette in `auditVerification` zurück. Vorgehen und Meldungen stehen unter
+[Datenhaltung wiederherstellen](../user/betrieb-restore.md#datenhaltung-wiederherstellen).
 
 Registriert das Identity-Profil pseudonymisierte Attribute, übergeben Sie `pseudonymKeys` als
 `PseudonymKeyProvider`. Die Basiskomposition bindet den erfassten MAC-Schlüsselbestand aus dem

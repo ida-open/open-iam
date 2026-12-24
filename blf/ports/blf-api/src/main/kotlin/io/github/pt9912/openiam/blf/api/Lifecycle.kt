@@ -8,9 +8,11 @@ enum class LifecycleState { CREATED, INITIALIZING, READY, SHUTTING_DOWN, CLOSED 
 
 /**
  * Angabe des Betreibers, dass die Datenhaltung zurückgesetzt wurde (SPEC-428 Nr. 6): [restoreId] besteht aus 1 bis 64
- * Zeichen `[A-Za-z0-9_-]`. Ein anderer Text ist eine [IllegalArgumentException] bei der Konstruktion.
+ * Zeichen `[A-Za-z0-9_-]`, [restoredAt] liegt in den Jahren 1970 bis 9999 (UTC).
  * [lastKnownSequences] ordnet der textuellen `tenantId` die letzte bekannte `sequence` ihrer Kette zu.
- * Die Sequenz der Installationskette steht in [installationSequence].
+ * Die Sequenz der Installationskette steht in [installationSequence]. Jede Nummer liegt von 0 bis 10^15; 0 heißt, dass
+ * es für die Kette nie einen Prüfpunkt gab. Eine andere Angabe ist eine [IllegalArgumentException] bei der
+ * Konstruktion, deren Text das Feld nennt, nicht den Wert.
  */
 data class RestoreNotice(
     val restoreId: String,
@@ -20,10 +22,17 @@ data class RestoreNotice(
 ) {
     init {
         require(RESTORE_ID.matches(restoreId)) { "restoreId hat nicht die Form nach SPEC-428 Nr. 6" }
+        require(restoredAt >= Instant.EPOCH && restoredAt < END) { "restoredAt liegt nicht in 1970 bis 9999" }
+        require(lastKnownSequences.values.all { it in SEQUENCES }) { "lastKnownSequences liegt nicht in 0 bis 10^15" }
+        require(installationSequence == null || installationSequence in SEQUENCES) {
+            "installationSequence liegt nicht in 0 bis 10^15"
+        }
     }
 
     private companion object {
         val RESTORE_ID = Regex("[A-Za-z0-9_-]{1,64}")
+        val END: Instant = Instant.parse("+10000-01-01T00:00:00Z")
+        val SEQUENCES = 0L..1_000_000_000_000_000L
     }
 }
 
@@ -98,8 +107,10 @@ data class ShutdownReport(val unfinished: Int)
 
 /**
  * Fehler von `initialize` (SPEC-428 Nr. 4): Code und Gegenstand der Ursache, ohne Secrets und Werte. [port] nennt den
- * Port bei `PORT_NOT_CONFIGURED`, [parameter] den Bezeichner der fehlerhaften Konfiguration. [target] und [tenantId]
- * benennen Ziel und Mandant bei der Prüfung gegen wirksame Abbildungen (SPEC-453 Nr. 2).
+ * Port bei `PORT_NOT_CONFIGURED`, [parameter] den Bezeichner der fehlerhaften Konfiguration, die Kategorie eines
+ * ungültigen Vermerks oder `sequence`, wenn sich beim Erfassen eines Restores nach einer beschädigten gespeicherten
+ * Nummer keine höhere vergeben lässt (SPEC-222 Nr. 5 (d)). [target] nennt das Ziel bei der Prüfung gegen wirksame
+ * Abbildungen (SPEC-453 Nr. 2), [tenantId] den betroffenen Mandanten; ohne ihn betrifft `sequence` die Installation.
  */
 class InitializationFailed(
     code: ErrorCode,
@@ -151,8 +162,12 @@ interface InitializationParticipant {
     /** Liest den fachlich festgelegten Bestand nach der Prüfung von Datenhaltung und Ablage. */
     fun checkStoredConfiguration() = Unit
 
-    /** Wendet die zugewiesenen Schritte für [restore] nach der Audit-Restore-Erfassung an. */
-    fun applyRestore(restore: RestoreNotice) = Unit
+    /**
+     * Wendet die zugewiesenen Schritte für [restore] nach der Audit-Restore-Erfassung an, je `restoreId` und Mandant
+     * einmal. [restoredTenants] nennt die Mandanten des wiederhergestellten Bestands (SPEC-222 Nr. 5 (a)); allein bei
+     * ihnen verwirft, schließt oder beendet der Teilnehmer etwas.
+     */
+    fun applyRestore(restore: RestoreNotice, restoredTenants: Set<TenantId>) = Unit
 
     /** Erfasst die dem Teilnehmer zugewiesenen Einstellungen der Installation. */
     fun recordInstallationSettings() = Unit

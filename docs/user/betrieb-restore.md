@@ -180,7 +180,10 @@ getrennt zurückholen.
    späteren Prüfung die jüngste Nummer aus der Metrik oder dem Logeintrag.
 4. Halten Sie die [Schlüssel](#schlüssel-verwahren) verfügbar.
 5. Bereiten Sie die **Restore-Angabe** vor: `restoreId` (1 bis 64 Zeichen `[A-Za-z0-9_-]`), `restoredAt`,
-   `lastKnownSequences`, wahlweise `installationSequence`. Lassen Sie sie nicht weg, ohne gelesen zu haben, was dann
+   `lastKnownSequences`, wahlweise `installationSequence`. Vergeben Sie für jeden Restore eine neue `restoreId`; allein
+   ein erneuter Start zum selben Restore verwendet dieselbe. `restoredAt` liegt in den Jahren 1970 bis 9999 (UTC), jede
+   Nummer von 0 bis 10^15. Nennen Sie 0 allein, wenn es für diese Kette nie einen Prüfpunkt gab; kennen Sie die Nummer
+   nicht, lassen Sie den Eintrag weg. Lassen Sie die Restore-Angabe nicht weg, ohne gelesen zu haben, was dann
    [unterbleibt](#ohne-die-restore-angabe): Manches lässt sich danach nicht zurücknehmen.
 6. Nutzt Ihre Installation einen Broker, legen Sie fest, dass die Prozesse **mit** Messaging-Adapter vor denen ohne
    starten. Das Framework prüft die Reihenfolge nicht.
@@ -217,13 +220,32 @@ Die Initialisierung führt vor jeder Annahme von Anfragen aus:
 **Wenn es scheitert:** `ARCHIVE_UNAVAILABLE` (Ablage nicht lesbar); `ARCHIVE_CONFIGURATION_INVALID` mit `tenantId`
 und einer Kategorie in `parameter`: Ein Vermerk zu einer führenden Quelle (`SOURCE_BLOCK`, `SOURCE_HOLDBACK`) oder eine
 Ausnehmung (`ACCOUNT_EXEMPTION`) ist ungültig oder widerspricht dem Bestand. Der Vermerk bleibt ohne Wirkung, und die
-Instanz bedient nichts, auch keinen anderen Mandanten; `INITIALIZATION_STATE_INVALID` (ungültige `restoreId`),
+Instanz bedient nichts, auch keinen anderen Mandanten;
 `PERSISTENCE_UNAVAILABLE` (die Rücknahme des Merkmals gelang nicht). Scheitert ein Prozess mit Messaging-
 Adapter nach dem Anlegen des Merkmals, nimmt er es zurück; ein schon vorhandenes bleibt. Das Merkmal besteht erst nach
 gelungener Initialisierung dauerhaft. Gelang die Rücknahme nicht oder stürzte der Prozess ab, besteht es: Dann stellen
 Prozesse ohne Adapter nicht im Prozess zu, auch nachdem ein Prozess mit Adapter die Initialisierung abgeschlossen hat,
 bis Sie [zur Zustellung im Prozess zurückkehren](betrieb-messaging.md#zur-zustellung-im-prozess-zurückkehren). Die
-Wiederholung mit derselben `restoreId` wiederholt die Schritte des Restores nicht.
+Wiederholung mit derselben `restoreId` wiederholt die Schritte des Restores nicht. Einen Wert außerhalb der
+zulässigen weist schon der Konstruktor der Restore-Angabe mit `IllegalArgumentException` ab; der Text nennt das Feld.
+
+**Beschädigte Prüfpunktnummer:** Endet der Start mit `PERSISTENCE_UNAVAILABLE` und `sequence`, ist die gespeicherte
+Nummer eines Prüfpunkts beschädigt; der Fehler nennt den Mandanten, ohne Mandant ist es die Kette der Installation. Ein
+erneuter Start hilft nicht. Stellen Sie eine andere Sicherung wieder her.
+
+**Signaturschlüssel nicht erreichbar:** Der Start gelingt trotzdem. Der Prüfpunkt fehlt dann, und ein Logeintrag `WARN`
+nennt den Mandanten mit `tenant_id`, die Installation mit `scope`. Ist der Schlüssel wieder erreichbar, starten Sie mit
+derselben, unveränderten Angabe neu; das holt den Prüfpunkt nach, ohne den Restore erneut zu erfassen. Bis dahin meldet
+eine Prüfung mit einer verlorenen Nummer `CHECKPOINT_NEWEST_MISSING`. Passt die Angabe nicht zum Stand der Kette,
+entsteht der Prüfpunkt nicht; ein `WARN` nennt das und dazu den Mandanten oder `scope`. Haben Sie die Angabe geändert,
+etwa eine Nummer in `lastKnownSequences` ergänzt, starten Sie mit der ursprünglichen neu. War sie unverändert, hat sich
+die Kette geändert: [Prüfen Sie sie](betrieb-audit.md#die-audit-kette-prüfen).
+
+**Angabe entfernen:** Entfernen Sie die Restore-Angabe, sobald alle Instanzen `READY` sind und kein Prüfpunkt aussteht.
+Solange sie übergeben wird, signiert ein Neustart einen gelöschten Prüfpunkt des Restores erneut.
+
+**Unbekannter Mandant:** Nennt `lastKnownSequences` einen Mandanten, den die Sicherung nicht enthält, startet das System
+und schreibt je Eintrag ein `WARN`. Prüfen Sie dann die Schreibweise.
 
 **Zielbindungen einer eigenen Fachdomäne der Provisionierung:** Nach einem Restore mit Angabe kann eine Bindung warten,
 wenn nach der Sicherung eine andere Umsetzung oder Konfiguration ihres Connectors freigegeben war. Der Bericht nennt sie

@@ -171,7 +171,7 @@ class OperatorBindingPostgresTest {
         assertTrue(claims().isEmpty())
         assertTrue(events(missing).isEmpty())
 
-        port.applyRestore(RestoreNotice("missing-tenant", Instant.EPOCH, emptyMap()))
+        port.applyRestore(RestoreNotice("missing-tenant", Instant.EPOCH, emptyMap()), setOf(A, B))
         uow.execute(TransactionScope.Installation) { tx ->
             tenants.insert(tx, Tenant(missing, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
@@ -197,7 +197,7 @@ class OperatorBindingPostgresTest {
         uow.execute(TransactionScope.Installation) { assertEquals(1, port.releaseClaims(it, A, 3)) }
         assertEquals(listOf(B.value), claims().values.toList())
         assertNotNull(port.activeTarget(B, "target", "binding", "keycloak"))
-        adoption().applyRestore(RestoreNotice("test-restore", Instant.EPOCH, emptyMap()))
+        adoption().applyRestore(RestoreNotice("test-restore", Instant.EPOCH, emptyMap()), setOf(A, B))
         assertTrue(claims().isEmpty())
         assertTrue(port.adopted(A).isEmpty())
         assertTrue(port.adopted(B).isEmpty())
@@ -347,7 +347,9 @@ class OperatorBindingPostgresTest {
     }
 
     private fun version(tenantId: TenantId): Long? = connect().use { connection ->
-        connection.prepareStatement("SELECT version FROM blf_operator_binding_state WHERE tenant_id = ?").use { statement ->
+        connection.prepareStatement(
+            "SELECT version FROM blf_operator_binding_state WHERE tenant_id = ? AND state_key = 'active'",
+        ).use { statement ->
             statement.setString(1, tenantId.value)
             statement.executeQuery().use { if (it.next()) it.getLong(1) else null }
         }

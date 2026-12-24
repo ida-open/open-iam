@@ -25,6 +25,15 @@ internal fun postgresAuditChain(tx: Transaction, scope: TransactionScope, instal
     }
 }
 
+/**
+ * Kettenkopf der Installation ohne `INSTALLATION_ID`: nennt, ob die Kette ein Ereignis führte, und hält keine Bindung
+ * an eine Kennung (SPEC-222 Nr. 5 (a)). Jeder andere Zugriff verlangt die Kennung.
+ */
+internal fun unboundInstallationHead(tx: Transaction): AuditHead? {
+    if (tx.scope != TransactionScope.Installation) throw ScopeViolation()
+    return PostgresAuditChain(tx.jdbc(null), null, null).readHead()
+}
+
 internal class PostgresAuditChain(
     val connection: Connection,
     val tenantId: TenantId?,
@@ -32,7 +41,7 @@ internal class PostgresAuditChain(
 ) {
     val eventTable = if (tenantId != null) "blf_audit" else "blf_installation_audit_event"
     val eventKey = if (tenantId != null) "tenant_id" else "installation_id"
-    val eventOwner = tenantId?.value ?: requireNotNull(installationId)
+    val eventOwner: String get() = tenantId?.value ?: requireNotNull(installationId)
     val headTable = if (tenantId != null) "blf_audit_head" else "blf_installation_audit_head"
     val headKey = if (tenantId != null) "tenant_id = ?" else "singleton = TRUE"
     val checkpointTable = if (tenantId != null) "blf_audit_checkpoint" else "blf_installation_audit_checkpoint"

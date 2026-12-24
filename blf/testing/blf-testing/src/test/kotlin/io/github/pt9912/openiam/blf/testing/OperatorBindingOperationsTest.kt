@@ -11,13 +11,17 @@ import io.github.pt9912.openiam.blf.api.Endpoint
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.OperatorBinding
+import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RestoreNotice
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.SingleHolder
 import io.github.pt9912.openiam.blf.api.TargetRemovalParticipant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -27,6 +31,7 @@ import io.github.pt9912.openiam.blf.security.AdoptOperatorBindings
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import java.time.Duration
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -540,7 +545,7 @@ class OperatorBindingOperationsTest {
         val ziel = target(A)
         port.apply(A, listOf(ziel, source(A)), emptyList(), null)
         port.apply(B, listOf(target(B).copy(secretRefs = listOf(SecretRef("b", "b")))), emptyList(), null)
-        port.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()))
+        port.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(A, B))
         assertTrue(port.adopted(A).isEmpty() && port.adopted(B).isEmpty())
         assertTrue(claims().isEmpty())
         assertNull(version(A))
@@ -551,6 +556,142 @@ class OperatorBindingOperationsTest {
         port.apply(A, listOf(neu, source(A)), emptyList(), null)
         assertEquals(listOf("quelle", "ziel"), events(A).last().bindingChange?.added)
         assertEquals(neu, port.activeTarget(A, TARGET_ID, "ziel", ADAPTER))
+    }
+
+    /**
+     * Je `restoreId` und Mandant wirkt der Restore einmal über alle Instanzen: Nach erneuter Übergabe bleiben Stand,
+     * Belegungen und Zugang der ersten Instanz bei einer zweiten Instanz mit derselben Angabe, eine andere setzt erneut
+     * zurück. Ein Mandant außerhalb der wiederhergestellten bleibt samt Zugang unberührt.
+     *
+     * @spec SPEC-366 Nr. 8
+     * @spec SPEC-428 Nr. 3 d)
+     */
+    @Test
+    fun `Restore setzt je Angabe und Mandant einmal zurueck`() {
+        val first = port()
+        val other = target(B).copy(secretRefs = listOf(SecretRef("b", "b")))
+        first.apply(A, listOf(target(A)), emptyList(), null)
+        first.apply(B, listOf(other), emptyList(), null)
+        first.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(A))
+        assertNull(version(A))
+        assertEquals(setOf(B.value), claims().values.toSet())
+        assertEquals(other, first.activeTarget(B, TARGET_ID, "ziel", ADAPTER))
+        first.apply(A, listOf(target(A)), emptyList(), null)
+        val before = Triple(version(A), claims(), first.adopted(A))
+
+        for (instance in listOf(port(), first)) {
+            instance.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(A))
+        }
+        assertEquals(before, Triple(version(A), claims(), first.adopted(A)))
+        assertEquals(target(A), first.activeTarget(A, TARGET_ID, "ziel", ADAPTER))
+
+        port().applyRestore(RestoreNotice("restore-2", Instant.EPOCH, emptyMap()), setOf(A))
+        assertNull(version(A))
+        assertEquals(setOf(B.value), claims().values.toSet())
+    }
+
+    /** @spec SPEC-428 Nr. 3 d) Beim Mandanten in `DELETED` entsteht keine Zeile über den Restore. */
+    @Test
+    fun `Restore hinterlaesst beim geloeschten Mandanten keine Zeile`() {
+        val deleted = mandant("restored-deleted", TenantState.DELETED)
+        val port = port()
+        port.apply(A, listOf(target(A)), emptyList(), null)
+        port.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(A, deleted))
+        fun rows(tenantId: TenantId) = welt.unit.execute(TransactionScope.Tenant(tenantId)) { tx ->
+            welt.records.find(tx, tenantId, STATE, RecordQuery(limit = 10)).records.size
+        }
+        assertEquals(listOf(1, 0), listOf(A, deleted).map(::rows))
+    }
+
+    /**
+     * Eine Löschung, die nach dem Lesen des Mandantenzustands beginnt, wartet auf den Restore und entfernt danach auch
+     * dessen Zeile; beim Mandanten in `DELETED` bleibt keine stehen.
+     *
+     * @spec SPEC-428 Nr. 3 d)
+     * @spec SPEC-386 Nr. 6
+     */
+    @Test
+    fun `Restore haelt den Mandantenzustand gegen eine gleichzeitige Loeschung`() {
+        val timing = ContractTiming(waitWindow = Duration.ofMillis(150), deadline = Duration.ofSeconds(2))
+        var deletion: Background<Unit>? = null
+        var waited = false
+        val racing = object : TenantRegistry by welt.tenants {
+            override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) =
+                welt.tenants.find(tx, tenantId, lock).also {
+                    if (deletion == null) {
+                        deletion = Background(timing) { arrival -> delete(tenantId, arrival::reached) }
+                        waited = checkNotNull(deletion).stillWaiting()
+                    }
+                }
+        }
+        restoring(racing, welt.records).applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(A))
+        checkNotNull(deletion).result()
+
+        assertEquals(emptyList<Record>(), stateRows(A))
+        assertTrue(waited)
+    }
+
+    /** @spec SPEC-386 Nr. 6 Die Mandantensätze aller Mandanten sind gesperrt, bevor die erste Zeile entsteht. */
+    @Test
+    fun `Restore sperrt alle Mandantensaetze vor der ersten Zeile`() {
+        val steps = mutableListOf<String>()
+        val tenants = object : TenantRegistry by welt.tenants {
+            override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) =
+                welt.tenants.find(tx, tenantId, lock).also { steps += "$lock ${tenantId.value}" }
+        }
+        val records = object : RecordStore by welt.records {
+            override fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record) =
+                welt.records.insertIfAbsent(tx, tenantId, table, record).also { steps += "Zeile ${tenantId?.value}" }
+        }
+        restoring(tenants, records).applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(B, A))
+        val order = listOf(A, B).map { it.value }.sorted()
+        assertEquals(order.map { "SHARED $it" } + order.map { "Zeile $it" }, steps)
+    }
+
+    private fun restoring(tenants: TenantRegistry, records: RecordStore) =
+        AdoptOperatorBindings(welt.unit, records, tenants, welt.counters, anhaengen, welt.clock)
+
+    private fun stateRows(tenantId: TenantId) = welt.unit.execute(TransactionScope.Tenant(tenantId)) { tx ->
+        welt.records.find(tx, tenantId, STATE, RecordQuery(limit = 10)).records
+    }
+
+    /** Entfernt die Zeilen des Mandanten und setzt ihn auf `DELETED`, unter der ausschließlichen Sperre seines Satzes. */
+    private fun delete(tenantId: TenantId, reached: () -> Unit) {
+        welt.unit.execute(TransactionScope.Tenant(tenantId)) { tx ->
+            reached()
+            val tenant = checkNotNull(welt.tenants.find(tx, tenantId, LockMode.EXCLUSIVE))
+            for (row in welt.records.find(tx, tenantId, STATE, RecordQuery(limit = 10)).records) {
+                check(welt.records.delete(tx, tenantId, STATE, listOf(row.fields.getValue("state_key")!!), row))
+            }
+            val deleted = tenant.copy(state = TenantState.DELETED, version = tenant.version + 1)
+            check(welt.tenants.update(tx, deleted, tenant.version))
+        }
+    }
+
+    /**
+     * Scheitert das Zurücksetzen, bleibt der Stand, die Instanz gibt keinen Zugang, und dieselbe Angabe wirkt beim
+     * nächsten Versuch.
+     *
+     * @spec SPEC-428 Nr. 3 d)
+     */
+    @Test
+    fun `gescheiterter Restore wirkt mit derselben Angabe beim naechsten Versuch`() {
+        val notice = RestoreNotice("restore", Instant.EPOCH, emptyMap())
+        port().apply(A, listOf(target(A)), emptyList(), null)
+        val broken = object : RecordStore by welt.records {
+            override fun delete(
+                tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, expected: Record,
+            ): Boolean = throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        }
+        val failing = port(records = broken)
+        failing.apply(A, listOf(target(A)), emptyList(), null)
+        assertThrows<TransactionFailed> { failing.applyRestore(notice, setOf(A)) }
+        assertEquals(1L, version(A))
+        assertNull(failing.activeTarget(A, TARGET_ID, "ziel", ADAPTER))
+
+        port().applyRestore(notice, setOf(A))
+        assertNull(version(A))
+        assertTrue(claims().isEmpty())
     }
 
     /**
@@ -571,7 +712,7 @@ class OperatorBindingOperationsTest {
         port.apply(A, viele, emptyList(), null)
         assertEquals(1, events(A).size)
         assertEquals(VIELE, claims().size)
-        port.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()))
+        port.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(A))
         assertTrue(port.adopted(A).isEmpty())
         assertTrue(claims().isEmpty())
     }
@@ -637,7 +778,8 @@ class OperatorBindingOperationsTest {
         removal: TargetRemovalParticipant? = null,
         targetPath: Boolean = true,
         profiles: Map<String, OperatorSourceProfile> = emptyMap(),
-    ) = AdoptOperatorBindings(welt.unit, welt.records, welt.tenants, welt.counters, anhaengen, welt.clock, profiles,
+        records: RecordStore = welt.records,
+    ) = AdoptOperatorBindings(welt.unit, records, welt.tenants, welt.counters, anhaengen, welt.clock, profiles,
         targetRemoval = removal, targetPath = targetPath, maxAttempts = maxAttempts)
 
     private fun mandant(name: String, state: TenantState) = TenantId(name).also { welt.tenant(it, state) }
