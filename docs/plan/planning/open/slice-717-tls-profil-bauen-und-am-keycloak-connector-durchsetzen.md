@@ -178,7 +178,7 @@ Bericht liegt nach der Vorlage unter `docs/reviews/`. §3 nennt je JDK, ob Engin
 
 **Start** (`next` → `in-progress`):
 [slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) und
-[slice-732](slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) liegen in `done/`.
+[slice-732](../in-progress/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) liegen in `done/`.
 Kein Slice in `in-progress/` nennt in §3 `KeycloakTarget.kt`, `Basiskomposition.kt` oder `blf-security`, und der
 Nutzer hat den Bau freigegeben. Die Freigabe gibt allein er; sie steht aus. Er wartet nicht auf die Closure von
 `wave-004-kern`, weil er nichts aus ihr voraussetzt.

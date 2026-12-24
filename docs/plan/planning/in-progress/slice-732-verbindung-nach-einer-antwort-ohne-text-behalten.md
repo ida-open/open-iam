@@ -49,7 +49,7 @@ nicht betroffen; im Betrieb kostet es zusätzliche TLS-Handshakes.
 - Eine angekündigte, aber nicht gebrauchte Antwort zu Ende lesen, um ihre Verbindung zu behalten — `SPEC-135` lässt den
   Connector nicht auf sie warten; der Abbruch schließt die Verbindung weiter.
 - Die Hülle um den TLS-Fehler in `NeededText.onError` —
-  [slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) entscheidet darüber.
+  [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) entscheidet darüber.
 
 ## 2. Definition of Done
 
@@ -151,7 +151,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 anderen und auf keine Welle.
 
 **Bindung nach außen:** Er liegt in `done/`, bevor
-[slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) beginnt; beide ändern den Connector.
+[slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) beginnt; beide ändern den Connector.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
