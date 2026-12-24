@@ -42,6 +42,7 @@ ausgenommen),
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 3 · `SPEC-676` Nr.
 1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f), Nr. 9 c) · `SPEC-166` · `SPEC-680` Nr. 4 · `SPEC-119` Nr. 3 ·
+`SPEC-678` Nr. 1 (Zeitgrenze), `SPEC-135`, `SPEC-013`, `SPEC-162` bis `SPEC-164`, `SPEC-210`, `SPEC-428` Nr. 3 a) ·
 `SPEC-082`, `SPEC-202` Nr. 6,
 `SPEC-357` Nr. 2 und Nr. 3, `SPEC-440` Nr. 6 l), `SPEC-386` Nr. 6, `SPEC-428` Nr. 1, `SPEC-453` Nr. 1, `SPEC-137` Nr.
 11, `SPEC-677` Nr. 3 · `SPEC-451`, `SPEC-531` · `ARC-005`, `ARC-043` · gelesen für `RestoreHold`: `SPEC-137` Nr. 11
@@ -105,7 +106,7 @@ eines gemischten Auftrags aus `split` folgt und die Prüfung f) über `RestoreHo
   die zwei Übergangsfälle in §3.
 - Korrektur des heutigen Connectors: Rang mehrerer Ausgänge und `failure` bei `STOPPED` —
   [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md), davor.
-- Zeitgrenze des Connectors über den ganzen Aufruf samt Text —
+- Bau der Zeitgrenze des Connectors über den ganzen Aufruf samt Text; hier kommt allein der Vertragsfall hinzu (ZG-8) —
   [slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md), davor.
 - Änderung an `open-iam-api` — `SPEC-674` Nr. 4: `ProvisioningTarget`, `ProvisioningOrderPort` und ihre Typen bleiben.
 - Release — nicht vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md); das gilt auch für diesen Umzug.
@@ -123,7 +124,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Die in [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) d) und e)
       erhaltenen IAM-Spezialregeln, darunter die individuellen Bestandsaufnahme-Zusagen und ohne die automatische
       Erstübernahme (§1), sind am integrierten regulären IAM-Pfad belegt. Die Zellen zu
-      [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot.
+      [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md), ZG-8, ZG-9 und ZL-6 sind grün, ihre
+      Mutationen rot.
 - [ ] **Zielbindungen von `iam`:** Übertragung bei Upgrade, Übergabe, Ersatz und Entfernen nach `SPEC-674` Nr. 4 a), b),
       d) und e); U-3 bis U-8a, U-11 bis U-12b, U-15 bis U-25, U-29, U-39 bis U-71, die zwei
       Übergangsfälle und die Zelle zu `PRV-CT-32` sind grün, ihre Mutationen
@@ -142,8 +144,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Kein Vertrags-, Integrations- oder E2E-Fall der Provisionierung entfällt; umziehende Fälle stehen in
-      „Fall → Ziel“ (`make umzugsbilanz`). `make port-signaturen-check` zeigt `open-iam-api` unverändert. G-1
-      bis G-3 aus slice-541 bleiben grün, G-2 mit der Ausnahme für `iam`.
+      „Fall → Ziel“ (`make umzugsbilanz`), darunter der Fall „ohne Rest der Lease …“ mit ZL-6 als Ziel.
+      `make port-signaturen-check` zeigt `open-iam-api` unverändert. G-1 bis G-3 aus slice-541 bleiben grün, G-2 mit
+      der Ausnahme für `iam`.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird, dazu `permitting`
       der Fachdomäne `iam` leer.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
@@ -196,10 +199,12 @@ gegen den Bestand gelesen.
 | `referenzanwendung/src/durchstich/` | update | Träger P: Zellen dieses Slice mit „I und P“ an PostgreSQL |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakIntegrationTest.kt` | update | `PTC-CT-12`, `PTC-CT-15`, `PTC-CT-01` mit `active`, `PTC-CT-17` und `PTC-CT-18` am echten Ziel |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Rejections.kt` | bleibt | Rang aus slice-680; U-50 und U-55 prüfen ihn über den Adapter |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetDeadlineTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Testserver und Fälle aus slice-714 als Bestand; Lauf von `PTC-CT-28` hinter dem Adapter (ZG-8) |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningTest.kt` | update | Fall zum Rest der Lease zieht nach ZL-6 um |
 | `iam/testing/open-iam-testing/` | update | zweiter Lauf von `TGT-CT-13` (U-56) |
 | Betreiberanleitung der Release-Dokumentation, `docs/user/ziele-und-quellen.md` | update | Übergang beim Upgrade: alle alten Instanzen vorher beenden, danach keine mehr starten, Ziele von `iam` vorher mit den Bindungen anderer Fachdomänen abgleichen (`SPEC-202` Nr. 6, `SPEC-674` Nr. 4 d)); überschneidende Ziele und ihre Lösung, Ersatz und Entfernen eines Ziels |
 | `docs/user/komposition.md`, `docs/user/ziele-und-quellen.md`, Betreiberanleitung | update | `lateEffectBound` je Ziel: Bedeutung, Berechnung für Keycloak (`SPEC-137` Nr. 11), kein Standardwert; Upgrade-Schritt: Angabe vor der ersten Initialisierung setzen. Das Nachtragen für ein entferntes Ziel beschreibt slice-679 |
-| `iam/application/open-iam-provisioning/src/main/` (`TargetConfiguration`) | update | `lateEffectBound` (`SPEC-453` Nr. 1), Prüfung des Werts |
+| `iam/application/open-iam-provisioning/src/main/` (`TargetConfiguration`) | update | `lateEffectBound` (`SPEC-453` Nr. 1), Prüfung des Werts; Zeitgrenzen des Ziels an die Bibliothek (ZG-9) |
 | `tools/repo/ports/signaturstand.txt` | update | `RETIRED`; `open-iam-api` unverändert |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
@@ -289,6 +294,31 @@ Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzan
 | U-70 Übernahme von `iam` | I, `PRV-CT-177`, `PRV-CT-179` | Individuelle Übernahme mit Entzug und Erweiterung: ein Auftrag je Paar wie bisher, kein `ADOPTION_INCOMPLETE` oder `ADOPTION_ABANDONED`, die Angabe zum Ende ist leer. Jeder Auftrag, auch der einer Übernahme, trägt `adoption` falsch. Kommt währenddessen ein Inhalt hinzu, dessen Abwesenheit eine Schutzmaßnahme verlangt, gilt der bisherige Weg | Regel zu den Aufträgen einer Übernahme gilt auch für `iam`; `adoption` ist bei `iam` wahr; der Entzug wartet auf das Ende der Übernahme |
 | U-71 Wartezeit nach `STOP` und unbekanntem Ausgang | I, zu U-55, `SPEC-166`, `SPEC-677` Nr. 9 c); Adapter und Worker der Bibliothek, steuerbare Uhr, Jitter fest | Ein Entzug endet mit unbekanntem Ausgang, danach `STOP`: Der Adapter gibt `retryAfter` aus `failure` an `UNKNOWN` weiter, der Auftrag steht in `RECONCILING`. Je ein Lauf mit `Retry-After` unter dem Backoff, zwischen Backoff und Höchstwartezeit, über der Höchstwartezeit und ohne: Der nächste Lauf ist genau nach min(max(Backoff, r), Höchstwartezeit) fällig, ohne r nach dem Backoff, vorher übernimmt ihn kein Worker. Gegenfall vorübergehender Fehler mit `Retry-After`, danach `STOP`: `STOPPED` ohne `retryAfter`, die Folge bestimmt die Prüfung, die abwies | Nächster Lauf sofort fällig; Adapter verwirft `retryAfter`; Wartezeit ohne Höchstwartezeit; r statt des größeren Backoffs |
 
+**Zeitgrenze und Lease** (`SPEC-678` Nr. 1, `SPEC-119` Nr. 3, `SPEC-135`). Uhr gestellt; Aufbau 5 s, Aufruf 30 s,
+Lease 300 s.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| ZG-8 Keycloak-Connector | I, `PTC-CT-28`, Keycloak-Connector hinter dem Adapter am verstummenden Testserver in `make test` | Nach `SPEC-135`: schreibend ohne vollständige Kopfzeilen `UNKNOWN`, auch bei (d); (e) mit vollständigen Kopfzeilen gilt der Status; Lesen und Token brauchen den Text einer 2xx; Sperre und Entwurf `notApplicable` | Frist endet beim Lesen mit den Kopfzeilen; Connector wartet beim Schreiben auf den Text |
+| ZG-9 Startprüfung für `iam` | I, `PRV-CT-204` | wie ZG-7. Dazu ein Lauf an der Betreiberkomposition mit Zeitgrenzen, die allein am Ziel gesetzt sind: Die Prüfung rechnet mit den Werten des Connectors | Ziele von `iam` nicht geprüft; Prüfung rechnet mit den Vorgaben |
+| ZL-6 Lease für `iam` | I, `PRV-CT-05` | wie ZL-1 bis ZL-5, ZL-7 und ZL-8; `CONNECTOR_RETRYABLE` steht als `lastErrorCode`, nach Erschöpfung mit `lastReasonCode` `RETRIES_EXHAUSTED` | wie dort, je am Weg von `iam`; bisheriges Verhalten „sofort fällig, ohne Zähler“ bleibt |
+
+**Bestand, der sich ändert:** Heute verlängert allein `beforeWrite`, und bei zu kurzem Rest geht der Auftrag ohne
+Zähler nach `RETRYABLE` (`OrderStateMachine.stopped`; `ProvisioningTest`, „ohne Rest der Lease für ein Schreiben
+sendet der Versuch nichts“). Die Spezifikation verlangt jetzt Code und Zähler. Der Fall zieht nach ZL-6 um; sein Rest
+ist leer.
+
+**Satztabelle zu Zeitgrenze und Lease für `iam`:**
+
+| Stelle | Aussage | Zelle oder Ausnahme mit Grund |
+|---|---|---|
+| `SPEC-678` Nr. 1, Satz 1 bis 9 | Zeitgrenze und Ergebnis je Art von Aufruf | ZG-8; Sperre und Entwurf gibt es am Ziel nicht (`notApplicable`) |
+| Satz 3 | Connector und Bibliothek erhalten dieselben Werte | ZG-9, Lauf an der Betreiberkomposition |
+| Satz 10, `SPEC-135` | Keycloak: Kopfzeilen beim Schreiben, Text einer 2xx beim Lesen und am Token | ZG-8 |
+| letzter Absatz, `SPEC-119` Nr. 3 | Verlängern, Übernahme, zu kurzer Rest, Code als `lastErrorCode` | ZL-6; Reihenfolge je Paar: Z-17 |
+| `SPEC-164`, `SPEC-428` Nr. 3 a) | Summe je Ziel kleiner als die Lease | ZG-9 |
+| `SPEC-210`, `SPEC-013` | Zählung und Erschöpfung mit `lastReasonCode` `RETRIES_EXHAUSTED` | ZL-6 |
+
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
 
@@ -345,6 +375,7 @@ Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzan
 | Früherer Bereich | keiner · nach Entfernen · Ersatz · Wechsel, je belegt ohne Ende; das Ende trägt slice-679 |
 | Bestehende Bindung in der Liste | genannt · unter neuer Kennung · Kennungen vertauscht · in `removedBindingIds` · nicht genannt |
 | Aufträge beim Umzug | keiner · `PENDING` · `RETRYABLE` · `IN_PROGRESS` ohne gesendeten Aufruf mit abgelaufener · mit laufender Lease · Ausgang unbekannt, je offen · in Quarantäne · verworfen · `QUARANTINED` |
+| Zeitgrenze und Lease | wie in slice-541, slice-674 und slice-678, je am Weg von `iam`; Ziel mit Vorgaben · mit eigenen Zeitgrenzen |
 | `lateEffectBound` | gesetzt · fehlt · nachgetragen · verkleinert · entfernt; Ziel in der Liste · entfernt |
 | Vorgang am Vollständigkeitsbeleg | die zehn Zeilen der Tabelle in `SPEC-676` Nr. 1 g) für `iam` |
 | Initialisierung | erste mit der Bibliothek · zweite; mit Restore-Angabe · ohne |
@@ -439,7 +470,8 @@ die Closure-Notiz nennt Review, Verifikation und Lerneintrag.
   [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
    behebt es vor diesem Slice; U-50 und U-55
   halten es über den Umzug.
-- Umfang: Nach der Teilung trägt der Slice 59 U-Zellen neben den Zellen zu Abweichung und IAM-Anschluss. U-55 bis U-65
+- Umfang: Nach der Teilung trägt der Slice 59 U-Zellen neben den Zellen zu Abweichung, IAM-Anschluss, Zeitgrenze und
+  Lease. U-55 bis U-65
   gehören zum Adapter und lassen sich nicht vor den Umzug legen. — **Ausgang:** bei der Closure.
 - `PRV-CT-59` setzt die automatische Erstübernahme am regulären Pfad voraus, die heute kein Schreibpfad führt.
   — **Ausgang:** entfallen. [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md)
