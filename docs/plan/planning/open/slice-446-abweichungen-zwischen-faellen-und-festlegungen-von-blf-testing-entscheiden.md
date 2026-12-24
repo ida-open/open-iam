@@ -56,10 +56,11 @@ Fälle und Tags an sie an: Der Fall prüft, was die festgelegte Stelle sagt, ode
 der Umzugsbilanz (Nr. 6). Die Stellen sind beim Review und der Verifikation von slice-420 (Nr. 1 bis 4:
 Abweichungen 1 bis 3, V-5), von slice-447 (Nr. 5 bis 8: Abweichungen 1 bis 4 des Reviews, V-3), von slice-407 (Nr. 9)
 und von slice-153 (Nr. 10: §6, drittes Risiko) aufgefallen; Nr. 11 stammt aus dem [Review vom
-2026-12-24](../../../reviews/2026-12-24-spec-336-357-382-handelnder-review.md); dort bekam keine eine Entscheidung, weil
-keiner dieser Slices die Spezifikation entscheidet. Die KDocs der Fälle nennen die Festlegung und das Ist
-(„die Spezifikation nennt … nicht; der Fall hält … fest“) ohne Nummer des Trägers; die Angleichung löst sie
-auf (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
+2026-12-24](../../../reviews/2026-12-24-spec-336-357-382-handelnder-review.md), Nr. 12 aus dem
+[Review](../../../reviews/2026-12-24-spec-382-aussteller-review.md) zum Aussteller; dort bekam keine eine Entscheidung,
+weil keiner dieser Slices die Spezifikation entscheidet. Die KDocs der Fälle nennen die Festlegung und das Ist („die
+Spezifikation nennt … nicht; der Fall hält … fest“) ohne Nummer des Trägers; die Angleichung löst sie auf
+(wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
 
 1. **Altbestand mit `subjects` beim Löschen:** `ObjectPortDeletionReplayTest` „ein Altbestand mit Objekt-Subject wird
    auch bei unbekanntem Wertanteil entzogen“ legt ein `ObjectUpdate` mit leerer Wertemenge und einem Altbefehl mit
@@ -175,6 +176,10 @@ auf (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
     Angabe, die keinen Principal nennt.
     **Festgelegt** in `SPEC-336` Nr. 1 (2026-12-24): Dann ist `actor` der Systemakteur, und das Log meldet die Angabe
     mit `WARN`. Die Zelle Nr. 11 steht in §3.
+12. **Zeichen in Freigeberschlüsseln:** `TenantAllowlist` nimmt `keyId` und `principal` mit Zeichen an, die ein
+    Audit-Ereignis nicht führen kann; das Erfassen scheitert dann, und die Instanz sperrt Aktivierungen.
+    **Festgelegt** in `SPEC-336` Nr. 1 und `SEC-36` (2026-12-24): Eine solche Liste ist `ALLOWLIST_INVALID`. Die Zelle
+    Nr. 12 steht in §3.
 
 Die KDocs von Nr. 5 bis 8 nennen das Ist ohne Nummer dieses Slice (der Fall von Nr. 9 trägt keinen Tag);
 die Angleichung löst sie auf (Regel 7 des Eintrags „seit slice-424“ in
@@ -182,8 +187,8 @@ die Angleichung löst sie auf (Regel 7 des Eintrags „seit slice-424“ in
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Fälle über die hinaus, die die Festlegung je Nummer oder die Zelle Nr. 11 nennt — bei Nr. 3 prüfen die Fälle das
-  Ergebnis, nicht die Zahl der Lesungen.
+- Keine Fälle über die hinaus, die die Festlegung je Nummer oder die Zellen Nr. 11 und Nr. 12 nennen — bei Nr. 3
+  prüfen die Fälle das Ergebnis, nicht die Zahl der Lesungen.
 - Keine Übergabe der Freigeberschlüssel der Installation (Nr. 11) — `TenantAllowlist` nimmt sie heute nicht an
   (`PORT_NOT_CONFIGURED`); [slice-743](slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut sie.
 - Keine Änderung der Spezifikation — die Festlegungen stehen je Nummer bei der Nummer (slice-558).
@@ -205,7 +210,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [x] Entscheidung: Je Nummer 1 bis 11 steht eine Festlegung bei der Nummer (Nr. 1 bis 10 slice-558); wo die
+- [x] Entscheidung: Je Nummer 1 bis 12 steht eine Festlegung bei der Nummer (Nr. 1 bis 10 slice-558); wo die
   Spezifikation die Reaktion nennt, steht sie in `spec/specification.md` (`SPEC-443`, `SPEC-357`, `SPEC-336`,
   `SPEC-087`, `SPEC-236`, `SPEC-120`, `SPEC-235`, `SPEC-440`, `SPEC-455`, `SPEC-429`, `SPEC-299`, `SPEC-388`,
   `SPEC-454`), ohne ADR und Slice im Text.
@@ -234,9 +239,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` | keine | die Festlegungen stehen dort (Nr. 1 bis 10 slice-558) |
 | `blf/testing/blf-testing/src/test/` (`ObjectPortDeletionReplayTest`, `OperatorBindingAdoptionTest`, `TenantAllowlistCatalogTest`, `ContractReportTest`, `ObjectPortMutationBoundaryTest`, `EngineContractsTest`) | update | die Fälle der Nummern 1 bis 8, ihre KDocs und Tags |
 | `blf/core/blf-security/src/main/`, `blf/core/blf-engine/src/main/` | read | Nr. 1, 2 und 5 bestätigen das Ist (F70, F46, `SPEC-236` Nr. 5); ein roter Fall ist eine Planänderung |
-| `blf/core/blf-catalog/src/main/` (`TenantAllowlist.kt`) | update | Nr. 11: `actor` und `WARN`, mit der gemeinsamen Prüfung aus `blf-model` (slice-602) |
-| `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest.kt`) | update | Nr. 11: Einheitsfälle |
-| `blf/testing/blf-testing/` (`MemoryAllowlist.kt`, `DrivingDefect.kt`, `DrivingViolationTest.kt`, `AllowlistScenarios.kt`) | update | Nr. 11: Regel im Double, je Mutation der Vertragszellen eine Verletzung; `ALW-SC-05`, `ALW-SC-06`, `ALW-SC-09` |
+| `blf/core/blf-catalog/src/main/` (`TenantAllowlist.kt`) | update | Nr. 11: `actor` und `WARN`, mit der gemeinsamen Prüfung aus `blf-model` (slice-602); Nr. 12: Zeichenprüfung der Liste |
+| `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest.kt`) | update | Nr. 11 und Nr. 12: Einheitsfälle |
+| `blf/testing/blf-testing/` (`MemoryAllowlist.kt`, `DrivingDefect.kt`, `DrivingViolationTest.kt`, `AllowlistScenarios.kt`) | update | Nr. 11: Regel im Double, je Mutation der Vertragszellen eine Verletzung; `ALW-SC-05`, `ALW-SC-06`, `ALW-SC-09`; Nr. 12: Zeichenprüfung im Double mit einer Verletzung |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Allowlist.kt` | update | Nr. 11: KDoc („auch `changedBy` nicht“); Signaturstand, falls er sich ändert |
 | `docs/user/autorisierung-einrichten.md` | update | Nr. 11: wann statt der Person „System“ im Audit steht und dass das Log es meldet |
 | `blf/testing/blf-testing/src/testFixtures/` (Doubles, `MemoryAccessSources`) | update | Nr. 1 Gegenfall im anderen Mandanten, Nr. 7 kein gehaltener Aufrufer nach dem Fall, Nr. 8 kein `teil`, Nr. 9 `planned` mit `at` |
@@ -258,12 +263,19 @@ Den Eintrag schreibt derselbe Weg wie in
 [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md);
 `operation` ist `applyAllowlist`.
 
-**Satztabelle zu Nr. 11:**
+**Matrix zu Nr. 12:**
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| Nr. 12 | `keyId` je mit Surrogat, U+FFFF, U+FDD0; `principal.issuer` ebenso und mit U+0000; `principal.principalId` je mit Surrogat, U+FFFF, U+FDD0; Gegenproben `keyId` und `principalId` mit U+0000 | `ALLOWLIST_INVALID`, genau ein Ereignis `REJECTED` ohne `allowlistChange`, bisheriger Stand gilt, Aktivierung gegen ihn gelingt; Gegenproben übernommen | Unit; U+FFFF in `keyId` auch Vertrag | Prüfung entfällt (`PERSISTENCE_UNAVAILABLE` und Aktivierungssperre); je Feld entfällt; U+0000 in `keyId` oder `principalId` abgewiesen |
+
+**Satztabelle zu Nr. 11 und Nr. 12:**
 
 | Satz | Ausgang |
 |---|---|
 | `SPEC-336` Nr. 1 und Nr. 3, `SEC-36`: `actor` in `ALLOWLIST_CHANGE` bei `EXECUTED` und `REJECTED`; eine Angabe, die keinen nennt, steht nicht im Ereignis und macht die Liste nicht ungültig | Nr. 11 |
 | `SPEC-336` Nr. 1: genau ein Logeintrag `WARN` je Übergabe, auch abgewiesen und ohne Änderung, ohne den Wert | Nr. 11 |
+| `SPEC-336` Nr. 1, `SEC-36`: Zeichen in `keyId` und `principal`; das Ereignis nennt keines von beiden | Nr. 12 |
 | `SPEC-336` Nr. 1, `SPEC-128`: für die Installation mit `scope` statt `tenant_id` | Ausnahme: [slice-743](slice-743-freigabeschluessel-der-installation-uebernehmen.md) |
 
 - Vor dem Code: Die Festlegung je Nummer ist die Erwartung; wo slice-558 §3 eine rote Mutation nennt (F46 bis F48,

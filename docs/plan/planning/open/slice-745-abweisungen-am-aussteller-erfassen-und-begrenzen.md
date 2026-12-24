@@ -62,6 +62,9 @@ Sammelereignis.
   Architect (§6). Dieser Slice führt den Zähler je Aussteller, nicht je Weg.
 - `SEC-113` und `E2E-056` und die Läufe der weiteren Komposition: Sie brauchen beide Wege,
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) trägt sie.
+- Keine Festlegung zu Zeichen in `principalId`, die ein Audit-Ereignis nicht führen kann —
+  [slice-747](slice-747-texte-von-aussen-im-audit-ereignis-je-vertrag-festlegen.md); bis dahin endet `record` mit
+  `PERSISTENCE_UNAVAILABLE`.
 - Keine Behandlung von `java.lang.Error` im Worker —
   [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - Kein Einlesen der Werte aus Text (`E2E-056` (e): 1,5 und eine Dauer ohne Einheit) und kein `FrameworkLifecycle`: Der

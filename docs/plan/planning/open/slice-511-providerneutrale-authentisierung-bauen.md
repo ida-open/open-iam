@@ -25,7 +25,8 @@ Schritt des Architects.
 Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-347`
-· `SPEC-353` · `SPEC-355` · `SPEC-533` · `SPEC-534` · `SPEC-536` — gelesen, nicht geändert.
+· `SPEC-353` · `SPEC-355` · `SPEC-533` · `SPEC-534` · `SPEC-536` — gelesen, nicht geändert. Zeichen im Aussteller:
+`SPEC-480` Nr. 1 b) · `SPEC-382` Nr. 4.
 
 **Verantwortlich:** —
 
@@ -124,6 +125,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driving/blf-security-oidc/src/` | neu | OIDC-Adapter |
 | `referenzanwendung/src/` | update | Bindung |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
+
+**Matrix zum Aussteller in der Konfiguration:**
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| O1 | Konfiguration mit `issuer` je mit Surrogat, U+FFFF, U+FDD0, U+0000, sonst gültig und mit `https` beginnend | `OIDC_CONFIGURATION_INVALID` bei der Initialisierung, kein Token wird angenommen | Unit | Prüfung entfällt; je Zeichenklasse entfällt |
 
 ## 4. Trigger
 
