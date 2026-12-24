@@ -42,7 +42,8 @@ ausgenommen),
 [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) (TLS je
 Ziel am Keycloak-Connector) ·
 [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (`iam` bleibt ausgenommen) ·
-[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Grenze: `iam` ausgenommen)
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Grenze: `iam` ausgenommen) ·
+[ADR-0226](../../adr/0226-ohne-belegte-teile-sendet-der-connector-nichts.md) (Grenze: `iam` ausgenommen)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 3 · `SPEC-676` Nr.
 1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f), Nr. 9 c) · `SPEC-166` · `SPEC-680` Nr. 4 · `SPEC-119` Nr. 3 ·
@@ -338,6 +339,7 @@ ist leer.
 | `SPEC-678` Nr. 1, Senderegel; `SEC-539` | gilt auch für `iam` | ZG-16; Uhr: Ausnahme wie in slice-716, das Review prüft sie |
 | `SPEC-678` Nr. 1, „Nachweis der Zeitgrenze“; `THR-518` | `iam` ausgenommen: Ein fehlender Nachweis hält nicht an | U-66 |
 | `SPEC-678` Nr. 1, „Belegtes Leserecht“ | `iam` ausgenommen: Ein fehlender Nachweis hält nicht an | U-66 |
+| `SPEC-678` Nr. 1, „Teile und Leserecht“; `PTC-CT-14` (a) bis (d) | `iam` ausgenommen | Ausnahme: Die Läufe gelten für Ziele von `iam` nicht; ob dort etwas gelten soll, klärt [slice-730](slice-730-verschwiegenes-beim-lesen-von-iam-zielen-festlegen.md) |
 | `SPEC-119` Nr. 3, „Verlorene Lease“; `SPEC-674` Nr. 3 | Meldung, Zähler und Kennung der Instanz auch für Aufträge von `iam` | ZL-6 |
 | `SPEC-164`, `SPEC-428` Nr. 3 a) | Summe je Ziel kleiner als die Lease | ZG-9 |
 | `SPEC-210`, `SPEC-013` | Zählung und Erschöpfung mit `lastReasonCode` `RETRIES_EXHAUSTED` | ZL-6 |

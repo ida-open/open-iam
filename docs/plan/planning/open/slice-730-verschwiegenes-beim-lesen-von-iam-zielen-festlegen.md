@@ -19,11 +19,13 @@ Abwesenheit) · je Ziel [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keyc
 [LH-FA-44](../../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel),
 [LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) ·
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md),
-[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Grenze „`iam` ist nicht erfasst“)
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Grenze „`iam` ist nicht erfasst“),
+[ADR-0226](../../adr/0226-ohne-belegte-teile-sendet-der-connector-nichts.md) (dieselbe Grenze für Teile)
 
 **Berührte Spec-Stellen:** `SPEC-137` · `SPEC-138` · `SPEC-450` (Vertragsfälle `TGT-CT-*`) · `SPEC-142` · `SPEC-144` ·
 `SPEC-146` · `SPEC-148` · `SPEC-319` · `SPEC-507` · `SPEC-212` · `SPEC-220` Nr. 9 und 10 · `SPEC-057`, `SPEC-113`
-(THR-519, SEC-540). Muster, gelesen und nicht geändert: `SPEC-678` Nr. 1 „Belegtes Leserecht“, `PTC-CT-36`.
+(THR-519, SEC-540). Muster, gelesen und nicht geändert: `SPEC-678` Nr. 1 „Belegtes Leserecht“ und „Teile und
+Leserecht“, `PTC-CT-36`, `PTC-CT-14` (a) bis (d).
 
 **Verantwortlich:** —
 
@@ -120,7 +122,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | Dimension | Stände |
 |---|---|
 | Ziel | SCIM · LDAP (OpenLDAP) · Active Directory · JDBC `APPLICATION_TABLES` und `ACCOUNTS_AND_ROLES` · AWS IAM · AWS IAM Identity Center · Azure RBAC · Google · Kubernetes RBAC · HashiCorp Vault · SAP SuccessFactors · Keycloak (allein User Profile) |
-| Verschwiegen | Feld · Zuordnung · ganzes Konto · weiteres Konto in der Bestandsaufnahme · Angabe zu Eigentum oder Aktivsein · Regel über die eigenen Rechte |
+| Verschwiegen | Feld · Zuordnung · ganzes Konto · weiteres Konto in der Bestandsaufnahme · Angabe zu Eigentum oder Aktivsein · Angabe, aus der die betroffenen Teile folgen, auch an einem anderen Objekt wie einer Gruppe · Regel über die eigenen Rechte |
 | Weg des Belegs | Ziel weist ab oder kennzeichnet, für jede Art von Beschränkung · Ziel kennt keine Leserechte unterhalb des Zugangs · Abfrage der eigenen Rechte · keiner |
 | Zeitpunkt | Recht fehlt von Anfang an · entzogen zwischen Schreiben und Bestätigen · entzogen während des Lesens |
 | Folge | Entzug · Löschen · Anlage · Erstübernahme · Drift-Prüfung · Bestandsaufnahme |
