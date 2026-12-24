@@ -186,8 +186,8 @@ vorgemerkt) × Adapter (keiner, gebunden) × Prozesskern (gebunden, keiner).
 
 „E2E“ läuft in `make e2e-embedded`, „Unit“ in `make test`, „Integration“ in `make integration-test`. Die Zellen sind im
 Zuschnitt gelesen ([Nachschau](../../../reviews/2026-12-24-ereignisse-eines-prozesses-review.md),
-Teil 3), der Plan im Planreview ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)); gefahren ist
-noch keine. I4 ist hier nicht vergeben, sie bleibt in slice-711.
+Teil 3), der Plan im Planreview ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)). Jede
+Zelle ist gefahren und wird unter ihrer Mutation rot. I4 ist hier nicht vergeben, sie bleibt in slice-711.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
