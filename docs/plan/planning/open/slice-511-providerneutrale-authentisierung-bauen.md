@@ -24,8 +24,10 @@ Negative ·
 Schritt des Architects.
 Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
-(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-347`
-· `SPEC-353` · `SPEC-355` · `SPEC-533` · `SPEC-534` · `SPEC-536` — gelesen, nicht geändert. Zeichen im Aussteller:
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-533`
+· `SPEC-534` · `SPEC-536` — gelesen, nicht geändert. Die dort ebenfalls zugeordneten Stellen tragen andere: `SPEC-353`
+[slice-746](slice-746-zuordnungen-der-principals-aendern-und-aenderungen-zustimmen.md), `SPEC-347` und `SPEC-355`
+[slice-749](slice-749-startzustand-durch-den-betreiber-wieder-oeffnen.md). Zeichen im Aussteller:
 `SPEC-480` Nr. 1 b) · `SPEC-382` Nr. 4.
 
 **Verantwortlich:** —
