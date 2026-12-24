@@ -300,12 +300,36 @@ Bei `ConnectException` kam die Verbindung nicht zustande, bevor TLS begann; das 
 `SPEC-135`. Ein Zertifikat ohne passenden Anker endete auf beiden Ständen in allen 11120 Aufrufen mit
 `TRANSPORT_NOT_SECURED`.
 
-**Läufe** auf dem Stand mit V-7 und `main` (`018718840`), je Exit 0: `make test`, `make contract-test`,
-`make integration-test` und `make spec-abdeckung` auf `9fc6c17b4`; `make stempel-check` und `make gates` auf
-`e81811c50`, das Stempel und Matrix trägt. Ein früherer Lauf von `make test` auf `c8bcd9d9d` endete mit Exit 2, rot war
-allein der Fall zur Gegenstelle ohne TLS (§3).
+**Korrektur zur Gegenstelle ohne TLS** (V-8 bis V-10): Auf `2d254ecc5`, mit den Fällen ohne die Korrektur, ist V-8 auf
+JDK 21 und 25 rot („expected: PERMANENT … but was: RETRYABLE“); V-9 und V-10 sind dort grün. Auf `cbc468235` sind alle
+Fälle des Connectors grün, je JDK 211. Mutationen auf `cbc468235`, je auf beiden JDKs rot:
 
-**E2E:** Kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. `git diff --name-only $(git merge-base main HEAD)` nennt fünf
+| Mutation | Rote Fälle in `TransportTest` |
+|---|---|
+| Prüfung nur der äußeren Ausnahme | „eine Gegenstelle ohne TLS ist TRANSPORT_NOT_SECURED, auch wenn der HttpClient den Fehler verpackt“ |
+| Suche nach einer `SSLException` in der ganzen Ursachenkette | „ein anderer verpackter TLS-Fehler und ein Abbruch ohne TLS-Fehler sind ein Verbindungsabbruch“, „ein TLS-Fehler im Text einer lesenden 200 ist vorübergehend“ |
+| jede `SSLException` als direkte Ursache | dieselben zwei |
+| anderer Text in `WITHOUT_TLS` | „allein als erste Antwort meldet die Plattform Klartext als Gegenstelle ohne TLS“ und der Fall zu V-8 |
+
+Lastmessung auf `cbc468235` mit dem Aufbau der ersten Tabelle, dazu ein Zähler am neuen Zweig:
+
+| JDK | Aufrufe | `RETRYABLE` | Verpackt gemeldet und als `TRANSPORT_NOT_SECURED` beendet |
+|---|---|---|---|
+| 21 | 18432 | 0 | 1 |
+| 25 | 17892 | 0 | 3 |
+
+Fehler vor und nach dem Senden, schreibend, TLS 1.2 und 1.3, beide JDKs, unter Last, auf dem Stand vor der Korrektur:
+Antwortet die Gegenstelle nach der vollständigen Anfrage mit einem kaputten Satz, meldet der `HttpClient`
+`IOException: HTTP/1.1 header parser received no bytes` mit einer `SSLException` als Ursache, also dieselben Typen wie
+im verpackten Fall ohne TLS. Die Meldung `WITHOUT_TLS` kam nach dem Senden nie vor, auch nicht bei Klartext. Ein Alert
+`internal_error` im Aufbau kam in dieser Messung nur unverpackt an und endete mit `TRANSPORT_NOT_SECURED`.
+
+**Läufe** vor dieser Korrektur, auf dem Stand mit V-7 und `main` (`018718840`), je Exit 0: `make test`,
+`make contract-test`, `make integration-test` und `make spec-abdeckung` auf `9fc6c17b4`; `make stempel-check` und
+`make gates` auf `e81811c50`, das Stempel und Matrix trägt. Ein früherer Lauf von `make test` auf `c8bcd9d9d` endete
+mit Exit 2, rot war allein der Fall zur Gegenstelle ohne TLS (§3).
+
+**E2E:** Kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. `git diff --name-only $(git merge-base main HEAD)` nennt sechs
 Dateien unter `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/`, `docs/developer/spec-abdeckung.md`,
 den Review- und den Verifikationsbericht, diesen Plan und Dateien unter `stempel/`.
 
