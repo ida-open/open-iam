@@ -127,8 +127,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Matrix.** „Unit“ läuft in `make test` (`OperatorBindingActorTest.kt`), „Vertrag“ in denselben Szenarien am
-Double, am Kern (`OperatorBindingAdoptionTest.kt`) und an PostgreSQL (`OperatorBindingPostgresTest.kt`). Wo nichts
-anderes steht, entfernt die Übergabe ein Ziel, und `changedBy` fehlt. Die Vertragszellen erweitern `OBP-SC-07` und
+Double (`DrivingMemoryContracts.kt`) und am Kern (`OperatorBindingAdoptionTest.kt`). An PostgreSQL laufen die Szenarien
+seit `slice-402` nicht; dort hält `OperatorBindingPostgresTest.kt` Belegung und Ziele aus P6 und das Gelingen aus P8.
+Wo nichts anderes steht, entfernt die Übergabe ein Ziel, und `changedBy` fehlt. Die Vertragszellen erweitern `OBP-SC-07` und
 `OBP-SC-08`; eine neue Kennung entsteht nicht.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
