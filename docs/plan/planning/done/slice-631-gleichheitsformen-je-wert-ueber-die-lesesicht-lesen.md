@@ -49,7 +49,7 @@ sind eine Zeile. Zusammen mit Speicher und Engine wäre das zu viel für einen L
 - Keine Änderung an `equalityForms` und am Vergleich der Policy — gebaut nach
   [ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md).
 - Keine Regel gegen den Aufruf von `keys` —
-  [slice-634](../in-progress/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md).
+  [slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md).
 
 ## 2. Definition of Done
 
@@ -77,7 +77,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün. — Exit 0 auf `6da1121fc`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün. — Exit 0 auf `6da1121fc` und auf `main` `f5a2aa576`, siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -236,7 +236,7 @@ die Schlüsselverwaltung aus, wirft er. Noch ruft keine Regel die Operation; das
   übersprungen. Danach ändern sich allein Markdown-Dateien unter `docs/` und `spec/`, auch durch den Merge von `main`
   (`b5b3e2dda`). Nach `SPEC-542` Anm. 10 Nr. 6 b) gelten beide E2E-Läufe weiter. `stempel.sh check` nennt keine Einheit
   ohne gültigen Stempel.
-- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice, dort auch `make spec-abdeckung`.
+- **Auf `main`:** `make test`, `make spec-abdeckung` und `make gates` auf `f5a2aa576` je Exit 0, ohne geänderte Dateien.
 - **Übergaben an slice-615:** W3 mit dem Vorrang von `afterEqualityForms` (F-3) und das Risiko aus §6.
 - **Lerneintrag, benannte Lücke:** Der Fall „eine zweite Sicht liest neu“ baute je Aufruf einen neuen Dekorator. Hält
   der Dekorator die lesbaren Schlüssel für immer, blieb der Fall deshalb grün; in der Anwendung hätte ein vernichteter

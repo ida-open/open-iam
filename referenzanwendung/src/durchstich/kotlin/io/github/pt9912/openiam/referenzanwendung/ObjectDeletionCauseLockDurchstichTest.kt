@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -62,6 +63,7 @@ class ObjectDeletionCauseLockDurchstichTest {
         Basiskomposition({ connection(url, DELETE) }, grants = grants, registry = registry,
             identityLookupKeys = ReferenzStartarchiv.keys,
             identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+            pseudonymKeys = MemoryPseudonymKeys(null),
         ).use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) {
                 app.tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, now))
@@ -73,6 +75,7 @@ class ObjectDeletionCauseLockDurchstichTest {
                 identityLookupKeys = ReferenzStartarchiv.keys,
                 identityDeletionArchive = ReferenzStartarchiv.archive,
                 identityMarkArchive = ReferenzStartarchiv.archive,
+                pseudonymKeys = MemoryPseudonymKeys(null),
                 clock = Clock { now }).use { worker ->
                 val claimed = checkNotNull(worker.recalculation.claim(tenant)).single()
                 assertEquals(job.jobId, claimed.jobId)

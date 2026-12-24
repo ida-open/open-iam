@@ -53,7 +53,7 @@ class PolicyQuellenTest {
         }
     }
 
-    private val sources = PolicyQuellen(base, keys) { dormancy }
+    private val sources = PolicyQuellen(base, keys, modelPolicyBound = true) { dormancy }
 
     private inline fun <reified T> proxy(crossinline answer: (String) -> Any?): T =
         Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, _ ->
@@ -97,11 +97,45 @@ class PolicyQuellenTest {
         assertEquals(listOf(readable), checkNotNull(sources.preview).forms())
     }
 
-    /** Ohne ausgelieferte Policy gibt es weder Vergleich noch Vorschau. */
+    /**
+     * Die Sicht der Auswertung nennt mit und ohne ausgelieferte Policy allein die Form des lesbaren Schlüssels.
+     *
+     * @spec SPEC-388 Nr. 1 Quelle der Engine im Dekorator, auch ohne `blf-policy`
+     * @spec SPEC-240 Nr. 3
+     */
+    @Test
+    fun `die Sicht der Auswertung nennt mit und ohne Policy allein lesbare Formen`() {
+        for (bound in listOf(true, false)) {
+            val evaluation = PolicyQuellen(base, keys, modelPolicyBound = bound) { dormancy }.evaluation
+            assertEquals(listOf(readable), checkNotNull(evaluation).forms(), "Policy gebunden: $bound")
+        }
+    }
+
+    /**
+     * Ohne ausgelieferte Policy gibt es weder Vergleich noch Vorschau, und die Sicht der Autorisierung liest die für
+     * die Engine gebundene Quelle nicht.
+     *
+     * @spec SPEC-388 Nr. 1 getrennte Bindung von Policy und Auswertung
+     */
+    @Test
+    fun `ohne Policy fehlen Vergleich und Vorschau und die Autorisierung liest die Quelle nicht`() {
+        val engineOnly = PolicyQuellen(base, keys, modelPolicyBound = false) { dormancy }
+        assertNull(engineOnly.comparison)
+        assertNull(engineOnly.preview)
+        assertEquals(emptyList<EqualityForm>(), engineOnly.policy.forms())
+        assertEquals(emptyList<RestrictedRelationSource?>(), restricted)
+    }
+
+    /**
+     * Ohne Quelle fehlen Vergleich, Vorschau und die Sicht der Auswertung.
+     *
+     * @spec SPEC-388 Nr. 1 ohne gebundene Quelle entsteht keine Sicht
+     */
     @Test
     fun `ohne Quelle fehlen Vergleich und Vorschau`() {
-        val none = PolicyQuellen(null, keys) { dormancy }
+        val none = PolicyQuellen(null, keys, modelPolicyBound = false) { dormancy }
         assertNull(none.comparison)
         assertNull(none.preview)
+        assertNull(none.evaluation)
     }
 }

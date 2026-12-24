@@ -277,10 +277,10 @@ Bis dahin bleibt die Abweisung im Reader und ihre Grenze im KDoc.
 **Unverändert:** `blf-api` und damit `tools/repo/ports/signaturstand.txt`, Schemas und DDL.
 
 **Gemeinsame Dateien:** `Basiskomposition.kt` mit
-[slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md). Jener ändert die Startprüfung der Ports und
-die Bindung der Policy-Quellen, dieser hängt einen Parameter an und ändert Regelstände, Kern und Brokereingang. Berühren
-können sich das Ende der Parameterliste und der `init`-Block. Die Formprüfung liegt deshalb in einer eigenen Datei; wer
-als Zweiter integriert, führt die beiden Stellen zusammen und fährt `BasiskompositionTest` neu.
+[slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md). Jener ändert die Startprüfung der
+Ports und die Bindung der Policy-Quellen, dieser hängt einen Parameter an und ändert Regelstände, Kern und
+Brokereingang. Berühren können sich das Ende der Parameterliste und der `init`-Block. Die Formprüfung liegt deshalb in
+einer eigenen Datei; wer als Zweiter integriert, führt die beiden Stellen zusammen und fährt `BasiskompositionTest` neu.
 `tools/repo/process-proof/soll.tsv` ändern auch slice-634 und slice-735 (§1). Wer als Zweiter integriert, bildet die
 Sollform neu aus der Istform beider JDKs, statt die Zeilen von Hand zu mischen.
 

@@ -351,6 +351,13 @@ constructs:
   # Persistenz, Testkit, die Integrationen (SPEC-432 Nr. 2) und die Verdrahtung. Welcher Teil von blf-engine und
   # blf-security die Ports nennt, haelt das Review.
   - {pattern: '\b(PseudonymKeyProvider|PseudonymVault|PostgresPseudonymVault)\b', match: regex, composition_root: forbid, adapter: [blf/ports/blf-api/src/main/, blf/core/blf-engine/src/main/, blf/core/blf-security/src/main/, blf/adapters/driven/blf-persistence-postgresql/src/main/, blf/testing/blf-testing/src/main/, blf/adapters/driving/blf-spring-boot-starter/src/main/, blf/adapters/driving/blf-micronaut/src/main/, referenzanwendung/src/durchstich/, referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/]}
+  # Aufruf von keys und Verweis darauf (ARCH-NEG-11, SPEC-082): Der Schluesselbestand ist allein im Hauptquellsatz von
+  # blf-security und im Testkit lesbar, nicht in der Verdrahtung; der E2E-Quellsatz ist keine Hauptquelle. Jeder Ort
+  # nennt den Quellsatz: blf/testing/ allein traefe auch das Paket .../openiam/blf/testing/ in jedem Modul. RE2 kennt
+  # keinen Rueckblick; ausgenommen ist die Deklaration nach fun so: Der erste Zweig verlangt vor keys einen Abschnitt
+  # seit Zeilenanfang oder letzter Klammer, dessen Woerter alle ungleich fun sind. Der zweite trifft keys nach einem
+  # Zeichen, das weder Wort noch > ist, oder nach ->, auch in einer Zeile mit fun; der dritte den Verweis.
+  - {pattern: '(?:^|[()])[^\w()]*(?:(?:\w{1,2}|\w{4,}|[^\Wf]\w\w|f[^\Wu]\w|fu[^\Wn])[^\w()]+)*`?keys`?\s*\(|(?:[^\w\s>]|->)\s*`?keys`?\s*\(|::\s*`?keys\b', match: regex, strings: ignore, composition_root: forbid, adapter: [blf/core/blf-security/src/main/, blf/testing/blf-testing/src/main/, referenzanwendung/src/durchstich/]}
   # ProcessStepPort (ARCH-NEG-20, SPEC-454 Nr. 9): Port, Umsetzung, Prozess-Adapter, Testkit, E2E und Verdrahtung der
   # Referenzanwendung. Den Worker von blf-process, dessen Pfad in der Zone liegt, haelt forbidden_constructs.
   - {pattern: '\bProcessStepPort\b', match: regex, composition_root: forbid, adapter: [blf/ports/blf-api/src/main/, blf/core/blf-process/src/main/, blf/adapters/driven/blf-process-temporal/src/main/, blf/testing/blf-testing/src/main/, referenzanwendung/src/durchstich/, referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/]}

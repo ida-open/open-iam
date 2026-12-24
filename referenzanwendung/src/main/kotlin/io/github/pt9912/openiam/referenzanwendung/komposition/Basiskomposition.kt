@@ -32,6 +32,7 @@ import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OperatorBinding
+import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PolicyReadView
@@ -77,6 +78,7 @@ import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
+import io.github.pt9912.openiam.blf.engine.EngineInitializationPorts
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
@@ -225,6 +227,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * behalten ihren Standardwert.
  * [declaredEventTypes] nennt die Ereignistypen, die ein Prozess mit `EMIT_EVENT` erzeugen darf
  * ([DeklarierteEreignistypen]).
+ * [policyDataSource] bildet die `PolicyDataSource` zu den registrierten Typen. Die Komposition ruft sie allein, wenn
+ * [EngineInitializationPorts] sie verlangt, und endet ohne Ergebnis mit `PORT_NOT_CONFIGURED` (SPEC-388 Nr. 1).
+ * Führt ein registrierter Typ, gleich welcher, ein pseudonymisiertes Attribut, verlangt der Bau [pseudonymKeys]
+ * (SPEC-235 Nr. 1).
  * Mit [calculationMessaging] legt der verifizierte Nachrichteneingang die Neuberechnungsaufträge an. Die
  * Objektmutation hält dafür die offenen Eingaben. Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe
  * nach SPEC-408.
@@ -267,17 +273,18 @@ class Basiskomposition(
     restore: RestoreNotice? = null,
     auditKeys: AuditKeyProvider? = null,
     declaredEventTypes: List<String> = emptyList(),
+    policyDataSource: (Collection<SchemaSnapshot>) -> PolicyDataSource? = { PostgresPolicyDataSource(it) },
 ) : AutoCloseable {
     private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val typeRegistry = registry ?: LEGACY_REGISTRY
 
     init {
-        if (registry?.snapshot("identity")?.propertyDefinitions.orEmpty().any {
-                it.pseudonymization != Pseudonymization.NONE
-            }
-        ) {
-            if (pseudonymKeys == null) throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
+        val pseudonymized = typeRegistry.snapshots.any { type ->
+            type.propertyDefinitions.any { it.pseudonymization != Pseudonymization.NONE }
+        }
+        if (pseudonymized && pseudonymKeys == null) {
+            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
         }
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
         if (eventRetentionDays <= 0) {
@@ -305,6 +312,16 @@ class Basiskomposition(
         markArchiveBound = identityMarkArchive != null,
         provisioningEnabled = provisioningEnabled,
         assignmentParticipantBound = assignmentParticipant != null,
+    )
+    private val enginePorts = EngineInitializationPorts(typeRegistry.snapshots, tenantPolicyEnabled)
+    private val policySources = PolicyQuellen(
+        if (enginePorts.policyDataRequired) policyDataSource(typeRegistry.snapshots) else null, pseudonymKeys,
+        tenantPolicyEnabled,
+    ) { checkNotNull(identity).dormancy }
+
+    /** Die Prüfung steht vor dem Verbindungsvorrat: Ohne verlangte Quelle öffnet der Bau keine Verbindung. */
+    private val engineParticipant = requireParticipantPorts(
+        enginePorts, listOf(EngineInitializationPorts.POLICY_DATA_SOURCE.bind(policySources.evaluation)),
     )
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
@@ -351,10 +368,6 @@ class Basiskomposition(
             }, configured.snapshots) { tenant -> catalog.removeTenantModel(tenant, tenants) }
         } else null
     }
-    private val policySources = PolicyQuellen(
-        if (tenantPolicyEnabled) PostgresPolicyDataSource(checkNotNull(registry).snapshots) else null,
-        pseudonymKeys,
-    ) { checkNotNull(identity).dormancy }
     private val policyData = policySources.policy
     private val configuredAccess by lazy { accessReads() }
     private val authorization: AuthorizationStep = DefaultAuthorizationStep(
@@ -606,6 +619,7 @@ class Basiskomposition(
     }
     private val initializers = buildMap<String, TypedInitializationParticipant> {
         val registered = typeRegistry.snapshots.map { it.typeId }.toSet()
+        put("blf-engine", enginePorts)
         if ("open-iam-provisioning" in resources) {
             put("open-iam-provisioning", ProvisioningInitializationPorts(registered))
         }
@@ -809,6 +823,7 @@ class Basiskomposition(
     init {
         try {
             val participants = buildList {
+                add(engineParticipant)
                 if ("open-iam-provisioning" in initializers) {
                     add(requireParticipantPorts(initializers.getValue("open-iam-provisioning"), listOf(
                         ProvisioningInitializationPorts.DURABLE_MARK_LEDGER.bind(durableMarkLedger),

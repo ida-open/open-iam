@@ -901,9 +901,9 @@ unverändert.
 | Wenn Sie nutzen | binden Sie an |
 |---|---|
 | immer | `UnitOfWork` und die übrigen Ports der Persistenz, `PolicyPort`, `AuditKeyProvider`, `DeletionLogArchive` (außer bei abgeschalteter Ablage) |
-| `blf-policy` | `CursorKeyProvider`, für den Security Officer `SystemRoleProvider` |
+| `blf-policy` | `PolicyDataSource`, `CursorKeyProvider`, für den Security Officer `SystemRoleProvider` |
 | die Identitätsverwaltung (Typ `identity`) | `LookupKeyProvider`, `DurableMarkArchive` (außer bei abgeschalteter Ablage) |
-| pseudonymisierte Attribute | `PseudonymKeyProvider`, `PseudonymVault` ([Pseudonymisierung](pseudonymisierung.md)) |
+| pseudonymisierte Attribute | `PseudonymKeyProvider`, `PseudonymVault`; bei `DETERMINISTIC` auch ohne `blf-policy` `PolicyDataSource` ([Pseudonymisierung](pseudonymisierung.md)) |
 | führende Quellen | `IdentitySource`, etwa `open-iam-source-csv` oder `open-iam-source-successfactors` |
 | Zielsysteme | je `targetType` `ProvisioningTarget` und die [Zielkonfiguration](#zielsysteme-in-die-komposition-aufnehmen) |
 | eine Konfiguration mit Verweisen auf Secrets (auch die der mitgelieferten Ablage) | `SecretProvider` |
