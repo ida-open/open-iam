@@ -66,7 +66,8 @@ Planung freigegeben, nicht den Bau.
   abgewiesen (Übergangsfall „Umfang und Konfiguration“ aus slice-541).
 - Welches Ergebnis eines Zielaufrufs als unbekannt gilt, Zähler und Grund (`SPEC-677` Nr. 9) —
   [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md). Bis dahin gilt „Ausgang eines Zielaufrufs“ aus
-  slice-541.
+  slice-541. Dort liegt auch `UNKNOWN` ohne `PROCEED` nach einem stehen gebliebenen Entwurf (X-33): Sperre und Frist von
+  hier gelten dann ab diesem Ergebnis, und ohne belegte Grenze bleibt die Ressource gesperrt.
 - Verlängern der Lease und Übernahme nach ihrem Ablauf (ZL-1 bis ZL-3, ZL-8) — geliefert mit slice-541; hier kommt
   allein die Folge für den offenen Aufruf hinzu. Zu kurzer Rest der Lease und Zeitgrenze am Connector —
   [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md).

@@ -34,8 +34,9 @@ das prüft. Der Slice ist abgeschlossen, bevor ein Connector `DELETE` für eine 
 
 **Art:** Festlegung in der Spezifikation, dazu eine ADR bei Architekturwirkung. Kein Code.
 
-**Herkunft:** Review „Entwurf im Ziel, den andere übernehmen können“ vom 2026-12-24, E-4. Anlass ist eine Messung von
-Open NET: Das Löschen eines Filters nahm einen verborgenen Eintrag mit.
+**Herkunft:** Review
+[Entwurf im Ziel, den andere übernehmen können](../../../reviews/2026-12-24-spec-entwurf-im-ziel-review.md), E-4. Anlass
+ist eine Messung von Open NET: Das Löschen eines Filters nahm einen verborgenen Eintrag mit.
 
 **Befund am Text:** `PTC-CT-23` nimmt `DELETE` aus. „Unbeteiligtes bleibt unverändert“ nimmt `DELETE` ebenfalls aus und
 spricht sonst allein über die Ressource selbst. `SPEC-677` Nr. 2 e) regelt eine Ressource, die selbst fremd ist. Kein
@@ -43,7 +44,8 @@ Satz und kein Fall nennt Objekte darin.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Änderungen, die im Ziel als Entwurf liegen, den andere übernehmen können — eigener Vorgang mit eigener Entscheidung.
+- Änderungen, die im Ziel als Entwurf liegen, den andere übernehmen können — geregelt in `SPEC-678`
+  Nr. 1; den Vertragsfall baut [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md).
 - Nicht deklarierter Inhalt der Ressource selbst (`undeclared`) — geregelt: Er geht mit der Ressource verloren.
 - Bau eines Connectors, des Vertragsfalls und der Folge in der Bibliothek — dieser Slice trägt sie nur in die Pläne ein;
   gebaut wird dort.
