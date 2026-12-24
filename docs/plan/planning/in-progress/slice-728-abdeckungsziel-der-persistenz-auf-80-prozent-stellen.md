@@ -88,8 +88,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `stempel/fixtures-coverage-check` | update | vom Lauf `make coverage-fixtures` geschrieben, siehe Abweichung |
 
 **Abweichung nach dem Review:** Der Kopfkommentar des Skripts nannte noch eigene Ziele in `SPEC-538`. Das Skript gehört
-zum Eingang von `fixtures-coverage-check`; seine Änderung macht diesen Stempel ungültig. Entgegen der Annahme in §2, kein
-eingecheckter Stempel werde ungültig, ist er darum mit `make coverage-fixtures` erneuert. Kein anderer Stempel ist
+zum Eingang von `fixtures-coverage-check`; seine Änderung macht diesen Stempel ungültig. Entgegen der Annahme in §2,
+kein eingecheckter Stempel werde ungültig, ist er darum mit `make coverage-fixtures` erneuert. Kein anderer Stempel ist
 betroffen, und ein E2E-Auslöser ist die Änderung nicht.
 
 | Zelle | Träger | Erwartung | Mutation |
