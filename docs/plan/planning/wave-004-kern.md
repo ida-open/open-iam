@@ -606,9 +606,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-317 → [slice-650](done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und
     slice-651; diese beiden laufen nicht nebeneinander.
   - Validierungen am Prozessbefehl: slice-302, slice-617, slice-650 und slice-651 →
-    [slice-696](in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md) → slice-636. Er läuft nicht neben
-    slice-633
-    oder slice-641.
+    [slice-696](in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md) → slice-636. Er ist
+    abgeschlossen; slice-633 und slice-641 bauen auf seinem Stand auf.
   - Weiterlaufen nach einem Scheitern
     ([ADR-0208](../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md)): slice-650, slice-651, slice-696
     und slice-641 → [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
