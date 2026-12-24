@@ -86,6 +86,7 @@ import java.util.HexFormat
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -513,6 +514,7 @@ class BasiskompositionTest {
      * @spec SPEC-428 Nr. 3 f) · die Wirkung steht vor der Freigabe, der erste reguläre Aufruf sieht den angewandten Bestand
      * @spec SPEC-125 g) (7) und (9) · eine Korrelation, `system` `bootstrap`, eine Zählung und keine zweite Wirkung
      * @spec LH-QA-08 a) erneut angewendete Löschung nach dem Stand der Sicherung
+     * @spec SPEC-428 Nr. 6 · ohne Restore-Angabe weder `AUDIT_RESTORE` noch Prüfung der Ketten
      */
     @Test
     fun `Ein archivierter Löscheintrag wirkt vor der Freigabe genau einmal`() {
@@ -526,9 +528,11 @@ class BasiskompositionTest {
                 app.queries.get(installation.caller(), "identity", removed)
             }.code)
             assertEquals(kept, app.queries.get(installation.caller(), "identity", kept).id)
+            assertNull(app.auditVerification)
         }
 
         val once = installation.durable()
+        assertFalse("AUDIT_RESTORE" in once.getValue("blf_audit").map { it["action"] })
         for (table in listOf("obj_identity", "obj_identity_history")) {
             assertEquals(setOf(kept), once.getValue(table).map { it["id"] }.toSet(), table)
         }
