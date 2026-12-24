@@ -146,3 +146,43 @@ Targets. `make keycloak-e2e-embedded` hat keinen eigenen Fall zu diesem Slice; d
 
 **Übergabe:** V-1 bis V-4 an den Implementer, die Finding-Klassen in die Closure. V-3 lässt sich im selben Zug
 schließen. Danach genügt eine Nachverifikation dieser Punkte.
+
+## Nachverifikation
+
+**Gegenstand:** `slice-578` @ `5525577c4`, allein V-1 bis V-4, der neue `WARN`-Text mit Anleitung, R-9 und R-16.
+**Modell:** claude-opus-5-6 · **Datum:** 2026-12-24
+
+| Punkt | Ergebnis |
+|---|---|
+| V-1 | behoben. `BasiskompositionTest` startet die Referenzanwendung mit Restore-Angabe nach übergebener Bindung. Danach gelten weder Bindung noch Belegung; nach erneuter Übergabe bleiben beide beim nächsten Start mit derselben Angabe. |
+| V-2 | behoben. `RestoreNachholenTest` führt eine Kette mit über 120 Ereignissen; Kettenkopf und `AUDIT_RESTORE` liegen auf der zweiten Seite. |
+| V-3 | behoben. `RestoreInitialisierungTest` zählt die Versuche bei ein-, vier- und fünfmal `CONFLICT` und bei `UNAVAILABLE`; ein zweiter Fall prüft Code und Ursache in `InitializationFailed`. |
+| V-4 | behoben. R-31 bis R-34 stehen in DoD, Zellen- und Satztabelle, SPEC-386 Nr. 6, SPEC-441 Nr. 2 e), SPEC-445 und SPEC-446 Nr. 5 in der Satztabelle. „Umfang“ nennt 34 Zellen, die Tabelle führt 34. Das Leerzeichen in der Anleitung ist entfernt. |
+| `WARN`-Text | stimmt mit dem Auslöser überein; der alte Text steht nur noch im Review-Bericht. Die Anleitung trennt geänderte Angabe und geänderte Kette, ihr Verweis auf „Die Audit-Kette prüfen“ trifft. |
+| R-9 | bestätigt, jetzt auch mutiert. Der Start über die `Basiskomposition` ohne Angabe schreibt kein `AUDIT_RESTORE` und liefert keine Prüfung. |
+| R-16 | bestätigt, jetzt auch mutiert. |
+
+**Mutationen**, gefahren in einer Wegwerfkopie von `5525577c4`, danach gelöscht; der Grundlauf war grün:
+
+| Stelle | Mutation | Ergebnis |
+|---|---|---|
+| V-1 | `operatorBindings` fehlt in den Teilnehmern | rot, vorher grün |
+| V-1 | Marke je `restoreId` nicht beachtet | rot, auch im neuen Fall |
+| V-2 | nur die erste Seite gelesen | rot, vorher grün |
+| V-2 | `AUDIT_RESTORE` nur auf der ersten Seite gesucht | rot |
+| V-3 | keine Wiederholung; Fehler nach dem letzten Versuch nicht abgebildet; `TransactionFailed` durchgereicht | rot, alle drei, vorher grün |
+| V-3 | ein Versuch mehr; jeder Fehler wiederholt | rot, beide |
+| R-9 | Schritt d) ohne Angabe ausgeführt | rot |
+| R-16 | fehlender Prüfpunkt bricht ab; fehlendes Ereignis zum Kopf bricht ab; Anker aus dem Vorgänger des ersten Ereignisses | rot, alle drei |
+
+**Double `TabellenDatenbank`:** Die zwei neuen Abfragen sind gegen das SQL in `PostgresAuditChainStore.kt` gelesen,
+nicht gegen PostgreSQL gefahren. Seite, Reihenfolge, Grenze, unbekanntes Ereignis,
+leere Kette und Bindung der Installation ergeben dasselbe wie dort.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| V-5 | INFO | Das Double erkennt beide Abfragen allein am Anfang des SQL und wertet den Rest nicht aus. Ändert sich eine Bedingung im Speicher, bleibt der Fall zu V-1 grün. Das KDoc nennt diese Grenze nicht; dort heißt es, eine nicht unterstützte Anweisung sei ein Fehler. Das SQL selbst halten die Fälle an PostgreSQL. | AGENTS.md §3.7 | `TabellenDatenbank.kt` · `auditPage`, `installationCheckpoints` | ja — durch Lesen | Grenze eines Doubles nicht benannt |
+
+**Verdikt der Nachverifikation: nicht merge-blockierend.** V-5 ist freigestellt; ein Satz im KDoc genügt. Der DoD-Punkt
+„jede Zelle wird unter ihrer Mutation rot“ ist bis auf R-12 bestätigt; R-12 fährt der Implementer selbst. Offen bleiben
+die Pflichten der Closure, darunter beide E2E-Targets auf dem Stand für `main`.
