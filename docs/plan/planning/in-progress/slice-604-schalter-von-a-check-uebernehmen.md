@@ -140,6 +140,10 @@ Aussagen-Berührung steht hier gar nicht.
 - **Schlüssel:** a-check nimmt `ignore_configurations` unter `build_edges` und `acknowledge` an `kern-port` in jeder
   der geprüften Quotungen an. `acknowledge` steht in der Zeile der Schicht; das Skript setzt die Form dort ein, statt
   sie anzuhängen.
+- **Stelle des Schlüssels** (beim Bau gefunden): Das Aufrufskript suchte mit `printf … | grep -q` unter `pipefail`. Bei
+  einem frühen Treffer bricht `printf` ab, und die Bedingung gilt als nicht erfüllt: `acknowledge` an `kern-port` und,
+  schon auf dem Stand vor diesem Slice, ein `allow` am Anfang der Konfiguration gingen je nach Lauf durch. Das Skript
+  sucht jetzt ohne Pipe, K4 hält es.
 - **Hilfetexte:** `repo.mk` und `docs/developer/bauen-und-testen.md` nennen keine Zahl und beschreiben den Prüfer
   zutreffend. Beide bleiben unverändert, damit entfällt auch der Auslöser der E2E nach `SPEC-542` Anm. 10 Nr. 7.
 - **Stempel:** Eingang des Satzes `fixtures-architecture-check` sind `.a-check.yml`, beide Skripte und der Beispielbaum;
@@ -166,6 +170,7 @@ Jede Zelle außer C1 läuft in `make architecture-fixtures`. „Kein Befund“ h
 | K1 | `ignore_configurations` unter `build_edges`: ohne, in doppelten und in einfachen Anführungszeichen, als Escape, als Block | Exit 2 vor a-check (`SPEC-080`, `SPEC-082`) | Schlüssel aus der Prüfung entfernt; Escape: die Prüfung der Escapes entfernt |
 | K2 | `acknowledge` an der Schicht `kern-port`, dieselben vier Quotungen | Exit 2 vor a-check (`SPEC-080`, `SPEC-082`) | wie K1 |
 | K3 | `allow` und `markers.ignore_symbols`, wie bisher | Exit 2 vor a-check (`SPEC-080`) | je Schlüssel aus der Prüfung entfernt |
+| K4 | jede Form aus K1 und K3 am Anfang der Konfiguration statt am Ende | Exit 2 vor a-check (`SPEC-080`) | die Suche liest wieder aus einer Pipe mit `grep -q` |
 | C1 | Bestand | `make architecture-check` Exit 0 ohne Befund | Import von `AtomicLong` in ein Typmodul des Bestands; ein Wert aus `java.sql` ausgeschrieben im Kern; Quelldatei ohne Schicht |
 
 ### Satztabelle
@@ -177,16 +182,16 @@ Jede Zelle außer C1 läuft in `make architecture-fixtures`. „Kein Befund“ h
 | DoD 1 „`coverage: fail`“ | S1, S2 |
 | DoD 1 „der Bestand ist ohne Befund“ | C1 |
 | DoD 1 „weist auch `ignore_configurations` und `acknowledge` … ab“ | K1, K2 |
-| DoD 2 | Q1, I1, S1, K1 bis K3 |
+| DoD 2 | Q1, I1, S1, K1 bis K4 |
 | DoD 3 | Ausnahme: Dokumente, Review; Links und Zellenlänge hält `make docs-check` |
 | `SPEC-076` „in Kotlin über die Muster der Technik wie einen Import, sonst über Textmuster“ | Q1; Java-Hälfte Ausnahme: Variante derselben Zeile nach [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 6 |
 | `SPEC-076` Vorlagen-Ausdruck, Java-Import einer Kotlin-Klasse | Ausnahme: benannte Grenzen, Sensor-Beschreibung und Review; Proben der ADR |
 | `SPEC-076` d) „geschlossene Liste für Importe“ mit Einträgen, Paketen, Wildcard und Standardbibliothek | I1 bis I6 |
 | `SPEC-076` d) Sperrliste | N1; ihre Grenzen Ausnahme: Review |
 | `SPEC-076` d) Allowlist der Build-Datei, Prozessor `blf-type-processor` | Ausnahme: dieser Slice ändert die Zeilen unter `shapes` nicht |
-| `SPEC-080` „einen der Schlüssel … Exit `2`“, „die beiden letzten an jeder Stelle“ | K1 bis K3, je Schlüssel am Fundort, an dem a-check ihn annimmt; der Block in K1 zeigt eine zweite Stelle |
+| `SPEC-080` „einen der Schlüssel … Exit `2`“, „die beiden letzten an jeder Stelle“ | K1 bis K4, je Schlüssel am Fundort, an dem a-check ihn annimmt |
 | `SPEC-082` Zeilen `ARCH-NEG-12`, ausgeschriebener Name, Quelldatei ohne Schicht | N1 und I1; Q1; S1 |
-| `SPEC-082` „für jeden der vier Schlüssel“ | K1 bis K3 |
+| `SPEC-082` „für jeden der vier Schlüssel“ | K1 bis K4 |
 | `SPEC-253` Nr. 1 a) „Liste der Importe“ | I1 bis I6 |
 | `SPEC-254` Typen, die ein Import voraussetzt | I5 |
 | `SPEC-279` Nr. 2 „ist ein Befund“ | S1, S2; Modul ohne Quelldatei und fehlende Wurzel Ausnahme: Review nach demselben Satz |

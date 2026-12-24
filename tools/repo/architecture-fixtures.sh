@@ -5,9 +5,9 @@
 #   (1) ein Lauf von tools/repo/architecture-check.sh ueber eine Kopie des Arbeitsbaums, ueber die
 #       tools/repo/architecture/beispiele/baum/ gelegt ist, mit Exit 1 endet und seine Befunde als Multimenge der Zeilen
 #       `pfad:zeile: regel` gleich der Menge in tools/repo/architecture/beispiele/erwartet.txt sind, und
-#   (2) dasselbe Skript fuer jede Schreibweise in schluessel, die allow auf oberster Ebene oder markers.ignore_symbols
-#       an die Konfiguration haengt, vor dem Start von a-check mit Exit 2 und ohne Ausgabe von a-check endet
-#       (Schluesselprobe; ein zweiter Lauf von a-check findet nicht statt), und
+#   (2) dasselbe Skript fuer jede Schreibweise in schluessel (an das Ende und an den Anfang der Konfiguration
+#       gesetzt) und in schicht_schluessel (in die Zeile der Schicht kern-port gesetzt) vor dem Start von a-check mit Exit 2 und ohne Ausgabe von a-check
+#       endet (Schluesselprobe der vier Schluessel nach SPEC-080; ein zweiter Lauf von a-check findet nicht statt), und
 #   (3) erwartet.txt genau die Kennungen B01 bis B<beispiele> fuehrt, jede Datei B<nr>* im Beispielbaum eine dieser
 #       Kennungen traegt, jede Build-Datei im Beispielbaum als Pfad einer erwarteten Zeile steht und jede Datei
 #       mit der Zusage `pfad:0: ohne-befund` im Beispielbaum enthalten ist.
@@ -23,7 +23,7 @@ root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 beispiele="$root/tools/repo/architecture/beispiele"
 pruefer="$root/tools/repo/architecture-check.sh"
 # Vollstaendigkeit des Satzes: erwartet.txt fuehrt alle Kennungen von B01 bis beispiele_soll (ADR-0073 Nr. 2).
-beispiele_soll=43
+beispiele_soll=45
 # Schreibweisen der Schluesselprobe, je Zeile ein YAML-Schnipsel, das der gepinnte a-check (a-check.mk) annimmt.
 schluessel=(
 	'allow: []'
@@ -32,6 +32,18 @@ schluessel=(
 	'"\x61llow": []'
 	'markers: {ignore_symbols: []}'
 	'"markers": {"ignore_symbols": []}'
+	'build_edges: {dialect: gradle-kotlin, files: ["**/build.gradle.kts"], ignore_configurations: ["test*"]}'
+	'build_edges: {dialect: gradle-kotlin, files: ["**/build.gradle.kts"], "ignore_configurations": ["test*"]}'
+	"build_edges: {dialect: gradle-kotlin, files: ['**/build.gradle.kts'], 'ignore_configurations': ['test*']}"
+	'build_edges: {dialect: gradle-kotlin, files: ["**/build.gradle.kts"], "\x69gnore_configurations": ["test*"]}'
+	$'build_edges:\n  dialect: gradle-kotlin\n  files: ["**/build.gradle.kts"]\n  ignore_configurations:\n    - "test*"'
+)
+# Schreibweisen an einer Schicht: a-check nimmt acknowledge allein an einer Schicht mit der Rolle port an.
+schicht_schluessel=(
+	'acknowledge: {port-scope: "Probe"}'
+	'"acknowledge": {port-scope: "Probe"}'
+	"'acknowledge': {port-scope: 'Probe'}"
+	'"\x61cknowledge": {port-scope: "Probe"}'
 )
 
 die() {
@@ -97,10 +109,8 @@ fi
 
 # (2) die Schluesselprobe, je Schreibweise auf der unveraenderten Konfiguration
 cp "$kopie/.a-check.yml" "$arbeit/konfiguration"
-for form in "${schluessel[@]}"; do
-	cp "$arbeit/konfiguration" "$kopie/.a-check.yml"
-	printf '%s\n' "$form" >>"$kopie/.a-check.yml"
-	status=0
+schluesselprobe() {
+	local form="$1" status=0
 	bash "$pruefer" "$kopie" >"$arbeit/ausgabe-allow" 2>"$arbeit/fehler-allow" || status=$?
 	if [ "$status" -ne 2 ] || ! grep -q '^architecture-check: ' "$arbeit/fehler-allow" || [ -s "$arbeit/ausgabe-allow" ]
 	then
@@ -108,6 +118,21 @@ for form in "${schluessel[@]}"; do
 		sed 's/^/  /' "$arbeit/fehler-allow"
 		fehler=1
 	fi
+}
+for form in "${schluessel[@]}"; do
+	cp "$arbeit/konfiguration" "$kopie/.a-check.yml"
+	printf '%s\n' "$form" >>"$kopie/.a-check.yml"
+	schluesselprobe "$form (am Ende)"
+	{ printf '%s\n' "$form"; cat "$arbeit/konfiguration"; } >"$kopie/.a-check.yml"
+	schluesselprobe "$form (am Anfang)"
+done
+for form in "${schicht_schluessel[@]}"; do
+	FORM="$form" awk '
+		/^  kern-port: \{.*\}$/ { print substr($0, 1, length($0) - 1) ", " ENVIRON["FORM"] "}"; treffer++; next }
+		{ print }
+		END { if (treffer != 1) exit 1 }
+	' "$arbeit/konfiguration" >"$kopie/.a-check.yml" || die "Zeile der Schicht kern-port ist nicht eindeutig"
+	schluesselprobe "$form"
 done
 
 # (3) der Bestand der Beispiele
@@ -142,6 +167,6 @@ done <"$arbeit/beispieldateien-zeilen"
 
 if [ "$fehler" -eq 0 ]; then
 	echo "architecture-fixtures: $beispiele_soll Beispiele, $(wc -l <"$arbeit/soll" | tr -d ' ') Befunde wie erwartet;" \
-		"Schluesselprobe in ${#schluessel[@]} Schreibweisen Exit 2"
+		"Schluesselprobe in $((${#schluessel[@]} + ${#schicht_schluessel[@]})) Schreibweisen Exit 2"
 fi
 exit "$fehler"
