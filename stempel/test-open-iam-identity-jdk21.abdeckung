@@ -1,6 +1,6 @@
 format 1
 einheit test-open-iam-identity-jdk21
-hash 8ecd87295d805fce9bf867f32f7b275c0d217c73184173cc4d0e223dc929dc12
+hash 84e6897f2a531d1b26b45e7d03a49d50675677e814715acf1a5ca4bdf2929a00
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000110001
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1110000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111110000000000000000000000000001010101011001000001
@@ -47,7 +47,7 @@ klasse 931a83f527f4e648 io/github/pt9912/openiam/blf/api/ErrorCode 1001111111111
 klasse ef17f2254b72cae8 io/github/pt9912/openiam/blf/api/IdentityKind 111011
 klasse bdc51b7689ae27ae io/github/pt9912/openiam/blf/api/IdentityMembershipChange 1111000000000000000
 klasse 085c947893f762ac io/github/pt9912/openiam/blf/api/IdentityPersonChange 1111100000000000000000000000
-klasse bd4ed241bcaf026c io/github/pt9912/openiam/blf/api/InitializationFailed 110111011110101
+klasse d28ca93c06386980 io/github/pt9912/openiam/blf/api/InitializationFailed 110111011110101
 klasse ccdd1dbee64a3fc3 io/github/pt9912/openiam/blf/api/LockMode 110011
 klasse 9467916afc08b208 io/github/pt9912/openiam/blf/api/LookupPurpose 100111
 klasse c8d44a517976ba7e io/github/pt9912/openiam/blf/api/MarkCategory 111011
