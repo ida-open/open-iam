@@ -115,6 +115,9 @@ eines gemischten Auftrags aus `split` folgt und die Prüfung f) über `RestoreHo
 - Begründung, Bericht und Audit-Ereignis einer TLS-Abweichung — geliefert mit
   [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md); ZG-11 belegt allein die Trennung je
   Ziel.
+- `iam` ohne `PTC-CT-29` und `PTC-CT-30` (`PRV-CT-212`) —
+  [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md) (TB-14); vorher gibt es die Regel nicht, von
+  der `iam` ausgenommen ist.
 - Änderung an `open-iam-api` — `SPEC-674` Nr. 4: `ProvisioningTarget`, `ProvisioningOrderPort` und ihre Typen bleiben.
 - Release — nicht vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md); das gilt auch für diesen Umzug.
 

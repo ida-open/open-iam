@@ -52,6 +52,9 @@ von `iam` als Teile, und ihre Prüfung auf Überschneidung vergleicht Teile.
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md), der die Lesesichten baut.
 - `accessId` — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md); `causes` und `confirmedAt` —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md).
+- Nachweis der Transportabsicherung je `configurationDigest` (`PRV-CT-212`) —
+  [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md) (TB-13); hier entsteht der Nachweis je
+  Konfiguration.
 - Entfernen eines Teils (`PRV-CT-110`) und Ablösung —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md). Bis dahin ist eine Vorlage, der ein bisheriger Teil
   fehlt oder die `leftParts` nennt, `SCHEMA_VALIDATION_FAILED`.

@@ -85,7 +85,7 @@ flowchart LR
         W11[wave-011 Testabdeckung]
         W12[wave-012 Teststufen] --> W7
         W11 --> W15[wave-015 Restabdeckung]
-        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720, 721, 723, 724, 725"| W16[wave-016 Fachdomänenunabhängiges BLF]
+        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720, 721, 723, 724, 725, 729"| W16[wave-016 Fachdomänenunabhängiges BLF]
         W16 --> W8
         W16 -.->|"slice-660 vor den Slices an open-iam-provisioning"| W5
         W16 -.->|"slice-660 vor slice-554"| W6
@@ -107,7 +107,7 @@ flowchart LR
     linkStyle default stroke:#555555,stroke-width:1.5px
 ```
 
-Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die neunundvierzig W16-Produktstarts;
+Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die fünfzig W16-Produktstarts;
 [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md),
 [slice-718](../open/slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md) und
 [slice-719](../open/slice-719-ablage-mit-dem-gemeinsamen-tls-profil.md) gehören zu W16 und warten nicht auf die
@@ -466,3 +466,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-24 | `wave-019-pruefregeln-und-pruefwerkzeuge` erhält [slice-726](../done/slice-726-zeitlimit-der-policy-ohne-warten-pruefen.md) (Zeitlimit der Policy ohne Warten prüfen). Der Nutzer hat den Bau am 2026-12-24 freigegeben. | Hinweis des Operators: Ausnahmen gelten nur vorübergehend, und die einzige in `tools/repo/solid/ausnahmen.txt` hatte keinen Slice, der sie auflöst. |
 | 2026-12-24 | `wave-019-pruefregeln-und-pruefwerkzeuge` erhält [slice-727](../in-progress/slice-727-ausnahmen-an-einen-offenen-slice-binden.md) (Ausnahmen an einen offenen Slice binden), nach [ADR-0221](../../adr/0221-ausnahme-nennt-den-aufloesenden-slice.md). Der Nutzer hat den Bau am 2026-12-24 freigegeben; er wartet auf keinen anderen Slice, weil keiner in `in-progress/` seine Dateien ändert. | Hinweis des Operators: Eine Ausnahme braucht einen Slice, der sie auflöst; bisher prüft das kein Lauf. |
 | 2026-12-24 | `wave-019-pruefregeln-und-pruefwerkzeuge` erhält [slice-728](../open/slice-728-abdeckungsziel-der-persistenz-auf-80-prozent-stellen.md) (Abdeckungsziel von `blf-persistence-postgresql` auf 80 % stellen). Der Nutzer hat den Bau am 2026-12-24 freigegeben, Start nach `slice-696` und `slice-722` auf `main`. | Der erste Trigger aus [ADR-0116](../../adr/0116-restweg-der-persistenz-zum-zeilenziel.md) ist eingetreten: Das Modul steht bei 84,9 % der Zeilen, und kein Slice trug die Folge. |
+| 2026-12-24 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-729](../open/slice-729-absicherung-einer-eigenen-lesung-der-fachdomaene.md) (Absicherung für eine eigene Lesung der Fachdomäne), zwischen `slice-725` und `slice-686`. `slice-720` und `slice-725` bauen außerdem, dass ein Connector ohne Nachweis der Transportabsicherung nicht aufgerufen wird, `slice-657` die Lesesicht vor der ersten Übergabe. Der Bau ist nicht freigegeben. | [ADR-0222](../../adr/0222-pruefobjekte-fuer-eigene-lesungen-der-fachdomaene.md): Eine Fachdomäne, die ein Ziel selbst liest, soll dieselbe Absicherung verwenden wie ihr Connector. Den fehlenden Nachweis und die Lesesicht regelt die ergänzte Spezifikation. |

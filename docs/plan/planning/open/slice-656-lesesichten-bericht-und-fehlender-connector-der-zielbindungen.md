@@ -54,6 +54,10 @@ außerhalb von `iam` allein die betroffene Bindung an.
   [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md).
 - `BindingView.peerTrust` — [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md) (`tls`) und
   [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md) (`ssh`).
+- `peerSecurity` — [slice-729](slice-729-absicherung-einer-eigenen-lesung-der-fachdomaene.md).
+- Befund eines fehlenden Nachweises der Transportabsicherung in `findings` und Bericht (`PRV-CT-212`) —
+  [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md) (TB-11); hier entsteht der Weg für
+  `CAPABILITY_MISSING`.
 - `extensionHold`, `holds` und `causes` in den Sichten —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md).
 - `absenceUnconfirmed` und `absenceStatedBy` —
