@@ -58,7 +58,8 @@ ab. Ein Release zwischen A und C gibt es nicht (Entscheidung des Nutzers, 2026-1
 
 - Kein Ausführen eines Laufs und kein `PseudonymizationRunPort` —
   [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-  [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md); ein Befund dort hält den Abgleich nicht auf.
+  [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md); ein Befund dort hält den Abgleich nicht
+  auf.
 - Nicht die Regel `eq` aus `PSEUDO-E2E-015` — sie trägt
   [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), der ohnehin nach
   [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)

@@ -39,8 +39,8 @@ Vorgang ändert ihn dann bis zum Ende der Transaktion. Der Port und seine beiden
 halten das nach demselben Vertragsfall ein.
 
 **Herkunft:** Aus [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
-herausgelöst, damit es und [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) die Lesung
-benutzen
+herausgelöst, damit es und [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) die
+Lesung benutzen
 können, ohne aufeinander zu warten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:

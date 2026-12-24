@@ -30,9 +30,10 @@ Boundary „Löschen und Vernichten“) ·
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
 
-**Ziel:** Ein Worker führt die Läufe aus, die [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
-anlegt, und entfernt mit `PURGE_KEY_FORMS` die Suchformen eines vernichteten Schlüssels. Der Betreiber liest den
-Fortschritt und nimmt einen Lauf aus der Quarantäne wieder auf.
+**Ziel:** Ein Worker führt die Läufe aus, die
+[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) anlegt, und entfernt mit
+`PURGE_KEY_FORMS` die Suchformen eines vernichteten Schlüssels. Der Betreiber liest den Fortschritt und nimmt einen Lauf
+aus der Quarantäne wieder auf.
 
 **Herkunft:** Teil B aus dem [Planreview](../../../reviews/2026-12-24-slice-280-plan-review.md) zu slice-280 (F-2).
 

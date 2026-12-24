@@ -50,8 +50,8 @@ anderen Wert erhält. Löschen und `removeForms` entfernen sie.
   [slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Keine Bildung der Formen: Der Speicher legt ab, was der Aufrufer in `equalityForms` übergibt; den produktiven Weg
   baut [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
-- Kein Lauf `PURGE_KEY_FORMS` — [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ruft
-  `removeForms` bis 0.
+- Kein Lauf `PURGE_KEY_FORMS` — [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
+  ruft `removeForms` bis 0.
 
 ## 2. Definition of Done
 
@@ -232,8 +232,8 @@ dasteht.
   [Aufwand der Formen je Wert](../observations/BEO-ALL/aufwand-der-formen-je-wert-ungemessen/observation.md).
 - `removeForms` sucht bei jedem Aufruf zuerst in `pfm_`, die keinen Index auf `key_id` führt; ein Lauf über viele Formen
   je Wert liest diese Zeilen des Mandanten jedes Mal. Gemessen ist das nicht. Träger ist der Lauf selbst,
-  [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) §6 — **Ausgang:** weiter offen, bei
-  diesem Träger und im Register unter derselben Beobachtung.
+  [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) §6 — **Ausgang:** weiter offen,
+  bei diesem Träger und im Register unter derselben Beobachtung.
 - Der Speicher prüft nicht, ob die Form im Objektzustand unter den übergebenen ist; nach `SPEC-441` Nr. 4 a) (1) sichert
   das der Aufrufer zu. Übergibt er eine andere, liegen die Formen unter einer falschen Ablageform. Produktiv übergibt
   noch niemand Formen — **Ausgang:** weiter offen. Träger ist
