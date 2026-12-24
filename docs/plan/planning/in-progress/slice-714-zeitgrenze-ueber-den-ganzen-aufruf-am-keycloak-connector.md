@@ -135,7 +135,7 @@ Fälle prüfen eine Obergrenze der Dauer mit Abstand, nie eine genaue Dauer.
 | Z-6 Anlage | 201 mit `Location`, Text bleibt aus | Kennung über `recordDelivered` gemeldet, kein zweites Anlegen | Anlage gilt als unbekannt |
 | Z-7 Eine Frist für beide Teile | Lesen mit 200: Kopfzeilen nach gut der halben Frist, vollständiger Text erst nach einer weiteren guten Hälfte. Gegenprobe: beides zusammen innerhalb der Frist | Ablauf, `RETRYABLE`; Gegenprobe gelesen | Text erhält eine eigene, volle Frist |
 | Z-8 Nach dem Ende | Derselbe Connector ruft nach dem Ablauf aus Z-3 und, eigener Lauf, nach Z-1 erneut auf. Eigener Lauf: Der Thread wird unterbrochen, während beim Lesen der Text aussteht. Ablauf im TLS-Handshake: Bestand (`KeycloakTargetRevocationTest`, Statusdienst antwortet nach der Zeitgrenze des Aufrufs) | Der Server sieht die Verbindung geschlossen, der nächste Aufruf gelingt. Unterbrechung: sofortiges Ende mit `RETRYABLE`, sie bleibt gesetzt | Verbindung bleibt offen; Unterbrechung geht verloren; der rufende Thread wartet auf das Schließen der Verbindung |
-| Z-9 Abbruch im Text | Der Server schließt nach den Kopfzeilen und einem Teil des Texts, je ein Lauf mit 200: Lesen, erster Aufruf des Selbsttests, Token. Eigener Fall: mitten im Text am Token ein ungültiger TLS-Satz | `RETRYABLE`, nicht `INSUFFICIENT_RIGHTS` im Selbsttest | Unvollständiger Text gilt als `OPERATION_REJECTED`, im Selbsttest als `INSUFFICIENT_RIGHTS`, am Token als `CREDENTIALS_INVALID`; TLS-Fehler im Text ist `TRANSPORT_NOT_SECURED` |
+| Z-9 Abbruch im Text | Der Server schließt nach den Kopfzeilen und einem Teil des Texts, je ein Lauf mit 200: Lesen, erster Aufruf des Selbsttests, Token. Eigener Fall: mitten im Text am Token ein ungültiger TLS-Satz, je ein Lauf mit angekündigter Länge, in Stücken und bis zum Ende der Verbindung | `RETRYABLE`, nicht `INSUFFICIENT_RIGHTS` im Selbsttest | Unvollständiger Text gilt als `OPERATION_REJECTED`, im Selbsttest als `INSUFFICIENT_RIGHTS`, am Token als `CREDENTIALS_INVALID`; ein TLS-Fehler gilt an jeder Stelle der Ursachenkette als `TRANSPORT_NOT_SECURED` |
 | Z-10 `STOP` vor dem zweiten Senden | Ein schreibender Aufruf erhält 401, der zweite Ruf von `beforeWrite` liefert `STOP`; je ein Lauf: Entzug, Deaktivieren, Aktivieren, Anlage, neue Zuordnung | Reihenfolge 401, neues Token, `beforeWrite`; kein zweites Senden, kein weiterer schreibender Aufruf; `STOPPED` ohne `failure` | Zweites Senden ohne Rückfrage; Rückfrage vor dem Token |
 | Z-11 Wie Z-10 nach unbekanntem Ausgang | Deaktivieren 503, danach Entzug mit 401; `beforeWrite` liefert vor dem zweiten Senden `STOP` | `STOPPED`, `failure` nennt `OUTCOME_UNKNOWN` | `failure` bleibt leer |
 | Z-12 `PROCEED` vor dem zweiten Senden | Entzug erhält 401, danach 204 | Zwei Rufe von `beforeWrite`, zwei Aufrufe am Ziel, angenommen. Ein lesender Aufruf mit 401 ruft `beforeWrite` nicht | Zweites Senden ohne Rückfrage; Rückfrage auch beim Lesen |
@@ -259,10 +259,24 @@ einem eigenen Thread.
 | Z-12: Rückfrage auch beim Lesen | „PROCEED vor dem zweiten Senden …“ |
 | Z-13: schließt nach jeder Antwort auf einen schreibenden Aufruf † | „eine Antwort ohne Text behält die Verbindung“; mit 204 allein blieb sie grün, deshalb der Lauf mit 200 der Länge 0 |
 
-**Läufe:** `make test`, `make contract-test`, `make integration-test` und `make spec-abdeckung` mit Exit 0 auf
-`17e59e278`; `make gates` mit Exit 0 auf `44a7ffed5`.
+**Nach Review und Verifikation:** F-1 ist im KDoc von `Transport` behoben. Nach F-2 hat der Connector der Fälle 3 s
+Zeitgrenze, die beiden Teile in Z-7 dauern je 1,8 s; Ausgaben oben stammen aus der Fassung mit 1 s. Zu V-1 kamen drei
+Fälle hinzu, je mit roter Mutation (b und c auf `19b044188`, a auf `c7b298bad`):
 
-**E2E:** `git diff --name-only e51c80c4b` nennt allein den Connector, diesen Plan, die Abdeckungsmatrix und `stempel/`;
+| Zelle | Mutation | Roter Fall |
+|---|---|---|
+| Z-9, TLS-Fehler im Text (a) | ein TLS-Fehler gilt an jeder Stelle der Ursachenkette als `TRANSPORT_NOT_SECURED` | „ein TLS-Fehler mitten im Text ist vorübergehend“ |
+| Z-14 (b) | der Text über der Grenze wird weiter geholt | „einen zu langen Text holt der Connector nicht weiter“ |
+| Z-15 (c) | `STOPPED` ohne Kennung | „STOP nach einer gelungenen Anlage nennt die Kennung“ |
+
+Zu (a): Ohne die Hülle in `NeededText.onError` bleibt der Fall grün. Über HTTP/1.1, das der Connector festlegt, hüllt
+die Plattform den TLS-Fehler in jeder Form der Länge selbst in eine `IOException`.
+
+**Läufe:** `make test`, `make contract-test`, `make integration-test` und `make spec-abdeckung` mit Exit 0 auf
+`c7b298bad`, nach dem Merge von `main` (`22f765019`). `make gates` lief mit Exit 0 vor dem Merge auf `44a7ffed5`.
+
+**E2E:** `git diff --name-only 22f765019` nennt allein den Connector, diesen Plan, die beiden Berichte, die
+Abdeckungsmatrix und `stempel/`;
 kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
