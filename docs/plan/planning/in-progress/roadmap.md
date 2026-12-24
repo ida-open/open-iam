@@ -35,9 +35,10 @@ Jedes Release liefert alles Spezifizierte ([Lastenheft
 Teil-Releases. Jeder Slice bringt die Tests seiner Zusagen mit. Slice-Pläne können für eine kommende Welle in
 `open/` liegen. Die Wellen-Datei entsteht bei der Eröffnung.
 
-**Für das Trigger-Audit der nächsten Welle, die schließt:** Der erste Re-Evaluierungs-Trigger von
-[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) ist eingetreten. Fund und Auftrag stehen in §3 von
-[wave-004-kern](../wave-004-kern.md); schließt eine andere Welle früher, übernimmt sie beides.
+**Für das Trigger-Audit der nächsten Welle, die schließt:** Ob der erste Re-Evaluierungs-Trigger von
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) eingetreten ist, entscheidet eine ausstehende Messung.
+Stand und Auftrag stehen in §3 von [wave-004-kern](../wave-004-kern.md); schließt eine andere Welle früher, übernimmt
+sie beides.
 
 | Welle | Trigger | Wichtigste Slices | Geschätzter Aufwand |
 |---|---|---|---|
