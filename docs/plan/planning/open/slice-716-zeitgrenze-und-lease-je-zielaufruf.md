@@ -33,7 +33,7 @@ von Aufruf nennt. Kein schreibender Aufruf beginnt, für den die Lease nicht rei
 nie reichen könnte, scheitert beim Start. Nach Ablauf der Zeitgrenzen geht nichts mehr hinaus, und eine verlorene
 Lease nennt dem Betreiber die Instanz, die er beenden muss.
 
-**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
+**Herkunft:** einer von achtunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-24 aus
 [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) herausgelöst: Mit eigenen Läufen je Ziel war er für ein
 Review zu groß. Am selben Tag kamen die Senderegel nach `beforeWrite` und die Meldung einer verlorenen Lease hinzu.
@@ -47,8 +47,10 @@ Die Typen legt slice-541 an. Der Operator hat Schnitte als Planung freigegeben, 
   Übernahme — geliefert mit [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) (ZL-4).
 - Ausgang, Zähler und Grund je Ergebnis — geliefert mit
   [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md).
-- Fremde Übernahme eines Entwurfs und abgewiesenes Verwerfen (`PTC-CT-17` (a) bis (i)) — geliefert mit
+- Fremde Übernahme eines Entwurfs und abgewiesenes Verwerfen (`PTC-CT-17` (a) bis (j)) — geliefert mit
   [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md).
+- Ende einer Sperre, auch wenn `beforeWrite` nicht zurückkehrt (`PTC-CT-17` (k)) — geliefert mit
+  [slice-741](slice-741-sperre-am-ziel-endet-von-selbst.md); hier gilt die Grenze je Zielaufruf.
 - Offener Aufruf nach `UNKNOWN` ohne `PROCEED` und wieder geschuldeter Entzug — geliefert mit
   [slice-734](slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md); hier allein der Logeintrag dazu
   ([Review](../../../reviews/2026-12-24-offener-aufruf-ohne-lease-review.md)).
@@ -85,9 +87,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733 und 734 bleiben grün, auch G-1 bis G-4 und ZG-10.
-      Den Übergangsfall „Rest der Lease und Startprüfung bis slice-716“ ersetzen ZL-5 und ZG-7; „Fall → Ziel“ nennt ihn
-      (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 741 und 734 bleiben grün, auch G-1 bis G-4 und
+      ZG-10. Den Übergangsfall „Rest der Lease und Startprüfung bis slice-716“ ersetzen ZL-5 und ZG-7; „Fall → Ziel“
+      nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
