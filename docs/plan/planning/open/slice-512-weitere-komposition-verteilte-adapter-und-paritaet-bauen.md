@@ -138,6 +138,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
+- [ ] Verbindungen `persistence`, `broker`, `workflow-engine`, `otlp` und `rest-inbound`: TLS nach `SPEC-267` Nr.
+      1 b) und c) über die Umsetzung aus
+      [slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md), Einstellungen aus
+      [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md); `SEC-17` (k), (q), (s) und (t)
+      sind belegt. Bei einer Zerlegung übernimmt jeder Teil seine Verbindung.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
@@ -176,7 +181,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/`, `repo.mk` | update | Weitere Komposition und ihre Targets, `distributed`-Runner für E2E-042 und die SEC-05-Fälle aus 290. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
-**Übernommene Zellen zu `ProvisioningOrderPort`:**
+**Übernommene Zellen zu `ProvisioningOrderPort`**; `PROV-E2E-003` läuft mit `RETRIES_EXHAUSTED` und mit
+`TRANSPORT_NOT_SECURED` nach dem Vertrag aus
+[slice-722](slice-722-gemeinsame-wiederaufnahme-nach-gescheiterter-transportabsicherung.md), der vorher in `done/`
+liegt:
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |
 |---|---|---|---|

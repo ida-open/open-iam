@@ -88,6 +88,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
+- [ ] Verbindung `oidc-issuer`: Abruf von Discovery-Dokument und JWKS über die Umsetzung aus
+      [slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md); die auf den Aussteller
+      anwendbaren Fälle aus `SEC-17` samt (u) sind belegt (`SPEC-267` Nr. 10).
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
