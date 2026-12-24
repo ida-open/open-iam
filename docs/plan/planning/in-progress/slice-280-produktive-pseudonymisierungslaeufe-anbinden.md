@@ -43,9 +43,10 @@ Audit-Ereignis, stellt die Siegelzeile um und legt in derselben Transaktion die 
 **Grenze dieses Teils, für Plan und Doku:** Die Läufe entstehen in `PENDING` und bleiben dort, bis B und C gebaut sind.
 Niemand arbeitet sie ab, und kein Port zeigt sie. Bis dahin gilt:
 
-- Der Betreiber vernichtet keinen Schlüssel. `SPEC-241` Nr. 3 verlangt vorher abgeschlossene Läufe, und die gibt es
-  erst mit C.
+- Der Betreiber vernichtet keinen Schlüssel, ausgenommen die eines gelöschten Mandanten. `SPEC-241` Nr. 3 verlangt
+  vorher abgeschlossene Läufe, und die gibt es erst mit C.
 - Ein Wechsel ohne Vernichtung ist sicher: Der alte Schlüssel bleibt lesbar, neue Werte entstehen unter dem neuen.
+  Einträge unter einem widerrufenen oder kompromittierten Tresorschlüssel lassen sich bis C nicht zurückführen.
 - `docs/user/pseudonymisierung.md` sagt das an der Stelle, die den Wechsel beschreibt. B engt den Satz ein, C entfernt
   ihn.
 - Weder DoD noch Tags noch Matrix führen hier den Migrationsauftrag aus
@@ -78,7 +79,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Abgleich:** Jede Änderung des Bestands ist je Mandant genau einmal erfasst, mit ihrem Ereignis; eine veraltete
-      oder ausgefallene Sicht ändert nichts (A1, A2, A4 bis A6, A8, A10 bis A13).
+      oder ausgefallene Sicht ändert nichts (A1, A2, A4 bis A6, A8, A10 bis A13, A17).
 - [ ] **Läufe:** Jeder Anlass legt seine Läufe in derselben Transaktion an; sie bleiben in `PENDING`
       (A3, A5, A12, A14, A15).
 - [ ] **Komposition:** Ein Worker führt den Abgleich nach der Initialisierung und im Abstand
@@ -95,8 +96,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] `SPEC-495` trägt mindestens einen bestandenen Fall mit `@spec`-Tag, der ihren Wortlaut prüft; die
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
 - [ ] `docs/user/pseudonymisierung.md` nennt die Grenze aus §1.
-- [ ] `make port-signaturen-check` zeigt den Signaturstand unverändert
-      ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
+- [ ] `make port-signaturen-check` ist grün; der Signaturstand ändert sich allein um den Eintrag
+      `PSEUDONYMIZATION_CONFIGURATION_INVALID` in `ErrorCode`
+      ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) Nr. 4).
 - [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
@@ -122,6 +124,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `blf/core/blf-security/src/main/` · `…/security/pseudonym/` | neu | `PseudonymKeyView` liest die Sicht des Ports, `PseudonymKeyReconciliation` erfasst sie, `PseudonymizationRunRecords` legt die Läufe über `RecordStore` an, `PseudonymKeyWork` setzt `BackgroundWorkPort` um |
 | `PseudonymSealBinding.kt` (`…/security/pseudonym/`) | update | teilt mit dem Abgleich die Prüfung, ob ein Schlüssel aktiv sein kann; das Verhalten bleibt |
 | `blf/core/blf-security/src/main/` · `…/security/adapter/driving/` | neu | `PseudonymizationRunWorker`: ein Faden wie in `RecalculationWorker.kt` |
+| `Errors.kt`, `ErrorCodeTest.kt` (`blf-api`) | update | Eintrag `PSEUDONYMIZATION_CONFIGURATION_INVALID` nach `SPEC-236` Nr. 6; der Test nennt ihn |
+| `tools/repo/ports/signaturstand.txt` | update | `make port-signaturen-schreiben` |
 | `RecordPseudonymKeyStore.kt` | lesen | Bestand und Siegelzeile sind gebaut; der Abgleich ist ihr erster Schreiber im Produkt |
 | `META-INF/open-iam/schema/blf-security.yaml` (`blf-security`) | update | Lauftabelle `blf_pseudonymization_run`; `seal_key_id`, `destroyed_key_id`, `total`, `unreadable` und `cursor` nullbar, dazu Lease, Versuche und Fälligkeit für B und C |
 | `DdlFixtureQuellen.kt` und `src/integration/fixtures/ddl/` (`blf-persistence-postgresql`) | update | früheres Modul `pseudonymization-run-upgrade-before` und Migrationspaar `pseudonymization-run-upgrade`; `pseudonym-state-upgrade` endet an ihm; Stände neu erzeugt |
@@ -145,10 +149,10 @@ ist noch keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einhei
 |---|---|---|---|---|
 | A1 | erste Erfassung: nur aktive Schlüssel; mit abgelöstem, widerrufenem, vernichtetem | je Schlüssel ein Datensatz mit `version` 1, Marke ohne `activatedAt`; kein Lauf `REKEY_VAULT` außer bei Wechsel der Zeile; `PURGE_KEY_FORMS` bei `destroyedAt` | Unit | erste Erfassung legt immer Läufe an; `activatedAt` trotz Marke |
 | A2 | je eine Änderung: eingeführt, abgelöst, widerrufen, kompromittiert, vernichtet, erste Aktivierung; eine Fortschreibung mit zwei Marken; ein früheres `compromisedFrom` als das erfasste | je Änderung genau ein Ereignis mit ihrem Grund, bei der Aktivierung keines; kein Schlüsselmaterial; je Marke ein Ereignis in der Reihenfolge der Aufzählung, `version` um eins höher; das frühere `compromisedFrom` gilt, ein Ereignis `COMPROMISED` | Unit | Ereignis fehlt; Aktivierung erzeugt eines; nur das erste Ereignis; allein ein fehlendes `compromisedFrom` wird erfasst |
-| A3 | Anlässe der Läufe: Wechsel der Zeile, neuer aktiver `MAC`, Marke am `VAULT`, `MAC` vernichtet; daneben Änderungen ohne Anlass (Ablösen, Widerruf eines `MAC`-Schlüssels, neuer nicht aktiver); erster Abgleich ohne bestimmbaren aktiven `MAC`-Schlüssel, der zweite nennt S2 als aktiven | die Läufe nach `SPEC-241` Nr. 2 a) je Attribut in `PENDING`; `sealKeyId` allein bei `REKEY_VAULT`, bei Wechsel der neue; nach diesem ersten kein Lauf, nach dem zweiten je `TOKENIZED`-Attribut ein Lauf `REKEY_VAULT`; `processed` ist 0, `total`, `unreadable` und `cursor` fehlen bei jeder Laufart; `destroyedKeyId` allein bei `PURGE_KEY_FORMS` | Unit | ein Anlass fehlt; `total` bzw. `cursor` ist 0 statt leer; `destroyedKeyId` auch bei `REKEY_VAULT`; `sealKeyId` der alten Zeile; Wechsel verlangt einen früheren erfassten aktiven Schlüssel |
+| A3 | Anlässe der Läufe: Wechsel der Zeile, neuer aktiver `MAC`, Marke am `VAULT`, `MAC` vernichtet; daneben Änderungen ohne Anlass (Ablösen, Widerruf eines `MAC`-Schlüssels, neuer nicht aktiver); ein `VAULT`-Schlüssel jünger als beide `MAC`-Schlüssel, der aktive `MAC` wechselt; die fehlende Zeile entsteht mit dem Abgleich eines anderen Anlasses, oder es besteht auch danach keine; erster Abgleich ohne bestimmbaren aktiven `MAC`-Schlüssel, der zweite nennt S2 als aktiven | die Läufe nach `SPEC-241` Nr. 2 a) je Attribut in `PENDING`; `sealKeyId` allein bei `REKEY_VAULT`, bei Wechsel der neue, bei der eben angelegten Zeile deren Schlüssel, ohne Zeile fehlt er; nach diesem ersten kein Lauf, nach dem zweiten je `TOKENIZED`-Attribut ein Lauf `REKEY_VAULT`; `processed` ist 0, `total`, `unreadable` und `cursor` fehlen bei jeder Laufart; `destroyedKeyId` allein bei `PURGE_KEY_FORMS` | Unit | ein Anlass fehlt; `total` bzw. `cursor` ist 0 statt leer; `destroyedKeyId` auch bei `REKEY_VAULT`; `sealKeyId` der alten Zeile; Wechsel verlangt einen früheren erfassten aktiven Schlüssel; der erfasste aktive `MAC` ist der jüngste jedes Zwecks; `sealKeyId` aus dem Stand vor dem Anlegen |
 | A4 | veraltete Sicht: nennt einen abgelösten Schlüssel als aktiv; ein erfasster fehlt; die Sicht nennt einen erfassten Schlüssel mit anderem Zweck bzw. mit späterem `compromisedFrom`, daneben einen neuen Schlüssel; sie nennt einen mit Marke erfassten Schlüssel ohne Marke als aktiven | Stand, Zeile, Ereignisse und Läufe unverändert; steht daneben ein neuer Schlüssel, bleibt der erfasste Datensatz, und der neue wird erfasst | Unit | Wechsel der Zeile ohne Vergleich von `validFrom`; die Sicht geht ungeprüft an den Bestand |
 | A5 | zwei gleichzeitige Abgleiche; Abbruch nach dem Stand; eine zweite Transaktion setzt `erasureStartedAt`, während der Abgleich offen ist | je Änderung ein Datensatz, ein Ereignis, ein Satz Läufe; beim Abbruch nichts; die zweite Transaktion wartet, bis der Abgleich festgeschrieben ist, und der nächste erfasst nichts | E2E | Läufe in eigener Transaktion; ohne Compare-and-Set; Mandantensatz ohne Sperre gelesen |
-| A6 | Mandant `ACTIVE`, `SUSPENDED`, `DELETION_PENDING` vor und nach `erasureStartedAt`, `DELETED` | erfasst in den ersten drei, Läufe je Anlass in `PENDING` angelegt; in den übrigen nichts | Unit | nur `ACTIVE`; auch nach `erasureStartedAt` |
+| A6 | Mandant `ACTIVE`, `SUSPENDED`, `DELETION_PENDING` vor und nach `erasureStartedAt`, `DELETED`; der Mandant geht nach dem Auflisten in den Löschlauf | erfasst in den ersten drei, nach geteilter Sperre des Rechtezählers und danach des Mandantensatzes, Läufe je Anlass in `PENDING` angelegt; in den übrigen nichts | Unit | nur `ACTIVE`; auch nach `erasureStartedAt`; Zustand in der Transaktion nicht erneut geprüft; Rechtezähler bzw. Mandantensatz ohne Sperre |
 | A7 | Intervall 1 s, 300 s, 0 s, 301 s | die letzten beiden `PSEUDONYMIZATION_CONFIGURATION_INVALID`, die bisherige Konfiguration bleibt | Unit | Grenze verschoben |
 | A8 | Provider fällt aus | kein Datensatz; der nächste Abgleich erfasst | Unit | Ausnahme von `keys` beendet den Aufruf; Ausfall zählt nicht als bearbeitet (ein leerer Bestand wirkt gleich: Der erfasste Stand wächst nur) |
 | A9 | `PSEUDO-E2E-015` ohne Regel und Auswahl, zwei Instanzen, Scanner; Teilfälle: Widerruf, Kompromittierung, S1 als aktiv genannt, Schlüssel mit 64 Bit, S2 fehlt in `keys`, abwechselnde und gleichzeitige Abgleiche, je aktiver, gesperrter und vorgemerkter Mandant | nach `SPEC-242` ohne das Ruhen der Läufe; je Teilfall eine eigene Prüfung | E2E | je Teilfall eine: Formen allein unter S2; Grund vertauscht; Marke, Länge bzw. Fehlen nicht geprüft; veraltete Sicht schreibt; gesperrter Mandant übergangen |
@@ -156,9 +160,10 @@ ist noch keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einhei
 | A11 | erster Datensatz mit je einer Marke, mit zweien; `activeKeyId` nennt ihn | kein `activatedAt`; `INTRODUCED` und je Marke ein Ereignis | Unit | `activatedAt` trotz Marke; nur ein Ereignis |
 | A12 | einziger `MAC`-Schlüssel vernichtet, `activeKeyId` wirft; daneben `keys` wirft | `DESTROYED` erfasst, Lauf je Attribut mit `destroyedKeyId`; bei `keys` nichts | Unit | Abgleich bricht bei `activeKeyId` ab |
 | A13 | Siegelzeile, offen aus slice-409: Sicht führt V2 lesbar, aber nicht aktiv; `keys` nennt zur `keyId` der Zeile einen anderen Zweck; Zeile fehlt | die Zeile bleibt; kein erster Datensatz mit anderem Zweck als `VAULT`; die fehlende Zeile entsteht mit dem aktiven Schlüssel; jede andere Änderung derselben Sicht wird erfasst | Unit | Wechsel auf den jüngsten statt den aktiven; Zweck ungeprüft |
-| A14 | `runDue`: Abgleich fällig, daneben Läufe in `PENDING`, auch fremder Mandanten; Abgleich nicht fällig | `WorkResult(1, false)`, dann `WorkResult(0, false)`; Läufe unverändert | Unit | `more` zählt Läufe, die noch niemand ausführt; der Worker dreht leer |
+| A14 | `runDue`: Abgleich fällig, daneben Läufe in `PENDING`, auch fremder Mandanten; Abgleich nicht fällig; zweiter Aufruf derselben Instanz, während der erste läuft; Faden während eines Aufrufs am Provider unterbrochen | `WorkResult(1, false)`, dann `WorkResult(0, false)`; der zweite Aufruf bearbeitet nichts; nach dem Unterbrechen folgt kein weiterer Mandant, und der Faden bleibt unterbrochen; Läufe unverändert | Unit | `more` zählt Läufe, die noch niemand ausführt; der Worker dreht leer; Anspruch ohne Wirkung; Unterbrechen verschluckt |
 | A15 | Datenbank ohne Lauftabelle nachgerüstet, mit erfasstem Bestand | Schema gleich dem neu erzeugten, samt der nullbaren Spalten `total`, `unreadable` und `cursor`; Bestand und Zeile unverändert | Integration | Spalte `destroyed_key_id` bzw. `unreadable` fehlt im Paar |
 | A16 | Start der Komposition mit und ohne Provider; Schlüsselwechsel im laufenden Betrieb | mit Provider erfasst der Worker nach dem Start und nach dem Intervall (gesteuerte Uhr); ohne läuft kein Abgleich | E2E | Worker nicht gestartet; Abgleich allein beim Start |
+| A17 | `keys` nennt eine Kennung doppelt, einmal mit `destroyedAt`, und eine außerhalb der Form; daneben ein vernichteter `MAC`-Schlüssel; danach ist die Liste richtig | für die doppelte und die ungültige kein Datensatz, kein Ereignis, kein Lauf; der andere vernichtete ist mit Ereignis und Läufen erfasst; der nächste Abgleich holt die Vernichtung der doppelten nach | Unit | erster Eintrag gewinnt; die ganze Liste wird verworfen |
 
 **Satztabelle:**
 
@@ -168,7 +173,7 @@ ist noch keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einhei
 | Nr. 4: Operationen mit Formen lesen und erfassen nichts | Probe: A9, der Stand ändert sich allein durch den Abgleich |
 | Nr. 4 a): eigene Transaktion je Mandant, Sperre des Mandantensatzes, Zustände | A5, A6; angelegte Läufe ruhen: B9 in [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
 | Nr. 4 b): was erfasst wird, einmalige Aktivierung, veraltete Sicht, erfasster aktiver Schlüssel | A1, A2, A4, A10 |
-| Nr. 4 b) (1) bis (3): Wert von `activatedAt`, erster Datensatz, kein aktiver Schlüssel | A10, A11, A12 |
+| Nr. 4 b) (1) bis (3): Wert von `activatedAt`, erster Datensatz, kein aktiver Schlüssel, übergangene Einträge | A10, A11, A12, A17 |
 | Nr. 4 c): genau einmal, Ereignis und Läufe in einer Transaktion, `reasonCode`, kein Schlüsselmaterial | A2, A5 |
 | Nr. 4 c), d): Abweisungen des Bestands, Geltungsraum | Probe: `PseudonymSchluesselstandTest`, `PseudonymKeyStoreTest`, gebaut mit slice-318 und slice-409 |
 | Nr. 5: `activeKeyId` nicht bestimmbar, gebrauchter Schlüssel fehlt, Aufruf scheitert | A9; je Mutation belegt in [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
@@ -193,7 +198,7 @@ ist noch keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einhei
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT` | `make contract-test`; der Port der Persistenz ändert sich nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): E2E-031 bis -034 | Ausnahme: anderer Gegenstand |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
-| DoD Abgleich / Läufe / Komposition | A1, A2, A4 bis A6, A8, A10 bis A13 / A3, A5, A12, A14, A15 / A7, A9, A16 |
+| DoD Abgleich / Läufe / Komposition | A1, A2, A4 bis A6, A8, A10 bis A13, A17 / A3, A5, A12, A14, A15 / A7, A9, A16 |
 
 ## 4. Trigger
 
@@ -220,7 +225,9 @@ möglichst zuerst (`DdlFixtureQuellen.kt`, DDL-Stände), slice-615 gleicht mit d
 
 **Rückführungen**
 
-- `in-progress` → `next` (Zerlegung): Der Abgleich verlangt eine Änderung an einem Port in `blf-api`.
+- `in-progress` → `next` (Zerlegung): Der Abgleich verlangt an einem Port in `blf-api` eine neue oder geänderte
+  Operation, einen Typ oder ein Feld. Ein Fehlercode, den die Spezifikation schon festlegt und der im Enum `ErrorCode`
+  fehlt, gehört nicht dazu.
 - `in-progress` → `open` (blockiert): `SPEC-241` Nr. 2 ändert sich so, dass die Lauftabelle andere
   Felder braucht.
 
@@ -235,17 +242,18 @@ Verifikation und Lerneintrag.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst.
 
-- **Offen, hält A7 an:** `PSEUDONYMIZATION_CONFIGURATION_INVALID` steht in der Spezifikation, fehlt aber im Enum
-  `ErrorCode` von `blf-api`. Dessen Einträge gehören zum Signaturstand der Ports; die DoD verlangt ihn unverändert, und
-  §4 führt bei einer Änderung an `blf-api` zurück. Bis zur Entscheidung prüft der Bau das Intervall nicht. —
-  **Ausgang:** bei der Closure.
+- `PSEUDONYMIZATION_CONFIGURATION_INVALID` fehlte im Enum `ErrorCode`. Entschieden: Der Eintrag kommt mit diesem
+  Slice, der Portvertrag ändert sich sonst nicht. — **Ausgang:** bei der Closure.
+- Akzeptiert: Nennt `keys` eine Kennung doppelt oder außerhalb der Form, übergeht der Abgleich sie ohne eigene Meldung;
+  eine Vernichtung ist dann erst nach der Korrektur erfasst. Mutationen, die einen pseudonymisierten Wert setzen, enden
+  bis dahin mit `PSEUDONYMIZATION_UNAVAILABLE`. — **Ausgang:** bei der Closure.
 - Zwischen A und C stehen Läufe in `PENDING`, und ein Betreiber hält den Wechsel für abgeschlossen. — **Ausgang:** bei
   der Closure; Gegenmittel ist der Satz in der Anwenderdokumentation.
 - Die Lauftabelle trägt Felder für Lease und Versuche, die erst B benutzt; passen sie nicht, braucht B ein weiteres
   Migrationspaar. — **Ausgang:** bei der Closure.
 - Bei vielen Anlässen sammeln sich bis C mehrere Läufe je Attribut. Jeder wird später abgearbeitet; der Aufwand ist
   nicht gemessen. — **Ausgang:** bei der Closure.
-- Der Umfang bleibt groß (16 Zellen). Reicht er für einen Lauf nicht, geht der Worker mit A7, A14 und A16 in einen
+- Der Umfang bleibt groß (17 Zellen). Reicht er für einen Lauf nicht, geht der Worker mit A7, A14 und A16 in einen
   eigenen Slice. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
