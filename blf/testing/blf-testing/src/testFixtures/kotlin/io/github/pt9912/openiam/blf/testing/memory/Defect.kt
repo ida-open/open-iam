@@ -73,6 +73,9 @@ enum class Defect {
     /** Derselbe Wert erneut ersetzt die unter ihm abgelegten Formen, statt sie zu ergänzen. */
     VALUE_FORMS_SAME_VALUE_REPLACED,
 
+    /** Derselbe Wert erneut ergänzt keine Form; allein seine erste Mutation legt ab. */
+    VALUE_FORMS_FIRST_MUTATION_ONLY,
+
     /** Eine leere Liste entfernt auch die Formen je Wert. */
     VALUE_FORMS_CLEARED_BY_EMPTY,
 

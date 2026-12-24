@@ -198,7 +198,7 @@ vergessen wird.
 | [slice-614](done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) | Unzulässige Verwendung pseudonymisierter Attribute in Regeln und Prozessen abweisen | SPEC-238, SPEC-186, SPEC-460 |
 | [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | Pseudonymisierte Attribute in Regeln über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-235, SPEC-460 |
 | [slice-630](done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) | Gleichheitsformen je Wert speichern und entfernen | SPEC-235, SPEC-256, SPEC-441 |
-| [slice-631](in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) | Gleichheitsformen je Wert über die Lesesicht lesen | SPEC-388, SPEC-238 |
+| [slice-631](done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) | Gleichheitsformen je Wert über die Lesesicht lesen | SPEC-388, SPEC-238 |
 | [slice-632](open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) | Bestand in die Formtabelle der Werte übernehmen | SPEC-256 |
 | [slice-633](done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) | Prozessschritt bei Ausfall der Schlüsselverwaltung ohne Versuch wiederholen | SPEC-124, SPEC-382, SPEC-684 |
 | [slice-634](in-progress/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) | Quelle der Gleichheitsformen beim Start verlangen, Aufruf von `keys` abweisen | SPEC-388, SPEC-235, SPEC-082 |
@@ -219,6 +219,10 @@ vergessen wird.
 | [slice-696](done/slice-696-validierungen-am-prozessbefehl-auswerten.md) | Validierungen am Prozessbefehl auswerten | SPEC-461, SPEC-401, SPEC-440 |
 | [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
 | [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) | Validierungen über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-461, SPEC-235 |
+| [slice-735](open/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) | Wartende Prozessinstanzen ohne Broker nach dem Commit fortsetzen | SPEC-492, SPEC-440, SPEC-462 |
+| [slice-736](open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) | Prozess durch ein deklariertes Ereignis beginnen | SPEC-005, SPEC-462, SPEC-465, SPEC-466 |
+| [slice-737](open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) | Prozesse ohne eigenen Vorteil im E2E belegen | SPEC-399, SPEC-386 |
+| [slice-738](open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) | Prozess durch weitere Ereignisse des Frameworks beginnen | SPEC-465, SPEC-462 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -581,7 +585,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-566 →
     [slice-614](done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md);
     slice-566 → [slice-630](done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) →
-    [slice-631](in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md);
+    [slice-631](done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md);
     [slice-634](in-progress/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
     [slice-633](done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
     nach
@@ -614,6 +618,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-280.
     slice-317 → [slice-650](done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und
     slice-651; diese beiden laufen nicht nebeneinander.
+  - Ereignisse eines Prozesses:
+    [slice-735](open/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) →
+    [slice-296](in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) →
+    [slice-736](open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) →
+    [slice-738](open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md); slice-296 →
+    [slice-737](open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md), unabhängig von slice-736. slice-296
+    ist begonnen und baut vor slice-735 alles, was nicht auf ihn wartet; auf `main` geht slice-735 zuerst, weil beide
+    `ProcessKernel.kt` und `Basiskomposition.kt` ändern. slice-634 geht beiden voraus, slice-567 folgt slice-735:
+    beide ändern denselben Worker. slice-735 wartet auf zwei Sätze der Spezifikation. Den Bau von slice-736, slice-737
+    und slice-738 gibt der Nutzer je eigens frei.
   - Validierungen am Prozessbefehl: slice-302, slice-617, slice-650 und slice-651 →
     [slice-696](done/slice-696-validierungen-am-prozessbefehl-auswerten.md) → slice-636. Er ist
     abgeschlossen; slice-633 und slice-641 bauen auf seinem Stand auf.

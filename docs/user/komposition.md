@@ -920,7 +920,7 @@ In der Reihenfolge der Prüfungen, danach die Aufruffehler.
 | `EVENT_CONFIGURATION_INVALID` | Ein ungültig angemeldeter Verbraucher; mit Messaging-Adapter ein angemeldeter Verbraucher, den die [Erklärung](#verbraucher-neben-dem-broker-ausdrücklich-erklären) nicht nennt, oder eine Erklärung ohne ihn | Verbraucher und Erklärung angleichen |
 | `MESSAGING_CONFIGURATION_INVALID` | Ein erreichbarer Broker verletzt eine Anforderung (nennt Ziel und Einstellung) | [Broker korrigieren](betrieb-messaging.md#eine-gescheiterte-prüfung-des-brokers-beheben) |
 | `NOT_INITIALIZED` | Ein Aufruf eines Driving Ports, bevor der Zustand `READY` ist | Erst initialisieren |
-| `INITIALIZATION_STATE_INVALID` | Aufruf während der Initialisierung, nach dem Abschalten oder nach `READY` mit anderer Anfrage; ungültige `restoreId` | Nur einmal je Komposition mit gleicher Anfrage rufen |
+| `INITIALIZATION_STATE_INVALID` | Aufruf während der Initialisierung, nach dem Abschalten oder nach `READY` mit anderer Anfrage | Nur einmal je Komposition mit gleicher Anfrage rufen |
 
 ## Hintergrund
 

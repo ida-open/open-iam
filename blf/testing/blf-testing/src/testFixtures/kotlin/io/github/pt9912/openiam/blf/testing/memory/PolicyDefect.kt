@@ -58,6 +58,36 @@ enum class PolicyDefect {
     /** `equalityForms` nennt die Formen in der Reihenfolge ihrer Ablage statt aufsteigend nach `keyId`. */
     VIEW_FORMS_UNSORTED,
 
+    /** `valueEqualityForms` nennt die Formen des geltenden Werts statt die unter der genannten Form abgelegten. */
+    VIEW_VALUE_FORMS_OF_CURRENT,
+
+    /** `valueEqualityForms` nennt die Formen in der Reihenfolge ihrer Ablage statt aufsteigend nach `keyId`. */
+    VIEW_VALUE_FORMS_UNSORTED,
+
+    /** `valueEqualityForms` nennt auch Formen anderer Objekte des Typs. */
+    VIEW_VALUE_FORMS_IGNORE_OBJECT,
+
+    /** `valueEqualityForms` nennt Formen eines Attributs auch zu jedem anderen. */
+    VIEW_VALUE_FORMS_IGNORE_ATTRIBUTE,
+
+    /** `valueEqualityForms` nennt zu einem Objekt des Mandanten auch Formen anderer Mandanten. */
+    VIEW_VALUE_FORMS_IGNORE_TENANT,
+
+    /** `valueEqualityForms` behandelt ein Objekt eines anderen Mandanten als bestehend. */
+    VIEW_VALUE_FORMS_OBJECT_IGNORES_TENANT,
+
+    /** `valueEqualityForms` prüft am Attribut ohne abgelegte Formen den Mandanten des Objekts nicht. */
+    VIEW_VALUE_FORMS_PLAIN_ATTRIBUTE_IGNORES_TENANT,
+
+    /** `valueEqualityForms` behandelt ein Objekt eines anderen Typs als bestehend. */
+    VIEW_VALUE_FORMS_IGNORE_TYPE,
+
+    /** `valueEqualityForms` nennt zu einem fehlenden Objekt die leere Liste. */
+    VIEW_VALUE_FORMS_MISSING_AS_EMPTY,
+
+    /** `valueEqualityForms` nennt die Formen im Stand der Bildung der Sicht. */
+    VIEW_VALUE_FORMS_STALE,
+
     /** Eine neue Sicht liest den Stand der ersten. */
     VIEW_STALE_SNAPSHOT,
 

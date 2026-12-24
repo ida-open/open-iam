@@ -38,6 +38,14 @@ interface PolicyReadView {
      * Formen die leere Liste. Klartext trägt sie nie.
      */
     fun equalityForms(typeId: String, objectId: UUID, attributeId: String): List<EqualityForm>
+
+    /**
+     * Gleichheitsformen, die an diesem Objekt und Attribut unter der Form [form] abgelegt sind, aufsteigend nach
+     * `keyId`, auch wenn [form] nicht der geltende Wert ist (SPEC-388 Nr. 7 b)). Ist unter [form] nichts abgelegt, die
+     * leere Liste; besteht im Mandanten kein Objekt des Typs [typeId] mit dieser Kennung, `null`. Klartext trägt sie
+     * nie.
+     */
+    fun valueEqualityForms(typeId: String, objectId: UUID, attributeId: String, form: String): List<EqualityForm>?
 }
 
 /** Eine Lesesicht, deren Persistenzadapter auch blockierende Zugriffe im Entscheidungsbudget begrenzt. */

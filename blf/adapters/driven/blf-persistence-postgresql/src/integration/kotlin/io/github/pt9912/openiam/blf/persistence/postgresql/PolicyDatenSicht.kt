@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.RelationEnd
@@ -43,6 +44,29 @@ internal object PolicyDatenSicht {
                 equalityForms: Map<String, List<EqualityForm>>,
                 causes: StandCauses,
             ) = plainObjects.insert(tx, tenantId, instance.copy(typeId = OBJECT), equalityForms, causes)
+
+            override fun update(
+                tx: Transaction,
+                tenantId: TenantId,
+                instance: ObjectInstance,
+                expectedVersion: Long,
+                equalityForms: Map<String, List<EqualityForm>>,
+                writtenProperties: Map<String, ObjectValue?>,
+                causes: StandCauses,
+            ) = plainObjects.update(
+                tx, tenantId, instance.copy(typeId = OBJECT), expectedVersion, equalityForms, writtenProperties, causes,
+            )
+
+            override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) =
+                plainObjects.versions(tx, tenantId, OBJECT, objectId).map { it.copy(typeId = typeId) }
+
+            override fun delete(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long,
+            ) = plainObjects.delete(tx, tenantId, OBJECT, objectId, expectedVersion)
+
+            override fun removeForms(
+                tx: Transaction, tenantId: TenantId, typeId: String, attributeId: String, keyId: String, limit: Int,
+            ) = plainObjects.removeForms(tx, tenantId, OBJECT, attributeId, keyId, limit)
         }
         val relations = mitEnden(PostgresRelationStore(snapshots), plainObjects)
         val source = Uebersetzt(PostgresPolicyDataSource(snapshots))
@@ -98,6 +122,9 @@ internal object PolicyDatenSicht {
 
                 override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
                     view.equalityForms(typeId.replace('-', '_'), objectId, attributeId)
+
+                override fun valueEqualityForms(typeId: String, objectId: UUID, attributeId: String, form: String) =
+                    view.valueEqualityForms(typeId.replace('-', '_'), objectId, attributeId, form)
 
                 override fun relations(
                     relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,
