@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-api-jdk21
-hash b1a4a9359ba5bef32a127bccd62ecdc96b6f396ab988398b942906ac1c4beb96
+hash bff242bf523bebc4d893a02b608d101cf670d22828f4e6fdee3d70f35232bc86
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000010111
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000101010101101111101111111110000000001
 klasse d01468feec6423b4 io/github/pt9912/openiam/blf/api/AddressUse 100011
@@ -143,7 +143,7 @@ klasse bfe40a0a3fb51f0b io/github/pt9912/openiam/blf/api/RecordKind 100011
 klasse 0ddbffa867b7a258 io/github/pt9912/openiam/blf/api/Resource 111111111110101010111010111110101111000001111000000000000000001010101010101111011110101010110000000000000000000000000000000000000000000011
 klasse b9e489e38a3095de io/github/pt9912/openiam/blf/api/Resource$Companion 101
 klasse 84aeeb4f4d279024 io/github/pt9912/openiam/blf/api/ResourceKind 100011
-klasse dcfd5d8e4ebcf89c io/github/pt9912/openiam/blf/api/RestoreNotice 1111101110000000000000000000000000000011
+klasse b8abcb8ff3018fba io/github/pt9912/openiam/blf/api/RestoreNotice 1111101110000000000000000000000000000011
 klasse f0e09e17171f759d io/github/pt9912/openiam/blf/api/RestoreNotice$Companion 101
 klasse f90484eb83fbbdfe io/github/pt9912/openiam/blf/api/RuleApprovalChange 111111111100000100110000011101011111100000010000000
 klasse 5fc5edb26c675033 io/github/pt9912/openiam/blf/api/RuleApprovalTransition 100011
