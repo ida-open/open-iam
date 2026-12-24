@@ -219,7 +219,7 @@ vergessen wird.
 | [slice-696](done/slice-696-validierungen-am-prozessbefehl-auswerten.md) | Validierungen am Prozessbefehl auswerten | SPEC-461, SPEC-401, SPEC-440 |
 | [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
 | [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) | Validierungen über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-461, SPEC-235 |
-| [slice-735](open/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) | Wartende Prozessinstanzen ohne Broker nach dem Commit fortsetzen | SPEC-492, SPEC-440, SPEC-462 |
+| [slice-735](in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) | Wartende Prozessinstanzen ohne Broker nach dem Commit fortsetzen | SPEC-492, SPEC-440, SPEC-462 |
 | [slice-736](open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) | Prozess durch ein deklariertes Ereignis beginnen | SPEC-005, SPEC-462, SPEC-465, SPEC-466 |
 | [slice-737](open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) | Prozesse ohne eigenen Vorteil im E2E belegen | SPEC-399, SPEC-386 |
 | [slice-738](open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) | Prozess durch weitere Ereignisse des Frameworks beginnen | SPEC-465, SPEC-462 |
@@ -622,7 +622,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-317 → [slice-650](done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und
     slice-651; diese beiden laufen nicht nebeneinander.
   - Ereignisse eines Prozesses:
-    [slice-735](open/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) →
+    [slice-735](in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) →
     [slice-296](in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) →
     [slice-736](open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) →
     [slice-738](open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md); slice-296 →

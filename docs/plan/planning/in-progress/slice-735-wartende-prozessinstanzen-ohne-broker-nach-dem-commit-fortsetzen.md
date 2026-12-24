@@ -34,19 +34,19 @@ eigenen Befehls wartet, läuft damit weiter.
 **Anlass:** Heute macht `ProcessKernel.start` beides im Commit des Schreibers. Wartet die Instanz auf das Ereignis ihres
 eigenen `APPLY_COMMAND`, endet jeder Versuch mit `CONFLICT`, und sie steht am Ende auf `FAILED`; das Plan-Review zu
 slice-296 hat das rot gesehen. Der Code weicht von `SPEC-492` Nr. 3 a) ab. Der Teil war in
-[slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) geplant und ist vorgezogen, weil
+[slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) geplant und ist vorgezogen, weil
 [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) erst danach schließen kann.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Verbraucher, `EVENT_DELIVERY`, `sentAt` — [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md)
+- Verbraucher, `EVENT_DELIVERY`, `sentAt` — [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md)
   (I4, I5, Z1 bis Z11): eigener Liefer-Punkt ohne Wirkung auf Instanzen.
 - Merkmal der Installation mit Broker (`SPEC-492` Nr. 7 b) und c)) —
-  [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) (Z10): Vor
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) legt es niemand an. Bis dahin
+  [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) (Z10): Vor
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) legt es niemand an. Bis dahin
   schützt allein der gebundene Adapter des eigenen Prozesses (I9).
 - `E2E-041`, `E2E-044`, `SEC-87` und `SEC-88` —
-  [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) (X1 bis X4), weil sie Verbraucher
+  [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) (X1 bis X4), weil sie Verbraucher
   brauchen.
 - Der Weg mit Broker (`ProcessKernel.receive`) — Anlage und Vormerken bleiben dort zusammen, in der Transaktion des
   Empfangs.
@@ -182,7 +182,7 @@ Instanz führt auch verbrauchte Ereignisse weiter; daran erkennt die Verarbeitun
 | `SPEC-492` Nr. 3, Anlage im Commit | I6, I7 |
 | `SPEC-492` Nr. 3 a), wartende Instanzen nach dem Commit | I1, I2, I3, I12 |
 | `SPEC-492` Nr. 4, Urheber aus der Zeile | I1 |
-| `SPEC-492` Nr. 5, Verarbeitung ruht im gesperrten Mandanten (Satz aus §4) | I5; Zustellung an Verbraucher: [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) |
+| `SPEC-492` Nr. 5, Verarbeitung ruht im gesperrten Mandanten (Satz aus §4) | I5; Zustellung an Verbraucher: [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) |
 | `SPEC-492` Nr. 6, Lauf | I9, I10, I13 |
 | `SPEC-440` Nr. 6 h), `WaitingProcesses` legt keine Instanz an und ruft allein `EVENT_PROCESSING` (Satz aus §4) | I3, I7, I11 |
 | `SPEC-462` Nr. 6 a) und c), Vormerken und Festhalten | I1, I3, I7 |
@@ -194,15 +194,15 @@ Instanz führt auch verbrauchte Ereignisse weiter; daran erkennt die Verarbeitun
 | `SPEC-441` Nr. 5, `unhandled` und `markHandled` | I2, I12 |
 | `SPEC-454` Nr. 7, Anlage im Commit der Mutation | I6, I7 |
 | `SPEC-486` Nr. 1 und Nr. 1 a), Gruppe und Mandanten | I5, I12, I13 |
-| `SPEC-486` Nr. 5 (`Error` im Worker) | Ausnahme: [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md); `EVENT_PROCESSING` zählt dort zu c), Arbeit ohne Zählung |
-| `SPEC-492` Nr. 3 b) bis g), Nr. 7, Nr. 8 | Ausnahme: [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) bzw. [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `SPEC-486` Nr. 5 (`Error` im Worker) | Ausnahme: [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md); `EVENT_PROCESSING` zählt dort zu c), Arbeit ohne Zählung |
+| `SPEC-492` Nr. 3 b) bis g), Nr. 7, Nr. 8 | Ausnahme: [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) bzw. [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) (Warten auf ein Ereignis) | I1, I6 |
 | [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) b), Aufträge ruhen im gesperrten Mandanten | I5 |
 | [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md), Fitness Function, Zeile „Smoke der Basiskomposition“ (Betrieb und Wiederanlauf ohne Broker) | I10 in E2E für die Instanzen; für Verbraucher X1 in slice-711 |
-| ebenda, Zeile „E2E ohne Messaging-Adapter“ | Ausnahme: [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) und [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), die Szenarien brauchen Verbraucher |
+| ebenda, Zeile „E2E ohne Messaging-Adapter“ | Ausnahme: [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) und [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), die Szenarien brauchen Verbraucher |
 | ebenda, Zeilen „Vertragsfälle“, „E2E je Adapter“, „E2E“ (`E2E-027`), „Security-Negativtests“, „Architekturtest“ | Ausnahme: gelten dem Adapter; dieser Slice ändert ihn nicht |
 | [ADR-0006](../../adr/0006-transaktionale-outbox.md), Fitness Function, Zeile „Smoke der Basiskomposition“ (Crash nach Commit verliert kein Event) | I2 (a), I10 |
-| ebenda, Zeilen zu `E2E-005`, `E2E-011` und `REG-E2E-011` | Ausnahme: [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md); Inhalt und Anhängen der Zeile bleiben gleich |
+| ebenda, Zeilen zu `E2E-005`, `E2E-011` und `REG-E2E-011` | Ausnahme: [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md); Inhalt und Anhängen der Zeile bleiben gleich |
 
 ## 4. Trigger
 
@@ -218,7 +218,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 - Erfüllt am 2026-12-24: Die beiden Sätze der Spezifikation sind geprüft und liegen auf `main`. Nach `SPEC-492` Nr. 5
   ruht die Verarbeitung der Instanzen im gesperrten Mandanten, bis er wieder `ACTIVE` ist; `SPEC-440` Nr. 6 g) und h)
   nennen den Vertrag `WaitingProcesses` neben `ProcessStarter`.
-- [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) liegt in `done/` oder nicht in
+- [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) liegt in `done/` oder nicht in
   `in-progress/`: Beide ändern den Worker.
 - Außer slice-296 und slice-634 nennt kein Slice in `in-progress/` in §3 `ProcessKernel.kt`, `ProcessCommandStep.kt`
   oder `Basiskomposition.kt`.
@@ -235,7 +235,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) schließt und bevor
-[slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) startet.
+[slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) startet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

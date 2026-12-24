@@ -168,7 +168,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt in `done/`; er erzeugt die Ereignisse und bringt die Menge der deklarierten Typen in die Komposition. Damit liegt
-auch [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) auf `main`. Kein Slice
+auch [slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) auf `main`. Kein Slice
 in `in-progress/` nennt in §3 `RulePackage.kt`, `ProcessKernel.kt` oder `RulePackageCatalog.kt`.
 
 **Bindung nach außen:** in `done/`, bevor [wave-004-kern](../wave-004-kern.md) schließt und bevor
