@@ -67,11 +67,12 @@ Die bereits freigegebene Vorabfestlegung des
 ist bei der Eröffnung tatsächlich abgeschlossen. Die Welle bündelt diese bereits erbrachte Vorarbeit.
 
 **Produktstart:** [wave-004-kern](wave-004-kern.md) muss mit vollständigen Closure-Belegen in `done/` liegen, bevor
-einer der Produkt-Slices 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698 und 716 in
-`in-progress/` wechselt. Zusätzlich gelten die individuellen Starttrigger und Dateireservierungen in §4 der
-Slice-Pläne. Für 538 und 540 gilt außerdem die angenommene
-[ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) als bestehende Entscheidung
-zum Restore, und für 538, 540 und 541 liegt
+einer der Produkt-Slices 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720 und 721
+in `in-progress/` wechselt. 717, 718 und 719 warten nicht auf diese Closure: Sie setzen nichts aus ihr voraus, und 717
+schließt eine Lücke im heutigen Keycloak-Connector. Zusätzlich gelten die individuellen Starttrigger und
+Dateireservierungen in §4 der Slice-Pläne. Für 538 und 540 gilt außerdem die angenommene
+[ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) als bestehende
+Entscheidung zum Restore, und für 538, 540 und 541 liegt
 [slice-578](open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (`wave-004-kern`) in `done/`;
 er nimmt die Restore-Angabe entgegen, die ihre Fälle voraussetzen. Die frühe Eröffnung ermöglicht den weiteren bereits
 freigegebenen Spec-Slice 573.
@@ -82,7 +83,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Wann Arbeit eine Welle braucht — der Trigger muss das *Mehr* gegenüber den
 einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 
-- Alle fünfundvierzig zugeordneten Slices liegen in `done/` auf dem gemeinsamen Hauptzweig; die dort geschuldeten
+- Alle einundfünfzig zugeordneten Slices liegen in `done/` auf dem gemeinsamen Hauptzweig; die dort geschuldeten
   unabhängigen Reviews, Verifikationen, Vertrags-, Integrations-, Architektur- und E2E-Belege sind verankert.
 - Auf dem vollständigen integrierten Wellenstand sind `make gates`, `make contract-test` und
   `make integration-test` grün; die Closure fährt die nach `SPEC-542` Anm. 10 Nr. 6 c) und Nr. 1
@@ -147,12 +148,14 @@ vergessen wird.
 | [slice-684](open/slice-684-nicht-nachgewiesene-operationen-in-der-zielbindung.md) | Nicht nachgewiesene Operationen in der Zielbindung | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-675/677; PRV-CT-167 ohne Lesesicht, Bericht und `iam`; [ADR-0195](../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md); Teilfall aus PRV-CT-177 ([ADR-0206](../adr/0206-auftraege-einer-uebernahme.md)) |
 | [slice-685](open/slice-685-fehlen-nach-einem-versionswechsel-des-connectors.md) | Fehlen nach einem Versionswechsel des Connectors | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs); SPEC-675/677/679; PRV-CT-168/169 ohne `iam`; [ADR-0196](../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) Teil A |
 | [slice-688](open/slice-688-warten-auf-ein-belegtes-ziel.md) | Warten auf ein belegtes Ziel | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-676–679, 1004; PRV-CT-200 ohne `iam`, PRV-CT-201, PTC-CT-27; [ADR-0201](../adr/0201-warten-auf-ein-belegtes-ziel.md) |
+| [slice-721](open/slice-721-warten-auf-ein-nicht-gesichertes-ziel.md) | Warten auf ein nicht gesichertes Ziel | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-676–679, 1004; PRV-CT-206 ohne Stilllegung und `iam` |
 | [slice-669](open/slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md) | Werte eines Auftrags je Versuch in der Bibliothek | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-674/677/681; PRV-CT-142, 143 ohne den Wechsel des Zugangs und die Sperre der Bindung, PTC-CT-19; [ADR-0187](../adr/0187-werte-eines-auftrags-je-versuch.md) |
 | [slice-670](open/slice-670-geschuetzte-typen-einer-externen-fachdomaene.md) | Geschützte Typen einer externen Fachdomäne | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code); SPEC-253/341/423/446; E2E-065 (a) bis (d), (r), (t), (u) am Typ, (v); [ADR-0174](../adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) |
 | [slice-660](open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) | IAM-Provisionierung auf die Bibliothek umziehen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) d), e), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung); SPEC-451/674–677/680; PRV-CT-27/32, 79 und 136 ohne frühere Bereiche und `contested`, 112 ohne das Stilllegen, 113 und der Teil von `iam` aus 42–68 ohne 59, aus 102, 114 und 115, Teile von `iam` aus 105/106/130/132, 139 ohne `DOMAIN_TARGET`, 140, 146, Teile von `iam` aus 151 und 156, PTC-CT-01/12/13/15/17/18, TGT-CT-13/14; [ADR-0188](../adr/0188-ergebnisse-des-connectors-mit-grund.md), [ADR-0184](../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md), [ADR-0183](../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md), [ADR-0120](../adr/0120-provisionierung-als-optionale-blf-bibliothek.md), [ADR-0154](../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md); Teile von `iam` aus PRV-CT-160 und 165; Teile von `iam` aus PRV-CT-167–169 und 172; Teile von `iam` aus PRV-CT-182 und 200; Teile von `iam` aus PRV-CT-177 und 179 ([ADR-0206](../adr/0206-auftraege-einer-uebernahme.md), [ADR-0209](../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md)) |
 | [slice-679](open/slice-679-fruehere-bereiche-und-sperre-ueber-mandanten-fuer-iam.md) | Frühere Bereiche und Sperre über Mandanten für `iam` | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung); SPEC-674/675/677; Rest aus PRV-CT-79, PRV-CT-136 ohne Lesesicht und Bericht, Teile von `iam` aus 137 und 138; [ADR-0184](../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md), [ADR-0183](../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md) |
 | [slice-656](open/slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) | Lesesichten, Bericht und fehlender Connector der Zielbindungen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-428/675/677/679; PRV-CT-69–73, Teilfälle aus 98/100/102/105/109/113/115/116/121/132/136/139/141/156/158, 159 ohne Ablösung und Stilllegung; [ADR-0192](../adr/0192-wirksame-freigabe-einer-zielbindung-erkennen.md), [ADR-0180](../adr/0180-wirkung-und-ende-der-loeschfreigabe.md), [ADR-0182](../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md), [ADR-0184](../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md), [ADR-0168](../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md); Lesesicht aus PRV-CT-164–166 ([ADR-0194](../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md)); Lesesicht und Bericht aus PRV-CT-167 ([ADR-0195](../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md)); Lesesicht aus PRV-CT-174/175 ([ADR-0200](../adr/0200-uebernahme-beendet-die-loeschfreigabe.md)) |
 | [slice-657](open/slice-657-zugangsdaten-je-zielbindung-zuordnen.md) | Zugangsdaten je Zielbindung zuordnen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-357/440/674/677/678; PRV-CT-83–87, Teilfälle aus 102/105/109/139/143/144/153/158, PTC-CT-09/10; [ADR-0170](../adr/0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md) |
+| [slice-720](open/slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md) | TLS je Zielbindung für andere Fachdomänen | [LH-FA-15](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-267/428/678; PRV-CT-205 ohne Session (d), PTC-CT-29; [ADR-0216](../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md) |
 | [slice-686](open/slice-686-abwesenheit-einer-ressource-bestaetigen.md) | Abwesenheit einer Ressource bestätigen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs); SPEC-675/677/679; PRV-CT-171–173 ohne Ablösung und `iam`, SEC-534; [ADR-0197](../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) |
 | [slice-658](open/slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) | Erweiterndes Entfernen und Zurückhalten je Zielbindung | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-675–677; PRV-CT-89/90/92–97, 118 und 119 ohne eine stillgelegte Bindung, Teilfälle aus 10/99/100/102/109/117/143/152/156, PTC-CT-11; [ADR-0181](../adr/0181-zurueckhalten-bei-der-initialisierung.md), [ADR-0171](../adr/0171-entfernen-das-einen-zugang-erweitert.md), [ADR-0172](../adr/0172-erweiterungen-je-zielbindung-zurueckhalten.md); Teilfälle aus PRV-CT-177 und 179 ([ADR-0206](../adr/0206-auftraege-einer-uebernahme.md), [ADR-0209](../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md)) |
 | [slice-689](open/slice-689-zulassung-eines-connectors-durch-die-fachdomaene.md) | Zulassung eines Connectors durch die Fachdomäne | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung); SPEC-202/674/677–679; PRV-CT-181/183, PRV-CT-182 zur Bindung des Vertrags, PTC-CT-06 zur beigelegten Beschreibung, SEC-535; [ADR-0199](../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) |
@@ -165,6 +168,9 @@ vergessen wird.
 | [slice-698](open/slice-698-belegter-bereich-nach-einer-stilllegung.md) | Belegter Bereich nach einer Stilllegung | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung); SPEC-428/675/679; PRV-CT-203, Teilfälle aus PRV-CT-202, SEC-538; [ADR-0207](../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md) |
 | [slice-694](open/slice-694-personenvergleich-der-provisionierungsbibliothek.md) | Personenvergleich der Provisionierungsbibliothek | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit); SPEC-341/346/348/675/679; PRV-CT-176; [ADR-0200](../adr/0200-uebernahme-beendet-die-loeschfreigabe.md), [ADR-0205](../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md) |
 | [slice-687](open/slice-687-zielbindung-ohne-ressourcenklassen.md) | Zielbindung ohne Ressourcenklassen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung); SPEC-675/677/679/680; PRV-CT-180; [ADR-0198](../adr/0198-zielbindung-ohne-ressourcenklassen.md) |
+| [slice-717](open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) | TLS-Profil bauen und am Keycloak-Connector durchsetzen | [LH-FA-15](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz); SPEC-267 Nr. 1 a), 2–7; SEC-17; [ADR-0216](../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md) |
+| [slice-718](open/slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md) | TLS-Abweichungen einstellen, berichten und auditieren | [LH-FA-15](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz); SPEC-267 Nr. 11, 276, 277, 293, 428; SEC-17 |
+| [slice-719](open/slice-719-ablage-mit-dem-gemeinsamen-tls-profil.md) | Ablage verwendet das gemeinsame TLS-Profil | [LH-FA-15](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz); SPEC-267 Nr. 1 (c), 3–7; SEC-17 an der Ablage |
 
 Die ausführlichen, abnahmebindenden Lieferwerte, Satztabellen, Fall- und Gegenprobenzuordnungen sowie
 Closure-Pflichten stehen in den jeweiligen Slice-Plänen §2 und §3.
@@ -190,8 +196,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   vollständigen Norm- und Prüfzellen. 541 übernimmt erst nach W4-Closure sowie 559 und 573 in `done/` den
   Produktbau. Die minimale `RestoreHold`-Bindung für `iam` in 660 wird in 535 zur vollständigen IAM-Bindung ausgebaut.
 - **541 → 681 → 673 → 675 → 674 → 678 → 716 → 671 → 666 → 676 → 677 → 682 → 691 → 695 → 667 → 663 → 683 → 684 → 685 →
-  688 → 660 → 679 → 656 → 657 → 686 → 658 → 689 → 690 → 692 → 693 → 659 → 697 → 698 → 694 → 687:** Die fünfunddreißig
-  Teile laufen nacheinander. 541 baut die Bibliothek mit dem Grundablauf und der Anlage nur mit Nachweis, 681 die
+  688 → 721 → 660 → 679 → 656 → 657 → 720 → 686 → 658 → 689 → 690 → 692 → 693 → 659 → 697 → 698 → 694 → 687:** Die
+  siebenunddreißig Slices laufen nacheinander; 720 und 721 kommen mit eigener Festlegung hinzu, die übrigen sind die
+  Teile des bisherigen 541. 541 baut die Bibliothek mit dem Grundablauf und der Anlage nur mit Nachweis, 681 die
   stabile Kennung und Änderungen ohne fremde Wirkung, 673 Klassifikation und Vollständigkeitsbeleg, 675 Schutzmaßnahme
   und Form eines entziehenden Bedarfs, 674 Restore-Sperre und unbekannten Ausgang, 678 Ausgang und Grund je Zielaufruf,
   716 Zeitgrenze und Lease je Zielaufruf, 671 Bestandslauf und Vorlage, 666 Löschfreigabe und Löschumfang, 676 Freigabe
@@ -199,15 +206,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   ersetzten Objekts, 691 das Ende der Löschfreigabe mit einer Übernahme, 695 Aufträge und Ende einer Übernahme, 667 die
   Prüfung auf Überschneidung über Mandanten, 663 Zielbindungen aus Teilen mit geprüfter Konfiguration, 683 das
   Anfangsgeheimnis bei der Anlage, 684 die Liste nicht nachgewiesener Operationen, 685 das Fehlen nach einem
-  Versionswechsel des Connectors, 688 das Warten auf ein belegtes Ziel; `iam` läuft daneben unverändert, 660 zieht es
-  um, 679 ergänzt für `iam` das Ende früherer Bereiche und die Sperre über Mandanten. 660 liegt vor 657, weil die
-  Prüfung auf Überschneidung die Ziele von `iam` erst nach dem Umzug sieht. Bis 657 in `done/` liegt, schreibt außer
-  `iam` keine Fachdomäne in Zielsysteme. 686 baut die Bestätigung einer Abwesenheit, 689 die Zulassung eines Connectors
-  durch die Fachdomäne, 690 den Ausfall ihrer Quelle, 692 die Anzeige einer verlorenen Kennung, 693 den bestätigten
-  Entzug, 697 die Stilllegung einer Zielbindung mit Rest, 698 den belegten Bereich danach, 694 den Vergleich von
-  Personen, 687 als letzter die Zielbindung ohne Klassen. Der Vertrag von `blf-provisioning-api` ist mit 687
-  vollständig; davor gibt es kein Release, auch nicht des Umzugs. Jeder Teil braucht für den Bau eine eigene Freigabe
-  des Operators.
+  Versionswechsel des Connectors, 688 das Warten auf ein belegtes Ziel, 721 das Warten auf ein nicht gesichertes; `iam`
+  läuft daneben unverändert, 660 zieht es um, 679 ergänzt für `iam` das Ende früherer Bereiche und die Sperre über
+  Mandanten. 660 liegt vor 657, weil die Prüfung auf Überschneidung die Ziele von `iam` erst nach dem Umzug sieht. Bis
+  657 in `done/` liegt, schreibt außer `iam` keine Fachdomäne in Zielsysteme. 720 baut TLS je Zielbindung, 686 die
+  Bestätigung einer Abwesenheit, 689 die Zulassung eines Connectors durch die Fachdomäne, 690 den Ausfall ihrer Quelle,
+  692 die Anzeige einer verlorenen Kennung, 693 den bestätigten Entzug, 697 die Stilllegung einer Zielbindung mit Rest,
+  698 den belegten Bereich danach, 694 den Vergleich von Personen, 687 als letzter die Zielbindung ohne Klassen. Der
+  Vertrag von `blf-provisioning-api` ist mit 687 vollständig; davor gibt es kein Release, auch nicht des Umzugs. Jeder
+  Teil braucht für den Bau eine eigene Freigabe des Operators.
+- **714 → 717 → 718 → 660, 717 → 719:** 717 baut das TLS-Profil und setzt es am heutigen Keycloak-Connector durch,
+  718 die einstellbaren Abweichungen; es startet auch nach 578. 660 braucht beide für ZG-11, 720 braucht 718 und 657.
+  719 stellt die Ablage um und ist im Übrigen unabhängig. Alle liegen vor dem ersten Release
+  ([ADR-0216](../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md)).
 - **680 → 660:** Der wellenlose
   [slice-680](done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) behebt den
   verdeckten unbekannten Ausgang am heutigen Keycloak-Connector. Er braucht die Bibliothek nicht und kann vor 541
@@ -228,7 +239,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   liegt dort; die Closure dieser Welle wartet nicht auf ihn und nennt ihn als offen.
 - W005 und die Produktstränge von W016 können nach W4-Closure nebeneinander laufen. Die Slices von W005, die
   `open-iam-provisioning` ändern, beginnen mit 660 in `done/`; insbesondere gilt 541 → 681 → 673 → 675 → 674 → 678 →
-  716 → 671 → 666 → 676 → 677 → 682 → 691 → 695 → 667 → 663 → 683 → 684 → 685 → 688 → 660 → 535.
+  716 → 671 → 666 → 676 → 677 → 682 → 691 → 695 → 667 → 663 → 683 → 684 → 685 → 688 → 721 → 660 → 535.
 - W006: 660 geht dem
   [slice-554](open/slice-554-attribute-loeschen-und-verwaltungsrollen-im-keycloak-connector-bauen.md) voraus.
   W014: 660 geht dem
@@ -260,7 +271,7 @@ Regeln bzw. einem eigenständigen Schließungsträger ab:
 
 Die ersten drei Ausgänge verweisen auf tatsächlich vorhandene Regeln mit Herkunftsankern und deren belegte
 Anwendung, keine neue Regel wird dabei behauptet. 574 ist eine geplante Harness-Lieferung mit eigenständiger
-Closure und gesondertem Start. Er verändert die fünfundvierzig zugeordneten W16-Liefergegenstände, die bestehenden
+Closure und gesondertem Start. Er verändert die einundfünfzig zugeordneten W16-Liefergegenstände, die bestehenden
 fachlichen Fehler- und Schutzverträge und die tatsächlichen Gate-/Abnahmeschwellen nicht.
 
 Die noch ausstehende W4-Closure hält ihren vorgeschriebenen Lese-Schritt, die Zuordnung der Ausgänge und etwa
@@ -277,7 +288,8 @@ festgestelltes konkretes wiederkehrendes Defizit erhält nach dem Regelwerk sein
 
 Die bereits verkörperten Einträge zur vollständigen Herkunft von Abhängigkeiten, zu Randfällen, zu vertragsgeprüften
 Doubles, Testumzügen und steuerbarer Zeit bleiben über die bestehenden Regeln in 537, 539, 540, 541, 656 bis 661, 663,
-666, 667, 669 bis 679, 681 bis 695, 697, 698 und 716 wirksam. Die Sichtung fügt keinen neuen Produktgegenstand hinzu.
+666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720 und 721 wirksam, die für Randfälle und Doubles ebenso in 717
+bis 719. Die Sichtung fügt keinen neuen Produktgegenstand hinzu.
 
 ## 6. Out-of-Scope für diese Welle
 
@@ -295,7 +307,8 @@ der Closure-Trigger unerreichbar wird.
   Die weiteren IAM-Fach- und Zieladapterlieferungen bleiben in ihren W005-/W006-/W014-Slices.
 - Der eigenständige Antwortvorgang an Open NET und externe Fachdomänenanwendungen stehen außerhalb des Wellenumfangs.
   Die technische Festlegung und ihre reguläre Abnahme im BLF und in der bestehenden IAM-Provisionierung werden
-  vollständig in 559, 573, 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698 und 716 getragen.
+  vollständig in 559, 573, 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698 und 716 bis 721
+  getragen.
 
 ## 7. Closure-Notiz
 

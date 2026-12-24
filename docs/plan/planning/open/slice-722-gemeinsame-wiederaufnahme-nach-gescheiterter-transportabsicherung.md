@@ -1,0 +1,158 @@
+# Slice slice-722: Gemeinsame Wiederaufnahme nach gescheiterter Transportabsicherung
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt — eines von `open/`, `next/`,
+`in-progress/`, `done/`. Er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine. Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei aus `open/`
+oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
+leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) (geplant).
+
+**Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) d), f)
+
+**Berührte Spec-Stellen:** `SPEC-119` Nr. 3 d) · `SPEC-483` Nr. 6 · `SPEC-155` (`PROV-E2E-003`, gelesen)
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-24.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
+
+**Ziel:** Nach dem Erneuern eines Zertifikats nimmt eine berechtigte Person alle betroffenen Aufträge eines Ziels der
+IAM-Provisionierung mit einer Entscheidung wieder auf, statt jeden einzeln.
+
+**Herkunft:** am 2026-12-24 mit dem Text zum Warten bei gescheiterter Transportabsicherung angelegt; für `iam` bleibt
+der dauerhafte Fehler, allein die gemeinsame Wiederaufnahme wird weiter. Der Operator hat den Bau nicht freigegeben.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Umsetzung von `ProvisioningOrderPort` in `src/main` und `PROV-E2E-003` —
+  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md); heute gibt es allein den Vertrag
+  und sein Double.
+- Warten in anderen Fachdomänen — [slice-721](slice-721-warten-auf-ein-nicht-gesichertes-ziel.md).
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
+
+### Liefer-Punkte
+
+- [ ] **Vertrag:** Die Szenarien von `resumeTarget` und das KDoc am Port nennen beide Gründe; WA-1 bis WA-3 sind
+      grün, ihre Mutationen rot.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
+      Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
+      zitierten ADRs mit ihrer Teststufe.
+      Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
+- [ ] Bestand: Die übrigen Szenarien von `ProvisioningOrderPort` bleiben unverändert grün.
+- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
+      `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
+      `main` in den Zweig.
+- [ ] `make port-signaturen-check` zeigt den Signaturstand unverändert
+      ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+      die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
+      dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+      unabhängige Verifikation belegt die DoD.
+- [ ] Doku-Update für die geänderten öffentlichen Verträge (§3).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | KDoc von `resumeTarget`: beide Gründe |
+| `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ResumeTargetScenarios.kt` | update | WA-1 bis WA-3; Menge in `effect` |
+| `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/memory/MemoryOrderBatch.kt`, Katalog der Verletzungen | update | Double und rote Umsetzungen |
+| `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Zeilen der geänderten Läufe; Matrix neu erzeugt |
+
+Alle Zellen laufen als Vertragsfälle in `make contract-test`.
+
+| Zelle | Träger | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| WA-1 Menge | `SPEC-483` Nr. 6 | Aufträge eines Ziels in `QUARANTINED` mit `RETRIES_EXHAUSTED` und mit `TRANSPORT_NOT_SECURED`: beide `RESUMED`, `RECONCILING`, beide Zähler 0, je ein `PROVISIONING_DECISION` | Allein `RETRIES_EXHAUSTED` zählt |
+| WA-2 Übrige Gründe | `SPEC-483` Nr. 6 | `PRIVILEGE_EXCEEDED` und jeder andere Grund, auch ein Auftrag mit dem Code `CONNECTOR_PERMANENT_FAILURE` und anderem Grund: unverändert, nicht genannt | Menge nach dem Code statt nach dem Grund |
+| WA-3 Überholt | `SPEC-119` Nr. 3 d) | Überholter Auftrag mit `TRANSPORT_NOT_SECURED`: bleibt `QUARANTINED`, `REJECTED` mit `PROVISIONING_RESUME_REJECTED`, erfasst | Überholter Auftrag aufgenommen |
+
+**Satztabelle:**
+
+| Stelle | Ausgang |
+|---|---|
+| `SPEC-119` Nr. 3 d), Menge und Wirkung | WA-1, WA-2 |
+| `SPEC-119` Nr. 3 d), überholter Auftrag | WA-3 |
+| `PROV-E2E-003` | [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), vollständig |
+| Berechtigung, leere Menge, nicht lesbare Aufträge | Bestand der Szenarien |
+
+**Zustandsraum (vorläufig):**
+
+| Achse | Stände |
+|---|---|
+| Grund | `RETRIES_EXHAUSTED` · `TRANSPORT_NOT_SECURED` · anderer |
+| Auftrag | aktuell · überholt; dieses · anderes Ziel |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Einplanung** (`open` → `next`): Ein Reviewer hat WA-1 bis WA-3 gegen die Spezifikation gelesen; der Bericht liegt
+nach der Vorlage unter `docs/reviews/`.
+
+**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` nennt in §3 `ProvisioningOrders.kt` oder
+`ResumeTargetScenarios.kt`, und der Operator hat den Bau freigegeben. Er wartet nicht auf die Eröffnung der Welle,
+weil er allein Vertrag und Double ändert.
+
+**Bindung nach außen:** in `done/`, bevor der Teil von
+[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) beginnt, der
+`ProvisioningOrderPort` umsetzt.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Vertrag verlangt eine Änderung an
+  `ProvisioningOrderView` oder `ResumeResult`.
+- `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
+  Präzisierung verlangt eine neue Entscheidung des Architects.
+
+## 5. Closure-Trigger
+
+Die Liefer-Punkte sind belegt, `make gates` und die Läufe nach §2 sind grün, und die Closure-Notiz nennt Review,
+Verifikation und Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+- Bis slice-512 gibt es keinen produktiven Aufruf; der Gewinn für den Betrieb entsteht erst dort. — **Ausgang:** bei
+  der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
+[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)).
+
+**Vorgelagert — offene Beobachtungen sichten:** beim Übergang nach `next/` gegen das
+[Register](../observations/README.md).
+
+Alle berührten Sub-Areas GF.
