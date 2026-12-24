@@ -4047,14 +4047,19 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
 5. **Restore:** Nach der Wiederherstellung der Datenhaltung und bevor die Installation Anfragen annimmt, führt die
    Initialisierung mit `RestoreNotice` (SPEC-428 Nr. 3 d) und Nr. 6) für jeden Mandanten des wiederhergestellten
    Mandantensatzes (aufsteigend nach `tenantId`, SPEC-301 Nr. 7) je `restoreId` einmal
-   `AuditRecovery.recordRestore(tenantId, restoreId, lastKnownSequence?)` aus; `lastKnownSequence` nennt der Betreiber
-   je Mandant:
-   - (a) Es liest den wiederhergestellten Kettenkopf und den jüngsten wiederhergestellten Prüfpunkt (`sequence` r).
-   - (b) Es bestimmt die Lücke: `from` ist der `occurredAt` des wiederhergestellten Kettenkopfs, `to` der Zeitpunkt des
-     Abschlusses der Wiederherstellung, `fromSequence` ist r + 1 und `toSequence` ist `lastKnownSequence`, soweit
-     angegeben (der Betreiber nimmt sie aus der Metrik oder dem Logeintrag nach Nr. 2), sonst n - 1 mit n nach (d).
+   `AuditRecovery.recordRestore(tenantId, restoreId, restoredAt, lastKnownSequence?)` aus; `restoredAt` stammt aus
+   der Restore-Angabe, `lastKnownSequence` nennt der Betreiber je Mandant:
+   - (a) Es liest den wiederhergestellten Kettenkopf und den jüngsten wiederhergestellten Prüfpunkt (`sequence` r). Ohne
+     Prüfpunkt ist r = 0. Führt ein Mandant in `DELETED` weder Ereignis noch Prüfpunkt mehr, weil das
+     Aufbewahrungsverfahren seine Kette entfernt hat (SPEC-123 e)), entfallen für ihn (b) bis (d) und die Prüfung nach
+     (e). Ohne `INSTALLATION_ID` (SPEC-354) und ohne Kette der Installation entfallen sie für die Installation.
+   - (b) Es bestimmt die Lücke: `from` ist der `occurredAt` des wiederhergestellten Kettenkopfs, bei einer Kette, an die
+     nie angefügt wurde, `1970-01-01T00:00:00Z`; `to` ist `restoredAt`, der Zeitpunkt des Abschlusses der
+     Wiederherstellung; `fromSequence` ist r + 1 und `toSequence` ist n - 1 mit n nach (d). Ist `toSequence` gleich r,
+     ist der Bereich leer: Kein Prüfpunkt ging verloren, und `from` und `to` weisen allein den Zeitraum aus.
+     `lastKnownSequence` nimmt der Betreiber aus der Metrik oder dem Logeintrag nach Nr. 2.
    - (c) Es fügt das Ereignis `AUDIT_RESTORE` an (`restoreId`, Bereichsgrenzen der Lücke nach (b), wiederhergestellter
-     Kopf `headAuditId`, keine Inhalte).
+     Kopf `headAuditId`, keine Inhalte; ohne Kopf fehlt `headAuditId`).
    - (d) Es erzeugt sofort einen neuen Prüfpunkt mit `sequence` n und dem Feld
      `gap { fromSequence, toSequence, from, to }`; er wird signiert wie jeder Prüfpunkt. Mit `lastKnownSequence` L ist
      n = max(r, L) + 1. Ohne sie ist n = max(r, S) + 1 mit S = Sekunden von `1970-01-01T00:00:00Z` bis `restoredAt`:
@@ -4069,6 +4074,15 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      (SPEC-362 Nr. 6) aus der Ablage an (SPEC-411 Nr. 8) und startet die Prüfoperation (Reihenfolge: SPEC-428 Nr. 3 d)
      bis g)).
    - (f) Die Kette der Installation erfährt den Restore ebenso, nach den Mandanten (SPEC-352 Nr. 4).
+   - (g) **Signaturausfall:** Ist der Schlüssel beim Prüfpunkt nach (d) nicht erreichbar (Nr. 3), wird das Ereignis nach
+     (c) dennoch festgeschrieben, und die Initialisierung läuft weiter; der Prüfpunkt steht aus und wird nach Nr. 3
+     nachgeholt. Er trägt `sequence` und `gap` wie nach (b) und (d) und als Kopf das jüngste Ereignis bei seiner
+     Erzeugung. Solange er aussteht, entsteht in der Kette kein anderer Prüfpunkt; ein Lauf des Aufbewahrungsverfahrens,
+     der einen braucht, endet mit `CHECKPOINT_SIGNING_UNAVAILABLE`. Nachgeholt wird er allein von einer Instanz, der die
+     `RestoreNotice` mit derselben `restoreId` vorliegt und bei der sie dieselben Werte `fromSequence`, `toSequence` und
+     `to` ergibt wie das Ereignis; das gespeicherte Ereignis allein genügt nie. Ohne eine solche Instanz bleibt er aus
+     und gilt als Signaturausfall nach Nr. 3. Maßgeblich ist das jüngste `AUDIT_RESTORE` der Kette. Bis der Prüfpunkt
+     besteht, erklärt kein Ausweis eine fehlende Nummer (Nr. 4 e)).
    - Die Prüfoperation unterscheidet die so ausgewiesene Lücke (`RESTORE_GAP`, `NOTICE`) von Manipulation: Ein Sprung
      der `sequence`, den kein `gap` mit demselben Bereich erklärt, ist `CHECKPOINT_SEQUENCE_GAP`. Ein `gap`, dessen
      `from` nach `to` liegt, erklärt keinen Sprung, und ein Prüfpunkt mit `sequence` von 0 oder darunter (Nr. 2 a)) ist
@@ -4165,9 +4179,9 @@ der Installation (Nr. 6) und der Obergrenze ihrer Abweisungen (Nr. 7).
 3. **Schlüssel:** Signatur- und Verifikationsschlüssel sind eigene Schlüssel der Installation nach SPEC-222 Nr. 6, die
    keinem Mandanten gehören und für keine Kette eines Mandanten gelten. Der Betreiber verantwortet sie (SPEC-202 Nr. 6).
 4. **Prüfung und Restore:** `AuditVerifier.verifyInstallationChain(lastKnownSequence?)` und
-   `AuditRecovery.recordInstallationRestore(restoreId, lastKnownSequence?)` wirken wie die Operationen nach SPEC-222
-   Nr. 4 und
-   Nr. 5; `make audit-chain-verify` prüft die Kette der Installation mit denen der Mandanten und nennt sie im Befund.
+   `AuditRecovery.recordInstallationRestore(restoreId, restoredAt, lastKnownSequence?)` wirken wie die Operationen nach
+   SPEC-222 Nr. 4 und Nr. 5; `make audit-chain-verify` prüft die Kette der Installation mit denen der Mandanten und
+   nennt sie im Befund.
    Die Metriken `blf.audit.checkpoint` und `blf.audit.checkpoint.age` und die Logeinträge nach SPEC-222 Nr. 2 e) und
    Nr. 3 tragen für sie das Attribut `scope` = `installation` statt `tenant_id`.
 5. **Nicht betroffen:** Löschen und Sperren eines Mandanten (SPEC-301) lassen diese Kette unberührt; `tenant.manage`
@@ -4350,7 +4364,8 @@ RetentionReport { archived, removed, finding?: CHECKPOINT_SIGNING_UNAVAILABLE, v
    dem Commit; es fehlt, wenn nichts festgeschrieben wurde oder die gesamte Kette entfernt ist (SPEC-123 e)). Befunde
    erreichen so den Aufrufer.
 5. **Befunde der Restore-Prüfung:** Sie stehen in `InitializationReport.auditVerification` (SPEC-428), je Mandant eine
-   `ChainVerification` aufsteigend nach der UTF-8-Bytefolge von `tenantId` wie in SPEC-441 Nr. 3 e), danach
+   `ChainVerification`, soweit die Prüfung nicht entfällt (SPEC-222 Nr. 5 (a)), aufsteigend nach der UTF-8-Bytefolge
+   von `tenantId` wie in SPEC-441 Nr. 3 e), danach
    eine für die Kette der Installation ohne `tenantId` (SPEC-222 Nr. 5 f)). Ohne `RestoreNotice` fehlt das Feld. Ein
    Befund lässt die Initialisierung nicht scheitern; die Anwendung bzw. der Betreiber wertet ihn aus. Zu jedem Befund
    `MANIPULATION` und zu jedem Ergebnis `NOT_EXECUTED` entsteht ein Logeintrag der Stufe `ERROR` mit Code und
@@ -17278,7 +17293,8 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       Übergaben des Betreibers zu fehlerhaften Vermerken wirken je Mandant und Kategorie vor den übrigen Vermerken
       (SPEC-978 Nr. 6).
     - g) Mit `RestoreNotice` läuft die Prüfoperation der Audit-Ketten (SPEC-222 Nr. 4); ihre Ergebnisse stehen in
-      `auditVerification` (SPEC-482 Nr. 5).
+      `auditVerification` (SPEC-482 Nr. 5). Sie läuft ohne `lastKnownSequence`; der Prüfpunkt nach SPEC-222 Nr. 5 (d)
+      liegt über jeder genannten Nummer.
     - h) **Aufnehmen:** Bei gebundenem Messaging-Adapter entsteht zuerst das Merkmal des Brokers als letzter Schritt,
       der scheitern kann; mit `RestoreNotice` stellt der Schritt sicher, dass es besteht, und legt es an, wenn es fehlt,
       etwa weil der Prozess eines anderen es zurückgenommen hat (SPEC-492 Nr. 7 a)). Mit `deliveryReturn` und ohne
@@ -17311,7 +17327,9 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    der fehlenden Angabe nach SPEC-222 Nr. 5. Für die Installationskette steht die Angabe allein in
    `installationSequence` (SPEC-352 Nr. 4). Je Mandant und für die Installation wirken die Schritte nach Nr. 3 d) je
    `restoreId` einmal. Ausgenommen ist das Ergänzen festgehaltener Stände (SPEC-675 Nr. 3 b)). Jede Instanz erhält
-   dieselbe Angabe und wird erst `READY`, wenn sie für jeden Mandanten gewirkt haben. Ohne die Angabe wendet die
+   dieselbe Angabe und wird erst `READY`, wenn sie für jeden Mandanten gewirkt haben. Ein nach SPEC-222 Nr. 5 (g)
+   ausstehender Prüfpunkt hindert `READY` nicht; eine weitere Initialisierung mit derselben Angabe holt ihn nach, ohne
+   ein zweites Ereignis. Ohne die Angabe wendet die
    Initialisierung die Ablage dennoch an, erfasst aber keine Lücke des Audits und verwirft weder Öffnungen noch
    Anforderungen, Läufe, Bindungen und vorgelegte Kampagnenstarts, sperrt keinen automatischen Entzug, hält keinen
    Auftrag zurück ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g)) und schiebt keine
@@ -35812,3 +35830,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Klargestellt: Bei einem Prozessbefehl geht die Abweisung wegen eines eigenen Vorteils einer verletzten Eindeutigkeit und einer gescheiterten Validierung vor; unter der Standwahl wirkt dann die Ereignisgrundlage (SPEC-401 Nr. 4 d), SPEC-440 Nr. 5) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
 | 2026-12-24 | Zeitgrenze für jeden Connector der Bibliothek: Der Verbindungsaufbau endet innerhalb von `TARGET_CONNECT_TIMEOUT`, der Zielaufruf danach samt dem Teil der Antwort, den der Connector braucht, innerhalb von `TARGET_REQUEST_TIMEOUT`; Ergebnis beim Ablauf je Art von Aufruf, gleiche Werte für Connector und Bibliothek, kein Abbruch durch die Bibliothek. Die Summe beider Werte ist kleiner als `ORDER_LEASE_DURATION`, sonst scheitert die Initialisierung mit `INSTALLATION_CONFIGURATION_INVALID`. Fälle `PTC-CT-28` und `PRV-CT-204` (SPEC-162 bis SPEC-164, SPEC-678 Nr. 1, SPEC-682 Nr. 1 und Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | Klargestellt, Entzug aus dem Wert der Ereignisversion bei unbestimmtem Attribut: Betrifft erst der spätere Entzug eine hinzugekommene Identität, nennt das Audit am `EVALUATE_RULE` davor `UNDETERMINED_ATTRIBUTE` und am Befehl `ADDED_IDENTITY` (SPEC-123, SPEC-401 Nr. 4 h)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
+| 2026-12-24 | Restore im Audit präzisiert: Ketten ohne Prüfpunkt, ohne Ereignis und mit entfernter Kette; `gap` endet immer unmittelbar vor der neuen Nummer; bei nicht erreichbarem Schlüssel gelingt die Initialisierung, und der Prüfpunkt wird allein mit der Restore-Angabe des Betreibers nachgeholt. `recordRestore` und `recordInstallationRestore` nehmen `restoredAt` entgegen, die Prüfung bei der Initialisierung läuft ohne `lastKnownSequence` (SPEC-222 Nr. 5, SPEC-352 Nr. 4, SPEC-428 Nr. 3 g) und Nr. 6, SPEC-482 Nr. 5) ([LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
