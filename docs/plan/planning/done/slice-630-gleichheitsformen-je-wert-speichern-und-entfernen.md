@@ -46,7 +46,8 @@ anderen Wert erhält. Löschen und `removeForms` entfernen sie.
   [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md); hier prüfen die Fälle
   die
   gespeicherten Zeilen.
-- Keine Übernahme eines Bestands — [slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
+- Keine Übernahme eines Bestands —
+  [slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Keine Bildung der Formen: Der Speicher legt ab, was der Aufrufer in `equalityForms` übergibt; den produktiven Weg
   baut [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 - Kein Lauf `PURGE_KEY_FORMS` — [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ruft
@@ -221,9 +222,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Einrichtung eines Schemas mit Bestand ohne
-  [slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) ließe frühere Werte ohne Formen;
+  [slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) ließe frühere Werte ohne
+  Formen;
   bis dahin gibt es nur Entwicklungsbestände — **Ausgang:** weiter offen. Träger ist
-  [slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md), dessen Ziel die Übernahme ist.
+  [slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md), dessen Ziel die Übernahme
+  ist.
 - Eine zusätzliche Zeile je gesetztem Wert und Schlüssel verlangsamt Schreibvorgänge; keine Messung hält das —
   **Ausgang:** weiter offen, im Register als
   [Aufwand der Formen je Wert](../observations/BEO-ALL/aufwand-der-formen-je-wert-ungemessen/observation.md).

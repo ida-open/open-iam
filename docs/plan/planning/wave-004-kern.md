@@ -594,7 +594,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Validierungen mit diesem
     Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
     [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-302 und slice-635 →
-    slice-303. [slice-632](in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und hält
+    slice-303. [slice-632](in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630
+    und hält
     niemanden auf; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
     slice-317, slice-302, slice-696, slice-704, slice-635 und slice-280. slice-304 folgt slice-704. slice-280 startet
     nach slice-630. slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und slice-635; an
