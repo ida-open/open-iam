@@ -1,6 +1,6 @@
 # ADR-0215: Der Restore eines Mandanten wird mit dem Audit-Ereignis festgehalten, nicht erst mit dem Prüfpunkt
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-24
 
@@ -155,6 +155,7 @@ Text.
 |---|---|---|
 | 2026-12-24 | Proposed | Spec-Review vom 2026-12-24 zum Restore im Audit, F-1; der Verweis verfällt mit seinem Ziel |
 | 2026-12-24 | Nach der Nachschau ergänzt: hingenommene Bedrohung, zwei Folgen in der Vorlage, Umfang der Ablösung | derselbe Report, Abschnitt „Nachschau“ |
+| 2026-12-24 | Accepted durch den Operator, samt der hingenommenen Bedrohung; Index führt ADR-0179 als teils abgelöst | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
