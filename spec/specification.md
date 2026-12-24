@@ -9502,10 +9502,11 @@ einer Vorlage nach SPEC-675 Nr. 3, Höchstalter, Ursache und Zeitpunkt nach SPEC
 einer Ablösung nach SPEC-675 Nr. 7 a), Teile und neue Fassung einer Bindung nach SPEC-675 Nr. 1, Nr. 3 und Nr. 5).
 `PORT_NOT_CONFIGURED` am Auftrag heißt, dass die Umsetzung in der Instanz fehlt (SPEC-677 Nr. 2 a)). `BINDING_VIOLATION`
 heißt, dass die Zuordnung des Betreibers für Ziel und Zugangsdaten fehlt oder nicht passt (SPEC-677 Nr. 2 a) 5.); anders
-als bei `iam` wartet der Auftrag. Auch mit `BINDING_NOT_ACTIVE` wartet er, für jede Fachdomäne. Setzt die Fachdomäne
-`AttemptValues` um, trägt der Auftrag außerdem die Codes, die deren Antworten nennen (SPEC-674 Nr. 3 f)), für `iam`
-`PSEUDONYMIZATION_UNAVAILABLE`, `PERSISTENCE_UNAVAILABLE`, `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED`, dazu
-`PRINCIPAL_KEY_UNAVAILABLE` aus der Prüfung des Adapters (SPEC-674 Nr. 4).
+als bei `iam` wartet der Auftrag. Auch mit `BINDING_NOT_ACTIVE` wartet er, für jede Fachdomäne. Mit
+`CONNECTOR_PERMANENT_FAILURE` und `reasonCode` `TRANSPORT_NOT_SECURED` wartet er nach SPEC-677 Nr. 9 f), außer für
+`iam`. Setzt die Fachdomäne `AttemptValues` um, trägt der Auftrag außerdem die Codes, die deren Antworten nennen
+(SPEC-674 Nr. 3 f)), für `iam` `PSEUDONYMIZATION_UNAVAILABLE`, `PERSISTENCE_UNAVAILABLE`, `POLICY_UNAVAILABLE` und
+`POLICY_LIMIT_EXCEEDED`, dazu `PRINCIPAL_KEY_UNAVAILABLE` aus der Prüfung des Adapters (SPEC-674 Nr. 4).
 
 | Code | Bezug | Auslöser |
 |---|---|---|
