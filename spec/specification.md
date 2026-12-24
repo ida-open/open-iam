@@ -4086,8 +4086,8 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
    - (f) Die Kette der Installation erfährt den Restore ebenso, nach den Mandanten (SPEC-352 Nr. 4).
    - (g) **Signaturausfall:** Ist der Schlüssel beim Prüfpunkt nach (d) nicht erreichbar (Nr. 3), wird das Ereignis nach
      (c) dennoch festgeschrieben, und die Initialisierung läuft weiter; der Prüfpunkt steht aus und wird nach Nr. 3
-     nachgeholt, je Kette und `restoreId` einmal. Er trägt den `gap` des Ereignisses, als `sequence` dessen
-     `toSequence` + 1 und als Kopf das jüngste Ereignis bei seiner
+     nachgeholt; gleichzeitige Versuche ergeben einen Prüfpunkt. Er trägt den `gap` des Ereignisses, als
+     `sequence` dessen `toSequence` + 1 und als Kopf das jüngste Ereignis bei seiner
      Erzeugung. Solange er aussteht, entsteht in der Kette kein anderer Prüfpunkt; ein Lauf des Aufbewahrungsverfahrens,
      der einen braucht, endet mit `CHECKPOINT_SIGNING_UNAVAILABLE`. Nachgeholt wird er allein von einer Instanz, der die
      `RestoreNotice` mit derselben `restoreId` vorliegt und bei der sie dieselben Werte `fromSequence`, `toSequence` und
