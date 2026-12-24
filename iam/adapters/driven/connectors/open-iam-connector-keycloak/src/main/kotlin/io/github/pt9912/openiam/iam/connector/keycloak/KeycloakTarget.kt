@@ -49,11 +49,11 @@ import javax.net.ssl.SSLParameters
  * nicht ermittelbar, gilt die Gegenstelle als nicht abgesichert. [revocation] ist `REQUIRE` (SPEC-293); mit `OFF`
  * entfällt allein der Rückruf. Einen Trust-Manager, Kontext oder eine Socket-Fabrik nimmt er nicht entgegen
  * (SPEC-267 Nr. 11 e)). Ein anderes Schema und ein gescheiterter TLS-Aufbau, auch mit einer Gegenstelle ohne TLS, enden
- * dauerhaft mit `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist; die Grenze nennt [Transport.send]. Einer Weiterleitung (3xx) folgt er nie,
- * auch nicht beim Token: Ein Ort, dessen Server nicht als dieser feststeht (Host, bei `https` Port), ergibt dauerhaft
- * `SCOPE_VIOLATION`, auch bei zugleich niedrigerer Transportsicherheit, ein Ort ohne `https` auf demselben Host
- * `TRANSPORT_NOT_SECURED`, ein Ort am selben Server, ohne Autorität oder ohne `Location` `OPERATION_REJECTED`
- * (SPEC-141 Nr. 5).
+ * dauerhaft mit `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist; die Grenze nennt [Transport.send]. Einer
+ * Weiterleitung (3xx) folgt er nie, auch nicht beim Token: Ein Ort, dessen Server nicht als dieser feststeht (Host, bei
+ * `https` Port), ergibt dauerhaft `SCOPE_VIOLATION`, auch bei zugleich niedrigerer Transportsicherheit, ein Ort ohne
+ * `https` auf demselben Host `TRANSPORT_NOT_SECURED`, ein Ort am selben Server, ohne Autorität oder ohne `Location`
+ * `OPERATION_REJECTED` (SPEC-141 Nr. 5).
  * Zeitgrenzen des Verbindungsaufbaus und je Aufruf nennt [timeouts]; die des Aufrufs gilt vom Senden bis zum letzten
  * Byte der Antwort, das er braucht ([Transport]). Ein Ablauf zählt wie ein Verbindungsabbruch. Vor jedem Senden eines
  * schreibenden Aufrufs, auch vor dem zweiten nach 401, holt er den Schreibentscheid ein ([Call.write]).
