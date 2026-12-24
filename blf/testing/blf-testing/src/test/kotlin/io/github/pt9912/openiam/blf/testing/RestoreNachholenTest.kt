@@ -120,6 +120,28 @@ class RestoreNachholenTest {
         }
     }
 
+    /**
+     * Stehen `AUDIT_RESTORE` und der Kettenkopf hinter den ersten hundert Ereignissen, beginnt die Lücke beim Kopf, und
+     * dieselbe Angabe erfasst den Restore nicht erneut.
+     *
+     * @spec SPEC-222 Nr. 5
+     */
+    @Test
+    fun `eine lange Kette wird bis zum Ende gelesen`() {
+        val welt = RestoreWelt()
+        welt.history(checkpoints = 1)
+        repeat(120) { welt.event(restoreScope, restoreAt.minusSeconds(400L - it)) }
+        val headTime = welt.db.chain(restoreScope).last().event.draft.occurredAt.truncatedTo(ChronoUnit.MILLIS)
+
+        welt.record(lastKnown = 4)
+        welt.record(lastKnown = 4)
+
+        assertTrue(welt.db.chain(restoreScope).indexOfFirst { it.event.draft.action == "AUDIT_RESTORE" } > 100)
+        assertEquals(headTime, checkNotNull(welt.restores().first().restoreData().gap).from)
+        assertEquals(1, welt.restores().size)
+        assertEquals(1, welt.gapCheckpoints().size)
+    }
+
     /** @spec SPEC-352 Nr. 4 Die Abweichung an der Kette der Installation nennt `scope` statt `tenant_id`. */
     @Test
     fun `eine abweichende Angabe zur Installation nennt deren Kette`() {
@@ -314,7 +336,7 @@ class RestoreNachholenTest {
     }
 
     private fun deviating(scope: Pair<String, String>) =
-        Triple(LogLevel.WARN, "Audit-Prüfpunkt steht aus: Restore-Angabe weicht von der erfassten ab", mapOf(scope))
+        Triple(LogLevel.WARN, "Audit-Prüfpunkt steht aus: Restore-Angabe passt nicht zum Stand der Kette", mapOf(scope))
 
     /** Bestand mit erfasstem Restore, dessen Prüfpunkt aussteht; der Schlüssel ist erreichbar, das Log geleert. */
     private fun pending(checkpoints: Int = 1, at: Instant = restoreAt, lastKnown: Long = 4): RestoreWelt {

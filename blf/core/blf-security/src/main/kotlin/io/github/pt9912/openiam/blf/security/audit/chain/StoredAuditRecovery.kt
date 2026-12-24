@@ -76,8 +76,9 @@ class StoredAuditRecovery(
                 log.log(LogLevel.INFO, "Audit-Prüfpunkt erzeugt", attributes)
             }
             Outcome.Pending -> log.log(LogLevel.WARN, "Audit-Prüfpunkt steht aus: Schlüssel nicht erreichbar", fields)
-            Outcome.Deviating ->
-                log.log(LogLevel.WARN, "Audit-Prüfpunkt steht aus: Restore-Angabe weicht von der erfassten ab", fields)
+            Outcome.Deviating -> log.log(
+                LogLevel.WARN, "Audit-Prüfpunkt steht aus: Restore-Angabe passt nicht zum Stand der Kette", fields,
+            )
             Outcome.Unchanged, Outcome.StartedAfter -> Unit
         }
         return outcome != Outcome.StartedAfter

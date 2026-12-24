@@ -218,7 +218,7 @@ Die Initialisierung führt vor jeder Annahme von Anfragen aus:
 **Wenn es scheitert:** `ARCHIVE_UNAVAILABLE` (Ablage nicht lesbar); `ARCHIVE_CONFIGURATION_INVALID` mit `tenantId`
 und einer Kategorie in `parameter`: Ein Vermerk zu einer führenden Quelle (`SOURCE_BLOCK`, `SOURCE_HOLDBACK`) oder eine
 Ausnehmung (`ACCOUNT_EXEMPTION`) ist ungültig oder widerspricht dem Bestand. Der Vermerk bleibt ohne Wirkung, und die
-Instanz bedient nichts, auch keinen anderen Mandanten; 
+Instanz bedient nichts, auch keinen anderen Mandanten;
 `PERSISTENCE_UNAVAILABLE` (die Rücknahme des Merkmals gelang nicht). Scheitert ein Prozess mit Messaging-
 Adapter nach dem Anlegen des Merkmals, nimmt er es zurück; ein schon vorhandenes bleibt. Das Merkmal besteht erst nach
 gelungener Initialisierung dauerhaft. Gelang die Rücknahme nicht oder stürzte der Prozess ab, besteht es: Dann stellen
@@ -230,9 +230,10 @@ schon der Konstruktor der Restore-Angabe mit `IllegalArgumentException` ab.
 **Signaturschlüssel nicht erreichbar:** Der Start gelingt trotzdem. Der Prüfpunkt fehlt dann, und ein Logeintrag `WARN`
 nennt den Mandanten mit `tenant_id`, die Installation mit `scope`. Ist der Schlüssel wieder erreichbar, starten Sie mit
 derselben, unveränderten Angabe neu; das holt den Prüfpunkt nach, ohne den Restore erneut zu erfassen. Bis dahin meldet
-eine Prüfung mit einer verlorenen Nummer `CHECKPOINT_NEWEST_MISSING`. Haben Sie die Angabe geändert, etwa eine Nummer
-in `lastKnownSequences` ergänzt, entsteht der Prüfpunkt nicht; ein `WARN` nennt den Mandanten oder `scope` und die
-Abweichung. Starten Sie dann mit der ursprünglichen Angabe neu.
+eine Prüfung mit einer verlorenen Nummer `CHECKPOINT_NEWEST_MISSING`. Passt die Angabe nicht zum Stand der Kette,
+entsteht der Prüfpunkt nicht; ein `WARN` nennt das und dazu den Mandanten oder `scope`. Haben Sie die Angabe geändert,
+etwa eine Nummer in `lastKnownSequences` ergänzt, starten Sie mit der ursprünglichen neu. War sie unverändert, hat sich
+die Kette geändert: [Prüfen Sie sie](betrieb-audit.md#die-audit-kette-prüfen).
 
 **Angabe entfernen:** Entfernen Sie die Restore-Angabe, sobald alle Instanzen `READY` sind und kein Prüfpunkt aussteht.
 Solange sie übergeben wird, signiert ein Neustart einen gelöschten Prüfpunkt des Restores erneut.
