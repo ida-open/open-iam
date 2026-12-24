@@ -19,7 +19,7 @@ Antwort)
 · `SPEC-119` Nr. 3 (Fencing) · `SPEC-450` Nr. 6 b) · `SPEC-166` · gelesen: `SPEC-094`, `SPEC-162`, `SPEC-137` Nr. 11 c)
 (2) und (3), `SPEC-220` Nr. 9 a) und g), `SPEC-365` Nr. 3, `SPEC-542` Anm. 10 Nr. 6 und Nr. 7
 
-**Verantwortlich:** offen.
+**Verantwortlich:** Claude (Implementer), Zweig slice-714.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -182,7 +182,8 @@ und der Absatz „Text der Antwort“ in `SPEC-135` liegt auf `main`.
 den Keycloak-Connector.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnt. Der Connector bleibt beim Umzug, und
+[slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnt. Der Connector bleibt beim
+Umzug, und
 sein Adapter übernimmt den Ausgang unverändert; nichts wird doppelt gebaut.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

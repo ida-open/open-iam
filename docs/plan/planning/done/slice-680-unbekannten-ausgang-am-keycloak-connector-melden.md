@@ -285,7 +285,8 @@ anderen Fehler und auch nach `STOP`. Der Auftrag liest dann zuerst, bevor ein ne
   (F-5),
   [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-680.md) (V-1) und
   [Plan-Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-680.md) (V-2).
-- **Folge-Slices:** [slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) (F-5) und
+- **Folge-Slices:** [slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md)
+  (F-5) und
   [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (F-3 als U-71, Schreibsperre).
 - **Risiken aus §6:** eines entfallen, drei eingetreten und übergeben; Begründung dort.
 
