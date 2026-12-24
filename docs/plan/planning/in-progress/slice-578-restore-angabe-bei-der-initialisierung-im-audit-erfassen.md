@@ -108,8 +108,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Audit-Erfassung:** `AuditRecovery` hat in `blf-security` eine Umsetzung für Mandanten und Installation, auch
       bei nicht erreichbarem Schlüssel. Die Zellen R-1 bis R-6, R-14 bis R-19, R-21, R-23, R-25 bis R-27, R-29, R-30,
-      R-33 und R-34 in §3 laufen in `make test`, R-4, R-5, R-15, R-17, R-27 und R-28 in `make e2e-embedded`, der Fall am
-      Adapter zu R-17 in `make integration-test`.
+      R-33, R-34 und E-1 bis E-4 in §3 laufen in `make test`, R-4, R-5, R-15, R-17, R-27 und R-28 in
+      `make e2e-embedded`, der Fall am Adapter zu R-17 in `make integration-test`.
 - [ ] **Initialisierung:** Der Start der Referenzanwendung nimmt die Restore-Angabe des Betreibers entgegen und führt
       die vier Schritte aus §1 in ihrer Reihenfolge aus; er erfasst den Restore vor jedem anderen Schreiben ins Audit,
       ruft danach `applyRestore` der gebundenen Teilnehmer mit den wiederhergestellten Mandanten, wendet die Ablage an
@@ -153,7 +153,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditVerification.kt` | update | `restoredAt` an `recordRestore` und `recordInstallationRestore`; `recordRestore` liefert `Boolean`: `false` allein für einen nach dem Restore angelegten Mandanten; das KDoc von `AuditRecovery` zieht mit |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Lifecycle.kt` | update | `InitializationParticipant.applyRestore(restore, restoredTenants: Set<TenantId>)` |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Lifecycle.kt` | update | `InitializationParticipant.applyRestore(restore, restoredTenants: Set<TenantId>)`; Grenzen der Angabe in `RestoreNotice` (E-1, E-2); KDoc von `InitializationFailed` zu `parameter` und `tenantId` |
 | `tools/repo/ports/signaturstand.txt` | update | neu geschrieben mit `make port-signaturen-schreiben` |
 | `blf/core/blf-security/src/main/` (Paket `audit/chain`) | neu | `StoredAuditRecovery` setzt `AuditRecovery` um, `RestoredChain` liest die Kette und rechnet die Lücke, `AuditCheckpointCreation` wählt den Schlüssel und erzeugt und signiert den Prüfpunkt; die Signaturprüfung liegt gemeinsam mit den Prüfungen in `AuditCheckpointSignatures` |
 | `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/FrameworkLog.kt` | neu | Metrik und Logeintrag mit `tenant_id` bzw. `scope`; ohne `Observability` geht der Logeintrag an `System.Logger` (R-14). Erfassung und Initialisierung nutzen ihn |
@@ -211,6 +211,10 @@ S die Sekunden bis `restoredAt`, n die `sequence` des neuen Prüfpunkts):
 | R-32 | Bindung über die `Basiskomposition` übergeben, danach Start mit Restore-Angabe, erneute Übergabe und weiterer Start mit derselben Angabe | nach dem ersten Start gilt weder Bindung noch Belegung, nach dem weiteren bleiben beide | `operatorBindings` fehlt in den Teilnehmern des Restores in `Basiskomposition` | Unit (`BasiskompositionTest`) |
 | R-33 | Kette mit mehr als 100 Ereignissen vor dem Restore; zwei Starts mit derselben Angabe | `from` ist der Zeitpunkt des Kettenkopfs; ein `AUDIT_RESTORE`, ein Prüfpunkt | allein die erste Seite gelesen; `AUDIT_RESTORE` allein auf der ersten Seite gesucht | Unit |
 | R-34 | Transaktion der Erfassung scheitert ein-, vier- und fünfmal mit `CONFLICT`, einmal mit `UNAVAILABLE`; eigener Lauf: Lesen der Mandanten in der Initialisierung scheitert | bis zum fünften Versuch wiederholt, ein Ereignis und ein Prüfpunkt; danach und bei `UNAVAILABLE` sofort `PERSISTENCE_UNAVAILABLE` ohne Ereignis; eigener Lauf: `InitializationFailed` mit diesem Code und Ursache | keine Wiederholung; ein Versuch mehr; jeder Fehler wiederholt; `TransactionFailed` durchgereicht, je an Erfassung und Initialisierung | Unit |
+| E-1 | `RestoreNotice` mit letzter bekannter Nummer je Feld: 0, 10^15, −1, 10^15 + 1, `Long.MAX_VALUE`; ungültig allein der zweite Eintrag von `lastKnownSequences` | 0 und 10^15 gelingen, alles andere ist `IllegalArgumentException`; der Text nennt das Feld, nicht den Wert | eine Grenze fehlt oder ist um eins verschoben; `installationSequence` ungeprüft; allein der erste Eintrag geprüft; Wert im Text | Unit (`RestoreNoticeTest`) |
+| E-2 | `RestoreNotice` mit `restoredAt` am Rand und eine Nanosekunde davor bzw. danach | `1970-01-01T00:00:00Z` und `9999-12-31T23:59:59.999999999Z` gelingen, sonst `IllegalArgumentException` | eine der beiden Grenzen fehlt | Unit (`RestoreNoticeTest`) |
+| E-3 | Gespeicherte Nummer r des jüngsten Prüfpunkts, `restoreId` neu, je für einen Mandanten und die Installation: 2^53 − 2, 2^53 − 1, `Long.MAX_VALUE` | r = 2^53 − 2 gelingt mit n = 2^53 − 1; sonst `PERSISTENCE_UNAVAILABLE` mit `sequence`, beim Mandanten mit `tenantId`; Kette und Prüfpunkte unverändert | `IllegalStateException` statt des Codes; Grenze um eins verschoben, nach unten und oben; `tenantId` fehlt | Unit (`RestoreErfassungTest`) |
+| E-4 | `restoreId` erfasst, Prüfpunkt vorhanden; danach r = 2^53 − 1 bzw. `Long.MAX_VALUE`; dieselbe Angabe erneut | kein Fehler, kein zweites `AUDIT_RESTORE`, kein neuer Prüfpunkt, `recordRestore` liefert `true` | Grenze vor der Frage nach der erfassten `restoreId` geprüft | Unit (`RestoreNachholenTest`) |
 
 **Abgrenzung zu R-6:** Die `IllegalArgumentException` vor `sign` ist kein Signaturausfall, der Zweig aus R-5 fängt sie
 nicht ab. Als nicht erreichbar zählen allein `keys`, die Wahl des Schlüssels und `sign` (`SPEC-458` Nr. 2).
@@ -248,6 +252,7 @@ erfasst und wendet Löschung und Vermerk an“:
 | Nr. 5 (b) | Herkunft von `lastKnownSequence` beim Betreiber | Ausnahme: Handlung des Betreibers, steht in `betrieb-restore.md` |
 | Nr. 5 (c) | `AUDIT_RESTORE` mit seinen Feldern, ohne Kopf ohne `headAuditId` | R-3, R-17 |
 | Nr. 5 (d) | n mit und ohne L; verlorene Nummer in der Lücke; Kürzung danach; zu kleines L; Anker ohne vorigen Prüfpunkt und bei schadhaftem, auch mit ungültiger oder unbekannter Signatur | R-1, R-2, R-16, R-30 |
+| Nr. 5 (d) | keine höhere Nummer nach beschädigter gespeicherter Nummer: Code, Gegenstand, nichts angefügt; bei erfasster `restoreId` läuft der Start weiter | E-3, E-4 |
 | Nr. 5 (e) | Folgen je Teilnehmer, danach Ablage und Prüfung | R-8, R-10, R-11; Ausnahme: Inhalt der weiteren Folgen, §1 |
 | Nr. 5 (f) | Installation nach den Mandanten | R-3, R-7 |
 | Nr. 5 (g) | Ereignis bleibt, Start läuft weiter, Prüfpunkt steht aus und trägt Grenzen und jüngsten Kopf | R-5, R-19 |
@@ -263,9 +268,10 @@ erfasst und wendet Löschung und Vermerk an“:
 | Nr. 3 d) | vor jedem anderen Schreiben; `applyRestore` danach, auch an der Betreiberbindung (`SPEC-366` Nr. 8) | R-8, R-11, R-32; Ausnahme: Merkmal des Brokers und weitere Folgen, §1 |
 | Nr. 3 f) | Ablage danach, auch ohne Angabe | R-8, R-9, R-20 |
 | Nr. 3 g) | Prüfung ohne `lastKnownSequence` | R-5, R-10 |
-| Nr. 4 | Fehler mit Code, nichts bedient, festgeschriebene Schritte bleiben | R-11, R-12, R-20, R-34 |
+| Nr. 4 | Fehler mit Code, nichts bedient, festgeschriebene Schritte bleiben | R-11, R-12, R-20, R-34, E-3 |
 | Nr. 5 | erneuter Aufruf; mehrere Instanzen | R-4, R-11, R-13; Ausnahme: Zustände des Ports, slice-522 |
 | Nr. 6 | Form der `restoreId` | vorhandener Fall `RestoreNoticeTest` |
+| Nr. 6 | Grenzen von `restoredAt` und der letzten bekannten Nummern; 0; Text ohne Wert | E-1, E-2 |
 | Nr. 6 | Nummer je Mandant, fehlender Eintrag, Installation; einmal je `restoreId` und Mandant, auch am Teilnehmer; jede Instanz dieselbe Angabe | R-4, R-7, R-11, R-13 |
 | Nr. 6 | Nach dem Restore angelegter Mandant: Kein Schritt verwirft, schließt oder beendet etwas | R-26; Ausnahme: Teilnehmer späterer Slices belegen es mit ihren eigenen Folgen, der automatische Entzug einer Kampagne (`SPEC-312` Nr. 8 b)) in slice-509 |
 | Nr. 6 | Sperren bis zu einer Freigabe gelten auch für ihn und entstehen mit der nächsten Initialisierung | Ausnahme: Die Sperren bauen slice-674, slice-535 und spätere, §1 |
@@ -284,7 +290,7 @@ erfasst und wendet Löschung und Vermerk an“:
 | Nr. 6 | allein die Initialisierung ruft `AuditRecovery` | Ausnahme: Verdrahtung, prüft das Review |
 | `SPEC-085` `E2E-025` | Initialisierung mit `RestoreNotice` bei angehaltener, dann erreichbarer Ablage | R-12; Ausnahme: übrige Teile, geliefert mit slice-315 |
 | `SPEC-085` `E2E-028` | zwei Instanzen mit gleicher `restoreId`, `auditVerification` je Kette | R-13; Ausnahme: übrige Teile, slice-522 |
-| DoD: Audit-Erfassung | Erfassung je Geltungsraum, auch ohne erreichbaren Schlüssel | R-1 bis R-6, R-14 bis R-19, R-21, R-23, R-25 bis R-30, R-33, R-34 |
+| DoD: Audit-Erfassung | Erfassung je Geltungsraum, auch ohne erreichbaren Schlüssel | R-1 bis R-6, R-14 bis R-19, R-21, R-23, R-25 bis R-30, R-33, R-34, E-1 bis E-4 |
 | DoD: Initialisierung | vier Schritte, Teilnehmer, Prüfung je Kette | R-7 bis R-11, R-20, R-22, R-24, R-31, R-32 |
 | DoD: Nachweis | ganzer Weg an PostgreSQL; Anleitung | R-12, R-13; Anleitung prüft das Review |
 
@@ -302,10 +308,10 @@ erfasst und wendet Löschung und Vermerk an“:
 Die Fitness Function von [ADR-0215](../../adr/0215-restore-eines-mandanten-mit-dem-audit-ereignis-festhalten.md) trägt
 slice-661 (W-14, W-16 bis W-18), weil erst er `blf_restore` baut.
 
-**Umfang:** 34 Zellen in drei Liefer-Punkten, R-31 bis R-34 aus Review und Verifikation. Das Startreview vom
-2026-12-24 empfiehlt keinen Schnitt: Erfassen und Nachholen teilen Transaktion, Sperre, Rechnung der Lücke und
-Testaufbau. Baufolge: Prüfer (R-23), Erfassung, Startweg mit Teilnehmer, zuletzt das Nachholen. So bleibt die Naht aus
-§4 bis zum Schluss ohne Umbau möglich.
+**Umfang:** 38 Zellen in drei Liefer-Punkten, R-31 bis R-34 aus Review und Verifikation, E-1 bis E-4 zu F-3. Das
+Startreview vom 2026-12-24 empfiehlt keinen Schnitt: Erfassen und Nachholen teilen Transaktion, Sperre, Rechnung der
+Lücke und Testaufbau. Baufolge: Prüfer (R-23), Erfassung, Startweg mit Teilnehmer, zuletzt das Nachholen. So bleibt
+die Naht aus §4 bis zum Schluss ohne Umbau möglich.
 
 **Umziehende Fälle:** Benennt oder verlegt der Bau einen Testfall, steht er mit Ziel und Rest in einer Tabelle nach
 `SPEC-544` in diesem Abschnitt (`make umzugsbilanz`).
@@ -401,9 +407,8 @@ dasteht.
 - Jeder Start mit Angabe liest jede Kette von Anfang an und hält dabei die Sperre ihres Kettenkopfs; das Audit anderer
   Instanzen an derselben Kette wartet so lange. Die Anleitung lässt die Angabe nach dem Restore entfernen. —
   **Ausgang:** bei der Closure.
-- Ist die `lastKnownSequence` oder die `sequence` des jüngsten Prüfpunkts die höchste darstellbare Nummer (2^63 - 1),
-  endet der Start mit `IllegalStateException` statt mit `InitializationFailed`. `SPEC-428` Nr. 4 verlangt einen Code,
-  nennt für diesen Fall aber keinen; ihn legt die Spezifikation fest. — **Ausgang:** bei der Closure.
+- F-3 des Reviews: Für eine zu hohe Nummer in der Angabe oder im Bestand nannte die Spezifikation keinen Code. —
+  **Ausgang:** entfallen, `SPEC-428` Nr. 6 und `SPEC-222` Nr. 5 (d) legen Grenzen und Code fest; E-1 bis E-4 bauen es.
 
 ## 7. Closure-Notiz
 
