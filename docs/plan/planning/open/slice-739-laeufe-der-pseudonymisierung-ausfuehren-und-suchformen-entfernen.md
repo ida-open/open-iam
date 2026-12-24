@@ -18,7 +18,7 @@ Boundary „Löschen und Vernichten“) ·
 `SPEC-213` · `SPEC-242` (`PSEUDO-E2E-008`, `-012`) · `SPEC-248` (Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md))
 · `SPEC-443` · `SPEC-484` ·
-`SPEC-486` · `ARC-061` — gelesen, nicht geändert.
+`SPEC-486` · `SPEC-256` Nr. 9 · `ARC-061` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -65,7 +65,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Laufpfad:** Der Worker führt `PURGE_KEY_FORMS` in Gruppen mit Lease und Fencing bis `COMPLETED` oder
-      `QUARANTINED` aus, auditiert Anfang und Ende und lässt `REKEY_VAULT` liegen (B1 bis B9).
+      `QUARANTINED` aus, auditiert Anfang und Ende und lässt `REKEY_VAULT` liegen; ohne die Formtabelle der Werte
+      endet kein Lauf `COMPLETED` (B1 bis B9, B16a, B16b).
 - [ ] **Sicht:** `list`, `read` und `resume` sind in der Basiskomposition gebunden (B10 bis B12).
 - [ ] **Restore und Komposition:** Nach einem Restore legt der erste Abgleich den Lauf erneut an (`PSEUDO-E2E-012`, Teil
       „vernichteter `MAC`-Schlüssel“); `PSEUDO-E2E-008` und `BGW-SC-01` bis
@@ -118,6 +119,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `blf/core/blf-security/src/test/`, `blf/testing/blf-testing/src/test/` | neu | Unit-Zellen und Bindung der Szenarien an den Kern |
 | `komposition/Basiskomposition.kt` (`referenzanwendung`) | update | Port und Laufpfad binden |
 | `referenzanwendung/src/durchstich/` | neu | E2E-Zellen |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | update | B16a neben den Fällen der Übernahme aus slice-632 |
 | `tools/repo/process-proof/soll.tsv` | update | abgeleiteter Stand nach geänderter Komposition |
 | `docs/user/pseudonymisierung.md` | update | Fortschritt, Grenze aus §1 |
 | `harness/README.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets (`AGENTS.md` §4) |
@@ -127,7 +129,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 **Matrix nach Klassen.** Die Zellen sind im
 [Planreview](../../../reviews/2026-12-24-slice-739-740-plan-review.md) gelesen, B13a bis B13d im
 [Spec-Review](../../../reviews/2026-12-24-pseudonymisierungslaeufe-spec-review-2.md), gefahren ist noch
-keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
+keine. B16a und B16b kamen danach vom Architect aus slice-632 hinzu und sind noch ungeprüft. Unit läuft in `make test`,
+Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -149,6 +152,8 @@ keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in
 | B13d | zweite Initialisierung mit derselben `restoreId` | kein zweiter Lauf, kein zweites Ereignis | Unit | Anlage an die Restore-Angabe gebunden |
 | B14 | `PSEUDO-E2E-008`: ein Token von O1 und O2, O1 löschen, O2 löschen, `MAC`-Schlüssel vernichten, Prüfung der Kette | nach `SPEC-242`: `refCount` 1, dann entfernt; Scanner ohne Fund; keine Form, nicht bestätigbar; Kette ohne Befund | E2E | `release` je Objekt statt je Version; `equalityForms` bildet weiter für den Schlüssel |
 | B15 | `BGW-SC-01` bis `BGW-SC-09` mit dem Kern, `BGW-SC-04` mit vorbereitetem Abgleich | grün; der Bericht führt keinen Teil als `teil` | Unit (`make contract-test`) | gesperrter Mandant läuft; `ALL_TENANTS` vermischt Mandanten |
+| B16a | Fehlende `pfv_` am Speicher: ein Attribut mit Formen des vernichteten Schlüssels in `pfm_` und in früheren Versionen, `pfv_` nicht angelegt; danach die Übernahme aus slice-632 | volle Gruppen aus `pfm_` dürfen gelingen; die erste Gruppe, die `pfm_` nicht mehr füllt, scheitert ohne Wirkung, auch bei leerer `pfm_`: nie 0; nach der Übernahme entfernen die Gruppen bis 0 jede Form des Schlüssels aus `pfm_` und `pfv_`, auch die aus früheren Versionen; Formen eines zweiten Schlüssels bleiben | Integration | eine fehlende `pfv_` zählt als leer |
+| B16b | derselbe Stand mit dem Lauf `PURGE_KEY_FORMS`; danach `make value-form-upgrade` (slice-632) und `resume` | der Lauf endet nicht `COMPLETED`, nach den Versuchen ist er `QUARANTINED`; nach Übernahme und `resume` `COMPLETED`, und keine Form des vernichteten Schlüssels liegt in `pfm_` und `pfv_` | E2E | eine fehlende `pfv_` zählt als leer |
 
 **Satztabelle:**
 
@@ -170,6 +175,7 @@ keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in
 | Nr. 2 b), letzter Satz: beide Ablagen, Objektzustand und andere Formen unberührt | B4 |
 | Nr. 2 c): idempotent, Fortschritt abfragbar, Ereignis am Anfang und Ende, `reasonCode` | B2, B7, B9, B11 |
 | Nr. 2 d): Gruppe in Formen, `processed`, kein `total`, Ende bei 0, Übernahme, kein Provider | B1 bis B3, B6, B13a, B13b; Provider: B4 mit ausgefallenem Provider |
+| `SPEC-256` Nr. 9 e), f): zweite Ablage je Attribut, Bestand erst mit der Übernahme | B16a, B16b; die Übernahme selbst: [slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) |
 | Nr. 2 d), Grenze: Transaktion aus der Zeit vor der Vernichtung | Ausnahme: ausgewiesene Grenze, keine Zusage |
 | `SPEC-236` Nr. 4 a) und `PSEUDO-E2E-015`: angelegte Läufe gesperrter und vorgemerkter Mandanten ruhen | B9 |
 | `SPEC-248`: 500 | B6 |
@@ -185,7 +191,7 @@ keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | B15; die des Laufports [slice-168](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT` | `make contract-test`; der Port der Persistenz ändert sich nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): E2E-031 bis -034 | Ausnahme: anderer Gegenstand |
-| DoD Laufpfad / Sicht / Restore und Komposition | B1 bis B9 / B10 bis B12 / B13a bis B15 |
+| DoD Laufpfad / Sicht / Restore und Komposition | B1 bis B9, B16a, B16b / B10 bis B12 / B13a bis B15 |
 
 ## 4. Trigger
 
@@ -197,7 +203,10 @@ Architects zum Restore liegt vor und ändert den Schnitt nicht. Entschieden ist 
 slice-280 und slice-740.
 
 **Start** (`next` → `in-progress`):
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/`.
+[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
+[slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) liegen in `done/`. B16a und
+B16b brauchen die Übernahme aus slice-632; ein Reviewer hat beide Zellen gegen die Spezifikation gelesen, der Bericht
+liegt unter `docs/reviews/`.
 
 Erfüllt sind: `SPEC-241` Nr. 2 d) legt auf `main` fest, was eine Gruppe entfernt und was `processed` zählt; der Nutzer
 hat am 2026-12-24 entschieden, dass der Lauf allein die Zahl der entfernten Formen und die Kennung des vernichteten
