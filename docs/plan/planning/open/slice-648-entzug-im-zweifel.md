@@ -151,7 +151,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
-[slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) liegen in
+[slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) liegen in
 `done/`, und kein Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -181,6 +181,10 @@ dasteht.
   Re-Evaluierungs-Trigger der
   [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) beobachtet es —
   **Ausgang:** bei der Closure.
+- `SPEC-123` lässt zwei Lesarten zu, welcher Grund an einem `EVALUATE_RULE` steht, wenn erst der spätere Entzug eine
+  hinzugekommene Identität betrifft (Review von slice-651, F-4). Gebaut ist dort `UNDETERMINED_ATTRIBUTE`. Der Architect
+  stellt den Satz klar, bevor dieser Slice startet; er baut `REVOKED_IN_DOUBT` in dieselbe Rangfolge — **Ausgang:**
+  offen.
 
 ## 7. Closure-Notiz
 

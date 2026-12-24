@@ -2,7 +2,9 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.StandKey
@@ -13,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
@@ -23,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import io.github.pt9912.openiam.blf.model.CanonicalJson
@@ -193,6 +197,22 @@ internal class ProzessRechteFixture(
                 Record(mapOf("current_step" to text(after), "status" to text("RUNNING"))),
                 Record(mapOf("current_step" to text(before)))))
         }
+    }
+
+    /**
+     * Schreibt das berechnete `x_display_name` von [identity] mit Beleg und [context] als Urheber direkt im Speicher,
+     * ohne Neuberechnung und ohne Ereignis; `null` ist der unbestimmte Wert.
+     */
+    fun calculated(context: SecurityContext, identity: UUID, value: String?) = app.unitOfWork.execute(scope) { tx ->
+        val name = "x_display_name"
+        val old = checkNotNull(objects.find(tx, tenant, "identity", identity, forUpdate = true))
+        val written: ObjectValue = value?.let(::text) ?: UndeterminedValue
+        val causes = CauseSet.of(setOf(CauseOrigin.COMMAND),
+            setOf(ActorRecord(checkNotNull(context.issuer), context.principalId)))
+        val next = old.copy(version = old.version + 1, properties = old.properties + (name to written))
+        check(objects.update(tx, tenant, next, old.version, emptyMap(), mapOf(name to written), mapOf(name to causes)))
+        objects.record(tx, tenant, "identity", identity, next.version,
+            ObjectVersionProvenance(causes, changedAttributeIds = setOf(name)))
     }
 
     private fun update(context: SecurityContext, identity: UUID, attribute: String, value: String, command: String) {

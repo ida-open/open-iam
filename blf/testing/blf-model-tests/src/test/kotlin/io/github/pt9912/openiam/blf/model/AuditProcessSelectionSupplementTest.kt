@@ -61,6 +61,16 @@ class AuditProcessSelectionSupplementTest {
     }
 
     @Test
+    fun `die Wahl wegen eines unbestimmten Attributs liest mit ihrem Grund zurueck`() {
+        val event = base.copy(processSelection = base.processSelection!!.copy(
+            basisReason = AuditProcessSelection.Reason.UNDETERMINED_ATTRIBUTE, followUpInstanceId = null,
+        ))
+        assertEquals("UNDETERMINED_ATTRIBUTE",
+            (AuditJson.eventContent(event, "p")["processSelection"] as Map<*, *>)["basisReason"])
+        assertEquals(event, read(event))
+    }
+
+    @Test
     fun `die fehlende Herkunft nennt weder Kandidaten noch gesperrte Version und liest zurueck`() {
         assertEquals(
             mapOf("stepId" to "apply", "eventObjectVersion" to 3L, "basisReason" to "PROVENANCE_MISSING"),

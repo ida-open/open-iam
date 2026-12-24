@@ -36,6 +36,12 @@ internal object MutationRightsModel {
     /** Prozess aus [backgroundRules]. */
     const val TEAM_PROCESS = "team_nach_berechnung"
 
+    /** Prozess aus [revocationRules], der [TEAM_ROLE] beendet. */
+    const val REVOKE_PROCESS = "rolle_entziehen"
+
+    /** Wert von `x_given_name`, bei dem [revocationRules] die Rolle zuweist. */
+    const val GRANT_VALUE = "geben"
+
     /** Prozess aus [backgroundLinkRules]. */
     const val LINK_PROCESS = "link_nach_berechnung"
 
@@ -108,9 +114,10 @@ internal object MutationRightsModel {
      * Modell der Hintergrundverarbeitung: Steuerung der Regelpakete, Lesen und Ändern von Identitäten ohne
      * Berechtigung und die Regel `team`: `object.read` am Objekt des Prüftyps mit [TEAM_PERMISSION], dessen [LINK] auf
      * die Identität zeigt und dessen Attribut [teamAttribute] [TEAM_VALUE] ist. Keine Regel nennt den Prüftyp mit einer
-     * schreibenden Aktion oder eine Zuweisung.
+     * schreibenden Aktion oder eine Zuweisung. Mit [ownName] erlaubt die Regel
+     * `eigen` Inhabern von [TEAM_PERMISSION] das Löschen einer Identität, deren `x_display_name` [TEAM_VALUE] ist.
      */
-    fun background(teamAttribute: String = "summary"): ByteArray {
+    fun background(teamAttribute: String = "summary", ownName: Boolean = false): ByteArray {
         val identity = mapOf("typeId" to "identity")
         val rules = listOf(
             rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
@@ -122,7 +129,13 @@ internal object MutationRightsModel {
                     mapOf("op" to "literal", "type" to "TEXT", "value" to TEAM_VALUE),
                 )),
             ),
-        )
+        ) + listOfNotNull((rule("eigen", listOf("object.delete"), identity) + mapOf(
+            "permission" to TEAM_PERMISSION,
+            "condition" to mapOf("op" to "eq", "args" to listOf(
+                mapOf("op" to "attr", "source" to "resource", "name" to "x_display_name"),
+                mapOf("op" to "literal", "type" to "TEXT", "value" to TEAM_VALUE),
+            )),
+        )).takeIf { ownName })
         val objectId = "00000000-0000-0000-0000-000000000323"
         val case = mapOf("caseId" to "identity", "expected" to "ALLOW",
             "state" to mapOf(
@@ -166,6 +179,39 @@ internal object MutationRightsModel {
                "identityId":{"op":"attr","source":"resource","name":"${'$'}id"},
                "roleId":{"op":"literal","type":"UUID","value":"$TEAM_ROLE"}}}]}]}
     """.trimIndent().toByteArray()
+
+    /** Regelpaket allein mit der Berechnung von `x_display_name` einer Identität aus [input]. */
+    fun nameCalculation(version: String, input: String): ByteArray = """
+        {"formatVersion":"1","packageId":"name-berechnung","version":"$version","schemaRefs":["identity"],
+         "rules":[{"ruleId":"name","typeId":"identity","effect":{
+           "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"x_display_name",
+           "value":{"op":"attr","source":"resource","name":"$input"}}}]}
+    """.trimIndent().toByteArray()
+
+    /**
+     * Regelpaket mit zwei Prozessen bei jedem `ObjectChanged.v2` `UPDATED` einer Identität: Der erste weist ihr
+     * [TEAM_ROLE] zu, wenn `x_given_name` [GRANT_VALUE] ist. [REVOKE_PROCESS] beendet die Rolle, außer
+     * `x_given_name` ist [GRANT_VALUE] oder das berechnete `x_display_name` ist [TEAM_VALUE].
+     */
+    fun revocationRules(): ByteArray {
+        fun equal(name: String, value: String) = """{"op":"eq","args":[
+            {"op":"attr","source":"resource","name":"$name"},{"op":"literal","type":"TEXT","value":"$value"}]}"""
+        fun decide(id: String, condition: String) = """{"ruleId":"$id","typeId":"identity","when":$condition,
+            "effect":{"kind":"DECIDE","decision":"JA","explanation":"trifft zu"}}"""
+        fun process(id: String, rule: String, then: String, otherwise: String, step: String, command: String) = """
+            {"id":"$id","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"},
+             "steps":[{"stepId":"check","type":"EVALUATE_RULE","ruleId":"$rule"},
+               {"stepId":"route","type":"BRANCH","on":"check","then":"$then","otherwise":"$otherwise"},
+               {"stepId":"$step","type":"APPLY_COMMAND","commandType":"$command","fields":{
+                 "identityId":{"op":"attr","source":"resource","name":"${'$'}id"},
+                 "roleId":{"op":"literal","type":"UUID","value":"$TEAM_ROLE"}}}]}"""
+        val grant = equal("x_given_name", GRANT_VALUE)
+        val keep = """{"op":"or","args":[$grant,${equal("x_display_name", TEAM_VALUE)}]}"""
+        return """{"formatVersion":"1","packageId":"rollen-entzug","version":"1","schemaRefs":["identity"],
+            "rules":[${decide("geben", grant)},${decide("bleibt", keep)}],
+            "processes":[${process("rolle_geben", "geben", "assign", "END", "assign", "ASSIGN_ROLE")},
+              ${process(REVOKE_PROCESS, "bleibt", "END", "revoke", "revoke", "END_ASSIGNMENT")}]}""".toByteArray()
+    }
 
     /**
      * Regelpaket der Hintergrundverarbeitung mit Relationsbefehl: die Rechenregeln aus [backgroundRules] und der Prozess

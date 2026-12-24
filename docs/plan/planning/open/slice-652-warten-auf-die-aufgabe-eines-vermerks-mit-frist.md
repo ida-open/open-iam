@@ -146,11 +146,11 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | `SPEC-124`: `blockWaits` zählt, Neubeginn, fehlend gilt 0; Logeintrag ohne Zählung am Ende | T1, T2 |
 | `SPEC-124`: fehlt eines der Felder, gilt der Beleg nicht | B5 |
 | `SPEC-401` Nr. 4 h), achtens | W1 bis W3; seine Signale [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) W6 |
-| `SPEC-401` Nr. 4 h), neuntens bis zwölftens, hier getragene Teile | B1, B2; T1, T2; T3 bis T5, B3; B4, B5; übrige Teile: Tabelle in §1 von [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
+| `SPEC-401` Nr. 4 h), neuntens bis zwölftens, hier getragene Teile | B1, B2; T1, T2; T3 bis T5, B3; B4, B5; übrige Teile: Tabelle in §1 von [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Neuntens“, Teile „vor dem Auslöser“ und „Stand ohne die Stelle“ (`make test`, `make e2e-embedded`) | B2, B1 |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zehntens: Person verzögert“ · „Zehntens: Dritter“ (`make test`, `make e2e-embedded`) | T1, T2 · T1 mit V |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Elftens“ (`make test`) | T3 bis T5, B3 |
-| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zwölftens“ (`make test`): Urheber der Beiträge · offener Eintrag · fehlendes Feld | B4 · B4 · B5; übrige Teile [slice-648](slice-648-entzug-im-zweifel.md) und [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zwölftens“ (`make test`): Urheber der Beiträge · offener Eintrag · fehlendes Feld | B4 · B4 · B5; übrige Teile [slice-648](slice-648-entzug-im-zweifel.md) und [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), hingenommene Bedrohungen | Ausnahme: hingenommen; der Dritte steht in T1, die übrigen haben keinen Beleg, den ein Fall prüfen könnte |
 | DoD Beleg / Warten / Frist | B1 bis B5 / W1 bis W3 / T1 bis T5 |
 

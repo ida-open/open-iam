@@ -111,7 +111,7 @@ Aussagen-Berührung steht hier gar nicht.
 **Größe:** etwa 10 Kotlin-Dateien. **Gemeinsame Dateien:** `ProcessKernel.kt` und
 `tools/repo/process-proof/` mit
 [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) und
-[slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md);
+[slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md);
 `Basiskomposition.kt` mit
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
@@ -171,7 +171,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`.
 [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegt in `done/`:
 Er ändert dieselbe Wiederholung in `ProcessKernel.kt` und liefert den Ausfall aus `prepare` und `apply`.
-[slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md)
+[slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md)
 ändert `ProcessKernel.kt` und `soll.tsv` ebenfalls; dieser Slice läuft nicht neben ihm.
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt in `done/`.
 

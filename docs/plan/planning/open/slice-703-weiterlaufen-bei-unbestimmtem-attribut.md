@@ -47,7 +47,7 @@ auslösenden Objekt bleibt es beim gescheiterten Versuch.
 angenommen. Den Bau hat er nicht freigegeben.
 
 **Stand nach den Vorgängern:** Nach
-[slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) wirkt O bei
+[slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) wirkt O bei
 unbestimmtem
 Attribut allein, wenn der nächste Befehl ein Entzug ist. Nach
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) läuft der Prozess nach einem
@@ -63,7 +63,7 @@ Scheitern weiter, aber nicht bei `EVALUATION_BASIS_DORMANT`. Ob eine Änderung f
   hängt: Ihnen fehlt der Beleg.
 - Kein Warten auf verbleibende Versuche: Der Operator hat „sofort“ gewählt.
 - Keine Änderung am unmittelbaren Entzug und am Warten auf eine eigene Schreibung —
-  [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) und
+  [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) und
   [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Beide gehen vor (U10, Y1).
 - Kein neuer Grund, Fehlercode oder neue Aktion im Audit und keine Änderung an Speicher und Schema: Die vorhandenen
   Angaben reichen.
@@ -195,7 +195,7 @@ der Vorlage unter `docs/reviews/`.
 **Start** (`next` → `in-progress`): Der Operator muss den Bau noch eigens freigeben; am 2026-12-23 hat er allein die
 Entscheidung angenommen. `wave-014-nachtraege-am-kern` ist eröffnet, und es liegen in `done/`:
 
-- [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) und
+- [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) und
   [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md), deren Regeln dieser
   Slice erweitert,
 - [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) für den Wert auf O und

@@ -45,9 +45,9 @@ internal class CandidateOriginStructureTest {
             calls, Boundary(processStep.name, "prepare", candidate.name, rawTarget),
         ))
         val choose = processType("ProcessStandwahl")
-        for (factory in listOf("original", "locked")) {
+        for ((factory, place) in listOf("original" to "originalCandidate", "locked" to "choose")) {
             assertEquals(emptySet<CallFinding>(), boundaryFindings(calls, Boundary(
-                choose.name, "choose", null, candidate.name.replace('.', '/') + "\$Companion.$factory:",
+                choose.name, place, null, candidate.name.replace('.', '/') + "\$Companion.$factory:",
             )))
         }
         assertEquals(emptySet<CallFinding>(), boundaryFindings(calls, Boundary(

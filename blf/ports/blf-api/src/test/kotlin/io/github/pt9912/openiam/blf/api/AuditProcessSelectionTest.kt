@@ -54,6 +54,14 @@ class AuditProcessSelectionTest {
     }
 
     @Test
+    fun `UNDETERMINED_ATTRIBUTE nennt allein eine Wahl von O`() {
+        val undetermined = executed.copy(basisReason = AuditProcessSelection.Reason.UNDETERMINED_ATTRIBUTE)
+        assertThrows<IllegalArgumentException> { draft(undetermined) }
+        val chosen = undetermined.copy(candidate = ProcessDecisionBasis.Candidate.O)
+        assertEquals(chosen, draft(chosen).processSelection)
+    }
+
+    @Test
     fun `REJECTED nennt EVALUATION_ERROR und PROVENANCE_MISSING ohne Kandidaten`() {
         assertThrows<IllegalArgumentException> { draft(missing, "REJECTED", "OBJECT_NOT_FOUND") }
         assertThrows<IllegalArgumentException> {

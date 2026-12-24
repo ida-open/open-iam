@@ -91,6 +91,10 @@ Eine Prozessinstanz führt einen Prozess aus einem aktiven Regelpaket Schritt f�
 
 `COMPLETED`, `FAILED` und `ABORTED` sind Endzustände; aus keinem führt ein Übergang zurück.
 
+**Unbestimmtes Attribut:** Liest ein Schritt ein unbestimmtes Attribut des auslösenden Objekts, zählt das als
+gescheiterter Versuch. Ein Entzug, der schon beim Ereignis feststand, wirkt trotzdem; die Bedingungen stehen unter
+[Befehle eines Prozesses](regelpakete.md#nachschlagen-befehle-eines-prozesses).
+
 **Wenn es scheitert:** Prozesse ausführen und den Stand verfolgen: [Prozesse
 ausführen](komposition.md#prozesse-ausführen). Den Abbruch legt ein Paketstand mit `processAborts` fest, siehe [Felder
 der Datei](regelpakete.md#nachschlagen-felder-der-datei).

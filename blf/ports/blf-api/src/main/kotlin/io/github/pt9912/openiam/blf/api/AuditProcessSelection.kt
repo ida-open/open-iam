@@ -17,13 +17,14 @@ data class AuditProcessSelection(
 ) {
     enum class Reason {
         FOREIGN_CHANGE, ADDED_IDENTITY, OWN_ADVANTAGE_FALLBACK, RETURN_LIMIT, BRANCH_CHANGE, PROVENANCE_MISSING,
+        UNDETERMINED_ATTRIBUTE,
     }
 }
 
 /**
  * `processSelection` steht allein bei `PROCESS_STEP_SELECTION` in der Kette des Mandanten, mit `objectRef` der Art
  * `PROCESS_INSTANCE`. `EXECUTED` nennt beide Versionen und den Kandidaten; `REJECTED` nennt `EVALUATION_ERROR` mit
- * `PROVENANCE_MISSING` und keinen Kandidaten.
+ * `PROVENANCE_MISSING` und keinen Kandidaten. `UNDETERMINED_ATTRIBUTE` nennt allein eine Wahl von O.
  */
 internal fun AuditEventDraft.checkProcessSelection() {
     val selection = processSelection ?: return
@@ -32,6 +33,10 @@ internal fun AuditEventDraft.checkProcessSelection() {
     require(tenantId != null && objectRef.kind == "PROCESS_INSTANCE") {
         "PROCESS_STEP_SELECTION bezeichnet eine Prozessinstanz des Mandanten"
     }
+    require(
+        selection.basisReason != AuditProcessSelection.Reason.UNDETERMINED_ATTRIBUTE ||
+            selection.candidate == ProcessDecisionBasis.Candidate.O,
+    ) { "UNDETERMINED_ATTRIBUTE nennt eine Wahl von O" }
     when (outcome) {
         "EXECUTED" -> require(
             selection.eventObjectVersion != null && selection.lockedObjectVersion != null &&

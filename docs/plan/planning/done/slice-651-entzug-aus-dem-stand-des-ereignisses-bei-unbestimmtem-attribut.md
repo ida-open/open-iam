@@ -102,32 +102,33 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Befehl:** Liest N ein unbestimmtes Attribut und führt O als nächsten Befehl zu `END_ASSIGNMENT` oder
-      `DELETE_RELATION`, wirkt O nach `SPEC-401` Nr. 4 d) bis f), ohne gescheiterten Versuch. Jeder andere Befehl von O
-      bleibt ein gescheiterter Versuch.
-- [ ] **Regelschritt:** Dasselbe gilt am `EVALUATE_RULE`; er hält das Regelresultat von O mit `decisionId`, Beleg und
+- [x] **Befehl:** Liest N ein unbestimmtes Attribut, führt die Instanz eine leere Liste `originalState` und
+      führt O als nächsten Befehl zu `END_ASSIGNMENT` oder `DELETE_RELATION`, wirkt O nach `SPEC-401` Nr. 4 d) bis f),
+      ohne gescheiterten Versuch. Jeder andere Befehl von O bleibt ein gescheiterter Versuch, auch wenn dahinter ein
+      Entzug folgt.
+- [x] **Regelschritt:** Dasselbe gilt am `EVALUATE_RULE`; er hält das Regelresultat von O mit `decisionId`, Beleg und
       Urhebern fest. Hat N ein Ergebnis, bleibt der gewöhnliche Regelschritt wie bisher (Regressionsfall V13).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] `ProzessStandwahlPostgresTest.kt` liegt unter `referenzanwendung/` und ist damit Auslöser nach `SPEC-542` Anm. 10
+- [x] `ProzessStandwahlPostgresTest.kt` liegt unter `referenzanwendung/` und ist damit Auslöser nach `SPEC-542` Anm. 10
       Nr. 7. Die Closure fährt `make e2e-embedded` und `make keycloak-e2e-embedded` nacheinander auf dem Stand für
       `main`, nach dem letzten Merge von `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün: Exit 0 auf `223d967e3`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -144,14 +145,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `AuditProcessSelectionTest.kt`, `AuditProcessSelectionSupplementTest.kt` | update | Grund `UNDETERMINED_ATTRIBUTE`; bestehende Ereignisse behalten Bytes und Hashes |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, `ProcessCommandStep.kt`, bei Bedarf `ProcessWegwechsel.kt` und `CheckedProcessCandidate.kt` | update | Wahl von O ohne Befehl von N, nächster Befehl von O, Folgeinstanz; `Wahl` verlangt heute O und N |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `applyStep`, Zweig `EvaluateRule`: bei diesem Ausgang N und O als Kandidaten unter der Objektsperre; der Schritt hält das Resultat von O. Hat N ein Ergebnis, bleibt es bei dessen Resultat (V13). Die Zählung der Konflikte in `StepConflicts.kt` (slice-650) bleibt unverändert |
-| `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt`; neue Klasse für V1 bis V11 und V13 (`blf-process`) | update / neu | Zellen der Stufe Unit; V6 braucht eine Instanz, der die Liste fehlt |
-| `ProcessStepEvaluationTest.kt`, `CandidateReadStandTest.kt` (`blf-testing`) | update | der neue Ausgang der Auswertung (V7, V8); gemeinsamer Lesestand auch nach diesem Ausgang |
+| `StandwahlFixture.kt`, `OriginalStateFixture.kt`; neue Klasse für V1 bis V11 und V13 (`blf-process`) | update / neu | Zellen der Stufe Unit; V6 braucht eine Instanz, der die Liste fehlt |
+| `ProcessStepEvaluationTest.kt`, `CandidateOriginStructureTest.kt` (`blf-testing`) | update | der neue Ausgang der Auswertung (V7, V8); Bildungsorte der geprüften Kandidaten (K1) |
 | neue Klasse für V12 (`blf-testing`), Aufbau nach `ProcessPseudonymKernelWorld.kt` | neu | der Kern mit der echten Auswertung und Relationen; zwischen zwei Auswertungen schreibt eine andere Transaktion |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Zellen der Stufe E2E |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessRechteFixture.kt`, `MutationRightsBackgroundPostgresTest.kt`, `MutationRightsFixture.kt`, `MutationRightsModel.kt` | update | Zellen der Stufe E2E |
 | `docs/user/regelpakete.md` | update | der neue Fall von `PROCESS_STEP_SELECTION` mit seinem Grund |
 | `docs/user/auftraege-und-warteschlangen.md` | update | wann ein Prozess trotz unbestimmtem Attribut entzieht |
-| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen. slice-650 ändert darin die Zeilen zu `retrying`, `applyWithRights`, `fail`, `claimDue` und `advance`; das Delta dieses Slice wird erst auf dem Stand mit slice-650 gebildet und vor dem Fortschreiben gelesen |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `tools/repo/process-proof/soll.tsv`, `tools/repo/process-proof/JvmProofPolicy.java` | update | Sollform der geänderten Klassen und Prüferlisten der verschobenen Körper. slice-650 ändert darin die Zeilen zu `retrying`, `applyWithRights`, `fail`, `claimDue` und `advance`; das Delta dieses Slice wird erst auf dem Stand mit slice-650 gebildet und vor dem Fortschreiben gelesen |
+| `docs/developer/spec-abdeckung.md`, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 16 Kotlin-Dateien, 14 Zellen, zwei Liefer-Punkte.
 
@@ -173,7 +174,62 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | V11 | Reihenfolge im Commit, am Befehl und am `EVALUATE_RULE`: O wirkt mit `DELETE_RELATION`; der Schritt danach liest über diese Relation | N und der Weg von O samt Regeln dahinter sind vor der ersten Schreibung ausgewertet, danach wertet die Transaktion keinen Kandidaten aus; der Schritt danach liest in eigener Transaktion die Relation als beendet | Unit | der Weg von O oder der Schritt danach wird nach der Schreibung in derselben Transaktion ausgewertet und liest die Relation noch |
 | V12 | Gemeinsamer Lesestand am Befehl und am `EVALUATE_RULE`: Die Regel liest `k` und ein Attribut über eine Relation. Zwischen den Auswertungen der beiden Kandidaten ändert eine andere Transaktion das Zielobjekt oder entfernt die Kante, je ein Lauf je Schrittart. Eigener Lauf am Befehl: Eine Regel davor liest dieselbe Relation und hat auf beiden Kandidaten ein Ergebnis; dazwischen erweitert jemand die Urhebermenge | Beide verwenden Zielobjekt, Kantenmenge und Urhebermenge, die der zuerst ausgewertete gelesen hat. Eine Urhebermenge, die N wegen des unbestimmten Attributs nicht gelesen hat, nimmt O aus dem neuesten Stand | Unit | der Regelschritt wertet N am gespeicherten Objekt aus und O als Kandidaten; der zweite Kandidat liest neu |
 | V13 | `EVALUATE_RULE` unter `ObjectChanged.v2`, N hat ein Ergebnis: (a) O ergäbe das andere; (b) dazu ist eine betroffene Identität hinzugekommen; (c) die Ereignisversion ist gelöscht | je das Resultat von N wie bisher, mit `decisionId` und Urhebern, ohne `processBasis`; O wird nicht ausgewertet, kein `PROCESS_STEP_SELECTION`, keine Folgeinstanz | Unit | der Regelschritt wählt wie der Befehl; `processBasis` steht auch ohne Wahl; die Historie wird vor N gelesen |
-| K1 | der Weg von O entsteht allein aus Auswertungen derselben Transaktion | Prüfung grün | `make process-proof-check` | ein weiterer Ort bildet ihn |
+| K1 | der Weg von O entsteht allein aus Auswertungen derselben Transaktion | Prüfung grün | `CandidateOriginStructureTest` (`make test`); `make process-proof-check` führt diese Orte nicht | ein weiterer Ort bildet ihn |
+
+**Verfeinerung vor dem Code:**
+
+- **Ausgang der Auswertung:** `UndeterminedAttributeRead` in `ProcessReadCauses.kt` ist eine `BlfException` mit den
+  gelesenen direkten Positionen. Der Fehlercode bleibt je Lesart der bisherige: `EVALUATION_BASIS_DORMANT` bei der
+  Regel, `EVALUATION_ERROR` beim Feld. Der Kern entscheidet am Typ, nie am Code. Ein Befehl wertet alle Felder aus,
+  bevor er scheitert; liest eines ein unbestimmtes Attribut, geht das einem Feld ohne Wert vor. Ein Feld
+  `properties.*` trägt den unbestimmten Wert weiter; der Kern erkennt ihn dort an den Werten von N.
+- **Befehl:** Es bleibt bei O vor N unter der Objektsperre. Liest N unbestimmt und ist `originalState` leer, bildet der
+  Kern den Weg von O ein zweites Mal, nur bis zum nächsten Befehl. Eine Regel dahinter kann den Entzug dann nicht
+  aufhalten, auch wenn sie auf O scheitert. Eine unbestimmte Lesung von O scheitert deshalb erst, wenn N ein Ergebnis
+  hat.
+- **Regelschritt:** Zuerst läuft die bisherige Auswertung am gespeicherten Objekt. Nur wenn sie ein unbestimmtes
+  Attribut meldet, sperrt der Schritt das Objekt und wertet N als Kandidaten aus, bei unbestimmtem Ausgang danach O bis
+  zum nächsten Befehl. Hat N unter der Sperre doch ein Ergebnis, gilt es ohne `processBasis`. Bleibt der Weg gleich,
+  hält der Schritt die Resultate von O bis zu ihm selbst fest, auch die früherer Regeln: Ein `BRANCH` danach kann sie
+  lesen.
+- **`ADDED_IDENTITY`** verlangt wie bisher einen jetzt auswertbaren Befehl (`SPEC-401` Nr. 4 c)). Am `EVALUATE_RULE` und
+  beim Wegwechsel ohne Befehl nennt das Audit deshalb `UNDETERMINED_ATTRIBUTE`; die Folgeinstanz legt der Commit des
+  Befehls an.
+- **V4, `INVOKE_ACTIVITY` und `EMIT_EVENT`:** `RulePackageReader` weist beide Schrittarten ab, und `Step` ist
+  versiegelt ohne sie. Der eigene Lauf ist heute nicht herstellbar; ihn tragen
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) und
+  [slice-296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md).
+  Alle übrigen Läufe von V4 bleiben hier.
+- **V6, `ObjectChanged.v1`:** Der Leser kennt als Objektauslöser allein `ObjectChanged.v2`. Den Lauf mit einer anderen
+  Auslöserart deckt `RoleAssignmentChanged.v1`: Auch dort fehlt die Ereignisversion, und der Versuch
+  scheitert wie bisher.
+- **Vorrang der Fehler:** Scheitert O, gilt wie bisher sein Fehler vor dem von N. Allein der Entzug nach (7) geht ihm
+  vor, weil dessen Weg am nächsten Befehl endet: Ein Fehler von O dahinter hält ihn nicht auf, gleich aus welchem Grund.
+- **`CandidateOriginStructureTest`:** Der eine Bildungsort des geprüften Kandidaten O ist jetzt `originalCandidate`, das
+  der volle und der begrenzte Weg gemeinsam nutzen; der von N bleibt `choose`.
+- **E2E:** V1 läuft in `MutationRightsBackgroundPostgresTest` mit der echten Kette, von der abgewiesenen Berechnung bis
+  zur Folgeinstanz. Die Fälle zu V1, V2 und V4 in `ProzessStandwahlPostgresTest` schreiben das berechnete
+  `x_display_name` und seinen unbestimmten Wert mit Beleg direkt im Speicher. V4 fährt dort `ASSIGN_ROLE` am
+  Regelschritt und am Befehl, `UPDATE_OBJECT` und `END` als Unit.
+- **`make process-proof-check`:** Die Prüferlisten nennen die Körper, die der Umbau verschob: `ProcessKernel.decided`,
+  `ProcessCommandStep.undetermined` und `proven` sowie `reason`, `based` und `resultsWith` in derselben Datei.
+
+| Zelle | Zusätzliche Läufe | Rote Mutation |
+|---|---|---|
+| V1 | E2E mit echter Kette: U aktiviert eine Fassung der Berechnung, deren Wert U nützte; sie weist ihn ab, danach endet Us Rolle mit `ADDED_IDENTITY` und Folgeinstanz | der Fehler von N beendet den Versuch; `UNDETERMINED_ATTRIBUTE` verdrängt `ADDED_IDENTITY` |
+| V2 | die `decisionId` ist die Kennung, die die Auswertung auf O ergab | eine beliebige Kennung |
+| V3 | der Warteschritt auf dem Weg von O ist ein `WAIT_FOR_EVENT` | `WAIT_FOR_EVENT` beendet die Suche |
+| V4 | der Entzug steht hinter `ASSIGN_ROLE` bzw. `UPDATE_OBJECT`, je am Regelschritt und am Befehl: gescheiterter Versuch, nichts wirkt | der Kern sucht den nächsten Entzug statt des nächsten Befehls |
+| V13 | die `decisionId` ist die Kennung der Auswertung am Stand beim Schritt, in (d) die von N | eine beliebige Kennung |
+| V2 | eine frühere Regel ergab auf N „ja“, auf O „nein“, und erst nach dem fälligen Regelschritt verzweigt ein `BRANCH` darauf | allein das Resultat des fälligen Schritts kommt von O |
+| V3 | hinter dem Entzug auf dem Weg von O liest eine Regel ein Attribut, das schon beim Ereignis unbestimmt war | der Weg von O wird bis `END` ausgewertet |
+| V3 | hinter dem Entzug scheitert die Regel auf O aus einem anderen Grund | allein ein unbestimmtes Attribut dahinter wird übergangen |
+| V5 | O liest unbestimmt, N scheitert anders oder ihm fehlt ein Beleg: ein gezählter Versuch | der Fehler von N entscheidet |
+| V6 | ohne Liste und ohne Herkunftsbeleg der Ereignisversion am `EVALUATE_RULE`: gescheiterter Versuch, kein `FAILED` | die Herkunft wird vor der Liste geprüft |
+| V7 | ein Feld ohne Wert steht vor dem Feld, das unbestimmt liest | das erste Feld ohne Wert entscheidet |
+| V8 | einer Zwischenversion, die `k` ändert, fehlt der Beleg, am Befehl und am `EVALUATE_RULE`: `FAILED` mit `PROVENANCE_MISSING` | die Fremdherkunft von N wird übergangen |
+| V9 | zusätzlich mit der echten Auswertung in der Klasse für V12 | wie V9 |
+| V13 | (d) die Auswertung am gespeicherten Objekt liest unbestimmt, N unter der Sperre hat ein Ergebnis | das Ergebnis von N wird übergangen; es trägt `processBasis` |
 
 **Satztabelle:**
 
@@ -185,7 +241,7 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | (7): O trägt es aus der Ereignisversion und führt zum Entzug; Urheber von O; kein gescheiterter Versuch | V1, V3, V9 |
 | (7): sonst gilt k), andernfalls scheitert der Versuch; `SPEC-340` Nr. 3 d) und Nr. 7 a) | Scheitern: V4, V5, V8; k) mit belegter Änderung am auslösenden Objekt: Ausnahme, [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
 | (7): hinzugekommen sind auch Identitäten fremder Änderungen; f) | V10 |
-| (7): der nächste Befehl zählt auch hinter Warteschritten, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` | V3; V4 |
+| (7): der nächste Befehl zählt auch hinter Warteschritten, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` | Warteschritte: V3; anderer Befehl davor: V4; `INVOKE_ACTIVITY` und `EMIT_EVENT`: Ausnahme, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) und [slice-296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md) |
 | `SPEC-123`: `UNDETERMINED_ATTRIBUTE`, Vorrang von `ADDED_IDENTITY` | V10 |
 | (7): Regelschritt mit `decisionId` und Beleg der Auswertung auf O; `SPEC-462` Nr. 3; `SPEC-124` | V2, V3 |
 | `SPEC-462` Nr. 2 c) und Nr. 3: Ohne unbestimmtes Attribut gilt am Regelschritt der Stand beim Schritt | V13 |
@@ -258,10 +314,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Bis [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) entzieht der Schritt, statt eine
-  Neuberechnung
-  nach
-  einer Aktivierung abzuwarten. Er nimmt damit höchstens eine Rolle, die der neue Wert erhielte — **Ausgang:** bei der
-  Closure.
+  Neuberechnung nach einer Aktivierung abzuwarten. Er nimmt damit höchstens eine Rolle, die der neue Wert erhielte —
+  **Ausgang:** eingetreten als Grenze des gebauten Stands, übergeben an slice-642: Zelle W11 verlangt das Warten vor dem
+  Entzug, am Befehl und am Regelschritt.
 
 ## 7. Closure-Notiz
 
@@ -277,7 +332,68 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, 2026-12-24.** Wird ein berechnetes Attribut nach dem Ereignis unbestimmt, endet die Rolle jetzt aus dem Stand
+des Ereignisses, statt dass der Prozess nach seinen Versuchen mit `FAILED` stehen bleibt. Das gilt am Befehl und am
+Regelschritt, solange der Prozess am auslösenden Objekt nichts geschrieben hat.
+
+- **Was hat funktioniert:** Das Startreview ergänzte V13; der gewöhnliche Regelschritt blieb damit nachweislich, wie er
+  war. V12 läuft mit der echten Auswertung.
+- **Was ging anders als geplant:**
+  - F-1: Die E2E-Fälle schrieben den unbestimmten Wert von Hand. Ein Fall fährt jetzt die ganze Kette, von der
+    abgewiesenen Berechnung bis zur Folgeinstanz.
+  - F-2: Der Umbau zog sechs Körper in neue Methoden, die `make process-proof-check` nicht kannte. Das Gate blieb grün
+    und hielt sie nicht mehr. Die Prüferlisten nennen sie jetzt.
+  - V-1: Kein Fall hielt, dass der nächste **Befehl** zählt und nicht der nächste Entzug. V4 hat dafür vier Läufe mehr.
+- **Berichte:** [Startreview](../../../reviews/2026-12-23-plan-slice-651-startreview.md): 2 MEDIUM, 3 LOW,
+  eingearbeitet.
+  [Review](../../../reviews/2026-12-24-slice-651-review.md) mit Nachschau: 2 MEDIUM, 1 LOW, behoben mit `2ee2a2634`;
+  2 INFO, unten mit Träger.
+  [Verifikation](../../../reviews/2026-12-24-slice-651-verifikation.md): bestätigt mit der Auflage V-1; 1 MEDIUM, 4 LOW,
+  1 INFO, alle behoben mit `2ee2a2634`. Die Nachschau hat das bestätigt.
+- **Läufe zur Closure,** nach dem letzten Merge von `main` (`b3573b461`):
+
+  | Lauf | Commit | Exit | Nachweis |
+  |---|---|---|---|
+  | `make test`, `make contract-test`, `make integration-test`, `make spec-abdeckung` | `7b67e37cd` | je 0 | Angabe des Koordinators; dazu Stempel und Matrix in `223d967e3` |
+  | `make gates` | `223d967e3` | 0 | Gate-Nachweis nennt diesen Commit |
+  | `make e2e-embedded` | `223d967e3` | 0 | Laufnachweis: 267 Fälle, kein Fehler, keiner übersprungen; darin „nach der abgewiesenen eigenen Berechnung endet die Rolle aus dem Stand des Ereignisses“ aus `MutationRightsBackgroundPostgresTest` (F-1) |
+  | `make keycloak-e2e-embedded`, danach | `223d967e3` | 0 | Laufnachweis: 14 Fälle und der ganze Weg, kein Fehler, keiner übersprungen |
+
+  Der Laufnachweis von `make keycloak-e2e-embedded` nennt den Arbeitsbaum nicht sauber: Kurz nach dem Beginn des ersten
+  Laufs kam die Nachschau im Review-Bericht hinzu. Geändert war bei der Closure allein diese Datei. Sie liegt unter
+  `docs/` und gehört zur Ausnahme nach `SPEC-542` Anm. 10 Nr. 6 b); der Lauf gilt. `make e2e-report` nähme ihn nicht an.
+
+  Zwischen `7b67e37cd` und `223d967e3` ändern sich allein Matrix und `stempel/`, danach allein Dateien unter `docs/`.
+  `tools/repo/stempel.sh check`, die Prüfung von `make stempel-check`, nennt keine Einheit ohne gültigen Stempel.
+
+  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push.
+- **Lerneintrag, benannte Spec-Lücke:** `SPEC-123` lässt offen, welchen Grund das Audit an einem `EVALUATE_RULE` nennt,
+  wenn erst der spätere Entzug eine hinzugekommene Identität betrifft (F-4). Gebaut ist `UNDETERMINED_ATTRIBUTE` am
+  Regelschritt und `ADDED_IDENTITY` am Befehl; die Folgeinstanz entsteht in beiden Lesarten. Den klarstellenden Halbsatz
+  schreibt der Architect.
+- **Beobachtungs-Register:** neu
+  [Wächter ohne Gegenstand](../observations/BEO-ALL/waechter-verliert-gegenstand-beim-umbau/evidence/slice-651.md)
+  (F-2).
+  Belege zu
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-651.md) (V-1 bis V-3),
+  [Beleg auf anderem Weg](../observations/BEO-ALL/dod-messung-auf-anderem-weg-erhoben/evidence/slice-651.md) (F-1),
+  [Lesart offen](../observations/BEO-ALL/praezisierung-laesst-lesart-offen/evidence/slice-651.md) (F-4),
+  [Kommentar neben dem Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-651.md) (F-3,
+  Nachschau),
+  [DoD sagt Ungebautes zu](../observations/BEO-ALL/dod-sagt-ungebautes-zu/evidence/slice-651.md) (V-4),
+  [Nachweis ohne Träger](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-651.md) (V-5),
+  [Plan-Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-651.md) (V-6) und
+  [Änderung im Lauf](../observations/BEO-ALL/zwei-gegenstaende-in-einer-arbeitskopie/evidence/slice-651.md)
+  (Lauf mit Keycloak).
+- **Offen mit Träger:**
+
+  | Punkt | Träger |
+  |---|---|
+  | F-4: Halbsatz in `SPEC-123` | Architect; [slice-648](../open/slice-648-entzug-im-zweifel.md) §6 verlangt ihn vor dem Start, weil er die Gründe erweitert |
+  | KDoc des neuen E2E-Falls sagt „nein“, der Wert von `x_display_name` ist „gesperrt“ | [slice-696](../open/slice-696-validierungen-am-prozessbefehl-auswerten.md) §6, sofern kein Slice davor `MutationRightsBackgroundPostgresTest.kt` ändert. Hier hätte die Änderung beide E2E-Läufe neu ausgelöst |
+  | V4 hinter `EMIT_EVENT` und `INVOKE_ACTIVITY` | [slice-296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md) und [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) |
+  | Warten auf die Neuberechnung nach einer Aktivierung | [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) W11 |
+- **Risiken aus §6:** eines, eingetreten und übergeben; Begründung dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

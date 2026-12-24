@@ -53,7 +53,7 @@ wird nichts abgelöst und nichts zusätzlich beendet.
   zusammen mit dem Beleg einer fremden Änderung richtig
   ([ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md)). Bis dahin scheitert der
   Schritt an einem unbestimmten Attribut oder entzieht nach
-  [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); ein Recht
+  [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); ein Recht
   entsteht dabei nicht.
 - Kein Ablösen und kein neues Ende — [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md).
 - Keine Regel aus einem fremden Auftrag —

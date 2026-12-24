@@ -520,6 +520,77 @@ class ProzessStandwahlPostgresTest {
      */
     private data class Lauf(val commit: Commit, val selections: List<String>, val fallback: Boolean)
 
+    /**
+     * V1 und V2: Beim Ereignis ist das berechnete `x_display_name` „nein“, danach wird es unbestimmt, bevor der Befehl
+     * bzw. schon der `EVALUATE_RULE` fällig ist. Die Rolle endet einmal, ohne gescheiterten Versuch, und jede Auswahl
+     * nennt den Stand des Ereignisses mit `UNDETERMINED_ATTRIBUTE`.
+     *
+     * @spec SPEC-401 Nr. 4 a) (7)
+     * @spec SPEC-401 Nr. 4 h) neuntens
+     * @spec SPEC-123 Auswahl eines Prozessschritts
+     */
+    @Test
+    fun `ein nach dem Ereignis unbestimmtes Attribut hält den Entzug nicht auf`() {
+        for ((due, steps) in listOf("revoke" to listOf("revoke"), "check" to listOf("check", "revoke"))) {
+            val paket = unbestimmt("revoke")
+            ProzessRechteFixture(url, "prozess-unbestimmt-$due", archive.archive(), paket = paket).use { test ->
+                val subject = test.create(test.operatorContext, "berichte", "anlage")
+                test.drain()
+                assertEquals(listOf("ACTIVE"), test.assigned(subject))
+                val instance = test.undetermined(subject, due)
+                test.drain()
+                assertEquals("COMPLETED", test.instanceStatus(instance), due)
+                assertEquals(listOf("ENDED"), test.assigned(subject), due)
+                assertEquals(0L, test.attempts(subject), due)
+                val selections = test.payloads(SELECTION).map { checkNotNull(it).replace(" ", "") }
+                assertEquals(steps, selections.map { STEP.find(it)?.groupValues?.get(1) }, due)
+                assertTrue(
+                    selections.all { "UNDETERMINED_ATTRIBUTE" in it && "\"candidate\":\"O\"" in it }, "$selections",
+                )
+            }
+        }
+    }
+
+    /**
+     * V4: Führt der Stand des Ereignisses zu `ASSIGN_ROLE`, zählt der Versuch am Regelschritt wie am Befehl, und es
+     * entsteht keine Rolle.
+     *
+     * @spec SPEC-401 Nr. 4 a) (7)
+     * @spec SPEC-340 Nr. 7 a)
+     */
+    @Test
+    fun `ein nach dem Ereignis unbestimmtes Attribut vergibt keine Rolle`() {
+        for (due in listOf("check", "assign")) {
+            ProzessRechteFixture(url, "prozess-unbestimmt-rolle-$due", archive.archive(), paket = unbestimmt("assign"))
+                .use { test ->
+                    val subject = test.create(test.operatorContext, "vertrieb", "anlage")
+                    test.drain()
+                    val instance = test.undetermined(subject, due)
+                    test.drain()
+                    assertEquals("RUNNING", test.instanceStatus(instance), due)
+                    assertEquals(1L, test.attempts(subject), due)
+                    assertEquals(emptyList<String>(), test.assigned(subject), due)
+                    assertEquals(emptyList<String>(), test.outcomes(SELECTION), due)
+                }
+        }
+    }
+
+    /** Führt die Instanz zum Ereignis von [subject] bis zum Schritt [due] und macht das Attribut danach unbestimmt. */
+    private fun ProzessRechteFixture.undetermined(subject: UUID, due: String): UUID {
+        calculated(otherContext, subject, "nein")
+        delegate(otherContext, subject, own, "ereignis")
+        val instance = running(UNDETERMINED_DEFINITION, subject).single()
+        stepUntil(instance, due)
+        calculated(otherContext, subject, null)
+        return instance
+    }
+
+    private fun ProzessRechteFixture.assigned(subject: UUID) =
+        state().assignments.filter { it.identity == subject }.map { it.state }
+
+    private fun ProzessRechteFixture.attempts(subject: UUID) =
+        state().instances.single { it.definition == UNDETERMINED_DEFINITION && it.subject == subject }.attempts
+
     private fun fallback(name: String, foreign: Boolean): Lauf =
         ProzessRechteFixture(url, name, archive.archive(), paket = DELEGATION,
             independentlyCreatedIdentity = true).use { test ->
@@ -650,7 +721,36 @@ class ProzessStandwahlPostgresTest {
         const val DEFINITION = "rolle_bei_aenderung"
         const val DELEGATION_DEFINITION = "rolle_an_delegat"
         const val K1_DEFINITION = "k1"
+        const val UNDETERMINED_DEFINITION = "nach_anzeige"
         const val SELECTION = "PROCESS_STEP_SELECTION"
+        val STEP = Regex("\"stepId\":\"([a-z]+)\"")
+
+        /**
+         * Der Prozess `rolle_bei_anlage` aus [K1] und ein Prozess, der bei jeder Änderung an `x_display_name` = „ja“
+         * endet und sonst [command] an der Identität ausführt: `revoke` beendet die Rolle, `assign` weist sie zu.
+         */
+        fun unbestimmt(command: String): ByteArray {
+            val source = String(K1)
+            val rule = source.substringAfter("\"rules\": [").substringBefore("],\n  \"processes\"")
+            val creation = source.substringAfter("\"processes\": [").substringBefore("\"id\": \"$K1_DEFINITION\"")
+                .substringBeforeLast("{")
+            val type = if (command == "revoke") "END_ASSIGNMENT" else "ASSIGN_ROLE"
+            return """
+                {"formatVersion": "1", "packageId": "unbestimmt", "version": "1.0.0",
+                  "metadata": {"beschreibung": "Befehl nach dem berechneten Anzeigenamen"}, "schemaRefs": ["identity"],
+                  "rules": [$rule, {"ruleId": "anzeige_ja", "typeId": "identity",
+                    "when": {"op": "eq", "args": [{"op": "attr", "source": "resource", "name": "x_display_name"},
+                      {"op": "literal", "type": "TEXT", "value": "ja"}]},
+                    "effect": {"kind": "DECIDE", "decision": "JA", "explanation": "Anzeigename ist ja"}}],
+                  "processes": [$creation {"id": "$UNDETERMINED_DEFINITION",
+                    "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity", "change": "UPDATED"},
+                    "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "anzeige_ja"},
+                      {"stepId": "route", "type": "BRANCH", "on": "check", "then": "END", "otherwise": "$command"},
+                      {"stepId": "$command", "type": "APPLY_COMMAND", "commandType": "$type", "fields": {
+                        "identityId": {"op": "attr", "source": "resource", "name": "${'$'}id"},
+                        "roleId": {"op": "literal", "type": "UUID", "value": "${ProzessRechteFixture.ROLE}"}}}]}]}
+            """.trimIndent().toByteArray()
+        }
 
         /**
          * Regel `in_berichte`, die Anlage-Regel des Referenzpakets und der Prozess `k1`: in `berichte` endet zuerst die

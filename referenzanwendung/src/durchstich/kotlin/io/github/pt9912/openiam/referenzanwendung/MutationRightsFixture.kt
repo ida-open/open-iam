@@ -21,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Record
@@ -373,6 +374,62 @@ internal class MutationRightsFixture(
         activate(submitBytes(MutationRightsModel.background()))
         activate(submitBytes(MutationRightsModel.backgroundRules()))
         return Background(own, foreign)
+    }
+
+    /**
+     * Aufbau des Entzugs nach abgewiesener Berechnung: Rolle und [OTHER_PRINCIPAL] wie bei [prepareBackground], das
+     * Modell mit der Regel `eigen`, `x_display_name` aus `x_department` berechnet und das Regelpaket
+     * [MutationRightsModel.revocationRules]. Alle Berechnungen und Prozessschritte sind danach ausgeführt.
+     */
+    fun prepareRevocation() {
+        app.unitOfWork.execute(scope) { tx ->
+            insertTeamRole(tx)
+            seedLink(tx, Actor(principal.issuer, OTHER_PRINCIPAL), ids.other)
+        }
+        activate(submitBytes(MutationRightsModel.background(ownName = true)))
+        activate(submitBytes(MutationRightsModel.nameCalculation("1", "x_department")))
+        activate(submitBytes(MutationRightsModel.revocationRules()))
+        drainActivations()
+        drainCalculations()
+    }
+
+    /** Übergibt und aktiviert die zweite Fassung der Namensberechnung, aus `x_given_name`, als [actor]. */
+    fun activateNameRevision(actor: SecurityContext): RuleStand {
+        val bytes = MutationRightsModel.nameCalculation("2", "x_given_name")
+        val stand = app.rules.submit(actor, bytes, signing.nachweis(tenant, bytes)).stand
+        return app.rules.activate(actor, stand.packageId, stand.version, stand.digest)
+    }
+
+    /** Führt Prozessschritte aus, bis genau eine laufende Instanz von [definition] zu [subject] auf [step] steht. */
+    fun stepUntil(definition: String, subject: UUID, step: String): UUID {
+        repeat(DRAIN_LIMIT) {
+            val (instance, current) = rows("SELECT instance_id, current_step FROM blf_process_instance " +
+                "WHERE tenant_id = ? AND subject_id::text = ? AND status = 'RUNNING' AND definition_id = " +
+                "'$definition'", subject.toString()) { UUID.fromString(it.getString(1)) to it.getString(2) }.single()
+            if (current == step) return instance
+            check(app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).processed > 0)
+        }
+        error("$definition erreicht $step nicht")
+    }
+
+    /** Status und gescheiterte Versuche der Instanz [instance]. */
+    fun attempts(instance: UUID): Pair<String, Long> = rows("SELECT status, step_attempts FROM blf_process_instance " +
+        "WHERE tenant_id = ? AND instance_id::text = ?", instance.toString(),
+    ) { it.getString(1) to it.getLong(2) }.single()
+
+    /** Ereignisversion und Auslöser jeder Folgeinstanz von [parent]. */
+    fun followUps(parent: UUID): List<Pair<Long, UUID>> = rows("SELECT trigger_object_version, trigger_event_id " +
+        "FROM blf_process_instance WHERE tenant_id = ? AND strpos(follow_up_of::text, ?) > 0", parent.toString(),
+    ) { it.getLong(1) to UUID.fromString(it.getString(2)) }
+
+    /** `processSelection` jeder Auswahl eines Prozessschritts mit diesem [outcome], als JSON ohne Leerzeichen. */
+    fun selections(outcome: String): List<String> = rows("SELECT payload FROM blf_audit WHERE tenant_id = ? " +
+        "AND action = 'PROCESS_STEP_SELECTION' AND outcome = ? ORDER BY sequence", outcome,
+    ) { it.getString(1).replace(" ", "") }
+
+    /** Herkunftsbeleg der Version [version] der Identität [identity]. */
+    fun provenance(identity: UUID, version: Long): ObjectVersionProvenance? = app.unitOfWork.execute(scope) { tx ->
+        objects.read(tx, tenant, "identity", identity, version, version).single().provenance
     }
 
     /**

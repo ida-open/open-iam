@@ -110,6 +110,12 @@ Die Fallback-Probe mit `UPDATE_OBJECT` läuft in einer eigenen Datenbank mit Tre
 die Prüfung auf eigene Vorteile den gesperrten Stand ab, wirkt der Stand des Ereignisses, und der Commit gleicht bei
 Rechtezähler, Tresorreferenzen und Audit dem Lauf ohne Fremdänderung.
 
+Wird ein berechnetes Attribut nach dem Ereignis unbestimmt, endet die Rolle aus dem Stand des Ereignisses, mit fälligem
+Befehl und mit fälligem `EVALUATE_RULE`; eine Zuweisung bleibt ein gescheiterter Versuch. Die Fälle schreiben den
+unbestimmten Wert direkt im Speicher, ohne die Berechnung, die ihn abweist. Diese Kette fährt ein Fall
+der Hintergrundverarbeitung: Die betroffene Person aktiviert eine Berechnung zu eigenen Gunsten, die Berechnung weist
+den Wert ab, danach endet die Rolle mit `ADDED_IDENTITY` und Folgeinstanz. · seit slice-651
+
 Die Laufzeitrolle des Tresors bindet einen Eintrag über die freigegebene Funktion und liest die Tabellen des Tresors
 nicht selbst.
 

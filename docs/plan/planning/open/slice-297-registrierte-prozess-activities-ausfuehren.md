@@ -135,6 +135,13 @@ Der gesperrte Paketstand, die aktuelle Lease und die zeitliche Schrittgrenze sch
 Befehlsprüfung und Überlappung mit Aktivierung werden getrennt belegt. Bereits gestartete externe Wirkungen
 können nach SPEC-005 Nr. 4 b) fortdauern. Die Anwenderdokumentation übernimmt die Grenze aus SPEC-401 Nr. 3 d).
 
+- **Folgelauf zu V4 aus**
+  [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md):
+  O führt zum Entzug erst hinter `INVOKE_ACTIVITY`, und ein berechnetes Attribut wurde allein durch die Änderung eines
+  anderen Objekts unbestimmt, je am `EVALUATE_RULE` und am Befehl. Erwartung nach `SPEC-401` Nr. 4 a) (7): Der Versuch
+  scheitert; weder `INVOKE_ACTIVITY` noch der Entzug wirkt. Rote Mutation: Die Suche nach dem nächsten Befehl geht über
+  `INVOKE_ACTIVITY` hinweg.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe

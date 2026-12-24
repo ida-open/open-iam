@@ -62,9 +62,9 @@ Bauschritten geteilt; die Punkte, die
 | Warten auf die Neuberechnung; Urheber der Einträge über berechnete Attribute, (3) und (4) | [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) |
 | Wert berechneter Attribute auf O und Feststellung einer fremden Änderung daran, (4) und (5) | [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | Fälle zu a) in Nr. 4 h) | erstens hier und in [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md), zweitens und drittens hier, drittens mit gelöschtem Objekt [slice-648](../open/slice-648-entzug-im-zweifel.md), viertens, sechstens und siebtens [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), fünftens [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) |
-| Entzug aus dem Stand des Ereignisses bei unbestimmtem Attribut ohne eigene Schreibung, (7) | [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
+| Entzug aus dem Stand des Ereignisses bei unbestimmtem Attribut ohne eigene Schreibung, (7) | [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | Warten auf die Aufgabe eines Vermerks, Frist und Beleg aus dem Rechtezähler, (4) und (5) | [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
-| Fälle neuntens bis zwölftens in Nr. 4 h) | Tabelle in §1 von [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
+| Fälle neuntens bis zwölftens in Nr. 4 h) | Tabelle in §1 von [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | `SEC-53` (n) bis (p) | [slice-644](../open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) |
 
 Zugesagt ist die Entscheidung erst, wenn alle Teile gebaut sind. Bis dahin gilt für eine offene Position weiter
@@ -84,7 +84,7 @@ Zugesagt ist die Entscheidung erst, wenn alle Teile gebaut sind. Bis dahin gilt 
   zusammen und für jede Schreibung geschrieben, auch die einer Activity; ein halb geführtes Feld machte eine eigene
   Schreibung fremd.
 - Kein eigener Ausgang für ein unbestimmtes Attribut —
-  [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md).
+  [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md).
 - Keine Einträge für Instanzen, die ohne `originalState` begannen — für sie gilt (6) bis zu ihrem Ende; gebaut und
   belegt ist das mit [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
 - Keine Auswertung eines Kandidaten nach einer Schreibung derselben Transaktion: Der gemeinsame Lesestand aus
@@ -269,8 +269,8 @@ gesperrte Stand liest nach einer Schreibung ohne Wirkung die gewachsenen Urheber
 | `SPEC-457` Nr. 6 g): Knoten je einmal, in der Reihenfolge der Auswertung, `reads` je Lesung und Weg; Prüfung vor der Fachwirkung | E12 bis E16, E19 |
 | `SPEC-457` Nr. 6 h): allein auf den Eingaben, ohne Lesung; fehlender Wert, leere Liste, fehlender Pfad; fremder Mandant; Form des Schreibers | E5, E9, E20, E22 und die Engine-Fälle zu E12 bis E16; pseudonymisiert [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md), `results` in der Engine [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) |
 | (6): neue Instanz mit leerer Liste; ohne Liste gilt die bisherige Regel | B1 |
-| (6): (7) gilt ohne Liste nicht; ein unbestimmtes Attribut auf N ist dort ein gescheiterter Versuch | [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) V6; bis dahin bestehendes Verhalten |
-| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function | Ausnahme: Träger in §1 von [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); Speicherung [slice-640](../done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
+| (6): (7) gilt ohne Liste nicht; ein unbestimmtes Attribut auf N ist dort ein gescheiterter Versuch | [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) V6; bis dahin bestehendes Verhalten |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function | Ausnahme: Träger in §1 von [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); Speicherung [slice-640](../done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
 | `SPEC-124`: `version`, `value`, `adoptedCauses`, kein Wert in der Liste, Folgeinstanz leer | E1, E2, E6, E9, E10, B1 |
 | `SPEC-124`: je `attr`-Knoten ein Eintrag; `expressionPath` je Stufe `args[<i>]` ab 0, mit `.` getrennt, für den Ausdruck selbst leer | E12, E13, E14 |
 | `SPEC-124`: `reads` je erreichtem Weg, auch gleich und ohne Wert, leer ohne Objekt | E15, E16 |
@@ -411,7 +411,7 @@ Angaben O dafür las. Spätere Schritte lesen Wert und Urheber daraus.
   | Teil | Träger |
   |---|---|
   | `result` in der erneuten Auswertung der Engine (V-3) | [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md), Zelle R-1 |
-  | Sollform in `tools/repo/process-proof/soll.tsv` für weitere Änderungen an Standwahl und Befehlsschritt; das Delta wird vor dem Fortschreiben gelesen | [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-648](../open/slice-648-entzug-im-zweifel.md), [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md), je §3 |
+  | Sollform in `tools/repo/process-proof/soll.tsv` für weitere Änderungen an Standwahl und Befehlsschritt; das Delta wird vor dem Fortschreiben gelesen | [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-648](../open/slice-648-entzug-im-zweifel.md), [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md), je §3 |
   | Pseudonymisiertes Attribut mit abweichendem Wert auf O: bis dahin offen, die Instanz endet ohne Wirkung, auch bei einem Entzug | [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
 
 - **Für den Betrieb:** Vor dem Upgrade sind alle Kerne anzuhalten. Ein älterer, der weiterarbeitet, hinterlässt bei
