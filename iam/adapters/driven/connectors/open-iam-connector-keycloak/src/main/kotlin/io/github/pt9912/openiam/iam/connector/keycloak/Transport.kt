@@ -38,16 +38,18 @@ private const val MAX_BODY = 4 * 1024 * 1024
 private val SUCCESS = 200..299
 
 /**
- * Ein HTTP-Aufruf mit der Frist [limit] vom Senden bis zum letzten Byte, das er braucht (SPEC-163). Die Frist hält er
- * selbst; [http] trägt allein die Grenze des Verbindungsaufbaus. Mit vollständigen Kopfzeilen steht das Ergebnis fest,
- * außer bei einer 2xx auf einen lesenden Aufruf: Allein sie braucht ihren Text (SPEC-135).
+ * Ein HTTP-Aufruf mit der Frist [limit] vom Aufruf von [send] bis zum letzten Byte, das er braucht; Namensauflösung,
+ * Verbindungsaufbau und TLS-Handshake zählen mit (SPEC-163). Die Frist hält er selbst; [http] trägt allein die Grenze
+ * des Verbindungsaufbaus. Mit vollständigen Kopfzeilen steht das Ergebnis fest, außer bei einer 2xx auf einen lesenden
+ * Aufruf: Allein sie braucht ihren Text (SPEC-135).
  */
 internal class Transport(private val http: HttpClient, private val limit: Duration) {
     /**
      * Ohne vollständige Kopfzeilen (Ablauf, Verbindungsabbruch, Unterbrechung) ist der Ausgang eines schreibenden
      * Aufrufs unbekannt, sonst vorübergehend; ebenso vorübergehend ist ein Text, der ausbleibt oder abreißt. Ablauf und
-     * Unterbrechung brechen den Aufruf ab und schließen seine Verbindung; die Unterbrechung bleibt gesetzt. Ein
-     * TLS-Fehler vor den Kopfzeilen ist `TRANSPORT_NOT_SECURED`.
+     * Unterbrechung brechen den Aufruf ab und schließen seine Verbindung; die Unterbrechung bleibt gesetzt.
+     * Kommt die gesicherte Verbindung nicht zustande, ist es `TRANSPORT_NOT_SECURED`; reißt sie nach dem Senden, gilt
+     * der Abbruch wie oben.
      */
     fun send(request: HttpRequest, write: Boolean): Response {
         val call = http.sendAsync(request) { head ->

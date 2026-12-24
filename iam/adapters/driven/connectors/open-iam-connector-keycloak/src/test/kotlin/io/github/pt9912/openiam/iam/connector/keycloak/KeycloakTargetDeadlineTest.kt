@@ -1,9 +1,11 @@
 package io.github.pt9912.openiam.iam.connector.keycloak
 
 import io.github.pt9912.openiam.blf.api.SecretValue
+import io.github.pt9912.openiam.blf.testing.ContractClock
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.DifferenceKind
+import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
 import io.github.pt9912.openiam.iam.api.ProvisioningResult.Outcome
 import io.github.pt9912.openiam.iam.api.TargetObject
@@ -14,19 +16,22 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.time.Duration
+import javax.net.ssl.SSLSocket
 import kotlin.concurrent.thread
 
 /**
  * Zeitgrenze je Aufruf über Kopfzeilen und Text (SPEC-163), Ausgang nach dem Status ohne Warten auf den Text (SPEC-135)
- * und Schreibentscheid vor dem zweiten Senden nach 401 (SPEC-450 Nr. 6 b)). [short] hat eine Zeitgrenze von einer
- * Sekunde, [connector] die der Spezifikation von 30 s; jeder Fall endet innerhalb von [LIMIT].
+ * und Schreibentscheid vor dem zweiten Senden nach 401 (SPEC-450 Nr. 6 b)). [short] hat eine Zeitgrenze von drei
+ * Sekunden, [connector] die der Spezifikation von 30 s; jeder Fall endet innerhalb von [LIMIT].
  */
 class KeycloakTargetDeadlineTest : TargetKindsBase() {
     private val short = KeycloakTarget(
         { _ -> SecretValue.ClientCredentials("c", "s") },
         anchors(LOCAL),
-        TargetTimeouts(request = Duration.ofSeconds(1)),
+        TargetTimeouts(request = Duration.ofSeconds(3)),
     )
     private val readUser = "GET $u1"
     private val retryable = ConnectorFailure(ErrorClass.RETRYABLE)
@@ -208,7 +213,7 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
      */
     @Test
     fun `Kopfzeilen und Text teilen sich eine Zeitgrenze`() {
-        val part = Duration.ofMillis(600)
+        val part = Duration.ofMillis(1800)
         fun late() {
             fresh()
             val user = """{"id":"u-1","username":"ada@example.org","enabled":true}"""
@@ -288,6 +293,49 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
     }
 
     /**
+     * Nimmt am [listener] eine Verbindung an, sendet auf die Anfrage Kopfzeilen mit 200 und einen Teil des Texts und
+     * danach einen ungültigen TLS-Satz. Hält die Verbindung, bis der Client sie schließt.
+     */
+    private fun breakTls(listener: ServerSocket) = listener.accept().use { plain ->
+        val tls = serverTls(LOCAL).socketFactory.createSocket(plain, null, plain.port, false) as SSLSocket
+        tls.useClientMode = false
+        generateSequence(tls.inputStream.bufferedReader()::readLine).first { it.isEmpty() }
+        tls.outputStream.write("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{".toByteArray())
+        tls.outputStream.flush()
+        ContractClock.wall().sleep(Duration.ofMillis(200))
+        plain.outputStream.write(byteArrayOf(0x17, 3, 3, 0, 0x20) + ByteArray(0x20))
+        runCatching { plain.inputStream.readAllBytes() }
+    }
+
+    /**
+     * Ein Fehler der TLS-Schicht mitten im Text einer 2xx ist ein Abbruch der Verbindung, nicht
+     * `TRANSPORT_NOT_SECURED`.
+     *
+     * @spec SPEC-135 Verbindungsabbruch beim Lesen
+     */
+    @Test
+    fun `ein TLS-Fehler mitten im Text ist vorübergehend`() {
+        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { listener ->
+            thread(isDaemon = true) { breakTls(listener) }
+            val endpoint = Endpoint("https", "127.0.0.1", listener.localPort)
+            val target = kinds.copy(access = kinds.access.copy(endpoints = listOf(endpoint)))
+            assertRetryable(within { connector.readState(target, want()) }, "Token")
+        }
+    }
+
+    /**
+     * Einen Text über der Grenze von 4 MiB holt der Connector nicht weiter: Er schließt die Verbindung.
+     *
+     * @spec SPEC-135 Text der Antwort
+     */
+    @Test
+    fun `einen zu langen Text holt der Connector nicht weiter`() {
+        answer(readUser, Answer(200, flow = Flow.FLOODING))
+        assertEquals(permanent("OPERATION_REJECTED"), connector.read().failure)
+        within { awaitClosed() }
+    }
+
+    /**
      * Der schreibende Aufruf [key] erhält 401, der Ruf von `beforeWrite` vor dem zweiten Senden liefert `STOP`: Er
      * kommt nach dem neuen Token, danach folgt kein Aufruf.
      */
@@ -337,6 +385,25 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
         fresh()
         val created = stopsBefore("POST /admin/realms/ziel/users", 1, want().copy(externalId = null))
         assertEquals(null to null, created.failure to created.externalId)
+    }
+
+    /**
+     * `STOP` nach einer gelungenen Anlage, vor dem Aktivieren: `STOPPED` trägt die Kennung.
+     *
+     * @spec SPEC-450 Nr. 6 b) STOP nach einer Anlage
+     */
+    @Test
+    fun `STOP nach einer gelungenen Anlage nennt die Kennung`() {
+        answer("POST /admin/realms/ziel/users", 201)
+        val created = """{"id":"u-neu","username":"ada@example.org","enabled":false}"""
+        answer("GET /admin/realms/ziel/users/u-neu", 200, created)
+        answer("GET /admin/realms/ziel/users/u-neu/role-mappings/realm", 200, "[]")
+        val session = Session(stopAt = 1)
+
+        val result = within { connector.apply(command(obj(roles = emptyList())), session) }
+
+        assertEquals(Triple(Outcome.STOPPED, "u-neu", null), Triple(result.outcome, result.externalId, result.failure))
+        assertEquals(listOf("POST /admin/realms/ziel/users"), writes())
     }
 
     /**

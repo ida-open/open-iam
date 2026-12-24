@@ -151,6 +151,7 @@ abstract class TargetTestBase {
         }
         if (reply.flow == Flow.HELD) probing.await()
         try {
+            while (reply.flow == Flow.FLOODING) exchange.responseBody.write(ByteArray(CHUNK) { ' '.code.toByte() })
             while (true) {
                 exchange.responseBody.write(' '.code)
                 exchange.responseBody.flush()
@@ -165,8 +166,8 @@ abstract class TargetTestBase {
     protected fun awaitHeld() = held.await()
 
     /**
-     * Wartet, bis der Client die Verbindung einer Antwort mit [Flow.HELD] oder [Flow.DRIPPING] geschlossen hat: Der
-     * Server sendet darauf Bytes, bis es scheitert.
+     * Wartet, bis der Client die Verbindung einer Antwort ohne Ende ([Flow.HELD], [Flow.DRIPPING],
+     * [Flow.FLOODING]) geschlossen hat: Der Server sendet darauf Bytes, bis es scheitert.
      */
     protected fun awaitClosed() {
         probing.countDown()
@@ -304,12 +305,16 @@ internal enum class Flow {
     /** Je ein Byte in kurzen Abständen, ohne Ende. */
     DRIPPING,
 
+    /** Große Stücke ohne Pause, ohne Ende. */
+    FLOODING,
+
     /** Die Hälfte, dann schließt der Server die Verbindung. */
     TORN,
 }
 
 /** Angekündigte Länge eines Texts, der nie vollständig wird. */
-private const val ENDLESS = 1_000_000L
+private const val ENDLESS = 1L shl 40
+private const val CHUNK = 64 * 1024
 private val DRIP = Duration.ofMillis(20)
 
 private const val HANG = -1
