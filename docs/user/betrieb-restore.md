@@ -229,12 +229,18 @@ Wiederholung mit derselben `restoreId` wiederholt die Schritte des Restores nich
 wenn nach der Sicherung eine andere Umsetzung oder Konfiguration ihres Connectors freigegeben war. Der Bericht nennt sie
 mit `CAPABILITY_MISSING`, und ein Logeintrag `WARN` nennt die festgehaltenen Stände. Erweiterungen und Bestandsläufe
 ruhen dann; Entzüge laufen sofort, gelten aber erst nach dem Warten als bestätigt. Halten Sie die Nachweise über die
-Nachfolge der Umsetzungen bei jeder Instanz vor. Fehlte einer beim Restore, liefern Sie ihn nach und starten die
-Instanzen mit derselben Restore-Angabe neu, bevor die Restore-Sperre der Fachdomäne freigegeben ist; danach erkennt die
-Bibliothek weitere frühere Stände nicht mehr. Ohne Nachweis endet das Warten, wenn die Verantwortlichen der Fachdomäne
-den nach der Sicherung geltenden Stand wieder freigeben oder die geltende Fassung unverändert neu vorlegen und
-freigeben. Mit dieser Vorlage bestätigen sie, dass im Ziel kein Objekt aus einem anderen Stand besteht, das der geltende
-nicht findet.
+Nachfolge der Umsetzungen bei jeder Instanz vor. Vergleichen Sie die Stände im Logeintrag mit Ihrer Aufzeichnung der
+seit der Sicherung freigegebenen, **bevor** Sie die Betreiberbindungen erneut übergeben. Der Bericht genügt dafür nicht:
+Einen unbekannten Stand nennt er nicht. Fehlt einer, liefern Sie den Nachweis nach und starten die Instanzen mit
+derselben, unveränderten Restore-Angabe neu, auch wenn Sie sie schon entfernt hatten. Prüfen Sie vorher die
+[Audit-Kette](betrieb-audit.md#die-audit-kette-prüfen) mit der letzten bekannten Nummer: Ein Start mit der Angabe
+signiert einen gelöschten Prüfpunkt des Restores erneut. Entfernen Sie die Angabe danach wieder. Nach der Übergabe kann
+ein Entzug schon fälschlich als bestätigt gelten; das Nachliefern öffnet ihn nicht wieder. Prüfen Sie solche Entzüge im
+Ziel. Nach der Freigabe der Restore-Sperre erkennt die Bibliothek weitere frühere Stände nicht mehr. In Mandanten, die
+Sie nach dem Restore angelegt haben, setzt der nächste Start mit der Angabe einmal die Sperren nach einem Restore; geben
+Sie sie dort frei. Ohne Nachweis endet das Warten, wenn die Verantwortlichen der Fachdomäne den nach der Sicherung
+geltenden Stand wieder freigeben oder die geltende Fassung unverändert neu vorlegen und freigeben. Mit dieser Vorlage
+bestätigen sie, dass im Ziel kein Objekt aus einem anderen Stand besteht, das der geltende nicht findet.
 
 **Grenzen:** Nach dem erneuten Anwenden einer Löschung kann ein verbundenes Objekt eine Mindestkardinalität oder eine
 Validierung verletzen; prüfen Sie die im Audit entfernten Beziehungen.
