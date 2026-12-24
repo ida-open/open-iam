@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -95,6 +96,7 @@ class ObjectDeletionCleanupDurchstichTest {
                 identityLookupKeys = ReferenzStartarchiv.keys,
                 identityDeletionArchive = ReferenzStartarchiv.archive,
                 identityMarkArchive = ReferenzStartarchiv.archive,
+                pseudonymKeys = MemoryPseudonymKeys(null),
                 clock = { now },
             lease = { take -> { failWrite(take(), failNext) } },
         ).use { app ->

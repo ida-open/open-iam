@@ -29,6 +29,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
 import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
@@ -66,6 +67,7 @@ class RegistryObjectPortDurchstichTest {
         Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry,
             identityLookupKeys = ReferenzStartarchiv.keys,
             identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+            pseudonymKeys = MemoryPseudonymKeys(null),
         ).use { app ->
             tenants(app)
             val properties = mapOf("name" to TypedValue.Text("probe"))
@@ -106,6 +108,7 @@ class RegistryObjectPortDurchstichTest {
         Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry,
             identityLookupKeys = ReferenzStartarchiv.keys,
             identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+            pseudonymKeys = MemoryPseudonymKeys(null),
         ).use { app ->
             tenants(app)
             fun creation(id: String, code: String) = ObjectCreation(id, OBJECT,

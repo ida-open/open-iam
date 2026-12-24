@@ -216,7 +216,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Folge auf `main` bei gemeinsamen Dateien:**
 
-1. [slice-634](../in-progress/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) geht zuerst; er ist gebaut
+1. [slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) geht zuerst; er ist gebaut
    und berührt allein die Startprüfung in `Basiskomposition.kt`.
 2. Dieser Slice folgt vor [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md). Dessen Zellen
    W1, W3, P3 und die Reste von E13 und R1 werden erst mit der Trennung grün; umgekehrt braucht hier keine Zelle
