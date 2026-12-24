@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.130.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.131.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-24
 
@@ -810,22 +810,23 @@ Zusage dieser Anforderung bleibt dabei unverändert gültig (LH-FA-62 l)).
 - d) Der Endstatus eines nicht erfolgreichen Auftrags folgt der Ursache: Ein dauerhafter Fehler (ungültige Zugangsdaten,
   fehlende Rechte im Ziel, dauerhafter Validierungs- oder Schemaverstoß, vom Zielsystem dauerhaft abgelehnte Operation,
   die Reaktivierung eines Active-Directory-Kontos, die das System nach LH-FA-44 d) nicht ausführt, im Ziel nicht
-  vorhandene Rolle, Gruppe, Policy oder sonstige vorausgesetzte Definition, fehlende Transportabsicherung, Verstoß gegen
-  die Abbildung, Verletzung der Rechtegrenze) führt in den dauerhaften Fehlerstatus; erschöpfte Wiederholungen und ein
-  nicht aufklärbarer Zielzustand (das Abgleichsmerkmal trifft vor oder nach einer Operation mehrere Zielobjekte, oder
-  der Zielzustand weicht auch nach erschöpften Wiederholungen weiterhin vom Sollzustand ab) führen in Quarantäne. Beide
-  Zustände werden nicht automatisch weiterverarbeitet; Wiederaufnahme oder Verwerfen entscheidet nur die manuelle
-  Entscheidung. Ein verworfener Auftrag, der der jüngste für sein Ziel und Objekt ist, lässt sich durch eine manuelle
-  Entscheidung neu stellen: Es entsteht ein neuer Auftrag mit dem dann geltenden Sollzustand, auditiert; das geht nicht
-  an einem entfernten Ziel. Wo die Identitätsverwaltung eingebunden ist, entscheidet niemand selbst über einen Auftrag,
-  der eine Identität der eigenen Person (LH-FA-06 k)) betrifft: Wiederaufnahme, Verwerfen, Neustellen und die gemeinsame
-  Wiederaufnahme mehrerer Aufträge werden für diesen Auftrag mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung
-  abgewiesen und auditiert. Dasselbe gilt, wenn die nach einer Freigabe (l)) gescheiterte Ableitung des Sollzustands
-  wieder aufgenommen wird: Für Identitäten der eigenen Person wird sie abgewiesen und auditiert, für die übrigen wirkt
-  sie. Ein nach einem Restore zurückgehaltener Auftrag (LH-FA-55 g)) ist ein eigener Zustand neben dauerhaftem
-  Fehlerstatus und Quarantäne: Er verbraucht keine Wiederholungen und läuft nach der Freigabe (LH-FA-55 h)) mit dem dann
-  geltenden Sollzustand. Verlangt er auch einschränkende Operationen, führt das System diese sofort aus und hält allein
-  die erlaubenden zurück; erfolgreich ist der Auftrag erst, wenn auch diese ausgeführt sind.
+  vorhandene Rolle, Gruppe, Policy oder sonstige vorausgesetzte Definition, fehlende Transportabsicherung (außerhalb der
+  IAM-Provisionierung gilt LH-FA-62 f)), Verstoß gegen die Abbildung, Verletzung der Rechtegrenze) führt in den
+  dauerhaften Fehlerstatus; erschöpfte Wiederholungen und ein nicht aufklärbarer Zielzustand (das Abgleichsmerkmal
+  trifft vor oder nach einer Operation mehrere Zielobjekte, oder der Zielzustand weicht auch nach erschöpften
+  Wiederholungen weiterhin vom Sollzustand ab) führen in Quarantäne. Beide Zustände werden nicht automatisch
+  weiterverarbeitet; Wiederaufnahme oder Verwerfen entscheidet nur die manuelle Entscheidung. Ein verworfener Auftrag,
+  der der jüngste für sein Ziel und Objekt ist, lässt sich durch eine manuelle Entscheidung neu stellen: Es entsteht ein
+  neuer Auftrag mit dem dann geltenden Sollzustand, auditiert; das geht nicht an einem entfernten Ziel. Wo die
+  Identitätsverwaltung eingebunden ist, entscheidet niemand selbst über einen Auftrag, der eine Identität der eigenen
+  Person (LH-FA-06 k)) betrifft: Wiederaufnahme, Verwerfen, Neustellen und die gemeinsame Wiederaufnahme mehrerer
+  Aufträge werden für diesen Auftrag mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert.
+  Dasselbe gilt, wenn die nach einer Freigabe (l)) gescheiterte Ableitung des Sollzustands wieder aufgenommen wird: Für
+  Identitäten der eigenen Person wird sie abgewiesen und auditiert, für die übrigen wirkt sie. Ein nach einem Restore
+  zurückgehaltener Auftrag (LH-FA-55 g)) ist ein eigener Zustand neben dauerhaftem Fehlerstatus und Quarantäne: Er
+  verbraucht keine Wiederholungen und läuft nach der Freigabe (LH-FA-55 h)) mit dem dann geltenden Sollzustand. Verlangt
+  er auch einschränkende Operationen, führt das System diese sofort aus und hält allein die erlaubenden zurück;
+  erfolgreich ist der Auftrag erst, wenn auch diese ausgeführt sind.
 - e) Die Rechtegrenze ist verletzt, wenn ein Auftrag im Zielsystem Rechte erweitern würde (etwa eine Zuordnung außerhalb
   der Positivliste der Abbildung oder an die technische Identität des Connectors selbst), den Geltungsbereich verlassen
   würde oder ein Zielobjekt ändern, deaktivieren oder löschen würde, das das System nicht verwaltet
@@ -1108,7 +1109,8 @@ Zusage dieser Anforderung bleibt dabei unverändert gültig (LH-FA-62 l)).
   bleibt gescheitert; die zur anderen Person läuft wieder.
 - **Negative (Transport):** Gegeben: Für ein Zielsystem ist keine Transportabsicherung der Verbindung gegeben. Wenn:
   eine Operation gestartet wird. Dann: wird keine Verbindung aufgebaut und keine Zugangsdaten werden übertragen; der
-  Auftrag endet im dauerhaften Fehlerstatus, nicht in stillschweigendem Erfolg.
+  Auftrag endet im dauerhaften Fehlerstatus, außerhalb der IAM-Provisionierung wartet er nach LH-FA-62 f); in keinem
+  Fall gilt er stillschweigend als erfolgreich.
 - **Boundary (Transport, Abweichung):** Gegeben: Der Anwender hat die Anforderung an das Zertifikat der Gegenstelle
   bewusst gelockert (etwa eine kürzere Schlüssellänge), für alle Ziele oder für ein Ziel. Wenn: das Framework
   initialisiert und die Verbindung aufgebaut wird. Dann: gilt die Lockerung nur im benannten Bereich, ist begründet und
@@ -1243,7 +1245,11 @@ abgleicht.
   der Auftrag gesperrt oder quarantänisiert. Ein einmaliges Lesen genügt nicht, wenn ein früherer Aufruf noch verspätet
   wirksam werden kann. Dauerhafte Fehler und ausgeschöpfte Wiederholungen werden kontrolliert behandelt; manuelle
   Entscheidungen sind autorisiert und auditiert und umgehen keine Schutzgrenzen; der bestätigte Entzug nach
-  [LH-FA-63](#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) j) ist keine Umgehung.
+  [LH-FA-63](#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) j) ist keine Umgehung. Scheitert die
+  Transportabsicherung vor dem ersten Schreibaufruf eines Versuchs und ist kein früherer Aufruf des Auftrags ungeklärt,
+  ist das außerhalb der IAM-Provisionierung kein dauerhafter Fehler und kein Befund über das Zielobjekt nach LH-FA-63.
+  Das Scheitern wird sofort gemeldet. Der Auftrag wartet ohne Höchstzahl der Wiederholungen und läuft, sobald die
+  Transportabsicherung gelingt, nach erneuter Prüfung nach e) ohne Entscheidung einer Person weiter.
 - g) Fachliche Änderungen und die dauerhafte Erfassung der daraus entstehenden Provisionierungsabsicht werden atomar
   gespeichert. Externe Zieloperationen erfolgen außerhalb dieser Transaktion. Bei verzögerter Ableitung muss die
   dauerhaft gespeicherte Absicht nach Neustart vollständig und ohne doppelte fachliche Wirkung verarbeitet werden. Eine
@@ -1396,6 +1402,12 @@ abgleicht.
 - **Negative (Teilverwaltung):** Gegeben: Eine verwaltete Ressource enthält fremdverwaltete Attribute und Zuordnungen.
   Wenn: Ein Auftrag deren Änderung verlangt. Dann: Bleiben diese unverändert und die unzulässige Änderung wird
   abgewiesen.
+- **Boundary (Transportabsicherung):** Gegeben: Das Zertifikat eines Zielsystems ist abgelaufen, und an je einer
+  eigenen Ressource sind ein Entzug, eine Erweiterung und eine Schutzmaßnahme fällig. Wenn: Das Zertifikat erst nach
+  mehr Versuchen erneuert wird, als die Höchstzahl der Wiederholungen zulässt. Dann: Hat die Gegenstelle bis dahin
+  keine Zugangsdaten erhalten, jeder Auftrag ist mit dem ersten Scheitern gemeldet, die Schutzmaßnahme als
+  Sicherheitsproblem, und alle drei sind danach ohne Entscheidung einer Person ausgeführt und verifiziert. Ein
+  inzwischen überholter Auftrag schreibt nichts.
 - **Negative (Fehler und Quarantäne):** Gegeben: Ein dauerhafter Fehler beziehungsweise ausgeschöpfte Wiederholungen.
   Wenn: Die Verarbeitung endet. Dann: Wird der Fehler nachvollziehbar erfasst beziehungsweise der Auftrag
   quarantänisiert; kein weiterer automatischer Schreibversuch erfolgt ohne zulässige Wiederaufnahme.
@@ -2412,8 +2424,8 @@ Rechenaufwand und Datenvolumen; Audit und Telemetrie dürfen keine Secrets offen
 - **Negative (SSH):** Gegeben: Für das Zielsystem ist weder ein Schlüssel noch eine Stelle hinterlegt, die Gegenstelle
   weist einen anderen Schlüssel nach, ihr Zertifikat ist abgelaufen oder auf ein anderes Zielsystem ausgestellt, oder
   sie bietet nur nicht zugelassene Verfahren an. Wenn: ein Auftrag ausgeführt wird. Dann: bricht die Verbindung vor der
-  Anmeldung ab, die Gegenstelle hat keine Zugangsdaten erhalten, der angebotene Schlüssel ist nicht hinterlegt, und
-  der Auftrag endet im dauerhaften Fehlerstatus.
+  Anmeldung ab, die Gegenstelle hat keine Zugangsdaten erhalten, der angebotene Schlüssel ist nicht hinterlegt, und der
+  Auftrag gilt nicht als erfolgreich, und das Scheitern wird gemeldet.
 
 **Out-of-Scope:** Vollständige Kompromittierungssicherheit innerhalb einer gemeinsamen JVM; Modulgrenzen des Builds sind
 keine Sandbox.
@@ -8529,3 +8541,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.128.0 | 2026-12-23 | Stilllegung einer Zielbindung mit ungeklärtem Schreibaufruf: Ist nicht nachgewiesen, wie lange der Aufruf noch wirken kann, gilt die sichere Fortsetzung auch dann als nachgewiesen, wenn zwei berechtigte Personen unabhängig vom Connector feststellen, dass er im Ziel nicht mehr wirken kann; die Feststellung wird auditiert (LH-FA-62 e) mit „Boundary (Feststellung bei Stilllegung)“, neu) | — |
 | 0.129.0 | 2026-12-23 | Scheitern einer Verarbeitung durch eine spätere Änderung: Wird eine Angabe des auslösenden Objekts nach dem Auslöser geändert, erneut gesetzt oder entfernt und scheitert deshalb ein Schritt, hält das einen späteren Entzug einer Rolle oder Beziehung nicht auf; die Verarbeitung lässt aus, was nicht entzieht (LH-FA-50 g), ergänzt, und „Boundary (Scheitern durch spätere Änderung)“, neu) | — |
 | 0.130.0 | 2026-12-24 | Verbindungen zu Zielsystemen über SSH: Transportabsicherung mit vorab hinterlegtem Schlüssel der Gegenstelle oder Zertifikat einer hinterlegten Stelle, Prüfung nicht abschaltbar, Verfahren und Anmeldung nach der Technischen Richtlinie mit ausgewiesener Abweichung je Zielsystem (LH-FA-15 e) mit „Boundary (SSH, Wechsel des Schlüssels)“, „Boundary (SSH-Abweichung)“ und „Negative (SSH)“, neu; Glossar „Transportabsicherung“); BSI TR-02102-4 in der Version 2026-01 (LH-RB-14) | — |
+| 0.131.0 | 2026-12-24 | Gescheiterte Transportabsicherung: Außerhalb der IAM-Provisionierung wartet der Auftrag, wird sofort gemeldet und läuft nach der Reparatur ohne Entscheidung einer Person weiter; für die IAM-Provisionierung bleibt es beim dauerhaften Fehlerstatus (LH-FA-05 d) und „Negative (Transport)“, LH-FA-62 f) und „Boundary (Transportabsicherung)“, neu, LH-FA-15 „Negative (SSH)“) | — |
