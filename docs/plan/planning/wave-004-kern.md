@@ -58,21 +58,14 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   an den Pflichtfällen der Slice-Pläne belegt.
 - Die Closure-Notiz verankert Prüfstand, Ausgang der Trigger-Prüfung und Carveout-Audit.
 - Das Trigger-Audit prüft auch [ADR-0225](../adr/0225-leserecht-des-connectors-belegen.md) (erster
-  Re-Evaluierungs-Trigger: ein Ziel, an dem keiner der drei Wege möglich ist). Meldungen von Open NET am 2026-12-24 zu
-  SR Linux im Container, Rechte über Rollen: An 26.3.3 kann eine Rolle ihre eigenen Regeln und ihre eigene Zuweisung
-  ohne Hinweis verbergen und beschränkt auch einen superuser (NETCONF `get-config`); gNMI `Get` lässt Verborgenes ebenso
-  ohne Hinweis weg. An 26.7.2 fehlen verbotene Einträge und Felder über NETCONF weiterhin ohne Hinweis;
-  `system configuration pathz use-exclusively` steht dort ohne Zutun auf `true`. Nicht gemessen: RADIUS, TACACS,
-  Hardware, gNMI an 26.7.2 und an beiden Versionen der Betrieb mit einer geladenen, allein geltenden Pathz-Policy, an
-  dem die Abfrage der Rechte nach der Dokumentation des Herstellers möglich sein kann. Ob der Trigger eingetreten ist,
-  entscheidet diese Messung. Bis dahin gilt das Ziel in jeder Konfiguration als nicht nachgewiesen. Empfehlung des
-  Architects: Die Entscheidung bleibt in beiden Fällen. Ein Mensch hat das noch nicht bestätigt.
-- Die Closure nennt den Stand dieser Messung. Belegt sie, dass an einem Ziel keiner der drei Wege möglich ist, trägt die
-  Closure den Fund im Beobachtungs-Register unter `BEO-ALL/ziel-ohne-beleg-des-leserechts` ein, mit `wave-004-kern` als
-  abgeschlossenem Vorgang im Beleg; vorher gibt es den Eintrag nicht, weil ein Verzeichnis ohne Beleg die
-  Register-Paarung rot werden ließe. Zeigt sie einen Weg, ist der Trigger nicht eingetreten, und der Eintrag entfällt.
-  Liegt noch kein Ergebnis vor, geht die Prüfung an die nächste Welle, die schließt. Schließt eine andere Welle früher,
-  übernimmt sie beide Punkte.
+  Re-Evaluierungs-Trigger: ein Ziel, an dem keiner der drei Wege möglich ist). Anlass war SR Linux: Gelten dort Rollen,
+  kann eine Rolle ihre eigenen Regeln ohne Hinweis verbergen. Open NET hat am 2026-12-24 an 26.3.3 und 26.7.2 im
+  Container einen Weg gemessen: Mit einer aktiven Pathz-Policy und `use-exclusively` auf `true` gelten die Rollen für
+  Pfade nicht, und `Pathz.Get` liefert die ganze Policy oder einen Fehler. In sechs Läufen mit je über 1300 Lesungen
+  fehlte der geprüfte Eintrag nie, wenn Wert und Policy davor und danach gleich waren und kein Verbot zeigten. Die
+  Abfrage der Rechte ist dort also möglich, und der Trigger ist nicht eingetreten; die Entscheidung bleibt. Allein mit
+  Rollen gilt das Ziel weiter als nicht nachgewiesen. Nicht gemessen: Hardware, RADIUS, TACACS. Den Nachweis je Klasse
+  führt erst `PTC-CT-36` am Connector. Ein Mensch hat das noch nicht bestätigt.
 
 ## 4. Slices in dieser Welle
 
@@ -205,9 +198,9 @@ vergessen wird.
 | [slice-614](done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) | Unzulässige Verwendung pseudonymisierter Attribute in Regeln und Prozessen abweisen | SPEC-238, SPEC-186, SPEC-460 |
 | [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | Pseudonymisierte Attribute in Regeln über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-235, SPEC-460 |
 | [slice-630](done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) | Gleichheitsformen je Wert speichern und entfernen | SPEC-235, SPEC-256, SPEC-441 |
-| [slice-631](open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) | Gleichheitsformen je Wert über die Lesesicht lesen | SPEC-388, SPEC-238 |
+| [slice-631](in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) | Gleichheitsformen je Wert über die Lesesicht lesen | SPEC-388, SPEC-238 |
 | [slice-632](open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) | Bestand in die Formtabelle der Werte übernehmen | SPEC-256 |
-| [slice-633](in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) | Prozessschritt bei Ausfall der Schlüsselverwaltung ohne Versuch wiederholen | SPEC-124, SPEC-382, SPEC-684 |
+| [slice-633](done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) | Prozessschritt bei Ausfall der Schlüsselverwaltung ohne Versuch wiederholen | SPEC-124, SPEC-382, SPEC-684 |
 | [slice-634](open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) | Quelle der Gleichheitsformen beim Start verlangen, Aufruf von `keys` abweisen | SPEC-388, SPEC-235, SPEC-082 |
 | [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | Pseudonymisierte Werte im Prozessschritt vergleichen | SPEC-238, SPEC-401, SPEC-457 |
 | [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
@@ -588,9 +581,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-566 →
     [slice-614](done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md);
     slice-566 → [slice-630](done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) →
-    [slice-631](open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md);
+    [slice-631](in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md);
     [slice-634](open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
-    [slice-633](in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+    [slice-633](done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
     nach
     slice-566, slice-633 außerdem nach slice-650. slice-614, slice-631 und slice-634 →
     [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →

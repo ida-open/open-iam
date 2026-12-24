@@ -159,7 +159,8 @@ class ProcessKernelTest : ProcessKernelFixture() {
 
     /**
      * Der Konstruktor der Form ohne Standwahl liegt mit seiner Parameterliste und dem synthetischen Konstruktor mit
-     * Standardwerten vor. Ein Kern daraus führt keine Befehlsart als `candidate`.
+     * Standardwerten vor, ebenso die Form ohne `ObservabilityPort`. Ein Kern ohne Standwahl führt keine Befehlsart als
+     * `candidate`.
      *
      * Kein Satz der Spezifikation nennt die JVM-Signatur des Kerns.
      */
@@ -199,6 +200,12 @@ class ProcessKernelTest : ProcessKernelFixture() {
         val mask = defaulted.fold(0) { bits, index -> bits or (1 shl index) }
         val fromDefaults = defaults.newInstance(*withDefaults, mask, null)
         assertEquals(false, fromDefaults.declarations.command("ASSIGN_ROLE")?.candidate)
+
+        val withStandwahl = arrayOf(*types, StandwahlPorts::class.java)
+        assertEquals(true, type.getConstructor(*withStandwahl).isSynthetic)
+        type.getConstructor(*withStandwahl).newInstance(*values, null)
+        type.getConstructor(*withStandwahl, Int::class.javaPrimitiveType!!, marker)
+            .newInstance(*withDefaults, null, mask or (1 shl types.size), null)
     }
 
     /** Ein Paket mit einer Definition unter [trigger], deren einziger Schritt `ASSIGN_ROLE` anwendet. */

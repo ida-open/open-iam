@@ -134,12 +134,15 @@ class ProzessPseudonymDurchstichTest {
     }
 
     /**
-     * Legt eine andere Transaktion erst die Siegelzeile und in der Wiederholung den Suchschlüssel an, endet der Versuch
-     * nach zwei Durchläufen ohne Teilzustand; der nächste verwendet den fremden Eintrag. Mit einem einzigen erlaubten
-     * Durchlauf endet er nach dem ersten.
+     * Legt eine andere Transaktion erst die Siegelzeile und in der Wiederholung den Suchschlüssel an, endet der Schritt
+     * nach zwei Durchläufen ohne Teilzustand und ohne gezählten Versuch; der nächste verwendet den fremden Eintrag. Mit
+     * einem einzigen erlaubten Durchlauf endet er nach dem ersten als gezählter Versuch. Den Durchlauf ohne Versuch
+     * zählt die Komposition an ihrem Beobachter.
      *
      * @spec PSEUDO-E2E-024 (h)
      * @spec SPEC-237 Nr. 4
+     * @spec SPEC-124
+     * @spec SPEC-684
      */
     @Test
     fun `Konflikte an Siegelzeile und Suchschlüssel teilen sich eine Wiederholung`() {
@@ -160,7 +163,12 @@ class ProzessPseudonymDurchstichTest {
                 drain()
 
                 val repeated = attempts > 1
-                assertEquals("RUNNING" to 1L, instance(order), "$attempts")
+                assertEquals("RUNNING" to if (repeated) 0L else 1L, instance(order), "$attempts")
+                assertEquals(if (repeated) 1L else 0L, deferrals(order), "$attempts")
+                val deferred = BrokerSignalsProbe.Count("blf.process.step.deferred",
+                    mapOf("code" to "PSEUDONYMIZATION_UNAVAILABLE"))
+                assertEquals(if (repeated) listOf(deferred) else emptyList(),
+                    signals.counts.filter { it.name == deferred.name }, "$attempts")
                 assertEquals(1L to null, stored(target).version to form(target, CARD), "$attempts")
                 assertEquals(if (repeated) 1 else 0, peers, "$attempts")
                 assertEquals(if (repeated) 1L else 0L, vaultEntries(), "$attempts")
@@ -171,6 +179,7 @@ class ProzessPseudonymDurchstichTest {
                 later()
                 drain()
                 assertEquals("COMPLETED" to 0L, instance(order), "$attempts")
+                assertEquals(0L, deferrals(order), "$attempts")
                 assertEquals(1L to if (repeated) 2L else 1L, vaultEntries() to references(target), "$attempts")
             }
         }

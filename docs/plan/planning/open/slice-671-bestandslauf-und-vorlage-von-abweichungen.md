@@ -39,7 +39,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 deren Antwort: zurückführen, allein einschränken oder nur melden. Ihren eigenen Befund schreibt die Fachdomäne in
 derselben Transaktion.
 
-**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
+**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
 für ein Review zu groß war ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md)). Beide Gegenstände
 liegen zusammen, weil Bestandsaufnahme und Auftrag dieselbe Vorlage rufen. Der Operator hat den Schnitt als Planung
@@ -77,7 +77,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Vorlage und Antwort:** `DriftHandler` mit den Angaben der Vorlage und der Wirkung jeder Antwort; V-1 bis
       V-12 und V-22 bis V-31 sind grün, ihre Mutationen rot.
 - [ ] **Bestandslauf:** `DomainInventoryPort` mit Bearbeitung über die Schleife, Wiederaufnahme,
-      Unvollständigkeit und Klassifikation; V-13 bis V-21 und V-32 sind grün, ihre Mutationen rot.
+      Unvollständigkeit und Klassifikation; V-13 bis V-21, V-32 und V-33 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt die drei Antworten, wann erneut gefragt wird, was ein
       unvollständiger Lauf nicht belegt, dass keine Antwort nicht deklarierten Inhalt entfernt und was `decide` darf:
       eigene Datensätze in der übergebenen Transaktion lesen und schreiben, aber weder `execute` noch `record` noch ein
@@ -89,9 +89,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674 und 678 bleiben grün, auch G-1 bis G-4 und die Zelle „Ohne
-      Vorlage“. V-22 ersetzt den Übergangsfall „Nicht deklarierter Inhalt bis slice-671“; „Fall → Ziel“ nennt ihn
-      (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 734 und 716 bleiben grün, auch G-1 bis G-4 und die
+      Zelle „Ohne Vorlage“. V-22 ersetzt den Übergangsfall „Nicht deklarierter Inhalt bis slice-671“; „Fall → Ziel“
+      nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -165,6 +165,7 @@ nichts anderes, ist `inventory = COMPLETE` nachgewiesen (Vorspann von `SPEC-682`
 | V-20 Objekt ohne `active` | B, `PRV-CT-156` | `list` liefert zu einer geführten Ressource einer Klasse mit `DISABLE` kein `active`: Der Lauf ist `COMPLETE`, keine Abweichung zum Aktivsein | Lauf endet `INCOMPLETE`; fehlendes `active` ergibt eine Abweichung |
 | V-21 Grund einer nicht lesbaren Seite | B, `PRV-CT-145` | Seite `UNREADABLE` mit deklariertem Grund: Der Lauf endet `INCOMPLETE`, der Grund steht als `cause` im Audit-Ereignis des Laufs. Nicht deklarierter Grund mit synthetischem Wert: ohne `cause`, der Wert steht nirgends | Grund einer nicht lesbaren Seite fehlt im Audit-Ereignis; nicht deklarierter Grund übernommen |
 | V-32 Verschwiegenes Objekt im Bestand | B, `PRV-CT-220`, Bestandslauf | Das Ziel verschweigt ein geführtes Objekt; der Connector meldet, je eigener Lauf, die Seite als `UNREADABLE` und `complete` falsch: `INCOMPLETE`, keine Ressource abwesend oder verwaist. Der `DriftHandler` antwortet auf jede Vorlage `RESTORE`: kein Auftrag für die nicht gezeigte Ressource | Unvollständiger Lauf belegt Abwesenheit; eine nicht gezeigte Ressource wird vorgelegt und wiederhergestellt |
+| V-33 Wieder geschuldet ohne Vorlage | B, `PRV-CT-05`, „Entwurf ohne `PROCEED`“, Zusatz nach `SPEC-677` Nr. 9 a) | Wie OA-2 aus slice-734, der `DriftHandler` antwortet auf jede Vorlage `REPORT_ONLY`: Der einschränkende Auftrag zu a entsteht, wird gesendet und nach der Frist `VERIFIED`; a wird nicht vorgelegt | a gilt als Abweichung und bleibt nach `REPORT_ONLY` stehen |
 | V-22 Nicht deklarierter Inhalt | B, `PRV-CT-211`, `PRESENT` und `UNDETERMINED` | Connector mit bestandenem `PTC-CT-31`, je eine Klasse mit und ohne `fullyManaged`. `PRESENT`: mit `fullyManaged` `DRIFT_DETECTED` und Vorlage, `undeclaredContent` wahr und sonst leer; ohne keine Vorlage. `UNDETERMINED`: keine Vorlage. Sicht und `inSync`: slice-656 | `PRESENT` ohne `fullyManaged` wird vorgelegt; `UNDETERMINED` wird vorgelegt |
 | V-23 Antwort dazu | B, `PRV-CT-211`, `PRESENT` und „Mit weiterer Abweichung“ | Allein `PRESENT`, je `RESTORE` und `RESTRICT`: kein Auftrag, kein Schreibaufruf. Fehlt außerdem b, `RESTORE`: b hinzugefügt, sonst nichts | `RESTORE` legt für den nicht deklarierten Inhalt einen Auftrag an |
 | V-24 Entzug daneben | B, `PRV-CT-211`, Entzug | Entzug neben `PRESENT`: gesendet, `VERIFIED`, kein `PROTECTIVE_MEASURE_BLOCKED` | Entzug wartet oder scheitert wegen `PRESENT` |
@@ -199,8 +200,8 @@ slice-667.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-32 und den Übergangsfall gegen die Spezifikation gelesen;
-V-32 ist noch ungeprüft; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-33 und den Übergangsfall gegen die Spezifikation gelesen;
+V-32 und V-33 sind noch ungeprüft; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md)
 liegt in `done/`. Über jede

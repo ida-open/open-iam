@@ -20,8 +20,8 @@ und Bericht nach [`SPEC-537`](../../spec/specification.md#7-festlegungen-der-har
 [`SPEC-538`](../../spec/specification.md#3-defaults-und-konstanten), Untergrenzen und Regel
 [`SPEC-539`](../../spec/specification.md#3-defaults-und-konstanten); Entscheidung
 [ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md); Bezugsgröße des
-Ziels allein `make test`: [ADR-0101](../../docs/plan/adr/0101-abdeckungsziel-allein-an-make-test.md); eigenes Ziel von
-`blf-persistence-postgresql`: [ADR-0116](../../docs/plan/adr/0116-restweg-der-persistenz-zum-zeilenziel.md).
+Ziels allein `make test`: [ADR-0101](../../docs/plan/adr/0101-abdeckungsziel-allein-an-make-test.md); Formprüfung der
+Zeile `ziele:`: [ADR-0116](../../docs/plan/adr/0116-restweg-der-persistenz-zum-zeilenziel.md).
 
 `make coverage-check` steht in `make gates` nach `make test` und fährt keinen Test. Gemessen wird in den Test-Tasks von
 `make test`, allein auf dem Übersetzungsziel jedes Projekts; der Lauf legt die Messdatei `stempel/<Kennung>.abdeckung`
@@ -49,14 +49,15 @@ Referenzanwendung fährt die vollständige Bindung und prüft jeden fehlenden Pf
 
 ## Ziele
 
-Das Ziel jedes Moduls ist 80 %; die Zeile `ziele:` der Konfiguration nennt jedes Modul mit anderem Ziel, aufsteigend
-nach Modul, je Eintrag Modul und ganze Zahl von 0 bis 100 außer 80. Das Gate prüft das Ziel nicht, es nennt je Modul
+Das Ziel jedes Moduls ist 80 %; kein Modul hat ein eigenes Ziel, die Konfiguration führt darum keine Zeile `ziele:`,
+und kein Pin hält eine. Zulässig bleibt die Zeile: Sie nennt jedes Modul mit anderem Ziel, aufsteigend nach Modul, je
+Eintrag Modul und ganze Zahl von 0 bis 100 außer 80. Ein Eintrag senkt oder hebt das Ziel eines Moduls und braucht eine
+ADR; mit ihm kommen Wert und Pin nach `SPEC-538` und `.d-check.yml`. Das Gate prüft das Ziel nicht, es nennt je Modul
 den Abstand dazu in Prozentpunkten: in der Ausgabe als `Abstand zum Ziel <Ziel> %: <Abstand>`, im JSON-Bericht in
 `ziel` und `abstandZiel` je Befund. Ein Modul mit `testkit` hat kein Ziel (`ohne Ziel`, im Bericht `null`). Exit 2:
 zwei Zeilen `ziele:`, eine Zeile ohne Eintrag oder mit leerem Eintrag, ein Eintrag in anderer Form, ohne Modul mit
 Hauptcode, an einem Modul mit `testkit`, mit einem Wert über 100 oder gleich 80, außer Ordnung oder doppelt. Eine Zeile
-`untergrenzen:` ohne Eintrag oder mit leerem Eintrag endet ebenso mit Exit 2. Die Zeile der Konfiguration und der
-Code-Span in `SPEC-538` hält der Pin `coverage-line-target` des Moduls `pinsync` von `make docs-check` gleich.
+`untergrenzen:` ohne Eintrag oder mit leerem Eintrag endet ebenso mit Exit 2.
 
 ## JDBC-Klassen
 
