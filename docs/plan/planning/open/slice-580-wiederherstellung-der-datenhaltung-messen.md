@@ -178,6 +178,9 @@ dasteht.
 
 - Die Wiederanwendung der Ablage zählt zum RTO; bei vielen Einträgen kann sie die Stunde überschreiten.
   — **Ausgang:** bei der Closure.
+- Jeder Start mit Restore-Angabe liest jede Audit-Kette von Anfang an und hält dabei die Sperre ihres Kettenkopfs; die
+  geteilten Sperren aller Mandantensätze halten bis zum Commit (Closure von slice-578). Bei vielen Mandanten und langen
+  Ketten zählt das zum RTO; der Bericht weist die Dauer dieses Schritts aus. — **Ausgang:** bei der Closure.
 - Datenumfang und Dauer passen nicht in die Umgebung der CI. — **Ausgang:** bei der Closure.
 - Der Nachweis kommt erst vor dem Release; bis dahin sind RPO und RTO ungemessen. — **Ausgang:** bei der Closure.
 

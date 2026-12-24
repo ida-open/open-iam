@@ -106,41 +106,41 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Audit-Erfassung:** `AuditRecovery` hat in `blf-security` eine Umsetzung für Mandanten und Installation, auch
+- [x] **Audit-Erfassung:** `AuditRecovery` hat in `blf-security` eine Umsetzung für Mandanten und Installation, auch
       bei nicht erreichbarem Schlüssel. Die Zellen R-1 bis R-6, R-14 bis R-19, R-21, R-23, R-25 bis R-27, R-29, R-30,
       R-33, R-34 und E-1 bis E-4 in §3 laufen in `make test`, R-4, R-5, R-15, R-17, R-27 und R-28 in
       `make e2e-embedded`, der Fall am Adapter zu R-17 in `make integration-test`.
-- [ ] **Initialisierung:** Der Start der Referenzanwendung nimmt die Restore-Angabe des Betreibers entgegen und führt
+- [x] **Initialisierung:** Der Start der Referenzanwendung nimmt die Restore-Angabe des Betreibers entgegen und führt
       die vier Schritte aus §1 in ihrer Reihenfolge aus; er erfasst den Restore vor jedem anderen Schreiben ins Audit,
       ruft danach `applyRestore` der gebundenen Teilnehmer mit den wiederhergestellten Mandanten, wendet die Ablage an
       und liefert die Prüfung je Kette. Je `restoreId` und Mandant wirkt der Teilnehmer einmal. Die Zellen R-7 bis
       R-11, R-20, R-22, R-24, R-31 und R-32 laufen in `make test`.
-- [ ] **Nachweis:** R-12 und R-13 laufen in `make e2e-embedded` mit eigenem Tag zu
+- [x] **Nachweis:** R-12 und R-13 laufen in `make e2e-embedded` mit eigenem Tag zu
       [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a) neben dem aus
       slice-315; R-12 belegt auch die Reihenfolge aus R-20. Die Betreiberanleitung nennt die Übergabe der Angabe, das
       Vorgehen bei nicht erreichbarem Schlüssel, das Entfernen der Angabe und den Umgang mit unbekannten Mandanten.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
+- [x] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
       Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Implementer fährt vor dem Review einmal `make e2e-embedded`, weil sich Start und Verdrahtung der Komposition
+- [x] Der Implementer fährt vor dem Review einmal `make e2e-embedded`, weil sich Start und Verdrahtung der Komposition
       ändern.
-- [ ] `SPEC-542` Anm. 10 Nr. 7 ist ausgelöst (Dateien unter `referenzanwendung/`): Die Closure fährt alle E2E-Targets
+- [x] `SPEC-542` Anm. 10 Nr. 7 ist ausgelöst (Dateien unter `referenzanwendung/`): Die Closure fährt alle E2E-Targets
       nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [ ] `make gates` grün. — Exit 0 auf `4be8e4e93`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -393,24 +393,32 @@ dasteht.
 - `AuditKeyProvider` ist bis
   [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) P-4 allein mit
   Restore-Angabe Pflicht, `SPEC-458` Nr. 4 verlangt ihn bei jedem Start. Dazwischen gibt es kein Release; die Zeile
-  von `wave-008-release` in der [Roadmap](../in-progress/roadmap.md#nächste-wellen) hält es fest. — **Ausgang:** bei
-  der Closure.
+  von `wave-008-release` in der [Roadmap](../in-progress/roadmap.md#nächste-wellen) hält es fest. — **Ausgang:**
+  eingetreten, Folge-Slice
+  [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
+  (Zelle P-4).
 - Die Prüfung meldet jede entfernte Kette als `CHAIN_BROKEN`, auch eine verfahrensgemäß entfernte. Entfernen kann sie
-  erst slice-514; dort stehen Regel und Zellen (P-5, P-6), und R-18 zieht mit. — **Ausgang:** bei der Closure.
-- Bis slice-514 holt allein ein Neustart mit derselben Angabe einen ausstehenden Prüfpunkt nach. — **Ausgang:** bei
-  der Closure.
+  erst slice-514; dort stehen Regel und Zellen (P-5, P-6), und R-18 zieht mit. — **Ausgang:**
+  eingetreten, Folge-Slice slice-514.
+- Bis slice-514 holt allein ein Neustart mit derselben Angabe einen ausstehenden Prüfpunkt nach. — **Ausgang:**
+  eingetreten, Folge-Slice slice-514 (Zellen P-1 bis P-3). Bis dahin meldet jeder Start mit Angabe das Ausbleiben als
+  `WARN`, und die Anleitung nennt den Neustart.
 - [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) und
   [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) bauen auf
-  Initialisierung und Prüfpunkt auf; ein anderer Zuschnitt dort verlangt einen Umbau. — **Ausgang:** bei der Closure.
+  Initialisierung und Prüfpunkt auf; ein anderer Zuschnitt dort verlangt einen Umbau. — **Ausgang:** entfallen.
+  Beide beginnen erst nach diesem Slice und planen gegen den gebauten Stand.
 - Der Slice liegt auf dem Weg zu mehreren anderen; verzögert er sich, wartet auch
   [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) samt den
-  darauf folgenden Teilen. — **Ausgang:** bei der Closure.
+  darauf folgenden Teilen. — **Ausgang:** entfallen, der Slice ist geliefert.
 - Ist ein `AUDIT_RESTORE` selbst beschädigt, zählt es nicht als erfasst: Der nächste Start mit derselben Angabe schreibt
   ein zweites und einen Prüfpunkt, danach bleibt der Stand stabil. Die Prüfung meldet das beschädigte Ereignis weiter,
-  und die Teilnehmer wirken nicht doppelt. — **Ausgang:** bei der Closure.
+  und die Teilnehmer wirken nicht doppelt. — **Ausgang:** entfallen als Risiko dieses Slice: Die Folge ist
+  begrenzt, die Prüfung meldet die Ursache weiter, und das KDoc von `RestoredChain` nennt sie.
 - Jeder Start mit Angabe liest jede Kette von Anfang an und hält dabei die Sperre ihres Kettenkopfs; das Audit anderer
   Instanzen an derselben Kette wartet so lange. Die Anleitung lässt die Angabe nach dem Restore entfernen. —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** eingetreten, Folge-Slice
+  [slice-580](../open/slice-580-wiederherstellung-der-datenhaltung-messen.md): Die Dauer ist ungemessen, er misst sie
+  im RTO.
 - F-3 des Reviews: Für eine zu hohe Nummer in der Angabe oder im Bestand nannte die Spezifikation keinen Code. —
   **Ausgang:** entfallen, `SPEC-428` Nr. 6 und `SPEC-222` Nr. 5 (d) legen Grenzen und Code fest; E-1 bis E-4 bauen es.
 
@@ -428,7 +436,27 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Notiz entsteht bei der Closure. Abschlussläufe am 2026-12-24, nach dem Einmischen von slice-633:
+**Closure, 2026-12-24.** Der Start der Referenzanwendung nimmt nach einem Restore die Angabe des Betreibers entgegen. Er
+hält den Restore in der Audit-Kette jedes Mandanten und der Installation fest und signiert die Lücke mit einem
+Prüfpunkt. Bindungen und Belegungen aus der Sicherung gelten erst nach erneuter Übergabe. Fehlt der Signaturschlüssel,
+startet die Anwendung trotzdem und holt den Prüfpunkt beim nächsten Start mit derselben Angabe nach.
+
+- **Was hat funktioniert:** Die Zellen standen vor dem Bau, und das Startreview fand zehn Punkte im Plan statt im Code.
+  Ereignis und Prüfpunkt entstehen unter derselben Sperre; dazu fanden Review und Verifikation nichts.
+- **Was ging anders als geplant:**
+  - F-1: Wich die Angabe beim zweiten Start ab, blieb der Prüfpunkt ohne Meldung aus. Seit `655b17b95` entsteht `WARN`.
+  - V-1 bis V-3: Drei Zusagen hielt der Code, aber kein Fall. `164cfc527` ergänzt sie.
+  - F-3: Für zu hohe Nummern nannte die Spezifikation keinen Code. Sie legt ihn jetzt fest; `30f457966` baut es mit E-1
+    bis E-4.
+- **Berichte:** [Startreview](../../../reviews/2026-12-24-plan-slice-578-startreview.md): zehn Punkte, alle
+  eingearbeitet. [Review](../../../reviews/2026-12-24-slice-578-review.md) mit zwei Nachschauen und
+  [Verifikation](../../../reviews/2026-12-24-slice-578-verifikation.md) mit Nachverifikation: zuletzt alle nicht
+  blockierend.
+  - F-1 bis F-5, N-1, V-1 bis V-5: behoben. F-6: kein Handlungsbedarf, die Referenzanwendung führt immer eine Kennung.
+  - N-2: offen. Die Codetabellen der Spezifikation und von `docs/user/komposition.md` ordnen eine ungültige `restoreId`
+    dem falschen Code zu. Der Widerspruch ist älter als dieser Slice, der Code ist richtig. Der Wortlaut steht im
+    Review; die Korrektur ist eine eigene Doku-Änderung des Architects auf `main`.
+- **Läufe zur Closure**, 2026-12-24, nach dem Einmischen von slice-633:
 
 | Target | Commit | Exit |
 |---|---|---|
@@ -441,7 +469,34 @@ Die Notiz entsteht bei der Closure. Abschlussläufe am 2026-12-24, nach dem Einm
 | `make e2e-embedded` | `4be8e4e93` | 0 |
 | `make keycloak-e2e-embedded` | `4be8e4e93` | 0 |
 
-`4be8e4e93` ergänzt gegenüber `f5df59928` allein Stempel und Abdeckungsmatrix.
+`4be8e4e93` ergänzt gegenüber `f5df59928` allein Stempel und Abdeckungsmatrix. Der Gate-Nachweis und die Laufnachweise
+der E2E-Targets nennen `4be8e4e93` mit sauberem Arbeitsbaum: `make e2e-embedded` 276 Fälle, `make keycloak-e2e-embedded`
+14 Fälle und der ganze Weg, kein Fehler, keiner übersprungen. Danach ändern sich allein Dateien unter `docs/`; nach
+`SPEC-542` Anm. 10 Nr. 6 b) gelten beide Läufe weiter. `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
+
+- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice, dort auch `make spec-abdeckung`.
+- **Übergaben:**
+  - [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) M-12: Der Löschlauf
+    entfernt die Marken je `restoreId` beim Übergang nach `DELETED` noch einmal; ein Start mit Angabe kann sie bis dahin
+    neu schreiben.
+  - slice-514 P-8: `StoredAuditRecovery.record` liest den Mandantenzustand ohne Sperre. Das wird erst zum Fehler, wenn
+    das Aufbewahrungsverfahren Ketten entfernt.
+- **Lerneintrag, benannte Lücke:** Die Matrix prüfte den Teilnehmer für die Bindungen nur im direkten Aufruf und die
+  Kette nur mit wenigen Ereignissen. Ohne Eintrag in der `Basiskomposition` (V-1) wären alte Zielbindungen nach dem
+  Restore weiter gültig gewesen. Beim Lesen nur der ersten Seite (V-2) hätte jeder Start ein weiteres Ereignis
+  geschrieben. Unter beiden Mutationen blieb jeder Test grün.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Zwei Zellen gehören in jede Matrix, wenn es sie gibt: die
+  Verdrahtung einer neuen Wirkung im produktiven Start und ein Bestand über mehr als eine Seite.
+- **Geschlossene Spec-Lücke:** Grenzen der Restore-Angabe und der Code bei beschädigter Nummer (`SPEC-428` Nr. 6,
+  `SPEC-222` Nr. 5 (d)).
+- **Beobachtungs-Register:** Belege zu
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-578.md) (V-1 bis V-3),
+  [Plan-Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-578.md) (V-4),
+  [Kommentar neben dem Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-578.md) (V-5)
+  und zu N-2
+  [zwei Stellen](../observations/BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich/evidence/slice-578.md).
+  F-1 ohne Eintrag: einzelner Fehler, im Slice behoben.
+- **Risiken aus §6:** vier eingetreten mit Folge-Slice (slice-514, slice-580), die übrigen entfallen; Begründung dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

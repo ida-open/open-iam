@@ -165,6 +165,15 @@ vorläufig:
 | P-6 | Kette entfernt; je ein Lauf ohne `AUDIT_CHAIN_REMOVED`, mit dem eines anderen Mandanten und mit abweichendem `lastRemovedHash` | `CHAIN_BROKEN` | Vorhandensein des Ereignisses genügt; `tenantId` nicht verglichen | Unit |
 | P-7 | Mandant in `DELETED`, Ereignisse, Prüfpunkte und Kettenkopf gelöscht; eigener Lauf mit `AUDIT_CHAIN_REMOVED` | `CHAIN_BROKEN`, in beiden Läufen | fehlender Kettenkopf ergibt `OK` (Stand auf `main`) | Unit |
 
+**Restore neben dem Entfernen einer Kette**, aus der Closure von slice-578: `StoredAuditRecovery.record` liest den
+Mandantenzustand ohne Sperre. Sobald dieser Slice Ketten entfernt, kann der Zustand beim Anfügen veraltet sein. An eine
+entfernte Kette fügt der Restore nichts an (`SPEC-222` Nr. 5 (a)); der Lauf liest den Zustand dafür unter Sperre oder
+prüft ihn unter der Sperre des Kettenkopfs erneut.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| P-8 | Start mit Angabe hat den Zustand vor `DELETED` gelesen; danach gehen Übergang und Entfernen der Kette durch, dann läuft der Start weiter | kein `AUDIT_RESTORE`, kein Prüfpunkt, kein neuer Kettenkopf | Zustand ohne Sperre gelesen (Stand auf `main`) | Unit |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
