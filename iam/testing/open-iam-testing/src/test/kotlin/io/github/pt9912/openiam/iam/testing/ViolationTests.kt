@@ -387,6 +387,7 @@ class ViolationTests {
             MemoryContracts.provisioningOrder(paging = it)
         }
 
+    /** @spec SPEC-299 Nr. 2 c) */
     @TestFactory
     fun `provisioning-order faerbt jede Verletzung von resumeTarget genau ihre Szenarien rot`(): List<DynamicTest> =
         violationTests(BatchDefect.entries.toTypedArray(), ProvisioningOrderCatalog.batches) {

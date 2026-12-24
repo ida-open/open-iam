@@ -1010,13 +1010,15 @@ entscheidet die Policy auf Typebene.
    > zurücknehmen, bleiben Konto, Zuordnung bzw. Wert bestehen, und eine austretende oder gesperrte Person behält den
    > Zugriff. Erledigen Sie die Aufgabe erst mit [dem neu gestellten Auftrag](#einen-verworfenen-auftrag-neu-stellen);
    > entziehen Sie bis dahin im Ziel selbst, was nicht bestehen bleiben darf.
-3. Nach einem Ausfall des Ziels nehmen Sie alle Aufträge des Ziels in der Quarantäne mit `RETRIES_EXHAUSTED` gemeinsam
-   wieder auf: `resumeTarget` mit `targetId` und `commandId`. Dafür brauchen Sie `provisioning.order.decide` für
-   wenigstens einen Quelltyp einer Abbildung des Ziels, **auch wenn gerade kein Auftrag wartet**; je Auftrag wird die
-   Berechtigung erneut geprüft. Das Ergebnis nennt je Auftrag, den Sie lesen dürfen, `RESUMED` oder `REJECTED`, bei
-   `REJECTED` mit dem Code `ACCESS_DENIED`, `FOUR_EYES_VIOLATION` (eigene Person) oder `PROVISIONING_RESUME_REJECTED`.
-   Fehlen Aufträge, die Sie nicht lesen dürfen, ist `restrictedToReadable` wahr. Ohne wartende Aufträge ist die Liste
-   leer.
+3. Nach einem Ausfall des Ziels oder einer [gescheiterten
+   Transportabsicherung](betrieb-transportabsicherung.md#eine-gescheiterte-verbindung-beheben), etwa durch ein
+   abgelaufenes Zertifikat, beheben Sie zuerst die Ursache. Danach nehmen Sie alle Aufträge des Ziels in der Quarantäne
+   mit `RETRIES_EXHAUSTED` oder `TRANSPORT_NOT_SECURED` gemeinsam wieder auf: `resumeTarget` mit `targetId` und
+   `commandId`. Dafür brauchen Sie `provisioning.order.decide` für wenigstens einen Quelltyp einer Abbildung des Ziels,
+   **auch wenn gerade kein Auftrag wartet**; je Auftrag wird die Berechtigung erneut geprüft. Das Ergebnis nennt je
+   Auftrag, den Sie lesen dürfen, `RESUMED` oder `REJECTED`, bei `REJECTED` mit dem Code `ACCESS_DENIED`,
+   `FOUR_EYES_VIOLATION` (eigene Person) oder `PROVISIONING_RESUME_REJECTED`. Fehlen Aufträge, die Sie nicht lesen
+   dürfen, ist `restrictedToReadable` wahr. Ohne wartende Aufträge ist die Liste leer.
 
 **Erfolg:** Audit `PROVISIONING_DECISION` (`RESUMED` bzw. `DISCARDED`); ein wiederaufgenommener Auftrag endet
 `VERIFIED`. Ein verworfener ist damit nicht erledigt, siehe oben.
