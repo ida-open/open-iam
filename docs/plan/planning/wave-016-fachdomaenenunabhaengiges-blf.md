@@ -71,10 +71,10 @@ bevor einer der Produkt-Slices 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 
 wechselt. Zusätzlich gelten die individuellen Starttrigger und Dateireservierungen in §4 der Slice-Pläne. Für 538 und
 540 gilt außerdem die angenommene
 [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) als bestehende Entscheidung
-zum Restore, und für 538, 540 und 541 liegt der wellenlose
-[slice-578](open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) in `done/`; er nimmt die
-Restore-Angabe entgegen, die ihre Fälle voraussetzen. Die frühe Eröffnung ermöglicht den weiteren bereits freigegebenen
-Spec-Slice 573.
+zum Restore, und für 538, 540 und 541 liegt
+[slice-578](open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (`wave-004-kern`) in
+`done/`; er nimmt die Restore-Angabe entgegen, die ihre Fälle voraussetzen. Die frühe
+Eröffnung ermöglicht den weiteren bereits freigegebenen Spec-Slice 573.
 
 ## 3. Closure-Trigger (Welle schließt)
 
@@ -254,7 +254,7 @@ Regeln bzw. einem eigenständigen Schließungsträger ab:
 | `BEO-ALL/praezisierung-laesst-lesart-offen` (5) | [Verkörperter Ausgang](observations/BEO-ALL/praezisierung-laesst-lesart-offen/state.md): bereits geltende Architect-/Review-/Implementer-Regeln zum eindeutigen Sollbild und zur entscheidbaren Lesart vor verbindlicher Festlegung; konkrete Anwendung in 559 R1/R2 vor Annahme. 573 verwendet diese bestehenden Regeln. |
 | `BEO-ALL/folgestelle-der-zusage-nicht-benannt` (3) | [Verkörperter Ausgang](observations/BEO-ALL/folgestelle-der-zusage-nicht-benannt/state.md): bestehende vollständige Suche jeder Folgestelle nach Kennung und Gegenstand seit slice-365; konkreter Abgleich von Normstellen, Fallliste und 541-Plan in 559 R1/R2. |
 | `BEO-ALL/spezifikation-schraenkt-den-wortlaut-des-lastenhefts-ein` (3) | [Verkörperter Ausgang](observations/BEO-ALL/spezifikation-schraenkt-den-wortlaut-des-lastenhefts-ein/state.md): vorhandene bindende Regeln zu Lastenheftwortlaut und Operatorentscheidung seit slice-091 bzw. wave-002; konkreter Normabgleich 559 und Korrektur der 573-Planorakel nach unabhängigem Review. |
-| `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung` (3) | [Geplanter Ausgang](observations/BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung/state.md): eigenständiger, wellenloser [slice-574](open/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) mit konkret belegbarer Verkörperung der bisher fehlenden übergreifenden Aufrufstellen-/Ausgangsregel im bestehenden Rollenablauf. Die betroffenen 539, 540, 541 und 660 übernehmen die Regel erst nach dessen tatsächlicher Closure. |
+| `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung` (3) | [Geplanter Ausgang](observations/BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung/state.md): eigenständiger [slice-574](open/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) (`wave-019-pruefregeln-und-pruefwerkzeuge`) mit konkret belegbarer Verkörperung der bisher fehlenden übergreifenden Aufrufstellen-/Ausgangsregel im bestehenden Rollenablauf. Die betroffenen 539, 540, 541 und 660 übernehmen die Regel erst nach dessen tatsächlicher Closure. |
 
 Die ersten drei Ausgänge verweisen auf tatsächlich vorhandene Regeln mit Herkunftsankern und deren belegte
 Anwendung, keine neue Regel wird dabei behauptet. 574 ist eine geplante Harness-Lieferung mit eigenständiger

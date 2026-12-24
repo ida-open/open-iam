@@ -9,10 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle — die Closure-Bedingung ist die DoD. Er liegt vor Slices aus drei Wellen
-([wave-005-iam, wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen),
-[wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)); eine eigene Welle oder eine
-Kante zwischen ihnen braucht er nicht.
+**Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a) (Restore als
 Audit-Ereignis je Mandant, ausgewiesene Lücke) ·
@@ -164,8 +161,8 @@ R-5 bekommen danach ihre Erwartung.
 
 **Start** (`next` → `in-progress`):
 [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`, und kein Slice in
-`in-progress/` ändert den Startweg der Referenzanwendung oder das Paket `audit/chain` von `blf-security`. Auf die
-Closure von `wave-004-kern` wartet er nicht.
+`in-progress/` ändert den Startweg der Referenzanwendung oder das Paket `audit/chain` von `blf-security`. Er
+gehört zu `wave-004-kern`; die Closure der Welle wartet auf ihn, nicht er auf sie.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor der Teil von slice-510 mit der Bestandsaufnahme,
 [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md),
