@@ -155,7 +155,7 @@ Aussagen-Berührung steht hier gar nicht.
 | S2 | Vergleich an den Grenzen von Schritten, `maxInputBytes` und `ENGINE_MAX_DURATION`; Fehlertext, Log und Trace | Lesen der Formen zählt nicht; Form und `keyId` stehen nirgends | Unit | Lesen zählt als Schritt oder Zeit; Form in der Meldung |
 | W1 | V1 und V3 in der Neuberechnung | Wert geschrieben bzw. nichts geschrieben, Versuch gezählt | Unit | Weg vergleicht noch die Form |
 | W2 | V8 in der Neuberechnung bis zur Höchstzahl, danach Behebung und Wiederaufnahme | `QUARANTINED` mit `PSEUDONYMIZATION_UNAVAILABLE`; danach gerechnet | Unit | Wiederholung ohne Versuch wie bei `POLICY_UNAVAILABLE` |
-| W3 | Vorschau: V1; Änderung setzt den verglichenen Wert, mit Formen in `afterEqualityForms` | Nachher mit den Formen der Änderung, Vorher mit den gespeicherten | Unit | Formen des vorherigen Werts im Nachher |
+| W3 | Vorschau: V1; Änderung setzt den verglichenen Wert, mit Formen in `afterEqualityForms`; dasselbe an einem in der Änderung angelegten Objekt | Nachher mit den Formen der Änderung: `afterEqualityForms` geht `valueEqualityForms` vor, das über `MutationReadView` nur Gespeichertes liest (leere Liste, am angelegten Objekt `null`); Vorher mit den gespeicherten | Unit | Formen des vorherigen Werts im Nachher; `valueEqualityForms` zuerst gefragt (`EVALUATION_ERROR` bzw. `CONFLICT`) |
 | W4 | Vorschau: gesetzter Wert ohne Formen; V3; Ausfall von `keys` | bisheriger Wert nach `SPEC-386` Nr. 4 f); Ausfall `POLICY_UNAVAILABLE` | Unit | „ungleich“; `PSEUDONYMIZATION_UNAVAILABLE` in der Vorschau |
 | C1 | gebaute Komposition, ohne und mit `blf-policy`: Schlüssel vernichtet, Formen gespeichert, Regel mit `eq` über einen Pfad | `EVALUATION_ERROR` | Unit (`make test`) | Quelle ohne Dekorator an die Engine |
 

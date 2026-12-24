@@ -118,27 +118,37 @@ geht, gleicht ab.
 
 **Abgleich mit dem Stand vom 2026-12-24:** slice-604, 650, 696, 722, 727 und 728 ändern keine Umsetzung von
 `PolicyReadView`. slice-317 liegt in `done/`, ein Abgleich mit ihm entfällt. `PersistenzVertragsfaelleTest.kt` fährt den
-Vertrag der Lesesicht bereits und bleibt unverändert. Die Zellen L4a, L9a und L11 bis L13 kommen hinzu.
+Vertrag der Lesesicht bereits und bleibt unverändert. Die Zellen L4a, L9a, L10a und L11 bis L13 kommen hinzu.
 
 **Matrix nach Klassen:**
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| L1 | `PDS-CT-07`, Versionen 1 bis 3 und 5: Abruf je mit der Form aus der Version | Version 1 nur `k1`; 2, 3 und 5 die Formen ihres Werts unter beiden Schlüsseln, aufsteigend nach `keyId` | Contract und Integration | Formen des geltenden Werts; ohne Ordnung |
+| L1 | `PDS-CT-07`, Versionen 1 bis 3 und 5: Abruf je mit der Form aus der Version | Version 1 nur `k1`; 2, 3 und 5 die Formen ihres Werts unter beiden Schlüsseln, aufsteigend nach `keyId` | Contract und Integration; Ordnung in PostgreSQL: Unit | Formen des geltenden Werts; ohne Ordnung |
 | L2 | `PDS-CT-07`: zweites Objekt, derselbe Wert zweimal gesetzt | beide Formen für beide Versionen | Contract und Integration | nur die Formen der ersten Mutation |
 | L3 | `PDS-CT-07`: nie gesetzte Form; Form des einen Objekts am anderen | leere Liste | Contract und Integration | Objekt fehlt in der Bedingung |
 | L4 | `PDS-CT-07`: unbekannte Kennung; anderer Mandant; anderer Typ | `null` | Contract und Integration | Mandantenbedingung entfernt; leere Liste statt `null` |
 | L4a | `PDS-CT-07`: Mandant B führt ein Objekt gleicher Kennung mit derselben Ablageform und einem dritten Schlüssel, dazu ein eigenes Objekt | A nennt nie die Form unter dem dritten Schlüssel, B nur seine; nach Entfernen und Löschen in A bleibt B unberührt | Contract und Integration | Mandantenbedingung an den Formen bzw. am Objekt entfernt |
 | L5 | `PDS-CT-07`: Abruf nach `update` in derselben Transaktion mit einer zuvor gebildeten Sicht | nennt die eben geschriebenen Formen | Contract und Integration | Lesen aus eigener Verbindung; Sicht hält den Stand |
-| L6 | `PDS-CT-07`: `removeForms` für `k1` bis 0; danach Löschen | keine Form unter `k1`, die unter `k2` weiter unter derselben Ablageform; danach `null` und keine gespeicherte Zeile | Contract und Integration | `removeForms` nur am geltenden Stand; Zeilen beim Löschen stehen lassen |
+| L6 | `PDS-CT-07`: `removeForms` für `k1` bis 0; danach Löschen | keine Form unter `k1`, die unter `k2` weiter unter derselben Ablageform; danach `null` und keine gespeicherte Zeile | Contract und Integration; Zählung nach dem Löschen: Contract | `removeForms` nur am geltenden Stand; Zeilen beim Löschen stehen lassen |
 | L7 | Sicht mit `scope = INSTALLATION` | `null`, `keys` nicht gelesen, auch wenn die Quelle Formen nennt | Unit | `keys` wird gerufen |
 | L8 | Dekorator: Schlüssel aktiv, abgelöst, widerrufen, kompromittiert, vernichtet, mit Zweck `VAULT`, nicht in `keys` | Formen der ersten vier bleiben, die übrigen fehlen | Unit | Filter fehlt an der neuen Operation (Delegation); `destroyedAt` ungeprüft |
 | L9 | Dekorator: `keys` wirft, überschreitet 1000 ms, liefert keine Liste, Provider fehlt; danach neue Sicht | `POLICY_UNAVAILABLE`, nie leere Liste; die nächste Sicht liest neu | Unit | Ausfall als leere Menge; Ausfall wird gehalten |
 | L9a | Dekorator: Ausfall von `keys`, Quelle liefert `null` | `POLICY_UNAVAILABLE` | Unit | `keys` allein bei gefundenem Objekt gelesen |
 | L10 | Dekorator: beide Operationen in einer Sicht; Quelle liefert `null` | `keys` höchstens einmal gelesen; `null` bleibt `null` | Unit | zweites Lesen; `null` wird zur leeren Liste |
+| L10a | Ein Dekorator, mehrere Sichten: Schlüssel zwischen zwei Sichten vernichtet; Sicht eines zweiten Mandanten mit anderem Schlüsselbestand; je Operation | jede Sicht folgt dem Schlüsselbestand ihres Mandanten bei ihrem ersten Abruf | Unit | Menge lesbarer Schlüssel im Dekorator gehalten, gemeinsam oder je Mandant |
 | L11 | Objektspeicher PostgreSQL: Anweisung je Attribut mit und ohne Formtabelle, fremder Geltungsraum | Mandant, Objekt und Ablageform gebunden, Ordnung nach `key_id`; fremder Geltungsraum vor jeder Anweisung abgewiesen | Unit | Bedingung oder Ordnung aus der Anweisung entfernt |
 | L12 | Vorher- und Nachherbild einer Mutation (`MutationReadView`) | Antwort der Lesesicht, auch `null` | Unit | leere Liste statt Durchreichen |
 | L13 | Prüffall (`ModelCaseState`), `NoPolicyData`, `BlfObjectPolicyData` | leere Liste oder `null`; `null`; `PORT_NOT_CONFIGURED` | Unit | stets leere Liste bzw. `null` |
+
+**Grenzen der Belege:**
+
+- L1, Ordnung: Ohne `ORDER BY` bleibt die Integration grün. In PostgreSQL wird allein der Unit-Fall rot, der den
+  Wortlaut der Anweisung hält (L11); eine absteigende Ordnung wird auch in der Integration rot.
+- L6, Löschen: Bleiben die Formen je Wert stehen, endet der Fall in PostgreSQL am Fremdschlüssel (`OBJECT_REFERENCED`).
+  Die Zählung der Restzeilen wird allein am Double rot.
+- L11, fremder Geltungsraum: Die Mutation hat der Reviewer gefahren, sie ist rot
+  ([Review](../../../reviews/2026-12-24-slice-631-review.md), „Selbst gefahren“).
 
 **Satztabelle:**
 
@@ -148,7 +158,7 @@ Vertrag der Lesesicht bereits und bleibt unverändert. Die Zellen L4a, L9a und L
 | 7 a): gilt allein in ihrer Transaktion, liest deren eigene Schreibvorgänge | L5 |
 | 7 b): Formen unter `form`, auch wenn nicht der geltende Wert; leere Liste; `null` | L1, L3, L4 |
 | 7 b): Klartext trägt sie nie | Ausnahme: `EqualityForm` führt allein `keyId` und `form` |
-| 7 b): allein lesbare `MAC`-Schlüssel, `keys` beim ersten Abruf, `destroyedAt` ab der Vernichtung | L8, L9a, L10 |
+| 7 b): allein lesbare `MAC`-Schlüssel, `keys` beim ersten Abruf, `destroyedAt` ab der Vernichtung | L8, L9a, L10, L10a |
 | 7 b): `scope = INSTALLATION` | L7 |
 | 7 b): Persistenzadapter filtert nicht | L1, L11: Der Vertrag läuft ohne Dekorator und ohne `keys` |
 | 7 b): Frist, Ausfall, nicht gehalten | L9; Frist in einer Entscheidung unverändert, bestehende Fälle |
