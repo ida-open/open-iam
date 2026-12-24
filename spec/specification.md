@@ -3728,8 +3728,10 @@ SPEC-401 Nr. 4 a) (5) eine Folgeinstanz anlegt. `REVOKED_IN_DOUBT` mit `candidat
 (SPEC-401 Nr. 4 a) (5)) an jedem Commit, der den Weg dorthin wählt oder ihn ausführt; er geht den übrigen Gründen vor.
 `UNDETERMINED_ATTRIBUTE` mit `candidate = O` nennt die Wahl von O, wenn N ein unbestimmtes Attribut liest und O es aus
 der Ereignisversion trägt (SPEC-401 Nr. 4 a) (7)), an jedem Commit, der so wählt, auch an einem `EVALUATE_RULE`.
-Betrifft der Befehl dabei eine hinzugekommene Identität, steht stattdessen `ADDED_IDENTITY`; allen weiteren Gründen
-außer `REVOKED_IN_DOUBT` geht er vor. Beim Weiterlaufen nach SPEC-401 Nr. 4 k) steht er nicht.
+Betrifft der Befehl dabei eine hinzugekommene Identität, steht an ihm stattdessen `ADDED_IDENTITY`; am `EVALUATE_RULE`
+davor bleibt es bei `UNDETERMINED_ATTRIBUTE`, auch wenn erst der spätere Entzug eine solche Identität betrifft. Allen
+weiteren Gründen außer `REVOKED_IN_DOUBT` geht `UNDETERMINED_ATTRIBUTE` vor. Beim Weiterlaufen nach SPEC-401 Nr. 4 k)
+steht dieser Grund nicht.
 `REJECTED_FALLBACK` mit `candidate = O` nennt das Weiterlaufen nach SPEC-401 Nr. 4 k), auch an einem `EVALUATE_RULE` und
 bei gleichen Kandidaten; es geht `ADDED_IDENTITY`, `OWN_ADVANTAGE_FALLBACK`, `RETURN_LIMIT` und `BRANCH_CHANGE` vor.
 `rejectedCode` steht allein dabei und nennt den Fehlercode von N, bei einem unbestimmten Attribut
@@ -5688,7 +5690,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Us Änderung vor dem Auslöser und ändert danach niemand etwas, entsteht kein Entzug im Zweifel. Liegt der Entzug
      aus dem Wert der Ereignisversion hinter einem Warteschritt, wartet die Instanz auf dem Weg von O; ist `k` danach
      weiter unbestimmt, endet die Rolle. Hat allein ein Dritter geändert, der nicht betroffen ist, nennt das Audit
-     dabei `UNDETERMINED_ATTRIBUTE`, und keine Folgeinstanz entsteht; ist U hinzugekommen, nennt es `ADDED_IDENTITY`.
+     dabei `UNDETERMINED_ATTRIBUTE`, und keine Folgeinstanz entsteht; ist U hinzugekommen, nennt es am
+     Befehl `ADDED_IDENTITY`.
      Zehntens ist der Aufbau wie in achtens, und vor jedem Durchlauf ändert jemand eine andere Angabe, die `k` liest:
      einmal U, einmal ein Dritter V, einmal U mit demselben pseudonymisierten Wert, einmal U die Quelle eines
      Zwischenwerts, der gleich bleibt, während deren Eintrag offen ist. Im neunten wartenden Durchlauf endet die Rolle
@@ -35801,3 +35804,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Klargestellt: Bei Keycloak bestimmen vollständige Kopfzeilen die Fehlerklasse; den Text braucht allein eine 2xx auf einen lesenden Aufruf und auf die Anforderung eines Tokens, und sein Ausbleiben oder Abreißen ist dort vorübergehend. Die Zeitgrenze je Aufruf schließt den Text ein (SPEC-135, SPEC-163) |
 | 2026-12-23 | Klargestellt: Bei einem Prozessbefehl geht die Abweisung wegen eines eigenen Vorteils einer verletzten Eindeutigkeit und einer gescheiterten Validierung vor; unter der Standwahl wirkt dann die Ereignisgrundlage (SPEC-401 Nr. 4 d), SPEC-440 Nr. 5) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
 | 2026-12-24 | Zeitgrenze für jeden Connector der Bibliothek: Jeder Zielaufruf endet samt dem Teil der Antwort, den der Connector braucht, innerhalb von `TARGET_REQUEST_TIMEOUT`, der Verbindungsaufbau innerhalb von `TARGET_CONNECT_TIMEOUT`; Ergebnis beim Ablauf, gleiche Werte für Connector und Bibliothek mit einer Summe unter der Lease, Vertragsfall `PTC-CT-28` (SPEC-162, SPEC-163, SPEC-678 Nr. 1, SPEC-682 Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-24 | Klargestellt, Entzug aus dem Wert der Ereignisversion bei unbestimmtem Attribut: Betrifft erst der spätere Entzug eine hinzugekommene Identität, nennt das Audit am `EVALUATE_RULE` davor `UNDETERMINED_ATTRIBUTE` und am Befehl `ADDED_IDENTITY` (SPEC-123, SPEC-401 Nr. 4 h)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
