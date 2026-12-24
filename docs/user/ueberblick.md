@@ -6,7 +6,8 @@ Spezifikation.
 
 **Für wen:** für alle, die Open IAM kennenlernen und zuerst das Ganze sehen wollen.
 
-Die Schaubilder zeigen, was gebaut ist. Was geplant ist, steht unter [Was noch fehlt](#was-noch-fehlt).
+Die Seite zeigt das ganze Bild. Was davon noch nicht gebaut ist, ist im Schaubild der Teile gestrichelt umrandet und
+steht in der Tabelle der [Bibliotheken](#die-bibliotheken) in der Spalte „Stand“.
 
 ## Die Teile
 
@@ -23,17 +24,22 @@ flowchart TB
         ID["Identitäten<br/>open-iam-identity"]
         ACC["Rollen und Zuweisungen<br/>open-iam-access"]
         PROV["Provisionierung<br/>open-iam-provisioning"]
+        GOV["Anfragen, Genehmigungen, Berichte<br/>open-iam-governance"]
       end
-      subgraph BLF["Allgemeiner Kern (blf-*)"]
+      subgraph BLF["Allgemeiner Teil (blf-*)"]
         OBJ["Objekte, Regeln, Neuberechnung<br/>blf-engine, blf-rules"]
         CAT["Typen und Regelpakete<br/>blf-catalog"]
         PROC["Prozesse<br/>blf-process"]
         POL["Berechtigungsprüfung<br/>blf-policy"]
         AUD["Audit und Sicherheit<br/>blf-security"]
+        BPROV["Provisionierung für jede Fachdomäne<br/>blf-provisioning"]
+        DEC["Externe Zugriffsentscheidungen<br/>blf-decision"]
       end
       PERS["Adapter der Datenhaltung<br/>blf-persistence-postgresql"]
       ARCH["Adapter der Ablage<br/>blf-archive-postgresql"]
       KC["Connector für Keycloak<br/>open-iam-connector-keycloak"]
+      KX["Weitere Connectoren<br/>LDAP, SCIM, Cloud und andere"]
+      AX["Weitere Adapter<br/>Messaging, Temporal, OIDC, Telemetrie"]
     end
     DB[("PostgreSQL:<br/>Datenhaltung")]
     DB2[("PostgreSQL:<br/>getrennte Ablage")]
@@ -47,6 +53,8 @@ flowchart TB
     IAM --> PERS
     IAM --> ARCH
     PROV --> KC
+    PROV --> KX
+    BLF --> AX
     PERS --> DB
     ARCH --> DB2
     KC --> KEY
@@ -55,11 +63,15 @@ flowchart TB
   style APP fill:#ffffff,stroke:#3730a3,color:#0b1220
   style IAM fill:#fff7d6,stroke:#3730a3,color:#0b1220
   style BLF fill:#fff7d6,stroke:#3730a3,color:#0b1220
+  classDef offen fill:#f8fafc,stroke:#64748b,stroke-dasharray:6 4,color:#0b1220
+  class GOV,BPROV,DEC,KX,AX offen
 ```
 
-- **Allgemeiner Kern:** Er kennt Objekte, Regeln, Prozesse, Berechtigungen und das Audit, aber nichts von IAM.
-- **Fachdomäne IAM:** Sie bringt Identitäten, Rollen und die Provisionierung mit und baut auf dem Kern auf, nie
-  umgekehrt.
+- **Allgemeiner Teil:** Sein Kern kennt Objekte, Regeln, Prozesse, Berechtigungen und das Audit, aber nichts von IAM.
+  Dazu kommen Bibliotheken, die Sie nur bei Bedarf einbinden, zum Beispiel die
+  [Provisionierung für jede Fachdomäne](#provisionierung-für-jede-fachdomäne).
+- **Fachdomäne IAM:** Sie bringt Identitäten, Rollen und die Provisionierung von Konten mit und baut auf dem
+  allgemeinen Teil auf, nie umgekehrt.
 - **Adapter:** Sie verbinden das Framework mit der Außenwelt. Kern und Fachdomäne kennen nur die Schnittstelle, den
   Port, nicht das Produkt dahinter.
 - **Getrennte Ablage:** Eine zweite Datenbank hält fest, was auch nach dem Wiederherstellen einer alten Sicherung gelten
@@ -90,10 +102,51 @@ Sie sie einbinden, steht unter [Bausteine auswählen](komposition.md#bausteine-a
 | `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` | mitgelieferte Objekttypen | gebaut |
 | `open-iam-connector-keycloak` | Zielsystem Keycloak | gebaut |
 | `open-iam-governance` | Anfragen, Genehmigungen, Rezertifizierung, Berichte | erst begonnen |
-| `blf-provisioning`, `blf-provisioning-api` | Provisionierung für jede Fachdomäne | [geplant](#geplant-provisionierung-für-jede-fachdomäne-blf-provisioning) |
+| `blf-provisioning`, `blf-provisioning-api` | [Provisionierung für jede Fachdomäne](#provisionierung-für-jede-fachdomäne) | noch nicht gebaut |
+| `blf-decision` | externe Zugriffsentscheidungen | noch nicht gebaut |
+| `blf-messaging-kafka`, `blf-messaging-nats` | Messaging mit Kafka und NATS | noch nicht gebaut |
+| `blf-process-temporal` | Prozessausführung mit Temporal | noch nicht gebaut |
+| `blf-security-oidc` | Access Tokens eines Identity Providers | noch nicht gebaut |
+| `blf-observability-otel` | Telemetrie mit OpenTelemetry | noch nicht gebaut |
+| `blf-spring-boot-starter`, `blf-micronaut` | Integrationen für Spring Boot und Micronaut | noch nicht gebaut |
+| `open-iam-connector-scim`, `-ldap`, `-active-directory`, `-jdbc`, `-aws-iam`, `-aws-identity-center`, `-azure`, `-google`, `-kubernetes`, `-vault`, `-successfactors` | weitere Zielsysteme | noch nicht gebaut |
+| `open-iam-source-csv`, `open-iam-source-successfactors` | führende Quellen | noch nicht gebaut |
+| `blf-bom`, `open-iam-bom` | aufeinander abgestimmte Versionen je Familie | noch nicht veröffentlicht |
 
-„Teilweise gebaut“ heißt: Der Weg aus dem Beispiel unten läuft, viele Aufrufe der Verwaltung fehlen noch. Weitere
-geplante Bibliotheken nennt [Was noch fehlt](#was-noch-fehlt).
+„Teilweise gebaut“ heißt: Der Weg aus dem Beispiel unten läuft, viele [Aufrufe der Verwaltung](#was-noch-fehlt) fehlen
+noch. Veröffentlicht ist noch keine Bibliothek.
+
+### Provisionierung für jede Fachdomäne
+
+`blf-provisioning` bringt Zielsysteme auf den gewünschten Stand, ohne etwas von IAM zu wissen. Darauf bauen
+`open-iam-provisioning` für Konten und Rechte und andere Fachdomänen auf, zum Beispiel für Netze oder für
+privilegierte Zugriffe. Bis die Bibliothek gebaut ist, steckt dieser Teil in `open-iam-provisioning`.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart TB
+  subgraph BGBOX[" "]
+    IAMP["open-iam-provisioning:<br/>Konten und Rechte"]
+    DOM["Andere Fachdomäne:<br/>eigene Ressourcen"]
+    LIB["blf-provisioning:<br/>Aufträge, Prüfungen, Sperren, Worker"]
+    API["blf-provisioning-api:<br/>Schnittstellen"]
+    CON["Connector der<br/>anderen Fachdomäne"]
+    ZIEL["Zielsystem"]
+
+    IAMP -->|"nutzt"| LIB
+    DOM -->|"nutzt"| LIB
+    LIB -->|"baut auf"| API
+    CON -->|"setzt um"| API
+    CON -->|"liest und schreibt"| ZIEL
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
+- **`blf-provisioning`** führt die Aufträge aus: lesen, prüfen, schreiben, erneut lesen. Eine Fachdomäne baut dafür
+  keinen eigenen Worker.
+- **`blf-provisioning-api`** enthält nur die Schnittstellen. Vom Framework braucht ein Connector einer anderen
+  Fachdomäne nur dieses Modul und `blf-api`, das es mitbringt.
+- **Die Fachdomäne** legt fest, was ins Ziel gehört. Sie bringt ihre Connectoren selbst mit.
 
 ## Was bei einer Änderung geschieht
 
@@ -161,57 +214,15 @@ Welche Zustände Aufträge haben und was bei Gescheitertem zu tun ist, steht unt
 
 ## Was noch fehlt
 
-Die Anleitungen beschreiben auch, was noch nicht gebaut ist:
+Welche Bibliotheken noch nicht gebaut sind, steht in der [Tabelle](#die-bibliotheken). Die Anleitungen beschreiben sie
+schon. Auch in den gebauten Bibliotheken fehlt noch etwas:
 
-- **Messaging:** Kafka (`blf-messaging-kafka`) und NATS (`blf-messaging-nats`).
-- **Prozessausführung mit Temporal:** `blf-process-temporal`.
-- **OIDC und OpenTelemetry:** `blf-security-oidc` und `blf-observability-otel`.
-- **Integrationen:** Spring Boot (`blf-spring-boot-starter`) und Micronaut (`blf-micronaut`).
-- **Connectoren außer Keycloak:** `open-iam-connector-scim`, `-ldap`, `-active-directory`, `-jdbc`, `-aws-iam`,
-  `-aws-identity-center`, `-azure`, `-google`, `-kubernetes`, `-vault` und `-successfactors`.
-- **Führende Quellen:** `open-iam-source-csv` und `open-iam-source-successfactors`.
-- **Externe Zugriffsentscheidungen:** `blf-decision`.
-- **Versionskataloge:** `blf-bom` und `open-iam-bom`; veröffentlicht ist noch keine Bibliothek.
-- **Provisionierung für jede Fachdomäne:** siehe den nächsten Abschnitt.
 - **Aufrufe der Verwaltung:** Die Schnittstellen stehen fest, die Umsetzung fehlt noch. Das betrifft Rollen anlegen und
   von Hand zuweisen, Zugriffsangebote, Zugriffsanfragen und Genehmigungen, Rezertifizierung und Berichte, Identitäten
   sperren und austreten lassen, Principals zuordnen, Mandanten verwalten, Ziele und Quellen pflegen, Aufträge einsehen
   und entscheiden, Berechtigungen abfragen und das Audit lesen.
 
 Ein Release gibt es noch nicht. Den Stand der Arbeit zeigt die [Roadmap](../plan/planning/in-progress/roadmap.md).
-
-### Geplant: Provisionierung für jede Fachdomäne (`blf-provisioning`)
-
-Heute gehört die Provisionierung ganz zur Fachdomäne IAM und steckt in `open-iam-provisioning`. Geplant ist, ihren
-allgemeinen Teil in eine eigene Bibliothek des Frameworks zu verlagern, die nichts von IAM weiß. Dann können auch
-andere Fachdomänen damit Zielsysteme versorgen, zum Beispiel für Netze oder für privilegierte Zugriffe. Das folgende
-Bild zeigt diesen **geplanten** Aufbau:
-
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
-flowchart TB
-  subgraph BGBOX[" "]
-    IAMP["open-iam-provisioning:<br/>Konten und Rechte"]
-    DOM["Andere Fachdomäne:<br/>eigene Ressourcen"]
-    LIB["blf-provisioning:<br/>Aufträge, Prüfungen, Sperren, Worker"]
-    API["blf-provisioning-api:<br/>Schnittstellen"]
-    CON["Connector der<br/>anderen Fachdomäne"]
-    ZIEL["Zielsystem"]
-
-    IAMP -->|"nutzt"| LIB
-    DOM -->|"nutzt"| LIB
-    LIB -->|"baut auf"| API
-    CON -->|"setzt um"| API
-    CON -->|"liest und schreibt"| ZIEL
-  end
-  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
-```
-
-- **`blf-provisioning`** führt die Aufträge aus: lesen, prüfen, schreiben, erneut lesen. Eine Fachdomäne baut dafür
-  keinen eigenen Worker.
-- **`blf-provisioning-api`** enthält nur die Schnittstellen. Vom Framework braucht ein Connector einer anderen
-  Fachdomäne nur dieses Modul und das darin enthaltene `blf-api`.
-- **Die Fachdomäne** legt fest, was ins Ziel gehört. Sie bringt ihre Connectoren selbst mit.
 
 ## Weiter
 
