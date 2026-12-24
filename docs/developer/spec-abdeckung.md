@@ -676,8 +676,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-421](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-424](../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung) | 1 | 0 | 0 | 0 |
 | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 49 | 0 | 2 | 9 |
-| [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 4 |
-| [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 98 | 0 | 0 | 5 |
+| [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 5 |
+| [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 98 | 0 | 0 | 6 |
 | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 298 | 0 | 103 | 25 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 12 | 0 | 0 | 3 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 18 | 0 | 1 | 9 |
