@@ -217,7 +217,7 @@ der Vorlage unter `docs/reviews/`. Der Text der Spezifikation ist gegengelesen
 [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
 [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md),
 [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md),
-[slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md) und
+[slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) und
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`, und der Operator hat den Bau
 freigegeben. slice-651 geht voraus, weil er dieselben Dateien ändert und V4 dort den Fall zu Z6 festlegt. Der Planner
 liest §3 dann gegen den Stand auf `main`. [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) und

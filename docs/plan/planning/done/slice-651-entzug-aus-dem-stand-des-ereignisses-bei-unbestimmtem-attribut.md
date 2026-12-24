@@ -90,7 +90,7 @@ N als Kandidaten aus, beide nach der Objektsperre (V12).
   der ganze Weg von O bis zum nächsten Befehl sind deshalb vor der ersten Schreibung ausgewertet (V11).
 - Kein unbestimmtes Attribut, das erst eine Validierung liest: N liest nach `SPEC-401` Nr. 4 b) seinen Weg und seine
   Befehlsfelder. Ein Fehler aus `prepare` behält seinen Ausgang (V8); die Validierungen am Prozessbefehl baut
-  [slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md).
+  [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md).
 - Keine Regel für Bestandsinstanzen ohne Liste: `SPEC-401` Nr. 4 a) (6) nimmt sie aus.
 
 ## 2. Definition of Done
@@ -277,7 +277,7 @@ den Zweig von slice-650 gelesen (`7b3d5c246`); ändern Review oder Verifikation 
 Planner die Zeile vor dem Start neu.
 
 **Reihenfolge zu slice-696 und slice-633:** Dieser Slice geht vor
-[slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md). Inhaltlich braucht keiner den
+[slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md). Inhaltlich braucht keiner den
 anderen, und den Hauptcode teilen sie nicht. Gemeinsam sind `ProzessStandwahlPostgresTest.kt`, `soll.tsv` und
 `docs/user/regelpakete.md`; außerdem prüft slice-696 mit W1 bis W5 die Wahl zwischen N und O, die dieser Slice ändert.
 Beide laufen deshalb nacheinander.
@@ -390,7 +390,7 @@ Regelschritt, solange der Prozess am auslösenden Objekt nichts geschrieben hat.
   | Punkt | Träger |
   |---|---|
   | F-4: Halbsatz in `SPEC-123` | Architect; [slice-648](../open/slice-648-entzug-im-zweifel.md) §6 verlangt ihn vor dem Start, weil er die Gründe erweitert |
-  | KDoc des neuen E2E-Falls sagt „nein“, der Wert von `x_display_name` ist „gesperrt“ | [slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md) §6, sofern kein Slice davor `MutationRightsBackgroundPostgresTest.kt` ändert. Hier hätte die Änderung beide E2E-Läufe neu ausgelöst |
+  | KDoc des neuen E2E-Falls sagt „nein“, der Wert von `x_display_name` ist „gesperrt“ | [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) §6, sofern kein Slice davor `MutationRightsBackgroundPostgresTest.kt` ändert. Hier hätte die Änderung beide E2E-Läufe neu ausgelöst |
   | V4 hinter `EMIT_EVENT` und `INVOKE_ACTIVITY` | [slice-296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md) und [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) |
   | Warten auf die Neuberechnung nach einer Aktivierung | [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) W11 |
 - **Risiken aus §6:** eines, eingetreten und übergeben; Begründung dort.
