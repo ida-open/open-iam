@@ -226,6 +226,11 @@ dasteht.
   bleiben beide gesperrt — **Ausgang:** bei der Closure.
 - Eine zusätzliche Lesung je verglichenem Objekt kann die Neuberechnung großer Mengen verlangsamen — **Ausgang:** bei
   der Closure.
+- Übernommen aus §6 von
+  [slice-631](../in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md): `GuardFixture` und
+  `DecisionFixture` in `blf-policy` stellen `equalityForms`, reichen `valueEqualityForms` aber an die innere Sicht
+  weiter. Eine Testsicht, die ein Fall dieses Slice benutzt, setzt beide Operationen selbst um; sonst kann sie einen
+  Fehler verdecken — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

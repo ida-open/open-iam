@@ -60,30 +60,30 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Operation:** `PolicyReadView.valueEqualityForms` ist in PostgreSQL und im Double umgesetzt; `PDS-CT-07` läuft
+- [x] **Operation:** `PolicyReadView.valueEqualityForms` ist in PostgreSQL und im Double umgesetzt; `PDS-CT-07` läuft
       gegen beide.
-- [ ] **Filter:** Der Dekorator nennt allein Formen unter lesbaren `MAC`-Schlüsseln und wirft bei einem Ausfall von
+- [x] **Filter:** Der Dekorator nennt allein Formen unter lesbaren `MAC`-Schlüsseln und wirft bei einem Ausfall von
       `keys` `POLICY_UNAVAILABLE`, wie bei `equalityForms`.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [ ] `make gates` grün. — Exit 0 auf `6da1121fc`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -201,8 +201,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Eine Testsicht, die Aufrufe weiterreicht, könnte ungefiltert antworten und einen Fehler verdecken — **Ausgang:** bei
-  der Closure.
+- Eine Testsicht, die Aufrufe weiterreicht, könnte ungefiltert antworten und einen Fehler verdecken — **Ausgang:**
+  weiter offen. Heute ruft weder Engine noch Policy die Operation. `GuardFixture` und `DecisionFixture` stellen aber
+  allein `equalityForms` und reichen `valueEqualityForms` an die innere Sicht weiter. Ab dem ersten Aufrufer kann das
+  einen Fehler verdecken;
+  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
+  führt es in §6. Register:
+  [eigener Fake ohne Vertragslauf](../observations/BEO-ALL/fake-eines-ports-ohne-vertragslauf/evidence/slice-631.md).
 
 ## 7. Closure-Notiz
 
@@ -218,7 +223,31 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Notiz entsteht bei der Closure.
+**Closure, 2026-12-24.** Die Lesesicht nennt mit `valueEqualityForms` die Gleichheitsformen zu einer gelesenen Form,
+auch wenn das Objekt inzwischen einen anderen Wert trägt. Formen vernichteter Schlüssel lässt der Dekorator weg; fällt
+die Schlüsselverwaltung aus, wirft er. Noch ruft keine Regel die Operation; das baut slice-615.
+
+- **Was hat funktioniert:** Review und Verifikation fanden im Produktivcode keinen Fehler. Der Vertragsfall `PDS-CT-07`
+  läuft gleich gegen Double und PostgreSQL.
+- **Was ging anders als geplant:** Die Zellen L10a und L4b kamen erst durch Review und Verifikation dazu. Beide Zusagen
+  hielt der Code, aber kein Fall.
+- **Läufe und Befunde:** Abschnitte unten. Gate-Nachweis und Laufnachweise nennen `6da1121fc` mit sauberem Arbeitsbaum:
+  `make e2e-embedded` 276 Fälle, `make keycloak-e2e-embedded` 14 Fälle und der ganze Weg, kein Fehler, keiner
+  übersprungen. Danach ändern sich allein Markdown-Dateien unter `docs/` und `spec/`, auch durch den Merge von `main`
+  (`b5b3e2dda`). Nach `SPEC-542` Anm. 10 Nr. 6 b) gelten beide E2E-Läufe weiter. `stempel.sh check` nennt keine Einheit
+  ohne gültigen Stempel.
+- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice, dort auch `make spec-abdeckung`.
+- **Übergaben an slice-615:** W3 mit dem Vorrang von `afterEqualityForms` (F-3) und das Risiko aus §6.
+- **Lerneintrag, benannte Lücke:** Der Fall „eine zweite Sicht liest neu“ baute je Aufruf einen neuen Dekorator. Hält
+  der Dekorator die lesbaren Schlüssel für immer, blieb der Fall deshalb grün; in der Anwendung hätte ein vernichteter
+  Schlüssel bis zum Neustart weiter gezählt. L10a benutzt jetzt einen Dekorator für mehrere Sichten und Mandanten.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Sagt eine Zusage etwas über den nächsten Aufruf, benutzt der
+  Fall dasselbe Objekt weiter, so lange wie die Komposition es hält.
+- **Beobachtungs-Register:** Belege zu
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-631.md) (F-1, V-1, V-2),
+  [Kommentar neben dem Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-631.md) (F-1,
+  V-3) und zum Risiko aus §6. F-2 und F-3 ohne Eintrag: im Plan bzw. in slice-615 nachgetragen.
+- **Risiken aus §6:** eines, weiter offen; Begründung dort.
 
 ### Läufe
 
@@ -248,7 +277,8 @@ sich allein Stempel und Matrix, danach allein Dateien unter `docs/`.
 - **V-2** ([Verifikation](../../../reviews/2026-12-24-slice-631-verifikation.md)): behoben, Zelle L4b. Ohne
   Mandantenbedingung am Attribut ohne Formtabelle wird `PDS-CT-07` am Double und gegen PostgreSQL (Mutation auf
   `3f417bd6d`) rot.
-- **V-3:** Der Fristfall belegt, dass der Aufruf endet, nicht den Wert 1000 ms außerhalb einer Entscheidung.
+- **V-3:** bleibt als Grenze: Der Fristfall belegt, dass der Aufruf endet, nicht den Wert 1000 ms außerhalb einer
+  Entscheidung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
