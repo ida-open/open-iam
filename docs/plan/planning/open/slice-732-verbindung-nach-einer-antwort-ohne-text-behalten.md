@@ -18,7 +18,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Berührte Spec-Stellen:** gelesen und nicht geändert: `SPEC-135` („Text der Antwort“, Zeilen zu Timeout und
 Verbindungsabbruch) · `SPEC-163` · `SPEC-542` Anm. 10 Nr. 6 und Nr. 7
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-732.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
