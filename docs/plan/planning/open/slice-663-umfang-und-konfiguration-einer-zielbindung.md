@@ -19,7 +19,8 @@ i), j) · [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md),
 (ohne `absenceGrants`, Ablösung und Lesesicht),
 [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (Merkmal und Teile),
 [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) (Teile vor der Rückfrage, Felder je Fassung),
-[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) ·
+[ADR-0226](../../adr/0226-ohne-belegte-teile-sendet-der-connector-nichts.md) (Teile und Leserecht)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 · `SPEC-675` Nr. 1, Nr. 3 und Nr. 5 a), b) · `SPEC-677` Nr. 2 bis 4 und Nr.
 7 a) · `SPEC-678` Nr. 1 und Nr. 2 · `SPEC-679` · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
@@ -48,6 +49,9 @@ von `iam` als Teile, und ihre Prüfung auf Überschneidung vergleicht Teile.
 
 - Ziele von `iam` (Teile aus `PRV-CT-105`, `PRV-CT-106` und `PTC-CT-13`) —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
+- Der Beleg des Leserechts selbst (`PTC-CT-36`) — geliefert mit
+  [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md); hier kommt hinzu, was er für die Teile
+  bedeutet.
 - `proposed`, `findings` und Bericht —
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md), der die Lesesichten baut.
 - `accessId` — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md); `causes` und `confirmedAt` —
@@ -77,14 +81,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Teile und Fassungen:** Umfang aus Teilen, Überschneidung je Teil, vorgelegte neben geltender Fassung und
-      Schutz der Teile beim Schreiben; die Zellen zu `PRV-CT-34`, `PRV-CT-106` bis `PRV-CT-109`, `PRV-CT-111`,
-      `PRV-CT-135`, `PRV-CT-137`, `PRV-CT-141`, `PRV-CT-153`, `PRV-CT-157`, `PRV-CT-209`, `PTC-CT-14`, `PTC-CT-16`,
-      `PTC-CT-17` und `PTC-CT-20` sind grün, ihre Mutationen rot.
+      Schutz der Teile beim Schreiben, auch bei fehlendem Leserecht (TL-1 bis TL-8); die Zellen zu `PRV-CT-34`,
+      `PRV-CT-106` bis `PRV-CT-109`, `PRV-CT-111`, `PRV-CT-135`, `PRV-CT-137`, `PRV-CT-141`, `PRV-CT-153`,
+      `PRV-CT-157`, `PRV-CT-209`, `PTC-CT-14`, `PTC-CT-16`, `PTC-CT-17` und `PTC-CT-20` sind grün, ihre Mutationen rot.
 - [ ] **Konfiguration:** Prüfwert, Nachweise je Wert und Verhalten nach einem Wechsel und nach einem Restore; die Zellen
       zu `PRV-CT-37`, `PRV-CT-105`, `PTC-CT-08` und `PTC-CT-13` sind grün, ihre Mutationen rot.
-- [ ] **Dokumentation:** Umfang aus Teilen, Klassen ohne nachgewiesenes `partsGuarded`, Bedingungen des Vertragsmoduls,
-      Bildung des Prüfwerts und die Pflicht, frühere Fassungen der Konfiguration vorzuhalten, stehen in der
-      Anwenderdokumentation.
+- [ ] **Dokumentation:** Umfang aus Teilen, Klassen ohne nachgewiesenes `partsGuarded`, Bedingungen des
+      Vertragsmoduls, Bildung des Prüfwerts und die Pflicht, frühere Fassungen der Konfiguration vorzuhalten, stehen in
+      der Anwenderdokumentation. Sie sagt auch: Darf das Konto nicht jede Angabe lesen, aus der die Teile folgen, etwa
+      an einer Gruppe, steht an allen Ressourcen daran alles still, auch der Entzug; der Zugang bleibt offen und wird
+      gemeldet, bis das Recht besteht und eine berechtigte Person jeden Auftrag mit `RESUME` freigibt.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -168,7 +174,7 @@ in slice-658, die vorgelegte Nachfolgerin in slice-659.
 | Freigabe zwischen zwei Aufrufen | B, `PRV-CT-109` | Zweiter Aufruf nicht mit alter Session, `attempts` gleich, danach `VERIFIED`; `bindingId`, `resourceId`, Eigentum und Schreibsperre gleich. Ebenso bei allein geändertem `configurationDigest` | Alte Session behalten |
 | Stände der Fassungen | B, `PRV-CT-109` | Ersetzte, mit dem Inhalt der geltenden verworfene und nach `blockBinding` oder Versionssperre entfallene Vorlage: Freigabe `OBJECT_VERSION_CONFLICT`, keine `version` doppelt; danach gelingt eine neue. Geänderte Klasse `SCHEMA_VALIDATION_FAILED` | Vorlage überdauert die Sperre; Vorlage verlangt den höchsten statt den geltenden Stand |
 | Restore und Schweigen | B, `PRV-CT-111` | Restore vor die Freigabe eines Teils: Umfang der Sicherung gilt, Entzug läuft, Erweiterung `HELD`. Kein Name eines Teils in Audit, Fehlern, Logs und Metriken der Fälle dieses Slice; der Datensatz je `version` zeigt ihre Teile | Audit nennt einen Teil |
-| Teile am Connector | Connector-Vertrag am Fake-Connector, `PTC-CT-14` | Wie in `SPEC-682`: je Teil eigene `externalKey`, `UNREADABLE` ohne Leserecht, Teil außerhalb genannt, Anlage und Wechsel mit p9 `REJECTED` ohne schreibenden Aufruf | `externalKey` ohne Teil; Teile bei der Anlage nicht geprüft; Teile außerhalb weggelassen; nicht lesbarer Teil übersprungen |
+| Teile am Connector | Connector-Vertrag am Fake-Connector, `PTC-CT-14` | Wie in `SPEC-682`: je Teil eigene `externalKey`, `UNREADABLE` ohne Leserecht, Teil außerhalb genannt, Anlage und Wechsel mit p9 `REJECTED` ohne schreibenden Aufruf. Die Läufe (a) bis (d) und ihre Gegenprobe: TL-1 bis TL-7 | `externalKey` ohne Teil; Teile bei der Anlage nicht geprüft; Teile außerhalb weggelassen; nicht lesbarer Teil übersprungen |
 | Teil eines nicht geführten Objekts | B, Zusatz nach `SPEC-679` Nr. 1 | Ein nicht geführtes Objekt berührt einen Teil außerhalb der Bindung, eigener Lauf: Seine Teile sind nicht bestimmbar. Es zählt in `withheld` und ist nicht genannt | Objekt genannt; unbestimmbare Teile gelten als Teile der Bindung |
 | Merkmal und anderer Teil | Connector-Vertrag am Fake-Connector, `PTC-CT-20` | Kopie des eigenen Objekts samt Merkmal in einem anderen Teil: `ownershipMarker` leer in `list` und `read`; das eigene Objekt bleibt wahr | Merkmal ohne den Teil mit der Adresse verglichen |
 | Fassung ohne Nachweis des Merkmals | B, `PRV-CT-153` | Befund `OWN` und Löschfreigabe, danach eine neue Fassung mit einer Umsetzung ohne `PTC-CT-20`: kein Aufruf, `OWNERSHIP_MISSING` | `PTC-CT-20` allein im Bestandslauf geprüft |
@@ -195,6 +201,32 @@ Fachdomäne mit `RestoreHold`; für `iam` ist die Liste leer (slice-660, U-49), 
 | Fassung mit nicht belegtem Feld | B, `PRV-CT-157` | Neue Fassung einer `ACTIVE`-Bindung mit einem Feld, das der Deskriptor nicht nennt bzw. das ohne bestandenen `PTC-CT-01` ist: `CAPABILITY_MISSING`, die geltende Fassung ist unverändert und läuft weiter | Abgewiesene Freigabe ersetzt oder sperrt die geltende Fassung |
 | Beobachtetes `partField` | B, `PRV-CT-157` | Klasse mit beobachtetem `partField` (Beleg `PTC-CT-14`) und einem nur bei der Anlage gesetzten Feld (Beleg `PTC-CT-01`): `ACTIVE`; ohne `PTC-CT-14`: `CAPABILITY_MISSING` | Freigabe verlangt auch für ein beobachtetes Feld `PTC-CT-01`; `partField` ohne Beleg freigegeben |
 | Mangel der Konfiguration beim Schreiben | B, Zusatz nach `SPEC-677` Nr. 9 b) | `apply` endet `RETRYABLE` mit `CONNECTOR_CONFIGURATION_INVALID`: Folge nach `SPEC-677` Nr. 2 a) 4., nicht nach X-6 (slice-678) | Gilt wie jedes andere `RETRYABLE` |
+
+**Bau-Zellen zu Teilen und Leserecht** (`SPEC-678` Nr. 1, „Teile und Leserecht“;
+[ADR-0226](../../adr/0226-ohne-belegte-teile-sendet-der-connector-nichts.md)). Die Bindung umfasst p1; k1 und k2 wie
+oben. Der Beleg entsteht in slice-681; das Ziel des Fake-Connectors verschweigt hier auch Teile einer Gruppe, die eine
+Ressource nennt.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| TL-1 Teil der Gruppe verschwiegen | Connector-Vertrag am Fake-Connector, `PTC-CT-14` (a); Angabe der Teile aus `PTC-CT-36` (e) | Die Gruppe hat p1 und p9, das Ziel zeigt dem Konto allein p1. Anlage an ihr, Wechsel auf sie und an k2 jede weitere Operation, auch `REMOVE_MEMBER` und `DELETE`: `REJECTED` mit `WRITE_LOCKED` und Grund, kein schreibender Zielaufruf. `read` und die Seite von `list` zu einer Ressource, die sie nennt, sind `UNREADABLE` | Eine Gruppe, die allein p1 zeigt, gilt als bestimmt; Beleg allein für die Ressource, nicht für die Gruppe geprüft; Entzug gesendet; `DELETE` gesendet (je eine) |
+| TL-2 Beide Belege fehlen | Connector-Vertrag am Fake-Connector, `PTC-CT-14` (a), Lauf mit zwei Mitgliedern | Wie TL-1 an k2; von zwei zu entfernenden Mitgliedern verschweigt das Ziel eines: nichts gesendet, `WRITE_LOCKED` | Das sichtbare Mitglied wird entfernt; Ergebnis `CONNECTOR_PERMANENT_FAILURE` |
+| TL-3 Gruppe verschwiegen | Connector-Vertrag am Fake-Connector, `PTC-CT-14` (b) | Das Ziel verschweigt die ganze Gruppe: Ergebnisse wie TL-1 | Verschwiegene Gruppe gilt als „betrifft keinen Teil“ |
+| TL-4 Recht wechselt | Connector-Vertrag am Fake-Connector, `PTC-CT-14` (c) | Connector mit Abfrage davor und danach, das Leserecht auf p9 wechselt dazwischen: `read` und die Seite `UNREADABLE`, die Operationen `RETRYABLE` oder `REJECTED`, kein schreibender Zielaufruf. Code als Zusatz nach `SPEC-678` Nr. 1: `CONNECTOR_RETRYABLE` | Rechte allein vor dem Lesen abgefragt; verschiedene Antworten ergeben `WRITE_LOCKED` |
+| TL-5 Lesen abgewiesen | Connector-Vertrag am Fake-Connector, `PTC-CT-14` (d) | Das Ziel weist das Lesen der Gruppe mangels Recht ab: Ergebnisse wie TL-1. Vorübergehend gestörtes Lesen bleibt `RETRYABLE` (Zelle „Klasse in der Liste“) | Abweisung mangels Recht gilt als `RETRYABLE` |
+| TL-6 Gegenprobe | Connector-Vertrag am Fake-Connector, `PTC-CT-14`, Gegenprobe; verschwiegener neben gezeigtem Teil als Zusatz nach `SPEC-678` Nr. 1 | Volles Leserecht: mit p1 und p9 `FIELD_NOT_MANAGED`, allein mit p1 gelingt jede Operation. Eigener Lauf, das Ziel zeigt p9 und verschweigt p8: ebenso `FIELD_NOT_MANAGED` | Connector meldet immer `WRITE_LOCKED`; ein gezeigter fremder Teil tritt hinter den fehlenden Beleg zurück |
+| TL-7 Teile nicht zu bestimmen | Connector-Vertrag am Fake-Connector, Zusatz nach `SPEC-678` Nr. 1 | k1, `partsGuarded` nachgewiesen; das Recht auf die Gruppe entfällt nach dem `read` der Bibliothek: Ein `REMOVE_MEMBER`, das die Teile nicht ändert, endet nicht wegen der Teile mit `WRITE_LOCKED`; für das Mitglied gilt „Belegtes Leserecht“ | Teile vor jedem Schreiben auch an einer Klasse außerhalb der Liste verlangt |
+| TL-8 Abgewiesener Entzug | B, `PRV-CT-141` | Der Connector weist an k2 ein `REMOVE_MEMBER` mit `WRITE_LOCKED` ab: `QUARANTINED` mit diesem Code, eine Meldung `PROTECTIVE_MEASURE_BLOCKED`, der Entzug bleibt geschuldet. `inSync` prüft slice-656 | Bibliothek meldet den abgewiesenen Entzug nicht; sie wiederholt ihn; er gilt als erledigt |
+
+| Satz oder Zeile | Zelle oder Ausnahme mit Grund |
+|---|---|
+| Teile bestimmt allein mit Beleg für jede Angabe, auch an einem anderen Objekt; `read` und `list` | TL-1, TL-3 |
+| Kein schreibender Aufruf; `WRITE_LOCKED`, bei verschiedenen Antworten `RETRYABLE` | TL-1, TL-3, TL-5; TL-4 |
+| Gezeigter fremder Teil: `FIELD_NOT_MANAGED` | TL-6 |
+| Wann die Teile zu bestimmen sind | TL-1: Anlage, Wechsel, jedes Schreiben an k2; sonst nicht: TL-7. Stehen die Teile selbst in der Operation, prüft sie „Teil im Ziel außerhalb“ und „Bedarf außerhalb“ |
+| Vorrang vor „Belegtes Leserecht“ | TL-2 |
+| `iam` ausgenommen | [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md); ob dort etwas gelten soll, klärt [slice-730](slice-730-verschwiegenes-beim-lesen-von-iam-zielen-festlegen.md) |
+| Fitness Function [ADR-0226](../../adr/0226-ohne-belegte-teile-sendet-der-connector-nichts.md), `make contract-test` | `PTC-CT-14` (a): TL-1, TL-2 · (b): TL-3 · (c): TL-4 · (d): TL-5; `PRV-CT-141`: TL-8, der Lauf liest den Bericht aus `make test` |
 
 **Bau-Zellen zur Konfiguration des Connectors** (`SPEC-674` Nr. 1, `SPEC-675` Nr. 3 b) und Nr. 5 b), `SPEC-678` Nr. 1
 und Nr. 2; [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md)). Befund in Lesesicht und
@@ -244,6 +276,7 @@ slice-659.
 | Nachweis für `partsGuarded` | vorhanden · fehlt · behauptet ohne `PTC-CT-14` · ohne `PTC-CT-16` · entfällt vor · kommt vor · kommt nach der Freigabe |
 | Operation an einer Klasse ohne Nachweis | Anlage · erweiternd · neutral · einschränkend · `DELETE` · gemischt · neue · offene Erstübernahme |
 | Fremder Teil im Ziel | keiner · vor dem `read` · zwischen `read` und `apply` · zwischen Lesen des Connectors und Wirkung · nach dem Entzug |
+| Leserecht auf die Angabe der Teile | voll · Teil der Gruppe · ganze Gruppe verschwiegen · abgewiesen · wechselt während des Belegs; allein · neben einem verschwiegenen Mitglied · neben einem gezeigten fremden Teil |
 | Fassung der Bindung | allein geltende · daneben vorgelegte · ersetzt · entfallen |
 | Konfiguration | keine · freigegebener Wert · anderer Wert mit · ohne Nachweis · früherer Wert nach Restore |
 | Kennzeichen nach einem Restore | keines · geltender Stand für alle festgehaltenen belegt · einer fehlt · unbestimmt; nach einem · nach zwei Restores; bestätigt |
@@ -257,16 +290,17 @@ slice-659.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
-[slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) liegt in `done/`.
-[ADR-0185](../../adr/0185-pruefwert-nach-dem-restore.md) ist angenommen, ihr Text steht gegengelesen in der
-Spezifikation ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md));
-damit ist F-1 aus dem [Review der früheren
-Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0175-0176-0177-0179-review.md) behoben.
-[ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md) ist angenommen, ihr Text steht in der
-Spezifikation. Ein Reviewer hat die Zellen zu `PRV-CT-141` und `PTC-CT-16` gegen sie gelesen; der Bericht liegt unter
-`docs/reviews/`. Kein Slice in `in-progress/` nennt in §3
-`blf-provisioning`, und der Operator hat den Bau freigegeben.
+**Start** (`next` → `in-progress`): [slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) liegt
+in `done/`, nach der Reihenfolge der Welle also auch
+[slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md) mit dem Beleg des Leserechts, auf dem TL-1
+bis TL-7 aufbauen. [ADR-0185](../../adr/0185-pruefwert-nach-dem-restore.md) ist angenommen, ihr Text steht
+gegengelesen in der Spezifikation ([Gegenlesen der
+Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md)); damit ist F-1 aus dem [Review
+der früheren Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0175-0176-0177-0179-review.md) behoben.
+[ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md) ist angenommen, ihr Text steht in der Spezifikation. Ein
+Reviewer hat die Zellen zu `PRV-CT-141` und `PTC-CT-16` gegen sie gelesen; der Bericht liegt unter `docs/reviews/`.
+Dasselbe gilt für TL-1 bis TL-8; sie sind noch ungeprüft. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`,
+und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-683](slice-683-anfangsgeheimnis-bei-der-anlage.md) beginnt; kein Release der Bibliothek vor
@@ -275,7 +309,8 @@ Spezifikation. Ein Reviewer hat die Zellen zu `PRV-CT-141` und `PTC-CT-16` gegen
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Teile und Konfiguration gehen nicht in einem Review durch;
-  dann geht der zweite Liefer-Punkt in einen eigenen Slice.
+  dann geht der zweite Liefer-Punkt in einen eigenen Slice. Ist allein der erste zu groß, bilden TL-1 bis TL-8 einen
+  eigenen Slice direkt danach, in `done/` vor slice-683.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 
@@ -289,8 +324,8 @@ Verifikation und Lerneintrag.
 - Verlangt der Bau eine Änderung an den Datentypen aus slice-541, ändert sich der Signaturstand ein zweites Mal. Vor dem
   ersten Release ist das zulässig; die Closure nennt die Änderung. — **Ausgang:** bei der Closure.
 - Umfang: Mit den Zellen zum Stand nach einem Restore wächst der zweite Liefer-Punkt, mit denen zum Schutz der Teile
-  der erste. Trägt er vor `next/` nicht, ist
-  die Naht zwischen Teilen und Konfiguration (§4). — **Ausgang:** bei der Closure.
+  und zum Leserecht der erste. Trägt er vor `next/` nicht, ist die Naht zwischen Teilen und Konfiguration (§4). —
+  **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

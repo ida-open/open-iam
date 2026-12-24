@@ -33,7 +33,7 @@
 # regelUntergrenze; einheiten[] mit einheit, herkunft, hash, ergebnis) und coverage-check.xml (JUnit), dazu roh.txt
 # der Auswertung. Ergibt die Regel nach SPEC-539 eine hoehere Untergrenze als die geltende, nennt der Bericht sie als
 # Hinweis, Exit 0.
-# Kopplung: tools/repo/coverage-fixtures.sh prueft dieses Skript; das Ziel 80 und die eigenen Ziele stehen in SPEC-538,
+# Kopplung: tools/repo/coverage-fixtures.sh prueft dieses Skript; das Ziel 80 jedes Moduls steht in SPEC-538,
 # der Aufbau der Messdatei in harness/sensors/stempel-check.md.
 set -euo pipefail
 export LC_ALL=C

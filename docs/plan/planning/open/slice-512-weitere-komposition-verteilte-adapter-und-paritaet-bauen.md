@@ -107,7 +107,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `ProvisioningOrderPort` hat eine Umsetzung in `src/main`; kein anderer Slice baut sie. Die REST-Positionen
       `SPEC-218`, `SPEC-219` und `SPEC-405` sind über ihn und über `UndeterminedValuePort` erreichbar, den
       [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) vorher gebaut und mit Urheberzuordnung,
-      Schutzprüfungen und Wiederholung belegt hat. Für `ProvisioningOrderPort` sind die beiden übernommenen Zellen aus
+      Schutzprüfungen und Wiederholung belegt hat. Für `ProvisioningOrderPort` sind die übernommenen Zellen aus
       §3 belegt. Ebenso ist `SPEC-981` über den `ArchiveMarkConfirmationPort` aus
       [slice-591](slice-591-uebergaben-zu-fehlerhaften-vermerken-bestaetigen.md) erreichbar; zum Port des Betreibers aus
       [slice-590](slice-590-werkzeug-des-betreibers-fuer-fehlerhafte-vermerke-bauen.md) führt kein Weg (`SEC-531` (b)).
@@ -157,6 +157,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       bevor der Slice nach `in-progress/` geht. Zu `PROV-E2E-017` gehört die Kontofreigabe über `releasableTargets` und
       `confirmAccountRelease` (`SPEC-483` Nr. 9 und Nr. 10) mit Berechtigung, zweiter Person und Audit;
       `ProvisioningOrderPort` führt beide, und kein anderer Slice baut sie.
+- [ ] **`SEC-18`** (`SPEC-057`) läuft in beiden Kompositionen und an jedem dann gebauten Connector, mit den Zellen SW-2
+      und SW-3 aus §3; sein `@spec`-Tag nennt die Kennung.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -184,7 +186,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Übernommene Zellen zu `ProvisioningOrderPort`**; `PROV-E2E-003` läuft mit `RETRIES_EXHAUSTED` und mit
 `TRANSPORT_NOT_SECURED` nach dem Vertrag aus
-[slice-722](../in-progress/slice-722-gemeinsame-wiederaufnahme-nach-gescheiterter-transportabsicherung.md), der vorher
+[slice-722](../done/slice-722-gemeinsame-wiederaufnahme-nach-gescheiterter-transportabsicherung.md), der vorher
 in `done/`
 liegt:
 
@@ -193,6 +195,8 @@ liegt:
 | A-9, Wiederaufnahme (aus slice-315, Code-Review Teil B, F-4) | Auftrag am verwalteten Konto, dessen Abgleichswert eine fremde Ausnehmung trifft; der Entzug ist wirksam, der Rest nicht geschrieben, Zustand `QUARANTINED` mit `SCOPE_VIOLATION`; danach `RESUME` durch eine berechtigte Person | `PROVISIONING_RESUME_REJECTED`, der Auftrag bleibt `QUARANTINED`, die Abweisung ist im Audit, kein weiterer Zielaufruf | `RESUME` prüft den Fehlercode nicht bzw. nimmt `SCOPE_VIOLATION` auf |
 | M, verworfen und neu gestellt ([LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang, Auftrag zu einem anderen Objekt)“, vierter Lauf) | Identität M mit Auftrag in `QUARANTINED`, der sie aus einer Gruppe nimmt; das Quellobjekt der Gruppe wird gelöscht, danach `DISCARD` und `RENEW`, je regulär und nach einem Restore; an einem Ziel mit Gruppenklasse | M ist im Ziel nicht mehr Mitglied, die Gruppe besteht, kein Auftrag von M trägt ihre externe Kennung | neuer Auftrag übernimmt die Entzüge aus dem verworfenen statt aus Positivliste und Istzustand |
 | SW-1, Sammel-Wiederaufnahme (aus slice-722, Plan-Review P-1) | `PROV-E2E-003`: `resumeTarget` an einem Ziel mit je einem Auftrag mit `RETRIES_EXHAUSTED` und mit `TRANSPORT_NOT_SECURED` und je einem überholten mit jedem der beiden Gründe | Je aufgenommenem Auftrag genau ein `PROVISIONING_DECISION` mit `RESUMED`, und der nächste Lauf liest zuerst den Istzustand. Je überholtem Auftrag eines mit `REJECTED`; die Antwort nennt ihn mit `PROVISIONING_RESUME_REJECTED`, kein Zielaufruf | Ereignis fehlt bei `TRANSPORT_NOT_SECURED`; Abweisung ohne Ereignis; anderer Code; Aufruf schreibt vor dem Lesen |
+| SW-2, Teilberechtigung (`SEC-18`, aus slice-722, Verifikation V-1) | `resumeTarget` an einem Ziel mit mehreren Aufträgen in `QUARANTINED`; der Principal darf nur einen Teil davon entscheiden | Berechtigte Aufträge `RESUMED`. Jeder übrige bleibt `QUARANTINED`, Versuchszähler unverändert, keine Zielwirkung, ein `PROVISIONING_DECISION` mit `REJECTED` | Berechtigung nur einmal für das Ziel statt je Auftrag geprüft; ganzer Aufruf abgewiesen; Abweisung ohne Ereignis |
+| SW-3, ohne Berechtigung (`SEC-18`, aus slice-722, Verifikation V-1) | `RESUME`, `DISCARD` und `resumeTarget`, je durch einen Principal ohne Berechtigung für einen der Aufträge | `ACCESS_DENIED`; jeder Auftrag bleibt `QUARANTINED`, Versuchszähler unverändert, keine Zielwirkung, `PROVISIONING_DECISION` mit `REJECTED` erfasst | Prüfung entfällt, je Handlung; Abweisung ohne Ereignis |
 
 Voraussetzungen: für A-9 slice-315 in `done/`, für M
 [slice-577](slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md) und ein Connector mit
@@ -256,7 +260,7 @@ höchstens ein Modul ohne Hauptcode; sonst zerlegt der Planner vorher, die
 Teile übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
 Bei diesem Schnitt übernimmt der Teil für den gemeinsamen Runner ausdrücklich die beiden Nachweise E2E-042 und SEC-05
 mit allen Orakeln aus §2 sowie den Berichts- und LH-Matrixbelegen für M4. Der Teil mit `ProvisioningOrderPort`
-übernimmt die beiden Zellen aus §3. Die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` mit beiden Gegenproben
+trägt die übernommenen Zellen aus §3. Die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` mit beiden Gegenproben
 übernimmt ein Teil, der startet, wenn alle Adapter der weiteren Komposition in `done/` liegen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

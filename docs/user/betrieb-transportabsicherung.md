@@ -26,6 +26,30 @@ auf eine unverschlüsselte Verbindung.
 ## Eine gescheiterte Verbindung beheben
 
 Suchen Sie Ihr [Fehlerbild](#nachschlagen-fehlerbilder) und folgen Sie der genannten Aufgabe.
+Betrifft es ein Zielsystem, nehmen Sie danach die [gescheiterten Aufträge wieder
+auf](#aufträge-nach-der-behebung-wieder-aufnehmen).
+
+### Aufträge nach der Behebung wieder aufnehmen
+
+Ein Auftrag, der an der Transportabsicherung eines Zielsystems scheitert, steht mit `TRANSPORT_NOT_SECURED` in der
+Quarantäne und läuft nicht von selbst weiter. Ist die Ursache behoben, nehmen Sie alle betroffenen Aufträge des Ziels
+mit `resumeTarget` gemeinsam wieder auf: Schritt 3 unter
+[Provisionierungsaufträge überwachen und
+entscheiden](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden).
+
+**Grenze:** `resumeTarget` gehört zum Port `ProvisioningOrderPort`. Eine Umsetzung dieses Ports liefert das Framework
+noch nicht mit.
+
+### Abgelaufenes Zertifikat der Gegenstelle
+
+**Wann:** Der Gültigkeitszeitraum des Zertifikats ist abgelaufen; die Verbindung scheitert mit `TRANSPORT_NOT_SECURED`.
+Diese Prüfung lässt sich nicht abschalten, auch nicht als Abweichung.
+
+1. Erneuern Sie das Zertifikat an der Gegenstelle. Es muss zu einem Vertrauensanker führen, den Ihre Plattform oder
+   Ihre Konfiguration vorgibt.
+2. Bei einem Zielsystem nehmen Sie danach die [Aufträge gemeinsam wieder
+   auf](#aufträge-nach-der-behebung-wieder-aufnehmen).
+3. **Erfolg:** Die Verbindung wird aufgebaut.
 
 ### Rückrufprüfung: die Gegenstelle liefert keinen Rückrufstatus
 
@@ -176,6 +200,7 @@ Initialisierung mit `PORT_NOT_CONFIGURED`; scheitert die Auflösung, wird die Ve
 
 | Was Sie sehen | Ursache | Aufgabe |
 |---|---|---|
+| `TRANSPORT_NOT_SECURED`, Zertifikat der Gegenstelle abgelaufen | Gültigkeitszeitraum überschritten | [Abgelaufenes Zertifikat](#abgelaufenes-zertifikat-der-gegenstelle) |
 | `TRANSPORT_NOT_SECURED`, Gegenstelle ohne OCSP und Sperrliste | Rückrufstatus nicht ermittelbar | [Rückrufprüfung](#rückrufprüfung-die-gegenstelle-liefert-keinen-rückrufstatus) |
 | `TRANSPORT_NOT_SECURED` bei `aws-iam`, `aws-identity-center`, `azure` | Endzertifikat mit RSA 2048 Bit | [TLS-Mindestlänge](#tls-mindestlänge-ein-ziel-liefert-rsa-2048) |
 | `TOKEN_REJECTED` für jedes Token eines Issuers | Endzertifikat des Issuers mit RSA 2048 Bit | [OIDC-Issuer](#oidc-issuer-mit-rsa-2048-endzertifikat) |

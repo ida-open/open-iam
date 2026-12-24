@@ -94,8 +94,8 @@ interface ProvisioningOrderPort {
     )
 
     /**
-     * Wirkt auf die Aufträge des Ziels in `QUARANTINED` mit dem `reasonCode` `RETRIES_EXHAUSTED`, dem Grund eines
-     * Auftrags und keinem `ErrorCode` (SPEC-483 Nr. 6).
+     * Wirkt auf die Aufträge des Ziels in `QUARANTINED` mit dem `reasonCode` `RETRIES_EXHAUSTED` oder
+     * `TRANSPORT_NOT_SECURED`, dem Grund eines Auftrags (`lastReasonCode`; SPEC-483 Nr. 6).
      */
     fun resumeTarget(context: SecurityContext, targetId: String, commandId: String): ResumeResult
 

@@ -19,8 +19,11 @@ enum class BatchDefect {
     TYPE_PERMISSION_NOT_BOUND_TO_MAPPING,
     TYPE_REQUIRES_WHOLE_TYPE,
     SET_IGNORES_REASON,
+    SET_ONLY_RETRIES_EXHAUSTED,
+    SET_ALL_PERMANENT_REASONS,
     SET_ALL_TARGETS,
     SUPERSEDED_RESUMED,
+    SUPERSEDED_TRANSPORT_RESUMED,
     COUNTERS_KEPT,
     STATE_KEPT,
     REJECTED_NOT_LISTED,
@@ -98,8 +101,15 @@ internal class MemoryOrderBatch(
         return world.orders.values.filter {
             (it.targetId == targetId || on(BatchDefect.SET_ALL_TARGETS)) &&
                 (it.state == ProvisioningOrderState.QUARANTINED || on(BatchDefect.SET_IGNORES_STATE)) &&
-                (it.reasonCode == "RETRIES_EXHAUSTED" || on(BatchDefect.SET_IGNORES_REASON))
+                inSet(it.reasonCode)
         }
+    }
+
+    /** Die Gründe der Menge nach Nr. 6. */
+    private fun inSet(reason: String?) = when {
+        on(BatchDefect.SET_IGNORES_REASON) || reason == RETRIES -> true
+        on(BatchDefect.SET_ALL_PERMANENT_REASONS) -> reason in PERMANENT
+        else -> reason == TRANSPORT && !on(BatchDefect.SET_ONLY_RETRIES_EXHAUSTED)
     }
 
     /** Nr. 6 a): `provisioning.order.decide` und eine gespeicherte Abbildung des Ziels im Mandanten. */
@@ -161,17 +171,20 @@ internal class MemoryOrderBatch(
         if (all || (on(BatchDefect.OWN_PERSON_ABORTS_ALL) && own > 0)) throw rejected(ErrorCode.FOUR_EYES_VIOLATION)
     }
 
+    /** SPEC-119 Nr. 3 d): ein überholter Auftrag wird nicht aufgenommen. */
+    private fun stale(e: OrderEntry) = e.superseded && !on(BatchDefect.SUPERSEDED_RESUMED) &&
+        !(on(BatchDefect.SUPERSEDED_TRANSPORT_RESUMED) && e.reasonCode == TRANSPORT)
+
     /** Nr. 6 c): ein abgewiesener Auftrag trägt `REJECTED` und seinen Code, ein aufgenommener keinen. */
     private fun item(c: SecurityContext, e: OrderEntry): ResumeItem {
         val own = own(c, e) && !on(BatchDefect.OWN_PERSON_ALLOWED)
-        val stale = e.superseded && !on(BatchDefect.SUPERSEDED_RESUMED)
         // Der überholte Auftrag trägt `PROVISIONING_RESUME_REJECTED`, den ErrorCode nicht führt: kein Code.
         val code: ErrorCode? = when {
             own && on(BatchDefect.OWN_PERSON_BEFORE_ORDER_PERMISSION) -> ErrorCode.FOUR_EYES_VIOLATION
             !permitted(c, e) -> ErrorCode.ACCESS_DENIED
             on(BatchDefect.REQUIRES_READ_FOR_RESUME) && !world.readable(c, e) -> ErrorCode.ACCESS_DENIED
             own && !on(BatchDefect.OWN_PERSON_AFTER_REASON) -> ErrorCode.FOUR_EYES_VIOLATION
-            stale -> null
+            stale(e) -> null
             own -> ErrorCode.FOUR_EYES_VIOLATION
             else -> return accept(e)
         }
@@ -191,5 +204,14 @@ internal class MemoryOrderBatch(
     private companion object {
         const val READ = "provisioning.order.read"
         const val DECIDE = "provisioning.order.decide"
+        const val RETRIES = "RETRIES_EXHAUSTED"
+        const val TRANSPORT = "TRANSPORT_NOT_SECURED"
+
+        /** Die Gründe mit dem Audit-Ergebnis `PERMANENT_FAILURE` (SPEC-139). */
+        val PERMANENT = setOf(
+            "CREDENTIALS_INVALID", "INSUFFICIENT_RIGHTS", "OPERATION_REJECTED", "OPERATION_UNSUPPORTED",
+            "TARGET_DEFINITION_MISSING", "PRIVILEGE_EXCEEDED", TRANSPORT, "MAPPING_VIOLATION",
+            "MATCH_VALUE_UNDETERMINED", "SCOPE_VIOLATION", "BINDING_VIOLATION",
+        )
     }
 }

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # solid-check.sh — das Gate `make solid-check` (SPEC-077, SPEC-080, SPEC-081, SPEC-111; ADR-0014).
 # Aufruf: solid-check.sh [--quellen <verz>] [--ausnahmen <datei>] [--konfig <datei>] [--bericht <verz>]
-#                        [--heute <JJJJ-MM-TT>] [--zeit-traeger <pfad>]
+#                        [--heute <JJJJ-MM-TT>] [--zeit-traeger <pfad>] [--planung <verz>] [--nur-ausnahmen]
 # Pruefmenge: die Kotlin- und Java-Dateien aus `git ls-files -co --exclude-standard` ausser unter docs/, tools/ und
 # .harness/; mit --quellen allein die unter <verz> (relativ zur Wurzel). Vorgaben: Ausnahmen tools/repo/solid/ausnahmen.txt,
-# Detekt-Konfiguration tools/repo/solid/detekt.yml, Bericht build/reports/solid-check/, heute das Datum in UTC, Traeger
-# der Wanduhr blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractClock.kt.
+# Detekt-Konfiguration tools/repo/solid/detekt.yml, Bericht build/reports/solid-check/, heute das Datum in UTC, Planung
+# docs/plan/planning, Traeger der Wanduhr
+# blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractClock.kt.
 # Regeln: SOLID-SUP-01 (Kotlin: Konsist, tools/repo/solid/pruefer; Java: Textmuster @SuppressWarnings ausserhalb von
 # Kommentaren, Zeichenketten und Textbloecken), SOLID-ZEIT-01 und die vier Schwellen aus SPEC-178 bis SPEC-181 (Detekt);
 # die Regel-ID einer Schwelle ist ihr Name.
@@ -20,11 +21,15 @@
 # und Leerzeilen zaehlen nicht. ruleId ist eine der vier Schwellen oder SOLID-ZEIT-01, scope eine Datei der Pruefmenge, expiresAt ein Tag
 # JJJJ-MM-TT, gueltig bis einschliesslich. Eine gueltige Ausnahme deckt jeden Befund ihrer Regel in ihrer Datei
 # (Ergebnis PASS), eine abgelaufene laesst ihn stehen (FAIL, mit exceptionId), auch neben einer gueltigen; ohne Befund
-# steht sie als FAIL mit Zeile 0.
+# steht sie als FAIL mit Zeile 0. reviewIssue ist die Kennung slice-<Nummer> des Slice, der sie aufloest (ADR-0221):
+# offen, wenn sein Plan <Kennung>-*.md unmittelbar in open/, next/ oder in-progress/ der Planung liegt und keiner mit
+# dieser Kennung in done/ oder darunter.
+# --nur-ausnahmen: allein Pruefmenge und Ausnahmen, ohne Ablauf, Konfiguration und Werkzeuge; Exit 0 oder 2. Der letzte
+# Bericht unter <bericht> bleibt, wie er ist. Aufrufer: tools/repo/d-check-gestempelt.sh.
 # Zusage: Exit 0, wenn kein Befund FAIL ist; Exit 1 sonst; Exit 2 (SPEC-121 Nr. 4) vor dem Start der Werkzeuge, wenn eine
 # Ausnahme ein leeres Feld, nicht acht Felder, eine fremde Regel, eine Datei ausserhalb der Pruefmenge, einen ungueltigen
-# Tag oder eine doppelte exceptionId traegt, wenn die Konfiguration excludes, includes oder ignoreAnnotated nennt, der
-# Regelsatz complexity oder eine der vier Regeln nicht genau einmal active: true ist oder TooManyFunctions ausser
+# Tag, eine doppelte exceptionId oder keinen offenen Slice in reviewIssue traegt, wenn die Konfiguration excludes,
+# includes oder ignoreAnnotated nennt, der Regelsatz complexity oder eine der vier Regeln nicht genau einmal active: true ist oder TooManyFunctions ausser
 # Interfaces etwas begrenzt, wenn die Pruefmenge keine Kotlin-Datei, einen Pfad mit ':' oder Zeilenumbruch oder einen
 # Kotlin-Pfad mit Leerraum fuehrt oder die Wurzel ':' oder Leerraum enthaelt; danach, wenn ein
 # Werkzeug scheitert, keinen Bericht schreibt oder eine unbekannte Regel meldet. Vor dem Start der Werkzeuge steht auf stderr die Zeile `solid-check: Werkzeuge starten`.
@@ -41,6 +46,8 @@ ausnahmen="$root/tools/repo/solid/ausnahmen.txt"
 konfig="$root/tools/repo/solid/detekt.yml"
 bericht="$root/build/reports/solid-check"
 heute=""
+planung="$root/docs/plan/planning"
+nur_ausnahmen=""
 traeger="blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractClock.kt"
 schwellen=(MAX_CYCLOMATIC_COMPLEXITY MAX_LINES_PER_FUNCTION MAX_LINES_PER_CLASS MAX_FUNCTIONS_PER_INTERFACE)
 # Regeln, fuer die eine Ausnahme gilt; SOLID-SUP-01 kennt keine.
@@ -56,6 +63,11 @@ die() {
 }
 
 while [ $# -gt 0 ]; do
+	if [ "$1" = --nur-ausnahmen ]; then
+		nur_ausnahmen=1
+		shift
+		continue
+	fi
 	[ $# -ge 2 ] || die "Option $1 ohne Wert"
 	case "$1" in
 	--quellen) quellen="$2" ;;
@@ -64,11 +76,15 @@ while [ $# -gt 0 ]; do
 	--bericht) bericht="$2" ;;
 	--heute) heute="$2" ;;
 	--zeit-traeger) traeger="$2" ;;
+	--planung) planung="$2" ;;
 	*) die "unbekannte Option $1" ;;
 	esac
 	shift 2
 done
-for name in ausnahmen konfig bericht; do
+arbeit="$(mktemp -d)" || die "mktemp scheitert"
+trap 'rm -rf "$arbeit"' EXIT
+[ -z "$nur_ausnahmen" ] || bericht="$arbeit/bericht"
+for name in ausnahmen konfig bericht planung; do
 	[[ "${!name}" == /* ]] || printf -v "$name" '%s/%s' "$PWD" "${!name}"
 done
 
@@ -88,8 +104,6 @@ tag_gueltig() {
 tag_gueltig "$heute" || die "--heute $heute ist kein Tag JJJJ-MM-TT"
 rm -rf "$bericht" || die "rm $bericht scheitert"
 mkdir -p "$bericht" || die "mkdir $bericht scheitert"
-arbeit="$(mktemp -d)" || die "mktemp scheitert"
-trap 'rm -rf "$arbeit"' EXIT
 
 # (1) die Pruefmenge; Detekt liest die Kotlin-Pfade als <Wurzel>/<Pfad>, mit ':' verbunden, aus einer Argumentdatei, deren
 # Zeilen an Leerraum getrennt werden.
@@ -125,31 +139,20 @@ zone() {
 zone "$arbeit/kotlin" >"$arbeit/zeit-kotlin"
 zone "$arbeit/java" >"$arbeit/zeit-java"
 
-# (2) die Detekt-Konfiguration: Eine Ueberschreitung geht allein ueber eine Ausnahme durch, nie ueber den Linter.
-[ -r "$konfig" ] || die "$konfig fehlt"
-if grep -Ev '^[[:space:]]*(#|$)' "$konfig" | grep -Eq '(^|[[:space:]{,])["'"'"']?(excludes|includes|ignoreAnnotated[A-Za-z]*)["'"'"']?[[:space:]]*:'; then
-	die "$konfig nennt excludes, includes oder ignoreAnnotated — eine Ausnahme steht allein in $ausnahmen"
-fi
-# block <regel>: die Zeilen des Blocks `  <regel>:` unter complexity, ohne Kommentare.
-block() {
-	awk -v r="  $1:" '
-		/^[^ #]/ { in_c = ($0 == "complexity:") ; in_r = 0; next }
-		in_c && /^  [^ #]/ { in_r = ($0 == r); next }
-		in_r && /^    [^ #]/ { print }
-	' "$konfig"
+# (2) die Ausnahmen, vor der Konfiguration und dem ersten Werkzeug
+# slice_offen <kennung> <stelle>: endet mit Exit 2, wenn der aufloesende Slice nicht offen ist (SPEC-080). done/ zaehlt
+# zuerst: Ein Plan dort schliesst den Slice ab, auch neben einem offenen.
+slice_offen() {
+	local -a offen=() fertig=()
+	[[ "$1" =~ ^slice-[0-9]{3,}$ ]] || die "$2: reviewIssue $1 hat nicht die Form slice-<Nummer> (SPEC-080)"
+	[ -d "$planung" ] || die "$planung ist kein Verzeichnis"
+	shopt -s nullglob globstar
+	fertig=("$planung"/done/**/"$1"-*.md)
+	offen=("$planung"/{open,next,in-progress}/"$1"-*.md)
+	shopt -u nullglob globstar
+	[ "${#fertig[@]}" -eq 0 ] || die "$2: $1 ist abgeschlossen (${fertig[0]#"$planung"/}), die Ausnahme gilt nicht (SPEC-080)"
+	[ "${#offen[@]}" -gt 0 ] || die "$2: der Plan von $1 liegt nicht in open/, next/ oder in-progress/ (SPEC-080)"
 }
-[ "$(awk '/^[^ #]/ { in_c = ($0 == "complexity:"); next } in_c && /^  active:/ { print }' "$konfig")" = '  active: true' ] ||
-	die "$konfig: der Regelsatz complexity ist nicht genau einmal active: true"
-for regel in "${regeln[@]}"; do
-	[ "$(block "$regel" | grep '^    active:' || true)" = '    active: true' ] ||
-		die "$konfig: $regel ist nicht genau einmal active: true"
-done
-for art in File Class Object Enum; do
-	block TooManyFunctions | grep -qx "    allowedFunctionsPer$art: 2147483647" ||
-		die "$konfig: TooManyFunctions begrenzt allowedFunctionsPer$art; die Regel zaehlt allein Interfaces (SPEC-181)"
-done
-
-# (3) die Ausnahmen, vor dem ersten Werkzeug
 [ -r "$ausnahmen" ] || die "$ausnahmen fehlt"
 : >"$arbeit/ausnahmen"
 declare -A GESEHEN=()
@@ -172,8 +175,37 @@ while IFS= read -r zeile || [ -n "$zeile" ]; do
 	esac
 	grep -qxF -- "$scope" "$arbeit/menge" || die "$ausnahmen:$nr: $scope ist keine Datei der Pruefmenge (scope-fremd)"
 	tag_gueltig "$ablauf" || die "$ausnahmen:$nr: expiresAt $ablauf ist kein Tag JJJJ-MM-TT"
+	slice_offen "${feld[7]}" "$ausnahmen:$nr: Ausnahme $id"
 	printf '%s|%s|%s|%s\n' "$id" "$regel" "$scope" "$ablauf" >>"$arbeit/ausnahmen"
 done <"$ausnahmen"
+[ -z "$nur_ausnahmen" ] || {
+	echo "solid-check: ${#GESEHEN[@]} Ausnahme(n) ohne Verstoss, Ablauf nicht geprueft" >&2
+	exit 0
+}
+
+# (3) die Detekt-Konfiguration: Eine Ueberschreitung geht allein ueber eine Ausnahme durch, nie ueber den Linter.
+[ -r "$konfig" ] || die "$konfig fehlt"
+if grep -Ev '^[[:space:]]*(#|$)' "$konfig" | grep -Eq '(^|[[:space:]{,])["'"'"']?(excludes|includes|ignoreAnnotated[A-Za-z]*)["'"'"']?[[:space:]]*:'; then
+	die "$konfig nennt excludes, includes oder ignoreAnnotated — eine Ausnahme steht allein in $ausnahmen"
+fi
+# block <regel>: die Zeilen des Blocks `  <regel>:` unter complexity, ohne Kommentare.
+block() {
+	awk -v r="  $1:" '
+		/^[^ #]/ { in_c = ($0 == "complexity:") ; in_r = 0; next }
+		in_c && /^  [^ #]/ { in_r = ($0 == r); next }
+		in_r && /^    [^ #]/ { print }
+	' "$konfig"
+}
+[ "$(awk '/^[^ #]/ { in_c = ($0 == "complexity:"); next } in_c && /^  active:/ { print }' "$konfig")" = '  active: true' ] ||
+	die "$konfig: der Regelsatz complexity ist nicht genau einmal active: true"
+for regel in "${regeln[@]}"; do
+	[ "$(block "$regel" | grep '^    active:' || true)" = '    active: true' ] ||
+		die "$konfig: $regel ist nicht genau einmal active: true"
+done
+for art in File Class Object Enum; do
+	block TooManyFunctions | grep -qx "    allowedFunctionsPer$art: 2147483647" ||
+		die "$konfig: TooManyFunctions begrenzt allowedFunctionsPer$art; die Regel zaehlt allein Interfaces (SPEC-181)"
+done
 
 # (4) die Werkzeuge
 echo "solid-check: Werkzeuge starten ($(wc -l <"$arbeit/kotlin" | tr -d ' ') Kotlin-, $(wc -l <"$arbeit/java" |

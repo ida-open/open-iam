@@ -59,11 +59,23 @@ Je Befund eine Zeile mit Datei und Zeile, dem Grund-Code und der Meldung; für d
 |---|---|
 | 0 | kein Befund |
 | 1 | mindestens ein Befund |
-| 2 | Eingabefehler: eine Konfiguration von d-check ist ungültig, etwa `linelength.max-chars` fehlt oder ist keine ganze Zahl, ein Schlüssel ist unbekannt, oder ein Glob in `targets.makefiles` trifft keine Datei |
+| 2 | eine Ausnahme von `make solid-check` ohne offenen Slice oder sonst ungültig; Eingabefehler: eine Konfiguration von d-check ist ungültig, etwa `linelength.max-chars` fehlt oder ist keine ganze Zahl, ein Schlüssel ist unbekannt, oder ein Glob in `targets.makefiles` trifft keine Datei |
 
 Der Lauf ist netzlos. In `make gates` fährt `make docs-check-host` das mit `make dcheck-fetch` abgelegte Programm am
 Rechner; `make docs-check` fährt ihn im Image, wo das Programm nicht liegt, und hängt das Repository dann nur lesend
 ein. Tag und Digest legt `d-check.mk` fest.
+
+## Ausnahmen von `make solid-check`
+
+`make docs-check-host` hält vor den Dokumenten jede Ausnahme in `tools/repo/solid/ausnahmen.txt` gegen die Regeln aus
+[`SPEC-080`](../../spec/specification.md#spec-080--architektur-ausnahmevertrag), ausgenommen den Ablauf. Rot wird damit
+auch ein reiner Doku-Stand, der den Plan des auflösenden Slice nach `done/` verschiebt. Die Prüfung läuft bei jedem
+Aufruf, auch wenn der lokale Stempel gilt; bei Exit 2 startet d-check nicht. Sie braucht keines der Werkzeuge von
+`make solid-check`; Form und Meldungen stehen in [`solid-check.md`](solid-check.md#ausnahmen). `make docs-check` prüft
+die Ausnahmen nicht. Die Fälle fahren `make solid-fixtures` und `make stempel-probe`.
+
+Grenze: Den Ablauf meldet allein `make solid-check`. Exit 2 gibt auch eine Prüfmenge, die `make solid-check` abweist,
+etwa ein Kotlin-Pfad mit Leerraum.
 
 ## Lokaler Stempel
 
@@ -81,8 +93,10 @@ nicht ignorierte Datei liegt, etwa eines leeren.
 
 [`ADR-0033`](../../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) (Zeilenlänge) und
 [`ADR-0025`](../../docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md) (Pins der Testinstanz),
-[`ADR-0211`](../../docs/plan/adr/0211-lokale-stempel-fuer-build-werkzeuge-und-doku.md) (lokaler Stempel) ·
+[`ADR-0211`](../../docs/plan/adr/0211-lokale-stempel-fuer-build-werkzeuge-und-doku.md) (lokaler Stempel),
+[`ADR-0221`](../../docs/plan/adr/0221-ausnahme-nennt-den-aufloesenden-slice.md) (Ausnahmen) ·
 Spec-Kennungen
 [`SPEC-023`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge),
+[`SPEC-080`](../../spec/specification.md#spec-080--architektur-ausnahmevertrag),
 [`SPEC-286`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) und
 [`SPEC-294`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) · Schwelle 120 Zeichen

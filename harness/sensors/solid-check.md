@@ -6,7 +6,8 @@ Rot heißt: Eine Kotlin- oder Java-Datei trägt Inline-Suppression (`SOLID-SUP-0
 Wanduhr (`SOLID-ZEIT-01`), oder eine Funktion, Klasse oder Schnittstelle überschreitet eine Schwelle aus
 `tools/repo/solid/detekt.yml`, ohne dass eine gültige Ausnahme sie deckt (Exit 1). Exit 2 heißt Werkzeugfehler oder
 ungültiger Prüfaufbau, und das Gate prüft ihn **vor** dem Start der Werkzeuge: eine Ausnahme mit leerem Feld, ohne acht
-Felder, mit fremder Regel, mit einer Datei außerhalb der Prüfmenge, mit ungültigem Tag oder doppelter `exceptionId`;
+Felder, mit fremder Regel, mit einer Datei außerhalb der Prüfmenge, mit ungültigem Tag, doppelter `exceptionId` oder
+ohne offenen Slice in `reviewIssue`;
 eine Konfiguration, die `excludes`, `includes` oder `ignoreAnnotated` nennt, den Regelsatz `complexity` oder eine der
 vier Regeln nicht genau einmal mit `active: true` führt oder mit `TooManyFunctions` mehr als Schnittstellen begrenzt;
 eine Prüfmenge ohne Kotlin-Datei, mit einem Pfad mit `:` oder Zeilenumbruch oder mit einem Kotlin-Pfad mit Leerraum;
@@ -17,7 +18,8 @@ jeden Fehlschlag eines Rezepts mit 2. Regeln nach
 [`SPEC-077`](../../spec/specification.md#spec-077--solid-heuristik-und-review-record) und
 [`SPEC-111`](../../spec/specification.md#spec-111--solid-regelmatrix); Entscheidung
 [ADR-0014](../../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md), für `SOLID-ZEIT-01`
-[ADR-0106](../../docs/plan/adr/0106-steuerbare-uhr-im-testkit.md) Nr. 3.
+[ADR-0106](../../docs/plan/adr/0106-steuerbare-uhr-im-testkit.md) Nr. 3, für den auflösenden Slice einer Ausnahme
+[ADR-0221](../../docs/plan/adr/0221-ausnahme-nennt-den-aufloesenden-slice.md).
 
 `make solid-check` steht in `make gates`, nach den Prüfungen von Umgebung und Versionen. Überschreitungen im Bestand
 decken befristete Ausnahmen in `tools/repo/solid/ausnahmen.txt`.
@@ -73,6 +75,16 @@ dessen zentraler Konfiguration, und eine Inline-Suppression bleibt ein Befund
 ([`SPEC-111`](../../spec/specification.md#spec-111--solid-regelmatrix)). Ein Ausschluss über die Konfiguration von
 Detekt ist Exit 2, keine Ausnahme.
 
+`reviewIssue` ist die Kennung `slice-<Nummer>` des einen Slice, der die Ausnahme auflöst, mit mindestens drei Ziffern,
+ohne Pfad und Titel. Er ist offen, wenn sein Plan `<Kennung>-*.md` unmittelbar in `open/`, `next/` oder `in-progress/`
+unter `docs/plan/planning/` liegt und keiner mit dieser Kennung unter `done/`, auch nicht in einem Wellen-Ordner. Sonst
+endet das Gate mit Exit 2 und nennt Ausnahme und Slice. Bevor der Plan nach `done/` geht, ist die Zeile entfernt oder
+nennt einen anderen offenen Slice.
+
+`bash tools/repo/solid-check.sh --nur-ausnahmen` hält allein die Ausnahmen gegen diese Regeln, ohne Ablauf,
+Konfiguration und Werkzeuge, und lässt den letzten Bericht stehen. `make docs-check-host` ruft es bei jedem Lauf
+([`docs-check.md`](docs-check.md#ausnahmen-von-make-solid-check)).
+
 ## Beispiele
 
 `make solid-fixtures` (in `make gates`) fährt `solid-check` einmal allein über `tools/repo/solid/fixtures/beispiel/`,
@@ -84,6 +96,13 @@ Befundzeilen hat; weicht eine Zahl ab, ist `make solid-fixtures` rot. Dazu läuf
 Konfiguration mit Ausschluss oder abgeschalteter Regel und eine Prüfmenge allein aus Java aus
 `tools/repo/solid-fixtures.sh` für sich und muss vor den Werkzeugen mit Exit 2 enden; eine Konfiguration mit einer
 fremden Regel (`MagicNumber`) endet nach den Werkzeugen mit Exit 2.
+
+Den Stand der Slices stellt der Lauf in einem eigenen Planungsverzeichnis (`--planung`). `A-GUELTIG`, `A-GUELTIG-NEBEN`
+und `Z-GUELTIG` nennen je einen Slice in `open/`, `next/` und `in-progress/`. `E08-FORM` bis `E16-PFAD` enden vor den
+Werkzeugen mit Exit 2 und nennen Ausnahme und Grund: falsche Form, auch mit Titel oder Pfad, Plan fehlt, abgeschlossen,
+archiviert, Nummer nur Anfang einer anderen, offen und abgeschlossen zugleich, Plan in einem Unterordner von `open/`.
+Mit `--nur-ausnahmen` enden die Ausnahmen der Beispiele trotz abgelaufener mit Exit 0 und `E10-DONE` mit Exit 2, ohne
+Werkzeuge und mit unverändertem Bericht.
 
 Die Grenzprobe richtet in diesem gestellten Baum einen eigenen Gradle-Cache ein. Im Vollgate wird der Startbestand
 nach `solid-check` und `stempel-probe` aus dem Checkout kopiert.
@@ -169,6 +188,7 @@ deshalb nicht grün, wenn Detekt oder Konsist fehlen.
   `grep -q` unter `pipefail`. Übersteigt die Datei den Puffer der Pipe (64 KiB), kann ein früher Treffer verloren gehen
   und das Gate grün bleiben. Wer `tools/repo/solid-check.sh` ändert, stellt die Suche auf eine Variable um wie in
   `tools/repo/architecture-check.sh`.
+- Ob der Slice in `reviewIssue` die Ausnahme inhaltlich auflöst, prüft das Gate nicht; das hält das Review.
 - `approvedBy` ist freier Text; gegen einen Kreis der Genehmigenden prüft das Gate nicht.
 - `SOLID-ZEIT-01` prüft Namen, keine Typen: Ein Warten über eine Hilfsfunktion mit anderem Namen, ein
   `Condition.awaitNanos`, ein `join` mit Frist und eine Frist in einer Variablen (`latch.await(frist)`) treffen die

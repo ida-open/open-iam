@@ -1138,7 +1138,7 @@ sequenceDiagram
     alt ohne diese Berechtigung
       V-->>C: ACCESS_DENIED
     else berechtigt
-      V->>V: Aufträge des Ziels in QUARANTINED mit RETRIES_EXHAUSTED
+      V->>V: Aufträge des Ziels in QUARANTINED mit RETRIES_EXHAUSTED oder TRANSPORT_NOT_SECURED
       loop je Auftrag
         V->>Y: provisioning.order.decide für diesen Auftrag
         opt Identitätsverwaltung eingebunden
@@ -1192,15 +1192,15 @@ und f)). Die Übergänge zeigt [`ARC-043`](#arc-043).
 
 `resumeTarget` verlangt zuerst, auch bei leerer Menge, `provisioning.order.decide` als `ANY_OF_TYPE` für wenigstens
 einen `sourceTypeId` einer gespeicherten Abbildung des Ziels, sonst `ACCESS_DENIED`. Es wirkt auf die Aufträge des Ziels
-in `QUARANTINED` mit `RETRIES_EXHAUSTED`; die Berechtigung gilt je Auftrag. Ein Auftrag, für den sie fehlt, ein
-überholter und einer zu einer Identität der eigenen Person bleiben `QUARANTINED`, sind `REJECTED` (`ACCESS_DENIED`,
-`PROVISIONING_RESUME_REJECTED`, `FOUR_EYES_VIOLATION`) und tragen `PROVISIONING_DECISION` mit `REJECTED`; jeder
-aufgenommene verhält sich wie bei der Einzel-Wiederaufnahme. Ist die Berechtigung für keinen Auftrag einer nicht leeren
-Menge erteilt, lautet das Ergebnis `ACCESS_DENIED`; betreffen alle die eigene Person, `FOUR_EYES_VIOLATION`. Verfehlt
-der Principal bei eingebundener Identitätsverwaltung die Bedingung entscheidender Handlungen, endet der Aufruf mit
-`IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED` ohne `ResumeResult`, und alle Aufträge bleiben unverändert.
-`ResumeResult` nennt je lesbarem Auftrag `RESUMED` oder `REJECTED` und bei `REJECTED` den Fehlercode
-([SPEC-483](specification.md#spec-483--port-der-provisionierungsaufträge) Nr. 6,
+in `QUARANTINED` mit `RETRIES_EXHAUSTED` oder `TRANSPORT_NOT_SECURED`; die Berechtigung gilt je Auftrag. Ein Auftrag,
+für den sie fehlt, ein überholter und einer zu einer Identität der eigenen Person bleiben `QUARANTINED`, sind `REJECTED`
+(`ACCESS_DENIED`, `PROVISIONING_RESUME_REJECTED`, `FOUR_EYES_VIOLATION`) und tragen `PROVISIONING_DECISION` mit
+`REJECTED`; jeder aufgenommene verhält sich wie bei der Einzel-Wiederaufnahme. Ist die Berechtigung für keinen Auftrag
+einer nicht leeren Menge erteilt, lautet das Ergebnis `ACCESS_DENIED`; betreffen alle die eigene Person,
+`FOUR_EYES_VIOLATION`. Verfehlt der Principal bei eingebundener Identitätsverwaltung die Bedingung entscheidender
+Handlungen, endet der Aufruf mit `IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED` ohne `ResumeResult`, und alle Aufträge
+bleiben unverändert. `ResumeResult` nennt je lesbarem Auftrag `RESUMED` oder `REJECTED` und bei `REJECTED` den
+Fehlercode ([SPEC-483](specification.md#spec-483--port-der-provisionierungsaufträge) Nr. 6,
 [SPEC-119](specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 3 b) und d),
 [SPEC-219](specification.md#6-externe-verträge)). Die Entscheidung über einen quarantänierten Neuberechnungsauftrag
 zeigt [`ARC-003`](#arc-003).
