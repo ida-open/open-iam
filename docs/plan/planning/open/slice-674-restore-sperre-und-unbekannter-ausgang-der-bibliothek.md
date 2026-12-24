@@ -35,7 +35,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 einem unbekannten Ausgang setzt die Bibliothek nur mit nachgewiesener Garantie fort, und ein Entzug wartet nicht auf
 die Klärung.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für einen Lauf und ein Review zu groß war
 ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md), F-6). Der Operator hat Schnitte als
@@ -65,7 +65,8 @@ Planung freigegeben, nicht den Bau.
   [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md). Bis dahin gilt „Ausgang eines Zielaufrufs“ aus
   slice-541.
 - Verlängern der Lease und Übernahme nach ihrem Ablauf (ZL-1 bis ZL-3, ZL-8) — geliefert mit slice-541; hier kommt
-  allein die Folge für den offenen Aufruf hinzu. Zu kurzer Rest der Lease und Zeitgrenze am Connector — slice-678.
+  allein die Folge für den offenen Aufruf hinzu. Zu kurzer Rest der Lease und Zeitgrenze am Connector —
+  [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md).
 - Wechsel des Zugangs — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md); Ablösung —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md). Bis dahin gibt es weder Zuordnung noch
   Operation dafür.

@@ -85,7 +85,7 @@ flowchart LR
         W11[wave-011 Testabdeckung]
         W12[wave-012 Teststufen] --> W7
         W11 --> W15[wave-015 Restabdeckung]
-        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695"| W16[wave-016 Fachdomänenunabhängiges BLF]
+        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716"| W16[wave-016 Fachdomänenunabhängiges BLF]
         W16 --> W8
         W16 -.->|"slice-660 vor den Slices an open-iam-provisioning"| W5
         W16 -.->|"slice-660 vor slice-554"| W6
@@ -107,7 +107,7 @@ flowchart LR
     linkStyle default stroke:#555555,stroke-width:1.5px
 ```
 
-Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die einundvierzig W16-Produktstarts; die Welle wird
+Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die vierundvierzig W16-Produktstarts; die Welle wird
 aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die übrigen gestrichelten Kanten binden nur einen
 Teil von `wave-005-iam`, `wave-006-adapter` und `wave-014-nachtraege-am-kern`:
 die Slices, die `open-iam-provisioning` ändern (Trigger-Spalte, in `wave-006-adapter` allein `slice-554`, in
@@ -123,7 +123,7 @@ Kante von W19 allein `slice-539`, `slice-540` und `slice-541` (W16). Zwischen de
 `wave-004-kern` und startet nach `slice-315`. Er liegt vor `slice-534`, `slice-535` und dem Teil von
 `slice-510` mit der Bestandsaufnahme (W5),
 `slice-538`, `slice-540`, `slice-661` und `slice-541` samt den folgenden Teilen `slice-673`,
-`slice-675`, `slice-674`, `slice-678`, `slice-671`,
+`slice-675`, `slice-674`, `slice-678`, `slice-716`, `slice-671`,
 `slice-666`, `slice-676`, `slice-677`, `slice-667`, `slice-663` und `slice-660` (W16) sowie `slice-514` und
 `slice-522` (W14); die Bedingung steht in deren Start-Trigger. Eine eigene Kante braucht sie nicht, weil diese
 Slices ohnehin nach der Closure von `wave-004-kern` starten. Der wellenlose
@@ -455,3 +455,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-24 | `slice-229` bis `slice-231`, `slice-233`, `slice-234`, `slice-324`, `slice-325`, `slice-354` bis `slice-356` und `slice-359` stehen in der Zeile von `wave-005-iam`. | Ihre Pläne nannten die Welle nur als vorgesehen; die Zeile führte allein `slice-232`. |
 | 2026-12-24 | Neu sind `wave-018-aufteilung-der-referenzanwendung` (`slice-605` bis `slice-608`) und `wave-019-pruefregeln-und-pruefwerkzeuge` (`slice-487`, `slice-495`, `slice-527`, `slice-574`, `slice-604`). Bestehende Wellen erhalten `slice-578` (`wave-004-kern`), `slice-609` und `slice-611` (`wave-005-iam`), `slice-575` (`wave-006-adapter`), `slice-412` und `slice-552` (`wave-014-nachtraege-am-kern`) und `slice-610` (`wave-017-natives-image`). Startbedingungen und Baufreigaben ändern sich nicht. | Wunsch des Operators: Die sechzehn Slices ohne Welle bekommen eine; die Zuordnung folgt ihren Vorgängern und Nachfolgern. |
 | 2026-12-24 | `wave-008-release` wartet auf `slice-514` mit Zelle P-4: Zwischen [slice-578](../open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) und ihr gibt es kein Release. `slice-514` erhält den Nachweis einer verfahrensgemäß entfernten Kette, mit einer ADR davor. | Spec-Review zum Restore im Audit: Die Spezifikation verlangt den Schlüsselport bei jedem Start, `slice-578` prüft ihn nur mit Restore-Angabe; und der Prüfer meldet jede entfernte Kette als `CHAIN_BROKEN`. |
+| 2026-12-24 | [slice-678](../open/slice-678-ausgang-und-grund-eines-zielaufrufs.md) ist geteilt: `wave-016-fachdomaenenunabhaengiges-blf` erhält direkt danach [slice-716](../open/slice-716-zeitgrenze-und-lease-je-zielaufruf.md) (Zeitgrenze und Lease je Zielaufruf); `slice-671` startet nach ihm. Der Bau ist nicht freigegeben. | Zeitgrenzen je Ziel: Mehrere Zellen brauchen eigene Läufe je Ziel, `slice-678` wäre für ein Review zu groß. |

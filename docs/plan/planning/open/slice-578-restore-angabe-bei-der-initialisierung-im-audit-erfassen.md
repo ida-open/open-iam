@@ -20,8 +20,8 @@ Audit-Ereignis je Mandant, ausgewiesene Lücke) ·
 **Berührte Spec-Stellen:** `SPEC-222` Nr. 2 a) bis e), Nr. 3 (Signaturausfall), Nr. 4 a) und e) und Nr. 5 · `SPEC-268`
 (Millisekunden) · `SPEC-352` Nr. 4 · `SPEC-354` · `SPEC-357` Nr. 3 · `SPEC-428` Nr. 1, Nr. 3 c), d), f) und g), Nr. 4
 bis Nr. 6 und Nr. 8 a) · `SPEC-458` Nr. 2 bis Nr. 4 · `SPEC-482` Nr. 5 und Nr. 6 · `SPEC-085` (`E2E-025` mit
-Restore-Angabe, `E2E-028` Teil `restore`) — gelesen, nicht geändert; es gilt die nach dem Spec-Review vom 2026-12-24
-überarbeitete Fassung mit `SPEC-222` Nr. 5 (g) (§4).
+Restore-Angabe, `E2E-028` Teil `restore`) — gelesen, nicht geändert; es gilt die Fassung vom
+2026-12-24 mit `SPEC-222` Nr. 5 (g).
 
 **Verantwortlich:** —
 
@@ -81,7 +81,9 @@ Restore-Angabe und brauchen eine Initialisierung, die sie entgegennimmt.
 - `AuditKeyProvider` ist hier nur mit Restore-Angabe Pflicht des Starts (R-22) — ohne sie signiert bis slice-514
   nichts; die Pflicht für jeden Start nach `SPEC-458` Nr. 4 kommt dort mit dem Worker.
 - Kein Festhalten des Restores in `blf_restore` — Tabelle und `lastRestoreId` baut
-  [slice-661](slice-661-eigene-datensaetze-externer-module.md), der die Zeile in die Transaktion des Ereignisses legt.
+  [slice-661](slice-661-eigene-datensaetze-externer-module.md), der die Zeile nach
+  [ADR-0215](../../adr/0215-restore-eines-mandanten-mit-dem-audit-ereignis-festhalten.md) in die Transaktion des
+  Ereignisses legt.
 - Kein Nachweis, dass eine Kette verfahrensgemäß entfernt wurde — entfernen kann sie erst slice-514; bis dahin meldet
   die Prüfung `CHAIN_BROKEN` (R-18).
 - Kein Merkmal des Brokers — es entsteht mit dem Messaging-Adapter in
@@ -275,6 +277,9 @@ nicht ab. Als nicht erreichbar zählen allein `keys`, die Wahl des Schlüssels u
 | Port-Contract-Fixtures der Ablage | Unit | Ausnahme: Ports der Ablage unverändert |
 | Restore-Test: Lücke ohne Manipulationsbefund | E2E | R-12; Messung von RPO und RTO: slice-580 |
 
+Die Fitness Function von [ADR-0215](../../adr/0215-restore-eines-mandanten-mit-dem-audit-ereignis-festhalten.md) trägt
+slice-661 (W-14, W-16 bis W-18), weil erst er `blf_restore` baut.
+
 **Umfang:** 30 Zellen in drei Liefer-Punkten. Das Startreview vom 2026-12-24 empfiehlt keinen Schnitt: Erfassen und
 Nachholen teilen Transaktion, Sperre, Rechnung der Lücke und Testaufbau. Baufolge: Prüfer (R-23), Erfassung, Startweg
 mit Teilnehmer, zuletzt das Nachholen. So bleibt die Naht aus §4 bis zum Schluss ohne Umbau möglich.
@@ -300,11 +305,12 @@ Entscheidung des Nutzers zur dritten:
 Zu R-23 ist die Antwort da: Jeder andere Bereich ist `CHECKPOINT_SEQUENCE_GAP`, auch ohne Sprung der `sequence`. Vor
 `next/` ist nichts mehr offen.
 
-**Start** (`next` → `in-progress`): Der Nutzer hat den Bau am 2026-12-24 freigegeben.
-[slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) liegt in `done/`,
-die überarbeitete Fassung der Spezifikation liegt auf `main`, die ADR mit der Nummer 0215 (Restore mit dem
-Audit-Ereignis festhalten) ist dort angenommen, und kein Slice in `in-progress/` ändert den Startweg der
-Referenzanwendung oder das Paket `audit/chain` von `blf-security`.
+**Start** (`next` → `in-progress`): Der Nutzer hat den Bau am 2026-12-24 freigegeben. Die Spezifikation zum Restore
+und [ADR-0215](../../adr/0215-restore-eines-mandanten-mit-dem-audit-ereignis-festhalten.md) (`Accepted`) liegen auf
+`main`, das Startreview ist eingearbeitet. Offen ist allein:
+[slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) liegt in `done/`.
+Beim Start ändert kein Slice in `in-progress/` den Startweg der Referenzanwendung oder das Paket `audit/chain` von
+`blf-security`.
 [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`. Er gehört zu
 `wave-004-kern`; die Closure der Welle wartet auf ihn, nicht er auf sie.
 
