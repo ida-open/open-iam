@@ -34,6 +34,7 @@ import org.junit.jupiter.api.assertThrows
  */
 class ReadableEqualityFormsTest {
     private val tenant = TenantId("probe")
+    private val other = TenantId("andere")
     private val id = UUID.fromString("00000000-0000-4000-8000-000000000001")
     private val now = Instant.parse("2026-12-18T00:00:00Z")
     private val stored = listOf("k1", "k2", "k3", "k4", "k5", "k6", "k7").map { EqualityForm(it, "D1.$it.AAAA") }
@@ -50,6 +51,12 @@ class ReadableEqualityFormsTest {
             PseudonymKeyState("k6", KeyPurpose.MAC, 256, now, revokedAt = now),
             PseudonymKeyState("k7", KeyPurpose.MAC, 256, now, compromisedFrom = now),
         )
+        /** Schlüsselbestand von [other]: `k1` ist dort vernichtet, `k2` und `k4` sind lesbar. */
+        private val foreign = listOf(
+            PseudonymKeyState("k1", KeyPurpose.MAC, 256, now, destroyedAt = now),
+            PseudonymKeyState("k2", KeyPurpose.MAC, 256, now),
+            PseudonymKeyState("k4", KeyPurpose.MAC, 256, now),
+        )
         var failure: (() -> Throwable)? = null
         var gate: CountDownLatch? = null
         private val caller = Thread.currentThread()
@@ -58,7 +65,7 @@ class ReadableEqualityFormsTest {
         val calls get() = counter.get()
 
         override fun keys(tenantId: TenantId): List<PseudonymKeyState> {
-            check(tenantId == tenant)
+            check(tenantId == tenant || tenantId == other)
             synchronized(threads) { threads += Thread.currentThread() }
             counter.incrementAndGet()
             gate?.let {
@@ -66,7 +73,7 @@ class ReadableEqualityFormsTest {
                 it.await()
             }
             failure?.let { throw it() }
-            return states
+            return if (tenantId == other) foreign else states
         }
 
         override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose) = error("nicht gelesen")
@@ -117,6 +124,7 @@ class ReadableEqualityFormsTest {
         }
     }
 
+    /** Bildet je Aufruf einen neuen Dekorator mit einer Sicht über [view]. */
     private fun decorated(view: PolicyReadView, provider: PseudonymKeyProvider? = keys): PolicyReadView {
         val source = PolicyDataSource { _, _, _ -> view }
         val tx = object : Transaction { override val scope = view.scope }
@@ -402,10 +410,9 @@ class ReadableEqualityFormsTest {
 
     /**
      * L10: Beide Operationen einer Sicht teilen eine Lesung von `keys`, gleich welche zuerst ruft, auch über mehrere
-     * Objekte. `null` der Quelle bleibt `null`, die leere Liste bleibt leer. Eine zweite Sicht liest den
-     * Schlüsselbestand neu: Ein inzwischen vernichteter Schlüssel zählt dort nicht mehr.
+     * Objekte. `null` der Quelle bleibt `null`, die leere Liste bleibt leer.
      *
-     * @spec SPEC-388 Nr. 7 b) `keys` beim ersten Abruf einer der beiden Operationen, `destroyedAt` ab der Vernichtung
+     * @spec SPEC-388 Nr. 7 b) `keys` beim ersten Abruf einer der beiden Operationen
      */
     @Test
     fun `beide Operationen einer Sicht lesen keys einmal und null bleibt null`() {
@@ -419,8 +426,40 @@ class ReadableEqualityFormsTest {
         assertNull(missing.valueForms())
         assertEquals(2, keys.calls)
         assertEquals(emptyList<EqualityForm>(), decorated(Source(tenant, stored, emptyList())).valueForms())
-        keys.states = keys.states.map { if (it.keyId == "k5") it.copy(destroyedAt = now) else it }
-        assertEquals(readable.filter { it.keyId != "k5" }, decorated(Source(tenant, stored)).valueForms())
+    }
+
+    /**
+     * L10a: Ein Dekorator bildet nacheinander mehrere Sichten, je Operation als einzige der Sicht. Die Sicht nach der
+     * Vernichtung von `k5` nennt dessen Form nicht mehr. Eine Sicht eines zweiten Mandanten folgt allein dessen
+     * Schlüsselbestand (`k2`, `k4`), die nächste Sicht des ersten wieder dem eigenen. Jede Sicht liest `keys` einmal.
+     *
+     * @spec SPEC-388 Nr. 7 b) lesbare Schlüssel je Sicht und Mandant, `destroyedAt` ab der Vernichtung
+     */
+    @Test
+    fun `jede Sicht eines Dekorators liest den Schluesselbestand ihres Mandanten neu`() {
+        val initial = keys.states
+        val operations = mapOf<String, (PolicyReadView) -> List<EqualityForm>?>(
+            "equalityForms" to { it.forms() }, "valueEqualityForms" to { it.valueForms() },
+        )
+        for ((operation, read) in operations) {
+            keys.states = initial
+            val calls = keys.calls
+            val decorator = ReadableEqualityForms(
+                { _, scope, _ -> Source((scope as TransactionScope.Tenant).tenantId, stored) }, keys,
+            ) { clock }
+            fun next(tenantId: TenantId): List<EqualityForm>? {
+                val scope = TransactionScope.Tenant(tenantId)
+                return read(decorator.view(object : Transaction { override val scope = scope }, scope, null))
+            }
+            assertEquals(readable, next(tenant), operation)
+            keys.states = initial.map { if (it.keyId == "k5") it.copy(destroyedAt = now) else it }
+            val remaining = readable.filter { it.keyId != "k5" }
+            assertEquals(remaining, next(tenant), "$operation nach der Vernichtung")
+            val foreign = stored.filter { it.keyId in setOf("k2", "k4") }
+            assertEquals(foreign, next(other), "$operation im anderen Mandanten")
+            assertEquals(remaining, next(tenant), "$operation wieder im ersten Mandanten")
+            assertEquals(4, keys.calls - calls, operation)
+        }
     }
 
     /**
