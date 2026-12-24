@@ -31,8 +31,8 @@ import java.util.Enumeration
  * `upgrade-vorher` trägt die früheren Tabellen der Module aus [UPGRADE_MODULE], die kein Paar als Ziel nennt
  * ([upgradeAusgaenge]); die Ressourcen aller früheren Module liegen allein dort. Die Migrationspaare führen je eines
  * davon in die Tabellen des Moduls unter `ddl/referenzschema/module/` über, oder in das Ausgangsmodul des nächsten
- * Paars. `formtabellen-vorher` trägt die Typen [valueFormTypes] und das Prozessmodul ohne die Formtabellen der Werte; je
- * Formtabelle führt ein Migrationspaar `formtabelle-*` von der Tabelle ihres Fremdschlüssels allein zu beiden.
+ * Paars. `formtabellen-vorher` trägt die Typen [valueFormTypes] und das Prozessmodul ohne die Formtabellen der Werte;
+ * je Formtabelle führt ein Migrationspaar `formtabelle-*` von der Tabelle ihres Fremdschlüssels allein zu beiden.
  */
 object DdlFixtureQuellen {
     /** Die Module, deren Schemaressource `Referenzschema` bindet, als Artefaktnamen. */
@@ -134,7 +134,10 @@ object DdlFixtureQuellen {
         "vermerk-upgrade" to Migration({ ohneAuftraege(vermerke()) }, { vermerke() }),
     ) + FORMTABELLEN.mapValues { (paar, tabelle) ->
         val objekte = "obj_" + if (paar == "formtabelle-code") "contract_other_object" else "contract_object"
-        Migration({ nurTabellen(formtabellenschema(), objekte) }, { nurTabellen(formtabellenschema(), objekte, tabelle) })
+        Migration(
+            { nurTabellen(formtabellenschema(), objekte) },
+            { nurTabellen(formtabellenschema(), objekte, tabelle) },
+        )
     }
 
     /** Adaptertabelle der Berechnungsstände; `berechnungsstand-vorher` ist das Referenzschema ohne sie. */

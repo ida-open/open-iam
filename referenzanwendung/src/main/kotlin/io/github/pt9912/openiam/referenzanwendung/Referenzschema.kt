@@ -151,11 +151,19 @@ object Referenzschema {
                 val count = installStandCauses(path, causeProfile(), connection("OPENIAM_STAND_CAUSE_UPGRADE_JDBC_URL"))
                 println("Neu kennzeichnende Mandanten: $count")
             }
-            "value-form-upgrade-plan" ->
-                ValueFormUpgradePlan(env(ValueFormUpgradePlan.SCHEMA), env(ValueFormUpgradePlan.RETENTION)).writePairs(path)
-            "value-form-upgrade" -> println(installValueForms(path, env(ValueFormUpgradePlan.SCHEMA),
-                env(ValueFormUpgradePlan.RETENTION), connection("OPENIAM_VALUE_FORM_UPGRADE_JDBC_URL")))
+            "value-form-upgrade-plan", "value-form-upgrade" -> valueForms(profile, path)
             else -> writeSchema(profile, path)
+        }
+    }
+
+    private fun valueForms(profile: String, directory: Path) {
+        val schemaFile = System.getenv(ValueFormUpgradePlan.SCHEMA)
+        val retentionDays = System.getenv(ValueFormUpgradePlan.RETENTION)
+        if (profile == "value-form-upgrade-plan") {
+            ValueFormUpgradePlan(schemaFile, retentionDays).writePairs(directory)
+        } else {
+            val database = connection("OPENIAM_VALUE_FORM_UPGRADE_JDBC_URL")
+            println(installValueForms(directory, schemaFile, retentionDays, database))
         }
     }
 
@@ -192,8 +200,6 @@ object Referenzschema {
     private fun causeProfile() = System.getenv("OPENIAM_STAND_CAUSE_UPGRADE_PROFILE") ?: "legacy"
 
     private fun legacyInventory() = LegacyStandCauseSetup.inventory()
-
-    private fun env(name: String): String? = System.getenv(name)
 
     private fun requiredEnv(name: String): String = checkNotNull(System.getenv(name)) { "$name fehlt" }
 }

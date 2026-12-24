@@ -426,8 +426,8 @@ class FormtabelleDerWerteUpgradeIntegrationTest {
 
     private fun instance(status: String, owner: TenantId = tenant): String =
         "INSERT INTO blf_process_instance (tenant_id, instance_id, causes, correlation_id, current_step, " +
-            "definition_id, definition_version, lease_version, next_run_at, package_digest, package_id, results, status, " +
-            "step_attempts, trigger_event_id, trigger_occurred_at) VALUES ('${owner.value}', " +
+            "definition_id, definition_version, lease_version, next_run_at, package_digest, package_id, results, " +
+            "status, step_attempts, trigger_event_id, trigger_occurred_at) VALUES ('${owner.value}', " +
             "gen_random_uuid(), '{}', gen_random_uuid()::text, 's', 'd', '1', 1, now(), 'x', 'p', '{}', " +
             "'$status', 0, gen_random_uuid(), now())"
 
