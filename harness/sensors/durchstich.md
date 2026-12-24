@@ -404,6 +404,17 @@ Abbruchangabe. Der Brokereingang verwendet den Zeitpunkt der Outbox-Zeile bei ve
 Objektbefehle und Brokereingang prüfen die Ereigniszeitgrenze mit und ohne Prozessadapter. Die neutrale
 Modellkomposition nimmt Prozessentwürfe entgegen und weist deren Aktivierung auditiert ab.
 
+## Verarbeitung der Ereignisse nach dem Commit
+
+`EreignisverarbeitungDurchstichTest` schreibt Ereignisse über Objektbefehle und setzt wartende Instanzen mit
+`EVENT_PROCESSING` fort: in derselben Datenbanktransaktion wie `handledAt`, nach einem Abbruch vor dem Commit, mit zwei
+Workern an derselben Zeile, nach einem Neustart durch den Worker und für den Altbestand in Gruppen. Ein Befehl mit und
+einer ohne Standwahl melden das Ereignis, auf das ihre eigene Instanz danach wartet. Für die Sperrfolge überschneiden
+sich ein Befehl, der eine Instanz auslöst, bzw. ein Wegwechsel mit Folgeinstanz und die Verarbeitung derselben
+Korrelation in beiden Reihenfolgen. Eine Barriere an der Verbindung hält die erste Seite nach ihrer ersten Sperre, bis
+PostgreSQL die zweite als wartend meldet oder diese ihre erste Sperre hat; gezählt wird der SQL-Zustand `40P01`. Mit
+gebundenem Messaging-Adapter bleibt die Arbeit ohne Wirkung (`ProzessBrokerDurchstichTest`). · seit slice-735
+
 ## Start mit Restore-Angabe
 
 `RestoreAngabePostgresTest` stellt die Datenhaltung als Kopie der Datenbank wieder her, während die Ablage ihren Stand

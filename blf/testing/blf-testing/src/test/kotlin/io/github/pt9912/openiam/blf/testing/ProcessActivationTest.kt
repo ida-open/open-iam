@@ -140,7 +140,8 @@ internal class ProcessActivationTest {
         val correlation = UUID.randomUUID().toString()
         val event = world.event(UUID.randomUUID(), correlation, "CREATED")
         fun deliver(entry: io.github.pt9912.openiam.blf.api.OutboxEntry) =
-            world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+            world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.process(tx, tenant, entry) }
+        world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, event) }
         deliver(event)
         world.activate(tenant, file("2", emptyList(), listOf("a")), firstActor)
         order.clear()
@@ -331,7 +332,7 @@ internal class ProcessActivationTest {
             val before = world.instances(tenant)
             if (event) {
                 val failure = assertThrows<BlfException> {
-                    world.start(world.kernel(), tenant, UUID.randomUUID(), correlation, "CREATED")
+                    world.process(world.kernel(), tenant, world.event(UUID.randomUUID(), correlation, "CREATED"))
                 }
                 assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
             } else {

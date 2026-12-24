@@ -129,6 +129,7 @@ class ProzessStandwahlPostgresTest {
                 assertEquals("RUNNING", test.instanceStatus(i1), "i1First=$i1First")
                 assertEquals(emptyList<UUID>(), test.followUps(i1))
                 test.move(test.otherContext, z, "einkauf", "p1-warteereignis")
+                test.processEvents()
                 assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next, "Ereignis verbraucht")
                 assertEquals(0L, test.wege(i1).first)
 
@@ -717,7 +718,7 @@ class ProzessStandwahlPostgresTest {
             )
         }
 
-    private companion object {
+    internal companion object {
         const val DEFINITION = "rolle_bei_aenderung"
         const val DELEGATION_DEFINITION = "rolle_an_delegat"
         const val K1_DEFINITION = "k1"

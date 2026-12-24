@@ -140,6 +140,9 @@ Gelesen am Stand `df4150482`. Die Festlegungen 1 bis 7 gelten; genauer:
 - **Prüfer der Prozessübergänge:** `JvmProofPolicy.java` und `AuthorityRules.java` in `tools/repo/process-proof/`
   nennen die Orte namentlich. Die Kanten von `markOne` und `markWaiting` ziehen mit der Klasse um, `accept` zu `create`;
   es fällt keine weg.
+- **Teststufe von I1, I2 und I12:** Die Integrationseinheit der Persistenz hängt nach der Build-Form in `.a-check.yml`
+  allein von `blf-testing` ab, nicht von `blf-engine` und `blf-process`; die Regel bleibt unverändert. Der
+  PostgreSQL-Teil dieser Zellen läuft deshalb in `make e2e-embedded` mit der Basiskomposition und Objektbefehlen.
 - **Offen, Form ohne Prozessrolle am Broker:** Die Referenzanwendung erlaubt `calculationMessaging` ohne
   `processEventsFromBroker`. Dann entstehen Instanzen im Commit, und wartende setzt nach `SPEC-492` Nr. 6 niemand fort.
   Kein Fall nutzt diese Form mit einem Warteschritt; ob sie zulässig ist, entscheidet dieser Slice nicht.
@@ -188,8 +191,8 @@ noch keine. I4 ist hier nicht vergeben, sie bleibt in slice-711.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| I1 | wartende Instanz, passendes Ereignis; daneben eine, die den Warteschritt noch nicht erreicht hat | jede läuft einmal weiter; `handledAt` in derselben Transaktion; Urheber aus der Zeile | Unit, Integration | `handledAt` in eigener Transaktion |
-| I2 | (a) Abbruch vor dem Commit; (b) zwei Worker zugleich | genau eine Fortsetzung und ein Eintrag | Integration | (a) `handledAt` vor der Verarbeitung festgeschrieben; (b) `false` von `markHandled` übergangen und der vorhandene Eintrag nicht beachtet |
+| I1 | wartende Instanz, passendes Ereignis; daneben eine, die den Warteschritt noch nicht erreicht hat | jede läuft einmal weiter; `handledAt` in derselben Transaktion; Urheber aus der Zeile | Unit, E2E | `handledAt` in eigener Transaktion |
+| I2 | (a) Abbruch vor dem Commit; (b) zwei Worker zugleich | genau eine Fortsetzung und ein Eintrag | E2E | (a) `handledAt` vor der Verarbeitung festgeschrieben; (b) `false` von `markHandled` übergangen und der vorhandene Eintrag nicht beachtet |
 | I3 | Zeile ohne wartende Instanz; danach entsteht eine, die auf den Typ wartet und deren auslösendes Ereignis nicht später entstand; daneben ohne Prozesskern | `handledAt` gesetzt und `ExpectedEvent` festgehalten, sonst keine Wirkung; die spätere Instanz merkt es bei der Anlage vor; ohne Prozesskern allein `handledAt` | Unit | Eintrag nur bei wartender Instanz |
 | I5 | Mandant gesperrt bzw. zur Löschung vorgemerkt, daneben ein aktiver; danach `RESUME` bzw. `CANCEL_DELETION`; daneben der Löschlauf | `handledAt` leer, Instanz unverändert, kein Eintrag, Ergebnis `WorkResult(0, false)` für diesen Mandanten; der aktive läuft; danach `RESUME` bzw. `CANCEL_DELETION`: genau einmal; nach dem Löschlauf ist die Zeile unverarbeitet entfernt | Unit | Zustand des Mandanten nicht geprüft |
 | I6 | eigene Instanz: `APPLY_COMMAND`, danach `WAIT_FOR_EVENT` auf das Ereignis des Befehls; je mit und ohne Standwahl | der Schritt gelingt beim ersten Versuch, der Befehl wirkt einmal; nach `EVENT_PROCESSING` ist der Warteschritt erfüllt (bisher W4 in slice-296) | Unit, E2E | Vormerken im Commit des Schreibers |
@@ -198,7 +201,7 @@ noch keine. I4 ist hier nicht vergeben, sie bleibt in slice-711.
 | I9 | (a) vor `READY`; (b) nach `shutdown`; (c) mit Messaging-Adapter | keine Wirkung, `handledAt` bleibt leer | Unit | (a), (b) Arbeit läuft unabhängig vom Zustand; (c) Arbeit läuft mit Adapter |
 | I10 | Neustart nach dem Commit des Ereignisses, vor seiner Verarbeitung | die wartende Instanz läuft danach einmal weiter | E2E | Worker nicht eingebunden |
 | I11 | wartende Instanz mit festgelegtem Abbruch, passendes Ereignis | `ABORTED` mit einem Audit in der Transaktion der Verarbeitung; der Schreiber ändert die Instanz nicht (`SPEC-005` Nr. 4 c)) | Unit | Abbruch im Commit des Schreibers |
-| I12 | Altbestand: mehr offene Zeilen als eine Gruppe, deren Ereignis schon vorgemerkt bzw. verbraucht ist, je mit bestehendem und mit abgelaufenem Eintrag | `handledAt` gesetzt, keine zweite Vormerkung und kein zweiter Warteschritt erfüllt; erste Gruppe mit `more` wahr, letzte mit `more` falsch | Unit, Integration | Vergleich mit den schon vermerkten Kennungen entfällt; Lauf ohne Gruppe |
+| I12 | Altbestand: mehr offene Zeilen als eine Gruppe, deren Ereignis schon vorgemerkt bzw. verbraucht ist, je mit bestehendem und mit abgelaufenem Eintrag | `handledAt` gesetzt, keine zweite Vormerkung und kein zweiter Warteschritt erfüllt; erste Gruppe mit `more` wahr, letzte mit `more` falsch | Unit, E2E | Vergleich mit den schon vermerkten Kennungen entfällt; Lauf ohne Gruppe |
 | I13 | die älteste Zeile scheitert dauerhaft (Stand ihrer Instanz nicht ladbar), Gruppengröße 1 | sie bleibt offen und wird nach dem Backoff erneut versucht; spätere Zeilen werden verarbeitet; ein zweiter Mandant mit offener Zeile läuft im selben Aufruf weiter | Unit | Ausnahme beendet den Lauf; immer nur die erste Gruppe; Ausnahme einer Zeile beendet den Lauf über die Mandanten |
 | I14 | der Stand der wartenden Instanz ist beim Laden abgewiesen | die Zeile bleibt offen; je Versuch ein `RULE_PACKAGE_CHANGE` mit `LOADED`, `REJECTED` und der `correlationId` des Ereignisses | Unit | Ausnahme ohne Audit vermerkt |
 

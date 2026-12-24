@@ -327,6 +327,8 @@ class ProzessAktivierungDurchstichTest {
             assertEquals("RUNNING", original.status)
             scene.activate("2", emptyList(), listOf("a"))
             scene.start(correlation)
+            assertEquals(listOf(original), scene.rows())
+            assertEquals(2, scene.app.eventProcessing.runDue(BackgroundWork.EVENT_PROCESSING, scope).processed)
             assertEquals(original.id, scene.rows().single().id)
             assertEquals("ABORTED", scene.rows().single().status)
             assertEquals(listOf(original.id to actor("admin")), scene.abortAudits())

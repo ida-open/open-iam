@@ -79,6 +79,7 @@ import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
 import io.github.pt9912.openiam.blf.engine.EngineInitializationPorts
+import io.github.pt9912.openiam.blf.engine.EventProcessing
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
@@ -436,8 +437,9 @@ class Basiskomposition(
     private val assignmentUpdates = assignmentParticipant ?: provisioningDesiredState
 
     /**
-     * Hängt für alle Module an die Outbox an. Ohne Broker-Prozessrolle beginnt die Prozessverarbeitung im selben
-     * Commit. Der gebundene [ProcessStarter] greift beim Aufruf auf [processes] zu.
+     * Hängt für alle Module an die Outbox an. Ohne Broker-Prozessrolle entstehen die ausgelösten Instanzen im selben
+     * Commit; wartende setzt [eventProcessing] danach fort. Der gebundene [ProcessStarter] greift beim Aufruf auf
+     * [processes] zu.
      */
     private val events = OutboxEventWriter(outbox, if (processEventsFromBroker) null else
         ProcessStarter { tx, tenantId, entry -> processes.start(tx, tenantId, entry) })
@@ -531,6 +533,11 @@ class Basiskomposition(
         if (registry != null) objectStore.typeOf(tx, tenantId, objectId)
         else objectStore.find(tx, tenantId, IDENTITY.typeId, objectId, forUpdate = false)?.typeId
     }
+    /** Fortsetzung wartender Prozessinstanzen nach dem Commit; mit Messaging-Adapter ohne Wirkung (SPEC-492 Nr. 6). */
+    val eventProcessing: BackgroundWorkPort = EventProcessing(
+        unitOfWork, tenants, counters, outbox, audit, clock, initialized::get, brokerBound = calculationMessaging != null,
+        waiting = { tx, tenantId, entry -> processes.process(tx, tenantId, entry) }, groupSize = eventCausesCleanupBatchSize,
+    )
     private val brokerReception = calculationMessaging?.let { messaging ->
         val roles = buildMap {
             put(BrokerKernelRole.RECALCULATION, CalculationBrokerRole(counters, tenants, objectStore, scheduler))
@@ -748,6 +755,7 @@ class Basiskomposition(
         idleWait: Duration = RecalculationWorker.RECALCULATION_IDLE_WAIT,
     ): RecalculationWorker = RecalculationWorker(
         recalculation, threads, idleWait, ruleActivation, recalculationCatchup, eventCausesCleanupInterval,
+        eventProcessing,
     )
 
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */

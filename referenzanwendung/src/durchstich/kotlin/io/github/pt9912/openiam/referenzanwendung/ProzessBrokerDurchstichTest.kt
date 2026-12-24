@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ProcessStatus
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.SubscriptionRequest
+import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.PROCESS_SUBSCRIPTION
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.SUBSCRIPTION
@@ -18,6 +19,7 @@ import java.time.Duration
 import java.time.Instant
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -28,6 +30,7 @@ class ProzessBrokerDurchstichTest {
     /**
      * @spec SPEC-429 Nr. 5 d) Prozess und Calculation abonnieren die gebundenen Typen und nehmen dasselbe Ereignis rollenbezogen auf
      * @spec SPEC-124 Doppelte Aufnahme erzeugt keine zweite Prozessinstanz
+     * @spec SPEC-492 Nr. 6 `EVENT_PROCESSING` ohne Wirkung bei gebundenem Messaging-Adapter
      */
     @Test
     fun `derselbe Brokereingang bindet Prozess und Calculation je Rolle`(@TempDir work: Path) {
@@ -42,6 +45,9 @@ class ProzessBrokerDurchstichTest {
             val row = graph.deliveries(id(3)).single()
             assertTrue(graph.processes().isEmpty())
             assertTrue(graph.list().isEmpty())
+            assertEquals(WorkResult(0, false),
+                graph.app.eventProcessing.runDue(BackgroundWork.EVENT_PROCESSING, WorkScope.Tenant(TENANT)))
+            assertNull(graph.deliveries(id(3)).single().handledAt)
 
             assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(row, subscription = PROCESS_SUBSCRIPTION))
             val instance = graph.processes().single()

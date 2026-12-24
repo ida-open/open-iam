@@ -1256,6 +1256,9 @@ import java.util.UUID
 fun interface ProcessStarter {
 fun start(tx: Transaction, tenantId: TenantId, entry: OutboxEntry)
 }
+fun interface WaitingProcesses {
+fun process(tx: Transaction, tenantId: TenantId, entry: OutboxEntry)
+}
 data class StepRef( val packageId: String, val version: String, val digest: String, val definitionId: String, val stepId: String, )
 data class StepInputs(val matched: Boolean?, val decisionId: UUID?, val values: Map<String, ObjectValue>)
 fun interface StepEvaluation {

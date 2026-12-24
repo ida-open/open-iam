@@ -118,6 +118,7 @@ class ProzessKorrelationDurchstichTest {
 
             fixture.update(app, created, TOKEN, "Treffer vor Neustart")
             val eventId = fixture.event(app, created.objectId, "UPDATED", TOKEN).eventId.toString()
+            fixture.processEvents(app)
             val pending = fixture.instanceByRef(ref)
             assertEquals("RUNNING", pending.status)
             assertEquals(TOKEN, pending.correlationId)
@@ -163,14 +164,14 @@ class ProzessKorrelationDurchstichTest {
             assertEquals(UPPERCASE, waiting.correlationId)
 
             val changed = fixture.update(app, created, LOWERCASE, "Kleinschreibung")
-            fixture.deliverIfBound(app, changed.objectId, "UPDATED")
+            fixture.deliverOrProcess(app, fixture.event(app, changed.objectId, "UPDATED"))
             assertEquals(0, app.processes.runDue(BackgroundWork.PROCESS_WAKE, fixture.work).processed)
             assertEquals(waiting, fixture.instance(created.objectId))
             assertEquals(ProcessNext.WAIT, app.processSteps.advance(ref).next)
 
             fixture.update(app, changed, UPPERCASE, "Grossschreibung")
             val matching = fixture.event(app, changed.objectId, "UPDATED", UPPERCASE)
-            if (fixture.broker) fixture.deliver(app, matching)
+            fixture.deliverOrProcess(app, matching)
             assertEquals(ref, fixture.wake(app, execution))
             assertEquals(ProcessNext.DONE, app.processSteps.advance(ref).next)
             val finished = fixture.instance(created.objectId)
@@ -281,8 +282,13 @@ private class KorrelationsMandant(
             }
         }
 
-    fun deliverIfBound(app: Basiskomposition, objectId: UUID, change: String) {
-        if (broker) deliver(app, event(app, objectId, change))
+    /** Stellt das Ereignis über den Broker zu; ohne Broker verarbeitet `EVENT_PROCESSING` die offenen Zeilen. */
+    fun deliverOrProcess(app: Basiskomposition, entry: OutboxEntry) {
+        if (broker) deliver(app, entry) else processEvents(app)
+    }
+
+    fun processEvents(app: Basiskomposition) {
+        assertTrue(app.eventProcessing.runDue(BackgroundWork.EVENT_PROCESSING, work).processed > 0)
     }
 
     fun deliver(app: Basiskomposition, entry: OutboxEntry) {

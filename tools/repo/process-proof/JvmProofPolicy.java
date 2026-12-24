@@ -8,17 +8,17 @@ final class JvmProofPolicy {
             "blf/api/PublicationParticipation", "blf/model/ProcessStateFacts", "blf/process/ProcessAuthority", "blf/process/ContinueProcess",
             "blf/process/LoadedProcessDefinition", "blf/process/AbortProcess", "blf/process/ProcessStart",
             "blf/process/InstanceTransition", "blf/process/WaitChange", "blf/process/PathProgress", "blf/process/DispatchMaintenance",
-            "blf/process/ProcessExecutionAuthorityKt", "blf/process/ProcessActivation", "blf/process/ProcessAborts", "blf/process/ProcessEvents", "blf/process/ProcessInstances",
+            "blf/process/ProcessExecutionAuthorityKt", "blf/process/ProcessActivation", "blf/process/ProcessAborts", "blf/process/ProcessEvents", "blf/process/ProcessWaitingEvents", "blf/process/ProcessInstances",
             "blf/process/ProcessAwaiting", "blf/process/ProcessDispatch",
             "blf/process/OriginalStateRecording",
             "blf/catalog/CatalogPublicationProof", "blf/catalog/PackageStates",
             "blf/persistence/postgresql/PostgresProcessActivationUpgrade", "blf/persistence/postgresql/ProcessActivationInstallation",
             "blf/persistence/postgresql/CreateOnlyProcessSchema", "blf/persistence/postgresql/RecordErasure",
             "blf/persistence/postgresql/JdbcTableErasure", "blf/persistence/postgresql/TableErasure");
-    private static final Set<String> KERNEL = Set.of("<init>", "activated", "start", "receive", "eventAuthority", "claimDue", "claimOne", "advance",
+    private static final Set<String> KERNEL = Set.of("<init>", "activated", "start", "process", "receive", "eventAuthority", "claimDue", "claimOne", "advance",
             "applyWithRights", "applyStep", "decided", "retrying", "held", "readLeasedDefinition", "fail", "failurePlan", "finishExpiredLease", "lockPackage", "enqueueCancellation", "definition", "definitions");
     private static final Set<String> CATALOG = Set.of("<init>", "activate", "checkActivation", "publishRegular", "activatedSequence", "transaction", "attempts");
-    private static final Set<String> COMMAND = Set.of("execute", "executeHandler", "applyPrepared", "candidate", "undetermined", "proven", "pathChange", "insertFollowUp", "prepare");
+    private static final Set<String> COMMAND = Set.of("execute", "executeHandler", "applyPrepared", "candidate", "undetermined", "proven", "pathChange", "insertFollowUp", "prepare", "lockInstance");
     private static final Set<String> RECORD_WRITES = Set.of("insert", "insertIfAbsent", "update", "delete", "eraseTenant");
 
     private JvmProofPolicy() { }
@@ -76,7 +76,8 @@ final class JvmProofPolicy {
         String owner = target.substring(0, separator);
         String name = target.substring(separator + 1).split(":", 2)[0];
         String relative = relative(owner);
-        if (closed(owner) || relative.equals("blf/api/ActivationParticipant") || relative.equals("blf/api/ProcessStarter")) return true;
+        if (closed(owner) || relative.equals("blf/api/ActivationParticipant") || relative.equals("blf/api/ProcessStarter") ||
+                relative.equals("blf/api/WaitingProcesses")) return true;
         if (relative.equals("blf/persistence/postgresql/JdbcStandCauses") && named(name, Set.of("eraseTenant"))) return true;
         if (module.equals("blf-process")) {
             if (relative.equals("blf/api/RecordStore") && named(name, RECORD_WRITES)) return true;

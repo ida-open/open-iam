@@ -13,6 +13,7 @@ final class AuthorityRules {
     private static final String KERNEL = PROC + "ProcessKernel";
     private static final String ABORTS = PROC + "ProcessAborts";
     private static final String EVENTS = PROC + "ProcessEvents";
+    private static final String WAITING = PROC + "ProcessWaitingEvents";
     private static final String ACTIVATION = PROC + "ProcessActivation";
     private static final String COMMAND = PROC + "ProcessCommandStep";
     private static final String CATALOG = CAT + "RulePackageCatalog";
@@ -52,21 +53,21 @@ final class AuthorityRules {
             edge(KERNEL, "definitions", PROC + "LoadedProcessDefinition$Companion", "read"),
             edge(KERNEL, "claimOne", PROC + "ContinueProcess$Companion", "checked"),
             edge(ABORTS, "beforeEffect", PROC + "ContinueProcess$Companion", "checked"),
-            edge(EVENTS, "markOne", PROC + "ContinueProcess$Companion", "checked"),
+            edge(WAITING, "markOne", PROC + "ContinueProcess$Companion", "checked"),
             edge(KERNEL, "claimDue", PROC + "AbortProcess$Companion", "checked"),
             edge(KERNEL, "finishExpiredLease", PROC + "AbortProcess$Companion", "checked"),
             edge(ABORTS, "finishMarked", PROC + "AbortProcess$Companion", "checked"),
             edge(ABORTS, "group", PROC + "AbortProcess$Companion", "checked"),
-            edge(EVENTS, "markWaiting", PROC + "AbortProcess$Companion", "checked"),
-            edge(EVENTS, "accept", PROC + "ProcessStart$NewStart$Companion", "matching"),
+            edge(WAITING, "markWaiting", PROC + "AbortProcess$Companion", "checked"),
+            edge(EVENTS, "create", PROC + "ProcessStart$NewStart$Companion", "matching"),
             edge(COMMAND, "insertFollowUp", PROC + "ProcessStart$FollowUp$Companion", "of"),
             edge(COMMAND, "executeHandler", API + "ProcessCommandHandler", "execute"),
             edge(COMMAND, "applyPrepared", API + "ProcessCandidateCommandHandler", "apply"),
             new Edge(KERNEL, "claimOne", INSTANCES, "write", 4),
             edge(KERNEL, "applyStep", INSTANCES, "write"), edge(KERNEL, "fail", INSTANCES, "write"),
             edge(KERNEL, "finishExpiredLease", INSTANCES, "write"), edge(KERNEL, "enqueueCancellation", INSTANCES, "write"),
-            edge(ABORTS, "finishAbort", INSTANCES, "write"), edge(EVENTS, "markOne", INSTANCES, "write"),
-            edge(EVENTS, "accept", EVENTS, "insertInstance"), edge(KERNEL + "$commands$4", "insert", EVENTS, "insertInstance"),
+            edge(ABORTS, "finishAbort", INSTANCES, "write"), edge(WAITING, "markOne", INSTANCES, "write"),
+            edge(EVENTS, "create", EVENTS, "insertInstance"), edge(KERNEL + "$commands$4", "insert", EVENTS, "insertInstance"),
             edge(PG + "PostgresProcessActivationUpgrade", "install", PG + "PostgresProcessActivationUpgrade", "installFromModule"),
             edge(PG + "PostgresProcessActivationUpgrade", "installFromModule", PG + "CreateOnlyProcessSchema", "checked"),
             edge(PG + "PostgresProcessActivationUpgrade", "installFromModule", PG + "ProcessActivationInstallation", "install"),

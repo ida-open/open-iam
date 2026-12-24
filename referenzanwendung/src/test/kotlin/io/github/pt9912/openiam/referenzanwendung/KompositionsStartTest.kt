@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.CatalogView
@@ -10,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
 import io.github.pt9912.openiam.iam.api.Endpoint
@@ -104,6 +107,42 @@ class KompositionsStartTest {
             assertEquals(0, database.closes)
         }
         assertEquals(1, database.closes)
+    }
+
+    /**
+     * I9: Beide Kompositionen binden die Verarbeitung an ihren Betriebszustand: Die lokale weist nach ihrem Ende ab,
+     * die neutrale vor ihrem Start. Keine leiht dafür eine Verbindung.
+     *
+     * @spec SPEC-486 Nr. 3 `EVENT_PROCESSING` vor READY und nach dem Ende
+     */
+    @Test
+    fun `Die Verarbeitung der Ereignisse weist ausserhalb der Bereitschaft beider Kompositionen ab`() {
+        val local = Verbindungsprobe()
+        val ended = Basiskomposition(
+            connections = local::open,
+            registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(),
+            persistence = PersistenceSettings(connections = 1),
+            lease = local::decorate,
+        )
+        ended.close()
+        assertNotReady(ended.eventProcessing, local)
+        val model = Verbindungsprobe()
+        BlfModelComposition(
+            connections = model::open,
+            installationId = "start-ereignisse",
+            persistence = PersistenceSettings(connections = 1),
+            lease = model::decorate,
+        ).use { app -> assertNotReady(app.eventProcessing, model) }
+    }
+
+    private fun assertNotReady(work: BackgroundWorkPort, database: Verbindungsprobe) {
+        val leases = database.startLeases
+        val refused = assertThrows<BlfException> { work.runDue(BackgroundWork.EVENT_PROCESSING, WorkScope.AllTenants) }
+        assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)
+        assertEquals(leases, database.startLeases)
     }
 
     /** @spec SPEC-429 Nr. 5 d) und e), Nr. 9 Die gebundene Brokerprüfung erhält Rollentypen und Dauerhaftigkeit. */

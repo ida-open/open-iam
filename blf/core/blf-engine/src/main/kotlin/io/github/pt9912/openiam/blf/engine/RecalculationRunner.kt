@@ -455,12 +455,8 @@ class RecalculationRunner(
         return if (next.status == RecalculationStatus.QUARANTINED) JobOutcome.QUARANTINED else JobOutcome.RETRY
     }
 
-    /** `PROVISIONING_BACKOFF` (SPEC-166): 2 s · 2^(Versuch − 1), Jitter ±20 %, höchstens 300 s auch nach dem Jitter. */
-    internal fun backoff(attempt: Int): Duration {
-        val base = BACKOFF_INITIAL_MILLIS.toDouble() * Math.pow(2.0, (attempt - 1).coerceIn(0, 30).toDouble())
-        val jittered = minOf(base, BACKOFF_MAX_MILLIS.toDouble()) * (1.0 + random.nextDouble(-0.2, 0.2))
-        return Duration.ofMillis(minOf(jittered.toLong(), BACKOFF_MAX_MILLIS))
-    }
+    /** Wartezeit nach dem Versuch [attempt] ([provisioningBackoff]). */
+    internal fun backoff(attempt: Int): Duration = provisioningBackoff(attempt, random)
 
     /** Der Mandant ist `ACTIVE`; sein Satz bleibt bis zum Ende der Transaktion geteilt gesperrt. */
     private fun active(tx: Transaction, tenantId: TenantId): Boolean =
@@ -503,8 +499,15 @@ class RecalculationRunner(
 
         /** Lease nach `JOB_RETRY_POLICY` (SPEC-213): `ORDER_LEASE_DURATION` (SPEC-164). */
         val ORDER_LEASE_DURATION: Duration = Duration.ofSeconds(300)
-
-        private const val BACKOFF_INITIAL_MILLIS = 2_000L
-        private const val BACKOFF_MAX_MILLIS = 300_000L
     }
+}
+
+private const val BACKOFF_INITIAL_MILLIS = 2_000L
+private const val BACKOFF_MAX_MILLIS = 300_000L
+
+/** `PROVISIONING_BACKOFF` (SPEC-166): 2 s · 2^(Versuch − 1), Jitter ±20 %, höchstens 300 s auch nach dem Jitter. */
+internal fun provisioningBackoff(attempt: Int, random: Random): Duration {
+    val base = BACKOFF_INITIAL_MILLIS.toDouble() * Math.pow(2.0, (attempt - 1).coerceIn(0, 30).toDouble())
+    val jittered = minOf(base, BACKOFF_MAX_MILLIS.toDouble()) * (1.0 + random.nextDouble(-0.2, 0.2))
+    return Duration.ofMillis(minOf(jittered.toLong(), BACKOFF_MAX_MILLIS))
 }
