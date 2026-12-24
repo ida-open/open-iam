@@ -327,14 +327,26 @@ Antwortet die Gegenstelle nach der vollständigen Anfrage mit einem kaputten Sat
 im verpackten Fall ohne TLS. Die Meldung `WITHOUT_TLS` kam nach dem Senden nie vor, auch nicht bei Klartext. Ein Alert
 `internal_error` im Aufbau kam in dieser Messung nur unverpackt an und endete mit `TRANSPORT_NOT_SECURED`.
 
-**Läufe** vor dieser Korrektur, auf dem Stand mit V-7 und `main` (`018718840`), je Exit 0: `make test`,
-`make contract-test`, `make integration-test` und `make spec-abdeckung` auf `9fc6c17b4`; `make stempel-check` und
-`make gates` auf `e81811c50`, das Stempel und Matrix trägt. Ein früherer Lauf von `make test` auf `c8bcd9d9d` endete
-mit Exit 2, rot war allein der Fall zur Gegenstelle ohne TLS (§3).
+**Läufe** auf dem Endstand mit allen Korrekturen und `main` (`8f21f8284`, mit slice-631):
 
-**E2E:** Kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. `git diff --name-only $(git merge-base main HEAD)` nennt sechs
-Dateien unter `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/`, `docs/developer/spec-abdeckung.md`,
-den Review- und den Verifikationsbericht, diesen Plan und Dateien unter `stempel/`.
+| Target | Exit | Commit |
+|---|---|---|
+| `make test` | 0 | `c76346247` |
+| `make contract-test` | 0 | `c76346247` |
+| `make integration-test` | 0 | `c76346247` |
+| `make spec-abdeckung` | 0 | `c76346247` |
+| `make stempel-check` | 0 | `58b4f8caf` |
+| `make gates` | 0 | `58b4f8caf` |
+
+`58b4f8caf` trägt Stempel und Matrix. Ein früherer Lauf von `make test` auf `c8bcd9d9d` endete mit Exit 2; rot war
+allein der Fall zur Gegenstelle ohne TLS (§3), den V-8 behebt.
+
+**Nachschau zur Gegenstelle ohne TLS:** bestanden, drei Textbefunde. N-1 (§1, §2), N-2 (KDoc von `KeycloakTarget`) und
+N-3 (Plan von slice-717) sind eingearbeitet.
+
+**E2E:** Kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. `git diff --name-only 8f21f8284 58b4f8caf` nennt sechs Dateien
+unter `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/`, `docs/developer/spec-abdeckung.md`, drei
+Berichte unter `docs/reviews/`, diesen Plan, den Plan von slice-717 und Dateien unter `stempel/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
