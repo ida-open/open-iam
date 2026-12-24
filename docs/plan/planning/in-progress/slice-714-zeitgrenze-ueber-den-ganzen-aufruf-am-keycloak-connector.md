@@ -139,7 +139,7 @@ Fälle prüfen eine Obergrenze der Dauer mit Abstand, nie eine genaue Dauer.
 | Z-10 `STOP` vor dem zweiten Senden | Ein schreibender Aufruf erhält 401, der zweite Ruf von `beforeWrite` liefert `STOP`; je ein Lauf: Entzug, Deaktivieren, Aktivieren, Anlage, neue Zuordnung | Reihenfolge 401, neues Token, `beforeWrite`; kein zweites Senden, kein weiterer schreibender Aufruf; `STOPPED` ohne `failure` | Zweites Senden ohne Rückfrage; Rückfrage vor dem Token |
 | Z-11 Wie Z-10 nach unbekanntem Ausgang | Deaktivieren 503, danach Entzug mit 401; `beforeWrite` liefert vor dem zweiten Senden `STOP` | `STOPPED`, `failure` nennt `OUTCOME_UNKNOWN` | `failure` bleibt leer |
 | Z-12 `PROCEED` vor dem zweiten Senden | Entzug erhält 401, danach 204 | Zwei Rufe von `beforeWrite`, zwei Aufrufe am Ziel, angenommen. Ein lesender Aufruf mit 401 ruft `beforeWrite` nicht | Zweites Senden ohne Rückfrage; Rückfrage auch beim Lesen |
-| Z-13 Antwort ohne Text | Zwei Entzüge nacheinander mit 204 | Beide gehen über dieselbe Verbindung | Der Connector schließt nach jeder Antwort auf einen schreibenden Aufruf |
+| Z-13 Antwort ohne Text | Deaktivieren und zwei Entzüge nacheinander, je ein Lauf mit 204 und mit 200 der Länge 0 | Alle gehen über dieselbe Verbindung | Der Connector schließt nach jeder Antwort auf einen schreibenden Aufruf |
 
 **Satztabelle:**
 
