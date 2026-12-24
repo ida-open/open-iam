@@ -43,6 +43,13 @@ Der Vertrag braucht die Provisionierungsbibliothek nicht; deshalb liegt er vor
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und für den Bezug zur
   Freigabe [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md); beides braucht
   `DesiredStateRecorder` und `OrderStore`.
+- Lesen und Schreiben eigener Datensätze in der Transaktion der Rückrufe der Bibliothek (`SPEC-446` Nr. 7 b) und d))
+  — `OrderStore` in slice-541 und slice-673, `RestoreHold` in
+  [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md), `DriftHandler` in
+  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) nach
+  [ADR-0220](../../adr/0220-befund-zur-abweichung-im-rueckruf-schreiben.md). Hier nimmt der Arbeitsbereich die
+  Transaktion eines Vertrags an (W-12); der Vertrag ist dafür nicht auf `MutationGuard` und `MutationParticipant`
+  beschränkt.
 - Schreiben während des Anwendens der Ablage (`SPEC-428` Nr. 3 f), Teil von `E2E-067` (b)) —
   [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), der
   `applyRestrictionLog` baut. Bis dahin weist `execute` während der ganzen Initialisierung ab.

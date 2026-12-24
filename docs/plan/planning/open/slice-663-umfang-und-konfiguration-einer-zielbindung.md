@@ -73,10 +73,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Teile und Fassungen:** Umfang aus Teilen, Überschneidung je Teil, vorgelegte neben geltender Fassung und Schutz
-      der Teile beim Schreiben; die Zellen zu `PRV-CT-34`, `PRV-CT-106` bis `PRV-CT-109`, `PRV-CT-111`, `PRV-CT-135`,
-      `PRV-CT-137`, `PRV-CT-141`, `PRV-CT-153`, `PRV-CT-157`, `PTC-CT-14`, `PTC-CT-16`, `PTC-CT-17` und
-      `PTC-CT-20` sind grün, ihre Mutationen rot.
+- [ ] **Teile und Fassungen:** Umfang aus Teilen, Überschneidung je Teil, vorgelegte neben geltender Fassung und
+      Schutz der Teile beim Schreiben; die Zellen zu `PRV-CT-34`, `PRV-CT-106` bis `PRV-CT-109`, `PRV-CT-111`,
+      `PRV-CT-135`, `PRV-CT-137`, `PRV-CT-141`, `PRV-CT-153`, `PRV-CT-157`, `PRV-CT-209`, `PTC-CT-14`, `PTC-CT-16`,
+      `PTC-CT-17` und `PTC-CT-20` sind grün, ihre Mutationen rot.
 - [ ] **Konfiguration:** Prüfwert, Nachweise je Wert und Verhalten nach einem Wechsel und nach einem Restore; die Zellen
       zu `PRV-CT-37`, `PRV-CT-105`, `PTC-CT-08` und `PTC-CT-13` sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Umfang aus Teilen, Klassen ohne nachgewiesenes `partsGuarded`, Bedingungen des Vertragsmoduls,
@@ -131,7 +131,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Vergleich der Teile, Fassungen, Nachweis je `configurationDigest`, Kennzeichen nach einem Restore |
 | `blf/ports/blf-provisioning-api/` | update | Beschreibung der Angaben; die Datentypen stehen seit slice-541 |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-08` für zwei Konfigurationen einer Umsetzung, `PTC-CT-13`, `PTC-CT-14`, `PTC-CT-16`, Klasse in `unguardedClasses` aus `PTC-CT-17`, Kopie in einem anderen Teil aus `PTC-CT-20` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-105` bis `PRV-CT-109`, `PRV-CT-111` und `PRV-CT-141` ohne die Teilfälle späterer Slices, Teilfälle aus `PRV-CT-34`, `PRV-CT-37`, `PRV-CT-135`, `PRV-CT-137`, `PRV-CT-153` und `PRV-CT-157` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-105` bis `PRV-CT-109`, `PRV-CT-111` und `PRV-CT-141` ohne die Teilfälle späterer Slices, Teilfälle aus `PRV-CT-34`, `PRV-CT-37`, `PRV-CT-135`, `PRV-CT-137`, `PRV-CT-153`, `PRV-CT-157` und `PRV-CT-209` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/eigenen-adapter-schreiben.md` | update | dritter Liefer-Punkt |
 | `referenzanwendung/src/durchstich/` | update | Träger P: Teilfälle aus `PRV-CT-135` und `PRV-CT-137` |
@@ -156,6 +156,7 @@ in slice-658, die vorgelegte Nachfolgerin in slice-659.
 | Teilbaum und Alias über Mandanten | B und P, `PRV-CT-135` | Zwei gleichzeitige Freigaben in zwei Mandanten, je eigener Lauf mit einem Teil im Teilbaum des anderen und mit einem Alias: genau eine wird `ACTIVE`, die andere ist `BINDING_OVERLAP`, bleibt `PROPOSED` und schreibt nicht | Vergleich allein auf Gleichheit; ein Eintrag unter einem Alias wird nicht gelesen |
 | Allein vorgelegter Teil | B und P, `PRV-CT-137` | A legt neben der geltenden Fassung eine mit dem weiteren Teil p3 vor: p3 ist frei, eine Freigabe von B in p3 gelingt; die Freigabe der Fassung von A ist danach `BINDING_OVERLAP`, die geltende bleibt | Eine vorgelegte Fassung erhält Einträge |
 | Teil im Ziel außerhalb | B, `PRV-CT-107` | Erweiterung, `REMOVE_MEMBER` und `DELETE` ohne Aufruf, `QUARANTINED` mit `FIELD_NOT_MANAGED`, die beiden letzten gemeldet; nach Entfall und `RESUME` `VERIFIED` | Nur die Teile des Solls geprüft; einschränkende Operation übergeht die Prüfung; Entzug nicht gemeldet |
+| Wiederaufnahme bei fremdem Teil | B, `PRV-CT-209`, Schutzgrund | Entzug mit `FIELD_NOT_MANAGED` in `QUARANTINED`, der fremde Teil besteht fort, `RESUME`: angenommen, kein Schreibaufruf, erneut `QUARANTINED` | `RESUME` überspringt eine Prüfung nach `SPEC-677` Nr. 2 |
 | Teile nicht bestimmbar | B, `PRV-CT-107` | Feld fehlt oder Verhältnis unbekannt: `WRITE_LOCKED`; leere Liste mit Soll in p1 gelingt; Anlage ohne nachgewiesene Bestimmung `CAPABILITY_MISSING` ohne Aufruf | Fehlendes Feld gilt als leer |
 | Abweisung durch den Connector | B, `PRV-CT-107` | `FIELD_NOT_MANAGED` bzw. `WRITE_LOCKED`: `QUARANTINED` mit diesem Code, beim Umhängen gemeldet | Abweisung gilt als vorübergehend |
 | Bedarf außerhalb | B, `PRV-CT-107` | Wechsel von p1 nach p2 gelingt; Bedarf mit p9 `FIELD_NOT_MANAGED`, fachliche Änderung zurückgerollt | Erfassung prüft Teile nicht |

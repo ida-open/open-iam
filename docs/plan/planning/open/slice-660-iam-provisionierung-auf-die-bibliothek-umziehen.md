@@ -40,7 +40,8 @@ ausgenommen),
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) und
 [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (`iam` unverändert) ·
 [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) (TLS je
-Ziel am Keycloak-Connector)
+Ziel am Keycloak-Connector) ·
+[ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (`iam` bleibt ausgenommen)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 3 · `SPEC-676` Nr.
 1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f), Nr. 9 c) · `SPEC-166` · `SPEC-680` Nr. 4 · `SPEC-119` Nr. 3 ·
@@ -133,7 +134,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md), ZG-8, ZG-9, ZG-11, ZG-12, ZG-16 und
       ZL-6 sind grün, ihre Mutationen rot.
 - [ ] **Zielbindungen von `iam`:** Übertragung bei Upgrade, Übergabe, Ersatz und Entfernen nach `SPEC-674` Nr. 4 a), b),
-      d) und e); U-3 bis U-8a, U-11 bis U-12b, U-15 bis U-25, U-29, U-39 bis U-72, die zwei
+      d) und e); U-3 bis U-8a, U-11 bis U-12b, U-15 bis U-25, U-29, U-39 bis U-74, die zwei
       Übergangsfälle und die Zelle zu `PRV-CT-32` sind grün, ihre Mutationen
       rot. Der Betreiber kann `lateEffectBound` je Ziel nach der Dokumentation berechnen, setzen und nachtragen.
 - [ ] **Eine Umsetzung:** `RestoreHold` für `iam` ist an den Worker der Bibliothek gebunden, und die bisherige Umsetzung
@@ -300,6 +301,8 @@ Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzan
 | U-69 Belegtes Ziel und Zulassung | I, `PRV-CT-200`, `PRV-CT-182` | `STOPPED` ohne `STOP` länger als die Höchstwartezeit: wie bisher, `waitingSince` leer, keine Meldung, beide Angaben des Ergebnisses leer. Eine `AdmissionBinding` für `iam`: `PORT_NOT_CONFIGURED`; `lockId` ist an jedem Auftrag leer | Regel zum Warten gilt auch für `iam`; Vertrag für `iam` angenommen |
 | U-72 Nicht gesichertes Ziel | I, `PRV-CT-206`, `iam` | `UNREADABLE` und `REJECTED` mit `TRANSPORT_NOT_SECURED`: dauerhafter Fehler wie bisher, `QUARANTINED`, `waitingSince` leer, keine Meldung `TARGET_NOT_SECURED` | Warten nach `SPEC-677` Nr. 9 f) gilt auch für `iam` |
 | U-70 Übernahme von `iam` | I, `PRV-CT-177`, `PRV-CT-179` | Individuelle Übernahme mit Entzug und Erweiterung: ein Auftrag je Paar wie bisher, kein `ADOPTION_INCOMPLETE` oder `ADOPTION_ABANDONED`, die Angabe zum Ende ist leer. Jeder Auftrag, auch der einer Übernahme, trägt `adoption` falsch. Kommt währenddessen ein Inhalt hinzu, dessen Abwesenheit eine Schutzmaßnahme verlangt, gilt der bisherige Weg | Regel zu den Aufträgen einer Übernahme gilt auch für `iam`; `adoption` ist bei `iam` wahr; der Entzug wartet auf das Ende der Übernahme |
+| U-73 Wiederaufnahme bei `iam` | I, Zusatz nach `SPEC-119` Nr. 3 und `SPEC-677` Nr. 5 | `RESUME` über `ProvisioningOrderPort` bei `PRIVILEGE_EXCEEDED`, `SCOPE_VIOLATION` und einem überholten Auftrag: je `PROVISIONING_RESUME_REJECTED`, unverändert `QUARANTINED`, auditiert wie bisher | Regel für andere Fachdomänen gilt auch für `iam`: angenommen; überholter Auftrag wird `DISCARDED` |
+| U-74 Nicht deklarierter Inhalt bei `iam` | I, Zusatz nach `SPEC-675` Nr. 1 und `SPEC-678` Nr. 1 | Der Adapter nennt in `read` und `list` `UNDETERMINED`, jede Klasse von `iam` führt `fullyManaged` falsch, auch nach Upgrade und Übergabe: keine Vorlage, keine Meldung | Klasse von `iam` mit `fullyManaged` wahr; Adapter nennt `NONE` |
 | U-71 Wartezeit nach `STOP` und unbekanntem Ausgang | I, zu U-55, `SPEC-166`, `SPEC-677` Nr. 9 c); Adapter und Worker der Bibliothek, steuerbare Uhr, Jitter fest | Ein Entzug endet mit unbekanntem Ausgang, danach `STOP`: Der Adapter gibt `retryAfter` aus `failure` an `UNKNOWN` weiter, der Auftrag steht in `RECONCILING`. Je ein Lauf mit `Retry-After` unter dem Backoff, zwischen Backoff und Höchstwartezeit, über der Höchstwartezeit und ohne: Der nächste Lauf ist genau nach min(max(Backoff, r), Höchstwartezeit) fällig, ohne r nach dem Backoff, vorher übernimmt ihn kein Worker. Gegenfall vorübergehender Fehler mit `Retry-After`, danach `STOP`: `STOPPED` ohne `retryAfter`, die Folge bestimmt die Prüfung, die abwies | Nächster Lauf sofort fällig; Adapter verwirft `retryAfter`; Wartezeit ohne Höchstwartezeit; r statt des größeren Backoffs |
 
 **Zeitgrenze und Lease** (`SPEC-678` Nr. 1, `SPEC-119` Nr. 3, `SPEC-135`). Uhr gestellt; Aufbau 5 s, Aufruf 30 s,
