@@ -43,7 +43,8 @@ anderen Wert erhält. Löschen und `removeForms` entfernen sie.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Leseoperation an der Lesesicht und kein `PDS-CT-07` —
-  [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md); hier prüfen die Fälle die
+  [slice-631](../in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md); hier prüfen die Fälle
+  die
   gespeicherten Zeilen.
 - Keine Übernahme eines Bestands — [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Keine Bildung der Formen: Der Speicher legt ab, was der Aufrufer in `equalityForms` übergibt; den produktiven Weg
@@ -152,7 +153,8 @@ Mutationen rot, die die Verifikation nachgetragen hat:
 Die Mandantenbedingung hält der E2E-Fall nicht, weil er einen einzigen Mandanten führt; sie ist in Unit und Integration
 rot belegt.
 
-**Beobachtung am Port:** Bis [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) zeigt
+**Beobachtung am Port:** Bis
+[slice-631](../in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) zeigt
 allein die Zählung von `removeForms` die Ablage je Wert. Die Vertragsfälle zählen deshalb in einer abgebrochenen
 Transaktion; den Inhalt der Zeilen lesen die Integrationsfälle mit SQL.
 
@@ -162,7 +164,7 @@ Transaktion; den Inhalt der Zeilen lesen die Integrationsfälle mit SQL.
 |---|---|
 | `SPEC-235` Nr. 7 e) Satz 1: Formen zu jedem Wert je Version, je Objekt und Attribut | S2, S3 |
 | e) Satz 2: setzende Mutation ergänzt, entfernt keine; eine andere schreibt nichts | S3, S4, S5 |
-| e) Satz 3: jede Version findet die Formen über ihren Zustand | [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) (`PDS-CT-07`) |
+| e) Satz 3: jede Version findet die Formen über ihren Zustand | [slice-631](../in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) (`PDS-CT-07`) |
 | e) Satz 4: derselbe Wert erneut; Rückkehr nach Schlüsselwechsel | S4 |
 | e) Satz 5: allein Regeln lesen sie, Auswahl, Eindeutigkeit und Policy die des geltenden Stands | S3; bestehende Fälle zu `pageByValue` und `@Unique` bleiben grün |
 | e) Satz 6 und 7: entfallen mit dem Objekt oder dem Schlüssel; die Ablageform bleibt stehen | S6, S7 |
@@ -176,7 +178,7 @@ Transaktion; den Inhalt der Zeilen lesen die Integrationsfälle mit SQL.
 | `SPEC-441` Nr. 4 a): zusätzlich ablegen, abgelegte stehen lassen; `delete` entfernt alle | S2 bis S4, S7 |
 | `SPEC-441` Nr. 4 a) (1): Formen ohne Form in `instance` sind ein Programmfehler vor jedem Zugriff | S9 |
 | `SPEC-441` Nr. 4 d): `removeForms` zählt beide, 0 heißt beide leer | S6 |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: `removeForms` nur am geltenden Stand; Zeilen beim Löschen stehen lassen; frühere Zeilen beim Setzen entfernen | S6, S7, S3; als Vertragsfall mit [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: `removeForms` nur am geltenden Stand; Zeilen beim Löschen stehen lassen; frühere Zeilen beim Setzen entfernen | S6, S7, S3; als Vertragsfall mit [slice-631](../in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile a-check (`make architecture-check`) und Test des Starts (`make test`) | Ausnahme: [slice-634](../open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) |
 | dieselbe, Test an der gebauten Komposition; Engine-Tests Werte, Sicht und Ausfall (`make test`) | Ausnahme: [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); der gesetzte Wert mit [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
 | dieselbe, Engine-Tests, frühere Version (`make test`) | Ausnahme: [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
