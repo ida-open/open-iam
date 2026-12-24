@@ -12,7 +12,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [ADR-0021](../../adr/0021-workflow-engine.md)
 
 **Berührte Spec-Stellen:** `SPEC-465` Nr. 1 und Nr. 4 (Tabelle) · `SPEC-005` Nr. 5 und 5 b) · `SPEC-462` Nr. 2 ·
-`SPEC-440` Nr. 6 h) — gelesen, nicht geändert.
+`SPEC-440` Nr. 6 h) · `SPEC-463` Nr. 1 b) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -37,8 +37,9 @@ nannte beides zusammen, und zusammen wären es zwei Reviews.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine neuen Erzeuger: Heute schreiben die Module im Hauptcode allein `RoleAssignmentChanged.v1` und
-  `AccessGrantChanged.v1`. Die übrigen Ereignisse schreibt der Slice, der ihre Fachanwendung baut; er fügt dort den
-  E2E-Beginn hinzu. Hier stehen ihre Fälle mit gestellten Zeilen in der Stufe Unit.
+  `AccessGrantChanged.v1`. `AccessGrantChanged.v1` entsteht dabei allein bei der erneuten Anwendung des Löscharchivs.
+  Die übrigen Ereignisse schreibt der Slice, der ihre Fachanwendung baut; er fügt dort den E2E-Beginn hinzu. Hier stehen
+  ihre Fälle mit gestellten Zeilen in der Stufe Unit.
 - Deklarierte Typen und die Regel gegen Kreise —
   [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md).
 
@@ -113,19 +114,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 **Zustandsraum:** Typ (elf Zeilen oben) × Modul (eingebunden, nicht) × `typeId` am `trigger` (fehlt, gleich, anders) ×
 Objekt (eines, keines) × Definition (liest das Objekt, liest es nicht) × Zeile (lesbar, nicht lesbar).
 
-„E2E“ läuft in `make e2e-embedded`, „Unit“ in `make test`. „Je Typ“ meint einen Fall mit einer Zeile je Ereignis. Alle
-Zellen sind ungeprüft.
+„E2E“ läuft in `make e2e-embedded`, „Unit“ in `make test`. „Je Typ“ meint einen Fall mit einer Zeile je Ereignis. Die
+Zellen sind im Planreview gelesen ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)); gefahren
+ist noch keine.
 
 | Zelle | Lage | Erwartung (Stelle) | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| F1 | je Typ: `trigger` ohne `typeId` und, mit Objekt, mit dem festen Typ | gelesen, Typ des Objekts steht fest (`SPEC-462` Nr. 2 a)) | Unit | je Typ: Zeile fehlt |
+| F1 | je Typ: `trigger` ohne `typeId` und, mit Objekt, mit dem festen Typ; `schemaRefs` führt ihn allein, wenn der `trigger` ihn nennt (`SPEC-463` Nr. 1 b)) | gelesen, Typ des Objekts steht fest (`SPEC-462` Nr. 2 a)) | Unit | je Typ: Zeile fehlt; `schemaRefs` muss den festen Typ auch ohne genanntes `typeId` führen |
 | F2 | je Typ: Modul nicht eingebunden, am `trigger` und an `WAIT_FOR_EVENT` | `PROCESS_DEFINITION_INVALID` am Feld (`SPEC-465` Nr. 4) | Unit, E2E für einen Typ aus `open-iam-governance` | Prüfung gegen die Tabelle statt gegen die eingebundenen Module |
 | F3 | je Typ: `typeId` eines anderen Typs; `change`; `relationTypeId` | je `PROCESS_DEFINITION_INVALID` am Feld (`SPEC-462` Nr. 2 a)) | Unit | je Feld: Prüfung entfällt |
 | F4 | Ereignis ohne Objekt: `typeId`, `EVALUATE_RULE`, `resource`; daneben eine Definition ohne sie | die ersten drei `PROCESS_DEFINITION_INVALID`, die letzte gültig (`SPEC-462` Nr. 2 b)) | Unit | Ereignis ohne Objekt gilt als `identity` |
 | F5 | je Typ mit Objekt eine gestellte Zeile, deren `aggregateId`, wo die Tabelle es zulässt, eine andere Kennung ist als das Objekt; Regel des Typs | im selben Commit eine Instanz, ihr Objekt ist die Spalte „Objekt“ (`SPEC-465` Nr. 4) | Unit | Objekt ist `aggregateId` |
 | F6 | je Typ ohne Objekt; Befehl mit Literalen, danach `EMIT_EVENT` | Instanz ohne Objekt, der Befehl wirkt einmal; das erzeugte Ereignis trägt `instanceId` als `aggregateId` und kein `typeId` | Unit | Beginn verlangt ein Objekt |
 | F7 | je Typ mit Objekt: Feld des Objekts fehlt, keine UUID, nicht kanonisch geschrieben | nicht lesbar, Ausnahme an den Schreiber, keine Instanz (`SPEC-440` Nr. 6 h)) | Unit | das Feld gilt als fehlendes Objekt |
-| F8 | Zugriff einer Identität endet in der Referenzanwendung; Prozess auf `AccessGrantChanged.v1` | im selben Commit eine Instanz an der Identität, mit den Urhebern der Änderung; sie läuft bis `COMPLETED` | E2E | Modul nennt den Typ nicht; Urheber leer |
+| F8 | Die erneute Anwendung des Löscharchivs beendet beim Start der Referenzanwendung den Zugriff einer Identität auf ein gelöschtes Zielobjekt; aktiver Prozess auf `AccessGrantChanged.v1`, sein Befehl begünstigt niemanden | im selben Commit eine Instanz an der Identität, ihre `causes` sind die der Zeile (`unknown`); nach `READY` läuft sie bis `COMPLETED` | E2E | Modul nennt den Typ nicht; `unknown` geht an der Instanz verloren |
 
 **Satztabelle:**
 
@@ -137,6 +139,7 @@ Zellen sind ungeprüft.
 | `SPEC-465` Nr. 4, Spalte „Objekt“ je Zeile | F5, F6; `ObjectChanged.v2`, `RelationChanged.v2`, `RoleAssignmentChanged.v1`: Bestand |
 | `SPEC-462` Nr. 2 a): fester Typ des Objekts, `change` und `relationTypeId` nur bei ihren Typen | F1, F3 |
 | `SPEC-462` Nr. 2 b): Ereignis ohne Objekt | F4 |
+| `SPEC-463` Nr. 1 b): `schemaRefs` nennt allein genannte Typen | F1 |
 | `SPEC-440` Nr. 6 h): Ableitung aus Umschlag und Inhalt, nicht lesbare Zeile | F5, F7 |
 | `SPEC-005` Nr. 6, `SPEC-462` Nr. 6: Wirkbeginn, Warten | Ausnahme: Bestand; beides hängt nicht am Typ |
 | [ADR-0021](../../adr/0021-workflow-engine.md), Fitness Function, Zeile „Test der Anlage je Ereignistyp“ | F5 und F6 in `make test`, je Typ |
@@ -148,8 +151,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Freigabe:** Der Bau ist nicht freigegeben; der Nutzer gibt ihn eigens frei.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat F1 bis F8 gegen die Spezifikation gelesen; der Bericht liegt nach der
-Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Planreview bestanden
+([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)); offen ist allein die Freigabe des Baus.
 
 **Start** (`next` → `in-progress`): [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) liegt in
 `done/`; er bringt den Beginn ohne Objekt, und beide ändern `RulePackage.kt`, `RuleChecker.kt` und `EventTrigger.kt`.
@@ -171,7 +174,7 @@ Verifikation und Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- Für neun Typen gibt es im Hauptcode noch keinen Schreiber; ihre Fälle arbeiten mit gestellten Zeilen. Weicht der
+- Für zehn Typen gibt es im Hauptcode noch keinen Schreiber; ihre Fälle arbeiten mit gestellten Zeilen. Weicht der
   spätere Schreiber von der Tabelle ab, zeigt das erst sein eigener E2E-Fall. — **Ausgang:** bei der Closure, mit den
   Slices, die die Fälle tragen.
 

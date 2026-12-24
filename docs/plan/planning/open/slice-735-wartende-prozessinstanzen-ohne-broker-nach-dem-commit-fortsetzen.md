@@ -154,7 +154,8 @@ vorgemerkt) × Adapter (keiner, gebunden) × Prozesskern (gebunden, keiner).
 
 „E2E“ läuft in `make e2e-embedded`, „Unit“ in `make test`, „Integration“ in `make integration-test`. Die Zellen sind im
 Zuschnitt gelesen ([Nachschau](../../../reviews/2026-12-24-ereignisse-eines-prozesses-review.md),
-Teil 3); gefahren ist noch keine. I4 ist hier nicht vergeben, sie bleibt in slice-711.
+Teil 3), der Plan im Planreview ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)); gefahren ist
+noch keine. I4 ist hier nicht vergeben, sie bleibt in slice-711.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -164,7 +165,7 @@ Teil 3); gefahren ist noch keine. I4 ist hier nicht vergeben, sie bleibt in slic
 | I5 | Mandant gesperrt bzw. zur Löschung vorgemerkt, daneben ein aktiver; danach `RESUME` bzw. `CANCEL_DELETION`; daneben der Löschlauf | `handledAt` leer, Instanz unverändert, kein Eintrag, Ergebnis `WorkResult(0, false)` für diesen Mandanten; der aktive läuft; danach `RESUME` bzw. `CANCEL_DELETION`: genau einmal; nach dem Löschlauf ist die Zeile unverarbeitet entfernt | Unit | Zustand des Mandanten nicht geprüft |
 | I6 | eigene Instanz: `APPLY_COMMAND`, danach `WAIT_FOR_EVENT` auf das Ereignis des Befehls; je mit und ohne Standwahl | der Schritt gelingt beim ersten Versuch, der Befehl wirkt einmal; nach `EVENT_PROCESSING` ist der Warteschritt erfüllt (bisher W4 in slice-296) | Unit, E2E | Vormerken im Commit des Schreibers |
 | I7 | auslösendes Ereignis, dessen Instanz schon im Commit entstand und auf denselben Typ wartet | keine zweite Instanz, keine Vormerkung an ihr selbst; `handledAt` gesetzt | Unit | Verarbeitung legt auch Instanzen an; Vergleich mit `triggerEventId` entfällt |
-| I8 | Befehl mit Standwahl, dessen Ereignis eine neue Instanz anlegt, zugleich `EVENT_PROCESSING` für dieselbe Korrelation; ebenso ein Wegwechsel mit Folgeinstanz. Überschneidung über eine Barriere gesteuert: Die erste Seite hält nach ihrer ersten Sperre an, bis die Datenbank die zweite als wartend ausweist oder diese ihre erste Sperre erhalten hat; mit Zeitgrenze | beide enden ohne Verklemmung, kein Versuch verbraucht (bisher W7 in slice-296) | E2E | eigene Instanz vor der Korrelation gesperrt |
+| I8 | Befehl mit Standwahl, dessen Ereignis eine neue Instanz anlegt, zugleich `EVENT_PROCESSING` für dieselbe Korrelation; ebenso ein Wegwechsel mit Folgeinstanz. Überschneidung über eine Barriere gesteuert: Die erste Seite hält nach ihrer ersten Sperre an, bis die Datenbank die zweite als wartend ausweist oder diese ihre erste Sperre erhalten hat; mit Zeitgrenze | beide enden ohne Verklemmung, kein Versuch verbraucht (bisher W7 in slice-296); keine Transaktion endet mit `40P01`. Der Fall zählt diesen SQL-Zustand an der `UnitOfWork`, weil der Kern ihn als `CONFLICT` ohne Versuch wiederholt. | E2E | eigene Instanz vor der Korrelation gesperrt |
 | I9 | (a) vor `READY`; (b) nach `shutdown`; (c) mit Messaging-Adapter | keine Wirkung, `handledAt` bleibt leer | Unit | (a), (b) Arbeit läuft unabhängig vom Zustand; (c) Arbeit läuft mit Adapter |
 | I10 | Neustart nach dem Commit des Ereignisses, vor seiner Verarbeitung | die wartende Instanz läuft danach einmal weiter | E2E | Worker nicht eingebunden |
 | I11 | wartende Instanz mit festgelegtem Abbruch, passendes Ereignis | `ABORTED` mit einem Audit in der Transaktion der Verarbeitung; der Schreiber ändert die Instanz nicht (`SPEC-005` Nr. 4 c)) | Unit | Abbruch im Commit des Schreibers |
@@ -187,6 +188,11 @@ Instanz führt auch verbrauchte Ereignisse weiter; daran erkennt die Verarbeitun
 | `SPEC-462` Nr. 6 a) und c), Vormerken und Festhalten | I1, I3, I7 |
 | `SPEC-462` Nr. 6 d), `SPEC-386` Nr. 6, Sperrfolge | I8 |
 | `SPEC-005` Nr. 4 c), Abbruch durch das nächste Ereignis | I11 |
+| `SPEC-301` Nr. 5 b), der Löschlauf entfernt offene Zeilen | I5 |
+| `SPEC-166`, Backoff einer gescheiterten Zeile | I13 |
+| `SPEC-420`, Größe einer Gruppe | I12 |
+| `SPEC-441` Nr. 5, `unhandled` und `markHandled` | I2, I12 |
+| `SPEC-454` Nr. 7, Anlage im Commit der Mutation | I6, I7 |
 | `SPEC-486` Nr. 1 und Nr. 1 a), Gruppe und Mandanten | I5, I12, I13 |
 | `SPEC-486` Nr. 5 (`Error` im Worker) | Ausnahme: [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md); `EVENT_PROCESSING` zählt dort zu c), Arbeit ohne Zählung |
 | `SPEC-492` Nr. 3 b) bis g), Nr. 7, Nr. 8 | Ausnahme: [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) bzw. [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
@@ -203,6 +209,9 @@ Instanz führt auch verbrauchte Ereignisse weiter; daran erkennt die Verarbeitun
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Freigabe:** Der Bau ist nach Angabe des Koordinators vom Nutzer freigegeben (2026-12-24).
+
+**Einplanung** (`open` → `next`): Planreview bestanden
+([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
 
 **Start** (`next` → `in-progress`):
 

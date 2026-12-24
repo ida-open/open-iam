@@ -106,7 +106,8 @@ gleich, nach Wirkbeginn) × Zustellung (im Commit, über den Broker, doppelt). F
 Framework-Ereignis, `WAIT_FOR_EVENT`) × `typeId` im Kreis (gleich, eines fehlt, verschieden) × Länge (1, 2, 3) × Ort
 (ein Paket, mehrere, zwei Mandanten) × Zeitpunkt (Übergabe, Aktivierung, zugleich).
 
-„E2E“ läuft in `make e2e-embedded`, „Unit“ in `make test`. Alle Zellen sind ungeprüft.
+„E2E“ läuft in `make e2e-embedded`, „Unit“ in `make test`. Die Zellen sind im Planreview gelesen
+([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)); gefahren ist noch keine.
 
 | Zelle | Lage | Erwartung (Stelle) | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -117,9 +118,9 @@ Framework-Ereignis, `WAIT_FOR_EVENT`) × `typeId` im Kreis (gleich, eines fehlt,
 | T5 | `occurredAt` vor, gleich und nach dem Wirkbeginn; dasselbe Ereignis über den Broker zweimal zugestellt | keine, eine, eine; je Ereignis und Definition genau eine Instanz (`SPEC-005` Nr. 6) | Unit, E2E für die doppelte Zustellung | Vergleich mit `<=`; Schlüssel der Instanz ohne `eventId` |
 | T6 | Kette aus drei Definitionen: `ObjectChanged.v2` → X → Y; Fehler nach dem Anhängen von X | je Definition eine Instanz im Commit des erzeugenden Schritts, jeder Schritt in eigener Transaktion; der Fehler hinterlässt weder Zeile noch Instanz, die Wiederholung genau eine | Unit, E2E | Instanz entsteht in eigener Transaktion; der erste Schritt läuft im Commit des Erzeugers |
 | T7 | Urheber der erzeugenden Instanz samt verbrauchtem Ereignis einer zweiten Person; zweiter Mandant mit gleicher Definition | `causes` der neuen Instanz sind die der Zeile; im anderen Mandanten keine Instanz (`SPEC-402` Nr. 3) | Unit, E2E für den Mandanten | allein der Auslöser der ersten Instanz; Suche der Stände ohne Mandant |
-| T8 | Objekt vor dem erzeugenden Schritt gelöscht; Ereignis einer Instanz ohne Objekt (`aggregateId` gleich `instanceId`, ohne `typeId`) | im ersten Fall Instanz am gelöschten Objekt, ein Schritt, der es liest, `EVALUATION_ERROR`; im zweiten beginnt allein eine Definition ohne `typeId`, ihre Instanz hat kein Objekt (`SPEC-462` Nr. 2 c), `SPEC-465` Nr. 4) | Unit | Beginn verlangt ein bestehendes Objekt; `instanceId` gilt als Objekt |
-| T9 | Zeile eines deklarierten Typs ohne `aggregateId`, mit ungültiger UUID, mit `typeId`, das kein Text ist | nicht lesbar: ohne Broker Ausnahme ohne Fehlercode an den Schreiber und keine Instanz, über den Broker nicht lesbare Nachricht (`SPEC-440` Nr. 6 h)) | Unit | das Feld gilt als fehlend |
-| T10 | zwei Instanzen derselben Korrelation erzeugen zugleich je ein Ereignis, das eine Instanz beginnt; Überschneidung über eine Barriere mit Zeitgrenze gesteuert | beide enden ohne Verklemmung, je eine neue Instanz, kein Versuch verbraucht (`SPEC-462` Nr. 6 d)) | E2E | eigene Instanz vor der Korrelation gesperrt |
+| T8 | Objekt vor dem erzeugenden Schritt gelöscht; Ereignis einer Instanz ohne Objekt (`aggregateId` gleich `instanceId`, ohne `typeId`); Objekt gelöscht, und der `trigger` der erzeugenden Instanz legt keinen Typ fest (`aggregateId` ungleich `instanceId`, ohne `typeId`) | im ersten Fall Instanz am gelöschten Objekt, ein Schritt, der es liest, `EVALUATION_ERROR`; im zweiten beginnt allein eine Definition ohne `typeId`, ihre Instanz hat kein Objekt; im dritten beginnt allein eine Definition ohne `typeId`, ihre Instanz hat das gelöschte Objekt (`SPEC-462` Nr. 2 c), `SPEC-465` Nr. 4) | Unit | Beginn verlangt ein bestehendes Objekt; `instanceId` gilt als Objekt; fehlendes `typeId` gilt als kein Objekt |
+| T9 | Zeile eines deklarierten Typs ohne `aggregateId`, mit ungültiger UUID, mit `typeId`, das kein Text ist, ohne `payload.instanceId` oder mit ungültigem | nicht lesbar: ohne Broker Ausnahme ohne Fehlercode an den Schreiber und keine Instanz, über den Broker nicht lesbare Nachricht (`SPEC-440` Nr. 6 h)) | Unit | das Feld gilt als fehlend |
+| T10 | Schritt `EMIT_EVENT`, dessen Ereignis eine Instanz beginnt; zugleich `EVENT_PROCESSING` für ein anderes Ereignis derselben Korrelation, auf das die erzeugende Instanz später wartet. Barriere wie in I8 (slice-735) | beide enden, keine Transaktion mit `40P01`; genau eine neue Instanz, das andere Ereignis einmal vorgemerkt, kein Versuch verbraucht (`SPEC-462` Nr. 6 d)) | E2E | eigene Instanz vor der Korrelation gesperrt |
 | K1 | `REG-E2E-020`: aktiv A → B für `ticket`; ein zweites Paket mit B → A für `ticket` und ein drittes mit B → A ohne `typeId` | je `PROCESS_DEFINITION_INVALID` mit dem Fehlerpfad des `EMIT_EVENT` im aktivierten Paket, auditiert; der aktive Stand bleibt, danach entsteht keine Instanz (`SPEC-005` Nr. 5 d)) | Unit, E2E | Prüfung allein innerhalb des Pakets; `trigger` ohne `typeId` bildet keine Kante |
 | K2 | wie K1, B → A für einen anderen Typ | aktiv | Unit, E2E | `typeId` bleibt unbeachtet |
 | K3 | wie K1, der zweite Prozess für `ticket` beginnt auf `ObjectChanged.v2`, wartet auf B und erzeugt A | aktiv | Unit, E2E | `WAIT_FOR_EVENT` bildet eine Kante |
@@ -127,7 +128,7 @@ Framework-Ereignis, `WAIT_FOR_EVENT`) × `typeId` im Kreis (gleich, eines fehlt,
 | K5 | ein Paket, das den Kreis allein enthält | die Übergabe weist ab, kein Stand gespeichert | Unit, E2E | Prüfung erst bei der Aktivierung |
 | K6 | zwei Pakete, die erst zusammen einen Kreis bilden, zugleich aktiviert | genau eines wird aktiv | E2E | Prüfung vor der Sperre des Mandanten |
 | K7 | dasselbe Paar in zwei Mandanten verteilt | beide aktiv | Unit, E2E | Stände ohne Mandant gelesen |
-| K8 | Kreis über drei Pakete: alle `ticket`; `ticket`, ohne, `ticket`; `ticket`, ohne, anderer Typ | die ersten beiden abgewiesen, der dritte aktiv | Unit | Vergleich allein benachbarter Kanten; Kreis allein der Länge 2 gesucht |
+| K8 | Kreis über drei Pakete: alle `ticket`; `ticket`, ohne, `ticket`; alle ohne; `ticket`, ohne, anderer Typ | die ersten drei abgewiesen, der vierte aktiv | Unit | Vergleich allein benachbarter Kanten; Kreis allein der Länge 2 gesucht; Suche allein je genanntem `typeId` |
 | K9 | zwei Prozesse, die einander über `ObjectChanged.v2` ihrer Befehle auslösen | aktiv: Die Regel erfasst allein deklarierte Typen | Unit | jede Kante über ein Ereignis zählt |
 | K10 | aktives Paket P1 mit A → B; Kandidat P2 mit B → A abgewiesen; danach ein neuer Stand von P1 ohne `EMIT_EVENT` B, dann P2 erneut | der neue Stand von P1 und danach P2 werden aktiv: Es zählt der Stand nach der Aktivierung | Unit | der abgelöste Stand desselben Pakets zählt mit |
 
@@ -162,8 +163,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Freigabe:** Der Bau ist nicht freigegeben; der Nutzer gibt ihn eigens frei.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat T1 bis T10 und K1 bis K10 gegen die Spezifikation gelesen; der
-Bericht liegt nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Planreview bestanden
+([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)); offen ist allein die Freigabe des Baus.
 
 **Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt in `done/`; er erzeugt die Ereignisse und bringt die Menge der deklarierten Typen in die Komposition. Damit liegt
