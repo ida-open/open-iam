@@ -104,7 +104,7 @@ bei Slice 061. Slice 057 braucht für seine Verifikation das produktive `advance
 Warteereignispfad aus diesem Slice.
 
 Der Paketleser weist `EMIT_EVENT` und `INVOKE_ACTIVITY` derzeit ab. Ausführung und Nachweis liegen in
-[Slice 296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
+[Slice 296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
 [Slice 297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
 Die Deklarationsbindung liegt bei Slice 289.
 

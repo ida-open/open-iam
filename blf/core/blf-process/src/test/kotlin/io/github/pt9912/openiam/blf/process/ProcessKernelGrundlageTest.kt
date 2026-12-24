@@ -291,6 +291,7 @@ class ProcessKernelGrundlageTest {
         assertEquals(TypedValue.Integer(7), fields["trigger_object_version"])
         assertEquals(TypedValue.Text(CauseSetCodec.write(Events.CAUSES)), fields["trigger_causes"])
         assertEquals(TypedValue.Integer(0), fields["path_changes"])
+        assertEquals(TypedValue.Integer(0), fields["step_deferrals"])
         assertEquals(RecordValue.Json("[]"), fields["branch_returns"])
         assertEquals(RecordValue.Json("[]"), fields["original_state"])
         assertEquals(TypedValue.Text("""["ordinary","d","${entry.eventId}"]"""), fields["start_key"])

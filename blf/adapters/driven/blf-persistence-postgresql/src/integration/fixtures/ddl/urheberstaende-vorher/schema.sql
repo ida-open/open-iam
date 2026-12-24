@@ -298,6 +298,7 @@ CREATE TABLE "blf_process_instance" (
     "start_revision" BIGINT,
     "status" TEXT NOT NULL,
     "step_attempts" BIGINT NOT NULL,
+    "step_deferrals" BIGINT,
     "subject_id" UUID,
     "tenant_id" VARCHAR(64) NOT NULL,
     "trigger_causes" TEXT,

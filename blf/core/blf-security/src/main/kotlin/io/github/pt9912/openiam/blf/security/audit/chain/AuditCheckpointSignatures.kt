@@ -4,6 +4,8 @@ import io.github.pt9912.openiam.blf.api.AuditCheckpoint
 import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm
 import io.github.pt9912.openiam.blf.api.AuditSigningKey
+import io.github.pt9912.openiam.blf.api.FindingCode
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import java.security.AlgorithmParameters
 import java.security.GeneralSecurityException
@@ -36,6 +38,27 @@ object AuditCheckpointSignatures {
         checkpoint.tenantId?.let { put("tenantId", ijson(it.value)) }
         checkpoint.gap?.let { put("gap", gapFields(it)) }
     })
+
+    /**
+     * Befund zur Signatur eines Prüfpunkts der Kette von [tenantId], ohne Befund `null` (SPEC-222 Nr. 4 e) und h));
+     * [matches] sind die Schlüssel des Geltungsraums mit seiner `keyId`.
+     */
+    internal fun failure(
+        checkpoint: AuditCheckpoint, tenantId: TenantId?, matches: List<AuditSigningKey>,
+    ): FindingCode? {
+        val data = try {
+            bytes(checkpoint)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+        val key = matches.singleOrNull()
+        return when {
+            data == null || checkpoint.tenantId != tenantId -> FindingCode.CHECKPOINT_SIGNATURE_INVALID
+            matches.isEmpty() -> FindingCode.CHECKPOINT_KEY_UNKNOWN
+            key == null || !verifies(checkpoint, key, data) -> FindingCode.CHECKPOINT_SIGNATURE_INVALID
+            else -> null
+        }
+    }
 
     internal fun verifies(checkpoint: AuditCheckpoint, key: AuditSigningKey, data: ByteArray): Boolean {
         if (!matchesAlgorithm(key)) return false

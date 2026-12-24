@@ -164,6 +164,22 @@ class ProcessInstancesTest {
     }
 
     /**
+     * Eine Zeile ohne `step_deferrals` und eine mit SQL-`NULL` lesen sich als 0, jede andere mit ihrem Wert.
+     *
+     * @spec SPEC-124
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `eine Bestandszeile ohne step_deferrals gilt als 0`() {
+        fun read(row: Map<String, RecordValue?>) = instances.decode(tenant, Record(legacy + row)).stepDeferrals
+
+        assertEquals(0L, read(emptyMap()))
+        assertEquals(0L, read(mapOf("step_deferrals" to null)))
+        assertEquals(3L, read(mapOf("step_deferrals" to TypedValue.Integer(3))))
+        assertThrows<RuntimeException> { read(mapOf("step_deferrals" to TypedValue.Text("3"))) }
+    }
+
+    /**
      * Eine beschädigte Liste und ein Wert anderen Typs verhindern das Lesen der Instanz wie eine ungültige Spalte
      * `causes`; keiner liest sich als fehlendes Feld.
      *
@@ -263,31 +279,42 @@ class ProcessInstancesTest {
     }
 
     /**
-     * `ProcessInstance` behält die JVM-Form ohne die vier Belegfelder: Konstruktor, Konstruktor mit Standardwerten,
-     * `copy` und `copy$default`. Der Konstruktor lässt die Felder fehlen, `copy` hält ihren Stand. Kein Satz der
-     * Spezifikation nennt diese Signaturen.
+     * `ProcessInstance` behält die JVM-Formen ohne die vier Belegfelder und ohne `stepDeferrals`: Konstruktor,
+     * Konstruktor mit Standardwerten, `copy` und `copy$default`. Der Konstruktor lässt die Belegfelder fehlen und
+     * beginnt `stepDeferrals` bei 0, `copy` hält ihren Stand. Kein Satz der Spezifikation nennt diese Signaturen.
      */
     @Test
     fun `ProcessInstance behaelt die JVM-Form ohne die Belegfelder`() {
-        val type = ProcessInstance::class.java
         val full = instances.decode(tenant, Record(legacy)).copy(
-            originalState = emptyList(), ownWrites = emptyList(), startRevision = 5, blockWaits = 0,
+            originalState = emptyList(), ownWrites = emptyList(), startRevision = 5, blockWaits = 0, stepDeferrals = 7,
         )
-        val bare = full.copy(originalState = null, ownWrites = null, startRevision = null, blockWaits = null)
-        val fields = type.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }.take(25)
+        val withEvidence = full.copy(stepDeferrals = 0)
+        val bare = withEvidence.copy(originalState = null, ownWrites = null, startRevision = null, blockWaits = null)
+
+        assertEarlierForm(25, "followUpOf", full, bare) { it.copy(followUpOf = null) }
+        assertEarlierForm(29, "blockWaits", full, withEvidence) { it.copy(blockWaits = null) }
+    }
+
+    /** Die Form aus den ersten [count] Feldern bis [last]; [cleared] lässt das letzte Feld auf seinem Standardwert. */
+    private fun assertEarlierForm(
+        count: Int, last: String, full: ProcessInstance, built: ProcessInstance,
+        cleared: (ProcessInstance) -> ProcessInstance,
+    ) {
+        val type = ProcessInstance::class.java
+        val fields = type.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }.take(count)
             .onEach { it.isAccessible = true }
         val signature = fields.map { it.type }.toTypedArray()
         val values = fields.map { it.get(full) }.toTypedArray()
         val mask = Int::class.javaPrimitiveType!!
         val marker = Class.forName("kotlin.jvm.internal.DefaultConstructorMarker")
 
-        assertEquals("followUpOf", fields.last().name)
-        assertEquals(bare, type.getConstructor(*signature).newInstance(*values))
-        assertEquals(bare.copy(followUpOf = null), type.getConstructor(*signature, mask, marker)
-            .newInstance(*values, 1 shl 24, null))
+        assertEquals(last, fields.last().name)
+        assertEquals(built, type.getConstructor(*signature).newInstance(*values))
+        assertEquals(cleared(built), type.getConstructor(*signature, mask, marker)
+            .newInstance(*values, 1 shl count - 1, null))
         assertEquals(full, type.getMethod("copy", *signature).invoke(full, *values))
         assertEquals(full, type.getMethod("copy\$default", type, *signature, mask, Any::class.java)
-            .invoke(null, full, *values, 1 shl 24, null))
+            .invoke(null, full, *values, 1 shl count - 1, null))
     }
 
     /**

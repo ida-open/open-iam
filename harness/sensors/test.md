@@ -411,6 +411,11 @@ auf die Ereignisgrundlage auch bei vergebenem Wert.
 ist dabei ein gestellter Wächter.
 · seit slice-650
 
+`ProcessStepDeferralTest` in `blf-testing` hält die Durchläufe ohne Versuch bei `PSEUDONYMIZATION_UNAVAILABLE` und den
+beiden Codes der Policy: Zähler und Wartezeit bis zur Grenze, die eine Wirkung des Entzugs nach der Behebung, das
+Rücksetzen durch neuen Schritt, gezählten Versuch und Absturz, keine Buchung ohne Lease, Abbruch, Ereignis je Durchlauf
+und die Signale samt fehlendem und werfendem Adapter. · seit slice-633
+
 `ProcessUndeterminedAttributeTest` in `blf-process` hält die Wahl bei einem unbestimmten Attribut: Entzug, Wegwechsel
 und Regelresultat aus dem Stand des Ereignisses, den gescheiterten Versuch ohne Entzug, mit einem anderen Befehl davor,
 ohne leere Liste und bei anderen Fehlern, Folgeinstanz und Auditgrund. `ProcessUndeterminedReadStandTest` in
@@ -648,3 +653,15 @@ archivierten Löscheintrag auf einem Tabellenbestand aus dem abgeleiteten Schema
 Wirkung, den ersten regulären Aufruf und den Start nach einem Fehler (`SPEC-428` Nr. 3 f)). Grenze: Der
 Tabellenbestand wertet keine Fremdschlüssel und keine Sperren aus; das prüfen die Fälle gegen PostgreSQL.
 · seit slice-315
+
+## Testbindung der Restore-Angabe
+
+`RestoreErfassungTest` und `RestoreNachholenTest` in `blf-testing` prüfen das Erfassen eines Restores je Kette und das
+Nachholen des Prüfpunkts an den Speicherdoubles: Nummer, Grenzen der Lücke, Anker, Schlüsselwahl, Ausfall des
+Signierers, beschädigten Bestand und eine Kette über mehrere Leseseiten. `RestoreInitialisierungTest` prüft
+Reihenfolge der Ketten, Teilnehmer und Ergebnis der Prüfung und die Wiederholung bei Konflikt,
+`OperatorBindingOperationsTest` die einmalige Wirkung je `restoreId` und Mandant. In der Referenzanwendung beobachtet
+`RestoreStartReihenfolgeTest` die Schritte des Starts und `BasiskompositionTest` den verlangten `AuditKeyProvider` und
+auf dem Tabellenbestand das Zurücksetzen übergebener Bindungen. Grenze: Die Doubles sperren nicht; zwei Instanzen
+prüft `RestoreAngabePostgresTest`.
+· seit slice-578

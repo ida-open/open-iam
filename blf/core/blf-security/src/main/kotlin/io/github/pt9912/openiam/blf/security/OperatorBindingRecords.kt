@@ -78,13 +78,18 @@ internal class OperatorBindingRecords(private val records: RecordStore) {
         return page.records.size
     }
 
-    fun resetClaims(tx: Transaction) {
-        while (true) {
-            val rows = records.find(tx, null, CLAIMS, RecordQuery(limit = BATCH_SIZE)).records
-            if (rows.isEmpty()) return
-            for (row in rows) unclaim(tx, TenantId(row.text("holder")), row.text("claim_key"))
-        }
+    fun resetClaims(tx: Transaction, tenantId: TenantId) {
+        while (releaseClaims(tx, tenantId, BATCH_SIZE) > 0) Unit
     }
+
+    /**
+     * Hält fest, dass der Restore [restoreId] bei [tenantId] gewirkt hat, in der Transaktion des Zurücksetzens;
+     * `false`, wenn er schon gewirkt hat. Kopplung: Die Zeile steht neben der Versionszeile [stateKey].
+     */
+    fun markRestored(tx: Transaction, tenantId: TenantId, restoreId: String): Boolean = records.insertIfAbsent(
+        tx, tenantId, STATE,
+        Record(mapOf("state_key" to TypedValue.Text(RESTORE_KEY + restoreId), "version" to TypedValue.Integer(0))),
+    )
 
     fun resetStand(tx: Transaction, tenantId: TenantId) {
         val state = records.get(tx, tenantId, STATE, listOf(stateKey), LockMode.EXCLUSIVE)
@@ -123,6 +128,7 @@ internal class OperatorBindingRecords(private val records: RecordStore) {
         const val CLAIMS = "blf_installation_binding_claim"
         const val HOLDER_INDEX = "blf_installation_binding_claim_holder"
         const val BATCH_SIZE = 100
+        const val RESTORE_KEY = "restore/"
         val stateKey = TypedValue.Text("active")
     }
 }

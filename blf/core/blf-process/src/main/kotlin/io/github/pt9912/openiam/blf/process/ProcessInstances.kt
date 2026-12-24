@@ -28,6 +28,9 @@ import java.util.UUID
  * leere Liste und 0 sind davon verschiedene Stände. [originalState] schreiben die Anlage und der Commit eines
  * `UPDATE_OBJECT` unter der Standwahl; die drei anderen schreibt kein Übergang. Keine Abfrage, kein Audit-Ereignis und
  * kein Logeintrag nennt eines der vier (SPEC-124).
+ *
+ * [stepDeferrals] zählt die aufeinanderfolgenden Durchläufe des laufenden Schritts ohne Versuch; fehlt die Spalte, ist
+ * es 0.
  */
 data class ProcessInstance(
     val tenantId: TenantId,
@@ -59,8 +62,53 @@ data class ProcessInstance(
     val ownWrites: List<OwnWrite>? = null,
     val startRevision: Long? = null,
     val blockWaits: Long? = null,
+    val stepDeferrals: Long = 0,
 ) {
-    /** JVM-Konstruktor der Form ohne [originalState], [ownWrites], [startRevision] und [blockWaits]. */
+    /** JVM-Konstruktor der Form ohne [stepDeferrals]. */
+    @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
+    constructor(
+        tenantId: TenantId, instanceId: UUID, packageId: String, definitionId: String, definitionVersion: String,
+        packageDigest: String, subjectId: UUID?, causes: CauseSet, status: String, correlationId: String,
+        currentStep: String, results: List<StepResult>, stepAttempts: Long, leaseVersion: Long,
+        nextRunAt: Instant = Instant.EPOCH, waitUntil: Instant? = null, leaseUntil: Instant? = null,
+        triggerEventId: UUID? = null, triggerOccurredAt: Instant = Instant.EPOCH,
+        awaited: List<AwaitedEvent> = emptyList(), triggerObjectVersion: Long? = null,
+        triggerCauses: CauseSet? = null, pathChanges: Long = 0, branchReturns: List<BranchReturn> = emptyList(),
+        followUpOf: FollowUpOf? = null, originalState: List<OriginalStateEntry>? = null,
+        ownWrites: List<OwnWrite>? = null, startRevision: Long? = null, blockWaits: Long? = null,
+    ) : this(
+        tenantId, instanceId, packageId, definitionId, definitionVersion, packageDigest, subjectId, causes, status,
+        correlationId, currentStep, results, stepAttempts, leaseVersion, nextRunAt, waitUntil, leaseUntil,
+        triggerEventId, triggerOccurredAt, awaited, triggerObjectVersion, triggerCauses, pathChanges, branchReturns,
+        followUpOf, originalState, ownWrites, startRevision, blockWaits, 0,
+    )
+
+    /** `copy` und `copy$default` der Form ohne [stepDeferrals]; das Ergebnis behält dessen Stand. */
+    @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
+    @JvmName("copy")
+    fun copyOhneStepDeferrals(
+        tenantId: TenantId = this.tenantId, instanceId: UUID = this.instanceId, packageId: String = this.packageId,
+        definitionId: String = this.definitionId, definitionVersion: String = this.definitionVersion,
+        packageDigest: String = this.packageDigest, subjectId: UUID? = this.subjectId, causes: CauseSet = this.causes,
+        status: String = this.status, correlationId: String = this.correlationId,
+        currentStep: String = this.currentStep, results: List<StepResult> = this.results,
+        stepAttempts: Long = this.stepAttempts, leaseVersion: Long = this.leaseVersion,
+        nextRunAt: Instant = this.nextRunAt, waitUntil: Instant? = this.waitUntil,
+        leaseUntil: Instant? = this.leaseUntil, triggerEventId: UUID? = this.triggerEventId,
+        triggerOccurredAt: Instant = this.triggerOccurredAt, awaited: List<AwaitedEvent> = this.awaited,
+        triggerObjectVersion: Long? = this.triggerObjectVersion, triggerCauses: CauseSet? = this.triggerCauses,
+        pathChanges: Long = this.pathChanges, branchReturns: List<BranchReturn> = this.branchReturns,
+        followUpOf: FollowUpOf? = this.followUpOf, originalState: List<OriginalStateEntry>? = this.originalState,
+        ownWrites: List<OwnWrite>? = this.ownWrites, startRevision: Long? = this.startRevision,
+        blockWaits: Long? = this.blockWaits,
+    ): ProcessInstance = ProcessInstance(
+        tenantId, instanceId, packageId, definitionId, definitionVersion, packageDigest, subjectId, causes, status,
+        correlationId, currentStep, results, stepAttempts, leaseVersion, nextRunAt, waitUntil, leaseUntil,
+        triggerEventId, triggerOccurredAt, awaited, triggerObjectVersion, triggerCauses, pathChanges, branchReturns,
+        followUpOf, originalState, ownWrites, startRevision, blockWaits, stepDeferrals,
+    )
+
+    /** JVM-Konstruktor der Form ohne die vier Belegfelder und [stepDeferrals]. */
     @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
     constructor(
         tenantId: TenantId, instanceId: UUID, packageId: String, definitionId: String, definitionVersion: String,
@@ -75,10 +123,10 @@ data class ProcessInstance(
         tenantId, instanceId, packageId, definitionId, definitionVersion, packageDigest, subjectId, causes, status,
         correlationId, currentStep, results, stepAttempts, leaseVersion, nextRunAt, waitUntil, leaseUntil,
         triggerEventId, triggerOccurredAt, awaited, triggerObjectVersion, triggerCauses, pathChanges, branchReturns,
-        followUpOf, null,
+        followUpOf, null, null, null, null, 0,
     )
 
-    /** `copy` und `copy$default` der Form ohne die vier Felder; das Ergebnis behält deren Stand. */
+    /** `copy` und `copy$default` der Form ohne diese fünf Felder; das Ergebnis behält deren Stand. */
     @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
     @JvmName("copy")
     fun copyOhneBelegfelder(
@@ -98,7 +146,7 @@ data class ProcessInstance(
         tenantId, instanceId, packageId, definitionId, definitionVersion, packageDigest, subjectId, causes, status,
         correlationId, currentStep, results, stepAttempts, leaseVersion, nextRunAt, waitUntil, leaseUntil,
         triggerEventId, triggerOccurredAt, awaited, triggerObjectVersion, triggerCauses, pathChanges, branchReturns,
-        followUpOf, originalState, ownWrites, startRevision, blockWaits,
+        followUpOf, originalState, ownWrites, startRevision, blockWaits, stepDeferrals,
     )
 
     /** Festgehaltenes Regelergebnis; [decisionId] fehlt bei einem im Zweifel festgehaltenen (SPEC-124). */
@@ -241,6 +289,7 @@ internal class ProcessInstances(private val records: RecordStore) {
             ownWrites = (record.fields["own_writes"] as RecordValue.Json?)?.let(ProcessEvidenceJson::decodeOwnWrites),
             startRevision = (record.fields["start_revision"] as TypedValue.Integer?)?.value,
             blockWaits = (record.fields["block_waits"] as TypedValue.Integer?)?.value,
+            stepDeferrals = (record.fields["step_deferrals"] as TypedValue.Integer?)?.value ?: 0,
         )
     }
 

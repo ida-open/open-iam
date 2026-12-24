@@ -58,21 +58,9 @@ internal class AuditCheckpointChecks(
     }
 
     private fun checkSignature(checkpoint: AuditCheckpoint, matches: List<AuditSigningKey>): CheckedAuditCheckpoint {
-        val key = matches.singleOrNull()
-        val data = try {
-            AuditCheckpointSignatures.bytes(checkpoint)
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-        val failure = when {
-            data == null || checkpoint.tenantId != tenantId -> FindingCode.CHECKPOINT_SIGNATURE_INVALID
-            matches.isEmpty() -> FindingCode.CHECKPOINT_KEY_UNKNOWN
-            key == null || !AuditCheckpointSignatures.verifies(checkpoint, key, data) ->
-                FindingCode.CHECKPOINT_SIGNATURE_INVALID
-            else -> null
-        }
+        val failure = AuditCheckpointSignatures.failure(checkpoint, tenantId, matches)
         failure?.let { findings.add(checkpoint.finding(it)) }
-        return CheckedAuditCheckpoint(checkpoint, failure == null, key)
+        return CheckedAuditCheckpoint(checkpoint, failure == null, matches.singleOrNull())
     }
 
     private fun checkSequence(entry: CheckedAuditCheckpoint, previous: Long) {
@@ -81,8 +69,7 @@ internal class AuditCheckpointChecks(
         val next = nextSequence(previous, sequence)
         val gap = checkpoint.gap
         val validGap = entry.signed && gap != null && sequence > previous && sequence > 0 &&
-            gap.fromSequence == previous + 1 && gap.from <= gap.to &&
-            (gap.toSequence == sequence - 1 || (next && gap.toSequence < sequence))
+            gap.fromSequence == previous + 1 && gap.toSequence == sequence - 1 && gap.from <= gap.to
         if (validGap) {
             checkNotNull(gap)
             findings += checkpoint.finding(FindingCode.RESTORE_GAP, gap.from, gap.to)

@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.AuditDecisionJustification
 import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditGap
+import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.AuditVerificationRecord
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -15,7 +16,9 @@ import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PolicyChange
 import io.github.pt9912.openiam.blf.api.PolicyChangeParameter
 import io.github.pt9912.openiam.blf.api.PolicyChangeValue
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.GRUNDSCHEMA
 import java.lang.reflect.InvocationTargetException
@@ -251,6 +254,31 @@ class AuditLesepfadIntegrationTest {
             assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
         }
         assertEquals(listOf(checkpoint), db.unit.execute(scope) { foreign.checkpoints(it, scope) })
+    }
+
+    /**
+     * Ohne `INSTALLATION_ID` nennt der Kettenkopf der Installation, ob ihre Kette besteht; Ereignisse und Sperre
+     * verlangen die Kennung weiter.
+     *
+     * @spec SPEC-222 Nr. 5
+     */
+    @Test
+    fun `der Kopf der Installation ist ohne Kennung lesbar, die Kette nicht`() {
+        val db = derived()
+        val scope = TransactionScope.Installation
+        val unbound = PostgresAuditChainStore()
+        fun head() = db.unit.execute(scope) { unbound.readHead(it, scope) }
+        assertEquals(AuditHead(null, null), head())
+        val written = db.append(draft(scope, 1), COMMITTED).event
+        assertEquals(AuditHead(written.draft.auditId, written.eventHash), head())
+        for (access in listOf<(Transaction) -> Any>(
+            { unbound.lockHead(it, scope) }, { unbound.records(it, scope, null, 1) },
+        )) {
+            val failure = assertThrows(BlfException::class.java) { db.unit.execute(scope) { access(it) } }
+            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
+        }
+        val tenant = TransactionScope.Tenant(TenantId("foreign"))
+        assertThrows(ScopeViolation::class.java) { db.unit.execute(tenant) { unbound.readHead(it, scope) } }
     }
 
     private fun assertCheckpointRoundTrip(db: Probe, scope: TransactionScope.Tenant, record: AuditRecord) {

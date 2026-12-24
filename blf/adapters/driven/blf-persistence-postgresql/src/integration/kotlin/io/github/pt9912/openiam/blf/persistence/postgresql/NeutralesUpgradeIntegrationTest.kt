@@ -127,9 +127,9 @@ class NeutralesUpgradeIntegrationTest {
     }
 
     /**
-     * Eine Bestandsinstanz aus dem Schema vor den Wartezeiten erhält über die drei Prozess-Hinwege und den
+     * Eine Bestandsinstanz aus dem Schema vor den Wartezeiten erhält über die vier Prozess-Hinwege und den
      * Nachschritt des Adapters ihren gewöhnlichen Startschlüssel in der Textform des Kerns, ohne Ereignisversion,
-     * Urheber und Belegfelder.
+     * Urheber, Belegfelder und Zahl der Durchläufe ohne Versuch.
      * Danach nimmt die Tabelle eine Folgeanlage mit derselben Triggerkennung an und weist dieselbe Folgeanlage und
      * denselben gewöhnlichen Schlüssel ein zweites Mal ab.
      *
@@ -146,7 +146,7 @@ class NeutralesUpgradeIntegrationTest {
         unit.execute(scope) { tx -> alt.insert(tx, tenant, PROCESS, row) }
         upgrade(
             url, "process-waiting-upgrade", "process-start-key-upgrade", "process-original-state-upgrade",
-            nachschritt = PROCESS_START_KEY,
+            "process-step-deferrals-upgrade", nachschritt = PROCESS_START_KEY,
         )
         val current = PostgresRecordStore(nachher, listOf("blf-process"))
         val key = listOf(checkNotNull(row.fields["instance_id"]))
@@ -155,7 +155,7 @@ class NeutralesUpgradeIntegrationTest {
         assertEquals(text(ordinary), upgraded.fields["start_key"])
         assertEquals(row.fields, upgraded.fields.filterKeys { it in row.fields })
         for (column in listOf("trigger_object_version", "trigger_causes", "path_changes", "branch_returns",
-            "follow_up_of", "awaited", "wait_until") + BELEGFELDER) {
+            "follow_up_of", "awaited", "wait_until", "step_deferrals") + BELEGFELDER) {
             assertNull(upgraded.fields[column], column)
         }
         val followUp = Record(row.fields + mapOf(
@@ -197,7 +197,7 @@ class NeutralesUpgradeIntegrationTest {
 
         upgrade(url, "process-original-state-upgrade")
 
-        val current = PostgresRecordStore(nachher, listOf("blf-process"))
+        val current = PostgresRecordStore(vorher, listOf("process-step-deferrals-upgrade-before"))
         fun stored() =
             checkNotNull(unit.execute(scope) { tx -> current.get(tx, tenant, PROCESS, key, LockMode.NONE) }).fields
         fun written(changed: Map<String, RecordValue?>) = assertEquals(true, unit.execute(scope) { tx ->
@@ -227,6 +227,50 @@ class NeutralesUpgradeIntegrationTest {
         assertEquals(row.fields + empty + ("current_step" to text("t")), stored().filterValues { it != null })
         written(BELEGFELDER.associateWith { null })
         assertEquals(row.fields + ("current_step" to text("t")), stored().filterValues { it != null })
+    }
+
+    /**
+     * Eine Bestandsinstanz mit Belegfeldern behält über den Hinweg `process-step-deferrals-upgrade` jeden Wert und
+     * beginnt an `step_deferrals` mit SQL-NULL. Danach nimmt die Spalte 0 und eine Zahl an, am Bestand wie an einer
+     * neuen Zeile.
+     *
+     * @spec SPEC-454 Nr. 11
+     * @spec SPEC-124
+     */
+    @Test
+    fun `Upgrade der Durchläufe ohne Versuch beginnt ohne Wert und nimmt danach Zahlen an`() {
+        val url = umgebung.datenbank(UPGRADE_VORHER)
+        val unit = unit(url)
+        upgrade(url, "process-waiting-upgrade", "process-start-key-upgrade", nachschritt = PROCESS_START_KEY)
+        upgrade(url, "process-original-state-upgrade")
+        fun row(definition: String) = UUID.randomUUID().let { trigger ->
+            Record(altinstanz(definition, trigger).fields + mapOf(
+                "start_key" to text(CanonicalJson.write(listOf("ordinary", definition, trigger.toString()))),
+                "start_revision" to TypedValue.Integer(6), "block_waits" to TypedValue.Integer(0),
+            ))
+        }
+        val held = row("bestand")
+        val alt = PostgresRecordStore(vorher, listOf("process-step-deferrals-upgrade-before"))
+        unit.execute(scope) { tx -> alt.insert(tx, tenant, PROCESS, held) }
+
+        upgrade(url, "process-step-deferrals-upgrade")
+
+        val current = PostgresRecordStore(nachher, listOf("blf-process"))
+        fun key(record: Record) = listOf(checkNotNull(record.fields["instance_id"]))
+        fun stored(record: Record) = checkNotNull(
+            unit.execute(scope) { tx -> current.get(tx, tenant, PROCESS, key(record), LockMode.NONE) },
+        ).fields.filterValues { it != null }
+        assertEquals(held.fields, stored(held))
+        val fresh = Record(row("neu").fields + ("step_deferrals" to TypedValue.Integer(0)))
+        unit.execute(scope) { tx -> current.insert(tx, tenant, PROCESS, fresh) }
+        assertEquals(fresh.fields, stored(fresh))
+        for (record in listOf(held, fresh)) {
+            val counted = mapOf("step_deferrals" to TypedValue.Integer(12))
+            assertEquals(true, unit.execute(scope) { tx ->
+                current.update(tx, tenant, PROCESS, key(record), Record(emptyMap()), Record(counted))
+            })
+            assertEquals(record.fields + counted, stored(record))
+        }
     }
 
     /**

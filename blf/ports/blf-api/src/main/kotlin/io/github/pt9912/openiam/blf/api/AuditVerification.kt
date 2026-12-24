@@ -108,14 +108,21 @@ interface AuditRetention {
 }
 
 /**
- * Vertrag der Restore-Erfassung (SPEC-482 Nr. 6; Umsetzung `blf-security`), den allein die Initialisierung ruft; kein
- * Driving Port. Je [restoreId] einmal je Mandant bzw. für die Installation (SPEC-222 Nr. 5): Lücke bestimmen,
- * `AUDIT_RESTORE` anfügen und den Prüfpunkt mit `gap` erzeugen.
- *
- * Grenze: SPEC-222 Nr. 5 nennt keinen Rückgabewert; die Operationen liefern nichts.
+ * Vertrag der Restore-Erfassung (SPEC-482 Nr. 6; Umsetzung `blf-security`), den allein die Initialisierung ruft, und
+ * zwar jede mit Restore-Angabe; kein Driving Port. Je `restoreId` und Kette einmal (SPEC-222 Nr. 5): Lücke bestimmen,
+ * `AUDIT_RESTORE` anfügen und den Prüfpunkt mit `gap` erzeugen. Bei schon erfasster `restoreId` entsteht kein Ereignis;
+ * ein ausstehender Prüfpunkt wird nachgeholt.
+ * Lässt sich für eine neue `restoreId` keine höhere Nummer vergeben, ist das [InitializationFailed] mit
+ * `PERSISTENCE_UNAVAILABLE` und `sequence`; an diese Kette ist nichts angefügt (SPEC-222 Nr. 5 (d)).
  */
 interface AuditRecovery {
-    fun recordRestore(tenantId: TenantId, restoreId: String, lastKnownSequence: Long?)
+    /**
+     * `false` allein für einen Mandanten, der nach [restoredAt] angelegt ist und nicht zum wiederhergestellten Bestand
+     * gehört; seine Kette bleibt unverändert. Eine Wiederholung liefert denselben Wert.
+     */
+    fun recordRestore(
+        tenantId: TenantId, restoreId: String, restoredAt: Instant, lastKnownSequence: Long?,
+    ): Boolean
 
-    fun recordInstallationRestore(restoreId: String, lastKnownSequence: Long?)
+    fun recordInstallationRestore(restoreId: String, restoredAt: Instant, lastKnownSequence: Long?)
 }
