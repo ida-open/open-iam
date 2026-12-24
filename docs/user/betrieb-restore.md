@@ -180,7 +180,8 @@ getrennt zurückholen.
    späteren Prüfung die jüngste Nummer aus der Metrik oder dem Logeintrag.
 4. Halten Sie die [Schlüssel](#schlüssel-verwahren) verfügbar.
 5. Bereiten Sie die **Restore-Angabe** vor: `restoreId` (1 bis 64 Zeichen `[A-Za-z0-9_-]`), `restoredAt`,
-   `lastKnownSequences`, wahlweise `installationSequence`. Lassen Sie sie nicht weg, ohne gelesen zu haben, was dann
+   `lastKnownSequences`, wahlweise `installationSequence`. Vergeben Sie für jeden Restore eine neue `restoreId`; allein
+   ein erneuter Start zum selben Restore verwendet dieselbe. Lassen Sie sie nicht weg, ohne gelesen zu haben, was dann
    [unterbleibt](#ohne-die-restore-angabe): Manches lässt sich danach nicht zurücknehmen.
 6. Nutzt Ihre Installation einen Broker, legen Sie fest, dass die Prozesse **mit** Messaging-Adapter vor denen ohne
    starten. Das Framework prüft die Reihenfolge nicht.
@@ -229,7 +230,9 @@ schon der Konstruktor der Restore-Angabe mit `IllegalArgumentException` ab.
 **Signaturschlüssel nicht erreichbar:** Der Start gelingt trotzdem. Der Prüfpunkt fehlt dann, und ein Logeintrag `WARN`
 nennt den Mandanten mit `tenant_id`, die Installation mit `scope`. Ist der Schlüssel wieder erreichbar, starten Sie mit
 derselben, unveränderten Angabe neu; das holt den Prüfpunkt nach, ohne den Restore erneut zu erfassen. Bis dahin meldet
-eine Prüfung mit einer verlorenen Nummer `CHECKPOINT_NEWEST_MISSING`.
+eine Prüfung mit einer verlorenen Nummer `CHECKPOINT_NEWEST_MISSING`. Haben Sie die Angabe geändert, etwa eine Nummer
+in `lastKnownSequences` ergänzt, entsteht der Prüfpunkt nicht; ein `WARN` nennt den Mandanten oder `scope` und die
+Abweichung. Starten Sie dann mit der ursprünglichen Angabe neu.
 
 **Angabe entfernen:** Entfernen Sie die Restore-Angabe, sobald alle Instanzen `READY` sind und kein Prüfpunkt aussteht.
 Solange sie übergeben wird, signiert ein Neustart einen gelöschten Prüfpunkt des Restores erneut.

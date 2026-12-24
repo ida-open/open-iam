@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.FindingCode
 import io.github.pt9912.openiam.blf.api.LogLevel
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.model.Sha256
 import java.time.Instant
@@ -84,31 +85,61 @@ class RestoreNachholenTest {
 
     /**
      * Mit abweichender Nummer oder abweichendem Zeitpunkt wird nicht nachgeholt, auch nicht zu einem älteren Restore
-     * oder hinter einem inzwischen entstandenen Prüfpunkt.
+     * oder hinter einem inzwischen entstandenen Prüfpunkt. Steht hinter der Lücke keiner, nennt ein `WARN` die
+     * Abweichung, auch bei leerem Bereich.
      *
      * @spec SPEC-222 Nr. 5
+     * @spec SPEC-222 Nr. 3
      */
     @Test
     fun `eine abweichende Angabe holt nicht nach`() {
-        val attempts = listOf<Pair<String, (RestoreWelt) -> Unit>>(
-            "andere Nummer" to { it.record(lastKnown = 5) },
-            "anderer Zeitpunkt" to { it.record(lastKnown = 4, at = restoreAt.plusMillis(1)) },
-            "Prüfpunkt dahinter" to {
+        class Attempt(val name: String, val warns: Boolean, val recorded: Long = 4, val run: (RestoreWelt) -> Unit)
+        val attempts = listOf(
+            Attempt("andere Nummer", true) { it.record(lastKnown = 5) },
+            Attempt("keine Nummer", true) { it.record() },
+            Attempt("leerer Bereich", true, recorded = 1) { it.record(lastKnown = 5) },
+            Attempt("anderer Zeitpunkt", true) { it.record(lastKnown = 4, at = restoreAt.plusMillis(1)) },
+            Attempt("Prüfpunkt in der Lücke", true) {
                 it.db.appendCheckpoint(restoreScope, pruefZeit)
                 it.record(lastKnown = 4)
             },
+            Attempt("Prüfpunkt dahinter", false) {
+                it.db.save(restoreScope, it.db.checkpoint(restoreScope, 5, pruefZeit, it.db.signer(restoreScope)))
+                it.record(lastKnown = 4)
+            },
         )
-        for ((name, attempt) in attempts) {
-            val welt = pending()
-            attempt(welt)
+        for (attempt in attempts) {
+            val name = attempt.name
+            val welt = pending(lastKnown = attempt.recorded)
+            attempt.run(welt)
+            assertEquals(if (attempt.warns) listOf(deviating("tenant_id" to "restored")) else emptyList(),
+                welt.signals.logs.map { Triple(it.level, it.message, it.fields) }, name)
             assertEquals(1, welt.restores().size, name)
             assertTrue(welt.gapCheckpoints().isEmpty(), name)
             assertTrue(welt.signer.signed.isEmpty(), name)
         }
     }
 
+    /** @spec SPEC-352 Nr. 4 Die Abweichung an der Kette der Installation nennt `scope` statt `tenant_id`. */
+    @Test
+    fun `eine abweichende Angabe zur Installation nennt deren Kette`() {
+        val welt = RestoreWelt()
+        welt.history(TransactionScope.Installation, checkpoints = 1)
+        welt.signer.failing += TransactionScope.Installation
+        welt.recovery().recordInstallationRestore("restore-1", restoreAt, 4)
+        welt.signer.failing.clear()
+        welt.signals.logs.clear()
+
+        welt.recovery().recordInstallationRestore("restore-1", restoreAt, 5)
+
+        assertEquals(listOf(deviating("scope" to "installation")),
+            welt.signals.logs.map { Triple(it.level, it.message, it.fields) })
+        assertTrue(welt.gapCheckpoints(TransactionScope.Installation).isEmpty())
+    }
+
     /**
-     * Allein der jüngste Restore holt nach: Ein neuer erfasst sich selbst und lässt den älteren ausstehend.
+     * Allein der jüngste Restore holt nach: Ein neuer erfasst sich selbst und lässt den älteren ausstehend; die ältere
+     * Angabe ergibt danach ein `WARN`.
      *
      * @spec SPEC-222 Nr. 5
      */
@@ -119,9 +150,11 @@ class RestoreNachholenTest {
         welt.record(restoreId = "restore-2", lastKnown = 4)
         welt.signer.signed.clear()
         welt.signer.failing -= restoreScope
+        welt.signals.logs.clear()
 
         welt.record(lastKnown = 4)
         assertTrue(welt.signer.signed.isEmpty())
+        assertEquals(listOf(LogLevel.WARN), welt.signals.logs.map { it.level })
 
         welt.record(restoreId = "restore-3", lastKnown = 4)
         assertEquals(listOf("restore-1", "restore-2", "restore-3"), welt.restores().map { it.restoreData().restoreId })
@@ -142,6 +175,7 @@ class RestoreNachholenTest {
         welt.record(lastKnown = 4)
         assertTrue(welt.signer.signed.isEmpty())
         assertTrue(welt.gapCheckpoints().isEmpty())
+        assertEquals(listOf(LogLevel.WARN), welt.signals.logs.map { it.level })
     }
 
     /** @spec SPEC-222 Nr. 5 Grenzen auf Millisekunden, auch beim Vergleich mit der erneut übergebenen Angabe. */
@@ -279,14 +313,18 @@ class RestoreNachholenTest {
         assertEquals(emptyList<FindingCode>(), welt.verify().manipulations())
     }
 
-    /** Bestand mit erfasstem Restore bis Nummer 4, dessen Prüfpunkt aussteht; der Schlüssel ist erreichbar. */
-    private fun pending(checkpoints: Int = 1, at: Instant = restoreAt): RestoreWelt {
+    private fun deviating(scope: Pair<String, String>) =
+        Triple(LogLevel.WARN, "Audit-Prüfpunkt steht aus: Restore-Angabe weicht von der erfassten ab", mapOf(scope))
+
+    /** Bestand mit erfasstem Restore, dessen Prüfpunkt aussteht; der Schlüssel ist erreichbar, das Log geleert. */
+    private fun pending(checkpoints: Int = 1, at: Instant = restoreAt, lastKnown: Long = 4): RestoreWelt {
         val welt = RestoreWelt()
         welt.history(checkpoints = checkpoints)
         welt.signer.failing += restoreScope
-        welt.record(lastKnown = 4, at = at)
+        welt.record(lastKnown = lastKnown, at = at)
         welt.signer.failing -= restoreScope
         welt.signer.signed.clear()
+        welt.signals.logs.clear()
         return welt
     }
 }

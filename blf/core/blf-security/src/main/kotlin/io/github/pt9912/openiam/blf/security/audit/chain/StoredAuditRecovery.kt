@@ -76,6 +76,8 @@ class StoredAuditRecovery(
                 log.log(LogLevel.INFO, "Audit-Prüfpunkt erzeugt", attributes)
             }
             Outcome.Pending -> log.log(LogLevel.WARN, "Audit-Prüfpunkt steht aus: Schlüssel nicht erreichbar", fields)
+            Outcome.Deviating ->
+                log.log(LogLevel.WARN, "Audit-Prüfpunkt steht aus: Restore-Angabe weicht von der erfassten ab", fields)
             Outcome.Unchanged, Outcome.StartedAfter -> Unit
         }
         return outcome != Outcome.StartedAfter
@@ -91,7 +93,8 @@ class StoredAuditRecovery(
         val computed = stand.gap(restore)
         val correlationId = UUID.randomUUID().toString()
         val gap = if (stand.recorded(restore.restoreId)) {
-            pendingGap(stand, restore.restoreId, computed) ?: return Outcome.Unchanged
+            pendingGap(stand, restore.restoreId, computed)
+                ?: return if (stand.checkpointPending) Outcome.Deviating else Outcome.Unchanged
         } else {
             val maintenance =
                 AuditChainMaintenance(restoreId = restore.restoreId, gap = computed, headAuditId = stand.head.auditId)
@@ -133,6 +136,9 @@ class StoredAuditRecovery(
         data class Checkpoint(val sequence: Long) : Outcome
 
         data object Pending : Outcome
+
+        /** Der Prüfpunkt des jüngsten Restores steht aus, und die vorliegende Angabe holt ihn nicht nach. */
+        data object Deviating : Outcome
 
         data object Unchanged : Outcome
 

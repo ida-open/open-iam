@@ -21,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.SingleHolder
 import io.github.pt9912.openiam.blf.api.TargetRemovalParticipant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -30,6 +31,7 @@ import io.github.pt9912.openiam.blf.security.AdoptOperatorBindings
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import java.time.Duration
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -599,6 +601,71 @@ class OperatorBindingOperationsTest {
             welt.records.find(tx, tenantId, STATE, RecordQuery(limit = 10)).records.size
         }
         assertEquals(listOf(1, 0), listOf(A, deleted).map(::rows))
+    }
+
+    /**
+     * Eine Löschung, die nach dem Lesen des Mandantenzustands beginnt, wartet auf den Restore und entfernt danach auch
+     * dessen Zeile; beim Mandanten in `DELETED` bleibt keine stehen.
+     *
+     * @spec SPEC-428 Nr. 3 d)
+     * @spec SPEC-386 Nr. 6
+     */
+    @Test
+    fun `Restore haelt den Mandantenzustand gegen eine gleichzeitige Loeschung`() {
+        val timing = ContractTiming(waitWindow = Duration.ofMillis(150), deadline = Duration.ofSeconds(2))
+        var deletion: Background<Unit>? = null
+        var waited = false
+        val racing = object : TenantRegistry by welt.tenants {
+            override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) =
+                welt.tenants.find(tx, tenantId, lock).also {
+                    if (deletion == null) {
+                        deletion = Background(timing) { arrival -> delete(tenantId, arrival::reached) }
+                        waited = checkNotNull(deletion).stillWaiting()
+                    }
+                }
+        }
+        restoring(racing, welt.records).applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(A))
+        checkNotNull(deletion).result()
+
+        assertEquals(emptyList<Record>(), stateRows(A))
+        assertTrue(waited)
+    }
+
+    /** @spec SPEC-386 Nr. 6 Die Mandantensätze aller Mandanten sind gesperrt, bevor die erste Zeile entsteht. */
+    @Test
+    fun `Restore sperrt alle Mandantensaetze vor der ersten Zeile`() {
+        val steps = mutableListOf<String>()
+        val tenants = object : TenantRegistry by welt.tenants {
+            override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) =
+                welt.tenants.find(tx, tenantId, lock).also { steps += "$lock ${tenantId.value}" }
+        }
+        val records = object : RecordStore by welt.records {
+            override fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record) =
+                welt.records.insertIfAbsent(tx, tenantId, table, record).also { steps += "Zeile ${tenantId?.value}" }
+        }
+        restoring(tenants, records).applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(B, A))
+        val order = listOf(A, B).map { it.value }.sorted()
+        assertEquals(order.map { "SHARED $it" } + order.map { "Zeile $it" }, steps)
+    }
+
+    private fun restoring(tenants: TenantRegistry, records: RecordStore) =
+        AdoptOperatorBindings(welt.unit, records, tenants, welt.counters, anhaengen, welt.clock)
+
+    private fun stateRows(tenantId: TenantId) = welt.unit.execute(TransactionScope.Tenant(tenantId)) { tx ->
+        welt.records.find(tx, tenantId, STATE, RecordQuery(limit = 10)).records
+    }
+
+    /** Entfernt die Zeilen des Mandanten und setzt ihn auf `DELETED`, unter der ausschließlichen Sperre seines Satzes. */
+    private fun delete(tenantId: TenantId, reached: () -> Unit) {
+        welt.unit.execute(TransactionScope.Tenant(tenantId)) { tx ->
+            reached()
+            val tenant = checkNotNull(welt.tenants.find(tx, tenantId, LockMode.EXCLUSIVE))
+            for (row in welt.records.find(tx, tenantId, STATE, RecordQuery(limit = 10)).records) {
+                check(welt.records.delete(tx, tenantId, STATE, listOf(row.fields.getValue("state_key")!!), row))
+            }
+            val deleted = tenant.copy(state = TenantState.DELETED, version = tenant.version + 1)
+            check(welt.tenants.update(tx, deleted, tenant.version))
+        }
     }
 
     /**

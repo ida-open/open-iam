@@ -16,6 +16,8 @@ internal data class ChainRestore(val restoreId: String, val restoredAt: Instant,
 /**
  * Stand einer Kette, gelesen unter der Sperre ihres Kettenkopfs [head]. Ein beschädigter Prüfpunkt zählt mit seiner
  * `sequence`, ein beschädigtes Ereignis als vorhanden, aber ohne Inhalt.
+ *
+ * Grenze: Ein beschädigtes `AUDIT_RESTORE` zählt nicht als erfasst; dieselbe Angabe ergibt dann ein weiteres.
  */
 internal class RestoredChain private constructor(
     val head: AuditHead,
@@ -29,6 +31,10 @@ internal class RestoredChain private constructor(
 
     /** Das jüngste `AUDIT_RESTORE`; allein sein Prüfpunkt darf nachgeholt werden (SPEC-222 Nr. 5 (g)). */
     val newestRestore: AuditChainMaintenance? get() = restores.lastOrNull()
+
+    /** Hinter der Lücke des jüngsten `AUDIT_RESTORE` steht kein Prüfpunkt. */
+    val checkpointPending: Boolean
+        get() = newestRestore?.gap?.let { (newestSequence ?: 0L) <= it.toSequence } ?: false
 
     fun recorded(restoreId: String): Boolean = restores.any { it.restoreId == restoreId }
 
