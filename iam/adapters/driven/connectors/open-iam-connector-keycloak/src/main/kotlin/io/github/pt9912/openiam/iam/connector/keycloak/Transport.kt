@@ -35,7 +35,6 @@ internal class Response(
 
 /** Die längste Antwort in Bytes, die der Connector liest. */
 private const val MAX_BODY = 4 * 1024 * 1024
-private const val NO_CONTENT = 204
 private val SUCCESS = 200..299
 
 /**
@@ -86,8 +85,9 @@ internal class Transport(private val http: HttpClient, private val limit: Durati
         thread(isDaemon = true, name = "keycloak-abort") { call.cancel(true) }
     }
 
+    /** 204 behandelt die Plattform selbst und lässt die Verbindung offen. */
     private fun announcesText(head: HttpResponse.ResponseInfo): Boolean =
-        head.statusCode() != NO_CONTENT && head.headers().firstValue("Content-Length").orElse(null) != "0"
+        head.headers().firstValue("Content-Length").orElse(null) != "0"
 
     private fun broken(write: Boolean) =
         Failed(ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE))

@@ -378,16 +378,19 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
     }
 
     /**
-     * Eine Antwort ohne angekündigten Text lässt die Verbindung offen: Zwei Entzüge mit 204 gehen über dieselbe.
+     * Eine Antwort ohne angekündigten Text, 204 oder 200 mit der Länge 0, lässt die Verbindung offen: Das Deaktivieren
+     * und beide Entzüge gehen über dieselbe.
      *
      * @spec SPEC-135 Klasse nach dem Status, ohne Warten auf den Text
      */
     @Test
     fun `eine Antwort ohne Text behält die Verbindung`() {
-        revoking(Answer(204))
-        assertEquals(Outcome.ACCEPTED, within { disablingAll() }.outcome)
-        assertEquals(ports[deactivate], ports[revokeRealm])
-        assertEquals(ports[revokeRealm], ports[revokeGroup])
+        for (status in listOf(204, 200)) {
+            revoking(Answer(status), deactivated = status)
+            assertEquals(Outcome.ACCEPTED, within { disablingAll() }.outcome)
+            assertEquals(ports[deactivate], ports[revokeRealm], "$status nach dem Deaktivieren")
+            assertEquals(ports[revokeRealm], ports[revokeGroup], "$status nach dem ersten Entzug")
+        }
     }
 
     private companion object {
