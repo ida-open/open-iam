@@ -98,11 +98,15 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PolicyData.kt` | update | Neue Operation mit KDoc |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresPolicyDataSource.kt`, `PostgresRegisteredObjectStore.kt` | update | Lesen aus `pfv_` |
 | `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/pseudonym/ReadableEqualityForms.kt` | update | Filter; ohne eigene Umsetzung reicht die Delegation ungefiltert durch |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/MutationReadView.kt` | update | Durchreichen an die Sicht darunter |
-| `NoPolicyData.kt`, `BlfObjectPolicyData.kt` (Referenzanwendung) | update | Umsetzung bzw. Durchreichen |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/MutationReadView.kt` | update | Reicht über die Delegation schon durch; allein KDoc, Fall in `MutationReadViewTest.kt` |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelCaseState.kt` | update | Umsetzung der Lesesicht eines Prüffalls: leere Liste am Objekt, sonst `null`; Fall in `ModelCaseStateTest.kt` |
+| `NoPolicyData.kt`, `BlfObjectPolicyData.kt` (Referenzanwendung) | update | `null` ohne Objekte bzw. `PORT_NOT_CONFIGURED` wie bei den Nachbarn; Fälle in `PolicyLesesichtTest.kt` |
 | `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryPolicyData.kt`, `PolicyDefect.kt`; `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PolicyDataSourceContract.kt` | update | Double, eingespielte Verletzungen, `PDS-CT-07` |
+| `MemoryValueFormsView.kt`, `PolicyValueFormsCase.kt` (`blf-testing`) | neu | Lesen je Wert im Double und Rumpf von `PDS-CT-07` in eigener Datei |
+| `Defect.kt`, `MemoryValueForms.kt`, `MemoryPolicySystem.kt` | update | Verletzung „nur die Formen der ersten Mutation“; Lesesicht über einem verletzten Objektspeicher |
+| `PolicyViolationTest.kt`, `ContractViolationTest.kt`, `ContractGateTest.kt` | update | Sollmenge der Verletzungen, `PDS-CT-07` in der Fallliste |
 | Testsichten in `blf-policy`, `blf-engine`, `blf-security`, der Referenzanwendung und `BeispielPolicy.kt` | update | je eine Zeile; die Übersetzung nennt sie |
-| `ReadableEqualityFormsTest.kt`, `PostgresPolicyDataSourceTest.kt`, `PolicyDatenSicht.kt`, `PersistenzVertragsfaelleTest.kt` | update | Zellen |
+| `ReadableEqualityFormsTest.kt`, `PostgresPolicyDataSourceTest.kt`, `PostgresRegisteredObjectStoreTest.kt`, `PolicyDatenSicht.kt` | update | Zellen; `PolicyDatenSicht` übersetzt den Typ auch für `update`, `versions`, `delete` und `removeForms` |
 | `tools/repo/ports/signaturstand.txt` | erzeugt | `make port-signaturen-schreiben` |
 | `docs/user/eigenen-adapter-schreiben.md` | update | Neue Pflicht der Lesesicht |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -112,6 +116,10 @@ Aussagen-Berührung steht hier gar nicht.
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); wer als Zweiter nach `main`
 geht, gleicht ab.
 
+**Abgleich mit dem Stand vom 2026-12-24:** slice-604, 650, 696, 722, 727 und 728 ändern keine Umsetzung von
+`PolicyReadView`. slice-317 liegt in `done/`, ein Abgleich mit ihm entfällt. `PersistenzVertragsfaelleTest.kt` fährt den
+Vertrag der Lesesicht bereits und bleibt unverändert. Die Zellen L4a, L9a und L11 bis L13 kommen hinzu.
+
 **Matrix nach Klassen:**
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
@@ -120,12 +128,17 @@ geht, gleicht ab.
 | L2 | `PDS-CT-07`: zweites Objekt, derselbe Wert zweimal gesetzt | beide Formen für beide Versionen | Contract und Integration | nur die Formen der ersten Mutation |
 | L3 | `PDS-CT-07`: nie gesetzte Form; Form des einen Objekts am anderen | leere Liste | Contract und Integration | Objekt fehlt in der Bedingung |
 | L4 | `PDS-CT-07`: unbekannte Kennung; anderer Mandant; anderer Typ | `null` | Contract und Integration | Mandantenbedingung entfernt; leere Liste statt `null` |
+| L4a | `PDS-CT-07`: Mandant B führt ein Objekt gleicher Kennung mit derselben Ablageform und einem dritten Schlüssel, dazu ein eigenes Objekt | A nennt nie die Form unter dem dritten Schlüssel, B nur seine; nach Entfernen und Löschen in A bleibt B unberührt | Contract und Integration | Mandantenbedingung an den Formen bzw. am Objekt entfernt |
 | L5 | `PDS-CT-07`: Abruf nach `update` in derselben Transaktion mit einer zuvor gebildeten Sicht | nennt die eben geschriebenen Formen | Contract und Integration | Lesen aus eigener Verbindung; Sicht hält den Stand |
 | L6 | `PDS-CT-07`: `removeForms` für `k1` bis 0; danach Löschen | keine Form unter `k1`, die unter `k2` weiter unter derselben Ablageform; danach `null` und keine gespeicherte Zeile | Contract und Integration | `removeForms` nur am geltenden Stand; Zeilen beim Löschen stehen lassen |
 | L7 | Sicht mit `scope = INSTALLATION` | `null`, `keys` nicht gelesen, auch wenn die Quelle Formen nennt | Unit | `keys` wird gerufen |
 | L8 | Dekorator: Schlüssel aktiv, abgelöst, widerrufen, kompromittiert, vernichtet, mit Zweck `VAULT`, nicht in `keys` | Formen der ersten vier bleiben, die übrigen fehlen | Unit | Filter fehlt an der neuen Operation (Delegation); `destroyedAt` ungeprüft |
 | L9 | Dekorator: `keys` wirft, überschreitet 1000 ms, liefert keine Liste, Provider fehlt; danach neue Sicht | `POLICY_UNAVAILABLE`, nie leere Liste; die nächste Sicht liest neu | Unit | Ausfall als leere Menge; Ausfall wird gehalten |
+| L9a | Dekorator: Ausfall von `keys`, Quelle liefert `null` | `POLICY_UNAVAILABLE` | Unit | `keys` allein bei gefundenem Objekt gelesen |
 | L10 | Dekorator: beide Operationen in einer Sicht; Quelle liefert `null` | `keys` höchstens einmal gelesen; `null` bleibt `null` | Unit | zweites Lesen; `null` wird zur leeren Liste |
+| L11 | Objektspeicher PostgreSQL: Anweisung je Attribut mit und ohne Formtabelle, fremder Geltungsraum | Mandant, Objekt und Ablageform gebunden, Ordnung nach `key_id`; fremder Geltungsraum vor jeder Anweisung abgewiesen | Unit | Bedingung oder Ordnung aus der Anweisung entfernt |
+| L12 | Vorher- und Nachherbild einer Mutation (`MutationReadView`) | Antwort der Lesesicht, auch `null` | Unit | leere Liste statt Durchreichen |
+| L13 | Prüffall (`ModelCaseState`), `NoPolicyData`, `BlfObjectPolicyData` | leere Liste oder `null`; `null`; `PORT_NOT_CONFIGURED` | Unit | stets leere Liste bzw. `null` |
 
 **Satztabelle:**
 
@@ -135,11 +148,11 @@ geht, gleicht ab.
 | 7 a): gilt allein in ihrer Transaktion, liest deren eigene Schreibvorgänge | L5 |
 | 7 b): Formen unter `form`, auch wenn nicht der geltende Wert; leere Liste; `null` | L1, L3, L4 |
 | 7 b): Klartext trägt sie nie | Ausnahme: `EqualityForm` führt allein `keyId` und `form` |
-| 7 b): allein lesbare `MAC`-Schlüssel, `keys` beim ersten Abruf, `destroyedAt` ab der Vernichtung | L8, L10 |
+| 7 b): allein lesbare `MAC`-Schlüssel, `keys` beim ersten Abruf, `destroyedAt` ab der Vernichtung | L8, L9a, L10 |
 | 7 b): `scope = INSTALLATION` | L7 |
-| 7 b): Persistenzadapter filtert nicht | L1: Der Vertrag läuft ohne Dekorator und ohne `keys` |
+| 7 b): Persistenzadapter filtert nicht | L1, L11: Der Vertrag läuft ohne Dekorator und ohne `keys` |
 | 7 b): Frist, Ausfall, nicht gehalten | L9; Frist in einer Entscheidung unverändert, bestehende Fälle |
-| `PDS-CT-07`, jeder Teil | L1 bis L6 |
+| `PDS-CT-07`, jeder Teil | L1 bis L6, L4a |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile `PDS-CT-07`: alle sechs Mutationen | L1 bis L6 und [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) S3, S6, S7 |
 | `SPEC-238` Nr. 1 b) in der Fassung vom 2026-12-23: Die Kennung eines anderen Mandanten ergibt wie eine unbekannte `null`, die leere Liste gehört allein zu einem Objekt des eigenen Mandanten | L3, L4; dass die Engine beide gleich behandelt: [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) (V9) |
 | DoD Operation / Filter | L1 bis L6 / L7 bis L10 |
@@ -211,8 +224,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-api`,
 `blf-security`, `blf-persistence-postgresql`, `blf-testing` und Durchreichungen in weiteren Modulen.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/fake-eines-ports-ohne-vertragslauf` und
-`BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`.
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Bau am
+2026-12-24 gegen das [Register](../observations/README.md) wiederholt: `BEO-ALL/fake-eines-ports-ohne-vertragslauf` und
+`BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`, beide verkörpert.
 
 Alle berührten Sub-Areas GF.
