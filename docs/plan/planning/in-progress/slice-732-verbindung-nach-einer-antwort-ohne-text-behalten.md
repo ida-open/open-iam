@@ -60,7 +60,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Verbindung bleibt:** Eine Antwort ohne angekündigten Text endet erst, wenn die Plattform sie abgeschlossen hat.
       V-1 bis V-3 sind grün, ihre Mutationen rot; das KDoc von `UnneededText` nennt genau dieses Verhalten.
 - [ ] **Kein Hänger:** Angekündigter Text wird weiter abgebrochen, ein Fehler beendet die Antwort, und die Zeitgrenze
-      des Aufrufs gilt. V-4 bis V-6 sind grün, ihre Mutationen rot.
+      des Aufrufs gilt; stehen die Kopfzeilen bei ihrem Ablauf fest, zählt ihr Status. V-4 bis V-7 sind grün, ihre
+      Mutationen rot.
 - [ ] **Tag:** Der Fall „eine Antwort ohne Text behält die Verbindung“ trägt kein `@spec SPEC-135` mehr (§3).
 
 ### Abnahme- und Closure-Pflichten
@@ -96,9 +97,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Transport.kt` | update | `UnneededText`: Mit angekündigtem Text ist das Ergebnis sofort da. Ohne einen ist es mit `onComplete` oder `onError` da; KDoc dazu. Für V-2 und V-5 ist die Klasse im Modul sichtbar (`internal`) |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Transport.kt` | update | `UnneededText`: Mit angekündigtem Text ist das Ergebnis sofort da. Ohne einen ist es mit `onComplete` oder `onError` da; KDoc dazu. Für V-2 und V-5 ist die Klasse im Modul sichtbar (`internal`). `Transport.send` merkt sich die Kopfzeilen und liefert nach Ablauf, Abbruch und Unterbrechung deren Status (V-7) |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetDeadlineTest.kt` | update | V-1, V-3, V-4 und V-6; Tag am Fall aus Z-13 |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/UnneededTextTest.kt` | neu | V-2 und V-5 unmittelbar am Empfänger, ohne Netz und ohne Last |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TransportTest.kt` | neu | V-7 an `Transport` mit einem gestellten `HttpClient`, ohne Netz und ohne Last |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TargetTestBase.kt` | update | `VerbatimServer` für V-4 und V-6: Der Server der JDK sendet weder einen Text bis zum Ende der Verbindung noch unvollständige Kopfzeilen |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel allein aus den Läufen |
 
@@ -112,6 +114,7 @@ Träger ist `make test` auf JDK 21 und 25.
 | V-4 Angekündigter Text | Entzug mit 200, je ein Lauf mit Länge größer 0, in Stücken und bis zum Ende der Verbindung; der Text bleibt aus | Ende deutlich vor der Zeitgrenze, angenommen; der Server sieht die Verbindung geschlossen | Wartet auch bei angekündigtem Text auf den Abschluss; bricht nicht ab |
 | V-5 Fehler | Empfänger ohne angekündigten Text: `onSubscribe`, danach `onError` | Ergebnis ist leer und fertig: Die Kopfzeilen liegen vor, der Status gilt | `onError` beendet nicht; `onError` macht den Ausgang zum Fehler |
 | V-6 Zeitgrenze | Entzug: Kopfzeilen mit 200 und `Content-Length: 0`, die Leerzeile danach fehlt | Ende an der Zeitgrenze mit `OUTCOME_UNKNOWN`, die Verbindung ist geschlossen | Warten auf die Antwort ohne Frist |
+| V-7 Ende nach den Kopfzeilen | Kopfzeilen mit Länge 0 und `Retry-After` liegen vor, der Abschluss fehlt; je ein Lauf mit Ablauf, Unterbrechung und Verbindungsabbruch: schreibend 200 und 429, lesend 403 und 200 | Status und `Retry-After` der Antwort; lesend 200 bleibt `RETRYABLE`; die Unterbrechung bleibt gesetzt | Stand vor V-7: Ablauf, Unterbrechung oder Abbruch verwirft den Status; `Retry-After` geht verloren; lesend 200 zählt schon mit den Kopfzeilen; die Unterbrechung geht verloren |
 
 Lässt sich die Mutation einer Zelle nicht wie genannt herstellen, nennt der Implementer hier eine andere, die dieselbe
 Erwartung bricht. Alle ließen sich wie genannt herstellen. Bei V-3 gibt die Mutation dazu die Eigenschaft
@@ -122,9 +125,9 @@ eine Verbindung über alle.
 
 **Tag am Fall aus Z-13:** `@spec SPEC-135` entfällt. Der Fall prüft die Verbindung, und dazu sagt `SPEC-135` nichts. Das
 KDoc nennt sie als Eigenschaft des Connectors, die die Spezifikation nicht zusagt. `SPEC-135` verliert keinen Nachweis:
-„Klasse nach dem Status, ohne Warten auf den Text“ tragen Z-1, Z-5 und Z-6 aus slice-714. V-4 trägt diesen Tag, V-6
-trägt `SPEC-163` und `SPEC-135` (Timeout bei einem schreibenden Aufruf). V-1 bis V-3 und V-5 bleiben ohne Tag, das ist
-kein Versäumnis.
+„Klasse nach dem Status, ohne Warten auf den Text“ tragen Z-1, Z-5 und Z-6 aus slice-714. V-4 und V-7 tragen diesen Tag,
+V-6 trägt `SPEC-163` und `SPEC-135` (Timeout bei einem schreibenden Aufruf). V-1 bis V-3 und V-5 bleiben ohne Tag,
+das ist kein Versäumnis.
 
 **Satztabelle:**
 
@@ -133,7 +136,7 @@ kein Versäumnis.
 | DoD: Antwort ohne angekündigten Text endet mit dem Abschluss | V-1 bis V-3, Unit; Messung |
 | DoD: angekündigter Text wird abgebrochen | V-4, Unit; Bestand Z-1 und Z-8 |
 | DoD: ein Fehler beendet die Antwort | V-5, Unit |
-| `SPEC-135`: Klasse nach dem Status, ohne Warten auf den Text | V-4; Bestand Z-1, Z-5, Z-6 |
+| `SPEC-135`: Klasse nach dem Status, ohne Warten auf den Text | V-4, V-7; Bestand Z-1, Z-5, Z-6 |
 | `SPEC-135`: Timeout bei einem schreibenden Aufruf | V-6 |
 | `SPEC-163`: Budget je Aufruf | V-6; Bestand Z-2 bis Z-4, Z-7 |
 | Fitness Function von [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) | Vertragsfälle je Connector: Bestand in `make contract-test`, unverändert; die übrigen Zeilen betrifft der Slice nicht |
@@ -145,7 +148,7 @@ kein Versäumnis.
 |---|---|
 | Aufruf | schreibend · lesend mit einem anderen Status als 2xx |
 | Text | keiner: Länge 0 (V-1), 204 (V-3) · angekündigt: Länge größer 0, in Stücken, bis zum Ende der Verbindung (V-4) |
-| Ende der Antwort | Abschluss (V-2) · Fehler (V-5) · Kopfzeilen unvollständig (V-6) |
+| Ende der Antwort | Abschluss (V-2) · Fehler (V-5) · Kopfzeilen unvollständig (V-6) · Ablauf, Unterbrechung oder Abbruch nach den Kopfzeilen, vor dem Abschluss (V-7) |
 
 ## 4. Trigger
 
@@ -221,12 +224,27 @@ Verbindung: mit 200 vorher 95 (JDK 21) und 89 (JDK 25), nachher 0; mit 204 vorhe
 | V-5: `onError` macht den Ausgang zum Fehler | „ein Fehler beendet eine Antwort ohne Text ohne Ausnahme“ |
 | V-6: Warten ohne Frist | „ohne das Ende der Kopfzeilen endet ein Entzug mit der Länge 0 an der Zeitgrenze“ und fünf Fälle aus slice-714 |
 
-**Läufe** auf `9233bdad8`, je Exit 0: `make test`, `make contract-test`, `make integration-test`, `make spec-abdeckung`.
+**V-7, nach dem Review (F-1):** Auf `3736f70f6`, mit den Fällen und dem Ablauf ohne die Korrektur, sind alle drei Fälle
+aus `TransportTest` rot, je auf JDK 21 und 25. Auf `b18504072` sind sie grün, ebenso `UnneededTextTest` und alle Klassen
+`KeycloakTarget*Test`. Mutationen auf `b18504072`, je auf beiden JDKs rot:
+
+| Mutation | Rote Fälle |
+|---|---|
+| der Ablauf verwirft den Status | „läuft die Zeitgrenze nach den Kopfzeilen ab, gilt der Status“ |
+| die Unterbrechung verwirft den Status | „bei einer Unterbrechung nach den Kopfzeilen gilt der Status“ |
+| der Verbindungsabbruch verwirft den Status | „bricht die Verbindung nach den Kopfzeilen ab, gilt der Status“ |
+| die Unterbrechung geht verloren | „bei einer Unterbrechung nach den Kopfzeilen gilt der Status“ |
+| lesend 200 zählt schon mit den Kopfzeilen | alle drei |
+| lesend 403 geht verloren, allein schreibende Aufrufe behalten den Status | alle drei |
+| `Retry-After` geht verloren | alle drei |
+
+**Läufe** auf `9233bdad8`, also vor V-7, je Exit 0: `make test`, `make contract-test`, `make integration-test`,
+`make spec-abdeckung`.
 `2409573b3` trägt Stempel und Matrix; `make stempel-check` endet dort mit Exit 0.
 
-**E2E:** Kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. `git diff --name-only $(git merge-base main HEAD)` nennt vier
+**E2E:** Kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. `git diff --name-only $(git merge-base main HEAD)` nennt fünf
 Dateien unter `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/`, `docs/developer/spec-abdeckung.md`,
-diesen Plan und Dateien unter `stempel/`.
+den Review-Bericht, diesen Plan und Dateien unter `stempel/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
