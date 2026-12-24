@@ -151,8 +151,12 @@ interface InitializationParticipant {
     /** Liest den fachlich festgelegten Bestand nach der Prüfung von Datenhaltung und Ablage. */
     fun checkStoredConfiguration() = Unit
 
-    /** Wendet die zugewiesenen Schritte für [restore] nach der Audit-Restore-Erfassung an. */
-    fun applyRestore(restore: RestoreNotice) = Unit
+    /**
+     * Wendet die zugewiesenen Schritte für [restore] nach der Audit-Restore-Erfassung an, je `restoreId` und Mandant
+     * einmal. [restoredTenants] nennt die Mandanten des wiederhergestellten Bestands (SPEC-222 Nr. 5 (a)); allein bei
+     * ihnen verwirft, schließt oder beendet der Teilnehmer etwas.
+     */
+    fun applyRestore(restore: RestoreNotice, restoredTenants: Set<TenantId>) = Unit
 
     /** Erfasst die dem Teilnehmer zugewiesenen Einstellungen der Installation. */
     fun recordInstallationSettings() = Unit

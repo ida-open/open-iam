@@ -128,16 +128,30 @@ class AdoptOperatorBindings(
         return store.releaseClaims(tx, tenantId, limit)
     }
 
-    override fun applyRestore(restore: RestoreNotice) {
+    /**
+     * Setzt Stand und Belegungen der wiederhergestellten Mandanten zurück, je `restoreId` und Mandant einmal über alle
+     * Instanzen. Scheitert der Schritt, besteht in dieser Instanz kein Zugang.
+     */
+    override fun applyRestore(restore: RestoreNotice, restoredTenants: Set<TenantId>) {
         restoreGate.write {
+            val open = ready.toSet()
             ready.clear()
-            retryConflicts {
+            val reset = retryConflicts {
                 unitOfWork.execute(TransactionScope.Installation) { tx ->
-                    for (tenant in tenants.list(tx, null)) store.resetStand(tx, tenant.tenantId)
-                    store.resetClaims(tx)
+                    restoredTenants.sortedBy { it.value }.filter { reset(tx, it, restore.restoreId) }
                 }
             }
+            ready.addAll(open - reset.toSet())
         }
+    }
+
+    /** Ein Mandant in `DELETED` führt keine Zeile mehr; bei ihm entsteht auch keine über den Restore. */
+    private fun reset(tx: Transaction, tenantId: TenantId, restoreId: String): Boolean {
+        val deleted = tenants.find(tx, tenantId, LockMode.NONE)?.state == TenantState.DELETED
+        if (!deleted && !store.markRestored(tx, tenantId, restoreId)) return false
+        store.resetStand(tx, tenantId)
+        store.resetClaims(tx, tenantId)
+        return true
     }
 
     private fun adopt(adoption: Adoption) {

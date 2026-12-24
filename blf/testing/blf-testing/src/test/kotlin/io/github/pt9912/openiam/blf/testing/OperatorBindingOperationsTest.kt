@@ -540,7 +540,7 @@ class OperatorBindingOperationsTest {
         val ziel = target(A)
         port.apply(A, listOf(ziel, source(A)), emptyList(), null)
         port.apply(B, listOf(target(B).copy(secretRefs = listOf(SecretRef("b", "b")))), emptyList(), null)
-        port.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()))
+        port.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(A, B))
         assertTrue(port.adopted(A).isEmpty() && port.adopted(B).isEmpty())
         assertTrue(claims().isEmpty())
         assertNull(version(A))
@@ -571,7 +571,7 @@ class OperatorBindingOperationsTest {
         port.apply(A, viele, emptyList(), null)
         assertEquals(1, events(A).size)
         assertEquals(VIELE, claims().size)
-        port.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()))
+        port.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(A))
         assertTrue(port.adopted(A).isEmpty())
         assertTrue(claims().isEmpty())
     }

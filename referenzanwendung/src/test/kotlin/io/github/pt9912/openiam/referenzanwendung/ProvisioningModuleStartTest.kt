@@ -168,11 +168,11 @@ class ProvisioningModuleStartTest {
             ready = false
             val probe = ReplaySubjectBinding(work, tenants, objects, counters, participants.values.filterNotNull(), types.snapshots)
             val replay = ArchiveDeletionReplay(deletions, port, modules, tenants, types.snapshots, null)
-            val registration = IdentityArchiveStartup(deletions, marks, work, tenants, modules::requireReplayBinding, probe::applicable,
+            val prepared = IdentityArchiveStartup(deletions, marks, work, tenants, modules::requireReplayBinding, probe::applicable,
                 { deletions.list(tenant, Instant.MIN, null, 1) },
                 { marks.list(tenant, MarkCategory.SOURCE_BLOCK, null, 1) }).initialize(modules, replayDeletions = replay::apply,
                     replayMarks = MarkReplay(emptySet(), { _, _ -> }, {}))
-            modules.start(registration) { ready = true }
+            modules.start(prepared.registration) { ready = true }
         }
 
         fun read(id: UUID): ObjectInstance = port.get(admin(), "identity", id)

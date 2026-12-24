@@ -1,12 +1,15 @@
 package io.github.pt9912.openiam.referenzanwendung.komposition
 
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.DeletionLogArchive
 import io.github.pt9912.openiam.blf.api.DurableMarkArchive
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.InitializationParticipant
 import io.github.pt9912.openiam.blf.api.MarkCategory
+import io.github.pt9912.openiam.blf.api.RestoreNotice
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -16,10 +19,14 @@ import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import io.github.pt9912.openiam.blf.engine.BoundInitializationParticipant
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.engine.RegisteredComposition
+import io.github.pt9912.openiam.blf.engine.RestoreInitialization
 import io.github.pt9912.openiam.referenzanwendung.registerForInitialization
 import java.time.Instant
 
-/** Prüft das Archiv des gebundenen Identity-Moduls vor der Startfreigabe (SPEC-411 Nr. 7 und 8). */
+/**
+ * Führt die Schritte des Starts zwischen Datenhaltung und Ablage in ihrer Reihenfolge aus (SPEC-428 Nr. 3 c), d), f)
+ * und g)): Ablage erreichbar, Module eintragen, Restore erfassen, Ablage anwenden, Ketten prüfen.
+ */
 internal class IdentityArchiveStartup(
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,
@@ -62,43 +69,69 @@ internal class IdentityArchiveStartup(
     fun initialize(
         modules: ModuleRegistry,
         participants: Collection<BoundInitializationParticipant> = emptyList(),
+        restore: RestoreStep? = null,
         replayDeletions: ((TenantId) -> Unit)? = null,
         replayMarks: MarkReplay,
-    ): RegisteredComposition {
-        check(replayDeletions, replayMarks)
-        return modules.registerForInitialization(participants)
+    ): PreparedStart {
+        requireReachable()
+        val registration = modules.registerForInitialization(participants)
+        val recorded = restore?.record()
+        applyArchive(replayDeletions, replayMarks)
+        return PreparedStart(registration, recorded?.let { restore.verify(it) })
     }
 
-    fun check(replayMarks: MarkReplay) = check(null, replayMarks)
+    fun check(replayMarks: MarkReplay) {
+        requireReachable()
+        applyArchive(null, replayMarks)
+    }
 
-    private fun check(replayDeletions: ((TenantId) -> Unit)?, replayMarks: MarkReplay) {
-        try {
-            checkDeletionArchive()
-            checkSeparateMarkArchive?.invoke()
-            val active = unitOfWork.execute(TransactionScope.Installation) { tenants.list(it, null) }
-                .filter { it.state != TenantState.DELETED }
-            val waiting = mutableSetOf<MarkCategory>()
-            for (tenant in active) {
-                val id = tenant.tenantId
-                val deletion = hasDeletions(id)
-                if (deletion) {
-                    requireDeletionBinding(id)
-                    val replay = replayDeletions
-                        ?: throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "ArchiveRestore")
-                    replay(id)
-                }
-                val (bound, unbound) = MarkCategory.entries.filter { hasMarks?.invoke(id, it) == true }
-                    .partition { it in replayMarks.bound }
-                waiting += unbound
-                if (bound.isNotEmpty()) replayMarks.apply(id, bound.toSet())
+    private fun requireReachable() = withCode {
+        checkDeletionArchive()
+        checkSeparateMarkArchive?.invoke()
+    }
+
+    private fun applyArchive(replayDeletions: ((TenantId) -> Unit)?, replayMarks: MarkReplay) = withCode {
+        val active = unitOfWork.execute(TransactionScope.Installation) { tenants.list(it, null) }
+            .filter { it.state != TenantState.DELETED }
+        val waiting = mutableSetOf<MarkCategory>()
+        for (tenant in active) {
+            val id = tenant.tenantId
+            val deletion = hasDeletions(id)
+            if (deletion) {
+                requireDeletionBinding(id)
+                val replay = replayDeletions
+                    ?: throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "ArchiveRestore")
+                replay(id)
             }
-            waiting.sorted().forEach(replayMarks.reportUnbound)
-        } catch (failure: InitializationFailed) {
-            throw failure
-        } catch (failure: BlfException) {
-            throw InitializationFailed(failure.code)
+            val (bound, unbound) = MarkCategory.entries.filter { hasMarks?.invoke(id, it) == true }
+                .partition { it in replayMarks.bound }
+            waiting += unbound
+            if (bound.isNotEmpty()) replayMarks.apply(id, bound.toSet())
         }
+        waiting.sorted().forEach(replayMarks.reportUnbound)
     }
+
+    private fun withCode(step: () -> Unit) = try {
+        step()
+    } catch (failure: InitializationFailed) {
+        throw failure
+    } catch (failure: BlfException) {
+        throw InitializationFailed(failure.code)
+    }
+}
+
+/** Freigabe für den Start und die Prüfung der Audit-Ketten; ohne Restore-Angabe fehlt diese (SPEC-482 Nr. 5). */
+internal class PreparedStart(val registration: RegisteredComposition, val auditVerification: List<ChainVerification>?)
+
+/** Die Restore-Angabe des Betreibers mit den Schritten und Teilnehmern, die sie anwenden. */
+internal class RestoreStep(
+    private val notice: RestoreNotice,
+    private val initialization: RestoreInitialization,
+    private val participants: List<InitializationParticipant>,
+) {
+    fun record(): RestoreInitialization.Recorded = initialization.record(notice, participants)
+
+    fun verify(recorded: RestoreInitialization.Recorded): List<ChainVerification> = initialization.verify(recorded)
 }
 
 /**
