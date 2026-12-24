@@ -246,7 +246,7 @@ einen Treffer auf `main`), und
 [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) steht auf `Accepted`
 (ADR-Index), und [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) liegt in
 `done/`, ebenso
-[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe).
+[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe).
 Kein Slice in `in-progress/` nennt in seiner §3 `open-iam-provisioning` oder `blf-provisioning` (`grep -l
 'open-iam-provisioning\|blf-provisioning' docs/plan/planning/in-progress/slice-*.md` ohne Treffer).
 

@@ -120,7 +120,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Pläne 564 und 560 liegen in `done/`, ebenso
-[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md), dessen vier Schritte des Startwegs
+[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md), dessen vier Schritte des Startwegs
 dieser Slice um die Bindung ergänzt. Der auf `main` angenommene Folgeentscheid zu
 [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 7 legt Port,
 Geltungsräume, Lebenszyklus und Vollständigkeitsnachweis fest. Bei abweichendem Entscheid wird dieser Plan vor dem

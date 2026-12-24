@@ -73,7 +73,7 @@ und 717 schließt eine Lücke im heutigen Keycloak-Connector. Ihre Baufreigabe g
 Zusätzlich gelten die individuellen Starttrigger und Dateireservierungen in §4 der Slice-Pläne. Für 538 und 540 gilt
 außerdem die angenommene [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md)
 als bestehende Entscheidung zum Restore, und für 538, 540 und 541 liegt
-[slice-578](open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (`wave-004-kern`) in `done/`;
+[slice-578](in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (`wave-004-kern`) in `done/`;
 er nimmt die Restore-Angabe entgegen, die ihre Fälle voraussetzen. Die frühe Eröffnung ermöglicht den weiteren bereits
 freigegebenen Spec-Slice 573.
 

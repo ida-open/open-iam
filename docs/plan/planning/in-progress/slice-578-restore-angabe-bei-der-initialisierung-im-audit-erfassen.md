@@ -55,44 +55,44 @@ keinen Slice, der ihn liefert. `RestoreNotice` und `AuditRecovery` stehen als Ve
 sie nichts um, und keine Stelle erzeugt einen Prüfpunkt.
 
 **Warum ein eigener, vorgezogener Slice:**
-[slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) hat drei Liefer-Punkte und läuft nach
+[slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) hat drei Liefer-Punkte und läuft nach
 `wave-004-kern` ohne Kante zu
-[slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md),
-[slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md),
-[slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md),
-[slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) und
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Diese fünf und
+[slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md),
+[slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md),
+[slice-538](../open/slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md),
+[slice-540](../open/slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) und
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Diese fünf und
 die auf 541 folgenden Teile, darunter
-[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), beschreiben Fälle mit
+[slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), beschreiben Fälle mit
 Restore-Angabe und brauchen eine Initialisierung, die sie entgegennimmt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Umsetzung von `FrameworkLifecycle` mit Zuständen, Frist und vollständigem Bericht — sie baut
-  [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) auf dem hier gebauten Schritt.
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) auf dem hier gebauten Schritt.
 - Keine weiteren Folgen des Restore nach `SPEC-428` Nr. 3 d) (Anforderungen, Öffnungen, Läufe, Kampagnen, Sperren,
   Zurückhalten von Aufträgen) — jeder Teilnehmer bringt sie mit seinem eigenen Slice in `applyRestore` mit; hier wird
   der Aufruf gebaut und am vorhandenen Teilnehmer der Betreiberbindung belegt.
 - Keine Restore-Angabe an `BlfModelComposition` — sie bindet weder Ablage noch Betreiberstart, genutzt wird sie von
   Messung und Tests, und ihre Reihenfolge stimmt; den Port selbst baut slice-522.
 - Kein Nachholen im laufenden Betrieb und kein Alter des Prüfpunkts als Metrik — beides trägt der Worker aus
-  [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) §3; bis dahin holt
+  [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) §3; bis dahin holt
   allein ein Neustart mit derselben Angabe nach.
 - `AuditKeyProvider` ist hier nur mit Restore-Angabe Pflicht des Starts (R-22) — ohne sie signiert bis slice-514
   nichts; die Pflicht für jeden Start nach `SPEC-458` Nr. 4 kommt dort mit dem Worker.
 - Kein Festhalten des Restores in `blf_restore` — Tabelle und `lastRestoreId` baut
-  [slice-661](slice-661-eigene-datensaetze-externer-module.md), der die Zeile nach
+  [slice-661](../open/slice-661-eigene-datensaetze-externer-module.md), der die Zeile nach
   [ADR-0215](../../adr/0215-restore-eines-mandanten-mit-dem-audit-ereignis-festhalten.md) in die Transaktion des
   Ereignisses legt.
 - Kein Nachweis, dass eine Kette verfahrensgemäß entfernt wurde — entfernen kann sie erst slice-514; bis dahin meldet
   die Prüfung `CHAIN_BROKEN` (R-18).
 - Kein Merkmal des Brokers — es entsteht mit dem Messaging-Adapter in
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine Prüfpunkte nach Zeit oder Zahl und keine Aufbewahrung — sie trägt
-  [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md), mit derselben
+  [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md), mit derselben
   Erzeugung.
 - Keine Messung von RPO und RTO — sie trägt
-  [slice-580](slice-580-wiederherstellung-der-datenhaltung-messen.md).
+  [slice-580](../open/slice-580-wiederherstellung-der-datenhaltung-messen.md).
 
 ## 2. Definition of Done
 
@@ -315,14 +315,14 @@ Beim Start ändert kein Slice in `in-progress/` den Startweg der Referenzanwendu
 `wave-004-kern`; die Closure der Welle wartet auf ihn, nicht er auf sie.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor der Teil von slice-510 mit der Bestandsaufnahme,
-[slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md),
-[slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md),
-[slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md),
-[slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md),
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
-[slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md),
-[slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) oder
-[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) beginnt. slice-572 ändert dieselbe Stelle des
+[slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md),
+[slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md),
+[slice-538](../open/slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md),
+[slice-540](../open/slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md),
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
+[slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md),
+[slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) oder
+[slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) beginnt. slice-572 ändert dieselbe Stelle des
 Startwegs und baut auf den vier Schritten auf.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -357,7 +357,7 @@ dasteht.
   belegt `toSequence` = L. — **Ausgang:** entfallen, die Spezifikation legt `CHECKPOINT_SEQUENCE_GAP` fest; R-23 baut
   es.
 - `AuditKeyProvider` ist bis
-  [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) P-4 allein mit
+  [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) P-4 allein mit
   Restore-Angabe Pflicht, `SPEC-458` Nr. 4 verlangt ihn bei jedem Start. Dazwischen gibt es kein Release; die Zeile
   von `wave-008-release` in der [Roadmap](../in-progress/roadmap.md#nächste-wellen) hält es fest. — **Ausgang:** bei
   der Closure.
@@ -365,11 +365,11 @@ dasteht.
   erst slice-514; dort stehen Regel und Zellen (P-5, P-6), und R-18 zieht mit. — **Ausgang:** bei der Closure.
 - Bis slice-514 holt allein ein Neustart mit derselben Angabe einen ausstehenden Prüfpunkt nach. — **Ausgang:** bei
   der Closure.
-- [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) und
-  [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) bauen auf
+- [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) und
+  [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) bauen auf
   Initialisierung und Prüfpunkt auf; ein anderer Zuschnitt dort verlangt einen Umbau. — **Ausgang:** bei der Closure.
 - Der Slice liegt auf dem Weg zu mehreren anderen; verzögert er sich, wartet auch
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) samt den
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) samt den
   darauf folgenden Teilen. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
