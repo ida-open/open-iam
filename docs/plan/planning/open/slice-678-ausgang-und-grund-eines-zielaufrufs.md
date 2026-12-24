@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 was unbekannt ist, warum das Ziel ablehnte und wann es wieder gefragt werden darf. Ein Feld, das das Ziel nicht zeigt,
 wird nicht freigegeben.
 
-**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
+**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) angelegt. Die Typen legt slice-541 an.
 Das Verhalten steht hier, weil slice-541 schon zu groß war und die Tabelle der Ausgänge die Klassifikation (slice-673)
@@ -41,9 +41,10 @@ Bau.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Fremde Übernahme eines Entwurfs im Ziel, Verwerfen, Abbruch, verlorene Sperre und ihre Folge (`PTC-CT-17` (a) bis
-  (i)) — [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md),
-  direkt danach. Bis dahin gilt „Unvollständiger `PTC-CT-17`“ aus §3.
+- Fremde Übernahme eines Entwurfs im Ziel, Verwerfen, Abbruch und verlorene Sperre (`PTC-CT-17` (a) bis (i)) —
+  [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md), direkt danach; offener Aufruf nach
+  verlorener Lease — [slice-734](slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md). Bis dahin gilt
+  „Unvollständiger `PTC-CT-17`“ aus §3.
 - Neue Typen — `WriteGuard`, die Ergebnisse und ihre Angaben stehen seit
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) im Signaturstand.
 - Schreibsperre, Frist und Fortsetzung nach unbekanntem Ausgang —
@@ -57,7 +58,7 @@ Bau.
 - Wechsel des Zugangs aus `PRV-CT-144` — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md).
 - `DELETE` ohne `PROCEED` neben einer Ablösung — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Zeitgrenze am Connector, Prüfung der Zeitgrenzen beim Start und zu kurzer Rest der Lease (`PTC-CT-28`,
-  `PRV-CT-204`, ZL-5, ZL-7) — [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md), nach slice-733.
+  `PRV-CT-204`, ZL-5, ZL-7) — [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md), nach slice-734.
 - `PRV-CT-146`, `TGT-CT-13`, `TGT-CT-14` und der Keycloak-Connector —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - Wartezeit nach Dauer, `waitingSince` und Meldung bei `STOPPED` ohne `STOP` —

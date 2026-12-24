@@ -9,11 +9,10 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), f), i) ·
-[ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md),
-[ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md) (Frist nach unbekanntem Ausgang)
+[ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md)
 
-**Berührte Spec-Stellen:** `SPEC-678` Nr. 1 („Ergebnis eines `apply`“, Entwurf im Ziel) und Nr. 2 · `SPEC-677` Nr. 3 ·
-`SPEC-682` (`PTC-CT-17` (a) bis (i), ohne `iam`)
+**Berührte Spec-Stellen:** `SPEC-678` Nr. 1 („Ergebnis eines `apply`“, Entwurf im Ziel) und Nr. 2 · `SPEC-682`
+(`PTC-CT-17` (a) bis (i) mit den weiteren Läufen nach Entzug des Rechts, ohne `iam`)
 
 **Verantwortlich:** —
 
@@ -26,23 +25,25 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
 
 **Ziel:** Füllt ein Connector im Ziel einen Entwurf, macht ihn kein anderer wirksam, auch nicht nach einem Abbruch oder
-nach gescheitertem Verwerfen. Steht das nicht fest, meldet der Connector einen unbekannten Ausgang, und die Bibliothek
-bestätigt einen Entzug erst, wenn der stehen gebliebene Entwurf ihn nicht mehr zurücknehmen kann.
+nach gescheitertem Verwerfen, auch wenn das Konto inzwischen ein Recht verloren hat. Steht das nicht fest, meldet der
+Connector einen unbekannten Ausgang.
 
-**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
+**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-24 aus
 [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) herausgelöst: Mit einer zweiten Sitzung am Ziel und neun
 eigenen Läufen war er für ein Review zu groß. Die Nummern der Zellen bleiben. Grundlage ist die geprüfte Klarstellung
-([Review](../../../reviews/2026-12-24-spec-entwurf-im-ziel-review.md)). Der Bau ist nicht freigegeben.
+([Review](../../../reviews/2026-12-24-spec-entwurf-im-ziel-review.md)) mit den weiteren Läufen nach Entzug des Rechts
+([Review](../../../reviews/2026-12-24-recht-nach-dem-fuellen-entzogen-review.md)). Die Folge in der
+Bibliothek (X-33) liegt in slice-734, weil beide zusammen für ein Review zu groß waren. Der Bau ist nicht freigegeben.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Frage vor dem Commit, `STOP` und Folge je Ergebnis, auch `UNKNOWN` ohne `PROCEED` (X-7, X-20, X-21) — geliefert mit
   [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md).
-- Schreibsperre und Frist nach unbekanntem Ausgang — geliefert mit
-  [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md); hier gelten sie auch ohne `PROCEED`.
+- Schreibsperre und Frist nach `UNKNOWN` ohne `PROCEED`, auch nach verlorener Lease (X-33) —
+  [slice-734](slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md), direkt danach.
 - Ablauf der Zeitgrenze beim Verwerfen oder beim Freigeben der Sperre —
-  [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md) (ZG-5, ZG-17), direkt danach; hier weist das Ziel ab.
+  [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md) (ZG-5, ZG-17); hier weist das Ziel ab.
 - Fremde Sperre und fremde offene Änderungen vor dem ersten Füllen (`PTC-CT-27`) —
   [slice-688](slice-688-warten-auf-ein-belegtes-ziel.md).
 - Klasse in `unguardedClasses` aus `PTC-CT-17` —
@@ -60,9 +61,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Connector-Vertrag:** `PTC-CT-17` (a) bis (i) und die Vollständigkeit des Nachweises; X-27 bis X-32 und X-34 sind
-      grün, ihre Mutationen rot.
-- [ ] **Folge in der Bibliothek:** X-33 ist grün, ihre Mutationen rot.
+- [ ] **Connector-Vertrag:** `PTC-CT-17` (a) bis (i), die weiteren Läufe nach Entzug des Rechts und die Vollständigkeit
+      des Nachweises; X-27 bis X-32 und X-34 bis X-39 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Connector-Dokumentation nennt für ein Ziel mit Entwurf, wann eine Sperre genügt, wann der
       Connector verwirft, was er nach einer verlorenen Sperre unterlässt, wann `UNKNOWN` gilt und welche Zeit
       `lateEffectBound` umfasst.
@@ -107,16 +107,12 @@ die Tabelle gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-17` mit (a) bis (i) und Eintrag im Bericht erst mit allen Läufen. Das Ziel des Fake-Connectors führt einen Entwurf, den eine zweite Sitzung übernehmen kann, und Sperren für Entwurf und laufenden Stand. Einstellbar ist, ob es den Entwurf mit dem Ende der Sperre selbst verwirft und ob es Füllen, Commit, Verwerfen oder Freigeben abweist |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | X-33 |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) -->, Fake-Connector | update | `UNKNOWN` ohne `PROCEED` mit stehen gebliebenem Entwurf, der später wirksam wird |
-| `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ProvisioningWorker.kt` <!-- d-check:ignore (geplante Datei) --> | update, soweit X-33 rot ist | Frist aus dem Nachweis auch nach `UNKNOWN` ohne `PROCEED` |
+| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-17` mit (a) bis (i), den weiteren Läufen und Eintrag im Bericht erst mit allen Läufen. Das Ziel des Fake-Connectors führt einen Entwurf, den eine zweite Sitzung übernehmen kann, und Sperren für Entwurf und laufenden Stand. Einstellbar ist, ob es den Entwurf mit dem Ende der Sperre selbst verwirft und ob es Füllen, Commit, Verwerfen oder Freigeben abweist. Lese- und Schreibrecht je Inhalt sind über zwei Wege entziehbar, jeder Weg lässt sich sperren, solange der Entwurf besteht |
 | `docs/user/eigenen-adapter-schreiben.md` | update | dritter Liefer-Punkt |
 | `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Neue Läufe in `make contract-test`; Matrix neu erzeugt |
 
-Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`, C der
-Connector-Vertrag am Fake-Connector in `make contract-test`. In X-27 bis X-32 übernimmt eine zweite Sitzung am selben
-Ziel alles Offene, je Operation und je eigener Lauf.
+Träger C ist der Connector-Vertrag am Fake-Connector in `make contract-test`. In X-27 bis X-32 und X-35 bis X-38
+übernimmt eine zweite Sitzung am selben Ziel alles Offene, je Operation und je eigener Lauf.
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
@@ -126,15 +122,15 @@ Ziel alles Offene, je Operation und je eigener Lauf.
 | X-30 Verwerfen abgewiesen | C, `PTC-CT-17` (g) | Das Ziel weist das Verwerfen ab und verwirft selbst mit dem Ende der Sperre, auch bei einem Entwurf, der einen verborgenen Inhalt entfernt: Die fremde Übernahme macht nichts wirksam. Zusatz: Mit diesem Beleg bleibt das Ergebnis das des Anlasses | Entfernt verborgenen Inhalt an einem Ziel, das den Entwurf behält; gibt die Sperre nach abgewiesenem Verwerfen nicht frei |
 | X-31 Ausgang steht nicht fest | C, `PTC-CT-17` (h) | Gestelltes Ziel, das Verwerfen und Freigeben abweist und den Entwurf behält, je nach `STOP`, nach einem Fehler beim Füllen und nach abgewiesenem Commit: `UNKNOWN`, auch ohne `PROCEED`. Zusatz: Verwerfen abgewiesen, Freigeben gelingt, das Ziel zeigt den Entwurf danach noch: `UNKNOWN`. (h) ist allein an einem Ziel ohne Entwurf `notApplicable` | Meldet `STOPPED`, `RETRYABLE` oder `REJECTED`, je Anlass; wirft eine Ausnahme statt `UNKNOWN`; verlässt sich auf das Ende der Sperre, obwohl das Ziel den Entwurf noch zeigt; Nachweis führt (h) trotz Entwurf als `notApplicable` |
 | X-32 Sperre verloren | C, `PTC-CT-17` (i) | Ein anderer beendet die Sperre zwischen Füllen und Commit und beginnt eigene Änderungen: Weder der Entwurf noch die fremden Änderungen werden durch den Connector wirksam, die fremden bestehen weiter. Zusatz: Die Sperre endet zwischen zwei Füllungen: Der Connector füllt nicht weiter | Übernimmt trotzdem; verwirft; füllt weiter |
-| X-34 Nachweis erst vollständig | C, Zusatz nach `SPEC-678` Nr. 2 | Der Bericht führt `PTC-CT-17` allein, wenn jeder Lauf aus (a) bis (i) ausgeführt und grün oder mit Grund `notApplicable` ist. Je eigener Lauf fehlt einer oder steht ohne Grund: kein Eintrag `PASS`, und der Lauf nennt ihn. An einem Ziel ohne Entwurf sind alle neun mit Grund `notApplicable` | Eintrag trotz fehlendem Lauf; `notApplicable` ohne Grund zählt als bestanden |
-| X-33 Entwurf steht noch | B, Zusatz nach `SPEC-677` Nr. 3 und `SPEC-678` Nr. 1 | `CONVERGENT_SET` mit bestandenem `PTC-CT-15`; `ADD_MEMBER` a endet ohne `PROCEED` mit `UNKNOWN`, der Fake-Connector lässt den Entwurf stehen. Neues Soll ohne a und mit b: Der Entzug von a wird sofort gesendet, b wartet mit `WRITE_LOCKED`. (1) `lateEffectBound` 10 Minuten, der Entwurf wird nach 9 Minuten wirksam: Der Entzug ist vorher nicht `VERIFIED`, a wird erneut entzogen, nach der Frist und einem Lesen ohne a ist er `VERIFIED`, danach b. (2) Der Nachweis nennt keine Grenze: Beide Aufträge bleiben offen, nie `VERIFIED` und nie `QUARANTINED`, `attempts` steigt durch das Warten nicht | Ohne `PROCEED` beginnt keine Frist; Entzug nach dem ersten Lesen `VERIFIED`; fehlende Grenze durch einen Standardwert ersetzt; Grenze aus dem Deskriptor statt aus dem Nachweis |
+| X-34 Nachweis erst vollständig | C, Zusatz nach `SPEC-678` Nr. 2 | Der Bericht führt `PTC-CT-17` allein, wenn jeder Lauf aus (a) bis (i) und jeder weitere nach Entzug des Rechts (X-35 bis X-39) ausgeführt und grün oder mit Grund `notApplicable` ist. Je eigener Lauf fehlt einer oder steht ohne Grund: kein Eintrag `PASS`, und der Lauf nennt ihn. An einem Ziel ohne Entwurf sind alle mit Grund `notApplicable` | Eintrag trotz fehlendem Lauf, auch einem weiteren; `notApplicable` ohne Grund zählt als bestanden |
+| X-35 Recht vor `STOP` entzogen | C, `PTC-CT-17`, weiterer Lauf zu (b) | Nach dem letzten Füllen und vor `STOP` entzieht der Test dem Konto das Recht auf einen geänderten Inhalt: Die fremde Übernahme macht nichts wirksam. Weist das Ziel das Verwerfen ab und verwirft selbst mit dem Ende der Sperre: `STOPPED`. Weist es auch das Freigeben ab oder zeigt es den Entwurf danach noch: `UNKNOWN`, auch nach `STOP` | Meldet `STOPPED`, obwohl Verwerfen und Freigeben abgewiesen sind; das Ziel behält den Entwurf, nachdem dem Konto das Recht entzogen ist |
+| X-36 Recht vor dem Commit entzogen | C, `PTC-CT-17`, weiterer Lauf zu (d) | Wie X-35, entzogen vor dem Commit, den das Ziel deshalb abweist: Die fremde Übernahme macht nichts wirksam; steht das nicht fest, `UNKNOWN`. Nimmt das Ziel den Commit an, entfällt der Lauf mit diesem Grund | Abgewiesener Commit endet `REJECTED`, obwohl der Entwurf noch steht; Lauf entfällt, obwohl das Ziel den Commit abweist |
+| X-37 Recht vor dem Abbruch entzogen | C, `PTC-CT-17`, weitere Läufe zu (e) und (f) | Entzogen nach dem letzten Füllen und vor der Trennung bzw. dem Ende des Prozesses, je eigener Lauf: Die fremde Übernahme macht nichts wirksam, auch eine zweite nach dem Ende von `lateEffectBound`, soweit der Nachweis eine Grenze nennt | Das Ziel verwirft mit dem Ende der Sitzung allein, solange das Konto das Recht hat, je Lauf |
+| X-38 Recht vor dem Verwerfen entzogen | C, `PTC-CT-17`, weiterer Lauf zu (g) | Entzogen vor dem Verwerfen, das das Ziel deshalb abweist: Die fremde Übernahme macht nichts wirksam; steht das nicht fest, `UNKNOWN`. Nimmt das Ziel das Verwerfen an, entfällt der Lauf mit diesem Grund | Übernimmt oder verwirft nach verlorener Sperre; hält den Entwurf ohne Beleg für verworfen |
+| X-39 Zeitpunkt, Recht und Weg | C, Zusatz nach `SPEC-678` Nr. 2 | Das Ziel des Fake-Connectors trennt Lese- und Schreibrecht und vergibt Rechte auf zwei Wegen. X-35 bis X-38 laufen je Operation, je Recht einzeln und je Weg, stets mit dem Entzug vor dem auslösenden Schritt. Eigener Lauf: Ein Weg ist gesperrt, solange der Entwurf besteht: Er entfällt mit Grund, der andere läuft. Sind beide gesperrt, entfallen die weiteren Läufe mit Grund | Recht erst nach dem Verwerfen oder Trennen entzogen; allein das Leserecht geprüft; ein abgewiesener Weg lässt auch den anderen entfallen; Weg entfällt, obwohl das Ziel die Änderung zulässt |
 
 Nach diesem Slice fehlt `PTC-CT-17` allein der Lauf zu `unguardedClasses` (slice-663); der Nachweis nennt ihn als
 ausstehend. Bis dahin führt keine freigegebene Bindung eine solche Klasse (slice-541).
-
-**Weitere Läufe nach Entzug des Rechts:** Platz vorgesehen, noch ohne Zelle. Eine Ergänzung von `PTC-CT-17` um solche
-Läufe liegt dem Nutzer vor und ist nicht beschlossen. Wird sie Teil der Spezifikation, bekommt sie Zellen ab X-35, einen
-Stand im Zustandsraum und ihren Platz im ersten Liefer-Punkt; X-34 zählt sie dann mit.
 
 **Satztabelle zum Entwurf im Ziel** (`SPEC-678` Nr. 1, „Ergebnis eines `apply`“ ab „Diesen Entwurf“, und `PTC-CT-17`).
 Alle Zellen dieses Slice sind noch ungeprüft.
@@ -147,14 +143,16 @@ Alle Zellen dieses Slice sind noch ungeprüft.
 | Getrennte Sperren: beide nehmen | X-27 |
 | Verwerfen nach `STOP`, nach einem Fehler vor dem Commit, nach abgewiesenem Commit | X-28 |
 | Nach verlorener Sperre nichts füllen, übernehmen oder verwerfen | X-32 |
-| Steht es nicht fest: `UNKNOWN`, auch ohne `PROCEED` | X-31; Folge in der Bibliothek: X-7 (slice-678), X-33 |
+| Steht es nicht fest: `UNKNOWN`, auch ohne `PROCEED` | X-31, nach Entzug des Rechts X-35 bis X-38; Folge in der Bibliothek: X-7 (slice-678), slice-734 |
 | Fest steht es mit bestätigtem Verwerfen · mit belegtem selbsttätigem Verwerfen | X-28 · X-30 |
 | Nicht fest steht es, wenn das Ziel Verwerfen und Freigeben abweist oder den Entwurf noch zeigt | X-31 |
-| Das Füllen gilt als Aufruf, `lateEffectBound` umfasst den stehen gebliebenen Entwurf; ohne begrenzte Zeit keine Grenze | X-29 (Nachweis), X-33 (Folge) |
+| Das Füllen gilt als Aufruf, `lateEffectBound` umfasst den stehen gebliebenen Entwurf; ohne begrenzte Zeit keine Grenze | X-29, X-37 (Nachweis); Folge: X-33 (slice-734) |
 | Ablauf beim Verwerfen oder Freigeben | Ausnahme: slice-716 (ZG-5, ZG-17) |
 | Der Prozess endet nach dem Füllen ohne `PROCEED` | X-29; die Bibliothek führt dann keinen offenen Aufruf, deshalb muss das Ziel den Entwurf ausschließen |
 | Teile vor `beforeWrite` lesen (`unguardedClasses`) | Ausnahme: slice-663, „Teile vor der Rückfrage“ |
-| `PTC-CT-17` gilt erst mit allen Läufen aus (a) bis (i) als bestanden | X-34; Lauf zu `unguardedClasses`: slice-663 |
+| Weitere Läufe zu (b), (d), (e), (f), (g): Entzug nach dem letzten Füllen und vor dem auslösenden Schritt | X-35 · X-36 · X-37 · X-37 · X-38 |
+| Lese- und Schreibrecht einzeln, je Weg; wann Weg oder Lauf entfällt | X-39; Lauf zu (d) und (g): X-36, X-38 |
+| `PTC-CT-17` gilt erst mit allen Läufen aus (a) bis (i) und den weiteren als bestanden | X-34; Lauf zu `unguardedClasses`: slice-663 |
 
 **Zustandsraum (vorläufig):**
 
@@ -163,28 +161,27 @@ Alle Zellen dieses Slice sind noch ungeprüft.
 | Sperre am Ziel mit Entwurf | keine · allein Entwurf · Entwurf und laufender Stand; vor · nach dem ersten Füllen; verloren zwischen zwei Füllungen · vor dem Commit |
 | Ende vor oder mit dem Commit | `STOP` · Fehler beim Füllen · Commit abgewiesen · Verbindung getrennt · Prozess beendet |
 | Aufräumen | Verwerfen bestätigt · abgewiesen; Freigeben gelingt · abgewiesen; Ziel verwirft selbst · behält den Entwurf |
-| Grenze im Nachweis nach `UNKNOWN` ohne `PROCEED` | genannt · fehlt |
+| Recht des Kontos auf einen geänderten Inhalt | bleibt · Leserecht · Schreibrecht entzogen vor `STOP` · Commit · Trennung · Prozessende · Verwerfen; erster · zweiter Weg; Weg offen · gesperrt, solange der Entwurf besteht |
 | Lauf im Nachweis | grün · rot · fehlt · `notApplicable` mit · ohne Grund |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Über die Ergänzung „nach Entzug des Rechts“ ist entschieden, und §3 führt sie, falls
-sie gilt. Ein Reviewer hat danach X-27 bis X-34 gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage
-unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat X-27 bis X-32 und X-34 bis X-39 gegen die Spezifikation
+gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) liegt in `done/`.
 Über jede vorgelegte ADR, die den Entwurf im Ziel in `SPEC-678` Nr. 1 oder `PTC-CT-17` ändert, ist entschieden. Kein
 Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Nutzer hat den Bau dieses Slice eigens freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md) beginnt; kein
-Release der Bibliothek vor slice-687.
+**Bindung nach außen:** in `done/`, bevor [slice-734](slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md)
+beginnt; kein Release der Bibliothek vor slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Vertragsfall und Folge gehen nicht in einem Review durch; die
-  Naht liegt zwischen den ersten beiden Liefer-Punkten.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Vertragsfall geht nicht in einem Review durch; die Naht
+  liegt vor den weiteren Läufen nach Entzug des Rechts (X-35 bis X-39).
 - `in-progress` → `open` (blockiert): Ein Lauf ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 

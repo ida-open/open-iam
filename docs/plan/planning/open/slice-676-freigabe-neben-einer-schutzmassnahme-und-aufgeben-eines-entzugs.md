@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 die Maßnahme aufzugeben. Einen Entzug, den kein Bedarf mehr braucht und den das Ziel ablehnt, kann ein Berechtigter
 ausdrücklich aufgeben.
 
-**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
+**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Er trägt die Teile von
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) und
 [ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md), die Löschfreigabe und Löschumfang voraussetzen;
@@ -62,7 +62,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Behandlung neben einer Schutzmaßnahme:** Löschfreigabe, `KEEP` und gelöschtes Quellobjekt bei allein lebender
       Maßnahme; A-1 bis A-8 sind grün, ihre Mutationen rot.
-- [ ] **Aufgeben:** Wirkung von `DISCARD`, Kennzeichen an der Ressource, Meldung und Audit; A-9 bis A-20 sind
+- [ ] **Aufgeben:** Wirkung von `DISCARD`, Kennzeichen an der Ressource, Meldung und Audit; A-9 bis A-21 sind
       grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, wann `DISCARD` einen Entzug aufgibt, was danach im Ziel
       stehen kann und dass der Entzug einer lebenden Schutzmaßnahme geschuldet bleibt.
@@ -73,8 +73,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 716, 671 und 666 bleiben grün, auch G-1 bis G-4.
-      Den Übergangsfall „Allein lebende Schutzmaßnahme bis slice-676“ aus slice-666 ersetzen A-1, A-2 und A-5,
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 734, 716, 671 und 666 bleiben grün, auch G-1 bis
+      G-4. Den Übergangsfall „Allein lebende Schutzmaßnahme bis slice-676“ aus slice-666 ersetzen A-1, A-2 und A-5,
       „Verworfener Entzug bis slice-676“ aus slice-541 ersetzt A-9; „Fall → Ziel“ nennt beide (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
@@ -147,6 +147,7 @@ ohne `protective`, m eine Schutzmaßnahme, a ein Mitglied, das allein e verlangt
 | A-18 Ende des Kennzeichens | B, `PRV-CT-158` | a aufgegeben, ein zählendes Lesen ohne Abweichung, c von Hand eingefügt, neuer Bedarf mit b: c bleibt und wird dem `DriftHandler` vorgelegt. `inSync`: slice-656; anderer Zugang: slice-657 | Kennzeichen endet allein mit einem neuen Bedarf |
 | A-19 Fremdes nach dem Löschen | B, `PRV-CT-161` | Wie L-24 aus slice-666, `QUARANTINED` mit `OWNERSHIP_MISSING`: Danach entfällt ein Bedarf mit `ABSENT`, `DISCARD`: kein offener Auftrag, keine Löschfreigabe, das Objekt steht. Mit neuem Bedarf `PRESENT`, Vorschau und Freigabe gelingt `adopt` | `DISCARD` lässt die Löschfreigabe bestehen; `adopt` verlangt vorher `releaseOwnership` |
 | A-20 `RESUME` gibt nichts auf | B, `PRV-CT-209`, Überholt | Kein Bedarf ohne `protective` lebt. Der überholte Auftrag 1 trägt den Entzug wie der jüngere Auftrag 2, `RESUME` zu 1: `DISCARDED` mit `ORDER_SUPERSEDED`, kein `REMOVAL_ABANDONED`, der Entzug bleibt geschuldet, 2 wird `VERIFIED` | Ende des überholten Auftrags gibt den Entzug auf |
+| A-21 Aufgegeben vor der Rückkehr | B, Zusatz nach `SPEC-677` Nr. 9 a) und Nr. 5 | Wie OA-2 aus slice-734, a ist vor der Rückkehr durch `DISCARD` aufgegeben: Der Aufruf steht in `calls`, kein Auftrag zu a entsteht | Aufgegebenes wird mit der Rückkehr wieder entzogen; offener Aufruf fehlt |
 
 **Zustandsraum (vorläufig):**
 
@@ -163,8 +164,8 @@ ohne `protective`, m eine Schutzmaßnahme, a ein Mitglied, das allein e verlangt
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat A-1 bis A-20 gegen die Spezifikation gelesen; der Bericht liegt
-nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat A-1 bis A-21 gegen die Spezifikation gelesen; der Bericht liegt
+nach der Vorlage unter `docs/reviews/`. A-21 ist noch ungeprüft.
 
 **Start** (`next` → `in-progress`): [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md) liegt in
 `done/`. Kein Slice in `in-progress/` nennt in §3

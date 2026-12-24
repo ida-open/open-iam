@@ -35,7 +35,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Der Betreiber ordnet jeder Zielbindung ihre Zugangsdaten zu; erst damit kann eine Fachdomäne außer `iam` in
 ein Zielsystem schreiben, und ohne passende Zuordnung greift die Bibliothek weder auf Ziel noch auf Zugangsdaten zu.
 
-**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
+**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 

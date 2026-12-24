@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Nach einem Bestandslauf liest die Fachdomäne einzeln, welche Objekte im Ziel die Bibliothek nicht führt und ob
 sie nachweislich ihre eigenen sind; ein nachweislich eigenes kann sie mit ausdrücklicher Freigabe löschen lassen.
 
-**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
+**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Nennen und Löschen liegen zusammen,
 weil der Befund der Liste das Löschen trägt; das Löschen braucht `releaseRemoval` aus
 [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md). Der Operator hat Schnitte als
@@ -76,8 +76,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 716, 671, 666 und 676 bleiben grün, auch G-1 bis
-      G-4. Den Übergangsfall „Merkmalsbefund bis slice-677“ aus slice-674 ersetzt N-11, „Nicht geführte Objekte bis
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 734, 716, 671, 666 und 676 bleiben grün, auch G-1
+      bis G-4. Den Übergangsfall „Merkmalsbefund bis slice-677“ aus slice-674 ersetzt N-11, „Nicht geführte Objekte bis
       slice-677“ aus slice-671 ersetzt N-1; „Fall → Ziel“ nennt beide (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
