@@ -63,7 +63,7 @@ faelle_slice=(
 	"E16-PFAD|open/slice-901|reviewIssue open/slice-901 hat nicht die Form"
 )
 plaene=(open/slice-901 next/slice-902 in-progress/slice-903 done/slice-904 done/wave-beispiel/slice-905 open/slice-9061
-	open/slice-907 done/slice-907 open/unterordner/slice-909)
+	done/slice-9011 open/slice-907 done/slice-907 open/unterordner/slice-909)
 # Je Fall eine Aenderung der Detekt-Konfiguration `art|zeile|neu`: nach setzt neu hinter die erste Zeile gleich zeile,
 # statt ersetzt sie; jeder Fall endet vor dem ersten Werkzeug mit Exit 2.
 faelle_konfig=(

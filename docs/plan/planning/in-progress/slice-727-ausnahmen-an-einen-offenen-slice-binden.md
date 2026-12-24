@@ -90,7 +90,7 @@ Träger F ist `make solid-fixtures`, P `make stempel-probe`, W eine Probe in ein
 | AS-2 Abgeschlossen | F: `E10-DONE` | Exit 2 vor den Werkzeugen, Meldung „ist abgeschlossen“ | `done` zählt als offen |
 | AS-3 Archiviert | F: `E11-ARCHIV` | wie AS-2, mit dem Pfad im Wellen-Ordner | Suche in `done/` nur eine Ebene tief |
 | AS-4 Fehlt | F: `E09-FEHLT`; `E14-TIEFER` (Plan allein in einem Unterordner von `open/`) | Exit 2, Meldung „liegt nicht in“ | fehlender Slice wird angenommen; Suche in `open/` über Unterordner |
-| AS-5 Nummer ist nur Anfang einer anderen | F: `E12-PRAEFIX` | wie AS-4 | Muster ohne Bindestrich hinter der Kennung |
+| AS-5 Nummer ist nur Anfang einer anderen | F: `E12-PRAEFIX` (längere Nummer in `open/`); `A-GUELTIG` (längere Nummer in `done/`) | wie AS-4; die längere Nummer in `done/` schließt den Slice nicht ab | Muster ohne Bindestrich hinter der Kennung, in den offenen Ordnern und in `done/` |
 | AS-6 Falsche Form | F: `E08-FORM`; `E15-TITEL`, `E16-PFAD` | Exit 2, Meldung „hat nicht die Form“ | Prüfung der Form entfernt; ohne Ende des Musters; ohne Anfang des Musters |
 | AS-7 Offen und abgeschlossen zugleich | F: `E13-BEIDE` | wie AS-2, mit dem Pfad in `done/` | `done/` wird erst gelesen, wenn kein offener Plan da ist |
 | AS-8 `--nur-ausnahmen` | F: Beispielliste; dazu `E10-DONE` | Exit 0 ohne „Werkzeuge starten“, trotz abgelaufener Beispiele; vorhandener Bericht unverändert; `E10-DONE` Exit 2 | Ende vor den Werkzeugen entfernt; Bericht nicht umgelenkt |
