@@ -15,7 +15,10 @@ import java.util.UUID
 
 internal data class ReadObject(val typeId: String, val id: UUID)
 
-/** Aufgelöster Pfad für die reine Auswertung ohne Store-Zugriff. */
+/**
+ * Aufgelöster Pfad für die reine Auswertung ohne Store-Zugriff. [edgeStands] sind die durchlaufenen Kantenmengen, bei
+ * [failure] die bis dahin gelesenen.
+ */
 internal data class ResolvedRelationPath(
     val targets: List<ObjectInstance>,
     val inputBytes: Long,
@@ -98,7 +101,7 @@ internal class RelationExpressionReads(
                 edgeStands = edgeStands,
             )
         } catch (failure: BlfException) {
-            ResolvedRelationPath(emptyList(), inputBytes, failure)
+            ResolvedRelationPath(emptyList(), inputBytes, failure, edgeStands = edgeStands)
         }
     }
 

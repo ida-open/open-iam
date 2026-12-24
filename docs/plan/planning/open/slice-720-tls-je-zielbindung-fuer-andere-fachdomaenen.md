@@ -10,12 +10,13 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:**
 [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) a), b),
-Boundary (TLS-Abweichung), Negative (TLS-Abweichung) ·
-[LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) ·
+e), Boundary (TLS-Abweichung), Negative (TLS-Abweichung) ·
+[LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f), i), j) ·
 [ADR-0216](../../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md)
 
-**Berührte Spec-Stellen:** `SPEC-678` Nr. 1 (TLS je Ziel) · `SPEC-675` Nr. 5 (`peerTrust.tls`) · `SPEC-267` Nr. 1 a)
-und Nr. 11 b), c), f), i) · `SPEC-428` Nr. 1 und Nr. 3 a) · `SPEC-682` (`PRV-CT-205` ohne Session (d), `PTC-CT-29`) ·
+**Berührte Spec-Stellen:** `SPEC-678` Nr. 1 (TLS je Ziel, Nachweis der Transportabsicherung) · `SPEC-677` Nr. 2 a) ·
+`SPEC-675` Nr. 5 (`peerTrust.tls`) · `SPEC-267` Nr. 1 a) und Nr. 11 b), c), f), i) · `SPEC-428` Nr. 1 und Nr. 3 a) ·
+`SPEC-682` (`PRV-CT-205` ohne Session (d), `PRV-CT-212` ohne `PTC-CT-30`, `tls` aus `PRV-CT-87`, `PTC-CT-29`) ·
 `SPEC-082` (`ARCH-NEG-38`)
 
 **Verantwortlich:** —
@@ -30,7 +31,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 **Ziel:** Der Betreiber legt je Ziel fest, welchen Zertifizierungsstellen ein Connector traut und welche Abweichung
 gilt. Die Bibliothek prüft das beim Start und gibt dem Connector eine fertige Einstellung; er sendet keine
-Zugangsdaten an eine Gegenstelle, die sie nicht erfüllt.
+Zugangsdaten an eine Gegenstelle, die sie nicht erfüllt. Einen Connector, der das nicht nachgewiesen hat, ruft die
+Bibliothek nicht auf.
 
 **Herkunft:** am 2026-12-24 mit [ADR-0216](../../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md) angelegt. Er ist
 kein Teil des bisherigen [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der
@@ -48,6 +50,8 @@ Operator hat den Bau nicht freigegeben.
 - Einstellung nach einer Ablösung (TB-6, `PRV-CT-205` Session (d)) —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md); erst dort gibt es eine Ablösung. Ebenso der leere
   Prüfwert in `RETIRED`.
+- Folge eines fehlenden Falls `PTC-CT-30` und die Regel für beide Fälle zusammen —
+  [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md); erst dort gibt es den Fall.
 - Warten nach gescheiterter Prüfung — geliefert mit [slice-721](slice-721-warten-auf-ein-nicht-gesichertes-ziel.md).
 - Umsetzung in Connectoren externer Fachdomänen — sie liegen außerhalb dieses Repositories; hier entsteht der
   Vertragsfall, gegen den sie laufen.
@@ -59,12 +63,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Einbindung und Session:** `trustAnchors` und `bindingTransport` an `ConnectorBinding`,
-      `TargetSession.transport`, Prüfung beim Start, `BindingView.peerTrust` mit `tls`; TB-1, TB-2, TB-8 und TB-9 sind
-      grün, ihre Mutationen rot.
+      `TargetSession.transport`, Prüfung beim Start, `BindingView.peerTrust` mit `tls`; TB-1, TB-2, TB-8, TB-9 und
+      TB-15 sind grün, ihre Mutationen rot.
 - [ ] **Bericht und Audit:** Bereich `binding:<bindingId>`; TB-3 ist grün, ihre Mutationen rot.
-- [ ] **Connector-Vertrag und Dokumentation:** TB-4, TB-5 und TB-7 sind grün, ihre Mutationen rot. Die
-      Connector-Dokumentation sagt, wie ein Connector `clientContext` je Gegenstelle verwendet und was gilt, wenn sein
-      Client keinen `SSLContext` annimmt.
+- [ ] **Connector-Vertrag, fehlender Nachweis und Dokumentation:** TB-4, TB-5, TB-7 und TB-10 bis TB-14 sind
+      grün, ihre Mutationen rot. Die Connector-Dokumentation sagt, wie ein Connector `clientContext` je Gegenstelle
+      verwendet und was gilt, wenn sein Client keinen `SSLContext` annimmt. Sie sagt auch: Eine Zeile ist nur dann
+      nicht anwendbar, wenn es ihren Gegenstand am Ziel nicht gibt, nicht weil der Client sie nicht erfüllen kann. Die
+      Betreiberanleitung sagt: Ohne den Nachweis liest und schreibt die Bibliothek im Ziel nicht, und ein geschuldeter
+      Entzug bleibt dort offen, bis eine Umsetzung mit Nachweis eingebunden ist.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -73,7 +80,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Die Fälle aller vorigen Teile der Bibliothek und aus slice-717 und slice-718 bleiben grün, auch
-      G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667.
+      G-1 bis G-3 und G-4 mit der Ausnahme aus slice-667. Der Fake-Connector führt dafür `PTC-CT-29` als bestanden
+      (`SPEC-682`, Einleitung).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -104,9 +112,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/ports/blf-provisioning-api/` <!-- d-check:ignore (geplante Datei) --> | update | `ConnectorBinding.trustAnchors`, `bindingTransport`, `BindingTransport`, `TargetSession.transport`, `BindingView.peerTrust` mit `PeerTrust.tls` |
-| `blf/core/blf-provisioning/src/main/` <!-- d-check:ignore (geplante Datei) --> | update | Startschritt, geltender Wert je Zielbindung, Einstellung in jeder Session; Prüfwert über die geltenden Anker in der Lesesicht; `TransportSecurityFactory` als Vertrag |
+| `blf/core/blf-provisioning/src/main/` <!-- d-check:ignore (geplante Datei) --> | update | Startschritt, geltender Wert je Zielbindung, Einstellung in jeder Session; Prüfwert über die geltenden Anker in der Lesesicht; `TransportSecurityFactory` als Vertrag; Prüfung des Nachweises vor Freigabe und Session, Befund in `findings` und Bericht |
 | `blf/core/blf-security/src/main/`, `blf/core/blf-engine/src/main/` | update | Bereich `binding:<bindingId>` in Bericht und Audit |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-205` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-205`, `PRV-CT-212`, Lesesicht aus `PRV-CT-87`; Nachweis zu `PTC-CT-29` am Fake-Connector |
 | Connector-Vertrag des Testkits der Bibliothek mit `TestPki`, Beispiel-Connector mit `HttpClient` | update | `PTC-CT-29`; der Beispiel-Connector trägt je Mutation den Fehler |
 | `tools/repo/architecture/beispiele/` | update | `ARCH-NEG-38` mit der Kante von `blf-provisioning` zu `blf-security` |
 | `referenzanwendung/src/` | update | Bindung der `TransportSecurityFactory` |
@@ -127,6 +135,12 @@ Beispiel-Connector in `make contract-test`. Der Wortlaut der Fälle steht in `SP
 | TB-7 Client-Zertifikat | C, `PTC-CT-29`, gegenseitige Authentisierung | RSA 2048 abgewiesen, 3072 aufgebaut | Länge nicht geprüft |
 | TB-8 Port | B, `PRV-CT-205`, Start; `ARCH-NEG-38` in `make architecture-check` | Ohne `TransportSecurityFactory`: `PORT_NOT_CONFIGURED`; keine Kante von `blf-provisioning` zu `blf-security` | Ausfall erst in der Session; Kante zugelassen |
 | TB-9 Prüfwert der Anker | B, `PRV-CT-205`, Lesesicht; fester Wert, doppelter Anker und fehlende Umsetzung als Zusatz nach `SPEC-675` Nr. 5 f) | `peerTrust.tls` ist für (a) ein anderer Wert als für (b), und (b) ein anderer als (c). Ein Neustart mit anderen Ankern am Eintrag ändert allein (a), mit anderen Ankern an der Einbindung allein (b) und (c), mit derselben Liste in anderer Reihenfolge oder mit einem doppelten Anker nichts. An einem Beispiel gleicht der Wert dem vorab nach der Festlegung berechneten. Ohne jede Angabe und ohne eingebundene Umsetzung leer | Anker der Einbindung statt des Eintrags; Anker der Einbindung fehlen im Prüfwert; Plattform-Trust-Store als Wert gemeldet; Reihenfolge oder Wiederholung geht ein; `tenantId` oder `domainId` fehlt |
+| TB-10 Freigabe ohne Nachweis | B, `PRV-CT-212`, Freigabe; `PTC-CT-29` mit Grund `notApplicable` als Zusatz nach `SPEC-678` Nr. 1 | Je eigener Lauf ohne `PTC-CT-29`, mit einer nicht bestandenen Zeile und mit `notApplicable` ohne Grund: `CAPABILITY_MISSING`, die geltende Fassung läuft mit ihrem Wert weiter. Mit Grund `notApplicable`: Die Freigabe gelingt | Fehlender Fall wirkt nicht; nicht bestandene Zeile oder `notApplicable` ohne Grund zählt; `notApplicable` mit Grund zählt nicht; abgewiesene Freigabe sperrt oder ersetzt die geltende Fassung |
+| TB-11 Nachweis entfällt | B, `PRV-CT-212`, Entfallener Nachweis | Freigegebene Bindung, die Läufe ohne Nachweis aus TB-10, je ein Entzug, eine Erweiterung, eine Schutzmaßnahme und ein ungeklärter Aufruf: Fake-Connector und `SecretProvider` zeichnen nichts auf, auch kein `read`. Jeder Auftrag steht in `RETRYABLE` mit `CAPABILITY_MISSING`, `attempts` gleich, nie `QUARANTINED`, je einmal gemeldet, die Schutzmaßnahme als `PROTECTIVE_MEASURE_BLOCKED`. Kein Bestandslauf; `findings` und `bindingFindings` nennen den Code | Abgleich liest vorher; Entzug oder Schutzmaßnahme läuft trotzdem; ungeklärter Aufruf wird durch Lesen geklärt; Auftrag geht nach `QUARANTINED`; Versuch zählt; Meldung je Runde; Bestandslauf beginnt; Befund fehlt, je in `findings` und im Bericht |
+| TB-12 Nachweis liegt wieder vor | B, `PRV-CT-212`, Entfallener Nachweis und Instanzen | Nach einer Initialisierung mit Nachweis wird der Entzug ohne Entscheidung und ohne neue Freigabe `VERIFIED`. Hat allein eine von zwei Instanzen den Nachweis, führt sie aus | Fehlender Nachweis sperrt die Bindung oder verlangt eine Freigabe; Instanz ohne Nachweis hält auch die andere an |
+| TB-13 Nachweis je Konfiguration | B, `PRV-CT-212`, Je Konfiguration | Zwei Bindungen einer Umsetzung mit verschiedenen `configurationDigest`, allein eine mit bestandenem Fall: Allein sie wird gelesen und beschrieben | Nachweis allein nach `connectorVersion` geprüft |
+| TB-14 `iam` ohne Nachweis | I, `PRV-CT-212`, Fachdomäne `iam` | Connector eines Ziels von `iam` ohne beide Fälle: Anlage, Änderung und Entzug laufen wie bisher | Regel gilt auch für `iam` |
+| TB-15 Anker vor der Übergabe | B, `PRV-CT-87`, Lesesicht | Je nach Neustart, Restore mit und ohne Angabe: Vor der Übergabe ist `peerTrust.tls` unverändert, während `accessId` leer ist | `tls` mit `accessId` geleert |
 
 **Satztabelle zu `SPEC-678` Nr. 1, „TLS je Ziel“:**
 
@@ -142,6 +156,10 @@ Beispiel-Connector in `make contract-test`. Der Wortlaut der Fälle steht in `SP
 | `iam` | [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (ZG-11) |
 | Fitness Function [ADR-0216](../../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md) | TB-1 bis TB-5, TB-7, TB-8 je am dort genannten Target; `SEC-17`: slice-717 |
 | `SPEC-675` Nr. 5 f), `peerTrust.tls`: Bildung, geltende Anker der lesenden Instanz, leer ohne Anker oder Umsetzung, Reihenfolge und Wiederholung | TB-9 |
+| „Nachweis der Transportabsicherung“: ohne `PTC-CT-29` keine Freigabe, keine Session, kein Aufruf, kein Bestandslauf; je `configurationDigest`; bestanden je Zeile; `iam` ausgenommen | TB-10 bis TB-14 |
+| ebenda: `PTC-CT-30`; beide Fälle zusammen | [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md) (SB-10, SB-11) |
+| ebenda: wann ein Grund zutrifft; eigener Connector für `iam` | Ausnahme: Das prüft, wer den Nachweis führt, nicht die Bibliothek; steht in der Dokumentation |
+| `SPEC-675` Nr. 5 f), Lesesicht vor der Übergabe: `tls` | TB-15; `accessId` und `findings`: [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md); `ssh`: [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md) (SB-12) |
 | `SPEC-675` Nr. 5 f), `peerTrust.ssh`; leer in `RETIRED`; `tls` der Nachfolgerin | [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md) (SB-8, SB-9); [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md), „Prüfwert nach der Stilllegung“ und „TLS nach der Ablösung“ |
 
 **Zustandsraum (vorläufig):**
@@ -151,6 +169,7 @@ Beispiel-Connector in `make contract-test`. Der Wortlaut der Fälle steht in `SP
 | Eintrag | keiner · allein Anker · allein Abweichung · beides · doppelt gleich · doppelt verschieden; Zielbindung besteht · entsteht später |
 | Rangfolge | Eintrag · global · Voreinstellung, je Paar; Anker am Eintrag · an der Einbindung · keine |
 | Prüfwert der Anker | leer ohne Anker · ohne Umsetzung; aus dem Eintrag · aus der Einbindung; Neustart mit anderen · umgeordneten · doppelten Ankern |
+| Nachweis zu `PTC-CT-29` | bestanden · fehlt · Zeile nicht bestanden · `notApplicable` mit · ohne Grund; bei der Freigabe · danach entfallen · wieder da; eine · zwei Instanzen; je Konfiguration |
 | Mandant | derselbe · zweiter mit gleicher `bindingId` · später angelegt |
 | Gegenstelle | nach `PTC-CT-29`; `read` · `list` · `apply` |
 
@@ -158,8 +177,8 @@ Beispiel-Connector in `make contract-test`. Der Wortlaut der Fälle steht in `SP
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat TB-1 bis TB-5 und TB-7 bis TB-9 gegen die Spezifikation gelesen;
-der Bericht liegt nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat TB-1 bis TB-5 und TB-7 bis TB-15 gegen die Spezifikation gelesen;
+der Bericht liegt nach der Vorlage unter `docs/reviews/`. TB-10 bis TB-15 sind noch ungeprüft.
 
 **Start** (`next` → `in-progress`): [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) und
 [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md) liegen in `done/`. Kein Slice in

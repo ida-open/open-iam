@@ -52,6 +52,9 @@ beansprucht, prüft die Bibliothek gegen die Bindungen, die
 - `ssh` an einer Gegenstelle, in der Zuordnung und in `TargetSession.endpoints` —
   [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md). Bis dahin gibt es das Feld nicht, und kein
   Connector baut eine SSH-Verbindung als Transportabsicherung auf.
+- `peerTrust` vor der Übergabe aus `PRV-CT-87` —
+  [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md) (`tls`, TB-15) und
+  [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md) (`ssh`, SB-12); die Felder entstehen dort.
 - Entfernen, das einen Zugang erweitert, und Zurückhalten je Bindung —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md). Bis dahin gilt jedes Entfernen als
   einschränkend. Deshalb bindet bis slice-672 keine Hauptquelle eine andere Fachdomäne als `iam` an die Bibliothek;
@@ -164,6 +167,8 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 | Unsichtbarer Inhalt | B, `PRV-CT-86` | Der Entzug eines unter B fehlenden Mitglieds oder Feldwerts sendet genau einen Aufruf, auch nach abgebrochenem Versuch; bei `REJECTED` `QUARANTINED` | Entzug ohne Aufruf `VERIFIED`; Regel nur beim ersten Lesen; `REJECTED` gilt als erfüllt |
 | Restore und Neustart | B, `PRV-CT-87` | Mit und ohne Restore-Angabe vor der Übergabe kein Zugriff auf Ziel oder Zugangsdaten; danach läuft der Entzug, der erweiternde Auftrag bleibt nach Restore `HELD` | Stand der Sicherung gilt; Auftrag vor der Übergabe übernommen |
 | Startfenster | B, `PRV-CT-87` | Übergabe kurz nach `READY` ohne Meldung und ohne Höchstwartezeit; ohne Übergabe je Auftrag eine Meldung und höchstens drei Übernahmen über drei Höchstwartezeiten | Meldung bleibt ganz aus; Übergabe setzt ihn nicht fällig; gemeldeter Auftrag wird ohne Grenze übernommen |
+| Lesesicht vor der Übergabe | B, `PRV-CT-87`, Lesesicht | Je nach Neustart, Restore mit und ohne Angabe: Vor ihrer Übergabe zeigt die Instanz `accessId` leer und `BINDING_VIOLATION` in `findings`, während eine zweite mit gelungener Übergabe die Zuordnung zeigt; nach der eigenen Übergabe zeigen beide dieselbe `accessId` wie zuvor | Sicht liest die gespeicherte Zuordnung; `findings` ohne `BINDING_VIOLATION`; Übergabe nach Neustart oder Restore vergibt eine neue Kennung |
+| Zugang aus dem Verlustfenster | B, `PRV-CT-87`, Lesesicht | Ein Zugang, der erst nach der Sicherung hinzukam, erhält nach dem Restore mit seiner Übergabe eine neue `accessId`, auf beiden Instanzen dieselbe | Zugang bleibt ohne Kennung; jede Instanz vergibt eine eigene |
 | Zwei Instanzen | B, `PRV-CT-87` | Die Instanz mit Übergabe führt auch einen von der anderen gemeldeten Auftrag ohne Wartezeit aus; zu einem Auftrag, der bei ihr vorübergehend scheitert, meldet die andere nichts | Gemeldeter Auftrag wartet auch dort; `claim` mit dem aktuellen Zeitpunkt |
 | Gesperrter Mandant | B, `PRV-CT-87` | Kein Zugriff auf Ziel oder Zugangsdaten | Mandantensperre vor dem Zugriff nicht geprüft |
 | Leserecht | Connector-Vertrag, `PTC-CT-09` | Ohne Leserecht `UNREADABLE`; das Entfernen eines unsichtbaren Mitglieds ist `REJECTED` | `ABSENT` statt `UNREADABLE`; kürzere Menge; `APPLIED` für ein unsichtbares Mitglied |
@@ -189,11 +194,15 @@ und e), Nr. 3, `SPEC-678` Nr. 1; [ADR-0170](../../adr/0170-zugangsdaten-einer-zi
 | Referenz | im Mandanten einmal · mehrfach · in einem anderen Mandanten, je als `DOMAIN_TARGET`, `TARGET` und Quelle |
 | Ausgang des letzten Aufrufs unter dem früheren Zugang | bestätigt und gelesen · nur bestätigt · unbekannt, je mit und ohne bestandenen Fall `PTC-CT-15` |
 | Lesen unter dem neuen Zugang | `FOUND` · `ABSENT` · Inhalt fehlt im Ergebnis |
-| Instanzen | eine · zwei, eine ohne Übergabe |
+| Instanzen | eine · zwei, eine ohne Übergabe; je Lesesicht vor · nach der eigenen Übergabe |
+| Zugang nach einem Restore | in der Sicherung · erst danach hinzugekommen |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Einplanung** (`open` → `next`): Ein Reviewer hat „Lesesicht vor der Übergabe“ und „Zugang aus dem Verlustfenster“
+gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`. Beide sind noch ungeprüft.
 
 **Start** (`next` → `in-progress`):
 [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) und

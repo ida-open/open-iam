@@ -364,7 +364,7 @@ Tresor.
   (Zählung bei `PSEUDONYMIZATION_UNAVAILABLE`, samt den Fällen aus V-1),
   [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) (P6 mit echter
   Validierung als E9, `PSEUDO-E2E-024` (e) als E10),
-  [slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md) (Validierungen am Prozessbefehl),
+  [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) (Validierungen am Prozessbefehl),
   [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) (`PSEUDO-E2E-024` (f)) und
   [slice-715](../open/slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md)
   (Höchstzahl je Installation).

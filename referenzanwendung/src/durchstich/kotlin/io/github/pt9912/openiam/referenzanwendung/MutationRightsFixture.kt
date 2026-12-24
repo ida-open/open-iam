@@ -1,12 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.api.Attribute
-import io.github.pt9912.openiam.blf.api.DeletionEntry
-import io.github.pt9912.openiam.blf.api.RecalculationBlock
-import io.github.pt9912.openiam.blf.testing.insertFixture
-import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.Attribute
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Calculated
@@ -16,14 +12,15 @@ import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
+import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationJob
-import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Relation
@@ -31,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -48,6 +46,8 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
 import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
@@ -55,10 +55,10 @@ import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.BLOCKER_TY
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK_PROCESS
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LOCKED
-import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PLANNED
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OBJECT_PROCESS
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OTHER_LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PERMISSION
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PLANNED
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.RESTORE_BLOCKER
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.RESTORE_KEEPER
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.RESTORE_OWNER
@@ -271,6 +271,17 @@ internal class MutationRightsFixture(
     /** Ereignisse der Kette des Mandanten in ihrer Reihenfolge. */
     fun auditDrafts(): List<AuditEventDraft> = app.unitOfWork.execute(scope) { tx ->
         app.auditChain.records(tx, scope, null, 1_000).map { it.event.draft }
+    }
+
+    /** Ersetzt den gespeicherten Inhalt der Stände von [packageId]; ihr Digest passt danach nicht mehr. */
+    fun corruptPackage(packageId: String) = connect().use { connection ->
+        connection.prepareStatement(
+            "UPDATE blf_rule_package_receipt SET content = '{}' WHERE tenant_id = ? AND package_id = ?",
+        ).use { statement ->
+            statement.setString(1, tenant.value)
+            statement.setString(2, packageId)
+            check(statement.executeUpdate() > 0) { "Kein Stand von $packageId" }
+        }
     }
 
     /** Jede gespeicherte Zeile des Audits als Text, in der Reihenfolge der Kette. */
@@ -569,8 +580,8 @@ internal class MutationRightsFixture(
         app.commands.update(actor, ObjectUpdate(command, "identity", identity, version, values))
     }
 
-    /** Führt fällige Prozessschritte aus, bis keiner mehr fällig ist. */
-    fun drainProcesses() {
+    /** Führt fällige Prozessschritte an [app] aus, bis keiner mehr fällig ist. */
+    fun drainProcesses(app: Basiskomposition = this.app) {
         repeat(DRAIN_LIMIT) {
             if (app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).processed == 0) return
         }

@@ -230,7 +230,9 @@ private class KorrelationsMandant(
         correlationIdTokenMaxLength = maximum,
         lease = { take ->
             {
-                attempts.incrementAndGet()
+                // Zählt jede Leihe außer denen des Archivtransports, der unabhängig vom Aufruf läuft. Kopplung: Der Name
+                // ist der des Fadens in ArchiveTransport.start.
+                if (Thread.currentThread().name != "archive-delivery") attempts.incrementAndGet()
                 take()
             }
         },

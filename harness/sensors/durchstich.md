@@ -40,9 +40,15 @@ Berechtigungsmodell am Objektport. Er prüft je Ereignis die ausgewerteten Stän
 außerhalb des Audits, das Zurückschreiben am verletzten Objekt, frühere Auditzeilen nach einem neuen Stand und eine
 ruhende Beziehung aus der Identitätsverwaltung. Eine neue Beziehung zu einer ausgetretenen Identität zählt bei Anlage,
 Änderung und `createRelation` als ruhend (`SPEC-461` Nr. 3, `SPEC-340` Nr. 3 d), `SPEC-123`; Objektteil von
-`REG-E2E-013`). Je Befehlsart endet ein Prozess auf einen Typ mit aktiver Validierung ohne Wirkung in `FAILED` und
-schreibt, wenn die Validierung einem anderen Typ gilt. Grenze: Ein Prozess wertet keine Validierung aus.
-· seit slice-302
+`REG-E2E-013`). · seit slice-302
+
+Je Befehlsart eines Prozesses endet die Instanz ohne Wirkung in `FAILED`, wenn eine Validierung den Stand nach dem
+Befehl verbietet, und wirkt, wenn sie allein den Stand davor verbietet; das Audit nennt je Befehl die ausgewerteten
+Regeln. Ein nicht ladbarer Stand lässt keinen Befehl wirken. Mit Objekt- und Relationsbefehl führt eine verletzte
+Validierung allein bei eigenem Vorteil zum Stand des Ereignisses, und wer sie zu seinen Gunsten öffnete, erhält das
+Recht nicht.
+Dazu Wiederholung und `FAILED` nach `retryPolicy` und die Rollenbefehle, die keine Validierung auswerten (`SPEC-461`
+Nr. 3, `SPEC-401` Nr. 3 b), e) und Nr. 4 d), `SPEC-402` Nr. 7 f)). · seit slice-696
 
 Die Neuberechnung mit einer Textregel beobachtet das abschließende Zeichenintervall, Begrenzung auf die
 Textlänge und das ungesetzte berechnete Attribut bei fehlendem Eingabewert (`SPEC-460`, `SPEC-461`).
