@@ -122,7 +122,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [x] Ändert der Diff entgegen §3 den Start oder die Verdrahtung der Komposition, fährt der Implementer
       `make e2e-embedded` einmal zusätzlich vor dem Review; die Läufe an der Closure bleiben geschuldet.
-- [x] `make gates` grün: Exit 0 auf `db82d1e7d`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün: Exit 0 auf `db82d1e7d` und auf `main` auf `0a8038a95`, siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -416,7 +416,7 @@ hat, den eine Validierung liest, zählt als Urheber des Befehls.
   ohne gültigen
   Stempel.
 
-  **Ausstehend:** `make gates` auf `main` nach dem Merge.
+  **Lauf auf `main`:** `make gates` Exit 0 auf `0a8038a95`, dem Merge dieses Slice.
 - **Lerneintrag, benannte Lücke:** `SPEC-402` Nr. 7 f) sagt „jede“ Position und „jede“ Kantenmenge. Die Satztabelle
   nannte dafür Zellen mit nur einer Regel, einem Schritt und einem Ziel und galt damit als vollständig. Fünf Mutationen
   blieben grün. Der Code war richtig; ein späterer Bruch hätte einer Person über einen fremden Prozess ein Recht geben
