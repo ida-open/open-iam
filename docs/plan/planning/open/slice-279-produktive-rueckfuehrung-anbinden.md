@@ -48,7 +48,8 @@ eingebundene Identitätsverwaltung nutzbar.
 
 **Ausdrücklich NICHT in diesem Slice**
 
-- Schlüsselwechsel und Migrationsläufe gehören zu `slice-280`, da dieser Port einzelne Freigaben trägt.
+- Der Schlüsselabgleich gehört zu `slice-280`, die Läufe zu `slice-739` und `slice-740`, da dieser Port einzelne
+  Freigaben trägt.
 - Die breite Kern-Fixture, der Scanner und die vollständigen E2E-Fälle gehören zu
   [`slice-168`](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md). Dieser Slice belegt
   die Zustandsübergänge und die einmalige Ausgabe am realen Einstieg.
@@ -106,6 +107,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-security` | neu | Kernport, Freigabezustand und Fehlerabbildung |
 | `DefaultAuthorizationStep` | anbinden | Zugangsprüfung im Kern |
 | `DefaultCommandLedger` und `ChainedAuditWriter` | anbinden | Wiederholung und Commit des Audits |
+| `blf-security` · `…/security/pseudonym/`, Öffnen eines Tresoreintrags (`reidentify`, `SPEC-237` Nr. 5) | neu, wenn [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) es noch nicht gebaut hat | Beide Slices öffnen über dieselbe Funktion; wer zuerst baut, legt sie an, der andere nutzt sie. Keiner ist Vorgänger des anderen |
 | Schemaressource in `blf-security` | erweitern | Mandantenbezogene Freigabe und persistierte Zeitgrenze |
 | `RecordStore` und `UnitOfWork` | anbinden | Bedingte Zustandswechsel und Commit vor Ausgabe |
 | Basiskomposition | anbinden | Objekt-, Schlüssel-, Tresor- und Auditpfad |
