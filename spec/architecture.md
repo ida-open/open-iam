@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-12-23.
+**Status:** Aktiv. **Letzte Änderung:** 2026-12-24.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -446,6 +446,7 @@ Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 | `PolicyDataSource` | `blf-api` | Persistenzadapter, umschlossen vom Dekorator aus [`ARC-061`](#arc-061) | `blf-policy`; Engine (Vorschau; in Regeln allein die Gleichheitsformen, auch ohne `blf-policy`) |
 | `PlannedRelationSource` | `blf-api` | `open-iam-access` | Prüfung auf eigene Vorteile ([`ARC-085`](#arc-085)) |
 | `InitializationParticipant` | `blf-api` | teilnehmende Module und Adapter, auch [`ARC-055`](#arc-055) mit den Mindestlängen je Aussteller, [`ARC-115`](#arc-115) mit den Einträgen der Installation und [`ARC-116`](#arc-116) mit dem Abgleich der Vertrauensstände | Initialisierung ([`ARC-103`](#arc-103)) |
+| `TransportSecurity`, `TransportSecurityFactory` | `blf-api` | `blf-security` | `blf-provisioning` ([`ARC-222`](#arc-222)), Connectoren ([`ARC-223`](#arc-223), [`ARC-049`](#arc-049)) |
 | `EffectiveRoleSource`, `ResponsibilitySource` | `blf-api` | `open-iam-access` | Autorisierung und Prüfung ([`ARC-082`](#arc-082) bis [`ARC-085`](#arc-085)) |
 | `RightsChangeGuard`, `PolicyModelCompiler` | `blf-api` | `blf-policy` | Mutationen bzw. Regelkatalog |
 | `DerivedValueParticipant` | `blf-api` | `open-iam-provisioning` | Neuberechnung am Ende einer Tilgung ([`ARC-003`](#arc-003)) |
