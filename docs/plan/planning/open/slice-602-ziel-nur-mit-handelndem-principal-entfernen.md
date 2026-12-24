@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-357` Nr. 2 bis Nr. 4 · `SPEC-368` (`OPERATOR_BINDING_ACTOR_MISSING`) · `SPEC-402` Nr. 5
 · `SPEC-440` Nr. 6 d) und g) · `SPEC-101` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-602.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-22.
 
