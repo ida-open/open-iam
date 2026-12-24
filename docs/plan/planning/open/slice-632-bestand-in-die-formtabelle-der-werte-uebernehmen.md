@@ -19,7 +19,7 @@ c)) · [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-
 Nr. 3 · `SPEC-241` Nr. 1 · `SPEC-124` · `SPEC-402` Nr. 3 c) · `SPEC-418` · `SPEC-462` Nr. 6 c) · `SPEC-492` Nr. 3 a) —
 gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-632.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -171,7 +171,7 @@ ist.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Bau ist nach Angabe des Koordinators vom Nutzer freigegeben (2026-12-24).
+**Freigabe:** Der Bau ist vom Nutzer freigegeben (2026-12-24).
 
 **Einplanung** (`open` → `next`): Der Planreview hat den Start blockiert
 ([Bericht](../../../reviews/2026-12-24-slice-632-plan-review.md)); F-1 bis F-8 sind eingearbeitet. Offen ist die

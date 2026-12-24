@@ -124,3 +124,70 @@ Satztabelle ohne Zeile
 bleiben. F-5 bis F-8 blockieren nicht. Danach genügt eine Nachschau auf diese vier Punkte.
 
 **Übergabe:** Die Findings gehen an den Planner. Der Report ersetzt keine Verifikation.
+
+
+---
+
+## Nachschau — 2026-12-24
+
+**Gegenstand:** Plan von `slice-632`, Commit `4c7a49757`, Diff gegen `df4150482`.
+**Skill:** `.harness/skills/reviewer.md` @ Version 18 · **Modell:** claude-opus-5-6
+
+**Gefahren** ist allein eine Probe des gepinnten d-migrate 1.18.0 an einer vorhandenen Schemadatei der Fixtures. Alles
+andere ist am Code und an der Spezifikation gelesen.
+
+### Stand der Befunde
+
+| ID | Stand | Beleg |
+|---|---|---|
+| F-1 | erledigt | Regel „Offenes Ereignis“ in §3, B5 in zwei Zeilen mit einer Mutation je Klasse |
+| F-2 | erledigt | Schemadatei als Pflichtangabe, B7; die Zuordnung weicht zu Recht vom Bericht ab, siehe unten |
+| F-3 | erledigt | B4 mit den Mutationen „Prüfung auf `RUNNING` fehlt“ und „jede Instanz bricht ab“ |
+| F-4 | erledigt | Reihenfolge der Sperren in §3, B8 |
+
+F-5 bis F-8 sind ebenfalls eingearbeitet.
+
+### Zuordnung der Tabellen
+
+**Der Wortlaut des Berichts zu F-2 war an einer Stelle falsch.** Er wollte die Namen `pfm_` und `pfv_` aus der Spalte
+`a_<attributeId>` bilden. Die Spalte steht in Kleinschreibung, die Hexziffern entstehen aus der `attributeId` wie
+deklariert (SPEC-256 Nr. 2 und Nr. 9). Der Weg des Planners über die Schlüssel von `state` ist richtig.
+
+| Frage | Ergebnis |
+|---|---|
+| Zwei `attributeId`, die sich nur in der Schreibung unterscheiden | An einem Typ nicht möglich: Die Registrierung weist sie ab (SPEC-253 Nr. 2), und die Ableitung bricht an der doppelten Spalte ab (`SnapshotSchemaTables.kt` · `objectTable`). Führt die Historie eine ältere Schreibweise, ergibt nur eine der beiden die Hexziffern |
+| Verkürzung langer Namen | Es gibt keine: `typeId` und `attributeId` haben höchstens 40 Zeichen, `obj_<typeId>_history` damit höchstens 52. `identifier` weist einen zu langen Namen ab. Die `typeId` ist klein geschrieben und aus dem Fremdschlüssel wörtlich lesbar |
+| Gelöschte Historie | Löschen entfernt Objekt, Historie und Formen gemeinsam. Zeilen in `pfm_` ohne Historie des Objekts entstehen so nicht |
+| Redigierte Historie | Kein Hauptcode ändert `state`; das einzige `UPDATE` an der Historie schreibt `provenance`. Der geltende Wert steht auch in der Historie |
+| Abbruch ohne Treffer | Richtig: Zeilen in `pfm_` ohne passenden Schlüssel sind ein widersprüchlicher Bestand. Ist `pfm_` leer und passt kein Schlüssel, gibt es nichts zu übernehmen |
+| DDL je `pfv_` getrennt | Baubar: `schema migrate` zwischen der Datei ohne und mit einer `pfv_` liefert genau diese Tabelle mit Fremdschlüssel und Index |
+
+B1 mit Großbuchstaben, B7 und B9 passen dazu; ihre Mutationen treffen. In B1 führt die Bildung aus dem Spaltennamen zum
+Abbruch, in B9 fehlt sonst der Bestand ohne Meldung.
+
+### Neue Befunde
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | MEDIUM | **Der Plan regelt nicht, was gilt, wenn `pfm_` in der Datei steht, in der Datenbank aber fehlt**, und er nennt die Reihenfolge zur übrigen Migration nicht. **Fehlerszenario:** Eine neue Version führt ein weiteres stabiles Attribut ein. Der Lauf scheitert an dessen fehlender `pfm_`. Der Betreiber fährt deshalb zuerst die übrige Migration; sie legt alle `pfv_` leer an, auch die des alten Attributs. Danach meldet der Lauf „bereits eingerichtet“, und die früheren Formen fehlen ohne Meldung. | SPEC-256 Nr. 9 f) | Plan §3, „Zuordnung“ und „DDL“, B6, B9 | ja — `make integration-test-blf-persistence-postgresql` | Reihenfolge ohne Festlegung |
+| N-2 | LOW | Dass die Zuordnung die Schreibung beachtet, wenn die Historie zwei Schreibweisen führt, hat keine Zelle. | SPEC-256 Nr. 9 | Plan §3, B1 | ja — Integrationslauf | Wertklasse ohne Zelle |
+
+**Wortlaut zu N-1, §3 nach „DDL“:** „**Reihenfolge.** Der Lauf steht vor jeder anderen Migration, die `pfv_` anlegt; die
+Bedienung sagt es zuerst. Fehlt zu einer `pfv_` der Datei die `pfm_` oder die Tabelle `obj_` in der Datenbank, legt der
+Lauf diese `pfv_` nicht an, sondern nennt sie als Aufgabe der übrigen Migration. Führt die Historie für ein solches
+Attribut dennoch Werte der Form `D1.<keyId>.<mac>`, bricht er ab. Fehlt danach keine andere `pfv_`, endet er ohne
+Wirkung.“
+
+**Wortlaut zu N-1, neue Zelle B10** (Integration), dazu in der Satztabelle B10 bei `SPEC-256` Nr. 9 f) Satz 1:
+
+| Klasse | Erwartung | Rote Mutation |
+|---|---|---|
+| (a) zwei stabile Attribute in der Datei, `pfm_` nur für eines vorhanden; (b) wie (a), aber die Historie führt Formen des anderen | (a) die `pfv_` des vorhandenen entsteht und ist gefüllt, die andere fehlt und ist genannt; (b) Abbruch ohne Wirkung | (a) fehlende `pfm_` bricht ab; oder die leere `pfv_` wird angelegt; (b) Historie nicht gelesen |
+
+**Wortlaut zu N-2, B1 ergänzen:** „eine frühere Version führt das Attribut zusätzlich in anderer Schreibung“ — „dieser
+Schlüssel zählt nicht“ — Mutation „Vergleich ohne Unterschied der Schreibung“.
+
+### Verdikt der Nachschau
+
+**Start blockiert:** nein. F-1 bis F-4 sind erledigt, die Abweichungen des Planners sind richtig und eindeutig. N-1 geht
+als fertiger Wortlaut vor dem ersten Code in den Plan; N-2 blockiert nicht. Eine weitere Nachschau ist nicht nötig.
