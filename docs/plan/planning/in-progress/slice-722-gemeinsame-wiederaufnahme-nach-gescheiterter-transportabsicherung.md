@@ -85,9 +85,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | KDoc von `resumeTarget`: beide Gründe |
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ResumeTargetScenarios.kt` | update | WA-1 bis WA-3; Menge in `effect` |
 | `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/memory/MemoryOrderBatch.kt`, `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderCatalog.kt` | update | Menge des Doubles, drei neue Verletzungen |
+| `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/ViolationTests.kt` | update | `@spec` am Fall der Verletzungen von `resumeTarget` |
 | `docs/user/ziele-und-quellen.md` | update | Schritt 3 unter „Entscheiden“: auch `TRANSPORT_NOT_SECURED`, nachdem die Ursache behoben ist |
 | `spec/architecture.md` | update | `resumeTarget`, Diagramm und Text: beide Gründe wie in `SPEC-483` Nr. 6 |
-| `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Zeilen der geänderten Läufe; Matrix neu erzeugt |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt, Stempel der gefahrenen Einheiten |
+
+`harness/README.md` und `harness/sensors/contract-test.md` nennen die Menge von `resumeTarget` nicht und bleiben
+unverändert (P-6 des Plan-Reviews).
 
 Alle Zellen laufen als Vertragsfälle in `make contract-test`.
 
@@ -112,12 +116,24 @@ nicht beobachtbar (Grenze `NO_RESUME` von `POR-SC-07`); beides belegt `PROV-E2E-
 | `PROV-E2E-003` | [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), vollständig |
 | Berechtigung, leere Menge, nicht lesbare Aufträge | Bestand der Szenarien |
 
-**Zustandsraum (vorläufig):**
+**Zustandsraum:**
 
 | Achse | Stände |
 |---|---|
 | Grund | `RETRIES_EXHAUSTED` · `TRANSPORT_NOT_SECURED` · je einer der zwölf übrigen |
-| Auftrag | aktuell · überholt; dieses · anderes Ziel |
+| Auftrag | aktuell · überholt; dieses · anderes Ziel; `QUARANTINED` · jeder andere Zustand |
+
+Erwartung je Zelle, alle in `POR-SC-07`, nach `SPEC-483` Nr. 6 und `SPEC-119` Nr. 3 d):
+
+| Grund | `QUARANTINED`, aktuell, dieses Ziel | überholt | anderes Ziel | anderer Zustand |
+|---|---|---|---|---|
+| `RETRIES_EXHAUSTED` | aufgenommen (WA-1) | `REJECTED`, unverändert (WA-3) | unverändert, nicht genannt | unverändert, nicht genannt |
+| `TRANSPORT_NOT_SECURED` | aufgenommen (WA-1) | `REJECTED`, unverändert (WA-3) | unverändert, nicht genannt | unverändert, nicht genannt |
+| die zwölf übrigen | unverändert, nicht genannt (WA-2) | nicht gefahren: schon der Grund schließt aus | nicht gefahren, ebenso | nicht gefahren, ebenso |
+
+Ziel und Zustand laufen je mit beiden Gründen. Ihre Verletzungen im Katalog (`SET_ALL_TARGETS`, `SET_IGNORES_STATE`)
+wirken auf beide Gründe; dass die Zellen mit `TRANSPORT_NOT_SECURED` für sich tragen, belegen zwei Mutationen in der
+Wegwerfkopie: anderes Ziel bzw. anderer Zustand zählt allein bei diesem Grund.
 
 ## 4. Trigger
 
