@@ -129,8 +129,8 @@ Aussagen-Berührung steht hier gar nicht.
 **Matrix.** „Unit“ läuft in `make test` (`OperatorBindingActorTest.kt`), „Vertrag“ in denselben Szenarien am
 Double (`DrivingMemoryContracts.kt`) und am Kern (`OperatorBindingAdoptionTest.kt`). An PostgreSQL laufen die Szenarien
 seit `slice-402` nicht; dort hält `OperatorBindingPostgresTest.kt` Belegung und Ziele aus P6 und das Gelingen aus P8.
-Wo nichts anderes steht, entfernt die Übergabe ein Ziel, und `changedBy` fehlt. Die Vertragszellen erweitern `OBP-SC-07` und
-`OBP-SC-08`; eine neue Kennung entsteht nicht.
+Wo nichts anderes steht, entfernt die Übergabe ein Ziel, und `changedBy` fehlt. Die Vertragszellen erweitern
+`OBP-SC-07` und `OBP-SC-08`; eine neue Kennung entsteht nicht.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|

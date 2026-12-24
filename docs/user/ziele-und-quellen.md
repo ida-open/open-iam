@@ -27,8 +27,8 @@ Die Konfiguration eines Mandanten nennt nur ihre Kennung, nie ein Secret.
 
 **Wen das Audit nennt:** die Person aus `changedBy`, auch bei einer abgewiesenen Übergabe. Fehlt die Angabe, steht dort
 das System (`system`, `operator-binding`). Dasselbe gilt für eine Angabe, die niemanden nennt: Aussteller oder Person
-ist leer, besteht nur aus Leerraum oder enthält unzulässige Zeichen, oder der Aussteller ist `system`. Eine
-solche Angabe meldet das Framework je Übergabe mit einem Logeintrag `WARN`, der `changedBy` und den Mandanten nennt,
+ist leer, besteht nur aus Leerraum oder enthält unzulässige Zeichen, oder der Aussteller ist `system`. Eine solche
+Angabe meldet das Framework je Übergabe mit einem Logeintrag `WARN`, der `changedBy` und den Mandanten nennt,
 nicht aber den übergebenen Wert. Korrigieren Sie sie in Ihrem Auslöser.
 
 **Erfolg:** Die Übergabe wird angenommen; geänderte Stände erfasst das Audit (`OPERATOR_BINDING_CHANGE`). Eine
@@ -64,7 +64,8 @@ denselben Namen für verschiedene Verzeichnisse, melden sie eine Überschneidung
 
 **Wenn es scheitert:** `OPERATOR_BINDING_INVALID` oder, wenn die Übergabe ein Ziel ohne Handelnden entfernt,
 `OPERATOR_BINDING_ACTOR_MISSING` (nichts wird übernommen). Ohne übernommene Bindung scheitern Quellenläufe
-(`SOURCE_UNAVAILABLE`), und Aufträge warten. Eine Verbindung zu einer Adresse außerhalb der Bindung wird nicht aufgebaut (`BINDING_VIOLATION`).
+(`SOURCE_UNAVAILABLE`), und Aufträge warten. Eine Verbindung zu einer Adresse außerhalb der Bindung wird
+nicht aufgebaut (`BINDING_VIOLATION`).
 
 **Keine zweite Person prüft Bindungen und die übrige Connector-Konfiguration:** Wer sie festlegt, kann **allein**
 ändern, wo und womit ein Auftrag wirkt, etwa die Adressen eines Ziels oder einen Kubernetes-Connector von
