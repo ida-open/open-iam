@@ -187,7 +187,44 @@ Verifikation und Lerneintrag.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Entsteht bei der Closure.
+Entsteht bei der Closure. Belege des Implementers dafür:
+
+**`javap -public` auf `TenantModelPolicy`, `2b22c9bba` gegen `db535ecc8`** (gepinnte JDK 21; Pakete in den Typen
+gekürzt). Unverändert stehen da:
+
+```text
+public TenantModelPolicy(Function0<? extends CatalogView>, Function1<? super String, SchemaSnapshot>,
+    Function3<? super Transaction, ? super TransactionScope, ? super PackageRef, String>,
+    Collection<SchemaSnapshot>, Function1<? super TenantId, Unit>);
+public TenantModelPolicy(Function0<? extends CatalogView>, Function1<? super String, SchemaSnapshot>,
+    Function3<? super Transaction, ? super TransactionScope, ? super PackageRef, String>,
+    Collection<SchemaSnapshot>);
+public TenantModelPolicy(Function0, Function1, Function3, Collection, int, DefaultConstructorMarker);
+```
+
+Der ganze Unterschied der Ausgabe:
+
+```text
+> public final Function0<Long> getNanoTime$io_github_pt9912_openiam_blf_policy();
+> public TenantModelPolicy(Function0, Function1, Function3, Collection, Function1, Function0,
+>     DefaultConstructorMarker);
+```
+
+Dazu kommt die Klasse `TenantModelPolicy$WithNanoTime` mit `INSTANCE` und `create`, in Kotlin `internal`.
+
+**Mutationen** auf `db535ecc8` in einer Wegwerfkopie, je mit den 27 Fällen von `TenantModelPolicyTest` auf JDK 21;
+ohne Mutation sind alle grün:
+
+| Zelle | Mutation | Rot |
+|---|---|---|
+| ZP-1 | `>=` statt `>` | „Entscheidung von genau 1000 ms erlaubt wie ohne Verzoegerung“ |
+| ZP-1 | `jetzt > start + Grenze` | „Zeitlimit misst die Dauer auch nahe am groessten Wert der Zeitquelle“ |
+| ZP-2 | Prüfung entfernt; Vergleich in ganzen Millisekunden | je „Entscheidung ueber 1000 ms ist POLICY_UNAVAILABLE“ |
+| ZP-3 | fester Wert; `System.currentTimeMillis`; je Konstruktor eine andere Quelle | je „Oeffentliche Konstruktoren messen mit der laufenden Uhr“ |
+| ZP-1, ZP-2 | Beginn mit `System.nanoTime` statt der Quelle | beide Fälle über 1000 ms und nahe am größten Wert |
+| ZP-1 | Ende mit `System.nanoTime` statt der Quelle; Grenze 999 ms | je „Entscheidung von genau 1000 ms erlaubt wie ohne Verzoegerung“ |
+| ZP-2 | Grenze 1001 ms | „Entscheidung ueber 1000 ms ist POLICY_UNAVAILABLE“ |
+| ZP-4 | `Thread.sleep(1_100)` in einem Fall von `TenantModelPolicyTest` | `solid-check.sh` Exit 1, `SOLID-ZEIT-01` `FAIL`; ohne Mutation Exit 0, `0 Befund(e)` |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
