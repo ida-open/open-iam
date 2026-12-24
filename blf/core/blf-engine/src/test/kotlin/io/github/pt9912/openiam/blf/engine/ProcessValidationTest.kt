@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.RelationRef
@@ -188,6 +189,30 @@ internal class ProcessValidationTest : ProcessValidationFixture() {
             relate("department", stored, unit), unrelate("reviewers", stored, unit),
         )) broken(command, ErrorCode.EVALUATION_ERROR)
         assertEquals(4, judged.size)
+    }
+
+    /**
+     * Die Lesung der Abteilung endet mit dem Ausfall der Pseudonymisierung: Jeder Befehl weist ohne Ereignis ab, bevor
+     * der Rechtevergleich fragt.
+     *
+     * @spec SPEC-401 Nr. 3 e) (3) Abweisung mit `PSEUDONYMIZATION_UNAVAILABLE`
+     * @spec SPEC-401 Nr. 4 d) der Ausfall der Pseudonymisierung geht dem eigenen Vorteil vor
+     */
+    @Test
+    fun `der Ausfall der Pseudonymisierung ist an jedem Befehl eine Abweisung ohne Ereignis`() {
+        val stored = seed("article", 1)
+        val (unit, linked, other) = listOf(2L, 3L, 4L).map { seed("unit", it, "blank" to no()) }
+        link("department", stored, unit, 1)
+        link("reviewers", stored, linked, 2)
+        activate("check", "1", attr("blank", "department"))
+        beneficiary = P
+        afterFind = { if (it.id == unit.id) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) }
+
+        for (command in listOf(
+            update(stored, score(1)), relate("reviewers", stored, other), unrelate("reviewers", stored, linked),
+            replace("reviewers", stored, linked, other),
+        )) assertEquals(null, rejected(command, ErrorCode.PSEUDONYMIZATION_UNAVAILABLE).event, "$command")
+        assertEquals(emptyList<Any>(), judged)
     }
 
     /**

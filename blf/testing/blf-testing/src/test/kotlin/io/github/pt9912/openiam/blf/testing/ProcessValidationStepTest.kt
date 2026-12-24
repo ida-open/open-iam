@@ -26,6 +26,12 @@ internal class ProcessValidationStepTest {
 
     private fun evaluated(vararg matched: String) = AuditEvaluation(CHECK, "1", matchedRuleIds = matched.toList())
 
+    /** Der Inhalt der Validierung passt danach nicht mehr zu ihrem Digest. */
+    private fun ProcessValidationKernelWorld.corrupt() {
+        val active = catalog.active.getValue(TENANT)
+        active[1] = active[1].copy(canonical = active[1].canonical.replace("Denied", "Passed"))
+    }
+
     private fun ProcessValidationKernelWorld.assertNoEffect(state: State, code: ErrorCode, what: Any) {
         assertEquals(state, advance(), "$what")
         assertEquals(null, effect(), "$what")
@@ -198,9 +204,29 @@ internal class ProcessValidationStepTest {
             val world = ProcessValidationKernelWorld(kind, kind.writes("verboten"))
             world.judge = { name, _ -> ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { name == "vorteil" } }
             world.order("erlaubt", changed = "vorteil")
-            val active = world.catalog.active.getValue(TENANT)
-            active[1] = active[1].copy(canonical = active[1].canonical.replace("Denied", "Passed"))
+            world.corrupt()
             assertEquals("setzen", world.advance().step, "$kind")
+            assertEquals(null, world.effect(), "$kind")
+            assertEquals(emptyList<Any>(), world.selections(), "$kind")
+            assertEquals(listOf(CHECK), world.loadRejections(), "$kind")
+        }
+    }
+
+    /**
+     * Wie zuvor, aber O führt über `BRANCH` am Befehl vorbei und lädt den Regelstand der Validierung nicht.
+     *
+     * @spec SPEC-041 i)
+     * @spec SPEC-401 Nr. 4 d) allein `OWN_ADVANTAGE_REJECTED` führt zu O
+     */
+    @Test
+    fun `ein nicht ladbarer Regelstand fuehrt auch nicht zu einem O, dessen Weg den Befehl auslaesst`() {
+        for (kind in Kind.entries) {
+            val world = ProcessValidationKernelWorld(kind, kind.writes("verboten"), only = "vorteil")
+            world.judge = { name, _ -> ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { name == "vorteil" } }
+            world.order("erlaubt", changed = "vorteil")
+            assertEquals(tried(0), world.advance(), "$kind")
+            world.corrupt()
+            assertEquals(tried(1), world.advance(), "$kind")
             assertEquals(null, world.effect(), "$kind")
             assertEquals(emptyList<Any>(), world.selections(), "$kind")
             assertEquals(listOf(CHECK), world.loadRejections(), "$kind")

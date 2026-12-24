@@ -186,9 +186,20 @@ E2E in `ProzessValidierungPostgresTest`, den Teil zum Ziel ein Unit-Fall.
 
 **Zu A7:** Neben der Validierung lädt auch der gebundene Rechtevergleich die aktiven Regelstände und weist denselben
 Ladefehler vorher ab. Der Unit-Fall fährt deshalb zusätzlich ohne Rechtevergleich; dort lädt allein die Validierung.
-Ein Rückgriff auf O nach einem Ladefehler hätte dasselbe Ergebnis, weil O denselben Stand lädt; diese Mutation macht
-den Fall nicht rot. In der Stufe E2E lädt außerdem die Ereignisannahme des Prozesskerns jeden aktiven Stand; der Fall
-wird dort erst rot, wenn alle diese Stellen den Ladefehler übergehen.
+Führt O zum selben Befehl, lädt er denselben Stand und scheitert gleich; die Mutation „der Ladefehler führt zu O“
+bleibt dort ohne Folge. Liegt O auf einem anderen Weg, wechselt der Schritt den Weg, ohne zu laden. Diese Lage hat je
+Befehlsart einen eigenen Lauf in `ProcessValidationStepTest`, der unter der Mutation rot wird. In der Stufe E2E lädt
+außerdem die Ereignisannahme des Prozesskerns jeden aktiven Stand; der Fall wird dort erst rot, wenn alle diese
+Stellen den Ladefehler übergehen.
+
+**Zu W5:** `PSEUDONYMIZATION_UNAVAILABLE` aus der Validierung ist an Objekt- und Relationsbefehl `CommandRejected`
+ohne Ereignis (`SPEC-401` Nr. 3 e) (3)); ein Unit-Fall hält das je Befehl außer `CREATE_OBJECT`. Die Wiederholung ohne
+Versuch baut
+[slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md).
+
+**Zu B3:** Die Mutation „die Abweisung ist als Ergebnis aufgezeichnet“ fuhr der Reviewer; „eine Verletzung ueber alle
+Versuche endet FAILED und eine behobene wirkt einmal“ wurde rot
+([Review](../../../reviews/2026-12-24-slice-696-review.md)).
 
 **Prüferlisten von `make process-proof-check`:** nach diesem Plan ohne Änderung. Ändert der Bau doch `ProcessKernel`,
 `ProcessCommandStep` oder den Konstruktor von `Basiskomposition`, zieht er `tools/repo/process-proof/soll.tsv` nach und

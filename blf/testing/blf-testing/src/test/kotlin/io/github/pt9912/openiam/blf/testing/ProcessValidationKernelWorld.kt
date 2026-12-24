@@ -70,11 +70,12 @@ import java.util.UUID
  * Prozesskern mit den wirklichen Objekt- und Relationsbefehlen und den Validierungen aus [rules] am Typ [ARTICLE]. Die
  * Anlage eines Auftrags löst einen Prozess aus, dessen Befehl [kind] den Artikel nach dem Auftrag ändert; danach endet
  * eine Rolle. Eine spätere fremde Änderung des Auftrags macht N und O verschieden. Der Artikel gehört zur Abteilung
- * [department].
+ * [department]. Mit [only] geht der Prozess allein dann zum Befehl, wenn der Auftrag diesen Namen trägt, sonst gleich
+ * zum Ende der Rolle.
  */
 internal class ProcessValidationKernelWorld(
     private val kind: Kind, private vararg val rules: String, maxAttempts: Int = 3,
-    private val trigger: Trigger = Trigger.OBJECT,
+    private val trigger: Trigger = Trigger.OBJECT, private val only: String? = null,
 ) {
     /** Der Befehl schreibt `name` des Artikels bzw. seine Leitung; [verdict] liest den so geschriebenen Namen. */
     enum class Kind(val verdict: String) {
@@ -311,9 +312,14 @@ internal class ProcessValidationKernelWorld(
             Trigger.OBJECT -> """{"eventType":"ObjectChanged.v2","typeId":"$ORDER","change":"CREATED"}"""
             Trigger.RELATION -> """{"eventType":"RelationChanged.v2","relationTypeId":"$MARK"}"""
         }
+        val rule = if (only == null) "" else """{"ruleId":"weg","typeId":"$ORDER",
+            "when":{"op":"eq","args":[${attribute("name")},${text(only)}]},
+            "effect":{"kind":"DECIDE","decision":"JA","explanation":"Weg"}}"""
+        val branch = if (only == null) "" else """{"stepId":"pruefen","type":"EVALUATE_RULE","ruleId":"weg"},
+            {"stepId":"weg","type":"BRANCH","on":"pruefen","then":"setzen","otherwise":"beenden"},"""
         return """{"formatVersion":"1","packageId":"$PACKAGE","version":"1","schemaRefs":["$ARTICLE","$ORDER"],
-            "rules":[],"processes":[{"id":"pflegen","retryPolicy":{"maxAttempts":"$maxAttempts"},"trigger":$event,
-              "steps":[{"stepId":"setzen","type":"APPLY_COMMAND",$command},
+            "rules":[$rule],"processes":[{"id":"pflegen","retryPolicy":{"maxAttempts":"$maxAttempts"},"trigger":$event,
+              "steps":[$branch{"stepId":"setzen","type":"APPLY_COMMAND",$command},
                 {"stepId":"beenden","type":"APPLY_COMMAND","commandType":"END_ASSIGNMENT","fields":{
                   "assignmentId":{"op":"literal","type":"UUID","value":"${UUID(0, 7)}"}}}]}]}"""
     }

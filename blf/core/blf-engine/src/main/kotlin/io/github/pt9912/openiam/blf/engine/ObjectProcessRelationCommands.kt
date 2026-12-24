@@ -57,7 +57,8 @@ import java.util.UUID
  *
  * Eine Abweisung ist [CommandRejected] (SPEC-401 Nr. 3 e)); ein Ereignis `REJECTED` tragen die Abweisungen nach
  * SPEC-123 e) und `CAUSES_MISSING`; keines tragen `RELATION_INVALID`, auch aus einer Verletzung beim Einfügen,
- * `UNIQUENESS_VIOLATED` beim Einfügen, `OBJECT_VERSION_CONFLICT` beim Entfernen und eine Kennung außerhalb der Form.
+ * `UNIQUENESS_VIOLATED` beim Einfügen, `OBJECT_VERSION_CONFLICT` beim Entfernen, `PSEUDONYMIZATION_UNAVAILABLE` und
+ * eine Kennung außerhalb der Form.
  * `PERSISTENCE_UNAVAILABLE`, `ACCESS_DENIED` und `TransactionFailed` reichen unverändert durch.
  *
  * Grenze: Die Frage an den Port bei einem geschützten Merkmal (SPEC-382 Nr. 5 f)) und die Prüfung nach SPEC-404 laufen
@@ -334,7 +335,7 @@ class ObjectProcessRelationCommands internal constructor(
         /** Codes einer Abweisung ohne Ereignis (SPEC-123 e) und f)). */
         private val WITHOUT_EVENT = setOf(
             ErrorCode.RELATION_INVALID, ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.OBJECT_VERSION_CONFLICT,
-            ErrorCode.UNIQUENESS_VIOLATED,
+            ErrorCode.UNIQUENESS_VIOLATED, ErrorCode.PSEUDONYMIZATION_UNAVAILABLE,
         )
 
         private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
