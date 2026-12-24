@@ -37,7 +37,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Entfernen, das einen Zugang öffnet, gilt als Erweiterung und wartet auf dieselben Freigaben; eine Fachdomäne
 kann erweiternde Aufträge einer Zielbindung zurückhalten, auch schon bei der Initialisierung, ohne Entzüge anzuhalten.
 
-**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
+**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -63,7 +63,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Erweiterndes Entfernen:** Angaben an Klasse, Mitgliedern und Feld, Einstufung und Reihenfolge nach
       [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md); die Zellen zu `PRV-CT-89`, `PRV-CT-90`,
-      `PRV-CT-92`, `PRV-CT-93`, `PRV-CT-117`, `PRV-CT-141`, `PRV-CT-152` und `PRV-CT-156`, die vier zur Übernahme und
+      `PRV-CT-92`, `PRV-CT-93`, `PRV-CT-117`, `PRV-CT-141`, `PRV-CT-152` und `PRV-CT-156`, „Zurückgekehrter
+      weiterer Wert“ (`PRV-CT-05`), die vier zur Übernahme und
       die zu [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot,
       und `PTC-CT-11` läuft.
 - [ ] **Zurückhalten je Bindung:** `holdExtensions`, `releaseExtensions`, `confirmEnvironment` und Höchstalter nach
@@ -155,6 +156,7 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Teil unter der Restore-Sperre | B, `PRV-CT-90` | `{a, b}` nach `{c}` und nach leer: sofort ein Aufruf mit einem der beiden, der Rest `HELD`, auch bei Mitgliedern | Ganzer Auftrag `HELD`; sofort geleert |
 | Rückführung einer Abweichung | B, `PRV-CT-92` | `RESTORE` unter der Restore-Sperre: zusätzlicher Eintrag sofort entfernt, fehlender `HELD` | `UNION` als Ganzes verglichen |
 | Rangfolge der Werte | B, `PRV-CT-92` | `[DENY, ALLOW]`: `ALLOW` nach `DENY` läuft sofort, umgekehrt und bei einem Wert außerhalb der Liste `HELD` | Rangfolge nicht gelesen; Rangfolge umgekehrt; Wert außerhalb gilt als verengend |
+| Zurückgekehrter weiterer Wert | B, `PRV-CT-05`, „Entwurf ohne `PROCEED`“, `SPEC-677` Nr. 9 a) | `[DENY, ALLOW]`, `PTC-CT-15` bestanden, Frist 10 Minuten: Worker 1 füllt allein den Entwurf mit `ALLOW` und verliert die Lease; ein Auftrag danach setzt `DENY`, `VERIFIED`. Mit der Rückkehr ohne `PROCEED` mit `UNKNOWN` entsteht ein einschränkender Auftrag für `DENY`, auch unter der Erweiterungssperre, vor dem Ende der Frist nicht `VERIFIED`. Der Entwurf wirkt vorher: `DENY` wird mit dem nächsten Lesen wieder gesetzt | Auftrag gilt als erweiternd; Feld wird geleert; `ALLOW` bleibt stehen |
 | Einstufung am Istzustand | B, `PRV-CT-92` | Erweitert die Operation erst am gelesenen Istzustand, wird sie nicht gesendet und ein erweiternder Auftrag entsteht | Art allein aus der Ableitung |
 | Beleg | B, `PRV-CT-93` | Ohne Vollständigkeitsbeleg keine erweiternde Entfernung; fällt er vor dem Schreibaufruf weg, `REMOVAL_NOT_AUTHORIZED` | Ohne Beleg abgeleitet; Beleg beim Schreiben nicht geprüft |
 | Schutzmaßnahme `ABSENT` neben einem Bedarf | B, `PRV-CT-93` | Geleert ohne `DELETE`; ohne leerbaren Inhalt `PROTECTIVE_MEASURE_BLOCKED`; mit einer Löschfreigabe, die beide nennt, läuft nach Entfall des Bedarfs das `DELETE` | `DELETE` unter Konflikt; keine Meldung ohne leerbaren Inhalt; `DELETE` mit einer Freigabe, die die Maßnahme nicht nennt |
@@ -260,6 +262,10 @@ Lesen in `HELD`“. Aus der Fitness Function der Entscheidung liegt hier allein 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Einplanung** (`open` → `next`): Ein Reviewer hat „Zurückgekehrter weiterer Wert“ gegen die Spezifikation gelesen; der
+Bericht liegt nach der Vorlage unter `docs/reviews/`. Die Zelle ist noch ungeprüft
+([Review](../../../reviews/2026-12-24-offener-aufruf-ohne-lease-review.md)).
 
 **Start** (`next` → `in-progress`): [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md) liegt in `done/`.
 [ADR-0181](../../adr/0181-zurueckhalten-bei-der-initialisierung.md) ist angenommen, ihr Text steht gegengelesen in der

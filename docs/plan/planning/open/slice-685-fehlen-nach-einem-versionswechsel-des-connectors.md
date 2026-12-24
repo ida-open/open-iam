@@ -28,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Findet eine neue Version des Connectors ein Objekt nicht, gilt sein Entzug nicht als erledigt, und es entsteht
 kein zweites. Das Fehlen zählt erst, wenn die neue Version das Objekt einmal gezeigt hat.
 
-**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
+**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0196](../../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) angelegt. Er setzt neben der
 erneuten Vorlage aus slice-541 die neue Fassung aus slice-663 voraus, der dafür keinen Raum hat. Der Operator hat
@@ -68,10 +68,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 716, 671, 666, 676, 677, 682, 691, 695, 667, 663,
-      683 und 684 bleiben grün, auch `PRV-CT-28`, `PRV-CT-31` und `PRV-CT-39`, G-1 bis G-3 und G-4 mit der Ausnahme aus
-      slice-667. Den Übergangsfall „Versionswechsel bis slice-685“ aus slice-541 ersetzt VW-2; „Fall → Ziel“ nennt ihn
-      (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 734, 716, 671, 666, 676, 677, 682, 691, 695, 667,
+      663, 683 und 684 bleiben grün, auch `PRV-CT-28`, `PRV-CT-31` und `PRV-CT-39`, G-1 bis G-3 und G-4 mit der Ausnahme
+      aus slice-667. Den Übergangsfall „Versionswechsel bis slice-685“ aus slice-541 ersetzt VW-2; „Fall → Ziel“ nennt
+      ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);

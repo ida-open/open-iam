@@ -58,21 +58,14 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   an den Pflichtfällen der Slice-Pläne belegt.
 - Die Closure-Notiz verankert Prüfstand, Ausgang der Trigger-Prüfung und Carveout-Audit.
 - Das Trigger-Audit prüft auch [ADR-0225](../adr/0225-leserecht-des-connectors-belegen.md) (erster
-  Re-Evaluierungs-Trigger: ein Ziel, an dem keiner der drei Wege möglich ist). Meldungen von Open NET am 2026-12-24 zu
-  SR Linux im Container, Rechte über Rollen: An 26.3.3 kann eine Rolle ihre eigenen Regeln und ihre eigene Zuweisung
-  ohne Hinweis verbergen und beschränkt auch einen superuser (NETCONF `get-config`); gNMI `Get` lässt Verborgenes ebenso
-  ohne Hinweis weg. An 26.7.2 fehlen verbotene Einträge und Felder über NETCONF weiterhin ohne Hinweis;
-  `system configuration pathz use-exclusively` steht dort ohne Zutun auf `true`. Nicht gemessen: RADIUS, TACACS,
-  Hardware, gNMI an 26.7.2 und an beiden Versionen der Betrieb mit einer geladenen, allein geltenden Pathz-Policy, an
-  dem die Abfrage der Rechte nach der Dokumentation des Herstellers möglich sein kann. Ob der Trigger eingetreten ist,
-  entscheidet diese Messung. Bis dahin gilt das Ziel in jeder Konfiguration als nicht nachgewiesen. Empfehlung des
-  Architects: Die Entscheidung bleibt in beiden Fällen. Ein Mensch hat das noch nicht bestätigt.
-- Die Closure nennt den Stand dieser Messung. Belegt sie, dass an einem Ziel keiner der drei Wege möglich ist, trägt die
-  Closure den Fund im Beobachtungs-Register unter `BEO-ALL/ziel-ohne-beleg-des-leserechts` ein, mit `wave-004-kern` als
-  abgeschlossenem Vorgang im Beleg; vorher gibt es den Eintrag nicht, weil ein Verzeichnis ohne Beleg die
-  Register-Paarung rot werden ließe. Zeigt sie einen Weg, ist der Trigger nicht eingetreten, und der Eintrag entfällt.
-  Liegt noch kein Ergebnis vor, geht die Prüfung an die nächste Welle, die schließt. Schließt eine andere Welle früher,
-  übernimmt sie beide Punkte.
+  Re-Evaluierungs-Trigger: ein Ziel, an dem keiner der drei Wege möglich ist). Anlass war SR Linux: Gelten dort Rollen,
+  kann eine Rolle ihre eigenen Regeln ohne Hinweis verbergen. Open NET hat am 2026-12-24 an 26.3.3 und 26.7.2 im
+  Container einen Weg gemessen: Mit einer aktiven Pathz-Policy und `use-exclusively` auf `true` gelten die Rollen für
+  Pfade nicht, und `Pathz.Get` liefert die ganze Policy oder einen Fehler. In sechs Läufen mit je über 1300 Lesungen
+  fehlte der geprüfte Eintrag nie, wenn Wert und Policy davor und danach gleich waren und kein Verbot zeigten. Die
+  Abfrage der Rechte ist dort also möglich, und der Trigger ist nicht eingetreten; die Entscheidung bleibt. Allein mit
+  Rollen gilt das Ziel weiter als nicht nachgewiesen. Nicht gemessen: Hardware, RADIUS, TACACS. Den Nachweis je Klasse
+  führt erst `PTC-CT-36` am Connector. Ein Mensch hat das noch nicht bestätigt.
 
 ## 4. Slices in dieser Welle
 
