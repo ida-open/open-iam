@@ -256,7 +256,7 @@ nicht ab. Als nicht erreichbar zählen allein `keys`, die Wahl des Schlüssels u
 | Nr. 6 | Sperren bis zu einer Freigabe gelten auch für ihn und entstehen mit der nächsten Initialisierung | Ausnahme: Die Sperren bauen slice-674, slice-535 und spätere, §1 |
 | Nr. 6 | Eintrag für einen nicht geführten Mandanten | R-24 |
 | Nr. 6 | Der Betreiber entfernt die Angabe; solange er sie übergibt, auch erneut, wird ein gelöschter Prüfpunkt des Restores erneut signiert | Ausnahme: Handlung des Betreibers und benannte Grenze, steht in `betrieb-restore.md`; der Weg ist der aus R-5 |
-| Nr. 6 | Nach Starts ohne Angabe dieselbe Angabe unverändert erneut übergeben: Nachgelieferte Nachweise ergänzen festgehaltene Stände bis zur Freigabe der Restore-Sperre | Ausnahme: Kennzeichen und Restore-Sperre einer Fachdomäne gibt es hier noch nicht; Träger ist [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md), Zelle „Nachweis fehlt beim Restore“ |
+| Nr. 6 | Nach Starts ohne Angabe dieselbe Angabe unverändert erneut übergeben: Nachgelieferte Nachweise ergänzen festgehaltene Stände bis zur Freigabe der Restore-Sperre | Ausnahme: Kennzeichen und Restore-Sperre einer Fachdomäne gibt es hier noch nicht; Träger ist [slice-663](../open/slice-663-umfang-und-konfiguration-einer-zielbindung.md), Zelle „Nachweis fehlt beim Restore“ |
 | Nr. 6 | ausstehender Prüfpunkt hindert `READY` nicht; Nachholen ohne zweites Ereignis | R-5, R-19 |
 | Nr. 6 | ohne Angabe: Ablage ja, Lücke und Folgen nein | R-9 |
 | Nr. 8 a) | Module vor dem ersten Schreiben eines Moduls eingetragen | R-20; Ausnahme: `keeps_restriction_log`, slice-534 |
