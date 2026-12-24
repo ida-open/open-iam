@@ -130,3 +130,75 @@ annehmbar. Mit dem Wortlaut zu F-1 ist auch die Zeitgrenze annehmbar; eine Nachs
 
 **Übergabe:** Die Findings gehen an den Architect, F-4 an den Planner. S-1 und S-2 gehen in der vorgeschlagenen Fassung
 an den Menschen, zusammen mit F-1 bis F-3.
+
+## Nachschau vom 2026-12-24
+
+**Gegenstand:** Commit `1bc95404d`, allein die Stellen zu F-1 bis F-3 und ihre Ergänzungen; dazu ein noch nicht
+eingesetzter Satz für SPEC-119 Nr. 3 (S-3). Gelesen, nichts ausgeführt.
+
+**Ergebnis zum Commit:** annehmbar, ohne Auflage. F-1 bis F-3 sind behoben.
+
+| Stelle | Ergebnis |
+|---|---|
+| „sobald etwas davon gesendet sein kann“ | richtig; im Zweifel `UNKNOWN`, passt zu SPEC-139 und SPEC-149 |
+| Anmeldung, Sperre, Entwurf, Lesen nach dem Schreiben | richtig; der Vorrang eines anderen Ausgangs bleibt |
+| Freigeben und Verwerfen ändern den Ausgang nicht | richtig; ob das Ziel danach frei ist, prüft „der nächste Aufruf gelingt“ |
+| Startprüfung in SPEC-164, Fehlercode, `PRV-CT-204` | richtig; Gleichheit wird abgewiesen, 1 ms darunter gelingt |
+| `PTC-CT-28` mit (d) und (e) je Art von Aufruf | deckt die Zusage |
+
+### S-3: Verlängern der Lease
+
+> Der Worker verlängert die Lease allein zwischen zwei Aufrufen des Connectors und mit jedem PROCEED, nie während er auf
+> eine Antwort des Connectors wartet.
+
+**Ergebnis:** in der Sache richtig, so aber noch nicht einsetzen. Er passt zu SPEC-677 Nr. 1 e) und Nr. 3, zu SPEC-225
+Nr. 3 und zu Z-14 in slice-674. Diese Stellen setzen voraus, dass eine Lease während eines Aufrufs ablaufen kann.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | MEDIUM | Reicht der Rest der Lease vor dem ersten `PROCEED` nicht, ist kein Zähler festgelegt. SPEC-119 Nr. 3 a) zählt allein die abgelaufene Lease. Im Bestand geht der Auftrag sofort fällig nach `RETRYABLE`, ohne Zähler. Braucht ein `apply` vor dem Schreiben regelmäßig mehr als 265 s, beginnt er endlos neu, ohne Quarantäne und Meldung, auch ein Entzug. | SPEC-119 Nr. 3 a); SPEC-677 Nr. 9 b) | `OrderStateMachine.stopped`; `ProvisioningTest`, „ohne Rest der Lease …“ | ja | Fall ohne festgelegtes Ergebnis |
+| N-2 | MEDIUM | S-3 hat keine Prüfform. `PRV-CT-05` verlangt sogar „bis zur Antwort“ keinen Aufruf des Entzugs, ohne die Lease als Grenze zu nennen. | Reviewer-Rolle, Zusage ohne Prüfform | SPEC-682 Nr. 1, `PRV-CT-05` | ja, am Text | Zusage ohne Prüfform |
+| N-3 | LOW | Mit S-3 stimmt der Satz „Solange der Worker die Lease verlängert, wartet jeder jüngere Auftrag“ nicht mehr zum Fall: Während des hängenden Aufrufs verlängert er sie nicht. | SPEC-677 Nr. 1 e) | SPEC-678 Nr. 1, „bricht die Bibliothek nicht ab“ | ja, am Text | Folgestelle nicht nachgezogen |
+| N-4 | INFO | Der Bestand verlängert allein mit `PROCEED`, nicht zwischen `readState` und `apply`. | S-3 | `OrderProcessor.beforeWrite` | ja, Suche nach `renewed` | Bestand weicht vom Zielbild ab |
+
+**Langer regulärer Lauf:** Ja, er kann die Lease verlieren. Zwischen dem Beginn eines `apply` und dem ersten `PROCEED`,
+und ebenso zwischen zwei `PROCEED`, stehen mit den Vorgaben 265 s zur Verfügung. Das sind mindestens acht Aufrufe, die
+fast die ganze Summe von 35 s brauchen. Geschrieben wird danach nichts, der Schaden ist also allein die Verzögerung. Das
+ist hinnehmbar, wenn es nach N-1 zählt und so nach `PROVISIONING_MAX_READ_RETRIES` gemeldet in `QUARANTINED` endet.
+
+**Hängender Aufruf nach Ablauf der Lease:**
+
+- **Vor der Frage an `beforeWrite`:** Die Antwort ist `STOP`, es geht nichts hinaus.
+- **Nach `PROCEED`:** Der Aufruf kann noch hinausgehen oder wirken; verhindern kann das niemand. Sein Eintrag steht in
+  `calls`, die Frist beginnt mit der Übernahme, frühestens 300 s nach dem `PROCEED`. Bis zu ihrem Ende wartet jede
+  Erweiterung, und ein Entzug wird nicht `VERIFIED`. Ohne `lateEffectBound` endet das Warten nicht von selbst.
+- **Nach dem Ende der Frist:** Schreibt er erst dann, trägt ihn keine Sperre mehr; ein späteres Lesen zeigt die
+  Abweichung. Das setzt einen Connector voraus, der `PTC-CT-28` nicht erfüllt, und gehört als Grenze in den Text.
+- **Späte Antwort:** Der Compare-and-Set scheitert, das Ergebnis wird verworfen. Ausgenommen ist allein die gelieferte
+  Kennung einer Anlage bei `iam`.
+
+**Wortlaut für SPEC-119 Nr. 3**, ersetzt S-3 (N-1):
+
+> Der Worker verlängert die Lease allein zwischen zwei Aufrufen des Connectors und mit jedem `PROCEED`, solange kein
+> anderer den Auftrag übernommen hat; sonst nie, während ein Aufruf des Connectors läuft. Reicht ihr Rest vor dem ersten
+> `PROCEED` einer Übernahme nicht für einen schreibenden Aufruf, geht der Auftrag nach `RETRYABLE`, und das zählt wie
+> eine abgelaufene Lease ohne schreibenden Aufruf (a)).
+
+**Wortlaut für SPEC-678 Nr. 1** (N-3):
+
+> Einen Connector, der die Zeitgrenze nicht einhält, bricht die Bibliothek nicht ab. Bis die Lease abläuft, wartet jeder
+> jüngere Auftrag der Ressource, auch ein Entzug (SPEC-677 Nr. 1 e), für `iam` SPEC-225 Nr. 3); danach übernimmt ein
+> anderer Worker, und ein gesendeter Aufruf folgt SPEC-677 Nr. 3. Sendet der Connector erst nach dem Ende der dortigen
+> Frist, hält keine Sperre das auf.
+
+**Wortlaut für `PRV-CT-05`** (N-2): „Bis zur Antwort“ wird „Bis zur Antwort, längstens bis zum Ablauf der Lease“. Dazu:
+
+> **Hängender Aufruf,** gestellte Uhr, je für die Beispiel-Fachdomäne und `iam`: Der Fake-Connector
+> antwortet nach `PROCEED` nicht. 1 ms vor dem Ende der Lease, gerechnet ab diesem `PROCEED`, übernimmt
+> Worker 2 nicht, mit ihrem Ende schon.  Der erste Aufruf kehrt danach zurück und fragt erneut: `STOP`,
+> kein Aufruf, sein Ergebnis steht nicht am Auftrag. Eigener Lauf: `read` dauert 200 s, `apply` liest danach
+> 200 s: `PROCEED`. Eigener Lauf: `apply` liest je Übernahme 270 s: kein schreibender Aufruf, `readRetries`
+> steigt je Übernahme um eins, danach `QUARANTINED` mit `RETRIES_EXHAUSTED`.
+
+**Verdikt der Nachschau:** Der Commit `1bc95404d` ist annehmbar. S-3 ist es in der Fassung oben. N-4 bauen slice-541 für
+die Bibliothek und slice-660 für `iam`.
