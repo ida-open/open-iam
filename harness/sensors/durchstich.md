@@ -398,6 +398,15 @@ Abbruchangabe. Der Brokereingang verwendet den Zeitpunkt der Outbox-Zeile bei ve
 Objektbefehle und Brokereingang prüfen die Ereigniszeitgrenze mit und ohne Prozessadapter. Die neutrale
 Modellkomposition nimmt Prozessentwürfe entgegen und weist deren Aktivierung auditiert ab.
 
+## Start mit Restore-Angabe
+
+`RestoreAngabePostgresTest` stellt die Datenhaltung als Kopie der Datenbank wieder her, während die Ablage ihren Stand
+behält. Der Start endet bei angehaltener Ablage mit `ARCHIVE_UNAVAILABLE`; danach erfasst er den Restore je Kette
+einmal, wendet Löschung und Vermerk an und weist die Lücke aus. Zwei gleichzeitig startende Instanzen ergeben je Kette
+ein Ereignis und einen Prüfpunkt. An der Erfassung allein prüft die Klasse das Nachholen eines ausstehenden
+Prüfpunkts, auch von zwei Instanzen zugleich und mit einem Zeitpunkt in Nanosekunden, sowie die Installation ohne
+Kennung mit und ohne Kettenkopf. Die Schlüssel entstehen im Lauf. · seit slice-578
+
 ## Urheber gelesener Stände
 
 `ProzessUrheberDurchstichTest` fährt Prozesse, deren begünstigte Person einen gelesenen oder geprüften Stand selbst

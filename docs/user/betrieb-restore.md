@@ -217,13 +217,25 @@ Die Initialisierung führt vor jeder Annahme von Anfragen aus:
 **Wenn es scheitert:** `ARCHIVE_UNAVAILABLE` (Ablage nicht lesbar); `ARCHIVE_CONFIGURATION_INVALID` mit `tenantId`
 und einer Kategorie in `parameter`: Ein Vermerk zu einer führenden Quelle (`SOURCE_BLOCK`, `SOURCE_HOLDBACK`) oder eine
 Ausnehmung (`ACCOUNT_EXEMPTION`) ist ungültig oder widerspricht dem Bestand. Der Vermerk bleibt ohne Wirkung, und die
-Instanz bedient nichts, auch keinen anderen Mandanten; `INITIALIZATION_STATE_INVALID` (ungültige `restoreId`),
+Instanz bedient nichts, auch keinen anderen Mandanten; 
 `PERSISTENCE_UNAVAILABLE` (die Rücknahme des Merkmals gelang nicht). Scheitert ein Prozess mit Messaging-
 Adapter nach dem Anlegen des Merkmals, nimmt er es zurück; ein schon vorhandenes bleibt. Das Merkmal besteht erst nach
 gelungener Initialisierung dauerhaft. Gelang die Rücknahme nicht oder stürzte der Prozess ab, besteht es: Dann stellen
 Prozesse ohne Adapter nicht im Prozess zu, auch nachdem ein Prozess mit Adapter die Initialisierung abgeschlossen hat,
 bis Sie [zur Zustellung im Prozess zurückkehren](betrieb-messaging.md#zur-zustellung-im-prozess-zurückkehren). Die
-Wiederholung mit derselben `restoreId` wiederholt die Schritte des Restores nicht.
+Wiederholung mit derselben `restoreId` wiederholt die Schritte des Restores nicht. Eine ungültige `restoreId` weist
+schon der Konstruktor der Restore-Angabe mit `IllegalArgumentException` ab.
+
+**Signaturschlüssel nicht erreichbar:** Der Start gelingt trotzdem. Der Prüfpunkt fehlt dann, und ein Logeintrag `WARN`
+nennt den Mandanten mit `tenant_id`, die Installation mit `scope`. Ist der Schlüssel wieder erreichbar, starten Sie mit
+derselben, unveränderten Angabe neu; das holt den Prüfpunkt nach, ohne den Restore erneut zu erfassen. Bis dahin meldet
+eine Prüfung mit einer verlorenen Nummer `CHECKPOINT_NEWEST_MISSING`.
+
+**Angabe entfernen:** Entfernen Sie die Restore-Angabe, sobald alle Instanzen `READY` sind und kein Prüfpunkt aussteht.
+Solange sie übergeben wird, signiert ein Neustart einen gelöschten Prüfpunkt des Restores erneut.
+
+**Unbekannter Mandant:** Nennt `lastKnownSequences` einen Mandanten, den die Sicherung nicht enthält, startet das System
+und schreibt je Eintrag ein `WARN`. Prüfen Sie dann die Schreibweise.
 
 **Zielbindungen einer eigenen Fachdomäne der Provisionierung:** Nach einem Restore mit Angabe kann eine Bindung warten,
 wenn nach der Sicherung eine andere Umsetzung oder Konfiguration ihres Connectors freigegeben war. Der Bericht nennt sie
