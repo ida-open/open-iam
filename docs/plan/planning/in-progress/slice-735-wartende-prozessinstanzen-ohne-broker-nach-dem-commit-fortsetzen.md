@@ -119,6 +119,31 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 7. **Worker:** in `blf-engine`, Paket `adapter.driving`, eingebunden in der Basiskomposition. Mit Messaging-Adapter
    ist die Arbeit ohne Wirkung.
 
+### Abgleich mit dem Code am 2026-12-24
+
+Gelesen am Stand `df4150482`. Die Festlegungen 1 bis 7 gelten; genauer:
+
+- **Eigene Klasse:** Das Festhalten, Vormerken und Abbrechen zieht aus `ProcessEvents` nach `ProcessWaitingEvents`
+  (neue Datei in `blf-process`). `ProcessKernel` setzt `WaitingProcesses` um und reicht weiter; er wächst um zwei
+  Zeilen, weil `solid-check` 600 Zeilen je Klasse zulässt und der Zweig von slice-296 dort schon nahe ist.
+- **Zu 1:** `markHandled` steht vor der Verarbeitung. Liefert es `false`, hat die Transaktion noch nichts geschrieben;
+  sie endet ohne Wirkung statt mit einem Rollback.
+- **Zu 3:** `candidate` und `undetermined` nutzen dieselbe Funktion: beide Korrelationen aufsteigend, dann die Instanz.
+- **Zu 6:** Ein Konflikt nach den Versuchen nach `SPEC-445` und jede Ausnahme der Verarbeitung gelten der Zeile. Eine
+  andere Ausnahme der Datenhaltung endet für den Mandanten mit `PERSISTENCE_UNAVAILABLE` (`SPEC-486` Nr. 1 b)).
+- **Zu 7:** Der vorhandene Worker erhält einen weiteren Port; ein eigener entsteht nicht. „Mit Messaging-Adapter“ ist in
+  der Basiskomposition `calculationMessaging != null`. `BlfModelComposition` hat keinen Prozesskern: Ihre Arbeit setzt
+  allein `handledAt`.
+- **Ladeabweisung (`SPEC-041` i)):** Bisher schrieb der Schreibweg das Audit, wenn der Stand einer wartenden Instanz
+  nicht ladbar war. Diese Lesung liegt jetzt in `EVENT_PROCESSING`; dort entsteht es in eigener Transaktion mit der
+  `correlationId` des Ereignisses, wie bei `RULE_ACTIVATION`. Dafür steht unten die Zelle I14.
+- **Prüfer der Prozessübergänge:** `JvmProofPolicy.java` und `AuthorityRules.java` in `tools/repo/process-proof/`
+  nennen die Orte namentlich. Die Kanten von `markOne` und `markWaiting` ziehen mit der Klasse um, `accept` zu `create`;
+  es fällt keine weg.
+- **Offen, Form ohne Prozessrolle am Broker:** Die Referenzanwendung erlaubt `calculationMessaging` ohne
+  `processEventsFromBroker`. Dann entstehen Instanzen im Commit, und wartende setzt nach `SPEC-492` Nr. 6 niemand fort.
+  Kein Fall nutzt diese Form mit einem Warteschritt; ob sie zulässig ist, entscheidet dieser Slice nicht.
+
 ### Dateien
 
 | Datei / Komponente | Änderungs-Art | Begründung |
@@ -127,6 +152,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (Umsetzung von `EVENT_PROCESSING`) | neu | Verarbeitung |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/adapter/driving/RecalculationWorker.kt` | update | Lauf |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Trennung von `accept`; `receive` ruft beide Teile |
+| ebenda `ProcessWaitingEvents.kt` | neu | Fortsetzung wartender Instanzen |
+| `tools/repo/process-proof/JvmProofPolicy.java`, `AuthorityRules.java` | update | Orte der umgezogenen Übergänge |
 | ebenda `ProcessCommandStep.kt` | update | Sperrfolge |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, dort auch `BlfModelComposition.kt` prüfen; `tools/repo/process-proof/soll.tsv` | update | Verdrahtung und ihr Nachweis |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/BackgroundWorkScenarios.kt` samt Speicherdoppel | update | Ruhen im gesperrten Mandanten prüfen statt als ungeprüft ausweisen |
@@ -173,6 +200,7 @@ noch keine. I4 ist hier nicht vergeben, sie bleibt in slice-711.
 | I11 | wartende Instanz mit festgelegtem Abbruch, passendes Ereignis | `ABORTED` mit einem Audit in der Transaktion der Verarbeitung; der Schreiber ändert die Instanz nicht (`SPEC-005` Nr. 4 c)) | Unit | Abbruch im Commit des Schreibers |
 | I12 | Altbestand: mehr offene Zeilen als eine Gruppe, deren Ereignis schon vorgemerkt bzw. verbraucht ist, je mit bestehendem und mit abgelaufenem Eintrag | `handledAt` gesetzt, keine zweite Vormerkung und kein zweiter Warteschritt erfüllt; erste Gruppe mit `more` wahr, letzte mit `more` falsch | Unit, Integration | Vergleich mit den schon vermerkten Kennungen entfällt; Lauf ohne Gruppe |
 | I13 | die älteste Zeile scheitert dauerhaft (Stand ihrer Instanz nicht ladbar), Gruppengröße 1 | sie bleibt offen und wird nach dem Backoff erneut versucht; spätere Zeilen werden verarbeitet; ein zweiter Mandant mit offener Zeile läuft im selben Aufruf weiter | Unit | Ausnahme beendet den Lauf; immer nur die erste Gruppe; Ausnahme einer Zeile beendet den Lauf über die Mandanten |
+| I14 | der Stand der wartenden Instanz ist beim Laden abgewiesen | die Zeile bleibt offen; je Versuch ein `RULE_PACKAGE_CHANGE` mit `LOADED`, `REJECTED` und der `correlationId` des Ereignisses | Unit | Ausnahme ohne Audit vermerkt |
 
 **Zu I12:** Vor der Trennung hat der Schreiber jedes Ereignis schon verarbeitet, aber nie `handledAt` gesetzt. Eine
 Instanz führt auch verbrauchte Ereignisse weiter; daran erkennt die Verarbeitung sie, wenn der Eintrag abgelaufen ist.
@@ -186,6 +214,7 @@ Instanz führt auch verbrauchte Ereignisse weiter; daran erkennt die Verarbeitun
 | `SPEC-492` Nr. 4, Urheber aus der Zeile | I1 |
 | `SPEC-492` Nr. 5, Verarbeitung ruht im gesperrten Mandanten (Satz aus §4) | I5; Zustellung an Verbraucher: [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) |
 | `SPEC-492` Nr. 6, Lauf | I9, I10, I13 |
+| `SPEC-041` i), Audit einer Ladeabweisung | I14 |
 | `SPEC-440` Nr. 6 h), `WaitingProcesses` legt keine Instanz an und ruft allein `EVENT_PROCESSING` (Satz aus §4) | I3, I7, I11 |
 | `SPEC-462` Nr. 6 a) und c), Vormerken und Festhalten | I1, I3, I7 |
 | `SPEC-462` Nr. 6 d), `SPEC-386` Nr. 6, Sperrfolge | I8 |
@@ -278,7 +307,10 @@ Entsteht bei der Closure.
 [harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice ändert
 `blf-api`, `blf-engine`, `blf-process` und die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** beim Übergang nach `next/` gegen das
-[Register](../observations/README.md).
+**Vorgelagert — offene Beobachtungen sichten:** beim Bau am 2026-12-24 gegen das
+[Register](../observations/README.md) gesichtet. Es berühren den Slice: `BEO-ALL/fitness-mutation-wirkungslos` (jede
+Mutation wird vor dem Lauf auf Wirkung am Text geprüft), `BEO-ALL/rot-bedingung-eines-falls-nicht-benannt` (Spalte „Rote
+Mutation“ in §3), `BEO-ALL/hintergrundlauf-aendert-den-testaufbau` (Fälle, die offene Zeilen lesen, laufen ohne Worker)
+und `BEO-ALL/waechter-verliert-gegenstand-beim-umbau` (Kanten in `AuthorityRules.java` ziehen um).
 
 Alle berührten Sub-Areas GF.
