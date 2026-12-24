@@ -184,6 +184,7 @@ vergessen wird.
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
 | [slice-570](done/slice-570-abweichungen-von-blf-security-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von `blf-security` angleichen | SPEC-440, SPEC-382, SPEC-314, SPEC-222, SPEC-128 |
 | [slice-571](done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von Persistenz und Archiv angleichen | SPEC-441, SPEC-470, SPEC-446, SPEC-445 |
+| [slice-578](open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) | Restore-Angabe bei der Initialisierung im Audit erfassen | SPEC-222, SPEC-352, SPEC-428 |
 | [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | Neuberechnung mit unbekannten Urhebern gegen jede Identität prüfen | SPEC-386, SPEC-402, [ADR-0158](../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 |
 | [slice-614](done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) | Unzulässige Verwendung pseudonymisierter Attribute in Regeln und Prozessen abweisen | SPEC-238, SPEC-186, SPEC-460 |
 | [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | Pseudonymisierte Attribute in Regeln über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-235, SPEC-460 |
@@ -206,7 +207,7 @@ vergessen wird.
 | [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
 | [slice-650](done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) | Pseudonymisierte Werte im Prozessbefehl schreiben | SPEC-401, SPEC-236, SPEC-242 |
 | [slice-651](done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) | Entzug aus dem Stand des Ereignisses bei unbestimmtem Attribut | SPEC-401, SPEC-124 |
-| [slice-696](open/slice-696-validierungen-am-prozessbefehl-auswerten.md) | Validierungen am Prozessbefehl auswerten | SPEC-461, SPEC-401, SPEC-440 |
+| [slice-696](in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md) | Validierungen am Prozessbefehl auswerten | SPEC-461, SPEC-401, SPEC-440 |
 | [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
 | [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) | Validierungen über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-461, SPEC-235 |
 
@@ -215,7 +216,7 @@ vergessen wird.
 - Für `CO-008` R-19 liefern [Slice 302](done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
   [Slice 303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
   302 und 303 tragen die regulären Schreib- und Prozesswirkungen samt ihrem Ladeaudit; die Validierungen am Befehl eines
-  Prozesses trägt [slice-696](open/slice-696-validierungen-am-prozessbefehl-auswerten.md).
+  Prozesses trägt [slice-696](in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md).
   [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet die vier öffentlichen
   Runtime-Operationen gemeinsam
   und trägt alle dort geschuldeten Aufrufform-/Ladeauditbelege aus R-19/R-20.
@@ -541,7 +542,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   des kombinierten Stands; die Portsignaturdatei folgt den kombinierten Ports. Die Verifikation beurteilt
   betroffene Aussagen, vorgeschriebene Messung und Closure-Läufe auf dem jeweiligen kombinierten Stand.
   Vorhandene Befunde und Messungen behalten ihren Prüfstand.
-- Der wellenlose Slice 174 klärt den Grenzfall beim manuellen Verwerfen.
+- Slice 174 (`wave-014-nachtraege-am-kern`) klärt den Grenzfall beim manuellen Verwerfen.
+- [slice-578](open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) ergänzt den Wiederanlauf aus
+  slice-315 um die Restore-Angabe im Audit und startet nach slice-315. Er wartet auf keinen weiteren Slice dieser Welle;
+  Slices aus `wave-005-iam`, `wave-014-nachtraege-am-kern` und `wave-016-fachdomaenenunabhaengiges-blf` setzen ihn
+  voraus.
 - [slice-529](open/slice-529-zeitzone-der-installation-lesen-und-bei-der-initialisierung-erfassen.md) gehört zu
   `wave-005-iam`, weil er nach slice-510 startet;
   [slice-436](open/slice-436-grenze-feld-ohne-felder-beim-ausstehenden-entzug-festlegen.md)
@@ -599,7 +604,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-317 → [slice-650](done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und
     slice-651; diese beiden laufen nicht nebeneinander.
   - Validierungen am Prozessbefehl: slice-302, slice-617, slice-650 und slice-651 →
-    [slice-696](open/slice-696-validierungen-am-prozessbefehl-auswerten.md) → slice-636. Er läuft nicht neben slice-633
+    [slice-696](in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md) → slice-636. Er läuft nicht neben
+    slice-633
     oder slice-641.
   - Weiterlaufen nach einem Scheitern
     ([ADR-0208](../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md)): slice-650, slice-651, slice-696

@@ -6,8 +6,8 @@
 `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD
 bleiben leer.
 
-**Welle:** ohne Welle. Vorgesehen für `wave-006-adapter` (Zeile der
-[Roadmap](../in-progress/roadmap.md#nächste-wellen), noch nicht eröffnet) (Schnitt nach Zielfamilie bei der Eröffnung).
+**Welle:** [wave-006-adapter](../in-progress/roadmap.md#nächste-wellen) (geplant). Schnitt nach Zielfamilie bei der
+Eröffnung.
 
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel),

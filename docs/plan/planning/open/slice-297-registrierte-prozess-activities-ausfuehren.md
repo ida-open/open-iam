@@ -141,6 +141,15 @@ können nach SPEC-005 Nr. 4 b) fortdauern. Die Anwenderdokumentation übernimmt 
   anderen Objekts unbestimmt, je am `EVALUATE_RULE` und am Befehl. Erwartung nach `SPEC-401` Nr. 4 a) (7): Der Versuch
   scheitert; weder `INVOKE_ACTIVITY` noch der Entzug wirkt. Rote Mutation: Die Suche nach dem nächsten Befehl geht über
   `INVOKE_ACTIVITY` hinweg.
+- **Validierung am Befehl einer Activity aus**
+  [slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md), der in `done/` liegt, wenn dieser
+  Fall entsteht:
+  Eine Activity ändert ein Objekt und ruft danach einen Befehl, der eine aktive Validierung verletzt, je Lauf
+  `UPDATE_OBJECT` und `DELETE_RELATION`; sie fängt die Ausnahme und kehrt zurück. Gegenlauf: Beide Befehle sind
+  zugelassen. Erwartung nach `SPEC-461` Nr. 3 a) und `SPEC-401` Nr. 3 e) (1): `CommandRejected` mit
+  `VALIDATION_RULE_REJECTED`; der Versuch gilt als gescheitert, auch die erste Änderung entfällt, und das Ereignis der
+  Abweisung ist erfasst. Im Gegenlauf wirken beide. Rote Mutationen: Die gefangene Ausnahme zählt als Erfolg; allein
+  `prepare` der Standwahl wertet aus.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix

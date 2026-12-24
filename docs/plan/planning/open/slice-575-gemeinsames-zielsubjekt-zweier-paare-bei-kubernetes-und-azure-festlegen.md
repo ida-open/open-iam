@@ -9,9 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle. Vor den Modulen `kubernetes` und `azure` aus
-[slice-503](slice-503-connectoren-der-cloud-und-infrastruktur-ziele-bauen.md), das für `wave-006-adapter`
-([Roadmap](../in-progress/roadmap.md#nächste-wellen), geplant) vorgesehen ist.
+**Welle:** [wave-006-adapter](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) q) (kein Auftrag nimmt die
 Änderung eines anderen zurück), a), n) ·

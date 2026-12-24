@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** — (ohne Welle, wie slice-075).
+**Welle:** [wave-018-aufteilung-der-referenzanwendung](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
 **Bezug:** [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ·
 [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) ·
@@ -149,7 +149,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Bindung nach außen:** [slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md)
 und danach [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md) starten erst, wenn dieser Slice in
-`done/` liegt. [slice-604](slice-604-schalter-von-a-check-uebernehmen.md) und
+`done/` liegt. [slice-604](../done/slice-604-schalter-von-a-check-uebernehmen.md) und
 [slice-078](../done/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) ändern
 ebenfalls
 `.a-check.yml`; sie laufen nacheinander, in freier Reihenfolge.

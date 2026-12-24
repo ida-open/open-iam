@@ -12,9 +12,10 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 Negative (Redaction) · [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md),
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (deaktivierte Anlage)
 
-**Berührte Spec-Stellen:** `SPEC-677` Nr. 2 und Nr. 9 · `SPEC-678` Nr. 1 und Nr. 2 · `SPEC-675` Nr. 5 b) ·
-`SPEC-674` Nr. 3 · `SPEC-679` Nr. 2 · `SPEC-166` · `SPEC-681` · `SPEC-682` (`PRV-CT-163`, `PRV-CT-144`, `PRV-CT-145` und
-`PRV-CT-157` ohne die Teilfälle späterer Slices, `PTC-CT-01` je Feld, `PTC-CT-17`, `PTC-CT-18`)
+**Berührte Spec-Stellen:** `SPEC-677` Nr. 2 und Nr. 9 · `SPEC-678` Nr. 1 und Nr. 2 · `SPEC-675` Nr. 5 b) · `SPEC-674`
+Nr. 3 · `SPEC-679` Nr. 2 · `SPEC-428` Nr. 3 a) · `SPEC-013`, `SPEC-166`, `SPEC-210` · `SPEC-681` ·
+`SPEC-682` (`PRV-CT-163`, `PRV-CT-144`, `PRV-CT-145` und
+`PRV-CT-157` ohne die Teilfälle späterer Slices, `PTC-CT-01` je Feld, `PTC-CT-17`, `PTC-CT-18`, je ohne `iam`)
 
 **Verantwortlich:** —
 
@@ -30,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 was unbekannt ist, warum das Ziel ablehnte und wann es wieder gefragt werden darf. Ein Feld, das das Ziel nicht zeigt,
 wird nicht freigegeben.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) angelegt. Die Typen legt slice-541 an.
 Das Verhalten steht hier, weil slice-541 schon zu groß war und die Tabelle der Ausgänge die Klassifikation (slice-673)
@@ -51,6 +52,8 @@ Bau.
   Konfiguration“ aus slice-541.
 - Wechsel des Zugangs aus `PRV-CT-144` — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md).
 - `DELETE` ohne `PROCEED` neben einer Ablösung — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Zeitgrenze am Connector, Prüfung der Zeitgrenzen beim Start und zu kurzer Rest der Lease (`PTC-CT-28`,
+  `PRV-CT-204`, ZL-5, ZL-7) — [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md), direkt danach.
 - `PRV-CT-146`, `TGT-CT-13`, `TGT-CT-14` und der Keycloak-Connector —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - Wartezeit nach Dauer, `waitingSince` und Meldung bei `STOPPED` ohne `STOP` —
@@ -63,12 +66,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Ausgang:** Freigabe je Zielaufruf, Zustand, Zähler und offener Aufruf je Ergebnis; X-1 bis X-11 und X-26 sind
-      grün, ihre Mutationen rot.
+- [ ] **Ausgang:** Freigabe je Zielaufruf, Zustand, Zähler und offener Aufruf je Ergebnis; X-1 bis X-11 und X-26
+      sind grün, ihre Mutationen rot.
 - [ ] **Grund, Wartezeit und Felder:** X-12 bis X-18 sind grün, ihre Mutationen rot.
-- [ ] **Connector-Vertrag und Dokumentation:** X-19 bis X-25 sind grün, ihre Mutationen rot. Die Connector-Dokumentation
-      nennt, wann `beforeWrite` zu rufen ist, jedes Ergebnis mit seiner Bedeutung, `reasonCodes`, `retryAfter` und
-      welche Felder in `fields` stehen dürfen.
+- [ ] **Connector-Vertrag und Dokumentation:** X-19 bis X-25 sind grün, ihre Mutationen rot. Die
+      Connector-Dokumentation nennt, wann `beforeWrite` zu rufen ist, jedes Ergebnis mit seiner Bedeutung,
+      `reasonCodes`, `retryAfter` und welche Felder in `fields` stehen dürfen.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -76,8 +79,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675 und 674 bleiben grün, auch G-1 bis G-4. Den Übergangsfall „Ausgang
-      eines Zielaufrufs bis slice-678“ ersetzen X-1 bis X-18; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675 und 674 bleiben grün, auch G-1 bis G-4 und der
+      Übergangsfall „Rest der Lease und Startprüfung bis slice-716“. Den Übergangsfall „Ausgang eines Zielaufrufs bis
+      slice-678“ ersetzen X-1 bis X-18; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -128,7 +132,7 @@ Connector-Vertrag am Fake-Connector in `make contract-test`. „Ohne“ und „m
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | X-1 `APPLIED` | B, `PRV-CT-144` | Ohne: gelesen, kein Zähler steigt, kein Eintrag in `calls`; fehlt das zu entziehende Mitglied unter gleichem Zugang, `VERIFIED`. Mit: gelesen, ein Versuch. Wechsel des Zugangs: slice-657 | `APPLIED` ohne `PROCEED` zählt einen Versuch; `APPLIED` gilt ohne Lesen als `VERIFIED` |
-| X-2 `STOPPED` nach `STOP` | B, `PRV-CT-144` | Zwischen beiden Aufrufen eine neue Sollversion: Der zweite ist nicht gesendet, der Auftrag `DISCARDED`, kein offener Aufruf. War der erste unbekannt: `calls` behält ihn. `STOP` schon beim ersten: kein Versuch | Zweites `beforeWrite` prüft Nr. 2 nicht; `STOPPED` ohne `PROCEED` zählt einen Versuch; Verwerfen leert `calls` trotz unbekannten Ausgangs |
+| X-2 `STOPPED` nach `STOP` | B, `PRV-CT-144` | Zwischen beiden Aufrufen eine neue Sollversion: Der zweite ist nicht gesendet, der Auftrag `DISCARDED`, kein offener Aufruf. War der erste unbekannt: `calls` behält ihn. `STOP` schon beim ersten: kein Versuch; eine abgewiesene Prüfung zählt nach ihrer eigenen Regel; zu kurzer Rest der Lease: slice-716 (ZL-5) | Zweites `beforeWrite` prüft Nr. 2 nicht; `STOPPED` ohne `PROCEED` zählt einen Versuch; Verwerfen leert `calls` trotz unbekannten Ausgangs |
 | X-3 `STOPPED` ohne `STOP` | B, `PRV-CT-144` | Ohne: `RETRYABLE`, kein Zähler. Mit: `RECONCILING`, ein Versuch | Ohne `PROCEED` steigt `readRetries`; mit `PROCEED` folgt kein Lesen |
 | Belegtes Ziel bis slice-688 | B, Übergangsfall ohne Kennung | `STOPPED` ohne `STOP` mit Grund, länger als 300 s: wie X-3 ohne `PROCEED`, `waitingSince` leer, keine Meldung. In slice-688 ersetzen BZ-1 und BZ-3 den Fall | Zähler steigt; Auftrag endet in `QUARANTINED` |
 | X-4 `ALREADY_PRESENT` | B, `PRV-CT-144` | Ohne und mit: gelesen und klassifiziert; Ziel gleich Soll und eigenes Objekt: `VERIFIED`, sonst `RECONCILING`. Ein früherer offener Aufruf bleibt in `calls`, `outcomeUnknown` bleibt wahr | `ALREADY_PRESENT` klärt einen früheren offenen Aufruf; es gilt ohne Lesen als Erfolg |
@@ -187,13 +191,13 @@ nach der Vorlage unter `docs/reviews/`.
 liegt in `done/`. Über jede vorgelegte ADR, die `SPEC-677` Nr. 9 oder `SPEC-678` Nr. 1 oder Nr. 2 ändert, ist
 entschieden. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md)
-beginnt; kein Release der Bibliothek vor slice-687.
+**Bindung nach außen:** in `done/`, bevor [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md) beginnt; kein
+Release der Bibliothek vor slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ausgang und Grund gehen nicht in einem Review durch;
-  die Naht liegt zwischen den ersten beiden Liefer-Punkten.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ausgang und Grund gehen nicht in einem Review durch; die
+  Naht liegt zwischen den ersten beiden Liefer-Punkten.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 

@@ -55,7 +55,7 @@ Prozesses.
   dieser Slice bindet ihn an die Validierungen und gibt ihm die Formen gesetzter Werte.
 - Keine Auswertung an sich, am Objektbefehl oder am Prozessbefehl —
   [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
-  [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md) bauen sie.
+  [slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md) bauen sie.
 - Kein `validate` und `evaluate` mit vorgegebenen Werten —
   [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzt die Bindung aus diesem Slice.
 - Kein `when` von `DECIDE` und keine Prozessfelder —
@@ -149,7 +149,7 @@ Ausfall und Fehler.
 | C1 | beide gebauten Kompositionen: Schlüssel vernichtet, Formen gespeichert, `REJECT` mit `eq` über einen Pfad | `EVALUATION_ERROR` | Unit (`make test`) | Quelle ohne Dekorator oder gar nicht gebunden |
 | B1 | `CREATE_OBJECT`, `UPDATE_OBJECT` und `CREATE_RELATION` eines Prozesses mit R1 und R2 (a), (b) | wie am Objektbefehl; Verletzung ist `CommandRejected` ohne Teilzustand | Unit; E2E für `UPDATE_OBJECT` | Prozessweg vergleicht die Form; Formen des gespeicherten Werts |
 | B2 | Rückgriff auf O, dessen Wert aus gespeicherten Eingaben entsteht; N und O setzen verschiedene Werte | O wird mit den Formen seines Werts ausgewertet | Unit | O mit den Formen von N |
-| B3 | N endet mit R3 bzw. mit R4 | `EVALUATION_ERROR` bzw. `PSEUDONYMIZATION_UNAVAILABLE` wie bei jeder anderen Ursache dieses Codes (Zellen W4 und W5 aus [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md)) | Unit | der Code geht auf dem Weg verloren; ein Ausfall führt zu O |
+| B3 | N endet mit R3 bzw. mit R4 | `EVALUATION_ERROR` bzw. `PSEUDONYMIZATION_UNAVAILABLE` wie bei jeder anderen Ursache dieses Codes (Zellen W4 und W5 aus [slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md)) | Unit | der Code geht auf dem Weg verloren; ein Ausfall führt zu O |
 
 **Satztabelle:**
 
@@ -186,7 +186,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
       baut,
 - [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md), der die Auswertung am Objektbefehl
       baut,
-- [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md), der sie am Prozessbefehl baut: Beide Wege
+- [slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md), der sie am Prozessbefehl baut:
+  Beide Wege
   bekommen den Vergleich in einem Zug, und beide Slices ändern `ObjectValidations.kt`.
 
 Der Planner liest §3 dann gegen den Stand auf `main`.

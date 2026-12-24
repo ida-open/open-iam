@@ -25,7 +25,9 @@ Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-223`
 · `SPEC-276` · `SPEC-277` · `SPEC-394` · `SPEC-395` — gelesen, nicht geändert.
-`SPEC-222` Nr. 3 und `SPEC-193` (Prüfpunkte im Abstand, Wiederholung nach Signaturausfall) — gelesen, nicht geändert.
+`SPEC-222` Nr. 3, Nr. 4 b) und Nr. 5 (g), `SPEC-193` und `SPEC-458` Nr. 3 und Nr. 4 (Prüfpunkte im Abstand,
+Wiederholung nach Signaturausfall, ausstehender Prüfpunkt nach einem Restore, Pflicht des Schlüsselports) — gelesen,
+nicht geändert.
 Aus slice-557 §6 (F-6): `SPEC-441` Nr. 2 a) · `SPEC-388` Nr. 7 e) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
@@ -53,7 +55,8 @@ Abfrage `POLICY_UNAVAILABLE`), aus
 [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §6.
 Die Erzeugung eines Prüfpunkts und ihren Fall nach `SPEC-222` Nr. 2 c) (slice-558 §3, F58) liefert vorher
 [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md); das
-Aufbewahrungsverfahren benutzt dieselbe Erzeugung.
+Aufbewahrungsverfahren benutzt dieselbe Erzeugung. Steht nach einem Restore ein Prüfpunkt aus, holt ihn der Worker
+dieses Slice im laufenden Betrieb nach; bis dahin holt ihn allein ein Neustart mit derselben Restore-Angabe nach (§3).
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
@@ -136,16 +139,42 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/main/` | update | Bindung von Aufbewahrungsverfahren und Abfragen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+**Übergabe aus** [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (ausstehender
+Prüfpunkt nach einem Restore, `SPEC-222` Nr. 3 und Nr. 5 (g)); die Zellen gehören zum ersten Liefer-Punkt:
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| P-1 | Schlüssel kehrt zurück, die Instanz führt die Angabe | nach `AUDIT_CHECKPOINT_RETRY` ein Prüfpunkt mit `gap`, ohne Neustart | Wiederholung ohne `gap` | Unit |
+| P-2 | Prüfpunkt steht aus, die Instanz führt keine Angabe, Intervall abgelaufen | kein Prüfpunkt, `WARN`, `blf.audit.checkpoint.age` wächst | regulärer Prüfpunkt mit r + 1 | Unit |
+| P-3 | Prüfpunkt steht aus, Aufbewahrungslauf, der einen braucht | nichts entfernt, `CHECKPOINT_SIGNING_UNAVAILABLE` | Lauf erzeugt einen Prüfpunkt ohne `gap` | Unit |
+| P-4 | Start ohne Restore-Angabe und ohne gebundenen `AuditKeyProvider` | `PORT_NOT_CONFIGURED` mit dem Portnamen (`SPEC-458` Nr. 4); den Start mit Angabe belegt slice-578 | Pflicht nur mit Angabe | Unit |
+
+**Nachweis einer verfahrensgemäß entfernten Kette:** Der Prüfer meldet eine entfernte Kette als `CHAIN_BROKEN`,
+solange der Kettenkopf steht; ist auch er gelöscht, meldet er heute `OK`. Fehlt auch der Kettenkopf, ist das Ergebnis
+bei einem Mandanten in `DELETED` ebenfalls `CHAIN_BROKEN` (P-7). Rechtmäßig entfernen kann sie erst dieser Slice,
+deshalb braucht `SPEC-222` Nr. 4 b) vorher eine Ziffer (3). Vorschlag aus dem Spec-Review zu slice-578: Der Prüfer
+sucht im Audit der Installation `AUDIT_CHAIN_REMOVED` mit der `tenantId`; gleicht `lastRemovedHash` dem `eventHash`
+des Kettenkopfs, ist das Ergebnis `OK` ohne Prüfgrenzen, sonst `CHAIN_BROKEN`. Eine ADR entscheidet das vor dem Bau,
+auch was gilt, wenn `AUDIT_CHAIN_REMOVED` nach Ablauf seiner eigenen Frist entfernt ist. Die Zellen sind bis dahin
+vorläufig:
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| P-5 | Kette vom Aufbewahrungsverfahren entfernt, `lastRemovedHash` gleicht dem Kettenkopf | `OK` ohne Prüfgrenzen; R-18 aus slice-578 zieht mit | `AUDIT_CHAIN_REMOVED` nicht gelesen | Unit |
+| P-6 | Kette entfernt; je ein Lauf ohne `AUDIT_CHAIN_REMOVED`, mit dem eines anderen Mandanten und mit abweichendem `lastRemovedHash` | `CHAIN_BROKEN` | Vorhandensein des Ereignisses genügt; `tenantId` nicht verglichen | Unit |
+| P-7 | Mandant in `DELETED`, Ereignisse, Prüfpunkte und Kettenkopf gelöscht; eigener Lauf mit `AUDIT_CHAIN_REMOVED` | `CHAIN_BROKEN`, in beiden Läufen | fehlender Kettenkopf ergibt `OK` (Stand auf `main`) | Unit |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) ist
-eröffnet,
-[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in
-`done/`, und §3 nennt höchstens zwei der drei Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile
-übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
+eröffnet, [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in `done/`, die ADR
+und `SPEC-222` Nr. 4 b) (3) zum Nachweis einer entfernten Kette liegen auf `main`, soweit der Teil die Aufbewahrung
+baut, die Frage zum Anker aus §6 ist beantwortet, und §3 nennt höchstens zwei der drei Gegenstände aus dem Ziel; sonst
+zerlegt der Planner vorher, die Teile übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490
+§3 zieht ihren Träger nach.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -171,6 +200,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
+- **Frage an den Architect, Anker eines regulären Prüfpunkts:** Nach `SPEC-222` Nr. 2 b) übernimmt auch ein regulärer
+  Prüfpunkt den Anker des vorigen, ohne dessen Signatur zu prüfen; ein gefälschter Anker würde so mit gültiger
+  Signatur fortgeschrieben. Beim Restore gilt der Anker des jüngsten Prüfpunkts mit gültiger Signatur (Nr. 5 (d),
+  Zelle R-30 aus slice-578); dieselbe Regel gehört hierher. Sie ist vor dem Start zu klären, danach erhält §3 ihre
+  Zelle. — **Ausgang:** bei der Closure.
 - slice-510 wartet für die beiden Audit-Positionen aus §1 auf das Aufbewahrungsverfahren; teilt sich dieser Slice, nennt
   der Start von slice-510 den Teil, der es baut. — **Ausgang:** bei der Closure.
 

@@ -30,7 +30,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 sind. Sie sehen vorher, was offen bleibt und warum der Connector nicht arbeiten kann. Jeder aufgegebene Entzug ist
 auditiert und gemeldet.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0207](../../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md) angelegt. Er liegt direkt nach slice-659,
 weil er dessen Stilllegung ergänzt; dort hätte er keinen Raum. Der Operator hat Schnitte als Planung freigegeben, nicht

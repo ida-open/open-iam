@@ -28,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 sobald das Ziel frei ist. Dauert es an, wird es gemeldet. Eine Schutzmaßnahme, die in Quarantäne endet, ist immer
 gemeldet.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md) angelegt. Er setzt Ausgang und Grund
 (slice-678), das Löschen eines Quellobjekts (slice-666) und die Abweisung wegen der Teile (slice-663) voraus. Der

@@ -2,8 +2,9 @@
 # (ADR-0069); Schichten und Kanten folgen ADR-0068 Nr. 1 und 2.
 # Weitere Regelquellen: tools/repo/architecture-settings.gradle.kts und
 # tools/repo/architecture-referenzanwendung.gradle.kts (shapes, exact).
-# Ausnahmen gibt es nicht (ADR-0069 Nr. 3 f)): kein allow auf oberster Ebene, kein markers.ignore_symbols — beides
-# weist tools/repo/architecture-check.sh in jeder Quotung mit Exit 2 ab, ebenso Escapes in doppelten Anfuehrungszeichen,
+# Ausnahmen gibt es nicht (ADR-0069 Nr. 3 f), ADR-0074 Nr. 5): kein allow auf oberster Ebene, kein
+# markers.ignore_symbols, kein ignore_configurations, kein acknowledge — alle vier weist
+# tools/repo/architecture-check.sh in jeder Quotung mit Exit 2 ab, ebenso Escapes in doppelten Anfuehrungszeichen,
 # komplexe Schluessel, Anker, Aliase und Merges. Darum steht jede Zeile unter shapes einzeilig (`  - {files: ...}`): nur
 # dort gilt allow als Allowlist. Eine Zone, ein exclude oder ein Regex-Zweig fuer eine einzelne
 # Datei, ein Symbol oder eine Kante ist eine Aenderung der Regel und haelt das Review.
@@ -32,6 +33,9 @@ exclude:
   - ".harness/**"
   - "docs/**"
 composition_root: ["referenzanwendung/**"]
+# Eine gescannte Quelldatei in keiner Schicht ist layer-unassigned (SPEC-279 Nr. 2, ADR-0074 Nr. 2 c)). Grenze: Ein
+# Modul ohne Quelldatei und eine fehlende Wurzel unter resolution bleiben ohne Befund.
+coverage: fail
 layers:
   kern-port: {globs: ["blf/ports/blf-api/**"], role: port}
   kern-domain: {globs: ["blf/domain/**"], role: app}
@@ -218,6 +222,16 @@ forbidden_constructs:
      "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
      "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
      "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
+# Ein ausgeschriebener Name ohne Import, der mit package_base beginnt oder ein Muster unter tech trifft, ist in Kotlin
+# eine Kante wie ein Import (ADR-0074 Nr. 2 a)); fuer Java kennt a-check den Schalter nicht.
+qualified_names: [kotlin]
+# Geschlossene Liste der Importe eines Typmoduls (SPEC-076 d), ADR-0074 Nr. 2 b)): die Typen nach SPEC-254, die ein
+# Import voraussetzt, dazu fuer Java die Pakete von blf-api und der Typmodule. Ein Eintrag ohne Punkt am Ende trifft
+# genau diesen Namen. Ein weiterer Eintrag ist eine Aenderung von SPEC-076 d).
+allowed_imports:
+  iam-types:
+    ["java.math.BigDecimal", "java.time.LocalDate", "java.time.Instant", "java.util.UUID", "java.util.List",
+     "io.github.pt9912.openiam.blf.api.", "io.github.pt9912.openiam.iam.types."]
 tech:
   - {pattern: "org.springframework", adapter: blf/adapters/driving/blf-spring-boot-starter}
   - {pattern: "io.micronaut", adapter: blf/adapters/driving/blf-micronaut}
@@ -344,13 +358,15 @@ constructs:
   - {pattern: '^\s*package\s+[\w.]*\.adapter\.driv(ing|en)\b', match: regex, adapter: [blf/core/blf-engine/, blf/core/blf-process/, blf/core/blf-security/, blf/adapters/driven/blf-process-temporal/, blf/adapters/driven/blf-messaging-kafka/, blf/adapters/driven/blf-messaging-nats/, iam/application/open-iam-identity/, iam/application/open-iam-access/, iam/application/open-iam-governance/, iam/application/open-iam-provisioning/]}
   # Import oder ausgeschriebener Name in ein Paket der zweiten Rolle nur aus solchen Paketen.
   - {pattern: '\.adapter\.driv(ing|en)\.', match: regex, adapter: [/adapter/driving/, /adapter/driven/]}
-  # Ausgeschriebene Namen der JDK-Technik aus tech, Zone die Adapter, denen tech sie zuordnet.
+  # Ausgeschriebene Namen der JDK-Technik aus tech, Zone die Adapter, denen tech sie zuordnet. Sie halten Java und in
+  # Kotlin den Namen in einem Vorlagen-Ausdruck; sonst meldet qualified_names denselben Namen in Kotlin zusaetzlich.
   - {pattern: '\bjava\.sql\.', match: regex, adapter: [blf/adapters/driven/blf-persistence-postgresql, blf/adapters/driven/blf-archive-postgresql, iam/adapters/driven/connectors/open-iam-connector-jdbc]}
   - {pattern: '\bjavax\.sql\.', match: regex, adapter: [blf/adapters/driven/blf-persistence-postgresql, blf/adapters/driven/blf-archive-postgresql, iam/adapters/driven/connectors/open-iam-connector-jdbc]}
   - {pattern: '\bjavax\.naming\.', match: regex, adapter: [iam/adapters/driven/connectors/open-iam-connector-ldap, iam/adapters/driven/connectors/open-iam-connector-active-directory]}
   - {pattern: '\bcom\.sun\.jndi\.', match: regex, adapter: [iam/adapters/driven/connectors/open-iam-connector-ldap, iam/adapters/driven/connectors/open-iam-connector-active-directory]}
-  # Sperrliste der Typmodule (ADR-0069 Nr. 7, SPEC-076 d)): Zone ist jeder Pfad ausser iam/types/. Kein Eintrag darf
-  # einen Pfad unter iam/types/ treffen, sonst ist die Sperrliste dort still aus; eine neue Schicht kommt hierher.
+  # Sperrliste der Typmodule (ADR-0074 Nr. 2 b), SPEC-076 d)) fuer Namen ohne Import: Zone ist jeder Pfad ausser
+  # iam/types/. Kein Eintrag darf einen Pfad unter iam/types/ treffen, sonst ist die Sperrliste dort still aus; eine
+  # neue Schicht kommt hierher.
   - {pattern: '\b(java\.sql|javax|java\.io|java\.nio|java\.net|java\.lang\.reflect|java\.lang\.invoke|kotlin\.reflect\.full|jdk|sun|com\.sun)\.', match: regex, adapter: [blf/, iam/ports/, iam/domain/, iam/application/, iam/adapters/, iam/testing/, iam/bom/]}
   - {pattern: '\b(Thread|Runtime|ProcessBuilder|System|ClassLoader)\s*[.(]|\bClass\.forName\b', match: regex, adapter: [blf/, iam/ports/, iam/domain/, iam/application/, iam/adapters/, iam/testing/, iam/bom/]}
   # Abgabe an eine Coroutine oder einen anderen Thread (ARCH-NEG-40, SPEC-082). Zonen ohne Befund (a)): Testkit, die
