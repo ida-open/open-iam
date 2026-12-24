@@ -35,6 +35,7 @@ internal class PolicyValueFormsCase(private val subject: PolicyDataSourceSubject
             expectVersions(view)
             expectNothingStored(view)
             expectMissing(view, onlyB, "die Kennung eines anderen Mandanten")
+            expectMissing(view, onlyB, "ein anderes Attribut am Objekt eines anderen Mandanten", attribute = "name")
         }
         view(B) { view ->
             expect(view, first, v1, listOf(v1, v3), "in B")
@@ -139,8 +140,9 @@ internal class PolicyValueFormsCase(private val subject: PolicyDataSourceSubject
 
     private fun expectMissing(
         view: PolicyReadView, id: UUID, what: String, form: EqualityForm = v1, type: String = OBJECT_TYPE,
+        attribute: String = ATTRIBUTE,
     ) {
-        val read = view.valueEqualityForms(type, id, ATTRIBUTE, form.form)
+        val read = view.valueEqualityForms(type, id, attribute, form.form)
         oracle(read == null) { "valueEqualityForms nennt für $what $read, erwartet null" }
     }
 

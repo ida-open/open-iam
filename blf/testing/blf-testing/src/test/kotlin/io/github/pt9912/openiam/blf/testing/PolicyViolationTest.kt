@@ -65,6 +65,7 @@ class PolicyViolationTest {
         f(PolicyDefect.VIEW_VALUE_FORMS_IGNORE_ATTRIBUTE, "zu einem anderen Attribut"),
         f(PolicyDefect.VIEW_VALUE_FORMS_IGNORE_TENANT, "contract-key-3"),
         f(PolicyDefect.VIEW_VALUE_FORMS_OBJECT_IGNORES_TENANT, "die Kennung eines anderen Mandanten"),
+        f(PolicyDefect.VIEW_VALUE_FORMS_PLAIN_ATTRIBUTE_IGNORES_TENANT, "ein anderes Attribut am Objekt"),
         f(PolicyDefect.VIEW_VALUE_FORMS_IGNORE_TYPE, "für einen anderen Typ"),
         f(PolicyDefect.VIEW_VALUE_FORMS_MISSING_AS_EMPTY, "für eine unbekannte Kennung"),
         f(PolicyDefect.VIEW_VALUE_FORMS_STALE, "nach der Rückkehr des Werts in derselben"),

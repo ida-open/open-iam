@@ -76,6 +76,9 @@ enum class PolicyDefect {
     /** `valueEqualityForms` behandelt ein Objekt eines anderen Mandanten als bestehend. */
     VIEW_VALUE_FORMS_OBJECT_IGNORES_TENANT,
 
+    /** `valueEqualityForms` prüft am Attribut ohne abgelegte Formen den Mandanten des Objekts nicht. */
+    VIEW_VALUE_FORMS_PLAIN_ATTRIBUTE_IGNORES_TENANT,
+
     /** `valueEqualityForms` behandelt ein Objekt eines anderen Typs als bestehend. */
     VIEW_VALUE_FORMS_IGNORE_TYPE,
 

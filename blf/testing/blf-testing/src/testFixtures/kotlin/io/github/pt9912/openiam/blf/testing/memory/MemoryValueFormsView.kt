@@ -32,10 +32,14 @@ internal class MemoryValueFormsView(
 
     private fun exists(attribute: FormsKey) = tx.entries("object").keys.any { key ->
         val own = key.id as ObjectKey
-        val anyTenant = defect == PolicyDefect.VIEW_VALUE_FORMS_OBJECT_IGNORES_TENANT
+        val anyTenant = defect == PolicyDefect.VIEW_VALUE_FORMS_OBJECT_IGNORES_TENANT ||
+            defect == PolicyDefect.VIEW_VALUE_FORMS_PLAIN_ATTRIBUTE_IGNORES_TENANT && plain(attribute)
         (anyTenant || key.tenant == tenant?.value) && tenant != null && own.objectId == attribute.objectId &&
             (own.typeId == attribute.typeId || defect == PolicyDefect.VIEW_VALUE_FORMS_IGNORE_TYPE)
     }
+
+    private fun plain(attribute: FormsKey) =
+        rows().keys.none { (it.id as ValueFormKey).attributeId == attribute.attributeId }
 
     private fun owns(key: Key) = key.tenant == tenant?.value || defect == PolicyDefect.VIEW_VALUE_FORMS_IGNORE_TENANT
 
