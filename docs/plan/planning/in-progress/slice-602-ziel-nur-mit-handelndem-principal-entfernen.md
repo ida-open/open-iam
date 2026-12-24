@@ -41,18 +41,21 @@ ab und übernimmt nichts daraus.
 Folgepflicht. Es gibt noch kein Release.
 
 **Warum ein eigener Slice:** Die Prüfung liegt allein in `blf-security` und wirkt ohne den IAM-Teil. Die Schutzlage baut
-[slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), die Anbindung in der Komposition
+[slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), die Anbindung in der
+Komposition
 [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kein Schreiben der Schutzlage — [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md).
+- Kein Schreiben der Schutzlage —
+  [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md).
 - Kein produktives Entfernen in der Referenzkomposition und kein Lauf von `CAU-E2E-21` oder `BES-E2E-009` —
   [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md).
 - Keine Prüfung, ob die angegebene Person stimmt oder eine Identität hat —
   [ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 1 verlangt sie nicht.
 - Keine Auflösung von Identität und Person des `changedBy` (`SPEC-357` Nr. 4, `SPEC-348` Nr. 4) —
-  [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md): Erst dort gibt es einen Teilnehmer, der
+  [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md): Erst dort gibt es einen
+  Teilnehmer, der
   die `causes` schreibt, und eine Komposition, die `PrincipalIdentity` bindet.
 
 ## 2. Definition of Done
@@ -194,7 +197,8 @@ Nutzer hat den Bau am 2026-12-24 freigegeben (nach Angabe des Koordinators). Das
 Konflikt und schreibt den Signaturstand mit `make port-signaturen-schreiben` neu.
 
 **Bindung nach außen:** [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) und
-[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) starten erst, wenn
+[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) starten
+erst, wenn
 dieser Slice in `done/` liegt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

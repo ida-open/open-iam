@@ -254,7 +254,8 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|---|---|
 | Nr. 11 | `changedBy` wie in P9 von [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md); jeweils (a) geänderte gültige Liste, (b) ungültige Liste (doppelte `keyId`), (c) unveränderte Liste; dazu (d) wie (a), der erste Versuch endet mit einem Konflikt; (e) wie (a), der Mandant ist `SUSPENDED`; (f) wie (a), das Ereignis lässt sich nicht erfassen | (a) übernommen, genau ein `ALLOWLIST_CHANGE` mit `EXECUTED`, danach sperrt die Instanz keine Aktivierung; (b) `ALLOWLIST_INVALID`, genau eines mit `REJECTED`, Stand unverändert; (c) kein Ereignis; (d) wie (a), genau ein `WARN`; (e) `TENANT_SUSPENDED`, (f) `PERSISTENCE_UNAVAILABLE`, je ohne Ereignis und mit genau einem `WARN`, wenn die Angabe keinen Principal nennt. `actor` ist der übergebene Principal, wenn die Angabe einen nennt, sonst `{ system, allowlist }`. `WARN` wie in P9 | Unit (Mandant); `{ system, provisioning-worker }` und U in (a) und (b) auch Vertrag, ohne Log, für den Mandanten und, wo der Aufbau sie anbietet, die Installation | wie P9, auch „`WARN` je Versuch“, dazu: die Angabe macht die Liste ungültig |
 
-Den Eintrag schreibt derselbe Weg wie in [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md);
+Den Eintrag schreibt derselbe Weg wie in
+[slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md);
 `operation` ist `applyAllowlist`.
 
 **Satztabelle zu Nr. 11:**
@@ -279,7 +280,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) und
 [slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) (erfüllt am 2026-12-22)
-liegen in `done/`, ebenso [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md), der die gemeinsame
+liegen in `done/`, ebenso [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md), der die
+gemeinsame
 Prüfung der Angabe in `blf-model` baut und dieselben Doubles ändert — alle ändern die Doubles und Verträge in
 `blf-testing`, die auch dieser Slice ändert. Dazu:
 [slice-420](../done/wave-011-testabdeckung/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) liegt in
