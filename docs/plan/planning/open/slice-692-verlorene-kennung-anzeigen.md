@@ -30,7 +30,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 eigens berechtigte Person lässt sich den richtigen Wert anzeigen und trägt ihn am Ziel ein; danach verwaltet die
 Bibliothek das Objekt wieder.
 
-**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
+**Herkunft:** einer von achtunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0205](../../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md) angelegt. Er liegt nach slice-656 und
 slice-686, weil er die Lesesicht erweitert und die bestätigte Abwesenheit braucht; der Umbenennungsbefund kommt aus

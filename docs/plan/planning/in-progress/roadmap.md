@@ -90,7 +90,7 @@ flowchart LR
         W11[wave-011 Testabdeckung]
         W12[wave-012 Teststufen] --> W7
         W11 --> W15[wave-015 Restabdeckung]
-        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720, 721, 723, 724, 725, 729, 733, 734"| W16[wave-016 Fachdomänenunabhängiges BLF]
+        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720, 721, 723, 724, 725, 729, 733, 734, 741"| W16[wave-016 Fachdomänenunabhängiges BLF]
         W16 --> W8
         W16 -.->|"slice-660 vor den Slices an open-iam-provisioning"| W5
         W16 -.->|"slice-660 vor slice-554"| W6
@@ -112,7 +112,7 @@ flowchart LR
     linkStyle default stroke:#555555,stroke-width:1.5px
 ```
 
-Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die zweiundfünfzig W16-Produktstarts;
+Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die dreiundfünfzig W16-Produktstarts;
 [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md),
 [slice-718](../open/slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md) und
 [slice-719](../open/slice-719-ablage-mit-dem-gemeinsamen-tls-profil.md) gehören zu W16 und warten nicht auf die
@@ -130,10 +130,10 @@ Kante von W19 allein `slice-539`, `slice-540` und `slice-541` (W16). Zwischen de
 [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) gehört zu
 `wave-004-kern` und startet nach `slice-315`. Er liegt vor `slice-534`, `slice-535` und dem Teil von `slice-510` mit der
 Bestandsaufnahme (W5), `slice-538`, `slice-540`, `slice-661`, `slice-718` und `slice-541` samt den folgenden Teilen
-`slice-673`, `slice-675`, `slice-674`, `slice-678`, `slice-733`, `slice-734`, `slice-716`, `slice-671`, `slice-666`,
-`slice-676`, `slice-677`, `slice-667`, `slice-663` und `slice-660` (W16) sowie `slice-514` und `slice-522` (W14); die
-Bedingung steht in deren Start-Trigger. Eine eigene Kante braucht sie nicht: Außer `slice-718`, für den allein der
-Start-Trigger gilt, starten diese Slices ohnehin nach der Closure von `wave-004-kern`. Der wellenlose
+`slice-673`, `slice-675`, `slice-674`, `slice-678`, `slice-733`, `slice-741`, `slice-734`, `slice-716`, `slice-671`,
+`slice-666`, `slice-676`, `slice-677`, `slice-667`, `slice-663` und `slice-660` (W16) sowie `slice-514` und `slice-522`
+(W14); die Bedingung steht in deren Start-Trigger. Eine eigene Kante braucht sie nicht: Außer `slice-718`, für den
+allein der Start-Trigger gilt, starten diese Slices ohnehin nach der Closure von `wave-004-kern`. Der wellenlose
 [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) wartet auf keine Welle und liegt vor
 `slice-660`; ebenso der wellenlose
 [slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md), der nach `slice-680`
@@ -483,3 +483,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-24 | `wave-004-kern` erhält [slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (wartende Instanzen nach dem Commit fortsetzen), vorgezogen aus [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md), das in `wave-014-nachtraege-am-kern` bleibt und die Verbraucher behält. Der Bau ist nach Angabe des Koordinators freigegeben; er wartet auf zwei Sätze der Spezifikation. Reihenfolge auf `main`: `slice-634`, `slice-735`, `slice-296`. | Ein Schritt, der auf das Ereignis seines eigenen Befehls wartet, scheitert heute bei jedem Versuch; `slice-296` kann erst danach schließen. |
 | 2026-12-24 | `wave-004-kern` erhält [slice-736](../open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) (Beginn durch ein deklariertes Ereignis, kein Kreis), [slice-737](../open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) (`POL-E2E-033`) und [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) (Beginn durch weitere Ereignisse des Frameworks), alle nach `slice-296` und vor der Closure der Welle. Der Bau ist nicht freigegeben. | Das Plan-Review zu `slice-296` hat Auslöser und Szenario abgetrennt; kein Plan trug sie. |
 | 2026-12-24 | [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ist geteilt: `wave-004-kern` erhält [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) (Läufe ausführen, Suchformen entfernen) und [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (Tresor umstellen), in dieser Reihenfolge nach `slice-280` und vor `slice-168`. `slice-636` wartet auf `slice-739` und trägt die Regel aus `PSEUDO-E2E-015`. Der Bau aller drei ist nach Angabe des Koordinators freigegeben, je nach bestandener Prüfung; zwischen `slice-280` und `slice-740` gibt es kein Release. Die Antwort zu `total`, an die `slice-280` vor `main` gebunden war, liegt auf `main`. | Das [Planreview](../../../reviews/2026-12-24-slice-280-plan-review.md) hat den Slice als zu groß abgewiesen: Ein Befund am Tresor hielte den Abgleich auf, den jede Mutation nach einem Schlüsselwechsel braucht. |
+| 2026-12-24 | [slice-733](../open/slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md) ist noch einmal geteilt: `wave-016-fachdomaenenunabhaengiges-blf` erhält direkt danach und vor `slice-734` [slice-741](../open/slice-741-sperre-am-ziel-endet-von-selbst.md) (Sperre am Ziel endet von selbst). Zellen zur Sperre kommen in `slice-733`, `slice-663` und `slice-688` hinzu. Der Bau ist nicht freigegeben. | [ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md) ist angenommen: Ein Connector darf unter einer Sperre am Ziel schreiben, und bei falscher Einstellung des Ziels wartet der Auftrag. |

@@ -124,3 +124,61 @@ Es gelten die Startbedingungen aus §4; danach bekommen C3, C4 und C7 ihre Erwar
 Eine Nachschau braucht es nur, wenn eine Antwort des Architects den Schnitt ändert.
 
 **Übergabe:** Die Findings gehen an den Planner. Der Report ersetzt keine Verifikation.
+
+---
+
+## Nachschau slice-740 — 2026-12-24
+
+**Gegenstand:** `slice-740` in Commit `b0cf81a0f`: die mit (P) markierten Teile von C4, C6, C7, C13 und C14 (b), die
+Portzeilen in §3; dazu B13b in `slice-739`. Maßstab ist die Spezifikation auf `main` seit `ec4b71bff`.
+
+**Skill:** `.harness/skills/reviewer.md` @ Version 18 · **Modell:** claude-opus-5-6
+
+**Nicht gefahren.** Kein Build, kein Test, keine Mutation; gelesen sind Plan, Spezifikation und der heutige Code.
+
+### Geprüfte Punkte des Auftrags
+
+| Punkt | Ergebnis | Beleg |
+|---|---|---|
+| C4 | trägt | O1 und O3 haben Einträge unter V0: `unreadable` 2 je Objekt, 3 je Eintrag; geöffnet sind O2 und O3, `objectCount` 2. Beide Quellen der Vernichtung nennt `SPEC-241` Nr. 2 f) |
+| C6 | trägt | Gezählt wird erst, wenn die Voraussetzungen der Gruppe erfüllt sind (`SPEC-241` Nr. 2 e)); die Mutation trifft das |
+| C7 | falsch für einen der drei Fälle | N-1 |
+| C13 | Erwartung trägt, der neue Teil hat keine rote Mutation | N-2 |
+| C14 (b) | trägt | Scheitert der Versuch vor der ersten Gruppe, zählt der nächste erneut (`SPEC-241` Nr. 2 e)) |
+| Sicht und Ereignis | trägt | `total?` und `unreadable?` in `SPEC-484` und `SPEC-123`; `total` macht slice-739 fehlbar; der Leser hat `optionalNumber` für frühere Ereignisse |
+| Signaturstand | trägt | Beide Typen stehen im Stand; `make port-signaturen-schreiben` schreibt ihn neu. Kein Driven Port ändert sich |
+| Spalte `unreadable` | trägt, Zeile unvollständig | N-3 |
+| B13b (`slice-739`) | trägt | Der Lauf entsteht auch mit dem ersten Datensatz des Schlüssels (`SPEC-241` Nr. 2 a), `SPEC-240` Nr. 2); ohne Formen endet er mit `processed` 0. Mutation: N-4 |
+
+### Neue Befunde
+
+| ID | Kategorie | Befund | Quelle | Pfad |
+|---|---|---|---|---|
+| N-1 | MEDIUM | C7 verlangt für das Laufereignis am Ende `total` und `unreadable`, führt aber auch den Fall „Quarantäne ohne Gruppe“. Dort fehlen beide, wie M1 richtig sagt. **Fehlerszenario:** Der Test zu C7 verlangt am Ende eine Zahl; der Code schreibt dafür 0 statt nichts, und das Audit meldet einen leeren Bestand. Außerdem ist „Objektzahl“ mehrdeutig: Die Summe ist die Zahl der geöffneten Objekte, nicht `total`. | `SPEC-241` Nr. 2, e) und f) | `slice-740` §5, C7 |
+| N-2 | LOW | Beim Objekt vor dem `cursor` bleibt „`total` bleibt starr“ grün: `total` zählt es nicht, und der Lauf kommt nicht daran vorbei. **Fehlerszenario:** Ein Lauf, der ohne `cursor` von vorn liest, wird von diesem Teil nicht nachweislich gefunden. | `SPEC-241` Nr. 2 e) | `slice-740` §5, C13 |
+| N-3 | LOW | Legt slice-740 die Spalte selbst an, fehlen in §3 die Stände der Persistenz und die Anleitung zum Nachrüsten, die slice-280 für seine Tabelle nennt. Der Text steht seit `ec4b71bff` fest; einfacher legt slice-280 die Spalte gleich mit an. | `slice-280` §3 | `slice-740` §3 |
+| N-4 | LOW | Die Mutation in B13b trifft beide Fälle zugleich. Ob der Lauf auch beim ersten Datensatz entsteht, belegt keine eigene. | `SPEC-241` Nr. 2 a) | `slice-739` §5, B13b |
+
+### Wortlaut
+
+**N-1**, C7, Erwartung ab „Summe“:
+
+> Summe gleich der Zahl der geöffneten Objekte; ohne Klartext und Pseudonym; jedes Laufereignis nennt `processed`;
+> `total` und `unreadable` nennt es, sobald die erste Gruppe festgeschrieben ist, also am Ende nach mindestens einer
+> Gruppe und bei der Wiederaufnahme danach; am Anfang und am Ende der Quarantäne ohne Gruppe fehlen beide (P)
+
+Mutation: „`total` 0 am Anfang“ wird „`total` 0 am Anfang oder bei Quarantäne ohne Gruppe“.
+
+**N-2**, C13, Mutation: „`total` bleibt starr; der Lauf liest nach Gruppe 1 ohne `cursor` von vorn“.
+
+**N-3**, `slice-280` §3, Zeile `blf-security.yaml`: „`total`, `unreadable` und `cursor` nullbar“. Bleibt die Spalte bei
+slice-740, ergänzt dessen Zeile `DdlFixtureQuellen.kt`, `src/integration/fixtures/ddl/` und
+`docs/referenzanwendung/registry-text-upgrade.md`.
+
+**N-4**, B13b, Mutation zusätzlich: „der Lauf entsteht allein bei der Fortschreibung eines Datensatzes, nicht bei
+seinem ersten“.
+
+### Verdikt der Nachschau
+
+**Start blockiert:** nein. N-1 gehört vor dem Test zu C7 in den Plan; N-2 bis N-4 übernimmt der Planner beim nächsten
+Anfassen. Die Startbedingung „slice-739 in `done/`“ bleibt. Eine weitere Nachschau braucht es nicht.
