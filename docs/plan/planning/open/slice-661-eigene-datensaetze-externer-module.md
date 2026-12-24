@@ -16,8 +16,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
 **Berührte Spec-Stellen:** `SPEC-446` Nr. 1, Nr. 2, Nr. 5 und Nr. 7 · `SPEC-256` Nr. 1, Nr. 5 und Nr. 11 · `SPEC-386`
-Nr. 6 · `SPEC-428` Nr. 2 und Nr. 8 b) · `SPEC-441` Nr. 9 · `SPEC-061`, `SPEC-085`, `SPEC-123` ·
-`SPEC-682` (`PRV-CT-104`)
+Nr. 6 · `SPEC-222` Nr. 5 (a), (c) und (g) · `SPEC-428` Nr. 2 und Nr. 8 b) · `SPEC-441` Nr. 9 · `SPEC-061`, `SPEC-085`,
+`SPEC-123` · `SPEC-682` (`PRV-CT-104`)
 
 **Verantwortlich:** —
 
@@ -58,8 +58,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Arbeitsbereich:** `ModuleWorkspace` in `blf-api` und `blf-engine`, Schemaressource unter `ext_<kürzel>_`, Audit
       mit `DOMAIN_RECORD_CHANGE`; die Zellen W-1 bis W-12 sind grün, ihre Mutationen rot.
-- [ ] **Stand nach einem Restore:** `blf_restore` in der Transaktion des Prüfpunkts und `lastRestoreId`; die Zellen W-13
-      bis W-16 sind grün, ihre Mutationen rot.
+- [ ] **Stand nach einem Restore:** `blf_restore` in der Transaktion des Ereignisses `AUDIT_RESTORE` und
+      `lastRestoreId`; die Zellen W-13 bis W-19 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Eine Fachdomäne kann Schemaressource, Arbeitsbereich, Audit und den Verbrauch einer
       Genehmigung nach der Anwenderdokumentation umsetzen; der Betreiber findet dort, dass jeder Restore eine neue
       `restoreId` braucht.
@@ -103,7 +103,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ModuleWorkspace.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `ModuleWorkspace`, `ModuleAuditEvent` (`SPEC-446` Nr. 7) |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update / neu | Umsetzung mit Zustand des Frameworks und des Mandanten, Sperrreihenfolge, Wiederholung, Audit als letztem Schritt; `blf_restore` im Prüfpunkt |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update / neu | Umsetzung mit Zustand des Frameworks und des Mandanten, Sperrreihenfolge, Wiederholung, Audit als letztem Schritt; `blf_restore` mit `position` in der Transaktion des Ereignisses `AUDIT_RESTORE` |
 | `blf/core/blf-engine/src/main/resources/META-INF/open-iam/schema/` | update | `blf_restore` (`SPEC-256`) |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresSchema.kt`, neutrales Schema und DDL der Integration | update | Präfix, Kürzel und Mandant einer Ressource beim Binden prüfen (`SPEC-446` Nr. 2) |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/RecordStoreContract.kt` | update | `PERS-CT-36` |
@@ -133,19 +133,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | W-11 Austragen | E, `E2E-067` (d) | Erst `IN_USE`, nach dem Leeren `DEREGISTERED` | Belegung liest `ext_`-Tabellen nicht |
 | W-12 Transaktion eines Vertrags | C, Zusatz nach `SPEC-446` Nr. 7 b) | `records` und `lastRestoreId` nehmen die Transaktion aus `MutationGuard` und `MutationParticipant`; `audit` außerhalb von `execute` ist eine Ausnahme | Fremde Transaktion abgewiesen; `audit` dort angenommen |
 | W-13 Genehmigung nach Restore | E, `PRV-CT-104` | Nicht verwendbar, nach erneuter Erteilung verwendbar | `lastRestoreId` liefert nie einen Wert |
-| W-14 Zweiter Restore | E, `PRV-CT-104` | Sicherung enthält den ersten, `restoredAt` früher: wieder nicht verwendbar | Auswahl nach `restoredAt` statt `sequence` |
+| W-14 Zweiter Restore | E, `PRV-CT-104` | Sicherung enthält den ersten, `restoredAt` früher: wieder nicht verwendbar | Auswahl nach `restoredAt` statt `position` |
 | W-15 Gesperrter Mandant | E, `PRV-CT-104` | Beim Restore gesperrt, danach aufgehoben: nicht verwendbar | Zeile allein für `ACTIVE` geschrieben |
-| W-16 Eine Transaktion | E, `PRV-CT-104` | Abbruch vor dem Commit des Prüfpunkts: keine Zeile; die Wiederholung ergibt genau eine mit dessen `sequence` | Zeile entsteht in eigener Transaktion |
+| W-16 Eine Transaktion | E, `PRV-CT-104` | Abbruch nach dem Schreiben der Zeile, vor dem Commit des Ereignisses `AUDIT_RESTORE`: weder Zeile noch Ereignis; die Wiederholung ergibt je genau eines | Zeile entsteht in eigener Transaktion |
+| W-17 Signaturausfall beim Restore | E, `PRV-CT-104` | Verbrauch vor dem Nachholen des Prüfpunkts: Die Genehmigung gilt nicht; das Nachholen ergibt keine zweite Zeile, `lastRestoreId` bleibt gleich | Zeile entsteht erst mit dem Prüfpunkt; Nachholen legt eine zweite an |
+| W-18 Zweiter Restore bei ausstehendem Prüfpunkt | E, `PRV-CT-104` | Zweiter Restore mit früherem `restoredAt`, Prüfpunkt des ersten steht aus: `lastRestoreId` nennt den zweiten | Auswahl nach `restoredAt` oder nach der Nummer des Prüfpunkts |
+| W-19 Mandant in `DELETED` | Unit, Zusatz nach `SPEC-446` Nr. 5 | Restore mit einem Mandanten in `DELETED`: keine Zeile, auch bei bestehender Kette | Zeile für jeden Mandanten |
 
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
 |---|---|
 | Framework | nicht initialisiert · Initialisierung mit · ohne Restore-Angabe · `READY` · beendet |
-| Mandant | `ACTIVE` · `SUSPENDED` · `DELETION_PENDING` · unbekannt |
+| Mandant | `ACTIVE` · `SUSPENDED` · `DELETION_PENDING` · `DELETED` · unbekannt |
 | Tabelle | eigene · eines anderen Moduls · `blf_` · `iam_` |
 | Transaktion | gelingt · Konflikt und Wiederholung · Ausnahme in `work` · Audit scheitert · Commit scheitert |
-| Restore seit der Erteilung | keiner · einer · zwei · ohne Angabe (nicht erkennbar) |
+| Restore seit der Erteilung | keiner · einer · zwei · ohne Angabe (nicht erkennbar); Prüfpunkt entstanden · steht aus |
 
 Paar mit Rangfolge: Framework × Mandant (`NOT_INITIALIZED` vor dem Code des Mandanten).
 
@@ -155,15 +158,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Start** (`next` → `in-progress`): [wave-004-kern](../wave-004-kern.md) und
 [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) liegen in `done/`,
-kein Slice in `in-progress/` nennt in §3 `PostgresSchema.kt` oder die Initialisierung in `blf-engine`, und der Operator
-hat den Bau freigegeben.
+die ADR mit der Nummer 0215 (Restore mit dem Audit-Ereignis festhalten) ist angenommen und steht unter **Bezug**, kein
+Slice in `in-progress/` nennt in §3 `PostgresSchema.kt` oder die Initialisierung in `blf-engine`, und der Operator hat
+den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Prüfpunkt des Restores braucht für `blf_restore` einen
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Erfassung des Restores braucht für `blf_restore` einen
   Umbau der Initialisierung; dann geht der zweite Liefer-Punkt in einen eigenen Slice.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
