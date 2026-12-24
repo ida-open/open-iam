@@ -31,7 +31,8 @@ import java.util.Enumeration
  * `upgrade-vorher` trägt die früheren Tabellen der Module aus [UPGRADE_MODULE], die kein Paar als Ziel nennt
  * ([upgradeAusgaenge]); die Ressourcen aller früheren Module liegen allein dort. Die Migrationspaare führen je eines
  * davon in die Tabellen des Moduls unter `ddl/referenzschema/module/` über, oder in das Ausgangsmodul des nächsten
- * Paars.
+ * Paars. `formtabellen-vorher` trägt die Typen [valueFormTypes] und das Prozessmodul ohne die Formtabellen der Werte;
+ * je Formtabelle führt ein Migrationspaar `formtabelle-*` von der Tabelle ihres Fremdschlüssels allein zu beiden.
  */
 object DdlFixtureQuellen {
     /** Die Module, deren Schemaressource `Referenzschema` bindet, als Artefaktnamen. */
@@ -85,6 +86,9 @@ object DdlFixtureQuellen {
             ).toByteArray()
         },
         "prozessaktivierung-vorher" to { ohneProzessaktivierung(referenzschema()) },
+        "formtabellen-vorher" to {
+            FORMTABELLEN.values.fold(formtabellenschema()) { result, name -> ohneTabelle(result, name) }
+        },
         "grundschema" to { PostgresSchema.derive(emptyList(), modulKopien("grundschema"), emptyList()).toByteArray() },
         "listenobjekt" to {
             PostgresSchema.derive(listenobjektTypes, modulKopien("listenobjekt"), emptyList()).toByteArray()
@@ -117,7 +121,7 @@ object DdlFixtureQuellen {
      * aus der Kopie von `registry-text-v2.yaml` in die Ableitung des Adapters über, `auftrag-praezision` dieselbe Kopie
      * ohne die Restspalten in die Kopie. `vermerk-upgrade` ergänzt an der Tabelle [VERMERK] die Spalte der
      * beitragenden Aufträge. Schemas der Prozessmodule mit den Tabellen der Prozessaktivierung stehen ohne diese
-     * ([ohneProzessaktivierung]).
+     * ([ohneProzessaktivierung]). Die Paare aus [FORMTABELLEN] ergänzen je eine Formtabelle der Werte.
      */
     val migrationen: Map<String, Migration> = UPGRADE_MODULE.entries.associate { (vorher, modul) ->
         vorher.removeSuffix("-before") to Migration(
@@ -128,7 +132,13 @@ object DdlFixtureQuellen {
         "auftrag-praezision" to Migration({ ohneRestspalten(auftragHistorisch()) }, { auftragHistorisch() }),
         "auftrag-upgrade" to Migration({ auftragHistorisch() }, { auftragAktuell() }),
         "vermerk-upgrade" to Migration({ ohneAuftraege(vermerke()) }, { vermerke() }),
-    )
+    ) + FORMTABELLEN.mapValues { (paar, tabelle) ->
+        val objekte = "obj_" + if (paar == "formtabelle-code") "contract_other_object" else "contract_object"
+        Migration(
+            { nurTabellen(formtabellenschema(), objekte) },
+            { nurTabellen(formtabellenschema(), objekte, tabelle) },
+        )
+    }
 
     /** Adaptertabelle der Berechnungsstände; `berechnungsstand-vorher` ist das Referenzschema ohne sie. */
     const val BERECHNUNGSSTAND = "blf_recalculation_stand"
@@ -195,6 +205,20 @@ object DdlFixtureQuellen {
         return ohne.encodeToByteArray()
     }
 
+    /** Typen, deren stabile Attribute eine Formtabelle der Werte führen, mit dem Prozessmodul. */
+    private fun formtabellenschema(): ByteArray =
+        PostgresSchema.derive(valueFormTypes, modulKopien("referenzschema"), listOf("blf-process")).toByteArray()
+
+    /** [schema] mit den Blöcken der Tabellen [namen] allein. */
+    private fun nurTabellen(schema: ByteArray, vararg namen: String): ByteArray {
+        val text = schema.decodeToString()
+        val bloecke = TABELLE.findAll(text).filter { it.groupValues[1] in namen }.map { it.value }.toList()
+        check(bloecke.size == namen.size) { "Tabellen fehlen im neutralen Schema: ${namen.joinToString()}" }
+        return TABELLEN_BLOCK.replace(text) { "tables:\n" + bloecke.joinToString("") }.encodeToByteArray()
+    }
+
+    private val TABELLEN_BLOCK get() = Regex("(?m)^tables:\n(?:  [^\n]*\n)+")
+
     private val RESTSPALTEN = listOf("next_run_at_submicro", "lease_until_submicro")
 
     private val TABELLE = Regex("(?m)^  ([a-z0-9_]+):\n(?:    [^\n]*\n)+")
@@ -218,6 +242,37 @@ object DdlFixtureQuellen {
             ),
             emptyList(),
         ),
+    )
+
+    /**
+     * Typen des Übergangs zu den Formtabellen der Werte: an `contract_object` ein klein und ein mit Großbuchstaben
+     * geschriebenes stabiles Attribut, an `contract_other_object` eines.
+     */
+    val valueFormTypes: List<SchemaSnapshot> = listOf(
+        SchemaSnapshot(
+            "contract_object", "",
+            listOf(
+                PropertyDefinition(
+                    "email", DataType.TEXT, unique = true, pseudonymization = Pseudonymization.DETERMINISTIC,
+                ),
+                PropertyDefinition("mobilePhone", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
+                PropertyDefinition("name", DataType.TEXT, required = true),
+                PropertyDefinition("token", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
+            ),
+            emptyList(),
+        ),
+        SchemaSnapshot(
+            "contract_other_object", "",
+            listOf(PropertyDefinition("code", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC)),
+            emptyList(),
+        ),
+    )
+
+    /** Je Migrationspaar `formtabelle-*` die Formtabelle der Werte, die es ergänzt. */
+    val FORMTABELLEN: Map<String, String> get() = mapOf(
+        "formtabelle-code" to RegisteredTableNames.valueForms("contract_other_object", "code"),
+        "formtabelle-email" to RegisteredTableNames.valueForms("contract_object", "email"),
+        "formtabelle-mobilephone" to RegisteredTableNames.valueForms("contract_object", "mobilePhone"),
     )
 
     /** Snapshot des Typs `listenobjekt` des Systemfalls der Dezimallisten, ohne Version. */

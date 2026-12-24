@@ -16,8 +16,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 1 und Nr. 3 ·
 [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a)
 
-**Berührte Spec-Stellen:** `SPEC-357` Nr. 2 und Nr. 4 · `SPEC-365` Nr. 4 g) · `SPEC-402` Nr. 6 (`CAU-E2E-21` a) bis d))
-und Nr. 7 b) (6) · `SPEC-440` Nr. 6 g) · `SPEC-367` (`BES-E2E-009`) — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-357` Nr. 2 und Nr. 4 · `SPEC-348` Nr. 4 und Nr. 5 · `SPEC-365` Nr. 4 g) · `SPEC-402`
+Nr. 6 (`CAU-E2E-21` a) bis d)) und Nr. 7 b) (6) · `SPEC-440` Nr. 6 g) · `SPEC-367` (`BES-E2E-009`) — gelesen, nicht
+geändert.
 
 **Verantwortlich:** —
 
@@ -67,7 +68,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Übergabe. Die Basiskomposition bindet ihn; R-45 aus CO-008 ist aufgelöst.
 - [ ] **Schutzlage:** Verlässt ein Mitglied mit dem Entfernen den Beitrag oder dessen Konfigurationsteil, führt
       `Protection` sofort `OPERATION` und den Handelnden, auch bei laufendem Auftrag. Schützt ein anderes Ziel weiter,
-      bleibt sie unverändert. `CAU-E2E-21` a) bis d) belegt es.
+      bleibt sie unverändert. `CAU-E2E-21` a) bis d) belegt es. Die `causes` tragen Identität und Person des
+      `changedBy`, aufgelöst in der Transaktion der Übergabe; ein Principal ohne Identität bleibt zulässig.
 - [ ] **Restore:** `BES-E2E-009` belegt in den ersten drei Fällen das Entfernen und sein Wiederholen nach einem Restore
       mit `removedBindingIds` und `changedBy`, soweit sie ohne Bestandsaufnahme laufen; §3 nennt vor dem Start den
       übrigen Teil und seinen Träger.
@@ -105,7 +107,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `iam/application/open-iam-provisioning/src/main/` | update | `TargetRemovalParticipant`; Vergleich des Beitrags und seines Konfigurationsteils aus slice-563 auf diesem Weg |
-| `referenzanwendung/src/main/` (`Basiskomposition.kt`) | update | `targetRemoval` gebunden |
+| `blf/core/blf-security/src/main/` (`AdoptOperatorBindings.kt`) | update | `notifyRemoval` löst Identität und Person des `changedBy` über `PrincipalIdentity` auf |
+| `referenzanwendung/src/main/` (`Basiskomposition.kt`) | update | `targetRemoval` und `PrincipalIdentity` der Übergabe gebunden |
 | `referenzanwendung/src/durchstich/`, Einheitsfälle in `open-iam-provisioning` | neu | `CAU-E2E-21` a) bis d), `BES-E2E-009`, Einheitsfälle je Zustand des Auftrags |
 | `docs/plan/carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md` | update | R-45 aufgelöst |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -116,6 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | Teilnehmer (Unit) | Auftrag je offenem Zustand; ohne Auftrag; ohne Abbildung; zwei Mandanten | ein Zustand übergangen; Abbildung bleibt; Aufträge des anderen Mandanten verworfen |
 | Konfigurationsteil (Unit) | Mitglied verlässt ihn, ein Auftrag schützt es noch | „Vergleich allein des ganzen Beitrags“ |
+| Identität und Person des `changedBy` (Unit) | Principal nach dem Entfernen einer anderen Identität zugeordnet; Principal ohne Identität | „`ActorRecord` ohne Person“; Principal ohne Identität abgewiesen |
 | `CAU-E2E-21` a) bis d) | wie `SPEC-402` Nr. 6 | „`changedBy` nicht übernommen“; „Übergabe ohne `changedBy` angenommen“; „Vergleich allein des ganzen Beitrags“; „Vergleich je Ziel statt je Beitrag“; „Abweisung allein beim Ende eines Schutzes“ |
 | `BES-E2E-009`, Fälle 1 bis 3 | Entfernen vor und nach der Sicherung, Ersatz der Bindung | wiederhergestellter Auftrag wird ausgeführt; Entfernen wirkt nur mit bestehender Bindung; Abbildung mit früherer Kennung bleibt |
 
@@ -193,8 +197,8 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `open-iam-provisioning` und
-die Basiskomposition.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `open-iam-provisioning`,
+`blf-security` und die Basiskomposition.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-22, beim Start gegen das
 [Register](../observations/README.md) zu wiederholen: `BEO-ALL/urheberregeln-oeffnen-ketten`,
