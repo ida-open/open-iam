@@ -70,7 +70,10 @@ internal class PseudonymizationRunWorkerTest {
             PseudonymizationRunWorker(port, Duration.ofMinutes(1)).use {
                 it.start()
                 entered.await()
-                while (thread.get().state != Thread.State.TIMED_WAITING) Thread.onSpinWait()
+                while (thread.get().state != Thread.State.TIMED_WAITING) {
+                    if (Thread.interrupted()) throw InterruptedException("kein Leerlauf")
+                    Thread.onSpinWait()
+                }
                 assertEquals(if (more) 2 else 1, rounds.get(), "Rest $more")
             }
         }
