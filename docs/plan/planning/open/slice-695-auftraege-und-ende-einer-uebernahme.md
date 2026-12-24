@@ -11,11 +11,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), f), h), i) ·
 [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) c), d) ·
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) ·
-[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md)
+[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) ·
+[ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (Übernahme)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 3 · `SPEC-675` Nr. 5 c), d) · `SPEC-676` Nr. 3 b) · `SPEC-677` Nr. 1, Nr. 7 f)
 · `SPEC-679` Nr. 2 bis Nr. 4 · `SPEC-681` · `SPEC-682` (`PRV-CT-177`, `PRV-CT-178`, `PRV-CT-179` ohne die Teilfälle
-späterer Slices)
+späterer Slices, Teilfall aus `PRV-CT-211`)
 
 **Verantwortlich:** —
 
@@ -62,8 +63,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Aufnahme und Abschluss:** Eine Absicht, je Art ein Auftrag, Reihenfolge und gemeinsames `ADOPTED`; EA-1 bis
-      EA-16 und EA-30 bis EA-37 sind grün, ihre Mutationen rot.
+- [ ] **Aufnahme und Abschluss:** Eine Absicht, je Art ein Auftrag, Reihenfolge und gemeinsames `ADOPTED`; EA-1
+      bis EA-16 und EA-30 bis EA-38 sind grün, ihre Mutationen rot.
 - [ ] **Ende ohne Übernahme:** Abbruch, Meldung, Stand des Objekts und neue Ableitung; EA-17 bis EA-29 sind grün, ihre
       Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, dass Entzüge zuerst wirken und nach einem Abbruch bestehen
@@ -151,6 +152,7 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | EA-35 Freigabe nennt z; Abbruch | B, `PRV-CT-179` | Die Freigabe nennt z als entfallend: Die Übernahme entfernt z. Eigener Lauf wie EA-33, Abbruch vor `ADOPTED`: ein Auftrag für z ohne Aufruf in `QUARANTINED` mit `OWNERSHIP_MISSING`; neue Freigabe mit z als entfallend und `adopt`: z entfernt, `ADOPTED` | Auch ausgewiesenes z wartet bis `ADOPTED`; nach dem Abbruch wird z am fremden Objekt entzogen |
 | EA-36 Neustart | B, Zusatz zu `PRV-CT-179` nach `SPEC-679` Nr. 3 | Neustart, nachdem der Marker gesetzt ist und bevor sein Auftrag verifiziert; z kommt hinzu: kein Aufruf für z vor `ADOPTED`, danach wie EA-34. Der Wortlaut mit erweiternder Entfernung: slice-658 | Nach einem Neustart gilt das Objekt am eigenen Marker als eigen; das Eigentum bei der Aufnahme ist nicht gespeichert |
 | EA-37 Kennzeichen | B, `PRV-CT-179` | Das `create` jedes Auftrags der Übernahme trägt `adoption` wahr, auch das eines weiteren wie in EA-5; der Wert bleibt nach ihrem Ende. Jeder andere Auftrag trägt falsch, auch aus der neuen Ableitung nach EA-26 | Ein weiterer Auftrag trägt falsch; der Wert wechselt mit dem Ende; ein Auftrag aus der neuen Ableitung trägt wahr |
+| EA-38 Nicht deklarierter Inhalt | B, `PRV-CT-211`, Übernahme | Klasse mit `fullyManaged`, das Objekt meldet `PRESENT`: `ADOPTED`, danach Vorlage mit `undeclaredContent` wahr. Teilweise übernommen: slice-656 | `PRESENT` hindert `ADOPTED`; nach der Übernahme keine Vorlage |
 
 **Ende ohne Übernahme** (`SPEC-675` Nr. 5 d) (6)):
 
@@ -241,7 +243,7 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat EA-1 bis EA-37 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat EA-1 bis EA-38 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
