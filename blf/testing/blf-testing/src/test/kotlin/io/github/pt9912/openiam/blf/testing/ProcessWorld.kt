@@ -95,7 +95,13 @@ internal class ProcessWorld(
 ) {
     val satz = SatzWelt()
     var offset: Duration = Duration.ZERO
-    val clock = Clock { START.plus(offset) }
+
+    /** Läuft vor jeder Uhrzeit; der Kern liest sie auch zwischen Wirkung und Schreiben des Schrittausgangs. */
+    var beforeTime: () -> Unit = {}
+    val clock = Clock {
+        beforeTime()
+        START.plus(offset)
+    }
     private val commands = MemoryCommandStore(null)
     private val packages = mutableMapOf<TenantId, RuleStandContent>()
     private val history = mutableMapOf<TenantId, MutableMap<Pair<String, String>, RuleStandContent>>()

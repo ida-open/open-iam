@@ -53,6 +53,16 @@ internal class ProcessEmitEventTest {
     }
     private val kernel = world.kernel(eventWriter = writer)
 
+    /** Läuft einmal nach dem Anhängen, wenn der Schritt seinen Ausgang schreibt. */
+    private fun atExit(action: () -> Unit) {
+        afterAppend = {
+            world.beforeTime = {
+                world.beforeTime = {}
+                action()
+            }
+        }
+    }
+
     /** Ein Objekt des Typs `identity` in [version]; jeder Fall wertet allein Typ und Version aus. */
     private fun store(tenant: TenantId, version: Long) =
         world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
@@ -254,7 +264,7 @@ internal class ProcessEmitEventTest {
     @Test
     fun `der Schritt ruft keine Auswertung und liest keinen Attributwert`() {
         val sealed = object : AbstractMap<String, ObjectValue>() {
-            override val entries get() = error("Attributwert gelesen")
+            override val entries: Set<Map.Entry<String, ObjectValue>> get() = error("Attributwert gelesen")
         }
         val objects = object : ObjectStoreReads by world.objects {
             override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
@@ -295,7 +305,7 @@ internal class ProcessEmitEventTest {
     @Test
     fun `ein Fehler nach dem Anhängen hinterlässt keine Zeile und zählt den Versuch`() {
         val tenant = started("fehler", file(emit("melden")))
-        afterAppend = { error("eingespielt") }
+        atExit { error("eingespielt") }
 
         assertEquals(StepOutcome.RETRY, step(tenant))
 
@@ -317,7 +327,7 @@ internal class ProcessEmitEventTest {
         )) {
             val tenant = started("commit-$kind", file(emit("melden")))
             var appended = 0
-            afterAppend = {
+            atExit {
                 assertEquals(emptyList<Any>(), committed(tenant), "$kind")
                 if (appended++ == 0) world.satz.database.faults.failNextCommit(kind)
             }
