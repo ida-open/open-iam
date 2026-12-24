@@ -18,7 +18,7 @@ Boundary „Löschen und Vernichten“) ·
 `SPEC-213` · `SPEC-242` (`PSEUDO-E2E-008`, `-012`) · `SPEC-248` (Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md))
 · `SPEC-443` · `SPEC-484` ·
-`SPEC-486` · `ARC-061` — gelesen, nicht geändert.
+`SPEC-486` · `SPEC-256` Nr. 9 · `ARC-061` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -65,7 +65,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Laufpfad:** Der Worker führt `PURGE_KEY_FORMS` in Gruppen mit Lease und Fencing bis `COMPLETED` oder
-      `QUARANTINED` aus, auditiert Anfang und Ende und lässt `REKEY_VAULT` liegen (B1 bis B9).
+      `QUARANTINED` aus, auditiert Anfang und Ende und lässt `REKEY_VAULT` liegen; ohne die Formtabelle der Werte
+      endet kein Lauf `COMPLETED` (B1 bis B9, B16a, B16b).
 - [ ] **Sicht:** `list`, `read` und `resume` sind in der Basiskomposition gebunden (B10 bis B12).
 - [ ] **Restore und Komposition:** Nach einem Restore legt der erste Abgleich den Lauf erneut an (`PSEUDO-E2E-012`, Teil
       „vernichteter `MAC`-Schlüssel“); `PSEUDO-E2E-008` und `BGW-SC-01` bis
@@ -84,7 +85,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       prüft; die [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt `SPEC-248` nicht mehr unter „Ohne
       Nachweis“.
 - [ ] `docs/user/pseudonymisierung.md` nennt den Fortschritt je Laufart, die Grenze aus §1 und den Lauf, der nach einem
-      Restore mit 0 entfernten Formen endet.
+      Restore mit 0 entfernten Formen endet, und die Übernahme der
+      Formtabellen als Abhilfe, wenn ein Lauf ohne `pfv_` in `QUARANTINED` steht.
 - [ ] `make port-signaturen-check` ist grün; der Stand ändert sich allein um die Felder aus `SPEC-484`
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
 - [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
@@ -111,15 +113,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 |---|---|---|
 | `blf/core/blf-security/src/main/` · `…/security/pseudonym/` | neu | Laufpfad, `PURGE_KEY_FORMS`, Umsetzung von `PseudonymizationRunPort` |
 | Worker aus slice-280 (`…/security/adapter/driving/`) | update | führt nach dem Abgleich fällige Läufe aus |
-| `Reidentification.kt`, `AuditIdentityChanges.kt` (`blf-api`) | update | `destroyedKeyId`, `total` nullbar, nach `SPEC-484` und `SPEC-123` |
+| `Reidentification.kt`, `AuditIdentityChanges.kt` (`blf-api`) | update | `destroyedKeyId`, `total` nullbar, nach `SPEC-484` und `SPEC-123`; in `AuditIdentityChanges.kt` gilt die Prüfung `total >= 0` nur, wenn `total` vorhanden ist |
 | `AuditIdentitySupplement.kt`, `AuditStoredDraft.kt` (`blf-model`) | update | Lesen des Ereignisses ohne `total` |
 | `tools/repo/ports/driving.tsv` und Signaturstand | update | `make port-signaturen-schreiben` |
 | `PseudonymizationRunScenarios.kt`, `BackgroundWorkScenarios.kt`, `MemoryPseudonymizationRuns.kt` (`blf-testing`) | update | neue Felder; Fixture des Abgleichs für `BGW-SC-04` |
 | `blf/core/blf-security/src/test/`, `blf/testing/blf-testing/src/test/` | neu | Unit-Zellen und Bindung der Szenarien an den Kern |
 | `komposition/Basiskomposition.kt` (`referenzanwendung`) | update | Port und Laufpfad binden |
 | `referenzanwendung/src/durchstich/` | neu | E2E-Zellen |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | update | B16a neben den Fällen der Übernahme aus slice-632 |
 | `tools/repo/process-proof/soll.tsv` | update | abgeleiteter Stand nach geänderter Komposition |
-| `docs/user/pseudonymisierung.md` | update | Fortschritt, Grenze aus §1 |
+| `docs/user/pseudonymisierung.md` | update | Fortschritt, Grenze aus §1, Übernahme der Formtabellen als Abhilfe |
 | `harness/README.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets (`AGENTS.md` §4) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
@@ -127,7 +130,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 **Matrix nach Klassen.** Die Zellen sind im
 [Planreview](../../../reviews/2026-12-24-slice-739-740-plan-review.md) gelesen, B13a bis B13d im
 [Spec-Review](../../../reviews/2026-12-24-pseudonymisierungslaeufe-spec-review-2.md), gefahren ist noch
-keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
+keine. B16a und B16b kamen danach vom Architect aus slice-632 hinzu; der
+[Bericht](../../../reviews/2026-12-24-slice-739-nachtrag-plan-review.md) liegt vor. Unit läuft in `make test`,
+Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -141,7 +146,7 @@ keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in
 | B8 | Läufe `REKEY_VAULT` in `PENDING` neben `PURGE_KEY_FORMS` und allein | bleiben in `PENDING`, `attempts` 0, kein Ereignis; allein `WorkResult(0, false)` | Unit | Worker übernimmt jede Laufart; `more` dauernd wahr |
 | B9 | Lauf im Mandanten `SUSPENDED`, `DELETION_PENDING`, nach der Entsperrung; Audit am Anfang und Ende | ruht, danach läuft er zu Ende; je ein Ereignis `PSEUDONYMIZATION_RUN` am Anfang und Ende mit Anzahl, ohne Form und Wert | Unit | gesperrter Mandant läuft; Ereignis je Gruppe |
 | B10 | `list`: keine, eine, mehrere Seiten; `limit` an der Grenze; Kennung mit gesetztem höchstem Bit; `cursor` fremd oder verändert; fremder Mandant; ohne Recht | aufsteigend als vorzeichenlose Folge, ohne Lücke und Doppel; sonst der Code nach `SPEC-484` Nr. 6 | Unit | vorzeichenbehafteter Vergleich; Mandant nicht geprüft |
-| B11 | `read` je Laufart und Zustand; unbekannte und fremde `runId`; ohne Recht | `destroyedKeyId` allein bei `PURGE_KEY_FORMS`, `sealKeyId` allein bei `REKEY_VAULT`; `OBJECT_NOT_FOUND`; `ACCESS_DENIED` vor der Suche | Unit | Felder vertauscht; fremder Lauf sichtbar |
+| B11 | `read` je Laufart und Zustand; unbekannte und fremde `runId`; ohne Recht | `destroyedKeyId` allein bei `PURGE_KEY_FORMS`, `sealKeyId` allein bei `REKEY_VAULT`; `OBJECT_NOT_FOUND`; `ACCESS_DENIED` vor der Suche; ein Lauf `REKEY_VAULT` in `PENDING` nennt kein `total`; `startedAt` ist der Zeitpunkt der Anlage, auch nach Übernahme und `resume` | Unit | Felder vertauscht; fremder Lauf sichtbar; fehlendes `total` als 0; Übernahme setzt `startedAt` |
 | B12 | `resume`: Form der `commandId`, Recht, Lauf, Zustand, je Paar aufeinanderfolgender Prüfungen; Wiederholung mit gleicher und abweichender Eingabe | Reihenfolge nach `SPEC-484` Nr. 4 und Nr. 8; `PENDING`, Versuche 0, Ereignis `RESUMED`, Abweisung `REJECTED`; Wiederholung ohne zweite Wirkung bzw. `COMMAND_ID_CONFLICT` | Unit | Zustand vor Recht; Versuche nicht zurückgesetzt; Wiederholung wirkt zweimal |
 | B13a | `PSEUDO-E2E-012`, Teil `MAC`-Schlüssel: Sicherung, danach Schlüssel vernichtet, Restore mit Formen am geltenden Stand und je Wert | der erste Abgleich erfasst die Vernichtung und legt je `DETERMINISTIC`-Attribut einen Lauf mit `processed` 0 an; nach `COMPLETED` keine Form des Schlüssels in beiden Ablagen | E2E | Abgleich überspringt die Erfassung nach einem Restore; der Lauf entfernt allein die Formen des geltenden Stands |
 | B13b | wie B13a, ohne Formen des Schlüssels; dazu ein Schlüssel, den der wiederhergestellte Stand nicht führt | der Lauf entsteht und endet `COMPLETED` mit `processed` 0 | Unit | Anlage hängt an vorhandenen Formen; der Lauf entsteht allein bei der Fortschreibung eines Datensatzes, nicht bei seinem ersten |
@@ -149,6 +154,8 @@ keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in
 | B13d | zweite Initialisierung mit derselben `restoreId` | kein zweiter Lauf, kein zweites Ereignis | Unit | Anlage an die Restore-Angabe gebunden |
 | B14 | `PSEUDO-E2E-008`: ein Token von O1 und O2, O1 löschen, O2 löschen, `MAC`-Schlüssel vernichten, Prüfung der Kette | nach `SPEC-242`: `refCount` 1, dann entfernt; Scanner ohne Fund; keine Form, nicht bestätigbar; Kette ohne Befund | E2E | `release` je Objekt statt je Version; `equalityForms` bildet weiter für den Schlüssel |
 | B15 | `BGW-SC-01` bis `BGW-SC-09` mit dem Kern, `BGW-SC-04` mit vorbereitetem Abgleich | grün; der Bericht führt keinen Teil als `teil` | Unit (`make contract-test`) | gesperrter Mandant läuft; `ALL_TENANTS` vermischt Mandanten |
+| B16a | Fehlende `pfv_` am Speicher: ein Attribut mit Formen des vernichteten Schlüssels in `pfm_` und in früheren Versionen, `pfv_` nicht angelegt; danach die Übernahme aus slice-632 | volle Gruppen aus `pfm_` dürfen gelingen; die erste Gruppe, die `pfm_` nicht mehr füllt, scheitert ohne Wirkung, auch bei leerer `pfm_`: nie 0; nach der Übernahme führt `pfv_` die Formen des Schlüssels aus früheren Versionen; die Gruppen bis 0 entfernen jede Zeile mit seiner `key_id` aus `pfm_` und `pfv_`; Zeilen eines zweiten Schlüssels bleiben, auch wenn ihre `value_form` unter dem vernichteten steht | Integration | `removeForms` fragt vor dem Zugriff den Katalog ab und zählt eine fehlende `pfv_` als leer |
+| B16b | derselbe Stand in eigener Datenbank mit dem Lauf `PURGE_KEY_FORMS`; keine Instanz in `RUNNING`, jedes `ObjectChanged.v2` verarbeitet; danach bei ruhendem Worker die Übernahme aus slice-632 über `Referenzschema.installValueForms` mit dem DDL des gepinnten Generators, dann `resume` | der Lauf endet nicht `COMPLETED`, nach den Versuchen ist er `QUARANTINED` mit `reasonCode` `PERSISTENCE_UNAVAILABLE`; nach Übernahme und `resume` `COMPLETED`, und keine Zeile mit der `key_id` des vernichteten Schlüssels liegt in `pfm_` und `pfv_` | E2E | `removeForms` fragt vor dem Zugriff den Katalog ab und zählt eine fehlende `pfv_` als leer |
 
 **Satztabelle:**
 
@@ -170,6 +177,7 @@ keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in
 | Nr. 2 b), letzter Satz: beide Ablagen, Objektzustand und andere Formen unberührt | B4 |
 | Nr. 2 c): idempotent, Fortschritt abfragbar, Ereignis am Anfang und Ende, `reasonCode` | B2, B7, B9, B11 |
 | Nr. 2 d): Gruppe in Formen, `processed`, kein `total`, Ende bei 0, Übernahme, kein Provider | B1 bis B3, B6, B13a, B13b; Provider: B4 mit ausgefallenem Provider |
+| `SPEC-256` Nr. 9 e), f): zweite Ablage je Attribut, Bestand erst mit der Übernahme | B16a, B16b; die Übernahme selbst: [slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) |
 | Nr. 2 d), Grenze: Transaktion aus der Zeit vor der Vernichtung | Ausnahme: ausgewiesene Grenze, keine Zusage |
 | `SPEC-236` Nr. 4 a) und `PSEUDO-E2E-015`: angelegte Läufe gesperrter und vorgemerkter Mandanten ruhen | B9 |
 | `SPEC-248`: 500 | B6 |
@@ -185,7 +193,7 @@ keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | B15; die des Laufports [slice-168](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT` | `make contract-test`; der Port der Persistenz ändert sich nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): E2E-031 bis -034 | Ausnahme: anderer Gegenstand |
-| DoD Laufpfad / Sicht / Restore und Komposition | B1 bis B9 / B10 bis B12 / B13a bis B15 |
+| DoD Laufpfad / Sicht / Restore und Komposition | B1 bis B9, B16a, B16b / B10 bis B12 / B13a bis B15 |
 
 ## 4. Trigger
 
@@ -197,7 +205,10 @@ Architects zum Restore liegt vor und ändert den Schnitt nicht. Entschieden ist 
 slice-280 und slice-740.
 
 **Start** (`next` → `in-progress`):
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/`.
+[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
+[slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) liegen in `done/`. B16a und
+B16b brauchen die Übernahme aus slice-632; ihr
+[Review](../../../reviews/2026-12-24-slice-739-nachtrag-plan-review.md) liegt vor und blockiert den Start nicht.
 
 Erfüllt sind: `SPEC-241` Nr. 2 d) legt auf `main` fest, was eine Gruppe entfernt und was `processed` zählt; der Nutzer
 hat am 2026-12-24 entschieden, dass der Lauf allein die Zahl der entfernten Formen und die Kennung des vernichteten
