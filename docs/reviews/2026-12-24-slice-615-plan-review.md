@@ -124,3 +124,52 @@ Träger · Fehlerweg ohne Zelle · Umgebung des Szenarios · Bindung ohne Wirkun
 und Reihenfolge bleiben. F-4 bis F-8 blockieren nicht. Danach genügt eine Nachschau auf P4, P5, C1, C2 und W2.
 
 **Übergabe:** Die Findings gehen an den Planner. Der Report ersetzt keine Verifikation.
+
+## Nachschau — 2026-12-24
+
+**Gegenstand:** Plan von `slice-615` auf `7e8b97885`, Diff `5432a628e..7e8b97885`. Gelesen, nicht gefahren; Aussagen zu
+Mutationen sind am Code hergeleitet.
+
+| Punkt | Ergebnis |
+|---|---|
+| F-1 (P4, P5) | Orakel und Mutation behoben: Gilt eine unbekannte Bedingung eines Verbots als nicht erfüllt, gelingt die Anlage. Die Fassung mit `identity` ersetzt der Wortlaut unter F-6 |
+| F-2 (C1, C2) | behoben. Die Übernahme zählt den Versuch, der Fehler lässt ihn stehen: `PENDING` mit `attempts` 1. Ohne Dekorator endet der Auftrag mit `COMPLETED`; die Gegenprobe schließt eine fehlende Anweisung als Ursache aus |
+| F-3 (W2) | behoben |
+| F-4, F-5, F-7, F-8 | eingearbeitet |
+| C3 | ohne Befund: Beide Angaben zusammen sind ein Aufruffehler, kein fehlender Port; `IllegalArgumentException` widerspricht SPEC-101 nicht. Die Prüfung gehört in den `init`-Block vor die übrigen Startprüfungen |
+| F-6 (P4 bis P7) | zu ändern, siehe unten |
+
+**F-6 entschieden: P4 bis P7 laufen ohne `identity`.** SPEC-242 nimmt allein `PSEUDO-E2E-007` aus, und das Szenario
+verlangt nur eine Regel, die den Wert mit `eq` vergleicht. Das leistet der Vergleich des Attributs mit sich selbst:
+
+- Die Modellprüfung lässt `eq` zweier gleicher Attribute zu, auch unter `not`.
+- Bei der Anlage ist der Wert unbekannt, damit auch `eq(x, x)` und `not(eq(x, x))`. Das Verbot trifft zu, die Erlaubnis
+  nicht; beide Male `ACCESS_DENIED`.
+- Ein tatsächlicher Vergleich ergäbe das Gegenteil: `eq(x, x)` wahr, das Verbot also ohne Wirkung und die Erlaubnis
+  erfüllt. Am gespeicherten Objekt ist genau das so; darauf beruht die Gegenprobe.
+- Beide Mutationen an `ModelEvaluation.matches` lassen die Anlage zu und werden rot.
+- Die handelnde Person braucht keine verknüpfte Identität; ohne sie wertet das Modell Regeln ohne `subject.*`, `path`
+  und `permission` aus.
+
+`identity` und `role` bleiben registriert, weil die Basiskomposition sie mit der ausgelieferten Policy verlangt. Kein
+Objekt, keine Regel und kein Orakel der Fälle benutzt sie.
+
+**Wortlaut:**
+
+| Zelle | Teilfall | Erwartung | Rote Mutation |
+|---|---|---|---|
+| P4 | ausgelieferte Policy, eigener Typ mit `DETERMINISTIC`-Attribut `x`, handelnde Person ohne verknüpfte Identität; eine Erlaubnis ohne Bedingung und ein Verbot mit `not(eq(x, x))`, beide für `object.create` und `object.read`; Anlage mit Wert für `x` | `ACCESS_DENIED`, kein Objekt, keine Form. Gegenprobe unter demselben Modell: Ein gespeichertes Objekt mit Wert für `x` ist lesbar | `ModelEvaluation.matches`: Eine unbekannte Bedingung eines Verbots gilt als nicht erfüllt |
+| P5 | wie P4 mit `TOKENIZED` | wie P4, kein Tresoreintrag | wie P4 |
+| P6 | wie P4, statt beider Regeln allein eine Erlaubnis mit `eq(x, x)` für `object.create` und `object.read` | `ACCESS_DENIED`, kein Objekt, keine Form. Gegenprobe unter demselben Modell: Ein gespeichertes Objekt mit Wert für `x` ist lesbar | `ModelEvaluation.matches`: Eine unbekannte Bedingung einer Erlaubnis gilt als erfüllt |
+| P7 | wie P6 mit `TOKENIZED` | wie P6, kein Tresoreintrag | wie P6 |
+
+Der Absatz nach der Tabelle lautet: „Ein tatsächlicher Vergleich ergäbe in P4 bis P7 das Gegenteil, weil `x` sich selbst
+gleich ist. Das gespeicherte Objekt der Gegenprobe entsteht mit seinen Gleichheitsformen am Objektspeicher. Alle Zellen
+benutzen einen eigenen Typ ohne IAM-Bezug; `identity` und `role` sind allein registriert, weil die Basiskomposition sie
+mit der ausgelieferten Policy verlangt. Y1 und Y2 enden vor jeder Verbindung zur Datenhaltung; sie laufen im E2E-Target,
+weil das Szenario dort steht.“ Die Grenze zu `identity` entfällt. „Oder vor der Aktivierung des Modells“ entfällt
+ebenfalls: Ohne aktives Modell erlaubt die ausgelieferte Policy die Anlage nicht. In der Dateitabelle entfällt für P4
+bis P7 die verknüpfte Identität als Vorbild; `PseudonymAdvantageDurchstichTest.kt` bleibt Vorbild für das Modell.
+
+**Verdikt der Nachschau:** nicht blockierend, sobald der Wortlaut zu P4 bis P7 übernommen ist. Eine weitere Nachschau
+braucht es dafür nicht.

@@ -128,7 +128,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse), `RecalculationTest.kt`, `RuleGraphCalculationPreviewTest.kt`, `RecalculationFixture.kt`, `InMemory.kt` | neu / update | V1 bis V9, S1, W1 bis W4 |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (neue Klasse) | neu | C1 bis C3 |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/TabellenDatenbank.kt`, `TabellenSql.kt` | update | Anweisungen für Übernahme und Abschluss eines Auftrags und für das Lesen der Beziehungen, soweit C1 und C2 sie brauchen |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (zwei neue Klassen, eigene Typen) | neu | V1 und V3 mit PostgreSQL; Y1, Y2, P1 bis P7. Vorbilder: `ProtectedValuesFixture.kt` für Schlüssel und Tresor, `PseudonymAdvantageDurchstichTest.kt` für Modell und verknüpfte Identität |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (zwei neue Klassen, eigene Typen) | neu | V1 und V3 mit PostgreSQL; Y1, Y2, P1 bis P7. Vorbilder: `ProtectedValuesFixture.kt` für Schlüssel und Tresor, `PseudonymAdvantageDurchstichTest.kt` für das Modell |
 | `tools/repo/process-proof/soll.tsv` | update | Führt heute Formen aus `Basiskomposition.kt` und `RuleChecker.kt`; nachziehen, soweit `make process-proof-check` sie nennt |
 | `docs/user/regelpakete.md` | update | Zulässige Vergleiche über Relationen, Fehler nach der Vernichtung eines Schlüssels |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -189,7 +189,7 @@ neu und mischt es nicht von Hand.
 | W4 | Vorschau: gesetzter Wert ohne Formen; V3; Ausfall von `keys`; beschädigte Form | bisheriger Wert nach `SPEC-386` Nr. 4 f); Ausfall `POLICY_UNAVAILABLE`; beschädigte Form: kein bisheriger Wert, die Prüfung auf eigene Vorteile endet mit `POLICY_UNAVAILABLE` | Unit | „ungleich“; `PSEUDONYMIZATION_UNAVAILABLE` in der Vorschau; beschädigte Form gilt als Auswertungsfehler |
 | C1 | gebaute Komposition, ohne und mit `blf-policy`: Schlüssel vernichtet, Formen gespeichert, Regel mit `eq` über einen Pfad | Auftrag `PENDING`, `attempts` 1, Objekt unverändert. Gegenprobe im selben Aufbau mit lesbarem Schlüssel: `COMPLETED`, Wert geschrieben. Den Code belegt V3 | Unit (`make test`) | Quelle ohne Dekorator an die Engine |
 | C2 | gebaute Komposition ohne `blf-policy`, Typen allein mit `TOKENIZED`, ohne Quelle: Regel mit `eq` über einen Pfad | Auftrag `COMPLETED`, Wert wahr bei gleicher Form | Unit (`make test`) | Engine verlangt die Quelle bei jedem Vergleich |
-| C3 | eigene Policy zusammen mit der ausgelieferten | Bau endet mit `IllegalArgumentException` vor der ersten Verbindung | Unit (`make test`) | Prüfung entfernt; die eigene Policy bleibt ungefragt |
+| C3 | eigene Policy zusammen mit der ausgelieferten | Bau endet mit `IllegalArgumentException` vor der ersten Verbindung; die Prüfung steht im `init`-Block vor den übrigen Startprüfungen | Unit (`make test`) | Prüfung entfernt; die eigene Policy bleibt ungefragt |
 
 Die Gegenprobe in C1 ist Pflicht: Ohne sie unterscheidet der Fall den Auswertungsfehler nicht von einer Anweisung, die
 `TabellenDatenbank` nicht kennt.
@@ -203,20 +203,19 @@ Die Gegenprobe in C1 ist Pflicht: Ohne sie unterscheidet der Fall den Auswertung
 | P1 | eigene, aufzeichnende Policy; Anlage mit Wert eines `DETERMINISTIC`-Attributs | Anlage gelingt. Jede aufgezeichnete Anfrage zur Anlage nennt das Attribut in `proposedProtected`; keine trägt an irgendeiner Stelle Klartext oder Form, die Form gelesen am gespeicherten Objekt | `ObjectComponent.create`: `proposed` ohne Abzug der geschützten Attribute |
 | P2 | wie P1 mit `TOKENIZED` | wie P1 | `protectedAttributes` nennt allein `DETERMINISTIC` |
 | P3 | Wiederholung der Anlagen aus P1 und P2 unter derselben `commandId` | gleiches Ergebnis; die erneuten Anfragen tragen weder Klartext noch Form und nennen das Attribut | `ObjectCommandLedger.replay`: `proposed` ohne Abzug |
-| P4 | ausgelieferte Policy, Verbot mit `eq` zwischen dem `DETERMINISTIC`-Attribut des neuen Objekts und dem der handelnden Identität; der vorgeschlagene Wert ist ein anderer, eine weitere Regel erlaubt die Anlage | `ACCESS_DENIED`, kein Objekt, keine Form. Gegenprobe: Dasselbe Verbot nennt auch `object.read`; ein gespeichertes Objekt mit demselben anderen Wert ist lesbar | `ModelEvaluation.matches`: Eine unbekannte Bedingung eines Verbots gilt als nicht erfüllt |
+| P4 | ausgelieferte Policy, eigener Typ mit `DETERMINISTIC`-Attribut `x`, handelnde Person ohne verknüpfte Identität; eine Erlaubnis ohne Bedingung und ein Verbot mit `not(eq(x, x))`, beide für `object.create` und `object.read`; Anlage mit Wert für `x` | `ACCESS_DENIED`, kein Objekt, keine Form. Gegenprobe unter demselben Modell: Ein gespeichertes Objekt mit Wert für `x` ist lesbar | `ModelEvaluation.matches`: Eine unbekannte Bedingung eines Verbots gilt als nicht erfüllt |
 | P5 | wie P4 mit `TOKENIZED` | wie P4, kein Tresoreintrag | wie P4 |
-| P6 | ausgelieferte Policy, allein eine Erlaubnis mit demselben `eq`; der vorgeschlagene Wert ist der der handelnden Identität | `ACCESS_DENIED`, kein Objekt, keine Form. Gegenprobe: Dieselbe Regel erlaubt das Lesen eines gespeicherten Objekts mit gleichem Wert | eine unbekannte Bedingung einer Erlaubnis gilt als erfüllt |
+| P6 | wie P4, statt beider Regeln allein eine Erlaubnis mit `eq(x, x)` für `object.create` und `object.read` | `ACCESS_DENIED`, kein Objekt, keine Form. Gegenprobe unter demselben Modell: Ein gespeichertes Objekt mit Wert für `x` ist lesbar | `ModelEvaluation.matches`: Eine unbekannte Bedingung einer Erlaubnis gilt als erfüllt |
 | P7 | wie P6 mit `TOKENIZED` | wie P6, kein Tresoreintrag | wie P6 |
 
-P4 und P6 wählen den Wert so, dass ein tatsächlicher Vergleich das Gegenteil ergäbe. Das gespeicherte Objekt der
-Gegenprobe entsteht am Objektspeicher oder vor der Aktivierung des Modells.
+Ein tatsächlicher Vergleich ergäbe in P4 bis P7 das Gegenteil, weil `x` sich selbst
+gleich ist. Das gespeicherte Objekt der Gegenprobe entsteht mit seinen Gleichheitsformen am Objektspeicher. Alle Zellen
+benutzen einen eigenen Typ ohne IAM-Bezug; `identity` und `role` sind allein registriert, weil die Basiskomposition sie
+mit der ausgelieferten Policy verlangt. Y1 und Y2 enden vor jeder Verbindung zur Datenhaltung; sie laufen im E2E-Target,
+weil das Szenario dort steht.
 
-P1 bis P3, Y1 und Y2 benutzen einen eigenen Typ ohne IAM-Bezug. **Grenze:** P4 bis P7 benutzen `identity`, weil der
-Vergleich mit der handelnden Identität dasselbe Attribut auf beiden Seiten verlangt. Y1 und Y2 enden vor jeder
-Verbindung zur Datenhaltung; sie laufen im E2E-Target, weil das Szenario dort steht.
-
-**Stand der Prüfung:** Das [Planreview](../../../reviews/2026-12-24-slice-615-plan-review.md) hat §3 gelesen; F-1 bis
-F-8 sind eingearbeitet. P4, P5, C1, C2, W2 und die neue Zelle C3 sind in dieser Fassung noch ungeprüft.
+**Stand der Prüfung:** Planreview bestanden, mit Nachschau
+([Bericht](../../../reviews/2026-12-24-slice-615-plan-review.md)); F-1 bis F-8 sind eingearbeitet.
 
 **Satztabelle:**
 
@@ -259,9 +258,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Freigabe:** Der Bau ist nicht freigegeben; der Nutzer gibt ihn eigens frei.
 
-**Einplanung** (`open` → `next`): Eine Nachschau zum [Planreview](../../../reviews/2026-12-24-slice-615-plan-review.md)
-hat P4, P5, C1, C2, C3 und W2 in der geltenden Fassung gelesen und nennt keinen blockierenden Befund; sie liegt nach der
-Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Planreview bestanden
+([Bericht](../../../reviews/2026-12-24-slice-615-plan-review.md)); offen ist allein die Freigabe des Baus.
 
 **Start** (`next` → `in-progress`):
 [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) und
