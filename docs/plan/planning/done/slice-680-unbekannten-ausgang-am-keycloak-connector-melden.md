@@ -74,7 +74,7 @@ Recht. Ein Zugang öffnete sich nicht.
   weiterer Entzug hinaus, und ohne früheren unbekannten oder vorübergehenden Ausgang bleibt das Ergebnis, wie es ist.
   Hier ändert sich allein der Rang (K-9).
 - Frist über den ganzen Aufruf samt Text der Antwort (F-5 des Reviews, `SPEC-163`) — Bestand, den der Diff nicht
-  berührt; [slice-714](../open/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md).
+  berührt; [slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md).
 - `Retry-After` eines Versuchs, der mit `STOPPED` endet (F-3 des Reviews) — der Worker wertet es nicht aus, und er
   bleibt hier unverändert; slice-660 (U-71).
 - Änderung am Worker (`OrderProcessor.kt`, `OrderStateMachine.kt`) — er verhält sich nach beiden Ergebnissen richtig;
@@ -241,7 +241,7 @@ Verifikation und Lerneintrag.
   — **Ausgang:** eingetreten als Grenze des gebauten Stands, übergeben an slice-660 (Schreibsperre mit Frist).
 - Die Zeitgrenze eines Aufrufs endet mit den Kopfzeilen der Antwort; bleibt der Text aus, wartet der Connector, bis das
   Ziel die Verbindung schließt (F-5 des Reviews, Bestand).
-  Träger: [slice-714](../open/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md).
+  Träger: [slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md).
   — **Ausgang:** eingetreten, übergeben an slice-714; das Review hat es gemessen.
 - Nach `STOPPED` mit unbekanntem Ausgang wertet der Worker das `Retry-After` des Ziels nicht aus (F-3 des Reviews).
   Träger: [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-71).
@@ -285,7 +285,7 @@ anderen Fehler und auch nach `STOP`. Der Auftrag liest dann zuerst, bevor ein ne
   (F-5),
   [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-680.md) (V-1) und
   [Plan-Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-680.md) (V-2).
-- **Folge-Slices:** [slice-714](../open/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) (F-5) und
+- **Folge-Slices:** [slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) (F-5) und
   [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (F-3 als U-71, Schreibsperre).
 - **Risiken aus §6:** eines entfallen, drei eingetreten und übergeben; Begründung dort.
 

@@ -106,7 +106,7 @@ eines gemischten Auftrags aus `split` folgt und die Prüfung f) über `RestoreHo
 - Korrektur des heutigen Connectors: Rang mehrerer Ausgänge und `failure` bei `STOPPED` —
   [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md), davor.
 - Zeitgrenze des Connectors über den ganzen Aufruf samt Text —
-  [slice-714](slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md), davor.
+  [slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md), davor.
 - Änderung an `open-iam-api` — `SPEC-674` Nr. 4: `ProvisioningTarget`, `ProvisioningOrderPort` und ihre Typen bleiben.
 - Release — nicht vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md); das gilt auch für diesen Umzug.
 
@@ -380,7 +380,7 @@ liegt in `done/`. Der Vertrag, über den eine Übergabe des Betreibers die Bindu
 Spezifikation ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil B),
 und §3 führt Fälle und Mutationen.
 [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
-und [slice-714](slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md)
+und [slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md)
 liegen in `done/`.
 
 Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder

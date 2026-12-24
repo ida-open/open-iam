@@ -58,7 +58,7 @@ Zeitgrenze am Socket. Weitere Connectoren, Quellen und der Abruf von Signatursch
   Vorschlag dazu liegt beim Operator (§6).
 - Fristen der JDBC-Aufrufe — `SPEC-163` gilt für Aufrufe an ein Zielsystem.
 - `Retry-After` im Worker nach `STOPPED` —
-  [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-71).
+  [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-71).
 - Änderung an `TargetTimeouts` oder am Schreibbudget — beide nennen die richtigen Werte; allein der Connector hält einen
   davon nicht ein.
 
@@ -182,7 +182,7 @@ und der Absatz „Text der Antwort“ in `SPEC-135` liegt auf `main`.
 den Keycloak-Connector.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnt. Der Connector bleibt beim Umzug, und
+[slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnt. Der Connector bleibt beim Umzug, und
 sein Adapter übernimmt den Ausgang unverändert; nichts wird doppelt gebaut.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
