@@ -134,7 +134,8 @@ Jedes stabil pseudonymisierte Attribut führt neben der Tabelle seiner geltenden
 Formtabelle der Werte (`pfv_`) mit den Formen früherer Werte. Dieser Lauf legt sie an einem bestehenden Bestand an und
 füllt sie. **Er steht vor jeder anderen Migration, die eine `pfv_` anlegt**: Findet er alle Formtabellen der Werte
 vor, meldet er „bereits eingerichtet“ und füllt nichts nach. Hat eine andere Migration sie vorher leer angelegt,
-fehlen die früheren Formen ohne Meldung.
+fehlen die früheren Formen ohne Meldung. Das gilt auch, wenn nur einzelne schon bestehen: Der Lauf füllt allein die
+Tabellen, die er selbst anlegt und nennt.
 
 1. Lassen Sie laufende Prozesse und die Verarbeitung der Ereignisse zu Ende kommen. Halten Sie danach die Anwendung mit
    allen Replikaten und Workern an und sichern Sie die Datenbank.

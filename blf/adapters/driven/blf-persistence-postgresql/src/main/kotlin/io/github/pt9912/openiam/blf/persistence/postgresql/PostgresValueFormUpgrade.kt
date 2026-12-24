@@ -32,7 +32,8 @@ object PostgresValueFormUpgrade {
      * und ohne Wirkung. Eine laufende Prozessinstanz, ein offenes `ObjectChanged.v2` und ein widersprüchlicher Bestand
      * brechen ihn vor jeder Wirkung mit `IllegalStateException` ab; ihre Meldung nennt Art und Zahl, keine Werte.
      * [retention] ist die Aufbewahrungsfrist der Ereignisse (SPEC-418), [now] der Zeitpunkt ihrer Prüfung.
-     * [connection] gehört dem Aufrufer und beginnt im Auto-Commit-Modus.
+     * Der Lauf liest mit `READ COMMITTED`; die Prüfung nach der Sperre sieht damit jeden Commit, auf den er gewartet
+     * hat. [connection] gehört dem Aufrufer und beginnt im Auto-Commit-Modus.
      */
     fun install(
         connection: Connection, tables: List<ValueFormTable>, retention: Duration, now: Instant,
@@ -40,6 +41,7 @@ object PostgresValueFormUpgrade {
         require(connection.autoCommit)
         require(tables.isNotEmpty()) { "Keine Formtabelle der Werte" }
         require(retention >= Duration.ofDays(1)) { "Aufbewahrungsfrist unter einem Tag" }
+        connection.transactionIsolation = Connection.TRANSACTION_READ_COMMITTED
         connection.autoCommit = false
         try {
             val result = ValueFormUpgradeRun(connection).run(tables, now.minus(retention))

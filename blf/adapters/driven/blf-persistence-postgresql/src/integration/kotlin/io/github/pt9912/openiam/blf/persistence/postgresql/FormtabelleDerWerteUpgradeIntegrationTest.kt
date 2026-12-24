@@ -222,18 +222,25 @@ class FormtabelleDerWerteUpgradeIntegrationTest {
 
     /**
      * Eine zweite Verbindung schreibt die Instanz, bevor der Lauf beginnt, und schreibt sie fest, während er wartet.
+     * Die Sitzung des Laufs beginnt einmal mit der Vorgabe des Dienstes und einmal mit `REPEATABLE READ`.
      *
      * @spec SPEC-256 Nr. 9 f) · Abbruch bei einer Prozessinstanz in `RUNNING`
      */
     @Test
     fun `Der Lauf wartet auf einen offenen Schreiber und sieht dessen Prozessinstanz`() {
+        assertSeesWriter(Connection.TRANSACTION_READ_COMMITTED)
+        datenbank()
+        assertSeesWriter(Connection.TRANSACTION_REPEATABLE_READ)
+    }
+
+    private fun assertSeesWriter(isolation: Int) {
         history()
         val runner = Executors.newSingleThreadExecutor()
         try {
             DriverManager.getConnection(url).use { writer ->
                 writer.autoCommit = false
                 writer.createStatement().use { it.execute(instance("RUNNING")) }
-                val run = runner.submit(Callable { install() })
+                val run = runner.submit(Callable { install(isolation = isolation) })
                 val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
                 while (waiting() == 0) {
                     check(!run.isDone) { "Der Lauf wartete nicht auf den Schreiber" }
@@ -243,7 +250,7 @@ class FormtabelleDerWerteUpgradeIntegrationTest {
                 writer.commit()
                 val failure = assertThrows<ExecutionException> { run.get(30, TimeUnit.SECONDS) }.cause
                 assertEquals("Übernahme abgebrochen, der Bestand ist unverändert: 1 laufende Prozessinstanzen " +
-                    "(RUNNING), 0 offene Ereignisse (ObjectChanged.v2)", failure?.message)
+                    "(RUNNING), 0 offene Ereignisse (ObjectChanged.v2)", failure?.message, "Isolationsstufe $isolation")
             }
         } finally {
             runner.shutdownNow()
@@ -339,8 +346,12 @@ class FormtabelleDerWerteUpgradeIntegrationTest {
         assertEquals(emptySet<String>(), installed(), case)
     }
 
-    private fun install(tables: List<ValueFormTable> = tables()): ValueFormUpgradeResult =
-        DriverManager.getConnection(url).use { PostgresValueFormUpgrade.install(it, tables, RETENTION, NOW) }
+    private fun install(
+        tables: List<ValueFormTable> = tables(), isolation: Int = Connection.TRANSACTION_READ_COMMITTED,
+    ): ValueFormUpgradeResult = connected { connection ->
+        connection.transactionIsolation = isolation
+        PostgresValueFormUpgrade.install(connection, tables, RETENTION, NOW)
+    }
 
     private fun tables() = DdlFixtureQuellen.FORMTABELLEN.map { (pair, name) ->
         val type = if (pair == "formtabelle-code") "contract_other_object" else "contract_object"

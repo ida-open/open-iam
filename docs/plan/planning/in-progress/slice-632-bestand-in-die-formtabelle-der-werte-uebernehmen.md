@@ -161,7 +161,7 @@ ihren Fall rot.
 | B5, verarbeitet | (c) `blf_expected_event` vorhanden, `handled_at` und `sent_at` leer; (d) allein `handled_at`; (e) `sent_at` nach Ablauf der Frist; (f) nicht versandtes Ereignis anderer Art ohne Merkmal | kein Abbruch | Integration | (c) allein die Spalten der Outbox zählen; (d) allein `blf_expected_event` zählt; (e) Frist nicht gelesen; (f) Art nicht gelesen |
 | B6 | Abbruch mitten in der Übernahme; Typ ohne Objekte; zweiter Lauf nach Erfolg, dazwischen Formen entfernt | keine Teilwirkung; leere Tabelle; bestehen die `pfv_` des Ziels, endet der Lauf ohne Prüfung und ohne Wirkung mit „bereits eingerichtet“, auch wenn seither Formen entfernt wurden | Integration | mehrere Transaktionen; der zweite Lauf füllt nach |
 | B7 | Datei ohne `pfv_`; `pfv_` ohne zugehörige `pfm_` oder ohne die Tabelle `obj_` ihres Fremdschlüssels; Angabe der Datei oder der Frist fehlt | Fehler vor der Verbindung | Unit | leere Menge gilt als Erfolg; je Angabe: Vorgabewert statt Fehler |
-| B8 | eine zweite Verbindung hat eine Instanz in `RUNNING` geschrieben und noch nicht festgeschrieben, wenn der Lauf beginnt | der Lauf wartet und bricht nach ihrem Commit ab | Integration | Prüfung vor der Sperre |
+| B8 | eine zweite Verbindung hat eine Instanz in `RUNNING` geschrieben und noch nicht festgeschrieben, wenn der Lauf beginnt | der Lauf wartet und bricht nach ihrem Commit ab, auch in einer Sitzung mit `REPEATABLE READ` | Integration | Prüfung vor der Sperre; Isolationsstufe nicht gesetzt |
 | B9 | `pfm_` mit Zeilen, aber kein Schlüssel der Historie ergibt ihre Hexziffern; ein Ziel mit zwei `pfv_`, von denen eine besteht | im ersten Fall Abbruch ohne Wirkung; im zweiten entsteht und füllt sich allein die fehlende, die andere bleibt unverändert | Integration | Attribut ohne Treffer wird übergangen; eine vorhandene Tabelle beendet den Lauf |
 | B10 | (a) zwei stabile Attribute in der Datei, `pfm_` nur für eines vorhanden; (b) wie (a), aber die Historie führt Formen des anderen | (a) die `pfv_` des vorhandenen entsteht und ist gefüllt, die andere fehlt und ist genannt; (b) Abbruch ohne Wirkung | Integration | (a) fehlende `pfm_` bricht ab; oder die leere `pfv_` wird angelegt; (b) Historie nicht gelesen |
 
@@ -172,8 +172,9 @@ ihren Fall rot.
 - B8 belegt das Warten an einer offenen Prozessinstanz. Ein zweiter gleichzeitiger Lauf des Upgrades hat keinen Fall.
 - Ein Klartext, der genau die Form `D1.<keyId>.<mac>` hat, ist von einer Form nicht zu unterscheiden und wird
   übernommen; die Zeile kopiert ihn aus der Historie desselben Objekts.
-- Der Lauf kennt den Zustand der Schlüssel nicht. Führt die Historie Formen eines vernichteten Schlüssels, stehen sie
-  nach `SPEC-256` Nr. 9 f) auch in `pfv_`, selbst wenn `PURGE_KEY_FORMS` für ihn schon lief.
+- Der Lauf kennt den Zustand der Schlüssel nicht und übernimmt auch Formen eines vernichteten Schlüssels.
+  `PURGE_KEY_FORMS` entfernt sie danach: Ohne die `pfv_` eines Attributs kann dieser Lauf dort nicht abgeschlossen
+  sein, weil `removeForms` beide Tabellen liest.
 
 **Satztabelle:**
 
@@ -203,8 +204,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Freigabe:** Der Bau ist vom Nutzer freigegeben (2026-12-24).
 
 **Einplanung** (`open` → `next`): Der Planreview hat den Start blockiert
-([Bericht](../../../reviews/2026-12-24-slice-632-plan-review.md)); F-1 bis F-8 sind eingearbeitet. Offen ist die
-Nachschau zu F-1 bis F-4.
+([Bericht](../../../reviews/2026-12-24-slice-632-plan-review.md)); F-1 bis F-8 sind eingearbeitet. Die Nachschau
+ist bestanden.
 
 **Start** (`next` → `in-progress`): Die Nachschau ist bestanden.
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt
