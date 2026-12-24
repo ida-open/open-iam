@@ -174,6 +174,13 @@ Aussagen-Berührung steht hier gar nicht.
   |---|---|---|---|---|
   | M1 | Der erfasste aktive Schlüssel fehlt in `keys` der Instanz A, je `MAC` und `VAULT`; A führt den Lauf `REKEY_VAULT` bis `MAX_RECALC_ATTEMPTS` aus; danach Gleichheitsabfrage und Anlage mit demselben Klartext auf Instanz B, je stabil und rückführbar | Jeder Versuch endet mit `PSEUDONYMIZATION_UNAVAILABLE` und zählt (`SPEC-241` Nr. 2 b)), am Ende steht `QUARANTINED`; `cursor`, `processed` und Tresoreinträge bleiben unverändert; die Abfrage auf B findet das vorhandene Objekt, die Anlage trägt dasselbe Pseudonym wie zuvor; nach `resume` auf B endet der Lauf `COMPLETED` | E (`make e2e-embedded`) | A verarbeitet die Gruppe mit ihrem kürzeren Schlüsselbestand; der Versuch zählt nicht |
 
+- **Planänderung 2026-12-24** (Architect, Entscheidung des Operators zum `reasonCode`, `SPEC-241` Nr. 2 c)): Zelle M2
+  kommt hinzu. Der Fall gehört zum dritten Liefer-Punkt; ein weiterer entsteht nicht.
+
+  | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+  |---|---|---|---|---|
+  | M2 | Ein Lauf endet nach `MAX_RECALC_ATTEMPTS` in `QUARANTINED`, je eigener Lauf: (a) jeder Versuch scheitert mit `TransactionFailed(UNAVAILABLE)` aus dem Tresor; (b) der Provider ist jedes Mal nicht verfügbar; (c) zuerst (b), beim letzten Versuch (a); (d) zuerst (a), beim letzten (b); (e) zuerst (a), beim letzten läuft die Lease ab | Genau ein Laufereignis am Ende mit `outcome` `QUARANTINED` und `reasonCode` (a) `PERSISTENCE_UNAVAILABLE`, (b) `PSEUDONYMIZATION_UNAVAILABLE`, (c) `PERSISTENCE_UNAVAILABLE`, (d) `PSEUDONYMIZATION_UNAVAILABLE`, (e) `RECALCULATION_ATTEMPTS_EXHAUSTED`; keine Meldung, keine Ursache, kein Wert (`SPEC-241` Nr. 2 c), `SPEC-236` Nr. 5 und Nr. 8, `SPEC-004` e)) | U (`make test`) | Jeder Ausfall ist `PSEUDONYMIZATION_UNAVAILABLE`; es gilt der Code des ersten Versuchs; bei (e) gilt der Code des vorletzten; immer `RECALCULATION_ATTEMPTS_EXHAUSTED` |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -190,8 +197,8 @@ anschließt.
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt in `done/`: Der Lauf
 `PURGE_KEY_FORMS` entfernt auch die je Wert abgelegten Formen und endet erst, wenn `removeForms` für beide Ablagen 0
 meldet.
-Der Operator hat die offene Frage zum `reasonCode` aus §6 entschieden; Ort ist die Historie der Spezifikation oder, wenn
-der Text bleibt, §3 dieses Plans.
+Erledigt am 2026-12-24: Der Operator hat die Frage zum `reasonCode` aus §6 entschieden; `SPEC-241` Nr. 2 c) trägt sie.
+Die Baufreigabe für diesen Slice steht noch aus.
 
 **Rückführungen**
 
@@ -223,10 +230,9 @@ dasteht.
 - `removeForms` sucht bei jedem Aufruf zuerst in der Formtabelle des geltenden Stands; sie hat keinen Index auf `key_id`
   (`SPEC-256` Nr. 9), und der Lauf ruft es wiederholt, bis beide Formtabellen leer sind. Die Laufzeit an einem großen
   Bestand ist nicht gemessen. **Ausgang:** bei Closure.
-- **Offene Frage an den Operator, vor dem Start zu entscheiden:** Welchen `reasonCode` trägt das Laufereignis nach
-  `SPEC-241` Nr. 2 c), wenn der Lauf wegen `TransactionFailed` aus dem Tresor in `QUARANTINED` endet? Der Text nennt bei
-  Nichtverfügbarkeit `PSEUDONYMIZATION_UNAVAILABLE`; nach `SPEC-236` Nr. 8 ist `TransactionFailed` kein Ausfall der
-  Pseudonymisierung. **Ausgang:** bei Closure.
+- Welchen `reasonCode` trägt das Laufereignis, wenn der Lauf wegen `TransactionFailed` aus dem Tresor in `QUARANTINED`
+  endet? **Ausgang:** entfallen. Der Operator hat am 2026-12-24 entschieden: den Fehlercode des letzten gescheiterten
+  Versuchs, hier `PERSISTENCE_UNAVAILABLE` (`SPEC-241` Nr. 2 c)); Zelle M2 in §3 prüft es.
 
 ## 7. Closure-Notiz
 
