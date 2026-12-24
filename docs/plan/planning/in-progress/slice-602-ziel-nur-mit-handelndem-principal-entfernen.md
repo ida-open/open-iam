@@ -184,6 +184,21 @@ der Prüfung des Mandanten und außerhalb der Wiederholung. `operation` ist `app
 aus P3 und der Fall „ohne `changedBy` ist der Urheber `operator-binding`“ (`OBP-SC-01`). `OBP-SC-11` bleibt ohne
 Principal; der Fall belegt, dass eine fremde `tenantId` vorgeht.
 
+**Rot gesehen.** Am 2026-12-24 in einer Wegwerfkopie von `1bd3710a1`, je Mutation einzeln mit
+`OperatorBindingActorTest`, `OperatorBindingAdoptionTest` und, wo die Zeichen betroffen sind, `ActingPrincipalTest` und
+`ChainedAuditWriterTest`. Die Mutationen der letzten Spalte zu P1 bis P9 und zu `SPEC-440` Nr. 6 d) färbten je einen
+Fall ihrer Zelle rot. Drei Hinweise:
+
+- P5, „Principal vor dem Mandanten geprüft“: Allein färbt diese Mutation nur P3 und P4, weil das Erfassen der Abweisung
+  den Mandanten erneut prüft. Zusammen mit dem Wegfall dieser zweiten Prüfung wird P5 rot.
+- P8, zusätzlich: `causes` ohne Urheber. P9, zusätzlich: `WARN` ohne `tenant_id`, `WARN` ohne `operation`, `WARN` allein
+  bei einer Änderung, die Angabe macht die Übergabe ungültig. Alle rot.
+- Vertrag: Die Verletzungen `OB_REMOVAL_*`, `OB_ACTOR_MISSING_*`, `OB_CHANGE_ACTOR_UNCHECKED` und `OB_REJECT_ACTOR_*` in
+  `DrivingDefect.kt` färben je genau die Szenarien, die `DrivingViolationTest` nennt.
+
+**PostgreSQL.** `OperatorBindingPostgresTest` lief am 2026-12-24 auf dem Code von `c643bbf71` allein gegen ein eigenes
+PostgreSQL, 6 Fälle grün. Es ersetzt die E2E-Targets der Closure nicht.
+
 ### Fall → Ziel
 
 Der Test wechselt allein das Paket, Klasse und Methoden behalten ihren Namen.
