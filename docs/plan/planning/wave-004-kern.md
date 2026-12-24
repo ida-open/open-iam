@@ -427,7 +427,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 - Wave 003 liefert Persistenz, Objekt- und Relationsspeicher sowie die Speicherbelege für Audit und Aufträge.
 - Die produktiven Ports aus Slice 277 und 278 gehen Slice 153 voraus. Die Rückführung aus Slice 279
-  und die Läufe aus Slice 739 und 740 gehen Slice 168 voraus; Slice 739 folgt Slice 280, Slice 740 folgt Slice 739.
+  und die Läufe aus Slice 739 und 740 gehen Slice 168 voraus; Slice 739 folgt Slice 280 und 632, Slice 740 folgt Slice
+  739.
 - Wave 005 baut auf dem Kern auf. Wave 007 belegt die gemeinsame Komposition mit den weiteren Adaptern.
 - Slice 281 liefert skalare Pfade für Slice 282. Der lokale Attributpfad kann vorhandene Relationen verwenden.
   Öffentliche Relationsänderungen und der Löschpfad folgen auf Slice 287 und Slice 181.
@@ -597,17 +598,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
     [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-302 und slice-635 →
     slice-303. [slice-632](in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630
-    und hält
-    niemanden auf; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
-    slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704.
-    Schlüsselwechsel: slice-280 → slice-739 → slice-740, dieser vor slice-168 und slice-524. slice-280 geht nach
-    slice-735 und slice-296 auf `main`, die Bindung an die Antwort zu `total` ist erfüllt (`SPEC-241` Nr. 2 e)); bis
-    slice-740 in `done/` liegt, gilt die Grenze aus slice-280 §1: kein Vernichten eines Schlüssels bis slice-739, danach
-    keines eines Tresorschlüssels und eines `MAC`-Schlüssels allein in einem Mandanten ohne rückführbares Attribut; kein
-    Release. slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und slice-635; an
-    `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht. slice-615 startet, wenn slice-735 und slice-296
-    auf `main` liegen: gemeinsam sind `Basiskomposition.kt` und `soll.tsv`, mit slice-296 auch `RuleChecker.kt`.
-    Planreview bestanden; der Bau ist nicht freigegeben.
+    und liegt vor slice-739; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md)
+    folgt slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704.
+    Schlüsselwechsel: slice-280 und slice-632 → slice-739 → slice-740, dieser vor slice-168 und slice-524. slice-280
+    geht nach slice-735 und slice-296 auf `main`, die Bindung an die Antwort zu `total` ist erfüllt (`SPEC-241` Nr. 2
+    e)); bis slice-740 in `done/` liegt, gilt die Grenze aus slice-280 §1: kein Vernichten eines Schlüssels bis
+    slice-739, danach keines eines Tresorschlüssels und eines `MAC`-Schlüssels allein in einem Mandanten ohne
+    rückführbares Attribut; kein Release. slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und
+    slice-635; an `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht. slice-615 startet, wenn slice-735
+    und slice-296 auf `main` liegen: gemeinsam sind `Basiskomposition.kt` und `soll.tsv`, mit slice-296 auch
+    `RuleChecker.kt`. Planreview bestanden; der Bau ist nicht freigegeben.
   - Ergebnis eigener Schreibungen auf O
     ([ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)):
     [slice-639](done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
