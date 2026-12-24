@@ -50,8 +50,10 @@ Grund mit dem gelesenen Pfad.
 
 - Schreiben pseudonymisierter Werte und Läufe — sie bauen
   [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
-  [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md); dieser Slice liefert den Provider,
-  den beide nutzen.
+  [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
+  [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+  [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md); dieser Slice liefert den Provider, den alle
+  nutzen.
 - Keine Schlüsselverwaltung des Betreibers — sie ist nach `SPEC-202` Nr. 9 keine Rolle des Repositories.
 
 ## 2. Definition of Done
@@ -65,7 +67,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Ein `PseudonymKeyProvider` in `src/main` der Referenzanwendung hält `SPEC-243`, `SPEC-245` und `SPEC-246`
       und besteht die Vertragsfälle `PKP-CT-01` bis `05`; die Basiskomposition bindet ihn.
-- [ ] Writer (slice-317) und Läufe (slice-280) laufen mit diesem Provider statt mit dem aus `testFixtures`.
+- [ ] Writer (slice-317) und Läufe (slice-280, slice-739, slice-740) laufen mit diesem Provider statt mit dem aus
+      `testFixtures`.
 - [ ] Jede `SPEC-*` aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren
       Wortlaut prüft; die neu erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von
       ihnen mehr unter „Ohne Nachweis“.
@@ -114,8 +117,8 @@ der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): slice-317 und slice-280 liegen in `done/`, und §3 trägt Matrix und Satztabelle je
-Position.
+**Start** (`next` → `in-progress`): slice-317, slice-280, slice-739 und slice-740 liegen in `done/`, und §3 trägt Matrix
+und Satztabelle je Position.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

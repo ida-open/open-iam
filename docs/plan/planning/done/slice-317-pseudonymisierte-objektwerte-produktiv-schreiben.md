@@ -47,7 +47,7 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
 - [Slice 314](../done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) trägt den
   lesenden Vergleich am geführten Wert. Dieser Slice trägt die reguläre Mutation eines schreibbaren Werts.
 - Schlüsselabgleich und Laufsteuerung bleiben in
-  [Slice 280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
+  [Slice 280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
   Die Wiederverwendung des bestehenden Lösch-Cleanup führt den versionsbezogenen Freigabepfad fort.
 - Kein neuer Wert über einen Prozessbefehl (`CREATE_OBJECT`, `UPDATE_OBJECT`): Er muss prüfen, ohne zu schreiben, und
   braucht dafür die Trennung in `propose` und `record`. Das baut
@@ -61,7 +61,7 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
 - Keine Formtabelle je Wert: Dieser Slice bildet die Gleichheitsformen und übergibt sie in `equalityForms`; ablegen
   und entfernen baut [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), lesen
   [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md), den Bestand übernimmt
-  [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
+  [slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Kein Vergleich in Regeln und keine Validierung am Schreibweg —
   [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
   [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
@@ -224,7 +224,7 @@ Aussagen-Berührung steht hier gar nicht.
 | ebenda Satz 9: engere Wiederholung | O14 |
 | ebenda Satz 10: Entscheidung für die tatsächliche Mutation | am Objektport O9, O11; im Prozessbefehl [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) |
 | ebenda Satz 11: gemeinsamer Commit und Rollback | L3 |
-| ebenda Satz 1 bis 4, 13 und 14; Satz 12 | Vorleistung: [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md); Ausnahme: [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
+| ebenda Satz 1 bis 4, 13 und 14; Satz 12 | Vorleistung: [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md); Ausnahme: [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | `SPEC-236` Nr. 1: getrennter Datenbankzugang des Tresors, auch nach dem Nachtrag | L8 |
 | `SPEC-256` Nr. 7, Text der Anlage: zulässige Bezeichner, verschiedene Rollen, Quellschema außerhalb des Tresors, sonst kein Text | bestehende Fälle der Einrichtung bleiben grün; derselbe Text der Funktion L9 |
 | `SPEC-256` Nr. 7, letzter Satz (tragende Stelle des Nachtrags): „gilt dasselbe ohne das Quellschema“ | L9 |
@@ -243,7 +243,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SEC-23` (a) und (d) am Schreibweg; `SEC-530` (b) | O18; O11 |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 1 (`VLT-CT-07`, `VLT-CT-01` bis `-06`; `make contract-test`, `make integration-test-blf-persistence-postgresql`) | Vorleistung: [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md); hier bleiben sie grün |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 2 (gültige Objektversion, vollständige Suchschlüssel, Referenzen je Version, gemeinsamer Commit und Rollback, Wiedererfassung, Wiederholung; `make test`, `make integration-test`) | O3 bis O5, O13, O14, L1, L3 bis L5 in U und E; in I am PostgreSQL-Speicher O2 und O10 |
-| [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Zeile 2, erhaltener Objektzustand und Gruppenfortschritt im Lauf | Ausnahme: [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
+| [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Zeile 2, erhaltener Objektzustand und Gruppenfortschritt im Lauf | Ausnahme: [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 3 (Signaturen, Matrix, Gates) | `make gates`, `make spec-abdeckung` |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Fitness Function: `PERS-CT` je Persistenzadapter | `make contract-test`; O2 und O10 ergänzen den PostgreSQL-Speicher |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Fitness Function: `E2E-031` bis `E2E-034` | `make e2e-embedded`; O13 (anderer Inhalt allein im pseudonymisierten Wert) und L3 ergänzen `E2E-034` und `E2E-032`. `make e2e-distributed` gibt es noch nicht |
@@ -515,7 +515,7 @@ gemeinsam mit Formen, Tresor, Audit und Outbox.
 
   | Teil | Träger |
   |---|---|
-  | Migrationsauftrag und Gleichheitsabfrage, wenn der neue Schlüssel einer Instanz fehlt | [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle M1 |
+  | Migrationsauftrag und Gleichheitsabfrage, wenn der neue Schlüssel einer Instanz fehlt | [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle M1 |
   | Entzüge eines Auftrags bei Ausfall des Tresors (`SPEC-239` Nr. 2) | [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md), T2 und T3 |
   | Relation unter einer Validierung (`PSEUDO-E2E-011`) | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), E3 |
   | Neuer Wert im Prozessbefehl | [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), P1 bis P17 |

@@ -95,8 +95,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       laufen gegen den Kern grün und sind rot, wenn eine der geprüften Eigenschaften gebrochen wird (Mutation im
       Klon).
       Der Teilfall `006.24` belegt im primären PostgreSQL-Durchstich die fortbestehende Zeile mit Status `EXPIRED` (§1).
-- [ ] `PSEUDO-E2E-009` über 501 Objekte (mehr als eine Gruppe) und der Lauf `REKEY_VAULT` laufen gegen den Kern grün;
-      die Lesepunkte nach dem Anlegen und nach der ersten Gruppe (`SPEC-241` Nr. 2) sind gehalten.
+- [ ] `PSEUDO-E2E-009` über genau 501 Objekte des Typs (mehr als eine Gruppe) und der Lauf `REKEY_VAULT` laufen gegen
+      den Kern grün; die Lesepunkte nach dem Anlegen und nach der ersten Gruppe (`SPEC-241` Nr. 2) sind gehalten. Dazu
+      die Rückführung jedes Objekts über `ReidentificationPort` nach der Vernichtung, auch am Ende von `PSEUDO-E2E-020`;
+      die übrigen Schritte dort trägt slice-740.
 - [ ] Die Szenarien von `ReidentificationPort` und `PseudonymizationRunPort` laufen auch mit der Fixture des Kerns: Er
       setzt `setReady`, `bindIdentityManagement`, `assign`, `failResolution` und `commandIdRetention`
       (`ReidentificationFixture`) sowie `setReady` und `principal` mit Aussteller (`PseudonymizationRunFixture`) um, und
@@ -133,7 +135,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-security` (`test`) | neu bzw. update | Kernszenarien gegen die Rückführung aus slice-279 und die Läufe aus slice-280 |
+| `blf/core/blf-security` (`test`) | neu bzw. update | Kernszenarien gegen die Rückführung aus slice-279 und die Läufe aus slice-739 und slice-740 |
 | `blf/testing/blf-testing/src/main` | update | Szenarien der Driving Ports um die Kern-Anteile (Ereignis, Scanner, 501 Objekte, `REKEY_VAULT`, `SEC-24`) |
 | `blf/testing/blf-testing/src/test` | update | Fixture mit Leserecht je Attribut und mit Freigabe für ein anderes Objekt oder Attribut |
 | Primärer PostgreSQL-Durchstich | update | Zustandsnachweis für `PSEUDO-E2E-006.24` an `blf_reidentification_grant` |
@@ -152,8 +154,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-138`, [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md)
-und [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`. `blf-security`
+**Start** (`next` → `in-progress`): `slice-138`, [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md),
+[slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+[slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) liegen in `done/`. `blf-security`
 führt die produktiven Umsetzungen von `ReidentificationPort` und `PseudonymizationRunPort`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

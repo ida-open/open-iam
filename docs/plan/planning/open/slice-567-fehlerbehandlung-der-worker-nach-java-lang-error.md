@@ -58,10 +58,11 @@ nennt `operation` und `error`, weder Typ noch Nachricht noch Stapel.
 - Arbeiten ohne Worker im Hauptquelltext (`EVENT_DELIVERY`, Abgleich des Schlüsselbestands, `PSEUDONYMIZATION_RUN`,
   Quellenlauf, Neuableitung): Ihre Fälle aus F03 trägt der Slice, der ihren Worker baut — für `EVENT_DELIVERY`
   [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md), für den Quellenlauf
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), für den Pseudonymisierungslauf
-  [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md). Messbefehl des Bestands:
-  `git grep -ln 'runDue(' -- '*/adapter/driving/*.kt'` nennt allein die drei Worker oben. Ohne Worker gibt es
-  keinen Ort, an dem der Fall den Fehler beobachtet; die Regel steht für sie in `SPEC-486` Nr. 5.
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), für den Schlüsselabgleich
+  [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), für den
+  Pseudonymisierungslauf [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md).
+  Messbefehl des Bestands: `git grep -ln 'runDue(' -- '*/adapter/driving/*.kt'` nennt allein die drei Worker oben. Ohne
+  Worker gibt es keinen Ort, an dem der Fall den Fehler beobachtet; die Regel steht für sie in `SPEC-486` Nr. 5.
 - Eine Zählung für Arbeiten ohne Zählung — in F03 verworfen (neue Felder in mehreren Speichern, der Defekt bliebe).
 
 Abweichung von der Fall-Liste in F03: Der Fall „`EVENT_DELIVERY` angehalten, `RECALCULATION` läuft weiter“ läuft hier
