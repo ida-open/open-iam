@@ -81,7 +81,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün. — Exit 0 auf `fc83172df`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün. — Exit 0 auf `fc83172df` und auf `main` (`e4b705814`).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -328,7 +328,7 @@ verloren. Die Wartezeit wächst bis 300 s, auch bei nicht erreichbarer Policy. E
   ganze Weg, kein Fehler, keiner übersprungen. Danach kamen der Merge von `main` (`8bff1fcb7`) und die Closure dazu; sie
   ändern gegenüber `fc83172df` allein Dateien unter `docs/` und `spec/`. Nach `SPEC-542` Anm. 10 Nr. 6 b) gelten beide
   E2E-Läufe weiter. `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
-- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice, dort auch `make spec-abdeckung`.
+- **Lauf auf `main`:** `make spec-abdeckung` (Matrix unverändert) und `make gates` auf `e4b705814`, je Exit 0.
 - **Bekannter roter Fall unter Last:** `KeycloakTargetDeadlineTest` „eine Antwort ohne Text behält die Verbindung“. Die
   Ursache ist geklärt und liegt im Connector, nicht in diesem Slice;
   [slice-732](../in-progress/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) behebt sie.
