@@ -138,7 +138,7 @@ private class NeededText : BodySubscriber<ByteArray> {
  * Die Antwort ist mit den Kopfzeilen fertig. Einen angekündigten Text ([announced]) bricht er ab, das schließt die
  * Verbindung; ohne einen bleibt sie für den nächsten Aufruf offen.
  */
-private class UnneededText(private val announced: Boolean) : BodySubscriber<ByteArray> {
+internal class UnneededText(private val announced: Boolean) : BodySubscriber<ByteArray> {
     override fun getBody(): CompletionStage<ByteArray> = CompletableFuture.completedStage(ByteArray(0))
 
     override fun onSubscribe(subscription: Flow.Subscription) {
