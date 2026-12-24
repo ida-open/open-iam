@@ -158,7 +158,7 @@ internal class MemoryLifecycleParticipation(
         val notice = request.restore ?: return
         val early = defect == EntryDefect.LIFE_PARTICIPANT_RESTORES_BEFORE_AUDIT
         if (!early && defect != EntryDefect.LIFE_PARTICIPANT_SKIPS_AUDIT_RESTORE) effects.restoreAudit(notice)
-        participants.forEach { it.applyRestore(notice) }
+        participants.forEach { it.applyRestore(notice, tenants.toSet()) }
         if (early) effects.restoreAudit(notice)
     }
 

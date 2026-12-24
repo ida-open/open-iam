@@ -108,7 +108,8 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Der Audit-Schreibpfad beobachtet in beiden Ketten die Kopfsperre, gespeicherte Ergänzungen und das gemeinsame
   Schreiben oder Rückrollen von Ereignis und Kopf.
   Cursor, Prüfpunkte, Archivpräfix und Kopf werden auch beim fortgeschriebenen Bestand aus dem gebundenen
-  PostgreSQL-Lesebild beobachtet.
+  PostgreSQL-Lesebild beobachtet. Ohne Installationskennung liest `readHead` allein, ob die Installation einen
+  Kettenkopf hat; jeder andere Zugriff auf ihre Kette wird abgewiesen.
   Die gemeinsamen Fälle der Urheberträger beobachten die einmalige Einrichtung, die transaktionale Mengenvereinigung,
   den Mandantenbestand, die reguläre Objektanlage mit der exakten Menge der Positionsurheber und die
   Kantenanlage und Entfernung mit fortgeschriebener Standmenge. Sie beobachten die typgebundene
@@ -129,6 +130,8 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Ein Fehler in jeder Tresorfunktion ist `TransactionFailed` nach seinem SQLSTATE, ohne die Meldung des Servers.
   Der registrierte Objektspeicher ersetzt und entfernt Gleichheitsformen mit dem Wert, und von zwei gleichzeitigen
   Anlagen eines eindeutigen Klartexts gelingt je Schlüsselstand genau eine. · seit slice-317
+  `PDS-CT-07` liest die Formen je Wert über die Lesesicht aus den Tabellen des registrierten Objektspeichers, auch nach
+  dem Entfernen eines Schlüssels und dem Löschen. · seit slice-631
   Die Vertragsfälle `PERS-CT-28` laufen gegen PostgreSQL in den Aufbauten von Satz-, Relations-, Zähler- und
   Neuberechnungsspeicher: Nach der Verletzung oder dem gemeldeten `CONFLICT` endet `execute` mit einer Ausnahme, und
   nichts ist festgeschrieben. Die Fristfälle lassen den Lesegang der Policy an einer Sperre (`57014`) und an einer

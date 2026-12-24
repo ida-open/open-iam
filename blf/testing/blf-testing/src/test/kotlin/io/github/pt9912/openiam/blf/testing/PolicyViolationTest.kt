@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.Defect
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicySystem
 import io.github.pt9912.openiam.blf.testing.memory.PolicyDefect
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -31,6 +32,9 @@ class PolicyViolationTest {
     private fun m(portId: String, defect: PolicyDefect, marker: String, vararg failing: String) =
         Violation(portId, defect, failing.toSet(), marker = marker)
 
+    /** Verletzung von `valueEqualityForms`, die allein `PDS-CT-07` mit [marker] meldet. */
+    private fun f(defect: PolicyDefect, marker: String) = m("policy-data-source", defect, marker, "PDS-CT-07")
+
     /** Ein `java.lang.Error` des Adapters: der Fall ist `ERROR`, nicht `FAIL`. */
     private fun errors(portId: String, defect: PolicyDefect, vararg erroring: String) =
         Violation(portId, defect, emptySet(), erroring.toSet())
@@ -55,6 +59,16 @@ class PolicyViolationTest {
         v("policy-data-source", PolicyDefect.VIEW_INSTALLATION_SEES_TENANTS, "PDS-CT-05"),
         v("policy-data-source", PolicyDefect.VIEW_FORMS_IGNORE_TENANT, "PDS-CT-06"),
         v("policy-data-source", PolicyDefect.VIEW_FORMS_UNSORTED, "PDS-CT-06"),
+        f(PolicyDefect.VIEW_VALUE_FORMS_OF_CURRENT, "zu Version 1 von"),
+        f(PolicyDefect.VIEW_VALUE_FORMS_UNSORTED, "in derselben Transaktion"),
+        f(PolicyDefect.VIEW_VALUE_FORMS_IGNORE_OBJECT, "zu Version 1 von"),
+        f(PolicyDefect.VIEW_VALUE_FORMS_IGNORE_ATTRIBUTE, "zu einem anderen Attribut"),
+        f(PolicyDefect.VIEW_VALUE_FORMS_IGNORE_TENANT, "contract-key-3"),
+        f(PolicyDefect.VIEW_VALUE_FORMS_OBJECT_IGNORES_TENANT, "die Kennung eines anderen Mandanten"),
+        f(PolicyDefect.VIEW_VALUE_FORMS_PLAIN_ATTRIBUTE_IGNORES_TENANT, "ein anderes Attribut am Objekt"),
+        f(PolicyDefect.VIEW_VALUE_FORMS_IGNORE_TYPE, "für einen anderen Typ"),
+        f(PolicyDefect.VIEW_VALUE_FORMS_MISSING_AS_EMPTY, "für eine unbekannte Kennung"),
+        f(PolicyDefect.VIEW_VALUE_FORMS_STALE, "nach der Rückkehr des Werts in derselben"),
         v("system-role", PolicyDefect.ROLE_IGNORES_ISSUER, "SRP-CT-01", "ISO-01"),
         v("system-role", PolicyDefect.ROLE_IGNORES_TENANT, "SRP-CT-01", "ISO-01", "ISO-03"),
         v("system-role", PolicyDefect.ROLE_REVOKE_ALL_TENANTS, "ISO-03"),
@@ -332,6 +346,33 @@ class PolicyViolationTest {
             it.marker?.let { marker ->
                 assertTrue(report.failures.any { f -> f.detail.orEmpty().contains(marker) }, "ohne $marker: $detail")
             }
+        }
+    }
+
+    /**
+     * Verletzungen des Objektspeichers, die allein `valueEqualityForms` der Lesesicht zeigt: Jede färbt `PDS-CT-07` mit
+     * der Meldung der Aussage rot, die sie bricht, und keinen anderen Fall des Ports.
+     *
+     * @spec SPEC-388 Nr. 7 f) `PDS-CT-07`
+     * @spec SPEC-235 Nr. 7 e) Formen je Wert ergänzen, bei neuem Wert stehen lassen, mit Schlüssel und Objekt entfernen
+     */
+    @TestFactory
+    fun `PDS-CT-07 wird bei einer Verletzung der Ablage je Wert rot`() = mapOf(
+        Defect.VALUE_FORMS_EARLIER_REMOVED to "zu Version 1 von",
+        Defect.VALUE_FORMS_FIRST_MUTATION_ONLY to "zu Version 1 von 00000000-0000-0000-0000-00000000038f",
+        Defect.VALUE_FORMS_UNDER_OWN_FORM to "in derselben Transaktion",
+        Defect.REMOVE_FORMS_SKIPS_VALUES to "nach dem Entfernen von K1",
+        Defect.REMOVE_FORMS_BY_VALUE_FORM to "nach dem Entfernen von K1",
+        Defect.DELETE_KEEPS_VALUE_FORMS to "nach dem Löschen stehen",
+    ).map { (defect, marker) ->
+        DynamicTest.dynamicTest("$defect") {
+            val report = PolicyDataSourceContract.run("memory") {
+                MemoryPolicySystem(null, objectDefect = defect).dataSource()
+            }
+            assertEquals(emptyList<String>(), report.errors.map { it.fixtureId }, "nicht beobachtbar")
+            assertEquals(listOf("PDS-CT-07"), report.failures.map { it.fixtureId })
+            val detail = report.failures.single().detail.orEmpty()
+            assertTrue(marker in detail, "ohne $marker: $detail")
         }
     }
 

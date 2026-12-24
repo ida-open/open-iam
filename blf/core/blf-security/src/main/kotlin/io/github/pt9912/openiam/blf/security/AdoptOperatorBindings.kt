@@ -128,16 +128,32 @@ class AdoptOperatorBindings(
         return store.releaseClaims(tx, tenantId, limit)
     }
 
-    override fun applyRestore(restore: RestoreNotice) {
+    /**
+     * Setzt Stand und Belegungen der wiederhergestellten Mandanten zurück, je `restoreId` und Mandant einmal über alle
+     * Instanzen. Scheitert der Schritt, besteht in dieser Instanz kein Zugang. Die geteilte Sperre der Mandantensätze
+     * hält ihren Zustand bis zum Commit; sie steht für alle Mandanten vor der ersten Zeile (SPEC-386 Nr. 6).
+     */
+    override fun applyRestore(restore: RestoreNotice, restoredTenants: Set<TenantId>) {
         restoreGate.write {
+            val open = ready.toSet()
             ready.clear()
-            retryConflicts {
+            val reset = retryConflicts {
                 unitOfWork.execute(TransactionScope.Installation) { tx ->
-                    for (tenant in tenants.list(tx, null)) store.resetStand(tx, tenant.tenantId)
-                    store.resetClaims(tx)
+                    val locked = restoredTenants.sortedBy { it.value }
+                        .map { it to tenants.find(tx, it, LockMode.SHARED)?.state }
+                    locked.filter { (id, state) -> reset(tx, id, state, restore.restoreId) }.map { it.first }
                 }
             }
+            ready.addAll(open - reset.toSet())
         }
+    }
+
+    /** Ein Mandant in `DELETED` führt keine Zeile mehr; bei ihm entsteht auch keine über den Restore. */
+    private fun reset(tx: Transaction, tenantId: TenantId, state: TenantState?, restoreId: String): Boolean {
+        if (state != TenantState.DELETED && !store.markRestored(tx, tenantId, restoreId)) return false
+        store.resetStand(tx, tenantId)
+        store.resetClaims(tx, tenantId)
+        return true
     }
 
     private fun adopt(adoption: Adoption) {

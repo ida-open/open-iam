@@ -305,6 +305,31 @@ class PostgresRegisteredObjectStore internal constructor(
         }
     }
 
+    /**
+     * Unter [valueForm] abgelegte Gleichheitsformen von [attributeId], aufsteigend nach `keyId` (SPEC-388 Nr. 7 b)).
+     * Objekt und Formen stammen aus einer Anweisung: Ohne Objektzeile ist das Ergebnis `null`, ohne Formzeile und bei
+     * einem Attribut ohne Formtabelle die leere Liste. Die Formen werden nicht gefiltert.
+     */
+    internal fun valueEqualityForms(
+        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, attributeId: String, valueForm: String,
+    ): List<EqualityForm>? {
+        val database = accessFor(tx, tenantId).sql
+        val layout = layout(typeId)
+        val key = objectKey(tenantId, objectId)
+        val forms = layout.byAttribute[attributeId]?.valueForms
+            ?: return database.query("SELECT 1 FROM ${layout.table} WHERE tenant_id = ? AND id = ?", key) { rows ->
+                if (rows.next()) emptyList() else null
+            }
+        val sql = "SELECT f.key_id, f.form FROM ${layout.table} o LEFT JOIN $forms f " +
+            "ON f.tenant_id = o.tenant_id AND f.id = o.id AND f.value_form = ? " +
+            "WHERE o.tenant_id = ? AND o.id = ? ORDER BY f.key_id COLLATE \"C\""
+        return database.query(sql, listOf(valueForm) + key) { rows ->
+            if (!rows.next()) null else buildList {
+                do rows.text(1)?.let { add(EqualityForm(it, checkNotNull(rows.text(2)))) } while (rows.next())
+            }
+        }
+    }
+
     override fun removeForms(
         tx: Transaction,
         tenantId: TenantId,

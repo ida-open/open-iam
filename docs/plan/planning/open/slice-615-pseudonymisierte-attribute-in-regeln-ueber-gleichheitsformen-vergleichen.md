@@ -155,7 +155,7 @@ Aussagen-Berührung steht hier gar nicht.
 | S2 | Vergleich an den Grenzen von Schritten, `maxInputBytes` und `ENGINE_MAX_DURATION`; Fehlertext, Log und Trace | Lesen der Formen zählt nicht; Form und `keyId` stehen nirgends | Unit | Lesen zählt als Schritt oder Zeit; Form in der Meldung |
 | W1 | V1 und V3 in der Neuberechnung | Wert geschrieben bzw. nichts geschrieben, Versuch gezählt | Unit | Weg vergleicht noch die Form |
 | W2 | V8 in der Neuberechnung bis zur Höchstzahl, danach Behebung und Wiederaufnahme | `QUARANTINED` mit `PSEUDONYMIZATION_UNAVAILABLE`; danach gerechnet | Unit | Wiederholung ohne Versuch wie bei `POLICY_UNAVAILABLE` |
-| W3 | Vorschau: V1; Änderung setzt den verglichenen Wert, mit Formen in `afterEqualityForms` | Nachher mit den Formen der Änderung, Vorher mit den gespeicherten | Unit | Formen des vorherigen Werts im Nachher |
+| W3 | Vorschau: V1; Änderung setzt den verglichenen Wert, mit Formen in `afterEqualityForms`; dasselbe an einem in der Änderung angelegten Objekt | Nachher mit den Formen der Änderung: `afterEqualityForms` geht `valueEqualityForms` vor, das über `MutationReadView` nur Gespeichertes liest (leere Liste, am angelegten Objekt `null`); Vorher mit den gespeicherten | Unit | Formen des vorherigen Werts im Nachher; `valueEqualityForms` zuerst gefragt (`EVALUATION_ERROR` bzw. `CONFLICT`) |
 | W4 | Vorschau: gesetzter Wert ohne Formen; V3; Ausfall von `keys` | bisheriger Wert nach `SPEC-386` Nr. 4 f); Ausfall `POLICY_UNAVAILABLE` | Unit | „ungleich“; `PSEUDONYMIZATION_UNAVAILABLE` in der Vorschau |
 | C1 | gebaute Komposition, ohne und mit `blf-policy`: Schlüssel vernichtet, Formen gespeichert, Regel mit `eq` über einen Pfad | `EVALUATION_ERROR` | Unit (`make test`) | Quelle ohne Dekorator an die Engine |
 
@@ -166,7 +166,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-238` Nr. 1 Satz 1: zulässige Formen über Pfade; jede andere abgewiesen | U1 bis U4 |
 | Satz 2: gleich, ungleich, nicht entscheidbar | V1, V2, V3 |
 | „Zwei Formen `T1` sind genau bei gleicher Form gleich“ | V5 |
-| a) Leseweg, Sicht, Mandant, Transaktion, nie `keys`, nie der Port der Policy | S1, C1; `keys` mit [slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) |
+| a) Leseweg, Sicht, Mandant, Transaktion, nie `keys`, nie der Port der Policy | S1, C1; `keys` mit [slice-634](../in-progress/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) |
 | b) nur Werte, die die Regel nennt; nichts in der Ausgabe | S1, S2; Pfade bleiben im Mandanten, bestehende Fälle |
 | b) Leserechte und `pseudonym.query` des Aufrufs | Ausnahme: gilt für `validate` und `evaluate` — [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | c) gesetzte Werte | Vorschau W3; `REJECT` mit [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); `validate` und `change` mit [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
@@ -190,8 +190,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md),
-[slice-631](../in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) und
-[slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) liegen in `done/`.
+[slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) und
+[slice-634](../in-progress/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) liegen in `done/`.
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
 Fälle schreiben Objekte mit Formen am Objektspeicher.
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet `REJECT` erst nach diesem
@@ -226,6 +226,11 @@ dasteht.
   bleiben beide gesperrt — **Ausgang:** bei der Closure.
 - Eine zusätzliche Lesung je verglichenem Objekt kann die Neuberechnung großer Mengen verlangsamen — **Ausgang:** bei
   der Closure.
+- Übernommen aus §6 von
+  [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md): `GuardFixture` und
+  `DecisionFixture` in `blf-policy` stellen `equalityForms`, reichen `valueEqualityForms` aber an die innere Sicht
+  weiter. Eine Testsicht, die ein Fall dieses Slice benutzt, setzt beide Operationen selbst um; sonst kann sie einen
+  Fehler verdecken — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

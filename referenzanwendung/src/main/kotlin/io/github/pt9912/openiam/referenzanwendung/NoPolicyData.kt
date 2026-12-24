@@ -32,6 +32,9 @@ internal object NoPolicyData : PolicyDataSource {
             override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
                 emptyList<EqualityForm>()
 
+            override fun valueEqualityForms(typeId: String, objectId: UUID, attributeId: String, form: String):
+                List<EqualityForm>? = null
+
             override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int) =
                 emptyList<ViewRelation>()
         }

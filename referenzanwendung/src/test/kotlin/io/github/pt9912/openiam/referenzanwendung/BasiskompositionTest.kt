@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BrokerVerification
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -22,9 +23,11 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.OutboundMessage
 import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RestoreNotice
 import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
@@ -48,6 +51,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistr
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditKeys
 import io.github.pt9912.openiam.blf.testing.memory.MemoryLookupKeys
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.ApplySession
@@ -82,6 +86,7 @@ import java.util.HexFormat
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -286,6 +291,19 @@ class BasiskompositionTest {
         }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
         assertEquals("MessageIntakePort", missing.port)
+    }
+
+    /**
+     * Eine Restore-Angabe ohne gebundenen Signierer endet vor der ersten Verbindung, also vor Modulen und Ereignissen.
+     *
+     * @spec SPEC-428 Nr. 6
+     */
+    @Test
+    fun `eine Restore-Angabe verlangt den AuditKeyProvider vor der Datenhaltung`() {
+        val missing = assertThrows<InitializationFailed> {
+            Basiskomposition(untouched, restore = RestoreNotice("restore-1", Instant.EPOCH, emptyMap()))
+        }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED to "AuditKeyProvider", missing.code to missing.port)
     }
 
     @Test
@@ -496,6 +514,7 @@ class BasiskompositionTest {
      * @spec SPEC-428 Nr. 3 f) · die Wirkung steht vor der Freigabe, der erste reguläre Aufruf sieht den angewandten Bestand
      * @spec SPEC-125 g) (7) und (9) · eine Korrelation, `system` `bootstrap`, eine Zählung und keine zweite Wirkung
      * @spec LH-QA-08 a) erneut angewendete Löschung nach dem Stand der Sicherung
+     * @spec SPEC-428 Nr. 6 · ohne Restore-Angabe weder `AUDIT_RESTORE` noch Prüfung der Ketten
      */
     @Test
     fun `Ein archivierter Löscheintrag wirkt vor der Freigabe genau einmal`() {
@@ -509,9 +528,11 @@ class BasiskompositionTest {
                 app.queries.get(installation.caller(), "identity", removed)
             }.code)
             assertEquals(kept, app.queries.get(installation.caller(), "identity", kept).id)
+            assertNull(app.auditVerification)
         }
 
         val once = installation.durable()
+        assertFalse("AUDIT_RESTORE" in once.getValue("blf_audit").map { it["action"] })
         for (table in listOf("obj_identity", "obj_identity_history")) {
             assertEquals(setOf(kept), once.getValue(table).map { it["id"] }.toSet(), table)
         }
@@ -528,6 +549,33 @@ class BasiskompositionTest {
 
         assertEquals(once, installation.durable())
         assertEquals(listOf("blf.causes.unknown"), counted.names)
+    }
+
+    /**
+     * Der Start mit Restore-Angabe setzt Bindungen und Belegungen aus der Sicherung zurück; bis zur erneuten Übergabe
+     * gilt keine. Danach übergebene bleiben bei einem weiteren Start mit derselben Angabe.
+     *
+     * @spec SPEC-428 Nr. 3 d) und Nr. 6
+     * @spec SPEC-366 Nr. 8
+     */
+    @Test
+    fun `Der Start mit Restore-Angabe setzt übergebene Bindungen einmal zurück`() {
+        val installation = Bestandsinstallation()
+        val restore = RestoreNotice("restore-1", installation.now, emptyMap())
+        fun claims() = installation.database.rows("blf_installation_binding_claim").size
+        installation.start().use(installation::bind)
+        val bound = claims()
+        assertTrue(bound > 0)
+
+        installation.start(restore = restore).use { app ->
+            assertEquals(emptyList<OperatorBinding>(), app.operatorBindings.adopted(installation.tenant))
+            assertEquals(0, claims())
+            installation.bind(app)
+        }
+        installation.start(restore = restore).use { app ->
+            assertEquals(listOf(installation.binding), app.operatorBindings.adopted(installation.tenant))
+            assertEquals(bound, claims())
+        }
     }
 
     /**
@@ -550,7 +598,7 @@ class BasiskompositionTest {
 
     /**
      * Der Bestandsspeicher führt kein Löschprotokoll: Eine archivierte Löschung zu einem vorhandenen Objekt beendet den
-     * Start, und der Bestand bleibt.
+     * Start; vom Bestand ändert sich allein das zuvor geschriebene Modulverzeichnis.
      *
      * @spec SPEC-125 g) (9), SPEC-428 Nr. 4 · ein Fehler der Anwendung verhindert die Freigabe, der Bestand bleibt
      */
@@ -566,7 +614,9 @@ class BasiskompositionTest {
 
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
         assertTrue(failure.cause?.message.orEmpty().startsWith("recordDeletion:"), failure.stackTraceToString())
-        assertEquals(before, plain.database.snapshot())
+        val directory = setOf("blf_installation_module", "blf_installation_module_lock")
+        assertEquals(before - directory, plain.database.snapshot() - directory)
+        assertTrue(plain.database.rows("blf_installation_module").isNotEmpty())
     }
 
     /** @spec SPEC-301 Nr. 7 · SPEC-428 Nr. 3 f) ohne Mandantenwiederanwendung keine Freigabe */
@@ -838,15 +888,27 @@ class BasiskompositionTest {
         fun start(
             stored: List<DeletionEntry> = emptyList(), observability: ObservabilityPort? = null,
             participants: List<MutationParticipant> = emptyList(), target: ProvisioningTarget? = null,
-            marks: List<MarkEntry> = emptyList(), provisioning: Boolean = true,
+            marks: List<MarkEntry> = emptyList(), provisioning: Boolean = true, restore: RestoreNotice? = null,
         ) = Basiskomposition(database::open, clock = { now }, furtherParticipants = participants,
             registry = registry.takeIf { typed },
             targets = listOfNotNull(target?.let(::allIdentities)), secrets = { error("ohne Zugangsdaten") },
             identityLookupKeys = keys, identityDeletionArchive = startProbeArchive(stored),
             identityMarkArchive = startProbeMarkArchive(marks), archiveObservability = observability,
-            provisioningEnabled = provisioning)
+            provisioningEnabled = provisioning, restore = restore, auditKeys = auditKeys)
 
         private val keys = MemoryLookupKeys(null).apply { activate(tenant, LookupPurpose.ACCOUNT_EXEMPTION, "k-1") }
+
+        private val auditKeys = MemoryAuditKeys(null).apply {
+            for (scope in listOf(TransactionScope.Tenant(tenant), TransactionScope.Installation)) {
+                introduce(scope, "a-1", AuditKeyAlgorithm.ED25519, now.minusSeconds(60), null)
+            }
+        }
+
+        val binding = Basiskomposition.keycloakOperatorBinding(tenant, ENDPOINT, targetId = TARGET)
+
+        fun bind(app: Basiskomposition) {
+            app.operatorBindings.apply(tenant, listOf(binding), emptyList())
+        }
 
         /** Die Referenzabbildung mit einem Konto je Identität. */
         private fun allIdentities(target: ProvisioningTarget) =
@@ -903,8 +965,7 @@ class BasiskompositionTest {
 
         /** Übergibt die Betreiberbindung des Ziels, wie nach jedem Start nötig, und fährt die fälligen Aufträge. */
         fun provision(app: Basiskomposition) {
-            app.operatorBindings.apply(tenant,
-                listOf(Basiskomposition.keycloakOperatorBinding(tenant, ENDPOINT, targetId = TARGET)), emptyList())
+            bind(app)
             app.provisioningWork.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenant))
         }
 

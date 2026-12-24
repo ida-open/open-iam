@@ -112,6 +112,9 @@ class MutationModelComparisonTest {
         override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd) = 0L
         override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
             emptyList<EqualityForm>()
+
+        override fun valueEqualityForms(typeId: String, objectId: UUID, attributeId: String, form: String):
+            List<EqualityForm>? = find(typeId, objectId)?.let { emptyList() }
         override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int):
             List<ViewRelation> = emptyList()
     }
@@ -124,6 +127,9 @@ class MutationModelComparisonTest {
         override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd) = 0L
         override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
             emptyList<EqualityForm>()
+
+        override fun valueEqualityForms(typeId: String, objectId: UUID, attributeId: String, form: String):
+            List<EqualityForm>? = find(typeId, objectId)?.let { emptyList() }
         override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int):
             List<ViewRelation> = emptyList()
     }

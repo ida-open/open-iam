@@ -208,7 +208,7 @@ in `done/`, und [ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optio
 steht ebenfalls auf `Accepted`. Die Sperre externer Freigaben hängt nach `SPEC-655` nicht an der Darstellung des
 Einschränkungsprotokolls.
 
-[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) liegt
+[slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) liegt
 in `done/`.
 
 Der eigenständige Harness-Träger

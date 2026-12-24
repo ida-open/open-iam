@@ -53,6 +53,21 @@ class PostgresAuditChainStoreTest {
         assertEquals("lockHead", probe.operations.last())
     }
 
+    /**
+     * Ohne `INSTALLATION_ID` nennt das Kopflesen der Installation, ob ihre Kette besteht.
+     *
+     * @spec SPEC-222 Nr. 5
+     */
+    @Test
+    fun `Kopf der Installation ist ohne Kennung lesbar`() {
+        val installation = ProbeTransaction(TransactionScope.Installation)
+        for (expected in listOf(head, null)) {
+            val unbound = PostgresAuditChainStore(null, unboundHead = { expected }, openAccess = { _, _, _ -> probe })
+            assertEquals(expected ?: AuditHead(null, null), unbound.readHead(installation, TransactionScope.Installation))
+        }
+        assertTrue(probe.operations.isEmpty())
+    }
+
     /** @spec SPEC-441 Nr. 7 a) · Cursor, Seitengröße und gelieferte Felder bleiben getrennt */
     @Test
     fun `Seite reicht Cursor und Limit durch und erhält den vollständigen Eintrag`() {

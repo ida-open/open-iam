@@ -157,7 +157,8 @@ object AuditJson {
     private fun isIJsonCharacter(codePoint: Int): Boolean =
         codePoint !in 0xD800..0xDFFF && codePoint !in 0xFDD0..0xFDEF && (codePoint and 0xFFFF) < 0xFFFE
 
-    private const val MAX_EXACT_INTEGER = 9_007_199_254_740_991L
+    /** Höchste ganze Zahl in einem Audit-Ereignis, 2^53 − 1 (SPEC-440 Nr. 6 d)). */
+    const val MAX_EXACT_INTEGER = 9_007_199_254_740_991L
 
     private val INSTALLATION_STAMMFELDER = setOf(
         "actor", "objectRef", "reasonCode", "rulePackageId", "rulePackageVersion", "governance", "drift",

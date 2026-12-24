@@ -81,6 +81,8 @@ class PostgresRegisteredObjectStoreTest {
             { unopened.delete(tx, other, PERSON, id, 4) },
             { unopened.removeForms(tx, other, PERSON, "secret", "key", 3) },
             { unopened.eraseTenant(tx, other, 3) },
+            { unopened.valueEqualityForms(tx, other, PERSON, id, "secret", CURRENT_FORM) },
+            { unopened.valueEqualityForms(tx, other, PERSON, id, "name", CURRENT_FORM) },
         )
         val messages = mismatches.map { assertThrows<ScopeViolation> { it() }.message }.toSet()
         assertEquals(setOf("der Mandant passt nicht zum Geltungsraum"), messages)
@@ -559,6 +561,38 @@ class PostgresRegisteredObjectStoreTest {
         sql.expectUpdate(removeValues, listOf(tenant.value, "key-alt", 2), 0)
         assertEquals(0, store.removeForms(tx, tenant, PERSON, "secret", "key-alt", 2))
         assertEquals(0, store.removeForms(tx, tenant, PERSON, "name", "key-alt", 2))
+        sql.assertComplete()
+    }
+
+    /**
+     * Objekt und Formen liest eine Anweisung, gebunden an Mandant, Objekt und Ablageform: keine Zeile heißt kein
+     * Objekt, eine Zeile ohne Form nichts abgelegt. Ein Attribut ohne Formtabelle fragt allein nach dem Objekt.
+     *
+     * @spec SPEC-388 Nr. 7 b) · Formen unter der genannten Form aufsteigend nach `keyId`, leere Liste und `null`
+     */
+    @Test
+    fun readsTheFormsStoredUnderTheNamedFormOrTellsTheMissingObject() {
+        val read = "SELECT f.key_id, f.form FROM obj_person o LEFT JOIN $VALUES_SECRET f " +
+            "ON f.tenant_id = o.tenant_id AND f.id = o.id AND f.value_form = ? " +
+            "WHERE o.tenant_id = ? AND o.id = ? ORDER BY f.key_id COLLATE \"C\""
+        val parameters = listOf(FORMER_FORM) + key(tenant)
+        fun row(keyId: String?, form: String?) = mapOf("key_id" to keyId, "form" to form)
+        fun stored(attribute: String) = store.valueEqualityForms(tx, tenant, PERSON, id, attribute, FORMER_FORM)
+        sql.expectQuery(read, parameters, namedRows(row("key-aktuell", CURRENT_FORM), row("key-frueher", FORMER_FORM)))
+        assertEquals(
+            listOf(EqualityForm("key-aktuell", CURRENT_FORM), EqualityForm("key-frueher", FORMER_FORM)),
+            stored("secret"),
+        )
+        sql.expectQuery(read, parameters, namedRows(row(null, null)))
+        assertEquals(emptyList<EqualityForm>(), stored("secret"))
+        sql.expectQuery(read, parameters, namedRows())
+        assertNull(stored("secret"))
+        for (attribute in listOf("name", "unbekannt")) {
+            sql.expectQuery(TYPE_PERSON, key(tenant), namedRows(mapOf("found" to 1L)))
+            assertEquals(emptyList<EqualityForm>(), stored(attribute))
+            sql.expectQuery(TYPE_PERSON, key(tenant), namedRows())
+            assertNull(stored(attribute))
+        }
         sql.assertComplete()
     }
 

@@ -19,10 +19,11 @@ import java.util.UUID
 /** Die Kettenfolge liest beide Bestände im selben SQL-Lesebild. Änderungen halten den Audit-Kopf gesperrt. */
 class PostgresAuditChainStore internal constructor(
     private val installationId: String?,
+    private val unboundHead: (Transaction) -> AuditHead? = ::unboundInstallationHead,
     private val openAccess: (Transaction, TransactionScope, String?) -> AuditStoreAccess,
 ) : AuditChainStore {
     constructor(installationId: String? = null) : this(
-        installationId, { tx, scope, id -> JdbcAuditStoreAccess(postgresAuditChain(tx, scope, id)) },
+        installationId, openAccess = { tx, scope, id -> JdbcAuditStoreAccess(postgresAuditChain(tx, scope, id)) },
     )
 
     constructor() : this(null)
@@ -30,8 +31,12 @@ class PostgresAuditChainStore internal constructor(
     override fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead =
         openAccess(tx, scope, installationId).lockHead()
 
-    override fun readHead(tx: Transaction, scope: TransactionScope): AuditHead =
-        openAccess(tx, scope, installationId).readHead() ?: AuditHead(null, null)
+    /** Ohne `INSTALLATION_ID` nennt der Kopf der Installation, ob ihre Kette besteht; nichts anderes liest sie so. */
+    override fun readHead(tx: Transaction, scope: TransactionScope): AuditHead {
+        val unbound = scope == TransactionScope.Installation && installationId == null
+        val head = if (unbound) unboundHead(tx) else openAccess(tx, scope, installationId).readHead()
+        return head ?: AuditHead(null, null)
+    }
 
     override fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord> =
         recordPage(tx, scope, after, limit, AuditRow::readAuditRecord)
