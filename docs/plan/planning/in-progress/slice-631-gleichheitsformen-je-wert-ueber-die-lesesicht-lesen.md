@@ -48,7 +48,8 @@ sind eine Zeile. Zusammen mit Speicher und Engine wäre das zu viel für einen L
   [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
 - Keine Änderung an `equalityForms` und am Vergleich der Policy — gebaut nach
   [ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md).
-- Keine Regel gegen den Aufruf von `keys` — [slice-634](../open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md).
+- Keine Regel gegen den Aufruf von `keys` —
+  [slice-634](../open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md).
 
 ## 2. Definition of Done
 

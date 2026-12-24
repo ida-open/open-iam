@@ -43,7 +43,8 @@ anderen Wert erhält. Löschen und `removeForms` entfernen sie.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Leseoperation an der Lesesicht und kein `PDS-CT-07` —
-  [slice-631](../in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md); hier prüfen die Fälle die
+  [slice-631](../in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md); hier prüfen die Fälle
+  die
   gespeicherten Zeilen.
 - Keine Übernahme eines Bestands — [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Keine Bildung der Formen: Der Speicher legt ab, was der Aufrufer in `equalityForms` übergibt; den produktiven Weg
@@ -152,7 +153,8 @@ Mutationen rot, die die Verifikation nachgetragen hat:
 Die Mandantenbedingung hält der E2E-Fall nicht, weil er einen einzigen Mandanten führt; sie ist in Unit und Integration
 rot belegt.
 
-**Beobachtung am Port:** Bis [slice-631](../in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) zeigt
+**Beobachtung am Port:** Bis
+[slice-631](../in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) zeigt
 allein die Zählung von `removeForms` die Ablage je Wert. Die Vertragsfälle zählen deshalb in einer abgebrochenen
 Transaktion; den Inhalt der Zeilen lesen die Integrationsfälle mit SQL.
 
