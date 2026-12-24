@@ -252,7 +252,7 @@ die Schlüsselverwaltung aus, wirft er. Noch ruft keine Regel die Operation; das
 ### Läufe
 
 Nacheinander gefahren am 2026-12-24 auf dem Stand mit `main` `4ce502cbe`. Zwischen `3f417bd6d` und `6da1121fc` ändern
-sich allein Stempel und Matrix, danach allein Dateien unter `docs/`.
+sich allein Stempel und Matrix, danach allein Markdown-Dateien unter `docs/` und `spec/`.
 
 | Target | Commit | Exit |
 |---|---|---|
