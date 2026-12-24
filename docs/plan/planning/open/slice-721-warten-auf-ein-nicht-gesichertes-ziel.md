@@ -45,7 +45,7 @@ hat den Bau nicht freigegeben.
   erst dort gibt es sie.
 - `iam` bleibt beim dauerhaften Fehler — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md)
   (U-72); gemeinsame Wiederaufnahme dort:
-  [slice-722](../in-progress/slice-722-gemeinsame-wiederaufnahme-nach-gescheiterter-transportabsicherung.md).
+  [slice-722](../done/slice-722-gemeinsame-wiederaufnahme-nach-gescheiterter-transportabsicherung.md).
 - Prüfung der Gegenstelle selbst — [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md); hier genügt
   ein Fake-Connector, der sie scheitern lässt.
 
