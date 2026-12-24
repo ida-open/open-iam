@@ -190,7 +190,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md),
-[slice-631](../in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) und
+[slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) und
 [slice-634](../in-progress/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) liegen in `done/`.
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
 Fälle schreiben Objekte mit Formen am Objektspeicher.
@@ -227,7 +227,7 @@ dasteht.
 - Eine zusätzliche Lesung je verglichenem Objekt kann die Neuberechnung großer Mengen verlangsamen — **Ausgang:** bei
   der Closure.
 - Übernommen aus §6 von
-  [slice-631](../in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md): `GuardFixture` und
+  [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md): `GuardFixture` und
   `DecisionFixture` in `blf-policy` stellen `equalityForms`, reichen `valueEqualityForms` aber an die innere Sicht
   weiter. Eine Testsicht, die ein Fall dieses Slice benutzt, setzt beide Operationen selbst um; sonst kann sie einen
   Fehler verdecken — **Ausgang:** bei der Closure.
