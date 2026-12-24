@@ -15,7 +15,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Berührte Spec-Stellen:** `SPEC-385` Nr. 6 · `SPEC-393` · `SPEC-080` · `SPEC-111` (`SOLID-ZEIT-01`) — gelesen, nicht
 geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-726.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
@@ -29,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 genau. Damit entfällt `ZEIT-POLICY-BUDGET`, die einzige Ausnahme von `make solid-check`.
 
 **Herkunft:** Hinweis des Operators vom 2026-12-24: Ausnahmen gelten nur vorübergehend. Die Ausnahme läuft am
-2027-06-30 ab, und bisher löste kein Slice sie auf. Die Baufreigabe gibt allein der Nutzer; sie steht aus.
+2027-06-30 ab, und bisher löste kein Slice sie auf. Der Nutzer hat den Bau am 2026-12-24 freigegeben.
 
 **Ausgang:** `TenantModelPolicy.attempt` misst `POLICY_MAX_DURATION` direkt mit `System.nanoTime()`. Der Test kann die
 Zeit nicht stellen und schläft deshalb.
@@ -40,7 +40,8 @@ Zeit nicht stellen und schläft deshalb.
 - Änderung an der Regel `SOLID-ZEIT-01`, ihrer Zone oder ihren Beispielen — der Slice erfüllt sie.
 - Eine öffentliche Uhr in `blf-policy` — kein Aufrufer braucht sie; sie wäre eine Zusage ohne Bedarf.
 - Dauer von `withinPolicyBudget` — sie misst die Lesesicht, nicht die Policy.
-- Schema-Berechtigungen in derselben Datei — [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md).
+- Schema-Berechtigungen in derselben Datei —
+  [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md).
 
 ## 2. Definition of Done
 
