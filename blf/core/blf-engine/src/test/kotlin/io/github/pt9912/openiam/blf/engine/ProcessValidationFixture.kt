@@ -97,9 +97,10 @@ internal abstract class ProcessValidationFixture : ObjectValidationFixture() {
 
     private fun text(target: ObjectInstance) = TypedValue.Text(target.id.toString())
 
-    protected fun run(command: Command): CommandResult =
+    /** Führt [command] an [component] aus. */
+    protected fun run(command: Command, component: ObjectComponent = process): CommandResult =
         InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant)) { tx ->
-            val commands = process.processCommands
+            val commands = component.processCommands
             val handlers: List<ProcessCommandHandler> =
                 commands.objects.handlers(null) + commands.relations.handlers(null)
             handlers.single { it.commandType == command.type }.execute(tx, ProcessCommandContext(
@@ -116,9 +117,9 @@ internal abstract class ProcessValidationFixture : ObjectValidationFixture() {
         unchanged { assertThrows<CommandRejected>("$command") { run(command) } }
             .also { assertEquals(code.name, it.reasonCode, "$command") }
 
-    /** Der Befehl scheitert mit [code] ohne Abweisung und ändert nichts. */
-    protected fun broken(command: Command, code: ErrorCode): BlfException =
-        unchanged { assertThrows<BlfException>("$command") { run(command) } }
+    /** Der Befehl scheitert an [component] mit [code] ohne Abweisung und ändert nichts. */
+    protected fun broken(command: Command, code: ErrorCode, component: ObjectComponent = process): BlfException =
+        unchanged { assertThrows<BlfException>("$command") { run(command, component) } }
             .also { assertEquals(code, it.code, "$command") }
 
     private fun <T> unchanged(work: () -> T): T {

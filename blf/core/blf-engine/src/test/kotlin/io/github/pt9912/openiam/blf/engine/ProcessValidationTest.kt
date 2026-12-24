@@ -192,6 +192,7 @@ internal class ProcessValidationTest : ProcessValidationFixture() {
 
     /**
      * Der Stand lädt nicht, und der Befehl nützte P: Er endet mit der Ladeabweisung, bevor der Rechtevergleich fragt.
+     * Ohne gebundenen Rechtevergleich lädt allein die Validierung den Stand; auch dann endet er so.
      *
      * @spec SPEC-041 i)
      * @spec SPEC-401 Nr. 3 e) eine Ladeabweisung ist keine Abweisung des Befehls
@@ -206,8 +207,11 @@ internal class ProcessValidationTest : ProcessValidationFixture() {
         beneficiary = P
 
         for (command in listOf(update(stored, score(1)), relate("reviewers", stored, unit))) {
-            val failure = broken(command, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
-            assertEquals(stand.packageId, assertInstanceOf<RejectedRulePackageLoad>(failure).rejectedStand.packageId)
+            for (component in listOf(process, port)) {
+                val failure = assertInstanceOf<RejectedRulePackageLoad>(
+                    broken(command, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, component))
+                assertEquals(stand.packageId, failure.rejectedStand.packageId)
+            }
         }
         assertEquals(emptyList<Any>(), judged)
     }
