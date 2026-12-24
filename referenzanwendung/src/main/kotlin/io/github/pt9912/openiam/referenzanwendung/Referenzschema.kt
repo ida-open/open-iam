@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayCatalog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayInventory
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresValueFormUpgrade
 import io.github.pt9912.openiam.referenzanwendung.komposition.StandCauseUpgrade
 import java.nio.file.Files
 import java.nio.file.Path
@@ -86,6 +87,26 @@ object Referenzschema {
     ): Int = StandCauseUpgrade.install(StandCauseUpgradePlan(directory, standCauseProfile(profile)), connections,
         clock, observability)
 
+    /**
+     * Übernimmt den Bestand in die fehlenden Formtabellen der Werte. [directory] führt das erzeugte DDL je Tabelle;
+     * die Angaben und die Schemadatei sind geprüft, bevor die Verbindung entsteht. Liefert die Meldung des Laufs.
+     */
+    internal fun installValueForms(
+        directory: Path, schemaFile: String?, retentionDays: String?, connections: () -> Connection,
+        clock: Clock = Clock(Instant::now),
+    ): String {
+        val plan = ValueFormUpgradePlan(schemaFile, retentionDays)
+        val tables = plan.tables(directory)
+        val result = connections().use { PostgresValueFormUpgrade.install(it, tables, plan.retention, clock.now()) }
+        val installed = when {
+            result.installed.isNotEmpty() -> "Formtabellen der Werte eingerichtet: ${result.installed.joinToString()}"
+            result.deferred.isEmpty() -> "Formtabellen der Werte bereits eingerichtet"
+            else -> "Keine Formtabelle der Werte eingerichtet"
+        }
+        if (result.deferred.isEmpty()) return installed
+        return "$installed\nAufgabe der übrigen Migration: ${result.deferred.joinToString()}"
+    }
+
     private fun standCauseProfile(profile: String): StandCauseUpgradeProfile = when (profile) {
         "legacy" -> StandCauseUpgradeProfile(emptyList(), PostgresObjectStore(), legacy = true)
         "modell" -> StandCauseUpgradeProfile(listOf(BlfModelComposition.snapshot),
@@ -130,6 +151,10 @@ object Referenzschema {
                 val count = installStandCauses(path, causeProfile(), connection("OPENIAM_STAND_CAUSE_UPGRADE_JDBC_URL"))
                 println("Neu kennzeichnende Mandanten: $count")
             }
+            "value-form-upgrade-plan" ->
+                ValueFormUpgradePlan(env(ValueFormUpgradePlan.SCHEMA), env(ValueFormUpgradePlan.RETENTION)).writePairs(path)
+            "value-form-upgrade" -> println(installValueForms(path, env(ValueFormUpgradePlan.SCHEMA),
+                env(ValueFormUpgradePlan.RETENTION), connection("OPENIAM_VALUE_FORM_UPGRADE_JDBC_URL")))
             else -> writeSchema(profile, path)
         }
     }
@@ -167,6 +192,8 @@ object Referenzschema {
     private fun causeProfile() = System.getenv("OPENIAM_STAND_CAUSE_UPGRADE_PROFILE") ?: "legacy"
 
     private fun legacyInventory() = LegacyStandCauseSetup.inventory()
+
+    private fun env(name: String): String? = System.getenv(name)
 
     private fun requiredEnv(name: String): String = checkNotNull(System.getenv(name)) { "$name fehlt" }
 }

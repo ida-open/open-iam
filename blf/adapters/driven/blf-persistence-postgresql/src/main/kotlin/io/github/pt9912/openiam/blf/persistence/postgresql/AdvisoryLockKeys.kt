@@ -21,5 +21,7 @@ internal object AdvisoryLockKeys {
 
     fun standCauseUpgrade(): Long = key("open-iam/stand-cause-upgrade/v1")
 
+    fun valueFormUpgrade(): Long = key("open-iam/value-form-upgrade/v1")
+
     private fun key(identity: String): Long = Sha256.hex(identity).take(16).toULong(16).toLong()
 }

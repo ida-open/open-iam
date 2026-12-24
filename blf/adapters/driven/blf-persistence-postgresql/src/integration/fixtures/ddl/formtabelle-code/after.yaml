@@ -1,0 +1,26 @@
+name: "open-iam"
+schema_format: "1.0"
+tables:
+  obj_contract_other_object:
+    columns:
+      a_code: { type: text }
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, a_code], name: ix_13dba8cb395f88b3 }
+    primary_key: [tenant_id, id]
+  pfv_f1a6d5bd07066fc7:
+    columns:
+      form: { max_length: 128, required: true, type: text }
+      id: { required: true, type: uuid }
+      key_id: { max_length: 64, required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      value_form: { max_length: 128, required: true, type: text }
+    constraints:
+      - { columns: [tenant_id, id], name: fk_pfv_f1a6d5bd07066fc7_id, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_contract_other_object }, type: foreign_key }
+    indices:
+      - { columns: [tenant_id, key_id], name: ix_b2480f4bf241d59c }
+    primary_key: [tenant_id, id, value_form, key_id]
+version: "1.0.0"
