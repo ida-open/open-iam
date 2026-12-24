@@ -119,7 +119,15 @@ Aussagen-Berührung steht hier gar nicht.
 - **Referenz oder Bibliothek:** Die Referenzanwendung ist eine Vorlage und kein Baustein. Jeder Ausschnitt, der
   `Basiskomposition` nutzt, sagt das. Zur Hintergrundarbeit nennt der Text die Klassen der Bibliotheken:
   `RecalculationWorker` und `ProcessWorker` starten eigene Fäden mit `start` und enden mit `close`. `ProvisioningWorker`
-  hat keine eigene Zeitsteuerung; die Anwendung ruft `runOnce` regelmäßig selbst auf. Das Beispiel zeigt beides.
+  hat keine eigene Zeitsteuerung; die Anwendung ruft `runOnce` regelmäßig selbst auf. Das Beispiel zeigt den Worker mit
+  eigenem Faden.
+- **`ProvisioningWorker` nur als Verweis:** Der Text nennt den Aufruf und verlinkt
+  [`GanzerWegTest.kt`](../../../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/GanzerWegTest.kt),
+  das `runOnce` im Takt aufruft und in `make keycloak-e2e-embedded` läuft. Grund, geprüft am Code von `main` am
+  2026-12-24: Im Quellsatz `durchstich` bindet jeder Aufbau mit Ziel das von Keycloak; ein Ziel mit Double gibt es dort
+  nicht. `ProzessTest.kt` bindet eine Adresse, die kein Fall aufruft, und einen `SecretProvider`, der jeden Aufruf
+  abweist. Die Doubles in `BasiskompositionTest.kt` und `BetreibergebundenesZielTest.kt` sind privat und liegen im
+  Quellsatz `test`. Für das Beispiel entsteht kein neuer Aufbau.
 - **Eigener Typ:** Das Beispiel übergibt seinen `TypeModuleProvider` ausdrücklich an `Basiskomposition.registry`. Es
   legt keinen Diensteintrag unter `META-INF/services` an (`SPEC-283` Nr. 6 e)). Der Text der Anleitung nennt den
   Diensteintrag, den ein Typmodul der Anwendung braucht.
@@ -185,6 +193,7 @@ Dateitabelle zieht nach.
 | Satz | Ausgang |
 |---|---|
 | DoD Beispiele, je Aufgabe | B1 bis B7 |
+| DoD Beispiele, Hintergrundarbeit: `ProvisioningWorker` | Ausnahme: Verweis auf `GanzerWegTest.kt` (Ansatz); der Lauf `make keycloak-e2e-embedded` an der Closure belegt die Quelle |
 | DoD Anleitung: Ausschnitt und Link je Aufgabe | Review: jeder Ausschnitt steht wörtlich in der verlinkten Datei; das Ziel des Links prüft `make docs-check-host` |
 | DoD Anleitung: keine Aussage geht verloren | Review; der Bericht des Implementers nennt je gestrichener Stelle, wo ihre Aussage jetzt steht |
 | DoD Anleitung: kein Anker geht verloren | `make docs-check-host` für Links aus dem Repo; dazu Vergleich der Überschriften vor und nach dem Diff |
