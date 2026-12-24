@@ -165,6 +165,10 @@ deshalb nicht grün, wenn Detekt oder Konsist fehlen.
   Beispiele (Status `FAIL`); ein Bericht mit Status `PASS` oder `ERROR` hat keinen Fall. Die Zuordnung je Befund braucht
   einen JSON-Parser, den das Inventar nicht führt. Trigger: ein Fehlbefund oder ein Schlüsselfehler, den die Zählung
   durchließ.
+- Die Suche nach `excludes`, `includes` und `ignoreAnnotated` in `tools/repo/solid/detekt.yml` liest aus einer Pipe mit
+  `grep -q` unter `pipefail`. Übersteigt die Datei den Puffer der Pipe (64 KiB), kann ein früher Treffer verloren gehen
+  und das Gate grün bleiben. Wer `tools/repo/solid-check.sh` ändert, stellt die Suche auf eine Variable um wie in
+  `tools/repo/architecture-check.sh`.
 - `approvedBy` ist freier Text; gegen einen Kreis der Genehmigenden prüft das Gate nicht.
 - `SOLID-ZEIT-01` prüft Namen, keine Typen: Ein Warten über eine Hilfsfunktion mit anderem Namen, ein
   `Condition.awaitNanos`, ein `join` mit Frist und eine Frist in einer Variablen (`latch.await(frist)`) treffen die

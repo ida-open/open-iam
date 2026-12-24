@@ -65,7 +65,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die Entscheidung des Security Owners zu `THR-031` (Herabsetzen, Risikoakzeptanz oder unverändert mit neuem
       `reviewDate`) steht im Threat-Record und trägt ihre Begründung. Sie nennt die
-      Belege zu `SEC-26` (a), darunter die Beispiele 18 und 42 aus `make architecture-fixtures`, und zu (b).
+      Belege zu `SEC-26` (a), darunter die Beispiele 18, 44 und 46 aus `make architecture-fixtures`, und zu (b).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -96,7 +96,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): slice-604 liegt in `done/`, und die Risikobewertung vor dem ersten Release
+**Start** (`next` → `in-progress`): slice-604 liegt in `done/` (erfüllt), und die Risikobewertung vor dem ersten Release
 beginnt, oder der Operator zieht die Bewertung vor; spätestens vor `wave-008-release` (die Release-Stufe verlangt
 `reviewDate` und eine Akzeptanz für ein Hoch, `SPEC-113`, `SPEC-202` Nr. 5).
 

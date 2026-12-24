@@ -76,7 +76,7 @@ denselben ruhigen Rechner und dieselbe Messung je Teilschritt brauchen. Übernom
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Der Rechner hat Speicher für einen Messlauf ohne Fremdlast, und
-slice-604 liegt in `done/`: Seine Schalter ändern die Dauer von `architecture-check`.
+slice-604 liegt in `done/` (erfüllt): Seine Schalter ändern die Dauer von `architecture-check`.
 
 - `in-progress` → `next`: Die Teilschritte lassen sich nicht getrennt messen.
 - `in-progress` → `open`: Ein anderer Lauf ändert die Gate-Kette in `repo.mk` oder `harness/mk/`.

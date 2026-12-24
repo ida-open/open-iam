@@ -68,35 +68,35 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Konfiguration und Skripte:** `.a-check.yml` führt `qualified_names: [kotlin]`, `allowed_imports` für `iam-types`
+- [x] **Konfiguration und Skripte:** `.a-check.yml` führt `qualified_names: [kotlin]`, `allowed_imports` für `iam-types`
       mit genau den Einträgen aus [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 2 b)
       und `coverage: fail`; der Bestand ist ohne Befund. Das Aufrufskript weist auch `ignore_configurations` und
       `acknowledge` vor dem Start von a-check mit Exit 2 ab.
-- [ ] **Beispiele:** Beispiel 17 führt einen zweiten Befund (`app-impurity`). Neu sind der Import von `AtomicLong` in
+- [x] **Beispiele:** Beispiel 17 führt einen zweiten Befund (`app-impurity`). Neu sind der Import von `AtomicLong` in
       einem Typmodul (`import-unlisted`) und die Quelldatei ohne Schicht (`layer-unassigned`). Die Schlüsselprobe
       umfasst alle vier Schlüssel.
-- [ ] **Beschreibung:** `harness/sensors/architecture-check.md`, die zwei Zeilen in `harness/README.md`, `repo.mk`,
+- [x] **Beschreibung:** `harness/sensors/architecture-check.md`, die zwei Zeilen in `harness/README.md`, `repo.mk`,
       `docs/developer/bauen-und-testen.md` und der Reviewer-Skill folgen
       [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) §Konsequenzen; keine nennt eine Zahl,
       die kein Lauf hält.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
+- [x] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
       Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün: Exit 0 auf `fed70d068`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -247,10 +247,12 @@ dasteht.
   [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) ist schon mit der heutigen Konfiguration
   überschritten (Median 5,6 s unter Fremdlast), die Schalter kosten etwa ein Sechstel dazu. Gemessen wird auf ruhigem
   Rechner mit `bash docs/plan/adr/belege/0074/lauf.sh zeit`; das Ergebnis steht in `docs/plan/adr/belege/0074/zeit.txt`.
-  Die Grenze entscheidet der Operator gesondert; sie hält diesen Slice nicht auf — **Ausgang:** bei der Closure.
+  Die Grenze entscheidet der Operator gesondert; sie hält diesen Slice nicht auf — **Ausgang:** eingetreten,
+  übergeben an [slice-487](../open/slice-487-laufzeitschwelle-von-make-gates-entscheiden.md) mit Messung und Folge-ADR.
 - Eine Eigenschaftskette, deren Teil wie eine Technik heißt, wird zum Befund
   ([ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 2 a)); blockiert das einen Diff,
-  greift der Trigger der ADR — **Ausgang:** bei der Closure.
+  greift der Trigger der ADR — **Ausgang:** entfallen; der Bestand hat keinen solchen Befund, und einen künftigen fängt
+  der Trigger.
 
 ## 7. Closure-Notiz
 
@@ -266,7 +268,52 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, 2026-12-24.** `make architecture-check` findet jetzt einen ausgeschriebenen Namen der Technik ohne Import in
+Kotlin, einen nicht zugelassenen Import in einem Typmodul und eine Quelldatei ohne Schicht. Der Bestand hat keinen
+Befund.
+
+- **Was hat funktioniert:** Der Abgleich mit dem Bestand vor dem Code. Die Probe in der Wegwerfkopie zeigte vorab, dass
+  die Schalter keinen Code des Bestands ändern.
+- **Was ging anders als geplant:**
+  - Das Aufrufskript verlor Treffer: Es suchte die verbotenen Schlüssel mit `printf … | grep -q` unter `pipefail`.
+    Endet `grep` früh, bricht `printf` ab, und der Treffer gilt als keiner. Auf dem Stand vor dem Slice ging `allow` in
+    11 von 40 Läufen durch, `ignore_symbols` in 21. Das Skript sucht jetzt ohne Pipe, dort in keinem von 40.
+  - F-1: Ein Escape zwischen zwei Apostrophen blieb unentdeckt. Behoben, K5 hält es.
+  - F-2 und V-3: Kein Beispiel hielt die Allowlist der Build-Datei eines Typmoduls. B46 ist dazugekommen.
+- **Berichte:** [Review](../../../reviews/2026-12-24-slice-604-review.md): 3 LOW, nicht merge-blockierend.
+  [Verifikation](../../../reviews/2026-12-24-slice-604-verifikation.md): bestätigt, 2 LOW, 2 INFO. F-1 bis F-3, V-3 und
+  V-4 sind mit `ca35e10ca` behoben; eine Nachschau verlangt das Review dafür nicht, die neuen Beispiele im Lauf belegen
+  F-1 und F-2.
+- **V-1 und V-2** sind auf `main` erledigt (`8220506e8`):
+  [slice-487](../open/slice-487-laufzeitschwelle-von-make-gates-entscheiden.md) trägt die Grenze von 3 s,
+  [slice-074](../open/slice-074-neubewertung-thr-031.md) die Neubewertung von `THR-031`.
+- **Belege für den Security Owner** zu `SEC-26` (a): Beispiele 18 (gesperrter Name), 44 (Import) und 46 (Abhängigkeit in
+  der Build-Datei) in `make architecture-fixtures`, die Methode im Typmodul hält der Test aus
+  [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md). Teil (b) berührt dieser Slice nicht. `THR-031` bleibt
+  bis zur Entscheidung unverändert.
+- **Läufe:** `make gates` Exit 0 auf `fed70d068`, darin `make architecture-fixtures` und `make stempel-check`. Danach
+  kam `main` dazu, allein mit Dateien unter `docs/` und `spec/`; `tools/repo/stempel.sh check` nennt auch dann keine
+  Einheit ohne gültigen Stempel. E2E entfällt: Der Diff enthält keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+
+  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push.
+- **Lerneintrag, neuer Sensor:** K4 in `make architecture-fixtures` setzt jeden verbotenen Schlüssel auch an den Anfang
+  der Konfiguration. Kehrt die Suche über eine Pipe zurück, wird der Satz rot. Die einzelne Probe trifft den Fehler nur
+  mit einer Wahrscheinlichkeit, der Satz über die Zahl seiner Formen.
+- **Lerneintrag, geschärfte Regel:** Ein Eintrag in `allowed_imports` ohne Grundlage in der Spezifikation ist HIGH
+  — liegt in `.harness/skills/reviewer.md §Klassifikation` · seit slice-604.
+- **Beobachtungs-Register:** neu
+  [Treffer verloren](../observations/BEO-ALL/treffer-hinter-grep-q-unter-pipefail-verloren/evidence/slice-604.md),
+  keine Regel, weil es der erste Beleg ist. Belege zu
+  [Zusage am Rand](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-604.md) (F-1),
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-604.md) (F-2, V-3) und
+  [Folgepflicht ohne Träger](../observations/BEO-ALL/folgepflicht-einer-adr-ohne-traeger/evidence/slice-604.md) (V-1,
+  V-2). F-3 und V-4
+  (Zeilenumbruch) sind behoben, ohne Eintrag.
+- **Offen mit Träger:** `tools/repo/solid-check.sh` sucht an der Stelle zu `excludes`, `includes` und `ignoreAnnotated`
+  noch über eine Pipe. Bei der heutigen Größe von `detekt.yml` geht kein Treffer verloren. Wer das Skript als Nächstes
+  ändert, stellt die Suche um; so steht es in der
+  [Sensor-Beschreibung](../../../../harness/sensors/solid-check.md#grenze--was-das-grün-nicht-abdeckt).
+- **Risiken aus §6:** eines eingetreten und übergeben, eines entfallen; Begründung dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
