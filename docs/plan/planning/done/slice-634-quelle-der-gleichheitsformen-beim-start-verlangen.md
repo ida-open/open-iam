@@ -110,7 +110,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 6 Kotlin-Dateien und die Beispiele. **Gemeinsame Dateien:** `Basiskomposition.kt` und `soll.tsv` mit
-[slice-296](slice-296-deklarierte-prozessereignisse-erzeugen.md), `Basiskomposition.kt` auch mit
+[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md), `Basiskomposition.kt` auch mit
 [slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md).
 
 **Abgleich mit dem Stand vor dem Bau (2026-12-24, `4ce502cbe`):**
@@ -247,7 +247,7 @@ jeden Aufruf von `keys` außerhalb der erlaubten Orte ab.
   - [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md):
     `PolicyQuellen.evaluation` ist gebunden und liegt im Dekorator, hat aber noch keinen Leser. slice-615 reicht sie an
     die Engine.
-  - [slice-296](slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert ebenfalls `Basiskomposition.kt` und
+  - [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert ebenfalls `Basiskomposition.kt` und
     `soll.tsv`. Er geht als Zweiter nach `main`, führt beide zusammen und zieht die Sollform nach.
   - Architect, offen: `SPEC-082` sagt noch, das Review halte den Aufruf von `keys`, bis die Regel in `.a-check.yml`
     steht; sie steht jetzt dort. Unter „Mehr als nötig“ fehlen Deklarationen mit Klammer in den Typparametern oder mit
