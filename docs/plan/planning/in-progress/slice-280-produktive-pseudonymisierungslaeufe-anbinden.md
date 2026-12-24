@@ -119,12 +119,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-security/src/main/` · `…/security/pseudonym/` | neu | Abgleich, Lauf mit Ablage über `RecordStore`, Umsetzung von `BackgroundWorkPort` für den Abgleich |
-| `blf/core/blf-security/src/main/` · `…/security/adapter/driving/` | neu | Worker in Fäden wie `RecalculationWorker.kt` |
+| `blf/core/blf-security/src/main/` · `…/security/pseudonym/` | neu | `PseudonymKeyView` liest die Sicht des Ports, `PseudonymKeyReconciliation` erfasst sie, `PseudonymizationRunRecords` legt die Läufe über `RecordStore` an, `PseudonymKeyWork` setzt `BackgroundWorkPort` um |
+| `PseudonymSealBinding.kt` (`…/security/pseudonym/`) | update | teilt mit dem Abgleich die Prüfung, ob ein Schlüssel aktiv sein kann; das Verhalten bleibt |
+| `blf/core/blf-security/src/main/` · `…/security/adapter/driving/` | neu | `PseudonymizationRunWorker`: ein Faden wie in `RecalculationWorker.kt` |
 | `RecordPseudonymKeyStore.kt` | lesen | Bestand und Siegelzeile sind gebaut; der Abgleich ist ihr erster Schreiber im Produkt |
-| `META-INF/open-iam/schema/blf-security.yaml` (`blf-security`) | update | Lauftabelle mit `seal_key_id`, `destroyed_key_id`, `total` und `cursor` nullbar, dazu Lease, Versuche und Fälligkeit für B |
-| `DdlFixtureQuellen.kt` und `src/integration/fixtures/ddl/` (`blf-persistence-postgresql`) | update | früheres Modul und Migrationspaar für die Lauftabelle; Stände neu erzeugt |
-| `blf/core/blf-security/src/test/`, `blf/testing/blf-testing/src/test/` | neu | Unit-Zellen am Speicher der Tests |
+| `META-INF/open-iam/schema/blf-security.yaml` (`blf-security`) | update | Lauftabelle `blf_pseudonymization_run`; `seal_key_id`, `destroyed_key_id`, `total`, `unreadable` und `cursor` nullbar, dazu Lease, Versuche und Fälligkeit für B und C |
+| `DdlFixtureQuellen.kt` und `src/integration/fixtures/ddl/` (`blf-persistence-postgresql`) | update | früheres Modul `pseudonymization-run-upgrade-before` und Migrationspaar `pseudonymization-run-upgrade`; `pseudonym-state-upgrade` endet an ihm; Stände neu erzeugt |
+| `NeutralesUpgradeIntegrationTest.kt` (`blf-persistence-postgresql`) | update | A15 |
+| `ReferenzschemaTest.kt` (`referenzanwendung`) | update | Tabellenmenge des Referenzschemas |
+| `blf/core/blf-security/src/test/`, `blf/testing/blf-testing/src/test/` | neu | Unit-Zellen: `PseudonymAbgleichTest`, `PseudonymLaufanlageTest` und `PseudonymKeyWorkTest` am Speicher der Tests (`AbgleichWelt`), `PseudonymizationRunWorkerTest` im Kern |
 | `komposition/Basiskomposition.kt` (`referenzanwendung`) | update | Abgleich, Worker und Intervall binden; kommt zuletzt |
 | `referenzanwendung/src/durchstich/` | neu | A5, A9 und A16 |
 | `tools/repo/process-proof/soll.tsv` | update | abgeleiteter Stand nach geänderter Komposition |
@@ -142,7 +145,7 @@ ist noch keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einhei
 |---|---|---|---|---|
 | A1 | erste Erfassung: nur aktive Schlüssel; mit abgelöstem, widerrufenem, vernichtetem | je Schlüssel ein Datensatz mit `version` 1, Marke ohne `activatedAt`; kein Lauf `REKEY_VAULT` außer bei Wechsel der Zeile; `PURGE_KEY_FORMS` bei `destroyedAt` | Unit | erste Erfassung legt immer Läufe an; `activatedAt` trotz Marke |
 | A2 | je eine Änderung: eingeführt, abgelöst, widerrufen, kompromittiert, vernichtet, erste Aktivierung; eine Fortschreibung mit zwei Marken; ein früheres `compromisedFrom` als das erfasste | je Änderung genau ein Ereignis mit ihrem Grund, bei der Aktivierung keines; kein Schlüsselmaterial; je Marke ein Ereignis in der Reihenfolge der Aufzählung, `version` um eins höher; das frühere `compromisedFrom` gilt, ein Ereignis `COMPROMISED` | Unit | Ereignis fehlt; Aktivierung erzeugt eines; nur das erste Ereignis; allein ein fehlendes `compromisedFrom` wird erfasst |
-| A3 | Anlässe der Läufe: Wechsel der Zeile, neuer aktiver `MAC`, Marke am `VAULT`, `MAC` vernichtet; erster Abgleich ohne bestimmbaren aktiven `MAC`-Schlüssel, der zweite nennt S2 als aktiven | die Läufe nach `SPEC-241` Nr. 2 a) je Attribut in `PENDING`; `sealKeyId` allein bei `REKEY_VAULT`, bei Wechsel der neue; nach diesem ersten kein Lauf, nach dem zweiten je `TOKENIZED`-Attribut ein Lauf `REKEY_VAULT`; `total` nach der Festlegung aus §4 | Unit | ein Anlass fehlt; `sealKeyId` der alten Zeile; Wechsel verlangt einen früheren erfassten aktiven Schlüssel |
+| A3 | Anlässe der Läufe: Wechsel der Zeile, neuer aktiver `MAC`, Marke am `VAULT`, `MAC` vernichtet; erster Abgleich ohne bestimmbaren aktiven `MAC`-Schlüssel, der zweite nennt S2 als aktiven | die Läufe nach `SPEC-241` Nr. 2 a) je Attribut in `PENDING`; `sealKeyId` allein bei `REKEY_VAULT`, bei Wechsel der neue; nach diesem ersten kein Lauf, nach dem zweiten je `TOKENIZED`-Attribut ein Lauf `REKEY_VAULT`; `processed` ist 0, `total`, `unreadable` und `cursor` fehlen bei jeder Laufart; `destroyedKeyId` allein bei `PURGE_KEY_FORMS` | Unit | ein Anlass fehlt; `total` bzw. `cursor` ist 0 statt leer; `destroyedKeyId` auch bei `REKEY_VAULT`; `sealKeyId` der alten Zeile; Wechsel verlangt einen früheren erfassten aktiven Schlüssel |
 | A4 | veraltete Sicht: nennt einen abgelösten Schlüssel als aktiv; ein erfasster fehlt; die Sicht nennt einen erfassten Schlüssel mit anderem Zweck bzw. mit späterem `compromisedFrom`, daneben einen neuen Schlüssel | Stand, Zeile, Ereignisse und Läufe unverändert; im letzten Fall bleibt der erfasste Datensatz, und der neue wird erfasst | Unit | Wechsel der Zeile ohne Vergleich von `validFrom`; die Sicht geht ungeprüft an den Bestand |
 | A5 | zwei gleichzeitige Abgleiche; Abbruch nach dem Stand; eine zweite Transaktion setzt `erasureStartedAt`, während der Abgleich offen ist | je Änderung ein Datensatz, ein Ereignis, ein Satz Läufe; beim Abbruch nichts; die zweite Transaktion wartet, bis der Abgleich festgeschrieben ist, und der nächste erfasst nichts | E2E | Läufe in eigener Transaktion; ohne Compare-and-Set; Mandantensatz ohne Sperre gelesen |
 | A6 | Mandant `ACTIVE`, `SUSPENDED`, `DELETION_PENDING` vor und nach `erasureStartedAt`, `DELETED` | erfasst in den ersten drei, Läufe je Anlass in `PENDING` angelegt; in den übrigen nichts | Unit | nur `ACTIVE`; auch nach `erasureStartedAt` |
@@ -154,7 +157,7 @@ ist noch keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einhei
 | A12 | einziger `MAC`-Schlüssel vernichtet, `activeKeyId` wirft; daneben `keys` wirft | `DESTROYED` erfasst, Lauf je Attribut mit `destroyedKeyId`; bei `keys` nichts | Unit | Abgleich bricht bei `activeKeyId` ab |
 | A13 | Siegelzeile, offen aus slice-409: Sicht führt V2 lesbar, aber nicht aktiv; `keys` nennt zur `keyId` der Zeile einen anderen Zweck; Zeile fehlt | die Zeile bleibt; kein erster Datensatz mit anderem Zweck als `VAULT`; die fehlende Zeile entsteht mit dem aktiven Schlüssel; jede andere Änderung derselben Sicht wird erfasst | Unit | Wechsel auf den jüngsten statt den aktiven; Zweck ungeprüft |
 | A14 | `runDue`: Abgleich fällig, daneben Läufe in `PENDING`, auch fremder Mandanten; Abgleich nicht fällig | `WorkResult(1, false)`, dann `WorkResult(0, false)`; Läufe unverändert | Unit | `more` zählt Läufe, die noch niemand ausführt; der Worker dreht leer |
-| A15 | Datenbank ohne Lauftabelle nachgerüstet, mit erfasstem Bestand | Schema gleich dem neu erzeugten; Bestand und Zeile unverändert | Integration | Spalte `destroyed_key_id` fehlt im Paar |
+| A15 | Datenbank ohne Lauftabelle nachgerüstet, mit erfasstem Bestand | Schema gleich dem neu erzeugten, samt der nullbaren Spalten `total`, `unreadable` und `cursor`; Bestand und Zeile unverändert | Integration | Spalte `destroyed_key_id` bzw. `unreadable` fehlt im Paar |
 | A16 | Start der Komposition mit und ohne Provider; Schlüsselwechsel im laufenden Betrieb | mit Provider erfasst der Worker nach dem Start und nach dem Intervall (gesteuerte Uhr); ohne läuft kein Abgleich | E2E | Worker nicht gestartet; Abgleich allein beim Start |
 
 **Satztabelle:**
@@ -173,7 +176,8 @@ ist noch keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einhei
 | Nr. 7 a) bis c): Mutation und Zeile | Ausnahme: gebaut mit slice-317 |
 | Nr. 7 d): allein der Abgleich wechselt, Bedingungen, Läufe in derselben Transaktion | A3, A4, A5, A13; Abweisung des Bestands: `PseudonymSiegelTest` |
 | Nr. 7 e): Vorrang der wartenden Sperre | Ausnahme: `PSEUDO-E2E-021` ([slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)); hier ändert sich keine Sperre |
-| `SPEC-241` Nr. 2: Felder des Laufs, `PENDING`, `sealKeyId`, `destroyedKeyId` | A3, A12, A15 |
+| `SPEC-241` Nr. 2: Felder des Laufs, `PENDING`, `sealKeyId`, `destroyedKeyId`; `total`, `unreadable` und `cursor` bei der Anlage leer | A3, A12, A15 |
+| Nr. 2: `total` zählen, `unreadable` und `cursor` fortschreiben | Ausnahme: Träger [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) |
 | Nr. 2 a): Anlässe; nicht bei der ersten Erfassung | A1, A3 |
 | Nr. 2 a): Gruppen, Lease, Quarantäne | Ausnahme: Teil B und C (§1) |
 | `SPEC-486` Nr. 1: Abgleich zählt eine Einheit, bleibt im gesperrten Mandanten bearbeitbar; `more` | A6, A14 |
@@ -201,9 +205,9 @@ die Nachschau blockiert den Start nicht. Entschieden ist auch: kein Release zwis
 **Start** (`next` → `in-progress`), erfüllt: `SPEC-236` Nr. 4 b) legt auf `main` fest, welchen Wert `activatedAt` trägt
 und was der erste Datensatz eines Schlüssels mit Marke festhält, `SPEC-241` Nr. 2 führt `destroyedKeyId`.
 
-**Bindung vor `main`:** Der Bau beginnt vor der Antwort des Architects zu `total` bei `REKEY_VAULT`; das Feld ist
-nullbar. Auf `main` geht der Slice erst mit ihr. Steht `total` bei der Anlage fest, setzt es der Abgleich, und A3 prüft
-den Wert; sonst entsteht der Lauf ohne `total`, und A3 prüft das.
+**Bindung vor `main`, erfüllt:** `SPEC-241` Nr. 2 legt auf `main` fest, dass `total`, `unreadable` und `cursor` allein
+bei `REKEY_VAULT` stehen und bis zur ersten festgeschriebenen Gruppe fehlen; `destroyedKeyId` trägt allein
+`PURGE_KEY_FORMS`. Der Abgleich legt den Lauf ohne die drei Felder an, und A3 prüft das.
 
 Die Vorgänger [slice-318](../done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md),
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
@@ -217,8 +221,8 @@ möglichst zuerst (`DdlFixtureQuellen.kt`, DDL-Stände), slice-615 gleicht mit d
 **Rückführungen**
 
 - `in-progress` → `next` (Zerlegung): Der Abgleich verlangt eine Änderung an einem Port in `blf-api`.
-- `in-progress` → `open` (blockiert): Die Antwort zu `total` ändert `SPEC-241` Nr. 2 so, dass die
-  Lauftabelle andere Felder braucht.
+- `in-progress` → `open` (blockiert): `SPEC-241` Nr. 2 ändert sich so, dass die Lauftabelle andere
+  Felder braucht.
 
 ## 5. Closure-Trigger
 

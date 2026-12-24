@@ -193,6 +193,12 @@ an.
 
 **Anlass:** Rotation, Widerruf, Kompromittierung. **Wer:** der Betreiber hinter `PseudonymKeyProvider`.
 
+**In diesem Stand vernichten Sie keinen Schlüssel**, weder einen Pseudonym- noch einen Tresorschlüssel. Das Framework
+erfasst jede Änderung am Bestand und legt die Läufe `REKEY_VAULT` und `PURGE_KEY_FORMS` an, führt sie aber noch nicht
+aus: Sie bleiben in `PENDING`, und kein Port zeigt sie. Schritt 3 und Schritt 5 gelten erst, wenn das Framework die
+Läufe ausführt. Ein Wechsel nach Schritt 1 und 2 ohne Vernichtung ist möglich: Der alte Schlüssel bleibt lesbar, neue
+Werte entstehen unter dem neuen.
+
 **Schritte:**
 
 1. **Zuerst nur lesbar:** Führen Sie den neuen Schlüssel auf **allen** Instanzen ein, ohne ihn zu aktivieren: Jede
