@@ -60,34 +60,34 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Wiederholung:** `PSEUDONYMIZATION_UNAVAILABLE` aus Auswertung oder Befehl zählt nie als Versuch; die Instanz
+- [x] **Wiederholung:** `PSEUDONYMIZATION_UNAVAILABLE` aus Auswertung oder Befehl zählt nie als Versuch; die Instanz
       bleibt `RUNNING`, und `stepDeferrals` bestimmt die Wartezeit, auch bei `POLICY_UNAVAILABLE` und
       `POLICY_LIMIT_EXCEEDED`. Die beiden Bestandsfälle aus slice-650, die den Versuch heute zählen, erwarten danach
       das Gegenteil (§3, „Bestandsfälle“).
-- [ ] **Sichtbarkeit:** Jeder solche Durchlauf zählt in `blf.process.step.deferred` und schreibt einen Logeintrag ohne
+- [x] **Sichtbarkeit:** Jeder solche Durchlauf zählt in `blf.process.step.deferred` und schreibt einen Logeintrag ohne
       Werte.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+- [x] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
       Dieser Slice ändert den Start oder die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [ ] `make gates` grün. — Exit 0 auf `fc83172df`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -237,9 +237,10 @@ dasteht.
 
 - Eine Instanz kann lange warten, wenn niemand die Ursache behebt; das ist so entschieden
   ([ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) Nr. 6), und der Zähler zeigt es —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** entfallen als Risiko dieses Slice. Das Warten ist die entschiedene Wirkung; Zähler und Logeintrag sind
+  gebaut und belegt (D8), und `docs/user/auftraege-und-warteschlangen.md` sagt dem Betreiber, was er tut.
 - Bei `POLICY_UNAVAILABLE` wachsen Wartezeiten, die heute 2 s bleiben; ein Fall mit fester Erwartung in den E2E-Läufen
-  könnte darauf warten — **Ausgang:** bei der Closure.
+  könnte darauf warten — **Ausgang:** entfallen. Beide E2E-Targets endeten auf `fc83172df` mit Exit 0.
 
 ## 7. Closure-Notiz
 
@@ -305,7 +306,44 @@ allein Dateien unter `docs/`.
 
 ### Closure
 
-Entsteht bei der Closure.
+**Closure, 2026-12-24.** Scheitert ein Prozessschritt an der Schlüsselverwaltung, zählt der Durchlauf nicht mehr als
+Versuch. Die Instanz bleibt `RUNNING` und wiederholt den Schritt, bis die Ursache behoben ist; ein Entzug geht nicht
+verloren. Die Wartezeit wächst bis 300 s, auch bei nicht erreichbarer Policy. Ein Zähler und ein Logeintrag zeigen es.
+
+- **Was hat funktioniert:** Die Codes ohne Versuch stehen an einer Stelle, und die Buchung hängt an der Lease. Review
+  und Verifikation fanden am Verhalten des Codes nichts zu ändern.
+- **Was ging anders als geplant:**
+  - F-1, V1: Endet die Instanz oder wird der Mandant gesperrt, während der Schritt scheitert, darf kein Signal
+    entstehen. Der Code hielt das, aber kein Fall; `879818655` ergänzt zwei Fälle mit ihren Mutationen.
+  - Der Kern wurde für die Schwellen von `make solid-check` zu groß. Fehleranalyse und Backoff stehen jetzt in
+    `StepFailure.kt`.
+- **Berichte:** [Review](../../../reviews/2026-12-24-slice-633-review.md): 1 MEDIUM, 1 LOW, 1 INFO, nicht blockierend.
+  [Verifikation](../../../reviews/2026-12-24-slice-633-verifikation.md): bestätigt mit Auflagen, alle erfüllt.
+  - F-1 und V1: behoben mit `879818655`. F-2 (vier Zeilen über 120 Zeichen): behoben.
+  - F-3: Der Zweig geht mit Merge nach `main`, nicht mit Rebase; die genannten Commits lösen dort auf.
+  - V2, V4: Satztabelle und Dateitabelle in §3 angeglichen. V5: Die Betreiberdoku sagt jetzt, dass Abstürze auch während
+    eines Ausfalls zählen. V3 ohne Umbau: Die Verdrahtung hält allein ein E2E-Fall, er lief auf `fc83172df` grün.
+- **Läufe zur Closure:** Tabelle „Läufe“ oben. Der Gate-Nachweis und die Laufnachweise beider E2E-Targets nennen
+  `fc83172df` mit sauberem Arbeitsbaum: `make e2e-embedded` 272 Fälle, `make keycloak-e2e-embedded` 14 Fälle und der
+  ganze Weg, kein Fehler, keiner übersprungen. Danach kamen der Merge von `main` (`8bff1fcb7`) und die Closure dazu; sie
+  ändern gegenüber `fc83172df` allein Dateien unter `docs/` und `spec/`. Nach `SPEC-542` Anm. 10 Nr. 6 b) gelten beide
+  E2E-Läufe weiter. `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
+- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice, dort auch `make spec-abdeckung`.
+- **Bekannter roter Fall unter Last:** `KeycloakTargetDeadlineTest` „eine Antwort ohne Text behält die Verbindung“. Die
+  Ursache ist geklärt und liegt im Connector, nicht in diesem Slice;
+  [slice-732](../in-progress/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) behebt sie.
+- **Lerneintrag, benannte Lücke:** Der Satz „Zeitpunkt“ in §3 nennt drei Lagen ohne Signal: fehlende Lease, Abbruch,
+  gesperrter Mandant. Er kam erst beim Bau unter „Festlegungen beim Bau“ dazu, und nur die Lease hatte eine Zelle in der
+  Matrix. Ein späterer Bruch hätte beendete Instanzen als wartend gemeldet, ohne dass ein Fall rot wird.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Jede Festlegung, die der Bau in §3 ergänzt, bekommt im selben
+  Zug ihre Zeile in der Matrix; nennt sie mehrere Lagen, je Lage eine.
+- **Beobachtungs-Register:** Belege zu
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-633.md) (F-1, V1),
+  [Kommentar neben dem Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-633.md) (F-1),
+  [Kotlin-Zeile über 120](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-633.md) (F-2) und
+  [Plan-Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-633.md) (V2, V4).
+  F-3 und V5 ohne Eintrag: F-3 löst der Merge, V5 ist im Slice ergänzt.
+- **Risiken aus §6:** beide entfallen; Begründung dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
