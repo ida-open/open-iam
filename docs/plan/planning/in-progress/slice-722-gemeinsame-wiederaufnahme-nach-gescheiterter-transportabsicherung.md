@@ -135,6 +135,18 @@ Ziel und Zustand laufen je mit beiden Gründen. Ihre Verletzungen im Katalog (`S
 wirken auf beide Gründe; dass die Zellen mit `TRANSPORT_NOT_SECURED` für sich tragen, belegen zwei Mutationen in der
 Wegwerfkopie: anderes Ziel bzw. anderer Zustand zählt allein bei diesem Grund.
 
+**Mutationen in der Wegwerfkopie** auf dem Commit mit dem Code (Betreff „slice-722: resumeTarget nimmt auch Aufträge mit
+gescheiterter Transportabsicherung gemeinsam auf“), am Double, je mit dem roten Fall; ohne Mutation sind alle Fälle
+grün:
+
+| Zelle | Mutation | Rot |
+|---|---|---|
+| WA-1 | allein `RETRIES_EXHAUSTED` zählt; allein `TRANSPORT_NOT_SECURED` zählt | `POR-SC-07`; `POR-SC-07` bis `POR-SC-10` |
+| WA-2 | alle Gründe mit `PERMANENT_FAILURE` zählen; je einer der zwölf übrigen zählt zusätzlich (zwölf Läufe) | je allein `POR-SC-07` |
+| WA-3 | der überholte Auftrag wird allein bei `TRANSPORT_NOT_SECURED` bzw. allein bei `RETRIES_EXHAUSTED` aufgenommen | je allein `POR-SC-07` |
+| anderes Ziel | es zählt allein bei `TRANSPORT_NOT_SECURED`; allein bei `RETRIES_EXHAUSTED` | `POR-SC-07`; `POR-SC-07` bis `POR-SC-09` |
+| anderer Zustand | er zählt allein bei `TRANSPORT_NOT_SECURED`; allein bei `RETRIES_EXHAUSTED` | `POR-SC-07`; `POR-SC-07` und `POR-SC-10` |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
