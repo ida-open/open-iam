@@ -12,15 +12,14 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 i), j) · [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md),
 [ADR-0172](../../adr/0172-erweiterungen-je-zielbindung-zurueckhalten.md),
 [ADR-0181](../../adr/0181-zurueckhalten-bei-der-initialisierung.md),
-[ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md)
-(Teilfall mit `absenceGrants`),
-[ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md)
-(`absenceGrants`),
+[ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md) (Teilfall mit `absenceGrants`),
+[ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md) (`absenceGrants`),
 [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (`absenceGrants`),
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) (`absenceGrants`),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) und
-[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (erweiternde Entfernung)
+[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (erweiternde Entfernung),
+[ADR-0218](../../adr/0218-angehaltene-erweiternde-entfernung-hindert-stilllegung-nicht.md) (Lesen vor `HELD`)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 1 und Nr. 5 d), f) · `SPEC-676` Nr. 1 e) und Nr. 3 · `SPEC-677` Nr. 1, Nr. 2
 e) und Nr. 6 · `SPEC-674` Nr. 3 e) · `SPEC-428` Nr. 1 · `SPEC-679` Nr. 2 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
@@ -46,6 +45,8 @@ kann erweiternde Aufträge einer Zielbindung zurückhalten, auch schon bei der I
 
 - Übergang der Ursachen bei einer Ablösung (Teilfall aus `PRV-CT-97`) —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Stilllegung trotz eines angehaltenen Entfernens, das immer Zugang erweitert —
+  [slice-697](slice-697-zielbindung-mit-rest-stilllegen.md) (SR-23 bis SR-26).
 - Öffnendes Entfernen nach dem Anwenden des Löschprotokolls (`E2E-065` (f) bis (q), (s), (w)) —
   [slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md). Deshalb gilt G-5 aus slice-657
   über diesen Slice hinaus bis dorthin.
@@ -177,8 +178,11 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Kein Sperrgrund | B, `PRV-CT-94` | Bindung bleibt `ACTIVE` mit gleicher `version` | Bindung wird `BLOCKED`; `version` steigt |
 | Unbekannter Ausgang | B, `PRV-CT-94` | Erweiternder Auftrag: Schreibsperre bleibt, `HELD` erst nach der Klärung (`SPEC-677` Nr. 3 c)) | `HELD` vor der Klärung |
 | Entzug überholt | B, `PRV-CT-94` | Neue Sollversion mit Entzug läuft, der alte Auftrag endet `DISCARDED` | Alter Auftrag in `HELD` hält den Entzug auf |
-| Gemischter Auftrag | B, `PRV-CT-94` | Mit `RestoreHold` werden die Entzüge gesendet, danach ist der Auftrag `HELD` | Ganzer Auftrag `HELD` |
-| Werte je Versuch unter Sperre | B, `PRV-CT-143` | Fachdomäne mit `AttemptValues`, Sperre der Bindung, je ohne und mit Entzug: Ein Entzug wird gesendet, danach `HELD`; `prepareComplete` ist nicht gerufen, und der Übergang nach `HELD` erhöht weder `attempts` noch `readRetries` | `prepareComplete` unter der Sperre gerufen; der Übergang erhöht einen Zähler |
+| Gemischter Auftrag | B, `PRV-CT-94` | Mit `RestoreHold` werden die Entzüge gesendet, danach ist der Auftrag `HELD`, auch wenn das Ziel nun alles zeigt, was er trägt (Zusatz nach `SPEC-677` Nr. 6 c)) | Ganzer Auftrag `HELD`; `VERIFIED` nach dem Senden trotz Sperre |
+| Sollzustand schon da | B, `PRV-CT-94`, Sollzustand schon da | Unter `holdExtensions` zeigt das Ziel das zu entfernende Feld nicht mehr: gelesen, kein Schreibaufruf, `VERIFIED`, nie `HELD` | `HELD` vor dem Lesen gesetzt |
+| Kein Lesen in `HELD` | B, `PRV-CT-94`, Sollzustand schon da | Das Feld fehlt im Ziel erst, nachdem der Auftrag `HELD` ist: kein Lesen, bleibt `HELD`; nach `releaseExtensions` `VERIFIED` ohne Schreibaufruf | Auftrag in `HELD` wird übernommen und gelesen; nach dem Ende gesendet, ohne zu lesen |
+| Manuell gesperrte Bindung | B, `PRV-CT-94`, Sollzustand schon da | Kein Lesen, `RETRYABLE` mit `BINDING_NOT_ACTIVE`, auch unter `holdExtensions` | Gelesen trotz manueller Sperre; `HELD` statt `RETRYABLE` |
+| Werte je Versuch unter Sperre | B, `PRV-CT-143` | Fachdomäne mit `AttemptValues`, Sperre der Bindung, je ohne und mit Entzug: Ein Entzug wird gesendet, danach `HELD`, auch wenn das Ziel den Sollzustand schon zeigt (Zusatz nach `SPEC-677` Nr. 6 c)); `prepareComplete` ist nicht gerufen, und der Übergang nach `HELD` erhöht weder `attempts` noch `readRetries` | `prepareComplete` unter der Sperre gerufen; der Übergang erhöht einen Zähler |
 | Lesesicht | B, `PRV-CT-94` | `holds` nennt `BINDING_HOLD`, `causes` nennt `ENV_CHANGED`, `code` des Auftrags ist leer | Ursache als Auftragscode; Ursache fehlt in der Sicht |
 | Versuche | B, `PRV-CT-94`, `PRV-CT-95` | `attempts` bleiben beim Zurückhalten; Setzen und Beenden nach jedem gescheiterten Versuch endet nach `PROVISIONING_MAX_ATTEMPTS` in `QUARANTINED` | Beim Zurückhalten auf 0 gesetzt; Zurückhalten zählt als Versuch |
 | Wiederanlauf | B, `PRV-CT-95` | Nach dem Ende läuft der Auftrag mit dem geltenden Soll, auch bei Ende während des Übergangs und nach Prozessabbruch | Übergang liest nicht erneut; kein Abgleich im Arbeitslauf; alter Sollzustand |
@@ -197,6 +201,13 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Neue Freigabe | B, `PRV-CT-97` | Die Bestätigung ist gelöscht, die gesetzte Sperre bleibt | `approveBinding` behält die Bestätigung; `approveBinding` löscht die Sperre |
 | Freigabe einer Fassung | B, `PRV-CT-109` | Nach der Freigabe eines weiteren Teils sind `causes` gleich und `confirmedAt` gelöscht | Freigabe löscht `causes`; `confirmedAt` bleibt |
 | Allein geändertes Höchstalter | B, `PRV-CT-109` | Eine Vorlage allein mit anderem `confirmationMaxAge` folgt denselben Regeln: geltende Fassung bis zur Freigabe, zweite Person, neue `version` | Höchstalter gilt schon mit der Vorlage |
+
+**Sätze zum Lesen vor `HELD`** (`SPEC-677` Nr. 6 c);
+[ADR-0218](../../adr/0218-angehaltene-erweiternde-entfernung-hindert-stilllegung-nicht.md) Nr. 6): Zurückgehalten ist
+allein der Schreibaufruf, vorher wird gelesen: „Sollzustand schon da“. Die Ausnahme nach Nr. 8 e): „Werte je Versuch
+unter Sperre“. Schon etwas gesendet: „Gemischter Auftrag“. In `HELD` erst wieder nach dem Ende aller Gründe: „Kein
+Lesen in `HELD`“. Aus der Fitness Function der Entscheidung liegt hier allein die Zeile zu `PRV-CT-94`, in
+`make contract-test`.
 
 **Bau-Zellen zum Zurückhalten bei der Initialisierung** (`SPEC-674` Nr. 3 e), `SPEC-677` Nr. 6 f), `SPEC-428` Nr. 1;
 [ADR-0181](../../adr/0181-zurueckhalten-bei-der-initialisierung.md)):
@@ -240,6 +251,7 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Anlage bei `presenceGrants = false` | mit Wert eines Felds mit `grants` · mit Mitglied bei `membersGrant` · ohne beides; Ziel legt aktiv · deaktiviert an |
 | Gründe des Zurückhaltens | keiner · Restore-Sperre · gesetzte Sperre mit einer · mit mehreren Ursachen · Bestätigung fällig; einzeln und zusammen |
 | Auftrag | allein einschränkend · allein erweiternd · neutral · gemischt mit `RestoreHold` |
+| Ziel beim Lesen vor `HELD` | zeigt den Sollzustand · zeigt ihn nicht · zeigt ihn erst, nachdem der Auftrag `HELD` ist; Bindung `ACTIVE` · manuell gesperrt |
 | Vollständigkeitsbeleg | vorhanden · fehlt · entfällt vor dem Schreibaufruf |
 | Bestätigung | keine · jung · abgelaufen · aus der Sicherung |
 | Antwort von `causeFor` | nicht umgesetzt · leer · neue Ursache · schon gesetzte · Ausnahme oder unzulässiger Code · `CONFLICT`; Restore mit · ohne Angabe |

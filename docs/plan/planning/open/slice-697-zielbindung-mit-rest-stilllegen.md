@@ -11,7 +11,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), e), f), i) ·
 [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e) ·
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
-[ADR-0207](../../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md)
+[ADR-0207](../../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md),
+[ADR-0218](../../adr/0218-angehaltene-erweiternde-entfernung-hindert-stilllegung-nicht.md)
 
 **Berührte Spec-Stellen:** `SPEC-119` Nr. 3 · `SPEC-674` Nr. 3 und Nr. 4 c) · `SPEC-675` Nr. 3 d), Nr. 5 und Nr. 7 f)
 (1) bis (3) · `SPEC-679` Nr. 2, Nr. 3 und Nr. 4 e) · `SPEC-681` · `SPEC-682` (`PRV-CT-202`, `PRV-CT-206` Teil
@@ -33,15 +34,18 @@ auditiert und gemeldet.
 
 **Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
-[ADR-0207](../../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md) angelegt. Er liegt direkt nach slice-659,
-weil er dessen Stilllegung ergänzt; dort hätte er keinen Raum. Der Operator hat Schnitte als Planung freigegeben, nicht
-den Bau.
+[ADR-0207](../../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md) angelegt. Er liegt direkt nach
+slice-659, weil er dessen Stilllegung ergänzt; dort hätte er keinen Raum. Am 2026-12-24 kam mit
+[ADR-0218](../../adr/0218-angehaltene-erweiternde-entfernung-hindert-stilllegung-nicht.md) die Ausnahme für ein
+angehaltenes Entfernen hinzu, das immer Zugang erweitert. Die Baufreigabe gibt allein der Nutzer; sie steht aus.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Stilllegung mit einem ungeklärten Aufruf, belegter Bereich, Freigabenummern und Feststellung beider Personen —
   [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md). Bis dahin ist sie abgewiesen (SR-19).
 - Gewöhnliche Stilllegung und Ablösung — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Das Zurückhalten selbst und das Lesen vor `HELD` — geliefert mit
+  [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md).
 - Vergleich von Personen statt Principals — [slice-694](slice-694-personenvergleich-der-provisionierungsbibliothek.md)
   (PV-15).
 - Verwerfen eines einzelnen wartenden Auftrags — nicht vorgesehen
@@ -54,12 +58,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Rest und Voraussetzungen:** `bindingRemainder` und jede Abweisung; SR-1 und SR-3 bis SR-13 sind grün, ihre
+- [ ] **Rest und Voraussetzungen:** `bindingRemainder` und jede Abweisung; SR-1, SR-3 bis SR-13, SR-25 und SR-26
+      sind grün, ihre Mutationen rot.
+- [ ] **Stilllegung:** Wirkung, Meldung und gleichzeitige Vorgänge; SR-2 und SR-14 bis SR-24 sind grün, ihre
       Mutationen rot.
-- [ ] **Stilllegung:** Wirkung, Meldung und gleichzeitige Vorgänge; SR-2 und SR-14 bis SR-22 sind grün, ihre Mutationen
-      rot.
-- [ ] **Dokumentation:** Die Anwenderdokumentation nennt den Ablauf vom Beenden der Bedarfe über die Sperre bis zur
-      zweiten Bestätigung, dass sie endgültig ist und dass ein Mensch verbliebene Rechte im Ziel entfernt.
+- [ ] **Dokumentation:** Die Anwenderdokumentation nennt den Ablauf vom Beenden der Bedarfe über die Sperre bis
+      zur zweiten Bestätigung, dass sie endgültig ist, dass ein Mensch verbliebene Rechte im Ziel entfernt und dass ein
+      angehaltenes Entfernen, das immer Zugang erweitert, nicht hindert: Der alte Wert bleibt stehen, auch wenn ein
+      engerer gewünscht war.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -140,6 +146,10 @@ ungeklärt, und die Bindung ist manuell gesperrt. P1 und P2 sind verschiedene Pe
 | SR-19 Ungeklärter Aufruf bis slice-698 | B, Übergangsfall ohne Kennung | Je eigener Lauf: ein Aufruf mit unbekanntem Ausgang: `BINDING_IN_USE`; `lateEffectsExcluded` wahr: `OPERATION_NOT_RELEASED`; je auditiert, nichts geändert | Stilllegung gelingt, und der Bereich ist trotz ungeklärtem Aufruf frei; die Angabe wird angenommen und nicht beachtet |
 | SR-21 Weiter offen sichtbar | B, `PRV-CT-202` | Nach der Stilllegung ist `inSync` an beiden Ressourcen falsch, auch nach einem Neustart. Eigener Lauf: verwaist mit `REMOVE` ohne Freigabe, das letzte Lesen entsprach dem Sollzustand: danach ebenso falsch | `abandonBinding` setzt das Kennzeichen eines aufgegebenen Entzugs nicht; es gilt allein für Ressourcen mit Auftrag |
 | SR-22 Nicht gesichertes Ziel | B, `PRV-CT-206`, Stilllegung | Der Entzug wartet mit `TRANSPORT_NOT_SECURED`, danach manuelle Sperre und eine Übernahme, die allein wegen ihr endet: `waitingSince` bleibt, `abandonBinding` gelingt mit zwei Personen, der Rest nennt den Grund. Eigener Lauf: Nach der Reparatur wartet er nicht mehr: `BINDING_IN_USE` | Wartender Entzug zählt als noch ausführbar; manuelle Sperre leert `waitingSince` |
+| SR-23 Angehaltene Erweiterung | B, `PRV-CT-202`, angehaltene Erweiterung | Der dort genannte Aufbau mit einem Feld und `ALWAYS`: `holdExtensions`, dann entfällt der letzte Bedarf, Auftrag `HELD`. Nach `blockBinding` P1 `false`, P2 `true`: `RETIRED`, Auftrag `DISCARDED`, ein `REMOVAL_ABANDONED`, kein Schreibaufruf, der alte Wert steht im Ziel | Ausnahme fehlt |
+| SR-24 Grund, Reihenfolge und Inhalt | B, `PRV-CT-202`, angehaltene Erweiterung; ohne Auftrag als Zusatz nach `SPEC-675` Nr. 7 f) (2) | Je eigener Lauf wie SR-23: erst `blockBinding`, dann entfällt der Bedarf; allein `CONFIRMATION_DUE`; statt des Felds ein Mitglied mit `memberRemovalGrants = ALWAYS`; ohne Vollständigkeitsbeleg, also kein Auftrag zur Entfernung | Ausnahme hängt am Zustand `HELD`; allein die gesetzte Sperre zählt; Ausnahme gilt nur für Feldwerte; sie verlangt einen Auftrag |
+| SR-25 Ohne Grund | B, `PRV-CT-202`, angehaltene Erweiterung | Je eigener Lauf: kein Grund nach `SPEC-677` Nr. 6; `releaseExtensions` zwischen P1 und P2: `BINDING_IN_USE`, auditiert, nichts geändert | Ausnahme gilt ohne Grund; zweiter Aufruf prüft den Grund nicht neu |
+| SR-26 Anderer Entzug hindert | B, `PRV-CT-202`, angehaltene Erweiterung; `DISABLE` als Zusatz nach `SPEC-675` Nr. 7 f) (2) | Unter `holdExtensions`, je eigener Lauf: daneben ein Mitglied mit `NEVER`, Auftrag in `RETRYABLE`; Fachdomäne mit `RestoreHold`, ein gemischter Auftrag entfernt das Feld und ein Mitglied mit `NEVER`; ein letztes Mitglied mit `LAST`, Auftrag in `HELD`, auch wenn der Test danach im Ziel ein weiteres hinzufügt; `absenceGrants` mit `REMOVE` und mit `DISABLE` ohne Löschfreigabe: `BINDING_IN_USE`. Nach `KEEP` ist die Stilllegung zulässig | Ausnahme gilt der ganzen Ressource; sie gilt dem ganzen Auftrag; `LAST` zählt wie `ALWAYS`; Löschen bzw. Deaktivieren bei `absenceGrants` ist ausgenommen |
 | SR-20 Löschumfang | B, `PRV-CT-203` | Das Quellobjekt wird nach der Stilllegung gelöscht: Ressource, `externalKey` und Eigentumsnachweis entfallen sofort, auch ohne Vollständigkeitsbeleg | Der aufgegebene Entzug gilt als ausstehend; Angaben bleiben an der stillgelegten Bindung |
 
 **Satztabelle:**
@@ -152,6 +162,8 @@ ungeklärt, und die Bindung ist manuell gesperrt. P1 und P2 sind verschiedene Pe
 | (2) Abweisungen | SR-17; SR-5; SR-4; SR-3, SR-9, SR-11; SR-6 |
 | (2) „Noch ausführbar“ und „brauchbar“; Antwort `DENIED` auf die erneute Frage | SR-9 bis SR-12; SR-2 |
 | (2) Entzug hinter einem ungeklärten Aufruf | [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md) (BB-1) |
+| (2) Ausnahme: Entfernen mit `ALWAYS`, solange ein Grund besteht; mit und ohne Auftrag, auch unter der manuellen Sperre | SR-23, SR-24; SR-25 |
+| (2) Jeder andere ausstehende Entzug hindert weiter: dieselbe Ressource, derselbe Auftrag, `LAST`, `DISABLE`, `REMOVE` | SR-26 |
 | (3) Erste und zweite Bestätigung; Wirkung in einer Transaktion | SR-2, SR-5, SR-6; SR-14, SR-16, SR-18 |
 | (3) Kennzeichen eines aufgegebenen Entzugs, `inSync` bleibt falsch (`SPEC-677` Nr. 7 a)) | SR-21 |
 | (3) `RestoreNotice`; Bestätigung an einer stillgelegten Bindung | [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md) (BB-17; BB-13) |
@@ -164,6 +176,7 @@ ungeklärt, und die Bindung ist manuell gesperrt. P1 und P2 sind verschiedene Pe
 | `SPEC-681`: `BINDING_IN_USE`, `WRITE_LOCKED`, `FOUR_EYES_VIOLATION` | SR-3, SR-9; SR-4; SR-6 |
 | `SEC-538`: Voraussetzungen und Nachweis; Bereich | SR-2 bis SR-13; [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md) |
 | Fitness Function [ADR-0207](../../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md): `PRV-CT-202` in `make contract-test`; `make port-signaturen-check` | SR-1 bis SR-16 und SR-21, der Lauf liest den Bericht aus `make test`; zwei Teilfälle BB-1; Signaturstand nach §2 |
+| Fitness Function [ADR-0218](../../adr/0218-angehaltene-erweiternde-entfernung-hindert-stilllegung-nicht.md), `make contract-test` | `PRV-CT-202`: SR-23 bis SR-26; `PRV-CT-94`: [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) |
 
 **Zustandsraum (vorläufig):**
 
@@ -172,13 +185,15 @@ ungeklärt, und die Bindung ist manuell gesperrt. P1 und P2 sind verschiedene Pe
 | Bindung | nicht gesperrt · manuell gesperrt · mit vorgelegter Nachfolgerin · `RETIRED`; von `iam` |
 | Connector | fehlt · nicht zugelassen · ohne Nachweis · brauchbar · Quelle `UNAVAILABLE` · vor der ersten Übergabe |
 | Offenes | lebender Bedarf · Schutzmaßnahme · Entzug mit · ohne Auftrag · Übernahme · Bestandslauf; Auftrag je Zustand |
+| Wirkung des Entfernens | `NEVER` · `LAST` · `ALWAYS`, Feldwert · Mitglied; allein · neben einem anderen in derselben Ressource · im selben Auftrag; `REMOVE` · `DISABLE` bei `absenceGrants` |
+| Grund des Zurückhaltens | keiner · gesetzte Sperre · `CONFIRMATION_DUE` · Ende zwischen den Bestätigungen; vor · nach der manuellen Sperre; Restore-Sperre: SR-4 |
 | Zwischen den Bestätigungen | nichts · Rest · Grund · Stand der Bindung geändert · Sperre beendet; dieselbe · andere Person |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat SR-1 bis SR-22 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat SR-1 bis SR-26 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) liegt in `done/`.
@@ -192,8 +207,8 @@ kein Release der Bibliothek vor slice-687.
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Voraussetzungen und Stilllegung gehen nicht in einem Review
   durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten. Im ersten Teil laufen alle Prüfungen und die erste
-  Bestätigung; der Aufruf, der `true` lieferte, ist bis zum zweiten Teil `OPERATION_NOT_RELEASED`. SR-10 und der Teil
-  von SR-13 zu `BINDING_ABANDONED` gehören zum zweiten Teil.
+  Bestätigung; der Aufruf, der `true` lieferte, ist bis zum zweiten Teil `OPERATION_NOT_RELEASED`. SR-10, der Teil von
+  SR-13 zu `BINDING_ABANDONED` und der Lauf nach `KEEP` aus SR-26 gehören zum zweiten Teil.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 
@@ -204,8 +219,9 @@ Verifikation und Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- Nach der Stilllegung können im Ziel Rechte stehen bleiben; die Entscheidung nimmt das an. Meldung und Dokumentation
-  nennen es. — **Ausgang:** bei der Closure.
+- Nach der Stilllegung können im Ziel Rechte stehen bleiben; die Entscheidung nimmt das an, ebenso einen alten Wert,
+  dessen engeren Nachfolger das Ziel abgewiesen hat. Meldung und Dokumentation nennen es. — **Ausgang:** bei der
+  Closure.
 
 ## 7. Closure-Notiz
 
