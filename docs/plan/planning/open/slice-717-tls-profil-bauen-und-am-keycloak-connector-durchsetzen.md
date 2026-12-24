@@ -59,9 +59,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Umsetzung:** `TransportSecurity`, `TransportSecurityFactory` und `TransportSettings` in `blf-api`,
-      umgesetzt in `blf-security`; TA-1 bis TA-7 und TA-11 sind an der Umsetzung grün, ihre Mutationen rot.
+      umgesetzt in `blf-security`; TA-1 bis TA-7, TA-11 und TA-13 sind an der Umsetzung grün, ihre Mutationen rot.
 - [ ] **Keycloak-Connector:** `KeycloakTarget` nimmt `TransportSecurity` statt Anker und `RevocationCheck`; TA-1
-      bis TA-7, TA-11 und TA-12 sind am Connector grün, ihre Mutationen rot.
+      bis TA-7 und TA-11 bis TA-13 sind am Connector grün, ihre Mutationen rot.
       [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) führt R-34b und R-49 als aufgelöst.
 - [ ] **Dokumentation:** Die Betreiberanleitung nennt die Sperre von PKCS#1 im Handshake für den ganzen Prozess
       und wann sie gesetzt sein muss.
@@ -135,6 +135,7 @@ Alle Zellen laufen in `make test`, je Zelle an der Umsetzung (U) und am `HttpCli
 | TA-7 Client-Zertifikat | U; `SPEC-267` Nr. 1 a) und Nr. 6 | RSA 2048: `clientContext` scheitert mit `TRANSPORT_NOT_SECURED`, keine Verbindung; RSA 3072: aufgebaut | Länge nicht geprüft |
 | TA-11 Trust Store | U, K; `SPEC-267` Nr. 1 a) | Ohne Anker, Test-CA allein über `javax.net.ssl.trustStore`: aufgebaut; ohne diese Einstellung: abgewiesen | Fehlende Anker gelten als leere Liste oder als jede CA |
 | TA-12 Abweichung bis slice-718 | K, Übergangsfall ohne Kennung | `OFF`, `DENY` und jede Länge ungleich 3000 weist der Bau des Connectors mit `TRANSPORT_CONFIGURATION_INVALID` ab; keine Verbindung. slice-718 ersetzt den Fall | `OFF` wird ohne Bericht und Audit angenommen |
+| TA-13 Verpackter Aufbaufehler | U an der Engine, K mit gestelltem `HttpClient`; `SPEC-141` Nr. 3 b), `SPEC-135` | Die umhüllende `SSLEngine` kennzeichnet einen Fehler vor dem Ende des Handshakes. Ein Alert `internal_error` im Aufbau, vom `HttpClient` in eine `IOException` verpackt: lesend und schreibend `TRANSPORT_NOT_SECURED`. Derselbe Alert nach dem Handshake: lesend `RETRYABLE`, schreibend `OUTCOME_UNKNOWN` | Kein Kennzeichen vor dem Ende des Handshakes; Kennzeichen auch danach |
 
 **Satztabelle:**
 
@@ -144,6 +145,7 @@ Alle Zellen laufen in `make test`, je Zelle an der Umsetzung (U) und am `HttpCli
 | Nr. 1 a): Einbindung in `blf-provisioning`, `PORT_NOT_CONFIGURED` | [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md) (TB-8) |
 | Nr. 1 b), c) | Ausnahme: §1, letzter Punkt |
 | Nr. 2 bis Nr. 4 | TA-3 |
+| `SPEC-141` Nr. 3 b): Absicherung nicht herstellbar, auch bei verpacktem Fehler | TA-3, TA-13 |
 | Nr. 5, `SPEC-277`, `SPEC-251` Nr. 21 | TA-2, TA-4 |
 | Nr. 6, Nr. 7 | TA-1, TA-7; TA-5, TA-6 |
 | Nr. 11 | [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md) |
@@ -173,8 +175,8 @@ Alle Zellen laufen in `make test`, je Zelle an der Umsetzung (U) und am `HttpCli
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat TA-1 bis TA-7, TA-11 und TA-12 gegen die Spezifikation gelesen; der
-Bericht liegt nach der Vorlage unter `docs/reviews/`. §3 nennt je JDK, ob Engine und Socket gemessen sind.
+**Einplanung** (`open` → `next`): Ein Reviewer hat TA-1 bis TA-7 und TA-11 bis TA-13 gegen die Spezifikation gelesen;
+der Bericht liegt nach der Vorlage unter `docs/reviews/`. §3 nennt je JDK, ob Engine und Socket gemessen sind.
 
 **Start** (`next` → `in-progress`):
 [slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) und
@@ -212,6 +214,12 @@ Verifikation und Lerneintrag.
 - Aus slice-714 übernommen: Die Hülle um den TLS-Fehler in `NeededText.onError` (`Transport.kt` des Connectors) hat über
   HTTP/1.1 keine Wirkung; ohne sie bleibt jeder Fall grün. Dieser Slice entscheidet, ob sie entfällt; dann gehört
   `Transport.kt` in die Tabelle in §3. — **Ausgang:** bei der Closure.
+- Aus [slice-732](../in-progress/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) übernommen: Verpackt der
+  `HttpClient` einen Fehler des TLS-Aufbaus, erkennt `Transport` allein eine Gegenstelle, die in HTTP ohne TLS
+  antwortet, und zwar am Meldungstext der Plattform. Jeder andere verpackte Aufbaufehler, etwa ein Alert
+  `internal_error`, endet als Verbindungsabbruch. Die umhüllende `SSLEngine` kennzeichnet Fehler vor dem Ende des
+  Handshakes, und `Transport` wertet das Kennzeichen statt des Textes aus (TA-13); `Transport.kt` und `TransportTest.kt`
+  gehören dann in die Tabelle in §3. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

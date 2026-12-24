@@ -29,8 +29,8 @@ Verbindungsabbruch) · `SPEC-141` Nr. 3 b) · `SPEC-163` · `SPEC-542` Anm. 10 N
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
 
 **Ziel:** Nach einer Antwort ohne Text nutzt der Keycloak-Connector dieselbe Verbindung für den nächsten Aufruf, auch
-unter Last. Eine Gegenstelle ohne TLS endet immer mit `TRANSPORT_NOT_SECURED`, auch wenn der `HttpClient` den Fehler
-verpackt.
+unter Last. Eine Gegenstelle, die in HTTP ohne TLS antwortet, endet mit `TRANSPORT_NOT_SECURED`, auch wenn der
+`HttpClient` den Fehler verpackt.
 
 **Ergänzt am 2026-12-24, Grund:** Der Durchlauf dieses Slice stieß auf den zweiten Fehler (§3). Er liegt in derselben
 Klasse und macht `make test` in jedem Slice unzuverlässig.
@@ -58,7 +58,9 @@ nichts.
 - Die Hülle um den TLS-Fehler in `NeededText.onError` —
   [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) entscheidet darüber.
 - Andere verpackte Fehler aus dem TLS-Aufbau, etwa ein Alert `internal_error` der Gegenstelle — `Transport` kann sie
-  nicht sicher von einem Fehler nach dem Senden unterscheiden (§3). Sie enden wie bisher als Verbindungsabbruch.
+  nicht sicher von einem Fehler nach dem Senden unterscheiden (§3). Sie enden wie bisher als Verbindungsabbruch. Das
+  gilt auch für Klartext, dessen erstes Byte einem TLS-Satz gleicht: Die Plattform meldet ihn mit „Unrecognized record
+  version …, plaintext connection?“, und diese Meldung kann auch nach dem Handshake fallen. HTTP beginnt nie so.
 
 ## 2. Definition of Done
 
@@ -72,9 +74,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Kein Hänger:** Angekündigter Text wird weiter abgebrochen, ein Fehler beendet die Antwort, und die Zeitgrenze
       des Aufrufs gilt; stehen die Kopfzeilen bei ihrem Ablauf fest, zählt ihr Status. V-4 bis V-7 sind grün, ihre
       Mutationen rot.
-- [ ] **Gegenstelle ohne TLS:** Sie endet mit `TRANSPORT_NOT_SECURED`, verpackt oder nicht, lesend und schreibend. Ein
-      Abbruch, nach dem die Anfrage gesendet sein kann, behält seine Klasse. V-8 bis V-10 sind grün, ihre Mutationen
-      rot; die Lastmessung aus §7 ergibt danach auf JDK 21 und 25 kein `RETRYABLE`.
+- [ ] **Gegenstelle ohne TLS:** Eine Gegenstelle, die in HTTP ohne TLS antwortet, endet mit `TRANSPORT_NOT_SECURED`, ob
+      der `HttpClient` den Fehler verpackt oder nicht, lesend und schreibend (Ausnahme in §1). Ein Abbruch, nach dem die
+      Anfrage gesendet sein kann, behält seine Klasse. V-8 bis V-10 sind grün, ihre Mutationen rot; die Lastmessung aus
+      §7 ergibt danach auf JDK 21 und 25 kein `RETRYABLE`.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -213,9 +216,9 @@ Verifikation und Lerneintrag.
 - Die Meldung, an der `Transport` eine Gegenstelle ohne TLS erkennt, kann ein neues JDK ändern. V-10 wird dann rot. —
   **Ausgang:** offen bis zur Closure.
 - Ein anderer Fehler aus dem TLS-Aufbau kann verpackt als Verbindungsabbruch enden (§1). Eine eigene `SSLEngine`, die
-  Fehler vor dem Ende des Handshakes selbst kennzeichnet, schlösse das; vorgeschlagen für
-  [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md). — **Ausgang:** offen bis
-  zur Closure.
+  Fehler vor dem Ende des Handshakes selbst kennzeichnet, schlösse das. Träger ist
+  [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) (§6 und Zelle TA-13). —
+  **Ausgang:** offen bis zur Closure.
 
 ## 7. Closure-Notiz
 
