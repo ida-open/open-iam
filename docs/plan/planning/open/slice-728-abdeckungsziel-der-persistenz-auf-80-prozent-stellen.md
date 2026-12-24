@@ -17,7 +17,7 @@ die Abdeckung ist ein Werkzeug der Entwicklung.
 **Berührte Spec-Stellen:** `SPEC-538` · `SPEC-539` · `SPEC-294` Anm. 3 — geändert. `SPEC-537` Anm. 8 Nr. 5 bis 9 —
 gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-728.
 
 **Autor:** Claude (Architect, Entwurf). **Datum:** 2026-12-24.
 
