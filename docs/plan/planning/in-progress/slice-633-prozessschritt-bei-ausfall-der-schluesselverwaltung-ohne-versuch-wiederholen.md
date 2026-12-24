@@ -257,7 +257,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Je Zeile eine oder mehrere Änderungen am Stand `f8c28fd53`, jede einzeln in einer Wegwerfkopie gefahren; für den
 scheiternden Adapter und die Anlage mit den Prüfungen, die erst danach dazukamen. Jede Änderung machte den Fall rot,
-der unveränderte Stand ist grün.
+der unveränderte Stand ist grün. Die beiden Zeilen „D7, D8“ zum Signal je Ausgang liefen am Stand `9342b7fb6`.
 
 | Zelle | Mutation | roter Fall |
 |---|---|---|
@@ -274,6 +274,8 @@ der unveränderte Stand ist grün.
 | D6 | jeder Fehler zählt nicht als Versuch | ProcessStepDeferralTest „jeder andere Fehler zählt als Versuch“ |
 | D7 | Buchung ohne gültige Lease; Signal vor dem Commit; Signal ohne Buchung | ProcessStepDeferralTest „ohne Lease und ohne Commit bleibt der Durchlauf ohne Buchung und Signal“ |
 | D7 | Ereignis nur beim ersten Durchlauf | ProcessStepDeferralTest „jeder Durchlauf erfasst das Ereignis seiner Abweisung“ |
+| D7, D8 | Signal bei jedem Ausgang außer dem verworfenen; Signal auch nach einem Abbruch vor der Buchung | ProcessStepDeferralTest „ein Abbruch vor der Buchung beendet die Instanz ohne Signal“ |
+| D7, D8 | Signal bei jedem Ausgang außer dem verworfenen; Signal auch bei gesperrtem Mandanten | ProcessStepDeferralTest „ein gesperrter Mandant lässt den Durchlauf ohne Buchung und Signal“ |
 | D8 | Zähler fehlt; Kennung als Attribut; Logeintrag ohne `step_id` | wie D1, erste Zeile |
 | D8 | Signal auch bei gezähltem Versuch | ProcessStepDeferralTest „jeder andere Fehler zählt als Versuch“ |
 | D8 | Ausnahme des Adapters schlägt durch; ohne Adapter kein Logeintrag | ProcessStepDeferralTest „ein fehlender oder scheiternder Adapter hält den Schritt nicht auf“ |
