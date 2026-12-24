@@ -289,7 +289,7 @@ internal class ProcessStepDeferralTest {
     }
 
     /**
-     * Wirft der Adapter, läuft der Schritt gleich weiter. Ohne Adapter geht der Eintrag mit denselben Feldern an den
+     * Wirft der Adapter, läuft der Schritt gleich weiter, und der Hintergrundlauf zählt den Durchlauf mit. Ohne Adapter geht der Eintrag mit denselben Feldern an den
      * Logger des JDK.
      *
      * @spec SPEC-455 Nr. 4
@@ -314,6 +314,10 @@ internal class ProcessStepDeferralTest {
         throwing.fail(Way.APPLY)
         assertEquals(State("entzug", "RUNNING", 0, 1, seconds(2)), throwing.run())
         assertEquals(2, called)
+        val due = throwing.kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(throwing.tenant))
+        assertEquals(1, due.processed)
+        assertEquals(State("entzug", "RUNNING", 0, 2, seconds(4)), throwing.state())
+        assertEquals(4, called)
 
         val lines = mutableListOf<String>()
         val logger = Logger.getLogger("io.github.pt9912.openiam.blf.process.StepDeferralSignals")
