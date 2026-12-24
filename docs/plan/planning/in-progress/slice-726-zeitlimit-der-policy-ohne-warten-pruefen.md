@@ -49,43 +49,43 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Zeitquelle:** `TenantModelPolicy` liest die Zeit aus einer modulintern übergebbaren Quelle mit der Vorgabe
+- [x] **Zeitquelle:** `TenantModelPolicy` liest die Zeit aus einer modulintern übergebbaren Quelle mit der Vorgabe
       `System.nanoTime`; öffentliche Konstruktoren und Verhalten im Betrieb bleiben. ZP-1 bis ZP-3 sind grün, ihre
       Mutationen rot, und kein Test in `blf-policy` wartet.
-- [ ] **Ausnahme entfällt:** `tools/repo/solid/ausnahmen.txt` führt keine Ausnahme mehr, allein den Kopf.
+- [x] **Ausnahme entfällt:** `tools/repo/solid/ausnahmen.txt` führt keine Ausnahme mehr, allein den Kopf.
       `make solid-check` endet damit mit Exit 0 ohne Befund, `make solid-fixtures` mit Exit 0; ZP-4 ist belegt.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
+- [x] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Alle übrigen Fälle in `blf-policy` und die Fälle mit der Policy in `blf-testing` bleiben unverändert
+- [x] Bestand: Alle übrigen Fälle in `blf-policy` und die Fälle mit der Policy in `blf-testing` bleiben unverändert
       grün. Der Fall „Entscheidung ueber 1000 ms ist POLICY_UNAVAILABLE“ behält seinen Namen (`make umzugsbilanz`).
-- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+- [x] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
       `main` in den Zweig.
-- [ ] Die öffentlichen Konstruktoren von `TenantModelPolicy` sind unverändert, belegt durch `javap` nach §3.
+- [x] Die öffentlichen Konstruktoren von `TenantModelPolicy` sind unverändert, belegt durch `javap` nach §3.
       `make port-signaturen-check` bleibt grün; es liest `blf-policy` nicht
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
-- [ ] `make process-proof-check` ist grün. Das Delta von `soll.tsv` nennt allein `TenantModelPolicy`; die Schlüssel der
+- [x] `make process-proof-check` ist grün. Das Delta von `soll.tsv` nennt allein `TenantModelPolicy`; die Schlüssel der
       drei bisherigen Konstruktoren bleiben.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
       dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+- [x] `make gates` grün: Exit 0 auf `55e2a2efe`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Doku-Update: keines; kein öffentlicher Vertrag ändert sich.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update: keines; kein öffentlicher Vertrag ändert sich.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -180,14 +180,46 @@ Verifikation und Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) ändert dieselbe Klasse. Läuft er
-  zuerst, wird §3 vor dem Start gegen den Bestand gelesen. — **Ausgang:** bei der Closure.
+  zuerst, wird §3 vor dem Start gegen den Bestand gelesen. — **Ausgang:** entfallen; dieser Slice lief zuerst. Den Umbau
+  übernimmt slice-712 als Bestand, sein §3 nennt ihn und `soll.tsv` jetzt.
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Entsteht bei der Closure. Belege des Implementers dafür:
+**Closure, 2026-12-24.** Der Test zum Zeitlimit einer Entscheidung stellt die Zeit und wartet nicht mehr. Damit ist
+die Ausnahme `ZEIT-POLICY-BUDGET` weg, und `make solid-check` kommt ohne Ausnahme aus. Im Betrieb ändert sich nichts.
+
+- **Was hat funktioniert:** Das Plan-Review fand vor dem Code, dass `soll.tsv` im Plan fehlte (F-1) und eine
+  Entscheidung die Sicht zweimal liest (F-2). Beides hätte sonst erst ein roter Lauf gezeigt.
+- **Was ging anders als geplant:** Der Slice ging ohne `next/` nach `in-progress/`; das Plan-Review folgte vor dem
+  ersten Code-Commit (F-7).
+- **Berichte:** [Plan-Review](../../../reviews/2026-12-24-slice-726-plan-review.md), F-1 bis F-8 eingearbeitet.
+  [Review](../../../reviews/2026-12-24-slice-726-review.md) und
+  [Verifikation](../../../reviews/2026-12-24-slice-726-verifikation.md): je 1 INFO, nicht merge-blockierend.
+- **Befunde ohne Nacharbeit:**
+  - R-1: Die Vorgabe `System::nanoTime` hält allein der Fall zu ZP-3, nicht `soll.tsv`. Der Fall wird bei jeder anderen
+    Vorgabe rot.
+  - V-1: Der Probelauf einer einzelnen Einheit endet auch ohne Mutation mit Exit 1, weil der Abschluss die nicht
+    gefahrenen Einheiten als `ERROR` meldet. Beleg der Mutationen sind deshalb die Fallberichte.
+- **Lerneintrag, benannte Lücke:** Die Ausnahme hatte ein Ablaufdatum, aber keinen Slice, der sie auflöst; aufgefallen
+  ist das dem Operator. Dass eine befristete Ausnahme einen Folge-Slice braucht, steht schon in `AGENTS.md` §3.6
+  und in `.claude/commands/plan-welle.md`. Der Ausnahmevertrag `SPEC-080` verlangt ihn nicht: `reviewIssue` nannte hier
+  die Re-Evaluierung von [ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md), und `make solid-check` nahm das an.
+- **Vorschlag, nicht eingetragen:** `reviewIssue` nennt den Slice, der die Ausnahme auflöst, und `make solid-check`
+  weist eine Ausnahme ohne auffindbaren Slice ab. Das ändert `SPEC-080` und den Prüfer; darüber entscheidet der
+  Operator.
+- **Beobachtungs-Register:** neu ist die
+  [Ausnahme ohne Slice](../observations/BEO-ALL/befristete-ausnahme-ohne-aufloesenden-slice/observation.md).
+  R-1 und V-1 ohne Eintrag: Bei R-1 hält ein Fall die Stelle, V-1 betrifft allein den Probelauf einer Einheit.
+- **E2E an der Closure:** entfällt, der Diff enthält keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+- **Stempel:** `stempel.sh check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel.
+- **Ausstehend:** `make gates` auf `main` nach dem Merge. Die Belege unten nennen `db535ecc8`; der Zweig kommt deshalb
+  per Merge nach `main`, nicht per Rebase.
+- **Risiken aus §6:** eines, entfallen; Begründung dort.
+
+### Belege des Implementers
 
 **`javap -public` auf `TenantModelPolicy`, `2b22c9bba` gegen `db535ecc8`** (gepinnte JDK 21; Pakete in den Typen
 gekürzt). Unverändert stehen da:
