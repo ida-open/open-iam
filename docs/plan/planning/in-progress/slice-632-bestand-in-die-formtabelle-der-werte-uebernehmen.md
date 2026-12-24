@@ -148,8 +148,8 @@ Merkmal nach (a) schon abgelaufen und entfernt, bricht der Lauf ab; das ist die 
 es. Nach dem Versand ist `type` leer: Eine solche Zeile ohne Merkmal zählt als offen, weil ihre Art nicht mehr lesbar
 ist.
 
-**Matrix nach Klassen.** Jede Zelle hat ihren Fall; jede genannte Mutation lief auf dem Stand `daadee889` und macht
-ihren Fall rot.
+**Matrix nach Klassen.** Jede Zelle hat ihren Fall; jede genannte Mutation lief auf dem Stand `daadee889`, die
+der Isolationsstufe in B8 auf `7cba7376c`, und macht ihren Fall rot.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -168,13 +168,23 @@ ihren Fall rot.
 **Grenzen der Belege:**
 
 - Kein automatischer Fall fährt das Skript mit dem Generator. B7 hält die Schemapaare gegen die der Migrationspaare,
-  deren DDL der Generator schreibt; den ganzen Weg belegt ein Lauf von Hand an einer eigenen PostgreSQL.
+  deren DDL der Generator schreibt; den ganzen Weg belegt der Lauf von Hand unten.
 - B8 belegt das Warten an einer offenen Prozessinstanz. Ein zweiter gleichzeitiger Lauf des Upgrades hat keinen Fall.
 - Ein Klartext, der genau die Form `D1.<keyId>.<mac>` hat, ist von einer Form nicht zu unterscheiden und wird
   übernommen; die Zeile kopiert ihn aus der Historie desselben Objekts.
 - Der Lauf kennt den Zustand der Schlüssel nicht und übernimmt auch Formen eines vernichteten Schlüssels.
   `PURGE_KEY_FORMS` entfernt sie danach: Ohne die `pfv_` eines Attributs kann dieser Lauf dort nicht abgeschlossen
   sein, weil `removeForms` beide Tabellen liest.
+
+**Lauf von Hand:** `make value-form-upgrade` auf Commit `7cba7376c` an PostgreSQL 19 mit der Vorgabe
+`repeatable read`. Bestand: das Schema `formtabellen-vorher`, ein Objekt mit zwei Versionen und je einer Form von
+`email`, eine Zeile in `pfm_`, ein offenes `ObjectChanged.v2`.
+
+| Aufruf | Exit | Ausgabe und Wirkung |
+|---|---|---|
+| mit offenem Ereignis | 2 | „Übernahme abgebrochen, der Bestand ist unverändert: 0 laufende Prozessinstanzen (RUNNING), 1 offene Ereignisse (ObjectChanged.v2)“; keine `pfv_` |
+| nach gesetztem `handled_at` | 0 | „Formtabellen der Werte eingerichtet: …“ mit allen drei `pfv_`; die geltende und die frühere Form stehen je unter sich selbst |
+| Wiederholung | 0 | „Formtabellen der Werte bereits eingerichtet“ |
 
 **Satztabelle:**
 
