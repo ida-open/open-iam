@@ -35,10 +35,10 @@ Jedes Release liefert alles Spezifizierte ([Lastenheft
 Teil-Releases. Jeder Slice bringt die Tests seiner Zusagen mit. Slice-Pläne können für eine kommende Welle in
 `open/` liegen. Die Wellen-Datei entsteht bei der Eröffnung.
 
-**Für das Trigger-Audit der nächsten Welle, die schließt:** Ob der erste Re-Evaluierungs-Trigger von
-[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) eingetreten ist, entscheidet eine ausstehende Messung.
-Stand und Auftrag stehen in §3 von [wave-004-kern](../wave-004-kern.md); schließt eine andere Welle früher, übernimmt
-sie beides.
+**Für das Trigger-Audit der nächsten Welle, die schließt:** Der erste Re-Evaluierungs-Trigger von
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) ist nach der Messung vom 2026-12-24 nicht eingetreten:
+Ihr Befund betrifft das Schreiben, nicht das Leserecht. Ein Mensch hat das noch nicht bestätigt. Der Stand steht in §3
+von [wave-004-kern](../wave-004-kern.md); schließt eine andere Welle früher, übernimmt sie die Prüfung.
 
 | Welle | Trigger | Wichtigste Slices | Geschätzter Aufwand |
 |---|---|---|---|
@@ -90,7 +90,7 @@ flowchart LR
         W11[wave-011 Testabdeckung]
         W12[wave-012 Teststufen] --> W7
         W11 --> W15[wave-015 Restabdeckung]
-        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720, 721, 723, 724, 725, 729, 733"| W16[wave-016 Fachdomänenunabhängiges BLF]
+        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663, 666, 667, 669 bis 679, 681 bis 695, 697, 698, 716, 720, 721, 723, 724, 725, 729, 733, 734"| W16[wave-016 Fachdomänenunabhängiges BLF]
         W16 --> W8
         W16 -.->|"slice-660 vor den Slices an open-iam-provisioning"| W5
         W16 -.->|"slice-660 vor slice-554"| W6
@@ -112,7 +112,7 @@ flowchart LR
     linkStyle default stroke:#555555,stroke-width:1.5px
 ```
 
-Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die einundfünfzig W16-Produktstarts;
+Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die zweiundfünfzig W16-Produktstarts;
 [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md),
 [slice-718](../open/slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md) und
 [slice-719](../open/slice-719-ablage-mit-dem-gemeinsamen-tls-profil.md) gehören zu W16 und warten nicht auf die
@@ -130,10 +130,10 @@ Kante von W19 allein `slice-539`, `slice-540` und `slice-541` (W16). Zwischen de
 [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) gehört zu
 `wave-004-kern` und startet nach `slice-315`. Er liegt vor `slice-534`, `slice-535` und dem Teil von `slice-510` mit der
 Bestandsaufnahme (W5), `slice-538`, `slice-540`, `slice-661`, `slice-718` und `slice-541` samt den folgenden Teilen
-`slice-673`, `slice-675`, `slice-674`, `slice-678`, `slice-733`, `slice-716`, `slice-671`, `slice-666`, `slice-676`,
-`slice-677`, `slice-667`, `slice-663` und `slice-660` (W16) sowie `slice-514` und `slice-522` (W14); die Bedingung steht
-in deren Start-Trigger. Eine eigene Kante braucht sie nicht: Außer `slice-718`, für den allein der Start-Trigger gilt,
-starten diese Slices ohnehin nach der Closure von `wave-004-kern`. Der wellenlose
+`slice-673`, `slice-675`, `slice-674`, `slice-678`, `slice-733`, `slice-734`, `slice-716`, `slice-671`, `slice-666`,
+`slice-676`, `slice-677`, `slice-667`, `slice-663` und `slice-660` (W16) sowie `slice-514` und `slice-522` (W14); die
+Bedingung steht in deren Start-Trigger. Eine eigene Kante braucht sie nicht: Außer `slice-718`, für den allein der
+Start-Trigger gilt, starten diese Slices ohnehin nach der Closure von `wave-004-kern`. Der wellenlose
 [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) wartet auf keine Welle und liegt vor
 `slice-660`; ebenso der wellenlose
 [slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md), der nach `slice-680`
@@ -479,3 +479,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-24 | Neuer wellenloser [slice-732](../in-progress/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) nach `slice-714` und vor `slice-717`: Der Keycloak-Connector behält die Verbindung nach einer Antwort ohne Text. Der Nutzer hat Anlage und Bau freigegeben. | Unter Last baute der Connector nach fast jeder Antwort 200 mit Länge 0 eine neue Verbindung auf; der Fall dazu aus `slice-714` war dadurch rot. |
 | 2026-12-24 | In `wave-016-fachdomaenenunabhaengiges-blf` baut `slice-678` die Regel zum Entwurf im Ziel samt Vertragsfall und Folge in der Bibliothek, `slice-716` den Ablauf der Zeitgrenze beim Verwerfen; `slice-660` weist nach, dass Keycloak keinen Entwurf kennt. Reihenfolge und Zahl der Slices bleiben. Der Bau ist nicht freigegeben. | Klarstellung zu [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung): Bleibt ein Entwurf im Ziel stehen, könnte ein anderer ihn später wirksam machen. |
 | 2026-12-24 | [slice-678](../open/slice-678-ausgang-und-grund-eines-zielaufrufs.md) ist erneut geteilt: `wave-016-fachdomaenenunabhaengiges-blf` erhält direkt danach und vor `slice-716` [slice-733](../open/slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md) (Entwurf im Ziel gegen fremde Übernahme schützen). Bis dahin gilt der Vertragsfall zur Rückfrage vor jedem Zielaufruf nicht als bestanden. Der Bau ist nicht freigegeben. | [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung): Die neun Läufe mit einer zweiten Sitzung am Ziel machen `slice-678` für ein Review zu groß. |
+| 2026-12-24 | [slice-733](../open/slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md) ist geteilt: `wave-016-fachdomaenenunabhaengiges-blf` erhält direkt danach und vor `slice-716` [slice-734](../open/slice-734-offenen-aufruf-nach-verlorener-lease-fuehren.md) (offenen Aufruf nach verlorener Lease führen). Einzelne Zellen dazu liegen in `slice-658`, `slice-659`, `slice-660`, `slice-666`, `slice-671`, `slice-676` und `slice-695`. Der Bau ist nicht freigegeben. | Klarstellungen zu [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung): Verliert das Konto nach dem Füllen eines Entwurfs ein Recht, oder kehrt ein Aufruf erst nach verlorener Lease zurück, kommen Läufe am Connector und in der Bibliothek hinzu. |

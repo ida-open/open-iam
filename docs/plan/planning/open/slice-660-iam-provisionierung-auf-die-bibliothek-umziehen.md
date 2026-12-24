@@ -67,7 +67,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die IAM-Provisionierung läuft als Fachdomäne `iam` auf `blf-provisioning` und behält jede Zusage; ihre
 bisherige Zustandsmaschine und ihr bisheriger Worker sind entfernt.
 
-**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
+**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -298,7 +298,7 @@ Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzan
 | U-61 Grund neben behaltenem Wert | I, `PRV-CT-146`, Testziel, das einen Wert behält | Zuerst ein behaltener Wert, dann ein anderer Entzug abgewiesen: Grund des Entzugs | Grund der ersten Abweisung, auch wenn sie einen behaltenen Wert betrifft |
 | U-62 Prüfung des Adapters hält an | I, `PRV-CT-146` | Ausnehmung trifft über die Kennung: `QUARANTINED` mit `SCOPE_VIOLATION`, kein schreibender Zielaufruf. Suchschlüssel nicht verfügbar: `RETRYABLE` mit `PRINCIPAL_KEY_UNAVAILABLE` | Anhalten durch die Prüfung des Adapters gilt als `STOPPED` |
 | U-63 Ausnehmung nach unbekanntem Ausgang | I, `PRV-CT-146` | Die Ausnehmung entsteht zwischen zwei Entzügen, der erste mit unbekanntem Ausgang: `RECONCILING`, der Aufruf steht in `calls` | Ausgang der Prüfung geht dem unbekannten vor |
-| U-64 Rückfrage am echten Ziel | Integrationseinheit des Keycloak-Connectors, `PTC-CT-17` | Zahl und Lage der `PROCEED` je schreibendem Zielaufruf, `STOP` beim ersten und zweiten, vorhandenes Objekt: `ALREADY_PRESENT`, unverändert. Keycloak kennt keinen Entwurf: „Entwurf und Commit“ und (a) bis (i) (slice-733) stehen als `notApplicable` mit diesem Grund im Nachweis. Die Klasse in `unguardedClasses` entfällt | Rollen und Gruppen eines `apply` mit einer Rückfrage gesendet; Nachweis lässt den Grund weg |
+| U-64 Rückfrage am echten Ziel | Integrationseinheit des Keycloak-Connectors, `PTC-CT-17` | Zahl und Lage der `PROCEED` je schreibendem Zielaufruf, `STOP` beim ersten und zweiten, vorhandenes Objekt: `ALREADY_PRESENT`, unverändert. Keycloak kennt keinen Entwurf: „Entwurf und Commit“, (a) bis (i) und die weiteren Läufe nach Entzug des Rechts (slice-733) stehen als `notApplicable` mit diesem Grund im Nachweis. Die Klasse in `unguardedClasses` entfällt | Rollen und Gruppen eines `apply` mit einer Rückfrage gesendet; Nachweis lässt den Grund weg |
 | U-65 Grund am echten Ziel | Integrationseinheit des Keycloak-Connectors, `PTC-CT-18` | Je Fehler, den der Realm liefern kann, mit synthetischem Wert in der Antwort: Grund aus `reasonCodes` oder keiner, der Wert steht in keinem Ergebnis; `Retry-After` als `retryAfter`; Rang in beiden Reihenfolgen | Text des Ziels als Grund übernommen; `Retry-After` geht verloren |
 | U-66 Ohne Nachweise der Anlage und Änderung | I, `PRV-CT-160`, `PRV-CT-167`, „Fachdomäne `iam`“, Zusatz nach `SPEC-678` Nr. 1 | Connector eines Ziels von `iam` ohne `PTC-CT-22` bis `PTC-CT-24`, je eigener Lauf ohne `PTC-CT-28` und ohne `PTC-CT-36`: Lesen, Anlage, Änderung und Entzug laufen wie bisher; `initialSecretClasses` und `unprovenOperations` sind nach Upgrade und Übergabe leer, `identityField`, `targetIdentity` und `confirmedState` sind leer | Bibliothek verlangt die Nachweise auch für `iam`: Anlage endet `CAPABILITY_MISSING`; Lesen gilt ohne `PTC-CT-36` als `UNREADABLE`; `targetIdentity` gesetzt |
 | U-67 Beleg aufgeben und Fehlen bestätigen | I, `PRV-CT-165`, `PRV-CT-172` | `releaseOwnership` und `confirmAbsence` für eine Ressource von `iam`: je `ACCESS_DENIED`, auditiert, Beleg unverändert, kein Zielzugriff | Die `ProvisioningAuthority` von `iam` erlaubt `OWNERSHIP_RELEASE`; sie erlaubt `ABSENCE_CONFIRM` |
@@ -320,7 +320,7 @@ Lease 300 s.
 | ZG-11 TLS je Ziel | I, `TGT-CT-07`, `SPEC-267` Nr. 11 c) (2) | Zwei Keycloak-Ziele derselben Gegenstelle, deren Zertifikat von einer CA stammt, nicht selbst Anker ist und keinen prüfbaren Rückrufstand hat; `OFF` allein am ersten: Das erste gelingt, das zweite endet danach mit `TRANSPORT_NOT_SECURED`. Eigener Lauf mit einem Anker allein am ersten | Gemeinsamer `HttpClient`: Das zweite nutzt die offene Verbindung des ersten; Einstellung des ersten gilt für beide |
 | ZG-12 Ziel ohne Einstellungen | I, `TGT-CT-07`, `SPEC-453` Nr. 1 | `readState` und `apply` mit einer `targetId` ohne Einstellungen: dauerhaft `BINDING_VIOLATION`, keine Verbindung, kein Aufruf von `SecretProvider` | Vorgaben gelten still |
 | ZG-16 Senden am Keycloak-Connector | I, `PTC-CT-28` (f) bis (h), Aufbau wie ZG-8 | (f) und (h) wie ZG-13 und ZG-15 (slice-716), je schreibendem Aufruf: nach Ablauf der Summe keiner am Testserver, `RETRYABLE`; nach dem Trennen genau einer, `UNKNOWN`. (g) TLS-Testserver, der den Handshake erst nach dem Ende von `apply` beantwortet: kein schreibender Aufruf, Ergebnis nach `SPEC-135` `UNKNOWN` | Prüfung vor dem Senden entfällt; Zeit zählt ab der Antwort von `beforeWrite`; HTTP-Client sendet nach dem Ende von `apply` oder wiederholt nach dem Abbruch selbst |
-| ZL-6 Lease für `iam` | I, `PRV-CT-05` | wie ZL-1 bis ZL-5 und ZL-7 bis ZL-11; `CONNECTOR_RETRYABLE` steht als `lastErrorCode`, nach Erschöpfung mit `lastReasonCode` `RETRIES_EXHAUSTED` | wie dort, je am Weg von `iam`; bisheriges Verhalten „sofort fällig, ohne Zähler“ bleibt |
+| ZL-6 Lease für `iam` | I, `PRV-CT-05` | wie ZL-1 bis ZL-5 und ZL-7 bis ZL-12, dazu OA-1 und OA-7 aus slice-734 sowie E-28 und E-29 aus slice-666, je mit einem Fake-Connector mit Entwurf. Ein vor der Rückkehr schon bestätigter Entzug bleibt `VERIFIED`, kein neuer Auftrag entsteht; `CONNECTOR_RETRYABLE` steht als `lastErrorCode`, nach Erschöpfung mit `lastReasonCode` `RETRIES_EXHAUSTED` | wie dort, je am Weg von `iam`; bisheriges Verhalten „sofort fällig, ohne Zähler“ bleibt; Rückkehr legt für `iam` einen neuen Entzug an |
 
 **Bestand, der sich ändert:** Heute verlängert allein `beforeWrite`, und bei zu kurzem Rest geht der Auftrag ohne
 Zähler nach `RETRYABLE` (`OrderStateMachine.stopped`; `ProvisioningTest`, „ohne Rest der Lease für ein Schreiben
@@ -340,6 +340,7 @@ ist leer.
 | `SPEC-678` Nr. 1, „Nachweis der Zeitgrenze“; `THR-518` | `iam` ausgenommen: Ein fehlender Nachweis hält nicht an | U-66 |
 | `SPEC-678` Nr. 1, „Belegtes Leserecht“ | `iam` ausgenommen: Ein fehlender Nachweis hält nicht an | U-66 |
 | `SPEC-678` Nr. 1, „Teile und Leserecht“; `PTC-CT-14` (a) bis (d) | `iam` ausgenommen | Ausnahme: Die Läufe gelten für Ziele von `iam` nicht; ob dort etwas gelten soll, klärt [slice-730](slice-730-verschwiegenes-beim-lesen-von-iam-zielen-festlegen.md) |
+| `SPEC-677` Nr. 9 a) | Offener Aufruf nach `UNKNOWN` ohne `PROCEED` auch für `iam`; der Teil „Schon bestätigter Entzug“ nicht | ZL-6 |
 | `SPEC-119` Nr. 3, „Verlorene Lease“; `SPEC-674` Nr. 3 | Meldung, Zähler und Kennung der Instanz auch für Aufträge von `iam` | ZL-6 |
 | `SPEC-164`, `SPEC-428` Nr. 3 a) | Summe je Ziel kleiner als die Lease | ZG-9 |
 | `SPEC-210`, `SPEC-013` | Zählung und Erschöpfung mit `lastReasonCode` `RETRIES_EXHAUSTED` | ZL-6 |
@@ -427,8 +428,9 @@ Präzisierung, steht sie mit Historie-Zeile in `spec/specification.md`:
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`): [slice-721](slice-721-warten-auf-ein-nicht-gesichertes-ziel.md) liegt in `done/`,
-und §3 ist gegen seinen Bestand gelesen. Ein Reviewer hat den Teil zu `PTC-CT-36` in U-66 gegen die Spezifikation
-gelesen; er ist noch ungeprüft.
+und §3 ist gegen seinen Bestand gelesen. Ein Reviewer hat den Teil zu `PTC-CT-36` in U-66, U-64 und ZL-6 gegen die
+Spezifikation gelesen; sie sind noch ungeprüft
+([Review](../../../reviews/2026-12-24-offener-aufruf-ohne-lease-review.md)).
 
 **Start** (`next` → `in-progress`): [slice-721](slice-721-warten-auf-ein-nicht-gesichertes-ziel.md) liegt in `done/`.
 Der Vertrag, über den eine Übergabe des Betreibers die Bindungen von `iam` überträgt, steht in der Spezifikation

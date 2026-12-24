@@ -18,7 +18,8 @@ einer Fachdomäne)“) · [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--si
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (neues Objekt nach dem Löschen)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 2 b) und c) · `SPEC-676` Nr. 1 · `SPEC-677` Nr. 1 e), Nr. 2 e), Nr. 3,
-Nr. 5 und Nr. 7 a) · `SPEC-679` Nr. 4 · `SPEC-341` Nr. 1 c) · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
+Nr. 5 und Nr. 7 a) · `SPEC-679` Nr. 4 · `SPEC-341` Nr. 1 c) · `SPEC-677` Nr. 9 a) · `SPEC-119` Nr. 3 · `ARC-222`,
+`ARC-223` · `SPEC-681`, `SPEC-682`
 
 **Verantwortlich:** —
 
@@ -33,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Ressource im Ziel wird allein mit ausdrücklicher Freigabe der Fachdomäne gelöscht, und nach dem Löschen
 eines Quellobjekts bleibt in der Bibliothek keine Angabe zu ihm, sobald seine Zugänge entzogen sind.
 
-**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
+**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Beide Gegenstände liegen zusammen, weil `PRV-CT-121` sie gemeinsam prüft. Der Operator
 hat den Schnitt als Planung freigegeben, nicht den Bau.
@@ -74,11 +75,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Löschfreigabe:** Wirkung, Ende, Wiederholung und `KEEP` nach
-      [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md); L-1 bis L-25, Z-19, Z-24 und die
+      [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md); L-1 bis L-26, Z-19, Z-24 und die
       Zellen zu `PRV-CT-50` und `PRV-CT-51` sind grün, ihre Mutationen rot.
 - [ ] **Löschumfang:** Leeren der Aufträge, Angaben bis zum Entzug und Ende der Ressource nach
       [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md), auch nach dem Löschprotokoll; E-1
-      bis E-27 sind grün, ihre Mutationen rot.
+      bis E-29 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Löschfreigabe vorab und nachträglich, `KEEP` und der Löschumfang mit seiner Grenze stehen in
       der Anwenderdokumentation (§3).
 
@@ -88,9 +89,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 716 und 671 bleiben grün, auch G-1 bis G-4. Den
-      Übergangsfall „Löschfreigabe bis slice-666“ ersetzen `PRV-CT-115` und `PRV-CT-116`, „Gelöschtes Quellobjekt bis
-      slice-666“ ersetzt `PRV-CT-121`; „Fall → Ziel“ nennt beide (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 734, 716 und 671 bleiben grün, auch G-1 bis G-4.
+      Den Übergangsfall „Löschfreigabe bis slice-666“ ersetzen `PRV-CT-115` und `PRV-CT-116`, „Gelöschtes Quellobjekt
+      bis slice-666“ ersetzt `PRV-CT-121`; „Fall → Ziel“ nennt beide (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -167,6 +168,7 @@ zur Lesesicht in slice-656, der zu `iam` in slice-660.
 | L-23 Beleg entfällt vor dem Schreiben | B, `PRV-CT-48`, `SPEC-676` Nr. 1 e) (3) | Der Löschauftrag steht, danach verliert die Ressource den Beleg: Auf der bestätigten Ressource `REMOVAL_NOT_AUTHORIZED`, bei mehrdeutig `WRITE_LOCKED`, je `QUARANTINED` ohne `DELETE` | Löschen prüft den Beleg beim Schreiben nicht; Löschen auf der bestätigten Ressource endet mit `WRITE_LOCKED` |
 | L-24 Verspätete Anlage nach dem Löschen | B, `PRV-CT-161` | `CONVERGENT_SET`, Frist 10 Minuten, eine wiederholte Anlage, danach freigegebenes `DELETE`: sofort gesendet, vor der Frist nicht `VERIFIED`. Die erste Anlage erzeugt ein Objekt mit neuer Kennung, ohne eigenes Merkmal: kein weiterer Aufruf, es bleibt, `QUARANTINED` mit `OWNERSHIP_MISSING`. Mit Merkmal: slice-677 (N-16); Ende durch `DISCARD`: slice-676 (A-19) | Löschen wird vor der Frist `VERIFIED`; verspätet Entstandenes ohne Merkmal wird gelöscht |
 | L-25 Offene Übernahmeabsicht | B, Zusatz nach `SPEC-679` Nr. 4 a) | Allein O verlangt die Ressource; O wird gelöscht, während ein Auftrag der Übernahme in `IN_PROGRESS` steht: Die stabile Kennung steht in der Übernahmeabsicht, bis die Ressource endet, danach nirgends mehr. Verlangt auch P die Ressource: slice-695 (EA-22) | Kennung überdauert das Ende der Ressource |
+| L-26 Späte Anlage nach dem Löschen | B, Zusatz nach `SPEC-677` Nr. 9 a) und `SPEC-675` Nr. 2 | Worker 1 füllt allein den Entwurf einer Anlage und verliert die Lease; danach Bedarf mit `ABSENT` und Löschfreigabe, `DELETE` ist `VERIFIED`. Rückkehr ohne `PROCEED` mit `UNKNOWN`, die Anlage wirkt: kein `DELETE` ohne neue Freigabe, `REMOVAL_NOT_AUTHORIZED` gemeldet; nach neuer Freigabe gelöscht. Eigener Lauf: Der Entwurf aktiviert, die Ressource ist danach deaktiviert: Es gilt dieselbe Regel zum Aktivsein wie ohne späten Aufruf | Beendete Löschfreigabe lebt wieder auf; Löschen ohne Freigabe; keine Meldung |
 | Übernahme neben einer Löschfreigabe bis slice-691 | B, Übergangsfall ohne Kennung | Je eigener Lauf: `adopt` bei geltendem `RELEASE` und bei einem Löschauftrag in `IN_PROGRESS`, in `RECONCILING` oder mit Aufruf in `calls`; `releaseRemoval` mit `RELEASE` bei offener Übernahme: je `WRITE_LOCKED`, Freigabe, Auftrag und Übernahmeabsicht unverändert. In slice-691 ersetzen LU-1, LU-8 und LU-11 den Fall | je Lauf: angenommen, und die Freigabe gilt für das übernommene Objekt |
 
 **Zellen aus der Klassifikation, die eine Löschfreigabe brauchen** (Herkunft:
@@ -219,6 +221,11 @@ slice-656.
 | E-25 Offene Anlage der Sicherung, nicht ausgeführt | B, `PRV-CT-122` | Nach dem Lesen entfallen, ohne Schreibaufruf | Die Ressource bleibt nach dem Lesen stehen; die Anlage wird gesendet |
 | E-26 Lesen ohne offenen Auftrag | B, Zusatz nach `SPEC-679` Nr. 4 e) | Steht allein die offene Anlage der Sicherung aus, liest der Arbeitslauf höchstens je Höchstwartezeit, unter den Prüfungen der Bindung; an einer gesperrten Bindung liest er nicht | Liest in jedem Durchgang; Prüfungen der Bindung fehlen |
 | E-27 Keine geänderte Signatur | V, `make port-signaturen-check` | Der Löschumfang bringt keine neue Signatur in `blf-api` und `blf-provisioning-api` | `source` je Mitglied oder je Operation im Vertrag |
+| E-28 Verworfen während des Füllens | B, `PRV-CT-05`, „Entwurf ohne `PROCEED`“, `SPEC-677` Nr. 9 a) | Worker 1 füllt allein den Entwurf für `ADD_MEMBER` a, das Quellobjekt wird gelöscht, der Auftrag ist `DISCARDED`, ohne Übernahme; ein anderer Bedarf hält die Ressource. Rückkehr ohne `PROCEED` mit `UNKNOWN`: Der Aufruf steht in `calls`, a ist zu entfernen und vor dem Ende der Frist nicht bestätigt entzogen | Eintrag allein nach einer Übernahme; Auftrag wird wieder geöffnet |
+| E-29 Ressource nicht mehr geführt | B, `PRV-CT-05`, eigener Lauf | Wie E-28, die Ressource ist vor der Rückkehr beendet: allein ein Logeintrag `WARN` mit `SENT_POSSIBLE`, kein Eintrag in `calls`, kein Auftrag, die Ressource entsteht nicht neu | Kein Logeintrag; Rückkehr legt die Ressource wieder an |
+
+**Rückkehr eines Aufrufs ohne `PROCEED`** (`SPEC-677` Nr. 9 a), `SPEC-119` Nr. 3): ohne Übernahme E-28; Ressource nicht
+mehr geführt E-29; beendete Löschfreigabe, Ende von Anwesenheit und Aktivsein L-26. Übrige Sätze: slice-734.
 
 **Zustandsraum (vorläufig):**
 
@@ -227,6 +234,7 @@ slice-656.
 | Löschfreigabe | keine · vorab mit den lebenden · mit anderen `demands` · nach dem Entfall · `KEEP`; beendet durch neuen Bedarf · Verwerfen · Löschen |
 | Auftrag der Behandlung | keiner · offen · `QUARANTINED` mit `REMOVAL_NOT_AUTHORIZED` · aus anderem Grund · verworfen · Ausgang unbekannt · überholt durch `KEEP` |
 | Quellobjekt des Bedarfs | besteht · gelöscht · Löschen gleichzeitig mit `record` · Löschen aus dem Löschprotokoll; Ressource gemeinsam · allein verlangt |
+| Aufruf ohne `PROCEED` bei der Rückkehr | Auftrag offen · verworfen; Ressource geführt · gelöscht im Ziel · nicht mehr geführt |
 | Ausstehend nach dem Löschen | nichts · je Punkt (1) bis (6) aus `SPEC-679` Nr. 4 e) |
 | Vollständigkeitsbeleg | vorhanden · fehlt · entfällt vor dem Schreibaufruf |
 | Ziel beim Löschen | Ressource vorhanden · nachgewiesen abwesend · Ausgang einer Anlage unbekannt |
@@ -235,8 +243,9 @@ slice-656.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat L-1 bis L-25 und E-1 bis E-27 gegen die Spezifikation gelesen; der
-Bericht liegt nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat L-1 bis L-26 und E-1 bis E-29 gegen die Spezifikation gelesen; der
+Bericht liegt nach der Vorlage unter `docs/reviews/`. L-26, E-28 und E-29 sind noch ungeprüft
+([Review](../../../reviews/2026-12-24-offener-aufruf-ohne-lease-review.md)).
 
 **Start** (`next` → `in-progress`): [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) liegt in
 `done/`, ebenso

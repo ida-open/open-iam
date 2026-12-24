@@ -54,7 +54,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne löst eine Zielbindung durch eine andere ab oder legt sie still, und Ressourcen, Eigentum,
 offene Aufträge und Sperren bleiben dabei erhalten.
 
-**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
+**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -83,12 +83,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md); die Zellen zu `PRV-CT-74` bis
       `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84`,
       `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-117`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-159`, `PRV-CT-164`,
-      `PRV-CT-171`, `PRV-CT-178`, `PRV-CT-179`, `PRV-CT-211`, `PRV-CT-213` und zu `unguardedClasses`,
-      `unprovenOperations` und den Zeitgrenzen sind grün, ihre Mutationen rot.
+      `PRV-CT-171`, `PRV-CT-178`, `PRV-CT-179`, `PRV-CT-211`, `PRV-CT-213`, `PRV-CT-05` („Rückkehr nach der Ablösung“)
+      und zu `unguardedClasses`, `unprovenOperations` und den Zeitgrenzen sind grün, ihre Mutationen rot.
 - [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` und die der Stilllegung aus
       `PRV-CT-115`, `PRV-CT-119`, `PRV-CT-102`, `PRV-CT-137`, `PRV-CT-156`, `PRV-CT-158`, `PRV-CT-159`, `PRV-CT-165`,
-      `PRV-CT-166`, `PRV-CT-207` und `PRV-CT-213` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind
-      für `iam` abgewiesen (Zelle „Operationen für `iam`“).
+      `PRV-CT-166`, `PRV-CT-207`, `PRV-CT-213` und `PRV-CT-05` („Rückkehr nach der Stilllegung“) sind grün, ihre
+      Mutationen rot; `retireBinding` und `replaces` sind für `iam` abgewiesen (Zelle „Operationen für `iam`“).
 - [ ] **Entfallender Teil:** Eine neue Fassung ohne einen bisherigen Teil und `leftParts`; die Zellen zu `PRV-CT-110`,
       `PRV-CT-111`, die der neuen Fassung aus `PRV-CT-117` und `PRV-CT-137` und die der Nachfolgerin aus `PRV-CT-109`
       sind grün, ihre Mutationen rot.
@@ -295,6 +295,8 @@ slice-676:
 | Freigabe entzogen neben dem eigenen Entzug | B, `PRV-CT-179` | Freigabe entzogen, während b in `QUARANTINED` steht: Auftrag für z `DISCARDED` mit `RELEASE_WITHDRAWN`, Absicht beendet; mit der neuen, freigegebenen Sollversion wird z entfernt | `RELEASE_WITHDRAWN` am Auftrag für z lässt die Absicht offen; z gilt als aufgegeben |
 | Verbotener Inhalt außerhalb des bisherigen Umfangs | B, `PRV-CT-179` | Mitglieder verwaltet die Ressource erst mit der neuen Übernahme: kein Aufruf für z vor `ADOPTED`, keine `FIELD_NOT_MANAGED`, gemeldet, danach entfernt; gleich nach einem Neustart | z außerhalb des bisherigen Umfangs erhält sofort einen Auftrag; der bisherige Umfang ist nicht gespeichert |
 | Bestätigter Entzug vor der Ablösung | B, Zusatz nach `SPEC-675` Nr. 4 g) | Kennung verloren, Entzug bestätigt und noch nicht gesendet, dann Ablösung: Befund und Bestätigung entfallen, kein Aufruf ohne neue Bestätigung | Bestätigung geht auf die Nachfolgerin über |
+| Rückkehr nach der Stilllegung | B, `PRV-CT-05`, `SPEC-677` Nr. 9 a), `SPEC-119` Nr. 3 | Worker 1 füllt allein einen Entwurf und kehrt ohne `PROCEED` mit `UNKNOWN` zurück, nachdem `retireBinding` gelungen ist: kein Eintrag in `calls`, kein Auftrag, der Bereich bleibt frei, genau ein Logeintrag `WARN` mit `SENT_POSSIBLE` | Eintrag an der stillgelegten Bindung; kein Logeintrag |
+| Rückkehr nach der Ablösung | B, `PRV-CT-05`, `SPEC-677` Nr. 9 a) | Wie zuvor, statt der Stilllegung eine Ablösung: Der Aufruf steht an der Ressource unter der Nachfolgerin in `calls`, ein schon bestätigter Entzug ist dort wieder geschuldet | Ablösung verliert den Aufruf; Eintrag an der Vorgängerin |
 | `KEEP` neben einer Schutzmaßnahme | B, `PRV-CT-156` | m lebt allein, `KEEP` mit `{m}`: `BINDING_IN_USE`; nach dem Entfall von m gelingt es | `retireBinding` übergeht eine lebende Schutzmaßnahme |
 
 **Zustandsraum (vorläufig):**
@@ -303,6 +305,7 @@ slice-676:
 |---|---|
 | Zustand der Bindung | `PROPOSED` · `ACTIVE` · `BLOCKED` · `RETIRED`; ohne Ablösung · Vorgängerin mit vorgelegter Nachfolgerin · Nachfolgerin nach einer · nach zwei Ablösungen |
 | Offenes an der Ressource bei Ablösung oder Stilllegung | nichts · jede Art aus `SPEC-675` Nr. 7 b) (1); Klasse unverändert · geändert |
+| Aufruf ohne `PROCEED`, der später zurückkehrt | keiner · nach der Ablösung · nach der Stilllegung |
 | Zuordnung der Zugangsdaten | allein Vorgängerin · auch Nachfolgerin |
 | Zeitgrenzen in `bindingTimeouts` | kein Eintrag · allein Vorgängerin · auch Nachfolgerin |
 | Zurückhalten | keine Ursache · je eine an beiden Bindungen |
@@ -318,9 +321,10 @@ slice-676:
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat „Prüfobjekte nach der Stilllegung“ und „Prüfobjekte der
-Nachfolgerin“ gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`. Beide sind noch
-ungeprüft.
+**Einplanung** (`open` → `next`): Ein Reviewer hat „Prüfobjekte nach der Stilllegung“, „Prüfobjekte der
+Nachfolgerin“, „Rückkehr nach der Stilllegung“ und „Rückkehr nach der Ablösung“ gegen die Spezifikation gelesen; der
+Bericht liegt nach der Vorlage unter `docs/reviews/`. Alle vier sind noch ungeprüft
+([Review](../../../reviews/2026-12-24-offener-aufruf-ohne-lease-review.md)).
 
 **Start** (`next` → `in-progress`): [slice-693](slice-693-entzug-bei-verlorener-kennung-bestaetigen.md)
 und [slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md) liegen in `done/`.
