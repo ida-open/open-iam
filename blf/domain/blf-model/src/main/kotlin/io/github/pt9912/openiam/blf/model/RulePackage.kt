@@ -166,7 +166,6 @@ object RulePackageReader {
     private val TOP_LEVEL =
         setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes", "processAborts")
     private val NOT_SUPPORTED_TOP_LEVEL = setOf("segregationRules", "policyModel")
-    private val NOT_SUPPORTED_STEPS = setOf("INVOKE_ACTIVITY")
     private val CHANGES = setOf("CREATED", "UPDATED", "DELETED")
     private val RELATION_CHANGES = CHANGES - "UPDATED"
     private val POLICY_DATETIME = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,6})?Z")
@@ -705,7 +704,7 @@ object RulePackageReader {
             }
 
             "EMIT_EVENT" -> emitEvent(fields, path, stepId, next, declarations)
-            in NOT_SUPPORTED_STEPS ->
+            "INVOKE_ACTIVITY" ->
                 throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
             else -> throw PackageFormatException("$path.type", "unbekannter Step-Typ")
         }
@@ -798,16 +797,6 @@ object RulePackageReader {
         text.takeIf { COUNT.matches(it) }?.toLong()?.takeIf { it in range }
             ?: throw PackageFormatException(path, "nicht zwischen ${range.first} und ${range.last}")
 
-    /** Ein Verstoß in [block] liegt in einer Prozessdefinition. */
-    private fun <T> invalidProcess(block: () -> T): T = try {
-        block()
-    } catch (failure: PackageFormatException) {
-        if (failure.processDefinition) throw failure
-        throw PackageFormatException(
-            failure.path, failure.reason, processDefinition = true, operation = failure.operation,
-        )
-    }
-
     /** Tiefe nach SPEC-460 Nr. 11: 1 plus Argumenttiefe oder die Zahl der Relationsschritte bei `attr`. */
     fun depth(expr: Expr): Int = when (expr) {
         is Expr.Literal, is Expr.DecimalLiteral, is Expr.DateTimeLiteral, is Expr.DateLiteral,
@@ -828,12 +817,22 @@ object RulePackageReader {
     private fun strValue(json: JsonValue, path: String): String =
         (json as? JsonValue.Str)?.value ?: throw PackageFormatException(path, "keine Zeichenkette")
 
-    private fun known(fields: Map<String, JsonValue>, allowed: Set<String>, path: String) {
-        fields.keys.firstOrNull { it !in allowed }
-            ?.let { throw PackageFormatException("$path.$it", "unbekanntes Feld") }
-    }
-
     private fun matches(value: String, form: Regex, path: String) {
         if (!form.matches(value)) throw PackageFormatException(path, "hat nicht die verlangte Form")
     }
+}
+
+/** Ein Verstoß in [block] liegt in einer Prozessdefinition. */
+private fun <T> invalidProcess(block: () -> T): T = try {
+    block()
+} catch (failure: PackageFormatException) {
+    if (failure.processDefinition) throw failure
+    throw PackageFormatException(
+        failure.path, failure.reason, processDefinition = true, operation = failure.operation,
+    )
+}
+
+private fun known(fields: Map<String, JsonValue>, allowed: Set<String>, path: String) {
+    fields.keys.firstOrNull { it !in allowed }
+        ?.let { throw PackageFormatException("$path.$it", "unbekanntes Feld") }
 }

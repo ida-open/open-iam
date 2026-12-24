@@ -1,6 +1,9 @@
 package io.github.pt9912.openiam.blf.process
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventDraft
 import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -26,13 +29,14 @@ import java.util.UUID
  * erzeugten Typ, merkt [EventWriter] ohne Broker sie in derselben Transaktion vor, und der Versuch endet mit
  * `CONFLICT` (slice-735).
  */
-internal class ProcessEventStep(
+internal class ProcessEventStep private constructor(
     private val writer: EventWriter,
     private val objects: ObjectStoreReads,
     private val clock: Clock,
     private val sourceType: (String) -> String?,
 ) {
-    fun emit(continuation: ContinueProcess, step: Step.EmitEvent) {
+    /** Hängt das Ereignis an und nennt den folgenden Schritt. */
+    fun emit(continuation: ContinueProcess, step: Step.EmitEvent): String {
         val tx = continuation.tx
         val current = continuation.current
         val definition = continuation.definition
@@ -56,6 +60,7 @@ internal class ProcessEventStep(
                 current.causes, ProcessStandwahl.taken(definition, current).branchCauses(definition),
             ),
         ))
+        return step.next ?: definition.following(step)
     }
 
     /** Der Objekttyp, den [trigger] festlegt (SPEC-465 Nr. 4); `null`, wenn erst das Ereignis ihn bestimmt. */
@@ -65,4 +70,12 @@ internal class ProcessEventStep(
     private fun stored(tx: Transaction, current: ProcessInstance, typeId: String?, objectId: UUID): ObjectInstance? =
         (typeId ?: objects.typeOf(tx, current.tenantId, objectId))
             ?.let { objects.find(tx, current.tenantId, it, objectId, forUpdate = false) }
+
+    companion object {
+        /** Ohne [writer] oder [objects] endet der Aufbau mit `PORT_NOT_CONFIGURED`. */
+        fun of(writer: EventWriter?, objects: ObjectStoreReads?, clock: Clock, catalog: CatalogView): ProcessEventStep {
+            if (writer == null || objects == null) throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+            return ProcessEventStep(writer, objects, clock) { catalog.relation(it)?.sourceTypeId }
+        }
+    }
 }

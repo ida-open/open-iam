@@ -267,10 +267,11 @@ Bis dahin bleibt die Abweisung im Reader und ihre Grenze im KDoc.
 | `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/EmitEventCreationPathTest.kt` | neu | D10 |
 | `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/`: `StandwahlFixture.kt`, `ProcessUndeterminedAttributeTest.kt`, `ProcessWegwechselTest.kt` | update | V1 bis V3, E10 |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/`: `ProcessEmitEventTest.kt`, `ProcessWorld.kt` | neu / update | D9, E, R, W in der Stufe Unit |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `BasiskompositionTest.kt` | update | D5 bis D7 |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `DeklarierteEreignistypenTest.kt` | neu | D5 bis D7 |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `ProzessEreignisDurchstichTest.kt`, Klasse zu `POL-E2E-033`, `ProzessBrokerDurchstichTest.kt`, `ProzessPseudonymDurchstichTest.kt` samt `CalculationGraphFixture.kt` und `ProzessPseudonymFixture.kt` | neu / update | E2E-Zellen zu D, E, R, W |
 | `docs/user/komposition.md`, `docs/user/regelpakete.md` | update | Eingang der Deklaration, Namensregel, Grenze beim Auslöser |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `stempel/` | update | Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Reader-, Kern- und Schrittkörper |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 **Unverändert:** `blf-api` und damit `tools/repo/ports/signaturstand.txt`, Schemas und DDL.
@@ -280,6 +281,8 @@ Bis dahin bleibt die Abweisung im Reader und ihre Grenze im KDoc.
 die Bindung der Policy-Quellen, dieser hängt einen Parameter an und ändert Regelstände, Kern und Brokereingang. Berühren
 können sich das Ende der Parameterliste und der `init`-Block. Die Formprüfung liegt deshalb in einer eigenen Datei; wer
 als Zweiter integriert, führt die beiden Stellen zusammen und fährt `BasiskompositionTest` neu.
+`tools/repo/process-proof/soll.tsv` ändern auch slice-634 und slice-735 (§1). Wer als Zweiter integriert, bildet die
+Sollform neu aus der Istform beider JDKs, statt die Zeilen von Hand zu mischen.
 
 ### Bindung und Folgelauf
 

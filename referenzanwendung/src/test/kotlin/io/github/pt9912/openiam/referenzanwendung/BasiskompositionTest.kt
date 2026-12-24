@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BrokerVerification
@@ -120,50 +119,6 @@ class BasiskompositionTest {
             assertEquals(static.commands.sortedBy { it.commandType }, kernel.commands.sortedBy { it.commandType })
             assertEquals(static.eventTypes, kernel.eventTypes)
             assertTrue(kernel.commands.all { it.candidate })
-        }
-    }
-
-    /**
-     * Ein Name außerhalb des Musters, ein doppelter und jeder Name des Frameworks scheitern vor der Datenhaltung.
-     *
-     * @spec SPEC-005 Nr. 5 a)
-     * @spec E2E-013 doppelte Deklaration
-     */
-    @Test
-    fun `unzulässige Ereignistypen scheitern beim Bau`() {
-        val forms = listOf("", "A", "A.v", ".v1", "A.v0", "A.v01", "A.V1", "A_b.v1", "A b.v1", "Ä.v1", "A.v\u0661",
-            "A.v1\n", " A.v1", "A.v1.v2", "A.v1x")
-        val framework = listOf("ObjectChanged.v2", "RelationChanged.v2", "IdentityLifecycleChanged.v1",
-            "RoleChanged.v1", "RoleAssignmentChanged.v1", "AccessRequestChanged.v1", "SodConflictDetected.v1",
-            "RecertificationCampaignChanged.v1", "RecertificationEscalated.v1", "DeputyshipChanged.v1",
-            "AccessOfferChanged.v1", "AccessGrantChanged.v1", "ServiceIdentityResponsibilityLost.v1",
-            "SourceRunHeld.v1")
-        for (types in (forms + framework).map(::listOf) + listOf(listOf("A.v1", "B.v1", "A.v1"))) {
-            val failure = assertThrows<InitializationFailed>("$types") {
-                Basiskomposition(untouched, declaredEventTypes = types)
-            }
-            assertEquals(ErrorCode.EVENT_CONFIGURATION_INVALID to "declaredEventTypes",
-                failure.code to failure.parameter, "$types")
-        }
-        val valid = listOf("A.v1", "Abc1.v10", "a.v1", "ObjectChanged.v1")
-        val declared = Basiskomposition.prozessDeklarationen(valid).eventTypes.filter { it.declared }
-        assertEquals(valid, declared.map { it.type })
-    }
-
-    /** @spec SPEC-005 Nr. 5 a) */
-    @Test
-    fun `der Prozesskern führt die Typen der Komposition als deklariert`() {
-        val database = ModulstartDatenbank()
-        Basiskomposition({ database.open() }, registry = ModulstartDatenbank.registry,
-            identityLookupKeys = ModulstartDatenbank.lookupKeys,
-            identityDeletionArchive = ModulstartDatenbank.archive(),
-            identityMarkArchive = ModulstartDatenbank.archive(),
-            secrets = provider, targets = emptyList(),
-            persistence = PersistenceSettings(connections = 1),
-            declaredEventTypes = listOf("Gemeldet.v1", "Freigegeben.v1")).use { app ->
-            assertEquals(Basiskomposition.PROZESS_DEKLARATIONEN.eventTypes +
-                listOf("Gemeldet.v1", "Freigegeben.v1").map { EventTypeDeclaration(it, declared = true) },
-                app.processes.declarations.eventTypes)
         }
     }
 

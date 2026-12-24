@@ -234,10 +234,8 @@ class ProcessKernel(
     private val handlers = handlers.associateBy { it.commandType }
 
     /** Fehlt genau dann, wenn kein Typ deklariert ist; ein Paket mit `EMIT_EVENT` lädt dann nicht. */
-    private val emission = if (eventTypes.none { it.declared }) null else ProcessEventStep(
-        eventWriter ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED),
-        objects ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED), clock,
-    ) { catalog.relation(it)?.sourceTypeId }
+    private val emission =
+        if (eventTypes.none { it.declared }) null else ProcessEventStep.of(eventWriter, objects, clock, catalog)
 
     /**
      * Befehle der gebundenen Handler und die Ereignistypen, mit denen der Kern Regelpakete liest. Ohne [standwahl] ist
@@ -299,29 +297,11 @@ class ProcessKernel(
                 val listed = persistence {
                     retrying(TransactionScope.Installation) { tx -> tenants.list(tx, state) }
                 }
-                runAcrossTenants(work, listed)
+                acrossTenants(listed) { runTenant(work, it) }
             }
             WorkScope.Installation ->
                 throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
         }
-    }
-
-    private fun runAcrossTenants(work: BackgroundWork, listed: List<Tenant>): WorkResult {
-        var processed = 0
-        var more = false
-        var persistenceFailure: BlfException? = null
-        listed.filter { it.state != TenantState.DELETED }.forEach { tenant ->
-            try {
-                val result = runTenant(work, tenant.tenantId)
-                processed += result.processed
-                more = more || result.more
-            } catch (failure: BlfException) {
-                if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure
-                if (persistenceFailure == null) persistenceFailure = failure
-            }
-        }
-        persistenceFailure?.let { throw it }
-        return WorkResult(processed, more)
     }
 
     private fun runTenant(work: BackgroundWork, tenantId: TenantId): WorkResult = when (work) {
@@ -650,10 +630,7 @@ class ProcessKernel(
                 }
                 chosen?.target ?: step.next ?: definition.following(step)
             }
-            is Step.EmitEvent -> {
-                checkNotNull(emission).emit(continuation, step)
-                step.next ?: definition.following(step)
-            }
+            is Step.EmitEvent -> checkNotNull(emission).emit(continuation, step)
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> error("Schritt benötigt keine Lease")
         }
         val following = settleBranches(definition, next, results.associate { it.stepId to it.matched })
@@ -815,17 +792,6 @@ class ProcessKernel(
                     it.currentStep == claimed.currentStep &&
                     it.leaseUntil?.let { deadline -> clock.now() < deadline } == true
             }
-
-    private fun context(instance: ProcessInstance, step: Step) = ProcessCommandContext(
-        tenantId = instance.tenantId,
-        process = ProcessRef(instance.packageId, instance.definitionId, instance.definitionVersion),
-        instanceId = instance.instanceId,
-        stepId = step.stepId,
-        commandId = commandId(instance, step),
-        decisionId = instance.results.lastOrNull()?.decisionId,
-        causes = instance.causes,
-        correlationId = instance.correlationId,
-    )
 
     private fun definition(tx: Transaction, instance: ProcessInstance): LoadedProcessDefinition =
         definitions(tx, instance.tenantId, instance.packageId, instance.definitionVersion, instance.packageDigest)
@@ -1153,6 +1119,36 @@ private fun wait(duration: Duration): ProcessAdvance {
     val rounded = if (duration > Duration.ofMillis(millis)) millis + 1 else millis
     return ProcessAdvance(ProcessNext.WAIT, Duration.ofMillis(rounded))
 }
+
+/** Ein Ausfall der Datenhaltung eines Mandanten hält die übrigen nicht auf; der erste bricht am Ende ab. */
+private fun acrossTenants(listed: List<Tenant>, run: (TenantId) -> WorkResult): WorkResult {
+    var processed = 0
+    var more = false
+    var persistenceFailure: BlfException? = null
+    listed.filter { it.state != TenantState.DELETED }.forEach { tenant ->
+        try {
+            val result = run(tenant.tenantId)
+            processed += result.processed
+            more = more || result.more
+        } catch (failure: BlfException) {
+            if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure
+            if (persistenceFailure == null) persistenceFailure = failure
+        }
+    }
+    persistenceFailure?.let { throw it }
+    return WorkResult(processed, more)
+}
+
+private fun context(instance: ProcessInstance, step: Step) = ProcessCommandContext(
+    tenantId = instance.tenantId,
+    process = ProcessRef(instance.packageId, instance.definitionId, instance.definitionVersion),
+    instanceId = instance.instanceId,
+    stepId = step.stepId,
+    commandId = commandId(instance, step),
+    decisionId = instance.results.lastOrNull()?.decisionId,
+    causes = instance.causes,
+    correlationId = instance.correlationId,
+)
 
 private fun commandKey(instance: ProcessInstance, step: Step.ApplyCommand) = CommandKey(
     instance.tenantId, CommandCaller.Process(instance.instanceId), "ProcessCommands.execute",

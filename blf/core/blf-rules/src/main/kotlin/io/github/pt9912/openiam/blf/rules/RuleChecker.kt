@@ -178,6 +178,15 @@ object RuleChecker {
         }
     }
 
+    /** Das ausdrückliche Ziel eines Schritts ohne Verzweigung und ohne Befehl. */
+    private fun explicitNext(step: Step): String? = when (step) {
+        is Step.EvaluateRule -> step.next
+        is Step.WaitForEvent -> step.next
+        is Step.WaitForTimer -> step.next
+        is Step.EmitEvent -> step.next
+        is Step.Branch, is Step.ApplyCommand -> null
+    }
+
     private fun firstCreateAfterBranch(steps: List<Step>): Int? {
         val reachable = mutableMapOf(steps.first().stepId to false)
         for ((index, step) in steps.withIndex()) {
@@ -192,10 +201,8 @@ object RuleChecker {
                     if (afterBranch && step.commandType == "CREATE_OBJECT") return index
                     step.next
                 }
-                is Step.EvaluateRule -> step.next
-                is Step.WaitForEvent -> step.next
-                is Step.WaitForTimer -> step.next
-                is Step.EmitEvent -> step.next
+                is Step.EvaluateRule, is Step.WaitForEvent, is Step.WaitForTimer, is Step.EmitEvent ->
+                    explicitNext(step)
             }
             val next = explicitNext ?: steps.getOrNull(index + 1)?.stepId ?: ProcessDefinition.END
             reachable[next] = afterBranch || reachable[next] == true

@@ -206,13 +206,13 @@ Nr. 3, `SPEC-401` Nr. 3 b), e) und Nr. 4 d), `SPEC-402` Nr. 7). · seit slice-69
 ## Testbindung deklarierter Ereignisse
 
 `EmitEventStepTest` liest den Schritt `EMIT_EVENT` mit und ohne Deklarationen und weist Typ, Feld und Sprung mit Pfad
-ab; `BasiskompositionTest` weist unzulässige, doppelte und vergebene Namen beim Bau ab. `EmitEventCreationPathTest` hält
-die Anlage hinter ihm am Ziel eines `BRANCH` fern. `ProcessEmitEventTest` führt den Kern über den Speichern des Testkits
-mit `OutboxEventWriter` aus: Umschlag, Urheber, Rücknahme bei Fehler und gescheitertem Commit, verlorene Bestätigung,
-abgelaufene und neu vergebene Lease, Versuche, gesperrter Mandant, Abbruch und die Übernahme nach dem Absturz im letzten
-Versuch. `ProcessUndeterminedAttributeTest` hält einen Entzug hinter einem nicht ausgeführten Ereignis zurück;
-`ProcessWegwechselTest` erreicht den Schritt nach einem Wegwechsel erneut. Grenze: Eine Instanz, die später auf den
-selbst erzeugten Typ wartet, fährt keiner der Fälle (slice-735). · seit slice-296
+ab; `DeklarierteEreignistypenTest` weist unzulässige, doppelte und vergebene Namen beim Bau ab.
+`EmitEventCreationPathTest` hält die Anlage hinter ihm am Ziel eines `BRANCH` fern. `ProcessEmitEventTest` führt den
+Kern über den Speichern des Testkits mit `OutboxEventWriter` aus: Umschlag, Urheber, Rücknahme bei Fehler und
+gescheitertem Commit, verlorene Bestätigung, abgelaufene und neu vergebene Lease, Versuche, gesperrter Mandant, Abbruch
+und die Übernahme nach dem Absturz im letzten Versuch. `ProcessUndeterminedAttributeTest` hält einen Entzug hinter einem
+nicht ausgeführten Ereignis zurück; `ProcessWegwechselTest` erreicht den Schritt nach einem Wegwechsel erneut. Grenze:
+Eine Instanz, die später auf den selbst erzeugten Typ wartet, fährt keiner der Fälle (slice-735). · seit slice-296
 
 ## Testbindung der Prozessausführung
 
