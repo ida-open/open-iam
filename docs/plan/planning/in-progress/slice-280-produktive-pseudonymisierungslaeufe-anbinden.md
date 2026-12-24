@@ -237,8 +237,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
 
 - **Offen, hält A7 an:** `PSEUDONYMIZATION_CONFIGURATION_INVALID` steht in der Spezifikation, fehlt aber im Enum
   `ErrorCode` von `blf-api`. Dessen Einträge gehören zum Signaturstand der Ports; die DoD verlangt ihn unverändert, und
-  §4 führt bei einer Änderung an `blf-api` zurück. Bis zur Entscheidung prüft der Bau das Intervall nicht. — **Ausgang:**
-  bei der Closure.
+  §4 führt bei einer Änderung an `blf-api` zurück. Bis zur Entscheidung prüft der Bau das Intervall nicht. —
+  **Ausgang:** bei der Closure.
 - Zwischen A und C stehen Läufe in `PENDING`, und ein Betreiber hält den Wechsel für abgeschlossen. — **Ausgang:** bei
   der Closure; Gegenmittel ist der Satz in der Anwenderdokumentation.
 - Die Lauftabelle trägt Felder für Lease und Versuche, die erst B benutzt; passen sie nicht, braucht B ein weiteres
