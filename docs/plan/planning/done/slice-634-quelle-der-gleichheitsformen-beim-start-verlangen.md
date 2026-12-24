@@ -79,7 +79,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün. — Exit 0 auf `d57e566fa`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün. — Exit 0 auf `d57e566fa` und auf `main` `cb3658e44`, siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -242,7 +242,7 @@ jeden Aufruf von `keys` außerhalb der erlaubten Orte ab.
   nennt keine Einheit ohne gültigen Stempel.
 - **Nachschau:** bestanden, nicht blockierend. N-1 ist mit der Closure behoben: `harness/sensors/test.md` nennt die
   Fälle zum Schlüsselanbieter und zur Anfrage ohne ausgelieferte Policy.
-- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice, dort auch `make spec-abdeckung`.
+- **Auf `main`:** `make test`, `make spec-abdeckung` und `make gates` auf `cb3658e44` je Exit 0, ohne geänderte Dateien.
 - **Übergaben:**
   - [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md):
     `PolicyQuellen.evaluation` ist gebunden und liegt im Dekorator, hat aber noch keinen Leser. slice-615 reicht sie an
