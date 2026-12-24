@@ -95,10 +95,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       laufen gegen den Kern grün und sind rot, wenn eine der geprüften Eigenschaften gebrochen wird (Mutation im
       Klon).
       Der Teilfall `006.24` belegt im primären PostgreSQL-Durchstich die fortbestehende Zeile mit Status `EXPIRED` (§1).
-- [ ] `PSEUDO-E2E-009` über 501 Objekte (mehr als eine Gruppe) und der Lauf `REKEY_VAULT` laufen gegen den Kern grün;
-      die Lesepunkte nach dem Anlegen und nach der ersten Gruppe (`SPEC-241` Nr. 2) sind gehalten. Dazu die Rückführung
-      jedes Objekts über `ReidentificationPort` nach der Vernichtung, auch am Ende von `PSEUDO-E2E-020`; die übrigen
-      Schritte dort trägt slice-740.
+- [ ] `PSEUDO-E2E-009` über genau 501 Objekte des Typs (mehr als eine Gruppe) und der Lauf `REKEY_VAULT` laufen gegen
+      den Kern grün; die Lesepunkte nach dem Anlegen und nach der ersten Gruppe (`SPEC-241` Nr. 2) sind gehalten. Dazu
+      die Rückführung jedes Objekts über `ReidentificationPort` nach der Vernichtung, auch am Ende von `PSEUDO-E2E-020`;
+      die übrigen Schritte dort trägt slice-740.
 - [ ] Die Szenarien von `ReidentificationPort` und `PseudonymizationRunPort` laufen auch mit der Fixture des Kerns: Er
       setzt `setReady`, `bindIdentityManagement`, `assign`, `failResolution` und `commandIdRetention`
       (`ReidentificationFixture`) sowie `setReady` und `principal` mit Aussteller (`PseudonymizationRunFixture`) um, und
