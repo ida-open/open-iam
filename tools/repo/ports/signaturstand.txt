@@ -1161,6 +1161,7 @@ fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance>
 fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd): Long
 fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int): List<ViewRelation>
 fun equalityForms(typeId: String, objectId: UUID, attributeId: String): List<EqualityForm>
+fun valueEqualityForms(typeId: String, objectId: UUID, attributeId: String, form: String): List<EqualityForm>?
 }
 interface BudgetedPolicyReadView : PolicyReadView {
 fun <T> withinPolicyBudget(timeoutMillis: Long, work: () -> T): T

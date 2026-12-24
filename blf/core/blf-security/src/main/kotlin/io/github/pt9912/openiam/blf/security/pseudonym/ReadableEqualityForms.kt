@@ -17,17 +17,19 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /**
- * Lesesicht der Policy mit den Gleichheitsformen allein lesbarer `MAC`-Schlüssel (SPEC-388 Nr. 7 b), SPEC-236 Nr. 3
- * a)). Beim ersten Abruf von `equalityForms` in einer Sicht liest der Dekorator `keys` des Mandanten über
- * [KeysWithinDeadline] und lässt jede Form eines Schlüssels weg, der kein `MAC`-Schlüssel ist, `destroyedAt` trägt oder
- * in `keys` fehlt. Eine Sicht ohne Mandant (Bereich `INSTALLATION`) nennt keine Gleichheitsformen und liest `keys`
- * nicht. Frist: innerhalb von `withinPolicyBudget` die Restfrist, sonst `POLICY_MAX_DURATION` ab dem Aufruf.
+ * Lesesicht der Policy und der Engine mit den Gleichheitsformen allein lesbarer `MAC`-Schlüssel (SPEC-388 Nr. 7 b),
+ * SPEC-236 Nr. 3 a)). Beim ersten Abruf von `equalityForms` oder `valueEqualityForms` in einer Sicht liest der
+ * Dekorator `keys` des Mandanten über [KeysWithinDeadline]; beide Operationen lassen jede Form eines Schlüssels weg,
+ * der kein `MAC`-Schlüssel ist, `destroyedAt` trägt oder in `keys` fehlt. `null` aus `valueEqualityForms` der Quelle
+ * bleibt `null`. In einer Sicht ohne Mandant (Bereich `INSTALLATION`) ist `equalityForms` die leere Liste und
+ * `valueEqualityForms` `null`, ohne `keys` zu lesen. Frist: innerhalb von `withinPolicyBudget` die Restfrist, sonst
+ * `POLICY_MAX_DURATION` ab dem Aufruf.
  * Wirft `keys` eine `Exception`, läuft es über die Frist, liefert es keine Liste oder fehlt der Provider ([keys]
- * `null`), wirft `equalityForms` `POLICY_UNAVAILABLE`; der Ausfall wird nicht gehalten, der nächste Abruf liest neu.
- * Einen `Error` aus `keys` wirft `equalityForms` unverändert weiter. Die Sicht des Dekorators ist stets eine
- * [BudgetedPolicyReadView] (Nr. 7 e)): Ist die Sicht der Quelle eine, führt `withinPolicyBudget` die Arbeit in deren
- * Budget aus; sonst begrenzt die Restfrist allein den Aufruf von `keys`, und die Arbeit läuft einmal unverändert. Die
- * übrigen Lesezugriffe reicht er unverändert durch.
+ * `null`), wirft die gerufene Operation `POLICY_UNAVAILABLE`, auch wenn die Quelle `null` nennt; der Ausfall wird
+ * nicht gehalten, der nächste Abruf liest neu. Einen `Error` aus `keys` wirft sie unverändert weiter. Die Sicht des
+ * Dekorators ist stets eine [BudgetedPolicyReadView] (Nr. 7 e)): Ist die Sicht der Quelle eine, führt
+ * `withinPolicyBudget` die Arbeit in deren Budget aus; sonst begrenzt die Restfrist allein den Aufruf von `keys`, und
+ * die Arbeit läuft einmal unverändert. Die übrigen Lesezugriffe reicht er unverändert durch.
  */
 class ReadableEqualityForms(
     private val source: PolicyDataSource,
@@ -47,10 +49,11 @@ class ReadableEqualityForms(
         var deadline: Long? = null
         private var readable: Set<String>? = null
 
-        fun filter(forms: List<EqualityForm>): List<EqualityForm> {
-            val tenant = tenantId ?: return emptyList()
+        /** `null` ohne Mandant und für `null`; mit Mandant ist `keys` in jedem Fall gelesen. */
+        fun filter(forms: List<EqualityForm>?): List<EqualityForm>? {
+            val tenant = tenantId ?: return null
             val keyIds = readable ?: load(tenant).also { readable = it }
-            return forms.filter { it.keyId in keyIds }
+            return forms?.filter { it.keyId in keyIds }
         }
 
         private fun load(tenant: TenantId): Set<String> {
@@ -78,7 +81,11 @@ class ReadableEqualityForms(
         private val forms: Readable,
     ) : BudgetedPolicyReadView, PolicyReadView by view {
         override fun equalityForms(typeId: String, objectId: UUID, attributeId: String): List<EqualityForm> =
-            forms.filter(view.equalityForms(typeId, objectId, attributeId))
+            forms.filter(view.equalityForms(typeId, objectId, attributeId)).orEmpty()
+
+        override fun valueEqualityForms(
+            typeId: String, objectId: UUID, attributeId: String, form: String,
+        ): List<EqualityForm>? = forms.filter(view.valueEqualityForms(typeId, objectId, attributeId, form))
 
         override fun <T> withinPolicyBudget(timeoutMillis: Long, work: () -> T): T =
             forms.within(timeoutMillis) {

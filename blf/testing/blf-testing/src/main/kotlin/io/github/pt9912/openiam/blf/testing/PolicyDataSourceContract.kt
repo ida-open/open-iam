@@ -90,6 +90,7 @@ object PolicyDataSourceContract {
         ContractCase("PDS-CT-04", ::undeterminedAndPseudonymizedStayWhatTheyAre),
         ContractCase("PDS-CT-05", ::viewsSeeCommittedChangesAndInstallationSeesNothing),
         ContractCase("PDS-CT-06", ::equalityFormsOfTheStoredValue),
+        ContractCase("PDS-CT-07") { subject -> PolicyValueFormsCase(subject).run() },
         ContractCase("ISO-01", ::readsStayInTheTenant),
     )
 

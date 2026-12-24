@@ -61,6 +61,12 @@ class PostgresPolicyDataSource internal constructor(
             tenant?.takeIf { typeId in types }
                 ?.let { objects.equalityForms(transaction, it, typeId, objectId, attributeId) }.orEmpty()
 
+        override fun valueEqualityForms(
+            typeId: String, objectId: UUID, attributeId: String, form: String,
+        ): List<EqualityForm>? =
+            tenant?.takeIf { typeId in types }
+                ?.let { objects.valueEqualityForms(transaction, it, typeId, objectId, attributeId, form) }
+
         override fun relations(
             relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,
         ): List<ViewRelation> {

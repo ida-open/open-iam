@@ -72,6 +72,9 @@ class MutationReadViewTest {
         override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) =
             emptyList<EqualityForm>()
 
+        override fun valueEqualityForms(typeId: String, objectId: UUID, attributeId: String, form: String):
+            List<EqualityForm>? = find(typeId, objectId)?.let { emptyList() }
+
         override fun relations(
             relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,
         ): List<ViewRelation> {
@@ -394,5 +397,38 @@ class MutationReadViewTest {
         assertEquals(emptyList<EqualityForm>(), after.equalityForms("note", low, "removed"))
         assertEquals(old, after.equalityForms("note", low, "kept"))
         assertEquals(old, after.equalityForms("note", mid, "listed"))
+    }
+
+    /**
+     * Vorher- und Nachherbild reichen Typ, Objekt, Attribut und Form an die Lesesicht weiter und liefern deren Antwort,
+     * auch `null`, am geänderten, angelegten und gelöschten wie an einem nicht geplanten Objekt. Das Delta trägt keine
+     * unter einer Form abgelegten Formen; `afterEqualityForms` geht nicht ein.
+     */
+    @Test
+    fun `beide Bilder lesen valueEqualityForms aus der Lesesicht`() {
+        val asked = mutableListOf<List<Any>>()
+        val old = listOf(EqualityForm("k1", "D1.k1.x"), EqualityForm("k2", "D1.k2.x"))
+        val stored = listOf(low, mid, UUID(9, 9))
+        val src = object : PolicyReadView by source(stored.map(::obj)) {
+            override fun valueEqualityForms(
+                typeId: String, objectId: UUID, attributeId: String, form: String,
+            ): List<EqualityForm>? {
+                asked += listOf(typeId, objectId, attributeId, form)
+                return old.takeIf { objectId in stored }
+            }
+        }
+        val changed = mapOf("name" to listOf(EqualityForm("k1", "D1.k1.y")))
+        val planned = PlannedChange(listOf(
+            PlannedObjectChange(obj(low), obj(low).copy(version = 2), changed),
+            PlannedObjectChange(null, obj(high), changed),
+            PlannedObjectChange(obj(mid), null, emptyMap()),
+        ), emptyList())
+        for (after in listOf(false, true)) {
+            asked.clear()
+            val view = view(src, planned, after)
+            for (id in stored) assertEquals(old, view.valueEqualityForms("note", id, "name", "D1.k1.x"), "$id")
+            assertNull(view.valueEqualityForms("note", high, "name", "D1.k1.x"))
+            assertEquals((stored + high).map { listOf<Any>("note", it, "name", "D1.k1.x") }, asked)
+        }
     }
 }
