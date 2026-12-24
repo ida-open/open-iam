@@ -30,7 +30,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 freigegebenen Entzug für genau diesen Stand. Ändert sich das Objekt vorher, geschieht nichts. Es gilt danach nicht
 wieder als eigenes.
 
-**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
+**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0205](../../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md) angelegt. Er setzt die verlorene
 Kennung (slice-692), öffnendes Löschen (slice-658), Werte je Versuch (slice-669), Koordination (slice-663) und

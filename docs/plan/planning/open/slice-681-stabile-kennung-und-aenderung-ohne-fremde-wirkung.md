@@ -33,7 +33,7 @@ demselben Namen neu entstanden ist. Operationen ohne diesen Nachweis sendet die 
 außerdem, ob ein Objekt Inhalte trägt, die seine Klasse nicht deklariert. Verschweigt das Ziel etwas, meldet er das
 Lesen als nicht lesbar, nie als fehlend.
 
-**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
+**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) angelegt. Die Typen und `PTC-CT-22` liegen in
 slice-541; beide übrigen Fälle hätten ihn wieder zu groß gemacht. Der Operator hat Schnitte als Planung
