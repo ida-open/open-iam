@@ -67,7 +67,7 @@ geprobt: am Bestand kein Befund, an K1 bis K4, S1 und S2 je genau einer.
 - Logik im Typmodul — Träger ist [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md).
 - Die Schalter und Zeilen aus [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md): Dieser
   Slice braucht sie nicht; ihren Bau trägt
-  [slice-604](../in-progress/slice-604-schalter-von-a-check-uebernehmen.md). Er hält sich an ihre Nr. 3 f) und setzt
+  [slice-604](../done/slice-604-schalter-von-a-check-uebernehmen.md). Er hält sich an ihre Nr. 3 f) und setzt
   `strings: ignore` nicht.
 - Der Lesepfad innerhalb von `blf-engine` und `blf-security` (`ARC-061`) — a-check sieht den Pfad einer Datei, nicht,
   ob sie liest oder schreibt; das hält weiter das Review.
@@ -223,7 +223,7 @@ braucht das nicht.
 | Slice | Gemeinsam | Folge |
 |---|---|---|
 | [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) | `.a-check.yml`, Beispielbaum, derselbe Absatz in `SPEC-082`, derselbe Punkt im Reviewer-Skill, Sensor-Beschreibung | slice-075 ist abgeschlossen; dieser Slice setzt auf dessen Stand auf |
-| [slice-604](../in-progress/slice-604-schalter-von-a-check-uebernehmen.md) | wie bei 075, dazu `beispiele_soll` und die Nummern der Beispiele | nacheinander, Reihenfolge frei; der spätere prüft die Befunde aller Beispiele neu |
+| [slice-604](../done/slice-604-schalter-von-a-check-uebernehmen.md) | wie bei 075, dazu `beispiele_soll` und die Nummern der Beispiele | nacheinander, Reihenfolge frei; der spätere prüft die Befunde aller Beispiele neu |
 | [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md), [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | keine Datei außer Stempeln; ihr Code unterliegt danach den Regeln | laufen nebeneinander; wer später nach `main` geht, fährt `make gates` auf dem gemeinsamen Stand |
 
 ## 4. Trigger
@@ -324,7 +324,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [`BEO-ALL/waechter-verbietet-ueber-die-klasse-hinaus`](../observations/BEO-ALL/waechter-verbietet-ueber-die-klasse-hinaus/evidence/slice-078.md)
   (F-5).
 - **Folge-Slices:** keine neuen. Auf diesen Slice warten
-  [slice-604](../in-progress/slice-604-schalter-von-a-check-uebernehmen.md) (nimmt Beispielnummern ab 44) und
+  [slice-604](../done/slice-604-schalter-von-a-check-uebernehmen.md) (nimmt Beispielnummern ab 44) und
   [slice-606](../open/slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) (ergänzt die
   Orte des neuen Projekts zu beiden Regeln).
 - **Risiken aus §6:** zwei entfallen, eines weiter offen; die Ausgänge stehen dort.

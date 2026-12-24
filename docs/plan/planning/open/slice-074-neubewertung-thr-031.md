@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Bedrohung, im Wortlaut** (`THR-031`, `SPEC-113`; Grenze `ARC-001` bis `ARC-003` der Modulgrenzen): Ein Typmodul oder
 ein Fachmodul greift auf Datei, Netz, Datenbank oder Reflection zu, ohne dass das Gate es sieht. Mit
-[slice-604](../in-progress/slice-604-schalter-von-a-check-uebernehmen.md) prüft `architecture-check` die Importe eines
+[slice-604](../done/slice-604-schalter-von-a-check-uebernehmen.md) prüft `architecture-check` die Importe eines
 Typmoduls nach [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 7 a) gegen eine
 geschlossene Liste und ausgeschriebene Namen gegen eine Sperrliste und die Muster der Technik.
 
