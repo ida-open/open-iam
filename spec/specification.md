@@ -4080,6 +4080,10 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      Prüfpunkts mit gültiger Signatur, ohne einen solchen die Kettenwurzel. Der Start gelingt, der schadhafte Prüfpunkt
      bleibt stehen, und jede Prüfung meldet ihn weiter (Nr. 4 e)); nennt der Anker nicht den Vorgänger des ersten
      vorhandenen Ereignisses, meldet sie zusätzlich `CHAIN_BROKEN`.
+     Führt der lesbare Schlüsselbestand die `keyId` eines strukturell unbeschädigten Prüfpunkts nicht, ist dessen
+     Signatur nicht ungültig, sondern unbekannt: Ist kein jüngerer mit gültiger Signatur vorhanden, gilt sein
+     `anchorHash`. Die Prüfung meldet `CHECKPOINT_KEY_UNKNOWN`, bis der Schlüssel vorliegt, und danach, wenn die
+     Signatur nicht gültig ist, `CHECKPOINT_SIGNATURE_INVALID`.
      Mit `lastKnownSequence` L ist n = max(r, L) + 1. Ohne sie ist n = max(r, S) + 1 mit S = Sekunden von
      `1970-01-01T00:00:00Z` bis `restoredAt`: Die neuen Nummern liegen über jeder verlorenen, sodass ein später
      genannter Wert von vor dem Restore in der Lücke liegt und eine Kürzung nach dem Restore als
@@ -4095,9 +4099,11 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
    - (g) **Signaturausfall:** Ist der Schlüssel beim Prüfpunkt nach (d) nicht erreichbar (Nr. 3), wird das Ereignis nach
      (c) dennoch festgeschrieben, und die Initialisierung läuft weiter; der Prüfpunkt steht aus und wird nach Nr. 3
      nachgeholt; gleichzeitige Versuche ergeben einen Prüfpunkt. Er trägt den `gap` des Ereignisses, als
-     `sequence` dessen `toSequence` + 1 und als Kopf das jüngste Ereignis bei seiner
-     Erzeugung. Solange er aussteht, entsteht in der Kette kein anderer Prüfpunkt; ein Lauf des Aufbewahrungsverfahrens,
-     der einen braucht, endet mit `CHECKPOINT_SIGNING_UNAVAILABLE`. Nachgeholt wird er allein von einer Instanz, der die
+     `sequence` dessen `toSequence` + 1 und als Kopf das jüngste Ereignis bei seiner Erzeugung. Auch `anchorHash` wird
+     nach (d) erst bei seiner Erzeugung bestimmt. Lässt sich der Schlüsselbestand nicht lesen, gilt der Schlüssel als
+     nicht erreichbar; das ist weder eine ungültige noch eine unbekannte Signatur.
+     Solange er aussteht, entsteht in der Kette kein anderer Prüfpunkt; ein Lauf des Aufbewahrungsverfahrens, der einen
+     braucht, endet mit `CHECKPOINT_SIGNING_UNAVAILABLE`. Nachgeholt wird er allein von einer Instanz, der die
      `RestoreNotice` mit derselben `restoreId` vorliegt und bei der sie dieselben Werte `fromSequence`, `toSequence` und
      `to` ergibt wie das Ereignis; das gespeicherte Ereignis allein genügt nie. Ohne eine solche Instanz bleibt er aus
      und gilt als Signaturausfall nach Nr. 3. Maßgeblich ist das jüngste `AUDIT_RESTORE` der Kette. Bis der Prüfpunkt
@@ -22434,15 +22440,15 @@ Fälle „Form ungültig“ und „Endgültig fehlend“ (SPEC-224 Nr. 3 a) und 
    `consent { case, target, phase = SECOND, firstBy }` mit dem `ActorRecord` des ersten, sodass das Aufheben mit beiden
    Principals im Audit steht.
 5. **Ende einer erfassten Zustimmung:** Sie endet, wenn die Sperre auf anderem Weg endet (SPEC-224 Nr. 3 e)), mit
-   jeder Initialisierung mit `RestoreNotice` (SPEC-428 Nr. 3 d)), mit dem Löschlauf des Mandanten und mit dem Ablauf
-   von `HOLD_RELEASE_CONSENT_MAX_AGE` (SPEC-987) ab `consentedAt`. Die Frist ist absolut: Sie läuft auch während eines
-   Ausfalls der Schlüsselverwaltung weiter und wird weder angehalten noch verlängert. Geprüft wird sie in Nr. 2 f),
-   also erst bei einer Zustimmung, die Nr. 2 d) passiert; eine abgelaufene Zustimmung vollendet nichts, und eine
-   Zustimmung nach einem Ausfall über das Fristende hinaus gilt als erste. Der Ausfall selbst und die Zahl
-   gescheiterter Aufrufe beenden eine Zustimmung nicht und ändern ihren Fall nicht. Lesart zur Lebensdauer: Das
-   Lastenheft nennt keine; die Höchstdauer verhindert, dass eine Zustimmung eines Principals, der die Bedingungen nicht
-   mehr erfüllt, eine späte zweite vollendet, und der Restore verhindert, dass eine Zustimmung aus dem Sicherungsstand
-   ein im Verlustfenster schon vollzogenes Aufheben ersetzt.
+   der Initialisierung, in der eine `RestoreNotice` im Mandanten erstmals wirkt (SPEC-428 Nr. 3 d) und Nr. 6), mit dem
+   Löschlauf des Mandanten und mit dem Ablauf von `HOLD_RELEASE_CONSENT_MAX_AGE` (SPEC-987) ab `consentedAt`. Die Frist
+   ist absolut: Sie läuft auch während eines Ausfalls der Schlüsselverwaltung weiter und wird weder angehalten noch
+   verlängert. Geprüft wird sie in Nr. 2 f), also erst bei einer Zustimmung, die Nr. 2 d) passiert; eine abgelaufene
+   Zustimmung vollendet nichts, und eine Zustimmung nach einem Ausfall über das Fristende hinaus gilt als erste. Der
+   Ausfall selbst und die Zahl gescheiterter Aufrufe beenden eine Zustimmung nicht und ändern ihren Fall nicht. Lesart
+   zur Lebensdauer: Das Lastenheft nennt keine; die Höchstdauer verhindert, dass eine Zustimmung eines Principals, der
+   die Bedingungen nicht mehr erfüllt, eine späte zweite vollendet, und der Restore verhindert, dass eine Zustimmung aus
+   dem Sicherungsstand ein im Verlustfenster schon vollzogenes Aufheben ersetzt.
 6. **Nebenläufigkeit:** Jede Zustimmung sperrt den Datensatz des Lebenszyklus (`FOR UPDATE`) und nimmt den Zähler der
    Zuordnungen (SPEC-348 Nr. 7); zwei gleichzeitige Zustimmungen laufen nacheinander. Eine Wiederholung mit derselben
    `commandId` liefert das Ergebnis des ersten Aufrufs (SPEC-443).
@@ -35885,6 +35891,6 @@ und laufen aus `referenzanwendung/` hinter `make e2e-embedded`, nicht in der Int
 | 2026-12-23 | Klargestellt: Bei einem Prozessbefehl geht die Abweisung wegen eines eigenen Vorteils einer verletzten Eindeutigkeit und einer gescheiterten Validierung vor; unter der Standwahl wirkt dann die Ereignisgrundlage (SPEC-401 Nr. 4 d), SPEC-440 Nr. 5) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
 | 2026-12-24 | Zeitgrenze für jeden Connector der Bibliothek: Der Verbindungsaufbau endet innerhalb von `TARGET_CONNECT_TIMEOUT`, der Zielaufruf danach samt dem Teil der Antwort, den der Connector braucht, innerhalb von `TARGET_REQUEST_TIMEOUT`; Ergebnis beim Ablauf je Art von Aufruf, gleiche Werte für Connector und Bibliothek, kein Abbruch durch die Bibliothek. Die Summe beider Werte ist kleiner als `ORDER_LEASE_DURATION`, sonst scheitert die Initialisierung mit `INSTALLATION_CONFIGURATION_INVALID`. Fälle `PTC-CT-28` und `PRV-CT-204` (SPEC-162 bis SPEC-164, SPEC-678 Nr. 1, SPEC-682 Nr. 1 und Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | Klargestellt, Entzug aus dem Wert der Ereignisversion bei unbestimmtem Attribut: Betrifft erst der spätere Entzug eine hinzugekommene Identität, nennt das Audit am `EVALUATE_RULE` davor `UNDETERMINED_ATTRIBUTE` und am Befehl `ADDED_IDENTITY` (SPEC-123, SPEC-401 Nr. 4 h)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
-| 2026-12-24 | Restore im Audit präzisiert: Ketten ohne Prüfpunkt, ohne Ereignis und mit entfernter Kette, nach dem Restore angelegte Mandanten und nachgereichte Angabe; `gap` endet immer unmittelbar vor der neuen Nummer, jeder andere Bereich ist `CHECKPOINT_SEQUENCE_GAP`; fehlende `INSTALLATION_ID` bei bestehender Kette ist `INSTALLATION_CONFIGURATION_INVALID`; ein Eintrag für einen unbekannten Mandanten ergibt `WARN`; bei nicht erreichbarem Schlüssel gelingt die Initialisierung, und der Prüfpunkt wird allein mit der Restore-Angabe des Betreibers nachgeholt. `recordRestore` und `recordInstallationRestore` nehmen `restoredAt` entgegen; `recordRestore` liefert, ob der Mandant zum wiederhergestellten Bestand gehört, und `applyRestore` erhält diese Mandanten; eine weitere Initialisierung mit derselben Angabe lässt seither Entstandenes unberührt; bei schadhaftem jüngstem Prüfpunkt gilt der Anker des jüngsten mit gültiger Signatur; die Prüfung bei der Initialisierung läuft ohne `lastKnownSequence` (SPEC-113, SPEC-222 Nr. 5, SPEC-352 Nr. 4, SPEC-354, SPEC-428 Nr. 1, Nr. 3 g) und Nr. 6, SPEC-482 Nr. 5, SPEC-655 Nr. 3 d)) ([LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
+| 2026-12-24 | Restore im Audit präzisiert: Ketten ohne Prüfpunkt, ohne Ereignis und mit entfernter Kette, nach dem Restore angelegte Mandanten und nachgereichte Angabe; `gap` endet immer unmittelbar vor der neuen Nummer, jeder andere Bereich ist `CHECKPOINT_SEQUENCE_GAP`; fehlende `INSTALLATION_ID` bei bestehender Kette ist `INSTALLATION_CONFIGURATION_INVALID`; ein Eintrag für einen unbekannten Mandanten ergibt `WARN`; bei nicht erreichbarem Schlüssel gelingt die Initialisierung, und der Prüfpunkt wird allein mit der Restore-Angabe des Betreibers nachgeholt. `recordRestore` und `recordInstallationRestore` nehmen `restoredAt` entgegen; `recordRestore` liefert, ob der Mandant zum wiederhergestellten Bestand gehört, und `applyRestore` erhält diese Mandanten; eine weitere Initialisierung mit derselben Angabe lässt seither Entstandenes unberührt; bei schadhaftem jüngstem Prüfpunkt gilt der Anker des jüngsten mit gültiger Signatur, bei allein fehlendem Schlüssel sein eigener; eine Zustimmung zum Aufheben einer Sperre endet nur, wenn die Angabe erstmals wirkt (SPEC-986 Nr. 5); die Prüfung bei der Initialisierung läuft ohne `lastKnownSequence` (SPEC-113, SPEC-222 Nr. 5, SPEC-352 Nr. 4, SPEC-354, SPEC-428 Nr. 1, Nr. 3 g) und Nr. 6, SPEC-482 Nr. 5, SPEC-655 Nr. 3 d)) ([LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
 | 2026-12-24 | Lease eines Provisionierungsauftrags: Der Worker verlängert sie allein zwischen zwei Aufrufen des Connectors und mit jedem `PROCEED`. Reicht ihr Rest vor dem ersten `PROCEED` nicht, geht der Auftrag nach `RETRYABLE`, und das zählt als lesende Wiederholung. Folge eines hängenden Connectors genannt, `PRV-CT-05` ergänzt (SPEC-119 Nr. 3, SPEC-164, SPEC-210, SPEC-678 Nr. 1, SPEC-682 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | Lease eines Provisionierungsauftrags, ergänzt: Läuft sie ohne schreibenden Aufruf ab oder reicht ihr Rest vor dem ersten `PROCEED` nicht, trägt der Auftrag `CONNECTOR_RETRYABLE`. Ist der Ausgang eines früheren Aufrufs noch unbekannt, führt der zu kurze Rest nach `RECONCILING` statt nach `RETRYABLE`. `PRV-CT-05` ergänzt (SPEC-013, SPEC-119 Nr. 3, SPEC-210, SPEC-682 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
