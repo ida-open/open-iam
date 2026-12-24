@@ -276,9 +276,10 @@ Bei `ConnectException` kam die Verbindung nicht zustande, bevor TLS begann; das 
 `SPEC-135`. Ein Zertifikat ohne passenden Anker endete auf beiden Ständen in allen 11120 Aufrufen mit
 `TRANSPORT_NOT_SECURED`.
 
-**Läufe** auf `9233bdad8`, also vor V-7, je Exit 0: `make test`, `make contract-test`, `make integration-test`,
-`make spec-abdeckung`.
-`2409573b3` trägt Stempel und Matrix; `make stempel-check` endet dort mit Exit 0.
+**Läufe** auf dem Stand mit V-7 und `main` (`018718840`), je Exit 0: `make test`, `make contract-test`,
+`make integration-test` und `make spec-abdeckung` auf `9fc6c17b4`; `make stempel-check` und `make gates` auf
+`e81811c50`, das Stempel und Matrix trägt. Ein früherer Lauf von `make test` auf `c8bcd9d9d` endete mit Exit 2, rot war
+allein der Fall zur Gegenstelle ohne TLS (§3).
 
 **E2E:** Kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. `git diff --name-only $(git merge-base main HEAD)` nennt fünf
 Dateien unter `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/`, `docs/developer/spec-abdeckung.md`,
