@@ -199,12 +199,23 @@ Eine Validierung wird beim Anlegen und Ändern eines Objekts des Typs ausgewerte
 nicht verwalteten Relation, deren Quelle das Objekt ist, nicht beim Entfernen durch das Löschen eines Objekts und nicht
 beim Zurückschreiben berechneter Werte.
 
-**Grenze: Befehle eines Prozesses.** Ein Prozess wertet Validierungen noch nicht aus. Führt ein aktiver Stand eine
-`REJECT`-Regel für den Typ des Objekts bzw. der Quelle, schreibt ein `APPLY_COMMAND` mit `CREATE_OBJECT`,
-`UPDATE_OBJECT`, `CREATE_RELATION`, `DELETE_RELATION` oder `REPLACE_RELATION` dort nicht, auch wenn die Regel nicht
-zuträfe: Der Schritt scheitert mit `PORT_NOT_CONFIGURED`, und nach dem letzten Versuch seiner `retryPolicy` endet die
-Instanz in `FAILED`. Ein Befehl, der nichts ändert, bleibt zulässig. Setzen Sie `REJECT` deshalb nicht für einen Typ
-ein, den ein Prozess schreibt.
+**Validierungen gelten auch für Prozesse.** Ändert ein `APPLY_COMMAND` mit `CREATE_OBJECT`, `UPDATE_OBJECT`,
+`CREATE_RELATION`, `DELETE_RELATION` oder `REPLACE_RELATION` ein Objekt oder eine Beziehung, gelten dieselben Regeln wie
+bei einer Änderung von Hand. Eine Verletzung lässt den Versuch mit `VALIDATION_RULE_REJECTED` scheitern, und nach dem
+letzten Versuch seiner `retryPolicy` endet die Instanz in `FAILED`. Ein Befehl, der nichts ändert, wird nicht geprüft.
+Lässt sich ein Regelstand nicht laden, wirkt kein solcher Befehl. Für den Prozess folgt daraus:
+
+- **Wer einen gelesenen Wert geschrieben hat, zählt mit.** Hat eine Person ein Attribut oder eine Beziehung geschrieben,
+  die eine Validierung für den Befehl liest, gilt sie als Urheberin des Befehls, auch wenn die Validierung nicht
+  zutrifft. Gibt der Befehl ihr selbst ein Recht, endet er mit `OWN_ADVANTAGE_REJECTED`, und die Instanz endet ohne
+  weiteren Versuch in `FAILED`. Den Wert, den der Befehl selbst überschreibt, betrifft das nicht.
+- **Unbekannte Urheber lassen nur noch den Entzug zu.** Liest eine Validierung einen Stand, dessen Urheber unbekannt
+  sind, endet jeder dieser Befehle außer `DELETE_RELATION` mit `CAUSES_MISSING`, bis zwei Personen den Stand bestätigt
+  haben.
+- **Der eigene Vorteil geht vor.** Verletzt ein Befehl eine Validierung und gibt er zugleich einem seiner Urheber ein
+  Recht, meldet das Audit allein `OWN_ADVANTAGE_REJECTED`.
+
+Lassen Sie eine Validierung deshalb nur lesen, was sie braucht.
 
 **Entzug halten Validierungen nicht auf.** Ausgewertet wird auch nicht, wenn eine solche Relation entfernt wird durch
 
@@ -214,8 +225,8 @@ ein, den ein Prozess schreibt.
 - den Entzug in einer Rezertifizierung, auch den automatischen.
 
 Dabei entsteht weder `VALIDATION_RULE_REJECTED` noch ein Fehler der Auswertung, und das Audit nennt dafür keinen
-Regelstand. Jedes andere Entfernen bleibt geprüft, auch von Hand; für die Befehle eines Prozesses gilt die Grenze
-oben. Auch ein [Lauf einer führenden Quelle](ziele-und-quellen.md#einen-lauf-der-quelle-ausführen-und-freigeben)
+Regelstand. Jedes andere Entfernen bleibt geprüft, auch von Hand und durch `DELETE_RELATION` eines Prozesses. Auch
+ein [Lauf einer führenden Quelle](ziele-und-quellen.md#einen-lauf-der-quelle-ausführen-und-freigeben)
 wendet ein Austrittsdatum an, wenn eine Validierung die übrigen Änderungen des Datensatzes abweist.
 
 **Zurückschreiben halten Validierungen nicht auf.** Schreibt das Framework einen berechneten Wert zurück, auch einen
