@@ -33,7 +33,8 @@ Stilllegung), [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-au
 [ADR-0196](../../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) und
 [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) (je Ablösung),
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) und
-[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (erneute Übernahme)
+[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (erneute Übernahme) ·
+[ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (Ablösung)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3, Nr. 5 und Nr. 7 · `SPEC-676` Nr. 1 d) und g) · `SPEC-677` Nr. 2, Nr. 6
 und Nr. 7 f) · `SPEC-678` Nr. 1 (Zeitgrenzen, TLS und SSH je Ziel) · `SPEC-451` Nr. 4 · `SPEC-357` Nr. 4 · `ARC-222`,
@@ -81,8 +82,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md); die Zellen zu `PRV-CT-74` bis
       `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84`,
       `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-117`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-159`, `PRV-CT-164`,
-      `PRV-CT-171`, `PRV-CT-178`, `PRV-CT-179` und zu `unguardedClasses`, `unprovenOperations` und den Zeitgrenzen sind
-      grün, ihre Mutationen rot.
+      `PRV-CT-171`, `PRV-CT-178`, `PRV-CT-179`, `PRV-CT-211` und zu `unguardedClasses`, `unprovenOperations` und den
+      Zeitgrenzen sind grün, ihre Mutationen rot.
 - [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` und die der Stilllegung aus
       `PRV-CT-115`, `PRV-CT-119`, `PRV-CT-102`, `PRV-CT-137`, `PRV-CT-156`, `PRV-CT-158`, `PRV-CT-159`, `PRV-CT-165`,
       `PRV-CT-166` und `PRV-CT-207` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind für `iam`
@@ -171,7 +172,8 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Grund (7) der Ablösung | B, `PRV-CT-155` | Je eigener Lauf mit erfülltem Entzug: Schutzmaßnahme mit `DISABLED`, Nachfolgeklasse ohne `DISABLE`; `absentMembers`, Nachfolgeklasse ohne `REMOVE_MEMBER`; `absentEntries` zu einem Feld, das entfällt bzw. `secret` wird: `BINDING_IN_USE`, beide Bindungen und der Bedarf unverändert | Grund (7) fehlt; er gilt nur für offene Entzüge |
 | Umbenanntes Feld einer Schutzmaßnahme | B, `PRV-CT-155` | Die Ablösung gelingt; den danach von Hand eingefügten Eintrag entfernt die Bibliothek unter dem neuen Namen ohne Vorlage | Die Umbenennung lässt `absentEntries` aus |
 | Befund vor der Ablösung | B, `PRV-CT-153` | Befund `OWN`, danach Ablösung, die Nachfolgerin findet das Objekt nicht: nicht `VERIFIED` | Der Befund zählt nach einer Ablösung bei `ABSENT` nicht: Das Fehlen bestätigt das Löschen |
-| Geänderte Angaben der Klasse | B, `PRV-CT-76` | Bei offener Ressource weist jede geänderte Angabe ab, darunter `onLastDemand`, `grants` und eine nicht mehr freigegebene Operation; ein hinzugekommenes Feld gelingt | je Angabe: nicht verglichen; jede Änderung der Klasse weist ab |
+| Geänderte Angaben der Klasse | B, `PRV-CT-76` | Bei offener Ressource weist jede geänderte Angabe außer `fullyManaged` ab, darunter `onLastDemand`, `grants` und eine nicht mehr freigegebene Operation; ein hinzugekommenes Feld gelingt | je Angabe: nicht verglichen; jede Änderung der Klasse weist ab |
+| Anderes `fullyManaged` | B, `PRV-CT-211`, Ablösung | An der Klasse ändert sich allein `fullyManaged`, eine Ressource ist offen: Die Freigabe gelingt | Anderes `fullyManaged` gilt als geänderte Klasse |
 | Vier Augen | B, `PRV-CT-77` | Freigabe durch die vorlegende Person ist `FOUR_EYES_VIOLATION` | Personenvergleich fehlt für eine Ablösung |
 | Abgrenzung | B, `PRV-CT-77` | Eine dritte Bindung im selben Bereich ist `BINDING_OVERLAP`; andere Teile, andere Fachdomäne und anderer Mandant sind abgewiesen | Ausnahme von der Überschneidung gilt für jede Bindung der Fachdomäne; je Angabe: nicht verglichen |
 | Regeln der Vorlage einer Ablösung | B, `PRV-CT-77` | Je Regel aus `SPEC-675` Nr. 7 a) der dort genannte Code: anderer `endpoint`, andere `coordinationRef`, zwei Klassen auf dieselbe neue und geänderter Typ eines übernommenen Felds `SCHEMA_VALIDATION_FAILED`; ausführbarer Code in `key` `PROVISIONING_MAPPING_REJECTED`; veraltete `replaces.version`, je bei Vorlage und Freigabe, `OBJECT_VERSION_CONFLICT`; die Vorgängerin bleibt unverändert | je Regel: Prüfung fehlt |

@@ -119,7 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 **Größe:** etwa 17 Kotlin-Dateien, davon 12 Testdateien. **Gemeinsame Dateien:** `blf-process.yaml`,
 `ProcessInstances.kt` und das DDL-Paar
 `referenzschema` mit
-[slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
+[slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
 `referenzschema`, `berechnungsstand-vorher`, `urheberstaende-vorher` und `prozessaktivierung-vorher` auch mit
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), das in `done/`
 liegt. Wer als Zweiter nach

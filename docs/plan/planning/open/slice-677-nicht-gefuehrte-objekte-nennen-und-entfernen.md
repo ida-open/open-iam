@@ -42,6 +42,9 @@ Planung freigegeben, nicht den Bau.
 
 - Bestandslauf, `InventoryRun` und `INCOMPLETE` bei `inventory = PARTIAL` —
   [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-16).
+- Nicht deklarierter Inhalt einer geführten Ressource (`InventoryItem.undeclared`) — geliefert mit
+  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-22). `findings` nennt allein nicht geführte
+  Objekte und gibt die Angabe nicht weiter.
 - Objekte in einem Teil außerhalb der Bindung, Kopie in einem anderen Teil und neue Fassung mit einer Umsetzung ohne
   `PTC-CT-20` — [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md). Bis dahin ist jeder Umfang außer
   einem Teil der Art `target` und jede neue Fassung abgewiesen („Umfang und Konfiguration“ aus slice-541).
