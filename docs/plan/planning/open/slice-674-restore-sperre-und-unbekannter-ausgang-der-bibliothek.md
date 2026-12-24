@@ -213,7 +213,7 @@ ist 10 Minuten, die Uhr gestellt.
 |---|---|---|
 | Satz 1 und 2 | kein Abbruch durch die Bibliothek; Warten bis zum Ablauf der Lease | geliefert mit slice-541 (ZL-2, „Laufender Aufruf“), bleibt grün |
 | Satz 2 | Übernahme durch einen anderen Worker; der gesendete Aufruf folgt `SPEC-677` Nr. 3 | ZL-4, Z-14, „Worker endet ohne Ergebnis“ |
-| Satz 3 | Senden erst nach dem Ende der Frist | Ausnahme: Grenze der Zusage, kein Verhalten der Bibliothek |
+| übrige Sätze | Senden nach dem Ende der Frist oder nach einem Stillstand; Auftrag bleibt `VERIFIED` | Ausnahme: Grenze der Zusage, kein Verhalten der Bibliothek; slice-716 nennt sie dem Betreiber |
 
 **Zustandsraum (vorläufig):**
 
