@@ -229,7 +229,7 @@ erfasst und wendet Löschung und Vermerk an“:
 | Angabe beim dritten Start doppelt erfasst (dieselbe `restoreId` gilt nicht als erfasst) | zweites `AUDIT_RESTORE` |
 | `Basiskomposition` reicht die Angabe nicht weiter | keine Prüfung der Ketten im Ergebnis des Starts |
 
-**Mutationen zu E-1 bis E-4.** Lauf am 2026-12-24 auf `30f457966` in einer Wegwerfkopie, der Grundlauf war grün. Alle
+**Mutationen zu E-1 bis E-4.** Lauf am 2026-12-24 auf `dabf094b7` in einer Wegwerfkopie, der Grundlauf war grün. Alle
 roten Mutationen der vier Zellen wurden rot, jeweils am Fall der Zelle; dazu eine eingeschlossene obere Grenze von
 `restoredAt` (E-2) und ein fehlendes `sequence` (E-3).
 
