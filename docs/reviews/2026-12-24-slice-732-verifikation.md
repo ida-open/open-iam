@@ -157,3 +157,79 @@ E2E bleiben ohne Lauf, solange kein Auslöser hinzukommt.
 
 **Bestätigt**, mit der Pflicht aus V-A. Eine neue Verifikationsrunde braucht es nicht, wenn nach Stand B allein der
 Merge von `main`, Stempel, Matrix und Dokumentation hinzukommen; dann genügt Punkt 2 oben.
+
+## Nachtrag: Gegenstelle ohne TLS — 2026-12-24
+
+**Gegenstand:** Stand C `3d01133f2`, hier allein der dritte Liefer-Punkt mit V-8 bis V-10. Die Korrektur steht in
+`cbc468235`, die Fälle in `2d254ecc5`. Danach ändert sich unter dem Connector allein KDoc in `KeycloakTarget.kt`.
+
+**Rolle:** Verifier · **Modell:** claude-opus-5-6
+
+**Eingang:** Plan §1 bis §3, §6 und §7; die Nachschau dazu;
+[SPEC-141](../../spec/specification.md#spec-141--zugangsdaten-transportabsicherung-und-redaction) Nr. 3 b),
+[SPEC-135](../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api),
+[LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative; Quelltext der JDKs 21.0.13.1
+und 25.0.5.1.
+
+### Dritter Liefer-Punkt: erfüllt
+
+| Zusage | Ergebnis | Beleg |
+|---|---|---|
+| In HTTP ohne TLS: `TRANSPORT_NOT_SECURED`, verpackt oder nicht, lesend und schreibend | erfüllt | V-8 mit beiden Formen; Bestand in `KeycloakTargetTest`; Stichprobe unten |
+| Ein Abbruch, nach dem die Anfrage gesendet sein kann, behält seine Klasse | erfüllt | V-9; `WITHOUT_TLS` zählt allein an der direkten Ursache einer `IOException` |
+| Die Meldung kommt nur vor dem ersten gültigen TLS-Satz | erfüllt | V-10; in `SSLEngineInputRecord` beider JDKs steht der Wurf nur im Zweig ohne `formatVerified`, und nichts setzt das Feld zurück |
+| V-8 bis V-10 grün, Mutationen rot | erfüllt | Tabelle unten |
+| Lastmessung ohne `RETRYABLE` | erfüllt | Urteil unten |
+
+- **SPEC-141 Nr. 3 b) und [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative:**
+  Der Auftrag endet dauerhaft, und keine Anfrage geht hinaus; der Bestandsfall zählt am Server null Aufrufe.
+- **SPEC-135:** Andere verpackte TLS-Fehler und Abbrüche ohne TLS-Fehler sind lesend `RETRYABLE` und schreibend
+  `OUTCOME_UNKNOWN`. Ein TLS-Fehler im Text einer lesenden 200 bleibt vorübergehend.
+- **Grenze:** Für andere verpackte Fehler des TLS-Aufbaus ist SPEC-141 Nr. 3 b) weiter nicht erfüllt. Das war schon vor
+  dem Slice so, §1 nimmt es ausdrücklich aus, und slice-717 trägt es in DoD, Zelle TA-13 und §6. Die DoD hier sagt
+  nichts davon zu.
+
+**Kritikalität:** sicherheitskritisch, weil der Punkt eine Vertrauensgrenze betrifft. Eine falsche Einordnung in die
+Gegenrichtung verdeckte einen unbekannten Ausgang eines Entzugs. Für beide Richtungen liegen eigene rote Mutationen vor.
+
+### Eigene Mutationen
+
+Wegwerfkopie von Stand C, `TransportTest` je auf JDK 21.0.13.1 und 25.0.5.1, gleiches Ergebnis auf beiden. Unverändert
+sind alle sieben Fälle grün, ebenso die 24 aus `KeycloakTargetTest`.
+
+| Mutation | Rot |
+|---|---|
+| nur die äußere Ausnahme | allein der Fall zu V-8, an der verpackten Form |
+| `SSLException` in der ganzen Ursachenkette | „ein anderer verpackter TLS-Fehler …“ und „ein TLS-Fehler im Text einer lesenden 200 …“ |
+| jede `SSLException` als direkte Ursache | dieselben zwei |
+| anderer Text in `WITHOUT_TLS` | „allein als erste Antwort meldet die Plattform Klartext …“ und der Fall zu V-8 |
+
+Das deckt sich mit §7.
+
+### Lastmessung: trägt
+
+Die Angaben in §7 nennen Commit, Aufbau, Last, Zahl der Aufrufe und Ergebnis. Vorher waren es 2 bis 6 falsche Ausgänge
+in 17500 bis 20600 Aufrufen. Bei so seltenen Fehlern belegte eine Null allein wenig. Tragend ist der Zähler am neuen
+Zweig: Die verpackte Form trat viermal auf und endete jedes Mal richtig.
+
+Eigene Stichprobe auf Stand C, 30 s je JDK, 40 rechnende Threads, `Transport.send` abwechselnd lesend und schreibend
+gegen den `HttpServer` der JDK; die verpackte Form ist am `HttpClient` gezählt:
+
+| JDK | Aufrufe | davon verpackt | `TRANSPORT_NOT_SECURED` | anderer Ausgang |
+|---|---|---|---|---|
+| 21 | 10580 | 1 | 10580 | 0 |
+| 25 | 9893 | 1 | 9893 | 0 |
+
+Beide verpackten Fehler sind also echt aufgetreten und richtig eingeordnet.
+
+### Läufe und Stempel
+
+V-A ist für den Zweig erledigt: Der Gate-Nachweis nennt `3395f90ef`, und bis Stand C ändern sich allein Dateien unter
+`docs/`. `stempel.sh check` endet auf Stand C mit Exit 0 und nennt keine Einheit ohne gültigen Stempel. V-B ist
+eingearbeitet. Der Diff hat weiter keinen E2E-Auslöser.
+
+### Verdikt
+
+**Bestätigt**, ohne neuen Befund. Der dritte Liefer-Punkt, „Mutationen aus §3“ und „Review und Verifikation“ können
+abgehakt werden; der Absatz „Offen vor `done/`“ in §7 ist damit erledigt. Es bleibt `make gates` auf `main` nach dem
+Merge.

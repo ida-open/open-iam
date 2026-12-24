@@ -74,7 +74,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [x] **Kein Hänger:** Angekündigter Text wird weiter abgebrochen, ein Fehler beendet die Antwort, und die Zeitgrenze
       des Aufrufs gilt; stehen die Kopfzeilen bei ihrem Ablauf fest, zählt ihr Status. V-4 bis V-7 sind grün, ihre
       Mutationen rot.
-- [ ] **Gegenstelle ohne TLS:** Eine Gegenstelle, die in HTTP ohne TLS antwortet, endet mit `TRANSPORT_NOT_SECURED`, ob
+- [x] **Gegenstelle ohne TLS:** Eine Gegenstelle, die in HTTP ohne TLS antwortet, endet mit `TRANSPORT_NOT_SECURED`, ob
       der `HttpClient` den Fehler verpackt oder nicht, lesend und schreibend (Ausnahme in §1). Ein Abbruch, nach dem die
       Anfrage gesendet sein kann, behält seine Klasse. V-8 bis V-10 sind grün, ihre Mutationen rot; die Lastmessung aus
       §7 ergibt danach auf JDK 21 und 25 kein `RETRYABLE`.
@@ -87,7 +87,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       (200 mit Länge 0, 204). §7 nennt Commit, Aufbau, Last und Zahl der neuen Verbindungen. Nach der Korrektur ist sie
       in jedem Lauf 0.
 - [x] Bestand: Kein Fall entfällt oder zieht um (`make umzugsbilanz`); Z-1 bis Z-15 aus slice-714 bleiben grün.
-- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
+- [x] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [x] `make test` (JDK 21 und 25), `make contract-test` und `make spec-abdeckung` mit Exit 0; die Matrix ist neu
       erzeugt.
 - [x] Integration (`SPEC-542` Anm. 10 Nr. 6 a)): Die Hauptquelle des Connectors ändert sich, sein Integrationsstempel
@@ -96,7 +96,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [x] E2E (`SPEC-542` Anm. 10 Nr. 7): Der Diff ändert nach §3 keinen Auslöser, deshalb läuft keines. §7 belegt es mit
       `git diff --name-only` gegen `main`; kommt doch einer hinzu, laufen alle E2E-Targets.
 - [ ] `make gates` mit Exit 0. — Exit 0 auf `3395f90ef`; der Lauf auf `main` steht aus, siehe §7.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben, oder §7 nennt, dass keine Beobachtung angefallen ist.
@@ -215,8 +215,7 @@ Verifikation und Lerneintrag.
   neues JDK kann es ändern. V-1 zeigt das ohne Last womöglich nicht. — **Ausgang:** weiter offen, im Register als
   [Plattformverhalten ohne Zusage](../observations/BEO-ALL/plattformverhalten-ohne-zusage/evidence/slice-732.md). Auf
   den gepinnten JDKs 21.0.13.1 und 25.0.5.1 stimmt die Reihenfolge (Review und Verifikation am Quelltext, Messung in
-  §7).
-  Ändert sie sich, kostet das TLS-Handshakes; kein Ergebnis eines Aufrufs hängt daran.
+  §7). Ändert sie sich, kostet das TLS-Handshakes; kein Ergebnis eines Aufrufs hängt daran.
 - Die Meldung, an der `Transport` eine Gegenstelle ohne TLS erkennt, kann ein neues JDK ändern. V-10 wird dann rot. —
   **Ausgang:** entfallen. V-10 läuft in `make test` auf beiden JDKs und fängt die Änderung ab. Bis dahin endete der
   verpackte Fehler als Verbindungsabbruch, also auf der vorsichtigen Seite.
@@ -227,16 +226,15 @@ Verifikation und Lerneintrag.
 
 ## 7. Closure-Notiz
 
-**Closure, vorbereitet am 2026-12-24.** Nach einer Antwort ohne Text nutzt der Keycloak-Connector dieselbe Verbindung
+**Closure, 2026-12-24.** Nach einer Antwort ohne Text nutzt der Keycloak-Connector dieselbe Verbindung
 weiter. Stehen die Kopfzeilen fest, gilt ihr Status auch nach Ablauf, Unterbrechung oder Abbruch. Eine Gegenstelle, die
 in HTTP ohne TLS antwortet, endet mit `TRANSPORT_NOT_SECURED`, auch wenn der `HttpClient` den Fehler verpackt.
 
-- **Offen vor `done/`:** Die Verifikation endet bei `9eac3ed35`. V-8 bis V-10 kamen danach und ändern `Transport.kt`.
-  Die Nachschau hat Code, Plattform und Fälle gelesen und trägt sie; Fälle, Mutationen und Lastmessung weist sie dem
-  Verifier zu. Der Punkt ist sicherheitskritisch, und seine roten Mutationen hat bisher allein der Implementer
-  beobachtet. Offen bleiben deshalb der dritte Liefer-Punkt, die Mutationen und „Review und Verifikation“.
+- **Review und Verifikation:** beide nicht blockierend. Die Verifikation endete zuerst bei `9eac3ed35`; V-8 bis V-10
+  kamen danach. Ihr Nachtrag auf `3d01133f2` bestätigt den dritten Liefer-Punkt: alle vier Mutationen rot auf JDK 21 und
+  25, in der eigenen Stichprobe kein falscher Ausgang.
 - **Was hat funktioniert:** Die Fälle liefen zuerst gegen den unveränderten Ablauf und waren dort rot. Die Messung
-  zeigte die Ursache, die ohne Last kaum auftritt.
+  zählte die neuen Verbindungen vorher und nachher, statt sich auf den seltenen roten Fall zu verlassen.
 - **Was ging anders als geplant:**
   - F-1: Ein Ablauf nach den Kopfzeilen verwarf Status und `Retry-After`. Der Slice schließt das mit V-7.
   - Der Umfang wuchs um die Gegenstelle ohne TLS (§1), weil `make test` daran einmal rot war.
