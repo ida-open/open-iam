@@ -43,7 +43,7 @@ außerhalb von `blf-security` und Testkit ab.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Übergabe der Quelle an die Auswertung und kein Fall mit vernichtetem Schlüssel —
-  [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); ohne Leser gäbe
+  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); ohne Leser gäbe
   es dort nichts zu beobachten.
 - Keine Prüfung einer Funktion von `blf-security`, die den Bestand unter anderem Namen herausgibt — `SPEC-082` gibt
   sie dem Review.
@@ -107,7 +107,7 @@ Aussagen-Berührung steht hier gar nicht.
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
 und
-[slice-316](slice-316-explizite-archivabschaltung-anbinden.md).
+[slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md).
 
 **Matrix nach Klassen:**
 
@@ -127,7 +127,7 @@ und
 |---|---|
 | `SPEC-235` Nr. 1 und `SPEC-388` Nr. 1, Spalte Pflicht: `DETERMINISTIC` ohne Quelle scheitert | Q1, Q2, Q3 |
 | `SPEC-101`: Name des Ports im Fehler | Q1 |
-| `SPEC-388` Nr. 1: Policy und Engine getrennt gebunden, auch ohne `blf-policy` | Q4; Übergabe an die Engine mit [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| `SPEC-388` Nr. 1: Policy und Engine getrennt gebunden, auch ohne `blf-policy` | Q4; Übergabe an die Engine mit [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | `SPEC-082`: Name `keys` mit `(`, auch nach Leerraum, Verweis `::keys`, jeder Empfänger, Zeile davor | Q5 |
 | `SPEC-082`: Ausnahme der Deklaration nach `fun`, auch mit Typparametern; erlaubte Orte; `mac` erlaubt | Q6 |
 | `SPEC-082`: auch in der Komposition | Q7 und die Orte im Muster: Die Verdrahtung ist nicht erlaubt |
