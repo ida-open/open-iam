@@ -59,33 +59,33 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Start:** Führt ein registrierter Typ ein `DETERMINISTIC`-Attribut und fehlt `PolicyDataSource`, endet die
+- [x] **Start:** Führt ein registrierter Typ ein `DETERMINISTIC`-Attribut und fehlt `PolicyDataSource`, endet die
       Initialisierung mit `PORT_NOT_CONFIGURED` und dem Namen des Ports. Dasselbe gilt für `PseudonymKeyProvider`, wenn
       ein registrierter Typ ein pseudonymisiertes Attribut führt.
-- [ ] **Architekturregel:** `.a-check.yml` weist den Aufruf von `keys` und den Verweis darauf nach `SPEC-082` ab, mit
+- [x] **Architekturregel:** `.a-check.yml` weist den Aufruf von `keys` und den Verweis darauf nach `SPEC-082` ab, mit
       Beispiel und Gegenproben.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+- [x] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
       Dieser Slice ändert den Start oder die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [ ] `make gates` grün. — Exit 0 auf `d57e566fa`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -204,11 +204,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Kann das Muster in a-check „nicht nach `fun`“ nicht ausdrücken, ist die Regel so nicht baubar. Der Implementer prüft
-  das als Erstes an Q6 — **Ausgang:** bei der Closure.
-- Eine Testkomposition mit `DETERMINISTIC`-Typ ohne Quelle startet danach nicht mehr — **Ausgang:** bei der Closure.
+  das als Erstes an Q6 — **Ausgang:** entfallen, das Muster ist ausdrückbar; Q5 und Q6 belegen es.
+- Eine Testkomposition mit `DETERMINISTIC`-Typ ohne Quelle startet danach nicht mehr — **Ausgang:**
+  entfallen. Beide E2E-Targets endeten auf `d57e566fa` mit Exit 0.
 - Die Basiskomposition verlangte den `PseudonymKeyProvider` nur bei pseudonymisierten Attributen des Typs `identity`.
   `SPEC-235` Nr. 1 verlangt die Ports nach `SPEC-236` bei jeder solchen Definition. Nach dem Review schließt dieser
-  Slice die Lücke selbst (Q8a bis Q8c) — **Ausgang:** bei der Closure.
+  Slice die Lücke selbst — **Ausgang:** entfallen, geschlossen mit Q8a bis Q8c.
 
 ## 7. Closure-Notiz
 
@@ -224,8 +225,45 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Läufe und Befunde trägt der Implementer ein; Lerneintrag, Register, Ausgänge der Risiken und Häkchen folgen bei der
-Closure.
+**Closure, 2026-12-24.** Eine Installation mit einem stabil pseudonymisierten Attribut startet nur noch, wenn die Quelle
+der Gleichheitsformen gebunden ist. Mit einem pseudonymisierten Attribut an irgendeinem Typ verlangt sie außerdem den
+`PseudonymKeyProvider`. Der Fehler nennt den Port und kommt vor der ersten Verbindung. `make architecture-check` weist
+jeden Aufruf von `keys` außerhalb der erlaubten Orte ab.
+
+- **Was hat funktioniert:** Die Frage, ob a-check das Muster ausdrücken kann, war vor dem Bau am gepinnten Image
+  geklärt. Review und Verifikation fanden an der Regel keinen Fehler.
+- **Was ging anders als geplant:**
+  - Die Prüfung steht vor dem Verbindungsvorrat statt im Startblock; dort wäre sie zu spät gekommen.
+  - F-1: Die ältere Prüfung des `PseudonymKeyProvider` las allein den Typ `identity`. Der Slice schließt das mit. Sechs
+    E2E-Klassen starteten ohne den Anbieter und binden ihn nun.
+- **Läufe und Befunde:** Abschnitte unten. Der Gate-Nachweis und die drei Laufnachweise der E2E-Targets nennen
+  `d57e566fa` mit sauberem Arbeitsbaum, kein Fehler, keiner übersprungen. Danach ändern sich allein Markdown-Dateien
+  außerhalb der Referenzanwendung; nach `SPEC-542` Anm. 10 Nr. 6 b) gelten beide E2E-Läufe weiter. `stempel.sh check`
+  nennt keine Einheit ohne gültigen Stempel.
+- **Nachschau:** bestanden, nicht blockierend. N-1 ist mit der Closure behoben: `harness/sensors/test.md` nennt die
+  Fälle zum Schlüsselanbieter und zur Anfrage ohne ausgelieferte Policy.
+- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice, dort auch `make spec-abdeckung`.
+- **Übergaben:**
+  - [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md):
+    `PolicyQuellen.evaluation` ist gebunden und liegt im Dekorator, hat aber noch keinen Leser. slice-615 reicht sie an
+    die Engine.
+  - [slice-296](slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert ebenfalls `Basiskomposition.kt` und
+    `soll.tsv`. Er geht als Zweiter nach `main`, führt beide zusammen und zieht die Sollform nach.
+  - Architect, offen: `SPEC-082` sagt noch, das Review halte den Aufruf von `keys`, bis die Regel in `.a-check.yml`
+    steht; sie steht jetzt dort. Unter „Mehr als nötig“ fehlen Deklarationen mit Klammer in den Typparametern oder mit
+    dem Namen in Backticks (V-4). Der Sensor nennt beides.
+- **Lerneintrag, benannte Lücke:** Die Spezifikation verlangt die Ports bei jeder solchen Typdefinition, die Prüfung las
+  einen festen Typ. Kein Fall hatte einen eigenen Typ, deshalb blieb es seit dem 2026-12-09 unbemerkt. Der Start
+  gelang, und erst das Schreiben des Attributs scheiterte. Q8a und Q8b benutzen einen eigenen Typ.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Gilt eine Pflicht für jeden Typ, benutzt mindestens ein Fall
+  einen anderen Typ als `identity`.
+- **Beobachtungs-Register:** Belege zu
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-634.md) (F-1, V-1),
+  [Kommentar neben dem Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-634.md) (F-1,
+  V-5) und
+  [Target-Zeile hinter dem Inhalt](../observations/BEO-ALL/target-zeile-hinter-dem-inhalt/evidence/slice-634.md) (N-1).
+  F-2, V-2 und V-4 ohne Eintrag: im Slice nachgetragen bzw. an den Architect.
+- **Risiken aus §6:** alle drei entfallen; Begründung dort.
 
 ### Läufe
 
@@ -238,7 +276,7 @@ Vor dem Review, Basis `4ce502cbe`:
 | `make gates` | `2b32a01ec` | 0 |
 
 Abschlussläufe nach dem Merge von `main` (`8f21f8284`), nacheinander am 2026-12-24. Zwischen `a852790cc` und `d57e566fa`
-ändern sich allein Stempel und Matrix, danach allein dieser Plan.
+ändern sich allein Stempel und Matrix, danach allein Markdown-Dateien.
 
 | Target | Commit | Exit |
 |---|---|---|
