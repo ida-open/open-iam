@@ -25,8 +25,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0084](../../adr/0084-merkmal-der-installation-vor-den-schritten-des-restores.md)
 (Abgrenzung)
 
-**Berührte Spec-Stellen:** `SPEC-492` Nr. 1 bis 6, Nr. 7 b) und c) · `SPEC-486` · `SPEC-462` Nr. 6 · `SPEC-402` Nr. 3 ·
-`SPEC-428` Nr. 3 a) · `SPEC-429` Nr. 1 · `SPEC-441` Nr. 5 · `SPEC-386` Nr. 6 · `SPEC-301` Nr. 6 a) · `SPEC-166` ·
+**Berührte Spec-Stellen:** `SPEC-492` Nr. 1, 2, Nr. 3 b) bis g), Nr. 5, 6, Nr. 7 b) und c) · `SPEC-486` · `SPEC-402` Nr.
+3 · `SPEC-428` Nr. 3 a) · `SPEC-429` Nr. 1 · `SPEC-441` Nr. 5 · `SPEC-386` Nr. 6 · `SPEC-301` Nr. 6 a) · `SPEC-166` ·
 `SPEC-493` · `SPEC-128` · `SPEC-085` (`E2E-041`, `E2E-044`) · `SPEC-057` (`SEC-87`, `SEC-88`) — gelesen, nicht
 geändert.
 
@@ -45,16 +45,17 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ohne Messaging-Adapter stellt der Prozess jedes Ereignis nach dem Commit an die angemeldeten Verbraucher zu
-und setzt wartende Instanzen fort, auch nach Fehlern und Neustart. Ein Verbraucher, der nicht annimmt, hält weder
-andere Verbraucher noch Instanzen auf.
+**Ziel:** Ohne Messaging-Adapter stellt der Prozess jedes Ereignis nach dem Commit an die angemeldeten Verbraucher zu,
+auch nach Fehlern und Neustart. Ein Verbraucher, der nicht annimmt, hält weder andere Verbraucher noch Instanzen auf.
 
-**Befund:** `EVENT_PROCESSING` und `EVENT_DELIVERY` stehen allein in `Work.kt`. `unhandled`, `markHandled`, `unsent`
-und `markSent` haben in der Persistenz eine Umsetzung und im Kern keinen Aufrufer. Eine wartende Instanz läuft in der
-Basiskomposition deshalb nicht über die Outbox weiter, und `sentAt` entsteht nie.
+**Befund:** `EVENT_DELIVERY` steht allein in `Work.kt`. `unsent` und `markSent` haben in der Persistenz eine Umsetzung
+und im Kern keinen Aufrufer; `sentAt` entsteht deshalb nie.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Wartende Instanzen fortsetzen und `handledAt` setzen (`EVENT_PROCESSING`, `SPEC-492` Nr. 3 a)) —
+  [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I1 bis I3, I5 bis
+  I13), am 2026-12-24 vorgezogen, weil slice-296 erst danach schließen kann. Hier bleiben I4 und der Zustellteil von I5.
 - Das Merkmal der Installation anlegen und entfernen (`SPEC-492` Nr. 7 a), d), e), `deliveryReturn`) — das löst erst
   ein Prozess mit Messaging-Adapter aus, und den bringt
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md). Tabelle, geteilte Sperre und die
@@ -75,10 +76,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Wartende Instanzen:** `EVENT_PROCESSING` verarbeitet jede offene Zeile genau einmal wirksam und unabhängig von
-      Verbrauchern (I1 bis I5).
-- [ ] **Verbraucher:** `EVENT_DELIVERY` stellt jedem Verbraucher jede Zeile seiner Typen mindestens einmal zu; nichts
-      wird verworfen (Z1 bis Z10).
+- [ ] **Verbraucher:** `EVENT_DELIVERY` stellt jedem Verbraucher jede Zeile seiner Typen mindestens einmal zu, hält
+      wartende Instanzen nicht auf, und nichts wird verworfen (I4, I5, Z1 bis Z11).
 - [ ] **Szenarien:** `E2E-041`, `E2E-044`, `SEC-87` und `SEC-88` laufen in `make e2e-embedded` (X1 bis X4).
 
 ### Abnahme- und Closure-Pflichten
@@ -115,15 +114,17 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (zwei Arbeiten für `BackgroundWorkPort`, Anmeldung der Verbraucher, Zählung und `WARN`) | neu | I und Z |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (`EVENT_DELIVERY` für `BackgroundWorkPort`, Anmeldung der Verbraucher, Zählung und `WARN`) | neu | I4, I5 und Z |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/BrokerIntakeBinding.kt` | update | Anmeldung mit und ohne Adapter aus einer Prüfung |
 | `blf/core/blf-engine/src/main/resources/META-INF/open-iam/schema/blf-engine.yaml`, DDL und neutrale Schemas der Persistenz | update | `blf_installation_messaging`, aus den neutralen Daten erzeugt |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Persistence.kt`, Signaturstand der Ports, Persistenzadapter und Testkit | update | geteilte Sperre und Lesen des Merkmals, mit Vertragsfall |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` und ihr Worker | update | beide Arbeiten und Verbraucher eingebunden |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` und ihr Worker | update | `EVENT_DELIVERY` und Verbraucher eingebunden; `EVENT_PROCESSING` bindet slice-735 |
 | `blf/core/blf-engine/src/test/`, `blf/testing/blf-testing/src/test/`, `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | Fälle je Teststufe |
 | `docs/user/`, `docs/developer/spec-abdeckung.md`, `harness/sensors/durchstich.md`, `harness/README.md` §Sensors | update | Pflichten des Betreibers aus Nr. 3 g); Matrix und Beschreibung |
 
-**Größe:** etwa 8 Kotlin-Dateien im Hauptcode und eine Tabelle.
+**Größe:** etwa 7 Kotlin-Dateien im Hauptcode und eine Tabelle.
+
+I1 bis I3 und I6 bis I13 stehen in slice-735; die Nummern bleiben dort. Alle Zellen hier sind ungeprüft.
 
 **Zustandsraum:** Zeile (`handledAt`, `sentAt` je gesetzt oder nicht) × Verbraucher des Typs (keiner, einer, zwei) ×
 Antwort (`ACKNOWLEDGE`, `RETRY`, Ausnahme, Abbruch) × Mandant (aktiv, gesperrt) × Merkmal (fehlt, besteht) × Adapter
@@ -133,11 +134,8 @@ Antwort (`ACKNOWLEDGE`, `RETRY`, Ausnahme, Abbruch) × Mandant (aktiv, gesperrt)
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| I1 | wartende Instanz, passendes Ereignis | Instanz läuft einmal weiter; `handledAt` in derselben Transaktion; Urheber aus der Zeile | Unit, Integration | `handledAt` in eigener Transaktion |
-| I2 | Abbruch vor dem Commit; zwei Worker zugleich | genau eine Fortsetzung | Integration | Zeile ohne Sperre gelesen |
-| I3 | Zeile ohne wartende Instanz | `handledAt` gesetzt, keine Wirkung | Unit | Zeile bleibt offen |
-| I4 | Verbraucher nimmt dauerhaft nicht an | Instanzen laufen weiter | Unit | beide Teile in einer Schleife |
-| I5 | gesperrter Mandant, je Teil | Verarbeitung wie beim Empfang über `MessageIntakePort`; Zustellung nach `SPEC-301` Nr. 6 a) | Unit | Sperre gilt für keinen oder für beide Teile gleich |
+| I4 | Verbraucher nimmt dauerhaft nicht an; daneben eine wartende Instanz mit passendem Ereignis | die Instanz läuft weiter, `handledAt` ist gesetzt, die Zeile bleibt ohne `sentAt` | Unit | Zustellung und Verarbeitung in einer Schleife |
+| I5 | gesperrter Mandant, daneben ein aktiver, Zustellteil | die Zustellung an Verbraucher folgt `SPEC-301` Nr. 6 a) wie der Versand; `sentAt` entsteht nicht, solange `handledAt` fehlt; der aktive Mandant läuft | Unit | `sentAt` ohne `handledAt` in der Sperre |
 | Z1 | Anmeldung: `consumerId` außerhalb des Musters, doppelt; `types` leer oder unbekannt; Adapter gebunden ohne Erklärung | je `EVENT_CONFIGURATION_INVALID`, die Initialisierung scheitert; Grenzwerte 1 und 64 Zeichen gelingen | Unit | je Verstoß: Prüfung entfällt |
 | Z2 | Hülle | `type`, `tenantId`, `messageId`, Trace-Kontext und `body` byte-gleich wie in der Zeile; keine Urheber | Unit | `body` neu geschrieben; Urheber im Header |
 | Z3 | zwei Verbraucher, einer nimmt an | der andere erhält die Zeile erneut; `sentAt` erst nach beiden | Unit | `sentAt` nach der ersten Annahme |
@@ -146,9 +144,10 @@ Antwort (`ACKNOWLEDGE`, `RETRY`, Ausnahme, Abbruch) × Mandant (aktiv, gesperrt)
 | Z6 | kein Verbraucher des Typs | `sentAt` nach `handledAt`, vorher nicht | Unit | `sentAt` ohne `handledAt` |
 | Z7 | `sentAt` gesetzt | Inhalt entfällt; die Zeile entfällt nach der Frist; keine erneute Zustellung | Integration | Inhalt bleibt |
 | Z8 | gescheiterter Versuch | Zähler je Versuch mit `consumer`; ein `WARN` mit den fünf Feldern, ohne Inhalt und ohne Text der Ausnahme | Unit | Text der Ausnahme im Log |
-| Z9 | vor `READY`, nach `shutdown`, mit Messaging-Adapter | keine Wirkung, kein Verbraucher gerufen | Unit | Arbeit beginnt vor `READY` |
+| Z9 | vor `READY`, nach `shutdown`, mit Messaging-Adapter | kein Verbraucher gerufen, kein `sentAt`; die Verarbeitung der Instanzen dazu: I9 in slice-735 | Unit | Arbeit beginnt vor `READY` |
 | Z10 | Merkmal besteht: vor dem Start; entsteht zwischen Lesen und Setzen | kein Verbraucher gerufen bzw. nichts gesetzt; ein `WARN` beim ersten Antreffen | Unit, Integration | Sperre ohne erneutes Lesen; Merkmal allein beim Start gelesen |
-| X1 | `E2E-041` | wie im Szenario, mit Neustart nach dem Commit vor der Zustellung und zweitem Aufbau mit Adapter | E2E | Worker nicht eingebunden |
+| Z11 | gesperrter Mandant, zwei Läufe; zwei Verbraucher haben die Zeile im ersten quittiert, `handledAt` fehlt weiter | je Verbraucher ein Aufruf: Solange `handledAt` fehlt, erhält ein Verbraucher, der eine Zeile quittiert hat, sie nicht bei jedem Lauf erneut | Unit | Quittung zählt erst mit `sentAt` |
+| X1 | `E2E-041` | wie im Szenario, mit Neustart nach dem Commit vor der Zustellung und zweitem Aufbau mit Adapter; der Instanzteil allein: I10 in slice-735 | E2E | Worker nicht eingebunden |
 | X2 | `E2E-044` | wie im Szenario | E2E | Umlauf endet nach der ersten Gruppe |
 | X3 | `SEC-87` | beide Mandanten mit ihrer `tenantId`; weder Canary noch Pseudonym noch Urheber; der zweite Verbraucher erhält nichts | E2E | Typ des Verbrauchers nicht verglichen |
 | X4 | `SEC-88` | jede Zeile bleibt mit Inhalt; Zähler und `WARN` je Versuch; `sentAt` nach der Annahme | E2E | Zeile nach mehreren Versuchen abgeschlossen |
@@ -159,14 +158,14 @@ Antwort (`ACKNOWLEDGE`, `RETRY`, Ausnahme, Abbruch) × Mandant (aktiv, gesperrt)
 |---|---|
 | `SPEC-492` Nr. 1 Anmeldung | Z1 |
 | Nr. 2 Hülle | Z2, X3 |
-| Nr. 3 a) wartende Instanzen | I1 bis I4 |
+| Nr. 3 a) wartende Instanzen | Ausnahme: [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md); dass Verbraucher sie nicht aufhalten: I4 |
 | Nr. 3 b) Umlauf | Z5, X2 |
-| Nr. 3 c), d) mindestens einmal, Backoff, kein Verwerfen | Z3, Z4 |
+| Nr. 3 c), d) mindestens einmal, Backoff, kein Verwerfen | Z3, Z4, Z11 |
 | Nr. 3 e) Signal | Z8, X4 |
 | Nr. 3 f) `sentAt` | Z3, Z6, Z7 |
 | Nr. 3 g) gleiche Verbraucher in allen Instanzen | Ausnahme: Pflicht des Betreibers, steht in der Anwenderdokumentation |
-| Nr. 4 Urheber, kein Prüfwert | I1 |
-| Nr. 5 gesperrter Mandant | I5 |
+| Nr. 4 Urheber, kein Prüfwert | Ausnahme: I1 in slice-735; die Hülle für Verbraucher trägt keine Urheber: Z2 |
+| Nr. 5 gesperrter Mandant, Zustellung an Verbraucher | I5, Z11; Verarbeitung der Instanzen: I5 in slice-735 |
 | Nr. 6 Lauf | Z9, X1 |
 | Nr. 7 b), c) | Z10 |
 | Nr. 7 a), d), e), Nr. 8 | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), weil sie einen Messaging-Adapter brauchen |
@@ -174,7 +173,7 @@ Antwort (`ACKNOWLEDGE`, `RETRY`, Ausnahme, Abbruch) × Mandant (aktiv, gesperrt)
 | [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md), Fitness Function, Zeile „E2E ohne Messaging-Adapter“ | X1, X2; `E2E-045` und `E2E-047` in [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md), Fitness Function, Zeilen „Security-Negativtests“: `SEC-87`, `SEC-88` | X3, X4 in `make e2e-embedded`; das Soll-Target der ADR ist nicht gebaut |
 | [ADR-0006](../../adr/0006-transaktionale-outbox.md), Fitness Function, Zeile „Smoke der Basiskomposition“ | X1 (Neustart nach dem Commit) |
-| DoD Wartende Instanzen / Verbraucher / Szenarien | I1 bis I5 / Z1 bis Z10 / X1 bis X4 |
+| DoD Verbraucher / Szenarien | I4, I5, Z1 bis Z11 / X1 bis X4 |
 
 ## 4. Trigger
 
@@ -182,7 +181,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Der Operator gibt den Bau eigens frei.
-[wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
+[wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
+[slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md)
+liegt in `done/`, und
 [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) liegt in `done/` oder nicht in
 `in-progress/`: Beide ändern den Worker.
 
@@ -192,7 +193,7 @@ Nr. 8 darauf aufsetzt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): I1 bis I5 gehen voraus, Z und X folgen in einem eigenen Slice.
+- `in-progress` → `next` (zu groß): Das Merkmal der Installation (Z10) geht mit seiner Tabelle in einen eigenen Slice.
 - `in-progress` → `open` (blockiert): Die geteilte Sperre auf das Merkmal passt in keine Stelle der Sperrreihenfolge
   aus `SPEC-386` Nr. 6; der Architect entscheidet.
 
@@ -214,8 +215,8 @@ dasteht.
 
 - Bis [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) legt nichts das Merkmal an;
   Z10 stellt es im Test her. Der Fall belegt damit das Lesen, nicht das Anlegen — **Ausgang:** bei der Closure.
-- Die Outbox-Zeilen vorhandener Bestände haben weder `handledAt` noch `sentAt`; der erste Lauf arbeitet sie alle ab. Es
-  gibt kein Release, der Umlauf in Gruppen begrenzt die Last — **Ausgang:** bei der Closure.
+- Die Outbox-Zeilen vorhandener Bestände haben kein `sentAt`; der erste Lauf stellt sie alle zu. Es gibt kein Release,
+  der Umlauf in Gruppen begrenzt die Last — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
