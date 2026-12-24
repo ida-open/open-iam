@@ -154,7 +154,7 @@ auf Typen mit aktiver Validierung sind gesperrt, bis slice-696 sie auswertet.
 | Anlage, Änderung, Relation, Rückschreibung, Entzug, Löschung; Audit, Ladeaudit, PostgreSQL-Fall, REG-E2E-013 (Objektteil) | gebaut | — |
 | Vergleich pseudonymisierter Werte über Gleichheitsformen und Aufheben der Pfadsperre für `REJECT` | nicht in diesem Slice | [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) |
 | Prozessbefehl: Sperre bei aktivem `REJECT` | in diesem Slice, Zeilen PB-1 bis PB-5 | — |
-| Prozessbefehl: Auswertung | nicht in diesem Slice | [slice-696](../open/slice-696-validierungen-am-prozessbefehl-auswerten.md) |
+| Prozessbefehl: Auswertung | nicht in diesem Slice | [slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md) |
 | Prüfung auf eigene Vorteile bei einer neu angelegten ruhenden Beziehung (Befund F-3 des zweiten Reviews) | nicht in diesem Slice, siehe §6 | slice-623 |
 
 **Anschluss an den Schreibpfad:** Die Regeln laufen nach Pseudonymisierung und Eindeutigkeit am vorgesehenen Stand
@@ -418,7 +418,7 @@ mit `PORT_NOT_CONFIGURED`.
   [Kotlin-Zeile über 120 Zeichen](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-302.md)
   (F-3, F-4, N-2) und
   [Plan-Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-302.md) (V-5).
-- **Folge-Slices:** [slice-696](../open/slice-696-validierungen-am-prozessbefehl-auswerten.md)
+- **Folge-Slices:** [slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md)
   (Prozessbefehl, auch N-3),
   [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Gleichheitsformen),
   [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md) (Entzug im Writer),

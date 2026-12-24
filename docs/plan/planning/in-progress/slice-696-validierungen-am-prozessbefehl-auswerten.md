@@ -72,18 +72,18 @@ reicht die Validierungen an beide Handler, `Basiskomposition` und `BlfModelCompo
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Vergleich pseudonymisierter Werte über Gleichheitsformen —
-  [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet ihn danach an beide Wege.
+  [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet ihn danach an beide Wege.
 - Keine ungezählte Wiederholung bei `PSEUDONYMIZATION_UNAVAILABLE` —
-  [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md). Dieser Slice
+  [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md). Dieser Slice
   hält allein fest, dass der Code keinen Rückgriff auf O auslöst.
-- Kein `DECIDE` und kein `REQUEST_ACTION` — [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+- Kein `DECIDE` und kein `REQUEST_ACTION` — [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 - Keine Szenarien `PSEUDO-E2E-024` (d) und (e) —
-  [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+  [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Kein eigener Vorteil einer neuen, ruhenden Beziehung —
-  [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md).
+  [slice-623](../open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md).
 - Kein Weiterlaufen mit O, wenn N ohne eigenen Vorteil an einer Validierung scheitert, und keines nach einem endgültigen
   eigenen Vorteil ([ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md)) —
-  [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Er folgt auf diesen Slice.
+  [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Er folgt auf diesen Slice.
 - Keine Validierung bei `ASSIGN_ROLE`, `END_ASSIGNMENT` und `REQUEST_ASSIGNMENT`: Sie schreiben keine nicht verwaltete
   Relation (`SPEC-461` Nr. 3 a)).
 
@@ -184,7 +184,7 @@ D1 (Abweisung), D2a, D2c, D2g, D2h, D2i und den E2E-Läufen von A1 und A2 mit ve
 von O kein
 Entzug; nur dann bleibt es nach
 [ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md) bei dieser Erwartung. Folgt einer, trägt
-den Fall [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
+den Fall [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -229,11 +229,11 @@ den Fall [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weite
 | e): Zurückschreiben | Ausnahme: kein Befehl eines Prozesses |
 | `SPEC-401` Nr. 3 b): Vorbereitung führt alle fachlichen Prüfungen aus und schreibt nichts | A1, W1 |
 | Nr. 3 e): `CommandRejected` mit `event`; Rollback; keine Aufzeichnung; Folge nach `retryPolicy` | A1, D1; A1, B2; B3; B3 |
-| Nr. 3 e) (1): gefangene Ausnahme und frühere Befehle einer Activity | Ausnahme: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md); der Prozesskern führt noch keine Activity aus |
+| Nr. 3 e) (1): gefangene Ausnahme und frühere Befehle einer Activity | Ausnahme: [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md); der Prozesskern führt noch keine Activity aus |
 | Nr. 3 e) (3): Ausfall der Vorteilsprüfung ohne Versuch | W3 |
-| Nr. 3 e) (3): `PSEUDONYMIZATION_UNAVAILABLE` ohne Versuch | Ausnahme: [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); kein Rückgriff W5 |
+| Nr. 3 e) (3): `PSEUDONYMIZATION_UNAVAILABLE` ohne Versuch | Ausnahme: [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); kein Rückgriff W5 |
 | Nr. 4 d) mit `SPEC-440` Nr. 5: der eigene Vorteil und der Ausfall seiner Prüfung gehen der Validierung vor, sonst gilt der zuerst gefundene Fehler | W1, W3, W4; W2 |
-| `SPEC-123`, „Ausgewertete Regeln“ a) bis c) | D1; ausgeführte `EVALUATE_RULE` der Instanz [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
+| `SPEC-123`, „Ausgewertete Regeln“ a) bis c) | D1; ausgeführte `EVALUATE_RULE` der Instanz [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | `SPEC-041` i): Ladeaudit | A7 |
 | `SPEC-402` Nr. 7 f), `SPEC-401` Nr. 2: gelesene Positionen und Kantenmengen, auch leere, gleich ob zutreffend; geschriebene Position; vor der Vorteilsprüfung; allein am Prozessbefehl | D2a bis D2c, D2i; D2e; D2a; D2f |
 | `SPEC-402` Nr. 7 d): Urheber nach dem Wert, in derselben Transaktion | D2h |
@@ -259,14 +259,14 @@ freigegeben (erfüllt am 2026-12-24). §3 ist gegen `main` am Stand `e51c80c4b` 
 Befunde F-1 bis F-7 des [Startreviews](../../../reviews/2026-12-24-plan-slice-696-startreview.md) sind eingearbeitet.
 slice-651 geht voraus, weil er die Wahl zwischen N und O ändert, die W1 bis W5 prüfen, dazu
 `ProzessStandwahlPostgresTest.kt`; eine Zusage von ihm braucht dieser Slice nicht.
-[slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
-[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) ändern den Prozessschritt, den W1 bis W5 und B3
+[slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
+[slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) ändern den Prozessschritt, den W1 bis W5 und B3
 prüfen, slice-641 auch `ObjectProcessObjectCommands.kt` und `ProzessStandwahlPostgresTest.kt`; dieser Slice läuft nicht
 neben ihnen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) beginnt, bevor
-[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) beginnt, bevor `wave-004-kern`
+[slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) beginnt, bevor
+[slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) beginnt, bevor `wave-004-kern`
 schließt und damit vor dem ersten Release (`wave-008-release`): Bis dahin ist ein Prozessbefehl auf Typen mit aktiver
 `REJECT`-Regel gesperrt.
 

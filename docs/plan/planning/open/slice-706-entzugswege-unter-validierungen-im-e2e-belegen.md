@@ -167,7 +167,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) aus `wave-014-nachtraege-am-kern`
   (Bestätigen): B3,
 - [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
-  [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md) (Validierung am Objektport und am
+  [slice-696](../in-progress/slice-696-validierungen-am-prozessbefehl-auswerten.md) (Validierung am Objektport und am
   Prozessbefehl): G1 bis G3.
 
 Der Planner liest §3 dann gegen den Stand auf `main`.
