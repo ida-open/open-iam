@@ -187,7 +187,8 @@ E2E in `ProzessValidierungPostgresTest`, den Teil zum Ziel ein Unit-Fall.
 **Zu A7:** Neben der Validierung lädt auch der gebundene Rechtevergleich die aktiven Regelstände und weist denselben
 Ladefehler vorher ab. Der Unit-Fall fährt deshalb zusätzlich ohne Rechtevergleich; dort lädt allein die Validierung.
 Ein Rückgriff auf O nach einem Ladefehler hätte dasselbe Ergebnis, weil O denselben Stand lädt; diese Mutation macht
-den Fall nicht rot.
+den Fall nicht rot. In der Stufe E2E lädt außerdem die Ereignisannahme des Prozesskerns jeden aktiven Stand; der Fall
+wird dort erst rot, wenn alle diese Stellen den Ladefehler übergehen.
 
 **Prüferlisten von `make process-proof-check`:** nach diesem Plan ohne Änderung. Ändert der Bau doch `ProcessKernel`,
 `ProcessCommandStep` oder den Konstruktor von `Basiskomposition`, zieht er `tools/repo/process-proof/soll.tsv` nach und
