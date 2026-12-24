@@ -111,8 +111,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `.a-check.yml` | update | Drei Schalter, Kopfkommentar mit [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) und vier Schlüsseln |
 | `tools/repo/architecture-check.sh` | update | Abweisung der zwei weiteren Schlüssel an jeder Stelle und in jeder Quotung |
 | `tools/repo/architecture-fixtures.sh` | update | Schreibweisen in `schluessel`, Zahl in `beispiele_soll` |
-| `tools/repo/architecture/beispiele/` (`baum/`, `erwartet.txt`) | update | Zwei neue Dateien; zweite Zeile zu Beispiel 17; Befunde der übrigen Beispiele unverändert |
-| `harness/sensors/architecture-check.md`, `harness/README.md`, `repo.mk`, `docs/developer/bauen-und-testen.md` | update | Vertrag, Regelquellen, Beispiele, Grenzen; Hilfetext |
+| `tools/repo/architecture/beispiele/` (`baum/`, `erwartet.txt`) | update | Dateien zu B44 und B45; zweite Zeile zu Beispiel 17; Befunde der übrigen Beispiele unverändert |
+| `harness/sensors/architecture-check.md`, `harness/README.md` | update | Vertrag, Regelquellen, Beispiele, Grenzen |
+| `repo.mk`, `docs/developer/bauen-und-testen.md` | keine | Hilfetexte sind zutreffend und nennen keine Zahl (Abgleich unten) |
 | `.harness/skills/reviewer.md` | update | Verbietende Zeilen, rollenwidriger Import aus Java, Eintrag in `allowed_imports` ohne Grundlage als HIGH |
 | `stempel/` | update | Stempel aus `make gates` (`AGENTS.md` §3.8) |
 
@@ -127,7 +128,71 @@ Aussagen-Berührung steht hier gar nicht.
 | Beispiel 18 | je Typmodul ein `construct-leak`, unverändert | `java.io` aus der Sperrliste entfernt |
 | Bestand | `make architecture-check` ohne Befund | ein nicht zugelassener Import in einem Typmodul, in einer Wegwerfkopie |
 
-Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-progress` hier ein.
+### Abgleich mit dem Bestand (2026-12-24, Stand `5f6a97b0e`)
+
+- **Nummern:** `beispiele_soll` steht auf 43. Der Import im Typmodul wird B44, die Quelldatei ohne Schicht B45.
+- **Liste der Importe:** Die drei Typmodule importieren allein aus `io.github.pt9912.openiam.blf.api`. Die Liste aus
+  [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 2 b) deckt den Bestand;
+  sie bleibt, wie sie dort steht.
+- **Probe in einer Wegwerfkopie** mit den drei Schaltern und dem gepinnten a-check: Der Bestand hat keinen Befund. Die
+  Beispiele B01 bis B43 behalten ihre Befunde, B17 bekommt `app-impurity` dazu. Ein Eintrag der Liste ohne Punkt am
+  Ende trifft genau: `java.time.InstantSource` ist trotz `java.time.Instant` ein Befund.
+- **Schlüssel:** a-check nimmt `ignore_configurations` unter `build_edges` und `acknowledge` an `kern-port` in jeder
+  der geprüften Quotungen an. `acknowledge` steht in der Zeile der Schicht; das Skript setzt die Form dort ein, statt
+  sie anzuhängen.
+- **Hilfetexte:** `repo.mk` und `docs/developer/bauen-und-testen.md` nennen keine Zahl und beschreiben den Prüfer
+  zutreffend. Beide bleiben unverändert, damit entfällt auch der Auslöser der E2E nach `SPEC-542` Anm. 10 Nr. 7.
+- **Stempel:** Eingang des Satzes `fixtures-architecture-check` sind `.a-check.yml`, beide Skripte und der Beispielbaum;
+  `tools/repo/stempel.sh` ändert sich nicht.
+- **Skill:** Die Logik im Typmodul hält der Test aus
+  [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md); sie kommt nicht unter die Regeln ohne Gate.
+
+### Matrix je Eingang
+
+Jede Zelle außer C1 läuft in `make architecture-fixtures`. „Kein Befund“ heißt eine Zeile `pfad:0: ohne-befund`.
+
+| Zelle | Eingang | Ausgang (Spec-Stelle) | Rote Mutation |
+|---|---|---|---|
+| Q1 | B17: ausgeschriebener `java.sql.Connection` im Kern | `app-impurity` und `construct-leak` an einer Zeile (`SPEC-082`, `SPEC-279` Nr. 4) | `qualified_names` entfernt; `java.sql` aus `tech` entfernt; Muster aus `constructs` entfernt |
+| I1 | B44, Kotlin: Import von `java.util.concurrent.atomic.AtomicLong` im Typmodul | `import-unlisted` (`SPEC-076` d), `SPEC-082`) | `allowed_imports` entfernt; `AtomicLong` in die Liste; Eintrag `java.util.` |
+| I2 | B44, Kotlin: `java.util.*` | `import-unlisted` (`SPEC-076` d)) | Eintrag `java.util.` |
+| I3 | B44, Kotlin: `kotlin.collections.List` | `import-unlisted` (`SPEC-076` d)) | Eintrag `kotlin.` |
+| I4 | B44, Kotlin: `java.time.InstantSource`, Name beginnt mit einem Eintrag | `import-unlisted` (`SPEC-076` d) „genauer Eintrag“) | Eintrag `java.time.` |
+| I5 | B44, Java: die fünf Typen des JDK, eine Annotation aus `blf-api`, eine Kotlin-Klasse des eigenen Typmoduls | kein Befund (`SPEC-076` d)) | je Eintrag der Liste einer entfernt |
+| I6 | B44, Java: Import von `java.util.Map` | `import-unlisted` (`SPEC-076` d)) | `allowed_imports` entfernt; Eintrag `java.util.` |
+| S1 | B45, Kotlin: Quelldatei in einem Verzeichnis ohne Schicht | `layer-unassigned` (`SPEC-279` Nr. 2) | `coverage: fail` entfernt; ein Schicht-Glob trifft das Verzeichnis |
+| S2 | B45, Java: dasselbe | `layer-unassigned` (`SPEC-279` Nr. 2) | wie S1; `**/*.java` unter `exclude` |
+| N1 | B18: je Typmodul ein ausgeschriebener Name der Sperrliste | je `construct-leak`, unverändert (`SPEC-076` d)) | `java.io` aus der Sperrliste entfernt |
+| K1 | `ignore_configurations` unter `build_edges`: ohne, in doppelten und in einfachen Anführungszeichen, als Escape, als Block | Exit 2 vor a-check (`SPEC-080`, `SPEC-082`) | Schlüssel aus der Prüfung entfernt; Escape: die Prüfung der Escapes entfernt |
+| K2 | `acknowledge` an der Schicht `kern-port`, dieselben vier Quotungen | Exit 2 vor a-check (`SPEC-080`, `SPEC-082`) | wie K1 |
+| K3 | `allow` und `markers.ignore_symbols`, wie bisher | Exit 2 vor a-check (`SPEC-080`) | je Schlüssel aus der Prüfung entfernt |
+| C1 | Bestand | `make architecture-check` Exit 0 ohne Befund | Import von `AtomicLong` in ein Typmodul des Bestands; ein Wert aus `java.sql` ausgeschrieben im Kern; Quelldatei ohne Schicht |
+
+### Satztabelle
+
+| Satz | Träger |
+|---|---|
+| DoD 1 „`qualified_names: [kotlin]`“ | Q1 |
+| DoD 1 „`allowed_imports` … mit genau den Einträgen“ | I1 bis I6: I5 hält jeden Eintrag, I1 bis I4 und I6 halten die Form; ein weiterer Eintrag ist Ausnahme: Review ([ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) §Konsequenzen) |
+| DoD 1 „`coverage: fail`“ | S1, S2 |
+| DoD 1 „der Bestand ist ohne Befund“ | C1 |
+| DoD 1 „weist auch `ignore_configurations` und `acknowledge` … ab“ | K1, K2 |
+| DoD 2 | Q1, I1, S1, K1 bis K3 |
+| DoD 3 | Ausnahme: Dokumente, Review; Links und Zellenlänge hält `make docs-check` |
+| `SPEC-076` „in Kotlin über die Muster der Technik wie einen Import, sonst über Textmuster“ | Q1; Java-Hälfte Ausnahme: Variante derselben Zeile nach [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 6 |
+| `SPEC-076` Vorlagen-Ausdruck, Java-Import einer Kotlin-Klasse | Ausnahme: benannte Grenzen, Sensor-Beschreibung und Review; Proben der ADR |
+| `SPEC-076` d) „geschlossene Liste für Importe“ mit Einträgen, Paketen, Wildcard und Standardbibliothek | I1 bis I6 |
+| `SPEC-076` d) Sperrliste | N1; ihre Grenzen Ausnahme: Review |
+| `SPEC-076` d) Allowlist der Build-Datei, Prozessor `blf-type-processor` | Ausnahme: dieser Slice ändert die Zeilen unter `shapes` nicht |
+| `SPEC-080` „einen der Schlüssel … Exit `2`“, „die beiden letzten an jeder Stelle“ | K1 bis K3, je Schlüssel am Fundort, an dem a-check ihn annimmt; der Block in K1 zeigt eine zweite Stelle |
+| `SPEC-082` Zeilen `ARCH-NEG-12`, ausgeschriebener Name, Quelldatei ohne Schicht | N1 und I1; Q1; S1 |
+| `SPEC-082` „für jeden der vier Schlüssel“ | K1 bis K3 |
+| `SPEC-253` Nr. 1 a) „Liste der Importe“ | I1 bis I6 |
+| `SPEC-254` Typen, die ein Import voraussetzt | I5 |
+| `SPEC-279` Nr. 2 „ist ein Befund“ | S1, S2; Modul ohne Quelldatei und fehlende Wurzel Ausnahme: Review nach demselben Satz |
+| `SPEC-279` Nr. 3 und Nr. 4 `HEX-02` „auch für ausgeschriebene Namen der Technik ohne Import“ | Q1 |
+| `SPEC-057` `SEC-26` (a) Import außerhalb der Liste | I1; Abhängigkeit in der Build-Datei Ausnahme: Allowlist unverändert; Methode: Test aus [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) |
+| `SPEC-113` Anm. 2 | I1 bis I6, N1, Q1; `residualRisk` Ausnahme: Security Owner |
 
 ## 4. Trigger
 
