@@ -48,7 +48,7 @@ Restore-Test braucht eine eigene Umgebung mit Sicherung, WAL-Archiv und getrennt
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Bau der Wiederanwendung — Löschprotokoll und Vermerke liefert slice-315, die Restore-Angabe
-  [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md), das
+  [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md), das
   Einschränkungsprotokoll
   [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), das
   Zurückhalten
@@ -145,7 +145,7 @@ Pflichtläufen. Heute steht er dort nicht, und `SPEC-203` Nr. 4 nennt keinen Nam
 
 **Start** (`next` → `in-progress`): [wave-008-release](../in-progress/roadmap.md#nächste-wellen) ist eröffnet;
 [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md),
-[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md),
+[slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md),
 [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) und
 [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md)
 liegen in `done/`.

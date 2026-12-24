@@ -294,7 +294,7 @@ fehlende Tabelle im Aufruf des Tests verdecken.
 | M-12 | `make test`, Löschlauf für A: Nach der 0 von `eraseTenant`, vor dem letzten Schritt (`SPEC-301` Nr. 5 c)), startet eine Instanz mit neuer `restoreId` und schreibt die Marke in `blf_operator_binding_state` (`SPEC-446` Nr. 5) | Nach `DELETED` führt die Tabelle keine Zeile von A; die Zeilen von B sind unverändert | Letzter Schritt entfernt die Marken nicht erneut |
 
 M-12 kommt aus der Closure von
-[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md): `applyRestore`
+[slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md): `applyRestore`
 schreibt die Marke, solange der Mandant nicht `DELETED` ist, auch während sein Löschlauf läuft.
 
 Für ausstehende Einträge des Einschränkungsprotokolls gilt dieselbe Regel wie für Vermerke. Ihren Versand baut
@@ -400,7 +400,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Der Nachtrag des Architects gilt auf `main`: Das Löschen einer Identität entfernt offene und vollzogene Zuordnungen,
   regulär und bei der Wiederanwendung, mit `BES-E2E-055`.
   [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`.
-- [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in `done/`:
+- [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in `done/`:
   L-3 und der zweite Lauf von `BES-E2E-055` initialisieren auch mit `RestoreNotice`.
 - Der Architect hat die zweite Zuordnung derselben Identität im selben Ziel festgelegt. `iam_account_adoption` hat den
   Schlüssel aus `target_id` und `identity_id`, und die vollzogene Zuordnung bleibt bestehen. Eine zweite entsteht beim
