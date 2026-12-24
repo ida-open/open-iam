@@ -44,36 +44,36 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Vertrag:** Die Szenarien von `resumeTarget` und das KDoc am Port nennen beide Gründe; WA-1 bis WA-3 sind
+- [x] **Vertrag:** Die Szenarien von `resumeTarget` und das KDoc am Port nennen beide Gründe; WA-1 bis WA-3 sind
       grün, ihre Mutationen rot.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
+- [x] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die übrigen Szenarien von `ProvisioningOrderPort` bleiben unverändert grün.
-- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+- [x] Bestand: Die übrigen Szenarien von `ProvisioningOrderPort` bleiben unverändert grün.
+- [x] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
       `main` in den Zweig.
-- [ ] `make port-signaturen-check` zeigt den Signaturstand unverändert
+- [x] `make port-signaturen-check` zeigt den Signaturstand unverändert
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
       dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+- [x] `make gates` grün: Exit 0 auf `57beaa544`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Doku-Update für die geänderten öffentlichen Verträge (§3).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update für die geänderten öffentlichen Verträge (§3).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -113,8 +113,13 @@ nicht beobachtbar (Grenze `NO_RESUME` von `POR-SC-07`); beides belegt `PROV-E2E-
 | `SPEC-119` Nr. 3 d), Menge und Wirkung am Auftrag | WA-1, WA-2 |
 | `SPEC-119` Nr. 3 d), überholter Auftrag bleibt, `REJECTED` | WA-3 |
 | `SPEC-119` Nr. 3 d), `PROVISIONING_DECISION` mit `RESUMED` und `REJECTED`, Code `PROVISIONING_RESUME_REJECTED`, zuerst lesen | [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), `PROV-E2E-003` (Zelle SW-1) |
-| `PROV-E2E-003` | [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), vollständig |
-| Berechtigung, leere Menge, nicht lesbare Aufträge | Bestand der Szenarien |
+| `SPEC-119` Nr. 3 d), Satz „Prüfung“: `SEC-18` | [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), Zellen SW-2 und SW-3 |
+| ebenda: `PROV-E2E-003` | [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), vollständig |
+| ebenda: `LC-E2E-014` | [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) |
+| `SPEC-483` Nr. 6 a), b), c) und e): Berechtigung, leere Menge, nicht lesbare Aufträge | Bestand: `POR-SC-08`, `POR-SC-09` (leere Menge ohne Identität); Codes an der Umsetzung: [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), SW-1 bis SW-3 |
+| `SPEC-483` Nr. 6 d), eigene Person | Bestand: `POR-SC-09`; Ereignis am Audit nicht am Vertrag beobachtbar |
+| `SPEC-483` Nr. 6 f), Bedingung entscheidender Handlungen nach der Berechtigung | Bestand: `POR-SC-09`; Ereignis wie bei d) |
+| Wiederholung mit derselben `commandId` | Bestand: `POR-SC-10` |
 
 **Zustandsraum:**
 
@@ -177,15 +182,46 @@ Verifikation und Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- Bis slice-512 gibt es keinen produktiven Aufruf; der Gewinn für den Betrieb entsteht erst dort. — **Ausgang:** bei
-  der Closure.
+- Bis slice-512 gibt es keinen produktiven Aufruf; der Gewinn für den Betrieb entsteht erst dort. — **Ausgang:**
+  eingetreten, wie erwartet. Träger ist
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
+  mit der Umsetzung von `ProvisioningOrderPort` und den Zellen SW-1 bis SW-3.
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Entsteht bei der Closure.
+**Closure, 2026-12-24.** Der Vertrag von `resumeTarget` nimmt neben `RETRIES_EXHAUSTED` auch Aufträge mit
+`TRANSPORT_NOT_SECURED` gemeinsam wieder auf. Im Betrieb nutzbar ist das erst mit der Umsetzung des Ports in slice-512.
+
+- **Was hat funktioniert:** Der Plan-Review fand vor dem Bau Zellen auf der falschen Teststufe und eine Mutation, die
+  schon vorher rot war (P-1 bis P-3). Review und Verifikation fanden danach keinen Fehler am Code.
+- **Was ging anders als geplant:** Matrix und Erwartung je Zelle kamen erst mit `370420cca` in §3, also nach dem
+  Übergang nach `in-progress/`, aber vor dem Code (`5ed66b356`). Der Slice ging direkt von `open/` nach `in-progress/`.
+  Die DoD verlangt die Matrix vorher; nachzuarbeiten ist nichts (V-2).
+- **Berichte:** [Plan-Review](../../../reviews/2026-12-24-slice-722-plan-review.md), P-1 bis P-6 eingearbeitet.
+  [Review](../../../reviews/2026-12-24-slice-722-review.md): 1 INFO, nicht merge-blockierend.
+  [Verifikation](../../../reviews/2026-12-24-slice-722-verifikation.md): Liefer-Punkt bestätigt, 1 LOW, 1 INFO.
+- **Befunde:**
+  - V-1, Satztabelle unvollständig: behoben. §3 nennt jetzt den Satz „Prüfung“ aus `SPEC-119` Nr. 3 d) und
+    `SPEC-483` Nr. 6 d) und f). `SEC-18` hatte keinen Slice; jetzt trägt ihn slice-512.
+  - F-1, Verweisziel ohne das genannte Beispiel: behoben. Die Anleitung
+    [TLS-Verbindungen betreiben](../../../user/betrieb-transportabsicherung.md#abgelaufenes-zertifikat-der-gegenstelle)
+    führt das abgelaufene Zertifikat und die gemeinsame Wiederaufnahme und sagt, dass die Umsetzung noch fehlt.
+- **Lerneintrag, benannte Lücke:** Für `SEC-18`, den Prüffall der Spezifikation zur Wiederaufnahme ohne oder mit
+  teilweiser Berechtigung, war kein Slice vorgesehen. Sichtbar wurde das erst am Satz „Prüfung“ der zitierten Stelle,
+  den die Satztabelle ausließ. Geschlossen ist die Lücke mit SW-2 und SW-3 in slice-512. Eine Regel, dass die
+  Satztabelle auch diesen Satz je Kennung führt, ist damit nicht eingetragen; darüber entscheidet die Wellen-Closure.
+- **Beobachtungs-Register:** Belege zu
+  [Nachweis ohne Träger](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-722.md) (V-1) und
+  [Anleitung](../observations/BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht/evidence/slice-722.md)
+  (F-1).
+  V-2 ohne Eintrag: `BEO-ALL/plan-nach-code` meint einen Plan nach dem Code, hier stand er davor.
+- **E2E an der Closure:** entfällt, der Diff enthält keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+- **Stempel:** `stempel.sh check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel.
+- **Ausstehend:** `make gates` auf `main` nach dem Merge.
+- **Risiken aus §6:** eines, eingetreten mit Träger.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
