@@ -1,0 +1,151 @@
+package io.github.pt9912.openiam.iam.connector.keycloak
+
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.net.http.HttpResponse.BodySubscriber
+import java.nio.ByteBuffer
+import java.time.Duration
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
+import java.util.concurrent.CompletionStage
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Flow
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import javax.net.ssl.SSLException
+import kotlin.concurrent.thread
+
+/**
+ * Antwort des Ziels. [body] ist der Text einer 2xx auf einen lesenden Aufruf mit höchstens [MAX_BODY] Bytes; [oversize]
+ * ist eine längere. Sonst ist er leer.
+ */
+internal class Response(
+    val status: Int,
+    val body: String,
+    val location: String?,
+    val retryAfter: Duration?,
+    val oversize: Boolean,
+)
+
+/** Die längste Antwort in Bytes, die der Connector liest. */
+private const val MAX_BODY = 4 * 1024 * 1024
+private const val NO_CONTENT = 204
+private val SUCCESS = 200..299
+
+/**
+ * Ein HTTP-Aufruf mit der Frist [limit] vom Senden bis zum letzten Byte, das er braucht (SPEC-163). Die Frist hält er
+ * selbst; [http] trägt allein die Grenze des Verbindungsaufbaus. Mit vollständigen Kopfzeilen steht das Ergebnis fest,
+ * außer bei einer 2xx auf einen lesenden Aufruf: Allein sie braucht ihren Text (SPEC-135).
+ */
+internal class Transport(private val http: HttpClient, private val limit: Duration) {
+    /**
+     * Ohne vollständige Kopfzeilen (Ablauf, Verbindungsabbruch, Unterbrechung) ist der Ausgang eines schreibenden
+     * Aufrufs unbekannt, sonst vorübergehend; ebenso vorübergehend ist ein Text, der ausbleibt oder abreißt. Ablauf und
+     * Unterbrechung brechen den Aufruf ab und schließen seine Verbindung; die Unterbrechung bleibt gesetzt. Ein
+     * TLS-Fehler vor den Kopfzeilen ist `TRANSPORT_NOT_SECURED`.
+     */
+    fun send(request: HttpRequest, write: Boolean): Response {
+        val call = http.sendAsync(request) { head ->
+            if (!write && head.statusCode() in SUCCESS) NeededText() else UnneededText(announcesText(head))
+        }
+        val response = try {
+            call.get(TimeUnit.NANOSECONDS.convert(limit), TimeUnit.NANOSECONDS)
+        } catch (failure: TimeoutException) {
+            abort(call)
+            throw broken(write)
+        } catch (failure: InterruptedException) {
+            abort(call)
+            Thread.currentThread().interrupt()
+            throw broken(write)
+        } catch (failure: ExecutionException) {
+            throw classified(failure, write)
+        }
+        val bytes = response.body()
+        val oversize = bytes.size > MAX_BODY
+        return Response(
+            response.statusCode(),
+            if (oversize) "" else String(bytes, Charsets.UTF_8),
+            response.headers().firstValue("Location").orElse(null),
+            response.headers().firstValue("Retry-After").orElse(null)
+                ?.toLongOrNull()?.takeIf { it >= 0 }?.let(Duration::ofSeconds),
+            oversize,
+        )
+    }
+
+    /**
+     * Bricht den Aufruf ab und schließt seine Verbindung, in einem eigenen Thread: Das Schließen wartet auf eine
+     * laufende Prüfung im TLS-Handshake, auch auf die Abfrage eines Statusdienstes, und der Aufrufer wartet nicht mit.
+     */
+    private fun abort(call: Future<*>) {
+        thread(isDaemon = true, name = "keycloak-abort") { call.cancel(true) }
+    }
+
+    private fun announcesText(head: HttpResponse.ResponseInfo): Boolean =
+        head.statusCode() != NO_CONTENT && head.headers().firstValue("Content-Length").orElse(null) != "0"
+
+    private fun broken(write: Boolean) =
+        Failed(ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE))
+
+    private fun classified(failure: Throwable, write: Boolean): Throwable = when (failure) {
+        is ExecutionException, is CompletionException -> failure.cause?.let { classified(it, write) } ?: failure
+        is SSLException -> Failed(permanent("TRANSPORT_NOT_SECURED"))
+        is IOException -> broken(write)
+        else -> failure
+    }
+}
+
+/** Sammelt den Text, bis er vollständig ist oder [MAX_BODY] überschreitet; danach nimmt er nichts mehr an. */
+private class NeededText : BodySubscriber<ByteArray> {
+    private val text = CompletableFuture<ByteArray>()
+    private val bytes = ByteArrayOutputStream()
+    private lateinit var source: Flow.Subscription
+
+    override fun getBody(): CompletionStage<ByteArray> = text
+
+    override fun onSubscribe(subscription: Flow.Subscription) {
+        source = subscription
+        subscription.request(Long.MAX_VALUE)
+    }
+
+    override fun onNext(items: List<ByteBuffer>) {
+        if (text.isDone) return
+        for (item in items) bytes.write(ByteArray(item.remaining()).also(item::get))
+        if (bytes.size() > MAX_BODY) {
+            text.complete(bytes.toByteArray())
+            source.cancel()
+        }
+    }
+
+    /** Die Kopfzeilen liegen vor: Auch ein Fehler der TLS-Schicht ist hier ein Abbruch der Verbindung. */
+    override fun onError(failure: Throwable) {
+        text.completeExceptionally(IOException(failure))
+    }
+
+    override fun onComplete() {
+        text.complete(bytes.toByteArray())
+    }
+}
+
+/**
+ * Die Antwort ist mit den Kopfzeilen fertig. Einen angekündigten Text ([announced]) bricht er ab, das schließt die
+ * Verbindung; ohne einen bleibt sie für den nächsten Aufruf offen.
+ */
+private class UnneededText(private val announced: Boolean) : BodySubscriber<ByteArray> {
+    override fun getBody(): CompletionStage<ByteArray> = CompletableFuture.completedStage(ByteArray(0))
+
+    override fun onSubscribe(subscription: Flow.Subscription) {
+        if (announced) subscription.cancel() else subscription.request(Long.MAX_VALUE)
+    }
+
+    override fun onNext(items: List<ByteBuffer>) = Unit
+
+    override fun onError(failure: Throwable) = Unit
+
+    override fun onComplete() = Unit
+}

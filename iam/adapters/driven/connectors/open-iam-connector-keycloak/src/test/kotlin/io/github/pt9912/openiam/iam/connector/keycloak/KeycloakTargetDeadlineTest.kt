@@ -29,6 +29,7 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
         TargetTimeouts(request = Duration.ofSeconds(1)),
     )
     private val readUser = "GET $u1"
+    private val retryable = ConnectorFailure(ErrorClass.RETRYABLE)
     private val held = Answer(200, flow = Flow.HELD)
 
     private fun <T> within(work: () -> T): T = assertTimeoutPreemptively(LIMIT, work)
@@ -42,7 +43,7 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
         tokens = 0
     }
 
-    /** Aufbau eines `apply` mit Deaktivieren, zwei Entzügen und einer neuen Zuordnung; der erste Entzug endet mit [first]. */
+    /** Aufbau eines `apply` mit Deaktivieren, zwei Entzügen und neuer Zuordnung; der erste Entzug endet mit [first]. */
     private fun revoking(vararg first: Answer, deactivated: Int = 204) {
         fresh()
         holding()
@@ -54,7 +55,7 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
     }
 
     private fun assertRetryable(state: TargetState, what: String) {
-        assertEquals(ConnectorFailure(ErrorClass.RETRYABLE), state.failure, what)
+        assertEquals(retryable, state.failure, what)
         assertEquals(emptyList<Any>(), state.matches, what)
     }
 
@@ -88,8 +89,8 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
     }
 
     /**
-     * Bleibt der Text einer 2xx beim Lesen aus, endet der Aufruf an der Zeitgrenze vorübergehend: beim Benutzer, bei den
-     * Zuordnungen und beim ersten Aufruf des Selbsttests; `apply` schreibt danach nicht.
+     * Bleibt der Text einer 2xx beim Lesen aus, endet der Aufruf an der Zeitgrenze vorübergehend: beim Benutzer, bei
+     * den Zuordnungen und beim ersten Aufruf des Selbsttests; `apply` schreibt danach nicht.
      *
      * @spec SPEC-163 samt Text
      * @spec SPEC-135 Timeout beim Lesen
@@ -109,7 +110,7 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
             holding(enabled = false)
             val session = Session()
             val result = within { disablingAll(short, session) }
-            assertEquals(Outcome.FAILED to ConnectorFailure(ErrorClass.RETRYABLE), result.outcome to result.failure, key)
+            assertEquals(Outcome.FAILED to retryable, result.outcome to result.failure, key)
             assertEquals(0 to emptyList<String>(), session.writes to writes(), key)
         }
     }
@@ -130,8 +131,8 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
         revoking(Answer(401), Answer(204))
         val session = Session(asked = { if (tokenAnswers.isEmpty()) tokenAnswers += held })
         val result = within { disablingAll(short, session) }
-        assertEquals(Outcome.FAILED to ConnectorFailure(ErrorClass.RETRYABLE), result.outcome to result.failure)
-        assertEquals(listOf(deactivate, revokeRealm, revokeGroup), writes(), "kein zweites Senden, keine neue Zuordnung")
+        assertEquals(Outcome.FAILED to retryable, result.outcome to result.failure)
+        assertEquals(listOf(deactivate, revokeRealm, revokeGroup), writes(), "kein zweites Senden, kein neues Recht")
     }
 
     private fun failure(status: Int, write: Boolean): ConnectorFailure = when (status) {
@@ -144,8 +145,8 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
     }
 
     /**
-     * 401, 403, 429 und 503 ohne Text, auf einen Entzug und beim Lesen: Die Klasse folgt dem Status, 429 und 503 mit ihrem
-     * `Retry-After`, lange vor der Zeitgrenze.
+     * 401, 403, 429 und 503 ohne Text, auf einen Entzug und beim Lesen: Die Klasse folgt dem Status, 429 und 503 mit
+     * ihrem `Retry-After`, lange vor der Zeitgrenze.
      *
      * @spec SPEC-135 Klasse nach dem Status, ohne Warten auf den Text
      * @spec SPEC-166 Retry-After jeder Antwort
@@ -156,7 +157,8 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
             val reply = Answer(status, retryAfter = 40L.takeIf { status != 403 }, flow = Flow.HELD)
             revoking(reply)
             val result = within { disablingAll() }
-            assertEquals(Outcome.FAILED to failure(status, write = true), result.outcome to result.failure, "Entzug $status")
+            val expectedFailure = failure(status, write = true)
+            assertEquals(Outcome.FAILED to expectedFailure, result.outcome to result.failure, "Entzug $status")
             val rejected = result.rejectedRevocations!!.map { Triple(it.kind, it.grant, it.reasonCode) }
             val expected = Triple(DifferenceKind.REVOKE, realmEditor, "INSUFFICIENT_RIGHTS").takeIf { status == 403 }
             assertEquals(listOfNotNull(expected), rejected, "Entzug $status")
@@ -187,7 +189,8 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
     fun `die Anlage meldet die Kennung ohne Text`() {
         val post = "POST /admin/realms/ziel/users"
         answer(post, Answer(201, flow = Flow.HELD))
-        answer("GET /admin/realms/ziel/users/u-neu", 200, """{"id":"u-neu","username":"ada@example.org","enabled":true}""")
+        val created = """{"id":"u-neu","username":"ada@example.org","enabled":true}"""
+        answer("GET /admin/realms/ziel/users/u-neu", 200, created)
         answer("GET /admin/realms/ziel/users/u-neu/role-mappings/realm", 200, "[]")
         val session = Session()
 
@@ -198,8 +201,8 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
     }
 
     /**
-     * Kopfzeilen und Text brauchen je mehr als die halbe Zeitgrenze: Zusammen läuft sie ab. Die Gegenprobe mit denselben
-     * Verzögerungen liegt innerhalb einer größeren Zeitgrenze und liest den Benutzer.
+     * Kopfzeilen und Text brauchen je mehr als die halbe Zeitgrenze: Zusammen läuft sie ab. Die Gegenprobe mit
+     * denselben Verzögerungen liegt innerhalb einer größeren Zeitgrenze und liest den Benutzer.
      *
      * @spec SPEC-163 samt Text
      */
@@ -208,7 +211,8 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
         val part = Duration.ofMillis(600)
         fun late() {
             fresh()
-            answer(readUser, Answer(200, """{"id":"u-1","username":"ada@example.org","enabled":true}""", headersAfter = part, textAfter = part))
+            val user = """{"id":"u-1","username":"ada@example.org","enabled":true}"""
+            answer(readUser, Answer(200, user, headersAfter = part, textAfter = part))
             holding()
         }
         late()
@@ -244,7 +248,8 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
     }
 
     /**
-     * Eine Unterbrechung, während beim Lesen der Text aussteht, beendet den Aufruf sofort vorübergehend und bleibt gesetzt.
+     * Eine Unterbrechung, während beim Lesen der Text aussteht, beendet den Aufruf sofort vorübergehend und bleibt
+     * gesetzt.
      *
      * @spec SPEC-135 Verbindungsabbruch beim Lesen
      */
@@ -258,8 +263,8 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
             reader.interrupt()
             reader.join()
         }
-        assertRetryable(seen!!.first, "Unterbrechung")
-        assertTrue(seen!!.second, "die Unterbrechung bleibt gesetzt")
+        assertRetryable(checkNotNull(seen).first, "Unterbrechung")
+        assertTrue(checkNotNull(seen).second, "die Unterbrechung bleibt gesetzt")
         within { awaitClosed() }
     }
 
@@ -283,8 +288,8 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
     }
 
     /**
-     * Der schreibende Aufruf [key] erhält 401, der Ruf von `beforeWrite` vor dem zweiten Senden liefert `STOP`: Er kommt nach
-     * dem neuen Token, danach folgt kein Aufruf.
+     * Der schreibende Aufruf [key] erhält 401, der Ruf von `beforeWrite` vor dem zweiten Senden liefert `STOP`: Er
+     * kommt nach dem neuen Token, danach folgt kein Aufruf.
      */
     private fun stopsBefore(key: String, asks: Int, obj: TargetObject): ProvisioningResult {
         answer(key, 401)
@@ -302,8 +307,8 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
     }
 
     /**
-     * Nach 401 auf einen schreibenden Aufruf holt der Connector den Schreibentscheid erneut ein, nach dem neuen Token; bei
-     * `STOP` sendet er nicht noch einmal: Entzug, Deaktivieren, Aktivieren, neue Zuordnung und Anlage.
+     * Nach 401 auf einen schreibenden Aufruf holt der Connector den Schreibentscheid erneut ein, nach dem neuen Token;
+     * bei `STOP` sendet er nicht noch einmal: Entzug, Deaktivieren, Aktivieren, neue Zuordnung und Anlage.
      *
      * @spec SPEC-450 Nr. 6 b) beforeWrite vor dem zweiten Senden
      * @spec SPEC-119 Nr. 3 vor jedem schreibenden Aufruf
@@ -350,8 +355,8 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
     }
 
     /**
-     * `PROCEED` vor dem zweiten Senden: Der Entzug geht zweimal hinaus, mit je einem Ruf von `beforeWrite`; ein lesender
-     * Aufruf mit 401 ruft ihn nicht.
+     * `PROCEED` vor dem zweiten Senden: Der Entzug geht zweimal hinaus, mit je einem Ruf von `beforeWrite`; ein
+     * lesender Aufruf mit 401 ruft ihn nicht.
      *
      * @spec SPEC-450 Nr. 6 b) beforeWrite vor dem zweiten Senden
      * @spec SPEC-135 401

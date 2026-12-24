@@ -25,19 +25,15 @@ import io.github.pt9912.openiam.iam.api.TargetRef
 import io.github.pt9912.openiam.iam.api.TargetState
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.api.WriteDecision
-import java.io.IOException
 import java.net.URI
 import java.net.URLEncoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import java.security.KeyStore
 import java.security.SecureRandom
 import java.text.Normalizer
-import java.time.Duration
 import java.util.HexFormat
 import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLException
 import javax.net.ssl.SSLParameters
 
 /**
@@ -58,12 +54,14 @@ import javax.net.ssl.SSLParameters
  * `SCOPE_VIOLATION`, auch bei zugleich niedrigerer Transportsicherheit, ein Ort ohne `https` auf demselben Host
  * `TRANSPORT_NOT_SECURED`, ein Ort am selben Server, ohne Autorität oder ohne `Location` `OPERATION_REJECTED`
  * (SPEC-141 Nr. 5).
- * Zeitgrenzen des Verbindungsaufbaus und je Aufruf nennt [timeouts]; ein Ablauf zählt wie ein Verbindungsabbruch.
+ * Zeitgrenzen des Verbindungsaufbaus und je Aufruf nennt [timeouts]; die des Aufrufs gilt vom Senden bis zum letzten
+ * Byte der Antwort, das er braucht ([Transport]). Ein Ablauf zählt wie ein Verbindungsabbruch. Vor jedem Senden eines
+ * schreibenden Aufrufs, auch vor dem zweiten nach 401, holt er den Schreibentscheid ein ([Call.write]).
  * Kopplung: Die Bindung des Ziels übernimmt [timeouts] für das Schreibbudget der Provisionierung.
  * Grenze: Cipher-Suites, Gruppen und Signaturverfahren des Profils (SPEC-267 Nr. 3 bis 6) stellt er nicht ein. Ein
  * Zertifikat, das selbst Vertrauensanker ist, prüft die Plattform ohne Pfad und damit ohne Rückruf.
  * Die Abfragen der Statusdienste laufen im Handshake und zählen zu [timeouts]: Läuft eine Zeitgrenze ab, bevor ein
- * Status vorliegt, endet ein lesender Aufruf als `RETRYABLE`, ein schreibender als `OUTCOME_UNKNOWN` (`transmit`), je
+ * Status vorliegt, endet ein lesender Aufruf als `RETRYABLE`, ein schreibender als `OUTCOME_UNKNOWN` ([Transport]), je
  * ohne dass ein Geheimnis gesendet ist; die Fälle prüfen den lesenden Aufruf. Die Plattform wartet je
  * Abfrage 15 s; bleibt ein Statusdienst darüber hinaus ohne Antwort und lassen [timeouts] es zu, ist es
  * `TRANSPORT_NOT_SECURED`.
@@ -144,6 +142,7 @@ class KeycloakTarget(
             },
         )
         .build()
+    private val transport = Transport(http, timeouts.request)
 
     override fun readState(target: TargetRef, obj: TargetObject): TargetState = try {
         val call = Call(target)
@@ -156,25 +155,20 @@ class KeycloakTarget(
 
     override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
         val failures = Collected()
+        var externalId = command.obj.externalId
         return try {
             val call = Call(command.target)
             val obj = command.obj
             if (call.isOwnAccount(obj.matchValue)) throw Failed(permanent("PRIVILEGE_EXCEEDED"))
-            val existing = obj.externalId
-            val planned = if (existing == null) planCreation(command.target, obj) else null
+            val planned = if (externalId == null) planCreation(command.target, obj) else null
             call.selfTest()
-            val created = planned?.let { create(call, it, obj, session) } ?: Created.Id(checkNotNull(existing))
-            val externalId =
-                when (created) {
-                    is Created.Id -> created.id
-                    Created.Present -> return result(ProvisioningResult.Outcome.ALREADY_PRESENT, failures)
-                    Created.Stopped -> return result(ProvisioningResult.Outcome.STOPPED, failures)
-                }
-            if (change(call, command.target, obj, externalId, session, failures)) {
-                result(ProvisioningResult.Outcome.ACCEPTED, failures, externalId)
-            } else {
-                result(ProvisioningResult.Outcome.STOPPED, failures, externalId, failures.unknown())
-            }
+            val id = externalId ?: create(call, checkNotNull(planned), obj, session)
+                ?: return result(ProvisioningResult.Outcome.ALREADY_PRESENT, failures)
+            externalId = id
+            change(call, command.target, obj, id, session, failures)
+            result(ProvisioningResult.Outcome.ACCEPTED, failures, id)
+        } catch (stop: Stopped) {
+            result(ProvisioningResult.Outcome.STOPPED, failures, externalId, failures.unknown())
         } catch (failure: Failed) {
             result(ProvisioningResult.Outcome.FAILED, failures, failure = failure.failure)
         }
@@ -195,17 +189,17 @@ class KeycloakTarget(
      */
     private fun find(call: Call, obj: TargetObject): List<Found> {
         obj.externalId?.let { id ->
-            val response = call.send("GET", "/users/${segment(id)}", write = false, missingIsNull = true)
+            val response = call.get("/users/${segment(id)}", missingIsNull = true)
             if (response != null) return listOf(Found(response as Map<*, *>, FoundBy.EXTERNAL_ID))
         }
         val username = (obj.matchValue as? TypedValue.Text)?.value ?: throw Failed(permanent("MAPPING_VIOLATION"))
         val query = "username=${URLEncoder.encode(username, Charsets.UTF_8)}&exact=true&first=0&max=$PAGE_SIZE"
-        return (call.send("GET", "/users?$query", write = false) as List<*>)
+        return (call.get("/users?$query") as List<*>)
             .map { it as Map<*, *> }
             .filter { (it["username"] as? String).equals(username, ignoreCase = true) }
             .map { hit ->
                 val id = hit["id"] as? String ?: throw Failed(permanent("OPERATION_REJECTED"))
-                Found(call.send("GET", "/users/${segment(id)}", write = false) as Map<*, *>, FoundBy.MATCH_VALUE)
+                Found(call.get("/users/${segment(id)}") as Map<*, *>, FoundBy.MATCH_VALUE)
             }
     }
 
@@ -254,13 +248,8 @@ class KeycloakTarget(
         return result
     }
 
-    private sealed interface Created {
-        data class Id(val id: String) : Created
-
-        data object Present : Created
-
-        data object Stopped : Created
-    }
+    /** `beforeWrite` lieferte `STOP`: `apply` endet ohne weiteren Aufruf mit `STOPPED` (SPEC-450 Nr. 6 b)). */
+    private class Stopped : RuntimeException(null, null, false, false)
 
     /** Abgleichswert und Feld des Kennzeichens einer Anlage, entschieden ohne Aufruf am Ziel. */
     private class Planned(val username: String, val field: String)
@@ -278,15 +267,15 @@ class KeycloakTarget(
     }
 
     /**
-     * Legt den Benutzer an; 409 heißt, ein Benutzer mit diesem Abgleichsmerkmal besteht schon (SPEC-450 Nr. 6 a)). Das
-     * Kennzeichen ist das des Nachweises, den das Framework aus einem früheren Versuch zurückgibt, sonst ein neues.
+     * Legt den Benutzer an und liefert seine Kennung; `null` bei 409: Ein Benutzer mit diesem Abgleichsmerkmal besteht
+     * schon (SPEC-450 Nr. 6 a)). Das Kennzeichen ist das des Nachweises, den das Framework aus einem früheren Versuch
+     * zurückgibt, sonst ein neues.
      */
-    private fun create(call: Call, planned: Planned, obj: TargetObject, session: ApplySession): Created {
+    private fun create(call: Call, planned: Planned, obj: TargetObject, session: ApplySession): String? {
         val username = planned.username
         val field = planned.field
         val marker = obj.creation.firstOrNull()?.marker
             ?: newMarker().also { session.recordCreation(CreationProof(it)) }
-        if (session.beforeWrite() == WriteDecision.STOP) return Created.Stopped
         val body = CanonicalJson.write(
             mapOf(
                 "username" to username,
@@ -294,21 +283,21 @@ class KeycloakTarget(
                 "attributes" to mapOf(field to listOf(marker)),
             ),
         )
-        val response = call.raw("POST", "/users", body, write = true)
-        if (response.status == CONFLICT) return Created.Present
+        val response = call.write(session, "POST", "/users", body)
+        if (response.status == CONFLICT) return null
         call.check(response, write = true)
         val id = response.location.orEmpty().substringAfterLast('/')
         if (!ID.matches(id)) throw Failed(ConnectorFailure(ErrorClass.OUTCOME_UNKNOWN))
         session.recordDelivered(id)
-        return Created.Id(id)
+        return id
     }
 
     private fun newMarker(): String = HexFormat.of().formatHex(ByteArray(MARKER_BYTES).also(random::nextBytes))
 
     /**
      * Deaktivieren zuerst (SPEC-220 Nr. 5), dann die Entzüge, dann Aktivieren und neue Zuordnungen (SPEC-450 Nr. 6 f));
-     * `false` nach `STOP`; ein unbekannter Ausgang davor steht in [failures] und im Ergebnis `STOPPED` (SPEC-450 Nr. 6
-     * b)). Jeder schreibende Aufruf geht über `beforeWrite`, auch der Entzug nach einem Fehler. Weist das Ziel das
+     * nach `STOP` steht ein unbekannter Ausgang davor in [failures] und im Ergebnis `STOPPED` (SPEC-450 Nr. 6 b)).
+     * Jeder schreibende Aufruf geht über `beforeWrite`, auch der Entzug nach einem Fehler. Weist das Ziel das
      * Deaktivieren oder einen Entzug dauerhaft ab (SPEC-135: 403, 404 auf eine Definition, übrige 4xx), geht er
      * vorübergehend (429) oder mit unbekanntem Ausgang aus (5xx, Zeitüberschreitung, Verbindungsabbruch, SPEC-220 Nr. 5
      * c)), sendet er die übrigen Entzüge dennoch, danach kein neues Recht, und `apply` endet mit dem ersten unbekannten
@@ -330,13 +319,12 @@ class KeycloakTarget(
         id: String,
         session: ApplySession,
         failures: Collected,
-    ): Boolean {
-        val user = call.send("GET", "/users/${segment(id)}", write = false) as Map<*, *>
+    ) {
+        val user = call.get("/users/${segment(id)}") as Map<*, *>
         var state = if (user["enabled"] == true) TargetObjectState.ACTIVE else TargetObjectState.DISABLED
         if (obj.state == TargetObjectState.DISABLED && state == TargetObjectState.ACTIVE) {
-            if (session.beforeWrite() == WriteDecision.STOP) return false
             failures.attempt(listOf(Difference(DifferenceKind.DEACTIVATE, "enabled"))) {
-                call.send("PUT", "/users/${segment(id)}", body = enabled(false), write = true)
+                call.change(session, "PUT", "/users/${segment(id)}", enabled(false))
             }
             state = TargetObjectState.DISABLED
         }
@@ -348,21 +336,15 @@ class KeycloakTarget(
             throw failures.outcome(failure)
         }
         for (revoke in grants.revokeWrites(plan.revokes)) {
-            if (session.beforeWrite() == WriteDecision.STOP) return false
-            failures.attempt(revoke.revokes) { call.send(revoke.method, revoke.path, body = revoke.body, write = true) }
+            failures.attempt(revoke.revokes) { call.change(session, revoke.method, revoke.path, revoke.body) }
         }
         failures.outcome()?.let { throw it }
-        return plan.blocked != null || grow(
-            call,
-            grants,
-            plan,
-            id,
-            obj.state == TargetObjectState.ACTIVE && state != TargetObjectState.ACTIVE,
-            session,
-        )
+        if (plan.blocked != null) return
+        val activate = obj.state == TargetObjectState.ACTIVE && state != TargetObjectState.ACTIVE
+        grow(call, grants, plan, id, activate, session)
     }
 
-    /** Das Aktivieren und die neuen Zuordnungen, erst nach allen Entzügen (SPEC-137 Nr. 11 e)); `false` nach `STOP`. */
+    /** Das Aktivieren und die neuen Zuordnungen, erst nach allen Entzügen (SPEC-137 Nr. 11 e)). */
     private fun grow(
         call: Call,
         grants: UserGrants,
@@ -370,16 +352,9 @@ class KeycloakTarget(
         id: String,
         activate: Boolean,
         session: ApplySession,
-    ): Boolean {
-        if (activate) {
-            if (session.beforeWrite() == WriteDecision.STOP) return false
-            call.send("PUT", "/users/${segment(id)}", body = enabled(true), write = true)
-        }
-        for (assign in grants.assignWrites(plan.assigns)) {
-            if (session.beforeWrite() == WriteDecision.STOP) return false
-            call.send(assign.method, assign.path, body = assign.body, write = true)
-        }
-        return true
+    ) {
+        if (activate) call.change(session, "PUT", "/users/${segment(id)}", enabled(true))
+        for (assign in grants.assignWrites(plan.assigns)) call.change(session, assign.method, assign.path, assign.body)
     }
 
     private fun enabled(value: Boolean): String = CanonicalJson.write(mapOf("enabled" to value))
@@ -446,7 +421,7 @@ class KeycloakTarget(
 
         /** Ein lesender Aufruf des Selbsttests als JSON; 404 und eine 2xx, die er nicht liest, sind abgewiesen. */
         private fun selfRead(path: String): Any? {
-            val response = request("GET", path, null, write = false)
+            val response = request("GET", path)
             if (response.status == NOT_FOUND || response.status in OK_RANGE && response.oversize) throw insufficient()
             check(response, write = false)
             return try {
@@ -474,18 +449,20 @@ class KeycloakTarget(
 
         private fun insufficient() = Failed(permanent(INSUFFICIENT_RIGHTS))
 
-        /**
-         * Ruft auf und wertet den Status. Allein bei 2xx auf einen lesenden Aufruf liest er den Text ([json]); ein
-         * schreibender liefert `null`. `missingIsNull` liefert bei 404 `null`.
-         */
-        override fun send(method: String, path: String, write: Boolean, body: String?, missingIsNull: Boolean): Any? {
-            val response = raw(method, path, body, write)
+        /** Liest den Text einer 2xx als JSON ([json]); `missingIsNull` liefert bei 404 `null`. */
+        override fun get(path: String, missingIsNull: Boolean): Any? {
+            selfTest()
+            val response = request("GET", path)
             if (missingIsNull && response.status == NOT_FOUND) return null
-            check(response, write)
-            return if (write) null else json(response)
+            check(response, write = false)
+            return json(response)
         }
 
-        /** Der Text einer 2xx als JSON, leer `null`; über [MAX_BODY] und kein JSON ist `OPERATION_REJECTED`. */
+        /** Wie [write]; eine Antwort außer 2xx ist ein Fehler ([check]). */
+        fun change(session: ApplySession, method: String, path: String, body: String?) =
+            check(write(session, method, path, body), write = true)
+
+        /** Der Text einer 2xx als JSON, leer `null`; zu lang oder kein JSON ist `OPERATION_REJECTED`. */
         private fun json(response: Response): Any? = when {
             response.oversize -> throw Failed(permanent("OPERATION_REJECTED"))
             response.body.isBlank() -> null
@@ -550,29 +527,35 @@ class KeycloakTarget(
         }
 
         /**
-         * Ein Aufruf der Admin API nach bestandenem Selbsttest; bei 401 einmal mit neuem Token wiederholt (SPEC-135).
-         * Der Aufrufer wertet zuerst den Status ([check]), auch bei einem Text über [MAX_BODY].
+         * Ein schreibender Aufruf der Admin API nach bestandenem Selbsttest. Vor jedem Senden, auch vor dem zweiten
+         * nach 401 und dann nach dem neuen Token, holt er den Schreibentscheid aus [session] ein; `STOP` endet mit
+         * [Stopped] (SPEC-119 Nr. 3, SPEC-450 Nr. 6 b)). Der Aufrufer wertet den Status ([check]).
          */
-        fun raw(method: String, path: String, body: String?, write: Boolean): Response {
+        fun write(session: ApplySession, method: String, path: String, body: String?): Response {
             selfTest()
-            return request(method, path, body, write)
+            return request(method, path, body, session)
         }
 
-        private fun request(method: String, path: String, body: String?, write: Boolean): Response {
-            val first = exchange(method, path, body, write, token ?: fetchToken())
+        /** Mit [session] ein schreibender Aufruf, ohne sie ein lesender; bei 401 einmal mit neuem Token (SPEC-135). */
+        private fun request(
+            method: String,
+            path: String,
+            body: String? = null,
+            session: ApplySession? = null,
+        ): Response {
+            val first = exchange(method, path, body, session, token ?: fetchToken())
             if (first.status != UNAUTHORIZED) return first
-            return exchange(method, path, body, write, fetchToken())
+            return exchange(method, path, body, session, fetchToken())
         }
 
         private fun exchange(
             method: String,
             path: String,
             body: String?,
-            write: Boolean,
+            session: ApplySession?,
             bearer: String,
         ): Response {
             val request = HttpRequest.newBuilder(base.resolve("/admin/realms/$realmPath$path"))
-                .timeout(timeouts.request)
                 .header("Authorization", "Bearer $bearer")
                 .header("Accept", "application/json")
                 .apply {
@@ -584,7 +567,8 @@ class KeycloakTarget(
                     }
                 }
                 .build()
-            return transmit(request, write)
+            if (session?.beforeWrite() == WriteDecision.STOP) throw Stopped()
+            return transport.send(request, write = session != null)
         }
 
         /**
@@ -602,11 +586,10 @@ class KeycloakTarget(
                 "&client_id=${URLEncoder.encode(credentials.clientId, Charsets.UTF_8)}" +
                 "&client_secret=${URLEncoder.encode(credentials.clientSecret, Charsets.UTF_8)}"
             val request = HttpRequest.newBuilder(base.resolve("/realms/$realmPath/protocol/openid-connect/token"))
-                .timeout(timeouts.request)
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(form))
                 .build()
-            val response = transmit(request, write = false)
+            val response = transport.send(request, write = false)
             if (response.status == UNAUTHORIZED || response.status == BAD_REQUEST)
                 throw Failed(permanent("CREDENTIALS_INVALID"))
             check(response, write = false)
@@ -614,30 +597,6 @@ class KeycloakTarget(
                 ?: throw Failed(permanent("CREDENTIALS_INVALID"))
             token = issued
             return issued
-        }
-
-        /**
-         * Timeout und Verbindungsabbruch: bei einem schreibenden Aufruf unbekannter Ausgang, sonst ohne Zielwirkung.
-         */
-        private fun transmit(request: HttpRequest, write: Boolean): Response = try {
-            val response = http.send(request, HttpResponse.BodyHandlers.ofInputStream())
-            val bytes = response.body().use { it.readNBytes(MAX_BODY + 1) }
-            val oversize = bytes.size > MAX_BODY
-            Response(
-                response.statusCode(),
-                if (oversize) "" else String(bytes, Charsets.UTF_8),
-                response.headers().firstValue("Location").orElse(null),
-                response.headers().firstValue("Retry-After").orElse(null)
-                    ?.toLongOrNull()?.takeIf { it >= 0 }?.let(Duration::ofSeconds),
-                oversize,
-            )
-        } catch (failure: SSLException) {
-            throw Failed(permanent("TRANSPORT_NOT_SECURED"))
-        } catch (failure: IOException) {
-            throw Failed(ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE))
-        } catch (failure: InterruptedException) {
-            Thread.currentThread().interrupt()
-            throw Failed(ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE))
         }
     }
 
@@ -647,15 +606,6 @@ class KeycloakTarget(
         throw Failed(permanent("OPERATION_REJECTED"))
     }
 
-    /** Antwort des Ziels mit höchstens [MAX_BODY] Bytes Text; [oversize] ist eine längere, ihr Text ist leer. */
-    private class Response(
-        val status: Int,
-        val body: String,
-        val location: String?,
-        val retryAfter: Duration?,
-        val oversize: Boolean,
-    )
-
     companion object {
         const val REALM_ROLE = "REALM_ROLE"
         const val CLIENT_ROLE = "CLIENT_ROLE"
@@ -664,8 +614,6 @@ class KeycloakTarget(
 
         /** `TARGET_READ_PAGE_SIZE` (SPEC-160). */
         const val PAGE_SIZE = 100
-
-        private const val MAX_BODY = 4 * 1024 * 1024
 
         /** 128 Bit Zufall für das Kennzeichen der Anlage (SPEC-365 Nr. 3 c)). */
         private const val MARKER_BYTES = 16

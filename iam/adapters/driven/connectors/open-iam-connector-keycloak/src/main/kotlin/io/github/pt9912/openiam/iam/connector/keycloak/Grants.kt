@@ -23,12 +23,13 @@ internal fun segment(id: String): String {
 }
 
 /**
- * Ein Aufruf der Admin-API im Realm eines Aufrufs von `readState` oder `apply`; `missingIsNull` liefert bei 404 `null`.
+ * Lesender Zugriff auf die Admin-API im Realm eines Aufrufs von `readState` oder `apply`; `missingIsNull` liefert bei
+ * 404 `null`.
  */
 internal interface Admin {
     val realm: String
 
-    fun send(method: String, path: String, write: Boolean, body: String? = null, missingIsNull: Boolean = false): Any?
+    fun get(path: String, missingIsNull: Boolean = false): Any?
 }
 
 /** Eine Zuordnung, die der Benutzer trägt, mit dem, was das Ziel zum Entziehen braucht: die Rolle bzw. die Kennung. */
@@ -71,7 +72,7 @@ internal class UserGrants(private val admin: Admin, userId: String) {
     private val clients = mutableMapOf<String, String?>()
 
     private fun get(path: String): List<Map<*, *>> =
-        (admin.send("GET", path, write = false, body = null, missingIsNull = false) as List<*>).map { it as Map<*, *> }
+        (admin.get(path) as List<*>).map { it as Map<*, *> }
 
     fun read(clientIds: Collection<String>): Snapshot {
         val held = mutableListOf<Held>()
@@ -151,8 +152,7 @@ internal class UserGrants(private val admin: Admin, userId: String) {
     private fun groupId(path: String): String {
         val encoded =
             path.split('/').drop(1).joinToString("/") { URLEncoder.encode(it, Charsets.UTF_8).replace("+", "%20") }
-        val group =
-            admin.send("GET", "/group-by-path/$encoded", write = false, body = null, missingIsNull = false) as Map<*, *>
+        val group = admin.get("/group-by-path/$encoded") as Map<*, *>
         if (group["path"] != path) throw Failed(permanent("TARGET_DEFINITION_MISSING"))
         return segment(group["id"] as? String ?: "")
     }

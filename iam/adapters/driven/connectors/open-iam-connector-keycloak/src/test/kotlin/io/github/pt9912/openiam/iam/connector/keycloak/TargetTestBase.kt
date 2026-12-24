@@ -165,8 +165,8 @@ abstract class TargetTestBase {
     protected fun awaitHeld() = held.await()
 
     /**
-     * Wartet, bis der Client die Verbindung einer Antwort mit [Flow.HELD] oder [Flow.DRIPPING] geschlossen hat: Der Server
-     * sendet darauf Bytes, bis es scheitert.
+     * Wartet, bis der Client die Verbindung einer Antwort mit [Flow.HELD] oder [Flow.DRIPPING] geschlossen hat: Der
+     * Server sendet darauf Bytes, bis es scheitert.
      */
     protected fun awaitClosed() {
         probing.countDown()
