@@ -13,11 +13,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Relationsbefehle eines Prozesses bei aktiven Regelständen, mit und ohne Validierung für den Typ der Quelle. Vor jedem
- * Fall besteht die Relation von `n` zu `p`. Grenze: Der Prozess wertet die Validierung nicht aus, er endet vor dem
- * Schreiben.
+ * Wann ein Relationsbefehl eines Prozesses eine Validierung meldet: nach dem eigenen Vorteil, allein für den Typ der
+ * Quelle und nie ohne Wirkung. Vor jedem Fall besteht die Relation von `n` zu `p`. Was die Befehle auswerten, belegt
+ * [ProcessValidationTest].
  */
-internal class ProcessValidationLockRelationTest : RelationCommandsFixture() {
+internal class ProcessValidationOrderRelationTest : RelationCommandsFixture() {
     private val validations = ObjectValidations(RuleStands(catalog, ProcessDeclarations(emptyList())))
     private val port get() = component(validations = validations)
     private val existing = relation(LINK, n.id, p.id, UUID(0, 20))
@@ -31,29 +31,7 @@ internal class ProcessValidationLockRelationTest : RelationCommandsFixture() {
     )
 
     /**
-     * Die aktive Validierung träfe die Quelle nicht; vor und nach ihrem Stand steht einer ohne Validierung. Jeder
-     * der drei Befehle endet dennoch über `prepare` und über `execute` mit `PORT_NOT_CONFIGURED` und ändert nichts,
-     * auch das Entfernen. Der Rechtevergleich lief vorher.
-     *
-     * @spec SPEC-461 Nr. 3 a) kein Schreiben an einer aktiven Validierung vorbei
-     * @spec SPEC-461 Nr. 3 d) Entfernen durch einen Prozess ist nicht ausgenommen
-     * @spec SPEC-401 Nr. 3 b)
-     */
-    @Test
-    fun `ein wirksamer Relationsbefehl mit aktiver Validierung der Quelle endet mit PORT_NOT_CONFIGURED`() {
-        stub.activate(tenant, ValidationPackages.decide("note", packageId = "a"))
-        stub.activate(tenant, ValidationPackages.reject("note", "title"))
-        stub.activate(tenant, ValidationPackages.decide("note", packageId = "z"))
-
-        for ((type, fields) in commands) {
-            locked(type) { run(type, fields, port) }
-            locked(type) { prepare(type, fields) }
-        }
-        assertEquals(6, checked.size)
-    }
-
-    /**
-     * Eine Entscheidungsregel am Typ der Quelle und eine Validierung für den Typ des Ziels sperren nicht.
+     * Eine Entscheidungsregel am Typ der Quelle und eine Validierung für den Typ des Ziels halten den Befehl nicht auf.
      *
      * @spec SPEC-461 Nr. 3 a) Validierung allein für den Typ der Quelle
      */
@@ -86,14 +64,17 @@ internal class ProcessValidationLockRelationTest : RelationCommandsFixture() {
     }
 
     /**
-     * Der Befehl von N gibt der auslösenden Person einen Vorteil: `prepare` weist mit `OWN_ADVANTAGE_REJECTED` und
-     * Ereignis ab, dem Anlass des Rückgriffs auf O. Der Befehl von O ist ohne Wirkung und wird vorbereitet.
+     * Die Quelle verletzt die Validierung, und der Befehl von N gibt der auslösenden Person einen Vorteil: `prepare`
+     * weist mit `OWN_ADVANTAGE_REJECTED` und Ereignis ab, dem Anlass des Rückgriffs auf O. Der Befehl von O ist ohne
+     * Wirkung und wird vorbereitet.
      *
      * @spec SPEC-401 Nr. 4 d)
      */
     @Test
-    fun `der eigene Vorteil geht der Sperre vor und O ohne Wirkung wird vorbereitet`() {
+    fun `der eigene Vorteil geht der Validierung vor und O ohne Wirkung wird vorbereitet`() {
         stub.activate(tenant, ValidationPackages.reject("note", "title"))
+        state.objects[Triple(tenant, "note", n.id)] =
+            n.copy(properties = n.properties + ("title" to TypedValue.Text("verboten")))
         advantage = true
 
         for ((type, fields) in commands) {
@@ -108,16 +89,16 @@ internal class ProcessValidationLockRelationTest : RelationCommandsFixture() {
     }
 
     /**
-     * Ohne gebundene Validierungen sperrt jeder aktive Regelstand; ohne aktiven Stand schreibt der Befehl.
+     * Ohne gebundene Validierungen weist jeder aktive Regelstand ab; ohne aktiven Stand schreibt der Befehl.
      *
      * @spec SPEC-461 Nr. 3 a) kein Schreiben an einer aktiven Validierung vorbei
      */
     @Test
-    fun `ohne gebundene Validierungen sperrt jeder aktive Regelstand den Relationsbefehl`() {
+    fun `ohne gebundene Validierungen weist jeder aktive Regelstand den Relationsbefehl ab`() {
         assertEquals(CommandResult.Outcome.APPLIED, run(CREATE, fields(OWNER, n.id, p.id), component()).outcome)
         stub.activate(tenant, ValidationPackages.decide("person"))
 
-        for ((type, fields) in commands) locked(type) { run(type, fields, component()) }
+        for ((type, fields) in commands) unbound(type) { run(type, fields, component()) }
     }
 
     private fun prepare(type: String, fields: Map<String, TypedValue>) = unitOfWork.execute(scope) { tx ->
@@ -125,7 +106,7 @@ internal class ProcessValidationLockRelationTest : RelationCommandsFixture() {
         (handler as ProcessCandidateCommandHandler).prepare(tx, context(), fields, emptyList()).outcome
     }
 
-    private fun locked(type: String, work: () -> Unit) {
+    private fun unbound(type: String, work: () -> Unit) {
         val before = listOf(relationRows.toMap(), state.audit.toList(), state.outbox.toList(), participated.toList())
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, assertThrows<BlfException>(type) { work() }.code)
         assertEquals(before,

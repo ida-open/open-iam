@@ -1,0 +1,146 @@
+# Slice slice-727: Ausnahmen an einen offenen Slice binden
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt — eines von `open/`, `next/`,
+`in-progress/`, `done/`. Er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine. Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei aus `open/`
+oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
+leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-019-pruefregeln-und-pruefwerkzeuge](../in-progress/roadmap.md#nächste-wellen) (geplant).
+
+**Bezug:**
+[LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) ·
+[LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) ·
+[ADR-0221](../../adr/0221-ausnahme-nennt-den-aufloesenden-slice.md) ·
+[ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) ·
+[ADR-0211](../../adr/0211-lokale-stempel-fuer-build-werkzeuge-und-doku.md)
+
+**Berührte Spec-Stellen:** `SPEC-080` · `SPEC-111` (`SOLID-EXC-01`) · `SPEC-054` · `SPEC-513` Anm. 6 Nr. 11 — geändert
+mit der Annahme der ADR, hier gebaut.
+
+**Verantwortlich:** Claude (Implementer), Zweig slice-727.
+
+**Autor:** Claude (Architect, Entwurf). **Datum:** 2026-12-24.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
+
+**Ziel:** `make solid-check` und `make docs-check-host` weisen eine Ausnahme ab, deren auflösender Slice nicht offen
+ist.
+
+**Herkunft:** Hinweis des Operators vom 2026-12-24 zu `ZEIT-POLICY-BUDGET`; Vorschlag in §7 von
+[slice-726](../done/slice-726-zeitlimit-der-policy-ohne-warten-pruefen.md).
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- JDBC-Klassen, `testkit` und das Ziel 75 % von `make coverage-check` — ohne Ablaufdatum, eigene ADRs mit eigenen
+  Triggern; das Ziel stellt `slice-728` zurück.
+- Folge-Slices der Carveouts — sie prüft der Audit der Wellen-Closure.
+- Ein Stempel für `make solid-check` — vom Operator abgelehnt.
+- Ob der genannte Slice die Ausnahme inhaltlich auflöst — das liest das Review.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
+
+### Liefer-Punkte
+
+- [ ] **Prüfung:** `solid-check.sh` weist eine Ausnahme ohne offenen Slice mit Exit 2 vor den Werkzeugen ab; AS-1 bis
+      AS-7 sind belegt, ihre Mutationen rot.
+- [ ] **Doku-Weg:** `make docs-check-host` prüft die Ausnahmen jedes Mal vor dem Stempel, ohne Werkzeuge; AS-8 bis
+      AS-10 sind belegt, ihre Mutationen rot.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
+- [ ] `harness/README.md` §Sensors, `harness/sensors/solid-check.md` und `harness/sensors/docs-check.md` im selben
+      Commit nachgezogen.
+- [ ] `make gates` grün; die Stempel schreibt der Lauf. Keine E2E: kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7;
+      `repo.mk` bleibt unverändert.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+      unabhängige Verifikation belegt die DoD.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; `BEO-ALL/befristete-ausnahme-ohne-aufloesenden-slice` bekommt den
+      Stand „verkörpert“ mit dem Zielort.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `tools/repo/solid-check.sh` | update | Optionen `--planung <verz>` (Vorgabe `docs/plan/planning`) und `--nur-ausnahmen`; Prüfung nach dem Ablauf-Format; mit `--nur-ausnahmen` liegt der Bericht im Arbeitsverzeichnis, der letzte Bericht bleibt; Kopfkommentar |
+| `tools/repo/solid-fixtures.sh` | update | Planungsverzeichnis im Arbeitsverzeichnis, `--planung` an jedem Lauf mit Ausnahmen, `E08` bis `E13` mit Meldung, Fälle zu AS-8; `E01` bis `E07` und die doppelte Kennung mit `slice-901` |
+| `tools/repo/solid/fixtures/ausnahmen.txt` | update | `slice-901`, `slice-902`, `slice-903` statt `BEISPIEL-1` bis `-6` |
+| `tools/repo/solid/ausnahmen.txt` | update | Kopf nennt die Bedeutung von `reviewIssue` |
+| `tools/repo/d-check-gestempelt.sh` | update | Ohne Argument ruft es vor dem Stempel `solid-check.sh --nur-ausnahmen`; ein roter Ausgang beendet den Lauf, bevor d-check startet und bevor ein Stempel gelesen wird; Kopfkommentar |
+| `tools/repo/lokaler-stempel-probe.sh` | update | Stellvertreter für `solid-check.sh` im gestellten Baum; Fälle zu AS-9 |
+| `harness/README.md`, `harness/sensors/solid-check.md`, `harness/sensors/docs-check.md` | update | Zeilen, Form der Kennung, Beispiele, Grenze |
+| `stempel/` | update | schreibt der Lauf |
+
+Träger F ist `make solid-fixtures`, P `make stempel-probe`, W eine Probe in einer Wegwerfkopie des committeten Stands.
+
+| Zelle | Träger, Fall | Erwartung | Rote Mutation |
+|---|---|---|---|
+| AS-1 Offen, je Ordner | F: `A-GUELTIG`, `A-GUELTIG-NEBEN`, `Z-GUELTIG` | Ausnahme gilt; Befundmenge wie `erwartet.txt` | ein Ordner fehlt in der Suche |
+| AS-2 Abgeschlossen | F: `E10-DONE` | Exit 2 vor den Werkzeugen, Meldung „ist abgeschlossen“ | `done` zählt als offen |
+| AS-3 Archiviert | F: `E11-ARCHIV` | wie AS-2, mit dem Pfad im Wellen-Ordner | Suche in `done/` nur eine Ebene tief |
+| AS-4 Fehlt | F: `E09-FEHLT` | Exit 2, Meldung „liegt nicht in“ | fehlender Slice wird angenommen |
+| AS-5 Nummer ist nur Anfang einer anderen | F: `E12-PRAEFIX` | wie AS-4 | Muster ohne Bindestrich hinter der Kennung |
+| AS-6 Falsche Form | F: `E08-FORM` | Exit 2, Meldung „hat nicht die Form“ | Prüfung der Form entfernt |
+| AS-7 Offen und abgeschlossen zugleich | F: `E13-BEIDE` | wie AS-2, mit dem Pfad in `done/` | `done/` wird erst gelesen, wenn kein offener Plan da ist |
+| AS-8 `--nur-ausnahmen` | F: Beispielliste; dazu `E10-DONE` | Exit 0 ohne „Werkzeuge starten“, trotz abgelaufener Beispiele; vorhandener Bericht unverändert; `E10-DONE` Exit 2 | Ende vor den Werkzeugen entfernt; Bericht nicht umgelenkt |
+| AS-9 Jedes Mal, vor dem Stempel | P: neuer Fall | (a) Stempel gültig, Prüfung grün: Die Prüfung startet genau einmal, d-check wird übernommen, Exit 0. (b) Stempel gültig, Prüfung mit Exit 2: Exit 2, keine Übernahme, d-check startet nicht. (c) Aufruf mit Argument: Die Prüfung startet nicht | Aufruf entfernt; Aufruf hinter die Übernahme verschoben |
+| AS-10 Abschluss auf dem Doku-Weg | W | Ausnahme mit offenem Slice, `make docs-check-host` Exit 0; danach allein den Plan nach `done/` verschoben und committet: `make docs-check-host` rot mit der Meldung aus AS-2 | Aufruf entfernt |
+
+**Satztabelle:**
+
+| Stelle | Aussage | Zelle oder Ausnahme mit Grund |
+|---|---|---|
+| `SPEC-080`, Satz 2 | ohne offenen Slice blockiert die Ausnahme | AS-2 bis AS-7 |
+| `SPEC-080`, Absatz „Auflösender Slice“ | Ordner, Archiv, Form, Exit, Meldung | AS-1 bis AS-7 |
+| `SPEC-080`, `SPEC-054`, `SPEC-513` Anm. 6 Nr. 11 | Prüfung vor den Dokumenten, ohne Ablauf und Stempel | AS-8 bis AS-10 |
+| `SPEC-111`, `SOLID-EXC-01` | auflösender Slice offen | AS-1, AS-2 |
+| [ADR-0221](../../adr/0221-ausnahme-nennt-den-aufloesenden-slice.md), Fitness Function | vier Zeilen | AS-1 bis AS-9 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): [ADR-0221](../../adr/0221-ausnahme-nennt-den-aufloesenden-slice.md) ist
+`Accepted`, ihr Text steht in der Spezifikation, der Nutzer hat den Bau am 2026-12-24 freigegeben,
+und kein Slice in `in-progress/` ändert `tools/repo/solid-check.sh`,
+`tools/repo/solid-fixtures.sh` oder
+`tools/repo/d-check-gestempelt.sh`.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zurück zur Zerlegung): Der Satz `fixtures-solid-check` braucht doch einen neuen Eingang.
+- `in-progress` → `open` (blockiert): Die Prüfung lässt sich nicht vor den lokalen Stempel setzen, ohne eine
+  Make-Datei zu ändern.
+
+## 5. Closure-Trigger
+
+Die Liefer-Punkte sind belegt, `make gates` ist grün, und die Closure-Notiz nennt Review, Verifikation und Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+- Bis zum Bau entsteht eine neue Ausnahme mit anderem Text in `reviewIssue`; der Bau wäre dann rot. Sie bekommt vorher
+  ihren Slice. — **Ausgang:** offen bis zur Closure.
+
+## 7. Closure-Notiz
+
+Bei der Closure ausfüllen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** `*` (Default, `ALL`); keine eigene Sub-Area.
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/befristete-ausnahme-ohne-aufloesenden-slice` (1 Beleg), der
+Anlass dieses Slice.
+
+**Modus-Begründungsblock:** alle berührten Sub-Areas GF.

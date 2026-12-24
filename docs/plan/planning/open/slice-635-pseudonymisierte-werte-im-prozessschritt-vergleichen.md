@@ -43,7 +43,8 @@ Entscheidungsregeln dürfen den Vergleich über Relationspfade nennen.
   [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) an einer Stelle;
   dieser Slice bindet ihn an die Auswertung des Schritts.
 - Keine Wiederholung und kein Zähler —
-  [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) baut sie;
+  [slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+  baut sie;
   hier prüft ein Fall den Code bis zum Prozesskern.
 - Kein `result` und keine Eingaben daraus — [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md). Keine
   Wirkung `REQUEST_ACTION` — [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
@@ -138,7 +139,7 @@ und `RuleChecker.kt` mit [slice-303](slice-303-entscheidungswirkungen-an-die-lau
 | `SPEC-457` Nr. 2: Fehler der Auswertung, `PSEUDONYMIZATION_UNAVAILABLE` ohne Versuch | P5 |
 | `SPEC-457` Nr. 5 a): Vergleich eines Kandidatenwerts nach `SPEC-238` Nr. 1 d); fremder Mandant vor jedem Zugriff | P3; bestehender Fall |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „frühere Version“ | P1, P2 |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Prozesskern-Tests, Ausfall“ | [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); Verbindung P5 |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Prozesskern-Tests, Ausfall“ | [slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); Verbindung P5 |
 | `PSEUDO-E2E-023` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Auswertung / Übergabe | P1 bis P8 / T1, T2 |
 
@@ -149,7 +150,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
-[slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) liegen in
+[slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+liegen in
 `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

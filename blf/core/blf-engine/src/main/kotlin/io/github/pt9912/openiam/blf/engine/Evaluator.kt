@@ -253,7 +253,7 @@ object Evaluator {
 }
 
 /** Stand der Position [name] dieses Objekts, bei `$id` die Position ohne Attribut. */
-private fun ObjectInstance.position(name: String): StandKey =
+internal fun ObjectInstance.position(name: String): StandKey =
     StandKey.Position(typeId, id, name.takeUnless { it == Expr.Attr.ID })
 
 /** Position des tatsächlich gebundenen Kandidatenwerts. */

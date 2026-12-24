@@ -213,8 +213,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat AB-1 bis AB-30 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md) liegt in
-`done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
+**Start** (`next` → `in-progress`): [slice-729](slice-729-absicherung-einer-eigenen-lesung-der-fachdomaene.md) liegt
+in `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) beginnt; kein Release der Bibliothek

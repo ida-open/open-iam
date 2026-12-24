@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -8,10 +9,11 @@ import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.ValidationRulesRejected
-import io.github.pt9912.openiam.blf.model.Effect
+import io.github.pt9912.openiam.blf.model.Rule
 import java.util.UUID
 
 /**
@@ -22,12 +24,6 @@ class ObjectValidations(
     private val stands: RuleStands,
     private val restricted: RestrictedRelationSource? = null,
 ) {
-    /** Ob ein aktiver Stand des Mandanten eine Validierung für [typeId] führt. */
-    internal fun governs(tx: Transaction, tenantId: TenantId, typeId: String): Boolean =
-        stands.active(tx, tenantId).any { stand ->
-            stand.rules.any { it.typeId == typeId && it.effect is Effect.Reject }
-        }
-
     /**
      * Wertet alle aktiven Validierungen des Typs von [resource] aus, mit den Beziehungen nach [plan]. [evaluated]
      * erhält jede Auswertung, auch vor einem Fehler. Weist mindestens eine ab, endet der Aufruf mit
@@ -37,13 +33,80 @@ class ObjectValidations(
         tx: Transaction, resource: ObjectInstance, plan: RelationPlan, objects: ObjectStoreReads,
         relations: RelationStore?, evaluated: EvaluatedStands,
     ) {
-        val reads = ValidationReads(tx, stands, PlannedObject(objects, resource),
-            relations?.let { PlannedRelations(it, resource, plan) }, restricted)
-        val findings = ValidationRules.evaluate(
-            stands.active(tx, resource.tenantId), resource, stands.uuidAttributes(resource.typeId),
-            { stand, rule -> reads.views(stand, rule, resource) }, evaluated::validation,
-        )
+        val reads = reads(tx, resource, plan, objects, relations)
+        evaluate(stands.active(tx, resource.tenantId), resource, evaluated::validation) { stand, rule ->
+            reads.views(stand, rule, resource)
+        }
+    }
+
+    /**
+     * Wie [check], meldet aber nichts: Liest zuerst die Sichten aller Validierungen, rechnet dann allein auf ihnen und
+     * hält das Ergebnis samt der gelesenen Stände fest. `PSEUDONYMIZATION_UNAVAILABLE` endet sofort, weil der Code
+     * einem eigenen Vorteil vorgeht (SPEC-401 Nr. 4 d)); ein Fehler beim Laden der Stände ebenso.
+     */
+    internal fun read(
+        tx: Transaction, resource: ObjectInstance, plan: RelationPlan, objects: ObjectStoreReads,
+        relations: RelationStore?,
+    ): ReadValidations {
+        val reads = reads(tx, resource, plan, objects, relations)
+        val active = stands.active(tx, resource.tenantId)
+        val read = linkedSetOf<StandKey>()
+        val views = ValidationRules.applicable(active, resource.typeId).associate { (stand, rule) ->
+            val views = reads.views(stand, rule, resource)
+            read += reads.stands(stand, rule, resource, views)
+            (stand.stand to rule.ruleId) to views
+        }
+        val evaluations = mutableListOf<AuditEvaluation>()
+        val failure = try {
+            evaluate(active, resource, evaluations::add) { stand, rule -> views.getValue(stand.stand to rule.ruleId) }
+            null
+        } catch (failed: BlfException) {
+            if (failed.code == ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) throw failed
+            failed
+        }
+        return ReadValidations(resource, read, evaluations, failure)
+    }
+
+    private fun evaluate(
+        active: List<LoadedStand>, resource: ObjectInstance, onEvaluation: (AuditEvaluation) -> Unit,
+        views: (LoadedStand, Rule) -> ValidationViews,
+    ) {
+        val uuidAttributes = stands.uuidAttributes(resource.typeId)
+        val findings = ValidationRules.evaluate(active, resource, uuidAttributes, views, onEvaluation)
         if (findings.rejections.isNotEmpty()) throw ValidationRulesRejected(findings.rejections)
+    }
+
+    private fun reads(
+        tx: Transaction, resource: ObjectInstance, plan: RelationPlan, objects: ObjectStoreReads,
+        relations: RelationStore?,
+    ) = ValidationReads(tx, stands, PlannedObject(objects, resource),
+        relations?.let { PlannedRelations(it, resource, plan) }, restricted)
+}
+
+/** Gerechnete, noch nicht gemeldete Validierungen am vorgesehenen [resource]; [failure] ist auch ihre Abweisung. */
+internal class ReadValidations(
+    private val resource: ObjectInstance, private val read: Set<StandKey>,
+    private val evaluations: List<AuditEvaluation>, private val failure: BlfException?,
+) {
+    /**
+     * Die gelesenen Stände ohne die Positionen [written], die der Befehl an [resource] selbst schreibt, und bei
+     * [created] ohne jeden Stand von [resource] (SPEC-402 Nr. 7 f)).
+     */
+    fun stands(written: Set<String>, created: Boolean): List<StandKey> {
+        val own = written.mapTo(mutableSetOf()) { resource.position(it) }
+        return read.filterNot { it in own || created && it.ofObject(resource.typeId, resource.id) }
+    }
+
+    /** Trägt die Auswertungen in [evaluated] ein und endet mit dem festgehaltenen Fehler. */
+    fun report(evaluated: EvaluatedStands) {
+        evaluations.forEach(evaluated::validation)
+        failure?.let { throw it }
+    }
+
+    private fun StandKey.ofObject(typeId: String, id: UUID) = when (this) {
+        is StandKey.Position -> this.typeId == typeId && objectId == id
+        is StandKey.Edges -> this.typeId == typeId && sourceId == id
+        is StandKey.Assignments, is StandKey.Link -> false
     }
 }
 
@@ -57,28 +120,37 @@ internal class CommandValidation(
      * Bindung bei aktiven Regelständen mit `PORT_NOT_CONFIGURED`.
      */
     fun check(tx: Transaction, resource: ObjectInstance, plan: RelationPlan, rejection: ObjectRejectionTarget) {
-        if (validations == null) {
-            if (catalog.activeStands(tx, resource.tenantId).isEmpty()) return
-            throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Validierungen sind nicht gebunden")
-        }
-        try {
-            validations.check(tx, resource, plan, objects, relations, rejection.evaluated)
-        } catch (rejected: ValidationRulesRejected) {
-            throw rejection.of(rejected.code, failure = rejected)
-        }
+        if (validations == null) return requireNoStands(tx, resource.tenantId)
+        rejecting(rejection) { validations.check(tx, resource, plan, objects, relations, rejection.evaluated) }
     }
 
     /**
-     * Beendet einen wirksamen Befehl eines Prozesses auf ein Objekt von [typeId] mit `PORT_NOT_CONFIGURED`, wenn ein
-     * aktiver Stand eine Validierung für den Typ führt; ohne Bindung bei jedem aktiven Regelstand. Der Code ist keine
-     * Abweisung des Befehls: Es entsteht kein Ereignis `REJECTED`, der Schritt ist ein gescheiterter Versuch. Grenze:
-     * Die Validierung selbst wertet ein Prozess nicht aus.
+     * Liest und rechnet die Validierungen eines Prozessbefehls vor der Prüfung auf eigene Vorteile; [report] meldet ihr
+     * Ergebnis danach (SPEC-401 Nr. 4 d)). Ohne Bindung wie [check], ohne aktiven Regelstand dann `null`.
      */
-    fun checkProcess(tx: Transaction, tenantId: TenantId, typeId: String) {
-        val governed = validations?.governs(tx, tenantId, typeId)
-            ?: catalog.activeStands(tx, tenantId).isNotEmpty()
-        if (governed) {
-            throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Validierungen am Prozessbefehl sind nicht gebunden")
+    fun read(tx: Transaction, resource: ObjectInstance, plan: RelationPlan): ReadValidations? {
+        if (validations == null) {
+            requireNoStands(tx, resource.tenantId)
+            return null
+        }
+        return validations.read(tx, resource, plan, objects, relations)
+    }
+
+    /** Meldet das Ergebnis von [read] wie [check]; [rejection] nennt danach jede Auswertung. */
+    fun report(read: ReadValidations?, rejection: ObjectRejectionTarget) {
+        rejecting(rejection) { read?.report(rejection.evaluated) }
+    }
+
+    private fun requireNoStands(tx: Transaction, tenantId: TenantId) {
+        if (catalog.activeStands(tx, tenantId).isEmpty()) return
+        throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Validierungen sind nicht gebunden")
+    }
+
+    private fun rejecting(rejection: ObjectRejectionTarget, work: () -> Unit) {
+        try {
+            work()
+        } catch (rejected: ValidationRulesRejected) {
+            throw rejection.of(rejected.code, failure = rejected)
         }
     }
 }

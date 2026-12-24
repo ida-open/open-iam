@@ -10,7 +10,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), i),
 Negative (Capability) · [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md),
-[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) (Übernahme)
+[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) (Übernahme) ·
+[ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (Nachweis ohne Folge für Operationen)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3 und Nr. 5 a), b) · `SPEC-677` Nr. 2 e), Nr. 7 a) und Nr. 8 e) · `SPEC-678`
 Nr. 1 („Nachweis der Zeitgrenze“) · `SPEC-681` · `SPEC-682` (`PRV-CT-167` ohne Lesesicht, Bericht und `iam`) ·
@@ -45,6 +46,9 @@ freigegeben, nicht den Bau.
 - `iam` mit leerer Liste — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-66).
 - `PTC-CT-28` selbst und sein Nachweis — geliefert mit [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md);
   hier entsteht die Folge, wenn er fehlt.
+- `PTC-CT-31` selbst — geliefert mit [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md); was
+  ohne ihn in der Sicht steht —
+  [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md).
 - Klassen ohne Schutz der Teile (`unguardedClasses`) —
   [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
 
@@ -57,7 +61,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Liste und Freigabe:** Bildung der Liste und Abweisung einer veralteten; NN-1 bis NN-8 sind grün, ihre Mutationen
       rot.
 - [ ] **Ausführung:** Hinzukommender und entfallender Nachweis, gemischter Auftrag und Übernahme, fehlender
-      Nachweis der Zeitgrenze; NN-9 bis NN-18 sind grün, ihre Mutationen rot.
+      Nachweis der Zeitgrenze; NN-9 bis NN-19 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, was die zweite Person liest, was nach einem
       hinzugekommenen Nachweis eine neue Freigabe braucht, dass ohne Nachweis der Zeitgrenze auch kein Entzug läuft und
       dass die Fachdomäne liegen gebliebene Aufträge selbst wieder aufnimmt.
@@ -140,6 +144,7 @@ geltende Fassung, Audit und Journal des Fake-Connectors sind das Orakel, bis sli
 | NN-16 Zeitgrenze einer Operation | B, `PRV-CT-167`, eigener Lauf | Allein `PTC-CT-28` fehlt, für `UPDATE`: Die Liste nennt `UPDATE`; ein Auftrag damit endet ohne Aufruf `QUARANTINED` mit `CAPABILITY_MISSING`, die übrigen Operationen laufen | Fehlender Fall `PTC-CT-28` wirkt nicht |
 | NN-17 Zeitgrenze von `read` | B, `PRV-CT-167`, eigener Lauf | Allein `PTC-CT-28` fehlt, für `read`: Die Liste nennt jede Operation mit `released`; keine sendet, auch kein Entzug | `read` zählt nicht; Entzug ausgenommen |
 | NN-18 Nicht anwendbar | B, `PRV-CT-167`, eigener Lauf | `PTC-CT-28` für `UPDATE` ist `notApplicable`: mit Grund nicht genannt, `UPDATE` läuft; ohne Grund genannt | `notApplicable` ohne Grund zählt als bestanden; mit Grund als fehlend |
+| NN-19 Nachweis zu `undeclared` fehlt | B, `PRV-CT-211`, Ohne Nachweis | Allein `PTC-CT-31` fehlt, Klasse mit `fullyManaged`: Die Liste nennt nichts, die Freigabe gelingt, jede Operation läuft | Fehlender `PTC-CT-31` zählt wie der Fall einer Operation |
 
 **Satz zur Zeitgrenze** (`SPEC-678` Nr. 1, „Nachweis der Zeitgrenze“; `SEC-539`): Ohne bestandenen Fall für die
 Operation gilt sie als nicht nachgewiesen (NN-16), ohne den für `read` jede (NN-17); `notApplicable` zählt allein mit
@@ -151,7 +156,7 @@ führen den Nachweis ab diesem Slice, sonst sendet keiner.
 | Achse | Stände |
 |---|---|
 | Nachweis der Operation | besteht · fehlt · entfällt vor · nach der Freigabe · kommt vor · nach der Freigabe hinzu |
-| Fehlender Fall | Fall der Operation · `PTC-CT-28` der Operation · `PTC-CT-28` von `read`; bestanden · fehlt · `notApplicable` mit · ohne Grund |
+| Fehlender Fall | Fall der Operation · `PTC-CT-28` der Operation · `PTC-CT-28` von `read` · `PTC-CT-31`; bestanden · fehlt · `notApplicable` mit · ohne Grund |
 | Operation | erweiternd · neutral · einschränkend · gemischt · Übernahme; mit · ohne `released`; im Deskriptor · nicht |
 | Nennung | in der Liste · nicht; Klasse zugleich in `unguardedClasses` · nicht |
 | Fassung | erste Vorlage · neue neben geltender |
@@ -161,7 +166,7 @@ führen den Nachweis ab diesem Slice, sonst sendet keiner.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat NN-1 bis NN-18 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat NN-1 bis NN-19 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):

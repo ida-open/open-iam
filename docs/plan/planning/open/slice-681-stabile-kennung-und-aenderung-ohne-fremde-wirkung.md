@@ -9,10 +9,11 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) d), e), h), i) ·
-[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md)
+[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) ·
+[ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (Nachweis am Connector)
 
 **Berührte Spec-Stellen:** `SPEC-678` Nr. 1 und Nr. 2 · `SPEC-677` Nr. 2 e) · `SPEC-675` Nr. 4 a) · `SPEC-681` ·
-`SPEC-682` (`PTC-CT-23`, `PTC-CT-24`)
+`SPEC-682` (`PTC-CT-23`, `PTC-CT-24`, `PTC-CT-31`)
 
 **Verantwortlich:** —
 
@@ -25,7 +26,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
 
 **Ziel:** Eine Änderung lässt alles stehen, was sie nicht nennt, und trifft nie ein Objekt, das inzwischen unter
-demselben Namen neu entstanden ist. Operationen ohne diesen Nachweis sendet die Bibliothek nicht.
+demselben Namen neu entstanden ist. Operationen ohne diesen Nachweis sendet die Bibliothek nicht. Ein Connector sagt
+außerdem, ob ein Objekt Inhalte trägt, die seine Klasse nicht deklariert.
 
 **Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
@@ -37,6 +39,10 @@ freigegeben, nicht den Bau.
 
 - Neue Typen und die Anlage ohne Wirkung auf Vorhandenes (`PTC-CT-22`) —
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+- Was die Bibliothek aus `undeclared` macht: Vorlage —
+  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md); Lesesicht, auch ohne Nachweis —
+  [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md); Freigabe und Operationen
+  ohne Nachweis — [slice-684](slice-684-nicht-nachgewiesene-operationen-in-der-zielbindung.md) (NN-19).
 - Einordnung eines Objekts mit anderer Kennung als mehrdeutig, `adopt` mit `targetIdentity` und sein Nachweis
   (`PRV-CT-162`) — [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md). Bis dahin ist
   `adopt` abgewiesen („Klassifikation bis slice-673“ aus slice-541).
@@ -57,9 +63,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Bibliothek:** Nachweis je Operation und Weitergabe der Kennung; K-1 bis K-4 sind grün, ihre Mutationen rot.
-- [ ] **Connector-Vertrag:** `PTC-CT-23` und `PTC-CT-24`; K-5 bis K-11 sind grün, ihre Mutationen rot.
-- [ ] **Dokumentation:** Die Connector-Dokumentation nennt, was eine Änderung nicht berühren darf, was als stabile
-      Kennung zählt, wann `targetIdentity` zu vergleichen ist und was der Nachweis nennt.
+- [ ] **Connector-Vertrag:** `PTC-CT-23`, `PTC-CT-24` und `PTC-CT-31`; K-5 bis K-15 sind grün, ihre Mutationen
+      rot.
+- [ ] **Dokumentation:** Die Connector-Dokumentation nennt, was eine Änderung nicht berühren darf, was als
+      stabile Kennung zählt, wann `targetIdentity` zu vergleichen ist, was der Nachweis nennt, was als nicht
+      deklarierter Inhalt zählt und dass jede Ausnahme davon in der Beschreibung des Connectors mit Grund steht.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -131,6 +139,10 @@ Connector-Vertrag am Fake-Connector in `make contract-test`; der Fake-Connector 
 | K-9 Kennung aus der Anlage | C, `PTC-CT-24` | Trägt ein Wert der Anlage die Kennung, legt der Connector das erste Objekt an; der Nachweis nennt, was sie trägt | Nachweis verschweigt, dass ein Wert der Anlage die Kennung trägt |
 | K-10 Ersatz vor `apply` | C, `PTC-CT-24` | Je Operation außer `CREATE`, auch `DELETE`: `REJECTED` mit `OWNERSHIP_MISSING`, kein schreibender Zielaufruf, das neue Objekt unverändert | `targetIdentity` nicht beachtet; allein bei `DELETE` nicht beachtet; schlägt die Kennung selbst nach und schreibt an die gefundene |
 | K-11 Ersatz unmittelbar vor dem Zielaufruf | C, `PTC-CT-24` | Ziel nimmt die Kennung als Adresse oder Bedingung an: ebenso `REJECTED`, das neue Objekt unverändert | Schreibt über den Namen, obwohl das Ziel die Kennung annimmt |
+| K-12 Nicht deklarierter Inhalt | C, `PTC-CT-31` | Je Klasse, für die der Connector `NONE` nennt, und je Art von Inhalt, die das Ziel an einem solchen Objekt kennt: direkt nach eigener Anlage `NONE`, nach dem Setzen `PRESENT`, nach dem Entfernen `NONE`. Eigener Lauf mit einer Klasse ohne ein änderbares Feld des Deskriptors: mit dem Standardwert `NONE`, mit einem anderen Wert `PRESENT` | Standardwert gilt als `PRESENT`; vom Connector gelesenes, nicht deklariertes Feld gilt als `NONE` |
+| K-13 Unbekannt und ohne Leserecht | C, `PTC-CT-31` | Ein Inhalt, den der Connector nicht kennt, vom Ziel oder aus einem Mitschnitt: `PRESENT`. Konto ohne Leserecht auf einen Teil des Objekts: `UNDETERMINED`, nie `NONE` | Connector nennt für Unbekanntes `NONE`; fehlendes Leserecht ergibt `NONE` |
+| K-14 Ausnahmen | C, `PTC-CT-31` | Jede genannte Ausnahme: `NONE`; ein zusätzliches Anmeldegeheimnis, soweit das Ziel es zulässt: `PRESENT`. Der Nachweis nennt die geprüften Arten und die Ausnahmen mit Grund | Zusätzliches Anmeldegeheimnis gilt als Ausnahme; Ausnahme ohne Grund im Nachweis |
+| K-15 `list` und Namen | C, `PTC-CT-31` | `list` nennt je Objekt dasselbe wie `read`; Name und Wert des Inhalts stehen in keinem Ergebnis, Log, Fehler oder Audit | `list` nennt stets `NONE`; Name des Felds im Log |
 
 **Zustandsraum (vorläufig):**
 
@@ -142,12 +154,13 @@ Connector-Vertrag am Fake-Connector in `make contract-test`; der Fake-Connector 
 | Träger der Kennung | vom Ziel vergeben · Name ohne Wiedervergabe · Wert der Anlage · keiner |
 | Ziel nimmt die Kennung an | als Adresse oder Bedingung · nicht |
 | Inhalt außerhalb der Klasse | beobachtbar · nicht beobachtbar |
+| Nicht deklarierter Inhalt | keiner · bekannte Art · unbekannt · genannte Ausnahme · zusätzliches Anmeldegeheimnis; Feld des Deskriptors mit Standardwert · anderem Wert; Objekt ganz · teilweise lesbar |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat K-1 bis K-11 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat K-1 bis K-15 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):

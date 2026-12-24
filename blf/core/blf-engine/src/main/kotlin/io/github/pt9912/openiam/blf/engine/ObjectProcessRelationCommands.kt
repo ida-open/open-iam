@@ -44,20 +44,25 @@ import java.util.UUID
  * `MutationGuard` und die Vorteile der auslösenden Urheber (SPEC-386 Nr. 4, Nr. 8 c), SPEC-402 Nr. 9) und wirkt ganz
  * oder gar nicht. Handelnder des Audits ist [PROCESS_ACTOR] (SPEC-348 Nr. 11); die Ereignisse tragen die `causes` der
  * Prüfung: die des Kontexts, vereinigt mit den Mengen der Kantenmenge und von `$id` der Quelle und jedes genannten
- * Ziels (SPEC-402 Nr. 7 f)). Mit `unknown` führt allein `DELETE_RELATION` aus (SPEC-402 Nr. 8).
+ * Ziels und der Stände, die eine Validierung liest (SPEC-402 Nr. 7 f)). Mit `unknown` führt allein `DELETE_RELATION`
+ * aus (SPEC-402 Nr. 8).
  *
- * Bei der Standwahl (SPEC-401 Nr. 3 b)) führt `prepare` Sperren und alle Prüfungen bis zum Rechtevergleich aus und
+ * Ein wirksamer Befehl wertet die aktiven Validierungen am Objekt der Quelle mit den vorgesehenen Beziehungen aus
+ * (SPEC-461 Nr. 3), auch `DELETE_RELATION`. `prepare` liest und rechnet sie vor dem Rechtevergleich und meldet sie
+ * danach; ein Fehler beim Laden der Stände und `PSEUDONYMIZATION_UNAVAILABLE` enden sofort.
+ *
+ * Bei der Standwahl (SPEC-401 Nr. 3 b)) führt `prepare` Sperren und alle Prüfungen samt Rechtevergleich aus und
  * schreibt nichts; `apply` schreibt Relationen, Ereignisse und Audit des vorbereiteten Befehls oder gibt das
  * vorbereitete `NO_EFFECT` zurück. `execute` ist `apply` nach `prepare` in derselben Transaktion.
  *
  * Eine Abweisung ist [CommandRejected] (SPEC-401 Nr. 3 e)); ein Ereignis `REJECTED` tragen die Abweisungen nach
  * SPEC-123 e) und `CAUSES_MISSING`; keines tragen `RELATION_INVALID`, auch aus einer Verletzung beim Einfügen,
- * `UNIQUENESS_VIOLATED` beim Einfügen, `OBJECT_VERSION_CONFLICT` beim Entfernen und eine Kennung außerhalb der Form.
+ * `UNIQUENESS_VIOLATED` beim Einfügen, `OBJECT_VERSION_CONFLICT` beim Entfernen, `PSEUDONYMIZATION_UNAVAILABLE` und
+ * eine Kennung außerhalb der Form.
  * `PERSISTENCE_UNAVAILABLE`, `ACCESS_DENIED` und `TransactionFailed` reichen unverändert durch.
  *
  * Grenze: Die Frage an den Port bei einem geschützten Merkmal (SPEC-382 Nr. 5 f)) und die Prüfung nach SPEC-404 laufen
- * hier nicht. Eine aktive Validierung für den Typ der Quelle wertet der Befehl nicht aus: `prepare` endet dann
- * nach der Prüfung auf Vorteile mit `PORT_NOT_CONFIGURED`, ein Befehl ohne Wirkung ist `NO_EFFECT`.
+ * hier nicht.
  */
 class ObjectProcessRelationCommands internal constructor(
     private val objects: ObjectStore,
@@ -188,9 +193,15 @@ class ObjectProcessRelationCommands internal constructor(
             )
             return Prepared(context, stored.id, plan, write, null, stand, result)
         }
-        val checked = checkRights(tx, context, prepared, handle, write, plan, stored.id, rejection)
-        validation.checkProcess(tx, tenantId, stored.typeId)
-        return Prepared(context, stored.id, plan, write, checked, stand, null)
+        val read = validation.read(tx, stored, plan)
+        val validated = read?.stands(written = emptySet(), created = false).orEmpty()
+        val judged = checks.reading(tx, context, writer.requiredStandCauses(), validated)
+        checkKnown(judged, command, rejection)
+        val judgedWrite = checks.judging(tx, write, judged, persons)
+        val checked = checkRights(tx, judged, prepared, handle, judgedWrite, plan, stored.id, rejection)
+        validation.report(read, rejection)
+        val effective = judgedWrite.copy(evaluations = rejection.evaluated.entries())
+        return Prepared(judged, stored.id, plan, effective, checked, stand, null)
     }
 
     /** Schreibt den vorbereiteten Befehl: Relationen, Teilnehmer, Ereignisse und Audit. */
@@ -324,7 +335,7 @@ class ObjectProcessRelationCommands internal constructor(
         /** Codes einer Abweisung ohne Ereignis (SPEC-123 e) und f)). */
         private val WITHOUT_EVENT = setOf(
             ErrorCode.RELATION_INVALID, ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.OBJECT_VERSION_CONFLICT,
-            ErrorCode.UNIQUENESS_VIOLATED,
+            ErrorCode.UNIQUENESS_VIOLATED, ErrorCode.PSEUDONYMIZATION_UNAVAILABLE,
         )
 
         private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")

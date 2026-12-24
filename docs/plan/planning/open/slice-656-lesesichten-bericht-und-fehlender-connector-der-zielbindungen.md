@@ -23,7 +23,8 @@ l) · [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md),
 Stilllegung),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
 [ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) (Lesesicht),
-[ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md) (Lesesicht und Bericht)
+[ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md) (Lesesicht und Bericht) ·
+[ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (Lesesicht)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3 b), Nr. 5 a) und Nr. 5 f) · `SPEC-674` Nr. 3 und Nr. 4 c) bis e) ·
 `SPEC-677` Nr. 2 a) · `SPEC-678` Nr. 1 · `SPEC-428` Nr. 1 und Nr. 3 · `SPEC-679` Nr. 2 und Nr. 3 · `SPEC-288` ·
@@ -51,6 +52,12 @@ außerhalb von `iam` allein die betroffene Bindung an.
 
 - Zugangskennung in `BindingView` und Befund `BINDING_VIOLATION` —
   [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md).
+- `BindingView.peerTrust` — [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md) (`tls`) und
+  [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md) (`ssh`).
+- `peerSecurity` — [slice-729](slice-729-absicherung-einer-eigenen-lesung-der-fachdomaene.md).
+- Befund eines fehlenden Nachweises der Transportabsicherung in `findings` und Bericht (`PRV-CT-212`) —
+  [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md) (TB-11); hier entsteht der Weg für
+  `CAPABILITY_MISSING`.
 - `extensionHold`, `holds` und `causes` in den Sichten —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md).
 - `absenceUnconfirmed` und `absenceStatedBy` —
@@ -66,11 +73,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Lesesichten:** `resource`, `binding`, `bindings` und `bindingResources` mit `READ` in `blf-provisioning-api` und
-      `blf-provisioning`; die Zellen zu `PRV-CT-69` und `PRV-CT-70` und zu
-      [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sowie zu `PRV-CT-109` und zur Lesesicht
-      aus `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-136`, `PRV-CT-141`, `PRV-CT-156`,
-      `PRV-CT-158`, `PRV-CT-164` bis `PRV-CT-167`, `PRV-CT-174`, `PRV-CT-175` und die zu `PRV-CT-159` sind grün, ihre
+- [ ] **Lesesichten:** `resource`, `binding`, `bindings` und `bindingResources` mit `READ` in
+      `blf-provisioning-api` und `blf-provisioning`; die Zellen zu `PRV-CT-69` und `PRV-CT-70` und zu
+      [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sowie zu `PRV-CT-109` und zur
+      Lesesicht aus `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-136`, `PRV-CT-141`, `PRV-CT-156`, `PRV-CT-158`,
+      `PRV-CT-164` bis `PRV-CT-167`, `PRV-CT-174`, `PRV-CT-175`, `PRV-CT-211` und die zu `PRV-CT-159` sind grün, ihre
       Mutationen rot.
 - [ ] **Bericht:** `InitializationReport.bindingFindings`; die Zellen zu `PRV-CT-71` und zu den Bestandsfällen sowie zu
       `PRV-CT-105`, `PRV-CT-113`, `PRV-CT-132`, `PRV-CT-136`, `PRV-CT-139` und `PRV-CT-167` sind grün, ihre Mutationen
@@ -123,11 +130,11 @@ gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-provisioning-api/` | update | Leseoperationen, `Page`, `BindingView`, `ResourceView`, `OrderSummary` mit `code`, `reasonCode`, `attempts`, `readRetries` und `waitingSince`, `READ` in `AuthorityOperation` |
+| `blf/ports/blf-provisioning-api/` | update | Leseoperationen, `Page`, `BindingView`, `ResourceView` mit `undeclaredContent`, `OrderSummary` mit `code`, `reasonCode`, `attempts`, `readRetries` und `waitingSince`, `READ` in `AuthorityOperation` |
 | `blf/ports/blf-api/`, `blf/core/blf-engine/` | update | `InitializationReport.bindingFindings`, Übernahme aus `checkBindings` |
 | `blf/core/blf-provisioning/` | update | Lesesichten, Befund der Umsetzung, `RETRYABLE` ohne Versuch, Audit und `WARN`; `approveBinding` setzt `approvedVersion` in seiner Transaktion; `binding` liest geltende Fassung, vorgelegte und `approvedVersion` in einer Abfrage |
-| `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Spalte für `approvedVersion` in `blf_prov_binding` (`SPEC-679` Nr. 3) |
-| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Lesesichten und Bericht. `inSync` ist falsch, solange die Ressource offen ist. Bei `RETAIN` und nach `KEEP` kann es wahr sein, obwohl kein Bedarf sie verlangt; das zeigt `orphaned` (`SPEC-675` Nr. 5 f)). Nach dem Aufgeben eines Entzugs bleibt es falsch, bis ein Lesen den Sollzustand zeigt. `unguardedClasses` und seine Folge. Ausgang eines `approveBinding` ohne Antwort an `approvedVersion` erkennen, mit der Grenze nach einem Restore |
+| `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Spalte für `approvedVersion` in `blf_prov_binding`; Angabe `undeclared` des letzten eindeutigen Lesens an der Ressource (`SPEC-679` Nr. 3) |
+| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Lesesichten und Bericht. `inSync` ist falsch, solange die Ressource offen ist. Bei `RETAIN` und nach `KEEP` kann es wahr sein, obwohl kein Bedarf sie verlangt; das zeigt `orphaned` (`SPEC-675` Nr. 5 f)). Nach dem Aufgeben eines Entzugs bleibt es falsch, bis ein Lesen den Sollzustand zeigt. `unguardedClasses` und seine Folge. Dass der Zugang beendet ist, sagt nicht schon ein Entzug in `VERIFIED`; dazu gehören `inSync` und `undeclaredContent = NONE`, auch dann ohne Aussage über ein geändertes Anmeldegeheimnis und die Ausnahmen des Connectors. Ausgang eines `approveBinding` ohne Antwort an `approvedVersion` erkennen, mit der Grenze nach einem Restore |
 | Betreiberanleitung der Release-Dokumentation | update | Zielbindung ohne Connector: Bericht, Audit und Log auswerten, dauerhaftes Anhalten mit `blockBinding` und Rückkehr mit `BINDING_REOPEN` ([ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)) |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73` und `PRV-CT-159` ohne Ablösung und Stilllegung, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100`, `PRV-CT-102`, `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-141`, `PRV-CT-156` und `PRV-CT-158`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112`; Teilfälle der Lesesicht aus `PRV-CT-164` bis `PRV-CT-166`; Lesesicht und Bericht aus `PRV-CT-167`; Lesesicht aus `PRV-CT-174` und `PRV-CT-175` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector; Haltepunkt im Lesen von `blf_prov_binding` (Zelle „Gleichzeitige Freigabe“) |
@@ -198,6 +205,9 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Ersetztes Objekt | B, `PRV-CT-164`, `PRV-CT-165` | Klasse, deren Kennung das Ziel vergibt: Nach dem Lesen des ersetzten Kontos ist `identityChanged` wahr, nach `releaseOwnership` falsch; bei neuem Objekt nach eigenem `DELETE` falsch. Die Kennung steht nicht in der Sicht | `identityChanged` bleibt nach dem Aufgeben wahr; Ersatz nach eigenem `DELETE` gemeldet; Sicht nennt die Kennung |
 | Umbenanntes Objekt | B, `PRV-CT-165` | Klasse wie zuvor: `previousFoundElsewhere` ist wahr, sobald der Bestandslauf das bisherige Konto unter anderem Namen zeigt, und bleibt es nach einem nicht lesbaren Lauf; falsch nach Löschen und Lauf in `COMPLETE` und nach der Übernahme als eigene Ressource | Trotz Umbenennungsbefund falsch; bleibt nach dessen Ende wahr |
 | Beleg aufgegeben | B, `PRV-CT-166` | Klasse wie zuvor, nach `releaseOwnership`: `removalRelease` leer, `inSync` falsch bis zum Ende des Vermerks | `inSync` wahr; beendete Löschfreigabe genannt |
+| Nicht deklarierter Inhalt | B, `PRV-CT-211`, `PRESENT`, `UNDETERMINED`, `NONE`, Entzug | Je eine Klasse mit und ohne `fullyManaged`, Soll bestätigt: Die Sicht zeigt die gemeldete Angabe, auch nach einem Neustart. `inSync` mit `fullyManaged` allein bei `NONE` wahr, ohne sie bei allen drei; neben einem Entzug in `VERIFIED` mit `PRESENT` falsch. Vor dem ersten eindeutigen Lesen `UNDETERMINED` (Zusatz nach `SPEC-675` Nr. 5 f)) | `PRESENT` bei `fullyManaged` lässt `inSync` wahr; `UNDETERMINED` zählt wie `NONE`; Angabe nicht gespeichert |
+| Teilweise übernommen | B, `PRV-CT-211`, Teilweise übernommen; `partField` als Zusatz nach `SPEC-675` Nr. 1 | Klasse mit `fullyManaged`, `managedFields` ohne ein Feld der Klasse, `NONE` gemeldet: `UNDETERMINED`, `inSync` falsch; nach erneuter Übernahme mit allen Feldern `NONE` und wahr. Fehlt allein ein `partField` mit `written = false`: `NONE` | `managedFields` bleibt unbeachtet; beobachtetes `partField` zählt mit |
+| Ohne Nachweis zu `undeclared` | B, `PRV-CT-211`, Ohne Nachweis | Connector ohne `PTC-CT-31` meldet `NONE`: Die Sicht zeigt `UNDETERMINED`, mit `fullyManaged` ist `inSync` falsch. Freigabe und Operationen: slice-684 (NN-19) | Angabe gilt ohne Nachweis |
 | Übernahme und Löschfreigabe | B, `PRV-CT-174`, `PRV-CT-175` | Nach der Aufnahme von `adopt` ist `removalRelease` leer, auch nach einer gescheiterten Übernahme; nach einem abgewiesenen `adopt` steht sie unverändert | Sicht nennt eine beendete Freigabe; sie ist nach einer Abweisung leer |
 | Keine Namen | B, `PRV-CT-100` | Namen von Mitgliedern und Feldwerte stehen in keiner Lesesicht | Sicht nennt abweichende Mitglieder |
 
@@ -266,6 +276,7 @@ von `PRV-CT-159` trägt [slice-659](slice-659-zielbindungen-abloesen-und-stillle
 | Fassung und Nachweis | ohne · mit vorgelegter Fassung; Nachweis vorhanden · fehlt, je für Konfiguration, `lateEffectBound` und vorherige Fassung |
 | Initialisierung | erste · erneute; mit Restore-Angabe · ohne |
 | Sollzustand der Ressource | vollständig gelesen · Abweichung gemeldet · zurückgeführt · lebende Schutzmaßnahme · fremder Teil gelesen · Entzug aufgegeben; Entfernung zurückgehalten · verwaist |
+| Nicht deklarierter Inhalt | `NONE` · `PRESENT` · `UNDETERMINED` · noch nicht gelesen; mit · ohne `fullyManaged`; Nachweis bestanden · fehlt; ganz · teilweise übernommen |
 | Löschfreigabe in der Sicht | keine · geltend · verengt · `KEEP` · beendet |
 | Quellobjekt | besteht · gelöscht, etwas steht aus, mit · ohne Beleg · Ressource entfallen |
 
