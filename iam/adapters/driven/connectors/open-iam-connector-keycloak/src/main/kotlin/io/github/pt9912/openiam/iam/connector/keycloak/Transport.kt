@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.http.HttpClient
+import java.net.http.HttpHeaders
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.net.http.HttpResponse.BodySubscriber
@@ -18,6 +19,7 @@ import java.util.concurrent.Flow
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLException
 import kotlin.concurrent.thread
 
@@ -45,6 +47,7 @@ private val SUCCESS = 200..299
  */
 internal class Transport(private val http: HttpClient, private val limit: Duration) {
     /**
+     * Steht das Ergebnis mit den Kopfzeilen fest, liefert er es auch nach Ablauf, Verbindungsabbruch und Unterbrechung.
      * Ohne vollständige Kopfzeilen (Ablauf, Verbindungsabbruch, Unterbrechung) ist der Ausgang eines schreibenden
      * Aufrufs unbekannt, sonst vorübergehend; ebenso vorübergehend ist ein Text, der ausbleibt oder abreißt. Ablauf und
      * Unterbrechung brechen den Aufruf ab und schließen seine Verbindung; die Unterbrechung bleibt gesetzt.
@@ -52,28 +55,40 @@ internal class Transport(private val http: HttpClient, private val limit: Durati
      * der Abbruch wie oben.
      */
     fun send(request: HttpRequest, write: Boolean): Response {
+        val settled = AtomicReference<HttpResponse.ResponseInfo>()
         val call = http.sendAsync(request) { head ->
-            if (!write && head.statusCode() in SUCCESS) NeededText() else UnneededText(announcesText(head))
+            if (!write && head.statusCode() in SUCCESS) {
+                NeededText()
+            } else {
+                settled.set(head)
+                UnneededText(announcesText(head))
+            }
         }
-        val response = try {
-            call.get(TimeUnit.NANOSECONDS.convert(limit), TimeUnit.NANOSECONDS)
+        val lost = try {
+            val response = call.get(TimeUnit.NANOSECONDS.convert(limit), TimeUnit.NANOSECONDS)
+            return response(response.statusCode(), response.headers(), response.body())
         } catch (failure: TimeoutException) {
             abort(call)
-            throw broken(write)
+            broken(write)
         } catch (failure: InterruptedException) {
             abort(call)
             Thread.currentThread().interrupt()
-            throw broken(write)
+            broken(write)
         } catch (failure: ExecutionException) {
-            throw classified(failure, write)
+            classified(failure, write)
         }
-        val bytes = response.body()
+        val head = settled.get()
+        if (head == null || lost !is Failed) throw lost
+        return response(head.statusCode(), head.headers(), ByteArray(0))
+    }
+
+    private fun response(status: Int, headers: HttpHeaders, bytes: ByteArray): Response {
         val oversize = bytes.size > MAX_BODY
         return Response(
-            response.statusCode(),
+            status,
             if (oversize) "" else String(bytes, Charsets.UTF_8),
-            response.headers().firstValue("Location").orElse(null),
-            response.headers().firstValue("Retry-After").orElse(null)
+            headers.firstValue("Location").orElse(null),
+            headers.firstValue("Retry-After").orElse(null)
                 ?.toLongOrNull()?.takeIf { it >= 0 }?.let(Duration::ofSeconds),
             oversize,
         )
