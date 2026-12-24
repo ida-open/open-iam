@@ -26,7 +26,8 @@ private typealias Aufruf = (Array<out Any?>) -> Any?
  * Tabellenbestand für die JDBC-Speicher der Komposition. Tabellen, Spalten, Schlüssel und Indizes stammen aus der
  * übergebenen Schemadatei. Transaktionen laufen nacheinander; ein Commit setzt den Bestand, ein Rollback verwirft ihn.
  * Primärschlüssel und Pflichtspalten gelten. Grenze: Fremdschlüssel, weitere eindeutige Indizes und Prüfbedingungen
- * wertet der Bestand nicht aus. Eine nicht unterstützte Anweisung ist ein Fehler.
+ * wertet der Bestand nicht aus. Eine nicht unterstützte Anweisung ist ein Fehler, außer bei den Leseabfragen der
+ * Audit-Kette: Sie erkennt der Bestand am Anfang ihres SQL und wertet den Rest nicht aus.
  */
 internal class TabellenDatenbank(schema: ByteArray) {
     private val tables = readTables(schema)
