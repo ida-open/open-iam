@@ -308,8 +308,8 @@ fun run(tenantId: TenantId): RetentionReport
 fun runInstallation(): RetentionReport
 }
 interface AuditRecovery {
-fun recordRestore( tenantId: TenantId, restoreId: String, restoredAt: Instant, lastKnownSequence: Long? = null, ): Boolean
-fun recordInstallationRestore(restoreId: String, restoredAt: Instant, lastKnownSequence: Long? = null)
+fun recordRestore( tenantId: TenantId, restoreId: String, restoredAt: Instant, lastKnownSequence: Long?, ): Boolean
+fun recordInstallationRestore(restoreId: String, restoredAt: Instant, lastKnownSequence: Long?)
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Authorization.kt
 package io.github.pt9912.openiam.blf.api
