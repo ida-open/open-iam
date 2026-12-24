@@ -48,23 +48,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Prüfung:** `solid-check.sh` weist eine Ausnahme ohne offenen Slice mit Exit 2 vor den Werkzeugen ab; AS-1 bis
+- [x] **Prüfung:** `solid-check.sh` weist eine Ausnahme ohne offenen Slice mit Exit 2 vor den Werkzeugen ab; AS-1 bis
       AS-7 sind belegt, ihre Mutationen rot.
-- [ ] **Doku-Weg:** `make docs-check-host` prüft die Ausnahmen jedes Mal vor dem Stempel, ohne Werkzeuge; AS-8 bis
+- [x] **Doku-Weg:** `make docs-check-host` prüft die Ausnahmen jedes Mal vor dem Stempel, ohne Werkzeuge; AS-8 bis
       AS-10 sind belegt, ihre Mutationen rot.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
-- [ ] `harness/README.md` §Sensors, `harness/sensors/solid-check.md` und `harness/sensors/docs-check.md` im selben
+- [x] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
+- [x] `harness/README.md` §Sensors, `harness/sensors/solid-check.md` und `harness/sensors/docs-check.md` im selben
       Commit nachgezogen.
 - [ ] `make gates` grün; die Stempel schreibt der Lauf. Keine E2E: kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7;
-      `repo.mk` bleibt unverändert.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+      `repo.mk` bleibt unverändert. — Exit 0 auf `3ea2597fd`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; `BEO-ALL/befristete-ausnahme-ohne-aufloesenden-slice` bekommt den
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag; `BEO-ALL/befristete-ausnahme-ohne-aufloesenden-slice` bekommt den
       Stand „verkörpert“ mit dem Zielort.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -130,11 +130,37 @@ Die Liefer-Punkte sind belegt, `make gates` ist grün, und die Closure-Notiz nen
 ## 6. Risiken und offene Punkte
 
 - Bis zum Bau entsteht eine neue Ausnahme mit anderem Text in `reviewIssue`; der Bau wäre dann rot. Sie bekommt vorher
-  ihren Slice. — **Ausgang:** offen bis zur Closure.
+  ihren Slice. — **Ausgang:** entfallen. Bis zum Bau entstand keine Ausnahme;
+  `tools/repo/solid/ausnahmen.txt` ist auch nach dem Merge von `main` (`5b98748bf`) ohne Eintrag.
 
 ## 7. Closure-Notiz
 
-Bei der Closure ausfüllen.
+**Closure, 2026-12-24.** Eine Ausnahme von `make solid-check` gilt nur noch, solange der Slice offen ist, der sie
+auflöst. Ist er abgeschlossen, fehlt er oder hat `reviewIssue` eine andere Form, endet der Lauf mit Exit 2.
+`make docs-check-host` prüft dasselbe bei jedem Aufruf, damit auch ein Abschluss auf dem Doku-Weg auffällt.
+
+- **Was hat funktioniert:** Die Prüfung steht vor den Werkzeugen und vor dem lokalen Stempel. Sie brauchte keinen neuen
+  Eingang im Satz `fixtures-solid-check` und keine Änderung an einer Make-Datei.
+- **Was ging anders als geplant:** Zu AS-5 fehlte der Fall für eine längere Nummer in `done/`; `c54d6e266` ergänzt ihn
+  mit eigener Mutation. Das Skript blieb gleich.
+- **Berichte:** [Plan-Review](../../../reviews/2026-12-24-slice-727-plan-review.md),
+  [Review](../../../reviews/2026-12-24-slice-727-review.md) und
+  [Verifikation](../../../reviews/2026-12-24-slice-727-verifikation.md). Review und Verifikation blockieren nicht und
+  haben je zwei INFO-Befunde (F-1, F-2, V-1, V-2), alle ohne Aktion.
+- **Läufe zur Closure:** `make gates` Exit 0 auf `3ea2597fd`, der Gate-Nachweis nennt diesen Commit. Danach kamen der
+  Review-Bericht, der Merge von `main` (`5b98748bf`) und die Closure dazu. `stempel.sh check` nennt auf dem
+  zusammengeführten Stand keine Einheit ohne gültigen Stempel. E2E ist nicht geschuldet: Der Diff ändert keinen Auslöser
+  nach `SPEC-542` Anm. 10 Nr. 7.
+- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice. `main` brachte seit der Basis Code mit, deshalb
+  deckt der Lauf auf `3ea2597fd` den zusammengeführten Stand nicht. Der Zweig geht mit Merge nach `main`, nicht mit
+  Rebase; die Belege nennen Commits des Zweigs.
+- **Lerneintrag, neuer Sensor:** Eine Ausnahme ohne offenen Slice wird rot, bevor sie abläuft
+  — liegt in `tools/repo/solid-check.sh` · seit slice-727.
+- **Beobachtungs-Register:** `BEO-ALL/befristete-ausnahme-ohne-aufloesenden-slice` steht auf „verkörpert“. Kein neuer
+  Beleg, es gab keinen weiteren Vorfall.
+- **Folge für andere Slices:** Wer einen Slice abschließt, den eine Ausnahme nennt, entfernt die Ausnahme vorher oder
+  trägt einen anderen offenen Slice ein.
+- **Risiken aus §6:** eines, entfallen.
 
 ### Mutationsproben des Implementers
 
