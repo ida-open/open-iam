@@ -30,7 +30,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 den Auftrag inzwischen verloren hat. Ein Entzug gilt erst als bestätigt, wenn dieser Entwurf ihn nicht mehr zurücknehmen
 kann; war er es schon, ist er wieder geschuldet.
 
-**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
+**Herkunft:** einer von achtunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-24 aus
 [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md) herausgelöst: Vertragsfall am Connector und
 Folge in der Bibliothek waren zusammen für ein Review zu groß. X-33 behält seine Nummer. Grundlage ist die geprüfte
@@ -40,7 +40,8 @@ freigegeben.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Entwurf, Sperren und Verwerfen am Connector (`PTC-CT-17`) — geliefert mit
-  [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md).
+  [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md) und
+  [slice-741](slice-741-sperre-am-ziel-endet-von-selbst.md).
 - Schreibsperre, Frist und Fortsetzung nach einem Aufruf mit `PROCEED` — geliefert mit
   [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md); hier gelten sie auch ohne `PROCEED`.
 - Logeinträge mit `SENT_POSSIBLE` und `NOT_SENT`, auch nach gescheitertem Speichern —
@@ -81,7 +82,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678 und 733 bleiben grün, auch G-1 bis G-4 und der
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733 und 741 bleiben grün, auch G-1 bis G-4 und der
       Übergangsfall „Rest der Lease und Startprüfung bis slice-716“.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
@@ -179,9 +180,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat X-33 und OA-1 bis OA-10 gegen die Spezifikation gelesen; der Bericht
 liegt nach der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md) liegt in
-`done/`. Über jede vorgelegte ADR, die `SPEC-677` Nr. 3, Nr. 7 a) oder Nr. 9 a) ändert, ist entschieden. Kein Slice in
-`in-progress/` nennt in §3 `blf-provisioning`, und der Nutzer hat den Bau dieses Slice eigens freigegeben.
+**Start** (`next` → `in-progress`): [slice-741](slice-741-sperre-am-ziel-endet-von-selbst.md) liegt in `done/`, nach der
+Reihenfolge der Welle also auch slice-733. Über jede vorgelegte ADR, die `SPEC-677` Nr. 3, Nr. 7 a) oder Nr. 9 a)
+ändert, ist entschieden. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Nutzer hat den Bau dieses
+Slice eigens freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md) beginnt; kein
 Release der Bibliothek vor slice-687.
