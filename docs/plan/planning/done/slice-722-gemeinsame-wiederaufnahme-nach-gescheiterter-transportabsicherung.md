@@ -67,7 +67,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
       dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [x] `make gates` grün: Exit 0 auf `57beaa544`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün: Exit 0 auf `57beaa544` und auf `main` (`2d522be3e`), siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
 - [x] Doku-Update für die geänderten öffentlichen Verträge (§3).
@@ -220,7 +220,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtun
   V-2 ohne Eintrag: `BEO-ALL/plan-nach-code` meint einen Plan nach dem Code, hier stand er davor.
 - **E2E an der Closure:** entfällt, der Diff enthält keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 - **Stempel:** `stempel.sh check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel.
-- **Ausstehend:** `make gates` auf `main` nach dem Merge.
+- **Lauf auf `main`:** `make gates` Exit 0 auf `2d522be3e`, dem Merge dieses Slice.
 - **Risiken aus §6:** eines, eingetreten mit Träger.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
