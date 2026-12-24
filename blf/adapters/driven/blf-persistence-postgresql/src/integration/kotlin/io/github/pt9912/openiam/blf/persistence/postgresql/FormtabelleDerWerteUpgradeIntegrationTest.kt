@@ -93,7 +93,8 @@ class FormtabelleDerWerteUpgradeIntegrationTest {
 
     /**
      * Version 1 hat keinen Wert, Version 2 und 3 führen Klartext aus der Zeit vor der Deklaration, einer davon mit dem
-     * Anfang `D1.`; das Token steht in jeder Version. Derselbe Bestand zweier Mandanten trägt dieselbe Kennung.
+     * Anfang `D1.`; das Token steht in jeder Version. Der zweite Mandant führt dieselbe Kennung mit weniger Versionen;
+     * die eigene Form seines geltenden Werts steht nicht mehr in `pfm_` und entsteht nicht neu.
      *
      * @spec SPEC-237 Nr. 3 · allein `D1.<keyId>.<mac>` ist eine Form
      * @spec SPEC-241 Nr. 1 · Klartext vor der Deklaration bleibt, wo er steht
@@ -106,14 +107,15 @@ class FormtabelleDerWerteUpgradeIntegrationTest {
         store(id, token, *states.toTypedArray())
         current(EMAIL, id, "a1")
         store(id, mapOf(EMAIL to "b1"), mapOf(EMAIL to "c1"), owner = other)
-        current(EMAIL, id, "c1", "c2", owner = other)
-        // Ein Bestandswert, der seit der Deklaration nicht neu geschrieben ist: Klartext im geltenden Stand.
+        current(EMAIL, id, "c2", owner = other)
+        // Klartext im geltenden Stand ist auch neben einer Zeile in pfm_ keine Ablageform.
         store(neighbour, mapOf(EMAIL to "$PLAIN klar"), mapOf(EMAIL to "$PLAIN klar"))
+        current(EMAIL, neighbour, "d1")
 
         install()
 
         assertEquals(setOf("1 a1 k1 a1"), values(EMAIL))
-        assertEquals(setOf("1 b1 k1 b1", "1 c1 k1 c1", "1 c1 k2 c2"), values(EMAIL, other))
+        assertEquals(setOf("1 b1 k1 b1", "1 c1 k2 c2"), values(EMAIL, other))
         assertEquals(emptySet<String>(), values(PHONE) + values(PHONE, other))
     }
 

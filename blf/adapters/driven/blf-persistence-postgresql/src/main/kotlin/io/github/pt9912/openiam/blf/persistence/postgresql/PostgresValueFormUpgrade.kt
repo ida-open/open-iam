@@ -126,7 +126,7 @@ private class ValueFormUpgradeRun(private val connection: Connection) {
         database.update("$into SELECT f.tenant_id, f.id, o.$column, f.key_id, f.form FROM ${table.forms} f " +
             "JOIN ${table.objects} o ON o.tenant_id = f.tenant_id AND o.id = f.id WHERE o.$column ~ ?",
             listOf(STABLE_FORM))
-        database.update("$into SELECT DISTINCT h.tenant_id, h.id, h.state ->> ?, " +
+        database.update("$into SELECT h.tenant_id, h.id, h.state ->> ?, " +
             "split_part(h.state ->> ?, '.', 2), h.state ->> ? FROM ${table.objects}_history h " +
             "JOIN ${table.objects} o ON o.tenant_id = h.tenant_id AND o.id = h.id " +
             "WHERE h.version < o.version AND h.state ->> ? ~ ? " +
