@@ -85,7 +85,7 @@ blf referenzanwendung`: allein `PrincipalLinks.kt` in `open-iam-api`). Gespeiche
   [slice-533](slice-533-person-und-principals-im-berechtigungsbericht-nennen.md) trägt sie für beide Teile des
   Antrags. Dieser Slice hält die Kriterien an Port und Vertrag in `make test`.
 - Die schreibenden Operationen von `PrincipalLinkPort` (Zuordnen, Ändern, Lösen, Zustimmung, `SPEC-346` Nr. 4 und
-  Nr. 5) — anderer Gegenstand
+  Nr. 5) — anderer Gegenstand, [slice-746](slice-746-zuordnungen-der-principals-aendern-und-aenderungen-zustimmen.md)
   ([LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) a) bis h)). Das Lösen einer
   Zuordnung zu einer gelöschten Identität ist hier allein als „kann gelöst werden“ zu belegen: Die Abfrage liefert,
   was der lösende Aufruf braucht (Kennung und `version`); den Aufruf selbst baut dieser Slice nicht (`SPEC-349` Nr. 8 d)

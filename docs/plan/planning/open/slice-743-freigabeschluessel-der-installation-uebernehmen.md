@@ -40,7 +40,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Anwendung übergibt die Freigabeschlüssel der Installation über denselben Port wie die eines Mandanten. Das
 Framework übernimmt sie, erfasst jede Änderung im Audit der Installation und stellt den geltenden Stand bereit.
 
-**Herkunft:** [wave-004-kern](../wave-004-kern.md) §4 verlangt die Übernahme und hatte dafür keinen Slice.
+**Herkunft:** [wave-004-kern](../wave-004-kern.md) §4 verlangt die Übernahme und hatte dafür keinen Slice. Dort steht
+auch der nebenläufige Fall zu Übernahme und Aktivierung (I13); dieser Slice ändert die Sperre `ordered` und trägt ihn
+deshalb.
 
 **Ist, geprüft am Code von `main` am 2026-12-24:**
 
@@ -62,8 +64,12 @@ Framework übernimmt sie, erfasst jede Änderung im Audit der Installation und s
   Slice wendet beides auf die Installation an.
 - Kein `FrameworkLifecycle` — [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md). Hier
   zählt allein, dass die Übergabe vor der Initialisierung mit `NOT_INITIALIZED` endet.
-- Keine Prüfung der Zeichen in `keyId` — die Spezifikation legt dazu nichts fest; der Befund liegt beim Architect
-  ([Review](../../../reviews/2026-12-24-spec-336-357-382-handelnder-review.md), F-6).
+- Keine eigene Prüfung der Zeichen in `keyId` und `principal` — sie baut
+  [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 12 in der
+  gemeinsamen Prüfung der Liste; hier belegt I5, dass sie auch für die Installation gilt.
+- Kein Upgrade vorhandener Entwicklungsdatenbanken und kein eigenes Target dafür — sie werden neu angelegt (Entscheidung
+  des Nutzers vom 2026-12-24, nach Angabe des Koordinators). Es gibt noch kein Release, und einen Stand der
+  Installation, der zu übernehmen wäre, gibt es nicht.
 - Kein verteilter Lauf — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 ## 2. Definition of Done
@@ -140,7 +146,7 @@ Principal, nennt keinen). Rangfolge: Initialisierung vor Kennung vor Liste.
 | I2 | Kennung fehlt; leer; 65 Zeichen; mit `/`; je mit gültiger und mit ungültiger Liste; Gegenprobe 64 Zeichen; Übergabe für einen Mandanten ohne Kennung | je `INSTALLATION_CONFIGURATION_INVALID`, kein Ereignis, keine Sperre; Gegenprobe und Mandant wie bisher | Unit; fehlt und ungültig auch Vertrag | Liste vor der Kennung geprüft; Form nicht geprüft; Prüfung auch beim Mandanten |
 | I3 | erste Übergabe leer; erste Übergabe gültig; dieselbe umsortiert; geändert; danach leer | `version` 0 ohne Änderung; 1; 1 ohne Änderung; 2; 3 | Unit; leer und erste auch Vertrag | leere Erstübergabe gespeichert; Reihenfolge zählt; leere Liste gilt als „keine Übergabe“ |
 | I4 | Schlüssel hinzugefügt, entfernt, geändert, allein der Principal geändert | je genau ein `ALLOWLIST_CHANGE` mit `EXECUTED`, `id` gleich der Kennung, `version` und den Kennungen der Schlüssel, in der Kette der Installation und in keiner eines Mandanten | Unit; E2E eine Änderung | Ereignis in der Kette eines Mandanten; `id` fest oder leer; `tenantId` gesetzt |
-| I5 | ungültige Liste ohne und mit geltendem Stand: doppelte `keyId`, ein Schlüssel mit zwei Principals | `ALLOWLIST_INVALID`; genau ein `REJECTED` mit der `version` des geltenden Stands, zuerst 0; Stand bleibt; keine Sperre | Unit; Abweisung auch Vertrag | Liste übernommen; Ereignis fehlt; `version` der Übergabe; Sperre gesetzt |
+| I5 | ungültige Liste ohne und mit geltendem Stand: doppelte `keyId`, ein Schlüssel mit zwei Principals, `keyId` mit U+FFFF | `ALLOWLIST_INVALID`; genau ein `REJECTED` mit der `version` des geltenden Stands, zuerst 0; Stand bleibt; keine Sperre | Unit; Abweisung auch Vertrag | Liste übernommen; Ereignis fehlt; `version` der Übergabe; Sperre gesetzt; Zeichenprüfung allein beim Mandanten |
 | I6 | `changedBy` und Fälle (a) bis (d) und (f) wie Zelle Nr. 11 von [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | wie dort; `WARN` trägt `scope` gleich `installation` und kein `tenant_id` | Unit | `tenant_id` im Eintrag; `scope` fehlt; Wert im Log |
 | I7 | Speichern scheitert; Erfassen der Übernahme scheitert; Commit scheitert; danach Übergabe ohne Änderung | je `PERSISTENCE_UNAVAILABLE`, Stand und Kette unverändert, Installation gesperrt; die nächste gelungene Übergabe hebt die Sperre auf | Unit; E2E Erfassen scheitert | Sperre fehlt; bleibt nach Erfolg; Stand ohne Ereignis gespeichert |
 | I8 | Erfassen einer Abweisung scheitert | `PERSISTENCE_UNAVAILABLE`, keine Sperre | Unit | Sperre gesetzt |
@@ -148,6 +154,7 @@ Principal, nennt keinen). Rangfolge: Initialisierung vor Kennung vor Liste.
 | I10 | zwei Instanzen übergeben gleichzeitig: dieselbe Liste; verschiedene Listen | ein Stand und ein Ereignis; zwei Stände 1 und 2, je ein Ereignis mit den Änderungen gegen den Vorgänger | E2E (PostgreSQL) | Compare-and-Set entfällt; Konflikt nicht wiederholt; Änderungen gegen den alten Stand berechnet |
 | I11 | Konflikt bis zur Höchstzahl der Versuche | `PERSISTENCE_UNAVAILABLE`, gesperrt | Unit | Wiederholung ohne Grenze |
 | I12 | geltender Stand nach Übernahme durch eine andere Instanz; früherer Stand mit entferntem Schlüssel; nicht vorhandene `version` | neuer Stand in der nächsten Transaktion; früherer Stand unverändert; nichts | Unit; E2E andere Instanz | Stand zwischengespeichert; früherer Stand überschrieben |
+| I13 | Mandant, nebenläufig: Eine Aktivierung beginnt, während eine Übernahme desselben Mandanten läuft, die (a) scheitert, (b) gelingt | (a) `RULE_PACKAGE_NOT_APPROVED`; (b) geprüft gegen den neuen Stand: ein entfernter Schlüssel weist ab, ein neuer trägt | Unit | Sperre `ordered` entfernt; je Aufruf neu angelegt |
 
 **Satztabelle:**
 
@@ -163,14 +170,14 @@ Principal, nennt keinen). Rangfolge: Initialisierung vor Kennung vor Liste.
 | Nr. 2: Vergleich, Zählung, leere Übergabe | I3 |
 | Nr. 3: eine Transaktion, Compare-and-Set, Ereignis | I4, I7, I10 |
 | Nr. 4: geltender Stand je Aufruf, Schlüsselhistorie | I12; Prüfung einer Unterschrift der Installation: Ausnahme, [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) |
-| Nr. 5: Fehlschlag und Sperre | I7, I9, I11; `RULE_PACKAGE_NOT_APPROVED` beim Aktivieren in der Installation: Ausnahme, [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) |
+| Nr. 5: Fehlschlag und Sperre | I7, I9, I11; Reihenfolge von Übernahme und Aktivierung beim Mandanten I13; `RULE_PACKAGE_NOT_APPROVED` beim Aktivieren in der Installation: Ausnahme, [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) |
 | `SPEC-446` Nr. 3 a) und Nr. 5: Tabelle ohne Mandant, Schlüssel `version` | I3 am Tabellenbestand, I10 an PostgreSQL; Sollbestand in `ReferenzschemaTest` |
 | `SPEC-352` Nr. 1 und Nr. 6: Tabelle und Kette der Installation | I4 |
 | `SPEC-354`: Form der Kennung | I2 |
 | `SEC-36`: geänderte Liste der Installation | I4 (E2E); verteilter Lauf: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Boundary und Negative (Freigabeschlüssel), für die Installation | I3 mit I6; I7 bis zur Sperre, die Aktivierung in [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) |
 | [ADR-0050](../../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) Fitness Function, `SEC-36` | I4 bis I7 |
-| DoD Übernahme / Stand und Sperre / Nachweis am Kern | I1 bis I8, I10, I11 / I7, I9, I12 / Vertragszellen, I4, I7, I10 |
+| DoD Übernahme / Stand und Sperre / Nachweis am Kern | I1 bis I8, I10, I11 / I7, I9, I12, I13 / Vertragszellen, I4, I7, I10 |
 
 ## 4. Trigger
 
@@ -180,7 +187,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) liegt in `done/`;
 er ändert `TenantAllowlist.kt`, das Double und die Szenarien und führt `actor` und `WARN` ein. Das Planreview zu diesem
-Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
+Slice liegt unter `docs/reviews/` und ist eingearbeitet. Der Nutzer hat den Bau unter diesen beiden Bedingungen am
+2026-12-24 freigegeben (nach Angabe des Koordinators).
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) und der Teil von
@@ -217,9 +225,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Vorhandene Entwicklungsdatenbanken** haben die neue Tabelle nicht; zu übernehmen ist nichts, und es gibt noch kein
-  Release. Ob sie neu angelegt oder ergänzt werden, entscheidet der Nutzer mit der Freigabe. — **Ausgang:** bei der
-  Closure.
 - **Stand ohne Nutzer:** Bis [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) liest kein produktiver
   Weg den Stand der Installation; Lesen und Sperre sind allein in `blf-catalog` belegt. — **Ausgang:** bei der Closure.
 - Der Vertragslauf am Kern kann beim Mandanten Abweichungen zeigen, die bisher kein Fall sah. — **Ausgang:** bei der
