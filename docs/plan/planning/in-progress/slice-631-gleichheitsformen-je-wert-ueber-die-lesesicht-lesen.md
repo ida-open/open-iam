@@ -118,7 +118,7 @@ geht, gleicht ab.
 
 **Abgleich mit dem Stand vom 2026-12-24:** slice-604, 650, 696, 722, 727 und 728 ändern keine Umsetzung von
 `PolicyReadView`. slice-317 liegt in `done/`, ein Abgleich mit ihm entfällt. `PersistenzVertragsfaelleTest.kt` fährt den
-Vertrag der Lesesicht bereits und bleibt unverändert. Die Zellen L4a, L9a, L10a und L11 bis L13 kommen hinzu.
+Vertrag der Lesesicht bereits und bleibt unverändert. Die Zellen L4a, L4b, L9a, L10a und L11 bis L13 kommen hinzu.
 
 **Matrix nach Klassen:**
 
@@ -129,6 +129,7 @@ Vertrag der Lesesicht bereits und bleibt unverändert. Die Zellen L4a, L9a, L10a
 | L3 | `PDS-CT-07`: nie gesetzte Form; Form des einen Objekts am anderen | leere Liste | Contract und Integration | Objekt fehlt in der Bedingung |
 | L4 | `PDS-CT-07`: unbekannte Kennung; anderer Mandant; anderer Typ | `null` | Contract und Integration | Mandantenbedingung entfernt; leere Liste statt `null` |
 | L4a | `PDS-CT-07`: Mandant B führt ein Objekt gleicher Kennung mit derselben Ablageform und einem dritten Schlüssel, dazu ein eigenes Objekt | A nennt nie die Form unter dem dritten Schlüssel, B nur seine; nach Entfernen und Löschen in A bleibt B unberührt | Contract und Integration | Mandantenbedingung an den Formen bzw. am Objekt entfernt |
+| L4b | `PDS-CT-07`: Attribut ohne abgelegte Formen am Objekt eines anderen Mandanten | `null` | Contract und Integration | Mandantenbedingung am Attribut ohne Formtabelle entfernt |
 | L5 | `PDS-CT-07`: Abruf nach `update` in derselben Transaktion mit einer zuvor gebildeten Sicht | nennt die eben geschriebenen Formen | Contract und Integration | Lesen aus eigener Verbindung; Sicht hält den Stand |
 | L6 | `PDS-CT-07`: `removeForms` für `k1` bis 0; danach Löschen | keine Form unter `k1`, die unter `k2` weiter unter derselben Ablageform; danach `null` und keine gespeicherte Zeile | Contract und Integration; Zählung nach dem Löschen: Contract | `removeForms` nur am geltenden Stand; Zeilen beim Löschen stehen lassen |
 | L7 | Sicht mit `scope = INSTALLATION` | `null`, `keys` nicht gelesen, auch wenn die Quelle Formen nennt | Unit | `keys` wird gerufen |
@@ -145,6 +146,8 @@ Vertrag der Lesesicht bereits und bleibt unverändert. Die Zellen L4a, L9a, L10a
 
 - L1, Ordnung: Ohne `ORDER BY` bleibt die Integration grün. In PostgreSQL wird allein der Unit-Fall rot, der den
   Wortlaut der Anweisung hält (L11); eine absteigende Ordnung wird auch in der Integration rot.
+- L5, eigene Verbindung: Die Mutation hat der Verifier gegen PostgreSQL gefahren, sie ist rot
+  ([Verifikation](../../../reviews/2026-12-24-slice-631-verifikation.md)).
 - L6, Löschen: Bleiben die Formen je Wert stehen, endet der Fall in PostgreSQL am Fremdschlüssel (`OBJECT_REFERENCED`).
   Die Zählung der Restzeilen wird allein am Double rot.
 - L11, fremder Geltungsraum: Die Mutation hat der Reviewer gefahren, sie ist rot
@@ -162,7 +165,7 @@ Vertrag der Lesesicht bereits und bleibt unverändert. Die Zellen L4a, L9a, L10a
 | 7 b): `scope = INSTALLATION` | L7 |
 | 7 b): Persistenzadapter filtert nicht | L1, L11: Der Vertrag läuft ohne Dekorator und ohne `keys` |
 | 7 b): Frist, Ausfall, nicht gehalten | L9; Frist in einer Entscheidung unverändert, bestehende Fälle |
-| `PDS-CT-07`, jeder Teil | L1 bis L6, L4a |
+| `PDS-CT-07`, jeder Teil | L1 bis L6, L4a, L4b |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile `PDS-CT-07`: alle sechs Mutationen | L1 bis L6 und [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) S3, S6, S7 |
 | `SPEC-238` Nr. 1 b) in der Fassung vom 2026-12-23: Die Kennung eines anderen Mandanten ergibt wie eine unbekannte `null`, die leere Liste gehört allein zu einem Objekt des eigenen Mandanten | L3, L4; dass die Engine beide gleich behandelt: [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) (V9) |
 | DoD Operation / Filter | L1 bis L6 / L7 bis L10 |
