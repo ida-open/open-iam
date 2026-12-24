@@ -122,7 +122,8 @@ binden allein `slice-601`. Die Kante von W5 nach W17 bindet allein `slice-610`, 
 Closure von W17 wartet damit auf ihn. Die Kanten von W18 binden allein `slice-595` (W17) und `slice-609` (W5), die
 Kante von W19 allein `slice-539`, `slice-540` und `slice-541` (W16). Zwischen den Slices entsteht daraus kein Ring.
 
-[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) gehört zu `wave-004-kern`
+[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) gehört zu
+`wave-004-kern`
 und startet nach `slice-315`. Er liegt vor `slice-534`, `slice-535` und dem Teil von `slice-510` mit der
 Bestandsaufnahme (W5), `slice-538`, `slice-540`, `slice-661`, `slice-718` und `slice-541` samt den folgenden Teilen
 `slice-673`, `slice-675`, `slice-674`, `slice-678`, `slice-716`, `slice-671`, `slice-666`, `slice-676`, `slice-677`,

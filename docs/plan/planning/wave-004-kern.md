@@ -543,7 +543,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   betroffene Aussagen, vorgeschriebene Messung und Closure-Läufe auf dem jeweiligen kombinierten Stand.
   Vorhandene Befunde und Messungen behalten ihren Prüfstand.
 - Slice 174 (`wave-014-nachtraege-am-kern`) klärt den Grenzfall beim manuellen Verwerfen.
-- [slice-578](in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) ergänzt den Wiederanlauf aus
+- [slice-578](in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) ergänzt den
+  Wiederanlauf aus
   slice-315 um die Restore-Angabe im Audit und startet nach slice-315. Er wartet auf keinen weiteren Slice dieser Welle;
   Slices aus `wave-005-iam`, `wave-014-nachtraege-am-kern` und `wave-016-fachdomaenenunabhaengiges-blf` setzen ihn
   voraus.

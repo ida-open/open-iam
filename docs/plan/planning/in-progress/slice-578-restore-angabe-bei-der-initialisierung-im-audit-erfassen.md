@@ -23,7 +23,7 @@ bis Nr. 6 und Nr. 8 a) · `SPEC-458` Nr. 2 bis Nr. 4 · `SPEC-482` Nr. 5 und Nr.
 Restore-Angabe, `E2E-028` Teil `restore`) — gelesen, nicht geändert; es gilt die Fassung vom
 2026-12-24 mit `SPEC-222` Nr. 5 (g).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-578.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-22.
 
@@ -55,7 +55,8 @@ keinen Slice, der ihn liefert. `RestoreNotice` und `AuditRecovery` stehen als Ve
 sie nichts um, und keine Stelle erzeugt einen Prüfpunkt.
 
 **Warum ein eigener, vorgezogener Slice:**
-[slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) hat drei Liefer-Punkte und läuft nach
+[slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) hat drei Liefer-Punkte und
+läuft nach
 `wave-004-kern` ohne Kante zu
 [slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md),
 [slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md),
@@ -69,14 +70,16 @@ Restore-Angabe und brauchen eine Initialisierung, die sie entgegennimmt.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Umsetzung von `FrameworkLifecycle` mit Zuständen, Frist und vollständigem Bericht — sie baut
-  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) auf dem hier gebauten Schritt.
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) auf dem hier gebauten
+  Schritt.
 - Keine weiteren Folgen des Restore nach `SPEC-428` Nr. 3 d) (Anforderungen, Öffnungen, Läufe, Kampagnen, Sperren,
   Zurückhalten von Aufträgen) — jeder Teilnehmer bringt sie mit seinem eigenen Slice in `applyRestore` mit; hier wird
   der Aufruf gebaut und am vorhandenen Teilnehmer der Betreiberbindung belegt.
 - Keine Restore-Angabe an `BlfModelComposition` — sie bindet weder Ablage noch Betreiberstart, genutzt wird sie von
   Messung und Tests, und ihre Reihenfolge stimmt; den Port selbst baut slice-522.
 - Kein Nachholen im laufenden Betrieb und kein Alter des Prüfpunkts als Metrik — beides trägt der Worker aus
-  [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) §3; bis dahin holt
+  [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) §3; bis dahin
+  holt
   allein ein Neustart mit derselben Angabe nach.
 - `AuditKeyProvider` ist hier nur mit Restore-Angabe Pflicht des Starts (R-22) — ohne sie signiert bis slice-514
   nichts; die Pflicht für jeden Start nach `SPEC-458` Nr. 4 kommt dort mit dem Worker.
@@ -322,7 +325,8 @@ Beim Start ändert kein Slice in `in-progress/` den Startweg der Referenzanwendu
 [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
 [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md),
 [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) oder
-[slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) beginnt. slice-572 ändert dieselbe Stelle des
+[slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) beginnt. slice-572 ändert dieselbe
+Stelle des
 Startwegs und baut auf den vier Schritten auf.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

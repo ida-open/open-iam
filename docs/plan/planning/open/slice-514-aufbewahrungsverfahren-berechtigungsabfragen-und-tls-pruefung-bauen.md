@@ -51,7 +51,8 @@ Gleichheitsformen, auch in Abfrage und Erklärung, keine Form in der Erklärung)
 Erklärung, (d) Ausfall von `keys` in der Abfrage `POLICY_UNAVAILABLE`), aus
 [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §6. Die
 Erzeugung eines Prüfpunkts und ihren Fall nach `SPEC-222` Nr. 2 c) (slice-558 §3, F58) liefert vorher
-[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md); das Aufbewahrungsverfahren benutzt
+[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md); das
+Aufbewahrungsverfahren benutzt
 dieselbe Erzeugung. Steht nach einem Restore ein Prüfpunkt aus, holt ihn der Worker dieses Slice im laufenden Betrieb
 nach; bis dahin holt ihn allein ein Neustart mit derselben Restore-Angabe nach (§3).
 
@@ -138,7 +139,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/main/` | update | Bindung von Aufbewahrungsverfahren und Abfragen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
-**Übergabe aus** [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (ausstehender
+**Übergabe aus** [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md)
+(ausstehender
 Prüfpunkt nach einem Restore, `SPEC-222` Nr. 3 und Nr. 5 (g)); die Zellen gehören zum ersten Liefer-Punkt:
 
 | Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
@@ -169,7 +171,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) ist
-eröffnet, [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in `done/`, die ADR
+eröffnet, [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in
+`done/`, die ADR
 und `SPEC-222` Nr. 4 b) (3) zum Nachweis einer entfernten Kette liegen auf `main`, soweit der Teil die Aufbewahrung
 baut, die Frage zum Anker aus §6 ist beantwortet, und §3 führt für beide Gegenstände aus dem Ziel Zellen und
 Mutationen. Gehen sie nicht in einem Review durch, zerlegt der Planner vorher; die Teile übernehmen die Positionen aus

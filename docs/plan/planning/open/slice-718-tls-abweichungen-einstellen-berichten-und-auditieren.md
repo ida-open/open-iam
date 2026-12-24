@@ -147,7 +147,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md)
-und [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegen in `done/`; slice-578
+und [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegen in
+`done/`; slice-578
 baut die Kette der Installation und den Anhang im Startschritt. Kein Slice in `in-progress/` nennt in §3
 `KeycloakTarget.kt`, `Basiskomposition.kt` oder `blf-engine`, und der Nutzer hat den Bau freigegeben. Die Freigabe
 gibt allein er; sie steht aus. Er wartet nicht auf die Closure von `wave-004-kern`.
