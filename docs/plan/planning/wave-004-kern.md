@@ -599,6 +599,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-317, slice-302, slice-696, slice-704, slice-635 und slice-280. slice-304 folgt slice-704. slice-280 startet
     nach slice-630. slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und slice-635; an
     `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht.
+    slice-615 startet, wenn slice-735 und slice-296 auf `main` liegen: gemeinsam sind `Basiskomposition.kt` und
+    `soll.tsv`, mit slice-296 auch `RuleChecker.kt`. Planreview bestanden; der Bau ist
+    nicht freigegeben.
   - Ergebnis eigener Schreibungen auf O
     ([ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)):
     [slice-639](done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
