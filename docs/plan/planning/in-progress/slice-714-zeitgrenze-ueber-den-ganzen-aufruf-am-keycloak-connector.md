@@ -217,6 +217,52 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtun
 
 Entsteht bei der Closure.
 
+### Belege des Baus
+
+**Rot vor Grün:** Commit `edc4dc93c` trägt die Fälle bei unverändertem Hauptquelltext; dort sind 12 der 15 Fälle von
+`KeycloakTargetDeadlineTest` rot. Grün sind wie erwartet die Unterbrechung aus Z-8, Z-9 und Z-13:
+
+| Zelle | Ausgabe |
+|---|---|
+| Z-1 bis Z-6, Z-8 | „execution timed out after 10000 ms“, je Fall: Der Aufruf hängt am Text |
+| Z-7 | „beide Teile zusammen über der Zeitgrenze ==> expected: <…RETRYABLE…> but was: <null>“ |
+| Z-10, Z-11 | „401, neues Token, beforeWrite ==> expected: <[DELETE …, TOKEN]> but was: <[TOKEN, DELETE …]>“ |
+| Z-12 | „expected: <5> but was: <4>“ |
+
+**Im Bau gefunden:** Der Abbruch im rufenden Thread wartete auf die Abfrage des Statusdienstes im TLS-Handshake; bei
+einer Zeitgrenze von 1 s endete der Aufruf nach 30 s. Rot war der Bestandsfall „ein Statusdienst, der nach der
+Zeitgrenze des Aufrufs antwortet, endet vorübergehend“; ein Stackabzug zeigte die Stelle. Der Abbruch läuft jetzt in
+einem eigenen Thread.
+
+**Mutationen:** in Wegwerfkopien auf dem Code von `e98543390`, die mit † auf `b6213adb8`; dazwischen entfiel in
+`Transport.kt` allein eine wirkungslose Bedingung für 204. Alle sind rot, je mit diesen Fällen aus
+`KeycloakTargetDeadlineTest`:
+
+| Mutation | Rote Fälle, neben weiteren |
+|---|---|
+| Z-1: wartet auf den Text; 200 ohne Text ist unbekannt | „ein Entzug mit 200 wartet nicht auf den Text“ |
+| Z-2: Frist beginnt mit jedem Stück neu | „ein tröpfelnder Text verlängert die Zeitgrenze nicht“ |
+| Z-3: Frist endet mit den Kopfzeilen; Ablauf beim Lesen ist unbekannt oder dauerhaft; im Selbsttest `INSUFFICIENT_RIGHTS` | „bleibt der Text beim Lesen aus …“ |
+| Z-4: Frist allein für die Admin API; Ablauf ist `CREDENTIALS_INVALID`; bei der Erneuerung unbekannt † | „bleibt der Text am Token aus …“ |
+| Z-5: fehlender Text macht den Ausgang unbekannt; Lesen wartet bei jedem Status; `Retry-After` geht verloren † | „ohne Text bestimmt der Status den Ausgang“ |
+| Z-6: Anlage ohne Text ist unbekannt | „die Anlage meldet die Kennung ohne Text“ |
+| Z-7: Text erhält eine eigene Frist | „Kopfzeilen und Text teilen sich eine Zeitgrenze“ |
+| Z-8: kein Abbruch nach dem Ablauf; Text eines Entzugs wird nicht abgebrochen | „nach dem Ablauf ist die Verbindung geschlossen …“; „nach einem Entzug ohne Text ist die Verbindung geschlossen …“ |
+| Z-8: Unterbrechung geht verloren | „eine Unterbrechung beim Warten auf den Text …“ |
+| Z-8: Abbruch im rufenden Thread | „ein Statusdienst, der nach der Zeitgrenze des Aufrufs antwortet …“ (`KeycloakTargetRevocationTest`) |
+| Z-9: unvollständiger Text gilt als vollständig; im Selbsttest `INSUFFICIENT_RIGHTS`; am Token `CREDENTIALS_INVALID` | „reißt der Text ab, ist der Fehler vorübergehend“ |
+| Z-10, Z-12: zweites Senden ohne Rückfrage | „STOP vor dem zweiten Senden nach 401 …“; „PROCEED vor dem zweiten Senden …“ |
+| Z-10: Rückfrage vor dem Token | „STOP vor dem zweiten Senden nach 401 …“ |
+| Z-11: `failure` bleibt leer | „STOP vor dem zweiten Senden nennt einen früheren unbekannten Ausgang“ |
+| Z-12: Rückfrage auch beim Lesen | „PROCEED vor dem zweiten Senden …“ |
+| Z-13: schließt nach jeder Antwort auf einen schreibenden Aufruf † | „eine Antwort ohne Text behält die Verbindung“; mit 204 allein blieb sie grün, deshalb der Lauf mit 200 der Länge 0 |
+
+**Läufe:** `make test`, `make contract-test`, `make integration-test` und `make spec-abdeckung` mit Exit 0 auf
+`17e59e278`; `make gates` mit Exit 0 auf `44a7ffed5`.
+
+**E2E:** `git diff --name-only e51c80c4b` nennt allein den Connector, diesen Plan, die Abdeckungsmatrix und `stempel/`;
+kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
