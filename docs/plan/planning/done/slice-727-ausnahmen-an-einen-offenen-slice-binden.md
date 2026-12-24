@@ -58,8 +58,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [x] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [x] `harness/README.md` §Sensors, `harness/sensors/solid-check.md` und `harness/sensors/docs-check.md` im selben
       Commit nachgezogen.
-- [ ] `make gates` grün; die Stempel schreibt der Lauf. Keine E2E: kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7;
-      `repo.mk` bleibt unverändert. — Exit 0 auf `3ea2597fd`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün; die Stempel schreibt der Lauf. Keine E2E: kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7;
+      `repo.mk` bleibt unverändert. — Exit 0 auf `3ea2597fd` und auf `main` (`9b2d19cb8`), siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag; `BEO-ALL/befristete-ausnahme-ohne-aufloesenden-slice` bekommt den
@@ -151,9 +151,7 @@ auflöst. Ist er abgeschlossen, fehlt er oder hat `reviewIssue` eine andere Form
   Review-Bericht, der Merge von `main` (`5b98748bf`) und die Closure dazu. `stempel.sh check` nennt auf dem
   zusammengeführten Stand keine Einheit ohne gültigen Stempel. E2E ist nicht geschuldet: Der Diff ändert keinen Auslöser
   nach `SPEC-542` Anm. 10 Nr. 7.
-- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice. `main` brachte seit der Basis Code mit, deshalb
-  deckt der Lauf auf `3ea2597fd` den zusammengeführten Stand nicht. Der Zweig geht mit Merge nach `main`, nicht mit
-  Rebase; die Belege nennen Commits des Zweigs.
+- **Lauf auf `main`:** `make gates` Exit 0 auf `9b2d19cb8`, dem Merge dieses Slice.
 - **Lerneintrag, neuer Sensor:** Eine Ausnahme ohne offenen Slice wird rot, bevor sie abläuft
   — liegt in `tools/repo/solid-check.sh` · seit slice-727.
 - **Beobachtungs-Register:** `BEO-ALL/befristete-ausnahme-ohne-aufloesenden-slice` steht auf „verkörpert“. Kein neuer
