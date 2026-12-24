@@ -401,8 +401,8 @@ vergessen wird.
   scheiternden Übernahme desselben Mandanten beginnt, wird mit `RULE_PACKAGE_NOT_APPROVED` abgewiesen, eine nach
   einer gelungenen gegen deren Stand geprüft. Mutationen: Sperre entfernt und je Aufruf neu angelegt; eine gröbere
   Sperre über mehrere Mandanten ist für die Reihenfolge äquivalent. Der Versionsschutz der konkurrierenden Übernahme
-  (Zeile darüber) trägt diese Reihenfolge nicht. Trigger: Start des Slice, der `AllowlistPort` produktiv anschließt,
-  oder eines Slice, der `ordered` ändert.
+  (Zeile darüber) trägt diese Reihenfolge nicht. Träger ist
+  [slice-743](open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) mit Zelle I13; er ändert `ordered`.
 - `PSEUDO-E2E-011` (`SPEC-242`) beim Bau der produktiven Kern-Pseudonymisierung: Provider-/Tresorausfall, fehlender
   aktiver Schlüssel und Siegelungsgrenze prüfen, mit unverändertem Objekt, Tresor und Outbox, neutraler Antwort und
   Log ohne Klartext sowie erfolgreicher Wiederholung nach Wiederherstellung (`slice-225`).
