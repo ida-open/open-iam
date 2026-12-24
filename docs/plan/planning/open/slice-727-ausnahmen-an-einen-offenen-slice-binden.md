@@ -18,7 +18,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Berührte Spec-Stellen:** `SPEC-080` · `SPEC-111` (`SOLID-EXC-01`) · `SPEC-054` · `SPEC-513` Anm. 6 Nr. 11 — geändert
 mit der Annahme der ADR, hier gebaut.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-727.
 
 **Autor:** Claude (Architect, Entwurf). **Datum:** 2026-12-24.
 
@@ -112,8 +112,8 @@ Träger F ist `make solid-fixtures`, P `make stempel-probe`, W eine Probe in ein
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [ADR-0221](../../adr/0221-ausnahme-nennt-den-aufloesenden-slice.md) ist
-`Accepted`, ihr Text steht in der Spezifikation, der Nutzer hat den Bau am 2026-12-24 freigegeben, `slice-696` und
-`slice-722` liegen auf `main`, und kein Slice in `in-progress/` ändert `tools/repo/solid-check.sh`,
+`Accepted`, ihr Text steht in der Spezifikation, der Nutzer hat den Bau am 2026-12-24 freigegeben,
+und kein Slice in `in-progress/` ändert `tools/repo/solid-check.sh`,
 `tools/repo/solid-fixtures.sh` oder
 `tools/repo/d-check-gestempelt.sh`.
 
