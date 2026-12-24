@@ -92,10 +92,12 @@ class RecordedFieldInputs(
 }
 
 /**
- * Der Schritt liest ein Attribut mit `UndeterminedValue` und hat deshalb kein Ergebnis (SPEC-401 Nr. 4 a) (7)); [code]
- * ist `EVALUATION_BASIS_DORMANT` bei `EVALUATE_RULE` und `EVALUATION_ERROR` bei einem Befehlsfeld. [reads] nennt bei
- * einem Kandidaten die gelesenen direkten Positionen der Regel bzw. aller Felder, sonst nichts. Jeder andere Fehler
- * trägt diesen Typ nicht, auch nicht mit demselben Code.
+ * Der Schritt liest ein Attribut mit `UndeterminedValue` und hat deshalb kein Ergebnis (SPEC-401 Nr. 4 a) (7)). [code]
+ * ist `EVALUATION_BASIS_DORMANT` bei `EVALUATE_RULE`, `EVALUATION_ERROR` bei einem Befehlsfeld außerhalb von
+ * `properties` und `EVALUATION_BASIS_DORMANT`, wenn die Standwahl den unbestimmten Wert erst in einem Feld `properties`
+ * eines ausgewerteten Befehls findet. [reads] nennt die gelesenen direkten Positionen der Regel bzw. aller Felder, wenn
+ * die Auswertung eines Kandidaten scheiterte, sonst nichts. Jeder andere Fehler trägt diesen Typ nicht, auch nicht mit
+ * demselben Code.
  */
 class UndeterminedAttributeRead(
     code: ErrorCode, message: String = code.name, reads: List<CandidateRead> = emptyList(),

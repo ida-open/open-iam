@@ -214,6 +214,56 @@ class MutationRightsBackgroundPostgresTest {
     }
 
     /**
+     * U trägt die Rolle `team` aus einem Prozess. Beim Ereignis ergibt das berechnete `x_display_name` „nein“, der
+     * Entzug ist fällig. Danach aktiviert U eine Fassung der Berechnung, deren Wert U ein Recht an der eigenen
+     * Identität gäbe: Die Berechnung weist ihn ab, speichert ihn als unbestimmt mit Vermerk, und keine Aufgabe steht
+     * aus. Die Rolle endet aus dem Wert der Ereignisversion ohne gescheiterten Versuch. U ist hinzugekommen und
+     * betroffen: Das Audit nennt `ADDED_IDENTITY`, und eine Folgeinstanz aus dem Ereignis der abgewiesenen Berechnung
+     * entsteht.
+     *
+     * @spec SPEC-401 Nr. 4 a) (7)
+     * @spec SPEC-401 Nr. 4 f)
+     * @spec SPEC-401 Nr. 4 h) neuntens
+     */
+    @Test
+    fun `nach der abgewiesenen eigenen Berechnung endet die Rolle aus dem Stand des Ereignisses`() {
+        fixture("background-revocation").use { test ->
+            test.prepareRevocation()
+            val holder = test.otherIdentity
+            test.updateIdentity(holder, "x_given_name", MutationRightsModel.GRANT_VALUE, "rolle-geben", test.context)
+            test.drainProcesses()
+            assertEquals(listOf(Triple(holder, "ACTIVE", "RULE")), test.teamAssignments())
+            assertEquals(emptyMap<UUID, List<JobOutcome>>(), test.calculateAll())
+
+            test.updateIdentity(holder, "x_given_name", TEAM_VALUE, "ereignis", test.context)
+            val event = checkNotNull(test.versionOf("identity", holder))
+            val instance = test.stepUntil(MutationRightsModel.REVOKE_PROCESS, holder, "revoke")
+            assertEquals(TypedValue.Text("gesperrt") to false, test.calculated("identity", holder, "x_display_name"))
+
+            val priorAudits = test.updateAudits(holder)
+            test.activateNameRevision(test.contextOf(MutationRightsFixture.OTHER_PRINCIPAL))
+            test.drainActivations()
+            assertEquals(listOf(JobOutcome.COMPLETED), test.calculateAll()[holder])
+            assertEquals(UndeterminedValue to true, test.calculated("identity", holder, "x_display_name"))
+            assertEquals(listOf("REJECTED" to "OWN_ADVANTAGE_REJECTED"), added(priorAudits, test.updateAudits(holder)))
+            assertTrue(test.jobsFor(holder).none { it.status == RecalculationStatus.PENDING })
+            val locked = checkNotNull(test.versionOf("identity", holder))
+            val provenance = checkNotNull(test.provenance(holder, locked))
+            assertEquals(event + 1, locked)
+            assertTrue(provenance.causes.actors.any { it.principalId == MutationRightsFixture.OTHER_PRINCIPAL })
+
+            test.drainProcesses()
+            assertEquals(listOf(Triple(holder, "ENDED", "RULE")), test.teamAssignments())
+            assertEquals("COMPLETED" to 0L, test.attempts(instance))
+            val selection = test.selections("EXECUTED").single()
+            for (part in listOf("\"stepId\":\"revoke\"", "\"candidate\":\"O\"", "ADDED_IDENTITY")) {
+                assertTrue(part in selection, selection)
+            }
+            assertEquals(listOf(locked to provenance.objectEvent?.eventId), test.followUps(instance))
+        }
+    }
+
+    /**
      * Ein Prozess legt eine Beziehung an, das aktive Modell erlaubt sie niemandem. Der Handelnde setzt `x_department`
      * der zweiten Identität; das Rückschreiben ihres `x_display_name` ist der erste Schritt, aus seinem Ereignis legt der
      * Prozess im zweiten [MutationRightsModel.LINK] vom Prüfobjekt zur zweiten Identität an. Die Beziehung gibt der

@@ -209,6 +209,9 @@ abstract class StandwahlFixture {
                         it.fields["status"] == query.equals.single() &&
                             (it.fields.getValue("next_run_at") as RecordValue.DateTime).value <= now
                     }
+                    CORRELATION_INDEX -> rows.values.filter {
+                        listOf(it.fields["correlation_id"], it.fields["status"]) == query.equals
+                    }
                     ProcessKernel.START_INDEX -> rows.values.filter { it.fields["start_key"] == query.equals.single() }
                         .take(query.limit)
                     else -> emptyList()
@@ -604,6 +607,8 @@ internal val WEGE_ENDE = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleI
   {"stepId": "route", "type": "BRANCH", "on": "check", "then": "t_cmd", "otherwise": "o_cmd"},
   ${befehlsschritt("t_cmd", "halt", END_ASSIGNMENT)}, ${befehlsschritt("o_cmd", "halt")},
   {"stepId": "halt", "type": "WAIT_FOR_TIMER", "durationSeconds": "86400"}]"""
+
+private const val CORRELATION_INDEX = "blf_process_instance_correlation"
 
 private val EVENTS = listOf(EventTypeDeclaration("RoleAssignmentChanged.v1", declared = false))
 private const val END_ASSIGNMENT = "END_ASSIGNMENT"

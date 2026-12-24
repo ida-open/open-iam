@@ -16,9 +16,9 @@ final class JvmProofPolicy {
             "blf/persistence/postgresql/CreateOnlyProcessSchema", "blf/persistence/postgresql/RecordErasure",
             "blf/persistence/postgresql/JdbcTableErasure", "blf/persistence/postgresql/TableErasure");
     private static final Set<String> KERNEL = Set.of("<init>", "activated", "start", "receive", "eventAuthority", "claimDue", "claimOne", "advance",
-            "applyWithRights", "applyStep", "retrying", "held", "readLeasedDefinition", "fail", "failurePlan", "finishExpiredLease", "lockPackage", "enqueueCancellation", "definition", "definitions");
+            "applyWithRights", "applyStep", "decided", "retrying", "held", "readLeasedDefinition", "fail", "failurePlan", "finishExpiredLease", "lockPackage", "enqueueCancellation", "definition", "definitions");
     private static final Set<String> CATALOG = Set.of("<init>", "activate", "checkActivation", "publishRegular", "activatedSequence", "transaction", "attempts");
-    private static final Set<String> COMMAND = Set.of("execute", "executeHandler", "applyPrepared", "candidate", "pathChange", "insertFollowUp", "prepare");
+    private static final Set<String> COMMAND = Set.of("execute", "executeHandler", "applyPrepared", "candidate", "undetermined", "proven", "pathChange", "insertFollowUp", "prepare");
     private static final Set<String> RECORD_WRITES = Set.of("insert", "insertIfAbsent", "update", "delete", "eraseTenant");
 
     private JvmProofPolicy() { }
@@ -40,6 +40,7 @@ final class JvmProofPolicy {
         if (outer(owner).equals("blf/model/RulePackageReader")) return named(method.name(), Set.of("read", "content"));
         if (outer(owner).equals("blf/catalog/PackageContentReader")) return named(method.name(), Set.of("regular", "historical", "canonical", "loaded"));
         if (outer(owner).equals("blf/process/ProcessCommandStep")) return named(method.name(), COMMAND);
+        if (owner.equals("blf/process/ProcessCommandStepKt")) return named(method.name(), Set.of("reason", "based", "resultsWith"));
         if (outer(owner).equals("blf/process/ProcessClaimPlanner")) return named(method.name(), Set.of("plan"));
         if (outer(owner).equals("blf/process/ProcessWaitingSteps") || outer(owner).equals("blf/process/Wegwechsel")) return true;
         if (outer(owner).equals("blf/engine/BrokerMessageIntake")) return named(method.name(), Set.of("verify", "receiveAdmitted", "kernel"));

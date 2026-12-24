@@ -48,6 +48,9 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
     /** Fehler der Auswertung des Schritts am Stand des Ereignisses. */
     private var eventFailure: Pair<String, RuntimeException>? = null
 
+    /** `decisionId` der letzten Auswertung je Schritt und Version; am gespeicherten Objekt steht 0 als Version. */
+    private val decisions = mutableMapOf<Pair<String, Long>, UUID?>()
+
     /** Läuft beim Anwenden jedes Befehls. */
     private var onApply: () -> Unit = {}
 
@@ -55,11 +58,12 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
         if (candidate.inputObjectVersion == latest().version) lockedFailure?.let { throw it }
         eventFailure?.takeIf { step.stepId == it.first && candidate.inputObjectVersion == 1L }?.let { throw it.second }
         return super.candidateInputs(step, candidate)
+            .also { decisions[step.stepId to candidate.inputObjectVersion] = it.result.decisionId }
     }
 
     override fun currentInputs(step: StepRef): StepInputs {
         storedFailure?.let { throw it }
-        return super.currentInputs(step)
+        return super.currentInputs(step).also { decisions[step.stepId to 0L] = it.decisionId }
     }
 
     override fun currentReads(step: StepRef) = candidateReads(step, latest().version)
@@ -102,6 +106,18 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
     /** Die Frist des Warteschritts von [id] läuft ab. */
     private fun elapse(id: UUID) {
         store(id, "next_run_at" to RecordValue.DateTime(now), "wait_until" to RecordValue.DateTime(now))
+        release(id)
+    }
+
+    /** Das Ereignis, auf das der Warteschritt von [id] wartet, trifft ein und ist verarbeitet. */
+    private fun arrive(id: UUID) {
+        kernel.start(object : Transaction { override val scope = TransactionScope.Tenant(tenant) }, tenant,
+            Events.entry("RoleAssignmentChanged.v1", subject, mapOf("identityId" to "$subject"), "c-1", now))
+        release(id)
+    }
+
+    /** Die Aufnahme setzt [id] hinter ihren Warteschritt; der nächste Schritt ist sofort fällig. */
+    private fun release(id: UUID) {
         kernel.claim(tenant)
         store(id, "lease_until" to null, "next_run_at" to RecordValue.DateTime(now), "step_attempts" to
             TypedValue.Integer(0))
@@ -185,6 +201,7 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
         assertEquals(
             Triple(false, o, ResultCauses.Known(causes(p3))), Triple(held.matched, held.processBasis, held.causes),
         )
+        assertEquals(checkNotNull(decisions["pruefen" to 1L]), held.decisionId, "Kennung der Auswertung auf O")
         assertEquals("entzug" to 0L, instance(id).let { it.currentStep to it.stepAttempts })
         assertEquals(emptyList<CauseSet>(), prepared)
         assertEquals(executedSelection(id, ProcessDecisionBasis.Candidate.O, Reason.UNDETERMINED_ATTRIBUTE, 2,
@@ -215,16 +232,19 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
     /**
      * V3: Ein Dritter führte N auf den Zweig `t_…`, danach wird `k` unbestimmt. Vom fälligen Befehl und vom fälligen
      * Regelschritt aus wechselt der Weg auf den Zweig von O; dort liest eine weitere Regel `k`, es folgt ein
-     * Warteschritt, dahinter der Entzug.
+     * Warteschritt, auf eine Frist oder auf ein Ereignis, dahinter der Entzug.
      *
      * @spec SPEC-401 Nr. 4 e)
      * @spec SPEC-123 Auswahl eines Prozessschritts
      */
     @Test
-    fun `Wegwechsel führt über Regel und Warteschritt zum Entzug`() = each(listOf("t_befehl", "t_regel")) { target ->
+    fun `Wegwechsel führt über Regel und Warteschritt zum Entzug`() = each(listOf(
+        "t_befehl" to timer("warten"), "t_regel" to timer("warten"),
+        "t_befehl" to waitForEvent("warten"), "t_regel" to waitForEvent("warten"),
+    )) { (target, waiting) ->
         steps = """[${rule("pruefen")}, ${branch("pruefen", target, "erneut")},
             ${rule("t_regel", "t_befehl")}, ${assign("t_befehl", attr("${'$'}id"), lit("$otherRole"), next = "ende")},
-            ${rule("erneut", "warten")}, ${timer("warten")}, ${rule("danach")},
+            ${rule("erneut", "warten")}, $waiting, ${rule("danach")},
             ${branch("danach", "ende", "entzug", "weg2")}, ${revoke()}, ${timer("ende")}]"""
         reads("pruefen" to "k", "t_regel" to "k", "erneut" to "k", "danach" to "k")
         val id = event("k" to "nein")
@@ -242,7 +262,7 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
         assertEquals(emptyList<CauseSet>(), prepared)
         steps(id)
         assertEquals("warten", instance(id).currentStep)
-        elapse(id)
+        if (waiting == timer("warten")) elapse(id) else arrive(id)
         assertEquals("danach", instance(id).currentStep)
         steps(id, 2)
         assertRevoked()
@@ -305,6 +325,25 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
             }
             assertEquals(ProcessKernel.FAILED, instance(id).status, label)
             assertNoEffect(id, label)
+        }
+    }
+
+    /**
+     * V4: Der Entzug steht auf dem Weg von O erst hinter einem anderen Befehl. Der nächste Befehl zählt: Je
+     * Regelschritt und Befehl scheitert der Versuch, und weder jener Befehl noch der Entzug wirkt.
+     */
+    @Test
+    fun `ein Entzug hinter einem anderen Befehl wirkt nicht`() {
+        val targets = listOf(assign("ziel", attr("${'$'}id"), lit("$otherRole"), next = "entzug"),
+            update("ziel", "label" to lit("neu"), next = "entzug"))
+        each(targets.flatMap { listOf(it to true, it to false) }) { (command, atRule) ->
+            steps = "[${rule("pruefen")}, ${branch("pruefen", "END", "ziel")}, $command, ${revoke()}]"
+            reads("pruefen" to "k")
+            val id = event("k" to "nein")
+            if (!atRule) steps(id)
+            state(2, "k" to "?", by = p3)
+            assertFailedAttempt(id, "$command $atRule")
+            assertEquals(if (atRule) "pruefen" else "ziel", instance(id).currentStep)
         }
     }
 
@@ -577,7 +616,7 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
             if (lost) versions.remove(1)
             historyMissing = true
             steps(id)
-            assertHeldWithoutChoice(id)
+            assertHeldWithoutChoice(id, 0)
             assertEquals(emptyList<String>(), trace)
         }
 
@@ -591,12 +630,14 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
         storedFailure = UndeterminedAttributeRead(ErrorCode.EVALUATION_BASIS_DORMANT)
         historyMissing = true
         steps(id)
-        assertHeldWithoutChoice(id)
+        assertHeldWithoutChoice(id, 2)
         assertEquals(listOf("pruefen@2"), trace)
     }
 
-    private fun assertHeldWithoutChoice(id: UUID) {
+    /** Das Resultat stammt aus der Auswertung [version] in [decisions]. */
+    private fun assertHeldWithoutChoice(id: UUID, version: Long) {
         val held = result(id, "pruefen")
+        assertEquals(checkNotNull(decisions["pruefen" to version]), held.decisionId)
         assertEquals(
             Triple(true, null, ResultCauses.Known(causes(p3))), Triple(held.matched, held.processBasis, held.causes),
         )
@@ -610,5 +651,8 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
         const val DELETE = "DELETE_RELATION"
 
         fun timer(id: String) = """{"stepId": "$id", "type": "WAIT_FOR_TIMER", "durationSeconds": "60"}"""
+
+        fun waitForEvent(id: String) = """{"stepId": "$id", "type": "WAIT_FOR_EVENT",
+            "eventType": "RoleAssignmentChanged.v1", "timeoutSeconds": "60"}"""
     }
 }

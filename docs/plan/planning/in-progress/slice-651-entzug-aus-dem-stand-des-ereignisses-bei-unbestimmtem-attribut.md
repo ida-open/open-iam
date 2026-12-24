@@ -102,9 +102,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Befehl:** Liest N ein unbestimmtes Attribut und führt O als nächsten Befehl zu `END_ASSIGNMENT` oder
-      `DELETE_RELATION`, wirkt O nach `SPEC-401` Nr. 4 d) bis f), ohne gescheiterten Versuch. Jeder andere Befehl von O
-      bleibt ein gescheiterter Versuch.
+- [ ] **Befehl:** Liest N ein unbestimmtes Attribut, führt die Instanz eine leere Liste `originalState` und
+      führt O als nächsten Befehl zu `END_ASSIGNMENT` oder `DELETE_RELATION`, wirkt O nach `SPEC-401` Nr. 4 d) bis f),
+      ohne gescheiterten Versuch. Jeder andere Befehl von O bleibt ein gescheiterter Versuch, auch wenn dahinter ein
+      Entzug folgt.
 - [ ] **Regelschritt:** Dasselbe gilt am `EVALUATE_RULE`; er hält das Regelresultat von O mit `decisionId`, Beleg und
       Urhebern fest. Hat N ein Ergebnis, bleibt der gewöhnliche Regelschritt wie bisher (Regressionsfall V13).
 
@@ -144,14 +145,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `AuditProcessSelectionTest.kt`, `AuditProcessSelectionSupplementTest.kt` | update | Grund `UNDETERMINED_ATTRIBUTE`; bestehende Ereignisse behalten Bytes und Hashes |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, `ProcessCommandStep.kt`, bei Bedarf `ProcessWegwechsel.kt` und `CheckedProcessCandidate.kt` | update | Wahl von O ohne Befehl von N, nächster Befehl von O, Folgeinstanz; `Wahl` verlangt heute O und N |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `applyStep`, Zweig `EvaluateRule`: bei diesem Ausgang N und O als Kandidaten unter der Objektsperre; der Schritt hält das Resultat von O. Hat N ein Ergebnis, bleibt es bei dessen Resultat (V13). Die Zählung der Konflikte in `StepConflicts.kt` (slice-650) bleibt unverändert |
-| `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt`; neue Klasse für V1 bis V11 und V13 (`blf-process`) | update / neu | Zellen der Stufe Unit; V6 braucht eine Instanz, der die Liste fehlt |
-| `ProcessStepEvaluationTest.kt`, `CandidateReadStandTest.kt` (`blf-testing`) | update | der neue Ausgang der Auswertung (V7, V8); gemeinsamer Lesestand auch nach diesem Ausgang |
+| `StandwahlFixture.kt`, `OriginalStateFixture.kt`; neue Klasse für V1 bis V11 und V13 (`blf-process`) | update / neu | Zellen der Stufe Unit; V6 braucht eine Instanz, der die Liste fehlt |
+| `ProcessStepEvaluationTest.kt`, `CandidateOriginStructureTest.kt` (`blf-testing`) | update | der neue Ausgang der Auswertung (V7, V8); Bildungsorte der geprüften Kandidaten (K1) |
 | neue Klasse für V12 (`blf-testing`), Aufbau nach `ProcessPseudonymKernelWorld.kt` | neu | der Kern mit der echten Auswertung und Relationen; zwischen zwei Auswertungen schreibt eine andere Transaktion |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Zellen der Stufe E2E |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessRechteFixture.kt`, `MutationRightsBackgroundPostgresTest.kt`, `MutationRightsFixture.kt`, `MutationRightsModel.kt` | update | Zellen der Stufe E2E |
 | `docs/user/regelpakete.md` | update | der neue Fall von `PROCESS_STEP_SELECTION` mit seinem Grund |
 | `docs/user/auftraege-und-warteschlangen.md` | update | wann ein Prozess trotz unbestimmtem Attribut entzieht |
-| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen. slice-650 ändert darin die Zeilen zu `retrying`, `applyWithRights`, `fail`, `claimDue` und `advance`; das Delta dieses Slice wird erst auf dem Stand mit slice-650 gebildet und vor dem Fortschreiben gelesen |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `tools/repo/process-proof/soll.tsv`, `tools/repo/process-proof/JvmProofPolicy.java` | update | Sollform der geänderten Klassen und Prüferlisten der verschobenen Körper. slice-650 ändert darin die Zeilen zu `retrying`, `applyWithRights`, `fail`, `claimDue` und `advance`; das Delta dieses Slice wird erst auf dem Stand mit slice-650 gebildet und vor dem Fortschreiben gelesen |
+| `docs/developer/spec-abdeckung.md`, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 16 Kotlin-Dateien, 14 Zellen, zwei Liefer-Punkte.
 
@@ -195,7 +196,9 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
   beim Wegwechsel ohne Befehl nennt das Audit deshalb `UNDETERMINED_ATTRIBUTE`; die Folgeinstanz legt der Commit des
   Befehls an.
 - **V4, `INVOKE_ACTIVITY` und `EMIT_EVENT`:** `RulePackageReader` weist beide Schrittarten ab, und `Step` ist
-  versiegelt ohne sie. Der eigene Lauf ist heute nicht herstellbar; ihn trägt der Slice, der die Schrittart einführt.
+  versiegelt ohne sie. Der eigene Lauf ist heute nicht herstellbar; ihn tragen
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) und
+  [slice-296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md).
   Alle übrigen Läufe von V4 bleiben hier.
 - **V6, `ObjectChanged.v1`:** Der Leser kennt als Objektauslöser allein `ObjectChanged.v2`. Den Lauf mit einer anderen
   Auslöserart deckt `RoleAssignmentChanged.v1`: Auch dort fehlt die Ereignisversion, und der Versuch
@@ -204,13 +207,20 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
   vor, weil dessen Weg am nächsten Befehl endet: Ein Fehler von O dahinter hält ihn nicht auf, gleich aus welchem Grund.
 - **`CandidateOriginStructureTest`:** Der eine Bildungsort des geprüften Kandidaten O ist jetzt `originalCandidate`, das
   der volle und der begrenzte Weg gemeinsam nutzen; der von N bleibt `choose`.
-- **E2E, V1, V2 und V4:** Die Fälle schreiben das berechnete `x_display_name` und seinen unbestimmten Wert mit Beleg
-  direkt im Speicher. Die Abweisung durch die Berechnung selbst fahren sie nicht; sie ist im Durchstich der Rechte
-  der Neuberechnung belegt. V4 fährt dort `ASSIGN_ROLE` am Regelschritt und am Befehl, `UPDATE_OBJECT` und `END` als
-  Unit.
+- **E2E:** V1 läuft in `MutationRightsBackgroundPostgresTest` mit der echten Kette, von der abgewiesenen Berechnung bis
+  zur Folgeinstanz. Die Fälle zu V1, V2 und V4 in `ProzessStandwahlPostgresTest` schreiben das berechnete
+  `x_display_name` und seinen unbestimmten Wert mit Beleg direkt im Speicher. V4 fährt dort `ASSIGN_ROLE` am
+  Regelschritt und am Befehl, `UPDATE_OBJECT` und `END` als Unit.
+- **`make process-proof-check`:** Die Prüferlisten nennen die Körper, die der Umbau verschob: `ProcessKernel.decided`,
+  `ProcessCommandStep.undetermined` und `proven` sowie `reason`, `based` und `resultsWith` in derselben Datei.
 
 | Zelle | Zusätzliche Läufe | Rote Mutation |
 |---|---|---|
+| V1 | E2E mit echter Kette: U aktiviert eine Fassung der Berechnung, deren Wert U nützte; sie weist ihn ab, danach endet Us Rolle mit `ADDED_IDENTITY` und Folgeinstanz | der Fehler von N beendet den Versuch; `UNDETERMINED_ATTRIBUTE` verdrängt `ADDED_IDENTITY` |
+| V2 | die `decisionId` ist die Kennung, die die Auswertung auf O ergab | eine beliebige Kennung |
+| V3 | der Warteschritt auf dem Weg von O ist ein `WAIT_FOR_EVENT` | `WAIT_FOR_EVENT` beendet die Suche |
+| V4 | der Entzug steht hinter `ASSIGN_ROLE` bzw. `UPDATE_OBJECT`, je am Regelschritt und am Befehl: gescheiterter Versuch, nichts wirkt | der Kern sucht den nächsten Entzug statt des nächsten Befehls |
+| V13 | die `decisionId` ist die Kennung der Auswertung am Stand beim Schritt, in (d) die von N | eine beliebige Kennung |
 | V2 | eine frühere Regel ergab auf N „ja“, auf O „nein“, und erst nach dem fälligen Regelschritt verzweigt ein `BRANCH` darauf | allein das Resultat des fälligen Schritts kommt von O |
 | V3 | hinter dem Entzug auf dem Weg von O liest eine Regel ein Attribut, das schon beim Ereignis unbestimmt war | der Weg von O wird bis `END` ausgewertet |
 | V3 | hinter dem Entzug scheitert die Regel auf O aus einem anderen Grund | allein ein unbestimmtes Attribut dahinter wird übergangen |
@@ -231,7 +241,7 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | (7): O trägt es aus der Ereignisversion und führt zum Entzug; Urheber von O; kein gescheiterter Versuch | V1, V3, V9 |
 | (7): sonst gilt k), andernfalls scheitert der Versuch; `SPEC-340` Nr. 3 d) und Nr. 7 a) | Scheitern: V4, V5, V8; k) mit belegter Änderung am auslösenden Objekt: Ausnahme, [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
 | (7): hinzugekommen sind auch Identitäten fremder Änderungen; f) | V10 |
-| (7): der nächste Befehl zählt auch hinter Warteschritten, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` | V3; V4 |
+| (7): der nächste Befehl zählt auch hinter Warteschritten, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` | Warteschritte: V3; anderer Befehl davor: V4; `INVOKE_ACTIVITY` und `EMIT_EVENT`: Ausnahme, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) und [slice-296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md) |
 | `SPEC-123`: `UNDETERMINED_ATTRIBUTE`, Vorrang von `ADDED_IDENTITY` | V10 |
 | (7): Regelschritt mit `decisionId` und Beleg der Auswertung auf O; `SPEC-462` Nr. 3; `SPEC-124` | V2, V3 |
 | `SPEC-462` Nr. 2 c) und Nr. 3: Ohne unbestimmtes Attribut gilt am Regelschritt der Stand beim Schritt | V13 |
