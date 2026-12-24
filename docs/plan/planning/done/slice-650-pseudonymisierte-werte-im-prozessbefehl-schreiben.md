@@ -52,7 +52,8 @@ Dieser baut den Schreibweg am Objektport; `prepare` braucht zusätzlich eine For
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein ungezählter Versuch bei Ausfall: Dieser Slice liefert den Code ohne Rückgriff auf O; das Zählen und Warten baut
-  [slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) danach.
+  [slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+  danach.
 - Keine echte Validierung am Schreibweg —
   [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
   Hier weist ein gestellter `MutationGuard` ab.

@@ -115,7 +115,8 @@ Relationstabellen, keine Formtabellen. `PostgresObjectStore` (Altform) und das D
 fährt die Altform, die Integrationsfälle stehen deshalb in einer eigenen Klasse am Referenzschema.
 
 **Größe:** etwa 20 Kotlin-Dateien. **Gemeinsame Dateien:** das DDL-Paar `referenzschema` auch mit
-[slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); wer als
+[slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
+wer als
 Zweiter nach `main` geht, erzeugt es neu.
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) ändert
 `PostgresRegisteredObjectStoreTest.kt`.

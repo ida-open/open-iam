@@ -261,7 +261,8 @@ freigegeben (erfüllt am 2026-12-24). §3 ist gegen `main` am Stand `e51c80c4b` 
 Befunde F-1 bis F-7 des [Startreviews](../../../reviews/2026-12-24-plan-slice-696-startreview.md) sind eingearbeitet.
 slice-651 geht voraus, weil er die Wahl zwischen N und O ändert, die W1 bis W5 prüfen, dazu
 `ProzessStandwahlPostgresTest.kt`; eine Zusage von ihm braucht dieser Slice nicht.
-[slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
+[slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+und
 [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) ändern den Prozessschritt, den W1 bis W5
 und B3
 prüfen, slice-641 auch `ObjectProcessObjectCommands.kt` und `ProzessStandwahlPostgresTest.kt`; dieser Slice läuft nicht
