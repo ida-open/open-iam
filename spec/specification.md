@@ -4050,23 +4050,33 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
    `AuditRecovery.recordRestore(tenantId, restoreId, restoredAt, lastKnownSequence?)` aus; `restoredAt` stammt aus
    der Restore-Angabe, `lastKnownSequence` nennt der Betreiber je Mandant:
    - (a) Es liest den wiederhergestellten Kettenkopf und den jüngsten wiederhergestellten Prüfpunkt (`sequence` r). Ohne
-     Prüfpunkt ist r = 0. Führt ein Mandant in `DELETED` weder Ereignis noch Prüfpunkt mehr, weil das
-     Aufbewahrungsverfahren seine Kette entfernt hat (SPEC-123 e)), entfallen für ihn (b) bis (d) und die Prüfung nach
-     (e). Ohne `INSTALLATION_ID` (SPEC-354) und ohne Kette der Installation entfallen sie für die Installation.
+     Prüfpunkt ist r = 0. (b) bis (d) entfallen in zwei Fällen, die Prüfung nach (e) findet in beiden statt:
+     - Ein Mandant in `DELETED` führt weder Ereignis noch Prüfpunkt. An eine entfernte Kette fügt der Restore nichts an.
+     - Das erste vorhandene Ereignis der Kette eines Mandanten schließt an die Kettenwurzel an, und sein `occurredAt`
+       liegt nach `restoredAt`: Der Mandant ist nach dem Restore angelegt und gehört nicht zum wiederhergestellten
+       Bestand.
+
+     Fehlt `INSTALLATION_ID` (SPEC-354), kommt es auf die Kette der Installation an: Führt sie kein Ereignis und keinen
+     Prüfpunkt, entfallen für sie (b) bis (d) und die Prüfung; sonst scheitert die Initialisierung mit
+     `INSTALLATION_CONFIGURATION_INVALID` und `INSTALLATION_ID` in `parameter`, bevor ein `AUDIT_RESTORE` entsteht.
    - (b) Es bestimmt die Lücke: `from` ist der `occurredAt` des wiederhergestellten Kettenkopfs, bei einer Kette, an die
      nie angefügt wurde, `1970-01-01T00:00:00Z`; `to` ist `restoredAt`, der Zeitpunkt des Abschlusses der
-     Wiederherstellung; `fromSequence` ist r + 1 und `toSequence` ist n - 1 mit n nach (d). Ist `toSequence` gleich r,
-     ist der Bereich leer: Kein Prüfpunkt ging verloren, und `from` und `to` weisen allein den Zeitraum aus.
-     `lastKnownSequence` nimmt der Betreiber aus der Metrik oder dem Logeintrag nach Nr. 2.
+     Wiederherstellung. Beide sind auf Millisekunden abgeschnitten (SPEC-268), und mit diesem Wert vergleicht auch (g).
+     Liegt `from` danach nach `to`, etwa bei einer nachgereichten Angabe, ist `from` gleich `to`. `fromSequence` ist
+     r + 1 und `toSequence` ist n - 1 mit n nach (d). Ist `toSequence` gleich r, ist der Bereich leer: Kein Prüfpunkt
+     ging verloren, und `from` und `to` weisen allein den Zeitraum aus. `lastKnownSequence` nimmt der Betreiber aus der
+     Metrik oder dem Logeintrag nach Nr. 2.
    - (c) Es fügt das Ereignis `AUDIT_RESTORE` an (`restoreId`, Bereichsgrenzen der Lücke nach (b), wiederhergestellter
      Kopf `headAuditId`, keine Inhalte; ohne Kopf fehlt `headAuditId`).
    - (d) Es erzeugt sofort einen neuen Prüfpunkt mit `sequence` n und dem Feld
-     `gap { fromSequence, toSequence, from, to }`; er wird signiert wie jeder Prüfpunkt. Mit `lastKnownSequence` L ist
-     n = max(r, L) + 1. Ohne sie ist n = max(r, S) + 1 mit S = Sekunden von `1970-01-01T00:00:00Z` bis `restoredAt`:
-     Die neuen Nummern liegen über jeder verlorenen, sodass ein später genannter Wert von vor dem Restore in der Lücke
-     liegt und eine Kürzung nach dem Restore als `CHECKPOINT_NEWEST_MISSING` gemeldet wird. Nennt der Betreiber ein L
-     unter der höchsten verlorenen Nummer, werden Nummern erneut vergeben, und ein verlorener Wert darüber erscheint als
-     Befund.
+     `gap { fromSequence, toSequence, from, to }`; er wird signiert wie jeder Prüfpunkt. Ereignis und Prüfpunkt
+     entstehen in einer Transaktion, außer nach (g).
+     Ohne vorigen Prüfpunkt ist `anchorHash` die Kettenwurzel, auch wenn das erste vorhandene Ereignis nicht an sie
+     anschließt; die Prüfung meldet das als `CHAIN_BROKEN`. Mit `lastKnownSequence` L ist n = max(r, L) + 1. Ohne sie
+     ist n = max(r, S) + 1 mit S = Sekunden von `1970-01-01T00:00:00Z` bis `restoredAt`: Die neuen Nummern liegen über
+     jeder verlorenen, sodass ein später genannter Wert von vor dem Restore in der Lücke liegt und eine Kürzung nach dem
+     Restore als `CHECKPOINT_NEWEST_MISSING` gemeldet wird. Nennt der Betreiber ein L unter der höchsten verlorenen
+     Nummer, werden Nummern erneut vergeben, und ein verlorener Wert darüber erscheint als Befund.
    - (e) Danach lässt das Framework offene Anforderungen der Principal-Zuordnung entfallen (SPEC-346 Nr. 8), schließt
      offene Öffnungen (SPEC-347 Nr. 6), verwirft Läufe, offene Zuordnungen von Konten und Bindungen nach SPEC-366 Nr. 8,
      lässt vorgelegte Kampagnenstarts verfallen (SPEC-312 Nr. 7 e)), sperrt den automatischen Entzug bestehender
@@ -4076,19 +4086,22 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
    - (f) Die Kette der Installation erfährt den Restore ebenso, nach den Mandanten (SPEC-352 Nr. 4).
    - (g) **Signaturausfall:** Ist der Schlüssel beim Prüfpunkt nach (d) nicht erreichbar (Nr. 3), wird das Ereignis nach
      (c) dennoch festgeschrieben, und die Initialisierung läuft weiter; der Prüfpunkt steht aus und wird nach Nr. 3
-     nachgeholt. Er trägt `sequence` und `gap` wie nach (b) und (d) und als Kopf das jüngste Ereignis bei seiner
+     nachgeholt, je Kette und `restoreId` einmal. Er trägt den `gap` des Ereignisses, als `sequence` dessen
+     `toSequence` + 1 und als Kopf das jüngste Ereignis bei seiner
      Erzeugung. Solange er aussteht, entsteht in der Kette kein anderer Prüfpunkt; ein Lauf des Aufbewahrungsverfahrens,
      der einen braucht, endet mit `CHECKPOINT_SIGNING_UNAVAILABLE`. Nachgeholt wird er allein von einer Instanz, der die
      `RestoreNotice` mit derselben `restoreId` vorliegt und bei der sie dieselben Werte `fromSequence`, `toSequence` und
      `to` ergibt wie das Ereignis; das gespeicherte Ereignis allein genügt nie. Ohne eine solche Instanz bleibt er aus
      und gilt als Signaturausfall nach Nr. 3. Maßgeblich ist das jüngste `AUDIT_RESTORE` der Kette. Bis der Prüfpunkt
-     besteht, erklärt kein Ausweis eine fehlende Nummer (Nr. 4 e)).
-   - Die Prüfoperation unterscheidet die so ausgewiesene Lücke (`RESTORE_GAP`, `NOTICE`) von Manipulation: Ein Sprung
-     der `sequence`, den kein `gap` mit demselben Bereich erklärt, ist `CHECKPOINT_SEQUENCE_GAP`. Ein `gap`, dessen
-     `from` nach `to` liegt, erklärt keinen Sprung, und ein Prüfpunkt mit `sequence` von 0 oder darunter (Nr. 2 a)) ist
-     `CHECKPOINT_SEQUENCE_GAP`. Ein Ereignis außerhalb
-     von `gap.from` bis `gap.to`, das fehlt oder verändert ist, ist weiterhin ein Befund `MANIPULATION`. Der Verlust von
-     Audit-Ereignissen bis zum Recovery Point Objective ist damit zulässig und ausgewiesen.
+     besteht, erklärt kein Ausweis eine fehlende Nummer (Nr. 4 e)): Eine Prüfung mit einer verlorenen Nummer meldet
+     `CHECKPOINT_NEWEST_MISSING`, weil ein Ereignis ohne Signatur den Restore nicht belegt (Lesart der Spezifikation).
+   - Die Prüfoperation unterscheidet die so ausgewiesene Lücke (`RESTORE_GAP`, `NOTICE`) von Manipulation. Ein `gap`
+     weist einen Restore allein aus, wenn `fromSequence` die `sequence` des vorigen Prüfpunkts + 1 ist (ohne vorigen
+     Prüfpunkt 1), `toSequence` die eigene `sequence` des Prüfpunkts - 1 und `from` nicht nach `to` liegt. Jedes andere
+     `gap` ist `CHECKPOINT_SEQUENCE_GAP`, auch ohne Sprung der `sequence`; ebenso ein Sprung ohne `gap` und ein
+     Prüfpunkt mit `sequence` von 0 oder darunter (Nr. 2 a)). Ein Ereignis außerhalb von `gap.from` bis `gap.to`, das
+     fehlt oder verändert ist, ist weiterhin ein Befund `MANIPULATION`. Der Verlust von Audit-Ereignissen bis zum
+     Recovery Point Objective ist damit zulässig und ausgewiesen.
 6. **Schlüssel:** Besetzung, Rotation, Widerruf, Kompromittierungsmeldung und Vernichtung der Signaturschlüssel
    verantwortet der Betreiber der Installation (SPEC-202 Nr. 6). Jeder Mandant hat eigene Schlüssel: Der
    Signaturschlüssel, mit dem das Framework den Prüfpunkt erzeugt, und der Verifikationsschlüssel, mit dem die Prüfung
@@ -4364,12 +4377,11 @@ RetentionReport { archived, removed, finding?: CHECKPOINT_SIGNING_UNAVAILABLE, v
    dem Commit; es fehlt, wenn nichts festgeschrieben wurde oder die gesamte Kette entfernt ist (SPEC-123 e)). Befunde
    erreichen so den Aufrufer.
 5. **Befunde der Restore-Prüfung:** Sie stehen in `InitializationReport.auditVerification` (SPEC-428), je Mandant eine
-   `ChainVerification`, soweit die Prüfung nicht entfällt (SPEC-222 Nr. 5 (a)), aufsteigend nach der UTF-8-Bytefolge
-   von `tenantId` wie in SPEC-441 Nr. 3 e), danach
-   eine für die Kette der Installation ohne `tenantId` (SPEC-222 Nr. 5 f)). Ohne `RestoreNotice` fehlt das Feld. Ein
-   Befund lässt die Initialisierung nicht scheitern; die Anwendung bzw. der Betreiber wertet ihn aus. Zu jedem Befund
-   `MANIPULATION` und zu jedem Ergebnis `NOT_EXECUTED` entsteht ein Logeintrag der Stufe `ERROR` mit Code und
-   `tenant_id` (SPEC-128).
+   `ChainVerification` aufsteigend nach der UTF-8-Bytefolge von `tenantId` wie in SPEC-441 Nr. 3 e), danach eine für die
+   Kette der Installation ohne `tenantId` (SPEC-222 Nr. 5 f)), soweit deren Prüfung nicht entfällt (SPEC-222 Nr. 5 (a)).
+   Ohne `RestoreNotice` fehlt das Feld. Ein Befund lässt die Initialisierung nicht scheitern; die Anwendung bzw. der
+   Betreiber wertet ihn aus. Zu jedem Befund `MANIPULATION` und zu jedem Ergebnis `NOT_EXECUTED` entsteht ein Logeintrag
+   der Stufe `ERROR` mit Code und `tenant_id`, für die Kette der Installation `scope` gleich `installation` (SPEC-128).
 6. **Restore-Erfassung:** `AuditRecovery` (SPEC-222 Nr. 5, SPEC-352 Nr. 4) ist kein Driving Port, sondern ein Vertrag in
    `blf-api` (Umsetzung `blf-security`), den allein die Initialisierung ruft.
 7. **Fehler:** `NOT_INITIALIZED`, `TENANT_UNKNOWN`, `PERSISTENCE_UNAVAILABLE`, beim Entfernen der Kette eines
@@ -8821,7 +8833,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
 | `SPEC-325` | `GOVERNANCE_DUE_CHECK_INTERVAL` | 60 s (mindestens 1 s) | Abstand, in dem die Worker der Governance fällige Übergänge ausführen, zusätzlich zum Lauf nach der Initialisierung (SPEC-315 Nr. 5) |
 | `SPEC-326` | `GOVERNANCE_DUE_BATCH_SIZE` | 500 (mindestens 1) | Höchstzahl der Datensätze je Gruppe eines Laufs der Zeitsteuerung und der Neuberechnung einer Rolle (SPEC-308 Nr. 5 b), SPEC-315 Nr. 5) |
 | `SPEC-353` | `PRINCIPAL_CHANGE_MAX_ENTRIES` | 100; fest | Höchstzahl der Einträge einer Anforderung der Principal-Zuordnung (SPEC-346 Nr. 5); mehr Einträge sind `PRINCIPAL_LINK_INVALID` |
-| `SPEC-354` | `INSTALLATION_ID` | ohne Default; Bezeichner aus `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen, je Installation | Vom Betreiber festgelegte Kennung der Installation, je Installation verschieden; Teil jeder Unterschrift eines Pakets und der Wurzel des Audits der Installation (SPEC-041, SPEC-352). Pflicht, sobald eine Allowlist oder ein Paket übergeben wird, die Mandantenverwaltung eingebunden ist (ihr Audit der Installation, SPEC-301 Nr. 4), die Ablage abgeschaltet ist (SPEC-411 Nr. 10), eine globale oder verbindungsbezogene Abweichung der Transportabsicherung wirksam ist (SPEC-267 Nr. 11 i)), das Aufbewahrungsverfahren die Kette eines gelöschten Mandanten entfernt (SPEC-123 e)), ein Messaging-Adapter gebunden ist (Abonnementnamen, SPEC-429 Nr. 5) oder die Rückkehr zur Zustellung im Prozess angegeben ist (SPEC-492 Nr. 7 e)). Das Framework speichert sie mit der Kettenwurzel der Installation; ein ungültiger Wert, ein fehlender bei einer Übergabe oder, wo die Mandantenverwaltung eingebunden, die Ablage abgeschaltet, eine solche TLS-Abweichung wirksam, ein Messaging-Adapter gebunden oder die Rückkehr angegeben ist, bei der Initialisierung (SPEC-428 Nr. 3 a)) und ein abweichender bei bestehender Kette sind `INSTALLATION_CONFIGURATION_INVALID`. Zwei Installationen mit derselben Kennung unterscheidet das Framework nicht; an einem gemeinsamen Broker teilen sie dann die Abonnements |
+| `SPEC-354` | `INSTALLATION_ID` | ohne Default; Bezeichner aus `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen, je Installation | Vom Betreiber festgelegte Kennung der Installation, je Installation verschieden; Teil jeder Unterschrift eines Pakets und der Wurzel des Audits der Installation (SPEC-041, SPEC-352). Pflicht, sobald eine Allowlist oder ein Paket übergeben wird, die Mandantenverwaltung eingebunden ist (ihr Audit der Installation, SPEC-301 Nr. 4), die Ablage abgeschaltet ist (SPEC-411 Nr. 10), eine globale oder verbindungsbezogene Abweichung der Transportabsicherung wirksam ist (SPEC-267 Nr. 11 i)), das Aufbewahrungsverfahren die Kette eines gelöschten Mandanten entfernt (SPEC-123 e)), ein Messaging-Adapter gebunden ist (Abonnementnamen, SPEC-429 Nr. 5), die Rückkehr zur Zustellung im Prozess angegeben ist (SPEC-492 Nr. 7 e)) oder mit `RestoreNotice` eine Kette der Installation besteht (SPEC-222 Nr. 5 (a)). Das Framework speichert sie mit der Kettenwurzel der Installation; ein ungültiger Wert, ein fehlender bei einer Übergabe oder, wo die Mandantenverwaltung eingebunden, die Ablage abgeschaltet, eine solche TLS-Abweichung wirksam, ein Messaging-Adapter gebunden oder die Rückkehr angegeben ist, bei der Initialisierung (SPEC-428 Nr. 3 a)), mit `RestoreNotice` ein fehlender bei bestehender Kette (SPEC-428 Nr. 3 d)) und ein abweichender bei bestehender Kette sind `INSTALLATION_CONFIGURATION_INVALID`. Zwei Installationen mit derselben Kennung unterscheidet das Framework nicht; an einem gemeinsamen Broker teilen sie dann die Abonnements |
 | `SPEC-355` | `PRINCIPAL_BOOTSTRAP_MAX_DURATION` | 24 h; fest | Höchste Dauer einer Öffnung des Startzustands ab dem Übernehmen (SPEC-347) |
 | `SPEC-369` | `SOURCE_LOSS_PERCENT` | 5 | Voreinstellung der Verlustschwelle einer Quelle in Prozent (SPEC-356 Nr. 3 e), SPEC-360) |
 | `SPEC-370` | `SOURCE_CHANGE_PERCENT` | 20 | Voreinstellung der Änderungsschwelle in Prozent (SPEC-360) |
@@ -9338,7 +9350,7 @@ festgelegten Audit-Ereignissen. Daneben gelten `ACCESS_DENIED`, `FOUR_EYES_VIOLA
 | `RULE_PACKAGE_SCOPE_MISMATCH` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Ein Stand wird in einem anderen Mandanten, in der Installation statt im Mandanten oder umgekehrt, oder in einer Installation mit anderer Kennung übergeben, aktiviert oder geladen (SPEC-041 a), d)) |
 | `RULE_PACKAGE_SUPERSEDED` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Aktivierung eines Stands, der in der Reihenfolge nicht nach jedem je aktivierten steht (SPEC-041 f)) |
 | `ALLOWLIST_INVALID` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Doppelte `keyId`, ein öffentlicher Schlüssel mit verschiedenen Principals oder ein nicht kanonisch kodierter `publicKey` (SPEC-336 Nr. 1) |
-| `INSTALLATION_CONFIGURATION_INVALID` | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) | Ein Wert von `COMMAND_ID_RETENTION` (SPEC-444), `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) oder `CORRELATION_ID_TOKEN_MAX_LENGTH` (SPEC-494), `ISSUER_REJECTION_LIMIT` (SPEC-533) oder `ISSUER_REJECTION_WINDOW` (SPEC-534) ist ungültig, oder `outageLimit` liegt nicht zwischen 0 und 24 Stunden (SPEC-674 Nr. 3 g)), oder die Summe aus `TARGET_CONNECT_TIMEOUT` und `TARGET_REQUEST_TIMEOUT` eines Ziels ist nicht kleiner als `ORDER_LEASE_DURATION` (SPEC-164), oder `INSTALLATION_ID` ist ungültig, fehlt bei der Übergabe einer Allowlist oder eines Pakets, bei eingebundener Mandantenverwaltung, abgeschalteter Ablage, gebundenem Messaging-Adapter, angegebener Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)), wirksamer globaler oder verbindungsbezogener TLS-Abweichung (SPEC-267 Nr. 11 i)), abweichender Mindestlänge von Token-Schlüsseln (SPEC-480 Nr. 6 a)), einem Aussteller des OIDC-Adapters, der nicht für alle Mandanten gilt (SPEC-480 Nr. 6 a)), bei `IssuerRejectionPort.record` (SPEC-300 Nr. 2 e)) oder beim Entfernen der Kette eines gelöschten Mandanten (SPEC-123 e)) oder weicht von der gespeicherten ab (SPEC-354), oder der technisch lesbare Bestandsnachweis für das Löschprotokoll ist fachlich unvollständig (SPEC-441 Nr. 4 a) (5), `parameter` gleich `replaySubjectCatalog`); bei der Initialisierung Bootstrap-Fehler, bei einer Übergabe Abweisung |
+| `INSTALLATION_CONFIGURATION_INVALID` | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) | Ein Wert von `COMMAND_ID_RETENTION` (SPEC-444), `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) oder `CORRELATION_ID_TOKEN_MAX_LENGTH` (SPEC-494), `ISSUER_REJECTION_LIMIT` (SPEC-533) oder `ISSUER_REJECTION_WINDOW` (SPEC-534) ist ungültig, oder `outageLimit` liegt nicht zwischen 0 und 24 Stunden (SPEC-674 Nr. 3 g)), oder die Summe aus `TARGET_CONNECT_TIMEOUT` und `TARGET_REQUEST_TIMEOUT` eines Ziels ist nicht kleiner als `ORDER_LEASE_DURATION` (SPEC-164), oder `INSTALLATION_ID` ist ungültig, fehlt bei der Übergabe einer Allowlist oder eines Pakets, bei eingebundener Mandantenverwaltung, abgeschalteter Ablage, gebundenem Messaging-Adapter, angegebener Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)), wirksamer globaler oder verbindungsbezogener TLS-Abweichung (SPEC-267 Nr. 11 i)), abweichender Mindestlänge von Token-Schlüsseln (SPEC-480 Nr. 6 a)), einem Aussteller des OIDC-Adapters, der nicht für alle Mandanten gilt (SPEC-480 Nr. 6 a)), bei `IssuerRejectionPort.record` (SPEC-300 Nr. 2 e)), mit `RestoreNotice` bei bestehender Kette der Installation (SPEC-222 Nr. 5 (a)) oder beim Entfernen der Kette eines gelöschten Mandanten (SPEC-123 e)) oder weicht von der gespeicherten ab (SPEC-354), oder der technisch lesbare Bestandsnachweis für das Löschprotokoll ist fachlich unvollständig (SPEC-441 Nr. 4 a) (5), `parameter` gleich `replaySubjectCatalog`); bei der Initialisierung Bootstrap-Fehler, bei einer Übergabe Abweisung |
 
 ### SPEC-368 — Fehlercodes zu Quellen, Bestandsaufnahme und Betreiberbindung
 
@@ -17324,12 +17336,16 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    `RestoreNotice` durch. `restoreId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]`. Der Konstruktor weist einen
    anderen Text mit `IllegalArgumentException` ab, bevor der Port aufgerufen wird. `lastKnownSequences` ordnet der
    textuellen `tenantId` die letzte bekannte `sequence` der Kette des Mandanten zu. Ein fehlender Eintrag entspricht
-   der fehlenden Angabe nach SPEC-222 Nr. 5. Für die Installationskette steht die Angabe allein in
+   der fehlenden Angabe nach SPEC-222 Nr. 5. Ein Eintrag für eine `tenantId`, die der wiederhergestellte Stand nicht
+   führt, hindert die Initialisierung nicht und wirkt auf keine Kette; je solchem Eintrag entsteht ein Logeintrag `WARN`
+   mit der `tenant_id`. Für die Installationskette steht die Angabe allein in
    `installationSequence` (SPEC-352 Nr. 4). Je Mandant und für die Installation wirken die Schritte nach Nr. 3 d) je
    `restoreId` einmal. Ausgenommen ist das Ergänzen festgehaltener Stände (SPEC-675 Nr. 3 b)). Jede Instanz erhält
    dieselbe Angabe und wird erst `READY`, wenn sie für jeden Mandanten gewirkt haben. Ein nach SPEC-222 Nr. 5 (g)
    ausstehender Prüfpunkt hindert `READY` nicht; eine weitere Initialisierung mit derselben Angabe holt ihn nach, ohne
-   ein zweites Ereignis. Ohne die Angabe wendet die
+   ein zweites Ereignis. Der Betreiber entfernt die Angabe, sobald jede Instanz `READY` ist und kein Prüfpunkt mehr
+   aussteht. Bis dahin gilt ein gelöschter Prüfpunkt des Restores als ausstehend und wird erneut signiert (THR-003).
+   Ohne die Angabe wendet die
    Initialisierung die Ablage dennoch an, erfasst aber keine Lücke des Audits und verwirft weder Öffnungen noch
    Anforderungen, Läufe, Bindungen und vorgelegte Kampagnenstarts, sperrt keinen automatischen Entzug, hält keinen
    Auftrag zurück ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g)) und schiebt keine
@@ -18161,12 +18177,14 @@ nach der vorstehenden Definition; zu `boundaryIds` gehören auch die Boundaries 
 | THR-516 | T/E | Ein gesperrter oder nicht freigegebener Connector wird weiter aufgerufen und erhält Zugangsdaten, oder jemand gibt ihn über die Quelle unbefugt frei, bei DF-135, DF-136; A-123 | Beide | Hoch | Frage vor jedem Aufruf und jedem schreibenden Zielaufruf, bevor eine Session entsteht, begrenzte Frist bei Ausfall, Erzeugung erst nach der Zulassung, Schutz und Nachweis der Quelle durch den Betreiber (SPEC-677 Nr. 2 a) 6., SPEC-678 Nr. 1, SPEC-202 Nr. 6) | SEC-535 |
 | THR-517 | R/E | Jemand legt eine Zielbindung mit Rest still, um einen Entzug nicht auszuführen, oder ein alter Aufruf wirkt noch im neu vergebenen Bereich, bei DF-135; A-123 | Beide | Hoch | Manuelle Sperre, eigene Berechtigung, zwei Personen am selben Rest, Abweisung bei ausführbarem Entzug, Grund der Unbrauchbarkeit im Rest und im Audit, Meldung je Ressource, Bereich bis zum Ende der Frist belegt (SPEC-675 Nr. 7 f)) | SEC-538 |
 
-Anm. 1: Getrennter Audit, Korrelation; Hash-Kette je Mandant mit Prüfpunkten, signiert mit einem Schlüssel des
-Mandanten (mindestens täglich, je Lauf des Aufbewahrungsverfahrens und nach einem Restore, SPEC-123, SPEC-222). Nicht
-erkannt wird: ein Eingriff in das Kettenende zwischen dem jüngsten Prüfpunkt und der Prüfung (Neuberechnung oder
-Abschneiden mit Schreibzugriff auf den Speicher; das Intervall ist konfigurierbar bis höchstens 24 h, SPEC-193); das
-Löschen des jüngsten Prüfpunkts samt der Ereignisse danach, solange die Prüfung kein `lastKnownSequence` aus der
-Telemetrie kennt; ein Eingriff im Fenster eines kompromittierten Signaturschlüssels eines Mandanten (ab
+Anm. 1: Getrennter Audit, Korrelation; Hash-Kette je Mandant mit Prüfpunkten, signiert mit einem Schlüssel des Mandanten
+(mindestens täglich, je Lauf des Aufbewahrungsverfahrens und nach einem Restore, SPEC-123, SPEC-222). Nicht erkannt
+wird: ein Eingriff in das Kettenende zwischen dem jüngsten Prüfpunkt und der Prüfung (Neuberechnung oder Abschneiden mit
+Schreibzugriff auf den Speicher; das Intervall ist konfigurierbar bis höchstens 24 h, SPEC-193); das Löschen des
+jüngsten Prüfpunkts samt der Ereignisse danach, solange die Prüfung kein `lastKnownSequence` aus der Telemetrie kennt;
+dasselbe Löschen beim Prüfpunkt eines Restores, solange der Betreiber die Restore-Angabe noch übergibt, auch mit dieser
+Nummer, denn der nächste Start signiert ihn erneut (SPEC-428 Nr. 6; Anzeichen ist allein ein zweiter Logeintrag `INFO`
+mit derselben `sequence`); ein Eingriff im Fenster eines kompromittierten Signaturschlüssels eines Mandanten (ab
 `compromisedFrom`, SPEC-222 Nr. 6; die Ketten der übrigen Mandanten bleiben unberührt); und ein Eingriff dessen, der
 Datenhaltung, Signaturschlüssel und Verifikation eines Mandanten zugleich beherrscht (SPEC-222 Nr. 7)
 
@@ -35840,6 +35858,6 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Klargestellt: Bei einem Prozessbefehl geht die Abweisung wegen eines eigenen Vorteils einer verletzten Eindeutigkeit und einer gescheiterten Validierung vor; unter der Standwahl wirkt dann die Ereignisgrundlage (SPEC-401 Nr. 4 d), SPEC-440 Nr. 5) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
 | 2026-12-24 | Zeitgrenze für jeden Connector der Bibliothek: Der Verbindungsaufbau endet innerhalb von `TARGET_CONNECT_TIMEOUT`, der Zielaufruf danach samt dem Teil der Antwort, den der Connector braucht, innerhalb von `TARGET_REQUEST_TIMEOUT`; Ergebnis beim Ablauf je Art von Aufruf, gleiche Werte für Connector und Bibliothek, kein Abbruch durch die Bibliothek. Die Summe beider Werte ist kleiner als `ORDER_LEASE_DURATION`, sonst scheitert die Initialisierung mit `INSTALLATION_CONFIGURATION_INVALID`. Fälle `PTC-CT-28` und `PRV-CT-204` (SPEC-162 bis SPEC-164, SPEC-678 Nr. 1, SPEC-682 Nr. 1 und Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | Klargestellt, Entzug aus dem Wert der Ereignisversion bei unbestimmtem Attribut: Betrifft erst der spätere Entzug eine hinzugekommene Identität, nennt das Audit am `EVALUATE_RULE` davor `UNDETERMINED_ATTRIBUTE` und am Befehl `ADDED_IDENTITY` (SPEC-123, SPEC-401 Nr. 4 h)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
-| 2026-12-24 | Restore im Audit präzisiert: Ketten ohne Prüfpunkt, ohne Ereignis und mit entfernter Kette; `gap` endet immer unmittelbar vor der neuen Nummer; bei nicht erreichbarem Schlüssel gelingt die Initialisierung, und der Prüfpunkt wird allein mit der Restore-Angabe des Betreibers nachgeholt. `recordRestore` und `recordInstallationRestore` nehmen `restoredAt` entgegen, die Prüfung bei der Initialisierung läuft ohne `lastKnownSequence` (SPEC-222 Nr. 5, SPEC-352 Nr. 4, SPEC-428 Nr. 3 g) und Nr. 6, SPEC-482 Nr. 5) ([LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
+| 2026-12-24 | Restore im Audit präzisiert: Ketten ohne Prüfpunkt, ohne Ereignis und mit entfernter Kette, nach dem Restore angelegte Mandanten und nachgereichte Angabe; `gap` endet immer unmittelbar vor der neuen Nummer, jeder andere Bereich ist `CHECKPOINT_SEQUENCE_GAP`; fehlende `INSTALLATION_ID` bei bestehender Kette ist `INSTALLATION_CONFIGURATION_INVALID`; ein Eintrag für einen unbekannten Mandanten ergibt `WARN`; bei nicht erreichbarem Schlüssel gelingt die Initialisierung, und der Prüfpunkt wird allein mit der Restore-Angabe des Betreibers nachgeholt. `recordRestore` und `recordInstallationRestore` nehmen `restoredAt` entgegen, die Prüfung bei der Initialisierung läuft ohne `lastKnownSequence` (SPEC-113, SPEC-222 Nr. 5, SPEC-352 Nr. 4, SPEC-354, SPEC-428 Nr. 3 g) und Nr. 6, SPEC-482 Nr. 5) ([LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
 | 2026-12-24 | Lease eines Provisionierungsauftrags: Der Worker verlängert sie allein zwischen zwei Aufrufen des Connectors und mit jedem `PROCEED`. Reicht ihr Rest vor dem ersten `PROCEED` nicht, geht der Auftrag nach `RETRYABLE`, und das zählt als lesende Wiederholung. Folge eines hängenden Connectors genannt, `PRV-CT-05` ergänzt (SPEC-119 Nr. 3, SPEC-164, SPEC-210, SPEC-678 Nr. 1, SPEC-682 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | Lease eines Provisionierungsauftrags, ergänzt: Läuft sie ohne schreibenden Aufruf ab oder reicht ihr Rest vor dem ersten `PROCEED` nicht, trägt der Auftrag `CONNECTOR_RETRYABLE`. Ist der Ausgang eines früheren Aufrufs noch unbekannt, führt der zu kurze Rest nach `RECONCILING` statt nach `RETRYABLE`. `PRV-CT-05` ergänzt (SPEC-013, SPEC-119 Nr. 3, SPEC-210, SPEC-682 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
