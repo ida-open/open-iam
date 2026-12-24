@@ -34255,11 +34255,9 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    **Zeitgrenze:** Jeder Zielaufruf endet innerhalb von `TARGET_REQUEST_TIMEOUT` (SPEC-163), der Verbindungsaufbau
    innerhalb von `TARGET_CONNECT_TIMEOUT` (SPEC-162). Die Grenze schließt alles ein, was der Connector von der Antwort
    braucht, und beginnt nicht neu, wenn ein Teil eintrifft. Die Komposition gibt Connector und Bibliothek dieselben
-   Werte; ihre Summe liegt unter `ORDER_LEASE_DURATION` (SPEC-164). Steht der Ausgang mit dem empfangenen Teil fest,
-   gilt er. Sonst ist das Ergebnis nach dem Senden eines schreibenden Aufrufs `UNKNOWN`, bei einem lesenden in `read`
-   und `list` `UNREADABLE` und in `apply` vor dem ersten schreibenden Aufruf `RETRYABLE`, je mit `CONNECTOR_RETRYABLE`.
-   Für Keycloak gilt SPEC-135. Grenze: Einen Connector, der die Zeitgrenze nicht einhält, bricht die Bibliothek nicht
-   ab.
+   Werte. Steht der Ausgang mit dem empfangenen Teil fest, gilt er. Sonst ist das Ergebnis nach dem Senden eines
+   schreibenden Aufrufs `UNKNOWN`, bei einem lesenden in `read` und `list` `UNREADABLE` und in `apply` vor dem ersten
+   schreibenden Aufruf `RETRYABLE`, je mit `CONNECTOR_RETRYABLE`. Für Keycloak gilt SPEC-135.
 
    **Unbeteiligtes bleibt unverändert,** außer für `iam`: Eine Anlage ändert auch ein Objekt nicht, das erst nach dem
    letzten Lesen des Connectors entstanden ist: Das Ziel prüft das Nichtvorhandensein und legt an in einem Schritt, oder
@@ -35803,5 +35801,5 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | `REG-E2E-019`: Eine von der Policy verweigerte Übergabe oder Aktivierung eines Regelpakets erzeugt kein Audit-Ereignis, wie SPEC-041 g) (4) festlegt (SPEC-466) |
 | 2026-12-23 | Klargestellt: Bei Keycloak bestimmen vollständige Kopfzeilen die Fehlerklasse; den Text braucht allein eine 2xx auf einen lesenden Aufruf und auf die Anforderung eines Tokens, und sein Ausbleiben oder Abreißen ist dort vorübergehend. Die Zeitgrenze je Aufruf schließt den Text ein (SPEC-135, SPEC-163) |
 | 2026-12-23 | Klargestellt: Bei einem Prozessbefehl geht die Abweisung wegen eines eigenen Vorteils einer verletzten Eindeutigkeit und einer gescheiterten Validierung vor; unter der Standwahl wirkt dann die Ereignisgrundlage (SPEC-401 Nr. 4 d), SPEC-440 Nr. 5) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
-| 2026-12-24 | Zeitgrenze für jeden Connector der Bibliothek: Jeder Zielaufruf endet samt dem Teil der Antwort, den der Connector braucht, innerhalb von `TARGET_REQUEST_TIMEOUT`, der Verbindungsaufbau innerhalb von `TARGET_CONNECT_TIMEOUT`; Ergebnis beim Ablauf, gleiche Werte für Connector und Bibliothek mit einer Summe unter der Lease, Vertragsfall `PTC-CT-28` (SPEC-162, SPEC-163, SPEC-678 Nr. 1, SPEC-682 Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-24 | Zeitgrenze für jeden Connector der Bibliothek: Jeder Zielaufruf endet samt dem Teil der Antwort, den der Connector braucht, innerhalb von `TARGET_REQUEST_TIMEOUT`, der Verbindungsaufbau innerhalb von `TARGET_CONNECT_TIMEOUT`; Ergebnis beim Ablauf, gleiche Werte für Connector und Bibliothek, Vertragsfall `PTC-CT-28` (SPEC-162, SPEC-163, SPEC-678 Nr. 1, SPEC-682 Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | Klargestellt, Entzug aus dem Wert der Ereignisversion bei unbestimmtem Attribut: Betrifft erst der spätere Entzug eine hinzugekommene Identität, nennt das Audit am `EVALUATE_RULE` davor `UNDETERMINED_ATTRIBUTE` und am Befehl `ADDED_IDENTITY` (SPEC-123, SPEC-401 Nr. 4 h)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
