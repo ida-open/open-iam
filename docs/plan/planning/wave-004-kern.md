@@ -184,7 +184,7 @@ vergessen wird.
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
 | [slice-570](done/slice-570-abweichungen-von-blf-security-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von `blf-security` angleichen | SPEC-440, SPEC-382, SPEC-314, SPEC-222, SPEC-128 |
 | [slice-571](done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von Persistenz und Archiv angleichen | SPEC-441, SPEC-470, SPEC-446, SPEC-445 |
-| [slice-578](open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) | Restore-Angabe bei der Initialisierung im Audit erfassen | SPEC-222, SPEC-352, SPEC-428 |
+| [slice-578](in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) | Restore-Angabe bei der Initialisierung im Audit erfassen | SPEC-222, SPEC-352, SPEC-428 |
 | [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | Neuberechnung mit unbekannten Urhebern gegen jede Identität prüfen | SPEC-386, SPEC-402, [ADR-0158](../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 |
 | [slice-614](done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) | Unzulässige Verwendung pseudonymisierter Attribute in Regeln und Prozessen abweisen | SPEC-238, SPEC-186, SPEC-460 |
 | [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | Pseudonymisierte Attribute in Regeln über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-235, SPEC-460 |
@@ -543,7 +543,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   betroffene Aussagen, vorgeschriebene Messung und Closure-Läufe auf dem jeweiligen kombinierten Stand.
   Vorhandene Befunde und Messungen behalten ihren Prüfstand.
 - Slice 174 (`wave-014-nachtraege-am-kern`) klärt den Grenzfall beim manuellen Verwerfen.
-- [slice-578](open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) ergänzt den Wiederanlauf aus
+- [slice-578](in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) ergänzt den
+  Wiederanlauf aus
   slice-315 um die Restore-Angabe im Audit und startet nach slice-315. Er wartet auf keinen weiteren Slice dieser Welle;
   Slices aus `wave-005-iam`, `wave-014-nachtraege-am-kern` und `wave-016-fachdomaenenunabhaengiges-blf` setzen ihn
   voraus.

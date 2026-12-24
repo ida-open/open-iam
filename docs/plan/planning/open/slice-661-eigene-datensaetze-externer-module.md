@@ -168,7 +168,8 @@ Paar mit Rangfolge: Framework × Mandant (`NOT_INITIALIZED` vor dem Code des Man
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [wave-004-kern](../wave-004-kern.md) und
-[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) liegen in `done/`,
+[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe)
+liegen in `done/`,
 kein Slice in `in-progress/` nennt in §3 `PostgresSchema.kt` oder die Initialisierung in `blf-engine`, und der
 Operator hat den Bau freigegeben.
 

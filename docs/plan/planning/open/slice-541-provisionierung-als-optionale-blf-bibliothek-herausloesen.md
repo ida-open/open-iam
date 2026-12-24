@@ -479,7 +479,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 - Die Welle ist eröffnet, und [wave-004-kern](../wave-004-kern.md) liegt in `done/`.
 - [slice-661](slice-661-eigene-datensaetze-externer-module.md),
-  [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) und
+  [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) und
   [slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegen in `done/`.
 - Der Signaturstand steht fest: Über jede vorgelegte ADR, die einen Typ von `blf-provisioning-api` ändert, ist
   entschieden. Nimmt der Operator eine an, steht ihr Text gegengelesen in der Spezifikation, und §3 führt den Teil

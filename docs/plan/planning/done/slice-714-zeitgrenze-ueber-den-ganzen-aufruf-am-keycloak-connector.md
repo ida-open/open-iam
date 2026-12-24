@@ -99,7 +99,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       `make stempel-check` nennt danach keine Einheit ohne gültigen Stempel.
 - [x] E2E (`SPEC-542` Anm. 10 Nr. 7): Der Diff ändert nach §3 keinen Auslöser. §7 belegt es mit `git diff --name-only`
       gegen `main`; kommt doch einer hinzu, laufen alle E2E-Targets.
-- [x] `make gates` grün: Exit 0 auf `faf5768a3`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün: Exit 0 auf `faf5768a3` und auf `main` (`3324d5c1e`).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
 - [x] Doku: Kein öffentlicher Vertrag ändert sich; das KDoc von `KeycloakTarget` und `Transport` nennt die Frist über
@@ -257,7 +257,7 @@ ein, auch vor dem zweiten nach 401.
   Eintrag, weil das Verhalten der Spezifikation entspricht.
 - **Offen mit Träger:** Die Hülle um den TLS-Fehler in `NeededText.onError` (`Transport.kt`) hat über HTTP/1.1 keine
   Wirkung; ohne sie bleibt jeder Fall grün. `slice-717` baut dort das TLS-Profil und entscheidet, ob sie entfällt.
-- **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push.
+- `make gates` auf `main` (`3324d5c1e`): Exit 0, vor dem Push.
 - **Risiken aus §6:** eines eingetreten und geschlossen, eines entfallen; Begründung dort.
 
 ### Belege des Baus

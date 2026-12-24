@@ -136,7 +136,7 @@ steht mit Rolle B in Funktionstrennung:
 
 **Automatischer Entzug nach einem Restore** (`SPEC-312` Nr. 8 b), `SPEC-428` Nr. 6). Die Initialisierung übergibt dem
 Teilnehmer die wiederhergestellten Mandanten, je `restoreId` einmal wirksam; beides baut
-[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md). Stufe U.
+[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md). Stufe U.
 
 | Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
 |---|---|---|---|---|
@@ -167,7 +167,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): slice-507 und slice-508 liegen in `done/`, ebenso
-[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Zellen A) und
+[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Zellen A) und
 [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md): Ohne slice-628 werden die Werte in
 `POL-E2E-047` nach dem Neuschreiben nicht wieder bestimmt.
 

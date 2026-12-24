@@ -58,7 +58,7 @@ Grund mit dem gelesenen Pfad.
 - Keine Änderung der Port-Signaturen — die Verträge stehen in `blf-api`; eine Änderung wäre ein Vertragsbruch und ein
   eigener Schritt des Architects.
 - Keine Erfassung eines Restore — `AuditRecovery`, Prüfpunkt mit Lücke, `applyRestore` der Teilnehmer und die Prüfung
-  je Kette baut [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md)
+  je Kette baut [slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md)
   vorher, weil Slices anderer Wellen sie brauchen. `initialize` ruft diesen Schritt an der Stelle nach `SPEC-428`
   Nr. 3 d) und übernimmt `restoreId` und `auditVerification` in den Bericht.
 - Keine Fehlercodes erschöpfter Neuberechnungsaufträge — sie trägt
@@ -156,7 +156,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in
+[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in
 `done/`. Kein Slice in `in-progress/` ändert eine der Dateien aus §3, und §3 trägt Matrix und
 Satztabelle je Position.
 
