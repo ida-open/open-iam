@@ -44,7 +44,8 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 [ADR-0205](../../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md),
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md),
 [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) ·
-für Typen und Pflichtangabe [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md)
+für Typen und Pflichtangabe [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md),
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Regel zu `notApplicable`)
 
 **Berührte Spec-Stellen:** `SPEC-674` bis `SPEC-679`, `SPEC-681`, `SPEC-682` · `SPEC-119` Nr. 3 · `SPEC-013`,
 `SPEC-164`, `SPEC-210` (Lease) · `SPEC-279` Nr. 2 b) · `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-446` Nr. 7 d) ·
@@ -174,7 +175,10 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
       Übergangsfälle sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt Einbindung, Grundablauf, die Grenzen aus §1 und dass
       `RESUME` einen überholten Auftrag beendet. Die Connector-Dokumentation verlangt, dass ein Connector eine Grenze,
-      die nur er prüft, in jedem `apply` vor `beforeWrite` erneut prüft.
+      die nur er prüft, in jedem `apply` vor `beforeWrite` erneut prüft. Sie sagt auch: Eine Zeile eines Vertragsfalls
+      ist nur dann nicht anwendbar, wenn es ihren Gegenstand am Ziel nicht gibt, nicht weil der Connector oder sein
+      Client sie nicht erfüllen kann; ob ein Grund zutrifft, prüft, wer den Nachweis führt (`SPEC-682`, Einleitung;
+      außer für `iam`).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -266,8 +270,11 @@ Felder kommen mit [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomae
 `TargetSession.ssh`, `BindingTransport.ssh` und `ssh` in `TargetSession.endpoints` kommen nach
 [ADR-0217](../../adr/0217-ssh-zu-zielsystemen.md) mit
 [slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md). Auch `BindingView.peerTrust` fehlt:
-`PeerTrust` mit `tls` kommt mit slice-720, `ssh` mit slice-725. Beide liegen vor slice-687 und damit vor dem ersten
-veröffentlichten Signaturstand von `blf-provisioning-api`; danach wäre jedes dieser Felder eine Änderung des Vertrags.
+`PeerTrust` mit `tls` kommt mit slice-720, `ssh` mit slice-725. Die Operation `peerSecurity` mit `PeerSecurity` kommt
+nach [ADR-0222](../../adr/0222-pruefobjekte-fuer-eigene-lesungen-der-fachdomaene.md) mit
+[slice-729](slice-729-absicherung-einer-eigenen-lesung-der-fachdomaene.md). Alle drei liegen vor slice-687 und damit
+vor dem ersten veröffentlichten Signaturstand von `blf-provisioning-api`; danach wäre jede dieser Angaben eine
+Änderung des Vertrags.
 
 Was ein späterer Teil ergänzt:
 
@@ -282,6 +289,7 @@ Was ein späterer Teil ergänzt:
 | slice-657 | `TargetSession.endpoints`, `BindingView.accessId` | Die Gegenstellen kommen aus der Zuordnung des Betreibers (`SPEC-357`), die dort entsteht; bis dahin läuft allein der Fake-Connector mit einer Quelle im Test |
 | slice-720 | `ConnectorBinding.trustAnchors`, `ConnectorBinding.bindingTransport`, `BindingTransport`, `TargetSession.transport`, `BindingView.peerTrust` mit `PeerTrust.tls` | `BindingView` entsteht in slice-656. Der Typ der Einstellung kommt mit slice-717 aus `blf-api`. Bis slice-720 läuft allein der Fake-Connector, und eine Angabe, die niemand beachtet, wäre hier ein Übergangsfall. Slice-720 liegt vor slice-658, also vor dem ersten Connector, der unmittelbar gegen `TargetConnector` gebaut wird |
 | slice-725 | `TargetSession.ssh`, `BindingTransport.ssh`, `ssh` in `TargetSession.endpoints`, `PeerTrust.ssh`; dazu `createSsh` und seine Typen in `blf-api` mit slice-724 | Wie bei slice-720: Schlüssel eines Geräts stehen in der Zuordnung aus slice-657, und vorher gibt es niemanden, der sie prüft. Slice-725 liegt vor slice-658 |
+| slice-729 | `DomainProvisioningPort.peerSecurity`, `PeerSecurity` | Kein Connector setzt sie um; das Ergebnis besteht aus den Einstellungen, die erst mit slice-720 und slice-725 entstehen |
 | slice-686 | `ResourceView.absenceUnconfirmed`, `ResourceView.absenceStatedBy` | `ResourceView` entsteht in slice-656; vorher gibt es keinen Zweifel, den die Felder zeigen |
 | slice-692 | `expectedIdentity`, `IDENTITY_DISCLOSE`, `ResourceView.identityUnproven` | Eigene Operation, die kein Connector umsetzt; `ResourceView` entsteht in slice-656 |
 | slice-693 | `identityFinding`, `confirmRemoval`, `IdentityFinding`, `REMOVAL_CONFIRM` | Wie bei slice-692; `confirmRemoval` liefert `OrderSummary` aus slice-656. `confirmedState` liest der Connector und steht deshalb hier |

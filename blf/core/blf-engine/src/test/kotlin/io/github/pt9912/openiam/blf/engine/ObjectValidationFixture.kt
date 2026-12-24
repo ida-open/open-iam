@@ -9,6 +9,9 @@ import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CommandLedger
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DeletionDeclarations
 import io.github.pt9912.openiam.blf.api.DeletionEntry
@@ -33,16 +36,17 @@ import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import io.github.pt9912.openiam.blf.api.RuleRejection
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValidationRulesRejected
 import io.github.pt9912.openiam.blf.api.ValueMatch
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.assertThrows
 import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Objektport mit gebundenen Validierungen. `article` führt über `department` (höchstens eine) und `reviewers` zu
@@ -87,7 +91,25 @@ internal abstract class ObjectValidationFixture {
             }
     }
     private val memory = InMemoryObjects(state)
+
+    /** Mit Rechtevergleich nimmt ein Befehl den Rechtezähler auch exklusiv. */
+    private val exclusive = object : CounterStore by SharedCounter {
+        override fun lock(
+            tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
+        ) = 0L
+    }
+
+    /** Läuft nach jeder Lesung eines Objekts ohne Sperre bzw. nach jeder Lesung der Urheber eines Stands. */
+    protected var afterFind: (ObjectInstance) -> Unit = {}
+    protected var afterCauses: (StandKey) -> Unit = {}
+    private val standCauses = object : StandCauseStore by InMemoryStandCauses(state) {
+        override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey) =
+            InMemoryStandCauses(state).read(tx, tenantId, stand).also { afterCauses(stand) }
+    }
     private val objects = object : ObjectStore by memory {
+        override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
+            memory.find(tx, tenantId, typeId, objectId, forUpdate)?.also { if (!forUpdate) afterFind(it) }
+
         override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID) =
             state.objects.keys.singleOrNull { it.first == tenantId && it.third == objectId }?.second
 
@@ -151,12 +173,14 @@ internal abstract class ObjectValidationFixture {
 
     protected fun component(
         validations: ObjectValidations? = ObjectValidations(stands, restricted), managed: String? = null,
+        rights: ObjectMutationRights? = null,
     ) = ObjectComponent(
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), authorization,
         InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH }, ledger = ledger,
-        counters = SharedCounter, relations = relations, isManagedType = { it == managed },
+        counters = if (rights == null) SharedCounter else exclusive, relations = relations,
+        isManagedType = { it == managed },
         relationAccess = { _, _ -> RelationPortAccess(managed = false) }, versionProvenance = memory,
-        standCauses = InMemoryStandCauses(state), validations = validations,
+        standCauses = standCauses, validations = validations, rightsMutation = rights,
         moduleCreations = listOfNotNull(managed?.let { type ->
             ModuleObjectCreation(type, "ModulePort.create", "unit.manage") { creator = it }
         }),
@@ -215,7 +239,7 @@ internal abstract class ObjectValidationFixture {
         RuleRejection(packageId, version, ruleId, "Denied")
 
     /** Alles außer dem Audit, das eine abgewiesene Änderung unverändert lassen muss. */
-    private fun remains() = listOf(
+    protected fun remains() = listOf(
         state.objects.toMap(), state.history.toList(), rows.toMap(), state.outbox.toList(), state.jobs.toMap(),
         state.commands.toMap(), state.standCauses.toMap(), state.versionProofs.toMap(),
     )

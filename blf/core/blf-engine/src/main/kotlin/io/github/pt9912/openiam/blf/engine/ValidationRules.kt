@@ -37,21 +37,25 @@ internal object ValidationRules {
     ): ValidationFindings {
         val rejections = mutableListOf<RuleRejection>()
         val evaluations = mutableListOf<AuditEvaluation>()
-        for (stand in stands.sortedWith(compareBy({ it.stand.packageId }, { it.stand.version }))) {
-            for (rule in stand.rules.sortedBy { it.ruleId }) {
-                val effect = rule.effect as? Effect.Reject ?: continue
-                if (rule.typeId != resource.typeId) continue
-                val rejected = rejected(stand, rule, resource, uuidAttributes, views) { observation ->
-                    evaluations += observation
-                    onEvaluation(observation)
-                }
-                if (rejected) {
-                    rejections += RuleRejection(stand.stand.packageId, stand.stand.version, rule.ruleId, effect.code)
-                }
+        for ((stand, rule) in applicable(stands, resource.typeId)) {
+            val rejected = rejected(stand, rule, resource, uuidAttributes, views) { observation ->
+                evaluations += observation
+                onEvaluation(observation)
+            }
+            if (rejected) {
+                val code = (rule.effect as Effect.Reject).code
+                rejections += RuleRejection(stand.stand.packageId, stand.stand.version, rule.ruleId, code)
             }
         }
         return ValidationFindings(rejections.toList(), evaluations.toList())
     }
+
+    /** Die Validierungen für [typeId], aufsteigend nach Paket, Version und Regel. */
+    fun applicable(stands: List<LoadedStand>, typeId: String): List<Pair<LoadedStand, Rule>> =
+        stands.sortedWith(compareBy({ it.stand.packageId }, { it.stand.version })).flatMap { stand ->
+            stand.rules.filter { it.effect is Effect.Reject && it.typeId == typeId }.sortedBy { it.ruleId }
+                .map { stand to it }
+        }
 
     private fun rejected(
         stand: LoadedStand, rule: Rule, resource: ObjectInstance, uuidAttributes: Set<String>,

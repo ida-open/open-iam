@@ -50,7 +50,8 @@ mit nicht mehr lesbarer Eingabe mit `PROVENANCE_MISSING`, auch wenn N nur entzie
 - Keine berechneten Attribute auf O, auch kein getilgter berechneter Wert —
   [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md).
 - Keine Wiederholungsregel bei Ausfall der Schlüsselverwaltung — sie baut
-  [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); hier wird
+  [slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
+  hier wird
   sie aus der Standwahl erreicht.
 
 ## 2. Definition of Done
@@ -165,7 +166,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 und O14 brauchen geschriebene pseudonymisierte Werte und ihren Vergleich im Schritt; dass ein Prozess solche Werte
 schreibt, liefert [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger
 von slice-633.
-[slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) ist Vorgänger
+[slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+ist Vorgänger
 von [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Kein Slice in `in-progress/`
 nennt in §3 `ProcessStandwahl.kt`.
 

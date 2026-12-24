@@ -1,6 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
-/** Regelpakete für die Sperre der Prozessbefehle; keine Bedingung ihrer Validierungen trifft in den Fällen zu. */
+/** Regelpakete für die Fälle zu Reihenfolge und Bindung der Validierungen am Prozessbefehl. */
 internal object ValidationPackages {
     /** Validierung für [typeId], die am Text [attribute] allein `verboten` abweist. */
     fun reject(typeId: String, attribute: String) = """

@@ -172,57 +172,151 @@ class ValidierungDurchstichTest {
 
     /**
      * Fünf Prozesse mit je einem Befehl auf den Prüftyp, ausgelöst von derselben Änderung. Jeder Relationsbefehl hat
-     * ein eigenes Quellobjekt, weil die Prozesse in beliebiger Folge laufen und [LINK] höchstens ein Ziel zulässt. Mit
-     * einer aktiven Validierung für den Prüftyp, die nicht zutrifft, endet jede Instanz nach dem letzten Versuch in
-     * `FAILED`; Objekte, Beziehungen und Audit bleiben. Gilt der nächste Stand für einen anderen Typ, wirken dieselben
-     * Befehle.
+     * ein eigenes Quellobjekt, weil die Prozesse in beliebiger Folge laufen und [LINK] höchstens ein Ziel zulässt. Der
+     * erste Stand der Validierungen verbietet allein die Ergebnisse der Befehle: Jede Instanz endet nach dem einen
+     * Versuch in `FAILED` und schreibt nichts. Der zweite verbietet allein den Stand davor: Dieselben Befehle wirken.
+     * Das Audit nennt je Befehl den Stand mit bzw. ohne Treffer, Prozess und Paket, aber keinen geschriebenen Wert.
      *
-     * @spec SPEC-461 Nr. 3 a) kein Schreiben an einer aktiven Validierung vorbei
-     * @spec SPEC-401 Nr. 3 b)
+     * @spec SPEC-461 Nr. 3 a) und d) am neuen Stand, auch durch einen Prozess
+     * @spec SPEC-401 Nr. 3 e)
+     * @spec SPEC-123 Ausgewertete Regeln a) bis c)
      */
     @Test
-    fun `ein Prozessbefehl schreibt nicht auf einen Typ mit aktiver Validierung`() {
+    fun `Prozessbefehle wirken am zugelassenen neuen Stand und weisen am verletzten ab`() {
         MutationRightsFixture(url, "validation-process", archive.archive()).use { test ->
-            test.activateBytes(MutationRightsModel.background())
-            val probe = test.seedProbe("vorher")
+            val stock = processStock(test)
             val (own, other) = test.actorIdentity to test.otherIdentity
-            val (unlinked, linked, replaced) = List(3) { test.seedProbe("quelle") }
-            test.seedRelation(LINK, linked, own)
-            test.seedRelation(LINK, replaced, own)
-            test.activateBytes(processCommands(mapOf(
-                "CREATE_OBJECT" to name("angelegt"),
-                "UPDATE_OBJECT" to """"objectId":${uuid(probe)},${name("geändert")}""",
-                "CREATE_RELATION" to ends(unlinked, other),
-                "DELETE_RELATION" to ends(linked, own),
-                "REPLACE_RELATION" to """"previousTargetId":${uuid(own)},${ends(replaced, other)}""",
-            )))
-            test.activateBytes(nameRule("1", "verboten"))
-            fun links() = listOf(unlinked, linked, replaced).map(test::probeLinks)
-            fun effects() = listOf("OBJECT_CREATE", "OBJECT_UPDATE", "RELATION_CREATE", "RELATION_DELETE")
-                .associateWith { test.audit(it).size }
-            fun trigger(value: String): Map<String, Int> {
+            fun trigger(value: String): List<AuditEventDraft> {
+                val seen = test.auditDrafts().size
                 test.updateIdentity(other, "x_department", value, "trigger-$value", test.context)
-                val before = effects()
                 test.drainProcesses()
-                return effects().mapValues { (action, count) -> count - before.getValue(action) }
+                return test.auditDrafts().drop(seen).filter { it.actor.principalId == "process" }
             }
-            val names = test.probeNames()
+            fun evaluated(events: List<AuditEventDraft>) = events.groupBy({ it.action }) { event ->
+                event.evaluations.orEmpty().filter { it.packageId == "check-process" }.flatMap { it.matchedRuleIds }
+            }.mapValues { (_, matched) -> matched.sortedBy { "$it" } }
 
-            assertEquals(setOf(0), trigger("eins").values.toSet())
+            test.activateBytes(stock.validation("1", after = true))
+            val names = test.probeNames()
+            val denied = trigger("eins")
+            assertEquals(setOf("REJECTED" to "VALIDATION_RULE_REJECTED"),
+                denied.map { it.outcome to it.reasonCode }.toSet())
+            assertEquals(mapOf(
+                "OBJECT_CREATE" to listOf(listOf("name")), "OBJECT_UPDATE" to listOf(listOf("name")),
+                "RELATION_CREATE" to listOf(listOf("mit"), listOf("mit")), "RELATION_DELETE" to listOf(listOf("ohne")),
+            ), evaluated(denied))
             assertEquals(List(5) { "FAILED" }, test.commandInstances(other))
             assertEquals(names, test.probeNames())
-            assertEquals(listOf(emptyList(), listOf(own), listOf(own)), links())
+            assertEquals(listOf(emptyList(), listOf(own), listOf(own)), stock.links(test))
 
-            test.activateBytes(nameRule("2", "verboten", MutationRightsModel.BLOCKER_TYPE))
-            assertEquals(
-                mapOf("OBJECT_CREATE" to 1, "OBJECT_UPDATE" to 1, "RELATION_CREATE" to 2, "RELATION_DELETE" to 2),
-                trigger("zwei"),
-            )
+            test.activateBytes(stock.validation("2", after = false))
+            val executed = trigger("zwei")
+            assertEquals(setOf("EXECUTED"), executed.map { it.outcome }.toSet())
+            assertEquals(mapOf(
+                "OBJECT_CREATE" to 1, "OBJECT_UPDATE" to 1, "RELATION_CREATE" to 2, "RELATION_DELETE" to 2,
+            ), executed.groupingBy { it.action }.eachCount())
+            assertEquals(setOf(emptyList<String>()), evaluated(executed).values.flatten().toSet())
+            assertEquals(setOf(3), executed.map { event ->
+                event.evaluations.orEmpty().count { it.packageId == "check-process" }
+            }.toSet())
             assertEquals(List(5) { "COMPLETED" } + List(5) { "FAILED" }, test.commandInstances(other))
-            assertEquals(TypedValue.Text("geändert"), test.probeNames()[probe])
+            assertEquals(TypedValue.Text("geändert"), test.probeNames()[stock.probe])
             assertEquals(names.size + 1, test.probeNames().size)
-            assertEquals(listOf(listOf(other), emptyList(), listOf(other)), links())
+            assertEquals(listOf(listOf(other), emptyList(), listOf(other)), stock.links(test))
+
+            assertEquals(setOf(Triple("system", "process-commands", "1")), (denied + executed)
+                .map { Triple(it.actor.issuer, it.rulePackageId, it.rulePackageVersion) }.toSet())
+            val stored = test.auditRows().joinToString()
+            for (value in listOf("angelegt", "geändert")) assertTrue(value !in stored, value)
         }
+    }
+
+    /**
+     * Der gespeicherte Stand der Validierung passt nach dem Auslöser nicht mehr zu seinem Digest; eine weitere Replik,
+     * die ihn noch nicht geladen hat, führt die Schritte aus. Kein Befehl wirkt; je Befehl steht die Ladeabweisung im
+     * Audit.
+     *
+     * @spec SPEC-041 i)
+     * @spec SPEC-461 Nr. 3 a)
+     */
+    @Test
+    fun `ein nicht ladbarer Stand der Validierung laesst keinen Prozessbefehl wirken`() {
+        MutationRightsFixture(url, "validation-process-load", archive.archive()).use { test ->
+            val stock = processStock(test)
+            test.activateBytes(stock.validation("1", after = false))
+            test.updateIdentity(test.otherIdentity, "x_department", "eins", "trigger-eins", test.context)
+            val names = test.probeNames()
+            val links = stock.links(test)
+            val seen = test.auditDrafts().size
+            test.corruptPackage("check-process")
+            test.replica().use(test::drainProcesses)
+
+            assertEquals(List(5) { "FAILED" }, test.commandInstances(test.otherIdentity))
+            assertEquals(names, test.probeNames())
+            assertEquals(links, stock.links(test))
+            assertEquals(List(5) { Triple("REJECTED", "RULE_PACKAGE_INTEGRITY_FAILED", "check-process") },
+                test.auditDrafts().drop(seen).filter { it.ruleApproval != null }
+                    .map { Triple(it.outcome, it.reasonCode, it.objectRef.id) })
+        }
+    }
+
+    /** Prüfobjekte der fünf Befehle aus [processCommands]; [own] und [other] sind die Ziele ihrer Beziehungen. */
+    private inner class ProcessStock(
+        val probe: UUID, private val sources: List<UUID>, private val own: UUID, private val other: UUID,
+    ) {
+        fun links(test: MutationRightsFixture) = sources.map(test::probeLinks)
+
+        /** Verbietet je Befehl den Stand nach ihm, bei [after] falsch den davor. */
+        fun validation(version: String, after: Boolean): ByteArray {
+            val (unlinked, linked, replaced) = sources
+            val name = if (after) or(named("angelegt"), named("geändert")) else named("vorher")
+            val target = attr("${'$'}id", LINK)
+            fun missing(source: UUID) = and(isObject(source), """{"op":"isNull","args":[$target]}""")
+            fun linkedTo(source: UUID, end: UUID) = and(isObject(source), equal(target, uuid(end)))
+            val with = if (after) or(linkedTo(unlinked, other), linkedTo(replaced, other))
+                else or(linkedTo(linked, own), linkedTo(replaced, own))
+            val rules = mapOf("mit" to with, "name" to name, "ohne" to missing(if (after) linked else unlinked))
+            return """
+                {"formatVersion":"1","packageId":"check-process","version":"$version","schemaRefs":["$TYPE","identity"],
+                 "rules":[${rules.entries.joinToString { (id, condition) ->
+                """{"ruleId":"$id","typeId":"$TYPE","when":$condition,"effect":{"kind":"REJECT","code":"Denied"}}"""
+            }}]}
+            """.trimIndent().toByteArray()
+        }
+
+        private fun isObject(id: UUID) = equal(attr("${'$'}id"), uuid(id))
+        private fun named(value: String) = equal(attr("name"), text(value))
+        private fun and(first: String, second: String) = """{"op":"and","args":[$first,$second]}"""
+        private fun or(first: String, second: String) = """{"op":"or","args":[$first,$second]}"""
+        
+        /** Gleichheit mit dem Text bzw. der UUID [second]; ohne [first] nicht erfüllt statt ohne Ergebnis. */
+        private fun equal(first: String, second: String): String {
+            val missing = if ("UUID" in second) uuid(UUID(0, 0)) else text("")
+            return """{"op":"eq","args":[{"op":"coalesce","args":[$first,$missing]},$second]}"""
+        }
+
+        private fun attr(name: String, vararg path: String): String {
+            val steps = if (path.isEmpty()) "" else path.joinToString(",", ",\"path\":[", "]") { "\"$it\"" }
+            return """{"op":"attr","source":"resource","name":"$name"$steps}"""
+        }
+    }
+
+    private fun processStock(test: MutationRightsFixture): ProcessStock {
+        test.activateBytes(MutationRightsModel.background())
+        val probe = test.seedProbe("vorher")
+        val (own, other) = test.actorIdentity to test.otherIdentity
+        val sources = List(3) { test.seedProbe("quelle") }
+        val (unlinked, linked, replaced) = sources
+        test.seedRelation(LINK, linked, own)
+        test.seedRelation(LINK, replaced, own)
+        test.activateBytes(processCommands(mapOf(
+            "CREATE_OBJECT" to name("angelegt"),
+            "UPDATE_OBJECT" to """"objectId":${uuid(probe)},${name("geändert")}""",
+            "CREATE_RELATION" to ends(unlinked, other),
+            "DELETE_RELATION" to ends(linked, own),
+            "REPLACE_RELATION" to """"previousTargetId":${uuid(own)},${ends(replaced, other)}""",
+        )))
+        return ProcessStock(probe, sources, own, other)
     }
 
     private fun text(value: String) = """{"op":"literal","type":"TEXT","value":"$value"}"""
@@ -279,13 +373,13 @@ class ValidierungDurchstichTest {
         listOf("alias", "name").map { RuleRejection("check-name", version, it, "NameDenied") }
 
     /** Zwei Regeln mit gleicher Bedingung; das Paket nennt sie entgegen der Folge ihrer Kennungen. */
-    private fun nameRule(version: String, forbidden: String, type: String = TYPE) = """
-        {"formatVersion":"1","packageId":"check-name","version":"$version","schemaRefs":["$type"],
-         "rules":[${listOf("name", "alias").joinToString { nameCheck(it, forbidden, type) }}]}
+    private fun nameRule(version: String, forbidden: String) = """
+        {"formatVersion":"1","packageId":"check-name","version":"$version","schemaRefs":["$TYPE"],
+         "rules":[${listOf("name", "alias").joinToString { nameCheck(it, forbidden) }}]}
     """.trimIndent().toByteArray()
 
-    private fun nameCheck(ruleId: String, forbidden: String, type: String) = """
-        {"ruleId":"$ruleId","typeId":"$type","when":{"op":"eq","args":[
+    private fun nameCheck(ruleId: String, forbidden: String) = """
+        {"ruleId":"$ruleId","typeId":"$TYPE","when":{"op":"eq","args":[
          {"op":"attr","source":"resource","name":"name"},{"op":"literal","type":"TEXT","value":"$forbidden"}]},
          "effect":{"kind":"REJECT","code":"NameDenied"}}
     """.trimIndent()

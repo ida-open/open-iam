@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.Rule
@@ -33,6 +34,21 @@ internal class ValidationReads(
         val without = RelationExpressionReads(tx, stands, objects, relations, excluded = dormant)
         return ValidationViews(all, without.resolve(resource, paths))
     }
+
+    /**
+     * Die Stände, die [rule] mit [views] liest (SPEC-402 Nr. 7 e) und f)): je `attr`-Knoten die Position am Objekt bzw.
+     * an jedem Ziel des Pfads und jede durchlaufene Kantenmenge, auch eine leere, aus beiden Lesesichten.
+     */
+    fun stands(stand: LoadedStand, rule: Rule, resource: ObjectInstance, views: ValidationViews): Set<StandKey> =
+        buildSet {
+            for (read in stand.validationReads[rule.ruleId].orEmpty()) {
+                if (read.path.isEmpty()) add(resource.position(read.attributeId))
+                for (path in listOfNotNull(views.all[read.path], views.withoutDormant?.get(read.path))) {
+                    addAll(path.edgeStands)
+                    path.targets.mapTo(this) { it.position(read.attributeId) }
+                }
+            }
+        }
 
     private fun dormant(tenantId: TenantId, followed: List<RelationRef>): Set<RelationRef> {
         if (restricted == null || followed.isEmpty()) return emptySet()
