@@ -138,8 +138,9 @@ diese Slices ohnehin nach der Closure von `wave-004-kern`. Der wellenlose
 [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) wartet auf keine Welle und liegt
 vor `slice-660`; ebenso der wellenlose
 [slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md), der nach
-`slice-680` startet. Nach `slice-714` folgt `slice-717`, danach `slice-718`, beide vor `slice-660`. Der Graph führt
-allein Wellen.
+`slice-680` startet. Nach `slice-714` folgt der wellenlose
+[slice-732](../open/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md), der auf nichts wartet, dann
+`slice-717`, danach `slice-718`, alle vor `slice-660`. Der Graph führt allein Wellen.
 
 Parallele Sessions:
 
@@ -476,3 +477,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-24 | In `wave-016-fachdomaenenunabhaengiges-blf` baut `slice-681` den Beleg des Leserechts am Connector, `slice-684` die Folge eines fehlenden Nachweises; `slice-541`, `slice-671`, `slice-695`, `slice-660`, `slice-657`, `slice-686` und `slice-697` tragen je einen Teil. Reihenfolge und Zahl der Slices bleiben. Der Bau ist nicht freigegeben. | [ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md): Ein Ziel kann verschweigen, was das Konto nicht lesen darf; ein Entzug darf dadurch nicht als erledigt gelten. |
 | 2026-12-24 | In `wave-016-fachdomaenenunabhaengiges-blf` baut `slice-663`, dass der Connector ohne belegte Teile nichts sendet. Die Reihenfolge bleibt: `slice-681` mit dem Beleg des Leserechts liegt schon davor; wird er geteilt, liegt auch der abgetrennte Teil vor `slice-663`. `slice-730` klärt dieselbe Frage für Ziele von `iam`. Der Bau ist nicht freigegeben. | [ADR-0226](../../adr/0226-ohne-belegte-teile-sendet-der-connector-nichts.md): Verschweigt ein Ziel einen Teil einer Gruppe, könnte ein Schreibaufruf einen fremden Bereich treffen. |
 | 2026-12-24 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-731](../open/slice-731-loeschen-eines-objekts-mit-fremden-objekten-darin-festlegen.md) (Löschen eines Objekts mit fremden Objekten darin festlegen), in `done/` vor dem Start von `slice-666`. Der Slice ist nur angelegt; seine Arbeit gibt der Nutzer eigens frei, die offenen Fragen klärt zuerst der Architect. | Nimmt das Löschen einer Ressource fremde Objekte darin mit, sagt die Spezifikation dazu nichts. Mit `slice-666` sendet die Bibliothek erstmals `DELETE`. |
+| 2026-12-24 | Neuer wellenloser [slice-732](../open/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) nach `slice-714` und vor `slice-717`: Der Keycloak-Connector behält die Verbindung nach einer Antwort ohne Text. Der Nutzer hat Anlage und Bau freigegeben. | Unter Last baute der Connector nach fast jeder Antwort 200 mit Länge 0 eine neue Verbindung auf; der Fall dazu aus `slice-714` war dadurch rot. |
