@@ -149,17 +149,20 @@ Prüfpunkt nach einem Restore, `SPEC-222` Nr. 3 und Nr. 5 (g)); die Zellen gehö
 | P-3 | Prüfpunkt steht aus, Aufbewahrungslauf, der einen braucht | nichts entfernt, `CHECKPOINT_SIGNING_UNAVAILABLE` | Lauf erzeugt einen Prüfpunkt ohne `gap` | Unit |
 | P-4 | Start ohne Restore-Angabe und ohne gebundenen `AuditKeyProvider` | `PORT_NOT_CONFIGURED` mit dem Portnamen (`SPEC-458` Nr. 4); den Start mit Angabe belegt slice-578 | Pflicht nur mit Angabe | Unit |
 
-**Nachweis einer verfahrensgemäß entfernten Kette:** Der Prüfer meldet jede entfernte Kette als `CHAIN_BROKEN`.
-Rechtmäßig entfernen kann sie erst dieser Slice, deshalb braucht `SPEC-222` Nr. 4 b) vorher eine Ziffer (3). Vorschlag
-aus dem Spec-Review zu slice-578: Der Prüfer sucht im Audit der Installation `AUDIT_CHAIN_REMOVED` mit der `tenantId`;
-gleicht `lastRemovedHash` dem `eventHash` des Kettenkopfs, ist das Ergebnis `OK` ohne Prüfgrenzen, sonst
-`CHAIN_BROKEN`. Eine ADR entscheidet das vor dem Bau, auch was gilt, wenn `AUDIT_CHAIN_REMOVED` nach Ablauf seiner
-eigenen Frist entfernt ist. Die Zellen sind bis dahin vorläufig:
+**Nachweis einer verfahrensgemäß entfernten Kette:** Der Prüfer meldet eine entfernte Kette als `CHAIN_BROKEN`,
+solange der Kettenkopf steht; ist auch er gelöscht, meldet er heute `OK`. Fehlt auch der Kettenkopf, ist das Ergebnis
+bei einem Mandanten in `DELETED` ebenfalls `CHAIN_BROKEN` (P-7). Rechtmäßig entfernen kann sie erst dieser Slice,
+deshalb braucht `SPEC-222` Nr. 4 b) vorher eine Ziffer (3). Vorschlag aus dem Spec-Review zu slice-578: Der Prüfer
+sucht im Audit der Installation `AUDIT_CHAIN_REMOVED` mit der `tenantId`; gleicht `lastRemovedHash` dem `eventHash`
+des Kettenkopfs, ist das Ergebnis `OK` ohne Prüfgrenzen, sonst `CHAIN_BROKEN`. Eine ADR entscheidet das vor dem Bau,
+auch was gilt, wenn `AUDIT_CHAIN_REMOVED` nach Ablauf seiner eigenen Frist entfernt ist. Die Zellen sind bis dahin
+vorläufig:
 
 | Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
 |---|---|---|---|---|
 | P-5 | Kette vom Aufbewahrungsverfahren entfernt, `lastRemovedHash` gleicht dem Kettenkopf | `OK` ohne Prüfgrenzen; R-18 aus slice-578 zieht mit | `AUDIT_CHAIN_REMOVED` nicht gelesen | Unit |
 | P-6 | Kette entfernt; je ein Lauf ohne `AUDIT_CHAIN_REMOVED`, mit dem eines anderen Mandanten und mit abweichendem `lastRemovedHash` | `CHAIN_BROKEN` | Vorhandensein des Ereignisses genügt; `tenantId` nicht verglichen | Unit |
+| P-7 | Mandant in `DELETED`, Ereignisse, Prüfpunkte und Kettenkopf gelöscht; eigener Lauf mit `AUDIT_CHAIN_REMOVED` | `CHAIN_BROKEN`, in beiden Läufen | fehlender Kettenkopf ergibt `OK` (Stand auf `main`) | Unit |
 
 ## 4. Trigger
 
