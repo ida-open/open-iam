@@ -213,8 +213,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat AB-1 bis AB-30 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`):
-[slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) liegt in
+**Start** (`next` → `in-progress`): [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md) liegt in
 `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor

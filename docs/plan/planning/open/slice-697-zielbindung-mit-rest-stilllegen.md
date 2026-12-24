@@ -14,7 +14,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [ADR-0207](../../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md)
 
 **Berührte Spec-Stellen:** `SPEC-119` Nr. 3 · `SPEC-674` Nr. 3 und Nr. 4 c) · `SPEC-675` Nr. 3 d), Nr. 5 und Nr. 7 f)
-(1) bis (3) · `SPEC-679` Nr. 2, Nr. 3 und Nr. 4 e) · `SPEC-681` · `SPEC-682` (`PRV-CT-202`) · `SPEC-057` (`SEC-538`)
+(1) bis (3) · `SPEC-679` Nr. 2, Nr. 3 und Nr. 4 e) · `SPEC-681` · `SPEC-682` (`PRV-CT-202`, `PRV-CT-206` Teil
+„Stilllegung“) · `SPEC-057` (`SEC-538`)
 
 **Verantwortlich:** —
 
@@ -55,7 +56,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Rest und Voraussetzungen:** `bindingRemainder` und jede Abweisung; SR-1 und SR-3 bis SR-13 sind grün, ihre
       Mutationen rot.
-- [ ] **Stilllegung:** Wirkung, Meldung und gleichzeitige Vorgänge; SR-2 und SR-14 bis SR-21 sind grün, ihre Mutationen
+- [ ] **Stilllegung:** Wirkung, Meldung und gleichzeitige Vorgänge; SR-2 und SR-14 bis SR-22 sind grün, ihre Mutationen
       rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt den Ablauf vom Beenden der Bedarfe über die Sperre bis zur
       zweiten Bestätigung, dass sie endgültig ist und dass ein Mensch verbliebene Rechte im Ziel entfernt.
@@ -138,6 +139,7 @@ ungeklärt, und die Bindung ist manuell gesperrt. P1 und P2 sind verschiedene Pe
 | SR-18 Was endet | B, Zusatz nach `SPEC-119` Nr. 3 und `SPEC-675` Nr. 7 f) (3) | Je Auftrag in `PENDING`, `RETRYABLE`, `QUARANTINED` und `HELD`: `DISCARDED`. Löschfreigabe und Stand je Inhalt sind beendet, `operations` jedes Auftrags ist leer, ein laufender Bestandslauf endet `INCOMPLETE`; der Eigentumsnachweis bleibt aufgezeichnet | je Gegenstand: Er bleibt bestehen bzw. der Nachweis ist gelöscht |
 | SR-19 Ungeklärter Aufruf bis slice-698 | B, Übergangsfall ohne Kennung | Je eigener Lauf: ein Aufruf mit unbekanntem Ausgang: `BINDING_IN_USE`; `lateEffectsExcluded` wahr: `OPERATION_NOT_RELEASED`; je auditiert, nichts geändert | Stilllegung gelingt, und der Bereich ist trotz ungeklärtem Aufruf frei; die Angabe wird angenommen und nicht beachtet |
 | SR-21 Weiter offen sichtbar | B, `PRV-CT-202` | Nach der Stilllegung ist `inSync` an beiden Ressourcen falsch, auch nach einem Neustart. Eigener Lauf: verwaist mit `REMOVE` ohne Freigabe, das letzte Lesen entsprach dem Sollzustand: danach ebenso falsch | `abandonBinding` setzt das Kennzeichen eines aufgegebenen Entzugs nicht; es gilt allein für Ressourcen mit Auftrag |
+| SR-22 Nicht gesichertes Ziel | B, `PRV-CT-206`, Stilllegung | Der Entzug wartet mit `TRANSPORT_NOT_SECURED`, danach manuelle Sperre und eine Übernahme, die allein wegen ihr endet: `waitingSince` bleibt, `abandonBinding` gelingt mit zwei Personen, der Rest nennt den Grund. Eigener Lauf: Nach der Reparatur wartet er nicht mehr: `BINDING_IN_USE` | Wartender Entzug zählt als noch ausführbar; manuelle Sperre leert `waitingSince` |
 | SR-20 Löschumfang | B, `PRV-CT-203` | Das Quellobjekt wird nach der Stilllegung gelöscht: Ressource, `externalKey` und Eigentumsnachweis entfallen sofort, auch ohne Vollständigkeitsbeleg | Der aufgegebene Entzug gilt als ausstehend; Angaben bleiben an der stillgelegten Bindung |
 
 **Satztabelle:**
@@ -176,7 +178,7 @@ ungeklärt, und die Bindung ist manuell gesperrt. P1 und P2 sind verschiedene Pe
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat SR-1 bis SR-21 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat SR-1 bis SR-22 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) liegt in `done/`.

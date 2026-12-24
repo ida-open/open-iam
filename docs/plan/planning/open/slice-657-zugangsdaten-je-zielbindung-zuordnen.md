@@ -198,9 +198,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 in `in-progress/` ändert `SPEC-357` oder nennt in §3 `blf-security`. Kein Slice in `in-progress/` nennt in §3
 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor
-[slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md) beginnt; kein Release der Bibliothek
-vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
+**Bindung nach außen:** in `done/`, bevor [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md)
+beginnt; kein Release der Bibliothek vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

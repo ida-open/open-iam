@@ -47,7 +47,7 @@ Review zu groß. Die Typen legt slice-541 an. Der Operator hat Schnitte als Plan
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - Zeitgrenzen nach einer Ablösung — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md); erst dort gibt
   es eine Ablösung.
-- TLS je Ziel — die ADR dazu ist im Review; ein eigener Slice folgt ihr.
+- TLS je Ziel — [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md).
 
 ## 2. Definition of Done
 

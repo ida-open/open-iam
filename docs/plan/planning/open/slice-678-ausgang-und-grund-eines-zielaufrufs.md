@@ -58,6 +58,8 @@ Bau.
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - Wartezeit nach Dauer, `waitingSince` und Meldung bei `STOPPED` ohne `STOP` —
   [slice-688](slice-688-warten-auf-ein-belegtes-ziel.md).
+- Warten nach `TRANSPORT_NOT_SECURED` — [slice-721](slice-721-warten-auf-ein-nicht-gesichertes-ziel.md); bis dahin
+  der Übergangsfall in §3.
 - `AttemptValues` und behaltener Wert — [slice-669](slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md).
 
 ## 2. Definition of Done
@@ -135,6 +137,7 @@ Connector-Vertrag am Fake-Connector in `make contract-test`. „Ohne“ und „m
 | X-2 `STOPPED` nach `STOP` | B, `PRV-CT-144` | Zwischen beiden Aufrufen eine neue Sollversion: Der zweite ist nicht gesendet, der Auftrag `DISCARDED`, kein offener Aufruf. War der erste unbekannt: `calls` behält ihn. `STOP` schon beim ersten: kein Versuch; eine abgewiesene Prüfung zählt nach ihrer eigenen Regel; zu kurzer Rest der Lease: slice-716 (ZL-5) | Zweites `beforeWrite` prüft Nr. 2 nicht; `STOPPED` ohne `PROCEED` zählt einen Versuch; Verwerfen leert `calls` trotz unbekannten Ausgangs |
 | X-3 `STOPPED` ohne `STOP` | B, `PRV-CT-144` | Ohne: `RETRYABLE`, kein Zähler. Mit: `RECONCILING`, ein Versuch | Ohne `PROCEED` steigt `readRetries`; mit `PROCEED` folgt kein Lesen |
 | Belegtes Ziel bis slice-688 | B, Übergangsfall ohne Kennung | `STOPPED` ohne `STOP` mit Grund, länger als 300 s: wie X-3 ohne `PROCEED`, `waitingSince` leer, keine Meldung. In slice-688 ersetzen BZ-1 und BZ-3 den Fall | Zähler steigt; Auftrag endet in `QUARANTINED` |
+| Nicht gesichertes Ziel bis slice-721 | B, Übergangsfall ohne Kennung | `UNREADABLE` und `REJECTED` mit `TRANSPORT_NOT_SECURED` vor dem ersten `PROCEED` folgen der allgemeinen Regel ihres Ergebnisses, `waitingSince` leer, keine Meldung `TARGET_NOT_SECURED`. In slice-721 ersetzen TW-1 und TW-3 den Fall | `waitingSince` gesetzt, ohne dass jemand es auswertet |
 | X-4 `ALREADY_PRESENT` | B, `PRV-CT-144` | Ohne und mit: gelesen und klassifiziert; Ziel gleich Soll und eigenes Objekt: `VERIFIED`, sonst `RECONCILING`. Ein früherer offener Aufruf bleibt in `calls`, `outcomeUnknown` bleibt wahr | `ALREADY_PRESENT` klärt einen früheren offenen Aufruf; es gilt ohne Lesen als Erfolg |
 | X-5 Fremdes Objekt | B, `PRV-CT-144` | Anlage trifft ein fremdes Objekt: kein Eigentum, `OWNERSHIP_MISSING`, Objekt unverändert | `ALREADY_PRESENT` setzt Eigentum |
 | X-6 `RETRYABLE` und `REJECTED` | B, `PRV-CT-144` | `RETRYABLE` ohne: `readRetries` plus eins; mit: allein `attempts`. `REJECTED` ohne: kein Versuch; mit: ein Versuch; Zustand je nach `SPEC-677` Nr. 2 e) und Nr. 4. `RETRYABLE` mit `CONNECTOR_CONFIGURATION_INVALID`: slice-663 | `REJECTED` ohne `PROCEED` zählt einen Versuch; `RETRYABLE` mit `PROCEED` erhöht auch `readRetries` |
