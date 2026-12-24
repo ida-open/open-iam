@@ -255,7 +255,7 @@ linelength:
 # pinsync (Teil von make docs-check, Modul in modules:): ein gepinnter Wert, der an zwei Stellen steht, ist an beiden
 # gleich. Die Pins sind die Image-Digests der SCIM-Testinstanz und ihres Pruefwerkzeugs: die Spezifikation fuehrt sie als
 # Festlegung, die Entscheidung zur Testinstanz nennt dieselben Digests bei den Laeufen, auf die sie sich stuetzt. Dazu
-# die Zeilen der Untergrenzen und der Ziele der Abdeckung: die Spezifikation legt sie fest, make coverage-check liest die
+# die Zeile der Untergrenzen der Abdeckung: die Spezifikation legt sie fest, make coverage-check liest die
 # Konfiguration. Dazu die zwei Rezeptzeilen, die Kernprobe und Listenabgleich vor ihrem Satz rufen: die Spezifikation
 # legt sie fest, make faehrt repo.mk. Der Pin haelt die Zeile, nicht das Target, unter dem sie steht.
 # Je Quelle trifft das Muster genau eine Zeile und hat genau eine Fanggruppe.
@@ -273,10 +273,6 @@ pinsync:
       sources:
         - {file: spec/specification.md, pattern: '^\| `SPEC-539` .*`(untergrenzen: [^`]*)`'}
         - {file: tools/repo/coverage/untergrenzen.txt, pattern: '^(untergrenzen: .*)$'}
-    - name: coverage-line-target
-      sources:
-        - {file: spec/specification.md, pattern: '^\| `SPEC-538` .*`(ziele: [^`]*)`'}
-        - {file: tools/repo/coverage/untergrenzen.txt, pattern: '^(ziele: .*)$'}
     - name: stempel-kernprobe
       sources:
         - {file: spec/specification.md, pattern: '^ +- `(bash tools/repo/stempel-kernprobe\.sh [^`]*)`$'}

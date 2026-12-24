@@ -2,7 +2,6 @@
 # Je Eintrag Modul und ganze Zahl in Prozent oder testkit; aufsteigend nach Modul in Byte-Ordnung. Die Zeile gleicht
 # Zeichen fuer Zeichen dem Wert in SPEC-539, der Pin coverage-line-floor von make docs-check haelt beide gleich.
 # Anheben schreibt beide fort; Senken braucht eine ADR (AGENTS.md 3.6).
-# Die Zeile ziele nennt je Modul mit anderem Ziel als 80 % sein Ziel (SPEC-538; Form: SPEC-537 Anm. 8 Nr. 5); sie gleicht
-# Zeichen fuer Zeichen dem Code-Span in SPEC-538, der Pin coverage-line-target von make docs-check haelt beide gleich.
-untergrenzen: blf-api 95, blf-archive-postgresql 80, blf-catalog 95, blf-engine 90, blf-model 90, blf-persistence-postgresql 75, blf-policy 95, blf-process 85, blf-rules 90, blf-security 95, blf-testing testkit, open-iam-access 95, open-iam-access-types 95, open-iam-api 80, open-iam-connector-keycloak 95, open-iam-domain 95, open-iam-governance 95, open-iam-identity 95, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 80
-ziele: blf-persistence-postgresql 75
+# Das Ziel jedes Moduls ist 80 % (SPEC-538); eine Zeile ziele nennt allein ein anderes Ziel und steht hier darum nicht
+# (Form: SPEC-537 Anm. 8 Nr. 5).
+untergrenzen: blf-api 95, blf-archive-postgresql 80, blf-catalog 95, blf-engine 90, blf-model 90, blf-persistence-postgresql 80, blf-policy 95, blf-process 85, blf-rules 90, blf-security 95, blf-testing testkit, open-iam-access 95, open-iam-access-types 95, open-iam-api 80, open-iam-connector-keycloak 95, open-iam-domain 95, open-iam-governance 95, open-iam-identity 95, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 80
