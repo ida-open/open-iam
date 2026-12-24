@@ -151,6 +151,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProcessValidationKernelWorld.kt`, `ProcessValidationStepTest.kt`, `ObjectPortKernelFixture.kt` unter `blf/testing/blf-testing/src/test/` | neu, update | W1 bis W5, B2, B3 und die Läufe von A7 und D2a mit Aussage zu Rückgriff oder `FAILED`: der Kern mit den wirklichen Handlern für Objekt- und Relationsbefehle und gebundenen Validierungen |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessValidierungPostgresTest.kt` (neu), `ValidierungDurchstichTest.kt` (aus slice-302), `ObjektFallbackFixture.kt`, `ProzessRechteFixture.kt`, `MutationRightsFixture.kt` | update | Zellen der Stufe E2E; die Prüfaufbauten bekommen einen Relationsbefehl, eigene Regelpakete und den Blick auf Versuche und Audit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/MutationRightsBackgroundPostgresTest.kt` | update | KDoc des Falls „nach der abgewiesenen eigenen Berechnung endet die Rolle aus dem Stand des Ereignisses“: `x_display_name` ergibt beim Ereignis „gesperrt“; „nein“ ist das Ergebnis der Regel (aus slice-651, §6) |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessKorrelationDurchstichTest.kt` | update | Der Zähler der Verbindungsleihen lässt den Faden des Archivtransports aus. Dessen Leihen fielen im ersten vollen E2E-Lauf in die Messung; der Fehler bestand schon auf `main` und hängt nicht an diesem Slice |
 | `docs/user/regelpakete.md` | update | Folgen für Prozesse nach §2 |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -377,7 +378,23 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+Entsteht bei der Closure. Schon festgehalten:
+
+**E2E auf `7726bf7aa`:** `make e2e-embedded` endete mit Exit 2, 271 von 272 Fällen waren grün.
+`make keycloak-e2e-embedded` lief danach nicht. Rot war `ProzessKorrelationDurchstichTest` „neue Aufrufe halten die
+konfigurierte Form und bewahren die Schreibweise“ (erwartet 16 Leihen, gezählt 17). Der Zähler nahm die Leihen des
+Archivtransports mit, der im Hintergrund auf der echten Uhr läuft. Die Formprüfung selbst leiht keine Verbindung.
+
+Belegt an Wegwerfkopien von `main` (`061dc64fe`), je mit 1,2 s Wartezeit nach dem abgewiesenen Aufruf:
+
+| Lauf | Ergebnis |
+|---|---|
+| Zähler unverändert | rot, erwartet 14, gezählt 20; die Aufrufketten zeigen den Archivtransport |
+| Zähler ohne den Archivtransport | grün |
+| dazu eine Transaktion vor der Formprüfung in `checkForm` | rot, erwartet 16, gezählt 17, Leihe auf dem Faden des Aufrufers |
+
+Mit der Korrektur ist die ganze Klasse grün, alle vier Fälle (gezielter Lauf auf `7726bf7aa` mit der geänderten
+Testdatei). Die beiden vollen E2E-Läufe stehen noch aus.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
