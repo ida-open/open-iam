@@ -179,7 +179,8 @@ class GleichheitsformenStartTest {
         types: TypeRegistry, modelPolicy: Boolean, source: PolicyDataSource?,
         keys: PseudonymKeyProvider? = MemoryPseudonymKeys(null), connections: () -> Connection,
     ) = Basiskomposition(
-        connections, listOf(Grant("reader", "schema.read", typeId = null)), registry = types, tenantPolicyEnabled = modelPolicy,
+        connections, listOf(Grant("reader", "schema.read", typeId = null)), registry = types,
+        tenantPolicyEnabled = modelPolicy,
         identityLookupKeys = ModulstartDatenbank.lookupKeys,
         identityDeletionArchive = ModulstartDatenbank.archive(), identityMarkArchive = ModulstartDatenbank.archive(),
         persistence = PersistenceSettings(connections = 1), pseudonymKeys = keys,
