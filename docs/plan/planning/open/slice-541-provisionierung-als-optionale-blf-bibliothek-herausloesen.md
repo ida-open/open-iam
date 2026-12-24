@@ -44,7 +44,8 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 [ADR-0205](../../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md),
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md),
 [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) ·
-für Typen und Pflichtangabe [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md)
+für Typen und Pflichtangabe [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md),
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Regel zu `notApplicable`)
 
 **Berührte Spec-Stellen:** `SPEC-674` bis `SPEC-679`, `SPEC-681`, `SPEC-682` · `SPEC-119` Nr. 3 · `SPEC-013`,
 `SPEC-164`, `SPEC-210` (Lease) · `SPEC-279` Nr. 2 b) · `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-446` Nr. 7 d) ·
@@ -62,7 +63,7 @@ für Typen und Pflichtangabe [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt
 definiert eigene Ressourcentypen, Sollzustände und Zieloperationen, und die Bibliothek führt ihre Aufträge aus,
 verifiziert sie durch Lesen und stellt Unklares in Quarantäne.
 
-**Schnitt:** Der bisherige Slice hat fünfunddreißig Teile, dieser ist der erste. Reihenfolge und Lieferwert der
+**Schnitt:** Der bisherige Slice hat sechsunddreißig Teile, dieser ist der erste. Reihenfolge und Lieferwert der
 übrigen stehen in [Welle 016](../wave-016-fachdomaenenunabhaengiges-blf.md) §5. Berührt ein Fall zwei Teile, trägt ihn
 der spätere. Der Vertrag von `blf-provisioning-api` ist mit dem letzten Teil vollständig; davor gibt es kein Release.
 
@@ -174,7 +175,10 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
       Übergangsfälle sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt Einbindung, Grundablauf, die Grenzen aus §1 und dass
       `RESUME` einen überholten Auftrag beendet. Die Connector-Dokumentation verlangt, dass ein Connector eine Grenze,
-      die nur er prüft, in jedem `apply` vor `beforeWrite` erneut prüft.
+      die nur er prüft, in jedem `apply` vor `beforeWrite` erneut prüft. Sie sagt auch: Eine Zeile eines Vertragsfalls
+      ist nur dann nicht anwendbar, wenn es ihren Gegenstand am Ziel nicht gibt, nicht weil der Connector oder sein
+      Client sie nicht erfüllen kann; ob ein Grund zutrifft, prüft, wer den Nachweis führt (`SPEC-682`, Einleitung;
+      außer für `iam`).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -278,7 +282,7 @@ Was ein späterer Teil ergänzt:
 |---|---|---|
 | slice-671 | `DomainInventoryPort`, `InventoryRun`, `DriftHandler`, `Drift` mit seinen Teilen und `undeclaredContent`, `DriftDecision`, Arbeit `DOMAIN_INVENTORY_RUN` in `blf-api` | Kein Connector setzt sie um; hier hätten sie keine Aufrufstelle |
 | slice-677 | `DomainInventoryPort.findings`, `InventoryFindings`, `FindingsState`, `InventoryFinding`, `FindingOwnership` | Wie bei slice-671: kein Connector setzt sie um |
-| slice-681, slice-673, slice-675, slice-674, slice-678, slice-716, slice-666, slice-676, slice-682, slice-691, slice-695, slice-663, slice-683, slice-684, slice-685, slice-688, slice-721, slice-669, slice-689, slice-690, slice-694, slice-698, slice-687 | nichts | Sie bauen die Wirkung der Typen von hier |
+| slice-681, slice-673, slice-675, slice-674, slice-678, slice-733, slice-716, slice-666, slice-676, slice-682, slice-691, slice-695, slice-663, slice-683, slice-684, slice-685, slice-688, slice-721, slice-669, slice-689, slice-690, slice-694, slice-698, slice-687 | nichts | Sie bauen die Wirkung der Typen von hier |
 | slice-667 | `TenantErasureParticipant` in `blf-api`, nichts in `blf-provisioning-api` | Die erste Umsetzung entsteht dort; hier hätte der Vertrag weder Umsetzung noch Fall |
 | slice-660 | `TargetBindingParticipant` in `blf-api`, `RETIRED` | Beides dient allein der Übergabe von `iam`; in den Übergang nach `RETIRED` führt hier kein Weg |
 | slice-656 | Leseoperationen des Driving Ports, `BindingView`, `ResourceView` mit `identityChanged`, `previousFoundElsewhere` und `undeclaredContent`, `OrderSummary` | Eigene Operationen, die kein Connector umsetzt; ohne Lesesicht wären sie ein Vertrag ohne Fall |
@@ -513,8 +517,8 @@ Bedarf: slice-673; Schutzmaßnahme: slice-675; unbekannter Ausgang: slice-674; V
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`): Ein Reviewer hat die Übergangsfälle, WE-1 bis WE-6 und die Aufteilung der Zellen auf
-slice-541, 681, 673, 675, 674, 678 und 716 gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter
-`docs/reviews/`.
+slice-541, 681, 673, 675, 674, 678, 733 und 716 gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage
+unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
@@ -555,7 +559,7 @@ Verifikation und Lerneintrag.
 
 - Bis zum Umzug bestehen zwei Zustandsmaschinen. Ein Fehler, den der Bau hier in der heutigen findet, wird an beiden
   Stellen behoben oder als Vermerk an slice-660 gegeben. — **Ausgang:** bei der Closure.
-- Bis slice-681, 673, 675, 674, 678, 716, 666, 676, 682 bis 695, 697 und 698 folgt die Bibliothek der Spezifikation
+- Bis slice-681, 673, 675, 674, 678, 733, 716, 666, 676, 682 bis 695, 697 und 698 folgt die Bibliothek der Spezifikation
   nur mit den Übergangsfällen aus §3. Verhindert ist die Folge durch G-1 bis G-4 und dadurch, dass es kein Release
   gibt. — **Ausgang:** bei der Closure.
 - **Frage an den Architect, Zeitgrenzen je Ziel:** Über welche Angabe erhält die Bibliothek die Zeitgrenzen eines

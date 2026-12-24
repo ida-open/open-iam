@@ -33,7 +33,7 @@ von Aufruf nennt. Kein schreibender Aufruf beginnt, für den die Lease nicht rei
 nie reichen könnte, scheitert beim Start. Nach Ablauf der Zeitgrenzen geht nichts mehr hinaus, und eine verlorene
 Lease nennt dem Betreiber die Instanz, die er beenden muss.
 
-**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
+**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-24 aus
 [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) herausgelöst: Mit eigenen Läufen je Ziel war er für ein
 Review zu groß. Am selben Tag kamen die Senderegel nach `beforeWrite` und die Meldung einer verlorenen Lease hinzu.
@@ -47,6 +47,8 @@ Die Typen legt slice-541 an. Der Operator hat Schnitte als Planung freigegeben, 
   Übernahme — geliefert mit [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) (ZL-4).
 - Ausgang, Zähler und Grund je Ergebnis — geliefert mit
   [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md).
+- Fremde Übernahme eines Entwurfs und abgewiesenes Verwerfen (`PTC-CT-17` (a) bis (i)) — geliefert mit
+  [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md).
 - Kennung der Instanz in `leaseOwner` und ihr Logeintrag bei der Initialisierung — geliefert mit slice-541 (ZL-11).
 - Folge eines fehlenden `PTC-CT-28` für die Operationen einer Zielbindung —
   [slice-684](slice-684-nicht-nachgewiesene-operationen-in-der-zielbindung.md) (NN-16 bis NN-18). Bis dahin entsteht
@@ -65,7 +67,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Bibliothek:** Prüfung der Zeitgrenzen beim Start und des Rests der Lease vor dem Schreiben; ZG-7, ZL-5 und ZL-7
       sind grün, ihre Mutationen rot.
-- [ ] **Connector-Vertrag und Dokumentation:** ZG-1 bis ZG-6 und ZG-13 bis ZG-15 sind grün, ihre Mutationen rot.
+- [ ] **Connector-Vertrag und Dokumentation:** ZG-1 bis ZG-6, ZG-13 bis ZG-15 und ZG-17 sind grün, ihre
+      Mutationen rot.
       Die Connector-Dokumentation nennt die Zeitgrenze aus `TargetSession.timeouts` mit dem Ergebnis je Art von Aufruf
       und die Senderegel: Prüfung unmittelbar vor dem Senden, dafür eine Uhr, die bei angehaltenem Prozess weiterläuft
       (in Java `System.nanoTime`, nie Prozessorzeit), jedes erneute Senden mit eigenem `beforeWrite`, Wiederholung im
@@ -79,7 +82,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674 und 678 bleiben grün, auch G-1 bis G-4 und ZG-10. Den
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678 und 733 bleiben grün, auch G-1 bis G-4 und ZG-10. Den
       Übergangsfall „Rest der Lease und Startprüfung bis slice-716“ ersetzen ZL-5 und ZG-7; „Fall → Ziel“ nennt ihn
       (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
@@ -133,7 +136,8 @@ Lease 300 s.
 | ZG-2 Verbindungsaufbau | C, `PTC-CT-28` (d) | Ende innerhalb von 5 s; auch vor einem schreibenden Aufruf `RETRYABLE`. Eigener Lauf mit zwei Sessions wie in ZG-1 | Aufbau ohne eigene Grenze; Ablauf beim Aufbau ist `UNKNOWN`; wie ZG-1 zu den Werten der Session |
 | ZG-3 Ausgang steht fest | C, `PTC-CT-28` (e) | Es gilt der festgestellte Ausgang | Connector wartet auf den Rest und meldet `UNKNOWN` |
 | ZG-4 Übrige Aufrufe in `apply` | C, `PTC-CT-28` | Lesen nach dem Schreiben, Anmeldung, Sperre, Entwurf: `RETRYABLE`, solange kein anderer Ausgang vorgeht | Ablauf ist `UNKNOWN`; Ablauf beim Sperren ist `STOPPED` |
-| ZG-5 Aufräumen | C, `PTC-CT-28` | Ablauf allein beim Freigeben oder Verwerfen: Ausgang unverändert | Aus `APPLIED` wird `RETRYABLE` |
+| ZG-5 Aufräumen | C, `PTC-CT-28` | Ablauf allein beim Freigeben oder Verwerfen, und es steht fest, dass der Entwurf nicht mehr wirksam werden kann: nach gelungenem Commit, nach bestätigtem Verwerfen oder weil das Ziel ihn belegt mit dem Ende der Sperre verwirft. Ausgang unverändert | Aus `APPLIED` wird `RETRYABLE`; jeder Ablauf beim Aufräumen ergibt `UNKNOWN` |
+| ZG-17 Aufräumen läuft ab, Entwurf steht womöglich noch | C, Zusatz nach `SPEC-678` Nr. 1 (Zeitgrenze) | Ziel, das den Entwurf nach dem Ende der Sperre behält; je nach `STOP`, nach einem Fehler beim Füllen und nach abgewiesenem Commit läuft das Verwerfen ab: `UNKNOWN`, auch ohne `PROCEED`. Abgewiesenes Verwerfen: slice-733 (X-30, X-31) | Ausgang bleibt `STOPPED`, `RETRYABLE` oder `REJECTED`, je Anlass |
 | ZG-6 Nicht anwendbar | C, `PTC-CT-28` | Fehlender Teil, fehlende Art von Aufruf, kein Netzaufruf: `notApplicable` mit Grund im Nachweis; (f) und (h) allein bei einem Connector ohne Netzaufruf | Nachweis lässt den Grund weg; (f) oder (h) trotz Netzaufruf als `notApplicable` angenommen |
 | ZG-7 Startprüfung | B, `PRV-CT-204` | Summe gleich der Lease, größer, oder allein beim zweiten Ziel verletzt, je eigener Lauf allein im Eintrag in `bindingTimeouts` und allein in `timeouts` der zweiten `ConnectorBinding`: `INSTALLATION_CONFIGURATION_INVALID` mit `ORDER_LEASE_DURATION` in `parameter`, kein Zugriff auf Datenhaltung und Ziel; 1 ms kleiner: gelingt. `connect` gleich null und `request` gleich null, je eigener Lauf: `INSTALLATION_CONFIGURATION_INVALID` mit dem Namen der Zeitgrenze in `parameter`. Zwei Einträge derselben Zielbindung mit verschiedenen Werten: `CONNECTOR_CONFIGURATION_INVALID`; mit gleichen gelingt der Start | Gleichheit zugelassen; allein das erste Ziel geprüft; Prüfung entfällt; Prüfung nach dem Verbinden; null angenommen; `bindingTimeouts` nicht geprüft; letzter Eintrag gilt still |
 | ZG-13 Angehalten vor dem Senden | C, `PTC-CT-28` (f) | Je schreibendem Zielaufruf ein eigener Lauf, `beforeWrite` davor kehrt erst nach 35 s mit `PROCEED` zurück, jedes frühere sofort, und jeder frühere Aufruf gelingt: Das Ziel zeichnet den angehaltenen und jeden weiteren schreibenden bis weitere 35 s später nicht auf, auch nicht nach dem Ende von `apply`; `RETRYABLE` mit `CONNECTOR_RETRYABLE`, soweit kein anderer Ausgang vorgeht; der nächste Aufruf gelingt | Prüfung vor dem Senden entfällt, je schreibendem Aufruf; Zeit zählt ab der Antwort von `beforeWrite`; ein Thread sendet nach dem Ende von `apply` |
@@ -156,7 +160,7 @@ Lease 300 s.
 | Satz 6 | sonst `UNKNOWN`, sobald etwas gesendet sein kann | ZG-1 |
 | Satz 7 und 8 | jeder andere Ablauf ist vorübergehend, je Art von Aufruf | ZG-1, ZG-2, ZG-4 |
 | Satz 9 | `CONNECTOR_RETRYABLE` an jedem dieser Ergebnisse | ZG-1; ZG-2 und ZG-4 prüfen den Code mit |
-| Satz 10 | Freigeben und Verwerfen ändern den Ausgang nicht | ZG-5 |
+| Satz 10 | Ablauf beim Freigeben und Verwerfen ändert den Ausgang nicht, soweit feststeht, dass der Entwurf nicht mehr wirksam werden kann | ZG-5; Gegenfall: ZG-17 |
 | Satz 11 | Keycloak nach `SPEC-135` | Ausnahme: slice-660 (ZG-8) |
 | Senderegel | Ein schreibender Aufruf beginnt und endet innerhalb der Summe seit `beforeWrite`; geprüft unmittelbar vor dem Senden; danach nichts, `RETRYABLE` mit `CONNECTOR_RETRYABLE`, soweit kein anderer Ausgang vorgeht | ZG-13, ZG-14; Ende innerhalb der Grenze: ZG-1 |
 | Senderegel | Uhr, die bei angehaltenem Prozess weiterläuft | Ausnahme: Der Vertragslauf kann den Prozess nicht anhalten; Dokumentation im zweiten Liefer-Punkt, das Review jedes Connectors prüft die Uhr |
@@ -178,7 +182,7 @@ Lease 300 s.
 
 | Achse | Stände |
 |---|---|
-| Ablauf der Zeitgrenze | beim Aufbau · vor der Antwort · mitten in einem gebrauchten Teil · nach feststehendem Ausgang; Aufruf ist Anmeldung · Sperre · Lesen · Entwurf · Schreiben · Freigeben · Verwerfen |
+| Ablauf der Zeitgrenze | beim Aufbau · vor der Antwort · mitten in einem gebrauchten Teil · nach feststehendem Ausgang; Aufruf ist Anmeldung · Sperre · Lesen · Entwurf · Schreiben · Freigeben · Verwerfen; Entwurf danach sicher weg · womöglich noch da |
 | Rest der Lease vor dem ersten `PROCEED` | reicht · reicht nicht; früherer Ausgang geklärt · unbekannt |
 | Senden nach `beforeWrite` | sofort · nach der Summe · Aufbau endet erst nach `apply` · getrennt nach dem Empfang; erster · weiterer schreibender Aufruf |
 | Verlorene Lease | Halter hängt · endet ohne Rückkehr · beendet regulär; Rückkehr ohne · mit `PROCEED`; Commit der Übernahme gelingt · scheitert |
@@ -202,12 +206,13 @@ einen Entzug zurücknehmen; dessen Auftrag bleibt `VERIFIED`, und allein die Bes
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat ZG-1 bis ZG-7, ZG-13 bis ZG-15, ZL-5, ZL-7, ZL-9 und ZL-10 gegen
-die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat ZG-1 bis ZG-7, ZG-13 bis ZG-15, ZG-17, ZL-5, ZL-7, ZL-9 und
+ZL-10 gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`. Die Frage zu `NOT_SENT`
+aus §6 ist geklärt.
 
-**Start** (`next` → `in-progress`): [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md) liegt in `done/`.
-Über jede vorgelegte ADR, die `SPEC-119` Nr. 3 oder die Zeitgrenze in `SPEC-678` Nr. 1 ändert, ist entschieden. Kein
-Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
+**Start** (`next` → `in-progress`): [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md) liegt in
+`done/`. Über jede vorgelegte ADR, die `SPEC-119` Nr. 3 oder die Zeitgrenze in `SPEC-678` Nr. 1 ändert, ist entschieden.
+Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) beginnt,
 und damit vor slice-660; kein Release der Bibliothek vor slice-687.
@@ -228,6 +233,10 @@ Verifikation und Lerneintrag.
 
 - Der Vertragsfall sieht am echten Ziel allein die Arten von Aufruf, die der Connector dem Testkit nennt. Eine nicht
   genannte findet erst das Review seines Slice. — **Ausgang:** bei der Closure.
+- Kehrt ein `apply` nach verlorener Lease mit `UNKNOWN` ohne `PROCEED` zurück, weil sein Entwurf im Ziel noch steht,
+  schreibt `SPEC-119` Nr. 3 `NOT_SENT` vor. Schritt 2 und 3 der Anleitung entfielen dann, obwohl der Entwurf noch
+  wirksam werden kann, und die Bibliothek führt keinen offenen Aufruf. Der Architect klärt das vor der Einplanung. —
+  **Ausgang:** offen bis zur Closure.
 
 ## 7. Closure-Notiz
 

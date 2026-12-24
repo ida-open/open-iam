@@ -10,10 +10,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), e), f), i),
 j) · [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a), c), f) ·
-[ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md)
+[ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) ·
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (verschwiegenes Objekt)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 5 f) und Nr. 6 · `SPEC-677` Nr. 4, Nr. 6 a) und Nr. 7 a), c), e) · `SPEC-679`
-Nr. 2 und Nr. 3 · `SPEC-681` · `SPEC-682` (`PRV-CT-171` bis `PRV-CT-173` ohne Ablösung und `iam`, `SEC-534`)
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 5 f) und Nr. 6 · `SPEC-677` Nr. 4, Nr. 6 a) und Nr. 7 a), c), e) ·
+`SPEC-679` Nr. 2 und Nr. 3 · `SPEC-681` · `SPEC-682` (`PRV-CT-171` bis `PRV-CT-173` ohne Ablösung und `iam`,
+`confirmAbsence` aus `PRV-CT-220`, `SEC-534`)
 
 **Verantwortlich:** —
 
@@ -29,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 bestätigen zwei berechtigte Personen sein Fehlen. Danach zählt das nächste Lesen; taucht das Objekt wieder auf, gilt die
 Bestätigung nicht mehr.
 
-**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
+**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) angelegt. Er liegt nach slice-656 und slice-657,
 weil er die Lesesicht erweitert und den Wechsel des Zugangs braucht; Umbenennungsbefund und Versionswechsel kommen aus
@@ -69,9 +71,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666, 676, 677, 682, 691, 695, 667, 663, 683, 684,
-      685, 688, 660, 679, 656, 657 und 669 bleiben grün, auch G-5. Den Übergangsfall „Abwesenheit bestätigen bis
-      slice-686“ aus slice-541 ersetzen AB-1, AB-2 und AB-8; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 716, 671, 666, 676, 677, 682, 691, 695, 667, 663,
+      683, 684, 685, 688, 660, 679, 656, 657 und 669 bleiben grün, auch G-5. Den Übergangsfall „Abwesenheit bestätigen
+      bis slice-686“ aus slice-541 ersetzen AB-1, AB-2 und AB-8; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -131,7 +133,7 @@ Ziel.
 | AB-7 Audit | B, `PRV-CT-171` | `ABSENCE_STATED` und `ABSENCE_CONFIRMED` mit Person und Code, ohne `externalKey` und Kennung | Audit fehlt; es nennt den `externalKey` |
 | AB-8 Ohne Berechtigung | B, `PRV-CT-172` | Ohne `ABSENCE_CONFIRM`, mit einer unbekannten `resourceId` und der eines anderen Mandanten: `ACCESS_DENIED` | `ABSENCE_CONFIRM` nicht gefragt; andere Mandanten erhalten einen eigenen Code |
 | AB-9 Dieselbe Person | B, `PRV-CT-172` | Zweimal P: `FOUR_EYES_VIOLATION` | Dieselbe Person genügt |
-| AB-10 Ohne Zweifel | B, `PRV-CT-172` | Je einzeln Ressource gezeigt, nicht lesbar, `ABSENT` ohne Zweifel, andere `desiredVersion`: `OBJECT_VERSION_CONFLICT` | Wirkt ohne Zweifel; bei nicht lesbarem Ziel; `expectedVersion` nicht verglichen |
+| AB-10 Ohne Zweifel | B, `PRV-CT-172`; `PRV-CT-220`, Verschwiegenes Objekt | Je einzeln Ressource gezeigt, nicht lesbar, vom Ziel verschwiegen und deshalb `UNREADABLE`, `ABSENT` ohne Zweifel, andere `desiredVersion`: `OBJECT_VERSION_CONFLICT` | Wirkt ohne Zweifel; bei nicht lesbarem Ziel; `expectedVersion` nicht verglichen |
 | AB-11 Offenes | B, `PRV-CT-172` | Je einzeln Aufruf mit unbekanntem Ausgang, Auftrag in `IN_PROGRESS` und in `RECONCILING`, offene Übernahmeabsicht: `WRITE_LOCKED` | Wirkt trotz unbekanntem Ausgang; trotz laufendem Auftrag; trotz Übernahmeabsicht |
 | AB-12 Zustand der Bindung | B, `PRV-CT-172` | In `BLOCKED`: `BINDING_NOT_ACTIVE`; wartend nach einem Restore: `CAPABILITY_MISSING` | Wirkt an einer gesperrten Bindung; trotz Warten nach dem Restore |
 | AB-13 Umbenannt | B, `PRV-CT-172` | Objekt umbenannt und vom Bestandslauf gezeigt: `OBJECT_VERSION_CONFLICT` | Wirkt trotz Umbenennungsbefund |
@@ -194,6 +196,7 @@ Ziel.
 | `SPEC-679` Nr. 2 und Nr. 3: drei Ereignisse; Zweifel, Bestätigung und Vermerk gespeichert | AB-7, AB-16, AB-20; AB-22 |
 | `SPEC-681`: Codes von `confirmAbsence` | AB-8 bis AB-13, AB-15 |
 | Fitness Function [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md): `PRV-CT-171` bis `PRV-CT-173` in `make contract-test`; Signatur | AB-1 bis AB-14, AB-16 bis AB-22, der Lauf liest den Bericht aus `make test`; `make port-signaturen-check` |
+| `SPEC-678` Nr. 1, „Belegtes Leserecht“ ([ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md)) | AB-10 für `confirmAbsence`; Fitness Function und übrige Teile von `PRV-CT-220`: [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md) und die dort genannten Slices |
 
 **Zustandsraum (vorläufig):**
 
@@ -211,7 +214,7 @@ Ziel.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`): Ein Reviewer hat AB-1 bis AB-30 gegen die Spezifikation gelesen; der Bericht liegt
-nach der Vorlage unter `docs/reviews/`.
+nach der Vorlage unter `docs/reviews/`. Der Teil aus `PRV-CT-220` in AB-10 ist noch ungeprüft.
 
 **Start** (`next` → `in-progress`): [slice-729](slice-729-absicherung-einer-eigenen-lesung-der-fachdomaene.md) liegt
 in `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.

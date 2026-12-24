@@ -1,8 +1,9 @@
 # Ausnahmen der Beispiele; tools/repo/solid-fixtures.sh setzt heute auf 2030-06-15.
-A-GUELTIG|MAX_LINES_PER_FUNCTION|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A01_Gedeckt.kt|Beispiel|expiresAt ist heute und deckt noch|Beispiel|2030-06-15|BEISPIEL-1
-A-ABGELAUFEN|MAX_LINES_PER_FUNCTION|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A02_Abgelaufen.kt|Beispiel|ARCH-NEG-06, abgelaufen seit gestern|Beispiel|2030-06-14|BEISPIEL-2
-A-OHNE-BEFUND|MAX_LINES_PER_CLASS|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A03_OhneBefund.kt|Beispiel|abgelaufen ohne Befund blockiert|Beispiel|2030-06-14|BEISPIEL-4
-A-GUELTIG-NEBEN|MAX_LINES_PER_FUNCTION|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A04_Nebeneinander.kt|Beispiel|gueltig neben einer abgelaufenen|Beispiel|2030-12-31|BEISPIEL-5
-A-ABGELAUFEN-NEBEN|MAX_LINES_PER_FUNCTION|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A04_Nebeneinander.kt|Beispiel|abgelaufen neben einer gueltigen|Beispiel|2030-06-14|BEISPIEL-5
-A-GUELTIG-OHNE|MAX_LINES_PER_CLASS|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A03_OhneBefund.kt|Beispiel|gueltig neben einer abgelaufenen ohne Befund|Beispiel|2030-12-31|BEISPIEL-5
-Z-GUELTIG|SOLID-ZEIT-01|tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z03_Gedeckt.kt|Beispiel|ARCH-NEG-32, eine gedeckte Wartezeit der Wanduhr|Beispiel|2030-12-31|BEISPIEL-6
+# Es legt die Plaene von slice-901 bis slice-903 in open/, next/ und in-progress/ einer eigenen Planung an.
+A-GUELTIG|MAX_LINES_PER_FUNCTION|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A01_Gedeckt.kt|Beispiel|expiresAt ist heute und deckt noch|Beispiel|2030-06-15|slice-901
+A-ABGELAUFEN|MAX_LINES_PER_FUNCTION|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A02_Abgelaufen.kt|Beispiel|ARCH-NEG-06, abgelaufen seit gestern|Beispiel|2030-06-14|slice-901
+A-OHNE-BEFUND|MAX_LINES_PER_CLASS|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A03_OhneBefund.kt|Beispiel|abgelaufen ohne Befund blockiert|Beispiel|2030-06-14|slice-901
+A-GUELTIG-NEBEN|MAX_LINES_PER_FUNCTION|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A04_Nebeneinander.kt|Beispiel|gueltig neben einer abgelaufenen|Beispiel|2030-12-31|slice-902
+A-ABGELAUFEN-NEBEN|MAX_LINES_PER_FUNCTION|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A04_Nebeneinander.kt|Beispiel|abgelaufen neben einer gueltigen|Beispiel|2030-06-14|slice-902
+A-GUELTIG-OHNE|MAX_LINES_PER_CLASS|tools/repo/solid/fixtures/beispiel/src/main/kotlin/beispiel/A03_OhneBefund.kt|Beispiel|gueltig neben einer abgelaufenen ohne Befund|Beispiel|2030-12-31|slice-902
+Z-GUELTIG|SOLID-ZEIT-01|tools/repo/solid/fixtures/beispiel/src/test/kotlin/beispiel/Z03_Gedeckt.kt|Beispiel|ARCH-NEG-32, eine gedeckte Wartezeit der Wanduhr|Beispiel|2030-12-31|slice-903

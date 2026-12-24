@@ -27,25 +27,40 @@ internal fun OrderRun.unchanged(what: String, vararg orders: ProvisioningOrderVi
     for (order in orders) oracle(view(order.orderId) == order) { "$what ändert den Auftrag: ${view(order.orderId)}" }
 }
 
+private const val RETRIES_EXHAUSTED = "RETRIES_EXHAUSTED"
+private const val TRANSPORT_NOT_SECURED = "TRANSPORT_NOT_SECURED"
+
+/** Die Gründe der Menge von `resumeTarget` (SPEC-483 Nr. 6). */
+private val RESUMABLE_REASONS = listOf(RETRIES_EXHAUSTED, TRANSPORT_NOT_SECURED)
+
+/** Die übrigen Gründe eines Auftrags in `QUARANTINED` nach der Tabelle in SPEC-139. */
+private val OTHER_REASONS = listOf(
+    "CREDENTIALS_INVALID", "INSUFFICIENT_RIGHTS", "OPERATION_REJECTED", "OPERATION_UNSUPPORTED",
+    "MATCH_VALUE_UNDETERMINED", "TARGET_DEFINITION_MISSING", "PRIVILEGE_EXCEEDED", "MAPPING_VIOLATION",
+    "SCOPE_VIOLATION", "BINDING_VIOLATION", "MATCH_AMBIGUOUS", "VERIFICATION_MISMATCH",
+)
+
 /** Die Szenarien von `resumeTarget` (SPEC-483 Nr. 6, SPEC-119 Nr. 3 d) bis f)). */
 internal object ResumeTargetScenarios {
-    /** Die Menge: Aufträge des Ziels in `QUARANTINED` mit `RETRIES_EXHAUSTED`; ihre Wirkung; überholte Aufträge. */
+    /**
+     * Die Menge: Aufträge des Ziels in `QUARANTINED` mit `RETRIES_EXHAUSTED` oder `TRANSPORT_NOT_SECURED`; ihre
+     * Wirkung; überholte Aufträge mit jedem der beiden Gründe.
+     */
     fun effect(subject: ProvisioningOrderSubject) {
         val run = OrderRun(subject)
         run.fixture.storedMapping("t-1")
         val third = run.cast.third.identityId
         val first = run.seed(id = UUID(Long.MIN_VALUE, 0x10), attempts = 3, readRetries = 2)
-        val second = run.seed(id = UUID(1, 0x20), subject = third, attempts = 1)
+        val second = run.seed(id = UUID(1, 0x20), subject = third, reason = TRANSPORT_NOT_SECURED, attempts = 1,
+            readRetries = 4)
         val outside = outsideTheSet(run)
-        val stale = run.seed(superseded = true)
+        val stale = RESUMABLE_REASONS.map { run.seed(superseded = true, reason = it) }
+        val staleIds = stale.map { it.orderId }
         val result = run.resume()
-        oracle(result.items.map { it.orderId } == listOf(stale.orderId, second.orderId, first.orderId)) {
-            "resumeTarget ordnet die Aufträge nach UUID-Bytes: $result"
+        oracle(result.items.map { it.orderId } == staleIds + listOf(second.orderId, first.orderId)) {
+            "resumeTarget nennt allein die Aufträge der Menge, geordnet nach UUID-Bytes: $result"
         }
         val byId = result.items.associateBy { it.orderId }
-        oracle(byId.keys == setOf(first.orderId, second.orderId, stale.orderId) && result.items.size == 3) {
-            "resumeTarget nennt die Aufträge der Menge: $result"
-        }
         for (order in listOf(first, second)) {
             oracle(byId.getValue(order.orderId).let { it.result == ResumeOutcome.RESUMED && it.code == null }) {
                 "resumeTarget nimmt ${order.orderId} auf: ${byId[order.orderId]}"
@@ -55,23 +70,24 @@ internal object ResumeTargetScenarios {
                 after.targetId == order.targetId && after.subjectId == order.subjectId &&
                 after.version == order.version + 1) { "Wirkung: $after" }
         }
-        oracle(byId.getValue(stale.orderId).result == ResumeOutcome.REJECTED) { "überholter Auftrag: $result" }
-        run.unchanged("resumeTarget", stale, *outside.toTypedArray())
+        oracle(staleIds.all { byId.getValue(it).result == ResumeOutcome.REJECTED }) { "überholte Aufträge: $result" }
+        run.unchanged("resumeTarget", *(stale + outside).toTypedArray())
         oracle(!result.restrictedToReadable) { "restrictedToReadable ohne fehlenden Auftrag: $result" }
         val again = run.resume()
-        oracle(again.items.map { it.orderId } == listOf(stale.orderId)) { "zweiter Aufruf, Menge ohne Zugang: $again" }
+        oracle(again.items.map { it.orderId } == staleIds) { "zweiter Aufruf, Menge ohne Zugang: $again" }
         run.fixture.storedMapping("t-4")
         oracle(run.resume("t-4").items.isEmpty()) { "ein Ziel ohne Auftrag in der Menge" }
     }
 
-    /** Alles, was nicht zur Menge gehört: anderes Ziel, andere Ursachencodes, jeder andere Zustand. */
+    /** Was nicht zur Menge gehört: anderes Ziel und jeder andere Zustand, je mit beiden Gründen; andere Gründe. */
     private fun outsideTheSet(run: OrderRun): List<ProvisioningOrderView> {
         run.fixture.storedMapping("t-2")
-        val otherTarget = run.seed(target = "t-2")
-        val reasons = listOf("VERIFICATION_MISMATCH", "MATCH_AMBIGUOUS", "CONNECTOR_PERMANENT_FAILURE",
-            "PRIVILEGE_EXCEEDED", "SCOPE_VIOLATION").map { run.seed(reason = it) }
-        val states = ProvisioningOrderState.entries.filter { it != QUARANTINED }.map { run.seed(state = it) }
-        return listOf(otherTarget) + reasons + states
+        val otherTarget = RESUMABLE_REASONS.map { run.seed(target = "t-2", reason = it) }
+        val reasons = OTHER_REASONS.map { run.seed(reason = it) }
+        val states = ProvisioningOrderState.entries.filter { it != QUARANTINED }.flatMap { state ->
+            RESUMABLE_REASONS.map { run.seed(state = state, reason = it) }
+        }
+        return otherTarget + reasons + states
     }
 
     /** Berechtigung je Ziel und je Auftrag; Mandant B; die Sicht der Aufträge. */
@@ -106,7 +122,7 @@ internal object ResumeTargetScenarios {
         val target = "typed-target"
         val source = uuid(0x198)
         fixture.storedMapping(target, setOf("project"))
-        val seed = OrderSeed(uuid(0x199), target, source, QUARANTINED, reasonCode = "RETRIES_EXHAUSTED")
+        val seed = OrderSeed(uuid(0x199), target, source, QUARANTINED, reasonCode = RETRIES_EXHAUSTED)
         val eligible = fixture.order(seed, "project")
         val actor = Actor(run.caller.issuer, run.caller.name)
         fixture.allow(actor, ORDER_DECIDE, ResourceRef.Object(source))

@@ -33,7 +33,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Ressource im Ziel wird allein mit ausdrücklicher Freigabe der Fachdomäne gelöscht, und nach dem Löschen
 eines Quellobjekts bleibt in der Bibliothek keine Angabe zu ihm, sobald seine Zugänge entzogen sind.
 
-**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
+**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Beide Gegenstände liegen zusammen, weil `PRV-CT-121` sie gemeinsam prüft. Der Operator
 hat den Schnitt als Planung freigegeben, nicht den Bau.
@@ -88,7 +88,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678 und 671 bleiben grün, auch G-1 bis G-4. Den
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 716 und 671 bleiben grün, auch G-1 bis G-4. Den
       Übergangsfall „Löschfreigabe bis slice-666“ ersetzen `PRV-CT-115` und `PRV-CT-116`, „Gelöschtes Quellobjekt bis
       slice-666“ ersetzt `PRV-CT-121`; „Fall → Ziel“ nennt beide (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
@@ -239,7 +239,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) liegt in
-`done/`. [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md) und
+`done/`, ebenso
+[slice-731](slice-731-loeschen-eines-objekts-mit-fremden-objekten-darin-festlegen.md): Er legt fest, wann ein `DELETE`
+für ein Objekt mit anderen Objekten darin nachgewiesen ist, und trägt die Folge ohne Nachweis in §3 ein, bevor dieser
+Slice beginnt. [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md) und
 [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md) sind angenommen, ihr Text steht
 gegengelesen in der Spezifikation ([Gegenlesen der
 Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0180-0181-0182-0185-review.md)). Über jede vorgelegte ADR, die

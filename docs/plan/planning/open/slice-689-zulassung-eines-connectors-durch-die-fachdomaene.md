@@ -31,7 +31,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 Zugangsdaten, und vor der ersten Zulassung läuft kein Code von ihm. Nach dem Ende der Sperre laufen die Aufträge von
 selbst weiter.
 
-**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
+**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) angelegt. Er liegt nach slice-657 und
 slice-658: Erst dort entsteht die Session aus der Zuordnung des Betreibers, und erst dort zählt ein öffnendes Löschen
