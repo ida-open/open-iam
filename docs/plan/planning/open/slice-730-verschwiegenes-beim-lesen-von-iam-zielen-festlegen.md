@@ -46,7 +46,7 @@ besteht. Betroffen ist die Grenze zwischen Connector und Zielsystem.
 **Herkunft:** Review
 [Belegtes Leserecht des Connectors](../../../reviews/2026-12-24-spec-leserecht-des-connectors-review.md), L-5. Für
 andere Fachdomänen ist die Frage mit [ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) entschieden. Der
-Nutzer hat diesen Slice am 2026-12-24 vor slice-501 bis slice-505 gestellt.
+Nutzer hat diesen Slice am 2026-12-24 vor slice-501 bis slice-506 gestellt.
 
 **Befund am Text** (aus der Spezifikation gelesen, an keinem Ziel gemessen):
 
@@ -139,7 +139,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 Anlage), und kein Slice in `in-progress/` führt eine der berührten Spec-Stellen in seiner Datei-Tabelle als Änderung.
 Die Eröffnung der Welle ist keine Bedingung.
 
-**Reihenfolge:** slice-501 bis slice-505 starten erst, wenn dieser Slice in `done/` liegt; die Bedingung steht in §4
+**Reihenfolge:** slice-501 bis slice-506 starten erst, wenn dieser Slice in `done/` liegt; die Bedingung steht in §4
 dort.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -161,9 +161,8 @@ Spec-Review und Verifikation liegen vor, und die Closure-Notiz nennt den Lernein
 - An einem Cloud-Ziel lässt sich das Verhalten nicht messen, und die Dokumentation sagt nichts dazu. — **Ausgang:**
   offen bis zur Closure.
 - Die Zahl der Ziele macht den Slice größer als geplant. — **Ausgang:** offen bis zur Closure.
-- slice-506 bindet SAP SuccessFactors auch als Ziel an, trägt die Startbedingung aber nicht: Die Entscheidung vom
-  2026-12-24 nennt slice-501 bis slice-505. Beginnt er vorher, fehlt ihm der Pflichtfall. — **Ausgang:** offen bis zur
-  Closure.
+- Dieser Slice hält den Start von slice-501 bis slice-506 auf; bei slice-506 wartet damit auch die Quelle SAP
+  SuccessFactors, obwohl die Festlegung allein das Ziel betrifft. — **Ausgang:** offen bis zur Closure.
 
 ## 7. Closure-Notiz
 
