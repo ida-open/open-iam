@@ -650,8 +650,10 @@ Tabellenbestand wertet keine Fremdschlüssel und keine Sperren aus; das prüfen 
 
 `RestoreErfassungTest` und `RestoreNachholenTest` in `blf-testing` prüfen das Erfassen eines Restores je Kette und das
 Nachholen des Prüfpunkts an den Speicherdoubles: Nummer, Grenzen der Lücke, Anker, Schlüsselwahl, Ausfall des
-Signierers und beschädigten Bestand. `RestoreInitialisierungTest` prüft Reihenfolge der Ketten, Teilnehmer und Ergebnis
-der Prüfung, `OperatorBindingOperationsTest` die einmalige Wirkung je `restoreId` und Mandant. In der Referenzanwendung
-beobachtet `RestoreStartReihenfolgeTest` die Schritte des Starts und `BasiskompositionTest` den verlangten
-`AuditKeyProvider`. Grenze: Die Doubles sperren nicht; zwei Instanzen prüft `RestoreAngabePostgresTest`.
+Signierers, beschädigten Bestand und eine Kette über mehrere Leseseiten. `RestoreInitialisierungTest` prüft
+Reihenfolge der Ketten, Teilnehmer und Ergebnis der Prüfung und die Wiederholung bei Konflikt,
+`OperatorBindingOperationsTest` die einmalige Wirkung je `restoreId` und Mandant. In der Referenzanwendung beobachtet
+`RestoreStartReihenfolgeTest` die Schritte des Starts und `BasiskompositionTest` den verlangten `AuditKeyProvider` und
+auf dem Tabellenbestand das Zurücksetzen übergebener Bindungen. Grenze: Die Doubles sperren nicht; zwei Instanzen
+prüft `RestoreAngabePostgresTest`.
 · seit slice-578

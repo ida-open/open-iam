@@ -10,7 +10,11 @@ import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.RestoreNotice
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionFailed.Kind
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.VerificationResult
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -154,6 +158,58 @@ class RestoreInitialisierungTest {
         welt.start(notice(emptyMap()), participant)
         assertEquals(listOf(setOf(A)), participant.tenants)
         assertEquals(1, welt.restores(scope(A)).size)
+    }
+
+    /**
+     * Das Erfassen wiederholt die ganze Transaktion bei `CONFLICT` und erfasst einmal; nach dem letzten Versuch und bei
+     * jedem anderen Fehler der Datenhaltung endet es mit `PERSISTENCE_UNAVAILABLE` und ohne Ereignis.
+     *
+     * @spec SPEC-441 Nr. 2 e)
+     * @spec SPEC-445
+     */
+    @Test
+    fun `ein Konflikt beim Erfassen wird bis zum Budget wiederholt`() {
+        for ((kind, failures, attempts) in listOf(
+            Triple(Kind.CONFLICT, 1, 2), Triple(Kind.CONFLICT, 4, 5), Triple(Kind.CONFLICT, 5, 5),
+            Triple(Kind.UNAVAILABLE, 1, 1),
+        )) {
+            val welt = world(A)
+            val unit = Scheiternd(welt.db.unit, kind, failures)
+            val recovery = welt.db.recovery(welt.signer, welt.signals, unit = unit)
+            val name = "$kind $failures"
+            if (attempts > failures) {
+                assertTrue(recovery.recordRestore(A, "restore-1", restoreAt, 3), name)
+            } else {
+                val failure = assertThrows<BlfException>(name) { recovery.recordRestore(A, "restore-1", restoreAt, 3) }
+                assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+            }
+            assertEquals(attempts, unit.calls, name)
+            assertEquals(if (attempts > failures) 1 else 0, welt.restores(scope(A)).size, name)
+            assertEquals(if (attempts > failures) 1 else 0, welt.gapCheckpoints(scope(A)).size, name)
+        }
+    }
+
+    /** @spec SPEC-428 Nr. 4 Ein Fehler der Datenhaltung im Schritt trägt Code und Ursache. */
+    @Test
+    fun `ein Fehler der Datenhaltung beendet den Start mit Code`() {
+        val welt = world(A)
+        val unit = Scheiternd(welt.db.unit, Kind.UNAVAILABLE, 1)
+        val steps = welt.db.restoreInitialization(welt.recovery(), welt.signals, unit)
+        val failure = assertThrows<InitializationFailed> { steps.record(notice(emptyMap()), emptyList()) }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(Kind.UNAVAILABLE, (failure.cause as TransactionFailed).kind)
+        assertTrue(welt.restores(scope(A)).isEmpty())
+    }
+
+    /** Lässt die ersten [failures] Transaktionen nach ihrer Arbeit mit [kind] scheitern; nichts davon bleibt. */
+    private class Scheiternd(
+        private val inner: UnitOfWork, private val kind: Kind, private val failures: Int,
+    ) : UnitOfWork {
+        var calls = 0
+
+        override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T = inner.execute(scope) { tx ->
+            work(tx).also { if (++calls <= failures) throw TransactionFailed(kind) }
+        }
     }
 
     /**

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BrokerVerification
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -22,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.OutboundMessage
 import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.RelationInstance
@@ -49,6 +51,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistr
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditKeys
 import io.github.pt9912.openiam.blf.testing.memory.MemoryLookupKeys
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.ApplySession
@@ -545,6 +548,33 @@ class BasiskompositionTest {
     }
 
     /**
+     * Der Start mit Restore-Angabe setzt Bindungen und Belegungen aus der Sicherung zurück; bis zur erneuten Übergabe
+     * gilt keine. Danach übergebene bleiben bei einem weiteren Start mit derselben Angabe.
+     *
+     * @spec SPEC-428 Nr. 3 d) und Nr. 6
+     * @spec SPEC-366 Nr. 8
+     */
+    @Test
+    fun `Der Start mit Restore-Angabe setzt übergebene Bindungen einmal zurück`() {
+        val installation = Bestandsinstallation()
+        val restore = RestoreNotice("restore-1", installation.now, emptyMap())
+        fun claims() = installation.database.rows("blf_installation_binding_claim").size
+        installation.start().use(installation::bind)
+        val bound = claims()
+        assertTrue(bound > 0)
+
+        installation.start(restore = restore).use { app ->
+            assertEquals(emptyList<OperatorBinding>(), app.operatorBindings.adopted(installation.tenant))
+            assertEquals(0, claims())
+            installation.bind(app)
+        }
+        installation.start(restore = restore).use { app ->
+            assertEquals(listOf(installation.binding), app.operatorBindings.adopted(installation.tenant))
+            assertEquals(bound, claims())
+        }
+    }
+
+    /**
      * Der Aufbau ohne Typregister hat kein Löschprotokoll und startet mit vorhandenem Mandanten; führt sein Schema doch
      * eines, endet der Start, statt ausstehende Löschungen als null zu melden.
      *
@@ -854,15 +884,27 @@ class BasiskompositionTest {
         fun start(
             stored: List<DeletionEntry> = emptyList(), observability: ObservabilityPort? = null,
             participants: List<MutationParticipant> = emptyList(), target: ProvisioningTarget? = null,
-            marks: List<MarkEntry> = emptyList(), provisioning: Boolean = true,
+            marks: List<MarkEntry> = emptyList(), provisioning: Boolean = true, restore: RestoreNotice? = null,
         ) = Basiskomposition(database::open, clock = { now }, furtherParticipants = participants,
             registry = registry.takeIf { typed },
             targets = listOfNotNull(target?.let(::allIdentities)), secrets = { error("ohne Zugangsdaten") },
             identityLookupKeys = keys, identityDeletionArchive = startProbeArchive(stored),
             identityMarkArchive = startProbeMarkArchive(marks), archiveObservability = observability,
-            provisioningEnabled = provisioning)
+            provisioningEnabled = provisioning, restore = restore, auditKeys = auditKeys)
 
         private val keys = MemoryLookupKeys(null).apply { activate(tenant, LookupPurpose.ACCOUNT_EXEMPTION, "k-1") }
+
+        private val auditKeys = MemoryAuditKeys(null).apply {
+            for (scope in listOf(TransactionScope.Tenant(tenant), TransactionScope.Installation)) {
+                introduce(scope, "a-1", AuditKeyAlgorithm.ED25519, now.minusSeconds(60), null)
+            }
+        }
+
+        val binding = Basiskomposition.keycloakOperatorBinding(tenant, ENDPOINT, targetId = TARGET)
+
+        fun bind(app: Basiskomposition) {
+            app.operatorBindings.apply(tenant, listOf(binding), emptyList())
+        }
 
         /** Die Referenzabbildung mit einem Konto je Identität. */
         private fun allIdentities(target: ProvisioningTarget) =
@@ -919,8 +961,7 @@ class BasiskompositionTest {
 
         /** Übergibt die Betreiberbindung des Ziels, wie nach jedem Start nötig, und fährt die fälligen Aufträge. */
         fun provision(app: Basiskomposition) {
-            app.operatorBindings.apply(tenant,
-                listOf(Basiskomposition.keycloakOperatorBinding(tenant, ENDPOINT, targetId = TARGET)), emptyList())
+            bind(app)
             app.provisioningWork.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenant))
         }
 

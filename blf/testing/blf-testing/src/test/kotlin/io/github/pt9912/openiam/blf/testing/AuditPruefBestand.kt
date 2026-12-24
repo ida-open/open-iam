@@ -20,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.engine.RestoreInitialization
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.StoredAuditRecovery
@@ -108,13 +109,15 @@ internal class AuditPruefBestand(defect: AuditDefect? = null) : IssuerKeyRecordF
         observer: ObservabilityPort? = null,
         installationId: String? = PRUEF_INSTALLATION,
         now: () -> Instant = { pruefZeit },
+        unit: UnitOfWork = this.unit,
     ) = StoredAuditRecovery(
         unit, store, tenants, ChainedAuditWriter(log, installationId, now), keys, installationId, now, observer,
     )
 
     /** Die Schritte der Initialisierung mit Restore-Angabe über [recovery] und [verifier]. */
-    fun restoreInitialization(recovery: StoredAuditRecovery, observer: ObservabilityPort? = null) =
-        RestoreInitialization(unit, tenants, recovery, recovery::includesInstallation, verifier(), observer) { pruefZeit }
+    fun restoreInitialization(
+        recovery: StoredAuditRecovery, observer: ObservabilityPort? = null, unit: UnitOfWork = this.unit,
+    ) = RestoreInitialization(unit, tenants, recovery, recovery::includesInstallation, verifier(), observer) { pruefZeit }
 
     override fun tenant(tenantId: TenantId, state: TenantState) = tenant(tenantId, state, pruefZeit)
 
