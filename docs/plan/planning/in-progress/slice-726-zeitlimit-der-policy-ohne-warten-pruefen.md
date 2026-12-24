@@ -31,8 +31,8 @@ genau. Damit entfällt `ZEIT-POLICY-BUDGET`, die einzige Ausnahme von `make soli
 **Herkunft:** Hinweis des Operators vom 2026-12-24: Ausnahmen gelten nur vorübergehend. Die Ausnahme läuft am
 2027-06-30 ab, und bisher löste kein Slice sie auf. Der Nutzer hat den Bau am 2026-12-24 freigegeben.
 
-**Ausgang:** `TenantModelPolicy.attempt` misst `POLICY_MAX_DURATION` direkt mit `System.nanoTime()`. Der Test kann die
-Zeit nicht stellen und schläft deshalb.
+**Ausgang vor dem Bau** (`2b22c9bba`): `TenantModelPolicy.attempt` maß `POLICY_MAX_DURATION` direkt mit
+`System.nanoTime()`. Der Test konnte die Zeit nicht stellen und schlief deshalb.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -94,9 +94,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicy.kt` | update | Primärer Konstruktor `private` mit der Zeitquelle `() -> Long`; die zwei öffentlichen Konstruktoren mit unveränderter Signatur übergeben `System::nanoTime`; eine Fabrik in einem `internal` Objekt nimmt eine andere Quelle, der Companion bleibt `private`; `attempt` liest beide Zeitpunkte aus ihr |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicy.kt` | update | Primärer Konstruktor `private` mit der Zeitquelle `() -> Long`; die zwei öffentlichen Konstruktoren mit unveränderter Signatur übergeben `System::nanoTime`; die Fabrik im `internal` Objekt `WithNanoTime` nimmt eine andere Quelle, der Companion bleibt `private`; `attempt` liest beide Zeitpunkte aus ihr |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicyTest.kt` | update | ZP-1 bis ZP-3; `Thread.sleep` entfällt |
-| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/DecisionFixture.kt` | update | Policy mit gestellter Zeitquelle |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/DecisionFixture.kt` | update | Policy mit gestellter Zeitquelle `SetNanos`; ihre Sicht stellt die Zeit beim Lesen des Dokuments vor und zählt mit |
 | `tools/repo/solid/ausnahmen.txt` | update | Zeile `ZEIT-POLICY-BUDGET` entfällt, der Kopf bleibt |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform von `TenantModelPolicy`: Klasse, Konstruktoren, `attempt`, Feld der Zeitquelle; das Delta wird vor dem Fortschreiben gelesen und nennt keine andere Klasse |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel schreibt der Lauf |
@@ -116,6 +116,13 @@ Träger U ist der Unit-Test in `blf-policy` in `make test`, W eine Probe in eine
 | ZP-2 Knapp darüber | U, `SPEC-385` Nr. 6, `SPEC-393`; Bestandsfall „Entscheidung ueber 1000 ms ist POLICY_UNAVAILABLE“ | Ebenso einmal vorgestellt um 1000 ms und 1 ns: `FAILED` mit `POLICY_UNAVAILABLE` | Prüfung entfernt; Grenze in ganzen Millisekunden verglichen |
 | ZP-3 Vorgabe ist die laufende Uhr | U, je öffentlichem Konstruktor | Die Zeitquelle der so gebauten Policy, `internal` lesbar, liefert einen Wert zwischen zwei Lesungen von `System.nanoTime()` davor und danach, verglichen über Differenzen. Kein Warten | Fester Wert; `System.currentTimeMillis()`; ein Konstruktor übergibt eine andere Quelle |
 | ZP-4 Leere Ausnahmeliste | W | `make solid-check` ohne Ausnahme: Exit 0, `0 Befund(e)`. `make solid-fixtures`: Exit 0; seine Beispiele nutzen eine eigene Liste, ein Lauf eine leere Datei | `Thread.sleep(1_100)` wieder im Test: `SOLID-ZEIT-01` `FAIL`, `solid-check.sh` mit Exit 1 |
+
+Fälle in `TenantModelPolicyTest`:
+
+- ZP-1: „Entscheidung von genau 1000 ms erlaubt wie ohne Verzoegerung“ und „Zeitlimit misst die Dauer auch nahe am
+  groessten Wert der Zeitquelle“
+- ZP-2: „Entscheidung ueber 1000 ms ist POLICY_UNAVAILABLE“
+- ZP-3: „Oeffentliche Konstruktoren messen mit der laufenden Uhr“, auch mit der Vorgabe von `snapshots`
 
 ZP-1 und ZP-2 belegen zugleich, dass `attempt` die übergebene Quelle liest; mit ZP-3 ist der Weg im Betrieb belegt.
 
