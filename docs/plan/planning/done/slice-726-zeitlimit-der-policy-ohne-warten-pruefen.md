@@ -79,7 +79,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
       dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [x] `make gates` grün: Exit 0 auf `55e2a2efe`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün: Exit 0 auf `55e2a2efe` und auf `main` `b588b71bc`.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
 - [x] Doku-Update: keines; kein öffentlicher Vertrag ändert sich.
@@ -215,7 +215,7 @@ die Ausnahme `ZEIT-POLICY-BUDGET` weg, und `make solid-check` kommt ohne Ausnahm
   R-1 und V-1 ohne Eintrag: Bei R-1 hält ein Fall die Stelle, V-1 betrifft allein den Probelauf einer Einheit.
 - **E2E an der Closure:** entfällt, der Diff enthält keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 - **Stempel:** `stempel.sh check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel.
-- **Ausstehend:** `make gates` auf `main` nach dem Merge. Die Belege unten nennen `db535ecc8`; der Zweig kommt deshalb
+- **Lauf auf `main`:** `make gates` Exit 0 auf `b588b71bc`. Die Belege unten nennen `db535ecc8`; der Zweig kommt deshalb
   per Merge nach `main`, nicht per Rebase.
 - **Risiken aus §6:** eines, entfallen; Begründung dort.
 
