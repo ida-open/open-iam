@@ -102,9 +102,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml` | update | Spalte `step_deferrals` |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`, `ProcessTransitions.kt`, `ProcessKernel.kt` | update | Feld, Übergänge, Fehlerbuchung, Zähler und Log |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | `ObservabilityPort` an den Prozesskern |
-| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernelTest.kt`, `ProcessCommandStepTest.kt`, `ProcessInstancesTest.kt`; neue Klasse für D1 bis D8 | update / neu | Zellen |
+| `StepDeferralSignals.kt` (`blf-process`) | neu | Zähler und Logeintrag nach dem Commit; ohne Port geht der Eintrag an `System.Logger` (`SPEC-455` Nr. 5) |
+| `ProcessClaimPlanner.kt` (`blf-process`) | update | `PSEUDONYMIZATION_UNAVAILABLE` ist ein Auswertungsfehler der Leseprobe am erschöpften Budget (`SPEC-457` Nr. 2) |
+| `ProcessStepDeferralTest.kt`, `ProcessDeferralWorld.kt`, `ProcessWorld.kt` (`blf-testing`, Testquellsatz) | neu / neu / update | D1 bis D8 am Kern über den gebundenen Doubles, die Signale über `MemoryObservability` ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)) |
+| `ProcessInstancesTest.kt`, `ProcessKernelGrundlageTest.kt`, `ProcessUndeterminedAttributeTest.kt` (`blf-process`) | update | D9 (Lesen, Anlage, bisherige JVM-Formen), Leseprobe, geänderte Erwartung des Falls V8 |
 | `ProcessPseudonymStepTest.kt`, `ProcessPseudonymKernelWorld.kt` (`blf-testing`); `ProzessPseudonymDurchstichTest.kt`, `ProzessPseudonymFixture.kt` (`referenzanwendung/src/durchstich`), alle aus slice-650 | update | geänderte Erwartung der Bestandsfälle unten; `stepDeferrals` im gelesenen Stand |
-| `NeutralesUpgradeIntegrationTest.kt`, DDL-Paare mit dem Prozessmodul | update / erzeugt | Zelle D9; die Stände `*-vorher` bleiben |
+| `NeutralesUpgradeIntegrationTest.kt`, `PostgresRecordMigrationIntegrationTest.kt`, `DdlFixtureQuellen.kt` | update | Zelle D9; Migrationspaar `process-step-deferrals-upgrade` |
+| `process-step-deferrals-upgrade/`, `process-step-deferrals-upgrade-before.yaml` und die Paare mit dem Prozessmodul unter `src/integration/fixtures/ddl/` | neu / erzeugt | `upgrade-vorher` und die früheren Migrationspaare bleiben; `berechnungsstand-vorher`, `prozessaktivierung-vorher` und `urheberstaende-vorher` sind aus `referenzschema` abgeleitet und folgen ihm |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | viertes Paar im Upgrade der Prozessinstanzen |
 | `tools/repo/process-proof/` | update | Sollform der geänderten Übergänge; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Wartende Prozesse, Bedeutung des Zählers und was der Betreiber tut |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -119,6 +124,19 @@ Aussagen-Berührung steht hier gar nicht.
 [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); das DDL-Paar
 `referenzschema` ändert auch das abgeschlossene
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md).
+
+**Festlegungen beim Bau:**
+
+- **Abgelaufene Lease:** Ein Absturz ist ein gezählter Versuch (`SPEC-454` Nr. 3 c)), den niemand bucht. Die Übernahme
+  einer Instanz, deren Zeile noch eine Lease trägt, setzt deshalb `stepDeferrals` auf 0.
+- **Ende nach erschöpftem Budget:** Auch dieser Versuch ist gezählt; `stepDeferrals` steht danach auf 0.
+- **Logfelder:** `instance_id`, `step_id` und `code`, dazu `tenant_id` und `correlation_id` nach `SPEC-128`; der Zähler
+  trägt allein `code`.
+- **Zeitpunkt:** Gezählt wird nach dem Commit der Buchung (`SPEC-455` Nr. 2 b)). Bucht der Durchlauf nichts, weil die
+  Lease fehlt, die Instanz abgebrochen oder der Mandant nicht `ACTIVE` ist, entsteht kein Signal.
+
+Gelesen wurden außerdem `SPEC-455` (Port ohne Adapter, Ausnahme des Adapters, Zeitpunkt der Zählung) und `SPEC-300`
+Nr. 10.
 
 **Matrix nach Klassen:**
 
@@ -142,6 +160,15 @@ mit geänderter Erwartung:**
 | `ProcessPseudonymStepTest`, „der zweite Konflikt gleich welcher Ursache beendet den Versuch“ (Unit, neun Paare) | `RUNNING`, `stepAttempts` 1 | `RUNNING`, `stepAttempts` 0, `stepDeferrals` 1; der nächste Durchlauf wirkt und setzt auf 0. Der Fall erhält einen Namen, der nicht mehr vom Versuch spricht |
 | `ProzessPseudonymDurchstichTest`, „Konflikte an Siegelzeile und Suchschlüssel teilen sich eine Wiederholung“ (E2E) | `RUNNING`, `stepAttempts` 1 in beiden Läufen | mit zwei Durchläufen `stepAttempts` 0 und `stepDeferrals` 1. Mit einem erlaubten Durchlauf bleibt es bei `stepAttempts` 1: Der erste Konflikt endet dort als gewöhnlicher (Gegenfall in D1) |
 | `ProcessPseudonymStepTest`, „ein Ausfall der Pseudonymisierung führt nicht auf die Ereignisgrundlage“ (Unit) | nennt `stepAttempts` nicht | prüft zusätzlich `stepAttempts` 0 und `stepDeferrals` 1 |
+
+Der Fall V8 „ein anderer Fehler des gesperrten Stands bleibt ohne Entzug“ in `ProcessUndeterminedAttributeTest`
+erwartet bei `PSEUDONYMIZATION_UNAVAILABLE` danach `stepAttempts` 0 statt 1.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ProcessPseudonymStepTest` „der zweite Konflikt gleich welcher Ursache beendet den Versuch“ | `ProcessPseudonymStepTest` „der zweite Konflikt gleich welcher Ursache wiederholt ohne Versuch“ | Ziel hält alles |
 
 Unverändert zählen als Versuch: der erste Konflikt im letzten erlaubten Durchlauf und der Ausfall der Datenhaltung im
 Tresor (`PERSISTENCE_UNAVAILABLE`, P19 aus slice-650). `StepConflicts.kt` liefert den Code schon und ändert sich nicht.
