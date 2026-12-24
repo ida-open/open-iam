@@ -16,8 +16,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) und k) ·
 [ADR-0048](../../adr/0048-zuordnung-der-principals-zweite-person-und-startzustand.md)
 
-**Berührte Spec-Stellen:** `SPEC-346` Nr. 4 bis Nr. 6, Nr. 9 und Nr. 10 · `SPEC-349` Nr. 2 bis Nr. 7 · `SPEC-348` ·
-`SPEC-350` · `SPEC-353` · `SPEC-382` Nr. 4 · `SEC-40` — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-346` Nr. 4 bis Nr. 6, Nr. 8 (offene Anforderungen), Nr. 9 und Nr. 10 · `SPEC-428`
+Nr. 3 d) · `SPEC-349` Nr. 2 bis Nr. 7 · `SPEC-348` · `SPEC-350` · `SPEC-353` · `SPEC-382` Nr. 4 · `SEC-40` — gelesen,
+nicht geändert.
 
 **Verantwortlich:** —
 
@@ -52,9 +53,8 @@ löst sie beim Löschen aus der Ablage. Die Tabellen der Anforderungen und jeder
   [slice-532](slice-532-zuordnungen-der-principals-berechtigt-abfragen.md); er wird nicht ausgeweitet, weil er das
   Schreiben als anderen Gegenstand ausschließt.
 - Kein Wiederöffnen des Startzustands durch den Betreiber (`PrincipalBootstrapPort`, `SPEC-347`) — ein eigener Port ohne
-  Sicherheitskontext mit eigener Tabelle. [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) führt die
-  Stelle, sein Ziel baut den Port aber nicht; der Träger ist offen (§6). Bis dahin ist eine direkte Änderung nur im
-  Startzustand zulässig.
+  Sicherheitskontext mit eigener Tabelle; [slice-749](slice-749-startzustand-durch-den-betreiber-wieder-oeffnen.md) baut
+  ihn danach. Bis dahin ist eine direkte Änderung nur im Startzustand zulässig.
 - Kein Anwenden des Einschränkungsprotokolls nach einem Restore —
   [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md).
 - Kein Benennen einer Verantwortlichen — [slice-462](slice-462-identitaetsanlage-und-verantwortung-anbinden.md); hier
@@ -73,7 +73,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Direkte Änderung:** `change` führt `LINK`, `RELINK` und `UNLINK` im Startzustand aus und beendet ihn mit der
       zweiten Person; danach verlangt sie eine Zustimmung.
 - [ ] **Anforderung mit Zustimmung:** `requestChange`, `approveChange`, `rejectChange` und `withdrawChange` samt Verfall
-      und Entfall, je mit genau einem Endzustand.
+      und Entfall, auch nach einem Restore mit Angabe, je mit genau einem Endzustand.
 - [ ] **Vertrag im Testkit:** Vertragsfälle zu beiden laufen gegen Double und Umsetzung, die Fälle der Gleichzeitigkeit
       nach `SPEC-349` Nr. 5 an PostgreSQL.
 
@@ -110,7 +110,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-identity/src/main/` (`PrincipalRecords.kt`, Umsetzung von `PrincipalLinkPort`) | update / neu | Schreibende Operationen, Startzustand, Audit |
 | `iam/application/open-iam-identity/src/main/` (Paket `adapter.driving`) | neu | Worker für den Verfall |
 | `iam/application/open-iam-identity/src/main/resources/META-INF/open-iam/schema/open-iam-identity.yaml` | update | Tabellen `iam_principal_request` und `iam_principal_request_entry` |
-| `iam/application/open-iam-identity/src/main/` (`IdentityMutationParticipant.kt`, `IdentityLifecycleRecorder.kt`) | update | Entfall offener Anforderungen beim Löschen und bei der Sicherheitssperre; Ruheeinträge bei `LINK` und `RELINK` |
+| `iam/application/open-iam-identity/src/main/` (`IdentityMutationParticipant.kt`, `IdentityLifecycleRecorder.kt`) | update | Entfall offener Anforderungen beim Löschen, bei der Sicherheitssperre und nach einem Restore (`applyRestore`); Ruheeinträge bei `LINK` und `RELINK` |
 | `iam/testing/open-iam-testing/src/main/` | neu | Vertrag der Änderung und Double |
 | `iam/application/open-iam-identity/src/test/` | update | Einheitsfälle, Vertragslauf |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | update | Schema, Fälle der Gleichzeitigkeit |
@@ -166,8 +166,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Wiederöffnen ohne Träger:** Kein Slice baut `PrincipalBootstrapPort`. Bis dahin kann der Betreiber den Startzustand
-  nicht öffnen. — **Ausgang:** bei der Closure.
+- **Zwischenstand ohne Wiederöffnen:** Bis [slice-749](slice-749-startzustand-durch-den-betreiber-wieder-oeffnen.md) in
+  `done/` liegt, kann der Betreiber den Startzustand nicht öffnen. — **Ausgang:** bei der Closure.
 - Die Bedingung entscheidender Handlungen hängt an der Policy;
   [slice-161](slice-161-pol-ct-06-entscheidende-handlung-ueber-den-autorisierungsschritt.md) belegt sie am
   Autorisierungsschritt und kann Abweichungen zeigen. — **Ausgang:** bei der Closure.
