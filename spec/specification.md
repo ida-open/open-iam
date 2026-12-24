@@ -4046,15 +4046,17 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      gegen Nr. 6, ist die Signatur jedes Prüfpunkts mit dieser `keyId` ungültig (`CHECKPOINT_SIGNATURE_INVALID`).
 5. **Restore:** Nach der Wiederherstellung der Datenhaltung und bevor die Installation Anfragen annimmt, führt die
    Initialisierung mit `RestoreNotice` (SPEC-428 Nr. 3 d) und Nr. 6) für jeden Mandanten des wiederhergestellten
-   Mandantensatzes (aufsteigend nach `tenantId`, SPEC-301 Nr. 7) je `restoreId` einmal
+   Mandantensatzes (aufsteigend nach `tenantId`, SPEC-301 Nr. 7)
    `AuditRecovery.recordRestore(tenantId, restoreId, restoredAt, lastKnownSequence?): Boolean` aus; `restoredAt` stammt
-   aus der Restore-Angabe, `lastKnownSequence` nennt der Betreiber je Mandant:
+   aus der Restore-Angabe, `lastKnownSequence` nennt der Betreiber je Mandant. Gerufen wird es bei jeder
+   Initialisierung mit `RestoreNotice`; bei schon erfasster `restoreId` fügt es kein Ereignis an, holt allein einen
+   ausstehenden Prüfpunkt nach (g) nach und liefert denselben Wert wie beim ersten Mal:
    - (a) Es liest den wiederhergestellten Kettenkopf und den jüngsten wiederhergestellten Prüfpunkt (`sequence` r). Ohne
      Prüfpunkt ist r = 0. (b) bis (d) entfallen in zwei Fällen, die Prüfung nach (e) findet in beiden statt:
      - Ein Mandant in `DELETED` führt weder Ereignis noch Prüfpunkt. An eine entfernte Kette fügt der Restore nichts an.
-     - Das erste vorhandene Ereignis der Kette eines Mandanten schließt an die Kettenwurzel an, und sein `occurredAt`
-       liegt nach `restoredAt`: Der Mandant ist nach dem Restore angelegt und gehört nicht zum wiederhergestellten
-       Bestand. Allein dann liefert `recordRestore` `false`, sonst `true`, auch bei schon erfasster `restoreId`.
+     - Das erste vorhandene Ereignis der Kette eines Mandanten schließt an die Kettenwurzel an, ist kein
+       `AUDIT_RESTORE`, und sein `occurredAt` liegt nach `restoredAt`: Der Mandant ist nach dem Restore angelegt und
+       gehört nicht zum wiederhergestellten Bestand. Allein dann liefert `recordRestore` `false`, sonst `true`.
 
      Fehlt `INSTALLATION_ID` (SPEC-354), kommt es auf die Kette der Installation an: Führt sie kein Ereignis und keinen
      Prüfpunkt, entfallen für sie (b) bis (d) und die Prüfung; sonst scheitert die Initialisierung mit
