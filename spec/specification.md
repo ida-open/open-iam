@@ -4092,7 +4092,12 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      `1970-01-01T00:00:00Z` bis `restoredAt`: Die neuen Nummern liegen über jeder verlorenen, sodass ein später
      genannter Wert von vor dem Restore in der Lücke liegt und eine Kürzung nach dem Restore als
      `CHECKPOINT_NEWEST_MISSING` gemeldet wird. Nennt der Betreiber ein L unter der höchsten verlorenen Nummer, werden
-     Nummern erneut vergeben, und ein verlorener Wert darüber erscheint als Befund.
+     Nummern erneut vergeben, und ein verlorener Wert darüber erscheint als Befund. Ist beim Erfassen einer neuen
+     `restoreId` n größer als 2^53 − 1, die höchste ganze Zahl in einem Audit-Ereignis (SPEC-440 Nr. 6 d)), stammt das
+     aus einem beschädigten Bestand. Abweichend vom Start mit schadhaftem Prüfpunkt oben scheitert die Initialisierung
+     dann mit `PERSISTENCE_UNAVAILABLE` und `sequence` in `parameter`, bei der Kette eines Mandanten mit dessen
+     `tenantId`; an diese Kette ist nichts angefügt. Bei schon erfasster `restoreId` gilt diese Grenze nicht: Der Start
+     läuft weiter, und die Prüfung meldet den Schaden.
    - (e) Danach lässt das Framework offene Anforderungen der Principal-Zuordnung entfallen (SPEC-346 Nr. 8), schließt
      offene Öffnungen (SPEC-347 Nr. 6), verwirft Läufe, offene Zuordnungen von Konten und Bindungen nach SPEC-366 Nr. 8,
      lässt vorgelegte Kampagnenstarts verfallen (SPEC-312 Nr. 7 e)), sperrt den automatischen Entzug bestehender
@@ -17479,8 +17484,11 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    initialisieren gleichzeitig; ihre Schreibschritte gelingen je Datensatz genau einmal, eine Löschung aus dem
    Löschprotokoll nach SPEC-125 g) (7).
 6. **Restore-Angabe:** Dass die Datenhaltung zurückgesetzt wurde, nennt der Betreiber; die Komposition reicht
-   `RestoreNotice` durch. `restoreId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]`. Der Konstruktor weist einen anderen
-   Text mit `IllegalArgumentException` ab, bevor der Port aufgerufen wird. `lastKnownSequences` ordnet der textuellen
+   `RestoreNotice` durch. `restoreId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]`. `restoredAt` liegt von
+   `1970-01-01T00:00:00Z` bis einschließlich zum Ende des Jahres 9999 in UTC. Jeder Wert in `lastKnownSequences` und der
+   von `installationSequence` ist eine ganze Zahl von 0 bis einschließlich 10^15; 0 heißt, dass es für die Kette nie
+   einen Prüfpunkt gab. Der Konstruktor weist jede Angabe außerhalb dieser Formen mit `IllegalArgumentException` ab,
+   bevor der Port aufgerufen wird; ihr Text nennt das Feld, nicht den Wert. `lastKnownSequences` ordnet der textuellen
    `tenantId` die letzte bekannte `sequence` der Kette des Mandanten zu. Ein fehlender Eintrag entspricht der fehlenden
    Angabe nach SPEC-222 Nr. 5. Ein Eintrag für eine `tenantId`, die der wiederhergestellte Stand nicht führt, hindert
    die Initialisierung nicht und wirkt auf keine Kette; je solchem Eintrag entsteht ein Logeintrag `WARN` mit der
@@ -36399,3 +36407,4 @@ Ziel nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, i
 | 2026-12-24 | Klargestellt: Ein Entwurf, den ein Connector im Ziel füllt, darf auch nach dem Ende des Aufrufs, nach einer getrennten Verbindung und nach gescheitertem Verwerfen durch keinen anderen wirksam werden; steht das nicht fest, ist das Ergebnis `UNKNOWN`, und `lateEffectBound` umfasst auch diese Zeit. Nach einer verlorenen Sperre füllt, übernimmt und verwirft er nichts mehr. `PTC-CT-17` ergänzt (SPEC-678 Nr. 1, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | `PTC-CT-17` ergänzt: Verliert das Konto nach dem Füllen eines Entwurfs das Recht auf einen geänderten Inhalt, darf der Entwurf ebenso wenig durch einen anderen wirksam werden (SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | Klargestellt: Endet ein `apply` ohne `PROCEED` mit `UNKNOWN`, weil sein Entwurf im Ziel noch wirksam werden kann, führt die Bibliothek den Aufruf auch dann als offen, wenn der Worker den Auftrag inzwischen verloren hat; ein Entzug, den er zurücknehmen kann und der schon `VERIFIED` ist, wird außer für `iam` erneut geschuldet. Der Logeintrag nennt `SENT_POSSIBLE` statt `NOT_SENT`. `PRV-CT-05` ergänzt (SPEC-119 Nr. 3, SPEC-128, SPEC-677 Nr. 3, Nr. 7 a) und Nr. 9 a), SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-24 | Klargestellt: `RestoreNotice` begrenzt `restoredAt` und die letzten bekannten Nummern, 0 heißt „nie ein Prüfpunkt“; eine Angabe außerhalb weist der Konstruktor ab. Lässt sich beim Erfassen eines Restores nach einer beschädigten gespeicherten Nummer keine höhere mehr vergeben, scheitert die Initialisierung mit `PERSISTENCE_UNAVAILABLE` (SPEC-428 Nr. 6, SPEC-222 Nr. 5 (d)) ([LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
