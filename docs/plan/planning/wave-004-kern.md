@@ -83,7 +83,7 @@ vergessen wird.
 | [slice-735](in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) | Wartende Prozessinstanzen ohne Broker nach dem Commit fortsetzen | SPEC-492, SPEC-440, SPEC-462 |
 | [slice-296](in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) | Deklarierte Prozessereignisse erzeugen | SPEC-402, SPEC-462, SPEC-465 |
 | [slice-280](in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | Schlüsselabgleich und Anlage der Pseudonymisierungsläufe | SPEC-236, SPEC-241, SPEC-495 |
-| [slice-602](open/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) | Ziel nur mit handelndem Principal entfernen | SPEC-357, SPEC-368, SPEC-440, [ADR-0161](../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) |
+| [slice-602](in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) | Ziel nur mit handelndem Principal entfernen | SPEC-357, SPEC-368, SPEC-440, [ADR-0161](../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) |
 | [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy im Referenzweg | SPEC-382, SPEC-384 |
 | [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) | Einzelschreiber, Angebotslage und Verknüpfungslage bauen | SPEC-402, SPEC-424, SPEC-082, [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
 | [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
@@ -117,6 +117,8 @@ vergessen wird.
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Vollständige produktive BusinessLogicRuntime (übernimmt slice-305) | SPEC-025, SPEC-027, SPEC-238, SPEC-456 |
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
 | [slice-446](open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von blf-testing | SPEC-443, SPEC-357, SPEC-336, SPEC-128, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299 |
+| [slice-743](open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) | Freigabeschlüssel der Installation übernehmen | SPEC-336, SPEC-446, SPEC-352, SPEC-354 |
+| [slice-745](open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) | Abweisungen am Aussteller erfassen und begrenzen | SPEC-300, SPEC-352, SPEC-446, SPEC-486, [ADR-0093](../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) |
 | [slice-290](open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Engine-Limits und Fehlerdaten am Laufzeiteinstieg binden | SPEC-043, SPEC-047, SPEC-127 |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
 | [slice-567](open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) | Fehlerbehandlung der Worker nach `java.lang.Error` | SPEC-486, SPEC-531, SPEC-382 |
@@ -287,19 +289,17 @@ vergessen wird.
   Abweisungen bei Löschung sowie direkten und eingebetteten Relationsänderungen aus `SEC-103` (a)).
 - Fall `revokedAt` gleich dem Zeitpunkt der Aktivierung (`SPEC-041` e)); Freigabenachweis der Regelpakete:
   Base64-Form, Vergleich, `signedAt` (`slice-110`); Installations-Allowlist der Freigabeschlüssel, mit `actor` und
-  `WARN` samt `scope` nach `SPEC-336` Nr. 1 (Träger: der Slice, der `AllowlistPort` für `INSTALLATION` baut, vor der
-  Closure der Welle zu benennen), und vollständige Initialisierung von `AllowlistPort`; die Mandanten-Übernahme mit
+  `WARN` samt `scope` nach `SPEC-336` Nr. 1, und Abweisung vor der Initialisierung (Träger:
+  [slice-743](open/slice-743-freigabeschluessel-der-installation-uebernehmen.md)); die Mandanten-Übernahme mit
   kanonischer Schlüsselprüfung ist in
   [slice-269](done/wave-003-persistenz/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) belegt.
 - Pflichtfälle zu `SPEC-454` Nr. 7, benannt statt gebaut: Vormerken ohne wartende Instanz setzt nichts, eine Instanz
   in anderem Zustand als wartend wird nicht vorgezogen, die wartende wird mit und ohne Adapter auf `now` gesetzt
   (`slice-093`).
-- Obergrenze der Abweisungen am Aussteller (`SPEC-352` Nr. 7): in `blf-security` der Zählerdatensatz
-  `blf_installation_issuer_rejection` mit Schemaressource, das Sammelereignis `ISSUER_REJECTION_SUMMARY` mit Feld
-  `rejectionSummary` und Aktion im Audit-Ereignis, die Metrik `blf.issuer.rejections` und die Konfigurationswerte
-  `ISSUER_REJECTION_LIMIT` und `ISSUER_REJECTION_WINDOW` samt Umsetzung von `IssuerRejectionPort` (die Art in
-  `BackgroundWork` trägt `slice-179` ); liest vor dem Bauen `SEC-112` bis `SEC-114` und `E2E-056`; Trigger: Start
-  des Slice, der `blf-security` an den Zähler bindet.
+- Obergrenze der Abweisungen am Aussteller (`SPEC-352` Nr. 7): Zähler, Sammelereignis, Metrik, Konfigurationswerte und
+  Umsetzung von `IssuerRejectionPort` in `blf-security` (Träger:
+  [slice-745](open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md)). `ISO-09`, `SEC-112` und `SEC-114`
+  trägt slice-511, das Zählen der Mandantenverwaltung slice-510, `SEC-113` und `E2E-056` slice-512.
 - Liest vor dem Bauen: `slice-017` M-13 zum Prüfwert der Urheber (`SPEC-402`).
   [Slice 300](done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) belegt die getrennten Folgen
   der Abweisung für direkte Prozessbefehle (`SPEC-401` Nr. 3 e) (3), CO-008 R-12).
@@ -401,8 +401,8 @@ vergessen wird.
   scheiternden Übernahme desselben Mandanten beginnt, wird mit `RULE_PACKAGE_NOT_APPROVED` abgewiesen, eine nach
   einer gelungenen gegen deren Stand geprüft. Mutationen: Sperre entfernt und je Aufruf neu angelegt; eine gröbere
   Sperre über mehrere Mandanten ist für die Reihenfolge äquivalent. Der Versionsschutz der konkurrierenden Übernahme
-  (Zeile darüber) trägt diese Reihenfolge nicht. Trigger: Start des Slice, der `AllowlistPort` produktiv anschließt,
-  oder eines Slice, der `ordered` ändert.
+  (Zeile darüber) trägt diese Reihenfolge nicht. Träger ist
+  [slice-743](open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) mit Zelle I13; er ändert `ordered`.
 - `PSEUDO-E2E-011` (`SPEC-242`) beim Bau der produktiven Kern-Pseudonymisierung: Provider-/Tresorausfall, fehlender
   aktiver Schlüssel und Siegelungsgrenze prüfen, mit unverändertem Objekt, Tresor und Outbox, neutraler Antwort und
   Log ohne Klartext sowie erfolgreicher Wiederholung nach Wiederherstellung (`slice-225`).
@@ -658,7 +658,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) nach slice-302 und
     slice-303.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-448, slice-571 und
-    slice-602 → slice-446.
+    slice-602 → slice-446 → slice-743. slice-743 steht nach slice-446, weil beide `TenantAllowlist.kt`, das Double und
+    die Szenarien ändern und slice-446 `actor` und `WARN` einführt. In dieser Welle wartet kein Slice auf slice-743; er
+    liegt vor ihrer Closure in `done/`, weil slice-712 in `wave-005-iam` den Stand der Installation braucht.
+  - Abweisungen am Aussteller: slice-280 → slice-745 → slice-567. slice-280 legt den ersten Worker in `blf-security` an
+    und ändert dieselbe Schemaressource; slice-567 behandelt danach alle Worker. slice-745 hängt nicht an slice-743.
   - Regelwirkungen, Prozessausdrücke, Runtime, Engine-Grenzen und Worker:
     slice-317 → slice-302 → slice-303 → slice-312 → slice-304 → slice-290 → slice-567 (vollständige
     Writerintegration von 302 nach 317, disjunkte 302-Grundlagen wie unten).
