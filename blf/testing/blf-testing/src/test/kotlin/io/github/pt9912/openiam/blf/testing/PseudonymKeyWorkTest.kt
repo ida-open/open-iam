@@ -203,7 +203,8 @@ class PseudonymKeyWorkTest {
 
     /**
      * Läuft ein Abgleich, bearbeitet ein zweiter Aufruf derselben Instanz ihn nicht: weder während des Aufrufs am
-     * Provider noch, wenn beide ihn als fällig gelesen haben. Das gilt beim ersten Abgleich und beim folgenden.
+     * Provider noch, wenn beide ihn als fällig gelesen haben und der andere eine spätere Uhrzeit trägt. Das gilt beim
+     * ersten Abgleich und beim folgenden.
      *
      * @spec SPEC-486 Nr. 1
      */
@@ -220,8 +221,7 @@ class PseudonymKeyWorkTest {
             }
         }
         val clock = Clock {
-            inClock?.also { inClock = null }?.invoke()
-            welt.now
+            welt.now.also { inClock?.also { inClock = null }?.invoke() }
         }
         val results = mutableListOf<WorkResult>()
         for (first in listOf(true, false)) {
@@ -239,7 +239,10 @@ class PseudonymKeyWorkTest {
             if (!first) racing.runTenant(a)
             welt.now = welt.now.plusSeconds(60)
             read = 0
-            inClock = { results += racing.runTenant(a) }
+            inClock = {
+                welt.now = welt.now.plusNanos(1)
+                results += racing.runTenant(a)
+            }
             results += racing.runTenant(a)
             assertEquals(listOf(WorkResult(1, false), WorkResult(0, false)), results, "beide fällig, erster $first")
             assertEquals(1, read)
