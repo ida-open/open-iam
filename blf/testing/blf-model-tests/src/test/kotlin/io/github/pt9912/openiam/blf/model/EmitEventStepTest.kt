@@ -78,5 +78,7 @@ class EmitEventStepTest {
             .content.processes.single().steps
         assertEquals(listOf(Step.EmitEvent("melden", null, "Unbekannt.v1")), steps)
         assertEquals("$.processes[0].steps[0].payload", rejected(file(emit("melden", ""","payload":{}""")), null))
+        val empty = file(emit("melden", type = """"eventType":"""""))
+        assertEquals("$.processes[0].steps[0].eventType", rejected(empty, null))
     }
 }

@@ -128,8 +128,8 @@ class ProzessEreignisDurchstichTest {
 
     /**
      * Der Lauf geht über Regelschritt und `BRANCH` zu zwei Ereignissen; je Commit steht höchstens eines mehr in der
-     * Outbox. Zwei Mandanten führen dieselbe Definition und dieselbe Korrelationskennung. Die Identität ändert sich nach
-     * dem Auslöser; das Ereignis nennt ihre Version beim Schritt.
+     * Outbox. Zwei Mandanten führen dieselbe Definition und dieselbe Korrelationskennung. Die Identität wechselt nach
+     * dem Auslöser die Version; das Ereignis nennt die beim Schritt.
      *
      * @spec SPEC-462 Schritttabelle EMIT_EVENT
      * @spec SPEC-465 Nr. 1 und 4

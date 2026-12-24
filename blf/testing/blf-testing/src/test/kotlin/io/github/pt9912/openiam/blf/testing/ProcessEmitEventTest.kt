@@ -171,7 +171,8 @@ internal class ProcessEmitEventTest {
             assertEquals(if (exists) 3L else 1L, body(entry)["aggregateVersion"], label)
             val payload = body(entry)["payload"] as Map<*, *>
             val type = if (exists) "identity" else afterDeletion
-            assertEquals(listOfNotNull("definitionId", "instanceId", type?.let { "typeId" }).toSet(), payload.keys, label)
+            val keys = setOf("definitionId", "instanceId") + listOfNotNull(type?.let { "typeId" })
+            assertEquals(keys, payload.keys, label)
             assertEquals(type, payload["typeId"], label)
         }
     }

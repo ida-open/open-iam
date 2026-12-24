@@ -111,7 +111,7 @@ class ProzessBrokerDurchstichTest {
     }
 
     /**
-     * Nach dem Löschen bleibt das Objekt der Instanz das Objekt des Ereignisses, mit Version 1 und dem Typ des Auslösers.
+     * Nach dem Löschen bleibt das Objekt der Instanz das des Ereignisses, mit Version 1 und dem Typ des Auslösers.
      *
      * @spec SPEC-465 Nr. 4
      */

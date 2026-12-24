@@ -146,7 +146,8 @@ class BasiskompositionTest {
                 failure.code to failure.parameter, "$types")
         }
         val valid = listOf("A.v1", "Abc1.v10", "a.v1", "ObjectChanged.v1")
-        assertEquals(valid, Basiskomposition.prozessDeklarationen(valid).eventTypes.filter { it.declared }.map { it.type })
+        val declared = Basiskomposition.prozessDeklarationen(valid).eventTypes.filter { it.declared }
+        assertEquals(valid, declared.map { it.type })
     }
 
     /** @spec SPEC-005 Nr. 5 a) */

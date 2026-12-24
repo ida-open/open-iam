@@ -5,7 +5,7 @@ import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 
 /**
- * Ereignistypen, die die Anwendung deklariert (SPEC-005 Nr. 5 a)): Jeder Name entspricht als Ganzes [NAME], steht einmal
+ * Ereignistypen, die die Anwendung deklariert (SPEC-005 Nr. 5 a)): Jeder Name entspricht ganz [NAME], steht einmal
  * und gleicht keinem aus [FRAMEWORK]; sonst endet [of] mit `EVENT_CONFIGURATION_INVALID`.
  */
 internal object DeklarierteEreignistypen {
