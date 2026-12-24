@@ -94,6 +94,10 @@ recalculation-stand-upgrade: ## Altbestand prüfen und Berechnungsstand-Schema i
 recalculation-block-upgrade: ## Spalte der beitragenden Aufträge an den Vermerken in einer Transaktion installieren
 	@bash tools/repo/recalculation-block-upgrade.sh
 
+.PHONY: value-form-upgrade
+value-form-upgrade: ## Bestand in die Formtabellen der Werte einer Schemadatei in einer Transaktion übernehmen
+	@bash tools/repo/value-form-upgrade.sh
+
 .PHONY: process-activation-upgrade
 process-activation-upgrade: ## Entwicklungsaltbestand prüfen und Prozessaktivierungstabellen gemeinsam installieren
 	@bash tools/repo/process-activation-upgrade.sh

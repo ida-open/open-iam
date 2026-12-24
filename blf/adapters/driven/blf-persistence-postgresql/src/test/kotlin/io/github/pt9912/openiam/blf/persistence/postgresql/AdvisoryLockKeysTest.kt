@@ -24,6 +24,7 @@ internal class AdvisoryLockKeysTest {
             expected("open-iam/counter/v1\u0000package\u0000werkstatt\u0000paket-1"),
             AdvisoryLockKeys.counter(tenant, "paket-1"),
         )
+        assertEquals(expected("open-iam/value-form-upgrade/v1"), AdvisoryLockKeys.valueFormUpgrade())
     }
 
     /** Rechtezähler, leere Paketkennung, Pakete und Mandanten sperren je eigenen Schlüssel. */

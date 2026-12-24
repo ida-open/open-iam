@@ -161,7 +161,8 @@ class ToolConnectionTest {
     }
 
     /**
-     * Die Profile, die vor der Verbindung allein eine DDL-Datei lesen, enden wie jede unbehandelte Ausnahme mit 1.
+     * Die Profile, die vor der Verbindung allein eine DDL-Datei lesen, enden wie jede unbehandelte Ausnahme mit 1,
+     * ebenso das Profil der Formtabellen der Werte mit gültiger Schemadatei und Frist.
      * @spec LH-FA-15 · keine Secret-Ausgabe
      */
     @Test
@@ -180,6 +181,17 @@ class ToolConnectionTest {
             assertTrue(output.contains("Keine Verbindung mit der Adresse aus $variable"), output)
             assertFalse(output.contains(PASSWORD), output)
         }
+
+        val variable = "OPENIAM_VALUE_FORM_UPGRADE_JDBC_URL"
+        val schema = valueFormSchema(directory, valueFormDocument())
+        Files.writeString(Files.createDirectory(directory.resolve(VALUE_FORMS)).resolve("up.sql"), "SELECT 1")
+        val environment = mapOf(variable to PORT_IS_PASSWORD, ValueFormUpgradePlan.SCHEMA to schema,
+            ValueFormUpgradePlan.RETENTION to "30")
+        val (status, output) = start("Referenzschema", environment, directory.toString(), "value-form-upgrade")
+
+        assertEquals(1, status, output)
+        assertTrue(output.contains("Keine Verbindung mit der Adresse aus $variable"), output)
+        assertFalse(output.contains(PASSWORD), output)
     }
 
     /**

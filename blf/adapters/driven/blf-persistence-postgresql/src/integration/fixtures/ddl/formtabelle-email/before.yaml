@@ -1,0 +1,19 @@
+name: "open-iam"
+schema_format: "1.0"
+tables:
+  obj_contract_object:
+    columns:
+      a_email: { type: text }
+      a_mobilephone: { type: text }
+      a_name: { required: true, type: json }
+      a_token: { type: text }
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, a_token], name: ix_122dcb7eedd3d297 }
+      - { columns: [tenant_id, a_mobilephone], name: ix_cfce72710b507a48 }
+      - { columns: [tenant_id, a_email], name: ux_8363696670f6e545, unique: true }
+    primary_key: [tenant_id, id]
+version: "1.0.0"

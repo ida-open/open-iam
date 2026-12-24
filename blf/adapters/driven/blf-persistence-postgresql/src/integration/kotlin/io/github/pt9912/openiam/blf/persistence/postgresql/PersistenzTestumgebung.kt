@@ -29,7 +29,7 @@ class PersistenzTestumgebung : AutoCloseable {
             val paare = listOf(
                 AUFTRAG_AKTUELL, AUFTRAG_HISTORISCH, BERECHNUNGSSTAND_VORHER, PROZESSAKTIVIERUNG_VORHER,
                 URHEBERSTAENDE_VORHER, URHEBERVERTRAG, URHEBERVERTRAG_VORHER,
-                GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN,
+                FORMTABELLEN_VORHER, GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN,
                 REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER,
             )
             for (name in paare) {
@@ -79,6 +79,7 @@ class PersistenzTestumgebung : AutoCloseable {
             REFERENZSCHEMA, "referenzschema_ohne_restrict", BERECHNUNGSSTAND_VORHER,
             UPGRADE_VORHER, URHEBERSTAENDE_VORHER -> DdlFixtureQuellen.registryStoreTypes
             URHEBERVERTRAG, URHEBERVERTRAG_VORHER -> DdlFixtureQuellen.standCauseTypes
+            FORMTABELLEN_VORHER -> DdlFixtureQuellen.valueFormTypes
             LISTENOBJEKT -> DdlFixtureQuellen.listenobjektTypes
             POLICYDATEN -> DdlFixtureQuellen.policyDataTypes
             SCHEMAABLEITUNG -> DdlFixtureQuellen.schemaAbleitungTypes
@@ -149,6 +150,7 @@ class PersistenzTestumgebung : AutoCloseable {
         const val URHEBERSTAENDE_VORHER = "urheberstaende-vorher"
         const val URHEBERVERTRAG = "urhebervertrag"
         const val URHEBERVERTRAG_VORHER = "urhebervertrag-vorher"
+        const val FORMTABELLEN_VORHER = "formtabellen-vorher"
         const val GRUNDSCHEMA = "grundschema"
         const val LISTENOBJEKT = "listenobjekt"
         const val REFERENZSCHEMA = "referenzschema"
