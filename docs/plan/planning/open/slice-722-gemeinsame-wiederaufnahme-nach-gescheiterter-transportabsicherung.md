@@ -10,7 +10,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) d), f)
 
-**Berührte Spec-Stellen:** `SPEC-119` Nr. 3 d) · `SPEC-483` Nr. 6 · `SPEC-155` (`PROV-E2E-003`, gelesen)
+**Berührte Spec-Stellen:** `SPEC-119` Nr. 3 d) · `SPEC-483` Nr. 6 · `SPEC-139` (Gründe, gelesen) · `SPEC-155`
+(`PROV-E2E-003`, gelesen)
 
 **Verantwortlich:** —
 
@@ -26,7 +27,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 IAM-Provisionierung mit einer Entscheidung wieder auf, statt jeden einzeln.
 
 **Herkunft:** am 2026-12-24 mit dem Text zum Warten bei gescheiterter Transportabsicherung angelegt; für `iam` bleibt
-der dauerhafte Fehler, allein die gemeinsame Wiederaufnahme wird weiter. Der Operator hat den Bau nicht freigegeben.
+der dauerhafte Fehler, allein die gemeinsame Wiederaufnahme wird weiter. Der Operator hat den Bau am
+2026-12-24 freigegeben.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -81,23 +83,31 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 |---|---|---|
 | `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | KDoc von `resumeTarget`: beide Gründe |
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ResumeTargetScenarios.kt` | update | WA-1 bis WA-3; Menge in `effect` |
-| `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/memory/MemoryOrderBatch.kt`, Katalog der Verletzungen | update | Double und rote Umsetzungen |
+| `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/memory/MemoryOrderBatch.kt`, `iam/testing/open-iam-testing/src/test/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderCatalog.kt` | update | Menge des Doubles, drei neue Verletzungen |
+| `docs/user/ziele-und-quellen.md` | update | Schritt 3 unter „Entscheiden“: auch `TRANSPORT_NOT_SECURED`, nachdem die Ursache behoben ist |
+| `spec/architecture.md` | update | `resumeTarget`, Diagramm und Text: beide Gründe wie in `SPEC-483` Nr. 6 |
 | `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Zeilen der geänderten Läufe; Matrix neu erzeugt |
 
 Alle Zellen laufen als Vertragsfälle in `make contract-test`.
 
 | Zelle | Träger | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
-| WA-1 Menge | `SPEC-483` Nr. 6 | Aufträge eines Ziels in `QUARANTINED` mit `RETRIES_EXHAUSTED` und mit `TRANSPORT_NOT_SECURED`: beide `RESUMED`, `RECONCILING`, beide Zähler 0, je ein `PROVISIONING_DECISION` | Allein `RETRIES_EXHAUSTED` zählt |
-| WA-2 Übrige Gründe | `SPEC-483` Nr. 6 | `PRIVILEGE_EXCEEDED` und jeder andere Grund, auch ein Auftrag mit dem Code `CONNECTOR_PERMANENT_FAILURE` und anderem Grund: unverändert, nicht genannt | Menge nach dem Code statt nach dem Grund |
-| WA-3 Überholt | `SPEC-119` Nr. 3 d) | Überholter Auftrag mit `TRANSPORT_NOT_SECURED`: bleibt `QUARANTINED`, `REJECTED` mit `PROVISIONING_RESUME_REJECTED`, erfasst | Überholter Auftrag aufgenommen |
+| WA-1 Menge | `SPEC-483` Nr. 6, `POR-SC-07` | Aufträge eines Ziels in `QUARANTINED` mit `RETRIES_EXHAUSTED` und mit `TRANSPORT_NOT_SECURED`, beide mit Zählern über 0: je `RESUMED` ohne Code, `RECONCILING`, beide Zähler 0, Version um eins höher | Neu `SET_ONLY_RETRIES_EXHAUSTED`: allein `RETRIES_EXHAUSTED` zählt |
+| WA-2 Übrige Gründe | `SPEC-483` Nr. 6, `POR-SC-07` | Je ein Auftrag mit jedem der zwölf übrigen Gründe der Tabelle in `SPEC-139`: unverändert, nicht genannt. `CONNECTOR_PERMANENT_FAILURE` entfällt dort als Grund, es ist ein `ErrorCode` | Neu `SET_ALL_PERMANENT_REASONS`: jeder Grund mit dem Audit-Ergebnis `PERMANENT_FAILURE` zählt; Bestand `SET_IGNORES_REASON` |
+| WA-3 Überholt | `SPEC-119` Nr. 3 d), `POR-SC-07` | Überholter Auftrag mit `TRANSPORT_NOT_SECURED`: bleibt unverändert `QUARANTINED`, die Antwort nennt ihn mit `REJECTED` | Neu `SUPERSEDED_TRANSPORT_RESUMED`: allein dieser wird aufgenommen; Bestand `SUPERSEDED_RESUMED` |
+
+Die drei neuen Verletzungen stehen in `BatchDefect` und in `ProvisioningOrderCatalog.batches`, je mit genau
+`POR-SC-07`. Grenze der Teststufe: `PROVISIONING_DECISION` und der Code `PROVISIONING_RESUME_REJECTED` sind am Vertrag
+nicht beobachtbar (Grenze `NO_RESUME` von `POR-SC-07`); beides belegt `PROV-E2E-003` in
+[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 **Satztabelle:**
 
 | Stelle | Ausgang |
 |---|---|
-| `SPEC-119` Nr. 3 d), Menge und Wirkung | WA-1, WA-2 |
-| `SPEC-119` Nr. 3 d), überholter Auftrag | WA-3 |
+| `SPEC-119` Nr. 3 d), Menge und Wirkung am Auftrag | WA-1, WA-2 |
+| `SPEC-119` Nr. 3 d), überholter Auftrag bleibt, `REJECTED` | WA-3 |
+| `SPEC-119` Nr. 3 d), `PROVISIONING_DECISION` mit `RESUMED` und `REJECTED`, Code `PROVISIONING_RESUME_REJECTED`, zuerst lesen | [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), `PROV-E2E-003` (Zelle SW-1) |
 | `PROV-E2E-003` | [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), vollständig |
 | Berechtigung, leere Menge, nicht lesbare Aufträge | Bestand der Szenarien |
 
@@ -105,7 +115,7 @@ Alle Zellen laufen als Vertragsfälle in `make contract-test`.
 
 | Achse | Stände |
 |---|---|
-| Grund | `RETRIES_EXHAUSTED` · `TRANSPORT_NOT_SECURED` · anderer |
+| Grund | `RETRIES_EXHAUSTED` · `TRANSPORT_NOT_SECURED` · je einer der zwölf übrigen |
 | Auftrag | aktuell · überholt; dieses · anderes Ziel |
 
 ## 4. Trigger
@@ -113,7 +123,8 @@ Alle Zellen laufen als Vertragsfälle in `make contract-test`.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`): Ein Reviewer hat WA-1 bis WA-3 gegen die Spezifikation gelesen; der Bericht liegt
-nach der Vorlage unter `docs/reviews/`.
+nach der Vorlage unter `docs/reviews/`. Erfüllt am 2026-12-24
+([Bericht](../../../reviews/2026-12-24-slice-722-plan-review.md)); seine Befunde sind in diesen Plan eingearbeitet.
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` nennt in §3 `ProvisioningOrders.kt` oder
 `ResumeTargetScenarios.kt`, und der Operator hat den Bau freigegeben. Er wartet nicht auf die Eröffnung der Welle,
@@ -152,7 +163,17 @@ Entsteht bei der Closure.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
 [harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)).
 
-**Vorgelagert — offene Beobachtungen sichten:** beim Übergang nach `next/` gegen das
-[Register](../observations/README.md).
+**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-24 gegen das
+[Register](../observations/README.md). Für den Bau gelten:
+
+- `BEO-ALL/double-und-adapter-weichen-an-randform-ab` (offen): Heute gibt es allein das Double. WA-2 nennt deshalb jeden
+  Grund einzeln, damit die Umsetzung in slice-512 dieselbe Menge trifft.
+- `BEO-ALL/orakel-trennt-abweisungswege-mit-gleichem-code-nicht` (offen): `REJECTED` hat mehrere Ursachen, und der
+  Vertrag zeigt den Code nicht. In WA-3 ist der Principal berechtigt, und der Auftrag betrifft nicht die eigene Person.
+- `BEO-ALL/merkmalsliste-ohne-vollstaendigkeitspruefung` (offen): Die zwölf Gründe in WA-2 hält kein Lauf gegen
+  `SPEC-139`; das Review vergleicht beide Listen.
+- `BEO-ALL/tragende-stelle-ohne-fall`, `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar` und
+  `BEO-ALL/sicht-diagramm-driftet-gegen-spezifikation` (verkörpert): getroffen durch P-1 bis P-4 des Plan-Reviews und
+  in §3 behoben.
 
 Alle berührten Sub-Areas GF.

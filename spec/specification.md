@@ -29095,12 +29095,14 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      weder den Objektzustand noch eine Form unter einem anderen Schlüssel.
    - c) Ein Lauf ist idempotent; sein Fortschritt (`processed`, `total`) ist abfragbar (SPEC-252), und er wird als
      `PSEUDONYMIZATION_RUN` am Anfang und am Ende erfasst (Anzahl, keine Werte), ebenso seine Wiederaufnahme (SPEC-484
-     Nr. 4). Am Ende in `QUARANTINED` trägt das Laufereignis `outcome = QUARANTINED`. Sein `reasonCode` ist bei
-     Nichtverfügbarkeit `PSEUDONYMIZATION_UNAVAILABLE`, sonst der fachliche Fehlercode des Laufs. Fehlt ein
-     fachlicher Fehlercode, etwa nach wiederholten Lease-Abläufen, ist er `RECALCULATION_ATTEMPTS_EXHAUSTED`
-     nach SPEC-004 e). `reasonCode` beschreibt das Audit-Ereignis. Fehlertexte und interne
-     Ursachen fehlen. Das Migrationsereignis nach SPEC-239 Nr. 7 b) hat das Ergebnis `EXECUTED` und nennt seine
-     Objektzahl.
+     Nr. 4). Am Ende in `QUARANTINED` trägt das Laufereignis `outcome = QUARANTINED`. Sein `reasonCode` ist der
+     Fehlercode des letzten gescheiterten Versuchs: `PSEUDONYMIZATION_UNAVAILABLE` in den Fällen nach b) und SPEC-236
+     Nr. 5, `PERSISTENCE_UNAVAILABLE`, wenn der Versuch nach SPEC-441 Nr. 2 e) so endet, auch bei `TransactionFailed`
+     aus dem Tresor (SPEC-236 Nr. 8). Andere Codes früherer Versuche nennt das Ereignis nicht. Endete der letzte Versuch
+     ohne Fehlercode, etwa mit dem Ablauf der Lease, ist der `reasonCode` `RECALCULATION_ATTEMPTS_EXHAUSTED` nach
+     SPEC-004 e). Das gilt auch, wenn die Quarantäne im letzten Versuch nicht festgeschrieben werden konnte.
+     `reasonCode` beschreibt das Audit-Ereignis. Fehlertexte und interne Ursachen fehlen. Das Migrationsereignis nach
+     SPEC-239 Nr. 7 b) hat das Ergebnis `EXECUTED` und nennt seine Objektzahl.
 3. **Wechsel des Schlüssels:** Wird über den Port ein neuer `MAC`-Schlüssel eingeführt, bildet das Framework ab der
    Aktivierung in jeder Mutation, die den Wert setzt, die Form im Objektzustand unter der neuen `keyId` und speichert
    die Gleichheitsformen unter ihr und unter jedem weiterhin lesbaren früheren Schlüssel (SPEC-235 Nr. 7). Bestehende
@@ -36152,3 +36154,5 @@ und laufen aus `referenzanwendung/` hinter `make e2e-embedded`, nicht in der Int
 | 2026-12-24 | Restore-Angabe: Nach dem Entfernen darf der Betreiber sie bis zur Freigabe der Restore-Sperre unverändert erneut übergeben, damit nachgelieferte Nachweise Stände ergänzen; die Bedingung zum Entfernen bleibt. Die Epoche externer Entscheidungen steigt je `restoreId` einmal, auch nach einem Abbruch (SPEC-428 Nr. 3 d) und Nr. 6, SPEC-655 Nr. 2 b), SPEC-657 Nr. 3, SPEC-675 Nr. 3 b), SPEC-113, `PRV-CT-105`, `DPOL-E2E-018`) ([LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | SSH zu Zielsystemen, außer für `iam`: Der Betreiber hinterlegt je Gegenstelle Schlüssel oder ausstellende Stellen in der Zuordnung, die Bibliothek prüft sie vor jeder Anmeldung und gibt die zulässigen Verfahren vor; Ed25519 und Zertifikate im Format von OpenSSH gehören zur Voreinstellung, Abweichungen gelten je Zielbindung mit Begründung, Bericht und Audit; Zugangsdaten der Art `SSH_KEY` (SPEC-1005 bis SPEC-1007 neu, SPEC-095 f), SPEC-107, SPEC-120, SPEC-123, SPEC-141 Nr. 3, SPEC-187 Nr. 13, SPEC-202 Nr. 10, SPEC-251 Nr. 36 bis Nr. 43, SPEC-267 Nr. 1 a), SPEC-301 Nr. 2, SPEC-357 Nr. 1 und Nr. 2 b), SPEC-428 Nr. 1 und Nr. 3 e), SPEC-440 Nr. 6, SPEC-678 Nr. 1, SPEC-682, `PRV-CT-207`, `PRV-CT-208`, `PTC-CT-30`, `SPV-CT-01`, THR-022) ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben)) |
 | 2026-12-24 | Folge der Zeitgrenze und verlorene Lease: Ein schreibender Zielaufruf beginnt und endet innerhalb beider Zeitgrenzen nach `beforeWrite`, erneutes Senden braucht ein eigenes, und nach `apply` geht nichts mehr hinaus. Außer für `iam` gilt eine Operation ohne `PTC-CT-28` für sie oder für `read` als nicht nachgewiesen. Eine Übernahme nach verlorener Lease nennt im Log den früheren Halter und zählt `blf.provisioning.lease.lost`. `THR-518` und `SEC-539` neu; `PTC-CT-28`, `PRV-CT-05` und `PRV-CT-167` ergänzt (SPEC-119 Nr. 3, SPEC-128, SPEC-674 Nr. 3, SPEC-678 Nr. 1, SPEC-1008) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-24 | Klargestellt: Endet ein Lauf der Pseudonymisierung in `QUARANTINED`, ist der `reasonCode` seines Laufereignisses der Fehlercode des letzten gescheiterten Versuchs, bei `TransactionFailed` aus dem Tresor also `PERSISTENCE_UNAVAILABLE`; ohne Code bleibt es bei `RECALCULATION_ATTEMPTS_EXHAUSTED` (SPEC-241 Nr. 2 c)) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
+| 2026-12-24 | Klargestellt: Auch wenn die Quarantäne eines Laufs der Pseudonymisierung im letzten Versuch nicht festgeschrieben werden konnte, ist der `reasonCode` `RECALCULATION_ATTEMPTS_EXHAUSTED` (SPEC-241 Nr. 2 c)) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
