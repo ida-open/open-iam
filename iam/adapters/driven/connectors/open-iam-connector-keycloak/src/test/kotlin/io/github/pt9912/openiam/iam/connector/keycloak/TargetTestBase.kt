@@ -35,6 +35,7 @@ import java.time.Duration
 import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import javax.net.ssl.SSLSocket
@@ -181,16 +182,20 @@ abstract class TargetTestBase {
 
     /**
      * Ein zweiter HTTPS-Endpunkt mit dem Zertifikat für `127.0.0.1`: Auf den Aufruf [key] sendet er wörtlich [reply]
-     * und danach nichts mehr; jeden anderen Aufruf zeichnet er auf und beantwortet ihn wie [server].
+     * und danach nichts mehr; jeden anderen Aufruf zeichnet er auf und beantwortet ihn mit Status und Text der
+     * festgelegten Antwort, ohne weitere Kopfzeilen und ohne ihren Verlauf. [close] schließt auch die angenommenen
+     * Verbindungen.
      */
     internal inner class VerbatimServer(private val key: String, private val reply: String) : AutoCloseable {
         private val listener = ServerSocket(0, 0, InetAddress.getByName("127.0.0.1"))
+        private val accepted = ConcurrentLinkedQueue<Socket>()
         private val gone = CountDownLatch(1)
         val endpoint = Endpoint("https", "127.0.0.1", listener.localPort)
 
         init {
             workers.execute {
                 generateSequence { runCatching(listener::accept).getOrNull() }.forEach { plain ->
+                    accepted += plain
                     workers.execute { plain.use { runCatching { serve(it) } } }
                 }
             }
@@ -199,7 +204,10 @@ abstract class TargetTestBase {
         /** Wartet, bis der Client die Verbindung geschlossen hat, über die [reply] ging. */
         fun awaitClosed() = gone.await()
 
-        override fun close() = listener.close()
+        override fun close() {
+            listener.close()
+            accepted.forEach(Socket::close)
+        }
 
         private fun line(input: InputStream): String =
             generateSequence { input.read().takeIf { it >= 0 && it != '\n'.code }?.toChar() }.joinToString("").trimEnd('\r')
