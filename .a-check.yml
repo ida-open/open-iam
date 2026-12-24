@@ -364,8 +364,9 @@ constructs:
   - {pattern: '\bjavax\.sql\.', match: regex, adapter: [blf/adapters/driven/blf-persistence-postgresql, blf/adapters/driven/blf-archive-postgresql, iam/adapters/driven/connectors/open-iam-connector-jdbc]}
   - {pattern: '\bjavax\.naming\.', match: regex, adapter: [iam/adapters/driven/connectors/open-iam-connector-ldap, iam/adapters/driven/connectors/open-iam-connector-active-directory]}
   - {pattern: '\bcom\.sun\.jndi\.', match: regex, adapter: [iam/adapters/driven/connectors/open-iam-connector-ldap, iam/adapters/driven/connectors/open-iam-connector-active-directory]}
-  # Sperrliste der Typmodule (ADR-0074 Nr. 2 b), SPEC-076 d)) fuer Namen ohne Import: Zone ist jeder Pfad ausser iam/types/. Kein Eintrag darf
-  # einen Pfad unter iam/types/ treffen, sonst ist die Sperrliste dort still aus; eine neue Schicht kommt hierher.
+  # Sperrliste der Typmodule (ADR-0074 Nr. 2 b), SPEC-076 d)) fuer Namen ohne Import: Zone ist jeder Pfad ausser
+  # iam/types/. Kein Eintrag darf einen Pfad unter iam/types/ treffen, sonst ist die Sperrliste dort still aus; eine
+  # neue Schicht kommt hierher.
   - {pattern: '\b(java\.sql|javax|java\.io|java\.nio|java\.net|java\.lang\.reflect|java\.lang\.invoke|kotlin\.reflect\.full|jdk|sun|com\.sun)\.', match: regex, adapter: [blf/, iam/ports/, iam/domain/, iam/application/, iam/adapters/, iam/testing/, iam/bom/]}
   - {pattern: '\b(Thread|Runtime|ProcessBuilder|System|ClassLoader)\s*[.(]|\bClass\.forName\b', match: regex, adapter: [blf/, iam/ports/, iam/domain/, iam/application/, iam/adapters/, iam/testing/, iam/bom/]}
   # Abgabe an eine Coroutine oder einen anderen Thread (ARCH-NEG-40, SPEC-082). Zonen ohne Befund (a)): Testkit, die

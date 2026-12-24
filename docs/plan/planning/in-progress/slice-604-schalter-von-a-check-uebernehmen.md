@@ -130,7 +130,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 ### Abgleich mit dem Bestand (2026-12-24, Stand `5f6a97b0e`)
 
-- **Nummern:** `beispiele_soll` steht auf 43. Der Import im Typmodul wird B44, die Quelldatei ohne Schicht B45.
+- **Nummern:** `beispiele_soll` steht auf 43. Der Import im Typmodul wird B44, die Quelldatei ohne Schicht B45;
+  B46 (Kante in der Build-Datei eines Typmoduls) kam mit dem Review dazu.
 - **Liste der Importe:** Die drei Typmodule importieren allein aus `io.github.pt9912.openiam.blf.api`. Die Liste aus
   [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 2 b) deckt den Bestand;
   sie bleibt, wie sie dort steht.
@@ -171,6 +172,8 @@ Jede Zelle außer C1 läuft in `make architecture-fixtures`. „Kein Befund“ h
 | K2 | `acknowledge` an der Schicht `kern-port`, dieselben vier Quotungen | Exit 2 vor a-check (`SPEC-080`, `SPEC-082`) | wie K1 |
 | K3 | `allow` und `markers.ignore_symbols`, wie bisher | Exit 2 vor a-check (`SPEC-080`) | je Schlüssel aus der Prüfung entfernt |
 | K4 | jede Form aus K1 und K3 am Anfang der Konfiguration statt am Ende | Exit 2 vor a-check (`SPEC-080`) | die Suche liest wieder aus einer Pipe mit `grep -q` |
+| K5 | `acknowledge` als Escape an `kern-port` zwischen zwei Werten mit Apostroph, in doppelten Anführungszeichen und ohne | Exit 2 vor a-check (`SPEC-080`) | Zeichenketten in einfachen Anführungszeichen fallen wieder in jeder Zeile weg; für die Form ohne Anführungszeichen auch der `sed`-Ausdruck aus dem Review |
+| A1 | B46: Build-Datei je Typmodul mit `implementation(project(":blf-persistence-postgresql"))` | je `shape-unlisted` (`SPEC-057` `SEC-26` (a), `SPEC-082` `ARCH-NEG-12`) | je Typmodul die Kante in seiner Allowlist |
 | C1 | Bestand | `make architecture-check` Exit 0 ohne Befund | Import von `AtomicLong` in ein Typmodul des Bestands; im Kern ohne Import ausgeschrieben eine Klasse aus `org.springframework` und eine aus einem Typmodul; Quelldatei ohne Schicht |
 
 ### Satztabelle
@@ -182,21 +185,22 @@ Jede Zelle außer C1 läuft in `make architecture-fixtures`. „Kein Befund“ h
 | DoD 1 „`coverage: fail`“ | S1, S2 |
 | DoD 1 „der Bestand ist ohne Befund“ | C1 |
 | DoD 1 „weist auch `ignore_configurations` und `acknowledge` … ab“ | K1, K2 |
-| DoD 2 | Q1, I1, S1, K1 bis K4 |
+| DoD 2 | Q1, I1, S1, K1 bis K5 |
 | DoD 3 | Ausnahme: Dokumente, Review; Links und Zellenlänge hält `make docs-check` |
 | `SPEC-076` „in Kotlin über die Muster der Technik wie einen Import, sonst über Textmuster“ | Q1; Java-Hälfte Ausnahme: Variante derselben Zeile nach [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 6 |
 | `SPEC-076` Vorlagen-Ausdruck, Java-Import einer Kotlin-Klasse | Ausnahme: benannte Grenzen, Sensor-Beschreibung und Review; Proben der ADR |
 | `SPEC-076` d) „geschlossene Liste für Importe“ mit Einträgen, Paketen, Wildcard und Standardbibliothek | I1 bis I6 |
 | `SPEC-076` d) Sperrliste | N1; ihre Grenzen Ausnahme: Review |
-| `SPEC-076` d) Allowlist der Build-Datei, Prozessor `blf-type-processor` | Ausnahme: dieser Slice ändert die Zeilen unter `shapes` nicht |
-| `SPEC-080` „einen der Schlüssel … Exit `2`“, „die beiden letzten an jeder Stelle“ | K1 bis K4, je Schlüssel am Fundort, an dem a-check ihn annimmt |
+| `SPEC-076` d) Allowlist der Build-Datei | A1 |
+| `SPEC-076` d) Prozessor `blf-type-processor` | Ausnahme: kein Modul des Bestands, die Zeilen unter `shapes` bleiben |
+| `SPEC-080` „einen der Schlüssel … Exit `2`“, „die beiden letzten an jeder Stelle“ | K1 bis K5, je Schlüssel am Fundort, an dem a-check ihn annimmt |
 | `SPEC-082` Zeilen `ARCH-NEG-12`, ausgeschriebener Name, Quelldatei ohne Schicht | N1 und I1; Q1; S1 |
-| `SPEC-082` „für jeden der vier Schlüssel“ | K1 bis K4 |
+| `SPEC-082` „für jeden der vier Schlüssel“ | K1 bis K5 |
 | `SPEC-253` Nr. 1 a) „Liste der Importe“ | I1 bis I6 |
 | `SPEC-254` Typen, die ein Import voraussetzt | I5 |
 | `SPEC-279` Nr. 2 „ist ein Befund“ | S1, S2; Modul ohne Quelldatei und fehlende Wurzel Ausnahme: Review nach demselben Satz |
 | `SPEC-279` Nr. 3 und Nr. 4 `HEX-02` „auch für ausgeschriebene Namen der Technik ohne Import“ | Q1 |
-| `SPEC-057` `SEC-26` (a) Import außerhalb der Liste | I1; Abhängigkeit in der Build-Datei Ausnahme: Allowlist unverändert; Methode: Test aus [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) |
+| `SPEC-057` `SEC-26` (a) Import außerhalb der Liste | I1; Abhängigkeit auf ein Adaptermodul in der Build-Datei A1; Methode: Test aus [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) |
 | `SPEC-113` Anm. 2 | I1 bis I6, N1, Q1; `residualRisk` Ausnahme: Security Owner |
 
 ## 4. Trigger

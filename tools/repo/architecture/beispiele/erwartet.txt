@@ -104,3 +104,6 @@ B44 iam/types/open-iam-access-types/src/main/java/io/github/pt9912/openiam/iam/a
 B44 iam/types/open-iam-access-types/src/main/java/io/github/pt9912/openiam/iam/access/types/beispiel/B44ErlaubteImporte.java:0: ohne-befund
 B45 ohne-schicht/src/main/kotlin/B45OhneSchicht.kt:1: layer-unassigned
 B45 ohne-schicht/src/main/java/B45OhneSchichtJava.java:1: layer-unassigned
+B46 iam/types/open-iam-access-types/build.gradle.kts:5: shape-unlisted
+B46 iam/types/open-iam-identity-types/build.gradle.kts:5: shape-unlisted
+B46 iam/types/open-iam-provisioning-types/build.gradle.kts:5: shape-unlisted

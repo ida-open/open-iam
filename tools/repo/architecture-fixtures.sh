@@ -6,8 +6,9 @@
 #       tools/repo/architecture/beispiele/baum/ gelegt ist, mit Exit 1 endet und seine Befunde als Multimenge der Zeilen
 #       `pfad:zeile: regel` gleich der Menge in tools/repo/architecture/beispiele/erwartet.txt sind, und
 #   (2) dasselbe Skript fuer jede Schreibweise in schluessel (an das Ende und an den Anfang der Konfiguration
-#       gesetzt) und in schicht_schluessel (in die Zeile der Schicht kern-port gesetzt) vor dem Start von a-check mit Exit 2 und ohne Ausgabe von a-check
-#       endet (Schluesselprobe der vier Schluessel nach SPEC-080; ein zweiter Lauf von a-check findet nicht statt), und
+#       gesetzt), in schicht_schluessel (in die Zeile der Schicht kern-port gesetzt) und in schicht_zeilen (an die
+#       Stelle dieser Zeile) vor dem Start von a-check mit Exit 2 und ohne Ausgabe von a-check endet (Schluesselprobe
+#       der vier Schluessel nach SPEC-080; ein zweiter Lauf von a-check findet nicht statt), und
 #   (3) erwartet.txt genau die Kennungen B01 bis B<beispiele> fuehrt, jede Datei B<nr>* im Beispielbaum eine dieser
 #       Kennungen traegt, jede Build-Datei im Beispielbaum als Pfad einer erwarteten Zeile steht und jede Datei
 #       mit der Zusage `pfad:0: ohne-befund` im Beispielbaum enthalten ist.
@@ -23,7 +24,7 @@ root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 beispiele="$root/tools/repo/architecture/beispiele"
 pruefer="$root/tools/repo/architecture-check.sh"
 # Vollstaendigkeit des Satzes: erwartet.txt fuehrt alle Kennungen von B01 bis beispiele_soll (ADR-0073 Nr. 2).
-beispiele_soll=45
+beispiele_soll=46
 # Schreibweisen der Schluesselprobe, je Zeile ein YAML-Schnipsel, das der gepinnte a-check (a-check.mk) annimmt.
 schluessel=(
 	'allow: []'
@@ -44,6 +45,12 @@ schicht_schluessel=(
 	'"acknowledge": {port-scope: "Probe"}'
 	"'acknowledge': {port-scope: 'Probe'}"
 	'"\x61cknowledge": {port-scope: "Probe"}'
+)
+# Ganze Zeilen der Schicht kern-port: ein Apostroph in einem Wert vor und nach dem Escape, in doppelten
+# Anfuehrungszeichen und ohne.
+schicht_zeilen=(
+	'  kern-port: {globs: ["blf/ports/blf-api/**", "it'"'"'s"], role: port, "\x61cknowledge": {port-scope: "it'"'"'s"}}'
+	'  kern-port: {globs: ["blf/ports/blf-api/**", it'"'"'s], role: port, "\x61cknowledge": {port-scope: it'"'"'s}}'
 )
 
 die() {
@@ -126,9 +133,14 @@ for form in "${schluessel[@]}"; do
 	{ printf '%s\n' "$form"; cat "$arbeit/konfiguration"; } >"$kopie/.a-check.yml"
 	schluesselprobe "$form (am Anfang)"
 done
-for form in "${schicht_schluessel[@]}"; do
+for form in "${schicht_schluessel[@]}" "${schicht_zeilen[@]}"; do
 	FORM="$form" awk '
-		/^  kern-port: \{.*\}$/ { print substr($0, 1, length($0) - 1) ", " ENVIRON["FORM"] "}"; treffer++; next }
+		/^  kern-port: \{.*\}$/ {
+			treffer++
+			if (ENVIRON["FORM"] ~ /^  kern-port: /) print ENVIRON["FORM"]
+			else print substr($0, 1, length($0) - 1) ", " ENVIRON["FORM"] "}"
+			next
+		}
 		{ print }
 		END { if (treffer != 1) exit 1 }
 	' "$arbeit/konfiguration" >"$kopie/.a-check.yml" || die "Zeile der Schicht kern-port ist nicht eindeutig"
@@ -167,6 +179,6 @@ done <"$arbeit/beispieldateien-zeilen"
 
 if [ "$fehler" -eq 0 ]; then
 	echo "architecture-fixtures: $beispiele_soll Beispiele, $(wc -l <"$arbeit/soll" | tr -d ' ') Befunde wie erwartet;" \
-		"Schluesselprobe in $((${#schluessel[@]} + ${#schicht_schluessel[@]})) Schreibweisen Exit 2"
+		"Schluesselprobe in $((${#schluessel[@]} + ${#schicht_schluessel[@]} + ${#schicht_zeilen[@]})) Schreibweisen Exit 2"
 fi
 exit "$fehler"

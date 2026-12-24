@@ -92,7 +92,7 @@ Beispiel. Eine Build-Datei im Baum ersetzt die des Moduls ganz; jedes Beispiel b
 Danach endet das Aufrufskript für jede Schreibweise der Schlüsselprobe vor dem Start von a-check mit Exit 2. Die Probe
 führt die vier Schlüssel in Formen, die a-check annimmt, darunter ungequotet, in Anführungszeichen und als Escape:
 `allow`, `markers.ignore_symbols` und `ignore_configurations` unter `build_edges` am Ende und am Anfang der
-Konfiguration, `acknowledge` in der Zeile der Schicht `kern-port`.
+Konfiguration, `acknowledge` in der Zeile der Schicht `kern-port`, als Escape auch zwischen zwei Werten mit Apostroph.
 Der Lauf prüft die Kennungen B01 bis B<n> aus `erwartet.txt` gegen `beispiele_soll` im Skript. Er ordnet jede Datei
 `B<nr>*` im Baum einer Kennung zu und prüft, dass jede Build-Datei im Baum in einer erwarteten Zeile steht.
 Einträge `pfad:0: ohne-befund` binden grüne Gegenproben an denselben Lauf. Die Datei muss im Beispielbaum
@@ -142,6 +142,7 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 43 | `ARCH-NEG-20` | `B43RestAlias.kt` und `B43RestJava.java` (Pakete `kompositionsnah.rest` und `rest` der Referenzanwendung), `B43WorkerEngine.kt`, `B43WorkerAccess.kt` und `B43WorkerProcess.kt` (Paket `adapter.driving`), `B43IntegrationSpring.kt` und `B43IntegrationMicronaut.kt` (beide Integrationen), `B43SchrittText.kt` (`open-iam-access`, als Zeichenkette); Gegenproben `B43Erlaubt*.kt` in `blf-process`, `blf-process-temporal`, Durchstich und Verdrahtung | `construct-leak`, für `blf-process` `forbidden-construct`; die Gegenproben bleiben grün |
 | 44 | `ARCH-NEG-12` | `B44Import.kt`, `B44ImportFormen.kt` und `B44ImportJava.java` (`open-iam-access-types`): Import von `AtomicLong`, `InstantSource`, `java.util.*`, `kotlin.collections.List` und in Java `Map`; Gegenprobe `B44ErlaubteImporte.java` mit jedem Eintrag der Liste | `import-unlisted` je Import; die Gegenprobe bleibt grün |
 | 45 | Quelldatei ohne Schicht | `B45OhneSchicht.kt` und `B45OhneSchichtJava.java` unter `ohne-schicht/` | `layer-unassigned` an Zeile 1 |
+| 46 | `ARCH-NEG-12` | `build.gradle.kts` je Typmodul mit Kante zu `blf-persistence-postgresql` (`SEC-26` (a)) | `shape-unlisted` je Build-Datei |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 

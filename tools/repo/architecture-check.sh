@@ -45,11 +45,13 @@ fi
 if grep -q 'acknowledge' <<<"$zeilen"; then
 	die "$konfig traegt acknowledge — architecture-check kennt keine Ausnahme"
 fi
-# Zeichenketten in einfachen Anfuehrungszeichen kennen kein Escape; sie fallen vor der letzten Pruefung weg.
-ohne_einfache="$(sed "s/'[^']*'//g" <<<"$zeilen")"
+# Zeichenketten in einfachen Anfuehrungszeichen kennen kein Escape. Sie fallen vor der letzten Pruefung allein in den
+# Listenzeilen (`  - {...}`) weg, die Muster tragen und keinen der Schluessel fuehren koennen; jede andere Zeile wird
+# ganz gelesen, damit ein Apostroph in einem Wert keinen Schluessel verdeckt.
+ohne_einfache="$(sed "/^  - {/s/'[^']*'//g" <<<"$zeilen")"
 if grep -Eq '"[^"]*\\|^[[:space:]]*[?]([[:space:]]|$)|(^|[[:space:],{[])[&*][A-Za-z0-9_]|<<[[:space:]]*:' \
 	<<<"$ohne_einfache"; then
-	die "$konfig traegt ein Escape in Anfuehrungszeichen, einen komplexen Schluessel, einen Anker oder Alias — sie koennen einen Schluessel verbergen, der etwas aus der Pruefung nimmt"
+	die "$konfig traegt ein Escape, einen komplexen Schluessel, einen Anker oder Alias — das kann eine Ausnahme verbergen"
 fi
 
 rm -rf "$bericht"
