@@ -281,6 +281,7 @@ internal class ProcessEmitEventTest {
         assertEquals(emptyList<String>(), world.evaluated)
     }
 
+    /** @spec SPEC-462 Schritttabelle EMIT_EVENT, Ports beim Bau */
     @Test
     fun `ein deklarierter Typ verlangt beim Bau Ereignisschreiber und Objektlesung`() {
         for (build in listOf({ world.kernel(eventWriter = null) }, { world.kernel(objects = null) })) {
@@ -289,6 +290,7 @@ internal class ProcessEmitEventTest {
         world.kernel(eventTypes = TYPES.filterNot { it.declared }, eventWriter = null, objects = null)
     }
 
+    /** @spec SPEC-465 Nr. 1 Mandant der Zeile */
     @Test
     fun `ein Mandant mit gleicher Korrelation und Definition bekommt keine Zeile`() {
         val first = started("a", file(emit("melden")))

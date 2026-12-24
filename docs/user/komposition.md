@@ -655,6 +655,8 @@ auf).
    führende Null. Alle Namen unter [Ereignistypen](betrieb-messaging.md#nachschlagen-ereignistypen) sind vergeben, auch
    die nicht eingebundener Module. Prüfen Sie vor einem Versionswechsel, ob das Framework einen Ihrer Namen neu
    vergibt: Dann startet die Anwendung mit `EVENT_CONFIGURATION_INVALID` nicht.
+   Diese Prüfung der Namen steht in der Referenzkomposition. Eine eigene Komposition prüft Form, Doppel und vergebene
+   Namen selbst, bevor sie die Typen an den Prozesskern gibt.
 2. Ohne Prozess-Adapter führt ein Worker des Frameworks die Instanzen aus. Mit Adapter (`blf-process-temporal` oder
    eigener) bindet ein Prozess dessen `ProcessExecution` **und den Worker aus demselben Artefakt**, der
    `ProcessStepPort` aufruft. Alle Prozesse, die Instanzen anlegen oder ausführen, binden denselben Adapter oder

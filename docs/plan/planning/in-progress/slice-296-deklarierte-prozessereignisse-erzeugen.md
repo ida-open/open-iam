@@ -224,6 +224,9 @@ W1, W3, P3 samt den Teilen „wartende Instanz“ in E13 und „keine Vormerkung
 | V3 | `EMIT_EVENT` ist schon ausgeführt, der Entzug folgt unmittelbar bzw. hinter einem Warteschritt | der Entzug wirkt | Unit | Suche endet an jedem `EMIT_EVENT` des Wegs |
 | P3 | `POL-E2E-033`, Teilfall `EMIT_EVENT`; Modell ohne Erlaubnis für die Beziehung. Instanz A der begünstigten bzw. einer anderen Person erzeugt X; Instanz B, von einer unbeteiligten Person mit gleicher Korrelation ausgelöst, wartet auf X und legt die Beziehung an | für die andere besteht die Beziehung; für die begünstigte keine Änderung, Audit `REJECTED`, Instanz B `FAILED` | E2E | X ohne die Urheber von A |
 
+**Rest von E13:** Nach slice-735 muss die Mutation „Suche der Instanzen ohne Mandant“ an der wartenden Instanz in
+Mandant B rot werden. Im gebauten Teil hält die Mandantenbindung der Transaktion die Zeile in A.
+
 **„Zwei Ereignisse in einem Schritt“** gibt es nach dem Vertrag nicht: Ein `EMIT_EVENT` nennt einen Typ und erzeugt ein
 Ereignis. E8 hält die Folge zweier Schritte, W1 ein Ereignis, das in einem Commit zwei Instanzen weckt.
 
@@ -346,6 +349,10 @@ dasteht.
 - Bis zum Vormerken nach dem Commit scheitert ein `EMIT_EVENT`, auf dessen Typ die eigene Instanz später wartet (W3).
   **Ausgang:** bei Closure.
 - Ein wiederholter Aufruf nach verlorenem Commit legt ein zweites Ereignis an. **Ausgang:** bei Closure.
+- Die vergebenen Namen in `DeklarierteEreignistypen` sind eine Abschrift von `SPEC-465` Nr. 4, und kein Lauf vergleicht
+  beide (F-3 des Code-Reviews vom 2026-12-24). Vorgeschlagener Träger:
+  [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md), dessen Reader alle Typen
+  derselben Tabelle führt. Hier entsteht dafür nichts. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
