@@ -57,6 +57,15 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - Die aktivierten Regelstände, die Wiederholung der Aufträge und der Lauf ohne auswertbares Ereignis sind
   an den Pflichtfällen der Slice-Pläne belegt.
 - Die Closure-Notiz verankert Prüfstand, Ausgang der Trigger-Prüfung und Carveout-Audit.
+- Das Trigger-Audit prüft auch [ADR-0225](../adr/0225-leserecht-des-connectors-belegen.md) (erster
+  Re-Evaluierungs-Trigger: ein Ziel, an dem keiner der drei Wege möglich ist). Meldung von Open NET am 2026-12-24 zu SR
+  Linux 26.3.3 im Container, NETCONF `get-config`: Eine Rolle kann ihre eigenen Regeln und ihre eigene Zuweisung ohne
+  Hinweis verbergen und beschränkt auch einen superuser. Nicht gemessen: gNMI, RADIUS, TACACS, Hardware. Trigger
+  eingetreten; Empfehlung des Architects: Die Entscheidung bleibt, das Ziel gilt als nicht nachgewiesen. Ein Mensch hat
+  das noch nicht bestätigt.
+- Die Closure trägt diesen Fund im Beobachtungs-Register unter `BEO-ALL/ziel-ohne-beleg-des-leserechts` ein, mit
+  `wave-004-kern` als abgeschlossenem Vorgang im Beleg. Vorher gibt es den Eintrag nicht: Ein Verzeichnis ohne Beleg
+  ließe die Register-Paarung rot werden. Schließt eine andere Welle früher, übernimmt sie beides.
 
 ## 4. Slices in dieser Welle
 
