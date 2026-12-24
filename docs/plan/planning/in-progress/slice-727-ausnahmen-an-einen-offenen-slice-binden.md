@@ -136,6 +136,35 @@ Die Liefer-Punkte sind belegt, `make gates` ist grün, und die Closure-Notiz nen
 
 Bei der Closure ausfüllen.
 
+### Mutationsproben des Implementers
+
+Gelaufen am 2026-12-24 in einer Wegwerfkopie des Zweigs, die danach gelöscht ist: Stand `f4f080710`, die Mutation in
+`done/` zu AS-5 auf `c54d6e266`. Der Fall dazu und die Zeile AS-5 in §3 sind der einzige Unterschied der Stände. F lief
+bis vor die Konfigurationsfälle; ohne Mutation endeten F und P auf beiden Ständen mit Exit 0.
+
+| Zelle | Mutation | Rot |
+|---|---|---|
+| AS-1 | `open/`, `next/` oder `in-progress/` fehlt in der Suche, je für sich | Lauf der Beispiele: Exit 2 statt 1 |
+| AS-2 | `done/` zählt als offen | `E10-DONE`, `E13-BEIDE`, `E10-DONE` mit `--nur-ausnahmen` |
+| AS-3 | Suche in `done/` nur eine Ebene tief | `E11-ARCHIV` |
+| AS-4 | fehlender Slice wird angenommen | `E09-FEHLT`, `E12-PRAEFIX`, `E14-TIEFER` |
+| AS-4 | Suche in `open/` über Unterordner | `E14-TIEFER` |
+| AS-5 | ohne Bindestrich in den offenen Ordnern | `E12-PRAEFIX` |
+| AS-5 | ohne Bindestrich in `done/` | Lauf der Beispiele: Exit 2 statt 1 |
+| AS-6 | Prüfung der Form entfernt | `E08-FORM`, `E15-TITEL`, `E16-PFAD` |
+| AS-6 | Muster ohne Ende | `E15-TITEL` |
+| AS-6 | Muster ohne Anfang | `E16-PFAD` |
+| AS-7 | `done/` zählt nur ohne offenen Plan | `E13-BEIDE` |
+| AS-8 | Ende vor den Werkzeugen entfernt | Lauf mit `--nur-ausnahmen`: Exit 1 statt 0 |
+| AS-8 | Bericht nicht umgelenkt | Vergleich des Berichts |
+| AS-9 | Aufruf entfernt | `L14` (a), (b) und (d) |
+| AS-9 | Aufruf hinter der Übernahme | `L14` (a) und (b) |
+| AS-9 | Aufruf vor der Weiche der Argumente | `L14` (c) |
+| AS-10 | Aufruf entfernt | der Abschluss bleibt mit Exit 0 unbemerkt |
+
+AS-10 ohne Mutation: Mit offenem Slice endet `make docs-check-host` mit Exit 0, auch bei gültigem Stempel; nach dem Move
+des Plans nach `done/` mit Exit 2 und „ist abgeschlossen“. Der Plan der Probe war gestellt, ohne eingehende Verweise.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** `*` (Default, `ALL`); keine eigene Sub-Area.
