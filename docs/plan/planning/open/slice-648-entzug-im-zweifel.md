@@ -181,10 +181,10 @@ dasteht.
   Re-Evaluierungs-Trigger der
   [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) beobachtet es —
   **Ausgang:** bei der Closure.
-- `SPEC-123` lässt zwei Lesarten zu, welcher Grund an einem `EVALUATE_RULE` steht, wenn erst der spätere Entzug eine
-  hinzugekommene Identität betrifft (Review von slice-651, F-4). Gebaut ist dort `UNDETERMINED_ATTRIBUTE`. Der Architect
-  stellt den Satz klar, bevor dieser Slice startet; er baut `REVOKED_IN_DOUBT` in dieselbe Rangfolge — **Ausgang:**
-  offen.
+- `SPEC-123` ließ zwei Lesarten zu, welcher Grund an einem `EVALUATE_RULE` steht, wenn erst der spätere Entzug eine
+  hinzugekommene Identität betrifft (Review von slice-651, F-4). Seit dem 2026-12-24 legt `SPEC-123` es fest:
+  `UNDETERMINED_ATTRIBUTE` am `EVALUATE_RULE`, `ADDED_IDENTITY` am Befehl; gebaut ist es so. Dieser Slice baut
+  `REVOKED_IN_DOUBT` in dieselbe Rangfolge — **Ausgang:** entfallen, der Satz ist klargestellt.
 
 ## 7. Closure-Notiz
 

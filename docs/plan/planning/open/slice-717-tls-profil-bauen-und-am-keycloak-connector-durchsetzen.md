@@ -32,8 +32,8 @@ Profil ist einmal gebaut, und jeder weitere Connector verwendet dieselbe Umsetzu
 
 **Herkunft:** am 2026-12-24 mit [ADR-0216](../../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md) angelegt. Heute
 nimmt der Connector RSA mit 1024 Bit, SHA-1 bei eigener CA, CBC, DHE und `ffdhe2048` an
-([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-49). Der Operator hat den Bau nicht
-freigegeben.
+([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-49). Die Baufreigabe gibt allein der
+Nutzer; sie steht aus.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -46,6 +46,7 @@ freigegeben.
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (ZG-11); bis dahin gibt es je Ziel eine
   Instanz.
 - Übrige Verbindungen nach `SPEC-267` Nr. 1 b) und c) — sie verwenden die Umsetzung in dem Slice, der sie baut:
+  [slice-723](slice-723-datenhaltung-mit-dem-gemeinsamen-tls-profil.md),
   [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) und
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
@@ -176,8 +177,8 @@ Bericht liegt nach der Vorlage unter `docs/reviews/`. §3 nennt je JDK, ob Engin
 **Start** (`next` → `in-progress`):
 [slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) liegt in `done/`.
 Kein Slice in `in-progress/` nennt in §3 `KeycloakTarget.kt`, `Basiskomposition.kt` oder `blf-security`, und der
-Operator hat den Bau freigegeben. Er wartet nicht auf die Closure von `wave-004-kern`, weil er nichts aus ihr
-voraussetzt.
+Nutzer hat den Bau freigegeben. Die Freigabe gibt allein er; sie steht aus. Er wartet nicht auf die Closure von
+`wave-004-kern`, weil er nichts aus ihr voraussetzt.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md),

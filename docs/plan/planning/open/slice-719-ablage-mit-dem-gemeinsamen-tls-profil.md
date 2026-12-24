@@ -31,7 +31,7 @@ Spezifikation in der Voreinstellung zulässt. Das Profil steht nur noch an einer
 
 **Herkunft:** am 2026-12-24 mit [ADR-0216](../../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md) angelegt. Heute
 weist die Ablage jede solche Kette ab ([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-50);
-das ist strenger als die Spezifikation, keine Sicherheitslücke. Der Operator hat den Bau nicht freigegeben.
+das ist strenger als die Spezifikation, keine Sicherheitslücke. Die Baufreigabe gibt allein der Nutzer; sie steht aus.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -40,7 +40,7 @@ das ist strenger als die Spezifikation, keine Sicherheitslücke. Der Operator ha
 - Abweichungen für die Verbindung `archive` —
   [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md) prüft sie; liegt er vorher in `done/`,
   übergibt die Komposition hier den geltenden Wert, sonst zieht er sie nach.
-- Weitere Datenbankverbindungen — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+- Weitere Datenbankverbindungen — [slice-723](slice-723-datenhaltung-mit-dem-gemeinsamen-tls-profil.md).
 
 ## 2. Definition of Done
 
@@ -130,8 +130,8 @@ nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-archive-postgresql` oder `Basiskomposition.kt`, und
-der Operator hat den Bau freigegeben. Er wartet nicht auf die Closure von `wave-004-kern`, weil er nichts aus ihr
-voraussetzt.
+der Nutzer hat den Bau freigegeben. Die Freigabe gibt allein er; sie steht aus. Er wartet nicht auf die Closure von
+`wave-004-kern`, weil er nichts aus ihr voraussetzt.
 
 **Bindung nach außen:** in `done/` vor dem ersten Release. Er ist unabhängig von slice-718, slice-720 und slice-721.
 

@@ -138,11 +138,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Verbindungen `persistence`, `broker`, `workflow-engine`, `otlp` und `rest-inbound`: TLS nach `SPEC-267` Nr.
-      1 b) und c) über die Umsetzung aus
-      [slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md), Einstellungen aus
-      [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md); `SEC-17` (k), (q), (s) und (t)
-      sind belegt. Bei einer Zerlegung übernimmt jeder Teil seine Verbindung.
+- [ ] Verbindungen `broker`, `workflow-engine`, `otlp` und `rest-inbound`: TLS nach `SPEC-267` Nr. 1 b) und c)
+      über die Umsetzung aus [slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md),
+      Einstellungen aus [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md); `SEC-17` (k),
+      (q), (t) und (s) am Broker sind belegt. Die Datenhaltung liefert
+      [slice-723](slice-723-datenhaltung-mit-dem-gemeinsamen-tls-profil.md) vorher. Bei einer Zerlegung übernimmt jeder
+      Teil seine Verbindung.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).

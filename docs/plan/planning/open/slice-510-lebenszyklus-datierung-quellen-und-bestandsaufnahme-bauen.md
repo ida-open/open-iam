@@ -261,6 +261,16 @@ Aussagen-Berührung steht hier gar nicht.
   begonnenen Stand. Der Initialisierungs-`WARN`, die Metrik und die Behandlung ausstehender Verarbeitung
   folgen dem vorhandenen Vertrag. Die vollständige `pendingTenantDeletions`-Berichtbindung übernimmt 522.
 
+### TLS-Abweichungen beim Anlegen eines Mandanten
+
+Die Operation liefert [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md); hier ruft sie
+der produktive Weg. Beide Zellen laufen in `make test`, T-1 zusätzlich in `make e2e-embedded`.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| T-1 | `SEC-17` (w), Mandant D (`SPEC-267` Nr. 11 f)): Installation mit globaler TLS-Abweichung, danach Anlage von D über `TenantAdministrationPort` | In der Kette von D steht je geltender Abweichung genau ein `SECURITY_POLICY_RELAXED` mit Begründung; die Ketten der übrigen Mandanten bleiben unverändert | Anlage ruft die Operation nicht; Ereignis steht in der Kette der Installation |
+| T-2 | wie T-1, das Schreiben des Ereignisses scheitert | Weder D noch ein Ereignis besteht; ein neuer Versuch legt beides an | Ereignis in eigener Transaktion nach der Anlage |
+
 ### Löschlauf neben Test und Archivversand
 
 Herkunft: Review zu slice-486, F-7 und F-8 (`2026-12-23-slice-486-review.md`). `AustrittUeberAlleModuleTest` legt seine
@@ -409,13 +419,13 @@ höchstens zwei der drei Gegenstände aus dem Ziel; sonst zerlegt der Planner vo
 Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach. Der Teil mit der
 Mandantenverwaltung ruft beim Anlegen in derselben Transaktion die Operation aus
 [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md), die geltende TLS-Abweichungen in die
-Kette des neuen Mandanten schreibt (`SPEC-267` Nr. 11 f); Fall aus `SEC-17` (w), Mandant D). Bei einem Schnitt
-übernimmt der Teil mit dem Löschworker die Bindung an 564, die vollständigen Zustands- und Signalnachweise aus §2 und
-M-1 bis M-11. Der Teil mit der Quellenverwaltung übernimmt auch `SourcePort.remove`, die Einheitsfälle zu `Link` und
-`Protection` mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit der Bestandsaufnahme
-übernimmt die Zellen L-1 bis L-7, S-1 und S-2, die Zellen des Ausnehmungsschutzes und P-2 aus §3, der Teil mit dem
-Quellenlauf RU-7; er startet erst, wenn [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) in `done/`
-liegt. Der Teil mit der Bestandsaufnahme übernimmt auch den vierten und fünften Fall von `BES-E2E-009` und, was
+Kette des neuen Mandanten schreibt (`SPEC-267` Nr. 11 f); Zellen T-1 und T-2 aus §3). Bei einem Schnitt übernimmt der
+Teil mit dem Löschworker die Bindung an 564, die vollständigen Zustands- und Signalnachweise aus §2 und M-1 bis M-11.
+Der Teil mit der Quellenverwaltung übernimmt auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
+mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit der Bestandsaufnahme übernimmt die
+Zellen L-1 bis L-7, S-1 und S-2, die Zellen des Ausnehmungsschutzes und P-2 aus §3, der Teil mit dem Quellenlauf RU-7;
+er startet erst, wenn [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) in `done/` liegt. Der Teil mit
+der Bestandsaufnahme übernimmt auch den vierten und fünften Fall von `BES-E2E-009` und, was
 [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) aus den ersten drei nicht ausführen kann,
 je mit `changedBy` beim Entfernen und Wiederholen. Q-7 bis Q-10 übernimmt der Teil, der als erster eine Zurückhaltung
 schreibt; das ist der Quellenlauf. `QUE-E2E-055` braucht das produktive Löschen und Entknüpfen und läuft deshalb in

@@ -33,8 +33,8 @@ Eine ungültige Angabe hält den Start an, und jede wirksame Abweichung steht im
 
 **Herkunft:** am 2026-12-24 mit [ADR-0216](../../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md) angelegt. Er
 übernimmt die Prüfung der TLS-Einstellung aus
-[slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md). Der Operator hat den
-Bau nicht freigegeben.
+[slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md). Die Baufreigabe gibt
+allein der Nutzer; sie steht aus.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -42,10 +42,12 @@ Bau nicht freigegeben.
   [slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md).
 - Bereich `binding:<bindingId>` — [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md); hier gelten
   `global`, `target:<targetId>` und `connection:<Name>`.
-- Wirkung an den Verbindungen `persistence`, `broker`, `workflow-engine`, `otlp` und `rest-inbound` und `SEC-17` (k),
-  (s), (t) — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md); Wirkung an
-  `oidc-issuer` und `SEC-17` (u) — [slice-511](slice-511-providerneutrale-authentisierung-bauen.md). Hier entstehen
-  Prüfung, Bericht und Audit für jeden Namen, Wirkung hat `archive`, sobald slice-719 in `done/` liegt.
+- Wirkung an den Verbindungen `broker`, `workflow-engine`, `otlp` und `rest-inbound` und `SEC-17` (k), (t) und (s)
+  beim Broker — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md); Wirkung an
+  `persistence` mit dem Rest von (s) und (w) — [slice-723](slice-723-datenhaltung-mit-dem-gemeinsamen-tls-profil.md);
+  bis dahin steht eine Einstellung dafür wie die für eine nicht aufgebaute Verbindung weder im Bericht noch im Audit;
+  Wirkung an `oidc-issuer` und `SEC-17` (u) — [slice-511](slice-511-providerneutrale-authentisierung-bauen.md). Hier
+  entstehen Prüfung, Bericht und Audit für jeden Namen, Wirkung hat `archive`, sobald slice-719 in `done/` liegt.
 - Ereignis bei der Anlage eines Mandanten im produktiven Weg —
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), der die Mandantenverwaltung
   baut; hier entsteht die Operation, die er ruft.
@@ -122,7 +124,7 @@ Alle Zellen laufen in `make test`; TA-10 zusätzlich an PostgreSQL in `make e2e-
 | Stelle | Ausgang |
 |---|---|
 | `SPEC-267` Nr. 11 a), b), d), `SPEC-276`, `SPEC-277`, `SPEC-293` | TA-8 |
-| Nr. 11 c) (1) und (2) | TA-9; Verbindungen: slice-511, slice-512; Zielbindung: slice-720 |
+| Nr. 11 c) (1) und (2) | TA-9; Verbindungen: slice-511, slice-512, slice-723; Zielbindung: slice-720 |
 | Nr. 11 c) (3) und (4) | TA-8, TA-10 |
 | Nr. 11 e), h) | TA-8: kein Schlüssel und kein Feld dafür; `SEC-17` (k): slice-512 |
 | Nr. 11 f), g), i), `SPEC-428` Nr. 1 und Nr. 3 e) | TA-10 |
@@ -147,8 +149,8 @@ nach der Vorlage unter `docs/reviews/`.
 **Start** (`next` → `in-progress`): [slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md)
 und [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegen in `done/`; slice-578
 baut die Kette der Installation und den Anhang im Startschritt. Kein Slice in `in-progress/` nennt in §3
-`KeycloakTarget.kt`, `Basiskomposition.kt` oder `blf-engine`, und der Operator hat den Bau freigegeben. Er wartet
-nicht auf die Closure von `wave-004-kern`.
+`KeycloakTarget.kt`, `Basiskomposition.kt` oder `blf-engine`, und der Nutzer hat den Bau freigegeben. Die Freigabe
+gibt allein er; sie steht aus. Er wartet nicht auf die Closure von `wave-004-kern`.
 
 **Bindung nach außen:** in `done/`, bevor [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md)
 (ZG-11 braucht `OFF` je Ziel) und [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md) beginnen, und
