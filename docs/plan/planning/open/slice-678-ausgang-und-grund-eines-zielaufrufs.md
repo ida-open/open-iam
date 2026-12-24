@@ -15,7 +15,8 @@ Negative (Redaction) · [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-
 **Berührte Spec-Stellen:** `SPEC-677` Nr. 2 und Nr. 9 · `SPEC-678` Nr. 1 und Nr. 2 · `SPEC-675` Nr. 5 b) · `SPEC-674`
 Nr. 3 · `SPEC-679` Nr. 2 · `SPEC-428` Nr. 3 a) · `SPEC-013`, `SPEC-166`, `SPEC-210` · `SPEC-681` ·
 `SPEC-682` (`PRV-CT-163`, `PRV-CT-144`, `PRV-CT-145` und
-`PRV-CT-157` ohne die Teilfälle späterer Slices, `PTC-CT-01` je Feld, `PTC-CT-17`, `PTC-CT-18`, je ohne `iam`)
+`PRV-CT-157` ohne die Teilfälle späterer Slices, `PTC-CT-01` je Feld, `PTC-CT-17` ohne (a) bis (i), `PTC-CT-18`, je ohne
+`iam`)
 
 **Verantwortlich:** —
 
@@ -31,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 was unbekannt ist, warum das Ziel ablehnte und wann es wieder gefragt werden darf. Ein Feld, das das Ziel nicht zeigt,
 wird nicht freigegeben.
 
-**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
+**Herkunft:** einer von sechsunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) angelegt. Die Typen legt slice-541 an.
 Das Verhalten steht hier, weil slice-541 schon zu groß war und die Tabelle der Ausgänge die Klassifikation (slice-673)
@@ -40,6 +41,9 @@ Bau.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Fremde Übernahme eines Entwurfs im Ziel, Verwerfen, Abbruch, verlorene Sperre und ihre Folge (`PTC-CT-17` (a) bis
+  (i)) — [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md),
+  direkt danach. Bis dahin gilt „Unvollständiger `PTC-CT-17`“ aus §3.
 - Neue Typen — `WriteGuard`, die Ergebnisse und ihre Angaben stehen seit
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) im Signaturstand.
 - Schreibsperre, Frist und Fortsetzung nach unbekanntem Ausgang —
@@ -53,7 +57,7 @@ Bau.
 - Wechsel des Zugangs aus `PRV-CT-144` — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md).
 - `DELETE` ohne `PROCEED` neben einer Ablösung — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Zeitgrenze am Connector, Prüfung der Zeitgrenzen beim Start und zu kurzer Rest der Lease (`PTC-CT-28`,
-  `PRV-CT-204`, ZL-5, ZL-7) — [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md), direkt danach.
+  `PRV-CT-204`, ZL-5, ZL-7) — [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md), nach slice-733.
 - `PRV-CT-146`, `TGT-CT-13`, `TGT-CT-14` und der Keycloak-Connector —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - Wartezeit nach Dauer, `waitingSince` und Meldung bei `STOPPED` ohne `STOP` —
@@ -71,9 +75,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Ausgang:** Freigabe je Zielaufruf, Zustand, Zähler und offener Aufruf je Ergebnis; X-1 bis X-11 und X-26
       sind grün, ihre Mutationen rot.
 - [ ] **Grund, Wartezeit und Felder:** X-12 bis X-18 sind grün, ihre Mutationen rot.
-- [ ] **Connector-Vertrag und Dokumentation:** X-19 bis X-25 sind grün, ihre Mutationen rot. Die
-      Connector-Dokumentation nennt, wann `beforeWrite` zu rufen ist, jedes Ergebnis mit seiner Bedeutung,
-      `reasonCodes`, `retryAfter` und welche Felder in `fields` stehen dürfen.
+- [ ] **Connector-Vertrag und Dokumentation:** X-19 bis X-25 und der Übergangsfall zu `PTC-CT-17` sind grün, ihre
+      Mutationen rot. Die Connector-Dokumentation nennt, wann `beforeWrite` zu rufen ist, jedes Ergebnis mit seiner
+      Bedeutung, `reasonCodes`, `retryAfter` und welche Felder in `fields` stehen dürfen.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -120,7 +124,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | `visibleUntil` und Grund am Auftrag, soweit slice-541 sie nicht anlegt |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-144`, `PRV-CT-145` und `PRV-CT-157` ohne die Teilfälle späterer Slices; `PRV-CT-163` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) -->, Fake-Connector | update | Zwei Zielaufrufe je `apply`, jedes Ergebnis mit und ohne `PROCEED`, Entwurf mit Commit, Wartezeit, Fehlertext mit synthetischem Wert |
-| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-01` je Feld, `PTC-CT-17`, `PTC-CT-18`; das Testkit zeichnet die Folge aus `beforeWrite` und Zielaufrufen auf |
+| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-01` je Feld, `PTC-CT-17` ohne (a) bis (i) und noch ohne Eintrag im Bericht, `PTC-CT-18`; das Testkit zeichnet die Folge aus `beforeWrite` und Zielaufrufen auf |
 | `docs/user/eigenen-adapter-schreiben.md`, `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | dritter Liefer-Punkt |
 | `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Neue Fälle in `make contract-test`; Matrix neu erzeugt |
 
@@ -166,11 +170,17 @@ Connector-Vertrag am Fake-Connector in `make contract-test`. „Ohne“ und „m
 |---|---|---|---|
 | X-19 Jedes Feld | C, `PTC-CT-01` | Je Feld aus `fields` Setzen, Ändern und Entfernen, soweit die Beschreibung die Operation nennt und das Feld änderbar ist; `read` zeigt es danach mit dem verlangten Inhalt; der Nachweis nennt, was entfiel | Fake-Connector nennt ein Feld, das er beim Lesen weglässt |
 | X-20 Frage vor jedem Aufruf | C, `PTC-CT-17` | Jede Operation; `STOP` beim ersten und beim zweiten Aufruf, auch nach unbekanntem Ausgang und nach vorübergehendem Fehler des ersten: Zahl der `PROCEED` gleich der Zahl der schreibenden Aufrufe, jedes unmittelbar davor; nach `STOP` keiner mehr; `STOPPED`, nach unbekanntem Ausgang `UNKNOWN` | Fragt nur einmal je `apply`; vorübergehender Fehler vor `STOP` ergibt `RETRYABLE`; `STOPPED` verschweigt einen unbekannten Ausgang |
-| X-21 Entwurf und Commit | C, `PTC-CT-17` | Ein `PROCEED`, unmittelbar vor dem Commit; nach `STOP` ist das Ziel unverändert, auch nachdem ein anderer seinen eigenen Entwurf übernommen hat | Entwurf bleibt nach `STOP` für andere übernehmbar stehen |
+| X-21 Entwurf und Commit | C, `PTC-CT-17` | Ein `PROCEED`, unmittelbar vor dem Commit; nach `STOP` ist das Ziel unverändert, auch nachdem ein anderer seinen eigenen Entwurf übernommen hat | Entwurf bleibt nach `STOP` für andere übernehmbar stehen; fragt vor dem Füllen statt vor dem Commit; übernimmt trotz `STOP` |
 | X-22 Nicht gezeigter Inhalt | C, `PTC-CT-17` | Entfernen zweier Inhalte, das Lesen zeigt einen nicht: Der sichtbare ist danach entfernt; blieb der andere ungesendet, ist das Ergebnis nicht `APPLIED` | Meldet `APPLIED`, obwohl ein Teil ungesendet blieb; sendet wegen des nicht gezeigten Inhalts nichts |
 | X-23 Vorhandenes Objekt | C, `PTC-CT-17` | Anlage auf ein vorhandenes Objekt: `ALREADY_PRESENT`, Objekt unverändert | Vorhandenes Objekt überschrieben; `APPLIED` gemeldet |
+| Unvollständiger `PTC-CT-17` bis slice-733 | C, Übergangsfall ohne Kennung | X-20 bis X-23 laufen in `make test`, ihre Tags nennen `SPEC-678`. Sind alle grün, führt weder der Bericht der Vertragsfälle noch die Matrix `PTC-CT-17` als bestanden, auch nicht an einem Ziel ohne Entwurf; der Lauf nennt (a) bis (i) als ausstehend. In slice-733 ersetzt X-34 den Fall | Bericht führt `PTC-CT-17` als `PASS`, sobald X-20 bis X-23 grün sind |
 | X-24 Grund und Wartezeit | C, `PTC-CT-18` | Je Fehler des Ziels mit synthetischem Wert in der Antwort: Der Grund fehlt oder steht in `reasonCodes`, der Wert steht in keinem Ergebnis; eine genannte Wartezeit trägt `retryAfter` | Übernimmt den Text des Ziels als Grund; Wartezeit geht verloren |
 | X-25 Rang | C, `PTC-CT-18` | Zwei Zielaufrufe, einer vorübergehend, einer unbekannt, in beiden Reihenfolgen: `UNKNOWN` | Vorübergehender Fehler verdeckt einen unbekannten Ausgang |
+
+**Stand bis slice-733:** `PTC-CT-17` gilt als nicht bestanden, und keine Umsetzung hat ihn als Nachweis (`SPEC-678` Nr.
+2). Die Bibliothek hält deswegen nichts an. Die Folge ist auf Tests begrenzt: Vor slice-733 führt allein der
+Fake-Connector den Vertrag der Bibliothek aus, slice-660 zieht Keycloak erst später um, und vor slice-687 gibt es kein
+Release.
 
 **Zustandsraum (vorläufig):**
 
@@ -194,8 +204,8 @@ nach der Vorlage unter `docs/reviews/`.
 liegt in `done/`. Über jede vorgelegte ADR, die `SPEC-677` Nr. 9 oder `SPEC-678` Nr. 1 oder Nr. 2 ändert, ist
 entschieden. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md) beginnt; kein
-Release der Bibliothek vor slice-687.
+**Bindung nach außen:** in `done/`, bevor [slice-733](slice-733-entwurf-im-ziel-gegen-fremde-uebernahme-schuetzen.md)
+beginnt; kein Release der Bibliothek vor slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
