@@ -278,6 +278,7 @@ tables:
       start_revision: { type: biginteger }
       status: { required: true, type: text }
       step_attempts: { required: true, type: biginteger }
+      step_deferrals: { type: biginteger }
       subject_id: { type: uuid }
       tenant_id: { max_length: 64, required: true, type: text }
       trigger_causes: { type: text }

@@ -26,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ProcessAdvance
 import io.github.pt9912.openiam.blf.api.ProcessExecution
@@ -102,6 +103,10 @@ enum class StepOutcome { STEPPED, RETRY, FAILED, ABORTED, DISCARDED, RESTING }
  * `FAILED`. Ein Absturz zählt als Versuch: Die Lease läuft ab, und die nächste Übernahme setzt am offenen Schritt fort.
  * In einem Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-454 Nr. 3 a)).
  *
+ * Endet der Durchlauf mit einem Code aus [DEFERRAL_CODES], zählt er nicht als Versuch und hat keine Höchstzahl
+ * (SPEC-124): Die Buchung setzt `stepAttempts` auf den Wert vor der Übernahme, erhöht `stepDeferrals` und bemisst daraus
+ * die Wartezeit; nach ihrem Commit meldet [StepDeferralSignals] ihn an [observability].
+ *
  * Den Rechtezähler nimmt der Schritt als erste Anweisung (SPEC-386 Nr. 6): erhöhend für ein `END_ASSIGNMENT`, das eine
  * Zuweisung beendet, und für einen Befehl, für den [commandModes] `ADVANCE` nennt, sonst geteilt. Ein `END_ASSIGNMENT`
  * ohne Aufzeichnung beginnt erhöhend; beendet er im Wegwechsel oder mit `NO_EFFECT` nichts, beginnt er geteilt neu.
@@ -165,7 +170,25 @@ class ProcessKernel(
     eventRetention: Duration = Duration.ofDays(30),
     val commandModes: ProcessCommandModes = ProcessCommandModes { _, _, _, _ -> null },
     standwahl: StandwahlPorts? = null,
+    observability: ObservabilityPort? = null,
 ) : ProcessStarter, BackgroundWorkPort, ProcessStepPort, ActivationParticipant {
+    /** JVM-Konstruktor der Form ohne [ObservabilityPort] samt Standardwerten. */
+    @Deprecated("Frühere Parameterform", level = DeprecationLevel.HIDDEN)
+    constructor(
+        unitOfWork: UnitOfWork, tenants: TenantRegistry, records: RecordStore, catalog: CatalogView,
+        evaluation: StepEvaluation, handlers: List<ProcessCommandHandler>, audit: ProcessStepAudit, clock: Clock,
+        claimSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE, random: Random = Random.Default,
+        transactionAttempts: Int = TRANSACTION_MAX_ATTEMPTS, ledger: CommandLedger? = null,
+        counters: CounterStore? = null, eventTypes: List<EventTypeDeclaration> = emptyList(),
+        execution: ProcessExecution? = null, eventRetention: Duration = Duration.ofDays(30),
+        commandModes: ProcessCommandModes = ProcessCommandModes { _, _, _, _ -> null },
+        standwahl: StandwahlPorts? = null,
+    ) : this(
+        unitOfWork, tenants, records, catalog, evaluation, handlers, audit, clock, claimSize, random,
+        transactionAttempts, ledger, counters, eventTypes, execution, eventRetention, commandModes, standwahl,
+        observability = null,
+    )
+
     /** JVM-Konstruktor der Form ohne [StandwahlPorts] samt Standardwerten. */
     @Deprecated("Frühere Parameterform", level = DeprecationLevel.HIDDEN)
     constructor(
@@ -179,6 +202,7 @@ class ProcessKernel(
     ) : this(
         unitOfWork, tenants, records, catalog, evaluation, handlers, audit, clock, claimSize, random,
         transactionAttempts, ledger, counters, eventTypes, execution, eventRetention, commandModes, standwahl = null,
+        observability = null,
     )
 
     private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
@@ -193,6 +217,7 @@ class ProcessKernel(
     private val loaded = ConcurrentHashMap<String, List<LoadedProcessDefinition>>()
     private val activation = ProcessActivation(records, catalog, claimSize)
     private val instances = ProcessInstances(records)
+    private val deferralSignals = StepDeferralSignals(observability, clock)
     private val claims = ProcessClaimPlanner(::definition, this.evaluation)
     private val awaiting = ProcessAwaiting(records, clock, eventRetention, claimSize)
     private val dispatcher = execution?.let {
@@ -525,8 +550,11 @@ class ProcessKernel(
         val code = if (model != null) ErrorCode.POLICY_UNAVAILABLE.name
         else (source as? BlfException)?.code?.name ?: rejection?.reasonCode
         val knownLimit = maxAttempts ?: MAX_ATTEMPTS.takeIf { load != null }
+        val deferral = code?.takeIf { it in DEFERRAL_CODES }
         return try {
-            fail(claimed, event, knownLimit, countAttempt = code !in POLICY_RETRY_CODES, final = code in FINAL_CODES)
+            val outcome = fail(claimed, event, knownLimit, countAttempt = deferral == null, final = code in FINAL_CODES)
+            if (deferral != null && outcome == StepOutcome.RETRY) deferralSignals.deferred(claimed, deferral)
+            outcome
         } catch (_: Fenced) {
             StepOutcome.DISCARDED
         } catch (failed: RuntimeException) {
@@ -635,7 +663,8 @@ class ProcessKernel(
 
     /**
      * Ereignis der Abweisung, Backoff nach `PROVISIONING_BACKOFF` (SPEC-166) bzw. `FAILED`, solange die Lease gehört;
-     * mit [final] `FAILED` ohne Wiederholung.
+     * mit [final] `FAILED` ohne Wiederholung. Das Backoff folgt den gezählten Versuchen, ohne [countAttempt] der Zahl
+     * der aufeinanderfolgenden Durchläufe ohne Versuch.
      */
     private fun fail(
         claimed: ProcessInstance, rejected: AuditEventDraft?, maxAttempts: Int?, countAttempt: Boolean,
@@ -664,9 +693,12 @@ class ProcessKernel(
         tx: Transaction, current: ProcessInstance, maxAttempts: Int?, countAttempt: Boolean, final: Boolean,
     ): FailurePlan {
         val attempts = current.stepAttempts - if (countAttempt) 0 else 1
+        val deferrals = if (countAttempt) 0 else current.stepDeferrals + 1
         val exhausted = final || countAttempt &&
             attempts >= (maxAttempts ?: definition(tx, current).definition.maxAttempts ?: MAX_ATTEMPTS)
-        return if (exhausted) FailurePlan.Exhausted else FailurePlan.Retry(attempts, clock.now().plus(backoff(attempts)))
+        if (exhausted) return FailurePlan.Exhausted
+        val delay = backoff(if (countAttempt) attempts else deferrals)
+        return FailurePlan.Retry(attempts, deferrals, clock.now().plus(delay))
     }
 
     /** Fehlerbuchung nach dem gelesenen Versuch und dem noch geschuldeten Budget. */
@@ -682,11 +714,13 @@ class ProcessKernel(
                 InstanceTransition.ExpiredBudget(hold, current)
         }
 
-        class Retry(private val attempts: Long, private val retryAt: Instant) : FailurePlan {
+        class Retry(
+            private val attempts: Long, private val deferrals: Long, private val retryAt: Instant,
+        ) : FailurePlan {
             override val terminal get() = false
             override val outcome get() = StepOutcome.RETRY
             override fun transition(hold: ProcessAuthority.Package, current: ProcessInstance): InstanceTransition =
-                InstanceTransition.FailedAttempt(hold, current, attempts, retryAt)
+                InstanceTransition.FailedAttempt(hold, current, attempts, deferrals, retryAt)
         }
     }
 
@@ -791,7 +825,7 @@ class ProcessKernel(
                 .also { loaded["$tenantId|$packageId|$version|$digest"] = it }
         }
 
-    /** `PROVISIONING_BACKOFF` (SPEC-166): 2 s · 2^(Versuch − 1), Jitter ±20 %, höchstens 300 s auch nach dem Jitter. */
+    /** `PROVISIONING_BACKOFF` (SPEC-166): 2 s · 2^(Wiederholung − 1), Jitter ±20 %, höchstens 300 s auch nach dem Jitter. */
     private fun backoff(attempt: Long): Duration {
         val base = 2_000.0 * Math.pow(2.0, (attempt - 1).coerceIn(0, 30).toDouble())
         val jittered = minOf(base, BACKOFF_MAX_MILLIS.toDouble()) * (1.0 + random.nextDouble(-0.2, 0.2))
@@ -830,7 +864,12 @@ class ProcessKernel(
         const val START_INDEX = "blf_process_instance_start"
         private val DONE = ProcessAdvance(ProcessNext.DONE)
         private val LOG: System.Logger = System.getLogger(ProcessKernel::class.java.name)
-        private val POLICY_RETRY_CODES = setOf(ErrorCode.POLICY_UNAVAILABLE.name, ErrorCode.POLICY_LIMIT_EXCEEDED.name)
+
+        /** Codes, mit denen ein Durchlauf nicht als Versuch zählt (SPEC-382 Nr. 7, SPEC-124). */
+        private val DEFERRAL_CODES = setOf(
+            ErrorCode.POLICY_UNAVAILABLE.name, ErrorCode.POLICY_LIMIT_EXCEEDED.name,
+            ErrorCode.PSEUDONYMIZATION_UNAVAILABLE.name,
+        )
 
         /** Abweisungen ohne Wiederholung (SPEC-401 Nr. 3 e) (3), SPEC-402 Nr. 8). */
         private val FINAL_CODES = setOf(ErrorCode.OWN_ADVANTAGE_REJECTED.name, ErrorCode.CAUSES_MISSING.name)
@@ -1016,6 +1055,7 @@ private class ProcessEvents(
             "current_step" to text(first),
             "results" to RecordValue.Json("[]"),
             "step_attempts" to TypedValue.Integer(0),
+            "step_deferrals" to TypedValue.Integer(0),
             "next_run_at" to RecordValue.DateTime(now),
             "lease_version" to TypedValue.Integer(0),
             "lease_until" to null,

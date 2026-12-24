@@ -134,6 +134,13 @@ Aussagen-Berührung steht hier gar nicht.
   trägt allein `code`.
 - **Zeitpunkt:** Gezählt wird nach dem Commit der Buchung (`SPEC-455` Nr. 2 b)). Bucht der Durchlauf nichts, weil die
   Lease fehlt, die Instanz abgebrochen oder der Mandant nicht `ACTIVE` ist, entsteht kein Signal.
+- **Befehle an Objekten und Relationen:** Seit slice-696 (auf `main` `0a8038a95`) melden sie
+  `PSEUDONYMIZATION_UNAVAILABLE` einheitlich als `CommandRejected` ohne Ereignis. D1 und D6 stellen die Abweisung so;
+  D7 stellt daneben eine mit Ereignis, das der Kern in jedem Durchlauf erfasst.
+- **Gemeinsame Dateien mit slice-696:** `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md` und die Stempel;
+  im Code keine.
+- **Verdrahtung:** `Basiskomposition` übergibt dem Kern ihren vorhandenen Beobachter; den Zähler dort hält der E2E-Fall
+  der Konflikte in `ProzessPseudonymDurchstichTest`.
 
 Gelesen wurden außerdem `SPEC-455` (Port ohne Adapter, Ausnahme des Adapters, Zeitpunkt der Zählung) und `SPEC-300`
 Nr. 10.

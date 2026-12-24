@@ -58,6 +58,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Sha256
@@ -69,14 +70,19 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import kotlin.random.Random
 
 /**
  * Prozesskern über den Doubles des Testkits: Satzspeicher mit den Tabellen der Schemaressource von `blf-process`,
  * Mandanten, Zähler und Befehlsablage aus [SatzWelt]. Lokal sind Katalog, Schrittauswertung, Ports der Standwahl,
  * aufgezeichnetes Audit und der Handler `ASSIGN_ROLE`, Ports ohne Vertragsfälle. Die Uhr steht auf [START] plus
- * [offset].
+ * [offset]. [handlers] stehen neben `ASSIGN_ROLE`; das Feld ihres Schritts nennt [commandFields] je `stepId`, sein Wert
+ * ist das auslösende Objekt.
  */
-internal class ProcessWorld {
+internal class ProcessWorld(
+    private val handlers: List<ProcessCandidateCommandHandler> = emptyList(),
+    private val commandFields: Map<String, String> = emptyMap(),
+) {
     val satz = SatzWelt()
     var offset: Duration = Duration.ZERO
     val clock = Clock { START.plus(offset) }
@@ -114,7 +120,7 @@ internal class ProcessWorld {
     private class Prepared(val tenantId: TenantId, val fields: Map<String, ObjectValue>) : PreparedProcessCommand {
         override val outcome = CommandResult.Outcome.APPLIED
     }
-    private val declarations = ProcessDeclarations.of(listOf(assign))
+    private val declarations = ProcessDeclarations.of(listOf(assign) + handlers)
     /** Die Testfälle beobachten getrennt die Verfügbarkeit des Inhalts und der Aktivierungsmetadaten. */
     val unavailableSequences = mutableSetOf<String>()
     val unavailableContent = mutableSetOf<String>()
@@ -143,6 +149,9 @@ internal class ProcessWorld {
     /** Ist es wahr, scheitert jede Auswertung eines Schritts mit [IllegalStateException]. */
     var evaluationFails = false
     var evaluationRejection: RejectedStand? = null
+
+    /** Damit scheitert jede Auswertung eines Schritts, solange es gesetzt ist. */
+    var evaluationFailure: RuntimeException? = null
 
     /**
      * `EVALUATE_RULE` trifft zu; `APPLY_COMMAND` erhält das auslösende Objekt als `identityId`; mit [evaluationFails]
@@ -183,19 +192,22 @@ internal class ProcessWorld {
         val none = ExpressionReadCauses(StandReadContribution.KnownEmpty)
         val subject = StandReadContribution.Causes(CAUSES)
         return if (stepId == "check") StepReadCauses(subject, none) else StepReadCauses(
-            subject, fields = mapOf("identityId" to none),
+            subject, fields = mapOf(commandField(stepId) to none),
         )
     }
 
+    private fun commandField(stepId: String) = commandFields[stepId] ?: "identityId"
+
     private fun inputs(stepId: String, subjectId: UUID?): StepInputs {
         check(!evaluationFails) { "eingespielter Auswertungsfehler" }
+        evaluationFailure?.let { throw it }
         evaluationRejection?.let { stand ->
             LoadRejections.rules { throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) }
         }
 
         return when (stepId) {
             "check" -> StepInputs(true, UUID(0, 1), emptyMap())
-            else -> StepInputs(null, null, mapOf("identityId" to TypedValue.Text(checkNotNull(subjectId).toString())))
+            else -> StepInputs(null, null, mapOf(commandField(stepId) to TypedValue.Text(checkNotNull(subjectId).toString())))
         }
     }
 
@@ -237,10 +249,13 @@ internal class ProcessWorld {
         claimSize: Int = ProcessKernel.EVENT_CAUSES_CLEANUP_BATCH_SIZE,
         ledger: CommandLedger = commandLedger(),
         counters: CounterStore = satz.counters,
+        random: Random = Random.Default,
+        transactionAttempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
+        observability: ObservabilityPort? = null,
     ) = ProcessKernel(
-        unitOfWork, satz.tenants, records, catalog, evaluation, listOf(assign), ProcessStepAudit(audit), clock,
-        claimSize = claimSize, ledger = ledger, counters = counters,
-        execution = execution, standwahl = standwahl,
+        unitOfWork, satz.tenants, records, catalog, evaluation, listOf(assign) + handlers, ProcessStepAudit(audit),
+        clock, claimSize = claimSize, random = random, transactionAttempts = transactionAttempts, ledger = ledger,
+        counters = counters, execution = execution, standwahl = standwahl, observability = observability,
     )
 
     fun commandLedger(): CommandLedger = DefaultCommandLedger(commands, clock, 30)

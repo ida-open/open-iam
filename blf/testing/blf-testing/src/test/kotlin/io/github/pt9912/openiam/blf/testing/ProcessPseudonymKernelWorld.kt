@@ -229,7 +229,7 @@ internal class ProcessPseudonymKernelWorld(
             (fields.getValue("correlation_id") as TypedValue.Text).value)
     }
 
-    /** Führt die Instanz eine Stunde nach dem vorigen Aufruf weiter und nennt danach Schritt, Status und Versuche. */
+    /** Führt die Instanz eine Stunde nach dem vorigen Aufruf weiter und nennt danach Schritt, Status und Zähler. */
     fun advance(): State {
         now = now.plus(Duration.ofHours(1))
         kernel.advance(instance)
@@ -238,7 +238,8 @@ internal class ProcessPseudonymKernelWorld(
 
     fun state(): State = row().let { fields ->
         State((fields["current_step"] as TypedValue.Text).value, (fields["status"] as TypedValue.Text).value,
-            (fields["step_attempts"] as TypedValue.Integer).value)
+            (fields["step_attempts"] as TypedValue.Integer).value,
+            (fields["step_deferrals"] as TypedValue.Integer).value)
     }
 
     private fun row() = fixture.inTenant(TENANT) { tx ->
@@ -256,7 +257,7 @@ internal class ProcessPseudonymKernelWorld(
     fun selections(): List<Pair<AuditProcessSelection.Reason, ProcessDecisionBasis.Candidate?>> =
         fixture.state.audit.mapNotNull { it.processSelection }.map { it.basisReason to it.candidate }
 
-    data class State(val step: String, val status: String, val attempts: Long)
+    data class State(val step: String, val status: String, val attempts: Long, val deferrals: Long = 0)
 
     companion object {
         const val ORDER = "auftrag"

@@ -404,6 +404,11 @@ auf die Ereignisgrundlage auch bei vergebenem Wert.
 ist dabei ein gestellter Wächter.
 · seit slice-650
 
+`ProcessStepDeferralTest` in `blf-testing` hält die Durchläufe ohne Versuch bei `PSEUDONYMIZATION_UNAVAILABLE` und den
+beiden Codes der Policy: Zähler und Wartezeit bis zur Grenze, die eine Wirkung des Entzugs nach der Behebung, das
+Rücksetzen durch neuen Schritt, gezählten Versuch und Absturz, keine Buchung ohne Lease, Abbruch, Ereignis je Durchlauf
+und die Signale samt fehlendem und werfendem Adapter. · seit slice-633
+
 `ProcessUndeterminedAttributeTest` in `blf-process` hält die Wahl bei einem unbestimmten Attribut: Entzug, Wegwechsel
 und Regelresultat aus dem Stand des Ereignisses, den gescheiterten Versuch ohne Entzug, mit einem anderen Befehl davor,
 ohne leere Liste und bei anderen Fehlern, Folgeinstanz und Auditgrund. `ProcessUndeterminedReadStandTest` in

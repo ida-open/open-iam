@@ -1,0 +1,1 @@
+ALTER TABLE "blf_process_instance" ADD COLUMN "step_deferrals" BIGINT;
