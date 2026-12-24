@@ -61,7 +61,7 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 definiert eigene Ressourcentypen, Sollzustände und Zieloperationen, und die Bibliothek führt ihre Aufträge aus,
 verifiziert sie durch Lesen und stellt Unklares in Quarantäne.
 
-**Schnitt:** Der bisherige Slice hat vierunddreißig Teile, dieser ist der erste. Reihenfolge und Lieferwert der
+**Schnitt:** Der bisherige Slice hat fünfunddreißig Teile, dieser ist der erste. Reihenfolge und Lieferwert der
 übrigen stehen in [Welle 016](../wave-016-fachdomaenenunabhaengiges-blf.md) §5. Berührt ein Fall zwei Teile, trägt ihn
 der spätere. Der Vertrag von `blf-provisioning-api` ist mit dem letzten Teil vollständig; davor gibt es kein Release.
 
@@ -88,8 +88,9 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
   `PRV-CT-157`, `PTC-CT-17`, `PTC-CT-18`, `PTC-CT-01` je Feld) —
   [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md).
 - Zeitgrenze am Connector (`PTC-CT-28`), Prüfung der Zeitgrenzen beim Start (`PRV-CT-204`) und zu kurzer Rest der
-  Lease (ZL-5, ZL-7) — ebenfalls slice-678; Frist nach der Übernahme eines hängenden Aufrufs (ZL-4) — slice-674. Hier
-  entstehen das Verlängern der Lease und die Zeitgrenzen je Ziel in der Session (ZG-10).
+  Lease (ZL-5, ZL-7) — [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md); Frist nach der Übernahme eines
+  hängenden Aufrufs (ZL-4) — slice-674. Hier entstehen das Verlängern der Lease und die Zeitgrenzen je Ziel in der
+  Session (ZG-10).
 - Bestandslauf, `DriftHandler` und Rückführung — [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md).
   Bis dahin steht eine Abweichung im Audit, und nichts wird zurückgeführt.
 - Wirkung der Löschfreigabe, `KEEP`, jedes Löschen im Ziel und der Löschumfang nach dem Löschen eines Quellobjekts —
@@ -254,7 +255,7 @@ Was ein späterer Teil ergänzt:
 |---|---|---|
 | slice-671 | `DomainInventoryPort`, `InventoryRun`, `DriftHandler`, `Drift` mit seinen Teilen, `DriftDecision`, Arbeit `DOMAIN_INVENTORY_RUN` in `blf-api` | Kein Connector setzt sie um; hier hätten sie keine Aufrufstelle |
 | slice-677 | `DomainInventoryPort.findings`, `InventoryFindings`, `FindingsState`, `InventoryFinding`, `FindingOwnership` | Wie bei slice-671: kein Connector setzt sie um |
-| slice-681, slice-673, slice-675, slice-674, slice-678, slice-666, slice-676, slice-682, slice-691, slice-695, slice-663, slice-683, slice-684, slice-685, slice-688, slice-669, slice-689, slice-690, slice-694, slice-698, slice-687 | nichts | Sie bauen die Wirkung der Typen von hier |
+| slice-681, slice-673, slice-675, slice-674, slice-678, slice-716, slice-666, slice-676, slice-682, slice-691, slice-695, slice-663, slice-683, slice-684, slice-685, slice-688, slice-669, slice-689, slice-690, slice-694, slice-698, slice-687 | nichts | Sie bauen die Wirkung der Typen von hier |
 | slice-667 | `TenantErasureParticipant` in `blf-api`, nichts in `blf-provisioning-api` | Die erste Umsetzung entsteht dort; hier hätte der Vertrag weder Umsetzung noch Fall |
 | slice-660 | `TargetBindingParticipant` in `blf-api`, `RETIRED` | Beides dient allein der Übergabe von `iam`; in den Übergang nach `RETIRED` führt hier kein Weg |
 | slice-656 | Leseoperationen des Driving Ports, `BindingView`, `ResourceView` mit `identityChanged` und `previousFoundElsewhere`, `OrderSummary` | Eigene Operationen, die kein Connector umsetzt; ohne Lesesicht wären sie ein Vertrag ohne Fall |
@@ -304,7 +305,7 @@ Zelle; er ersetzt den Fall.
 | Schutzmaßnahme und Deaktivieren bis slice-675 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Bedarf mit `protective = true`, Bedarf mit `DISABLED`, `absentEntries` bzw. `absentMembers` nicht leer: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert | je Angabe: angenommen und nicht beachtet |
 | Unbekannter Ausgang bis slice-674 | B, Übergangsfall ohne Kennung | Je eigener Lauf: Antwort `UNKNOWN`; Worker endet nach dem Senden ohne Ergebnis, danach Ablauf der Lease: Der Auftrag endet `QUARANTINED`, die Schreibsperre bleibt nach vorgestellter Uhr, Neustart und `decide`, und kein Auftrag der Ressource schreibt, auch kein Entzug | Aufruf wiederholt; Sperre endet mit der Quarantäne oder durch `decide`; gesendeter Aufruf ohne Ergebnis gilt als nicht gesendet |
 | Ausgang eines Zielaufrufs bis slice-678 | B, Übergangsfall ohne Kennung | Je eigener Lauf: (1) `ALREADY_PRESENT`; `STOPPED` ohne `STOP`, auch mit Grund und Wartezeit; Ausnahme aus `apply`; Ergebnis mit `reasonCode` oder `retryAfter`; jedes Ergebnis ohne `PROCEED` außer `STOPPED` nach `STOP`: `QUARANTINED`, nie `VERIFIED`; der Grund steht weder am Auftrag noch im Audit. Nach einer Ausnahme mit `PROCEED` bleibt außerdem die Schreibsperre wie nach `UNKNOWN`. (2) Deskriptor mit `reasonCodes` oder `readAfterWrite = BOUNDED`: `CONNECTOR_CONFIGURATION_INVALID` beim Start. (3) Vorlage mit einem Feld, das `fields` nicht nennt: Freigabe `CAPABILITY_MISSING` | (1) `ALREADY_PRESENT` gilt als Erfolg; Grund gespeichert; Ausnahme nach `PROCEED` lässt die Ressource ohne Schreibsperre. (2) angenommen und nicht beachtet. (3) freigegeben |
-| Rest der Lease und Startprüfung bis slice-678 | B, Übergangsfall ohne Kennung | `apply` liest 270 s: Die Bibliothek prüft den Rest nicht, `PROCEED` verlängert, der Aufruf wird gesendet und 60 s zurückgehalten; Worker 2 erhält den Auftrag währenddessen nicht. Eine `ConnectorBinding`, deren Summe gleich der Lease ist, startet. In slice-678 ersetzen ZL-5 und ZG-7 den Fall | `PROCEED` verlängert nicht: Worker 2 übernimmt nach 300 s |
+| Rest der Lease und Startprüfung bis slice-716 | B, Übergangsfall ohne Kennung | `apply` liest 270 s: Die Bibliothek prüft den Rest nicht, `PROCEED` verlängert, der Aufruf wird gesendet und 60 s zurückgehalten; Worker 2 erhält den Auftrag währenddessen nicht. Eine `ConnectorBinding`, deren Summe gleich der Lease ist, startet. In slice-716 ersetzen ZL-5 und ZG-7 den Fall | `PROCEED` verlängert nicht: Worker 2 übernimmt nach 300 s |
 | Restore bis slice-674 | B, Übergangsfall ohne Kennung | Je eigener Lauf: gebundene Umsetzung von `RestoreHold`, von `RestrictionLedger`, Initialisierung mit `RestoreNotice`: Sie scheitert mit `PORT_NOT_CONFIGURED`, kein Auftrag läuft. `ProvisioningRestorePort.release`: `OPERATION_NOT_RELEASED`, auditiert | je Lauf: angenommen; erweiternder Auftrag läuft nach dem Restore |
 | Umfang und Konfiguration bis slice-663 | B, Übergangsfall ohne Kennung | Je eigener Lauf: anderer Umfang als ein Teil der Art `target`, `leftParts` nicht leer, `configurationDigest` gesetzt, Vorlage einer `ACTIVE`-Bindung: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert, eine geltende Bindung unverändert | je Angabe: angenommen |
 | Werte je Versuch bis slice-669 | B, Übergangsfall ohne Kennung | Die Initialisierung mit einer gebundenen Umsetzung von `AttemptValues` scheitert mit `PORT_NOT_CONFIGURED`; kein Auftrag läuft | Umsetzung angenommen und nie gerufen |
@@ -396,10 +397,10 @@ nach der Übernahme trägt dort ZL-4.
 |---|---|---|
 | `SPEC-119` Nr. 3 | Der Worker hält den Auftrag für die Dauer der Lease | ZL-2 |
 | `SPEC-119` Nr. 3 | Verlängern allein zwischen zwei Aufrufen und mit `PROCEED`, solange kein anderer übernommen hat; nie während eines Aufrufs | ZL-1, ZL-2, ZL-3 |
-| `SPEC-119` Nr. 3 | zu kurzer Rest vor dem ersten `PROCEED` und seine Zählung | Ausnahme: slice-678 (ZL-5, ZL-7); bis dahin der Übergangsfall |
+| `SPEC-119` Nr. 3 | zu kurzer Rest vor dem ersten `PROCEED` und seine Zählung | Ausnahme: slice-716 (ZL-5, ZL-7); bis dahin der Übergangsfall |
 | `SPEC-119` Nr. 3, `SPEC-210`, `SPEC-013` | Ablauf ohne schreibenden Aufruf zählt als lesende Wiederholung und trägt `CONNECTOR_RETRYABLE` | ZL-8 |
-| `SPEC-164` | Summe der Zeitgrenzen kleiner als die Lease | Ausnahme: slice-678 (ZG-7) |
-| `SPEC-678` Nr. 1, „Zeitgrenzen je Ziel“ | Eintrag der Zielbindung vor `timeouts` der Einbindung, auch für eine spätere Zielbindung; jede Session trägt die geltenden Werte | ZG-10; Wirkung auf Startprüfung und Rest, Abweisung ungültiger Werte: Ausnahme, slice-678 (ZG-7, ZL-5); `iam`: slice-660 (ZG-9) |
+| `SPEC-164` | Summe der Zeitgrenzen kleiner als die Lease | Ausnahme: slice-716 (ZG-7) |
+| `SPEC-678` Nr. 1, „Zeitgrenzen je Ziel“ | Eintrag der Zielbindung vor `timeouts` der Einbindung, auch für eine spätere Zielbindung; jede Session trägt die geltenden Werte | ZG-10; Wirkung auf Startprüfung und Rest, Abweisung ungültiger Werte: Ausnahme, slice-716 (ZG-7, ZL-5); `iam`: slice-660 (ZG-9) |
 | `SPEC-678` Nr. 1 | Die Bibliothek bricht den Connector nicht ab; jüngere Aufträge warten bis zum Ablauf der Lease, auch ein Entzug; danach übernimmt ein anderer Worker | ZL-2, „Laufender Aufruf“ |
 | `SPEC-678` Nr. 1 | Ein gesendeter Aufruf folgt `SPEC-677` Nr. 3 | Ausnahme: slice-674 (ZL-4) |
 | `SPEC-678` Nr. 1 | Senden erst nach dem Ende der Frist hält keine Sperre auf | Ausnahme: Grenze der Zusage, kein Verhalten der Bibliothek |
@@ -466,7 +467,7 @@ Bedarf: slice-673; Schutzmaßnahme: slice-675; unbekannter Ausgang: slice-674; V
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`): Ein Reviewer hat die Übergangsfälle und die Aufteilung der Zellen auf slice-541, 681,
-673, 675, 674 und 678 gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
+673, 675, 674, 678 und 716 gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
@@ -507,9 +508,9 @@ Verifikation und Lerneintrag.
 
 - Bis zum Umzug bestehen zwei Zustandsmaschinen. Ein Fehler, den der Bau hier in der heutigen findet, wird an beiden
   Stellen behoben oder als Vermerk an slice-660 gegeben. — **Ausgang:** bei der Closure.
-- Bis slice-681, 673, 675, 674, 678, 666, 676, 682 bis 695, 697 und 698 folgt die Bibliothek der Spezifikation nur mit
-  den Übergangsfällen aus §3. Verhindert ist die Folge durch G-1 bis G-4 und dadurch, dass es kein Release gibt. —
-  **Ausgang:** bei der Closure.
+- Bis slice-681, 673, 675, 674, 678, 716, 666, 676, 682 bis 695, 697 und 698 folgt die Bibliothek der Spezifikation
+  nur mit den Übergangsfällen aus §3. Verhindert ist die Folge durch G-1 bis G-4 und dadurch, dass es kein Release
+  gibt. — **Ausgang:** bei der Closure.
 - **Frage an den Architect, Zeitgrenzen je Ziel:** Über welche Angabe erhält die Bibliothek die Zeitgrenzen eines
   Ziels? — **Ausgang:** entfallen: `SPEC-678` Nr. 1 nennt `ConnectorBinding` mit `timeouts` und `bindingTimeouts` und
   gibt die geltenden Werte in `TargetSession.timeouts` weiter; ZG-10 prüft es.

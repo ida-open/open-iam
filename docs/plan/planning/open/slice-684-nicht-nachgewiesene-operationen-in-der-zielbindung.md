@@ -28,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Wer eine Zielbindung freigibt, sieht je Klasse, welche gewollten Operationen an diesem Ziel mangels Nachweis
 nicht laufen. Alles andere läuft; Genanntes beginnt erst nach neuer Freigabe, ein Entzug, sobald er nachgewiesen ist.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md) angelegt. Er setzt die neue Fassung und
 den Nachweis je Konfiguration aus slice-663 voraus, der dafür keinen Raum hat. Der Operator hat Schnitte als Planung

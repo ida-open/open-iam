@@ -64,7 +64,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die IAM-Provisionierung läuft als Fachdomäne `iam` auf `blf-provisioning` und behält jede Zusage; ihre
 bisherige Zustandsmaschine und ihr bisheriger Worker sind entfernt.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -306,7 +306,7 @@ Lease 300 s.
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | ZG-8 Keycloak-Connector | I, `PTC-CT-28`, Keycloak-Connector hinter dem Adapter am verstummenden Testserver in `make test` | Nach `SPEC-135`: schreibend ohne vollständige Kopfzeilen `UNKNOWN`, auch bei (d); (e) mit vollständigen Kopfzeilen gilt der Status; Lesen und Token brauchen den Text einer 2xx; Sperre und Entwurf `notApplicable` | Frist endet beim Lesen mit den Kopfzeilen; Connector wartet beim Schreiben auf den Text |
-| ZG-9 Startprüfung und Werte je Ziel | I, `PRV-CT-204` | Summe gleich der Lease, größer, 1 ms kleiner und zwei Ziele desselben `targetType`, allein das zweite verletzt, mit den Ergebnissen aus ZG-7; null und doppelte Einträge gelten nicht für `iam`. Dazu an der Betreiberkomposition zwei Keycloak-Ziele mit verschiedenen Zeitgrenzen am verstummenden Testserver: Jeder Aufruf endet nach der Grenze seines Ziels, und die Startprüfung rechnet mit denselben Werten | Ziele von `iam` nicht geprüft; Werte des ersten Ziels gelten für beide; Prüfung oder Connector rechnet mit den Vorgaben |
+| ZG-9 Startprüfung und Werte je Ziel | I, `PRV-CT-204` | Summe gleich der Lease, größer, 1 ms kleiner und zwei Ziele desselben `targetType`, allein das zweite verletzt, mit den Ergebnissen aus ZG-7 (slice-716); null und doppelte Einträge gelten nicht für `iam`. Dazu an der Betreiberkomposition zwei Keycloak-Ziele mit verschiedenen Zeitgrenzen am verstummenden Testserver: Jeder Aufruf endet nach der Grenze seines Ziels, und die Startprüfung rechnet mit denselben Werten | Ziele von `iam` nicht geprüft; Werte des ersten Ziels gelten für beide; Prüfung oder Connector rechnet mit den Vorgaben |
 | ZG-11 TLS je Ziel | I, `TGT-CT-07`, `SPEC-267` Nr. 11 c) (2) | Zwei Keycloak-Ziele derselben Gegenstelle, deren Zertifikat von einer CA stammt, nicht selbst Anker ist und keinen prüfbaren Rückrufstand hat; `OFF` allein am ersten: Das erste gelingt, das zweite endet danach mit `TRANSPORT_NOT_SECURED`. Eigener Lauf mit einem Anker allein am ersten | Gemeinsamer `HttpClient`: Das zweite nutzt die offene Verbindung des ersten; Einstellung des ersten gilt für beide |
 | ZG-12 Ziel ohne Einstellungen | I, `TGT-CT-07`, `SPEC-453` Nr. 1 | `readState` und `apply` mit einer `targetId` ohne Einstellungen: dauerhaft `BINDING_VIOLATION`, keine Verbindung, kein Aufruf von `SecretProvider` | Vorgaben gelten still |
 | ZL-6 Lease für `iam` | I, `PRV-CT-05` | wie ZL-1 bis ZL-5, ZL-7 und ZL-8; `CONNECTOR_RETRYABLE` steht als `lastErrorCode`, nach Erschöpfung mit `lastReasonCode` `RETRIES_EXHAUSTED` | wie dort, je am Weg von `iam`; bisheriges Verhalten „sofort fällig, ohne Zähler“ bleibt |
@@ -384,7 +384,7 @@ ist leer.
 | Früherer Bereich | keiner · nach Entfernen · Ersatz · Wechsel, je belegt ohne Ende; das Ende trägt slice-679 |
 | Bestehende Bindung in der Liste | genannt · unter neuer Kennung · Kennungen vertauscht · in `removedBindingIds` · nicht genannt |
 | Aufträge beim Umzug | keiner · `PENDING` · `RETRYABLE` · `IN_PROGRESS` ohne gesendeten Aufruf mit abgelaufener · mit laufender Lease · Ausgang unbekannt, je offen · in Quarantäne · verworfen · `QUARANTINED` |
-| Zeitgrenze und Lease | wie in slice-541, slice-674 und slice-678, je am Weg von `iam`; Ziel mit Vorgaben · mit eigenen Zeitgrenzen · ohne Einstellungen; TLS-Einstellung zweier Ziele derselben Gegenstelle gleich · verschieden |
+| Zeitgrenze und Lease | wie in slice-541, slice-674 und slice-716, je am Weg von `iam`; Ziel mit Vorgaben · mit eigenen Zeitgrenzen · ohne Einstellungen; TLS-Einstellung zweier Ziele derselben Gegenstelle gleich · verschieden |
 | `lateEffectBound` | gesetzt · fehlt · nachgetragen · verkleinert · entfernt; Ziel in der Liste · entfernt |
 | Vorgang am Vollständigkeitsbeleg | die zehn Zeilen der Tabelle in `SPEC-676` Nr. 1 g) für `iam` |
 | Initialisierung | erste mit der Bibliothek · zweite; mit Restore-Angabe · ohne |
