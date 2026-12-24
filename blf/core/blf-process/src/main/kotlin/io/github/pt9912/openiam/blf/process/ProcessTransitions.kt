@@ -68,7 +68,8 @@ internal sealed interface InstanceTransition {
         )
         override fun fields() = mapOf(
             "step_attempts" to TypedValue.Integer(taken.stepAttempts),
-            "step_deferrals" to TypedValue.Integer(taken.stepDeferrals), "lease_version" to TypedValue.Integer(taken.leaseVersion),
+            "step_deferrals" to TypedValue.Integer(taken.stepDeferrals),
+            "lease_version" to TypedValue.Integer(taken.leaseVersion),
             "lease_until" to RecordValue.DateTime(leaseUntil), "next_run_at" to RecordValue.DateTime(leaseUntil),
         )
     }

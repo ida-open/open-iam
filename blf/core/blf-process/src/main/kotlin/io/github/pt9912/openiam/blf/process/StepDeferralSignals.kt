@@ -20,7 +20,8 @@ internal class StepDeferralSignals(private val observability: ObservabilityPort?
         )
         val port = observability
         if (port == null) {
-            LOG.log(System.Logger.Level.WARNING, fields.entries.joinToString(" ", "$MESSAGE ") { "${it.key}=${it.value}" })
+            val line = fields.entries.joinToString(" ", "$MESSAGE ") { "${it.key}=${it.value}" }
+            LOG.log(System.Logger.Level.WARNING, line)
             return
         }
         runCatching { port.count(METRIC, 1, mapOf("code" to code)) }

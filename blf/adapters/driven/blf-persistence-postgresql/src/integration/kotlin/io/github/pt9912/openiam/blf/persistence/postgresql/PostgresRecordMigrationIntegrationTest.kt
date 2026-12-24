@@ -26,10 +26,10 @@ import org.junit.jupiter.api.extension.ExtendWith
 /**
  * Der Vorschritt `postgresql-record-types.sql` des Adapters konvertiert die alten Referenzspalten der Altform
  * `record-types-legacy.sql` auf einer leeren Datenbank; die Hinwege der Migrationspaare `process-waiting-upgrade`,
- * `process-start-key-upgrade`, `process-original-state-upgrade` und `process-step-deferrals-upgrade` mit dem Nachschritt
- * `postgresql-process-start-key.sql` ergänzen danach das Prozessschema, und der Katalog gleicht dem einer Kopie von
- * `referenzschema`; `iam_account_creation` gleicht nach dem Vorschritt der Tabelle in `upgrade-vorher`, dem Ausgang des
- * Migrationspaars `account-creation-upgrade`.
+ * `process-start-key-upgrade`, `process-original-state-upgrade` und `process-step-deferrals-upgrade` mit dem
+ * Nachschritt `postgresql-process-start-key.sql` ergänzen danach das Prozessschema, und der Katalog gleicht dem einer
+ * Kopie von `referenzschema`; `iam_account_creation` gleicht nach dem Vorschritt der Tabelle in `upgrade-vorher`, dem
+ * Ausgang des Migrationspaars `account-creation-upgrade`.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @ExtendWith(MitPersistenzUmgebung::class)

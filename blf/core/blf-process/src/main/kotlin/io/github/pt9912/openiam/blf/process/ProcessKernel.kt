@@ -103,8 +103,8 @@ enum class StepOutcome { STEPPED, RETRY, FAILED, ABORTED, DISCARDED, RESTING }
  * In einem Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-454 Nr. 3 a)).
  *
  * Endet der Durchlauf mit einem Code aus [StepFailure.deferral], zählt er nicht als Versuch und hat keine Höchstzahl
- * (SPEC-124): Die Buchung setzt `stepAttempts` auf den Wert vor der Übernahme, erhöht `stepDeferrals` und bemisst daraus
- * die Wartezeit; nach ihrem Commit meldet [StepDeferralSignals] ihn an [observability].
+ * (SPEC-124): Die Buchung setzt `stepAttempts` auf den Wert vor der Übernahme, erhöht `stepDeferrals` und bemisst
+ * daraus die Wartezeit; nach ihrem Commit meldet [StepDeferralSignals] ihn an [observability].
  *
  * Den Rechtezähler nimmt der Schritt als erste Anweisung (SPEC-386 Nr. 6): erhöhend für ein `END_ASSIGNMENT`, das eine
  * Zuweisung beendet, und für einen Befehl, für den [commandModes] `ADVANCE` nennt, sonst geteilt. Ein `END_ASSIGNMENT`

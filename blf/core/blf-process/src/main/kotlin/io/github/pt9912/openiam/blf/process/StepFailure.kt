@@ -45,7 +45,9 @@ internal class StepFailure(failure: RuntimeException) {
     }
 }
 
-/** `PROVISIONING_BACKOFF` (SPEC-166): 2 s · 2^(Wiederholung − 1), Jitter ±20 %, höchstens 300 s auch nach dem Jitter. */
+/**
+ * `PROVISIONING_BACKOFF` (SPEC-166): 2 s · 2^(Wiederholung − 1), Jitter ±20 %, höchstens 300 s auch nach dem Jitter.
+ */
 internal class StepBackoff(private val random: Random) : (Long) -> Duration {
     override fun invoke(attempt: Long): Duration {
         val base = 2_000.0 * Math.pow(2.0, (attempt - 1).coerceIn(0, 30).toDouble())

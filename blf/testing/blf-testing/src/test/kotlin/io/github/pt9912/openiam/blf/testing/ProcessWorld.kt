@@ -207,7 +207,8 @@ internal class ProcessWorld(
 
         return when (stepId) {
             "check" -> StepInputs(true, UUID(0, 1), emptyMap())
-            else -> StepInputs(null, null, mapOf(commandField(stepId) to TypedValue.Text(checkNotNull(subjectId).toString())))
+            else -> StepInputs(null, null,
+                mapOf(commandField(stepId) to TypedValue.Text(checkNotNull(subjectId).toString())))
         }
     }
 

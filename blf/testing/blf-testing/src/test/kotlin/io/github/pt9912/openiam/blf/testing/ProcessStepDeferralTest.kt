@@ -129,9 +129,9 @@ internal class ProcessStepDeferralTest {
     }
 
     /**
-     * Nach der Behebung wirkt der Entzug genau einmal unter der `commandId` aller Durchläufe, auch nach mehr Durchläufen
-     * als erlaubten Versuchen. Der nächste Schritt beginnt bei 0 und wartet wieder 2 s; ein Aufruf nach dem Ende wirkt
-     * nicht.
+     * Nach der Behebung wirkt der Entzug genau einmal unter der `commandId` aller Durchläufe, auch nach mehr
+     * Durchläufen als erlaubten Versuchen. Der nächste Schritt beginnt bei 0 und wartet wieder 2 s; ein Aufruf nach dem
+     * Ende wirkt nicht.
      *
      * @spec SPEC-124
      * @spec SPEC-454 Nr. 11
@@ -224,7 +224,7 @@ internal class ProcessStepDeferralTest {
     }
 
     /**
-     * Ohne gültige Lease, ohne festgeschriebene Buchung und nach dem Abbruch bucht und meldet der Durchlauf nichts.
+     * Ohne gültige Lease und ohne festgeschriebene Buchung bucht und meldet der Durchlauf nichts.
      *
      * @spec SPEC-124
      * @spec SPEC-455 Nr. 2 b)
@@ -250,6 +250,40 @@ internal class ProcessStepDeferralTest {
     }
 
     /**
+     * Zwischen dem Fehler des Schritts und seiner Buchung wird die Definition abgebrochen: Die Buchung beendet die
+     * Instanz und zählt keinen Durchlauf ohne Versuch, und es entsteht kein Signal.
+     *
+     * @spec SPEC-124
+     * @spec SPEC-455 Nr. 2 b)
+     */
+    @Test
+    fun `ein Abbruch vor der Buchung beendet die Instanz ohne Signal`() {
+        val test = ProcessDeferralWorld()
+        test.fail(Way.PREPARE)
+        test.afterRollback = { test.abortDefinition() }
+        assertEquals(ProcessNext.DONE, test.kernel.advance(test.instance).next)
+        assertEquals("ABORTED" to 0L, test.state().let { it.status to it.deferrals })
+        assertEquals(emptyList<ReceivedSignal>(), test.signals())
+    }
+
+    /**
+     * Wird der Mandant zwischen dem Fehler des Schritts und seiner Buchung gesperrt, bleibt die Instanz mit ihrer Lease
+     * stehen, und es entsteht kein Signal.
+     *
+     * @spec SPEC-124
+     * @spec SPEC-455 Nr. 2 b)
+     */
+    @Test
+    fun `ein gesperrter Mandant lässt den Durchlauf ohne Buchung und Signal`() {
+        val test = ProcessDeferralWorld()
+        test.fail(Way.PREPARE)
+        test.afterRollback = { test.suspendTenant() }
+        test.kernel.advance(test.instance)
+        assertEquals(State("entzug", "RUNNING", 1, 0, seconds(LEASE_SECONDS)), test.state())
+        assertEquals(emptyList<ReceivedSignal>(), test.signals())
+    }
+
+    /**
      * Der Abbruch der Definition beendet eine Instanz, die auf die Wiederholung wartet; der Entzug wirkt nicht mehr.
      *
      * @spec SPEC-124
@@ -260,8 +294,7 @@ internal class ProcessStepDeferralTest {
         val test = ProcessDeferralWorld()
         test.fail(Way.EVALUATION)
         repeat(3) { test.run() }
-        test.world.activate(test.tenant, ProcessDeferralWorld.paket("END_ASSIGNMENT", 2, "2", aborted = true),
-            Actor("test", "abbruch"))
+        test.abortDefinition()
         test.kernel.runDue(BackgroundWork.PROCESS_ABORT, WorkScope.Tenant(test.tenant))
         test.heal()
         assertEquals(ProcessNext.DONE, test.kernel.advance(test.instance).next)
@@ -278,8 +311,9 @@ internal class ProcessStepDeferralTest {
     fun `jeder Durchlauf erfasst das Ereignis seiner Abweisung`() {
         val test = ProcessDeferralWorld()
         val event = AuditEventDraft(
-            test.tenant, UUID(0, 1), Actor("system", "process"), "assignment.end", ObjectRef("OBJECT", "group", "g", null),
-            test.world.clock.now(), test.instance.correlationId, "REJECTED", OUTAGE.name,
+            test.tenant, UUID(0, 1), Actor("system", "process"), "assignment.end",
+            ObjectRef("OBJECT", "group", "g", null), test.world.clock.now(), test.instance.correlationId,
+            "REJECTED", OUTAGE.name,
         )
         test.failPrepare = { CommandRejected(OUTAGE.name, event) }
         test.world.audited.clear()
@@ -289,8 +323,8 @@ internal class ProcessStepDeferralTest {
     }
 
     /**
-     * Wirft der Adapter, läuft der Schritt gleich weiter, und der Hintergrundlauf zählt den Durchlauf mit. Ohne Adapter geht der Eintrag mit denselben Feldern an den
-     * Logger des JDK.
+     * Wirft der Adapter, läuft der Schritt gleich weiter, und der Hintergrundlauf zählt den Durchlauf mit. Ohne
+     * Adapter geht der Eintrag mit denselben Feldern an den Logger des JDK.
      *
      * @spec SPEC-455 Nr. 4
      * @spec SPEC-455 Nr. 5

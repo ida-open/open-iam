@@ -1,8 +1,10 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
@@ -12,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessNext
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -113,7 +116,7 @@ internal class ProcessDeferralWorld(
         return state
     }
 
-    /** Zustand der Instanz; `wait` ist die Zeit bis zur Fälligkeit und fehlt nach dem Ende und bei sofortiger Fälligkeit. */
+    /** Zustand der Instanz; `wait` ist die Zeit bis zur Fälligkeit und fehlt nach dem Ende und bei sofortiger. */
     fun state(): State = world.instances(tenant).single().let { row ->
         fun number(name: String) = (row.fields.getValue(name) as TypedValue.Integer).value
         val due = (row.fields.getValue("next_run_at") as RecordValue.DateTime).value
@@ -122,6 +125,17 @@ internal class ProcessDeferralWorld(
             world.field(row, "current_step"), status, number("step_attempts"), number("step_deferrals"),
             Duration.between(world.clock.now(), due).takeIf { status == "RUNNING" && it > Duration.ZERO },
         )
+    }
+
+    /** Aktiviert einen Stand, der die Definition abbricht. */
+    fun abortDefinition() =
+        world.activate(tenant, paket("END_ASSIGNMENT", 2, "2", aborted = true), Actor("test", "abbruch"))
+
+    /** Sperrt den Mandanten. */
+    fun suspendTenant() = world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+        val current = checkNotNull(world.satz.tenants.find(tx, tenant, LockMode.EXCLUSIVE))
+        val suspended = current.copy(state = TenantState.SUSPENDED, version = current.version + 1)
+        check(world.satz.tenants.update(tx, suspended, current.version))
     }
 
     /** Die gemeldeten Signale in ihrer Reihenfolge. */
