@@ -4060,12 +4060,12 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      Prüfpunkt, entfallen für sie (b) bis (d) und die Prüfung; sonst scheitert die Initialisierung mit
      `INSTALLATION_CONFIGURATION_INVALID` und `INSTALLATION_ID` in `parameter`, bevor ein `AUDIT_RESTORE` entsteht.
    - (b) Es bestimmt die Lücke: `from` ist der `occurredAt` des wiederhergestellten Kettenkopfs, bei einer Kette, an die
-     nie angefügt wurde, `1970-01-01T00:00:00Z`; `to` ist `restoredAt`, der Zeitpunkt des Abschlusses der
-     Wiederherstellung. Beide sind auf Millisekunden abgeschnitten (SPEC-268), und mit diesem Wert vergleicht auch (g).
-     Liegt `from` danach nach `to`, etwa bei einer nachgereichten Angabe, ist `from` gleich `to`. `fromSequence` ist
-     r + 1 und `toSequence` ist n - 1 mit n nach (d). Ist `toSequence` gleich r, ist der Bereich leer: Kein Prüfpunkt
-     ging verloren, und `from` und `to` weisen allein den Zeitraum aus. `lastKnownSequence` nimmt der Betreiber aus der
-     Metrik oder dem Logeintrag nach Nr. 2.
+     nie angefügt wurde oder deren Ereignis zum Kettenkopf nicht lesbar vorhanden ist, `1970-01-01T00:00:00Z`; `to` ist
+     `restoredAt`, der Zeitpunkt des Abschlusses der Wiederherstellung. Beide sind auf Millisekunden abgeschnitten
+     (SPEC-268), und mit diesem Wert vergleicht auch (g). Liegt `from` danach nach `to`, etwa bei einer nachgereichten
+     Angabe, ist `from` gleich `to`. `fromSequence` ist r + 1 und `toSequence` ist n - 1 mit n nach (d). Ist
+     `toSequence` gleich r, ist der Bereich leer: Kein Prüfpunkt ging verloren, und `from` und `to` weisen allein den
+     Zeitraum aus. `lastKnownSequence` nimmt der Betreiber aus der Metrik oder dem Logeintrag nach Nr. 2.
    - (c) Es fügt das Ereignis `AUDIT_RESTORE` an (`restoreId`, Bereichsgrenzen der Lücke nach (b), wiederhergestellter
      Kopf `headAuditId`, keine Inhalte; ohne Kopf fehlt `headAuditId`).
    - (d) Es erzeugt sofort einen neuen Prüfpunkt mit `sequence` n und dem Feld
@@ -17340,7 +17340,11 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    führt, hindert die Initialisierung nicht und wirkt auf keine Kette; je solchem Eintrag entsteht ein Logeintrag `WARN`
    mit der `tenant_id`. Für die Installationskette steht die Angabe allein in
    `installationSequence` (SPEC-352 Nr. 4). Je Mandant und für die Installation wirken die Schritte nach Nr. 3 d) je
-   `restoreId` einmal. Ausgenommen ist das Ergänzen festgehaltener Stände (SPEC-675 Nr. 3 b)). Jede Instanz erhält
+   `restoreId` einmal. Ausgenommen ist das Ergänzen festgehaltener Stände (SPEC-675 Nr. 3 b)). Ein Mandant, der nach dem
+   Restore angelegt ist (SPEC-222 Nr. 5 (a)), führt keinen Stand aus der Sicherung: Bei ihm verwirft, schließt und
+   beendet keiner dieser Schritte etwas. Die Sperren, die bis zu einer Freigabe Aufträge oder externe Freigaben
+   zurückhalten (SPEC-655 Nr. 3, SPEC-680 Nr. 1, SPEC-988 Nr. 2), gelten auch für ihn, denn sie gelten in jedem
+   Mandanten ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g)). Jede Instanz erhält
    dieselbe Angabe und wird erst `READY`, wenn sie für jeden Mandanten gewirkt haben. Ein nach SPEC-222 Nr. 5 (g)
    ausstehender Prüfpunkt hindert `READY` nicht; eine weitere Initialisierung mit derselben Angabe holt ihn nach, ohne
    ein zweites Ereignis. Der Betreiber entfernt die Angabe, sobald jede Instanz `READY` ist und kein Prüfpunkt mehr
@@ -34850,9 +34854,9 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
 Die Fälle liegen in `blf-testing`, laufen in `make test` mit einer Beispiel-Fachdomäne ohne IAM-Abhängigkeit und einem
 Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie dort gelten. Sagt ein Fall nichts
 anderes, ist für jede Klasse mit `partField` `partsGuarded` nachgewiesen. Ebenso ist `inventory = COMPLETE`
-nachgewiesen. Ebenso ist jede Operation mit `released` nachgewiesen. `PRV-CT-135` bis `PRV-CT-140` laufen auch an
-PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC-542 Anm. 10 Nr. 1 c) und laufen aus
-`referenzanwendung/` hinter `make e2e-embedded`, nicht in der Integrationseinheit des Persistenzadapters.
+nachgewiesen. Ebenso ist jede Operation mit `released` nachgewiesen. `PRV-CT-104` und `PRV-CT-135` bis `PRV-CT-140`
+laufen auch an PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC-542 Anm. 10 Nr. 1 c)
+und laufen aus `referenzanwendung/` hinter `make e2e-embedded`, nicht in der Integrationseinheit des Persistenzadapters.
 1. **Bibliothek** (`PRV-CT-*`), je Kriterium von
    [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung):
 

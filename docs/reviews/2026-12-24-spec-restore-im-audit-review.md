@@ -199,3 +199,95 @@ blockieren nach der Regel für Spezifikationen nicht und gehen an den Verfasser;
 
 **Übergabe:** an den Architect. slice-578 beginnt erst mit dem korrigierten Text. Der Teil von F-1 zu `blf_restore`
 betrifft auch slice-661, das die Tabelle baut.
+
+## Nachschau — 2026-12-24
+
+**Gegenstand:** Diff `165fdb26d..c51f7b355` auf `plan-start`, darin
+[ADR-0215](../plan/adr/0215-restore-eines-mandanten-mit-dem-audit-ereignis-festhalten.md) (Proposed), und die Zellen
+„Stand nach Review“ zu slice-578. Einzige Nachschau. Aus Text und Code hergeleitet, kein Test ausgeführt.
+
+### Stand der Befunde
+
+| ID | Ergebnis |
+|---|---|
+| F-1 | behoben, besser als der Vorschlag: `position` hängt weder an Uhr noch Prüfpunkt; auch der zweite Restore bei ausstehendem erstem ist richtig |
+| F-2 | tragbar aufgeteilt: Die Prüfung findet statt und meldet `CHAIN_BROKEN`; rechtmäßig entfernt erst slice-514. Zwei Ergänzungen dorthin, siehe N-4 |
+| F-3, F-4, F-5 | behoben; Folge zu F-3 in N-3 |
+| F-6 | Pflicht und Grenze benannt; die Hinnahme hat keine Entscheidung, siehe N-1 |
+| F-7 | behoben: R-15, R-17 bis R-19, R-23 bis R-28 decken die genannten Sätze |
+| F-8 | als Lesart gekennzeichnet; die Folge kennt der Nutzer noch nicht aus der Vorlage |
+
+**Aktiver Mandant ohne Ereignisse und Prüfpunkte (R-16):** richtig. Das neue Ereignis trägt als `previousHash` den Hash
+des stehenden Kettenkopfs, der Anker ist die Wurzel; `AuditRecordChecks` meldet dann `CHAIN_BROKEN`. Auch der strengere
+Bereich der Lücke (R-23) erzeugt mit den Regeln (b) und (d) keinen falschen Befund.
+
+### Neue Befunde
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | MEDIUM, blockiert | THR-003 nimmt neu hin, dass ein gelöschter Prüfpunkt des Restores auch bei bekannter Nummer unbemerkt bleibt. Die angenommene Entscheidung hält das Löschen gerade deshalb für tragbar, weil die Prüfung es mit der Nummer meldet. Keine ADR trägt die neue Hinnahme, und die neue ADR sagt, die alte bleibe. | [ADR-0023](../plan/adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), hingenommene Bedrohungen, Zeile 2 | `spec/specification.md` · „auch mit dieser Nummer, denn der nächste Start“ | nein — Entscheidung | Hinnahme ohne Entscheidung |
+| N-2 | MEDIUM, an den Verfasser | `from` ist der `occurredAt` des Kettenkopfs. Fehlt dessen Ereignis, wie in R-16, gibt es den Wert nicht: `AuditHead` führt allein `auditId` und `eventHash`. | SPEC-222 Nr. 5 (b), SPEC-441 Nr. 7 | `spec/specification.md` · „bei einer Kette, an die nie angefügt wurde“ | ja, R-16 mit Erwartung für `from` | Randfall der Regel ohne Wert |
+| N-3 | MEDIUM, an den Verfasser | Für einen nach dem Restore angelegten Mandanten entfallen nur (b) bis (d). Die übrigen Schritte aus SPEC-428 Nr. 3 d) sind nicht ausgenommen, und ohne Ereignis belegt nichts, dass sie gewirkt haben. Ein späterer Start mit derselben Angabe könnte seine Bindungen und Anforderungen verwerfen. | SPEC-428 Nr. 6 | `spec/specification.md` · „Je Mandant und für die Installation wirken die Schritte“ | ja, R-26 mit `applyRestore` | Ausnahme nur an einer von zwei Stellen |
+| N-4 | LOW, an slice-514 | Die Übergabe zu F-2 steht nur in der Zellen-Datei, nicht im Plan von slice-514. Und „jede entfernte Kette ist `CHAIN_BROKEN`“ gilt nur, solange der Kettenkopf steht: Ist auch er gelöscht, meldet der Prüfer `OK`. | [LH-QA-13](../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) b), `AuditRecordChecks.finish` | Zellen-Datei · „Heute meldet der Prüfer“ | ja, mit gelöschtem Kopf | Übergabe ohne Artefakt |
+| N-5 | LOW, an den Verfasser | Die neue ADR nennt für `PRV-CT-104` allein `make e2e-embedded`. In der abgelösten stehen dafür `make contract-test` und `make integration-test`; diese Zeile gehört nicht zum Umfang der Ablösung und gälte fort. | [ADR-0179](../plan/adr/0179-arbeitsbereich-eines-externen-moduls.md), Fitness Function | neue ADR · `Supersedes` | ja | Umfang der Ablösung unvollständig |
+
+### Wortlaut
+
+**N-1, neue ADR, eigener Abschnitt nach „Konsequenz“:**
+
+> **Hingenommene Bedrohung.** Ergänzt [ADR-0023](../plan/adr/0023-audit-aufbewahrung-und-manipulationserkennung.md).
+> Solange der Betreiber die Restore-Angabe übergibt, signiert ein Neustart einen gelöschten Prüfpunkt des Restores mit
+> derselben Nummer neu. Das Löschen samt der Änderungen an den Ereignissen seit dem Restore fällt dann auch mit
+> bekannter Nummer nicht auf (`THR-003`, Grenze `ARC-056`). Tragbar, weil der Betreiber die Angabe entfernt, sobald alle
+> Instanzen `READY` sind und kein Prüfpunkt aussteht, und ein zweiter Logeintrag mit derselben Nummer es anzeigt. Eine
+> Unterscheidung in der Datenhaltung träfe derselbe Eingriff. Erneut prüfen, wenn ein solcher Eingriff festgestellt wird
+> (Messgröße: ein Fall) oder ein Speicher außerhalb der Datenhaltung die letzte Nummer führt.
+
+Dazu `Bezug:` bei der alten ADR „bleibt, ergänzt um eine hingenommene Bedrohung“ und `Schärft:` SPEC-113 (THR-003)
+und SPEC-428 Nr. 6.
+
+**N-1 und F-8, neue ADR, „Zur Annahme durch den Operator“, Zusatz:**
+
+> **Zwei Folgen des Starts ohne Schlüssel und der Restore-Angabe:** Bis die Signatur nachgeholt ist, meldet eine Prüfung
+> mit einer verlorenen Nummer eine Manipulation, obwohl der Restore angegeben ist. Und die Restore-Angabe muss nach dem
+> Wiederanlauf aus der Konfiguration entfernt werden; bis dahin könnte jemand mit Schreibzugriff auf die Datenbank
+> Audit-Einträge seit dem Restore ändern, ohne dass die Prüfung es meldet.
+
+**N-2, SPEC-222 Nr. 5 (b):** nach „bei einer Kette, an die nie angefügt wurde,“ einfügen:
+
+> oder deren Ereignis zum Kettenkopf nicht lesbar vorhanden ist,
+
+R-16 (Zusatz) erwartet dann `from` = `1970-01-01T00:00:00Z` und `headAuditId` des stehenden Kopfs; Mutation: Start
+scheitert am fehlenden Ereignis.
+
+**N-3, SPEC-428 Nr. 6,** nach „je `restoreId` einmal.“:
+
+> Ein Mandant, der nach dem Restore angelegt ist (SPEC-222 Nr. 5 (a)), gehört nicht dazu; für ihn wirkt keiner dieser
+> Schritte.
+
+R-26 erwartet zusätzlich: kein `applyRestore` für C, auch beim dritten Start; Mutation: Teilnehmer für jeden Mandanten
+gerufen.
+
+**N-4, Plan zu slice-514:** die Übergabe aus der Zellen-Datei übernehmen, mit dem Zusatz „Fehlt auch der Kettenkopf, ist
+das Ergebnis bei einem Mandanten in `DELETED` ebenfalls `CHAIN_BROKEN`“.
+
+**N-5, neue ADR, `Supersedes`,** zu ergänzen: „in der Zeile ‚Testkit‘ der Fitness Function die Zuordnung von
+`PRV-CT-104`; der Fall läuft in `make e2e-embedded`“. SPEC-682 nennt ihn dann neben `PRV-CT-135` bis `PRV-CT-140`.
+
+### Die neue ADR im Übrigen
+
+| Prüfpunkt | Ergebnis |
+|---|---|
+| Alternativen | vier, je mit Abwägung; B, C und D zu Recht verworfen. D trifft zu: Nach dem Entfernen des Ereignisses gälte die alte Genehmigung wieder |
+| Fitness Function | jede Entscheidung mit roter Mutation; „keine Zeile für `DELETED`“ deckt die Zelle bei slice-661 |
+| Trigger | beobachtbar, mit Ort |
+| Umfang der Ablösung | Zeile, Auswahl, Ablauf, Fall und Mutation getroffen; Nr. 5 der abgelösten bleibt zu Recht; offen allein N-5 |
+| Text gegen Spezifikation | SPEC-446 Nr. 5 und Nr. 7 e) und `PRV-CT-104` stimmen wörtlich überein |
+| Übergabe an slice-661 | W-14 und W-16 benannt; der Plan selbst folgt nach der Annahme, auch §2 und §3 („in der Transaktion des Prüfpunkts“) |
+
+### Verdikt der Nachschau
+
+**Merge-blockierend:** ja, allein N-1. F-1, F-3, F-4, F-5 und F-7 sind erledigt; N-2 bis N-5 blockieren nicht.
+
+**Vorlage an den Nutzer:** Die neue ADR kann vorgelegt werden, sobald der Wortlaut zu N-1 eingefügt ist.
+Die Entscheidung selbst ist richtig. Eine weitere Nachschau ist nicht nötig, wenn der Wortlaut übernommen wird.

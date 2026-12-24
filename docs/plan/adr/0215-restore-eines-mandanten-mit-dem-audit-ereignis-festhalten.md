@@ -9,17 +9,21 @@
 **Supersedes:** [ADR-0179](0179-arbeitsbereich-eines-externen-moduls.md), allein in diesen Festlegungen: die Zeile
 `blf_restore` in SPEC-446 Nr. 5 (`sequence` und Transaktion des Prüfpunkts), „die mit der höchsten `sequence`“ in
 SPEC-446 Nr. 7 e), der Ablauf „Abbruch beim Erfassen des Restores“ mit dem Ausgang „Prüfpunkt und Restore-Zeile beide
-oder keines“, der letzte Satz von `PRV-CT-104` und die Mutation „wählt nach `restoredAt` statt nach `sequence`“. Alles
+oder keines“, der letzte Satz von `PRV-CT-104` und die Mutation „wählt nach `restoredAt` statt nach `sequence`“. Dazu in
+der Zeile „Testkit“ der Fitness Function die Zuordnung von `PRV-CT-104`; der Fall läuft in `make e2e-embedded`. Alles
 Übrige gilt fort, auch Nr. 5 der Entscheidung.
 
 **Bezug:** [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung),
 [LH-QA-08](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
 [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
 [ADR-0179](0179-arbeitsbereich-eines-externen-moduls.md) — teilweise abgelöst, siehe `Supersedes`,
-[ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md) — bleibt
+[ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md) — bleibt, ergänzt um eine
+hingenommene Bedrohung
 
 **Schärft:** [SPEC-446](../../../spec/specification.md#spec-446--datensätze-und-recordstore) Nr. 5 und Nr. 7 e),
-[SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) (`PRV-CT-104`)
+[SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) (`PRV-CT-104`),
+[SPEC-113](../../../spec/specification.md#spec-113--stride-risikoregister) (THR-003) und
+[SPEC-428](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 6
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -74,6 +78,11 @@ es ist also nichts umzustellen.
 **Die andere Möglichkeit** wäre, erst nach gelungener Signatur Anfragen anzunehmen. Das widerspricht der Entscheidung
 zum Start ohne Schlüssel.
 
+**Zwei Folgen des Starts ohne Schlüssel und der Restore-Angabe:** Bis die Signatur nachgeholt ist, meldet eine Prüfung
+mit einer verlorenen Nummer eine Manipulation, obwohl der Restore angegeben ist. Und die Restore-Angabe muss nach dem
+Wiederanlauf aus der Konfiguration entfernt werden; bis dahin könnte jemand mit Schreibzugriff auf die Datenbank
+Audit-Einträge seit dem Restore ändern, ohne dass die Prüfung es meldet.
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
@@ -91,7 +100,17 @@ zum Start ohne Schlüssel.
 - Negativ, akzeptiert: Eine ohne Ereignis in die Datenbank geschriebene Zeile macht Genehmigungen ungültig. Sie macht
   keine gültig; wer Zeilen löschen kann, kann auch Genehmigungen ändern.
 
-**Fitness Function:**
+## Hingenommene Bedrohung
+
+Ergänzt [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md). Solange der Betreiber die Restore-Angabe
+übergibt, signiert ein Neustart einen gelöschten Prüfpunkt des Restores mit derselben Nummer neu. Das Löschen samt der
+Änderungen an den Ereignissen seit dem Restore fällt dann auch mit bekannter Nummer nicht auf (`THR-003`, Grenze
+`ARC-056`). Tragbar, weil der Betreiber die Angabe entfernt, sobald alle Instanzen `READY` sind und kein Prüfpunkt
+aussteht, und ein zweiter Logeintrag mit derselben Nummer es anzeigt. Eine Unterscheidung in der Datenhaltung träfe
+derselbe Eingriff. Erneut prüfen, wenn ein solcher Eingriff festgestellt wird (Messgröße: ein Fall; Ort:
+Beobachtungs-Register) oder ein Speicher außerhalb der Datenhaltung die letzte Nummer führt.
+
+## Fitness Function
 
 | Mutation | Rot in | Target |
 |---|---|---|
@@ -118,6 +137,10 @@ zum Start ohne Schlüssel.
 > Nachholen nicht verwendbar; das Nachholen ergibt keine zweite Zeile. Zweiter Restore mit früherem `restoredAt`,
 > während der Prüfpunkt des ersten aussteht: `lastRestoreId` nennt den zweiten
 
+**SPEC-682:** „`PRV-CT-135` bis `PRV-CT-140` laufen auch an PostgreSQL.“ wird „`PRV-CT-104` und `PRV-CT-135` bis
+`PRV-CT-140` laufen auch an PostgreSQL.“ `SPEC-113` und `SPEC-428` Nr. 6 führen die hingenommene Bedrohung schon im
+Text.
+
 **Gesucht nach:** `blf_restore`, `lastRestoreId`, `AUDIT_RESTORE`, `restoreId`, `PRV-CT-104`. Gelesen: `SPEC-123`,
 `SPEC-222` Nr. 5, `SPEC-428` Nr. 3 und Nr. 6, `SPEC-446` Nr. 5 und Nr. 7, `SPEC-682` (`PRV-CT-104`).
 
@@ -131,6 +154,7 @@ zum Start ohne Schlüssel.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-24 | Proposed | Spec-Review vom 2026-12-24 zum Restore im Audit, F-1; der Verweis verfällt mit seinem Ziel |
+| 2026-12-24 | Nach der Nachschau ergänzt: hingenommene Bedrohung, zwei Folgen in der Vorlage, Umfang der Ablösung | derselbe Report, Abschnitt „Nachschau“ |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
