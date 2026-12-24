@@ -846,8 +846,9 @@ Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-pr
 5. **Ereignistypen:** Die Menge ist geschlossen (SPEC-121 Nr. 1): die Ereignisse, die die gebundenen Module erzeugen
    (Verträge in Abschnitt 6, `SourceRunHeld.v1` nach SPEC-360 Nr. 5; Zuordnung je Modul: SPEC-465 Nr. 4), und die Typen,
    die die Komposition vor `initialize` deklariert.
-   - a) Ein deklarierter Name hat die Form `<Name>.v<Zahl>` aus Buchstaben und Ziffern, ist eindeutig und gleicht keinem
-     Ereignis des Frameworks, sonst `EVENT_CONFIGURATION_INVALID`.
+   - a) Ein deklarierter Name entspricht als Ganzes `[A-Za-z0-9]+\.v[1-9][0-9]*`, ist eindeutig und gleicht keinem
+     Ereignis des Frameworks nach SPEC-465 Nr. 4, auch keinem eines nicht eingebundenen Moduls, sonst
+     `EVENT_CONFIGURATION_INVALID`.
    - b) `trigger` und `WAIT_FOR_EVENT` nennen allein Typen dieser Menge, `EMIT_EVENT` allein deklarierte; sonst
         `PROCESS_DEFINITION_INVALID` (Nr. 2).
    - c) Alle Prozesse einer Installation, die Prozessinstanzen ausführen oder Pakete aktivieren, führen dieselbe Menge.
@@ -10008,7 +10009,8 @@ timeoutPolicy     { stepTimeoutSeconds }
 1. **Ablauf:** Die Instanz beginnt beim ersten Schritt. Ohne `next` folgt der nächste der Liste, nach dem letzten
    `END`. `next`, `then` und `otherwise` nennen einen **späteren** Schritt oder `END`, sodass jede Instanz endet.
    `END` führt nach `COMPLETED`. Ein Laufzeitwechsel nach SPEC-401 Nr. 4 e) setzt am Ziel des zuerst abweichenden
-   `BRANCH` fort und kann einen bereits erreichten Teil des Wegs erneut erreichen.
+   `BRANCH` fort und kann einen bereits erreichten Teil des Wegs erneut erreichen. Ein so erneut erreichter
+   `EMIT_EVENT` erzeugt ein weiteres Ereignis (SPEC-465 Nr. 5).
    - a) **Zulassung bei der Paketübergabe:** Bei Definitionen für das Prozessprofil nach SPEC-401 Nr. 4 prüft
      der Compiler die Rückkehrziele aller erreichbaren `BRANCH`-Schritte. Die Prüfung umfasst das Ziel
      selbst und alle gemäß Definition von dort erreichbaren Nachfolger. Dazu gehören `then` und `otherwise`
@@ -10076,7 +10078,8 @@ timeoutPolicy     { stepTimeoutSeconds }
      Nr. 3 e) (1)). Ein Ergebnis liefert eine Activity nicht; `commands` gilt nach SPEC-401 Nr. 3.
 6. **Warten auf ein Ereignis:** Passend ist ein Ereignis des Typs (und `change`) mit der `correlationId` der Instanz;
    die ist die des auslösenden Ereignisses, und die Ereignisse der Instanz tragen sie weiter. Es zählt allein, wenn
-   sein `occurredAt` nicht vor `triggerOccurredAt` liegt (SPEC-124); das auslösende Ereignis zählt nicht.
+   sein `occurredAt` nicht vor `triggerOccurredAt` liegt (SPEC-124); das auslösende Ereignis zählt nicht. Ein Ereignis,
+   das ein Schritt der Instanz selbst erzeugt, zählt wie jedes andere.
    - a) Die Verarbeitung merkt jedes zählende Ereignis an jeder laufenden Instanz vor, deren Definition am oder nach
      dem aktuellen Schritt auf den Typ wartet, auch bevor sie den Schritt erreicht, je `eventId` einmal, mit seinen
      `causes`.
@@ -10570,7 +10573,10 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
 4. **Inhalt je Typ:** Felder, die ein Ereignisvertrag nennt, stehen in `payload`; `tenantId` und `occurredAt` allein im
    Umschlag. „Objekt“ ist das auslösende Objekt eines Prozesses (SPEC-462 Nr. 2). `Modul` nennt den Erzeuger: Ein Typ
    gehört nur dann zur Menge nach SPEC-005 Nr. 5, wenn sein Modul eingebunden ist, also an der Initialisierung
-   teilnimmt; `trigger` und `WAIT_FOR_EVENT` auf einen anderen sind `PROCESS_DEFINITION_INVALID`.
+   teilnimmt; `trigger` und `WAIT_FOR_EVENT` auf einen anderen sind `PROCESS_DEFINITION_INVALID`. Bei einem
+   deklarierten Typ ist `typeId` der Typ des Objekts der Instanz: der des bestehenden Objekts, nach dessen Löschen der,
+   den der `trigger` ihrer Definition festlegt (`typeId`, der Typ der Quelle von `relationTypeId` oder der feste Typ des
+   Objekts nach SPEC-462 Nr. 2 a)). Legt er keinen fest oder hat die Instanz kein Objekt, fehlt `typeId`.
 
 | `type` | Modul | `aggregateId` / `aggregateVersion` | `payload` | Nachrichtenschlüssel | Objekt |
 |---|---|---|---|---|---|
@@ -10591,7 +10597,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
 | deklarierter Typ (`EMIT_EVENT`) | `blf-process` | Objekt der Instanz, ohne eines `instanceId` / Version des Objekts beim Schritt, ohne bestehendes 1 | `definitionId`, `instanceId`, `typeId?` | `aggregateId` | Objekt der Instanz, falls vorhanden |
 
 5. **Doppel und Reihenfolge:** `eventId` ist je Ereignis eindeutig und bei erneuter Zustellung gleich; Doppel erkennt
-   ein Empfänger an ihr. `aggregateVersion` ordnet allein Ereignisse desselben `type` und `aggregateId`, nicht bei
+   ein Empfänger an ihr. Jede festgeschriebene Ausführung eines `EMIT_EVENT` ist ein eigenes Ereignis, auch wenn
+   dieselbe Instanz den Schritt erneut erreicht (SPEC-462 Nr. 1); ein Versuch ohne Commit hinterlässt keines.
+   `aggregateVersion` ordnet allein Ereignisse desselben `type` und `aggregateId`, nicht bei
    `SodConflictDetected.v1` und deklarierten Typen.
 6. **Verträglichkeit:** Innerhalb der Version kommen allein optionale Felder hinzu
    ([LH-FA-08.a](#lh-fa-08a--api-versionierung)).
@@ -36408,3 +36416,4 @@ Ziel nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, i
 | 2026-12-24 | `PTC-CT-17` ergänzt: Verliert das Konto nach dem Füllen eines Entwurfs das Recht auf einen geänderten Inhalt, darf der Entwurf ebenso wenig durch einen anderen wirksam werden (SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | Klargestellt: Endet ein `apply` ohne `PROCEED` mit `UNKNOWN`, weil sein Entwurf im Ziel noch wirksam werden kann, führt die Bibliothek den Aufruf auch dann als offen, wenn der Worker den Auftrag inzwischen verloren hat; ein Entzug, den er zurücknehmen kann und der schon `VERIFIED` ist, wird außer für `iam` erneut geschuldet. Der Logeintrag nennt `SENT_POSSIBLE` statt `NOT_SENT`. `PRV-CT-05` ergänzt (SPEC-119 Nr. 3, SPEC-128, SPEC-677 Nr. 3, Nr. 7 a) und Nr. 9 a), SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | Klargestellt: `RestoreNotice` begrenzt `restoredAt` und die letzten bekannten Nummern, 0 heißt „nie ein Prüfpunkt“; eine Angabe außerhalb weist der Konstruktor ab. Lässt sich beim Erfassen eines Restores nach einer beschädigten gespeicherten Nummer keine höhere mehr vergeben, scheitert die Initialisierung mit `PERSISTENCE_UNAVAILABLE` (SPEC-428 Nr. 6, SPEC-222 Nr. 5 (d)) ([LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
+| 2026-12-24 | Klargestellt, deklarierte Ereignisse: Form des Namens ohne führende Null und Vorrang aller Namen des Frameworks, auch nicht eingebundener Module; ein erneut erreichter `EMIT_EVENT` erzeugt ein weiteres Ereignis; ein selbst erzeugtes Ereignis erfüllt einen späteren Warteschritt; `typeId` nach dem Löschen des Objekts (SPEC-005 Nr. 5 a), SPEC-462 Nr. 1 und Nr. 6, SPEC-465 Nr. 4 und Nr. 5) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
