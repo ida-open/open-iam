@@ -424,7 +424,8 @@ Nr. 7, `path` `TENANT_ADMINISTRATION`). slice-745 liegt dafür in `done/`, und d
 Der Teil mit der Bestandsaufnahme belegt am Port, was
 [slice-748](slice-748-ungueltige-principals-am-driving-port-abweisen.md) am Audit-Entwurf belegt: Nimmt ein ungültiger
 Principal (`SPEC-382` Nr. 4) ein Konto aus, folgt `ACCESS_DENIED` mit genau einem Ereignis `REJECTED` und `actor`
-`{ system, invalid-principal }` (Unit; rote Mutation: Akteur nicht zugelassen).
+`{ system, invalid-principal }`, ohne `inventory` (Unit; rote Mutation: `inventory` mit `EXEMPTED` gesetzt; Ereignis
+entfällt).
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) liegt in `done/`, und §3 nennt
