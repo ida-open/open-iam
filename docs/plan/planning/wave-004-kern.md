@@ -118,6 +118,7 @@ vergessen wird.
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
 | [slice-446](open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von blf-testing | SPEC-443, SPEC-357, SPEC-336, SPEC-128, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299 |
 | [slice-743](open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) | Freigabeschlüssel der Installation übernehmen | SPEC-336, SPEC-446, SPEC-352, SPEC-354 |
+| [slice-745](open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) | Abweisungen am Aussteller erfassen und begrenzen | SPEC-300, SPEC-352, SPEC-446, SPEC-486, [ADR-0093](../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) |
 | [slice-290](open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Engine-Limits und Fehlerdaten am Laufzeiteinstieg binden | SPEC-043, SPEC-047, SPEC-127 |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
 | [slice-567](open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) | Fehlerbehandlung der Worker nach `java.lang.Error` | SPEC-486, SPEC-531, SPEC-382 |
@@ -295,12 +296,10 @@ vergessen wird.
 - Pflichtfälle zu `SPEC-454` Nr. 7, benannt statt gebaut: Vormerken ohne wartende Instanz setzt nichts, eine Instanz
   in anderem Zustand als wartend wird nicht vorgezogen, die wartende wird mit und ohne Adapter auf `now` gesetzt
   (`slice-093`).
-- Obergrenze der Abweisungen am Aussteller (`SPEC-352` Nr. 7): in `blf-security` der Zählerdatensatz
-  `blf_installation_issuer_rejection` mit Schemaressource, das Sammelereignis `ISSUER_REJECTION_SUMMARY` mit Feld
-  `rejectionSummary` und Aktion im Audit-Ereignis, die Metrik `blf.issuer.rejections` und die Konfigurationswerte
-  `ISSUER_REJECTION_LIMIT` und `ISSUER_REJECTION_WINDOW` samt Umsetzung von `IssuerRejectionPort` (die Art in
-  `BackgroundWork` trägt `slice-179` ); liest vor dem Bauen `SEC-112` bis `SEC-114` und `E2E-056`; Trigger: Start
-  des Slice, der `blf-security` an den Zähler bindet.
+- Obergrenze der Abweisungen am Aussteller (`SPEC-352` Nr. 7): Zähler, Sammelereignis, Metrik, Konfigurationswerte und
+  Umsetzung von `IssuerRejectionPort` in `blf-security` (Träger:
+  [slice-745](open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md)). `ISO-09`, `SEC-112` und `SEC-114`
+  trägt slice-511, das Zählen der Mandantenverwaltung slice-510, `SEC-113` und `E2E-056` slice-512.
 - Liest vor dem Bauen: `slice-017` M-13 zum Prüfwert der Urheber (`SPEC-402`).
   [Slice 300](done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) belegt die getrennten Folgen
   der Abweisung für direkte Prozessbefehle (`SPEC-401` Nr. 3 e) (3), CO-008 R-12).
@@ -662,6 +661,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-602 → slice-446 → slice-743. slice-743 steht nach slice-446, weil beide `TenantAllowlist.kt`, das Double und
     die Szenarien ändern und slice-446 `actor` und `WARN` einführt. In dieser Welle wartet kein Slice auf slice-743; er
     liegt vor ihrer Closure in `done/`, weil slice-712 in `wave-005-iam` den Stand der Installation braucht.
+  - Abweisungen am Aussteller: slice-280 → slice-745 → slice-567. slice-280 legt den ersten Worker in `blf-security` an
+    und ändert dieselbe Schemaressource; slice-567 behandelt danach alle Worker. slice-745 hängt nicht an slice-743.
   - Regelwirkungen, Prozessausdrücke, Runtime, Engine-Grenzen und Worker:
     slice-317 → slice-302 → slice-303 → slice-312 → slice-304 → slice-290 → slice-567 (vollständige
     Writerintegration von 302 nach 317, disjunkte 302-Grundlagen wie unten).

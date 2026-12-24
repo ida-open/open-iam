@@ -144,8 +144,8 @@ kommt mit dem bauenden Slice:
 - „Verbraucher neben dem Broker …“ und `LocalEventConsumer`:
   [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md).
 - `ProcessActivity` in „Prozesse ausführen“: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md).
-- `IssuerRejectionPort` in „Den Mandanten eines Aufrufs bestimmen“: Kein offener Plan nennt den Port; seine Umsetzung
-  gehört zur Bedingung „Obergrenze der Abweisungen am Aussteller“ in [wave-004-kern](../wave-004-kern.md) §4.
+- `IssuerRejectionPort` in „Den Mandanten eines Aufrufs bestimmen“:
+  [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md).
 
 **Matrix:**
 

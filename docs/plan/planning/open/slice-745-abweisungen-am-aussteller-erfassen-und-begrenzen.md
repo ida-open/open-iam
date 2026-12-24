@@ -1,0 +1,282 @@
+# Slice slice-745: Abweisungen am Aussteller erfassen und begrenzen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md) — die Welle trägt die Obergrenze der Abweisungen in §4.
+
+**Bezug:**
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und n) ·
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) ·
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) f) ·
+[ADR-0093](../../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md)
+
+**Berührte Spec-Stellen:** `SPEC-300` Nr. 2 e) (`IssuerRejectionPort`, `IRP-SC-01` bis `IRP-SC-03`) · `SPEC-352` Nr. 7 ·
+`SPEC-446` Nr. 5 · `SPEC-486` Nr. 1 bis Nr. 3 · `SPEC-533` bis `SPEC-536` · `SEC-112` bis `SEC-114` · `E2E-056` —
+gelesen, nicht geändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-24.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Ein Driving Adapter erfasst über `IssuerRejectionPort` jede Abweisung am Aussteller. Je Aussteller und Fenster
+stehen höchstens `ISSUER_REJECTION_LIMIT` Abweisungen einzeln im Audit der Installation, die weiteren in einem
+Sammelereignis.
+
+**Herkunft:** [wave-004-kern](../wave-004-kern.md) §4 nennt die Obergrenze, aber keinen Slice, der sie baut. Geprüft am
+2026-12-24: Kein Plan in `open/`, `in-progress/` oder `done/` trägt die Umsetzung. `slice-179` hat allein die Art
+`ISSUER_REJECTION_SUMMARY` und die Mittel im Testkit gebaut.
+
+**Ist, geprüft am Code von `main` am 2026-12-24:**
+
+- Schon da sind der Port, das Feld `rejectionSummary` im Audit-Ereignis samt Kodierung, die Szenarien `IRP-SC-01` bis
+  `IRP-SC-03`, die Fixture `IssuerRejectionSummaryFixture` und das Double.
+- Es fehlen in `blf-security` die Umsetzung des Ports, die Tabelle `blf_installation_issuer_rejection`, die
+  Hintergrundarbeit und ihr Worker, die Metrik und die zwei Konfigurationswerte.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein Adapter, der den Port aufruft: Der OIDC-Adapter hat noch keinen Hauptcode.
+  [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) baut ihn mit `ISO-09`, `SEC-112` und `SEC-114` in der
+  Basiskomposition.
+- Kein Zählen der Mandantenverwaltung (`path` `TENANT_ADMINISTRATION`):
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) baut sie. Über welchen Weg
+  `open-iam-identity` den Zähler in `blf-security` erreicht, sagt die Spezifikation nicht; das entscheidet vorher der
+  Architect (§6). Dieser Slice führt den Zähler je Aussteller, nicht je Weg.
+- `SEC-113` und `E2E-056` und die Läufe der weiteren Komposition: Sie brauchen beide Wege,
+  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) trägt sie.
+- Keine Behandlung von `java.lang.Error` im Worker —
+  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+- Kein Einlesen der Werte aus Text (`E2E-056` (e): 1,5 und eine Dauer ohne Einheit) und kein `FrameworkLifecycle`: Der
+  Kern nimmt Zahl und Dauer typisiert und prüft ihren Bereich; den Zustand trägt
+  [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
+- Kein Upgrade vorhandener Entwicklungsdatenbanken: Sie werden neu angelegt, wie bei slice-743; es gibt kein Release.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Erfassung:** `IssuerRejectionPort` hat eine Umsetzung in `blf-security`: Zähler je Aussteller mit festem
+      Fenster, bis zur Zahl je Abweisung ein `ISSUER_TENANT_REJECTED`, darüber allein der Zähler, alles in einer
+      Transaktion der Installation. `IRP-SC-01` bis `IRP-SC-03` laufen gegen sie.
+- [ ] **Sammelereignis:** `ISSUER_REJECTION_SUMMARY` entsteht je Aussteller und Fenster genau einmal, durch die
+      Hintergrundarbeit oder die nächste Abweisung. Die `BGW-SC`-Szenarien laufen gegen die Umsetzung.
+- [ ] **Komposition:** Die Referenzkomposition bindet Port, Worker, Werte und Metrik `blf.issuer.rejections`; belegt mit
+      PostgreSQL und in der Anleitung beschrieben.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
+      Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/core/blf-security/src/main/` (Paket für die Abweisungen am Aussteller) | neu | Zähler, Umsetzung von `IssuerRejectionPort`, Umsetzung von `BackgroundWorkPort` für `ISSUER_REJECTION_SUMMARY` |
+| `blf/core/blf-security/src/main/` · `…/security/adapter/driving/` | neu | Worker: nach dem Start und im Abstand `ISSUER_REJECTION_CHECK_INTERVAL` |
+| `blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml` | update | Tabelle `blf_installation_issuer_rejection` mit Index `summary_due_at` |
+| `blf/core/blf-security/src/test/` | neu | Einheitsfälle |
+| `blf/testing/blf-testing/src/test/` | neu | Vertragsläufe `IRP-SC` und `BGW-SC` am Kern |
+| `blf/testing/blf-testing/src/testFixtures/` (`MemoryIssuerAudit.kt`, `MemoryPersistence.kt`) | update | Sammelereignis des Doubles mit `rejectionSummary`; Tabelle im Bestand, soweit dort aufgezählt |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fixtures unter `ddl/`, Fälle, die Tabellen aufzählen) | update | Neutrales Schema und DDL mit `make integration-ddl-schreiben-blf-persistence-postgresql` |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Port, Worker, Werte und Metrik binden |
+| `referenzanwendung/src/test/` (`ReferenzschemaTest.kt`) | update | Tabelle im Sollbestand |
+| `referenzanwendung/src/durchstich/` | neu | Fälle mit PostgreSQL |
+| `docs/user/komposition.md` | update | „Den Mandanten eines Aufrufs bestimmen“: Port und Worker binden, mit Beispiel nach der Form aus [slice-742](slice-742-code-beispiele-in-der-anleitung-zur-komposition.md) |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Zustandsraum:** Initialisierung (davor, `READY`) × Kennung der Installation (gültig, fehlt) × Zeile (keine, laufendes
+Fenster unter, an und über der Zahl, beendetes Fenster ohne und mit `over_count`) × Zeit (vor dem Ende, genau am Ende) ×
+`tenantId` (vorhanden, fehlt) × Aussteller (derselbe, ein anderer) × Transaktion (gelingt, Konflikt, scheitert) ×
+Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
+
+**Matrix.** „Vertrag“ läuft am Double und am Kern. Fenster 1 Stunde, Zahl 3, wo nichts anderes steht.
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| R1 | `record` vor der Initialisierung; ohne `INSTALLATION_ID` | `NOT_INITIALIZED`; `INSTALLATION_CONFIGURATION_INVALID`; je kein Ereignis und keine Zeile | Unit; ohne Kennung auch Vertrag | Prüfung entfällt; Zähler vor der Prüfung erhöht |
+| R2 | Abweisungen 1 bis 3, mit und ohne `tenantId` | je ein `ISSUER_TENANT_REJECTED` mit `actor`, `correlationId`, `objectRef` `TENANT` ohne `version` (`id` leer ohne `tenantId`), `REJECTED`, `ACCESS_DENIED`, `installationId`; Ketten der Mandanten unverändert | Unit; Vertrag | `id` fehlt statt leer; Ereignis in der Kette des Mandanten; Akteur `system` |
+| R3 | Abweisungen 4 und 5 im Fenster | kein Ereignis; `total` 5, `over_count` 2, `over_from` und `over_to` die Zeitpunkte der vierten und fünften, `summary_due_at` Beginn plus Fenster | Unit; Vertrag ohne die Spalten | Zahl um eins verschoben; `over_from` je Abweisung überschrieben; Fälligkeit ab der vierten |
+| R4 | zwei Aussteller im selben Fenster; zwei Principals eines Ausstellers | je Aussteller ein eigener Zähler; die Principals teilen ihn | Unit; Aussteller auch Vertrag | gemeinsamer Zähler; Zähler je Principal |
+| R5 | Abweisung 1 s vor dem Ende; genau am Ende; erste Abweisung zu einer ungeraden Uhrzeit | die erste zählt im alten Fenster; die zweite beginnt ein neues mit `window_start` gleich `now`, `total` 1; kein Raster | Unit; Ende auch Vertrag | Ende eingeschlossen; Fenster auf die volle Stunde gelegt; Fenster gleitet |
+| R6 | Fenster zu Ende, `over_count` 2, die Arbeit lief nicht; nächste Abweisung | zuerst das Sammelereignis, dann das Ereignis der Abweisung, in einer Transaktion; bei `over_count` 0 kein Sammelereignis | Unit; Reihenfolge auch Vertrag | Reihenfolge vertauscht; Sammelereignis mit `count` 0 |
+| R7 | Inhalt des Sammelereignisses aus R6 und aus der Arbeit | `actor` `system` und `issuer-rejection-summary`, `objectRef` `ISSUER` ohne `version`, `REJECTED` ohne `reasonCode`, `count` 2, `from`, `to`; kein Principal, Mandant oder Weg; danach `over_count` 0 und `over_from`, `over_to`, `summary_due_at` leer | Unit | `count` gleich `total`; Zeile nicht zurückgesetzt; Grund gesetzt |
+| R8 | Arbeit 1 s vor dem Ende; am Ende; ein zweites Mal; nach einem Ausfall über mehrere Fenster | (0, falsch) ohne Ereignis; ein Sammelereignis; keines; das ausstehende genau einmal | Unit | Fälligkeit zu früh; zweites Ereignis |
+| R9 | fällige Zeilen gleich der Gruppengröße; eine mehr; verschiedene Fälligkeiten | `more` falsch; wahr, der nächste Aufruf bearbeitet den Rest; aufsteigend nach `summary_due_at` | Unit; Gruppen auch Vertrag | `more` immer falsch; Gruppe ohne Grenze; unsortiert |
+| R10 | `runDue` vor der Initialisierung; mit `TENANT` oder `ALL_TENANTS`; mit fremder Arbeit | `NOT_INITIALIZED`; `SCHEMA_VALIDATION_FAILED` | Unit | Geltungsraum nicht geprüft |
+| R11 | Erfassen scheitert unter der Zahl; Zähler scheitert über der Zahl; Commit scheitert | je `PERSISTENCE_UNAVAILABLE`; Kette, Zeile und Metrik unverändert; der Platz unter der Zahl bleibt frei | Unit; unter der Zahl auch Vertrag | Fehler über der Zahl verschluckt; Metrik vor dem Commit |
+| R12 | Sammelereignis der Arbeit scheitert, danach nicht mehr; andere Zeilen derselben Gruppe | `PERSISTENCE_UNAVAILABLE`, Zeile unverändert; der nächste Lauf fügt genau eines an; schon festgeschriebene Zeilen bleiben | Unit | Zeile trotz Fehler zurückgesetzt; eine Transaktion für die ganze Gruppe |
+| R13 | Konflikt im ersten Versuch; Konflikt bis zur Höchstzahl | ein Ereignis, `total` und Metrik je einmal erhöht; `PERSISTENCE_UNAVAILABLE` ohne Wirkung | Unit | keine Wiederholung; Metrik je Versuch |
+| R14 | Metrik nach den Abweisungen 1 bis 5, nach dem Sammelereignis, ohne `ObservabilityPort` und mit einem, der wirft | `blf.issuer.rejections` 5 mit `issuer` und `path` `ISSUER`, ohne Principal und Mandant; das Sammelereignis zählt nicht; `record` gelingt | Unit | nur einzeln erfasste gezählt; Fehler der Telemetrie bricht ab |
+| R15 | Zahl 0, −1, 1; Fenster 0, −1 s, 1 s | 0, −1 und 0, −1 s je `INSTALLATION_CONFIGURATION_INVALID` mit dem Parameter; 1 und 1 s gelten; Voreinstellung 100 und 1 Stunde | Unit | Grenze um eins verschoben; Parameter fehlt; andere Voreinstellung |
+| R16 | zehn gleichzeitige Abweisungen aus zwei Instanzen, zuerst ohne Zeile; dazu Arbeit und Anfügen eines anderen Ereignisses an dieselbe Kette zugleich | genau 3 einzeln, `over_count` 7, danach ein Sammelereignis mit `count` 7; keine Verklemmung; Prüfung der Kette ohne Befund | E2E (PostgreSQL) | Zeile nicht gesperrt; fehlende Zeile nicht gesperrt; Kettenkopf vor der Zeile gesperrt |
+| R17 | Neustart zwischen der zweiten und dritten Abweisung; Worker der Komposition nach dem Start und nach dem Abstand, mit gestellter Uhr | die dritte steht einzeln, die vierte nicht; das Sammelereignis entsteht ohne weiteren Aufruf | E2E (PostgreSQL) | Zähler im Speicher; Worker nicht gebunden |
+| R18 | Worker: Aufruf scheitert, danach nicht mehr; `more` wahr; `close` | der Worker läuft weiter; ruft sofort erneut auf; endet | Unit | Faden endet nach dem Fehler; wartet trotz `more` |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-300` Nr. 2 e): Pflicht des Adapters, `ACCESS_DENIED` vor jedem Zugriff, `ISO-09` | Ausnahme: [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) |
+| `SPEC-300` Nr. 2 e): `record` ohne Sicherheitskontext; Felder des Ereignisses; `id` leer | R2 |
+| `SPEC-300` Nr. 2 e): Fehler des Ports | R1, R11 |
+| `IRP-SC-01` bis `IRP-SC-03` | Vertragszellen in R1 bis R6 und R11; der Teil-Vermerk an `IRP-SC-02` bleibt, die Nutzlast belegt R7 |
+| `SPEC-352` Nr. 7 a): Schlüssel ist der Aussteller | R4; Weg der Verwaltung: Ausnahme, [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| Nr. 7 b): Werte | R15; Form im Text der Konfiguration: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) mit `E2E-056` (e) |
+| Nr. 7 c): Fenster | R5 |
+| Nr. 7 d), `SPEC-446` Nr. 5: Tabelle und Index | R3; Sollbestand in `ReferenzschemaTest` |
+| Nr. 7 e): Reihenfolge der Schritte und Sperren | R2, R3, R5, R6, R16 |
+| Nr. 7 f): Sammelereignis | R7; `correlationId` im Weg der Abweisung: offen, §6 |
+| Nr. 7 g), `SPEC-486`, `SPEC-536`: Hintergrundarbeit | R8, R9, R10, R12, R17, R18 |
+| Nr. 7 h): Ausfall bei der Abweisung | R11, R13; Abbruch des Prozesses vor der Erfassung: Ausnahme, [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) mit `SEC-114` (e) |
+| Nr. 7 i), `SPEC-535`: Metrik | R14; `path` `TENANT_ADMINISTRATION`: Ausnahme, [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| Nr. 7 j): Zugehörigkeit | R2, R7, R16 |
+| Nr. 7 k): Grenze | Ausnahme: beschreibt eine Hinnahme, keine Wirkung |
+| Nr. 7 l): Nachweis | `SEC-112` (a) bis (f): Kern in R2, R3, R5 bis R8, R16; über den Adapter [slice-511](slice-511-providerneutrale-authentisierung-bauen.md). `SEC-114` (a) bis (d): Kern in R11, R12, R17; über den Adapter [slice-511](slice-511-providerneutrale-authentisierung-bauen.md). `SEC-113`, `E2E-056`: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| [ADR-0093](../../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) Fitness Function (`make test`, `make contract-test`) | Kern in `make test` mit R2 bis R15; `ISO-09`, `SEC-112` und `SEC-114` vollständig in [slice-511](slice-511-providerneutrale-authentisierung-bauen.md), `SEC-113` und `E2E-056` in [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| DoD Erfassung / Sammelereignis / Komposition | R1 bis R6, R11, R13, R16 / R6 bis R10, R12 / R14, R15, R17, R18 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`):
+[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/`; er legt den
+ersten Worker in `blf-security` an und ändert dieselbe Schemaressource und die Basiskomposition. Das Planreview zu
+diesem Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau frei.
+
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-511](slice-511-providerneutrale-authentisierung-bauen.md) und der Teil von
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit der Mandantenverwaltung
+beginnen. [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) folgt ihm und nimmt den neuen
+Worker mit auf.
+
+**Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
+
+- [slice-743](slice-743-freigabeschluessel-der-installation-uebernehmen.md) und jeder andere Slice, der eine Tabelle
+  hinzufügt, schreibt dieselben Schema-Fixtures neu; sie werden neu erzeugt, nicht von Hand gemischt.
+- [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+  [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern `blf-security.yaml` und den Worker aus
+  slice-280; [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) bringt mit
+  `AUDIT_CHECKPOINT` eine weitere Arbeit in das Modul.
+- [slice-715](slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md) macht die Höchstzahl der
+  Versuche einstellbar, nach dieser Welle.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Worker und Komposition mit R17 und R18 gehen in einen eigenen
+  Slice, wenn Erfassung und Hintergrundarbeit allein schon einen Lauf füllen.
+- `in-progress` → `open` (blockiert): `RecordStore` sperrt eine fehlende Zeile der Installation nicht, wie `SPEC-352`
+  Nr. 7 e) (1) es verlangt, und die Behebung ändert den Vertrag des Ports; der Architect entscheidet.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- **Weg der Mandantenverwaltung zum Zähler:** `SPEC-352` Nr. 7 e) verlangt Zähler und Ereignis in einer Transaktion,
+  nennt für `open-iam-identity` aber keinen Port. Der Architect legt ihn vor
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) fest; dieser Slice braucht ihn
+  nicht. — **Ausgang:** bei der Closure.
+- **`correlationId` des Sammelereignisses:** `SPEC-352` Nr. 7 f) sagt „bildet der Lauf, der es anfügt“. Ob das bei der
+  nächsten Abweisung deren `correlationId` ist oder eine neue, bleibt offen; der Architect entscheidet vor dem Start. —
+  **Ausgang:** bei der Closure.
+- **Port ohne Aufrufer:** Bis [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) ruft kein Adapter des
+  Frameworks den Port; ein eigener Adapter der Anwendung kann ihn nutzen. — **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-security`, das
+Testkit, die Fixtures der Persistenz, die Referenzanwendung und eine Seite der Anwenderdokumentation.
+
+**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-24, beim Start gegen das
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (diese Obergrenze ist
+dort schon mit `slice-175` belegt), `BEO-ALL/dod-sagt-ungebautes-zu` (`ISO-09` und der Aufruf des Ports bleiben hier
+ausdrücklich ausgeschlossen) und `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar` (`SEC-113` und `E2E-056` brauchen die
+Mandantenverwaltung).
+
+Alle berührten Sub-Areas GF.

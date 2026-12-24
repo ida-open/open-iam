@@ -417,6 +417,10 @@ Vertrag `TenantErasureParticipant` an, den die Spezifikation festlegt
 [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) liegt in `done/`; ohne Berechtigungsmodell der
 Installation ist jede Aktion der Mandantenverwaltung verweigert (`SPEC-384` Nr. 8). Dieser Teil belegt auch
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative (Mandantenverwaltung).
+Er zählt abgewiesene Aktionen ohne vorhandenen Mandanten im Zähler aus
+[slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) (`SPEC-301` Nr. 4, `SPEC-352`
+Nr. 7, `path` `TENANT_ADMINISTRATION`). slice-745 liegt dafür in `done/`, und der Architect hat den Weg vom Modul
+`open-iam-identity` zum Zähler festgelegt.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) liegt in `done/`, und §3 nennt
