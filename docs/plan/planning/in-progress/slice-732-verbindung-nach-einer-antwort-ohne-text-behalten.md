@@ -146,7 +146,7 @@ das ist kein Versäumnis.
 
 | Achse | Stände |
 |---|---|
-| Aufruf | schreibend · lesend mit einem anderen Status als 2xx |
+| Aufruf | schreibend · lesend mit einem anderen Status als 2xx · lesend mit 2xx (V-7) |
 | Text | keiner: Länge 0 (V-1), 204 (V-3) · angekündigt: Länge größer 0, in Stücken, bis zum Ende der Verbindung (V-4) |
 | Ende der Antwort | Abschluss (V-2) · Fehler (V-5) · Kopfzeilen unvollständig (V-6) · Ablauf, Unterbrechung oder Abbruch nach den Kopfzeilen, vor dem Abschluss (V-7) |
 
