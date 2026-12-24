@@ -50,7 +50,7 @@ anderen Wert erhält. Löschen und `removeForms` entfernen sie.
   [slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Keine Bildung der Formen: Der Speicher legt ab, was der Aufrufer in `equalityForms` übergibt; den produktiven Weg
   baut [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
-- Kein Lauf `PURGE_KEY_FORMS` — [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ruft
+- Kein Lauf `PURGE_KEY_FORMS` — [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ruft
   `removeForms` bis 0.
 
 ## 2. Definition of Done
@@ -169,9 +169,9 @@ Transaktion; den Inhalt der Zeilen lesen die Integrationsfälle mit SQL.
 | e) Satz 4: derselbe Wert erneut; Rückkehr nach Schlüsselwechsel | S4 |
 | e) Satz 5: allein Regeln lesen sie, Auswahl, Eindeutigkeit und Policy die des geltenden Stands | S3; bestehende Fälle zu `pageByValue` und `@Unique` bleiben grün |
 | e) Satz 6 und 7: entfallen mit dem Objekt oder dem Schlüssel; die Ablageform bleibt stehen | S6, S7 |
-| Nr. 7 d) und `SPEC-240` Nr. 3: Entfernen nach der Vernichtung | S6; der Lauf mit [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
+| Nr. 7 d) und `SPEC-240` Nr. 3: Entfernen nach der Vernichtung | S6; der Lauf mit [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | `SPEC-240` Nr. 1: Löschen entfernt sie | S7 |
-| `SPEC-240` Nr. 2: Löschung nach einem Restore erneut anwenden | S7: Die Wiederanwendung ruft dasselbe `delete`; der Lauf für vernichtete Schlüssel mit [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
+| `SPEC-240` Nr. 2: Löschung nach einem Restore erneut anwenden | S7: Die Wiederanwendung ruft dasselbe `delete`; der Lauf für vernichtete Schlüssel mit [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | `SPEC-256` Nr. 9 e) und Nr. 5: Tabelle, Spalten, Schlüssel, Index, Präfix | S1 |
 | Nr. 9 e) letzter Satz: vorhandene Zeile bleibt; Schreiben in der Transaktion der Mutation (d)) | S4, S8 |
 | Nr. 9 f): Bestand | [slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) |
@@ -232,7 +232,7 @@ dasteht.
   [Aufwand der Formen je Wert](../observations/BEO-ALL/aufwand-der-formen-je-wert-ungemessen/observation.md).
 - `removeForms` sucht bei jedem Aufruf zuerst in `pfm_`, die keinen Index auf `key_id` führt; ein Lauf über viele Formen
   je Wert liest diese Zeilen des Mandanten jedes Mal. Gemessen ist das nicht. Träger ist der Lauf selbst,
-  [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) §6 — **Ausgang:** weiter offen, bei
+  [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) §6 — **Ausgang:** weiter offen, bei
   diesem Träger und im Register unter derselben Beobachtung.
 - Der Speicher prüft nicht, ob die Form im Objektzustand unter den übergebenen ist; nach `SPEC-441` Nr. 4 a) (1) sichert
   das der Aufrufer zu. Übergibt er eine andere, liegen die Formen unter einer falschen Ablageform. Produktiv übergibt

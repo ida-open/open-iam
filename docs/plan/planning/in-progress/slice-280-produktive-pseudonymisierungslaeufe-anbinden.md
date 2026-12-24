@@ -37,8 +37,8 @@ Audit-Ereignis, stellt die Siegelzeile um und legt in derselben Transaktion die 
 | Teil | Slice | Liefert |
 |---|---|---|
 | A | dieser | Abgleich, Audit-Ereignis, Siegelzeile, Lauftabelle, Anlage beider Laufarten |
-| B | [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) | Laufpfad, `PURGE_KEY_FORMS`, `list`, `read`, `resume`, Neuanlage nach einem Restore |
-| C | [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) | `REKEY_VAULT`, Audit der Umstellung |
+| B | [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) | Laufpfad, `PURGE_KEY_FORMS`, `list`, `read`, `resume`, Neuanlage nach einem Restore |
+| C | [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) | `REKEY_VAULT`, Audit der Umstellung |
 
 **Grenze dieses Teils, für Plan und Doku:** Die Läufe entstehen in `PENDING` und bleiben dort, bis B und C gebaut sind.
 Niemand arbeitet sie ab, und kein Port zeigt sie. Bis dahin gilt:
@@ -57,18 +57,18 @@ ab. Ein Release zwischen A und C gibt es nicht (Entscheidung des Nutzers, 2026-1
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Ausführen eines Laufs und kein `PseudonymizationRunPort` —
-  [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-  [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md); ein Befund dort hält den Abgleich nicht auf.
+  [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+  [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md); ein Befund dort hält den Abgleich nicht auf.
 - Nicht die Regel `eq` aus `PSEUDO-E2E-015` — sie trägt
-  [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), der ohnehin nach
-  [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
+  [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), der ohnehin nach
+  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
   startet.
 - Nicht die Gleichheitsauswahl nach K aus `PSEUDO-E2E-015`, solange `findByAttribute` fehlt — wer von diesem Slice und
-  [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) später schließt, fährt sie.
-- Keine einzelne Rückführung — [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md).
+  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) später schließt, fährt sie.
+- Keine einzelne Rückführung — [slice-279](../open/slice-279-produktive-rueckfuehrung-anbinden.md).
 - Keine Schlüsselverwahrung — sie ist Sache des Betreibers hinter dem Port.
 - Keine Behandlung von `java.lang.Error` im Worker (`SPEC-486` Nr. 5) —
-  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 
 ## 2. Definition of Done
 
@@ -162,32 +162,32 @@ ist noch keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einhei
 |---|---|
 | `SPEC-236` Nr. 4: jede Änderung erkannt; Abgleich nach der Initialisierung und im Abstand | A2, A16 |
 | Nr. 4: Operationen mit Formen lesen und erfassen nichts | Probe: A9, der Stand ändert sich allein durch den Abgleich |
-| Nr. 4 a): eigene Transaktion je Mandant, Sperre des Mandantensatzes, Zustände | A5, A6; angelegte Läufe ruhen: B9 in [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
+| Nr. 4 a): eigene Transaktion je Mandant, Sperre des Mandantensatzes, Zustände | A5, A6; angelegte Läufe ruhen: B9 in [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
 | Nr. 4 b): was erfasst wird, einmalige Aktivierung, veraltete Sicht, erfasster aktiver Schlüssel | A1, A2, A4, A10 |
 | Nr. 4 b) (1) bis (3): Wert von `activatedAt`, erster Datensatz, kein aktiver Schlüssel | A10, A11, A12 |
 | Nr. 4 c): genau einmal, Ereignis und Läufe in einer Transaktion, `reasonCode`, kein Schlüsselmaterial | A2, A5 |
 | Nr. 4 c), d): Abweisungen des Bestands, Geltungsraum | Probe: `PseudonymSchluesselstandTest`, `PseudonymKeyStoreTest`, gebaut mit slice-318 und slice-409 |
 | Nr. 5: `activeKeyId` nicht bestimmbar, gebrauchter Schlüssel fehlt, Aufruf scheitert | A9; je Mutation belegt in [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
-| Nr. 6: Grenzen des Intervalls; `REIDENTIFICATION_GRANT_TTL` | A7; die zweite trägt [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) |
+| Nr. 6: Grenzen des Intervalls; `REIDENTIFICATION_GRANT_TTL` | A7; die zweite trägt [slice-279](../open/slice-279-produktive-rueckfuehrung-anbinden.md) |
 | Nr. 7 a) bis c): Mutation und Zeile | Ausnahme: gebaut mit slice-317 |
 | Nr. 7 d): allein der Abgleich wechselt, Bedingungen, Läufe in derselben Transaktion | A3, A4, A5, A13; Abweisung des Bestands: `PseudonymSiegelTest` |
-| Nr. 7 e): Vorrang der wartenden Sperre | Ausnahme: `PSEUDO-E2E-021` ([slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)); hier ändert sich keine Sperre |
+| Nr. 7 e): Vorrang der wartenden Sperre | Ausnahme: `PSEUDO-E2E-021` ([slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)); hier ändert sich keine Sperre |
 | `SPEC-241` Nr. 2: Felder des Laufs, `PENDING`, `sealKeyId`, `destroyedKeyId` | A3, A12, A15 |
 | Nr. 2 a): Anlässe; nicht bei der ersten Erfassung | A1, A3 |
 | Nr. 2 a): Gruppen, Lease, Quarantäne | Ausnahme: Teil B und C (§1) |
 | `SPEC-486` Nr. 1: Abgleich zählt eine Einheit, bleibt im gesperrten Mandanten bearbeitbar; `more` | A6, A14 |
-| `SPEC-486` Nr. 4: Szenarien `BGW-SC` | Ausnahme: sie bereiten Läufe vor; Träger [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
+| `SPEC-486` Nr. 4: Szenarien `BGW-SC` | Ausnahme: sie bereiten Läufe vor; Träger [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
 | `SPEC-495`: 60 s, 1 s bis 300 s | A7, A16 |
 | `PSEUDO-E2E-015`: alles außer Regel, Auswahl und dem Ruhen der Läufe | A9, 301 s auch A7 |
-| `PSEUDO-E2E-015`: Läufe gesperrter und vorgemerkter Mandanten ruhen | Ausnahme: Hier führt niemand Läufe aus; Träger [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md), B9 |
-| `PSEUDO-E2E-015`: Regel `eq` | Ausnahme: Träger [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), Zelle E11 |
-| `PSEUDO-E2E-015`: Gleichheitsauswahl | Ausnahme mit Bedingung nach §1: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn er später schließt; sonst Teilfall in A9 |
-| [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
+| `PSEUDO-E2E-015`: Läufe gesperrter und vorgemerkter Mandanten ruhen | Ausnahme: Hier führt niemand Läufe aus; Träger [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md), B9 |
+| `PSEUDO-E2E-015`: Regel `eq` | Ausnahme: Träger [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), Zelle E11 |
+| `PSEUDO-E2E-015`: Gleichheitsauswahl | Ausnahme mit Bedingung nach §1: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn er später schließt; sonst Teilfall in A9 |
+| [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): Kern IAM-frei (`ARCH-NEG-09`); [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): kein Datenbanktreiber im Kern | `make architecture-check` und `make architecture-fixtures` in `make gates` |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): `ARCH-NEG-11`, Zugriff auf Provider und Tresor allein aus `ARC-061`; Abgleich der Verfahren | Review; der Slice führt kein neues Verfahren ein |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT` | `make contract-test`; der Port der Persistenz ändert sich nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): E2E-031 bis -034 | Ausnahme: anderer Gegenstand |
-| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
+| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
 | DoD Abgleich / Läufe / Komposition | A1, A2, A4 bis A6, A8, A10 bis A13 / A3, A5, A12, A14, A15 / A7, A9, A16 |
 
 ## 4. Trigger

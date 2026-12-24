@@ -30,7 +30,7 @@ Boundary „Löschen und Vernichten“) ·
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
 
-**Ziel:** Ein Worker führt die Läufe aus, die [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
+**Ziel:** Ein Worker führt die Läufe aus, die [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
 anlegt, und entfernt mit `PURGE_KEY_FORMS` die Suchformen eines vernichteten Schlüssels. Der Betreiber liest den
 Fortschritt und nimmt einen Lauf aus der Quarantäne wieder auf.
 
@@ -186,7 +186,7 @@ slice-280 und slice-740.
 
 **Start** (`next` → `in-progress`), alle drei:
 
-1. [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/`.
+1. [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/`.
 2. Erfüllt: `SPEC-241` Nr. 2 d) legt auf `main` fest, was eine Gruppe entfernt und was `processed` zählt. Der Nutzer hat
    am 2026-12-24 entschieden, dass der Lauf allein die Zahl der entfernten Formen und die Kennung des vernichteten
    Schlüssels zeigt.

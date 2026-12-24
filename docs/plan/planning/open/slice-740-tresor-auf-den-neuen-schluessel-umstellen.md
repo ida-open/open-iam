@@ -37,7 +37,7 @@ Schlüssel vernichten darf.
 
 **Zusage:** Mit diesem Teil ist der Migrationsauftrag aus
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c) gebaut. Der Slice
-entfernt die Grenze, die [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
+entfernt die Grenze, die [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
 [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) in der Anwenderdokumentation
 gesetzt haben. Zwei Teile belegen andere: die Gleichheitsauswahl und die Rückführung über ihren Port (unten).
 

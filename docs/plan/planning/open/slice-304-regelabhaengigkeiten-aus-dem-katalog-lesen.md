@@ -144,7 +144,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `PSEUDO-E2E-004` fehlt der REST-Teil; ihn trägt
       [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - [ ] **Gleichheitsauswahl nach einem Schlüsselwechsel:** Liegt
-      [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) bzw.
+      [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) bzw.
       [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) schon in `done/`, fährt dieser Slice die
       Auswahl nach K aus `PSEUDO-E2E-015` bzw. aus `PSEUDO-E2E-014` und der Zelle M1 dort, je mit roter Mutation. Sonst
       fährt sie der andere Slice, sobald `findByAttribute` in `done/` liegt.
