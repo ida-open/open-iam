@@ -1,0 +1,14 @@
+name: "open-iam"
+schema_format: "1.0"
+tables:
+  obj_contract_other_object:
+    columns:
+      a_code: { type: text }
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, a_code], name: ix_13dba8cb395f88b3 }
+    primary_key: [tenant_id, id]
+version: "1.0.0"

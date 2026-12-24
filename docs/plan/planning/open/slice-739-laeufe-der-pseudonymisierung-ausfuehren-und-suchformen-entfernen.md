@@ -177,7 +177,7 @@ Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 | Nr. 2 b), letzter Satz: beide Ablagen, Objektzustand und andere Formen unberührt | B4 |
 | Nr. 2 c): idempotent, Fortschritt abfragbar, Ereignis am Anfang und Ende, `reasonCode` | B2, B7, B9, B11 |
 | Nr. 2 d): Gruppe in Formen, `processed`, kein `total`, Ende bei 0, Übernahme, kein Provider | B1 bis B3, B6, B13a, B13b; Provider: B4 mit ausgefallenem Provider |
-| `SPEC-256` Nr. 9 e), f): zweite Ablage je Attribut, Bestand erst mit der Übernahme | B16a, B16b; die Übernahme selbst: [slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) |
+| `SPEC-256` Nr. 9 e), f): zweite Ablage je Attribut, Bestand erst mit der Übernahme | B16a, B16b; die Übernahme selbst: [slice-632](../done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) |
 | Nr. 2 d), Grenze: Transaktion aus der Zeit vor der Vernichtung | Ausnahme: ausgewiesene Grenze, keine Zusage |
 | `SPEC-236` Nr. 4 a) und `PSEUDO-E2E-015`: angelegte Läufe gesperrter und vorgemerkter Mandanten ruhen | B9 |
 | `SPEC-248`: 500 | B6 |
@@ -206,7 +206,7 @@ slice-280 und slice-740.
 
 **Start** (`next` → `in-progress`):
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
-[slice-632](../in-progress/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) liegen in `done/`. B16a und
+[slice-632](../done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) liegen in `done/`. B16a und
 B16b brauchen die Übernahme aus slice-632; ihr
 [Review](../../../reviews/2026-12-24-slice-739-nachtrag-plan-review.md) liegt vor und blockiert den Start nicht.
 

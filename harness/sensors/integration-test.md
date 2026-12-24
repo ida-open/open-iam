@@ -30,12 +30,12 @@ endet `make integration-test` mit Exit 2, bis `make contract-test` erneut gelauf
 integration-ddl-schreiben-<Projekt>` schreibt neutrale Schemas und DDL jedes Paars und Migrationspaars neu: beim Archiv
 aus der ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung` des Adapters, der die neutralen Schemas
 aus dem Snapshot und den Modulkopien im Testquelltext ableitet (Paare `auftrag-aktuell`, `auftrag-historisch`,
-`berechnungsstand`, `berechnungsstand-vorher`, `grundschema`, `listenobjekt`, `policydaten`, `referenzschema`,
-`satztabellen`, `schemaableitung`, `upgrade-vorher`, `urheberstaende`, `urheberstaende-vorher`;
+`berechnungsstand`, `berechnungsstand-vorher`, `formtabellen-vorher`, `grundschema`, `listenobjekt`, `policydaten`,
+`referenzschema`, `satztabellen`, `schemaableitung`, `upgrade-vorher`, `urheberstaende`, `urheberstaende-vorher`;
 Migrationspaare `access-read-upgrade`, `account-creation-upgrade`, `auftrag-praezision`,
-`auftrag-upgrade`, `identity-revision-upgrade`, `process-original-state-upgrade`, `process-start-key-upgrade`,
-`process-step-deferrals-upgrade`, `process-waiting-upgrade`, `pseudonym-state-upgrade`, `pseudonymization-run-upgrade`,
-`vermerk-upgrade`).
+`auftrag-upgrade`, `formtabelle-code`, `formtabelle-email`, `formtabelle-mobilephone`, `identity-revision-upgrade`,
+`process-original-state-upgrade`, `process-start-key-upgrade`, `process-step-deferrals-upgrade`,
+`process-waiting-upgrade`, `pseudonym-state-upgrade`, `pseudonymization-run-upgrade`, `vermerk-upgrade`).
 Keines der drei steht in `make gates`.
 
 ## Ablauf
@@ -249,6 +249,14 @@ Katalog von `auftrag-aktuell` als Ziel und dem Abbruch des Rückwegs bei einer A
 Vertragsfälle des Auftragsspeichers. Am Grundschema nach dem Rückweg von `vermerk-upgrade` installiert sie dessen
 Hinweg: Ein vorhandener Vermerk behält jedes Feld und führt keinen Auftrag, eine Wiederholung ändert nichts. Zwei
 gleichzeitige Übergänge warten auf einen offenen Schreiber, und genau einer richtet die Spalte ein.
+
+Auf `formtabellen-vorher` übernimmt die Einheit den Bestand mit den Hinwegen `formtabelle-*` in die Formtabellen der
+Werte. Sie liest die Zeilen geltender und früherer Werte je Objekt, Attribut und Mandant und hält Klartext, Token und
+fremde Schreibungen heraus. Laufende Prozessinstanzen, offene Ereignisse, geltende Formen ohne ihr Attribut in der
+Historie und Formen der Historie ohne `pfm_` brechen den Lauf vor jeder Wirkung ab; ein Fehler in der letzten Tabelle
+hinterlässt keine der vorigen. Der Lauf wartet auf einen offenen Schreiber und sieht dessen Instanz. Eine Wiederholung
+füllt nichts nach, und eine `pfv_` ohne `pfm_` oder Objekttabelle bleibt der übrigen Migration. Den Weg über das Skript
+und den Generator fährt kein Fall.
 
 Alle Klassen der Einheit teilen eine Testumgebung je Lauf (`MitPersistenzUmgebung`). Jeder Fall, den die Inventur der
 Teststufen als Integration der Persistenz führt, liegt in dieser Einheit, außer einem, der E2E ist: der

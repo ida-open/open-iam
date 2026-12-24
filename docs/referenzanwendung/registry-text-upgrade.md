@@ -128,6 +128,44 @@ abgewiesen wird, trägt sich als neuer ein. Eine Wiederholung des Aufrufs, etwa 
 meldet die vorhandene Spalte und ändert nichts. Die Referenzanwendung mit dem Schema `durchstich.sql` ergänzt die Spalte
 beim Anwenden dieser Datei.
 
+## Formtabellen der Werte füllen
+
+Jedes stabil pseudonymisierte Attribut führt neben der Tabelle seiner geltenden Gleichheitsformen (`pfm_`) eine
+Formtabelle der Werte (`pfv_`) mit den Formen früherer Werte. Dieser Lauf legt sie an einem bestehenden Bestand an und
+füllt sie. **Er steht vor jeder anderen Migration, die eine `pfv_` anlegt**: Findet er alle Formtabellen der Werte
+vor, meldet er „bereits eingerichtet“ und füllt nichts nach. Hat eine andere Migration sie vorher leer angelegt,
+fehlen die früheren Formen ohne Meldung. Das gilt auch, wenn nur einzelne schon bestehen: Der Lauf füllt allein die
+Tabellen, die er selbst anlegt und nennt.
+
+1. Lassen Sie laufende Prozesse und die Verarbeitung der Ereignisse zu Ende kommen. Halten Sie danach die Anwendung mit
+   allen Replikaten und Workern an und sichern Sie die Datenbank.
+2. Setzen Sie `OPENIAM_VALUE_FORM_UPGRADE_SCHEMA` auf die neutrale Schemadatei Ihrer Anwendung im neuen Stand, wie sie
+   der Build mit `PostgresSchema.derive` schreibt. Setzen Sie `OPENIAM_VALUE_FORM_UPGRADE_RETENTION_DAYS` auf die
+   eingestellte Aufbewahrungsfrist der Ereignisse (`EVENT_CAUSES_RETENTION`) in ganzen Tagen. Beides ist Pflicht, einen
+   Vorgabewert gibt es nicht: Die Typen der Referenzanwendung führen kein stabiles Attribut.
+3. Setzen Sie `OPENIAM_VALUE_FORM_UPGRADE_JDBC_URL` auf die PostgreSQL-Datenbank und führen Sie
+   `make value-form-upgrade` aus. Das gepinnte d-migrate erzeugt das DDL je Tabelle. Der Lauf sperrt alle Tabellen des
+   Bestands, prüft ihn, legt die fehlenden Tabellen an und füllt sie in einer Transaktion.
+4. Fahren Sie die übrige Migration und starten Sie danach allein Replikate der neuen Version.
+
+Übernommen werden die geltenden Formen aus `pfm_` und je früherer Version die Form, die sie selbst trägt. Frühere Werte
+erhalten keine Form unter einem weiteren Schlüssel; dafür fehlt ihr Klartext. Klartext aus der Zeit, bevor das Attribut
+stabil war, bleibt in der Historie und wird weder übernommen noch ausgegeben.
+
+Der Lauf bricht ohne Wirkung ab und nennt Art und Zahl, keine Werte:
+
+| Meldung | Was zu tun ist |
+|---|---|
+| laufende Prozessinstanzen | Starten Sie die bisherige Version wieder, bis keine Instanz mehr `RUNNING` ist. |
+| offene Ereignisse | Lassen Sie die bisherige Version die Ereignisse verarbeiten. Ein versandtes Ereignis ohne Eintrag der Prozesse gilt bis zum Ende der Aufbewahrungsfrist als offen, auch wenn seine Art nicht mehr lesbar oder sein Eintrag schon entfernt ist; danach zählt es nicht mehr. |
+| Formen in `pfm_` ohne ihr Attribut in der Historie | Bestand und Schemadatei passen nicht zusammen; prüfen Sie, ob die Datei zu dieser Datenbank gehört. |
+| Formen in der Historie ohne die Formtabelle `pfm_` | Der Bestand ist unvollständig; stellen Sie die Sicherung wieder her. |
+
+Führt die neue Version ein weiteres stabiles Attribut oder einen neuen Typ ein, fehlt dem Bestand noch dessen `pfm_`
+oder Objekttabelle. Der Lauf legt diese `pfv_` nicht an und nennt sie als Aufgabe der übrigen Migration. Eine
+Wiederholung, etwa nach einer verlorenen Bestätigung, ändert an den gefüllten Tabellen nichts.
+`make integration-test-blf-persistence-postgresql` belegt Übernahme, Abbruch und Wiederholung an PostgreSQL.
+
 ## Upgrade der Versionsherkunft
 
 Die Herkunftsergänzung gehört vor die Initialisierung der Adapter mit dem neuen Versionsschreiber.

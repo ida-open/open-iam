@@ -482,6 +482,9 @@ Brokerfälle halten die Abonnements und die Aufnahme einer regulären Nachricht 
 Upgradefälle prüfen die Dateibindung, die neutrale Historienprojektion und den ersten Quellverbindungsbezug
 eines passenden Herkunftsplans. Die Schema-CLI-Fälle prüfen die Dateien der Offline-Profile anhand ihrer Bytes,
 Schlüssel und Digests. · seit slice-466
+`ValueFormUpgradePlanTest` hält die Schemapaare der Formtabellen der Werte gegen die Migrationspaare der Persistenz
+und belegt je unvollständiger Schemadatei und je fehlender oder ungültiger Pflichtangabe den Fehler vor der Verbindung.
+· seit slice-632
 Die Registry-Migrationsfälle prüfen Manifestwerte sowie die Katalog- und DDL-Übergaben in der Installationssitzung.
 Der Registry-Durchstich trägt die tatsächliche Installation. · seit slice-467
 Schemafälle halten die neutralen Legacy-Tabellen und den DDL-Eingang vor dem Verbindungsbezug fest.
@@ -652,7 +655,7 @@ Endet dabei ein Ruheeintrag, trägt die Kantenmenge der fortbestehenden Quelle a
 vereinigt der Ruheeintrag einer neuen Relation zu einer ausgetretenen oder gelöschten Identität die Urheber des Aufrufs.
 
 Fälle zum Verbindungsaufbau der Upgrade-Profile und der Audit-Prüfung halten Kennwort und Treibertext aus Meldung,
-Ursache und Protokoll heraus. Vier Profile und die Audit-Prüfung starten dafür als eigener Prozess; geprüft werden ihr
+Ursache und Protokoll heraus. Fünf Profile und die Audit-Prüfung starten dafür als eigener Prozess; geprüft werden ihr
 Status und ihre Ausgabe.
 
 ## Testbindung der Archivwiederanwendung
