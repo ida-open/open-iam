@@ -229,6 +229,10 @@ erfasst und wendet Löschung und Vermerk an“:
 | Angabe beim dritten Start doppelt erfasst (dieselbe `restoreId` gilt nicht als erfasst) | zweites `AUDIT_RESTORE` |
 | `Basiskomposition` reicht die Angabe nicht weiter | keine Prüfung der Ketten im Ergebnis des Starts |
 
+**Mutationen zu E-1 bis E-4.** Lauf am 2026-12-24 auf `30f457966` in einer Wegwerfkopie, der Grundlauf war grün. Alle
+roten Mutationen der vier Zellen wurden rot, jeweils am Fall der Zelle; dazu eine eingeschlossene obere Grenze von
+`restoredAt` (E-2) und ein fehlendes `sequence` (E-3).
+
 **Satztabelle.** Teststufe und rote Mutation stehen bei der Zelle.
 
 | Stelle | Aussage | Zelle, Träger oder Ausnahme mit Grund |
@@ -424,7 +428,20 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+Die Notiz entsteht bei der Closure. Abschlussläufe am 2026-12-24, nach dem Einmischen von slice-633:
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make process-proof-check` | `f5df59928` | 0 |
+| `make test` | `f5df59928` | 0 |
+| `make contract-test` | `f5df59928` | 0 |
+| `make integration-test` | `f5df59928` | 0 |
+| `make spec-abdeckung` | `f5df59928` | 0 |
+| `make gates` | `4be8e4e93` | 0 |
+| `make e2e-embedded` | `4be8e4e93` | 0 |
+| `make keycloak-e2e-embedded` | `4be8e4e93` | 0 |
+
+`4be8e4e93` ergänzt gegenüber `f5df59928` allein Stempel und Abdeckungsmatrix.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
