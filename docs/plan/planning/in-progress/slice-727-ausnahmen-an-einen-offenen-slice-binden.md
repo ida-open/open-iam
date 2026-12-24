@@ -73,13 +73,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `tools/repo/solid-check.sh` | update | Optionen `--planung <verz>` (Vorgabe `docs/plan/planning`) und `--nur-ausnahmen`; Prüfung nach dem Ablauf-Format; mit `--nur-ausnahmen` liegt der Bericht im Arbeitsverzeichnis, der letzte Bericht bleibt; Kopfkommentar |
-| `tools/repo/solid-fixtures.sh` | update | Planungsverzeichnis im Arbeitsverzeichnis, `--planung` an jedem Lauf mit Ausnahmen, `E08` bis `E13` mit Meldung, Fälle zu AS-8; `E01` bis `E07` und die doppelte Kennung mit `slice-901` |
+| `tools/repo/solid-check.sh` | update | Optionen `--planung <verz>` (Vorgabe `docs/plan/planning`) und `--nur-ausnahmen`; Prüfung nach dem Ablauf-Format; die Ausnahmen stehen vor der Detekt-Konfiguration; mit `--nur-ausnahmen` liegt der Bericht im Arbeitsverzeichnis, der letzte Bericht bleibt; Kopfkommentar |
+| `tools/repo/solid-fixtures.sh` | update | Planungsverzeichnis im Arbeitsverzeichnis, `--planung` an jedem Lauf mit Ausnahmen, `E08` bis `E16` mit Meldung, Fälle zu AS-8; `E01` bis `E07` und die doppelte Kennung mit `slice-901` |
 | `tools/repo/solid/fixtures/ausnahmen.txt` | update | `slice-901`, `slice-902`, `slice-903` statt `BEISPIEL-1` bis `-6` |
 | `tools/repo/solid/ausnahmen.txt` | update | Kopf nennt die Bedeutung von `reviewIssue` |
 | `tools/repo/d-check-gestempelt.sh` | update | Ohne Argument ruft es vor dem Stempel `solid-check.sh --nur-ausnahmen`; ein roter Ausgang beendet den Lauf, bevor d-check startet und bevor ein Stempel gelesen wird; Kopfkommentar |
 | `tools/repo/lokaler-stempel-probe.sh` | update | Stellvertreter für `solid-check.sh` im gestellten Baum; Fälle zu AS-9 |
-| `harness/README.md`, `harness/sensors/solid-check.md`, `harness/sensors/docs-check.md` | update | Zeilen, Form der Kennung, Beispiele, Grenze |
+| `harness/README.md`, `harness/sensors/solid-check.md`, `harness/sensors/docs-check.md`, `docs/developer/bauen-und-testen.md` | update | Zeilen, Form der Kennung, Beispiele, Grenze |
 | `stempel/` | update | schreibt der Lauf |
 
 Träger F ist `make solid-fixtures`, P `make stempel-probe`, W eine Probe in einer Wegwerfkopie des committeten Stands.
@@ -89,12 +89,12 @@ Träger F ist `make solid-fixtures`, P `make stempel-probe`, W eine Probe in ein
 | AS-1 Offen, je Ordner | F: `A-GUELTIG`, `A-GUELTIG-NEBEN`, `Z-GUELTIG` | Ausnahme gilt; Befundmenge wie `erwartet.txt` | ein Ordner fehlt in der Suche |
 | AS-2 Abgeschlossen | F: `E10-DONE` | Exit 2 vor den Werkzeugen, Meldung „ist abgeschlossen“ | `done` zählt als offen |
 | AS-3 Archiviert | F: `E11-ARCHIV` | wie AS-2, mit dem Pfad im Wellen-Ordner | Suche in `done/` nur eine Ebene tief |
-| AS-4 Fehlt | F: `E09-FEHLT` | Exit 2, Meldung „liegt nicht in“ | fehlender Slice wird angenommen |
+| AS-4 Fehlt | F: `E09-FEHLT`; `E14-TIEFER` (Plan allein in einem Unterordner von `open/`) | Exit 2, Meldung „liegt nicht in“ | fehlender Slice wird angenommen; Suche in `open/` über Unterordner |
 | AS-5 Nummer ist nur Anfang einer anderen | F: `E12-PRAEFIX` | wie AS-4 | Muster ohne Bindestrich hinter der Kennung |
-| AS-6 Falsche Form | F: `E08-FORM` | Exit 2, Meldung „hat nicht die Form“ | Prüfung der Form entfernt |
+| AS-6 Falsche Form | F: `E08-FORM`; `E15-TITEL`, `E16-PFAD` | Exit 2, Meldung „hat nicht die Form“ | Prüfung der Form entfernt; ohne Ende des Musters; ohne Anfang des Musters |
 | AS-7 Offen und abgeschlossen zugleich | F: `E13-BEIDE` | wie AS-2, mit dem Pfad in `done/` | `done/` wird erst gelesen, wenn kein offener Plan da ist |
 | AS-8 `--nur-ausnahmen` | F: Beispielliste; dazu `E10-DONE` | Exit 0 ohne „Werkzeuge starten“, trotz abgelaufener Beispiele; vorhandener Bericht unverändert; `E10-DONE` Exit 2 | Ende vor den Werkzeugen entfernt; Bericht nicht umgelenkt |
-| AS-9 Jedes Mal, vor dem Stempel | P: neuer Fall | (a) Stempel gültig, Prüfung grün: Die Prüfung startet genau einmal, d-check wird übernommen, Exit 0. (b) Stempel gültig, Prüfung mit Exit 2: Exit 2, keine Übernahme, d-check startet nicht. (c) Aufruf mit Argument: Die Prüfung startet nicht | Aufruf entfernt; Aufruf hinter die Übernahme verschoben |
+| AS-9 Jedes Mal, vor dem Stempel | P: neuer Fall | (a) Stempel gültig, Prüfung grün: Die Prüfung startet genau einmal, d-check wird übernommen, Exit 0. (b) Stempel gültig, Prüfung mit Exit 2: Exit 2, keine Übernahme, d-check startet nicht. (c) Aufruf mit Argument: Die Prüfung startet nicht. (d) Kein Stempel, Prüfung mit Exit 2: Exit 2, d-check startet nicht | Aufruf entfernt; Aufruf hinter die Übernahme verschoben; Aufruf vor die Weiche der Argumente |
 | AS-10 Abschluss auf dem Doku-Weg | W | Ausnahme mit offenem Slice, `make docs-check-host` Exit 0; danach allein den Plan nach `done/` verschoben und committet: `make docs-check-host` rot mit der Meldung aus AS-2 | Aufruf entfernt |
 
 **Satztabelle:**
