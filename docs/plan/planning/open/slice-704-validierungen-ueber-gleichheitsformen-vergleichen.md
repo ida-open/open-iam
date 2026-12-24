@@ -61,7 +61,7 @@ Prozesses.
 - Kein `when` von `DECIDE` und keine Prozessfelder —
   [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
 - Keine ungezählte Wiederholung bei einem Ausfall im Prozess —
-  [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md).
+  [slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md).
 
 ## 2. Definition of Done
 

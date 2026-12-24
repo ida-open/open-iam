@@ -52,7 +52,7 @@ Dieser baut den Schreibweg am Objektport; `prepare` braucht zusätzlich eine For
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein ungezählter Versuch bei Ausfall: Dieser Slice liefert den Code ohne Rückgriff auf O; das Zählen und Warten baut
-  [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) danach.
+  [slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) danach.
 - Keine echte Validierung am Schreibweg —
   [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
   Hier weist ein gestellter `MutationGuard` ab.
@@ -259,7 +259,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/`, und die Befunde F-7 (`SPEC-366` Nr. 1 a)) und F-8 (`SPEC-239` Nr. 4 b)) aus dessen
 [Code-Review](../../../reviews/2026-12-23-slice-317-review.md) sind in der Spezifikation entschieden. Beides ist am
 2026-12-23 erfüllt, F-7 und F-8 mit Commit `46e82e1a3`. Danach folgen
-[slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+[slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
 und der Prozessanschluss von [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
 
 **Neben slice-617:** Dieser Slice kann beginnen, solange slice-617 gebaut wird, aber nicht vor ihm schließen.
@@ -359,7 +359,7 @@ Tresor.
   [Kopf hinter dem Diff](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/evidence/slice-650.md) (V-3) und
   [Nachweis ohne Träger](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-650.md) (G-3).
 - **Träger des Übrigen:**
-  [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+  [slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
   (Zählung bei `PSEUDONYMIZATION_UNAVAILABLE`, samt den Fällen aus V-1),
   [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) (P6 mit echter
   Validierung als E9, `PSEUDO-E2E-024` (e) als E10),

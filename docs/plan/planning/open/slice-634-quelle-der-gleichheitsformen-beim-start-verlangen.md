@@ -105,7 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** etwa 5 Kotlin-Dateien und die Beispiele. **Gemeinsame Dateien:** `Basiskomposition.kt` mit
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
-[slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
+[slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md).
 
 **Matrix nach Klassen:**
