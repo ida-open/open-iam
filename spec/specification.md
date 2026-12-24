@@ -12061,11 +12061,12 @@ Anm. 6: Stempel je Prüfeinheit.
     git-Repository allein als Verzeichnis, lässt sich das Merkmal nicht bilden. **Ablauf:** Bei gleichem Merkmal endet
     die Prüfung mit Exit 0 und nennt die Übernahme. Sonst entfernt sie den Stempel und fährt. Sie schreibt ihn allein
     nach Exit 0 und nur, wenn das Merkmal nach dem Lauf dem davor gleicht. Lässt sich das Merkmal nicht bilden oder ist
-    der Stempel nicht lesbar, fährt sie; ihr Exit gilt unverändert. `make docs-check` übernimmt nie. **Grenze:**
-    Unbemerkt bleiben ein Werkzeug mit anderem Inhalt bei gleichem Namen, gleicher Größe und gleichen Zeiten, eine
-    Änderung außerhalb der Werkzeugverzeichnisse, etwa an einer Systembibliothek, eine von git ignorierte Datei, die ein
-    Dokument verlinkt oder d-check liest, und der Wegfall eines verlinkten Verzeichnisses, in dem keine versionierte und
-    keine neue, nicht ignorierte Datei liegt, etwa eines leeren.
+    der Stempel nicht lesbar, fährt sie; ihr Exit gilt unverändert. `make docs-check` übernimmt nie. Die Prüfung der
+    Ausnahmen vor den Dokumenten (SPEC-080) gehört nicht zum Ergebnis, das `make docs-check-host` übernimmt; sie läuft
+    jedes Mal. **Grenze:** Unbemerkt bleiben ein Werkzeug mit anderem Inhalt bei gleichem Namen, gleicher Größe und
+    gleichen Zeiten, eine Änderung außerhalb der Werkzeugverzeichnisse, etwa an einer Systembibliothek, eine von git
+    ignorierte Datei, die ein Dokument verlinkt oder d-check liest, und der Wegfall eines verlinkten Verzeichnisses, in
+    dem keine versionierte und keine neue, nicht ignorierte Datei liegt, etwa eines leeren.
 
 Anm. 7: Der Signaturstand der Ports ist die Datei `tools/repo/ports/signaturstand.txt`: der Text, der den öffentlichen
 Signaturumfang der Port-Module zu einem Stand des Quelltexts festhält. Das Gate prüft, dass die Datei dem Quelltext
@@ -13660,13 +13661,22 @@ freigegebene Version. Der Signaturstand der Port-Module folgt bis dahin und dana
 ### SPEC-080 — Architektur-Ausnahmevertrag
 
 `ArchitectureException { exceptionId, ruleId, scope, owner, rationale, approvedBy, expiresAt, reviewIssue }`. Eine
-abgelaufene, unvollständige oder scope-fremde Ausnahme blockiert das Gate. Keine Ausnahme erlaubt verstreute
-kundenspezifische Geschäftslogik oder eine unautorisierte Privilegienentscheidung. Der Vertrag gilt für `solid-check`.
-Für `architecture-check` gibt es keine Ausnahme: Eine Konfiguration, die eine einzelne Datei, ein einzelnes Symbol oder
-eine einzelne Kante aus einer Regel nimmt, ist eine Änderung der Regel. Trägt die Konfiguration von a-check einen der
-Schlüssel, die etwas aus der Prüfung nehmen, endet `architecture-check` vor dem Prüfen mit Exit `2` (SPEC-121 Nr. 4):
-`allow` auf oberster Ebene, `markers.ignore_symbols`, `ignore_configurations` oder `acknowledge`, die beiden letzten an
-jeder Stelle.
+abgelaufene, unvollständige oder scope-fremde Ausnahme blockiert das Gate, ebenso eine ohne offenen Slice, der sie
+auflöst. Keine Ausnahme erlaubt verstreute kundenspezifische Geschäftslogik oder eine unautorisierte
+Privilegienentscheidung. Der Vertrag gilt für `solid-check`. Für `architecture-check` gibt es keine Ausnahme: Eine
+Konfiguration, die eine einzelne Datei, ein einzelnes Symbol oder eine einzelne Kante aus einer Regel nimmt, ist eine
+Änderung der Regel. Trägt die Konfiguration von a-check einen der Schlüssel, die etwas aus der Prüfung nehmen, endet
+`architecture-check` vor dem Prüfen mit Exit `2` (SPEC-121 Nr. 4): `allow` auf oberster Ebene, `markers.ignore_symbols`,
+`ignore_configurations` oder `acknowledge`, die beiden letzten an jeder Stelle.
+
+**Auflösender Slice:** Eine Ausnahme gilt nur vorübergehend. `reviewIssue` nennt mit seiner Kennung den einen Slice,
+der sie auflöst. Offen ist er, wenn sein Plan unmittelbar in `open/`, `next/` oder `in-progress/` unter
+`docs/plan/planning/` liegt und keiner mit dieser Kennung unter `done/`. Ist er abgeschlossen, auch archiviert, oder
+gibt es ihn nicht, oder ist der Wert keine Kennung eines Slice, endet `solid-check` vor dem Prüfen mit Exit `2`
+(SPEC-121 Nr. 4) und nennt Ausnahme und Slice. Spätestens in dem Stand, in dem der Plan nach `done/` geht, ist die
+Ausnahme damit entfernt oder nennt einen anderen offenen Slice. `make docs-check-host` hält vor den Dokumenten jede
+Ausnahme gegen dieselben Regeln, ausgenommen den Ablauf, und endet bei einem Verstoß rot; so fällt auch ein reiner
+Doku-Stand (SPEC-054) auf, der den Slice abschließt. Diese Prüfung läuft jedes Mal, ohne Stempel.
 
 Bezug: [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)
 (Architekturkonformität: prüfbare Ausnahmen und Durchsetzung): Gate und Berichte stehen in SPEC-081, die Fixture zur
@@ -14740,18 +14750,19 @@ Markdown-Dateien der Wurzel geändert haben und das Doku-Gate `make docs-check-h
 die Ausnahme der Slice-Closure, weil `make gates` auch `stempel/`, `.claude/` und `.harness/` liest und andere Dateien
 unter `docs/` und `spec/` (Compose-Dateien, Quelltext) in die Prüfungen eingehen. `make stempel-check` und
 `make umzugsbilanz` lesen auch Markdown unter `spec/` und `docs/`; einen Fehler dort meldet auf dem Doku-Weg erst der
-nächste Lauf von `make gates`. Dieselbe Menge gilt am Ende eines Agentenlaufs: Ein neuer HEAD braucht dort keinen neuen
-Lauf von `make gates`, wenn er gegenüber dem zuletzt grün geprüften Inhalt, dem gestempelten HEAD oder dem lokal
-bekannten Stand von `main` auf dem Remote allein solche Dateien ändert und keinen Dateimodus, Symlink oder Gitlink;
-liegt kein Nachweis vor, gilt allein der Stand von `main`. Eine der drei Basen genügt. Das Doku-Gate läuft dann erst
-beim Push. Nicht committete Änderungen hält am Laufende nichts auf; der Push verlangt einen sauberen Arbeitsbaum. Ist
-der strenge Modus des Stop-Hooks eingeschaltet, verlangt jeder nicht gedeckte Inhalt einen Lauf von `make gates`.
-Geprüfter Inhalt ist der Arbeitsbaum, den der letzte grüne Lauf von `make gates` gelesen hat, auch wenn er da noch nicht
-committet war; liegt er nicht mehr vor, entfällt diese Basis beim Push. Der Hook ist ein Stolperdraht:
-`git push --no-verify` umgeht ihn, ein Hook ohne Ausführbit im Arbeitsbaum läuft nicht (git meldet nur einen Hinweis),
-ein Commit ohne grünen Gate-Lauf bleibt technisch möglich, und er prüft Inhalt, Modus und HEAD, nicht, welche Gates
-liefen; Code aus einem Arbeitsbaum ohne eigenen Gate-Lauf bleibt abgewiesen. Ein Commit ohne Slice erreicht die
-Prüfungen mit Testumgebung erst an der nächsten Closure, die sie fährt.
+nächste Lauf von `make gates`. Ob der Slice einer Ausnahme noch offen ist, prüft `make docs-check-host` mit (SPEC-080).
+Dieselbe Menge gilt am Ende eines Agentenlaufs: Ein neuer HEAD braucht dort keinen neuen Lauf von `make gates`, wenn er
+gegenüber dem zuletzt grün geprüften Inhalt, dem gestempelten HEAD oder dem lokal bekannten Stand von `main` auf dem
+Remote allein solche Dateien ändert und keinen Dateimodus, Symlink oder Gitlink; liegt kein Nachweis vor, gilt allein
+der Stand von `main`. Eine der drei Basen genügt. Das Doku-Gate läuft dann erst beim Push. Nicht committete Änderungen
+hält am Laufende nichts auf; der Push verlangt einen sauberen Arbeitsbaum. Ist der strenge Modus des Stop-Hooks
+eingeschaltet, verlangt jeder nicht gedeckte Inhalt einen Lauf von `make gates`. Geprüfter Inhalt ist der Arbeitsbaum,
+den der letzte grüne Lauf von `make gates` gelesen hat, auch wenn er da noch nicht committet war; liegt er nicht mehr
+vor, entfällt diese Basis beim Push. Der Hook ist ein Stolperdraht: `git push --no-verify` umgeht ihn, ein Hook ohne
+Ausführbit im Arbeitsbaum läuft nicht (git meldet nur einen Hinweis), ein Commit ohne grünen Gate-Lauf bleibt technisch
+möglich, und er prüft Inhalt, Modus und HEAD, nicht, welche Gates liefen; Code aus einem Arbeitsbaum ohne eigenen
+Gate-Lauf bleibt abgewiesen. Ein Commit ohne Slice erreicht die Prüfungen mit Testumgebung erst an der nächsten Closure,
+die sie fährt.
 
 `make threat-model-check`, `make security-negative-test`, `make security-report-check` liefern Exit-Codes nach SPEC-121
 Nr. 4: **0** nur bei vollständig bestandenen, anwendbaren Checks; **1** bei verletzter Sicherheitsregel/Assertion; **2**
@@ -18077,7 +18088,7 @@ veröffentlicht jeder Release ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierun
 | SOLID-DIP-01 | DIP | Core kennt keine konkreten Adapter/Frameworks | ARCH-NEG-01/02/09/10/14/25/26, Allowlists der Build-Dateien, Import- und Textmusterprüfung (a-check) | `architecture-check` |
 | SOLID-API-01 | API | Kein unautorisierter ABI-Bruch veröffentlichter Maven-Artefakte | ARCH-NEG-05, ABI-Diff | `api-compatibility-check` |
 | SOLID-SUP-01 | Suppression | Kein Inline-Suppression im Quelltext (`@Suppress("...")` in Kotlin, `@SuppressWarnings("...")` in Java); Ausnahmen stehen nur in der zentralen Konfiguration des Linters, mit Begründung | Quelltext-Prüfung auf beide Annotationen | `solid-check` |
-| SOLID-EXC-01 | Ausnahme | Scope, Owner, Genehmigung und Ablaufdatum vorhanden | ARCH-NEG-06 | `solid-check` |
+| SOLID-EXC-01 | Ausnahme | Scope, Owner, Genehmigung und Ablaufdatum vorhanden; der auflösende Slice ist offen | ARCH-NEG-06 | `solid-check` |
 | SOLID-ZEIT-01 | Testzeit | In der Zone (Pfade mit `/src/test/` und `/src/testFixtures/`, Hauptquellen unter `blf/testing/*/` und `iam/testing/*/`) wartet kein Aufruf auf der Wanduhr: kein `Thread.sleep`, `TimeUnit.<Einheit>.sleep`, `sleep` auf einer statisch importierten Einheit, `sleep` ohne Empfänger nach statischem Import aus `Thread` und `settle(`, kein `await`, `get`, `poll`, `tryAcquire`, `tryLock` und `awaitTermination` mit einem Argument, das `TimeUnit`, `Duration` oder eine Einheit von `TimeUnit` nennt. Die Datei der Uhr der Fälle (SPEC-299 Nr. 2 d) (1)) ist Träger der Wanduhr, keine Ausnahme; jede weitere Stelle braucht eine Ausnahme nach SPEC-080 | ARCH-NEG-32, Prüfung im Syntaxbaum (Kotlin) und als Text (Java) | `solid-check` |
 
 Jeder Gate-Lauf (`make gates`, SPEC-054): `architecture-check`, `solid-check` und die betroffenen Fixtures von
@@ -36246,3 +36257,4 @@ Persistenzadapters.
 | 2026-12-24 | Klargestellt: Die Abweisung einer Wiederaufnahme mit `PROVISIONING_RESUME_REJECTED` gilt allein für `iam`. Bei jeder anderen Fachdomäne nimmt `RESUME` einen Auftrag in `QUARANTINED` nach Berechtigung und Bedingung der entscheidenden Handlung an, gleich mit welchem `reasonCode`; ein überholter endet dabei `DISCARDED`. Fall `PRV-CT-209` (SPEC-119 Nr. 3, SPEC-120, SPEC-674 Nr. 2, SPEC-677 Nr. 5, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | `DriftHandler` darf in der übergebenen Transaktion eigene Datensätze lesen und schreiben; Antwort, Aufträge und Datensatz entstehen gemeinsam. Erschöpfte Wiederholungen und ein Ausfall sind keine Antwort. Klargestellt, dass `RestoreHold.state` geteilt sperrt. Fall `PRV-CT-210` (SPEC-386 Nr. 6, SPEC-446 Nr. 7, SPEC-679 Nr. 1, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | Nicht deklarierter Inhalt: Der Connector nennt je Ressource `undeclared`, ohne Namen und Werte. Bei einer Klasse mit `fullyManaged` ist er eine Abweichung, und `inSync` ist allein ohne ihn wahr; sonst zeigt ihn allein die Lesesicht. Klargestellt, dass ein Entzug in `VERIFIED` nicht jeden Zugang der Ressource beendet. Fälle `PRV-CT-211` und `PTC-CT-31` (SPEC-675 Nr. 1, 5 und 7, SPEC-677 Nr. 4 und 7, SPEC-678 Nr. 1, SPEC-679 Nr. 1 und 3, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-24 | Jede Ausnahme von `make solid-check` nennt in `reviewIssue` den offenen Slice, der sie auflöst; ist er abgeschlossen oder fehlt er, endet das Gate mit Exit 2. `make docs-check-host` prüft das ohne Stempel mit (SPEC-080, SPEC-054, SPEC-111, SPEC-513 Anm. 6 Nr. 11) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
