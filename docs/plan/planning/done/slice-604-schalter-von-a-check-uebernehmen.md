@@ -90,7 +90,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [x] `make gates` grün: Exit 0 auf `fed70d068`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün: Exit 0 auf `fed70d068` und auf `main` (`f57bfafe9`).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -295,7 +295,7 @@ Befund.
   kam `main` dazu, allein mit Dateien unter `docs/` und `spec/`; `tools/repo/stempel.sh check` nennt auch dann keine
   Einheit ohne gültigen Stempel. E2E entfällt: Der Diff enthält keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 
-  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push.
+  `make gates` auf `main` (`f57bfafe9`): Exit 0, vor dem Push.
 - **Lerneintrag, neuer Sensor:** K4 in `make architecture-fixtures` setzt jeden verbotenen Schlüssel auch an den Anfang
   der Konfiguration. Kehrt die Suche über eine Pipe zurück, wird der Satz rot. Die einzelne Probe trifft den Fehler nur
   mit einer Wahrscheinlichkeit, der Satz über die Zahl seiner Formen.
