@@ -95,32 +95,52 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Startprüfung der Ports zu pseudonymisierten Attributen in `blf-engine` bzw. der Referenzanwendung (Ort nach dem Lesen der bestehenden Prüfung zu `SPEC-235` Nr. 1) | update | Bedingte Pflicht von `PolicyDataSource` |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `PolicyQuellen.kt` | update | Quelle auch ohne `blf-policy` binden, wenn ein Typ sie braucht |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (neue Klasse), `PolicyQuellenTest.kt` | neu / update | Zellen Q1 bis Q4 |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineInitializationPorts.kt` <!-- d-check:ignore (entsteht in diesem Slice) --> | neu | Bedingte Pflicht von `PolicyDataSource` als Startteilnehmer von `blf-engine`, in der Form der Teilnehmer der IAM-Module |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `PolicyQuellen.kt` | update | Quelle auch ohne `blf-policy` binden, wenn ein Typ sie braucht; Teilnehmer von `blf-engine` beim Start prüfen |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/GleichheitsformenStartTest.kt` <!-- d-check:ignore (entsteht in diesem Slice) -->, `PolicyQuellenTest.kt`, `ParticipantPortsTest.kt` | neu / update | Zellen Q1 bis Q4 |
+| `tools/repo/process-proof/soll.tsv` | update | Zeilen der geänderten Konstruktoren und des Startblocks der Basiskomposition |
 | `.a-check.yml` | update | Textmuster mit erlaubten Orten |
 | `tools/repo/architecture/beispiele/baum/`, `erwartet.txt`, `tools/repo/architecture-fixtures.sh` | neu / update | Beispiel, Gegenproben, Zahl der Kennungen |
 | `harness/sensors/architecture-check.md` | update | Zeile des Beispiels und Grenze |
-| `docs/user/`: Stelle, die die Pflichtports je Typ nennt | update | neue bedingte Pflicht |
+| `docs/user/komposition.md`, `docs/user/pseudonymisierung.md` | update | neue bedingte Pflicht |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 5 Kotlin-Dateien und die Beispiele. **Gemeinsame Dateien:** `Basiskomposition.kt` mit
-[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
-[slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
-und
+**Größe:** etwa 6 Kotlin-Dateien und die Beispiele. **Gemeinsame Dateien:** `Basiskomposition.kt` und `soll.tsv` mit
+[slice-296](slice-296-deklarierte-prozessereignisse-erzeugen.md), `Basiskomposition.kt` auch mit
 [slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md).
+
+**Abgleich mit dem Stand vor dem Bau (2026-12-24, `4ce502cbe`):**
+
+- Die Prüfung zu `SPEC-235` Nr. 1 steht im `init` der Basiskomposition und gilt dem `PseudonymKeyProvider`. Sie liest
+  allein den Typ `identity`. Die neue Pflicht liest jeden registrierten Typ, wie `SPEC-388` Nr. 1 es sagt. Die Prüfung
+  des `PseudonymKeyProvider` bleibt hier unverändert (§6).
+- Die Basiskomposition bildet die Quelle selbst. „Fehlt“ ist dort ohne einen Eingang nicht herstellbar: Der Bau
+  nimmt die Bildung der Quelle als Parameter mit der Umsetzung des Persistenzadapters als Voreinstellung an.
+- `SPEC-388` Nr. 1 nennt die Pflicht auch für `blf-policy`. Beide Gründe stehen in einem Teilnehmer; die Klasse „mit
+  `blf-policy`, ohne Quelle“ kommt als Q1c dazu.
+- a-check (RE2) kennt keinen Rückblick. „Nicht nach `fun`“ steht als Muster über den Abschnitt der Zeile seit der
+  letzten Klammer, der das Wort `fun` nicht enthält. An einer Probe gegen das gepinnte Image gemessen: Q5 und Q6 sind
+  ausdrückbar.
+- Erlaubte Orte: Das Muster `blf/testing/` träfe auch das Paket `io/github/pt9912/openiam/blf/testing/` in jedem Modul.
+  Der Eintrag nennt deshalb den Hauptquellsatz von `blf-testing`. Der E2E-Quellsatz der Referenzanwendung ist keine
+  Hauptquelle (`SPEC-082`), a-check liest ihn aber; er bekommt einen eigenen Eintrag wie bei den Schlüsselnamen.
+  Die Referenzanwendung ist `composition_root`; ohne `composition_root: forbid` wäre die Komposition ausgenommen.
 
 **Matrix nach Klassen:**
 
-| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+| Zelle | Klasse | Erwartung (Spec-Stelle) | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| Q1 | `DETERMINISTIC`-Attribut, keine Quelle, ohne `blf-policy` | `PORT_NOT_CONFIGURED`, Port `PolicyDataSource`; keine Anfrage wird angenommen | Unit | Pflicht nur an `blf-policy` gebunden |
-| Q2 | wie Q1 mit Quelle; mit `blf-policy` | Start gelingt | Unit | Pflicht unabhängig von der Bindung |
+| Q1a | Teilnehmer: `DETERMINISTIC`-Attribut an einem anderen Typ als `identity`, ohne `blf-policy`, Quelle fehlt | `PORT_NOT_CONFIGURED`, Port `PolicyDataSource` (`SPEC-388` Nr. 1, `SPEC-101`) | Unit | Pflicht nur an `blf-policy` gebunden; Pflicht nur für `identity` |
+| Q1b | gebaute Basiskomposition mit demselben Typ, Quelle fehlt | derselbe Fehler vor der ersten Verbindung; es entsteht keine Komposition, die eine Anfrage annimmt (`SPEC-235` Nr. 1) | Unit | Teilnehmer nicht geprüft |
+| Q1c | gebaute Basiskomposition mit `blf-policy`, ohne `DETERMINISTIC`, Quelle fehlt | derselbe Fehler (`SPEC-388` Nr. 1) | Unit | Pflicht nur an `DETERMINISTIC` gebunden |
+| Q2 | wie Q1 mit Quelle; ohne und mit `blf-policy` | Start gelingt | Unit | Pflicht unabhängig von der Bindung |
 | Q3 | nur `TOKENIZED`; kein pseudonymisiertes Attribut; keine Quelle, ohne `blf-policy` | Start gelingt | Unit | Pflicht bei jeder Pseudonymisierung bzw. immer |
-| Q4 | Basiskomposition ohne `blf-policy` mit und ohne `DETERMINISTIC`-Typ | Quelle gebunden bzw. nicht gebunden | Unit | Quelle fehlt ohne `blf-policy` |
-| Q5 | Klasse in `blf-engine`: `keyProvider.keys(tenantId)`, `keyProvider::keys`, `with(keyProvider) { keys(tenantId) }`, `return keys (tenantId)`, `keyProvider.` mit `keys(tenantId)` in der nächsten Zeile | je genau ein Befund | `make architecture-fixtures` | Regel auf `.keys(` verengt: vier Fundstellen fehlen |
-| Q6 | dieselbe Klasse: `entries.keys`, `keyProvider.mac(…)`, `override fun keys(…)`, `fun <T> keys(…)`; `keyProvider.keys(tenantId)` in `blf-security` | kein Befund | `make architecture-fixtures` | Ausnahme für `fun` entfernt; `blf-security` nicht erlaubt |
-| Q7 | Arbeitsbaum | kein Befund | `make architecture-check` | — |
+| Q4 | Basiskomposition ohne `blf-policy` mit und ohne `DETERMINISTIC`-Typ; Sichten daraus | Quelle gebunden bzw. nicht gebunden; Sicht der Auswertung im Dekorator; ohne `blf-policy` liest die Autorisierung sie nicht, Vergleich und Vorschau fehlen (`SPEC-388` Nr. 1) | Unit | Quelle fehlt ohne `blf-policy`; Quelle immer gebunden; ohne Dekorator; Autorisierung liest die Quelle ohne `blf-policy` |
+| Q5 | Klasse in `blf-engine`: `keyProvider.keys(tenantId)`, `keyProvider::keys`, `with(keyProvider) { keys(tenantId) }`, `return keys (tenantId)`, `keyProvider.` mit `keys(tenantId)` in der nächsten Zeile | je genau ein Befund (`SPEC-082`) | `make architecture-fixtures` | Regel auf `.keys(` verengt: die Fundstellen ohne Punkt in derselben Zeile fehlen |
+| Q5r | Randformen in `blf-engine`: nach `->`, nach `>`, nach einem Wort, Aufruf im Rumpf einer Deklaration `keys`, Erweiterungsfunktion, Name in Backticks; Java-Aufruf, -Verweis und -Deklaration | je ein Befund (`SPEC-082`) | `make architecture-fixtures` | je Zweig des Musters entfernt |
+| Q5o | Aufruf in Komposition, `blf-policy`, Persistenz, `open-iam-access` und im Paket `blf.testing` von `blf-engine` | je ein Befund (`SPEC-082`) | `make architecture-fixtures` | `composition_root: forbid` entfernt; Ort auf `blf/core/`, `blf/adapters/`, `iam/application/`, `blf/testing/` geweitet |
+| Q6 | dieselbe Klasse: `entries.keys`, `keyProvider.mac(…)`, `override fun keys(…)`, `fun <T> keys(…)`; `keyProvider.keys(tenantId)` in `blf-security` | kein Befund (`SPEC-082`) | `make architecture-fixtures` | Ausnahme für `fun` entfernt; `blf-security` nicht erlaubt |
+| Q7 | Arbeitsbaum | kein Befund | `make architecture-check` | Testkit bzw. E2E-Quellsatz nicht erlaubt |
 
 **Satztabelle:**
 
@@ -128,12 +148,13 @@ und
 |---|---|
 | `SPEC-235` Nr. 1 und `SPEC-388` Nr. 1, Spalte Pflicht: `DETERMINISTIC` ohne Quelle scheitert | Q1, Q2, Q3 |
 | `SPEC-101`: Name des Ports im Fehler | Q1 |
+| `SPEC-388` Nr. 1: Pflicht mit `blf-policy` | Q1c, Q2 |
 | `SPEC-388` Nr. 1: Policy und Engine getrennt gebunden, auch ohne `blf-policy` | Q4; Übergabe an die Engine mit [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
-| `SPEC-082`: Name `keys` mit `(`, auch nach Leerraum, Verweis `::keys`, jeder Empfänger, Zeile davor | Q5 |
-| `SPEC-082`: Ausnahme der Deklaration nach `fun`, auch mit Typparametern; erlaubte Orte; `mac` erlaubt | Q6 |
-| `SPEC-082`: auch in der Komposition | Q7 und die Orte im Muster: Die Verdrahtung ist nicht erlaubt |
+| `SPEC-082`: Name `keys` mit `(`, auch nach Leerraum, Verweis `::keys`, jeder Empfänger, Zeile davor | Q5, Q5r |
+| `SPEC-082`: Ausnahme der Deklaration nach `fun`, auch mit Typparametern; erlaubte Orte; `mac` erlaubt | Q5o, Q6, Q7 |
+| `SPEC-082`: auch in der Komposition | Q5o |
 | `SPEC-082`: mehr als nötig; Grenze beim Review | Ausnahme: Beschreibung der Grenze, steht im Sensor |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile a-check | Q5, Q6 |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile a-check | Q5 bis Q6 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Test des Starts“ | Q1 bis Q3 |
 | DoD Start / Architekturregel | Q1 bis Q4 / Q5 bis Q7 |
 
@@ -171,6 +192,9 @@ dasteht.
 - Kann das Muster in a-check „nicht nach `fun`“ nicht ausdrücken, ist die Regel so nicht baubar. Der Implementer prüft
   das als Erstes an Q6 — **Ausgang:** bei der Closure.
 - Eine Testkomposition mit `DETERMINISTIC`-Typ ohne Quelle startet danach nicht mehr — **Ausgang:** bei der Closure.
+- Die Basiskomposition verlangt den `PseudonymKeyProvider` nur bei pseudonymisierten Attributen des Typs `identity`.
+  `SPEC-235` Nr. 1 verlangt die Ports nach `SPEC-236` bei jeder solchen Definition. Dieser Slice bindet an einem anderen
+  Typ allein `PolicyDataSource`; der Rest braucht einen Träger — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
