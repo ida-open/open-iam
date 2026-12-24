@@ -15,7 +15,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 c)) · [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) ·
 [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) (Konsequenzen)
 
-**Berührte Spec-Stellen:** `SPEC-256` Nr. 9 f) · `SPEC-235` Nr. 7 e) · `SPEC-124` — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-256` Nr. 2 und Nr. 9 e) und f) · `SPEC-235` Nr. 7 e) · `SPEC-237` Nr. 3 · `SPEC-240`
+Nr. 3 · `SPEC-241` Nr. 1 · `SPEC-124` · `SPEC-402` Nr. 3 c) · `SPEC-418` · `SPEC-462` Nr. 6 c) · `SPEC-492` Nr. 3 a) —
+gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -54,9 +56,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Übernahme:** Ein Target richtet `pfv_` in einer Transaktion ein und füllt sie nach `SPEC-256` Nr. 9 f).
+- [ ] **Übernahme:** Ein Target nimmt die neutrale Schemadatei der Anwendung (Pflichtangabe), bestimmt daraus die
+      Tabellen `pfm_` und `pfv_` je Typ (`SPEC-256` Nr. 9), richtet die fehlenden `pfv_` in einer Transaktion ein und
+      füllt sie. Führt die Datei keine `pfv_`, endet der Lauf mit Fehler (B1 bis B3, B6, B7, B9).
 - [ ] **Abbruch:** Eine Instanz in `RUNNING` oder ein offenes `ObjectChanged.v2` bricht den Lauf vor jeder Wirkung ab;
-      die Meldung nennt Art und Zahl, keine Werte.
+      die Meldung nennt Art und Zahl, keine Werte (B4, B5, B8).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -88,25 +92,59 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neuer Lauf nach dem Muster von `ObjectVersionProvenanceUpgrade.kt`) | neu | Prüfung, DDL aus der Ableitung, Übernahme |
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/` (neue Klasse für Prüfung und Übernahme nach dem Muster von `PostgresStandCauseUpgrade.kt`) | neu | SQL des Adapters |
-| `tools/repo/`, `repo.mk` | neu / update | Target und Skript |
-| Integrationstest neben `StandCauseUpgradeIntegrationTest.kt`, Ausgangsstand unter `src/integration/fixtures/ddl/` | neu | Zellen B1 bis B6 |
-| `docs/referenzanwendung/registry-text-upgrade.md`, `harness/README.md` §Sensors | update | Bedienung und Targetzeile |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse neben `StandCauseUpgradePlan.kt`, das eine neue Tabelle mit Fremdschlüssel und Index bindet) | neu | Schemadatei lesen und prüfen, Ergänzung ableiten |
+| ebenda `Referenzschema.kt` | update | Profile des Laufs, Pflichtangaben |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/` (neue Klasse nach dem Muster von `PostgresStandCauseUpgrade.kt`) | neu | Sperren, Prüfung und Übernahme |
+| ebenda `AdvisoryLockKeys.kt` | update | Schlüssel der Sperre des Upgrades |
+| `tools/repo/` (neues Skript), `tools/repo/gradle.sh`, `repo.mk` | neu / update | Target, Skript, Profil |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse neben `StandCauseUpgradePlanTest.kt`), `ToolConnectionTest.kt` | neu / update | B7; Kennwort der neuen Adresse bleibt verborgen |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (neue Klasse neben `StandCauseUpgradeIntegrationTest.kt`, Ausgangsstand unter `fixtures/ddl/`), `src/test/`: `DdlFixtureQuellen.kt` | neu / update | B1 bis B6, B8, B9; Quelle des Ausgangsstands |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | Bedienung |
+| `harness/README.md` §Sensors, `harness/sensors/`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Targetzeile, Beschreibung der neuen Fälle, Matrix, Stempel aus den Läufen |
 
-**Größe:** etwa 6 Kotlin-Dateien.
+**Größe:** etwa 4 Kotlin-Dateien im Hauptcode und 4 in den Tests.
 
-**Matrix nach Klassen:**
+**Schemadatei als Pflichtangabe.** Die Upgrade-Targets ohne Schemaangabe (Berechnungsstand, Vermerke,
+Prozessaktivierung) legen Tabellen mit festem Namen an. `make stand-cause-upgrade-plan` verlangt die Schemadateien.
+`make object-version-provenance-upgrade-plan` nimmt sie wahlweise und fällt sonst auf die Basiskomposition zurück.
+Dieser Rückfall geht hier nicht: Kein Typ der Referenzanwendung führt ein stabiles Attribut, der Lauf fände also nichts.
+Die Datei schreibt die Anwendung im Build mit `PostgresSchema.derive`.
+
+**Zuordnung aus der Schemadatei.** `pfm_` und `pfv_` eines Attributs tragen dieselben 16 Hexziffern, und ihr
+Fremdschlüssel nennt `obj_<typeId>`. Die Spalte `a_<attributeId>` steht in Kleinschreibung, die Hexziffern entstehen
+aber aus der `attributeId` wie deklariert (`SPEC-256` Nr. 2 und Nr. 9). Aus der Spalte allein lässt sich der Name also
+nicht bilden, etwa bei `emailAddress`. Der Lauf nimmt die `attributeId` deshalb aus den Schlüsseln von `state` in
+`obj_<typeId>_history`: Es gilt der Schlüssel, für den `<typeId>.<Schlüssel>` die Hexziffern ergibt. Findet er keinen,
+obwohl `pfm_` Zeilen führt, bricht er ab.
+
+**DDL.** Das gepinnte d-migrate erzeugt es aus der Datei, je `pfv_` getrennt; der Lauf wendet allein das der fehlenden
+Tabellen an.
+
+**Sperren.** Der Lauf nimmt zuerst die Sperre des Upgrades und `ACCESS EXCLUSIVE` auf alle Tabellen des Ausgangs, danach
+prüft er.
+
+**Offenes Ereignis.** Verarbeitung heißt die der Prozesse (`SPEC-492` Nr. 3 a), `SPEC-462` Nr. 6 c)); nur sie liest
+frühere Werte. Ein `ObjectChanged.v2` ist abgeschlossen verarbeitet, wenn (a) `blf_expected_event` seine `event_id` im
+selben Mandanten führt, (b) `handled_at` gesetzt ist oder (c) `sent_at` plus `EVENT_CAUSES_RETENTION` erreicht ist, weil
+der Empfang es dann abweist (`SPEC-402` Nr. 3 c)). Sonst ist es offen. Die Frist ist Pflichtangabe des Laufs. Ist das
+Merkmal nach (a) schon abgelaufen und entfernt, bricht der Lauf ab; das ist die sichere Seite, und die Bedienung sagt
+es. Nach dem Versand ist `type` leer: Eine solche Zeile ohne Merkmal zählt als offen, weil ihre Art nicht mehr lesbar
+ist.
+
+**Matrix nach Klassen.** Gefahren ist noch keine Zelle.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| B1 | Objekt mit geltendem Wert und Formen unter `k1` und `k2` | beide Zeilen aus `pfm_` stehen unter der Form des geltenden Werts | Integration | Ablage unter der jeweiligen Form |
-| B2 | frühere Version mit anderem Wert; dieselbe Form in mehreren Versionen | je verschiedener Form eine Zeile unter sich selbst, mit der `keyId` aus der Form | Integration | frühere Versionen fehlen; Lauf scheitert an der doppelten Form |
-| B3 | Version ohne Wert, `TOKENIZED`-Wert, zweiter Mandant mit gleicher Kennung | keine Zeile für die ersten beiden; Zeilen je Mandant getrennt | Integration | jede Form wird übernommen; Mandant fehlt |
-| B4 | Instanz in `RUNNING`; je eine in `COMPLETED`, `FAILED`, `ABORTED` | `RUNNING` bricht ab, Tabelle nicht angelegt; die übrigen nicht | Integration | Prüfung nach der Einrichtung; jede Instanz bricht ab |
-| B5 | `ObjectChanged.v2` ungesendet; gesendet, aber bei einem Verbraucher noch offen; ganz verarbeitet; anderes Ereignis offen | die ersten beiden brechen ab, die übrigen nicht | Integration | nur `sentAt` zählt |
-| B6 | Abbruch mitten in der Übernahme; zweiter Lauf nach Erfolg; Typ ohne Objekte | keine Teilwirkung; zweiter Lauf ändert nichts; leere Tabelle | Integration | mehrere Transaktionen; zweiter Lauf scheitert |
+| B1 | Objekt mit geltendem Wert und Formen unter `k1` und `k2`; `attributeId` einmal klein geschrieben, einmal mit Großbuchstaben | beide Zeilen aus `pfm_` stehen unter der Form des geltenden Werts | Integration | Ablage unter der jeweiligen Form; Hexziffern aus dem Namen der Spalte gebildet |
+| B2 | frühere Version mit anderem Wert; dieselbe Form in mehreren Versionen; auch eine Form gleich der des geltenden Werts | je verschiedener Form eine Zeile unter sich selbst, mit der `keyId` aus der Form; die Zeilen des geltenden Werts aus `pfm_` bleiben | Integration | frühere Versionen fehlen; Lauf scheitert an der doppelten Form |
+| B3 | Version ohne Wert, `TOKENIZED`-Wert, Klartext einer Version vor der Deklaration; zweiter Mandant mit gleicher Kennung | keine Zeile für die ersten drei; übernommen werden allein Werte der Form `D1.<keyId>.<mac>`; Zeilen je Mandant getrennt | Integration | jeder Wert wird übernommen; Mandant fehlt |
+| B4 | Instanz in `RUNNING`; je eine in `COMPLETED`, `FAILED`, `ABORTED` | `RUNNING` bricht ab, Tabelle nicht angelegt, die Meldung nennt Art und Zahl, keine Werte; die übrigen brechen nicht ab | Integration | Prüfung auf `RUNNING` fehlt; jede Instanz bricht ab |
+| B5, offen | (a) Zeile ohne Merkmal; (b) mit `sent_at` innerhalb der Frist, ohne `blf_expected_event` | Abbruch, Tabelle nicht angelegt; Meldung wie B4 | Integration | (a) Prüfung fehlt; (b) `sent_at` gilt als verarbeitet |
+| B5, verarbeitet | (c) `blf_expected_event` vorhanden, `handled_at` und `sent_at` leer; (d) allein `handled_at`; (e) `sent_at` nach Ablauf der Frist; (f) nicht versandtes Ereignis anderer Art ohne Merkmal | kein Abbruch | Integration | (c) allein die Spalten der Outbox zählen; (d) allein `blf_expected_event` zählt; (e) Frist nicht gelesen; (f) Art nicht gelesen |
+| B6 | Abbruch mitten in der Übernahme; Typ ohne Objekte; zweiter Lauf nach Erfolg, dazwischen Formen entfernt | keine Teilwirkung; leere Tabelle; bestehen die `pfv_` des Ziels, endet der Lauf ohne Prüfung und ohne Wirkung mit „bereits eingerichtet“, auch wenn seither Formen entfernt wurden | Integration | mehrere Transaktionen; der zweite Lauf füllt nach |
+| B7 | Datei ohne `pfv_`; `pfv_` ohne zugehörige `pfm_` oder ohne die Tabelle `obj_` ihres Fremdschlüssels; Angabe der Datei oder der Frist fehlt | Fehler vor der Verbindung | Unit | leere Menge gilt als Erfolg; je Angabe: Vorgabewert statt Fehler |
+| B8 | eine zweite Verbindung hat eine Instanz in `RUNNING` geschrieben und noch nicht festgeschrieben, wenn der Lauf beginnt | der Lauf wartet und bricht nach ihrem Commit ab | Integration | Prüfung vor der Sperre |
+| B9 | `pfm_` mit Zeilen, aber kein Schlüssel der Historie ergibt ihre Hexziffern; ein Ziel mit zwei `pfv_`, von denen eine besteht | im ersten Fall Abbruch ohne Wirkung; im zweiten entsteht und füllt sich allein die fehlende, die andere bleibt unverändert | Integration | Attribut ohne Treffer wird übergangen; eine vorhandene Tabelle beendet den Lauf |
 
 **Satztabelle:**
 
@@ -114,18 +152,32 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | `SPEC-256` Nr. 9 f) Satz 1: Zeilen aus `pfm_` unter der Form des geltenden Werts | B1 |
 | f) Satz 1: jede Form einer früheren Version unter sich selbst | B2, B3 |
-| f) Satz 2: Abbruch bei `RUNNING` oder offenem `ObjectChanged.v2`, ohne Wirkung | B4, B5, B6 |
+| f) Satz 2: Abbruch bei `RUNNING` oder offenem `ObjectChanged.v2`, ohne Wirkung | B4, B5, B6, B8 |
 | f) Satz 3: Grund | Ausnahme: Begründung, keine Zusage |
+| `SPEC-256` Nr. 9 e): Aufbau der Tabelle, vorhandene Zeile bleibt | B2, B9; der Aufbau selbst: Bestand, `PostgresSchemaTest` |
+| `SPEC-256` Nr. 2 und Nr. 9: Spalte klein geschrieben, Hexziffern aus der `attributeId` wie deklariert | B1, B9 |
+| `SPEC-235` Nr. 7 e): Formen je Wert unter der Form der Version | B1, B2 |
+| `SPEC-237` Nr. 3, `SPEC-241` Nr. 1: nur stabile Formen, alter Klartext bleibt | B3 |
+| `SPEC-240` Nr. 3: entfernte Formen entstehen nicht neu | B6 |
+| `SPEC-402` Nr. 3 c), `SPEC-462` Nr. 6 c), `SPEC-492` Nr. 3 a): abgeschlossen verarbeitet | B5 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Konsequenzen: Zeitpunkt ohne laufende Instanz und ohne offenes Ereignis; nur eigene Form | B2, B4, B5 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function | Ausnahme: Keine Zeile dort prüft den Bestand; Träger ist diese Matrix |
-| DoD Übernahme / Abbruch | B1 bis B3, B6 / B4, B5 |
+| DoD Übernahme: Pflichtangabe, Fehler ohne `pfv_`, eine Transaktion, füllen | B7, B6, B1 bis B3, B9 |
+| DoD Abbruch vor jeder Wirkung | B4, B5, B8 |
+| DoD Abbruch: Meldung nennt Art und Zahl, keine Werte | B4, B5 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
+**Freigabe:** Der Bau ist nach Angabe des Koordinators vom Nutzer freigegeben (2026-12-24).
+
+**Einplanung** (`open` → `next`): Der Planreview hat den Start blockiert
+([Bericht](../../../reviews/2026-12-24-slice-632-plan-review.md)); F-1 bis F-8 sind eingearbeitet. Offen ist die
+Nachschau zu F-1 bis F-4.
+
+**Start** (`next` → `in-progress`): Die Nachschau ist bestanden.
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt
 in `done/`. Der Slice hält
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
@@ -134,8 +186,6 @@ in `done/`. Der Slice hält
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Bedienung (Target, Skript, Doku) und Übernahme trennen sich.
-- `in-progress` → `open` (blockiert): Ob ein Ereignis abgeschlossen verarbeitet ist, lässt sich an der Datenhaltung
-  nicht ablesen; dann geht die Frage an den Architect.
 
 ## 5. Closure-Trigger
 
@@ -153,8 +203,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Zwischen Prüfung und Übernahme könnte ein Prozess starten; der Lauf hält die Anlage so lange gesperrt oder läuft bei
-  angehaltener Anwendung — **Ausgang:** bei der Closure.
+- Zwischen Prüfung und Übernahme könnte ein Prozess starten; die Sperren aus §3 schließen das aus, B8 belegt es —
+  **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
