@@ -84,7 +84,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       zitierten ADRs mit ihrer Teststufe.
 - [ ] Rot vor Grün: Z-1 bis Z-8 ohne die Gegenprobe in Z-7 und die Unterbrechung in Z-8 sowie Z-10 bis Z-12 laufen
       zuerst gegen den unveränderten Hauptquelltext und sind rot; einen hängenden Aufruf bricht der Test nach einer
-      eigenen Obergrenze ab. Die Gegenprobe, die Unterbrechung und Z-9 sind dort schon grün. §7 nennt Commit und
+      eigenen Obergrenze ab. Die Gegenprobe, die Unterbrechung, Z-9 und Z-13 sind
+      dort schon grün. §7 nennt Commit und
       Ausgabe.
 - [ ] Bestand: Kein Fall entfällt oder zieht um (`make umzugsbilanz`). Die Fälle zu Zeitgrenze, Rang (K-1 bis K-11 aus
       slice-680), Größe des Texts und TLS bleiben grün; angepasst wird allein die Zahl der Rufe von
@@ -115,9 +116,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTarget.kt` | update | `transmit`: eine Frist über Senden, Kopfzeilen und Text; den Text liest er allein bei 2xx auf einen lesenden Aufruf und am Token, sonst schließt er den Strom sofort; beim Ablauf bricht er den Aufruf ab. Zweites Senden nach 401: Schreibentscheid davor, für jeden schreibenden Aufruf; `STOP` endet mit `STOPPED`. Grenze `MAX_BODY` und Einordnung der Ausnahmen bleiben |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetDeadlineTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Z-1 bis Z-12 |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TargetTestBase.kt` | update | Der Testserver sendet Kopfzeilen und hält den Text an, sendet ihn tröpfelnd oder verspätet, bricht mitten darin ab und meldet, dass der Client die Verbindung geschlossen hat |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Transport.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Ein HTTP-Aufruf mit einer Frist über Senden, Kopfzeilen und Text (bisher `transmit` in `KeycloakTarget.kt`, dessen Klasse sonst über die Zeilengrenze von `solid-check` wächst). Ein Empfänger sieht den Status mit den Kopfzeilen: Den Text sammelt er allein bei 2xx auf einen lesenden Aufruf und am Token, bis `MAX_BODY`; sonst ist die Antwort sofort da, und ein angekündigter Text wird abgebrochen. Beim Ablauf und bei einer Unterbrechung bricht er den Aufruf ab. Die Einordnung der Ausnahmen bleibt |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTarget.kt` | update | Jeder schreibende Aufruf geht über eine Stelle (`Call.write`), die vor jedem Senden den Schreibentscheid einholt, auch vor dem zweiten nach 401; `STOP` endet mit `STOPPED`. Die Rufe an den einzelnen Stellen entfallen |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Grants.kt` | update | Die Schnittstelle `Admin` liest nur (`get`); schreiben kann allein `Call.write` |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetDeadlineTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Z-1 bis Z-13 |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TargetTestBase.kt` | update | Der Testserver sendet Kopfzeilen und hält den Text an, sendet ihn tröpfelnd oder verspätet, bricht mitten darin ab und meldet, dass der Client die Verbindung geschlossen hat; das Tempo gibt `ContractClock.wall()` vor, weil der Connector seine Frist auf der Wanduhr misst |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel allein aus den Läufen |
 
 Träger ist der Connector gegen seinen Testserver in `make test`, mit einer kurzen Zeitgrenze aus `TargetTimeouts`. Die
@@ -137,6 +140,7 @@ Fälle prüfen eine Obergrenze der Dauer mit Abstand, nie eine genaue Dauer.
 | Z-10 `STOP` vor dem zweiten Senden | Ein schreibender Aufruf erhält 401, der zweite Ruf von `beforeWrite` liefert `STOP`; je ein Lauf: Entzug, Deaktivieren, Anlage, neue Zuordnung | Reihenfolge 401, neues Token, `beforeWrite`; kein zweites Senden, kein weiterer schreibender Aufruf; `STOPPED` ohne `failure` | Zweites Senden ohne Rückfrage; Rückfrage vor dem Token |
 | Z-11 Wie Z-10 nach unbekanntem Ausgang | Deaktivieren 503, danach Entzug mit 401; `beforeWrite` liefert vor dem zweiten Senden `STOP` | `STOPPED`, `failure` nennt `OUTCOME_UNKNOWN` | `failure` bleibt leer |
 | Z-12 `PROCEED` vor dem zweiten Senden | Entzug erhält 401, danach 204 | Zwei Rufe von `beforeWrite`, zwei Aufrufe am Ziel, angenommen. Ein lesender Aufruf mit 401 ruft `beforeWrite` nicht | Zweites Senden ohne Rückfrage; Rückfrage auch beim Lesen |
+| Z-13 Antwort ohne Text | Zwei Entzüge nacheinander mit 204 | Beide gehen über dieselbe Verbindung | Der Connector schließt nach jeder Antwort auf einen schreibenden Aufruf |
 
 **Satztabelle:**
 
