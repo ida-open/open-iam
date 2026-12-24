@@ -2542,7 +2542,7 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    | `blf_pseudonym_seal_state` (erfasster Siegelschlüssel, SPEC-236 Nr. 7) | `blf-security` | `state_key` (eine Zeile je Mandant) | — |
    | `blf_pseudonymization_run` | `blf-security` | `run_id` | Index `(status, next_run_at)` |
    | `blf_reidentification_grant` | `blf-security` | `grant_id` | Index `(status, expires_at)` |
-   | `blf_restore` (erfasste Restores je Mandant, je mit der `sequence` des Prüfpunkts nach SPEC-222 Nr. 5 (d), geschrieben in der Transaktion dieses Prüfpunkts) | `blf-engine` | `restore_id` | Index `sequence` |
+   | `blf_restore` (erfasste Restores je Mandant, je mit `position`: der höchsten vorhandenen + 1, ab 1, vergeben unter der Sperre des Kettenkopfs; geschrieben in der Transaktion des Ereignisses `AUDIT_RESTORE`, auch wenn der Prüfpunkt nach SPEC-222 Nr. 5 (g) aussteht; keine Zeile für einen Mandanten in `DELETED`) | `blf-engine` | `restore_id` | Index `position` |
    | `blf_installation_restore` | `blf-engine` | `restore_id` | — |
    | `blf_installation_module` (Modulverzeichnis mit `keeps_restriction_log`, SPEC-428 Nr. 8 a)) | `blf-engine` | `module_name` | — |
    | `blf_installation_module_lock` (gemeinsamer Verzeichnissperrpunkt, SPEC-428 Nr. 8 c)) | `blf-engine` | `lock_key` (eine Zeile) | — |
@@ -2686,7 +2686,7 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
      in der übergebenen Transaktion nach den Datensätzen der Bibliothek den Bezug des Auftrags zur Freigabe und, wo er
      die Aufträge selbst hält (SPEC-674 Nr. 3 a)), diese. Ein Deadlock ist dort ein `CONFLICT` und wird wiederholt.
    - e) `lastRestoreId` nennt die `restoreId` des zuletzt mit `RestoreNotice` erfassten Restores des Mandanten, also
-     die mit der höchsten `sequence` in `blf_restore`, sonst keinen Wert. Eine Genehmigung hält diesen Wert bei der
+     die mit der höchsten `position` in `blf_restore`, sonst keinen Wert. Eine Genehmigung hält diesen Wert bei der
      Erteilung fest. Weicht er beim Verbrauch ab, gilt sie nicht, bis sie erneut erteilt ist; auch ein fehlender Wert
      zählt. Der Löschlauf eines Mandanten (Nr. 3 i)) und das Austragen (SPEC-428 Nr. 8 b)) gelten unverändert; solange
      eine Tabelle des Moduls Datensätze führt, ist das Austragen `IN_USE`.
@@ -3728,8 +3728,10 @@ SPEC-401 Nr. 4 a) (5) eine Folgeinstanz anlegt. `REVOKED_IN_DOUBT` mit `candidat
 (SPEC-401 Nr. 4 a) (5)) an jedem Commit, der den Weg dorthin wählt oder ihn ausführt; er geht den übrigen Gründen vor.
 `UNDETERMINED_ATTRIBUTE` mit `candidate = O` nennt die Wahl von O, wenn N ein unbestimmtes Attribut liest und O es aus
 der Ereignisversion trägt (SPEC-401 Nr. 4 a) (7)), an jedem Commit, der so wählt, auch an einem `EVALUATE_RULE`.
-Betrifft der Befehl dabei eine hinzugekommene Identität, steht stattdessen `ADDED_IDENTITY`; allen weiteren Gründen
-außer `REVOKED_IN_DOUBT` geht er vor. Beim Weiterlaufen nach SPEC-401 Nr. 4 k) steht er nicht.
+Betrifft der Befehl dabei eine hinzugekommene Identität, steht an ihm stattdessen `ADDED_IDENTITY`; am `EVALUATE_RULE`
+davor bleibt es bei `UNDETERMINED_ATTRIBUTE`, auch wenn erst der spätere Entzug eine solche Identität betrifft. Allen
+weiteren Gründen außer `REVOKED_IN_DOUBT` geht `UNDETERMINED_ATTRIBUTE` vor. Beim Weiterlaufen nach SPEC-401 Nr. 4 k)
+steht dieser Grund nicht.
 `REJECTED_FALLBACK` mit `candidate = O` nennt das Weiterlaufen nach SPEC-401 Nr. 4 k), auch an einem `EVALUATE_RULE` und
 bei gleichen Kandidaten; es geht `ADDED_IDENTITY`, `OWN_ADVANTAGE_FALLBACK`, `RETURN_LIMIT` und `BRANCH_CHANGE` vor.
 `rejectedCode` steht allein dabei und nennt den Fehlercode von N, bei einem unbestimmten Attribut
@@ -3921,7 +3923,8 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      der Kette zum Zeitpunkt der Erzeugung.
    - b) `anchorHash` ist der Hash des Vorgängers des ersten noch vorhandenen Ereignisses: die Kettenwurzel, solange
      nichts entfernt wurde, nach einem Lauf des Aufbewahrungsverfahrens der Hash des letzten entfernten Ereignisses, und
-     jeder spätere Prüfpunkt schreibt den Anker des vorigen fort, bis ein weiterer Lauf ihn verschiebt.
+     jeder spätere Prüfpunkt schreibt den Anker des vorigen fort, bis ein weiterer Lauf ihn verschiebt. Ist der vorige
+     beim Restore schadhaft, gilt Nr. 5 (d).
    - c) `gap?` steht nur im ersten Prüfpunkt nach einem Restore (Nr. 5). Die Signatur nach `AUDIT_CHAIN_SIGNATURE`
      (SPEC-207) deckt alle Felder außer `signature`. `keyId` nennt einen Schlüssel des Mandanten `tenantId` des
      Prüfpunkts (Nr. 6); der Prüfpunkt eines Mandanten wird nie mit dem Schlüssel eines anderen signiert.
@@ -4044,22 +4047,48 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      gegen Nr. 6, ist die Signatur jedes Prüfpunkts mit dieser `keyId` ungültig (`CHECKPOINT_SIGNATURE_INVALID`).
 5. **Restore:** Nach der Wiederherstellung der Datenhaltung und bevor die Installation Anfragen annimmt, führt die
    Initialisierung mit `RestoreNotice` (SPEC-428 Nr. 3 d) und Nr. 6) für jeden Mandanten des wiederhergestellten
-   Mandantensatzes (aufsteigend nach `tenantId`, SPEC-301 Nr. 7) je `restoreId` einmal
-   `AuditRecovery.recordRestore(tenantId, restoreId, lastKnownSequence?)` aus; `lastKnownSequence` nennt der Betreiber
-   je Mandant:
-   - (a) Es liest den wiederhergestellten Kettenkopf und den jüngsten wiederhergestellten Prüfpunkt (`sequence` r).
-   - (b) Es bestimmt die Lücke: `from` ist der `occurredAt` des wiederhergestellten Kettenkopfs, `to` der Zeitpunkt des
-     Abschlusses der Wiederherstellung, `fromSequence` ist r + 1 und `toSequence` ist `lastKnownSequence`, soweit
-     angegeben (der Betreiber nimmt sie aus der Metrik oder dem Logeintrag nach Nr. 2), sonst n - 1 mit n nach (d).
+   Mandantensatzes (aufsteigend nach `tenantId`, SPEC-301 Nr. 7)
+   `AuditRecovery.recordRestore(tenantId, restoreId, restoredAt, lastKnownSequence?): Boolean` aus; `restoredAt` stammt
+   aus der Restore-Angabe, `lastKnownSequence` nennt der Betreiber je Mandant. Gerufen wird es bei jeder
+   Initialisierung mit `RestoreNotice`; bei schon erfasster `restoreId` fügt es kein Ereignis an, holt allein einen
+   ausstehenden Prüfpunkt nach (g) nach und liefert denselben Wert wie beim ersten Mal:
+   - (a) Es liest den wiederhergestellten Kettenkopf und den jüngsten wiederhergestellten Prüfpunkt (`sequence` r). Ohne
+     Prüfpunkt ist r = 0. (b) bis (d) entfallen in zwei Fällen, die Prüfung nach (e) findet in beiden statt:
+     - Ein Mandant in `DELETED` führt weder Ereignis noch Prüfpunkt. An eine entfernte Kette fügt der Restore nichts an.
+     - Das erste vorhandene Ereignis der Kette eines Mandanten schließt an die Kettenwurzel an, ist kein
+       `AUDIT_RESTORE`, und sein `occurredAt` liegt nach `restoredAt`: Der Mandant ist nach dem Restore angelegt und
+       gehört nicht zum wiederhergestellten Bestand. Allein dann liefert `recordRestore` `false`, sonst `true`.
+
+     Fehlt `INSTALLATION_ID` (SPEC-354), kommt es auf die Kette der Installation an: Führt sie kein Ereignis und keinen
+     Prüfpunkt, entfallen für sie (b) bis (d) und die Prüfung; sonst scheitert die Initialisierung mit
+     `INSTALLATION_CONFIGURATION_INVALID` und `INSTALLATION_ID` in `parameter`, bevor ein `AUDIT_RESTORE` entsteht.
+   - (b) Es bestimmt die Lücke: `from` ist der `occurredAt` des wiederhergestellten Kettenkopfs, bei einer Kette, an die
+     nie angefügt wurde oder deren Ereignis zum Kettenkopf nicht lesbar vorhanden ist, `1970-01-01T00:00:00Z`; `to` ist
+     `restoredAt`, der Zeitpunkt des Abschlusses der Wiederherstellung. Beide sind auf Millisekunden abgeschnitten
+     (SPEC-268), und mit diesem Wert vergleicht auch (g). Liegt `from` danach nach `to`, etwa bei einer nachgereichten
+     Angabe, ist `from` gleich `to`. `fromSequence` ist r + 1 und `toSequence` ist n - 1 mit n nach (d). Ist
+     `toSequence` gleich r, ist der Bereich leer: Kein Prüfpunkt ging verloren, und `from` und `to` weisen allein den
+     Zeitraum aus. `lastKnownSequence` nimmt der Betreiber aus der Metrik oder dem Logeintrag nach Nr. 2.
    - (c) Es fügt das Ereignis `AUDIT_RESTORE` an (`restoreId`, Bereichsgrenzen der Lücke nach (b), wiederhergestellter
-     Kopf `headAuditId`, keine Inhalte).
+     Kopf `headAuditId`, keine Inhalte; ohne Kopf fehlt `headAuditId`).
    - (d) Es erzeugt sofort einen neuen Prüfpunkt mit `sequence` n und dem Feld
-     `gap { fromSequence, toSequence, from, to }`; er wird signiert wie jeder Prüfpunkt. Mit `lastKnownSequence` L ist
-     n = max(r, L) + 1. Ohne sie ist n = max(r, S) + 1 mit S = Sekunden von `1970-01-01T00:00:00Z` bis `restoredAt`:
-     Die neuen Nummern liegen über jeder verlorenen, sodass ein später genannter Wert von vor dem Restore in der Lücke
-     liegt und eine Kürzung nach dem Restore als `CHECKPOINT_NEWEST_MISSING` gemeldet wird. Nennt der Betreiber ein L
-     unter der höchsten verlorenen Nummer, werden Nummern erneut vergeben, und ein verlorener Wert darüber erscheint als
-     Befund.
+     `gap { fromSequence, toSequence, from, to }`; er wird signiert wie jeder Prüfpunkt. Ereignis und Prüfpunkt
+     entstehen in einer Transaktion, außer nach (g).
+     Ohne vorigen Prüfpunkt ist `anchorHash` die Kettenwurzel, auch wenn das erste vorhandene Ereignis nicht an sie
+     anschließt; die Prüfung meldet das als `CHAIN_BROKEN`. Ist der jüngste wiederhergestellte Prüfpunkt strukturell
+     beschädigt oder seine Signatur nicht gültig, ist r dennoch seine `sequence`, und `anchorHash` ist der des jüngsten
+     Prüfpunkts mit gültiger Signatur, ohne einen solchen die Kettenwurzel. Der Start gelingt, der schadhafte Prüfpunkt
+     bleibt stehen, und jede Prüfung meldet ihn weiter (Nr. 4 e)); nennt der Anker nicht den Vorgänger des ersten
+     vorhandenen Ereignisses, meldet sie zusätzlich `CHAIN_BROKEN`.
+     Führt der lesbare Schlüsselbestand die `keyId` eines strukturell unbeschädigten Prüfpunkts nicht, ist dessen
+     Signatur nicht ungültig, sondern unbekannt: Ist kein jüngerer mit gültiger Signatur vorhanden, gilt sein
+     `anchorHash`. Die Prüfung meldet `CHECKPOINT_KEY_UNKNOWN`, bis der Schlüssel vorliegt, und danach, wenn die
+     Signatur nicht gültig ist, `CHECKPOINT_SIGNATURE_INVALID`.
+     Mit `lastKnownSequence` L ist n = max(r, L) + 1. Ohne sie ist n = max(r, S) + 1 mit S = Sekunden von
+     `1970-01-01T00:00:00Z` bis `restoredAt`: Die neuen Nummern liegen über jeder verlorenen, sodass ein später
+     genannter Wert von vor dem Restore in der Lücke liegt und eine Kürzung nach dem Restore als
+     `CHECKPOINT_NEWEST_MISSING` gemeldet wird. Nennt der Betreiber ein L unter der höchsten verlorenen Nummer, werden
+     Nummern erneut vergeben, und ein verlorener Wert darüber erscheint als Befund.
    - (e) Danach lässt das Framework offene Anforderungen der Principal-Zuordnung entfallen (SPEC-346 Nr. 8), schließt
      offene Öffnungen (SPEC-347 Nr. 6), verwirft Läufe, offene Zuordnungen von Konten und Bindungen nach SPEC-366 Nr. 8,
      lässt vorgelegte Kampagnenstarts verfallen (SPEC-312 Nr. 7 e)), sperrt den automatischen Entzug bestehender
@@ -4067,12 +4096,26 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      (SPEC-362 Nr. 6) aus der Ablage an (SPEC-411 Nr. 8) und startet die Prüfoperation (Reihenfolge: SPEC-428 Nr. 3 d)
      bis g)).
    - (f) Die Kette der Installation erfährt den Restore ebenso, nach den Mandanten (SPEC-352 Nr. 4).
-   - Die Prüfoperation unterscheidet die so ausgewiesene Lücke (`RESTORE_GAP`, `NOTICE`) von Manipulation: Ein Sprung
-     der `sequence`, den kein `gap` mit demselben Bereich erklärt, ist `CHECKPOINT_SEQUENCE_GAP`. Ein `gap`, dessen
-     `from` nach `to` liegt, erklärt keinen Sprung, und ein Prüfpunkt mit `sequence` von 0 oder darunter (Nr. 2 a)) ist
-     `CHECKPOINT_SEQUENCE_GAP`. Ein Ereignis außerhalb
-     von `gap.from` bis `gap.to`, das fehlt oder verändert ist, ist weiterhin ein Befund `MANIPULATION`. Der Verlust von
-     Audit-Ereignissen bis zum Recovery Point Objective ist damit zulässig und ausgewiesen.
+   - (g) **Signaturausfall:** Ist der Schlüssel beim Prüfpunkt nach (d) nicht erreichbar (Nr. 3), wird das Ereignis nach
+     (c) dennoch festgeschrieben, und die Initialisierung läuft weiter; der Prüfpunkt steht aus und wird nach Nr. 3
+     nachgeholt; gleichzeitige Versuche ergeben einen Prüfpunkt. Er trägt den `gap` des Ereignisses, als
+     `sequence` dessen `toSequence` + 1 und als Kopf das jüngste Ereignis bei seiner Erzeugung. Auch `anchorHash` wird
+     nach (d) erst bei seiner Erzeugung bestimmt. Lässt sich der Schlüsselbestand nicht lesen, gilt der Schlüssel als
+     nicht erreichbar; das ist weder eine ungültige noch eine unbekannte Signatur.
+     Solange er aussteht, entsteht in der Kette kein anderer Prüfpunkt; ein Lauf des Aufbewahrungsverfahrens, der einen
+     braucht, endet mit `CHECKPOINT_SIGNING_UNAVAILABLE`. Nachgeholt wird er allein von einer Instanz, der die
+     `RestoreNotice` mit derselben `restoreId` vorliegt und bei der sie dieselben Werte `fromSequence`, `toSequence` und
+     `to` ergibt wie das Ereignis; das gespeicherte Ereignis allein genügt nie. Ohne eine solche Instanz bleibt er aus
+     und gilt als Signaturausfall nach Nr. 3. Maßgeblich ist das jüngste `AUDIT_RESTORE` der Kette. Bis der Prüfpunkt
+     besteht, erklärt kein Ausweis eine fehlende Nummer (Nr. 4 e)): Eine Prüfung mit einer verlorenen Nummer meldet
+     `CHECKPOINT_NEWEST_MISSING`, weil ein Ereignis ohne Signatur den Restore nicht belegt (Lesart der Spezifikation).
+   - Die Prüfoperation unterscheidet die so ausgewiesene Lücke (`RESTORE_GAP`, `NOTICE`) von Manipulation. Ein `gap`
+     weist einen Restore allein aus, wenn `fromSequence` die `sequence` des vorigen Prüfpunkts + 1 ist (ohne vorigen
+     Prüfpunkt 1), `toSequence` die eigene `sequence` des Prüfpunkts - 1 und `from` nicht nach `to` liegt. Jedes andere
+     `gap` ist `CHECKPOINT_SEQUENCE_GAP`, auch ohne Sprung der `sequence`; ebenso ein Sprung ohne `gap` und ein
+     Prüfpunkt mit `sequence` von 0 oder darunter (Nr. 2 a)). Ein Ereignis außerhalb von `gap.from` bis `gap.to`, das
+     fehlt oder verändert ist, ist weiterhin ein Befund `MANIPULATION`. Der Verlust von Audit-Ereignissen bis zum
+     Recovery Point Objective ist damit zulässig und ausgewiesen.
 6. **Schlüssel:** Besetzung, Rotation, Widerruf, Kompromittierungsmeldung und Vernichtung der Signaturschlüssel
    verantwortet der Betreiber der Installation (SPEC-202 Nr. 6). Jeder Mandant hat eigene Schlüssel: Der
    Signaturschlüssel, mit dem das Framework den Prüfpunkt erzeugt, und der Verifikationsschlüssel, mit dem die Prüfung
@@ -4163,9 +4206,9 @@ der Installation (Nr. 6) und der Obergrenze ihrer Abweisungen (Nr. 7).
 3. **Schlüssel:** Signatur- und Verifikationsschlüssel sind eigene Schlüssel der Installation nach SPEC-222 Nr. 6, die
    keinem Mandanten gehören und für keine Kette eines Mandanten gelten. Der Betreiber verantwortet sie (SPEC-202 Nr. 6).
 4. **Prüfung und Restore:** `AuditVerifier.verifyInstallationChain(lastKnownSequence?)` und
-   `AuditRecovery.recordInstallationRestore(restoreId, lastKnownSequence?)` wirken wie die Operationen nach SPEC-222
-   Nr. 4 und
-   Nr. 5; `make audit-chain-verify` prüft die Kette der Installation mit denen der Mandanten und nennt sie im Befund.
+   `AuditRecovery.recordInstallationRestore(restoreId, restoredAt, lastKnownSequence?)` wirken wie die Operationen nach
+   SPEC-222 Nr. 4 und Nr. 5; `make audit-chain-verify` prüft die Kette der Installation mit denen der Mandanten und
+   nennt sie im Befund.
    Die Metriken `blf.audit.checkpoint` und `blf.audit.checkpoint.age` und die Logeinträge nach SPEC-222 Nr. 2 e) und
    Nr. 3 tragen für sie das Attribut `scope` = `installation` statt `tenant_id`.
 5. **Nicht betroffen:** Löschen und Sperren eines Mandanten (SPEC-301) lassen diese Kette unberührt; `tenant.manage`
@@ -4348,11 +4391,11 @@ RetentionReport { archived, removed, finding?: CHECKPOINT_SIGNING_UNAVAILABLE, v
    dem Commit; es fehlt, wenn nichts festgeschrieben wurde oder die gesamte Kette entfernt ist (SPEC-123 e)). Befunde
    erreichen so den Aufrufer.
 5. **Befunde der Restore-Prüfung:** Sie stehen in `InitializationReport.auditVerification` (SPEC-428), je Mandant eine
-   `ChainVerification` aufsteigend nach der UTF-8-Bytefolge von `tenantId` wie in SPEC-441 Nr. 3 e), danach
-   eine für die Kette der Installation ohne `tenantId` (SPEC-222 Nr. 5 f)). Ohne `RestoreNotice` fehlt das Feld. Ein
-   Befund lässt die Initialisierung nicht scheitern; die Anwendung bzw. der Betreiber wertet ihn aus. Zu jedem Befund
-   `MANIPULATION` und zu jedem Ergebnis `NOT_EXECUTED` entsteht ein Logeintrag der Stufe `ERROR` mit Code und
-   `tenant_id` (SPEC-128).
+   `ChainVerification` aufsteigend nach der UTF-8-Bytefolge von `tenantId` wie in SPEC-441 Nr. 3 e), danach eine für die
+   Kette der Installation ohne `tenantId` (SPEC-222 Nr. 5 f)), soweit deren Prüfung nicht entfällt (SPEC-222 Nr. 5 (a)).
+   Ohne `RestoreNotice` fehlt das Feld. Ein Befund lässt die Initialisierung nicht scheitern; die Anwendung bzw. der
+   Betreiber wertet ihn aus. Zu jedem Befund `MANIPULATION` und zu jedem Ergebnis `NOT_EXECUTED` entsteht ein Logeintrag
+   der Stufe `ERROR` mit Code und `tenant_id`, für die Kette der Installation `scope` gleich `installation` (SPEC-128).
 6. **Restore-Erfassung:** `AuditRecovery` (SPEC-222 Nr. 5, SPEC-352 Nr. 4) ist kein Driving Port, sondern ein Vertrag in
    `blf-api` (Umsetzung `blf-security`), den allein die Initialisierung ruft.
 7. **Fehler:** `NOT_INITIALIZED`, `TENANT_UNKNOWN`, `PERSISTENCE_UNAVAILABLE`, beim Entfernen der Kette eines
@@ -5688,7 +5731,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Us Änderung vor dem Auslöser und ändert danach niemand etwas, entsteht kein Entzug im Zweifel. Liegt der Entzug
      aus dem Wert der Ereignisversion hinter einem Warteschritt, wartet die Instanz auf dem Weg von O; ist `k` danach
      weiter unbestimmt, endet die Rolle. Hat allein ein Dritter geändert, der nicht betroffen ist, nennt das Audit
-     dabei `UNDETERMINED_ATTRIBUTE`, und keine Folgeinstanz entsteht; ist U hinzugekommen, nennt es `ADDED_IDENTITY`.
+     dabei `UNDETERMINED_ATTRIBUTE`, und keine Folgeinstanz entsteht; ist U hinzugekommen, nennt es am
+     Befehl `ADDED_IDENTITY`.
      Zehntens ist der Aufbau wie in achtens, und vor jedem Durchlauf ändert jemand eine andere Angabe, die `k` liest:
      einmal U, einmal ein Dritter V, einmal U mit demselben pseudonymisierten Wert, einmal U die Quelle eines
      Zwischenwerts, der gleich bleibt, während deren Eintrag offen ist. Im neunten wartenden Durchlauf endet die Rolle
@@ -8726,14 +8770,14 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
 | `SPEC-159` | `JWKS_UNKNOWN_KID_MIN_INTERVAL` | 60 s; fest, nicht konfigurierbar | Mindestabstand zwischen zwei Abrufen, die ein unbekanntes `kid` auslöst (SPEC-091 Nr. 3) |
 | `SPEC-160` | `TARGET_READ_PAGE_SIZE` | 100 | Seitengröße beim Lesen aus einem Zielsystem (SPEC-140) |
 | `SPEC-161` | `TARGET_VISIBILITY_WINDOW` | 300 s | Zeitraum, in dem der Istzustand bei verzögert sichtbaren Änderungen erneut gelesen wird (SPEC-138 Nr. 5) |
-| `SPEC-162` | `TARGET_CONNECT_TIMEOUT` | 5 s | Timeout-Budget für den Verbindungsaufbau zum Zielsystem (SPEC-094) |
-| `SPEC-163` | `TARGET_REQUEST_TIMEOUT` | 30 s | Timeout-Budget je Aufruf an das Zielsystem (SPEC-094) |
-| `SPEC-164` | `ORDER_LEASE_DURATION` | 300 s | Dauer, für die ein Worker einen Provisionierungsauftrag hält; der Worker verlängert sie während der Bearbeitung; Fencing nach SPEC-119 Nr. 3 |
+| `SPEC-162` | `TARGET_CONNECT_TIMEOUT` | 5 s | Timeout-Budget für den Verbindungsaufbau zum Zielsystem (SPEC-094, SPEC-678 Nr. 1) |
+| `SPEC-163` | `TARGET_REQUEST_TIMEOUT` | 30 s | Timeout-Budget je Aufruf an das Zielsystem (SPEC-094, SPEC-678 Nr. 1) |
+| `SPEC-164` | `ORDER_LEASE_DURATION` | 300 s | Dauer, für die ein Worker einen Provisionierungsauftrag hält; Verlängern und Fencing nach SPEC-119 Nr. 3. Mit eingebundener Provisionierung ist die Summe aus `TARGET_CONNECT_TIMEOUT` und `TARGET_REQUEST_TIMEOUT` für jedes Ziel kleiner; sonst scheitert die Initialisierung mit `INSTALLATION_CONFIGURATION_INVALID` und `ORDER_LEASE_DURATION` in `parameter` (SPEC-428 Nr. 3 a)) |
 | `SPEC-165` | `PROVISIONING_MAX_ATTEMPTS` | 8 | Höchstzahl der Versuche eines Provisionierungsauftrags; nach Erschöpfung `QUARANTINED` mit `RETRIES_EXHAUSTED` (SPEC-119 Nr. 3) |
 | `SPEC-166` | `PROVISIONING_BACKOFF` | Anfangswartezeit 2 s, Faktor 2, Höchstwartezeit 300 s, Jitter ±20 % auf das Backoff; die Höchstwartezeit gilt nach dem Jitter (das Ergebnis liegt nie darüber) | Exponentielles Backoff mit Jitter zwischen den Wiederholungen; nennt das Ziel ein `Retry-After` r, gilt die Wartezeit min(max(Backoff, r), Höchstwartezeit), für jede Antwort des Ziels mit einem r, auch bei unbekanntem Ausgang und nicht lesbarem Istzustand; antwortet das Ziel in einem `apply` mehrmals, zählt allein das r der Antwort, die das Ergebnis bestimmt (SPEC-137 Nr. 11 c) (3), SPEC-678 Nr. 1); ein r über der Höchstwartezeit ergibt genau die Höchstwartezeit, auf r wird kein Jitter angewandt (SPEC-119 Nr. 3) |
 | `SPEC-213` | `JOB_RETRY_POLICY` | Lease `ORDER_LEASE_DURATION` (SPEC-164); Backoff wie `PROVISIONING_BACKOFF` (SPEC-166); Höchstversuche `MAX_RECALC_ATTEMPTS` (SPEC-007); Zustandsübergänge und Ergebnisse eines Auftrags nur per Compare-and-Set auf die `leaseVersion` des übernehmenden Workers | Wiederholung, Lease und Fencing der Recalculation-Aufträge (SPEC-004); ein Worker, dessen Schreibversuch am Compare-and-Set scheitert, verwirft sein Ergebnis |
 | `SPEC-214` | `PROCESS_RETRY_DEFAULTS` | Je Step Höchstversuche `MAX_RECALC_ATTEMPTS` (SPEC-007), Backoff wie SPEC-166, Timeout je Step `ORDER_LEASE_DURATION` (SPEC-164); `WAIT_FOR_EVENT` und `WAIT_FOR_TIMER` tragen ihre Frist in der Definition | Defaults von `retryPolicy` und `timeoutPolicy` einer Prozessdefinition, die keine eigenen Werte nennt (SPEC-005, SPEC-124); erschöpfte Policy oder Timeout führt nach `FAILED` |
-| `SPEC-210` | `PROVISIONING_MAX_READ_RETRIES` | 8 | Höchstzahl lesender Wiederholungen eines Auftrags (Fehler vor dem ersten schreibenden Aufruf, nicht lesbarer Istzustand; ein Policy-Fehler zählt nicht, SPEC-382 Nr. 7), unabhängig vom Versuchszähler; nach Erschöpfung `QUARANTINED` mit `RETRIES_EXHAUSTED`; ein Lease-Ablauf ohne abgesetzten schreibenden Aufruf zählt dazu; bei nicht verfügbarem Tresor zählt allein ein Übergang ohne schreibenden Aufruf dazu (SPEC-239 Nr. 2 c)); das erneute Lesen bei verzögerter Sichtbarkeit zählt nicht dazu, es begrenzt `TARGET_VISIBILITY_WINDOW` (SPEC-119 Nr. 3, SPEC-138 Nr. 5); das erneute Lesen wegen eines offenen Aufrufs zählt nicht dazu (SPEC-677 Nr. 3 f)); die Wiederaufnahme aus der Quarantäne setzt den Zähler zurück; Prüfung: `PROV-E2E-005` (SPEC-155) |
+| `SPEC-210` | `PROVISIONING_MAX_READ_RETRIES` | 8 | Höchstzahl lesender Wiederholungen eines Auftrags (Fehler vor dem ersten schreibenden Aufruf, nicht lesbarer Istzustand; ein Policy-Fehler zählt nicht, SPEC-382 Nr. 7), unabhängig vom Versuchszähler; nach Erschöpfung `QUARANTINED` mit `RETRIES_EXHAUSTED`; ein Lease-Ablauf ohne abgesetzten schreibenden Aufruf zählt dazu, ebenso ein Rest der Lease, der vor dem ersten `PROCEED` nicht für einen schreibenden Aufruf reicht, auch auf dem Weg nach `RECONCILING`, je mit `CONNECTOR_RETRYABLE`; bei nicht verfügbarem Tresor zählt allein ein Übergang ohne schreibenden Aufruf dazu (SPEC-239 Nr. 2 c)); das erneute Lesen bei verzögerter Sichtbarkeit zählt nicht dazu, es begrenzt `TARGET_VISIBILITY_WINDOW` (SPEC-119 Nr. 3, SPEC-138 Nr. 5); das erneute Lesen wegen eines offenen Aufrufs zählt nicht dazu (SPEC-677 Nr. 3 f)); die Wiederaufnahme aus der Quarantäne setzt den Zähler zurück; Prüfung: `PROV-E2E-005` (SPEC-155) |
 | `SPEC-167` | `ADVISORY_MAX_AGE` | 72 h | Höchstalter des Advisory- und Lizenz-Snapshots im Supply-Chain-Gate (SPEC-073) |
 | `SPEC-168` | `SIGNING_TECHNIQUE` | Sigstore (cosign) mit in-toto-Attestation; cosign in Version 3.1.4, als Werkzeug-Artefakt mit SHA-256 gepinnt, mit `--signing-algorithm ecdsa-sha2-256-nistp256` (ephemerer Schlüssel ECDSA P-256 mit SHA-256), Zertifikat der Public-Good-Instanz von Fulcio, Eintrag im Transparenzlog Rekor; eine andere Version oder ein anderes Verfahren ist eine reviewte Änderung dieser Zeile | Signatur- und Attestationsverfahren für Release-Artefakte und SBOMs (SPEC-072); Laufzeitsignaturen der Installation folgen SPEC-185 und SPEC-207 |
 | `SPEC-169` | `SBOM_SCHEMA_VERSION` | CycloneDX 1.6 | Gepinnte Schema-Version der SBOM (SPEC-068) |
@@ -8803,7 +8847,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
 | `SPEC-325` | `GOVERNANCE_DUE_CHECK_INTERVAL` | 60 s (mindestens 1 s) | Abstand, in dem die Worker der Governance fällige Übergänge ausführen, zusätzlich zum Lauf nach der Initialisierung (SPEC-315 Nr. 5) |
 | `SPEC-326` | `GOVERNANCE_DUE_BATCH_SIZE` | 500 (mindestens 1) | Höchstzahl der Datensätze je Gruppe eines Laufs der Zeitsteuerung und der Neuberechnung einer Rolle (SPEC-308 Nr. 5 b), SPEC-315 Nr. 5) |
 | `SPEC-353` | `PRINCIPAL_CHANGE_MAX_ENTRIES` | 100; fest | Höchstzahl der Einträge einer Anforderung der Principal-Zuordnung (SPEC-346 Nr. 5); mehr Einträge sind `PRINCIPAL_LINK_INVALID` |
-| `SPEC-354` | `INSTALLATION_ID` | ohne Default; Bezeichner aus `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen, je Installation | Vom Betreiber festgelegte Kennung der Installation, je Installation verschieden; Teil jeder Unterschrift eines Pakets und der Wurzel des Audits der Installation (SPEC-041, SPEC-352). Pflicht, sobald eine Allowlist oder ein Paket übergeben wird, die Mandantenverwaltung eingebunden ist (ihr Audit der Installation, SPEC-301 Nr. 4), die Ablage abgeschaltet ist (SPEC-411 Nr. 10), eine globale oder verbindungsbezogene Abweichung der Transportabsicherung wirksam ist (SPEC-267 Nr. 11 i)), das Aufbewahrungsverfahren die Kette eines gelöschten Mandanten entfernt (SPEC-123 e)), ein Messaging-Adapter gebunden ist (Abonnementnamen, SPEC-429 Nr. 5) oder die Rückkehr zur Zustellung im Prozess angegeben ist (SPEC-492 Nr. 7 e)). Das Framework speichert sie mit der Kettenwurzel der Installation; ein ungültiger Wert, ein fehlender bei einer Übergabe oder, wo die Mandantenverwaltung eingebunden, die Ablage abgeschaltet, eine solche TLS-Abweichung wirksam, ein Messaging-Adapter gebunden oder die Rückkehr angegeben ist, bei der Initialisierung (SPEC-428 Nr. 3 a)) und ein abweichender bei bestehender Kette sind `INSTALLATION_CONFIGURATION_INVALID`. Zwei Installationen mit derselben Kennung unterscheidet das Framework nicht; an einem gemeinsamen Broker teilen sie dann die Abonnements |
+| `SPEC-354` | `INSTALLATION_ID` | ohne Default; Bezeichner aus `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen, je Installation | Vom Betreiber festgelegte Kennung der Installation, je Installation verschieden; Teil jeder Unterschrift eines Pakets und der Wurzel des Audits der Installation (SPEC-041, SPEC-352). Pflicht, sobald eine Allowlist oder ein Paket übergeben wird, die Mandantenverwaltung eingebunden ist (ihr Audit der Installation, SPEC-301 Nr. 4), die Ablage abgeschaltet ist (SPEC-411 Nr. 10), eine globale oder verbindungsbezogene Abweichung der Transportabsicherung wirksam ist (SPEC-267 Nr. 11 i)), das Aufbewahrungsverfahren die Kette eines gelöschten Mandanten entfernt (SPEC-123 e)), ein Messaging-Adapter gebunden ist (Abonnementnamen, SPEC-429 Nr. 5), die Rückkehr zur Zustellung im Prozess angegeben ist (SPEC-492 Nr. 7 e)) oder mit `RestoreNotice` eine Kette der Installation besteht (SPEC-222 Nr. 5 (a)). Das Framework speichert sie mit der Kettenwurzel der Installation; ein ungültiger Wert, ein fehlender bei einer Übergabe oder, wo die Mandantenverwaltung eingebunden, die Ablage abgeschaltet, eine solche TLS-Abweichung wirksam, ein Messaging-Adapter gebunden oder die Rückkehr angegeben ist, bei der Initialisierung (SPEC-428 Nr. 3 a)), mit `RestoreNotice` ein fehlender bei bestehender Kette (SPEC-428 Nr. 3 d)) und ein abweichender bei bestehender Kette sind `INSTALLATION_CONFIGURATION_INVALID`. Zwei Installationen mit derselben Kennung unterscheidet das Framework nicht; an einem gemeinsamen Broker teilen sie dann die Abonnements |
 | `SPEC-355` | `PRINCIPAL_BOOTSTRAP_MAX_DURATION` | 24 h; fest | Höchste Dauer einer Öffnung des Startzustands ab dem Übernehmen (SPEC-347) |
 | `SPEC-369` | `SOURCE_LOSS_PERCENT` | 5 | Voreinstellung der Verlustschwelle einer Quelle in Prozent (SPEC-356 Nr. 3 e), SPEC-360) |
 | `SPEC-370` | `SOURCE_CHANGE_PERCENT` | 20 | Voreinstellung der Änderungsschwelle in Prozent (SPEC-360) |
@@ -8958,7 +9002,7 @@ Die Codes sind transportfrei; die genannten HTTP-Status gelten nur für den REST
 | `SPEC-010` | `SCHEMA_VALIDATION_FAILED` | Ungültige Objektinstanz (fehlendes Pflichtattribut, Wert außerhalb des Wertebereichs, verletzte Kardinalität); eine ungültige Typdeklaration ist `TYPE_REGISTRATION_INVALID` (SPEC-120) | Keine Instanz, Feldpfade ohne Wert |
 | `SPEC-011` | `RULE_CYCLE_DETECTED` | Zyklischer Graph | Publish verweigert |
 | `SPEC-012` | `ACCESS_DENIED` | Policy verweigert (SPEC-382), oder Principal nicht berechtigt (Security Context, SPEC-042) | Keine Mutation, keine sensiblen Details |
-| `SPEC-013` | `CONNECTOR_RETRYABLE` | Temporärer Zielsystemfehler | Retry nach Policy (Klassifikation: SPEC-135, SPEC-139); nach erschöpften Wiederholungen `QUARANTINED` mit `RETRIES_EXHAUSTED` (SPEC-119 Nr. 3) |
+| `SPEC-013` | `CONNECTOR_RETRYABLE` | Temporärer Zielsystemfehler; am Auftrag auch eine ohne schreibenden Aufruf abgelaufene Lease und ein Rest der Lease, der vor dem ersten `PROCEED` nicht reicht (SPEC-119 Nr. 3) | Retry nach Policy (Klassifikation: SPEC-135, SPEC-139); nach erschöpften Wiederholungen `QUARANTINED` mit `RETRIES_EXHAUSTED` (SPEC-119 Nr. 3) |
 | `SPEC-030` | `RULE_SNAPSHOT_UNAVAILABLE` | Gepinnter Snapshot fehlt, oder ein aktiver Stand ist gegen die Typen nicht typprüfbar (SPEC-463 Nr. 5) | Keine Mutation, expliziter Fehler |
 | `SPEC-031` | `CONFORMANCE_TIMEOUT` | Abhängige Jobs im Konformitätslauf nicht fristgerecht abgeschlossen | Status `FAIL`, Exit 1 (SPEC-121 Nr. 4); kein fachliches Erfolgsergebnis |
 | `SPEC-032` | `RULE_PACKAGE_REJECTED` | Ungültige oder ausführbare Kundenlogik | Veröffentlichung verweigert, validierte Fehlerpfade |
@@ -9320,7 +9364,7 @@ festgelegten Audit-Ereignissen. Daneben gelten `ACCESS_DENIED`, `FOUR_EYES_VIOLA
 | `RULE_PACKAGE_SCOPE_MISMATCH` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Ein Stand wird in einem anderen Mandanten, in der Installation statt im Mandanten oder umgekehrt, oder in einer Installation mit anderer Kennung übergeben, aktiviert oder geladen (SPEC-041 a), d)) |
 | `RULE_PACKAGE_SUPERSEDED` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Aktivierung eines Stands, der in der Reihenfolge nicht nach jedem je aktivierten steht (SPEC-041 f)) |
 | `ALLOWLIST_INVALID` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Doppelte `keyId`, ein öffentlicher Schlüssel mit verschiedenen Principals oder ein nicht kanonisch kodierter `publicKey` (SPEC-336 Nr. 1) |
-| `INSTALLATION_CONFIGURATION_INVALID` | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) | Ein Wert von `COMMAND_ID_RETENTION` (SPEC-444), `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) oder `CORRELATION_ID_TOKEN_MAX_LENGTH` (SPEC-494), `ISSUER_REJECTION_LIMIT` (SPEC-533) oder `ISSUER_REJECTION_WINDOW` (SPEC-534) ist ungültig, oder `outageLimit` liegt nicht zwischen 0 und 24 Stunden (SPEC-674 Nr. 3 g)), oder `INSTALLATION_ID` ist ungültig, fehlt bei der Übergabe einer Allowlist oder eines Pakets, bei eingebundener Mandantenverwaltung, abgeschalteter Ablage, gebundenem Messaging-Adapter, angegebener Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)), wirksamer globaler oder verbindungsbezogener TLS-Abweichung (SPEC-267 Nr. 11 i)), abweichender Mindestlänge von Token-Schlüsseln (SPEC-480 Nr. 6 a)), einem Aussteller des OIDC-Adapters, der nicht für alle Mandanten gilt (SPEC-480 Nr. 6 a)), bei `IssuerRejectionPort.record` (SPEC-300 Nr. 2 e)) oder beim Entfernen der Kette eines gelöschten Mandanten (SPEC-123 e)) oder weicht von der gespeicherten ab (SPEC-354), oder der technisch lesbare Bestandsnachweis für das Löschprotokoll ist fachlich unvollständig (SPEC-441 Nr. 4 a) (5), `parameter` gleich `replaySubjectCatalog`); bei der Initialisierung Bootstrap-Fehler, bei einer Übergabe Abweisung |
+| `INSTALLATION_CONFIGURATION_INVALID` | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) | Ein Wert von `COMMAND_ID_RETENTION` (SPEC-444), `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) oder `CORRELATION_ID_TOKEN_MAX_LENGTH` (SPEC-494), `ISSUER_REJECTION_LIMIT` (SPEC-533) oder `ISSUER_REJECTION_WINDOW` (SPEC-534) ist ungültig, oder `outageLimit` liegt nicht zwischen 0 und 24 Stunden (SPEC-674 Nr. 3 g)), oder die Summe aus `TARGET_CONNECT_TIMEOUT` und `TARGET_REQUEST_TIMEOUT` eines Ziels ist nicht kleiner als `ORDER_LEASE_DURATION` (SPEC-164), oder `INSTALLATION_ID` ist ungültig, fehlt bei der Übergabe einer Allowlist oder eines Pakets, bei eingebundener Mandantenverwaltung, abgeschalteter Ablage, gebundenem Messaging-Adapter, angegebener Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)), wirksamer globaler oder verbindungsbezogener TLS-Abweichung (SPEC-267 Nr. 11 i)), abweichender Mindestlänge von Token-Schlüsseln (SPEC-480 Nr. 6 a)), einem Aussteller des OIDC-Adapters, der nicht für alle Mandanten gilt (SPEC-480 Nr. 6 a)), bei `IssuerRejectionPort.record` (SPEC-300 Nr. 2 e)), mit `RestoreNotice` bei bestehender Kette der Installation (SPEC-222 Nr. 5 (a)) oder beim Entfernen der Kette eines gelöschten Mandanten (SPEC-123 e)) oder weicht von der gespeicherten ab (SPEC-354), oder der technisch lesbare Bestandsnachweis für das Löschprotokoll ist fachlich unvollständig (SPEC-441 Nr. 4 a) (5), `parameter` gleich `replaySubjectCatalog`); bei der Initialisierung Bootstrap-Fehler, bei einer Übergabe Abweisung |
 
 ### SPEC-368 — Fehlercodes zu Quellen, Bestandsaufnahme und Betreiberbindung
 
@@ -17095,7 +17139,7 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       requiredPorts(): Set<String>
       validateConfiguration(): Unit
       checkStoredConfiguration(): Unit
-      applyRestore(restore: RestoreNotice): Unit
+      applyRestore(restore: RestoreNotice, restoredTenants: Set<TenantId>): Unit
       recordInstallationSettings(): Unit
       checkBindings(): List<BindingFinding>
       applyRestrictionLog(tenantId: TenantId): Unit
@@ -17127,7 +17171,11 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     - `checkStoredConfiguration` liest in Nr. 3 c) nach der Prüfung von Datenhaltung und Ablage allein den im
       Fachabschnitt genannten Bestand, etwa Abbildungen für die Prüfung der Zielliste (SPEC-453 Nr. 2).
     - Mit `RestoreNotice` wendet `applyRestore` in Nr. 3 d) nach dem Audit-Restore allein die dem Teilnehmer
-      zugewiesenen Restore-Schritte an, je Geltungsraum und `restoreId` nach Nr. 6. In Nr. 3 e) erfasst
+      zugewiesenen Restore-Schritte an, je Geltungsraum und `restoreId` nach Nr. 6. `restoredTenants` nennt die
+      Mandanten des wiederhergestellten Bestands: jeden, für den `recordRestore` in dieser Initialisierung `true`
+      geliefert hat (SPEC-222 Nr. 5). Allein bei ihnen verwirft, schließt, beendet oder kennzeichnet der Teilnehmer
+      etwas; Sperren bis zu einer Freigabe setzt er in jedem Mandanten (Nr. 6). Der Teilnehmer leitet die Menge nicht
+      selbst ab. In Nr. 3 e) erfasst
       `recordInstallationSettings` allein die dem Teilnehmer zugewiesenen Einstellungen der Installation.
     - `checkBindings` ruft die Initialisierung in Nr. 3 e) nach `recordInstallationSettings` auf. `blf-provisioning`
       prüft darin jede Zielbindung nach SPEC-675 Nr. 3 b), für `iam` nach SPEC-674 Nr. 4 d) und e), schreibt Sperren mit
@@ -17275,7 +17323,8 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       Übergaben des Betreibers zu fehlerhaften Vermerken wirken je Mandant und Kategorie vor den übrigen Vermerken
       (SPEC-978 Nr. 6).
     - g) Mit `RestoreNotice` läuft die Prüfoperation der Audit-Ketten (SPEC-222 Nr. 4); ihre Ergebnisse stehen in
-      `auditVerification` (SPEC-482 Nr. 5).
+      `auditVerification` (SPEC-482 Nr. 5). Sie läuft ohne `lastKnownSequence`; der Prüfpunkt nach SPEC-222 Nr. 5 (d)
+      liegt über jeder genannten Nummer.
     - h) **Aufnehmen:** Bei gebundenem Messaging-Adapter entsteht zuerst das Merkmal des Brokers als letzter Schritt,
       der scheitern kann; mit `RestoreNotice` stellt der Schritt sicher, dass es besteht, und legt es an, wenn es fehlt,
       etwa weil der Prozess eines anderen es zurückgenommen hat (SPEC-492 Nr. 7 a)). Mit `deliveryReturn` und ohne
@@ -17302,13 +17351,33 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    initialisieren gleichzeitig; ihre Schreibschritte gelingen je Datensatz genau einmal, eine Löschung aus dem
    Löschprotokoll nach SPEC-125 g) (7).
 6. **Restore-Angabe:** Dass die Datenhaltung zurückgesetzt wurde, nennt der Betreiber; die Komposition reicht
-   `RestoreNotice` durch. `restoreId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]`. Der Konstruktor weist einen
-   anderen Text mit `IllegalArgumentException` ab, bevor der Port aufgerufen wird. `lastKnownSequences` ordnet der
-   textuellen `tenantId` die letzte bekannte `sequence` der Kette des Mandanten zu. Ein fehlender Eintrag entspricht
-   der fehlenden Angabe nach SPEC-222 Nr. 5. Für die Installationskette steht die Angabe allein in
-   `installationSequence` (SPEC-352 Nr. 4). Je Mandant und für die Installation wirken die Schritte nach Nr. 3 d) je
-   `restoreId` einmal. Ausgenommen ist das Ergänzen festgehaltener Stände (SPEC-675 Nr. 3 b)). Jede Instanz erhält
-   dieselbe Angabe und wird erst `READY`, wenn sie für jeden Mandanten gewirkt haben. Ohne die Angabe wendet die
+   `RestoreNotice` durch. `restoreId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]`. Der Konstruktor weist einen anderen
+   Text mit `IllegalArgumentException` ab, bevor der Port aufgerufen wird. `lastKnownSequences` ordnet der textuellen
+   `tenantId` die letzte bekannte `sequence` der Kette des Mandanten zu. Ein fehlender Eintrag entspricht der fehlenden
+   Angabe nach SPEC-222 Nr. 5. Ein Eintrag für eine `tenantId`, die der wiederhergestellte Stand nicht führt, hindert
+   die Initialisierung nicht und wirkt auf keine Kette; je solchem Eintrag entsteht ein Logeintrag `WARN` mit der
+   `tenant_id`. Für die Installationskette steht die Angabe allein in `installationSequence` (SPEC-352 Nr. 4). Je
+   Mandant und für die Installation wirken die Schritte nach Nr. 3 d) je `restoreId` einmal. Ausgenommen ist das
+   Ergänzen festgehaltener Stände (SPEC-675 Nr. 3 b)). Das gilt über alle Instanzen: Eine weitere Initialisierung mit
+   derselben Angabe lässt unberührt, was seit dem ersten Wirken entstanden ist, etwa wieder übergebene Bindungen
+   (SPEC-357). Dass ein Schritt gewirkt hat, steht je Mandant mit seiner Transaktion fest; `AUDIT_RESTORE` allein belegt
+   es nicht, weil die Initialisierung zwischen dem Ereignis und dem Schritt abbrechen kann. Ein Mandant, der nach dem
+   Restore angelegt ist (SPEC-222 Nr. 5 (a)), führt keinen Stand aus der Sicherung: Bei ihm verwirft, schließt und
+   beendet keiner dieser Schritte etwas, keine Zustimmung, Bestätigung oder Bestandsliste entfällt, keine Kampagne
+   verliert den automatischen Entzug (SPEC-312 Nr. 8 b), [LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung) i)), und
+   keine Bindung wird gekennzeichnet (SPEC-675
+   Nr. 3 b)). Die Sperren, die bis zu einer Freigabe Aufträge oder externe Freigaben zurückhalten (SPEC-655 Nr. 3,
+   SPEC-680 Nr. 1, SPEC-988 Nr. 2), gelten auch für ihn, denn sie gelten in jedem Mandanten
+   ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g),
+   [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f),
+   [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j)). Sie entstehen mit der nächsten
+   Initialisierung mit derselben Angabe, je `restoreId` einmal; eine freigegebene entsteht nicht erneut. Jede Instanz
+   erhält
+   dieselbe Angabe und wird erst `READY`, wenn sie für jeden Mandanten gewirkt haben. Ein nach SPEC-222 Nr. 5 (g)
+   ausstehender Prüfpunkt hindert `READY` nicht; eine weitere Initialisierung mit derselben Angabe holt ihn nach, ohne
+   ein zweites Ereignis. Der Betreiber entfernt die Angabe, sobald jede Instanz `READY` ist und kein Prüfpunkt mehr
+   aussteht. Bis dahin gilt ein gelöschter Prüfpunkt des Restores als ausstehend und wird erneut signiert (THR-003).
+   Ohne die Angabe wendet die
    Initialisierung die Ablage dennoch an, erfasst aber keine Lücke des Audits und verwirft weder Öffnungen noch
    Anforderungen, Läufe, Bindungen und vorgelegte Kampagnenstarts, sperrt keinen automatischen Entzug, hält keinen
    Auftrag zurück ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g)) und schiebt keine
@@ -18140,12 +18209,14 @@ nach der vorstehenden Definition; zu `boundaryIds` gehören auch die Boundaries 
 | THR-516 | T/E | Ein gesperrter oder nicht freigegebener Connector wird weiter aufgerufen und erhält Zugangsdaten, oder jemand gibt ihn über die Quelle unbefugt frei, bei DF-135, DF-136; A-123 | Beide | Hoch | Frage vor jedem Aufruf und jedem schreibenden Zielaufruf, bevor eine Session entsteht, begrenzte Frist bei Ausfall, Erzeugung erst nach der Zulassung, Schutz und Nachweis der Quelle durch den Betreiber (SPEC-677 Nr. 2 a) 6., SPEC-678 Nr. 1, SPEC-202 Nr. 6) | SEC-535 |
 | THR-517 | R/E | Jemand legt eine Zielbindung mit Rest still, um einen Entzug nicht auszuführen, oder ein alter Aufruf wirkt noch im neu vergebenen Bereich, bei DF-135; A-123 | Beide | Hoch | Manuelle Sperre, eigene Berechtigung, zwei Personen am selben Rest, Abweisung bei ausführbarem Entzug, Grund der Unbrauchbarkeit im Rest und im Audit, Meldung je Ressource, Bereich bis zum Ende der Frist belegt (SPEC-675 Nr. 7 f)) | SEC-538 |
 
-Anm. 1: Getrennter Audit, Korrelation; Hash-Kette je Mandant mit Prüfpunkten, signiert mit einem Schlüssel des
-Mandanten (mindestens täglich, je Lauf des Aufbewahrungsverfahrens und nach einem Restore, SPEC-123, SPEC-222). Nicht
-erkannt wird: ein Eingriff in das Kettenende zwischen dem jüngsten Prüfpunkt und der Prüfung (Neuberechnung oder
-Abschneiden mit Schreibzugriff auf den Speicher; das Intervall ist konfigurierbar bis höchstens 24 h, SPEC-193); das
-Löschen des jüngsten Prüfpunkts samt der Ereignisse danach, solange die Prüfung kein `lastKnownSequence` aus der
-Telemetrie kennt; ein Eingriff im Fenster eines kompromittierten Signaturschlüssels eines Mandanten (ab
+Anm. 1: Getrennter Audit, Korrelation; Hash-Kette je Mandant mit Prüfpunkten, signiert mit einem Schlüssel des Mandanten
+(mindestens täglich, je Lauf des Aufbewahrungsverfahrens und nach einem Restore, SPEC-123, SPEC-222). Nicht erkannt
+wird: ein Eingriff in das Kettenende zwischen dem jüngsten Prüfpunkt und der Prüfung (Neuberechnung oder Abschneiden mit
+Schreibzugriff auf den Speicher; das Intervall ist konfigurierbar bis höchstens 24 h, SPEC-193); das Löschen des
+jüngsten Prüfpunkts samt der Ereignisse danach, solange die Prüfung kein `lastKnownSequence` aus der Telemetrie kennt;
+dasselbe Löschen beim Prüfpunkt eines Restores, solange der Betreiber die Restore-Angabe noch übergibt, auch mit dieser
+Nummer, denn der nächste Start signiert ihn erneut (SPEC-428 Nr. 6; Anzeichen ist allein ein zweiter Logeintrag `INFO`
+mit derselben `sequence`); ein Eingriff im Fenster eines kompromittierten Signaturschlüssels eines Mandanten (ab
 `compromisedFrom`, SPEC-222 Nr. 6; die Ketten der übrigen Mandanten bleiben unberührt); und ein Eingriff dessen, der
 Datenhaltung, Signaturschlüssel und Verifikation eines Mandanten zugleich beherrscht (SPEC-222 Nr. 7)
 
@@ -18460,11 +18531,18 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
    diese ausgeführt und allein die erlaubenden zurückgehalten; `VERIFIED` wird er erst nach ihnen. Datensatz,
    Felder und Bearbeitung stehen in SPEC-988, Abfrage und Freigabe in SPEC-989. `IN_PROGRESS` beginnt mit
    der Übernahme durch einen Worker und umfasst Vorprüfung, Vorab-Abgleich, `apply` und Verifikation; der Worker hält
-   den Auftrag mit einer Lease der Dauer `ORDER_LEASE_DURATION` (SPEC-164) und verlängert sie während der Bearbeitung.
+   den Auftrag mit einer Lease der Dauer `ORDER_LEASE_DURATION` (SPEC-164). Der Worker verlängert die Lease allein
+   zwischen zwei Aufrufen des Connectors und mit jedem `PROCEED`, solange kein anderer den Auftrag übernommen hat; sonst
+   nie, während ein Aufruf des Connectors läuft. Reicht ihr Rest vor dem ersten `PROCEED` einer Übernahme nicht für
+   einen schreibenden Aufruf, geht der Auftrag nach `RETRYABLE`, bei noch unbekanntem Ausgang eines seiner früheren
+   schreibenden Aufrufe nach `RECONCILING`. Das zählt wie eine abgelaufene Lease ohne schreibenden Aufruf (Versuche,
+   a)). Bei zu kurzem Rest und bei einer so abgelaufenen Lease trägt der Auftrag `CONNECTOR_RETRYABLE` als `code`, für
+   `iam` als `lastErrorCode`.
    Ein Fehler **vor** dem ersten schreibenden Aufruf (Vorprüfung, lesender Aufruf, Vorab-Abgleich) hat keine
    Zielwirkung: Er ist temporär (`RETRYABLE`) oder dauerhaft (`QUARANTINED`) und führt nie nach `RECONCILING`;
    ausgenommen ist ein Auftrag in `RECONCILING`, dessen Transaktion des Übergangs nach `VERIFIED` scheitert: Er bleibt
-   in `RECONCILING` (SPEC-253 Nr. 10 c)). Führt der
+   in `RECONCILING` (SPEC-253 Nr. 10 c)), und der zu kurze Rest der Lease bei noch unbekanntem Ausgang eines früheren
+   Aufrufs. Führt der
    Versuch trotz eines nicht verfügbaren Tresors Entzüge aus, gilt SPEC-239 Nr. 2 c). Nach `RECONCILING` führen nur der
    unbekannte Ausgang eines schreibenden Aufrufs, ein abweichender Istzustand, eine abgelaufene oder durch eine Tilgung
    beendete Lease (SPEC-999 Nr. 6), eine nach einem
@@ -18477,15 +18555,17 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
      nötige Auflösung ist offen, weder wegen des Tresors noch wegen der Policy (SPEC-239 Nr. 2 d) und e)), und kein
      offener Aufruf kann ihn zurücknehmen (SPEC-677 Nr. 3 f)).
    - `IN_PROGRESS → RETRYABLE`: Temporärer Fehler ohne Zielwirkung (etwa 429 oder ein Fehler eines lesenden Aufrufs,
-     SPEC-135), oder der Tresor ist nicht verfügbar und die gesendeten Entzüge sind durch Lesen verifiziert (SPEC-239
-     Nr. 2 c)).
+     SPEC-135), der Rest der Lease reicht vor dem ersten `PROCEED` nicht und kein früherer Aufruf hat einen unbekannten
+     Ausgang, oder der Tresor ist nicht verfügbar und die gesendeten Entzüge sind durch Lesen verifiziert (SPEC-239 Nr.
+     2 c)).
    - `IN_PROGRESS → RECONCILING`: Der Ausgang eines schreibenden Aufrufs ist unbekannt (Timeout, 5xx,
      Verbindungsabbruch), der gelesene Istzustand weicht ab, oder die Lease ist abgelaufen (Worker-Absturz) oder durch
      eine Tilgung beendet (SPEC-999 Nr. 6); bei nicht
      verfügbarem Tresor auch, wenn der Istzustand nach dem Schreiben nicht lesbar ist (SPEC-239 Nr. 2 c)), oder der
      Versuch hat einen schreibenden Aufruf abgesetzt und die Transaktion, in der der Auftrag `VERIFIED` würde,
      scheitert (SPEC-253 Nr. 10 c)). Ohne schreibenden Aufruf ist dieses Scheitern ein Fehler ohne Zielwirkung
-     (`RETRYABLE`).
+     (`RETRYABLE`). Ebenso führt der zu kurze Rest der Lease hierher, wenn der Ausgang eines früheren Aufrufs noch
+     unbekannt ist.
    - `IN_PROGRESS → HELD`: Unter aktiver Wiederanlaufsperre oder mit `retainedHold` des Paars verlangt der Auftrag
      eine erlaubende Operation, und kein Entzug steht mehr aus (SPEC-988 Nr. 4).
    - `IN_PROGRESS → PENDING`: Die Wiederanlaufsperre endete vor dem Compare-and-Set nach `HELD`, und das Paar führt
@@ -22360,15 +22440,15 @@ Fälle „Form ungültig“ und „Endgültig fehlend“ (SPEC-224 Nr. 3 a) und 
    `consent { case, target, phase = SECOND, firstBy }` mit dem `ActorRecord` des ersten, sodass das Aufheben mit beiden
    Principals im Audit steht.
 5. **Ende einer erfassten Zustimmung:** Sie endet, wenn die Sperre auf anderem Weg endet (SPEC-224 Nr. 3 e)), mit
-   jeder Initialisierung mit `RestoreNotice` (SPEC-428 Nr. 3 d)), mit dem Löschlauf des Mandanten und mit dem Ablauf
-   von `HOLD_RELEASE_CONSENT_MAX_AGE` (SPEC-987) ab `consentedAt`. Die Frist ist absolut: Sie läuft auch während eines
-   Ausfalls der Schlüsselverwaltung weiter und wird weder angehalten noch verlängert. Geprüft wird sie in Nr. 2 f),
-   also erst bei einer Zustimmung, die Nr. 2 d) passiert; eine abgelaufene Zustimmung vollendet nichts, und eine
-   Zustimmung nach einem Ausfall über das Fristende hinaus gilt als erste. Der Ausfall selbst und die Zahl
-   gescheiterter Aufrufe beenden eine Zustimmung nicht und ändern ihren Fall nicht. Lesart zur Lebensdauer: Das
-   Lastenheft nennt keine; die Höchstdauer verhindert, dass eine Zustimmung eines Principals, der die Bedingungen nicht
-   mehr erfüllt, eine späte zweite vollendet, und der Restore verhindert, dass eine Zustimmung aus dem Sicherungsstand
-   ein im Verlustfenster schon vollzogenes Aufheben ersetzt.
+   der Initialisierung, in der eine `RestoreNotice` im Mandanten erstmals wirkt (SPEC-428 Nr. 3 d) und Nr. 6), mit dem
+   Löschlauf des Mandanten und mit dem Ablauf von `HOLD_RELEASE_CONSENT_MAX_AGE` (SPEC-987) ab `consentedAt`. Die Frist
+   ist absolut: Sie läuft auch während eines Ausfalls der Schlüsselverwaltung weiter und wird weder angehalten noch
+   verlängert. Geprüft wird sie in Nr. 2 f), also erst bei einer Zustimmung, die Nr. 2 d) passiert; eine abgelaufene
+   Zustimmung vollendet nichts, und eine Zustimmung nach einem Ausfall über das Fristende hinaus gilt als erste. Der
+   Ausfall selbst und die Zahl gescheiterter Aufrufe beenden eine Zustimmung nicht und ändern ihren Fall nicht. Lesart
+   zur Lebensdauer: Das Lastenheft nennt keine; die Höchstdauer verhindert, dass eine Zustimmung eines Principals, der
+   die Bedingungen nicht mehr erfüllt, eine späte zweite vollendet, und der Restore verhindert, dass eine Zustimmung aus
+   dem Sicherungsstand ein im Verlustfenster schon vollzogenes Aufheben ersetzt.
 6. **Nebenläufigkeit:** Jede Zustimmung sperrt den Datensatz des Lebenszyklus (`FOR UPDATE`) und nimmt den Zähler der
    Zuordnungen (SPEC-348 Nr. 7); zwei gleichzeitige Zustimmungen laufen nacheinander. Eine Wiederholung mit derselben
    `commandId` liefert das Ergebnis des ersten Aufrufs (SPEC-443).
@@ -31616,7 +31696,8 @@ Technische Ausführung von [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-i
    - c) Ohne `RestoreNotice` entsteht keine Sperre; Nr. 2 b) und c) gelten dennoch.
    - d) Lesart der Spezifikation: [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f)
      nennt „in keinem Mandanten“; die Sperre entsteht je Mandant, der bei der Initialisierung besteht, und wird je
-     Mandant freigegeben. Ein danach angelegter Mandant hat keine.
+     Mandant freigegeben. Ein danach angelegter Mandant hat keine, bis eine weitere Initialisierung mit derselben Angabe
+     läuft (SPEC-428 Nr. 6).
 4. **Laufende Zugriffe:** Nach einer Erhöhung der Epoche ruft ein Worker `requestInventory` für jeden aktiven
    Enforcement Point des Mandanten; gemeldete Zugriffe folgen SPEC-652 Nr. 3 c). Ein nicht erreichbarer Enforcement
    Point bleibt in der Exposition (SPEC-652 Nr. 4) und wird nach SPEC-653 Nr. 3 wiederholt. Die Initialisierung wartet
@@ -34249,6 +34330,22 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    `CONNECTOR_RETRYABLE` bei vorübergehendem und `CONNECTOR_PERMANENT_FAILURE` bei dauerhaftem Fehler; die besonderen
    Codes dieser Nummer gehen vor.
 
+   **Zeitgrenze:** Der Verbindungsaufbau endet innerhalb von `TARGET_CONNECT_TIMEOUT` (SPEC-162), der Zielaufruf danach
+   innerhalb von `TARGET_REQUEST_TIMEOUT` (SPEC-163), beides zusammen also innerhalb der Summe. Die Grenze schließt
+   alles ein, was der Connector von der Antwort braucht, und beginnt nicht neu, wenn ein Teil eintrifft. Die Komposition
+   gibt Connector und Bibliothek dieselben Werte. Steht der Ausgang mit dem empfangenen Teil fest, gilt er. Sonst ist
+   der Ausgang eines schreibenden Aufrufs unbekannt (`UNKNOWN`), sobald etwas davon gesendet sein kann. Jeder andere
+   Ablauf ist ein vorübergehender Fehler, und der abgelaufene Aufruf hat keine Zielwirkung: `UNREADABLE` in `read` und
+   `list`, `RETRYABLE` in `apply`, soweit dort kein anderer Ausgang vorgeht. Das gilt für das Lesen, auch nach einem
+   schreibenden Aufruf, für den Verbindungsaufbau vor dem Senden, für die Anmeldung, das Nehmen einer Sperre und das
+   Füllen eines Entwurfs. Jedes dieser Ergebnisse trägt `CONNECTOR_RETRYABLE`. Läuft allein das Freigeben einer Sperre
+   oder das Verwerfen eines Entwurfs ab, ändert das den Ausgang nicht. Für Keycloak gilt SPEC-135.
+
+   Einen Connector, der die Zeitgrenze nicht einhält, bricht die Bibliothek nicht ab. Bis die Lease abläuft, wartet
+   jeder jüngere Auftrag der Ressource, auch ein Entzug (SPEC-677 Nr. 1 e), für `iam` SPEC-225 Nr. 3); danach übernimmt
+   ein anderer Worker, und ein gesendeter Aufruf folgt SPEC-677 Nr. 3. Sendet der Connector erst nach dem Ende der
+   dortigen Frist, hält keine Sperre das auf.
+
    **Unbeteiligtes bleibt unverändert,** außer für `iam`: Eine Anlage ändert auch ein Objekt nicht, das erst nach dem
    letzten Lesen des Connectors entstanden ist: Das Ziel prüft das Nichtvorhandensein und legt an in einem Schritt, oder
    es schließt andere Schreiber dazwischen aus. Ohne bestandenen Fall `PTC-CT-22` gilt `CREATE` für die Klasse als nicht
@@ -34786,9 +34883,9 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
 Die Fälle liegen in `blf-testing`, laufen in `make test` mit einer Beispiel-Fachdomäne ohne IAM-Abhängigkeit und einem
 Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie dort gelten. Sagt ein Fall nichts
 anderes, ist für jede Klasse mit `partField` `partsGuarded` nachgewiesen. Ebenso ist `inventory = COMPLETE`
-nachgewiesen. Ebenso ist jede Operation mit `released` nachgewiesen. `PRV-CT-135` bis `PRV-CT-140` laufen auch an
-PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC-542 Anm. 10 Nr. 1 c) und laufen aus
-`referenzanwendung/` hinter `make e2e-embedded`, nicht in der Integrationseinheit des Persistenzadapters.
+nachgewiesen. Ebenso ist jede Operation mit `released` nachgewiesen. `PRV-CT-104` und `PRV-CT-135` bis `PRV-CT-140`
+laufen auch an PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC-542 Anm. 10 Nr. 1 c)
+und laufen aus `referenzanwendung/` hinter `make e2e-embedded`, nicht in der Integrationseinheit des Persistenzadapters.
 1. **Bibliothek** (`PRV-CT-*`), je Kriterium von
    [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung):
 
@@ -34798,7 +34895,7 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
    | `PRV-CT-02` | Boundary (Lebenszyklus) | Klasse mit allein `CREATE` und `DELETE`: Anlage und freigegebene Entfernung verifiziert |
    | `PRV-CT-03` | Boundary (mehrere Ressourcen) | Zwei Ressourcen eines Quellobjekts, eine geändert: die andere unverändert, kein Schreibaufruf |
    | `PRV-CT-04` | Boundary (gemeinsame Ressource) | Ein Bedarf entfällt: Wirkung bleibt; letzter entfällt: Entfernung nur mit `RemovalRelease` |
-   | `PRV-CT-05` | Boundary (Konkurrenz) | Zwei Worker, zwei Sollversionen: kein alter Schreibaufruf nach Erkennen der neuen; ungewisser sperrt. Laufender Aufruf (Beispiel-Fachdomäne): Worker 1 hat `ADD_MEMBER` für X gesendet, der Fake-Connector hält Wirkung und Antwort zurück; der Entzug von X mit größerer `desiredVersion` entsteht, Worker 2 läuft: Bis zur Antwort zeichnet der Fake-Connector keinen Aufruf des Entzugs auf, auch keinen lesenden, und der Entzug ist nicht `VERIFIED`. Nach Wirkung und Antwort endet der ältere Auftrag `DISCARDED`, der Entzug entfernt X und wird `VERIFIED`; X fehlt im Ziel. Endet der Aufruf ohne bekannten Ausgang, sperrt er nach SPEC-677 Nr. 3 |
+   | `PRV-CT-05` | Boundary (Konkurrenz) | Zwei Worker, zwei Sollversionen: kein alter Schreibaufruf nach Erkennen der neuen; ungewisser sperrt. Laufender Aufruf (Beispiel-Fachdomäne): Worker 1 hat `ADD_MEMBER` für X gesendet, der Fake-Connector hält Wirkung und Antwort zurück; der Entzug von X mit größerer `desiredVersion` entsteht, Worker 2 läuft: Bis zur Antwort, längstens bis zum Ablauf der Lease, zeichnet der Fake-Connector keinen Aufruf des Entzugs auf, auch keinen lesenden, und der Entzug ist nicht `VERIFIED`. Nach Wirkung und Antwort endet der ältere Auftrag `DISCARDED`, der Entzug entfernt X und wird `VERIFIED`; X fehlt im Ziel. Endet der Aufruf ohne bekannten Ausgang, sperrt er nach SPEC-677 Nr. 3. **Hängender Aufruf,** gestellte Uhr, je für die Beispiel-Fachdomäne und `iam`: Der Fake-Connector antwortet nach `PROCEED` nicht. 1 ms vor dem Ende der Lease, gerechnet ab diesem `PROCEED`, übernimmt Worker 2 nicht, mit ihrem Ende schon. Der erste Aufruf kehrt danach zurück und fragt erneut: `STOP`, kein Aufruf, sein Ergebnis steht nicht am Auftrag. Eigener Lauf: `read` dauert 200 s, `apply` liest danach 200 s: `PROCEED`. Eigener Lauf: `apply` liest je Übernahme 270 s: kein schreibender Aufruf, `RETRYABLE` mit `CONNECTOR_RETRYABLE`, `readRetries` steigt je Übernahme um eins, danach `QUARANTINED` mit `RETRIES_EXHAUSTED` und `CONNECTOR_RETRYABLE` als Code des letzten Versuchs. Eigener Lauf: ebenso, nachdem ein früherer Aufruf desselben Auftrags `UNKNOWN` endete: `RECONCILING` statt `RETRYABLE`, der frühere Aufruf bleibt offen. Eigener Lauf: Der Worker endet nach der Übernahme ohne schreibenden Aufruf: Nach Ablauf der Lease steigt `readRetries`, `CONNECTOR_RETRYABLE` steht am Auftrag |
    | `PRV-CT-06` | Boundary (unbekannter Ausgang) | Antwort verloren: Lesen vor erneutem Schreiben, Wiederholung nur mit Garantie, sonst gesperrt |
    | `PRV-CT-07` | Boundary (Drift) | Abweichung erkannt, `DriftHandler` entscheidet |
    | `PRV-CT-08` | Boundary (Restore), Boundary (Restore ohne Einträge in der Ablage) | Erweiternder Auftrag `HELD` bis zur Freigabe; neutraler Auftrag (Feld ohne `grants`) läuft |
@@ -34866,7 +34963,7 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
    | `PRV-CT-101` | f) | Schreiben eines ganzen Felds ohne a endet mit `UNKNOWN`, danach entfernt der Test b im Ziel. Je `IDEMPOTENCY_KEY` und `CONDITIONAL_WRITE`, Connector ohne bestandenen Fall `PTC-CT-15`: Nach nachgewiesener Fortsetzung: Ist a weg, `VERIFIED` ohne weiteren Aufruf; steht a noch, enthält der nächste Aufruf weder a noch b. Bei `IDEMPOTENCY_KEY` trägt er einen neuen Schlüssel und beginnt erst, wenn der erste Ausgang feststeht. Mit `CONVERGENT_SET` und bestandenem Fall `PTC-CT-15`: Steht a nach dem Lesen noch, wird der nächste Aufruf sofort gesendet und enthält weder a noch b; ist a weg, folgt kein weiterer Aufruf. `VERIFIED` in beiden Fällen erst nach dem Ende der Frist |
    | `PRV-CT-102` | e), j), l) | Schutzmaßnahme gegen das von Hand eingefügte x: entfernt ohne Vorlage, b bleibt weg. x entfernt und `VERIFIED`, der Test fügt x erneut ein, Bestandsaufnahme: x ohne Vorlage entfernt; nach dem Ende der Schutzmaßnahme: Abweichung. Entzug der Schutzmaßnahme `VERIFIED`, sie lebt weiter, sonst keine Abweichung: `inSync` wahr, und eine Ablösung mit geänderter Klasse gelingt. `onLastDemand = DISABLE` und eine Schutzmaßnahme mit `DISABLED`: je genau ein `DISABLE`, `VERIFIED`; von Hand wieder aktiviert nach dem letzten Bedarf: Abweichung mit `activeDiffers` und ohne `presenceDiffers`; Ressource gelöscht: umgekehrt. Feld mit `UNION`, `secret` und `grants` unter der Sperre der Bindung, ein Eintrag entfällt: `HELD`, genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED` ohne Wert, nach dem Ende geschrieben. Bestätigtes Mitglied entfällt nach einem Wechsel des Zugangs und ist unsichtbar: ein Aufruf, erst danach `VERIFIED`. `RETAIN`, letzter Bedarf entfällt, alles bestätigt: kein Aufruf, `retireBinding` gelingt. `RETAIN`, letzter Bedarf entfällt, a und b bestätigt, danach neuer Bedarf allein mit b, mit Vollständigkeitsbeleg: a entfernt ohne Vorlage. Anlage dauerhaft gescheitert und verworfen, letzter Bedarf entfällt bei `RETAIN`: kein Löschauftrag, `retireBinding` gelingt. Ablösung mit umbenanntem Feld, ein bestätigter Eintrag fehlt im Ziel: Abweichung, kein Aufruf. Entzug mit `DISCARD` verworfen, solange ein Bedarf ohne `protective` lebt: Er bleibt geschuldet; entfällt danach der letzte Bedarf, ist `retireBinding` `BINDING_IN_USE`, und ein neuer Auftrag trägt ihn. Löschen einer Klasse mit `absenceGrants`, x von Hand eingefügt: x beim Leeren entfernt. Unter der Erweiterungssperre und `RESTORE`: x entfernt, b erst danach. Restore mit Angabe, Sicherung führt a als bestätigt, im Ziel fehlt es: kein Aufruf für a; nach `RESTORE` `HELD` bis zur Freigabe; ein Entzug läuft sofort. `iam` mit `REPORT_ONLY` und neuem Auftrag: Differenz zum ganzen Soll wie bisher |
    | `PRV-CT-103` | g), i) | Genehmigung, Bedarf und Audit in einem Commit; Fehler nach `audit` und `record`: nichts davon. Zwei gleichzeitige Transaktionen über dieselben zwei Ressourcen in umgekehrter Eingabereihenfolge: beide Ergebnisse vollständig. Erstübernahme einer einzelnen Ressource durch eine externe Fachdomäne: Auftrag und Bezug zur Freigabe in einem Commit; Abbruch davor: keines von beiden |
-   | `PRV-CT-104` | j) | Offene Genehmigung, danach Restore mit Angabe: nicht verwendbar, nach erneuter Erteilung verwendbar. Zweiter Restore auf eine Sicherung, die den ersten enthält, mit früherem `restoredAt`: wieder nicht verwendbar. Mandant beim Restore gesperrt, danach aufgehoben: nicht verwendbar. Abbruch nach dem Schreiben der Restore-Zeile, vor dem Commit des Prüfpunkts: keine Zeile; die Wiederholung ergibt genau eine, mit der `sequence` des Prüfpunkts |
+   | `PRV-CT-104` | j) | Offene Genehmigung, danach Restore mit Angabe: nicht verwendbar, nach erneuter Erteilung verwendbar. Zweiter Restore auf eine Sicherung, die den ersten enthält, mit früherem `restoredAt`: wieder nicht verwendbar. Mandant beim Restore gesperrt, danach aufgehoben: nicht verwendbar. Abbruch nach dem Schreiben der Restore-Zeile, vor dem Commit des Ereignisses `AUDIT_RESTORE`: weder Zeile noch Ereignis; die Wiederholung ergibt je genau eines. Signaturausfall beim Restore: Die Genehmigung ist schon vor dem Nachholen nicht verwendbar; das Nachholen ergibt keine zweite Zeile. Zweiter Restore mit früherem `restoredAt`, während der Prüfpunkt des ersten aussteht: `lastRestoreId` nennt den zweiten |
    | `PRV-CT-105` | e), f), i), j) | **Nachweise:** Zwei Bindungen einer Umsetzung mit verschiedenen Werten: jede Session trägt den ihren, Garantien je Wert. Wert mit falscher Form: `SCHEMA_VALIDATION_FAILED`. Wert ohne Nachweis und Paar ohne `PTC-CT-08`, auch von leer zu einem Wert: `CAPABILITY_MISSING`, die geltende Fassung läuft weiter und führt einen Entzug aus. **Neue Fassung mit anderem Wert:** Bis zur Freigabe laufen Entzug und Erweiterung mit dem alten, danach trägt jede Session den neuen; `bindingId`, `accessId` und Eigentum bleiben. Freigabe während eines gesendeten Aufrufs gelingt, der nächste Aufruf trägt den neuen Wert. `ABSENT` nach der Freigabe erfüllt keinen Entzug und legt nichts an, bis ein `FOUND` vorliegt; ebenso für eine Anlage, die bei der Freigabe gesendet und nicht beantwortet war. Antwortet das Ziel auf die bei der Freigabe offene Anlage mit `RETRYABLE`, legt der nächste Versuch das Objekt an. Nach der Freigabe legen ein neuer Bedarf und eine vorher nie gesendete Anlage ihr Objekt an. **Instanzen:** Zwei, eine ohne Nachweis für den neuen Wert: Übernimmt sie den Entzug zuerst, geht er nach `RETRYABLE`, und die andere führt ihn aus. Dasselbe, wenn der Connector einer Instanz `CONNECTOR_CONFIGURATION_INVALID` meldet, bei `read` und bei `apply`: `attempts` gleich, keine Sperre der Ressource. `findings` und Bericht der Instanz ohne Nachweis nennen `CAPABILITY_MISSING`. Der zweite Aufruf eines Versuchs meldet den Code, der erste endete `UNKNOWN`: Schreibsperre und Aufrufkontext bleiben. **Grenze:** Deskriptor 10 s, Nachweis 60 s: gesperrt bis 60 s nach Ende des Aufrufs, auch wenn inzwischen ein Wert mit 10 s freigegeben ist. **Wechsel:** Version des Connectors und Wert zugleich geändert: erneute Vorlage der gesperrten Bindung gelingt. Rückwechsel als neue Fassung. Restore mit Angabe auf den früheren Wert, alle Nachweise unverändert vorhanden; unter dem späteren entstand ein Objekt mit eigenen Merkmalen, das der frühere nicht findet: Ein Entzug wartet mit `CAPABILITY_MISSING`, keine Anlage, kein Bestandslauf, `findings` und Initialisierungsbericht nennen denselben Code; nach Freigabe des späteren wird er `VERIFIED`. Derselbe Lauf mit drei Werten: Nach Freigabe des mittleren wartet er weiter. D1 ist der wiederhergestellte Stand, D2 der spätere, D1 → D2 ist belegt; „wartet“ heißt: nichts gesendet, nicht `VERIFIED`, weil der geltende Stand das Objekt nicht zeigt. (a) Freigabe von D3, nach dem Restore allein gegen D1 belegt, als neue Fassung und als erneute Vorlage einer gesperrten Bindung: Der Entzug wartet; wird D2 → D3 nachgeliefert, läuft er ohne neue Freigabe. (b) D2 → D4 ist beim Restore belegt, D1 → D4 nicht, das Objekt entstand unter D1 nach der Sicherung, und D4 findet es nicht: Die Freigabe von D4 gelingt, der Entzug wartet. Eigener Lauf ohne D4: D2 ist freigegeben und läuft, die Restore-Sperre ist freigegeben, danach kommt D2 → D5 hinzu, und die Initialisierung läuft mit derselben Angabe erneut: D2 läuft weiter, die Freigabe von D5 ist `CAPABILITY_MISSING`. (c) Aus (a) mit wartendem D3 zurück auf D1 und in eigenem Lauf auf D2, ohne Nachweis von D3 aus: Die Freigabe gelingt; mit D1 wartet er, mit D2 läuft er. (d) Ablösung nach dem Restore, mit D1 und in eigenem Lauf mit D3: Er wartet; nach der Bestätigung an der Nachfolgerin läuft er. (e) Neue Fassung mit D1 und einem weiteren Teil: Er wartet; nach unveränderter erneuter Vorlage und Freigabe liest er und ist `VERIFIED`. (f) Sicherung mit Kennzeichen: Es gilt D3, festgehalten sind D1 und D2; D1 → D3 ist belegt, D2 → D3 nicht. Danach D6 freigegeben, D3 → D6 auch umgekehrt belegt. Zweiter Restore: Der Entzug wartet, allein wegen D2. Eine zur Bestätigung schon vor diesem Restore vorgelegte Fassung mit D3 wird freigegeben: Er wartet weiter. Mit D2 → D3 läuft er. Eigener Lauf: Nach derselben Sicherung ist D2 und danach D5 freigegeben, D2 → D5 belegt, unter D5 entsteht das Objekt; Restore, dann D2 → D3 nachgeliefert: Er wartet wegen D5. Derselbe Lauf, D2 → D5 fehlt beim Restore: Der Logeintrag nennt D5 nicht; mit dem Nachweis und derselben Angabe vor der Freigabe der Restore-Sperre erneut initialisiert, nennt er D5, und der Entzug wartet. (g) Restore auf den Stand vor einer Ablösung, beide Umsetzungen im Nachweis, beide Werte leer, das Objekt entstand unter der neuen: Er wartet; nach der wiederholten Ablösung läuft er. Umkehrung belegt: Er läuft sofort. Neue Fassung allein mit anderer `connectorId` ohne Nachweis: `CAPABILITY_MISSING`. (h) Unbestimmt, alle übrigen Nachweise vorhanden, je eigener Lauf: Ablösung mit geändertem Schlüssel bei gleicher Umsetzung und gleichem Wert nach der Sicherung; dieselbe Ablösung erst nach dem Restore, der Entzug danach; nie freigegebene Bindung, deren alte Vorlage nach dem Restore freigegeben wird. Er wartet, nach der Bestätigung nicht mehr; eine nach dem Restore neu vorgelegte, nie freigegebene Bindung wartet nach der Freigabe nicht. (i) Ressource mit Eigentumsnachweis und Mitgliedern a und b, D1 zeigt a, b nicht, beide zu entziehen, D2 → D1 nicht belegt: Der Entzug von a wird während des Wartens einmal gesendet, für b nichts; der Auftrag bleibt in `RECONCILING` über mehr als `PROVISIONING_MAX_READ_RETRIES` Lesungen, ein `ADD_MEMBER` wartet. Erscheint a erneut, wird es erneut entzogen. Nach der Freigabe von D2 zeigt das Lesen b: Es wird entzogen, danach `VERIFIED`. Eigener Lauf mit `DELETE`: gesendet, nicht `VERIFIED`; nach der Freigabe von D2 und `ABSENT` ist er `VERIFIED`, nicht `QUARANTINED`. Eigener Lauf, offener `ADD_MEMBER` unter D1 in der Sicherung, Frist 10 Minuten, Operation mit `PTC-CT-15`: Der Entzug wird während des Wartens gesendet; kommt der Beleg vor dem Ende der Frist, ist er erst nach der Frist `VERIFIED`, endet die Frist zuerst, erst nach dem Beleg. Umkehrung belegt: Er läuft sofort, die Session trägt den früheren Wert; ebenso nach einem Rückwechsel vor der Sicherung. Geltende Fassung unverändert erneut vorgelegt und freigegeben: Er läuft. **`iam`:** Zwei Ziele derselben Art mit verschiedenen `settings`, der Nachweis einer Garantie umfasst allein die des ersten: Am zweiten zählt sie als `NONE`. Ein drittes mit anderem Host und Einstellungen, die der Nachweis umfasst: Die Garantie gilt ohne eigenen Nachweis |
    | `PRV-CT-106` | c), i) | Leere Liste, doppelter Teil, Teil in einem anderen derselben Liste, `target` neben einem weiteren, leerer Name, zwei Teile bei einer Klasse ohne `partField`, ein Teil über der Grenze: `SCHEMA_VALIDATION_FAILED`; genau an der Grenze gelingt. Name mit `*`: wörtlich, deckt keinen anderen. Andere Eingabereihenfolge: gleiche Ablage. Freigabe gegen Bindung eines anderen Mandanten, einer anderen Fachdomäne und von `iam`: letzter Teil gleich, Alias, enthaltend, enthalten, Verhältnis ohne Aussage: `BINDING_OVERLAP` ohne Namen; getrennt nach Aussage je Art: gelingt. Art mit der Form Kleinbuchstaben, Vorlage mit `Prod`: `SCHEMA_VALIDATION_FAILED`; Aliasse neben einer Aussage je Art: `BINDING_OVERLAP`; Aussage je Art ohne Form, `Prod` gegen `prod`: `BINDING_OVERLAP`. Zwei bisher getrennte Ziele von `iam` ohne Aussage: beide `ACTIVE`. Zwei gleichzeitige Freigaben mit gemeinsamem Teil: eine gelingt |
    | `PRV-CT-107` | e), i) | Klasse mit beobachtetem Feld, Bindung mit p1 und p2. Ziel zeigt p1, p2: Schreiben gelingt, das Feld steht in keiner Operation. Der Test fügt p9 im Ziel hinzu: Erweiterung, `REMOVE_MEMBER` und `DELETE` ohne Aufruf, `QUARANTINED` mit `FIELD_NOT_MANAGED`; die beiden letzten `PROTECTIVE_MEASURE_BLOCKED`. p9 entfällt, `RESUME`: Entzug `VERIFIED`. Feld fehlt in `FOUND` oder Verhältnis unbekannt: `WRITE_LOCKED`. Leere Liste und Soll in p1: gelingt. Connector weist Anlage bzw. einschränkendes Umhängen mit `FIELD_NOT_MANAGED` und mit `WRITE_LOCKED` ab: `QUARANTINED` mit diesem Code, beim Umhängen `PROTECTIVE_MEASURE_BLOCKED`. Anlage ohne nachgewiesene Bestimmung der Teile: `CAPABILITY_MISSING`, kein Aufruf. Geschriebenes Feld von p1 nach p2: gelingt; Ist p9, Soll p1: kein Aufruf; Bedarf mit p9: `FIELD_NOT_MANAGED`, fachliche Änderung zurückgerollt |
@@ -34942,6 +35039,7 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
    | `PRV-CT-201` | e), Negative (Fehler und Quarantäne) | Schutzmaßnahme, je eigener Lauf: `REJECTED`, erschöpfte lesende Wiederholungen, erschöpfte Versuche: `QUARANTINED` und genau einmal `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik. Wegen der Teile abgewiesen: ebenfalls genau einmal. Nach `RESUME` erneut in `QUARANTINED`: eine zweite Meldung. Gegenprobe: gewöhnlicher Entzug mit `REJECTED`: `QUARANTINED`, keine solche Meldung |
    | `PRV-CT-202` | e), f), i), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e) | Bindung mit zwei Ressourcen, je ein Mitglied zu entfernen, letzter Bedarf entfallen. Je eigener Lauf wartet der Auftrag mit `PORT_NOT_CONFIGURED`, mit `CONNECTOR_NOT_ADMITTED` und wegen fehlenden Nachweises: `retireBinding` ist `BINDING_IN_USE`. **Mit Rest:** nach `blockBinding` zeigt `bindingRemainder` zwei Ressourcen und zwei Entzüge; P1 `false`, P2 `true`: `RETIRED`, beide Aufträge `DISCARDED`, kein Aufruf des Connectors, ein `BINDING_ABANDONED`, je Ressource ein `REMOVAL_ABANDONED` in Audit und Outbox; eine neue Bindung im selben Bereich ist sofort freigebbar. `inSync` ist danach an beiden falsch, auch nach einem Neustart. Eigener Lauf: verwaist mit `REMOVE` ohne Freigabe, das letzte Lesen entsprach dem Sollzustand: nach der Stilllegung `inSync` falsch. **Abgewiesen,** je ohne Wirkung und auditiert: ohne manuelle Sperre, mit lebendem Bedarf, mit lebender Schutzmaßnahme, mit vorgelegter Nachfolgerin `BINDING_IN_USE`; Auftrag in `IN_PROGRESS` und Restore-Sperre `WRITE_LOCKED`; zweimal P1 `FOUR_EYES_VIOLATION`; ohne `BINDING_ABANDON` und für `iam` `ACCESS_DENIED`. **Brauchbarer Connector:** Entzug in `RETRYABLE`: `BINDING_IN_USE`, ebenso wenn die Quelle allein `UNAVAILABLE` liefert; in `QUARANTINED`: zulässig. Je einzeln: zurückgehaltener Entzug ohne Auftrag, `REMOVE` ohne Freigabe, `RECONCILING` mit Frist: `BINDING_IN_USE`. `RETRYABLE` hinter einem Aufruf ohne Frist, ohne `PTC-CT-15`: zulässig. Neu gestartete Instanz vor ihrer ersten Übergabe: `BINDING_IN_USE`. **Grund:** Der Rest nennt je Lauf den Grund; er ändert sich zwischen P1 und P2: `OBJECT_VERSION_CONFLICT`. Beide Ereignisse nennen Code und Grund. **Geändert** zwischen P1 und P2: `OBJECT_VERSION_CONFLICT`, danach bestätigt P2 als erste Person. **Gleichzeitig** entsteht ein Bedarf, beide Reihenfolgen: `BINDING_IN_USE` oder `BINDING_NOT_ACTIVE` für den Bedarf. Gleichzeitig mit `approveBinding` einer koordinierten Bindung, beide Reihenfolgen: kein `40P01`. **Offene Übernahme:** Absicht beendet, kein `ADOPTED`, kein neuer Auftrag |
    | `PRV-CT-203` | c), e), j), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang, Ressource einer Fachdomäne)“ | Steuerbare Uhr; ein Aufruf mit unbekanntem Ausgang, `lateEffectBound` 1 h, Bindung mit Rest stillgelegt. **Bis zum Ende der Frist:** Freigabe einer anderen Bindung im selben Bereich, auch eines anderen Mandanten, `BINDING_OVERLAP`; `areaHeld` wahr, `areaUntil` nennt das Ende. Danach gelingt sie, ohne Lesen. Neustart dazwischen: gleich. **Koordination:** Neue Bindung mit derselben nachgewiesenen `coordinationRef` vor dem Ende der Frist: `BINDING_OVERLAP`; eine schon freigegebene läuft weiter. Koordinierte Bindung eines anderen Mandanten: neue Fassung und Ablösung vor dem Ende der Frist gelingen. Je einzeln nach der Stilllegung: Eine schon freigegebene mit derselben `coordinationRef` nimmt den belegten Teil erst hinzu: `BINDING_OVERLAP`; ein schon übergebenes Ziel von `iam` nennt sie erst jetzt: `BLOCKED` mit `BINDING_OVERLAP`; eine Ablösung nimmt am selben Teil die Klasse des belegten Bereichs hinzu: `BINDING_OVERLAP`, die Vorgängerin läuft weiter; eine, die allein eine Klasse umbenennt, gelingt. Der Mandant der koordinierten Bindung wird vor dem Ende der Frist gelöscht: Danach nennt keine Zeile der Tabellen `blf_installation_prov_` seine `tenantId` oder `bindingId`; der belegte Eintrag besteht unverändert, und die Freigabe einer dritten Bindung bleibt `BINDING_OVERLAP`. **Ohne Frist:** nach beliebiger Zeit `BINDING_OVERLAP`. P1 und P2 mit `lateEffectsExcluded`: sofort freigebbar, je Person ein `LATE_EFFECTS_EXCLUDED`; allein P1: weiter belegt; verschiedene Werte: Der zweite Aufruf ersetzt den ersten und liefert `false`; P1 ändert den eigenen Wert: `false`; Neustart zwischen P1 und P2: P2 `true`. **Löschumfang:** Quellobjekt nach der Stilllegung gelöscht: Mit dem Ende des belegten Bereichs entfallen Ressource, `externalKey` und Eigentumsnachweis; ohne ungeklärten Aufruf sofort, auch ohne Vollständigkeitsbeleg. Ende der Frist ohne weitere Freigabe und ohne Umsetzung: Nach einem Arbeitslauf steht keine Angabe mehr, auch nicht in einem Auftrag. Freigabe eines anderen Mandanten nach der Frist, danach ein Arbeitslauf: keine Angabe mehr; nach der zweiten Bestätigung sofort. **Restore** mit Angabe auf den Stand vor der Stilllegung: Bindung und Aufträge bestehen, die erste Bestätigung nicht; `abandonBinding` ist `WRITE_LOCKED` und gelingt nach der Freigabe der Restore-Sperre |
+   | `PRV-CT-204` | e), i) | **Zeitgrenzen und Lease,** je eigene Initialisierung, für die Beispiel-Fachdomäne und für `iam`: Die Summe aus `TARGET_CONNECT_TIMEOUT` und `TARGET_REQUEST_TIMEOUT` ist gleich `ORDER_LEASE_DURATION`, größer, 1 ms kleiner; zwei Ziele, allein das zweite verletzt die Regel. Gleich, größer und zweites Ziel: `INSTALLATION_CONFIGURATION_INVALID` mit `ORDER_LEASE_DURATION` in `parameter`, kein Zugriff auf Datenhaltung und Ziel. 1 ms kleiner: Die Initialisierung gelingt |
 
 2. **Connector** (`PTC-CT-*`) für jede Umsetzung von `TargetConnector`:
 
@@ -34973,6 +35071,7 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
    | `PTC-CT-24` | Außer für `iam`, je Klasse mit `CREATE` oder Übernahme: `read`; der Test löscht das Objekt unmittelbar am Ziel und legt es unter demselben Schlüssel mit gleichem Inhalt neu an, ohne eine eindeutige Angabe der ersten Anlage zu übernehmen; `read`. Dazu ein `UPDATE` ohne Ersatz. Außerdem Ersatz nach dem Lesen der Bibliothek und vor `apply`, je Operation außer `CREATE`, auch `DELETE`; nimmt das Ziel die Kennung als Adresse oder Bedingung an, auch ein Ersatz unmittelbar vor dem schreibenden Zielaufruf. Dazu `list` vor und nach dem Ersatz | Vor dem Ersatz zeigt `identityField` eine nicht leere Kennung, und `list` zeigt sie für dasselbe Objekt vor und nach dem Ersatz ebenso wie `read`. Trägt sie ein Wert der Anlage, legt der Connector das erste Objekt an. Nach dem Ersatz zeigt `identityField` eine andere oder keine Kennung, nach dem `UPDATE` dieselbe. Bei Ersatz vor `apply` und, soweit geprüft, unmittelbar vor dem Zielaufruf: `REJECTED` mit `OWNERSHIP_MISSING`, das neue Objekt ist unverändert. Der Nachweis nennt, was die Kennung trägt. Verweigert das Ziel den Namen, führt er das als Grund |
    | `PTC-CT-26` | Außer für `iam`, je Klasse mit einem Wert der Anlage als Kennung und je einschränkender Operation, für die der Nachweis gelten soll: Kennung geleert, `apply` mit `confirmedState`. In eigenen Durchgängen ändert der Test das Objekt nach dem Lesen der Bibliothek, unmittelbar vor dem schreibenden Zielaufruf und ersetzt es dort durch eines mit anderem Inhalt und in einem weiteren durch eines mit gleichem Inhalt und einem anderen Wert unter `identityField`; dazu füllt er ein leeres Feld, setzt ein fremdes Merkmal und legt, wo das Ziel es zulässt, ein zweites Objekt unter demselben Schlüssel an, je über jeden Schreibweg des Ziels. Schließt eine Sperre das aus, belegt der Nachweis, dass jeder dieser Versuche scheitert oder erst danach wirkt. Kann ein Objekt der Klasse erlauben oder sperren, ändert ein Durchgang genau das; `FOUND` zeigt es vorher und nachher in einem Feld. Dazu der Abbruch der Verbindung unter der Sperre | Unverändertes Objekt: `APPLIED`, allein das Genannte entfernt. Geändertes oder ersetztes: `REJECTED` mit `OWNERSHIP_MISSING`, die Änderung des Tests steht unverändert. Nach dem Abbruch gelingt ein weiterer `apply`; wirksam ist nichts, was dieser oder ein anderer Aufruf nicht nennt |
    | `PTC-CT-27` | Außer für `iam`, für jedes Ziel, das ein Schreiben wegen einer Sperre oder offener Änderungen anderer ablehnt; je Operation. **Belegt** durch eine fremde Sperre und in eigenem Lauf durch fremde offene Änderungen, je über jeden Schreibweg des Ziels; `STOP`; Fehler vor dem Schreiben; danach freigegeben. **Nicht belegt:** Verbindung abgelehnt, Zeitüberschreitung, Anmeldung abgewiesen, Recht fehlt | **Belegt:** `STOPPED` mit deklariertem Grund, `beforeWrite` nicht gerufen, Ziel unverändert, die fremden Änderungen und die fremde Sperre bestehen weiter. Kann der Connector die Belegung an diesem Ziel vor dem schreibenden Aufruf weder feststellen noch durch eine eigene Sperre ausschließen, ist `beforeWrite` genau einmal gerufen, alles andere gleich; der Nachweis nennt das. Nach `STOP` und nach einem Fehler vor dem Schreiben kann ein anderer sofort sperren. Danach freigegeben: Derselbe Aufruf ist `APPLIED`. **Nicht belegt:** nie `STOPPED` |
+   | `PTC-CT-28` | Je Operation, `read` und `list`, je Art von Zielaufruf darin (Anmeldung, Sperre, Lesen, Entwurf, Schreiben, Freigeben, Verwerfen): Das Ziel (a) verstummt vor der Antwort, (b) verstummt mitten in einem Teil, den der Connector braucht, (c) sendet dort weiter in kurzen Abständen, ohne zu enden, (d) verstummt schon beim Verbindungsaufbau, (e) verstummt nach dem Teil, mit dem der Ausgang feststeht. Ein Teil und eine Art von Aufruf, die es am Ziel nicht gibt, und ein Connector ohne Netzaufruf stehen als `notApplicable` mit Grund im Nachweis | Ende innerhalb der Grenze mit dem Ergebnis nach SPEC-678 Nr. 1 (Zeitgrenze), bei (d) innerhalb von `TARGET_CONNECT_TIMEOUT` und bei (e) mit dem festgestellten Ausgang; der nächste Aufruf gelingt |
 
 3. **Situationsklassifikation der Bibliothek** (`PRV-CT-40` bis `PRV-CT-68`), reguläre Fälle je Akzeptanzkriterium
    von [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs). Die Fälle tragen die
@@ -35790,3 +35889,9 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | `REG-E2E-019`: Eine von der Policy verweigerte Übergabe oder Aktivierung eines Regelpakets erzeugt kein Audit-Ereignis, wie SPEC-041 g) (4) festlegt (SPEC-466) |
 | 2026-12-23 | Klargestellt: Bei Keycloak bestimmen vollständige Kopfzeilen die Fehlerklasse; den Text braucht allein eine 2xx auf einen lesenden Aufruf und auf die Anforderung eines Tokens, und sein Ausbleiben oder Abreißen ist dort vorübergehend. Die Zeitgrenze je Aufruf schließt den Text ein (SPEC-135, SPEC-163) |
 | 2026-12-23 | Klargestellt: Bei einem Prozessbefehl geht die Abweisung wegen eines eigenen Vorteils einer verletzten Eindeutigkeit und einer gescheiterten Validierung vor; unter der Standwahl wirkt dann die Ereignisgrundlage (SPEC-401 Nr. 4 d), SPEC-440 Nr. 5) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
+| 2026-12-24 | Zeitgrenze für jeden Connector der Bibliothek: Der Verbindungsaufbau endet innerhalb von `TARGET_CONNECT_TIMEOUT`, der Zielaufruf danach samt dem Teil der Antwort, den der Connector braucht, innerhalb von `TARGET_REQUEST_TIMEOUT`; Ergebnis beim Ablauf je Art von Aufruf, gleiche Werte für Connector und Bibliothek, kein Abbruch durch die Bibliothek. Die Summe beider Werte ist kleiner als `ORDER_LEASE_DURATION`, sonst scheitert die Initialisierung mit `INSTALLATION_CONFIGURATION_INVALID`. Fälle `PTC-CT-28` und `PRV-CT-204` (SPEC-162 bis SPEC-164, SPEC-678 Nr. 1, SPEC-682 Nr. 1 und Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-24 | Klargestellt, Entzug aus dem Wert der Ereignisversion bei unbestimmtem Attribut: Betrifft erst der spätere Entzug eine hinzugekommene Identität, nennt das Audit am `EVALUATE_RULE` davor `UNDETERMINED_ATTRIBUTE` und am Befehl `ADDED_IDENTITY` (SPEC-123, SPEC-401 Nr. 4 h)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
+| 2026-12-24 | Restore im Audit präzisiert: Ketten ohne Prüfpunkt, ohne Ereignis und mit entfernter Kette, nach dem Restore angelegte Mandanten und nachgereichte Angabe; `gap` endet immer unmittelbar vor der neuen Nummer, jeder andere Bereich ist `CHECKPOINT_SEQUENCE_GAP`; fehlende `INSTALLATION_ID` bei bestehender Kette ist `INSTALLATION_CONFIGURATION_INVALID`; ein Eintrag für einen unbekannten Mandanten ergibt `WARN`; bei nicht erreichbarem Schlüssel gelingt die Initialisierung, und der Prüfpunkt wird allein mit der Restore-Angabe des Betreibers nachgeholt. `recordRestore` und `recordInstallationRestore` nehmen `restoredAt` entgegen; `recordRestore` liefert, ob der Mandant zum wiederhergestellten Bestand gehört, und `applyRestore` erhält diese Mandanten; eine weitere Initialisierung mit derselben Angabe lässt seither Entstandenes unberührt; bei schadhaftem jüngstem Prüfpunkt gilt der Anker des jüngsten mit gültiger Signatur, bei allein fehlendem Schlüssel sein eigener; eine Zustimmung zum Aufheben einer Sperre endet nur, wenn die Angabe erstmals wirkt (SPEC-986 Nr. 5); die Prüfung bei der Initialisierung läuft ohne `lastKnownSequence` (SPEC-113, SPEC-222 Nr. 5, SPEC-352 Nr. 4, SPEC-354, SPEC-428 Nr. 1, Nr. 3 g) und Nr. 6, SPEC-482 Nr. 5, SPEC-655 Nr. 3 d)) ([LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
+| 2026-12-24 | Lease eines Provisionierungsauftrags: Der Worker verlängert sie allein zwischen zwei Aufrufen des Connectors und mit jedem `PROCEED`. Reicht ihr Rest vor dem ersten `PROCEED` nicht, geht der Auftrag nach `RETRYABLE`, und das zählt als lesende Wiederholung. Folge eines hängenden Connectors genannt, `PRV-CT-05` ergänzt (SPEC-119 Nr. 3, SPEC-164, SPEC-210, SPEC-678 Nr. 1, SPEC-682 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-24 | Lease eines Provisionierungsauftrags, ergänzt: Läuft sie ohne schreibenden Aufruf ab oder reicht ihr Rest vor dem ersten `PROCEED` nicht, trägt der Auftrag `CONNECTOR_RETRYABLE`. Ist der Ausgang eines früheren Aufrufs noch unbekannt, führt der zu kurze Rest nach `RECONCILING` statt nach `RETRYABLE`. `PRV-CT-05` ergänzt (SPEC-013, SPEC-119 Nr. 3, SPEC-210, SPEC-682 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-24 | Letzter Restore eines Mandanten: Die Zeile in `blf_restore` entsteht in der Transaktion des Ereignisses `AUDIT_RESTORE`, auch wenn der Prüfpunkt noch aussteht, und trägt je Mandant eine eigene laufende `position`; `lastRestoreId` folgt der höchsten `position`; `PRV-CT-104` um Signaturausfall und zweiten Restore ergänzt und auch an PostgreSQL (SPEC-446 Nr. 5 und Nr. 7 e), SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
