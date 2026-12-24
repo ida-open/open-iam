@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-235` Nr. 1 · `SPEC-388` Nr. 1 · `SPEC-101` · `SPEC-082` (`ARCH-NEG-11`, Aufruf von
 `keys`) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-634.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
