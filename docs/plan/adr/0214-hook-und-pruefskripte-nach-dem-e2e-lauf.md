@@ -1,6 +1,6 @@
 # ADR-0214: Hook- und Prüfskripte lösen nach den E2E-Läufen der Closure keinen zweiten Lauf aus
 
-**Status:** Proposed
+**Status:** Deprecated (nie angenommen, vom Operator verworfen)
 
 **Datum:** 2026-12-24
 
@@ -183,6 +183,13 @@ einer gelisteten Datei verursacht hat (ein Fall; festgehalten in der Closure-Not
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-24 | Proposed | — |
+| 2026-12-24 | Deprecated: vom Operator verworfen, ohne je angenommen zu sein | — |
+
+**Vermerk (2026-12-24).** Der Operator hat die Entscheidung verworfen. Grund: Die Liste umfasst nur sechs Dateien, und
+kein Fall ist belegt, in dem allein ein solches Skript einen zweiten E2E-Durchgang ausgelöst hat; Liste und Abgleich
+lohnen dafür nicht. Der Entwurf der Spezifikation und der Bau entfallen.
+[ADR-0112](0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) gilt unverändert; die Teilablösung im Kopf ist
+nie wirksam geworden, ebenso `Schärft:`. Die Nummer 0214 wird nicht neu vergeben.
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**. Spätere Korrekturen oder Schärfungen entstehen
 als neue ADR mit `Supersedes ADR-0214`.
