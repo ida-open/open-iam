@@ -99,8 +99,8 @@ daran wartet, wirkt nach der Behebung genau einmal, vorher nicht.
 - **Erkennen:** Der Zähler `blf.process.step.deferred` steigt je Durchlauf um 1; `code` nennt die Ursache. Je Durchlauf
   gibt es einen Logeintrag mit `tenant_id`, `correlation_id`, `instance_id`, `step_id` und `code`. Alarmieren Sie, wenn
   der Zähler fortgesetzt steigt. Ohne gebundenen Beobachtungs-Adapter gibt es nur die Logeinträge.
-- **Beheben:** Bei `PSEUDONYMIZATION_UNAVAILABLE` prüfen Sie Schlüsselverwaltung, Tresor und Schlüsselbestand. Bleibt der
-  Code bei einer einzelnen Instanz, obwohl die Schlüsselverwaltung antwortet, kann eine gespeicherte Form beschädigt
+- **Beheben:** Bei `PSEUDONYMIZATION_UNAVAILABLE` prüfen Sie Schlüsselverwaltung, Tresor und Schlüsselbestand. Bleibt
+  der Code bei einer einzelnen Instanz, obwohl die Schlüsselverwaltung antwortet, kann eine gespeicherte Form beschädigt
   sein. Bei den Codes der Policy gehen Sie nach
   [Wenn die Policy ausfällt](autorisierung-einrichten.md#wenn-die-policy-ausfällt) vor.
 - **Danach** ist nichts zu tun: Die Instanz läuft spätestens nach 5 Minuten weiter. Soll sie nicht weiterlaufen, legen

@@ -184,10 +184,10 @@ installiert sie den Hinweg je Migrationspaar und liest den Bestand im Schema des
 liegen allein unter `ddl/upgrade-vorher/module/`, die Zielschemas sind die Kopien unter `ddl/referenzschema/module/`
 oder das Ausgangsschema des nächsten Paars: bei `process-waiting-upgrade` das von `process-start-key-upgrade`, bei
 diesem das von `process-original-state-upgrade`, bei jenem das von `process-step-deferrals-upgrade`. Nach den vier
-Prozess-Hinwegen und dem Nachschritt `postgresql-process-start-key.sql` trägt eine Bestandsinstanz ihren gewöhnlichen Startschlüssel
-ohne Ereignisversion, Urheber, Belegfelder und Zahl der Durchläufe ohne Versuch. Nach
-`process-original-state-upgrade` allein behält eine Instanz mit
-Startschlüssel ihre Werte, beginnt an den vier Belegfeldern ohne Wert und liest Einträge, leere Listen, 0 und keinen
+Prozess-Hinwegen und dem Nachschritt `postgresql-process-start-key.sql` trägt eine Bestandsinstanz ihren
+gewöhnlichen Startschlüssel ohne Ereignisversion, Urheber, Belegfelder und Zahl der Durchläufe ohne Versuch. Nach
+`process-original-state-upgrade` allein behält eine Instanz mit Startschlüssel ihre Werte, beginnt an den
+vier Belegfeldern ohne Wert und liest Einträge, leere Listen, 0 und keinen
 Wert je so, wie sie geschrieben sind. Nach `process-step-deferrals-upgrade` allein behält eine Instanz mit
 Belegfeldern ihre Werte und beginnt an `step_deferrals` ohne Wert; Bestand und neue Zeile nehmen danach Zahlen an.
 Eine Folgeanlage mit derselben Triggerkennung kommt hinzu, eine wiederholte

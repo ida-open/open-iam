@@ -103,6 +103,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`, `ProcessTransitions.kt`, `ProcessKernel.kt` | update | Feld, Übergänge, Fehlerbuchung, Zähler und Log |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | `ObservabilityPort` an den Prozesskern |
 | `StepDeferralSignals.kt` (`blf-process`) | neu | Zähler und Logeintrag nach dem Commit; ohne Port geht der Eintrag an `System.Logger` (`SPEC-455` Nr. 5) |
+| `StepFailure.kt` (`blf-process`) | neu | Code, Ereignis und Ladeabweisung eines gescheiterten Durchlaufs und das Backoff, aus dem Kern gelöst (`SPEC-178`, `SPEC-180`) |
 | `ProcessClaimPlanner.kt` (`blf-process`) | update | `PSEUDONYMIZATION_UNAVAILABLE` ist ein Auswertungsfehler der Leseprobe am erschöpften Budget (`SPEC-457` Nr. 2) |
 | `ProcessStepDeferralTest.kt`, `ProcessDeferralWorld.kt`, `ProcessWorld.kt` (`blf-testing`, Testquellsatz) | neu / neu / update | D1 bis D8 am Kern über den gebundenen Doubles, die Signale über `MemoryObservability` ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)) |
 | `ProcessInstancesTest.kt`, `ProcessKernelGrundlageTest.kt`, `ProcessUndeterminedAttributeTest.kt` (`blf-process`) | update | D9 (Lesen, Anlage, bisherige JVM-Formen), Leseprobe, geänderte Erwartung des Falls V8 |

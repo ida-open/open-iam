@@ -261,8 +261,8 @@ bindet sie ohne Schemaänderung an den neuen Schlüssel:
 Führen Sie ihn bei angehaltener Anwendung in einer Transaktion aus; er sperrt die Prozesstabelle selbst. Ob er an Ihrem
 Bestand läuft und welche Paare dazukommen, sagt die
 [Tabelle der Bestände](#prozesswartezeiten-und-aufträge-nachrüsten). An einem Bestand mit Startschlüssel und ohne
-Belegfelder laufen die Paare 3 und 4 und danach dieser Nachschritt, in derselben oder in einer eigenen Transaktion. Starten Sie die
-neue Anwendung erst nach dem letzten Commit.
+Belegfelder laufen die Paare 3 und 4 und danach dieser Nachschritt, in derselben oder in einer eigenen
+Transaktion. Starten Sie die neue Anwendung erst nach dem letzten Commit.
 
 Läuft die neue Anwendung vor dem Nachschritt, findet sie eine Bestandszeile mit altem Schlüssel nicht. Wählt dann ein
 Schritt ihrer Elterninstanz bei der gesperrten Version ihres Ereignisses den Stand des Auslösers wegen einer
