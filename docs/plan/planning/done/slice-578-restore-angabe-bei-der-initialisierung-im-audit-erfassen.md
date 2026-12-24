@@ -134,7 +134,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] `SPEC-542` Anm. 10 Nr. 7 ist ausgelöst (Dateien unter `referenzanwendung/`): Die Closure fährt alle E2E-Targets
       nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün. — Exit 0 auf `4be8e4e93`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün. — Exit 0 auf `4be8e4e93` und auf `main` (`4ce502cbe`).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -474,7 +474,7 @@ der E2E-Targets nennen `4be8e4e93` mit sauberem Arbeitsbaum: `make e2e-embedded`
 14 Fälle und der ganze Weg, kein Fehler, keiner übersprungen. Danach ändern sich allein Dateien unter `docs/`; nach
 `SPEC-542` Anm. 10 Nr. 6 b) gelten beide Läufe weiter. `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
 
-- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice, dort auch `make spec-abdeckung`.
+- **Lauf auf `main`:** `make spec-abdeckung` (Matrix unverändert) und `make gates` auf `4ce502cbe`, je Exit 0.
 - **Übergaben:**
   - [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) M-12: Der Löschlauf
     entfernt die Marken je `restoreId` beim Übergang nach `DELETED` noch einmal; ein Start mit Angabe kann sie bis dahin

@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.131.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.132.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-24
 
@@ -686,10 +686,13 @@ Die Ereignisse der Neubewertung externer Entscheidungen werden dauerhaft und wie
 Reihenfolgewechsel reaktivieren keine Erlaubnis (LH-FA-61 b)).
 
 Ereignisse eines Prozesses: Ein Prozess wartet und beginnt allein auf Ereignisse, die das Framework führt oder die
-Anwendung im Code deklariert, und erzeugt allein deklarierte. Er beginnt keine Instanz für ein Ereignis, das entstand,
-bevor er wirksam wurde; wirksam ist er seit der Aktivierung, seit der er ununterbrochen in einem aktiven Stand steht,
-auch wenn das Ereignis erst danach zugestellt wird. Weichen die Uhren der Instanzen ab, ist die richtige Einordnung
-eines Ereignisses nahe der Aktivierung nicht zugesagt.
+Anwendung im Code deklariert, und erzeugt allein deklarierte. Prozesse eines Mandanten, die einander über deklarierte
+Ereignisse im Kreis beginnen lassen, auch ein Prozess sich selbst, werden nicht wirksam: Die Veröffentlichung wird mit
+einem konkreten Validierungsfehler abgewiesen. Nicht zugesagt ist, dass Kreise über Änderungen von Objekten, Beziehungen
+oder Zuweisungen, über Activities oder über Verbraucher außerhalb der Prozesse erkannt werden. Ein Prozess beginnt keine
+Instanz für ein Ereignis, das entstand, bevor er wirksam wurde; wirksam ist er seit der Aktivierung, seit der er
+ununterbrochen in einem aktiven Stand steht, auch wenn das Ereignis erst danach zugestellt wird. Weichen die Uhren der
+Instanzen ab, ist die richtige Einordnung eines Ereignisses nahe der Aktivierung nicht zugesagt.
 
 Warten auf ein Ereignis: Ob ein erwartetes Ereignis verarbeitet wird, bevor oder nachdem die wartende Instanz besteht,
 ändert nicht, ob es zählt. Ein Ereignis, das vor dem auslösenden entstand, zählt nicht. Weichen die Uhren der Instanzen
@@ -746,6 +749,12 @@ Betreiberanleitung muss das nennen und für den Zustellstand mehrere Kopien verl
 - **Negative:** Gegeben: Ein Prozessentwurf enthält einen unbekannten Step-Typ, einen unbekannten Ereignistyp oder eine
   nicht erlaubte Aktion. Wenn: die Veröffentlichung versucht wird. Dann: die Definition wird mit einem konkreten
   Validierungsfehler abgewiesen.
+- **Negative (Kreis deklarierter Ereignisse):** Gegeben: Ein aktiver Prozess, der auf Ereignis A beginnt und B erzeugt,
+  und ein Paket mit einem Prozess für denselben Objekttyp, der auf B beginnt und A erzeugt; dazu ein Paket mit einem
+  Prozess, der sein eigenes Auslöseereignis erzeugt. Wenn: die beiden Pakete veröffentlicht werden sollen. Dann: wird
+  jede dieser Veröffentlichungen mit einem konkreten Validierungsfehler abgewiesen, der bisherige Stand bleibt aktiv,
+  und nach den abgewiesenen Prozessen entsteht keine Instanz. Gilt der zweite Prozess für einen anderen Objekttyp als
+  der erste, wird sein Paket wirksam.
 - **Negative (Freigabe):** Gegeben: Eine Prozessdefinition mit nur einer Unterschrift, eine mit zwei Unterschriften
   derselben Person und eine nach der Freigabe geänderte. Wenn: jede veröffentlicht werden soll und danach ein passendes
   Ereignis eintrifft. Dann: wird jede Veröffentlichung abgewiesen und auditiert, und es entsteht keine Instanz nach ihr.
@@ -8542,3 +8551,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.129.0 | 2026-12-23 | Scheitern einer Verarbeitung durch eine spätere Änderung: Wird eine Angabe des auslösenden Objekts nach dem Auslöser geändert, erneut gesetzt oder entfernt und scheitert deshalb ein Schritt, hält das einen späteren Entzug einer Rolle oder Beziehung nicht auf; die Verarbeitung lässt aus, was nicht entzieht (LH-FA-50 g), ergänzt, und „Boundary (Scheitern durch spätere Änderung)“, neu) | — |
 | 0.130.0 | 2026-12-24 | Verbindungen zu Zielsystemen über SSH: Transportabsicherung mit vorab hinterlegtem Schlüssel der Gegenstelle oder Zertifikat einer hinterlegten Stelle, Prüfung nicht abschaltbar, Verfahren und Anmeldung nach der Technischen Richtlinie mit ausgewiesener Abweichung je Zielsystem (LH-FA-15 e) mit „Boundary (SSH, Wechsel des Schlüssels)“, „Boundary (SSH-Abweichung)“ und „Negative (SSH)“, neu; Glossar „Transportabsicherung“); BSI TR-02102-4 in der Version 2026-01 (LH-RB-14) | — |
 | 0.131.0 | 2026-12-24 | Gescheiterte Transportabsicherung: Außerhalb der IAM-Provisionierung wartet der Auftrag, wird sofort gemeldet und läuft nach der Reparatur ohne Entscheidung einer Person weiter; für die IAM-Provisionierung bleibt es beim dauerhaften Fehlerstatus (LH-FA-05 d) und „Negative (Transport)“, LH-FA-62 f) und „Boundary (Transportabsicherung)“, neu, LH-FA-15 „Negative (SSH)“) | — |
+| 0.132.0 | 2026-12-24 | Kein Kreis deklarierter Ereignisse: Prozesse eines Mandanten, die einander oder sich selbst am selben Objekt über deklarierte Ereignisse ohne Ende beginnen lassen könnten, werden bei der Veröffentlichung abgewiesen; Kreise über Änderungen von Daten, Activities und Verbraucher sind nicht erfasst (LH-FA-04 „Ereignisse eines Prozesses“, ergänzt, und „Negative (Kreis deklarierter Ereignisse)“, neu) | — |
