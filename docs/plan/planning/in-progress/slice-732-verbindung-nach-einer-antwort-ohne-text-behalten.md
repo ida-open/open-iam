@@ -16,7 +16,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
 
 **Berührte Spec-Stellen:** gelesen und nicht geändert: `SPEC-135` („Text der Antwort“, Zeilen zu Timeout und
-Verbindungsabbruch) · `SPEC-163` · `SPEC-542` Anm. 10 Nr. 6 und Nr. 7
+Verbindungsabbruch) · `SPEC-141` Nr. 3 b) · `SPEC-163` · `SPEC-542` Anm. 10 Nr. 6 und Nr. 7
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-732.
 
@@ -29,7 +29,11 @@ Verbindungsabbruch) · `SPEC-163` · `SPEC-542` Anm. 10 Nr. 6 und Nr. 7
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
 
 **Ziel:** Nach einer Antwort ohne Text nutzt der Keycloak-Connector dieselbe Verbindung für den nächsten Aufruf, auch
-unter Last.
+unter Last. Eine Gegenstelle ohne TLS endet immer mit `TRANSPORT_NOT_SECURED`, auch wenn der `HttpClient` den Fehler
+verpackt.
+
+**Ergänzt am 2026-12-24, Grund:** Der Durchlauf dieses Slice stieß auf den zweiten Fehler (§3). Er liegt in derselben
+Klasse und macht `make test` in jedem Slice unzuverlässig.
 
 **Befund:** `UnneededText` in `Transport.kt` meldete sein Ergebnis vor diesem Slice schon mit den Kopfzeilen. Bei 200
 mit `Content-Length: 0` hatte die Plattform die Verbindung dann womöglich noch nicht zurückgelegt, und der nächste
@@ -41,7 +45,10 @@ Das KDoc von `UnneededText` und die Zelle Z-13 aus slice-714 stimmten nicht. Erg
 waren nicht betroffen; im Betrieb kostete es zusätzliche TLS-Handshakes.
 
 **Grundlage:** Die Spezifikation sagt die Wiederverwendung einer Verbindung nicht zu, weder in `SPEC-135` noch in
-`SPEC-163`. Der Slice stellt her, was KDoc und Fall des Connectors nennen, und ändert die Spezifikation nicht.
+`SPEC-163`. Der Slice stellt her, was KDoc und Fall des Connectors nennen, und ändert die Spezifikation nicht. Das
+dauerhafte Ende ohne TLS verlangen `SPEC-141` Nr. 3 b) und
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) (Negative); neu festgelegt wird
+nichts.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -50,6 +57,8 @@ waren nicht betroffen; im Betrieb kostete es zusätzliche TLS-Handshakes.
   Connector nicht auf sie warten; der Abbruch schließt die Verbindung weiter.
 - Die Hülle um den TLS-Fehler in `NeededText.onError` —
   [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) entscheidet darüber.
+- Andere verpackte Fehler aus dem TLS-Aufbau, etwa ein Alert `internal_error` der Gegenstelle — `Transport` kann sie
+  nicht sicher von einem Fehler nach dem Senden unterscheiden (§3). Sie enden wie bisher als Verbindungsabbruch.
 
 ## 2. Definition of Done
 
@@ -58,11 +67,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Verbindung bleibt:** Eine Antwort ohne angekündigten Text endet erst, wenn die Plattform sie abgeschlossen hat.
-      V-1 bis V-3 sind grün, ihre Mutationen rot; das KDoc von `UnneededText` nennt genau dieses Verhalten.
+      V-1 bis V-3 sind grün, ihre Mutationen rot; das KDoc von `UnneededText` nennt genau dieses Verhalten. Der Fall
+      „eine Antwort ohne Text behält die Verbindung“ trägt kein `@spec SPEC-135` mehr (§3).
 - [ ] **Kein Hänger:** Angekündigter Text wird weiter abgebrochen, ein Fehler beendet die Antwort, und die Zeitgrenze
       des Aufrufs gilt; stehen die Kopfzeilen bei ihrem Ablauf fest, zählt ihr Status. V-4 bis V-7 sind grün, ihre
       Mutationen rot.
-- [ ] **Tag:** Der Fall „eine Antwort ohne Text behält die Verbindung“ trägt kein `@spec SPEC-135` mehr (§3).
+- [ ] **Gegenstelle ohne TLS:** Sie endet mit `TRANSPORT_NOT_SECURED`, verpackt oder nicht, lesend und schreibend. Ein
+      Abbruch, nach dem die Anfrage gesendet sein kann, behält seine Klasse. V-8 bis V-10 sind grün, ihre Mutationen
+      rot; die Lastmessung aus §7 ergibt danach auf JDK 21 und 25 kein `RETRYABLE`.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -97,10 +109,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Transport.kt` | update | `UnneededText`: Mit angekündigtem Text ist das Ergebnis sofort da. Ohne einen ist es mit `onComplete` oder `onError` da; KDoc dazu. Für V-2 und V-5 ist die Klasse im Modul sichtbar (`internal`). `Transport.send` merkt sich die Kopfzeilen und liefert nach Ablauf, Abbruch und Unterbrechung deren Status (V-7) |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Transport.kt` | update | `UnneededText`: Mit angekündigtem Text ist das Ergebnis sofort da. Ohne einen ist es mit `onComplete` oder `onError` da; KDoc dazu. Für V-2 und V-5 ist die Klasse im Modul sichtbar (`internal`). `Transport.send` merkt sich die Kopfzeilen und liefert nach Ablauf, Abbruch und Unterbrechung deren Status (V-7). `classified` erkennt die verpackte Meldung einer Gegenstelle ohne TLS (V-8) |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetDeadlineTest.kt` | update | V-1, V-3, V-4 und V-6; Tag am Fall aus Z-13 |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/UnneededTextTest.kt` | neu | V-2 und V-5 unmittelbar am Empfänger, ohne Netz und ohne Last |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TransportTest.kt` | neu | V-7 an `Transport` mit einem gestellten `HttpClient`, ohne Netz und ohne Last |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TransportTest.kt` | neu | V-7 bis V-9 an `Transport` mit einem gestellten `HttpClient`, V-10 an der `SSLEngine` der JDK; ohne Netz und ohne Last |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TargetTestBase.kt` | update | `VerbatimServer` für V-4 und V-6: Der Server der JDK sendet weder einen Text bis zum Ende der Verbindung noch unvollständige Kopfzeilen |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel allein aus den Läufen |
 
@@ -115,6 +127,9 @@ Träger ist `make test` auf JDK 21 und 25.
 | V-5 Fehler | Empfänger ohne angekündigten Text: `onSubscribe`, danach `onError` | Ergebnis ist leer und fertig: Die Kopfzeilen liegen vor, der Status gilt | `onError` beendet nicht; `onError` macht den Ausgang zum Fehler |
 | V-6 Zeitgrenze | Entzug: Kopfzeilen mit 200 und `Content-Length: 0`, die Leerzeile danach fehlt | Ende an der Zeitgrenze mit `OUTCOME_UNKNOWN`, die Verbindung ist geschlossen | Warten auf die Antwort ohne Frist |
 | V-7 Ende nach den Kopfzeilen | Kopfzeilen mit Länge 0 und `Retry-After` liegen vor, der Abschluss fehlt; je ein Lauf mit Ablauf, Unterbrechung und Verbindungsabbruch: schreibend 200 und 429, lesend 403 und 200 | Status und `Retry-After` der Antwort; lesend 200 bleibt `RETRYABLE`; die Unterbrechung bleibt gesetzt | Stand vor V-7: Ablauf, Unterbrechung oder Abbruch verwirft den Status; `Retry-After` geht verloren; lesend 200 zählt schon mit den Kopfzeilen; die Unterbrechung geht verloren |
+| V-8 Gegenstelle ohne TLS, verpackt | Der `HttpClient` scheitert vor den Kopfzeilen mit `IOException`, Ursache ist die `SSLException` „Unrecognized SSL message, plaintext connection?“; je lesend und schreibend | `PERMANENT` mit `TRANSPORT_NOT_SECURED` | Prüfung nur der äußeren Ausnahme (Stand vor dieser Ergänzung) |
+| V-9 Andere Abbrüche | Vor den Kopfzeilen, je lesend und schreibend: `IOException` mit einer anderen `SSLException` (`bad_record_mac`) als Ursache; `IOException` ohne Ursache. Nach den Kopfzeilen: TLS-Fehler im Text einer lesenden 200 | Lesend `RETRYABLE`, schreibend `OUTCOME_UNKNOWN` | Suche nach einer `SSLException` in der ganzen Ursachenkette; jede `SSLException` als direkte Ursache |
+| V-10 Meldung der Plattform | `SSLEngine` als Client: Klartext als erste Antwort; Klartext nach vollständigem Handshake, TLS 1.2 und 1.3 | Als erste Antwort genau die Meldung aus V-8; nach dem Handshake eine andere oder keine Ausnahme | Anderer Text in der Konstante |
 
 Lässt sich die Mutation einer Zelle nicht wie genannt herstellen, nennt der Implementer hier eine andere, die dieselbe
 Erwartung bricht. Alle ließen sich wie genannt herstellen. Bei V-3 gibt die Mutation dazu die Eigenschaft
@@ -138,18 +153,24 @@ das ist kein Versäumnis.
 | DoD: ein Fehler beendet die Antwort | V-5, Unit |
 | `SPEC-135`: Klasse nach dem Status, ohne Warten auf den Text | V-4, V-7; Bestand Z-1, Z-5, Z-6 |
 | `SPEC-135`: Timeout bei einem schreibenden Aufruf | V-6 |
+| `SPEC-141` Nr. 3 b), [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative: ohne Absicherung dauerhaft `TRANSPORT_NOT_SECURED` | V-8, V-10; Bestand in `KeycloakTargetTest`; Lastmessung |
+| `SPEC-135`: Verbindungsabbruch lesend und schreibend | V-9 |
 | `SPEC-163`: Budget je Aufruf | V-6; Bestand Z-2 bis Z-4, Z-7 |
 | Fitness Function von [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) | Vertragsfälle je Connector: Bestand in `make contract-test`, unverändert; die übrigen Zeilen betrifft der Slice nicht |
 | Fitness Function von [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) und [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) | Läufe nach §2; kein eigener Fall |
 
-**Befund außerhalb des Umfangs, Gegenstelle ohne TLS:** `KeycloakTargetTest`, „eine Gegenstelle ohne TLS hinter https
-ist TRANSPORT_NOT_SECURED …“, war in `make test` auf `c8bcd9d9d` rot (JDK 21, `reasonCode` fehlt). Der Fall trifft einen
-Fehler im Connector, den schon `main` hat. Antwortet die Gegenstelle im Klartext, meldet der `HttpClient` der JDK das
-meist als `SSLException`, selten aber als `IOException` mit der `SSLException` als Ursache. `Transport.classified` sieht
-nur die äußere Ausnahme und meldet `RETRYABLE` statt `TRANSPORT_NOT_SECURED`. `SPEC-141` Nr. 3 b) und
-[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel)
-verlangen das dauerhafte Ende. Das betrifft jedes Ziel, das so antwortet, nicht allein den Testserver. Dieser Slice
-ändert daran nichts, weder am Connector noch am Fall; Messung in §7, Träger in §6.
+**Gegenstelle ohne TLS:** `KeycloakTargetTest`, „eine Gegenstelle ohne TLS hinter https ist TRANSPORT_NOT_SECURED …“,
+war in `make test` auf `c8bcd9d9d` rot (JDK 21, `reasonCode` fehlt). Den Fehler im Connector hat schon `main`. Antwortet
+die Gegenstelle im Klartext, meldet der `HttpClient` der JDK das meist als `SSLException`, selten aber als
+`IOException` mit der `SSLException` als Ursache. `Transport.classified` sah nur die äußere Ausnahme und meldete
+`RETRYABLE`. Das betrifft jedes Ziel, das so antwortet, nicht allein den Testserver.
+
+**Woran `Transport` ihn erkennt:** Am Typ geht es nicht. Bricht TLS nach dem Senden, kommt dieselbe Hülle um eine
+`SSLException`, und schreibend ist der Ausgang dann unbekannt (Messung in §7). Sicher ist allein die Meldung
+„Unrecognized SSL message, plaintext connection?“: JDK 21 und 25 werfen sie in `SSLEngineInputRecord` nur, solange die
+Gegenstelle noch keinen gültigen TLS-Satz geschickt hat. Bis dahin ist keine Anfrage gesendet. Die Meldung ist keine
+dokumentierte Zusage der Plattform; V-10 hält sie auf beiden JDKs. Ändert sie sich, gilt der Fehler wieder als
+Verbindungsabbruch, nie umgekehrt. Fehler des Aufbaus mit `SSLHandshakeException` verpackt der `HttpClient` nicht.
 
 **Zustandsraum:**
 
@@ -157,6 +178,7 @@ verlangen das dauerhafte Ende. Das betrifft jedes Ziel, das so antwortet, nicht 
 |---|---|
 | Aufruf | schreibend · lesend mit einem anderen Status als 2xx · lesend mit 2xx (V-7) |
 | Text | keiner: Länge 0 (V-1), 204 (V-3) · angekündigt: Länge größer 0, in Stücken, bis zum Ende der Verbindung (V-4) |
+| Fehler vor den Kopfzeilen | Gegenstelle ohne TLS, verpackt (V-8), unverpackt (Bestand in `KeycloakTargetTest`) · anderer TLS-Fehler, verpackt (V-9) · Abbruch ohne TLS-Fehler (V-9) |
 | Ende der Antwort | Abschluss (V-2) · Fehler (V-5) · Kopfzeilen unvollständig (V-6) · Ablauf, Unterbrechung oder Abbruch nach den Kopfzeilen, vor dem Abschluss (V-7) |
 
 ## 4. Trigger
@@ -188,10 +210,12 @@ Verifikation und Lerneintrag.
 
 - Dass die Plattform die Verbindung vor dem Abschluss zurücklegt, ist ihr Verhalten, keine dokumentierte Zusage; ein
   neues JDK kann es ändern. V-1 zeigt das ohne Last womöglich nicht. — **Ausgang:** offen bis zur Closure.
-- Eine Gegenstelle ohne TLS endet selten vorübergehend statt mit `TRANSPORT_NOT_SECURED` (§3). Der Fall in
-  `KeycloakTargetTest` kann deshalb in `make test` rot werden, unabhängig von diesem Slice. — **Ausgang:** offen. Er
-  braucht einen eigenen Träger, vorgeschlagen ist
-  [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) (TA-3).
+- Die Meldung, an der `Transport` eine Gegenstelle ohne TLS erkennt, kann ein neues JDK ändern. V-10 wird dann rot. —
+  **Ausgang:** offen bis zur Closure.
+- Ein anderer Fehler aus dem TLS-Aufbau kann verpackt als Verbindungsabbruch enden (§1). Eine eigene `SSLEngine`, die
+  Fehler vor dem Ende des Handshakes selbst kennzeichnet, schlösse das; vorgeschlagen für
+  [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md). — **Ausgang:** offen bis
+  zur Closure.
 
 ## 7. Closure-Notiz
 
