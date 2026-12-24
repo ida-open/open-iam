@@ -215,6 +215,16 @@ S die Sekunden bis `restoredAt`, n die `sequence` des neuen Prüfpunkts):
 **Abgrenzung zu R-6:** Die `IllegalArgumentException` vor `sign` ist kein Signaturausfall, der Zweig aus R-5 fängt sie
 nicht ab. Als nicht erreichbar zählen allein `keys`, die Wahl des Schlüssels und `sign` (`SPEC-458` Nr. 2).
 
+**Mutationen zu R-12.** Lauf am 2026-12-24 auf `5525577c4`, je Mutation eine eigene Umgebung mit PostgreSQL und
+Ablage, allein `RestoreAngabePostgresTest`. Rot ist jeweils der Fall „Restore mit getrennter Ablage wird einmal
+erfasst und wendet Löschung und Vermerk an“:
+
+| Mutation | Folge im Fall |
+|---|---|
+| Angabe beim zweiten Versuch verworfen (allein der erste Start des Prozesses mit Angabe reicht sie weiter) | keine Prüfung der Ketten im Ergebnis des Starts |
+| Angabe beim dritten Start doppelt erfasst (dieselbe `restoreId` gilt nicht als erfasst) | zweites `AUDIT_RESTORE` |
+| `Basiskomposition` reicht die Angabe nicht weiter | keine Prüfung der Ketten im Ergebnis des Starts |
+
 **Satztabelle.** Teststufe und rote Mutation stehen bei der Zelle.
 
 | Stelle | Aussage | Zelle, Träger oder Ausnahme mit Grund |
