@@ -40,7 +40,7 @@ Zeit nicht stellen und schläft deshalb.
 - Änderung an der Regel `SOLID-ZEIT-01`, ihrer Zone oder ihren Beispielen — der Slice erfüllt sie.
 - Eine öffentliche Uhr in `blf-policy` — kein Aufrufer braucht sie; sie wäre eine Zusage ohne Bedarf.
 - Dauer von `withinPolicyBudget` — sie misst die Lesesicht, nicht die Policy.
-- Schema-Berechtigungen in derselben Datei — [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md).
+- Schema-Berechtigungen in derselben Datei — [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md).
 
 ## 2. Definition of Done
 
@@ -160,7 +160,7 @@ Verifikation und Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) ändert dieselbe Klasse. Läuft er
+- [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) ändert dieselbe Klasse. Läuft er
   zuerst, wird §3 vor dem Start gegen den Bestand gelesen. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
