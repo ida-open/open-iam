@@ -1210,6 +1210,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    AuditWriter     { append(tx, scope, events[]) }                         // Umsetzung blf-security
    EventWriter     { append(tx, tenantId, entry: OutboxEntry) }            // Umsetzung blf-engine
    ProcessStarter  { start(tx, tenantId, entry: OutboxEntry) }             // Umsetzung blf-process
+   WaitingProcesses { process(tx, tenantId, entry: OutboxEntry) }          // Umsetzung blf-process
    Caller          { tenantId, principal { issuer, principalId, principalType },
                      identity? { identityId, kind: PERSON | SERVICE, active }, call: Call }   // Call: SPEC-382 Nr. 1
    CommandKey      { tenantId, caller: CommandCaller, operation, commandId }       // SPEC-443 Nr. 8
@@ -1283,14 +1284,15 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Unterzeichnenden als Menge (SPEC-402 Nr. 1 und Nr. 2). Ohne Teilnehmer ist die Aktivierung eines Pakets mit
      `processes` oder `processAborts` `PROCESS_DEFINITION_INVALID`; die übrigen Verträge sind Pflicht,
      `TargetRemovalParticipant` und `TargetBindingParticipant` allein mit `open-iam-provisioning`,
-     `TenantErasureParticipant` allein mit `open-iam-identity`, `ProcessStarter` allein mit `blf-process`. Der Katalog
-     erzeugt `RegularPublication` allein aus dem vollständig geprüften Stand in genau dieser aktiven Transaktion mit der
-     ausschließlichen Paketsperre. Der Wert trägt dessen vollständigen tatsächlichen Schlüssel, Inhalt und Ursprung
-     sowie die tatsächlich gehaltene Paketbindung. Die optionale `participation` bindet genau den im Katalog
-     angeschlossenen Teilnehmer und den tatsächlich in der Prüfung genutzten unveränderlichen Wert seiner
-     `declarations()`. `participation` fehlt genau dann, wenn kein Teilnehmer angeschlossen ist. Bei angeschlossenem
-     Teilnehmer ruft der Katalog auch bei leeren Prozess- und Abbruchlisten genau diesen mit dem unveränderlichen
-     Publikationskontext auf (SPEC-005 Nr. 7). Eine zweite Tx, andere Schlüssel, Herkunft oder Teilnahme ergeben keinen
+     `TenantErasureParticipant` allein mit `open-iam-identity`, `ProcessStarter` und `WaitingProcesses` allein mit
+     `blf-process`. Der Katalog erzeugt `RegularPublication` allein aus dem vollständig geprüften Stand in genau dieser
+     aktiven Transaktion mit der ausschließlichen Paketsperre. Der Wert trägt dessen vollständigen tatsächlichen
+     Schlüssel, Inhalt und Ursprung sowie die tatsächlich gehaltene Paketbindung. Die optionale `participation` bindet
+     genau den im Katalog angeschlossenen Teilnehmer und den tatsächlich in der Prüfung genutzten unveränderlichen Wert
+     seiner `declarations()`. `participation` fehlt genau dann, wenn kein Teilnehmer angeschlossen ist. Bei
+     angeschlossenem Teilnehmer ruft der Katalog auch bei leeren Prozess- und Abbruchlisten genau diesen mit dem
+     unveränderlichen Publikationskontext auf (SPEC-005 Nr. 7). Eine zweite Tx, andere Schlüssel, Herkunft oder
+     Teilnahme ergeben keinen
      Publikationswert. Die Modellaktivierung besitzt ihre separate bestehende Prüfung und Wirkung.
      `CatalogView.activatedSequence` liefert für einen exakt bezeichneten regulären `PUBLISHED`- oder `RETIRED`-Stand
      des Mandanten seine `sequence` aus Lebenszyklus und Entgegennahme (SPEC-041 f)), auch bei nicht ladbarem
@@ -1310,7 +1312,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Transaktion erreicht (Programmfehler des Schreibers); über den Broker empfangen, ist sie eine nicht lesbare
      Nachricht (SPEC-429 Nr. 6). Mit Messaging-Adapter ruft `ProcessStarter` allein die Verarbeitung der Rolle
      `process` (SPEC-429 Nr. 5 d)), über dieselben Bytes und dieselbe Ableitung. Ein Schreiber kennt den Prozesskern
-     nicht.
+     nicht. `WaitingProcesses` ruft allein `EVENT_PROCESSING` (SPEC-492 Nr. 3 a)): Er verarbeitet die Zeile nach
+     SPEC-462 Nr. 6 a) und c), führt einen festgelegten Abbruch aus (SPEC-005 Nr. 4 c)) und legt keine Instanz an. Ist
+     kein Prozesskern gebunden, setzt die Arbeit allein `handledAt`.
    - i) `CatalogView.deletionDeclarations` liefert für einen registrierten Zieltyp alle auf ihn gerichteten
      Relationsdeklarationen aus derselben Typregistrierung wie `snapshot` und `relation`, jede Relationsart einmal,
      einschließlich verwalteter Relationsarten und solcher mit gleichem Quell- und Zieltyp. `participantRequired` ist
@@ -10933,8 +10937,10 @@ LocalEventConsumer {                            // Vertrag in blf-api
      es auch das Anlegen der Instanzen im Commit verlangt (SPEC-454 Nr. 7).
 4. **Verarbeitung der Instanzen:** Das `CauseSet` stammt aus der Zeile (SPEC-402 Nr. 3 a)). Ein Prüfwert wird nicht
    verglichen, und eine Zeile ohne `sentAt` ist nicht abgelaufen (SPEC-402 Nr. 3 c)).
-5. **Mandant:** In einem gesperrten Mandanten gilt wie für den Versand SPEC-301 Nr. 6 a); die Verarbeitung der
-   Instanzen folgt dem Empfang über `MessageIntakePort`.
+5. **Mandant:** In einem gesperrten Mandanten gilt für die Zustellung an Verbraucher wie für den Versand SPEC-301
+   Nr. 6 a). Die Verarbeitung der Instanzen ruht (SPEC-301 Nr. 6 a)): `handledAt` bleibt leer, und die Zeile wird
+   verarbeitet, sobald der Mandant wieder `ACTIVE` ist (`RESUME`, `CANCEL_DELETION`). Der Löschlauf entfernt sie mit den
+   Ereignissen der Outbox (SPEC-301 Nr. 5 b)).
 6. **Lauf:** Beide Teile sind Hintergrundarbeit über `BackgroundWorkPort` (SPEC-486), nach dem Commit, nach der
    Initialisierung und nach dem Backoff eines gescheiterten Versuchs, nie vor `READY` und nicht nach `shutdown`
    (SPEC-428). Mit Messaging-Adapter sind sie ohne Wirkung.
@@ -17959,7 +17965,7 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 | `blf-model` | BLF-Kern: domänenneutrale Typen; Ausdruck, Regel und Prozessdefinition mit ihrem Lesen aus der kanonischen Form (SPEC-460 bis SPEC-463) | `blf-api` soweit erforderlich | IAM, Framework-Adapter |
 | `blf-rules` | BLF-Kern: deklarative Syntax/Validierung | `blf-api`, `blf-model` | Beliebiger Kunden-Code, I/O |
 | `blf-engine` | BLF-Kern: Auswertung/Dependencies; Umsetzung von `UndeterminedValuePort` (SPEC-403) und `UnknownCausesPort` (SPEC-994) und `FrameworkLifecycle` (SPEC-428); Object-Komponente: `ObjectCommandPort`, `ObjectQueryPort` und `ObjectWriter` (SPEC-440); Umsetzung von `StepEvaluation` (SPEC-457); Umsetzung von `RecalculationJobPort` (SPEC-489); Zustellung ohne Messaging-Adapter (SPEC-492); `EventWriter` (SPEC-440 Nr. 6) | `blf-rules`, `blf-model`, `blf-api` | Kafka, NATS, Spring, Micronaut, DB-Treiber |
-| `blf-process` | BLF-Kern: generischer Prozesskern; Umsetzung von `ProcessStepPort` (SPEC-454) und `ProcessInstanceQueryPort` (SPEC-491); `ProcessStarter` (SPEC-440 Nr. 6) | `blf-api`, `blf-model` | Konkrete Workflow-Engine |
+| `blf-process` | BLF-Kern: generischer Prozesskern; Umsetzung von `ProcessStepPort` (SPEC-454) und `ProcessInstanceQueryPort` (SPEC-491); `ProcessStarter` und `WaitingProcesses` (SPEC-440 Nr. 6) | `blf-api`, `blf-model` | Konkrete Workflow-Engine |
 | `blf-catalog` | BLF-Kern: Paket-/Snapshot-Verträge mit Freigabenachweis, Allowlist und Entgegennahme (SPEC-041, SPEC-336); Typregistratur, Snapshot-Ableitung und Vergleich (SPEC-253, SPEC-255); `CatalogView` (SPEC-440 Nr. 6); Umsetzung von `SchemaQueryPort` und `SnapshotComparator` (SPEC-255) | `blf-api`, `blf-model`, `blf-rules` | Remote-Transport im Kern |
 | `blf-security` | BLF-Kern: Security-Kontext/Policies; Pseudonymisierung (Verfahren, Rückführung, Läufe, SPEC-236); Bindungen des Betreibers (SPEC-357); Autorisierungsschritt, `AuditWriter`, `CommandLedger`, `OperatorDeclarations` und `TenantErasureParticipant` (SPEC-440 Nr. 6); Umsetzung von `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort` und `AuditRecovery` (SPEC-481, SPEC-482, SPEC-484); Umsetzung von `TrustProtection` und Aufruf von `DecisionInvalidation` bei Sperren und Fassungen (SPEC-646 Nr. 3 c), SPEC-653 Nr. 2 g)); Umsetzung von `TransportSecurity` und `TransportSecurityFactory` (SPEC-267 Nr. 1 a)); Umsetzung von `SshSecurity` (SPEC-1005 Nr. 2) | `blf-api`, `blf-model`; Kryptographie des JDK | IAM-Policy-Implementierung |
 | `blf-policy` | BLF-Kern: ausgelieferte Umsetzung der Policy mit Berechtigungsmodell, Prüffällen, Prüfung auf eigene Vorteile und Berechtigungsabfragen (SPEC-382 bis SPEC-388); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | IAM, Adapter, eigener Datenbestand; Pflichtabhängigkeit eines anderen Moduls |
@@ -36429,3 +36435,4 @@ Ziel nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, i
 | 2026-12-24 | Klargestellt, deklarierte Ereignisse: Form des Namens ohne führende Null und Vorrang aller Namen des Frameworks, auch nicht eingebundener Module; ein erneut erreichter `EMIT_EVENT` erzeugt ein weiteres Ereignis; ein selbst erzeugtes Ereignis erfüllt einen späteren Warteschritt; `typeId` nach dem Löschen des Objekts (SPEC-005 Nr. 5 a), SPEC-462 Nr. 1 und Nr. 6, SPEC-465 Nr. 4 und Nr. 5) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
 | 2026-12-24 | Lastenheft 0.132.0: kein Kreis über deklarierte Ereignistypen zwischen Prozessen für denselben Objekttyp, geprüft bei Übergabe und Aktivierung, `PROCESS_DEFINITION_INVALID` (SPEC-005 Nr. 5 d), SPEC-120, REG-E2E-020) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
 | 2026-12-24 | Klargestellt: Eine ungültige `restoreId` ergibt nicht `INITIALIZATION_STATE_INVALID`; der Konstruktor von `RestoreNotice` weist sie ab (SPEC-428 Nr. 6) ([LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)) |
+| 2026-12-24 | Klargestellt, Zustellung ohne Messaging-Adapter: Im gesperrten Mandanten ruht die Verarbeitung der wartenden Instanzen und läuft, sobald er wieder `ACTIVE` ist; der Vertrag `WaitingProcesses` trennt sie von der Anlage durch `ProcessStarter` (SPEC-492 Nr. 5, SPEC-440 Nr. 6 g) und h)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung)) |

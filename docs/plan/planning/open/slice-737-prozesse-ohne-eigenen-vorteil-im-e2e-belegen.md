@@ -140,7 +140,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)); offen ist allein die Freigabe des Baus.
 
 **Start** (`next` → `in-progress`):
-[slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) liegt in `done/`, weil P4 auf
+[slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) liegt in
+`done/`, weil P4 auf
 ein Ereignis nach dem Commit wartet. [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt in `done/`: Er legt die Testklasse mit P3 an, und die Closure dieses Slice belegt das Szenario als Ganzes. Kein
 Slice in `in-progress/` nennt in §3 `MutationRightsFixture.kt`.
