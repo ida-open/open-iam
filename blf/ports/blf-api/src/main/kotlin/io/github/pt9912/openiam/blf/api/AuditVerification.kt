@@ -119,8 +119,8 @@ interface AuditRecovery {
      * gehört; seine Kette bleibt unverändert. Eine Wiederholung liefert denselben Wert.
      */
     fun recordRestore(
-        tenantId: TenantId, restoreId: String, restoredAt: Instant, lastKnownSequence: Long? = null,
+        tenantId: TenantId, restoreId: String, restoredAt: Instant, lastKnownSequence: Long?,
     ): Boolean
 
-    fun recordInstallationRestore(restoreId: String, restoredAt: Instant, lastKnownSequence: Long? = null)
+    fun recordInstallationRestore(restoreId: String, restoredAt: Instant, lastKnownSequence: Long?)
 }

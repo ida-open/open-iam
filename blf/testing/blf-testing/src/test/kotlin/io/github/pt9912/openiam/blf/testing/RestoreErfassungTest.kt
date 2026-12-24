@@ -253,7 +253,7 @@ class RestoreErfassungTest {
         val welt = RestoreWelt()
         welt.db.signer(TransactionScope.Installation)
 
-        welt.recovery().recordInstallationRestore("restore-1", restoreAt)
+        welt.recovery().recordInstallationRestore("restore-1", restoreAt, null)
 
         val first = welt.db.chain(TransactionScope.Installation).first().event
         assertEquals("AUDIT_RESTORE", first.draft.action)

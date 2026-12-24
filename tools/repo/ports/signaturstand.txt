@@ -308,8 +308,8 @@ fun run(tenantId: TenantId): RetentionReport
 fun runInstallation(): RetentionReport
 }
 interface AuditRecovery {
-fun recordRestore(tenantId: TenantId, restoreId: String, lastKnownSequence: Long?)
-fun recordInstallationRestore(restoreId: String, lastKnownSequence: Long?)
+fun recordRestore( tenantId: TenantId, restoreId: String, restoredAt: Instant, lastKnownSequence: Long? = null, ): Boolean
+fun recordInstallationRestore(restoreId: String, restoredAt: Instant, lastKnownSequence: Long? = null)
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Authorization.kt
 package io.github.pt9912.openiam.blf.api
@@ -707,7 +707,7 @@ interface InitializationParticipant {
 fun requiredPorts(): Set<String> = emptySet()
 fun validateConfiguration() = Unit
 fun checkStoredConfiguration() = Unit
-fun applyRestore(restore: RestoreNotice) = Unit
+fun applyRestore(restore: RestoreNotice, restoredTenants: Set<TenantId>) = Unit
 fun recordInstallationSettings() = Unit
 fun applyArchivedMarks(tenantId: TenantId) = Unit
 fun issuerKeyPolicies(): List<IssuerKeyPolicy> = emptyList()
