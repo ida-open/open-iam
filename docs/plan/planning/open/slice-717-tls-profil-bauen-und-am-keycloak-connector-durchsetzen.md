@@ -180,7 +180,7 @@ der Bericht liegt nach der Vorlage unter `docs/reviews/`. §3 nennt je JDK, ob E
 
 **Start** (`next` → `in-progress`):
 [slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) und
-[slice-732](../in-progress/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) liegen in `done/`.
+[slice-732](../done/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) liegen in `done/`.
 Kein Slice in `in-progress/` nennt in §3 `KeycloakTarget.kt`, `Basiskomposition.kt` oder `blf-security`, und der
 Nutzer hat den Bau freigegeben. Die Freigabe gibt allein er; sie steht aus. Er wartet nicht auf die Closure von
 `wave-004-kern`, weil er nichts aus ihr voraussetzt.
@@ -214,7 +214,7 @@ Verifikation und Lerneintrag.
 - Aus slice-714 übernommen: Die Hülle um den TLS-Fehler in `NeededText.onError` (`Transport.kt` des Connectors) hat über
   HTTP/1.1 keine Wirkung; ohne sie bleibt jeder Fall grün. Dieser Slice entscheidet, ob sie entfällt; dann gehört
   `Transport.kt` in die Tabelle in §3. — **Ausgang:** bei der Closure.
-- Aus [slice-732](../in-progress/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) übernommen: Verpackt der
+- Aus [slice-732](../done/slice-732-verbindung-nach-einer-antwort-ohne-text-behalten.md) übernommen: Verpackt der
   `HttpClient` einen Fehler des TLS-Aufbaus, erkennt `Transport` allein eine Gegenstelle, die in HTTP ohne TLS
   antwortet, und zwar am Meldungstext der Plattform. Jeder andere verpackte Aufbaufehler, etwa ein Alert
   `internal_error`, endet als Verbindungsabbruch. Die umhüllende `SSLEngine` kennzeichnet Fehler vor dem Ende des
