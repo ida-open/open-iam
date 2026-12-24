@@ -293,14 +293,14 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
     }
 
     /**
-     * Nimmt am [listener] eine Verbindung an, sendet auf die Anfrage Kopfzeilen mit 200 und einen Teil des Texts und
-     * danach einen ungültigen TLS-Satz. Hält die Verbindung, bis der Client sie schließt.
+     * Nimmt am [listener] eine Verbindung an, sendet auf die Anfrage 200 mit [begin], der Kopfzeile zur Länge und dem
+     * Anfang des Texts, und danach einen ungültigen TLS-Satz. Hält die Verbindung, bis der Client sie schließt.
      */
-    private fun breakTls(listener: ServerSocket) = listener.accept().use { plain ->
+    private fun breakTls(listener: ServerSocket, begin: String) = listener.accept().use { plain ->
         val tls = serverTls(LOCAL).socketFactory.createSocket(plain, null, plain.port, false) as SSLSocket
         tls.useClientMode = false
         generateSequence(tls.inputStream.bufferedReader()::readLine).first { it.isEmpty() }
-        tls.outputStream.write("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{".toByteArray())
+        tls.outputStream.write("HTTP/1.1 200 OK\r\n$begin".toByteArray())
         tls.outputStream.flush()
         ContractClock.wall().sleep(Duration.ofMillis(200))
         plain.outputStream.write(byteArrayOf(0x17, 3, 3, 0, 0x20) + ByteArray(0x20))
@@ -309,18 +309,22 @@ class KeycloakTargetDeadlineTest : TargetKindsBase() {
 
     /**
      * Ein Fehler der TLS-Schicht mitten im Text einer 2xx ist ein Abbruch der Verbindung, nicht
-     * `TRANSPORT_NOT_SECURED`.
+     * `TRANSPORT_NOT_SECURED`: mit angekündigter Länge, in Stücken und bis zum Ende der Verbindung.
      *
      * @spec SPEC-135 Verbindungsabbruch beim Lesen
      */
     @Test
     fun `ein TLS-Fehler mitten im Text ist vorübergehend`() {
-        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { listener ->
-            thread(isDaemon = true) { breakTls(listener) }
-            val endpoint = Endpoint("https", "127.0.0.1", listener.localPort)
-            val target = kinds.copy(access = kinds.access.copy(endpoints = listOf(endpoint)))
-            assertRetryable(within { connector.readState(target, want()) }, "Token")
+        val begins = listOf("Content-Length: 100\r\n\r\n{", "Transfer-Encoding: chunked\r\n\r\n1\r\n{\r\n", "\r\n{")
+        val seen = begins.map { begin ->
+            ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { listener ->
+                thread(isDaemon = true) { breakTls(listener, begin) }
+                val endpoint = Endpoint("https", "127.0.0.1", listener.localPort)
+                val target = kinds.copy(access = kinds.access.copy(endpoints = listOf(endpoint)))
+                within { connector.readState(target, want()) }.failure
+            }
         }
+        assertEquals(begins.map { retryable }, seen)
     }
 
     /**
