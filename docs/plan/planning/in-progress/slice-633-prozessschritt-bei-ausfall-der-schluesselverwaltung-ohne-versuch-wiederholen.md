@@ -287,6 +287,22 @@ der unveränderte Stand ist grün. Die beiden Zeilen „D7, D8“ zum Signal je 
 | D9 | `copy` der früheren Form verliert die Zahl | ProcessInstancesTest „ProcessInstance behaelt die JVM-Form ohne die Belegfelder“ |
 | D9 | Hinweg ergänzt die Spalte mit Vorgabe 0 (Lauf mit Docker) | NeutralesUpgradeIntegrationTest „Upgrade der Durchläufe ohne Versuch beginnt ohne Wert und nimmt danach Zahlen an“ |
 
+### Läufe
+
+Nacheinander gefahren am 2026-12-24. Zwischen `c8af81083` und `fc83172df` ändern sich allein Stempel und Matrix, danach
+allein Dateien unter `docs/`.
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make test` | `c8af81083` | 0 |
+| `make contract-test` | `c8af81083` | 0 |
+| `make integration-test` | `c8af81083` | 0 |
+| `make spec-abdeckung` | `c8af81083` | 0 |
+| `make gates` | `fc83172df` | 0 |
+| `make e2e-embedded` | `fc83172df` | 0 |
+| `make keycloak-e2e-embedded` | `fc83172df` | 0 |
+| `make e2e-embedded`, vor dem Review | `b7b3c1e2a` | 0 |
+
 ### Closure
 
 Entsteht bei der Closure.
