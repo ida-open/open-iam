@@ -80,6 +80,7 @@ class ProzessPseudonymDurchstichTest {
             val (visible, causes) = world.events(type).single()
             val forms = listOf(CARD, ALIAS).map { checkNotNull(world.form(id, it)) }
             for (secret in values.values + forms + world.person) assertFalse(visible.contains(secret), secret)
+            assertTrue(visible.contains(""""payload":{"definitionId":"melden""""), visible)
             assertTrue(visible.contains("$id"))
             assertTrue(causes.contains(world.person), causes)
         }

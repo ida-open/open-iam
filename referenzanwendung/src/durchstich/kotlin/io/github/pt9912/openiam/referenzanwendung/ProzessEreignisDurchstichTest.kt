@@ -99,6 +99,15 @@ class ProzessEreignisDurchstichTest {
     private fun runDue(app: Basiskomposition, tenant: TenantId) =
         app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).processed
 
+    /** Führt fällige Schritte aus, bis keiner bleibt, und ruft nach jedem Lauf [afterRun]; höchstens zwanzig Läufe. */
+    private fun drain(app: Basiskomposition, tenant: TenantId, afterRun: () -> Unit = {}) {
+        repeat(20) {
+            if (runDue(app, tenant) == 0) return
+            afterRun()
+        }
+        error("Schritte enden nicht")
+    }
+
     private fun <T> query(sql: String, vararg args: Any, read: (ResultSet) -> T): List<T> =
         connections().use { connection ->
             connection.prepareStatement(sql).use { statement ->
@@ -148,7 +157,7 @@ class ProzessEreignisDurchstichTest {
         }
 
         val counts = mutableListOf(0)
-        while (runDue(app, tenants[0]) > 0) counts += emitted(tenants[0]).size
+        drain(app, tenants[0]) { counts += emitted(tenants[0]).size }
 
         assertEquals(listOf(0, 1, 2), counts.distinct())
         val rows = emitted(tenants[0])
@@ -156,7 +165,7 @@ class ProzessEreignisDurchstichTest {
         assertEquals(listOf(2, 2), listOf(rows.map { it.eventId }, rows.map { it.transaction }).map { it.toSet().size })
         assertEquals("COMPLETED", instance(tenants[0]).first)
         assertEquals(emptyList<Emitted>(), emitted(tenants[1]))
-        while (runDue(app, tenants[1]) > 0) Unit
+        drain(app, tenants[1])
         for ((tenant, subject) in tenants zip subjects) for (row in emitted(tenant)) {
             assertEquals(listOf(tenant.value, "$subject", 2L), listOf("tenantId", "aggregateId", "aggregateVersion")
                 .map(row.body::get))
@@ -190,7 +199,7 @@ class ProzessEreignisDurchstichTest {
         assertEquals(emptyList<Emitted>(), emitted(tenant))
         assertEquals(Triple("RUNNING", "melden", 1L), instance(tenant))
 
-        later { while (runDue(app, tenant) > 0) Unit }
+        later { drain(app, tenant) }
 
         assertEquals(1, emitted(tenant).size)
         assertEquals("COMPLETED", instance(tenant).first)
@@ -224,7 +233,7 @@ class ProzessEreignisDurchstichTest {
             }
         }
         assertEquals("zweiter", instance(tenant).second)
-        app().use { restarted -> while (runDue(restarted, tenant) > 0) Unit }
+        app().use { restarted -> drain(restarted, tenant) }
 
         assertEquals(listOf(MELDUNG, FREIGABE).sorted(), emitted(tenant).map { it.type }.sorted())
         assertEquals("COMPLETED", instance(tenant).first)
@@ -257,7 +266,7 @@ class ProzessEreignisDurchstichTest {
             }
             assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, failure.code)
             create(restarted, tenant)
-            while (runDue(restarted, tenant) > 0) Unit
+            drain(restarted, tenant)
         }
         assertEquals(listOf(MELDUNG), emitted(tenant).map { it.type })
         assertNotEquals("FAILED", instance(tenant).first)

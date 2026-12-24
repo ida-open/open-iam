@@ -44,6 +44,7 @@ import java.sql.DriverManager
 import java.sql.ResultSet
 import java.time.Duration
 import java.time.Instant
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.FutureTask
 
@@ -217,10 +218,12 @@ internal class ProzessPseudonymFixture(
             it.getString(1)
         }
 
-    /** Rumpf, Header und Schlüssel jeder Zeile des Typs [type] als ein Text, daneben ihre Urheber. */
+    /** Rumpf (Spalte in Base64url), Header und Schlüssel jeder Zeile des Typs [type] als Text, daneben ihre Urheber. */
     fun events(type: String): List<Pair<String, String>> =
-        query("SELECT body || headers::text || message_key || aggregate_id::text, causes::text " +
-            "FROM blf_outbox WHERE tenant_id = ? AND type = '$type'") { it.getString(1) to it.getString(2) }
+        query("SELECT body, headers::text || message_key || aggregate_id::text, causes::text " +
+            "FROM blf_outbox WHERE tenant_id = ? AND type = '$type'") {
+            Base64.getUrlDecoder().decode(it.getString(1)).decodeToString() + it.getString(2) to it.getString(3)
+        }
 
     /** Kennung der handelnden Person. */
     val person: String get() = operator.principalId
