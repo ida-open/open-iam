@@ -672,3 +672,12 @@ Reihenfolge der Ketten, Teilnehmer und Ergebnis der Prüfung und die Wiederholun
 auf dem Tabellenbestand das Zurücksetzen übergebener Bindungen. Grenze: Die Doubles sperren nicht; zwei Instanzen
 prüft `RestoreAngabePostgresTest`.
 · seit slice-578
+
+## Testbindung der Betreiberübergabe
+
+`OperatorBindingActorTest` in `blf-testing` prüft `changedBy` an der Übernahme über den Speicherdoubles: wann das
+Entfernen eines Ziels einen handelnden Principal verlangt, den Vorrang der übrigen Prüfungen, die unveränderte
+Datenhaltung nach der Abweisung, den Urheber im Ereignis und den Logeintrag je Übergabe. `ActingPrincipalTest` in
+`blf-model-tests` hält die Zeichenklassen der Angabe, `ChainedAuditWriterTest` dieselben im Audit-Ereignis. Grenze: Die
+Doubles sperren nicht; das Zurückrollen der Belegungen in PostgreSQL hält `OperatorBindingPostgresTest`.
+· seit slice-602

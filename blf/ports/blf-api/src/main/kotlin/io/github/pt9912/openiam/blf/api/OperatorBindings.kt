@@ -35,6 +35,10 @@ data class OperatorBinding(
  * Bindungen; wer übergeben darf, prüft das Framework nicht (SPEC-357 Nr. 1). Weicht die `tenantId` einer Bindung
  * ab, bleibt der Stand erhalten. Die [BlfException] mit `OPERATOR_BINDING_INVALID` und das Abweisungsereignis
  * nennen die andere Kennung nicht (SPEC-357 Nr. 2).
+ *
+ * Entfernt eine sonst gültige Übergabe ein Ziel, nennt `changedBy` den handelnden Principal; fehlt er, endet sie mit
+ * `OPERATOR_BINDING_ACTOR_MISSING`, und nichts wird übernommen. Keinen nennt auch eine Angabe mit dem Aussteller
+ * `system`. Jede andere Übergabe braucht `changedBy` nicht (SPEC-357 Nr. 2).
  */
 interface OperatorBindingPort {
     fun apply(
