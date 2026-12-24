@@ -60,14 +60,11 @@ dieser Stände. Dann folgen Vorteil, Eindeutigkeit und Validierung. Die Validier
 Werten und liest nicht erneut (`SPEC-402` Nr. 7 d)): Verbundene Objekte sind nicht gesperrt, und eine zweite Lesung
 könnte den Wert einer Person nutzen, die in der Vorteilsprüfung fehlt.
 
-**Ist im Code** (`main`, gelesen am Stand `e51c80c4b`): `ObjectProcessObjectCommands.kt` prüft in der Vorbereitung
-Schema, Teilnehmer,
-eigene Vorteile und Eindeutigkeit; `ObjectProcessRelationCommands.kt` prüft Enden, Teilnehmer und eigene Vorteile. Beide
-führen `execute` als `apply` nach `prepare` aus. Das Ergebnis der Auswertung gehört hinter die letzte dieser Prüfungen,
-einmal je Handler, an die Stelle der Sperre aus slice-302 (`CommandValidation.checkProcess`); die gelesenen Stände
-gehören davor. Die Auswertung (`CommandValidation`, `ObjectValidations` in `ObjectValidations.kt`) liefert slice-302;
-sie nennt hier zusätzlich, welche Stände sie liest, und trennt Lesen und Rechnen. Die Bindung besteht: `ObjectComponent`
-reicht die Validierungen an beide Handler, `Basiskomposition` und `BlfModelComposition` binden sie.
+**Im Code:** `ObjectProcessObjectCommands.kt` und `ObjectProcessRelationCommands.kt` lesen und rechnen die
+Validierungen in der Vorbereitung vor der Vorteilsprüfung (`CommandValidation.read`) und melden ihr Ergebnis hinter
+der letzten Prüfung (`CommandValidation.report`); `execute` ist `apply` nach `prepare`. `ObjectValidations.kt` nennt
+die gelesenen Stände. `ObjectComponent` reicht die Validierungen an beide Handler, `Basiskomposition` und
+`BlfModelComposition` binden sie.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -150,9 +147,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessCommandChecks.kt` | update | vereinigt die Urheber der gelesenen Stände mit denen des Befehls |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RelationExpressionReads.kt` | update | ein gescheiterter Pfad behält die bis dahin gelesenen Kantenmengen |
 | `ProcessValidationFixture.kt`, `ProcessValidationTest.kt`, `ProcessValidationCausesTest.kt` (`blf-engine`), `ObjectValidationFixture.kt` | neu, update | Zellen der Stufe Unit: Auswertung (A, B1, D1) und Urheber (D2), beide Handler über Objekten mit Beziehungen; die vorhandene Fixture bekommt Rechtevergleich und Eingriffe zwischen den Lesungen |
-| `ProcessValidationLockTest.kt`, `ProcessValidationLockRelationTest.kt` (`blf-engine`) | umbenannt, update | werden `ProcessValidationOrderTest`, `ProcessValidationOrderRelationTest`: PB-2 bis PB-5 und A8; PB-1 entfällt |
-| `ProcessValidationKernelWorld.kt`, `ProcessValidationStepTest.kt` unter `blf/testing/blf-testing/src/test/` | neu | W1 bis W5, B2, B3 und die Läufe von A7 und D2a mit Aussage zu Rückgriff oder `FAILED`: der Kern mit den wirklichen Handlern für Objekt- und Relationsbefehle und gebundenen Validierungen |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ValidierungDurchstichTest.kt` (aus slice-302) | update | Zellen der Stufe E2E |
+| `ProcessValidationLockTest.kt`, `ProcessValidationLockRelationTest.kt` (`blf-engine`) | umbenannt, update | werden `ProcessValidationOrderTest`, `ProcessValidationOrderRelationTest`: PB-2 bis PB-5 und A8; PB-1 entfällt; dazu das KDoc in `ValidationPackages.kt` |
+| `ProcessValidationKernelWorld.kt`, `ProcessValidationStepTest.kt`, `ObjectPortKernelFixture.kt` unter `blf/testing/blf-testing/src/test/` | neu, update | W1 bis W5, B2, B3 und die Läufe von A7 und D2a mit Aussage zu Rückgriff oder `FAILED`: der Kern mit den wirklichen Handlern für Objekt- und Relationsbefehle und gebundenen Validierungen |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessValidierungPostgresTest.kt` (neu), `ValidierungDurchstichTest.kt` (aus slice-302), `ObjektFallbackFixture.kt`, `ProzessRechteFixture.kt`, `MutationRightsFixture.kt` | update | Zellen der Stufe E2E; die Prüfaufbauten bekommen einen Relationsbefehl, eigene Regelpakete und den Blick auf Versuche und Audit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/MutationRightsBackgroundPostgresTest.kt` | update | KDoc des Falls „nach der abgewiesenen eigenen Berechnung endet die Rolle aus dem Stand des Ereignisses“: `x_display_name` ergibt beim Ereignis „gesperrt“; „nein“ ist das Ergebnis der Regel (aus slice-651, §6) |
 | `docs/user/regelpakete.md` | update | Folgen für Prozesse nach §2 |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -179,25 +176,40 @@ Gelesen am Stand `9c49f9210`.
 
 `ObjectComponent` liest und rechnet weiter je Regel in einem Zug.
 
+**Träger der E2E-Anteile:** `ValidierungDurchstichTest` führt A1, A2, A7 und D1, `ProzessValidierungPostgresTest` W1,
+W2, B3, D2a und die Rollenbefehle aus A9, je mit eigenem Vorteil bzw. Urheber für den Objekt- und den Relationsbefehl.
+B3 steht dort, weil erst `ProzessRechteFixture` die Uhr stellt. Die Klasse ist neu, weil
+`ProzessStandwahlPostgresTest` mit ihnen über der Klassengrenze von `make solid-check` läge.
+
 **Abweichung zu A9:** `blf-engine` kennt `ASSIGN_ROLE` und `END_ASSIGNMENT` nicht. Ihren Teil trägt ein Fall der Stufe
-E2E in `ProzessStandwahlPostgresTest`, den Teil zum Ziel ein Unit-Fall.
+E2E in `ProzessValidierungPostgresTest`, den Teil zum Ziel ein Unit-Fall.
 
 **Prüferlisten von `make process-proof-check`:** nach diesem Plan ohne Änderung. Ändert der Bau doch `ProcessKernel`,
 `ProcessCommandStep` oder den Konstruktor von `Basiskomposition`, zieht er `tools/repo/process-proof/soll.tsv` nach und
 liest das Delta vor dem Fortschreiben; ein dort herausgezogener Körper kommt in die Namenslisten von
 `JvmProofPolicy.java`.
 
-**Fälle, die wegfallen:** Der Implementer schreibt sie mit ihren Zielen in der Form von `SPEC-544` Anm. 11 Nr. 3 unter
-eine Überschrift „Fall → Ziel“ in diesem Abschnitt, sobald die Ziele im Code stehen:
+### Fall → Ziel
 
-- jeder Fall aus `ProcessValidationLockTest` und `ProcessValidationLockRelationTest`, weil die Klassen den Namen
-  wechseln
-- `ProcessValidationLockTest`: „ein wirksamer Objektbefehl auf einen Typ mit aktiver Validierung endet mit
-  PORT_NOT_CONFIGURED“
-- `ProcessValidationLockRelationTest`: „ein wirksamer Relationsbefehl mit aktiver Validierung der Quelle endet mit
-  PORT_NOT_CONFIGURED“
-- `ValidierungDurchstichTest`: „ein Prozessbefehl schreibt nicht auf einen Typ mit aktiver Validierung“
-- jeder weitere Fall, dessen Name mit der Sperre wechselt
+Den Vertrag der beiden PB-1-Fälle, die Abweisung mit `PORT_NOT_CONFIGURED`, löst die Auswertung ab; ihre Ziele halten
+die Befehlsarten und den unveränderten Bestand nach der Abweisung.
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ProcessValidationLockTest` „ein wirksamer Objektbefehl auf einen Typ mit aktiver Validierung endet mit PORT_NOT_CONFIGURED“ | `ProcessValidationTest` „Objektbefehle schreiben am zugelassenen neuen Wert und weisen am verletzten ab“ | Ziel hält alles |
+| `ProcessValidationLockTest` „ohne aktive Validierung fuer den Typ schreibt der Objektbefehl“ | `ProcessValidationOrderTest` „ohne aktive Validierung fuer den Typ schreibt der Objektbefehl“ | Ziel hält alles |
+| `ProcessValidationLockTest` „ein Objektbefehl ohne Wirkung bleibt bei aktiver Validierung NO_EFFECT“ | `ProcessValidationOrderTest` „ein Objektbefehl ohne Wirkung bleibt bei aktiver Validierung NO_EFFECT“ | Ziel hält alles |
+| `ProcessValidationLockTest` „der eigene Vorteil geht der Sperre vor und O ohne Wirkung wird vorbereitet“ | `ProcessValidationOrderTest` „der eigene Vorteil geht der Validierung vor und O ohne Wirkung wird vorbereitet“ | Ziel hält alles |
+| `ProcessValidationLockTest` „ein vergebener Wert geht der Sperre vor“ | `ProcessValidationOrderTest` „ein vergebener Wert geht der Validierung vor“ | Ziel hält alles |
+| `ProcessValidationLockTest` „ohne gebundene Validierungen sperrt jeder aktive Regelstand den Objektbefehl“ | `ProcessValidationOrderTest` „ohne gebundene Validierungen weist jeder aktive Regelstand den Objektbefehl ab“ | Ziel hält alles |
+| `ProcessValidationLockRelationTest` „ein wirksamer Relationsbefehl mit aktiver Validierung der Quelle endet mit PORT_NOT_CONFIGURED“ | `ProcessValidationTest` „Relationsbefehle zaehlen die neue Beziehung mit und die entfernte nicht“ | Ziel hält alles |
+| `ProcessValidationLockRelationTest` „ohne aktive Validierung fuer den Typ der Quelle schreibt der Relationsbefehl“ | `ProcessValidationOrderRelationTest` „ohne aktive Validierung fuer den Typ der Quelle schreibt der Relationsbefehl“ | Ziel hält alles |
+| `ProcessValidationLockRelationTest` „ein Relationsbefehl ohne Wirkung bleibt bei aktiver Validierung NO_EFFECT“ | `ProcessValidationOrderRelationTest` „ein Relationsbefehl ohne Wirkung bleibt bei aktiver Validierung NO_EFFECT“ | Ziel hält alles |
+| `ProcessValidationLockRelationTest` „der eigene Vorteil geht der Sperre vor und O ohne Wirkung wird vorbereitet“ | `ProcessValidationOrderRelationTest` „der eigene Vorteil geht der Validierung vor und O ohne Wirkung wird vorbereitet“ | Ziel hält alles |
+| `ProcessValidationLockRelationTest` „ohne gebundene Validierungen sperrt jeder aktive Regelstand den Relationsbefehl“ | `ProcessValidationOrderRelationTest` „ohne gebundene Validierungen weist jeder aktive Regelstand den Relationsbefehl ab“ | Ziel hält alles |
+| `ValidierungDurchstichTest` „ein Prozessbefehl schreibt nicht auf einen Typ mit aktiver Validierung“ | `ValidierungDurchstichTest` „Prozessbefehle wirken am zugelassenen neuen Stand und weisen am verletzten ab“ | Ziel hält alles |
+
+### Umfang und Matrix
 
 **Größe:** etwa fünfzehn Kotlin-Dateien, davon sieben im Hauptcode, 27 Zellen, drei Liefer-Punkte.
 

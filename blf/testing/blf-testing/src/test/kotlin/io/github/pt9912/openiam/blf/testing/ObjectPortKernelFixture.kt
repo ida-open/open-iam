@@ -51,6 +51,7 @@ import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
+import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
@@ -127,8 +128,10 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
         rights: ObjectMutationRights? = null,
         maxAttempts: Int = ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
         vault: PseudonymVault? = pseudonyms.vault,
+        objects: ObjectStore = storage,
+        validations: ObjectValidations? = null,
     ) = ObjectComponent(
-        work, storage, OutboxEventWriter(outbox), this, audit, this,
+        work, objects, OutboxEventWriter(outbox), this, audit, this,
         participants, { Instant.EPOCH }, ids = { next.removeFirstOrNull() ?: UUID(1, ++sequence) },
         ledger = DefaultCommandLedger(commands, { Instant.EPOCH }), counters = counters,
         isManagedType = managedTypes::contains, relations = relations, relationAccess = { _, id -> relationFlags[id] },
@@ -137,6 +140,7 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
         moduleCreations = moduleCreations, guards = guards, pseudonymEquality = equality, versionProvenance = persistedObjects,
         standCauses = MemoryStandCauseStore(), pseudonymKeys = pseudonyms.keys, deletionVault = vault,
         pseudonymForms = forms, rightsMutation = rights, maxAttempts = maxAttempts,
+        validations = validations,
     )
 
     fun <T> inTenant(tenant: TenantId, work: (Transaction) -> T): T =
