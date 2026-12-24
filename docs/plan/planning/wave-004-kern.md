@@ -117,6 +117,7 @@ vergessen wird.
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Vollständige produktive BusinessLogicRuntime (übernimmt slice-305) | SPEC-025, SPEC-027, SPEC-238, SPEC-456 |
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
 | [slice-446](open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von blf-testing | SPEC-443, SPEC-357, SPEC-336, SPEC-128, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299 |
+| [slice-743](open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) | Freigabeschlüssel der Installation übernehmen | SPEC-336, SPEC-446, SPEC-352, SPEC-354 |
 | [slice-290](open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Engine-Limits und Fehlerdaten am Laufzeiteinstieg binden | SPEC-043, SPEC-047, SPEC-127 |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
 | [slice-567](open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) | Fehlerbehandlung der Worker nach `java.lang.Error` | SPEC-486, SPEC-531, SPEC-382 |
@@ -287,8 +288,8 @@ vergessen wird.
   Abweisungen bei Löschung sowie direkten und eingebetteten Relationsänderungen aus `SEC-103` (a)).
 - Fall `revokedAt` gleich dem Zeitpunkt der Aktivierung (`SPEC-041` e)); Freigabenachweis der Regelpakete:
   Base64-Form, Vergleich, `signedAt` (`slice-110`); Installations-Allowlist der Freigabeschlüssel, mit `actor` und
-  `WARN` samt `scope` nach `SPEC-336` Nr. 1 (Träger: der Slice, der `AllowlistPort` für `INSTALLATION` baut, vor der
-  Closure der Welle zu benennen), und vollständige Initialisierung von `AllowlistPort`; die Mandanten-Übernahme mit
+  `WARN` samt `scope` nach `SPEC-336` Nr. 1, und Abweisung vor der Initialisierung (Träger:
+  [slice-743](open/slice-743-freigabeschluessel-der-installation-uebernehmen.md)); die Mandanten-Übernahme mit
   kanonischer Schlüsselprüfung ist in
   [slice-269](done/wave-003-persistenz/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) belegt.
 - Pflichtfälle zu `SPEC-454` Nr. 7, benannt statt gebaut: Vormerken ohne wartende Instanz setzt nichts, eine Instanz
@@ -658,7 +659,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) nach slice-302 und
     slice-303.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-448, slice-571 und
-    slice-602 → slice-446.
+    slice-602 → slice-446 → slice-743. slice-743 steht nach slice-446, weil beide `TenantAllowlist.kt`, das Double und
+    die Szenarien ändern und slice-446 `actor` und `WARN` einführt. In dieser Welle wartet kein Slice auf slice-743; er
+    liegt vor ihrer Closure in `done/`, weil slice-712 in `wave-005-iam` den Stand der Installation braucht.
   - Regelwirkungen, Prozessausdrücke, Runtime, Engine-Grenzen und Worker:
     slice-317 → slice-302 → slice-303 → slice-312 → slice-304 → slice-290 → slice-567 (vollständige
     Writerintegration von 302 nach 317, disjunkte 302-Grundlagen wie unten).

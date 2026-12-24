@@ -185,7 +185,7 @@ die Angleichung löst sie auf (Regel 7 des Eintrags „seit slice-424“ in
 - Keine Fälle über die hinaus, die die Festlegung je Nummer oder die Zelle Nr. 11 nennt — bei Nr. 3 prüfen die Fälle das
   Ergebnis, nicht die Zahl der Lesungen.
 - Keine Übergabe der Freigeberschlüssel der Installation (Nr. 11) — `TenantAllowlist` nimmt sie heute nicht an
-  (`PORT_NOT_CONFIGURED`); Bedingung in [wave-004-kern](../wave-004-kern.md) §4.
+  (`PORT_NOT_CONFIGURED`); [slice-743](slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut sie.
 - Keine Änderung der Spezifikation — die Festlegungen stehen je Nummer bei der Nummer (slice-558).
 - Kein Code für `MutationParticipant.removing` (Nr. 6) — er gehört zum Bau-Slice der Zeile `wave-005-iam`, der das
   Löschen einer Identität über ihr IAM-Modul baut; hier entfällt allein der Fall.
@@ -263,7 +263,7 @@ Den Eintrag schreibt derselbe Weg wie in [slice-602](slice-602-ziel-nur-mit-hand
 |---|---|
 | `SPEC-336` Nr. 1 und Nr. 3, `SEC-36`: `actor` in `ALLOWLIST_CHANGE` bei `EXECUTED` und `REJECTED`; eine Angabe, die keinen nennt, steht nicht im Ereignis und macht die Liste nicht ungültig | Nr. 11 |
 | `SPEC-336` Nr. 1: genau ein Logeintrag `WARN` je Übergabe, auch abgewiesen und ohne Änderung, ohne den Wert | Nr. 11 |
-| `SPEC-336` Nr. 1, `SPEC-128`: für die Installation mit `scope` statt `tenant_id` | Ausnahme: nicht gebaut (§1); Bedingung in [wave-004-kern](../wave-004-kern.md) §4 |
+| `SPEC-336` Nr. 1, `SPEC-128`: für die Installation mit `scope` statt `tenant_id` | Ausnahme: [slice-743](slice-743-freigabeschluessel-der-installation-uebernehmen.md) |
 
 - Vor dem Code: Die Festlegung je Nummer ist die Erwartung; wo slice-558 §3 eine rote Mutation nennt (F46 bis F48,
   F70, F72 bis F75), sieht der Lauf sie in einem eigenen Arbeitsbaum rot.
