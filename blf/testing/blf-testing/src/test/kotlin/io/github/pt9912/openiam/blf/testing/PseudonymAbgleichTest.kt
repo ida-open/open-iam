@@ -236,6 +236,27 @@ class PseudonymAbgleichTest {
     }
 
     /**
+     * Ein mit Marke erfasster Schlüssel wird auch dann nicht aktiviert, wenn eine ältere Sicht ihn ohne Marke als
+     * aktiven nennt; die fehlende Siegelzeile entsteht nicht mit ihm.
+     *
+     * @spec SPEC-236 Nr. 4 b)
+     * @spec SPEC-236 Nr. 7 d)
+     */
+    @Test
+    fun `ein mit Marke erfasster Schlüssel, den eine ältere Sicht als aktiv nennt, bleibt ohne Aktivierung`() {
+        sicht.keys = listOf(key("mac-1", MAC, from, retiredAt = at), key("vault-1", VAULT, from, retiredAt = at))
+        reconcile()
+        val keys = welt.recorded(tenant)
+        assertEquals(listOf(null, null), keys.map { it.activatedAt })
+        sicht.keys = listOf(key("mac-1", MAC, from), key("vault-1", VAULT, from))
+        sicht.names(MAC, "mac-1")
+        sicht.names(VAULT, "vault-1")
+        reconcile()
+        assertEquals(keys, welt.recorded(tenant))
+        assertNull(welt.seal(tenant))
+    }
+
+    /**
      * Die Zeile wechselt nur auf einen Schlüssel mit späterem `validFrom`: Der frühere, ohne Marke in Sicht und Stand,
      * löst sie nicht ab, auch wenn die Sicht ihn erstmals als aktiven nennt.
      *

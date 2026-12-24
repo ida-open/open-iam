@@ -35,6 +35,7 @@ class PseudonymKeyWorkTest {
      *
      * @spec SPEC-236 Nr. 4
      * @spec SPEC-486 Nr. 1
+     * @spec SPEC-495 Standardwert 60 s
      */
     @Test
     fun `der Abgleich ist beim ersten Aufruf und im Abstand fällig`() {
