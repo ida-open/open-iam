@@ -402,6 +402,11 @@ Belegt an Wegwerfkopien von `main` (`061dc64fe`), je mit 1,2 s Wartezeit nach de
 Mit der Korrektur ist die ganze Klasse grün, alle vier Fälle (gezielter Lauf auf `7726bf7aa` mit der geänderten
 Testdatei). Die beiden vollen E2E-Läufe stehen noch aus.
 
+**Mutationen zu D2j bis D2n:** Die Verifikation fand die Stände an Pfaden mit mehreren Schritten oder Zielen und an
+mehreren Validierungen ohne Fall. `ProcessValidationPathCausesTest` hält sie. Alle sieben Mutationen dieser Zellen
+wurden rot, je allein am eigenen Fall; am unveränderten Code sind die Fälle grün (Wegwerfkopie, Fälle
+`*ProcessValidation*` in `blf-engine`).
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
