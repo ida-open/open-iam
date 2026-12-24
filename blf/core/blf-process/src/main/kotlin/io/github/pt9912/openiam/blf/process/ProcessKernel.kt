@@ -23,9 +23,11 @@ import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
+import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ProcessAdvance
@@ -138,6 +140,9 @@ enum class StepOutcome { STEPPED, RETRY, FAILED, ABORTED, DISCARDED, RESTING }
  * `pathChanges` wächst um eins und bei der Wahl von O hält `branchReturns` die Rückwechselgrenze; der Zielschritt
  * läuft beim nächsten fälligen Aufruf. Die `commandId` eines Befehls trägt die Wegwechselzahl.
  *
+ * Ein `EMIT_EVENT` hängt sein Ereignis über [EventWriter] in der Transaktion des Schritts an ([ProcessEventStep]). Ist
+ * ein Typ deklariert, verlangt der Aufbau dafür [EventWriter] und [ObjectStoreReads], sonst `PORT_NOT_CONFIGURED`.
+ *
  * Jede neue Instanz beginnt mit leerem `originalState`; der Commit eines `UPDATE_OBJECT` unter der Standwahl verlängert
  * es (SPEC-401 Nr. 4 a) (1), (6)). Eine Instanz ohne Liste bleibt ohne.
  *
@@ -170,7 +175,26 @@ class ProcessKernel(
     val commandModes: ProcessCommandModes = ProcessCommandModes { _, _, _, _ -> null },
     standwahl: StandwahlPorts? = null,
     observability: ObservabilityPort? = null,
+    eventWriter: EventWriter? = null,
+    objects: ObjectStoreReads? = null,
 ) : ProcessStarter, BackgroundWorkPort, ProcessStepPort, ActivationParticipant {
+    /** JVM-Konstruktor der Form ohne [EventWriter] und [ObjectStoreReads] samt Standardwerten. */
+    @Deprecated("Frühere Parameterform", level = DeprecationLevel.HIDDEN)
+    constructor(
+        unitOfWork: UnitOfWork, tenants: TenantRegistry, records: RecordStore, catalog: CatalogView,
+        evaluation: StepEvaluation, handlers: List<ProcessCommandHandler>, audit: ProcessStepAudit, clock: Clock,
+        claimSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE, random: Random = Random.Default,
+        transactionAttempts: Int = TRANSACTION_MAX_ATTEMPTS, ledger: CommandLedger? = null,
+        counters: CounterStore? = null, eventTypes: List<EventTypeDeclaration> = emptyList(),
+        execution: ProcessExecution? = null, eventRetention: Duration = Duration.ofDays(30),
+        commandModes: ProcessCommandModes = ProcessCommandModes { _, _, _, _ -> null },
+        standwahl: StandwahlPorts? = null, observability: ObservabilityPort? = null,
+    ) : this(
+        unitOfWork, tenants, records, catalog, evaluation, handlers, audit, clock, claimSize, random,
+        transactionAttempts, ledger, counters, eventTypes, execution, eventRetention, commandModes, standwahl,
+        observability, eventWriter = null,
+    )
+
     /** JVM-Konstruktor der Form ohne [ObservabilityPort] samt Standardwerten. */
     @Deprecated("Frühere Parameterform", level = DeprecationLevel.HIDDEN)
     constructor(
@@ -185,7 +209,7 @@ class ProcessKernel(
     ) : this(
         unitOfWork, tenants, records, catalog, evaluation, handlers, audit, clock, claimSize, random,
         transactionAttempts, ledger, counters, eventTypes, execution, eventRetention, commandModes, standwahl,
-        observability = null,
+        observability = null, eventWriter = null,
     )
 
     /** JVM-Konstruktor der Form ohne [StandwahlPorts] samt Standardwerten. */
@@ -201,13 +225,20 @@ class ProcessKernel(
     ) : this(
         unitOfWork, tenants, records, catalog, evaluation, handlers, audit, clock, claimSize, random,
         transactionAttempts, ledger, counters, eventTypes, execution, eventRetention, commandModes, standwahl = null,
-        observability = null,
+        observability = null, eventWriter = null,
     )
 
     private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val evaluation = evaluation as? StepCauseEvaluation ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val handlers = handlers.associateBy { it.commandType }
+
+    /** Fehlt genau dann, wenn kein Typ deklariert ist; ein Paket mit `EMIT_EVENT` lädt dann nicht. */
+    private val emission = if (eventTypes.none { it.declared }) null else ProcessEventStep(
+        eventWriter ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED),
+        objects ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED), clock,
+    ) { catalog.relation(it)?.sourceTypeId }
+
     /**
      * Befehle der gebundenen Handler und die Ereignistypen, mit denen der Kern Regelpakete liest. Ohne [standwahl] ist
      * keine Befehlsart `candidate`.
@@ -618,6 +649,10 @@ class ProcessKernel(
                     recorded = it.recorded
                 }
                 chosen?.target ?: step.next ?: definition.following(step)
+            }
+            is Step.EmitEvent -> {
+                checkNotNull(emission).emit(continuation, step)
+                step.next ?: definition.following(step)
             }
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> error("Schritt benötigt keine Lease")
         }

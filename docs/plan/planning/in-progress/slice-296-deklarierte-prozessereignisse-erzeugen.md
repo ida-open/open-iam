@@ -44,16 +44,15 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Der bestehende `EventWriter` und die Broker-Anbindung behalten ihre Verträge. Die neue Wirkung beginnt am
   deklarierten Schritt.
 - `trigger` auf einen deklarierten Typ und auf die übrigen Framework-Ereignisse baut dieser Slice nicht: Slice 061 ist
-  ohne sie geschlossen, und der Auslöser wäre ein vierter Liefer-Punkt. Er braucht einen eigenen Slice, der noch nicht
-  angelegt ist (§3, „Abgetrennt“, T1 bis T6), und davor die Entscheidung zu Kreisen deklarierter Ereignisse.
-- `POL-E2E-033` trägt ein eigener Slice, der noch nicht angelegt ist: Fünf seiner Teilfälle brauchen kein `EMIT_EVENT`
+  ohne sie geschlossen, und der Auslöser wäre ein vierter Liefer-Punkt. Ihn trägt slice-736 (§3, „Abgetrennt“, T1 bis
+  T6), samt der Regel gegen Kreise (`SPEC-005` Nr. 5 d)).
+- `POL-E2E-033` trägt slice-737: Fünf seiner Teilfälle brauchen kein `EMIT_EVENT`
   ([Plan-Review](../../../reviews/2026-12-24-slice-296-plan-review.md), A-5). Hier bleibt P3, der Teilfall über
   `EMIT_EVENT`.
-- Das Vormerken wartender Instanzen nach dem Commit (`SPEC-492` Nr. 3 a)) baut
-  [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md). Vorbehalt: Ob dieser Teil in
-  einem eigenen Slice vorgezogen wird, entscheidet der Nutzer. Dieser Slice ändert weder das Vormerken noch den
-  Vergleich der eigenen Instanz; seine Zellen W1, W3, P3 und die Reste von E13 und R1 warten darauf, und er schließt
-  erst danach.
+- Das Vormerken wartender Instanzen nach dem Commit (`SPEC-492` Nr. 3 a)) baut slice-735, vorgezogen aus
+  [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md). Dieser Slice ändert weder das
+  Vormerken noch den Vergleich der eigenen Instanz; seine Zellen W1, W3, P3 und die Reste von E13 und R1 warten darauf,
+  und er schließt erst danach.
 - Die Registrierung und Ausführung von Activities folgen ihrem eigenen Plan. Die Ablaufverträge aus
   [Slice 278](../done/slice-278-produktive-prozessports-anbinden.md)
   und die Deklarationsbindung aus
@@ -83,7 +82,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] **E2E-Szenario:** P3, der Teilfall „über `EMIT_EVENT`“ von `POL-E2E-033`, läuft in `make e2e-embedded` und wird
-      unter seiner Mutation rot; sein `@spec`-Tag nennt die Kennung. Die übrigen Teilfälle trägt ein eigener Slice (§1).
+      unter seiner Mutation rot; sein `@spec`-Tag nennt die Kennung. Die übrigen Teilfälle trägt slice-737.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -146,7 +145,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-462` Nr. 6 a) und b): Vormerken an jeder laufenden Instanz, jedes erfüllt höchstens einen Schritt | W1, W3; Verbrauch und Frist: Bestand |
 | `SPEC-462` Nr. 6 c): Festhalten vor der Instanz | Bestand; [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) |
 | `SPEC-462` Nr. 6 d): Korrelation vor jeder Prozessinstanz | Schritt 4 vor Schritt 5 der Reihenfolge; Gleichlauf mit dem Vormerken: [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) |
-| `SPEC-492` Nr. 3 a): wartende Instanzen nach dem Commit | [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md); W1, W3, P3 warten darauf |
+| `SPEC-492` Nr. 3 a): wartende Instanzen nach dem Commit | [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md); den Teil trägt slice-735; W1, W3, P3 warten darauf |
 | `SPEC-462` Nr. 7 mit `SPEC-214`, `SPEC-166`: Versuche, Backoff, Frist je Schritt | R1, R6 |
 | `SPEC-462` Nr. 8: Verstoß ergibt `PROCESS_DEFINITION_INVALID` mit Fehlerpfad | D2, D3, D8 |
 | `SPEC-457` Nr. 1: für `EMIT_EVENT` ruft niemand `StepEvaluation` | E11, R10 |
@@ -170,14 +169,13 @@ Aussagen-Berührung steht hier gar nicht.
 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Negative (unbekannter Ereignistyp) | D2, D8 |
 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Negative (Inhalt der Ereignisse) | E6; Scanner über alle Typen und Broker: `REG-E2E-011` in [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) |
 | `E2E-013`: `EMIT_EVENT` mit Framework-Typ, unbekannter Typ, doppelte Deklaration | D6, D8; `INVOKE_ACTIVITY` in [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) |
-| `POL-E2E-033` | P3; die übrigen Teilfälle ein eigener Slice (§1) |
+| `POL-E2E-033` | P3; die übrigen Teilfälle slice-737 |
 
 ### Zellen
 
 Klassen: D Deklaration und Paket, E Ereignis, R Wiederanlauf, W Warten, V Entzug, P `POL-E2E-033`. Nicht vergebene
-Nummern gehören zu Zellen, die das Plan-Review entfallen ließ oder abtrennte. Zuerst gebaut werden alle Zellen außer:
-D5, D6, E2, E4, E10 (warten auf den Regeltext zu Name, `typeId` und erneutem Erreichen) und W1, W3, P3 samt den Teilen
-„wartende Instanz“ in E13 und „keine Vormerkung“ in R1 (warten auf das Vormerken nach dem Commit, §1).
+Nummern gehören zu Zellen, die das Plan-Review entfallen ließ oder abtrennte. Zuerst gebaut werden alle Zellen außer
+W1, W3, P3 samt den Teilen „wartende Instanz“ in E13 und „keine Vormerkung“ in R1 (warten auf slice-735, §1).
 „E2E“ läuft in `make e2e-embedded`, „Unit“ in `make test`.
 
 | Zelle | Lage | Erwartung (Stelle) | Teststufe | Rote Mutation |
@@ -186,16 +184,16 @@ D5, D6, E2, E4, E10 (warten auf den Regeltext zu Name, `typeId` und erneutem Err
 | D2 | `eventType` ist `ObjectChanged.v2`, ein gebundener Framework-Typ, ein unbekannter | je `PROCESS_DEFINITION_INVALID` an `steps[i].eventType` (`SPEC-005` Nr. 5 b)) | Unit | Prüfung ohne `declared`: der Framework-Typ geht durch |
 | D3 | `eventType` fehlt oder leer; fremdes Feld `payload`, `change`; `next` auf sich, nach vorn, unbekannt | je `PROCESS_DEFINITION_INVALID` mit Pfad (`SPEC-462` Nr. 1 und 8) | Unit | je Feld bzw. Sprung: Prüfung entfällt |
 | D4 | Übergabe ohne Teilnehmer | Struktur geprüft, Typ nicht (`SPEC-457` Nr. 3) | Unit | fehlende Deklarationen gelten als leere Menge |
-| D5 | Namen an der Grenze: `A.v1`, `Abc1.v10` zulässig; leer, ohne `.v`, ohne Zahl, Unterstrich, Leerraum, Zeilenende, zweites `.v` unzulässig | `EVENT_CONFIGURATION_INVALID` für die unzulässigen (`SPEC-005` Nr. 5 a)) | Unit | Muster sucht statt ganz zu vergleichen |
-| D6 | derselbe Typ zweimal; Name eines gebundenen und eines nicht gebundenen Framework-Ereignisses | `EVENT_CONFIGURATION_INVALID` vor der Initialisierung, keine Anfrage angenommen (`E2E-013`) | Unit, E2E | Menge statt Liste verschluckt das Doppel; Vergleich allein mit gebundenen Modulen |
-| D7 | ein deklarierter Typ in der Komposition | Katalog, Regelstände, Prozesskern, Brokereingang und Freigabewerkzeug führen ihn als `declared` | Unit | je Stelle: sie liest weiter die Konstante |
+| D5 | Namen an der Grenze: `A.v1`, `Abc1.v10` zulässig; leer, ohne `.v`, ohne Zahl, führende Null, Umlaut, nicht-ASCII-Ziffer, Unterstrich, Leerraum, Zeilenende, zweites `.v` unzulässig | `EVENT_CONFIGURATION_INVALID` für die unzulässigen (`SPEC-005` Nr. 5 a)) | Unit | Muster sucht statt ganz zu vergleichen |
+| D6 | derselbe Typ zweimal; Name eines gebundenen und eines nicht gebundenen Framework-Ereignisses | `EVENT_CONFIGURATION_INVALID` beim Bau der Komposition, vor der ersten Verbindung (`E2E-013`) | Unit | Menge statt Liste verschluckt das Doppel; Vergleich allein mit gebundenen Modulen |
+| D7 | ein deklarierter Typ in der Komposition | Katalog, Regelstände, Prozesskern, Brokereingang und Freigabewerkzeug führen ihn als `declared` | Unit für den Prozesskern, E2E für die übrigen Stellen | je Stelle: sie liest weiter die Konstante |
 | D8 | Paket mit `EMIT_EVENT` auf Framework-Typ, mit `WAIT_FOR_EVENT` und `EMIT_EVENT` auf unbekannten Typ, übergeben und aktivieren | `PROCESS_DEFINITION_INVALID` mit Fehlerpfad; die aktive Definition bleibt (`E2E-013`) | E2E | Prüfung bei der Aktivierung entfällt |
 | D9 | aktiver Stand mit `EMIT_EVENT`, Neustart ohne die Deklaration, danach mit ihr | Die Übernahme scheitert mit `RULE_SNAPSHOT_UNAVAILABLE`; Instanz und `stepAttempts` unverändert, kein Ereignis. Mit der Deklaration läuft die Instanz weiter | Unit | Laden ohne Prüfung gegen die Deklarationen |
 | D10 | `CREATE_OBJECT` hinter `EMIT_EVENT` am Ziel eines `BRANCH`, je mit `next` und mit impliziter Folge; Anlage vor dem `BRANCH` | je `PROCESS_DEFINITION_INVALID`; die Anlage davor bleibt zulässig (`SPEC-462` Nr. 1 a)) | Unit | die Suche endet an `EMIT_EVENT` |
 | E1 | fälliger Schritt an einem Objekt, das nach dem Auslöser geändert wurde; Korrelation in Token-Form | genau eine Outbox-Zeile: Objekt, Version beim Schritt, Schlüssel gleich Objekt, `payload` genau `definitionId`, `instanceId`, `typeId`; `correlationId` der Instanz; Ausgang im selben Commit (`SPEC-465` Nr. 1 und 4) | Unit, E2E | Version des Auslösers statt der heutigen; Schlüssel ist `instanceId` |
-| E2 | Objekt vor dem Schritt gelöscht | Objekt bleibt `aggregateId`, Version 1; der Schritt gelingt (`SPEC-465` Nr. 4) | Unit, E2E | letzte Version plus 1; Schritt scheitert |
+| E2 | Objekt vor dem Schritt gelöscht, mit und ohne vom Auslöser festgelegten Typ | Objekt bleibt `aggregateId`, Version 1; `typeId` der festgelegte Typ, sonst fehlt es; der Schritt gelingt (`SPEC-465` Nr. 4) | Unit, E2E | letzte Version plus 1; Schritt scheitert |
 | E3 | Instanz ohne Objekt | `aggregateId` und Schlüssel `instanceId`, Version 1, ohne `typeId`, kein `null` | Unit | `typeId` mit `null` |
-| E4 | Auslöser `RelationChanged.v2`, mit und ohne `relationTypeId` | Objekt ist die Quelle, `typeId` ihr Typ | Unit | `typeId` allein aus dem Auslöser |
+| E4 | Auslöser `RelationChanged.v2`, mit und ohne `relationTypeId`, Objekt besteht bzw. ist gelöscht | Objekt ist die Quelle, `typeId` ihr Typ; gelöscht und ohne `relationTypeId` fehlt es | Unit | `typeId` allein aus dem Auslöser |
 | E5 | Auslöser `RoleAssignmentChanged.v1` | Objekt ist die Identität, `typeId` `identity` | Unit | Objekt ist die Zuweisung |
 | E6 | Objekt mit gewöhnlichem, `DETERMINISTIC`, `TOKENIZED` und geschütztem Attribut und synthetischen Personendaten; auslösende Person bekannt | Rumpf, Header und Schlüssel enthalten weder Wert noch Form noch Person; die Urheber stehen allein in `causes` der Zeile (`SPEC-465` Nr. 3) | E2E | Rumpf nimmt ein Attribut bzw. einen Urheber auf |
 | E7 | Regel liest einen Stand von W, `BRANCH` führt zu `EMIT_EVENT`; je ohne `BRANCH`, mit `unknown`, nach verbrauchtem Ereignis von V | `causes` sind die der Instanz samt V, vereinigt mit W allein bei `BRANCH` auf dem Weg; `unknown` bleibt (`SPEC-402` Nr. 7 e)) | Unit | allein die `causes` der Instanz |
@@ -230,7 +228,7 @@ hinten. In diesem Schnitt entsteht durch `EMIT_EVENT` keine Schleife. Mit dem Au
 
 ### Abgetrennt
 
-Der Auslöser auf deklarierte Typen gehört in einen eigenen Slice. Bis dahin bleibt die Abweisung im Reader und ihre
+Der Auslöser auf deklarierte Typen gehört in slice-736. Bis dahin bleibt die Abweisung im Reader und ihre
 Grenze im KDoc.
 
 | Zelle | Lage | Erwartung (Stelle) |
@@ -246,8 +244,9 @@ Grenze im KDoc.
 
 - Ein selbst erzeugtes Ereignis erfüllt einen späteren Warteschritt derselben Instanz (W3).
 - Ein nach einem Wegwechsel erneut erreichter `EMIT_EVENT` erzeugt ein weiteres Ereignis mit eigener `eventId` (E10).
-- Form des Namens, Namen nicht gebundener Module und `typeId` nach dem Löschen folgen dem Regeltext, der noch nicht auf
-  `main` liegt (D5, D6, E2, E4). Bis dahin nimmt die Komposition Namen ohne Prüfung an, und §2 bleibt offen.
+- Ein deklarierter Name hat keine führende Null und allein ASCII-Zeichen; alle Namen des Frameworks sind vergeben, auch
+  die nicht gebundener Module (`SPEC-005` Nr. 5 a); D5, D6).
+- Nach dem Löschen des Objekts ist `typeId` der Typ, den der Auslöser festlegt (`SPEC-465` Nr. 4; E2, E4).
 
 ### Dateien
 
@@ -257,13 +256,14 @@ Grenze im KDoc.
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt`, `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | erschöpfende Verzweigungen über `Step` |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/`: neue Datei für den Schritt | neu | Inhalt, Version und Urheber des Ereignisses, Anhängen |
 | ebenda `ProcessKernel.kt`, `ProcessClaimPlanner.kt`, `ProcessStandwahl.kt`, `ProcessPathWrite.kt`, `ProcessReadBinding.kt` | update | Bindung der Ports samt früherer Parameterform, Schrittausführung, Leseprobe der Übernahme, Ende der Suche, Verzweigungen |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: neue Datei für die deklarierten Typen | neu | Formprüfung, Doppel, Vergleich mit den Framework-Namen |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `DeklarierteEreignistypen.kt` | neu | Formprüfung, Doppel, Vergleich mit den Framework-Namen |
 | ebenda `Basiskomposition.kt` | update | Parameter am Ende, Regelstände, Kern, Brokereingang, Bindung der Ports |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/Freigabe.kt` | update, falls D7 es verlangt | nimmt die Deklarationen schon als Parameter |
-| `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/RulePackageReaderTest.kt` | update | D1 bis D4 |
-| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/`: neue Klasse, `ProcessKernelFixture.kt`, `ProcessUndeterminedAttributeTest.kt` | neu / update | D9, E, R, W, V in der Stufe Unit |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`: neue Klasse, `BasiskompositionTest.kt` | neu / update | D5 bis D7 |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: zwei neue Klassen, `ProzessBrokerDurchstichTest.kt` | neu / update | E2E-Zellen zu D, E, R, W; Klasse zu `POL-E2E-033` |
+| `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/EmitEventStepTest.kt` | neu | D1 bis D4 |
+| `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/EmitEventCreationPathTest.kt` | neu | D10 |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/`: `StandwahlFixture.kt`, `ProcessUndeterminedAttributeTest.kt`, `ProcessWegwechselTest.kt` | update | V1 bis V3, E10 |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/`: `ProcessEmitEventTest.kt`, `ProcessWorld.kt` | neu / update | D9, E, R, W in der Stufe Unit |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `BasiskompositionTest.kt` | update | D5 bis D7 |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `ProzessEreignisDurchstichTest.kt`, Klasse zu `POL-E2E-033`, `ProzessBrokerDurchstichTest.kt`, `ProzessPseudonymDurchstichTest.kt` samt `CalculationGraphFixture.kt` und `ProzessPseudonymFixture.kt` | neu / update | E2E-Zellen zu D, E, R, W |
 | `docs/user/komposition.md`, `docs/user/regelpakete.md` | update | Eingang der Deklaration, Namensregel, Grenze beim Auslöser |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `stempel/` | update | Beschreibung der neuen Fälle, Stempel aus den Läufen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -293,6 +293,10 @@ ausgegebenes Ereignis trifft der Kern die Rollenwahl über die vorhandene Kompos
 - **Planänderung 2026-12-24** (Implementer, vor dem ersten Code): Abgleich mit dem heutigen Stand, Satztabelle, Zellen,
   Fragen und Dateien ergänzt; §1 nennt den Auslöser statt Slice 061. Die Liefer-Punkte in §2
   bleiben unverändert.
+
+- **Planänderung 2026-12-24** (Implementer, nach den Klarstellungen der Spezifikation): D5, D6, E2, E4 und E10 sind frei
+  und um die neuen Grenzen ergänzt; Vormerken, Auslöser und `POL-E2E-033` tragen slice-735, slice-736 und slice-737. D6
+  steht allein als Unit: Der Bau scheitert vor der ersten Verbindung.
 
 - **Planänderung 2026-12-24** (Implementer, nach dem
   [Plan-Review](../../../reviews/2026-12-24-slice-296-plan-review.md), vor dem ersten Code): A-1 bis A-10 eingearbeitet;

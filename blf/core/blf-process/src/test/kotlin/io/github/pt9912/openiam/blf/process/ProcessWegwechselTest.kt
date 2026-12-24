@@ -588,6 +588,34 @@ class ProcessWegwechselTest : StandwahlFixture() {
     }
 
     /**
+     * Die Abweisung von N führt auf den Weg von O, der wieder über `meldung` läuft: Jede festgeschriebene Ausführung
+     * erzeugt ein eigenes Ereignis.
+     *
+     * @spec SPEC-462 Nr. 1 erneut erreichter EMIT_EVENT
+     * @spec SPEC-465 Nr. 5
+     */
+    @Test
+    fun `erneut erreichtes EMIT_EVENT erzeugt ein weiteres Ereignis`() {
+        steps = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
+          {"stepId": "route", "type": "BRANCH", "on": "check", "then": "meldung", "otherwise": "o_rule"},
+          {"stepId": "o_rule", "type": "EVALUATE_RULE", "ruleId": "r"},
+          {"stepId": "meldung", "type": "EMIT_EVENT", "eventType": "Gemeldet.v1"}, ${befehlsschritt("t_cmd")}]"""
+        version(1, mapOf("dept" to "vertrieb"), p1)
+        version(2, mapOf("dept" to "berichte"), p3)
+        val id = started(1, p1)
+        blocked += "p3"
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+        assertEquals("t_cmd" to 1, instance(id).currentStep to emitted.size)
+
+        assertEquals(StepOutcome.STEPPED, stepAssign(id))
+        assertEquals("o_rule" to 1L, instance(id).let { it.currentStep to it.pathChanges })
+        repeat(2) { assertEquals(StepOutcome.STEPPED, stepAssign(id)) }
+
+        assertEquals("t_cmd", instance(id).currentStep)
+        assertEquals(2, emitted.map { it.eventId }.toSet().size)
+    }
+
+    /**
      * Aufbau des Rückwechsels mit [WEGE]: P1 setzt `vertrieb` (Ereignis), P2 setzt `berichte`, der Regelschritt läuft
      * danach; der Schritt `t_cmd` wechselt nach O. Mit [failFirst] scheitert der erste Commit am Auswahl-Audit; der
      * Fall prüft dann den Stand dazwischen und lässt den Schritt erneut laufen.

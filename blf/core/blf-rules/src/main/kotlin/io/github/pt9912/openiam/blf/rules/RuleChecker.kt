@@ -195,6 +195,7 @@ object RuleChecker {
                 is Step.EvaluateRule -> step.next
                 is Step.WaitForEvent -> step.next
                 is Step.WaitForTimer -> step.next
+                is Step.EmitEvent -> step.next
             }
             val next = explicitNext ?: steps.getOrNull(index + 1)?.stepId ?: ProcessDefinition.END
             reachable[next] = afterBranch || reachable[next] == true
@@ -258,7 +259,7 @@ object RuleChecker {
                         checkProperties(pkg, step, props, snapshot, snapshots, choices) { f, w -> invalid(at + f, w) }
                     }
                 }
-                is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> Unit
+                is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer, is Step.EmitEvent -> Unit
             }
         }
     }

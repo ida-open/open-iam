@@ -67,6 +67,14 @@ import io.github.pt9912.openiam.blf.process.ProcessStepAudit
 import io.github.pt9912.openiam.blf.process.StandwahlPorts
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
+import io.github.pt9912.openiam.blf.api.EventWriter
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
+import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
+import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.RelationDefinition
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -77,11 +85,13 @@ import kotlin.random.Random
  * Mandanten, Zähler und Befehlsablage aus [SatzWelt]. Lokal sind Katalog, Schrittauswertung, Ports der Standwahl,
  * aufgezeichnetes Audit und der Handler `ASSIGN_ROLE`, Ports ohne Vertragsfälle. Die Uhr steht auf [START] plus
  * [offset]. [handlers] stehen neben `ASSIGN_ROLE`; das Feld ihres Schritts nennt [commandFields] je `stepId`, sein Wert
- * ist das auslösende Objekt.
+ * ist das auslösende Objekt. Ereignisse des Kerns der Typen [eventTypes] schreibt `OutboxEventWriter` nach [outbox]; er
+ * startet Prozesse in derselben Transaktion. [objects] ist die Objektlesung dafür.
  */
 internal class ProcessWorld(
     private val handlers: List<ProcessCandidateCommandHandler> = emptyList(),
     private val commandFields: Map<String, String> = emptyMap(),
+    private val eventTypes: List<EventTypeDeclaration> = emptyList(),
 ) {
     val satz = SatzWelt()
     var offset: Duration = Duration.ZERO
@@ -120,7 +130,10 @@ internal class ProcessWorld(
     private class Prepared(val tenantId: TenantId, val fields: Map<String, ObjectValue>) : PreparedProcessCommand {
         override val outcome = CommandResult.Outcome.APPLIED
     }
-    private val declarations = ProcessDeclarations.of(listOf(assign) + handlers)
+    private val declarations = ProcessDeclarations.of(listOf(assign) + handlers).copy(eventTypes = eventTypes)
+    val outbox = MemoryOutboxStore(satz.database)
+    val objects = MemoryObjectStore(null)
+
     /** Die Testfälle beobachten getrennt die Verfügbarkeit des Inhalts und der Aktivierungsmetadaten. */
     val unavailableSequences = mutableSetOf<String>()
     val unavailableContent = mutableSetOf<String>()
@@ -129,6 +142,9 @@ internal class ProcessWorld(
     private val catalog = object : CatalogView {
 
         override fun snapshot(typeId: String) = null
+
+        override fun relation(relationTypeId: String) =
+            RegisteredRelation("identity", RelationDefinition(relationTypeId, "identity", 0, null))
 
         override fun activeStands(tx: Transaction, tenantId: TenantId) = listOfNotNull(packages[tenantId]?.stand)
 
@@ -148,6 +164,13 @@ internal class ProcessWorld(
 
     /** Ist es wahr, scheitert jede Auswertung eines Schritts mit [IllegalStateException]. */
     var evaluationFails = false
+
+    /** Schritte, für die der Kern eine Auswertung verlangte, und das Ergebnis jeder Regel. */
+    val evaluated = mutableListOf<String>()
+    var ruleMatches = true
+
+    /** Urheber des Stands, den die Regel außer dem auslösenden Objekt liest. */
+    var ruleReads: CauseSet? = null
     var evaluationRejection: RejectedStand? = null
 
     /** Damit scheitert jede Auswertung eines Schritts, solange es gesetzt ist. */
@@ -191,7 +214,8 @@ internal class ProcessWorld(
     private fun subjectReads(stepId: String): StepReadCauses {
         val none = ExpressionReadCauses(StandReadContribution.KnownEmpty)
         val subject = StandReadContribution.Causes(CAUSES)
-        return if (stepId == "check") StepReadCauses(subject, none) else StepReadCauses(
+        val rule = ruleReads?.let { ExpressionReadCauses(StandReadContribution.Causes(it)) } ?: none
+        return if (stepId == "check") StepReadCauses(subject, rule) else StepReadCauses(
             subject, fields = mapOf(commandField(stepId) to none),
         )
     }
@@ -199,6 +223,7 @@ internal class ProcessWorld(
     private fun commandField(stepId: String) = commandFields[stepId] ?: "identityId"
 
     private fun inputs(stepId: String, subjectId: UUID?): StepInputs {
+        evaluated += stepId
         check(!evaluationFails) { "eingespielter Auswertungsfehler" }
         evaluationFailure?.let { throw it }
         evaluationRejection?.let { stand ->
@@ -206,7 +231,7 @@ internal class ProcessWorld(
         }
 
         return when (stepId) {
-            "check" -> StepInputs(true, UUID(0, 1), emptyMap())
+            "check" -> StepInputs(ruleMatches, UUID(0, 1), emptyMap())
             else -> StepInputs(null, null,
                 mapOf(commandField(stepId) to TypedValue.Text(checkNotNull(subjectId).toString())))
         }
@@ -253,11 +278,25 @@ internal class ProcessWorld(
         random: Random = Random.Default,
         transactionAttempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
         observability: ObservabilityPort? = null,
+        eventTypes: List<EventTypeDeclaration> = this.eventTypes,
+        eventWriter: EventWriter? = eventWriter(),
+        objects: ObjectStoreReads? = this.objects,
     ) = ProcessKernel(
         unitOfWork, satz.tenants, records, catalog, evaluation, listOf(assign) + handlers, ProcessStepAudit(audit),
         clock, claimSize = claimSize, random = random, transactionAttempts = transactionAttempts, ledger = ledger,
         counters = counters, execution = execution, standwahl = standwahl, observability = observability,
-    )
+        eventTypes = eventTypes, eventWriter = eventWriter, objects = objects,
+    ).also { starter = it }
+
+    /** Der zuletzt gebaute Kern; ihn ruft [eventWriter] in der Transaktion des Schreibers. */
+    private var starter: ProcessKernel? = null
+
+    fun eventWriter(): EventWriter =
+        OutboxEventWriter(outbox) { tx, tenantId, entry -> checkNotNull(starter).start(tx, tenantId, entry) }
+
+    /** Die Zeilen der Outbox des Mandanten. */
+    fun outboxRows(tenant: TenantId): List<OutboxEntry> =
+        satz.unit.execute(TransactionScope.Tenant(tenant)) { tx -> outbox.unsent(tx, tenant, null, 1000) }
 
     fun commandLedger(): CommandLedger = DefaultCommandLedger(commands, clock, 30)
 

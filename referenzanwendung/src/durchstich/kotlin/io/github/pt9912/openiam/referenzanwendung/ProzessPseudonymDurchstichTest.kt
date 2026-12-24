@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.referenzanwendung.ProzessPseudonymFixture.Compan
 import java.nio.file.Path
 import java.util.Base64
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -58,6 +59,29 @@ class ProzessPseudonymDurchstichTest {
                 drain()
                 assertEquals(version + 2 to form, stored(target).version to form(target, attribute), attribute)
             }
+        }
+    }
+
+    /**
+     * Ein erzeugtes Ereignis trägt weder Wert noch gespeicherte Form eines Attributs noch die auslösende Person; sie
+     * steht in den Urhebern der Zeile. Das Modell gibt [CARD], [ALIAS], [TEAM] und [NOTE] nicht zum Lesen frei.
+     *
+     * @spec SPEC-465 Nr. 3
+     */
+    @Test
+    fun `ein erzeugtes Ereignis trägt keinen Wert, keine Form und keine Person`() {
+        val type = "Gemeldet.v1"
+        ProzessPseudonymFixture(url, "pseudonym-ereignis", ReferenzStartarchiv.archive,
+            ProzessPseudonymFixture.melden(type), declaredEventTypes = listOf(type)).use { world ->
+            val values = mapOf(CARD to "karte-4711", ALIAS to "alias-0815", TEAM to "Mustermannschaft",
+                NOTE to "erika.mustermann@example.org")
+            val id = world.identity(*values.toList().toTypedArray())
+            world.drain()
+            val (visible, causes) = world.events(type).single()
+            val forms = listOf(CARD, ALIAS).map { checkNotNull(world.form(id, it)) }
+            for (secret in values.values + forms + world.person) assertFalse(visible.contains(secret), secret)
+            assertTrue(visible.contains("$id"))
+            assertTrue(causes.contains(world.person), causes)
         }
     }
 

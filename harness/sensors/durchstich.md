@@ -436,6 +436,15 @@ in einer weiteren liegt sie am Objekt selbst. Je Lage entsteht die Rolle, wenn e
 Ruheeinträge, Zuweisungsschranke ohne Wirkung, eine nebenläufig festgeschriebene Kante sowie Relationsart und Attribut
 einer späteren Schemaversion belegt `make test`.
 
+## Deklarierte Ereignisse aus einem Prozess
+
+`ProzessEreignisDurchstichTest` erzeugt Ereignisse deklarierter Typen über Regelschritt und `BRANCH` in zwei Mandanten
+und liest Umschlag und schreibende Transaktion je Zeile der Outbox. Ein gestellter Fehler am Schrittausgang nimmt die
+Zeile zurück; ein zweiter Knoten übernimmt nach Ablauf der Lease, und ein Neustart setzt am nächsten Schritt fort. Ein
+nicht deklarierter Typ scheitert bei Übergabe und Aktivierung. `ProzessPseudonymDurchstichTest` sucht Werte, Formen und
+Person im Ereignis, `ProzessBrokerDurchstichTest` stellt eines über den Brokereingang zweimal zu und löscht das Objekt
+vor dem Schritt. · seit slice-296
+
 ## Pseudonymisierte Werte aus einem Prozess
 
 `ProzessPseudonymDurchstichTest` fährt Prozesse, die neue stabile und rückführbare Werte setzen, mit freigegebenem

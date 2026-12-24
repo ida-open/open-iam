@@ -69,6 +69,9 @@ sealed interface Step {
 
     data class WaitForTimer(override val stepId: String, val next: String?, val durationSeconds: Long) : Step
 
+    /** Erzeugt ein Ereignis des deklarierten Typs [eventType] (SPEC-465 Nr. 4). */
+    data class EmitEvent(override val stepId: String, val next: String?, val eventType: String) : Step
+
     /** [fields] nennt je Attribut aus `properties` ein Feld `properties.<attributeId>` (SPEC-401 Nr. 1 e) (4)). */
     data class ApplyCommand(
         override val stepId: String,
@@ -119,8 +122,8 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  *
  * Grenze: `segregationRules` und `policyModel`, die Wirkung `REQUEST_ACTION`, `when` außer bei `DECIDE` und `REJECT`,
  * Literaltypen außerhalb der geschlossenen Menge, die Funktionen außer [OPERATIONS], Auslöser außer `ObjectChanged.v2`,
- * `RelationChanged.v2` und `RoleAssignmentChanged.v1`, Schritte außer `EVALUATE_RULE`, `BRANCH`, `APPLY_COMMAND` und
- * den Warteschritten sowie Befehle außerhalb der Deklarationen oder mit `validFrom` oder `validTo` weisen das Lesen ab,
+ * `RelationChanged.v2` und `RoleAssignmentChanged.v1`, auch ein deklarierter Typ, der Schritt `INVOKE_ACTIVITY` sowie
+ * Befehle außerhalb der Deklarationen oder mit `validFrom` oder `validTo` weisen das Lesen ab,
  * unter einem Auslöser `ObjectChanged.v2` auch ein Befehl, dessen Deklaration nicht `candidate` ist (SPEC-401 Nr. 3
  * b)).
  */
@@ -163,7 +166,7 @@ object RulePackageReader {
     private val TOP_LEVEL =
         setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes", "processAborts")
     private val NOT_SUPPORTED_TOP_LEVEL = setOf("segregationRules", "policyModel")
-    private val NOT_SUPPORTED_STEPS = setOf("EMIT_EVENT", "INVOKE_ACTIVITY")
+    private val NOT_SUPPORTED_STEPS = setOf("INVOKE_ACTIVITY")
     private val CHANGES = setOf("CREATED", "UPDATED", "DELETED")
     private val RELATION_CHANGES = CHANGES - "UPDATED"
     private val POLICY_DATETIME = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,6})?Z")
@@ -664,6 +667,7 @@ object RulePackageReader {
             is Step.ApplyCommand -> listOfNotNull(step.next)
             is Step.WaitForEvent -> listOfNotNull(step.next)
             is Step.WaitForTimer -> listOfNotNull(step.next)
+            is Step.EmitEvent -> listOfNotNull(step.next)
             is Step.Branch -> {
                 val on = steps.take(index).firstOrNull { it.stepId == step.on }
                 if (on !is Step.EvaluateRule)
@@ -700,6 +704,7 @@ object RulePackageReader {
                 Step.WaitForTimer(stepId, next, waitSeconds(fields, "durationSeconds", path))
             }
 
+            "EMIT_EVENT" -> emitEvent(fields, path, stepId, next, declarations)
             in NOT_SUPPORTED_STEPS ->
                 throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
             else -> throw PackageFormatException("$path.type", "unbekannter Step-Typ")
@@ -720,6 +725,18 @@ object RulePackageReader {
             throw PackageFormatException("$path.change", "unbekannte Änderung des Ereignistyps")
         }
         return Step.WaitForEvent(stepId, next, type, change, waitSeconds(fields, "timeoutSeconds", path))
+    }
+
+    /** `EMIT_EVENT` nennt allein einen deklarierten Typ (SPEC-005 Nr. 5 b)); ohne [declarations] gilt die Struktur. */
+    private fun emitEvent(
+        fields: Map<String, JsonValue>, path: String, stepId: String, next: String?, declarations: ProcessDeclarations?,
+    ): Step.EmitEvent {
+        known(fields, setOf("stepId", "type", "next", "eventType"), path)
+        val type = str(fields, "eventType", path)
+        if (type.isBlank() || declarations?.eventTypes?.none { it.type == type && it.declared } == true) {
+            throw PackageFormatException("$path.eventType", "kein deklarierter Ereignistyp")
+        }
+        return Step.EmitEvent(stepId, next, type)
     }
 
     private fun waitSeconds(fields: Map<String, JsonValue>, name: String, path: String): Long =
