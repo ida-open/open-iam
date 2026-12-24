@@ -15,11 +15,11 @@ Boundary, Negative · [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situat
 [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md),
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (Anlage nach unbekanntem Ausgang)
 
-**Berührte Spec-Stellen:** `SPEC-674` Nr. 3 d) · `SPEC-676` Nr. 1 d) und Nr. 3 d) · `SPEC-677` Nr. 1 d), Nr. 2 f), Nr.
-3 und Nr. 4 · `SPEC-678` Nr. 1 (Zeitgrenze, letzter Absatz) und Nr. 2 · `SPEC-119` Nr. 3 (Lease) · `SPEC-680` Nr. 1
-bis Nr. 3 · `SPEC-682` (`PRV-CT-06`, `PRV-CT-08` bis `PRV-CT-10`, `PRV-CT-17`, `PRV-CT-25`, `PRV-CT-35`, `PRV-CT-36`,
-`PRV-CT-52` bis `PRV-CT-57`, `PRV-CT-101`, `PRV-CT-130` bis `PRV-CT-132`, `PRV-CT-161` ohne das Löschen, `PTC-CT-03`,
-`PTC-CT-15`)
+**Berührte Spec-Stellen:** `SPEC-674` Nr. 3 d) · `SPEC-446` Nr. 7 d) (`RestoreHold.state`) · `SPEC-676` Nr. 1 d) und
+Nr. 3 d) · `SPEC-677` Nr. 1 d), Nr. 2 f), Nr. 3 und Nr. 4 · `SPEC-678` Nr. 1 (Zeitgrenze, letzter Absatz) und Nr. 2 ·
+`SPEC-119` Nr. 3 (Lease) · `SPEC-680` Nr. 1 bis Nr. 3 · `SPEC-682` (`PRV-CT-06`, `PRV-CT-08` bis `PRV-CT-10`,
+`PRV-CT-17`, `PRV-CT-25`, `PRV-CT-35`, `PRV-CT-36`, `PRV-CT-52` bis `PRV-CT-57`, `PRV-CT-101`, `PRV-CT-130` bis
+`PRV-CT-132`, `PRV-CT-161` ohne das Löschen, Teilfall aus `PRV-CT-209`, `PTC-CT-03`, `PTC-CT-15`)
 
 **Verantwortlich:** —
 
@@ -53,6 +53,9 @@ Planung freigegeben, nicht den Bau.
   mit eigenem Merkmal [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md).
 - Umsetzung von `RestoreHold` für `iam` und der Teil von `iam` aus `PRV-CT-130` bis `PRV-CT-132` —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
+- Nachweis, dass `RestoreHold.state` die Zeile bis zum Ende der Transaktion geteilt sperrt (`PRV-CT-210`) —
+  [slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) (O-19) an PostgreSQL; hier entsteht der
+  Aufruf in der Transaktion, und die Anwenderdokumentation verlangt die Sperre.
 - Rückführung einer Abweichung unter der Restore-Sperre —
   [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-12). Bis dahin gilt die Zelle „Ohne
   Vorlage“ aus slice-541.
@@ -81,8 +84,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       und gemischter Auftrag; die Zellen unter „Restore“ sind grün, ihre Mutationen rot.
 - [ ] **Unbekannter Ausgang:** Schreibsperre, Entzug, Wiederholung und Wiederaufnahme; die Zellen unter „Unbekannter
       Ausgang“ sind grün, ihre Mutationen rot.
-- [ ] **Dokumentation:** Die Anwenderdokumentation nennt Sperre und Freigabe nach einem Restore und die
-      Connector-Dokumentation, welche Angaben und Fälle eine Wiederholung verlangt.
+- [ ] **Dokumentation:** Die Anwenderdokumentation nennt Sperre und Freigabe nach einem Restore und dass
+      `RestoreHold.state` seine Zeile geteilt sperrt, die Connector-Dokumentation, welche Angaben und Fälle eine
+      Wiederholung verlangt.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -127,7 +131,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ProvisioningWorker.kt` <!-- d-check:ignore (geplante Datei) --> | update | Prüfung f), offene Aufrufe, Entzug und Wiederholung nach `SPEC-677` Nr. 3 |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/RestoreLock.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `ProvisioningRestoreLock`, `ProvisioningRestorePort`, Teilnahme an `applyRestore` |
 | `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Restore-Sperre, offene Aufrufe mit Frist und Aufrufkontext |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Fälle nach dem Kopf dieses Plans, Teilfälle aus `PRV-CT-05`, `PRV-CT-19`, `PRV-CT-26`, `PRV-CT-99` und `PRV-CT-114` nach den Zellen unten; Teilfälle aus `PRV-CT-161` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Fälle nach dem Kopf dieses Plans, Teilfälle aus `PRV-CT-05`, `PRV-CT-19`, `PRV-CT-26`, `PRV-CT-99` und `PRV-CT-114` nach den Zellen unten; Teilfälle aus `PRV-CT-161` und `PRV-CT-209` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-52` bis `PRV-CT-57`, Teilfälle aus `PRV-CT-42`, `PRV-CT-48` und `PRV-CT-58` |
 | Läufe beider Vertragsdateien, Beispiel-Fachdomäne und eine Test-Fachdomäne mit `RestoreHold` | update | Lauf gegen die Bibliothek; Fake-Connector mit steuerbarer Spätwirkung |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-03` und `PTC-CT-15` |
@@ -186,6 +190,7 @@ ist 10 Minuten, die Uhr gestellt.
 | Antwort verloren | B, `PRV-CT-06`; Connector-Vertrag, `PTC-CT-03` | Lesen vor erneutem Schreiben, Wiederholung nur mit Garantie, sonst gesperrt; am Connector je `retrySafety` keine doppelte Wirkung | Erneut geschrieben ohne Lesen; `NONE` wiederholt |
 | Erweiterung vor der Frist | B, `PRV-CT-17` | Timeout, erstes Lesen ohne Änderung, neues erweiterndes Soll: gesperrt bis `lateEffectBound` | Erstes Lesen hebt die Sperre auf |
 | Übernahme mit unbekanntem Ausgang | B, `PRV-CT-58` | Kein erfolgreicher `ADOPTED`-Beleg; die Wiederaufnahme erzeugt keine zweite Absicht | Unbekannte Übernahme gilt als Eigentum; zweite Absicht entsteht |
+| `RESUME` bei ungeklärtem Aufruf | B, `PRV-CT-209`, Überholt | Auftrag 1 ist überholt, sein ungeklärter Aufruf stellt den Zugang her. `RESUME`: 1 `DISCARDED`, der Aufruf bleibt in `calls`. Mit bestandenem `PTC-CT-15` sendet Auftrag 2 seinen Entzug sofort und ist erst `VERIFIED`, wenn der Aufruf geklärt ist; ohne ihn sendet 2 bis dahin nichts. Ein erweiternder Auftrag 2 sendet in beiden Läufen bis dahin nichts | Ungeklärter Aufruf gilt mit dem Ende von 1 als erledigt; Entzug wartet trotz `PTC-CT-15` auf die Klärung |
 
 | Stelle | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|
@@ -213,7 +218,7 @@ ist 10 Minuten, die Uhr gestellt.
 |---|---|---|
 | Satz 1 und 2 | kein Abbruch durch die Bibliothek; Warten bis zum Ablauf der Lease | geliefert mit slice-541 (ZL-2, „Laufender Aufruf“), bleibt grün |
 | Satz 2 | Übernahme durch einen anderen Worker; der gesendete Aufruf folgt `SPEC-677` Nr. 3 | ZL-4, Z-14, „Worker endet ohne Ergebnis“ |
-| Satz 3 | Senden erst nach dem Ende der Frist | Ausnahme: Grenze der Zusage, kein Verhalten der Bibliothek |
+| übrige Sätze | Senden nach dem Ende der Frist oder nach einem Stillstand; Auftrag bleibt `VERIFIED` | Ausnahme: Grenze der Zusage, kein Verhalten der Bibliothek; slice-716 nennt sie dem Betreiber |
 
 **Zustandsraum (vorläufig):**
 

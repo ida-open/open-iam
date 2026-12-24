@@ -1,13 +1,12 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
-import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -20,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -35,6 +35,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
@@ -140,6 +141,20 @@ internal class ProzessRechteFixture(
         }
         own
     }
+
+    /** Reicht das Regelpaket [bytes] ein und aktiviert es. */
+    fun activate(bytes: ByteArray) = submit(app, bytes)
+
+    /** Objektereignisse der Prozessschritte in der Reihenfolge der Kette. */
+    fun processAudits(): List<AuditEventDraft> = app.unitOfWork.execute(scope) { tx ->
+        app.auditChain.records(tx, scope, null, 1_000).map { it.event.draft }
+            .filter { it.actor.principalId == "process" && it.action == "OBJECT_UPDATE" }
+    }
+
+    /** Status und gescheiterte Versuche der Instanz [instance]. */
+    fun instanceAttempts(instance: UUID): Pair<String, Long> =
+        query("SELECT status, step_attempts FROM blf_process_instance WHERE tenant_id = ? " +
+            "AND instance_id = '$instance'") { it.getString(1) to it.getLong(2) }.single()
 
     private fun submit(app: Basiskomposition, bytes: ByteArray) {
         val stand = app.rules.submit(operatorContext, bytes, signing.nachweis(tenant, bytes)).stand

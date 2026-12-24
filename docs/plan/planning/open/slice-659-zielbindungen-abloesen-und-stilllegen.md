@@ -33,7 +33,9 @@ Stilllegung), [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-au
 [ADR-0196](../../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) und
 [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) (je Ablösung),
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) und
-[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (erneute Übernahme)
+[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (erneute Übernahme) ·
+[ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (Ablösung) ·
+[ADR-0222](../../adr/0222-pruefobjekte-fuer-eigene-lesungen-der-fachdomaene.md) (Ablösung und Stilllegung)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3, Nr. 5 und Nr. 7 · `SPEC-676` Nr. 1 d) und g) · `SPEC-677` Nr. 2, Nr. 6
 und Nr. 7 f) · `SPEC-678` Nr. 1 (Zeitgrenzen, TLS und SSH je Ziel) · `SPEC-451` Nr. 4 · `SPEC-357` Nr. 4 · `ARC-222`,
@@ -81,12 +83,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md); die Zellen zu `PRV-CT-74` bis
       `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84`,
       `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-117`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-159`, `PRV-CT-164`,
-      `PRV-CT-171`, `PRV-CT-178`, `PRV-CT-179` und zu `unguardedClasses`, `unprovenOperations` und den Zeitgrenzen sind
-      grün, ihre Mutationen rot.
+      `PRV-CT-171`, `PRV-CT-178`, `PRV-CT-179`, `PRV-CT-211`, `PRV-CT-213` und zu `unguardedClasses`,
+      `unprovenOperations` und den Zeitgrenzen sind grün, ihre Mutationen rot.
 - [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` und die der Stilllegung aus
-      `PRV-CT-115`, `PRV-CT-119`, `PRV-CT-102`, `PRV-CT-137`, `PRV-CT-156`, `PRV-CT-158`, `PRV-CT-159`,
-      `PRV-CT-165` und `PRV-CT-166` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind für `iam`
-      abgewiesen (Zelle „Operationen für `iam`“).
+      `PRV-CT-115`, `PRV-CT-119`, `PRV-CT-102`, `PRV-CT-137`, `PRV-CT-156`, `PRV-CT-158`, `PRV-CT-159`, `PRV-CT-165`,
+      `PRV-CT-166`, `PRV-CT-207` und `PRV-CT-213` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind
+      für `iam` abgewiesen (Zelle „Operationen für `iam`“).
 - [ ] **Entfallender Teil:** Eine neue Fassung ohne einen bisherigen Teil und `leftParts`; die Zellen zu `PRV-CT-110`,
       `PRV-CT-111`, die der neuen Fassung aus `PRV-CT-117` und `PRV-CT-137` und die der Nachfolgerin aus `PRV-CT-109`
       sind grün, ihre Mutationen rot.
@@ -171,7 +173,8 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Grund (7) der Ablösung | B, `PRV-CT-155` | Je eigener Lauf mit erfülltem Entzug: Schutzmaßnahme mit `DISABLED`, Nachfolgeklasse ohne `DISABLE`; `absentMembers`, Nachfolgeklasse ohne `REMOVE_MEMBER`; `absentEntries` zu einem Feld, das entfällt bzw. `secret` wird: `BINDING_IN_USE`, beide Bindungen und der Bedarf unverändert | Grund (7) fehlt; er gilt nur für offene Entzüge |
 | Umbenanntes Feld einer Schutzmaßnahme | B, `PRV-CT-155` | Die Ablösung gelingt; den danach von Hand eingefügten Eintrag entfernt die Bibliothek unter dem neuen Namen ohne Vorlage | Die Umbenennung lässt `absentEntries` aus |
 | Befund vor der Ablösung | B, `PRV-CT-153` | Befund `OWN`, danach Ablösung, die Nachfolgerin findet das Objekt nicht: nicht `VERIFIED` | Der Befund zählt nach einer Ablösung bei `ABSENT` nicht: Das Fehlen bestätigt das Löschen |
-| Geänderte Angaben der Klasse | B, `PRV-CT-76` | Bei offener Ressource weist jede geänderte Angabe ab, darunter `onLastDemand`, `grants` und eine nicht mehr freigegebene Operation; ein hinzugekommenes Feld gelingt | je Angabe: nicht verglichen; jede Änderung der Klasse weist ab |
+| Geänderte Angaben der Klasse | B, `PRV-CT-76` | Bei offener Ressource weist jede geänderte Angabe außer `fullyManaged` ab, darunter `onLastDemand`, `grants` und eine nicht mehr freigegebene Operation; ein hinzugekommenes Feld gelingt | je Angabe: nicht verglichen; jede Änderung der Klasse weist ab |
+| Anderes `fullyManaged` | B, `PRV-CT-211`, Ablösung | An der Klasse ändert sich allein `fullyManaged`, eine Ressource ist offen: Die Freigabe gelingt | Anderes `fullyManaged` gilt als geänderte Klasse |
 | Vier Augen | B, `PRV-CT-77` | Freigabe durch die vorlegende Person ist `FOUR_EYES_VIOLATION` | Personenvergleich fehlt für eine Ablösung |
 | Abgrenzung | B, `PRV-CT-77` | Eine dritte Bindung im selben Bereich ist `BINDING_OVERLAP`; andere Teile, andere Fachdomäne und anderer Mandant sind abgewiesen | Ausnahme von der Überschneidung gilt für jede Bindung der Fachdomäne; je Angabe: nicht verglichen |
 | Regeln der Vorlage einer Ablösung | B, `PRV-CT-77` | Je Regel aus `SPEC-675` Nr. 7 a) der dort genannte Code: anderer `endpoint`, andere `coordinationRef`, zwei Klassen auf dieselbe neue und geänderter Typ eines übernommenen Felds `SCHEMA_VALIDATION_FAILED`; ausführbarer Code in `key` `PROVISIONING_MAPPING_REJECTED`; veraltete `replaces.version`, je bei Vorlage und Freigabe, `OBJECT_VERSION_CONFLICT`; die Vorgängerin bleibt unverändert | je Regel: Prüfung fehlt |
@@ -183,9 +186,12 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Wirksame Freigabe nach der Stilllegung | B, `PRV-CT-159` | Vorlage v freigegeben, danach `retireBinding`: `approvedVersion` v, `proposedBy` und `approvedBy` unverändert. Zusatz nach `SPEC-675` Nr. 5 f): nie freigegeben: leer | Stilllegung leert `approvedVersion` oder die Freigabepersonen |
 | Wirksame Freigabe nach der Ablösung | B, `PRV-CT-159` | Nachfolgerin: Stand ihrer Vorlage. Vorgängerin in `RETIRED`: ihr bisheriger Wert, `proposedBy` und `approvedBy` unverändert | Ablösung setzt den Wert an der Vorgängerin; Ablösung leert `approvedBy` der Vorgängerin |
 | Zeitgrenzen nach der Ablösung | B, Zusatz nach `SPEC-678` Nr. 1, „Zeitgrenzen je Ziel“ | Einbindung mit 35 s, Vorgängerin mit einem Eintrag in `bindingTimeouts` über 100 s, `apply` liest 230 s: Nach der Ablösung trägt jede Session der Nachfolgerin die 35 s, und ihr Aufruf wird gesendet. Eigener Lauf mit einem Eintrag für die Nachfolgerin, schon beim Start angegeben: Es gelten seine Werte | Eintrag der Vorgängerin geht auf die Nachfolgerin über: Der Rest reicht nicht; Eintrag ohne bestehende Zielbindung beim Start verworfen |
-| TLS nach der Ablösung | B, `PRV-CT-205`, Session (d) | Vorgängerin mit eigenem Eintrag für Anker und Abweichung, Nachfolgerin ohne: Jede Session der Nachfolgerin trägt die globalen Werte und die Anker der Einbindung | Eintrag der Vorgängerin gilt für die Nachfolgerin |
+| TLS nach der Ablösung | B, `PRV-CT-205`, Session (d) und Lesesicht | Vorgängerin mit eigenem Eintrag für Anker und Abweichung, Nachfolgerin ohne: Jede Session der Nachfolgerin trägt die globalen Werte und die Anker der Einbindung; ihr `peerTrust.tls` ändert sich allein mit den Ankern der Einbindung | Eintrag der Vorgängerin gilt für die Nachfolgerin, je in der Session und im Prüfwert |
 | SSH nach der Ablösung | B, `PRV-CT-208`, Bericht, Nachfolgerin | Vorgängerin mit `RSA_SHA2` und `passwordLogin`, Nachfolgerin ohne Eintrag: Jede Session der Nachfolgerin trägt die Voreinstellung, für sie entsteht weder Ereignis noch Eintrag in `sshDeviations` | Eintrag der Vorgängerin gilt für die Nachfolgerin |
 | Kein Betrieb nach der Stilllegung | B, `PRV-CT-78` | Bestandslauf und neuer Bedarf sind `BINDING_NOT_ACTIVE`, der Bedarf mit Rollback der fachlichen Änderung | Bestandslauf beginnt; fachliche Änderung bleibt bestehen |
+| Prüfwert nach der Stilllegung | B, `PRV-CT-207`, Lesesicht; `tls` als Zusatz nach `SPEC-675` Nr. 5 f) | Bindung mit hinterlegtem Schlüssel und eigenen Ankern: In `RETIRED` sind `peerTrust.ssh` und `peerTrust.tls` leer, auch an einer abgelösten Vorgängerin | je Wert: bleibt in `RETIRED` gefüllt |
+| Prüfobjekte nach der Stilllegung | B, `PRV-CT-213`, Wechsel und Leer | In `RETIRED` ist `peerSecurity` leer. Ein vorher erhaltenes Objekt lässt nach der Stilllegung keine Gegenstelle mehr gelten: `clientContext` `TRANSPORT_NOT_SECURED`, `acceptsHostKey` falsch, `offer.hostKey` leer | `RETIRED` liefert ein Ergebnis; vorher erhaltenes Objekt gilt weiter |
+| Prüfobjekte der Nachfolgerin | B, `PRV-CT-213`, Grenze | Nachfolgerin mit eigenem Eintrag für Anker, Abweichung und Schlüssel: Allein dieser gilt | Eintrag der Vorgängerin gilt für die Nachfolgerin |
 | `RETIRED` ist endgültig | B, `PRV-CT-78` | Vorlage, Freigabe, Sperre und erneute Stilllegung sind `BINDING_NOT_ACTIVE`, auditiert, Zustand unverändert | je Operation: gelingt an einer stillgelegten Bindung |
 | Kein Befund für Stillgelegtes | B, `PRV-CT-78` | `findings` ist leer, der Bericht der Initialisierung nennt die Bindung nicht, auch ohne Zuordnung | `findings` nennt `BINDING_VIOLATION` in `RETIRED` |
 | Operationen für `iam` | I, `PRV-CT-79` | `retireBinding` und eine Vorlage mit `replaces` sind `ACCESS_DENIED` | je Operation: für `iam` zugelassen |
@@ -311,6 +317,10 @@ slice-676:
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Einplanung** (`open` → `next`): Ein Reviewer hat „Prüfobjekte nach der Stilllegung“ und „Prüfobjekte der
+Nachfolgerin“ gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`. Beide sind noch
+ungeprüft.
 
 **Start** (`next` → `in-progress`): [slice-693](slice-693-entzug-bei-verlorener-kennung-bestaetigen.md)
 und [slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md) liegen in `done/`.

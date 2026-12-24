@@ -155,6 +155,10 @@ zieht ihren Träger nach. Die Module `kubernetes` und `azure` starten zusätzlic
 [slice-575](slice-575-gemeinsames-zielsubjekt-zweier-paare-bei-kubernetes-und-azure-festlegen.md) in `done/` liegt: Er
 legt fest, was gilt, wenn zwei Paare dasselbe Zielsubjekt betreffen, und trägt die Pflichtfälle dazu in §3 ein.
 
+Voraussetzung ist zusätzlich
+[slice-730](slice-730-verschwiegenes-beim-lesen-von-iam-zielen-festlegen.md) in `done/`: Er legt fest, wie der
+Connector sein Leserecht am Ziel belegt, und trägt den Pflichtfall dazu in §3 ein.
+
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Datei-Tabelle in §3 braucht im Lauf ein zweites der sechs

@@ -15,11 +15,15 @@ f), h), Boundary, Negative ·
 [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (unvollständiger Nachweis),
 [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) (Grund einer Seite),
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) (Aktivsein) ·
-[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) ·
+[ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (Vorlage),
+[ADR-0220](../../adr/0220-befund-zur-abweichung-im-rueckruf-schreiben.md) (Befund im Rückruf) ·
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (verschwiegener Bestand)
 
-**Berührte Spec-Stellen:** `SPEC-679` Nr. 1 und Nr. 2 · `SPEC-677` Nr. 7 d) · `SPEC-676` Nr. 3 · `SPEC-675` Nr. 6 ·
-`SPEC-486` · `SPEC-674` Nr. 2 · `SPEC-682` (`PRV-CT-07`, `PRV-CT-15`, `PRV-CT-47`, Teilfälle aus `PRV-CT-98` bis
-`PRV-CT-100`, `PRV-CT-102`, `PRV-CT-114`, `PRV-CT-145`, `PRV-CT-151` und `PRV-CT-156`)
+**Berührte Spec-Stellen:** `SPEC-679` Nr. 1 und Nr. 2 · `SPEC-446` Nr. 7 b) und d) · `SPEC-386` Nr. 6 · `SPEC-677` Nr.
+7 c) und d) · `SPEC-676` Nr. 3 · `SPEC-675` Nr. 6 · `SPEC-486` · `SPEC-674` Nr. 2 · `SPEC-682` (`PRV-CT-07`,
+`PRV-CT-15`, `PRV-CT-47`, Teilfälle aus `PRV-CT-98` bis `PRV-CT-100`, `PRV-CT-102`, `PRV-CT-114`, `PRV-CT-145`,
+`PRV-CT-151`, `PRV-CT-156`, `PRV-CT-210`, `PRV-CT-211` und `PRV-CT-220`)
 
 **Verantwortlich:** —
 
@@ -32,7 +36,8 @@ f), h), Boundary, Negative ·
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
 
 **Ziel:** Die Bibliothek nimmt den Bestand eines Ziels auf, legt jede Abweichung der Fachdomäne vor und handelt nach
-deren Antwort: zurückführen, allein einschränken oder nur melden.
+deren Antwort: zurückführen, allein einschränken oder nur melden. Ihren eigenen Befund schreibt die Fachdomäne in
+derselben Transaktion.
 
 **Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
@@ -47,6 +52,12 @@ freigegeben, nicht den Bau.
   Abweichung dort im Audit gemeldet und nicht zurückgeführt.
 - `inSync`, `drift` und die übrigen Lesesichten —
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md).
+- Nachweis zu `undeclared` am Connector — geliefert mit
+  [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md); Übernahme eines Objekts mit nicht
+  deklariertem Inhalt — [slice-695](slice-695-auftraege-und-ende-einer-uebernahme.md) (EA-38).
+- `PRV-CT-210` an PostgreSQL, darunter der wirkliche Deadlock —
+  [slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) (O-18), der den ersten E2E-Lauf der
+  Bibliothek baut.
 - Bestandslauf ohne passende Zuordnung der Zugangsdaten und Wechsel des Zugangs —
   [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md); Rangfolge der Werte und Sperre der Bindung —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md); Lauf für eine Bindung in `RETIRED`
@@ -63,12 +74,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Vorlage und Antwort:** `DriftHandler` mit den Angaben der Vorlage und der Wirkung jeder Antwort; V-1 bis V-12
-      sind grün, ihre Mutationen rot.
-- [ ] **Bestandslauf:** `DomainInventoryPort` mit Bearbeitung über die Schleife, Wiederaufnahme, Unvollständigkeit und
-      Klassifikation; V-13 bis V-21 sind grün, ihre Mutationen rot.
-- [ ] **Dokumentation:** Die Anwenderdokumentation nennt die drei Antworten, wann erneut gefragt wird und was ein
-      unvollständiger Lauf nicht belegt.
+- [ ] **Vorlage und Antwort:** `DriftHandler` mit den Angaben der Vorlage und der Wirkung jeder Antwort; V-1 bis
+      V-12 und V-22 bis V-31 sind grün, ihre Mutationen rot.
+- [ ] **Bestandslauf:** `DomainInventoryPort` mit Bearbeitung über die Schleife, Wiederaufnahme,
+      Unvollständigkeit und Klassifikation; V-13 bis V-21 und V-32 sind grün, ihre Mutationen rot.
+- [ ] **Dokumentation:** Die Anwenderdokumentation nennt die drei Antworten, wann erneut gefragt wird, was ein
+      unvollständiger Lauf nicht belegt, dass keine Antwort nicht deklarierten Inhalt entfernt und was `decide` darf:
+      eigene Datensätze in der übergebenen Transaktion lesen und schreiben, aber weder `execute` noch `record` noch ein
+      anderes System rufen, weil es mehrmals laufen kann.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -77,7 +90,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674 und 678 bleiben grün, auch G-1 bis G-4 und die Zelle „Ohne
-      Vorlage“.
+      Vorlage“. V-22 ersetzt den Übergangsfall „Nicht deklarierter Inhalt bis slice-671“; „Fall → Ziel“ nennt ihn
+      (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -138,7 +152,7 @@ nichts anderes, ist `inventory = COMPLETE` nachgewiesen (Vorspann von `SPEC-682`
 | V-7 Angaben der Vorlage | B, `PRV-CT-100` | `missingMembers` `{b}`, `additionalMembers` `{x}`; Feld mit `UNION`: `LESS`, `MORE`, `BOTH`; Feld mit `EXCLUSIVE` ohne Rangfolge und Feld mit `secret`: `UNKNOWN`. Audit, Log und Metrik nennen weder Namen von Mitgliedern noch Feldwerte | Fehlend und zusätzlich vertauscht; Richtung statt `UNKNOWN` geraten; Name im Audit |
 | V-8 Feld ohne Rangfolge | B, `PRV-CT-100` | Bei `RESTRICT` kein Aufruf | Leeres Feld geschrieben |
 | V-9 Häufigkeit der Vorlage | B, `PRV-CT-100` | Neues Soll mit d, b fehlt; der erweiternde Auftrag erhält `REPORT_ONLY` und scheitert vorübergehend: Der nächste Versuch fügt d hinzu, und `decide` läuft in dieser `desiredVersion` genau einmal zu b. Danach zwei Bestandsaufnahmen bei unverändertem Soll: je eine weitere Vorlage zu b | Jeder Versuch des Auftrags legt dieselbe Abweichung erneut vor; die Bestandsaufnahme überspringt eine in dieser `desiredVersion` schon beantwortete |
-| V-10 Vorlage scheitert | B, `PRV-CT-100` | `decide` wirft: wie `REPORT_ONLY`; der laufende Auftrag wird `VERIFIED`, die Vorlage steht mit `DRIFT_DETECTED` im Audit (`SPEC-679` Nr. 2). Ohne Umsetzung: slice-541, hier nach einer Bestandsaufnahme | Auftrag bricht ab; gilt als `RESTORE`; Audit-Ereignis fehlt |
+| V-10 Vorlage scheitert | B, `PRV-CT-100` | `decide` wirft, ohne zu schreiben: wie `REPORT_ONLY`; der laufende Auftrag wird `VERIFIED`, die Vorlage steht mit `DRIFT_DETECTED` im Audit (`SPEC-679` Nr. 2). Ohne Umsetzung: slice-541, hier nach einer Bestandsaufnahme | Auftrag bricht ab; gilt als `RESTORE`; Audit-Ereignis fehlt |
 | V-11 `RESTORE` unter einer Schutzmaßnahme | B, `PRV-CT-19` und `PRV-CT-48`, zu Z-06, Z-28 und Z-29 | Je eigener Lauf mit `RESTORE`: abweichendes neutrales Feld, abwesende Ressource bei `ABSENT`, deaktivierte bei `DISABLED`: kein Schreibaufruf, kein `CREATE`, kein `ENABLE` | Der Weg über `DriftHandler` prüft die Sperre nicht |
 | V-12 Sperren | B, `PRV-CT-102` | Erweiterungssperre und `RESTORE`: x entfernt, b erst nach ihrem Ende. Nach einem Restore mit Angabe kein Aufruf für ein bestätigtes, fehlendes a; nach `RESTORE` `HELD` bis zur Freigabe; ein Entzug läuft sofort | Erweiternder Auftrag unter der Erweiterungssperre; Rückführung läuft unter der Restore-Sperre |
 | V-13 Abgebrochener Bestandslauf | B, `PRV-CT-114` | Nach Abbruch der Bearbeitung endet der Lauf mit genau einem Bericht | Lauf wird nicht wieder aufgenommen und bleibt `RUNNING`; jeder Versuch schreibt einen Bericht |
@@ -150,7 +164,23 @@ nichts anderes, ist `inventory = COMPLETE` nachgewiesen (Vorspann von `SPEC-682`
 | V-19 Gleichzeitiges Ende | B, Zusatz nach `SPEC-679` Nr. 1 | Zwei Instanzen beenden denselben Lauf gleichzeitig: ein Ende, ein Bericht | Ende ohne Vergleich des Zustands: zwei Berichte |
 | V-20 Objekt ohne `active` | B, `PRV-CT-156` | `list` liefert zu einer geführten Ressource einer Klasse mit `DISABLE` kein `active`: Der Lauf ist `COMPLETE`, keine Abweichung zum Aktivsein | Lauf endet `INCOMPLETE`; fehlendes `active` ergibt eine Abweichung |
 | V-21 Grund einer nicht lesbaren Seite | B, `PRV-CT-145` | Seite `UNREADABLE` mit deklariertem Grund: Der Lauf endet `INCOMPLETE`, der Grund steht als `cause` im Audit-Ereignis des Laufs. Nicht deklarierter Grund mit synthetischem Wert: ohne `cause`, der Wert steht nirgends | Grund einer nicht lesbaren Seite fehlt im Audit-Ereignis; nicht deklarierter Grund übernommen |
+| V-32 Verschwiegenes Objekt im Bestand | B, `PRV-CT-220`, Bestandslauf | Das Ziel verschweigt ein geführtes Objekt; der Connector meldet, je eigener Lauf, die Seite als `UNREADABLE` und `complete` falsch: `INCOMPLETE`, keine Ressource abwesend oder verwaist. Der `DriftHandler` antwortet auf jede Vorlage `RESTORE`: kein Auftrag für die nicht gezeigte Ressource | Unvollständiger Lauf belegt Abwesenheit; eine nicht gezeigte Ressource wird vorgelegt und wiederhergestellt |
+| V-22 Nicht deklarierter Inhalt | B, `PRV-CT-211`, `PRESENT` und `UNDETERMINED` | Connector mit bestandenem `PTC-CT-31`, je eine Klasse mit und ohne `fullyManaged`. `PRESENT`: mit `fullyManaged` `DRIFT_DETECTED` und Vorlage, `undeclaredContent` wahr und sonst leer; ohne keine Vorlage. `UNDETERMINED`: keine Vorlage. Sicht und `inSync`: slice-656 | `PRESENT` ohne `fullyManaged` wird vorgelegt; `UNDETERMINED` wird vorgelegt |
+| V-23 Antwort dazu | B, `PRV-CT-211`, `PRESENT` und „Mit weiterer Abweichung“ | Allein `PRESENT`, je `RESTORE` und `RESTRICT`: kein Auftrag, kein Schreibaufruf. Fehlt außerdem b, `RESTORE`: b hinzugefügt, sonst nichts | `RESTORE` legt für den nicht deklarierten Inhalt einen Auftrag an |
+| V-24 Entzug daneben | B, `PRV-CT-211`, Entzug | Entzug neben `PRESENT`: gesendet, `VERIFIED`, kein `PROTECTIVE_MEASURE_BLOCKED` | Entzug wartet oder scheitert wegen `PRESENT` |
+| V-25 Befund gemeinsam | B, `PRV-CT-210`, Gemeinsam | `decide` liest und schreibt einen eigenen Datensatz mit der Antwort. `RESTORE`: Befund, Audit und Auftrag bestehen. Abbruch nach `decide`, vor dem Commit: nichts davon, der nächste Lauf legt erneut vor | Antwort vor der Transaktion festgeschrieben |
+| V-26 Wurf nach dem Schreiben | B, `PRV-CT-210`, Wurf | `decide` wirft nach dem Schreiben und, eigener Lauf, das Anlegen des Auftrags scheitert aus einem anderen Grund als `CONFLICT`: kein Befund, `REPORT_ONLY`, auditiert | Datensatz bleibt nach dem Wurf |
+| V-27 Abgefangene Verletzung | B, `PRV-CT-210`, Abgefangene Verletzung | `decide` legt einen vorhandenen Schlüssel erneut an, fängt den Fehler und antwortet `RESTORE`: `REPORT_ONLY`, nichts aus `decide` besteht | Abgefangene Verletzung gilt als Antwort |
+| V-28 Konflikt | B, `PRV-CT-210`, Deadlock; gestellter `CONFLICT` | Der erste Versuch endet mit `CONFLICT`, auch wenn `decide` ihn abfängt: Transaktion und Rückfrage laufen erneut, genau ein Befund. Wiederholungen erschöpft und, als Zusatz nach `SPEC-679` Nr. 1, `UNAVAILABLE`: weder Antwort noch Befund, kein Ereignis mit `REPORT_ONLY`, danach erneute Vorlage. Wirklicher Deadlock: slice-667 | Abgefangener `CONFLICT` gilt als Antwort; erschöpfte Wiederholungen gelten als `REPORT_ONLY` |
+| V-29 Unbekannter Ausgang des Commits | B, `PRV-CT-210`, Unbekannter Ausgang | Der Commit gelang, sein Ausgang ist unbekannt: kein Ereignis mit `REPORT_ONLY`; bei erneuter Vorlage findet `decide` seinen Befund | Unbekannter Ausgang gilt als `REPORT_ONLY` |
+| V-30 Zweite Abweichung | B, `PRV-CT-210`, Zweite Abweichung | In derselben `desiredVersion`: eigene Vorlage, eigener Befund | Zweite Abweichung nicht vorgelegt |
+| V-31 Sperre der Ressource | B, `PRV-CT-210` | Eine neue Sollversion gleichzeitig mit `decide` entsteht erst nach dem Commit | Ressource erst nach `decide` gesperrt |
 | Nicht geführte Objekte bis slice-677 | B, Übergangsfall ohne Kennung | Lauf mit je einem nicht geführten Objekt mit `ownershipMarker` wahr, falsch und leer: `COMPLETE`, `foreign` ist 3, keines wird genannt oder geändert. In slice-677 ersetzt N-1 den Fall | Objekt mit wahrem Merkmal fehlt in der Zahl; Name im Audit |
+
+Dass `decide` weder `execute` noch `record` noch ein anderes System ruft, ist eine Pflicht der Fachdomäne und hat hier
+keinen Fall; die Anwenderdokumentation nennt sie. Die zwei Zeilen von
+[ADR-0220](../../adr/0220-befund-zur-abweichung-im-rueckruf-schreiben.md), die `make e2e-embedded` verlangen, trägt
+slice-667.
 
 **Zustandsraum (vorläufig):**
 
@@ -158,7 +188,8 @@ nichts anderes, ist `inventory = COMPLETE` nachgewiesen (Vorspann von `SPEC-682`
 |---|---|
 | Bestandslauf | läuft durch · Bearbeitung abgebrochen · Bindung vor der Bearbeitung gesperrt |
 | Antwort des `DriftHandler` | `RESTORE` · `RESTRICT` · `REPORT_ONLY` · scheitert · nicht umgesetzt |
-| Abweichung | Inhalt fehlt · zusätzlich · beides · Ressource fehlt · Aktivsein; gefunden durch Auftrag · Bestandsaufnahme |
+| Transaktion der Rückfrage | gelingt · Wurf vor · nach dem Schreiben · abgefangene Verletzung · Konflikt einmal · erschöpft · Abbruch · Ausgang unbekannt; neue Sollversion gleichzeitig |
+| Abweichung | Inhalt fehlt · zusätzlich · beides · Ressource fehlt · Aktivsein · nicht deklarierter Inhalt, mit · ohne `fullyManaged`, allein · neben einer anderen; gefunden durch Auftrag · Bestandsaufnahme |
 | Soll zwischen Antwort und Schreiben | unverändert · erweitert · ohne das Fehlende |
 | Bestand | vollständig · Seite nicht lesbar · `complete = false` · Nachweis allein `PARTIAL` · `active` fehlt |
 | Sperre | keine · Erweiterungssperre · Sperre nach Restore |
@@ -168,8 +199,8 @@ nichts anderes, ist `inventory = COMPLETE` nachgewiesen (Vorspann von `SPEC-682`
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-21 und den Übergangsfall gegen die Spezifikation gelesen;
-der Bericht liegt nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-32 und den Übergangsfall gegen die Spezifikation gelesen;
+V-32 ist noch ungeprüft; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md)
 liegt in `done/`. Über jede
@@ -183,8 +214,9 @@ Operator hat den Bau freigegeben.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Vorlage und Bestandslauf gehen nicht in
-  einem Review durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Vorlage und Bestandslauf gehen nicht in einem Review durch;
+  die Naht liegt zwischen den ersten beiden Liefer-Punkten. Wird allein die Vorlage zu groß, bilden V-25 bis V-31 einen
+  eigenen Teil.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 

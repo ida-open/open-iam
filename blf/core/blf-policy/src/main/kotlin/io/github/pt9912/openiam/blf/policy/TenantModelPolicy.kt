@@ -39,13 +39,24 @@ import java.util.Arrays
 import java.util.concurrent.TimeUnit
 
 /** Modellprüfung und Entscheidung des mandantenbezogenen BLF-Profils (SPEC-384 und SPEC-385). */
-class TenantModelPolicy(
+class TenantModelPolicy private constructor(
     private val catalog: () -> CatalogView,
     snapshot: (String) -> SchemaSnapshot?,
     private val candidate: (Transaction, TransactionScope, PackageRef) -> String?,
     snapshots: Collection<SchemaSnapshot>,
     private val removeModel: (TenantId) -> Unit,
+    /** Monotone Zeit in Nanosekunden; aussagekräftig ist allein die Differenz zweier Werte. */
+    internal val nanoTime: () -> Long,
 ) : PolicyPort, PolicyModelCompiler {
+    /** Bindung mit Modelllöschung über [removeModel]. */
+    constructor(
+        catalog: () -> CatalogView,
+        snapshot: (String) -> SchemaSnapshot?,
+        candidate: (Transaction, TransactionScope, PackageRef) -> String?,
+        snapshots: Collection<SchemaSnapshot>,
+        removeModel: (TenantId) -> Unit,
+    ) : this(catalog, snapshot, candidate, snapshots, removeModel, System::nanoTime)
+
     /** Lese- und Compilerbindung ohne Speicher für die Modelllöschung. */
     constructor(
         catalog: () -> CatalogView,
@@ -281,10 +292,10 @@ class TenantModelPolicy(
     ): PolicyDecision = attempt { PolicyDecision(rules.decide(request, view)) }
 
     private fun attempt(work: () -> PolicyDecision): PolicyDecision {
-        val started = System.nanoTime()
+        val started = nanoTime()
         return try {
             val decision = work()
-            if (System.nanoTime() - started > MAX_DURATION) PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
+            if (nanoTime() - started > MAX_DURATION) PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
             else decision
         } catch (rejected: LoadRejected) {
             throw rejected.failure
@@ -297,6 +308,19 @@ class TenantModelPolicy(
         } catch (_: RuntimeException) {
             PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
         }
+    }
+
+    /** Lese- und Compilerbindung ohne Speicher für die Modelllöschung mit gegebener Zeitquelle. */
+    internal object WithNanoTime {
+        fun create(
+            catalog: () -> CatalogView,
+            snapshot: (String) -> SchemaSnapshot?,
+            candidate: (Transaction, TransactionScope, PackageRef) -> String?,
+            snapshots: Collection<SchemaSnapshot>,
+            nanoTime: () -> Long,
+        ) = TenantModelPolicy(
+            catalog, snapshot, candidate, snapshots, { throw BlfException(ErrorCode.PORT_NOT_CONFIGURED) }, nanoTime,
+        )
     }
 
     private companion object {

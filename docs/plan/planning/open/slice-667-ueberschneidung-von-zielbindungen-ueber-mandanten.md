@@ -11,10 +11,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c),
 i), j) · [ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)
 (Teil A ohne `iam`; aus Teil C Vertrag und Teilnehmer der Bibliothek),
-[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) ·
+[ADR-0220](../../adr/0220-befund-zur-abweichung-im-rueckruf-schreiben.md) (Läufe an PostgreSQL)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 3 d) und e) · `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-440` Nr. 6 m) · `SPEC-386`
-Nr. 6 · `SPEC-300` · `SPEC-256` Nr. 11 c) · `SPEC-679` Nr. 3 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 3 d) und e) · `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-440` Nr. 6 m) ·
+`SPEC-386` Nr. 6 · `SPEC-446` Nr. 7 d) (`PRV-CT-210`) · `SPEC-300` · `SPEC-256` Nr. 11 c) · `SPEC-679` Nr. 3 ·
+`ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
 
 **Verantwortlich:** —
 
@@ -69,7 +71,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Befund nach [ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md); O-1 bis
       O-6 und O-13 bis O-17 sind grün, ihre Mutationen rot.
 - [ ] **Abgleich und Freigabe:** Abgleich bei der Initialisierung, Verhalten nach einem Restore und Umsetzung von
-      `TenantErasureParticipant`; O-7 bis O-12 sind grün, ihre Mutationen rot.
+      `TenantErasureParticipant`; O-7 bis O-12 sind grün, ihre Mutationen rot. Auf dem ersten E2E-Lauf der Bibliothek
+      laufen außerdem O-18 und O-19.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -118,10 +121,10 @@ gegen den Bestand gelesen.
 |---|---|---|
 | `blf/ports/blf-api/` | update | Vertrag `TenantErasureParticipant` (`SPEC-440` Nr. 6 m)); er entsteht hier und nicht in slice-541, weil die Bibliothek hier die erste Umsetzung stellt; slice-510 beginnt später |
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Tabellen `blf_installation_prov_area` und `blf_installation_prov_lock` ohne `tenant_id`, Prüfung unter der Sperrzeile, Abgleich in `checkBindings`, Umsetzung von `TenantErasureParticipant` (`SPEC-675` Nr. 3 d), `SPEC-679` Nr. 3) |
-| `referenzanwendung/src/durchstich/` | neu | Träger P: `PRV-CT-135`, `PRV-CT-137` und `PRV-CT-138` mit O-1 bis O-14 an PostgreSQL. Allein dieser Quellsatz bindet Bibliothek und Beispiel-Fachdomäne; die Anwendung selbst bindet die Bibliothek erst mit slice-660 |
+| `referenzanwendung/src/durchstich/` | neu | Träger P: `PRV-CT-135`, `PRV-CT-137` und `PRV-CT-138` mit O-1 bis O-14 an PostgreSQL, dazu `PRV-CT-210` (O-18, O-19) mit einem eigenen Datensatz der Beispiel-Fachdomäne. Allein dieser Quellsatz bindet Bibliothek und Beispiel-Fachdomäne; die Anwendung selbst bindet die Bibliothek erst mit slice-660 |
 | `referenzanwendung/build.gradle.kts`, `tools/repo/architecture-referenzanwendung.gradle.kts`, `tools/repo/architecture/beispiele/` | update | Kanten auf die zwei Module der Bibliothek allein am Quellsatz `durchstich`; G-4 prüft weiter die Hauptquelle. Build-Datei und Sollform ändern sich gemeinsam (`SPEC-061`) |
 | neutrales Schema und DDL für den E2E-Lauf | update | Tabellen der Bibliothek und der Installation |
-| `harness/README.md` §Sensors, `harness/sensors/durchstich.md` | update | `make e2e-embedded` fährt die Überschneidung über Mandanten |
+| `harness/README.md` §Sensors, `harness/sensors/durchstich.md` | update | `make e2e-embedded` fährt die Überschneidung über Mandanten und den Befund im Rückruf |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-135`, `PRV-CT-137` und `PRV-CT-138` mit den Teilfällen aus O-1 bis O-14, `PRV-CT-20` über Mandanten (O-1) |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand mit `TenantErasureParticipant` |
@@ -158,6 +161,8 @@ Stilllegung in slice-659.
 | O-15 Tabellen der Installation | V, `SPEC-256` Nr. 11 c), `make test` | Keine Tabelle `blf_installation_` führt `tenant_id` | `tenant_id` an `blf_installation_prov_area` |
 | O-16 Befund über Mandanten | B, Zusatz nach `SPEC-428` Nr. 1 | `checkBindings` nennt bei `BINDING_OVERLAP` in `overlaps` auch die überschneidende Bindung eines anderen Mandanten. Den Befund im selben Mandanten trägt slice-541 | Allein Bindungen des eigenen Mandanten genannt |
 | O-17 Kante allein im Quellsatz | V, `make architecture-check` | `durchstich` führt die Kanten, `implementation`, `api` und `runtimeOnly` nicht | Kante in `implementation` eingetragen |
+| O-18 Befund im Rückruf | P, `PRV-CT-210` | Der ganze Fall an PostgreSQL, ohne `RestoreHold.state`. Deadlock: Ein gleichzeitiges `execute` hält den Datensatz der Fachdomäne und wartet auf die Ressource: beide Vorgänge vollständig, genau ein Befund. Den Vertragslauf trägt slice-671 (V-25 bis V-31) | `CONFLICT` führt ohne Wiederholung zu `REPORT_ONLY` |
+| O-19 `RestoreHold.state` sperrt geteilt | P, `PRV-CT-210`, `RestoreHold.state` | Test-Fachdomäne mit `RestoreHold`: Eine gleichzeitige Änderung der gelesenen Zeile wartet bis zum Ende der Transaktion | `RestoreHold.state` liest ohne Sperre |
 
 **Zustandsraum (vorläufig):**
 
@@ -167,13 +172,14 @@ Stilllegung in slice-659.
 | Eintrag des Bereichs | vorhanden · fehlt, Bereich frei · fehlt, Bereich vergeben · überzählig |
 | Mandant der anderen Bindung | `ACTIVE` · gesperrt · `DELETION_PENDING` vor dem Löschlauf · zwischen zwei Gruppen · danach |
 | Initialisierung | mit Restore-Angabe · ohne |
+| Rückruf an PostgreSQL | kein Konflikt · Deadlock mit einem gleichzeitigen `execute` · Änderung der Zeile während `RestoreHold.state` |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat O-1 bis O-17 gegen die Spezifikation gelesen; der Bericht liegt nach
-der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat O-1 bis O-19 gegen die Spezifikation gelesen; der Bericht liegt
+nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
 [slice-695](slice-695-auftraege-und-ende-einer-uebernahme.md) liegt in

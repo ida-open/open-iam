@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.model.loadRejection
 import java.util.UUID
 
@@ -61,6 +62,11 @@ internal class ProcessCommandChecks(
         val read = store.read(tx, context.tenantId, stand)
         CauseSet.of(causes.origins + read.origins, causes.actors + read.actors, causes.unknown || read.unknown)
     })
+
+    /** [write] mit den Urhebern und den auslösenden Einträgen von [context]. */
+    fun judging(
+        tx: Transaction, write: WriteContext, context: ProcessCommandContext, persons: ActorPersons?,
+    ): WriteContext = write.copy(causes = context.causes, actors = triggering(tx, context, persons))
 
     /** Mindestens zwei Einträge, von denen nach [persons] keine zwei dieselbe Person sind. */
     private fun distinctPersons(

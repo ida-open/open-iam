@@ -214,12 +214,12 @@ class MutationRightsBackgroundPostgresTest {
     }
 
     /**
-     * U trägt die Rolle `team` aus einem Prozess. Beim Ereignis ergibt das berechnete `x_display_name` „nein“, der
-     * Entzug ist fällig. Danach aktiviert U eine Fassung der Berechnung, deren Wert U ein Recht an der eigenen
-     * Identität gäbe: Die Berechnung weist ihn ab, speichert ihn als unbestimmt mit Vermerk, und keine Aufgabe steht
-     * aus. Die Rolle endet aus dem Wert der Ereignisversion ohne gescheiterten Versuch. U ist hinzugekommen und
-     * betroffen: Das Audit nennt `ADDED_IDENTITY`, und eine Folgeinstanz aus dem Ereignis der abgewiesenen Berechnung
-     * entsteht.
+     * U trägt die Rolle `team` aus einem Prozess. Beim Ereignis steht das berechnete `x_display_name` auf „gesperrt“,
+     * die Regel des Entzugs ergibt „nein“, und er ist fällig. Danach aktiviert U eine Fassung der Berechnung, deren
+     * Wert U ein Recht an der eigenen Identität gäbe: Die Berechnung weist ihn ab, speichert ihn als unbestimmt mit
+     * Vermerk, und keine Aufgabe steht aus. Die Rolle endet aus dem Wert der Ereignisversion ohne gescheiterten
+     * Versuch. U ist hinzugekommen und betroffen: Das Audit nennt `ADDED_IDENTITY`, und eine Folgeinstanz aus dem
+     * Ereignis der abgewiesenen Berechnung entsteht.
      *
      * @spec SPEC-401 Nr. 4 a) (7)
      * @spec SPEC-401 Nr. 4 f)

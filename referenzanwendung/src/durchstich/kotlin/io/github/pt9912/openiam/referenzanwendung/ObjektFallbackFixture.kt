@@ -1,9 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.testing.insertFixture
-import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ExtendsType
@@ -20,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.Pseudonymized
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -39,6 +39,8 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObj
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresVaultSetup
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
 import java.nio.ByteBuffer
@@ -60,12 +62,15 @@ import javax.crypto.spec.SecretKeySpec
  * Die Identität [own] ist die des Principals von [operatorContext]; [otherContext] hat keine Identität. [probeOther]
  * zeigt auf die Identität [delegate], [probeOwn] auf [own]; beide tragen [NAME] [CLOSED] und ein eigenes Token mit
  * Referenzzahl 1, [probeOther] zum Klartext [CLEAR], [probeOwn] zu [CLEAR_OWN]: Ein Klartext hat im Mandanten ein Token.
- * Die Uhr steht.
+ * Die Beziehung [SHARE] eines Subjekts gibt der Identität an ihrem Ende das Löschen des Subjekts.
+ * Subjekt und Identitäten legt der Principal von [otherContext] an. [paket] ersetzt das Paket des Prozesses; ist es
+ * `null`, aktiviert der Fall seines mit [activate]. Die Uhr steht.
  */
 internal class ObjektFallbackFixture(
     private val url: String,
     name: String,
     private val archive: PostgresArchive,
+    paket: String? = PACKAGE,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -97,12 +102,11 @@ internal class ObjektFallbackFixture(
     init {
         seed()
         app.allowlistPort.apply(scope, signing.eintraege)
-        submit(model())
-        submit(PACKAGE.toByteArray())
+        activate(model())
+        paket?.let { activate(it.toByteArray()) }
         own = linkOperator(create("eigen"))
         delegate = create("delegat")
-        subject = app.commands.create(operatorContext, ObjectCreation("subjekt", SUBJECT_TYPE,
-            mapOf("x_label" to text("subjekt")))).objectId
+        subject = createSubject("subjekt")
         probeOther = probe(delegate, TOKEN_OTHER, CLEAR)
         app.unitOfWork.execute(scope) { bindSource(it, probeOther) }
         probeOwn = probe(own, TOKEN_OWN, CLEAR_OWN)
@@ -139,9 +143,23 @@ internal class ObjektFallbackFixture(
         return own
     }
 
-    private fun create(command: String): UUID =
-        app.commands.create(operatorContext, ObjectCreation(command, "identity", mapOf("x_department" to text(command))))
+    /** Legt eine Identität an, deren [NAME] gleich [command] ist. */
+    fun create(command: String): UUID =
+        app.commands.create(otherContext, ObjectCreation(command, "identity", mapOf("x_department" to text(command))))
             .objectId
+
+    /** Legt ein Subjekt mit dem Text [label] an. */
+    fun createSubject(label: String): UUID = app.commands.create(otherContext,
+        ObjectCreation("subjekt-$label", SUBJECT_TYPE, mapOf("x_label" to text(label)))).objectId
+
+    /** Setzt [NAME] von [identity] auf [value]; [context] ist der Aufrufer. */
+    fun rename(context: SecurityContext, identity: UUID, value: String) {
+        val version = app.unitOfWork.execute(scope) { tx ->
+            checkNotNull(objects.find(tx, tenant, TYPE, identity, forUpdate = false)).version
+        }
+        app.commands.update(context,
+            ObjectUpdate("name-$value", TYPE, identity, version, mapOf(NAME to text(value))))
+    }
 
     /**
      * Prüfobjekt mit [NAME] [CLOSED], [SECRET] als Token [token] samt Tresoreintrag zum Klartext [clear] und [LINK] auf
@@ -182,7 +200,8 @@ internal class ObjektFallbackFixture(
         )))
     }
 
-    private fun submit(bytes: ByteArray) {
+    /** Reicht das Regelpaket [bytes] ein und aktiviert es. */
+    fun activate(bytes: ByteArray) {
         val stand = app.rules.submit(operatorContext, bytes, signing.nachweis(tenant, bytes)).stand
         app.rules.activate(operatorContext, stand.packageId, stand.version, stand.digest)
     }
@@ -220,6 +239,24 @@ internal class ObjektFallbackFixture(
             if (app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).processed == 0) return
         }
         error("Schritte enden nicht")
+    }
+
+    /** Status und gescheiterte Versuche der Instanz [instance]. */
+    fun instanceAttempts(instance: UUID): Pair<String, Long> =
+        query("SELECT status, step_attempts FROM blf_process_instance WHERE tenant_id = ? " +
+            "AND instance_id = '$instance'") { it.getString(1) to it.getLong(2) }.single()
+
+    /** Ziele der Beziehung [SHARE] von [source]. */
+    fun shares(source: UUID): List<UUID> =
+        query("SELECT target_id FROM rel_$SHARE WHERE tenant_id = ? AND source_id = '$source'") {
+            UUID.fromString(it.getString(1))
+        }
+
+    /** Ereignisse der Befehle des Prozesses in der Reihenfolge der Kette. */
+    fun processAudits(): List<AuditEventDraft> = app.unitOfWork.execute(scope) { tx ->
+        app.auditChain.records(tx, scope, null, 1_000).map { it.event.draft }.filter {
+            it.actor.principalId == "process" && it.action in setOf("OBJECT_UPDATE", "RELATION_CREATE")
+        }
     }
 
     fun instanceStatus(instance: UUID): String =
@@ -270,6 +307,9 @@ internal class ObjektFallbackFixture(
         const val NAME = "x_department"
         const val LINK = "identity_manager"
         const val SECRET = "x_secret"
+
+        /** Beziehung eines Subjekts zur Identität, die es nach dem Modell löschen darf. */
+        const val SHARE = "standwahl_freigabe"
         const val DEFINITION = "objekt_fallback"
         const val OPEN = "offen"
         const val CLOSED = "zu"
@@ -284,11 +324,16 @@ internal class ObjektFallbackFixture(
 
         fun schema() = Referenzschema.registry(registry)
 
-        /** Legt die Rollen und den Tresor der Datenbank [url] an; einmal je Datenbank. */
+        /**
+         * Legt den Tresor der Datenbank [url] an, einmal je Datenbank, und die Rollen, wenn der Server sie nicht führt.
+         */
         fun install(url: String) {
             DriverManager.getConnection(url).use { admin ->
                 admin.createStatement().use { sql ->
-                    sql.execute("CREATE ROLE $VAULT_OWNER NOLOGIN; CREATE ROLE $RUNTIME_ROLE LOGIN")
+                    for ((role, login) in listOf(VAULT_OWNER to "NOLOGIN", RUNTIME_ROLE to "LOGIN")) {
+                        val known = sql.executeQuery("SELECT 1 FROM pg_roles WHERE rolname = '$role'").use { it.next() }
+                        if (!known) sql.execute("CREATE ROLE $role $login")
+                    }
                     sql.execute(PostgresVaultSetup.sql(VAULT_OWNER, RUNTIME_ROLE))
                     sql.execute("GRANT USAGE ON SCHEMA public TO $RUNTIME_ROLE")
                     sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $RUNTIME_ROLE")
@@ -310,8 +355,8 @@ internal class ObjektFallbackFixture(
         """.trimIndent()
 
         /**
-         * Modell: Paketsteuerung, Identitätsanlage und Subjektänderungen; `object.read` an einem Prüfobjekt, dessen [LINK] auf die
-         * Identität des Handelnden zeigt und dessen [NAME] [OPEN] ist.
+         * Modell: Paketsteuerung, Anlage und Änderung von Identitäten und Subjektänderungen; `object.read` an einem
+         * Prüfobjekt, dessen [LINK] auf die Identität des Handelnden zeigt und dessen [NAME] [OPEN] ist.
          */
         private fun model(): ByteArray {
             fun rule(id: String, actions: List<String>, resource: Any) =
@@ -320,9 +365,12 @@ internal class ObjektFallbackFixture(
             val subjectType = mapOf("typeId" to SUBJECT_TYPE)
             val rules = listOf(
                 rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
-                rule("identity_create", listOf("object.create", "attribute.write"), identity),
+                rule("identity_write", listOf("object.create", "object.update", "attribute.write"), identity),
                 rule("write", listOf("object.create", "object.update", "attribute.write", "object.read"),
                     subjectType),
+                rule("freigabe", listOf("object.delete"), subjectType) + mapOf(
+                    "path" to listOf(mapOf("relation" to SHARE, "direction" to "FORWARD", "repeat" to "ONCE")),
+                ),
                 rule("offen", listOf("object.read"), mapOf("typeId" to TYPE)) + mapOf(
                     "path" to listOf(mapOf("relation" to LINK, "direction" to "FORWARD", "repeat" to "ONCE")),
                     "condition" to mapOf("op" to "eq", "args" to listOf(
@@ -360,8 +408,9 @@ private object ObjektFallbackTypes : TypeModuleProvider {
     override val types = listOf(Role::class.java, ObjektFallbackZiel::class.java, ObjektFallbackProbe::class.java)
 }
 
-/** Das auslösende Subjekt trägt die Kennung der Prüfidentität in `x_target`. */
+/** Das auslösende Subjekt trägt die Kennung des Ziels in `x_target`. */
 @ObjectType(ObjektFallbackFixture.SUBJECT_TYPE)
+@Relation(id = ObjektFallbackFixture.SHARE, target = "identity", min = 0, max = 1)
 private data class ObjektFallbackZiel(val x_target: UUID?, val x_label: String?)
 
 /** Die Prüfidentität trägt ein tokenisiertes Attribut. */

@@ -107,6 +107,10 @@ internal object DecisionFixture {
         candidate: (Transaction, TransactionScope, PackageRef) -> String? = { _, _, _ -> null },
     ) = TenantModelPolicy({ catalog }, ::snapshot, candidate, snapshots)
 
+    /** Policy, deren Zeitlimit auf [time] misst. */
+    fun policy(catalog: CatalogView, time: SetNanos) =
+        TenantModelPolicy.WithNanoTime.create({ catalog }, ::snapshot, { _, _, _ -> null }, snapshots, time::now)
+
     /** Ausgangslage: die Identität, das Dokument mit `name` = `offen` und die Einheit, ohne Beziehung. */
     class State {
         val objects = LinkedHashMap<Pair<String, UUID>, Map<String, ObjectValue>>()
@@ -203,6 +207,29 @@ internal object DecisionFixture {
             asked += Triple(typeId, objectId, attributeId)
             failure?.let { throw it() }
             return forms[Triple(typeId, objectId, attributeId)].orEmpty()
+        }
+    }
+
+    /**
+     * Gestellte Zeit in Nanosekunden: Sie steht ab [start], bis eine Sicht aus [advancing] sie vorstellt; [advances]
+     * zählt, wie oft.
+     */
+    class SetNanos(start: Long) {
+        private var current = start
+        var advances = 0
+            private set
+
+        fun now(): Long = current
+
+        /** Sicht wie [inner], die beim Lesen des Dokuments die Zeit um [nanos] vorstellt. */
+        fun advancing(inner: PolicyReadView, nanos: Long): PolicyReadView = object : PolicyReadView by inner {
+            override fun find(typeId: String, objectId: UUID): ObjectInstance? {
+                if (typeId == "document") {
+                    current += nanos
+                    advances++
+                }
+                return inner.find(typeId, objectId)
+            }
         }
     }
 

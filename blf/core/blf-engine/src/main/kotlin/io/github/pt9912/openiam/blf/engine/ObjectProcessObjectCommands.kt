@@ -48,8 +48,9 @@ import java.util.UUID
  * Port nicht (SPEC-401 Nr. 2); er prüft verwaltete Typen, das Schema von `typeId`, jeden `MutationGuard` und die
  * Vorteile der auslösenden Urheber (SPEC-386 Nr. 4, Nr. 8 c), SPEC-402 Nr. 9) und wirkt ganz oder gar nicht.
  * Handelnder von Objektereignis und Audit ist [ProcessCommandChecks.PROCESS_ACTOR] (SPEC-348 Nr. 11); beide tragen
- * die `causes` der Prüfung: die des Kontexts, bei `UPDATE_OBJECT` vereinigt mit der Menge von `$id` des Objekts
- * (SPEC-402 Nr. 7 f)). Mit `unknown` führt kein Objektbefehl aus (SPEC-402 Nr. 8).
+ * die `causes` der Prüfung: die des Kontexts, vereinigt mit den Mengen der Stände, die eine Validierung liest, und bei
+ * `UPDATE_OBJECT` mit der Menge von `$id` des Objekts (SPEC-402 Nr. 7 f)). Mit `unknown` führt kein Objektbefehl aus
+ * (SPEC-402 Nr. 8).
  *
  * Ein Feld `properties.<attributeId>` nennt ein Attribut. `UPDATE_OBJECT` schreibt mit der unter der Objektsperre
  * gelesenen Version, beide Befehle mit der `schemaVersion` des Snapshots (SPEC-401 Nr. 1 e) (3)). Ein
@@ -63,7 +64,11 @@ import java.util.UUID
  * `MutationGuard` sieht bei gleichem Klartext die gespeicherte (SPEC-401 Nr. 3 b), SPEC-366 Nr. 1 a)). Abweisung und
  * Ausfall der Prüfung auf eigene Vorteile gehen einem vergebenen Wert vor, auch in `execute` (SPEC-401 Nr. 4 d)).
  *
- * Bei der Standwahl (SPEC-401 Nr. 3 b)) führt `prepare` Sperren und alle Prüfungen bis zum Rechtevergleich aus und
+ * Ein wirksamer Befehl wertet die aktiven Validierungen des Typs am vorgesehenen Stand aus (SPEC-461 Nr. 3). `prepare`
+ * liest und rechnet sie vor dem Rechtevergleich und meldet sie nach der Eindeutigkeit; ein Fehler beim Laden der Stände
+ * und `PSEUDONYMIZATION_UNAVAILABLE` enden sofort.
+ *
+ * Bei der Standwahl (SPEC-401 Nr. 3 b)) führt `prepare` Sperren und alle Prüfungen samt Rechtevergleich aus und
  * schreibt nichts; der Rechtevergleich läuft auch vor `NO_EFFECT` (Nr. 4 d)). `apply` schreibt Objekt, Ereignis und
  * Audit des vorbereiteten Befehls oder gibt das vorbereitete `NO_EFFECT` zurück. `execute` ist `apply` nach
  * `prepare` in derselben Transaktion.
@@ -76,8 +81,7 @@ import java.util.UUID
  * oder Schreiben meldet (SPEC-440 Nr. 3). `PERSISTENCE_UNAVAILABLE` und `TransactionFailed` reichen unverändert durch.
  *
  * Grenze: Die Frage an den Port bei einem geschützten Merkmal (SPEC-382 Nr. 5 f)) und die Prüfung nach SPEC-404 laufen
- * hier nicht. Eine aktive Validierung für den Typ des Objekts wertet der Befehl nicht aus: `prepare` endet dann
- * nach der Prüfung auf Vorteile mit `PORT_NOT_CONFIGURED`, ein `UPDATE_OBJECT` ohne Wirkung ist `NO_EFFECT`.
+ * hier nicht.
  */
 class ObjectProcessObjectCommands internal constructor(
     private val objects: ObjectStore,
@@ -190,25 +194,31 @@ class ObjectProcessObjectCommands internal constructor(
         val guard = prepared?.let { LoadRejections.model { checkNotNull(rights).guard.open(tx, tenantId) } }
         val target = command.objectId?.takeIf { snapshot != null }
         val version = target?.let { id -> version(tx, tenantId, typeId, id, rejection) } ?: 0
-        val context = target?.let { id -> reading(tx, chosen, StandKey.Position(typeId, id), rejection) } ?: chosen
-        val write = WriteContext(
-            tenantId, context.causes, checks.triggering(tx, context, persons), context.correlationId,
+        val own = target?.let { listOf(StandKey.Position(typeId, it)) }.orEmpty()
+        val stored = reading(tx, chosen, own, rejection)
+        val opened = WriteContext(
+            tenantId, stored.causes, checks.triggering(tx, stored, persons), stored.correlationId,
             WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
         )
-        val handle = writer.open(tx, write.copy(actors = listOf(PROCESS_RECORD)),
+        val handle = writer.open(tx, opened.copy(actors = listOf(PROCESS_RECORD)),
             listOf(command.change(snapshot, version)))
-        val change = plan(tx, handle, write, rejection)
+        val change = plan(tx, handle, opened, rejection)
         val unchanged = change.before != null && change.before == change.after
+        val read = if (unchanged) null else validation.read(tx, checkNotNull(change.after), NO_RELATIONS)
+        val validated = read?.stands(command.properties.keys, created = change.before == null).orEmpty()
+        val context = reading(tx, stored, validated, rejection)
+        val write = checks.judging(tx, opened, context, persons)
         if (prepared == null && !unchanged) checks.checkActiveModel(tx, context, rejection)
         val checked = prepared?.let { checkRights(tx, it, checkNotNull(guard), write, change, rejection) }
         writer.requireUnique(handle)
-        if (!unchanged) validation.checkProcess(tx, tenantId, typeId)
+        validation.report(read, rejection)
         val noEffect = if (unchanged) CommandResult(CommandResult.Outcome.NO_EFFECT, change.before?.id) else null
         val processWrite = fieldProvenance?.let {
             ProcessWriteProvenance(context.instanceId, context.stepId, context.commandId, it)
         }
         return Prepared(
-            tx, context, handle, write, checked, rejection, processWrite, noEffect, change,
+            tx, context, handle, write.copy(evaluations = rejection.evaluated.entries()), checked, rejection,
+            processWrite, noEffect, change,
             command.properties.mapValues { context.causes },
         )
     }
@@ -242,15 +252,16 @@ class ObjectProcessObjectCommands internal constructor(
         tx: Transaction, prepared: ObjectMutationRights.Prepared, handle: RightsChangeHandle, write: WriteContext,
         change: PlannedObjectChange, rejection: ObjectRejectionTarget,
     ): ObjectMutationRights.Checked = checkNotNull(rights).check(
-        tx, prepared, handle, clock.now(), write, listOf(change), RelationPlan(emptyList(), emptyList()),
+        tx, prepared, handle, clock.now(), write, listOf(change), NO_RELATIONS,
         checkNotNull(change.after).id, rejection, RightsCheckContext.PROCESSING,
     )
 
-    /** Kontext mit den Urhebern von `$id` des Zielobjekts; mit `unknown` weist der Befehl ab (SPEC-402 Nr. 7 f)). */
+    /** Kontext mit den Urhebern der Stände [read]; mit `unknown` weist der Befehl ab (SPEC-402 Nr. 7 f)). */
     private fun reading(
-        tx: Transaction, chosen: ProcessCommandContext, target: StandKey, rejection: ObjectRejectionTarget,
+        tx: Transaction, chosen: ProcessCommandContext, read: List<StandKey>, rejection: ObjectRejectionTarget,
     ): ProcessCommandContext {
-        val context = checks.reading(tx, chosen, writer.requiredStandCauses(), listOf(target))
+        if (read.isEmpty()) return chosen
+        val context = checks.reading(tx, chosen, writer.requiredStandCauses(), read)
         if (context.causes.unknown) throw rejection.of(ErrorCode.CAUSES_MISSING)
         return context
     }
@@ -326,6 +337,7 @@ class ObjectProcessObjectCommands internal constructor(
         const val UPDATE_OBJECT = "UPDATE_OBJECT"
         const val TYPE_ID = "typeId"
         const val OBJECT_ID = "objectId"
+        private val NO_RELATIONS = RelationPlan(emptyList(), emptyList())
 
         /** Präfix eines Felds aus `properties` (SPEC-401 Nr. 1 e) (4)). */
         const val PROPERTY_PREFIX = "properties."

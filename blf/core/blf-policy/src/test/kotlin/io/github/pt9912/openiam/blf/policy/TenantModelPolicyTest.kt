@@ -5,7 +5,6 @@ import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.ModelStand
-import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PackageRef
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
@@ -24,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.ViewRelation
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.Catalog
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.Failing
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.OTHER_TENANT
+import io.github.pt9912.openiam.blf.policy.DecisionFixture.SetNanos
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.TENANT
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.call
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.model
@@ -32,6 +32,7 @@ import io.github.pt9912.openiam.blf.policy.DecisionFixture.policy
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.ref
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.relationResource
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.request
+import io.github.pt9912.openiam.blf.policy.DecisionFixture.snapshots
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.stand
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.state
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.subject
@@ -49,10 +50,12 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.typed
 import io.github.pt9912.openiam.blf.policy.ModelFixture.UNIT
 import io.github.pt9912.openiam.blf.model.Sha256
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -566,20 +569,82 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-385 Nr. 6, SPEC-393: Eine Entscheidung länger als 1000 ms ist `FAILED` mit `POLICY_UNAVAILABLE`.
+     * Entscheidung, deren Zeit bei [start] beginnt und beim Lesen des Dokuments genau einmal um [nanos] vorgestellt
+     * wird.
+     */
+    private fun decideTaking(nanos: Long, start: Long = 0): PolicyDecision {
+        val time = SetNanos(start)
+        val decision = policy(Catalog(mapOf(TENANT to active)), time)
+            .decide(time.advancing(state().view(), nanos), request())
+        assertEquals(1, time.advances, "Zeit einmal vorgestellt")
+        return decision
+    }
+
+    /**
+     * SPEC-385 Nr. 6, SPEC-393: Eine Entscheidung länger als 1000 ms, hier um 1 ns, ist `FAILED` mit
+     * `POLICY_UNAVAILABLE`.
      *
      * @spec SPEC-385 Nr. 6
      * @spec SPEC-393 POLICY_MAX_DURATION
      */
     @Test
     fun `Entscheidung ueber 1000 ms ist POLICY_UNAVAILABLE`() {
-        val slow = object : PolicyReadView by state().view() {
-            override fun find(typeId: String, objectId: UUID): ObjectInstance? {
-                Thread.sleep(1_100)
-                return state().view().find(typeId, objectId)
-            }
+        assertEquals(failed(), decideTaking(MAX_DURATION_NANOS + 1))
+    }
+
+    /**
+     * SPEC-385 Nr. 6, SPEC-393: Eine Entscheidung von genau 1000 ms ist nicht länger als das Zeitlimit und erlaubt wie
+     * ohne Verzögerung.
+     *
+     * @spec SPEC-385 Nr. 6
+     * @spec SPEC-393 POLICY_MAX_DURATION
+     */
+    @Test
+    fun `Entscheidung von genau 1000 ms erlaubt wie ohne Verzoegerung`() {
+        val allowed = PolicyDecision(Outcome.ALLOW, model = activeStand)
+        assertEquals(allowed, decideTaking(0))
+        assertEquals(allowed, decideTaking(MAX_DURATION_NANOS))
+    }
+
+    /**
+     * SPEC-385 Nr. 6, SPEC-393: Das Zeitlimit gilt der Dauer. Eine Entscheidung von 500 ms, die 600 ms vor dem größten
+     * Wert der Zeitquelle beginnt, erlaubt.
+     *
+     * @spec SPEC-385 Nr. 6
+     * @spec SPEC-393 POLICY_MAX_DURATION
+     */
+    @Test
+    fun `Zeitlimit misst die Dauer auch nahe am groessten Wert der Zeitquelle`() {
+        val start = Long.MAX_VALUE - TimeUnit.MILLISECONDS.toNanos(600)
+        assertEquals(
+            PolicyDecision(Outcome.ALLOW, model = activeStand),
+            decideTaking(TimeUnit.MILLISECONDS.toNanos(500), start),
+        )
+    }
+
+    /**
+     * Das Zeitlimit nach SPEC-385 Nr. 6 läuft bei jedem öffentlichen Konstruktor auf der laufenden Uhr: Ein Wert seiner
+     * Zeitquelle liegt zwischen zwei Lesungen von `System.nanoTime` davor und danach.
+     *
+     * @spec SPEC-385 Nr. 6 Zeitlimit auf der laufenden Uhr
+     */
+    @Test
+    fun `Oeffentliche Konstruktoren messen mit der laufenden Uhr`() {
+        val catalog = Catalog(mapOf(TENANT to active))
+        val policies = mapOf(
+            "ohne Typen" to TenantModelPolicy({ catalog }, DecisionFixture::snapshot, { _, _, _ -> null }),
+            "ohne Modelllöschung" to
+                TenantModelPolicy({ catalog }, DecisionFixture::snapshot, { _, _, _ -> null }, snapshots),
+            "mit Modelllöschung" to
+                TenantModelPolicy({ catalog }, DecisionFixture::snapshot, { _, _, _ -> null }, snapshots) { },
+        )
+        for ((kind, policy) in policies) {
+            val before = System.nanoTime()
+            val read = policy.nanoTime()
+            val after = System.nanoTime()
+            assertTrue(read - before >= 0, "$kind: nicht vor der Lesung davor")
+            assertTrue(after - read >= 0, "$kind: nicht nach der Lesung danach")
         }
-        assertEquals(failed(), policy(Catalog(mapOf(TENANT to active))).decide(slow, request()))
     }
 
     private class Budgeted(view: PolicyReadView, private val failure: Throwable? = null) :
@@ -674,5 +739,10 @@ class TenantModelPolicyTest {
         val failure = assertThrows(BlfException::class.java) { policy.deleteTenant(OTHER_TENANT) }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
         assertEquals(Outcome.ALLOW, policy.decide(state().view(), request()).outcome)
+    }
+
+    private companion object {
+        /** `POLICY_MAX_DURATION` (SPEC-393) in der Einheit der Zeitquelle. */
+        val MAX_DURATION_NANOS = TimeUnit.MILLISECONDS.toNanos(1_000)
     }
 }
