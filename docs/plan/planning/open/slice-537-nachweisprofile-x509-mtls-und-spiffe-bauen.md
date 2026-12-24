@@ -64,8 +64,9 @@ Identitätsnachweise](../../cr/CR-kryptografische-identitaetsnachweise.md); zwei
   zulässig (`SPEC-554` Nr. 1).
 - Terminierung von TLS-Verbindungen — Out-of-Scope von
   [LH-FA-56](../../../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung); das
-  Framework prüft das gelieferte Ergebnis des Handshakes. Die TLS-Prüfung bei der Initialisierung bleibt bei
-  [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md).
+  Framework prüft das gelieferte Ergebnis des Handshakes. Die Prüfung der TLS-Einstellung bei der
+  Initialisierung trägt
+  [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md).
 - Das Profil OIDC — [slice-511](slice-511-providerneutrale-authentisierung-bauen.md).
 - Messung von Latenz und Fehlerrate je Profil
   ([LH-QA-42](../../../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) d)) —

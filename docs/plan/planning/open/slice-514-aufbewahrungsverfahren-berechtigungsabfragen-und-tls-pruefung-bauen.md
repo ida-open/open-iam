@@ -1,4 +1,4 @@
-# Slice slice-514: Aufbewahrungsverfahren, Berechtigungsabfragen und TLS-Prüfung des Kerns bauen
+# Slice slice-514: Aufbewahrungsverfahren und Berechtigungsabfragen des Kerns bauen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -12,8 +12,6 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
 **Bezug:**
-[LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) Negative
-·
 [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) Happy, Boundary, Negative ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md),
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
@@ -24,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-223`
-· `SPEC-276` · `SPEC-277` · `SPEC-394` · `SPEC-395` — gelesen, nicht geändert.
+· `SPEC-394` · `SPEC-395` — gelesen, nicht geändert.
 `SPEC-222` Nr. 3, Nr. 4 b) und Nr. 5 (g), `SPEC-193` und `SPEC-458` Nr. 3 und Nr. 4 (Prüfpunkte im Abstand,
 Wiederholung nach Signaturausfall, ausstehender Prüfpunkt nach einem Restore, Pflicht des Schlüsselports) — gelesen,
 nicht geändert.
@@ -45,18 +43,17 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Drei Ports und Prüfungen des Kerns ohne Umsetzung in `src/main` bekommen eine: das Aufbewahrungsverfahren des
-Audits (`AuditRetention`, `ARC-056`) mit Archiv, Online-Dauer und Ablauf der Frist, die Berechtigungsabfragen
-(`PolicyQueryPort`, `ARC-084`, Umsetzung in `blf-policy`) und die Prüfung der TLS-Einstellung samt `tlsDeviations` bei
-der Initialisierung. Bisher halten nur Testdoubles im Testkit die Verträge. Pflichtfälle des Query-Ports sind
-dabei `SPEC-385` Nr. 4 a) (Vergleich zweier pseudonymisierter Werte über die Gleichheitsformen, auch in Abfrage und
-Erklärung, keine Form in der Erklärung) und `SEC-530` ((a) ohne Form in der Erklärung, (d) Ausfall von `keys` in der
-Abfrage `POLICY_UNAVAILABLE`), aus
-[slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §6.
-Die Erzeugung eines Prüfpunkts und ihren Fall nach `SPEC-222` Nr. 2 c) (slice-558 §3, F58) liefert vorher
-[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md); das
-Aufbewahrungsverfahren benutzt dieselbe Erzeugung. Steht nach einem Restore ein Prüfpunkt aus, holt ihn der Worker
-dieses Slice im laufenden Betrieb nach; bis dahin holt ihn allein ein Neustart mit derselben Restore-Angabe nach (§3).
+**Ziel:** Zwei Ports des Kerns ohne Umsetzung in `src/main` bekommen eine: das Aufbewahrungsverfahren des Audits
+(`AuditRetention`, `ARC-056`) mit Archiv, Online-Dauer, Ablauf der Frist und Prüfpunkten und die Berechtigungsabfragen
+(`PolicyQueryPort`, `ARC-084`, Umsetzung in `blf-policy`). Bisher halten nur Testdoubles im Testkit die Verträge.
+Pflichtfälle des Query-Ports sind dabei `SPEC-385` Nr. 4 a) (Vergleich zweier pseudonymisierter Werte über die
+Gleichheitsformen, auch in Abfrage und Erklärung, keine Form in der Erklärung) und `SEC-530` ((a) ohne Form in der
+Erklärung, (d) Ausfall von `keys` in der Abfrage `POLICY_UNAVAILABLE`), aus
+[slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §6. Die
+Erzeugung eines Prüfpunkts und ihren Fall nach `SPEC-222` Nr. 2 c) (slice-558 §3, F58) liefert vorher
+[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md); das Aufbewahrungsverfahren benutzt
+dieselbe Erzeugung. Steht nach einem Restore ein Prüfpunkt aus, holt ihn der Worker dieses Slice im laufenden Betrieb
+nach; bis dahin holt ihn allein ein Neustart mit derselben Restore-Angabe nach (§3).
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
@@ -66,6 +63,10 @@ Grund.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Prüfung der TLS-Einstellung bei der Initialisierung mit `tlsDeviations`
+  ([LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)
+  Negative, `SPEC-276`, `SPEC-277`) — [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md)
+  übernimmt sie samt diesen Positionen aus der Zuordnung in slice-490 und slice-492.
 - Die Mandantenverwaltung und das Audit gelöschter Mandanten — sie baut slice-510; die Positionen
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Boundary und
   [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)
@@ -90,8 +91,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Installation Prüfpunkte im Abstand `AUDIT_CHAIN_SIGNING_INTERVAL` und wiederholt nach einem Signaturausfall nach
       `SPEC-222` Nr. 3; `SEC-97` belegt es.
 - [ ] `PolicyQueryPort` hat in `blf-policy` eine Umsetzung, gebunden in der Referenzanwendung; die Vertragsfälle
-      laufen gegen sie, und die Initialisierung weist eine TLS-Einstellung unter der Untergrenze oder eine Abweichung
-      ohne Begründung mit eindeutiger Fehlerkennung ab. Unter `withinPolicyBudget` laufen Anweisungen über die
+      laufen gegen sie. Unter `withinPolicyBudget` laufen Anweisungen über die
       unbeobachtete Verbindung des Budgets, und den Abbruch setzt allein die Art der Ausnahme, die das Budget verlässt
       (`SPEC-441` Nr. 2 a), `SPEC-388` Nr. 7 e)): Kein Lesepfad, den die Umsetzung dort neu nimmt, übersetzt eine
       `SQLException` in eine `RecordViolation`, eine `StoreViolation` oder ein Ergebnis; nimmt sie einen neuen Lesepfad
@@ -135,7 +135,6 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-security/src/main/` | update | Aufbewahrungsverfahren nach `ARC-056` |
 | `blf/core/blf-policy/src/main/` | update | Umsetzung von `PolicyQueryPort` nach `ARC-084` |
-| `blf/core/blf-engine/src/main/` | update | Prüfung der TLS-Einstellung bei der Initialisierung |
 | `referenzanwendung/src/main/` | update | Bindung von Aufbewahrungsverfahren und Abfragen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
@@ -172,9 +171,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) ist
 eröffnet, [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in `done/`, die ADR
 und `SPEC-222` Nr. 4 b) (3) zum Nachweis einer entfernten Kette liegen auf `main`, soweit der Teil die Aufbewahrung
-baut, die Frage zum Anker aus §6 ist beantwortet, und §3 nennt höchstens zwei der drei Gegenstände aus dem Ziel; sonst
-zerlegt der Planner vorher, die Teile übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490
-§3 zieht ihren Träger nach.
+baut, die Frage zum Anker aus §6 ist beantwortet, und §3 führt für beide Gegenstände aus dem Ziel Zellen und
+Mutationen. Gehen sie nicht in einem Review durch, zerlegt der Planner vorher; die Teile übernehmen die Positionen aus
+**Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
