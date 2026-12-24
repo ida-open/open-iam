@@ -629,8 +629,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-737](open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md), unabhängig von slice-736. slice-296
     ist begonnen und baut vor slice-735 alles, was nicht auf ihn wartet; auf `main` geht slice-735 zuerst, weil beide
     `ProcessKernel.kt` und `Basiskomposition.kt` ändern. slice-634 geht beiden voraus, slice-567 folgt slice-735:
-    beide ändern denselben Worker. slice-735 wartet auf zwei Sätze der Spezifikation. Den Bau von slice-736, slice-737
-    und slice-738 gibt der Nutzer je eigens frei.
+    beide ändern denselben Worker. Planreview von slice-735 bis slice-738 bestanden
+    ([Bericht](../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)). slice-735 wartet auf zwei Sätze der
+    Spezifikation. Den Bau von slice-736, slice-737 und slice-738 gibt der Nutzer je eigens frei.
   - Validierungen am Prozessbefehl: slice-302, slice-617, slice-650 und slice-651 →
     [slice-696](done/slice-696-validierungen-am-prozessbefehl-auswerten.md) → slice-636. Er ist
     abgeschlossen; slice-633 und slice-641 bauen auf seinem Stand auf.
