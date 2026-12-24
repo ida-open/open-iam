@@ -56,6 +56,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       `make solid-check` endet damit mit Exit 0 ohne Befund, `make solid-fixtures` mit Exit 0; ZP-4 ist belegt.
 
 ### Abnahme- und Closure-Pflichten
+
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
@@ -67,8 +68,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
       `main` in den Zweig.
-- [ ] `make port-signaturen-check` zeigt den Signaturstand unverändert
+- [ ] Die öffentlichen Konstruktoren von `TenantModelPolicy` sind unverändert, belegt durch `javap` nach §3.
+      `make port-signaturen-check` bleibt grün; es liest `blf-policy` nicht
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
+- [ ] `make process-proof-check` ist grün. Das Delta von `soll.tsv` nennt allein `TenantModelPolicy`; die Schlüssel der
+      drei bisherigen Konstruktoren bleiben.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
@@ -90,23 +94,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicy.kt` | update | Primärer Konstruktor `private` mit der Zeitquelle `() -> Long`; die zwei öffentlichen Konstruktoren mit unveränderter Signatur übergeben `System::nanoTime`; eine `internal` Fabrik nimmt eine andere Quelle; `attempt` liest beide Zeitpunkte aus ihr |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicy.kt` | update | Primärer Konstruktor `private` mit der Zeitquelle `() -> Long`; die zwei öffentlichen Konstruktoren mit unveränderter Signatur übergeben `System::nanoTime`; eine Fabrik in einem `internal` Objekt nimmt eine andere Quelle, der Companion bleibt `private`; `attempt` liest beide Zeitpunkte aus ihr |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicyTest.kt` | update | ZP-1 bis ZP-3; `Thread.sleep` entfällt |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/DecisionFixture.kt` | update | Policy mit gestellter Zeitquelle |
 | `tools/repo/solid/ausnahmen.txt` | update | Zeile `ZEIT-POLICY-BUDGET` entfällt, der Kopf bleibt |
+| `tools/repo/process-proof/soll.tsv` | update | Sollform von `TenantModelPolicy`: Klasse, Konstruktoren, `attempt`, Feld der Zeitquelle; das Delta wird vor dem Fortschreiben gelesen und nennt keine andere Klasse |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel schreibt der Lauf |
 
-Die Konstruktoren vergleicht der Implementer vorher und nachher mit `javap -public` an der übersetzten Klasse; die
-Ausgabe steht in §7. Ein `internal` Konstruktor stünde dort als öffentlicher, deshalb die Fabrik.
+Der Implementer vergleicht `javap -public` vorher und nachher; die Ausgabe steht in §7. Die drei bisherigen
+Konstruktoren stehen unverändert da, in Kotlin auch mit Parameternamen und der Vorgabe von `snapshots`. Hinzu kommen
+allein ein synthetischer Konstruktor mit `DefaultConstructorMarker`, den weder Java- noch Kotlin-Quelltext aufrufen
+kann, und die Bytecode-Form der `internal` Mitglieder für Fabrik und Zeitquelle. Die Fabrik steht in einem `internal`
+Objekt; der Companion mit den Konstanten bleibt `private`. Ein `internal` Konstruktor stünde als öffentlicher da,
+deshalb die Fabrik.
 
 Träger U ist der Unit-Test in `blf-policy` in `make test`, W eine Probe in einer Wegwerfkopie des committeten Stands.
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
-| ZP-1 Genau an der Grenze | U, `SPEC-385` Nr. 6, `SPEC-393` | Die Lesesicht stellt die Zeit beim Lesen um genau 1000 ms vor: `ALLOW` wie ohne Verzögerung. Eigener Lauf mit dem Anfangswert 600 ms vor `Long.MAX_VALUE`, vorgestellt um 500 ms: `ALLOW` | Vergleich mit `>=`; eigener Lauf: Zeitpunkte statt ihrer Differenz verglichen |
-| ZP-2 Knapp darüber | U, `SPEC-385` Nr. 6, `SPEC-393`; Bestandsfall „Entscheidung ueber 1000 ms ist POLICY_UNAVAILABLE“ | Vorgestellt um 1000 ms und 1 ns: `FAILED` mit `POLICY_UNAVAILABLE`. | Prüfung entfernt; Grenze in ganzen Millisekunden verglichen |
+| ZP-1 Genau an der Grenze | U, `SPEC-385` Nr. 6, `SPEC-393` | Die Lesesicht stellt die Zeit genau einmal je Entscheidung vor, beim Lesen des Dokuments, um genau 1000 ms: `ALLOW` wie ohne Verzögerung. Eigener Lauf mit dem Anfangswert 600 ms vor `Long.MAX_VALUE`, ebenso einmal vorgestellt um 500 ms: `ALLOW` | Vergleich mit `>=`; eigener Lauf: `jetzt > start + Grenze` statt `jetzt - start > Grenze` |
+| ZP-2 Knapp darüber | U, `SPEC-385` Nr. 6, `SPEC-393`; Bestandsfall „Entscheidung ueber 1000 ms ist POLICY_UNAVAILABLE“ | Ebenso einmal vorgestellt um 1000 ms und 1 ns: `FAILED` mit `POLICY_UNAVAILABLE` | Prüfung entfernt; Grenze in ganzen Millisekunden verglichen |
 | ZP-3 Vorgabe ist die laufende Uhr | U, je öffentlichem Konstruktor | Die Zeitquelle der so gebauten Policy, `internal` lesbar, liefert einen Wert zwischen zwei Lesungen von `System.nanoTime()` davor und danach, verglichen über Differenzen. Kein Warten | Fester Wert; `System.currentTimeMillis()`; ein Konstruktor übergibt eine andere Quelle |
-| ZP-4 Leere Ausnahmeliste | W | `make solid-check` ohne Ausnahme: Exit 0, `0 Befund(e)`. `make solid-fixtures`: Exit 0; seine Beispiele nutzen eine eigene Liste, ein Lauf eine leere Datei | `Thread.sleep(1_100)` wieder im Test: `SOLID-ZEIT-01` `FAIL`, Exit 1 |
+| ZP-4 Leere Ausnahmeliste | W | `make solid-check` ohne Ausnahme: Exit 0, `0 Befund(e)`. `make solid-fixtures`: Exit 0; seine Beispiele nutzen eine eigene Liste, ein Lauf eine leere Datei | `Thread.sleep(1_100)` wieder im Test: `SOLID-ZEIT-01` `FAIL`, `solid-check.sh` mit Exit 1 |
 
 ZP-1 und ZP-2 belegen zugleich, dass `attempt` die übergebene Quelle liest; mit ZP-3 ist der Weg im Betrieb belegt.
 
@@ -118,7 +127,7 @@ ZP-1 und ZP-2 belegen zugleich, dass `attempt` die übergebene Quelle liest; mit
 | `SPEC-385` Nr. 6, übrige Sätze | Tiefe und Aufwand | Ausnahme: Bestandsfälle, unverändert |
 | `SPEC-393` | 1000 ms | ZP-1, ZP-2; Frist von `keys` und Übergabe an die Lesesicht: Bestandsfälle, unverändert |
 | `SPEC-080`, `SPEC-111` | Ausnahme mit Ablauf; Wanduhr in Testquellen verboten | ZP-4 |
-| [ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md) Nr. 3 a), b), d) | Zone, Muster, Ausnahme je weiterer Stelle | ZP-4; Produktivcode bleibt außerhalb der Zone |
+| [ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md) Nr. 3 a), b), d); a) in der Fassung von [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md) | Zone, Muster, Ausnahme je weiterer Stelle | ZP-4; `src/test/` bleibt in der Zone, Produktivcode außerhalb |
 | [ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md), Fitness Function | `make solid-check`; `make solid-fixtures` mit `ARCH-NEG-32` | ZP-4; Bestand, unverändert |
 
 **Abgleich mit der Entscheidung:** [ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md) lässt Produktivcode
@@ -139,11 +148,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Einplanung** (`open` → `next`): Ein Reviewer hat ZP-1 bis ZP-4 gegen die Spezifikation und
 [ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md) gelesen; der Bericht liegt nach der Vorlage unter
-`docs/reviews/`.
+`docs/reviews/`. Der Slice ging am 2026-12-24 ohne `next/` nach `in-progress/`: Der Nutzer hatte den Bau freigegeben,
+und das Review folgte vor dem ersten Code-Commit
+([Bericht](../../../reviews/2026-12-24-slice-726-plan-review.md)). Seine Befunde sind in diesen Plan eingearbeitet.
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` nennt in §3 `TenantModelPolicy.kt` oder
-`tools/repo/solid/ausnahmen.txt`, und der Nutzer hat den Bau freigegeben. Er überschneidet sich nicht mit slice-578 und
-slice-696.
+`tools/repo/solid/ausnahmen.txt`, und der Nutzer hat den Bau freigegeben. slice-578 und bedingt slice-696 ändern
+`soll.tsv` in anderen Zeilen; wer später nach `main` geht, fährt `make process-proof-check` nach dem Merge erneut.
 
 **Bindung nach außen:** in `done/` vor dem 2027-06-30; danach ist `make solid-check` rot.
 
