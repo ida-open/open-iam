@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# lokaler-stempel-probe.sh — Faelle L1 bis L13 der lokalen Stempel von make build-tools-verify und make docs-check-host
-# (SPEC-513 Anm. 6 Nr. 11; ADR-0211).
+# lokaler-stempel-probe.sh — Faelle L1 bis L14 der lokalen Stempel von make build-tools-verify und make docs-check-host
+# (SPEC-513 Anm. 6 Nr. 11; ADR-0211) und der Pruefung der Ausnahmen davor (SPEC-080; ADR-0221).
 # Aufruf: lokaler-stempel-probe.sh
 # Zusage: Je Gruppe liegt eine Kopie von lokaler-stempel.sh, d-check-gestempelt.sh und build-tools-verify.sh in einem
 # temporaeren git-Baum; Werkzeuge, gradle.sh und d-check sind Stellvertreter, die jeden Start vermerken und mit dem
 # gestellten Ausgang enden. Ein Fall haelt Exit und ob ein Programm startete. Jeder Fall einer Aenderung haelt zuerst,
-# dass der Stand davor uebernommen wird, dann, dass die Pruefung faehrt. L12 liest die Rezepte des echten Baums.
+# dass der Stand davor uebernommen wird, dann, dass die Pruefung faehrt. solid-check.sh ist im Baum der Dokumente ein
+# Stellvertreter, der seine Starts fuer sich vermerkt; L14 haelt ihre Zahl, Argumente und Folge. L12 liest die Rezepte des echten Baums.
 # Kopplung: Eine weitere Datei im Merkmal der Build-Werkzeuge bekommt ihren Fall in l3.
 # Aufrufer: make stempel-probe als Satz fixtures-lokaler-stempel-probe; ein passender Stempel wird uebernommen.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
-# Grenze: Die echten Werkzeuge und d-check laufen nicht; welche Dateien sie lesen, belegt die Probe nicht.
+# Grenze: Die echten Werkzeuge, solid-check.sh und d-check laufen nicht; welche Dateien sie lesen, belegt die Probe nicht.
 set -euo pipefail
 
 wurzel="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
@@ -98,6 +99,10 @@ programm() {
 }
 
 dokumente() {
+	: >"$x/ausnahmen"
+	echo 0 >"$x/ausnahmen-ausgang"
+	printf 'echo "$*" >>"%s/ausnahmen"\nread -r ausgang <"%s/ausnahmen-ausgang"\nexit "$ausgang"\n' "$x" "$x" \
+		>"$t/tools/repo/solid-check.sh"
 	programm 'd-check: 0 Befund(e)'
 	printf 'links: [docs]\n' >"$t/.d-check.yml"
 	printf '# Seite\n' >"$t/docs/Seite.md"
@@ -354,6 +359,28 @@ l13() {
 	ist "L13 ohne Programm: Meldung" "$(grep -c 'make dcheck-fetch' <<<"$AUS" || true)" 1
 }
 
+# l14: die Ausnahmen vor dem Stempel, bei jedem Aufruf ohne Argument.
+l14() {
+	baum docs-check-host
+	lauf
+	: >"$x/ausnahmen"
+	lauf
+	lauf_ist "L14 Stempel gueltig, Ausnahmen gruen" 0 nein ja
+	ist "L14 Stempel gueltig: Starts der Ausnahmen" "$(cat "$x/ausnahmen")" --nur-ausnahmen
+	ist "L14 Uebernahme" "$(grep -c '^docs-check-host: uebernommen PASS' <<<"$AUS" || true)" 1
+	echo 2 >"$x/ausnahmen-ausgang"
+	lauf
+	lauf_ist "L14 Stempel gueltig, Ausnahmen Exit 2" 2 nein ja
+	ist "L14 Ausnahmen Exit 2: keine Uebernahme" "$(grep -c uebernommen <<<"$AUS" || true)" 0
+	: >"$x/ausnahmen"
+	lauf --hilfe
+	lauf_ist "L14 mit Argument" 0 ja ja
+	ist "L14 mit Argument: Starts der Ausnahmen" "$(cat "$x/ausnahmen")" ""
+	rm "$s"
+	lauf
+	lauf_ist "L14 ohne Stempel, Ausnahmen Exit 2" 2 nein nein
+}
+
 # nebenher <Name> <Funktion> [<Argument>]: in einer Subshell mit eigenem $tmp; ohne Zaehler ist der Aufbau gescheitert.
 NEBENHER=()
 nebenher() {
@@ -371,7 +398,7 @@ for p in build-tools-verify docs-check-host; do
 	nebenher "l1-$p" l1 "$p"
 	nebenher "l8-$p" l8_l11 "$p"
 done
-for f in l2 l3 l4 l5_l6 l12 l13; do nebenher "$f" "$f"; done
+for f in l2 l3 l4 l5_l6 l12 l13 l14; do nebenher "$f" "$f"; done
 wait
 for name in "${NEBENHER[@]}"; do
 	[ -s "$tmp/n-$name/zaehler" ] || { echo "lokaler-stempel-probe: $name ohne Ergebnis" >&2; exit 2; }

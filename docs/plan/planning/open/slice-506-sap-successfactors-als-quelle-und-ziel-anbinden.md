@@ -136,6 +136,10 @@ Slice, der den
 Quellenlauf (`ARC-093`, `SourcePort`) baut, liegt in `done/`: heute slice-510, nach dessen Zerlegung der Teil, der den
 Quellenlauf übernimmt.
 
+Voraussetzung ist zusätzlich
+[slice-730](slice-730-verschwiegenes-beim-lesen-von-iam-zielen-festlegen.md) in `done/`: Er legt fest, wie der
+Connector sein Leserecht am Ziel belegt, und trägt den Pflichtfall dazu in §3 ein.
+
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Datei-Tabelle in §3 braucht im Lauf ein drittes Modul; der

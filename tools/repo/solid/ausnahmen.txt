@@ -1,2 +1,4 @@
 # Ausnahmen von make solid-check nach SPEC-080; Form und Pruefung in tools/repo/solid-check.sh.
+# reviewIssue ist die Kennung des offenen Slice, der die Ausnahme aufloest, ohne Pfad und Titel. Geht sein Plan nach
+# done/, ist die Zeile vorher entfernt oder nennt einen anderen offenen Slice.
 # exceptionId|ruleId|scope|owner|rationale|approvedBy|expiresAt|reviewIssue

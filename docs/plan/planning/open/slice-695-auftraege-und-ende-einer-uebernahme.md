@@ -12,11 +12,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) c), d) ·
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) ·
 [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) ·
-[ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (Übernahme)
+[ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (Übernahme) ·
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (verschwiegener Inhalt)
 
-**Berührte Spec-Stellen:** `SPEC-674` Nr. 3 · `SPEC-675` Nr. 5 c), d) · `SPEC-676` Nr. 3 b) · `SPEC-677` Nr. 1, Nr. 7 f)
-· `SPEC-679` Nr. 2 bis Nr. 4 · `SPEC-681` · `SPEC-682` (`PRV-CT-177`, `PRV-CT-178`, `PRV-CT-179` ohne die Teilfälle
-späterer Slices, Teilfall aus `PRV-CT-211`)
+**Berührte Spec-Stellen:** `SPEC-674` Nr. 3 · `SPEC-675` Nr. 5 c), d) · `SPEC-676` Nr. 3 b) · `SPEC-677` Nr. 1, Nr. 7
+f) · `SPEC-679` Nr. 2 bis Nr. 4 · `SPEC-681` · `SPEC-682` (`PRV-CT-177`, `PRV-CT-178`, `PRV-CT-179` ohne die Teilfälle
+späterer Slices, Teilfälle aus `PRV-CT-211` und `PRV-CT-220`)
 
 **Verantwortlich:** —
 
@@ -64,7 +65,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Aufnahme und Abschluss:** Eine Absicht, je Art ein Auftrag, Reihenfolge und gemeinsames `ADOPTED`; EA-1
-      bis EA-16 und EA-30 bis EA-38 sind grün, ihre Mutationen rot.
+      bis EA-16 und EA-30 bis EA-39 sind grün, ihre Mutationen rot.
 - [ ] **Ende ohne Übernahme:** Abbruch, Meldung, Stand des Objekts und neue Ableitung; EA-17 bis EA-29 sind grün, ihre
       Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, dass Entzüge zuerst wirken und nach einem Abbruch bestehen
@@ -153,6 +154,7 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | EA-36 Neustart | B, Zusatz zu `PRV-CT-179` nach `SPEC-679` Nr. 3 | Neustart, nachdem der Marker gesetzt ist und bevor sein Auftrag verifiziert; z kommt hinzu: kein Aufruf für z vor `ADOPTED`, danach wie EA-34. Der Wortlaut mit erweiternder Entfernung: slice-658 | Nach einem Neustart gilt das Objekt am eigenen Marker als eigen; das Eigentum bei der Aufnahme ist nicht gespeichert |
 | EA-37 Kennzeichen | B, `PRV-CT-179` | Das `create` jedes Auftrags der Übernahme trägt `adoption` wahr, auch das eines weiteren wie in EA-5; der Wert bleibt nach ihrem Ende. Jeder andere Auftrag trägt falsch, auch aus der neuen Ableitung nach EA-26 | Ein weiterer Auftrag trägt falsch; der Wert wechselt mit dem Ende; ein Auftrag aus der neuen Ableitung trägt wahr |
 | EA-38 Nicht deklarierter Inhalt | B, `PRV-CT-211`, Übernahme | Klasse mit `fullyManaged`, das Objekt meldet `PRESENT`: `ADOPTED`, danach Vorlage mit `undeclaredContent` wahr. Teilweise übernommen: slice-656 | `PRESENT` hindert `ADOPTED`; nach der Übernahme keine Vorlage |
+| EA-39 Verschwiegener Inhalt | B, `PRV-CT-220`, Übernahme | Das Ziel verschweigt am zu übernehmenden Objekt ein Mitglied, eigener Lauf ein Feld; der Connector meldet `UNREADABLE`: kein Schreibaufruf, kein `ADOPTED` | Übernahme schreibt trotz `UNREADABLE`; sie endet `ADOPTED` |
 
 **Ende ohne Übernahme** (`SPEC-675` Nr. 5 d) (6)):
 
@@ -225,6 +227,7 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | `SPEC-681`: `ORDER_SUPERSEDED`, `WRITE_LOCKED` | EA-13, EA-17; EA-3, EA-14 |
 | Fitness Function [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md): `PRV-CT-177` und `PRV-CT-178` in `make contract-test` | EA-1 bis EA-6, EA-9, EA-11 bis EA-15, EA-17 bis EA-20, EA-26 und EA-30 bis EA-32, der Lauf liest den Bericht aus `make test`; Teilfälle nach §1 in den dort genannten Slices |
 | Fitness Function [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md): `PRV-CT-179`, `PRV-CT-178` in `make contract-test`; Signatur | EA-33 bis EA-35, EA-37; EA-12; `make port-signaturen-check`, das Feld entsteht in [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) |
+| `SPEC-678` Nr. 1, „Belegtes Leserecht“ ([ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md)) | EA-39 für die Übernahme; Fitness Function: der Connector in [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md), die Bibliothek in den dort genannten Slices |
 
 **Zustandsraum (vorläufig):**
 
@@ -237,14 +240,15 @@ Freigabe decken den Entzug von a, b und den Marker. „Marker-Auftrag“ ist der
 | Fachdomäne | ohne · mit `RestoreHold` |
 | Erweiterungssperre | besteht nicht · besteht · endet nach der Übernahme |
 | Ziel nach einem Aufruf | wie geschrieben · Inhalt kehrt ein-, zwei-, dreimal zurück · ausgewiesener Inhalt fehlt · ist geändert · nicht ausgewiesener kommt hinzu, ohne · mit Schutzmaßnahme dagegen · ersetzt · trägt das eigene Merkmal |
+| Lesen des Objekts | ganz · Mitglied oder Feld verschwiegen, also `UNREADABLE` |
 | Ende | `ADOPTED` · verworfen · Freigabe entzogen · neue Sollversion · Quellobjekt gelöscht |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat EA-1 bis EA-38 gegen die Spezifikation gelesen; der Bericht liegt
-nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat EA-1 bis EA-39 gegen die Spezifikation gelesen; der Bericht liegt
+nach der Vorlage unter `docs/reviews/`. EA-39 ist noch ungeprüft.
 
 **Start** (`next` → `in-progress`):
 [slice-691](slice-691-uebernahme-beendet-die-loeschfreigabe.md) liegt in

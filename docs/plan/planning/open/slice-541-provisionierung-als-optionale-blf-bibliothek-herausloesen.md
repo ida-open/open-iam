@@ -44,7 +44,8 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 [ADR-0205](../../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md),
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md),
 [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) ·
-für Typen und Pflichtangabe [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md)
+für Typen und Pflichtangabe [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md),
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Regel zu `notApplicable`)
 
 **Berührte Spec-Stellen:** `SPEC-674` bis `SPEC-679`, `SPEC-681`, `SPEC-682` · `SPEC-119` Nr. 3 · `SPEC-013`,
 `SPEC-164`, `SPEC-210` (Lease) · `SPEC-279` Nr. 2 b) · `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-446` Nr. 7 d) ·
@@ -174,7 +175,10 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
       Übergangsfälle sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt Einbindung, Grundablauf, die Grenzen aus §1 und dass
       `RESUME` einen überholten Auftrag beendet. Die Connector-Dokumentation verlangt, dass ein Connector eine Grenze,
-      die nur er prüft, in jedem `apply` vor `beforeWrite` erneut prüft.
+      die nur er prüft, in jedem `apply` vor `beforeWrite` erneut prüft. Sie sagt auch: Eine Zeile eines Vertragsfalls
+      ist nur dann nicht anwendbar, wenn es ihren Gegenstand am Ziel nicht gibt, nicht weil der Connector oder sein
+      Client sie nicht erfüllen kann; ob ein Grund zutrifft, prüft, wer den Nachweis führt (`SPEC-682`, Einleitung;
+      außer für `iam`).
 
 ### Abnahme- und Closure-Pflichten
 
