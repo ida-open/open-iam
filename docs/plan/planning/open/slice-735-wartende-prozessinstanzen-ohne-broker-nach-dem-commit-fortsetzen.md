@@ -15,9 +15,9 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Berührte Spec-Stellen:** `SPEC-492` Nr. 3 a), Nr. 4, 5 und 6 · `SPEC-440` Nr. 6 g) und h) · `SPEC-441` Nr. 5 ·
 `SPEC-462` Nr. 6 · `SPEC-005` Nr. 4 c) · `SPEC-301` Nr. 5 b) und Nr. 6 a) · `SPEC-386` Nr. 6 · `SPEC-454` Nr. 7 ·
-`SPEC-486` · `SPEC-420` · `SPEC-166` — gelesen, nicht geändert. Zwei Sätze davon liegen noch nicht auf `main` (§4).
+`SPEC-486` · `SPEC-420` · `SPEC-166` — gelesen, nicht geändert. Die zwei Sätze aus §4 liegen auf `main`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-735.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
@@ -208,14 +208,14 @@ Instanz führt auch verbrauchte Ereignisse weiter; daran erkennt die Verarbeitun
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Bau ist nach Angabe des Koordinators vom Nutzer freigegeben (2026-12-24).
+**Freigabe:** Der Bau ist vom Nutzer freigegeben (2026-12-24).
 
 **Einplanung** (`open` → `next`): Planreview bestanden
 ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
 
 **Start** (`next` → `in-progress`):
 
-- Die beiden Sätze der Spezifikation sind geprüft und liegen auf `main`. Heute gelten sie nicht: In `SPEC-492` Nr. 5
+- Erfüllt am 2026-12-24: Die beiden Sätze der Spezifikation sind geprüft und liegen auf `main`. Nach `SPEC-492` Nr. 5
   ruht die Verarbeitung der Instanzen im gesperrten Mandanten, bis er wieder `ACTIVE` ist; `SPEC-440` Nr. 6 g) und h)
   nennen den Vertrag `WaitingProcesses` neben `ProcessStarter`.
 - [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) liegt in `done/` oder nicht in
