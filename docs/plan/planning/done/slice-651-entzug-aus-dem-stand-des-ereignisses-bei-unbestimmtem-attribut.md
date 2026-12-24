@@ -122,7 +122,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Nr. 7. Die Closure fährt `make e2e-embedded` und `make keycloak-e2e-embedded` nacheinander auf dem Stand für
       `main`, nach dem letzten Merge von `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [x] `make gates` grün: Exit 0 auf `223d967e3`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün: Exit 0 auf `223d967e3`; auf `main` Exit 0 auf `d7221a4e5`.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -366,7 +366,7 @@ Regelschritt, solange der Prozess am auslösenden Objekt nichts geschrieben hat.
   Zwischen `7b67e37cd` und `223d967e3` ändern sich allein Matrix und `stempel/`, danach allein Dateien unter `docs/`.
   `tools/repo/stempel.sh check`, die Prüfung von `make stempel-check`, nennt keine Einheit ohne gültigen Stempel.
 
-  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push.
+  **Lauf auf `main`:** `make gates` Exit 0 auf `d7221a4e5`, nach dem Merge und vor dem Push.
 - **Lerneintrag, benannte Spec-Lücke:** `SPEC-123` lässt offen, welchen Grund das Audit an einem `EVALUATE_RULE` nennt,
   wenn erst der spätere Entzug eine hinzugekommene Identität betrifft (F-4). Gebaut ist `UNDETERMINED_ATTRIBUTE` am
   Regelschritt und `ADDED_IDENTITY` am Befehl; die Folgeinstanz entsteht in beiden Lesarten. Den klarstellenden Halbsatz
