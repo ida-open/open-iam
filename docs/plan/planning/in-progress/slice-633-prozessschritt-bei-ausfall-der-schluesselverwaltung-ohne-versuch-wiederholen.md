@@ -106,14 +106,15 @@ Aussagen-Berührung steht hier gar nicht.
 | `StepFailure.kt` (`blf-process`) | neu | Code, Ereignis und Ladeabweisung eines gescheiterten Durchlaufs und das Backoff, aus dem Kern gelöst (`SPEC-178`, `SPEC-180`) |
 | `ProcessClaimPlanner.kt` (`blf-process`) | update | `PSEUDONYMIZATION_UNAVAILABLE` ist ein Auswertungsfehler der Leseprobe am erschöpften Budget (`SPEC-457` Nr. 2) |
 | `ProcessStepDeferralTest.kt`, `ProcessDeferralWorld.kt`, `ProcessWorld.kt` (`blf-testing`, Testquellsatz) | neu / neu / update | D1 bis D8 am Kern über den gebundenen Doubles, die Signale über `MemoryObservability` ([ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md)) |
-| `ProcessInstancesTest.kt`, `ProcessKernelGrundlageTest.kt`, `ProcessUndeterminedAttributeTest.kt` (`blf-process`) | update | D9 (Lesen, Anlage, bisherige JVM-Formen), Leseprobe, geänderte Erwartung des Falls V8 |
+| `ProcessInstancesTest.kt`, `ProcessKernelGrundlageTest.kt`, `ProcessKernelTest.kt`, `ProcessUndeterminedAttributeTest.kt` (`blf-process`) | update | D9 (Lesen, Anlage), bisherige JVM-Formen von Instanz und Kern, Leseprobe, geänderte Erwartung des Falls V8 |
 | `ProcessPseudonymStepTest.kt`, `ProcessPseudonymKernelWorld.kt` (`blf-testing`); `ProzessPseudonymDurchstichTest.kt`, `ProzessPseudonymFixture.kt` (`referenzanwendung/src/durchstich`), alle aus slice-650 | update | geänderte Erwartung der Bestandsfälle unten; `stepDeferrals` im gelesenen Stand |
 | `NeutralesUpgradeIntegrationTest.kt`, `PostgresRecordMigrationIntegrationTest.kt`, `DdlFixtureQuellen.kt` | update | Zelle D9; Migrationspaar `process-step-deferrals-upgrade` |
 | `process-step-deferrals-upgrade/`, `process-step-deferrals-upgrade-before.yaml` und die Paare mit dem Prozessmodul unter `src/integration/fixtures/ddl/` | neu / erzeugt | `upgrade-vorher` und die früheren Migrationspaare bleiben; `berechnungsstand-vorher`, `prozessaktivierung-vorher` und `urheberstaende-vorher` sind aus `referenzschema` abgeleitet und folgen ihm |
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | viertes Paar im Upgrade der Prozessinstanzen |
 | `tools/repo/process-proof/` | update | Sollform der geänderten Übergänge; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Wartende Prozesse, Bedeutung des Zählers und was der Betreiber tut |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `docs/user/komposition.md` | update | Verweis auf die Wiederholung bei einem Ausfall |
+| `docs/developer/spec-abdeckung.md`, `harness/sensors/test.md`, `harness/sensors/integration-test.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 10 Kotlin-Dateien. **Gemeinsame Dateien:** `ProcessKernel.kt` und
 `tools/repo/process-proof/` mit
@@ -191,7 +192,8 @@ Geänderte Fälle tragen `@spec`; der neue Name eines Falls steht unter „Fall 
 | `SPEC-124`: `stepAttempts` auf den Wert vor der Übernahme, `stepDeferrals` + 1, `nextRunAt` nach `SPEC-166`, mit gültiger Lease | D1, D3, D7 |
 | `SPEC-124`: neuer Schritt und gezählter Versuch setzen auf 0; Bestandsinstanz 0; neue Instanz 0 | D5, D9 |
 | `SPEC-124`: keine Höchstzahl | D1, D4 |
-| `SPEC-124`, `SPEC-684`, `SPEC-128`: Zähler und Log | D8 |
+| `SPEC-124`, `SPEC-684`, `SPEC-128`: Zähler und Log je Durchlauf wegen eines Fehlers | D8 |
+| `SPEC-124`, `SPEC-684`: `RECALCULATION_PENDING` beim langen Warten auf eine Neuberechnung | nicht dieser Slice; [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) und [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
 | `SPEC-382` Nr. 7: Prozessschritt bei Policy-Codes mit der Wartezeit aus `stepDeferrals` | D3 |
 | `SPEC-401` Nr. 3 e): Abweisung mit diesem Code erfasst je Durchlauf ihr Ereignis; jede andere zählt | D7, D6 |
 | `SPEC-454` Nr. 3 c): `WAIT` mit der Wartezeit | D3 am Ergebnis von `advance` |

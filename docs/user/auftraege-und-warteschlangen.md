@@ -94,7 +94,9 @@ Eine Prozessinstanz führt einen Prozess aus einem aktiven Regelpaket Schritt f�
 **Ausfall der Schlüsselverwaltung oder der Policy:** Scheitert ein Schritt mit `PSEUDONYMIZATION_UNAVAILABLE`,
 `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`, zählt der Durchlauf nicht als Versuch. Die Instanz bleibt `RUNNING`
 und wiederholt den Schritt ohne Höchstzahl; die Wartezeit wächst von 2 Sekunden auf höchstens 5 Minuten. Ein Entzug, der
-daran wartet, wirkt nach der Behebung genau einmal, vorher nicht.
+daran wartet, wirkt nach der Behebung genau einmal, vorher nicht. Abstürze zählen auch während eines Ausfalls als
+Versuch: Bricht der ausführende Prozess an einem Schritt so oft ab, wie Versuche erlaubt sind, endet die Instanz
+`FAILED`, und ein Entzug bleibt aus.
 
 - **Erkennen:** Der Zähler `blf.process.step.deferred` steigt je Durchlauf um 1; `code` nennt die Ursache. Je Durchlauf
   gibt es einen Logeintrag mit `tenant_id`, `correlation_id`, `instance_id`, `step_id` und `code`. Alarmieren Sie, wenn
