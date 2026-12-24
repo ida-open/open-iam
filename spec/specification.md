@@ -4047,14 +4047,14 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
 5. **Restore:** Nach der Wiederherstellung der Datenhaltung und bevor die Installation Anfragen annimmt, führt die
    Initialisierung mit `RestoreNotice` (SPEC-428 Nr. 3 d) und Nr. 6) für jeden Mandanten des wiederhergestellten
    Mandantensatzes (aufsteigend nach `tenantId`, SPEC-301 Nr. 7) je `restoreId` einmal
-   `AuditRecovery.recordRestore(tenantId, restoreId, restoredAt, lastKnownSequence?)` aus; `restoredAt` stammt aus
-   der Restore-Angabe, `lastKnownSequence` nennt der Betreiber je Mandant:
+   `AuditRecovery.recordRestore(tenantId, restoreId, restoredAt, lastKnownSequence?): Boolean` aus; `restoredAt` stammt
+   aus der Restore-Angabe, `lastKnownSequence` nennt der Betreiber je Mandant:
    - (a) Es liest den wiederhergestellten Kettenkopf und den jüngsten wiederhergestellten Prüfpunkt (`sequence` r). Ohne
      Prüfpunkt ist r = 0. (b) bis (d) entfallen in zwei Fällen, die Prüfung nach (e) findet in beiden statt:
      - Ein Mandant in `DELETED` führt weder Ereignis noch Prüfpunkt. An eine entfernte Kette fügt der Restore nichts an.
      - Das erste vorhandene Ereignis der Kette eines Mandanten schließt an die Kettenwurzel an, und sein `occurredAt`
        liegt nach `restoredAt`: Der Mandant ist nach dem Restore angelegt und gehört nicht zum wiederhergestellten
-       Bestand.
+       Bestand. Allein dann liefert `recordRestore` `false`, sonst `true`, auch bei schon erfasster `restoreId`.
 
      Fehlt `INSTALLATION_ID` (SPEC-354), kommt es auf die Kette der Installation an: Führt sie kein Ereignis und keinen
      Prüfpunkt, entfallen für sie (b) bis (d) und die Prüfung; sonst scheitert die Initialisierung mit
@@ -17125,7 +17125,7 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       requiredPorts(): Set<String>
       validateConfiguration(): Unit
       checkStoredConfiguration(): Unit
-      applyRestore(restore: RestoreNotice): Unit
+      applyRestore(restore: RestoreNotice, restoredTenants: Set<TenantId>): Unit
       recordInstallationSettings(): Unit
       checkBindings(): List<BindingFinding>
       applyRestrictionLog(tenantId: TenantId): Unit
@@ -17157,7 +17157,11 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     - `checkStoredConfiguration` liest in Nr. 3 c) nach der Prüfung von Datenhaltung und Ablage allein den im
       Fachabschnitt genannten Bestand, etwa Abbildungen für die Prüfung der Zielliste (SPEC-453 Nr. 2).
     - Mit `RestoreNotice` wendet `applyRestore` in Nr. 3 d) nach dem Audit-Restore allein die dem Teilnehmer
-      zugewiesenen Restore-Schritte an, je Geltungsraum und `restoreId` nach Nr. 6. In Nr. 3 e) erfasst
+      zugewiesenen Restore-Schritte an, je Geltungsraum und `restoreId` nach Nr. 6. `restoredTenants` nennt die
+      Mandanten des wiederhergestellten Bestands: jeden, für den `recordRestore` in dieser Initialisierung `true`
+      geliefert hat (SPEC-222 Nr. 5). Allein bei ihnen verwirft, schließt, beendet oder kennzeichnet der Teilnehmer
+      etwas; Sperren bis zu einer Freigabe setzt er in jedem Mandanten (Nr. 6). Der Teilnehmer leitet die Menge nicht
+      selbst ab. In Nr. 3 e) erfasst
       `recordInstallationSettings` allein die dem Teilnehmer zugewiesenen Einstellungen der Installation.
     - `checkBindings` ruft die Initialisierung in Nr. 3 e) nach `recordInstallationSettings` auf. `blf-provisioning`
       prüft darin jede Zielbindung nach SPEC-675 Nr. 3 b), für `iam` nach SPEC-674 Nr. 4 d) und e), schreibt Sperren mit
@@ -17333,18 +17337,24 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    initialisieren gleichzeitig; ihre Schreibschritte gelingen je Datensatz genau einmal, eine Löschung aus dem
    Löschprotokoll nach SPEC-125 g) (7).
 6. **Restore-Angabe:** Dass die Datenhaltung zurückgesetzt wurde, nennt der Betreiber; die Komposition reicht
-   `RestoreNotice` durch. `restoreId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]`. Der Konstruktor weist einen
-   anderen Text mit `IllegalArgumentException` ab, bevor der Port aufgerufen wird. `lastKnownSequences` ordnet der
-   textuellen `tenantId` die letzte bekannte `sequence` der Kette des Mandanten zu. Ein fehlender Eintrag entspricht
-   der fehlenden Angabe nach SPEC-222 Nr. 5. Ein Eintrag für eine `tenantId`, die der wiederhergestellte Stand nicht
-   führt, hindert die Initialisierung nicht und wirkt auf keine Kette; je solchem Eintrag entsteht ein Logeintrag `WARN`
-   mit der `tenant_id`. Für die Installationskette steht die Angabe allein in
-   `installationSequence` (SPEC-352 Nr. 4). Je Mandant und für die Installation wirken die Schritte nach Nr. 3 d) je
-   `restoreId` einmal. Ausgenommen ist das Ergänzen festgehaltener Stände (SPEC-675 Nr. 3 b)). Ein Mandant, der nach dem
-   Restore angelegt ist (SPEC-222 Nr. 5 (a)), führt keinen Stand aus der Sicherung: Bei ihm verwirft, schließt und
-   beendet keiner dieser Schritte etwas. Die Sperren, die bis zu einer Freigabe Aufträge oder externe Freigaben
-   zurückhalten (SPEC-655 Nr. 3, SPEC-680 Nr. 1, SPEC-988 Nr. 2), gelten auch für ihn, denn sie gelten in jedem
-   Mandanten ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g)). Jede Instanz erhält
+   `RestoreNotice` durch. `restoreId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]`. Der Konstruktor weist einen anderen
+   Text mit `IllegalArgumentException` ab, bevor der Port aufgerufen wird. `lastKnownSequences` ordnet der textuellen
+   `tenantId` die letzte bekannte `sequence` der Kette des Mandanten zu. Ein fehlender Eintrag entspricht der fehlenden
+   Angabe nach SPEC-222 Nr. 5. Ein Eintrag für eine `tenantId`, die der wiederhergestellte Stand nicht führt, hindert
+   die Initialisierung nicht und wirkt auf keine Kette; je solchem Eintrag entsteht ein Logeintrag `WARN` mit der
+   `tenant_id`. Für die Installationskette steht die Angabe allein in `installationSequence` (SPEC-352 Nr. 4). Je
+   Mandant und für die Installation wirken die Schritte nach Nr. 3 d) je `restoreId` einmal. Ausgenommen ist das
+   Ergänzen festgehaltener Stände (SPEC-675 Nr. 3 b)). Ein Mandant, der nach dem Restore angelegt ist (SPEC-222 Nr. 5
+   (a)), führt keinen Stand aus der Sicherung: Bei ihm verwirft, schließt und beendet keiner dieser Schritte etwas,
+   keine Zustimmung, Bestätigung oder Bestandsliste entfällt, keine Kampagne verliert den automatischen Entzug (SPEC-312
+   Nr. 8 b), [LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung) i)), und keine Bindung wird gekennzeichnet (SPEC-675
+   Nr. 3 b)). Die Sperren, die bis zu einer Freigabe Aufträge oder externe Freigaben zurückhalten (SPEC-655 Nr. 3,
+   SPEC-680 Nr. 1, SPEC-988 Nr. 2), gelten auch für ihn, denn sie gelten in jedem Mandanten
+   ([LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g),
+   [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f),
+   [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j)). Sie entstehen mit der nächsten
+   Initialisierung mit derselben Angabe, je `restoreId` einmal; eine freigegebene entsteht nicht erneut. Jede Instanz
+   erhält
    dieselbe Angabe und wird erst `READY`, wenn sie für jeden Mandanten gewirkt haben. Ein nach SPEC-222 Nr. 5 (g)
    ausstehender Prüfpunkt hindert `READY` nicht; eine weitere Initialisierung mit derselben Angabe holt ihn nach, ohne
    ein zweites Ereignis. Der Betreiber entfernt die Angabe, sobald jede Instanz `READY` ist und kein Prüfpunkt mehr
@@ -31668,7 +31678,8 @@ Technische Ausführung von [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-i
    - c) Ohne `RestoreNotice` entsteht keine Sperre; Nr. 2 b) und c) gelten dennoch.
    - d) Lesart der Spezifikation: [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f)
      nennt „in keinem Mandanten“; die Sperre entsteht je Mandant, der bei der Initialisierung besteht, und wird je
-     Mandant freigegeben. Ein danach angelegter Mandant hat keine.
+     Mandant freigegeben. Ein danach angelegter Mandant hat keine, bis eine weitere Initialisierung mit derselben Angabe
+     läuft (SPEC-428 Nr. 6).
 4. **Laufende Zugriffe:** Nach einer Erhöhung der Epoche ruft ein Worker `requestInventory` für jeden aktiven
    Enforcement Point des Mandanten; gemeldete Zugriffe folgen SPEC-652 Nr. 3 c). Ein nicht erreichbarer Enforcement
    Point bleibt in der Exposition (SPEC-652 Nr. 4) und wird nach SPEC-653 Nr. 3 wiederholt. Die Initialisierung wartet
@@ -35862,6 +35873,6 @@ und laufen aus `referenzanwendung/` hinter `make e2e-embedded`, nicht in der Int
 | 2026-12-23 | Klargestellt: Bei einem Prozessbefehl geht die Abweisung wegen eines eigenen Vorteils einer verletzten Eindeutigkeit und einer gescheiterten Validierung vor; unter der Standwahl wirkt dann die Ereignisgrundlage (SPEC-401 Nr. 4 d), SPEC-440 Nr. 5) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
 | 2026-12-24 | Zeitgrenze für jeden Connector der Bibliothek: Der Verbindungsaufbau endet innerhalb von `TARGET_CONNECT_TIMEOUT`, der Zielaufruf danach samt dem Teil der Antwort, den der Connector braucht, innerhalb von `TARGET_REQUEST_TIMEOUT`; Ergebnis beim Ablauf je Art von Aufruf, gleiche Werte für Connector und Bibliothek, kein Abbruch durch die Bibliothek. Die Summe beider Werte ist kleiner als `ORDER_LEASE_DURATION`, sonst scheitert die Initialisierung mit `INSTALLATION_CONFIGURATION_INVALID`. Fälle `PTC-CT-28` und `PRV-CT-204` (SPEC-162 bis SPEC-164, SPEC-678 Nr. 1, SPEC-682 Nr. 1 und Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | Klargestellt, Entzug aus dem Wert der Ereignisversion bei unbestimmtem Attribut: Betrifft erst der spätere Entzug eine hinzugekommene Identität, nennt das Audit am `EVALUATE_RULE` davor `UNDETERMINED_ATTRIBUTE` und am Befehl `ADDED_IDENTITY` (SPEC-123, SPEC-401 Nr. 4 h)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
-| 2026-12-24 | Restore im Audit präzisiert: Ketten ohne Prüfpunkt, ohne Ereignis und mit entfernter Kette, nach dem Restore angelegte Mandanten und nachgereichte Angabe; `gap` endet immer unmittelbar vor der neuen Nummer, jeder andere Bereich ist `CHECKPOINT_SEQUENCE_GAP`; fehlende `INSTALLATION_ID` bei bestehender Kette ist `INSTALLATION_CONFIGURATION_INVALID`; ein Eintrag für einen unbekannten Mandanten ergibt `WARN`; bei nicht erreichbarem Schlüssel gelingt die Initialisierung, und der Prüfpunkt wird allein mit der Restore-Angabe des Betreibers nachgeholt. `recordRestore` und `recordInstallationRestore` nehmen `restoredAt` entgegen, die Prüfung bei der Initialisierung läuft ohne `lastKnownSequence` (SPEC-113, SPEC-222 Nr. 5, SPEC-352 Nr. 4, SPEC-354, SPEC-428 Nr. 3 g) und Nr. 6, SPEC-482 Nr. 5) ([LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
+| 2026-12-24 | Restore im Audit präzisiert: Ketten ohne Prüfpunkt, ohne Ereignis und mit entfernter Kette, nach dem Restore angelegte Mandanten und nachgereichte Angabe; `gap` endet immer unmittelbar vor der neuen Nummer, jeder andere Bereich ist `CHECKPOINT_SEQUENCE_GAP`; fehlende `INSTALLATION_ID` bei bestehender Kette ist `INSTALLATION_CONFIGURATION_INVALID`; ein Eintrag für einen unbekannten Mandanten ergibt `WARN`; bei nicht erreichbarem Schlüssel gelingt die Initialisierung, und der Prüfpunkt wird allein mit der Restore-Angabe des Betreibers nachgeholt. `recordRestore` und `recordInstallationRestore` nehmen `restoredAt` entgegen; `recordRestore` liefert, ob der Mandant zum wiederhergestellten Bestand gehört, und `applyRestore` erhält diese Mandanten; die Prüfung bei der Initialisierung läuft ohne `lastKnownSequence` (SPEC-113, SPEC-222 Nr. 5, SPEC-352 Nr. 4, SPEC-354, SPEC-428 Nr. 1, Nr. 3 g) und Nr. 6, SPEC-482 Nr. 5, SPEC-655 Nr. 3 d)) ([LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
 | 2026-12-24 | Lease eines Provisionierungsauftrags: Der Worker verlängert sie allein zwischen zwei Aufrufen des Connectors und mit jedem `PROCEED`. Reicht ihr Rest vor dem ersten `PROCEED` nicht, geht der Auftrag nach `RETRYABLE`, und das zählt als lesende Wiederholung. Folge eines hängenden Connectors genannt, `PRV-CT-05` ergänzt (SPEC-119 Nr. 3, SPEC-164, SPEC-210, SPEC-678 Nr. 1, SPEC-682 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | Lease eines Provisionierungsauftrags, ergänzt: Läuft sie ohne schreibenden Aufruf ab oder reicht ihr Rest vor dem ersten `PROCEED` nicht, trägt der Auftrag `CONNECTOR_RETRYABLE`. Ist der Ausgang eines früheren Aufrufs noch unbekannt, führt der zu kurze Rest nach `RECONCILING` statt nach `RETRYABLE`. `PRV-CT-05` ergänzt (SPEC-013, SPEC-119 Nr. 3, SPEC-210, SPEC-682 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
