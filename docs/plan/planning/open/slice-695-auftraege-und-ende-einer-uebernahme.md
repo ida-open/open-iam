@@ -30,7 +30,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Übernahme gelingt als Ganzes oder endet als Ganzes. Nach einem Abbruch schreibt kein Auftrag mehr am
 fremden Objekt, und eine Meldung nennt das unvollständige Ende.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) angelegt. Er liegt direkt nach slice-691, der andere
 Aufträge bei der Aufnahme überholt; dort hätte er keinen Raum. Der Operator hat Schnitte als Planung

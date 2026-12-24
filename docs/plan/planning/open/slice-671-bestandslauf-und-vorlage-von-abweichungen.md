@@ -34,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die Bibliothek nimmt den Bestand eines Ziels auf, legt jede Abweichung der Fachdomäne vor und handelt nach
 deren Antwort: zurückführen, allein einschränken oder nur melden.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
 für ein Review zu groß war ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md)). Beide Gegenstände
 liegen zusammen, weil Bestandsaufnahme und Auftrag dieselbe Vorlage rufen. Der Operator hat den Schnitt als Planung
@@ -171,7 +171,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-21 und den Übergangsfall gegen die Spezifikation gelesen;
 der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md)
+**Start** (`next` → `in-progress`): [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md)
 liegt in `done/`. Über jede
 vorgelegte ADR, die `SPEC-679` Nr. 1 oder `SPEC-677` Nr. 7 ändert, ist entschieden; nimmt der Operator sie an, führt §3
 den Teil dieses Slice oder nennt dessen Träger. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der

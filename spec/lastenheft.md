@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.129.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.131.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-23
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-24
 
 ---
 
@@ -810,22 +810,23 @@ Zusage dieser Anforderung bleibt dabei unverändert gültig (LH-FA-62 l)).
 - d) Der Endstatus eines nicht erfolgreichen Auftrags folgt der Ursache: Ein dauerhafter Fehler (ungültige Zugangsdaten,
   fehlende Rechte im Ziel, dauerhafter Validierungs- oder Schemaverstoß, vom Zielsystem dauerhaft abgelehnte Operation,
   die Reaktivierung eines Active-Directory-Kontos, die das System nach LH-FA-44 d) nicht ausführt, im Ziel nicht
-  vorhandene Rolle, Gruppe, Policy oder sonstige vorausgesetzte Definition, fehlende Transportabsicherung, Verstoß gegen
-  die Abbildung, Verletzung der Rechtegrenze) führt in den dauerhaften Fehlerstatus; erschöpfte Wiederholungen und ein
-  nicht aufklärbarer Zielzustand (das Abgleichsmerkmal trifft vor oder nach einer Operation mehrere Zielobjekte, oder
-  der Zielzustand weicht auch nach erschöpften Wiederholungen weiterhin vom Sollzustand ab) führen in Quarantäne. Beide
-  Zustände werden nicht automatisch weiterverarbeitet; Wiederaufnahme oder Verwerfen entscheidet nur die manuelle
-  Entscheidung. Ein verworfener Auftrag, der der jüngste für sein Ziel und Objekt ist, lässt sich durch eine manuelle
-  Entscheidung neu stellen: Es entsteht ein neuer Auftrag mit dem dann geltenden Sollzustand, auditiert; das geht nicht
-  an einem entfernten Ziel. Wo die Identitätsverwaltung eingebunden ist, entscheidet niemand selbst über einen Auftrag,
-  der eine Identität der eigenen Person (LH-FA-06 k)) betrifft: Wiederaufnahme, Verwerfen, Neustellen und die gemeinsame
-  Wiederaufnahme mehrerer Aufträge werden für diesen Auftrag mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung
-  abgewiesen und auditiert. Dasselbe gilt, wenn die nach einer Freigabe (l)) gescheiterte Ableitung des Sollzustands
-  wieder aufgenommen wird: Für Identitäten der eigenen Person wird sie abgewiesen und auditiert, für die übrigen wirkt
-  sie. Ein nach einem Restore zurückgehaltener Auftrag (LH-FA-55 g)) ist ein eigener Zustand neben dauerhaftem
-  Fehlerstatus und Quarantäne: Er verbraucht keine Wiederholungen und läuft nach der Freigabe (LH-FA-55 h)) mit dem dann
-  geltenden Sollzustand. Verlangt er auch einschränkende Operationen, führt das System diese sofort aus und hält allein
-  die erlaubenden zurück; erfolgreich ist der Auftrag erst, wenn auch diese ausgeführt sind.
+  vorhandene Rolle, Gruppe, Policy oder sonstige vorausgesetzte Definition, fehlende Transportabsicherung (außerhalb der
+  IAM-Provisionierung gilt LH-FA-62 f)), Verstoß gegen die Abbildung, Verletzung der Rechtegrenze) führt in den
+  dauerhaften Fehlerstatus; erschöpfte Wiederholungen und ein nicht aufklärbarer Zielzustand (das Abgleichsmerkmal
+  trifft vor oder nach einer Operation mehrere Zielobjekte, oder der Zielzustand weicht auch nach erschöpften
+  Wiederholungen weiterhin vom Sollzustand ab) führen in Quarantäne. Beide Zustände werden nicht automatisch
+  weiterverarbeitet; Wiederaufnahme oder Verwerfen entscheidet nur die manuelle Entscheidung. Ein verworfener Auftrag,
+  der der jüngste für sein Ziel und Objekt ist, lässt sich durch eine manuelle Entscheidung neu stellen: Es entsteht ein
+  neuer Auftrag mit dem dann geltenden Sollzustand, auditiert; das geht nicht an einem entfernten Ziel. Wo die
+  Identitätsverwaltung eingebunden ist, entscheidet niemand selbst über einen Auftrag, der eine Identität der eigenen
+  Person (LH-FA-06 k)) betrifft: Wiederaufnahme, Verwerfen, Neustellen und die gemeinsame Wiederaufnahme mehrerer
+  Aufträge werden für diesen Auftrag mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert.
+  Dasselbe gilt, wenn die nach einer Freigabe (l)) gescheiterte Ableitung des Sollzustands wieder aufgenommen wird: Für
+  Identitäten der eigenen Person wird sie abgewiesen und auditiert, für die übrigen wirkt sie. Ein nach einem Restore
+  zurückgehaltener Auftrag (LH-FA-55 g)) ist ein eigener Zustand neben dauerhaftem Fehlerstatus und Quarantäne: Er
+  verbraucht keine Wiederholungen und läuft nach der Freigabe (LH-FA-55 h)) mit dem dann geltenden Sollzustand. Verlangt
+  er auch einschränkende Operationen, führt das System diese sofort aus und hält allein die erlaubenden zurück;
+  erfolgreich ist der Auftrag erst, wenn auch diese ausgeführt sind.
 - e) Die Rechtegrenze ist verletzt, wenn ein Auftrag im Zielsystem Rechte erweitern würde (etwa eine Zuordnung außerhalb
   der Positivliste der Abbildung oder an die technische Identität des Connectors selbst), den Geltungsbereich verlassen
   würde oder ein Zielobjekt ändern, deaktivieren oder löschen würde, das das System nicht verwaltet
@@ -1108,7 +1109,8 @@ Zusage dieser Anforderung bleibt dabei unverändert gültig (LH-FA-62 l)).
   bleibt gescheitert; die zur anderen Person läuft wieder.
 - **Negative (Transport):** Gegeben: Für ein Zielsystem ist keine Transportabsicherung der Verbindung gegeben. Wenn:
   eine Operation gestartet wird. Dann: wird keine Verbindung aufgebaut und keine Zugangsdaten werden übertragen; der
-  Auftrag endet im dauerhaften Fehlerstatus, nicht in stillschweigendem Erfolg.
+  Auftrag endet im dauerhaften Fehlerstatus, außerhalb der IAM-Provisionierung wartet er nach LH-FA-62 f); in keinem
+  Fall gilt er stillschweigend als erfolgreich.
 - **Boundary (Transport, Abweichung):** Gegeben: Der Anwender hat die Anforderung an das Zertifikat der Gegenstelle
   bewusst gelockert (etwa eine kürzere Schlüssellänge), für alle Ziele oder für ein Ziel. Wenn: das Framework
   initialisiert und die Verbindung aufgebaut wird. Dann: gilt die Lockerung nur im benannten Bereich, ist begründet und
@@ -1243,7 +1245,11 @@ abgleicht.
   der Auftrag gesperrt oder quarantänisiert. Ein einmaliges Lesen genügt nicht, wenn ein früherer Aufruf noch verspätet
   wirksam werden kann. Dauerhafte Fehler und ausgeschöpfte Wiederholungen werden kontrolliert behandelt; manuelle
   Entscheidungen sind autorisiert und auditiert und umgehen keine Schutzgrenzen; der bestätigte Entzug nach
-  [LH-FA-63](#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) j) ist keine Umgehung.
+  [LH-FA-63](#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) j) ist keine Umgehung. Scheitert die
+  Transportabsicherung vor dem ersten Schreibaufruf eines Versuchs und ist kein früherer Aufruf des Auftrags ungeklärt,
+  ist das außerhalb der IAM-Provisionierung kein dauerhafter Fehler und kein Befund über das Zielobjekt nach LH-FA-63.
+  Das Scheitern wird sofort gemeldet. Der Auftrag wartet ohne Höchstzahl der Wiederholungen und läuft, sobald die
+  Transportabsicherung gelingt, nach erneuter Prüfung nach e) ohne Entscheidung einer Person weiter.
 - g) Fachliche Änderungen und die dauerhafte Erfassung der daraus entstehenden Provisionierungsabsicht werden atomar
   gespeichert. Externe Zieloperationen erfolgen außerhalb dieser Transaktion. Bei verzögerter Ableitung muss die
   dauerhaft gespeicherte Absicht nach Neustart vollständig und ohne doppelte fachliche Wirkung verarbeitet werden. Eine
@@ -1396,6 +1402,12 @@ abgleicht.
 - **Negative (Teilverwaltung):** Gegeben: Eine verwaltete Ressource enthält fremdverwaltete Attribute und Zuordnungen.
   Wenn: Ein Auftrag deren Änderung verlangt. Dann: Bleiben diese unverändert und die unzulässige Änderung wird
   abgewiesen.
+- **Boundary (Transportabsicherung):** Gegeben: Das Zertifikat eines Zielsystems ist abgelaufen, und an je einer
+  eigenen Ressource sind ein Entzug, eine Erweiterung und eine Schutzmaßnahme fällig. Wenn: Das Zertifikat erst nach
+  mehr Versuchen erneuert wird, als die Höchstzahl der Wiederholungen zulässt. Dann: Hat die Gegenstelle bis dahin
+  keine Zugangsdaten erhalten, jeder Auftrag ist mit dem ersten Scheitern gemeldet, die Schutzmaßnahme als
+  Sicherheitsproblem, und alle drei sind danach ohne Entscheidung einer Person ausgeführt und verifiziert. Ein
+  inzwischen überholter Auftrag schreibt nichts.
 - **Negative (Fehler und Quarantäne):** Gegeben: Ein dauerhafter Fehler beziehungsweise ausgeschöpfte Wiederholungen.
   Wenn: Die Verarbeitung endet. Dann: Wird der Fehler nachvollziehbar erfasst beziehungsweise der Auftrag
   quarantänisiert; kein weiterer automatischer Schreibversuch erfolgt ohne zulässige Wiederaufnahme.
@@ -2366,6 +2378,14 @@ Rechenaufwand und Datenvolumen; Audit und Telemetrie dürfen keine Secrets offen
   Größe der Nachweise begrenzt; ein Nachweis, der eine Grenze überschreitet, wird abgewiesen.
 - d) Die deterministischen Grenzen nach dem Boundary-Kriterium gelten auch für Kontextbedingungen, Auflagen,
   Pull-Adapter und Zeitgrenzen der dynamischen Policy (LH-FA-58 bis LH-FA-61), in jeder Komposition gleich.
+- e) Eine Verbindung zu einem Zielsystem über SSH gilt nur dann als Transportabsicherung, wenn die Gegenstelle vor der
+  Anmeldung des Connectors nachweist, dass sie den privaten Schlüssel zu einem öffentlichen Schlüssel besitzt, den der
+  Betreiber für dieses Zielsystem vorab hinterlegt hat. Dem gleich steht der Nachweis mit einem gültigen, auf dieses
+  Zielsystem ausgestellten Zertifikat einer Stelle, die der Betreiber für dieses Zielsystem vorab hinterlegt hat. Ein
+  beim Verbinden erhaltener Schlüssel wird nie von selbst hinterlegt. Diese Prüfung ist nicht abschaltbar, und eine
+  Abweichung von ihr ist nicht einstellbar. Für die Verfahren der Verbindung und der Anmeldung gelten a) und b)
+  entsprechend; eine Abweichung ist hier nur je Zielsystem einstellbar. Der Connector meldet sich mit einem Schlüssel
+  an; die Anmeldung mit einem Passwort ist eine Abweichung nach b).
 
 **Akzeptanzkriterien:**
 
@@ -2393,6 +2413,19 @@ Rechenaufwand und Datenvolumen; Audit und Telemetrie dürfen keine Secrets offen
   Begründung, oder ein Client versucht, die Einstellung zur Laufzeit zu ändern. Wenn: das Framework initialisiert wird
   bzw. die Änderung eintrifft. Dann: scheitert die Initialisierung mit einer eindeutigen Fehlerkennung bzw. weist die
   Änderung ab; die wirksame Einstellung bleibt unverändert.
+- **Boundary (SSH, Wechsel des Schlüssels):** Gegeben: Für ein Zielsystem sind zwei Schlüssel der Gegenstelle
+  hinterlegt, für ein zweites Zielsystem ein anderer. Wenn: sich das erste mit einem seiner beiden Schlüssel ausweist
+  und das zweite mit einem Schlüssel des ersten. Dann: wird die Verbindung zum ersten aufgebaut und die zum zweiten
+  nicht. Hat der Betreiber einen der beiden Schlüssel entfernt, wird eine neue Verbindung mit ihm abgewiesen.
+- **Boundary (SSH-Abweichung):** Gegeben: Für ein Zielsystem ist mit Begründung ein Verfahren zugelassen, das nicht zur
+  Voreinstellung gehört, oder die Anmeldung mit einem Passwort. Wenn: das Framework initialisiert und die Verbindungen
+  aufgebaut werden. Dann: gilt die Abweichung nur für dieses Zielsystem, Bericht und Audit-Ereignis weisen sie mit
+  ihrer Begründung aus, und die Prüfung der Gegenstelle bleibt unverändert.
+- **Negative (SSH):** Gegeben: Für das Zielsystem ist weder ein Schlüssel noch eine Stelle hinterlegt, die Gegenstelle
+  weist einen anderen Schlüssel nach, ihr Zertifikat ist abgelaufen oder auf ein anderes Zielsystem ausgestellt, oder
+  sie bietet nur nicht zugelassene Verfahren an. Wenn: ein Auftrag ausgeführt wird. Dann: bricht die Verbindung vor der
+  Anmeldung ab, die Gegenstelle hat keine Zugangsdaten erhalten, der angebotene Schlüssel ist nicht hinterlegt, und der
+  Auftrag gilt nicht als erfolgreich, und das Scheitern wird gemeldet.
 
 **Out-of-Scope:** Vollständige Kompromittierungssicherheit innerhalb einer gemeinsamen JVM; Modulgrenzen des Builds sind
 keine Sandbox.
@@ -8108,24 +8141,25 @@ bleibt vergeben.
   Art. 32 Sicherheit der Verarbeitung) und an den Bausteinen ORP.4 Identitäts- und Berechtigungsmanagement, OPS.1.1.5
   Protokollierung und CON.2 Datenschutz des IT-Grundschutz-Kompendiums des BSI sowie an den Technischen Richtlinien BSI
   TR-02102-1 (Kryptographische Verfahren: Empfehlungen und Schlüssellängen) für jedes kryptographische Verfahren des
-  Systems und BSI TR-02102-2 (Verwendung von Transport Layer Security) für jede TLS-Verbindung des Systems. Das gilt
-  auch für die Verfahren und die TLS-Verbindungen der Nachweisprofile (LH-FA-56) und für Evidenz, Erklärungen,
-  historische Entscheidungen und Register der dynamischen Policy (LH-FA-58 bis LH-FA-61). Abweichungen in der
-  Konfiguration der TLS-Verbindungen regelt LH-FA-15.
+  Systems, BSI TR-02102-2 (Verwendung von Transport Layer Security) für jede TLS-Verbindung des Systems und BSI
+  TR-02102-4 (Verwendung von Secure Shell) für jede SSH-Verbindung des Systems. Das gilt auch für die Verfahren und die
+  TLS-Verbindungen der Nachweisprofile (LH-FA-56) und für Evidenz, Erklärungen, historische Entscheidungen und Register
+  der dynamischen Policy (LH-FA-58 bis LH-FA-61). Abweichungen in der Konfiguration der TLS- und SSH-Verbindungen regelt
+  LH-FA-15.
   - a) Von den Bausteinen sind die Basis-Anforderungen Gegenstand der Abnahme; die Standard-Anforderungen und die
     Anforderungen bei erhöhtem Schutzbedarf sind nicht Gegenstand und im Abgleich als „nicht Gegenstand“ ausgewiesen.
     Es wird keine Konformität und keine Zertifizierung zugesagt (LH-FA-06, Out-of-Scope).
-  - b) Maßgeblich sind die gelesenen Fassungen: BSI TR-02102-1 und BSI TR-02102-2 jeweils in der Version 2026-01, das
-    IT-Grundschutz-Kompendium in der Edition 2023 und die Datenschutz-Grundverordnung (Verordnung (EU) 2016/679) in der
-    amtlichen deutschen Fassung einschließlich ihrer Berichtigungen. Eine neuere Fassung zugrunde zu legen ist eine
-    Änderung des Lastenhefts.
+  - b) Maßgeblich sind die gelesenen Fassungen: BSI TR-02102-1, BSI TR-02102-2 und BSI TR-02102-4 jeweils in der Version
+    2026-01, das IT-Grundschutz-Kompendium in der Edition 2023 und die Datenschutz-Grundverordnung (Verordnung (EU)
+    2016/679) in der amtlichen deutschen Fassung einschließlich ihrer Berichtigungen. Eine neuere Fassung zugrunde zu
+    legen ist eine Änderung des Lastenhefts.
 - **Nachweis:** Ein dokumentierter, im Release-Nachweis archivierter Abgleich der Anforderungen dieses Lastenhefts mit
   den genannten Quellen: je Anforderung bzw. Maßnahme der Quelle (bei den Bausteinen je Basis-Anforderung) die Stelle
   der Umsetzung und der Status (erfüllt, teilweise, nicht Gegenstand) mit Begründung; für jedes kryptographische
-  Verfahren des Systems und jede Festlegung der TLS-Verbindungen der Abgleich mit der jeweiligen Technischen Richtlinie
-  (konform, abweichend, in der Richtlinie nicht geregelt) mit der Fassung nach b); eine Abweichung ist ausgewiesen und
-  vom Security Owner entschieden. Der Abgleich ist vollständig, wenn jedes im System festgelegte kryptographische
-  Verfahren einen Eintrag trägt; ein Verfahren ohne Eintrag lässt die Prüfung fehlschlagen.
+  Verfahren des Systems und jede Festlegung der TLS- und SSH-Verbindungen der Abgleich mit der jeweiligen Technischen
+  Richtlinie (konform, abweichend, in der Richtlinie nicht geregelt) mit der Fassung nach b); eine Abweichung ist
+  ausgewiesen und vom Security Owner entschieden. Der Abgleich ist vollständig, wenn jedes im System festgelegte
+  kryptographische Verfahren einen Eintrag trägt; ein Verfahren ohne Eintrag lässt die Prüfung fehlschlagen.
 
 #### LH-RB-15 — Lizenz MIT
 
@@ -8333,7 +8367,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-sperrvermerk"></a>Sperrvermerk | Je Mandant gehaltener Vermerk, der nach dem Löschen einer mit einer führenden Quelle verknüpften Identität verhindert, dass ein Lauf sie neu anlegt oder verknüpft; er enthält das Korrelationsmerkmal weder im Klartext noch rückrechenbar ist aufhebbar und liegt außerhalb der wiederherzustellenden Datenhaltung (LH-FA-45) |
 | <a id="glossar-technische-identitaet"></a>Technische Identität | Eigene, dedizierte Identität, mit der sich ein Connector am Zielsystem authentisiert (bei Keycloak ein Service-Account, bei der Datenbank eine technische Datenbankrolle); sie trägt nur die Rechte, die der Gegenstand des Ziels braucht |
 | <a id="glossar-testaufbau"></a>Testaufbau | Vom Projekt bereitgestellter Aufbau zur Prüfung einer Anforderung: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); er ist keine Referenzanwendung und trägt keine eigene Zusage |
-| <a id="glossar-transportabsicherung"></a>Transportabsicherung | Verschlüsselte Verbindung zu einer Gegenstelle des Systems (etwa einem Zielsystem) einschließlich Prüfung des Zertifikats und der Identität der Gegenstelle; eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
+| <a id="glossar-transportabsicherung"></a>Transportabsicherung | Verschlüsselte Verbindung zu einer Gegenstelle des Systems (etwa einem Zielsystem) einschließlich Prüfung des Zertifikats und der Identität der Gegenstelle; bei einer Verbindung zu einem Zielsystem über SSH tritt an die Stelle dieser Prüfung die nach LH-FA-15 e); eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
 | <a id="glossar-typerweiterung"></a>Typerweiterung | Zusätzliche Felder eines freigegebenen Typs, deklariert im Typmodul der Anwendung oder eines anderen fachlichen Moduls als dessen, das den Typ deklariert; sie werden mit den Feldern des Typs zu einem Typ mit einem Snapshot und einer Tabelle zusammengeführt (LH-FA-01) |
 | <a id="glossar-typmodul"></a>Typmodul | Eigene Bibliothek, die ausschließlich Typdeklarationen, ihre Ergänzungen und reine Datenklassen enthält, keine Logik; Typmodule gibt es von der Anwendung und von fachlichen Modulen (LH-FA-01) |
 | <a id="glossar-value-template"></a>Value Template | Eingeschränkter, validierter Ausdruck zur Wertberechnung |
@@ -8506,3 +8540,5 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.127.0 | 2026-12-23 | Klarstellung zum bestätigten Entzug bei verlorener Kennung: Auch die Aussagen, dass vorhandene Port- und Connector-Verträge und die Signatur-Baseline unverändert bleiben, nehmen ihn aus, wie schon „Out-of-Scope“ (LH-FA-63 b) und „Negative (Portgrenze und Kundenlogik)“, ergänzt) | — |
 | 0.128.0 | 2026-12-23 | Stilllegung einer Zielbindung mit ungeklärtem Schreibaufruf: Ist nicht nachgewiesen, wie lange der Aufruf noch wirken kann, gilt die sichere Fortsetzung auch dann als nachgewiesen, wenn zwei berechtigte Personen unabhängig vom Connector feststellen, dass er im Ziel nicht mehr wirken kann; die Feststellung wird auditiert (LH-FA-62 e) mit „Boundary (Feststellung bei Stilllegung)“, neu) | — |
 | 0.129.0 | 2026-12-23 | Scheitern einer Verarbeitung durch eine spätere Änderung: Wird eine Angabe des auslösenden Objekts nach dem Auslöser geändert, erneut gesetzt oder entfernt und scheitert deshalb ein Schritt, hält das einen späteren Entzug einer Rolle oder Beziehung nicht auf; die Verarbeitung lässt aus, was nicht entzieht (LH-FA-50 g), ergänzt, und „Boundary (Scheitern durch spätere Änderung)“, neu) | — |
+| 0.130.0 | 2026-12-24 | Verbindungen zu Zielsystemen über SSH: Transportabsicherung mit vorab hinterlegtem Schlüssel der Gegenstelle oder Zertifikat einer hinterlegten Stelle, Prüfung nicht abschaltbar, Verfahren und Anmeldung nach der Technischen Richtlinie mit ausgewiesener Abweichung je Zielsystem (LH-FA-15 e) mit „Boundary (SSH, Wechsel des Schlüssels)“, „Boundary (SSH-Abweichung)“ und „Negative (SSH)“, neu; Glossar „Transportabsicherung“); BSI TR-02102-4 in der Version 2026-01 (LH-RB-14) | — |
+| 0.131.0 | 2026-12-24 | Gescheiterte Transportabsicherung: Außerhalb der IAM-Provisionierung wartet der Auftrag, wird sofort gemeldet und läuft nach der Reparatur ohne Entscheidung einer Person weiter; für die IAM-Provisionierung bleibt es beim dauerhaften Fehlerstatus (LH-FA-05 d) und „Negative (Transport)“, LH-FA-62 f) und „Boundary (Transportabsicherung)“, neu, LH-FA-15 „Negative (SSH)“) | — |

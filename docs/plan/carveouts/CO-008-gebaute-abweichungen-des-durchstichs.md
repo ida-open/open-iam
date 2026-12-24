@@ -2,14 +2,14 @@
 
 **Status:** Aktiv.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-17.
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-24.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation. Die
 Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
 
 **Geltungsbereich:** die Code-Stellen der Tabelle unten in `blf-api`, `blf-model`, `blf-engine`, `blf-process`,
 `blf-rules`, `blf-catalog`, `blf-persistence-postgresql`, `open-iam-provisioning`, `open-iam-access`,
-`open-iam-connector-keycloak` und in Schema und Basiskomposition der Referenzanwendung.
+`open-iam-connector-keycloak`, `blf-archive-postgresql` und in Schema und Basiskomposition der Referenzanwendung.
 
 **Folge-Slice:** für die offenen Punkte [`slice-543`](../planning/done/slice-543-standwahl-ohne-eigenaenderungen.md),
 [`slice-544`](../planning/done/slice-544-wegwechsel-mit-rueckwechselgrenze.md),
@@ -19,10 +19,12 @@ Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/revie
 [`slice-247`](../planning/open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md), für R-48
 [slice-608](../planning/open/slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md),
 [slice-609](../planning/open/slice-609-konten-in-der-basiskomposition-registrieren.md) und
-[slice-610](../planning/open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md). Weitere
-ausführende Slices werden beim jeweiligen Trigger in `wave-004-kern`, `wave-005-iam` und `wave-006-adapter` der
-[Roadmap](../planning/in-progress/roadmap.md) geschnitten. Die abgeschlossenen Teilbelege stehen in der Tabelle und der
-Geschichte.
+[slice-610](../planning/open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md), für R-34b
+und R-49 [slice-717](../planning/open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md), für R-50
+[slice-719](../planning/open/slice-719-ablage-mit-dem-gemeinsamen-tls-profil.md). Weitere ausführende Slices werden
+beim jeweiligen Trigger in `wave-004-kern`, `wave-005-iam` und `wave-006-adapter` der
+[Roadmap](../planning/in-progress/roadmap.md) geschnitten. Die abgeschlossenen Teilbelege stehen in der Tabelle und
+der Geschichte.
 
 **Abgedeckte Befunde:** [Nachtrag des Reviews](../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) R-1 bis R-23
 ohne R-11, R-22 und R-24; F-16 und F-23. [Review der Closure](../../reviews/2026-12-02-wave-010-results.md) F-1 und F-2
@@ -40,6 +42,7 @@ bis R-42,
 [Plan von `slice-543`](../planning/done/slice-543-standwahl-ohne-eigenaenderungen.md#3-plan-vor-code)
 Liefer-Punkt 1 als R-47.
 Planung von `slice-595` und `slice-608` bis `slice-610` am 2026-12-22 als R-48.
+[Review von ADR-0216](../../reviews/2026-12-24-adr-0216-review.md) vom 2026-12-24 als R-49 und R-50.
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -65,10 +68,13 @@ in Quarantäne statt in der Erstübernahme). R-4 ist im Durchstich nicht erreich
 Übergang aus `ACTIVE`. Ein Schutz fällt still aus bei R-25 (ein Entzug einer `CLIENT_ROLE` oder `GROUP` endet
 `VERIFIED`, das Recht bleibt im Ziel) und R-26 (ein Paket ohne Unterschriften wird aktiviert, gegen `THR-006` und
 `THR-051`). R-25 ist im Durchstich nicht erreichbar, die Positivliste der Referenzanwendung führt allein `REALM_ROLE`;
-R-26 läuft in jedem Durchstich, dort gegen eine Testinstanz ohne fremde Daten. Ihre Folge-Slices stehen deshalb früh in
-der Reihenfolge der Roadmap. R-34 ist ein Schutz, der still ausfällt: Der Connector nimmt ein zurückgerufenes
+R-26 läuft in jedem Durchstich, dort gegen eine Testinstanz ohne fremde Daten. Ihre Folge-Slices stehen deshalb früh
+in der Reihenfolge der Roadmap. R-34 ist ein Schutz, der still ausfällt: Der Connector nimmt ein zurückgerufenes
 Zertifikat an und sendet ihm seine Zugangsdaten (`THR-022`); im Durchstich läuft das gegen eine Testinstanz mit
-selbstsigniertem Zertifikat ohne fremde Daten. `slice-083` folgt deshalb auf `slice-065`.
+selbstsigniertem Zertifikat ohne fremde Daten. `slice-083` folgt deshalb auf `slice-065`. R-49 schwächt denselben
+Schutz: Der Connector nimmt zu kurze RSA-Schlüssel, SHA-1 bei eigener CA und Verfahren außerhalb des Profils an. Er
+läuft allein gegen die Testinstanz mit EC-Schlüssel; slice-717 liegt vor dem ersten Release. R-50 ist strenger als die
+Spezifikation und öffnet nichts.
 
 [ADR-0098](../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) legt die Ereignisgrundlage für
 Prozessbefehle fest. Die Spezifikation trägt die Entscheidung in `SPEC-462` Nr. 2 c) und `SPEC-401` Nr. 4.
@@ -100,20 +106,20 @@ ist R-23 mit [Slice 545](../planning/done/slice-545-eigenaenderungen-mit-positio
 Bei R-3 ist der Eintrittstrigger durch den
 Aktivierungsurheber erreicht. Die übrigen Urheberzusagen behalten ihre in der Tabelle benannten Träger.
 
-Bei R-3, R-6b, R-13, R-34b, R-37, R-39, R-40, R-41b, R-44 und R-45 nennt die Tabelle die
-Roadmap-Auslöser. Die Trägerwelle schneidet daran den ausführenden Slice. Jeder Rest gilt mit dessen belegter
-Umsetzung in `done/` als aufgelöst. Nach `done/` geht der Carveout, wenn jeder Punkt aufgelöst ist.
+Bei R-3, R-6b, R-13, R-37, R-39, R-40, R-41b, R-44 und R-45 nennt die Tabelle die Roadmap-Auslöser. Die Trägerwelle
+schneidet daran den ausführenden Slice. Jeder Rest gilt mit dessen belegter Umsetzung in `done/` als aufgelöst. Nach
+`done/` geht der Carveout, wenn jeder Punkt aufgelöst ist.
 
 ## Geltungs-Konfiguration
 
 Kein Gate führt die Ausnahme, und keine Code-Stelle nennt die Kennung eines Punkts: Die Stelle hält dieser Carveout,
-nicht der Code. Eine KDoc-Zeile nennt bei manchen Punkten die Abweichung und ihren Träger, ohne Kennung.
-Zeilen nach Stand `d14d7a0`, R-25 bis R-30 nach `650f605`, R-34 nach `684b357`, R-35 nach `eb475f3`,
-R-6b und R-36 bis R-42 nach `0b67ce4`, R-34b nach `0a278dac`, R-43 nach `ab81101` (aufgelöst nach `aebeba6`),
-R-41 und R-41b nach `c760f40`, R-45 und R-46 nach `7ff7dea68`. R-47 ist vor dem Code festgelegt; den Stand der
-Code-Stelle nennt die Closure von `slice-543`. R-48 nach `71d895428`.
-„Grenze im Code“ sagt, ob eine KDoc-Zeile die Abweichung an der Stelle nennt. Die Tabelle ist zugleich die
-Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
+nicht der Code. Eine KDoc-Zeile nennt bei manchen Punkten die Abweichung und ihren Träger, ohne Kennung. Zeilen nach
+Stand `d14d7a0`, R-25 bis R-30 nach `650f605`, R-34 nach `684b357`, R-35 nach `eb475f3`, R-6b und R-36 bis R-42 nach
+`0b67ce4`, R-34b nach `0a278dac`, R-43 nach `ab81101` (aufgelöst nach `aebeba6`), R-41 und R-41b nach `c760f40`, R-45
+und R-46 nach `7ff7dea68`. R-47 ist vor dem Code festgelegt; den Stand der Code-Stelle nennt die Closure von
+`slice-543`. R-48 nach `71d895428`, R-49 und R-50 nach `22f765019`. „Grenze im Code“ sagt, ob eine KDoc-Zeile die
+Abweichung an der Stelle nennt. Die Tabelle ist zugleich die Zuordnung Punkt → Ausgang für die Closure von
+`wave-010-durchstich`.
 
 | Punkt | Quelle/Befund | Code-Stelle | Abweichung | Spec-Stelle | Folge-Slice | Grenze im Code |
 |---|---|---|---|---|---|---|
@@ -152,7 +158,7 @@ Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 | R-32 | Vorlage zur ADR-Annahme §5; Results F-14 | `blf-policy` · `GrantPolicy.kt` Z. 18; Referenzanwendung · `Basiskomposition.kt` Z. 90 | feste Zuteilung ohne Berechtigungsmodell, deny-by-default | [ADR-0043](../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 4, [ADR-0044](../adr/0044-vertrag-des-policy-ports.md) Nr. 1, `SPEC-384` | [`slice-073`](../planning/open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | ja, Z. 15 |
 | R-33 | Vorlage zur ADR-Annahme §5 | `open-iam-api` · `Provisioning.kt` Z. 143 `ProvisioningWorkPort`; `ProvisioningWorker.kt` Z. 12 | Worker hängt an einem Port je Modul statt an `IamBackgroundWorkPort` | [ADR-0060](../adr/0060-kern-ports-und-transaktionsfuehrung.md) Nr. 7, `SPEC-531` | aufgelöst mit [`slice-072`](../planning/done/wave-002-ports/slice-072-hintergrundarbeit-der-iam-module.md) | nein |
 | R-34 | Review von `slice-054` F-2; `slice-054` §3 Nr. 1 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` Z. 384 bis 386 `tls`: `TrustManagerFactory` `PKIX` ohne `PKIXRevocationChecker` | prüft den Rückrufstatus nicht und nimmt ein zurückgerufenes Zertifikat und einen nicht ermittelbaren Status an, ohne Abweichung `OFF` nach Nr. 11; verlangt ist `REQUIRE` | `SPEC-267` Nr. 7 a), `SPEC-293` | aufgelöst mit [`slice-083`](../planning/done/wave-002-ports/slice-083-rueckrufpruefung-des-keycloak-ziels.md) (Rest: `OFF` ohne den Weg nach Nr. 11, R-34b) | teilweise: Z. 50 nennt den Rückrufstatus als Grenze, nicht die Annahme und `REQUIRE` |
-| R-34b | Review `slice-083` F-3; `slice-083` §1 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` Z. 95 `val revocation` | `OFF` ist am Konstruktor ohne Begründung, Audit-Ereignis und Eintrag in `tlsDeviations` setzbar | `SPEC-267` Nr. 11 b) bis f) | Zeile `wave-006-adapter` der [Roadmap](../planning/in-progress/roadmap.md) („Sichtbarkeit des abgeschalteten Rückrufs“); kein Slice | ja, Z. 70 bis 71 |
+| R-34b | Review `slice-083` F-3; `slice-083` §1 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` Z. 95 `val revocation` | `OFF` ist am Konstruktor ohne Begründung, Audit-Ereignis und Eintrag in `tlsDeviations` setzbar | `SPEC-267` Nr. 11 b) bis f) | [slice-717](../planning/open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) weist jede Abweichung ab und löst den Punkt auf; [slice-718](../planning/open/slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md) macht sie mit Begründung, Bericht und Audit einstellbar | ja, Z. 70 bis 71 |
 | R-35 | Review von `slice-066` INFO-6; `slice-066` §6 | `blf-catalog` · `PackageApprovals.kt` Z. 230 `decode` (benutzt Z. 203, 214) | nimmt Base64 ohne Auffüllzeichen und nicht kanonische Kodierung an; ein so kodierter Wert gilt als neue Unterschrift | `SPEC-463` Nr. 6 c) | aufgelöst mit [`slice-110`](../planning/done/wave-002-ports/slice-110-kanonische-base64-form-im-freigabenachweis.md) | ja: KDoc von `decode` nennt die kanonische Form |
 | R-36 | Review `slice-060` F-4 (b) | `Role.permissions`, `SchemaSnapshot.propertyDefinitions`, `DesiredStateRecorder.permissions` | Deklaration als `LIST<TEXT>` steht im kanonischen Snapshot, belegt durch `slice-144`/`slice-145` und `TypartefakteTest`. Der produktive Sollzustand liest `permissions` als JSON in `TypedValue.Text`. | `SPEC-254`, `SPEC-253` Nr. 10 a) | [`slice-246`](../planning/open/slice-246-rollenberechtigungen-als-typisierte-liste.md) in `wave-005-iam` nach dem typisierten Objektpfad in `wave-004-kern` | ja, `DesiredStateRecorder.permissions` |
 | R-37 | Review `slice-060` F-4 (c) | `open-iam-provisioning` · `DesiredStateRecorder.intent` | `DELETED` führt stets zu `DISABLED`. Maßgeblich sind Löschfähigkeit des Ziels und `allowDelete` der im Auftrag versionierten Abbildung. | `SPEC-225` Nr. 2, 4, 6 | Zeile `wave-005-iam` der [Roadmap](../planning/in-progress/roadmap.md) beim Bau der Sollzustands- und Löschstrecke. Nachweis: `DELETED`, Löschauftrag und `account`-Abbau, wenn Löschen erlaubt ist, sonst `DISABLED`. | ja, KDoc von `DesiredStateRecorder` |
@@ -168,6 +174,8 @@ Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 | R-46 | Review `slice-408` F-5 | `blf-engine` · `ObjectTransactions.kt` `init`, `RecalculationRunner.kt` `init` (`transactionAttempts`); `blf-catalog` · `RulePackageCatalog.kt` `init`, `SchemaQuery.kt` `init`; `blf-process` · `ProcessKernel.kt` `init` | Ein Budget unter 1 endet mit `IllegalArgumentException` aus `require`, nicht mit `INSTALLATION_CONFIGURATION_INVALID` | `SPEC-445` | aufgelöst mit [slice-488](../planning/done/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md). Unit-Fälle in `TransactionAttemptsTest`, `RulePackageCatalogTest`, `SchemaQueryTest` und `ProcessKernelTest` prüfen Fehlercode und Zustand bei 0 und −1 sowie die zulässige Untergrenze 1 | nein |
 | R-47 | Plan von `slice-543` Liefer-Punkt 1 | `blf-process` · `ProcessKernel.kt`, `ProcessCommandStep.kt` · Standwahl des fälligen `APPLY_COMMAND`, Vergleich des gewählten mit dem gelaufenen Weg im Befehlsschritt | Führt der nach `SPEC-401` Nr. 4 c) gewählte Kandidat, auch O nach dem Rückgriff nach d), einen anderen Weg als den gelaufenen, der am Stand des Regelschritts entstand (`SPEC-462` Nr. 2 c)), scheitert der Schritt ohne Wirkung mit `EVALUATION_ERROR` ohne Wiederholung, und die Instanz geht im eigenen Commit nach `FAILED`. Es entstehen weder Wegwechsel noch Folgeinstanz, Command-Eintrag oder `processSelection`. Verlangt sind der Wegwechsel nach e) und die Folgeinstanz nach f). | `SPEC-401` Nr. 4 c) bis f), `SPEC-124`, `SPEC-123` | aufgelöst mit [Slice 544](../planning/done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) | nein |
 | R-48 | Planung von `slice-595`, `slice-609` und `slice-610` am 2026-12-22 | `referenzanwendung` · `Basiskomposition.kt` `registry()` | Die Komposition übergibt ihre Provider ausdrücklich, statt sie über `ServiceLoader` zu laden; im Betrieb fehlen die Typen `role`, `access_offer` und `account`. | `SPEC-253` Nr. 4 und Nr. 11, `SPEC-283` Nr. 6 d) | [slice-608](../planning/open/slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md), [slice-609](../planning/open/slice-609-konten-in-der-basiskomposition-registrieren.md), [slice-610](../planning/open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md); Trigger: `slice-610` liegt in `done/`, die Basiskomposition lädt über `ServiceLoader`, und der Fall nach `SPEC-283` Nr. 6 d) ist mit allen vier Typmodulen grün | nein |
+| R-49 | Messung und Review zu [ADR-0216](../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md) am 2026-12-24 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` Bau des `SSLContext` und des `HttpClient`, `RevocationCheck.kt` | Der Connector setzt weder Mindestlänge noch Signaturverfahren, Suites oder Gruppen: RSA mit 1024 Bit, SHA-1 bei eigener CA, CBC, DHE und `ffdhe2048` werden angenommen | `SPEC-267` Nr. 3 bis Nr. 6 | [slice-717](../planning/open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) | nein |
+| R-50 | wie R-49 | `blf-archive-postgresql` · `ArchiveJdbcSocketFactory.kt` `signatureSchemes = SIGNATURES` | Die Ablage weist eine Kette mit PKCS#1 v1.5 und SHA-256 in der Voreinstellung `ALLOW` ab | `SPEC-267` Nr. 5, `SPEC-277` | [slice-719](../planning/open/slice-719-ablage-mit-dem-gemeinsamen-tls-profil.md) | nein |
 
 ## Verifikation (nach Auflösung)
 
@@ -234,3 +242,4 @@ R-38 löst sich mit der belegten Connector-Antwort und ihrer Auswertung im Worke
 | 2026-12-20 | R-46 aufgelöst. Alle fünf Konstruktoren weisen 0 und −1 vor jeder Zustandsänderung mit dem Installationsfehler ab und nehmen 1 an. | [Verifikation von Slice 488](../../reviews/2026-12-20-slice-488-verifikation.md) |
 | 2026-12-22 | R-45: ausführender Slice ist slice-603; bis dahin nannte die Zeile allein die Welle. | [ADR-0161](../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) §Konsequenzen |
 | 2026-12-22 | R-48 aufgenommen: Die Basiskomposition übergibt ihre Typmodule ausdrücklich, und drei verlangte Typen fehlen im Betrieb. `slice-595` wartet nicht darauf; `wave-017-natives-image` schließt erst mit `slice-610`. | [Plan von Slice 610](../planning/open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md#1-ziel-und-abgrenzung) |
+| 2026-12-24 | R-49 und R-50 aufgenommen; R-34b hat mit slice-717 einen ausführenden Slice. | [ADR-0216](../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md) |

@@ -38,7 +38,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Entfernen, das einen Zugang öffnet, gilt als Erweiterung und wartet auf dieselben Freigaben; eine Fachdomäne
 kann erweiternde Aufträge einer Zielbindung zurückhalten, auch schon bei der Initialisierung, ohne Entzüge anzuhalten.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 

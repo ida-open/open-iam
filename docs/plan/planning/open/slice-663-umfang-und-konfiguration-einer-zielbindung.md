@@ -37,7 +37,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Zielbindung umfasst mehrere benannte Teile eines Ziels und eine freigegebene Konfiguration ihres
 Connectors; beides ändert sich erst mit der Freigabe durch eine zweite Person, während die geltende Fassung weiterläuft.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil die
 angenommenen ADRs ihn zu groß gemacht hätten.
 
@@ -224,7 +224,7 @@ slice-659.
 | Bestätigung | B, `PRV-CT-105` (e) | Neue Fassung mit D1 und einem weiteren Teil: Er wartet; nach unveränderter erneuter Vorlage und Freigabe liest er und ist `VERIFIED` | Jede Fassung mit gleichem Wert beendet das Kennzeichen; die Bestätigung vergleicht auch `version` oder `proposedBy` |
 | Zweiter Restore | B, `PRV-CT-105` (f), erster Lauf | Sicherung mit Kennzeichen, danach D6 freigegeben, zweiter Restore: Er wartet allein wegen D2; eine schon vor dem Restore vorgelegte Fassung mit D3 beendet das nicht; mit D2 → D3 läuft er | Ein zweiter Restore streicht festgehaltene Stände; eine beim Restore schon vorgelegte Fassung bestätigt |
 | Stand über einen festgehaltenen | B, `PRV-CT-105` (f), zweiter Lauf | Nach der Sicherung D2 und D5 freigegeben, Objekt unter D5; Restore, D2 → D3 nachgeliefert: Er wartet wegen D5 | Gesucht wird allein vom geltenden Stand aus |
-| Nachweis fehlt beim Restore | B, `PRV-CT-105` (f), dritter Lauf | Der Logeintrag nennt D5 nicht; mit Nachweis und derselben Angabe vor der Freigabe der Restore-Sperre erneut initialisiert, nennt er D5, und der Entzug wartet | Die wiederholte Initialisierung ergänzt nichts; der Logeintrag fehlt |
+| Nachweis fehlt beim Restore | B, `PRV-CT-105` (f), dritter Lauf | Der Logeintrag nennt D5 nicht. Danach ein Start ohne Angabe, dann einer mit dem Nachweis und derselben Angabe, noch vor der Freigabe der Restore-Sperre: Er nennt D5, und der Entzug wartet. Die Zuordnungen, bis slice-657 der Zugang aus der Testquelle, kommen erst nach dem letzten Start; sonst liefe der Entzug vorher | Die wiederholte Initialisierung ergänzt nichts; ein Start ohne Angabe beendet das Ergänzen; der Logeintrag fehlt |
 | Wechsel allein der Umsetzung | B, `PRV-CT-105` (g), letzter Satz | Neue Fassung allein mit anderer `connectorId` ohne Nachweis: `CAPABILITY_MISSING` | Ein Wechsel allein der `connectorId` verlangt keinen Nachweis |
 | Nie freigegebene Bindung | B, `PRV-CT-105` (h) | Ihre alte Vorlage, nach dem Restore freigegeben, wartet bis zur Bestätigung; eine nach dem Restore neu vorgelegte wartet nach der Freigabe nicht | Nie freigegeben macht das Kennzeichen nicht unbestimmt; die erste Freigabe einer neuen Vorlage beendet es nicht |
 | Entzug während des Wartens | B, `PRV-CT-105` (i), erster Lauf | D1 zeigt a, b nicht: a einmal entzogen, für b nichts gesendet; `RECONCILING` über mehr als `PROVISIONING_MAX_READ_RETRIES` Lesungen, ein `ADD_MEMBER` wartet; ein wieder erscheinendes a wird erneut entzogen. Nach der Freigabe von D2 wird b entzogen, danach `VERIFIED` | Der Entzug wartet ganz; der Entzug wird vor dem Beleg `VERIFIED` |

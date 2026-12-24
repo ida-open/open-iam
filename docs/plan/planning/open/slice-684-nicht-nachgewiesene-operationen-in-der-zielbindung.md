@@ -12,8 +12,9 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 Negative (Capability) · [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md),
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) (Übernahme)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 3 und Nr. 5 a), b) · `SPEC-677` Nr. 2 e), Nr. 7 a) und Nr. 8 e) · `SPEC-681` ·
-`SPEC-682` (`PRV-CT-167` ohne Lesesicht, Bericht und `iam`)
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 3 und Nr. 5 a), b) · `SPEC-677` Nr. 2 e), Nr. 7 a) und Nr. 8 e) · `SPEC-678`
+Nr. 1 („Nachweis der Zeitgrenze“) · `SPEC-681` · `SPEC-682` (`PRV-CT-167` ohne Lesesicht, Bericht und `iam`) ·
+`SPEC-057` (`SEC-539`, Teil „ohne Nachweis kein Schreibaufruf“)
 
 **Verantwortlich:** —
 
@@ -28,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Wer eine Zielbindung freigibt, sieht je Klasse, welche gewollten Operationen an diesem Ziel mangels Nachweis
 nicht laufen. Alles andere läuft; Genanntes beginnt erst nach neuer Freigabe, ein Entzug, sobald er nachgewiesen ist.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md) angelegt. Er setzt die neue Fassung und
 den Nachweis je Konfiguration aus slice-663 voraus, der dafür keinen Raum hat. Der Operator hat Schnitte als Planung
@@ -42,6 +43,8 @@ freigegeben, nicht den Bau.
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md).
 - Liste einer Nachfolgerin — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - `iam` mit leerer Liste — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-66).
+- `PTC-CT-28` selbst und sein Nachweis — geliefert mit [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md);
+  hier entsteht die Folge, wenn er fehlt.
 - Klassen ohne Schutz der Teile (`unguardedClasses`) —
   [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
 
@@ -53,10 +56,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Liste und Freigabe:** Bildung der Liste und Abweisung einer veralteten; NN-1 bis NN-8 sind grün, ihre Mutationen
       rot.
-- [ ] **Ausführung:** Hinzukommender und entfallender Nachweis, gemischter Auftrag und Übernahme; NN-9 bis NN-15 sind
-      grün, ihre Mutationen rot.
-- [ ] **Dokumentation:** Die Anwenderdokumentation nennt, was die zweite Person liest, was nach einem hinzugekommenen
-      Nachweis eine neue Freigabe braucht und dass die Fachdomäne liegen gebliebene Aufträge selbst wieder aufnimmt.
+- [ ] **Ausführung:** Hinzukommender und entfallender Nachweis, gemischter Auftrag und Übernahme, fehlender
+      Nachweis der Zeitgrenze; NN-9 bis NN-18 sind grün, ihre Mutationen rot.
+- [ ] **Dokumentation:** Die Anwenderdokumentation nennt, was die zweite Person liest, was nach einem
+      hinzugekommenen Nachweis eine neue Freigabe braucht, dass ohne Nachweis der Zeitgrenze auch kein Entzug läuft und
+      dass die Fachdomäne liegen gebliebene Aufträge selbst wieder aufnimmt.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -133,12 +137,21 @@ geltende Fassung, Audit und Journal des Fake-Connectors sind das Orakel, bis sli
 | NN-13 Gemischter Auftrag | B, `PRV-CT-167` | Fachdomäne mit `RestoreHold`, `ADD_MEMBER` genannt: Der Entzug ist gesendet und verifiziert, danach `QUARANTINED` | Gemischter Auftrag sendet den Entzug nicht |
 | NN-14 Übernahme | B, `PRV-CT-167`, `PRV-CT-177` | Fremdes Objekt, ein zu entfernendes und ein hinzuzufügendes Mitglied in zwei Aufträgen, je eigener Lauf `ADD_MEMBER` genannt und ohne Nachweis: Keiner sendet, auch nicht den Entzug; der an der Reihe ist, geht mit `CAPABILITY_MISSING` nach `QUARANTINED`. Eigene Ressource: slice-659 | Übernahme sendet den nachgewiesenen Teil; Fähigkeit allein am eigenen Auftrag geprüft |
 | NN-15 Gemischter Auftrag ohne nachgewiesenen Entzug | B, Zusatz nach `SPEC-677` Nr. 2 e) | `REMOVE_MEMBER` und `ADD_MEMBER` genannt, allein `ADD_MEMBER` inzwischen nachgewiesen: kein Aufruf, `QUARANTINED` mit `CAPABILITY_MISSING` | Erweiterung läuft, obwohl die Liste sie nennt |
+| NN-16 Zeitgrenze einer Operation | B, `PRV-CT-167`, eigener Lauf | Allein `PTC-CT-28` fehlt, für `UPDATE`: Die Liste nennt `UPDATE`; ein Auftrag damit endet ohne Aufruf `QUARANTINED` mit `CAPABILITY_MISSING`, die übrigen Operationen laufen | Fehlender Fall `PTC-CT-28` wirkt nicht |
+| NN-17 Zeitgrenze von `read` | B, `PRV-CT-167`, eigener Lauf | Allein `PTC-CT-28` fehlt, für `read`: Die Liste nennt jede Operation mit `released`; keine sendet, auch kein Entzug | `read` zählt nicht; Entzug ausgenommen |
+| NN-18 Nicht anwendbar | B, `PRV-CT-167`, eigener Lauf | `PTC-CT-28` für `UPDATE` ist `notApplicable`: mit Grund nicht genannt, `UPDATE` läuft; ohne Grund genannt | `notApplicable` ohne Grund zählt als bestanden; mit Grund als fehlend |
+
+**Satz zur Zeitgrenze** (`SPEC-678` Nr. 1, „Nachweis der Zeitgrenze“; `SEC-539`): Ohne bestandenen Fall für die
+Operation gilt sie als nicht nachgewiesen (NN-16), ohne den für `read` jede (NN-17); `notApplicable` zählt allein mit
+Grund als bestanden (NN-18). Die Ausnahme für `iam` trägt slice-660 (U-66). Die Beispiel-Connectoren der Bestandsfälle
+führen den Nachweis ab diesem Slice, sonst sendet keiner.
 
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
 |---|---|
 | Nachweis der Operation | besteht · fehlt · entfällt vor · nach der Freigabe · kommt vor · nach der Freigabe hinzu |
+| Fehlender Fall | Fall der Operation · `PTC-CT-28` der Operation · `PTC-CT-28` von `read`; bestanden · fehlt · `notApplicable` mit · ohne Grund |
 | Operation | erweiternd · neutral · einschränkend · gemischt · Übernahme; mit · ohne `released`; im Deskriptor · nicht |
 | Nennung | in der Liste · nicht; Klasse zugleich in `unguardedClasses` · nicht |
 | Fassung | erste Vorlage · neue neben geltender |
@@ -148,7 +161,7 @@ geltende Fassung, Audit und Journal des Fake-Connectors sind das Orakel, bis sli
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat NN-1 bis NN-15 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat NN-1 bis NN-18 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):

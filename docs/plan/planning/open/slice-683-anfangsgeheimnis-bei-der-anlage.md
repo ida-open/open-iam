@@ -28,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 verwendet ihn für diesen einen Aufruf und verwirft ihn. Er tut das allein für eine Klasse, die die freigegebene
 Zielbindung nennt.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) angelegt. Die geänderte Liste einer geltenden
 Bindung setzt die neue Fassung aus slice-663 voraus; dort hätte der Gegenstand den größten Teil der Bibliothek noch

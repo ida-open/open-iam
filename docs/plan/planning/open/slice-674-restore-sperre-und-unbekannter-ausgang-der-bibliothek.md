@@ -15,10 +15,11 @@ Boundary, Negative · [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situat
 [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md),
 [ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (Anlage nach unbekanntem Ausgang)
 
-**Berührte Spec-Stellen:** `SPEC-674` Nr. 3 d) · `SPEC-676` Nr. 1 d) und Nr. 3 d) · `SPEC-677` Nr. 1 d), Nr. 2 f), Nr. 3
-und Nr. 4 · `SPEC-678` Nr. 2 · `SPEC-680` Nr. 1 bis Nr. 3 · `SPEC-682` (`PRV-CT-06`, `PRV-CT-08` bis `PRV-CT-10`,
-`PRV-CT-17`, `PRV-CT-25`, `PRV-CT-35`, `PRV-CT-36`, `PRV-CT-52` bis `PRV-CT-57`, `PRV-CT-101`, `PRV-CT-130` bis
-`PRV-CT-132`, `PRV-CT-161` ohne das Löschen, `PTC-CT-03`, `PTC-CT-15`)
+**Berührte Spec-Stellen:** `SPEC-674` Nr. 3 d) · `SPEC-676` Nr. 1 d) und Nr. 3 d) · `SPEC-677` Nr. 1 d), Nr. 2 f), Nr.
+3 und Nr. 4 · `SPEC-678` Nr. 1 (Zeitgrenze, letzter Absatz) und Nr. 2 · `SPEC-119` Nr. 3 (Lease) · `SPEC-680` Nr. 1
+bis Nr. 3 · `SPEC-682` (`PRV-CT-06`, `PRV-CT-08` bis `PRV-CT-10`, `PRV-CT-17`, `PRV-CT-25`, `PRV-CT-35`, `PRV-CT-36`,
+`PRV-CT-52` bis `PRV-CT-57`, `PRV-CT-101`, `PRV-CT-130` bis `PRV-CT-132`, `PRV-CT-161` ohne das Löschen, `PTC-CT-03`,
+`PTC-CT-15`)
 
 **Verantwortlich:** —
 
@@ -34,7 +35,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 einem unbekannten Ausgang setzt die Bibliothek nur mit nachgewiesener Garantie fort, und ein Entzug wartet nicht auf
 die Klärung.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für einen Lauf und ein Review zu groß war
 ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md), F-6). Der Operator hat Schnitte als
@@ -63,6 +64,9 @@ Planung freigegeben, nicht den Bau.
 - Welches Ergebnis eines Zielaufrufs als unbekannt gilt, Zähler und Grund (`SPEC-677` Nr. 9) —
   [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md). Bis dahin gilt „Ausgang eines Zielaufrufs“ aus
   slice-541.
+- Verlängern der Lease und Übernahme nach ihrem Ablauf (ZL-1 bis ZL-3, ZL-8) — geliefert mit slice-541; hier kommt
+  allein die Folge für den offenen Aufruf hinzu. Zu kurzer Rest der Lease und Zeitgrenze am Connector —
+  [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md).
 - Wechsel des Zugangs — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md); Ablösung —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md). Bis dahin gibt es weder Zuordnung noch
   Operation dafür.
@@ -86,10 +90,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673 und 675 bleiben grün, auch G-1 bis G-4. Die Übergangsfälle „Unbekannter
-      Ausgang bis slice-674“ und „Restore bis slice-674“ ersetzen die Zellen unten, „Maßnahme unter der Schreibsperre
-      bis slice-674“ aus slice-675 ersetzt Z-03; „Fall → Ziel“ nennt sie
-      (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673 und 675 bleiben grün, auch G-1 bis G-4. Die Übergangsfälle
+      „Unbekannter Ausgang bis slice-674“ und „Restore bis slice-674“ ersetzen die Zellen unten, „Maßnahme unter der
+      Schreibsperre bis slice-674“ aus slice-675 ersetzt Z-03; der Ausgang des Auftrags in ZL-2 folgt danach ZL-4;
+      „Fall → Ziel“ nennt sie (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -191,6 +195,7 @@ ist 10 Minuten, die Uhr gestellt.
 |---|---|---|---|---|
 | Z-03 | `SPEC-676` Nr. 3 Absatz 1 (Schreibsperre) | B, `PRV-CT-19` | Connector ohne bestandenen Fall `PTC-CT-15`: Unbekannter Ausgang eines früheren Aufrufs, danach vorrangige Schutzmaßnahme, je mit `absentMembers` und mit `DISABLED`: kein Schreibaufruf, `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik; nach dem Nachweis sicherer Fortsetzung läuft der Entzug. Mit bestandenem Fall gilt „Entzug sofort“ | Maßnahme umgeht die Schreibsperre; Meldung entfällt |
 | Z-14 | `SPEC-677` Nr. 1 e) (abgelaufene Lease) | B, `PRV-CT-05` | Connector ohne bestandenen Fall `PTC-CT-15`: Lease des älteren läuft ab, während sein Aufruf ohne Antwort ist: Die Ressource trägt die Schreibsperre nach Nr. 3, der jüngere Entzug schreibt nicht; ist er eine Schutzmaßnahme, wird `PROTECTIVE_MEASURE_BLOCKED` gemeldet. Mit bestandenem Fall gilt „Worker endet ohne Ergebnis“ | Ablauf der Lease gibt den jüngeren Auftrag ohne Schreibsperre frei |
+| ZL-4 Hängender Aufruf nach der Übernahme | `SPEC-678` Nr. 1 letzter Absatz, `SPEC-677` Nr. 3 | B, `PRV-CT-05`, zu Z-14 | Mit dem Ende der Lease übernimmt Worker 2: Der Aufruf bleibt in `calls`, die Frist beginnt mit der Übernahme. Ein Entzug mit bestandenem `PTC-CT-15` wird gesendet, aber nicht vor dem Ende der Frist `VERIFIED`; eine Erweiterung wartet | Frist beginnt mit dem Senden; Übernahme leert `calls`; Entzug wartet weiter auf die Antwort |
 | Z-22 | `SPEC-677` Nr. 2 e) (Aufklärung) | B, `PRV-CT-42`, `PRV-CT-53` | Ressource mit mehrdeutigem Befund und zugleich Schreibsperre wegen unbekannten Ausgangs: Ein eindeutiger Befund beendet allein die Situationssperre, kein Schreibaufruf bis zum Nachweis nach Nr. 3, ausgenommen nach Nr. 3 d) und e) | Eindeutiger Befund hebt jede Sperre der Ressource auf |
 
 | Kriterium | Träger | Fallkennung | Fall und Orakel |
@@ -202,11 +207,19 @@ ist 10 Minuten, die Uhr gestellt.
 | Boundary (bedingtes Schreiben) | B | `PRV-CT-56` | Nachgewiesener bedingter Wiederaufnahmevertrag: Bedingungsausgang und Zielzustand verifiziert, keine zweite fachliche Wirkung. |
 | Boundary (CONVERGENT_SET) | B | `PRV-CT-57` | Nach nachgewiesener Wirkungsfrist erneut lesen; Ist gleich Soll: verifizieren; Ist abweichend: unter geltenden Schreibprüfungen fortsetzen. Vor der Frist gilt der Schutzvertrag, ausgenommen `SPEC-677` Nr. 3 d) und e). |
 
+**Satztabelle zum hängenden Aufruf** (`SPEC-678` Nr. 1, letzter Absatz):
+
+| Stelle | Aussage | Zelle oder Ausnahme mit Grund |
+|---|---|---|
+| Satz 1 und 2 | kein Abbruch durch die Bibliothek; Warten bis zum Ablauf der Lease | geliefert mit slice-541 (ZL-2, „Laufender Aufruf“), bleibt grün |
+| Satz 2 | Übernahme durch einen anderen Worker; der gesendete Aufruf folgt `SPEC-677` Nr. 3 | ZL-4, Z-14, „Worker endet ohne Ergebnis“ |
+| übrige Sätze | Senden nach dem Ende der Frist oder nach einem Stillstand; Auftrag bleibt `VERIFIED` | Ausnahme: Grenze der Zusage, kein Verhalten der Bibliothek; slice-716 nennt sie dem Betreiber |
+
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
 |---|---|
-| Ausgang des Schreibaufrufs | bestätigt und gelesen · nur bestätigt · unbekannt · verspätet wirksam · Worker endet ohne Ergebnis; vor · nach der Frist |
+| Ausgang des Schreibaufrufs | bestätigt und gelesen · nur bestätigt · unbekannt · verspätet wirksam · Worker endet ohne Ergebnis · Aufruf hängt über die Lease hinaus; vor · nach der Frist |
 | Älterer Auftrag der Ressource | keiner · ausstehend · Schreibaufruf läuft · Ausgang unbekannt |
 | Zielfähigkeit | Wiederholung sicher · nicht sicher |
 | Beleg der Wiederholung | `PTC-CT-15` bestanden · nicht; offene Aufrufe allein entfernend · auch anderes |

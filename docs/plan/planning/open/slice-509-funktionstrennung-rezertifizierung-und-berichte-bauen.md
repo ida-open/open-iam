@@ -72,7 +72,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `RecertificationPort` und die Prüfung der Funktionstrennung haben eine Umsetzung; die Vertragsfälle laufen gegen
       sie. Weist ein Prozess eine Rolle zu, umfassen die Urheber der Wirkung auch die Zuweisungslagen, die diese
       Prüfung liest (`SPEC-402` Nr. 7 f)). Zelle W-5 in §3 belegt es in `make e2e-embedded`.
-      Prüfende einer nicht geschlossenen Kampagne erhalten Ruheeinträge (§3, Zellen P). Der Entzug eines Zugriffs aus
+      Prüfende einer nicht geschlossenen Kampagne erhalten Ruheeinträge (§3, Zellen P). Der automatische Entzug entfällt
+      nach einem Restore allein bei Kampagnen aus der Sicherung (§3, Zellen A). Der Entzug eines Zugriffs aus
       einer Kampagne gelingt auch bei verletzter Validierung (§3, Zelle V1).
 - [ ] Die Pflichtfälle nach [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) laufen
       in der Basiskomposition mit steuerbarer Uhr.
@@ -133,6 +134,15 @@ steht mit Rolle B in Funktionstrennung:
 |---|---|---|---|---|
 | V1 | Validierung der Quelle trifft nach dem Entzug eines Zugriffs zu; je ein Lauf: Entscheidung `REVOKE`, `autoRevoke` | die Beziehung ist entfernt; kein `VALIDATION_RULE_REJECTED`, `evaluations` nennt keine Validierung | je Weg `APPLY` statt `NONE` | U, D |
 
+**Automatischer Entzug nach einem Restore** (`SPEC-312` Nr. 8 b), `SPEC-428` Nr. 6). Die Initialisierung übergibt dem
+Teilnehmer die wiederhergestellten Mandanten, je `restoreId` einmal wirksam; beides baut
+[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md). Stufe U.
+
+| Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| A1 | Mandant C nach dem Restore angelegt, Kampagne mit `autoRevoke` in C; danach Start mit derselben Angabe | der automatische Entzug bleibt; die offene Kampagne eines wiederhergestellten Mandanten verliert ihn beim ersten Start | Schritt wirkt auf jede offene Kampagne | U |
+| A2 | Kampagne mit `autoRevoke` in einem wiederhergestellten Mandanten nach dem ersten Start angelegt; danach Start mit derselben Angabe | der automatische Entzug bleibt | Schritt wirkt bei jedem Start | U |
+
 **Ruheeinträge** (`SPEC-340` Nr. 1, Art `REVIEWER`). Den Austritt baut
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md);
 dieser Slice meldet ihm die Stellungen und schreibt den Eintrag, wenn sie später entstehen. Stufe U ist `make test`, D
@@ -157,7 +167,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): slice-507 und slice-508 liegen in `done/`, ebenso
-[slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md): Ohne ihn werden die Werte in
+[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Zellen A) und
+[slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md): Ohne slice-628 werden die Werte in
 `POL-E2E-047` nach dem Neuschreiben nicht wieder bestimmt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

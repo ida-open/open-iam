@@ -138,6 +138,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
+- [ ] Verbindungen `broker`, `workflow-engine`, `otlp` und `rest-inbound`: TLS nach `SPEC-267` Nr. 1 b) und c)
+      über die Umsetzung aus [slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md),
+      Einstellungen aus [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md); `SEC-17` (k),
+      (q), (t) und (s) am Broker sind belegt. Die Datenhaltung liefert
+      [slice-723](slice-723-datenhaltung-mit-dem-gemeinsamen-tls-profil.md) vorher. Bei einer Zerlegung übernimmt jeder
+      Teil seine Verbindung.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
@@ -176,12 +182,17 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/`, `repo.mk` | update | Weitere Komposition und ihre Targets, `distributed`-Runner für E2E-042 und die SEC-05-Fälle aus 290. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
-**Übernommene Zellen zu `ProvisioningOrderPort`:**
+**Übernommene Zellen zu `ProvisioningOrderPort`**; `PROV-E2E-003` läuft mit `RETRIES_EXHAUSTED` und mit
+`TRANSPORT_NOT_SECURED` nach dem Vertrag aus
+[slice-722](../in-progress/slice-722-gemeinsame-wiederaufnahme-nach-gescheiterter-transportabsicherung.md), der vorher
+in `done/`
+liegt:
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |
 |---|---|---|---|
 | A-9, Wiederaufnahme (aus slice-315, Code-Review Teil B, F-4) | Auftrag am verwalteten Konto, dessen Abgleichswert eine fremde Ausnehmung trifft; der Entzug ist wirksam, der Rest nicht geschrieben, Zustand `QUARANTINED` mit `SCOPE_VIOLATION`; danach `RESUME` durch eine berechtigte Person | `PROVISIONING_RESUME_REJECTED`, der Auftrag bleibt `QUARANTINED`, die Abweisung ist im Audit, kein weiterer Zielaufruf | `RESUME` prüft den Fehlercode nicht bzw. nimmt `SCOPE_VIOLATION` auf |
 | M, verworfen und neu gestellt ([LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang, Auftrag zu einem anderen Objekt)“, vierter Lauf) | Identität M mit Auftrag in `QUARANTINED`, der sie aus einer Gruppe nimmt; das Quellobjekt der Gruppe wird gelöscht, danach `DISCARD` und `RENEW`, je regulär und nach einem Restore; an einem Ziel mit Gruppenklasse | M ist im Ziel nicht mehr Mitglied, die Gruppe besteht, kein Auftrag von M trägt ihre externe Kennung | neuer Auftrag übernimmt die Entzüge aus dem verworfenen statt aus Positivliste und Istzustand |
+| SW-1, Sammel-Wiederaufnahme (aus slice-722, Plan-Review P-1) | `PROV-E2E-003`: `resumeTarget` an einem Ziel mit je einem Auftrag mit `RETRIES_EXHAUSTED` und mit `TRANSPORT_NOT_SECURED` und je einem überholten mit jedem der beiden Gründe | Je aufgenommenem Auftrag genau ein `PROVISIONING_DECISION` mit `RESUMED`, und der nächste Lauf liest zuerst den Istzustand. Je überholtem Auftrag eines mit `REJECTED`; die Antwort nennt ihn mit `PROVISIONING_RESUME_REJECTED`, kein Zielaufruf | Ereignis fehlt bei `TRANSPORT_NOT_SECURED`; Abweisung ohne Ereignis; anderer Code; Aufruf schreibt vor dem Lesen |
 
 Voraussetzungen: für A-9 slice-315 in `done/`, für M
 [slice-577](slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md) und ein Connector mit

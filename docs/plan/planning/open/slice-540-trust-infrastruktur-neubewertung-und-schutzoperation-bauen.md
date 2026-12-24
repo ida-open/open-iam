@@ -172,7 +172,7 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/` (Ports der Register, der Neubewertung und der Enforcement Points) | neu | öffentliche Verträge nach [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | Modul der dynamischen Policy aus [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) | update | Register, Neubewertung, Restore-Sperre, Schutzoperation |
-| `blf/adapters/driven/blf-persistence-postgresql/` (neutrales Schema, DDL) | update | Register in der Datenhaltung |
+| `blf/adapters/driven/blf-persistence-postgresql/` (neutrales Schema, DDL) | update | Register in der Datenhaltung; `blf_dp_state` führt auch die ausstehende Erhöhung der Epoche (`SPEC-655` Nr. 2 b)) |
 | `blf/testing/blf-testing/` | update | Vertragsfälle, simulierte Quellen und PEP |
 | Testdateien der berührten Module | neu / update | Kriterien in **Bezug** |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -185,8 +185,16 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | Signal | neu · Duplikat · verspätet · widerrufen · nicht vergleichbar (Konflikt) |
 | Externe Entscheidung | ausgestellt · eröffnet · fortdauernd · verlängert · abgelaufen · invalidiert · beendet |
 | Ereignisfolge | in Ordnung · Reihenfolgewechsel · verloren · nach Neustart |
-| Initialisierung | mit Restore-Angabe · ohne |
+| Initialisierung | mit Restore-Angabe · ohne · erneut mit derselben; nach Abbruch vor der Erhöhung der Epoche mit und ohne Angabe |
+| Mandant | aus der Sicherung · nach dem Restore angelegt |
 | Auslöser der Schutzoperation | Security Officer · ohne Systemrolle · Policy nicht auswertbar |
+
+**Bau-Zelle zur Epoche nach einem Restore** (`SPEC-655` Nr. 2 b), `SPEC-428` Nr. 3 d) und Nr. 6). Die übrigen Zellen
+entstehen mit der Satztabelle nach §2.
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Epoche je Restore einmal | `DPOL-E2E-018`, Restore mit Angabe und Abbruch | Abbruch nach `SPEC-428` Nr. 3 d) und vor f): Die Wiederholung erhöht die Epoche einmal, je ein Lauf mit und ohne Angabe. Im Lauf mit Angabe danach: Sperre freigegeben, frische Aussage, offener Zugriff, ein neu angelegter Mandant N mit offenem Zugriff. Erneute Initialisierung mit derselben Angabe: Epoche, Aussage und Zugriff bleiben, auch in N, wo allein die Sperre entsteht | Jede Initialisierung mit Angabe erhöht die Epoche; die Erhöhung wird erst in Nr. 3 f) festgehalten und geht mit dem Abbruch verloren; sie wird auch für N festgehalten |
 
 ## 4. Trigger
 
@@ -200,7 +208,7 @@ in `done/`, und [ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optio
 steht ebenfalls auf `Accepted`. Die Sperre externer Freigaben hängt nach `SPEC-655` nicht an der Darstellung des
 Einschränkungsprotokolls.
 
-[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) liegt
+[slice-578](../in-progress/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) liegt
 in `done/`.
 
 Der eigenständige Harness-Träger

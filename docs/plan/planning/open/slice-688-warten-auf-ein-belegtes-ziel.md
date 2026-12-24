@@ -28,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 sobald das Ziel frei ist. Dauert es an, wird es gemeldet. Eine Schutzmaßnahme, die in Quarantäne endet, ist immer
 gemeldet.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md) angelegt. Er setzt Ausgang und Grund
 (slice-678), das Löschen eines Quellobjekts (slice-666) und die Abweisung wegen der Teile (slice-663) voraus. Der
@@ -40,6 +40,8 @@ Operator hat Schnitte als Planung freigegeben, nicht den Bau.
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
 - `iam`, dessen `STOPPED` ohne `STOP` unverändert bleibt —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-69).
+- Ziel, dessen Transportabsicherung scheitert — [slice-721](slice-721-warten-auf-ein-nicht-gesichertes-ziel.md),
+  direkt danach.
 - Ausgefallenes Ziel: Es endet weiter nach den Höchstzahlen in Quarantäne
   ([ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md)).
 - Bestätigter Entzug für einen gelesenen Stand —
@@ -168,9 +170,8 @@ nach der Vorlage unter `docs/reviews/`.
 [slice-685](slice-685-fehlen-nach-einem-versionswechsel-des-connectors.md) liegt in
 `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor
-[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnt; kein Release der Bibliothek vor
-slice-687.
+**Bindung nach außen:** in `done/`, bevor [slice-721](slice-721-warten-auf-ein-nicht-gesichertes-ziel.md) beginnt;
+kein Release der Bibliothek vor slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -35,8 +35,9 @@ Stilllegung), [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-au
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) und
 [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (erneute Übernahme)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 3, Nr. 5 und Nr. 7 · `SPEC-676` Nr. 1 d) und g) · `SPEC-677` Nr. 2, Nr. 6 und
-Nr. 7 f) · `SPEC-451` Nr. 4 · `SPEC-357` Nr. 4 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 3, Nr. 5 und Nr. 7 · `SPEC-676` Nr. 1 d) und g) · `SPEC-677` Nr. 2, Nr. 6
+und Nr. 7 f) · `SPEC-678` Nr. 1 (Zeitgrenzen, TLS und SSH je Ziel) · `SPEC-451` Nr. 4 · `SPEC-357` Nr. 4 · `ARC-222`,
+`ARC-223` · `SPEC-681`, `SPEC-682`
 
 **Verantwortlich:** —
 
@@ -51,7 +52,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne löst eine Zielbindung durch eine andere ab oder legt sie still, und Ressourcen, Eigentum,
 offene Aufträge und Sperren bleiben dabei erhalten.
 
-**Herkunft:** einer von vierunddreißig Teilen des bisherigen
+**Herkunft:** einer von fünfunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -80,8 +81,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md); die Zellen zu `PRV-CT-74` bis
       `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84`,
       `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-117`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-159`, `PRV-CT-164`,
-      `PRV-CT-171`, `PRV-CT-178`, `PRV-CT-179` und zu `unguardedClasses` und `unprovenOperations` sind grün, ihre
-      Mutationen rot.
+      `PRV-CT-171`, `PRV-CT-178`, `PRV-CT-179` und zu `unguardedClasses`, `unprovenOperations` und den Zeitgrenzen sind
+      grün, ihre Mutationen rot.
 - [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` und die der Stilllegung aus
       `PRV-CT-115`, `PRV-CT-119`, `PRV-CT-102`, `PRV-CT-137`, `PRV-CT-156`, `PRV-CT-158`, `PRV-CT-159`,
       `PRV-CT-165` und `PRV-CT-166` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind für `iam`
@@ -181,6 +182,9 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Stilllegung wirkt | B, `PRV-CT-78` | `RETIRED` ohne Zielzugriff, auditiert; die Liste nicht geführter Objekte ist entfernt (Zusatz nach `SPEC-679` Nr. 1); danach ist eine neue Bindung im selben Bereich freigebbar | Audit fehlt; Liste bleibt gespeichert; stillgelegte Bindung bleibt in der Überschneidungsprüfung |
 | Wirksame Freigabe nach der Stilllegung | B, `PRV-CT-159` | Vorlage v freigegeben, danach `retireBinding`: `approvedVersion` v, `proposedBy` und `approvedBy` unverändert. Zusatz nach `SPEC-675` Nr. 5 f): nie freigegeben: leer | Stilllegung leert `approvedVersion` oder die Freigabepersonen |
 | Wirksame Freigabe nach der Ablösung | B, `PRV-CT-159` | Nachfolgerin: Stand ihrer Vorlage. Vorgängerin in `RETIRED`: ihr bisheriger Wert, `proposedBy` und `approvedBy` unverändert | Ablösung setzt den Wert an der Vorgängerin; Ablösung leert `approvedBy` der Vorgängerin |
+| Zeitgrenzen nach der Ablösung | B, Zusatz nach `SPEC-678` Nr. 1, „Zeitgrenzen je Ziel“ | Einbindung mit 35 s, Vorgängerin mit einem Eintrag in `bindingTimeouts` über 100 s, `apply` liest 230 s: Nach der Ablösung trägt jede Session der Nachfolgerin die 35 s, und ihr Aufruf wird gesendet. Eigener Lauf mit einem Eintrag für die Nachfolgerin, schon beim Start angegeben: Es gelten seine Werte | Eintrag der Vorgängerin geht auf die Nachfolgerin über: Der Rest reicht nicht; Eintrag ohne bestehende Zielbindung beim Start verworfen |
+| TLS nach der Ablösung | B, `PRV-CT-205`, Session (d) | Vorgängerin mit eigenem Eintrag für Anker und Abweichung, Nachfolgerin ohne: Jede Session der Nachfolgerin trägt die globalen Werte und die Anker der Einbindung | Eintrag der Vorgängerin gilt für die Nachfolgerin |
+| SSH nach der Ablösung | B, `PRV-CT-208`, Bericht, Nachfolgerin | Vorgängerin mit `RSA_SHA2` und `passwordLogin`, Nachfolgerin ohne Eintrag: Jede Session der Nachfolgerin trägt die Voreinstellung, für sie entsteht weder Ereignis noch Eintrag in `sshDeviations` | Eintrag der Vorgängerin gilt für die Nachfolgerin |
 | Kein Betrieb nach der Stilllegung | B, `PRV-CT-78` | Bestandslauf und neuer Bedarf sind `BINDING_NOT_ACTIVE`, der Bedarf mit Rollback der fachlichen Änderung | Bestandslauf beginnt; fachliche Änderung bleibt bestehen |
 | `RETIRED` ist endgültig | B, `PRV-CT-78` | Vorlage, Freigabe, Sperre und erneute Stilllegung sind `BINDING_NOT_ACTIVE`, auditiert, Zustand unverändert | je Operation: gelingt an einer stillgelegten Bindung |
 | Kein Befund für Stillgelegtes | B, `PRV-CT-78` | `findings` ist leer, der Bericht der Initialisierung nennt die Bindung nicht, auch ohne Zuordnung | `findings` nennt `BINDING_VIOLATION` in `RETIRED` |
@@ -294,6 +298,7 @@ slice-676:
 | Zustand der Bindung | `PROPOSED` · `ACTIVE` · `BLOCKED` · `RETIRED`; ohne Ablösung · Vorgängerin mit vorgelegter Nachfolgerin · Nachfolgerin nach einer · nach zwei Ablösungen |
 | Offenes an der Ressource bei Ablösung oder Stilllegung | nichts · jede Art aus `SPEC-675` Nr. 7 b) (1); Klasse unverändert · geändert |
 | Zuordnung der Zugangsdaten | allein Vorgängerin · auch Nachfolgerin |
+| Zeitgrenzen in `bindingTimeouts` | kein Eintrag · allein Vorgängerin · auch Nachfolgerin |
 | Zurückhalten | keine Ursache · je eine an beiden Bindungen |
 | Löschfreigabe bei der Ablösung | keine · vorab · nach dem Entfall · `KEEP`; Behandlung der neuen Klasse gleich · anders |
 | Erneute Übernahme einer eigenen Ressource | keine · ohne · mit verbotenem Inhalt im · außerhalb des bisherigen Umfangs; dabei offen: Entzug · Erweiterung in `QUARANTINED` · in `HELD` |

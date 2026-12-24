@@ -13,7 +13,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:**
 [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
-(Scope); [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md).
+(Scope); [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md),
+in Nr. 7 teils abgelöst durch
+[ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 7.
 
 **Berührte Spec-Stellen:** `SPEC-039` · `SPEC-056` · `SPEC-113` · `SPEC-202`
 
@@ -33,10 +35,15 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Bedrohung, im Wortlaut** (`THR-031`, `SPEC-113`; Grenze `ARC-001` bis `ARC-003` der Modulgrenzen): Ein Typmodul oder
-ein Fachmodul greift auf Datei, Netz, Datenbank oder Reflection zu, ohne dass das Gate es sieht. Der
-`architecture-check` prüft die Typmodule nach [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md)
-Nr. 7 mit einer Sperrliste im Quelltext statt mit der geschlossenen Typliste im Bytecode; ein Name außerhalb der Liste,
-ein umbrochener Name und ein inferierter Typ bleiben unentdeckt.
+ein Fachmodul greift auf Datei, Netz, Datenbank oder Reflection zu, ohne dass das Gate es sieht. Mit
+[slice-604](../done/slice-604-schalter-von-a-check-uebernehmen.md) prüft `architecture-check` die Importe eines
+Typmoduls nach [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 7 a) gegen eine
+geschlossene Liste und ausgeschriebene Namen gegen eine Sperrliste und die Muster der Technik.
+
+**Was unentdeckt bleibt** (Nr. 7 a) dort): ein ausgeschriebener Name eines JDK-Typs, den weder Sperrliste noch Muster
+nennen, ein Name aus `java.lang` außer den gesperrten, ein gesperrter Name als bloßer Typ ohne Aufruf, ein umbrochener
+Name, ein inferierter Typ und ein zur Laufzeit zusammengesetzter Name. Logik im Typmodul hält nicht
+`architecture-check`, sondern der Test nach `SPEC-253` Nr. 1 b) (Nr. 7 b) dort).
 
 **Ziel:** Der Security Owner setzt `residualRisk` und `status` von `THR-031` nach `SPEC-039` fest, wenn `SEC-26` (a) und
 (b) einen `PASS`-Report für den Commit haben, oder nimmt den Rest in einem `RiskAcceptance`-Record nach `SPEC-056` an,
@@ -46,7 +53,7 @@ Risikoakzeptanz. Der Ausgang dieser Bedrohung ist bis dahin *offen*.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Bau von `SEC-26` (b) (kein DDL aus der Anwendung) — gehört zur Persistenz, `wave-003-persistenz`.
-- Logik im Typmodul — `HEX-06`, von `architecture-check` nicht geprüft; der Weg nach
+- Bau der Prüfung auf Logik im Typmodul — `HEX-06`, von `architecture-check` nicht geprüft; der Weg nach
   [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3.
 
 ## 2. Definition of Done
@@ -57,7 +64,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die Entscheidung des Security Owners zu `THR-031` (Herabsetzen, Risikoakzeptanz oder unverändert mit neuem
-      `reviewDate`) steht im Threat-Record und trägt ihre Begründung.
+      `reviewDate`) steht im Threat-Record und trägt ihre Begründung. Sie nennt die
+      Belege zu `SEC-26` (a), darunter die Beispiele 18, 44 und 46 aus `make architecture-fixtures`, und zu (b).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -88,9 +96,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die Risikobewertung vor dem ersten Release beginnt, oder der Operator zieht die
-Bewertung vor; spätestens vor `wave-008-release` (die Release-Stufe verlangt `reviewDate` und eine Akzeptanz für ein
-Hoch, `SPEC-113`, `SPEC-202` Nr. 5).
+**Start** (`next` → `in-progress`): slice-604 liegt in `done/` (erfüllt), und die Risikobewertung vor dem ersten Release
+beginnt, oder der Operator zieht die Bewertung vor; spätestens vor `wave-008-release` (die Release-Stufe verlangt
+`reviewDate` und eine Akzeptanz für ein Hoch, `SPEC-113`, `SPEC-202` Nr. 5).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
