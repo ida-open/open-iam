@@ -9028,12 +9028,13 @@ Mandanten trägt, SPEC-300 Nr. 10), `operation`, `result`, `duration_ms`, bei En
 `error` (SPEC-486 Nr. 5 d)), bei einem ohne Versuch wiederholten Prozessschritt, soweit SPEC-124 einen Eintrag verlangt,
 `instance_id`, `step_id` und `code`, bei einem ohne Versuch wiederholten Neuberechnungsauftrag `job_id` und `code`
 (SPEC-004 h)), bei einer verlorenen Lease eines Provisionierungsauftrags `order_id`, `lease_owner` und, wenn der Aufruf
-zurückkehrt, `result`, bei der Initialisierung `lease_owner` (SPEC-119 Nr. 3, SPEC-674 Nr. 3); für die Kette der
-Installation trägt der Eintrag statt `tenant_id` das Feld `scope` mit dem Wert `installation` (SPEC-222 Nr. 2 e) und Nr.
-3, SPEC-352 Nr. 4). Logeinträge, Spans und Fehlerantworten tragen keine Attributwerte (nur Kennungen), keine Tokens und
-keine Secrets (SPEC-119 Nr. 6). Die Textform (`toString`) der Eingaben der Laufzeit `ValidationRequest`,
-`EvaluationRequest` samt `change` und `AttributeQuery` (SPEC-025, SPEC-456) und der Vorschau `UndeterminedPreview`
-(SPEC-403) nennt weder einen Attributwert noch `previewDigest`, allein Kennungen. Das sind die Eingaben, die die
+zurückkehrt, `result`, ebenso bei einem nicht gespeicherten offenen Aufruf, bei der Initialisierung `lease_owner`
+(SPEC-119 Nr. 3, SPEC-674 Nr. 3); für die Kette der Installation trägt der Eintrag statt `tenant_id` das Feld `scope`
+mit dem Wert `installation` (SPEC-222 Nr. 2 e) und Nr. 3, SPEC-352 Nr. 4). Logeinträge, Spans und Fehlerantworten tragen
+keine Attributwerte (nur Kennungen), keine Tokens und keine Secrets (SPEC-119 Nr. 6). Die Textform (`toString`) der
+Eingaben der Laufzeit `ValidationRequest`, `EvaluationRequest` samt `change` und `AttributeQuery` (SPEC-025, SPEC-456)
+und der Vorschau `UndeterminedPreview` (SPEC-403) nennt weder einen Attributwert noch `previewDigest`, allein Kennungen.
+Das sind die Eingaben, die die
 Laufzeit von einem Aufrufer annimmt und bei einer Abweisung in der Hand hat; für die übrigen Typen der Port-Module gilt
 allein der Satz davor.
 
@@ -18767,19 +18768,22 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
    hat; dann sendet der Worker keinen schreibenden Aufruf mehr (SPEC-225 Nr. 3 b), SPEC-125 e), SPEC-999 Nr. 6). Jede
    Transaktion, in der ein Worker etwas zum Auftrag, zu seinem Paar, zum `account`, zu `AccountCreation` oder zu
    `AccountAdoption` (SPEC-365) schreibt, prüft in ihr dieselbe `leaseVersion`; stimmt sie nicht, schreibt sie nichts.
-   Ausgenommen ist allein, was die Antwort auf eine Anlage belegt: Die gelieferte Kennung und `activationPending` hält
-   der Worker auch fest, wenn seine Lease abgelaufen oder durch eine Tilgung beendet ist oder ein anderer den Auftrag
-   übernommen hat, nach dem Löschen des Quellobjekts nicht mehr (SPEC-365 Nr. 3 a)). Ein Worker, dessen Schreibversuch
-   am Compare-and-Set scheitert (Übernahme nach abgelaufener Lease, Pause, Netzpartition oder Tilgung), verwirft sein
-   Ergebnis und setzt keinen weiteren Zielaufruf ab; die Wirkung eines bereits gesendeten `apply` klärt der Worker, der
-   die Lease danach übernimmt, über `RECONCILING`.
+   Ausgenommen sind allein der offene Aufruf und seine Folge nach SPEC-677 Nr. 9 a) und, was die Antwort auf eine Anlage
+   belegt: Die gelieferte Kennung und `activationPending` hält der Worker auch fest, wenn seine Lease abgelaufen oder
+   durch eine Tilgung beendet ist oder ein anderer den Auftrag übernommen hat, nach dem Löschen des Quellobjekts nicht
+   mehr (SPEC-365 Nr. 3 a)). Ein Worker, dessen Schreibversuch am Compare-and-Set scheitert (Übernahme nach abgelaufener
+   Lease, Pause, Netzpartition oder Tilgung), verwirft sein Ergebnis und setzt keinen weiteren Zielaufruf ab; die
+   Wirkung eines bereits gesendeten `apply` klärt der Worker, der die Lease danach übernimmt, über `RECONCILING`.
 
    **Verlorene Lease:** Übernimmt ein Worker einen Auftrag, dessen Lease abgelaufen ist, ohne dass ihr Halter die
    Bearbeitung beendet hat, schreibt er nach dem Commit einen Logeintrag der Stufe `WARN` mit `tenant_id`, `order_id`
    und dem früheren Halter als `lease_owner` und zählt `blf.provisioning.lease.lost` (SPEC-1008). Kehrt ein `apply`
    zurück, nachdem ein anderer den Auftrag übernommen hat, schreibt seine Instanz einen Logeintrag der Stufe `WARN` mit
    denselben Feldern, sich selbst als `lease_owner` und als `result` `SENT_POSSIBLE`, wenn der Aufruf ein `PROCEED`
-   erhielt, sonst `NOT_SENT`. Beide Einträge ändern am Auftrag nichts.
+   erhielt oder sein Ergebnis `UNKNOWN` ist, sonst `NOT_SENT`. Einen Eintrag mit `SENT_POSSIBLE` schreibt sie auch ohne
+   Übernahme, wenn ein `apply` ohne `PROCEED` mit `UNKNOWN` zurückkehrt und sie den offenen Aufruf nicht sofort
+   speichert (SPEC-677 Nr. 9 a)): weil das Speichern scheitert, die Ressource nicht mehr geführt wird oder die Bindung
+   `RETIRED` ist. Kein Logeintrag ändert am Auftrag etwas.
 
    **Wiederaufnahme aus unbekanntem Ausgang:** Jede Wiederaufnahme nach Timeout, Absturz, abgelaufener Lease oder aus
    der Quarantäne läuft über `RECONCILING`; ein `apply` folgt nur, wenn der gelesene Istzustand vom Sollzustand
@@ -34180,16 +34184,16 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    neuerer und keine Schutzmaßnahme, einen Schreibaufruf außer nach d) und e). `removesOnly` ist wahr, wenn der Aufruf
    nach Nr. 1 allein einschränkt und nichts anderes mitschreibt, auch keine unveränderten Werte oder Mitglieder. Bei
    `iam` ist es wahr, wenn die Zielvorgabe des `apply` allein Entzüge verlangte und der Connector das belegt (SPEC-674
-   Nr. 4). Im Zweifel ist es falsch. Der Eintrag wird vor dem Senden mit `removesOnly` und dem Wert von
-   `lateEffectBound` gespeichert und nach einem bekannten Ausgang entfernt. Endet der Worker ohne Ergebnis, ist
-   `endedAt` der Zeitpunkt, zu dem ein Worker den Auftrag nach Ablauf der Lease übernimmt; bis dahin hat der Aufruf
-   keine Frist. Den Auftrag, der gerade sendet, sperrt sein eigener Eintrag nicht. Der Abgleich wertet die tatsächlich
-   vorhandenen identitäts- und auftragsbezogenen Belege aus. Belegt ein konkreter, im bestehenden Connector-Vertrag
-   nachgewiesener Sachverhalt die Wirkung des ursprünglichen Aufrufs und klärt er deren Ausgang sicher, wird statt
-   erneuten Schreibens der vollständige freigegebene Sollzustand verifiziert (Nr. 4). Ein allgemein eigener Treffer oder
-   die Übereinstimmung von Zielwerten mit dem Soll allein beweist die konkrete Wirkung nicht. Ein ungeklärter weiterer
-   Aufruf hält seine Sperre. Ohne den konkreten Wirkungsbeleg bleibt der Ausgang unbekannt. Aufgehoben wird die Sperre
-   erst mit dem Nachweis sicherer Fortsetzung im konkreten Aufrufkontext (SPEC-678 Nr. 2):
+   Nr. 4). Im Zweifel ist es falsch. Der Eintrag wird vor dem Senden, bei `UNKNOWN` ohne `PROCEED` nach Nr. 9 a), mit
+   `removesOnly` und dem Wert von `lateEffectBound` gespeichert und nach einem bekannten Ausgang entfernt. Endet der
+   Worker ohne Ergebnis, ist `endedAt` der Zeitpunkt, zu dem ein Worker den Auftrag nach Ablauf der Lease übernimmt; bis
+   dahin hat der Aufruf keine Frist. Den Auftrag, der gerade sendet, sperrt sein eigener Eintrag nicht. Der Abgleich
+   wertet die tatsächlich vorhandenen identitäts- und auftragsbezogenen Belege aus. Belegt ein konkreter, im bestehenden
+   Connector-Vertrag nachgewiesener Sachverhalt die Wirkung des ursprünglichen Aufrufs und klärt er deren Ausgang
+   sicher, wird statt erneuten Schreibens der vollständige freigegebene Sollzustand verifiziert (Nr. 4). Ein allgemein
+   eigener Treffer oder die Übereinstimmung von Zielwerten mit dem Soll allein beweist die konkrete Wirkung nicht. Ein
+   ungeklärter weiterer Aufruf hält seine Sperre. Ohne den konkreten Wirkungsbeleg bleibt der Ausgang unbekannt.
+   Aufgehoben wird die Sperre erst mit dem Nachweis sicherer Fortsetzung im konkreten Aufrufkontext (SPEC-678 Nr. 2):
    - a) `IDEMPOTENCY_KEY`: derselbe Schlüssel mit nachgewiesener at-most-once-Garantie einschließlich verzögerter
      Wirkung des Erstaufrufs. Das Ergebnis ist über Schlüssel oder Zielzustand feststellbar und wird verifiziert.
    - b) `CONDITIONAL_WRITE`: ein nachgewiesenes bedingtes Schreiben gegen den gelesenen Versionsstand; ein
@@ -34373,24 +34377,25 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    lebender Bedarf es verlangt.
    - a) **Stände:** Die Bibliothek führt einen Inhalt als **hinzuzufügen**, wenn der Sollzustand ihn verlangt und kein
      Lesen ihn seither gezeigt hat; als **bestätigt**, sobald ein Lesen ihn zeigt; als **zu entfernen**, wenn er
-     entfallen ist, bis ein Auftrag, der ihn trägt, `VERIFIED` ist oder eine Entscheidung ihn aufgibt (Nr. 5). Die Regel
-     in Nr. 4 zum Wechsel des Zugangs geht vor: Nach einem Wechsel des Zugangs erfüllt ein unsichtbarer Inhalt keinen
-     Entzug, auch nicht nach e), außer bei bestätigter Abwesenheit (Nr. 4). Solange der Ausgang eines Schreibaufrufs an
-     der Ressource unbekannt ist (Nr. 3), ändert kein Lesen einen Stand, außer mit dem Ende eines Auftrags in `VERIFIED`
-     nach Nr. 3 f). Ein Bestandslauf beendet „zu entfernen“ nie. Entfällt ein Inhalt, ist er zu entfernen, gleich ob er
-     hinzuzufügen oder bestätigt war. Verlangt eine neue Sollversion einen zu entfernenden Inhalt wieder, ist er
-     hinzuzufügen. Ein neuer Wert eines Felds ohne `UNION` ersetzt den bisherigen; entfällt der Wert, ist zu entfernen,
-     was das Ziel in diesem Feld führt. Ein Feld mit `secret` ist als Ganzes ein Inhalt, auch mit `UNION`: Ändert sich
-     sein Sollwert, wird der ganze neue Sollwert geschrieben. Bei einem solchen Feld mit `UNION` und `grants` ist nicht
-     unterscheidbar, ob die Änderung auch einen Eintrag entzieht. Hält eine Sperre für Erweiterungen (Nr. 6, SPEC-676
-     Nr. 3, SPEC-680) sie zurück oder weist Nr. 2 e) sie wegen `unguardedClasses` oder `unprovenOperations` ab, meldet
-     die Bibliothek das deshalb je `desiredVersion` einmal als `PROTECTIVE_MEASURE_BLOCKED`, auch ohne Schutzmaßnahme.
-     Entfällt der letzte Bedarf, gelten bestätigte Inhalte weiter als verlangt, bis eine Behandlung nach SPEC-675 Nr. 2
-     b) sie ändert oder ein neuer Bedarf entsteht; dann ist zu entfernen, was der neue Sollzustand nicht verlangt
-     (SPEC-676 Nr. 1 e)); sind bestätigte Inhalte nach SPEC-679 Nr. 4 e) schon entfernt, ist das jeder Inhalt des
-     verwalteten Umfangs, den der nächste Vorab-Abgleich zeigt und der neue Sollzustand nicht verlangt. Hinzuzufügende
-     Mitglieder und Feldwerte sind zu entfernen. Anwesenheit und Aktivsein sind nicht mehr hinzuzufügen; für ihr Ende
-     gilt allein SPEC-675 Nr. 2 b). Wird die Ressource gelöscht oder nach Nr. 1 g) geleert, ist jeder Inhalt ihres
+     entfallen ist, bis ein Auftrag, der ihn trägt, `VERIFIED` ist oder eine Entscheidung ihn aufgibt (Nr. 5), und
+     wieder nach Nr. 9 a). Die Regel in Nr. 4 zum Wechsel des Zugangs geht vor: Nach einem Wechsel des Zugangs erfüllt
+     ein unsichtbarer Inhalt keinen Entzug, auch nicht nach e), außer bei bestätigter Abwesenheit (Nr. 4). Solange der
+     Ausgang eines Schreibaufrufs an der Ressource unbekannt ist (Nr. 3), ändert kein Lesen einen Stand, außer mit dem
+     Ende eines Auftrags in `VERIFIED` nach Nr. 3 f). Ein Bestandslauf beendet „zu entfernen“ nie. Entfällt ein Inhalt,
+     ist er zu entfernen, gleich ob er hinzuzufügen oder bestätigt war. Verlangt eine neue Sollversion einen zu
+     entfernenden Inhalt wieder, ist er hinzuzufügen. Ein neuer Wert eines Felds ohne `UNION` ersetzt den bisherigen;
+     entfällt der Wert, ist zu entfernen, was das Ziel in diesem Feld führt. Ein Feld mit `secret` ist als Ganzes ein
+     Inhalt, auch mit `UNION`: Ändert sich sein Sollwert, wird der ganze neue Sollwert geschrieben. Bei einem solchen
+     Feld mit `UNION` und `grants` ist nicht unterscheidbar, ob die Änderung auch einen Eintrag entzieht. Hält eine
+     Sperre für Erweiterungen (Nr. 6, SPEC-676 Nr. 3, SPEC-680) sie zurück oder weist Nr. 2 e) sie wegen
+     `unguardedClasses` oder `unprovenOperations` ab, meldet die Bibliothek das deshalb je `desiredVersion` einmal als
+     `PROTECTIVE_MEASURE_BLOCKED`, auch ohne Schutzmaßnahme. Entfällt der letzte Bedarf, gelten bestätigte Inhalte
+     weiter als verlangt, bis eine Behandlung nach SPEC-675 Nr. 2 b) sie ändert oder ein neuer Bedarf entsteht; dann ist
+     zu entfernen, was der neue Sollzustand nicht verlangt (SPEC-676 Nr. 1 e)); sind bestätigte Inhalte nach SPEC-679
+     Nr. 4 e) schon entfernt, ist das jeder Inhalt des verwalteten Umfangs, den der nächste Vorab-Abgleich zeigt und der
+     neue Sollzustand nicht verlangt. Hinzuzufügende Mitglieder und Feldwerte sind zu entfernen. Anwesenheit und
+     Aktivsein sind nicht mehr hinzuzufügen; für ihr Ende gilt allein SPEC-675 Nr. 2 b). Wird die Ressource gelöscht
+     oder nach Nr. 1 g) geleert, ist jeder Inhalt ihres
      verwalteten Umfangs zu entfernen, auch ein nie verlangter. Einen aufgegebenen Inhalt führt die Bibliothek nicht
      mehr, auch nicht als verlangt. Sie kennzeichnet die Ressource und hält dabei ohne Namen und Werte die
      Zugangskennungen fest, aus denen der letzte bestätigte Stand und jeder seither gesendete Aufruf zu einem solchen
@@ -34487,7 +34492,20 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
 9. **Ausgang eines `apply`** (SPEC-678 Nr. 1):
    - a) **Freigabe:** `beforeWrite` führt die Prüfungen nach Nr. 2 aus und liefert bei einer Abweisung `STOP`. Das erste
      `PROCEED` eines `apply` speichert vorher den Eintrag in `calls` (Nr. 3), das erste einer Übernahme zählt den
-     Versuch. Ein `apply` ohne `PROCEED` hat nichts gesendet, außer sein Ergebnis ist `UNKNOWN`.
+     Versuch. Ein `apply` ohne `PROCEED` hat nichts gesendet, außer sein Ergebnis ist `UNKNOWN`. Dann speichert die
+     Bibliothek den Eintrag nach der Rückkehr des `apply` unter der Sperre der Ressource, und `endedAt` ist der
+     Zeitpunkt der Rückkehr. Das tut sie auch, wenn der Worker sein Ergebnis nach SPEC-119 Nr. 3 (Fencing) verwirft,
+     solange sie die Ressource führt und deren Bindung nicht `RETIRED` ist; Zustand, Zähler und Codes des Auftrags
+     ändern sich dann nicht. Scheitert das Speichern, wiederholt die Instanz es, solange sie läuft. Der Übergang eines
+     Entzugs nach `VERIFIED` prüft `calls` unter derselben Sperre. **Schon bestätigter Entzug,** außer für `iam`: In
+     derselben Transaktion ist jeder Inhalt wieder zu entfernen, den dieses `apply` hinzufügen oder setzen sollte und
+     den der Sollzustand nicht verlangt, auch wenn sein Entzug schon `VERIFIED` ist. Verlangt der Sollzustand in einem
+     Feld ohne `UNION` oder mit `secret` einen anderen Wert, ist stattdessen dieser wieder hinzuzufügen; wäre der
+     Wechsel vom Wert dieses `apply` auf ihn nach Nr. 1 a) einschränkend, trägt ihn der einschränkende Auftrag, auch
+     wenn das Ziel den Wert noch zeigt. Fehlende Aufträge dafür legt sie zur aktuellen `desiredVersion` an (Nr. 7 b)),
+     mit demselben Vorrang wie Nr. 7 f); für den einschränkenden gelten Nr. 3 e) und f). Für das Ende von Anwesenheit
+     und Aktivsein gilt SPEC-675 Nr. 2; eine beendete Löschfreigabe lebt nicht wieder auf. Aufgegebenes bleibt
+     aufgegeben (Nr. 5).
    - b) **Folge:**
 
      | Ergebnis | Ohne `PROCEED` in dieser Übernahme | Mit `PROCEED` |
@@ -35343,7 +35361,7 @@ Ziel nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, i
    | `PRV-CT-02` | Boundary (Lebenszyklus) | Klasse mit allein `CREATE` und `DELETE`: Anlage und freigegebene Entfernung verifiziert |
    | `PRV-CT-03` | Boundary (mehrere Ressourcen) | Zwei Ressourcen eines Quellobjekts, eine geändert: die andere unverändert, kein Schreibaufruf |
    | `PRV-CT-04` | Boundary (gemeinsame Ressource) | Ein Bedarf entfällt: Wirkung bleibt; letzter entfällt: Entfernung nur mit `RemovalRelease` |
-   | `PRV-CT-05` | Boundary (Konkurrenz) | Zwei Worker, zwei Sollversionen: kein alter Schreibaufruf nach Erkennen der neuen; ungewisser sperrt. Laufender Aufruf (Beispiel-Fachdomäne): Worker 1 hat `ADD_MEMBER` für X gesendet, der Fake-Connector hält Wirkung und Antwort zurück; der Entzug von X mit größerer `desiredVersion` entsteht, Worker 2 läuft: Bis zur Antwort, längstens bis zum Ablauf der Lease, zeichnet der Fake-Connector keinen Aufruf des Entzugs auf, auch keinen lesenden, und der Entzug ist nicht `VERIFIED`. Nach Wirkung und Antwort endet der ältere Auftrag `DISCARDED`, der Entzug entfernt X und wird `VERIFIED`; X fehlt im Ziel. Endet der Aufruf ohne bekannten Ausgang, sperrt er nach SPEC-677 Nr. 3. **Hängender Aufruf,** gestellte Uhr, je für die Beispiel-Fachdomäne und `iam`: Der Fake-Connector antwortet nach `PROCEED` nicht. 1 ms vor dem Ende der Lease, gerechnet ab diesem `PROCEED`, übernimmt Worker 2 nicht, mit ihrem Ende schon. Der erste Aufruf kehrt danach zurück und fragt erneut: `STOP`, kein Aufruf, sein Ergebnis steht nicht am Auftrag. Die Übernahme schreibt genau einen Eintrag `WARN` mit der Kennung von Worker 1 und zählt einmal; die Rückkehr schreibt einen mit `SENT_POSSIBLE`, ohne `PROCEED` mit `NOT_SENT`. Ein regulär beendeter Auftrag schreibt keinen. Eigener Lauf: `read` dauert 200 s, `apply` liest danach 200 s: `PROCEED`. Eigener Lauf: `apply` liest je Übernahme 270 s: kein schreibender Aufruf, `RETRYABLE` mit `CONNECTOR_RETRYABLE`, `readRetries` steigt je Übernahme um eins, danach `QUARANTINED` mit `RETRIES_EXHAUSTED` und `CONNECTOR_RETRYABLE` als Code des letzten Versuchs. Eigener Lauf: ebenso, nachdem ein früherer Aufruf desselben Auftrags `UNKNOWN` endete: `RECONCILING` statt `RETRYABLE`, der frühere Aufruf bleibt offen. Eigener Lauf: Der Worker endet nach der Übernahme ohne schreibenden Aufruf: Nach Ablauf der Lease steigt `readRetries`, `CONNECTOR_RETRYABLE` steht am Auftrag |
+   | `PRV-CT-05` | Boundary (Konkurrenz) | Zwei Worker, zwei Sollversionen: kein alter Schreibaufruf nach Erkennen der neuen; ungewisser sperrt. Laufender Aufruf (Beispiel-Fachdomäne): Worker 1 hat `ADD_MEMBER` für X gesendet, der Fake-Connector hält Wirkung und Antwort zurück; der Entzug von X mit größerer `desiredVersion` entsteht, Worker 2 läuft: Bis zur Antwort, längstens bis zum Ablauf der Lease, zeichnet der Fake-Connector keinen Aufruf des Entzugs auf, auch keinen lesenden, und der Entzug ist nicht `VERIFIED`. Nach Wirkung und Antwort endet der ältere Auftrag `DISCARDED`, der Entzug entfernt X und wird `VERIFIED`; X fehlt im Ziel. Endet der Aufruf ohne bekannten Ausgang, sperrt er nach SPEC-677 Nr. 3. **Hängender Aufruf,** gestellte Uhr, je für die Beispiel-Fachdomäne und `iam`: Der Fake-Connector antwortet nach `PROCEED` nicht. 1 ms vor dem Ende der Lease, gerechnet ab diesem `PROCEED`, übernimmt Worker 2 nicht, mit ihrem Ende schon. Der erste Aufruf kehrt danach zurück und fragt erneut: `STOP`, kein Aufruf, sein Ergebnis steht nicht am Auftrag. Die Übernahme schreibt genau einen Eintrag `WARN` mit der Kennung von Worker 1 und zählt einmal; die Rückkehr schreibt einen mit `SENT_POSSIBLE`, ohne `PROCEED` mit `NOT_SENT`. **Entwurf ohne `PROCEED`,** `PTC-CT-15` bestanden: Der erste `apply` soll Mitglied a hinzufügen, füllt allein einen Entwurf und kehrt nach der Übernahme ohne `PROCEED` mit `UNKNOWN` zurück: `SENT_POSSIBLE`, der Aufruf steht in `calls`, `endedAt` ist die Rückkehr. Ein jüngerer Auftrag entzieht a nach der Rückkehr: vor dem Ende der Frist nicht `VERIFIED`, eine Erweiterung wartet; der Entwurf wirkt vor diesem Ende: a wird erneut entzogen, danach `VERIFIED`. Eigener Lauf, außer für `iam`: Der Entzug von a ist schon vor der Rückkehr `VERIFIED`: Mit ihr entsteht ein neuer einschränkender Auftrag zu a, sonst ebenso. Eigener Lauf, außer für `iam`: ebenso mit einem Feld mit `narrowToWide`, das der Entwurf auf den weiteren Wert setzt und ein Auftrag danach verengt hat, auch unter der Erweiterungssperre: Mit der Rückkehr entsteht ein einschränkender Auftrag, vor dem Ende der Frist nicht `VERIFIED`; der Entwurf wirkt vorher: Der engere Wert wird mit dem nächsten Lesen wieder gesetzt. Eigener Lauf: Der Auftrag wird während des Füllens `DISCARDED`, ohne Übernahme, ein anderer Bedarf hält die Ressource: Der Aufruf steht in `calls`. Eigener Lauf: Das erste Speichern scheitert: Logeintrag mit `SENT_POSSIBLE`, danach steht der Aufruf in `calls`. Eigener Lauf: Die Ressource wird nicht mehr geführt: allein dieser Logeintrag. Ein regulär beendeter Auftrag schreibt keinen. Eigener Lauf: `read` dauert 200 s, `apply` liest danach 200 s: `PROCEED`. Eigener Lauf: `apply` liest je Übernahme 270 s: kein schreibender Aufruf, `RETRYABLE` mit `CONNECTOR_RETRYABLE`, `readRetries` steigt je Übernahme um eins, danach `QUARANTINED` mit `RETRIES_EXHAUSTED` und `CONNECTOR_RETRYABLE` als Code des letzten Versuchs. Eigener Lauf: ebenso, nachdem ein früherer Aufruf desselben Auftrags `UNKNOWN` endete: `RECONCILING` statt `RETRYABLE`, der frühere Aufruf bleibt offen. Eigener Lauf: Der Worker endet nach der Übernahme ohne schreibenden Aufruf: Nach Ablauf der Lease steigt `readRetries`, `CONNECTOR_RETRYABLE` steht am Auftrag |
    | `PRV-CT-06` | Boundary (unbekannter Ausgang) | Antwort verloren: Lesen vor erneutem Schreiben, Wiederholung nur mit Garantie, sonst gesperrt |
    | `PRV-CT-07` | Boundary (Drift) | Abweichung erkannt, `DriftHandler` entscheidet |
    | `PRV-CT-08` | Boundary (Restore), Boundary (Restore ohne Einträge in der Ablage) | Erweiternder Auftrag `HELD` bis zur Freigabe; neutraler Auftrag (Feld ohne `grants`) läuft |
@@ -36380,3 +36398,4 @@ Ziel nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, i
 | 2026-12-24 | Ziel der Zeilenabdeckung für `blf-persistence-postgresql` wieder 80 % wie für alle Module, seine Untergrenze nach der Regel 80; der Pin der Zeile der Ziele entfällt (SPEC-538, SPEC-539, SPEC-294 Anm. 3) |
 | 2026-12-24 | Klargestellt: Ein Entwurf, den ein Connector im Ziel füllt, darf auch nach dem Ende des Aufrufs, nach einer getrennten Verbindung und nach gescheitertem Verwerfen durch keinen anderen wirksam werden; steht das nicht fest, ist das Ergebnis `UNKNOWN`, und `lateEffectBound` umfasst auch diese Zeit. Nach einer verlorenen Sperre füllt, übernimmt und verwirft er nichts mehr. `PTC-CT-17` ergänzt (SPEC-678 Nr. 1, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-24 | `PTC-CT-17` ergänzt: Verliert das Konto nach dem Füllen eines Entwurfs das Recht auf einen geänderten Inhalt, darf der Entwurf ebenso wenig durch einen anderen wirksam werden (SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-24 | Klargestellt: Endet ein `apply` ohne `PROCEED` mit `UNKNOWN`, weil sein Entwurf im Ziel noch wirksam werden kann, führt die Bibliothek den Aufruf auch dann als offen, wenn der Worker den Auftrag inzwischen verloren hat; ein Entzug, den er zurücknehmen kann und der schon `VERIFIED` ist, wird außer für `iam` erneut geschuldet. Der Logeintrag nennt `SENT_POSSIBLE` statt `NOT_SENT`. `PRV-CT-05` ergänzt (SPEC-119 Nr. 3, SPEC-128, SPEC-677 Nr. 3, Nr. 7 a) und Nr. 9 a), SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
