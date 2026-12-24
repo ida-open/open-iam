@@ -95,7 +95,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       `make stempel-check` nennt danach keine Einheit ohne gültigen Stempel.
 - [x] E2E (`SPEC-542` Anm. 10 Nr. 7): Der Diff ändert nach §3 keinen Auslöser, deshalb läuft keines. §7 belegt es mit
       `git diff --name-only` gegen `main`; kommt doch einer hinzu, laufen alle E2E-Targets.
-- [ ] `make gates` mit Exit 0. — Exit 0 auf `3395f90ef`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` mit Exit 0. — Exit 0 auf `3395f90ef` und auf `main` `1825c432d`, siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -240,7 +240,7 @@ in HTTP ohne TLS antwortet, endet mit `TRANSPORT_NOT_SECURED`, auch wenn der `Ht
   - Der Umfang wuchs um die Gegenstelle ohne TLS (§1), weil `make test` daran einmal rot war.
 - **Läufe und Befunde:** Abschnitte unten. Der Gate-Nachweis nennt `3395f90ef`; danach ändern sich allein
   Markdown-Dateien unter `docs/`. `stempel.sh check` nennt keine Einheit ohne gültigen Stempel. Kein E2E-Auslöser.
-- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice, dort auch `make spec-abdeckung`.
+- **Auf `main`:** `make test`, `make spec-abdeckung` und `make gates` auf `1825c432d` je Exit 0, ohne geänderte Dateien.
 - **Übergabe:** [slice-717](../open/slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) übernimmt die
   übrigen verpackten Fehler des TLS-Aufbaus (TA-13).
 - **Lerneintrag, benannte Lücke:** Ein seltener roter Lauf von `make test` wurde nachgestellt statt wiederholt und war
