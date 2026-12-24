@@ -186,6 +186,7 @@ class RestoreNachholenTest {
 
             val checkpoint = welt.db.checkpoints(restoreScope).last()
             assertEquals(newest + 1, checkpoint.sequence)
+            assertEquals(newest + 1, checkNotNull(checkpoint.gap).fromSequence)
             assertEquals(if (valid) anchor else Sha256.hex(restoreTenant.value), checkpoint.anchorHash)
             assertTrue(FindingCode.CHECKPOINT_SIGNATURE_INVALID in welt.verify().manipulations())
         }
