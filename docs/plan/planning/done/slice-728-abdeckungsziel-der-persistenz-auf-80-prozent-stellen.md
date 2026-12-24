@@ -60,11 +60,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Abnahme- und Closure-Pflichten
 
 - [x] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit der Prüfung, die sie zeigt.
-- [ ] Läufe in dieser Reihenfolge: `make test`, `make coverage-check`, `make docs-check-host`, `make gates`, das auch
+- [x] Läufe in dieser Reihenfolge: `make test`, `make coverage-check`, `make docs-check-host`, `make gates`, das auch
       `make coverage-fixtures` fährt. Die Werte des Berichts zum Endstand stehen in der Closure-Notiz. Keine E2E: kein
       Auslöser nach `SPEC-542` Anm. 10 Nr. 7; kein eingecheckter Stempel wird ungültig. — Abweichung:
       `stempel/fixtures-coverage-check` wurde ungültig und ist erneuert, siehe §3. `make gates` Exit 0 auf `9e125a567`;
-      der Lauf auf `main` steht aus, siehe §7.
+      auf `main` Exit 0 auf `92857fddd`, siehe §7.
 - [x] `harness/sensors/coverage-check.md` im selben Commit nachgezogen.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
@@ -163,7 +163,7 @@ Untergrenze steht nach ihrer Regel auf 80 statt 75.
   und der Stempel seiner Beispiele. Der Merge von `main` (`b76285317`) brachte allein `spec/specification.md` und einen
   Bericht, keinen Code; die Werte oben gelten weiter. E2E ist nicht geschuldet: Der Diff ändert keinen Auslöser nach
   `SPEC-542` Anm. 10 Nr. 7. `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
-- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice.
+- **Lauf auf `main`:** `make gates` Exit 0 auf `92857fddd`, dem Merge dieses Slice.
 - **Lerneintrag, benannte Lücke:** Kein Lauf meldet, dass der Re-Evaluierungs-Trigger einer ADR eingetreten ist. Der
   Bericht von `make coverage-check` nannte die 84,9 % schon, und keine Closure-Notiz hielt es fest; aufgefallen ist es
   im Plan-Review von slice-727 (F-3), das nach etwas anderem suchte. Die Prüfung aus slice-727 sieht allein Ausnahmen
