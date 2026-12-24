@@ -175,7 +175,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 Bericht liegt nach der Vorlage unter `docs/reviews/`. §3 nennt je JDK, ob Engine und Socket gemessen sind.
 
 **Start** (`next` → `in-progress`):
-[slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) liegt in `done/`.
+[slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) liegt in `done/`.
 Kein Slice in `in-progress/` nennt in §3 `KeycloakTarget.kt`, `Basiskomposition.kt` oder `blf-security`, und der
 Nutzer hat den Bau freigegeben. Die Freigabe gibt allein er; sie steht aus. Er wartet nicht auf die Closure von
 `wave-004-kern`, weil er nichts aus ihr voraussetzt.
@@ -205,6 +205,9 @@ Verifikation und Lerneintrag.
   gibt kein Release; die Testinstanz der E2E-Läufe hat einen EC-Schlüssel. — **Ausgang:** bei der Closure.
 - CCM-Suiten und Brainpool kennt das JDK nicht; es gilt die Schnittmenge nach `SPEC-251` Nr. 28. — **Ausgang:** bei
   der Closure.
+- Aus slice-714 übernommen: Die Hülle um den TLS-Fehler in `NeededText.onError` (`Transport.kt` des Connectors) hat über
+  HTTP/1.1 keine Wirkung; ohne sie bleibt jeder Fall grün. Dieser Slice entscheidet, ob sie entfällt; dann gehört
+  `Transport.kt` in die Tabelle in §3. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

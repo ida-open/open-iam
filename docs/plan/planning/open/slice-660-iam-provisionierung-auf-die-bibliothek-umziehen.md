@@ -110,7 +110,7 @@ eines gemischten Auftrags aus `split` folgt und die Prüfung f) über `RestoreHo
 - Korrektur des heutigen Connectors: Rang mehrerer Ausgänge und `failure` bei `STOPPED` —
   [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md), davor.
 - Bau der Zeitgrenze des Connectors über den ganzen Aufruf samt Text; hier kommt allein der Vertragsfall hinzu (ZG-8) —
-  [slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md), davor.
+  [slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md), davor.
 - Begründung, Bericht und Audit-Ereignis einer TLS-Abweichung — geliefert mit
   [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md); ZG-11 belegt allein die Trennung je
   Ziel.
@@ -419,7 +419,7 @@ und §3 ist gegen seinen Bestand gelesen.
 Der Vertrag, über den eine Übergabe des Betreibers die Bindungen von `iam` überträgt, steht in der Spezifikation
 ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil B), und §3 führt
 Fälle und Mutationen. [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) und
-[slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) liegen in `done/`,
+[slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) liegen in `done/`,
 ebenso [slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) und
 [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md).
 

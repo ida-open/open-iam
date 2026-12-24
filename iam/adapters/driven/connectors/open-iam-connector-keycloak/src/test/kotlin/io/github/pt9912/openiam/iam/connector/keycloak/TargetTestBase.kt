@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.SecretValue
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.testing.ContractClock
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.Correlation
@@ -23,8 +24,10 @@ import io.github.pt9912.openiam.iam.api.TargetRef
 import io.github.pt9912.openiam.iam.api.WriteDecision
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.security.KeyStore
+import java.time.Duration
 import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -72,6 +75,15 @@ abstract class TargetTestBase {
     /** Gibt die Antworten frei, die [hang] hält; das Ende des Tests gibt sie frei. */
     private val released = CountDownLatch(1)
 
+    /** Das Tempo des Servers; der Connector misst seine Frist auf der Wanduhr. */
+    private val clock = ContractClock.wall()
+    private val held = CountDownLatch(1)
+    private val probing = CountDownLatch(1)
+    private val closed = CountDownLatch(1)
+
+    /** Der Port des Clients je Aufruf der Admin-API: gleich auf derselben Verbindung. */
+    protected val ports = ConcurrentHashMap<String, Int>()
+
     protected fun https(keys: KeyStore): HttpsServer = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         httpsConfigurator = HttpsConfigurator(serverTls(keys))
         executor = workers
@@ -82,6 +94,7 @@ abstract class TargetTestBase {
     @AfterEach
     fun stop() {
         released.countDown()
+        probing.countDown()
         server.stop(0)
         workers.shutdownNow()
     }
@@ -111,10 +124,54 @@ abstract class TargetTestBase {
         if (status == 201) exchange.responseHeaders.add("Location", "http://x/admin/realms/ziel/users/u-neu")
         if (status in 300..399) reply.location?.let { exchange.responseHeaders.add("Location", it) }
         reply.retryAfter?.let { exchange.responseHeaders.add("Retry-After", it.toString()) }
-        val bytes = reply.body.toByteArray()
-        exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
-        if (bytes.isNotEmpty()) exchange.responseBody.use { it.write(bytes) }
+        ports[key] = exchange.remoteAddress.port
+        reply.headersAfter?.let(clock::sleep)
+        deliver(exchange, status, reply)
         exchange.close()
+    }
+
+    /** Sendet Kopfzeilen und Text nach [Answer.flow]. */
+    private fun deliver(exchange: HttpExchange, status: Int, reply: Answer) {
+        val bytes = reply.body.toByteArray()
+        if (reply.flow == Flow.WHOLE) {
+            exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
+            exchange.responseBody.flush()
+            reply.textAfter?.let(clock::sleep)
+            if (bytes.isNotEmpty()) exchange.responseBody.use { it.write(bytes) }
+            return
+        }
+        val torn = reply.flow == Flow.TORN
+        exchange.sendResponseHeaders(status, if (torn) bytes.size.toLong() else ENDLESS)
+        exchange.responseBody.flush()
+        held.countDown()
+        if (torn) {
+            exchange.responseBody.write(bytes, 0, bytes.size / 2)
+            exchange.responseBody.flush()
+            return
+        }
+        if (reply.flow == Flow.HELD) probing.await()
+        try {
+            while (reply.flow == Flow.FLOODING) exchange.responseBody.write(ByteArray(CHUNK) { ' '.code.toByte() })
+            while (true) {
+                exchange.responseBody.write(' '.code)
+                exchange.responseBody.flush()
+                clock.sleep(DRIP)
+            }
+        } catch (gone: IOException) {
+            closed.countDown()
+        }
+    }
+
+    /** Wartet, bis der Server die Kopfzeilen einer Antwort ohne vollständigen Text gesendet hat. */
+    protected fun awaitHeld() = held.await()
+
+    /**
+     * Wartet, bis der Client die Verbindung einer Antwort ohne Ende ([Flow.HELD], [Flow.DRIPPING],
+     * [Flow.FLOODING]) geschlossen hat: Der Server sendet darauf Bytes, bis es scheitert.
+     */
+    protected fun awaitClosed() {
+        probing.countDown()
+        closed.await()
     }
 
     /** Antwort des Token-Endpunkts; mit [tokenRedirect] eine Weiterleitung dorthin. */
@@ -183,6 +240,11 @@ abstract class TargetTestBase {
         answer(key, status)
     }
 
+    /** Wie [answer], mit dem Verlauf aus [reply]. */
+    internal fun answer(key: String, reply: Answer) {
+        answers.getOrPut(key) { ArrayDeque() }.add(reply)
+    }
+
     /** Die nächste noch nicht festgelegte Antwort auf [key]; [retryAfter] ist ihr `Retry-After` in Sekunden. */
     protected fun answer(key: String, status: Int, body: String = "", retryAfter: Long? = null) {
         answers.getOrPut(key) { ArrayDeque() }.add(Answer(status, body, retryAfter))
@@ -220,14 +282,40 @@ abstract class TargetTestBase {
 
 /**
  * Eine Antwort des Testservers; [retryAfter] ist ihr `Retry-After` in Sekunden, [location] ihr Ort, den sie allein als
- * Weiterleitung trägt.
+ * Weiterleitung trägt. [flow] sagt, wie ihr Text folgt; [headersAfter] und [textAfter] verzögern die Kopfzeilen und
+ * danach den Text einer vollständigen Antwort.
  */
 internal data class Answer(
     val status: Int,
     val body: String = "",
     val retryAfter: Long? = null,
     val location: String? = null,
+    val flow: Flow = Flow.WHOLE,
+    val headersAfter: Duration? = null,
+    val textAfter: Duration? = null,
 )
+
+/** Der Text nach den Kopfzeilen. */
+internal enum class Flow {
+    WHOLE,
+
+    /** Angekündigt, aber es folgt keiner. */
+    HELD,
+
+    /** Je ein Byte in kurzen Abständen, ohne Ende. */
+    DRIPPING,
+
+    /** Große Stücke ohne Pause, ohne Ende. */
+    FLOODING,
+
+    /** Die Hälfte, dann schließt der Server die Verbindung. */
+    TORN,
+}
+
+/** Angekündigte Länge eines Texts, der nie vollständig wird. */
+private const val ENDLESS = 1L shl 40
+private const val CHUNK = 64 * 1024
+private val DRIP = Duration.ofMillis(20)
 
 private const val HANG = -1
 private const val DROP = -2
@@ -244,7 +332,8 @@ internal const val REQUIRED =
         """{"id":"r3","name":"query-users"},{"id":"r4","name":"view-users"}]"""
 private val SELF_TEST_KEY = Regex("GET /admin/realms/[^/?]+(/.*)")
 
-internal class Session(private val stopAt: Int = Int.MAX_VALUE) : ApplySession {
+/** `STOP` ab dem Ruf nach [stopAt] Rufen von `beforeWrite`; [asked] läuft bei jedem Ruf. */
+internal class Session(private val stopAt: Int = Int.MAX_VALUE, private val asked: () -> Unit = {}) : ApplySession {
     var writes = 0
     val delivered = mutableListOf<String>()
     val creations = mutableListOf<CreationProof>()
@@ -252,6 +341,7 @@ internal class Session(private val stopAt: Int = Int.MAX_VALUE) : ApplySession {
 
     override fun beforeWrite(): WriteDecision {
         order += "beforeWrite"
+        asked()
         return if (++writes > stopAt) WriteDecision.STOP else WriteDecision.PROCEED
     }
 

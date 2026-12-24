@@ -308,7 +308,7 @@ Zu R-23 ist die Antwort da: Jeder andere Bereich ist `CHECKPOINT_SEQUENCE_GAP`, 
 **Start** (`next` → `in-progress`): Der Nutzer hat den Bau am 2026-12-24 freigegeben. Die Spezifikation zum Restore
 und [ADR-0215](../../adr/0215-restore-eines-mandanten-mit-dem-audit-ereignis-festhalten.md) (`Accepted`) liegen auf
 `main`, das Startreview ist eingearbeitet. Offen ist allein:
-[slice-714](../in-progress/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) liegt in `done/`.
+[slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) liegt in `done/`.
 Beim Start ändert kein Slice in `in-progress/` den Startweg der Referenzanwendung oder das Paket `audit/chain` von
 `blf-security`.
 [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`. Er gehört zu
