@@ -58,7 +58,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Übernahme:** Ein Target nimmt die neutrale Schemadatei der Anwendung (Pflichtangabe), bestimmt daraus die
       Tabellen `pfm_` und `pfv_` je Typ (`SPEC-256` Nr. 9), richtet die fehlenden `pfv_` in einer Transaktion ein und
-      füllt sie. Führt die Datei keine `pfv_`, endet der Lauf mit Fehler (B1 bis B3, B6, B7, B9).
+      füllt sie. Führt die Datei keine `pfv_`, endet der Lauf mit Fehler (B1 bis B3, B6, B7, B9, B10).
 - [ ] **Abbruch:** Eine Instanz in `RUNNING` oder ein offenes `ObjectChanged.v2` bricht den Lauf vor jeder Wirkung ab;
       die Meldung nennt Art und Zahl, keine Werte (B4, B5, B8).
 
@@ -92,17 +92,29 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse neben `StandCauseUpgradePlan.kt`, das eine neue Tabelle mit Fremdschlüssel und Index bindet) | neu | Schemadatei lesen und prüfen, Ergänzung ableiten |
-| ebenda `Referenzschema.kt` | update | Profile des Laufs, Pflichtangaben |
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/` (neue Klasse nach dem Muster von `PostgresStandCauseUpgrade.kt`) | neu | Sperren, Prüfung und Übernahme |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/`: neue Klasse `ValueFormUpgradePlan` neben `StandCauseUpgradePlan.kt` | neu | Pflichtangaben und Schemadatei prüfen, je `pfv_` das Schemapaar für den Generator schreiben, sein DDL lesen |
+| ebenda `Referenzschema.kt` | update | Profile `value-form-upgrade-plan` und `value-form-upgrade` |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/`: neue Klasse `PostgresValueFormUpgrade` neben `PostgresStandCauseUpgrade.kt` | neu | Sperren, Prüfung und Übernahme in einer Transaktion |
 | ebenda `AdvisoryLockKeys.kt` | update | Schlüssel der Sperre des Upgrades |
-| `tools/repo/` (neues Skript), `tools/repo/gradle.sh`, `repo.mk` | neu / update | Target, Skript, Profil |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse neben `StandCauseUpgradePlanTest.kt`), `ToolConnectionTest.kt` | neu / update | B7; Kennwort der neuen Adresse bleibt verborgen |
-| `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (neue Klasse neben `StandCauseUpgradeIntegrationTest.kt`, Ausgangsstand unter `fixtures/ddl/`), `src/test/`: `DdlFixtureQuellen.kt` | neu / update | B1 bis B6, B8, B9; Quelle des Ausgangsstands |
+| `tools/repo/`: neues Skript `value-form-upgrade.sh`, dazu `tools/repo/gradle.sh`, `repo.mk` | neu / update | Target `value-form-upgrade`, Ablauf Paar, Generator, Übernahme |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`: neue Klasse `ValueFormUpgradePlanTest`, dazu `ToolConnectionTest.kt` | neu / update | B7; Kennwort der neuen Adresse bleibt verborgen |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/`: neue Klasse `FormtabelleDerWerteUpgradeIntegrationTest`, `PersistenzTestumgebung.kt`; `blf/adapters/driven/blf-persistence-postgresql/src/test/`: `DdlFixtureQuellen.kt`, `AdvisoryLockKeysTest.kt` | neu / update | B1 bis B6, B8 bis B10; Quelle der Fixtures; Schlüssel der Sperre |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/`: Ausgangsstand `formtabellen-vorher` und je `pfv_` ein Migrationspaar | neu | Ausgang mit einem klein und einem mit Großbuchstaben geschriebenen stabilen Attribut an einem Typ und einem stabilen Attribut am Typ ohne Objekte; DDL aus dem Generator |
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | Bedienung |
 | `harness/README.md` §Sensors, `harness/sensors/`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Targetzeile, Beschreibung der neuen Fälle, Matrix, Stempel aus den Läufen |
 
-**Größe:** etwa 4 Kotlin-Dateien im Hauptcode und 4 in den Tests.
+**Größe:** etwa 4 Kotlin-Dateien im Hauptcode und 6 in den Tests.
+
+**Abgleich mit dem Code beim Start (2026-12-24).** Die Aussagen dieses Abschnitts zu `RegisteredTableNames`,
+`SnapshotSchemaTables`, den Spalten von `blf_outbox`, `blf_expected_event` und `blf_process_instance` und zu `state`
+stimmen am Stand `f1f59b81a`. Drei Ergänzungen ohne neue Festlegung:
+
+- Die Schemadatei führt CHECK-Ausdrücke für `ENUM`; der Ressourcenleser des Adapters weist sie ab. Gelesen wird sie
+  deshalb wie in `StandCauseUpgradePlan` in der Referenzanwendung.
+- Das Paar für den Generator führt je `pfv_` allein die Tabelle ihres Fremdschlüssels, einmal ohne und einmal mit der
+  `pfv_`. Die Migrationspaare der Fixtures haben dieselbe Form.
+- Eine Installation ohne das Prozessmodul führt weder `blf_process_instance` noch `blf_expected_event`. Dort läuft
+  keine Instanz, und das Merkmal nach (a) entfällt; die Merkmale (b) und (c) gelten.
 
 **Schemadatei als Pflichtangabe.** Die Upgrade-Targets ohne Schemaangabe (Berechnungsstand, Vermerke,
 Prozessaktivierung) legen Tabellen mit festem Namen an. `make stand-cause-upgrade-plan` verlangt die Schemadateien.
@@ -120,6 +132,11 @@ obwohl `pfm_` Zeilen führt, bricht er ab.
 **DDL.** Das gepinnte d-migrate erzeugt es aus der Datei, je `pfv_` getrennt; der Lauf wendet allein das der fehlenden
 Tabellen an.
 
+**Reihenfolge.** Der Lauf steht vor jeder anderen Migration, die `pfv_` anlegt; die Bedienung sagt es zuerst. Fehlt zu
+einer `pfv_` der Datei die `pfm_` oder die Tabelle `obj_` in der Datenbank, legt der Lauf diese `pfv_` nicht an, sondern
+nennt sie als Aufgabe der übrigen Migration. Führt die Historie für ein solches Attribut dennoch Werte der Form
+`D1.<keyId>.<mac>`, bricht er ab. Fehlt danach keine andere `pfv_`, endet er ohne Wirkung.
+
 **Sperren.** Der Lauf nimmt zuerst die Sperre des Upgrades und `ACCESS EXCLUSIVE` auf alle Tabellen des Ausgangs, danach
 prüft er.
 
@@ -135,7 +152,7 @@ ist.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| B1 | Objekt mit geltendem Wert und Formen unter `k1` und `k2`; `attributeId` einmal klein geschrieben, einmal mit Großbuchstaben | beide Zeilen aus `pfm_` stehen unter der Form des geltenden Werts | Integration | Ablage unter der jeweiligen Form; Hexziffern aus dem Namen der Spalte gebildet |
+| B1 | Objekt mit geltendem Wert und Formen unter `k1` und `k2`; `attributeId` einmal klein geschrieben, einmal mit Großbuchstaben; eine frühere Version führt das Attribut zusätzlich in anderer Schreibung | beide Zeilen aus `pfm_` stehen unter der Form des geltenden Werts; dieser Schlüssel zählt nicht | Integration | Ablage unter der jeweiligen Form; Hexziffern aus dem Namen der Spalte gebildet; Vergleich ohne Unterschied der Schreibung |
 | B2 | frühere Version mit anderem Wert; dieselbe Form in mehreren Versionen; auch eine Form gleich der des geltenden Werts | je verschiedener Form eine Zeile unter sich selbst, mit der `keyId` aus der Form; die Zeilen des geltenden Werts aus `pfm_` bleiben | Integration | frühere Versionen fehlen; Lauf scheitert an der doppelten Form |
 | B3 | Version ohne Wert, `TOKENIZED`-Wert, Klartext einer Version vor der Deklaration; zweiter Mandant mit gleicher Kennung | keine Zeile für die ersten drei; übernommen werden allein Werte der Form `D1.<keyId>.<mac>`; Zeilen je Mandant getrennt | Integration | jeder Wert wird übernommen; Mandant fehlt |
 | B4 | Instanz in `RUNNING`; je eine in `COMPLETED`, `FAILED`, `ABORTED` | `RUNNING` bricht ab, Tabelle nicht angelegt, die Meldung nennt Art und Zahl, keine Werte; die übrigen brechen nicht ab | Integration | Prüfung auf `RUNNING` fehlt; jede Instanz bricht ab |
@@ -145,12 +162,13 @@ ist.
 | B7 | Datei ohne `pfv_`; `pfv_` ohne zugehörige `pfm_` oder ohne die Tabelle `obj_` ihres Fremdschlüssels; Angabe der Datei oder der Frist fehlt | Fehler vor der Verbindung | Unit | leere Menge gilt als Erfolg; je Angabe: Vorgabewert statt Fehler |
 | B8 | eine zweite Verbindung hat eine Instanz in `RUNNING` geschrieben und noch nicht festgeschrieben, wenn der Lauf beginnt | der Lauf wartet und bricht nach ihrem Commit ab | Integration | Prüfung vor der Sperre |
 | B9 | `pfm_` mit Zeilen, aber kein Schlüssel der Historie ergibt ihre Hexziffern; ein Ziel mit zwei `pfv_`, von denen eine besteht | im ersten Fall Abbruch ohne Wirkung; im zweiten entsteht und füllt sich allein die fehlende, die andere bleibt unverändert | Integration | Attribut ohne Treffer wird übergangen; eine vorhandene Tabelle beendet den Lauf |
+| B10 | (a) zwei stabile Attribute in der Datei, `pfm_` nur für eines vorhanden; (b) wie (a), aber die Historie führt Formen des anderen | (a) die `pfv_` des vorhandenen entsteht und ist gefüllt, die andere fehlt und ist genannt; (b) Abbruch ohne Wirkung | Integration | (a) fehlende `pfm_` bricht ab; oder die leere `pfv_` wird angelegt; (b) Historie nicht gelesen |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-256` Nr. 9 f) Satz 1: Zeilen aus `pfm_` unter der Form des geltenden Werts | B1 |
+| `SPEC-256` Nr. 9 f) Satz 1: Zeilen aus `pfm_` unter der Form des geltenden Werts | B1, B10 |
 | f) Satz 1: jede Form einer früheren Version unter sich selbst | B2, B3 |
 | f) Satz 2: Abbruch bei `RUNNING` oder offenem `ObjectChanged.v2`, ohne Wirkung | B4, B5, B6, B8 |
 | f) Satz 3: Grund | Ausnahme: Begründung, keine Zusage |
@@ -162,7 +180,7 @@ ist.
 | `SPEC-402` Nr. 3 c), `SPEC-462` Nr. 6 c), `SPEC-492` Nr. 3 a): abgeschlossen verarbeitet | B5 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Konsequenzen: Zeitpunkt ohne laufende Instanz und ohne offenes Ereignis; nur eigene Form | B2, B4, B5 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function | Ausnahme: Keine Zeile dort prüft den Bestand; Träger ist diese Matrix |
-| DoD Übernahme: Pflichtangabe, Fehler ohne `pfv_`, eine Transaktion, füllen | B7, B6, B1 bis B3, B9 |
+| DoD Übernahme: Pflichtangabe, Fehler ohne `pfv_`, eine Transaktion, füllen | B7, B6, B1 bis B3, B9, B10 |
 | DoD Abbruch vor jeder Wirkung | B4, B5, B8 |
 | DoD Abbruch: Meldung nennt Art und Zahl, keine Werte | B4, B5 |
 
@@ -239,7 +257,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert
 `blf-persistence-postgresql`, die Referenzanwendung und `tools/repo`.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: keine passende offene Beobachtung.
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start am 2026-12-24
+gegen das [Register](../observations/README.md) wiederholt: keine offene Beobachtung zum Gegenstand. Für den Lauf
+beachtet: `BEO-ALL/plan-nach-code`, `BEO-ALL/fitness-mutation-wirkungslos`, `BEO-ALL/anleitung-nennt-weg-ohne-fall`.
 
 Alle berührten Sub-Areas GF.
