@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
 import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
@@ -199,6 +200,7 @@ class ObjectMutationLockDurchstichTest {
         grants = grants, registry = registry,
             identityLookupKeys = ReferenzStartarchiv.keys,
             identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+            pseudonymKeys = MemoryPseudonymKeys(null),
             clock = { now },
         lease = { take -> { take().let { probe?.observe(it) ?: it } } },
     )

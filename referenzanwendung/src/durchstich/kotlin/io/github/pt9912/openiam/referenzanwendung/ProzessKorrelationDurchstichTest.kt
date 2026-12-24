@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.ResultSet
@@ -217,6 +218,7 @@ private class KorrelationsMandant(
         registry = registry,
         identityLookupKeys = ReferenzStartarchiv.keys,
         identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        pseudonymKeys = MemoryPseudonymKeys(null),
         grants = listOf(
             Grant("iam-admin", "object.create", CONTRACT_TYPE),
             Grant("iam-admin", "object.update", CONTRACT_TYPE),

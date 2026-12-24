@@ -11,8 +11,8 @@ import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 /**
  * Bedingte Pflichtverträge der Engine beim Start (SPEC-388 Nr. 1). `PolicyDataSource` ist verlangt, wenn die
  * ausgelieferte Policy gebunden ist ([modelPolicyBound]) oder ein Typ aus [snapshots], gleich welcher, ein Attribut mit
- * `DETERMINISTIC` führt. `TOKENIZED` allein verlangt sie nicht. Grenze: Die Ports nach SPEC-236 stehen nicht in diesem
- * Plan; ihre Bindung prüft die Komposition.
+ * `DETERMINISTIC` führt. `TOKENIZED` allein verlangt sie nicht. Grenze: `PseudonymKeyProvider` und `PseudonymVault` stehen
+ * nicht in diesem Plan; die Komposition verlangt sie selbst, bei jedem pseudonymisierten Attribut (SPEC-235 Nr. 1).
  */
 class EngineInitializationPorts(
     snapshots: Collection<SchemaSnapshot>,

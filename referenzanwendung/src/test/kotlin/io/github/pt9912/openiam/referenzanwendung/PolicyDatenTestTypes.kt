@@ -32,3 +32,11 @@ object RueckfuehrbarTestTypes : TypeModuleProvider {
 
 @ObjectType("contract_token")
 private data class TokenObject(@Pseudonymized(PseudonymizationMode.TOKENIZED) val token: String?)
+
+/** Testtyp `contract_stable`, dessen einziges pseudonymisiertes Attribut stabil ist. */
+object DeterministischTestTypes : TypeModuleProvider {
+    override val types: List<Class<*>> = listOf(StableObject::class.java)
+}
+
+@ObjectType("contract_stable")
+private data class StableObject(@Pseudonymized(PseudonymizationMode.DETERMINISTIC) val pseudonym: String?)

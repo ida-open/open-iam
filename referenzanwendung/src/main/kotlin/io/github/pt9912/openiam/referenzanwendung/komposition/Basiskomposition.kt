@@ -227,6 +227,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * behalten ihren Standardwert.
  * [policyDataSource] bildet die `PolicyDataSource` zu den registrierten Typen. Die Komposition ruft sie allein, wenn
  * [EngineInitializationPorts] sie verlangt, und endet ohne Ergebnis mit `PORT_NOT_CONFIGURED` (SPEC-388 Nr. 1).
+ * Führt ein registrierter Typ, gleich welcher, ein pseudonymisiertes Attribut, verlangt der Bau [pseudonymKeys]
+ * (SPEC-235 Nr. 1).
  * Mit [calculationMessaging] legt der verifizierte Nachrichteneingang die Neuberechnungsaufträge an. Die
  * Objektmutation hält dafür die offenen Eingaben. Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe
  * nach SPEC-408.
@@ -274,11 +276,11 @@ class Basiskomposition(
     private val typeRegistry = registry ?: LEGACY_REGISTRY
 
     init {
-        if (registry?.snapshot("identity")?.propertyDefinitions.orEmpty().any {
-                it.pseudonymization != Pseudonymization.NONE
-            }
-        ) {
-            if (pseudonymKeys == null) throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
+        val pseudonymized = typeRegistry.snapshots.any { type ->
+            type.propertyDefinitions.any { it.pseudonymization != Pseudonymization.NONE }
+        }
+        if (pseudonymized && pseudonymKeys == null) {
+            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
         }
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
         if (eventRetentionDays <= 0) {

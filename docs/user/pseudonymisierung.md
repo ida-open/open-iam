@@ -20,6 +20,7 @@ Mandanten (Berechtigungen, Rückführung).
    gesiegelt).
 2. **Binden Sie an:** `blf-security` (Verfahren, Rückführung, Läufe), `PseudonymKeyProvider` (Ihre
    Schlüsselverwaltung) und `PseudonymVault`. Den Tresor-Adapter liefert `blf-persistence-postgresql`.
+   Beide Ports braucht jede Installation, in der irgendein registrierter Typ ein Attribut mit `@Pseudonymized` führt.
    Führt ein registrierter Typ ein Attribut mit `DETERMINISTIC`, binden Sie auch `PolicyDataSource` an, mit und ohne
    `blf-policy`; die Umsetzung liefert derselbe Adapter. `EngineInitializationPorts` aus `blf-engine` nennt den Bedarf
    zu Ihren Typen.
