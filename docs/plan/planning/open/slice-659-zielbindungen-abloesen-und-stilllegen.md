@@ -36,7 +36,7 @@ Stilllegung), [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-au
 [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (erneute Übernahme)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3, Nr. 5 und Nr. 7 · `SPEC-676` Nr. 1 d) und g) · `SPEC-677` Nr. 2, Nr. 6
-und Nr. 7 f) · `SPEC-678` Nr. 1 (Zeitgrenzen und TLS je Ziel) · `SPEC-451` Nr. 4 · `SPEC-357` Nr. 4 · `ARC-222`,
+und Nr. 7 f) · `SPEC-678` Nr. 1 (Zeitgrenzen, TLS und SSH je Ziel) · `SPEC-451` Nr. 4 · `SPEC-357` Nr. 4 · `ARC-222`,
 `ARC-223` · `SPEC-681`, `SPEC-682`
 
 **Verantwortlich:** —
@@ -184,6 +184,7 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Wirksame Freigabe nach der Ablösung | B, `PRV-CT-159` | Nachfolgerin: Stand ihrer Vorlage. Vorgängerin in `RETIRED`: ihr bisheriger Wert, `proposedBy` und `approvedBy` unverändert | Ablösung setzt den Wert an der Vorgängerin; Ablösung leert `approvedBy` der Vorgängerin |
 | Zeitgrenzen nach der Ablösung | B, Zusatz nach `SPEC-678` Nr. 1, „Zeitgrenzen je Ziel“ | Einbindung mit 35 s, Vorgängerin mit einem Eintrag in `bindingTimeouts` über 100 s, `apply` liest 230 s: Nach der Ablösung trägt jede Session der Nachfolgerin die 35 s, und ihr Aufruf wird gesendet. Eigener Lauf mit einem Eintrag für die Nachfolgerin, schon beim Start angegeben: Es gelten seine Werte | Eintrag der Vorgängerin geht auf die Nachfolgerin über: Der Rest reicht nicht; Eintrag ohne bestehende Zielbindung beim Start verworfen |
 | TLS nach der Ablösung | B, `PRV-CT-205`, Session (d) | Vorgängerin mit eigenem Eintrag für Anker und Abweichung, Nachfolgerin ohne: Jede Session der Nachfolgerin trägt die globalen Werte und die Anker der Einbindung | Eintrag der Vorgängerin gilt für die Nachfolgerin |
+| SSH nach der Ablösung | B, `PRV-CT-208`, Bericht, Nachfolgerin | Vorgängerin mit `RSA_SHA2` und `passwordLogin`, Nachfolgerin ohne Eintrag: Jede Session der Nachfolgerin trägt die Voreinstellung, für sie entsteht weder Ereignis noch Eintrag in `sshDeviations` | Eintrag der Vorgängerin gilt für die Nachfolgerin |
 | Kein Betrieb nach der Stilllegung | B, `PRV-CT-78` | Bestandslauf und neuer Bedarf sind `BINDING_NOT_ACTIVE`, der Bedarf mit Rollback der fachlichen Änderung | Bestandslauf beginnt; fachliche Änderung bleibt bestehen |
 | `RETIRED` ist endgültig | B, `PRV-CT-78` | Vorlage, Freigabe, Sperre und erneute Stilllegung sind `BINDING_NOT_ACTIVE`, auditiert, Zustand unverändert | je Operation: gelingt an einer stillgelegten Bindung |
 | Kein Befund für Stillgelegtes | B, `PRV-CT-78` | `findings` ist leer, der Bericht der Initialisierung nennt die Bindung nicht, auch ohne Zuordnung | `findings` nennt `BINDING_VIOLATION` in `RETIRED` |
