@@ -74,7 +74,7 @@ und jede Definition im Kreis über ein deklariertes Ereignis beginnt.
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| E-1 | LOW | Satz (a) nennt allein `RESUME`. Auch `CANCEL_DELETION` führt zurück nach `ACTIVE`, und bei der Löschung entfernt der Löschlauf die Zeile unverarbeitet. I5 prüft beides nicht. | SPEC-301 Nr. 5 b) und Nr. 6, LH-FA-37 c) | §3 (a), I5 | ja, Unit | fehlende Randlage |
+| E-1 | LOW | Satz (a) nennt allein `RESUME`. Auch `CANCEL_DELETION` führt zurück nach `ACTIVE`, und bei der Löschung entfernt der Löschlauf die Zeile unverarbeitet. I5 prüft beides nicht. | SPEC-301 Nr. 5 b) und Nr. 6, [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) c) | §3 (a), I5 | ja, Unit | fehlende Randlage |
 | E-2 | LOW | Satz (b) nennt für `WaitingProcesses` allein SPEC-462 Nr. 6 a) und c). Festlegung 5 und I11 führen dort auch den festgelegten Abbruch aus. | SPEC-005 Nr. 4 c) | §3 (b) | ja, am Text | unvollständiger Vertrag |
 | E-3 | LOW | I13 prüft spätere Zeilen desselben Mandanten, nicht den nächsten Mandanten im selben Lauf. SPEC-486 Nr. 1 b) nennt als Fehler, der andere nicht aufhält, allein `PERSISTENCE_UNAVAILABLE`; hier scheitert die Zeile anders. | SPEC-486 Nr. 1 | §3, I13 | ja, Unit | fehlende Randlage |
 | E-4 | LOW | I8 wird nur zuverlässig rot, wenn der Test die Überschneidung steuert. Ohne Barriere hängt die Verklemmung vom Zufall ab. | Reviewer-Rolle, Mutation je Zelle | §3, I8 | ja, E2E | Mutation ohne sichere Wirkung |
@@ -113,7 +113,7 @@ ein Aufruf je Verbraucher.“
 
 | Geprüft | Ergebnis |
 |---|---|
-| Satz (a) gegen LH-FA-37 b) | ohne Befund: „seine Daten bleiben unverändert“, Aufträge ruhen und laufen nach dem Aufheben; SPEC-301 Nr. 6 a) nennt Prozesse ausdrücklich |
+| Satz (a) gegen [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) b) | ohne Befund: „seine Daten bleiben unverändert“, Aufträge ruhen und laufen nach dem Aufheben; SPEC-301 Nr. 6 a) nennt Prozesse ausdrücklich |
 | Satz (a) gegen die weitere Zustellung bestätigter Ereignisse | ohne Befund: Sie gilt den Verbrauchern, der Satz trennt beide |
 | Sperre und Verlust: Zeile ohne `sentAt` | ohne Befund: Sie läuft nach SPEC-492 Nr. 4 nicht ab |
 | Satz (b): Paket, Zuständigkeit, Bindung allein mit `blf-process` | ohne Befund |
