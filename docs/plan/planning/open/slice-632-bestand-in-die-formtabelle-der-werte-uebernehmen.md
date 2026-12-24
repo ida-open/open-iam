@@ -43,7 +43,7 @@ gibt noch kein Release; betroffen sind heute nur Entwicklungsbestände.
 - Keine Formen für frühere Werte unter weiteren Schlüsseln — sie sind ohne Klartext nicht bildbar; eine frühere
   Version erhält nur ihre eigene Form.
 - Keine Spalte für `stepDeferrals` —
-  [slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md).
+  [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md).
 
 ## 2. Definition of Done
 

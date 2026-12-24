@@ -91,6 +91,23 @@ Eine Prozessinstanz führt einen Prozess aus einem aktiven Regelpaket Schritt f�
 
 `COMPLETED`, `FAILED` und `ABORTED` sind Endzustände; aus keinem führt ein Übergang zurück.
 
+**Ausfall der Schlüsselverwaltung oder der Policy:** Scheitert ein Schritt mit `PSEUDONYMIZATION_UNAVAILABLE`,
+`POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`, zählt der Durchlauf nicht als Versuch. Die Instanz bleibt `RUNNING`
+und wiederholt den Schritt ohne Höchstzahl; die Wartezeit wächst von 2 Sekunden auf höchstens 5 Minuten. Ein Entzug, der
+daran wartet, wirkt nach der Behebung genau einmal, vorher nicht. Abstürze zählen auch während eines Ausfalls als
+Versuch: Bricht der ausführende Prozess an einem Schritt so oft ab, wie Versuche erlaubt sind, endet die Instanz
+`FAILED`, und ein Entzug bleibt aus.
+
+- **Erkennen:** Der Zähler `blf.process.step.deferred` steigt je Durchlauf um 1; `code` nennt die Ursache. Je Durchlauf
+  gibt es einen Logeintrag mit `tenant_id`, `correlation_id`, `instance_id`, `step_id` und `code`. Alarmieren Sie, wenn
+  der Zähler fortgesetzt steigt. Ohne gebundenen Beobachtungs-Adapter gibt es nur die Logeinträge.
+- **Beheben:** Bei `PSEUDONYMIZATION_UNAVAILABLE` prüfen Sie Schlüsselverwaltung, Tresor und Schlüsselbestand. Bleibt
+  der Code bei einer einzelnen Instanz, obwohl die Schlüsselverwaltung antwortet, kann eine gespeicherte Form beschädigt
+  sein. Bei den Codes der Policy gehen Sie nach
+  [Wenn die Policy ausfällt](autorisierung-einrichten.md#wenn-die-policy-ausfällt) vor.
+- **Danach** ist nichts zu tun: Die Instanz läuft spätestens nach 5 Minuten weiter. Soll sie nicht weiterlaufen, legen
+  Sie den Abbruch der Definition mit `processAborts` fest.
+
 **Unbestimmtes Attribut:** Liest ein Schritt ein unbestimmtes Attribut des auslösenden Objekts, zählt das als
 gescheiterter Versuch. Ein Entzug, der schon beim Ereignis feststand, wirkt trotzdem; die Bedingungen stehen unter
 [Befehle eines Prozesses](regelpakete.md#nachschlagen-befehle-eines-prozesses).

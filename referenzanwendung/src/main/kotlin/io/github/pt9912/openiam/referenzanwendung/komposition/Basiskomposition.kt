@@ -464,6 +464,7 @@ class Basiskomposition(
                 { tx, tenantId, typeId, objectId -> objectStore.find(tx, tenantId, typeId, objectId, forUpdate = true) },
                 objectPersistence.versionProvenance, evaluation,
             ),
+            observability = archiveObservability,
         )
     }
 

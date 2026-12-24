@@ -60,7 +60,7 @@ führt.
   [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
   [slice-648](slice-648-entzug-im-zweifel.md).
 - Keine ungezählte Wiederholung bei einem Ausfall —
-  [slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
+  [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
   hier steht allein, dass ein Ausfall kein Weiterlaufen auslöst.
 - Kein Weiterlaufen, wenn ein anderes Objekt den Wert belegt, für andere Auslöser als `ObjectChanged.v2` und für einen
   Entzug, den allein eine Activity ausführt:

@@ -459,7 +459,7 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
 
     /**
      * V8: N scheitert ohne unbestimmtes Attribut, am Befehl und am Regelschritt, auch mit dem Code des unbestimmten.
-     * Kein Entzug folgt aus O; ein Ausfall der Policy zählt keinen Versuch.
+     * Kein Entzug folgt aus O; ein Ausfall der Policy oder der Pseudonymisierung zählt keinen Versuch.
      */
     @Test
     fun `ein anderer Fehler des gesperrten Stands bleibt ohne Entzug`() {
@@ -472,7 +472,9 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
             state(2, "k" to "ja", by = p3)
             if (atRule) storedFailure = BlfException(code) else lockedFailure = BlfException(code)
             assertEquals(StepOutcome.RETRY, stepAssign(id))
-            assertEquals(if (code == ErrorCode.POLICY_UNAVAILABLE) 0L else 1L, instance(id).stepAttempts, "$code")
+            val deferred = code in setOf(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, ErrorCode.POLICY_UNAVAILABLE)
+            assertEquals(if (deferred) 0L to 1L else 1L to 0L,
+                instance(id).let { it.stepAttempts to it.stepDeferrals }, "$code")
             assertNoEffect(id, "$code $atRule")
         }
     }

@@ -35,7 +35,8 @@ internal sealed interface WaitChange {
         override fun fields() = mapOf(
             "status" to TypedValue.Text(if (terminal) ProcessKernel.COMPLETED else ProcessKernel.RUNNING),
             "current_step" to TypedValue.Text(following), "wait_until" to deadline,
-            "step_attempts" to TypedValue.Integer(0), "next_run_at" to RecordValue.DateTime(now),
+            "step_attempts" to TypedValue.Integer(0), "step_deferrals" to TypedValue.Integer(0),
+            "next_run_at" to RecordValue.DateTime(now),
         ) + consumed?.fields().orEmpty()
     }
 }
@@ -58,13 +59,17 @@ internal sealed interface InstanceTransition {
         final override val current get() = context.current
     }
 
+    /** Trägt [current] noch eine Lease, endete ihr Versuch ohne Buchung und zählt: `stepDeferrals` beginnt neu. */
     class Claim(context: ContinueProcess, private val leaseUntil: Instant) : Progress(context) {
         val taken get() = current.copy(
             stepAttempts = current.stepAttempts + 1, leaseVersion = current.leaseVersion + 1,
             nextRunAt = leaseUntil, leaseUntil = leaseUntil,
+            stepDeferrals = if (current.leaseUntil == null) current.stepDeferrals else 0,
         )
         override fun fields() = mapOf(
-            "step_attempts" to TypedValue.Integer(taken.stepAttempts), "lease_version" to TypedValue.Integer(taken.leaseVersion),
+            "step_attempts" to TypedValue.Integer(taken.stepAttempts),
+            "step_deferrals" to TypedValue.Integer(taken.stepDeferrals),
+            "lease_version" to TypedValue.Integer(taken.leaseVersion),
             "lease_until" to RecordValue.DateTime(leaseUntil), "next_run_at" to RecordValue.DateTime(leaseUntil),
         )
     }
@@ -81,7 +86,7 @@ internal sealed interface InstanceTransition {
         override fun fields() = mapOf(
             "status" to TypedValue.Text(if (following == ProcessDefinition.END) ProcessKernel.COMPLETED else ProcessKernel.RUNNING),
             "current_step" to TypedValue.Text(following), "results" to ProcessInstances.encodeResults(results),
-            "step_attempts" to TypedValue.Integer(0), "lease_until" to null,
+            "step_attempts" to TypedValue.Integer(0), "step_deferrals" to TypedValue.Integer(0), "lease_until" to null,
             "wait_until" to waitingDeadline(context.definition, following, now), "next_run_at" to RecordValue.DateTime(now),
         ) + path?.fields().orEmpty() + originalState()
 
@@ -106,21 +111,26 @@ internal sealed interface InstanceTransition {
 
     class FailedAttempt(
         private val authority: ProcessAuthority.Package, override val current: ProcessInstance,
-        private val attempts: Long, private val retryAt: Instant,
+        private val attempts: Long, private val deferrals: Long, private val retryAt: Instant,
     ) : InstanceTransition {
         override val tx get() = authority.tx
         init { authority.requireInstance(current) }
         override fun fields() = mapOf(
-            "lease_until" to null, "step_attempts" to TypedValue.Integer(attempts), "next_run_at" to RecordValue.DateTime(retryAt),
+            "lease_until" to null, "step_attempts" to TypedValue.Integer(attempts),
+            "step_deferrals" to TypedValue.Integer(deferrals), "next_run_at" to RecordValue.DateTime(retryAt),
         )
     }
 
+    /** Ende nach einem gezählten Versuch. */
     class ExpiredBudget(
         private val authority: ProcessAuthority.Package, override val current: ProcessInstance,
     ) : InstanceTransition {
         override val tx get() = authority.tx
         init { authority.requireInstance(current) }
-        override fun fields() = mapOf("status" to TypedValue.Text(ProcessKernel.FAILED), "lease_until" to null)
+        override fun fields() = mapOf(
+            "status" to TypedValue.Text(ProcessKernel.FAILED), "lease_until" to null,
+            "step_deferrals" to TypedValue.Integer(0),
+        )
     }
 
     /** Ende ohne Versuchszählung bei einer ungültigen gespeicherten Menge eines Regelresultats (SPEC-457 Nr. 6 e)). */

@@ -26,10 +26,10 @@ import org.junit.jupiter.api.extension.ExtendWith
 /**
  * Der Vorschritt `postgresql-record-types.sql` des Adapters konvertiert die alten Referenzspalten der Altform
  * `record-types-legacy.sql` auf einer leeren Datenbank; die Hinwege der Migrationspaare `process-waiting-upgrade`,
- * `process-start-key-upgrade` und `process-original-state-upgrade` mit dem Nachschritt
- * `postgresql-process-start-key.sql` ergänzen danach das Prozessschema, und der Katalog gleicht dem einer Kopie von
- * `referenzschema`; `iam_account_creation` gleicht nach dem Vorschritt der Tabelle in `upgrade-vorher`, dem Ausgang des
- * Migrationspaars `account-creation-upgrade`.
+ * `process-start-key-upgrade`, `process-original-state-upgrade` und `process-step-deferrals-upgrade` mit dem
+ * Nachschritt `postgresql-process-start-key.sql` ergänzen danach das Prozessschema, und der Katalog gleicht dem einer
+ * Kopie von `referenzschema`; `iam_account_creation` gleicht nach dem Vorschritt der Tabelle in `upgrade-vorher`, dem
+ * Ausgang des Migrationspaars `account-creation-upgrade`.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @ExtendWith(MitPersistenzUmgebung::class)
@@ -124,7 +124,7 @@ class PostgresRecordMigrationIntegrationTest {
     }
 
     /**
-     * Vorschritt, die drei Prozess-Hinwege und der Nachschritt ergeben den Katalog einer Neuinstallation. Die
+     * Vorschritt, die vier Prozess-Hinwege und der Nachschritt ergeben den Katalog einer Neuinstallation. Die
      * Bestandsinstanz bekommt ihren gewöhnlichen Startschlüssel; Ereignisversion, Urheber und die übrigen neuen Spalten
      * bleiben SQL-NULL.
      *
@@ -132,7 +132,10 @@ class PostgresRecordMigrationIntegrationTest {
      */
     @Test
     fun `Vorschritt und neutrales Prozessupgrade ergeben den Katalog einer Neuinstallation`() {
-        val pairs = listOf("process-waiting-upgrade", "process-start-key-upgrade", "process-original-state-upgrade")
+        val pairs = listOf(
+            "process-waiting-upgrade", "process-start-key-upgrade", "process-original-state-upgrade",
+            "process-step-deferrals-upgrade",
+        )
         val upgrade = pairs.map(PersistenzTestumgebung::hinweg) +
             checkNotNull(javaClass.getResource("/META-INF/open-iam/postgresql-process-start-key.sql")).readText()
         legacy().use { installed ->
@@ -333,7 +336,7 @@ class PostgresRecordMigrationIntegrationTest {
         val PROCESS_UPGRADE_COLUMNS = setOf(
             "awaited", "execution_pending", "execution_generation", "execution_retry_at", "execution_attempts",
             "wait_until", "trigger_object_version", "trigger_causes", "path_changes", "branch_returns", "follow_up_of",
-            "original_state", "own_writes", "start_revision", "block_waits",
+            "original_state", "own_writes", "start_revision", "block_waits", "step_deferrals",
         )
         val AUDIT_TABLES = listOf("blf_audit", "blf_installation_audit_event")
         val CATALOG_TABLES = CORRELATION_TABLES - AUDIT_TABLES - ORDER +
