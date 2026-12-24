@@ -248,7 +248,10 @@ baut.
 
 **Nicht im ersten Signaturstand:** TLS je Ziel, also `trustAnchors` und `bindingTransport` an `ConnectorBinding` und
 `TargetSession.transport`. [ADR-0216](../../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md) ist entschieden; die
-Felder kommen mit [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md).
+Felder kommen mit [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md). Ebenso fehlt SSH:
+`TargetSession.ssh`, `BindingTransport.ssh` und `ssh` in `TargetSession.endpoints` kommen nach
+[ADR-0217](../../adr/0217-ssh-zu-zielsystemen.md) mit
+[slice-725](slice-725-ssh-je-zielbindung-einstellen-und-durchsetzen.md).
 
 Was ein späterer Teil ergänzt:
 
@@ -262,6 +265,7 @@ Was ein späterer Teil ergänzt:
 | slice-656 | Leseoperationen des Driving Ports, `BindingView`, `ResourceView` mit `identityChanged` und `previousFoundElsewhere`, `OrderSummary` | Eigene Operationen, die kein Connector umsetzt; ohne Lesesicht wären sie ein Vertrag ohne Fall |
 | slice-657 | `TargetSession.endpoints`, `BindingView.accessId` | Die Gegenstellen kommen aus der Zuordnung des Betreibers (`SPEC-357`), die dort entsteht; bis dahin läuft allein der Fake-Connector mit einer Quelle im Test |
 | slice-720 | `ConnectorBinding.trustAnchors`, `ConnectorBinding.bindingTransport`, `BindingTransport`, `TargetSession.transport` | Der Typ kommt mit slice-717 aus `blf-api`. Bis slice-720 läuft allein der Fake-Connector, und eine Angabe, die niemand beachtet, wäre hier ein Übergangsfall. Slice-720 liegt vor slice-658, also vor dem ersten Connector, der unmittelbar gegen `TargetConnector` gebaut wird |
+| slice-725 | `TargetSession.ssh`, `BindingTransport.ssh`, `ssh` in `TargetSession.endpoints`; dazu `createSsh` und seine Typen in `blf-api` mit slice-724 | Wie bei slice-720: Schlüssel eines Geräts stehen in der Zuordnung aus slice-657, und vorher gibt es niemanden, der sie prüft. Slice-725 liegt vor slice-658 |
 | slice-686 | `ResourceView.absenceUnconfirmed`, `ResourceView.absenceStatedBy` | `ResourceView` entsteht in slice-656; vorher gibt es keinen Zweifel, den die Felder zeigen |
 | slice-692 | `expectedIdentity`, `IDENTITY_DISCLOSE`, `ResourceView.identityUnproven` | Eigene Operation, die kein Connector umsetzt; `ResourceView` entsteht in slice-656 |
 | slice-693 | `identityFinding`, `confirmRemoval`, `IdentityFinding`, `REMOVAL_CONFIRM` | Wie bei slice-692; `confirmRemoval` liefert `OrderSummary` aus slice-656. `confirmedState` liest der Connector und steht deshalb hier |

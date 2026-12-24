@@ -42,6 +42,8 @@ Nutzer; sie steht aus.
   Connector jede ab (TA-12).
 - Ablage — [slice-719](slice-719-ablage-mit-dem-gemeinsamen-tls-profil.md).
 - Connectoren anderer Fachdomänen — [slice-720](slice-720-tls-je-zielbindung-fuer-andere-fachdomaenen.md).
+- SSH: `createSsh` an `TransportSecurityFactory` und seine Typen —
+  [slice-724](slice-724-ssh-gegenstelle-pruefen-und-schluesselart-ssh-key.md); hier entsteht allein der Teil für TLS.
 - Einstellung je `targetId` und eigener `HttpClient` je Ziel —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (ZG-11); bis dahin gibt es je Ziel eine
   Instanz.
@@ -182,8 +184,9 @@ Nutzer hat den Bau freigegeben. Die Freigabe gibt allein er; sie steht aus. Er w
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md),
-[slice-719](slice-719-ablage-mit-dem-gemeinsamen-tls-profil.md) und
-[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnen, und vor dem ersten Release.
+[slice-719](slice-719-ablage-mit-dem-gemeinsamen-tls-profil.md),
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) und
+[slice-724](slice-724-ssh-gegenstelle-pruefen-und-schluesselart-ssh-key.md) beginnen, und vor dem ersten Release.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
