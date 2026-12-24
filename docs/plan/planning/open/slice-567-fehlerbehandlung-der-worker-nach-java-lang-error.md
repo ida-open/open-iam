@@ -41,12 +41,13 @@ zuweist; geschnitten bei der Einsortierung am 2026-12-19
 ([Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Zeile slice-290).
 
 **Ziel:** Die drei Worker im Hauptquelltext — `RecalculationWorker` (`RULE_ACTIVATION`, `RECALCULATION`,
-`RECALCULATION_CATCHUP`), `ProcessWorker` (`PROCESS_STEP`, `PROCESS_WAKE`, `PROCESS_CLEANUP`) und `ProvisioningWorker`
-(`PROVISIONING_ORDER`) — behandeln einen `java.lang.Error` aus `runDue` nach `SPEC-486` Nr. 5 und `SPEC-531` Nr. 5:
-`VirtualMachineError` beendet alle Fäden des Workers und ruft `onFatal` der Komposition, die Referenzanwendung hält die
-JVM mit `Runtime.halt(1)`; jeder andere `Error` setzt eine Arbeit mit gezählter Einheit in neuem Faden fort und hält
-jede andere Arbeit im Replikat an, mit `blf.work.halted` bzw. `iam.work.halted`; die Logzeile nennt `operation` und
-`error`, weder Typ noch Nachricht noch Stapel.
+`RECALCULATION_CATCHUP`, nach [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md)
+auch `EVENT_PROCESSING`, eine Arbeit ohne Zählung), `ProcessWorker` (`PROCESS_STEP`, `PROCESS_WAKE`, `PROCESS_CLEANUP`)
+und `ProvisioningWorker` (`PROVISIONING_ORDER`) — behandeln einen `java.lang.Error` aus `runDue` nach `SPEC-486` Nr. 5
+und `SPEC-531` Nr. 5: `VirtualMachineError` beendet alle Fäden des Workers und ruft `onFatal` der Komposition, die
+Referenzanwendung hält die JVM mit `Runtime.halt(1)`; jeder andere `Error` setzt eine Arbeit mit gezählter Einheit in
+neuem Faden fort und hält jede andere Arbeit im Replikat an, mit `blf.work.halted` bzw. `iam.work.halted`; die Logzeile
+nennt `operation` und `error`, weder Typ noch Nachricht noch Stapel.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -79,8 +80,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       austauschbaren Stelle, die der Fall beobachtet. Zu
       [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf).
 - [ ] Anderer `Error`: `LinkageError` bei `RECALCULATION` und bei `PROVISIONING_ORDER`: neuer Faden, der Auftrag endet
-      nach seiner Zählung (`MAX_RECALC_ATTEMPTS` bzw. Zählung des Auftrags); bei `RULE_ACTIVATION`, einem
-      `BRANCH`-Schritt und bei `PROCESS_WAKE`: Arbeit im Replikat angehalten, kein zweiter Aufruf der Einheit,
+      nach seiner Zählung (`MAX_RECALC_ATTEMPTS` bzw. Zählung des Auftrags); bei `RULE_ACTIVATION`, `EVENT_PROCESSING`,
+      einem `BRANCH`-Schritt und bei `PROCESS_WAKE`: Arbeit im Replikat angehalten, kein zweiter Aufruf der Einheit,
       `blf.work.halted` nennt die Arbeit mit 1, die übrigen Arbeiten desselben Workers laufen weiter. Logzeile mit
       `operation` und `error` (`ERROR`, `VIRTUAL_MACHINE_ERROR`) ohne Typ, Nachricht und Stapel. Rot unter „Faden ohne
       Zählung neu starten“, „Einheit ohne Zählung fortsetzen“ und „Typ des Fehlers im Log“, je in einem eigenen
@@ -119,7 +120,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/adapter/driving/ProcessWorker.kt` | update | dasselbe; `PROCESS_STEP` mit Zählung, `BRANCH` und `PROCESS_WAKE` ohne |
 | `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/adapter/driving/ProvisioningWorker.kt` | update | dasselbe; `iam.work.halted` |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Rückruf `onFatal` mit `Runtime.halt(1)` |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationWorkerTest.kt` | update | Fälle aus §2 zu `RULE_ACTIVATION` und `RECALCULATION` |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationWorkerTest.kt` | update | Fälle aus §2 zu `RULE_ACTIVATION`, `RECALCULATION` und `EVENT_PROCESSING` |
 | `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/adapter/driving/ProcessWorkerTest.kt` | update | Fälle aus §2 zu `BRANCH` und `PROCESS_WAKE` |
 | Testquelle des `ProvisioningWorker` in `open-iam-provisioning` | neu | Fälle aus §2 zu `PROVISIONING_ORDER` |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/BasiskompositionTest.kt` | update | Rückruf der Komposition |
@@ -137,8 +138,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) liegt mit dem Kernnachweis in der
 Basiskomposition in `done/`; beide ändern den
-Weg eines Fehlers aus `runDue`, und die Fehlerdaten am Laufzeiteinstieg stehen vor der Behandlung am Worker. Kein Slice
-in `in-progress/` ändert einen der drei Worker oder die Basiskomposition (Ort: die Pläne in `in-progress/`).
+Weg eines Fehlers aus `runDue`, und die Fehlerdaten am Laufzeiteinstieg stehen vor der Behandlung am Worker. slice-735
+liegt in `done/`, weil er `EVENT_PROCESSING` in denselben Worker bringt. Kein Slice in `in-progress/` ändert einen der
+drei Worker oder die Basiskomposition (Ort: die Pläne in `in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

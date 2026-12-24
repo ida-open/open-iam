@@ -59,6 +59,12 @@ internal class MemoryPolicyView(
     private val relations: List<RelationInstance>,
     private val findFailure: () -> Throwable?,
 ) : PolicyReadView {
+    private val valueForms = MemoryValueFormsView(transaction.memory(), tenant, defect)
+
+    override fun valueEqualityForms(
+        typeId: String, objectId: UUID, attributeId: String, form: String,
+    ): List<EqualityForm>? = valueForms.read(FormsKey(typeId, objectId, attributeId), form)
+
     private val byId: Comparator<UUID> =
         if (defect == PolicyDefect.VIEW_PAGE_SIGNED_ORDER) Comparator(::signed) else unsignedUuidOrder
 

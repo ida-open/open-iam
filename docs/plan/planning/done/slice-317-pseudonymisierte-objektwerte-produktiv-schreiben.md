@@ -60,7 +60,7 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
   ruft der Schreiber es auf.
 - Keine Formtabelle je Wert: Dieser Slice bildet die Gleichheitsformen und übergibt sie in `equalityForms`; ablegen
   und entfernen baut [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), lesen
-  [slice-631](../in-progress/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md), den Bestand übernimmt
+  [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md), den Bestand übernimmt
   [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Kein Vergleich in Regeln und keine Validierung am Schreibweg —
   [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und

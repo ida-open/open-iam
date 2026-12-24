@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RelationInstance
@@ -49,6 +50,14 @@ class ModelCaseStateTest {
         assertEquals(ObjectInstance(OTHER_TENANT, high, "document", "", 1, name), view.find("document", high))
         assertNull(view.find("org_unit", high))
         assertNull(view.find("document", UUID(0, 9)))
+    }
+
+    /** @spec SPEC-388 Nr. 7 b) `valueEqualityForms` ohne abgelegte Formen: leere Liste am Objekt, sonst `null` */
+    @Test
+    fun `valueEqualityForms unterscheidet das Objekt des Prueffalls vom fehlenden`() {
+        assertEquals(emptyList<EqualityForm>(), view.valueEqualityForms("document", high, "name", "D1.k1.A"))
+        assertNull(view.valueEqualityForms("org_unit", high, "name", "D1.k1.A"))
+        assertNull(view.valueEqualityForms("document", UUID(0, 9), "name", "D1.k1.A"))
     }
 
     /**

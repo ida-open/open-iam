@@ -34,6 +34,9 @@ class BlfObjectPolicyData(private val objects: ObjectStoreReads) : PolicyDataSou
 
             override fun equalityForms(typeId: String, objectId: UUID, attributeId: String): Nothing =
                 throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+
+            override fun valueEqualityForms(typeId: String, objectId: UUID, attributeId: String, form: String):
+                Nothing = throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
         }
     }
 }

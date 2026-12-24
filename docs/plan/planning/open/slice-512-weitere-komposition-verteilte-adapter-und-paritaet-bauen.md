@@ -236,13 +236,17 @@ Dazu kommen: `E2E-001`, `-006`, `-021` und `-036`
 `-018` sowie `REG-E2E-001`, `-002`, `-008` und `-019`
 ([slice-709](slice-709-regelpaket-und-prozess-im-e2e-belegen.md)), `POL-E2E-002`, `-007`, `-008` und `-010`,
 `PROV-E2E-001` und `PROV-E2E-020` ([slice-710](slice-710-policy-und-provisionierung-im-e2e-belegen.md)), `POL-E2E-012`
-und `-013` ([slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md)) und `SUBJ-E2E-001`
-([slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md)).
+und `-013` ([slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md)), `SUBJ-E2E-001`
+([slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md)), `REG-E2E-020`
+([slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)) und `POL-E2E-033`
+([slice-737](slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md), P3 in slice-296).
 
 **Auf der Zustellung im Prozess aufgesetzt:**
-[slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) baut `SPEC-492` Nr. 1 bis 6 und liest das
-Merkmal der Installation. Dieser Slice legt es an und entfernt es (Nr. 7 a), d) und e)), bindet Verbraucher neben dem
-Messaging-Adapter (Nr. 8) und belegt `SEC-86`, `SEC-89`, `SEC-99` und `SEC-101`.
+[slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) baut die Zustellung an Verbraucher nach
+`SPEC-492` und liest das Merkmal der Installation; wartende Instanzen setzt
+[slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) fort. Dieser Slice legt das
+Merkmal an und entfernt es (Nr. 7 a), d) und e)), bindet Verbraucher neben dem Messaging-Adapter (Nr. 8) und belegt
+`SEC-86`, `SEC-89`, `SEC-99` und `SEC-101`.
 
 ## 4. Trigger
 

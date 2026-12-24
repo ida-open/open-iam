@@ -13,7 +13,10 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.ViewRelation
 import java.util.UUID
 
-/** Vorher- oder Nachherbild eines vorgesehenen Deltas über dem unveränderten Mandantenlesestand. */
+/**
+ * Vorher- oder Nachherbild eines vorgesehenen Deltas über dem unveränderten Mandantenlesestand. `valueEqualityForms`
+ * liest in beiden Bildern [source]: Das Delta trägt keine unter einer Form abgelegten Gleichheitsformen.
+ */
 class MutationReadView(
     private val source: PolicyReadView,
     tenantId: TenantId,

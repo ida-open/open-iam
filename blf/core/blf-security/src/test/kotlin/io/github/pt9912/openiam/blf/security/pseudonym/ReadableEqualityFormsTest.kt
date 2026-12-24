@@ -34,6 +34,7 @@ import org.junit.jupiter.api.assertThrows
  */
 class ReadableEqualityFormsTest {
     private val tenant = TenantId("probe")
+    private val other = TenantId("andere")
     private val id = UUID.fromString("00000000-0000-4000-8000-000000000001")
     private val now = Instant.parse("2026-12-18T00:00:00Z")
     private val stored = listOf("k1", "k2", "k3", "k4", "k5", "k6", "k7").map { EqualityForm(it, "D1.$it.AAAA") }
@@ -50,6 +51,12 @@ class ReadableEqualityFormsTest {
             PseudonymKeyState("k6", KeyPurpose.MAC, 256, now, revokedAt = now),
             PseudonymKeyState("k7", KeyPurpose.MAC, 256, now, compromisedFrom = now),
         )
+        /** Schlüsselbestand von [other]: `k1` ist dort vernichtet, `k2` und `k4` sind lesbar. */
+        private val foreign = listOf(
+            PseudonymKeyState("k1", KeyPurpose.MAC, 256, now, destroyedAt = now),
+            PseudonymKeyState("k2", KeyPurpose.MAC, 256, now),
+            PseudonymKeyState("k4", KeyPurpose.MAC, 256, now),
+        )
         var failure: (() -> Throwable)? = null
         var gate: CountDownLatch? = null
         private val caller = Thread.currentThread()
@@ -58,7 +65,7 @@ class ReadableEqualityFormsTest {
         val calls get() = counter.get()
 
         override fun keys(tenantId: TenantId): List<PseudonymKeyState> {
-            check(tenantId == tenant)
+            check(tenantId == tenant || tenantId == other)
             synchronized(threads) { threads += Thread.currentThread() }
             counter.incrementAndGet()
             gate?.let {
@@ -66,7 +73,7 @@ class ReadableEqualityFormsTest {
                 it.await()
             }
             failure?.let { throw it() }
-            return states
+            return if (tenantId == other) foreign else states
         }
 
         override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose) = error("nicht gelesen")
@@ -78,7 +85,12 @@ class ReadableEqualityFormsTest {
         override fun destroyKeys(tenantId: TenantId) = error("nicht gelesen")
     }
 
-    private open class Source(private val tenantId: TenantId?, private val forms: List<EqualityForm>) : PolicyReadView {
+    private open class Source(
+        private val tenantId: TenantId?, private val forms: List<EqualityForm>,
+        private val valueForms: List<EqualityForm>? = forms,
+    ) : PolicyReadView {
+        val asked = mutableListOf<List<Any>>()
+
         override val scope: TransactionScope =
             tenantId?.let { TransactionScope.Tenant(it) } ?: TransactionScope.Installation
         override val transaction: Transaction = object : Transaction { override val scope = this@Source.scope }
@@ -93,6 +105,13 @@ class ReadableEqualityFormsTest {
             emptyList<ViewRelation>()
 
         override fun equalityForms(typeId: String, objectId: UUID, attributeId: String) = forms
+
+        override fun valueEqualityForms(
+            typeId: String, objectId: UUID, attributeId: String, form: String,
+        ): List<EqualityForm>? {
+            asked += listOf(typeId, objectId, attributeId, form)
+            return valueForms
+        }
     }
 
     private class Budgeted(tenantId: TenantId, forms: List<EqualityForm>) :
@@ -105,6 +124,7 @@ class ReadableEqualityFormsTest {
         }
     }
 
+    /** Bildet je Aufruf einen neuen Dekorator mit einer Sicht über [view]. */
     private fun decorated(view: PolicyReadView, provider: PseudonymKeyProvider? = keys): PolicyReadView {
         val source = PolicyDataSource { _, _, _ -> view }
         val tx = object : Transaction { override val scope = view.scope }
@@ -112,6 +132,8 @@ class ReadableEqualityFormsTest {
     }
 
     private fun PolicyReadView.forms() = equalityForms("identity", id, "alias")
+
+    private fun PolicyReadView.valueForms() = valueEqualityForms("identity", id, "alias", "D1.k2.AAAA")
 
     private fun unavailable(read: () -> Unit) =
         assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { read() }.code)
@@ -320,4 +342,143 @@ class ReadableEqualityFormsTest {
         assertEquals(0, keys.calls)
         assertEquals(emptyList<EqualityForm>(), decorated(Source(null, stored), provider = null).forms())
     }
+
+    /**
+     * L8: Zu einer genannten Form bleiben die Gleichheitsformen unter einem aktiven, abgelösten, widerrufenen und
+     * kompromittierten `MAC`-Schlüssel in der Reihenfolge der Quelle. Die unter dem vernichteten (`k2`), dem mit Zweck
+     * `VAULT` (`k3`) und dem in `keys` fehlenden Schlüssel (`k4`) entfallen, auch wenn die genannte Form selbst unter
+     * dem vernichteten steht. Die Quelle erhält Typ, Objekt, Attribut und Form unverändert.
+     *
+     * @spec SPEC-388 Nr. 7 b) `valueEqualityForms` nennt allein Formen unter lesbaren `MAC`-Schlüsseln
+     * @spec SPEC-236 Nr. 3 a)
+     */
+    @Test
+    fun `valueEqualityForms nennt allein Formen lesbarer Schluessel`() {
+        val source = Source(tenant, emptyList(), stored)
+        assertEquals(listOf("k1", "k5", "k6", "k7"), decorated(source).valueForms()?.map { it.keyId })
+        assertEquals(listOf(listOf<Any>("identity", id, "alias", "D1.k2.AAAA")), source.asked)
+        val destroyed = stored.filter { it.keyId == "k2" }
+        assertEquals(emptyList<EqualityForm>(), decorated(Source(tenant, emptyList(), destroyed)).valueForms())
+    }
+
+    /**
+     * L9: Wirft `keys`, liefert es keine Liste oder fehlt der Provider, wirft `valueEqualityForms`
+     * `POLICY_UNAVAILABLE`, auch wenn die Quelle das Objekt nicht führt. Danach lesen dieselbe und eine neue Sicht
+     * `keys` erneut. Ein `Error` aus `keys` erreicht den Aufrufer unverändert.
+     *
+     * @spec SPEC-388 Nr. 7 b) Ausfall von `keys` lässt `valueEqualityForms` werfen und wird nicht gehalten
+     */
+    @Test
+    fun `valueEqualityForms wirft bei einem Ausfall von keys und liest danach neu`() {
+        val source = Source(tenant, stored)
+        val view = decorated(source)
+        keys.failure = { IllegalStateException("Verwahrung nicht erreichbar") }
+        unavailable { view.valueForms() }
+        unavailable { decorated(Source(tenant, emptyList(), null)).valueForms() }
+        unavailable { decorated(source, provider = null).valueForms() }
+        unavailable { decorated(source, keysWithoutList()).valueForms() }
+        val thrown = KeysError()
+        keys.failure = { thrown }
+        assertTrue(thrown === assertThrows<KeysError> { view.valueForms() })
+        keys.failure = null
+        assertEquals(readable, decorated(source).valueForms())
+        assertEquals(readable, view.valueForms())
+        assertEquals(5, keys.calls)
+    }
+
+    /**
+     * L9: Ein blockierendes `keys` endet für `valueEqualityForms` außerhalb einer Entscheidung nach
+     * `POLICY_MAX_DURATION`, darin nach der Restfrist; die nächste Sicht liest neu.
+     *
+     * @spec SPEC-388 Nr. 7 b) Ablauf der Frist lässt `valueEqualityForms` werfen
+     * @spec SPEC-393 `POLICY_MAX_DURATION` als Frist des Aufrufs von `keys`
+     */
+    @Test
+    @Timeout(30)
+    fun `valueEqualityForms wartet hoechstens die Frist auf keys`() {
+        val gate = CountDownLatch(1).also { keys.gate = it }
+        try {
+            unavailable { decorated(Source(tenant, stored)).valueForms() }
+            val budgeted = decorated(Budgeted(tenant, stored)) as BudgetedPolicyReadView
+            unavailable { budgeted.withinPolicyBudget(20) { budgeted.valueForms() } }
+        } finally {
+            gate.countDown()
+        }
+        keys.gate = null
+        assertEquals(readable, decorated(Source(tenant, stored)).valueForms())
+    }
+
+    /**
+     * L10: Beide Operationen einer Sicht teilen eine Lesung von `keys`, gleich welche zuerst ruft, auch über mehrere
+     * Objekte. `null` der Quelle bleibt `null`, die leere Liste bleibt leer.
+     *
+     * @spec SPEC-388 Nr. 7 b) `keys` beim ersten Abruf einer der beiden Operationen
+     */
+    @Test
+    fun `beide Operationen einer Sicht lesen keys einmal und null bleibt null`() {
+        val view = decorated(Source(tenant, stored))
+        assertEquals(readable, view.valueForms())
+        assertEquals(readable, view.forms())
+        assertEquals(readable, view.valueEqualityForms("identity", UUID(0, 2), "alias", "D1.k1.AAAA"))
+        assertEquals(1, keys.calls)
+        val missing = decorated(Source(tenant, stored, null))
+        assertEquals(readable, missing.forms())
+        assertNull(missing.valueForms())
+        assertEquals(2, keys.calls)
+        assertEquals(emptyList<EqualityForm>(), decorated(Source(tenant, stored, emptyList())).valueForms())
+    }
+
+    /**
+     * L10a: Ein Dekorator bildet nacheinander mehrere Sichten, je Operation als einzige der Sicht. Die Sicht nach der
+     * Vernichtung von `k5` nennt dessen Form nicht mehr. Eine Sicht eines zweiten Mandanten folgt allein dessen
+     * Schlüsselbestand (`k2`, `k4`), die nächste Sicht des ersten wieder dem eigenen. Jede Sicht liest `keys` einmal.
+     *
+     * @spec SPEC-388 Nr. 7 b) lesbare Schlüssel je Sicht und Mandant, `destroyedAt` ab der Vernichtung
+     */
+    @Test
+    fun `jede Sicht eines Dekorators liest den Schluesselbestand ihres Mandanten neu`() {
+        val initial = keys.states
+        val operations = mapOf<String, (PolicyReadView) -> List<EqualityForm>?>(
+            "equalityForms" to { it.forms() }, "valueEqualityForms" to { it.valueForms() },
+        )
+        for ((operation, read) in operations) {
+            keys.states = initial
+            val calls = keys.calls
+            val decorator = ReadableEqualityForms(
+                { _, scope, _ -> Source((scope as TransactionScope.Tenant).tenantId, stored) }, keys,
+            ) { clock }
+            fun next(tenantId: TenantId): List<EqualityForm>? {
+                val scope = TransactionScope.Tenant(tenantId)
+                return read(decorator.view(object : Transaction { override val scope = scope }, scope, null))
+            }
+            assertEquals(readable, next(tenant), operation)
+            keys.states = initial.map { if (it.keyId == "k5") it.copy(destroyedAt = now) else it }
+            val remaining = readable.filter { it.keyId != "k5" }
+            assertEquals(remaining, next(tenant), "$operation nach der Vernichtung")
+            val foreign = stored.filter { it.keyId in setOf("k2", "k4") }
+            assertEquals(foreign, next(other), "$operation im anderen Mandanten")
+            assertEquals(remaining, next(tenant), "$operation wieder im ersten Mandanten")
+            assertEquals(4, keys.calls - calls, operation)
+        }
+    }
+
+    /**
+     * L7: Eine Sicht mit Bereich `INSTALLATION` liefert `null`, auch wenn die Quelle Formen nennt, ohne `keys` zu lesen
+     * und ohne Provider.
+     *
+     * @spec SPEC-388 Nr. 7 b) `valueEqualityForms` einer Sicht mit `INSTALLATION` ist `null`, ohne `keys` zu lesen
+     */
+    @Test
+    fun `valueEqualityForms einer Sicht ohne Mandant ist null`() {
+        assertNull(decorated(Source(null, stored)).valueForms())
+        assertEquals(0, keys.calls)
+        assertNull(decorated(Source(null, stored), provider = null).valueForms())
+    }
+
+    private fun keysWithoutList() = Proxy.newProxyInstance(
+        PseudonymKeyProvider::class.java.classLoader, arrayOf(PseudonymKeyProvider::class.java),
+    ) { _, method, _ ->
+        check(method.name == "keys") { method.name }
+        null
+    } as PseudonymKeyProvider
 }

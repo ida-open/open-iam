@@ -38,6 +38,7 @@ internal class MemoryValueForms(private val defect: Defect?) {
         }
         val value = valueForm(instance, attributeId)
         if (defect == Defect.VALUE_FORMS_DROPPED) return
+        if (defect == Defect.VALUE_FORMS_FIRST_MUTATION_ONLY && stored.any { it.form().valueForm == value }) return
         when (defect) {
             Defect.VALUE_FORMS_EARLIER_REMOVED -> stored.filter { it.form().valueForm != value }.forEach(tx::remove)
             Defect.VALUE_FORMS_SAME_VALUE_REPLACED -> stored.filter { it.form().valueForm == value }.forEach(tx::remove)

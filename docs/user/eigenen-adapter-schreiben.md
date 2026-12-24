@@ -171,6 +171,19 @@ je gesetztem pseudonymisierten Attribut die Formen des neuen Werts; fehlt ein Ei
 Attribut nach der Änderung offen: Eine Erlaubnis bleibt möglich, und ein möglicher Vorteil zu eigenen Gunsten wird
 abgewiesen.
 
+`valueEqualityForms(typeId, objectId, attributeId, form)` ist ebenfalls Pflicht: Sie liefert die Gleichheitsformen, die
+der Objektspeicher für dieses Objekt und Attribut unter `form` führt, aufsteigend nach der Schlüsselkennung, auch wenn
+das Objekt inzwischen einen anderen Wert trägt. Zwei Antworten ohne Formen haben verschiedene Bedeutung:
+
+- **leere Liste:** Das Objekt besteht, unter `form` ist aber nichts abgelegt, etwa bei einer nie gesetzten Form oder
+  einem Attribut ohne Pseudonymisierung.
+- **`null`:** Im Mandanten der Sicht besteht kein Objekt dieses Typs mit dieser Kennung. Das gilt auch für ein Objekt
+  eines anderen Mandanten und für die Sicht der Installation.
+
+Lesen Sie in der Transaktion der Sicht, damit deren eigene Schreibvorgänge zählen, und filtern Sie nicht nach
+vernichteten Schlüsseln. Der Vertragsfall `PDS-CT-07` prüft Versionen, Mandanten, Entfernen eines Schlüssels und
+Löschen.
+
 **Gleichheitsformen im Objektspeicher:** `insert` und `update` erhalten in `equalityForms` je stabil pseudonymisiertem
 Attribut die Formen des neuen Werts, je Schlüssel eine. Der Speicher führt sie zweimal:
 
