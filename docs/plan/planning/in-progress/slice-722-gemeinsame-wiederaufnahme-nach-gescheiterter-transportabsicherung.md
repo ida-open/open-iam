@@ -33,9 +33,9 @@ der dauerhafte Fehler, allein die gemeinsame Wiederaufnahme wird weiter. Der Ope
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Umsetzung von `ProvisioningOrderPort` in `src/main` und `PROV-E2E-003` —
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md); heute gibt es allein den Vertrag
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md); heute gibt es allein den Vertrag
   und sein Double.
-- Warten in anderen Fachdomänen — [slice-721](slice-721-warten-auf-ein-nicht-gesichertes-ziel.md).
+- Warten in anderen Fachdomänen — [slice-721](../open/slice-721-warten-auf-ein-nicht-gesichertes-ziel.md).
 
 ## 2. Definition of Done
 
@@ -99,7 +99,7 @@ Alle Zellen laufen als Vertragsfälle in `make contract-test`.
 Die drei neuen Verletzungen stehen in `BatchDefect` und in `ProvisioningOrderCatalog.batches`, je mit genau
 `POR-SC-07`. Grenze der Teststufe: `PROVISIONING_DECISION` und der Code `PROVISIONING_RESUME_REJECTED` sind am Vertrag
 nicht beobachtbar (Grenze `NO_RESUME` von `POR-SC-07`); beides belegt `PROV-E2E-003` in
-[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 **Satztabelle:**
 
@@ -107,8 +107,8 @@ nicht beobachtbar (Grenze `NO_RESUME` von `POR-SC-07`); beides belegt `PROV-E2E-
 |---|---|
 | `SPEC-119` Nr. 3 d), Menge und Wirkung am Auftrag | WA-1, WA-2 |
 | `SPEC-119` Nr. 3 d), überholter Auftrag bleibt, `REJECTED` | WA-3 |
-| `SPEC-119` Nr. 3 d), `PROVISIONING_DECISION` mit `RESUMED` und `REJECTED`, Code `PROVISIONING_RESUME_REJECTED`, zuerst lesen | [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), `PROV-E2E-003` (Zelle SW-1) |
-| `PROV-E2E-003` | [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), vollständig |
+| `SPEC-119` Nr. 3 d), `PROVISIONING_DECISION` mit `RESUMED` und `REJECTED`, Code `PROVISIONING_RESUME_REJECTED`, zuerst lesen | [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), `PROV-E2E-003` (Zelle SW-1) |
+| `PROV-E2E-003` | [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), vollständig |
 | Berechtigung, leere Menge, nicht lesbare Aufträge | Bestand der Szenarien |
 
 **Zustandsraum (vorläufig):**
@@ -131,7 +131,7 @@ nach der Vorlage unter `docs/reviews/`. Erfüllt am 2026-12-24
 weil er allein Vertrag und Double ändert.
 
 **Bindung nach außen:** in `done/`, bevor der Teil von
-[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) beginnt, der
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) beginnt, der
 `ProvisioningOrderPort` umsetzt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
