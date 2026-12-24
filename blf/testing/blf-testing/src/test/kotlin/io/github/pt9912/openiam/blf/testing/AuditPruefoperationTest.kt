@@ -344,8 +344,9 @@ class AuditPruefoperationTest {
     /**
      * Einen Sprung der `sequence`, den kein `gap` mit demselben Bereich erklärt, weist
      * die Prüfung als `CHECKPOINT_SEQUENCE_GAP` aus, mit falschem Anfang wie mit falschem Ende; der Bereich r + 1 bis n
-     * - 1 ergibt `RESTORE_GAP`. Nr. 5 b) und d): Nennt der Betreiber L kleiner als r, ist n = r + 1 und der Ausweis
-     * `fromSequence` r + 1, `toSequence` L; die so ausgewiesene Lücke ist `RESTORE_GAP`.
+     * - 1 ergibt `RESTORE_GAP`. Ohne Sprung (n = r + 1) gilt allein der leere Bereich r + 1 bis r mit `from` nicht nach
+     * `to`: Ein `toSequence` unter r oder gleich n, ein anderes `fromSequence` und ein umgekehrter Zeitraum sind je
+     * `CHECKPOINT_SEQUENCE_GAP`.
      *
      * @spec SPEC-222 Nr. 5
      */
@@ -372,14 +373,21 @@ class AuditPruefoperationTest {
         db.appendCheckpoint(restored, pruefZeit.plusSeconds(2))
         val signer = db.signer(restored)
         val headTime = db.chain(restored).last().event.draft.occurredAt
-        val known = 1L
-        val restoreGap = AuditGap(3, known, headTime, pruefZeit.plusSeconds(10))
-        db.save(restored, db.checkpoint(restored, 3, pruefZeit.plusSeconds(11), signer, gap = restoreGap))
-        val report = db.verifier().verifyChain(restored.tenantId, known)
-        assertEquals(
-            listOf(FindingCode.RESTORE_GAP to FindingSeverity.NOTICE),
-            report.findings.map { it.code to it.severity },
-        )
+        val end = pruefZeit.plusSeconds(10)
+        for ((name, gap) in listOf(
+            "exact" to AuditGap(3, 2, headTime, end),
+            "below" to AuditGap(3, 1, headTime, end),
+            "above" to AuditGap(3, 3, headTime, end),
+            "start" to AuditGap(2, 2, headTime, end),
+            "reversed" to AuditGap(3, 2, end.plusNanos(1), end),
+        )) {
+            db.replaceCheckpoints(restored) { it.take(2) }
+            db.save(restored, db.checkpoint(restored, 3, pruefZeit.plusSeconds(11), signer, gap = gap))
+            val expected = if (name == "exact") FindingCode.RESTORE_GAP to FindingSeverity.NOTICE
+            else FindingCode.CHECKPOINT_SEQUENCE_GAP to FindingSeverity.MANIPULATION
+            val report = db.verifier().verifyChain(restored.tenantId, 3)
+            assertEquals(listOf(expected), report.findings.map { it.code to it.severity }, name)
+        }
     }
 
     /**

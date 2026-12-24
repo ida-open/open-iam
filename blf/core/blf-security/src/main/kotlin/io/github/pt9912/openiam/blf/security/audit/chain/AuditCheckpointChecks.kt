@@ -81,8 +81,7 @@ internal class AuditCheckpointChecks(
         val next = nextSequence(previous, sequence)
         val gap = checkpoint.gap
         val validGap = entry.signed && gap != null && sequence > previous && sequence > 0 &&
-            gap.fromSequence == previous + 1 && gap.from <= gap.to &&
-            (gap.toSequence == sequence - 1 || (next && gap.toSequence < sequence))
+            gap.fromSequence == previous + 1 && gap.toSequence == sequence - 1 && gap.from <= gap.to
         if (validGap) {
             checkNotNull(gap)
             findings += checkpoint.finding(FindingCode.RESTORE_GAP, gap.from, gap.to)
