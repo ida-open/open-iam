@@ -62,7 +62,22 @@ class RestoreInitialisierungTest {
         val expected = found[0].manipulations().map { mapOf("code" to it.name, "tenant_id" to "a") } +
             mapOf("code" to "NOT_EXECUTED", "tenant_id" to "b") +
             found[2].manipulations().map { mapOf("code" to it.name, "scope" to "installation") }
+        val pending = damaged.signals.logs.filter { it.level == LogLevel.WARN }.map { it.fields }
+        assertEquals(listOf(mapOf("tenant_id" to "b")), pending)
         assertEquals(expected, damaged.signals.logs.filter { it.level == LogLevel.ERROR }.map { it.fields })
+    }
+
+    /** @spec SPEC-222 Nr. 5 Die entfernte Kette eines Mandanten in `DELETED` steht in der Prüfung und hält nicht an. */
+    @Test
+    fun `die entfernte Kette eines gelöschten Mandanten steht in der Prüfung`() {
+        val welt = world(A)
+        welt.db.tenant(B, TenantState.DELETED, restoreAt.minusSeconds(1))
+        welt.history(scope(B), checkpoints = 1)
+        welt.db.clear(scope(B))
+        val run = welt.start(notice(emptyMap()))
+        assertEquals(listOf(A, B, null), run.verified.map { it.tenantId })
+        assertTrue(FindingCode.CHAIN_BROKEN in run.verified[1].manipulations())
+        assertTrue(welt.restores(scope(B)).isEmpty())
     }
 
     /** @spec SPEC-222 Nr. 5 Ein nicht erreichbarer Schlüssel betrifft allein seine Kette. */
@@ -71,7 +86,8 @@ class RestoreInitialisierungTest {
         for (missing in listOf(scope(A), TransactionScope.Installation)) {
             val welt = world(A, B)
             welt.signer.failing += missing
-            welt.start(notice(emptyMap()))
+            val run = welt.start(notice(mapOf(A.value to 3L, B.value to 3L), installation = 6L))
+            assertTrue(run.verified.all { it.manipulations().isEmpty() }, run.verified.toString())
             for (scope in listOf(scope(A), scope(B), TransactionScope.Installation)) {
                 assertEquals(1, welt.restores(scope).size)
                 assertEquals(if (scope == missing) 0 else 1, welt.gapCheckpoints(scope).size, "$missing, $scope")

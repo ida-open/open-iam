@@ -312,6 +312,8 @@ class RestoreErfassungTest {
             key(restoreScope, "expired", day.plusSeconds(20), pruefZeit)
             key(restoreScope, "future", pruefZeit.plusNanos(1))
         }
+        val foreign = welt.db.keys.keys(restoreScope).first()
+        welt.signer.added += foreign.copy(tenantId = TenantId("foreign"), validFrom = day.plusSeconds(20))
         welt.record(lastKnown = 3)
         welt.db.key(restoreScope, "a-late", day.plusSeconds(10))
         welt.db.key(restoreScope, "c-late", day.plusSeconds(10))
@@ -352,6 +354,28 @@ class RestoreErfassungTest {
             assertEquals(if (restored) 1 else 0, welt.restores(scope).size)
             assertEquals(if (restored) 1 else 0, welt.db.checkpoints(scope).size)
         }
+    }
+
+    /**
+     * Den Beginn nach dem Restore belegt allein das erste Ereignis eines Mandanten an der Kettenwurzel: Eine Kette ohne
+     * ihren Anfang und die der Installation werden erfasst.
+     *
+     * @spec SPEC-222 Nr. 5
+     */
+    @Test
+    fun `eine Kette ohne Anfang und die der Installation zählen als wiederhergestellt`() {
+        val welt = RestoreWelt()
+        for (scope in listOf(restoreScope, TransactionScope.Installation)) {
+            welt.db.signer(scope)
+            repeat(2) { welt.event(scope, restoreAt.plusSeconds(1L + it)) }
+        }
+        welt.db.delete(restoreScope, welt.db.chain(restoreScope).first().event.draft.auditId)
+
+        assertTrue(welt.record(lastKnown = 3))
+        welt.recovery().recordInstallationRestore("restore-1", restoreAt, 3)
+
+        assertEquals(1, welt.restores().size)
+        assertEquals(1, welt.restores(TransactionScope.Installation).size)
     }
 
     private fun root(scope: TransactionScope) =

@@ -95,15 +95,19 @@ internal fun ChainVerification.findingCodes(): List<FindingCode> = findings.map(
 internal fun ChainVerification.manipulations(): List<FindingCode> =
     findings.filter { it.severity == FindingSeverity.MANIPULATION }.map(Finding::code)
 
-/** Prüfport, der die Aufrufe in ihrer Folge festhält; für einen Geltungsraum in [failing] scheitert `sign`. */
+/**
+ * Prüfport, der die Aufrufe in ihrer Folge festhält; für einen Geltungsraum in [failing] scheitert `sign`, und `keys`
+ * nennt zusätzlich die Schlüssel in [added].
+ */
 internal class ZaehlenderSigner(private val inner: AuditKeyProvider) : AuditKeyProvider {
     val calls = mutableListOf<String>()
     val signed = mutableListOf<Pair<TransactionScope, String>>()
     val failing = mutableSetOf<TransactionScope>()
+    val added = mutableListOf<AuditSigningKey>()
 
     override fun keys(scope: TransactionScope): List<AuditSigningKey> {
         calls += "keys"
-        return inner.keys(scope)
+        return inner.keys(scope) + added
     }
 
     override fun sign(scope: TransactionScope, keyId: String, data: ByteArray): ByteArray {

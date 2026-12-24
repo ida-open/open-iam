@@ -588,6 +588,19 @@ class OperatorBindingOperationsTest {
         assertEquals(setOf(B.value), claims().values.toSet())
     }
 
+    /** @spec SPEC-428 Nr. 3 d) Beim Mandanten in `DELETED` entsteht keine Zeile über den Restore. */
+    @Test
+    fun `Restore hinterlaesst beim geloeschten Mandanten keine Zeile`() {
+        val deleted = mandant("restored-deleted", TenantState.DELETED)
+        val port = port()
+        port.apply(A, listOf(target(A)), emptyList(), null)
+        port.applyRestore(RestoreNotice("restore", Instant.EPOCH, emptyMap()), setOf(A, deleted))
+        fun rows(tenantId: TenantId) = welt.unit.execute(TransactionScope.Tenant(tenantId)) { tx ->
+            welt.records.find(tx, tenantId, STATE, RecordQuery(limit = 10)).records.size
+        }
+        assertEquals(listOf(1, 0), listOf(A, deleted).map(::rows))
+    }
+
     /**
      * Scheitert das Zurücksetzen, bleibt der Stand, die Instanz gibt keinen Zugang, und dieselbe Angabe wirkt beim
      * nächsten Versuch.
