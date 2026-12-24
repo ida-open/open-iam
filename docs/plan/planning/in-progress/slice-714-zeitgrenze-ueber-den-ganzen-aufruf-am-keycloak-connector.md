@@ -35,10 +35,10 @@ unbekannten Ausgang; fehlt beim Lesen oder am Token der Text, ist es der vorübe
 Aufruf holt der Connector den Schreibentscheid ein, auch vor dem zweiten Senden nach 401.
 
 **Herkunft:** Nachschau im Review zu
-[slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md), F-5 (MEDIUM). `transmit` in
-`KeycloakTarget.kt` setzt die Zeitgrenze an der Anfrage; der HTTP-Client der Plattform hält sie bis zu den Kopfzeilen.
-Den Text liest `transmit` danach ohne Frist. Bei einer Zeitgrenze von 1 s endete der Aufruf erst nach 8 s, als der
-Server die Verbindung schloss.
+[slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md), F-5 (MEDIUM). Am
+Stand der Basis setzt der Connector die Zeitgrenze an der Anfrage; der HTTP-Client der Plattform hält sie bis zu den
+Kopfzeilen. Den Text liest der Connector danach ohne Frist. Bei einer Zeitgrenze von 1 s endete der Aufruf erst nach
+8 s, als der Server die Verbindung schloss.
 
 **Folge:** Der Worker hängt an diesem Aufruf und bearbeitet solange nichts anderes, auch keinen Entzug. Ein Ziel, das
 die Verbindung offen hält, hält ihn unbegrenzt.
@@ -84,8 +84,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       zitierten ADRs mit ihrer Teststufe.
 - [ ] Rot vor Grün: Z-1 bis Z-8 ohne die Gegenprobe in Z-7 und die Unterbrechung in Z-8 sowie Z-10 bis Z-12 laufen
       zuerst gegen den unveränderten Hauptquelltext und sind rot; einen hängenden Aufruf bricht der Test nach einer
-      eigenen Obergrenze ab. Die Gegenprobe, die Unterbrechung, Z-9 und Z-13 sind
-      dort schon grün. §7 nennt Commit und
+      eigenen Obergrenze ab. Die Gegenprobe, die Unterbrechung, Z-9 und Z-13 sind dort schon grün. §7 nennt Commit und
       Ausgabe.
 - [ ] Bestand: Kein Fall entfällt oder zieht um (`make umzugsbilanz`). Die Fälle zu Zeitgrenze, Rang (K-1 bis K-11 aus
       slice-680), Größe des Texts und TLS bleiben grün; angepasst wird allein die Zahl der Rufe von
@@ -103,8 +102,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Doku: Kein öffentlicher Vertrag ändert sich; das KDoc von `KeycloakTarget` und `transmit` nennt die Frist über den
-      ganzen Aufruf.
+- [ ] Doku: Kein öffentlicher Vertrag ändert sich; das KDoc von `KeycloakTarget` und `Transport` nennt die Frist über
+      den ganzen Aufruf.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
@@ -116,10 +115,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Transport.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Ein HTTP-Aufruf mit einer Frist über Senden, Kopfzeilen und Text (bisher `transmit` in `KeycloakTarget.kt`, dessen Klasse sonst über die Zeilengrenze von `solid-check` wächst). Ein Empfänger sieht den Status mit den Kopfzeilen: Den Text sammelt er allein bei 2xx auf einen lesenden Aufruf und am Token, bis `MAX_BODY`; sonst ist die Antwort sofort da, und ein angekündigter Text wird abgebrochen. Beim Ablauf und bei einer Unterbrechung bricht er den Aufruf ab. Die Einordnung der Ausnahmen bleibt |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Transport.kt` | neu | Ein HTTP-Aufruf mit einer Frist über Senden, Kopfzeilen und Text (eigene Datei, weil die Klasse in `KeycloakTarget.kt` sonst über die Zeilengrenze von `solid-check` wächst). Ein Empfänger sieht den Status mit den Kopfzeilen: Den Text sammelt er allein bei 2xx auf einen lesenden Aufruf und am Token, bis `MAX_BODY`; sonst ist die Antwort sofort da, und ein angekündigter Text wird abgebrochen. Beim Ablauf und bei einer Unterbrechung bricht er den Aufruf in einem eigenen Thread ab: Das Schließen der Verbindung wartet auf eine laufende Prüfung im TLS-Handshake. Die Einordnung der Ausnahmen bleibt |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTarget.kt` | update | Jeder schreibende Aufruf geht über eine Stelle (`Call.write`), die vor jedem Senden den Schreibentscheid einholt, auch vor dem zweiten nach 401; `STOP` endet mit `STOPPED`. Die Rufe an den einzelnen Stellen entfallen |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Grants.kt` | update | Die Schnittstelle `Admin` liest nur (`get`); schreiben kann allein `Call.write` |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetDeadlineTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Z-1 bis Z-13 |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakTargetDeadlineTest.kt` | neu | Z-1 bis Z-13 |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/test/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/TargetTestBase.kt` | update | Der Testserver sendet Kopfzeilen und hält den Text an, sendet ihn tröpfelnd oder verspätet, bricht mitten darin ab und meldet, dass der Client die Verbindung geschlossen hat; das Tempo gibt `ContractClock.wall()` vor, weil der Connector seine Frist auf der Wanduhr misst |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt; Stempel allein aus den Läufen |
 
@@ -135,9 +134,9 @@ Fälle prüfen eine Obergrenze der Dauer mit Abstand, nie eine genaue Dauer.
 | Z-5 Status ohne Text | Entzug und, eigener Lauf, Lesen mit 401, 403, 429 und 503, die letzten zwei mit `Retry-After`; Text bleibt aus | Ende deutlich vor der Zeitgrenze. 401: neues Token und Wiederholung. 403: `INSUFFICIENT_RIGHTS`, beim Entzug in `rejectedRevocations`. 429: `RETRYABLE`. 503: beim Entzug `OUTCOME_UNKNOWN`, beim Lesen `RETRYABLE`. 429 und 503 mit ihrem `Retry-After` | Fehlender Text macht den Ausgang unbekannt; `Retry-After` geht verloren |
 | Z-6 Anlage | 201 mit `Location`, Text bleibt aus | Kennung über `recordDelivered` gemeldet, kein zweites Anlegen | Anlage gilt als unbekannt |
 | Z-7 Eine Frist für beide Teile | Lesen mit 200: Kopfzeilen nach gut der halben Frist, vollständiger Text erst nach einer weiteren guten Hälfte. Gegenprobe: beides zusammen innerhalb der Frist | Ablauf, `RETRYABLE`; Gegenprobe gelesen | Text erhält eine eigene, volle Frist |
-| Z-8 Nach dem Ende | Derselbe Connector ruft nach dem Ablauf aus Z-3 und, eigener Lauf, nach Z-1 erneut auf. Eigener Lauf: Der Thread wird unterbrochen, während beim Lesen der Text aussteht | Der Server sieht die Verbindung geschlossen, der nächste Aufruf gelingt. Unterbrechung: sofortiges Ende mit `RETRYABLE`, sie bleibt gesetzt | Verbindung bleibt offen; Unterbrechung geht verloren |
+| Z-8 Nach dem Ende | Derselbe Connector ruft nach dem Ablauf aus Z-3 und, eigener Lauf, nach Z-1 erneut auf. Eigener Lauf: Der Thread wird unterbrochen, während beim Lesen der Text aussteht. Ablauf im TLS-Handshake: Bestand (`KeycloakTargetRevocationTest`, Statusdienst antwortet nach der Zeitgrenze des Aufrufs) | Der Server sieht die Verbindung geschlossen, der nächste Aufruf gelingt. Unterbrechung: sofortiges Ende mit `RETRYABLE`, sie bleibt gesetzt | Verbindung bleibt offen; Unterbrechung geht verloren; der rufende Thread wartet auf das Schließen der Verbindung |
 | Z-9 Abbruch im Text | Der Server schließt nach den Kopfzeilen und einem Teil des Texts, je ein Lauf mit 200: Lesen, erster Aufruf des Selbsttests, Token | `RETRYABLE`, nicht `INSUFFICIENT_RIGHTS` im Selbsttest | Unvollständiger Text gilt als `OPERATION_REJECTED`, im Selbsttest als `INSUFFICIENT_RIGHTS`, am Token als `CREDENTIALS_INVALID` |
-| Z-10 `STOP` vor dem zweiten Senden | Ein schreibender Aufruf erhält 401, der zweite Ruf von `beforeWrite` liefert `STOP`; je ein Lauf: Entzug, Deaktivieren, Anlage, neue Zuordnung | Reihenfolge 401, neues Token, `beforeWrite`; kein zweites Senden, kein weiterer schreibender Aufruf; `STOPPED` ohne `failure` | Zweites Senden ohne Rückfrage; Rückfrage vor dem Token |
+| Z-10 `STOP` vor dem zweiten Senden | Ein schreibender Aufruf erhält 401, der zweite Ruf von `beforeWrite` liefert `STOP`; je ein Lauf: Entzug, Deaktivieren, Aktivieren, Anlage, neue Zuordnung | Reihenfolge 401, neues Token, `beforeWrite`; kein zweites Senden, kein weiterer schreibender Aufruf; `STOPPED` ohne `failure` | Zweites Senden ohne Rückfrage; Rückfrage vor dem Token |
 | Z-11 Wie Z-10 nach unbekanntem Ausgang | Deaktivieren 503, danach Entzug mit 401; `beforeWrite` liefert vor dem zweiten Senden `STOP` | `STOPPED`, `failure` nennt `OUTCOME_UNKNOWN` | `failure` bleibt leer |
 | Z-12 `PROCEED` vor dem zweiten Senden | Entzug erhält 401, danach 204 | Zwei Rufe von `beforeWrite`, zwei Aufrufe am Ziel, angenommen. Ein lesender Aufruf mit 401 ruft `beforeWrite` nicht | Zweites Senden ohne Rückfrage; Rückfrage auch beim Lesen |
 | Z-13 Antwort ohne Text | Zwei Entzüge nacheinander mit 204 | Beide gehen über dieselbe Verbindung | Der Connector schließt nach jeder Antwort auf einen schreibenden Aufruf |
