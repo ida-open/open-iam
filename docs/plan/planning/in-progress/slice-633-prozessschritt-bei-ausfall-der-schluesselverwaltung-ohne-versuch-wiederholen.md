@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-124` · `SPEC-166` · `SPEC-382` Nr. 7 · `SPEC-401` Nr. 3 e) · `SPEC-454` Nr. 3 c) und
 Nr. 11 · `SPEC-457` Nr. 2 · `SPEC-684` · `SPEC-128` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-633.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -43,11 +43,12 @@ folgt `stepAttempts`, das bei diesen Durchläufen gleich bleibt, und wächst des
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Vergleich pseudonymisierter Werte im Schritt —
-  [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Hier liefern Auswertung und Befehl
+  [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Hier liefern Auswertung und
+  Befehl
   den Code aus einem gestellten Fehler.
 - Keine Änderung an der Neuberechnung: Sie behält ihre Höchstzahl und endet in `QUARANTINED`
   ([ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) Nr. 6); den Fall trägt
-  [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
+  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
 - Keine Anzeige von `stepDeferrals` in der Auskunft über Instanzen — die Spezifikation nennt das Feld dort nicht.
 
 ## 2. Definition of Done
@@ -114,8 +115,8 @@ Aussagen-Berührung steht hier gar nicht.
 [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md);
 `Basiskomposition.kt` mit
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
-[slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
-[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); das DDL-Paar
+[slice-634](../open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
+[slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); das DDL-Paar
 `referenzschema` ändert auch das abgeschlossene
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md).
 
@@ -159,7 +160,7 @@ Geänderte Fälle tragen `@spec`; der neue Name eines Falls steht unter „Fall 
 | `SPEC-382` Nr. 7: Prozessschritt bei Policy-Codes mit der Wartezeit aus `stepDeferrals` | D3 |
 | `SPEC-401` Nr. 3 e): Abweisung mit diesem Code erfasst je Durchlauf ihr Ereignis; jede andere zählt | D7, D6 |
 | `SPEC-454` Nr. 3 c): `WAIT` mit der Wartezeit | D3 am Ergebnis von `advance` |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Prozesskern-Tests, Ausfall“: `keys` fällt über die Höchstzahl hinaus aus, beschädigte Form, Entzug genau einmal | D1 bis D5, D8; mit echtem `keys` in [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Prozesskern-Tests, Ausfall“: `keys` fällt über die Höchstzahl hinaus aus, beschädigte Form, Entzug genau einmal | D1 bis D5, D8; mit echtem `keys` in [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Wiederholung / Sichtbarkeit | D1 bis D7, D9 / D8 |
 
 ## 4. Trigger

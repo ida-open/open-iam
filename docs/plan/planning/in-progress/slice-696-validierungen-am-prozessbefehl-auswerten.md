@@ -74,7 +74,7 @@ reicht die Validierungen an beide Handler, `Basiskomposition` und `BlfModelCompo
 - Kein Vergleich pseudonymisierter Werte über Gleichheitsformen —
   [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet ihn danach an beide Wege.
 - Keine ungezählte Wiederholung bei `PSEUDONYMIZATION_UNAVAILABLE` —
-  [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md).
+  [slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md).
   Dieser Slice
   hält allein fest, dass der Code keinen Rückgriff auf O auslöst.
 - Kein `DECIDE` und kein `REQUEST_ACTION` —
@@ -233,7 +233,7 @@ den Fall [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-sta
 | Nr. 3 e): `CommandRejected` mit `event`; Rollback; keine Aufzeichnung; Folge nach `retryPolicy` | A1, D1; A1, B2; B3; B3 |
 | Nr. 3 e) (1): gefangene Ausnahme und frühere Befehle einer Activity | Ausnahme: [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md); der Prozesskern führt noch keine Activity aus |
 | Nr. 3 e) (3): Ausfall der Vorteilsprüfung ohne Versuch | W3 |
-| Nr. 3 e) (3): `PSEUDONYMIZATION_UNAVAILABLE` ohne Versuch | Ausnahme: [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); kein Rückgriff W5 |
+| Nr. 3 e) (3): `PSEUDONYMIZATION_UNAVAILABLE` ohne Versuch | Ausnahme: [slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); kein Rückgriff W5 |
 | Nr. 4 d) mit `SPEC-440` Nr. 5: der eigene Vorteil und der Ausfall seiner Prüfung gehen der Validierung vor, sonst gilt der zuerst gefundene Fehler | W1, W3, W4; W2 |
 | `SPEC-123`, „Ausgewertete Regeln“ a) bis c) | D1; ausgeführte `EVALUATE_RULE` der Instanz [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | `SPEC-041` i): Ladeaudit | A7 |
@@ -261,7 +261,8 @@ freigegeben (erfüllt am 2026-12-24). §3 ist gegen `main` am Stand `e51c80c4b` 
 Befunde F-1 bis F-7 des [Startreviews](../../../reviews/2026-12-24-plan-slice-696-startreview.md) sind eingearbeitet.
 slice-651 geht voraus, weil er die Wahl zwischen N und O ändert, die W1 bis W5 prüfen, dazu
 `ProzessStandwahlPostgresTest.kt`; eine Zusage von ihm braucht dieser Slice nicht.
-[slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
+[slice-633](../in-progress/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+und
 [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) ändern den Prozessschritt, den W1 bis W5
 und B3
 prüfen, slice-641 auch `ObjectProcessObjectCommands.kt` und `ProzessStandwahlPostgresTest.kt`; dieser Slice läuft nicht
