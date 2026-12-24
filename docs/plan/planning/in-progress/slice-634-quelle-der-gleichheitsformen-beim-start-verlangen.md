@@ -224,7 +224,44 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+Läufe und Befunde trägt der Implementer ein; Lerneintrag, Register, Ausgänge der Risiken und Häkchen folgen bei der
+Closure.
+
+### Läufe
+
+Vor dem Review, Basis `4ce502cbe`:
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make test`, `make contract-test`, `make integration-test`, `make spec-abdeckung` | `8f597fe37` | 0 |
+| `make e2e-embedded` (276 Fälle) | `82f69a388` | 0 |
+| `make gates` | `2b32a01ec` | 0 |
+
+Abschlussläufe nach dem Merge von `main` (`8f21f8284`), nacheinander am 2026-12-24. Zwischen `a852790cc` und `d57e566fa`
+ändern sich allein Stempel und Matrix, danach allein dieser Plan.
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make process-proof-check` | `a852790cc` | 0 |
+| `make test` | `a852790cc` | 0 |
+| `make contract-test` | `a852790cc` | 0 |
+| `make integration-test` (5 Einheiten aus gültigen Stempeln übernommen) | `a852790cc` | 0 |
+| `make spec-abdeckung` | `a852790cc` | 0 |
+| `make gates` | `d57e566fa` | 0 |
+| `make e2e-embedded` (276 Fälle, keiner übersprungen) | `d57e566fa` | 0 |
+| `make keycloak-e2e-embedded` (14 Fälle und der ganze Weg, keiner übersprungen) | `d57e566fa` | 0 |
+
+### Befunde aus Review und Verifikation
+
+- **F-1** ([Review](../../../reviews/2026-12-24-slice-634-review.md)), **V-3**
+  ([Verifikation](../../../reviews/2026-12-24-slice-634-verifikation.md)): behoben mit `a1b8776df`, Zellen Q8a bis Q8c.
+  Jede Mutation der Zellen ist rot. Sechs E2E-Klassen binden seitdem den `PseudonymKeyProvider` an, ihre Fälle sind
+  unverändert.
+- **F-2, V-4:** Der Sensor nennt den Quellsatz `src/messung`; die Grenze zu Typparametern und Backticks stand dort
+  schon.
+- **V-1:** behoben mit `a1b8776df`, Zelle Q4b. `true` statt des Schalters der Policy macht den Fall rot.
+- **V-2:** die Tabellen oben.
+- **V-5:** Name und KDoc des Falls sagen, dass die Voreinstellung eine Quelle bindet, nicht welche.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
