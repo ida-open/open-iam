@@ -13,10 +13,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:**
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c) ·
-[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) ·
+[LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität)
 
-**Berührte Spec-Stellen:** `SPEC-300` Nr. 5 und 6 · `SPEC-441` Nr. 1 b), Nr. 4 a) und c) · `SPEC-225` Nr. 2 — gelesen,
-nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-300` Nr. 5 und 6 · `SPEC-441` Nr. 1 b), Nr. 4 a) und c) · `SPEC-225` Nr. 2 · `SPEC-450`
+Nr. 2 c) · `SPEC-220` Nr. 5 — im Slice nicht geändert; der Text des Architects zu `SPEC-225` Nr. 2 und `SPEC-441` Nr. 1
+b) geht vorher auf `main` (§4).
 
 **Verantwortlich:** —
 
@@ -47,11 +50,19 @@ verwerfen; die übrigen Aufrufer unten prüfen ihn nicht. Eine zugewiesene Rolle
 eine fehlende Identität wird übergangen. Am mitgelieferten PostgreSQL-Speicher entsteht beides regulär nur in einem
 Wettlauf mit einer gleichzeitigen Löschung.
 
-**Offene Frage an den Architect:** Welche Zuordnungen trägt der Auftrag, wenn ein Konto wegen `SECURITY_HOLD` oder
-`TEMPORARY_ABSENCE` abzuschalten ist und zu einer Zuweisung die Rolle fehlt? `SPEC-225` Nr. 2 erhält dort die
-Berechtigungen, `SPEC-441` Nr. 1 b) verlangt `CONFLICT`; das Abschalten soll daran nicht scheitern. Empfehlung: Der
-Auftrag schaltet das Konto ab und nennt allein die Berechtigungen der vorhandenen Rollen; das Aufheben der Sperre endet
-wie bei `ACTIVE` als `CONFLICT`, bis der Bestand bereinigt ist.
+**Entschieden (Architect, 2026-12-25):** Fehlt bei `SECURITY_HOLD` oder `TEMPORARY_ABSENCE` zu einer Zuweisung die
+Rolle, trägt der Auftrag `DISABLED` und kein Feld `assignments`. Das Konto wird deaktiviert, seine Zuordnungen im Ziel
+bleiben, wie sie sind. Das Aufheben der Sperre endet als `CONFLICT`, bis der Bestand bereinigt ist (`SPEC-225` Nr. 2).
+
+- **Nicht allein die vorhandenen Rollen:** Eine genannte Menge ist vollständig (`SPEC-450` Nr. 2 c)). Das Ziel entzöge
+  die Zuordnungen der fehlenden Rolle; `SPEC-225` Nr. 2 und `SPEC-220` Nr. 5 erhalten sie bei diesen Gründen.
+- **Sofort, ohne Wiederholung:** Fehlt die Rolle wegen einer gleichzeitigen Löschung, ist diese schon committet, und
+  der Auftrag der Sperre überholt ihren. Die Zuordnung bleibt am deaktivierten Konto bis zur nächsten Ableitung,
+  spätestens bis zum Aufheben, das sie vor dem Aktivieren entzieht.
+- **Fehlende Identität:** Es bleibt bei `CONFLICT` (I8 b)). Die Meldung stammt aus einer Rollenänderung, sie schaltet
+  kein Konto ab. Wird die Zuweisung selbst entfernt, ist die fehlende Identität ihr eigenes Ende und wird übergangen.
+- **Löschung:** Die Frage besteht nicht. `LEFT` und `DELETED` verlangen keine Zuordnung, und das Löschen des Objekts
+  verwirft die Aufträge, ohne einen Sollzustand abzuleiten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -75,7 +86,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Fremde Zeilen:** Zuweisung, Verantwortung, Konto und Sollzustand verwenden keine fremde Zeile (I1 bis I6, I7 a),
       I8 a)).
 - [ ] **Fehlendes Ende:** Fehlt Rolle oder Identität einer Zuweisung, endet der Versuch als `CONFLICT`; das Abschalten
-      eines Kontos gelingt dennoch (I7 b) bis e), I8 b)).
+      eines Kontos gelingt dennoch (I7 b) bis d), I8 b) und c), I9 bis I13).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -89,6 +100,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make integration-test-open-iam-connector-keycloak` ist gefahren, sein Stempel committet (I13).
+- [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
+      dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -112,9 +126,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `Accounts.kt`, `DesiredStateRecorder.kt`, `ProvisioningMutationParticipant.kt` (`open-iam-provisioning`) | update | Lesen und Schreiben über die Hülle; Rolle ohne Objekt nach `SPEC-441` Nr. 1 b) |
 | Tests in den drei IAM-Modulen | neu / update | Fälle zur Matrix mit einem Double, das die fremde Zeile einstreut |
 | `FehlerwegeKontoTest.kt`, `KontoTest.kt` | update | Rollen der zusätzlichen Zuweisungen als Objekte anlegen; der Fall zur unbekannten Rolle erhält Namen und Erwartung aus I7, mit Zeile unter „Fall → Ziel“ |
+| `ProvisioningTargetContract.kt`, `MemoryProvisioningTarget.kt`, `TargetCatalog.kt` (`open-iam-testing`) | update | Schritt und Defekt zu `TGT-CT-03` (I13) |
+| `Basiskomposition.kt`, `ProvisioningModuleStartTest.kt` (`referenzanwendung`), `AuftragLoeschungTest.kt` | update | Objektspeicher am `ProvisioningMutationParticipant` |
 | `docs/developer/spec-abdeckung.md`, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 15 Kotlin-Dateien, davon 8 im Hauptcode (Schätzung).
+**Größe:** etwa 20 Kotlin-Dateien, davon 9 im Hauptcode (Schätzung).
 
 **Zustandsraum:** Lesung (Kennung, Seite) × Zeile (eigene, fremde, fehlende) × Stelle (allein, neben eigenen, volle
 Seite fremder); beim Sollzustand dazu der Zustand der Identität.
@@ -129,8 +145,30 @@ Seite fremder); beim Sollzustand dazu der Zustand der Identität.
 | I4 | Dienstidentität: Vor der eigenen Beziehung zur verantwortlichen Person steht eine fremde, `limit` 1 | die eigene Person | Unit | fremde Person; keine Person |
 | I5 | Mitglieder einer Person: volle erste Seite fremder Beziehungen, danach eine eigene | die eigene ist genannt | Unit | Ende nach der ersten Seite |
 | I6 | Konto: gespeichertes `account` fremd; Beziehung `account_of` fremd | wie ohne Konto; die fremde Beziehung belegt nichts und wird nicht entfernt | Unit | Eigentum aus der fremden Zeile |
-| I7 | Sollzustand: a) Zuweisungen fremd, auch mehr als die Grenze; b) eigene Zuweisung, deren Rolle fremd oder nicht vorhanden ist, Identität `ACTIVE`; c) wie b), Identität `DISABLED` mit `LEFT` bzw. `DELETED`; d) wie b), die Rolle fehlt nur beim ersten Versuch; e) wie b), Identität `DISABLED` mit `SECURITY_HOLD` bzw. `TEMPORARY_ABSENCE` | a) fremde zählen nicht, auch nicht gegen die Grenze; b) `CONFLICT`, kein Auftrag mit weniger Berechtigungen; c) Auftrag mit `DISABLED` ohne Zuordnung, die Rollen werden nicht gelesen; d) der zweite Versuch gelingt; e) Auftrag mit `DISABLED`, kein `CONFLICT`; die Zuordnungen nach der Antwort des Architects (§1) | Unit | fremde Berechtigung im Auftrag; Rolle ohne Objekt gilt als leer; Berechtigungen auch bei `LEFT` gelesen; die Sperre scheitert an der fehlenden Rolle |
-| I8 | Mitwirkung der Provisionierung: a) Löschung, fremde Beziehung neben eigenen; b) geänderte Rolle, deren Zuweisung zu einer fremden oder fehlenden Identität führt | a) allein die eigenen, kein `ScopeViolation`; b) `CONFLICT` | Unit | Abbruch; fremde übernommen; fehlende Identität still übergangen |
+| I7 | Sollzustand: a) Zuweisungen fremd, auch mehr als die Grenze; b) eigene Zuweisung, deren Rolle fremd oder nicht vorhanden ist, Identität `ACTIVE`; c) wie b), Identität `DISABLED` mit `LEFT` bzw. `DELETED`; d) wie b), die Rolle fehlt nur beim ersten Versuch | a) fremde zählen nicht, auch nicht gegen die Grenze; b) `CONFLICT`, kein Auftrag mit weniger Berechtigungen; c) Auftrag mit `DISABLED` ohne Zuordnung, die Rollen werden nicht gelesen; d) der zweite Versuch gelingt | Unit | fremde Berechtigung im Auftrag; Rolle ohne Objekt gilt als leer; Berechtigungen auch bei `LEFT` gelesen |
+| I8 | Mitwirkung der Provisionierung: a) Löschung, fremde Beziehung neben eigenen; b) geänderte Rolle, deren Zuweisung zu einer fremden oder fehlenden Identität führt; c) eine Rolle wird gelöscht, eine ihrer Zuweisungen führt zu einer fehlenden Identität | a) allein die eigenen, kein `ScopeViolation`; b) `CONFLICT`; c) die Löschung gelingt; für die fehlende Identität entsteht kein Auftrag, für die übrigen je einer | Unit | Abbruch; fremde übernommen; fehlende Identität still übergangen; `CONFLICT` am eigenen Ende der entfernten Zuweisung |
+| I9 | Identität mit den Rollen R1 und R2, beide im Ziel zugeordnet; R1 fehlt oder ist fremd; Übergang nach `DISABLED`, je mit `SECURITY_HOLD` und `TEMPORARY_ABSENCE`; dazu ein Lauf ohne fehlende Rolle | ein Auftrag mit `DISABLED` ohne Feld `assignments`, beim ersten Versuch; das Konto ist deaktiviert, beide Zuordnungen bestehen im Ziel, der Auftrag endet `VERIFIED`; ohne fehlende Rolle nennt er beide | Unit | `CONFLICT`; allein R2 genannt; leere Liste statt fehlendem Feld; `assignments` fehlt immer |
+| I10 | wie I9, danach nacheinander: a) Aufheben der Sperre; b) R2 wird entzogen, die Sperre besteht; c) die Relation der Zuweisung zu R1 wird im Speicher entfernt und die Änderung gemeldet, die Sperre besteht; d) nach c) Aufheben der Sperre | a) `CONFLICT`, Zustand und Konto unverändert; b) der Entzug gelingt im System, im Ziel bleibt die Zuordnung; c) ein Auftrag mit der vollständigen Menge, das Ziel entzieht R1 und R2; d) Konto aktiv, ohne R1 und R2 | Unit | aktiv ohne vollständige Berechtigungen; Entzug scheitert an R1; kein Auftrag nach c) |
+| I11 | wie I9, der frühere Auftrag des Paars mit dem Entzug von R3 steht noch in `PENDING` | er ist `DISCARDED` mit `SUPERSEDED`; das Konto ist deaktiviert; nach I10 c) ist R3 im Ziel entzogen | Unit | Sperre wartet auf den früheren; R3 bleibt nach der Bereinigung |
+| I12 | `E` nicht bestimmbar, je allein: a) so viele eigene Zuweisungen, wie `DesiredStateRecorder` höchstens liest; b) `permissions` einer zugewiesenen Rolle ist keine Liste von Texten, darunter `UndeterminedValue`; je Übergang nach `SECURITY_HOLD`, `TEMPORARY_ABSENCE` und `LEFT` | bei den ersten beiden wie I9; bei `LEFT` ein Auftrag ohne Zuordnung; das Konto ist jeweils deaktiviert; bei `ACTIVE` bricht die Änderung weiter ab | Unit | die Grenze bricht die Sperre ab; der Wert von `permissions` bricht die Sperre ab; ein solcher Wert gilt als leere Liste |
+| I13 | `TGT-CT-03`, neuer Schritt: aktives Konto mit einer Zuordnung der Positivliste und einer fremden; Vorgabe `DISABLED` ohne `assignments` | Konto deaktiviert, beide Zuordnungen bestehen, keine Differenz | Unit (Double), Integration (Keycloak) | neuer Defekt im Double: `DISABLED` ohne `assignments` entzieht alles |
+
+I12 gehört zur selben Klasse wie I9: Höchstzahl und Wert von `permissions` brechen heute jede Meldung, auch die einer
+Sicherheitssperre. Bei `ACTIVE` bleibt der Abbruch.
+
+Auf `main` gibt es keinen Übergang nach `DISABLED`. I9 bis I12 stellen den Zustand im Verzeichnis-Double um und rufen
+`changed` in derselben Transaktion; den echten Übergang belegt
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md).
+
+`TGT-CT-03` prüft das fehlende `assignments` bisher allein mit `ACTIVE`. Dieser Slice ergänzt den Schritt `DISABLED`
+ohne `assignments` an einem aktiven Konto mit Zuordnungen: Es ist deaktiviert, die Zuordnungen bestehen.
+
+Welche Kennung aus einer entfernten Zuweisung stammt (I8 c)) und welche aus einer geänderten Rolle (I8 b)),
+entscheidet `ProvisioningMutationParticipant`: Er übergeht die fehlende Identität einer entfernten Zuweisung; der
+Recorder weist jede andere fehlende mit `CONFLICT` ab.
+
+Ein Ziel ohne Deaktivieren bildet dieser Slice nicht ab; `DesiredStateRecorder` kennt es noch nicht. Der Satz dazu in
+`SPEC-225` Nr. 2 geht an den Slice, der das erste solche Ziel baut.
 
 **Aufrufer** (Suche am 2026-12-25 auf `main` und den Zweigen von slice-280, slice-296, slice-434 und slice-775; beim
 Start zu wiederholen):
@@ -154,18 +192,21 @@ Start zu wiederholen):
 | Nr. 5: Bestand, Seite, Höchstzahl | I3, I4, I5, I7 a), I8 a) |
 | Nr. 5: Log; `SPEC-441` Nr. 1 a): vertragswidrige Antwort | Ausnahme: [slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) H1, H2 |
 | Nr. 5: Grenze | Ausnahme: nicht erkennbar (§1) |
-| `SPEC-441` Nr. 1 b): Relation ohne Ende | I7 b) bis e), I8 b); `account_of` und `identity_responsible`: Ausnahme, die Module lesen dort allein die Kennung bzw. den Datensatz des Lebenszyklus, nicht das Objekt am Ende |
-| `SPEC-225` Nr. 2: Sollzustand bei `LEFT` und `DELETED`; bei `SECURITY_HOLD` und `TEMPORARY_ABSENCE` | I7 c); I7 e) |
-| DoD Fremde Zeilen / Fehlendes Ende | I1 bis I6, I7 a), I8 a) / I7 b) bis e), I8 b) |
+| `SPEC-441` Nr. 1 b): Relation ohne Ende | I7 b) bis d), I8 b); Sollzustand eines abzuschaltenden Kontos: I9, I12; eigene Enden: I8 c); `account_of` und `identity_responsible`: Ausnahme, die Module lesen dort allein die Kennung bzw. den Datensatz des Lebenszyklus, nicht das Objekt am Ende |
+| `SPEC-225` Nr. 2: `LEFT` und `DELETED` | I7 c), I12 |
+| `SPEC-225` Nr. 2, Abschalten ohne vollständiges `E` | I9; ausstehender Entzug: I10 b) und c), I11; `ACTIVE`: I7 b), I10 a); Ziel ohne Deaktivieren: Ausnahme, siehe oben; Ausfall eines Ports: Ausnahme, bestehendes Verhalten |
+| `SPEC-450` Nr. 2 c): fehlendes Feld ändert nichts | I9, I13 |
+| DoD Fremde Zeilen / Fehlendes Ende | I1 bis I6, I7 a), I8 a) / I7 b) bis d), I8 b) und c), I9 bis I13 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Eine Nachschau zum [Planreview](../../../reviews/2026-12-25-slice-791-plan-review.md)
-liegt vor; sie liest I7, I8 und die Satztabelle. Die Frage aus §1 ist beantwortet, und ein nötiger Satz steht auf
-`main`.
+**Einplanung** (`open` → `next`): Die [Nachschau](../../../reviews/2026-12-25-slice-794-plan-nachschau.md) zum
+[Planreview](../../../reviews/2026-12-25-slice-791-plan-review.md) ist eingearbeitet, die Frage zum Abschalten
+beantwortet (§1). Der Text des Architects zu `SPEC-225` Nr. 2 und `SPEC-441` Nr. 1 b) steht auf `main`; geprüft ist er
+am 2026-12-25, die Freigabe des Nutzers steht aus.
 
 **Start** (`next` → `in-progress`): [slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 eine der Hauptcode-Dateien aus §3 (Ort: die Pläne in
@@ -178,7 +219,7 @@ eigens frei.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Die Provisionierung (I6 bis I8) geht als eigener Slice direkt danach.
+- `in-progress` → `next` (zu groß): Die Provisionierung (I6 bis I13) geht als eigener Slice direkt danach.
 - `in-progress` → `open` (blockiert): Der Wettlauf in I7 d) lässt sich nicht wiederholen, ohne die Meldung zu ändern;
   der Architect entscheidet.
 
@@ -203,6 +244,14 @@ dasteht.
   gleichzeitige Löschung, und die Wiederholung gelingt. Bei einem anderen scheitern Zuweisung und Entzug für diese
   Identität, bis der Bestand bereinigt ist; das Abschalten nicht. — **Ausgang:** bei der
   Closure.
+- **Bereinigen bei fehlender Rolle:** `END_ASSIGNMENT` für die Zuweisung zur fehlenden Rolle endet als
+  `OBJECT_NOT_FOUND` (I1). Bereinigt wird im Speicher, durch Entfernen der Zuweisung oder Wiederherstellen der Rolle.
+  Bis dahin scheitert bei einer aktiven Identität auch der Entzug ihrer übrigen Rollen. Ist sie gesperrt, gelingt er
+  im System (I10 b)); im Ziel wirkt er spätestens mit dem Aufheben. — **Ausgang:** bei der Closure.
+- **Hingenommen:** Solange die Rolle fehlt, wird im Ziel keine Zuordnung des deaktivierten Kontos entzogen. Das Konto
+  ist aus, und vor dem Aktivieren steht die vollständige Ableitung. Führt der Bestand eine Zuweisung ohne Identität,
+  scheitert jede Änderung der Berechtigungen dieser Rolle, auch eine einschränkende; mit einem Speicher nach `SPEC-441`
+  Nr. 4 c) entsteht das nur kurz durch eine gleichzeitige Löschung. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

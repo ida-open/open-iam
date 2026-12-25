@@ -193,8 +193,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`): Die Texte des Architects zu `SPEC-486` Nr. 1 b) und Nr. 5, `SPEC-004` j) und
-`SPEC-454` Nr. 7 sind vom Nutzer freigegeben und stehen auf `main`; geprüft sind sie am 2026-12-25, die Freigabe steht
-aus. Sie gehen erst nach der Closure von
+`SPEC-454` Nr. 7 stehen auf `main`. Der Nutzer hat sie am 2026-12-25 freigegeben; sie gehen erst nach der Closure von
 [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) auf `main`, der „`Error`
 sofort“ nach dem heutigen Satz prüft (M8).
 
@@ -209,8 +208,8 @@ nennt in §3 `ProcessKernel.kt`, `ProcessClaimPlanner.kt`, `ProcessWorker.kt`, `
 [slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md).
 [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) und
 [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) halten den Start nicht an. Das
-[Planreview](../../../reviews/2026-12-25-slice-567-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+[Planreview](../../../reviews/2026-12-25-slice-567-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-777 und slice-784.
 
 **Berührungen:**
 

@@ -144,8 +144,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/`
 nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort: die Pläne in `in-progress/`).
-Das [Planreview](../../../reviews/2026-12-25-slice-790-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau
-eigens frei.
+Das [Planreview](../../../reviews/2026-12-25-slice-790-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau
+nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-648, slice-642 und slice-767.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) beginnt und bevor `wave-004-kern` schließt.

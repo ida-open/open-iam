@@ -170,8 +170,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); keiner von ihnen ist Vorgänger. Für R-2
 liegt [slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) in `done/`; sonst geht R-2
 mit seinem Haken an ihn, und der Slice startet ohne sie. Das
-[Planreview](../../../reviews/2026-12-25-slice-312-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+[Planreview](../../../reviews/2026-12-25-slice-312-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296, slice-775 und slice-434.
 
 **Rückführungen**
 

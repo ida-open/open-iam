@@ -197,13 +197,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`. Die Texte des Architects zu
-`SPEC-401` Nr. 4 a) (1), (4), (5) und k) (5), `SPEC-124`, `SPEC-441` Nr. 4 f) (3) und `SPEC-456` Nr. 5 a) sind vom
-Nutzer freigegeben und stehen auf `main`; geprüft sind sie am 2026-12-25, die Freigabe steht aus. Sie gehen nach denen
-zu [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) auf `main`. Kein Slice in `in-progress/`
+`SPEC-401` Nr. 4 a) (1), (4), (5) und k) (5), `SPEC-124`, `SPEC-441` Nr. 4 f) (3) und `SPEC-456` Nr. 5 a) stehen auf
+`main`. Der Nutzer hat sie am 2026-12-25 freigegeben; sie gehen erst nach der Closure von
+[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und nach denen zu
+[slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) auf `main`. Kein Slice in `in-progress/`
 nennt in §3 `ProcessStandwahl.kt`, `ProcessVersionHistory.kt` oder `OriginalStateRecording.kt` (Ort: die Pläne in
 `in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-780-plan-review.md) ist eingearbeitet, und der
-Nutzer gibt den Bau eigens frei. [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) ist kein
-Vorgänger.
+Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-297 und slice-641 und sobald die
+Texte auf `main` stehen. [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) ist kein Vorgänger.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt, und bevor
 [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) beginnt.

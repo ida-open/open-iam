@@ -304,9 +304,9 @@ von `blf-engine` oder `blf-rules` (Ort: die Pläne in `in-progress/`); das betri
 Nr. 6 nennen auf `main`, dass der Abschluss den Rechtezähler vorab sperrt, bestimmt aus allen Befehlen, und die übrigen
 Sperren je Befehl (F-2); erfüllt am 2026-12-25. Das [erste](../../../reviews/2026-12-25-slice-297-plan-review.md) und
 das [zweite Planreview](../../../reviews/2026-12-25-slice-297-plan-review-2.md) und die [Nachschau zur
-Entscheidung](../../../reviews/2026-12-25-adr-0229-review.md) sind eingearbeitet, und der Nutzer gibt den Bau eigens
-frei. [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) ist angenommen, ihr Text steht in der
-Spezifikation.
+Entscheidung](../../../reviews/2026-12-25-adr-0229-review.md) sind eingearbeitet, und der Nutzer hat den Bau nach Angabe
+des Koordinators am 2026-12-25 freigegeben, nach den genannten Vorgängern.
+[ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) ist angenommen, ihr Text steht in der Spezifikation.
 
 **Berührung:** Die eigene Gruppe einer Activity und die nach `SPEC-486` Nr. 5 e), die
 [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) baut, sind dieselbe Grenze. Wer als

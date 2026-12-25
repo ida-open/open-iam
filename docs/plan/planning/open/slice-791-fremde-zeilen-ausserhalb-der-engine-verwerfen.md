@@ -189,8 +189,8 @@ namentlich [slice-783](slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
 [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md). Das
-[Planreview](../../../reviews/2026-12-25-slice-791-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+[Planreview](../../../reviews/2026-12-25-slice-791-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-434 und slice-296.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-794](slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) beginnt und bevor `wave-004-kern` schließt, damit
