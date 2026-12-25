@@ -161,15 +161,21 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `E2E-052`, `MSG-E2E-001` bis `MSG-E2E-011` (je mit NATS und Kafka), `START-E2E-001` bis `START-E2E-004` (je mit
       Spring Boot und Micronaut), `PRC-E2E-001`, `GOV-E2E-039`, `PROV-E2E-002`, `PROV-E2E-003`, `PROV-E2E-009`,
       `PROV-E2E-016`, `PROV-E2E-017`, `PSEUDO-E2E-013` laufen vollständig in den Kompositionen, die ihr Wortlaut nennt;
-      dazu der REST-Teil von `PSEUDO-E2E-004`. Jeder Teilfall hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt
-      die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice nach `in-progress/` geht. Zu `PROV-E2E-017` gehört
-      die Kontofreigabe über `releasableTargets` und `confirmAccountRelease` (`SPEC-483` Nr. 9 und Nr. 10) mit
-      Berechtigung, zweiter Person und Audit; `ProvisioningOrderPort` führt beide, und kein anderer Slice baut sie.
+      dazu aus `PSEUDO-E2E-004` und `PSEUDO-E2E-016` der REST-Teil samt den Abfragearten Teiltext, Bereich, Muster und
+      Sortierung; den Teil am Driving Port trägt [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md). Jeder
+      Teilfall hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle,
+      bevor der Slice nach `in-progress/` geht. Zu `PROV-E2E-017` gehört die Kontofreigabe über `releasableTargets` und
+      `confirmAccountRelease` (`SPEC-483` Nr. 9 und Nr. 10) mit Berechtigung, zweiter Person und Audit;
+      `ProvisioningOrderPort` führt beide, und kein anderer Slice baut sie.
 - [ ] **Security-Fälle:** `SEC-07`, `SEC-08`, `SEC-66`, `SEC-71`, `SEC-72` (je mit NATS und Kafka) und `SEC-110` laufen
       vollständig in der weiteren Komposition, `SEC-76` und `SEC-96` in beiden. Jeder Teilfall hat einen Fall mit roter
       Mutation; sein `@spec`-Tag nennt die Kennung.
 - [ ] **`SEC-18`** (`SPEC-057`) läuft in beiden Kompositionen und an jedem dann gebauten Connector, mit den Zellen SW-2
       und SW-3 aus §3; sein `@spec`-Tag nennt die Kennung.
+- [ ] **`SEC-29`** (`SPEC-057`): (a) bis (g) laufen auch in der weiteren Komposition, der Teil von (f) über die
+      Schnittstelle mit der Zelle LR-1 aus §3; der `@spec`-Tag nennt die Kennung.
+- [ ] **`SEC-24`** (`SPEC-057`): (a) bis (d) und (f) laufen auch in der weiteren Komposition, (d) dazu über die
+      Schnittstelle nach `SPEC-252` mit der Zelle RF-1 aus §3; der `@spec`-Tag nennt die Kennung.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -213,6 +219,22 @@ liegt:
 Voraussetzungen: für A-9 slice-315 in `done/`, für M
 [slice-577](slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md) und ein Connector mit
 Gruppenklasse aus slice-501, slice-502 oder slice-503 in `done/`.
+
+**Rückführung über die Schnittstelle** (`SPEC-252`, Stufe E2E); Voraussetzung:
+[slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) in `done/`:
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| RF-1 (`SEC-24` (d)) | O1 und O2 desselben Typs mit je zwei rückführbaren Attributen und vier verschiedenen Klartexten, die der Anfordernde alle lesen darf; für ihn eine Freigabe für O1 mit dem ersten Attribut und eine für O2 mit beiden, beide `APPROVED`; `POST /v1/reidentification-requests/{grantId}/execute` für die erste, die Anfrage nennt zusätzlich O2 und das zweite Attribut | allein der Klartext des ersten Attributs von O1; das Ereignis nennt O1 und das erste Attribut; die Freigabe für O2 bleibt `APPROVED` | der Adapter übernimmt Objekt oder Attribut aus der Anfrage |
+
+**Gleichheitsauswahl und Leserechte über die Schnittstelle** (`SPEC-025`, `SPEC-238` Nr. 3 c), `SPEC-057`, Stufe E2E);
+Voraussetzung: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
+[slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) in `done/`:
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| GA-1 (`SPEC-025`) | `GET /v1/objects` mit einem Suchwert, den der Adapter nicht nach dem Datentyp des Attributs bilden kann, und mit unbekanntem Attribut; je ohne und mit Leserecht | ohne Leserecht `ACCESS_DENIED`, in beiden Fällen gleich; mit Leserecht `SCHEMA_VALIDATION_FAILED` für den nicht bildbaren Wert, `ACCESS_DENIED` für das unbekannte Attribut | der Adapter weist den Wert ab, bevor der Port die Rechte prüft |
+| LR-1 (`SEC-29` (f)) | fünf Principals nach Anm. 7: `GET /v1/types` ohne `schema.read`; `GET /v1/objects` mit den Auswahlen aus (f); die Sammel-Wiederaufnahme mit SW-2 | nach Anm. 8 (f); der Canary fehlt überall | die Prüfung von `schema.read` entfällt; der Cursor zählt nicht lesbare Treffer |
 
 **Zellen zu Ausfall und Rückkehr** (`SPEC-488`, `make e2e-distributed`, Stufe E2E). Für jede gilt das gemeinsame Orakel
 nach Nr. 3: Jeder Command mit Erfolgsantwort steht in Zustand, Audit und Outbox; jede Zeile ist versandt und hat je
@@ -295,8 +317,9 @@ ohne Hauptcode; sonst zerlegt der Planner vorher, die Teile übernehmen die Posi
 Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach. Jeder Teil mit einem Adapter übernimmt dessen Szenarien
 (`MSG-E2E`, `PRC-E2E`, `START-E2E`). Bei diesem Schnitt übernimmt der Teil für den gemeinsamen Runner ausdrücklich die
 beiden Nachweise E2E-042 und SEC-05 mit allen Orakeln aus §2 sowie den Berichts- und LH-Matrixbelegen für M4. Der Teil
-mit `ProvisioningOrderPort` trägt die übernommenen Zellen aus §3. Die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` mit
-beiden Gegenproben übernimmt ein Teil, der startet, wenn alle Adapter der weiteren Komposition in `done/` liegen.
+mit `ProvisioningOrderPort` trägt die übernommenen Zellen aus §3, der Teil mit den REST-Pfaden nach `SPEC-252` die Zelle
+RF-1. Die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` mit beiden Gegenproben übernimmt ein Teil, der startet, wenn alle
+Adapter der weiteren Komposition in `done/` liegen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

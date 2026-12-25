@@ -229,6 +229,7 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | V5 | Validierung aus [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md): `UPDATE_OBJECT`, danach ein Befehl, der eine aktive Validierung verletzt; Gegenlauf ohne Verletzung | nichts wirkt, `VALIDATION_RULE_REJECTED` erfasst; im Gegenlauf wirken beide | Unit | allein `prepare` der Standwahl wertet aus |
 | V6 | aus [slice-648](slice-648-entzug-im-zweifel.md): Eine Position auf O ist offen, und der einzige mögliche Entzug liegt hinter `INVOKE_ACTIVITY`; das Ziel besteht | `FAILED` mit `PROVENANCE_MISSING`; kein Entzug, die Activity läuft nicht. Liegt slice-648 noch nicht in `done/`, ergänzt er die Zelle | Unit | die Suche läuft über die Activity hinweg |
 | V7 | aus [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md): `EVALUATE_RULE`, danach `INVOKE_ACTIVITY` mit zwei Befehlen; dazu eine Wiederholung allein des Abschlusses | die Ereignisse beider Befehle nennen den Regelschritt mit seiner `decisionId`, nach der Wiederholung dieselben | Unit | Befehle einer Activity ohne Einträge |
+| V8 | aus [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md), dort Z1a; gilt, wenn er schon in `done/` liegt, sonst trägt er die Zelle: Entzug hinter `INVOKE_ACTIVITY`; Entzug allein in einer Activity | der erste lässt weiterlaufen, der zweite nicht | Unit | die Suche endet an der Activity; der Befehl einer Activity zählt als Entzug |
 
 Der Abschluss sperrt den Rechtezähler erhöhend, wenn ein Befehl das verlangt, sonst bei mehreren Befehlen ausschließlich
 ohne Erhöhung, bei höchstens einem geteilt. Hält er ihn erhöhend, genügt das jedem Befehl. Was aus `execute` der
@@ -253,6 +254,7 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 | `SPEC-401` Nr. 4 a) (4) | D5 |
 | `SPEC-401` Nr. 4 a) (7) | V4 |
 | `SPEC-401` Nr. 4 a) (5), Entzug im Zweifel, Teil `INVOKE_ACTIVITY` | V6 |
+| `SPEC-401` Nr. 4 k) (1): Entzug hinter und in einer Activity | V8 |
 | `SPEC-005` Nr. 4 b), `E2E-024` | A1, A2 |
 | `SPEC-441` Nr. 4 f) (3) | B7; Schreibung einer anderen Instanz: B10 |
 | `SPEC-401` Nr. 4 a) (5): fremd ist, was nicht diese Instanz schrieb, Teil `execute` | B10; Schreibung der eigenen Activity: Ausnahme, [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) |
