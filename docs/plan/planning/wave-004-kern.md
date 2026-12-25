@@ -124,7 +124,7 @@ vergessen wird.
 | [slice-804](in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) | Gehaltene Körper ohne Treffer in process-proof-check melden | SPEC-082, SPEC-005 |
 | [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) | Letzten Ausgang am Neuberechnungsauftrag speichern | SPEC-004, SPEC-441 |
 | [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) | Neuberechnung vor der Standwahl abwarten | SPEC-401, SPEC-124 |
-| [slice-771](open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) | Herkunft der Modultabellen im Installationsstand nachweisen | SPEC-256, SPEC-428 |
+| [slice-771](in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) | Herkunft der Modultabellen im Installationsstand nachweisen | SPEC-256, SPEC-428 |
 | [slice-772](open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) | `ModuleUseStore` mit Vertragsfall und PostgreSQL-Adapter bauen | SPEC-441 und PERS-CT-30 |
 | [slice-316](open/slice-316-explizite-archivabschaltung-anbinden.md) | Explizite Archivabschaltung und Wiederanschluss | SPEC-352, SPEC-411, SPEC-428 |
 | [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | Schreibbindung und Austragung von Modulen bauen | SPEC-428, SPEC-256 |
@@ -624,9 +624,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-434, nicht neben slice-777, → [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md),
     dieser auch nach slice-296, slice-767 und
     [slice-784](open/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md), →
-    [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641
-    und einer Entscheidung des Nutzers zum nicht entscheidbaren Vergleich (dort §6); die Texte zu `SPEC-401` Nr. 4 a)
-    (5) „Activity“ stehen auf `main`; slice-297 →
+    [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641;
+    die Texte zu `SPEC-401` Nr. 4 a) (5) „Activity“ und (8) stehen auf `main`; slice-297 →
     [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784
     folgt auf slice-775 und wartet sonst auf keinen Slice. slice-784, slice-776 und slice-297 laufen nicht neben einem
     anderen Slice an `ProcessKernel.kt`.
@@ -640,7 +639,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     der Freigabe von Lastenheft 0.136.0. Beide vor slice-660 (`wave-016-fachdomaenenunabhaengiges-blf`) und nicht neben
     slice-777, slice-785 möglichst davor; slice-297 wartet auf keinen von beiden.
   - Module austragen: slice-296 →
-    [slice-771](open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) →
+    [slice-771](in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) →
     [slice-772](open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) →
     [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), dieser auch nach slice-316. Die
     ersten zwei ändern `Basiskomposition.kt` nicht; slice-771 erzeugt seine DDL-Stände erst nach dem Merge von

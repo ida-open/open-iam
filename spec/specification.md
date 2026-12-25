@@ -4676,11 +4676,13 @@ führende Null, die Stufen mit `.` getrennt, etwa `args[1].args[0]`; ist der Aus
 Text. `reads` nennt je erreichtem Weg der Relationen eine Lesung, auch mehrere gleiche und auch eine ohne Wert; erreicht
 der Pfad kein Objekt, ist es leer. Benennt ein Pfad keinen `attr`-Knoten oder fehlt oder doppelt sich der Eintrag eines
 Knotens, scheitert die erneute Auswertung (SPEC-401 Nr. 4 a) (5)). `omitted` steht mit `true`, wenn
-der Befehl nach SPEC-401 Nr. 4 k) ausgelassen wurde, und fehlt sonst. `adoptedCauses` steht dann und sonst allein, wenn
-die Schreibung mit N ohne Wirkung blieb (`NO_EFFECT`) und N für den Feldwert oder den Weg zum Befehl fremde Änderungen
-las: die Vereinigung der Urheber, die N daraus nach SPEC-401 Nr. 4 b) führte, auch aus früheren Einträgen. Bei einer
-Wirkung trägt sie der Feldbeleg der Version (SPEC-441 Nr. 4 f)). Es zählt allein nach SPEC-401 Nr. 4 a) (5) für c),
-nicht für O und nicht in
+der Befehl nach SPEC-401 Nr. 4 k) ausgelassen wurde, und fehlt sonst. `adoptedCauses` steht allein, wenn der Befehl
+ausgelassen wurde oder die Schreibung mit N ohne Wirkung blieb (`NO_EFFECT`) und N in beiden Fällen für den Feldwert
+oder den Weg zum Befehl fremde Änderungen las: die Vereinigung der Urheber, die N daraus nach SPEC-401 Nr. 4 b) führte,
+auch aus früheren Einträgen; scheiterte bei einem ausgelassenen Befehl die Auswertung von N, sind es die nach SPEC-401
+Nr. 4 k) (3) ohne die des Ereignisses. Las N nichts Fremdes, fehlt das Feld auch bei `omitted`. Bei einer Wirkung trägt
+sie der Feldbeleg der Version (SPEC-441 Nr. 4 f)). Es zählt allein nach SPEC-401 Nr. 4 a) (5) für c), nicht für O und
+nicht in
 der Prüfung auf eigene Vorteile. Die Liste entsteht im Commit des Schritts allein im Kern, nennt keinen Wert und
 entfällt mit der Instanz. Kein Driving Port, kein Audit-Ereignis, Log, Trace und keine Metrik gibt sie aus. Trägt
 `causes` eines Eintrags `unknown`, gilt für O dasselbe wie bei einem Regelresultat. Eine ungültige Form eines Eintrags,
@@ -5780,7 +5782,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        der Wirkung. Ob O diesen Wert trägt oder die Position offen ist, bestimmt (5) „Activity“, wenn ein Schritt sie
        liest.
      - (2) **Herkunft statt Wert:** Trägt die Position in der Objektversion nach dem Schritt oder in der Ereignisversion
-       denselben typisierten Wert, nennt der Eintrag diese Version. Sonst nennt er die Eingaben, aus denen der
+       denselben typisierten Wert (8), nennt der Eintrag diese Version. Sonst nennt er die Eingaben, aus denen der
        Feldausdruck auf O den Wert ergab: je gelesener Position, auch über Relationen und auch bei Abwesenheit, ihre
        Objektversion oder den früheren Eintrag, aus dem O sie hatte, und je `result` das Regelresultat auf O. Liest ein
        späterer Schritt die Position auf O, wertet der Kern denselben Ausdruck der gebundenen Definition auf genau
@@ -5796,7 +5798,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        seines Trägers, N den gespeicherten Wert. Geht eine Position, die einen Eintrag hat oder die eine Activity der
        Instanz schrieb, unmittelbar oder über andere berechnete Attribute nach dem `dependencyGraph` der aktiven Stände
        in ein berechnetes Attribut des auslösenden Objekts ein, gilt für O der erste zutreffende Punkt:
-       - Trägt O an jeder dieser Positionen denselben typisierten Wert wie die Ereignisversion, trägt O das Attribut
+       - Trägt O an jeder dieser Positionen denselben typisierten Wert wie die Ereignisversion (8), trägt O das Attribut
          aus der Ereignisversion; so bleiben auch über Relationen eingegangene Werte die der Ereignisversion.
        - Ist nach (5) festgestellt, dass seine Eingänge nach dem Ereignis niemand fremd geändert hat, trägt O das
          Attribut aus der gesperrten Version: In sie ging dann allein ein, was auch die sofortige Verarbeitung ergibt.
@@ -5855,18 +5857,20 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        eines Auftrags, auf den sie oder der Schritt wartet, mit `POLICY_UNAVAILABLE` endete. Trägt das Attribut nach
        dieser Frist noch einen bestimmten Wert, während Folgen eines Zwischenwerts ausstehen, liest N es in diesem
        Schritt wie eines mit `UndeterminedValue`, und es gilt (7); gespeichert wird dadurch nichts.
-     - (5) **Fremde Änderung und offene Position:** Ohne fremde Änderung nach dem Ereignis ist keine Position offen,
-       denn dann sind O und N gleich. Fremd ist eine Änderung, die nicht diese Instanz schrieb, und eine Aktivierung,
-       die die Regel eines gelesenen berechneten Attributs einführt oder ändert. Die Neuberechnung eines Attributs ist
-       selbst nie fremd, gleich welche Urheber ihre Version trägt; es zählen die Änderungen an ihren Eingängen, in jeder
-       Stufe. Auch hinzugekommen nach c) sind über ein Attribut nach (4) allein Identitäten aus den Urhebern solcher
-       Änderungen und Aktivierungen. Für c) gehören zu den fremden Änderungen an einer gelesenen Position oder einem
-       Eingang auch solche, die nach b) über eine eigene Schreibung dorthin gelangten, samt denen, die deren Weg
-       bestimmten; das gilt auch, wenn die eigene Schreibung ohne Wirkung blieb (`NO_EFFECT`); bei einem `APPLY_COMMAND`
-       stehen ihre Urheber dann in `adoptedCauses` des Eintrags (SPEC-124), bei einer Activity folgen sie aus ihren
-       Eingängen.
+     - (5) **Fremde Änderung und offene Position:** Ohne fremde Änderung nach dem Ereignis und ohne einen nach k)
+       ausgelassenen Befehl ist keine Position offen, denn dann sind O und N gleich. Trägt O nach einem ausgelassenen
+       Befehl einen anderen Wert als das Objekt, wirkt dieser Unterschied in diesem Punkt wie eine festgestellte fremde
+       Änderung; hinzugekommen ist dadurch allein, wer es nach `adoptedCauses` seines Eintrags ist (SPEC-124). Fremd ist
+       eine Änderung, die nicht diese Instanz schrieb, und eine Aktivierung, die die Regel eines gelesenen berechneten
+       Attributs einführt oder ändert. Die Neuberechnung eines Attributs ist selbst nie fremd, gleich welche Urheber
+       ihre Version trägt; es zählen die Änderungen an ihren Eingängen, in jeder Stufe. Auch hinzugekommen nach c) sind
+       über ein Attribut nach (4) allein Identitäten aus den Urhebern solcher Änderungen und Aktivierungen. Für c)
+       gehören zu den fremden Änderungen an einer gelesenen Position oder einem Eingang auch solche, die nach b) über
+       eine eigene Schreibung dorthin gelangten, samt denen, die deren Weg bestimmten; das gilt auch, wenn die eigene
+       Schreibung ohne Wirkung blieb (`NO_EFFECT`); bei einem `APPLY_COMMAND` stehen ihre Urheber dann in
+       `adoptedCauses` des Eintrags (SPEC-124), bei einer Activity folgen sie aus ihren Eingängen.
        - **Festgestellt** ist sie, wenn O an einer eingehenden Position des auslösenden Objekts einen anderen
-         typisierten Wert trägt als die gesperrte Version, wenn eine solche Position auf O offen ist oder dort eine
+         typisierten Wert trägt als die gesperrte Version (8), wenn eine solche Position auf O offen ist oder dort eine
          Fremdversion nach der Ereignisversion eine solche Position nennt; wenn sich die Quellmengen des Attributs
          (SPEC-997) in Ereignisversion und gesperrter Version in einem Objekt unterscheiden, das nicht allein durch eine
          eigene Änderung hinzukam oder entfiel; wenn ein Objekt daraus eine Fremdversion mit einer gelesenen Position
@@ -5895,10 +5899,10 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
          Werte einer offenen Position erreicht und bei einem anderen nicht; der Eintrag nennt `open` und die Urheber
          beider Wege. Dasselbe gilt, wenn das Feld, das sein Objekt nennt, auf O eine offene Position liest. Steht der
          Wert fest, den O dort schriebe, und gleicht er dem, den O an der Position schon trägt, ist sie nicht offen: Der
-         Eintrag nennt ihn nach (2), ebenso mit den Urhebern beider Wege. An einem pseudonymisierten Attribut
-         entscheidet das der Vergleich nach SPEC-238 Nr. 1; ist er nicht entscheidbar, ist die Position offen. Jede
-         offene Position setzt eine fremde Änderung voraus: O und N ergaben beim Schreiben Verschiedenes, oder O las
-         dabei schon eine offene Position.
+         Eintrag nennt ihn nach (2), ebenso mit den Urhebern beider Wege. Ob er ihm gleicht, bestimmt (8); an einem
+         pseudonymisierten Attribut ist die Position bei einem nicht entscheidbaren Vergleich also offen. Jede offene
+         Position setzt eine fremde Änderung oder einen nach k) ausgelassenen Befehl voraus: O und N ergaben beim
+         Schreiben Verschiedenes, der Befehl wirkte nicht, oder O las dabei schon eine offene Position.
        - **Activity:** Schreibt eine Activity über `ProcessCommands` eine Position des auslösenden Objekts, auch ohne
          sie zu ändern, sind Eingänge die Position selbst und was die Parameter der Activity und der Weg zu ihr lasen.
          Ohne fremde Änderung daran trägt O den Wert der Objektversion nach dem Befehl, mit einer ist die Position
@@ -5910,11 +5914,11 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
            Activity. Eine spätere, auch an der Position selbst, ändert nicht, was die Activity schrieb.
          - **Fremd geändert** ist ein Eingang am auslösenden Objekt, wenn er auf O unmittelbar vor dem Befehl offen war,
            wenn O dort zu diesem Zeitpunkt einen anderen typisierten Wert trug als die Objektversion unmittelbar vor dem
-           Befehl oder wenn deren Wert nach b) auf eine fremde Änderung zurückgeht. Eine Position, die eine Bedingung
-           liest, ist es auch, wenn eine Fremdversion nach dem Ereignis und vor dem Befehl sie nennt. Spätere eigene
-           Schreibungen ändern daran nichts. Ein berechnetes Attribut ist es nach „Festgestellt“, mit der Objektversion
-           unmittelbar vor dem Befehl an Stelle der gesperrten; steht nicht fest, ob eine Änderung vor dem Befehl lag,
-           zählt sie.
+           Befehl (8) oder wenn deren Wert nach b) auf eine fremde Änderung zurückgeht. Eine Position, die eine
+           Bedingung liest, ist es auch, wenn eine Fremdversion nach dem Ereignis und vor dem Befehl sie nennt. Spätere
+           eigene Schreibungen ändern daran nichts. Ein berechnetes Attribut ist es nach „Festgestellt“, mit der
+           Objektversion unmittelbar vor dem Befehl an Stelle der gesperrten; steht nicht fest, ob eine Änderung vor dem
+           Befehl lag, zählt sie.
          - **Nicht feststellbar** ist es, wenn kein Eingang fremd geändert ist und ein Ausdruck nach dem ersten Punkt
            über eine Relation liest oder ein berechnetes Attribut, für das es nach „Nicht feststellbar“ offenbleibt.
          - **Kandidat N** liest die Position am gesperrten Stand. Ihre Herkunft nach b) folgt aus denselben Eingängen,
@@ -5976,6 +5980,16 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        festgehaltenes Resultat ist keine fehlende Herkunft nach g) und keine Grundlage der nächsten Wahl: Der folgende
        `APPLY_COMMAND` wertet die Regel für beide Kandidaten neu aus. Die `decisionId` einer Wirkung danach folgt
        SPEC-462 Nr. 4 wie ohne ausgeführten `EVALUATE_RULE`.
+     - (8) **Vergleich zweier Werte:** Ob zwei typisierte Werte derselben Position des auslösenden Objekts gleich sind,
+       bestimmt in (2), (4), (5) und k) (1) der erste zutreffende Punkt:
+       - Stammen beide aus einer Objektversion und steht fest, dass keine Version nach der früheren bis zur späteren die
+         Position nennt (SPEC-441 Nr. 4 f) (3)), ist es ohne Vergleich derselbe Wert, auch wenn der Schlüssel seiner
+         Form vernichtet ist.
+       - Fehlt der Wert auf beiden Seiten, sind sie gleich, fehlt er auf einer, sind sie verschieden.
+       - An einem pseudonymisierten Attribut entscheidet der Vergleich nach SPEC-238 Nr. 1. Ist er nicht entscheidbar,
+         gelten die Werte als verschieden. Ein Ausfall nach SPEC-238 Nr. 1 f) entscheidet nichts: Es fällt keine Wahl,
+         und der Schritt wird ohne Versuch wiederholt (SPEC-124).
+       - Sonst entscheiden die typisierten Werte.
 
      Die Urhebermengen der Stände, die O liest, auch über Relationen, nimmt O nicht zur Ereignisversion, sondern aus
      dem neuesten Stand ihrer Träger; sie kommen zu den Urhebern der Instanz hinzu (SPEC-402 Nr. 7 d) und e)).
@@ -6290,8 +6304,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
          O nach (2). Der Fall gilt nicht für eine Instanz ohne `originalState` (a) (6)).
        - N liest kein unbestimmtes Attribut, seine Auswertung endet nach SPEC-340 Nr. 3 d) (4) mit
          `EVALUATION_BASIS_DORMANT`, die von O nicht, und O und N tragen an mindestens einer gelesenen Position des
-         auslösenden Objekts verschiedene typisierte Werte. Ein berechnetes Attribut zählt dafür nur, wenn nach a) (5)
-         eine fremde Änderung an einem eingehenden Attribut des auslösenden Objekts festgestellt ist; ohne
+         auslösenden Objekts verschiedene typisierte Werte (a) (8)). Ein berechnetes Attribut zählt dafür nur, wenn nach
+         a) (5) eine fremde Änderung an einem eingehenden Attribut des auslösenden Objekts festgestellt ist; ohne
          `originalState` zählt es nicht. Dann verwendet der Schritt O nach (2).
        - O ist nach c) oder d) gewählt und weicht nach c) von N ab, und die Vorbereitung von O weist mit
          `CommandRejected` ab. Dann wird der Befehl nach (2) ausgelassen, wenn er auslassbar ist.
@@ -6306,7 +6320,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        auslassbar ist, sonst gilt (6). `UPDATE_OBJECT`, `CREATE_OBJECT`, `CREATE_RELATION`, `ASSIGN_ROLE` und
        `REQUEST_ASSIGNMENT` werden ohne Vorbereitung von O ausgelassen. Ausgelassen heißt: Der Befehl wird nicht
        angewandt, und der Schritt endet mit `NO_EFFECT`. Bei `UPDATE_OBJECT` nennt der Eintrag nach a) (1), was O ergab,
-       mit `omitted` und den Urhebern von N in `adoptedCauses`.
+       mit `omitted` und in `adoptedCauses` den Urhebern, die N aus fremden Änderungen führte (SPEC-124).
      - (3) **Urheber:** In der Vorbereitung und an der Wirkung von O gelten die von O und die von N. Scheiterte die
        Auswertung von N, sind die von N die des Ereignisses und jeder Fremdänderung nach der Ereignisversion an einer
        Position, die der Schritt oder der Weg zu ihm nennt. Bei einem unbestimmten Attribut kommen die in a) (7)
@@ -10015,7 +10029,7 @@ um, trägt der Auftrag außerdem die Codes, die deren Antworten nennen (SPEC-674
 | `RELEASE_WITHDRAWN` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) | Fachliche Freigabe entzogen oder ersetzt; Auftrag `DISCARDED` (SPEC-677 Nr. 2 c)) |
 | `WRITE_LOCKED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) c), d), f) | Schreib- oder Konfliktsperre der Ressource, mehrdeutiger Befund (SPEC-677 Nr. 2/3), nicht bestimmbare Teile (SPEC-678 Nr. 1), offenstehende nicht verifizierte Übernahme (SPEC-675 Nr. 5) oder `releaseOwnership` (SPEC-675 Nr. 4 e)) oder `confirmAbsence` (SPEC-675 Nr. 6) oder `confirmRemoval` (SPEC-675 Nr. 4 g)); `adopt` bei laufendem oder ungeklärtem Löschen und `releaseRemoval` mit `RELEASE` bei offener Übernahme (SPEC-675 Nr. 2 c), Nr. 5 d)); `adopt` bei einem laufenden anderen Auftrag (SPEC-675 Nr. 5 d) (2)); `abandonBinding` bei laufendem Auftrag oder Restore-Sperre (SPEC-675 Nr. 7 f)) |
 | `OPERATION_NOT_RELEASED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) | Zieloperation nicht freigegeben (SPEC-677 Nr. 2 e)) oder `releaseRemoval` (SPEC-675 Nr. 2 c)) |
-| `CAPABILITY_MISSING` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f) | Garantie oder Operation des Connectors nicht nachgewiesen (SPEC-678 Nr. 2); Freigabe einer Ablösung ohne Nachweis der Nachfolge (SPEC-675 Nr. 7 b)); fehlender Nachweis für den `configurationDigest`, auch allein der Transportabsicherung (SPEC-678 Nr. 1), oder für das Paar zweier Stände, auch solange eine Bindung nach einem Restore wartet (SPEC-675 Nr. 3 b) und Nr. 5 b), SPEC-677 Nr. 2 a)), oder `confirmAbsence` (SPEC-675 Nr. 6); `releaseOwnership` bei einer Kennung aus der Anlage (SPEC-675 Nr. 4 f)); `confirmRemoval` (SPEC-675 Nr. 4 g)); erweiternder oder neutraler Auftrag, Anlage oder Erstübernahme an einer Klasse in `unguardedClasses` (SPEC-677 Nr. 2 e)); Freigabe einer Vorlage, die eine Klasse ohne Nachweis für `partsGuarded` nicht nennt (SPEC-675 Nr. 5 b)); Freigabe einer Vorlage, deren `unprovenOperations` nicht mehr stimmt (SPEC-675 Nr. 5 b)); erweiternder oder neutraler Aufruf mit einer Operation in `unprovenOperations` (SPEC-677 Nr. 2 e)); Freigabe einer Bindung mit einem Feld, das der Connector nicht nachweislich liest (SPEC-675 Nr. 5 b)); Anlage mit einem Anfangsgeheimnis, das die Bindung nicht nennt (SPEC-678 Nr. 2); Anlage oder Erstübernahme ohne nachgewiesene stabile Kennung (SPEC-678 Nr. 1); bei `iam` als Befund im Bericht die fehlende Angabe `lateEffectBound` oder der fehlende Nachweis für die vorherige Fassung (SPEC-674 Nr. 4) |
+| `CAPABILITY_MISSING` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f) | Garantie oder Operation des Connectors nicht nachgewiesen (SPEC-678 Nr. 2); Freigabe einer Ablösung ohne Nachweis der Nachfolge (SPEC-675 Nr. 7 b)); fehlender Nachweis für den `configurationDigest`, auch allein der Transportabsicherung (SPEC-678 Nr. 1), oder für das Paar zweier Stände, auch solange eine Bindung nach einem Restore wartet (SPEC-675 Nr. 3 b) und Nr. 5 b), SPEC-677 Nr. 2 a)), oder `confirmAbsence` (SPEC-675 Nr. 6); `releaseOwnership` bei einer Kennung aus der Anlage (SPEC-675 Nr. 4 f)); `confirmRemoval` (SPEC-675 Nr. 4 g)); erweiternder oder neutraler Auftrag, Anlage oder Erstübernahme an einer Klasse in `unguardedClasses` (SPEC-677 Nr. 2 e)); Freigabe einer Vorlage, die eine Klasse ohne Nachweis für `partsGuarded` nicht nennt (SPEC-675 Nr. 5 b)); Freigabe einer Vorlage, deren `unprovenOperations` nicht mehr stimmt (SPEC-675 Nr. 5 b)); erweiternder oder neutraler Aufruf mit einer Operation in `unprovenOperations` (SPEC-677 Nr. 2 e)); Freigabe einer Bindung mit einem Feld, das der Connector nicht nachweislich liest, oder mit `NEVER` an einem Feld oder an Mitgliedern, für die `NOT_UNRESTRICTED` nicht belegt ist (SPEC-675 Nr. 5 b)); Anlage mit einem Anfangsgeheimnis, das die Bindung nicht nennt (SPEC-678 Nr. 2); Anlage oder Erstübernahme ohne nachgewiesene stabile Kennung (SPEC-678 Nr. 1); bei `iam` als Befund im Bericht die fehlende Angabe `lateEffectBound` oder der fehlende Nachweis für die vorherige Fassung (SPEC-674 Nr. 4) |
 | `OWNERSHIP_MISSING` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) | Kein Eigentumsnachweis (SPEC-675 Nr. 4) oder `releaseRemoval` (SPEC-675 Nr. 2 c)) oder `releaseOwnership` (SPEC-675 Nr. 4 e)) oder abweichende `targetIdentity` (SPEC-675 Nr. 5 d), SPEC-678 Nr. 1) oder abweichender `confirmedState` (SPEC-678 Nr. 1) |
 | `FIELD_NOT_MANAGED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a), c), d) | Zielobjekt, Teil, Feld oder Mitglieder außerhalb des Verwaltungsumfangs (SPEC-675 Nr. 4/6, SPEC-676 Nr. 1, SPEC-678 Nr. 1), auch erst nach einem Schreibaufruf gelesen (SPEC-677 Nr. 4) |
 | `REMOVAL_NOT_AUTHORIZED` | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e) | Entfernen ohne Löschvorgabe, Operation, Eigentum oder vollständige Bedarfsgrundlage bei der Ableitung (SPEC-675 Nr. 2 b)); am Auftrag `DELETE` und das Deaktivieren nach SPEC-675 Nr. 2 b) ohne verlangte Löschfreigabe oder Vollständigkeitsbeleg, jede andere erweiternde Entfernung ohne Vollständigkeitsbeleg (SPEC-677 Nr. 2 e)); eine erweiternde Operation, solange ein nach SPEC-676 Nr. 1 e) (5) zurückgehaltener Inhalt nicht im Ziel steht |
@@ -15135,7 +15149,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-59](lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen) | [LH-FA-59.a](#lh-fa-59a--sicherheitsinformationen-und-auflagen), [SPEC-649](#spec-649--quellen-und-sicherheitsinformationen), [SPEC-650](#spec-650--auflagen), [SPEC-651](#spec-651--gültigkeitsgrenze), [SPEC-658](#spec-658--fehlercodes-der-dynamischen-policy) | `DEC-CT-07` bis `DEC-CT-09` (SPEC-659), `DPOL-E2E-005` bis `DPOL-E2E-008` (SPEC-660), SEC-226 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
 | [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) | [LH-FA-60.a](#lh-fa-60a--generische-trust-infrastruktur), [SPEC-649](#spec-649--quellen-und-sicherheitsinformationen), [SPEC-659](#spec-659--vertragsfälle-der-dynamischen-policy) | `SIG-CT-01` bis `SIG-CT-06` (SPEC-659), `DPOL-E2E-009` bis `DPOL-E2E-011` (SPEC-660), SEC-222 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
 | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) | [LH-FA-61.a](#lh-fa-61a--neubewertung-und-kontrollierte-durchsetzung), [SPEC-652](#spec-652--enforcement-points-und-lebenszyklus-des-zugriffs), [SPEC-653](#spec-653--invalidierung-neubewertung-und-maßnahmen), [SPEC-654](#spec-654--schutzoperation), [SPEC-655](#spec-655--ablage-neustart-restore-und-sperre-externer-freigaben), [SPEC-657](#spec-657--aktionen-audit-und-datensätze-der-dynamischen-policy) | `PEP-CT-01` bis `PEP-CT-06` (SPEC-659), `DPOL-E2E-012` bis `DPOL-E2E-019` (SPEC-660), SEC-223 bis SEC-225 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
-| [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) | [LH-FA-62.a](#lh-fa-62a--fachdomänenunabhängige-provisionierung), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-674](#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-678](#spec-678--connector-vertrag-der-bibliothek), [SPEC-679](#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](#spec-680--restore-sperre-je-fachdomäne), [SPEC-681](#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung), [SPEC-988](#spec-988--wiederanlaufsperre-und-zustand-held), [SPEC-989](#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge), [SPEC-1005](#spec-1005--ssh-profil-der-transportabsicherung), [SPEC-1013](#spec-1013--einschränkungen-einer-externen-fachdomäne-in-der-ablage) | `PRV-CT-01` bis `PRV-CT-39`, `PRV-CT-48`, `PRV-CT-69` bis `PRV-CT-87`, `PRV-CT-89`, `PRV-CT-90`, `PRV-CT-92` bis `PRV-CT-122`, `PRV-CT-130` bis `PRV-CT-132`, `PRV-CT-135` bis `PRV-CT-146`, `PRV-CT-150` bis `PRV-CT-153`, `PRV-CT-155` bis `PRV-CT-183`, `PRV-CT-190` bis `PRV-CT-194`, `PRV-CT-200` bis `PRV-CT-213`, `PRV-CT-220` bis `PRV-CT-226`, `PTC-CT-01` bis `PTC-CT-24`, `PTC-CT-26` bis `PTC-CT-31`, `PTC-CT-36`, `PTC-CT-37` (SPEC-682), `E2E-065`, `E2E-067`, `E2E-069` (SPEC-085), `DRA-CT-01` bis `DRA-CT-03` (SPEC-500), SEC-227, SEC-532 bis SEC-542 (SPEC-057) | `make test` (SPEC-682) |
+| [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) | [LH-FA-62.a](#lh-fa-62a--fachdomänenunabhängige-provisionierung), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-674](#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-678](#spec-678--connector-vertrag-der-bibliothek), [SPEC-679](#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](#spec-680--restore-sperre-je-fachdomäne), [SPEC-681](#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung), [SPEC-988](#spec-988--wiederanlaufsperre-und-zustand-held), [SPEC-989](#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge), [SPEC-1005](#spec-1005--ssh-profil-der-transportabsicherung), [SPEC-1013](#spec-1013--einschränkungen-einer-externen-fachdomäne-in-der-ablage) | `PRV-CT-01` bis `PRV-CT-39`, `PRV-CT-48`, `PRV-CT-69` bis `PRV-CT-87`, `PRV-CT-89`, `PRV-CT-90`, `PRV-CT-92` bis `PRV-CT-122`, `PRV-CT-130` bis `PRV-CT-132`, `PRV-CT-135` bis `PRV-CT-146`, `PRV-CT-150` bis `PRV-CT-153`, `PRV-CT-155` bis `PRV-CT-183`, `PRV-CT-190` bis `PRV-CT-194`, `PRV-CT-200` bis `PRV-CT-213`, `PRV-CT-220` bis `PRV-CT-227`, `PTC-CT-01` bis `PTC-CT-24`, `PTC-CT-26` bis `PTC-CT-31`, `PTC-CT-36`, `PTC-CT-37` (SPEC-682), `E2E-065`, `E2E-067`, `E2E-069` (SPEC-085), `DRA-CT-01` bis `DRA-CT-03` (SPEC-500), SEC-227, SEC-532 bis SEC-542 (SPEC-057) | `make test` (SPEC-682) |
 | [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) | [LH-FA-63.a](#lh-fa-63a--situationsklassifikation-des-vorab-abgleichs), [SPEC-674](#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-678](#spec-678--connector-vertrag-der-bibliothek), [SPEC-679](#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](#spec-680--restore-sperre-je-fachdomäne), [SPEC-681](#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung), [SPEC-682](#spec-682--vertragsfälle-der-bibliothek) | `PRV-CT-40` bis `PRV-CT-68`, `PRV-CT-150` bis `PRV-CT-153`, `PRV-CT-156`, `PRV-CT-161`, `PRV-CT-162`, `PRV-CT-164` bis `PRV-CT-166`, `PRV-CT-170`, `PRV-CT-171`, `PRV-CT-174`, `PRV-CT-178`, `PRV-CT-179`, `PRV-CT-192` bis `PRV-CT-194`, `PRV-CT-202`, `PRV-CT-220`, `PTC-CT-20`, `PTC-CT-24`, `PTC-CT-26`, `PTC-CT-36`, bestehende PRV-/PTC- und IAM-Vertragsfälle | `make test`, `make port-signaturen-check` |
 | [LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) | [SPEC-978](#spec-978--fehlerhafte-vermerke-der-ablage-anzeigen-übergabe-und-wirkung), [SPEC-979](#spec-979--bestätigung-der-übergabe-zu-einem-fehlerhaften-vermerk), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-428](#spec-428--initialisierung-und-abschalten) | QUE-E2E-056 bis QUE-E2E-059, BES-E2E-056 bis BES-E2E-064 (SPEC-367), `DMA-CT-05` (SPEC-500), SEC-531 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make identity-e2e-embedded`, `make identity-e2e-distributed` (SPEC-367) |
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085), REG-E2E-003 (SPEC-466) | — |
@@ -29902,7 +29916,9 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      ersten Datensatz. `REKEY_VAULT` verarbeitet Objekte aufsteigend nach Kennung, je Objekt die Einträge aller
      gespeicherten Versionen, in Gruppen von `PSEUDONYM_REKEY_BATCH_SIZE` (SPEC-248), `PURGE_KEY_FORMS`
      Gleichheitsformen nach d), je Gruppe in einer Transaktion; Wiederholung, Lease, Fencing und Wiederaufnahme aus der
-     Quarantäne wie bei den Recalculation-Aufträgen (SPEC-213, SPEC-004).
+     Quarantäne wie bei den Recalculation-Aufträgen (SPEC-213, SPEC-004). Ein Aufruf von `runDue` bearbeitet je Mandant
+     höchstens einen Lauf und davon höchstens eine Gruppe (SPEC-486 Nr. 1). Jeder weitere fällige Lauf behält `status`
+     und `attempts`; ist er bearbeitbar, ist `more` wahr.
    - b) `REKEY_VAULT` bindet jeden Eintrag mit `getForUpdate` nach SPEC-236 Nr. 8 j), öffnet den gebundenen Eintrag
      mit seinem bisherigen Schlüssel (SPEC-239 Nr. 7), siegelt ihn mit dem aktiven `VAULT`-Schlüssel neu und ergänzt
      seine Suchschlüssel um die aller lesbaren `MAC`-Schlüssel, ohne den Objektzustand zu berühren. Er entfernt allein
@@ -33990,6 +34006,18 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      erwarteten Revisionsstand und erhöht ihn bei Erfolg; ein abweichender Stand ergibt
      `OBJECT_VERSION_CONFLICT` nach der Autorisierung.
 
+     **Angabe zum Leeren,** außer für `iam`: Eine Vorlage, auch die einer neuen Fassung oder einer Ablösung, ist
+     `SCHEMA_VALIDATION_FAILED` und ohne Wirkung, wenn eine Klasse ein Leeren als nie öffnend angibt, das der
+     eingebundene Connector nicht ausschließt (SPEC-678 Nr. 2): ein Feld mit `removalGrants = NEVER`, für das er
+     `UNRESTRICTED` oder `UNKNOWN` nennt, auch ohne `grants`, wenn die Klasse `UPDATE` deklariert, oder die Mitglieder
+     mit `memberRemovalGrants = NEVER`, für die er eines von beiden nennt, wenn sie `REMOVE_MEMBER` deklariert.
+     Ausgenommen ist das Feld nach `partField` mit `written = false`. Der Fehler nennt jede betroffene Klasse mit dem
+     Feld oder den Mitgliedern. Eine strengere Angabe der Fachdomäne ist nie ein Grund. Was der Deskriptor nicht nennt,
+     prüft erst die Freigabe (b)). Passt eine schon freigegebene Klasse nicht zu einem neuen Connector, führt allein
+     eine Ablösung mit strengerer Angabe zu ihm (Nr. 7). Die Bedingungen an eine Klasse mit `absenceGrants` (Nr. 1)
+     gelten auch dann; ist kein erlaubender Inhalt mit `NEVER` mehr übrig, braucht sie mit `presenceGrants` dafür ein
+     hinzukommendes Feld.
+
      **Neue Fassung:** Die Vorlage einer `ACTIVE`-Bindung ändert sie nicht. Sie steht als vorgelegte Fassung daneben,
      mit `state = PROPOSED` und eigener `version`; die geltende behält ihre. Bis zur Freigabe gilt allein die geltende,
      für jeden Auftrag. Je Bindung gibt es höchstens eine; eine weitere Vorlage ersetzt sie, eine mit dem Inhalt der
@@ -34055,7 +34083,10 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      nachgewiesen und nicht genannt, oder eine genannte ist inzwischen nachgewiesen. Sie verlangt dann eine neue
      Vorlage; eine geltende Fassung läuft weiter. Eine genannte Operation ohne Nachweis hindert die Freigabe nicht.
      Außer für `iam` ist die Freigabe auch `CAPABILITY_MISSING`, wenn eine Klasse der Bindung ein Feld führt, das
-     `fields` des Connectors nicht nennt oder für das der Nachweis fehlt (SPEC-678 Nr. 2).
+     `fields` des Connectors nicht nennt oder für das der Nachweis fehlt (SPEC-678 Nr. 2). Dasselbe gilt, wenn die
+     Vorlage nach a) allein wegen `NOT_UNRESTRICTED` zulässig war und diese Angabe nicht belegt ist: bei einem Feld mit
+     `removalGrants = NEVER`, wenn die Klasse `UPDATE` deklariert, außer dem nach `partField` mit `written = false`, und
+     bei Mitgliedern mit `memberRemovalGrants = NEVER`, wenn sie `REMOVE_MEMBER` deklariert.
 
      **Entfallender Teil:** Eine Ressource berührt die Teile ihres aktuellen und jedes noch nicht verifizierten früheren
      Sollzustands, ihres zuletzt gelesenen Istzustands und jedes Aufrufs mit unbekanntem Ausgang; sind sie nicht
@@ -34491,7 +34522,8 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
        Namen, gleichen `keyFields`, ohne `key`, mit jedem bisherigen Feld samt Namen und Angaben, auch `removalGrants`
        und `narrowToWide`, mit gleichem `presenceGrants`, `membersGrant`, `onLastDemand`, `absenceGrants`,
        `memberRemovalGrants` und `partField` und mit jeder bisher freigegebenen Operation; hinzukommende Felder und
-       Operationen, ein hinzukommendes `partField` und ein anderes `fullyManaged` ändern sie nicht,
+       Operationen, ein hinzukommendes `partField`, ein anderes `fullyManaged` und ein strengeres `removalGrants` oder
+       `memberRemovalGrants` (weiter hinten in `NEVER`, `LAST`, `ALWAYS`) ändern sie nicht,
      - (2) eine Klasse mit einer offenen Ressource oder einem lebenden Bedarf keine Nachfolgeklasse hat,
      - (3) ein neuer Schlüssel nicht bestimmbar ist oder zwei Ressourcen denselben erhielten,
      - (4) ein Feld mit `grants` oder die Mitglieder mit `membersGrant` entfielen, für die der Sollzustand einen Wert
@@ -35705,8 +35737,8 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
 
    **Leeres Feld im Ziel:** Setzt das Ziel für ein leeres Feld selbst einen Wert ein, nennt das Lesen diesen Wert. Sagt
    er nachweislich dasselbe wie ein leeres Feld und erlaubt nichts, etwa „keine“, nennt das Lesen das Feld ohne Wert;
-   einen für „alle“ nennt es immer. Gilt ein leeres Feld im Ziel als unbeschränkt, sagt das die Beschreibung des
-   Connectors; kann das einen Zugang erweitern, führt die Klasse das Feld mit `removalGrants` `LAST` oder `ALWAYS`.
+   einen für „alle“ nennt es immer. Ob ein leeres Feld oder eine leere Mitgliedermenge im Ziel unbeschränkt wirkt, sagt
+   der Deskriptor (Nr. 2, „Leeren“).
 
    **Nicht deklarierter Inhalt:** `undeclared` sagt, ob das Objekt im Ziel einen wirksamen Inhalt trägt, den seine
    Klasse in `session.binding` nicht deklariert, auch einen in einem Feld, das der Deskriptor nennt, die Klasse aber
@@ -36007,39 +36039,39 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    List<ConnectorClass>, retrySafety: CONVERGENT_SET | IDEMPOTENCY_KEY | CONDITIONAL_WRITE | NONE, lateEffectBound:
    Duration?, readAfterWrite: STRONG | BOUNDED | NONE, inventory: COMPLETE | PARTIAL, ownershipMarker: Boolean,
    concurrency: NONE | VERSION_TAG, reasonCodes: Set<Text> }` mit `ConnectorClass { class: Text, operations:
-   Set<Operation>, fields: List<Text>, partsGuarded: Boolean, initialSecret: Boolean, identityField: Text? }`. `fields`
-   nennt jedes Feld der Klasse, das der Connector unterstützt und dessen Inhalt `read` vollständig und mit dem Sollwert
-   vergleichbar zeigt. Ein Feld, das das Ziel beim Lesen nicht, nur teilweise oder nur verändert liefert, etwa als Hash,
-   nennt er nicht. `secret` ändert daran nichts: Die Angabe regelt, wo ein Wert erscheinen darf, nicht, ob das Ziel ihn
-   zeigt. Auch ein Feld mit `secret` führt eine Bindung nur, wenn `read` seinen Wert liefert. Die Bibliothek vergleicht
-   ihn im Arbeitsspeicher als Ganzes mit dem Sollwert und speichert den gelesenen Wert nicht. Belegt ist das mit
-   `PTC-CT-01`, für ein Feld nach `partField` mit `written = false` mit `PTC-CT-14`. Für `iam` gelten SPEC-137 Nr. 11
-   und SPEC-450 Nr. 3. `partsGuarded` sagt zu, dass kein Schreibaufruf dieser Klasse wirkt, während die Ressource einen
-   Teil außerhalb von `session.binding.scope.parts` betrifft, auch wenn sich das nach dem Lesen ändert. Das gilt für
-   jede Operation der Klasse samt Anlage. Tragen kann es, dass der Teil unveränderlich in der Adresse der Ressource
-   steht, dass das Ziel Prüfung und Schreiben in einer Transaktion ausführt oder dass der Connector die Teile unter
-   einer Sperre liest, die am Ziel jedes andere Schreiben bis zur Wirkung ausschließt, das die Teile ändern kann. Die
-   Zusage gilt nur, wenn `PTC-CT-14` und `PTC-CT-16` bestanden sind; sonst gilt falsch. Auch ein Connector, der es nicht
-   weiß, nennt falsch. `VERSION_TAG`
-   allein trägt sie nicht: Der Versionsstand einer Ressource muss sich nicht ändern, wenn sich ihre Teile ändern.
-   `reasonCodes` nennt jeden Grund, den der Connector meldet, je aus Großbuchstaben, Ziffern und Unterstrich, höchstens
-   64 Zeichen; eine andere Form ist `CONNECTOR_CONFIGURATION_INVALID` wie ein widersprüchlicher Deskriptor.
-   `CONNECTOR_NOT_ADMITTED`, `ADMISSION_UNAVAILABLE`, `DESCRIPTOR_MISMATCH`, `CONNECTOR_CREATION_FAILED`,
-   `NOT_PERSISTED` und `DOMAIN_CHECK_FAILED` setzt allein die Bibliothek; nennt `reasonCodes` einen davon, ist das
+   Set<Operation>, fields: List<ConnectorField>, membersWhenEmpty: EmptyMeaning?, partsGuarded: Boolean, initialSecret:
+   Boolean, identityField: Text? }`, `ConnectorField { name: Text, whenEmpty: EmptyMeaning }` und `EmptyMeaning =
+   UNRESTRICTED | NOT_UNRESTRICTED | UNKNOWN`. `fields` nennt jedes Feld der Klasse, das der Connector unterstützt und
+   dessen Inhalt `read` vollständig und mit dem Sollwert vergleichbar zeigt. Ein Feld, das das Ziel beim Lesen nicht,
+   nur teilweise oder nur verändert liefert, etwa als Hash, nennt er nicht. `secret` ändert daran nichts: Die Angabe
+   regelt, wo ein Wert erscheinen darf, nicht, ob das Ziel ihn zeigt. Auch ein Feld mit `secret` führt eine Bindung nur,
+   wenn `read` seinen Wert liefert. Die Bibliothek vergleicht ihn im Arbeitsspeicher als Ganzes mit dem Sollwert und
+   speichert den gelesenen Wert nicht. Belegt ist das mit `PTC-CT-01`, für ein Feld nach `partField` mit `written =
+   false` mit `PTC-CT-14`. Für `iam` gelten SPEC-137 Nr. 11 und SPEC-450 Nr. 3. `partsGuarded` sagt zu, dass kein
+   Schreibaufruf dieser Klasse wirkt, während die Ressource einen Teil außerhalb von `session.binding.scope.parts`
+   betrifft, auch wenn sich das nach dem Lesen ändert. Das gilt für jede Operation der Klasse samt Anlage. Tragen kann
+   es, dass der Teil unveränderlich in der Adresse der Ressource steht, dass das Ziel Prüfung und Schreiben in einer
+   Transaktion ausführt oder dass der Connector die Teile unter einer Sperre liest, die am Ziel jedes andere Schreiben
+   bis zur Wirkung ausschließt, das die Teile ändern kann. Die Zusage gilt nur, wenn `PTC-CT-14` und `PTC-CT-16`
+   bestanden sind; sonst gilt falsch. Auch ein Connector, der es nicht weiß, nennt falsch. `VERSION_TAG` allein trägt
+   sie nicht: Der Versionsstand einer Ressource muss sich nicht ändern, wenn sich ihre Teile ändern. `reasonCodes` nennt
+   jeden Grund, den der Connector meldet, je aus Großbuchstaben, Ziffern und Unterstrich, höchstens 64 Zeichen; eine
+   andere Form ist `CONNECTOR_CONFIGURATION_INVALID` wie ein widersprüchlicher Deskriptor. `CONNECTOR_NOT_ADMITTED`,
+   `ADMISSION_UNAVAILABLE`, `DESCRIPTOR_MISMATCH`, `CONNECTOR_CREATION_FAILED`, `NOT_PERSISTED` und
+   `DOMAIN_CHECK_FAILED` setzt allein die Bibliothek; nennt `reasonCodes` einen davon, ist das
    `CONNECTOR_CONFIGURATION_INVALID`. Einen nicht genannten Grund verwirft die Bibliothek; das Ergebnis gilt dann ohne
    Grund. `connectorId` ist die stabile, nicht leere Identität einer Umsetzung über ihre Versionen; `connectorVersion`
    benennt deren vollständige SemVer-2.0-Version. Die Bibliothek vergleicht beide Angaben auf exakte Textgleichheit,
    einschließlich der Build-Metadaten. Eine Garantie gilt erst, wenn die Vertragsfälle nach SPEC-682 Nr. 2 für genau
-   diese
-   Connector-Identität und -Version im Kontext von Zielprodukt, Zielproduktversion und Konfiguration bestanden sind. Die
-   Komposition hält die Zuordnung der bestandenen, dokumentierten Nachweise zu diesem Kontext bereit; die Bibliothek
-   berücksichtigt nur die so belegten Operationen und Garantien. Bei einer Fachdomäne außer `iam` ist die Konfiguration
-   die mit dem `configurationDigest` der Bindung; ein leerer Wert heißt, dass der Connector keine liest. Ein Nachweis
-   gilt allein für den Wert, dem die Komposition ihn zuordnet. Für `iam` ist der Wert leer und sagt über die
-   Konfiguration nichts: Es bleibt bei den Belegen nach SPEC-674 Nr. 4. Ein Nachweis gilt dort allein für Ziele, deren
-   Zielkonfiguration (SPEC-453) er nach Zielprodukt, Produktversion und ausgewiesener Konfiguration umfasst, und einen
-   eigenen Nachweis je Ziel verlangt das nicht. Die übrigen Sätze dieser Nummer gelten auch für `iam`, ausgenommen die
-   nächsten vier. Zwei Bindungen derselben Umsetzung dürfen verschiedene Werte tragen. Der Nachweis führt je
+   diese Connector-Identität und -Version im Kontext von Zielprodukt, Zielproduktversion und Konfiguration bestanden
+   sind. Die Komposition hält die Zuordnung der bestandenen, dokumentierten Nachweise zu diesem Kontext bereit; die
+   Bibliothek berücksichtigt nur die so belegten Operationen und Garantien. Bei einer Fachdomäne außer `iam` ist die
+   Konfiguration die mit dem `configurationDigest` der Bindung; ein leerer Wert heißt, dass der Connector keine liest.
+   Ein Nachweis gilt allein für den Wert, dem die Komposition ihn zuordnet. Für `iam` ist der Wert leer und sagt über
+   die Konfiguration nichts: Es bleibt bei den Belegen nach SPEC-674 Nr. 4. Ein Nachweis gilt dort allein für Ziele,
+   deren Zielkonfiguration (SPEC-453) er nach Zielprodukt, Produktversion und ausgewiesener Konfiguration umfasst, und
+   einen eigenen Nachweis je Ziel verlangt das nicht. Die übrigen Sätze dieser Nummer gelten auch für `iam`, ausgenommen
+   die nächsten vier. Zwei Bindungen derselben Umsetzung dürfen verschiedene Werte tragen. Der Nachweis führt je
    `configurationDigest` die maßgeblichen Angaben, darunter `retrySafety`, `lateEffectBound` und `readAfterWrite`. Die
    Bibliothek verwendet diese und nicht die des Deskriptors; ohne Angabe im Nachweis gilt `NONE` bzw. keine Grenze, und
    die Ressource bleibt nach einem unbekannten Ausgang gesperrt, soweit SPEC-677 Nr. 3 d) und e) nichts anderes
@@ -36078,8 +36110,24 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    solche. Die Dokumentation des Connectors nennt, was sie trägt, und ihre Schreibweise. Für `iam` ist es leer; dort
    gelten die Eigentumsnachweise nach SPEC-138 und SPEC-365.
 
-   Lesart zu [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) b) und c): Die Angabe ist
-   keine zusätzliche Fähigkeit. Sie nennt, unter welchem Feld die stabile Kennung steht, die c) für jede Zuordnung
+   **Leeren:** `whenEmpty` sagt je Feld und `membersWhenEmpty` für die Mitglieder, was im Ziel gilt, wenn dort kein
+   Eintrag steht. `UNRESTRICTED` heißt, dass ein Objekt dieser Klasse dann etwas zulassen kann, das es mit einem Eintrag
+   nicht zuließe, etwa jede Quelle statt einer. `NOT_UNRESTRICTED` heißt, dass das ausgeschlossen ist, auch weil das
+   Ziel ein Leeren dort nicht zulässt. In jedem anderen Fall nennt der Connector `UNKNOWN`. Hängt es von Zielprodukt,
+   Version oder Konfiguration ab, nennt er `UNRESTRICTED`. Beide Angaben haben keine Voreinstellung. `membersWhenEmpty`
+   ist genau dann leer, wenn `operations` weder `ADD_MEMBER` noch `REMOVE_MEMBER` nennt; ein Verstoß ist
+   `CONNECTOR_CONFIGURATION_INVALID`.
+
+   Die Bibliothek verwendet hier den Deskriptor, nicht eine Angabe des Nachweises, und behandelt `UNKNOWN` wie
+   `UNRESTRICTED`. `NOT_UNRESTRICTED` ist für den `configurationDigest` belegt, wenn `PTC-CT-01` am Ziel zeigt, dass das
+   Feld bzw. die Mitgliedermenge leer nichts öffnet oder dass das Ziel ein Leeren abweist, oder wenn der Nachweis nennt,
+   dass das Feld nach der Anlage nicht änderbar ist. Sonst fehlt allein der Beleg für diese Angabe. Der Nachweis, dass
+   der Connector das Feld liest, hängt davon nicht ab. Wo eine Klasse der Angabe widerspricht, sagt SPEC-675 Nr. 5 a).
+   Grenze: Ob ein Eintrag mit `ALWAYS` zu führen ist, weil schon sein Entfernen neben anderen öffnet, sagt der
+   Deskriptor nicht. Für `iam` nennt er überall `UNKNOWN`, und die Bibliothek wertet das nicht aus.
+
+   Lesart zu [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) b) und c): `identityField`
+   ist keine zusätzliche Fähigkeit. Es nennt, unter welchem Feld die stabile Kennung steht, die c) für jede Zuordnung
    verlangt.
 3. **Daten:** Felder mit `secret = true` und Werte aus Antworten des Ziels stehen in keinem Audit-Ereignis, Fehler, Log,
    Trace oder Metrik; die Redaction folgt SPEC-141 Nr. 1. Das Anfangsgeheimnis (Nr. 2) steht in keiner Tabelle, keinem
@@ -36416,7 +36464,8 @@ anderes, ist für jede Klasse mit `partField` `partsGuarded` nachgewiesen. Ebens
 nachgewiesen. Ebenso ist jede Operation mit `released` nachgewiesen. Ebenso ist `PTC-CT-36` für jede Klasse bestanden.
 Ebenso ist `PTC-CT-37` für jede Klasse bestanden, und der Fake-Connector nennt `PERSISTED`. Ebenso sind `PTC-CT-29` und
 `PTC-CT-30` bestanden. Nennt ein Fall `absenceGrants`, `removalGrants` oder
-`memberRemovalGrants` nicht, gibt seine Klasse `false` bzw. `NEVER` an.
+`memberRemovalGrants` nicht, gibt seine Klasse `false` bzw. `NEVER` an. Nennt er `whenEmpty` oder `membersWhenEmpty`
+nicht, nennt der Fake-Connector `NOT_UNRESTRICTED`, belegt mit `PTC-CT-01`.
 `PRV-CT-104`, `PRV-CT-135` bis `PRV-CT-140` und `PRV-CT-210` laufen auch an PostgreSQL. Sie
 binden dort Core und Persistenzadapter, sind damit E2E nach SPEC-542 Anm. 10 Nr. 1 c) und laufen aus
 `referenzanwendung/` hinter `make e2e-embedded`, nicht in der Integrationseinheit des Persistenzadapters. Nennt ein Fall
@@ -36473,7 +36522,7 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
    | `PRV-CT-73` | e), i), j) | Fortsetzung von `PRV-CT-72`, je eigener Lauf: gleiche Identität und Version wieder gebunden, die Bindung hat dieselbe `version`, der Entzug läuft ohne Freigabe; andere Version, Versionssperre nach `PRV-CT-28`; daneben manuelle Sperre bzw. `BINDING_OVERLAP`, Auftragscode `BINDING_NOT_ACTIVE`, `blockedCode` unverändert, der Bericht nennt beide Gründe; Schreibsperre aus einem unbekannten Ausgang besteht nach der Rückkehr fort; zwei Instanzen, eine ohne Umsetzung übernimmt den Auftrag zuerst: Die andere führt ihn nach gestellter Uhr aus |
    | `PRV-CT-74` | c), i) | Nachfolgerin mit anderer `targetKind`; Klasse A unverändert mit wartendem Entzug, Klasse B ohne Offenes umbenannt, mit umbenanntem Feld mit `grants` und neuem Schlüssel: bis zur Freigabe schreibt die Vorgängerin; danach `RETIRED` und `ACTIVE`, gleiche `resourceId`, Bedarfe, `desiredVersion`, Eigentum, Beleg und `RemovalRelease`; der Entzug an A wird mit derselben `orderId` unter der Nachfolgerin nach dem Vorab-Abgleich `VERIFIED`; für B entsteht kein Auftrag; kein Aufruf über die Vorgängerin; je ein Audit-Ereignis für beide Bindungen. Eine `ADOPTED`-Ressource: neues Feld bleibt `FIELD_NOT_MANAGED`. Verwaist mit `RETAIN`, neue Klasse mit `REMOVE`: kein Löschauftrag ohne Löschfreigabe. Eigener Lauf: Die Vorgängerin ist manuell gesperrt, und ihr Entzug wartet mit `BINDING_NOT_ACTIVE`; mit der Freigabe der Nachfolgerin samt `BINDING_REOPEN` ist er ohne Vorstellen der Uhr fällig und wird `VERIFIED` |
    | `PRV-CT-75` | e), f) | Connector ohne bestandenen Fall `PTC-CT-15`, unveränderte Klasse, je eine Ressource mit Schreibsperre, mit `RECONCILING`, mit quarantänisiertem `REMOVE_MEMBER` und `ADD_MEMBER`, mit Konflikt- und Erweiterungssperre, mit zurückgehaltener Entfernung und verwaist mit `REMOVE` und Löschfreigabe: Sperren, `orderId`, Zustand, Code, Versuche und Aufrufkontext bleiben; ohne gemeinsamen Nachweis kein Schreibaufruf, bei einer Schutzmaßnahme `PROTECTIVE_MEASURE_BLOCKED`; beide quarantänisierten Aufträge schreiben erst nach `RESUME` |
-   | `PRV-CT-76` | e), i) | Je eigener Lauf für (1) bis (5) aus SPEC-675 Nr. 7 b), (1) für jede Art des Offenen und für jede Angabe der Klasse außer `fullyManaged`, darunter `onLastDemand`, `grants` und eine nicht mehr freigegebene Operation: `BINDING_IN_USE`, beide Bindungen, alle Ressourcen und Aufträge unverändert, auditiert. Gegenprobe: hinzugekommenes Feld bei offener Ressource gelingt |
+   | `PRV-CT-76` | e), i) | Je eigener Lauf für (1) bis (5) aus SPEC-675 Nr. 7 b), (1) für jede Art des Offenen und für jede Angabe der Klasse außer `fullyManaged` und einem strengeren `removalGrants` oder `memberRemovalGrants`, darunter `onLastDemand`, `grants` und eine nicht mehr freigegebene Operation: `BINDING_IN_USE`, beide Bindungen, alle Ressourcen und Aufträge unverändert, auditiert. Gegenprobe: hinzugekommenes Feld bei offener Ressource gelingt |
    | `PRV-CT-77` | c), i) | Gleiche Person `FOUR_EYES_VIOLATION`; dritte Bindung im selben Bereich `BINDING_OVERLAP`; andere Teile, andere Fachdomäne oder anderer Mandant, zweite vorgelegte Nachfolgerin und Vorgängerin in `RETIRED` abgewiesen; manuell gesperrte Vorgängerin ohne `BINDING_REOPEN` `BINDING_NOT_ACTIVE`; zwei gleichzeitige Freigaben: eine gelingt, die andere `OBJECT_VERSION_CONFLICT`; Abbruch vor dem Commit lässt alles unverändert. Vorlage mit anderem `endpoint`, anderer `coordinationRef`, zwei Klassen auf dieselbe neue oder geändertem Typ eines übernommenen Felds: `SCHEMA_VALIDATION_FAILED`; ausführbarer Code in `key`: `PROVISIONING_MAPPING_REJECTED`; veraltete `replaces.version`, je bei Vorlage und Freigabe: `OBJECT_VERSION_CONFLICT`; die Vorgängerin bleibt unverändert |
    | `PRV-CT-78` | c), e) | `retireBinding` mit je lebendem Bedarf, jeder Art des Offenen aus `PRV-CT-75` und vorgelegter Nachfolgerin: `BINDING_IN_USE`; ohne sie `RETIRED` ohne Zielzugriff, auditiert, danach eine neue Bindung im selben Bereich freigebbar; ein Bestandslauf für die stillgelegte und ein neuer Bedarf `BINDING_NOT_ACTIVE`, dieser mit Rollback der fachlichen Änderung; Vorlage, Freigabe, Sperre und erneute Stilllegung der stillgelegten ebenso `BINDING_NOT_ACTIVE`, auditiert, Zustand unverändert; `findings` leer und kein Eintrag im Bericht der Initialisierung |
    | `PRV-CT-79` | i), l) | `iam`: Ersatz unter neuer `bindingId` für dieselbe `targetId` und denselben `endpoint` wird `ACTIVE`; ein offener Entzug wird unter ihr `VERIFIED`, eine Schreibsperre besteht fort; danach Rückkehr zur alten `bindingId`: Sie wird `ACTIVE`, die andere `RETIRED`. Entferntes Ziel, je eigener Lauf mit verworfenem und mit zuvor `VERIFIED` beendetem Auftrag und offenem Aufruf: eine Bindung eines anderen Mandanten im selben Bereich `BINDING_OVERLAP`; Uhr über die Frist, erneute Übergabe: `ACTIVE`, ohne Zielaufruf. Ohne Angabe: weiter `BINDING_OVERLAP`; Start mit nachgetragener Angabe für das entfernte Ziel, Uhr über die Frist, erneute Übergabe: `ACTIVE`. Je eigener Lauf mit Angabe: `NONE` und ein Aufruf der vorherigen Fassung ohne Nachweis: nach der Frist `ACTIVE`; zwei offene Aufrufe: erst nach dem späteren Ende. Ohne offenen Aufruf: sofort `ACTIVE`. `retireBinding` und eine Vorlage mit `replaces` sind `ACCESS_DENIED` |
@@ -36592,12 +36641,13 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
    | `PRV-CT-224` | a), e) | Zwei Fachdomänen X und Y in einer Komposition, je mit eigenem Teilnehmer; der von X nennt `ReleaseCheck`, `ProvisioningAuthority`, `InitializationHoldCheck`, `ConnectorAdmission` und `DriftHandler`. **Start,** je Vertrag ein eigener Lauf, gebunden allein für Y: `PORT_NOT_CONFIGURED` mit dem Vertrag in `port` und X in `parameter`, kein Zugriff auf Datenhaltung oder Ziel, `state` `CREATED`. Teilnehmer von X ohne `domainId`, alle Verträge für X gebunden: ebenso, `parameter` leer. Alle für X und Y gebunden: `READY`. Je Vertrag aus SPEC-674 Nr. 3 h) zwei Umsetzungen für X: `PORT_NOT_CONFIGURED` mit Vertrag und X. **Betrieb:** X nennt keinen Vertrag, `ReleaseCheck` allein für Y gebunden, je ein fälliger Entzug, eine Erweiterung und eine Schutzmaßnahme: `READY`; in X kein Schreibaufruf und kein Aufruf der Umsetzung von Y mit einer Ressource von X, `RETRYABLE` mit `PORT_NOT_CONFIGURED`, `attempts` und `readRetries` unverändert, nächster Versuch nach der Höchstwartezeit; über zwei Übernahmen je Auftrag ein Audit-Ereignis und für die Schutzmaßnahme genau einmal `PROTECTIVE_MEASURE_BLOCKED`; in Y alle `VERIFIED`. Mit `ReleaseCheck` für X nach neuer Initialisierung: alle `VERIFIED` |
    | `PRV-CT-225` | b), c), e), Boundary (Schutzmaßnahme) | Klasse mit `sources` (`TEXT`, `UNION`, `grants`, `NEVER`), `ports` (`INTEGER`, `UNION`, `grants`, `LAST`), `action` (`EXCLUSIVE`, `narrowToWide`, `grants`, `LAST`) und `keys` (`UNION`, `secret`, `grants = false`), Vollständigkeitsbeleg. **Abgewiesen,** je eigener Lauf mit `SCHEMA_VALIDATION_FAILED`, nichts gespeichert: leere Menge in `fields` und in `absentEntries`; zwei Einträge in `action`; Zahl in `sources`; `UndeterminedValue`; Vorlage einer Klasse mit `valueType` `LIST<TEXT>` bzw. `DECIMAL`. **Zusammenführung:** d1 verlangt `sources` {a, b}, d2 {b, c}: ein `CREATE` mit genau {a, b, c}. d1 entfällt: Das Ziel führt genau {b, c}. Derselbe Bedarf in anderer Reihenfolge: kein Auftrag. `keys` {k1} und {k2}, das Lesen zeigt sie umgekehrt: `VERIFIED`. **Schutzmaßnahme,** vorrangig, `absentEntries` `sources` {a, c, x}, Ist {a, b, c}: genau ein `UPDATE` mit {b}, `VERIFIED`; der Test trägt a und x ein: beide entfernt ohne Vorlage. Kein genannter Eintrag im Ziel: kein Schreibaufruf, `VERIFIED`. Nicht vorrangig, und ein Bedarf verlangt einen der Einträge: keiner entzogen, `PROTECTIVE_MEASURE_BLOCKED`. **Leeren,** je eigener Lauf: letzter Eintrag von `sources` entfällt; Löschen derselben Klasse mit `absenceGrants` und Löschfreigabe; Schutzmaßnahme gegen alle Einträge: `UPDATE` mit leerer Menge für `sources`, ohne `ports` und `action` zu nennen; das Lesen ohne das Feld und das mit leerer Menge ergeben beide `VERIFIED`; beim Löschen folgt erst danach das `DELETE`. `ports` {9, 10}, die Sperre der Bindung besteht, letzter Bedarf daran entfällt, die Ressource bleibt verlangt: genau 9 bleibt, keine leere Menge, der erweiternde Auftrag ist `HELD`; nach der Freigabe leer. **Ablage:** 1000 Einträge, ein Text mit 65536 Zeichen und die Zahl 9007199254740993, Neustart: unverändert geschrieben und verglichen. **Istzustand:** `action` mit zwei Einträgen: Abweichung mit `UNKNOWN`, `RESTRICT` ändert das Feld nicht. **Ablösung:** `sources` wird `EXCLUSIVE`, d2 verlangt {b, c}, nichts ist offen: `BINDING_IN_USE`, beide Bindungen und der Bedarf unverändert |
    | `PRV-CT-226` | b), d), e), j), Boundary (Schutzmaßnahme) | Klasse ohne `absenceGrants` mit `DISABLE` und `DELETE`, Mitgliedern mit `LAST` und `ports` (`UNION`, `LAST`), zweite Klasse gleicher Form mit `ALWAYS`; Vollständigkeitsbeleg, keine Sperre, steuerbare Uhr, vorrangige Schutzmaßnahme m; je eigener Lauf für Mitglieder und `ports`. **Letzter Eintrag:** Ist {a, b, x}, m gegen alle drei, kein anderer Bedarf an ihnen: genau ein Eintrag bleibt, a, die übrigen sind sofort entzogen und `VERIFIED`; für a kein Schreibaufruf und kein offener Auftrag, `removalWithheld` wahr, `inSync` falsch, genau einmal `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik. Nach mehreren Übernahmen, Bestandsaufnahmen, Neustart und dem Ende einer Sperre der Bindung unverändert, `DriftHandler` nicht gefragt; `blf.provisioning.protective.withheld.age` steigt mit der Uhr, auch über eine neue `desiredVersion`, und ist nach jedem Ausweg außer (2) 0. Halten zwei Mandanten und daneben zwei Felder einer Ressource zu verschiedenen Zeiten zurück, zählt der früheste Beginn; endet er, der nächste. **Neben gewöhnlichem Bedarf:** Ist {a, x}, m gegen x, kein Bedarf mehr an a: x sofort entzogen, a bleibt ohne Schreibaufruf, zurückgehalten und gemeldet; eigener Lauf, der Bedarf an a entfällt erst nach dem Entzug von x: ebenso. Danach entfällt m: a wird als Erweiterung entfernt. **Erst beim Lesen der letzte:** Entzug von x bei Ist {a, x} steht aus, a verlangt niemand, der Test entfernt a: kein Schreibaufruf, x zurückgehalten und gemeldet. **Beim Lesen nicht mehr der letzte:** Bestätigt ist {x}, der Test trägt z ein, danach kommt m gegen x: x sofort entzogen, z ist eine Abweichung. **`ALWAYS`,** Ist {a, x}, m gegen x: x bleibt, auch wenn ein Bedarf a verlangt; ein daneben nicht mehr verlangter Eintrag eines weiteren Felds mit `NEVER` wird entzogen. **Auswege,** je bei Ist {x} und zurückgehaltenem x: (1) ein Bedarf verlangt b: `ports` in einem Aufruf mit {b}, Mitglieder `ADD_MEMBER` b vor `REMOVE_MEMBER` x, danach `VERIFIED` und `inSync` wahr; scheitert `ADD_MEMBER`, bleibt x. (2) m wechselt auf `DISABLED`: genau ein `DISABLE` ohne Löschfreigabe, x bleibt darin zurückgehalten. (3) Kein gewöhnlicher Bedarf mehr, `REMOVE`, Freigabe `{m}`: genau ein `DELETE`, nichts mehr zurückgehalten. (4) Der Bedarf an x entfällt, die Ressource bleibt verlangt, m lebt: x bleibt; danach entfällt m: x wird als Erweiterung entfernt, unter der Restore-Sperre erst nach der Freigabe. (5) m entfällt, der Bedarf an x lebt: x bleibt, kein Schreibaufruf, `removalWithheld` falsch. **`absenceGrants`,** sonst gleiche Klasse, m mit `ABSENT`, Freigabe nennt m, kein gewöhnlicher Bedarf: x bleibt bis zum `DELETE`, das als Erweiterung läuft |
+   | `PRV-CT-227` | d), i), Negative (Capability) | Fake-Connector, Klasse mit `UPDATE` und `REMOVE_MEMBER`. **Abgewiesen,** je eigener Lauf, je als neue Bindung und als Ablösung: Feld mit `grants` und `NEVER`, der Deskriptor nennt `UNRESTRICTED`; dasselbe mit `UNKNOWN`; dasselbe ohne `grants`; Mitglieder mit `NEVER` und `UNRESTRICTED` bzw. `UNKNOWN`: Vorlage `SCHEMA_VALIDATION_FAILED`, der Fehler nennt Klasse und Feld bzw. Mitglieder, nichts gespeichert, die Vorgängerin unverändert. **Angenommen:** dieselben mit `LAST` und mit `ALWAYS`; `ALWAYS` bei `NOT_UNRESTRICTED`; `NEVER` und `UNRESTRICTED` an einem Feld einer Klasse ohne `UPDATE`, an Mitgliedern ohne `REMOVE_MEMBER` und am Feld nach `partField` mit `written = false`. **Nachweis:** `NOT_UNRESTRICTED` und `NEVER`, `PTC-CT-01` zeigt für diesen `configurationDigest` das Gegenteil, je für ein Feld und die Mitglieder: Freigabe `CAPABILITY_MISSING`; mit einem anderen, belegten Wert gelingt sie. Je eigener Lauf ohne diesen Beleg: Feld und Mitglieder mit `LAST`; Feld mit `NEVER` in einer Klasse ohne `UPDATE`, Mitglieder mit `NEVER` in einer ohne `REMOVE_MEMBER`: gelingt. Feld mit `NEVER`, das nach der Anlage nicht änderbar ist und das der Nachweis so nennt: gelingt. **Neuer Connector:** Geltende Bindung mit `NEVER`, die neue Version nennt `UNRESTRICTED`: Bindung `BLOCKED` mit `CONNECTOR_VERSION_CHANGED`, erneute Vorlage `SCHEMA_VALIDATION_FAILED`, kein Schreibaufruf. Ablösung, die allein auf `LAST` ändert, bei offenem Entzug des letzten Eintrags durch eine Schutzmaßnahme: gelingt, danach kein Schreibaufruf für ihn, `removalWithheld` wahr, `PROTECTIVE_MEASURE_BLOCKED`; ebenso für das letzte Mitglied. Eigener Lauf, der Connector nennt `NOT_UNRESTRICTED`, belegt: Ablösung von `LAST` auf `NEVER` mit offener Ressource: `BINDING_IN_USE`. **`absenceGrants` und `presenceGrants`,** einziger erlaubender Inhalt ein Feld mit `UNRESTRICTED`: Vorlage mit `NEVER` und mit `LAST` je `SCHEMA_VALIDATION_FAILED`; mit `LAST` und einem weiteren Feld mit `grants`, `NEVER` und `NOT_UNRESTRICTED` angenommen. **Deskriptor** mit `REMOVE_MEMBER` ohne `membersWhenEmpty` und umgekehrt: `CONNECTOR_CONFIGURATION_INVALID`. Fachdomäne `iam` mit `UNKNOWN`: keine Abweisung |
 
 2. **Connector** (`PTC-CT-*`) für jede Umsetzung von `TargetConnector`:
 
    | Kennung | Fall | Orakel |
    |---|---|---|
-   | `PTC-CT-01` | `read`, `apply`, `read` je Operation der Beschreibung, dazu außer für `iam` je geschriebenem Feld aus `fields` das Setzen, Ändern und Entfernen, soweit die Beschreibung die Operation nennt und das Feld im Ziel änderbar ist; der Nachweis nennt, was entfiel. Außer für `iam` je Feld mit mehreren Einträgen: zwei setzen, einen entfernen, das Feld mit leerer Menge leeren, daneben ein nicht genanntes Feld mit Wert; wo das Ziel es zulässt, einen Eintrag, den der Test zweimal einträgt, einmal entfernen; hat das Ziel eine Höchstzahl, eine Menge darüber; liefert es Einträge seitenweise, ein Lesen, dessen zweite Seite ausfällt | Istzustand gleich Sollzustand; nach `DISABLE` ist `active` falsch, nach `ENABLE` wahr, bei `iam` allein, soweit der Adapter `state` nennt; `read` zeigt danach jedes dieser Felder mit dem verlangten Inhalt. Nach der leeren Menge zeigt `read` das Feld ohne Wert oder den Wert, den das Ziel dafür einsetzt, einen für „alle“ immer, einen, der nichts erlaubt, nie; das nicht genannte ist unverändert. Der doppelte Eintrag steht im Ergebnis einmal und fehlt nach dem Entfernen ganz. Menge über der Höchstzahl: `REJECTED` ohne schreibenden Zielaufruf; ausgefallene Seite: `UNREADABLE`. Der Test stellt je geleertem Feld am Ziel fest, ob es leer als unbeschränkt wirkt; der Nachweis nennt das Ergebnis, und die Beschreibung des Connectors nennt dieselben Felder |
+   | `PTC-CT-01` | `read`, `apply`, `read` je Operation der Beschreibung, dazu außer für `iam` je geschriebenem Feld aus `fields` das Setzen, Ändern und Entfernen, soweit die Beschreibung die Operation nennt und das Feld im Ziel änderbar ist; der Nachweis nennt, was entfiel. Außer für `iam` je Feld mit mehreren Einträgen: zwei setzen, einen entfernen, das Feld mit leerer Menge leeren, daneben ein nicht genanntes Feld mit Wert; wo das Ziel es zulässt, einen Eintrag, den der Test zweimal einträgt, einmal entfernen; hat das Ziel eine Höchstzahl, eine Menge darüber; liefert es Einträge seitenweise, ein Lesen, dessen zweite Seite ausfällt. Außer für `iam` je Klasse mit `REMOVE_MEMBER` das Entfernen des letzten Mitglieds | Istzustand gleich Sollzustand; nach `DISABLE` ist `active` falsch, nach `ENABLE` wahr, bei `iam` allein, soweit der Adapter `state` nennt; `read` zeigt danach jedes dieser Felder mit dem verlangten Inhalt. Nach der leeren Menge zeigt `read` das Feld ohne Wert oder den Wert, den das Ziel dafür einsetzt, einen für „alle“ immer, einen, der nichts erlaubt, nie; das nicht genannte ist unverändert. Der doppelte Eintrag steht im Ergebnis einmal und fehlt nach dem Entfernen ganz. Menge über der Höchstzahl: `REJECTED` ohne schreibenden Zielaufruf; ausgefallene Seite: `UNREADABLE`. Der Test stellt je geleertem Feld und je leerer Mitgliedermenge am Ziel fest, ob das Objekt dann etwas zulässt, das es mit einem Eintrag nicht zuließ; der Nachweis nennt das Ergebnis und wo das Ziel ein Leeren abweist. Wirkt etwas unbeschränkt, das der Deskriptor `NOT_UNRESTRICTED` nennt, ist der Fall für diese Angabe nicht bestanden; der Nachweis, dass das Feld gelesen wird, bleibt; `UNRESTRICTED` und `UNKNOWN` passen zu jedem Ergebnis |
    | `PTC-CT-02` | Nicht beschriebene Operation | `REJECTED` vor jedem Zielaufruf |
    | `PTC-CT-03` | Wiederholung nach Timeout mit Zielwirkung je `retrySafety` | keine doppelte fachliche Wirkung; bei `NONE` keine Garantie gemeldet |
    | `PTC-CT-04` | Unvollständige Bestandsseite | `complete = false` bzw. `UNREADABLE` |
@@ -37530,3 +37580,6 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-25 | Struktur-Fitness der Prozesswirkung: Ein Eintrag der beiden Auswahllisten, auf den in den gebauten Hauptklassen nichts passt, ist der neue Befund `PROCESS-STRUCTURE-06`, ebenso ein beobachteter Aufruf, dessen Klasse oder Methode fehlt, je gepinntem JDK und unabhängig von der Sollform (SPEC-082) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
 | 2026-12-25 | `Error` im Worker, ergänzt: Er beendet allein die Arbeit in seinem Mandanten, ein `VirtualMachineError` den ganzen Aufruf; die Umsetzung kennzeichnet, ob die Einheit zählt; eine Einheit, deren Lease ohne Ausgang ablief oder deren letzter Versuch ansteht, wird allein übernommen, je Replikat und Arbeit höchstens eine mit abgelaufener Lease zugleich; ein `Error` in der Prüfung nach dem letzten Versuch beendet die Einheit (SPEC-486 Nr. 1 b) und Nr. 5, SPEC-004 j), SPEC-454 Nr. 7) ([LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
 | 2026-12-25 | Schreibung einer Activity auf der Ereignisgrundlage: Ihre Eingänge folgen aus der gebundenen Definition; es zählen fremde Änderungen zwischen Ereignis und Befehl, eine spätere nicht. Lässt ihr Befehl eine genannte Position unverändert, hält die Instanz das in `originalState` fest. Die Schreibung einer anderen Instanz ohne Feldbeleg ist eine fremde Änderung, keine fehlende Herkunft (SPEC-124, SPEC-401 Nr. 4 a) (1), (4), (5) und k) (5), SPEC-441 Nr. 4 f) (3), SPEC-456 Nr. 5 a)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-25 | Vergleich zweier Werte auf der Ereignisgrundlage, eine Regel für alle Stellen: Nannte seit der früheren Version keine die Position, ist es derselbe Wert, auch nach der Vernichtung des Schlüssels; ein nicht entscheidbarer Vergleich pseudonymisierter Werte gilt als verschieden. Klargestellt: Eine Position ist auch nach einem ausgelassenen Befehl offen, ohne fremde Änderung; als übernommene Urheber nennt sein Eintrag allein die aus fremden Änderungen und keine, wenn es keine gab (SPEC-124, SPEC-401 Nr. 4 a) (2), (4), (5), (8) und k) (1), (2)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-25 | Klargestellt, Läufe der Pseudonymisierung: Ein Aufruf bearbeitet je Mandant höchstens einen Lauf mit höchstens einer Gruppe; ein weiterer fälliger behält Zustand und Versuche (SPEC-241 Nr. 2 a), SPEC-486 Nr. 1) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
+| 2026-12-25 | Der Deskriptor nennt je Feld (`whenEmpty`) und für die Mitglieder (`membersWhenEmpty`), ob sie leer im Ziel unbeschränkt wirken: `UNRESTRICTED`, `NOT_UNRESTRICTED` oder `UNKNOWN`, ohne Voreinstellung; `fields` ist eine Liste aus `ConnectorField`. Eine Vorlage, deren Klasse dort `NEVER` angibt, wo der Connector das Öffnen nicht ausschließt, ist `SCHEMA_VALIDATION_FAILED`, auch bei Feldern ohne `grants`; stützt sich `NEVER` auf ein nicht belegtes `NOT_UNRESTRICTED`, ist die Freigabe `CAPABILITY_MISSING`. Eine Ablösung darf `removalGrants` und `memberRemovalGrants` auch bei offener Ressource verschärfen. Für `iam` ändert sich nichts. `PRV-CT-227` neu, `PRV-CT-76` und `PTC-CT-01` ergänzt (SPEC-675 Nr. 5 und Nr. 7 b), SPEC-678 Nr. 1 und Nr. 2, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |

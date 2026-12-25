@@ -90,8 +90,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Eingaben:** Ohne fremde Änderung an Position, Parametern und Weg lesen beide Kandidaten den Wert der Activity;
-      mit einer ist die Position offen, ohne Feststellung fehlt die Herkunft (A2 bis A6, A8, A9, A11 bis A14). Die
-      Anwenderdokumentation nennt den Halt und den Ausweg.
+      mit einer ist die Position offen, ohne Feststellung fehlt die Herkunft (A2 bis A6, A8, A9, A11 bis A14,
+      A16; A15 und A17 mit dem Träger aus §3). Die Anwenderdokumentation nennt den Halt und den Ausweg.
 - [ ] **Ohne Änderung:** Eine genannte Position, die der Befehl unverändert ließ, steht mit ihrer Version in
       `originalState` und folgt derselben Regel wie eine geänderte (A7).
 
@@ -154,6 +154,13 @@ Position dort bekannt. A11 liegt hier, wenn
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) vorher in `done/` liegt; sonst trägt
 er A11.
 
+A15 und A17 brauchen das Auslassen und gehen mit A11: Sie trägt der Slice, der von diesem und
+[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) als Zweiter baut. A15 braucht
+außerdem den Vergleich ausgerechneter Werte aus
+[slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); liegt der noch nicht in `done/`, trägt
+slice-787 die Zelle. A16 bleibt hier. In den Zellen zum Vergleich ist `s` `DETERMINISTIC`, K1 der ältere, K2 der
+neuere `MAC`-Schlüssel; der lesende Schritt verwendet `exists(s)`, nicht `eq`, sofern die Zelle nichts anderes nennt.
+
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | A2 | keine fremde Änderung; eine an einem Attribut, das niemand las | O und N gleich, O trägt den Wert der Activity mit deren Version; kein `PROVENANCE_MISSING` | Unit, E2E | leeres `fields` gilt als fehlende Herkunft; jede fremde Version zählt |
@@ -168,6 +175,9 @@ er A11.
 | A12 | die Definition verzweigt vor der Activity über r1 und r2; U ändert die Angabe von r2; r2 liegt a) auf einem Weg zur Activity, b) hinter ihr | a) offen; b) bekannt | Unit | allein die gelaufenen Regeln zählen; jede Regel der Definition zählt |
 | A13 | eine Regel liest `s` von O | `processBasis.ownOverlays` nennt `s` mit der Version nach dem Befehl | Unit | allein Einträge stehen darin |
 | A14 | `APPLY_COMMAND` übernimmt einen Wert über eine Relation nach `q`, die Activity liest `q` und schreibt `s`; keine fremde Änderung | `s` ist bekannt, der nächste Schritt wirkt | Unit, E2E | die Relation hinter `q` macht `s` nicht feststellbar |
+| A15 | wie A11, U ändert die Quelle von `s`, ein früherer Schritt lässt `s` aus; O trägt den ausgerechneten Wert, das Objekt den der Ereignisversion; danach schreibt die Activity `s`, ihre übrigen Eingänge sind unverändert; der Schlüssel der gespeicherten Form ist zwischen Ereignis und Lesen vernichtet | `s` offen | Unit | nicht entscheidbar gilt als gleich |
+| A16 | niemand schreibt vor dem Befehl `s` oder einen anderen Eingang; der Schlüssel von `s` ist vernichtet; U ändert allein `p`, das der lesende `BRANCH` neben `s` liest | `s` bekannt, O wirkt nach c); kein `REVOKED_IN_DOUBT`, kein `PROVENANCE_MISSING` | Unit | der Vergleich läuft auch bei derselben Version |
+| A17 | O und N sind gleich, der Schritt schriebe `s` zum eigenen Vorteil von U, der das Ereignis auslöste, und wird ausgelassen; niemand ändert danach etwas; die Activity schreibt `s`; der nächste Befehl liest `s` und nennt U ohne Vorteil und ist kein Entzug; ein Entzug steht dahinter noch aus | `s` offen, U nicht hinzugekommen; N wirkt, kein `FAILED` | Unit | der Unterschied zählt nicht, O wirkt; die Urheber des Ereignisses gelten als hinzugekommen |
 
 **Satztabelle:**
 
@@ -189,7 +199,9 @@ er A11.
 | `SPEC-456` Nr. 5 a) | A13 |
 | `SPEC-441` Nr. 4 f) (3): Beleg bei `execute`; Schreibung einer anderen Instanz | Ausnahme: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) B7; B10 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht …“, Teil Activity | A3, A5 |
-| DoD Eingaben / Ohne Änderung | A2 bis A6, A8, A9, A11 bis A14 / A7 |
+| `SPEC-401` Nr. 4 a) (8) an „Fremd geändert“: dieselbe Version; nicht entscheidbar | A16; A15 |
+| (5) Satz 1 und 2: ausgelassener Befehl ohne fremde Änderung | A17 |
+| DoD Eingaben / Ohne Änderung | A2 bis A6, A8, A9, A11 bis A14, A16; A15 und A17 mit ihrem Träger / A7 |
 
 ## 4. Trigger
 
@@ -199,10 +211,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`. Die Texte des Architects zu
 `SPEC-401` Nr. 4 a) (1), (4), (5) und k) (5), `SPEC-124`, `SPEC-441` Nr. 4 f) (3) und `SPEC-456` Nr. 5 a) stehen auf
-`main`; erfüllt am 2026-12-25. Noch nicht erfüllt: Der Nutzer hat über den nicht entscheidbaren Vergleich (§6)
-entschieden, der Satz dazu steht in `SPEC-401` Nr. 4 a) (5) auf `main` und die Zelle in §3. Kein Slice
-in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessVersionHistory.kt` oder `OriginalStateRecording.kt` (Ort:
-die Pläne in `in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-780-plan-review.md) ist
+`main`; erfüllt am 2026-12-25. Der Text zum Vergleich zweier Werte (`SPEC-401` Nr. 4 a) (8)) steht auf `main`. Kein
+Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessVersionHistory.kt` oder `OriginalStateRecording.kt`
+(Ort: die Pläne in `in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-780-plan-review.md) ist
 eingearbeitet, und der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-297 und
 slice-641. [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) ist kein Vorgänger.
 
@@ -229,12 +240,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Vor dem Start zu entscheiden, Entscheidung des Nutzers steht aus:** Ein Eingang der Activity ist ein
-  pseudonymisiertes Attribut, und der Vergleich zwischen O und der Objektversion vor dem Befehl ist nicht entscheidbar
-  (`SPEC-238` Nr. 1), etwa weil ein Schlüssel vernichtet ist. `SPEC-401` Nr. 4 a) (5) „Activity“ nennt dafür keine
-  Folge. Vorschlag: Der Eingang gilt als fremd geändert, die Position ist also offen. Zelle dazu bei Annahme, A15: Der
-  Schlüssel wird zwischen Ereignis und Lesen vernichtet; `s` ist offen. Rote Mutation: Der Eingang gilt als
-  unverändert. — **Ausgang:** mit der Entscheidung, spätestens vor dem Start.
+- Ein Eingang der Activity ist ein pseudonymisiertes Attribut, und der Vergleich zwischen O und der Objektversion vor
+  dem Befehl ist nicht entscheidbar (`SPEC-238` Nr. 1), etwa weil ein Schlüssel vernichtet ist. — **Ausgang:**
+  entschieden, `SPEC-401` Nr. 4 a) (8); Zellen A15 und A16.
 - Zwischen [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und diesem Slice endet ein Prozess,
   dessen Entzug einen von einer Activity geschriebenen Wert liest, mit `PROVENANCE_MISSING`. Kein Recht entsteht, der
   Entzug bleibt aus; kein Release liegt dazwischen. — **Ausgang:** bei der Closure.
