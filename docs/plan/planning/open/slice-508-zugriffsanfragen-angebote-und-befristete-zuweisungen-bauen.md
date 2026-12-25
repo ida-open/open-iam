@@ -75,7 +75,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `AccessRequestPort` und `AccessOffers` haben eine Umsetzung in `open-iam-governance`; die Vertragsfälle laufen
       gegen sie. Der produktive Angebotsweg bindet den Stand `Offers` aus
-      [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
+      [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md)
       und belegt SEC-53 (j) gemäß [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md):
       Löschen des Angebots und Setzen von `approvalRequired = false`
       führen beim anschließenden Prozessbefehl jeweils zu `OWN_ADVANTAGE_REJECTED`. Die Gegenprobe aus der

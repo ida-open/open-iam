@@ -85,7 +85,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       nicht verfügbarer Port stoppt den Lauf mit `SOURCE_BLOCK_UNVERIFIABLE` ohne Wirkung. Der Quellenlauf
       (Anlage und Verknüpfung) und `SourcePort.unlink` geben ihr `CauseSet` an den einzigen Schreiber von
       `iam_source_link` aus [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md), den
-      [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) für die weiteren Wege ergänzt.
+      [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) für die weiteren Wege ergänzt.
       Der Schreiber vereinigt in derselben Transaktion in `Link`. Je Weg prüft ein Einheitsfall die Urheber
       und wird beim Auslassen der Vereinigung rot. SEC-53 (k) endet nach dem produktiven Entknüpfen
       mit `OWN_ADVANTAGE_REJECTED`. Die beiden Gegenproben aus

@@ -170,7 +170,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
+**Start** (`next` → `in-progress`): [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md)
 und [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegen in `done/` ; damit
 stehen `Offers` ,
 `Link` und `replayDeletion` auf `main`.
