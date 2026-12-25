@@ -234,8 +234,9 @@ internal class ProcessStandwahl(
 
     /**
      * Wahl von O, wenn N an den Positionen [reads] ein unbestimmtes Attribut las (a) (7)): O wirkt, wenn sein nächster
-     * Befehl nach dem gemeinsamen Weg ein Entzug ist, auch hinter Warteschritten. Der Weg von O endet dort. `null`,
-     * wenn kein Entzug folgt oder die Instanz keine leere Liste `originalState` führt (a) (6)).
+     * Befehl nach dem gemeinsamen Weg ein Entzug ist, auch hinter Warteschritten. Der Weg von O endet dort und an einem
+     * nicht ausgeführten `EMIT_EVENT`, das selbst die nächste Wirkung ist. `null`, wenn kein Entzug folgt oder die
+     * Instanz keine leere Liste `originalState` führt (a) (6)).
      *
      * Grenze: Ein Eintrag in `originalState` schließt die Wahl aus, auch wenn er nicht in das Attribut eingeht
      * (slice-643).
@@ -248,7 +249,7 @@ internal class ProcessStandwahl(
         val run = ground.gelaufen.path
         val o = originalCandidate(tx, current, bound, ground) { path, id ->
             val executed = id != current.currentStep && run.take(path.size + 1) == path + id
-            !executed && definition.step(id) is Step.ApplyCommand
+            !executed && definition.step(id).let { it is Step.ApplyCommand || it is Step.EmitEvent }
         }
         val next = o.path.lastOrNull()?.takeIf { o.weg.reached }?.let(definition::step) as? Step.ApplyCommand
         if (next?.commandType !in REVOCATIONS) return null
@@ -624,5 +625,6 @@ private fun next(step: Step): String? = when (step) {
     is Step.WaitForEvent -> step.next
     is Step.WaitForTimer -> step.next
     is Step.ApplyCommand -> step.next
+    is Step.EmitEvent -> step.next
     is Step.Branch -> null
 }

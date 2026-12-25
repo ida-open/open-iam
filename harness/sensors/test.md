@@ -203,6 +203,19 @@ gescheiterten Pfad und bei einer Änderung während der Vorbereitung. `blf-testi
 Versuch, Rückgriff auf den Stand des Ereignisses, `FAILED` und die Aufzeichnung des Befehls (`SPEC-461`
 Nr. 3, `SPEC-401` Nr. 3 b), e) und Nr. 4 d), `SPEC-402` Nr. 7). · seit slice-696
 
+## Testbindung deklarierter Ereignisse
+
+`EmitEventStepTest` liest den Schritt `EMIT_EVENT` mit und ohne Deklarationen und weist Typ, Feld und Sprung mit Pfad
+ab; `DeklarierteEreignistypenTest` weist unzulässige, doppelte und vergebene Namen beim Bau ab.
+`EmitEventCreationPathTest` hält die Anlage hinter ihm am Ziel eines `BRANCH` fern. `ProcessEmitEventTest` führt den
+Kern über den Speichern des Testkits mit `OutboxEventWriter` aus: Umschlag, Urheber, Rücknahme bei Fehler und
+gescheitertem Commit, verlorene Bestätigung, abgelaufene und neu vergebene Lease, Versuche, gesperrter Mandant, Abbruch
+und die Übernahme nach dem Absturz im letzten Versuch. `ProcessUndeterminedAttributeTest` hält einen Entzug hinter einem
+nicht ausgeführten Ereignis zurück; `ProcessWegwechselTest` erreicht den Schritt nach einem Wegwechsel erneut.
+`EmittedEventWaitingTest` führt danach `EVENT_PROCESSING` aus: Zwei wartende Instanzen einer Korrelation und die
+Instanz, die auf ihr eigenes Ereignis wartet, laufen je einmal weiter; die eines anderen Mandanten und nach einem Fehler
+hinter dem Anhängen bleiben ohne Vormerkung. · seit slice-296
+
 ## Verarbeitung der Ereignisse nach dem Commit
 
 `EventProcessingTest` in `blf-testing` fährt `EVENT_PROCESSING` ohne Messaging-Adapter mit dem Prozesskern an den

@@ -271,7 +271,7 @@ class ProcessStepEvaluation(
                 decided(rule.condition?.let { evaluate(it, null) }, candidate != null)
             }
             is Step.ApplyCommand -> commanded(step, current, candidate != null, ::evaluate)
-            is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer ->
+            is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer, is Step.EmitEvent ->
                 error("Der Schritt benötigt keine Auswertung (SPEC-457 Nr. 1)")
         }
     }

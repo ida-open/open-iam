@@ -3,12 +3,14 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ProcessStatus
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.SubscriptionRequest
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.PROCESS_SUBSCRIPTION
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.SUBSCRIPTION
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.TENANT
@@ -62,6 +64,81 @@ class ProzessBrokerDurchstichTest {
             assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(row, sent = false))
             assertEquals(instance.instanceId, graph.processes().single().instanceId)
             assertEquals(1, graph.list().size)
+        }
+    }
+
+    /**
+     * Der Schritt hängt mit Broker allein an; erst die Zustellung weckt die wartende Instanz, und die zweite
+     * Zustellung derselben Nachricht ändert sie nicht mehr.
+     *
+     * @spec SPEC-429 Nr. 5 d)
+     * @spec SPEC-124 Doppelte Aufnahme
+     */
+    @Test
+    fun `ein erzeugtes Ereignis weckt über den Broker einmal`(@TempDir work: Path) {
+        val declared = "Gemeldet.v1"
+        CalculationGraphFixture("prozess_broker_ereignis", work, broker = true, withProcess = true,
+            declaredEventTypes = listOf(declared)).use { graph ->
+            assertTrue(graph.publisher.requests.single().subscriptions.single { it.name == PROCESS_SUBSCRIPTION }
+                .types.contains(declared))
+            val trigger = """"trigger":{"eventType":"ObjectChanged.v2","typeId":"${CalculationGraphFixture.TYPE}",
+                "change":"UPDATED"}"""
+            graph.activateAdditional("""{"formatVersion":"1","packageId":"meldung","version":"1",
+                "schemaRefs":["${CalculationGraphFixture.TYPE}"],"processes":[
+                {"id":"sender",$trigger,"steps":[{"stepId":"melden","type":"EMIT_EVENT","eventType":"$declared"}]},
+                {"id":"empfaenger",$trigger,"steps":[
+                  {"stepId":"warten","type":"WAIT_FOR_EVENT","eventType":"$declared","timeoutSeconds":"3600"},
+                  {"stepId":"danach","type":"WAIT_FOR_TIMER","durationSeconds":"3600"}]}]}""".toByteArray())
+            graph.change(3, "Auslöser", "prozess")
+            val change = graph.deliveries(id(3)).single()
+            assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(change, subscription = PROCESS_SUBSCRIPTION))
+            fun run() {
+                repeat(20) {
+                    val work = graph.app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(TENANT))
+                    if (work.processed == 0) return
+                }
+                error("Schritte enden nicht")
+            }
+            fun receiver() = graph.processes(definitionId = "empfaenger").single()
+            run()
+            assertEquals(ProcessStatus.COMPLETED, graph.processes(definitionId = "sender").single().status)
+            assertEquals("warten", receiver().currentStep)
+
+            val event = graph.deliveries(id(3)).single { it.type == declared }
+            assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(event, subscription = PROCESS_SUBSCRIPTION))
+            run()
+            val woken = receiver()
+            assertEquals("danach", woken.currentStep)
+            assertEquals(IntakeResult.ACKNOWLEDGE,
+                graph.deliver(event, sent = false, subscription = PROCESS_SUBSCRIPTION))
+            run()
+            assertEquals(woken, receiver())
+        }
+    }
+
+    /**
+     * Nach dem Löschen bleibt das Objekt der Instanz das des Ereignisses, mit Version 1 und dem Typ des Auslösers.
+     *
+     * @spec SPEC-465 Nr. 4
+     */
+    @Test
+    fun `ein nach dem Auslöser gelöschtes Objekt bleibt im Ereignis`(@TempDir work: Path) {
+        val declared = "Gemeldet.v1"
+        CalculationGraphFixture("prozess_ereignis_geloescht", work, broker = false,
+            declaredEventTypes = listOf(declared)).use { graph ->
+            val type = CalculationGraphFixture.TYPE
+            graph.activateAdditional("""{"formatVersion":"1","packageId":"meldung","version":"1","schemaRefs":["$type"],
+                "processes":[{"id":"sender",
+                "trigger":{"eventType":"ObjectChanged.v2","typeId":"$type","change":"UPDATED"},
+                "steps":[{"stepId":"melden","type":"EMIT_EVENT","eventType":"$declared"}]}]}""".toByteArray())
+            graph.change(7, "Auslöser", "prozess")
+            graph.commands.delete(CalculationGraphFixture.caller(), ObjectDeletion("loeschen", type, id(7), 2))
+            graph.app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(TENANT))
+
+            val event = graph.deliveries(id(7)).single { it.type == declared }
+            val body = JsonReader.read(event.body.decodeToString()) as Map<*, *>
+            assertEquals(id(7).toString() to 1L, body["aggregateId"] to body["aggregateVersion"])
+            assertEquals(type, (body["payload"] as Map<*, *>)["typeId"])
         }
     }
 

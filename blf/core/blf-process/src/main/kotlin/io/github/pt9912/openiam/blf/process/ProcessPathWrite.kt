@@ -136,7 +136,7 @@ internal class ProcessPathWrite(
                 when (step) {
                     is Step.EvaluateRule -> conditions[step.ruleId].readsPath()
                     is Step.ApplyCommand -> step.fields.values.any { it.readsPath() }
-                    is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> false
+                    is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer, is Step.EmitEvent -> false
                 }
             }
     }
