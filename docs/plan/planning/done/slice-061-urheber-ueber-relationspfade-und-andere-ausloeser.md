@@ -91,7 +91,7 @@ Bedrohung oben mindern beide zusammen; dieser Slice allein schließt sie nicht.
 - Bedingungen außerhalb der Stände nach
   [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) (Einzelschreiber,
   `Offers`, Policy-Bedingung und weitere Fachwege) —
-  [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md); `Link`, die
+  [slice-561](../open/slice-561-angebotslage-und-staende-der-waechter-bauen.md); `Link`, die
   beiden Fachschreiber mit den nötigen W4-Restore-Wegen und `ARCH-NEG-41`/`-42` trägt
   [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Schutzlage und Bestätigung —
   [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
@@ -412,7 +412,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
   trägt Prozesslesungen und die vollständige Wirkungsursprungsbindung (SEC-53). Die verbleibenden Standarten
   Offers, Protection und Bestätigung tragen
-  [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md),
+  [slice-561](../open/slice-561-angebotslage-und-staende-der-waechter-bauen.md),
   [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
   [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie schreiben den
   tatsächlichen Teilvermerk zu PERS-CT-29 nach ihren regulären Vertragsläufen fort; der vollständige Vertragsfall

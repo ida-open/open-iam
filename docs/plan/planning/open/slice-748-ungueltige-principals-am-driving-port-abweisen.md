@@ -120,7 +120,7 @@ des Ereignisses (gelingt, scheitert). Rangfolge: Mandant vor Principal vor Zuord
 | G2 | dieselben Werte bei einer entscheidenden Handlung | `ACCESS_DENIED`, genau ein Ereignis `REJECTED` mit `{ system, invalid-principal }`, nichts geändert, Werte nicht im Ereignis | Unit | Ereignis entfällt; Ereignis nennt den übergebenen Principal |
 | G3 | wie G2, das Schreiben des Ereignisses scheitert | `PERSISTENCE_UNAVAILABLE`, nichts geändert | Unit | Code der Abweisung statt des Fehlers |
 | G4 | ungültiger Principal; Mandant fehlt, ist unbekannt, ist gesperrt | `TENANT_CONTEXT_MISSING`, `TENANT_UNKNOWN`, `TENANT_SUSPENDED`; je kein Ereignis | Unit | Principal vor dem Mandanten geprüft |
-| G5 | Entwurf `INVENTORY_ACTION`, `REJECTED`, `{ system, invalid-principal }`, ohne `inventory` | angenommen | Unit | `INVENTORY_ACTION` verlangt immer `inventory` |
+| G5 | Entwurf `INVENTORY_ACTION`, `REJECTED`, `{ system, invalid-principal }`, `objectRef` `{ ACCOUNT_EXEMPTION, "-" }` ohne `version`, ohne `inventory` | angenommen | Unit | `INVENTORY_ACTION` verlangt immer `inventory` |
 | G6 | Entwurf mit `inventory` `EXEMPTED` bzw. `LIFTED` und Aussteller `system`, je `EXECUTED` und `REJECTED` | `IllegalArgumentException` | Unit | `system` bei `REJECTED` zugelassen |
 | G7 | `principalId` mit U+0000 | nicht deshalb abgewiesen | Unit | U+0000 auch in `principalId` abgewiesen |
 

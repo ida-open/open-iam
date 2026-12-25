@@ -129,7 +129,7 @@ Dieser Slice wendet danach bis READY an.
 **Umplanung nach dem Grundlagenabgleich:** Der produktive StandCauseStore mit den verpflichtenden
 Store-Verträgen und der Bestandseinrichtung kommt aus
 [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md). Die wirkliche Anwendung
-benötigt die beiden in [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
+benötigt die beiden in [slice-561](../open/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
 gesondert geplanten Fachschreiber. 315 übernimmt ihren für W4 tatsächlich benötigten Unterbau und
 die verbindlichen Einzelschreiberprüfungen. 561 erweitert denselben Unterbau und trägt seine verbleibenden
 Offers-/Link-Leser-, Policy- und übrigen Fachwegergebnisse. Für die drei bereits gebundenen Mark-Arten
