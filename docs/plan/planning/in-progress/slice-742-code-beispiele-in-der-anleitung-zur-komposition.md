@@ -112,7 +112,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich/` (`NeuberechnungTest.kt`, `ProzessTest.kt`) | update | Startet und beendet den Worker über das Beispiel (Zelle B5), liest den Stand über das Beispiel (Zelle B6) |
 | `docs/user/komposition.md` | update | Ausschnitte, Links, gekürzter Text |
 | `docs/developer/bauen-und-testen.md` | update | Wo die Beispiele liegen; wer ein Beispiel ändert, zieht den Ausschnitt nach |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/test.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `docs/developer/spec-abdeckung.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Ansatz:**
 
@@ -177,17 +177,19 @@ kommt mit dem bauenden Slice:
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| B1 | Verdrahtung vollständig; `LookupKeyProvider` fehlt | Komposition entsteht; `PORT_NOT_CONFIGURED` vor der ersten Verbindung | Unit | Beispiel bindet den Port bzw. eine Ablage nicht |
+| B1 | Verdrahtung vollständig, ohne und mit Restore-Angabe; Korrelationskennung mit 64 Zeichen, die keine UUID ist | Komposition entsteht, die Anlage gelingt, der Start mit Angabe prüft die Audit-Ketten | Unit am Tabellenbestand | Beispiel bindet `LookupKeyProvider`, eine Ablage, die Auditschlüssel, das Typregister oder die Länge der Korrelationskennung nicht |
 | B2 | eigener Typ mit `TypeModuleProvider` | Registratur führt Typ und Felder des Beispiels | Unit | Provider nennt die Klasse nicht |
 | B3 | `SecretProvider` und `LookupKeyProvider` des Beispiels | bestehen `SecretProviderContract` und `LookupKeyContract` des Testkits | Unit | fremder Mandant erhält den Schlüssel; unbekannte Referenz liefert einen Wert |
-| B4 | Person anlegen, ändern, Änderung mit derselben `commandId` wiederholen | Version 2, geänderter Wert, zweite Wirkung bleibt aus | Unit am Tabellenbestand | erwartete Version falsch; neue `commandId` bei der Wiederholung |
-| B5 | `RecalculationWorker` starten, einen Neuberechnungsauftrag bearbeiten, beenden | Auftrag bearbeitet; nach `close` läuft kein Faden des Workers | E2E (`make e2e-embedded`) | Worker nicht gestartet; nicht geschlossen |
-| B6 | Instanzen nach Status und Korrelationskennung lesen | genau die erwartete Instanz mit ihrem Status | E2E (`make e2e-embedded`) | Filter nicht übergeben |
+| B4 | Person anlegen, ändern, Änderung mit derselben `commandId` wiederholen | Version 2, geänderter Wert, zweite Wirkung bleibt aus; eine neue `commandId` endet mit `OBJECT_VERSION_CONFLICT` | Unit am Tabellenbestand | erwartete Version falsch; neue `commandId` bei der Wiederholung |
+| B5 | `RecalculationWorker` starten, einen Neuberechnungsauftrag bearbeiten, beenden | je ein Faden für Neuberechnung und Prozesse läuft; Auftrag bearbeitet; nach `close` läuft keiner | E2E (`make e2e-embedded`) | Worker nicht gestartet; nicht geschlossen |
+| B6 | Instanzen nach Status und Korrelationskennung lesen; zwei Instanzen bei einer je Seite | genau die erwartete Instanz mit ihrem Status; beide über zwei Seiten | E2E (`make e2e-embedded`) | Status, Korrelationskennung bzw. Cursor nicht übergeben |
 | B7 | Ziel, Provider und Betreiberbindung zu Keycloak | Übergabe gelingt, die Bindung nennt `targetId` und Referenz | Unit am Tabellenbestand | andere `targetId` in der Bindung |
 
-**Beim Bau zu prüfen:** Ob der Tabellenbestand die Wiederholung mit derselben `commandId` aus B4 kann, ist nicht belegt.
-Scheitert sie an einer nicht unterstützten Anweisung, geht B4 in den Quellsatz `durchstich` mit Teststufe E2E, und die
-Dateitabelle zieht nach.
+**Beim Bau geprüft am 2026-12-25:** Der Tabellenbestand trägt die Wiederholung mit derselben `commandId`; B4 bleibt im
+Quellsatz `test`. Den fehlenden `LookupKeyProvider` und die fehlende Ablage halten schon `BasiskompositionTest`
+„Registriertes Identity-Profil meldet die fehlende Suchschlüsselbindung“ und „Mit gebundenem Suchschlüssel wird die
+fehlende Löschablage gemeldet“; B1 wiederholt sie nicht. B5 läuft in einer eigenen Datenbank: Die Worker bearbeiten alle
+Mandanten, und Bestand anderer Fälle darf ihren letzten Fehler nicht setzen.
 
 **Satztabelle:**
 
