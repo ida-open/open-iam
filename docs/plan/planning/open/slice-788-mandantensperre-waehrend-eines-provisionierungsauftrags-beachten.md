@@ -37,8 +37,8 @@ am Zielsystem. Der Auftrag bleibt unverändert und läuft nach dem Aufheben weit
 System danach als eigenes.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md), F-1): aus
-[slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md), der den gemeinsamen
-Eingang für ändernde Transaktionen baut. Dieser Slice ergänzt ihn um die Prüfung des Mandanten.
+[slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md), der den
+gemeinsamen Eingang für ändernde Transaktionen baut. Dieser Slice ergänzt ihn um die Prüfung des Mandanten.
 
 **Ist, gelesen am 2026-12-25:**
 
@@ -155,8 +155,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `SPEC-210` und `SEC-31` stehen auf `main`. Erfüllt am 2026-12-25.
 
 **Start** (`next` → `in-progress`):
-[slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) liegt in `done/`. Kein
-Slice in `in-progress/` nennt in §3 `open-iam-provisioning` (Ort: die Pläne in `in-progress/`), auch nicht
+[slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) liegt in
+`done/`. Kein Slice in `in-progress/` nennt in §3 `open-iam-provisioning` (Ort: die Pläne in `in-progress/`), auch nicht
 [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben.

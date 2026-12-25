@@ -55,8 +55,9 @@ keine Zwischenobjekte. Den Vergleich danach schützt
   [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
 - Keine Anzahl, die der Adapter bildet (`count` der Lesesicht) und keine Gleichheitsformen (`equalityForms`) — sie
   tragen keinen Mandanten, Grenze in `SPEC-300` Nr. 5; die Isolationsfälle halten sie.
-- Keine Leser von `RecalculationStore` — [slice-783](../in-progress/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md);
-  er wartet auf [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
+- Keine Leser von `RecalculationStore` —
+  [slice-783](../in-progress/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md); er wartet auf
+  [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
 - Kein `restrictedToReadable` und keine Prüfwerte — die Slices, die diese Ports bauen.
 
 ## 2. Definition of Done

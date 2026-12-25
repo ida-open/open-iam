@@ -56,18 +56,18 @@ Sie lässt den Auftrag bis zum nächsten Lauf liegen, auch einen Entzug.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md), F-1): Die Sperre
 des Mandanten während eines laufenden Versuchs (P11 bis P13) trägt
-[slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md). Sie braucht zusätzlich eine
-Änderung des Lastenhefts.
+[slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md). Sie braucht
+zusätzlich eine Änderung des Lastenhefts.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `account` über `ObjectWriter` schreiben und den Bedarf der Erhöhung genau bestimmen —
   [slice-190](../open/slice-190-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md).
-- Umzug auf die Bibliothek — [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) übernimmt die
-  Reihenfolge und die Zellen.
+- Umzug auf die Bibliothek — [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) übernimmt
+  die Reihenfolge und die Zellen.
 - Keine Prüfung des Mandanten während eines laufenden Versuchs —
-  [slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md). Hier beginnt allein keine
-  Übernahme im gesperrten Mandanten; das verlangt `SPEC-301` Nr. 6 a) schon.
+  [slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md). Hier beginnt
+  allein keine Übernahme im gesperrten Mandanten; das verlangt `SPEC-301` Nr. 6 a) schon.
 - Keine Reihenfolge der Ereignisse und Paare in den Relationswegen von `blf-engine` —
   [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (RE-1).
 
@@ -142,9 +142,9 @@ Attribute, genügt aber aus drei Gründen nicht:
 - `ObjectComponent` bildet den Schreiber privat; die Komposition kann ihn `OrderProcessor` heute nicht reichen.
 
 Die genaue Bestimmung braucht also eine Erweiterung des Vertrags. Sie gehört zu
-[slice-190](../open/slice-190-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md), der
-`account` ohnehin über `ObjectWriter` schreibt; bis dahin erhöht der Worker bei jeder Änderung am Konto. Das ist sicher
-und kostet Durchsatz allein bei neuen und geänderten Konten.
+[slice-190](../open/slice-190-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md),
+der `account` ohnehin über `ObjectWriter` schreibt; bis dahin erhöht der Worker bei jeder Änderung am Konto. Das ist
+sicher und kostet Durchsatz allein bei neuen und geänderten Konten.
 
 Lesende Transaktionen (`superseded`, `refreshEvidence`, die Auswahl fälliger Aufträge) ändern nichts und sperren den
 Rechtezähler nicht.
@@ -201,19 +201,19 @@ in der Reihenfolge der Sperren und die Erhöhung, wenn der Bedarf nicht
 bestimmbar ist. Erfüllt am 2026-12-25.
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` nennt in §3 `open-iam-provisioning` (Ort: die Pläne in
-`in-progress/`). [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) ändert dieselbe
-Klasse und läuft nicht daneben, nach Möglichkeit danach. Das
+`in-progress/`). [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) ändert
+dieselbe Klasse und läuft nicht daneben, nach Möglichkeit danach. Das
 [Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) beginnt.
 
-**Reihenfolge zu [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md):** davor; dessen Bindung an
-die übrigen Slices von `open-iam-provisioning` gilt für diesen nicht. Beginnt
-[slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) vorher, entfällt dieser Slice, und P1 bis P10
-und P14 gehen in dessen Matrix. [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) wartet nicht auf
-ihn.
+**Reihenfolge zu [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md):** davor; dessen
+Bindung an die übrigen Slices von `open-iam-provisioning` gilt für diesen nicht. Beginnt
+[slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) vorher, entfällt dieser Slice, und P1
+bis P10 und P14 gehen in dessen Matrix. [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md)
+wartet nicht auf ihn.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
