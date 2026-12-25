@@ -157,12 +157,23 @@ internal class ProcessLifecycleTest {
         assertEquals(evaluatedBefore + subjects.size, world.evaluated.size)
     }
 
-    /** @spec SPEC-428 Nr. 7 auch die Buchung eines späten Fehlers bleibt aus */
+    /**
+     * Der Schritt scheitert nach dem Ende des Frameworks. Seine Buchung bleibt aus, und keine weitere Transaktion beginnt.
+     *
+     * @spec SPEC-428 Nr. 7 auch die Buchung eines späten Fehlers bleibt aus
+     */
     @Test
     fun `nach der Frist bucht ein spät gescheiterter Schritt nichts`() {
         val a = tenant("a")
         val subject = start(a)
-        val kernel = kernel()
+        var late = 0
+        val counting = object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                if (state.get() == LifecycleState.CLOSED) late++
+                return world.satz.unit.execute(scope, work)
+            }
+        }
+        val kernel = world.kernel(unitOfWork = counting, state = state::get)
         val claimed = kernel.claim(a).single()
         val before = world.instances(a)
         world.beforeEvaluation = {
@@ -171,6 +182,7 @@ internal class ProcessLifecycleTest {
             error("spät gescheitert")
         }
         assertEquals("DISCARDED", kernel.step(claimed).name)
+        assertEquals(0, late)
         assertEquals(before, world.instances(a))
     }
 

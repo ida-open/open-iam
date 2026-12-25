@@ -245,8 +245,8 @@ class KompositionsStartTest {
 
     /**
      * Jeder Faden des Prozess-Workers hält beim Griff nach seiner Verbindung an. Das Abschalten der Komposition ohne
-     * Wartezeit nennt so viele laufende Aufrufe wie Fäden, ohne Angabe zwei. Danach weisen `runDue` und `advance` ohne
-     * Verbindung ab. Einen Faden weist der Bau vor der ersten Verbindung ab.
+     * Wartezeit nennt so viele laufende Aufrufe wie Fäden, ohne Angabe zwei. Danach weisen `runDue`, `advance` und
+     * eine Transaktion des Prozesskerns ohne Verbindung ab. Einen Faden weist der Bau vor der ersten Verbindung ab.
      *
      * @spec SPEC-1010
      * @spec SPEC-428 Nr. 7 Ende mit der Frist
@@ -289,7 +289,7 @@ class KompositionsStartTest {
             val ref = ProcessExecutionRef(TenantId("t"), UUID(0, 1), "c")
             for (call in listOf<() -> Unit>(
                 { app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants) },
-                { app.processSteps.advance(ref) },
+                { app.processSteps.advance(ref) }, { app.processes.claim(ref.tenantId) },
             )) assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { call() }.code)
             assertEquals(leases, database.startLeases)
             release.countDown()
