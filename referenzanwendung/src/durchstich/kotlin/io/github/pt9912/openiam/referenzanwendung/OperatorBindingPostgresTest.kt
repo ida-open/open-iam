@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BindingKind
@@ -182,7 +183,12 @@ class OperatorBindingPostgresTest {
         assertNull(version(missing))
     }
 
-    /** @spec SPEC-357 Nr. 2 a) Freigabe und Restore */
+    /**
+     * Ohne handelnden Principal bleiben Belegungen und Ziele; mit ihm gibt die Übergabe frei, was sie entfernt.
+     *
+     * @spec SPEC-357 Nr. 2
+     * @spec SPEC-357 Nr. 2 a) Freigabe und Restore
+     */
     @Test
     fun `Claims werden erst nach dem letzten Verweis frei und Restore entwertet Vollstaende`() {
         val fixture = Fixture()
@@ -190,7 +196,13 @@ class OperatorBindingPostgresTest {
         val one = target(A)
         val two = one.copy(bindingId = "second", targetId = "another")
         port.apply(A, listOf(one, two), emptyList())
-        port.apply(A, listOf(two), listOf(one.bindingId))
+        val before = claims()
+        val added = two.copy(secretRefs = two.secretRefs + SecretRef("scope", "added"))
+        assertEquals(ErrorCode.OPERATOR_BINDING_ACTOR_MISSING,
+            outcome { port.apply(A, listOf(added), listOf(one.bindingId)) })
+        assertEquals(before, claims())
+        assertTrue(fixture.removedTargets(A).isEmpty())
+        port.apply(A, listOf(two), listOf(one.bindingId), Actor("https://issuer.example", "betreiber"))
         assertEquals(listOf("target"), fixture.removedTargets(A))
         assertEquals(listOf(A.value), claims().values.toList())
         port.apply(B, listOf(target(B).copy(secretRefs = listOf(SecretRef("other", "credential")))), emptyList())

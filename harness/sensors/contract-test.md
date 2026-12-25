@@ -47,6 +47,9 @@ antworten währenddessen. · seit slice-638
 `OCP-SC-17` bis `OCP-SC-26` laufen gegen das Speicher-Double und gegen den Kern mit der Formbildung aus `blf-security`:
 Werte setzen und entfernen, Wiederholung, Eindeutigkeit und Ausfälle der Schlüsselverwaltung und des Tresors.
 · seit slice-317
+`OBP-SC-07` und `OBP-SC-08` entfernen Ziele ohne `changedBy` und beobachten Code, Ereignis, Stand, Belegungen und
+Entfernungen, danach dieselbe Übergabe mit Principal. Sie laufen gegen das Speicher-Double und gegen
+`AdoptOperatorBindings`. · seit slice-602
 `TGT-CT-16` vergleicht `matchKey` mit der Vergleichsregel, die der Aufbau des Ziels unabhängig nennt, ohne Zugriff auf
 Ziel und Zugangsdaten, und liest den bekannten, den fehlenden und den nicht bestimmbaren Abgleichswert.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.

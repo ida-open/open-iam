@@ -386,6 +386,42 @@ enum class DrivingDefect {
     /** Ein Fehlschreiber meldet OPERATOR_BINDING_INVALID. */
     OB_FAILURE_WRONG_CODE,
 
+    /** Ein Ziel entfällt auch ohne handelnden Principal. */
+    OB_REMOVAL_WITHOUT_ACTOR_ACCEPTED,
+
+    /** Das Entfernen eines Ziels wird auch mit handelndem Principal abgewiesen. */
+    OB_REMOVAL_ACTOR_NOT_READ,
+
+    /** Das Entfernen ohne Principal meldet OPERATOR_BINDING_INVALID. */
+    OB_ACTOR_MISSING_WRONG_CODE,
+
+    /** Das Ereignis zum Entfernen ohne Principal nennt OPERATOR_BINDING_INVALID. */
+    OB_ACTOR_MISSING_WRONG_REASON,
+
+    /** Das Entfernen ohne Principal erfasst kein Ereignis. */
+    OB_ACTOR_MISSING_NOT_RECORDED,
+
+    /** Das Entfernen ohne Principal erfasst zwei Ereignisse. */
+    OB_ACTOR_MISSING_RECORDED_TWICE,
+
+    /** Das Entfernen ohne Principal übernimmt die übrige Liste. */
+    OB_ACTOR_MISSING_APPLIES_REST,
+
+    /** Das Entfernen ohne Principal belegt die Werte der übrigen Liste. */
+    OB_ACTOR_MISSING_HOLDS_CLAIMS,
+
+    /** Das Entfernen ohne Principal ruft den Vertrag der Entfernung trotz der Abweisung. */
+    OB_ACTOR_MISSING_REMOVES_TARGET,
+
+    /** Bei `EXECUTED` ist der Urheber die Angabe, auch wenn sie keinen handelnden Principal nennt. */
+    OB_CHANGE_ACTOR_UNCHECKED,
+
+    /** Bei `REJECTED` ist der Urheber die Angabe, auch wenn sie keinen handelnden Principal nennt. */
+    OB_REJECT_ACTOR_UNCHECKED,
+
+    /** Bei `REJECTED` ist der Urheber stets `system/operator-binding`. */
+    OB_REJECT_ACTOR_IGNORES_CHANGED_BY,
+
     // UndeterminedValuePort
 
     /** `list` ordnet die Kennungen mit Vorzeichen. */

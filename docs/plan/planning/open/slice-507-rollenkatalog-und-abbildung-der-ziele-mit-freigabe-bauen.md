@@ -24,7 +24,8 @@ freigegebene automatische IAM-Erstübernahme) ·
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine
 Änderung ist ein eigener Schritt des Architects. Zur automatischen Erstübernahme außerdem gelesen: `SPEC-365` Nr. 2,
-`SPEC-677` Nr. 2 e) (2) und (3), `PRV-CT-59` in `SPEC-682`.
+`SPEC-677` Nr. 2 e) (2) und (3), `PRV-CT-59` in `SPEC-682`. Zum Objektbezug abgewiesener Änderungen:
+`SPEC-408` Nr. 9 d), `SPEC-366` Nr. 3 c), `SEC-61`.
 
 **Verantwortlich:** —
 
@@ -129,6 +130,14 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|---|
 | Freigegebene Automatik | I, `PRV-CT-59` | Vorab freigegebene IAM-Automatik bei neuem zulässigem Fall: reguläre Felddifferenz und Verifikation ohne zusätzliche individuelle Vorschau oder Freigabe; vorhandene IAM-Ausschlüsse und Abweisungen bleiben | Individuelle Vorschau oder Freigabe verlangt; Übernahme ohne Verifikation abgeschlossen; Ausschluss übergangen |
 | Z-21, Teil der Automatik | I, `PRV-CT-59`, `SPEC-677` Nr. 2 e) (2) und (3) | Der als fremd eingestufte Treffer wird allein unter den Voraussetzungen von `SPEC-365` übernommen; ohne sie bleibt es bei `SCOPE_VIOLATION` ohne Wiederaufnahme (`PRV-CT-60` in slice-660) | Einstufung als fremd weist auch die zulässige Übernahme ab; Übernahme ohne freigegebene Einstellung |
+
+**Bezugsobjekt abgewiesener Änderungen** (`SPEC-408` Nr. 9 d), `SPEC-366` Nr. 3 c)). Beide Zellen laufen in
+`make test`.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| B-1 | `SEC-61`: Abbildung bzw. Einstellung der Erstübernahme vorlegen und freigeben, je mit unbekanntem Ziel, mit fehlender Berechtigung vor dem Lesen und mit ungültigem Principal | je ein Ereignis `MAPPING_CHANGE` bzw. `TARGET_SETTING_CHANGE` mit `REJECTED`, `objectRef` mit der Art der Aktion, `id` `-`, ohne `version` und ohne geprüfte Werte | übergebene `targetId` steht in `id`; Art `TENANT`; Ereignis entfällt |
+| B-2 | dieselbe Person gibt an einem geführten, gelesenen Ziel frei | `FOUR_EYES_VIOLATION`; `id` ist die `targetId` | `-` trotz gelesenem Ziel |
 
 **Zellen des Ausnehmungsschutzes bei automatischer Erstübernahme**, aus slice-315 übernommen (Code-Review Teil B, F-4).
 Voraussetzung ist, dass [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `done/` liegt;

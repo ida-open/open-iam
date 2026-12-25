@@ -175,9 +175,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       bei fehlendem zwingendem Wert und die Fehlerfolge nicht sicher bestimmbarer Fakten. Die Vertragsfälle beobachten
       die tatsächlichen Autorisierungs-, End- und Auditfolgen. Der Quellenanteil implementiert das Entfernen der Quelle
       über `SourcePort.remove` nach SPEC-356 Nr. 6. Für jede beendete Verknüpfung ruft er den einzigen Schreiber von
-      `iam_source_link` mit dem `CauseSet` auf. Dieser vereinigt in derselben Transaktion in `Link` aus 315; die weitere
-      Einbindung der regulären Prozesslesung und übrigen Fachwege liegt bei
-      [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md). Der Einheitsfall an
+      `iam_source_link` mit dem `CauseSet` auf. Dieser vereinigt in derselben Transaktion in `Link` aus 315; dieser
+      Slice erweitert ihn um den Weg. Die Lesung von `Link` im Prozessbefehl steht aus
+      [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md). Der Einheitsfall an
       `SourcePort.remove` prüft die Urheber in `Link` je betroffener Identität. Unter „Weg vereinigt nicht“ wird dieser
       Fall rot ([ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md), Fitnessfunktion
       zu SEC-53 (k)). Die Quellenverwaltung bindet `Protection` aus
@@ -236,9 +236,14 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `iam/application/open-iam-identity/src/` (Mandantenverwaltung) | update | Use Cases nach `ARC-073` hinter `TenantAdministrationPort`; der Löschlauf hängt am Worker `ARC-060` desselben Moduls und bindet den Modulentscheid aus 564 samt Signal und Zustandsnachweis |
 | `iam/application/open-iam-identity/src/` (Quellenverwaltung) | update | Produktiver `SourcePort.remove`, Bindung der Quellenwege an die Schreiber von `Link` und `Protection`, Einheitsfälle mit roter Gegenprobe je Quellenweg und SEC-53 (m) am produktiven Port. |
+| `blf/ports/blf-api/src/main/`, `tools/repo/ports/signaturstand.txt` | update | Vertrag `TenantRejectionRecorder` mit `record(event: AuditEventDraft)`; Signaturstand mit `make port-signaturen-schreiben` |
+| `blf/core/blf-security/src/main/` (Erfassung aus slice-745) | update | Umsetzung von `TenantRejectionRecorder` über dieselbe Erfassung |
+| `referenzanwendung/src/main/` (Mandantenverwaltung) | update | Bindung von `TenantRejectionRecorder` |
 | `iam/adapters/driven/sources/open-iam-source-csv/src/` | neu | Quell-Adapter CSV |
 | `iam/application/open-iam-provisioning/src/` | update | Bestandsaufnahme der Ziele mit der gemeinsamen Ausnehmung aus 315; die reguläre Anlage setzt den ursprünglichen Handelnden, Liste und Ende halten vorhandene bzw. unbekannte Angabe nach SPEC-364 Nr. 7 und SPEC-366 Nr. 11 d). |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/` | update | `listAccounts` für die Bestandsaufnahme; eine Abbildung mit Realm `master` in jeder Schreibweise endet dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung und ohne Token (`SPEC-220` Nr. 1 a)); die Standard-Rolle des Realms liefert er unter keinem ihrer Namen (ohne Sprache, Türkisch, Litauisch), eine Realm-Rolle in anderer Schreibweise schon (`SPEC-220` Nr. 6 a)), je mit Fall |
+| `blf/ports/blf-api/src/main/` (`AuditSourceAndTargetChanges.kt`) | update | `checkInventory`: bei `REJECTED` ohne `identityId` bzw. `exemptionId` verlangt es `-` als `id`, bei `INVENTORY_RUN` UUID oder `-` |
+| `iam/testing/open-iam-testing/src/` (`InventoryContract.kt`, `MemoryInventoryWorld.kt`) | update | `deniedWithoutTarget` prüft Art und `-` genau; das Double verwendet die Art nach `SPEC-366` Nr. 3 statt `UNRESOLVED` |
 | `referenzanwendung/src/` | update | Bindung und E2E |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/AustrittUeberAlleModuleTest.kt` | update | Löschlauf in diesem Test angehalten (M-1) |
 | `iam/application/open-iam-identity/src/test/` (Fall zu `MarkArchiveDelivery`) | neu | Versand der Vermerke ab Beginn des Löschlaufs (M-2, M-4) |
@@ -270,6 +275,23 @@ der produktive Weg. Beide Zellen laufen in `make test`, T-1 zusätzlich in `make
 |---|---|---|---|
 | T-1 | `SEC-17` (w), Mandant D (`SPEC-267` Nr. 11 f)): Installation mit globaler TLS-Abweichung, danach Anlage von D über `TenantAdministrationPort` | In der Kette von D steht je geltender Abweichung genau ein `SECURITY_POLICY_RELAXED` mit Begründung; die Ketten der übrigen Mandanten bleiben unverändert | Anlage ruft die Operation nicht; Ereignis steht in der Kette der Installation |
 | T-2 | wie T-1, das Schreiben des Ereignisses scheitert | Weder D noch ein Ereignis besteht; ein neuer Versuch legt beides an | Ereignis in eigener Transaktion nach der Anlage |
+
+### Abgewiesene Aktionen ohne vorhandenen Mandanten
+
+Weg nach `SPEC-440` Nr. 6 n), mit dem Zähler aus
+[slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md). Alle Zellen laufen in `make test`.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| Z-1 | Zahl 3; zwei Abweisungen über `IssuerRejectionPort`, dann zwei Aktionen desselben Ausstellers gegen einen nicht vorhandenen Mandanten | Die dritte steht als `TENANT_CHANGE` `REJECTED` ohne `tenantChange`, die vierte nicht; `total` 4; Metrik 2 mit `ISSUER`, 2 mit `TENANT_ADMINISTRATION` | eigener Zähler je Weg; `path` immer `ISSUER`; Aufruf von `AuditWriter` am Zähler vorbei |
+| Z-2 | abgewiesene Aktion gegen einen vorhandenen Mandanten | Ereignis in dessen Kette; Zähler und Metrik unverändert | jede Abweisung über den Recorder |
+| Z-3 | ungültige `tenantId` | `objectRef.id` ist `invalid`, der Wert steht nirgends; zählt | Rohwert im Ereignis |
+| Z-4 | ungültiger Principal gegen einen nicht vorhandenen Mandanten | `actor` `{ system, invalid-principal }`; zählt unter Aussteller `system` | zählt unter dem übergebenen Aussteller |
+| Z-5 | `record` scheitert, unter und über der Zahl | `PERSISTENCE_UNAVAILABLE`; Kette, Zeile und Metrik unverändert | Code der Abweisung trotz Fehler |
+| Z-6 | `record` mit anderer Aktion, mit `EXECUTED`, mit `tenantId`, mit `tenantChange` | je `IllegalArgumentException`, kein Datenzugriff | Prüfung entfällt |
+| Z-7 | Transaktionen der abgewiesenen Aktion gezählt | `record` beginnt erst nach dem Ende der ersten Transaktion | Aufruf in der offenen Transaktion |
+| Z-8 | Initialisierung mit `open-iam-identity` ohne Recorder; ohne `open-iam-identity` | `PORT_NOT_CONFIGURED`; startet | fehlende Umsetzung bleibt unbemerkt |
+| Z-9 | Initialisierung mit eingebundener Mandantenverwaltung, `INSTALLATION_ID` fehlt | `INSTALLATION_CONFIGURATION_INVALID`, Zustand nicht `READY` | Pflicht der Kennung bei eingebundener Mandantenverwaltung entfällt |
 
 ### Löschlauf neben Test und Archivversand
 
@@ -342,6 +364,21 @@ Der Scanner nach `SPEC-367` a) (1) entsteht hier mit den Gegenproben (2);
 |---|---|---|---|
 | S-1 | je Handlung der Bestandsaufnahme ein Ereignis, auch nach dem Löschen der Identität | `accountRef` gleich dem vom Test berechneten Suchwert der Form `ID`; weder Klartext noch Hash ohne Schlüssel noch Suchwert der Form `MATCH` | `accountRef` als SHA-256 der Kennung; als Suchwert der Form `MATCH` |
 | S-2 | Logs, Metriken und Traces derselben Läufe | der Suchwert steht in keiner dieser Ausgaben | Suchwert in einer Logzeile |
+
+### Bezugsobjekt abgewiesener Handlungen
+
+Regel nach `SPEC-366` Nr. 3 c): Steht das Bezugsobjekt nicht fest, trägt `objectRef` die Art der versuchten Handlung,
+als `id` einen Strich und keine `version`. Alle Zellen laufen in `make test`. B-6 gehört zum Teil mit dem Quellenlauf
+und der Quellenverwaltung, die übrigen zum Teil mit der Bestandsaufnahme.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| B-1 | Ungültiger Principal nimmt aus bzw. hebt auf, Kennung vorhanden und unbekannt | `ACCESS_DENIED`; ein Ereignis `REJECTED`, `{ system, invalid-principal }`, `{ ACCOUNT_EXEMPTION, "-" }` ohne `version`, ohne `inventory` | übergebene Kennung steht in `id`; Art `TENANT`; Ereignis entfällt |
+| B-2 | Gültiger Principal, Ziel verifiziert: eigenes Konto ausnehmen; Konto ausnehmen, für das schon eine Ausnehmung gilt | `FOUR_EYES_VIOLATION`; `EXEMPTION_INVALID`; je `{ ACCOUNT_EXEMPTION, "-" }`, `inventory` mit `EXEMPTED` und `targetId`, ohne `exemptionId` | erfundene UUID als `id`; Kennung der geltenden Ausnehmung in `id`; Entwurf wird abgewiesen |
+| B-3 | Aufheben einer gelesenen, beendeten Ausnehmung | `EXEMPTION_STATE_INVALID`; `id` = `exemptionId` | `-` trotz gelesener Ausnehmung |
+| B-4 | Zuordnen zweier Einträge, die ganze Anfrage abgewiesen | `{ OBJECT, identity, "-" }` | erste Identität steht in `id` |
+| B-5 | Lauf der Bestandsaufnahme ohne Berechtigung anfordern | `{ INVENTORY_RUN, "-" }` | übergebene `targetId` steht in `id` |
+| B-6 | `SEC-43`: Quellenlauf ohne Berechtigung anfordern; Quelle mit unbekannter Kennung ändern, freigeben, entfernen | Art nach der Tabelle in `SPEC-366` Nr. 3, `id` `-`, ohne `version` | übergebene Kennung steht in `id` |
 
 ### Ausnehmungsschutz bei bestätigter Zuordnung
 
@@ -419,13 +456,13 @@ Installation ist jede Aktion der Mandantenverwaltung verweigert (`SPEC-384` Nr. 
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative (Mandantenverwaltung).
 Er zählt abgewiesene Aktionen ohne vorhandenen Mandanten im Zähler aus
 [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) (`SPEC-301` Nr. 4, `SPEC-352`
-Nr. 7, `path` `TENANT_ADMINISTRATION`). slice-745 liegt dafür in `done/`, und der Architect hat den Weg vom Modul
-`open-iam-identity` zum Zähler festgelegt.
+Nr. 7, `path` `TENANT_ADMINISTRATION`). slice-745 liegt dafür in `done/`; der Weg ist
+`TenantRejectionRecorder` (`SPEC-440` Nr. 6 n)), Zellen Z-1 bis Z-9 aus §3.
 Der Teil mit der Bestandsaufnahme belegt am Port, was
 [slice-748](slice-748-ungueltige-principals-am-driving-port-abweisen.md) am Audit-Entwurf belegt: Nimmt ein ungültiger
 Principal (`SPEC-382` Nr. 4) ein Konto aus, folgt `ACCESS_DENIED` mit genau einem Ereignis `REJECTED` und `actor`
 `{ system, invalid-principal }`, ohne `inventory` (Unit; rote Mutation: `inventory` mit `EXEMPTED` gesetzt; Ereignis
-entfällt).
+entfällt); den Objektbezug nennen B-1 bis B-5 aus §3.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) liegt in `done/`, und §3 nennt
@@ -437,9 +474,9 @@ Kette des neuen Mandanten schreibt (`SPEC-267` Nr. 11 f); Zellen T-1 und T-2 aus
 Teil mit dem Löschworker die Bindung an 564, die vollständigen Zustands- und Signalnachweise aus §2 und M-1 bis M-12.
 Der Teil mit der Quellenverwaltung übernimmt auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
 mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit der Bestandsaufnahme übernimmt die
-Zellen L-1 bis L-7, S-1 und S-2, die Zellen des Ausnehmungsschutzes und P-2 aus §3, der Teil mit dem Quellenlauf RU-7;
-er startet erst, wenn [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) in `done/` liegt. Der Teil mit
-der Bestandsaufnahme übernimmt auch den vierten und fünften Fall von `BES-E2E-009` und, was
+Zellen L-1 bis L-7, S-1 und S-2, B-1 bis B-5, die Zellen des Ausnehmungsschutzes und P-2 aus §3, der Teil mit dem
+Quellenlauf RU-7; er startet erst, wenn [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) in `done/`
+liegt. Der Teil mit der Bestandsaufnahme übernimmt auch den vierten und fünften Fall von `BES-E2E-009` und, was
 [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) aus den ersten drei nicht ausführen kann,
 je mit `changedBy` beim Entfernen und Wiederholen. Q-7 bis Q-10 übernimmt der Teil, der als erster eine Zurückhaltung
 schreibt; das ist der Quellenlauf. `QUE-E2E-055` braucht das produktive Löschen und Entknüpfen und läuft deshalb in

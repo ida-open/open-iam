@@ -77,6 +77,9 @@ object OperatorBindingScenarios {
         "der produktiven Übernahme"
     private val unchecked = Actor("any-issuer", "any-person")
 
+    /** Ein Systemkontext mit anderer `principalId` als der Urheber, den das Framework einsetzt. */
+    private val systemContext = Actor("system", "provisioning-worker")
+
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> OperatorBindingSubject): ContractReport =
         runCases(PORT_ID, adapterId, factory, scenarios)
@@ -125,6 +128,9 @@ object OperatorBindingScenarios {
         by: Actor? = null,
     ) = port.apply(tenantId, bindings, removed, by)
 
+    /** Der Principal, den eine Übergabe nennt, die [binding] entfernt; ohne ein Ziel braucht sie keinen. */
+    private fun removerOf(binding: OperatorBinding) = unchecked.takeIf { binding.kind == BindingKind.TARGET }
+
     private fun OperatorBindingSubject.executed(tenantId: TenantId = A) =
         fixture.changes(tenantId).filter { it.outcome == "EXECUTED" }
 
@@ -136,17 +142,39 @@ object OperatorBindingScenarios {
         tenantId: TenantId = A,
         removed: List<String> = emptyList(),
         bindings: List<OperatorBinding>,
+        by: Actor? = null,
+    ) = expectRejected(ErrorCode.OPERATOR_BINDING_INVALID, what, tenantId, removed, bindings, by)
+
+    private fun OperatorBindingSubject.expectActorMissing(
+        what: String,
+        removed: List<String>,
+        bindings: List<OperatorBinding>,
+    ) {
+        val targets = fixture.removedTargets(A)
+        expectRejected(ErrorCode.OPERATOR_BINDING_ACTOR_MISSING, what, A, removed, bindings, null)
+        oracle(fixture.removedTargets(A) == targets) { "apply mit $what entfernt ein Ziel" }
+    }
+
+    /** Die Abweisung mit [code] lässt den Stand und erfasst genau ein `REJECTED`, das den Code nennt. */
+    private fun OperatorBindingSubject.expectRejected(
+        code: ErrorCode,
+        what: String,
+        tenantId: TenantId,
+        removed: List<String>,
+        bindings: List<OperatorBinding>,
+        by: Actor?,
     ) {
         val adoptedBefore = fixture.adopted(tenantId).sortedBy { it.bindingId }
         val before = Triple(adoptedBefore, executed(tenantId).size, rejected(tenantId))
-        val failure = runCatching { apply(tenantId, bindings, removed) }.exceptionOrNull()
-        oracle(failure is BlfException && failure.code == ErrorCode.OPERATOR_BINDING_INVALID) {
-            "apply mit $what endet mit $failure statt OPERATOR_BINDING_INVALID"
+        val failure = runCatching { apply(tenantId, bindings, removed, by) }.exceptionOrNull()
+        oracle(failure is BlfException && failure.code == code) {
+            "apply mit $what endet mit $failure statt $code"
         }
         val adoptedAfter = fixture.adopted(tenantId).sortedBy { it.bindingId }
         oracle(Triple(adoptedAfter, executed(tenantId).size, rejected(tenantId) - 1) == before) {
-            "apply mit $what ändert den Stand, erfasst ein EXECUTED oder erfasst kein REJECTED"
+            "apply mit $what ändert den Stand, erfasst ein EXECUTED oder erfasst nicht genau ein REJECTED"
         }
+        oracle(code.name in fixture.changes(tenantId).last().text) { "das Ereignis zu $what nennt nicht $code" }
         val message = failure?.message.orEmpty()
         oracle(listOf(A, B).filter { it != tenantId }.none { it.value in message }) {
             "die Abweisung von $what nennt einen anderen Mandanten"
@@ -362,14 +390,14 @@ object OperatorBindingScenarios {
             )
             apply(A, listOf(held, claim.holder(A, "a-2", 2)))
             oracle(fixture.adopted(A).size == 2) { "${claim.name}: eine abgewiesene Übergabe belegt einen Wert" }
-            apply(A, listOf(claim.holder(A, "a-2", 2)), listOf("a-1"))
+            apply(A, listOf(claim.holder(A, "a-2", 2)), listOf("a-1"), removerOf(held))
             val freed = claim.rival(B, "b-1", 1)
             apply(B, listOf(freed))
             oracle(fixture.adopted(B) == listOf(freed)) {
                 "${claim.name}: eine entfernte Bindung gibt ihren Wert nicht frei"
             }
-            apply(B, emptyList(), listOf("b-1"))
-            apply(A, emptyList(), listOf("a-2"))
+            apply(B, emptyList(), listOf("b-1"), removerOf(freed))
+            apply(A, emptyList(), listOf("a-2"), removerOf(held))
         }
     }
 
@@ -383,7 +411,7 @@ object OperatorBindingScenarios {
             "einer Kennung in bindings und removedBindingIds", removed = listOf("tgt-1"),
             bindings = listOf(source, target),
         )
-        apply(A, listOf(source), listOf("tgt-1"))
+        apply(A, listOf(source), listOf("tgt-1"), unchecked)
         oracle(fixture.adopted(A) == listOf(source)) { "die ausdrücklich entfernte Bindung bleibt im Stand" }
         apply(A, listOf(target), listOf("src-1"))
         oracle(fixture.adopted(A) == listOf(target)) { "die ausdrücklich entfernte Quelle bleibt im Stand" }
@@ -407,11 +435,54 @@ object OperatorBindingScenarios {
         oracle(change.removedBindingIds == setOf("tgt-1") && change.addedBindingIds == setOf("tgt-1b")) {
             "das Ereignis des Ersatzes nennt entfernt ${change.removedBindingIds}, neu ${change.addedBindingIds}"
         }
-        apply(A, listOf(replacement), listOf("tgt-2"))
+        apply(A, listOf(replacement), listOf("tgt-2"), unchecked)
         oracle(fixture.removedTargets(A) == listOf("target-2")) {
             "das Entfernen der Zielbindung nennt ${fixture.removedTargets(A)} statt target-2"
         }
         oracle(fixture.adopted(A) == listOf(replacement)) { "der Stand nach dem Entfernen weicht ab" }
+        refusesARemovalWithoutAnActor(replacement)
+        namesOnlyAnActingPrincipal()
+    }
+
+    /**
+     * Entfernt die Übergabe Ziele ohne handelnden Principal, wird auch die übrige Liste nicht übernommen, und ein
+     * anderer Mandant kann ihre neue `SecretRef` binden; mit Principal gelingt dieselbe Übergabe danach.
+     */
+    private fun OperatorBindingSubject.refusesARemovalWithoutAnActor(changing: OperatorBinding) {
+        val gone = listOf(target(11), target(12))
+        apply(A, gone + changing)
+        val added = target(13)
+        val list = listOf(changing.copy(technicalAccounts = listOf("account-other")), added)
+        val removed = gone.map { it.bindingId }
+        expectActorMissing("Entfernen zweier Ziele ohne changedBy", removed, list)
+
+        val inOther = source(14, tenantId = B).copy(secretRefs = added.secretRefs)
+        apply(B, listOf(inOther))
+        oracle(fixture.adopted(B) == listOf(inOther)) { "die abgewiesene Übergabe belegt eine SecretRef" }
+        apply(B, emptyList(), listOf(inOther.bindingId))
+
+        apply(A, list, removed, unchecked)
+        oracle(fixture.adopted(A).toSet() == list.toSet()) { "dieselbe Übergabe mit changedBy gelingt nicht" }
+        oracle(fixture.removedTargets(A).toSet() == setOf("target-2", "target-11", "target-12")) {
+            "das Entfernen mit changedBy nennt ${fixture.removedTargets(A)}"
+        }
+        oracle(executed().last().actor == unchecked) { "das Entfernen nennt ${executed().last().actor}" }
+    }
+
+    /** Ein Aussteller `system` steht weder bei `EXECUTED` noch bei `REJECTED` im Ereignis, ein Principal in beiden. */
+    private fun OperatorBindingSubject.namesOnlyAnActingPrincipal() {
+        val operator = Actor("system", "operator-binding")
+        val stand = fixture.adopted(A)
+        apply(A, stand + source(15), by = systemContext)
+        val change = executed().last()
+        oracle(change.actor == operator && systemContext.principalId !in change.text) {
+            "die Übernahme mit changedBy $systemContext nennt ${change.actor}"
+        }
+        for ((given, expected) in mapOf(systemContext to operator, unchecked to unchecked)) {
+            expectInvalid("einer ausgelassenen Bindung und changedBy $given", bindings = stand, by = given)
+            val rejection = fixture.changes(A).last()
+            oracle(rejection.actor == expected) { "die Abweisung mit changedBy $given nennt ${rejection.actor}" }
+        }
     }
 
     /** Eine Kennung ohne Stand entfernt allein die Ziele, die sie nennen, und ohne Ziel hat sie keine Wirkung. */
@@ -425,7 +496,8 @@ object OperatorBindingScenarios {
         }
         val targetsWithSameBinding = setOf("target-7", "target-6")
         targetsWithSameBinding.forEach { fixture.nameTarget(A, it, "shared") }
-        apply(A, listOf(source), listOf("shared"))
+        expectActorMissing("Kennung ohne Stand, die Ziele nennen, ohne changedBy", listOf("shared"), listOf(source))
+        apply(A, listOf(source), listOf("shared"), unchecked)
         val removed = fixture.removedTargets(A)
         oracle(removed.size == targetsWithSameBinding.size && removed.toSet() == targetsWithSameBinding) {
             "die wirksame Kennung ohne Stand entfernt nicht alle Ziele, die sie nennen"
@@ -437,7 +509,7 @@ object OperatorBindingScenarios {
         fixture.nameTarget(A, "target-9", "gone")
         fixture.nameTarget(A, "target-8", "gone-2")
         val replacement = target(8)
-        apply(A, listOf(source, replacement), listOf("gone", "gone-2"))
+        apply(A, listOf(source, replacement), listOf("gone", "gone-2"), unchecked)
         val allRemoved = fixture.removedTargets(A)
         val expected = targetsWithSameBinding + "target-9"
         oracle(allRemoved.size == expected.size && allRemoved.toSet() == expected) {
@@ -519,7 +591,7 @@ object OperatorBindingScenarios {
         val previousRemovals = fixture.removedTargets(A).toList()
         fixture.failNextAdoption()
         expectCode(ErrorCode.PERSISTENCE_UNAVAILABLE, "Änderung und Zielentfernung mit scheiternder Transaktion") {
-            apply(A, listOf(replacing), listOf(removed.bindingId))
+            apply(A, listOf(replacing), listOf(removed.bindingId), unchecked)
         }
         oracle(
             fixture.adopted(A).toSet() == original && fixture.changes(A) == previousEvents &&
@@ -537,7 +609,7 @@ object OperatorBindingScenarios {
         }
         apply(B, listOf(inOther), listOf(available.bindingId))
 
-        apply(A, listOf(replacing), listOf(removed.bindingId))
+        apply(A, listOf(replacing), listOf(removed.bindingId), unchecked)
         val expectedRemovals = previousRemovals + removed.targetId
         oracle(fixture.adopted(A) == listOf(replacing) && fixture.removedTargets(A) == expectedRemovals) {
             "die Wiederholung übernimmt die Bindung oder Zielentfernung nicht"
