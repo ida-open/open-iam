@@ -64,31 +64,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Fäden:** Der Worker führt `PROCESS_WORKER_THREADS` Fäden mit gemeinsamem Backoff und gemeinsamem Takt je Arbeit
+- [x] **Fäden:** Der Worker führt `PROCESS_WORKER_THREADS` Fäden mit gemeinsamem Backoff und gemeinsamem Takt je Arbeit
       und endet mit der Frist. F1 und F3 bis F5 sind belegt.
-- [ ] **Sperre des Mandanten:** Sie zählt bei keinem Schritt als Versuch. F2 ist belegt.
+- [x] **Sperre des Mandanten:** Sie zählt bei keinem Schritt als Versuch. F2 ist belegt.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
+- [x] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -255,12 +255,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Zwei Fäden rufen `BackgroundWorkPort` zugleich auf; eine Umsetzung, die das nicht verträgt, fällt erst hier auf. —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** entfallen. Der Worker ruft allein `ProcessKernel`; dessen gemeinsamer Zustand liegt in nebenläufigen
+  Tabellen oder je Faden, und gleichzeitige Aufrufe gab es schon über mehrere Replikate (Review, Schwerpunkt 1).
 - Ein geordnetes Abschalten kostet auch übernommene, noch nicht begonnene Schritte einen Versuch; beim letzten endet die
   Instanz `FAILED`, und ein Entzug bleibt aus. Das Abschalten gibt sie nicht zurück; dass ein wartender Schritt nie
   seinen letzten Versuch verliert, baut
   [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
-  (`SPEC-486` Nr. 5 e)). — **Ausgang:** bei der Closure.
+  (`SPEC-486` Nr. 5 e)). — **Ausgang:** weiter offen, Träger slice-567 (W15). Bis dahin rät die Anleitung zu mehr als
+  einem erlaubten Versuch.
+- Die Frist begrenzt allein das Warten auf die Prozess-Worker; das Ende von Archivtransport und Brokerrollen begrenzt
+  sie nicht. Hängt eines davon, endet das Abschalten nicht. — **Ausgang:** weiter offen, Träger
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md), DoD-Punkt „Abschalten
+  aller Worker“. Festschreiben kann der Prozesskern dann schon nicht mehr.
 
 ## 7. Closure-Notiz
 
@@ -276,7 +282,70 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Vorbereitet am 2026-12-25;** die beiden vollen E2E-Läufe stehen aus. Mehrere Fäden führen die Prozesse aus, ein
+angehaltener Schritt hält weder andere Mandanten noch das Abschalten auf, und eine Sperre des Mandanten kostet keinen
+Versuch.
+
+- **E2E und Matrix:** Der Slice ändert die Komposition; beide E2E-Targets sind geschuldet (`SPEC-542` Anm. 10 Nr. 7) und
+  folgen, siehe Läufe. Gezielt liefen `NeuberechnungTest` und `ProzessMandantensperreDurchstichTest` auf `e5174200c`, 16
+  von 16 Fällen grün. Danach änderte der Zweig allein Tests, Dokumente, Stempel und ein KDoc; von `main` kam slice-783.
+  Die Matrix ist nach dem Einmischen neu erzeugt, 0 Befunde.
+- **Was hat funktioniert:** Der Kern prüft den Zustand in jeder Transaktion vor dem Festschreiben
+  (`LifecycleUnitOfWork`). Ein später Schritt wirkt deshalb nicht, ohne dass sein Faden unterbrochen wird. Die Sperre
+  des Mandanten kommt ohne neues Feld aus: Verglichen werden ihr Beginn, die Übernahme und das Ende der Lease.
+- **Was ging anders als geplant:**
+  - Der Plan sprach vom Prozess-Worker. Die Frist ließ aber Brokereingang und Archivtransport bis zu 30 Sekunden weiter
+    Arbeit annehmen (Review F-1). Jetzt nimmt ab dem Aufruf kein Eingang der
+    Tabelle in §3 mehr an, ausgenommen der direkte Aufruf von `RecalculationRunner` (slice-522).
+  - Nach F-4 wirkt ein zweites `close` nicht. Damit blieb offen, was ein Fehler im ersten übersprang (N-1). Jetzt endet
+    jeder Teil, auch wenn ein früherer scheitert.
+  - `make e2e-embedded` vor dem Review war auf `c118373f3` rot, 316 von 317: `NeuberechnungTest` erwartete den alten
+    Fadennamen. Behoben in `f146bb1ad`.
+- **Review und Verifikation:** [Planreview](../../../reviews/2026-12-25-slice-784-plan-review.md) eingearbeitet,
+  [Review](../../../reviews/2026-12-25-slice-784-review.md) frei nach N-1,
+  [Verifikation](../../../reviews/2026-12-25-slice-784-verifikation.md) frei nach V-1. F-1 bis F-4, F-6, N-1 bis N-3 und
+  V-1 bis V-5 sind umgesetzt.
+- **Lerneintrag, benannte Lücke:** Die Matrix nannte für das Abschalten den Worker, nicht die übrigen Eingänge und nicht
+  den Fehler mitten im Abschalten. Verlängert ein Slice das Abschalten um eine Wartezeit, wirkt sie auf alles, was
+  danach endet.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Ändert ein Slice das Abschalten, führt §3 jeden Eingang der
+  Komposition mit seinem Stand ab dem Aufruf und je Teil den Lauf, in dem ein früherer scheitert.
+- **Verkörpert:** nichts.
+- **Beobachtungs-Register:**
+  - Neu:
+    [Abschalten erreicht nicht jeden
+    Eingang](../observations/BEO-ALL/abschalten-erreicht-nicht-jeden-eingang/evidence/slice-784.md)
+    (F-1) und
+    [Aufräumen endet beim ersten
+    Fehler](../observations/BEO-ALL/aufraeumen-endet-beim-ersten-fehler/evidence/slice-784.md)
+    (N-1).
+  - Beleg zu [Flackernder Fall unter Last](../observations/BEO-ALL/flackernder-fall-unter-last/evidence/slice-784.md)
+    (V-1), [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-784.md) (F-6,
+    V-2) und
+    [Übergebener Befund ohne Träger](../observations/BEO-ALL/uebergebener-befund-ohne-traeger/evidence/slice-784.md)
+    (N-3, V-3).
+- **Folge-Slices:** keiner neu.
+  - [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) trägt Frist und Zählung
+    aller Worker, die Frist für Archivtransport und Brokerrollen und den sichtbaren Startfehler.
+  - [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) trägt mit W15 den letzten Versuch
+    eines wartenden Schritts beim Abschalten.
+  - `ProcessKernel` steht knapp unter der Grenze der Klassengröße (F-5). Den Hinweis tragen slice-567,
+    [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
+    [slice-776](../open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
+  Prüfung der Wellen-Closure steht aus.
+- **Risiken aus §6:** eines entfallen, zwei weiter offen mit Träger; Ausgänge dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make e2e-embedded` vor dem Review, 316 von 317 Fällen grün | `c118373f3` | rot |
+| `make solid-check`, `make process-proof-check`, `make test`, `make contract-test`, `make integration-test`, `make spec-abdeckung` | `b52fb3574` | 0 |
+| `make stempel-check`, `make gates` | `b316acf90` | 0 |
+| `make e2e-embedded` | folgt | folgt |
+| `make keycloak-e2e-embedded` | folgt | folgt |
+| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
