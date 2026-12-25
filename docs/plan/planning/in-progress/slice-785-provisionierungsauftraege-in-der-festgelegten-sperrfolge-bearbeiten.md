@@ -287,7 +287,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Rechtezähler kann den Durchsatz senken; P9 misst es. — **Ausgang:** bei der Closure.
+- Der Rechtezähler kann den Durchsatz senken; P9 misst es. — **Ausgang:** eingetreten, vom Architect angenommen. Mit
+  zwei Replikaten sinken Aufträge mit unveränderten Konten um 9,8 % und mit neuen um 23,6 %, gewöhnliche Änderungen
+  daneben um 16,6 % und 21,3 %. Kein Zielwert der Spezifikation gilt für diesen Durchsatz. Bei neuen Konten liegt es an
+  der Erhöhung des Rechtezählers; sie grenzt
+  [slice-190](../open/slice-190-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md)
+  auf den nötigen Fall ein. Bei unveränderten Konten warten die Worker praktisch nicht am Rechtezähler; die Ursache ist
+  sonst offen.
 - Ein Zyklus bleibt möglich, sobald neben der Provisionierung ein Teilnehmer eines weiteren Moduls gebunden ist.
   `changed` hängt das Ereignis `DISCARDED` noch im Teilnehmer an und hält damit den Kettenkopf. Danach laufen die
   übrigen Teilnehmer. Szenario: Eine Änderung überholt einen Auftrag und hält den Kettenkopf; der Teilnehmer des Moduls
@@ -346,6 +352,15 @@ Grenzen der Messung:
 - Wie lange die gewöhnlichen Änderungen am Rechtezähler warten, misst das Programm nicht.
 - Der Rechner war nicht leer: Last über eine Minute vor den sechs Läufen 3,4 bis 4,6 bei 20 Kernen, ohne Gradle-Lauf
   daneben.
+
+**Ausgang von P9:** Die Schwelle aus §3 gilt als erreicht: Mit unveränderten Konten und zwei Replikaten fallen die
+gewöhnlichen Änderungen um 16,6 %. Der Befund lag deshalb vor der Closure beim Architect. Der Abfall ist angenommen,
+weil `SPEC-386` Nr. 6 die Sperren verlangt und die Verklemmung schwerer wiegt; im Slice ändert sich nichts. Die Messung
+ist kein Nachweis zu [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance)
+oder [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung);
+diesen führt die Messung nach `SPEC-203`.
+[slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) und
+[slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) wiederholen P9.
 
 **Lauf vor dem Review:** `make e2e-embedded` mit Exit 0 auf `7b5052b0b`, sauberer Baum laut Laufnachweis.
 

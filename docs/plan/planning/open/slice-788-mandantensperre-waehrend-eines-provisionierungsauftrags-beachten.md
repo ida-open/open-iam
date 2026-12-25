@@ -190,6 +190,10 @@ dasteht.
 
 - Ein Zielaufruf, der vor dem Commit der Sperre freigegeben ist, geht noch hinaus und kann wirken (Grenze in §3). —
   **Ausgang:** bei der Closure.
+- Die geteilte Sperre des Mandantensatzes in jeder schreibenden Transaktion kann Durchsatz kosten. Der Slice wiederholt
+  die Messung P9 aus
+  [slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md)
+  und erfasst dabei die Warteereignisse von PostgreSQL. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

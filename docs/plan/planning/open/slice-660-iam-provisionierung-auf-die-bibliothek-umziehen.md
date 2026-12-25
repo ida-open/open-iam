@@ -530,6 +530,10 @@ die Closure-Notiz nennt Review, Verifikation und Lerneintrag.
   Nr. 1 bis Nr. 3). — **Ausgang:** entfallen durch Entscheidung des Operators vom 2026-12-18: Dieser Slice liefert die
   minimale Umsetzung nach §1 (`state` gleich `NONE`, `split` nach `SPEC-674` Nr. 3 d)), die Lesart prüft der Architect
   in §3 *Teil A*; verneint er sie, gilt die Rückführung `in-progress` → `open` nach §4.
+- Zwei Replikate wählen dieselben Aufträge, je Auftrag bleibt eine Übernahme ohne Ergebnis (gemessen in
+  [slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md)).
+  Der Umzug prüft eine Auswahl, die gesperrte Aufträge überspringt, und wiederholt die Messung P9. — **Ausgang:** bei
+  der Closure.
 - `BEO-ALL/pflichtlauf-entfaellt-vor-dem-umzug-seiner-faelle` (zwei Belege) und
   `BEO-ALL/generierte-methoden-verlieren-binaersignatur` (zwei Belege): Die Migration erhält die vollständigen
   vorhandenen IAM-Vertrags-/Testträger und die tatsächlich betroffenen öffentlichen IAM-Binärsignaturen.
