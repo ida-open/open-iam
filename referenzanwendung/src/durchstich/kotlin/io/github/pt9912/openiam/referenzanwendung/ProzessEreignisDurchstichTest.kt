@@ -18,10 +18,12 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.process.StepOutcome
+import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.ResultSet
 import java.time.Duration
 import java.time.Instant
+import java.util.Base64
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -30,18 +32,21 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
 
 /**
  * Ein Prozess erzeugt mit `EMIT_EVENT` Ereignisse der Typen, die die Komposition deklariert, gegen PostgreSQL ohne
  * Broker: Die Anlage einer Identität startet ihn, der Worker des Kerns führt ihn aus. Jeder Fall arbeitet in eigenen
  * Mandanten; die Uhr verschiebt [offset].
+ *
+ * Kopplung: Die Klasse hat eine eigene Datenbank. Der Prozesskern einer Komposition ohne diese Deklarationen lädt die
+ * aktiven Stände ihrer Mandanten nicht, und sein Lauf über alle Mandanten endet am ersten solchen.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ProzessEreignisDurchstichTest {
-    private val jdbcUrl = System.getProperty("openiam.durchstich.jdbcUrl").orEmpty().also {
-        check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
-    }
-    private val connections = { DriverManager.getConnection(jdbcUrl) }
+    private lateinit var url: String
+    private val connections = { DriverManager.getConnection(url) }
+    private val registry = Basiskomposition.registry()
 
     /** Unterschreibt auch Pakete mit [FRAMEWORK] und [UNKNOWN], die die Komposition nicht deklariert. */
     private val freigabe = Freigabe(
@@ -56,12 +61,12 @@ class ProzessEreignisDurchstichTest {
     private fun app(declared: List<String> = DECLARED) = Basiskomposition(
         connections, clock = clock, secrets = SecretProvider { error("nicht aufgerufen") }, targets = emptyList(),
         identityLookupKeys = LegacyIdentityFixture.keys, identityDeletionArchive = LegacyIdentityFixture.archive,
-        identityMarkArchive = LegacyIdentityFixture.archive, declaredEventTypes = declared,
+        identityMarkArchive = LegacyIdentityFixture.archive, declaredEventTypes = declared, registry = registry,
     )
 
     @BeforeAll
-    fun schema() {
-        connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+    fun schema(@TempDir work: Path) {
+        url = installDerivedSchema("prozess_ereignis", Referenzschema.registry(registry), work)
     }
 
     private fun context(
@@ -153,7 +158,7 @@ class ProzessEreignisDurchstichTest {
             }
         }
 
-    /** Eine Zeile der Outbox eines deklarierten Typs; [transaction] ist die Transaktion, die sie schrieb. */
+    /** Eine Zeile der Outbox eines deklarierten Typs, Rumpf in Base64url; [transaction] ist die, die sie schrieb. */
     private data class Emitted(val eventId: UUID, val type: String, val transaction: String, val body: Map<*, *>)
 
     private fun emitted(tenant: TenantId): List<Emitted> = query(
@@ -161,7 +166,7 @@ class ProzessEreignisDurchstichTest {
             "ORDER BY occurred_at, event_id", tenant.value, MELDUNG, FREIGABE,
     ) {
         Emitted(it.getObject(1, UUID::class.java), it.getString(2), it.getString(3),
-            JsonReader.read(String(it.getBytes(4), Charsets.UTF_8)) as Map<*, *>)
+            JsonReader.read(Base64.getUrlDecoder().decode(it.getString(4)).decodeToString()) as Map<*, *>)
     }
 
     /** Status, Schritt und gezählte Versuche der einzigen Instanz. */

@@ -679,7 +679,8 @@ steht in der Sicht auf die Instanz, im Audit und im Protokoll. Ein Ereignis eine
 auslösende Person geht in die Urheber der Instanz ein.
 
 **Deklaration entfernen:** Entfernen Sie eine Deklaration erst, wenn kein aktiver Stand sie nennt und keine laufende
-Instanz sie braucht. Sonst scheitern im Mandanten auch Änderungen an Objekten, die mit dem Prozess nichts zu tun haben.
+Instanz sie braucht. Sonst scheitern im Mandanten auch Änderungen an Objekten, die mit dem Prozess nichts zu tun haben,
+und der Worker des Frameworks führt auch in anderen Mandanten Prozessschritte nicht mehr aus.
 
 **Wenn es scheitert:** `ACTIVITY_CONFIGURATION_INVALID`, `EVENT_CONFIGURATION_INVALID`, bei der Aktivierung eines Pakets
 `PROCESS_DEFINITION_INVALID`; eine Instanz endet in `FAILED`. Bleibt sie bei einem Ausfall der

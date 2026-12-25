@@ -357,6 +357,11 @@ dasteht.
 - Bis zum Vormerken nach dem Commit scheitert ein `EMIT_EVENT`, auf dessen Typ die eigene Instanz später wartet (W3).
   **Ausgang:** bei Closure.
 - Ein wiederholter Aufruf nach verlorenem Commit legt ein zweites Ereignis an. **Ausgang:** bei Closure.
+- Der Lauf des Prozesskerns über alle Mandanten endet am ersten Mandanten, dessen aktiver Stand nicht lädt; die übrigen
+  führt er nicht aus. Das ist Bestand (`acrossTenants` fängt allein `PERSISTENCE_UNAVAILABLE`), aber eine entfernte
+  Deklaration macht es neu erreichbar. Gesehen im E2E-Lauf vom 2026-12-25: `ProzessTest` blieb neben Mandanten mit
+  `EMIT_EVENT` in derselben Datenbank stehen. `ProzessEreignisDurchstichTest` hat deshalb eine eigene; am Kern ändert
+  dieser Slice nichts. Vorschlag: eigener Slice. **Ausgang:** bei Closure.
 - Die vergebenen Namen in `DeklarierteEreignistypen` sind eine Abschrift von `SPEC-465` Nr. 4, und kein Lauf vergleicht
   beide (F-3 des Code-Reviews vom 2026-12-24). Vorgeschlagener Träger:
   [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md), dessen Reader alle Typen
