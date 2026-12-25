@@ -257,7 +257,8 @@ verdrahtet, prüft `make e2e-embedded`.
 `ModellKatalogTest` in `blf-testing` prüft Modellpakete im Katalog mit `TenantModelPolicy` als Compiler: Prüfung beim
 Einreichen, Integrität und Geltungsraum beim Laden samt Audit `LOADED`, die Reihenfolge der Abweisungen bei der
 Aktivierung. Ihr Aufbau `ModellWelt` liegt über `SatzWelt` mit `RulePackageCatalog`, `TenantAllowlist`, `SchemaQuery`
-und `ObjectComponent`. Wie `BlfModelComposition` diese Teile verdrahtet, prüft `make e2e-embedded`.
+und `ObjectComponent`. Wie `BlfModelComposition` diese Teile verdrahtet, prüft `make e2e-embedded`; was sie bietet,
+steht unter [Modelle der Messprofile](../referenzanwendung/messprofile.md).
 
 `RecalculationSchedulerTest`, `RecalculationTest`, `RecalculationCatchupTest` und `InitialCalculationProofTest` in
 `blf-engine` prüfen
