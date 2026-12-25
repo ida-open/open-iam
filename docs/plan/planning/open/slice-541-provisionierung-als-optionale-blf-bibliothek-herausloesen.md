@@ -45,9 +45,11 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md),
 [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) ·
 für Typen und Pflichtangabe [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md),
-[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Regel zu `notApplicable`)
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Regel zu `notApplicable`) ·
+[ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md) (Form und Ablage)
 
-**Berührte Spec-Stellen:** `SPEC-674` bis `SPEC-679`, `SPEC-681`, `SPEC-682` · `SPEC-119` Nr. 3 · `SPEC-013`,
+**Berührte Spec-Stellen:** `SPEC-674` bis `SPEC-679`, darin `SPEC-675` Nr. 1, `SPEC-681`, `SPEC-682` (darin
+`PRV-CT-225`, Form, Zusammenführung, Leeren und Ablage) · `SPEC-119` Nr. 3 · `SPEC-013`,
 `SPEC-164`, `SPEC-210` (Lease) · `SPEC-279` Nr. 2 b) · `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-446` Nr. 7 d) ·
 `SPEC-486` · `SPEC-532` · `ARC-005`, `ARC-043`, `ARC-222`, `ARC-223`
 
@@ -87,7 +89,7 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
 - Restore-Sperre, `RestoreHold`, gemischter Auftrag und jede Fortsetzung nach unbekanntem Ausgang —
   [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md).
 - Folge, Zähler, Grund und Wartezeit je Ergebnis eines Zielaufrufs, Nachweis je Feld (`PRV-CT-144`, `PRV-CT-145`,
-  `PRV-CT-157`, `PTC-CT-17`, `PTC-CT-18`, `PTC-CT-01` je Feld) —
+  `PRV-CT-157`, `PTC-CT-17`, `PTC-CT-18`, `PTC-CT-01` je Feld ohne E-6 und E-7) —
   [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md).
 - Zeitgrenze am Connector (`PTC-CT-28`), Prüfung der Zeitgrenzen beim Start (`PRV-CT-204`) und zu kurzer Rest der
   Lease (ZL-5, ZL-7) — [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md); Frist nach der Übernahme eines
@@ -174,12 +176,13 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
       Beispiel-Fachdomäne ohne IAM-Abhängigkeit durch die Zellen in §3.
 - [ ] **Port-Modul und Schreibgrenze:** Der erste Signaturstand, die Architekturregeln, G-1 bis G-4 und die
       Übergangsfälle sind grün, ihre Mutationen rot.
-- [ ] **Dokumentation:** Die Anwenderdokumentation nennt Einbindung, Grundablauf, die Grenzen aus §1 und dass
-      `RESUME` einen überholten Auftrag beendet. Die Connector-Dokumentation verlangt, dass ein Connector eine Grenze,
-      die nur er prüft, in jedem `apply` vor `beforeWrite` erneut prüft. Sie sagt auch: Eine Zeile eines Vertragsfalls
-      ist nur dann nicht anwendbar, wenn es ihren Gegenstand am Ziel nicht gibt, nicht weil der Connector oder sein
-      Client sie nicht erfüllen kann; ob ein Grund zutrifft, prüft, wer den Nachweis führt (`SPEC-682`, Einleitung;
-      außer für `iam`).
+- [ ] **Dokumentation:** Die Anwenderdokumentation nennt Einbindung, Grundablauf, die Grenzen aus §1 und dass `RESUME`
+      einen überholten Auftrag beendet. „Leeres Feld gilt als unbeschränkt“ ist Pflichtangabe der Beschreibung eines
+      Connectors; die Connector-Dokumentation sagt das (E-7). Die Connector-Dokumentation verlangt, dass ein Connector
+      eine Grenze, die nur er prüft, in jedem `apply` vor `beforeWrite` erneut prüft. Sie sagt auch: Eine Zeile eines
+      Vertragsfalls ist nur dann nicht anwendbar, wenn es ihren Gegenstand am Ziel nicht gibt, nicht weil der Connector
+      oder sein Client sie nicht erfüllen kann; ob ein Grund zutrifft, prüft, wer den Nachweis führt (`SPEC-682`,
+      Einleitung; außer für `iam`).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -233,7 +236,7 @@ nach.
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | neu | `PRV-CT-01`, `PRV-CT-02` (Anlage), `PRV-CT-03`, `PRV-CT-05`, `PRV-CT-11` bis `PRV-CT-14`, `PRV-CT-16`, `PRV-CT-18`, `PRV-CT-20` bis `PRV-CT-24`, `PRV-CT-26`, `PRV-CT-28` bis `PRV-CT-31`, `PRV-CT-33`, `PRV-CT-34`, `PRV-CT-37` bis `PRV-CT-39`, `PRV-CT-98` bis `PRV-CT-100`, `PRV-CT-103`, `PRV-CT-114`, `PRV-CT-141`, `PRV-CT-209`, `PRV-CT-211` (Pflichtangabe), je mit den Teilfällen der Zellen unten; `PRV-CT-20` ohne die Teile über Mandanten (slice-667) und gegen ein Ziel von `iam` (slice-660, U-7), `PRV-CT-34` ohne die Trennung nach Teilen und `PRV-CT-37` ohne die Konfiguration (slice-663); dazu die Übergangsfälle; der Nachweis für `CREATE` als Zusatz nach `SPEC-678` Nr. 1 |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningDomainFixture.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Beispiel-Fachdomäne mit `OrderStore`, `ReleaseCheck` und `ProvisioningAuthority` |
-| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | neu | `PTC-CT-01` auch mit `active` nach `DISABLE` und `ENABLE` (rot: `active` fest gemeldet), ohne die Fälle je Feld (slice-678), `PTC-CT-02`, `PTC-CT-04` bis `PTC-CT-07`, `PTC-CT-12`, `PTC-CT-22` |
+| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | neu | `PTC-CT-01` auch mit `active` nach `DISABLE` und `ENABLE` (rot: `active` fest gemeldet), mit mehreren Einträgen und leerem Feld (E-6, E-7), ohne die übrigen Fälle je Feld (slice-678), `PTC-CT-02`, `PTC-CT-04` bis `PTC-CT-07`, `PTC-CT-12`, `PTC-CT-22` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/BackgroundWorkScenarios.kt` und sein Lauf gegen `blf-provisioning` | update | `BGW-SC` für `DOMAIN_PROVISIONING_ORDER` (`SPEC-486` Nr. 4) |
 | `tools/repo/ports/signaturstand.txt`, `tools/repo/ports/port-signaturen.sh`, `tools/repo/ports/signaturprobe.sh` | update | Textstand, `blf-provisioning-api` in Modulliste und Selbstprobe (`SPEC-532`) |
 | `settings.gradle.kts`, BOM, `.a-check.yml`, `tools/repo/architecture/beispiele/`, `harness/sensors/architecture-check.md` | update | Neue Module, `ARCH-NEG-38` und `ARCH-NEG-39`; `blf-provisioning-api` als Port-Modul (`HEX-05`, `ARCH-NEG-17`); `adapter.driving` von `blf-provisioning` als Zone mit Verbotsliste (`ARCH-NEG-23`); `RestrictionLogArchive`, `StandCauseStore` und `DerivationStore` in allen Verbotslisten; Beispiele nach `SPEC-082` |
@@ -295,7 +298,7 @@ Was ein späterer Teil ergänzt:
 | slice-686 | `ResourceView.absenceUnconfirmed`, `ResourceView.absenceStatedBy` | `ResourceView` entsteht in slice-656; vorher gibt es keinen Zweifel, den die Felder zeigen |
 | slice-692 | `expectedIdentity`, `IDENTITY_DISCLOSE`, `ResourceView.identityUnproven` | Eigene Operation, die kein Connector umsetzt; `ResourceView` entsteht in slice-656 |
 | slice-693 | `identityFinding`, `confirmRemoval`, `IdentityFinding`, `REMOVAL_CONFIRM` | Wie bei slice-692; `confirmRemoval` liefert `OrderSummary` aus slice-656. `confirmedState` liest der Connector und steht deshalb hier |
-| slice-658 | Angaben zur Wirkung des Entfernens, `confirmationMaxAge`, `holdExtensions` und Verwandtes, `InitializationHoldCheck` | Eine Angabe wie `absenceGrants`, die niemand auswertet, stufte ein öffnendes Löschen als Entzug ein; sie abzuweisen verlangte je Angabe einen Übergangsfall |
+| slice-658 | Angaben zur Wirkung des Entfernens (alle drei ohne Voreinstellung, [ADR-0236](../../adr/0236-schutzmassnahme-oeffnet-keinen-zugang.md)), `confirmationMaxAge`, `holdExtensions` und Verwandtes, `InitializationHoldCheck` | Eine Angabe wie `absenceGrants`, die niemand auswertet, stufte ein öffnendes Löschen als Entzug ein; sie abzuweisen verlangte je Angabe einen Übergangsfall |
 | slice-801 | `ModuleWorkspace.restrictions`, `DomainRestrictions`, `RestrictionInput` in `blf-api`, nichts in `blf-provisioning-api` | Der Zugang braucht den Port der Ablage aus slice-800 und das Zurückhalten aus slice-658 |
 | slice-803 | `InitializationParticipant.domainId` in `blf-api`, nichts in `blf-provisioning-api` | Die Prüfung je Fachdomäne umfasst auch `ConnectorAdmission` aus slice-689 |
 | slice-659 | `replaces`, `BindingSuccession`, `retireBinding` | Eigene Operationen, deren Ablehnung kein Verhalten belegt |
@@ -351,6 +354,22 @@ Zelle; er ersetzt den Fall.
 | Überschneidung über Mandanten bis slice-667 | B, Übergangsfall ohne Kennung | Eine Bindung eines anderen Mandanten ist im selben Bereich `ACTIVE`: Die Freigabe gelingt, `checkBindings` meldet keine Überschneidung und nennt die andere nicht | Befund nennt die Bindung des anderen Mandanten; Freigabe abgewiesen |
 | Fehlende Umsetzung bis slice-656 | B, Übergangsfall ohne Kennung | Initialisierung mit einer `ACTIVE`-Bindung ohne Umsetzung scheitert mit `PORT_NOT_CONFIGURED`; kein Auftrag läuft | Initialisierung übergeht die fehlende Umsetzung |
 | Dauerhafte Speicherung bis slice-778 | B, Übergangsfall ohne Kennung | Der Fake-Connector nennt `PERSISTED`: `VERIFIED` wie bisher. Je eigener Lauf nennt er `TRANSIENT` und `UNDETERMINED`: nicht `VERIFIED`, zählt als lesende Wiederholung. In slice-778 ersetzt DS-1 den Fall | Eine andere Angabe gilt als `VERIFIED` |
+
+**Mehrere Einträge je Feld** (`SPEC-675` Nr. 1; [ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md)).
+`fields` in Bedarf, Istzustand, Bestand und Schreibaufruf ist `Map<Text, Set<TypedValue>>`, ebenso `absentEntries`,
+`sets` und `ContentState.fields`; so entsteht der Signaturstand. Die Ablage hält jeden Eintrag einzeln, in der Ordnung
+nach `SPEC-675` Nr. 1. Die übrigen Teilfälle von `PRV-CT-225` tragen slice-675 (Schutzmaßnahme), slice-671
+(Istzustand), slice-658 (Löschen mit `absenceGrants`, `ports` unter der Sperre) und slice-659 (Ablösung).
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| E-1 Form | B, `PRV-CT-225`, Abgewiesen, ohne `absentEntries` | `SCHEMA_VALIDATION_FAILED`, nichts gespeichert | Leere Menge, zweiter Eintrag bei `EXCLUSIVE`, falscher Typ, `UndeterminedValue`, `LIST<TEXT>` oder `DECIMAL` angenommen (je eine) |
+| E-2 Vereinigung | B, `PRV-CT-225`, Zusammenführung | `CREATE` mit genau {a, b, c}; nach dem Entfall von d1 genau {b, c} | Wert eines Bedarfs gewinnt; b geht mit d1 verloren |
+| E-3 Gleichheit | B, `PRV-CT-225`, andere Reihenfolge und `keys` | Kein Auftrag; `VERIFIED` | Vergleich nach Reihenfolge |
+| E-4 Leeren | B, `PRV-CT-225`, letzter Eintrag von `sources` entfällt | `UPDATE` mit leerer Menge allein für `sources`; beide Formen des Lesens `VERIFIED` | Feld fehlt in der Operation; `ports` mitgesendet; leere Menge gilt als Abweichung |
+| E-5 Ablage | B, `PRV-CT-225`, Ablage, auch an PostgreSQL | Alles unverändert nach Neustart | Gekürzt; Zahl gerundet |
+| E-6 Connector | Connector-Vertrag am Fake-Connector, `PTC-CT-01`, mehrere Einträge | Wie im Fall | Ein Vorkommen bleibt; Menge über der Höchstzahl gekürzt; ausgefallene Seite ergibt kürzere Menge |
+| E-7 Leer im Ziel | Connector-Vertrag am Fake-Connector, `PTC-CT-01`, leeres Feld | Nachweis und Beschreibung nennen dieselben leer unbeschränkten Felder; „alle“ wird gelesen | Beschreibung nennt das Feld nicht; Wert für „alle“ weggelassen; „keine“ als Wert gemeldet |
 
 **Schreibgrenze:** `blf-provisioning` baut eine `TargetSession` allein aus einer gebundenen Quelle, und das Modul
 liefert keine. Die Quelle wird an genau einer Stelle je Fachdomäne gebunden; außerhalb von Tests verwendet diese Stelle
@@ -523,9 +542,9 @@ Bedarf: slice-673; Schutzmaßnahme: slice-675; unbekannter Ausgang: slice-674; V
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat die Übergangsfälle, WE-1 bis WE-6 und die Aufteilung der Zellen auf
-slice-541, 681, 673, 675, 674, 678, 733, 741, 734 und 716 gegen die Spezifikation gelesen; der Bericht liegt nach der
-Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat die Übergangsfälle, E-1 bis E-7, WE-1 bis WE-6 und die Aufteilung der
+Zellen auf slice-541, 681, 673, 675, 674, 678, 733, 741, 734 und 716 gegen die Spezifikation gelesen; der Bericht liegt
+nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 

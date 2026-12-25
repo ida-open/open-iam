@@ -11,10 +11,12 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Bezug:** [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) j),
 Boundary (bestätigter Entzug bei verlorener Kennung) ·
 [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), f), i) ·
-[ADR-0205](../../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md) (Teil B)
+[ADR-0205](../../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md) (Teil B),
+[ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md) (Form)
 
-**Berührte Spec-Stellen:** `SPEC-674` Nr. 3 und Nr. 4 · `SPEC-675` Nr. 4 g) und Nr. 6 · `SPEC-677` Nr. 2 e) · `SPEC-678`
-Nr. 1 · `SPEC-679` Nr. 2 bis Nr. 4 · `SPEC-681` · `SPEC-682` (`PRV-CT-192` bis `PRV-CT-194`, `PTC-CT-26`, `SEC-537`)
+**Berührte Spec-Stellen:** `SPEC-674` Nr. 3 und Nr. 4 · `SPEC-675` Nr. 1, Nr. 4 g) und Nr. 6 · `SPEC-677` Nr. 2 e) ·
+`SPEC-678` Nr. 1 · `SPEC-679` Nr. 2 bis Nr. 4 · `SPEC-681` · `SPEC-682` (`PRV-CT-192` bis `PRV-CT-194`, `PTC-CT-26`,
+`SEC-537`; die Form von `PRV-CT-225`)
 
 **Verantwortlich:** —
 
@@ -121,6 +123,9 @@ Connector-Vertrag am Fake-Connector in `make contract-test`; der Fake-Connector 
 der IAM-Anschluss. Die Klasse trägt einen Wert der Anlage als Kennung, `PTC-CT-26` ist nachgewiesen, der Test hat den
 Wert geleert, ein Entzug eines Mitglieds und eine Erweiterung sind offen. Jede Abweisung prüft dazu: auditiert, kein
 Aufruf, kein Zugriff auf das Ziel.
+
+`sets` und `ContentState.fields` tragen je Feld eine Menge von Einträgen
+([ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md)); die Zellen gelten unverändert.
 
 **Gegenüberstellung und Bestätigung** (`SPEC-675` Nr. 4 g)):
 
