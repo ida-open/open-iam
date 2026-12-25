@@ -127,7 +127,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `OrderTransactions.kt` | neu | der gemeinsame Eingang: `reading` ohne Sperre, `changing` mit geteiltem Rechtezähler und Wiederholung, `once` mit wählbarer Sperre; die Uhr liest er nach der Sperre |
 | `DesiredStateRecorder.kt` · mehrere Identitäten, Kettenkopf | update | Identitäten aufsteigend nach der Bytefolge der Kennung; die Ereignisse aller Paare hängt er am Ende einmal an, sonst läge der Kettenkopf zwischen zwei Paaren |
 | `Basiskomposition.kt` | update | `CounterStore` an `OrderProcessor`; `CounterStore` ist Pflicht, ohne Vorgabewert; die Testaufrufe ziehen nach |
-| `AuftragsdurchsatzMessung.kt` in `referenzanwendung/src/durchstich/`, `tools/repo/auftragsmessung.sh`, `tools/repo/auftragsmessung.init.gradle.kts`, `repo.mk`, `harness/sensors/skalierungsmessung.md` | neu / update | Messlauf zu P9 mit `make auftragsmessung`; kein Gate, kein Stempel. Er liegt im Quellsatz `durchstich`, weil er dessen Archiv und das Speicherziel nutzt; die Build-Datei bleibt unverändert |
+| `AuftragsdurchsatzMessung.kt` in `referenzanwendung/src/durchstich/`, `tools/repo/auftragsmessung.sh`, `tools/repo/auftragsmessung.init.gradle.kts`, `harness/sensors/skalierungsmessung.md` | neu / update | Messlauf zu P9, Aufruf über das Skript ohne Target; kein Gate, kein Stempel. Er liegt im Quellsatz `durchstich`, weil er dessen Archiv und das Speicherziel nutzt; die Build-Datei bleibt unverändert |
 | `SperrfolgeTest.kt`, `AuftragstransaktionenTest.kt`, `Sperrprotokoll.kt` in `open-iam-provisioning/src/test/` | neu | P1 bis P4, P7, P8, P10 und P14; die übrigen Tests des Moduls reichen `counters` |
 | `SperrfolgeAmPortTest.kt` in `referenzanwendung/src/test/` | neu | P4 am Objektport und am Löschprotokoll |
 | `AuftragssperrfolgeDurchstichTest.kt`, `Sperrhalt.kt`, `Speicherziel.kt` in `referenzanwendung/src/durchstich/` | neu | P5, P6, P7 und P10 gegen PostgreSQL |
@@ -184,7 +184,8 @@ unveränderten Konten in P9 um mehr als ein Zehntel, geht der Befund vor der Clo
 
 - **Kopplung der Messung:** `tools/repo/auftragsmessung.sh` startet den Gradle-Wrapper selbst. JDKs, Gradle-Ablage und
   Schalter (ohne Netz, strenge Prüfsummen, kein Daemon) sind die von `tools/repo/gradle.sh`; ändert sich dort einer,
-  zieht die Änderung das Messskript nach. `gradle.sh` bleibt unverändert, weil es Eingang fast jedes Stempels ist.
+  zieht die Änderung das Messskript nach. `gradle.sh` und `repo.mk` bleiben unverändert, weil sie in den Eingang jedes
+  Stempels eines Test-Tasks gehen; die Messung hat deshalb kein Target.
 - Das Löschen einer Identität über den Objektport endet mit `POLICY_UNAVAILABLE`, bevor ein Teilnehmer läuft. P4 prüft
   am Port das Ändern und das Anwenden des Löschprotokolls; das Löschen je Ziel prüft der Fall im Modul.
 - Eine wartende Prozessinstanz sperrt die Transaktion des Objektports nicht: Sie schreibt das Ereignis und legt neue
