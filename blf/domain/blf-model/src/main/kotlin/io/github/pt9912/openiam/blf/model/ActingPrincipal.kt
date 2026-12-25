@@ -17,7 +17,8 @@ object ActingPrincipal {
 
     /**
      * Ob [actor] kein Zeichen trägt, das für einen Principal ausgeschlossen ist (SPEC-382 Nr. 4): in beiden Feldern ein
-     * einzelnes Surrogat oder ein Nichtzeichen, in `issuer` außerdem U+0000. Leere Felder und `system` prüft allein [of].
+     * einzelnes Surrogat oder ein Nichtzeichen, in `issuer` außerdem U+0000. Leere Felder und `system` weist
+     * allein [of] ab.
      */
     fun hasPermittedCharacters(actor: Actor): Boolean =
         AuditJson.isIJsonText(actor.issuer) && AuditJson.isIJsonText(actor.principalId) && '\u0000' !in actor.issuer
