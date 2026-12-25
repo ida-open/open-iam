@@ -141,6 +141,7 @@ vergessen wird.
 | [slice-762](open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) | Fremde Zeilen in der Policy verwerfen | SPEC-300, SPEC-388, SPEC-441, SPEC-385 |
 | [slice-783](open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) | Fremde Zeilen in der Neuberechnung verwerfen | SPEC-300, SPEC-441 |
 | [slice-791](open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) | Fremde Zeilen außerhalb der Engine verwerfen | SPEC-300, SPEC-441 |
+| [slice-794](open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) | Fremde Zeilen in den IAM-Modulen verwerfen | SPEC-300, SPEC-441, SPEC-225 |
 | [slice-567](open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) | Fehlerbehandlung der Worker nach `java.lang.Error` | SPEC-486, SPEC-531, SPEC-382 |
 | [slice-057](done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Instanzgrundlage für die Entscheidung auf dem Stand des Ereignisses | SPEC-124, SPEC-454 |
 | [slice-061](done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) | Urheber über Relationspfade und andere Auslöser: Träger und Einrichtung | SPEC-402, SPEC-459 |
@@ -648,7 +649,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     keinen Slice. Nach slice-434 folgt [slice-783](open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md), an
     `blf-engine` nicht neben slice-642, slice-774 oder slice-777. Nach slice-434 und slice-296 folgt
     [slice-791](open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md), nicht neben slice-783, slice-297 oder
-    slice-641.
+    slice-641, →
+    [slice-794](open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md), dieser nicht neben slice-785 oder
+    slice-788.
   - Unbekannte Urheber in der Neuberechnung: slice-315 und slice-571 →
     [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt
     `unknown` in `RightsChange` ein;
@@ -695,7 +698,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
-    [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. slice-648 und slice-642 →
+    [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. slice-648, slice-642 und slice-767 →
     [slice-790](open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md), dieser vor slice-643. slice-641
     und slice-635 → [slice-787](open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); slice-648,
     slice-699 und slice-780 warten nicht darauf. Die letzten Teile liegen in

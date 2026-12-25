@@ -52,6 +52,8 @@ trägt, sagt erst die Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete
   [slice-648](slice-648-entzug-im-zweifel.md).
 - Kein berechnetes Attribut, das selbst auf O offen ist, und keine Quellmengen —
   [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md).
+- Kein Warten auf eine Neuberechnung selbst — [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md)
+  baut es; hier geht es dem Entzug im Zweifel vor (Z18).
 - Keine Urheber je Beitrag eines Vermerks und kein Warten mit Frist —
   [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md).
 
@@ -67,7 +69,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Wert auf O:** O trägt das Attribut aus der Ereignisversion, wenn keine von der Instanz geschriebene Position in
       es eingeht (C15).
 - [ ] **Entzug:** Neben einem auf N unbestimmten Attribut wirkt der mögliche Entzug, ohne einen gescheiterten Versuch zu
-      zählen; auch am `EVALUATE_RULE` (Z10 bis Z12).
+      zählen; auch am `EVALUATE_RULE`. Steht noch eine Neuberechnung aus, wartet er (Z10 bis Z12, Z18).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -100,7 +102,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `ProcessStandwahl.kt` (`blf-process`) | update | Wahl bei unbestimmtem Attribut auf N; Wert von O mit der Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) |
-| `ProcessKernel.kt`, `ProcessStepAudit.kt`, `ProcessFieldEvidence.kt` (`blf-process`) | update | Resultat ohne `decisionId` am `EVALUATE_RULE`, Audit, Herkunft des Befehls |
+| `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessStepAudit.kt`, `ProcessFieldEvidence.kt` (`blf-process`) | update | Eingang am `EVALUATE_RULE` bei nicht leerer Liste, Resultat ohne `decisionId`, Audit, Herkunft des Befehls |
 | neue Klasse in `blf-process` (Tests) | neu | Zellen der Stufe Unit |
 | `ProzessEreignisgrundlageDurchstichTest.kt` | update | Z10 |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Entzug bei unbestimmtem Attribut |
@@ -113,32 +115,37 @@ Stand):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| Z10 | N liest `k` unbestimmt und ergibt keinen Befehl, O liest `k` aus der Ereignisversion und dazu eine offene direkte Position; möglicher Entzug; keiner | Entzug im Zweifel ohne gescheiterten Versuch; `FAILED` mit `PROVENANCE_MISSING` | Unit, E2E | der erste Ausgang nach (5) wird mit N versucht; der Versuch scheitert vorher |
+| Z10 | N liest `k` unbestimmt und ergibt keinen Befehl, O liest `k` aus der Ereignisversion und dazu eine offene direkte Position; die fremde Änderung stammt a) von der betroffenen Person, b) allein von einem Dritten; c) kein möglicher Entzug | a) und b) Entzug im Zweifel ohne gescheiterten Versuch, a) mit einer Folgeinstanz, b) ohne; c) `FAILED` mit `PROVENANCE_MISSING` | Unit; E2E für a) | der erste Ausgang nach (5) wird mit N versucht; der Versuch scheitert vorher; Folgeinstanz immer oder nie |
 | Z11 | wie Z10 am `EVALUATE_RULE`; danach der `APPLY_COMMAND` (zwölftens: Ergebnis ohne `decisionId`) | Resultat des Wegs ohne `decisionId` und `processBasis`, Beleg `NOT_EVALUATED`, kein Decision Trace mit Ergebnis, `REVOKED_IN_DOUBT` am Commit; kein `PROVENANCE_MISSING`; der Befehl wertet beide Kandidaten neu aus, seine Herkunft nennt die `commandId` | Unit | eine Kennung wird erzeugt; das Resultat gilt als fehlende Herkunft oder als Grundlage der Wahl |
 | Z12 | wie Z10, der Entzug höbe ein Verbot zu Gunsten einer Person auf, die allein am Vermerk von `k` steht | `FAILED`, keine Wirkung | Unit | die Urheber des Vermerks fehlen |
-| C15 | N liest `k` unbestimmt, die Instanz schrieb allein Positionen, die nicht in `k` eingehen | O trägt `k` aus der Ereignisversion, der Entzug wirkt wie bei leerer Liste | Unit | jeder Eintrag macht `k` offen oder lässt den Versuch scheitern |
+| Z18 | wie Z10 a), der Aktivierungsauftrag für die Regel von `k` ist offen; je am `EVALUATE_RULE` und am `APPLY_COMMAND`; danach fertig und `k` bestimmt | wartet ohne Entzug und ohne gezählten Versuch; danach Wahl mit dem neuen Wert | Unit | der Entzug im Zweifel geht dem Warten vor |
+| C15 | N liest `k` unbestimmt, je am `EVALUATE_RULE` und am `APPLY_COMMAND`: a) die Instanz schrieb allein Positionen, die nicht in `k` eingehen; b) Gegenprobe: eine geschriebene Position geht ein, unmittelbar bzw. über ein Zwischenattribut | a) O trägt `k` aus der Ereignisversion, der Entzug wirkt wie bei leerer Liste, am `EVALUATE_RULE` mit `decisionId` der Auswertung auf O; b) der Versuch scheitert wie bisher, kein Entzug und kein Recht (bis [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md)) | Unit | jeder Eintrag lässt den Versuch scheitern; die Liste wird nicht geprüft; nur unmittelbare Eingänge zählen; allein `APPLY_COMMAND` gebaut |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
 | `SPEC-401` Nr. 4 a) (4): Attribut aus der Ereignisversion trotz eigener Schreibungen | C15; geht eine geschriebene Position ein: Ausnahme, [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
+| (4): eine geschriebene Position geht ein | C15 b) bis [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md); danach dort |
+| (7) Satz 1: „und ist nach (4) nicht zu warten“ | Z18; das Warten selbst: [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) |
 | (7): N ohne Befehl, erster Punkt der Ausgänge gilt nicht, zweiter und dritter gelten; kein gescheiterter Versuch | Z10 bei offener direkter Position; bei offenem Attribut [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) C13, C14 |
 | (7): Regelschritt im Zweifel, Resultat ohne `decisionId`, `NOT_EVALUATED`, kein Decision Trace mit Ergebnis, Audit; Resultat ist keine Grundlage der nächsten Wahl; `SPEC-462` Nr. 3 und 4 | Z11 |
 | (7): Urheber des Vermerks für d) | Z12; je Beitrag und offenem Eintrag [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B4 |
 | `SPEC-401` Nr. 4 h), zwölftens, „nennen keine `decisionId`“ | Z11 |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zwölftens“, Teil „eine `decisionId` ohne Auswertung entsteht“ (`make test`) | Z11 |
-| DoD Wert auf O / Entzug | C15 / Z10 bis Z12 |
+| DoD Wert auf O / Entzug | C15 / Z10 bis Z12, Z18 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-648](slice-648-entzug-im-zweifel.md) und
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) liegen in `done/`. Kein Slice in `in-progress/`
-nennt in §3 `ProcessStandwahl.kt` oder `ProcessKernel.kt` (Ort: die Pläne in `in-progress/`). Ein Planreview dieses
-Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
+**Start** (`next` → `in-progress`): [slice-648](slice-648-entzug-im-zweifel.md),
+[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/`
+nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort: die Pläne in `in-progress/`).
+Das [Planreview](../../../reviews/2026-12-25-slice-790-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau
+eigens frei.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) beginnt und bevor `wave-004-kern` schließt.
