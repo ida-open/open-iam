@@ -29,6 +29,7 @@ class InstallationModulesIntegrationTest {
         val resource = "blf-catalog"
         val layout = CurrentModuleLayout("test-resource", resource, emptyList())
         val manifest = PostgresInstallationManifestStore(resources, listOf(layout))
+        Modulnachweis.einrichten(url, Modulnachweis.ressourcen(resource) + layout + Modulnachweis.typen())
         val records = PostgresRecordStore(resources, listOf(resource))
         work.execute(TransactionScope.Installation) { tx -> manifest.write(tx).register(setOf(layout.artifactName)) }
         fun empty() = work.execute(TransactionScope.Installation) { tx ->
@@ -51,6 +52,7 @@ class InstallationModulesIntegrationTest {
         val types = DdlFixtureQuellen.registryStoreTypes
         val layout = CurrentModuleLayout("test-types", null, types)
         val manifest = PostgresInstallationManifestStore(resources, listOf(layout))
+        Modulnachweis.einrichten(url, Modulnachweis.ressourcen() + layout)
         val objects = PostgresRegisteredObjectStore(types)
         work.execute(TransactionScope.Installation) { tx -> manifest.write(tx).register(setOf(layout.artifactName)) }
         fun empty() = work.execute(TransactionScope.Installation) { tx ->

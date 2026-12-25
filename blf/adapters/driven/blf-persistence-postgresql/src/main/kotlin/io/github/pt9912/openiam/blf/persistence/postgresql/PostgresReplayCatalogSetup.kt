@@ -5,12 +5,18 @@ import java.sql.SQLException
 
 /** Bereitstellung des Bestandsnachweises in derselben Transaktion wie das DDL der Installation. */
 object PostgresReplayCatalogSetup {
-    /** Bereitstellungsanweisungen für eine neue Installation mit vollständiger Schemadeklaration. */
-    fun newInstallation(inventory: PostgresReplayInventory): String = buildString {
+    /**
+     * Bereitstellungsanweisungen für eine neue Installation mit vollständiger Schemadeklaration. Mit [modules] entsteht
+     * dazu der Nachweis der Modultabellen; ohne ihn bleibt jedes Modul eingetragen (SPEC-256 Nr. 1).
+     */
+    fun newInstallation(
+        inventory: PostgresReplayInventory, modules: PostgresModuleInventory? = null,
+    ): String = buildString {
         appendLine("LOCK TABLE blf_installation_replay_catalog IN ACCESS EXCLUSIVE MODE;")
         append(lockAndCheck(inventory))
         appendLine("INSERT INTO blf_installation_replay_catalog (singleton, manifest, digest)")
         appendLine("VALUES (TRUE, '${inventory.manifest}', '${inventory.digest}');")
+        if (modules != null) append(ModuleOriginProof.publication(inventory, modules))
     }
 
     /**
@@ -30,13 +36,74 @@ object PostgresReplayCatalogSetup {
     }
 
     /**
+     * Richtet den Nachweis der Modultabellen für einen Bestand mit eingerichtetem Bestandskatalog ein.
+     * [backupManifest] stammt aus den Unterlagen des installierten Stands, [migrationManifest] aus der zu übernehmenden
+     * Zuordnung. [originDdl] legt allein die Tabelle des Nachweises an und läuft, wenn sie fehlt. Ein noch gültiger
+     * Nachweis gibt seine Zuordnungen weiter; einen ungültigen ersetzt die Übernahme.
+     */
+    fun adoptModules(connection: Connection, backupManifest: String, migrationManifest: String, originDdl: String) {
+        val installed = PostgresModuleInventory.parse(backupManifest)
+        check(PostgresModuleInventory.parse(migrationManifest).manifest == installed.manifest) {
+            "Zuordnung der Modultabellen weicht vom Inventar des installierten Stands ab"
+        }
+        transaction(connection) {
+            val database = JdbcRecordSql(connection)
+            val present = ModuleOriginProof.exists(database)
+            if (!present) connection.createStatement().use { it.execute(originDdl) }
+            val previous = if (present) validProof(database) else null
+            ModuleOriginProof.publish(connection, previous, installed)
+        }
+    }
+
+    /** Ein ungültiger Nachweis zählt nicht; ein Lesefehler der Datenbank bricht die Übernahme ab. */
+    private fun validProof(database: RecordSql): PostgresModuleInventory? = try {
+        ModuleOriginProof.read(database)
+    } catch (_: IllegalStateException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    /**
+     * Führt das [ddl] einer Migration aus, die allein Modultabellen ändert, und schreibt einen bestehenden Nachweis in
+     * derselben Transaktion fort. Der Bestandskatalog bleibt. Liefert, ob ein Nachweis besteht; einen fehlenden legt der
+     * Aufruf nicht an.
+     */
+    fun migrateModules(connection: Connection, modules: PostgresModuleMigration, ddl: String): Boolean {
+        var proven = false
+        transaction(connection) {
+            val database = JdbcRecordSql(connection)
+            val previous = installedModules(database, modules)
+            connection.createStatement().use { it.execute(ddl) }
+            if (previous != null) ModuleOriginProof.publish(connection, previous, modules.target)
+            proven = previous != null
+        }
+        return proven
+    }
+
+    /** Der geltende Nachweis, sofern [modules] von ihm ausgeht; `null`, wenn keiner eingerichtet ist. */
+    private fun installedModules(database: RecordSql, modules: PostgresModuleMigration?): PostgresModuleInventory? {
+        if (!ModuleOriginProof.exists(database)) return null
+        database.execute("LOCK TABLE ${ModuleOriginProof.TABLE} IN ACCESS EXCLUSIVE MODE", emptyList())
+        val installed = ModuleOriginProof.read(database) ?: return null
+        check(installed.manifest == modules?.previous?.manifest) {
+            "Die Migration nennt nicht die nachgewiesene Zuordnung der Modultabellen"
+        }
+        return installed
+    }
+
+    /**
      * Stellt bekannte Layouts unter Schreiberausschluss um. Das DDL und der Katalogwechsel teilen eine Transaktion.
      * [previous] und [target] gehören zu den unabhängig dokumentierten Ausgangs- und Zielständen der Migration.
+     * Besteht ein Nachweis der Modultabellen, nennt [modules] seine Zuordnung und die des Ziels; er wird in derselben
+     * Transaktion fortgeschrieben.
      */
     fun migrate(
         connection: Connection, previous: PostgresReplayInventory, target: PostgresReplayInventory, ddl: String,
+        modules: PostgresModuleMigration? = null,
     ) {
         transaction(connection) {
+            val proven = installedModules(JdbcRecordSql(connection), modules)
             connection.createStatement().use { statement ->
                 statement.execute("LOCK TABLE blf_installation_replay_catalog IN ACCESS EXCLUSIVE MODE")
                 val installed = ReplayCatalogReader(JdbcRecordSql(connection)).inventory()
@@ -54,6 +121,7 @@ object PostgresReplayCatalogSetup {
                 it.setString(2, target.digest)
                 if (it.executeUpdate() != 1) invalidReplayCatalog()
             }
+            if (proven != null) ModuleOriginProof.publish(connection, proven, checkNotNull(modules).target)
         }
     }
 

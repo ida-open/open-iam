@@ -151,6 +151,15 @@ tables:
     constraints:
       - { expression: "singleton = TRUE", name: ck_blf_installation_audit_singleton, type: check }
     primary_key: [singleton]
+  blf_installation_module_origin:
+    columns:
+      digest: { required: true, type: text }
+      manifest: { required: true, type: text }
+      singleton: { required: true, type: boolean }
+      stand: { required: true, type: text }
+    constraints:
+      - { expression: "singleton = TRUE", name: ck_blf_installation_module_origin_singleton, type: check }
+    primary_key: [singleton]
   blf_installation_record_contract:
     columns:
       code: { type: text }

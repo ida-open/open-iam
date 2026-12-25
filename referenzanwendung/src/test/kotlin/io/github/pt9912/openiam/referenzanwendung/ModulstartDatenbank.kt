@@ -17,6 +17,9 @@ internal class ModulstartDatenbank {
     val artifacts = mutableSetOf<String>()
     val layoutTables = mutableMapOf<String, Boolean>()
 
+    /** Zeilen des Bestandskatalogs und des Nachweises der Modultabellen je Tabelle; leer ohne Bereitstellung. */
+    val installed = mutableMapOf<String, List<String>>()
+
     fun open(onClose: () -> Unit = {}): Connection {
         val pending = mutableSetOf<String>()
         var autoCommit = true
@@ -64,6 +67,8 @@ internal class ModulstartDatenbank {
     }
 
     private fun query(sql: String, parameter: Any?, pending: Set<String>): ResultSet = when {
+        sql == "SELECT manifest, digest FROM $REPLAY WHERE singleton" -> row(installed[REPLAY])
+        sql == "SELECT manifest, stand, digest FROM $ORIGIN" -> row(installed[ORIGIN])
         sql.startsWith("SELECT ") && sql.endsWith(" FROM blf_tenant ORDER BY convert_to(tenant_id, 'UTF8')") ->
             result("tenant_id")
         sql.startsWith("SELECT a.attname FROM pg_index") -> primaryKey(parameter)
@@ -117,6 +122,23 @@ internal class ModulstartDatenbank {
             beforeFirst()
         }
 
+    /** Eine Zeile mit den Textspalten [values] oder keine. */
+    private fun row(values: List<String>?): ResultSet =
+        RowSetProvider.newFactory().createCachedRowSet().apply {
+            val width = values?.size ?: 1
+            setMetaData(RowSetMetaDataImpl().apply {
+                columnCount = width
+                for (index in 1..width) setColumnType(index, Types.VARCHAR)
+            })
+            if (values != null) {
+                moveToInsertRow()
+                values.forEachIndexed { index, value -> updateString(index + 1, value) }
+                insertRow()
+                moveToCurrentRow()
+            }
+            beforeFirst()
+        }
+
     private fun count(names: Set<String>): ResultSet =
         RowSetProvider.newFactory().createCachedRowSet().apply {
             setMetaData(RowSetMetaDataImpl().apply {
@@ -141,6 +163,8 @@ internal class ModulstartDatenbank {
         val lookupKeys get() = MemoryLookupKeys(null)
         fun archive() = startProbeArchive()
         val registry = TypeRegistry.register("referenzanwendung", listOf(SchemaAbleitungTestTypes))
+        const val REPLAY = "blf_installation_replay_catalog"
+        const val ORIGIN = "blf_installation_module_origin"
         private const val TABLE = "blf_installation_module"
         private const val LOCK = "blf_installation_module_lock"
     }

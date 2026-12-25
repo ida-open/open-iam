@@ -126,7 +126,7 @@ Aussagen-Berührung steht hier gar nicht.
 | H10 | je Upgrade-Target aus den Festlegungen unten, vorher mit Nachweis; danach eine Zeile allein in der neuen Tabelle | Nachweis führt die neue Tabelle; `deregister` ist `IN_USE` | Integration | Target schreibt den Nachweis nicht fort |
 | H11 | Komposition mit weiterem Modul startet und trägt es ein | Nachweis unverändert; Austragen des nicht nachgewiesenen Moduls ist `IN_USE` | Integration | Eintragen ergänzt den Nachweis |
 | H12 | Übernahme oder Migration, deren Zuordnung eine noch bestehende Tabelle ihrem bisherigen Artefakt entzieht | Fehler nennt Tabelle und Artefakt; Schema und Nachweis unverändert | Integration | Entzug nicht geprüft |
-| H13 | Übernahme oder Migration, die eine belegte Tabelle einem Artefakt zuordnet, das nicht im Modulverzeichnis steht; Gegenprobe: leere Tabelle bzw. eingetragenes Artefakt | Fehler nennt Tabelle und Artefakt, Stand unverändert; Gegenprobe gelingt | Integration | Belegung bzw. Verzeichnis nicht geprüft |
+| H13 | Übernahme oder Migration, die eine belegte Tabelle einem Artefakt zuordnet, das nicht im Modulverzeichnis steht, auch ohne gültigen Nachweis davor; Gegenprobe: leere Tabelle bzw. eingetragenes Artefakt | Fehler nennt Tabelle und Artefakt, Stand unverändert; Gegenprobe gelingt | Integration | Belegung bzw. Verzeichnis nicht geprüft |
 
 **Vollständigkeit in beide Richtungen:** Die Bereitstellung liest unter ihren Sperren die vorhandenen Tabellen aus dem
 Systemkatalog (`PostgresCatalogDigest.tables`). Jede mit einem Präfix nach `SPEC-256` Nr. 5 (`obj_`, `rel_`, `pfm_`,

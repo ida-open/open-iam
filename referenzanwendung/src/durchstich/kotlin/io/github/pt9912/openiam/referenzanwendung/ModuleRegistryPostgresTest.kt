@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.engine.Deregistration
 import io.github.pt9912.openiam.blf.engine.ModuleBinding
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
@@ -98,6 +99,51 @@ class ModuleRegistryPostgresTest {
             assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
             assertEquals("werkstatt-typen", failure.port)
             assertEquals(tenant, failure.tenantId)
+        }
+    }
+
+    /**
+     * Die Bindung der Referenzkomposition trägt gegen den Nachweis ihrer Ersteinrichtung aus. Ohne ihn bleibt auch das
+     * leere Modul eingetragen.
+     *
+     * @spec SPEC-428 Nr. 8 b) · Austragen allein bei nachgewiesener Leere über alle Mandanten
+     * @spec SPEC-256 Nr. 1 · Nachweis der Ersteinrichtung aus denselben Artefakten wie die Komposition
+     */
+    @Test
+    fun `Das Austragen verlangt den Nachweis der Ersteinrichtung und leere Tabellen`(@TempDir work: Path) {
+        val registry = Basiskomposition.registry(listOf(AccessTypeModule(), MessageTypes, TagTypes))
+        val declarations: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = mapOf(
+            MessageTypes::class.java to ReferenceTypeArtifact("referenzanwendung", null),
+            TagTypes::class.java to ReferenceTypeArtifact("werkstatt-typen", TagParticipant::class.java),
+        )
+        val url = installDerivedSchema("module_deregistration", Referenzschema.registry(registry), work,
+            Referenzschema.moduleInventory(registry, declarations))
+        val tenant = TenantId("werk-b")
+        ArchivePostgresFixture(work.resolve("archiv")).use { archive ->
+            val ports = archive.archive()
+            Basiskomposition(
+                { DriverManager.getConnection(url) }, registry = registry, identityLookupKeys = PgLookupKeys(),
+                identityDeletionArchive = ports, identityMarkArchive = ports,
+                typeArtifacts = declarations, moduleParticipants = mapOf("werkstatt-typen" to TagParticipant()),
+            ).use { app ->
+                val modules = app.moduleRegistry
+                app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                    app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+                }
+                app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                    val snapshot = checkNotNull(registry.snapshot("meldung"))
+                    PostgresRegisteredObjectStore(registry.snapshots).insertFixture(tx, tenant,
+                        ObjectInstance(tenant, UUID.randomUUID(), snapshot.typeId, snapshot.version, 1, emptyMap()))
+                }
+                assertEquals(Deregistration.IN_USE, modules.deregister("referenzanwendung"))
+                assertEquals(Deregistration.DEREGISTERED, modules.deregister("werkstatt-typen"))
+                DriverManager.getConnection(url).use { connection ->
+                    connection.createStatement().use { it.execute("DELETE FROM blf_installation_module_origin") }
+                }
+                modules.register()
+                assertEquals(Deregistration.IN_USE, modules.deregister("werkstatt-typen"))
+                assertEquals(ModuleBinding.Complete, modules.deletionBinding())
+            }
         }
     }
 

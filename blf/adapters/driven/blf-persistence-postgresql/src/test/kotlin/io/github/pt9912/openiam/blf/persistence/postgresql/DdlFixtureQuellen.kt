@@ -94,6 +94,10 @@ object DdlFixtureQuellen {
         "listenobjekt" to {
             PostgresSchema.derive(listenobjektTypes, modulKopien("listenobjekt"), emptyList()).toByteArray()
         },
+        "modulherkunft" to {
+            PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(MODULHERKUNFT)).toByteArray()
+        },
+        "modulherkunft-vorher" to { ohneTabelle(referenzschema(), MODULHERKUNFT) },
         "policydaten" to {
             PostgresSchema.derive(policyDataTypes, modulKopien("policydaten"), emptyList()).toByteArray()
         },
@@ -149,6 +153,9 @@ object DdlFixtureQuellen {
 
     /** Adaptertabelle der Vermerke des Migrationspaars `vermerk-upgrade`. */
     const val VERMERK = "blf_recalculation_block"
+
+    /** Adaptertabelle des Nachweises der Modultabellen; `modulherkunft-vorher` ist das Referenzschema ohne sie. */
+    const val MODULHERKUNFT = "blf_installation_module_origin"
 
     private val URHEBER_TABELLEN = setOf("blf_stand_cause", "blf_stand_cause_setup", "blf_installation_stand_cause_upgrade")
 

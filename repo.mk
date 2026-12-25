@@ -86,6 +86,13 @@ registry-text-upgrade: ## Gebundenen Registry-Text-Übergang der Referenz instal
 replay-catalog-upgrade: ## Übernimmt vollständig belegte ältere Layouts in den Bestandskatalog
 	@bash tools/repo/replay-catalog-upgrade.sh
 
+.PHONY: module-origin-upgrade module-origin-migrate
+module-origin-upgrade: ## Nachweis der Modultabellen aus vollständigen Unterlagen des Ausgangsstands einrichten
+	@bash tools/repo/module-origin.sh upgrade
+
+module-origin-migrate: ## DDL eines Schemapaars von Modultabellen und ihren Nachweis in einer Transaktion installieren
+	@bash tools/repo/module-origin.sh migrate
+
 .PHONY: recalculation-stand-upgrade
 recalculation-stand-upgrade: ## Altbestand prüfen und Berechnungsstand-Schema in einer Transaktion installieren
 	@bash tools/repo/recalculation-stand-upgrade.sh

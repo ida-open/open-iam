@@ -169,6 +169,15 @@ CREATE TABLE "blf_installation_module_lock" (
     PRIMARY KEY ("lock_key")
 );
 
+CREATE TABLE "blf_installation_module_origin" (
+    "digest" TEXT NOT NULL,
+    "manifest" TEXT NOT NULL,
+    "singleton" BOOLEAN NOT NULL,
+    "stand" TEXT NOT NULL,
+    CONSTRAINT "ck_blf_installation_module_origin_singleton" CHECK (singleton = TRUE),
+    PRIMARY KEY ("singleton")
+);
+
 CREATE TABLE "blf_installation_replay_catalog" (
     "digest" TEXT NOT NULL,
     "manifest" TEXT NOT NULL,

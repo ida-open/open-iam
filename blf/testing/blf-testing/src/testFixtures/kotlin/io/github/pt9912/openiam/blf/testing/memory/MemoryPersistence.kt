@@ -91,6 +91,7 @@ class MemoryPersistence(
         )
         val layout = CurrentModuleLayout("manifest-probe", "blf-catalog", listOf(snapshot))
         val unreadable = CurrentModuleLayout("manifest-unavailable", "missing-probe", emptyList())
+        val unproven = CurrentModuleLayout("manifest-unproven", "blf-catalog", listOf(snapshot))
         val identities = setOf(
             listOf("record", "blf_allowlist"), listOf("record", "blf_rule_package_lifecycle"),
             listOf("record", "blf_rule_package_receipt"), listOf("record", "blf_rule_package_sequence"),
@@ -103,8 +104,9 @@ class MemoryPersistence(
         ).mapTo(mutableSetOf()) { TableIdentity(CanonicalJson.write(it)) }
         val missingDirectory = MemoryInstallationManifestStore(RecordDeclarations.of(emptyMap()), emptyList())
         return InstallationManifestSubject(
-            unitOfWork, MemoryInstallationManifestStore(declarations, listOf(layout, unreadable)), records,
-            layout, identities, unreadable,
+            unitOfWork, MemoryInstallationManifestStore(
+                declarations, listOf(layout, unreadable, unproven), provisioned = listOf(layout, unreadable),
+            ), records, layout, identities, unreadable, unproven,
             occupy = { tx -> objects.insertFixture(tx, ContractTenants.B, ObjectInstance(
                 ContractTenants.B, UUID(0, 17), STORE_OBJECT_TYPE, "", 1, emptyMap(),
             )) },

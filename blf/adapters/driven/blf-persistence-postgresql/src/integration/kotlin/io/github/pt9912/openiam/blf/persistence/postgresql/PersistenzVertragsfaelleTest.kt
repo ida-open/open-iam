@@ -4,7 +4,6 @@ import io.github.pt9912.openiam.blf.api.RecalculationBlockJob
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
-import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TableIdentity
 import io.github.pt9912.openiam.blf.testing.InstallationManifestContract
 import io.github.pt9912.openiam.blf.testing.InstallationManifestSubject
@@ -114,22 +113,25 @@ class PersistenzVertragsfaelleTest {
         val loader = DdlFixtureQuellen.modulKopien(REFERENZSCHEMA)
         val snapshots = DdlFixtureQuellen.registryStoreTypes.filter { it.typeId == "contract_object" }
         val layout = CurrentModuleLayout("manifest-probe", "blf-catalog", snapshots)
-        val unreadable = CurrentModuleLayout("manifest-unavailable", null,
-            listOf(SchemaSnapshot("manifest_missing_type", "", emptyList(), emptyList())))
+        val unreadable = CurrentModuleLayout("manifest-unavailable", null, DdlFixtureQuellen.registryStoreTypes - snapshots)
+        val unproven = CurrentModuleLayout("manifest-unproven", "blf-catalog", snapshots)
         val expected = setOf(
             "blf_allowlist", "blf_rule_package_lifecycle", "blf_rule_package_receipt",
             "blf_rule_package_sequence", "blf_rule_package_state", "obj_contract_object",
             "obj_contract_object_history", "rel_contract_relation", "rel_contract_relation_single",
             "pfm_5cf046f4c2662027", "pfm_8bff1d9e5ffa121c", "pfv_5cf046f4c2662027", "pfv_8bff1d9e5ffa121c",
         ).mapTo(mutableSetOf(), ::TableIdentity)
-        val store = PostgresInstallationManifestStore(loader, listOf(layout, unreadable))
+        val store = PostgresInstallationManifestStore(loader, listOf(layout, unreadable, unproven))
         val records = PostgresRecordStore(loader, DdlFixtureQuellen.REFERENZ_MODULE)
         val objects = PostgresRegisteredObjectStore(snapshots)
         val missingDirectory = unit(umgebung.datenbank(GRUNDSCHEMA))
         bericht(InstallationManifestContract.run("postgresql") {
-            val faults = CommitFehler(umgebung.datenbank(REFERENZSCHEMA))
+            val url = umgebung.datenbank(REFERENZSCHEMA)
+            Modulnachweis.einrichten(url, Modulnachweis.ressourcen("blf-catalog") + layout + unreadable)
+            umgebung.sql(url, "DROP TABLE obj_contract_other_object_history")
+            val faults = CommitFehler(url)
             InstallationManifestSubject(
-                PostgresUnitOfWork(faults::verbindung), store, records, layout, expected, unreadable,
+                PostgresUnitOfWork(faults::verbindung), store, records, layout, expected, unreadable, unproven,
                 occupy = { tx -> objects.insertFixture(tx, ContractTenants.B, ObjectInstance(
                     ContractTenants.B, UUID(0, 17), "contract_object", "", 1, mapOf("name" to TypedValue.Text("Probe")),
                 )) },

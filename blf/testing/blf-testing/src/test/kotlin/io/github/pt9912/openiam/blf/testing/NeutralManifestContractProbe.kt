@@ -16,7 +16,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 internal object NeutralManifestContractProbe {
     fun subject(normal: InstallationManifestSubject) = InstallationManifestSubject(
         normal.work, Probe, normal.records, normal.layout, normal.expectedTables, normal.unreadableLayout,
-        normal.occupy, normal.unreadableDirectory, normal.commitFaults, normal.timing,
+        normal.unprovenLayout, normal.occupy, normal.unreadableDirectory, normal.commitFaults, normal.timing,
     )
 
     private object Probe : InstallationManifestStore, InstallationManifestWrite {

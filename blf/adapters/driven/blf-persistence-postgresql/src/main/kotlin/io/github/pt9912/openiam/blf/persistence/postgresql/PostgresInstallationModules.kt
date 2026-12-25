@@ -9,14 +9,25 @@ import io.github.pt9912.openiam.blf.api.TableState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 
-/** Die Beobachtungsdomäne stammt aus der registrierten Ressourcen- und Snapshot-Schemaableitung. */
+/**
+ * Die Beobachtungsdomäne sind die nachgewiesenen Tabellen des Artefakts, auch Historie und frühere Layouts. Der
+ * Nachweis enthält dabei jede Tabelle der registrierten Ressourcen- und Snapshot-Schemaableitung. Fehlt er oder nennt er
+ * eine davon nicht, endet die Beobachtung mit einer Ausnahme (SPEC-256 Nr. 1).
+ */
 internal class PostgresInstallationModules(classLoader: ClassLoader, private val layout: CurrentModuleLayout) {
-    private val tables = PostgresSchema.recordModuleTables(classLoader, listOfNotNull(layout.resourceArtifact)).keys +
+    private val declared = PostgresSchema.recordModuleTables(classLoader, listOfNotNull(layout.resourceArtifact)).keys +
         SnapshotSchemaTables.derive(layout.snapshots).keys
 
     fun inspect(tx: Transaction): TableFacts {
         if (tx.scope != TransactionScope.Installation) throw ScopeViolation()
-        val expected = tables.map(::TableIdentity).toSet()
+        val modules = checkNotNull(ModuleOriginProof.read(JdbcRecordSql(tx.jdbc(null)))) {
+            "Kein Nachweis der Modultabellen eingerichtet"
+        }
+        val proven = checkNotNull(modules.tables(layout.artifactName)) {
+            "Der Nachweis nennt das Artefakt ${layout.artifactName} nicht"
+        }
+        check(proven.containsAll(declared)) { "Der Nachweis nennt nicht alle Tabellen von ${layout.artifactName}" }
+        val expected = proven.map(::TableIdentity).toSet()
         val observed = tx.jdbc(null).createStatement().use { statement ->
             expected.map { table ->
                 val state = statement.executeQuery("SELECT 1 FROM ${identifier(table.name)} LIMIT 1").use {

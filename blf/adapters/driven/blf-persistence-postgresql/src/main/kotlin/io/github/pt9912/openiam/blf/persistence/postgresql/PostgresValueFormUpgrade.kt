@@ -72,6 +72,9 @@ private class ValueFormUpgradeRun(private val connection: Connection) {
         deferred.filter { "${it.objects}_history" in stock }.forEach(::requireNoForms)
         val attributes = ready.associateWith(::attributeId)
         ready.forEach { install(it, attributes[it]) }
+        if (ready.isNotEmpty()) {
+            ModuleOriginProof.extend(connection) { ready.fold(it) { known, table -> known.withForms(table.objects, table.name) } }
+        }
         return ValueFormUpgradeResult(ready.map { it.name }, deferred.map { it.name })
     }
 

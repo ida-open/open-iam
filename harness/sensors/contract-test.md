@@ -101,4 +101,5 @@ Registrierung. Er vergleicht ihre wirksamen Typen und Relationsarten mit der Anf
 Bestand unter den Objektkennungen beider Mandanten.
 
 Der Vertrag `installation-manifest-store` (PERS-CT-31 bis PERS-CT-33) meldet die vollständige stabile
-Verzeichnislesung, den registrierten Nachzustand und tatsächliche Layoutbefunde am Speicherdouble.
+Verzeichnislesung, den registrierten Nachzustand und tatsächliche Layoutbefunde am Speicherdouble. PERS-CT-33 verlangt,
+dass ein leeres Layout ohne Nachweis seiner Herkunft und ein nicht lesbares keinen Leerheitsbeleg ergeben.
