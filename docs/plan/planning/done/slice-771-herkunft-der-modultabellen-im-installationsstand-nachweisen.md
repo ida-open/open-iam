@@ -75,13 +75,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       in §3 stimmt mit dem gebauten Stand überein.
 - [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+- [x] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
       alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
+- [x] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -278,8 +278,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Closure am 2026-12-25, die Läufe auf dem gemeinsamen Stand mit
-[slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) folgen.** Die Bereitstellung
+**Closure am 2026-12-25,** beide E2E-Targets auf dem gemeinsamen Stand mit
+[slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) mit Exit 0. Die Bereitstellung
 schreibt, welche Tabellen zu welchem Modul gehören, in derselben Transaktion wie das Schema. `deregister` trägt ein
 Modul allein aus, wenn dieser Nachweis vollständig und jede genannte Tabelle über alle Mandanten leer ist; sonst
 bleibt der Eintrag mit `IN_USE`. Einen vorhandenen Bestand übernehmen `make module-origin-upgrade` und
@@ -339,10 +339,11 @@ bleibt der Eintrag mit `IN_USE`. Einen vorhandenen Bestand übernehmen `make mod
 |---|---|---|
 | `make gates`, `make stempel-check` | `8f63ad1dd` | 0 |
 | `make e2e-embedded`, voller Lauf vor der Korrektur des Falls | `31693e55d` | 1 |
-| `make integration-test`, `make stempel-check`, `make gates` auf dem gemeinsamen Stand | folgt | folgt |
-| `make e2e-embedded` auf dem gemeinsamen Stand | folgt | folgt |
-| `make keycloak-e2e-embedded` auf dem gemeinsamen Stand | folgt | folgt |
-| `make gates` auf `main` | folgt | folgt |
+| `make solid-check`, `make process-proof-check`, `make architecture-check`, `make test`, `make contract-test`, `make integration-test` auf dem gemeinsamen Stand | `d146a85f6` | 0 |
+| `make stempel-check`, `make gates` auf dem gemeinsamen Stand | `30b9cff73` | 0 |
+| `make e2e-embedded` auf dem gemeinsamen Stand | `09e5533b9` | 0 |
+| `make keycloak-e2e-embedded` auf dem gemeinsamen Stand | `09e5533b9` | 0 |
+| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

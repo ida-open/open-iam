@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 nachweislich leeres Modul austragen, sobald seine letzte Bindung und sein letzter aufgenommener Schreibvorgang enden.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md)): Den Nachweis der
-Tabellen baut [slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md), Port
+Tabellen baut [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md), Port
 und Vertragsfall [slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md); hier werden
 beide gebunden. Den Vertrag entscheidet
 [slice-560](../done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md), Verzeichnis und Werkzeug
@@ -62,7 +62,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       und Driving Ports melden `NOT_INITIALIZED`. Den Übergang nach `CLOSED` und den neuen Versuch derselben
       Komposition baut [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
 - [ ] **Austragen:** Der Werkzeuglauf erwirbt zuerst den Ausschluss und prüft darunter den Nachweis aus
-      [slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md). Die
+      [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md). Die
       Anleitung nennt Verbindungsbudget, Stilllegung alter Schreiber vor dem ersten Einsatz, `IN_USE` und technische
       Fehler.
 - [ ] **Aufwand:** `make skalierungsmessung` nennt im selben Profil Durchsatz und Sitzungen vor und nach dem Schutz.
@@ -138,7 +138,7 @@ Schreibt heute ein Weg über `rightsSnapshot`, stellt der Implementer ihn auf `u
 | `SPEC-428` Nr. 8 a): Bindung vor dem Eintragen, Schutz jeder Transaktion | K2, K3 |
 | `SPEC-428` Nr. 8 a): Verlust vor bzw. in `READY`, `CLOSED`, neuer Versuch | K3 für das Schreiben; Ausnahme: übrige Teile [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
 | `SPEC-428` Nr. 8 b): Ausschluss, Leerheit, `IN_USE`, Meldung nach Commit | K5, K6, K7; unbekannter Ausgang des Commits: Unit am Werkzeug |
-| `SPEC-256` Nr. 1: Ausschluss während einer Schemaänderung | K4; Nachweis Ausnahme: [slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) |
+| `SPEC-256` Nr. 1: Ausschluss während einer Schemaänderung | K4; Nachweis Ausnahme: [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) |
 | `SPEC-441` Nr. 2 i): Port und Sitzung | Ausnahme: [slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) |
 | `SPEC-386` Nr. 6: Schutz vor dem Rechtezähler | K3; `rightsSnapshot` schreibt nicht, K9 |
 | DoD Bindung / Austragen / Aufwand | K1 bis K3, K9 / K4 bis K8 / Messlauf |

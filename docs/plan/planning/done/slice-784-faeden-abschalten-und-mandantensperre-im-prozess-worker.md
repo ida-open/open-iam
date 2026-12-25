@@ -77,7 +77,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [x] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
@@ -282,13 +282,15 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Vorbereitet am 2026-12-25;** die beiden vollen E2E-Läufe stehen aus. Mehrere Fäden führen die Prozesse aus, ein
+**Closure am 2026-12-25.** Mehrere Fäden führen die Prozesse aus, ein
 angehaltener Schritt hält weder andere Mandanten noch das Abschalten auf, und eine Sperre des Mandanten kostet keinen
 Versuch.
 
-- **E2E und Matrix:** Der Slice ändert die Komposition; beide E2E-Targets sind geschuldet (`SPEC-542` Anm. 10 Nr. 7) und
-  folgen, siehe Läufe. Gezielt liefen `NeuberechnungTest` und `ProzessMandantensperreDurchstichTest` auf `e5174200c`, 16
-  von 16 Fällen grün. Danach änderte der Zweig allein Tests, Dokumente, Stempel und ein KDoc; von `main` kam slice-783.
+- **E2E und Matrix:** Der Slice ändert die Komposition; beide E2E-Targets sind geschuldet (`SPEC-542` Anm. 10 Nr. 7).
+  Sie liefen auf dem gemeinsamen Stand mit
+  [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md), `09e5533b9`, mit Exit
+  0: `make e2e-embedded` 318 Fälle, `make keycloak-e2e-embedded` 15. Vorher liefen `NeuberechnungTest`
+  und `ProzessMandantensperreDurchstichTest` gezielt auf `e5174200c`, 16 von 16 Fällen grün.
   Die Matrix ist nach dem Einmischen neu erzeugt, 0 Befunde.
 - **Was hat funktioniert:** Der Kern prüft den Zustand in jeder Transaktion vor dem Festschreiben
   (`LifecycleUnitOfWork`). Ein später Schritt wirkt deshalb nicht, ohne dass sein Faden unterbrochen wird. Die Sperre
@@ -343,8 +345,10 @@ Versuch.
 | `make e2e-embedded` vor dem Review, 316 von 317 Fällen grün | `c118373f3` | rot |
 | `make solid-check`, `make process-proof-check`, `make test`, `make contract-test`, `make integration-test`, `make spec-abdeckung` | `b52fb3574` | 0 |
 | `make stempel-check`, `make gates` | `b316acf90` | 0 |
-| `make e2e-embedded` | folgt | folgt |
-| `make keycloak-e2e-embedded` | folgt | folgt |
+| `make solid-check`, `make process-proof-check`, `make architecture-check`, `make test`, `make contract-test`, `make integration-test` auf dem gemeinsamen Stand | `d146a85f6` | 0 |
+| `make stempel-check`, `make gates` auf dem gemeinsamen Stand | `30b9cff73` | 0 |
+| `make e2e-embedded` | `09e5533b9` | 0 |
+| `make keycloak-e2e-embedded` | `09e5533b9` | 0 |
 | `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

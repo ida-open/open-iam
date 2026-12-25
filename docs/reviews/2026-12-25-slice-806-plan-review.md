@@ -124,7 +124,7 @@ In der Satztabelle steht bei [ADR-0149](../plan/adr/0149-konstruktiver-nachweis-
    [slice-743](../plan/planning/done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) ändert
    in `soll.tsv` eine Zeile zu `Basiskomposition`.
    [slice-642](../plan/planning/open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
-   [slice-784](../plan/planning/in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) nennen
+   [slice-784](../plan/planning/done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) nennen
    slice-806 ihrerseits. Eine fachliche Überschneidung gibt es mit keinem, nur die gemeinsame Datei.
 
 ## Negativbefunde
