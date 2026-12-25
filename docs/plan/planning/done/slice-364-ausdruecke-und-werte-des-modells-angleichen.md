@@ -55,8 +55,8 @@ Signaturen. Aus demselben Punkt „Profil des Modells“ in slice-343 §6 trägt
 [slice-365](../done/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) die Aktionen und Datensätze, weil
 sie die Struktur
 der Regel nach `SPEC-383` betreffen, nicht den Ausdruck; die Quellen `principal.*` trägt
-[slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md), weil ihre Ursache im Parser von `blf-model`
-liegt.
+[slice-366](../open/slice-366-principal-quellen-im-modellausdruck-belegen.md), weil ihre Ursache im Parser von
+`blf-model` liegt.
 
 **Gleichlauf mit dem Änderungsvergleich:** Der Wächter gegen Änderungen zu eigenen Gunsten wertet Bedingungen in
 `MutationConditionReader` aus;
@@ -80,7 +80,7 @@ Liefer-Punkte bleiben.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Quellen `principal.principalId`, `principal.principalType`, `principal.systemRoles` —
-  [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
+  [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-belegen.md).
 - Keine Aktionen außerhalb des heutigen Profils und keine Datensätze —
   [slice-365](../done/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md).
 - Keine neuen Operatoren der Regelsprache — die Familien Text, Sammlungen und Datum bauen slice-307, slice-308 und
