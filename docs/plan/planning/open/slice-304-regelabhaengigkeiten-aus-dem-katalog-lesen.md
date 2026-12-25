@@ -126,38 +126,40 @@ Aussagen-Berührung steht hier gar nicht.
 | ebenda, `ObjectValidations.kt`, `ValidationRules.kt`, `RuleGraphCalculationPreview.kt` | update | gemeinsamer Kern für Port und Objektbefehl; Wirkungen; betroffene Objekte |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `BlfModelComposition.kt`, `Basiskomposition.kt` | update | Port gebunden |
 | neue Klasse in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit |
+| `blf/testing/blf-testing`: `MemoryRuntime.kt`, `RuntimeScenarios.kt` | update | unbekannte `ruleId` (E6) in Double und Vertragsfall |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse, dazu `RuntimeSubject` mit PostgreSQL) | neu | Zellen der Stufe E2E; `RuntimeScenarios.run` ganz |
 | `docs/user/`, `tools/repo/process-proof/soll.tsv` | update | Anleitung zur Prüfung und Simulation; Sollform, falls der Lauf sie nennt |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
 
-**Größe:** etwa zehn Kotlin-Dateien (Schätzung), 25 Zellen.
+**Größe:** etwa zehn Kotlin-Dateien (Schätzung), 26 Zellen.
 
 **Matrix nach Klassen**:
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | L1 | Port vor READY, danach alle vier Operationen | `NOT_INITIALIZED` je Operation; danach Antwort je Operation | E2E | Port vor READY benutzbar |
-| E1 | je Schritt der Vorbedingungen zwei Fehler zugleich | Rechte vor Version vor Existenz | Unit | Existenz vor Recht |
+| E1 | je Schritt der Vorbedingungen zwei Fehler zugleich; unbekannter und gesperrter Mandant, je `validate` und `evaluate` | Rechte vor Version vor Existenz; `TENANT_UNKNOWN` und `TENANT_SUSPENDED` vor den Rechten | Unit | Existenz vor Recht |
 | E2 | `validate` mit Typfehler, fehlender Pflichtangabe, Kardinalität, falschem Relationsziel und zwei Regeln `REJECT` | alle Befunde zugleich in der Ordnung nach `SPEC-456` Nr. 2 | Unit, E2E | Abbruch beim ersten Befund |
 | E3 | eine Validierung scheitert in der Auswertung, eine zweite trifft zu | Fehler der Auswertung für den ganzen Aufruf, ohne `ValidationResult` (`SPEC-456` Nr. 2 b)) | Unit | die Abweisung der zweiten wird geliefert |
 | E3a | `TYPE_MISMATCH` an einem Attribut, das eine Validierung liest; eine zweite Validierung weist ab; eigener Lauf: ein davon unabhängiger Teilausdruck der ersten scheitert | Typbefund und allein die Abweisung der zweiten; eigener Lauf: Fehler ohne `ValidationResult` | Unit | der gespeicherte Wert ersetzt den falschen; die betroffene Regel weist ab |
-| E4 | Regel liest ein Attribut ohne Leserecht, am Objekt und über einen Pfad | `ACCESS_DENIED` ohne Auswertung und ohne Namen des Werts | Unit, E2E | Pfad nicht geprüft |
-| E5 | Simulation mit `change` je Datentyp, auch Liste und `null`, mit Relation; ohne `change`; je mit unbekanntem Attribut und mit falschem Typ | Ergebnis am gedachten Stand, `null` entfernt den Wert, `persisted = false`; die letzten zwei `SCHEMA_VALIDATION_FAILED` ohne Auswertung; Bestand, Version, Outbox und Aufträge gleich | Unit, E2E | Auswertung am gespeicherten Stand; Schreiben; falscher Typ wird ausgewertet; `null` lässt den Wert stehen |
-| E6 | ohne `ruleId`, mit `ruleId`, mit unbekannter `ruleId`; aktiver und früherer Stand | nach `SPEC-456` Nr. 3 | Unit | `ruleId` ohne Wirkung |
+| E4 | Regel liest ein Attribut ohne Leserecht, am Objekt und über einen Pfad; mit `simulate` ein neu berechnetes Attribut mit einer nicht lesbaren Eingabe; Policy nicht auswertbar und über ihrer Grenze; Ausfall der Datenhaltung | `ACCESS_DENIED` ohne Auswertung und ohne Namen des Werts; `ACCESS_DENIED`; `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED`; `PERSISTENCE_UNAVAILABLE`, je ohne Teilergebnis | Unit; die ersten beiden auch E2E | Pfad nicht geprüft; allein das berechnete Attribut wird geprüft |
+| E5 | Simulation mit `change` je Datentyp, auch Liste und `null`, mit Relation; ohne `change`; je eigener Lauf mit unbekanntem Attribut, berechnetem Attribut, falschem Typ, `PseudonymizedValue` und `UndeterminedValue` | Ergebnis am gedachten Stand, `null` entfernt den Wert, `persisted = false`; die letzten fünf `SCHEMA_VALIDATION_FAILED` ohne Auswertung; Bestand, Version, Outbox und Aufträge gleich | Unit, E2E | Auswertung am gespeicherten Stand; Schreiben; falscher Typ wird ausgewertet; `null` lässt den Wert stehen; berechnetes Attribut wird überschrieben; die gespeicherte Form gilt als Klartext |
+| E6 | ohne `ruleId`, mit `ruleId`; mit einer `ruleId`, die der Stand nicht als Regel `DECIDE` oder `REQUEST_ACTION` zum Typ führt, mit und ohne Berechtigung; aktiver und früherer Stand | nach `SPEC-456` Nr. 3; `SCHEMA_VALIDATION_FAILED` ohne Auswertung, ohne Berechtigung `ACCESS_DENIED` | Unit | `ruleId` ohne Wirkung; unbekannte `ruleId` ergibt leere Listen |
 | E7 | je Wirkung eine zutreffende und eine nicht zutreffende Regel, Regelkennungen nicht in Paketreihenfolge; ein zweites Paket mit zutreffender Regel | `matchedRuleIds` und `effects` in der Reihenfolge des Arrays `rules`, allein aus dem gewählten Paket, eigene `decisionId`, kein Wert | Unit, E2E | Wirkung einer nicht zutreffenden Regel; Ordnung nach Regelkennung; Regel des zweiten Pakets erscheint |
 | E8 | Simulation mit abhängigen Berechnungen an lesbaren und nicht lesbaren Objekten | `affectedObjects` allein die lesbaren, `restrictedToReadable` wahr | E2E | nicht lesbares Objekt genannt |
 | E9 | pseudonymisierter Wert in `change` bzw. `validate`: gleich einem gespeicherten; `TOKENIZED` ohne Eintrag; ohne `pseudonym.query` | Vergleich über die Formen des vorgegebenen Werts, kein Tresoreintrag; sich selbst gleich; `ACCESS_DENIED` | Unit, E2E | Formen des gespeicherten Werts; `EVALUATION_ERROR`; Recht nicht geprüft |
 | E10 | Laden scheitert an der Integrität, je `validate` und `evaluate` | Fehler und genau ein `RULE_PACKAGE_CHANGE` mit `REJECTED` und `transition: LOADED`, ohne Autor und Freigebende, mit der Korrelation des Aufrufs | E2E | Audit fehlt bei einer Operation |
 | E11 | Validierung über den Port und derselbe Befehl am Objektport | gleiche Regeln, gleicher Code | E2E | eigener Kern im Port |
+| E12 | Simulation, fehlendes Recht und unpassender Wert zugleich: ohne Leserecht an einem gelesenen Attribut; ohne `pseudonym.query` am pseudonymisierten Attribut; Gegenprobe mit allen Rechten am pseudonymisierten Attribut | `ACCESS_DENIED`; `ACCESS_DENIED`; Gegenprobe `SCHEMA_VALIDATION_FAILED` und ein `PSEUDONYM_QUERY` `REJECTED` mit diesem Code | Unit | Typprüfung vor den Rechten; Audit der Gegenprobe fehlt |
 | V1 | `REG-E2E-012`, `validate`: neues und vorhandenes Objekt, je verletzend und gültig | `rejections` bzw. `valid`; Objekte, Versionen, Outbox und Aufträge gleich | E2E | vorhandenes Objekt wird als neues geprüft |
 | V2 | `REG-E2E-012`, `evaluate` mit Änderung: ohne und mit `simulate` | `SCHEMA_VALIDATION_FAILED`; Trace, `affectedObjects`, `persisted = false` | E2E | Änderung ohne `simulate` wird übergangen |
 | V3 | `REG-E2E-012`: frühere und nie aktivierte `rulePackageVersion`; dazu eine Kennung in unzulässiger Form | gelingt am früheren Stand; `RULE_SNAPSHOT_UNAVAILABLE`; `SCHEMA_VALIDATION_FAILED` | E2E | aktiver Stand statt des genannten |
 | V4 | `REG-E2E-012`: abweichende `schemaVersion`, je an `validate` und an `evaluate` | je `UNSUPPORTED_CONTRACT_VERSION` ohne Ergebnis | E2E | allein eine Operation prüft |
 | V5 | `E2E-019`: Paket mit Abhängigkeiten, berechtigter Principal simuliert | betroffene Objekte, `rulePackageVersion`, Trace mit `persisted = false`, Folgeaktionen in `effects`; Objekte, Versionen, Outbox, Aufträge gleich, Effektjournal leer | E2E | Folgeaktion wird ausgelöst; abhängiges Objekt fehlt |
 | V6 | `E2E-019`: dieselbe Simulation ohne Leseberechtigung | `ACCESS_DENIED` ohne Ergebnis | E2E | Recht allein ohne `simulate` geprüft |
-| P1 | `SEC-79`: ohne `attribute.read` am geschützten Attribut, das eine Regel liest; `validate`, `evaluate` ohne und mit `simulate`, je zwei Kandidatenwerte | je `ACCESS_DENIED`, für beide Werte gleich, ohne Regelkennung, Abweisung und Trace | E2E | Prüfung allein bei erreichtem Zweig; Antwort nennt die Regel |
+| P1 | `SEC-79`: ohne `attribute.read` am geschützten Attribut G. Eine Regel vergleicht G mit einem anderen, vom Aufruf vorgebbaren Attribut K. `validate` und `evaluate` mit `simulate`: je zwei Werte für K, einer gleich G; `evaluate` ohne `simulate`: zwei Objekte, eines mit K gleich G | je `ACCESS_DENIED`, für beide Fälle gleich, ohne Regelkennung, Abweisung und Trace | E2E | Prüfung allein bei erreichtem Zweig; Antwort nennt die Regel |
 | P2 | `SEC-79`: ohne `object.read` am verbundenen Objekt; dazu eine umgehängte Relation auf ein nicht lesbares Objekt; `validate` und `evaluate` mit `simulate` | wie P1 | E2E | allein die gespeicherte Relation wird geprüft |
-| P3 | `SEC-79`: Leserechte ohne `pseudonym.query`, Kandidat gleich und ungleich dem gespeicherten Wert, je Operation | je `ACCESS_DENIED`, gleich für beide; je Aufruf ein `PSEUDONYM_QUERY` `REJECTED` | E2E | Recht nicht geprüft; Audit fehlt |
+| P3 | `SEC-79`: Leserechte ohne `pseudonym.query`, Kandidat gleich und ungleich dem gespeicherten Wert, je `validate` und `evaluate` mit `simulate`; ohne `simulate` gibt der Aufruf keinen Wert vor | je `ACCESS_DENIED`, gleich für beide; je Aufruf ein `PSEUDONYM_QUERY` `REJECTED` | E2E | Recht nicht geprüft; Audit fehlt |
 | P4 | `SEC-79`: P1 bis P3 mit den Rechten; dazu Ausfall des Audits bei P3 | gelingt, bei P3 ein `PSEUDONYM_QUERY` `EXECUTED` vor der Antwort; beim Ausfall kein Ergebnis | E2E | Antwort vor dem Audit |
 | N1 | `E2E-039` an `validate` und `evaluate`: Kennungen wie in Q12 von [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md), je im Kontext und in der Eingabe | `SCHEMA_VALIDATION_FAILED` ohne Audit, der Wert steht in keinem Log | E2E | Kennung allein im Kontext geprüft |
 | B1 | Ist [slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) in `done/`: eingestellte, kleinere Grenze, je `validate` und `evaluate` | der Port wertet mit den eingestellten Grenzen aus | Unit | Vorgabe |
@@ -166,7 +168,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-456` Nr. 1: Kontext, `tenantId`; schreibt nichts | E1, N1; E5, V1, V5 |
+| `SPEC-456` Nr. 1: Kontext, `tenantId`; schreibt nichts | E1, N1, `BLR-SC-02`; E5, V1, V5 |
 | Nr. 1: `schemaVersion`; Recht vor Version vor Existenz | V4; E1 |
 | Nr. 2: neues und vorhandenes Objekt; geprüft werden Schema, Kardinalität, Ziele, Validierungen | V1; E2 |
 | Nr. 2: nicht die Eindeutigkeit; `decisions` leer | E2, je als eigene Zusicherung |
@@ -176,12 +178,12 @@ Aussagen-Berührung steht hier gar nicht.
 | Nr. 2 b) | E3, E3a |
 | Nr. 3: Stand, Versionskennung | E6, V3 |
 | Nr. 3: Regeln ohne `ruleId`; Reihenfolge; `effects` | E6; E7 |
-| Nr. 3 a), b); b) auch Wertform, `null`, unbekanntes Attribut und falscher Typ | V2; E5, E8, V5 |
-| Nr. 4: Fehler | E1, E3, E10, L1, V2 bis V4, P1 bis P4 |
+| Nr. 3 a), b); b) auch Wertform, `null`, unbekanntes Attribut und falscher Typ | V2; E5, E8, E12, V5 |
+| Nr. 4: Fehler | E1, E3, E4, E10, E12, L1, V2 bis V4, P1 bis P4 |
 | Nr. 5: `persisted` falsch, kein eigener Datensatz, kein `processBasis` | E5, V2 |
 | Nr. 5: festgehaltene Entscheidung; a) | Ausnahme: [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
-| Nr. 6 a), b): Leserechte, auch über Pfade und nicht erreichte Zweige | E4, P1, P2 |
-| Nr. 6 c) | E9, P3, P4 |
+| Nr. 6 a), b): Leserechte, auch über Pfade, nicht erreichte Zweige und Eingaben neu berechneter Attribute; Ausfall der Policy | E4, E12, P1, P2; E4 |
+| Nr. 6 c) | E9, E12, P3, P4 |
 | Nr. 6 d) | Ausnahme: nennt, was nicht verborgen bleibt |
 | `SPEC-238` Nr. 1 b) / c) | E4, P3 / E9 |
 | `SPEC-461` Nr. 5 | E7 |
@@ -190,7 +192,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Grenzen der Auswertung | B1; Ausnahme: [slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) |
 | `REG-E2E-012` / `E2E-019` / `SEC-79` | V1 bis V4 / V5, V6 / P1 bis P4 |
 | `E2E-039` | N1; Gleichheitsauswahl: [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q12 |
-| DoD Prüfung / Auswertung und Simulation / Bindung | E1 bis E4, E9, E11, V1, V4 / E5 bis E10, V2 bis V6, P1 bis P4 / L1, N1, B1 |
+| DoD Prüfung / Auswertung und Simulation / Bindung | E1 bis E4, E9, E11, V1, V4 / E5 bis E10, E12, V2 bis V6, P1 bis P4 / L1, N1, B1 |
 
 ## 4. Trigger
 
@@ -206,8 +208,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md) liegen in `done/`.
 2. Der Text zu `SPEC-025` und `SPEC-456` Nr. 3, nach dem `ProposedChange` dieselbe Wertform trägt wie das Objekt
    (`ObjectValue`), liegt auf `main`; Review und Freigabe des Nutzers stehen aus.
-3. Kein Slice in `in-progress/` nennt in §3 `ObjectValidations.kt`, `ValidationRules.kt` oder
-   `RuleGraphCalculationPreview.kt` (Ort: die Pläne in `in-progress/`).
+3. Der Satz zur unbekannten `ruleId` in `SPEC-456` Nr. 3 liegt auf `main` (Text ausstehend); E6 folgt der Empfehlung
+   des Planreviews und wird danach abgeglichen.
+4. Kein Zweig eines Slice in `in-progress/` ändert gegenüber `main` `ObjectValidations.kt`, `ValidationRules.kt` oder
+   `RuleGraphCalculationPreview.kt` (`git diff --name-only main...<zweig>`), und kein Plan dort nennt sie in §3.
 
 Der Nutzer hat den Bau noch nicht freigegeben.
 
