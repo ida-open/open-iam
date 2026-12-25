@@ -5,6 +5,7 @@
 # Umgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume. Kein Gate, kein Stempel, kein Laufnachweis.
 # Der Task aus auftragsmessung.init.gradle.kts laeuft ohne Netz mit den gepinnten JDKs. Kopplung: JDKs, Gradle-Ablage und
 # Schalter sind die von gradle.sh; durchstich-schema.sh ruft gradle.sh vorher und prueft dort Werkzeuge und Wrapper.
+# Grenze: Das Messprogramm endet nach einer Ausnahme und nach 30 Minuten mit Exit 1.
 # Exit: der von Gradle; 2, wenn <protokoll> fehlt oder PostgreSQL keinen Port nennt.
 set -euo pipefail
 
@@ -14,7 +15,7 @@ root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 	exit 2
 }
 mkdir -p -- "$(dirname -- "$1")"
-protokoll="$(cd "$(dirname -- "$1")" && pwd)/$(basename -- "$1")"
+protokoll="$(cd "$(dirname -- "$1")" && pwd)/${1##*/}"
 project="openiam-auftragsmessung-$$-$RANDOM"
 base="$root/referenzanwendung/compose.yaml"
 archive="$root/referenzanwendung/compose-archive.yaml"

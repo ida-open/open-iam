@@ -857,8 +857,8 @@ class OrderProcessor(
 
         /**
          * Schreibt [transition] mit [alongside] in einer Transaktion; falsch ohne Schreiben. `VERIFIED` und Konto
-         * stehen in einer Transaktion. Nach dem Rollback setzt eine Folgetransaktion den Wiederholzustand mit derselben Lease
-         * und Version. Ein gescheiterter Compare-and-Set beendet den Versuch.
+         * stehen in einer Transaktion. Nach dem Rollback setzt eine Folgetransaktion den Wiederholzustand mit
+         * derselben Lease und Version. Ein gescheiterter Compare-and-Set beendet den Versuch.
          */
         private fun store(transition: Transition, alongside: (Transaction) -> Unit = {}): Boolean {
             if (lost) return false

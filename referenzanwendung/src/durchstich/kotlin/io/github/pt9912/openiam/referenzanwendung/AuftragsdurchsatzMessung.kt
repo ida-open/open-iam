@@ -25,13 +25,15 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.system.exitProcess
 import org.junit.jupiter.api.Assertions.assertEquals
 
 /**
  * Durchsatz der Aufträge an PostgreSQL mit [Speicherziel], je Lauf ein eigener Mandant mit [ORDERS] Aufträgen. Gemessen
  * sind ein und zwei Replikate, je mit neuen und mit unveränderten Konten, daneben ein Faden mit gewöhnlichen Änderungen.
  * Das Protokoll nennt je Lauf Aufträge und Änderungen je Sekunde sowie Warte- und Haltezeit am Rechtezähler.
- * Der Lauf 0 wärmt die JVM und zählt nicht. Aufruf über tools/repo/auftragsmessung.sh.
+ * Der Lauf 0 wärmt die JVM und zählt nicht. Exit 0 nach dem letzten Lauf, 1 nach der ersten Ausnahme und nach [TOTAL]
+ * Minuten. Aufruf über tools/repo/auftragsmessung.sh.
  * Grenze: Die Replikate sind zwei Kompositionen mit eigenem Vorrat an Verbindungen in einer JVM. Ein Zielwert besteht nicht.
  */
 object AuftragsdurchsatzMessung {
@@ -41,6 +43,17 @@ object AuftragsdurchsatzMessung {
 
     @JvmStatic
     fun main(args: Array<String>) {
+        Thread.ofPlatform().daemon().start {
+            Thread.sleep(TimeUnit.MINUTES.toMillis(TOTAL))
+            System.err.println("Die Messung endet nach $TOTAL Minuten ohne Ergebnis")
+            Runtime.getRuntime().halt(1)
+        }
+        val failure = runCatching(::measure).exceptionOrNull()
+        failure?.printStackTrace()
+        exitProcess(if (failure == null) 0 else 1)
+    }
+
+    private fun measure() {
         protocol.writeText("lauf\tkonten\treplikate\tauftraege_je_s\taenderungen_je_s\twarten_us\thalten_us\tsperren\n")
         run(0, unchanged = false, replicas = 2)
         for (round in 1..ROUNDS) for (unchanged in listOf(false, true)) for (replicas in 1..2) run(round, unchanged, replicas)
@@ -113,7 +126,7 @@ object AuftragsdurchsatzMessung {
         override fun close() = opened.forEach(Basiskomposition::close)
 
         private fun bind(app: Basiskomposition) {
-            val secret = SecretRef("referenzanwendung", "ziel")
+            val secret = SecretRef("referenzanwendung", "ziel-${tenant.value}")
             val binding = Basiskomposition.keycloakOperatorBinding(tenant, endpoint, secret, "ziel")
             app.operatorBindings.apply(tenant, listOf(binding), emptyList())
         }
@@ -170,7 +183,9 @@ object AuftragsdurchsatzMessung {
         }
 
         private fun work(app: Basiskomposition) {
+            val end = System.nanoTime() + TimeUnit.MINUTES.toNanos(LIMIT)
             while (states().keys != setOf("VERIFIED")) {
+                check(System.nanoTime() < end) { "Aufträge nach $LIMIT Minuten offen: ${states()}" }
                 app.provisioningWork.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(scope.tenantId))
             }
         }
@@ -213,5 +228,6 @@ object AuftragsdurchsatzMessung {
 
     private const val ORDERS = 300
     private const val ROUNDS = 5
-    private const val LIMIT = 10L
+    private const val LIMIT = 3L
+    private const val TOTAL = 30L
 }
