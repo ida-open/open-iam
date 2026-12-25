@@ -50,8 +50,9 @@ aus; hier entstehen die Fälle bei der Funktion.
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
 - Keine Verwaltung der Mandanten (`SEC-31`) —
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
-- Kein Abschalten der Ablage und kein Zugriff vor der Initialisierung (`SEC-70`) —
-  [slice-316](slice-316-explizite-archivabschaltung-anbinden.md).
+- Kein Abschalten der Ablage (`SEC-70`) — [slice-316](slice-316-explizite-archivabschaltung-anbinden.md); kein Zugriff
+  vor und während der Initialisierung (`SEC-70`) —
+  [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
 - Kein Bericht nach `SPEC-055` und kein eigenes Target — beides baut slice-518.
 - Kein Lauf in der verteilten Komposition — sie baut
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.

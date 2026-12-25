@@ -584,6 +584,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   laufen je in Folge; ein Strang hält einen anderen nicht an, außer wo eine Datei geteilt ist (Ort: §3 der Pläne).
   - `blf-policy` und `blf-model`: slice-365 (nach slice-391 und slice-362) → slice-375 → slice-377 → slice-366; dieser
     ändert keinen Hauptcode und darf neben slice-296, slice-280 und slice-434 laufen.
+  - `Basiskomposition.kt`: [slice-280](in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) (sein
+    letzter Schritt) → [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) →
+    [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
+    [slice-316](open/slice-316-explizite-archivabschaltung-anbinden.md) →
+    [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md); slice-073 und slice-615 dürfen
+    tauschen. slice-296 liegt vor allen auf `main`.
   - Regelausdrücke: [slice-528](done/slice-528-objektbefehle-eines-prozesses-anbinden.md) → slice-308.
     Nach der Integration von 564 kann 308 disjunkten Produktionscode im eigenen Arbeitsbaum umsetzen und
     die Nachweise vorbereiten. Der Startabgleich und die Meldung neuer Abnahmeforderungen stehen in 308 §4.
