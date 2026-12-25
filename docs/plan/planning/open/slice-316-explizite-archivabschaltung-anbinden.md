@@ -18,9 +18,10 @@ Boundary (Ablage abgeschaltet) ·
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md).
 
 **Berührte Spec-Stellen:** SPEC-411 Nr. 2 und Nr. 10 · SPEC-428 Nr. 1 und Nr. 3 a), e) und f) · SPEC-352 Nr. 6 ·
-SPEC-354 · SPEC-422 · SPEC-446 Nr. 1 und Nr. 5 · SPEC-341 Nr. 1 i) · SPEC-085 (E2E-029) — gelesen, nicht geändert.
+SPEC-354 · SPEC-422 · SPEC-446 Nr. 1 und Nr. 5 · SPEC-341 Nr. 1 i) · SPEC-085 (E2E-029) · SPEC-057 (SEC-70) · SPEC-362
+Nr. 5 · SPEC-222 Nr. 5 — gelesen, nicht geändert.
 
-**Verantwortlich:** Claude (Implementer), Zweig slice-316.
+**Verantwortlich:** —
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09, Matrix und Startbedingung am 2026-12-22 (Claude, Planner).
 
@@ -58,6 +59,8 @@ und wieder anbinden. Bericht, Kette und ausstehende Archivarbeit zeigen den tats
 - Kein `ArchiveMarkRepairPort` bei abgeschalteter Ablage (SPEC-978 Nr. 2 a)) — den Port und den Fall baut
   [slice-590](slice-590-werkzeug-des-betreibers-fuer-fehlerhafte-vermerke-bauen.md).
 - Keine Abweisung mit `blf-decision` (SPEC-646 Nr. 1 c)) — das Modul gibt es noch nicht.
+- Kein `E2E-043` und kein Zugriff vor und während der Initialisierung (`SEC-70`) — beides braucht den Lebenszyklus aus
+  [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
 - START-E2E-004 — die Integrationen für Spring Boot und Micronaut gibt es noch nicht; Träger ist
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
@@ -91,12 +94,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] **E2E-Szenarien:** `E2E-043` läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts hat einen
-      Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice
-      nach `in-progress/` geht.
-- [ ] **Security-Fall:** `SEC-70` (`SPEC-057`) läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts
-      hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der
-      Slice nach `in-progress/` geht.
+- [ ] **Security-Fall:** Aus `SEC-70` (`SPEC-057`) laufen in `make e2e-embedded` die Teile „Ablage ohne Begründung,
+      still oder zur Laufzeit abschalten“, „Restore ohne Angabe“ und „Datenbank der Datenhaltung als Ablage“ (S1 bis
+      S4), je mit roter Mutation und `@spec`-Tag, der den Teil nennt. „Vor und während der Initialisierung zugreifen“
+      trägt [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) mit dem Lebenszyklus, den
+      Lauf in der weiteren Komposition
+      [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -147,7 +150,7 @@ Zustand und keine Bindung an.
 | A3 | abgeschaltet, Begründung leer, mit 129 Zeichen, mit Leerzeichen, mit Umlaut | wie A2 | U, V, E (eine) | Länge bzw. Zeichenmenge nicht geprüft |
 | A4 | abgeschaltet, Begründung mit 1 und mit 128 Zeichen, jedes erlaubte Sonderzeichen | gültig | U, V | Grenze um eins verschoben; ein Zeichen fehlt in der Menge |
 | A5 | Begründung ohne Abschaltung, mit und ohne gebundene Ablage | `ARCHIVE_CONFIGURATION_INVALID` | U, V | Begründung ohne Abschaltung übergangen |
-| A6 | abgeschaltet und gebunden: Löschprotokoll, Vermerke, `ArchiveDatabaseConfiguration`, je allein | `ARCHIVE_CONFIGURATION_INVALID` | U, E (eine) | je Bindung die Prüfung entfernt |
+| A6 | abgeschaltet und gebunden: Löschprotokoll, Vermerke, je allein an der Komposition; `ArchiveDatabaseConfiguration` an der Prüfung im Kern, die als Eingang nennt, welche Bindungen vorliegen | `ARCHIVE_CONFIGURATION_INVALID` | U, E (eine) | je Bindung die Prüfung entfernt |
 | A7 | Konfiguration und Code verschieden: `disabled`; allein die Begründung | `ARCHIVE_CONFIGURATION_INVALID` | U | Code gewinnt still; Begründung nicht verglichen |
 | A8 | beide gleich; allein Konfiguration; allein Code | gültig, gleiche Wirkung | U | eine Seite übergangen |
 | A9 | abgeschaltet, `INSTALLATION_ID` fehlt, ist ungültig | `INSTALLATION_CONFIGURATION_INVALID` | U, E (eine) | Kennung allein bei einer Allowlist geprüft |
@@ -175,6 +178,30 @@ Angabe:
 | B3 | ältester Eintrag älter als 300 s | kein `blf.archive.pending.age`, kein Logeintrag zum Rückstand, kein Transport-Thread | U | Metrik bleibt angemeldet; Logeintrag bleibt |
 | B4 | Abschaltung mit registrierter `identity` | `DurableMarkArchive` ist keine Pflicht, die übrigen Ports bleiben es | U | Pflicht bleibt; alle Ports entfallen |
 
+**Restore, Wiedereinschalten über die Abschaltung hinweg, mehrere Instanzen und `SEC-70`:**
+
+| Zelle | Aufbau | Ausgang | Stufe | Rote Mutation |
+|---|---|---|---|---|
+| R1 | abgeschaltet, mit Restore-Angabe, Kette der Installation vorhanden | `AUDIT_RESTORE` und Prüfpunkt stehen vor `ARCHIVE_DISABLED`; `applyRestore` lief; `auditVerification` je Kette | U, E | Zustand der Ablage vor den Restore-Schritten geschrieben |
+| R2 | wie R1, danach mit Ablage und derselben Angabe | kein zweites `AUDIT_RESTORE`; `reenabled`; Anwenden nach den Restore-Schritten | U | Abschaltung überspringt die Restore-Schritte |
+| W1 | Sperrvermerk mit Ablage gesetzt und übertragen; abgeschaltet beendet; wieder mit Ablage gestartet, zweimal | Vermerk bleibt beendet, `ClosedMark` steht; das `CLEAR` steht genau einmal in der Ablage | E | Anwenden fragt `ClosedMark` nicht |
+| W2 | Objekt abgeschaltet gelöscht, Start mit Ablage, danach allein die Datenhaltung auf den Stand vor der Löschung zurücksetzen und starten | Löschung wieder angewandt | E (Teil von E2E-029) | ausstehender Eintrag beim Wiedereinschalten verworfen |
+| W3 | Zeile vorhanden, Ablage gebunden und erreichbar, Lesen beim Anwenden scheitert; danach erneuter Start | erster Start `ARCHIVE_UNAVAILABLE` mit `WARN`, kein Transport, Rückstand unverändert; zweiter wendet an und überträgt, `reenabled = false` | U | Rückstand mit der Zeile entfernt |
+| M1 | zwei Instanzen starten gleichzeitig abgeschaltet | beide gelingen; eine Zeile; je Instanz ein `ARCHIVE_DISABLED` | E | Einfügen ohne Rücksicht auf eine vorhandene Zeile |
+| M2 | zwei Instanzen starten gleichzeitig mit Ablage, Zeile vorhanden | beide gelingen; genau eine meldet `reenabled` und `WARN` | E | Lesen und Entfernen ohne Sperre |
+| S1 | weder Ablage noch Abschaltung; Abschaltung ohne Begründung | A1, A2 | E | siehe dort |
+| S2 | nach dem Start fällt die Ablage aus | Löschen gelingt, Eintrag steht aus, `blf.archive.pending.age` bleibt gemeldet; keine Zeile, kein `ARCHIVE_DISABLED` | E | Ausfall schaltet ab |
+| S3 | Ablage zeigt auf die Datenbank der Datenhaltung | `ARCHIVE_CONFIGURATION_INVALID`, nichts geschrieben | E | Prüfung auf `blf_tenant` entfernt |
+| S4 | gelöschtes Objekt und beendete Sperre in der Ablage, Datenhaltung zurückgesetzt, Start ohne Restore-Angabe | beides wirkt vor der ersten Anfrage | E, soweit nicht belegt | Anwenden nur mit Angabe |
+
+W1 setzt und beendet Vermerke über `durableMarkLedger` der Komposition samt fachlichem Datensatz; einen Driving Port
+dafür gibt es in `wave-004-kern` nicht.
+
+**Reihenfolge des Starts:** `IdentityArchiveStartup.initialize` behält eine Reihenfolge für beide Betriebsarten: Ablage
+erreichbar (nur gebunden), Module eintragen, Restore-Schritte, Zustand der Ablage mit Ereignis in **einer** Transaktion
+der Installation, Anwenden (nur gebunden), Prüfung der Ketten. Die Zeile wird unter ausschließlicher Sperre gelesen und
+geschrieben oder entfernt.
+
 **E2E-029** als ein Lauf: A1, A2, A3, A6 und A9 je einmal; zwei gültige Starts (T1, T2); Sicherung; B1 in A, B2;
 Datenhaltung auf die Sicherung zurücksetzen, die Löschung ist rückgängig (SPEC-411 Nr. 10 f)); erneut löschen und
 Vermerk setzen; zwei Starts mit Ablage (T4, T5), jeder ausstehende Eintrag steht genau einmal in der Ablage; allein die
@@ -201,14 +228,18 @@ Rückstand; Anwenden bleibt nach dem Wiedereinschalten aus.
 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary (Ablage abgeschaltet) | A1, T1, E2E-029 |
 | E2E-029 „Mandanten löschen“, „der Mandant wird `DELETED`“ | Ausnahme: slice-458 |
 | START-E2E-004 | Ausnahme: slice-512 |
+| SPEC-428 Nr. 3 d) vor e), g) bei abgeschalteter Ablage | R1, R2 |
+| SPEC-428 Nr. 5, mehrere Instanzen | M1, M2; verschiedene Einstellungen Ausnahme: Grenze nach SPEC-411 Nr. 10 f), Anleitung |
+| SPEC-362 Nr. 5, `ClosedMark` auch bei abgeschalteter Ablage | W1 |
+| SEC-70, je Teil | S1 bis S4; „vor und während“ Ausnahme: [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
+| E2E-043 | Ausnahme: [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
 
 ### Überschneidungen
 
 | Slice | Gemeinsam | Folge |
 |---|---|---|
-| [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | `Basiskomposition.kt`, `BasiskompositionTest` | dieser Slice startet danach (§4) |
-| [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | `Basiskomposition.kt` in ihren späteren Abschnitten | nicht zugleich; wer als Zweiter beginnt, wartet auf den Merge des Ersten |
-| [slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md), [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | DDL-Fixtures, `durchstich.sql`, `blf-testing` (andere Dateien außer Signaturstand) | slice-571 ist abgeschlossen; neben slice-582 läuft dieser Slice, wer später nach `main` geht, erzeugt die Dateien neu |
+| [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md), [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | `Basiskomposition.kt` | gehen voraus; [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) dürfen tauschen |
+| [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | `Basiskomposition.kt`, `IdentityArchiveStartup.kt` | folgt; seine Bindung umhüllt den hier geordneten Startweg |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -222,11 +253,18 @@ Rückstand; Anwenden bleibt nach dem Wiedereinschalten aus.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
-[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
-liegt in `done/`, und kein Slice ändert zugleich `Basiskomposition.kt`. Bei slice-317 und slice-302 zählt der Beginn
-des Abschnitts, der diese Datei ändert (Ort: ihre Pläne in `in-progress/` und ihre Zweige). Der aktive Archivpfad aus
-slice-315 liegt auf `main`; die Auditkette der Installation und das Grundschema sind gebunden (erfüllt am 2026-12-22).
+**Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
+liegt auf `main`, und kein anderer Slice ändert zugleich `Basiskomposition.kt`. Reihenfolge an dieser Datei:
+[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) (sein letzter Schritt),
+[slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), dieser Slice, danach
+der Teil von [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), der die Kompositionen bindet.
+[slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) dürfen tauschen;
+dieser Slice liegt in jedem Fall vor [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), weil
+dessen Bindung den hier geordneten Startweg umhüllt. Das
+[Planreview](../../../reviews/2026-12-25-slice-316-plan-review.md) ist eingearbeitet, die Nachschau bestanden. Der
+Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-280, slice-073 und slice-615.
 
 **Bindung nach außen:** Dieser Slice liegt vor
 [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md)

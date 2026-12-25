@@ -1,4 +1,4 @@
-# Slice slice-642: Neuberechnung vor der Standwahl abwarten
+# Slice slice-642: Urheber über berechnete Attribute zählen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -15,10 +15,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (vierter Bauschritt,
-erster Teil) · [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 2 (ohne Frist)
+erster Teil)
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (3) und (4) · `SPEC-124` (`stepDeferrals`) · `SPEC-386` Nr. 8 e) und
-Nr. 9 a) (3) · `SPEC-454` Nr. 3 c) · `SPEC-004` h) · `SPEC-128` · `SPEC-684` · `SPEC-1000` — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (3), (4) und h) · `SPEC-004` h) · `SPEC-128` · `SPEC-1000` — gelesen,
+nicht geändert.
 
 **Verantwortlich:** —
 
@@ -35,25 +35,26 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Liest ein Prozessschritt ein berechnetes Attribut, dessen Neuberechnung aus einer eigenen Schreibung oder
-einer Aktivierung noch aussteht, wartet er, statt mit dem alten Wert zu entscheiden. Das Warten zählt nicht als
-Versuch. Und wessen Angabe allein in einen Eintrag von O einging, erhält auch über ein daraus berechnetes Attribut
-keine Rolle.
+**Ziel:** Wessen Angabe allein in einen Eintrag von O einging, erhält auch über ein daraus berechnetes Attribut keine
+Rolle. Und eine Neuberechnung, die ohne Versuch wiederholt wird, ist sichtbar.
+
+**Ist, gelesen am 2026-12-25:** `RecordedCauses` in `OriginalStateValues.kt` zählt allein die Urheber der Positionen,
+die der Leser unmittelbar liest. `RecalculationRunner` zählt einen Durchlauf ohne Versuch nicht und hat keinen Zugang zu
+`ObservabilityPort`.
+
+**Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md)): Das Warten auf
+die Neuberechnung baut [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), den letzten Ausgang eines
+Auftrags speichert vorher [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md).
+Dieser Teil braucht keine und schließt die Sicherheitslücke zuerst: Niemand erhält eine Rolle aus eigener Angabe, auch
+ohne Warten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Kein Warten und kein `RECALCULATION_PENDING` — [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md).
 - Kein eigener Wert berechneter Attribute auf O —
   [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), weil er die Quellmengen aus
-  [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) braucht. Der Schutz vor einer Rolle aus eigener
-  Angabe hängt nicht daran und ist hier vollständig.
-- Kein Warten auf die Aufgabe eines Vermerks und keine Frist: Die Aufgabe entsteht erst mit
-  [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md), das Warten darauf baut
-  [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Auf einen gewöhnlichen Auftrag
-  wartet der Schritt nach `SPEC-401` Nr. 4 a) (4) ohne Höchstzahl, auch nach einer fremden Änderung.
-- Kein eigener Ausgang für ein unbestimmtes Attribut —
-  [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); hier kommt
-  nur das Warten
-  davor.
+  [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) braucht. Der Schutz vor einer Rolle aus eigener Angabe
+  hängt nicht daran und ist hier vollständig.
 - Keine Ausnahme nach zwei Unterschriften — die Auswahl nach `SPEC-402` Nr. 9 baut
   [slice-530](slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md); die Zelle dazu steht dort.
 
@@ -66,13 +67,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Warten:** Der Schritt trifft keine Wahl, solange die Neuberechnung nach `SPEC-401` Nr. 4 a) (4) aussteht; er
-      wird ohne Versuch und mit wachsender Wartezeit wiederholt. Auf Aufträge in Quarantäne und nach
-      `POLICY_LIMIT_EXCEEDED` wartet er nicht, und ihre Urheber zählen für beide Kandidaten.
 - [ ] **Urheber:** Die Urheber eines Eintrags zählen für O auch dann, wenn O allein ein daraus berechnetes Attribut
-      liest, über jede Stufe.
-- [ ] **Sichtbar:** Ein lange wartender Prozess zählt in `blf.process.step.deferred` mit `RECALCULATION_PENDING`, eine
-      ohne Versuch wiederholte Neuberechnung in `blf.recalculation.deferred`, je mit Logeintrag.
+      liest, über jede Stufe (W8, W9).
+- [ ] **Sichtbar:** Eine ohne Versuch wiederholte Neuberechnung zählt in `blf.recalculation.deferred` und schreibt einen
+      Logeintrag (W7).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -106,35 +104,26 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessTransitions.kt` | update | Prüfung vor der Wahl, Übergang ohne Versuch, Urheber der Einträge |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Abfrage) und ihr Port in `blf-api`, `signaturstand.txt` | neu / update | offene Einträge, Aktivierungsauftrag und Aufträge je Objekt; Abhängigkeit im `dependencyGraph` der aktiven Stände |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Abfrage an den Prozesskern |
-| neue Klasse für W1 bis W12 in `blf-process`; Fall zur Abfrage in `blf-engine`; Vertragsfall und Speicher-Double im Testkit, falls ein Port entsteht | neu | Zellen der Stufe Unit |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessUrheberDurchstichTest.kt` | update | Zellen der Stufe E2E |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt` | update | `blf.recalculation.deferred` und Logeintrag je Durchlauf ohne Versuch |
-| `docs/user/auftraege-und-warteschlangen.md` | update | Prozesse, die auf eine Neuberechnung warten: `RUNNING`, gleicher `currentStep`, `nextRunAt` rückt weiter; beide Zähler, ihre `code` und was hilft |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/OriginalStateValues.kt` (`RecordedCauses`), `ProcessStandwahl.kt`, `ProcessKernel.kt` (`StandwahlPorts`) | update | Urheber der Einträge über berechnete Attribute, je Stufe |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Abfrage) und ihr Port in `blf-api`, `signaturstand.txt` | neu / update | Abhängigkeit im `dependencyGraph` der aktiven Stände |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt` | update | Zähler und Logeintrag nach dem Commit, auch nach `writeCompared` |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `BlfModelComposition.kt` | update | Abfrage an den Prozesskern; `ObservabilityPort` an `RecalculationRunner` |
+| neue Klasse für W8 und W9 in `blf-process`; Fälle zur Abfrage und zu W7 in `blf-engine`; Vertragsfall und Speicher-Double im Testkit, falls ein Port entsteht | neu | Zellen der Stufe Unit |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessUrheberDurchstichTest.kt` | update | W8 in der Stufe E2E |
+| `docs/user/auftraege-und-warteschlangen.md` | update | `blf.recalculation.deferred`, seine `code` und was hilft |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 12 Kotlin-Dateien.
+**Größe:** etwa 8 Kotlin-Dateien.
 
 **Matrix nach Klassen** (U ist die betroffene Person, X eine unbeteiligte; O ist die Ereignisgrundlage, N der
 gesperrte Stand):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| W1 | eigene Schreibung, Eintrag im Outbox nennt noch keine Aufträge; Auftrag `PENDING`; `IN_PROGRESS` | keine Wahl, `WAIT`, danach Wahl mit dem neuen Wert | Unit | je Stand: er gilt als fertig |
-| W2 | Aktivierung führt die Regel ein bzw. ändert sie; Auftrag für den Typ offen; danach Auftrag am Objekt offen; fertig (Fall fünftens) | wartet; wartet; U erhält die Rolle nicht | Unit, E2E | Wahl vor der Neuberechnung; `causes` des Auftrags fehlen |
-| W3 | Auftrag in `QUARANTINED` | wartet nicht, `causes` zählen für O und N | Unit, E2E | wartet; `causes` zählen nur für N |
-| W4 | letzter Durchlauf endete mit `POLICY_LIMIT_EXCEEDED`, auch während der Wiederholung | wie W3 | Unit | wartet während `IN_PROGRESS` |
-| W5 | ausstehende Neuberechnung stammt aus fremder Schreibung, betrifft ein nicht gelesenes Attribut oder ein anderes Objekt; Aktivierung lässt die Regel gleich | wartet nicht | Unit | jeder offene Auftrag hält an |
-| W6 | mehr Durchläufe als die Höchstzahl der Versuche | `RUNNING`, `stepAttempts` gleich, `stepDeferrals` wächst, Wartezeit bis 300 s; bis zum achten Durchlauf bleibt `blf.process.step.deferred` 0 ohne Logeintrag, ab dem neunten (Backoff vor dem Jitter 300 s) je Durchlauf 1 mit `RECALCULATION_PENDING` und Logeintrag | Unit | zählt als Versuch; zählt vom ersten Durchlauf an; zählt nie; Grenze mit Jitter bestimmt |
-| W7 | Neuberechnung endet wiederholt mit `POLICY_UNAVAILABLE` | Schritt wartet; `blf.recalculation.deferred` je Durchlauf 1 mit `code`, Logeintrag mit `job_id` und `code`, ohne Kennung am Zähler; ebenso bei `POLICY_LIMIT_EXCEEDED`; ein gezählter Versuch zählt dort nicht | Unit | Schritt entscheidet mit dem alten Wert; Signal fehlt; jeder Fehler zählt |
-| W8 | allein O las die Angabe von U; der Leser liest ein daraus berechnetes Attribut, ein- und zweistufig, Neuberechnung offen bzw. fertig | U erhält keine Rolle | Unit, E2E | nur die Urheber des berechneten Attributs zählen; nur eine Stufe |
+| W7 | Neuberechnung endet wiederholt mit `POLICY_UNAVAILABLE`; ebenso mit `POLICY_LIMIT_EXCEEDED`; Gegenprobe: ein gezählter Versuch; Lease vor der Buchung verloren; Mandant inzwischen gesperrt: beides zählt nicht | `blf.recalculation.deferred` je Durchlauf 1 mit `code`, Logeintrag mit `job_id` und `code`, ohne Kennung am Zähler; die Gegenprobe zählt dort nicht | Unit | Signal fehlt; jeder Fehler zählt; Signal vor dem Commit; zählt ohne Buchung |
+| W8 | allein O las die Angabe von U; ein daraus berechnetes Attribut liest a) ein Befehlsfeld, b) die Regel eines `BRANCH`, c) ein Feld, dessen Ergebnis als weiterer Eintrag in die Zuweisung eingeht; je ein- und zweistufig, die zweite Stufe auch über ein Attribut eines anderen Objekts; Neuberechnung offen bzw. fertig | U erhält keine Rolle | Unit; E2E für a) zweistufig | nur die Urheber des berechneten Attributs zählen; nur eine Stufe; allein Befehlsfelder zählen; allein Regeln zählen; Zwischenattribute eines anderen Typs übergangen |
 | W9 | wie W8, N liest dasselbe Attribut | Urheber von N unverändert | Unit | Urheber des Eintrags zählen auch für N |
-| W10 | Lease inzwischen vergeben; Abbruch während des Wartens | keine Buchung; Abbruch wirkt | Unit | Buchung ohne Prüfung der Lease |
-| W11 | N liest das Attribut unbestimmt, O trüge einen Entzug, je am `EVALUATE_RULE` und am `APPLY_COMMAND`: Aktivierungsauftrag offen; danach fertig, das Attribut bestimmt; danach fertig, weiter unbestimmt | wartet ohne Entzug; Wahl mit dem neuen Wert; Entzug nach (7) | Unit | (7) gilt vor dem Warten; allein `APPLY_COMMAND` wartet |
-| W12 | gewöhnlicher Auftrag aus der eigenen Schreibung offen, dazu eine fremde Änderung, mehr als acht Durchläufe | wartet weiter, `blockWaits` bleibt ohne Wert | Unit | die Frist gilt für jeden Auftrag |
 
 **Satztabelle:**
 
@@ -142,22 +131,11 @@ gesperrte Stand):
 |---|---|
 | (3) Satz 3: Urheber zählen über berechnete Attribute in jeder Stufe; N unberührt | W8, W9 |
 | (4) Satz 1: kein Kandidat berechnet selbst | bestehender Fall; W8 |
-| (4) Satz 2 mit seinen vier Punkten | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
-| (4) „Warten“ Satz 1: eigene Schreibung oder Aktivierung, von O oder N gelesen; ohne Versuch und Höchstzahl | W1, W2, W5, W6 |
-| Satz 2: wann sie aussteht | W1, W2 |
-| Satz 3: Quarantäne und `POLICY_LIMIT_EXCEEDED`; `causes` für beide | W3, W4 |
-| `SPEC-401` Nr. 4 h), erstens, über ein berechnetes Attribut; fünftens | W8; W2 |
-| „Warten“: Schreibung aus einer Activity | Ausnahme: Den Beleg liefert [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) O15, das Warten prüft [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) W1 |
-| „Warten“ zur Aufgabe eines Vermerks, Frist | Ausnahme: [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
-| (7): „und ist nach (4) nicht zu warten“; (4) gilt auch am `EVALUATE_RULE` | W11 |
-| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 2, zweiter Spiegelstrich: gewöhnlicher Auftrag ohne Höchstzahl | W12 |
-| `SPEC-124`, `SPEC-684`, `SPEC-128`: `stepDeferrals`, Wartezeit, Zähler und Logeintrag ab der Höchstwartezeit | W6, W10 |
+| `SPEC-401` Nr. 4 h), erstens, über ein berechnetes Attribut | W8 |
+| (4) „Warten“, (7) und seine Signale | Ausnahme: [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) |
 | `SPEC-004` h), `SPEC-1000`, `SPEC-128`: Zähler und Logeintrag der Neuberechnung | W7; Aufgabe eines Vermerks zählt nicht: Ausnahme, [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
-| `SPEC-454` Nr. 3 c): `WAIT` mit der Wartezeit | W1, W6 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „der Leser liest allein ein daraus berechnetes Attribut“ (`make test`, `make e2e-embedded`) | W8 |
-| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Neuberechnung endet wiederholt mit `POLICY_LIMIT_EXCEEDED`“ (`make test`) | W4 |
-| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Nach dem Auslöser aktivierter Stand gibt U eine Rolle“ (`make test`, `make e2e-embedded`) | W2, W3; Teilfall „nach zwei Unterschriften ausgenommen“ [slice-530](slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) |
-| DoD Warten / Urheber / Sichtbar | W1 bis W6, W10 bis W12 / W8, W9 / W6, W7 |
+| DoD Urheber / Sichtbar | W8, W9 / W7 |
 
 ## 4. Trigger
 
@@ -170,17 +148,30 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
 und
 [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen
-in `done/`.
+in `done/` (erfüllt). Dazu liegen dort
+[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
+[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
+`in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt` oder
+`RecalculationRunner.kt` oder ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das
+betrifft [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md),
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
+[slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
+[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-648](slice-648-entzug-im-zweifel.md) und
+[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Das
+[Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md) ist mit der
+[Nachschau](../../../reviews/2026-12-25-slice-642-plan-nachschau.md) bestanden; ihre Befunde sind eingearbeitet. Der
+Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296 und slice-434.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) und
-[slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) beginnen.
+[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) beginnen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): W8 und W9 gehen als eigener Slice zu den Urhebern; sie brauchen das Warten nicht.
-- `in-progress` → `open` (blockiert): Ob eine Aktivierung die Regel eines Attributs ändert, lässt sich aus den
-  aktiven Ständen nicht ablesen; der Architect entscheidet, wo es steht.
+- `in-progress` → `next` (zu groß): W7 geht als eigener Slice; er hängt nicht an W8 und W9.
+- `in-progress` → `open` (blockiert): Die Abhängigkeit eines berechneten Attributs lässt sich über mehrere Stufen nicht
+  aus den aktiven Ständen ablesen; der Architect entscheidet, wo sie steht.
 
 ## 5. Closure-Trigger
 
@@ -198,8 +189,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Fällt die Policy dauerhaft aus oder ändern sich die Eingaben fortlaufend, wartet der Prozess ebenso lange. Kein Recht
-  entsteht dabei, ein Entzug verzögert sich; beide Zähler zeigen es (W6, W7) — **Ausgang:** bei der Closure.
+- Bis [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) entscheidet ein Schritt mit dem alten Wert,
+  wenn die Neuberechnung noch läuft. Ein Recht aus eigener Angabe entsteht nicht, ein Entzug kann ausbleiben —
+  **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

@@ -220,10 +220,10 @@ der Vorlage unter `docs/reviews/`. Der Text der Spezifikation ist gegengelesen
 [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) und
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`, und der Operator hat den Bau
 freigegeben. slice-651 geht voraus, weil er dieselben Dateien ändert und V4 dort den Fall zu Z6 festlegt. Der Planner
-liest §3 dann gegen den Stand auf `main`. [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) und
-[slice-648](slice-648-entzug-im-zweifel.md) ändern dieselben Dateien. Kein Slice in
-`in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessWegwechsel.kt`
-oder `OriginalState.kt`.
+liest §3 dann gegen den Stand auf `main`. [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) und [slice-648](slice-648-entzug-im-zweifel.md)
+ändern dieselben Dateien. Kein Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`,
+`ProcessKernel.kt`, `ProcessWegwechsel.kt` oder `OriginalState.kt`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt, damit vor
 [slice-616](slice-616-prozessbefehl-request-assignment-bauen.md) (`wave-005-iam`) und vor dem ersten Release

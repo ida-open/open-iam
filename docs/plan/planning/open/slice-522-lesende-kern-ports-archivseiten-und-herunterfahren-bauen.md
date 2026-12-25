@@ -100,13 +100,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] **E2E-Szenarien:** `E2E-017`, `E2E-038` laufen vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts
-      hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der
-      Slice nach `in-progress/` geht. Zu `E2E-017` baut dieser Slice auch die Abweisung: Ohne `UnitOfWork` scheitert
-      die Initialisierung mit `TRANSACTION_ADAPTER_NOT_CONFIGURED` (`SPEC-120`), bevor eine Anfrage angenommen wird,
-      und die Testdatenbank sieht keine Anweisung. Rot, wenn der Start ohne `UnitOfWork` gelingt oder einen anderen
-      Code meldet.
-- [ ] **Security-Fall:** `SEC-94` (`SPEC-057`) läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts
+- [ ] **E2E-Szenarien:** `E2E-017`, `E2E-038`, `E2E-043` laufen vollständig in `make e2e-embedded`. Jeder Teilfall des
+      Wortlauts hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle,
+      bevor der Slice nach `in-progress/` geht. Zu `E2E-017` baut dieser Slice auch die Abweisung: Ohne `UnitOfWork`
+      scheitert die Initialisierung mit `TRANSACTION_ADAPTER_NOT_CONFIGURED` (`SPEC-120`), bevor eine Anfrage angenommen
+      wird, und die Testdatenbank sieht keine Anweisung. Rot, wenn der Start ohne `UnitOfWork` gelingt oder einen
+      anderen Code meldet. `E2E-043` läuft auf den Persistenz-Ports im Speicher aus dem Testkit, mit der Abschaltung aus
+      [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) und gesperrten Netzverbindungen.
+- [ ] **Security-Fälle:** `SEC-94` und aus `SEC-70` der Teil „vor und während der Initialisierung zugreifen“
+      (`SPEC-057`) laufen vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts
       hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der
       Slice nach `in-progress/` geht.
 - [ ] `make gates` grün.
@@ -152,6 +154,19 @@ der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
   jedem anderen Schreiben aus; der Bericht trägt `restoreId` und je Kette eine Prüfung, ohne Angabe fehlen beide. Ein
   zweiter Aufruf nach `READY` mit anderer Angabe ist `INITIALIZATION_STATE_INVALID` ohne Wirkung. Rot, wenn `initialize`
   die Angabe nicht weiterreicht oder den Bericht ohne Prüfung liefert (Unit).
+- **Wiederaufnahme und `lastCode`**, übernommen aus
+  [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md): Die Wiederaufnahme eines Auftrags
+  entfernt `lastCode` (`SPEC-004`): Ein Auftrag mit `lastCode`, der in `QUARANTINED` steht, trägt nach
+  `ResumeRecalculationJob` keines. Rote Mutation: Das Feld bleibt stehen. (Unit)
+
+**Übergabe aus** [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) (`SPEC-428` Nr. 4, 5, 7 und 8
+a)):
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| L-1 | Initialisierung scheitert nach der Bindung; danach ein neuer Versuch derselben Komposition | `CREATED`, keine Sperre bleibt; der neue Versuch erwirbt eine neue Bindung und gelingt | alte Bindung wiederverwendet | Unit |
+| L-2 | Bindung geht in `READY` verloren | `UNAVAILABLE`, keine neue Übernahme, nach dem Abschaltweg `CLOSED` | Instanz bleibt in `READY` | Unit, E2E |
+| L-3 | Abschalten mit offener Schreibarbeit, innerhalb der Frist und darüber | die Bindung endet erst nach der Arbeit bzw. nach Ablauf der Frist | Freigabe vor dem Ende der Arbeit | Unit |
 
 ## 4. Trigger
 
@@ -160,8 +175,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in
-`done/`. Kein Slice in `in-progress/` ändert eine der Dateien aus §3, und §3 trägt Matrix und
-Satztabelle je Position.
+`done/`, ebenso [slice-316](slice-316-explizite-archivabschaltung-anbinden.md).
+[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) liegt in `done/`. Kein Slice in `in-progress/`
+ändert eine der Dateien aus §3, und §3 trägt Matrix und Satztabelle je Position.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

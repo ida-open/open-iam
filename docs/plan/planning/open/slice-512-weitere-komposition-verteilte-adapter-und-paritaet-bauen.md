@@ -74,8 +74,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Eine weitere Komposition der Referenzanwendung mit Messaging-Adapter, Prozess-Adapter, Driving Adapter und
 Telemetrie läuft; die Konformitäts- und E2E-Suiten laufen gegen sie und die Basiskomposition mit Ergebnis-Diff.
-Die weitere Komposition übernimmt E2E-042 aus [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
-die zweite Ausführung von SEC-05 aus [slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
+Die weitere Komposition übernimmt E2E-042 aus
+[slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) und die zweite Ausführung von SEC-05 aus
+[slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
@@ -115,19 +116,21 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [slice-590](slice-590-werkzeug-des-betreibers-fuer-fehlerhafte-vermerke-bauen.md) führt kein Weg (`SEC-531` (b)).
 - [ ] Konformitäts-, Vertrags- und E2E-Suiten laufen gegen beide Kompositionen; eine Abweichung macht den Lauf
       rot, und `make architecture-check` hält die Grenzen der Adapter der weiteren Komposition.
-      Der `distributed`-Runner fährt E2E-042 mit dem Fixture aus 073, gebundenem Messaging-Adapter, aktivem Modell
+      Der `distributed`-Runner fährt E2E-042 mit dem Fixture aus 768, gebundenem Messaging-Adapter, aktivem Modell
       und angehaltenem Consumer. Bei geändertem Eingabewert und entfernter gelesener Relation, mit vorhandener und
       zuvor entfernter abgelaufener Outbox-Zeile, entstehen die Aufträge aus den offenen Einträgen genau einmal.
       Die Werte sind neu berechnet und das Recht entfällt. Nach Consumerstart enden die späten Ereignisse mit
-      `CAUSES_MISSING` ohne Prozessstart. Der Laufbericht enthält beide Ausgänge.
-      Für SEC-05 bindet die weitere Komposition dieselben fünf Engine-Grenzen wie 290. Sie führt die dortigen
-      Fixtures (a)–(f) nach SPEC-057 Anm. 1/2 aus und vergleicht (a)–(c), (e) und (f) mit der Basiskomposition,
-      einschließlich Fehlercode, benannter Grenze und unverändertem Zustand gemäß Orakel. (d) belegt hier
-      gesondert `EVALUATION_TIMEOUT` ohne Teilmutation oder Outbox-Effekt. Im Paritätslauf liegt `maxDuration`
-      oberhalb der Testfrist; ein Timeout dort ist `ERROR` (Exit 2, SPEC-043 d)). Die bestandenen Fälle des
-      Vergleichs und die gesonderten Timeout-Belege je Komposition tragen die LH-Tags ihrer geprüften Aussagen.
-      Der Runner fährt die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` nach `SPEC-488` ohne Eingriff, mit dem
-      gemeinsamen Orakel und den beiden Gegenproben aus §3; ihre Tags nennen
+      `CAUSES_MISSING` ohne Prozessstart. Der Laufbericht enthält beide Ausgänge. Der Runner übernimmt das Format aus
+      [slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) §3 unverändert:
+      `scenario.schema.json`, `command` oder `fault` mit den dort genannten Aktionen und dieselbe Prüfung. Braucht ein
+      weiteres Szenario mehr, ergänzt er Schema und Prüfung gemeinsam. Für SEC-05 bindet die weitere Komposition
+      dieselben fünf Engine-Grenzen wie 290. Sie führt die dortigen Fixtures (a)–(f) nach SPEC-057 Anm. 1/2 aus und
+      vergleicht (a)–(c), (e) und (f) mit der Basiskomposition, einschließlich Fehlercode, benannter Grenze und
+      unverändertem Zustand gemäß Orakel. (d) belegt hier gesondert `EVALUATION_TIMEOUT` ohne Teilmutation oder
+      Outbox-Effekt. Im Paritätslauf liegt `maxDuration` oberhalb der Testfrist; ein Timeout dort ist `ERROR` (Exit 2,
+      SPEC-043 d)). Die bestandenen Fälle des Vergleichs und die gesonderten Timeout-Belege je Komposition tragen die
+      LH-Tags ihrer geprüften Aussagen. Der Runner fährt die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` nach
+      `SPEC-488` ohne Eingriff, mit dem gemeinsamen Orakel und den beiden Gegenproben aus §3; ihre Tags nennen
       [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) d).
       Bericht und erzeugte Matrix belegen für M4 die Engine-Grenzen aus
       [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)
@@ -189,6 +192,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-process-temporal/src/` | neu | Prozess-Adapter |
 | `blf/adapters/driven/blf-observability-otel/src/` | neu | Telemetrie |
 | `blf/adapters/driving/blf-spring-boot-starter/src/`, `blf-micronaut/src/` | neu | Driving Adapter |
+| `tests/e2e/` | update | Weitere Fixtures im Format aus [slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) |
 | `referenzanwendung/src/`, `repo.mk` | update | Weitere Komposition und ihre Targets, `distributed`-Runner für E2E-042 und die SEC-05-Fälle aus 290. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
@@ -278,7 +282,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) (`PolicyQueryPort` für
 `SPEC-398`) und
 [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) (`UndeterminedValuePort`)
-liegen in `done/`, ebenso [slice-744](slice-744-nachrichten-eines-gesperrten-mandanten-ruhen-lassen.md),
+liegen in `done/`, ebenso [slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md)
+(`wave-017-natives-image`),
+[slice-744](slice-744-nachrichten-eines-gesperrten-mandanten-ruhen-lassen.md),
 [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) bis
 [slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md) und
 [slice-751](slice-751-schema-vergleich-und-policy-grundfaelle-im-e2e-belegen.md) bis

@@ -57,8 +57,9 @@ Zugriffsdatensätzen, die erst er anlegt. Der Entzug einer Rezertifizierung folg
   [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) bauen sie und belegen dort den
   Entzug trotz verletzter Validierung.
 - Kein Zurückschreiben berechneter Werte — die Engine schreibt sie auf eigenem Weg ohne Validierung, gebaut und belegt.
-- Keine anderen Vorbedingungen des Schreibpfads, mehrere Änderungen oder Handelnde —
-  [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md).
+- Keine anderen Vorbedingungen des Schreibpfads und keine mehreren Handelnden —
+  [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md); mehrere Änderungen je Aufruf —
+  [slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md).
 - Keine Prüfung, ob der Aufrufer wirklich einen der Wege nach `SPEC-461` Nr. 3 d) geht: Der `ObjectWriter` sieht allein
   Inhalt und `path` der Änderung; den Weg hält der Aufrufer ein.
 
@@ -114,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectWriter.kt` | update | `RelationRemoval` als Änderung; KDoc zu `validations` |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt`, `ObjectRelationWriter.kt` | update | Entfernen, Vorbedingung zu `NONE` |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt`, `ObjectValidations.kt` | update | Auswertung hinter dem `ObjectWriter`, ohne zweite Auswertung am Objektport |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriterTest.kt` und eine neue Klasse | update / neu | V1, V2, N1 bis N4, A1 bis A3 |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriterTest.kt` und eine neue Klasse | update / neu | V1 bis V4, N1 bis N4, A1 bis A3 |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ValidierungDurchstichTest.kt` | update | N1 mit PostgreSQL |
 | `tools/repo/ports/signaturstand.txt`, `tools/repo/process-proof/` | update | geänderter Port; Sollform, das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -131,6 +132,8 @@ einer Sicht zu, scheitert, keine).
 |---|---|---|---|---|
 | V1 | `RelationRemoval` nach Quelle und Ziel, Beziehung besteht | entfernt; Audit, Ereignis und Urheber wie bei `deleteRelation`; `changed` wahr | Unit | Urheber der Kante fehlen; kein Ereignis |
 | V2 | die Beziehung besteht nicht | `changed` falsch, nichts geschrieben | Unit | Fehler statt Ergebnis |
+| V3 | zwei `RelationRemoval` nach derselben Art, Quelle und demselben Ziel in einem Aufruf; Gegenprobe: dieselbe Quelle, zwei Ziele | `IllegalArgumentException` vor jedem Datenzugriff, ohne Kennung, Code und Audit; Gegenprobe entfernt beide | Unit | zweite Nennung ohne Wirkung übergangen; allein die Quelle verglichen |
+| V4 | dieselbe Relation entfernt und angelegt, als `REPLACE_RELATION` auf dasselbe Ziel und in einem `update` | sie bleibt mit Kennung, Version und Ruhen, kein Ereignis | Unit | als doppelte Nennung abgewiesen |
 | N1 | `NONE`, `LEADING_MODULE`, allein Entfernen; Validierung der Quelle (a) trifft danach zu, (b) trifft allein in der Sicht ohne ruhende Beziehung zu, (c) scheitert | entfernt; kein `VALIDATION_RULE_REJECTED`, kein Fehler der Auswertung, `evaluations` nennt keine Validierung | Unit; E2E für (a) | `NONE` wird wie `APPLY` behandelt; Auswertung läuft und wird allein ignoriert |
 | N2 | `NONE` mit Anlage, mit Änderung eines Objekts, mit beidem neben einem Entfernen | `IllegalArgumentException`, kein Datenzugriff, kein Audit | Unit | allein die erste Änderung wird geprüft; Prüfung nach dem Lesen |
 | N3 | `NONE` mit `path = OBJECT_COMMAND` | wie N2 | Unit | `path` ungeprüft |
@@ -139,11 +142,15 @@ einer Sicht zu, scheitert, keine).
 | A2 | `createObject`, `updateObject` und `deleteRelation` am Objektport | je Validierung ein Eintrag in `evaluations` | Unit | zweite Auswertung im `ObjectWriter` |
 | A3 | `APPLY` ohne gebundene Validierungen bei aktiven Regelständen | `PORT_NOT_CONFIGURED`, nichts geschrieben | Unit | still ohne Auswertung |
 
+V4 läuft über den Weg, den der Befehl bzw. `update` am Stand dieses Slice nimmt. Vor dem Bau prüft der Implementer
+den Bestand; ein Fall, der die Zelle schon trägt, bekommt nur den Tag.
+
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
 | `SPEC-440` Nr. 6 a): `RelationRemoval` nach Quelle und Ziel; `changed` falsch, wenn sie nicht besteht | V1; V2 |
+| `SPEC-440` Nr. 6 b): doppelte Nennung beim Entfernen; Entfernen und Anlegen derselben Relation (`SPEC-440` Nr. 2 e), `SPEC-401` Nr. 1 d)) | V3; V4 |
 | b): `NONE` allein für eine Änderungsmenge, die ausschließlich Beziehungen auf einem Weg nach `SPEC-461` Nr. 3 d) entfernt | N1, N2, N3; den Weg selbst: [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md), [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
 | b): `NONE` für berechnete Werte | Ausnahme: eigener Schreibweg der Engine (§1) |
 | b): `ObjectWriter` wertet bei `NONE` keine Validierung aus | N1 |
@@ -152,7 +159,7 @@ einer Sicht zu, scheitert, keine).
 | `SPEC-461` Nr. 3 d): kein `VALIDATION_RULE_REJECTED`, kein Fehler der Auswertung, kein Eintrag; nächste geprüfte Änderung wird abgewiesen | N1; N4 |
 | `SPEC-123`: ein Eintrag je Auswertung | A1, A2 |
 | `REG-E2E-014` ([ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function) | Ausnahme: braucht alle Entzugswege und den Quellenlauf; Träger [slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md) |
-| DoD Entfernen / Entzug ohne Validierung / Sonst geprüft | V1, V2 / N1 bis N4 / A1 bis A3 |
+| DoD Entfernen / Entzug ohne Validierung / Sonst geprüft | V1 bis V4 / N1 bis N4 / A1 bis A3 |
 
 ## 4. Trigger
 
@@ -164,7 +171,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
 [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) in `done/`, die dieselben Dateien ändern.
-Der Planner liest §3 dann gegen den Stand auf `main`.
+[slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) liegt ebenfalls in `done/`; er geht
+unmittelbar voraus. Der Planner liest §3 dann gegen den Stand auf `main`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md),
