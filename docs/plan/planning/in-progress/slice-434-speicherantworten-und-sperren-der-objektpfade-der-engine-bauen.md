@@ -238,6 +238,7 @@ Aussagen-Berührung steht hier gar nicht.
 | A2 | Nr. 3: `find` liefert ein Objekt anderen Typs bzw. anderer Kennung | `PERSISTENCE_UNAVAILABLE` | Prüfung entfällt |
 | A3 | Nr. 3: Lesesicht der Prüfung auf Vorteile liefert eine Seite wie in A1 | `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben | Seite wird verwendet |
 | A4 | Nr. 3 und Nr. 17: Auswertung liest einen von zwei Pfaden; der andere hätte a) eine vertragswidrige Seite, b) eine Relation ohne Ende wie in R6, c) ein Ziel über der Grenze der Eingabe. Zwei Regeln lesen je einen der Pfade, in beiden Reihenfolgen des Vorablesens | der Befehl gelingt; gelesen `PERSISTENCE_UNAVAILABLE`, bei c) `EVALUATION_BUDGET_EXCEEDED`; die zweite Regel rechnet richtig, auch wenn ihr Pfad nach dem gescheiterten steht | Fehler wirkt ohne Lesen; Vorablesen endet nach dem ersten gescheiterten Pfad |
+| A5 | Nr. 3: Vorschau berechneter Werte, der Wert ist allein wegen einer offenen Eingabe ausstehend; die Lesesicht liefert an seinem Pfad a) die Seite umgekehrt, b) ein Objekt mit anderer Kennung; je an der Vorschau (`blf-engine`) und am ausgelieferten Rechtevergleich (`blf-testing`); dazu c) am Rechtevergleich ein Fehler der Auswertung, zwei Beziehungen bei `max` 1 | `POLICY_UNAVAILABLE`, der Vergleich lässt die Änderung nicht zu; mit heiler Sicht ist der Wert ausstehend und der eigene Vorteil abgewiesen; bei c) behält der Wert seinen Stand, die Änderung gelingt | Fehler des Pfads übergangen; jeder Fehler des Pfads beendet die Vorschau |
 | V1 | Nr. 4: `putBlock` bzw. `removeBlock` liefert einmal `false`, danach `true`; je beim Zurückschreiben und beim Löschen des Objekts | zweiter Versuch gelingt, der erste schrieb nichts | `false` übergangen |
 | V2 | Nr. 4: immer `false` beim Löschen | `PERSISTENCE_UNAVAILABLE` nach der Höchstzahl der Versuche | `false` übergangen |
 | S1 | Nr. 5: je Operation (`insert`, `update`, `delete` am Objekt; `insert`, `delete` an der Relation) jeder der drei Codes, am Objektport | der eigene Code allein nach `SPEC-441` Nr. 4 c), sonst `PERSISTENCE_UNAVAILABLE`; nichts geschrieben | fremder Code weitergereicht; eigener Code als Ausfall |
@@ -268,6 +269,21 @@ Aussagen-Berührung steht hier gar nicht.
 - `deleteRelation` mit eigener Relation und fehlender oder fremder Quelle ist `OBJECT_NOT_FOUND`; vorher war es ein
   Programmfehler.
 
+**Nach dem Review** ([Report](../../../reviews/2026-12-25-slice-434-review.md), F-1): `pendingInputs` der Vorschau
+beendet die Vorschau mit dem Fehler eines Pfads. Ein Fehler der Auswertung selbst (`EVALUATION_ERROR`,
+`EVALUATION_BUDGET_EXCEEDED`) beendet sie nicht: Der Wert behält dann seinen gespeicherten Stand, auch im Auftrag.
+
+Alle Leser eines aufgelösten Pfads in `blf-engine`, danach durchgesehen:
+
+| Leser | Fehler des Pfads |
+|---|---|
+| `Evaluator.readAttribute` | wirft ihn beim Lesen; jedes Argument eines Ausdrucks wird gelesen |
+| `RuleGraphCalculationPreview.pendingInputs` | war übergangen, jetzt A5 |
+| `RuleGraphCalculationPreview.evaluate` | bleibt am Pfad, der Evaluator wirft ihn |
+| `RecalculationPreparation` | hält ihn je Attribut fest, `ObjectWriteBack.causes` wirft ihn |
+| `ValidationReads.stands` | liest ihn nicht; dieselben Sichten wertet `ValidationRules` danach aus und endet mit ihm |
+| `AttributeNode.reads` in `ProcessStepEvaluation` | läuft erst nach der gelungenen Auswertung desselben Ausdrucks |
+
 **Grenze zu R10:** Der Fall gilt allein, wo die Engine das Objekt selbst liest. Zwischenobjekte eines Beziehungswegs
 der Policy liest niemand; `SPEC-441` Nr. 1 b) verlangt es nicht. Was `blf-policy` selbst liest, trägt
 [slice-762](../open/slice-762-fremde-zeilen-in-policy-und-neuberechnung-verwerfen.md). `MutationReadView` verwirft
@@ -283,12 +299,12 @@ ein Fall, der die Zelle schon trägt, bekommt nur den Tag.
 
 | Satz | Zellen |
 |---|---|
-| `SPEC-441` Nr. 1 a) | A1 bis A4 |
+| `SPEC-441` Nr. 1 a) | A1 bis A5 |
 | `SPEC-441` Nr. 6 d), `PERS-CT-25` | V1, V2 und der Vertragsfall |
 | `SPEC-441` Nr. 4 c), `SPEC-401` Nr. 3 e) | S1, S2 |
 | `SPEC-440` Nr. 5 d) | L1 |
 | `SPEC-300` Nr. 5 und Nr. 6 | R1 bis R8 |
-| `SPEC-441` Nr. 1 b), `SPEC-461` Nr. 6 | R6, R9, R10, A4 |
+| `SPEC-441` Nr. 1 b), `SPEC-461` Nr. 6 | R6, R9, R10, A4, A5 |
 | `SPEC-441` Nr. 1 b), `getRelation` und `listRelations` mit fehlendem Ende | Ausnahme: `SPEC-440` Nr. 4 c) gilt unverändert, die Lesbarkeit entscheidet der Autorisierungsschritt |
 | `SPEC-441` Nr. 4 a) (2) | R3, R4 für Relationen; `page` und `pageByValue`: Ausnahme, ohne Mandant in der Antwort |
 | `SPEC-387` Nr. 7 | Ausnahme: Port ohne Umsetzung |
