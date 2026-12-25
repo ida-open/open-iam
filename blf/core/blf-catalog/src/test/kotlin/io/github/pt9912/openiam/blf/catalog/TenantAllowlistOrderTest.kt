@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.catalog.CatalogFixture.Companion.ALLOWLIST_TABLE
+import java.lang.management.ManagementFactory
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -42,8 +43,8 @@ class TenantAllowlistOrderTest {
 
     /**
      * Hält die Übernahme von [entries] vor dem Schreiben an, beginnt dann die Aktivierung und lässt die Übernahme erst
-     * weiterlaufen, wenn der Faden der Aktivierung an einer Sperre wartet oder beendet ist. Das Paket ist gegen die zuvor
-     * übernommene Liste entgegengenommen; [between] läuft danach. Liefert den Fehlercode der Aktivierung.
+     * weiterlaufen, wenn der Faden der Aktivierung an einer Sperre des Fadens der Übernahme wartet oder beendet ist. Das
+     * Paket ist gegen die zuvor übernommene Liste entgegengenommen; [between] läuft danach. Liefert den Fehlercode der Aktivierung.
      */
     private fun activationDuring(entries: List<AllowlistEntry>, fails: Boolean, between: () -> Unit = {}): ErrorCode? {
         val file = fixture.pkg()
@@ -64,7 +65,7 @@ class TenantAllowlistOrderTest {
         val (activating, activation) = try {
             held.await()
             started { catalog.activate(fixture.context(), stand.packageId, stand.version, stand.digest) }
-                .also { (thread, _) -> while (thread.state !in SETTLED) Thread.onSpinWait() }
+                .also { (thread, _) -> while (thread.isAlive && lockOwner(thread) != adopting.threadId()) Thread.onSpinWait() }
         } finally {
             release.countDown()
         }
@@ -87,7 +88,7 @@ class TenantAllowlistOrderTest {
         return thread to result
     }
 
-    private companion object {
-        val SETTLED = setOf(Thread.State.BLOCKED, Thread.State.TERMINATED)
-    }
+    /** Kennung des Fadens, der die Sperre hält, an der [thread] wartet; -1, wenn er an keiner gehaltenen wartet. */
+    private fun lockOwner(thread: Thread): Long =
+        ManagementFactory.getThreadMXBean().getThreadInfo(thread.threadId())?.lockOwnerId ?: -1
 }

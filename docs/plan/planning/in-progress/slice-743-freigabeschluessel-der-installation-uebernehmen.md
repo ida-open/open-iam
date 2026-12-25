@@ -142,6 +142,9 @@ einen Schlüssel ohne Datensatz, `SPEC-446` Nr. 3 d)). Ist er inzwischen belegt,
 Transaktion beginnt neu. Beide Wege nehmen diese Sperre vor dem Kettenkopf des Audits, der die letzte Sperre bleibt
 (`SPEC-386` Nr. 6). Beim Mandanten bleibt es bei der Sperre des Mandantensatzes.
 
+**Warten in I13:** Die Übernahme läuft weiter, sobald die Aktivierung beendet ist oder an einem Monitor wartet, den der
+Faden der Übernahme hält (`ThreadInfo.lockOwnerId`). Ein anderes kurzes Blockieren löst die Freigabe nicht aus.
+
 **Zustandsraum:** Initialisierung (davor, `READY`) × Kennung (gültig, fehlt, ungültig) × Liste (leer, gültig, ungültig)
 × Stand (keiner, gleich, umsortiert, anders) × Transaktion (gelingt, Konflikt, scheitert) × `changedBy` (fehlt, nennt
 einen Principal, nennt keinen). Rangfolge: Initialisierung vor Kennung vor Liste.
