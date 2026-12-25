@@ -135,6 +135,20 @@ Nr. 1 a) als ausgefallen. Doppelte Kennungen und die Ordnung innerhalb einer Sei
 `BEO-ALL/benannt-statt-gebaut-ohne-traeger`: gesichtet, keine Zelle ohne Fall. Kein anderer Plan in `in-progress/`
 ändert den Hauptquelltext von `blf-engine`.
 
+**Mutationen gemessen** am Stand `931a4879c` in einer Wegwerfkopie (2026-12-25), mit den Test-Tasks von
+`blf-engine` und, bei Q5 und Q6, `blf-testing`; ohne Mutation grün, jede Zeile rot:
+
+| Zelle | Mutationen |
+|---|---|
+| Q1 | je für sich ungefiltert: `find`, `findByCause`, `due`, `unfinished`, `list`; Grenze von `due` nicht erhöht; `more` am Speicher ohne Hülle |
+| Q2 | je für sich ungefiltert: `findBlock`, `blocksOf`, `blocks`, `findPortableBlock`, `portableBlocksOf`, `portableBlocks`; fremder Cursor bei `blocks` und `portableBlocks` |
+| Q3 | `openCauses` und `unattachedCauses` ungefiltert; Ende nach den eigenen Zeilen; fremder Cursor |
+| Q4 | Eintrag fehlt; Kennung im Text |
+| Q5 | Hülle ohne `PortableRecalculationBlocks` |
+| Q6 | `openActivations` ungefiltert, rot in `RULE_ACTIVATION` und in der Vorschau |
+| Q7 | Zahl der Zeilen ungeprüft, bei Seiten und bei `due`; stehender Cursor endet still |
+| Leser | je Klasse ohne Hülle: `RecalculationRunner`, `RecalculationCatchup`, `RecalculationScheduler`, `RuleActivationWork`, `RuleGraphCalculationPreview`, `InitialCalculationProof`, `RecalculationRightCheck` |
+
 Das Double prüft den Mandanten des Cursors wie der Adapter.
 
 Der Cursor für die nächste Lesung trägt den Schlüssel der letzten gelieferten Zeile, auch einer fremden, und den
