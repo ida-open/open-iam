@@ -123,9 +123,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `OrderWriter.kt`, `Accounts.kt` | update | Objektzeile, Paar, Auftrag, Nachweis in dieser Folge sperren, bevor geschrieben wird; das Schreiben bleibt an der `leaseVersion` |
 | `DesiredStateRecorder.kt` | update | Ziele je Identität aufsteigend nach `targetId`; je Paar danach sein Auftrag |
 | `ProvisioningMutationParticipant.kt` · `replayDeletion`, Löschen des Quellobjekts | update | Paar vor Auftrag |
+| `tools/repo/process-proof/soll.tsv` | update | Sollform des Konstruktors von `Basiskomposition`: Er übergibt `counters` an `OrderProcessor`; Signatur und übrige Formen bleiben |
+| `OrderTransactions.kt` | neu | der gemeinsame Eingang: `reading` ohne Sperre, `changing` mit geteiltem Rechtezähler und Wiederholung, `once` mit wählbarer Sperre; die Uhr liest er nach der Sperre |
+| `DesiredStateRecorder.kt` · mehrere Identitäten, Kettenkopf | update | Identitäten aufsteigend nach der Bytefolge der Kennung; die Ereignisse aller Paare hängt er am Ende einmal an, sonst läge der Kettenkopf zwischen zwei Paaren |
 | `Basiskomposition.kt` | update | `CounterStore` an `OrderProcessor`; `CounterStore` ist Pflicht, ohne Vorgabewert; die Testaufrufe ziehen nach |
-| `referenzanwendung/src/messung/`, `harness/sensors/skalierungsmessung.md` | neu / update | Messlauf zu P9; kein Gate, kein Stempel; Aufruf in der Beschreibung |
-| Fälle in `open-iam-provisioning/src/test/`, ein Fall gegen PostgreSQL in `referenzanwendung/src/durchstich/` | neu | Zellen der Matrix |
+| `AuftragsdurchsatzMessung.kt` in `referenzanwendung/src/durchstich/`, `tools/repo/auftragsmessung.sh`, `tools/repo/auftragsmessung.init.gradle.kts`, `tools/repo/gradle.sh`, `repo.mk`, `harness/sensors/skalierungsmessung.md` | neu / update | Messlauf zu P9 mit `make auftragsmessung`; kein Gate, kein Stempel. Er liegt im Quellsatz `durchstich`, weil er dessen Archiv und das Speicherziel nutzt; die Build-Datei bleibt unverändert |
+| `SperrfolgeTest.kt`, `AuftragstransaktionenTest.kt`, `Sperrprotokoll.kt` in `open-iam-provisioning/src/test/` | neu | P1 bis P4, P7, P8, P10 und P14; die übrigen Tests des Moduls reichen `counters` |
+| `SperrfolgeAmPortTest.kt` in `referenzanwendung/src/test/` | neu | P4 am Objektport und am Löschprotokoll |
+| `AuftragssperrfolgeDurchstichTest.kt`, `Sperrhalt.kt`, `Speicherziel.kt` in `referenzanwendung/src/durchstich/` | neu | P5, P6, P7 und P10 gegen PostgreSQL |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Art der Sperre:** geteilt; erhöhend allein, wenn die Transaktion `account` oder `account_of` ändert. Sie liest
@@ -174,6 +179,15 @@ davor.
 
 Fällt der Durchsatz mit
 unveränderten Konten in P9 um mehr als ein Zehntel, geht der Befund vor der Closure an den Architect.
+
+**Stand am Code zu P4 und P6:**
+
+- Das Löschen einer Identität über den Objektport endet mit `POLICY_UNAVAILABLE`, bevor ein Teilnehmer läuft. P4 prüft
+  am Port das Ändern und das Anwenden des Löschprotokolls; das Löschen je Ziel prüft der Fall im Modul.
+- Eine wartende Prozessinstanz sperrt die Transaktion des Objektports nicht: Sie schreibt das Ereignis und legt neue
+  Instanzen an, die wartenden setzt die Ereignisverarbeitung nach dem Commit fort.
+- Mit neuem Konto hält `VERIFIED` den Rechtezähler erhöhend; das Überholen wartet dort, nicht an einer Zeile. Die Folge
+  Objektzeile vor Paar belegt P6 deshalb am unveränderten Konto gegen eine Transaktion, die Konto und Paar sperrt.
 
 **Satztabelle:**
 
