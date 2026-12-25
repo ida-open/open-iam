@@ -291,12 +291,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) und
-[slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) (erfüllt am 2026-12-22)
-liegen in `done/`, ebenso [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md), der die
-gemeinsame
-Prüfung der Angabe in `blf-model` baut und dieselben Doubles ändert — alle ändern die Doubles und Verträge in
-`blf-testing`, die auch dieser Slice ändert. Dazu:
+[slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) (erfüllt am 2026-12-22) und
+[slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) liegen in `done/`; slice-602 baut die
+gemeinsame Prüfung der Angabe in `blf-model`, und beide ändern die Doubles und Verträge in `blf-testing`, die auch
+dieser Slice ändert.
+[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) ist
+kein Vorgänger: Er ändert allein `blf-api` und dessen Tests; beide laufen nicht zugleich. Dazu:
 [slice-420](../done/wave-011-testabdeckung/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) liegt in
 `done/` und ist auf `main` gemergt (die KDocs des Ist stehen dort);
 [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) liegt nicht in `in-progress/`, oder beide
