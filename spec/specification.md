@@ -5485,22 +5485,21 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Ereignisgrundlage, folgt ihr frischer Befehl Nr. 4 g) (SPEC-124) und nicht `execute`. Ein Kern
      ohne Standwahl bindet keine Befehlsart unter Nr. 4. Erreicht ein Schritt unter Nr. 4 die Ausführung ohne
      diese Bindung, folgt er dem `EVALUATION_ERROR`-Pfad und nie `execute`.
-   - c) `commandId` folgt deterministisch aus `instanceId`, `stepId` und der Ordnungszahl des Befehls im Schritt.
-     Bei `APPLY_COMMAND` nach Nr. 4 steht anstelle der Ordnungszahl die festgeschriebene Wegwechselzahl.
-     Für 0 bleibt die bisherige Kennung `<instanceId>:<stepId>:0` erhalten. Einer Wiederholung am selben erreichten
-     Schritt entspricht dieselbe Kennung. Ein nach bestätigtem Wegwechsel erneut erreichter Schritt erhält eine
-     neue. Ein Rollback verbraucht keine Zahl. Activities behalten die Kennungen nach SPEC-462 Nr. 5 und
-     nach der Ordnungszahl ihrer Befehle. Eine Wiederholung liefert das erste `CommandResult` ohne Inhaltsvergleich
-     (SPEC-443 Nr. 6). Sie ändert nichts Rechterelevantes und sperrt den Rechtezähler deshalb geteilt (SPEC-386
-     Nr. 6): Hat der Schritt ihn vorab erhöhend gesperrt und findet er danach die Aufzeichnung der `commandId`,
-     beginnt er nach dem Rollback mit geteilter Sperre neu. Verlangt umgekehrt der Schritt eine Erhöhung, während er
-     geteilt sperrt, beginnt er mit erhöhender Sperre neu, weil keine Transaktion den Rechtezähler nach einer
-     späteren Sperre nimmt (SPEC-386 Nr. 6). Die Ausführung bis zu einem solchen Neubeginn zählt nicht gegen
-     `TRANSACTION_MAX_ATTEMPTS` (SPEC-441 Nr. 2 e)); Konflikte vor und nach ihm zählen gemeinsam. Die Wechsel der
-     Sperre zählen je Ausführung des Schritts, gleich ob eine Wiederholung oder das Ergebnis des Schritts sie
-     auslöst: Höchstens `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) Wechsel beginnen neu. Verlangt der Schritt danach einen
-     weiteren, endet die Ausführung ohne Wirkung mit `CONFLICT` und ist ein gescheiterter Versuch nach `retryPolicy`
-     (SPEC-462 Nr. 7).
+   - c) `commandId` folgt deterministisch aus `instanceId`, `stepId` und der Ordnungszahl des Befehls im Schritt. Bei
+     `APPLY_COMMAND` nach Nr. 4 steht anstelle der Ordnungszahl die festgeschriebene Wegwechselzahl. Für 0 bleibt die
+     bisherige Kennung `<instanceId>:<stepId>:0` erhalten. Einer Wiederholung am selben erreichten Schritt entspricht
+     dieselbe Kennung. Ein nach bestätigtem Wegwechsel erneut erreichter Schritt erhält eine neue. Ein Rollback
+     verbraucht keine Zahl. Activities behalten die Kennungen nach SPEC-462 Nr. 5 und nach der Ordnungszahl ihrer
+     Befehle. Eine Wiederholung liefert das erste `CommandResult` ohne Inhaltsvergleich (SPEC-443 Nr. 6). Sie ändert
+     nichts Rechterelevantes und sperrt den Rechtezähler deshalb geteilt (SPEC-386 Nr. 6): Hat der Schritt ihn vorab
+     erhöhend gesperrt und findet er danach die Aufzeichnung der `commandId`, beginnt er nach dem Rollback mit geteilter
+     Sperre neu. Verlangt umgekehrt der Schritt eine Erhöhung, während er geteilt oder ausschließlich ohne Erhöhung
+     sperrt, beginnt er mit erhöhender Sperre neu, weil keine Transaktion den Rechtezähler nach einer späteren Sperre
+     nimmt (SPEC-386 Nr. 6). Die Ausführung bis zu einem solchen Neubeginn zählt nicht gegen `TRANSACTION_MAX_ATTEMPTS`
+     (SPEC-441 Nr. 2 e)); Konflikte vor und nach ihm zählen gemeinsam. Die Wechsel der Sperre zählen je Ausführung des
+     Schritts, gleich ob eine Wiederholung oder das Ergebnis des Schritts sie auslöst: Höchstens
+     `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) Wechsel beginnen neu. Verlangt der Schritt danach einen weiteren, endet die
+     Ausführung ohne Wirkung mit `CONFLICT` und ist ein gescheiterter Versuch nach `retryPolicy` (SPEC-462 Nr. 7).
    - d) **Kein eigener Principal:** Während eine Activity läuft, weist jeder Driving Port des Frameworks einen ändernden
      Aufruf aus ihrem Ausführungskontext mit `ACCESS_DENIED` ab, unmittelbar nach `NOT_INITIALIZED` und vor jeder
      anderen Prüfung, auch ein Port, dessen Abschnitt diesen Code nicht nennt. Die Abweisung ist keine Entscheidung der
@@ -7412,33 +7411,41 @@ schon besteht, gelten bei jeder.
    Nr. 10) und der `assignmentRevision`; sie lesen danach den Stand nach dem Commit des vorigen Halters, sonst folgt der
    Serialisierungsfehler mit Wiederholung. Welche Sperre eine Transaktion braucht, bestimmt sie vorab aus dem aktiven
    Modell, den aktiven Regelständen und den Abbildungen; nach der Sperre vergleicht sie deren Versionen und beginnt bei
-   einer Abweichung neu. So ergeben zwei Änderungen, die nur zusammen einen Vorteil bilden, nie beide eine Bestätigung,
+   einer Abweichung neu. Kann eine Transaktion, die ein `account` oder eine `account_of` ändert, den Bedarf so nicht
+   bestimmen, erhöht sie. So ergeben zwei Änderungen, die nur zusammen einen Vorteil bilden, nie beide eine Bestätigung,
    und eine Änderung wird nie neben einer Aktivierung oder Abbildung festgeschrieben, die ihren Wert erst zur Eingabe
    macht, ohne diese zu sehen. Jede andere ändernde Transaktion des Mandanten sperrt den Zähler als erste Anweisung
-   geteilt, sodass eine Aktivierung oder geänderte Abbildung erst nach ihr festgeschrieben wird; eine wartende Erhöhung
-   hat Vorrang vor später angeforderten geteilten Sperren. Die Prüfung nimmt außerdem den Zähler der Zuordnungen
-   (SPEC-348 Nr. 7). Die erste Anweisung bezeichnet die erste der Facharbeit. Der technische Schutz der Modulbindung am
-   Transaktionseingang nach SPEC-441 Nr. 2 i) steht vor dieser Reihenfolge. **Sperrreihenfolge** jeder Transaktion, auch
-   der, die eine Löschung aus dem Löschprotokoll anwendet (SPEC-125 g) (7)): Rechtezähler, Mandantensatz, Schlüssel der
-   `commandId` (SPEC-443), Katalogeintrag des Pakets (SPEC-005 Nr. 4 b)), Organisationszähler, Zähler der Zuordnungen,
-   Quellenzähler, `assignmentRevision`, Zielzähler (SPEC-424 Nr. 3), Objektzeilen (aufsteigend nach `typeId` und
-   Kennung, SPEC-441 Nr. 4 b)), Köpfe der Abhängigkeiten externer Entscheidungen (aufsteigend nach Schlüssel, SPEC-653
-   Nr. 2 f)), die Zeile des Siegelschlüssels (SPEC-236 Nr. 7), gebundene Tresoreinträge (SPEC-236 Nr. 8 j)),
-   Korrelationskennungen (aufsteigend, SPEC-462 Nr. 6 d)), Prozessinstanzen (aufsteigend nach `instanceId`), Datensätze
-   eines externen Moduls (aufsteigend nach Tabelle und Schlüssel; ausgenommen die eines `OrderStore` der Fachdomäne und
-   eines `DriftHandler`, die sie nach denen der Bibliothek schreiben, SPEC-446 Nr. 7 d)), die Sperrzeile der Bereiche
-   (SPEC-675 Nr. 3 d)), Zielbindungen (aufsteigend nach `bindingId`), Einträge der Bereiche (aufsteigend nach
-   Primärschlüssel), weitere Datensätze der Provisionierungsbibliothek (Ressourcen aufsteigend nach `resourceId`),
-   zuletzt der Kettenkopf des Audits (SPEC-123 b)), vor ihm in der Transaktion der Installation, die eine Abweisung
-   erfasst, die Zeile des Zählers der Abweisungen (SPEC-352 Nr. 7 e)); das Merkmal des Brokers (SPEC-492 Nr. 7) folgt,
-   wo eine Transaktion es geteilt sperrt, unmittelbar auf den Mandantensatz. Eine Übergabe, die ein Ziel entfernt,
-   verwirft dessen Aufträge vor der Sperrzeile (SPEC-357 Nr. 3); sie hält den Rechtezähler ausschließlich, sodass keine
-   andere ändernde Transaktion des Mandanten daneben läuft. Die Sperren führen die Ports nach SPEC-441 und SPEC-446;
-   keine nimmt den Rechtezähler, während sie eine der folgenden Sperren hält, sodass kein Deadlock zwischen ihnen
-   entsteht. Beide Kompositionen teilen die Datenhaltung (SPEC-122 a)), auch der Calculation-Consumer. Bei der
-   Kandidatenwahl nach SPEC-401 sperrt die Transaktion das auslösende Objekt vor der Versionslesung. Weitere durch die
-   ausgewerteten Befehlsfelder bestimmte Objekte sperrt sie nach der Wahl, untereinander nach der angegebenen
-   Reihenfolge. Ein daraus entstehender Deadlock ist `CONFLICT` mit Rollback und Wiederholung nach SPEC-441 Nr. 2.
+   geteilt, der Abschluss einer Activity mit mehreren Befehlen ausschließlich ohne Erhöhung (SPEC-462 Nr. 5 g)), sodass
+   eine Aktivierung oder geänderte Abbildung erst nach ihr festgeschrieben wird; eine wartende Erhöhung hat Vorrang vor
+   später angeforderten geteilten Sperren. Die Prüfung nimmt außerdem den Zähler der Zuordnungen (SPEC-348 Nr. 7). Die
+   erste Anweisung bezeichnet die erste der Facharbeit. Der technische Schutz der Modulbindung am Transaktionseingang
+   nach SPEC-441 Nr. 2 i) steht vor dieser Reihenfolge. **Sperrreihenfolge** jeder Transaktion, auch der, die eine
+   Löschung aus dem Löschprotokoll anwendet (SPEC-125 g) (7)), beim Abschluss einer Activity mit mehreren Befehlen nach
+   dem Rechtezähler allein je Befehl: Rechtezähler, Mandantensatz, Schlüssel der `commandId` (SPEC-443), Katalogeintrag
+   des Pakets (SPEC-005 Nr. 4 b)), Organisationszähler, Zähler der Zuordnungen, Quellenzähler, `assignmentRevision`,
+   Zielzähler (SPEC-424 Nr. 3), Objektzeilen (aufsteigend nach `typeId` und Kennung, SPEC-441 Nr. 4 b)), Köpfe der
+   Abhängigkeiten externer Entscheidungen (aufsteigend nach Schlüssel, SPEC-653 Nr. 2 f)), die Zeile des
+   Siegelschlüssels (SPEC-236 Nr. 7), gebundene Tresoreinträge (SPEC-236 Nr. 8 j)), Korrelationskennungen (aufsteigend,
+   SPEC-462 Nr. 6 d)), Prozessinstanzen (aufsteigend nach `instanceId`), Zielpaare des IAM (aufsteigend nach `subjectId`
+   und `targetId`), je Paar danach seine Aufträge (aufsteigend nach `desiredVersion`) und sein Nachweis der Anlage
+   (`AccountCreation`); schreibt die Provisionierungsbibliothek die Aufträge über den `OrderStore` des IAM (SPEC-674 Nr.
+   3 a)), folgen diese Zeilen auf die der Bibliothek (SPEC-446 Nr. 7 d)), Datensätze eines externen Moduls (aufsteigend
+   nach Tabelle und Schlüssel; ausgenommen die eines `OrderStore` der Fachdomäne und eines `DriftHandler`, die sie nach
+   denen der Bibliothek schreiben, SPEC-446 Nr. 7 d)), die Sperrzeile der Bereiche (SPEC-675 Nr. 3 d)), Zielbindungen
+   (aufsteigend nach `bindingId`), Einträge der Bereiche (aufsteigend nach Primärschlüssel), weitere Datensätze der
+   Provisionierungsbibliothek (Ressourcen aufsteigend nach `resourceId`), zuletzt der Kettenkopf des Audits (SPEC-123
+   b)), vor ihm in der Transaktion der Installation, die eine Abweisung erfasst, die Zeile des Zählers der Abweisungen
+   (SPEC-352 Nr. 7 e)); das Merkmal des Brokers (SPEC-492 Nr. 7) folgt, wo eine Transaktion es geteilt sperrt,
+   unmittelbar auf den Mandantensatz. Eine Übergabe, die ein Ziel entfernt, verwirft dessen Aufträge vor der Sperrzeile
+   (SPEC-357 Nr. 3); sie hält den Rechtezähler ausschließlich, sodass keine andere ändernde Transaktion des Mandanten
+   daneben läuft. Bestimmt erst die Folge einer Löschung weitere Objekte, etwa die `account` einer Identität, sperrt
+   eine Transaktion, die den Rechtezähler erhöht, sie auch nach den Zielpaaren: Keine andere ändernde Transaktion des
+   Mandanten läuft daneben. Die Sperren führen die Ports nach SPEC-441 und SPEC-446; keine nimmt den Rechtezähler,
+   während sie eine der folgenden Sperren hält, sodass kein Deadlock zwischen ihnen entsteht. Beide Kompositionen teilen
+   die Datenhaltung (SPEC-122 a)), auch der Calculation-Consumer. Bei der Kandidatenwahl nach SPEC-401 sperrt die
+   Transaktion das auslösende Objekt vor der Versionslesung. Weitere durch die ausgewerteten Befehlsfelder bestimmte
+   Objekte sperrt sie nach der Wahl, untereinander nach der angegebenen Reihenfolge. Ein daraus entstehender Deadlock
+   ist `CONFLICT` mit Rollback und Wiederholung nach SPEC-441 Nr. 2.
 7. **Rollen und Zuweisungen** ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) h)): Berechtigungsnamen einer
    Identität verleihen ihre nicht beendeten Zuweisungen, auch noch nicht begonnene, jede für ihren Gültigkeitszeitraum.
    Ein Name kommt hinzu, wenn es einen Zeitraum gibt, in dem er nachher und nicht vorher verliehen ist, und entfällt im
@@ -10254,14 +10261,22 @@ timeoutPolicy     { stepTimeoutSeconds }
      Datenhaltung. Änderungen von Rechten, Aktivierungen und das Sperren des Mandanten warten nicht auf sie. Das
      Framework bricht sie nicht ab; was sie außen tut, begrenzt sie selbst mit einer Frist unter der des Schritts.
    - g) **Abschluss:** Nach der Rückkehr führt eine Transaktion alle Befehle nach SPEC-401 in ihrer Reihenfolge aus und
-     schreibt den Übergang der Instanz; beides wirkt gemeinsam oder gar nicht. Sie nimmt die Sperren nach SPEC-386 Nr.
-     6, bestimmt aus allen Befehlen, und prüft Lease samt Frist, Mandant und Abbruch erneut. Jeder Befehl wird am Stand
-     dieser Transaktion geprüft, auch auf eigene Vorteile, mit den Urhebern der Instanz und der Parameter. Hat die
-     Activity keinen Befehl gegeben, schreibt sie allein den Übergang. Bei `CONFLICT` und beim Wechsel der Sperre
-     (SPEC-401 Nr. 3 c)) wiederholt das Framework allein den Abschluss mit denselben Befehlen, höchstens so oft wie dort
-     und nach SPEC-441 Nr. 2 e), ohne die Activity zu rufen. Ist der Mandant gesperrt, wirkt nichts, und die Instanz
-     bleibt unverändert. Nach dem Aufheben und dem Ablauf der Lease ruft der nächste Durchlauf die Activity erneut (h));
-     der unterbrochene zählt nicht als Versuch (SPEC-454 Nr. 3 c)).
+     schreibt den Übergang der Instanz; beides wirkt gemeinsam oder gar nicht. Als erste Anweisung sperrt sie den
+     Rechtezähler, bestimmt aus allen Befehlen: erhöhend, wenn einer es verlangt; sonst bei mehreren Befehlen
+     ausschließlich ohne Erhöhung (`EXCLUSIVE`, SPEC-441 Nr. 3 a)) und bei höchstens einem geteilt. Diese Sperre genügt
+     jedem Befehl, der eine schwächere braucht. Zeigt sich erst bei der Ausführung, dass einer die Erhöhung verlangt,
+     beginnt der Abschluss nach SPEC-401 Nr. 3 c) mit erhöhender Sperre neu und wechselt nicht zurück: Eine Aufzeichnung
+     seiner Befehle findet er nie vor, weil sie zusammen mit dem Übergang der Instanz festgeschrieben wird. Die übrigen
+     Sperren nimmt jeder Befehl bei seiner Ausführung; über mehrere Befehle hinweg folgen sie nicht der Reihenfolge nach
+     SPEC-386 Nr. 6, was hier unschädlich ist, weil keine andere ändernde Transaktion des Mandanten daneben läuft; ein
+     Deadlock mit einer Transaktion, die den Rechtezähler nicht sperrt, ist `CONFLICT` und wiederholt allein den
+     Abschluss. Sie prüft Lease samt Frist, Mandant und Abbruch erneut. Jeder Befehl wird am Stand dieser Transaktion
+     geprüft, auch auf eigene Vorteile, mit den Urhebern der Instanz und der Parameter. Hat die Activity keinen Befehl
+     gegeben, schreibt sie allein den Übergang. Bei `CONFLICT` und beim Wechsel der Sperre (SPEC-401 Nr. 3 c))
+     wiederholt das Framework allein den Abschluss mit denselben Befehlen, höchstens so oft wie dort und nach SPEC-441
+     Nr. 2 e), ohne die Activity zu rufen. Ist der Mandant gesperrt, wirkt nichts, und die Instanz bleibt unverändert.
+     Nach dem Aufheben und dem Ablauf der Lease ruft der nächste Durchlauf die Activity erneut (h)); der unterbrochene
+     zählt nicht als Versuch (SPEC-454 Nr. 3 c)).
    - h) **Erneuter Aufruf:** Nach Ausnahme, Fristablauf, Absturz oder einem Abschluss ohne Wirkung ruft der nächste
      Durchlauf die Activity mit derselben `commandId` erneut, auch wenn der letzte nicht als Versuch zählt (SPEC-401 Nr.
      3 e) (3)). Nach Fristablauf kann der frühere Aufruf dabei noch laufen, auch in einem anderen Replikat. Die Activity
@@ -14553,10 +14568,11 @@ Veröffentlichung (SPEC-121 Nr. 3); Nr. 6 blockiert nach seiner eigenen Regel.
    Zweite serielle Grenze je Mandant ist der Rechtezähler (SPEC-386 Nr. 6): Jede Transaktion, die ihn erhöht, hält ihn
    bis zum Commit, nicht nur eine rechterelevante Änderung (SPEC-386 Nr. 1), auch die Aktivierung eines
    Berechtigungsmodells und Lebenszyklus-Befehle (SPEC-386 Nr. 6). Der Bericht nennt für jede Transaktion, die den
-   Zähler erhöht und committet, Haltezeit (von der Sperre bis zum Commit) und Wartezeit (von der Anforderung der Sperre,
-   bis sie erhalten ist) je als p50, p95 und p99 in Millisekunden und ihre Zahl. Eine abgebrochene Transaktion
-   (Serialisierungsfehler, Versionsabweichung mit Neubeginn) zählt nicht; ihre Wiederholung ist eine eigene Transaktion
-   mit eigener Haltezeit und Wartezeit. Erhöht keine Transaktion des Laufs den Zähler, nennt der Bericht die Zahl 0.
+   Zähler erhöht oder ausschließlich sperrt und committet, Haltezeit (von der Sperre bis zum Commit) und Wartezeit (von
+   der Anforderung der Sperre, bis sie erhalten ist) je als p50, p95 und p99 in Millisekunden und ihre Zahl. Eine
+   abgebrochene Transaktion (Serialisierungsfehler, Versionsabweichung mit Neubeginn) zählt nicht; ihre Wiederholung ist
+   eine eigene Transaktion mit eigener Haltezeit und Wartezeit. Erhöht keine Transaktion des Laufs den Zähler, nennt der
+   Bericht die Zahl 0.
    Einen Zielwert haben beide Größen nicht. Der Vorrat der Verbindungen (SPEC-441 Nr. 2 h) (1) bis (3)) steht auf der
    ausgelieferten Grundeinstellung; der Bericht nennt seine Werte. Das
    Lastprofil läuft in einem Mandanten; die Last mehrerer Mandanten misst es nicht. Der Bericht (JSON und JUnit XML)
@@ -36940,3 +36956,5 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-25 | Klargestellt: Einen ändernden Aufruf aus dem Ausführungskontext einer Activity weist jeder Driving Port unmittelbar nach `NOT_INITIALIZED` mit `ACCESS_DENIED` ab, auch die der Hintergrundarbeit; dort endet der Aufruf damit unverändert. Ein Audit-Ereignis entsteht dabei nicht (SPEC-401 Nr. 3 d), SPEC-486 Nr. 1 b) und Nr. 3, SPEC-531 Nr. 3) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-25 | Module mit Activities: Das Modul ist der Ort, aus dem die Klasse der registrierten Activity geladen ist; das Testkit prüft für Anwendungen, dass es keinen Driving Port nennt, und in den Hauptquellen dieses Repositorys steht keine Activity (SPEC-401 Nr. 3 d), SPEC-299 Nr. 2 g), SPEC-082 `ARCH-NEG-19`, SPEC-057 SEC-57) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
 | 2026-12-25 | Rückführung, Codes der Ausführung: Ein widerrufener oder kompromittierter Tresorschlüssel ist `PSEUDONYMIZATION_UNAVAILABLE`, ein gelöschtes Objekt `OBJECT_NOT_FOUND`, ein Attribut ohne Wert `REIDENTIFICATION_NOT_POSSIBLE`; gelesen wird der geltende Stand, und das Löschen des Objekts lässt die Freigabe bis zu ihrem Ablauf bestehen (SPEC-237 Nr. 5, SPEC-239 Nr. 3 h) und Nr. 4, SPEC-241 Nr. 3) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
+| 2026-12-25 | Sperren im Abschluss einer Activity: Er sperrt vorab allein den Rechtezähler, bei mehreren Befehlen mindestens ausschließlich; die übrigen Sperren nimmt jeder Befehl selbst. Die Sperre wechselt höchstens zur erhöhenden; der Lastbericht nennt auch Transaktionen mit ausschließlicher Sperre (SPEC-462 Nr. 5 g), SPEC-386 Nr. 6, SPEC-401 Nr. 3 c), SPEC-203 Nr. 1) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
+| 2026-12-25 | Sperrreihenfolge um Zielpaare, Aufträge und Nachweise der Anlage des IAM ergänzt; eine Transaktion, die ein Konto ändert und den Bedarf nicht bestimmen kann, erhöht den Rechtezähler (SPEC-386 Nr. 6) ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
