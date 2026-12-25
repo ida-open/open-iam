@@ -68,7 +68,7 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         failing: TransactionScope = TransactionScope.Tenant(unavailable),
         tenants: TenantRegistry = registry,
     ) = OrderProcessor(
-        UnavailableFor(uow, failing), records, objects, relations, listOf(binding), clock, audit, tenants,
+        UnavailableFor(uow, failing), records, objects, relations, listOf(binding), clock, audit, tenants, counters,
         groupSize = groupSize, random = NO_JITTER,
         standCauses = objects.standCauses,
     )

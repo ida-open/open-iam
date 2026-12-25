@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -15,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.iam.api.AccountRule
@@ -67,6 +69,8 @@ data class ProvisioningTargetBinding(
  * (SPEC-225 Nr. 3 b) (1)). Der Auftrag trägt `causes` und `correlationId` der Meldung. Das Verwerfen eines früheren
  * Auftrags schreibt in dieser Transaktion ein Ereignis `PROVISIONING_DECISION` mit `DISCARDED` und `SUPERSEDED` und der
  * `correlationId` der Meldung ([OrderWriter]).
+ * Die Paare sperrt eine Meldung aufsteigend nach `subjectId` und `targetId`, je Paar danach seinen Auftrag; die
+ * Ereignisse aller Paare hängt sie danach an, weil der Kettenkopf des Audits zuletzt steht (SPEC-386 Nr. 6).
  * Grenze: `DELETED` ergibt `DISABLED` ohne Zuordnung; ein Löschauftrag entsteht nie (SPEC-225 Nr. 4, der Port kennt
  * kein `accountDelete`).
  */
@@ -77,11 +81,11 @@ class DesiredStateRecorder(
     private val directory: IdentityDirectory,
     bindings: List<ProvisioningTargetBinding>,
     private val clock: Clock,
-    audit: AuditWriter,
+    private val audit: AuditWriter,
     ids: () -> UUID = UUID::randomUUID,
     private val assignsRoles: Boolean = true,
 ) : DesiredStateParticipant {
-    private val bindings = bindings.groupBy { it.tenantId }
+    private val bindings = bindings.sortedBy { it.targetId }.groupBy { it.tenantId }
     private val orders = OrderWriter(records, audit, clock, ids)
 
     /** Der Sollzustand des Kontos mit den Zuordnungen, die er verlangt (SPEC-225 Nr. 2). */
@@ -93,6 +97,7 @@ class DesiredStateRecorder(
         val causes: CauseSet,
         val correlationId: String,
         val personIds: List<String>,
+        val events: MutableList<AuditEventDraft>,
     )
 
     override fun changed(
@@ -102,18 +107,21 @@ class DesiredStateRecorder(
         causes: CauseSet,
         correlationId: String,
     ) {
-        for (identityId in identityIds.distinct().sorted()) {
+        val events = mutableListOf<AuditEventDraft>()
+        for (identityId in identityIds.distinct().sortedBy(UUID::toString)) {
             val identity = objects.find(tx, tenantId, IDENTITY_TYPE_ID, identityId, forUpdate = false) ?: continue
             val lifecycle = checkNotNull(directory.lifecycle(tx, tenantId, identityId)) {
                 "Identität $identityId ohne Lebenszyklus"
             }
             val intent = intent(lifecycle, entitlements(tx, tenantId, identityId)) ?: continue
-            val report = Report(tenantId, causes, correlationId, directory.personIds(tx, tenantId, identityId))
+            val report =
+                Report(tenantId, causes, correlationId, directory.personIds(tx, tenantId, identityId), events)
             for (binding in bindings[tenantId].orEmpty()) {
                 val desired = desired(binding.mapping, identityId, identity.properties, intent) ?: continue
                 record(tx, report, binding, desired)
             }
         }
+        if (events.isNotEmpty()) audit.append(tx, TransactionScope.Tenant(tenantId), events)
     }
 
     /** `PLANNED`: kein Auftrag, die Identität hat in keinem Ziel ein Konto (SPEC-225 Nr. 2). */
@@ -195,12 +203,9 @@ class DesiredStateRecorder(
         val version = (pair?.desiredVersion ?: 0) + 1
         advancePair(tx, tenantId, binding, obj, pair, version)
         if (latest != null && latest.state in SUPERSEDE_NOW && !latest.outcomeUnknown) {
-            val discarded = OrderStateMachine.discard(latest)
             val actor = if (report.causes.origins == setOf(CauseOrigin.DELETION) && report.causes.unknown &&
                 report.causes.actors.isEmpty()) Actor("system", "bootstrap") else Actor("system", "provisioning-worker")
-            check(orders.write(tx, tenantId, latest, discarded, report.correlationId, actor)) {
-                "Auftrag änderte sich trotz Sperre des Paars"
-            }
+            report.events += orders.supersede(tx, latest, report.correlationId, actor)
         }
         records.insert(
             tx,

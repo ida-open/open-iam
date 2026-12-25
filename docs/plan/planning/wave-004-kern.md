@@ -118,7 +118,7 @@ vergessen wird.
 | [slice-775](done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Gestörten Mandanten im Prozess-Worker überspringen | SPEC-486, SPEC-454 |
 | [slice-777](open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) | Gestörten Mandanten in den übrigen Läufen überspringen | SPEC-486, SPEC-531 |
 | [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) | Eingaben einer Activity auf der Ereignisgrundlage | SPEC-401, SPEC-441 |
-| [slice-785](in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) | Provisionierungsaufträge in der festgelegten Sperrfolge bearbeiten | SPEC-386, SPEC-441, SPEC-119, SPEC-365, SPEC-301, SPEC-440 |
+| [slice-785](done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) | Provisionierungsaufträge in der festgelegten Sperrfolge bearbeiten | SPEC-386, SPEC-441, SPEC-119, SPEC-365, SPEC-301, SPEC-440 |
 | [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) | Mandantensperre während eines Provisionierungsauftrags beachten | SPEC-301, SPEC-210, SPEC-119 |
 | [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) | Module mit Activities ohne Driving Ports prüfen | SPEC-082, SPEC-401, SPEC-299 |
 | [slice-804](done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) | Gehaltene Körper ohne Treffer in process-proof-check melden | SPEC-082, SPEC-005 |
@@ -436,6 +436,13 @@ vergessen wird.
   Log ohne Klartext sowie erfolgreicher Wiederholung nach Wiederherstellung (`slice-225`).
 - [slice-273](done/slice-273-audit-verifier-und-kanonische-governance.md) bindet den AuditVerifier und die
   kanonische Governance-Hashform (CO-004 Teil 4b).
+- aus `slice-785` weiter offen: Hängt ein `MutationParticipant` sein Audit in `applied` an, hält er den Kettenkopf vor
+  den Sperren der Teilnehmer nach ihm (`SPEC-386` Nr. 6, `SPEC-440` Nr. 5 n)). Ein Zyklus mit einer Transaktion eines
+  weiteren Moduls bleibt möglich; PostgreSQL bricht eine Seite ab, sie wiederholt, verloren geht nichts. Vorschlag des
+  [Reviews](../../reviews/2026-12-25-slice-785-review.md) (F-1): `applied` gibt die Ereignisse zurück. Trigger: Der
+  Architect entscheidet, spätestens vor dem Start des Slice, der neben der Provisionierung einen zweiten Teilnehmer
+  bindet. Ebenso offen (F-6): Hält eine lange Transaktion den Rechtezähler eines Mandanten ausschließlich, wartet
+  `runDue` über alle Mandanten dort ohne Zeitgrenze. Trigger: Der Betrieb meldet solche Wartezeiten.
 
 ### Sichtung des Beobachtungs-Registers
 
@@ -635,7 +642,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-806](open/slice-806-decideforauthorization-in-process-proof-check-halten.md), dieser nicht neben
     slice-642, slice-743 oder slice-784, weil alle `soll.tsv` ändern.
   - Sperrfolge der Provisionierung:
-    [slice-785](in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) →
+    [slice-785](done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) →
     [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md), dieser auch nach
     der Freigabe von Lastenheft 0.136.0. Beide vor slice-660 (`wave-016-fachdomaenenunabhaengiges-blf`) und nicht neben
     slice-777, slice-785 möglichst davor; slice-297 wartet auf keinen von beiden.

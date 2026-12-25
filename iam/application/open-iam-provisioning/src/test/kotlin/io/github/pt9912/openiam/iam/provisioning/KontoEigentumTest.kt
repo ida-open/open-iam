@@ -142,7 +142,7 @@ class KontoEigentumTest : ProvisioningFixture() {
         account("fremd", stableId = "S1")
         assign()
 
-        OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant),
+        OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), counters,
             random = NO_JITTER, standCauses = objects.standCauses, lookupKeys = FakeLookupKeys("k-1"))
             .runProvisioning(tenant)
 
@@ -396,7 +396,12 @@ class KontoEigentumTest : ProvisioningFixture() {
         val desired = TargetObject(identity, "user", TypedValue.Text("ada@example.org"), state = TargetObjectState.ACTIVE)
         val order = pendingOrder(identity, desired)
             .copy(state = OrderState.VERIFIED, verification = Verification(clock.now, externalId, emptyList(), state))
-        return uow.execute(TransactionScope.Tenant(tenant)) { Accounts(objects, relations, records, clock, standCauses = objects.standCauses).verified(it, order) }
+        val accounts = Accounts(objects, relations, records, clock, standCauses = objects.standCauses)
+        return uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val change = accounts.change(tx, order, forUpdate = true)
+            if (change != null) accounts.write(tx, change)
+            change?.replaced == true
+        }
     }
 
     /**

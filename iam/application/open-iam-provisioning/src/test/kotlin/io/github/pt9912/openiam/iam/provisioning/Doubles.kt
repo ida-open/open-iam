@@ -5,6 +5,9 @@ import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -125,6 +128,26 @@ class MemoryUnitOfWork(private val stores: List<Snapshottable>) : UnitOfWork {
             throw failure
         }
     }
+}
+
+/**
+ * Rechtezähler des Falls: `ADVANCE` erhöht den Stand des Mandanten. [onLock] läuft bei jeder Anforderung mit ihrer Art,
+ * vor der Wirkung, etwa um eine Wartezeit an der Sperre zu stellen.
+ */
+class MemoryCounters : CounterStore {
+    var onLock: (CounterMode) -> Unit = {}
+    private val rights = mutableMapOf<TenantId, Long>()
+
+    override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
+        check(tx.scope == TransactionScope.Tenant(tenantId) && counter == CounterKey.Rights && expected == null)
+        onLock(mode)
+        if (mode == CounterMode.ADVANCE) rights[tenantId] = rights(tenantId) + 1
+        return rights(tenantId)
+    }
+
+    fun rights(tenantId: TenantId): Long = rights[tenantId] ?: 0
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("kein Tilgungsfall")
 }
 
 /** Ein Verzeichnis, in dem die genannten Mandanten `ACTIVE` sind, für die Fälle, die den Zustand nicht prüfen. */

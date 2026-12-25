@@ -26,7 +26,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
     private val adminGrant = TargetGrant("REALM_ROLE", "admin")
     private val auditor = TargetGrant("REALM_ROLE", "auditor")
     private val withAuditor = binding.copy(mapping = mapping.copy(positiveList = mapping.positiveList + auditor))
-    private val auditorWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(withAuditor), clock, audit, activeTenants(tenant), random = NO_JITTER, standCauses = objects.standCauses))
+    private val auditorWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(withAuditor), clock, audit, activeTenants(tenant), counters, random = NO_JITTER, standCauses = objects.standCauses))
     private val held = setOf("editor", "viewer")
 
     private fun reject(code: String) = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, code)
@@ -85,7 +85,7 @@ class RevocationOutcomeTest : ProvisioningFixture() {
             mapping = mapping.copy(entitlements = listOf(EntitlementGrants("reports.read", listOf(viewerGrant, editorGrant, adminGrant)))),
         )
         val holdRecorder = DesiredStateRecorder(objects, relations, records, directory, listOf(granting), clock, audit)
-        val holdWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(granting), clock, audit, activeTenants(tenant), random = NO_JITTER, standCauses = objects.standCauses))
+        val holdWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(granting), clock, audit, activeTenants(tenant), counters, random = NO_JITTER, standCauses = objects.standCauses))
         managed().also { target.users.getValue("u-1").roles += held }
         directory.set(identity, DirectoryState.DISABLED, DirectoryReason.SECURITY_HOLD)
 

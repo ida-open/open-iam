@@ -16,7 +16,7 @@ class OrderTransitionConflictTest : ProvisioningFixture() {
     private val work = IamBackgroundWork.PROVISIONING_ORDER
 
     private fun port(attempts: Int) = OrderProcessor(
-        uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant),
+        uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), counters,
         random = NO_JITTER, transactionAttempts = attempts,
         standCauses = objects.standCauses,
     )

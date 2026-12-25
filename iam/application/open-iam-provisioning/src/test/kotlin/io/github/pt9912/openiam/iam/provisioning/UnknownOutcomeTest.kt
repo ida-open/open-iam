@@ -19,7 +19,7 @@ private class RevokingWorld(val other: String, window: Duration? = null) : Provi
     private val own = binding.copy(
         mapping = mapping.copy(positiveList = mapping.positiveList + TargetGrant("REALM_ROLE", "writer")), visibilityWindow = window,
     )
-    private val ownProcessor = OrderProcessor(uow, records, objects, relations, listOf(own), clock, audit, activeTenants(tenant),
+    private val ownProcessor = OrderProcessor(uow, records, objects, relations, listOf(own), clock, audit, activeTenants(tenant), counters,
         random = NO_JITTER, standCauses = objects.standCauses)
     val ziel get() = target
     val otherKey = "revoke:REALM_ROLE:$other"
