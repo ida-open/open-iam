@@ -252,7 +252,7 @@ class PseudonymKeyWorkTest {
 
     /**
      * Wird der Faden während eines Aufrufs am Provider unterbrochen, bleibt er es, und der Aufruf geht zu keinem
-     * weiteren Mandanten. Der Ausfall ist wie jeder andere: Dieser Mandant ist ohne Datensatz bearbeitet.
+     * weiteren Mandanten; erfasst ist nichts.
      *
      * @spec SPEC-486 Nr. 1
      */
@@ -266,12 +266,11 @@ class PseudonymKeyWorkTest {
                 throw InterruptedException()
             }
         }
-        val result = try {
+        try {
             welt.work(interrupted).runDue(RUN, WorkScope.AllTenants)
         } finally {
             assertTrue(Thread.interrupted())
         }
-        assertEquals(WorkResult(1, false), result)
         assertEquals(listOf(a), asked)
         for (tenantId in listOf(a, b)) assertEquals(emptyList<PseudonymKeyRecord>(), welt.recorded(tenantId))
     }

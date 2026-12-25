@@ -47,8 +47,8 @@ Niemand arbeitet sie ab, und kein Port zeigt sie. Bis dahin gilt:
   vorher abgeschlossene Läufe, und die gibt es erst mit C.
 - Ein Wechsel ohne Vernichtung ist sicher: Der alte Schlüssel bleibt lesbar, neue Werte entstehen unter dem neuen.
   Einträge unter einem widerrufenen oder kompromittierten Tresorschlüssel lassen sich bis C nicht zurückführen.
-- `docs/user/pseudonymisierung.md` sagt das an der Stelle, die den Wechsel beschreibt. B engt den Satz ein, C entfernt
-  ihn.
+- `docs/user/pseudonymisierung.md` nennt beim Wechsel die dauerhafte Regel: vernichten erst nach abgeschlossenen Läufen,
+  ein Lauf in `PENDING` genügt nicht. Den Baustand nennt die Anwenderdokumentation nicht; er steht hier.
 - Weder DoD noch Tags noch Matrix führen hier den Migrationsauftrag aus
   [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c) als belegt.
 
@@ -95,7 +95,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       in den Zweig.
 - [ ] `SPEC-495` trägt mindestens einen bestandenen Fall mit `@spec`-Tag, der ihren Wortlaut prüft; die
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
-- [ ] `docs/user/pseudonymisierung.md` nennt die Grenze aus §1.
+- [ ] `docs/user/pseudonymisierung.md` nennt die Regel zum Vernichten aus §1, ohne Baustand.
 - [ ] `make port-signaturen-check` ist grün; der Signaturstand ändert sich allein um den Eintrag
       `PSEUDONYMIZATION_CONFIGURATION_INVALID` in `ErrorCode`
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) Nr. 4).
@@ -133,10 +133,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `ReferenzschemaTest.kt` (`referenzanwendung`) | update | Tabellenmenge des Referenzschemas |
 | `blf/core/blf-security/src/test/`, `blf/testing/blf-testing/src/test/` | neu | Unit-Zellen: `PseudonymAbgleichTest`, `PseudonymLaufanlageTest` und `PseudonymKeyWorkTest` am Speicher der Tests (`AbgleichWelt`), `PseudonymizationRunWorkerTest` im Kern |
 | `komposition/Basiskomposition.kt` (`referenzanwendung`) | update | Abgleich, Worker und Intervall binden; kommt zuletzt |
-| `referenzanwendung/src/durchstich/` | neu | A5, A9 und A16 |
+| `referenzanwendung/src/durchstich/` | neu | A5, A9 und A16: `PseudonymSchluesselabgleichDurchstichTest` an `ProtectedValuesFixture` |
+| `KompositionsStartTest.kt` (`referenzanwendung`) | update | A16 ohne Schlüsselverwaltung, A7 an der Komposition |
 | `tools/repo/process-proof/soll.tsv` | update | abgeleiteter Stand nach geänderter Komposition |
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | Nachrüsten der Lauftabelle |
-| `docs/user/pseudonymisierung.md` | update | Grenze aus §1 |
+| `docs/user/pseudonymisierung.md`, `docs/referenzanwendung/identity-provider-und-active-directory.md` | update | Regel zum Vernichten aus §1; Worker und Abstand der Komposition |
 | `harness/README.md`, `harness/sensors/durchstich.md`, `harness/sensors/integration-test.md` | update | neue Fälle der Targets (`AGENTS.md` §4) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
@@ -162,7 +163,7 @@ ist noch keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einhei
 | A13 | Siegelzeile, offen aus slice-409: Sicht führt V2 lesbar, aber nicht aktiv; `keys` nennt zur `keyId` der Zeile einen anderen Zweck; Zeile fehlt | die Zeile bleibt; kein erster Datensatz mit anderem Zweck als `VAULT`; die fehlende Zeile entsteht mit dem aktiven Schlüssel; jede andere Änderung derselben Sicht wird erfasst | Unit | Wechsel auf den jüngsten statt den aktiven; Zweck ungeprüft |
 | A14 | `runDue`: Abgleich fällig, daneben Läufe in `PENDING`, auch fremder Mandanten; Abgleich nicht fällig; zweiter Aufruf derselben Instanz, während der erste läuft; Faden während eines Aufrufs am Provider unterbrochen | `WorkResult(1, false)`, dann `WorkResult(0, false)`; der zweite Aufruf bearbeitet nichts; nach dem Unterbrechen folgt kein weiterer Mandant, und der Faden bleibt unterbrochen; Läufe unverändert | Unit | `more` zählt Läufe, die noch niemand ausführt; der Worker dreht leer; Anspruch ohne Wirkung; Unterbrechen verschluckt |
 | A15 | Datenbank ohne Lauftabelle nachgerüstet, mit erfasstem Bestand | Schema gleich dem neu erzeugten, samt der nullbaren Spalten `total`, `unreadable` und `cursor`; Bestand und Zeile unverändert | Integration | Spalte `destroyed_key_id` bzw. `unreadable` fehlt im Paar |
-| A16 | Start der Komposition mit und ohne Provider; Schlüsselwechsel im laufenden Betrieb | mit Provider erfasst der Worker nach dem Start und nach dem Intervall (gesteuerte Uhr); ohne läuft kein Abgleich | E2E | Worker nicht gestartet; Abgleich allein beim Start |
+| A16 | Start der Komposition mit und ohne Provider; Schlüsselwechsel im laufenden Betrieb | mit Provider erfasst der Worker nach dem Start und nach dem Intervall (gesteuerte Uhr); ohne gibt es weder Abgleich noch Worker | E2E; ohne Schlüsselverwaltung Unit | Worker ruft nicht auf; Abgleich allein beim Start |
 | A17 | `keys` nennt eine Kennung doppelt, einmal mit `destroyedAt`, und eine außerhalb der Form; daneben ein vernichteter `MAC`-Schlüssel; danach ist die Liste richtig | für die doppelte und die ungültige kein Datensatz, kein Ereignis, kein Lauf; der andere vernichtete ist mit Ereignis und Läufen erfasst; der nächste Abgleich holt die Vernichtung der doppelten nach | Unit | erster Eintrag gewinnt; die ganze Liste wird verworfen |
 
 **Satztabelle:**

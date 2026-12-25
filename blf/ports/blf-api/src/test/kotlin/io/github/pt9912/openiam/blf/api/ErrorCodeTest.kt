@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * Die Fehlercodes der Verweisfunktionen, der führenden Quelle, des Mandantenkontexts, der Gleichheitsauswahl, der
- * Zuordnung, der Konfiguration der Pseudonymisierung, der Betreiberbindung und der IAM-Ports (Mandanten, Verantwortliche,
- * Lebenszyklus, Principals, Quellen) stehen in der Menge; ihre Namen sind der Wert nach außen.
+ * Zuordnung, der Konfiguration der Pseudonymisierung, der Betreiberbindung und der IAM-Ports (Mandanten,
+ * Verantwortliche, Lebenszyklus, Principals, Quellen) stehen in der Menge; ihre Namen sind der Wert nach außen.
  */
 class ErrorCodeTest {
     private val referenceCodes = listOf(
@@ -119,7 +119,8 @@ class ErrorCodeTest {
 
     @Test
     fun `eine BlfException ohne Meldung traegt den Namen des Codes`() {
-        val codes = referenceCodes + sourceCodes + iamPortCodes + queryCodes + identityCodes + pseudonymCodes + bindingCodes
+        val codes = referenceCodes + sourceCodes + iamPortCodes + queryCodes + identityCodes +
+            pseudonymCodes + bindingCodes
         codes.forEach { assertEquals(it, BlfException(ErrorCode.valueOf(it)).message) }
     }
 }

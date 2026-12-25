@@ -55,11 +55,7 @@ class PseudonymKeyWork(
     private val reconciledAt = ConcurrentHashMap<TenantId, Instant>()
 
     init {
-        if (interval !in MIN_INTERVAL..MAX_INTERVAL) {
-            throw InitializationFailed(
-                ErrorCode.PSEUDONYMIZATION_CONFIGURATION_INVALID, parameter = "PSEUDONYM_KEY_CHECK_INTERVAL",
-            )
-        }
+        validateInterval(interval)
     }
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
@@ -162,6 +158,15 @@ class PseudonymKeyWork(
 
         private val MIN_INTERVAL: Duration = Duration.ofSeconds(1)
         private val MAX_INTERVAL: Duration = Duration.ofSeconds(300)
+
+        /** Weist einen Abstand außerhalb von 1 s bis 300 s ab. */
+        fun validateInterval(interval: Duration) {
+            if (interval !in MIN_INTERVAL..MAX_INTERVAL) {
+                throw InitializationFailed(
+                    ErrorCode.PSEUDONYMIZATION_CONFIGURATION_INVALID, parameter = "PSEUDONYM_KEY_CHECK_INTERVAL",
+                )
+            }
+        }
 
         /** `TRANSACTION_MAX_ATTEMPTS` (SPEC-445). */
         private const val TRANSACTION_MAX_ATTEMPTS = 5

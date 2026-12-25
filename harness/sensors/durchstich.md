@@ -170,6 +170,12 @@ Die Schlüsselbestandsprobe prüft die Wartekante konkurrierender Siegelbindunge
 wartenden Schreiber. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu
 und erhält vorhandene Betreiberbindungen.
 
+`PseudonymSchluesselabgleichDurchstichTest` fährt den Abgleich des Schlüsselbestands der Basiskomposition: zwei
+gleichzeitige Abgleiche, Abbruch nach jedem Schreiben und vor dem Commit, den Beginn des Löschlaufs während eines
+offenen Abgleichs, Widerruf und Kompromittierung eines Schlüssels samt Sichten, unter denen keine Mutation eine Form
+bildet, eine Instanz mit älterer Sicht im aktiven, gesperrten und vorgemerkten Mandanten und den Worker mit
+gesteuerter Uhr. Die Fälle prüfen die angelegten Läufe in `PENDING`. · seit slice-280
+
 Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall.
 Sie beobachtet vorgemerkte Zugriffe bis vor Ablauf ihrer Gültigkeit sowie Mandantengrenze, Rolle und Identität
 in beiden Richtungen, Ruhen nach einem Zuordnungswechsel und die Fehlerweitergabe bei nicht lesbarer Quelle.
