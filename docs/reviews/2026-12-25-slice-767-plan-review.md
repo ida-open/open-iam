@@ -121,3 +121,35 @@ Zelle ohne Gegenstand · Zweiter Weg nicht genannt · Berührung nicht genannt
 (slice-642, slice-296, slice-434 und slice-280 in `done/`) und der Nutzer den Bau freigibt. Eine Nachschau ist nicht
 nötig, wenn die Wortlaute unverändert übernommen werden. Mit F-1 und F-2 wächst der Umfang; die in §4 genannte
 Rückführung, `lastCode` mit Port, Speicher und DDL als eigener Slice voraus, trennt sauber (W18, W22).
+
+## Review-Report: Nachschau zum Plan slice-774 — 2026-12-25
+
+**Review-Art:** Plan, Nachschau auf §1 bis §4 und auf den Schnitt aus slice-767 · **Gegenstand:** slice-774 und
+slice-767 auf `2919ccd0f` · **Skill:** `.harness/skills/reviewer.md` @ Version 18 · **Modell:** claude-opus-5-6
+
+Nur gelesen: kein Gate, kein Testlauf. Grundlage ist der Bericht `2026-12-25-slice-767-plan-review.md`.
+
+| Gegenstand | Ausgang |
+|---|---|
+| slice-774 §1, §2 | ohne Befund; einzeln lieferbar, Ausschlüsse mit Träger |
+| slice-774 §3: W18, W22, Satztabelle | ohne Befund; jeder Satz zu `lastCode` in SPEC-004 hat Zelle oder Träger |
+| slice-774 §4 | ohne Befund; slice-296 ist über slice-642 gedeckt |
+| F-1, F-3, F-4 in slice-767 | behoben: W21, W23, W5, Absatz „Abfrage und Lesung“ |
+| F-2, F-6 in slice-774 | behoben: W22, Migrationspaar, Anleitung; W18 mit beiden Wegen |
+| F-5 | behoben: Pflicht mit roter Mutation in slice-522 |
+| F-7 | behoben in beiden Plänen |
+
+## Finding
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | LOW | Beim Schnitt ging in slice-767 `signaturstand.txt` verloren; er stand allein in der entfernten Zeile zu `lastCode`. slice-767 ändert weiter `ProcessReadCauses.kt` und den Port der Abfrage in `blf-api`. | SPEC-532 | slice-767 §3, Dateitabelle | ja — `make port-signaturen-check` | Beim Schnitt verlorene Datei |
+
+**Wortlaut N-1,** slice-767 §3, Dateitabelle, erste Spalte der Zeile zu `ProcessStepEvaluation.kt`:
+
+> `ProcessStepEvaluation.kt` in `blf-engine`, `ProcessReadCauses.kt` in `blf-api`, `signaturstand.txt`
+
+Sonst ging nichts verloren.
+
+**Verdikt:** slice-774 ist baubar, sobald slice-642, slice-434 und slice-280 in `done/` liegen und der Nutzer den Bau
+freigibt. N-1 betrifft allein slice-767 und blockiert nicht.

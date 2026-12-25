@@ -137,7 +137,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/` (neue Klasse) | neu | Warten: Entscheidung und Signal außerhalb von `ProcessKernel`, der nahe an der Grenze von 600 Zeilen steht (`SPEC-178` bis `SPEC-181`) |
 | `ProcessKernel.kt`, `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `StepFailure.kt`, `StepDeferralSignals.kt` ebenda | update | Aufruf vor der Wahl und vor dem Regelergebnis, Buchung ohne Versuch, Grenze |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`: Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), ihr Port in `blf-api` | update | offene Einträge, Aktivierungsauftrag und Aufträge je Objekt |
-| `ProcessStepEvaluation.kt` in `blf-engine`, `ProcessReadCauses.kt` in `blf-api` | update | Lesungen auch bei gescheiterter Auswertung |
+| `ProcessStepEvaluation.kt` in `blf-engine`, `ProcessReadCauses.kt` in `blf-api`, `signaturstand.txt` | update | Lesungen auch bei gescheiterter Auswertung |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Abfrage an den Prozesskern |
 | `ProcessStepDeferralTest`, `ProcessDeferralWorld`, neue Klasse in `blf-process` | update / neu | W6, W7, W10 und W17 erweitern den Bestand; übrige Zellen der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Zellen der Stufe E2E |
