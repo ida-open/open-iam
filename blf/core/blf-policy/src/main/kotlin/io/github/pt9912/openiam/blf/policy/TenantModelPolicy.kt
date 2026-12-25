@@ -289,7 +289,7 @@ class TenantModelPolicy private constructor(
 
     private fun evaluate(
         rules: ModelRules, request: PolicyRequest, view: PolicyReadView,
-    ): PolicyDecision = attempt { PolicyDecision(rules.decide(request, view)) }
+    ): PolicyDecision = attempt { PolicyDecision(rules.decide(request, view.checked(request.tenantId))) }
 
     private fun attempt(work: () -> PolicyDecision): PolicyDecision {
         val started = nanoTime()
