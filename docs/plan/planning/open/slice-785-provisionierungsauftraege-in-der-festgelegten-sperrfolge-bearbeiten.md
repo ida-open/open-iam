@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (Übernahme) · `SPEC-365` Nr. 3 · `SPEC-440` Nr. 5 l) — im Slice nicht geändert; den Satz zu `SPEC-386` Nr. 6 legt der
 Architect vorher fest (§4).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-785.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
