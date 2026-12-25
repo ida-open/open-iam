@@ -114,7 +114,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `CheckedStores.kt` (`blf-engine` → `blf-model`) | Move, danach update | öffentlich; dazu eine Hülle um `ObjectVersionProvenanceStore`. Der Move steht in einem eigenen Commit |
-| Aufrufer der Hülle in `blf-engine` | update | Importe |
+| Aufrufer der Hülle in `blf-engine` | update | Importe, auch in `CheckedRecalculationStore.kt` und `RecalculationCatchup.kt`; die Hülle um `RecalculationStore` bleibt in `blf-engine` und nutzt `StoreAnswers` aus `blf-model` |
 | `ProcessStandwahl.kt`, `OriginalStateValues.kt`, `ProcessEventStep.kt` (`blf-process`) | update | Lesen über die Hülle; die Antwort von `LockedObjects` wird geprüft |
 | `DefaultCommandLedger.kt`, `AuditIssuerKeyRecord.kt` (`blf-security`) | update | fremde Aufzeichnung und fremder Audit-Eintrag zählen nicht |
 | Tests in `blf-model-tests`, `blf-process` und `blf-security` | neu / update | Fälle zur Matrix mit einem Double, das die fremde Zeile einstreut; die Tests der Hülle bleiben in `blf-engine` |

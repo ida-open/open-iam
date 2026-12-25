@@ -114,6 +114,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresRecalculationBlocks.kt`, `PostgresRecalculationInputs.kt`, `PostgresRecalculationBlockUpgrade.kt`, `META-INF/open-iam/postgresql-base.yaml`) | update | Abbildung und Upgrade; das Schema kommt aus der neutralen Definition |
 | `tools/repo/recalculation-block-upgrade.sh`, `docs/referenzanwendung/registry-text-upgrade.md` | update | Ablauf des Upgrades und seine Beschreibung |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationBlockNotes.kt`, `RecalculationBlockAccess.kt`, `RecalculationRightCheck.kt`, `RecalculationInputs.kt`, `RecalculationScheduler.kt` | update | neue Form schreiben und lesen, Wirkung gleich |
+| `CheckedRecalculationStore.kt` in `blf-engine`, dazu `CheckedRecalculationStoreTest.kt` | update | `blockKeysBySites` in der Hülle gegen fremde Zeilen aus [slice-783](../in-progress/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md); ohne eigene Umsetzung reicht sie die Antwort ungeprüft durch (H1) |
 | `blf/testing/blf-testing/src/test/`, `blf/core/blf-engine/src/test/`, `blf/adapters/driven/blf-persistence-postgresql/src/test/`, `blf/adapters/driven/blf-persistence-postgresql/src/integration/`, `referenzanwendung/src/durchstich/` | update | Zellen; vorhandene Fälle auf die neue Form |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -128,6 +129,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | V6 | Beitrag und offener Eintrag mit `sameValue` wahr; mit falsch; Bestand ohne das Feld | unverändert zurück; unverändert; falsch | das Feld geht verloren; fehlend wird zu wahr | U, I |
 | V4 | `eraseTenant` nach `PERS-CT-26` | 4, dann 2, dann 0; keine Zeile halb; anderer Mandant unberührt | Beiträge zählen als eigene Zeilen; Beiträge bleiben zurück | U, I |
 | V5 | Vermerk mit jeder Form des Ausgangswerts nach `PERS-CT-25` | portabler Zugang liefert jede; `blockKeysBySites` liefert ihre Schlüssel, ohne den Wert zu lesen | Suche endet mit `IllegalStateException` bei einem Listenwert | U, I |
+| H1 | `blockKeysBySites` liefert der Engine einen Schlüssel eines anderen Mandanten, allein und neben eigenen | der fremde fehlt, die eigenen bleiben; ein Logeintrag ohne Wert und Kennung | Antwort ungeprüft durchgereicht | U |
 | W1 | Berechnung zu Gunsten; Grenze überschritten; danach weiterer Auftrag mit neuen und mit schon bekannten Urhebern | ein Beitrag an der Regel, `revision` 0, `rejected` falsch, Urheber vereinigt; bei bekannten Urhebern kein Schreiben | Urheber ersetzt statt vereinigt; Schreiben ohne Änderung | U |
 | W2 | wie W1, danach ergibt die Berechnung `baseline`; danach einen anderen Wert, der niemandem nützt | beendet; bleibt unbestimmt | Ende, weil kein Beitrag `rejected` ist | U |
 | W3 | `blockId` beim Anlegen, bei einer Ergänzung, nach Ende und erneutem Anlegen | neu; gleich; neu | Kennung je Schreiben neu; Kennung aus Objekt und Attribut gebildet | U |
@@ -148,6 +150,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | (5): Die Werte setzt das Upgrade oder das Einspielen, bevor eine Berechnung läuft | B1 bis B3 |
 | (5): Die nächste Berechnung, die besteht, beendet ihn | Ausnahme: [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md) (`POL-E2E-061` (i), (j)) |
 | Nr. 8 e): `revision` am offenen Eintrag | W4, V3 |
+| `SPEC-300` Nr. 5: fremde Zeile verworfen, bevor etwas entsteht | H1 |
 | Nr. 8 e), Nr. 9 a): `sameValue` an Eintrag und Beitrag | V6 für die Form; setzen: [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md); Wirkung: [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md) |
 | Nr. 8 e): `contributions` allein an berechneten Attributen, nach Nr. 8 d) | V3 für die Form; Inhalt: [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) |
 | `SPEC-441` Nr. 6 e): Regeln von `blockKeysBySites`, Gleichheit zweier Stellen | V2, V5 |

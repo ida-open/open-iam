@@ -65,28 +65,28 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Neuberechnung:** Fremde Aufträge, Vermerke und offene Urheber sind weder Kandidat noch Treffer, und die eigenen
+- [x] **Neuberechnung:** Fremde Aufträge, Vermerke und offene Urheber sind weder Kandidat noch Treffer, und die eigenen
       laufen (Q1 bis Q7).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -239,7 +239,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Aufwand:** Bei einem fehlerhaften Adapter liest `due` hinter fremden Aufträgen mehrfach und sperrt sie bis zum
-  Ende der Transaktion; die Aufträge anderer Mandanten warten so lange. — **Ausgang:** bei der Closure.
+  Ende der Transaktion; die Aufträge anderer Mandanten warten so lange. Beim Verdoppeln sperrt `due` ebenso eigene
+  Aufträge über die Gruppengröße hinaus, ohne sie zu liefern; sie bleiben unverändert fällig, und andere Worker
+  überspringen sie bis zum Ende der Transaktion. — **Ausgang:** weiter offen und akzeptiert. Es setzt einen Adapter
+  voraus, der fremde Zeilen liefert; der mitgelieferte tut das nicht. Die Übernahme ist eine kurze Transaktion ohne
+  Berechnung, kein Auftrag geht verloren, und die Zahl der Lesungen wächst nur noch mit dem Logarithmus.
 
 ## 7. Closure-Notiz
 
@@ -255,7 +259,55 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure am 2026-12-25.** Die Neuberechnung verwirft Aufträge, Vermerke, offene Urheber und Aktivierungsaufträge eines
+anderen Mandanten, bevor daraus etwas entsteht, und liest hinter ihnen weiter, sodass die eigenen laufen. Eine
+vertragswidrige Seite ergibt `PERSISTENCE_UNAVAILABLE`.
+
+- **E2E und Matrix:** Kein E2E-Lauf: Der Zweig ändert gegenüber `main` keine Datei nach `SPEC-542` Anm. 10 Nr. 7, die
+  [Verifikation](../../../reviews/2026-12-25-slice-783-verifikation.md) bestätigt es. Die Matrix ist mit
+  `make spec-abdeckung` neu erzeugt, 0 Befunde. Von `main` kamen danach allein Pläne.
+- **Was hat funktioniert:** Eine Hülle im Konstruktor jedes Lesers genügt; die Klassen dahinter blieben unverändert. Das
+  Weiterlesen steht mit `ownPage` einmal, auch für die Relationen aus
+  [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Die Liste der
+  Aufrufer aus der Nachschau des Plans stimmte beim Start.
+- **Was ging anders als geplant:**
+  - `MutationReadView` passte nicht auf `RecalculationStore`; gemeinsam sind allein die Regeln in `StoreAnswers`.
+  - Das Weiterlesen selbst hatte Fehler. Ein Kreis aus fremden Seiten endete nie (Review F-1), und `due` erhöhte seine
+    Grenze um die Zahl der fremden: 5000 fremde Aufträge kosteten bei Gruppengröße 1 5001 Lesungen (F-2). Jetzt endet
+    jeder Kreis mit `PERSISTENCE_UNAVAILABLE`, und `due` verdoppelt die Grenze.
+- **Review und Verifikation:** [Nachschau des Plans](../../../reviews/2026-12-25-slice-783-plan-nachschau.md)
+  eingearbeitet, [Review](../../../reviews/2026-12-25-slice-783-review.md) frei,
+  [Verifikation](../../../reviews/2026-12-25-slice-783-verifikation.md) frei. F-1 bis F-3 sind umgesetzt, V-1 steht in
+  §6.
+- **Lerneintrag, benannte Lücke:** Der Plan sagte, dass hinter verworfenen Zeilen weitergelesen wird, nicht, wann das
+  endet und was es kostet. Eine Abwehr gegen einen fehlerhaften Adapter darf sich auf dessen übrigen Vertrag nicht
+  verlassen; sie braucht ihre eigene Grenze.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Liest Code hinter vertragswidrigen Antworten weiter, nennt §3
+  die Abbruchbedingung und die Zahl der Lesungen als eigene Zellen; ein Fall lässt den Speicher im Kreis antworten.
+- **Verkörpert:** nichts.
+- **Beobachtungs-Register:** neu
+  [Weiterlesen ohne eigene Grenze](../observations/BEO-ALL/weiterlesen-ohne-eigene-grenze/evidence/slice-783.md) (F-1,
+  F-2). `BEO-ALL/benannt-statt-gebaut-ohne-traeger` ohne Beleg: keine Zelle ohne Fall. F-3 und V-1 ohne Eintrag: im
+  Slice genannt.
+- **Folge-Slices:** keiner neu. Eine neue Lesung am Port geht ungeprüft durch die Hülle, bis diese sie nennt. Die Pläne,
+  die solche Lesungen bauen, sind ergänzt:
+  [slice-625](../open/slice-625-beitraege-eines-vermerks-speichern.md) und
+  [slice-626](../open/slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md). Ebenso nennen
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md),
+  [slice-637](../open/slice-637-portablen-zugang-zu-vermerken-verlangen.md) und
+  [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) die Hülle.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Der Beleg im Register liegt vor. Die Prüfung der
+  Wellen-Closure steht aus.
+- **Risiko aus §6:** weiter offen und akzeptiert; Ausgang dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make integration-test`; die Stempel gelten auf `678e64b24` weiter | `2215d411b` | 0 |
+| `make process-proof-check`, `make test`, `make contract-test`, `make spec-abdeckung` | `7f7ebb0e9` | 0 |
+| `make stempel-check`, `make gates` | `678e64b24` | 0 |
+| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
