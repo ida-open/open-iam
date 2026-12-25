@@ -720,7 +720,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-303.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-571 und
     slice-602 → slice-446; slice-602 →
-    [slice-782](in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) → slice-743. slice-446 und
+    [slice-782](in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) → slice-743. slice-446
+    und
     slice-782 können nebeneinander laufen. slice-743 steht nach slice-782, weil beide `TenantAllowlist.kt`, das Double
     und die Szenarien ändern und slice-782 `actor` und `WARN` einführt. In dieser Welle wartet kein Slice auf slice-743;
     er liegt vor ihrer Closure in `done/`, weil slice-712 in `wave-005-iam` den Stand der Installation braucht.

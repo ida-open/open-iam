@@ -10,7 +10,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Welle:** [wave-004-kern](../wave-004-kern.md) —
-[slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut darauf auf und liegt vor der Closure der
+[slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut darauf auf und liegt vor der
+Closure der
 Welle in `done/`.
 
 **Bezug:**
@@ -40,7 +41,8 @@ Freigeberschlüssel, und eine Liste mit Zeichen, die ein Audit-Ereignis nicht f�
 Aktivierungen zu sperren.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-446-plan-review.md), F-1): aus
-[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md); die Nummern 11 und
+[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md); die
+Nummern 11 und
 12 behalten hier ihre Zahl.
 
 - Nr. 11, **Handelnder der Freigeberschlüssel:** `TenantAllowlist` setzt `changedBy ?: SYSTEM` und übernimmt damit auch
