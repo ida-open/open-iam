@@ -54,6 +54,8 @@ Die Roadmap verankert den ersten produktiven Schreiber am `OrganisationPort`.
 
 **Abgrenzung**
 
+- `IDN-E2E-002` — [slice-754](slice-754-datierung-und-dienstidentitaeten-im-e2e-belegen.md), weil ein Teilfall das
+  produktive Löschen einer Vorgesetzten braucht.
 - Die Identitätsanlage mit Organisationsbezug und die Benennung einer Verantwortlichen trägt
   [slice-462](slice-462-identitaetsanlage-und-verantwortung-anbinden.md), weil diese
   Befehle am `IdentityPort` beginnen. Produktive Löschung einer Identität samt Restore liegt bei
