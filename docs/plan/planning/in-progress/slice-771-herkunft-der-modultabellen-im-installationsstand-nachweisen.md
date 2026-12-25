@@ -120,7 +120,7 @@ Aussagen-Berührung steht hier gar nicht.
 | H4 | Nachweis fehlt, auch weil seine Tabelle fehlt, nennt das Artefakt nicht, ist widersprüchlich oder von einem anderen Stand; Tabellen leer | je `IN_USE` | Integration | fehlende Zuordnung zählt als leer |
 | H5 | Artefakt nachweislich ohne Tabellen | `DEREGISTERED` | Integration | wie unbekannt behandelt |
 | H6 | Tabelle von zwei Artefakten getragen, belegt | beide `IN_USE` | Integration | allein dem ersten zugeordnet |
-| H7 | Migration mit unvollständigem Ausgangsinventar; Schemaänderung scheitert | kein neuer Nachweis; Schema und Nachweis unverändert | Integration | Nachweis in eigener Transaktion |
+| H7 | Migration mit unvollständigem Ausgangsinventar; Schemaänderung scheitert; übergebenes Skript beendet die Transaktion, auch mit einem Fehler danach | kein neuer Nachweis; Schema und Nachweis unverändert; bei beendeter Transaktion Abbruch mit Anweisung an den Betreiber, Nachweis unverändert | Integration | Nachweis in eigener Transaktion; Ende der Transaktion nicht geprüft |
 | H8 | Sicherung ohne Nachweis zurückgespielt | `IN_USE`, bis die Übernahme mit dem Inventar des Sicherungsstands gelingt | Integration | Katalog der aktuellen Anwendung genügt |
 | H9 | Übernahme oder Migration, während in der Datenbank eine Tabelle mit einem der Präfixe des Frameworks steht, die weder das Grundschema noch die Zuordnung nennt | kein Nachweis; der Fehler nennt die Tabelle; Schema und Nachweis unverändert | Integration | allein geprüft, ob genannte Tabellen vorhanden sind |
 | H10 | je Upgrade-Target aus den Festlegungen unten, vorher mit Nachweis; danach eine Zeile allein in der neuen Tabelle | Nachweis führt die neue Tabelle; `deregister` ist `IN_USE` | Integration | Target schreibt den Nachweis nicht fort |
@@ -151,6 +151,11 @@ Nachweis. Start und Austragen lesen den Systemkatalog nicht.
 - H12 und H13 belegen zwei Sätze aus `SPEC-256` Nr. 1, die der Satztabelle fehlten.
 - H13 gilt auch ohne gültigen Nachweis davor; dann zählt jede Tabelle als neu zugeordnet. Führt der Bestand noch kein
   Modulverzeichnis, ist kein Modul ausgetragen, und die Prüfung entfällt.
+- Jedes übergebene DDL (`adopt`, `adoptModules`, `migrate`, `migrateModules`, Formtabellen der Werte) läuft über
+  `ProvisioningScript`: Ein Sicherungspunkt davor belegt danach, dass die Transaktion noch dieselbe ist, auch nach einem
+  Fehler im Skript. Das DDL der Prozessaktivierung weist `CreateOnlyProcessSchema` schon vorher ab, wenn es anderes als
+  die Anlage der zwei Tabellen enthält. Festgeschriebenes nimmt der Abbruch nicht zurück; Meldung und Anleitung nennen
+  dem Betreiber den Weg über die Sicherung.
 - Der Nachweis der Prozessaktivierung entsteht durch einen direkten Aufruf in `ProcessActivationInstallation.install`
   zwischen DDL und Commit. Ein übergebener Rückruf bräche die Ortsregel von `make process-proof-check`.
 

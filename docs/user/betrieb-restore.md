@@ -466,6 +466,12 @@ Modul seine Schemaressource und seine registrierten Typen. Bestehen Tabellen ein
 deren Layout zusätzlich unter demselben Modulnamen. Ein Modul ohne Tabellen gehört ebenfalls hinein. Archivieren Sie
 `manifest` dieser Zuordnung bei den Installationsunterlagen des Stands.
 
+Das gilt für Tabellen von Typen und Relationen. Eine Tabelle, die in der heutigen Schemaressource eines Moduls fehlt,
+übernehmen Sie aus dem archivierten `manifest` des früheren Stands oder tragen sie von Hand ein. Ihre Zeile lautet
+`table <modul> resource <tabelle> <tabelle>` und steht unter der Zeile `artifact <modul>`. Die Tabellenzeilen eines
+Moduls stehen in der Reihenfolge `object`, `relation`, `resource`, darin nach Kennung und Tabelle. Lesen Sie das
+Ergebnis mit `PostgresModuleInventory.parse`; der Aufruf weist jede andere Form ab.
+
 | Vorgang | Aufruf |
 |---|---|
 | Neue Installation | `PostgresReplayCatalogSetup.newInstallation(inventory, modules)`, nach dem DDL in derselben Transaktion |
@@ -473,7 +479,7 @@ deren Layout zusätzlich unter demselben Modulnamen. Ein Modul ohne Tabellen geh
 | Migration mit Wechsel der Typen oder Relationen | `PostgresReplayCatalogSetup.migrate` mit `PostgresModuleMigration` |
 | Migration allein an anderen Tabellen von Modulen | `PostgresReplayCatalogSetup.migrateModules` |
 
-Beenden Sie davor alle Schreiber und verhindern Sie Neustarts bis zum Abschluss.
+Beenden Sie davor alle Schreiber, verhindern Sie Neustarts bis zum Abschluss und sichern Sie die Datenbank.
 
 `adoptModules` verlangt einen eingerichteten Bestandskatalog, das Inventar des gesicherten Stands und getrennt davon die
 zu übernehmende Zuordnung. Beide müssen gleich sein; die Zuordnung der heutigen Anwendung allein genügt nicht. Übergeben
@@ -490,6 +496,12 @@ Die Bereitstellung bricht ohne Wirkung ab, wenn eine dieser Bedingungen fehlt. D
 Besteht ein Nachweis, verlangt jede Migration seine Zuordnung als Ausgangsstand. Fehlt er, läuft sie ohne ihn und legt
 keinen an. Spielen Sie DDL an Modultabellen nicht von Hand ein: Eine so entstandene Tabelle fehlt im Nachweis, und das
 Austragen prüft sie nur, solange die eingesetzte Fassung des Moduls sie noch anlegt.
+
+Ein übergebenes DDL enthält kein `BEGIN`, `COMMIT` oder `ROLLBACK`; ein `SAVEPOINT` darf es enthalten. Beendet es die
+Transaktion trotzdem, bricht der Lauf mit einer Meldung darüber ab. Was das Skript bis dahin festgeschrieben hat, bleibt
+aber bestehen, und der Nachweis nennt die neuen Tabellen nicht. Halten Sie die Anwendung dann angehalten und tragen Sie
+kein Modul aus. Stellen Sie die Sicherung von vor dem Lauf wieder her, entfernen Sie die Transaktionsanweisungen und
+wiederholen Sie den Lauf. Das gilt ebenso für das DDL des Bestandskatalogs.
 
 Ein Dump enthält den Nachweis gemeinsam mit den Tabellen desselben Stands. Ein Beispiel gibt die Referenzanwendung:
 [Nachweis der Modultabellen](../referenzanwendung/registry-text-upgrade.md#nachweis-der-modultabellen).

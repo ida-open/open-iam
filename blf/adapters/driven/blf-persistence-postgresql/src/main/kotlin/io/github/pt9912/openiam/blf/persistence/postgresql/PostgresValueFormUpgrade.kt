@@ -123,7 +123,7 @@ private class ValueFormUpgradeRun(private val connection: Connection) {
 
     /** Ohne [attributeId] führt der Bestand keinen Wert des Attributs; die Tabelle bleibt leer. */
     private fun install(table: ValueFormTable, attributeId: String?) {
-        connection.createStatement().use { it.execute(table.generatedDdl) }
+        ProvisioningScript.execute(connection, table.generatedDdl)
         check(table.name in PostgresCatalogDigest.tables(connection)) { "Das DDL legte ${table.name} nicht an." }
         if (attributeId == null) return
         val into = "INSERT INTO ${table.name} (tenant_id, id, value_form, key_id, form)"

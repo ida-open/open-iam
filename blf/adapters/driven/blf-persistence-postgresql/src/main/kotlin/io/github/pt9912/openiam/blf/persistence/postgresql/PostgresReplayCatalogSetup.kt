@@ -3,7 +3,10 @@ package io.github.pt9912.openiam.blf.persistence.postgresql
 import java.sql.Connection
 import java.sql.SQLException
 
-/** Bereitstellung des Bestandsnachweises in derselben Transaktion wie das DDL der Installation. */
+/**
+ * Bereitstellung des Bestandsnachweises in derselben Transaktion wie das DDL der Installation. Ein übergebenes DDL, das
+ * diese Transaktion beendet, bricht den Aufruf mit `IllegalStateException` ab ([ProvisioningScript]).
+ */
 object PostgresReplayCatalogSetup {
     /**
      * Bereitstellungsanweisungen für eine neue Installation mit vollständiger Schemadeklaration. Mit [modules] entsteht
@@ -29,7 +32,7 @@ object PostgresReplayCatalogSetup {
         transaction(connection) {
             connection.createStatement().use { statement ->
                 statement.execute(lockAndCheck(installed))
-                statement.execute(catalogDdl)
+                ProvisioningScript.execute(connection, catalogDdl)
                 statement.execute(newInstallation(installed))
             }
         }
@@ -49,7 +52,7 @@ object PostgresReplayCatalogSetup {
         transaction(connection) {
             val database = JdbcRecordSql(connection)
             val present = ModuleOriginProof.exists(database)
-            if (!present) connection.createStatement().use { it.execute(originDdl) }
+            if (!present) ProvisioningScript.execute(connection, originDdl)
             val previous = if (present) validProof(database) else null
             ModuleOriginProof.publish(connection, previous, installed)
         }
@@ -74,7 +77,7 @@ object PostgresReplayCatalogSetup {
         transaction(connection) {
             val database = JdbcRecordSql(connection)
             val previous = installedModules(database, modules)
-            connection.createStatement().use { it.execute(ddl) }
+            ProvisioningScript.execute(connection, ddl)
             if (previous != null) ModuleOriginProof.publish(connection, previous, modules.target)
             proven = previous != null
         }
@@ -109,7 +112,7 @@ object PostgresReplayCatalogSetup {
                 val installed = ReplayCatalogReader(JdbcRecordSql(connection)).inventory()
                 if (installed.manifest != previous.manifest) invalidReplayCatalog()
                 statement.execute(lockAndCheck(previous))
-                statement.execute(ddl)
+                ProvisioningScript.execute(connection, ddl)
                 val removed = (previous.objects.values + previous.relations.values).toSet() -
                     (target.objects.values + target.relations.values).toSet()
                 for (table in removed) requireRetired(connection, table)

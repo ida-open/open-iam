@@ -445,5 +445,9 @@ vor und `MIGRATION` mit der nach dem Paar, dazu in `OPENIAM_MODULE_MIGRATION_DDL
 Transaktionsanweisungen. Schema und Nachweis entstehen in einer Transaktion. Ohne Nachweis läuft allein das Skript, und
 der Lauf meldet das. Ändert ein Paar nur Spalten, bleibt der Nachweis gültig.
 
+Meldet ein Lauf, dass das Skript die Transaktion beendet, können Tabellen ohne Nachweis bestehen. Folgen Sie der
+[Anleitung zum Nachweis](../user/betrieb-restore.md#nachweis-der-modultabellen-einrichten-und-fortschreiben): Sicherung
+wiederherstellen, Transaktionsanweisungen entfernen, Lauf wiederholen.
+
 `make process-activation-upgrade` und `make value-form-upgrade` schreiben einen bestehenden Nachweis selbst fort. Einen
 fehlenden legen sie nicht an; ein widersprüchlicher bricht den Lauf ohne Wirkung ab.
