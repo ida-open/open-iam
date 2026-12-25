@@ -137,8 +137,9 @@ Dateien, die dieser Slice umzieht oder teilt.
 
 **Bindung nach außen:** [slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md)
 startet erst, wenn dieser Slice in `done/` liegt.
-[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) ändert `ReferenceModuleRegistry.kt`; wer
-später startet, arbeitet am neuen Ort.
+[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) ändert `ReferenceModuleRegistry.kt`,
+[slice-771](slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) die Werkzeuge zu
+Schemabereitstellung und Migration; wer später startet, arbeitet am neuen Ort.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

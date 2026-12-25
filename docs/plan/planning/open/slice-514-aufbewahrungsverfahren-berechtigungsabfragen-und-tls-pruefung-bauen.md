@@ -45,9 +45,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Zwei Ports des Kerns ohne Umsetzung in `src/main` bekommen eine: das Aufbewahrungsverfahren des Audits
 (`AuditRetention`, `ARC-056`) mit Archiv, Online-Dauer, Ablauf der Frist und Prüfpunkten und die Berechtigungsabfragen
-(`PolicyQueryPort`, `ARC-084`, Umsetzung in `blf-policy`). Bisher halten nur Testdoubles im Testkit die Verträge.
-Pflichtfälle des Query-Ports sind dabei `SPEC-385` Nr. 4 a) (Vergleich zweier pseudonymisierter Werte über die
-Gleichheitsformen, auch in Abfrage und Erklärung, keine Form in der Erklärung) und `SEC-530` ((a) ohne Form in der
+(`PolicyQueryPort`, `ARC-084`, Umsetzung in `blf-policy`). Die Komposition bindet `CursorKeyProvider`; fehlt er mit
+`blf-policy`, scheitert der Start mit `PORT_NOT_CONFIGURED` (`SPEC-388` Nr. 1). Bisher halten nur Testdoubles im Testkit
+die Verträge. Pflichtfälle des Query-Ports sind dabei `SPEC-385` Nr. 4 a) (Vergleich zweier pseudonymisierter Werte über
+die Gleichheitsformen, auch in Abfrage und Erklärung, keine Form in der Erklärung) und `SEC-530` ((a) ohne Form in der
 Erklärung, (d) Ausfall von `keys` in der Abfrage `POLICY_UNAVAILABLE`), aus
 [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §6. Die
 Erzeugung eines Prüfpunkts und ihren Fall nach `SPEC-222` Nr. 2 c) (slice-558 §3, F58) liefert vorher
@@ -92,12 +93,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Installation Prüfpunkte im Abstand `AUDIT_CHAIN_SIGNING_INTERVAL` und wiederholt nach einem Signaturausfall nach
       `SPEC-222` Nr. 3; `SEC-97` belegt es.
 - [ ] `PolicyQueryPort` hat in `blf-policy` eine Umsetzung, gebunden in der Referenzanwendung; die Vertragsfälle
-      laufen gegen sie. Unter `withinPolicyBudget` laufen Anweisungen über die
-      unbeobachtete Verbindung des Budgets, und den Abbruch setzt allein die Art der Ausnahme, die das Budget verlässt
-      (`SPEC-441` Nr. 2 a), `SPEC-388` Nr. 7 e)): Kein Lesepfad, den die Umsetzung dort neu nimmt, übersetzt eine
-      `SQLException` in eine `RecordViolation`, eine `StoreViolation` oder ein Ergebnis; nimmt sie einen neuen Lesepfad
-      von `PostgresPolicyDataSource`, hält ein Fall in `PostgresAbortedTransactionTest` den Abbruch nach `40001` auf ihm
-      (slice-557 §6, Code-Review F-6).
+      laufen gegen sie. `CursorKeyProvider` ist gebunden und beim Start geprüft (C-1). Unter `withinPolicyBudget` laufen
+      Anweisungen über die unbeobachtete Verbindung des Budgets, und den Abbruch setzt allein die Art der Ausnahme, die
+      das Budget verlässt (`SPEC-441` Nr. 2 a), `SPEC-388` Nr. 7 e)): Kein Lesepfad, den die Umsetzung dort neu nimmt,
+      übersetzt eine `SQLException` in eine `RecordViolation`, eine `StoreViolation` oder ein Ergebnis; nimmt sie einen
+      neuen Lesepfad von `PostgresPolicyDataSource`, hält ein Fall in `PostgresAbortedTransactionTest` den Abbruch nach
+      `40001` auf ihm (slice-557 §6, Code-Review F-6).
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
@@ -138,6 +139,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/main/` | update | Umsetzung von `PolicyQueryPort` nach `ARC-084` |
 | `referenzanwendung/src/main/` | update | Bindung von Aufbewahrungsverfahren und Abfragen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
+
+**Pflichtport der Abfragen** (`SPEC-388` Nr. 1, `SPEC-387` Nr. 7 c)), übernommen aus dem
+[Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md) zu slice-073:
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| C-1 | Komposition mit `blf-policy` ohne `CursorKeyProvider`; Gegenprobe mit ihm | `PORT_NOT_CONFIGURED` mit dem Namen des Ports, vor der ersten Verbindung; Gegenprobe startet | Port nicht geprüft | Unit |
 
 **Übergabe aus** [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md)
 (ausstehender

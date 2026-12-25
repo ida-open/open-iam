@@ -52,8 +52,8 @@ Warten auf die Aufgabe eines Vermerks gebaut; das baut
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Bilden oder Speichern der Quellmengen — [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md).
-- Kein Warten und keine Urheber über berechnete Attribute — gebaut mit
-  [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md).
+- Kein Warten — gebaut mit [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md); keine Urheber über
+  berechnete Attribute — gebaut mit [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
 - Kein Beleg aus dem Rechtezähler (`startRevision`, `ownWrites`) und keine Frist —
   [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md).
 - Keine Änderung an den Ausgängen einer offenen Position —
@@ -116,6 +116,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** etwa 12 Kotlin-Dateien.
 
+Ob eine Aktivierung die Regel eines Attributs einführt oder ändert (`SPEC-401` Nr. 4 a) (5)), liest der Slice aus
+`attributeIds` des Aktivierungsauftrags
+([LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung).a Nr. 4).
+
 **Matrix nach Klassen** (U ist die betroffene Person, X eine unbeteiligte; O ist die Ereignisgrundlage, N der
 gesperrte Stand):
 
@@ -175,8 +179,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet;
-[slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](slice-648-entzug-im-zweifel.md),
-[slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) und
+[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](slice-648-entzug-im-zweifel.md),
+[slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md),
+[slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) (`attributeIds`) und
 [slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md) liegen in `done/`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
