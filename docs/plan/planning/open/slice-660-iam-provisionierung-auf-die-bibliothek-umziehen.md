@@ -45,15 +45,17 @@ Ziel am Keycloak-Connector) ·
 [ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Grenze: `iam` ausgenommen) ·
 [ADR-0226](../../adr/0226-ohne-belegte-teile-sendet-der-connector-nichts.md) (Grenze: `iam` ausgenommen) ·
 [ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md) (Form am Adapter) ·
-[ADR-0236](../../adr/0236-schutzmassnahme-oeffnet-keinen-zugang.md) (`iam` bleibt ausgenommen)
+[ADR-0236](../../adr/0236-schutzmassnahme-oeffnet-keinen-zugang.md) (`iam` bleibt ausgenommen) ·
+[ADR-0238](../../adr/0238-connector-nennt-was-leer-unbeschraenkt-wirkt.md) (`iam` bleibt ausgenommen)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 1 und Nr. 3 ·
 `SPEC-676` Nr. 1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f), Nr. 9 c) · `SPEC-166` · `SPEC-680` Nr. 4 · `SPEC-119`
 Nr. 3 · `SPEC-678` Nr. 1 (Zeitgrenze), `SPEC-135`, `SPEC-013`, `SPEC-162` bis `SPEC-164`, `SPEC-210`, `SPEC-428` Nr. 3
-a) · `SPEC-082`, `SPEC-202` Nr. 6, `SPEC-357` Nr. 2 und Nr. 3, `SPEC-440` Nr. 6 l), `SPEC-386` Nr. 6, `SPEC-428` Nr. 1,
-`SPEC-453` Nr. 1, `SPEC-137` Nr. 11, `SPEC-677` Nr. 3 · `SPEC-451`, `SPEC-531` · `ARC-005`, `ARC-043` · gelesen für
-`RestoreHold`: `SPEC-137` Nr. 11 a), `SPEC-988` Nr. 3 · `SPEC-681`, `SPEC-682` (darin `PRV-CT-225`, Form am Adapter) ·
-`SPEC-139` (`BINDING_VIOLATION`), `SPEC-267` Nr. 11 c), `SPEC-450` Nr. 10 (`TGT-CT-07`)
+a) · `SPEC-082`, `SPEC-202` Nr. 6, `SPEC-357` Nr. 2 und Nr. 3, `SPEC-440` Nr. 6 l), `SPEC-386` Nr. 6, `SPEC-428` Nr.
+1, `SPEC-453` Nr. 1, `SPEC-137` Nr. 11, `SPEC-677` Nr. 3 · `SPEC-451`, `SPEC-531` · `ARC-005`, `ARC-043` · gelesen für
+`RestoreHold`: `SPEC-137` Nr. 11 a), `SPEC-988` Nr. 3 · `SPEC-681`, `SPEC-682` (darin `PRV-CT-225`, Form am Adapter,
+und `PRV-CT-227`, Fachdomäne `iam`) · `SPEC-139` (`BINDING_VIOLATION`), `SPEC-267` Nr. 11 c), `SPEC-450` Nr. 10
+(`TGT-CT-07`)
 
 **Verantwortlich:** —
 
@@ -140,7 +142,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md), ZG-8, ZG-9, ZG-11, ZG-12, ZG-16 und
       ZL-6 sind grün, ihre Mutationen rot.
 - [ ] **Zielbindungen von `iam`:** Übertragung bei Upgrade, Übergabe, Ersatz und Entfernen nach `SPEC-674` Nr. 4 a), b),
-      d) und e); U-3 bis U-8a, U-11 bis U-12b, U-15 bis U-25, U-29, U-39 bis U-75, die zwei
+      d) und e); U-3 bis U-8a, U-11 bis U-12b, U-15 bis U-25, U-29, U-39 bis U-76, die zwei
       Übergangsfälle und die Zelle zu `PRV-CT-32` sind grün, ihre Mutationen
       rot. Der Betreiber kann `lateEffectBound` je Ziel nach der Dokumentation berechnen, setzen und nachtragen.
 - [ ] **Eine Umsetzung:** `RestoreHold` für `iam` ist an den Worker der Bibliothek gebunden, und die bisherige Umsetzung
@@ -226,10 +228,12 @@ Träger I ist der IAM-Anschluss in `make test`, B die Bibliothek mit Beispiel-Fa
 oder Build. Zellen, die [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
 slice-673, slice-675 und slice-674 für B führen, stehen hier mit dem Teil von `iam`.
 
-Der Adapter gibt einen Wert als Menge mit einem Eintrag weiter und ein Entfernen als leere Menge; die Commands der Ziele
-bleiben unverändert. Beleg sind die bestehenden Fälle
+Der Adapter gibt einen Wert als Menge mit einem Eintrag weiter und ein Entfernen als leere Menge; die Commands der
+Ziele bleiben unverändert. Beleg sind die bestehenden Fälle
 ([ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md)). Als Wirkung des Entfernens gibt er für jede
-Klasse `false` und zweimal `NEVER` an ([ADR-0236](../../adr/0236-schutzmassnahme-oeffnet-keinen-zugang.md)).
+Klasse `false` und zweimal `NEVER` an ([ADR-0236](../../adr/0236-schutzmassnahme-oeffnet-keinen-zugang.md)). Sein
+Deskriptor nennt je Feld und für die Mitglieder `UNKNOWN`
+([ADR-0238](../../adr/0238-connector-nennt-was-leer-unbeschraenkt-wirkt.md); U-76).
 
 **Bau-Zellen zum Übergang**
 
@@ -315,6 +319,7 @@ Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzan
 | U-73 Wiederaufnahme bei `iam` | I, Zusatz nach `SPEC-119` Nr. 3 und `SPEC-677` Nr. 5 | `RESUME` über `ProvisioningOrderPort` bei `PRIVILEGE_EXCEEDED`, `SCOPE_VIOLATION` und einem überholten Auftrag: je `PROVISIONING_RESUME_REJECTED`, unverändert `QUARANTINED`, auditiert wie bisher | Regel für andere Fachdomänen gilt auch für `iam`: angenommen; überholter Auftrag wird `DISCARDED` |
 | U-74 Nicht deklarierter Inhalt bei `iam` | I, Zusatz nach `SPEC-675` Nr. 1 und `SPEC-678` Nr. 1 | Der Adapter nennt in `read` und `list` `UNDETERMINED`, jede Klasse von `iam` führt `fullyManaged` falsch, auch nach Upgrade und Übergabe: keine Vorlage, keine Meldung | Klasse von `iam` mit `fullyManaged` wahr; Adapter nennt `NONE` |
 | U-75 Dauerhafte Speicherung bei `iam` | I, `PRV-CT-221`, letzter Satz | Der Adapter nennt in `read` und `list` immer `PERSISTED`: `VERIFIED` wie bisher, kein Warten mit `NOT_PERSISTED`, `waitingSince` leer | Ein Auftrag von `iam` wartet |
+| U-76 Leer im Ziel bei `iam` | B, `PRV-CT-227`, „Fachdomäne `iam`“ | Der Deskriptor nennt je Feld und für die Mitglieder `UNKNOWN`, die Klasse gibt `NEVER` an: keine Abweisung | Prüfung auch für `iam` |
 | U-71 Wartezeit nach `STOP` und unbekanntem Ausgang | I, zu U-55, `SPEC-166`, `SPEC-677` Nr. 9 c); Adapter und Worker der Bibliothek, steuerbare Uhr, Jitter fest | Ein Entzug endet mit unbekanntem Ausgang, danach `STOP`: Der Adapter gibt `retryAfter` aus `failure` an `UNKNOWN` weiter, der Auftrag steht in `RECONCILING`. Je ein Lauf mit `Retry-After` unter dem Backoff, zwischen Backoff und Höchstwartezeit, über der Höchstwartezeit und ohne: Der nächste Lauf ist genau nach min(max(Backoff, r), Höchstwartezeit) fällig, ohne r nach dem Backoff, vorher übernimmt ihn kein Worker. Gegenfall vorübergehender Fehler mit `Retry-After`, danach `STOP`: `STOPPED` ohne `retryAfter`, die Folge bestimmt die Prüfung, die abwies | Nächster Lauf sofort fällig; Adapter verwirft `retryAfter`; Wartezeit ohne Höchstwartezeit; r statt des größeren Backoffs |
 
 **Zeitgrenze und Lease** (`SPEC-678` Nr. 1, `SPEC-119` Nr. 3, `SPEC-135`). Uhr gestellt; Aufbau 5 s, Aufruf 30 s,

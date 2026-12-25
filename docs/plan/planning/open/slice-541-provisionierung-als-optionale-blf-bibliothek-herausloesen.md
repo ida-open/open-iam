@@ -46,10 +46,11 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) ·
 für Typen und Pflichtangabe [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md),
 [ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Regel zu `notApplicable`) ·
-[ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md) (Form und Ablage)
+[ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md) (Form und Ablage) ·
+[ADR-0238](../../adr/0238-connector-nennt-was-leer-unbeschraenkt-wirkt.md) (Form und Übergang)
 
 **Berührte Spec-Stellen:** `SPEC-674` bis `SPEC-679`, darin `SPEC-675` Nr. 1, `SPEC-681`, `SPEC-682` (darin
-`PRV-CT-225`, Form, Zusammenführung, Leeren und Ablage) · `SPEC-119` Nr. 3 · `SPEC-013`,
+`PRV-CT-225`, Form, Zusammenführung, Leeren und Ablage, und `PRV-CT-227`, Deskriptor) · `SPEC-119` Nr. 3 · `SPEC-013`,
 `SPEC-164`, `SPEC-210` (Lease) · `SPEC-279` Nr. 2 b) · `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-446` Nr. 7 d) ·
 `SPEC-486` · `SPEC-532` · `ARC-005`, `ARC-043`, `ARC-222`, `ARC-223`
 
@@ -177,12 +178,12 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
 - [ ] **Port-Modul und Schreibgrenze:** Der erste Signaturstand, die Architekturregeln, G-1 bis G-4 und die
       Übergangsfälle sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt Einbindung, Grundablauf, die Grenzen aus §1 und dass `RESUME`
-      einen überholten Auftrag beendet. „Leeres Feld gilt als unbeschränkt“ ist Pflichtangabe der Beschreibung eines
-      Connectors; die Connector-Dokumentation sagt das (E-7). Die Connector-Dokumentation verlangt, dass ein Connector
-      eine Grenze, die nur er prüft, in jedem `apply` vor `beforeWrite` erneut prüft. Sie sagt auch: Eine Zeile eines
-      Vertragsfalls ist nur dann nicht anwendbar, wenn es ihren Gegenstand am Ziel nicht gibt, nicht weil der Connector
-      oder sein Client sie nicht erfüllen kann; ob ein Grund zutrifft, prüft, wer den Nachweis führt (`SPEC-682`,
-      Einleitung; außer für `iam`).
+      einen überholten Auftrag beendet. „Leer gilt als unbeschränkt“ ist Pflichtangabe des Deskriptors, `whenEmpty` je
+      Feld und `membersWhenEmpty` für die Mitglieder; die Connector-Dokumentation sagt, wie sie zu ermitteln ist (E-7,
+      E-8). Die Connector-Dokumentation verlangt, dass ein Connector eine Grenze, die nur er prüft, in jedem `apply`
+      vor `beforeWrite` erneut prüft. Sie sagt auch: Eine Zeile eines Vertragsfalls ist nur dann nicht anwendbar, wenn
+      es ihren Gegenstand am Ziel nicht gibt, nicht weil der Connector oder sein Client sie nicht erfüllen kann; ob
+      ein Grund zutrifft, prüft, wer den Nachweis führt (`SPEC-682`, Einleitung; außer für `iam`).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -261,13 +262,15 @@ und an `adopt`, `releaseOwnership` mit `OWNERSHIP_RELEASE`, `unprovenOperations`
 `AdmissionRequest`, `Admission` und `AdmissionBinding`, `DeferredConnector`, `confirmedState` in `WriteOperation` mit
 `ConfirmedState` und `ContentState`, `ConnectorBinding` mit `timeouts` und `bindingTimeouts`, `ConnectorTimeouts`,
 `BindingTimeouts` und `TargetSession.timeouts`, `fullyManaged` in der Ressourcenklasse, `undeclared` in
-`ReadResult.FOUND` und `InventoryItem` mit `UndeclaredContent`, `persistence` mit `Persistence` an `FOUND`, `ABSENT` und
-`InventoryItem`. Dazu kommt der Driving Port
-`ProvisioningOrderDecisionPort` mit `RESUME` und `DISCARD`, umgesetzt in `blf-provisioning`; `ProvisioningOrderPort`
-von `iam` bleibt daneben bestehen. Eine Angabe, die angenommen und nicht beachtet würde, ist abgewiesen; je Angabe
-steht unten ein Übergangsfall. `adoption` schreibt allein die Bibliothek: Hier ist es an jedem Auftrag falsch, wahr
-wird es mit slice-695. Bis dahin vergleicht die Fachdomäne bei `create` jeden Auftrag einer übernommenen Ressource mit
-der Freigabe. Vor slice-658 schließt kein Slice, der einen Connector unmittelbar gegen `TargetConnector` baut.
+`ReadResult.FOUND` und `InventoryItem` mit `UndeclaredContent`, `persistence` mit `Persistence` an `FOUND`, `ABSENT`
+und `InventoryItem`, `fields` in `ConnectorClass` als Liste aus `ConnectorField` mit `whenEmpty`, `membersWhenEmpty`
+und `EmptyMeaning`. Dazu kommt der Driving Port `ProvisioningOrderDecisionPort` mit `RESUME` und `DISCARD`, umgesetzt
+in `blf-provisioning`; `ProvisioningOrderPort` von `iam` bleibt daneben bestehen. Eine Angabe, die angenommen und
+nicht beachtet würde, ist abgewiesen; je Angabe steht unten ein Übergangsfall. `adoption` schreibt allein die
+Bibliothek: Hier ist es an jedem Auftrag falsch, wahr wird es mit slice-695. Bis dahin vergleicht die Fachdomäne bei
+`create` jeden Auftrag einer übernommenen Ressource mit der Freigabe. Vor slice-658 schließt kein Slice, der einen
+Connector unmittelbar gegen `TargetConnector` baut. Was ein solcher Slice in seine DoD übernimmt, steht in der
+[Roadmap](../in-progress/roadmap.md#nächste-wellen).
 
 **Nicht im ersten Signaturstand:** TLS je Ziel, also `trustAnchors` und `bindingTransport` an `ConnectorBinding` und
 `TargetSession.transport`. [ADR-0216](../../adr/0216-tls-je-zielbindung-durch-die-bibliothek.md) ist entschieden; die
@@ -361,6 +364,10 @@ Zelle; er ersetzt den Fall.
 nach `SPEC-675` Nr. 1. Die übrigen Teilfälle von `PRV-CT-225` tragen slice-675 (Schutzmaßnahme), slice-671
 (Istzustand), slice-658 (Löschen mit `absenceGrants`, `ports` unter der Sperre) und slice-659 (Ablösung).
 
+E-7 bis E-10 belegen, dass der Connector nennt, was leer unbeschränkt wirkt (`SPEC-678` Nr. 1 und Nr. 2;
+[ADR-0238](../../adr/0238-connector-nennt-was-leer-unbeschraenkt-wirkt.md)). Den Abgleich mit der Bindung baut
+slice-658; seine Zelle L-1 ersetzt E-10.
+
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | E-1 Form | B, `PRV-CT-225`, Abgewiesen, ohne `absentEntries` | `SCHEMA_VALIDATION_FAILED`, nichts gespeichert | Leere Menge, zweiter Eintrag bei `EXCLUSIVE`, falscher Typ, `UndeterminedValue`, `LIST<TEXT>` oder `DECIMAL` angenommen (je eine) |
@@ -369,7 +376,10 @@ nach `SPEC-675` Nr. 1. Die übrigen Teilfälle von `PRV-CT-225` tragen slice-675
 | E-4 Leeren | B, `PRV-CT-225`, letzter Eintrag von `sources` entfällt | `UPDATE` mit leerer Menge allein für `sources`; beide Formen des Lesens `VERIFIED` | Feld fehlt in der Operation; `ports` mitgesendet; leere Menge gilt als Abweichung |
 | E-5 Ablage | B, `PRV-CT-225`, Ablage, auch an PostgreSQL | Alles unverändert nach Neustart | Gekürzt; Zahl gerundet |
 | E-6 Connector | Connector-Vertrag am Fake-Connector, `PTC-CT-01`, mehrere Einträge | Wie im Fall | Ein Vorkommen bleibt; Menge über der Höchstzahl gekürzt; ausgefallene Seite ergibt kürzere Menge |
-| E-7 Leer im Ziel | Connector-Vertrag am Fake-Connector, `PTC-CT-01`, leeres Feld | Nachweis und Beschreibung nennen dieselben leer unbeschränkten Felder; „alle“ wird gelesen | Beschreibung nennt das Feld nicht; Wert für „alle“ weggelassen; „keine“ als Wert gemeldet |
+| E-7 Leer im Ziel | Connector-Vertrag am Fake-Connector, `PTC-CT-01`, leeres Feld und letztes Mitglied | `NOT_UNRESTRICTED` und das Ziel öffnet: Fall für diese Angabe nicht bestanden, der Nachweis des Lesens bleibt; `UNRESTRICTED` und `UNKNOWN` bestehen; „alle“ wird gelesen | Fake-Connector nennt `NOT_UNRESTRICTED` für ein öffnendes Feld bzw. öffnende Mitglieder; Wert für „alle“ weggelassen; „keine“ als Wert gemeldet |
+| E-8 Pflichtangabe | V, Signaturstand | `whenEmpty` und `membersWhenEmpty` ohne Voreinstellung | Je Angabe: Voreinstellung ergänzt |
+| E-9 Deskriptor | B, `PRV-CT-227`, „Deskriptor“ | `REMOVE_MEMBER` ohne `membersWhenEmpty` und umgekehrt: `CONNECTOR_CONFIGURATION_INVALID` | Angenommen (je eine) |
+| E-10 Übergang bis slice-658 | B, Zusatz | Die Klasse kann die Wirkung des Entfernens noch nicht angeben; jedes Entfernen gilt als nicht öffnend. Nennt der Connector für ein Feld einer Klasse mit `UPDATE` oder für Mitglieder einer mit `REMOVE_MEMBER` `UNRESTRICTED` oder `UNKNOWN`: Vorlage `SCHEMA_VALIDATION_FAILED` | Vorlage angenommen; `UNKNOWN` angenommen |
 
 **Schreibgrenze:** `blf-provisioning` baut eine `TargetSession` allein aus einer gebundenen Quelle, und das Modul
 liefert keine. Die Quelle wird an genau einer Stelle je Fachdomäne gebunden; außerhalb von Tests verwendet diese Stelle
@@ -542,9 +552,9 @@ Bedarf: slice-673; Schutzmaßnahme: slice-675; unbekannter Ausgang: slice-674; V
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat die Übergangsfälle, E-1 bis E-7, WE-1 bis WE-6 und die Aufteilung der
-Zellen auf slice-541, 681, 673, 675, 674, 678, 733, 741, 734 und 716 gegen die Spezifikation gelesen; der Bericht liegt
-nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat die Übergangsfälle, E-1 bis E-10, WE-1 bis WE-6 und die Aufteilung
+der Zellen auf slice-541, 681, 673, 675, 674, 678, 733, 741, 734 und 716 gegen die Spezifikation gelesen; der Bericht
+liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`), alle Bedingungen:
 
