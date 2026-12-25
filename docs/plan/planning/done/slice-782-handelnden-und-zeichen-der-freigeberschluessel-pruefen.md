@@ -10,7 +10,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Welle:** [wave-004-kern](../wave-004-kern.md) —
-[slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut darauf auf und liegt vor der
+[slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut darauf auf und liegt vor der
 Closure der
 Welle in `done/`.
 
@@ -57,7 +57,7 @@ Nummern 11 und
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Übergabe der Freigeberschlüssel der Installation — `TenantAllowlist` nimmt sie heute nicht an
-  (`PORT_NOT_CONFIGURED`); [slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut sie.
+  (`PORT_NOT_CONFIGURED`); [slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut sie.
 - Keine der Nummern 1 bis 10 zu den Fällen von `blf-testing` —
   [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md).
 - Keine Änderung der Spezifikation — beide Festlegungen stehen in `SPEC-336` Nr. 1.
@@ -138,7 +138,7 @@ Ergänzt beim Bau: (g) wie (a), vor der Initialisierung: `NOT_INITIALIZED`, kein
 der Initialisierung.
 Eine Übergabe für die Installation meldet dieselbe Stelle mit `scope` statt `tenant_id` und endet weiter mit
 `PORT_NOT_CONFIGURED`; ihr Ereignis baut
-[slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md).
+[slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md).
 
 **Matrix zu Nr. 12:**
 
@@ -158,7 +158,7 @@ einem zulässigen, einmal davor und einmal dahinter.
 | `SPEC-336` Nr. 1 und Nr. 3, `SEC-36`: `actor` in `ALLOWLIST_CHANGE` bei `EXECUTED` und `REJECTED`; eine Angabe, die keinen nennt, steht nicht im Ereignis und macht die Liste nicht ungültig | Nr. 11 |
 | `SPEC-336` Nr. 1: genau ein Logeintrag `WARN` je Übergabe, auch abgewiesen und ohne Änderung, ohne den Wert | Nr. 11 |
 | `SPEC-336` Nr. 1, `SEC-36`: Zeichen in `keyId` und `principal`; das Ereignis nennt keines von beiden | Nr. 12 |
-| `SPEC-336` Nr. 1, `SPEC-128`: für die Installation mit `scope` statt `tenant_id` | der Logeintrag: Nr. 11, Ergänzung; das Ereignis: Ausnahme, [slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) |
+| `SPEC-336` Nr. 1, `SPEC-128`: für die Installation mit `scope` statt `tenant_id` | der Logeintrag: Nr. 11, Ergänzung; das Ereignis: Ausnahme, [slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) |
 | `SPEC-336` Nr. 5: Die Sperre gilt, „bis eine Übergabe gelingt“; eine ungültige Liste ist keine gelungene Übergabe | `TenantAllowlistTest`, Unit, zwei ungültige Listen; rote Mutation: `REJECTED` hebt die Sperre auf |
 | DoD Handelnder / Zeichen | Nr. 11 / Nr. 12 |
 
@@ -174,7 +174,7 @@ in `done/` (erfüllt). Kein Slice in `in-progress/` ändert `TenantAllowlist.kt`
 Paketprüfung und hält den Start nicht an. Der Nutzer hat den Bau am 2026-12-25 freigegeben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) beginnt.
+[slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -247,7 +247,7 @@ Audit-Ereignis nicht führen kann, wird abgewiesen und sperrt keine Aktivierung 
   (V-1) und zu
   [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-782.md) (V-2).
   `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` aus §8 trat nicht neu ein.
-- **Folge-Slice:** [slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut die Übergabe
+- **Folge-Slice:** [slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut die Übergabe
   der Installation auf diesen Stellen auf.
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slice und Belege im Register liegen vor. Die
   Prüfung der Wellen-Closure steht aus.
