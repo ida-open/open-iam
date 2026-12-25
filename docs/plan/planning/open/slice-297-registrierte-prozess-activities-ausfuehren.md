@@ -222,6 +222,7 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | V4 | Folgelauf aus [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md), oben beschrieben | der Versuch scheitert; weder `INVOKE_ACTIVITY` noch der Entzug wirkt | Unit | Suche geht über die Activity hinweg |
 | V5 | Validierung aus [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md): `UPDATE_OBJECT`, danach ein Befehl, der eine aktive Validierung verletzt; Gegenlauf ohne Verletzung | nichts wirkt, `VALIDATION_RULE_REJECTED` erfasst; im Gegenlauf wirken beide | Unit | allein `prepare` der Standwahl wertet aus |
 | V6 | aus [slice-648](slice-648-entzug-im-zweifel.md): Eine Position auf O ist offen, und der einzige mögliche Entzug liegt hinter `INVOKE_ACTIVITY`; das Ziel besteht | `FAILED` mit `PROVENANCE_MISSING`; kein Entzug, die Activity läuft nicht. Liegt slice-648 noch nicht in `done/`, ergänzt er die Zelle | Unit | die Suche läuft über die Activity hinweg |
+| V7 | aus [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md): `EVALUATE_RULE`, danach `INVOKE_ACTIVITY` mit zwei Befehlen; dazu eine Wiederholung allein des Abschlusses | die Ereignisse beider Befehle nennen den Regelschritt mit seiner `decisionId`, nach der Wiederholung dieselben | Unit | Befehle einer Activity ohne Einträge |
 
 Der Abschluss sperrt den Rechtezähler erhöhend, wenn ein Befehl das verlangt, sonst bei mehreren Befehlen ausschließlich
 ohne Erhöhung, bei höchstens einem geteilt. Hält er ihn erhöhend, genügt das jedem Befehl. Was aus `execute` der
@@ -236,6 +237,7 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 | `SPEC-462` Nr. 5 e) | D4, D5, U3, A1, A4 |
 | `SPEC-462` Nr. 5 f) | A1, A3 |
 | `SPEC-462` Nr. 5 g) | R3, R5, B1, B2, B8, B9, U1, U2, A1, A4, A5 |
+| `SPEC-462` Nr. 5 g), `SPEC-401` Nr. 3 a): frühere Regelauswertungen an jedem Befehl | V7; liegt [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) beim Start nicht in `done/`, trägt er sie |
 | `SPEC-386` Nr. 6: Rechtezähler vorab, übrige Sperren je Befehl | B9, R5 |
 | `SPEC-486` Nr. 5: `java.lang.Error` unverändert | R8 |
 | `SPEC-401` Nr. 1 e) (5): Parameter und Werte | D2, D3 |
@@ -263,7 +265,7 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Eine Sperre des Mandanten zählt als Versuch“ | A4; [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F2 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Weitere Instanzen in der Gruppe einer Activity übernommen“ | W2 |
 | `REG-E2E-010` · `E2E-013` · `E2E-023` | D1 bis D4, R1, A3, A4 · D2 · ein Audit je Abbruch A1 |
-| DoD Registrierung / Ausführung / Abbruch und Sperren | D1 bis D4 / D5, R1 bis R8, B1 bis B9, U1 bis U3, W1 bis W5, V4 bis V6 / A1 bis A5, S1 |
+| DoD Registrierung / Ausführung / Abbruch und Sperren | D1 bis D4 / D5, R1 bis R8, B1 bis B9, U1 bis U3, W1 bis W5, V4 bis V7 / A1 bis A5, S1 |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -293,8 +295,8 @@ von `blf-engine` oder `blf-rules` (Ort: die Pläne in `in-progress/`); das betri
 [slice-783](slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) und
 [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). `SPEC-462` Nr. 5 g) und `SPEC-386`
 Nr. 6 nennen auf `main`, dass der Abschluss den Rechtezähler vorab sperrt, bestimmt aus allen Befehlen, und die übrigen
-Sperren je Befehl (F-2). Das [erste](../../../reviews/2026-12-25-slice-297-plan-review.md) und das [zweite
-Planreview](../../../reviews/2026-12-25-slice-297-plan-review-2.md) und die [Nachschau zur
+Sperren je Befehl (F-2); erfüllt am 2026-12-25. Das [erste](../../../reviews/2026-12-25-slice-297-plan-review.md) und
+das [zweite Planreview](../../../reviews/2026-12-25-slice-297-plan-review-2.md) und die [Nachschau zur
 Entscheidung](../../../reviews/2026-12-25-adr-0229-review.md) sind eingearbeitet, und der Nutzer gibt den Bau eigens
 frei. [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) ist angenommen, ihr Text steht in der
 Spezifikation.

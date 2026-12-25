@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung)
 
 **Berührte Spec-Stellen:** `SPEC-301` Nr. 1 f) und Nr. 6 a) · `SPEC-210` · `SPEC-119` Nr. 3 · `SPEC-057` (`SEC-31` (c))
-— im Slice nicht geändert; Lastenheft und Spezifikation ändern sich vorher (§4).
+— gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -57,8 +57,13 @@ Eingang für ändernde Transaktionen baut. Dieser Slice ergänzt ihn um die Prü
 
 - Keine Sperrfolge und keine Prüfung bei der Übernahme —
   [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md).
-- Kein Bestandslauf und keine Drift-Prüfung: Ihr Slice prüft den Mandanten vor jedem Lesen des Ziels nach derselben
-  Regel; die Bestandsaufnahme baut [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+- Kein Bestandslauf und keine Drift-Prüfung (`SPEC-301` Nr. 6 a) (1), letzte zwei Sätze) —
+  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) für die Bibliothek,
+  [slice-517](slice-517-drift-pruefung-und-seitenweises-lesen-des-zielbestands-bauen.md) für die Drift-Prüfung und
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) für die Bestandsaufnahme von
+  `iam`.
+- Kein ungeklärter Ausgang eines Aufrufs während der Sperre — das Kriterium betrifft Fachdomänen ohne IAM; ihn trägt
+  [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md).
 - Keine Prüfung in der Bibliothek `blf-provisioning` —
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) (ZL-13).
 - Kein Umzug auf die Bibliothek — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) übernimmt
@@ -146,16 +151,15 @@ P11 prüft deshalb Aufrufe, die nach dem Commit der Sperre freigegeben würden, 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Das Lastenheft 0.136.0 ist vom Nutzer freigegeben und steht auf `main`, ebenso der
-Text zu `SPEC-301` Nr. 1 f) und Nr. 6 a) (1) bis (3), `SPEC-210` und `SEC-31`. Ändert die Freigabe den Text zu
-`SPEC-301` Nr. 6 a), sind P11 bis P13 dagegen zu lesen.
+**Einplanung** (`open` → `next`): Das Lastenheft 0.136.0 und der Text zu `SPEC-301` Nr. 1 f) und Nr. 6 a) (1) bis (3),
+`SPEC-210` und `SEC-31` stehen auf `main`. Erfüllt am 2026-12-25.
 
 **Start** (`next` → `in-progress`):
 [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) liegt in `done/`. Kein
 Slice in `in-progress/` nennt in §3 `open-iam-provisioning` (Ort: die Pläne in `in-progress/`), auch nicht
 [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Das
-[Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+[Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Reihenfolge zu [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md):** davor; dessen Bindung an
 die übrigen Slices von `open-iam-provisioning` gilt für diesen nicht. Beginnt

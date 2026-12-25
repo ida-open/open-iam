@@ -127,8 +127,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt in `done/`. Kein Slice in
-`in-progress/` nennt in §3 `ProzessUrheberFixture.kt`. Weitere Vorgänger gibt es nicht. Der Nutzer gibt den Bau frei.
-Das [Planreview](../../../reviews/2026-12-25-slice-644-plan-review.md) ist eingearbeitet.
+`in-progress/` nennt in §3 `ProzessUrheberFixture.kt`. Weitere Vorgänger gibt es nicht. Der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben. Das
+[Planreview](../../../reviews/2026-12-25-slice-644-plan-review.md) ist eingearbeitet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -16,8 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md).
 
 **Berührte Spec-Stellen:** `SPEC-994` Nr. 2 bis 6 und 8 bis 11 (`CNF-01`, `-02`, `-04`, `-05`, `-06`, `-08`) ·
-`SPEC-348` Nr. 1, 5, 6, 8 und 12 · `SPEC-383` · `SPEC-389` · `SPEC-443` · `SPEC-123` · `SPEC-129` · `ARC-088` — im Slice
-nicht geändert; die Quelle der Inhalte legt der Architect vorher fest (§4).
+`SPEC-348` Nr. 1, 5, 6, 8 und 12 · `SPEC-383` · `SPEC-389` · `SPEC-443` · `SPEC-123` · `SPEC-129` · `ARC-088` — gelesen,
+nicht geändert.
 
 **Verantwortlich:** —
 
@@ -45,10 +45,11 @@ liest.
 Schutz, die die Vorschau zeigt. Der Nutzer hat die
 Verschiebung nach Angabe des Koordinators am 2026-12-25 bestätigt.
 
-**Offene Frage an den Architect** (F-3): Woher erhält der Kern Inhalt und Betroffene der Stände, die IAM-Module führen?
-`blf-engine` darf von keinem abhängen. Empfohlen ist ein Vertrag `StandContentSource` in `blf-api`, den das führende
-Modul je Art von Stand umsetzt und die Komposition bindet. Fehlt die Umsetzung zu einer Art, an der `unknown` steht,
-enden `preview`, `propose` und `approve` mit `PORT_NOT_CONFIGURED`; niemand bestätigt Ungesehenes.
+**Entscheidung des Architects** (F-3; `SPEC-994` Nr. 3, der Text ist im Review): Der Kern liest Inhalt und Betroffene
+über `StandContentSource`, einen Vertrag in `blf-api` je Modul, nicht je Art von Stand: Eine Kantenmenge setzt sich aus
+Relationen, Ruheeinträgen und vorgemerkten Zugriffen zusammen, eine Schutzlage aus zwei Beiträgen. Fehlt die Quelle
+eines komponierten Moduls, scheitert die Initialisierung; ist kein Modul der Art komponiert, bestätigt niemand. Dieselbe
+Quelle nennt mit `stands` die Zuweisungs- und Verknüpfungslagen ohne eigenen Träger.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -75,7 +76,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Sehen:** `list` und `preview` nennen allein Erlaubtes, und jeder Inhalt ist gezeigt oder die Vorschau endet (C1,
-      C2, C8, C9).
+      C2, C8, C9, C12 bis C14).
 - [ ] **Bestätigen:** `propose`, `approve`, `reject` und `withdraw` mit zwei Personen, Sperre und Audit (C1 bis C5,
       C10).
 - [ ] **Vorlage im Speicher:** höchstens eine offene je Gegenstand, je Mandant, gelöscht mit ihm (C6, C7, C11).
@@ -119,10 +120,10 @@ Aussagen-Berührung steht hier gar nicht.
 | Anwenderdokumentation unter `docs/user/` | update | In einem kleinen Mandanten bestätigt bei vielen Betroffenen niemand |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** Das Planreview nennt sie nach der Antwort des Architects.
+**Größe:** Das Planreview nennt sie.
 
-**Matrix nach Klassen** (Wortlaut der `CNF`-Fälle in `SPEC-994` Nr. 11; das Planreview ergänzt Teilfälle und Mutationen
-nach der Antwort des Architects):
+**Matrix nach Klassen** (Wortlaut der `CNF`-Fälle in `SPEC-994` Nr. 11; das Planreview ergänzt Teilfälle und
+Mutationen):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -134,33 +135,36 @@ nach der Antwort des Architects):
 | C6 | `CNF-06`: dieselbe Kennung in zwei Mandanten; fremde Vorlage | B unverändert; `OBJECT_NOT_FOUND` bzw. ungültige Vorlage | Unit | Mandant nicht verglichen |
 | C7 | zweite Vorlage zum selben Gegenstand, auch gleichzeitig | `CAUSES_CONFIRMATION_OPEN`, genau eine offen | Unit, Integration | Eindeutigkeit fehlt |
 | C8 | `CNF-08`: Form der Anfrage je Gegenstand; Filter und Seiten von `list` | genau die erlaubten Gegenstände | Unit | wie `CNF-08` |
-| C9 | je Art von Stand eines IAM-Moduls: Inhalt vorhanden; Umsetzung fehlt; Leserecht einer Datenart fehlt | gezeigt; `PORT_NOT_CONFIGURED`; `ACCESS_DENIED` | Unit | Stand ohne Inhalt bestätigt |
 | C10 | Wiederholung mit derselben `commandId`; `approve` mit verändertem Inhalt | dieselbe Antwort; `CAUSES_CONFIRMATION_CHANGED`, Vorlage beendet | Unit | Handlung zweimal ausgeführt |
 | C11 | Löschen des Mandanten; Rollback; Upgrade einer Datenbank ohne die Tabelle | keine Vorlage bleibt; nichts bestätigt; Bestand unverändert | Integration | Tabelle fehlt in der Löschung |
+| C9 | Kantenmenge mit Relation, Ruheeintrag und vorgemerktem Zugriff aus zwei Quellen; Schutzlage, die je eine der beiden Quellen nennt | alles gezeigt und im `previewDigest`; geschützt, wenn eine sie nennt | Unit | allein die erste Quelle gefragt |
+| C12 | Identität der Einrichtung mit beendeter Zuweisung und mit Verknüpfung, je ohne Träger | beide gezeigt und bestätigt; eine Rolle ohne je bestandene Zuweisung fehlt | Unit | `stands` nicht gerufen |
+| C13 | Quelle eines komponierten Moduls fehlt; `Offers` mit `unknown` ohne komponiertes `open-iam-access`; Quelle fällt aus | `PORT_NOT_CONFIGURED` bei der Initialisierung; ebenso bei `preview`, `propose` und `approve`; Fehler, keine leere Vorschau | Unit | fehlende Quelle gilt als leerer Inhalt |
+| C14 | Aufrufer ohne Leserecht an einem von zwei Einträgen einer Quelle; Betroffener allein über einen vorgemerkten Zugriff | `ACCESS_DENIED` ohne Teilinhalt; `FOUR_EYES_VIOLATION` | Unit | Eintrag still ausgelassen; `identities` nicht geprüft |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
 | `SPEC-994` Nr. 2: Port, Seiten, höchstens eine offene | C7, C8 |
-| Nr. 3: Vorschau und Digest | C1, C2, C9, C10 |
-| Nr. 4: Berechtigung | C4, C8, C9 |
-| Nr. 5: zwei Personen | C2, C4, C5 |
+| Nr. 3: Vorschau und Digest | C1, C2, C9, C10, C12, C13 |
+| Nr. 4: Berechtigung | C4, C8, C14 |
+| Nr. 5: zwei Personen | C2, C4, C5, C14 |
 | Nr. 6: Reihenfolge der Freigabe | C3, C5, C10; die echte Sperre: Ausnahme, [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
 | Nr. 7 | Ausnahme: [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
 | Nr. 8: beide sind Urheber | C1; im Durchstich: Ausnahme, [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md) |
 | Nr. 9: Audit und Mandant | C4, C5, C6, C11; Restore: Ausnahme, [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md) |
 | Nr. 10: ohne Identitätsverwaltung | C4 |
 | [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md), Fitness Function (`make test`) | C1 bis C6, C8; `CNF-03`: Ausnahme, [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
-| DoD Sehen / Bestätigen / Vorlage im Speicher | C1, C2, C8, C9 / C1 bis C5, C10 / C6, C7, C11 |
+| DoD Sehen / Bestätigen / Vorlage im Speicher | C1, C2, C8, C9, C12 bis C14 / C1 bis C5, C10 / C6, C7, C11 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Der Architect hat die
-Frage aus §1 beantwortet, die Sätze stehen in der Spezifikation, und ein Planreview dieses Slice ist eingearbeitet.
+**Einplanung** (`open` → `next`): Der Text des Architects zu `SPEC-994` Nr. 3 ist geprüft und steht auf
+`main` (am 2026-12-25 noch im Review), und ein Planreview dieses Slice ist eingearbeitet.
 
 **Start** (`next` → `in-progress`): [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `DefaultAuthorizationStep.kt` (Ort: die Pläne in
@@ -172,8 +176,8 @@ liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `DefaultAuthorizatio
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Die Umsetzungen in den IAM-Modulen (C9) gehen als eigener Slice direkt danach, vor
-  [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
+- `in-progress` → `next` (zu groß): Die Umsetzungen in den IAM-Modulen (C9, C12) gehen als eigener Slice direkt danach,
+  vor [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
 - `in-progress` → `open` (blockiert): Zu einer Art von Stand nennt kein Modul Inhalt oder Betroffene; der Architect
   entscheidet.
 

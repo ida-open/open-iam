@@ -137,7 +137,7 @@ gesperrte Stand):
 | Z14 | N betrifft niemand Hinzugekommenen, wirkt aber nicht: a) Vorbereitung mit `OWN_ADVANTAGE_REJECTED`; b) N-Zweig nach e) gesperrt; je mit und ohne möglichen Entzug | Entzug im Zweifel; ohne einen `FAILED` mit `PROVENANCE_MISSING` | Unit | Rückgriff auf O ohne Suche; gesperrter Zweig wirkt; `FAILED` trotz möglichem Entzug |
 | Z15 | wie Z1, die fremde Änderung stammt allein von einem nicht betroffenen Dritten | Rolle endet, `REVOKED_IN_DOUBT`, keine Folgeinstanz | Unit | Folgeinstanz bei jedem Entzug im Zweifel; hinzugekommene Person wird verlangt |
 | Z16 | a) beide möglichen Wege ergeben an der Position denselben Wert (O16 c) aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md)); b) mehrere zusammenlaufende `BRANCH` vor dem möglichen Entzug (O18 dort) | a) kein Entzug im Zweifel; b) der Entzug wird gefunden und wirkt genau einmal | Unit | a) Position gilt als offen; b) Suche je Weg |
-| Z17 | ein Entzug, zu dem `then` über `EMIT_EVENT` und `otherwise` unmittelbar führt | `REVOKED_IN_DOUBT` | Unit | der erste Besuch entscheidet |
+| Z17 | ein Entzug, zu dem `then` über `EMIT_EVENT` und `otherwise` unmittelbar führt; Gegenprobe: beide Wege führen über `EMIT_EVENT` | `REVOKED_IN_DOUBT`; Gegenprobe: kein Entzug im Zweifel | Unit | der erste Besuch entscheidet |
 
 **Satztabelle:**
 

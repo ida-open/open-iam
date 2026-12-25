@@ -137,9 +137,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Keine offene Bedingung;
 [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) liegt in
-`done/`. Der Nutzer gibt den Bau frei. Der Slice legt neue Testklassen an und läuft neben jedem anderen; wer später auf
-`main` geht, erzeugt die Matrix neu. Das [Planreview](../../../reviews/2026-12-25-slice-645-plan-review.md) ist
-eingearbeitet.
+`done/`. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. Der Slice legt neue Testklassen
+an und läuft neben jedem anderen; wer später auf `main` geht, erzeugt die Matrix neu. Das
+[Planreview](../../../reviews/2026-12-25-slice-645-plan-review.md) ist eingearbeitet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

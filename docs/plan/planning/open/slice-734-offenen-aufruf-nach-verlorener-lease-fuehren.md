@@ -70,7 +70,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Offener Aufruf:** Eintrag in `calls` nach `UNKNOWN` ohne `PROCEED`, mit und ohne Lease; X-33, OA-1, OA-5, OA-7
       und OA-8 sind grün, ihre Mutationen rot.
-- [ ] **Wieder geschuldeter Entzug:** neuer Auftrag mit der Rückkehr; OA-2 bis OA-4, OA-9 und OA-10 sind grün, ihre
+- [ ] **Wieder geschuldeter Entzug:** neuer Auftrag mit der Rückkehr; OA-2 bis OA-4, OA-9 bis OA-11 sind grün, ihre
       Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, dass ein bestätigter Entzug wieder geschuldet sein kann, dass
       Erweiterungen dann bis zum Ende der belegten Frist warten, ohne belegte Frist bis zur Klärung auf anderem Weg, und
@@ -137,6 +137,7 @@ füllt allein den Entwurf und kehrt ohne `PROCEED` zurück.
 | OA-8 Andere Ergebnisse | B, Zusatz nach `SPEC-677` Nr. 9 a) | `STOPPED`, `RETRYABLE` und `REJECTED` ohne `PROCEED` nach der Übernahme, je eigener Lauf: kein Eintrag, kein Auftrag | Jede späte Rückkehr trägt ein |
 | OA-9 Erweiterungssperre | B, `SPEC-676` Nr. 3 | Unter ihr entsteht zu OA-2 allein der einschränkende Auftrag, zu OA-3 keiner; nach ihrem Ende trägt die Ableitung v2 | Erweiternder oder neutraler Auftrag entsteht unter der Sperre; einschränkender fehlt |
 | OA-10 Schutzmaßnahme ohne Beleg | B, `SPEC-677` Nr. 9 a) mit `SPEC-676` Nr. 1 e) (4) | a steht unter einer Schutzmaßnahme ohne Beleg: Mit der Rückkehr entsteht kein Auftrag, die Meldung `PROTECTIVE_MEASURE_BLOCKED` bleibt; mit dem Beleg wird a entzogen | Rückkehr übergeht das Zurückhalten |
+| OA-11 Gesperrter Mandant | B, `SPEC-301` Nr. 6 a) (2) | Wie OA-2, der Mandant ist bei der Rückkehr gesperrt, je `SUSPENDED` und `DELETION_PENDING`: Der Aufruf steht in `calls` mit `endedAt`, der neue Auftrag entsteht und ruht, kein Zielaufruf; nach dem Aufheben läuft er genau einmal | Eintrag wegen der Sperre verworfen; der neue Auftrag läuft in der Sperre |
 
 OA-6 ist nicht vergeben; der Fall steht als E-28 in slice-666. Alle Zellen dieses Slice sind noch ungeprüft.
 
@@ -154,6 +155,7 @@ OA-6 ist nicht vergeben; der Fall steht als E-28 in slice-666. Alle Zellen diese
 | Feld ohne `UNION` oder mit `secret`: der verlangte Wert ist wieder hinzuzufügen | OA-3; einschränkender Wechsel: Ausnahme, slice-658, „Zurückgekehrter weiterer Wert“ |
 | Fehlende Aufträge zur aktuellen `desiredVersion` | OA-2, OA-4 |
 | Vorrang wie Nr. 7 f) | OA-9, OA-10; offene Übernahmeabsicht: Ausnahme, slice-695 (EA-40) |
+| `SPEC-301` Nr. 6 a) (2): in der Sperre festhalten, daraus entstehende Aufträge ruhen | OA-11; offener Aufruf mit gültiger Lease: Ausnahme, slice-674 (MS-1) |
 | Für den einschränkenden gelten Nr. 3 e) und f) | OA-1, OA-2 |
 | Ende von Anwesenheit und Aktivsein nach `SPEC-675` Nr. 2; eine beendete Löschfreigabe lebt nicht auf | Ausnahme: slice-666 (L-26) |
 | Aufgegebenes bleibt aufgegeben | Ausnahme: slice-676 (A-21) |
@@ -177,7 +179,7 @@ OA-6 ist nicht vergeben; der Fall steht als E-28 in slice-666. Alle Zellen diese
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat X-33 und OA-1 bis OA-10 gegen die Spezifikation gelesen; der Bericht
+**Einplanung** (`open` → `next`): Ein Reviewer hat X-33 und OA-1 bis OA-11 gegen die Spezifikation gelesen; der Bericht
 liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-741](slice-741-sperre-am-ziel-endet-von-selbst.md) liegt in `done/`, nach der

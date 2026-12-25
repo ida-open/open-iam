@@ -126,7 +126,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Keine offene Bedingung;
 [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liegt in `done/`, `DECIDE` ist angebunden.
-Der Nutzer gibt den Bau frei. Der Slice ändert `MutationRightsFixture.kt` nicht; braucht er es doch, stimmt er sich mit
+Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. Der Slice ändert
+`MutationRightsFixture.kt` nicht; braucht er es doch, stimmt er sich mit
 [slice-737](slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) ab. Das
 [Planreview](../../../reviews/2026-12-25-slice-646-plan-review.md) ist eingearbeitet.
 
