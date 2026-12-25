@@ -99,7 +99,7 @@ internal class ProcessUnavailableStandTest {
         val cleared = mutableListOf<Pair<Transaction, CommandCaller>>()
 
         /** Ein vollständiger Kern, der vor seiner ersten geteilten Paketsperre einmal [change] ausführt. */
-        fun racing(change: () -> Unit): ProcessKernel {
+        fun racing(types: List<EventTypeDeclaration> = TYPES, change: () -> Unit): ProcessKernel {
             var pending: (() -> Unit)? = change
             val stored = world.satz.counters
             val locking = object : CounterStore by stored {
@@ -120,7 +120,7 @@ internal class ProcessUnavailableStandTest {
                     commands.removeByCaller(tx, tenantId, caller)
                 }
             }
-            return kernel(TYPES, counters = locking, ledger = clearing)
+            return kernel(types, counters = locking, ledger = clearing)
         }
 
         /** Aktiviert [file] und legt mit dem vollständigen Kern eine Instanz an; genannt wird ihre Zeile. */
@@ -481,6 +481,34 @@ internal class ProcessUnavailableStandTest {
             else assertEquals(WorkResult(1, false), steps(kernel, WorkScope.Tenant(tenant)))
 
             case.assertWaits(tenant, created)
+        }
+    }
+
+    /**
+     * M12b: Ein anderer Kern, dem die Deklaration nicht fehlt, übernimmt die Instanz, nachdem ihre Wiederholung
+     * geplant und bevor das Paket gesperrt ist. Seine Übernahme bleibt unberührt, und nichts ist als Wiederholung gemeldet.
+     *
+     * @spec SPEC-454 Nr. 11 Instanzsperre vor der Buchung
+     * @spec SPEC-124 Übernahme nicht möglich
+     */
+    @Test
+    fun `eine vor der Paketsperre übernommene Instanz wird nicht als Wiederholung gebucht`() {
+        for (advance in listOf(false, true)) {
+            val case = Case()
+            val tenant = case.tenant("wettlauf")
+            val created = case.instance(tenant, REPORTING)
+            var taken: Record? = null
+            val kernel = case.racing(TYPES.filterNot { it.declared }) {
+                case.full.claim(tenant).single()
+                taken = case.now(tenant, created)
+            }
+
+            if (advance) assertEquals(ProcessNext.WAIT, kernel.advance(case.ref(tenant, created)).next)
+            else assertEquals(WorkResult(0, false), steps(kernel, WorkScope.Tenant(tenant)))
+
+            assertEquals(taken, case.now(tenant, created), "advance=$advance")
+            assertEquals(TypedValue.Integer(1), case.now(tenant, created).fields["step_attempts"])
+            assertEquals(emptyList<ReceivedSignal>(), case.signals(), "advance=$advance")
         }
     }
 

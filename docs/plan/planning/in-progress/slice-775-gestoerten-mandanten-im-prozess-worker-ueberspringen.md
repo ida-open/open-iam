@@ -159,7 +159,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/process-proof/AuthorityRules.java`, `soll.tsv` | update | die Buchung ohne Übernahme als eigener `InstanceTransition` mit `ProcessAuthority.Package`; ihr Schreibort in der Ortsregel; das Delta wird vor dem Fortschreiben gelesen |
 | `tools/repo/process-proof/JvmProofPolicy.java`, `soll.tsv` | update | die umgezogenen Körper der Übernahme behalten ihre Prüfsumme, siehe „Körper der Übernahme“ |
 | `ProcessActivationTest.kt`, `ProcessEmitEventTest.kt` und weitere Fälle, die an der Übernahme `RULE_SNAPSHOT_UNAVAILABLE` erwarten | update | erwarten danach die Wiederholung ohne Versuch; kein Fall entfällt |
-| `ProcessUnavailableStandTest.kt` in `blf-testing` samt `ProcessWorld.kt` | neu / update | M1 bis M6, M8, M11, M12, M12a, M14 am Prozesskern; mehrere Mandanten und Pakete gibt es dort |
+| `ProcessUnavailableStandTest.kt` in `blf-testing` samt `ProcessWorld.kt` | neu / update | M1 bis M6, M8, M11, M12, M12a, M12b, M14 am Prozesskern; mehrere Mandanten und Pakete gibt es dort |
 | `WorkRoundsTest.kt` und `ProcessWorkerTest.kt` in `blf-process` | neu / update | M15 |
 | `ProzessWorkerStoerungDurchstichTest.kt` unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`, mit eigener Datenbank | neu | M10 |
 | `ProzessLadeauditDurchstichTest.kt` im selben Verzeichnis | update | erwartet nach der Ladeabweisung vor der Übernahme die Wiederholung ohne Versuch statt der Ausnahme; kein Fall entfällt |
@@ -185,6 +185,7 @@ Lease unverändert, `stepDeferrals` um 1 erhöht, `nextRunAt` nach dem Backoff):
 | M10 | Start der Komposition ohne eine Deklaration, die der gebundene Stand einer laufenden Instanz in A nennt; dazu laufende Instanzen eines zweiten Pakets in A und in B; `ProcessWorker` läuft | die Instanzen des zweiten Pakets in A und die in B erreichen ihr Ende; die erste bleibt `RUNNING`; nach einem Start mit der Deklaration endet auch sie | E2E | Ladefehler verlässt die Übernahme |
 | M11 | `advance` für eine nicht ladbare fällige Instanz | `WAIT` mit der Wartezeit, keine Ausnahme; die Instanz wartet | Unit | Ausnahme verlässt `advance` |
 | M12a | Abbruch wird zwischen Planung und Paketsperre festgeschrieben, je im Gruppenlauf und in `advance`, je Budget erschöpft und offen; dazu: die Festlegung lässt die Zuordnung ungeklärt | `ABORTED` mit einem Ereignis `PROCESS_INSTANCE_ABORT` statt `FAILED` oder Übernahme, Befehlsschlüssel in derselben Transaktion entfernt; bei ungeklärter Zuordnung wartet die Instanz | Unit | je Stelle: erneute Prüfung entfällt |
+| M12b | ein anderer Kern mit der Deklaration übernimmt die Instanz zwischen Planung und Paketsperre ihrer Wiederholung ohne Versuch, je im Gruppenlauf und in `advance` | die Übernahme bleibt unverändert, ein Versuch, keine Meldung einer Wiederholung; der Gruppenlauf zählt 0, `advance` nennt `WAIT` | Unit | Wiederholung ohne Instanzsperre, eine abgewiesene Schreibung gilt als gebucht |
 | M12 | nicht ladbare Instanz, je einzeln: festgelegter Abbruch; abgelaufene Lease mit `stepAttempts` an der Höchstzahl; Ladeabweisung mit scheiterndem Audit | `ABORTED`; wartet; nichts ist gebucht, und der Mandant scheitert nach M8 | Unit | Abbruch verlangt den Stand; `FAILED`; Buchung ohne Audit |
 | M14 | M1 mit Beobachtungs-Adapter | `blf.process.step.deferred` um 1 mit `code`; ein Logeintrag mit `tenant_id`, `instance_id`, `step_id`, `code`; keine Meldung nach M9; bei einer Ladeabweisung mit Stand genau ein Ereignis nach `SPEC-041` i) je Durchlauf | Unit | Meldung fehlt; Mandant gemeldet; Ereignis fehlt |
 | M15 | `ProcessWorker`: A scheitert dauerhaft, B hat mehr Fälliges als eine Gruppe; je `PROCESS_CLEANUP` mit `cleanupInterval` 1 h und `PROCESS_STEP` mit `idleWait` 1 h; danach A wieder gesund | B ist lange vor Ablauf des Abstands fertig; zwischen zwei Aufrufen der gescheiterten Arbeit liegt das Backoff; die übrigen Arbeiten des Workers laufen in ihrem Takt; nach dem ersten Erfolg gilt wieder der Abstand | Unit | Worker wartet den Abstand ab; ruft ohne Wartezeit erneut auf; `PROCESS_CLEANUP` ausgenommen |
@@ -239,7 +240,7 @@ Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
 | `SPEC-486` Nr. 1 a): je Mandant höchstens eine Gruppe, aufsteigend | M3, M8; Reihenfolge und Gruppe: Bestand, `BGW-SC-06` |
 | `SPEC-486` Nr. 1 b): Ausnahme als Ursache, in keinem Log | M8, M9 |
 | `SPEC-486` Nr. 1 b): `DELETED` während des Aufrufs ausgelassen | M8 |
-| `SPEC-005` Nr. 3 und Nr. 4 a), `SPEC-124`: kein Versuch, Wiederholung, hält keine andere auf | M1 bis M6, M12 |
+| `SPEC-005` Nr. 3 und Nr. 4 a), `SPEC-124`: kein Versuch, Wiederholung, hält keine andere auf | M1 bis M6, M12, M12b |
 | `SPEC-005` Nr. 4 b) und c): Abbruch vor der Paketsperre | M12a |
 | `SPEC-454` Nr. 3 b): `WAIT` ohne Lease und Versuch | M11 |
 | `SPEC-684`, `SPEC-128`: Meldung je Durchlauf | M14 |
