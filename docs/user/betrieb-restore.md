@@ -398,12 +398,6 @@ Das Framework schreibt nach dem Commit in die Ablage; ein Eintrag bleibt aussteh
 der Anlass wartet nicht darauf. Die Ablage ist nur anhängend; Zeilen entfernt allein das Löschen eines Mandanten. Ohne
 Ablage gelten alle Zusagen nicht, dass etwas nach einem Restore erneut angewendet wird oder bestehen bleibt.
 
-## Identity-Bestandskomposition starten
-
-Übergeben Sie der `Basiskomposition` für das Bestandsprofil den `LookupKeyProvider` Ihrer Schlüsselverwahrung
-als `identityLookupKeys` und die PostgreSQL-Ablage als `identityDeletionArchive` und `identityMarkArchive`.
-Eine gemeinsame Ablage darf beide Argumente erfüllen. Die Komposition prüft die Bindungen vor der Freigabe.
-
 ## Stillgelegtes Modul austragen
 
 Beenden Sie vor dem Austragen jeden anderen Prozess, der das Modul bindet.
@@ -427,20 +421,20 @@ Sicherungsinventar enthält ausschließlich fachliche Typ- und Relationskennunge
 Schemamigrationen übergeben ihren bekannten Ausgangs- und Zielstand mit dem DDL an
 `PostgresReplayCatalogSetup.migrate`. Die Bereitstellung prüft den gesicherten Katalog und hält die Tabellensperren
 bis zum gemeinsamen Commit des neuen DDL- und Inventarstands.
-Bei einer frischen Ableitung des Referenzschemas entstehen `replay-layouts.manifest` für die Sicherungsunterlagen
-und `replay-layouts.sql` für die gemeinsame Installation mit dem erzeugten DDL. Archivieren Sie die Manifestdatei
-mit der eindeutigen Versions- und Sicherungszuordnung in den Installationsunterlagen.
+Für eine neue Installation liefert `PostgresReplayCatalogSetup.newInstallation` die Anweisungen des Nachweises; führen
+Sie sie in derselben Transaktion aus wie das erzeugte DDL. Archivieren Sie `PostgresReplayInventory.manifest` mit der
+eindeutigen Versions- und Sicherungszuordnung in den Installationsunterlagen.
 Ein regelmäßig erstellter Datenbankdump enthält den eingerichteten Nachweis gemeinsam mit den Fachtabellen.
 
 Für eine ältere Sicherung ohne Katalog bestimmen Sie das vollständige Layout der damaligen Installation anhand ihrer
 Migrationsunterlagen. Verwenden Sie für die Übernahme eine eigene, vollständig belegte Migrationsunterlage und
 zusätzlich das unabhängig dem Sicherungsstand zugeordnete Inventar. Beide Dateien verwenden das kanonische Format
 von `PostgresReplayInventory.manifest`. Bei fehlender unabhängiger Zuordnung bleibt die Installation gesperrt.
-Beenden Sie alle Schreiber und verhindern Sie Neustarts bis zum Abschluss der Bereitstellung. Übergeben Sie dem
-Migrationsprozess die PostgreSQL-Verbindung in `OPENIAM_REPLAY_CATALOG_JDBC_URL`, das Sicherungsinventar in
-`OPENIAM_BACKUP_LAYOUT_MANIFEST` und die zur Übernahme vorgesehenen Layouts in `OPENIAM_MIGRATION_LAYOUT_MANIFEST`.
-`make replay-catalog-upgrade` vergleicht beide Dateien, sperrt die benannten Tabellen und installiert und befüllt
-den Katalog in einer Transaktion. Bei einer Abweichung bleibt der alte Bestand erhalten.
+Beenden Sie alle Schreiber und verhindern Sie Neustarts bis zum Abschluss der Bereitstellung. Übergeben Sie
+`PostgresReplayCatalogSetup.adopt` eine eigene Verbindung, beide Dateien und das DDL des Katalogs. Der Aufruf
+vergleicht die Dateien, sperrt die benannten Tabellen und installiert und befüllt den Katalog in einer Transaktion. Bei
+einer Abweichung bleibt der alte Bestand erhalten. Ein Beispiel gibt die Referenzanwendung:
+[Bestandskatalog](../referenzanwendung/registry-text-upgrade.md#bestandskatalog-der-installierten-tabellen).
 
 Ein fehlender oder ungültiger Nachweis in der lesbaren Tabelle meldet `INSTALLATION_CONFIGURATION_INVALID` mit
 `parameter=replaySubjectCatalog`. Eine technisch unlesbare Tabelle führt beim Start zu `PERSISTENCE_UNAVAILABLE`.
