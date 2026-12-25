@@ -74,7 +74,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Integrations-E2E nach
       [LH-QA-27](../../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) laufen reproduzierbar
       gegen die SCIM-Testinstanz; ein eigenes Target steht in
-      `harness/README.md` §Sensors mit Sensor-Beschreibung.
+      `harness/README.md` §Sensors mit Sensor-Beschreibung. `SCIM-E2E-001` bis `SCIM-E2E-011` laufen vollständig, je mit
+      ihrer Kennung im `@spec`-Tag. Dazu laufen die Szenarien des Lebenszyklus, die der Katalog
+      je Ziel verlangt (`LC-E2E-001` bis `LC-E2E-004`, `-006`, `-008`, `-009`, `-013`, `-014`, `IDN-E2E-006`), mit
+      diesem Ziel.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
