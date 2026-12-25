@@ -154,20 +154,20 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-462` Nr. 8: Verstoß ergibt `PROCESS_DEFINITION_INVALID` mit Fehlerpfad | D2, D3, D8 |
 | `SPEC-457` Nr. 1: für `EMIT_EVENT` ruft niemand `StepEvaluation` | E11, R10 |
 | `SPEC-457` Nr. 3: Prüfung gegen `ProcessDeclarations`, ohne Teilnehmer allein Struktur | D2, D4 |
-| `SPEC-465` Nr. 1: Umschlag | E1 |
+| `SPEC-465` Nr. 1: Umschlag | E1, E14 |
 | `SPEC-465` Nr. 3: keine Werte, Formen, Namen, Begründungen, Urheber | E6 |
 | `SPEC-465` Nr. 4, Zeile deklarierter Typ: Objekt und Version beim Schritt, ohne Objekt `instanceId`, ohne bestehendes 1, Nutzinhalt, Schlüssel | E1 bis E5 |
 | `SPEC-465` Nr. 4, Spalte Objekt der Zeile deklarierter Typ | T4, T8 ([slice-736](../open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)) |
 | `SPEC-465` Nr. 5: `eventId` je Ereignis eindeutig, bei erneuter Zustellung gleich | E8, W8 |
 | `SPEC-440` Nr. 6 h): Anhängen allein über `EventWriter`, ohne Adapter mit `ProcessStarter` | E12, W1, W8 |
 | `SPEC-124`, `SPEC-386` Nr. 8 c), `SPEC-402` Nr. 2 und Nr. 3: Ereignis trägt die `causes` der Instanz weiter | E7, P3 |
-| `SPEC-402` Nr. 7 e): Vereinigung mit den Regelresultaten jedes `BRANCH` auf dem Weg | E7 |
+| `SPEC-402` Nr. 7 e): Vereinigung mit den Regelresultaten jedes `BRANCH` auf dem Weg | E7, E15 |
 | `SPEC-386` Nr. 6: Sperrfolge | Reihenfolge im Schritt; Gleichlauf: [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I8) |
 | `SPEC-454` Nr. 3 a): gesperrter Mandant wartet | R7 |
 | `SPEC-454` Nr. 3 c): Versuch vor dem Schritt, Ausgang allein mit gültiger Lease | R1, R4 |
 | `SPEC-454` Nr. 11: abgelaufene Lease des letzten Versuchs | R10 |
 | `SPEC-454` Nr. 4 und Nr. 7: lokaler Worker und `advance` | R4 (b), R6 am Weg `advance`; beide rufen dieselbe Funktion |
-| `SPEC-401` Nr. 4 a) (7): nächster Befehl zählt nicht hinter `EMIT_EVENT` | V1 bis V3 |
+| `SPEC-401` Nr. 4 a) (7): nächster Befehl zählt nicht hinter `EMIT_EVENT` | V1 bis V3, V5 |
 | `SPEC-401` Nr. 4 a) (5), Entzug im Zweifel | Z13 in [slice-648](../open/slice-648-entzug-im-zweifel.md) |
 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Boundary (Absturz) | R1 bis R4, R9 |
 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Negative (unbekannter Ereignistyp) | D2, D8 |
@@ -208,6 +208,8 @@ nach dessen Einmischen.
 | E11 | jeder `EMIT_EVENT` | `StepEvaluation` wird nicht gerufen; die gebundene Objektlesung braucht keinen Schlüssel, auch bei gelöschtem Objekt und Ausfall der Schlüsselverwaltung | Unit | Schritt wertet das Objekt aus |
 | E12 | Prozesskern mit deklariertem Typ ohne `EventWriter` bzw. ohne Objektlesung | `PORT_NOT_CONFIGURED` beim Bau; ohne deklarierten Typ gelingt er | Unit | Pflicht entfällt bzw. gilt immer |
 | E13 | zwei Mandanten mit gleicher Korrelation, gleicher Definition und wartender Instanz in B | Zeile allein in A; die Instanz in B bleibt ohne Vormerkung | Unit, E2E | Suche der Instanzen ohne Mandant |
+| E14 | der Schritt läuft 90 Sekunden nach dem Auslöser | `occurredAt` in Rumpf und Zeile ist der Zeitpunkt des Schritts (`SPEC-465` Nr. 1) | Unit | Zeitpunkt des Auslösers |
+| E15 | zwei `EVALUATE_RULE` mit verschiedenen Urhebern und je einem `BRANCH` vor dem Ereignis | `causes` nennt die der Instanz und beider Regeln (`SPEC-402` Nr. 7 e)) | Unit | allein das erste bzw. allein das letzte `BRANCH` zählt |
 | R1 | Fehler nach dem Anhängen, vor dem Commit; dann Wiederholung | keine Zeile, keine Vormerkung, Schritt unverändert, Versuch gezählt; danach genau eine Zeile | Unit, E2E | Anhängen in eigener Transaktion |
 | R2 | Commit scheitert mit `CONFLICT` und mit `UNAVAILABLE` | nichts festgeschrieben; Wiederholung ergibt eine Zeile | Unit | Zeile vor dem Commit sichtbar |
 | R3 | Commit gelingt, Bestätigung geht verloren (`OUTCOME_UNKNOWN`) | kein zweites Ereignis; die Instanz steht am nächsten Schritt | Unit | Wiederholung ohne Vergleich des Schritts |
@@ -223,6 +225,7 @@ nach dessen Einmischen.
 | V1 | `EVALUATE_RULE`, Attribut allein durch die Änderung eines anderen Objekts unbestimmt, O führt zum Entzug hinter `EMIT_EVENT` (Folgelauf unten) | Versuch scheitert; weder Ereignis noch Entzug (`SPEC-401` Nr. 4 a) (7)) | Unit | Suche geht über `EMIT_EVENT` hinweg |
 | V2 | wie V1 am Befehl | wie V1 | Unit | wie V1 |
 | V3 | `EMIT_EVENT` ist schon ausgeführt, der Entzug folgt unmittelbar bzw. hinter einem Warteschritt | der Entzug wirkt | Unit | Suche endet an jedem `EMIT_EVENT` des Wegs |
+| V5 | wie V3, `EMIT_EVENT` nennt mit `next` den Entzug, dazwischen steht eine Zuweisung, die mit `END` endet | der Entzug wirkt (`SPEC-401` Nr. 4 a) (7), `SPEC-462` Nr. 1) | Unit | `next` am Ereignis bei der Standwahl nicht beachtet |
 | P3 | `POL-E2E-033`, Teilfall `EMIT_EVENT`; Modell ohne Erlaubnis für die Beziehung. Instanz A der begünstigten bzw. einer anderen Person erzeugt X; Instanz B, von einer unbeteiligten Person mit gleicher Korrelation ausgelöst, wartet auf X und legt die Beziehung an | für die andere besteht die Beziehung; für die begünstigte keine Änderung, Audit `REJECTED`, Instanz B `FAILED` | E2E | X ohne die Urheber von A |
 
 **E13 an der wartenden Instanz:** Im Schritt hält die Mandantenbindung der Transaktion die Zeile in A. Die Mutation
@@ -265,12 +268,12 @@ Bis dahin bleibt die Abweisung im Reader und ihre Grenze im KDoc.
 | ebenda `Basiskomposition.kt` | update | Parameter am Ende, Regelstände, Kern, Brokereingang, Bindung der Ports |
 | `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/EmitEventStepTest.kt` | neu | D1 bis D4 |
 | `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/EmitEventCreationPathTest.kt` | neu | D10 |
-| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/`: `StandwahlFixture.kt`, `ProcessUndeterminedAttributeTest.kt`, `ProcessWegwechselTest.kt` | update | V1 bis V3, E10 |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/`: `StandwahlFixture.kt`, `ProcessUndeterminedAttributeTest.kt`, `ProcessWegwechselTest.kt` | update | V1 bis V3, V5, E10 |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/`: `ProcessEmitEventTest.kt`, `EmittedEventWaitingTest.kt`, `ProcessWorld.kt` | neu / update | D9, E, R, W in der Stufe Unit |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `DeklarierteEreignistypenTest.kt` | neu | D5 bis D7 |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `ProzessEreignisDurchstichTest.kt`, `ProzessEreignisVorteilDurchstichTest.kt` (`POL-E2E-033`) samt `MutationRightsFixture.kt` und `MutationRightsModel.kt`, `ProzessBrokerDurchstichTest.kt`, `ProzessPseudonymDurchstichTest.kt` samt `CalculationGraphFixture.kt` und `ProzessPseudonymFixture.kt` | neu / update | E2E-Zellen zu D, E, R, W |
-| `docs/user/komposition.md`, `docs/user/regelpakete.md` | update | Eingang der Deklaration, Namensregel, Grenze beim Auslöser |
-| `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `stempel/` | update | Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `docs/user/komposition.md`, `docs/user/regelpakete.md` | update | Eingang der Deklaration, Namensregel, Entfernen einer Deklaration, ein Ereignis je Ausführung |
+| `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `stempel/` | update | Beschreibung der neuen Fälle, Stempel aus den Läufen |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Reader-, Kern- und Schrittkörper |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
@@ -283,6 +286,10 @@ Brokereingang. Berühren können sich das Ende der Parameterliste und der `init`
 einer eigenen Datei; wer als Zweiter integriert, führt die beiden Stellen zusammen und fährt `BasiskompositionTest` neu.
 `tools/repo/process-proof/soll.tsv` ändern auch slice-634 und slice-735 (§1). Wer als Zweiter integriert, bildet die
 Sollform neu aus der Istform beider JDKs, statt die Zeilen von Hand zu mischen.
+
+**Mutationen zu E14, E15 und V5:** Lauf am 2026-12-25 in einer Wegwerfkopie auf `a3fc4636f`, für V5 mit dem hier
+berichtigten Fall. Der Grundlauf war grün, jede Mutation aus der Tabelle wurde an ihrem Fall rot. Im ersten Zuschnitt
+von V5 führte die Zuweisung weiter zum Entzug, und die Mutation blieb grün; jetzt endet sie mit `END`.
 
 ### Bindung und Folgelauf
 
@@ -298,6 +305,10 @@ ausgegebenes Ereignis trifft der Kern die Rollenwahl über die vorhandene Kompos
   scheitert; weder `EMIT_EVENT` noch der Entzug wirkt. Rote Mutation: Die Suche nach dem nächsten Befehl geht über
   `EMIT_EVENT` hinweg.
 
+- **Planänderung 2026-12-25** (Implementer, nach der Verifikation): E14, E15 und V5 ergänzt (V-1 bis V-3). Die Tabelle
+  „Dateien“ folgt dem Diff (V-5): `harness/README.md` ändert sich nicht. Dass deklarierte Typen noch keinen Prozess
+  auslösen, steht nicht in der Anleitung, weil es ein Baustand ist; ihn trägt
+  [slice-736](../open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md).
 - **Planänderung 2026-12-25** (Implementer): Der Zweig slice-735 ist eingemischt; W1, W3, P3 und die Reste von E13 und
   R1 sind gebaut. Die Mutation zu E13 setzt in der Verarbeitung an (§3, Zellen).
 

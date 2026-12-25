@@ -3,6 +3,8 @@ package io.github.pt9912.openiam.blf.policy
 import io.github.pt9912.openiam.blf.api.ModelCheckReport
 import io.github.pt9912.openiam.blf.api.ModelContentError
 import io.github.pt9912.openiam.blf.api.ModelTestResult
+import io.github.pt9912.openiam.blf.api.PolicyRequest
+import io.github.pt9912.openiam.blf.api.SystemRole
 import io.github.pt9912.openiam.blf.api.TestExpectation
 import io.github.pt9912.openiam.blf.api.TestOutcome
 import io.github.pt9912.openiam.blf.policy.ModelFixture.CASE
@@ -181,8 +183,6 @@ class ModelCaseReadTest {
      * Ein nicht in `principals` geführter Principal hat keine Identität und damit keine Rolle; ein geführter ohne
      * `identityId` ebenso, und ein `path` endet bei keiner seiner Identität (SPEC-384 Nr. 2 b), Nr. 4 c),
      * SPEC-385 Nr. 3).
-     * Grenze: Dass ein geführter Principal seine Systemrollen trägt, ist nicht beobachtbar, weil der Ausdruck
-     * `principal.systemRoles` gegen SPEC-460 Nr. 3 b) nicht annimmt (Abweichung im Plan, §6).
      *
      * @spec SPEC-384 Nr. 4 c)
      * @spec SPEC-385 Nr. 3
@@ -199,6 +199,52 @@ class ModelCaseReadTest {
             case("owner_unlinked", "DENY", owned),
             rules = listOf(rule("own", "object.read") + ("path" to listOf(step("document_owner")))),
         ).accepted()
+    }
+
+    /**
+     * Kennung, Typ und Systemrollen eines Principals im Prüffall ergeben dasselbe wie in der Entscheidung, unter einer
+     * Erlaubnis und unter einem Verbot; der Typ ist ohne `call` unbekannt. Ein Principal, den `principals` nicht führt,
+     * hat keine Systemrolle, auch wenn ein anderer sie trägt.
+     *
+     * @spec SPEC-384 Nr. 4 c)
+     * @spec SPEC-460 Nr. 3 b) principal.* im Prüffall
+     */
+    @Test
+    fun `Quellen des Principals ergeben im Pruefall dasselbe wie in der Entscheidung`() {
+        val officer = SystemRole.SECURITY_OFFICER
+        val holds = op("containsItem", attr("principal", "systemRoles"), text(officer.roleId))
+        val isUser = op("eq", attr("principal", "principalType"), text("USER"))
+        val user = listOf(principal() + ("principalType" to "USER"))
+        val time = mapOf("call" to mapOf("time" to "2026-06-01T00:00:00Z", "permissions" to emptyList<Any>()))
+        val asked = DecisionFixture.request(subject = DecisionFixture.subject(), call = DecisionFixture.call())
+        val unasked = DecisionFixture.request(subject = DecisionFixture.subject())
+        fun byId(id: String) = op("eq", attr("principal", "principalId"), text(id))
+        assertAsDecided(byId(PRINCIPAL), case(), unasked, "ALLOW", "DENY")
+        assertAsDecided(byId("fremd"), case(), unasked, "DENY", "ALLOW")
+        assertAsDecided(isUser, case(state = state(principals = user)) + time, asked, "ALLOW", "DENY")
+        assertAsDecided(isUser, case(state = state(principals = user)), unasked, "DENY", "DENY")
+        val held = state(principals = listOf(principal(systemRoles = listOf(officer.roleId))))
+        val holder = DecisionFixture.request(subject = DecisionFixture.subject(systemRoles = setOf(officer)))
+        assertAsDecided(holds, case(state = held), holder, "ALLOW", "DENY")
+        assertAsDecided(holds, case(), unasked, "DENY", "ALLOW")
+        assertAsDecided(holds, case(state = held, request = request(subject = stranger)), unasked, "DENY", "ALLOW")
+    }
+
+    /**
+     * Der Prüffall [case] und die Entscheidung über [decided] ergeben [allowed] unter einer Erlaubnis mit [condition]
+     * und [denied] unter einem Verbot mit ihr neben einer Erlaubnis.
+     */
+    private fun assertAsDecided(
+        condition: Map<String, Any>, case: Map<String, Any>, decided: PolicyRequest, allowed: String, denied: String,
+    ) {
+        val allowance = rule("allow_if", "object.read") + ("condition" to condition)
+        val prohibition = rule("deny_if", "object.read", effect = "PROHIBITION") + ("condition" to condition)
+        val sides = listOf(listOf(allowance) to allowed, listOf(rule("read_all", "object.read"), prohibition) to denied)
+        for ((rules, expected) in sides) {
+            withCases(case + ("expected" to expected), rules = rules).accepted()
+            val decision = DecisionFixture.outcome(DecisionFixture.model(*rules.toTypedArray()), decided)
+            assertEquals(expected, decision.name, "$condition")
+        }
     }
 
     /**

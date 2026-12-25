@@ -4,10 +4,12 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
+import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.ProposedRelation
 import io.github.pt9912.openiam.blf.api.RecordKind
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.SystemRole
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.call
@@ -46,9 +48,8 @@ import org.junit.jupiter.api.Test
  * d)).
  *
  * Grenze: Beziehungswege, Aufwand, Grenzen und ruhende Beziehungen (SPEC-385 Nr. 5, Nr. 6, Nr. 9) belegt
- * [ModelPathDecisionTest]; Laden, Mandant und Ausnahmen [TenantModelPolicyTest]. Von den Quellen `principal.*` prüft
- * die Klasse `principal.issuer`, die übrigen nimmt der Parser nicht an; pseudonymisierte Attribute und die Familien
- * `if`, `UUID`, `DATE`, `ENUM` und `LIST<TEXT>` belegt [ModelExpressionValuesTest].
+ * [ModelPathDecisionTest]; Laden, Mandant und Ausnahmen [TenantModelPolicyTest]; pseudonymisierte
+ * Attribute und die Familien `if`, `UUID`, `DATE`, `ENUM` und `LIST<TEXT>` belegt [ModelExpressionValuesTest].
  */
 class ModelDecisionTest {
     private val readAll = rule("read_all", "object.read")
@@ -136,8 +137,7 @@ class ModelDecisionTest {
      * Art), scheitert sie mit `POLICY_UNAVAILABLE`, auch neben einer zutreffenden Erlaubnis (SPEC-385 Nr. 2); ein
      * solcher Wert, den keine Regel liest, entscheidet nichts.
      *
-     * Grenze: `resource.offerId` und `resource.relationTypeId` nimmt der Leser der Ausdrücke in `blf-model` nicht als
-     * `name`; die Fälle lesen `state`.
+     * Grenze: Von den Feldern liest der Fall allein `state`.
      *
      * @spec SPEC-383 Nr. 2 b) Wert außerhalb der Textform
      * @spec SPEC-385 Nr. 2 und 4
@@ -321,6 +321,96 @@ class ModelDecisionTest {
         assertEquals(Outcome.DENY, outcome(model(allowed, denyIssued), asked))
         assertEquals(Outcome.ALLOW, allowedIf(eq(issuer, text(ISSUER)), call()))
         assertEquals(Outcome.DENY, allowedIf(eq(issuer, text(PRINCIPAL)), call()))
+    }
+
+    /** Ausgang einer Erlaubnis allein mit [condition] und der eines Verbots mit ihr neben einer Erlaubnis. */
+    private fun bothEffects(condition: Map<String, Any>, request: PolicyRequest) =
+        outcome(model(allowIf(condition)), request) to outcome(model(readAll, denyIf(condition)), request)
+
+    /**
+     * `principal.principalId` liest die Kennung des Principals, `principal.principalType` mit `call` seinen Typ.
+     *
+     * @spec SPEC-460 Nr. 3 b) principal.principalId und principal.principalType
+     */
+    @Test
+    fun `principalId und principalType lesen den Principal`() {
+        val asked = request(subject = subject(type = "USER"), call = call())
+        for ((name, own) in listOf("principalId" to PRINCIPAL, "principalType" to "USER")) {
+            val source = attr("principal", name)
+            assertEquals(APPLIES, bothEffects(eq(source, text(own)), asked), name)
+            assertEquals(APPLIES_NOT, bothEffects(eq(source, text("fremd")), asked), name)
+        }
+    }
+
+    /**
+     * Ohne `call` ist `principal.principalType` unbekannt, auch wenn der Principal einen Typ trägt, und auch unter
+     * `exists`.
+     *
+     * @spec SPEC-385 Nr. 3 principal.principalType ohne call
+     */
+    @Test
+    fun `principalType ist ohne call unbekannt`() {
+        val type = attr("principal", "principalType")
+        val asked = request(subject = subject(type = "USER"), call = null)
+        for (condition in listOf(eq(type, text("USER")), op("exists", type))) {
+            assertEquals(UNKNOWN, bothEffects(condition, asked))
+        }
+    }
+
+    /**
+     * Mit `call`, aber ohne Typ am Principal fehlt der Wert: Der Vergleich ist unbekannt, `exists` falsch.
+     *
+     * @spec SPEC-385 Nr. 4 fehlender principal.principalType
+     */
+    @Test
+    fun `ein Principal ohne Typ hat keinen Wert`() {
+        val type = attr("principal", "principalType")
+        val asked = request(subject = subject(type = null), call = call())
+        assertEquals(UNKNOWN, bothEffects(eq(type, text("USER")), asked))
+        assertEquals(APPLIES_NOT, bothEffects(op("exists", type), asked))
+    }
+
+    /**
+     * `principal.systemRoles` nennt die Systemrolle allein aus dem Subject: Weder `call.permissions` noch ein
+     * gleichlautender Berechtigungsname einer Katalogrolle verleiht sie.
+     *
+     * @spec SPEC-460 Nr. 3 b) principal.systemRoles
+     * @spec SPEC-382 Nr. 3
+     */
+    @Test
+    fun `systemRoles liest allein die Systemrollen des Principals`() {
+        val officer = SystemRole.SECURITY_OFFICER
+        val condition = op("containsItem", attr("principal", "systemRoles"), text(officer.roleId))
+        assertEquals(APPLIES, bothEffects(condition, request(subject = subject(systemRoles = setOf(officer)))))
+        assertEquals(APPLIES_NOT, bothEffects(condition, request()))
+        val byPermission = request(subject = subject(roles = emptyList()), call = call(officer.roleId))
+        assertEquals(APPLIES_NOT, bothEffects(condition, byPermission), "call.permissions")
+        val byRole = request(subject = subject(roles = listOf(grant(officer.roleId))), call = call())
+        assertEquals(APPLIES_NOT, bothEffects(condition, byRole), "Katalogrolle")
+    }
+
+    /**
+     * Die Frage eines Prozesses hat keinen Principal: Ein Verbot ohne `process` trifft über jede der drei Quellen zu,
+     * auch wo ein leerer Wert die Bedingung falsch machte.
+     *
+     * @spec SPEC-385 Nr. 3 Frage eines Prozesses
+     */
+    @Test
+    fun `ein Verbot ueber den Principal trifft die Frage eines Prozesses`() {
+        val allowed = rule("allow_approve", "relation.create") + mapOf(
+            "target" to "ANY", "process" to mapOf("packageId" to "flow.v1", "definitionId" to "approve"),
+        )
+        val asked = request("relation.create", relationResource(), process(), call())
+        val conditions = mapOf(
+            "principalId" to op("exists", attr("principal", "principalId")),
+            "principalType" to op("exists", attr("principal", "principalType")),
+            "systemRoles" to op("containsItem", attr("principal", "systemRoles"), text("security-officer")),
+        )
+        assertEquals(Outcome.ALLOW, outcome(model(allowed), asked))
+        val outcomes = conditions.mapValues { (_, condition) ->
+            outcome(model(allowed, denyIf(condition, "relation.create")), asked)
+        }
+        assertEquals(conditions.mapValues { Outcome.DENY }, outcomes)
     }
 
     /**
@@ -789,6 +879,10 @@ class ModelDecisionTest {
     }
 
     private companion object {
+        /** Ausgang der Erlaubnis und des Verbots, wenn die Bedingung wahr, falsch bzw. unbekannt ist. */
+        val APPLIES = Outcome.ALLOW to Outcome.DENY
+        val APPLIES_NOT = Outcome.DENY to Outcome.ALLOW
+        val UNKNOWN = Outcome.DENY to Outcome.DENY
         const val RECORD_ID = "00000000-0000-4000-8000-000000000061"
     }
 }
