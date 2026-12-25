@@ -39,8 +39,21 @@ wählt die Körper nach Namen aus; wer danach `soll.tsv` fortschreibt, entfernt 
 `PROCESS-STRUCTURE-06` mit Exit 1, für beide Listen, je JDK einzeln. Ein beobachteter Aufruf darf fehlen, seine Klasse
 und Methode nicht. Eine Lockerung ist es nicht: Die bestehenden Befunde bleiben.
 
-**Ist, vorläufig gemessen** (2026-12-25, Abgleich der Listen mit der eingecheckten Sollform auf `37d92bba7`; auf `main`
-im [Review der ADR](../../../reviews/2026-12-25-adr-0237-review.md) an den gebauten Klassen beider JDKs wiederholt):
+**Vor dem Bau gemessen** (2026-12-25, `724ce65de`, nach dem Umbau aus slice-775): 308 Einträge und beobachtete Namen
+gegen alle Klassen und Mitglieder der neun Module, gelesen mit JDK 21 und JDK 25. Der Abzug beider JDKs ist gleich.
+
+| Liste | JDK 21 | JDK 25 |
+|---|---|---|
+| `JvmProofPolicy.java`, Auswahl | keiner | keiner |
+| `JvmProofPolicy.java`, beobachtete Aufrufe | keiner | keiner |
+| `ExpressionProofPolicy.java` | `known` an `RulePackageReader` | derselbe |
+
+Kein Eintrag trifft allein über ein Feld. Der Eintrag `known` ist auf `RulePackageKt` berichtigt, weil die Funktion dort
+steht.
+
+**Vorläufige Messung beim Planen** (2026-12-25, Abgleich der Listen mit der eingecheckten Sollform auf `37d92bba7`; auf
+`main` im [Review der ADR](../../../reviews/2026-12-25-adr-0237-review.md) an den gebauten Klassen beider JDKs
+wiederholt):
 
 | Liste und Stand | Einträge ohne Treffer |
 |---|---|
@@ -95,13 +108,20 @@ Die neue Befundart hätte den Anlass also gemeldet.
 | `tools/repo/process-proof/JvmProofPolicy.java` | update | Einträge als aufzählbare Liste, Auswahl und Prüfung lesen dieselbe; auch die beobachteten Namen aufzählbar |
 | `tools/repo/process-proof/ExpressionProofPolicy.java` | update | ebenso; `known` wandert von `RulePackageReader` zu einem Eintrag `RulePackageKt` |
 | `tools/repo/process-proof/soll.tsv` | update | drei Zeilen aus dem berichtigten Eintrag: `JVM-CLASS` zu `RulePackageKt`, `JVM-MEMBER` zu `known` und `access$known` |
-| `tools/repo/process-proof/JvmShapes.java`, `tools/repo/process-proof/ProcessProofFitness.java` | update | Treffer je Eintrag, Befund und Bericht |
-| `tools/repo/process-proof/NeutralFixtures.java`, `tools/repo/process-proof/fixtures/NeutralProof.java` | update | rotes und grünes Neutralbeispiel |
+| `tools/repo/process-proof/SelectionEntry.java` | neu | ein Eintrag mit seiner Regel; Auswahl und Trefferprüfung lesen sie |
+| `tools/repo/process-proof/ProofSelection.java` | neu | beide Listen und die beobachteten Aufrufe, Befund je Eintrag ohne Treffer |
+| `tools/repo/process-proof/JvmShapes.java`, `tools/repo/process-proof/JvmClassParser.java`, `tools/repo/process-proof/ProcessProofFitness.java` | update | gelesene Klassen ohne Formen, Bericht aller Befundarten nebeneinander |
+| `tools/repo/process-proof.sh` | update | räumt die beiden neuen Berichtsdateien weg |
+| `tools/repo/process-proof/SelectionNeutralFixtures.java`, `tools/repo/process-proof/fixtures/NeutralSelection.java`, `tools/repo/process-proof/fixtures/NeutralSelectionRenamed.java` | neu | Neutralbeispiele, dieselben Klassen vor und nach Umbenennungen gebaut |
 | `harness/sensors/process-proof-check.md`, `harness/README.md` §Sensors | update | Befundart, Beispiel, Grenze zu slice-651 |
 | `harness/README.md` §Sensors, Zeile zu `make replay-catalog-upgrade` | update | Link direkt auf [`registry-text-upgrade.md`](../../../referenzanwendung/registry-text-upgrade.md#bestandskatalog-der-installierten-tabellen) statt auf die Anleitung zum Restore |
 
 **Fachliche Prüfung der neuen Zeilen in `soll.tsv`:** Ein Feld außerhalb der erlaubten Menge führt zu
 `PackageFormatException` mit seinem Pfad; der Rumpf von `known` ist derselbe wie vor dem Umzug.
+
+**Festlegung beim Bau:** Ein Name trifft an einer Methode, nicht an einem gleichnamigen Feld, weil `SPEC-082` einen
+Körper verlangt. Welche Körper gehalten werden, ändert das nicht. Neue Testfälle in Kotlin entstehen nicht; die
+Neutralbeispiele liegen im Prüfer und tragen kein `@spec`, die Matrix der Abdeckung bleibt deshalb gleich.
 
 **Matrix:**
 
@@ -111,7 +131,7 @@ Die neue Befundart hätte den Anlass also gemeldet.
 | G2 | Methode umbenannt, Eintrag und Sollform nicht | Befund mit dem Eintrag | Neutralbeispiel | Prüfung entfällt; Exit 0 trotz Befund |
 | G3 | wie G2, Sollform an den neuen Stand angepasst | derselbe Befund | Neutralbeispiel | Prüfung vergleicht mit der Sollform statt mit den Klassen |
 | G4 | ganze Klasse fehlt, mit mehreren Namen in der Liste; Eintrag nach Anfang oder Teil des Klassennamens trifft keine Klasse | je genau ein Befund, bei der fehlenden Klasse für sie an Stelle ihrer Namen | Neutralbeispiel | allein Methodennamen geprüft; ein Befund je Name der fehlenden Klasse |
-| G5 | ein Name von mehreren einer Klasse trifft nicht | genau ein Befund, für diesen Namen | Neutralbeispiel | Klasse gilt mit einem Treffer als erfüllt |
+| G5 | ein Name von mehreren einer Klasse trifft nicht; ein Feld trägt den Namen | genau ein Befund, für diesen Namen | Neutralbeispiel | Klasse gilt mit einem Treffer als erfüllt; ein Feld genügt |
 | G6 | Treffer allein über `-` oder `$` nach dem Namen | kein Befund | Neutralbeispiel | allein der genaue Name zählt |
 | G7 | heutiger Bestand | kein Befund, auf jedem gepinnten JDK | `make process-proof-check` | Eintrag mit altem Namen `claimOne_alt` ergänzt; Prüfung allein auf einem JDK |
 | G8 | beobachteter Name: deklariert ohne Aufruf; Klasse umbenannt; Methode umbenannt | kein Befund; je ein Befund | Neutralbeispiel | beobachtete Namen ungeprüft; Aufruf verlangt |

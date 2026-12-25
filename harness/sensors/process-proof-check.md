@@ -35,6 +35,13 @@ Konstruktor, Feldern und Zugriffsmethoden. Der reguläre Checkerfall liest jedes
 Wertfelder und prüft es gegen direkt vorgegebene Erwartungen.
 Die unabhängige Prüfung liest die gebaute Quellform gegen die fachliche Relation und den normierten Zustand.
 
+**Auswahllisten:** Welche Körper die Sollform hält, sagen `JvmProofPolicy` und `ExpressionProofPolicy`. Jeder Eintrag
+muss an den gelesenen Hauptklassen treffen, auf jedem JDK für sich. Trifft einer nichts, meldet der Lauf
+`PROCESS-STRUCTURE-06` mit Liste, Klasse und Name; fehlt die ganze Klasse, steht ein Befund für sie. Ein Name trifft
+nur an einer Methode, ein gleichnamiges Feld genügt nicht. An einem beobachteten Aufruf (`JvmProofPolicy-Aufruf`)
+müssen Klasse und Methode bestehen, ein Aufruf nicht. Das Fortschreiben von `soll.tsv` behebt den Befund nicht: Wer
+einen gehaltenen Körper umbenennt oder verschiebt, zieht den Eintrag auf den neuen Ort nach.
+
 ## Beispiele
 
 Der Lauf kompiliert eigenständige neutrale Farbsammlungsformen und liest sie über dieselben Quell- und
@@ -45,22 +52,32 @@ die unterschiedliche Projektion eines mehrteiligen neutralen Werts sowie den Bez
 Die gültigen und abweichenden Ortsformen führen zu den jeweils erwarteten Befundmengen.
 Vier eigene neutrale Anzeigeformen belegen Empfänger, Deskriptor, Datenposition und Rückgabeverbrauch
 je mit einer unabhängig festgelegten passenden und abweichenden JVM-Form.
+Neutrale Lagerformen, einmal vor und einmal nach Umbenennungen gebaut, belegen die Auswahllisten: umbenannte Methode,
+fehlende Klasse, Klassen nach Anfang und Teil des Namens, Treffer über `-` und `$`, Zugang und benannte verschachtelte
+Klasse, beobachtete Aufrufe und beide Listen je allein. Dazu kommt der ganze Bericht mit alter und neuer Sollform und
+neben Ortsbefunden.
 
 ## Ausgänge
 
-`build/reports/process-proof/jdk<n>/` enthält `actual.tsv`, `findings.txt`, `authority-findings.txt` und
-`neutral-findings.txt` sowie die vollständigen gelesenen Quell- und JVM-Formen in `source-shapes.txt`
-und `jvm-bodies.txt`. `neutral-forms.txt` hält die tatsächlichen neutralen Körper für diese zusätzlichen Fälle.
-`expression-neutral-findings.txt` und `expression-neutral-forms.txt` halten die vier zusätzlichen
+`build/reports/process-proof/jdk<n>/` enthält `actual.tsv`, `findings.txt`, `authority-findings.txt`,
+`selection-findings.txt` und `neutral-findings.txt` sowie die vollständigen gelesenen Quell- und JVM-Formen in
+`source-shapes.txt` und `jvm-bodies.txt`. `neutral-forms.txt` hält die tatsächlichen neutralen Körper für diese
+zusätzlichen Fälle. `expression-neutral-findings.txt` und `expression-neutral-forms.txt` halten die vier zusätzlichen
 neutralen Anzeigeformbeobachtungen und die tatsächlichen Formen.
+`selection-neutral-findings.txt` hält die Befunde der neutralen Lagerformen.
+Befunde der Auswahllisten, der Ortsregeln und der Sollform stehen nebeneinander; keine Art hält die anderen zurück.
 Exit 0 bestätigt die konkrete gebaute Form und die technischen Neutralbeispiele, Exit 1 meldet eine
-Formabweichung und Exit 2 einen fehlenden oder ungültigen Werkzeugeingang beziehungsweise einen Prüffehler.
+Formabweichung, einen Ortsbefund oder einen Eintrag ohne Treffer und Exit 2 einen fehlenden oder ungültigen
+Werkzeugeingang beziehungsweise einen Prüffehler.
 
 ## Grenze
 
 Die Quell- und JVM-Form sichert die im unabhängigen Review geprüften konkreten Relationen und Bindungen.
 Die gewöhnlichen Port-, Fach-, Integrations-, Restore- und End-to-End-Fälle belegen die Beobachtungen
 im jeweiligen realen Aufbau.
+
+Zieht Code aus einem gehaltenen Körper in eine neue Methode und trifft der bisherige Name weiter, entsteht kein Befund;
+das hält das Review.
 
 ## Bindung
 
@@ -69,6 +86,7 @@ im jeweiligen realen Aufbau.
 [`SPEC-005`](../../spec/specification.md#spec-005--prozessdefinition) und `SPEC-082`.
 [ADR-0164](../../docs/plan/adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) und
 `SPEC-401` Nr. 4 j).
+[ADR-0237](../../docs/plan/adr/0237-eintrag-der-auswahlliste-ohne-treffer.md) und `SPEC-082` (Auswahllisten).
 [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0149](../../docs/plan/adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) ·
