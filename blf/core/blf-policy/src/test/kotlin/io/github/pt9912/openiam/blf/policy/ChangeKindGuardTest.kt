@@ -403,6 +403,24 @@ class ChangeKindGuardTest {
     }
 
     /**
+     * `principal.systemRoles` ist offen: Eine Erlaubnis für die Systemrolle gilt mit dem neuen Weg als möglich, auch
+     * wenn die handelnde Person die Rolle nicht trägt; ein Verbot ist nachher nicht sicher und damit kein Vorteil.
+     *
+     * @spec SPEC-386 Nr. 4 a) principal.systemRoles
+     */
+    @Test
+    fun `systemRoles ist offen`() {
+        val joining = change(relations = listOf(added("identity_unit", IDENTITY, UNIT)))
+        val condition = op("containsItem", attr("principal", "systemRoles"), text("security-officer"))
+        fun world(effect: String) = GuardWorld(
+            listOf(viaUnit(effect) + ("condition" to condition)),
+            DecisionFixture.state().link("document_unit", DOCUMENT, UNIT),
+        )
+        assertEquals(reject, world("ALLOWANCE").check(joining, OWN))
+        assertEquals(allow, world("PROHIBITION").check(joining, OWN))
+    }
+
+    /**
      * A20: SPEC-386 Nr. 4 c) und Nr. 7 — ausgewertet wird mit allen nicht beendeten Zuweisungen, auch noch nicht
      * begonnenen: Verleiht allein eine künftige Zuweisung den Berechtigungsnamen, ist die neue Erlaubnis ein Vorteil.
      *
