@@ -205,7 +205,7 @@ eingearbeitet.
 [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern ebenfalls `blf-security`; mit
 [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) gemeinsam ist allein das Öffnen eines
 Tresoreintrags, wer zuerst baut, legt es an.
-[slice-771](slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md),
+[slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md),
 [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) erzeugen DDL-Stände; wer später auf `main` geht, erzeugt
 sie neu.

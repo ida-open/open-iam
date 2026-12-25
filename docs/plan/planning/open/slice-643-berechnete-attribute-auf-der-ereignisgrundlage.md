@@ -70,9 +70,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Wert auf O:** Für jedes berechnete Attribut mit einer geschriebenen Position als Eingang gilt der erste
-      zutreffende Punkt aus `SPEC-401` Nr. 4 a) (4), über jede Stufe.
+      zutreffende Punkt aus `SPEC-401` Nr. 4 a) (4), über jede Stufe; verglichen wird nach (8) (C21, C22).
 - [ ] **Feststellung:** Fremde Änderung, keine und „nicht feststellbar“ folgen den Belegen aus (5); hinzugekommen
-      sind allein Identitäten aus solchen Änderungen und Aktivierungen.
+      sind allein Identitäten aus solchen Änderungen und Aktivierungen. Verglichen wird nach (8) (C23, C24).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -109,7 +109,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`; neue Datei für die Feststellung | update / neu | Wert auf O, Belege |
 | Lesezugriff auf Quellmengen, Fremdversionen und Aktivierungszeitpunkte (Ports aus [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md), `ObjectVersionProvenanceStore`, Regelstände) | update | Belege aus (5) |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Zugriffe an den Prozesskern |
-| neue Klasse für C1 bis C16 in `blf-process`; Integrationsklasse der Persistenz | neu | Zellen Unit und Integration |
+| neue Klasse für die Zellen der Stufe Unit in `blf-process`; Integrationsklasse der Persistenz | neu | Zellen Unit und Integration |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessUrheberDurchstichTest.kt` | update | Zellen der Stufe E2E |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -145,6 +145,17 @@ gesperrte Stand):
 | C18 | `k` liest eine offene Position, die eigene Schreibung blieb ohne Wirkung; V machte die Position offen, und der Entzug beendete ein Verbot zu Gunsten von V | `FAILED`, keine Wirkung | Unit | Urheber der offenen Position fehlen |
 | C19 | aus [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) (A8 c)): Ein Parameter einer Activity oder eine Bedingung auf ihrem Weg liest ein berechnetes Attribut; danach liest ein Schritt den Wert, den sie schrieb; je mit und ohne festgestellte fremde Änderung daran, und nicht feststellbar | offen; Wert der Objektversion nach dem Befehl; `PROVENANCE_MISSING`, nach der Feststellung aus (5) | Unit | jedes berechnete Attribut als Eingang gilt als nicht feststellbar; Eingänge des Attributs ungeprüft |
 | C20 | aus [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) (dort A10): Ein berechnetes Attribut liest eine Position, die eine Activity der Instanz änderte, ohne fremde Änderung | O trägt nicht den Wert der Ereignisversion | Unit | allein Positionen mit Eintrag zählen |
+| C21 | (4) erster Punkt, dieselbe Version: `k` liest `exists(s)`; U ändert `p`, N nimmt deshalb einen Zweig, der `s` schreibt, O erreicht ihn nicht; der Schlüssel der Form aus der Ereignisversion ist danach vernichtet | O trägt `k` aus der Ereignisversion | Unit | der Vergleich läuft auch bei derselben Version, `k` ist offen |
+| C22 | (4) erster Punkt, nicht entscheidbar: `k` ist `eq(s, m.s)`; `s` wurde vor dem Wechsel auf K2 geschrieben und trägt allein eine Form unter K1, `m.s` einen anderen Wert mit Formen unter K1 und K2; `k` ist beim Ereignis falsch. Der Prozess schreibt in `s` als Literal den Klartext, den auch `m.s` trägt, `k` wird wahr; K1 wird vernichtet; niemand ändert etwas | O trägt `k` aus der gesperrten Version, wahr | Unit | nicht entscheidbar gilt als gleich, O trägt „falsch“ |
+| C23 | „Festgestellt“, dieselbe Version: `k` liest `exists(s)` und `c`; der Prozess ändert allein `c`; der Schlüssel von `s` ist vernichtet; niemand ändert etwas | keine fremde Änderung, O trägt `k` aus der gesperrten Version; kein `REVOKED_IN_DOUBT` | Unit | der Vergleich läuft auch bei derselben Version, `k` ist offen |
+| C24 | „Festgestellt“, nicht entscheidbar: Ein eigener Schritt zu `s` wurde bei gleichen Kandidaten ausgelassen, niemand ändert etwas; `k` liest `exists(s)` und `c`, der Prozess ändert `c`; der Schlüssel der gespeicherten Form von `s` ist vernichtet | `k` auf O offen | Unit | nicht entscheidbar gilt als gleich |
+
+In den Zellen zum Vergleich ist `s` `DETERMINISTIC`, K1 der ältere, K2 der neuere `MAC`-Schlüssel; der lesende Schritt
+verwendet `exists(s)`, nicht `eq`, sofern die Zelle nichts anderes nennt.
+
+C24 braucht das Auslassen ([slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)) und den
+Vergleich ausgerechneter Werte ([slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md)); beide
+liegen vor dem Start in `done/` (§4).
 
 **Teststufen von C7 und C9:** Die Fitness Function von
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) nennt
@@ -171,12 +182,14 @@ der Kern aus den Belegen folgert, belegen C7 und C9 in `make test` und mit Postg
 | `SPEC-401` Nr. 4 h), neuntens, „hat er einen Eingang von `k` geschrieben“ und „allein eine Zuweisung“ dazu | C13, C14 |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Neuntens“ (`make test`, `make e2e-embedded`), Teil mit eigener Schreibung | C13, C14 |
 | `SPEC-401` Nr. 4 h), viertens, sechstens, siebtens | C1, C2; C4, C3; C6 |
+| `SPEC-401` Nr. 4 a) (8) an (4) erstem Punkt | C21, C22 |
+| (8) an „Festgestellt“ | C23, C24 |
 | `SPEC-997`: Bilden und Schreiben der Quellmenge | Ausnahme: [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Berechnetes Attribut mit Eingang über eine Relation“ · „Position auf O geändert“ · „Prozess ändert einen Eingang …“ · „das berechnete Attribut ändert sich …“ · „U ändert `s` …“ (je `make test`, `make e2e-embedded`) | C1 · C2 · C4 · C5 · C6 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Änderung allein von einem Dritten“ (`make test`) | C3 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Fremde Änderung am verbundenen Objekt …“ (`make test`, `make integration-test`) | C7, C9 in `make test` und `make e2e-embedded`; C7a in `make integration-test` (Absatz „Teststufen von C7 und C9“) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Eingabe gelöscht, getilgt …“, Teil „getilgt“ | C11 |
-| DoD Wert auf O / Feststellung | C1 bis C4, C10, C11, C13, C14, C16 bis C18, C20 / C5 bis C9, C12, C19 |
+| DoD Wert auf O / Feststellung | C1 bis C4, C10, C11, C13, C14, C16 bis C18, C20 bis C22 / C5 bis C9, C12, C19, C23, C24 |
 
 ## 4. Trigger
 
@@ -188,8 +201,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](slice-648-entzug-im-zweifel.md),
 [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md),
 [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md),
-[slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) (`attributeIds`) und
-[slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md) liegen in `done/`.
+[slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) (`attributeIds`),
+[slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md),
+[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
+[slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (beide für C24) liegen in `done/`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) beginnt.

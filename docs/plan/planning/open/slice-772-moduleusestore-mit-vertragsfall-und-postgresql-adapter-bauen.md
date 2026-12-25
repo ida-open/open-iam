@@ -44,8 +44,9 @@ Keine Komposition bindet ihn schon.
 
 - Keine Bindung einer Komposition und kein Werkzeuglauf —
   [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
-- Kein Nachweis der Tabellen — [slice-771](slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md);
-  `provenEmpty` liest ihn.
+- Kein Nachweis der Tabellen —
+  [slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md); `provenEmpty`
+  liest ihn.
 
 ## 2. Definition of Done
 
@@ -145,8 +146,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-771](slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) liegt in `done/`. Kein Slice in
-`in-progress/` ändert den Hauptquelltext von `blf-api` (Ort: die Pläne in `in-progress/`). Das
+[slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) liegt in `done/`.
+Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-api` (Ort: die Pläne in `in-progress/`). Das
 [Planreview](../../../reviews/2026-12-25-slice-772-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer hat den
 Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-771.
 
