@@ -455,7 +455,12 @@ und liest Umschlag und schreibende Transaktion je Zeile der Outbox. Ein gestellt
 Zeile zurück; ein zweiter Knoten übernimmt nach Ablauf der Lease, und ein Neustart setzt am nächsten Schritt fort. Ein
 nicht deklarierter Typ scheitert bei Übergabe und Aktivierung. `ProzessPseudonymDurchstichTest` sucht Werte, Formen und
 Person im Ereignis, `ProzessBrokerDurchstichTest` stellt eines über den Brokereingang zweimal zu und löscht das Objekt
-vor dem Schritt. · seit slice-296
+vor dem Schritt.
+
+Ohne Broker setzt das Ereignis nach dem Commit zwei wartende Instanzen des eigenen Mandanten fort, die des anderen
+nicht, und erfüllt den Warteschritt der Instanz, die es erzeugt hat; der gestellte Fehler hinterlässt keine Vormerkung.
+`ProzessEreignisVorteilDurchstichTest` legt über ein erzeugtes Ereignis eine nicht erlaubte Beziehung zugunsten einer
+anderen Person an und weist die zugunsten der auslösenden ab (`POL-E2E-033`, Teilfall `EMIT_EVENT`). · seit slice-296
 
 ## Pseudonymisierte Werte aus einem Prozess
 

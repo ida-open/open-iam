@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
@@ -50,7 +51,7 @@ class ProzessEreignisDurchstichTest {
     )
     private var offset: Duration = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
-    private val mandanten = Mandanten(8)
+    private val mandanten = Mandanten(16)
 
     private fun app(declared: List<String> = DECLARED) = Basiskomposition(
         connections, clock = clock, secrets = SecretProvider { error("nicht aufgerufen") }, targets = emptyList(),
@@ -63,8 +64,10 @@ class ProzessEreignisDurchstichTest {
         connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
     }
 
-    private fun context(tenant: TenantId, correlation: String = UUID.randomUUID().toString()) = SecurityContext(
-        principalId = "admin-1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
+    private fun context(
+        tenant: TenantId, correlation: String = UUID.randomUUID().toString(), principal: String = "admin-1",
+    ) = SecurityContext(
+        principalId = principal, principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
         identityId = null, permissions = setOf("iam-admin"), authenticatedAt = Instant.now(),
         correlationId = correlation,
     )
@@ -88,8 +91,8 @@ class ProzessEreignisDurchstichTest {
         return tenant
     }
 
-    private fun create(app: Basiskomposition, tenant: TenantId, correlation: String = "auftrag-1"): UUID =
-        app.commands.create(context(tenant, UUID.nameUUIDFromBytes(correlation.toByteArray()).toString()),
+    private fun create(app: Basiskomposition, tenant: TenantId): UUID =
+        app.commands.create(context(tenant, CORRELATION),
             ObjectCreation("anlage-${UUID.randomUUID()}", "identity", mapOf(
                 "x_given_name" to TypedValue.Text("Ada"), "x_family_name" to TypedValue.Text("Lovelace"),
                 "x_email" to TypedValue.Text("ada-${UUID.randomUUID()}@example.org"),
@@ -107,6 +110,40 @@ class ProzessEreignisDurchstichTest {
         }
         error("Schritte enden nicht")
     }
+
+    private fun processEvents(app: Basiskomposition, scope: WorkScope) =
+        app.eventProcessing.runDue(BackgroundWork.EVENT_PROCESSING, scope)
+
+    /** Schritt, Versuche, Zahl der Vormerkungen und Urheber der Instanz jeder Definition. */
+    private data class Waiting(val step: String, val attempts: Long, val awaited: Int, val actors: Set<String>)
+
+    private fun instances(tenant: TenantId): Map<String, Waiting> = query("SELECT definition_id, current_step, " +
+        "step_attempts, awaited, causes FROM blf_process_instance WHERE tenant_id = ?", tenant.value) {
+        it.getString(1) to Waiting(it.getString(2), it.getLong(3), (JsonReader.read(it.getString(4)) as List<*>).size,
+            CauseSetCodec.read(it.getString(5)).actors.map { actor -> actor.principalId }.toSet())
+    }.toMap()
+
+    /** Zahl der festgehaltenen Ereignisse eines deklarierten Typs. */
+    private fun expected(tenant: TenantId) = query("SELECT count(*) FROM blf_expected_event e JOIN blf_outbox o " +
+        "USING (tenant_id, event_id) WHERE tenant_id = ? AND o.type = ?", tenant.value, MELDUNG) { it.getInt(1) }.single()
+
+    /** Ein Mandant, in dem zwei Instanzen auf [MELDUNG] warten; ihren Sender löst erst [send] aus. */
+    private fun waitingTenant(app: Basiskomposition): Pair<TenantId, UUID> {
+        val pause = """{"stepId":"danach","type":"WAIT_FOR_TIMER","durationSeconds":"36000"}"""
+        val file = datei("1", prozess("sender", "UPDATED", emit("melden")),
+            prozess("eins", "CREATED", "$WAIT,$pause"), prozess("zwei", "CREATED", "$WAIT,$pause"))
+        val tenant = tenant(app, file)
+        val subject = create(app, tenant)
+        drain(app, tenant)
+        processEvents(app, WorkScope.Tenant(tenant))
+        return tenant to subject
+    }
+
+    /** Eine zweite Person ändert die Identität unter derselben Korrelation und löst damit den Sender aus. */
+    private fun send(app: Basiskomposition, tenant: TenantId, subject: UUID) = app.commands.update(
+        context(tenant, CORRELATION, "admin-2"),
+        ObjectUpdate("ausloesen", "identity", subject, 1, mapOf("x_family_name" to TypedValue.Text("King"))),
+    )
 
     private fun <T> query(sql: String, vararg args: Any, read: (ResultSet) -> T): List<T> =
         connections().use { connection ->
@@ -185,16 +222,8 @@ class ProzessEreignisDurchstichTest {
     fun `ein Fehler nach dem Anhängen hinterlässt keine Zeile und die Wiederholung genau eine`() = app().use { app ->
         val tenant = tenant(app, paket(emit("melden")))
         create(app, tenant)
-        execute("""CREATE FUNCTION prozessereignis_fehler() RETURNS trigger LANGUAGE plpgsql AS ${'$'}${'$'} BEGIN
-            IF EXISTS (SELECT 1 FROM blf_outbox WHERE tenant_id = NEW.tenant_id AND type = '$MELDUNG') THEN
-            RAISE EXCEPTION 'gestellt' USING ERRCODE = '58030'; END IF; RETURN NEW; END ${'$'}${'$'};
-            CREATE TRIGGER prozessereignis_fehler BEFORE UPDATE ON blf_process_instance FOR EACH ROW
-            WHEN (NEW.tenant_id = '${tenant.value}') EXECUTE FUNCTION prozessereignis_fehler()""")
-        try {
+        failingExit(tenant) {
             assertEquals(StepOutcome.RETRY, app.processes.step(app.processes.claim(tenant).single()))
-        } finally {
-            execute("DROP TRIGGER prozessereignis_fehler ON blf_process_instance")
-            execute("DROP FUNCTION prozessereignis_fehler()")
         }
         assertEquals(emptyList<Emitted>(), emitted(tenant))
         assertEquals(Triple("RUNNING", "melden", 1L), instance(tenant))
@@ -203,6 +232,96 @@ class ProzessEreignisDurchstichTest {
 
         assertEquals(1, emitted(tenant).size)
         assertEquals("COMPLETED", instance(tenant).first)
+    }
+
+    /** Führt [work] aus, während jeder Schrittausgang des Mandanten hinter einer angehängten Zeile scheitert. */
+    private fun failingExit(tenant: TenantId, work: () -> Unit) {
+        execute("""CREATE FUNCTION prozessereignis_fehler() RETURNS trigger LANGUAGE plpgsql AS ${'$'}${'$'} BEGIN
+            IF EXISTS (SELECT 1 FROM blf_outbox WHERE tenant_id = NEW.tenant_id AND type = '$MELDUNG') THEN
+            RAISE EXCEPTION 'gestellt' USING ERRCODE = '58030'; END IF; RETURN NEW; END ${'$'}${'$'};
+            CREATE TRIGGER prozessereignis_fehler BEFORE UPDATE ON blf_process_instance FOR EACH ROW
+            WHEN (NEW.tenant_id = '${tenant.value}') EXECUTE FUNCTION prozessereignis_fehler()""")
+        try {
+            work()
+        } finally {
+            execute("DROP TRIGGER prozessereignis_fehler ON blf_process_instance")
+            execute("DROP FUNCTION prozessereignis_fehler()")
+        }
+    }
+
+    /**
+     * W1 und E13: In beiden Mandanten warten je zwei Instanzen derselben Definitionen und Korrelation; der Sender läuft
+     * in einem. Dort läuft jede einmal weiter und trägt die Person, die den Sender auslöste.
+     *
+     * @spec SPEC-462 Nr. 6 a) deklariertes Ereignis an zwei wartenden Instanzen
+     * @spec SPEC-465 Nr. 1 Mandant der Zeile
+     * @spec SPEC-492 Nr. 3 a) wartende Instanz eines anderen Mandanten
+     */
+    @Test
+    fun `ein erzeugtes Ereignis setzt die Wartenden des eigenen Mandanten je einmal fort`() = app().use { app ->
+        val (tenant, subject) = waitingTenant(app)
+        val (other, _) = waitingTenant(app)
+        val untouched = instances(other)
+        assertEquals(mapOf("eins" to "warten", "zwei" to "warten"), untouched.mapValues { it.value.step })
+        send(app, tenant, subject)
+        drain(app, tenant)
+        assertEquals(1, emitted(tenant).size)
+        assertEquals(setOf(0), instances(tenant).values.map { it.awaited }.toSet())
+
+        processEvents(app, WorkScope.AllTenants)
+        drain(app, tenant)
+        drain(app, other)
+
+        val woken = instances(tenant).filterKeys { it != "sender" }
+        assertEquals(List(2) { Waiting("danach", 0, 1, setOf("admin-1", "admin-2")) }, woken.values.toList())
+        assertEquals(0, processEvents(app, WorkScope.Tenant(tenant)).processed)
+        drain(app, tenant)
+        assertEquals(woken, instances(tenant).filterKeys { it != "sender" })
+        assertEquals(untouched, instances(other))
+        assertEquals(1 to 0, expected(tenant) to expected(other))
+    }
+
+    /**
+     * W3: Die Instanz erzeugt das Ereignis, auf das sie danach wartet.
+     *
+     * @spec SPEC-492 Nr. 3 a) eigenes deklariertes Ereignis
+     * @spec SPEC-462 Nr. 6 a) eigener späterer Warteschritt
+     */
+    @Test
+    fun `eine Instanz wartet auf das Ereignis das sie selbst erzeugt hat`() = app().use { app ->
+        val tenant = tenant(app, paket("${emit("melden")},$WAIT"))
+        create(app, tenant)
+
+        assertEquals(1, runDue(app, tenant))
+        assertEquals(1, emitted(tenant).size)
+        assertEquals(Triple("RUNNING", "warten", 0L), instance(tenant))
+
+        processEvents(app, WorkScope.Tenant(tenant))
+        drain(app, tenant)
+        assertEquals("COMPLETED", instance(tenant).first)
+        assertEquals(1, emitted(tenant).size)
+    }
+
+    /**
+     * R1: Nach dem Fehler hinter dem Anhängen ist auch für die wartenden Instanzen nichts festgehalten.
+     *
+     * @spec SPEC-492 Nr. 3 a) zurückgerolltes Ereignis
+     */
+    @Test
+    fun `ein Fehler nach dem Anhängen hinterlässt keine Vormerkung`() = app().use { app ->
+        val (tenant, subject) = waitingTenant(app)
+        send(app, tenant, subject)
+        val before = instances(tenant)
+        failingExit(tenant) { assertEquals(1, runDue(app, tenant)) }
+        processEvents(app, WorkScope.Tenant(tenant))
+
+        assertEquals(before + ("sender" to before.getValue("sender").copy(attempts = 1)), instances(tenant))
+        assertEquals(0, expected(tenant))
+
+        later { drain(app, tenant) }
+        processEvents(app, WorkScope.Tenant(tenant))
+        assertEquals(1, expected(tenant))
+        assertEquals(listOf(1, 1), listOf("eins", "zwei").map { instances(tenant).getValue(it).awaited })
     }
 
     /** @spec SPEC-454 Nr. 3 b) und c) */
@@ -285,18 +404,25 @@ class ProzessEreignisDurchstichTest {
     private fun emit(stepId: String, type: String = MELDUNG) =
         """{"stepId":"$stepId","type":"EMIT_EVENT","eventType":"$type"}"""
 
-    private fun paket(steps: String, version: String = "1") =
+    private fun paket(steps: String, version: String = "1") = datei(version, prozess("ablauf", "CREATED", steps))
+
+    private fun prozess(id: String, change: String, steps: String) = """{"id":"$id",
+        "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"$change"},"steps":[$steps]}"""
+
+    private fun datei(version: String, vararg processes: String) =
         """{"formatVersion":"1","packageId":"meldung","version":"$version","schemaRefs":["identity"],
         "rules":[{"ruleId":"gesehen","typeId":"identity",
           "effect":{"kind":"DECIDE","decision":"SEEN","explanation":"test"}}],
-        "processes":[{"id":"ablauf","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},
-          "steps":[$steps]}]}""".toByteArray()
+        "processes":[${processes.joinToString()}]}""".toByteArray()
 
     private companion object {
         const val MELDUNG = "Gemeldet.v1"
         const val FREIGABE = "Freigegeben.v1"
         const val FRAMEWORK = "RoleAssignmentChanged.v1"
         const val UNKNOWN = "Unbekannt.v1"
+        const val WAIT = """{"stepId":"warten","type":"WAIT_FOR_EVENT","eventType":"$MELDUNG",
+            "timeoutSeconds":"36000"}"""
+        val CORRELATION = UUID.nameUUIDFromBytes("auftrag-1".toByteArray()).toString()
         val DECLARED = listOf(MELDUNG, FREIGABE)
     }
 }

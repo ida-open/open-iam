@@ -67,6 +67,7 @@ import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.RESTORE_TY
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_PERMISSION
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_PROCESS
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_ROLE
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_VALUE
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TYPE
 import java.sql.Connection
 import java.sql.DriverManager
@@ -84,7 +85,8 @@ internal class MutationRightsFixture(
     private val now = Instant.parse("2099-01-01T00:00:00Z")
     private val principal = Actor("https://idp.example", "operator")
     private val lookup = PgLookupKeys()
-    private val signing = Freigabe()
+    private val signing =
+        Freigabe(deklarationen = Basiskomposition.prozessDeklarationen(listOf(MutationRightsModel.DECLARED_EVENT)))
     private val records = PostgresRecordStore()
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()
@@ -107,6 +109,7 @@ internal class MutationRightsFixture(
         ::connect, Basiskomposition.GRANTS + Grant("iam-admin", "object.create", TYPE), clock = Clock { now },
         registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive, identityMarkArchive = archive,
         tenantPolicyEnabled = enabled, lease = { take -> { take().let { probe?.observe(it) ?: it } } },
+        declaredEventTypes = listOf(MutationRightsModel.DECLARED_EVENT),
         assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ -> reported += identityIds },
     )
 
@@ -458,6 +461,40 @@ internal class MutationRightsFixture(
     }
 
     /**
+     * Aufbau zu [MutationRightsModel.emittedLinkRules]: Rolle, Zuweisungen und Principal wie bei
+     * [prepareLinkBackground], der Principal [UNINVOLVED_PRINCIPAL] auf einer Identität ohne die Rolle, das Modell mit
+     * der Bedingung auf `name` und ein Objekt des Prüftyps, das sie erfüllt. Die Beziehung des Prozesses gäbe der zweiten
+     * Identität das Leserecht an ihm.
+     */
+    fun prepareEmittedLink(): EmittedLink {
+        seedTeamBackground()
+        app.unitOfWork.execute(scope) { tx ->
+            seedLink(tx, Actor(principal.issuer, UNINVOLVED_PRINCIPAL), ids.employee)
+        }
+        val links = EmittedLink(probe = seedProbe(TEAM_VALUE), trigger = seedProbe("ausloeser"), subject = ids.employee)
+        activate(submitBytes(MutationRightsModel.background("name", probeUpdate = true)))
+        activate(submitBytes(MutationRightsModel.emittedLinkRules(links.probe, ids.other)))
+        return links
+    }
+
+    /** Setzt `name` des Objekts [probe] des Prüftyps als [actor]. */
+    fun renameProbe(probe: UUID, name: String, command: String, actor: SecurityContext) {
+        app.commands.update(actor, ObjectUpdate(command, TYPE, probe, 1, mapOf("name" to text(name))))
+    }
+
+    /** Setzt die Instanzen fort, die auf offene Ereignisse der Outbox warten. */
+    fun processEvents() = app.eventProcessing.runDue(BackgroundWork.EVENT_PROCESSING, WorkScope.Tenant(tenant))
+
+    /** Status, Schritt und Urheber jeder Instanz von [definition]. */
+    fun progress(definition: String): List<Triple<String, String, Set<String>>> = rows(
+        "SELECT status, current_step, causes FROM blf_process_instance WHERE tenant_id = ? AND definition_id = ?",
+        definition,
+    ) { row ->
+        Triple(row.getString(1), row.getString(2),
+            CauseSetCodec.read(row.getString(3)).actors.map { it.principalId }.toSet())
+    }
+
+    /**
      * Aufbau der Hintergrundverarbeitung mit Objektbefehlen: Rolle, Zuweisungen und Principal wie bei
      * [prepareLinkBackground], ein Objekt des Prüftyps mit [LINK] auf [linked], danach das Modell der
      * Hintergrundverarbeitung mit der Bedingung auf `name` und das Regelpaket [MutationRightsModel.backgroundObjectRules]
@@ -661,6 +698,9 @@ internal class MutationRightsFixture(
     /** Objekte des Prüftyps mit [LINK] auf den Handelnden ([own]) und auf die zweite Identität ([foreign]). */
     data class Background(val own: UUID, val foreign: UUID)
 
+    /** Prüfobjekt der Beziehung, Objekt, dessen Änderung den wartenden Prozess auslöst, und Identität des ersten. */
+    data class EmittedLink(val probe: UUID, val trigger: UUID, val subject: UUID)
+
     /** Das berechnete Objekt, das haltende Objekt und die Beziehung zwischen beiden. */
     data class Restored(val target: UUID, val blocker: UUID, val hold: RelationInstance)
 
@@ -677,6 +717,9 @@ internal class MutationRightsFixture(
 
         /** Principal der zweiten Identität; [prepareBackground] ordnet ihn zu. */
         const val OTHER_PRINCIPAL = "operator-andere"
+
+        /** Principal einer Identität ohne Rolle; [prepareEmittedLink] ordnet ihn zu. */
+        const val UNINVOLVED_PRINCIPAL = "operator-unbeteiligt"
         private const val DRAIN_LIMIT = 20
         private const val COMMAND = "update-with-relation"
         private const val RELATION_COMMAND = "rights-command"

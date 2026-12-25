@@ -54,7 +54,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
   Fünf davon brauchen kein `EMIT_EVENT` ([Plan-Review](../../../reviews/2026-12-24-slice-296-plan-review.md), A-5).
   Hier bleibt P3, der Teilfall über `EMIT_EVENT`.
 - Das Vormerken wartender Instanzen nach dem Commit (`SPEC-492` Nr. 3 a)) baut
-  [slice-735](../open/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md).
+  [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md).
   Dieser Slice ändert weder das Vormerken noch den Vergleich der eigenen Instanz; seine Zellen W1, W3, P3 und die Reste
   von E13 und R1 warten darauf, und er schließt erst danach.
 - Die Registrierung und Ausführung von Activities folgen ihrem eigenen Plan. Die Ablaufverträge aus
@@ -112,7 +112,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `RulePackageReader` weist `EMIT_EVENT` ab; `Step` kennt die Schrittart nicht | neue Schrittart und jede erschöpfende Verzweigung über `Step` |
 | Die Komposition hat keinen Eingang für eigene Ereignistypen; `PROZESS_DEKLARATIONEN` ist eine Konstante, die Regelstände, Prozesskern, Brokereingang und Freigabewerkzeug lesen | Eingang vor `initialize`, Formprüfung, dieselbe Menge an allen vier Stellen |
 | `ProcessKernel` bindet keinen `EventWriter` und kein Lesen der Objektversion | beide Verträge bestehen in `blf-api` (`EventWriter.append`, `ObjectStoreReads.typeOf` und `find`); kein neuer Portvertrag, die Rückführung aus §4 greift nicht |
-| `EventWriter.append` ruft ohne Broker `ProcessStarter` in derselben Transaktion; der merkt dabei auch wartende Instanzen vor, auch die eigene. `applyStep` vergleicht danach mit `lockUnchanged` den ganzen Stand der eigenen Instanz | wartet die eigene Instanz später auf den erzeugten Typ, endet jeder Versuch mit `CONFLICT`; derselbe Ausgang ist für `APPLY_COMMAND` im [Plan-Review](../../../reviews/2026-12-24-slice-296-plan-review.md) rot gesehen. Der Code weicht hier von `SPEC-492` Nr. 3 a) ab: Vormerken gehört in `EVENT_PROCESSING` nach dem Commit, [slice-735](../open/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md). Dieser Slice ändert es nicht |
+| `EventWriter.append` ruft ohne Broker `ProcessStarter` in derselben Transaktion; der merkt dabei auch wartende Instanzen vor, auch die eigene. `applyStep` vergleicht danach mit `lockUnchanged` den ganzen Stand der eigenen Instanz | wartet die eigene Instanz später auf den erzeugten Typ, endet jeder Versuch mit `CONFLICT`; derselbe Ausgang ist für `APPLY_COMMAND` im [Plan-Review](../../../reviews/2026-12-24-slice-296-plan-review.md) rot gesehen. Der Code weicht hier von `SPEC-492` Nr. 3 a) ab: Vormerken gehört in `EVENT_PROCESSING` nach dem Commit, [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md). Dieser Slice ändert es nicht |
 | `ProcessStandwahl.revocation` sucht den nächsten Befehl allein über `ApplyCommand` | die Suche endet auch an einem noch nicht ausgeführten `EMIT_EVENT` (V1 bis V3) |
 | `trigger` auf einen deklarierten Typ weist der Reader ab, und `EventTrigger` nennt für ihn kein Objekt. Slice 061 und Slice 566 sind geschlossen, ohne ihn zu liefern | abgetrennt, Zellen T1 bis T10 und K1 bis K10: [slice-736](../open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md); die übrigen Framework-Ereignisse: [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) |
 
@@ -147,9 +147,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-462` Nr. 6: Ereignisse der Instanz tragen ihre `correlationId` weiter | E1, W1 |
 | `SPEC-462` Nr. 6: zählt nicht vor `triggerOccurredAt`; das auslösende zählt nicht | Bestand; die Wartelogik hängt nicht am Typ |
 | `SPEC-462` Nr. 6 a) und b): Vormerken an jeder laufenden Instanz, jedes erfüllt höchstens einen Schritt | W1, W3; Verbrauch und Frist: Bestand |
-| `SPEC-462` Nr. 6 c): Festhalten vor der Instanz | [slice-735](../open/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I1, I3) |
-| `SPEC-462` Nr. 6 d): Korrelation vor jeder Prozessinstanz | Schritt 4 vor Schritt 5 der Reihenfolge; Gleichlauf mit dem Vormerken: [slice-735](../open/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I8) |
-| `SPEC-492` Nr. 3 a): wartende Instanzen nach dem Commit | [slice-735](../open/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md); W1, W3, P3 warten darauf |
+| `SPEC-462` Nr. 6 c): Festhalten vor der Instanz | [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I1, I3) |
+| `SPEC-462` Nr. 6 d): Korrelation vor jeder Prozessinstanz | Schritt 4 vor Schritt 5 der Reihenfolge; Gleichlauf mit dem Vormerken: [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I8) |
+| `SPEC-492` Nr. 3 a): wartende Instanzen nach dem Commit | [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md); W1, W3, P3 warten darauf |
 | `SPEC-462` Nr. 7 mit `SPEC-214`, `SPEC-166`: Versuche, Backoff, Frist je Schritt | R1, R6 |
 | `SPEC-462` Nr. 8: Verstoß ergibt `PROCESS_DEFINITION_INVALID` mit Fehlerpfad | D2, D3, D8 |
 | `SPEC-457` Nr. 1: für `EMIT_EVENT` ruft niemand `StepEvaluation` | E11, R10 |
@@ -162,7 +162,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-440` Nr. 6 h): Anhängen allein über `EventWriter`, ohne Adapter mit `ProcessStarter` | E12, W1, W8 |
 | `SPEC-124`, `SPEC-386` Nr. 8 c), `SPEC-402` Nr. 2 und Nr. 3: Ereignis trägt die `causes` der Instanz weiter | E7, P3 |
 | `SPEC-402` Nr. 7 e): Vereinigung mit den Regelresultaten jedes `BRANCH` auf dem Weg | E7 |
-| `SPEC-386` Nr. 6: Sperrfolge | Reihenfolge im Schritt; Gleichlauf: [slice-735](../open/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I8) |
+| `SPEC-386` Nr. 6: Sperrfolge | Reihenfolge im Schritt; Gleichlauf: [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I8) |
 | `SPEC-454` Nr. 3 a): gesperrter Mandant wartet | R7 |
 | `SPEC-454` Nr. 3 c): Versuch vor dem Schritt, Ausgang allein mit gültiger Lease | R1, R4 |
 | `SPEC-454` Nr. 11: abgelaufene Lease des letzten Versuchs | R10 |
@@ -178,8 +178,9 @@ Aussagen-Berührung steht hier gar nicht.
 ### Zellen
 
 Klassen: D Deklaration und Paket, E Ereignis, R Wiederanlauf, W Warten, V Entzug, P `POL-E2E-033`. Nicht vergebene
-Nummern gehören zu Zellen, die das Plan-Review entfallen ließ oder abtrennte. Zuerst gebaut werden alle Zellen außer
-W1, W3, P3 samt den Teilen „wartende Instanz“ in E13 und „keine Vormerkung“ in R1 (warten auf slice-735, §1).
+Nummern gehören zu Zellen, die das Plan-Review entfallen ließ oder abtrennte. W1, W3, P3 und die
+Teile „wartende Instanz“ in E13 und „keine Vormerkung“ in R1 setzen den Hauptcode von slice-735 voraus und entstanden
+nach dessen Einmischen.
 „E2E“ läuft in `make e2e-embedded`, „Unit“ in `make test`.
 
 | Zelle | Lage | Erwartung (Stelle) | Teststufe | Rote Mutation |
@@ -224,8 +225,12 @@ W1, W3, P3 samt den Teilen „wartende Instanz“ in E13 und „keine Vormerkung
 | V3 | `EMIT_EVENT` ist schon ausgeführt, der Entzug folgt unmittelbar bzw. hinter einem Warteschritt | der Entzug wirkt | Unit | Suche endet an jedem `EMIT_EVENT` des Wegs |
 | P3 | `POL-E2E-033`, Teilfall `EMIT_EVENT`; Modell ohne Erlaubnis für die Beziehung. Instanz A der begünstigten bzw. einer anderen Person erzeugt X; Instanz B, von einer unbeteiligten Person mit gleicher Korrelation ausgelöst, wartet auf X und legt die Beziehung an | für die andere besteht die Beziehung; für die begünstigte keine Änderung, Audit `REJECTED`, Instanz B `FAILED` | E2E | X ohne die Urheber von A |
 
-**Rest von E13:** Nach slice-735 muss die Mutation „Suche der Instanzen ohne Mandant“ an der wartenden Instanz in
-Mandant B rot werden. Im gebauten Teil hält die Mandantenbindung der Transaktion die Zeile in A.
+**E13 an der wartenden Instanz:** Im Schritt hält die Mandantenbindung der Transaktion die Zeile in A. Die Mutation
+„Suche der Instanzen ohne Mandant“ setzt deshalb in der Verarbeitung an: Sie übergibt die Zeile jedem Mandanten in
+dessen Transaktion und wird an der wartenden Instanz in B rot.
+
+**Eigenes Ereignis (W3):** Die Instanz wartet auf ein Ereignis, das sie selbst mit `EMIT_EVENT` erzeugt, unmittelbar
+danach und hinter einem Zeitschritt.
 
 **„Zwei Ereignisse in einem Schritt“** gibt es nach dem Vertrag nicht: Ein `EMIT_EVENT` nennt einen Typ und erzeugt ein
 Ereignis. E8 hält die Folge zweier Schritte, W1 ein Ereignis, das in einem Commit zwei Instanzen weckt.
@@ -261,9 +266,9 @@ Bis dahin bleibt die Abweisung im Reader und ihre Grenze im KDoc.
 | `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/EmitEventStepTest.kt` | neu | D1 bis D4 |
 | `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/EmitEventCreationPathTest.kt` | neu | D10 |
 | `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/`: `StandwahlFixture.kt`, `ProcessUndeterminedAttributeTest.kt`, `ProcessWegwechselTest.kt` | update | V1 bis V3, E10 |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/`: `ProcessEmitEventTest.kt`, `ProcessWorld.kt` | neu / update | D9, E, R, W in der Stufe Unit |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/`: `ProcessEmitEventTest.kt`, `EmittedEventWaitingTest.kt`, `ProcessWorld.kt` | neu / update | D9, E, R, W in der Stufe Unit |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `DeklarierteEreignistypenTest.kt` | neu | D5 bis D7 |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `ProzessEreignisDurchstichTest.kt`, Klasse zu `POL-E2E-033`, `ProzessBrokerDurchstichTest.kt`, `ProzessPseudonymDurchstichTest.kt` samt `CalculationGraphFixture.kt` und `ProzessPseudonymFixture.kt` | neu / update | E2E-Zellen zu D, E, R, W |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `ProzessEreignisDurchstichTest.kt`, `ProzessEreignisVorteilDurchstichTest.kt` (`POL-E2E-033`) samt `MutationRightsFixture.kt` und `MutationRightsModel.kt`, `ProzessBrokerDurchstichTest.kt`, `ProzessPseudonymDurchstichTest.kt` samt `CalculationGraphFixture.kt` und `ProzessPseudonymFixture.kt` | neu / update | E2E-Zellen zu D, E, R, W |
 | `docs/user/komposition.md`, `docs/user/regelpakete.md` | update | Eingang der Deklaration, Namensregel, Grenze beim Auslöser |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `stempel/` | update | Beschreibung der neuen Fälle, Stempel aus den Läufen |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Reader-, Kern- und Schrittkörper |
@@ -292,6 +297,9 @@ ausgegebenes Ereignis trifft der Kern die Rollenwahl über die vorhandene Kompos
   anderen Objekts unbestimmt, je am `EVALUATE_RULE` und am Befehl. Erwartung nach `SPEC-401` Nr. 4 a) (7): Der Versuch
   scheitert; weder `EMIT_EVENT` noch der Entzug wirkt. Rote Mutation: Die Suche nach dem nächsten Befehl geht über
   `EMIT_EVENT` hinweg.
+
+- **Planänderung 2026-12-25** (Implementer): Der Zweig slice-735 ist eingemischt; W1, W3, P3 und die Reste von E13 und
+  R1 sind gebaut. Die Mutation zu E13 setzt in der Verarbeitung an (§3, Zellen).
 
 - **Planänderung 2026-12-24** (Implementer, vor dem ersten Code): Abgleich mit dem heutigen Stand, Satztabelle, Zellen,
   Fragen und Dateien ergänzt; §1 nennt den Auslöser statt Slice 061. Die Liefer-Punkte in §2

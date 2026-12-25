@@ -211,8 +211,10 @@ ab; `DeklarierteEreignistypenTest` weist unzulässige, doppelte und vergebene Na
 Kern über den Speichern des Testkits mit `OutboxEventWriter` aus: Umschlag, Urheber, Rücknahme bei Fehler und
 gescheitertem Commit, verlorene Bestätigung, abgelaufene und neu vergebene Lease, Versuche, gesperrter Mandant, Abbruch
 und die Übernahme nach dem Absturz im letzten Versuch. `ProcessUndeterminedAttributeTest` hält einen Entzug hinter einem
-nicht ausgeführten Ereignis zurück; `ProcessWegwechselTest` erreicht den Schritt nach einem Wegwechsel erneut. Grenze:
-Eine Instanz, die später auf den selbst erzeugten Typ wartet, fährt keiner der Fälle (slice-735). · seit slice-296
+nicht ausgeführten Ereignis zurück; `ProcessWegwechselTest` erreicht den Schritt nach einem Wegwechsel erneut.
+`EmittedEventWaitingTest` führt danach `EVENT_PROCESSING` aus: Zwei wartende Instanzen einer Korrelation und die
+Instanz, die auf ihr eigenes Ereignis wartet, laufen je einmal weiter; die eines anderen Mandanten und nach einem Fehler
+hinter dem Anhängen bleiben ohne Vormerkung. · seit slice-296
 
 ## Verarbeitung der Ereignisse nach dem Commit
 

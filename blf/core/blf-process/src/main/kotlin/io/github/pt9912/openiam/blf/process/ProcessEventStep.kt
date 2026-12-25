@@ -25,9 +25,9 @@ import java.util.UUID
  * (SPEC-402 Nr. 7 e)). Jeder Aufruf bildet eine neue `eventId`; dass ein Schritt ein Ereignis erzeugt, hält der
  * gemeinsame Commit mit seinem Ausgang.
  *
- * Grenze: Der Vergleich der eigenen Instanz nach dem Anhängen gilt dem ganzen Stand. Wartet sie später auf den
- * erzeugten Typ, merkt [EventWriter] ohne Broker sie in derselben Transaktion vor, und der Versuch endet mit
- * `CONFLICT` (slice-735).
+ * Kopplung: Der Vergleich der eigenen Instanz nach dem Anhängen gilt dem ganzen Stand. [EventWriter] ändert in der
+ * Transaktion deshalb keine bestehende Instanz; wartende, auch die eigene, setzt die Verarbeitung nach dem Commit fort
+ * (SPEC-492 Nr. 3 a)).
  */
 internal class ProcessEventStep private constructor(
     private val writer: EventWriter,
