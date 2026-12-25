@@ -639,7 +639,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-561 auch nach slice-434 und nach slice-280; dieser erzeugt dieselben DDL-Stände.
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-561 → slice-568 → slice-569;
     slice-434 und slice-561 nacheinander, weil beide die Prozessbefehle und die Validierungen der Engine ändern;
-    slice-434 darf neben slice-296 laufen, nicht neben slice-448.
+    slice-434 darf neben slice-296 laufen.
     [slice-762](open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) ändert allein `blf-policy` und wartet auf
     keinen Slice. Nach slice-434 folgt [slice-783](open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md), an
     `blf-engine` nicht neben slice-642, slice-774 oder slice-777.
