@@ -65,6 +65,9 @@ Dieser Slice behebt das (G4).
 - Nicht `TimedOut` an Aufrufern der Vorschau, die es noch nicht gibt: die Prüfung nach `SPEC-404` trägt
   [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md), die nach `SPEC-648` Nr. 7
   [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
+- Nicht das Entscheidungsmodell: Es ist noch nicht gebaut; dass es bei 32 bleibt, belegt
+  [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md)
+  (D-6).
 - Nicht der Vergleich zweier Kompositionen —
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
@@ -102,7 +105,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       je mindestens einen bestandenen Fall aus, der ihren Wortlaut prüft. Die LH-Tags für den vollständigen
       Paritätsnachweis und dessen Matrixbeleg entstehen mit dem Vergleich in 512.
 - [ ] Die Betriebsdokumentation nennt die fünf Einstellungen mit Vorgabe, zulässigem Bereich und Folge einer
-      Überschreitung.
+      Überschreitung. Zum Senken von `maxDepth` sagt sie: Aufträge in `QUARANTINED` brauchen eine Wiederaufnahme, bis
+      dahin bleibt der bisherige Wert; Prozesse in `FAILED` bleiben beendet, und ein Entzug, den sie bewirken sollten,
+      kann ausbleiben (`SPEC-043` e) (1)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -146,8 +151,8 @@ Aussagen-Berührung steht hier gar nicht.
 | G3 | `maxDepth` unter die Tiefe eines Ausdrucks gesenkt, je Regel und Prozessdefinition: aktiver Stand; Übergabe eines solchen Pakets; Aktivierung eines vor dem Senken übergebenen | Laden gelingt, Auswertung bricht mit `limit = maxDepth` ab; Übergabe und Aktivierung weisen je ab | Unit | Laden weist ab; Auswertung nimmt 32; allein die Übergabe prüft |
 | G4 | Fehler im Bestand: Prozessbefehl mit drei Feldern, je Feld unter, zusammen über `maxSteps` bzw. `maxInputBytes`; Objekt passt einmal, aber nicht dreimal in `maxInputBytes` | die ersten beiden brechen ab; der dritte schließt ab | Unit | Budget je Feld; Objekt je Feld gezählt |
 | G5 | Regel mit `when` und `value`, zusammen über `maxSteps` | Abbruch | Unit | Budget je Ausdruck |
-| G6 | eingestellte Wertgrenze an einer Policy-Bedingung; eigener Lauf: Bedingung tiefer als das eingestellte `maxDepth`, höchstens 32 | Abbruch nach `SPEC-385` Nr. 6 mit dem eingestellten Wert; die tiefere Bedingung wird übergeben und ausgewertet | Unit | Policy nimmt die Vorgabe; `maxDepth` gilt auch für das Modell |
-| G7 | Eine Instanz lädt einen Stand mit einem Ausdruck über dem eingestellten `maxDepth` und wertet ihn mehrmals aus; danach ein zweiter solcher Stand; Gegenprobe ohne solchen Ausdruck | je Stand genau ein Logeintrag `WARN` mit den Feldern nach `SPEC-128`, ohne Ausdruck und ohne Wert; in der Gegenprobe keiner | Unit | kein Eintrag; Eintrag je Auswertung; Ausdruck im Eintrag |
+| G6 | eingestellte Wertgrenze an einer Policy-Bedingung; eigener Lauf: `maxDepth` gesenkt, Bedingung des Berechtigungsmodells tiefer als der eingestellte Wert, höchstens 32 | Abbruch nach `SPEC-385` Nr. 6 mit dem eingestellten Wert; die tiefere Bedingung wird übergeben, geladen und ausgewertet | Unit | Policy nimmt die Vorgabe; Übergabe oder Auswertung des Modells nimmt den eingestellten Wert |
+| G7 | Ein Replikat lädt einen Stand mit zwei Regeln und einem Prozessschritt über dem eingestellten `maxDepth`, eine Regel mit zwei zu tiefen Ausdrücken, und wertet ihn mehrmals aus; Laden nach einem Neustart; Gegenprobe ohne solchen Ausdruck | je Regel und je Schritt genau ein Logeintrag `WARN` mit den Feldern nach `SPEC-128`, `depth` nennt den tiefsten, ohne Ausdruck und ohne Wert; nach dem Neustart erneut; in der Gegenprobe keiner | Unit | kein Eintrag; Eintrag je Auswertung; ein Eintrag für den ganzen Stand; Ausdruck im Eintrag |
 | G8 | Änderung am Ende eines Relationspfads, der länger ist als das gesenkte `maxDepth` | Der Auftrag am abhängigen Objekt entsteht und scheitert sichtbar mit `limit = maxDepth`; kein Wert | Unit | Suche der Abhängigen endet bei `maxDepth`, es entsteht kein Auftrag |
 | K1 | keine Einstellung; alle fünf eingestellt | Vorgaben nach `SPEC-006`, `SPEC-172` bis `SPEC-174`, `SPEC-208`; die eingestellten Werte | Unit | ein Wert wird nicht durchgereicht |
 | K2 | je Grenze null und negativ; `maxDepth` 33; Gegenprobe `maxDepth` 1 und 32 | die Initialisierung scheitert mit `INSTALLATION_CONFIGURATION_INVALID` und dem Namen der Grenze in `parameter`; die Gegenprobe startet | Unit | unzulässiger Wert gilt; `parameter` fehlt oder nennt eine andere Grenze |
@@ -171,7 +176,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-043` c) | S1 bis S3, S5; Vergleich zweier Kompositionen: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | `SPEC-043` d), `SPEC-120`, `SPEC-173` | T1 bis T5, S4 |
 | `SPEC-043` e), `SPEC-006` | G3, K2 |
-| `SPEC-043` e) (1) / (2), `SPEC-128` / (3) | G3 / G7 / G6 |
+| `SPEC-043` e) (1) / (2), `SPEC-128` / (3) | G3, Betriebsdokumentation nach §2 / G7 / G6; Entscheidungsmodell: Ausnahme, [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md), D-6 |
 | [`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation): Suche der Abhängigen bis `MAX_EXPRESSION_DEPTH` | G8 |
 | `SPEC-043` f), `SPEC-047`; frühere Ergebnisse bleiben | G1 bis G5, S1 bis S3; S2 |
 | `SPEC-043` g), `SPEC-127`, `SPEC-172` bis `SPEC-174`, `SPEC-208`; `SPEC-428` Nr. 3 a) | K1, K2; K2 |
@@ -193,8 +198,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    `main`; er ändert `Evaluator.kt`, `RelationExpressionReads.kt`, `RuleGraphCalculationPreview.kt` und
    `RecalculationPreparation.kt`.
 2. Der Text zu `SPEC-043` e) bis g), `SPEC-006`, `SPEC-128`, `SPEC-386` Nr. 4 f) und Nr. 5, `SPEC-388` Nr. 1 d),
-   `SPEC-460` Nr. 11 und `SEC-05` (a), (b) und (f) liegt auf `main`; Review und Freigabe des Nutzers stehen aus.
-3. Kein Slice in `in-progress/` nennt in §3 eine Datei aus der Tabelle dort (Ort: die Pläne in `in-progress/`).
+   `SPEC-460` Nr. 11, `SPEC-648` Nr. 7 e) und `SEC-05` (a), (b) und (f) liegt auf `main`; Review und Freigabe des
+   Nutzers stehen aus.
+3. Kein Zweig eines Slice in `in-progress/` ändert gegenüber `main` eine Hauptdatei aus §3
+   (`git diff --name-only main...<zweig>`), und kein Plan dort nennt sie in §3.
 
 Der Nutzer hat den Bau noch nicht freigegeben.
 

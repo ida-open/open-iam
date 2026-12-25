@@ -33,8 +33,8 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** In der Basiskomposition mit PostgreSQL laufen `E2E-020` vollständig, `E2E-010` bis auf die
-Gleichheitsauswahl und `SEC-29` (a) bis (e) samt (g) am Objektport.
+**Ziel:** In der Basiskomposition mit PostgreSQL laufen `E2E-020` bis auf den Aufruf mit zwei verschiedenen Mandanten,
+`E2E-010` bis auf die Gleichheitsauswahl und `SEC-29` (a) bis (e) samt (g) am Objektport.
 
 **Bestand zu `SEC-29`:** Kein Fall trägt die Kennung, und kein E2E-Fall prüft die Rollenmatrix. Teile laufen in
 `make test` am Kern mit einer Test-Policy: `OQP-SC-01` zu (d), `OCP-SC-07` und `OCP-SC-08` zu (e),
@@ -50,7 +50,10 @@ deshalb die Zellen S1 bis S6.
 - Nicht die sieben Szenarien zu Typen, Mandanten und Pseudonymen aus
   [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) — sie liegen in einer anderen Welle.
 - Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
-- Keine Änderung am Hauptcode; ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
+- Nicht der Aufruf mit zwei verschiedenen Mandanten aus `E2E-020`: Nur die Eingaben der Laufzeit tragen einen eigenen
+  Mandanten; [slice-796](slice-796-regelabhaengigkeiten-abfragen.md) baut die erste davon und trägt den Teilfall (A2).
+- Keine Änderung am Hauptcode; allein das Testkit folgt dem Text zu `OBJECT_REFERENCED` (S5, S7). Ein Befund geht als
+  eigener Slice an die Stelle, die ihn verursacht.
 
 ## 2. Definition of Done
 
@@ -61,9 +64,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Mandantenkontext:** `E2E-020` läuft vollständig (M1 bis M7).
+- [ ] **Mandantenkontext:** `E2E-020` läuft bis auf den Aufruf mit zwei verschiedenen Mandanten (M1, M3 bis M7).
 - [ ] **Mandantengrenze:** `E2E-010` läuft bis auf die Gleichheitsauswahl (T1 bis T5).
-- [ ] **Leserechte:** `SEC-29` (a) bis (e) und (g) laufen am Objektport (S1 bis S6).
+- [ ] **Leserechte:** `SEC-29` (a) bis (e) und (g) laufen am Objektport, und das Testkit
+      verlangt `OBJECT_REFERENCED` ohne Referenzierer (S1 bis S7).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -93,22 +97,28 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (je eine neue Klasse zu `E2E-020`, `E2E-010` und `SEC-29`; Fixture der fünf Principals) | neu | M1 bis M7; T1 bis T5; S1 bis S6 |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (je eine neue Klasse zu `E2E-020`, `E2E-010` und `SEC-29`; Fixture der fünf Principals) | neu | M1, M3 bis M7; T1 bis T5; S1 bis S6 |
+| ebenda, Mitschnitt der Anweisungen an der Verbindungsquelle der Komposition | neu | M7 |
+| `blf/testing/blf-testing/src/testFixtures`: `MemoryObjectCommands.kt` (`checkReferences`), `ObjectPortDefect.kt` | update | das Double nennt keinen Referenzierer; `CMD_DELETE_REFERENCED_NAMES_ALL` nennt ihn (S7) |
+| `blf/testing/blf-testing/src/main`: `ObjectRelationWriteScenarios.kt` (`namesOnlyReadableReferencers`) | update | der Fall verlangt, dass auch die lesbare Kennung fehlt (S7) |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
 
-**Größe:** etwa fünf Kotlin-Dateien (Schätzung), 18 Zellen.
+**Größe:** etwa neun Kotlin-Dateien (Schätzung), 18 Zellen.
+
+**Folge für die Stempel:** Das Testkit ist Eingang der Einheiten, die seine Fälle fahren. `make gates` fährt deren
+Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die Closure `make integration-test` (§2).
 
 **Matrix nach Klassen**:
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | M1 | `E2E-020`: Aufruf ohne `tenantId` | `TENANT_CONTEXT_MISSING` | E2E | fehlender Mandant fällt auf den einzigen bestehenden zurück |
-| M2 | Kontext und Eingabe nennen verschiedene Mandanten | `TENANT_CONTEXT_AMBIGUOUS` | E2E | Mandant der Eingabe gilt |
+
 | M3 | unbekannter Mandant | `TENANT_UNKNOWN` | E2E | Prüfung entfällt |
 | M4 | Verwaltungskontext an einem Datenport | `TENANT_CONTEXT_MISSING` | E2E | Verwaltungskontext gilt für jeden Mandanten |
 | M5 | A über `TenantRegistry` auf `SUSPENDED`, danach auf `ACTIVE`; Aufrufe in B vor, während und nach der Sperre | in A `TENANT_SUSPENDED`, danach gelingt derselbe Aufruf; in B nie abgewiesen | E2E | Sperre wirkt nicht; Sperre gilt für die Installation; Sperre bleibt nach der Aufhebung |
-| M6 | Ereignis ohne `tenantId` am Nachrichteneingang | `TENANT_CONTEXT_MISSING` | E2E | Eingang nimmt den Mandanten des Consumers |
-| M7 | Wirkung bei M1 bis M6 | keine Mutation, kein Ereignis, kein Auftrag; das Anweisungsprotokoll nennt keine mandantengebundene Tabelle | E2E | Prüfung nach dem ersten Lesen |
+| M6 | Ereignis ohne `tenantId` am Nachrichteneingang; Basiskomposition mit gebundenem Nachrichteneingang wie in `BrokerIntakePostgresTest` | Antwort `ACKNOWLEDGE`; `blf.events.rejected` zählt einmal mit `code` `TENANT_CONTEXT_MISSING`; der Handler läuft nicht | E2E | Eingang nimmt den Mandanten des Consumers |
+| M7 | Wirkung bei M1 und M3 bis M6 | keine Mutation, kein Ereignis, kein Auftrag; bei M1, M4 und M6 keine Anweisung an die Datenbank, bei M3 und M5 allein Anweisungen an den Mandantensatz, den Rechtezähler und, soweit die Sperrart davon abhängt, die aktiven Stände (`SPEC-386` Nr. 6) | E2E | Objekt vor dem Mandantensatz gelesen; Mandantensatz bei fehlendem Mandanten gelesen |
 | T1 | `E2E-010`: aus A Lesen, Ändern und Löschen mit der Kennung eines Objekts aus B, je neben einer nicht vorhandenen Kennung | beide Antworten gleich | E2E | Mandant fehlt in der Abfrage des Objektspeichers; eigener Code für die fremde Kennung |
 | T2 | aus A eine Relation auf ein Objekt in B; Ändern und Löschen der Relation in B | `RELATION_INVALID`; wie nicht vorhanden | E2E | Ziel ohne Mandanten gelesen |
 | T3 | Bestand in B nach T1 und T2: Objekt, Relation, Regelpaket, Outbox-Ereignis | Versionen und Historie unverändert, kein Ereignis und kein Audit in B | E2E | Abweisung wird in der Kette von B erfasst |
@@ -118,39 +128,47 @@ Aussagen-Berührung steht hier gar nicht.
 | S2 | (b), je Principal: A ohne Festlegung schreiben, neben einem erlaubten Attribut | `ACCESS_DENIED`; Objekt und Version unverändert | E2E | das Schreibrecht am Attribut wird nicht gefragt; das erlaubte Attribut wird geschrieben |
 | S3 | (c), je Principal: Objekt eines Typs, zu dem das Modell keine Regel nennt | `ACCESS_DENIED` ohne Werte | E2E | ohne Regel gilt `ALLOW` |
 | S4 | (d), je Principal: nicht vorhandene Kennung; nicht lesbares Objekt | nicht vorhanden: (1) und (5) `OBJECT_NOT_FOUND`, sonst `ACCESS_DENIED`; nicht lesbar: immer `ACCESS_DENIED`; für (2) bis (4) Code und Text beider Antworten gleich | E2E | Existenz vor dem Recht geprüft; (2) gilt als uneingeschränkt |
-| S5 | (e), je Principal mit Schreibrecht: Relation auf ein nicht vorhandenes und auf ein nicht lesbares Ziel; Löschen eines Objekts, auf das ein lesbares und ein nicht lesbares Objekt zeigen, und eines, auf das allein ein nicht lesbares zeigt | je `RELATION_INVALID` mit gleichem Text; `OBJECT_REFERENCED` ohne Kennung des nicht lesbaren | E2E | nicht lesbares Ziel ergibt `ACCESS_DENIED`; die Antwort nennt das nicht lesbare Objekt |
+| S5 | (e), je Principal mit Schreibrecht: Relation auf ein nicht vorhandenes und auf ein nicht lesbares Ziel; Löschen eines Objekts, auf das allein ein nicht lesbares, und eines, auf das ein lesbares Objekt zeigt | je `RELATION_INVALID` mit gleichem Text; `OBJECT_REFERENCED` in beiden Fällen mit gleichem Text, ohne Kennung, Typ und Zahl der Referenzierer | E2E | nicht lesbares Ziel ergibt `ACCESS_DENIED`; die Antwort nennt die Kennung des lesbaren Referenzierers |
 | S6 | (g) nach S1 bis S5: Antworten, Fehlermeldungen, Outbox und Log; Bestand vor und nach jedem abgewiesenen Aufruf | der Canary fehlt überall; keine Mutation, kein Ereignis | E2E | Canary in der Fehlermeldung von S2; Ereignis bei einer Abweisung |
+| S7 | Vertragsfall `OCP-SC-07`: Löschen mit einem lesbaren und einem nicht lesbaren Referenzierer, gegen Double und Kern | `OBJECT_REFERENCED` ohne eine der beiden Kennungen | Unit (`make contract-test`) | `CMD_DELETE_REFERENCED_NAMES_ALL`: das Double nennt die Referenzierer |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `E2E-020`: sechs Aufrufe | M1 bis M6 |
-| `E2E-020`: vor jedem Zugriff | M7 |
+| `E2E-020`: Aufrufe | M1, M3 bis M6 |
+| `E2E-020`: Kontext und Eingabe nennen verschiedene Mandanten | Ausnahme: [slice-796](slice-796-regelabhaengigkeiten-abfragen.md), A2; der Objektport nimmt den Mandanten allein im Kontext |
+| `E2E-020`: vor jedem Zugriff; Anweisungsprotokoll (Text ausstehend, §4) | M7 |
 | `E2E-020`: nach der Aufhebung; Mandant B | M5 |
 | `E2E-010`: Lesen, Ändern, Löschen | T1 |
 | `E2E-010`: Gleichheitsauswahl | Ausnahme: [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q18 |
 | `E2E-010`: Relation | T2 |
 | `E2E-010`: B unverändert | T3 |
 | `E2E-010`: `@Unique`-Wert; Ketten | T4; T5 |
-| `SEC-29` (a) / (b) / (c) / (d) / (e) | S1 / S2 / S3 / S4 / S5 |
+| `SEC-29` (a) / (b) / (c) / (d) / (e) | S1 / S2 / S3 / S4 / S5, S7 |
+| `SPEC-126`: `OBJECT_REFERENCED` nennt keinen Referenzierer | S5, S7 |
 | `SEC-29` (f) | Ausnahme: [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q17; Schnittstelle: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), LR-1 |
 | `SEC-29` (g); in allen Fällen keine Mutation, keine Outbox | S6 |
 | `SEC-29`, Spalte „beide“: weitere Komposition | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
-| DoD Mandantenkontext / Mandantengrenze / Leserechte | M1 bis M7 / T1 bis T5 / S1 bis S6 |
+| DoD Mandantenkontext / Mandantengrenze / Leserechte | M1, M3 bis M7 / T1 bis T5 / S1 bis S7 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Vorgänger; der Slice ändert allein Testquellen. Der Nutzer hat
-den Bau noch nicht freigegeben. Den Aufbau der fünf Principals nutzt auch
+**Start** (`next` → `in-progress`): Kein Slice geht voraus. Beide Texte liegen auf `main`:
+
+1. `SPEC-126` und `SEC-29` (e) zu `OBJECT_REFERENCED`; Review und Freigabe des Nutzers stehen aus.
+2. `SPEC-085` (`E2E-020`) zum Anweisungsprotokoll (Text ausstehend). M7 folgt der Empfehlung des Planreviews und wird
+   danach abgeglichen; T1 bis T5 und S1 bis S7 hängen nicht daran.
+
+Der Nutzer hat den Bau noch nicht freigegeben. Den Aufbau der fünf Principals nutzt auch
 [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md); wer zuerst baut, legt ihn an.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): `SEC-29` geht als eigener Slice direkt danach.
+- `in-progress` → `next` (zu groß): M1 und M3 bis M7 gehen als eigener Slice direkt danach.
 - `in-progress` → `open` (blockiert): Ein Szenario zeigt einen Fehler im Hauptcode; der Slice wartet auf dessen
   Korrektur.
 
@@ -172,9 +190,8 @@ dasteht.
 
 - Teile beider Szenarien könnten schon belegt sein, ohne ihre Kennung zu tragen; dann bekommt der bestehende Fall den
   Tag statt eines zweiten — **Ausgang:** bei der Closure.
-- `SPEC-126` sagt, `OBJECT_REFERENCED` nenne nur die Kennungen lesbarer Referenzierer; der Kern nennt keine Kennung.
-  Ob er die lesbaren nennen muss, entscheidet der Architect; S5 verlangt nur, dass die nicht lesbare fehlt —
-  **Ausgang:** bei der Closure.
+- Offen war, ob `OBJECT_REFERENCED` lesbare Referenzierer nennen muss — **Ausgang:** entfallen; nach dem Text des
+  Architects nennt die Antwort keinen, der Kern bleibt, und das Testkit zieht nach (S5, S7).
 
 ## 7. Closure-Notiz
 

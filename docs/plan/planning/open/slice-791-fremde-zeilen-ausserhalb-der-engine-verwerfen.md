@@ -220,6 +220,9 @@ dasteht.
 
 - Der Umzug der Hülle ändert die Sichtbarkeit nach außen: Sie wird Teil der öffentlichen Typen von `blf-model` —
   **Ausgang:** bei der Closure.
+- **Aufwand beim Nachlesen:** Fehlt einer Seite eine Zeile, liest die Hülle auch nur eine nach; jede weitere fremde
+  Zeile kostet dann eine Abfrage und einen Logeintrag. Das trifft allein bei einem Verstoß des Adapters zu und endet
+  immer. Abhilfe: stets `limit` Zeilen lesen und das Ergebnis begrenzen — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

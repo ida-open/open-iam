@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
 
 **Berührte Spec-Stellen:** `SPEC-456` Nr. 1, Nr. 4 und Nr. 7 · `SPEC-027` · `SPEC-041` i) · `SPEC-042` h) · `SPEC-442` ·
-`SPEC-466` (`REG-E2E-017`) · `SPEC-057` (`SEC-93`) — gelesen, nicht geändert.
+`SPEC-466` (`REG-E2E-017`) · `SPEC-057` (`SEC-93`) · `SPEC-085` (`E2E-020`) · `SPEC-300` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -65,7 +65,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       geschriebenem Attribut (A1, A2, A4).
 - [ ] **Schutz und Fehler:** Recht, Mandant und Integrität sind geprüft, und die Abfrage liest keine Objekte (A3, A5 bis
       A7).
-- [ ] **Nachweis:** `REG-E2E-017` und der Teil von `SEC-93` mit `schema.read` laufen in `make e2e-embedded`; `BLR-SC-09`
+- [ ] **Nachweis:** `REG-E2E-017`, der Teil von `SEC-93` mit `schema.read` und aus `E2E-020` der Aufruf mit zwei
+      verschiedenen Mandanten laufen in `make e2e-embedded`; `BLR-SC-09`
       läuft gegen die Komponente.
 
 ### Abnahme- und Closure-Pflichten
@@ -112,7 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | A1 | aktive Pakete ohne Angabe; gewählter aktiver, früherer und nie aktivierter Stand | die Graphen, geordnet nach `packageId` und `ruleId`; nie aktivierter Stand `RULE_SNAPSHOT_UNAVAILABLE` | Unit, E2E | früherer Stand fehlt; nie aktivierter gilt |
-| A2 | `rulePackageVersion` ohne `packageId`; unzulässige Kennung; ohne Mandanten | `SCHEMA_VALIDATION_FAILED`, Kontextfehler nach `SPEC-300` Nr. 3; je vor jedem Datenzugriff, ohne Audit, und eine unzulässige Kennung steht in keinem Log | Unit | Prüfung nach dem Laden |
+| A2 | `rulePackageVersion` ohne `packageId`; unzulässige Kennung; ohne Mandanten; Kontext und Eingabe nennen verschiedene Mandanten, in beiden Richtungen und auch ohne `schema.read`; unbekannter und gesperrter Mandant | je `SCHEMA_VALIDATION_FAILED` für die ersten zwei, danach `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS`, `TENANT_UNKNOWN`, `TENANT_SUSPENDED`; ohne Audit, und eine unzulässige Kennung steht in keinem Log; alle außer den letzten beiden vor jedem Datenzugriff, die letzten beiden lesen allein den Mandantensatz | Unit, E2E | Prüfung nach dem Laden; Mandant der Eingabe gilt |
 | A3 | ohne `schema.read`; zugleich eine unbekannte Version | `ACCESS_DENIED`, auch für die unbekannte Version | Unit, E2E | Version vor Recht geprüft |
 | A4 | zwei Pfade zum gleichen Attribut; Regel je Wirkung | beide Pfade getrennt; `writes` allein bei `SET_CALCULATED_ATTRIBUTE` | Unit, E2E | Pfade fallen zusammen; `writes` an `DECIDE` |
 | A5 | zweiter Mandant mit gleichem `packageId` | allein der eigene Stand | E2E | Mandant fehlt in der Auswahl |
@@ -138,15 +139,17 @@ Aussagen-Berührung steht hier gar nicht.
 | `REG-E2E-017`: Regel über einen Pfad und berechnende Regel | A4 |
 | `REG-E2E-017`: ohne `schema.read`; zweiter Mandant; nichts geändert | A3; A5; A7 |
 | `SEC-93`: `schema.read` | A3 |
-| DoD Abfrage / Schutz und Fehler / Nachweis | A1, A2, A4 / A3, A5 bis A7 / A1, A3 bis A7 in E2E |
+| `E2E-020`: Kontext und Eingabe nennen verschiedene Mandanten | A2; übrige Aufrufe: Ausnahme, [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
+| DoD Abfrage / Schutz und Fehler / Nachweis | A1, A2, A4 / A3, A5 bis A7 / A1 bis A7 in E2E |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein fachlicher Vorgänger. Kein Slice in `in-progress/` nennt in §3
-`RuleChecker.kt`, `RuleStands.kt` oder `Basiskomposition.kt` (Ort: die Pläne in `in-progress/`). Der Nutzer hat den Bau
+**Start** (`next` → `in-progress`): Kein fachlicher Vorgänger. Kein Zweig eines Slice in `in-progress/` ändert gegenüber
+`main` `RuleChecker.kt`, `RuleStands.kt` oder `Basiskomposition.kt` (`git diff --name-only main...<zweig>`), und kein
+Plan dort nennt sie in §3. Der Nutzer hat den Bau
 noch nicht freigegeben.
 
 **Berührung:** [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
@@ -156,7 +159,9 @@ noch nicht freigegeben.
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
 [slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) ändern `RuleChecker.kt`; keiner läuft
-daneben.
+daneben. [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert `RuleChecker.kt` und
+`Basiskomposition.kt`, [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
+`Basiskomposition.kt`; beide liegen beim Start auf `main`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
