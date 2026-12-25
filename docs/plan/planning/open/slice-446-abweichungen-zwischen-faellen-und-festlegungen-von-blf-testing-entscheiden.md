@@ -239,7 +239,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` | keine | die Festlegungen stehen dort (Nr. 1 bis 10 slice-558) |
 | `blf/testing/blf-testing/src/test/` (`ObjectPortDeletionReplayTest`, `OperatorBindingAdoptionTest`, `TenantAllowlistCatalogTest`, `ContractReportTest`, `ObjectPortMutationBoundaryTest`, `EngineContractsTest`) | update | die Fälle der Nummern 1 bis 8, ihre KDocs und Tags |
 | `blf/core/blf-security/src/main/`, `blf/core/blf-engine/src/main/` | read | Nr. 1, 2 und 5 bestätigen das Ist (F70, F46, `SPEC-236` Nr. 5); ein roter Fall ist eine Planänderung |
-| `blf/core/blf-catalog/src/main/` (`TenantAllowlist.kt`) | update | Nr. 11: `actor` und `WARN`, mit der gemeinsamen Prüfung aus `blf-model` (slice-602); Nr. 12: Zeichenprüfung der Liste |
+| `blf/core/blf-catalog/src/main/` (`TenantAllowlist.kt`) | update | Nr. 11: `actor` und `WARN`, mit `ActingPrincipal.of` aus `blf-model` (slice-602); Nr. 12: Zeichenprüfung der Liste |
+| `blf/domain/blf-model/src/main/` (`AuditJson.kt`) | update | Nr. 12: `isIJsonText` aus slice-602 ist `internal`; `blf-catalog` und das Double brauchen dieselbe Prüfung für `keyId` und `principal` |
 | `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest.kt`) | update | Nr. 11 und Nr. 12: Einheitsfälle |
 | `blf/testing/blf-testing/` (`MemoryAllowlist.kt`, `DrivingDefect.kt`, `DrivingViolationTest.kt`, `AllowlistScenarios.kt`) | update | Nr. 11: Regel im Double, je Mutation der Vertragszellen eine Verletzung; `ALW-SC-05`, `ALW-SC-06`, `ALW-SC-09`; Nr. 12: Zeichenprüfung im Double mit einer Verletzung |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Allowlist.kt` | update | Nr. 11: KDoc („auch `changedBy` nicht“); Signaturstand, falls er sich ändert |

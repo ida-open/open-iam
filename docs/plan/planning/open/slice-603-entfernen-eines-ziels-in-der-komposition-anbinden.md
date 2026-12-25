@@ -47,7 +47,10 @@ Slice trug das keiner.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Prüfung des Principals — [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md).
+- Keine Prüfung des Principals — [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md)
+  hat sie gebaut: Den Teilnehmer erreicht allein eine Übergabe mit geprüftem Principal, als `OPERATION` mit
+  `ActorRecord` aus Aussteller und Kennung. Hier kommen Identität und Person hinzu. Ohne gebundenen Teilnehmer endet das
+  Entfernen vor dieser Prüfung.
 - Keine übrigen Wege der Schutzlage und kein `CAU-E2E-21` e) —
   [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
   [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
