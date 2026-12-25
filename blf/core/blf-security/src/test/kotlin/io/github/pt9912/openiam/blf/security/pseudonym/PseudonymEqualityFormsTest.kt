@@ -111,6 +111,30 @@ class PseudonymEqualityFormsTest {
     }
 
     /**
+     * Nennt die Schlüsselverwaltung als aktiven einen markierten, zu kurzen oder fremden Schlüssel, entsteht weder eine
+     * Form noch ein Vergleich; mit 128 Bit ohne Marke entstehen beide.
+     *
+     * @spec SPEC-236 Nr. 5
+     */
+    @Test
+    fun `ein markierter, zu kurzer oder fremder aktiver Schlüssel bildet keine Form`() {
+        val proposed = TypedValue.Text("Probe")
+        val stored = expectedForm(active.keyId, "Probe")
+        val refused = listOf(
+            active.copy(retiredAt = now), active.copy(revokedAt = now), active.copy(compromisedFrom = now),
+            active.copy(destroyedAt = now), active.copy(bits = 127), active.copy(purpose = KeyPurpose.VAULT),
+        )
+        for (state in refused) {
+            keys.states = listOf(previous, state)
+            unavailable { equality.deterministicForWrite(tx, attribute, proposed) }
+            unavailable { equality.matches(tx, attribute, Pseudonymization.DETERMINISTIC, stored, proposed) }
+        }
+        keys.states = listOf(previous, active.copy(bits = 128))
+        assertEquals(stored, equality.deterministicForWrite(tx, attribute, proposed).value)
+        assertTrue(equality.matches(tx, attribute, Pseudonymization.DETERMINISTIC, stored, proposed))
+    }
+
+    /**
      * @spec SPEC-237 Nr. 4
      * @spec SPEC-236 Nr. 5
      */
