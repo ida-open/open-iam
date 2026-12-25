@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.policy
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
@@ -221,10 +222,20 @@ internal class MutationModelComparison(
             val id = name.substringAfter('.')
             val ref = CalculatedObjectAttributeRef(node.typeId, node.id, id)
             val planned = values[ref]
-            if (planned == null) return view.find(node.typeId, node.id)?.properties?.get(id)
+            if (planned == null) return stored(name, node)?.properties?.get(id)
             val value: PreviewValues = if (includeDormant) planned.all else planned.withoutDormant
             return if (later) value.after else value.before
         }
+
+        /**
+         * Objekt, dessen gespeicherten Wert die Bedingung liest. Ein `x` hat ein Vorherbild oder folgt aus einer
+         * Relation; fehlt sein Objekt in der Sicht, ist die Prüfung `POLICY_UNAVAILABLE` (SPEC-441 Nr. 1 b)).
+         * Angelegte und gelöschte Objekte vergleicht [compareRule] nicht als `x`. Eine Identität ohne Objekt hat keine
+         * Werte.
+         */
+        private fun stored(name: String, node: PathNode): ObjectInstance? =
+            view.find(node.typeId, node.id)
+                ?: if (name.startsWith("subject.")) null else throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
 
         private fun node(name: String, subject: PathNode, resource: PathNode?, target: PathNode?): PathNode? = when {
             name.startsWith("subject.") -> subject

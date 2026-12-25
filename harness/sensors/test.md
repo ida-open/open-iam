@@ -99,6 +99,11 @@ Bedingung in der Entscheidung, im Prüffall und im Vergleich eigener Vorteile. `
 beobachtet am Autorisierungsschritt, dass eine entzogene Systemrolle bei der nächsten Entscheidung nicht mehr gilt.
 · seit slice-366
 
+`blf-policy` prüft Entscheidung und Prüfung auf Vorteile über eine Lesesicht mit Zeilen eines anderen Mandanten:
+Beziehungen, Subjekt, Ressource, Ziel, Identitäten und Objekte der Änderung, auch hinter vollen Seiten fremder Zeilen.
+Vertragswidrige Antworten, ein gelesenes Objekt, das hinter einer Beziehung fehlt, die Zeitgrenze der Sicht, der
+Vergleich von Pseudonymen im Prüffall und die Logeinträge gehören dazu. · seit slice-762
+
 ## Testbindung der Eingabebytegrenze
 
 Der Engine-Unit-Fall prüft am vorbereiteten Pfadbild die Auswertung bei der regulären Standardgrenze
