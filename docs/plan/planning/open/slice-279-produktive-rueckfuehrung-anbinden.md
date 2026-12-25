@@ -51,7 +51,7 @@ eingebundene Identitätsverwaltung nutzbar.
 - Der Schlüsselabgleich gehört zu `slice-280`, die Läufe zu `slice-739` und `slice-740`, da dieser Port einzelne
   Freigaben trägt.
 - Die breite Kern-Fixture, der Scanner und die vollständigen E2E-Fälle gehören zu
-  [`slice-168`](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md). Dieser Slice belegt
+  [`slice-168`](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md). Dieser Slice belegt
   die Zustandsübergänge und die einmalige Ausgabe am realen Einstieg.
 - Transportabbildung und produktive Zusammenstellung weiterer Kompositionen folgen der bestehenden Aufteilung;
   der Lieferwert ist der aufrufbare BLF-Kernport in der Basiskomposition.
@@ -158,7 +158,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-239` Nr. 3 c); `SPEC-348`: Vier-Augen-Regel, entscheidende Handlung | G3 |
 | `SPEC-239` Nr. 3 d), e): einmal, Klartext allein in der Antwort | G1, G5, G6, G8, G12 |
 | `SPEC-239` Nr. 4: Abweisungen, Reihenfolge | G2, G7, G9, G10 |
-| `SPEC-239` Nr. 5: Audit | G1, G2; Scanner und ein Ereignis je Versuch: Ausnahme, [slice-168](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) |
+| `SPEC-239` Nr. 5: Audit | G1, G2; Scanner und ein Ereignis je Versuch: Ausnahme, [slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) |
 | `SPEC-239` Nr. 6: Metrik | G12 |
 | `SPEC-236` Nr. 3 b), Nr. 5 und Nr. 8; `SPEC-237` Nr. 5 | G9, R1, R2 |
 | `SPEC-484` Nr. 2, 5 und 8 | G8, G7 |
@@ -225,7 +225,7 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Der Kernport ist in der Basiskomposition gebunden und seine gezielten realen Gegenproben sind grün. Unabhängiger
 Review und Verifikation benennen den geprüften Stand. Die Closure-Notiz hält den Lerneintrag und die Übergabe an
-[`slice-168`](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) fest.
+[`slice-168`](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) fest.
 
 ## 6. Risiken und offene Punkte
 
@@ -258,7 +258,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register:** offen bis zur Closure.
 - **Folge-Slices:** Übergabe bei Closure prüfen.
-  [`slice-168`](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md)
+  [`slice-168`](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md)
 - **Risiken aus §6:** offen bis zur Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

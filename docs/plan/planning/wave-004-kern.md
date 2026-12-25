@@ -108,7 +108,7 @@ vergessen wird.
 | [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
 | [slice-787](open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) | Pseudonymisierte Werte auf der Ereignisgrundlage | SPEC-401, SPEC-238, SPEC-242, SPEC-457 |
 | [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
-| [slice-168](open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) | Kernszenarien der Rückführung und Pseudonymisierungsläufe | SPEC-239, SPEC-241, SPEC-484 |
+| [slice-168](open/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) | Kernszenarien der Rückführung und Pseudonymisierungsläufe | SPEC-239, SPEC-241, SPEC-484 |
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Speichervertrag für die Bestätigung von Ständen mit unbekannten Urhebern | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) | Urheber über berechnete Attribute zählen | SPEC-401, SPEC-004 |
 | [slice-775](in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Gestörten Mandanten im Prozess-Worker überspringen | SPEC-486, SPEC-454 |
@@ -302,7 +302,7 @@ vergessen wird.
 - Regelsprache (`blf-rules`), Neuberechnung und Lifecycle (`blf-engine`), Prozesse (`blf-process`), Regelkatalog
   (`blf-catalog`), Policy (`blf-policy`), lokale Auftragsverarbeitung; darunter `slice-062`, `slice-073` und
   [`slice-153`](done/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) und
-  [`slice-168`](open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) (Prüfwert-Fall
+  [`slice-168`](open/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) (Prüfwert-Fall
   `MSG-CT-15` und Szenarien gegen die Umsetzungen von `MessageIntakePort`, `ProcessStepPort` und
   `ProcessInstanceQueryPort` ) und
   [`slice-181`](done/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md)
