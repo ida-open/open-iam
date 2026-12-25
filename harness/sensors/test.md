@@ -94,6 +94,11 @@ Aufwandsbuchung je Durchlauf. Die Modellprüfung meldet den Ansatz für Regel- u
 Sie prüft den Ansatz auch bei Fehlern an
 `repeat` und an unbekannten Feldern im selben Schritt. · seit slice-377
 
+`blf-policy` prüft die Quellen `principal.principalId`, `principal.principalType` und `principal.systemRoles` einer
+Bedingung in der Entscheidung, im Prüffall und im Vergleich eigener Vorteile. `ModellSystemrolleTest` in `blf-testing`
+beobachtet am Autorisierungsschritt, dass eine entzogene Systemrolle bei der nächsten Entscheidung nicht mehr gilt.
+· seit slice-366
+
 ## Testbindung der Eingabebytegrenze
 
 Der Engine-Unit-Fall prüft am vorbereiteten Pfadbild die Auswertung bei der regulären Standardgrenze
