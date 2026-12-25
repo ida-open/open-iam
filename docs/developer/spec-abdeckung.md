@@ -565,7 +565,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 71 | 0 | 1 | 8 |
 | [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 35 | 0 | 0 | 5 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 3 | 0 | 0 | 0 |
-| [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 4 | 0 | 0 | 0 |
+| [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 5 | 0 | 0 | 0 |
 | [SPEC-135](../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api) | 35 | 0 | 3 | 0 |
 | [SPEC-137](../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) | 72 | 0 | 0 | 0 |
 | [SPEC-138](../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation) | 23 | 0 | 0 | 0 |
@@ -619,7 +619,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-292](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-293](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
 | [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 45 | 0 | 0 | 0 |
-| [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 48 | 0 | 6 | 3 |
+| [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 54 | 0 | 6 | 3 |
 | [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 13 | 0 | 0 | 1 |
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 3 | 0 | 0 | 1 |
 | [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 7 | 0 | 0 | 0 |
@@ -630,7 +630,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) | 10 | 0 | 1 | 0 |
 | [SPEC-315](../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) | 0 | 0 | 0 | 1 |
 | [SPEC-319](../../spec/specification.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung) | 10 | 0 | 0 | 0 |
-| [SPEC-336](../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel) | 45 | 0 | 0 | 4 |
+| [SPEC-336](../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel) | 49 | 0 | 0 | 5 |
 | [SPEC-337](../../spec/specification.md#spec-337--organisationsstruktur-und-vorgesetzte) | 5 | 0 | 0 | 0 |
 | [SPEC-338](../../spec/specification.md#spec-338--identitätsart-dienstidentität-und-verantwortliche) | 5 | 0 | 0 | 0 |
 | [SPEC-339](../../spec/specification.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt) | 2 | 0 | 0 | 0 |
@@ -653,7 +653,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-365](../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) | 59 | 0 | 1 | 4 |
 | [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) | 23 | 0 | 0 | 2 |
 | [SPEC-368](../../spec/specification.md#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung) | 4 | 0 | 0 | 0 |
-| [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 54 | 0 | 0 | 1 |
+| [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 55 | 0 | 0 | 1 |
 | [SPEC-383](../../spec/specification.md#spec-383--aktionen) | 13 | 0 | 0 | 0 |
 | [SPEC-384](../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | 97 | 0 | 0 | 4 |
 | [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 112 | 0 | 0 | 5 |
@@ -681,7 +681,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 50 | 0 | 2 | 9 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 6 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 100 | 0 | 0 | 7 |
-| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 322 | 0 | 103 | 25 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 326 | 0 | 103 | 25 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 12 | 0 | 0 | 3 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 19 | 0 | 1 | 9 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -694,7 +694,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 67 | 0 | 9 | 11 |
 | [SPEC-455](../../spec/specification.md#spec-455--observability-port) | 7 | 0 | 0 | 0 |
 | [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) | 7 | 0 | 0 | 1 |
-| [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 105 | 0 | 1 | 1 |
+| [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 106 | 0 | 1 | 1 |
 | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 3 | 0 | 0 | 0 |
 | [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 178 | 0 | 0 | 5 |
 | [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 73 | 0 | 0 | 10 |
@@ -1064,6 +1064,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-1010](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-1011](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-1012](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-1013](../../spec/specification.md#spec-1013--einschränkungen-einer-externen-fachdomäne-in-der-ablage) |
 | [SPEC-102](../../spec/specification.md#spec-102--weitere-komposition-und-remote-api) |
 | [SPEC-103](../../spec/specification.md#spec-103--iam-bom-und-publikation) |
 | [SPEC-105](../../spec/specification.md#spec-105--library-first-e2e-oracle) |
