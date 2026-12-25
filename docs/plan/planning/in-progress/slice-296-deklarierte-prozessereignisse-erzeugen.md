@@ -360,7 +360,8 @@ dasteht.
 - Ein wiederholter Aufruf nach verlorenem Commit legt ein zweites Ereignis an. **Ausgang:** entfallen.
   R3, R4 und R9 belegen je genau eine Zeile, auch nach verlorener Bestätigung, neuer Übernahme und Neustart.
 - Der Lauf des Prozesskerns über alle Mandanten endet am ersten Mandanten mit einer fälligen Instanz, deren gebundener
-  Stand am Inhalt scheitert (`RULE_SNAPSHOT_UNAVAILABLE`); die Mandanten danach führt er nicht aus. Das ist Bestand (`acrossTenants` fängt allein `PERSISTENCE_UNAVAILABLE`), aber eine entfernte
+  Stand am Inhalt scheitert (`RULE_SNAPSHOT_UNAVAILABLE`); die Mandanten danach führt er nicht aus. Das ist Bestand
+  (`acrossTenants` fängt allein `PERSISTENCE_UNAVAILABLE`), aber eine entfernte
   Deklaration macht es neu erreichbar. Gesehen im E2E-Lauf vom 2026-12-25: `ProzessTest` blieb neben Mandanten mit
   `EMIT_EVENT` in derselben Datenbank stehen. `ProzessEreignisDurchstichTest` hat deshalb eine eigene; am Kern ändert
   dieser Slice nichts. **Ausgang:** eingetreten; Träger ist `slice-775` (gestörten Mandanten im Prozess-Worker
