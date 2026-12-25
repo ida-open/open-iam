@@ -239,7 +239,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` | keine | die Festlegungen stehen dort (Nr. 1 bis 10 slice-558) |
 | `blf/testing/blf-testing/src/test/` (`ObjectPortDeletionReplayTest`, `OperatorBindingAdoptionTest`, `TenantAllowlistCatalogTest`, `ContractReportTest`, `ObjectPortMutationBoundaryTest`, `EngineContractsTest`) | update | die Fälle der Nummern 1 bis 8, ihre KDocs und Tags |
 | `blf/core/blf-security/src/main/`, `blf/core/blf-engine/src/main/` | read | Nr. 1, 2 und 5 bestätigen das Ist (F70, F46, `SPEC-236` Nr. 5); ein roter Fall ist eine Planänderung |
-| `blf/core/blf-catalog/src/main/` (`TenantAllowlist.kt`) | update | Nr. 11: `actor` und `WARN`, mit der gemeinsamen Prüfung aus `blf-model` (slice-602); Nr. 12: Zeichenprüfung der Liste |
+| `blf/core/blf-catalog/src/main/` (`TenantAllowlist.kt`) | update | Nr. 11: `actor` und `WARN`, mit `ActingPrincipal.of` aus `blf-model` (slice-602); Nr. 12: Zeichenprüfung der Liste |
+| `blf/domain/blf-model/src/main/` (`AuditJson.kt`) | update | Nr. 12: `isIJsonText` aus slice-602 ist `internal`; `blf-catalog` und das Double brauchen dieselbe Prüfung für `keyId` und `principal` |
 | `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest.kt`) | update | Nr. 11 und Nr. 12: Einheitsfälle |
 | `blf/testing/blf-testing/` (`MemoryAllowlist.kt`, `DrivingDefect.kt`, `DrivingViolationTest.kt`, `AllowlistScenarios.kt`) | update | Nr. 11: Regel im Double, je Mutation der Vertragszellen eine Verletzung; `ALW-SC-05`, `ALW-SC-06`, `ALW-SC-09`; Nr. 12: Zeichenprüfung im Double mit einer Verletzung |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Allowlist.kt` | update | Nr. 11: KDoc („auch `changedBy` nicht“); Signaturstand, falls er sich ändert |
@@ -257,10 +258,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| Nr. 11 | `changedBy` wie in P9 von [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md); jeweils (a) geänderte gültige Liste, (b) ungültige Liste (doppelte `keyId`), (c) unveränderte Liste; dazu (d) wie (a), der erste Versuch endet mit einem Konflikt; (e) wie (a), der Mandant ist `SUSPENDED`; (f) wie (a), das Ereignis lässt sich nicht erfassen | (a) übernommen, genau ein `ALLOWLIST_CHANGE` mit `EXECUTED`, danach sperrt die Instanz keine Aktivierung; (b) `ALLOWLIST_INVALID`, genau eines mit `REJECTED`, Stand unverändert; (c) kein Ereignis; (d) wie (a), genau ein `WARN`; (e) `TENANT_SUSPENDED`, (f) `PERSISTENCE_UNAVAILABLE`, je ohne Ereignis und mit genau einem `WARN`, wenn die Angabe keinen Principal nennt. `actor` ist der übergebene Principal, wenn die Angabe einen nennt, sonst `{ system, allowlist }`. `WARN` wie in P9 | Unit (Mandant); `{ system, provisioning-worker }` und U in (a) und (b) auch Vertrag, ohne Log, für den Mandanten und, wo der Aufbau sie anbietet, die Installation | wie P9, auch „`WARN` je Versuch“, dazu: die Angabe macht die Liste ungültig |
+| Nr. 11 | `changedBy` wie in P9 von [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md); jeweils (a) geänderte gültige Liste, (b) ungültige Liste (doppelte `keyId`), (c) unveränderte Liste; dazu (d) wie (a), der erste Versuch endet mit einem Konflikt; (e) wie (a), der Mandant ist `SUSPENDED`; (f) wie (a), das Ereignis lässt sich nicht erfassen | (a) übernommen, genau ein `ALLOWLIST_CHANGE` mit `EXECUTED`, danach sperrt die Instanz keine Aktivierung; (b) `ALLOWLIST_INVALID`, genau eines mit `REJECTED`, Stand unverändert; (c) kein Ereignis; (d) wie (a), genau ein `WARN`; (e) `TENANT_SUSPENDED`, (f) `PERSISTENCE_UNAVAILABLE`, je ohne Ereignis und mit genau einem `WARN`, wenn die Angabe keinen Principal nennt. `actor` ist der übergebene Principal, wenn die Angabe einen nennt, sonst `{ system, allowlist }`. `WARN` wie in P9 | Unit (Mandant); `{ system, provisioning-worker }` und U in (a) und (b) auch Vertrag, ohne Log, für den Mandanten und, wo der Aufbau sie anbietet, die Installation | wie P9, auch „`WARN` je Versuch“, dazu: die Angabe macht die Liste ungültig |
 
 Den Eintrag schreibt derselbe Weg wie in
-[slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md);
+[slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md);
 `operation` ist `applyAllowlist`.
 
 **Matrix zu Nr. 12:**
@@ -292,7 +293,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) und
 [slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) (erfüllt am 2026-12-22)
-liegen in `done/`, ebenso [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md), der die
+liegen in `done/`, ebenso [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md), der die
 gemeinsame
 Prüfung der Angabe in `blf-model` baut und dieselben Doubles ändert — alle ändern die Doubles und Verträge in
 `blf-testing`, die auch dieser Slice ändert. Dazu:

@@ -79,6 +79,7 @@ import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
 import io.github.pt9912.openiam.blf.engine.EngineInitializationPorts
+import io.github.pt9912.openiam.blf.engine.EventProcessing
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
@@ -229,9 +230,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [EngineInitializationPorts] sie verlangt, und endet ohne Ergebnis mit `PORT_NOT_CONFIGURED` (SPEC-388 Nr. 1).
  * Führt ein registrierter Typ, gleich welcher, ein pseudonymisiertes Attribut, verlangt der Bau [pseudonymKeys]
  * (SPEC-235 Nr. 1).
- * Mit [calculationMessaging] legt der verifizierte Nachrichteneingang die Neuberechnungsaufträge an. Die
- * Objektmutation hält dafür die offenen Eingaben. Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe
- * nach SPEC-408.
+ * Mit [calculationMessaging] führt die Komposition die Rollen `recalculation` und `process` am Broker (SPEC-429
+ * Nr. 5 d)): Der verifizierte Nachrichteneingang legt Neuberechnungsaufträge und Prozessinstanzen an und setzt wartende Instanzen
+ * fort. Die Objektmutation hält für die Aufträge die offenen Eingaben. Grenze: Die Abbildung eines Ziels steht hier
+ * ohne Freigabe nach SPEC-408.
  */
 class Basiskomposition(
     connections: () -> Connection,
@@ -254,7 +256,6 @@ class Basiskomposition(
     eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     workerCatalog: (CatalogView) -> CatalogView = { it },
     private val processExecution: ProcessExecution? = null,
-    private val processEventsFromBroker: Boolean = false,
     calculationMessaging: CalculationMessaging? = null,
     private val eventCausesCleanupInterval: Duration = RecalculationWorker.EVENT_CAUSES_CLEANUP_INTERVAL,
     correlationIdTokenMaxLength: String? = null,
@@ -288,9 +289,6 @@ class Basiskomposition(
         }
         if (restore != null && auditKeys == null) {
             throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "AuditKeyProvider")
-        }
-        if (processEventsFromBroker && calculationMessaging == null) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "MessageIntakePort")
         }
         if (eventCausesCleanupInterval < Duration.ofSeconds(1)) {
             throw BlfException(ErrorCode.EVENT_CONFIGURATION_INVALID, "EVENT_CAUSES_CLEANUP_INTERVAL")
@@ -436,10 +434,11 @@ class Basiskomposition(
     private val assignmentUpdates = assignmentParticipant ?: provisioningDesiredState
 
     /**
-     * Hängt für alle Module an die Outbox an. Ohne Broker-Prozessrolle beginnt die Prozessverarbeitung im selben
-     * Commit. Der gebundene [ProcessStarter] greift beim Aufruf auf [processes] zu.
+     * Hängt für alle Module an die Outbox an. Ohne Messaging-Adapter entstehen die ausgelösten Instanzen im selben
+     * Commit; wartende setzt [eventProcessing] danach fort. Mit Adapter legt allein die Rolle `process` an (SPEC-440
+     * Nr. 6 h)). Der gebundene [ProcessStarter] greift beim Aufruf auf [processes] zu.
      */
-    private val events = OutboxEventWriter(outbox, if (processEventsFromBroker) null else
+    private val events = OutboxEventWriter(outbox, if (calculationMessaging != null) null else
         ProcessStarter { tx, tenantId, entry -> processes.start(tx, tenantId, entry) })
 
     /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
@@ -501,7 +500,7 @@ class Basiskomposition(
     }
 
     /** Anschluss der Prozessrolle für die verifizierte Nachricht in der Empfangstransaktion. */
-    private val processBrokerHandler: BrokerRoleHandler? = if (!processEventsFromBroker) null else
+    private val processBrokerHandler: BrokerRoleHandler? = if (calculationMessaging == null) null else
         object : BrokerRoleHandler {
             override fun beforeTrace(tx: Transaction, tenantId: TenantId) {
                 counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
@@ -531,6 +530,11 @@ class Basiskomposition(
         if (registry != null) objectStore.typeOf(tx, tenantId, objectId)
         else objectStore.find(tx, tenantId, IDENTITY.typeId, objectId, forUpdate = false)?.typeId
     }
+    /** Fortsetzung wartender Prozessinstanzen nach dem Commit; mit Messaging-Adapter ohne Wirkung (SPEC-492 Nr. 6). */
+    val eventProcessing: BackgroundWorkPort = EventProcessing(
+        unitOfWork, tenants, counters, outbox, audit, clock, initialized::get, brokerBound = calculationMessaging != null,
+        waiting = { tx, tenantId, entry -> processes.process(tx, tenantId, entry) }, groupSize = eventCausesCleanupBatchSize,
+    )
     private val brokerReception = calculationMessaging?.let { messaging ->
         val roles = buildMap {
             put(BrokerKernelRole.RECALCULATION, CalculationBrokerRole(counters, tenants, objectStore, scheduler))
@@ -748,6 +752,7 @@ class Basiskomposition(
         idleWait: Duration = RecalculationWorker.RECALCULATION_IDLE_WAIT,
     ): RecalculationWorker = RecalculationWorker(
         recalculation, threads, idleWait, ruleActivation, recalculationCatchup, eventCausesCleanupInterval,
+        eventProcessing,
     )
 
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */

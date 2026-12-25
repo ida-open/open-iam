@@ -30,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.CommandLedger
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
@@ -82,6 +83,7 @@ import kotlin.random.Random
 internal class ProcessWorld(
     private val handlers: List<ProcessCandidateCommandHandler> = emptyList(),
     private val commandFields: Map<String, String> = emptyMap(),
+    private val eventTypes: List<EventTypeDeclaration> = emptyList(),
 ) {
     val satz = SatzWelt()
     var offset: Duration = Duration.ZERO
@@ -120,7 +122,7 @@ internal class ProcessWorld(
     private class Prepared(val tenantId: TenantId, val fields: Map<String, ObjectValue>) : PreparedProcessCommand {
         override val outcome = CommandResult.Outcome.APPLIED
     }
-    private val declarations = ProcessDeclarations.of(listOf(assign) + handlers)
+    private val declarations = ProcessDeclarations.of(listOf(assign) + handlers).copy(eventTypes = eventTypes)
     /** Die Testfälle beobachten getrennt die Verfügbarkeit des Inhalts und der Aktivierungsmetadaten. */
     val unavailableSequences = mutableSetOf<String>()
     val unavailableContent = mutableSetOf<String>()
@@ -237,9 +239,13 @@ internal class ProcessWorld(
     )
     /** Jedes Auditereignis, das der Kern in einer Transaktion übergibt, auch einer später zurückgerollten. */
     val audited = mutableListOf<AuditEventDraft>()
-    private val audit = object : AuditWriter {
+
+    /** Die Transaktion zu jedem Eintrag in [audited], in derselben Folge. */
+    val auditTransactions = mutableListOf<Transaction>()
+    val audit = object : AuditWriter {
         override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
             audited += events
+            repeat(events.size) { auditTransactions += tx }
         }
     }
 
@@ -257,6 +263,7 @@ internal class ProcessWorld(
         unitOfWork, satz.tenants, records, catalog, evaluation, listOf(assign) + handlers, ProcessStepAudit(audit),
         clock, claimSize = claimSize, random = random, transactionAttempts = transactionAttempts, ledger = ledger,
         counters = counters, execution = execution, standwahl = standwahl, observability = observability,
+        eventTypes = eventTypes,
     )
 
     fun commandLedger(): CommandLedger = DefaultCommandLedger(commands, clock, 30)
@@ -297,6 +304,10 @@ internal class ProcessWorld(
         satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
             kernel.start(tx, tenant, event(subject, correlation, change, occurredAt))
         }
+
+    /** Setzt in eigener Transaktion die Instanzen fort, die auf [entry] warten. */
+    fun process(kernel: ProcessKernel, tenant: TenantId, entry: OutboxEntry) =
+        satz.unit.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.process(tx, tenant, entry) }
 
     /** Startet eine wartende Instanz und nennt ihre Ausführung. */
     fun startWaiting(kernel: ProcessKernel, tenant: TenantId): ProcessExecutionRef {

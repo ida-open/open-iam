@@ -10,10 +10,10 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * Worker der Neuberechnung im Prozess der Anwendung (SPEC-026, SPEC-279 Nr. 2 d)): [threads] Fäden rufen
  * je eine Gruppe Aktivierungsaufträge und Neuberechnungen für `ALL_TENANTS` ab. Genau ein Faden übernimmt je
- * [catchupInterval] das Nachholen offener Urheber (SPEC-419), beginnend beim Start. Die Fäden warten [idleWait], wenn
- * keine weitere Arbeit fällig ist
- * (mehr als 0; ein anderer Wert weist der Bau mit `IllegalArgumentException` ab). Ein
- * Fehler eines Aufrufs hält den Faden nicht an; der letzte steht in [lastFailure].
+ * [catchupInterval] das Nachholen offener Urheber (SPEC-419), beginnend beim Start. Ist [events] gebunden, ruft
+ * jeder Faden je Durchlauf auch `EVENT_PROCESSING` ab (SPEC-492 Nr. 6). Die Fäden warten [idleWait], wenn keine weitere
+ * Arbeit fällig ist (mehr als 0; ein anderer Wert weist der Bau mit `IllegalArgumentException` ab). Ein Fehler eines
+ * Aufrufs hält den Faden nicht an; der letzte steht in [lastFailure].
  */
 class RecalculationWorker(
     private val port: BackgroundWorkPort,
@@ -22,6 +22,7 @@ class RecalculationWorker(
     private val activation: BackgroundWorkPort? = null,
     private val catchup: BackgroundWorkPort? = null,
     private val catchupInterval: Duration = EVENT_CAUSES_CLEANUP_INTERVAL,
+    private val events: BackgroundWorkPort? = null,
 ) : AutoCloseable {
     private val running = mutableListOf<Thread>()
     private val nextCatchup = AtomicLong()
@@ -55,8 +56,9 @@ class RecalculationWorker(
         while (!stopped) {
             val moreActivations = activation?.let { run(it, BackgroundWork.RULE_ACTIVATION) } ?: false
             val moreCatchup = runCatchup()
+            val moreEvents = events?.let { run(it, BackgroundWork.EVENT_PROCESSING) } ?: false
             val moreRecalculations = run(port, BackgroundWork.RECALCULATION)
-            if (!moreActivations && !moreCatchup && !moreRecalculations) {
+            if (!moreActivations && !moreCatchup && !moreEvents && !moreRecalculations) {
                 try {
                     Thread.sleep(idleWait)
                 } catch (interrupted: InterruptedException) {

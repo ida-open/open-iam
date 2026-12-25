@@ -1,22 +1,22 @@
 format 1
 einheit test-blf-rules-jdk21
-hash db480549033d7630dd478f36ec0f5ed4f609ff42f6e03147c2feda1177487d89
+hash 9572bf146473d4bce4fd850cc1eccf2f9b7c091e4e6f418e5073834b573d3897
 klasse 86c7c528f550dce9 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001011111100000000000000000000000
 klasse f0f85280af568942 io/github/pt9912/openiam/blf/api/AttributeRead 111110000000000001000001
 klasse 55e5bbec362c6039 io/github/pt9912/openiam/blf/api/AttributeType 100111
-klasse 1cc520c873f71035 io/github/pt9912/openiam/blf/api/BlfException 110001
-klasse 33d9a2e9dc485466 io/github/pt9912/openiam/blf/api/CommandDeclaration 110001110000000000000000000000000000
+klasse 0947bf8c373ed19f io/github/pt9912/openiam/blf/api/BlfException 110001
+klasse 047808981fbeb4a7 io/github/pt9912/openiam/blf/api/CommandDeclaration 110001110000000000000000000000000000
 klasse b3e35fa95785835c io/github/pt9912/openiam/blf/api/DataType 111111
 klasse ad31c39c0aee6ebd io/github/pt9912/openiam/blf/api/DecimalDefinition 100000000000000000
-klasse 931a83f527f4e648 io/github/pt9912/openiam/blf/api/ErrorCode 10001111111111111111111111111111111111111111111111111111111111111111111111111111111111
-klasse f355e520f6a081a3 io/github/pt9912/openiam/blf/api/EventTypeDeclaration 1111000000000000000
-klasse 7ef16976db8a5e5c io/github/pt9912/openiam/blf/api/FieldDeclaration 111110000000000000000000
+klasse e5a53131ff6cf713 io/github/pt9912/openiam/blf/api/ErrorCode 100011111111111111111111111111111111111111111111111111111111111111111111111111111111111
+klasse 49cb40bae41ee47d io/github/pt9912/openiam/blf/api/EventTypeDeclaration 1111000000000000000
+klasse ce984aacd2411012 io/github/pt9912/openiam/blf/api/FieldDeclaration 111110000000000000000000
 klasse 76dc2d078fa3614b io/github/pt9912/openiam/blf/api/ObjectValue$Date 11000000000000
 klasse ce045cbb1d196917 io/github/pt9912/openiam/blf/api/ObjectValue$DateTime 11000000000000
 klasse fdd87adb665e4a45 io/github/pt9912/openiam/blf/api/ObjectValue$Decimal 1110000000
 klasse 8abbbc2c4550cd0d io/github/pt9912/openiam/blf/api/ObjectValueKt 1110111
-klasse f8c3c45ddce13f67 io/github/pt9912/openiam/blf/api/ProcessDeclarations 110111001111101101111001001010010110100000001
-klasse 9e02cf4acabff44e io/github/pt9912/openiam/blf/api/ProcessDeclarations$Companion 1000000000000000000001
+klasse 28a2bb951bf68ab6 io/github/pt9912/openiam/blf/api/ProcessDeclarations 110111001111101101111001001010010110100000001
+klasse a42f2f8990fa00d8 io/github/pt9912/openiam/blf/api/ProcessDeclarations$Companion 1000000000000000000001
 klasse 0301320190654923 io/github/pt9912/openiam/blf/api/PropertyDefinition 1111110101111101011111111110001001100000000000010101110101010101010101111000000000000000000000000000
 klasse ab150208cd03bed7 io/github/pt9912/openiam/blf/api/Pseudonymization 100011
 klasse 276c4ca8239f3c9e io/github/pt9912/openiam/blf/api/RelationDefinition 1111010000000000000000000000000

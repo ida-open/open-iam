@@ -103,9 +103,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | update | Zeichenprüfung; Aussteller nach dem Mandanten prüfen |
-| `blf/core/blf-model/src/main/` | update | Zeichenprüfung für einen Principal, gemeinsam mit der aus [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) |
+| `blf/domain/blf-model/src/main/` (`ActingPrincipal.kt`) | update | Zeichenprüfung für einen Principal, gemeinsam mit der aus [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) |
 | `blf/core/blf-catalog/src/main/` (`RulePackageCatalog.kt`) | update | Ereignis der Abweisung bei den entscheidenden Handlungen am Berechtigungsmodell |
-| `blf/core/blf-security/src/test/`, `blf/core/blf-catalog/src/test/`, `blf/core/blf-model/src/test/`, `blf/ports/blf-api/src/test/` | update | Einheitsfälle |
+| `blf/core/blf-security/src/test/`, `blf/core/blf-catalog/src/test/`, `blf/testing/blf-model-tests/src/test/`, `blf/ports/blf-api/src/test/` | update | Einheitsfälle |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Zustandsraum:** Mandant (fehlt, unbekannt, gesperrt, aktiv) × Principal (gültig, `system`, je Feld und Zeichenklasse
@@ -144,7 +144,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-004-kern` und
-[slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) liegen in `done/`; dessen
+[slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) liegen in `done/`; dessen
 gemeinsame Prüfung in `blf-model` wird hier erweitert. Das Planreview zu
 diesem Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
 

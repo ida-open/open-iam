@@ -206,18 +206,21 @@ Dateitabelle zieht nach.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md)
+**Start** (`next` → `in-progress`): [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md)
 liegt in `done/`, und kein Slice in `in-progress/` ändert `docs/user/komposition.md`, ohne dass die Änderung auf seinem
-Zweig committet ist. Das [Planreview](../../../reviews/2026-12-24-slice-742-plan-review.md) ist eingearbeitet.
+Zweig committet ist. Aus slice-602 kommt die Regel zu `changedBy` in `docs/user/ziele-und-quellen.md`; das Beispiel zu
+Keycloak (B7) nennt deshalb bei der Übergabe, wer handelt. Das
+[Planreview](../../../reviews/2026-12-24-slice-742-plan-review.md) ist eingearbeitet.
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
 
 - [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert auf seinem Zweig „Prozesse
   ausführen“ in derselben Anleitung. Sein Text zu den Ereignistypen bleibt erhalten.
-- [slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) entfernt den
+- [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) entfernt den
   Parameter `processEventsFromBroker` der Referenzkomposition. Kein Beispiel nennt ihn; die Beispiele übergeben
   Parameter mit Namen. Er ändert auch `ProzessTest.kt`, das B6 umbaut, und die Stempel der Referenzanwendung; die
-  Stempel schreibt nach dem Merge der eigene Lauf.
+  Stempel schreibt nach dem Merge der eigene Lauf. Danach setzt `RecalculationWorker` auch wartende Prozessinstanzen
+  fort; der Text zur Hintergrundarbeit sagt es.
 - [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
   [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
   [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern nach ihren Plänen

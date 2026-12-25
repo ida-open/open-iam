@@ -22,8 +22,8 @@ private val HOLD: Duration = Duration.ofSeconds(20)
 
 /**
  * `BackgroundWorkPort` im Speicher mit der Fixture dahinter (SPEC-486). Das Double führt [ownedWork]; eine Einheit ist
- * ein Eintrag, den ein Aufruf bearbeitet. Im gesperrten Mandanten ruhen Neuberechnung, Prozesse und die Läufe der
- * Pseudonymisierung (SPEC-301 Nr. 6 a)). Zustellung, Entfernen und der fällige Schlüsselabgleich laufen weiter.
+ * ein Eintrag, den ein Aufruf bearbeitet. Im gesperrten Mandanten ruhen Neuberechnung, Prozesse, die Verarbeitung
+ * wartender Instanzen und die Läufe der Pseudonymisierung (SPEC-301 Nr. 6 a), SPEC-492 Nr. 5). Zustellung, Entfernen und der fällige Schlüsselabgleich laufen weiter.
  */
 class MemoryBackgroundWork(
     private val defect: EntryDefect?,
@@ -47,7 +47,7 @@ class MemoryBackgroundWork(
     private var hold: Hold? = null
     private val resting = setOf(
         BackgroundWork.RECALCULATION, BackgroundWork.RECALCULATION_CATCHUP, BackgroundWork.RULE_ACTIVATION,
-        BackgroundWork.PROCESS_STEP, BackgroundWork.PROCESS_WAKE, BackgroundWork.PROCESS_ABORT,
+        BackgroundWork.EVENT_PROCESSING, BackgroundWork.PROCESS_STEP, BackgroundWork.PROCESS_WAKE, BackgroundWork.PROCESS_ABORT,
         BackgroundWork.PSEUDONYMIZATION_RUN,
     )
     private val tenants = LinkedHashMap<TenantId, TenantState>()
@@ -234,6 +234,7 @@ class MemoryBackgroundWork(
     private fun runsInSuspended(work: BackgroundWork): EntryDefect? = when (work) {
         BackgroundWork.RECALCULATION_CATCHUP -> EntryDefect.WORK_SUSPENDED_CATCHUP_RUNS
         BackgroundWork.RULE_ACTIVATION -> EntryDefect.WORK_SUSPENDED_ACTIVATION_RUNS
+        BackgroundWork.EVENT_PROCESSING -> EntryDefect.WORK_SUSPENDED_EVENTS_RUN
         BackgroundWork.PSEUDONYMIZATION_RUN -> EntryDefect.WORK_SUSPENDED_PSEUDONYMIZATION_RUNS
         else -> null
     }

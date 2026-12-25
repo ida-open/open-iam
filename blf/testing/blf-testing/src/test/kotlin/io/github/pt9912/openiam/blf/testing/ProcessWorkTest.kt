@@ -47,7 +47,7 @@ internal class ProcessWorkTest {
     fun `Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler`() {
         val (unavailable, healthy) = listOf(test.tenant("aufraeumen-a", ProcessWorld.WAITING),
             test.tenant("aufraeumen-b", ProcessWorld.WAITING)).sortedBy { it.value }
-        test.start(test.kernel(), healthy, UUID.randomUUID(), UUID.randomUUID().toString(), "UPDATED")
+        test.process(test.kernel(), healthy, test.event(UUID.randomUUID(), UUID.randomUUID().toString(), "UPDATED"))
         assertEquals(1, test.expected(healthy).size)
         val seen = mutableListOf<TenantId>()
         val interrupted = object : UnitOfWork {

@@ -218,7 +218,7 @@ class ProzessArbeitsTest {
     private fun markUpdate(ref: ProcessExecutionRef) {
         val event = processEvent(UUID.randomUUID(), ref.correlationId, "UPDATED", clock.now())
         app.unitOfWork.execute(TransactionScope.Tenant(ref.tenantId)) { tx ->
-            app.processes.start(tx, ref.tenantId, event)
+            app.processes.process(tx, ref.tenantId, event)
         }
     }
 

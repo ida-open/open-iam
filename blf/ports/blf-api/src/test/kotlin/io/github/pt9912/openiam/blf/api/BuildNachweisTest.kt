@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam
+package io.github.pt9912.openiam.blf.api
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

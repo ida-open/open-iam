@@ -533,6 +533,7 @@ PRINCIPAL_KEY_UNAVAILABLE,
 ALLOWLIST_INVALID,
 INSTALLATION_CONFIGURATION_INVALID,
 OPERATOR_BINDING_INVALID,
+OPERATOR_BINDING_ACTOR_MISSING,
 RECALCULATION_JOB_STATE_INVALID,
 UNDETERMINED_CONFIRMATION_INVALID,
 UNDETERMINED_VALUE_CHANGED,
@@ -1255,6 +1256,9 @@ package io.github.pt9912.openiam.blf.api
 import java.util.UUID
 fun interface ProcessStarter {
 fun start(tx: Transaction, tenantId: TenantId, entry: OutboxEntry)
+}
+fun interface WaitingProcesses {
+fun process(tx: Transaction, tenantId: TenantId, entry: OutboxEntry)
 }
 data class StepRef( val packageId: String, val version: String, val digest: String, val definitionId: String, val stepId: String, )
 data class StepInputs(val matched: Boolean?, val decisionId: UUID?, val values: Map<String, ObjectValue>)

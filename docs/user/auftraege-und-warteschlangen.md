@@ -200,6 +200,13 @@ stateDiagram-v2
 
 `COMPLETED`, `FAILED` und `ABORTED` sind Endzustände; aus keinem führt ein Übergang zurück.
 
+**Warten auf ein Ereignis:** Ohne Broker legt ein Ereignis neue Instanzen im Commit der Änderung an; eine wartende
+Instanz setzt erst ein Worker danach fort, also kurz nach der Änderung. Ist der Mandant dann gesperrt oder zur Löschung
+vorgemerkt, bleibt das Ereignis offen und wirkt nach der Rückkehr auf `ACTIVE` einmal. Mit Broker geschieht beides erst,
+wenn die Nachricht angekommen ist. Für die Frist des Schritts zählt der Zeitpunkt der Verarbeitung: Läuft sie vorher ab,
+etwa in der Sperre oder bei einem Rückstand, endet die Instanz mit `FAILED`, auch wenn das Ereignis schon
+festgeschrieben war.
+
 **Ausfall der Schlüsselverwaltung oder der Policy:** Scheitert ein Schritt mit `PSEUDONYMIZATION_UNAVAILABLE`,
 `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`, zählt der Durchlauf nicht als Versuch. Die Instanz bleibt `RUNNING`
 und wiederholt den Schritt ohne Höchstzahl; die Wartezeit wächst von 2 Sekunden auf höchstens 5 Minuten. Ein Entzug, der

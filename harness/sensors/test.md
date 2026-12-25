@@ -203,6 +203,16 @@ gescheiterten Pfad und bei einer Änderung während der Vorbereitung. `blf-testi
 Versuch, Rückgriff auf den Stand des Ereignisses, `FAILED` und die Aufzeichnung des Befehls (`SPEC-461`
 Nr. 3, `SPEC-401` Nr. 3 b), e) und Nr. 4 d), `SPEC-402` Nr. 7). · seit slice-696
 
+## Verarbeitung der Ereignisse nach dem Commit
+
+`EventProcessingTest` in `blf-testing` fährt `EVENT_PROCESSING` ohne Messaging-Adapter mit dem Prozesskern an den
+In-Memory-Speichern: Der Schreiber legt Instanzen an, die Verarbeitung setzt wartende in der Transaktion fort, die
+`handledAt` setzt. Die Fälle decken eine wartende und eine noch nicht wartende Instanz, ein Ereignis ohne wartende
+Instanz, die Arbeit ohne Prozesskern, den gesperrten und den zur Löschung vorgemerkten Mandanten, das eigene Ereignis
+eines Befehls mit und ohne Standwahl, das auslösende und ein älteres Ereignis, den festgelegten Abbruch, den
+Altbestand in Gruppen und eine scheiternde Zeile mit Backoff und Ladeaudit. `RecalculationWorkerTest` und
+`KompositionsStartTest` prüfen den Aufruf im Worker und die Bindung an den Betriebszustand. · seit slice-735
+
 ## Testbindung der Prozessausführung
 
 `blf-process` prüft für beide Adapterbindungen die regulären Aufrufe eines vollständigen Worker-Durchlaufs.
@@ -672,3 +682,12 @@ Reihenfolge der Ketten, Teilnehmer und Ergebnis der Prüfung und die Wiederholun
 auf dem Tabellenbestand das Zurücksetzen übergebener Bindungen. Grenze: Die Doubles sperren nicht; zwei Instanzen
 prüft `RestoreAngabePostgresTest`.
 · seit slice-578
+
+## Testbindung der Betreiberübergabe
+
+`OperatorBindingActorTest` in `blf-testing` prüft `changedBy` an der Übernahme über den Speicherdoubles: wann das
+Entfernen eines Ziels einen handelnden Principal verlangt, den Vorrang der übrigen Prüfungen, die unveränderte
+Datenhaltung nach der Abweisung, den Urheber im Ereignis und den Logeintrag je Übergabe. `ActingPrincipalTest` in
+`blf-model-tests` hält die Zeichenklassen der Angabe, `ChainedAuditWriterTest` dieselben im Audit-Ereignis. Grenze: Die
+Doubles sperren nicht; das Zurückrollen der Belegungen in PostgreSQL hält `OperatorBindingPostgresTest`.
+· seit slice-602

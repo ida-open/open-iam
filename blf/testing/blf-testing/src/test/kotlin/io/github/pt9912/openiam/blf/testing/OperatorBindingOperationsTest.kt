@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BindingKind
@@ -313,7 +314,7 @@ class OperatorBindingOperationsTest {
         port.apply(A, listOf(quelle), emptyList(), null)
         val vorher = revision(A)
         ziele.nennen("weg", "spaet", abAufruf = 2)
-        port.apply(A, listOf(quelle), listOf("weg"), null)
+        port.apply(A, listOf(quelle), listOf("weg"), ENTFERNENDER)
         assertEquals(listOf("spaet"), ziele.entfernt)
         assertEquals(listOf("weg"), events(A).last().bindingChange?.removed)
         assertEquals(vorher + 1, revision(A))
@@ -333,7 +334,7 @@ class OperatorBindingOperationsTest {
         val start = revision(A)
         port.apply(A, listOf(ziel), listOf(quelle.bindingId), null)
         assertEquals(start, revision(A))
-        port.apply(A, emptyList(), listOf(ziel.bindingId), null)
+        port.apply(A, emptyList(), listOf(ziel.bindingId), ENTFERNENDER)
         assertEquals(start + 1, revision(A))
         assertEquals(listOf(TARGET_ID), ziele.entfernt)
     }
@@ -353,13 +354,13 @@ class OperatorBindingOperationsTest {
         port.apply(A, listOf(quelle), emptyList(), null)
         ziele.nennen("weg-1", "gemeinsam", abAufruf = 1)
         ziele.nennen("weg-2", "gemeinsam", abAufruf = 1)
-        port.apply(A, listOf(quelle), listOf("weg-1", "weg-2"), null)
+        port.apply(A, listOf(quelle), listOf("weg-1", "weg-2"), ENTFERNENDER)
         assertEquals(listOf("gemeinsam"), ziele.entfernt)
         assertEquals(listOf("weg-1", "weg-2"), events(A).last().bindingChange?.removed)
         ziele.entfernt.clear()
         ziele.nennen("weg-3", "erstes", abAufruf = 1)
         ziele.nennen("weg-4", "zweites", abAufruf = 1)
-        port.apply(A, listOf(quelle), listOf("weg-3", "weg-4"), null)
+        port.apply(A, listOf(quelle), listOf("weg-3", "weg-4"), ENTFERNENDER)
         assertEquals(listOf("erstes", "zweites"), ziele.entfernt)
     }
 
@@ -833,6 +834,9 @@ class OperatorBindingOperationsTest {
         const val ADAPTER = "keycloak"
         const val PORT = 443
         const val VIELE = 201
+
+        /** Handelnder Principal der Übergaben, die ein Ziel entfernen (SPEC-357 Nr. 2). */
+        val ENTFERNENDER = Actor("https://issuer.example", "betreiber")
 
         /** `TRANSACTION_MAX_ATTEMPTS` (SPEC-445). */
         const val STANDARD_BUDGET = 5

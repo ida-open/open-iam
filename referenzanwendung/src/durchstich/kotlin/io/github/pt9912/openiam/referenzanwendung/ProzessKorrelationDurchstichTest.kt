@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.model.JsonReader
@@ -118,6 +119,7 @@ class ProzessKorrelationDurchstichTest {
 
             fixture.update(app, created, TOKEN, "Treffer vor Neustart")
             val eventId = fixture.event(app, created.objectId, "UPDATED", TOKEN).eventId.toString()
+            fixture.processEvents(app)
             val pending = fixture.instanceByRef(ref)
             assertEquals("RUNNING", pending.status)
             assertEquals(TOKEN, pending.correlationId)
@@ -163,20 +165,62 @@ class ProzessKorrelationDurchstichTest {
             assertEquals(UPPERCASE, waiting.correlationId)
 
             val changed = fixture.update(app, created, LOWERCASE, "Kleinschreibung")
-            fixture.deliverIfBound(app, changed.objectId, "UPDATED")
+            fixture.deliverOrProcess(app, fixture.event(app, changed.objectId, "UPDATED"))
             assertEquals(0, app.processes.runDue(BackgroundWork.PROCESS_WAKE, fixture.work).processed)
             assertEquals(waiting, fixture.instance(created.objectId))
             assertEquals(ProcessNext.WAIT, app.processSteps.advance(ref).next)
 
             fixture.update(app, changed, UPPERCASE, "Grossschreibung")
             val matching = fixture.event(app, changed.objectId, "UPDATED", UPPERCASE)
-            if (fixture.broker) fixture.deliver(app, matching)
+            fixture.deliverOrProcess(app, matching)
             assertEquals(ref, fixture.wake(app, execution))
             assertEquals(ProcessNext.DONE, app.processSteps.advance(ref).next)
             val finished = fixture.instance(created.objectId)
             assertEquals("COMPLETED", finished.status)
             assertEquals(UPPERCASE, finished.correlationId)
             assertEquals(matching.eventId.toString() to "anfang", finished.awaitedEvent())
+        }
+    }
+
+    /**
+     * I15 b: Mit Messaging-Adapter ändert der Commit keine Instanz. Der Empfang der Rolle `process` legt die vom
+     * Ereignis ausgelöste an und setzt die wartende fort; die zweite Zustellung derselben Nachricht ändert nichts.
+     *
+     * @spec SPEC-440 Nr. 6 h) Mit Messaging-Adapter wirkt allein die Rolle `process`
+     * @spec SPEC-429 Nr. 5 d) Die Rolle folgt aus dem gebundenen Adapter
+     */
+    @Test
+    fun `mit Messaging-Adapter legt allein die Prozessrolle an und setzt Wartende fort`(@TempDir work: Path) {
+        val fixture = KorrelationsDatenbank("correlation_process_role", work).tenant(broker = true)
+        fixture.open().use { app ->
+            fixture.prepare(app, startOnUpdate = true)
+            val created = fixture.start(app, UPPERCASE)
+            val waiting = fixture.instances(created.objectId).getValue("warten")
+            val ref = fixture.ref(waiting)
+            assertEquals(ProcessNext.WAIT, app.processSteps.advance(ref).next)
+            val before = fixture.instances(created.objectId)
+            assertEquals(setOf("warten"), before.keys)
+            assertEquals("[]", before.getValue("warten").awaited)
+
+            fixture.update(app, created, UPPERCASE, "Auslöser und Treffer")
+            val local = app.eventProcessing.runDue(BackgroundWork.EVENT_PROCESSING, fixture.work)
+            assertEquals(WorkResult(0, false), local)
+            assertEquals(before, fixture.instances(created.objectId))
+
+            val event = fixture.event(app, created.objectId, "UPDATED")
+            fixture.deliver(app, event)
+            val received = fixture.instances(created.objectId)
+            assertEquals(setOf("warten", "folge"), received.keys)
+            assertEquals(event.eventId.toString() to null, received.getValue("warten").awaitedEvent())
+            assertEquals("RUNNING", received.getValue("folge").status)
+            assertEquals("[]", received.getValue("folge").awaited)
+            fixture.deliver(app, event, sent = false)
+            assertEquals(received, fixture.instances(created.objectId))
+
+            assertEquals(ProcessNext.DONE, app.processSteps.advance(ref).next)
+            val finished = fixture.instances(created.objectId).getValue("warten")
+            assertEquals("COMPLETED", finished.status)
+            assertEquals(event.eventId.toString() to "anfang", finished.awaitedEvent())
         }
     }
 
@@ -226,7 +270,6 @@ private class KorrelationsMandant(
             Grant("iam-admin", "rulepackage.activate", typeId = null),
         ),
         processExecution = execution,
-        processEventsFromBroker = broker,
         calculationMessaging = if (broker) CalculationMessaging(ProbeBrokerPublisher(), observed) else null,
         clock = { now },
         correlationIdTokenMaxLength = maximum,
@@ -240,17 +283,22 @@ private class KorrelationsMandant(
         },
     )
 
-    fun prepare(app: Basiskomposition) {
+    /** Mit [startOnUpdate] löst die Änderung, auf die `warten` wartet, zusätzlich die Definition `folge` aus. */
+    fun prepare(app: Basiskomposition, startOnUpdate: Boolean = false) {
         val approval = Freigabe()
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
             app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
         app.allowlistPort.apply(TransactionScope.Tenant(tenant), approval.eintraege)
+        val further = if (startOnUpdate) """,
+             {"id":"folge","trigger":{"eventType":"ObjectChanged.v2","typeId":"$CONTRACT_TYPE","change":"UPDATED"},
+              "steps":[{"stepId":"anfang","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2",
+                        "change":"UPDATED","timeoutSeconds":"60"}]}""" else ""
         val file = """
             {"formatVersion":"1","packageId":"warten","version":"1","schemaRefs":["$CONTRACT_TYPE"],"rules":[],
              "processes":[{"id":"warten","trigger":{"eventType":"ObjectChanged.v2","typeId":"$CONTRACT_TYPE","change":"CREATED"},
               "steps":[{"stepId":"anfang","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2",
-                        "change":"UPDATED","timeoutSeconds":"60"}]}]}
+                        "change":"UPDATED","timeoutSeconds":"60"}]}$further]}
         """.trimIndent().encodeToByteArray()
         val caller = context(UUID.randomUUID().toString())
         val stand = app.rules.submit(caller, file, approval.nachweis(tenant, file)).stand
@@ -281,12 +329,17 @@ private class KorrelationsMandant(
             }
         }
 
-    fun deliverIfBound(app: Basiskomposition, objectId: UUID, change: String) {
-        if (broker) deliver(app, event(app, objectId, change))
+    /** Stellt das Ereignis über den Broker zu; ohne Broker verarbeitet `EVENT_PROCESSING` die offenen Zeilen. */
+    fun deliverOrProcess(app: Basiskomposition, entry: OutboxEntry) {
+        if (broker) deliver(app, entry) else processEvents(app)
     }
 
-    fun deliver(app: Basiskomposition, entry: OutboxEntry) {
-        app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+    fun processEvents(app: Basiskomposition) {
+        assertTrue(app.eventProcessing.runDue(BackgroundWork.EVENT_PROCESSING, work).processed > 0)
+    }
+
+    fun deliver(app: Basiskomposition, entry: OutboxEntry, sent: Boolean = true) {
+        if (sent) app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
             assertTrue(outbox.markSent(tx, tenant, entry.eventId, now))
         }
         assertEquals(IntakeResult.ACKNOWLEDGE, checkNotNull(app.calculationIntake).receive(
@@ -334,6 +387,22 @@ private class KorrelationsMandant(
         assertEquals("correlationId hat nicht die Form nach SPEC-042 h)", failure.message)
         if (correlationId.length > 1) assertFalse(failure.toString().contains(correlationId))
     }
+
+    /** Die Instanzen des Objekts je Definition. */
+    fun instances(objectId: UUID): Map<String, StoredInstance> = DriverManager.getConnection(url).use { connection ->
+        connection.prepareStatement(
+            "SELECT instance_id, correlation_id, status, current_step, awaited, definition_id " +
+                "FROM blf_process_instance WHERE tenant_id = ? AND subject_id = ?",
+        ).use { statement ->
+            statement.setString(1, tenant.value)
+            statement.setObject(2, objectId)
+            statement.executeQuery().use { rows ->
+                buildMap { while (rows.next()) check(put(rows.getString(6), storedInstance(rows)) == null) }
+            }
+        }
+    }
+
+    fun ref(instance: StoredInstance) = ProcessExecutionRef(tenant, instance.instanceId, instance.correlationId)
 
     fun instance(objectId: UUID) = querySingle(
         "SELECT instance_id, correlation_id, status, current_step, awaited FROM blf_process_instance " +

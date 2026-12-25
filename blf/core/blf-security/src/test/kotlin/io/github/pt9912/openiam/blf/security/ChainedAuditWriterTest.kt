@@ -201,6 +201,10 @@ class ChainedAuditWriterTest {
             valid.copy(objectRef = valid.objectRef.copy(version = max + 1)),
             valid.copy(objectRef = valid.objectRef.copy(version = -max - 1)),
             valid.copy(actor = valid.actor.copy(issuer = "\uD800")),
+            valid.copy(actor = valid.actor.copy(issuer = "a\uFDD0")),
+            valid.copy(actor = valid.actor.copy(principalId = "a\uFDEF")),
+            valid.copy(actor = valid.actor.copy(issuer = "\uFFFEa")),
+            valid.copy(actor = valid.actor.copy(principalId = "a\uDBFF\uDFFF")),
             valid.copy(governance = Governance("CHANGE", before = mapOf("\uDC00" to emptyList<Long>()))),
             valid.copy(drift = Drift("target", "COUNT", count = max + 1)),
             valid.copy(action = "PSEUDONYMIZATION_RUN",
@@ -208,7 +212,8 @@ class ChainedAuditWriterTest {
                 pseudonymizationRun = AuditPseudonymizationRun(UUID(0, 3), max + 1, max + 1)),
         )
         val lower = valid.copy(
-            objectRef = valid.objectRef.copy(version = -max), actor = valid.actor.copy(issuer = "supplementary-😀"),
+            objectRef = valid.objectRef.copy(version = -max),
+            actor = valid.actor.copy(issuer = "supplementary-😀", principalId = "\uFDCF\uFDF0"),
         )
         writer.append(tx, tx.scope, listOf(lower))
         val accepted = listOf(valid, lower)

@@ -284,15 +284,6 @@ class BasiskompositionTest {
         }.code)
     }
 
-    @Test
-    fun `Broker-Prozessbetrieb verlangt einen Intake vor dem Start`() {
-        val missing = assertThrows<InitializationFailed> {
-            Basiskomposition(connections = untouched, processEventsFromBroker = true)
-        }
-        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
-        assertEquals("MessageIntakePort", missing.port)
-    }
-
     /**
      * Eine Restore-Angabe ohne gebundenen Signierer endet vor der ersten Verbindung, also vor Modulen und Ereignissen.
      *
@@ -375,7 +366,7 @@ class BasiskompositionTest {
     fun `Gebundener Broker weist null Tage ab und passiert mit einem Tag die Vorprüfung`() {
         val messaging = CalculationMessaging(UnusedPublisher, UnusedObservability, retentionDays = 1)
         val failure = assertThrows<InitializationFailed> {
-            Basiskomposition(untouched, processEventsFromBroker = true, calculationMessaging = messaging.copy(retentionDays = 0))
+            Basiskomposition(untouched, calculationMessaging = messaging.copy(retentionDays = 0))
         }
         assertEquals(ErrorCode.EVENT_CONFIGURATION_INVALID, failure.code)
         assertEquals("EVENT_CAUSES_RETENTION", failure.parameter)
@@ -385,7 +376,7 @@ class BasiskompositionTest {
                 identityLookupKeys = ModulstartDatenbank.lookupKeys,
                 identityDeletionArchive = ModulstartDatenbank.archive(),
                 identityMarkArchive = ModulstartDatenbank.archive(),
-                processEventsFromBroker = true, calculationMessaging = messaging)
+                calculationMessaging = messaging)
         }
     }
 
