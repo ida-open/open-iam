@@ -91,6 +91,29 @@ class ProcessWorkerTest {
     }
 
     /**
+     * M15: Der erste Aufruf je Arbeit scheitert; ihr Abstand ist eine Stunde, das Backoff eine Millisekunde. Der zweite
+     * Aufruf meldet einen Rest, der dritte keinen.
+     *
+     * @spec SPEC-486 Nr. 1 b) Backoff statt Abstand nach einem gescheiterten Aufruf
+     */
+    @Test
+    fun `nach einem gescheiterten Aufruf wartet der Worker nicht seinen Abstand`() {
+        val works = listOf(BackgroundWork.PROCESS_CLEANUP, BackgroundWork.PROCESS_ABORT, BackgroundWork.PROCESS_STEP)
+        val calls = works.associateWith { CountDownLatch(3) }
+        val port = BackgroundWorkPort { work, _ ->
+            val latch = calls.getValue(work)
+            val before = latch.count
+            latch.countDown()
+            if (before == 3L) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+            WorkResult(1, before == 2L)
+        }
+        val hour = Duration.ofHours(1)
+        ProcessWorker(port, hour, withAdapter = false, hour) { Duration.ofMillis(it) }.start().use {
+            calls.values.forEach { it.await() }
+        }
+    }
+
+    /**
      * Jeder Aufruf von [failing] scheitert; der Worker mit Abstand des Entfernens von einer Sekunde ruft [activity]
      * mindestens [WINDOW]-mal und `PROCESS_CLEANUP` mindestens zweimal, alle über alle Mandanten, und hält den Fehler
      * in `lastFailure`.

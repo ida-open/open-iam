@@ -1,13 +1,13 @@
 format 1
 einheit test-blf-policy-jdk21
-hash 2f18a1d81f6d73243470cc92ea09e9a823a7afa19db40117ffd5f8abbe6261b4
+hash 6876b5cca4f8cb1cb690d34287802e27d83763b1963abdae34f72a8633563808
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1100000000000000000
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1111000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111110000000000101010101111111111111111110000000000
 klasse 1191bf6e3b20992d io/github/pt9912/openiam/blf/api/AssignmentState 111000100000101010111111000000000000
 klasse 86c7c528f550dce9 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001000100000000000000000000000000
 klasse 55e5bbec362c6039 io/github/pt9912/openiam/blf/api/AttributeType 100111
-klasse 0947bf8c373ed19f io/github/pt9912/openiam/blf/api/BlfException 110111
+klasse 37c01e40fa649361 io/github/pt9912/openiam/blf/api/BlfException 110111
 klasse 87a43ed44ba2b1f7 io/github/pt9912/openiam/blf/api/CalculatedAttributeRef 1111000000000100001
 klasse ebd36cf31611384a io/github/pt9912/openiam/blf/api/CalculatedObjectAttributeRef 111100000000000001000001
 klasse a5c0a472b7c044c3 io/github/pt9912/openiam/blf/api/Call 111100000000000000000000
@@ -15,7 +15,7 @@ klasse ff0db16034e8eaa7 io/github/pt9912/openiam/blf/api/CallerIdentity 11101000
 klasse b3e35fa95785835c io/github/pt9912/openiam/blf/api/DataType 111111
 klasse ad31c39c0aee6ebd io/github/pt9912/openiam/blf/api/DecimalDefinition 111000000000000000
 klasse 6dfe45e04311dc05 io/github/pt9912/openiam/blf/api/EqualityForm 1111000000000000000
-klasse e5a53131ff6cf713 io/github/pt9912/openiam/blf/api/ErrorCode 100011111111111111111111111111111111111111111111111111111111111111111111111111111111111
+klasse 81119001a4800a7c io/github/pt9912/openiam/blf/api/ErrorCode 1000111111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse 3f2a2bd0253d147e io/github/pt9912/openiam/blf/api/ExemptAt 11000000000000000000110000000
 klasse ef17f2254b72cae8 io/github/pt9912/openiam/blf/api/IdentityKind 100111
 klasse bdc51b7689ae27ae io/github/pt9912/openiam/blf/api/IdentityMembershipChange 1111000000000000000

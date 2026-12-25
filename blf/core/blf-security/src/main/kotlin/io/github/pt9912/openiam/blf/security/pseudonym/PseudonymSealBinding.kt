@@ -57,8 +57,7 @@ class PseudonymSealBinding(
     private fun providerActive(tenantId: TenantId): PseudonymKeyState = try {
         val id = keys.activeKeyId(tenantId, KeyPurpose.VAULT)
         val key = keys.keys(tenantId).single { it.keyId == id }
-        check(validKeyId(id) && key.purpose == KeyPurpose.VAULT && key.bits >= MIN_KEY_BITS)
-        check(listOf(key.retiredAt, key.revokedAt, key.compromisedFrom, key.destroyedAt).all { it == null })
+        check(key.canBeActive(KeyPurpose.VAULT))
         check(keys.activeKeyId(tenantId, KeyPurpose.VAULT) == id)
         key
     } catch (_: Exception) {
@@ -66,8 +65,4 @@ class PseudonymSealBinding(
     }
 
     private fun unavailable(): Nothing = throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
-
-    private companion object {
-        const val MIN_KEY_BITS = 128
-    }
 }

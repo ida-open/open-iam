@@ -2,12 +2,12 @@ package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.StepCauseEvaluation
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.Step
-import io.github.pt9912.openiam.blf.model.withoutStand
 import java.time.Instant
 
 internal class ProcessClaimPlanner(
@@ -15,15 +15,17 @@ internal class ProcessClaimPlanner(
     private val evaluation: StepCauseEvaluation,
 ) {
     /**
+     * Lädt der gebundene Stand oder die Definition nicht, ist die Übernahme nicht möglich ([ClaimDeferral], SPEC-124).
      * Die Planung läuft in einem Vorgang von [LoadRejections]; allein eine vermerkte `RejectedRulePackageLoad` ist eine
-     * Ladeabweisung der Übernahme ([ClaimLoadRejected], SPEC-041 i)), eine andere verliert ihren Stand.
+     * Ladeabweisung mit Stand (SPEC-041 i)). Jeder andere Fehler verlässt die Planung.
      */
-    fun plan(tx: Transaction, current: ProcessInstance, now: Instant): ProcessClaimPlan = LoadRejections.within {
+    fun plan(tx: Transaction, current: ProcessInstance, now: Instant): ProcessClaim = LoadRejections.within {
         val bound = try {
             definition(tx, current)
-        } catch (rejection: RejectedRulePackageLoad) {
-            if (!LoadRejections.noted(rejection)) throw withoutStand(rejection)
-            throw ClaimLoadRejected(current, rejection)
+        } catch (failure: BlfException) {
+            if (failure.code !in loadFailures) throw failure
+            val rejection = (failure as? RejectedRulePackageLoad)?.takeIf(LoadRejections::noted)
+            return@within ClaimDeferral(current, failure.code, rejection?.rejectedStand)
         }
         if (current.results.any { it.causes == ResultCauses.Invalid }) {
             return@within ProcessClaimPlan(current, bound, null, exhausted = false, invalidCauses = true)
@@ -52,7 +54,7 @@ internal class ProcessClaimPlanner(
             )
         } catch (rejection: RejectedRulePackageLoad) {
             if (!LoadRejections.noted(rejection)) evaluationFailed(rejection)
-            else throw ClaimLoadRejected(current, rejection, exhausted = true)
+            else throw ClaimLoadRejected(current, rejection)
         } catch (failure: BlfException) {
             evaluationFailed(failure)
         }
@@ -63,6 +65,7 @@ internal class ProcessClaimPlanner(
     }
 
     private companion object {
+        val loadFailures = setOf(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
         val evaluationFailures = setOf(
             ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BUDGET_EXCEEDED, ErrorCode.EVALUATION_TIMEOUT,
             ErrorCode.EVALUATION_BASIS_DORMANT, ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, ErrorCode.CAUSES_MISSING,
@@ -71,17 +74,31 @@ internal class ProcessClaimPlanner(
     }
 }
 
+/** Was die Übernahme mit einer fälligen Instanz tut; [terminal] beendet sie. */
+internal sealed interface ProcessClaim {
+    val current: ProcessInstance
+    val terminal: Boolean
+}
+
+/** Eine Instanz, die ohne Versuch wiederholt wird; [stand] nennt die Ladeabweisung, die ein Ereignis verlangt. */
+internal class ClaimDeferral(
+    override val current: ProcessInstance, val code: ErrorCode, val stand: RejectedStand?,
+) : ProcessClaim {
+    override val terminal: Boolean get() = false
+}
+
 internal data class ProcessClaimPlan(
-    val current: ProcessInstance,
+    override val current: ProcessInstance,
     val loaded: LoadedProcessDefinition,
     val waitChanges: WaitChange?,
     val exhausted: Boolean,
     val invalidCauses: Boolean = false,
-) {
+) : ProcessClaim {
     val definition get() = loaded.definition
-    val terminal: Boolean get() = exhausted || invalidCauses || waitChanges?.terminal == true
+    override val terminal: Boolean get() = exhausted || invalidCauses || waitChanges?.terminal == true
 }
 
+/** Ladeabweisung der Leseprobe am Ende des Versuchsbudgets. */
 internal class ClaimLoadRejected(
-    val instance: ProcessInstance, val failure: RejectedRulePackageLoad, val exhausted: Boolean = false,
+    val instance: ProcessInstance, val failure: RejectedRulePackageLoad,
 ) : RuntimeException()

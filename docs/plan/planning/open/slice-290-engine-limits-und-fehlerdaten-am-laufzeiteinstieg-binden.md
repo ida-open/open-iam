@@ -220,7 +220,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 `ModelRightsChangeGuard.kt`, [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
 [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
 [slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) `RulePackage.kt`,
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
 [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) die Kompositionen. `TimedOut` nennt die
 ausgewerteten Regeln, sobald slice-789 das für die übrigen Ergebnisse der Vorschau baut; wer von beiden als Zweiter

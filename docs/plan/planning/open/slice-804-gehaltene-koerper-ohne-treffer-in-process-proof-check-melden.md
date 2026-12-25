@@ -31,7 +31,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Ziel:** `make process-proof-check` meldet jeden Eintrag beider Auswahllisten, auf den in den gebauten Klassen nichts
 passt, und jeden beobachteten Aufruf, dessen Klasse oder Methode fehlt.
 
-**Anlass:** Im Review zu [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)
+**Anlass:** Im Review zu [slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)
 (2026-12-25, F-1) fielen nach einer Umbenennung 31 gehaltene Körper aus der Prüfung, und das Gate blieb grün. Die Liste
 wählt die Körper nach Namen aus; wer danach `soll.tsv` fortschreibt, entfernt die Zeilen ohne Befund.
 
@@ -138,7 +138,7 @@ Die neue Befundart hätte den Anlass also gemeldet.
 Erfüllt am 2026-12-25; das [Review](../../../reviews/2026-12-25-adr-0237-review.md) nannte die Ergänzungen zum Plan.
 
 **Start** (`next` → `in-progress`):
-[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegt in
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegt in
 `done/`, weil er dieselbe Liste ändert; vor dem Bau wird deshalb neu gemessen. Kein Slice in `in-progress/` ändert
 `tools/repo/process-proof/` (Ort: die Pläne in `in-progress/`). Der Nutzer hat den Bau nach Angabe des Koordinators am
 2026-12-25 freigegeben.

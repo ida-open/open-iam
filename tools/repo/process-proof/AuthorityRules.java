@@ -12,6 +12,7 @@ final class AuthorityRules {
     private static final String CAT = "blf/catalog/";
     private static final String KERNEL = PROC + "ProcessKernel";
     private static final String ABORTS = PROC + "ProcessAborts";
+    private static final String BOOKING = PROC + "ProcessClaimBooking";
     private static final String EVENTS = PROC + "ProcessEvents";
     private static final String WAITING = PROC + "ProcessWaitingEvents";
     private static final String ACTIVATION = PROC + "ProcessActivation";
@@ -51,10 +52,10 @@ final class AuthorityRules {
             edge("referenzanwendung/Basiskomposition$catalog$1", "activated", KERNEL, "activated"),
             edge(KERNEL, "activated", ACTIVATION, "activated"),
             edge(KERNEL, "definitions", PROC + "LoadedProcessDefinition$Companion", "read"),
-            edge(KERNEL, "claimOne", PROC + "ContinueProcess$Companion", "checked"),
+            edge(BOOKING, "claim", PROC + "ContinueProcess$Companion", "checked"),
             edge(ABORTS, "beforeEffect", PROC + "ContinueProcess$Companion", "checked"),
             edge(WAITING, "markOne", PROC + "ContinueProcess$Companion", "checked"),
-            edge(KERNEL, "claimDue", PROC + "AbortProcess$Companion", "checked"),
+            edge(KERNEL, "claimGroup", PROC + "AbortProcess$Companion", "checked"),
             edge(KERNEL, "finishExpiredLease", PROC + "AbortProcess$Companion", "checked"),
             edge(ABORTS, "finishMarked", PROC + "AbortProcess$Companion", "checked"),
             edge(ABORTS, "group", PROC + "AbortProcess$Companion", "checked"),
@@ -63,7 +64,7 @@ final class AuthorityRules {
             edge(COMMAND, "insertFollowUp", PROC + "ProcessStart$FollowUp$Companion", "of"),
             edge(COMMAND, "executeHandler", API + "ProcessCommandHandler", "execute"),
             edge(COMMAND, "applyPrepared", API + "ProcessCandidateCommandHandler", "apply"),
-            new Edge(KERNEL, "claimOne", INSTANCES, "write", 4),
+            new Edge(BOOKING, "claim", INSTANCES, "write", 4), edge(BOOKING, "defer", INSTANCES, "write"),
             edge(KERNEL, "applyStep", INSTANCES, "write"), edge(KERNEL, "fail", INSTANCES, "write"),
             edge(KERNEL, "finishExpiredLease", INSTANCES, "write"), edge(KERNEL, "enqueueCancellation", INSTANCES, "write"),
             edge(ABORTS, "finishAbort", INSTANCES, "write"), edge(WAITING, "markOne", INSTANCES, "write"),

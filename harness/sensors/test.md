@@ -445,6 +445,21 @@ beiden Codes der Policy: Zähler und Wartezeit bis zur Grenze, die eine Wirkung 
 Rücksetzen durch neuen Schritt, gezählten Versuch und Absturz, keine Buchung ohne Lease, Abbruch, Ereignis je Durchlauf
 und die Signale samt fehlendem und werfendem Adapter. · seit slice-633
 
+`PseudonymAbgleichTest`, `PseudonymLaufanlageTest` und `PseudonymKeyWorkTest` in `blf-testing` fahren den Abgleich des
+Schlüsselbestands im Arbeitsspeicher mit gesteuerter Uhr: Erfassung je Änderung mit ihrem Ereignis, ältere und
+fehlerhafte Sichten, Wechsel der Siegelzeile, Läufe je Anlass, Zustand des Mandanten und Reihenfolge der Sperren,
+Fälligkeit, Grenzen des Abstands, gleichzeitige Aufrufe und Unterbrechen. `PseudonymizationRunWorkerTest` in
+`blf-security` hält den Faden: Arbeit und Geltungsraum, Leerlauf, Fortsetzen nach einem Ausfall und Ende.
+· seit slice-280
+
+`TenantRunTest` in `blf-model-tests` fährt den Lauf über die Mandanten an gestelltem Adapter und gestellter Uhr:
+Scheitern mit und ohne Code, Ursache, Fehler des Aufrufs, `Error`, Abbruch des Fadens, Zähler, Frist der Logeinträge und
+werfender Adapter. `ProcessUnavailableStandTest` in `blf-testing` fährt den Prozesskern mit nicht ladbaren Instanzen je
+Ursache und Schrittart, neben einem Entzug, über eine Gruppe hinaus und bis zur Behebung, dazu Abbruch und fremde
+Übernahme zwischen Planung und Paketsperre, abgelaufene Lease, fehlendes Audit, `advance`, Signale und einen
+scheiternden Mandanten je Arbeit. `WorkRoundsTest` in `blf-process` hält den Takt des Workers mit gestellter Zeit,
+`ProcessWorkerTest` seine Bindung daran. · seit slice-775
+
 `ProcessUndeterminedAttributeTest` in `blf-process` hält die Wahl bei einem unbestimmten Attribut: Entzug, Wegwechsel
 und Regelresultat aus dem Stand des Ereignisses, den gescheiterten Versuch ohne Entzug, mit einem anderen Befehl davor,
 ohne leere Liste und bei anderen Fehlern, Folgeinstanz und Auditgrund. `ProcessUndeterminedReadStandTest` in

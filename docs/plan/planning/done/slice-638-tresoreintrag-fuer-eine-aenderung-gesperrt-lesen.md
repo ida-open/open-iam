@@ -39,7 +39,7 @@ Vorgang ändert ihn dann bis zum Ende der Transaktion. Der Port und seine beiden
 halten das nach demselben Vertragsfall ein.
 
 **Herkunft:** Aus [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
-herausgelöst, damit es und [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) die
+herausgelöst, damit es und [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) die
 Lesung benutzen
 können, ohne aufeinander zu warten.
 
@@ -48,7 +48,7 @@ können, ohne aufeinander zu warten.
 - Kein Aufruf aus dem Schreiber der Objekte, kein `CONFLICT` bei verschwundenem Eintrag und keine gemeinsame Bildung
   der AAD — das trägt [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 - Kein Aufruf aus dem Lauf `REKEY_VAULT` —
-  [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
+  [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
 - Keine Änderung an `find` und `get`: Ihr Vertrag bleibt nach `SPEC-236` Nr. 8 j) der einer reinen Lesung.
 
 ## 2. Definition of Done
@@ -145,12 +145,12 @@ weil `SPEC-236` Nr. 8 j) Satz 3 jede Umsetzung bindet und `VLT-CT-07` nach Nr. 8
 | j) Satz 3: ändernde und entfernende Operationen nutzen dieselbe Sperre | V6 |
 | j) Satz 4: Vertrag von `find` und `get` bleibt | V7 |
 | j) Satz 5 bis 11: Mutation bindet nach der Siegelschlüsselzeile, stützt sich auf den gebundenen Stand, `CONFLICT`, gemeinsamer Commit | Ausnahme: Aufrufer, [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
-| j) Satz 12: `REKEY_VAULT` | Ausnahme: [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
+| j) Satz 12: `REKEY_VAULT` | Ausnahme: [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | j) Satz 13: Tresor-Varianten von `ISO-01`, `ISO-02`, `ISO-03` und `ISO-06` prüfen b) mit abweichendem Kontext | V3; `ISO-03` ruft dafür `getForUpdate` auf |
 | j) Satz 14: Auswahl der aktiven Schlüssel ist keine Operation des Ports | Abgrenzung, kein Fall |
 | `VLT-CT-07`, Ablauf und Orakel | V1 bis V5 |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md), Fitness Function, Zeile 1 (`VLT-CT-07` auf beiden Adaptern, `VLT-CT-01` bis `-06` bleiben) | V1 bis V5 in C und I |
-| [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md), Fitness Function, Zeile 2 (Produkt-Durchstich, gemeinsame Commit- und Rollback-Folgen; im Lauf der Gruppenfortschritt) | Ausnahme: [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); Lauf [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
+| [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md), Fitness Function, Zeile 2 (Produkt-Durchstich, gemeinsame Commit- und Rollback-Folgen; im Lauf der Gruppenfortschritt) | Ausnahme: [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); Lauf [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md), Fitness Function, Zeile 3 (Signaturen, Matrix, Gates) | `make gates`, `make spec-abdeckung` |
 | DoD Port und Adapter / Vertrag | V1, V2, V4 bis V8 / V1 bis V5 |
 
@@ -163,7 +163,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt
 in `done/`. Es ändert dieselben Textstände und Sensor-Beschreibungen.
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) folgen diesem Slice.
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) folgen diesem Slice.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

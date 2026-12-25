@@ -368,7 +368,7 @@ immer aus dem gebundenen Adapter; der Schalter `processEventsFromBroker` ist ent
 - **Übergaben:**
   - [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) hat diesen Zweig schon eingemischt
     und seine wartenden Zellen gebaut. Er zieht I16 bis I18 mit dem nächsten Merge nach und bildet `soll.tsv` neu.
-  - [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
+  - [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
     [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) folgen
     auf `main` nach slice-296, [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) nimmt
     `EVENT_PROCESSING` mit auf; ihre Pläne nennen es schon.

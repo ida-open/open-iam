@@ -172,6 +172,7 @@ class ProzessLadeauditDurchstichTest {
     /**
      * @spec SPEC-041 i) Audit der Ladeabweisung vor einer Prozessübernahme
      * @spec SPEC-442 Nr. 3 Audit-Fehler meldet PERSISTENCE_UNAVAILABLE ohne Änderung der Instanz
+     * @spec SPEC-124 Übernahme nicht möglich: Wiederholung ohne Versuch, je Durchlauf ein Ereignis
      */
     @Test
     fun `Ladeabweisung vor Prozessuebernahme schreibt Audit und behaelt die offene Instanz`() {
@@ -187,13 +188,16 @@ class ProzessLadeauditDurchstichTest {
         val failing = loadWorker(stand, faultingAudit(log) { true }, rejectBeforeClaim = true)
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { failing.advance(ref) }.code)
         assertEquals(emptyList<AuditEventDraft>(), rejectedLoads(tenant))
+        assertEquals(0L, deferrals(tenant))
         val worker = loadWorker(stand, log, rejectBeforeClaim = true)
-        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, assertThrows<BlfException> { worker.advance(ref) }.code)
+        assertEquals(ProcessNext.WAIT, worker.advance(ref).next)
+        assertEquals(1L, deferrals(tenant))
         val first = rejectedLoads(tenant).single()
         assertEquals(ref.correlationId, first.correlationId)
         assertEquals(stand.digest, first.ruleApproval?.digest)
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { worker.runLoadStep(tenant) }.code)
+        withExpiredClock { assertEquals(1, worker.runLoadStep(tenant).processed) }
         assertEquals(2, rejectedLoads(tenant).size)
+        assertEquals(2L, deferrals(tenant))
         assertEquals(initial, instances(tenant).single())
         assertLoadHadNoEffect(tenant)
     }
@@ -288,6 +292,11 @@ class ProzessLadeauditDurchstichTest {
     private fun executionRef(tenant: TenantId): ProcessExecutionRef =
         query("SELECT instance_id, correlation_id FROM blf_process_instance WHERE tenant_id = ?", tenant.value) {
             ProcessExecutionRef(tenant, it.getObject(1, UUID::class.java), it.getString(2))
+        }.single()
+
+    private fun deferrals(tenant: TenantId): Long =
+        query("SELECT step_deferrals FROM blf_process_instance WHERE tenant_id = ?", tenant.value) {
+            it.getLong(1)
         }.single()
 
     private fun lease(tenant: TenantId): Pair<Long, Instant?> =

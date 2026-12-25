@@ -7,17 +7,23 @@ class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
     private val neuberechnung = anwendung.worker()
     private val prozesse = anwendung.processWorker()
 
+    /** Gleicht den Schlüsselbestand ab; ohne Schlüsselverwaltung gibt es ihn nicht. */
+    private val schluessel = anwendung.pseudonymizationWorker()
+
     fun starten() {
         neuberechnung.start()
         prozesse.start()
+        schluessel?.start()
     }
 
     /** Die letzten Fehler der Worker, für Ihre Überwachung; ein Fehler hält keinen Worker an. */
-    fun letzteFehler(): List<Throwable> =
-        listOfNotNull(neuberechnung.lastFailure.get(), prozesse.lastFailure.get())
+    fun letzteFehler(): List<Throwable> = listOfNotNull(
+        neuberechnung.lastFailure.get(), prozesse.lastFailure.get(), schluessel?.lastFailure?.get(),
+    )
 
     /** Wartet, bis jeder Worker seinen laufenden Aufruf beendet hat. */
     override fun close() {
+        schluessel?.close()
         prozesse.close()
         neuberechnung.close()
     }

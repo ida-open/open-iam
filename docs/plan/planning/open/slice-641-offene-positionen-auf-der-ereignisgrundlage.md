@@ -180,7 +180,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) liegt in `done/`.
 [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
-[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegen auf `main`. Der
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegen auf `main`. Der
 Text des Architects zu O16 und O18 (`SPEC-401` Nr. 4 a) (5), `SPEC-124`) steht seit dem 2026-12-25 auf `main`. Kein
 Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort: die
 Pläne in `in-progress/`), namentlich [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),

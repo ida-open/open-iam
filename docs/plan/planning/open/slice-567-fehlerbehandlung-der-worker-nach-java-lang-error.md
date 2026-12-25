@@ -130,7 +130,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | neue Klasse in `blf-model` neben `TenantRun.kt` | neu | Kennzeichnung am Faden, dazu die gemeinsame Behandlung: Fehlerart, angehaltene Arbeiten, Rückruf einmal, Zeile, Momentwert |
-| `TenantRun.kt`, `TenantRunTest.kt` | update | anderer `Error` erst nach den übrigen Mandanten; der Fall aus [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) (M8, Teil `Error`) wird zu W13 |
+| `TenantRun.kt`, `TenantRunTest.kt` | update | anderer `Error` erst nach den übrigen Mandanten; der Fall aus [slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) (M8, Teil `Error`) wird zu W13 |
 | `FrameworkLog.kt` (`blf-model`) | update | Momentwert an- und abmelden, ohne Adapter ohne Wirkung |
 | `RecalculationWorker.kt` | update | Behandlung, neuer Faden |
 | `RecalculationRunner.kt` · `claimDue`, `recoverExhausted` | update | Kennzeichnung; Grenze der Gruppe; Platz für die Einheit mit abgelaufener Lease; Beenden in zweiter Transaktion |
@@ -194,14 +194,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Einplanung** (`open` → `next`): Die Texte des Architects zu `SPEC-486` Nr. 1 b) und Nr. 5, `SPEC-004` j) und
 `SPEC-454` Nr. 7 stehen auf `main`. Der Nutzer hat sie am 2026-12-25 freigegeben; sie gehen erst nach der Closure von
-[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) auf `main`, der „`Error`
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) auf `main`, der „`Error`
 sofort“ nach dem heutigen Satz prüft (M8).
 
 **Start** (`next` → `in-progress`): [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
 und
 [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) liegen in `done/`, und mit ihnen
-[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md). Kein Slice in `in-progress/`
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md). Kein Slice in `in-progress/`
 nennt in §3 `ProcessKernel.kt`, `ProcessClaimPlanner.kt`, `ProcessWorker.kt`, `RecalculationRunner.kt`,
 `OrderProcessor.kt` oder die Basiskomposition (Ort: die Pläne in `in-progress/`), namentlich
 [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und

@@ -60,7 +60,7 @@ laufen die übrigen Mandanten weiter. Der Betreiber erfährt beides.
 | `PROCESS_WAKE`, `PROCESS_ABORT`, `PROCESS_CLEANUP` | laden keinen Stand; dieselbe Schleife |
 | `RULE_ACTIVATION` | nicht betroffen: Ladefehler werden `PERSISTENCE_UNAVAILABLE` |
 | `EVENT_PROCESSING` | nicht betroffen: Jede Zeile hat ihre Transaktion, jede Ausnahme verschiebt allein sie |
-| `PSEUDONYMIZATION_RUN` ([slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)) | betroffen allein bei einem Code außer `PERSISTENCE_UNAVAILABLE`: dieselbe Schleife. Ein Ausfall des Schlüsselanbieters ist abgefangen. |
+| `PSEUDONYMIZATION_RUN` ([slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)) | betroffen allein bei einem Code außer `PERSISTENCE_UNAVAILABLE`: dieselbe Schleife. Ein Ausfall des Schlüsselanbieters ist abgefangen. |
 | `PROVISIONING_ORDER` | nicht betroffen: Fehler werden je Auftrag gebucht |
 | Zustellung an die Ablage | nicht betroffen: Fehler und Wartezeit je Mandant und Art |
 | Versand der Outbox | kein eigener Lauf im Hauptquelltext |
@@ -108,34 +108,34 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Trennung:** Eine Instanz, deren Stand nicht lädt, hält keine andere Instanz auf, und ein scheiternder Mandant
+- [x] **Trennung:** Eine Instanz, deren Stand nicht lädt, hält keine andere Instanz auf, und ein scheiternder Mandant
       bei den Läufen des Prozesskerns keinen anderen, auch nicht durch den Abstand des Workers; der Aufruf endet dann
       mit `PERSISTENCE_UNAVAILABLE` (M1 bis M6, M8, M10 bis M12, M15, M16 und M18).
-- [ ] **Meldung:** Der Betreiber sieht die wartende Instanz und den scheiternden Mandanten mit Code, ohne Inhalt (M9 und
+- [x] **Meldung:** Der Betreiber sieht die wartende Instanz und den scheiternden Mandanten mit Code, ohne Inhalt (M9 und
       M14).
-- [ ] **Anleitung:** `docs/user/komposition.md` sagt nicht mehr, dass eine entfernte Deklaration Prozessschritte in
+- [x] **Anleitung:** `docs/user/komposition.md` sagt nicht mehr, dass eine entfernte Deklaration Prozessschritte in
       anderen Mandanten anhält; `docs/user/auftraege-und-warteschlangen.md` nennt beide Meldungen, was hilft und dass
       die Instanz danach von selbst weiterläuft, spätestens nach 5 Minuten.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [ ] `make gates` grün. — Exit 0 auf `9fe7764c2`; auf `main` nach dem Merge, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -148,19 +148,25 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Lauf über alle Mandanten; Code am Ende |
-| `ProcessClaimPlanner.kt`, `ProcessTransitions.kt`, `StepDeferralSignals.kt` in `blf-process` | update | Wiederholung ohne Übernahme, Meldung |
+| `ProcessClaimPlanner.kt`, `ProcessTransitions.kt` in `blf-process` | update | Wiederholung ohne Übernahme |
+| `ProcessClaimBooking.kt` in `blf-process` | neu | Buchung der Übernahme samt Wiederholung ohne Versuch und Audit, aus `ProcessKernel` herausgezogen (Klassengröße) |
 | `ProcessWorker.kt` | update | Backoff statt Abstand nach einem gescheiterten Aufruf (M15) |
+| `WorkRounds.kt` neben `ProcessWorker.kt` | neu | Takt je Arbeit, mit gestellter Zeit prüfbar |
+| `ProvisioningBackoff.kt` in `blf-model` | neu | bisher `StepBackoff` in `StepFailure.kt`; ein Driving Adapter darf den Kern nicht importieren |
 | `TenantRun.kt` in `blf-model` | neu | Lauf über alle Mandanten samt Meldung nach `SPEC-486` Nr. 1 b) und c); ersetzt `acrossTenants` und nimmt auch `TENANT`. [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) nutzt sie unverändert |
 | `FrameworkLog.kt` in `blf-model` | update | verwirft eine Ausnahme des Beobachtungs-Adapters (`SPEC-455` Nr. 4) |
 | `TenantRunTest.kt` in `blf-model-tests` | neu | M8, M9, M16 und M18 an der Klasse |
 | `tools/repo/process-proof/AuthorityRules.java`, `soll.tsv` | update | die Buchung ohne Übernahme als eigener `InstanceTransition` mit `ProcessAuthority.Package`; ihr Schreibort in der Ortsregel; das Delta wird vor dem Fortschreiben gelesen |
+| `tools/repo/process-proof/JvmProofPolicy.java`, `soll.tsv` | update | die umgezogenen Körper der Übernahme behalten ihre Prüfsumme, siehe „Körper der Übernahme“ |
 | `ProcessActivationTest.kt`, `ProcessEmitEventTest.kt` und weitere Fälle, die an der Übernahme `RULE_SNAPSHOT_UNAVAILABLE` erwarten | update | erwarten danach die Wiederholung ohne Versuch; kein Fall entfällt |
-| neue Klasse in `blf-process` (Tests) | neu | Zellen der Stufe Unit |
-| neue Klasse unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`, mit eigener Datenbank | neu | M10 |
-| `docs/user/komposition.md`, `docs/user/auftraege-und-warteschlangen.md` | update | Satz unter „Deklaration entfernen“ endet nach „nichts zu tun haben“; Meldung |
+| `ProcessUnavailableStandTest.kt` in `blf-testing` samt `ProcessWorld.kt` | neu / update | M1 bis M6, M8, M11, M12, M12a, M12b, M14 am Prozesskern; mehrere Mandanten und Pakete gibt es dort |
+| `WorkRoundsTest.kt` und `ProcessWorkerTest.kt` in `blf-process` | neu / update | M15 |
+| `ProzessWorkerStoerungDurchstichTest.kt` unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`, mit eigener Datenbank | neu | M10 |
+| `ProzessLadeauditDurchstichTest.kt` im selben Verzeichnis | update | erwartet nach der Ladeabweisung vor der Übernahme die Wiederholung ohne Versuch statt der Ausnahme; kein Fall entfällt |
+| `docs/user/komposition.md`, `docs/user/auftraege-und-warteschlangen.md` | update | In der Tabelle „Eigene Ereignistypen“ unter „Prozesse ausführen“ entfällt die Zeile „Zu früh entfernt, in anderen Mandanten?“, und „Zu früh entfernt, im selben Mandanten?“ wird „Zu früh entfernt?“; Meldung |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 7 Kotlin-Dateien im Hauptquelltext.
+**Größe:** 9 Kotlin-Dateien im Hauptquelltext, davon 4 neu.
 
 **Matrix nach Klassen** (Mandanten A, B und C in `ACTIVE`, aufsteigend nach Kennung, je mit einer fälligen Einheit.
 „Lädt nicht“ meint den gebundenen Stand der Instanz. „Wartet“ heißt: `RUNNING`, gleicher Schritt, `stepAttempts` und
@@ -178,6 +184,8 @@ Lease unverändert, `stepDeferrals` um 1 erhöht, `nextRunAt` nach dem Backoff):
 | M9 | B scheitert: zwei Läufe innerhalb von 300 s, einer danach, einer mit anderem Code; dann B gesund | Zähler 4, je mit `work` und `code`; Logeinträge 3, `WARN` mit `operation`, `tenant_id` B und `code`; weder A noch C noch Text der Ausnahme; ohne Fehlercode fehlt `code`; gesund nichts | Unit | Meldung fehlt; jeder Lauf schreibt einen Eintrag; Code des Aufrufs statt des Mandanten; Text der Ausnahme enthalten |
 | M10 | Start der Komposition ohne eine Deklaration, die der gebundene Stand einer laufenden Instanz in A nennt; dazu laufende Instanzen eines zweiten Pakets in A und in B; `ProcessWorker` läuft | die Instanzen des zweiten Pakets in A und die in B erreichen ihr Ende; die erste bleibt `RUNNING`; nach einem Start mit der Deklaration endet auch sie | E2E | Ladefehler verlässt die Übernahme |
 | M11 | `advance` für eine nicht ladbare fällige Instanz | `WAIT` mit der Wartezeit, keine Ausnahme; die Instanz wartet | Unit | Ausnahme verlässt `advance` |
+| M12a | Abbruch wird zwischen Planung und Paketsperre festgeschrieben, je im Gruppenlauf und in `advance`, je Budget erschöpft und offen; dazu: die Festlegung lässt die Zuordnung ungeklärt | `ABORTED` mit einem Ereignis `PROCESS_INSTANCE_ABORT` statt `FAILED` oder Übernahme, Befehlsschlüssel in derselben Transaktion entfernt; bei ungeklärter Zuordnung wartet die Instanz | Unit | je Stelle: erneute Prüfung entfällt |
+| M12b | ein anderer Kern mit der Deklaration übernimmt die Instanz zwischen Planung und Paketsperre ihrer Wiederholung ohne Versuch, je im Gruppenlauf und in `advance` | die Übernahme bleibt unverändert, ein Versuch, keine Meldung einer Wiederholung; der Gruppenlauf zählt 0, `advance` nennt `WAIT` | Unit | Wiederholung ohne Instanzsperre, eine abgewiesene Schreibung gilt als gebucht |
 | M12 | nicht ladbare Instanz, je einzeln: festgelegter Abbruch; abgelaufene Lease mit `stepAttempts` an der Höchstzahl; Ladeabweisung mit scheiterndem Audit | `ABORTED`; wartet; nichts ist gebucht, und der Mandant scheitert nach M8 | Unit | Abbruch verlangt den Stand; `FAILED`; Buchung ohne Audit |
 | M14 | M1 mit Beobachtungs-Adapter | `blf.process.step.deferred` um 1 mit `code`; ein Logeintrag mit `tenant_id`, `instance_id`, `step_id`, `code`; keine Meldung nach M9; bei einer Ladeabweisung mit Stand genau ein Ereignis nach `SPEC-041` i) je Durchlauf | Unit | Meldung fehlt; Mandant gemeldet; Ereignis fehlt |
 | M15 | `ProcessWorker`: A scheitert dauerhaft, B hat mehr Fälliges als eine Gruppe; je `PROCESS_CLEANUP` mit `cleanupInterval` 1 h und `PROCESS_STEP` mit `idleWait` 1 h; danach A wieder gesund | B ist lange vor Ablauf des Abstands fertig; zwischen zwei Aufrufen der gescheiterten Arbeit liegt das Backoff; die übrigen Arbeiten des Workers laufen in ihrem Takt; nach dem ersten Erfolg gilt wieder der Abstand | Unit | Worker wartet den Abstand ab; ruft ohne Wartezeit erneut auf; `PROCESS_CLEANUP` ausgenommen |
@@ -209,11 +217,17 @@ Namen des Zählers.
   `Error`. Das tut es heute nicht; es gilt danach auch für seine drei anderen Aufrufer.
 
 **Nicht in der Klasse:** die Wartezeit des Workers nach einem gescheiterten Aufruf. Sie bleibt im Worker, mit dem
-Backoff des Moduls: in `blf-process` `StepBackoff`.
+Backoff aus `SPEC-166`: `ProvisioningBackoff` in `blf-model`.
 
 **Buchung:** `FailedAttempt` passt nicht, es löscht die Lease. Der neue Übergang schreibt allein `step_deferrals` und
 `next_run_at`. Er entsteht unter der Paketsperre, nachdem der Abbruch dort erneut geprüft ist, in derselben
 Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ProcessActivationTest` „ungeklaerte Zuordnung laesst neue Uebernahme unveraendert und verbucht den laufenden Versuch“ | `ProcessActivationTest` „ungeklaerte Zuordnung wiederholt die neue Uebernahme ohne Versuch und verbucht den laufenden“ | Ziel hält alles |
 
 **Satztabelle:**
 
@@ -226,7 +240,8 @@ Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
 | `SPEC-486` Nr. 1 a): je Mandant höchstens eine Gruppe, aufsteigend | M3, M8; Reihenfolge und Gruppe: Bestand, `BGW-SC-06` |
 | `SPEC-486` Nr. 1 b): Ausnahme als Ursache, in keinem Log | M8, M9 |
 | `SPEC-486` Nr. 1 b): `DELETED` während des Aufrufs ausgelassen | M8 |
-| `SPEC-005` Nr. 3 und Nr. 4 a), `SPEC-124`: kein Versuch, Wiederholung, hält keine andere auf | M1 bis M6, M12 |
+| `SPEC-005` Nr. 3 und Nr. 4 a), `SPEC-124`: kein Versuch, Wiederholung, hält keine andere auf | M1 bis M6, M12, M12b |
+| `SPEC-005` Nr. 4 b) und c): Abbruch vor der Paketsperre | M12a |
 | `SPEC-454` Nr. 3 b): `WAIT` ohne Lease und Versuch | M11 |
 | `SPEC-684`, `SPEC-128`: Meldung je Durchlauf | M14 |
 | `SPEC-041` i), `SPEC-442` Nr. 1 c): Ereignis und Buchung in einer Transaktion | M12, M14 |
@@ -235,6 +250,27 @@ Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), `SPEC-300` Nr. 11 (getrennt sind Daten, nicht Betriebsmittel) | Ausnahme: verlangt die Trennung des Laufs nicht; sie folgt aus `SPEC-486` |
 | DoD Trennung / Meldung / Anleitung | M1 bis M6, M8, M10 bis M12, M15, M16, M18 / M9, M14 / Review |
 | [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) Nr. 2: Schreibort der Buchung | `make process-proof-check` |
+
+- **Planänderung 2026-12-25** (Implementer): Die Buchung liegt in `ProcessClaimBooking`, weil `ProcessKernel` mit ihr
+  über 600 Zeilen käme; die Ortsregel nennt sie als Schreibort. Das Backoff liegt in `blf-model`, weil
+  `make architecture-check` den Import aus dem Kern in den Worker abweist. `StepDeferralSignals` bleibt unverändert.
+- **Planänderung 2026-12-25 nach dem [Review](../../../reviews/2026-12-25-slice-775-review.md):** `JvmProofPolicy` nennt
+  die neuen Orte der Übernahme, M12a kommt dazu. M15 belegt den Takt; dass jeder Aufruf dabei die übrigen Mandanten
+  bedient, belegt M8.
+
+### Körper der Übernahme
+
+`make process-proof-check` hält diese Körper je mit Prüfsumme. Jeder auf `main` gehaltene hat einen Ersatz.
+
+| Bisher | Jetzt |
+|---|---|
+| `ProcessKernel.claimDue` mit drei Lambdas und Sortierung | `ProcessKernel.claimGroup` mit drei Lambdas und Sortierung; `claimDue` bleibt gehalten und meldet |
+| `ProcessKernel.claimOne` | `ProcessClaimBooking.claim` |
+| `ProcessKernel$FailurePlan` samt `Exhausted` und `Retry`, 19 Einträge | `FailurePlan` samt `Exhausted` und `Retry`, dieselben 19 |
+| `ProcessKernel.failurePlan`, `ProcessClaimPlanner.plan` | dieselben, mit anderem Rückgabetyp |
+| `ProcessKernel.advance` samt Lambdas | dieselben; die Buchung daraus in `ProcessKernel.advanceClaim` |
+| Konstruktoren von `Due` und `AdvanceRead` | dieselben, mit den wiederholten Instanzen |
+| — | neu gehalten: `ProcessKernel.claimPlan`, `ProcessClaimBooking.defer`, `append`, Konstruktor und Felder, `InstanceTransition.DeferredClaim` |
 
 ## 4. Trigger
 
@@ -246,7 +282,7 @@ liegt auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessKernel.kt` (
 [Planreview](../../../reviews/2026-12-25-slice-775-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
 des Koordinators am 2026-12-25 freigegeben, nach slice-296.
 
-**Berührung:** [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert ebenfalls
+**Berührung:** [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert ebenfalls
 `soll.tsv`; beide dürfen zugleich laufen, wer später auf `main` geht, erzeugt die Sollform neu.
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) berührt keine
 Datei dieses Slice.
@@ -282,18 +318,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Verzögerung nach der Behebung:** Lädt der Stand wieder, läuft die Instanz spätestens nach 300 s weiter, ein
-  geschuldeter Entzug also ebenso spät. — **Ausgang:** bei der Closure.
+  geschuldeter Entzug also ebenso spät. — **Ausgang:** weiter offen als festgelegtes Verhalten, ohne Folge-Slice. M6
+  hält die Höchstzeit, die Anleitung nennt sie.
 - **Benachbarter Text:** [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) ändert `SPEC-454`
   Nr. 3 c)
-  und den Prozesskern; wer zweiter ist, gleicht an. — **Ausgang:** bei der Closure.
+  und den Prozesskern; wer zweiter ist, gleicht an. — **Ausgang:** weiter offen; zweiter ist
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md), er gleicht an.
 - **Nicht lesbare Zeile:** Lässt sich die Zeile einer Instanz nicht lesen, scheitert weiter der ganze Mandant; die
-  Meldung nennt ihn. — **Ausgang:** bei der Closure.
+  Meldung nennt ihn. — **Ausgang:** weiter offen, bewusst ausgeschlossen (§1), ohne Folge-Slice. Die übrigen Mandanten
+  laufen weiter (M8), der Betreiber sieht Mandant und Code (M9).
 - **Gemeinsame Klasse mit einem Nutzer:** `TenantRun` hat bis
   [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) allein den Prozesskern
   als
   Nutzer. Passt ihre Form dort nicht, ändert
   [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) sie samt Prozesskern. —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** weiter offen; das trägt slice-777 §6.
 
 ## 7. Closure-Notiz
 
@@ -309,7 +348,60 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure am 2026-12-25.** Eine Instanz, deren Stand nicht lädt, wartet und hält keine andere mehr auf. Scheitert ein
+Mandant in einem Lauf des Prozesskerns, laufen die übrigen weiter, und der Betreiber sieht Mandant und Code.
+
+- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 und die letzte Zeile der Tabelle „Läufe“ folgen dort.
+- **E2E und Matrix:** Beide E2E-Targets liefen gemeinsam für slice-280 und slice-775. Nach `9fe7764c2` ändern sich
+  allein Markdown-Dateien außerhalb von `referenzanwendung/`, auch durch den letzten Merge von `main`; sie lösen nach
+  `SPEC-542` Anm. 10 Nr. 6 keinen Lauf aus. Die Matrix ist nach diesem Merge neu erzeugt und unverändert.
+- **Was hat funktioniert:** `TenantRun` trägt Lauf, Meldung und Drossel an einer Stelle und ist dort mit gestellter Uhr
+  geprüft; der Prozesskern braucht je Arbeit nur einen Fall dazu.
+- **Was ging anders als geplant:**
+  - Der Umbau zog die Übernahme in neue Methoden und Klassen. 31 gehaltene Körper fielen aus der Auswahlliste von
+    `make process-proof-check`, und das Gate blieb grün (Review F-1). Jeder hat jetzt einen Ersatz, siehe „Körper der
+    Übernahme“ in §3.
+  - Zwei Wettläufe zwischen Planung und Paketsperre hatten keinen Fall: der Abbruch (Review F-2) und die Übernahme durch
+    einen anderen Kern (Verifikation V-1). M12a und M12b kamen dazu; der Code war an beiden Stellen richtig.
+- **Review und Verifikation:** [Planreview](../../../reviews/2026-12-25-slice-775-plan-review.md),
+  [Review mit Nachschau](../../../reviews/2026-12-25-slice-775-review.md),
+  [Verifikation](../../../reviews/2026-12-25-slice-775-verifikation.md) und
+  [Nachschau](../../../reviews/2026-12-25-slice-280-775-nachschau.md) am gemeinsamen Stand frei. F-1 bis F-4, V-1 und
+  V-3 sind behoben. Der Fall zu V-1 wird unter seiner Mutation rot.
+- **V-2 und V-4 ohne Änderung:** Das Backoff zählt ab Beginn der Runde; `SPEC-486` Nr. 1 b) nennt keinen
+  Bezugszeitpunkt. `harness/README.md` ändert allein slice-280.
+- **Lerneintrag, benannte Lücke:** `make process-proof-check` hält Körper unter ihrem Namen. Verschwindet der Name,
+  verschwindet die Prüfung ohne Befund, und das Fortschreiben der Sollform nimmt das hin. Wer einen gehaltenen Körper
+  verschiebt, vergleicht deshalb die Sollform vor und nach dem Umbau und nennt je weggefallener Zeile ihren Ersatz.
+- **Verkörpert:** nichts. Den Wächter dazu baut
+  [slice-804](../open/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md).
+- **Beobachtungs-Register:** Beleg zu
+  [Wächter verliert seinen
+  Gegenstand](../observations/BEO-ALL/waechter-verliert-gegenstand-beim-umbau/evidence/slice-775.md) (F-1), der dritte;
+  Ausgang `geplant` mit slice-804. Belege zu [Tragende Stelle ohne
+  Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-775.md) (F-2, V-1), [Kommentar beschreibt nicht
+  den Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-775.md) (F-3) und [Anleitung nach
+  dem Merge falsch](../observations/BEO-ALL/anleitung-nach-dem-zusammenfuehren-falsch/evidence/slice-775.md) (V-3).
+  `BEO-ALL/uebergebener-befund-ohne-traeger` ohne Beleg: Nachschau F-1 hat mit slice-777 einen Träger. F-4 ohne Eintrag:
+  im Slice behoben.
+- **Folge-Slices:** übrige Läufe
+  [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md); Wiederanlauf nach
+  `java.lang.Error` [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md); Wächter
+  slice-804.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
+  Prüfung der Wellen-Closure steht aus.
+- **Risiken aus §6:** vier weiter offen; Ausgänge dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make process-proof-check`, `make test`, `make contract-test`, `make integration-test` | `dc8c25af3` | 0 |
+| `make gates` | `9fe7764c2` | 0 |
+| `make e2e-embedded` | `9fe7764c2` | 0 |
+| `make keycloak-e2e-embedded` | `9fe7764c2` | 0 |
+| `make test`, `make spec-abdeckung`, nach dem letzten Merge von `main` | `5eaede9e7` | 0 |
+| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

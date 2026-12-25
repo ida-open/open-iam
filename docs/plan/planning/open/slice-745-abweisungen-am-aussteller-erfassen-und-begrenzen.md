@@ -193,7 +193,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/`; er legt den
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/`; er legt den
 ersten Worker in `blf-security` an und ändert dieselbe Schemaressource und die Basiskomposition. `SPEC-352` Nr. 7 f)
 nennt die neue UUID auf `main`. Das [Planreview](../../../reviews/2026-12-25-slice-745-plan-review.md) ist
 eingearbeitet. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-280. Er hat

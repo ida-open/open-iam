@@ -238,7 +238,10 @@ der Prüfung je Audit-Kette in `auditVerification` zurück. Vorgehen und Meldung
 [Datenhaltung wiederherstellen](../user/betrieb-restore.md#datenhaltung-wiederherstellen).
 
 Registriert das Identity-Profil pseudonymisierte Attribute, übergeben Sie `pseudonymKeys` als
-`PseudonymKeyProvider`. Die Basiskomposition bindet den erfassten MAC-Schlüsselbestand aus dem
+`PseudonymKeyProvider`. `pseudonymizationWorker()` liefert den Worker, der den Schlüsselbestand je Mandant abgleicht;
+starten Sie ihn mit den übrigen und schließen Sie ihn vor der Komposition. Den Abstand setzt
+`pseudonymKeyCheckInterval` (60 s, 1 bis 300 s); einen anderen Wert weist der Bau mit
+`PSEUDONYMIZATION_CONFIGURATION_INVALID` ab. Die Basiskomposition bindet den erfassten MAC-Schlüsselbestand aus dem
 Modulschema `blf-security` und den PostgreSQL-Tresor. Bei einem quellgeführten Attribut erhält eine
 bestätigte Gleichheit die gespeicherte Form und Objektversion. Fehlt im Provider ein als gebraucht und
 noch nicht als vernichtet erfasster MAC-Schlüssel, meldet der Vergleich `PSEUDONYMIZATION_UNAVAILABLE`.

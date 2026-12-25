@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.process
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RuleApprovalChange
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
@@ -141,10 +142,11 @@ class ProcessKernelLoadRejectionTest : ProcessKernelFixture() {
     }
 
     /**
-     * C1: Weist `definitions` den Stand bei der Übernahme ab, erfasst eine eigene Transaktion `LOADED`; die Übernahme
-     * scheitert mit `PERSISTENCE_UNAVAILABLE`, die Instanz bleibt unverändert.
+     * C1: Weist `definitions` den Stand bei der Übernahme ab, erfasst sie `LOADED` und wiederholt die Instanz ohne
+     * Versuch: Allein `step_deferrals` und `next_run_at` ändern sich. Jeder Durchlauf erfasst sein eigenes Ereignis.
      *
      * @spec SPEC-041 i) Ladeabweisung vor der Übernahme mit LOADED
+     * @spec SPEC-124 Übernahme nicht möglich
      */
     @Test
     fun `eine Abweisung der Definition bei der Uebernahme erfasst LOADED und laesst die Instanz`() {
@@ -153,11 +155,17 @@ class ProcessKernelLoadRejectionTest : ProcessKernelFixture() {
         val before = instance()
         val (_, other) = digested(read.canonical.replaceFirst("\"D\"", "\"E\""))
 
-        val failure = assertThrows<BlfException> { kernel(stored = other).claim(tenant) }
+        val rejecting = kernel(stored = other)
+        val booked = setOf("step_deferrals", "next_run_at")
 
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
-        assertEquals(listOf(loaded(RejectedStand("p", "1", stand.digest))), appended.map(::loadEvent))
-        assertEquals(before, instance())
+        for (run in 1L..2L) {
+            assertEquals(emptyList<ProcessInstance>(), rejecting.claim(tenant))
+            assertEquals(List(run.toInt()) { loaded(RejectedStand("p", "1", stand.digest)) }, appended.map(::loadEvent))
+            assertEquals(before - booked, instance() - booked)
+            assertEquals(TypedValue.Integer(run), instance()["step_deferrals"])
+            assertEquals(true, (instance().getValue("next_run_at") as RecordValue.DateTime).value > now)
+            now = now.plusSeconds(400)
+        }
     }
 
     /**
