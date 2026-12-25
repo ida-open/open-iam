@@ -341,7 +341,7 @@ gelungenen Übernahme. Verwendet wird der Stand erst mit slice-712.
 | `make gates` | `7f31d99a9` | 0 |
 | `make e2e-embedded` | `7f31d99a9` | 0 |
 | `make keycloak-e2e-embedded` | `7f31d99a9` | 0 |
-| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
+| `make gates` auf `main` | `9fc83bcbd` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
