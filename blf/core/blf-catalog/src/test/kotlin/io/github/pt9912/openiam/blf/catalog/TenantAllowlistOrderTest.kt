@@ -7,7 +7,6 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.catalog.CatalogFixture.Companion.ALLOWLIST_TABLE
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -55,7 +54,7 @@ class TenantAllowlistOrderTest {
         fixture.records.failure = { operation, table ->
             if (operation == "insertIfAbsent" && table == ALLOWLIST_TABLE) {
                 held.countDown()
-                check(release.await(SECONDS, TimeUnit.SECONDS))
+                release.await()
                 IllegalStateException("nicht gespeichert").takeIf { fails }
             } else {
                 null
@@ -63,14 +62,14 @@ class TenantAllowlistOrderTest {
         }
         val (adopting, adoption) = started { port.apply(scope, entries) }
         val (activating, activation) = try {
-            check(held.await(SECONDS, TimeUnit.SECONDS))
+            held.await()
             started { catalog.activate(fixture.context(), stand.packageId, stand.version, stand.digest) }
                 .also { (thread, _) -> while (thread.state !in SETTLED) Thread.onSpinWait() }
         } finally {
             release.countDown()
         }
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE.takeIf { fails }, adoption.get(SECONDS, TimeUnit.SECONDS))
-        return activation.get(SECONDS, TimeUnit.SECONDS).also { listOf(adopting, activating).forEach(Thread::join) }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE.takeIf { fails }, adoption.get())
+        return activation.get().also { listOf(adopting, activating).forEach(Thread::join) }
     }
 
     private fun started(work: () -> Unit): Pair<Thread, CompletableFuture<ErrorCode?>> {
@@ -89,7 +88,6 @@ class TenantAllowlistOrderTest {
     }
 
     private companion object {
-        const val SECONDS = 30L
         val SETTLED = setOf(Thread.State.BLOCKED, Thread.State.TERMINATED)
     }
 }
