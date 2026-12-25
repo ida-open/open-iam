@@ -217,7 +217,8 @@ Zweig committet ist. Das [Planreview](../../../reviews/2026-12-24-slice-742-plan
 - [slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) entfernt den
   Parameter `processEventsFromBroker` der Referenzkomposition. Kein Beispiel nennt ihn; die Beispiele übergeben
   Parameter mit Namen. Er ändert auch `ProzessTest.kt`, das B6 umbaut, und die Stempel der Referenzanwendung; die
-  Stempel schreibt nach dem Merge der eigene Lauf.
+  Stempel schreibt nach dem Merge der eigene Lauf. Danach setzt `RecalculationWorker` auch wartende Prozessinstanzen
+  fort; der Text zur Hintergrundarbeit sagt es.
 - [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
   [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
   [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern nach ihren Plänen

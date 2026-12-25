@@ -60,38 +60,38 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Trennung:** Der Commit des Schreibers legt neue Instanzen an und ändert keine wartende; ein Schritt darf auf das
+- [x] **Trennung:** Der Commit des Schreibers legt neue Instanzen an und ändert keine wartende; ein Schritt darf auf das
       Ereignis seines eigenen Befehls warten (I6, I7, I8, I11).
-- [ ] **Verarbeitung:** `EVENT_PROCESSING` verarbeitet jede offene Zeile genau einmal wirksam (I1, I2, I3, I5, I12,
-      I13).
-- [ ] **Lauf:** Der Worker der Referenzanwendung führt die Arbeit aus, auch nach einem Neustart (I9, I10, I15, I18).
+- [x] **Verarbeitung:** `EVENT_PROCESSING` verarbeitet jede offene Zeile genau einmal wirksam (I1, I2, I3, I5, I12,
+      I13, I16, I17).
+- [x] **Lauf:** Der Worker der Referenzanwendung führt die Arbeit aus, auch nach einem Neustart (I9, I10, I15, I18).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot, auf committetem
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot, auf committetem
       Stand in einer Wegwerfkopie; die Satztabelle in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
       `main` in den Zweig.
-- [ ] `make port-signaturen-check` und `make process-proof-check` sind grün; der Signaturstand nennt allein den neuen
+- [x] `make port-signaturen-check` und `make process-proof-check` sind grün; der Signaturstand nennt allein den neuen
       Vertrag `WaitingProcesses`
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
-- [ ] Die Anwenderdokumentation nennt, dass eine wartende Instanz nach dem Commit weiterläuft, nicht in ihm.
-- [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
+- [x] Die Anwenderdokumentation nennt, dass eine wartende Instanz nach dem Commit weiterläuft, nicht in ihm.
+- [x] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+- [x] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
       jedes E2E-Target nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
-      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). — Exit 0 auf `405475f00`.
+- [ ] `make gates` grün. — Exit 0 auf `405475f00`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -303,24 +303,111 @@ Verifikation und Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - Eine wartende Instanz läuft erst nach dem nächsten Durchlauf des Workers weiter, bei Leerlauf nach bis zu 1 s
-  (`SPEC-512`), bisher im Commit. Fälle mit knapper Frist können daran scheitern. — **Ausgang:** bei der Closure.
+  (`SPEC-512`), bisher im Commit. Fälle mit knapper Frist können daran scheitern. — **Ausgang:** entfallen. Der volle
+  Lauf von `make e2e-embedded` auf `d3022a3c0` war mit 285 Fällen grün. Die Verzögerung steht in der
+  Anwenderdokumentation.
 - Altbestand: Der erste Lauf geht alle Zeilen ohne `handledAt` durch. Es gibt kein Release, und Gruppen begrenzen die
-  Last. — **Ausgang:** bei der Closure.
-- `sentAt` setzt erst slice-711; bis dahin bleiben Zeilen liegen wie heute. — **Ausgang:** bei der Closure.
+  Last. — **Ausgang:** entfallen. I12 belegt die Gruppen und dass ein vermerktes Ereignis nicht erneut wirkt.
+- `sentAt` setzt erst slice-711; bis dahin bleiben Zeilen liegen wie heute. — **Ausgang:** weiter offen, Träger
+  [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md): `sentAt` gehört dort zum Ziel.
 - Läuft die Frist eines Warteschritts in der Sperre des Mandanten ab, kann nach dem Aufheben der Ablauf vor dem ruhenden
   Ereignis wirken, und die Instanz geht auf `FAILED`. Die Spezifikation legt die Reihenfolge nicht fest. Betroffen sind
-  allein Zeilen, die bei der Sperre noch offen waren. — **Ausgang:** bei der Closure.
-- Eine dauerhaft scheiternde Zeile bleibt offen, ohne dass der Betreiber eine Meldung erhält. — **Ausgang:** bei der
-  Closure.
+  allein Zeilen, die bei der Sperre noch offen waren. — **Ausgang:** entfallen. Das Review hat die Festlegung gefunden
+  (F-5): Nach `SPEC-462` Nr. 6 b) zählt, was beim Ablauf vorgemerkt ist. Die Anwenderdokumentation nennt es, auch für
+  einen Rückstand der Worker.
+- Eine dauerhaft scheiternde Zeile bleibt offen, ohne dass der Betreiber eine Meldung erhält. — **Ausgang:** weiter
+  offen, im Register als
+  [Arbeit scheitert ohne Zähler](../observations/BEO-ALL/scheiternde-arbeit-ohne-zaehler/evidence/slice-735.md). Genauer
+  als oben: Jeder gescheiterte Versuch steht als `WARNING` im Log, ein Zähler fehlt. Ein Signal legt `SPEC-492` Nr. 3 e)
+  allein für Verbraucher fest; die Frage geht an den Architect.
 - Auf dem Weg mit Broker prüft die Rolle `process` den Zustand des Mandanten nicht. Dieser Slice ändert daran nichts;
-  die Festlegung steht noch aus. — **Ausgang:** bei der Closure.
+  die Festlegung steht noch aus. — **Ausgang:** weiter offen, im Register als
+  [Empfang bei Sperre](../observations/BEO-ALL/broker-empfang-im-gesperrten-mandanten/evidence/slice-735.md).
+  Die Frage geht an den Architect.
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Entsteht bei der Closure.
+**Closure am 2026-12-25.** Ohne Messaging-Adapter legt der Commit des Schreibers allein neue Instanzen an.
+Wartende setzt der Worker danach fort, in derselben Transaktion wie `handledAt`. Ein Prozess, der auf das Ereignis
+seines eigenen Befehls wartet, läuft damit weiter statt auf `FAILED` zu enden. Mit Adapter folgt die Rolle `process`
+immer aus dem gebundenen Adapter; der Schalter `processEventsFromBroker` ist entfallen.
+
+- **Gemeinsame Läufe:** `make gates`, `make e2e-embedded` und `make keycloak-e2e-embedded` liefen auf `405475f00`
+  zusammen mit [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md), je Exit 0; danach
+  kommen allein Dateien unter `docs/` dazu.
+- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice.
+- **Was hat funktioniert:** Der Planreview fand vor dem Bau, dass die Mutation zu I8 an der ersten Erwartung grün
+  bliebe, weil der Kern eine Verklemmung still wiederholt. Der Fall zählt deshalb `40P01`.
+- **Was ging anders als geplant:**
+  - Die Trennung machte aus der Form „Adapter ohne Prozessrolle“ einen Stillstand; I15 und der Wegfall des Schalters
+    kamen beim Bau hinzu, ebenso I14.
+  - Die Verifikation fand zwei Zusagen ohne Fall; I16 bis I18 kamen danach. Der Hauptcode blieb unverändert.
+- **Review und Verifikation:** beide ohne Fehler im Code
+  ([Review mit Nachschau](../../../reviews/2026-12-24-slice-735-review.md),
+  [Verifikation](../../../reviews/2026-12-25-slice-735-verifikation.md)). F-1 bis F-5 und N-1 sind behoben. V-1 schließt
+  I16, V-2 schließt I17, V-3 schließt I18, V-4 die Dateitabelle in §3.
+- **Lerneintrag, benannte Lücke:** Kein Fall hielt die Sperre der Korrelation in der Anlage (V-1). Ohne sie geht ein
+  Ereignis verloren, und alles blieb grün.
+  - Die Zellen folgten dem neuen Code. Die Sperre in der Anlage war alt und unverändert; tragend wurde sie erst durch
+    die Trennung. Vorher nahm ein Aufruf beide Teile vor.
+  - Die Satztabelle führte die Sperre in einer Zeile als „Sperrfolge“ und verwies auf I8. I8 belegt, dass nichts
+    verklemmt, nicht, dass nichts verloren geht.
+  - Das Review las die Sperre im Code und hielt das Rennen zu Recht für gelöst, mutierte sie aber nicht. Eine richtige
+    Begründung ersetzte den Beleg.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Teilt ein Slice einen Ablauf in zwei Teile, die nebeneinander
+  laufen, bekommt jede Sperre, die beide teilen, eine Zelle mit Überschneidung und der Frage nach Verlust, auch wenn ihr
+  Code unverändert ist. Die Mutation nimmt die Sperre je Seite einzeln weg.
+- **Verkörpert:** nichts. Die Regel zur tragenden Stelle ohne Fall besteht schon.
+- **Beobachtungs-Register:** Beleg zu
+  [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-735.md) (V-1, V-2); neu
+  sind die beiden Einträge aus §6. Von den vier Einträgen aus §8 trat keiner ein. Übrige Befunde ohne Eintrag: im Slice
+  behoben.
+- **Übergaben:**
+  - [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) hat diesen Zweig schon eingemischt
+    und seine wartenden Zellen gebaut. Er zieht I16 bis I18 mit dem nächsten Merge nach und bildet `soll.tsv` neu.
+  - [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
+    [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) folgen
+    auf `main` nach slice-296, [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) nimmt
+    `EVENT_PROCESSING` mit auf; ihre Pläne nennen es schon.
+  - [slice-742](../open/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md) sagt beim Beispiel zur
+    Hintergrundarbeit, dass `RecalculationWorker` auch wartende Instanzen fortsetzt.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Folge-Slices liegen vor. Zu den zwei offenen
+  Fragen aus §6 gibt es noch keinen Slice; der Architect entscheidet zuerst. Die Belege im Register liegen vor. Die
+  Prüfung der Wellen-Closure steht aus.
+- **Risiken aus §6:** drei entfallen, drei weiter offen; Ausgänge dort.
+
+### Mutationen zu I16 bis I18
+
+In einer Wegwerfkopie von `07039f898`, je Mutation einzeln. Ohne Mutation sind die Fälle grün.
+
+| Zelle | Mutation | Rot |
+|---|---|---|
+| I16 | Anlage ohne Sperre der Korrelation | „Anlage und Verarbeitung derselben Korrelation verlieren kein Ereignis“, in zwei Läufen |
+| I17 | Vergleich mit `triggerOccurredAt` entfällt | „Ereignis von vor dem Ausloeser setzt die wartende Instanz nicht fort“ |
+| I18 | Worker ohne `EVENT_PROCESSING` | „Worker der neutralen Komposition verarbeitet die offenen Ereignisse“ |
+
+I16 bricht unter der Mutation in der Reihenfolge ab, die zuerst läuft. Dass ohne die Sperre beide Reihenfolgen das
+Ereignis verlieren, belegen die zwei Proben der Verifikation.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make e2e-embedded`, vor dem Review | `c5ca9ea01` | 0 |
+| `make e2e-embedded` | `d3022a3c0` | 0 |
+| `make keycloak-e2e-embedded` | `d3022a3c0` | 0 |
+| `make gates` | `d3022a3c0` | 0 |
+| `make process-proof-check` | `07039f898` | 0 |
+| `make test` | `07039f898` | 0 |
+| `make gates`, gemeinsam mit slice-602 | `405475f00` | 0 |
+| `make e2e-embedded`, gemeinsam mit slice-602 | `405475f00` | 0 |
+| `make keycloak-e2e-embedded`, gemeinsam mit slice-602 | `405475f00` | 0 |
+
+Die Läufe auf `d3022a3c0` gelten für den Endstand nicht mehr: I16 bis I18 und slice-602 ändern Testquellen und
+Hauptcode.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
