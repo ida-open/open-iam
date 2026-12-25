@@ -748,6 +748,18 @@ ihren Dienst. Grenze: `typeOf`, die Einträge der Objektseiten und Zählungen tr
 dahinter hält der Isolationsvertrag des Adapters.
 · seit slice-434
 
+## Fremde Zeilen in der Neuberechnung
+
+`CheckedRecalculationStoreTest` in `blf-engine` prüft jede Lesung von `RecalculationStore` an Doubles mit Zeilen zweier
+Mandanten, je mit und ohne `PortableRecalculationBlocks`: Aufträge, Aktivierungsaufträge, offene Urheber und Vermerke,
+`due` hinter mehr fremden als der Grenze, Seiten hinter fremden Zeilen mit jeder Zeile genau einmal, die Logeinträge
+und Seiten außerhalb ihres Vertrags. Die Wirkung beim Leser halten `RecalculationClaimWindowTest`,
+`RecalculationSchedulerTest`, `RecalculationCatchupTest`, `InitialCalculationProofTest`,
+`RecalculationRightCheckTenantTest` und `RuleGraphCalculationPreviewTest`, die Aktivierung `RuleActivationWorkTest` in
+`blf-testing`. Grenze: Zählungen und Berechnungsstände tragen keinen Mandanten; Ordnung und doppelte Kennungen einer
+Seite prüft hier kein Fall.
+· seit slice-783
+
 ## Testbindung der Beispiele zur Komposition
 
 `BeispieleTest` in der Referenzanwendung führt die Beispiele der

@@ -31,7 +31,7 @@ class RecalculationCatchup(
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,
     private val counters: CounterStore,
-    private val jobs: RecalculationStore,
+    jobs: RecalculationStore,
     private val outbox: OutboxStore,
     objects: ObjectStoreReads,
     private val scheduler: RecalculationScheduler,
@@ -41,6 +41,7 @@ class RecalculationCatchup(
     private val groupSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     private val objectType: (Transaction, TenantId, UUID) -> String? = objects::typeOf,
 ) : BackgroundWorkPort {
+    private val jobs = jobs.checked()
     private val objects = objects.checked()
 
     init {

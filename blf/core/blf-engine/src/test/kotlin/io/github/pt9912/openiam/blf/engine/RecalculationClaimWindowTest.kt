@@ -215,4 +215,71 @@ internal class RecalculationClaimWindowTest : RecalculationFixture() {
         assertEquals(exhausted, job(exhausted.jobId))
         assertEquals(RecalculationStatus.COMPLETED, job(next.jobId).status)
     }
+
+    /** Fünf fremde Aufträge mit dem Inhalt von [job]; der Speicher liefert sie bei jedem Aufruf vor den eigenen. */
+    private fun strangers(job: RecalculationJob) =
+        (1L..5L).map { job.copy(tenantId = b, jobId = UUID(9, it), nextRunAt = job.nextRunAt.minusSeconds(10)) }
+
+    /**
+     * Q1, Q4 im Lauf: Bei jedem Aufruf stehen fünf fremde Aufträge vor den drei eigenen, die Gruppe fasst zwei. Der
+     * erste Aufruf führt zwei eigene aus und meldet Rest, der zweite den letzten ohne Rest; mit fremden allein bleibt
+     * nichts zu tun. Kein fremder wird geschrieben.
+     *
+     * @spec SPEC-300 Nr. 5 fremde Aufträge in der Arbeit im Hintergrund
+     * @spec SPEC-486 Nr. 1 Rest allein aus eigenen Aufträgen
+     */
+    @Test
+    fun `fremde Auftraege vor den eigenen halten die Gruppe nicht auf`() {
+        catalog.activate(a, anzeige)
+        val own = listOf("eins", "zwei", "drei").map(::newJob)
+        val foreign = strangers(own.first())
+        val written = mutableListOf<TenantId>()
+        val store = WindowJobs(jobs, { written += it.tenantId; false }) { _, list -> foreign + list }
+        val worker = runner(claimSize = 2, jobStore = store)
+
+        val log = storeLog {
+            assertEquals(WorkResult(2, true), worker.runDue(BackgroundWork.RECALCULATION, scope))
+            assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+            assertEquals(WorkResult(0, false), worker.runDue(BackgroundWork.RECALCULATION, scope))
+        }
+
+        assertEquals(setOf(RecalculationStatus.COMPLETED), own.map { job(it.jobId).status }.toSet())
+        assertEquals(setOf(a), written.toSet())
+        assertEquals(setOf(StoreAnswers.FOREIGN_ROW), log.toSet())
+    }
+
+    /**
+     * Q1 beim Lesen nach Kennung: Liefert der Speicher zum übernommenen Auftrag eine fremde Zeile, gilt er als nicht
+     * vorhanden. Das Ergebnis ist verworfen, Objekt und Auftrag bleiben, ebenso nach einem Fehler der Verarbeitung.
+     *
+     * @spec SPEC-300 Nr. 5 nach Kennung gelesener fremder Auftrag
+     */
+    @Test
+    fun `ein nach Kennung gelesener fremder Auftrag ist nicht vorhanden`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        var foreign: (Boolean) -> Boolean = { false }
+        val store = object : RecalculationStore by jobs {
+            override fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean) =
+                jobs.find(tx, tenantId, jobId, forUpdate)?.let { if (foreign(forUpdate)) it.copy(tenantId = b) else it }
+        }
+        val worker = runner(jobStore = store)
+        val taken = requireNotNull(worker.claim(a)).single()
+        val before = stored(created)
+
+        val failure = IllegalStateException("Objektspeicher")
+        for ((reading, thrown) in listOf<Pair<(Boolean) -> Boolean, RuntimeException?>>(
+            { _: Boolean -> true } to null, { forUpdate: Boolean -> forUpdate } to failure,
+        )) {
+            foreign = reading
+            objectFindFailure = thrown
+            val log = storeLog { assertEquals(JobOutcome.DISCARDED, worker.process(taken)) }
+            assertEquals(setOf(StoreAnswers.FOREIGN_ROW), log.toSet())
+            assertEquals(before, stored(created))
+            assertEquals(taken, job(taken.jobId))
+        }
+        foreign = { false }
+        objectFindFailure = null
+        assertEquals(JobOutcome.COMPLETED, worker.process(taken))
+    }
 }

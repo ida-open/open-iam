@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -68,9 +69,10 @@ internal class RecalculationCatchupTest : RecalculationFixture() {
 
     private fun worker(
         initialized: Boolean = true, transactions: UnitOfWork = unitOfWork, read: ObjectStoreReads = objects,
+        store: RecalculationStore = scopedJobs, groupSize: Int = 1,
     ) = RecalculationCatchup(
-        transactions, InMemoryTenants(tenantStates), SharedCounter, scopedJobs, outbox, read,
-        RecalculationScheduler(stands, scopedJobs, clock), clock, { initialized }, retention, groupSize = 1,
+        transactions, InMemoryTenants(tenantStates), SharedCounter, store, outbox, read,
+        RecalculationScheduler(stands, store, clock), clock, { initialized }, retention, groupSize = groupSize,
         objectType = { tx, tenant, id ->
             requireOwnTenant(tx, tenant)
             state.objects[Triple(tenant, source.typeId, id)]?.typeId
@@ -287,5 +289,54 @@ internal class RecalculationCatchupTest : RecalculationFixture() {
         assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, assertThrows(BlfException::class.java) {
             worker().runDue(work, WorkScope.Installation)
         }.code)
+    }
+
+    /** Zeilen beider Mandanten in ihrer Folge; hält jede gelieferte Zeile fest und weist fremde Cursor ab. */
+    private inner class MixedCauses(private val delivered: MutableList<OpenInputCause>) :
+        RecalculationStore by scopedJobs {
+        override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>) =
+            rows.filter { it.objectId in objectIds }
+
+        override fun unattachedCauses(
+            tx: Transaction, tenantId: TenantId, after: OpenInputCause?, limit: Int,
+        ): List<OpenInputCause> {
+            if (after != null && after.tenantId != tenantId) throw ScopeViolation()
+            val index = rows.indexOfFirst { it.changeId == after?.changeId && it.attributeId == after.attributeId }
+            return rows.drop(index + 1).filter { it.jobs == null }.take(limit).also { delivered += it }
+        }
+    }
+
+    /**
+     * Q3, Q4: Fremde offene Urheber füllen die erste Seite, stehen am Ende einer vollen Seite und liegen an der
+     * Änderung des eigenen Eintrags. Ein Aufruf holt beide eigenen nach und liest jede Zeile einmal; kein Auftrag trägt
+     * den fremden Urheber.
+     *
+     * @spec SPEC-300 Nr. 5 fremde offene Urheber
+     * @spec SPEC-441 Nr. 6 e) Cursor hinter einer fremden Zeile
+     */
+    @Test
+    fun `fremde offene Urheber gehen in keinen Auftrag ein und halten die eigenen nicht auf`() {
+        catalog.activate(a, anzeige)
+        state.objects[Triple(a, source.typeId, source.id)] = source.copy(version = 3)
+        val foreign = source.copy(tenantId = b)
+        repeat(2) { seedChange(5L + it, 2, null, inOutbox = false, changedObject = foreign) }
+        val first = seedChange(10, 2, null, inOutbox = false)
+        rows += first.copy(tenantId = b, attributeId = "x", causes = secondCause)
+        val second = seedChange(11, 3, null, inOutbox = false)
+        seedChange(12, 3, null, inOutbox = false, changedObject = foreign)
+        val before = rows.toList()
+        val delivered = mutableListOf<OpenInputCause>()
+
+        val log = storeLog {
+            assertEquals(WorkResult(2, false), worker(store = MixedCauses(delivered), groupSize = 2)
+                .runDue(BackgroundWork.RECALCULATION_CATCHUP, WorkScope.Tenant(a)))
+        }
+
+        assertEquals(before, delivered)
+        val scheduled = jobsOf(a)
+        assertEquals(setOf(first.causeVersion, second.causeVersion), scheduled.map { it.causeVersion }.toSet())
+        assertEquals(setOf(firstActor), scheduled.flatMap { it.causes.actors }.toSet())
+        assertEquals(before.filter { it.tenantId == b }, rows.filter { it.tenantId == b })
+        assertEquals(setOf(StoreAnswers.FOREIGN_ROW), log.toSet())
     }
 }

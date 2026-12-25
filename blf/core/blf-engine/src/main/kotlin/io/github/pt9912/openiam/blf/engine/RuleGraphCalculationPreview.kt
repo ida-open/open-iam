@@ -37,11 +37,12 @@ class RuleGraphCalculationPreview(
     private val catalog: CatalogView,
     private val objects: ObjectStoreReads,
     private val relations: RelationStore,
-    private val jobs: RecalculationStore,
+    jobs: RecalculationStore,
     private val data: PolicyDataSource,
     private val restricted: RestrictedRelationSource,
 ) : CalculatedValuePreview {
-    private val blocks = RecalculationBlockAccess(jobs)
+    private val jobs = jobs.checked()
+    private val blocks = RecalculationBlockAccess(this.jobs)
 
     override fun preview(
         tx: Transaction, tenantId: TenantId, change: PlannedChange, selection: PreviewSelection,
