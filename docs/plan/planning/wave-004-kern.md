@@ -144,7 +144,7 @@ vergessen wird.
 | [slice-743](in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) | Freigabeschlüssel der Installation übernehmen | SPEC-336, SPEC-446, SPEC-352, SPEC-354 |
 | [slice-745](open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) | Abweisungen am Aussteller erfassen und begrenzen | SPEC-300, SPEC-352, SPEC-446, SPEC-486, [ADR-0093](../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
-| [slice-762](open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) | Fremde Zeilen in der Policy verwerfen | SPEC-300, SPEC-388, SPEC-441, SPEC-385 |
+| [slice-762](in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) | Fremde Zeilen in der Policy verwerfen | SPEC-300, SPEC-388, SPEC-441, SPEC-385 |
 | [slice-783](open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) | Fremde Zeilen in der Neuberechnung verwerfen | SPEC-300, SPEC-441 |
 | [slice-791](open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) | Fremde Zeilen außerhalb der Engine verwerfen | SPEC-300, SPEC-441 |
 | [slice-794](open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) | Fremde Zeilen in den IAM-Modulen verwerfen | SPEC-300, SPEC-441, SPEC-225 |
@@ -654,7 +654,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-561 → slice-568 → slice-569;
     slice-434 und slice-561 nacheinander, weil beide die Prozessbefehle und die Validierungen der Engine ändern;
     slice-434 darf neben slice-296 laufen.
-    [slice-762](open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) ändert allein `blf-policy` und wartet auf
+    [slice-762](in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) ändert allein `blf-policy` und wartet auf
     keinen Slice. Nach slice-434 folgt [slice-783](open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md), an
     `blf-engine` nicht neben slice-642, slice-774 oder slice-777. Nach slice-434 und slice-296 folgt
     [slice-791](open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md), nicht neben slice-783, slice-297 oder
