@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationParticipant
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.OperatorBindingPort
@@ -30,6 +31,8 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.ActingPrincipal
+import io.github.pt9912.openiam.blf.model.FrameworkLog
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
@@ -57,6 +60,7 @@ class AdoptOperatorBindings(
     private val tenantAdoptions = ConcurrentHashMap<TenantId, ReentrantLock>()
     private val restoreGate = ReentrantReadWriteLock()
     private val log = System.getLogger(AdoptOperatorBindings::class.java.name)
+    private val frameworkLog = FrameworkLog(null, clock, AdoptOperatorBindings::class.java.name)
 
     init {
         if (maxAttempts < 1) throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
@@ -82,9 +86,10 @@ class AdoptOperatorBindings(
         changedBy: Actor?,
     ) {
         val removed = removedBindingIds.toSet()
-        val actor = changedBy ?: SYSTEM_ACTOR
+        val principal = ActingPrincipal.of(changedBy)
+        if (changedBy != null && principal == null) warnActor(tenantId)
         val correlation = UUID.randomUUID().toString()
-        val adoption = Adoption(tenantId, bindings.associateBy { it.bindingId }, removed, actor, changedBy, correlation)
+        val adoption = Adoption(tenantId, bindings.associateBy { it.bindingId }, removed, principal, correlation)
         try {
             inTenant(tenantId) { requireActiveTenant(it, tenantId, LockMode.NONE) }
             validation.check(tenantId, bindings, removed)
@@ -92,7 +97,9 @@ class AdoptOperatorBindings(
         } catch (_: AcceptedNoChange) {
             // Die im No-op angelegte Versionszeile ist zurückgerollt.
         } catch (_: InvalidOperatorBinding) {
-            reject(adoption)
+            reject(adoption, ErrorCode.OPERATOR_BINDING_INVALID)
+        } catch (_: MissingRemovalActor) {
+            reject(adoption, ErrorCode.OPERATOR_BINDING_ACTOR_MISSING)
         } catch (failure: TenantUnavailable) {
             ready.remove(tenantId)
             throw failure
@@ -181,6 +188,7 @@ class AdoptOperatorBindings(
             return
         }
         store.claims(tx, tenantId, claimKeys(stand.bindings.values), claimKeys(adoption.bindings.values))
+        if (removals.isNotEmpty() && adoption.principal == null) throw MissingRemovalActor()
         store.change(tx, tenantId, stand, adoption.bindings)
         notifyRemoval(tx, adoption, removals)
         audit.append(tx, tx.scope, listOf(event(adoption, changes.audit(removals))))
@@ -191,12 +199,18 @@ class AdoptOperatorBindings(
 
     private fun notifyRemoval(tx: Transaction, adoption: Adoption, removals: List<OperatorBindingChanges.Removal>) {
         if (removals.isEmpty()) return
-        val actors = listOfNotNull(adoption.changedBy?.let { ActorRecord(it.issuer, it.principalId) }).toSet()
+        val actors = listOfNotNull(adoption.principal?.let { ActorRecord(it.issuer, it.principalId) }).toSet()
         val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), actors)
         for (targetId in removals.map { it.targetId }.distinct().sorted()) {
             checkNotNull(targetRemoval).removed(tx, adoption.tenantId, targetId, causes)
         }
     }
+
+    /** Meldet eine Angabe `changedBy` ohne handelnden Principal, ohne ihren Wert (SPEC-357 Nr. 2). */
+    private fun warnActor(tenantId: TenantId) = frameworkLog.log(
+        LogLevel.WARN, "changedBy nennt keinen handelnden Principal",
+        FrameworkLog.scopeFields(TransactionScope.Tenant(tenantId)) + ("operation" to "applyOperatorBindings"),
+    )
 
     private fun warnDeclarations(bindings: List<OperatorBinding>) {
         for (binding in bindings) {
@@ -206,13 +220,13 @@ class AdoptOperatorBindings(
         }
     }
 
-    private fun reject(adoption: Adoption): Nothing {
+    private fun reject(adoption: Adoption, code: ErrorCode): Nothing {
         try {
             retryConflicts {
                 inTenant(adoption.tenantId) { tx ->
                     counters.lock(tx, adoption.tenantId, CounterKey.Rights, CounterMode.SHARED)
                     requireActiveTenant(tx, adoption.tenantId, LockMode.SHARED)
-                    audit.append(tx, tx.scope, listOf(event(adoption)))
+                    audit.append(tx, tx.scope, listOf(event(adoption, null, code)))
                 }
             }
         } catch (failure: TenantUnavailable) {
@@ -221,19 +235,20 @@ class AdoptOperatorBindings(
         } catch (_: RuntimeException) {
             unavailable(adoption.tenantId)
         }
-        throw BlfException(ErrorCode.OPERATOR_BINDING_INVALID)
+        throw BlfException(code)
     }
 
-    private fun event(adoption: Adoption, change: AuditBindingChange? = null) = AuditEventDraft(
+    /** Eine Abweisung trägt [rejection] und kein [change]. */
+    private fun event(adoption: Adoption, change: AuditBindingChange?, rejection: ErrorCode? = null) = AuditEventDraft(
         tenantId = adoption.tenantId,
         auditId = UUID.randomUUID(),
-        actor = adoption.actor,
+        actor = adoption.principal ?: SYSTEM_ACTOR,
         action = "OPERATOR_BINDING_CHANGE",
         objectRef = ObjectRef("OPERATOR_BINDING", null, adoption.tenantId.value, null),
         occurredAt = clock.now(),
         correlationId = adoption.correlation,
-        outcome = if (change == null) "REJECTED" else "EXECUTED",
-        reasonCode = if (change == null) ErrorCode.OPERATOR_BINDING_INVALID.name else null,
+        outcome = if (rejection != null) "REJECTED" else "EXECUTED",
+        reasonCode = rejection?.name,
         bindingChange = change,
     )
 
@@ -269,8 +284,7 @@ class AdoptOperatorBindings(
         val tenantId: TenantId,
         val bindings: Map<String, OperatorBinding>,
         val removed: Set<String>,
-        val actor: Actor,
-        val changedBy: Actor?,
+        val principal: Actor?,
         val correlation: String,
     ) {
         fun changes(stand: OperatorBindingRecords.Stand) = OperatorBindingChanges(stand.bindings, bindings, removed)
@@ -279,6 +293,9 @@ class AdoptOperatorBindings(
     private data class Plan(val version: Long, val mode: CounterMode)
 
     private class AcceptedNoChange : RuntimeException()
+
+    /** Die sonst gültige Übergabe entfernt ein Ziel und nennt keinen handelnden Principal (SPEC-357 Nr. 2). */
+    private class MissingRemovalActor : RuntimeException()
 
     private class TenantUnavailable(code: ErrorCode) : BlfException(code)
 

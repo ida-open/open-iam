@@ -320,6 +320,10 @@ ist. Eine Definition beginnt keine Instanz für ein Ereignis aus der Zeit vor ih
 Uhren aller Instanzen: Weichen sie ab, ist die richtige Einordnung eines Ereignisses nahe der Aktivierung nicht
 zugesagt.
 
+**Ereignisse eines Schritts:** Jede festgeschriebene Ausführung eines `EMIT_EVENT` erzeugt ein eigenes Ereignis. Führt
+eine geänderte Entscheidung die Instanz auf einen anderen Weg, kann sie denselben Schritt erneut erreichen und erzeugt
+dann ein weiteres Ereignis mit eigener `eventId`. Empfänger dürfen je Instanz nicht mit genau einem rechnen.
+
 **Warten auf ein Ereignis:** `WAIT_FOR_EVENT` zählt ein passendes Ereignis derselben Korrelationskennung, gleich ob es
 verarbeitet wird, bevor oder nachdem die Instanz besteht. Ein Ereignis, das vor dem auslösenden entstand, zählt nicht.
 Nicht zugesagt ist:

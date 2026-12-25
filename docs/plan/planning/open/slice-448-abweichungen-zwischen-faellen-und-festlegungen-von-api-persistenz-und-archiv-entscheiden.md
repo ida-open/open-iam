@@ -404,7 +404,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt in `done/` und ist auf `main` gemergt (die KDocs des Ist stehen dort); kein Slice in `in-progress/` ändert die
 Testdateien aus §3 und kein Slice aus `wave-004-kern`, der `SPEC-441` ändert, hält `in-progress/` (Ort: die Pläne in
 `in-progress/`, insbesondere
-[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) und
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-440](../done/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

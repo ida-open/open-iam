@@ -685,9 +685,10 @@ class ProzessTest {
         try {
             offset += Duration.ofSeconds(1)
             app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-                app.processes.start(tx, tenant, early)
+                app.processes.process(tx, tenant, early)
                 app.processes.start(tx, tenant, trigger)
-                app.processes.start(tx, tenant, early)
+                app.processes.process(tx, tenant, trigger)
+                app.processes.process(tx, tenant, early)
             }
             val ref = query(
                 "SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? AND definition_id = 'warten'", tenant.value,

@@ -402,6 +402,9 @@ Beim Fehlschreiber bleiben vorhandene
 Belegungen erhalten und die beantragten Belegungen frei. `OperatorBindingSourceFixture` registriert zusätzlich
 eigene lokale und netzgebundene Quellenprofile für `OBP-SC-04`. Die Identität eines unter einer reservierten Kennung
 registrierten Adapters ist über `apply` nicht sichtbar (SPEC-358 Nr. 1).
+`OBP-SC-07` und `OBP-SC-08` prüfen, dass das Entfernen eines Ziels ohne `changedBy` samt der übrigen Liste abgewiesen
+wird und mit Principal gelingt. `OBP-SC-07` prüft außerdem den Urheber im Ereignis, wenn `changedBy` den Aussteller
+`system` oder einen Principal nennt. Den Logeintrag sieht der Vertrag nicht; ihn hält `OperatorBindingActorTest`.
 
 Der Bericht nennt Fälle ohne diese optionalen Aufbauten. Den produktiven Aufbau, Aktivierungen und Quellen- oder
 Zielläufe nach Schreibfehlern sowie konkurrierende Übernahmen prüft die Anbindung in

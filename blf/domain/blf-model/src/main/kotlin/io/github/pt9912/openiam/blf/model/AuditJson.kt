@@ -142,7 +142,7 @@ object AuditJson {
 
     private fun requireIJson(value: Any?) {
         when (value) {
-            is String -> require(value.codePoints().allMatch(::isIJsonCharacter)) { "Audit-Text ist kein I-JSON" }
+            is String -> require(isIJsonText(value)) { "Audit-Text ist kein I-JSON" }
             is Long -> require(value in -MAX_EXACT_INTEGER..MAX_EXACT_INTEGER) { "Audit-Ganzzahl ist kein I-JSON" }
             is Map<*, *> -> value.forEach { (key, item) ->
                 requireIJson(key)
@@ -153,6 +153,9 @@ object AuditJson {
             else -> throw IllegalArgumentException("Audit-Wert ist kein I-JSON")
         }
     }
+
+    /** Ob [text] weder ein einzelnes Surrogat noch ein Nichtzeichen enthält (SPEC-440 Nr. 6 d)). */
+    internal fun isIJsonText(text: String): Boolean = text.codePoints().allMatch(::isIJsonCharacter)
 
     private fun isIJsonCharacter(codePoint: Int): Boolean =
         codePoint !in 0xD800..0xDFFF && codePoint !in 0xFDD0..0xFDEF && (codePoint and 0xFFFF) < 0xFFFE

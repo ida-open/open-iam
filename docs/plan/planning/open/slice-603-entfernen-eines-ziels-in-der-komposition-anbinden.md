@@ -47,7 +47,10 @@ Slice trug das keiner.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Prüfung des Principals — [slice-602](slice-602-ziel-nur-mit-handelndem-principal-entfernen.md).
+- Keine Prüfung des Principals — [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md)
+  hat sie gebaut: Den Teilnehmer erreicht allein eine Übergabe mit geprüftem Principal, als `OPERATION` mit
+  `ActorRecord` aus Aussteller und Kennung. Hier kommen Identität und Person hinzu. Ohne gebundenen Teilnehmer endet das
+  Entfernen vor dieser Prüfung.
 - Keine übrigen Wege der Schutzlage und kein `CAU-E2E-21` e) —
   [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
   [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
@@ -133,7 +136,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `wave-005-iam` ist eröffnet, und
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md),
 [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
-[slice-602](slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) liegen in `done/`.
+[slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) liegen in `done/`.
 
 **Bindung nach außen:**
 [slice-613](slice-613-rechte-an-mehrfach-genutzten-zielobjekten-in-abbildung-und-zuordnung-pruefen.md) startet erst,

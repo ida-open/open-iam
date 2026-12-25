@@ -264,8 +264,9 @@ einer Änderung mit abweichender Schreibung weiter und beendet sich nach der Än
 
 Die Brokerkomposition registriert Prozess- und Calculation-Abonnement an einem Eingang. Eine echte, gespeicherte
 Objektänderung startet über die Prozessrolle eine Instanz und erzeugt über die Calculation-Rolle einen Auftrag.
-Erneute Zustellung wiederholt keine Wirkung. Dass der Start mit Prozessrolle eine Brokerbindung erfordert, prüft
-`make test` in `referenzanwendung` am Konstruktor der Komposition.
+Erneute Zustellung wiederholt keine Wirkung. Löst ein Ereignis eine Instanz aus und erfüllt zugleich den Warteschritt
+einer anderen, ändert der Commit keine; der Empfang der Prozessrolle legt an und setzt fort. Dass der gebundene Adapter
+für beide Abonnements genügt, prüft `make test` in `referenzanwendung` am Start der Komposition.
 
 Die Probe des Broker-Eingangs verwendet den Kernport, den Outbox-Writer und PostgreSQL. Sie prüft
 Digestfelder, Frist, Rollenfilter und den Ausgang einer Verarbeitung vor und nach dem Commit. Die Reihenfolge der
@@ -404,6 +405,19 @@ Abbruchangabe. Der Brokereingang verwendet den Zeitpunkt der Outbox-Zeile bei ve
 Objektbefehle und Brokereingang prüfen die Ereigniszeitgrenze mit und ohne Prozessadapter. Die neutrale
 Modellkomposition nimmt Prozessentwürfe entgegen und weist deren Aktivierung auditiert ab.
 
+## Verarbeitung der Ereignisse nach dem Commit
+
+`EreignisverarbeitungDurchstichTest` schreibt Ereignisse über Objektbefehle und setzt wartende Instanzen mit
+`EVENT_PROCESSING` fort: in derselben Datenbanktransaktion wie `handledAt`, nach einem Abbruch vor dem Commit, mit zwei
+Workern an derselben Zeile, nach einem Neustart durch den Worker und für den Altbestand in Gruppen. Ein Befehl mit und
+einer ohne Standwahl melden das Ereignis, auf das ihre eigene Instanz danach wartet. Für die Sperrfolge überschneiden
+sich ein Befehl, der eine Instanz auslöst, bzw. ein Wegwechsel mit Folgeinstanz und die Verarbeitung derselben
+Korrelation in beiden Reihenfolgen. Eine Barriere an der Verbindung hält die erste Seite nach ihrer ersten Sperre, bis
+PostgreSQL die zweite als wartend meldet oder diese ihre erste Sperre hat; gezählt wird der SQL-Zustand `40P01`.
+Entsteht eine wartende Instanz, während ein Ereignis ihrer Korrelation verarbeitet wird, ist es danach vorgemerkt; hier
+hält die erste Seite vor ihrem Commit. Den Worker der neutralen Komposition prüft `ModelRecalculationPostgresTest`. Mit
+gebundenem Messaging-Adapter bleibt die Arbeit ohne Wirkung (`ProzessBrokerDurchstichTest`). · seit slice-735
+
 ## Start mit Restore-Angabe
 
 `RestoreAngabePostgresTest` stellt die Datenhaltung als Kopie der Datenbank wieder her, während die Ablage ihren Stand
@@ -435,6 +449,20 @@ Lagen liegt die Eingabe an einem Objekt, das erst danach verknüpft wird, sodass
 in einer weiteren liegt sie am Objekt selbst. Je Lage entsteht die Rolle, wenn eine unbeteiligte Person schreibt.
 Ruheeinträge, Zuweisungsschranke ohne Wirkung, eine nebenläufig festgeschriebene Kante sowie Relationsart und Attribut
 einer späteren Schemaversion belegt `make test`.
+
+## Deklarierte Ereignisse aus einem Prozess
+
+`ProzessEreignisDurchstichTest` erzeugt Ereignisse deklarierter Typen über Regelschritt und `BRANCH` in zwei Mandanten
+und liest Umschlag und schreibende Transaktion je Zeile der Outbox. Ein gestellter Fehler am Schrittausgang nimmt die
+Zeile zurück; ein zweiter Knoten übernimmt nach Ablauf der Lease, und ein Neustart setzt am nächsten Schritt fort. Ein
+nicht deklarierter Typ scheitert bei Übergabe und Aktivierung. `ProzessPseudonymDurchstichTest` sucht Werte, Formen und
+Person im Ereignis, `ProzessBrokerDurchstichTest` stellt eines über den Brokereingang zweimal zu und löscht das Objekt
+vor dem Schritt.
+
+Ohne Broker setzt das Ereignis nach dem Commit zwei wartende Instanzen des eigenen Mandanten fort, die des anderen
+nicht, und erfüllt den Warteschritt der Instanz, die es erzeugt hat; der gestellte Fehler hinterlässt keine Vormerkung.
+`ProzessEreignisVorteilDurchstichTest` legt über ein erzeugtes Ereignis eine nicht erlaubte Beziehung zugunsten einer
+anderen Person an und weist die zugunsten der auslösenden ab (`POL-E2E-033`, Teilfall `EMIT_EVENT`). · seit slice-296
 
 ## Pseudonymisierte Werte aus einem Prozess
 

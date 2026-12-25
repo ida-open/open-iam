@@ -74,7 +74,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Integrations-E2E nach
       [LH-QA-27](../../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) laufen reproduzierbar
       gegen die SCIM-Testinstanz; ein eigenes Target steht in
-      `harness/README.md` §Sensors mit Sensor-Beschreibung.
+      `harness/README.md` §Sensors mit Sensor-Beschreibung. `SCIM-E2E-001` bis `SCIM-E2E-011` laufen vollständig, je mit
+      ihrer Kennung im `@spec`-Tag. Dazu laufen die Szenarien des Lebenszyklus, die der Katalog
+      je Ziel verlangt (`LC-E2E-001` bis `LC-E2E-004`, `-006`, `-008`, `-009`, `-013`, `-014`, `IDN-E2E-006`), mit
+      diesem Ziel. Sie setzen slice-623 in `done/` voraus; vorher schließt der Slice nicht.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
@@ -95,6 +98,9 @@ andere Werte mitschreibt. Die Betreiberdokumentation nennt mit Fundstelle beim H
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] **Security-Fälle:** `SEC-14`, `SEC-15` (`SPEC-057`) laufen vollständig in den E2E-Läufen dieses Slice gegen seine
+      Testinstanz. Jeder Teilfall des Wortlauts hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung.
+      §3 führt je Teilfall eine Zelle, bevor der Slice nach `in-progress/` geht.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

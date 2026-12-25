@@ -74,7 +74,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün. — Exit 0 auf `d72e6a5ef`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün. — Exit 0 auf `d72e6a5ef` und auf `main` nach dem Merge (`7d3053aa0`).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -277,7 +277,7 @@ Anwendung ein und füllt sie in einer Transaktion aus dem Bestand. Läuft noch e
   ([Review](../../../reviews/2026-12-24-slice-632-review.md),
   [Verifikation](../../../reviews/2026-12-24-slice-632-verifikation.md)). F-1 bis F-4 sind eingearbeitet. Die
   Verifikation fuhr 36 eigene Mutationen, alle rot, und den ganzen Weg über das Target. V-1 steht bei den Grenzen in §3.
-- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice.
+- **Nach dem Merge:** `make gates` auf `main`, `7d3053aa0`, Exit 0.
 - **Übergabe:** [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
   belegt mit B16a und B16b, dass Formen eines vernichteten Schlüssels nach der Übernahme entfernt werden.
   Bis dahin hält allein die Lesesicht sie aus Vergleichen heraus.

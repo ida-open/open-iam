@@ -102,7 +102,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] Veröffentlichung in ein isoliertes Test-Repository mit BOM, POM-Metadaten, SBOM je JAR und aggregierter SBOM;
-      Maven- und Gradle-Consumer-Läufe für Kern und IAM-Module.
+      Maven- und Gradle-Consumer-Läufe für Kern und IAM-Module. `make library-first-e2e` fährt `LIB-E2E-001` bis
+      `LIB-E2E-011` vollständig, je mit ihrer Kennung im `@spec`-Tag.
 - [ ] Release-Gate mit API-/ABI-Diff (`make api-compatibility-check` nach `SPEC-081`), Security-Review (`SPEC-049`),
       Supply-Chain-Prüfung, Lastmessung, Fehlercode-Register mit Gegenprobe (`make usability-check` nach `SPEC-204`
       Nr. 2), Protokollen der Quickstart-Läufe nach `SPEC-204` Nr. 1 und Laufnachweisen.
@@ -120,6 +121,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] **Security-Fall:** `SEC-10` (`SPEC-057`): Eine nicht zugelassene Abhängigkeit im gemeinsamen JVM-Prozess lässt die
+      Supply-Chain-Prüfung des Release-Gates fehlschlagen; die Dokumentation behauptet keine Sandbox der JVM.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

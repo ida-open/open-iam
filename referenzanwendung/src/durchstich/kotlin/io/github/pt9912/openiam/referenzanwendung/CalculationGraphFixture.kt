@@ -43,11 +43,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 
 internal class CalculationGraphFixture(
     database: String, work: Path, val broker: Boolean, repeatedPrefix: Boolean = false, leafRule: Boolean = false,
-    private val processEventsFromBroker: Boolean = false,
+    private val withProcess: Boolean = false,
     private val clock: Clock = Clock(Instant::now),
     retentionDays: Int = BrokerIntakeBinding.DEFAULT_RETENTION_DAYS,
     cleanupBatchSize: Int = 500,
     processExecution: ProcessExecution? = null,
+    private val declaredEventTypes: List<String> = emptyList(),
 ) : AutoCloseable {
     private val registry = TypeRegistry.register("referenzanwendung", listOf(Types))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
@@ -62,13 +63,14 @@ internal class CalculationGraphFixture(
         { DriverManager.getConnection(url) },
         grants = Basiskomposition.GRANTS + OPERATIONS.map { Grant("iam-admin", it, TYPE) } +
             listOf("object.create", "object.read").map { Grant("iam-admin", it, LEAF) } +
-            if (processEventsFromBroker) listOf(Grant("iam-admin", "process.read", typeId = null)) else emptyList(),
+            if (withProcess) listOf(Grant("iam-admin", "process.read", typeId = null)) else emptyList(),
         registry = registry,
         identityLookupKeys = ReferenzStartarchiv.keys,
         identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
-        processEventsFromBroker = processEventsFromBroker, processExecution = processExecution,
+        processExecution = processExecution,
         calculationMessaging = if (broker) CalculationMessaging(publisher, signals, retentionDays) else null,
         clock = clock, eventCausesCleanupBatchSize = cleanupBatchSize,
+        declaredEventTypes = declaredEventTypes,
     )
     val commands = app.commands
 
@@ -81,7 +83,7 @@ internal class CalculationGraphFixture(
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
             app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
-        val permission = Freigabe()
+        val permission = Freigabe(deklarationen = Basiskomposition.prozessDeklarationen(declaredEventTypes))
         approvals[tenant] = permission
         app.allowlistPort.apply(TransactionScope.Tenant(tenant), permission.eintraege)
         val file = rules(repeated, leafRule)
@@ -205,7 +207,7 @@ internal class CalculationGraphFixture(
               "attributeId":"$attribute","value":{"op":"attr","source":"resource","name":"name","path":[$jsonPath]}}}"""
         }
         val schemas = CanonicalJson.write(if (leafRule) listOf(TYPE, LEAF) else listOf(TYPE))
-        val processes = if (processEventsFromBroker) """
+        val processes = if (withProcess) """
             ,"processes":[{"id":"$PROCESS","trigger":{"eventType":"ObjectChanged.v2","typeId":"$TYPE","change":"UPDATED"},
               "steps":[{"stepId":"warten","type":"WAIT_FOR_TIMER","durationSeconds":"60"}]}]
         """.trimIndent() else ""

@@ -1,0 +1,552 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
+import io.github.pt9912.openiam.blf.api.EventWriter
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
+import io.github.pt9912.openiam.blf.api.ProcessNext
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.process.ProcessKernel
+import io.github.pt9912.openiam.blf.process.StepOutcome
+import java.time.Duration
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+/**
+ * `EMIT_EVENT` im Prozesskern über den Speichern des Testkits: Die Zeile schreibt `OutboxEventWriter` in dieselbe
+ * Datenhaltung wie die Instanz, [ContractFaults] lässt den gemeinsamen Commit scheitern.
+ */
+internal class ProcessEmitEventTest {
+    private val world = ProcessWorld(eventTypes = TYPES)
+    private val subject = UUID(7, 1)
+
+    /** Wirkt in der Transaktion des Schritts, nachdem die Zeile angehängt ist. */
+    private var afterAppend: () -> Unit = {}
+    private val writer = EventWriter { tx, tenantId, event ->
+        world.eventWriter().append(tx, tenantId, event)
+        afterAppend()
+    }
+    private val kernel = world.kernel(eventWriter = writer)
+
+    /** Läuft einmal nach dem Anhängen, wenn der Schritt seinen Ausgang schreibt. */
+    private fun atExit(action: () -> Unit) {
+        afterAppend = {
+            world.beforeTime = {
+                world.beforeTime = {}
+                action()
+            }
+        }
+    }
+
+    /** Ein Objekt des Typs `identity` in [version]; jeder Fall wertet allein Typ und Version aus. */
+    private fun store(tenant: TenantId, version: Long) =
+        world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            world.objects.insert(tx, tenant, ObjectInstance(tenant, subject, "identity", "1", version, emptyMap()),
+                causes = mapOf("${'$'}id" to ProcessWorld.CAUSES))
+        }
+
+    private fun start(tenant: TenantId, correlation: String = "auftrag-1", id: UUID = subject) =
+        world.start(kernel, tenant, id, correlation, "CREATED")
+
+    private fun started(name: String, file: String): TenantId = world.tenant(name, file).also { start(it) }
+
+    private fun step(tenant: TenantId) = kernel.step(kernel.claim(tenant).single())
+
+    private fun instance(tenant: TenantId) = world.instances(tenant).single()
+
+    private fun state(row: Record) = world.field(row, "status") to world.field(row, "current_step")
+
+    private fun attempts(row: Record) = (row.fields.getValue("step_attempts") as TypedValue.Integer).value
+
+    private fun id(row: Record) = (row.fields.getValue("instance_id") as RecordValue.Uuid).value
+
+    private fun dueAt(row: Record) = (row.fields.getValue("next_run_at") as RecordValue.DateTime).value
+
+    private fun rows(tenant: TenantId) = world.outboxRows(tenant)
+
+    private fun body(entry: OutboxEntry) = JsonReader.read(entry.body.decodeToString()) as Map<*, *>
+
+    private fun setState(tenantId: TenantId, state: TenantState) =
+        world.satz.unit.execute(TransactionScope.Tenant(tenantId)) { tx ->
+            val previous = checkNotNull(world.satz.tenants.find(tx, tenantId, LockMode.EXCLUSIVE))
+            val next = previous.copy(state = state, version = previous.version + 1)
+            world.satz.tenants.update(tx, next, previous.version)
+        }
+
+    /**
+     * Umschlag, Inhalt und Schlüssel der Zeile; das Objekt steht seit dem Auslöser (Version 1) in Version 4.
+     *
+     * @spec SPEC-465 Nr. 1 und 4
+     */
+    @Test
+    fun `das Ereignis trägt das Objekt der Instanz in der Version beim Schritt`() {
+        val tenant = started("umschlag", file(emit("melden")))
+        store(tenant, 4)
+
+        assertEquals(StepOutcome.STEPPED, step(tenant))
+
+        val entry = rows(tenant).single()
+        assertEquals(listOf(MELDUNG, subject, "$subject"), listOf(entry.type, entry.aggregateId, entry.key))
+        assertEquals(mapOf("tenantId" to tenant.value, "messageId" to "${entry.eventId}"), entry.headers)
+        assertEquals(mapOf(
+            "tenantId" to tenant.value, "eventId" to "${entry.eventId}", "type" to MELDUNG,
+            "aggregateId" to "$subject", "aggregateVersion" to 4L, "occurredAt" to "2026-03-01T08:00:00.000Z",
+            "correlationId" to "auftrag-1", "payload" to mapOf(
+                "definitionId" to "ablauf", "instanceId" to "${id(instance(tenant))}", "typeId" to "identity",
+            ),
+        ), body(entry))
+        assertEquals("COMPLETED", world.field(instance(tenant), "status"))
+    }
+
+    /** @spec SPEC-465 Nr. 4 Instanz ohne Objekt */
+    @Test
+    fun `eine Instanz ohne Objekt nennt sich selbst und keinen Typ`() {
+        val tenant = started("ohne-objekt", file(emit("melden")))
+        val id = id(instance(tenant))
+        world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertTrue(world.satz.records.update(tx, tenant, ProcessKernel.TABLE, listOf(RecordValue.Uuid(id)),
+                Record(mapOf("subject_id" to RecordValue.Uuid(subject))), Record(mapOf("subject_id" to null))))
+        }
+
+        assertEquals(StepOutcome.STEPPED, step(tenant))
+
+        val entry = rows(tenant).single()
+        assertEquals(id to "$id", entry.aggregateId to entry.key)
+        assertEquals(1L, body(entry)["aggregateVersion"])
+        assertEquals(mapOf("definitionId" to "ablauf", "instanceId" to "$id"), body(entry)["payload"])
+    }
+
+    /**
+     * `typeId` ist der Typ des bestehenden Objekts, nach dem Löschen der, den der Auslöser festlegt; ohne feststehenden
+     * Typ fehlt das Feld. Objekt bleibt die Identität der Zuweisung bzw. die Quelle der Relation.
+     *
+     * @spec SPEC-465 Nr. 4 typeId und Objekt der Instanz
+     */
+    @Test
+    fun `Objekt, Version und Typ folgen dem Auslöser und dem Bestand`() {
+        val changed = "ObjectChanged.v2" to mapOf("typeId" to "identity", "change" to "UPDATED")
+        val role = ROLE to mapOf("identityId" to "$subject")
+        val relation = "RelationChanged.v2" to
+            mapOf("sourceId" to "$subject", "relationTypeId" to "kante", "change" to "CREATED")
+        val cases = listOf(
+            Triple("objekt", changed, ""","typeId":"identity"""") to "identity",
+            Triple("rolle", role, "") to "identity",
+            Triple("relation", relation, ""","relationTypeId":"kante"""") to "identity",
+            Triple("relation-offen", relation, "") to null,
+        )
+        for ((case, afterDeletion) in cases) for (exists in listOf(true, false)) {
+            val (name, event, filter) = case
+            val label = "$name $exists"
+            val tenant = world.tenant("$name-$exists",
+                file(emit("melden"), trigger = """{"eventType":"${event.first}"$filter}"""))
+            if (exists) store(tenant, 3)
+            val aggregate = if (event == changed) subject else UUID(8, 1)
+            val body = CanonicalJson.bytes(mapOf(
+                "aggregateVersion" to 9L, "correlationId" to "c", "payload" to event.second,
+            ))
+            world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+                kernel.start(tx, tenant, OutboxEntry(UUID.randomUUID(), aggregate, world.clock.now(), event.first,
+                    "$subject", emptyMap(), null, body, Sha256.hex(body), ProcessWorld.CAUSES))
+            }
+
+            assertEquals(StepOutcome.STEPPED, step(tenant), label)
+
+            val entry = rows(tenant).single()
+            assertEquals(subject to "$subject", entry.aggregateId to entry.key, label)
+            assertEquals(if (exists) 3L else 1L, body(entry)["aggregateVersion"], label)
+            val payload = body(entry)["payload"] as Map<*, *>
+            val type = if (exists) "identity" else afterDeletion
+            val keys = setOf("definitionId", "instanceId") + listOfNotNull(type?.let { "typeId" })
+            assertEquals(keys, payload.keys, label)
+            assertEquals(type, payload["typeId"], label)
+        }
+    }
+
+    /**
+     * Die Urheber eines gelesenen Stands zählen allein, wenn ein `BRANCH` auf dem Weg über das Resultat entscheidet;
+     * die eines verbrauchten Ereignisses trägt die Instanz.
+     *
+     * @spec SPEC-402 Nr. 7 e)
+     */
+    @Test
+    fun `die Urheber sind die der Instanz und der Regeln am BRANCH des Wegs`() {
+        val w = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "w")))
+        val unknown = CauseSet.of(setOf(CauseOrigin.OPERATION), setOf(ActorRecord("test", "w")), unknown = true)
+        fun emitted(name: String, steps: String, reads: CauseSet, before: (TenantId) -> Unit = {}): CauseSet {
+            world.ruleReads = reads
+            val tenant = started(name, file(steps))
+            before(tenant)
+            repeat(5) { kernel.claim(tenant).forEach(kernel::step) }
+            return rows(tenant).single().causes
+        }
+        fun actors(set: CauseSet) = set.actors.map { it.principalId }.toSet() to set.unknown
+
+        assertEquals(setOf("zustellung") to false, actors(emitted("ohne-branch", "$CHECK,${emit("melden")}", w)))
+        val branch = """$CHECK,{"stepId":"weg","type":"BRANCH","on":"check","then":"melden","otherwise":"END"},
+            ${emit("melden")}"""
+        assertEquals(setOf("zustellung", "w") to false, actors(emitted("mit-branch", branch, w)))
+        assertEquals(setOf("zustellung", "w") to true, actors(emitted("mit-unknown", branch, unknown)))
+
+        val v = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "v")))
+        val waiting = """{"stepId":"warten","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2","change":"UPDATED",
+            "timeoutSeconds":"60"},$branch"""
+        assertEquals(setOf("zustellung", "v", "w") to false, actors(emitted("nach-ereignis", waiting, w) { tenant ->
+            val event = world.event(subject, "auftrag-1", "UPDATED")
+            world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+                kernel.process(tx, tenant, OutboxEntry(event.eventId, subject, event.occurredAt, event.type, event.key,
+                    event.headers, null, event.body, event.messageDigest, v))
+            }
+        }))
+    }
+
+    /** @spec SPEC-462 Schritttabelle EMIT_EVENT */
+    @Test
+    fun `zwei Schritte erzeugen je Commit ein Ereignis mit eigener Kennung`() {
+        for ((name, second) in listOf("gleicher-typ" to MELDUNG, "anderer-typ" to FREIGABE)) {
+            val tenant = started(name, file("${emit("erster")},${emit("zweiter", second)}"))
+
+            assertEquals(StepOutcome.STEPPED, step(tenant), name)
+            assertEquals(listOf(MELDUNG), rows(tenant).map { it.type }, name)
+            assertEquals("RUNNING" to "zweiter", state(instance(tenant)), name)
+
+            assertEquals(StepOutcome.STEPPED, step(tenant), name)
+            assertEquals(listOf(MELDUNG, second).sorted(), rows(tenant).map { it.type }.sorted(), name)
+            assertEquals(2, rows(tenant).map { it.eventId }.toSet().size, name)
+            assertEquals("COMPLETED", world.field(instance(tenant), "status"), name)
+        }
+    }
+
+    /** @spec SPEC-462 Nr. 1 Weg über das gewählte Ziel */
+    @Test
+    fun `allein das gewählte Ziel eines BRANCH erzeugt sein Ereignis`() {
+        for ((matches, type) in listOf(true to MELDUNG, false to FREIGABE)) {
+            world.ruleMatches = matches
+            val tenant = started("ziel-$matches", file(
+                """$CHECK,{"stepId":"weg","type":"BRANCH","on":"check","then":"ja","otherwise":"nein"},
+                ${emit("ja", next = "END")},${emit("nein", FREIGABE)}""",
+            ))
+            repeat(4) { kernel.claim(tenant).forEach(kernel::step) }
+            assertEquals(listOf(type), rows(tenant).map { it.type }, "$matches")
+            assertEquals("COMPLETED", world.field(instance(tenant), "status"), "$matches")
+        }
+    }
+
+    /**
+     * Der Schritt verlangt keine Auswertung und liest von seinem Objekt allein Typ und Version, keinen Attributwert.
+     *
+     * @spec SPEC-457 Nr. 1
+     */
+    @Test
+    fun `der Schritt ruft keine Auswertung und liest keinen Attributwert`() {
+        val sealed = object : AbstractMap<String, ObjectValue>() {
+            override val entries: Set<Map.Entry<String, ObjectValue>> get() = error("Attributwert gelesen")
+        }
+        val objects = object : ObjectStoreReads by world.objects {
+            override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
+                world.objects.find(tx, tenantId, typeId, objectId, forUpdate)?.copy(properties = sealed)
+        }
+        world.evaluationFails = true
+        val tenant = started("ohne-auswertung", file(emit("melden")))
+        store(tenant, 2)
+        val reading = world.kernel(objects = objects)
+
+        assertEquals(StepOutcome.STEPPED, reading.step(reading.claim(tenant).single()))
+
+        assertEquals(2L, body(rows(tenant).single())["aggregateVersion"])
+        assertEquals(emptyList<String>(), world.evaluated)
+    }
+
+    /** @spec SPEC-462 Schritttabelle EMIT_EVENT, Ports beim Bau */
+    @Test
+    fun `ein deklarierter Typ verlangt beim Bau Ereignisschreiber und Objektlesung`() {
+        for (build in listOf({ world.kernel(eventWriter = null) }, { world.kernel(objects = null) })) {
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, assertThrows<BlfException> { build() }.code)
+        }
+        world.kernel(eventTypes = TYPES.filterNot { it.declared }, eventWriter = null, objects = null)
+    }
+
+    /** @spec SPEC-465 Nr. 1 Mandant der Zeile */
+    @Test
+    fun `ein Mandant mit gleicher Korrelation und Definition bekommt keine Zeile`() {
+        val first = started("a", file(emit("melden")))
+        val second = started("b", file(emit("melden")))
+
+        assertEquals(StepOutcome.STEPPED, step(second))
+
+        assertEquals(emptyList<OutboxEntry>(), rows(first))
+        assertEquals("b", body(rows(second).single())["tenantId"])
+        assertEquals("RUNNING" to "melden", state(instance(first)))
+    }
+
+    /** @spec SPEC-462 Nr. 7 */
+    @Test
+    fun `ein Fehler nach dem Anhängen hinterlässt keine Zeile und zählt den Versuch`() {
+        val tenant = started("fehler", file(emit("melden")))
+        atExit { error("eingespielt") }
+
+        assertEquals(StepOutcome.RETRY, step(tenant))
+
+        assertEquals(emptyList<OutboxEntry>(), rows(tenant))
+        assertEquals("RUNNING" to "melden", state(instance(tenant)))
+        assertEquals(1L, attempts(instance(tenant)))
+        afterAppend = {}
+        due(tenant)
+        assertEquals(StepOutcome.STEPPED, step(tenant))
+        assertEquals(1, rows(tenant).size)
+    }
+
+    /** @spec SPEC-441 Nr. 2 e) */
+    @Test
+    fun `ein gescheiterter Commit schreibt weder Zeile noch Schrittausgang`() {
+        for ((kind, outcome) in listOf(
+            TransactionFailed.Kind.CONFLICT to StepOutcome.STEPPED,
+            TransactionFailed.Kind.UNAVAILABLE to StepOutcome.RETRY,
+        )) {
+            val tenant = started("commit-$kind", file(emit("melden")))
+            var appended = 0
+            atExit {
+                assertEquals(emptyList<Any>(), committed(tenant), "$kind")
+                if (appended++ == 0) world.satz.database.faults.failNextCommit(kind)
+            }
+            assertEquals(outcome, step(tenant), "$kind")
+            if (outcome == StepOutcome.RETRY) {
+                assertEquals(emptyList<OutboxEntry>(), rows(tenant), "$kind")
+                assertEquals("RUNNING" to "melden", state(instance(tenant)), "$kind")
+                due(tenant)
+                assertEquals(StepOutcome.STEPPED, step(tenant), "$kind")
+            }
+            assertEquals(2, appended, "$kind")
+            assertEquals(1, rows(tenant).size, "$kind")
+            assertEquals("COMPLETED", world.field(instance(tenant), "status"), "$kind")
+        }
+    }
+
+    private fun committed(tenant: TenantId) =
+        world.satz.database.committedEntries("outbox").filterKeys { it.tenant == tenant.value }.values.toList()
+
+    /** @spec SPEC-441 Nr. 2 e) OUTCOME_UNKNOWN */
+    @Test
+    fun `nach verlorener Bestätigung entsteht kein zweites Ereignis`() {
+        val tenant = started("bestaetigung", file("${emit("erster")},${emit("zweiter")}"))
+        val claimed = kernel.claim(tenant).single()
+        afterAppend = { world.satz.database.faults.failNextCommit(TransactionFailed.Kind.OUTCOME_UNKNOWN) }
+
+        assertEquals(StepOutcome.DISCARDED, kernel.step(claimed))
+        afterAppend = {}
+        assertEquals(StepOutcome.DISCARDED, kernel.step(claimed))
+
+        assertEquals(1, rows(tenant).size)
+        assertEquals("RUNNING" to "zweiter", state(instance(tenant)))
+        assertEquals(0L, attempts(instance(tenant)))
+        assertEquals(StepOutcome.STEPPED, step(tenant))
+        assertEquals(2, rows(tenant).size)
+    }
+
+    /** @spec SPEC-454 Nr. 3 c) */
+    @Test
+    fun `mit im Schritt abgelaufener Lease entsteht kein Ereignis`() {
+        val tenant = started("lease-ablauf", file(emit("melden")))
+        val claimed = kernel.claim(tenant).single()
+        afterAppend = { world.offset += LEASE }
+
+        assertEquals(StepOutcome.DISCARDED, kernel.step(claimed))
+
+        assertEquals(emptyList<OutboxEntry>(), rows(tenant))
+        assertEquals("RUNNING" to "melden", state(instance(tenant)))
+    }
+
+    /** @spec SPEC-454 Nr. 3 b) und c) */
+    @Test
+    fun `nach neuer Übernahme wirkt allein der neue Halter, advance danach nicht mehr`() {
+        val tenant = started("lease-neu", file(emit("melden")))
+        val first = kernel.claim(tenant).single()
+        world.offset += LEASE
+        val other = world.kernel()
+        val second = other.claim(tenant).single()
+
+        assertEquals(StepOutcome.DISCARDED, kernel.step(first))
+        assertEquals(emptyList<OutboxEntry>(), rows(tenant))
+        assertEquals(StepOutcome.STEPPED, other.step(second))
+        assertEquals(1, rows(tenant).size)
+
+        val ref = ProcessExecutionRef(tenant, second.instanceId, second.correlationId)
+        assertEquals(listOf(ProcessNext.DONE, ProcessNext.DONE), listOf(kernel, other).map { it.advance(ref).next })
+        assertEquals(1, rows(tenant).size)
+    }
+
+    /** @spec SPEC-462 Nr. 7 */
+    @Test
+    fun `ein dauerhafter Fehler endet nach der Zahl der Versuche ohne Ereignis`() {
+        for ((name, policy, attempts) in listOf(
+            Triple("vorgabe", "", 8), Triple("ein-versuch", ""","retryPolicy":{"maxAttempts":"1"}""", 1),
+        )) {
+            val tenant = started("dauer-$name", file(emit("melden"), policy = policy))
+            var tried = 0
+            afterAppend = { tried++; error("eingespielt") }
+            repeat(attempts) { index ->
+                val outcome = step(tenant)
+                val expected = if (index == attempts - 1) StepOutcome.FAILED else StepOutcome.RETRY
+                assertEquals(expected, outcome, "$name $index")
+                if (outcome == StepOutcome.RETRY) {
+                    assertTrue(dueAt(instance(tenant)) > world.clock.now(), "$name $index")
+                    assertEquals(0, kernel.claim(tenant).size, "$name $index")
+                    due(tenant)
+                }
+            }
+            assertEquals(attempts, tried, name)
+            assertEquals("FAILED", world.field(instance(tenant), "status"), name)
+            assertEquals(emptyList<OutboxEntry>(), rows(tenant), name)
+        }
+    }
+
+    /** @spec SPEC-462 Nr. 7 stepTimeoutSeconds */
+    @Test
+    fun `ein Schritt über seiner Frist erzeugt nichts und verbraucht Versuche`() {
+        val tenant = started("frist", file(emit("melden"),
+            policy = ""","retryPolicy":{"maxAttempts":"2"},"timeoutPolicy":{"stepTimeoutSeconds":"5"}"""))
+        afterAppend = { world.offset += Duration.ofSeconds(5) }
+        repeat(2) { assertEquals(StepOutcome.DISCARDED, step(tenant), "$it") }
+
+        assertEquals(0, kernel.claim(tenant).size)
+
+        assertEquals("FAILED", world.field(instance(tenant), "status"))
+        assertEquals(emptyList<OutboxEntry>(), rows(tenant))
+    }
+
+    /** @spec SPEC-454 Nr. 3 a) */
+    @Test
+    fun `im gesperrten Mandanten ruht der Schritt`() {
+        val tenant = world.tenant("gesperrt", file(emit("melden")))
+        start(tenant)
+        setState(tenant, TenantState.SUSPENDED)
+        assertEquals(0, kernel.claim(tenant).size)
+        assertEquals(0L, attempts(instance(tenant)))
+        setState(tenant, TenantState.ACTIVE)
+        val claimed = kernel.claim(tenant).single()
+        setState(tenant, TenantState.SUSPENDED)
+
+        assertEquals(StepOutcome.RESTING, kernel.step(claimed))
+        assertEquals(emptyList<OutboxEntry>(), rows(tenant))
+
+        setState(tenant, TenantState.ACTIVE)
+        assertEquals(StepOutcome.STEPPED, kernel.step(claimed))
+        assertEquals(1, rows(tenant).size)
+    }
+
+    /** @spec SPEC-005 Nr. 4 */
+    @Test
+    fun `ein vor der Wirkung festgelegter Abbruch verhindert das Ereignis`() {
+        val tenant = started("abbruch", file(emit("melden")))
+        val claimed = kernel.claim(tenant).single()
+        world.activate(tenant, """{"formatVersion":"1","packageId":"meldung","version":"2","schemaRefs":["identity"],
+            "rules":[],"processes":[],"processAborts":[{"definitionId":"ablauf"}]}""", Actor("test", "abbruch"))
+
+        assertEquals(StepOutcome.ABORTED, kernel.step(claimed))
+
+        assertEquals("ABORTED", world.field(instance(tenant), "status"))
+        assertEquals(1, world.audited.count { it.action == "PROCESS_INSTANCE_ABORT" })
+        assertEquals(emptyList<OutboxEntry>(), rows(tenant))
+    }
+
+    /**
+     * Nach dem Absturz im letzten Versuch endet die Instanz ohne Auswertung und ohne Ereignis; die Übernahme der
+     * zweiten fälligen Instanz des Mandanten gelingt in demselben Lauf.
+     *
+     * @spec SPEC-457 Nr. 1
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `die abgelaufene Lease des letzten Versuchs hält keine andere Instanz auf`() {
+        for ((name, policy, attempts) in listOf(
+            Triple("vorgabe", "", 8), Triple("ein-versuch", ""","retryPolicy":{"maxAttempts":"1"}""", 1),
+        )) {
+            world.evaluationFails = true
+            val tenant = started("absturz-$name", file(emit("melden"), policy = policy))
+            val crashed = id(instance(tenant))
+            repeat(attempts) {
+                assertEquals(crashed, kernel.claim(tenant).single().instanceId, "$name $it")
+                world.offset += LEASE
+            }
+            start(tenant, "auftrag-2", UUID(7, 2))
+
+            kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant))
+
+            val states = world.instances(tenant).associate { (id(it) == crashed) to world.field(it, "status") }
+            assertEquals(mapOf(true to "FAILED", false to "COMPLETED"), states, name)
+            assertEquals(listOf("auftrag-2"), rows(tenant).map { body(it)["correlationId"] }, name)
+            assertEquals(emptyList<String>(), world.evaluated, name)
+        }
+    }
+
+    /**
+     * Ein Kern ohne die Deklaration des aktiven Stands übernimmt die Instanz nicht.
+     *
+     * @spec SPEC-005 Nr. 5 b)
+     */
+    @Test
+    fun `ohne die Deklaration des aktiven Stands bleibt die Instanz stehen`() {
+        val tenant = started("deklaration", file(emit("melden")))
+        val before = instance(tenant)
+        val without = world.kernel(eventTypes = TYPES.filterNot { it.type == MELDUNG })
+
+        assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, assertThrows<BlfException> { without.claim(tenant) }.code)
+
+        assertEquals(before, instance(tenant))
+        assertEquals(emptyList<OutboxEntry>(), rows(tenant))
+        val restarted = world.kernel()
+        assertEquals(StepOutcome.STEPPED, restarted.step(restarted.claim(tenant).single()))
+        assertEquals(1, rows(tenant).size)
+    }
+
+    /** Stellt die Uhr auf die nächste Fälligkeit der Instanz. */
+    private fun due(tenant: TenantId) {
+        world.offset = Duration.between(ProcessWorld.START, dueAt(instance(tenant)))
+    }
+
+    private fun emit(stepId: String, type: String = MELDUNG, next: String? = null) =
+        """{"stepId":"$stepId","type":"EMIT_EVENT","eventType":"$type"${next?.let { ""","next":"$it"""" }.orEmpty()}}"""
+
+    private fun file(steps: String, trigger: String = CREATED, policy: String = "") =
+        """{"formatVersion":"1","packageId":"meldung","version":"1","schemaRefs":["identity"],
+        "rules":[{"ruleId":"observe","typeId":"identity",
+          "effect":{"kind":"DECIDE","decision":"SEEN","explanation":"test"}}],
+        "processes":[{"id":"ablauf","trigger":$trigger,"steps":[$steps]$policy}]}"""
+
+    private companion object {
+        const val MELDUNG = "Gemeldet.v1"
+        const val FREIGABE = "Freigegeben.v1"
+        const val ROLE = "RoleAssignmentChanged.v1"
+        const val CREATED = """{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"}"""
+        const val CHECK = """{"stepId":"check","type":"EVALUATE_RULE","ruleId":"observe"}"""
+        val TYPES = listOf(EventTypeDeclaration(ROLE, declared = false),
+            EventTypeDeclaration(MELDUNG, declared = true), EventTypeDeclaration(FREIGABE, declared = true))
+
+        /** Vorgabe der Lease eines Schritts ohne `timeoutPolicy`. */
+        val LEASE: Duration = Duration.ofSeconds(300)
+    }
+}

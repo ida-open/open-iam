@@ -24,8 +24,11 @@ Negative ·
 Schritt des Architects.
 Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
-(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-347`
-· `SPEC-353` · `SPEC-355` · `SPEC-533` · `SPEC-534` · `SPEC-536` — gelesen, nicht geändert.
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-533`
+· `SPEC-534` · `SPEC-536` — gelesen, nicht geändert. Die dort ebenfalls zugeordneten Stellen tragen andere: `SPEC-353`
+[slice-746](slice-746-zuordnungen-der-principals-aendern-und-aenderungen-zustimmen.md), `SPEC-347` und `SPEC-355`
+[slice-749](slice-749-startzustand-durch-den-betreiber-wieder-oeffnen.md). Zeichen im Aussteller:
+`SPEC-480` Nr. 1 b) · `SPEC-382` Nr. 4.
 
 **Verantwortlich:** —
 
@@ -97,9 +100,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] Abweisungen am Aussteller: Der Adapter ruft `IssuerRejectionPort` aus
+      [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md); `ISO-09`, `SEC-112` und `SEC-114` sind
+      in der Basiskomposition belegt.
 - [ ] **E2E-Szenarien:** `KC-E2E-001`, `KC-E2E-002` laufen vollständig in `make keycloak-e2e-embedded`. Jeder Teilfall
       des Wortlauts hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine
       Zelle, bevor der Slice nach `in-progress/` geht.
+- [ ] **Security-Fälle:** `SEC-19`, `SEC-27`, `SEC-30`, `SEC-74`, `SEC-80`, `SEC-82`, `SEC-111` (`SPEC-057`) laufen
+      vollständig in `make keycloak-e2e-embedded` oder, mit gestelltem Aussteller, in `make e2e-embedded`. Jeder
+      Teilfall des Wortlauts hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall
+      eine Zelle, bevor der Slice nach `in-progress/` geht. `SEC-74` läuft im Testaufbau der Harness (`ISO-08`).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -122,12 +132,19 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/` | update | Bindung |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+**Matrix zum Aussteller in der Konfiguration:**
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| O1 | Konfiguration mit `issuer` je mit Surrogat, U+FFFF, U+FDD0, U+0000, sonst gültig und mit `https` beginnend | `OIDC_CONFIGURATION_INVALID` bei der Initialisierung, kein Token wird angenommen | Unit | Prüfung entfällt; je Zeichenklasse entfällt |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [wave-006-adapter](../in-progress/roadmap.md#nächste-wellen) ist eröffnet.
+**Start** (`next` → `in-progress`): [wave-006-adapter](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
+[slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) liegt in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

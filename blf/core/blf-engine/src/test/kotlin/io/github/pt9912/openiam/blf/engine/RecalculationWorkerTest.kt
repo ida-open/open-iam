@@ -32,6 +32,7 @@ internal class RecalculationWorkerTest {
      * Neuberechnung führt derselbe Faden einen weiteren Aufruf aus und der Worker hält den Fehlercode fest.
      *
      * @spec SPEC-486 Nr. 1 a) Arbeitsart und Geltungsraum des Worker-Aufrufs
+     * @spec SPEC-492 Nr. 6 `EVENT_PROCESSING` im Worker
      */
     @Test
     fun `Worker ruft die Arbeitsarten fuer alle Mandanten ab und setzt nach Ausfall fort`() {
@@ -53,6 +54,7 @@ internal class RecalculationWorkerTest {
             runner, idleWait = Duration.ofMillis(1),
             activation = auxiliary(BackgroundWork.RULE_ACTIVATION),
             catchup = auxiliary(BackgroundWork.RECALCULATION_CATCHUP),
+            events = auxiliary(BackgroundWork.EVENT_PROCESSING),
         )
 
         worker.use {
@@ -60,7 +62,8 @@ internal class RecalculationWorkerTest {
             continued.await()
         }
         assertEquals(
-            setOf(BackgroundWork.RULE_ACTIVATION, BackgroundWork.RECALCULATION_CATCHUP, BackgroundWork.RECALCULATION)
+            setOf(BackgroundWork.RULE_ACTIVATION, BackgroundWork.RECALCULATION_CATCHUP,
+                BackgroundWork.EVENT_PROCESSING, BackgroundWork.RECALCULATION)
                 .map { Call(it, it, WorkScope.AllTenants) }.toSet(),
             calls.toSet(),
         )
@@ -69,7 +72,7 @@ internal class RecalculationWorkerTest {
     }
 
     /**
-     * Bei drei Antworten ohne Rest wartet der Faden nach dem Durchlauf. Meldet eine beliebige gebundene Arbeit Rest,
+     * Bei Antworten ohne Rest auf jeder Arbeitsart wartet der Faden nach dem Durchlauf. Meldet eine beliebige gebundene Arbeit Rest,
      * beginnt er den nächsten Durchlauf noch vor dem Leerlauf.
      *
      * @spec SPEC-004 j) Leerlauf bei fehlender fälliger Arbeit
@@ -77,7 +80,7 @@ internal class RecalculationWorkerTest {
     @Test
     fun `Nur fehlender Rest auf allen Arbeitsarten fuehrt zum Leerlauf`() {
         val workKinds = listOf(BackgroundWork.RULE_ACTIVATION, BackgroundWork.RECALCULATION_CATCHUP,
-            BackgroundWork.RECALCULATION)
+            BackgroundWork.EVENT_PROCESSING, BackgroundWork.RECALCULATION)
         for (withMore in listOf(null) + workKinds) {
             val first = CountDownLatch(1)
             val release = CountDownLatch(1)
@@ -90,8 +93,11 @@ internal class RecalculationWorkerTest {
             }
             val activation = BackgroundWorkPort { _, _ -> WorkResult(0, withMore == BackgroundWork.RULE_ACTIVATION) }
             val catchup = BackgroundWorkPort { _, _ -> WorkResult(0, withMore == BackgroundWork.RECALCULATION_CATCHUP) }
+            val events = BackgroundWorkPort { _, _ -> WorkResult(0, withMore == BackgroundWork.EVENT_PROCESSING) }
 
-            RecalculationWorker(runner, idleWait = Duration.ofMinutes(1), activation = activation, catchup = catchup).use {
+            RecalculationWorker(
+                runner, idleWait = Duration.ofMinutes(1), activation = activation, catchup = catchup, events = events,
+            ).use {
                 try {
                     it.start()
                     first.await()

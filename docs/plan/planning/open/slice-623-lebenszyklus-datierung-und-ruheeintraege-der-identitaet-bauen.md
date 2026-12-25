@@ -50,6 +50,10 @@ slice-490 und slice-492 sind archiviert und nennen weiter slice-510; für diese 
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die Szenarien `LC-E2E` und `IDN-E2E`, die §2 nicht nennt — sie laufen nach diesem Slice in
+  [slice-753](slice-753-lebenszyklus-der-identitaet-im-e2e-belegen.md) und
+  [slice-754](slice-754-datierung-und-dienstidentitaeten-im-e2e-belegen.md); Löschen und Rückkehr danach in
+  [slice-554](slice-554-attribute-loeschen-und-verwaltungsrollen-im-keycloak-connector-bauen.md).
 - Mandantenverwaltung, Löschlauf der Mandanten, Quellenlauf und Bestandsaufnahme — sie trägt
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). Der Löschlauf hängt sich an
   die hier gebaute Zeitsteuerung `ARC-060`, der Quellenlauf ruft den hier gebauten Austritt auf.
@@ -77,7 +81,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Übergänge:** `IdentityLifecyclePort` führt jeden Übergang nach `SPEC-224` aus, mit Prüfreihenfolge,
-      Vier-Augen-Regel, Audit und Sollzustand nach `SPEC-225`, gebunden in der Referenzanwendung.
+      Vier-Augen-Regel, Audit und Sollzustand nach `SPEC-225`, gebunden in der Referenzanwendung. Der Übergang mit
+      `LEFT` beendet Zugriffe aus Anfragen (`SPEC-424` Nr. 6 a)). Der Weg schreibt über den Einzelschreiber von
+      `iam_access_grant` mit `CauseSet`; ein Fall ist rot unter „Weg vereinigt nicht“.
 - [ ] **Datierung:** Eintritt, Austritt, Rückkehr, Wiedereintritt und Löschfrist wirken über die Zeitsteuerung `ARC-060`
       nach `SPEC-226` und `SPEC-339`, mit steuerbarer Uhr, auch nach einem Ausfall und nach einem Restore.
 - [ ] **Ruheeinträge:** Jeder hier gebaute Austritt legt Ruheeinträge an oder erneuert sie. `DormancyPort` hat eine
