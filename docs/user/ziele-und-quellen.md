@@ -327,7 +327,7 @@ weiter, und das Audit führt die Abweisung.
 
 | Code | Was tun |
 |---|---|
-| `OPERATOR_BINDING_ACTOR_MISSING` | Dieselbe Übergabe mit `changedBy` wiederholen |
+| `OPERATOR_BINDING_ACTOR_MISSING` | Dieselbe Übergabe wiederholen und in `changedBy` nennen, wer handelt; der Aussteller `system` und leere oder unzulässige Angaben genügen nicht |
 | `OPERATOR_BINDING_INVALID` | Die Liste korrigieren: Form der Angaben, Vollständigkeit, Werte eines anderen Mandanten |
 
 **Grenzen:** Ein verworfener Auftrag mit unbekanntem Ausgang wird nicht geklärt. Richten Sie das Ziel erneut ein,
