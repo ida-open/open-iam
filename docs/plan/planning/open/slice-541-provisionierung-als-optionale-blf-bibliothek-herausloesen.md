@@ -258,7 +258,8 @@ und an `adopt`, `releaseOwnership` mit `OWNERSHIP_RELEASE`, `unprovenOperations`
 `AdmissionRequest`, `Admission` und `AdmissionBinding`, `DeferredConnector`, `confirmedState` in `WriteOperation` mit
 `ConfirmedState` und `ContentState`, `ConnectorBinding` mit `timeouts` und `bindingTimeouts`, `ConnectorTimeouts`,
 `BindingTimeouts` und `TargetSession.timeouts`, `fullyManaged` in der Ressourcenklasse, `undeclared` in
-`ReadResult.FOUND` und `InventoryItem` mit `UndeclaredContent`. Dazu kommt der Driving Port
+`ReadResult.FOUND` und `InventoryItem` mit `UndeclaredContent`, `persistence` mit `Persistence` an `FOUND`, `ABSENT` und
+`InventoryItem`. Dazu kommt der Driving Port
 `ProvisioningOrderDecisionPort` mit `RESUME` und `DISCARD`, umgesetzt in `blf-provisioning`; `ProvisioningOrderPort`
 von `iam` bleibt daneben bestehen. Eine Angabe, die angenommen und nicht beachtet würde, ist abgewiesen; je Angabe
 steht unten ein Übergangsfall. `adoption` schreibt allein die Bibliothek: Hier ist es an jedem Auftrag falsch, wahr
@@ -283,7 +284,7 @@ Was ein späterer Teil ergänzt:
 |---|---|---|
 | slice-671 | `DomainInventoryPort`, `InventoryRun`, `DriftHandler`, `Drift` mit seinen Teilen und `undeclaredContent`, `DriftDecision`, Arbeit `DOMAIN_INVENTORY_RUN` in `blf-api` | Kein Connector setzt sie um; hier hätten sie keine Aufrufstelle |
 | slice-677 | `DomainInventoryPort.findings`, `InventoryFindings`, `FindingsState`, `InventoryFinding`, `FindingOwnership` | Wie bei slice-671: kein Connector setzt sie um |
-| slice-681, slice-673, slice-675, slice-674, slice-678, slice-733, slice-741, slice-734, slice-716, slice-666, slice-676, slice-682, slice-691, slice-695, slice-663, slice-683, slice-684, slice-685, slice-688, slice-721, slice-669, slice-689, slice-690, slice-694, slice-698, slice-687 | nichts | Sie bauen die Wirkung der Typen von hier |
+| slice-681, slice-673, slice-675, slice-674, slice-678, slice-733, slice-741, slice-734, slice-716, slice-666, slice-676, slice-682, slice-691, slice-695, slice-663, slice-683, slice-684, slice-685, slice-688, slice-721, slice-778, slice-669, slice-689, slice-690, slice-694, slice-698, slice-687 | nichts | Sie bauen die Wirkung der Typen von hier |
 | slice-667 | `TenantErasureParticipant` in `blf-api`, nichts in `blf-provisioning-api` | Die erste Umsetzung entsteht dort; hier hätte der Vertrag weder Umsetzung noch Fall |
 | slice-660 | `TargetBindingParticipant` in `blf-api`, `RETIRED` | Beides dient allein der Übergabe von `iam`; in den Übergang nach `RETIRED` führt hier kein Weg |
 | slice-656 | Leseoperationen des Driving Ports, `BindingView`, `ResourceView` mit `identityChanged`, `previousFoundElsewhere` und `undeclaredContent`, `OrderSummary` | Eigene Operationen, die kein Connector umsetzt; ohne Lesesicht wären sie ein Vertrag ohne Fall |
@@ -347,6 +348,7 @@ Zelle; er ersetzt den Fall.
 | Pflichtangabe `fullyManaged` | B, `PRV-CT-211`, letzter Satz | Vorlage mit einer Klasse ohne die Angabe: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert. Der Fall bleibt nach slice-671 | Fehlende Angabe gilt als `false` |
 | Überschneidung über Mandanten bis slice-667 | B, Übergangsfall ohne Kennung | Eine Bindung eines anderen Mandanten ist im selben Bereich `ACTIVE`: Die Freigabe gelingt, `checkBindings` meldet keine Überschneidung und nennt die andere nicht | Befund nennt die Bindung des anderen Mandanten; Freigabe abgewiesen |
 | Fehlende Umsetzung bis slice-656 | B, Übergangsfall ohne Kennung | Initialisierung mit einer `ACTIVE`-Bindung ohne Umsetzung scheitert mit `PORT_NOT_CONFIGURED`; kein Auftrag läuft | Initialisierung übergeht die fehlende Umsetzung |
+| Dauerhafte Speicherung bis slice-778 | B, Übergangsfall ohne Kennung | Der Fake-Connector nennt `PERSISTED`: `VERIFIED` wie bisher. Je eigener Lauf nennt er `TRANSIENT` und `UNDETERMINED`: nicht `VERIFIED`, zählt als lesende Wiederholung. In slice-778 ersetzt DS-1 den Fall | Eine andere Angabe gilt als `VERIFIED` |
 
 **Schreibgrenze:** `blf-provisioning` baut eine `TargetSession` allein aus einer gebundenen Quelle, und das Modul
 liefert keine. Die Quelle wird an genau einer Stelle je Fachdomäne gebunden; außerhalb von Tests verwendet diese Stelle

@@ -73,7 +73,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Entfernen:** `ObjectWriter` nimmt `RelationRemoval` nach `SPEC-440` Nr. 6 a) an und entfernt die Beziehung mit
-      Audit, Ereignis und Urhebern wie der Objektport (V1, V2).
+      Audit, Ereignis und Urhebern wie der Objektport (V1 bis V4).
 - [ ] **Entzug ohne Validierung:** Mit `validations = NONE` wertet er keine Validierung aus, wenn die Änderung
       ausschließlich Beziehungen entfernt; jede andere Änderung mit `NONE` endet vor jedem Datenzugriff mit
       `IllegalArgumentException` (N1 bis N4).

@@ -77,7 +77,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Vorlage und Antwort:** `DriftHandler` mit den Angaben der Vorlage und der Wirkung jeder Antwort; V-1 bis
       V-12 und V-22 bis V-31 sind grün, ihre Mutationen rot.
 - [ ] **Bestandslauf:** `DomainInventoryPort` mit Bearbeitung über die Schleife, Wiederaufnahme,
-      Unvollständigkeit und Klassifikation; V-13 bis V-21, V-32 und V-33 sind grün, ihre Mutationen rot.
+      Unvollständigkeit und Klassifikation; V-13 bis V-21 und V-32 bis V-35 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt die drei Antworten, wann erneut gefragt wird, was ein
       unvollständiger Lauf nicht belegt, dass keine Antwort nicht deklarierten Inhalt entfernt und was `decide` darf:
       eigene Datensätze in der übergebenen Transaktion lesen und schreiben, aber weder `execute` noch `record` noch ein
@@ -166,6 +166,8 @@ nichts anderes, ist `inventory = COMPLETE` nachgewiesen (Vorspann von `SPEC-682`
 | V-21 Grund einer nicht lesbaren Seite | B, `PRV-CT-145` | Seite `UNREADABLE` mit deklariertem Grund: Der Lauf endet `INCOMPLETE`, der Grund steht als `cause` im Audit-Ereignis des Laufs. Nicht deklarierter Grund mit synthetischem Wert: ohne `cause`, der Wert steht nirgends | Grund einer nicht lesbaren Seite fehlt im Audit-Ereignis; nicht deklarierter Grund übernommen |
 | V-32 Verschwiegenes Objekt im Bestand | B, `PRV-CT-220`, Bestandslauf | Das Ziel verschweigt ein geführtes Objekt; der Connector meldet, je eigener Lauf, die Seite als `UNREADABLE` und `complete` falsch: `INCOMPLETE`, keine Ressource abwesend oder verwaist. Der `DriftHandler` antwortet auf jede Vorlage `RESTORE`: kein Auftrag für die nicht gezeigte Ressource | Unvollständiger Lauf belegt Abwesenheit; eine nicht gezeigte Ressource wird vorgelegt und wiederhergestellt |
 | V-33 Wieder geschuldet ohne Vorlage | B, `PRV-CT-05`, „Entwurf ohne `PROCEED`“, Zusatz nach `SPEC-677` Nr. 9 a) | Wie OA-2 aus slice-734, der `DriftHandler` antwortet auf jede Vorlage `REPORT_ONLY`: Der einschränkende Auftrag zu a entsteht, wird gesendet und nach der Frist `VERIFIED`; a wird nicht vorgelegt | a gilt als Abweichung und bleibt nach `REPORT_ONLY` stehen |
+| V-34 Älterer Stand nach `VERIFIED` | B, `PRV-CT-221`, Nach `VERIFIED` | Der Test setzt das Ziel auf einen älteren Stand zurück, danach Bestandsaufnahme: Abweichung an den `DriftHandler`, der Inhalt der Schutzmaßnahme ohne Vorlage entfernt | Älterer Stand gilt als bestätigt; Schutzmaßnahme wartet auf die Antwort |
+| V-35 Nicht belegt gespeichert | B, Zusatz nach `SPEC-677` Nr. 7 a) | Ein Lesen mit `TRANSIENT` und, eigener Lauf, `UNDETERMINED` bestätigt keinen Inhalt; eines mit `PERSISTED` bestätigt ihn | Jedes Lesen bestätigt |
 | V-22 Nicht deklarierter Inhalt | B, `PRV-CT-211`, `PRESENT` und `UNDETERMINED` | Connector mit bestandenem `PTC-CT-31`, je eine Klasse mit und ohne `fullyManaged`. `PRESENT`: mit `fullyManaged` `DRIFT_DETECTED` und Vorlage, `undeclaredContent` wahr und sonst leer; ohne keine Vorlage. `UNDETERMINED`: keine Vorlage. Sicht und `inSync`: slice-656 | `PRESENT` ohne `fullyManaged` wird vorgelegt; `UNDETERMINED` wird vorgelegt |
 | V-23 Antwort dazu | B, `PRV-CT-211`, `PRESENT` und „Mit weiterer Abweichung“ | Allein `PRESENT`, je `RESTORE` und `RESTRICT`: kein Auftrag, kein Schreibaufruf. Fehlt außerdem b, `RESTORE`: b hinzugefügt, sonst nichts | `RESTORE` legt für den nicht deklarierten Inhalt einen Auftrag an |
 | V-24 Entzug daneben | B, `PRV-CT-211`, Entzug | Entzug neben `PRESENT`: gesendet, `VERIFIED`, kein `PROTECTIVE_MEASURE_BLOCKED` | Entzug wartet oder scheitert wegen `PRESENT` |
@@ -200,8 +202,8 @@ slice-667.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-33 und den Übergangsfall gegen die Spezifikation gelesen;
-V-32 und V-33 sind noch ungeprüft; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-35 und den Übergangsfall gegen die Spezifikation gelesen;
+V-32 bis V-35 sind noch ungeprüft; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md)
 liegt in `done/`. Über jede
