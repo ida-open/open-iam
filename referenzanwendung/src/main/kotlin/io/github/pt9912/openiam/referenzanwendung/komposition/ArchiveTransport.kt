@@ -136,11 +136,19 @@ internal class ArchiveTransport(
         stopped = true
     }
 
+    /**
+     * Beendet den Transport und wartet auf seinen Faden. Eine Unterbrechung des aufrufenden Fadens beendet allein das
+     * Warten; sein Unterbrechungszeichen bleibt gesetzt.
+     */
     @Synchronized
     override fun close() {
         stopped = true
         running?.interrupt()
-        running?.join()
+        try {
+            running?.join()
+        } catch (interrupted: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
         running = null
         registration?.unregister()
         registration = null

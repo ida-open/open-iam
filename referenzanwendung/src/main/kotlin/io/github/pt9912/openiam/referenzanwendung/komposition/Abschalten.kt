@@ -12,7 +12,22 @@ import java.time.Duration
  */
 internal fun closeWithin(timeout: Duration, nanoTime: () -> Long, workers: List<(Duration) -> Int>): Int {
     val begun = nanoTime()
-    return workers.sumOf { close -> close(maxOf(Duration.ZERO, timeout.minusNanos(nanoTime() - begun))) }
+    var running = 0
+    closeAll(workers.map { close ->
+        { running += close(maxOf(Duration.ZERO, timeout.minusNanos(nanoTime() - begun))) }
+    })
+    return running
+}
+
+/**
+ * Führt [steps] der Reihe nach aus, jeden auch nach dem Scheitern eines früheren. Danach wirft es den ersten Fehler;
+ * die weiteren hängen an ihm als `suppressed`.
+ */
+internal fun closeAll(steps: List<() -> Unit>) {
+    val failures = steps.mapNotNull { step -> runCatching(step).exceptionOrNull() }
+    val first = failures.firstOrNull() ?: return
+    failures.drop(1).filter { it !== first }.forEach(first::addSuppressed)
+    throw first
 }
 
 /** Weist jeden Aufruf außerhalb von [ready] mit `NOT_INITIALIZED` ab, bevor er Arbeit übernimmt (SPEC-428 Nr. 2). */

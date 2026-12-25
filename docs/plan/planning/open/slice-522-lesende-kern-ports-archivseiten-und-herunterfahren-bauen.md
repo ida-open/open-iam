@@ -92,6 +92,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
+- [ ] **Abschalten aller Worker**, übernommen aus
+      [slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md): `shutdown` hält
+      alle Worker der Komposition an (Prozesse, Neuberechnung, Provisionierung, Schlüsselabgleich), auch laufende
+      Aufrufe zwischen zwei Mandanten, mit einer gemeinsamen Frist, und nennt die Zahl der noch laufenden Aufrufe.
+      `RecalculationRunner` weist direkt gerufene Arbeit außerhalb von `READY` ab. §3 führt je Worker eine Zelle mit
+      roter Mutation, bevor der Slice nach `in-progress/` geht.
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` je Position aus **Bezug** den Zustandsraum aus dem
       Wortlaut und jeden Satz mit Fall, Probe mit Träger oder Ausnahme mit Grund.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,

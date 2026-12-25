@@ -111,7 +111,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `WorkRoundsTest.kt`, `ProcessWorkerTest.kt`, `KompositionsStartTest.kt` | update | Takt über mehrere Fäden (F3); Zahl der Fäden und Abschalten über die Komposition (F1, F4, F5) |
 | Fixtures und Tests, die `ProcessKernel` bauen | update | Zustand als Parameter; `ProcessWorld` mit Haltepunkt vor der Auswertung |
 | `ProzessMandantensperreDurchstichTest.kt` unter `referenzanwendung/src/durchstich/` | neu | F2 |
-| `Abschalten.kt` (Referenzanwendung), `AbschaltenTest.kt` | neu | Gemeinsame Frist mehrerer Worker; Abweisung der Hintergrundarbeit außerhalb von `READY` (F4) |
+| `Abschalten.kt` (Referenzanwendung), `AbschaltenTest.kt` | neu | Gemeinsame Frist mehrerer Worker; Abweisung der Hintergrundarbeit außerhalb von `READY`; jeder Teil endet, auch wenn ein anderer scheitert (F4) |
 | `CalculationMessaging.kt`, `ArchiveTransport.kt` | update | Ab Beginn des Abschaltens keine Zustellung und keine Lieferung mehr (F4) |
 | `NeuberechnungTest.kt` | update | Beide Fäden des Beispiels laufen und enden mit der Komposition (F4) |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Sperre des Mandanten zählt nicht als Versuch |
@@ -152,7 +152,7 @@ Grenze zu [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-heru
 laufender Aufruf der vom Aufrufer gestarteten Worker geht noch durch seine Mandanten; `close` hält ihn nicht an und
 zählt ihn nicht. Dasselbe gilt für `RecalculationRunner`, wenn der Aufrufer ihn ohne `worker` direkt ruft. Der Aufrufer
 beendet diese Worker vor der Komposition, wie es das Beispiel `Hintergrundarbeit` zeigt. Frist und Zählung über alle
-Worker gehören zu `FrameworkLifecycle.shutdown`.
+Worker gehören zu `FrameworkLifecycle.shutdown`; der DoD-Punkt „Abschalten aller Worker“ dort trägt sie.
 
 **Rot gesehene Mutationen**, je in einer Wegwerfkopie des committeten Stands:
 

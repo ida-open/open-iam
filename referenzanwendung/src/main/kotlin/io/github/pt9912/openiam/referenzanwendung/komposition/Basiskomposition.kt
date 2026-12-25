@@ -200,6 +200,7 @@ import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityR
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
 import io.github.pt9912.openiam.referenzanwendung.komposition.RestoreStep
 import io.github.pt9912.openiam.referenzanwendung.komposition.admittedWhen
+import io.github.pt9912.openiam.referenzanwendung.komposition.closeAll
 import io.github.pt9912.openiam.referenzanwendung.komposition.closeWithin
 import java.security.KeyStore
 import java.sql.Connection
@@ -762,12 +763,16 @@ class Basiskomposition(
     /**
      * Schaltet ab (SPEC-428 Nr. 7): Ab dem Aufruf übernimmt kein Worker aus [processWorker] mehr einen Schritt, der
      * Brokereingang nimmt keine Zustellung mehr an, der Archivtransport beginnt keine Lieferung mehr, und jede andere
-     * Hintergrundarbeit weist neue Aufrufe ab. Auf laufende Aufrufe der Prozess-Worker wartet er zusammen höchstens
+     * Hintergrundarbeit weist neue Aufrufe ab, ausgenommen [recalculation] beim direkten Aufruf. Auf laufende Aufrufe der Prozess-Worker wartet er zusammen höchstens
      * [timeout] (0 oder mehr) und nennt die Zahl derer, die noch laufen. Danach schreibt der Prozesskern nichts mehr
      * fest. Zuletzt enden Archivtransport, Brokerrollen und der Vorrat der Verbindungen.
      *
      * Ein weiterer Aufruf hat keine Wirkung, wartet nicht und liefert 0, auch während der erste noch wartet. Seine 0 sagt
      * nichts über laufende Aufrufe; deren Zahl und das Ende der Komposition nennt allein der erste.
+     *
+     * Scheitert das Ende eines Teils, enden die übrigen trotzdem; danach wirft [close] den ersten Fehler, die weiteren
+     * hängen an ihm als `suppressed`. Eine Unterbrechung des aufrufenden Fadens beendet allein das Warten; sein
+     * Unterbrechungszeichen bleibt gesetzt.
      *
      * Grenze: [timeout] begrenzt allein das Warten auf die Prozess-Worker; das Ende von Archivtransport und Brokerrollen
      * begrenzt es nicht. Die übrigen Worker beendet der Aufrufer vorher: Einen laufenden Aufruf von ihnen hält [close]
@@ -776,13 +781,16 @@ class Basiskomposition(
     fun close(timeout: Duration): Int {
         val before = lifecycle.getAndUpdate { if (it == LifecycleState.CLOSED) it else LifecycleState.SHUTTING_DOWN }
         if (before == LifecycleState.SHUTTING_DOWN || before == LifecycleState.CLOSED) return 0
-        brokerReception?.stopAccepting()
-        archiveTransport.stopAccepting()
-        val running = closeWithin(timeout, System::nanoTime, processWorkers.map { it::close })
-        lifecycle.set(LifecycleState.CLOSED)
-        archiveTransport.close()
-        brokerReception?.close()
-        pool.close()
+        var running = 0
+        closeAll(listOf(
+            { brokerReception?.stopAccepting() },
+            { archiveTransport.stopAccepting() },
+            { running = closeWithin(timeout, System::nanoTime, processWorkers.map { it::close }) },
+            { lifecycle.set(LifecycleState.CLOSED) },
+            { archiveTransport.close() },
+            { brokerReception?.close() },
+            { pool.close() },
+        ))
         return running
     }
 

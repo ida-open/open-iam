@@ -207,6 +207,36 @@ class ArchiveTransportTest {
         }, "Backoff des scheiternden Rückstands: $gaps")
     }
 
+    /**
+     * Der Faden hält trotz Unterbrechung an, und der schließende Faden ist unterbrochen: Das Schließen endet ohne
+     * Fehler, die Momentmetrik ist abgemeldet, und das Unterbrechungszeichen steht noch.
+     *
+     * @spec SPEC-428 Nr. 7
+     */
+    @Test
+    @Timeout(30)
+    fun `Ein unterbrochenes Schließen meldet die Momentmetrik ab`() {
+        val waiting = CountDownLatch(1)
+        val release = AtomicReference(false)
+        var unregistered = 0
+        val observer = object : ObservabilityPort by ReferenceBrokerReceptionTest.Observer {
+            override fun gauge(name: String, read: () -> List<Sample>) = Registration { unregistered++ }
+        }
+        val transport = ArchiveTransport(work, tenants, deletionDelivery, markDelivery, Clock { now }, observer) {
+            waiting.countDown()
+            while (!release.get()) Thread.onSpinWait()
+        }
+        transport.start()
+        waiting.await()
+        Thread.currentThread().interrupt()
+        transport.close()
+        assertTrue(Thread.interrupted(), "das Unterbrechungszeichen fehlt")
+        assertEquals(1, unregistered)
+        release.set(true)
+        transport.close()
+        assertEquals(1, unregistered)
+    }
+
     /** @spec SPEC-411 Nr. 2 Logeintrag je Wiederholung über 300 s ohne Inhalte */
     @Test
     @Timeout(30)

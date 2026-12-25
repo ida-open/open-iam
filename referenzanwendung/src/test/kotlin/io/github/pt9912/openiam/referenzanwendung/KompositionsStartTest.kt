@@ -29,6 +29,7 @@ import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -354,6 +355,58 @@ class KompositionsStartTest {
         assertEquals(1, database.closes)
         assertEquals(0, app.close(Duration.ZERO))
         assertEquals(1, database.closes)
+    }
+
+    /**
+     * F4: Der schließende Faden ist unterbrochen, während zwei Schritte und der Archivtransport anhalten. Das Schließen
+     * wartet nicht, nennt zwei laufende Aufrufe und schließt den Vorrat; das Unterbrechungszeichen steht noch.
+     *
+     * @spec SPEC-428 Nr. 7
+     */
+    @Test
+    @Timeout(20)
+    fun `Ein unterbrochenes Abschalten schließt alle Teile`() {
+        val held = CountDownLatch(3)
+        val released = AtomicBoolean()
+        val database = Verbindungsprobe()
+        val app = build(database, null) {
+            val thread = Thread.currentThread()
+            if (thread.name.startsWith("process-step-") || thread.name == "archive-delivery") {
+                held.countDown()
+                while (!released.get()) Thread.onSpinWait()
+            }
+        }
+        app.processWorker(Duration.ofMillis(1)).start()
+        held.await()
+        Thread.currentThread().interrupt()
+        val running = app.close(Duration.ofSeconds(50))
+        assertTrue(Thread.interrupted(), "das Unterbrechungszeichen fehlt")
+        released.set(true)
+        assertEquals(2, running)
+        assertEquals(1, database.closes)
+    }
+
+    /**
+     * F4: Das Abmelden der Momentmetrik scheitert beim Ende des Archivtransports. Das Schließen wirft diesen Fehler;
+     * der Vorrat der Verbindungen ist trotzdem geschlossen, und der Prozesskern weist ab.
+     *
+     * @spec SPEC-428 Nr. 7
+     */
+    @Test
+    @Timeout(60)
+    fun `Ein gescheitertes Ende eines Teils lässt die übrigen Teile enden`() {
+        val failure = IllegalStateException("Abmelden")
+        val observer = object : ObservabilityPort by ReferenceBrokerReceptionTest.Observer {
+            override fun gauge(name: String, read: () -> List<Sample>) = Registration { throw failure }
+        }
+        val database = Verbindungsprobe()
+        val messaging = CalculationMessaging(ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED), observer)
+        val app = build(database, null, messaging) {}
+
+        assertSame(failure, assertThrows<IllegalStateException> { app.close() })
+        assertEquals(1, database.closes)
+        val refused = assertThrows<BlfException> { app.processes.claim(TenantId("t")) }
+        assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)
     }
 
     /** Eine Komposition, die vor jeder geliehenen Verbindung [take] ruft. */
