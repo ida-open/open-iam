@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.IntakeResult
@@ -198,12 +199,16 @@ import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessRea
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
 import io.github.pt9912.openiam.referenzanwendung.komposition.RestoreStep
+import io.github.pt9912.openiam.referenzanwendung.komposition.admittedWhen
+import io.github.pt9912.openiam.referenzanwendung.komposition.closeAll
+import io.github.pt9912.openiam.referenzanwendung.komposition.closeWithin
 import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Basiskomposition der Referenzanwendung in einem JVM-Prozess: verdrahtet Kern, Policy, Katalog der Regelpakete,
@@ -228,6 +233,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [registry] bindet die Speicher auf dem aus ihren Snapshots abgeleiteten Schema. Ohne sie gilt der Bestandsaufbau.
  * [processTransactionAttempts] ist `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) des Prozesskerns; die übrigen Bausteine
  * behalten ihren Standardwert.
+ * [processWorkerThreads] ist `PROCESS_WORKER_THREADS` (SPEC-1010) jedes [processWorker] ohne Prozess-Adapter.
  * [declaredEventTypes] nennt die Ereignistypen, die ein Prozess mit `EMIT_EVENT` erzeugen darf
  * ([DeklarierteEreignistypen]).
  * [policyDataSource] bildet die `PolicyDataSource` zu den registrierten Typen. Die Komposition ruft sie allein, wenn
@@ -279,6 +285,7 @@ class Basiskomposition(
     auditKeys: AuditKeyProvider? = null,
     declaredEventTypes: List<String> = emptyList(),
     policyDataSource: (Collection<SchemaSnapshot>) -> PolicyDataSource? = { PostgresPolicyDataSource(it) },
+    private val processWorkerThreads: Int = ProcessWorker.PROCESS_WORKER_THREADS,
 ) : AutoCloseable {
     private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
@@ -292,6 +299,7 @@ class Basiskomposition(
             throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
         }
         PseudonymKeyWork.validateInterval(pseudonymKeyCheckInterval)
+        ProcessWorker.validateThreads(processWorkerThreads)
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
         if (eventRetentionDays <= 0) {
             throw InitializationFailed(ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "EVENT_CAUSES_RETENTION")
@@ -385,9 +393,11 @@ class Basiskomposition(
         configured.copy(target = BetreibergebundenesZiel(configured.target, configured.ref(), operatorBindings))
     }
     private val processAudit = ProcessStepAudit(audit)
-    private val initialized = AtomicBoolean()
+    private val lifecycle = AtomicReference(LifecycleState.CREATED)
+    private val initialized: () -> Boolean = { lifecycle.get() == LifecycleState.READY }
+    private val processWorkers = CopyOnWriteArrayList<ProcessWorker>()
     private val tenantAllowlist =
-        TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, installationId, initialized::get)
+        TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, installationId, initialized)
     val allowlistPort: AllowlistPort = tenantAllowlist
     private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
     private val catalog: RulePackageCatalog = RulePackageCatalog(
@@ -403,11 +413,11 @@ class Basiskomposition(
         correlationIds = correlationIds,
     )
     val schemaQueries: SchemaQueryPort = SchemaQuery(
-        unitOfWork, authorization, { typeRegistry.takeIf { initialized.get() } }, audit, counters,
+        unitOfWork, authorization, { typeRegistry.takeIf { initialized() } }, audit, counters,
         correlationIds = correlationIds,
     )
     val ruleActivation = RuleActivationWork(
-        unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized::get, audit,
+        unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized, audit,
         groupSize = eventCausesCleanupBatchSize,
     )
     private val stands = RuleStands(workerCatalog(catalog), prozessDeklarationen)
@@ -486,7 +496,7 @@ class Basiskomposition(
                 { tx, tenantId, typeId, objectId -> objectStore.find(tx, tenantId, typeId, objectId, forUpdate = true) },
                 objectPersistence.versionProvenance, evaluation,
             ),
-            observability = archiveObservability,
+            observability = archiveObservability, state = lifecycle::get,
         )
     }
 
@@ -501,13 +511,10 @@ class Basiskomposition(
     val processQueries: ProcessInstanceQueryPort = ProcessInstanceQueries(
         unitOfWork, processRecords,
         registry?.let { objectStore } ?: PostgresRegisteredObjectStore(processObjectSnapshots),
-        authorization, counters, initialized::get,
+        authorization, counters, initialized,
     )
 
-    val processSteps: ProcessStepPort = ProcessStepPort { ref ->
-        if (!initialized.get()) throw BlfException(ErrorCode.NOT_INITIALIZED)
-        processes.advance(ref)
-    }
+    val processSteps: ProcessStepPort = ProcessStepPort { processes.advance(it) }
 
     /** Anschluss der Prozessrolle für die verifizierte Nachricht in der Empfangstransaktion. */
     private val processBrokerHandler: BrokerRoleHandler? = if (calculationMessaging == null) null else
@@ -533,7 +540,7 @@ class Basiskomposition(
     )
     /** Fälliges Nachholen offener Eingaben über dieselbe Planung wie beim Broker. */
     val recalculationCatchup: BackgroundWorkPort = RecalculationCatchup(
-        unitOfWork, tenants, counters, jobs, outbox, objectStore, scheduler, clock, initialized::get,
+        unitOfWork, tenants, counters, jobs, outbox, objectStore, scheduler, clock, initialized,
         Duration.ofDays(eventRetentionDays.toLong()),
         eventCausesCleanupBatchSize,
     ) { tx, tenantId, objectId ->
@@ -542,7 +549,7 @@ class Basiskomposition(
     }
     /** Fortsetzung wartender Prozessinstanzen nach dem Commit; mit Messaging-Adapter ohne Wirkung (SPEC-492 Nr. 6). */
     val eventProcessing: BackgroundWorkPort = EventProcessing(
-        unitOfWork, tenants, counters, outbox, audit, clock, initialized::get, brokerBound = calculationMessaging != null,
+        unitOfWork, tenants, counters, outbox, audit, clock, initialized, brokerBound = calculationMessaging != null,
         waiting = { tx, tenantId, entry -> processes.process(tx, tenantId, entry) }, groupSize = eventCausesCleanupBatchSize,
     )
     private val brokerReception = calculationMessaging?.let { messaging ->
@@ -665,7 +672,7 @@ class Basiskomposition(
         isManagedType = typeRegistry.markings::isManaged,
         relations = relations,
         relationAccess = typeRegistry.markings::portAccess,
-        initialized = initialized::get,
+        initialized = initialized,
         deletionVault = pseudonymVault,
         pseudonymKeys = pseudonymKeys,
         pseudonymEquality = pseudonymEquality,
@@ -748,12 +755,44 @@ class Basiskomposition(
         guard = protectedMutations?.guardForRecalculation,
     )
 
-    /** Schließt den Vorrat der Verbindungen; die Worker dieses Replikats sind vorher beendet. */
+    /** [close] mit der Frist [ProcessWorker.SHUTDOWN_TIMEOUT]. */
     override fun close() {
-        initialized.set(false)
-        archiveTransport.close()
-        brokerReception?.close()
-        pool.close()
+        close(ProcessWorker.SHUTDOWN_TIMEOUT)
+    }
+
+    /**
+     * Schaltet ab (SPEC-428 Nr. 7): Ab dem Aufruf übernimmt kein Worker aus [processWorker] mehr einen Schritt, der
+     * Brokereingang nimmt keine Zustellung mehr an, der Archivtransport beginnt keine Lieferung mehr, und jede andere
+     * Hintergrundarbeit weist neue Aufrufe ab, ausgenommen [recalculation] beim direkten Aufruf. Auf laufende
+     * Aufrufe der Prozess-Worker wartet er zusammen höchstens [timeout] (0 oder mehr) und nennt die Zahl derer, die noch
+     * laufen. Danach schreibt der Prozesskern nichts mehr fest. Zuletzt enden Archivtransport, Brokerrollen und der
+     * Vorrat der Verbindungen.
+     *
+     * Ein weiterer Aufruf hat keine Wirkung, wartet nicht und liefert 0, auch während der erste noch wartet. Seine 0 sagt
+     * nichts über laufende Aufrufe; deren Zahl und das Ende der Komposition nennt allein der erste.
+     *
+     * Scheitert das Ende eines Teils, enden die übrigen trotzdem; danach wirft [close] den ersten Fehler, die weiteren
+     * hängen an ihm als `suppressed`. Eine Unterbrechung des aufrufenden Fadens beendet allein das Warten; sein
+     * Unterbrechungszeichen bleibt gesetzt.
+     *
+     * Grenze: [timeout] begrenzt allein das Warten auf die Prozess-Worker; das Ende von Archivtransport und Brokerrollen
+     * begrenzt es nicht. Die übrigen Worker beendet der Aufrufer vorher: Einen laufenden Aufruf von ihnen hält [close]
+     * weder an noch zählt es ihn.
+     */
+    fun close(timeout: Duration): Int {
+        val before = lifecycle.getAndUpdate { if (it == LifecycleState.CLOSED) it else LifecycleState.SHUTTING_DOWN }
+        if (before == LifecycleState.SHUTTING_DOWN || before == LifecycleState.CLOSED) return 0
+        var running = 0
+        closeAll(listOf(
+            { brokerReception?.stopAccepting() },
+            { archiveTransport.stopAccepting() },
+            { running = closeWithin(timeout, System::nanoTime, processWorkers.map { it::close }) },
+            { lifecycle.set(LifecycleState.CLOSED) },
+            { archiveTransport.close() },
+            { brokerReception?.close() },
+            { pool.close() },
+        ))
+        return running
     }
 
     /** Worker dieses Replikats; gestartet wird er vom Aufrufer. */
@@ -761,21 +800,22 @@ class Basiskomposition(
         threads: Int = RecalculationWorker.RECALCULATION_WORKER_THREADS,
         idleWait: Duration = RecalculationWorker.RECALCULATION_IDLE_WAIT,
     ): RecalculationWorker = RecalculationWorker(
-        recalculation, threads, idleWait, ruleActivation, recalculationCatchup, eventCausesCleanupInterval,
+        recalculation.admittedWhen(initialized), threads, idleWait, ruleActivation, recalculationCatchup, eventCausesCleanupInterval,
         eventProcessing,
     )
 
-    /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
+    /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer, beendet spätestens von [close]. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker =
         ProcessWorker(
             processes, idleWait, withAdapter = processExecution != null, cleanupInterval = eventCausesCleanupInterval,
-        )
+            threads = processWorkerThreads,
+        ).also { processWorkers += it }
 
     /** Abgleich des Schlüsselbestands und Anlage der Läufe; ohne [pseudonymKeys] gibt es keinen (SPEC-236 Nr. 4). */
     val pseudonymizationWork: BackgroundWorkPort? = pseudonymKeys?.let { keys ->
         PseudonymKeyWork(
             unitOfWork, tenants, counters, securityRecords, typeRegistry.snapshots, keys, audit, clock,
-            initialized::get, pseudonymKeyCheckInterval,
+            initialized, pseudonymKeyCheckInterval,
         )
     }
 
@@ -835,7 +875,8 @@ class Basiskomposition(
         OrderProcessor(unitOfWork, records, objectStore, relations, targetBindings, clock, audit, tenants,
             counters, standCauses = standCauses, lookupKeys = identityLookupKeys)
     }
-    val provisioningWork: IamBackgroundWorkPort get() = orderProcessor ?: missingProvisioning()
+    val provisioningWork: IamBackgroundWorkPort get() =
+        orderProcessor?.admittedWhen(initialized) ?: missingProvisioning()
 
     private fun missingProvisioning(): Nothing =
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "open-iam-provisioning")
@@ -882,7 +923,7 @@ class Basiskomposition(
             moduleRegistry.start(prepared.registration) {
                 processes.restoreExecutions()
                 brokerReception?.start()
-                initialized.set(true)
+                lifecycle.set(LifecycleState.READY)
                 archiveTransport.start()
             }
         } catch (failure: RuntimeException) {

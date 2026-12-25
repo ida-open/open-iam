@@ -158,6 +158,10 @@ des Koordinators am 2026-12-25 freigegeben, nach slice-775 und slice-434.
 geht voraus: Baut dieser Slice einen gehaltenen Körper unter neuem Namen, meldet `make process-proof-check` den alten
 Eintrag.
 
+**Berührung:** `ProcessKernel` steht knapp unter der Grenze der Klassengröße (`SPEC-180`;
+[Review zu slice-784](../../../reviews/2026-12-25-slice-784-review.md), F-5). Der erste Slice, der die Klasse erweitert,
+zieht einen Teil mit eigener Aufgabe heraus, etwa das Ende einer abgelaufenen Übernahme.
+
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) beginnt.
 

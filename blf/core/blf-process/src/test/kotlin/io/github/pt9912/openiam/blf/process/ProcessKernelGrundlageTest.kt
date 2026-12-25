@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.process
 
+import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
@@ -271,6 +272,7 @@ class ProcessKernelGrundlageTest {
         },
         eventTypes = ROLE_EVENTS,
         execution = execution,
+        state = { LifecycleState.READY },
     )
 
     /**

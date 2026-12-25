@@ -1,0 +1,123 @@
+package io.github.pt9912.openiam.blf.persistence.postgresql
+
+import io.github.pt9912.openiam.blf.model.Sha256
+import java.sql.Connection
+
+/**
+ * Nachweis der Herkunft der Modultabellen in der Datenhaltung (SPEC-256 Nr. 1). Eine Zeile führt die Zuordnung und die
+ * Prüfsumme des Bestandskatalogs, mit dem sie bereitgestellt wurde. Geschrieben wird sie allein in der Transaktion
+ * einer Bereitstellung; Start und Austragen lesen sie.
+ */
+internal object ModuleOriginProof {
+    const val TABLE = "blf_installation_module_origin"
+
+    /**
+     * Der geltende Nachweis oder `null`, wenn keiner eingerichtet ist. Eine zweite Zeile, eine falsche Prüfsumme, eine
+     * nicht kanonische Zuordnung und ein anderer Stand des Bestandskatalogs sind eine Ausnahme.
+     */
+    fun read(database: RecordSql): PostgresModuleInventory? {
+        val (manifest, recorded, digest) = row(database) ?: return null
+        val stand = ReplayCatalogReader(database).inventory().digest
+        check(recorded == stand) { "Nachweis der Modultabellen gehört zu einem anderen Stand" }
+        check(digest == digest(manifest, stand)) { "Nachweis der Modultabellen ist verändert" }
+        return PostgresModuleInventory.parse(manifest)
+    }
+
+    /** Zuordnung, Stand und Prüfsumme der einen Zeile; `null` ohne Zeile, auch wenn der Bestandskatalog fehlt. */
+    private fun row(database: RecordSql): Triple<String, String, String>? =
+        database.query("SELECT manifest, stand, digest FROM $TABLE", emptyList()) { rows ->
+            if (!rows.next()) return@query null
+            val row = Triple(checkNotNull(rows.text(1)), checkNotNull(rows.text(2)), checkNotNull(rows.text(3)))
+            check(!rows.next()) { "Nachweis der Modultabellen ist mehrdeutig" }
+            row
+        }
+
+    fun exists(database: RecordSql): Boolean =
+        database.query("SELECT 1 FROM pg_class WHERE oid = to_regclass(?)", listOf(TABLE), RecordRows::next)
+
+    /**
+     * Anweisungen, die [modules] nach dem DDL derselben Transaktion prüfen und als Nachweis eintragen. Jede Tabelle der
+     * Datenbank mit einem Präfix des Frameworks (SPEC-256 Nr. 5) steht im Adaptergrundschema oder in [modules], und
+     * jede genannte besteht; sonst bricht die Transaktion mit den Namen der Tabellen ab.
+     */
+    fun publication(replay: PostgresReplayInventory, modules: PostgresModuleInventory): String {
+        require(modules.matches(replay)) { "Modultabellen und Bestandskatalog führen verschiedene Typen oder Relationen" }
+        val known = (modules.tables + PostgresSchema.baseTableNames()).joinToString { "'$it'" }
+        val stand = replay.digest
+        return buildString {
+            appendLine("LOCK TABLE ${(modules.tables + TABLE).joinToString()} IN ACCESS EXCLUSIVE MODE;")
+            appendLine("DO \$origin\$ DECLARE unassigned text; BEGIN")
+            appendLine("SELECT string_agg(c.relname, ', ' ORDER BY c.relname) INTO unassigned FROM pg_class c")
+            appendLine("WHERE c.relkind IN ('r', 'p') AND pg_table_is_visible(c.oid)")
+            appendLine("AND c.relname ~ '^(obj|rel|pfm|pfv|blf|iam|ext)_' AND c.relname <> ALL (ARRAY[$known]);")
+            appendLine("IF unassigned IS NOT NULL THEN")
+            appendLine("RAISE EXCEPTION 'Modultabellen ohne Zuordnung: %', unassigned; END IF; END \$origin\$;")
+            appendLine("DELETE FROM $TABLE;")
+            appendLine("INSERT INTO $TABLE (singleton, manifest, stand, digest)")
+            appendLine("VALUES (TRUE, '${modules.manifest}', '$stand', '${digest(modules.manifest, stand)}');")
+        }
+    }
+
+    /**
+     * Schreibt einen bestehenden Nachweis nach dem DDL der offenen Transaktion fort. Ohne Nachweis bleibt es dabei;
+     * einen ersten Nachweis richtet allein die Übernahme ein. [change] ergänzt allein Tabellen eines Artefakts, das der
+     * Nachweis nennt. Liefert, ob ein Nachweis besteht.
+     */
+    fun extend(connection: Connection, change: (PostgresModuleInventory) -> PostgresModuleInventory): Boolean {
+        val database = JdbcRecordSql(connection)
+        val previous = (if (exists(database)) read(database) else null) ?: return false
+        write(connection, database, change(previous))
+        return true
+    }
+
+    /** [extend] um die Ressourcentabellen [tables] des Artefakts [artifact]. */
+    fun extendResources(connection: Connection, artifact: String, tables: Set<String>): Boolean =
+        extend(connection) { it.withResources(artifact, tables) }
+
+    /** Trägt [target] zum geltenden Bestandskatalog ein; [previous] ist die bis dahin geltende oder `null`. */
+    fun publish(connection: Connection, previous: PostgresModuleInventory?, target: PostgresModuleInventory) {
+        val database = JdbcRecordSql(connection)
+        write(connection, database, target)
+        requireKeptOwners(database, previous, target)
+    }
+
+    private fun write(connection: Connection, database: RecordSql, modules: PostgresModuleInventory) {
+        val replay = ReplayCatalogReader(database).inventory()
+        connection.createStatement().use { it.execute(publication(replay, modules)) }
+    }
+
+    /**
+     * Eine bestehende Tabelle behält ihre Artefakte. Eine neu zugeordnete Tabelle mit Zeilen verlangt, dass ihr Artefakt
+     * im Modulverzeichnis steht; sonst fielen Daten einem ausgetragenen Modul zu. Ohne geltende Zuordnung ist jede neu.
+     * Ein Bestand, der noch kein Verzeichnis führt, hat kein ausgetragenes Modul.
+     */
+    private fun requireKeptOwners(
+        database: RecordSql, previous: PostgresModuleInventory?, target: PostgresModuleInventory,
+    ) {
+        val installed = previous?.owners().orEmpty()
+        val lost = (installed - target.owners()).filter { (_, table) -> table in target.tables }
+        check(lost.isEmpty()) { "Bestehende Modultabellen verlören ihr Artefakt: ${names(lost)}" }
+        val added = target.owners() - installed
+        if (added.isEmpty()) return
+        val registered = registeredArtifacts(database) ?: return
+        val stray = added.filter { (artifact, table) -> artifact !in registered && occupied(database, table) }
+        check(stray.isEmpty()) { "Belegte Tabellen fielen einem nicht eingetragenen Modul zu: ${names(stray)}" }
+    }
+
+    private fun names(owners: Collection<Pair<String, String>>): String =
+        owners.map { (artifact, table) -> "$table ($artifact)" }.sorted().joinToString()
+
+    private fun registeredArtifacts(database: RecordSql): Set<String>? {
+        val directory = ManifestTables.DIRECTORY
+        val sql = "SELECT 1 FROM pg_class WHERE oid = to_regclass(?)"
+        if (!database.query(sql, listOf(directory), RecordRows::next)) return null
+        return database.query("SELECT ${ManifestTables.NAME} FROM $directory", emptyList()) { rows ->
+            buildSet { while (rows.next()) add(checkNotNull(rows.text(1))) }
+        }
+    }
+
+    private fun occupied(database: RecordSql, table: String): Boolean =
+        database.query("SELECT 1 FROM ${identifier(table)} LIMIT 1", emptyList(), RecordRows::next)
+
+    private fun digest(manifest: String, stand: String): String = Sha256.hex("$stand\n$manifest")
+}

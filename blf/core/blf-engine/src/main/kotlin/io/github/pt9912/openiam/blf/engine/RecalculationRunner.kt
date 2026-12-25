@@ -61,7 +61,7 @@ enum class JobOutcome { COMPLETED, DISCARDED, RETRY, QUARANTINED, RESTING }
 class RecalculationRunner(
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,
-    private val jobs: RecalculationStore,
+    jobs: RecalculationStore,
     objects: ObjectStore,
     stands: RuleStands,
     private val writer: ObjectComponent,
@@ -77,13 +77,14 @@ class RecalculationRunner(
     relations: RelationStore? = null,
     guard: RightsChangeGuard? = null,
 ) : BackgroundWorkPort {
+    private val jobs = jobs.checked()
     private val objects = objects.checked()
-    private val priority = RecalculationPriority(jobs)
-    private val productiveRights = guard?.let { RecalculationRightCheck(it, jobs, clock) }
+    private val priority = RecalculationPriority(this.jobs)
+    private val productiveRights = guard?.let { RecalculationRightCheck(it, this.jobs, clock) }
     private val preparation = RecalculationPreparation(
         stands, rights, writer, this.objects, relations?.checked(), priority, productiveRights != null,
     )
-    private val proof = provenanceOutbox?.let { InitialCalculationProof(jobs, it) }
+    private val proof = provenanceOutbox?.let { InitialCalculationProof(this.jobs, it) }
 
     init {
         require(claimSize >= 1) { "claimSize ist mindestens 1 (SPEC-510)" }

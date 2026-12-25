@@ -28,7 +28,7 @@ import java.util.UUID
  */
 class RecalculationScheduler(
     internal val stands: RuleStands,
-    private val jobs: RecalculationStore,
+    jobs: RecalculationStore,
     private val clock: Clock,
     private val ids: () -> UUID = UUID::randomUUID,
     private val trackOpenInputs: Boolean = false,
@@ -36,6 +36,7 @@ class RecalculationScheduler(
     relations: RelationStore? = null,
     private val brokerScheduling: Boolean = false,
 ) {
+    private val jobs = jobs.checked()
     private val relations = relations?.checked()
 
     /** Die neutrale Komposition weist rechtewirksame Befehle ohne vollständige Vorschau ab. */

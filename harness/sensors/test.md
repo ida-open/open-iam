@@ -472,6 +472,16 @@ Ursache und Schrittart, neben einem Entzug, über eine Gruppe hinaus und bis zur
 scheiternden Mandanten je Arbeit. `WorkRoundsTest` in `blf-process` hält den Takt des Workers mit gestellter Zeit,
 `ProcessWorkerTest` seine Bindung daran. · seit slice-775
 
+`ProcessWorkerThreadsTest` in `blf-process` fährt zwei Fäden des Workers auf gestellter Zeit: Zahl der Fäden,
+gemeinsamer Takt, gemeinsames Backoff und Abschalten mit Frist, bei angehaltenem und wartendem Faden.
+`ProcessLifecycleTest` in `blf-testing` fährt Kern und Worker über den Zuständen des Frameworks: ein angehaltener
+Schritt neben einem zweiten Mandanten, keine Übernahme ab Beginn des Abschaltens, kein Commit nach seinem Ende,
+`NOT_INITIALIZED` außer in `READY`. `ProcessTenantLockTest` ebenda hält die Zählung der Versuche nach einer Sperre des
+Mandanten während, vor und nach der Lease, über `runDue` und `advance`. `KompositionsStartTest` hält die Zahl der Fäden
+und das Abschalten der `Basiskomposition` bei angehaltenen Fäden, dazu die Eingänge, die ab Beginn des Abschaltens
+nichts mehr annehmen, und den wirkungslosen zweiten Aufruf; `AbschaltenTest` hält die gemeinsame Frist mehrerer Worker.
+· seit slice-784
+
 `ProcessUndeterminedAttributeTest` in `blf-process` hält die Wahl bei einem unbestimmten Attribut: Entzug, Wegwechsel
 und Regelresultat aus dem Stand des Ereignisses, den gescheiterten Versuch ohne Entzug, mit einem anderen Befehl davor,
 ohne leere Liste und bei anderen Fehlern, Folgeinstanz und Auditgrund. `ProcessUndeterminedReadStandTest` in
@@ -581,7 +591,8 @@ Belege im weiteren Gate-Lauf. Format, Herkunft und Artefaktpfade stehen unter
 ## Modulverzeichnis und verlangte Ports
 
 Der Kern prüft im Speicherdouble die Bindung der installierten Module und ihrer Mutationsteilnehmer beim Anwenden
-des Löschprotokolls sowie das Austragen unter Prüfung der Modul- und Typtabellen aller Mandanten.
+des Löschprotokolls sowie das Austragen unter Prüfung der Modul- und Typtabellen aller Mandanten,
+auch eines früheren Layouts; ohne vollständigen Nachweis seiner Tabellen bleibt ein leeres Modul eingetragen.
 Die Referenzanwendung prüft die Portpflichten der IAM-Teilnehmer bei den registrierten Typen und Ablagezuständen
 nach SPEC-341 Nr. 1 i). Die Startprobe erfasst die festgeschriebenen Artefaktnamen der Basiskomposition.
 Auch bei kleinerer Typregistrierung prüft die Basiskomposition die mitgebundene Identity-Ressource und beide Archive.
@@ -659,7 +670,10 @@ Die Empfängermenge der Referenzprüfung stammt aus dem aufgelösten produktiven
 Hauptquellsatzes. Die Prüfung umfasst auch die autoritative Verzeichnislesung, den Mengenkern und die
 getrennten Ergebnisformen des tatsächlichen Modulbindungsentscheids.
 Die neutrale JDBC-Unit-Probe bindet den tatsächlichen PostgreSQL-Manifestzugang an eine deklarierte Objekt- und
-Historientabelle und beobachtet den regulären lesenden Verzeichniszugang sowie leere und belegte Layoutbefunde.
+Historientabelle und beobachtet den regulären lesenden Verzeichniszugang sowie leere und belegte Layoutbefunde;
+ohne Nachweis endet die Beobachtung mit einer Ausnahme.
+`PostgresModuleInventoryTest` prüft die Unterlage der Modultabellen: Tabellen je Artefakt aus mehreren Layouts, die
+kanonische Form mit ihren Ablehnungen und die Übereinstimmung mit dem Bestandskatalog.
 
 Die regulären Reader-, Regel-, Policy- und Handler-Unit-Fälle prüfen typisierte interne Listen, UTC-Datumsausdrücke,
 Enum-Domänenbindung, dieselbe Wertsemantik beider Auswerter und die tatsächlichen Lesepositionen. Die Paketliterale
@@ -754,6 +768,18 @@ nicht an. `CandidateReadStandTest` führt den Prozessschritt über solche Antwor
 ihren Dienst. Grenze: `typeOf`, die Einträge der Objektseiten und Zählungen tragen keinen Mandanten; fremde Zeilen
 dahinter hält der Isolationsvertrag des Adapters.
 · seit slice-434
+
+## Fremde Zeilen in der Neuberechnung
+
+`CheckedRecalculationStoreTest` in `blf-engine` prüft jede Lesung von `RecalculationStore` an Doubles mit Zeilen zweier
+Mandanten, je mit und ohne `PortableRecalculationBlocks`: Aufträge, Aktivierungsaufträge, offene Urheber und Vermerke,
+`due` hinter mehr fremden als der Grenze, Seiten hinter fremden Zeilen mit jeder Zeile genau einmal, die Logeinträge
+und Seiten außerhalb ihres Vertrags. Die Wirkung beim Leser halten `RecalculationClaimWindowTest`,
+`RecalculationSchedulerTest`, `RecalculationCatchupTest`, `InitialCalculationProofTest`,
+`RecalculationRightCheckTenantTest` und `RuleGraphCalculationPreviewTest`, die Aktivierung `RuleActivationWorkTest` in
+`blf-testing`. Grenze: Zählungen und Berechnungsstände tragen keinen Mandanten; Ordnung und doppelte Kennungen einer
+Seite sowie eine eigene Zeile mit anderer Kennung als verlangt prüft hier kein Fall.
+· seit slice-783
 
 ## Testbindung der Beispiele zur Komposition
 

@@ -149,7 +149,8 @@ class NeuberechnungTest {
 
     /**
      * Beispiel der Anleitung in einer eigenen Datenbank: Die gestarteten Worker schließen die Aktivierung ab und
-     * rechnen den Anzeigenamen; nach dem Beenden läuft keiner ihrer Fäden.
+     * rechnen den Anzeigenamen. Das Beispiel beendet die Neuberechnung, die Komposition danach die Prozesse; dann läuft
+     * keiner ihrer Fäden.
      *
      * @spec SPEC-026
      * @spec SPEC-279 Nr. 2 d)
@@ -160,7 +161,7 @@ class NeuberechnungTest {
         val url = installDerivedSchema("beispiel_hintergrundarbeit", Referenzschema.registry(registry), work)
         val before = Thread.getAllStackTraces().keys.toSet()
         fun started() = (Thread.getAllStackTraces().keys - before).map { it.name }
-            .filter { it.startsWith("recalculation-") || it == "process-step" }.sorted()
+            .filter { it.startsWith("recalculation-") || it.startsWith("process-step-") }.sorted()
         Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
             identityLookupKeys = LegacyIdentityFixture.keys,
             identityDeletionArchive = LegacyIdentityFixture.archive,
@@ -179,7 +180,7 @@ class NeuberechnungTest {
 
             Hintergrundarbeit(installed).use { arbeit ->
                 arbeit.starten()
-                assertEquals(listOf("process-step", "recalculation-0"), started())
+                assertEquals(listOf("process-step-0", "process-step-1", "recalculation-0"), started())
                 val deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos()
                 while (displayName() == null) {
                     check(System.nanoTime() < deadline) { "Kein Anzeigename; Fehler: ${arbeit.letzteFehler()}" }
@@ -188,8 +189,9 @@ class NeuberechnungTest {
                 assertEquals(emptyList<Throwable>(), arbeit.letzteFehler())
             }
             assertEquals(TypedValue.Text("Ada Lovelace"), displayName())
-            assertEquals(emptyList<String>(), started())
+            assertEquals(listOf("process-step-0", "process-step-1"), started())
         }
+        assertEquals(emptyList<String>(), started())
     }
 
     /** Schließt die Aktivierung im leeren Mandanten für Fälle ab, die spätere Objektänderungen beobachten. */

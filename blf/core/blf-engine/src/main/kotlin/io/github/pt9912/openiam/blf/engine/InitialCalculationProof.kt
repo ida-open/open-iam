@@ -14,7 +14,9 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 
 /** Belegt die Erstbestimmung im neutralen BLF-Profil ohne Identitätszuordnungen (SPEC-386 Nr. 4 e)). */
-internal class InitialCalculationProof(private val jobs: RecalculationStore, private val outbox: OutboxStore) {
+internal class InitialCalculationProof(jobs: RecalculationStore, private val outbox: OutboxStore) {
+    private val jobs = jobs.checked()
+
     fun check(
         tx: Transaction, job: RecalculationJob, stored: ObjectInstance, prepared: RecalculationPreparation.Prepared,
     ) {

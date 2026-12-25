@@ -92,6 +92,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
+- [ ] **Abschalten aller Worker**, übernommen aus
+      [slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md): `shutdown` hält
+      alle Worker der Komposition an (Prozesse, Neuberechnung, Provisionierung, Schlüsselabgleich), auch laufende
+      Aufrufe zwischen zwei Mandanten, mit einer gemeinsamen Frist, und nennt die Zahl der noch laufenden Aufrufe.
+      `RecalculationRunner` weist direkt gerufene Arbeit außerhalb von `READY` ab. Die Frist begrenzt auch das Ende von
+      Archivtransport und Brokerrollen; heute wartet `Basiskomposition.close` darauf ohne Grenze. §3 führt je Worker und
+      für beide Teile eine Zelle mit roter Mutation, bevor der Slice nach `in-progress/` geht.
+- [ ] **Startfehler bleibt sichtbar**, übernommen aus
+      [slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md): Scheitert die
+      Initialisierung und danach auch das Schließen der Komposition, wirft sie den Fehler der Initialisierung mit seinem
+      Code; der Fehler des Schließens hängt an ihm als `suppressed`. Fall: Der Start scheitert nach der Anmeldung der
+      Momentmetrik, und ihr Abmelden wirft. Rote Mutation: Der Fehler des Schließens verlässt den Start.
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` je Position aus **Bezug** den Zustandsraum aus dem
       Wortlaut und jeden Satz mit Fall, Probe mit Träger oder Ausnahme mit Grund.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
@@ -131,7 +143,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-security/src/main/` (Umsetzung von `AuditQueryPort`) | neu | `SPEC-481` |
-| `blf/core/blf-engine/src/main/` (Umsetzung von `RecalculationJobPort`) | neu | `SPEC-489` |
+| `blf/core/blf-engine/src/main/` (Umsetzung von `RecalculationJobPort`) | neu | `SPEC-489`; liest über die Hülle `RecalculationStore.checked()` aus [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) |
 | `blf/core/blf-engine/src/main/` (Umsetzung von `FrameworkLifecycle` auf `LifecycleWorkAdmission`) | neu | `SPEC-434`, `SPEC-428` Nr. 7 |
 | `blf/adapters/driven/blf-archive-postgresql/src/main/` (`ArchiveDatabaseConfiguration`, `PostgresArchive`) | update | `SPEC-435` |
 | `Basiskomposition` (`referenzanwendung`) | update | Bindung der drei Umsetzungen |

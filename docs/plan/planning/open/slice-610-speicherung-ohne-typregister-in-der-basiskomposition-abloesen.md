@@ -103,11 +103,11 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `Basiskomposition.kt`, `LegacyRoleObjectStore.kt` | update, entfällt | `ObjectPersistence`, `processObjectSnapshots`, `readsRoleAssignments` und `PostgresRelationStore` unterscheiden heute nach `registry == null` |
 | `referenzanwendung/src/main/resources/schema/` (`durchstich.sql`, `legacy-history-provenance.yaml`) | update, entfällt | Tabellen `obj_identity`, `obj_role`, `obj_account`, ihre Historien und Relationen |
-| `Referenzschema.kt`, `LegacyStandCauseSetup.kt`, `tools/repo/durchstich-schema.sh`, `tools/repo/gradle.sh` | update | Profil `legacy` und sein Zusammenbau aus drei Quellen |
+| `Referenzschema.kt`, `LegacyStandCauseSetup.kt`, `tools/repo/durchstich-schema.sh`, `tools/repo/gradle.sh` | update | Profil `legacy` und sein Zusammenbau aus drei Quellen; die Ableitung schreibt für die Basiskomposition auch den Nachweis der Modultabellen (`Referenzschema.moduleInventory`), heute allein für das Modellprofil |
 | E2E ohne Registry (`DurchstichTest.kt`, `NeuberechnungTest.kt`, `ProzessTest.kt`, `ProzessArbeitsTest.kt`, `KeycloakDurchstichTest.kt`, `GanzerWegTest.kt` und weitere) | update | Direkte SQL-Zugriffe auf Spalten der bisherigen Tabellen |
 | `referenzanwendung/src/messung/` (`MessIdentity.kt`, `Messprofil.kt`), `tools/repo/skalierungsmessung.sh` | update | Tabelle, Spaltenpräfix und Textform von Profil A |
 | `docs/plan/carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md` | update | R-48 aufgelöst |
-| `docs/referenzanwendung/registry-text-upgrade.md`, `docs/developer/bauen-und-testen.md`, `harness/README.md` §Sensors | update | Einrichtung und Upgrade |
+| `docs/referenzanwendung/registry-text-upgrade.md`, `docs/developer/bauen-und-testen.md`, `harness/README.md` §Sensors | update | Einrichtung und Upgrade; der Satz, dass ohne Typregistratur kein Nachweis der Modultabellen entsteht, entfällt |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Prüfformen und rote Mutationen** (Mindestumfang; je Mutation wird mindestens ein Fall rot):
@@ -118,6 +118,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Speicher | je Typ anlegen, ändern, löschen, frühere Fassung lesen; Rolle mit leerer, einer und mehreren Berechtigungen | `permissions` als Text; Historie ohne Versionsherkunft |
 | Bestand der Fälle | Zahl der Fälle je Lauf vorher und nachher | ein Fall ohne Registry bleibt ohne Lauf |
 | Einrichtung | leere Datenbank; Datenbank mit bisherigen Tabellen | Start gegen den alten Bestand läuft durch |
+| Austragen | leeres Modul der Basiskomposition auf einer neu eingerichteten Datenbank: `DEREGISTERED`; mit einer Zeile `IN_USE` | die Ableitung schreibt keinen Nachweis |
 | Messung | Profil A gegen seine Grenzen | Prüfung liest eine Spalte der alten Tabelle |
 
 Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-progress` hier ein.

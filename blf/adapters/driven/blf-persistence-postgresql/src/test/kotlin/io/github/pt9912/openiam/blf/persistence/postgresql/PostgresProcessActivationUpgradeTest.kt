@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import java.lang.reflect.Proxy
 import java.sql.Connection
+import java.sql.PreparedStatement
 import java.sql.ResultSet
 import java.sql.SQLException
 import java.sql.Statement
@@ -12,12 +13,12 @@ import org.junit.jupiter.api.assertThrows
 
 /** Transaktionsgrenzen des Installers an der JDBC-Schnittstelle; SQL-Schema und Datenhaltung prüft die Integration. */
 class PostgresProcessActivationUpgradeTest {
-    /** @spec SPEC-441 Nr. 2 a) Geprüfte Einrichtung und DDL in einer Transaktion. */
+    /** @spec SPEC-441 Nr. 2 a) Geprüfte Einrichtung, DDL und Suche nach dem Nachweis in einer Transaktion. */
     @Test
     fun `Einrichtung prueft vor DDL und commitet gemeinsam`() {
         val probe = InstallerProbe()
         install(probe)
-        assertEquals(operations + "commit", probe.operations)
+        assertEquals(operations + listOf("origin", "commit"), probe.operations)
     }
 
     /** @spec SPEC-441 Nr. 2 a) DDL-Abweisung rollt Einrichtung zurück, mit ursprünglicher Ausnahme. */
@@ -64,6 +65,7 @@ class PostgresProcessActivationUpgradeTest {
                     null
                 }
                 "createStatement" -> statement
+                "prepareStatement" -> origin(arguments.single() as String)
                 "commit" -> {
                     operations += "commit"
                     null
@@ -74,6 +76,20 @@ class PostgresProcessActivationUpgradeTest {
                     null
                 }
                 else -> error("nicht erwartet: $method")
+            }
+        }
+
+        /** Die Installation dieser Probe führt keinen Nachweis der Modultabellen. */
+        private fun origin(sql: String): PreparedStatement {
+            assertEquals("SELECT 1 FROM pg_class WHERE oid = to_regclass(?)", sql)
+            operations += "origin"
+            return proxy(PreparedStatement::class.java) { method, arguments ->
+                when (method) {
+                    "setString" -> assertEquals(listOf(1, "blf_installation_module_origin"), arguments.toList())
+                    "executeQuery" -> proxy(ResultSet::class.java) { call, _ -> if (call == "next") false else null }
+                    "close" -> null
+                    else -> error("nicht erwartet: $method")
+                }
             }
         }
 

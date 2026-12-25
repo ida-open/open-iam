@@ -484,6 +484,10 @@ anderen Person an und weist die zugunsten der auslösenden ab (`POL-E2E-033`, Te
 Instanz nennt: Der `ProcessWorker` beendet die Instanzen eines zweiten Pakets im selben und in einem zweiten Mandanten;
 die erste wartet und endet nach einem Start mit der Deklaration. · seit slice-775
 
+`ProzessMandantensperreDurchstichTest` bricht `EVALUATE_RULE` und `END_ASSIGNMENT` nach der Übernahme ab und sperrt den
+Mandanten während der Lease: Beim einzigen Versuch wirkt der Entzug nach dem Aufheben, vor wie nach Ablauf der Lease.
+Nach einer Sperre vor der Übernahme endet die Instanz in `FAILED`. · seit slice-784
+
 ## Pseudonymisierte Werte aus einem Prozess
 
 `ProzessPseudonymDurchstichTest` fährt Prozesse, die neue stabile und rückführbare Werte setzen, mit freigegebenem
@@ -515,8 +519,9 @@ beobachtet die Ersatzmenge einer späteren Position.
 ## Beispiele der Anleitung zur Komposition
 
 `NeuberechnungTest` startet die Worker über das Beispiel `Hintergrundarbeit` in einer eigenen Datenbank, bis der
-Anzeigename einer neuen Person berechnet ist, und beobachtet danach, dass keiner ihrer Fäden läuft. `ProzessTest` liest
-mit dem Beispiel `prozessinstanzen` Instanzen nach Status und Korrelationskennung über mehrere Seiten.
+Anzeigename einer neuen Person berechnet ist, und beobachtet nach dem Ende der Komposition, dass keiner ihrer Fäden
+läuft. `ProzessTest` liest mit dem Beispiel `prozessinstanzen` Instanzen nach Status und Korrelationskennung über
+mehrere Seiten.
 · seit slice-742
 
 ## Freigabeschlüssel der Installation

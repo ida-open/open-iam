@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.CandidateStepInputsWithCauses
 import io.github.pt9912.openiam.blf.api.CandidateSubject
@@ -175,6 +176,10 @@ internal class ProcessWorld(
     /** Ist es wahr, scheitert jede Auswertung eines Schritts mit [IllegalStateException]. */
     var evaluationFails = false
 
+    /** Läuft vor jeder Auswertung eines Schritts mit dem auslösenden Objekt; der Kern hält dabei seine Transaktion. */
+    @Volatile
+    var beforeEvaluation: (UUID?) -> Unit = {}
+
     /** Schritte, für die der Kern eine Auswertung verlangte, und das Ergebnis jeder Regel. */
     val evaluated = mutableListOf<String>()
     var ruleMatches = true
@@ -238,6 +243,7 @@ internal class ProcessWorld(
 
     private fun inputs(stepId: String, subjectId: UUID?): StepInputs {
         evaluated += stepId
+        beforeEvaluation(subjectId)
         check(!evaluationFails) { "eingespielter Auswertungsfehler" }
         evaluationFailure?.let { throw it }
         evaluationRejection?.let { stand ->
@@ -303,11 +309,13 @@ internal class ProcessWorld(
         eventTypes: List<EventTypeDeclaration> = this.eventTypes,
         eventWriter: EventWriter? = eventWriter(),
         objects: ObjectStoreReads? = this.objects,
+        state: () -> LifecycleState = { LifecycleState.READY },
     ) = ProcessKernel(
         unitOfWork, satz.tenants, records, catalog, evaluation, listOf(assign) + handlers, ProcessStepAudit(audit),
         clock, claimSize = claimSize, random = random, transactionAttempts = transactionAttempts, ledger = ledger,
         counters = counters, execution = execution, standwahl = standwahl, observability = observability,
         eventTypes = eventTypes, eventWriter = eventWriter, objects = objects,
+        state = state,
     ).also { starter = it }
 
     /** Der zuletzt gebaute Kern; ihn ruft [eventWriter] in der Transaktion des Schreibers. */

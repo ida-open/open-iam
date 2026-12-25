@@ -7,6 +7,7 @@ import java.security.MessageDigest
 import java.util.HexFormat
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -81,6 +82,39 @@ class ReferenzschemaOfflineProfileTest {
 
         assertArrayEquals(fixture, written)
         assertEquals(setOf("blf_recalculation_block"), schemaTables(written).keys)
+    }
+
+    /** @spec SPEC-256 Nr. 6 Das Profil des Nachweises entspricht bytegenau der kanonischen Ein-Tabellen-Datei. */
+    @Test
+    fun `Das Profil des Nachweises schreibt ausschließlich seine Tabelle`() {
+        val written = writeProfile("nachweis.yaml", "module-origin")
+        val fixture = checkNotNull(javaClass.getResourceAsStream("/persistenz/ddl/modulherkunft/schema.yaml"))
+            .use { it.readAllBytes() }
+
+        assertArrayEquals(fixture, written)
+        assertEquals(setOf("blf_installation_module_origin"), schemaTables(written).keys)
+    }
+
+    /**
+     * Das Modellprofil nennt jede Tabelle seines Schemas außerhalb des Adaptergrundschemas bei ihrem Artefakt; das
+     * Legacy-Profil führt Rollen und Konten ohne Artefakt und schreibt keinen Nachweis.
+     *
+     * @spec SPEC-256 Nr. 1 · Zuordnung der Ersteinrichtung je Artefakt mit Objekt- und Historientabelle
+     */
+    @Test
+    fun `Die Ersteinrichtung des Modellprofils führt den Nachweis, die des Legacy-Profils nicht`() {
+        writeProfile("legacy.yaml", "legacy")
+        val script = directory.resolve("replay-layouts.sql")
+        assertFalse("blf_installation_module_origin" in Files.readString(script))
+        assertFalse(Files.exists(directory.resolve("module-tables.manifest")))
+
+        writeProfile("modell.yaml", "modell")
+        val manifest = Files.readString(directory.resolve("module-tables.manifest"))
+        assertTrue(manifest in Files.readString(script))
+        val owners = manifest.lines().filter { it.startsWith("table ") }.map { it.split(' ') }.groupBy({ it[1] }, { it[4] })
+        assertEquals(setOf("blf-catalog", "blf-engine", "referenzanwendung"), owners.keys)
+        assertEquals(setOf("obj_blf_messperson", "obj_blf_messperson_history"), owners["referenzanwendung"]?.toSet())
+        assertEquals(setOf("blf_installation_module", "blf_installation_module_lock"), owners["blf-engine"]?.toSet())
     }
 
     @Test

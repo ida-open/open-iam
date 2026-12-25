@@ -103,8 +103,9 @@ class ModuleRegistryTest {
     }
 
 
-    private fun registry(module: InstallationModule? = null) =
-        ModuleRegistry(work, MemoryInstallationManifestStore(declarations, listOfNotNull(module?.layout)), listOfNotNull(module))
+    private fun registry(module: InstallationModule? = null, provisioned: List<CurrentModuleLayout> = listOf(layout)) =
+        ModuleRegistry(work, MemoryInstallationManifestStore(declarations, listOfNotNull(module?.layout), provisioned),
+            listOfNotNull(module))
 
     /** @spec SPEC-428 Nr. 8 Das Verzeichnis überlebt den Neustart und das Austragen verlangt das Modul. */
     @Test
@@ -175,10 +176,46 @@ class ModuleRegistryTest {
         assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding())
     }
 
+    /** @spec SPEC-256 Nr. 1 · ein Objekt eines früheren Layouts hält den Eintrag, obwohl die geltende Fassung leer ist */
+    @Test
+    fun `Ein Objekt eines früheren Layouts erhält den Eintrag`() {
+        val current = CurrentModuleLayout(name, name, emptyList())
+        val full = registry(InstallationModule(current), provisioned = listOf(current, layout))
+        full.register()
+        work.execute(TransactionScope.Tenant(other)) { tx ->
+            val instance = ObjectInstance(other, UUID.randomUUID(), "auftrag", "1", 1, emptyMap())
+            MemoryObjectStore(null).insertFixture(tx, other, instance)
+        }
+        assertEquals(Deregistration.IN_USE, full.deregister(name))
+        assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding())
+    }
+
+    /** @spec SPEC-256 Nr. 1 · ohne Nachweis und mit einem Nachweis ohne die deklarierten Tabellen bleibt der Eintrag */
+    @Test
+    fun `Ohne vollständigen Nachweis bleibt der Eintrag eines leeren Moduls`() {
+        for (provisioned in listOf(emptyList(), listOf(CurrentModuleLayout(name, null, listOf(snapshot))))) {
+            val full = registry(bound, provisioned)
+            full.register()
+            assertEquals(Deregistration.IN_USE, full.deregister(name))
+            assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding())
+        }
+    }
+
+    /** @spec SPEC-256 Nr. 1 · der Nachweis eines Artefakts ohne Tabellen erlaubt das Austragen */
+    @Test
+    fun `Ein nachweislich tabellenloses Modul wird ausgetragen`() {
+        val none = CurrentModuleLayout(name, null, emptyList())
+        val full = registry(InstallationModule(none), provisioned = listOf(none))
+        full.register()
+        assertEquals(Deregistration.DEREGISTERED, full.deregister(name))
+        assertEquals(ModuleBinding.Complete, registry().deletionBinding())
+    }
+
     /** @spec SPEC-428 Nr. 8 b) Eine fehlgeschlagene Tabellenprüfung erhält den Eintrag. */
     @Test
     fun `Der Werkzeuglauf verlangt einen vollständigen Leerheitsnachweis`() {
-        val full = registry(InstallationModule(CurrentModuleLayout(name, "unlesbar", listOf(snapshot))))
+        val unreadable = CurrentModuleLayout(name, "unlesbar", listOf(snapshot))
+        val full = registry(InstallationModule(unreadable), provisioned = listOf(unreadable))
         full.register()
         assertEquals(Deregistration.IN_USE, full.deregister(name))
         assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding())

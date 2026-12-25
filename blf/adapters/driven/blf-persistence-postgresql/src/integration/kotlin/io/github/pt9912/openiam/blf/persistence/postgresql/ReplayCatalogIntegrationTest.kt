@@ -60,6 +60,17 @@ class ReplayCatalogIntegrationTest {
         assertNull(read(restored, UUID.randomUUID()))
     }
 
+    /** @spec SPEC-256 Nr. 1 · Ein Katalog-DDL, das die Transaktion der Übernahme beendet, bricht sie ab. */
+    @Test
+    fun adoptionRejectsScriptEndingItsTransaction(database: PersistenzTestumgebung) {
+        for (end in listOf("COMMIT;", "COMMIT; SELECT 1 / 0;")) {
+            val url = oldDatabase(database)
+            val failure = assertThrows<IllegalStateException>(end) { adopt(url, archive, catalogDdl() + end) }
+            assertEquals(true, "beendet die Transaktion" in failure.message.orEmpty(), failure.message)
+            assertThrows<InitializationFailed>(end) { read(url, id) }
+        }
+    }
+
     /** @spec SPEC-441 Nr. 4 a) (5) Die Objektzeile bleibt bis zum Rollback gesperrt; ein verworfenes Objekt fehlt. */
     @Test
     fun lockedSubjectExcludesConcurrentWriterAndRollbackDiscardsObject(database: PersistenzTestumgebung) {
@@ -104,9 +115,9 @@ class ReplayCatalogIntegrationTest {
         """.trimIndent())
     }
 
-    private fun adopt(url: String, migration: PostgresReplayInventory) {
+    private fun adopt(url: String, migration: PostgresReplayInventory, ddl: String = catalogDdl()) {
         DriverManager.getConnection(url).use {
-            PostgresReplayCatalogSetup.adopt(it, archive.manifest, migration.manifest, catalogDdl())
+            PostgresReplayCatalogSetup.adopt(it, archive.manifest, migration.manifest, ddl)
         }
     }
 

@@ -30,7 +30,7 @@ class PersistenzTestumgebung : AutoCloseable {
                 AUFTRAG_AKTUELL, AUFTRAG_HISTORISCH, BERECHNUNGSSTAND_VORHER, PROZESSAKTIVIERUNG_VORHER,
                 URHEBERSTAENDE_VORHER, URHEBERVERTRAG, URHEBERVERTRAG_VORHER,
                 FORMTABELLEN_VORHER, GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN,
-                REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER,
+                MODULHERKUNFT_VORHER, REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER,
             )
             for (name in paare) {
                 vorlage(name, ddl(name))
@@ -76,7 +76,7 @@ class PersistenzTestumgebung : AutoCloseable {
         require(datei.matches(Regex("[a-z][a-z0-9_]{0,40}")) && vorlagen.add(datei)) { "ungültige Vorlage $name" }
         sql(url("postgres"), "CREATE DATABASE $datei")
         val snapshots = when (name) {
-            REFERENZSCHEMA, "referenzschema_ohne_restrict", BERECHNUNGSSTAND_VORHER,
+            REFERENZSCHEMA, "referenzschema_ohne_restrict", BERECHNUNGSSTAND_VORHER, MODULHERKUNFT_VORHER,
             UPGRADE_VORHER, URHEBERSTAENDE_VORHER -> DdlFixtureQuellen.registryStoreTypes
             URHEBERVERTRAG, URHEBERVERTRAG_VORHER -> DdlFixtureQuellen.standCauseTypes
             FORMTABELLEN_VORHER -> DdlFixtureQuellen.valueFormTypes
@@ -153,6 +153,7 @@ class PersistenzTestumgebung : AutoCloseable {
         const val FORMTABELLEN_VORHER = "formtabellen-vorher"
         const val GRUNDSCHEMA = "grundschema"
         const val LISTENOBJEKT = "listenobjekt"
+        const val MODULHERKUNFT_VORHER = "modulherkunft-vorher"
         const val REFERENZSCHEMA = "referenzschema"
         const val POLICYDATEN = "policydaten"
         const val SATZTABELLEN = "satztabellen"

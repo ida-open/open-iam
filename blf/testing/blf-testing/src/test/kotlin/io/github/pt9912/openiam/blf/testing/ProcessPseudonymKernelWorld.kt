@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
@@ -186,6 +187,7 @@ internal class ProcessPseudonymKernelWorld(
                 { tx, tenantId, typeId, id -> fixture.storage.find(tx, tenantId, typeId, id, forUpdate = true) },
                 MemoryObjectStore(null), evaluation,
             ),
+            state = { LifecycleState.READY },
         )
         catalog.activate(TENANT, paket(attribute, maxAttempts))
         val content = catalog.active.getValue(TENANT).single()

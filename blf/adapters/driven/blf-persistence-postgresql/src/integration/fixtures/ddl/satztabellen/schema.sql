@@ -144,6 +144,15 @@ CREATE TABLE "blf_installation_audit_head" (
     PRIMARY KEY ("singleton")
 );
 
+CREATE TABLE "blf_installation_module_origin" (
+    "digest" TEXT NOT NULL,
+    "manifest" TEXT NOT NULL,
+    "singleton" BOOLEAN NOT NULL,
+    "stand" TEXT NOT NULL,
+    CONSTRAINT "ck_blf_installation_module_origin_singleton" CHECK (singleton = TRUE),
+    PRIMARY KEY ("singleton")
+);
+
 CREATE TABLE "blf_installation_record_contract" (
     "code" TEXT,
     "grp" TEXT,

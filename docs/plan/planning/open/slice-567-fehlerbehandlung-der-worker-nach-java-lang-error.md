@@ -95,7 +95,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Anhalten der JVM:** W1, W6, W7 und W10.
-- [ ] **Fortsetzen oder anhalten:** W2 bis W5, W8, W9, W13 und W14.
+- [ ] **Fortsetzen oder anhalten:** W2 bis W5, W8, W9 und W13 bis W15.
 - [ ] **Meldung:** W11 und W12; die Betreiberanleitung nennt beide Metriken und den Neustart.
 
 ### Abnahme- und Closure-Pflichten
@@ -135,7 +135,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `FrameworkLog.kt` (`blf-model`) | update | Momentwert an- und abmelden, ohne Adapter ohne Wirkung |
 | `RecalculationWorker.kt` | update | Behandlung, neuer Faden |
 | `RecalculationRunner.kt` · `claimDue`, `recoverExhausted` | update | Kennzeichnung; Grenze der Gruppe; Platz für die Einheit mit abgelaufener Lease; Beenden in zweiter Transaktion |
-| `ProcessWorker.kt`, `WorkRounds.kt` | update | Behandlung; angehaltene Arbeit fällt aus dem Takt |
+| `ProcessWorker.kt`, `WorkThreads.kt`, `WorkRounds.kt` | update | Behandlung und neuer Faden, die Fäden führt `WorkThreads`; angehaltene Arbeit fällt aus dem Takt |
 | `ProcessKernel.kt` · `claimGroup`, `finishExpiredLease`; `ProcessClaimPlanner.kt` · `verifyExpiredLease` | update | dasselbe; `claimGroup` ordnet heute nach Kennung, die Grenze folgt der Fälligkeit der gelesenen Seite; `more` auch bei Einheiten hinter der Grenze |
 | `PseudonymizationRunWorker.kt` | update | Behandlung |
 | `ProvisioningWorker.kt`, `OrderProcessor.kt` | update | Behandlung in `runOnce`; Kennzeichnung |
@@ -168,6 +168,7 @@ Je Worker heißt: `RecalculationWorker`, `ProcessWorker`, `PseudonymizationRunWo
 | W12 | Momentwert vor und nach dem Anhalten, zwei angehaltene Arbeiten, nach `close`, ohne Adapter | vorher kein Wert, danach je Arbeit 1 mit `work`; `iam.work.halted` für `PROVISIONING_ORDER`; nach `close` abgemeldet; ohne Adapter ohne Wirkung | Unit | Zähler statt Momentwert; Name des Kerns für die IAM-Arbeit; nicht abgemeldet |
 | W13 | drei Mandanten, `LinkageError` in A; dazu in B eine Ausnahme; dazu in C ein zweiter `Error`; Gegenlauf `OutOfMemoryError` in A; je Arbeit mit `TenantRun` einmal | C läuft, der Aufruf endet mit dem `Error` aus A; B zählt in `blf.work.tenant.failed`, A nicht; im Gegenlauf beginnen B und C nicht | Unit | Abbruch bei A; `PERSISTENCE_UNAVAILABLE` statt `Error`; `VirtualMachineError` läuft weiter |
 | W14 | Grenze der Gruppe: gewöhnliche Einheiten vor, zwischen und hinter einer mit abgelaufener Lease und einer mit letztem Versuch; `maxAttempts` 1; daneben eine unverändert gelassene | die Gruppe endet davor, `more` ist wahr, die einzelne läuft allein, in der Folge der Fälligkeit; die unverändert gelassene hält nichts auf | Unit | Einheit übersprungen statt Grenze; `more` falsch; Reihenfolge nach Kennung |
+| W15 | geordnetes Abschalten, während der erste Schritt einer Gruppe läuft; dahinter fällig ein gewöhnlicher Schritt und einer mit letztem Versuch, dieser trägt einen Entzug; danach ein anderes Replikat nach Ablauf der Lease | der gewöhnliche verliert höchstens einen Versuch; der letzte Versuch war nicht übernommen, der Entzug wirkt | Unit | Grenze der Gruppe fehlt: Instanz `FAILED` |
 
 **Satztabelle:**
 
@@ -178,7 +179,7 @@ Je Worker heißt: `RecalculationWorker`, `ProcessWorker`, `PseudonymizationRunWo
 | Nr. 5, Kennzeichnung; ohne sie gilt c) | W2, W3 |
 | Nr. 5 a): Fäden, keine Einheit mehr, Zeile, Rückruf, `halt(1)`, ohne Rückruf | W1, W6, W7, W10 |
 | Nr. 5 b): Zeile, Wartezeit, neuer Faden, Ende über die Zählung; Worker ohne eigenen Faden | W2, W9, W11; W8 |
-| Nr. 5 e), `SPEC-004` j), `SPEC-454` Nr. 7: eigene Gruppe, ein Platz je Replikat und Arbeit | W4, W5, W14 |
+| Nr. 5 e), `SPEC-004` j), `SPEC-454` Nr. 7: eigene Gruppe, ein Platz je Replikat und Arbeit | W4, W5, W14, W15 |
 | Nr. 5 f): Prüfung nach dem letzten Versuch, zweite Transaktion nur bei unverändertem Stand | W5 |
 | ebenda: Pseudonymisierungslauf, `DOMAIN_PROVISIONING_ORDER`, Neuableitung, Quellenlauf | Ausnahme: [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md), [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md); die Neuableitung trägt der Slice ihres Workers |
 | Nr. 5 c): Arbeit hält an, übrige laufen; Neustart nimmt sie wieder auf | W3, W6, W8; Neustart: der Zustand liegt allein im Worker, Review |
@@ -186,7 +187,7 @@ Je Worker heißt: `RecalculationWorker`, `ProcessWorker`, `PseudonymizationRunWo
 | Nr. 5 d), `SPEC-128` | W11 |
 | `SPEC-531` Nr. 5, `SPEC-993` | W8, W12 |
 | `SPEC-992`, `SPEC-455` Nr. 2 c) und Nr. 5 | W12 |
-| DoD Anhalten der JVM / Fortsetzen oder anhalten / Meldung | W1, W6, W7, W10 / W2 bis W5, W8, W9, W13, W14 / W11, W12 |
+| DoD Anhalten der JVM / Fortsetzen oder anhalten / Meldung | W1, W6, W7, W10 / W2 bis W5, W8, W9, W13 bis W15 / W11, W12 |
 
 ## 4. Trigger
 
@@ -216,6 +217,10 @@ Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-777 und slice-784.
 
 - [slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) ändert dieselbe
   Übernahme. Seine Rücknahme eines Versuchs nach einer Sperre gilt vor der Frage, ob der letzte Versuch ansteht.
+  Sein §6 übergibt, dass ein Abschalten auch nicht begonnene Schritte einen Versuch kostet (W15).
+- `ProcessKernel` steht knapp unter der Grenze der Klassengröße (`SPEC-180`;
+  [Review zu slice-784](../../../reviews/2026-12-25-slice-784-review.md), F-5). Der erste Slice, der die Klasse
+  erweitert, zieht einen Teil mit eigener Aufgabe heraus, etwa das Ende einer abgelaufenen Übernahme.
 - [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md): Die eigene Gruppe einer Activity und die
   nach Nr. 5 e) sind dieselbe Grenze. Wer als Zweiter baut, nutzt die des Ersten.
 
