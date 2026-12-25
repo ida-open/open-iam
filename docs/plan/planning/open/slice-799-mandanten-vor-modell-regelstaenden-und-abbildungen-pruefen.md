@@ -134,12 +134,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-300` Nr. 3 d): bei unbekanntem und gesperrtem Mandanten allein Mandantensatz und Rechtezähler (Text ausstehend, §4) | V1, V2, V4, V8, V9; im E2E: Ausnahme, [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), M7 |
-| Nr. 3 d): Sperre nach der Vorprüfung; Erhöhung zurückgerollt (Text ausstehend) | V5 |
-| Nr. 3 e): Vorprüfung ohne Sperre vor den Ständen (Text ausstehend) | V1, V3, V7, V10 |
-| Nr. 3 e): nach dem Rechtezähler erneut, vor dem Vergleich der Versionen (Text ausstehend) | V5 |
+| `SPEC-300` Nr. 3 d): bei unbekanntem und gesperrtem Mandanten allein Mandantensatz und Rechtezähler | V1, V2, V4, V8, V9; im E2E: Ausnahme, [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), M7 |
+| Nr. 3 d): Sperre nach der Vorprüfung; Erhöhung zurückgerollt | V5 |
+| Nr. 3 e): Vorprüfung ohne Sperre vor den Ständen | V1, V3, V7, V10 |
+| Nr. 3 e): nach dem Rechtezähler erneut, vor dem Vergleich der Versionen | V5 |
 | `SPEC-386` Nr. 6: Reihenfolge der Sperren; Wiederholung | V7; V6 |
-| `SPEC-440` Nr. 5 a): Prüfung vor der Bestimmung der Sperrart (Text ausstehend) | V1 |
+| `SPEC-440` Nr. 5 a): Prüfung vor der Bestimmung der Sperrart | V1 |
 | `SPEC-302`: Codes | V1, V2, V4 |
 | `ISO-07`: Sperre wartet auf die laufende Mutation | Ausnahme: bestehende Fälle in Double und PostgreSQL; sie bleiben grün |
 | DoD Vorprüfung / Zweite Prüfung / Driving Ports der Identität | V1 bis V4, V7, V10, V11 / V5, V6 / V8, V9 |
@@ -153,12 +153,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 1. [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
    `main`: Er ändert `ObjectComponent.kt`.
-2. Der Text zu `SPEC-300` Nr. 3, `SPEC-302`, `SPEC-386` Nr. 6 und `SPEC-440` Nr. 5 a) liegt auf `main`. Er ist geprüft;
-   die Freigabe des Nutzers steht aus.
+2. Der Text zu `SPEC-300` Nr. 3, `SPEC-302`, `SPEC-386` Nr. 6 und `SPEC-440` Nr. 5 a) liegt auf `main`; der Nutzer
+   hat ihn am 2026-12-25 angenommen.
 3. Kein Zweig eines Slice in `in-progress/` ändert gegenüber `main` `ObjectComponent.kt` oder
    `Basiskomposition.kt` (`git diff --name-only main...<zweig>`), und kein Plan dort nennt eine davon in §3.
 
-Der Nutzer hat den Bau noch nicht freigegeben.
+Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Berührung:** [slice-063](slice-063-log-der-ablehnungen.md),
 [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),

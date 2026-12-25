@@ -161,7 +161,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 schreiben über den produktiven Writer, E3 braucht `REJECT` mit Vergleich über einen Pfad (slice-704), E9 und E10
 brauchen ihn am Prozessbefehl (slice-696), dazu neue Werte im Prozessbefehl
 ([slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger von slice-635),
-E2 und E5 den Lauf `PURGE_KEY_FORMS`. Kein anderer Slice wartet auf diesen.
+E2 und E5 den Lauf `PURGE_KEY_FORMS`. Kein anderer Slice wartet auf diesen. Der Nutzer hat den Bau nach Angabe des
+Koordinators am 2026-12-25 freigegeben.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

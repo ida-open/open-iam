@@ -18,12 +18,13 @@ f), h), Boundary, Negative ·
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) ·
 [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (Vorlage),
 [ADR-0220](../../adr/0220-befund-zur-abweichung-im-rueckruf-schreiben.md) (Befund im Rückruf) ·
-[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (verschwiegener Bestand)
+[ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (verschwiegener Bestand) ·
+[ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md) (mehrere Einträge bei `EXCLUSIVE`)
 
 **Berührte Spec-Stellen:** `SPEC-679` Nr. 1 und Nr. 2 · `SPEC-446` Nr. 7 b) und d) · `SPEC-386` Nr. 6 · `SPEC-677` Nr.
-7 c) und d) · `SPEC-676` Nr. 3 · `SPEC-675` Nr. 6 · `SPEC-486` · `SPEC-674` Nr. 2 · `SPEC-682` (`PRV-CT-07`,
+7 c) und d) · `SPEC-676` Nr. 3 · `SPEC-675` Nr. 1 und Nr. 6 · `SPEC-486` · `SPEC-674` Nr. 2 · `SPEC-682` (`PRV-CT-07`,
 `PRV-CT-15`, `PRV-CT-47`, Teilfälle aus `PRV-CT-98` bis `PRV-CT-100`, `PRV-CT-102`, `PRV-CT-114`, `PRV-CT-145`,
-`PRV-CT-151`, `PRV-CT-156`, `PRV-CT-210`, `PRV-CT-211` und `PRV-CT-220`)
+`PRV-CT-151`, `PRV-CT-156`, `PRV-CT-210`, `PRV-CT-211`, `PRV-CT-220` und, Istzustand, `PRV-CT-225`)
 
 **Verantwortlich:** —
 
@@ -75,7 +76,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Vorlage und Antwort:** `DriftHandler` mit den Angaben der Vorlage und der Wirkung jeder Antwort; V-1 bis
-      V-12 und V-22 bis V-31 sind grün, ihre Mutationen rot.
+      V-12, V-22 bis V-31 und V-37 sind grün, ihre Mutationen rot.
 - [ ] **Bestandslauf:** `DomainInventoryPort` mit Bearbeitung über die Schleife, Wiederaufnahme,
       Unvollständigkeit und Klassifikation; V-13 bis V-21 und V-32 bis V-36 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt die drei Antworten, wann erneut gefragt wird, was ein
@@ -179,6 +180,7 @@ nichts anderes, ist `inventory = COMPLETE` nachgewiesen (Vorspann von `SPEC-682`
 | V-30 Zweite Abweichung | B, `PRV-CT-210`, Zweite Abweichung | In derselben `desiredVersion`: eigene Vorlage, eigener Befund | Zweite Abweichung nicht vorgelegt |
 | V-31 Sperre der Ressource | B, `PRV-CT-210` | Eine neue Sollversion gleichzeitig mit `decide` entsteht erst nach dem Commit | Ressource erst nach `decide` gesperrt |
 | V-36 Sperre des Mandanten im Lauf | B, Zusatz nach `SPEC-301` Nr. 6 a) (1) | Sperre je (a) zwischen zwei Seiten, (b) nach der letzten Seite, vor Bericht, Ereignissen und Aufträgen; je `SUSPENDED` und `DELETION_PENDING`; danach Aufheben: kein weiteres Lesen; kein Bericht, kein Ereignis, kein Auftrag; nach dem Aufheben beginnt der Lauf von vorn und endet mit genau einem Bericht | Prüfung allein vor dem Lesen; Lauf setzt an der alten Seite fort |
+| V-37 Mehrere Einträge bei `EXCLUSIVE` | B, `PRV-CT-225`, Istzustand | `action` mit zwei Einträgen: Abweichung mit `UNKNOWN`, `RESTRICT` ändert nichts | `RESTRICT` setzt den Wert |
 | Nicht geführte Objekte bis slice-677 | B, Übergangsfall ohne Kennung | Lauf mit je einem nicht geführten Objekt mit `ownershipMarker` wahr, falsch und leer: `COMPLETE`, `foreign` ist 3, keines wird genannt oder geändert. In slice-677 ersetzt N-1 den Fall | Objekt mit wahrem Merkmal fehlt in der Zahl; Name im Audit |
 
 Dass `decide` weder `execute` noch `record` noch ein anderes System ruft, ist eine Pflicht der Fachdomäne und hat hier
@@ -203,8 +205,8 @@ slice-667.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-36 und den Übergangsfall gegen die Spezifikation gelesen;
-V-32 bis V-36 sind noch ungeprüft; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-37 und den Übergangsfall gegen die Spezifikation gelesen;
+V-32 bis V-37 sind noch ungeprüft; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md)
 liegt in `done/`. Über jede

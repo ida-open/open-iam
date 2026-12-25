@@ -150,7 +150,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | `SPEC-025`: Wertform des Suchwerts und von `change` | Q3; `change`: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), E5 |
 | `SPEC-456` Nr. 1: Kontext, `tenantId`; schreibt nichts | Q1, Q12, Q20; Q8 |
-| `SPEC-456` Nr. 1, `SPEC-238` Nr. 3 c), `REG-E2E-012`: abweichende `schemaVersion` (Text ausstehend, §4) | Q2 (e), Q21; `validate` und `evaluate`: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), V4 |
+| `SPEC-456` Nr. 1, `SPEC-238` Nr. 3 c), `REG-E2E-012`: abweichende `schemaVersion` | Q2 (e), Q21; `validate` und `evaluate`: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), V4 |
 | `SPEC-238` Nr. 3, erster Absatz: Kennung und `version`; Zusage je Attribut | Q3, Q13; Q5 |
 | a) Formen aller lesbaren Schlüssel; kein Tresoreintrag; kein Klartext | Q8; Q8, Q13; Q10 |
 | a) `addressUse` | Q11; Adresse einer Anfrage am Adapter: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
@@ -179,13 +179,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 1. [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
    `main`: Er ändert die Objektpfade, die diese Auswahl liest.
 2. Der Text zu `SPEC-025` und `SPEC-456` Nr. 3, nach dem `AttributeQuery.value` und `ProposedChange` dieselbe
-   Wertform tragen wie das Objekt (`ObjectValue`), liegt auf `main`. Er ist geprüft; die Freigabe des Nutzers steht aus.
-3. Der Satz zur abweichenden `schemaVersion` in `SPEC-456` Nr. 1 und `SPEC-238` Nr. 3 c) liegt auf `main`. Er ist
-   geprüft; die Freigabe des Nutzers steht aus.
+   Wertform tragen wie das Objekt (`ObjectValue`), liegt auf `main`; der Nutzer hat ihn am 2026-12-25 angenommen.
+3. Der Satz zur abweichenden `schemaVersion` in `SPEC-456` Nr. 1 und `SPEC-238` Nr. 3 c) liegt auf `main`; der
+   Nutzer hat ihn am 2026-12-25 angenommen.
 4. Kein Zweig eines Slice in `in-progress/` ändert gegenüber `main` `BlfModelComposition.kt` oder
    `Basiskomposition.kt` (`git diff --name-only main...<zweig>`), und kein Plan dort nennt sie in §3.
 
-Der Nutzer hat den Bau noch nicht freigegeben.
+Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Aufbau zu `SEC-29`:** Die fünf Principals mit ihrem Modell baut dieser Slice oder
 [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), wer zuerst baut; der andere nutzt

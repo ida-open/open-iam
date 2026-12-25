@@ -138,7 +138,7 @@ Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die C
 |---|---|
 | `E2E-020`: Aufrufe | M1, M3 bis M6 |
 | `E2E-020`: Kontext und Eingabe nennen verschiedene Mandanten | Ausnahme: [slice-796](slice-796-regelabhaengigkeiten-abfragen.md), A2; der Objektport nimmt den Mandanten allein im Kontext |
-| `E2E-020`: vor jedem Zugriff; Anweisungsprotokoll (Text ausstehend, §4) | M7 |
+| `E2E-020`: vor jedem Zugriff; Anweisungsprotokoll | M7 |
 | `E2E-020`: nach der Aufhebung; Mandant B | M5 |
 | `E2E-010`: Lesen, Ändern, Löschen | T1 |
 | `E2E-010`: Gleichheitsauswahl | Ausnahme: [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q18 |
@@ -160,11 +160,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-799](slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)
 liegt in `done/`; er ändert den Hauptcode, den M7 belegt. Beide Texte liegen auf `main`:
 
-1. `SPEC-126` und `SEC-29` (e) zu `OBJECT_REFERENCED`; der Text ist geprüft, die Freigabe des Nutzers steht aus.
-2. `SPEC-085` (`E2E-020`) und `SPEC-300` Nr. 3 zum Anweisungsprotokoll; der Text ist geprüft, die Freigabe des Nutzers
-   steht aus.
+1. `SPEC-126` und `SEC-29` (e) zu `OBJECT_REFERENCED`; der Nutzer hat den Text am 2026-12-25 angenommen.
+2. `SPEC-085` (`E2E-020`) und `SPEC-300` Nr. 3 zum Anweisungsprotokoll; der Nutzer hat den Text am
+   2026-12-25 angenommen.
 
-Der Nutzer hat den Bau noch nicht freigegeben. Den Aufbau der fünf Principals nutzt auch
+Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. Den Aufbau der fünf
+Principals nutzt auch
 [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md); wer zuerst baut, legt ihn an.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
