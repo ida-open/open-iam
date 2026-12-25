@@ -15,9 +15,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) und m) ·
 [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md).
 
-**Berührte Spec-Stellen:** `SPEC-994` Nr. 2 bis 6 und 8 bis 11 (`CNF-01`, `-02`, `-04`, `-05`, `-06`, `-08`) ·
-`SPEC-348` Nr. 1, 5, 6, 8 und 12 · `SPEC-383` · `SPEC-389` · `SPEC-443` · `SPEC-123` · `SPEC-129` · `ARC-088` — gelesen,
-nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-994` Nr. 2 bis 6 und 8 bis 11 (`CNF-01`, `-02`, `-04`, `-05`, `-06`, `-08`, `-09`) ·
+`SPEC-348` Nr. 1, 5, 6, 8 und 12 · `SPEC-383` · `SPEC-386` Nr. 6 · `SPEC-389` · `SPEC-443` · `SPEC-123` · `SPEC-129` ·
+`ARC-088` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -45,11 +45,13 @@ liest.
 Schutz, die die Vorschau zeigt. Der Nutzer hat die
 Verschiebung nach Angabe des Koordinators am 2026-12-25 bestätigt.
 
-**Entscheidung des Architects** (F-3; `SPEC-994` Nr. 3, der Text ist im Review): Der Kern liest Inhalt und Betroffene
+**Entscheidung des Architects** (F-3; `SPEC-994` Nr. 3 und 6, der Text ist geprüft,
+aber noch nicht freigegeben): Der Kern liest Inhalt und Betroffene
 über `StandContentSource`, einen Vertrag in `blf-api` je Modul, nicht je Art von Stand: Eine Kantenmenge setzt sich aus
 Relationen, Ruheeinträgen und vorgemerkten Zugriffen zusammen, eine Schutzlage aus zwei Beiträgen. Fehlt die Quelle
 eines komponierten Moduls, scheitert die Initialisierung; ist kein Modul der Art komponiert, bestätigt niemand. Dieselbe
-Quelle nennt mit `stands` die Zuweisungs- und Verknüpfungslagen ohne eigenen Träger.
+Quelle nennt mit `stands` die Zuweisungs- und Verknüpfungslagen ohne eigenen Träger. `approve` hält den Rechtezähler
+ausschließlich, ohne ihn zu erhöhen, und bestimmt die Stände danach neu.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -76,9 +78,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Sehen:** `list` und `preview` nennen allein Erlaubtes, und jeder Inhalt ist gezeigt oder die Vorschau endet (C1,
-      C2, C8, C9, C12 bis C14).
+      C2, C8, C9, C12 bis C16).
 - [ ] **Bestätigen:** `propose`, `approve`, `reject` und `withdraw` mit zwei Personen, Sperre und Audit (C1 bis C5,
-      C10).
+      C10, C17).
 - [ ] **Vorlage im Speicher:** höchstens eine offene je Gegenstand, je Mandant, gelöscht mit ihm (C6, C7, C11).
 
 ### Abnahme- und Closure-Pflichten
@@ -129,7 +131,7 @@ Mutationen):
 |---|---|---|---|---|
 | C1 | `CNF-01`: Objekt mit jeder Art seiner Stände, darunter eine Position ohne eigenen Träger | jeder Stand ohne `unknown`, mit W, V und F; Rolle allein an eine Identität ohne V und F | Unit | wie `CNF-01` |
 | C2 | `CNF-02`: Angebotslage und Schutzlage | bestätigt ohne Objekt; Betroffene ausgeschlossen | Unit | wie `CNF-02` |
-| C3 | `CNF-04` am Double: Schreibung zwischen Vorlage und Freigabe; zwei gleichzeitige Freigaben | Digest nach der Sperre; eine gelingt | Unit | Digest vor der Sperre gebildet |
+| C3 | `CNF-04` am Double mit Haltepunkt: a) `approve` wartet am Rechtezähler; b) ein Prozessschritt hält zwischen dem Lesen eines Werts und dem Lesen seiner Urhebermenge an, während `approve` läuft; c) zwischen Vorlage und Freigabe entsteht ein neuer Stand mit `unknown`; d) zwei gleichzeitige Freigaben | a) und b) `approve` wartet, bis der Schritt endet, und der Schritt liest `unknown`; c) `CAUSES_CONFIRMATION_CHANGED`; d) eine gelingt | Unit | Rechtezähler geteilt; Stände vor der Sperre bestimmt; Digest vor der Sperre gebildet |
 | C4 | `CNF-05`: Ausschlüsse der Personen und fehlende Rechte | `FOUR_EYES_VIOLATION` bzw. `ACCESS_DENIED`, je auditiert | Unit | je Prüfung: sie fehlt |
 | C5 | `reject`, `withdraw`, danach `approve`; V gesperrt oder ausgetreten | `CAUSES_CONFIRMATION_INVALID`; bei V bleibt die Vorlage offen | Unit | Vorlage bleibt nach `reject` offen |
 | C6 | `CNF-06`: dieselbe Kennung in zwei Mandanten; fremde Vorlage | B unverändert; `OBJECT_NOT_FOUND` bzw. ungültige Vorlage | Unit | Mandant nicht verglichen |
@@ -137,34 +139,39 @@ Mutationen):
 | C8 | `CNF-08`: Form der Anfrage je Gegenstand; Filter und Seiten von `list` | genau die erlaubten Gegenstände | Unit | wie `CNF-08` |
 | C10 | Wiederholung mit derselben `commandId`; `approve` mit verändertem Inhalt | dieselbe Antwort; `CAUSES_CONFIRMATION_CHANGED`, Vorlage beendet | Unit | Handlung zweimal ausgeführt |
 | C11 | Löschen des Mandanten; Rollback; Upgrade einer Datenbank ohne die Tabelle | keine Vorlage bleibt; nichts bestätigt; Bestand unverändert | Integration | Tabelle fehlt in der Löschung |
-| C9 | Kantenmenge mit Relation, Ruheeintrag und vorgemerktem Zugriff aus zwei Quellen; Schutzlage, die je eine der beiden Quellen nennt | alles gezeigt und im `previewDigest`; geschützt, wenn eine sie nennt | Unit | allein die erste Quelle gefragt |
-| C12 | Identität der Einrichtung mit beendeter Zuweisung und mit Verknüpfung, je ohne Träger | beide gezeigt und bestätigt; eine Rolle ohne je bestandene Zuweisung fehlt | Unit | `stands` nicht gerufen |
-| C13 | Quelle eines komponierten Moduls fehlt; `Offers` mit `unknown` ohne komponiertes `open-iam-access`; Quelle fällt aus | `PORT_NOT_CONFIGURED` bei der Initialisierung; ebenso bei `preview`, `propose` und `approve`; Fehler, keine leere Vorschau | Unit | fehlende Quelle gilt als leerer Inhalt |
-| C14 | Aufrufer ohne Leserecht an einem von zwei Einträgen einer Quelle; Betroffener allein über einen vorgemerkten Zugriff | `ACCESS_DENIED` ohne Teilinhalt; `FOUR_EYES_VIOLATION` | Unit | Eintrag still ausgelassen; `identities` nicht geprüft |
+| C9 | `CNF-09`: Kantenmenge mit Relation, Ruheeintrag und vorgemerktem Zugriff aus zwei Quellen, in beiden Reihenfolgen der Bindung | alles gezeigt, gleicher `previewDigest` | Unit | allein die erste Quelle gefragt; Reihenfolge der Bindung im Digest |
+| C12 | Identität der Einrichtung mit beendeter Zuweisung und mit Verknüpfung, je ohne Träger; eine zweite ohne Verknüpfung | beide gezeigt und bestätigt; eine Rolle ohne je bestandene Zuweisung und die fehlende Verknüpfung stehen nicht darin | Unit | `stands` nicht gerufen |
+| C13 | `CNF-09`: Quelle eines komponierten Moduls fehlt; `Offers` mit `unknown` ohne komponiertes `open-iam-access`; Quelle fällt aus | `PORT_NOT_CONFIGURED` bei der Initialisierung; ebenso bei `preview`, `propose` und `approve`; Fehler, keine Vorschau | Unit | Ausfall oder fehlende Quelle gilt als leer |
+| C14 | `CNF-09`: Aufrufer ohne Leserecht an einem von zwei Einträgen einer Quelle | `ACCESS_DENIED` ohne Teilinhalt | Unit | Eintrag still ausgelassen |
+| C15 | `CNF-09`: dieselben Kennungen in A und B, dazu eine allein in B und eine unbekannte | unter A allein der Inhalt von A, für die beiden letzten leere Angaben | Unit | Quelle ohne Mandant |
+| C16 | Schutzlage, die je eine der beiden Quellen nennt | geschützt, wenn eine sie nennt | Unit | allein die erste Quelle gefragt |
+| C17 | Betroffener allein über einen vorgemerkten Zugriff; Betroffener allein über einen Wert des geschützten Attributs bzw. als Ende einer Beziehung der angebotenen Art, den keine Quelle nennt | je `FOUR_EYES_VIOLATION`; der Kern liest dafür allein die Identitäten der eigenen Person | Unit | `identities` nicht geprüft; Ausschluss allein nach `identities` |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
 | `SPEC-994` Nr. 2: Port, Seiten, höchstens eine offene | C7, C8 |
-| Nr. 3: Vorschau und Digest | C1, C2, C9, C10, C12, C13 |
+| Nr. 3: Vorschau und Digest; Inhalt aus Modulen | C1, C2, C10; C9, C12 bis C16 |
+| ebenda: Umsetzung im führenden Modul, soweit es seine Daten noch nicht baut | Ausnahme: Angebote [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md), Ende des Schutzes [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) |
 | Nr. 4: Berechtigung | C4, C8, C14 |
-| Nr. 5: zwei Personen | C2, C4, C5, C14 |
-| Nr. 6: Reihenfolge der Freigabe | C3, C5, C10; die echte Sperre: Ausnahme, [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
+| Nr. 5: zwei Personen | C2, C4, C5, C17 |
+| Nr. 6: Reihenfolge der Freigabe, Rechtezähler ausschließlich (`SPEC-386` Nr. 6) | C3, C5, C10; die echte Sperre: Ausnahme, [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
 | Nr. 7 | Ausnahme: [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
 | Nr. 8: beide sind Urheber | C1; im Durchstich: Ausnahme, [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md) |
 | Nr. 9: Audit und Mandant | C4, C5, C6, C11; Restore: Ausnahme, [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md) |
 | Nr. 10: ohne Identitätsverwaltung | C4 |
-| [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md), Fitness Function (`make test`) | C1 bis C6, C8; `CNF-03`: Ausnahme, [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
-| DoD Sehen / Bestätigen / Vorlage im Speicher | C1, C2, C8, C9, C12 bis C14 / C1 bis C5, C10 / C6, C7, C11 |
+| [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md), Fitness Function (`make test`) | C1 bis C6, C8, C9; `CNF-03`: Ausnahme, [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
+| DoD Sehen / Bestätigen / Vorlage im Speicher | C1, C2, C8, C9, C12 bis C16 / C1 bis C5, C10, C17 / C6, C7, C11 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Der Text des Architects zu `SPEC-994` Nr. 3 ist geprüft und steht auf
-`main` (am 2026-12-25 noch im Review), und ein Planreview dieses Slice ist eingearbeitet.
+**Einplanung** (`open` → `next`): Der Text des Architects zu `SPEC-994` Nr. 3 und 6
+ist vom Nutzer freigegeben und steht auf `main` (am 2026-12-25 geprüft, aber noch nicht freigegeben), und ein Planreview
+dieses Slice ist eingearbeitet.
 
 **Start** (`next` → `in-progress`): [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `DefaultAuthorizationStep.kt` (Ort: die Pläne in
@@ -176,8 +183,8 @@ liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `DefaultAuthorizatio
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Die Umsetzungen in den IAM-Modulen (C9, C12) gehen als eigener Slice direkt danach,
-  vor [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
+- `in-progress` → `next` (zu groß): Die Umsetzungen in den IAM-Modulen (C9, C12, C16) gehen als eigener Slice direkt
+  danach, vor [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
 - `in-progress` → `open` (blockiert): Zu einer Art von Stand nennt kein Modul Inhalt oder Betroffene; der Architect
   entscheidet.
 

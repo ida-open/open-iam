@@ -60,7 +60,8 @@ Modul bildet Drossel, Ursache oder Abbruch selbst.
 
 - Kein Lauf des Prozesskerns und keine nicht ladbare Instanz —
   [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md).
-- Kein Wiederanlauf nach `java.lang.Error` — [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+- Kein Wiederanlauf nach `java.lang.Error` und kein Lauf der übrigen Mandanten nach einem `Error` —
+  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - An `RULE_ACTIVATION` und `PROVISIONING_ORDER` ändert sich allein der Lauf über alle Mandanten und die Meldung; ihre
   Buchung je Einheit bleibt. `RuleActivationWork` reicht dafür den Code des nicht ladbaren Stands an `TenantRun` statt
   ihn selbst in `PERSISTENCE_UNAVAILABLE` umzusetzen; das Ereignis der Abweisung bleibt.
