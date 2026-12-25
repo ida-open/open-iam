@@ -104,7 +104,7 @@ class ModuleRegistryPostgresTest {
 
     /**
      * Die Bindung der Referenzkomposition trägt gegen den Nachweis ihrer Ersteinrichtung aus. Ohne ihn bleibt auch das
-     * leere Modul eingetragen.
+     * leere Modul eingetragen; mit dem wieder eingesetzten Nachweis wird dasselbe Modul ausgetragen.
      *
      * @spec SPEC-428 Nr. 8 b) · Austragen allein bei nachgewiesener Leere über alle Mandanten
      * @spec SPEC-256 Nr. 1 · Nachweis der Ersteinrichtung aus denselben Artefakten wie die Komposition
@@ -136,12 +136,13 @@ class ModuleRegistryPostgresTest {
                         ObjectInstance(tenant, UUID.randomUUID(), snapshot.typeId, snapshot.version, 1, emptyMap()))
                 }
                 assertEquals(Deregistration.IN_USE, modules.deregister("referenzanwendung"))
-                assertEquals(Deregistration.DEREGISTERED, modules.deregister("werkstatt-typen"))
-                DriverManager.getConnection(url).use { connection ->
-                    connection.createStatement().use { it.execute("DELETE FROM blf_installation_module_origin") }
-                }
-                modules.register()
+                execute(url, "CREATE TABLE nachweis_kopie AS TABLE blf_installation_module_origin")
+                execute(url, "DELETE FROM blf_installation_module_origin")
                 assertEquals(Deregistration.IN_USE, modules.deregister("werkstatt-typen"))
+                assertTrue(registered(url, "werkstatt-typen"))
+                execute(url, "INSERT INTO blf_installation_module_origin SELECT * FROM nachweis_kopie")
+                assertEquals(Deregistration.DEREGISTERED, modules.deregister("werkstatt-typen"))
+                assertFalse(registered(url, "werkstatt-typen"))
                 assertEquals(ModuleBinding.Complete, modules.deletionBinding())
             }
         }
@@ -171,6 +172,17 @@ class ModuleRegistryPostgresTest {
                     assertTrue(app.durableMarkLedger.closed(tx, tenant, entry.category, entry.markId))
                 }
             }
+        }
+    }
+
+    private fun execute(url: String, sql: String) {
+        DriverManager.getConnection(url).use { connection -> connection.createStatement().use { it.execute(sql) } }
+    }
+
+    private fun registered(url: String, artifact: String) = DriverManager.getConnection(url).use { connection ->
+        connection.prepareStatement("SELECT 1 FROM blf_installation_module WHERE module_name = ?").use { statement ->
+            statement.setString(1, artifact)
+            statement.executeQuery().use { it.next() }
         }
     }
 
