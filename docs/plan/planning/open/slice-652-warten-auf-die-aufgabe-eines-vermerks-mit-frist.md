@@ -52,7 +52,7 @@ unbegrenzt aufschieben; die Frist braucht den Beleg einer fremden Änderung und 
 - Kein Schreiben von `startRevision` und `ownWrites` —
   [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md).
 - Kein Warten auf gewöhnliche Aufträge und keine Signale dazu —
-  [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md).
+  [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md).
 - Keine Änderung an Vermerken, ihren Beiträgen und Aufgaben —
   [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) bis
   [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md).
@@ -102,7 +102,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`: Abfrage aus [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md); ihr Port in `blf-api`, `signaturstand.txt` | update | Aufgabe des Vermerks, ihr letzter Ausgang, Beiträge und offene Einträge je Stufe |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`: Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md); ihr Port in `blf-api`, `signaturstand.txt` | update | Aufgabe des Vermerks, ihr letzter Ausgang, Beiträge und offene Einträge je Stufe |
 | Feststellung aus [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) (`blf-process`), `ProcessStandwahl.kt` | update | Beleg aus `startRevision` und `ownWrites`; Urheber der fremden Änderungen |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt`, `ProcessTransitions.kt` | update | `blockWaits` zählen und bei neuem Schritt auf 0 setzen; Logeintrag am Ende des Wartens |
 | neue Klasse für W1 bis B5 in `blf-process`; Fall zur Abfrage in `blf-engine` und im Testkit | neu / update | Zellen der Stufe Unit |
@@ -145,7 +145,7 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | (7) am `EVALUATE_RULE`: (4) und (5) gelten ebenso | T1 je am Regelschritt und am Befehl |
 | `SPEC-124`: `blockWaits` zählt, Neubeginn, fehlend gilt 0; Logeintrag ohne Zählung am Ende | T1, T2 |
 | `SPEC-124`: fehlt eines der Felder, gilt der Beleg nicht | B5 |
-| `SPEC-401` Nr. 4 h), achtens | W1 bis W3; seine Signale [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) W6 |
+| `SPEC-401` Nr. 4 h), achtens | W1 bis W3; seine Signale [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) W6 |
 | `SPEC-401` Nr. 4 h), neuntens bis zwölftens, hier getragene Teile | B1, B2; T1, T2; T3 bis T5, B3; B4, B5; übrige Teile: Tabelle in §1 von [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Neuntens“, Teile „vor dem Auslöser“ und „Stand ohne die Stelle“ (`make test`, `make e2e-embedded`) | B2, B1 |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zehntens: Person verzögert“ · „Zehntens: Dritter“ (`make test`, `make e2e-embedded`) | T1, T2 · T1 mit V |
@@ -164,9 +164,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) und
 [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) liegen in `done/`, damit alle Vorgänger
 ([slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
-[slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](slice-648-entzug-im-zweifel.md),
-[slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md)), und kein Slice in `in-progress/`
-nennt in §3 `ProcessStandwahl.kt` oder `ProcessKernel.kt`.
+[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](slice-648-entzug-im-zweifel.md),
+[slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md)), und kein Slice in `in-progress/` nennt
+in §3 `ProcessStandwahl.kt` oder `ProcessKernel.kt`.
 
 **Bindung nach außen:** Dieser Slice liegt vor dem ersten Release in `done/`.
 

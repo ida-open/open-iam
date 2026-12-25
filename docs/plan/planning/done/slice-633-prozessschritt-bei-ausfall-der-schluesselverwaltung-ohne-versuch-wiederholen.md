@@ -193,7 +193,7 @@ Geänderte Fälle tragen `@spec`; der neue Name eines Falls steht unter „Fall 
 | `SPEC-124`: neuer Schritt und gezählter Versuch setzen auf 0; Bestandsinstanz 0; neue Instanz 0 | D5, D9 |
 | `SPEC-124`: keine Höchstzahl | D1, D4 |
 | `SPEC-124`, `SPEC-684`, `SPEC-128`: Zähler und Log je Durchlauf wegen eines Fehlers | D8 |
-| `SPEC-124`, `SPEC-684`: `RECALCULATION_PENDING` beim langen Warten auf eine Neuberechnung | nicht dieser Slice; [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) und [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| `SPEC-124`, `SPEC-684`: `RECALCULATION_PENDING` beim langen Warten auf eine Neuberechnung | nicht dieser Slice; [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
 | `SPEC-382` Nr. 7: Prozessschritt bei Policy-Codes mit der Wartezeit aus `stepDeferrals` | D3 |
 | `SPEC-401` Nr. 3 e): Abweisung mit diesem Code erfasst je Durchlauf ihr Ereignis; jede andere zählt | D7, D6 |
 | `SPEC-454` Nr. 3 c): `WAIT` mit der Wartezeit | D3 am Ergebnis von `advance` |
