@@ -1413,9 +1413,9 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
-| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
-| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
+| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
+| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
 
 ## Festlegungen eines Werkzeugs
 
