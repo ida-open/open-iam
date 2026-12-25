@@ -47,8 +47,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - `make gates` und `make keycloak-e2e-embedded` bestehen auf diesem Stand. Eine Objektänderung über einen
   Relationspfad löst Neuberechnung und Rollenzuweisung aus. Nach einer weiteren Änderung entfällt die
   Rolle. PostgreSQL belegt Wert, Aufträge und korrelierte Audit-Ergebnisse. Keycloak belegt die Rolle und
-  ihren Entzug. [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) liefert das Fixture E2E-042
-  mit beiden Outbox-Ausgangszuständen
+  ihren Entzug. [slice-768](open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) liefert den Fall am
+  Kern und das Fixture E2E-042 mit beiden Outbox-Ausgangszuständen
   und den Orakeln zu Nachholen, Recht und verspätetem Prozessereignis.
   [slice-290](open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) belegt SEC-05
   (a)–(f) am produktiven Einstieg der Basiskomposition. Die verteilten Läufe folgen in
@@ -84,7 +84,8 @@ vergessen wird.
 | [slice-296](in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) | Deklarierte Prozessereignisse erzeugen | SPEC-402, SPEC-462, SPEC-465 |
 | [slice-280](in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | Schlüsselabgleich und Anlage der Pseudonymisierungsläufe | SPEC-236, SPEC-241, SPEC-495 |
 | [slice-602](done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) | Ziel nur mit handelndem Principal entfernen | SPEC-357, SPEC-368, SPEC-440, [ADR-0161](../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) |
-| [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy im Referenzweg | SPEC-382, SPEC-384 |
+| [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy in jeder Komposition mit Rolle | SPEC-382, SPEC-384 |
+| [slice-768](open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) | Nachholen nach verspätetem Ereignis am Kern belegen | SPEC-083, SPEC-085 |
 | [slice-434](in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) | Speicherantworten und Sperren der Objektpfade der Engine bauen (Nr. 3, 4, 5, 7, 17) | SPEC-172, SPEC-235, SPEC-236, SPEC-386, SPEC-388, SPEC-440, SPEC-441 |
 | [slice-561](open/slice-561-angebotslage-und-staende-der-waechter-bauen.md) | Angebotslage und Stände der Wächter bauen | SPEC-366, SPEC-402, SPEC-440, SPEC-441, [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
 | [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
@@ -107,8 +108,10 @@ vergessen wird.
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Bestätigung von Ständen mit unbekannten Urhebern bauen | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) | Urheber über berechnete Attribute zählen | SPEC-401, SPEC-004 |
 | [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) | Neuberechnung vor der Standwahl abwarten | SPEC-401, SPEC-124 |
-| [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | Schreibbindung und Austragung von Modulen bauen | SPEC-428, SPEC-441, SPEC-299 und PERS-CT-30 |
+| [slice-771](open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) | Herkunft der Modultabellen im Installationsstand nachweisen | SPEC-256, SPEC-428 |
+| [slice-772](open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) | `ModuleUseStore` mit Vertragsfall und PostgreSQL-Adapter bauen | SPEC-441 und PERS-CT-30 |
 | [slice-316](open/slice-316-explizite-archivabschaltung-anbinden.md) | Explizite Archivabschaltung und Wiederanschluss | SPEC-352, SPEC-411, SPEC-428 |
+| [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | Schreibbindung und Austragung von Modulen bauen | SPEC-428, SPEC-256 |
 | [slice-312](open/slice-312-produktive-prozessausdruecke-anbinden.md) | Produktive Prozessausdrücke | SPEC-457, SPEC-460, SPEC-462 |
 | [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) | Regel-Szenarien zu fehlenden Werten und Validierungen | SPEC-466 |
 | [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
@@ -444,7 +447,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Slice 301 bindet die Wächter und Teilnehmer am Identity-Objektpfad. Zusammen mit der lesenden Policy
   aus Slice 294 sind die drei Slices Voraussetzungen für Slice 291.
   Slice 300 bindet die Zuweisungsschranke und den Entzug an dessen
-  Rechtevergleich. Slice 073 führt anschließend den gemeinsamen Rollenweg in PostgreSQL und Keycloak.
+  Rechtevergleich. Slice 073 führt anschließend, nach slice-296, den Rollenweg in PostgreSQL unter der ausgelieferten
+  Policy; [slice-768](open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) folgt ihm. Den Weg bis
+  Keycloak unter der Policy trägt
+  [slice-769](open/slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md) in
+  `wave-017-natives-image`, weil er `account` braucht; der Closure-Trigger verlangt Rolle und Entzug in Keycloak, nicht
+  die Policy auf diesem Weg.
 - Slice 321 bindet Löschen und Relationsbefehle an den Rechtevergleich aus Slice 291 und geht Slice 073 voraus.
   Slice 322 belegt auf Slice 291 und Slice 321 die übrigen Quellen eigener Vorteile.
   [slice-370](done/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) folgt auf
@@ -579,6 +587,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   laufen je in Folge; ein Strang hält einen anderen nicht an, außer wo eine Datei geteilt ist (Ort: §3 der Pläne).
   - `blf-policy` und `blf-model`: slice-365 (nach slice-391 und slice-362) → slice-375 → slice-377 → slice-366; dieser
     ändert keinen Hauptcode und darf neben slice-296, slice-280 und slice-434 laufen.
+  - `Basiskomposition.kt`: [slice-280](in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) (sein
+    letzter Schritt) → [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) →
+    [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
+    [slice-316](open/slice-316-explizite-archivabschaltung-anbinden.md) →
+    [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md); slice-073 und slice-615 dürfen
+    tauschen. slice-296 liegt vor allen auf `main`.
+  - Module austragen: slice-296 →
+    [slice-771](open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) →
+    [slice-772](open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) →
+    [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), dieser auch nach slice-316. Die
+    ersten zwei ändern `Basiskomposition.kt` nicht; slice-771 erzeugt seine DDL-Stände erst nach dem Merge von
+    slice-280.
   - Regelausdrücke: [slice-528](done/slice-528-objektbefehle-eines-prozesses-anbinden.md) → slice-308.
     Nach der Integration von 564 kann 308 disjunkten Produktionscode im eigenen Arbeitsbaum umsetzen und
     die Nachweise vorbereiten. Der Startabgleich und die Meldung neuer Abnahmeforderungen stehen in 308 §4.
@@ -630,14 +650,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     ([ADR-0167](../adr/0167-ende-des-wartens-bei-fremder-aenderung.md)), dann nebeneinander:
     slice-651, slice-633 und slice-582 → [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
     dieser auch nach slice-296 und slice-434, → [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
-    dieser auch nach slice-280 und nach drei Festlegungen des Architects;
+    dieser auch nach slice-280;
     slice-617, slice-317 und slice-635 → [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
     [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. Die
     letzten Teile liegen in `wave-014-nachtraege-am-kern`:
     [slice-643](open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) braucht die Quellmengen aus
     slice-581, [slice-653](open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) folgt auf slice-641,
     [slice-652](open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) braucht ihn und die Aufgaben der
-    Vermerke aus slice-627.
+    Vermerke aus slice-627, und [slice-773](open/slice-773-warten-ueber-zwischenwerte-mit-frist.md) (Zwischenwerte)
+    folgt ihm.
   - Tresorlesung mit Sperre: slice-582 →
     [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-740.
     slice-317 → [slice-650](done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und

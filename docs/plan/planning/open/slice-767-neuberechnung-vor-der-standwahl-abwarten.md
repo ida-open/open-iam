@@ -17,9 +17,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (vierter Bauschritt,
 erster Teil) · [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 2 (ohne Frist)
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (4) und (7) · `SPEC-124` (`stepDeferrals`) · `SPEC-386` Nr. 8 e) und
-Nr. 9 a) (3) · `SPEC-454` Nr. 3 c) · `SPEC-004` h) · `SPEC-128` · `SPEC-684` · `SPEC-441` Nr. 6 — gelesen, nicht
-geändert.
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (4) und (7) und h), fünftens · `SPEC-004` (`lastCode`), e) und j) ·
+`SPEC-441` Nr. 9 (`PERS-CT-24`) · `SPEC-124` (`stepDeferrals`) · `SPEC-386` Nr. 8 e) und Nr. 9 a) (3) · `SPEC-454` Nr. 3
+c) · `SPEC-004` h) · `SPEC-128` · `SPEC-684` · `SPEC-441` Nr. 6 — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -49,9 +49,10 @@ Logeintrag bei Fehlern stehen seit
 [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
 `unfinished`, `openActivations` und `openCauses` stehen am Speicher samt Vertragsfällen.
 
-**Offen, der Architect klärt es** (F-1 bis F-3 des Reviews): wo steht, womit der letzte Durchlauf eines Auftrags endete;
-ob der Schritt über berechnete Zwischenwerte in jeder Stufe wartet; ob eine Aktivierung zählt, die die Regel gleich
-lässt.
+**Festgelegt:** Womit der letzte Durchlauf endete, nennt `lastCode` am Auftrag (`SPEC-004`). Welche Regeln eine
+Aktivierung einführt oder ändert, nennt `attributeIds` ihres Aktivierungsauftrags. Über Zwischenwerte wartet der
+Schritt in jeder Stufe, soweit deren Einträge einen Beitrag der eigenen Schreibung nennen, bei fremder Änderung mit
+Frist; das baut [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) (beide `SPEC-401` Nr. 4 a) (4)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -70,6 +71,14 @@ lässt.
   davor.
 - Keine Ausnahme nach zwei Unterschriften — die Auswahl nach `SPEC-402` Nr. 9 baut
   [slice-530](slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md); die Zelle dazu steht dort.
+- Kein Warten auf die Einträge und Folgeaufträge eines Zwischenwerts und keine Unterscheidung nach `attributeIds` —
+  [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md): `contributions` entsteht mit
+  [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md), `ownWrites` mit
+  [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md), `attributeIds` mit
+  [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md). Bis dahin gilt die Regel für den
+  Bestand: Ein Eintrag ohne `contributions` hält nicht auf, und jede Aktivierung für den Typ des Attributs aus dem Paket
+  seiner Regel zählt. Ist der erste Auftrag fertig und der für das gelesene Attribut noch offen, entscheidet der Schritt
+  deshalb wie heute mit dem alten Wert. Dieser Slice macht das nicht schlechter und nicht besser.
 
 ## 2. Definition of Done
 
@@ -82,9 +91,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Warten:** Der Schritt trifft am `APPLY_COMMAND` und am `EVALUATE_RULE` keine Wahl, solange die Neuberechnung
       nach `SPEC-401` Nr. 4 a) (4) aussteht; er wird ohne Versuch und mit wachsender Wartezeit wiederholt (W1, W2, W5,
-      W7, W10 bis W17).
+      W7, W10 bis W13, W15 bis W17, W20).
 - [ ] **Kein Warten:** Auf Aufträge in Quarantäne und nach `POLICY_LIMIT_EXCEEDED` wartet er nicht, und ihre Urheber
-      zählen für beide Kandidaten (W3, W4).
+      zählen für beide Kandidaten; dasselbe gilt nach erschöpften Versuchen mit abgelaufener Lease. `lastCode` nennt,
+      womit der letzte Durchlauf endete (W3, W4, W18, W19).
 - [ ] **Sichtbar:** Ein lange wartender Prozess zählt in `blf.process.step.deferred` mit `RECALCULATION_PENDING`, mit
       Logeintrag (W6).
 
@@ -123,7 +133,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/` (neue Klasse) | neu | Warten: Entscheidung und Signal außerhalb von `ProcessKernel`, der nahe an der Grenze von 600 Zeilen steht (`SPEC-178` bis `SPEC-181`) |
 | `ProcessKernel.kt`, `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `StepFailure.kt`, `StepDeferralSignals.kt` ebenda | update | Aufruf vor der Wahl und vor dem Regelergebnis, Buchung ohne Versuch, Grenze |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`: Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), ihr Port in `blf-api` | update | offene Einträge, Aktivierungsauftrag und Aufträge je Objekt |
-| `Persistence.kt` in `blf-api`, Speicher in `blf-persistence-postgresql` und Testkit, neutrales Schema und DDL-Stände, Vertragsfall, `signaturstand.txt` | update | letzter Ausgang eines Auftrags: Festlegung folgt (§4) |
+| `Persistence.kt` in `blf-api`, Speicher in `blf-persistence-postgresql` und Testkit, neutrales Schema und DDL-Stände, Vertragsfall, `signaturstand.txt` | update | `lastCode` am Auftrag (`SPEC-004`), Spalte optional, `PERS-CT-24` |
+| `RecalculationRunner.kt` in `blf-engine` | update | `lastCode` setzen und entfernen |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Abfrage an den Prozesskern |
 | `ProcessStepDeferralTest`, `ProcessDeferralWorld`, neue Klasse in `blf-process` | update / neu | W6, W7, W10 und W17 erweitern den Bestand; übrige Zellen der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Zellen der Stufe E2E |
@@ -139,22 +150,25 @@ gesperrte Stand):
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | W1 | eigene Schreibung; der offene Eintrag in `RecalculationStore` nennt noch keine Aufträge; Auftrag `PENDING`; `IN_PROGRESS`; je am `APPLY_COMMAND` und am `EVALUATE_RULE` mit altem, bestimmtem Wert | keine Wahl und kein Regelergebnis, `WAIT`; danach Ergebnis mit dem neuen Wert | Unit | je Stand: er gilt als fertig; allein `APPLY_COMMAND` wartet |
-| W2 | a) Aktivierung führt die Regel ein bzw. ändert sie; Auftrag für den Typ offen; danach Auftrag am Objekt offen; fertig (Fall fünftens); b) Aktivierung des Pakets, die die Regel gleich lässt | a) wartet; wartet; U erhält die Rolle nicht; b) Festlegung folgt (§4) | Unit, E2E | Wahl vor der Neuberechnung; `causes` des Auftrags fehlen |
+| W2 | a) Aktivierung führt die Regel ein bzw. ändert sie; Auftrag für den Typ offen; danach Auftrag am Objekt offen; fertig (Fall fünftens); b) Aktivierungsauftrag ohne `attributeIds`, dessen Stand die Regel gleich lässt | a) wartet; wartet; U erhält die Rolle nicht; b) wartet, bis Typauftrag und Auftrag am Objekt fertig sind | Unit, E2E | Wahl vor der Neuberechnung; `causes` des Auftrags fehlen; Aktivierung ohne `attributeIds` übergangen |
 | W3 | Auftrag in `QUARANTINED` | wartet nicht, `causes` zählen für O und N | Unit, E2E | wartet; `causes` zählen nur für N |
-| W4 | letzter Durchlauf endete mit `POLICY_LIMIT_EXCEEDED`, auch während der Wiederholung in `IN_PROGRESS`: a) aus einer Aktivierung, ohne eigene Schreibung, O trägt einen Entzug; b) aus einer eigenen Schreibung | wartet nicht; a) Entzug nach (7); b) gezählter Versuch, keine Zuweisung; `causes` des Auftrags zählen; woran der Schritt den letzten Ausgang erkennt: Festlegung folgt (§4) | Unit | wartet; Ausgang bei der Übernahme gelöscht |
+| W4 | `lastCode` ist `POLICY_LIMIT_EXCEEDED`, auch während der Wiederholung in `IN_PROGRESS`: a) aus einer Aktivierung, ohne eigene Schreibung, O trägt einen Entzug; b) aus einer eigenen Schreibung | wartet nicht; a) Entzug nach (7); b) gezählter Versuch, keine Zuweisung; `causes` des Auftrags zählen | Unit | wartet; `lastCode` bei der Übernahme gelöscht |
 | W5 | ausstehende Neuberechnung aus fremder Schreibung an einer Quelle ohne Zwischenwert; für ein nicht gelesenes Attribut; für ein anderes Objekt; Aktivierung eines anderen Pakets | wartet nicht | Unit | jeder offene Auftrag hält an |
 | W6 | mehr Durchläufe als die Höchstzahl der Versuche; war `stepDeferrals` aus einem anderen Grund schon 8, zählt der erste wartende Durchlauf | `RUNNING`, `stepAttempts` gleich, `stepDeferrals` wächst, Wartezeit bis 300 s; bis zum achten Durchlauf bleibt `blf.process.step.deferred` 0 ohne Logeintrag, ab dem neunten (Backoff vor dem Jitter 300 s) je Durchlauf 1 mit `RECALCULATION_PENDING` und Logeintrag | Unit | zählt als Versuch; zählt vom ersten Durchlauf an; zählt nie; Grenze mit Jitter bestimmt |
 | W7 | Neuberechnung endet wiederholt mit `POLICY_UNAVAILABLE` | Schritt wartet und entscheidet nicht; Signal der Neuberechnung: Bestand aus slice-642 | Unit | Schritt entscheidet mit dem alten Wert |
 | W10 | Lease inzwischen vergeben; Abbruch während des Wartens | keine Buchung; Abbruch wirkt | Unit | Buchung ohne Prüfung der Lease |
 | W11 | N liest das Attribut unbestimmt, O trüge einen Entzug, je am `EVALUATE_RULE` und am `APPLY_COMMAND`: Aktivierungsauftrag offen; danach fertig, das Attribut bestimmt; danach fertig, weiter unbestimmt | wartet ohne Entzug; Wahl mit dem neuen Wert; Entzug nach (7) | Unit | (7) gilt vor dem Warten; allein `APPLY_COMMAND` wartet |
 | W12 | gewöhnlicher Auftrag aus der eigenen Schreibung offen, dazu eine fremde Änderung, mehr als acht Durchläufe | wartet weiter, `blockWaits` bleibt ohne Wert | Unit | die Frist gilt für jeden Auftrag |
-| W13 | `s` geschrieben, `m` aus `s`, `k` aus `m`; der erste Auftrag ist fertig, der Eintrag von `m` ohne Aufträge, dann der Auftrag für `k` offen; einmal in einem Paket, einmal in zweien | Festlegung folgt (§4) | Unit | Festlegung folgt (§4) |
-| W14 | wie W13, `m` ändert sich nicht | Festlegung folgt (§4) | Unit | Festlegung folgt (§4) |
+| W13 | `s` geschrieben, `m` aus `s`, `k` aus `m`, je am selben Objekt und mit `m` an einem verbundenen Objekt; der Auftrag, der `m` rechnet, in `PENDING`; in `IN_PROGRESS` | wartet, obwohl der Auftrag `k` nicht nennt | Unit | allein Aufträge für `k` halten an |
 | W15 | `EVALUATE_RULE`: Die Neuberechnung schreibt fest, nachdem der Schritt den Wert las und bevor er nach offenen Aufträgen fragt | kein Ergebnis aus dem alten Wert | Unit, E2E | Wert vor der Abfrage gelesen |
 | W16 | Regelschritt mit altem Wert, dessen `BRANCH` ans Ende führt; mit dem neuen Wert folgt `END_ASSIGNMENT` | die Rolle endet | Unit | Ergebnis ohne Warten festgehalten |
 | W17 | während des Wartens wird der Mandant gesperrt und wieder freigegeben | keine Buchung, `stepDeferrals` unverändert; danach läuft der Schritt weiter | Unit | Warten im gesperrten Mandanten gebucht |
+| W18 | Neuberechnung endet a) mit `POLICY_UNAVAILABLE`, b) mit `POLICY_LIMIT_EXCEEDED`, c) nach b) mit einem gezählten Fehler, d) nach b) mit `COMPLETED`; e) nach b) Übernahme und Ablauf der Lease; f) nach b) Quarantäne und Wiederaufnahme; g) nach b) mit a) | `lastCode` a) und b) der Code; c), d) und f) fehlt; e) bleibt `POLICY_LIMIT_EXCEEDED`; g) `POLICY_UNAVAILABLE` | Unit, `PERS-CT-24` in beiden Speichern | je Übergang: Feld bleibt bzw. geht verloren |
+| W19 | Versuche erschöpft, Lease abgelaufen, die Prüfung des letzten Versuchs endet mit a) `POLICY_LIMIT_EXCEEDED`, b) `POLICY_UNAVAILABLE`: Der Auftrag bleibt `IN_PROGRESS` ohne neuen Commit; c) Gegenprobe: Versuche erschöpft, Lease läuft noch | a) und b) wartet nicht, `causes` zählen für O und N wie in W3; c) wartet | Unit | wartet auf jeden Auftrag in `IN_PROGRESS`; allein `attempts` geprüft |
+| W20 | zwischen zwei Abfragen des Schritts a) legt der Worker die letzten Aufträge einer Aktivierung an und schließt sie ab, b) nennt der offene Eintrag seine Aufträge | je wartet; kein Ergebnis aus dem alten Wert | Unit | Aufträge vor Aktivierungsauftrag bzw. Eintrag abgefragt |
 
-Der Schritt fragt zuerst, ob eine Neuberechnung aussteht, und liest danach den Wert. Am `APPLY_COMMAND` liegt beides
+Der Schritt fragt zuerst, ob eine Neuberechnung aussteht, und liest danach den Wert; dabei fragt er den offenen
+Eintrag bzw. den Aktivierungsauftrag vor den Aufträgen daraus. Am `APPLY_COMMAND` liegt beides
 unter der Objektsperre. Das Warten hält keine Sperre: Die Transaktion rollt zurück, eine zweite bucht die
 Wiederholung. Keine Neuberechnung wartet auf einen Prozess, also entsteht kein Kreis. W15 hält den Schritt über ein
 Double an, ohne Wartezeit.
@@ -166,27 +180,32 @@ Double an, ohne Wartezeit.
 | (3) Satz 3 und (4) Satz 1 | Ausnahme: [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) |
 | (4) Satz 2 mit seinen vier Punkten | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | (4) „Warten“ Satz 1: eigene Schreibung oder Aktivierung, von O oder N gelesen; ohne Versuch und Höchstzahl | W1, W2, W5, W6, W15 |
-| Satz 2: wann sie aussteht | W1, W2; über Zwischenwerte W13, W14 |
+| Satz 2: wann sie aussteht | W1, W2; Aufträge eines Zwischenwerts W13; Einträge und Folgeaufträge: Ausnahme, [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) |
+| „Warten“ am `EVALUATE_RULE` mit bestimmtem Wert; erst fragen, dann lesen | W1, W15, W16 |
+| Reihenfolge der Abfragen: Eintrag bzw. Aktivierungsauftrag vor den Aufträgen daraus | W20; über Stufen: Ausnahme, [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) |
+| Auftrag mit erschöpften Versuchen und abgelaufener Lease | W19 |
+| `attributeIds`; Bestand ohne das Feld | W2 b) für den Bestand; mit Feld: Ausnahme, [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) |
+| `SPEC-004`, `lastCode`; `PERS-CT-24` | W18, W4 |
+| `SPEC-401` Nr. 4 h), dreizehntens | Ausnahme: [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) |
 | Satz 3: Quarantäne und `POLICY_LIMIT_EXCEEDED`; `causes` für beide | W3, W4 |
 | `SPEC-401` Nr. 4 h), fünftens | W2 |
 | „Warten“: Schreibung aus einer Activity | Ausnahme: Den Beleg liefert [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) O15, das Warten prüft [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) W1 |
-| „Warten“ zur Aufgabe eines Vermerks, Frist | Ausnahme: [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| „Warten“ zur Aufgabe eines Vermerks; Frist, auch für Folgen eines Zwischenwerts | Ausnahme: [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md); [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) |
 | (7): „und ist nach (4) nicht zu warten“; (4) gilt auch am `EVALUATE_RULE` | W4, W11, W16 |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 2, zweiter Spiegelstrich: gewöhnlicher Auftrag ohne Höchstzahl | W12 |
 | `SPEC-124`, `SPEC-684`, `SPEC-128`: `stepDeferrals`, Wartezeit, Zähler und Logeintrag ab der Höchstwartezeit | W6, W10, W17 |
 | `SPEC-454` Nr. 3 c): `WAIT` mit der Wartezeit | W1, W6 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Neuberechnung endet wiederholt mit `POLICY_LIMIT_EXCEEDED`“ (`make test`) | W4 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Nach dem Auslöser aktivierter Stand gibt U eine Rolle“ (`make test`, `make e2e-embedded`) | W2, W3; Teilfall „nach zwei Unterschriften ausgenommen“ [slice-530](slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md) |
-| DoD Warten / Kein Warten / Sichtbar | W1, W2, W5, W7, W10 bis W17 / W3, W4 / W6 |
+| DoD Warten / Kein Warten / Sichtbar | W1, W2, W5, W7, W10 bis W13, W15 bis W17, W20 / W3, W4, W18, W19 / W6 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Drei Festlegungen stehen auf `main`, nach Review und Freigabe durch den Nutzer: der
-letzte Ausgang eines Auftrags (`SPEC-004`), das Warten über Zwischenwerte und die Aktivierung mit gleicher Regel (beide
-`SPEC-401` Nr. 4 a) (4)). §3 führt W2 b), W4, W13 und W14 mit Erwartung und roter Mutation.
+**Einplanung** (`open` → `next`): `lastCode` in `SPEC-004` und das Warten in `SPEC-401` Nr. 4 a) (4) stehen in der
+Fassung vom 2026-12-25 auf `main`.
 
 **Start** (`next` → `in-progress`): [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md),
@@ -207,7 +226,7 @@ unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens 
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Der letzte Ausgang eines Auftrags mit Port, Speicher und DDL geht als eigener Slice
+- `in-progress` → `next` (zu groß): `lastCode` mit Port, Speicher und DDL geht als eigener Slice
   voraus.
 - `in-progress` → `open` (blockiert): Der Bau findet eine Lage, die (4) nicht nennt; der Architect entscheidet.
 
@@ -230,6 +249,9 @@ dasteht.
 - Fällt die Policy dauerhaft aus oder ändern sich die Eingaben fortlaufend, wartet der Prozess ebenso lange. Kein Recht
   entsteht dabei, ein Entzug verzögert sich; beide Zähler zeigen es (W6 und W7 in slice-642) — **Ausgang:** bei der
   Closure.
+- **Zwischenstand:** Bis [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) entscheidet ein Schritt über
+  Zwischenwerte ab der zweiten Stufe mit dem alten Wert; ein Entzug kann ausbleiben. Kein Release liegt vor
+  [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md). — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

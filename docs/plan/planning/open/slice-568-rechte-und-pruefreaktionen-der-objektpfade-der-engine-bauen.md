@@ -48,22 +48,22 @@ Einsortierung nach
 und Erwartung für den Bau stehen dort unter derselben Nummer; dieser Plan wiederholt sie nicht.
 
 **Ziel:** Eine unbekannte Antwort der Rechteprüfung wirkt wie eine nicht erreichbare Policy, und `ObjectWriter` nimmt
-mehrere Änderungen und Handelnde an, wie es sein Vertrag sagt. Für die übrigen Stellen steht der Code; ein Fall belegt
+mehrere Handelnde an, wie es sein Vertrag sagt. Für die übrigen Stellen steht der Code; ein Fall belegt
 sie, wo noch keiner es tut.
 
 **Ist, gelesen am 2026-12-25** — die Nummern sind die der Tabelle in
 [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md):
 
 - Nr. 6, **offen:** `ObjectMutationRights.check` weist den Befehl mit dem Code der Prüfung ab, gleich welchem.
-  `RecalculationRightCheck` wirft ihn weiter, und `RecalculationRunner` zählt ihn als Versuch; nur `POLICY_UNAVAILABLE`
-  und `POLICY_LIMIT_EXCEEDED` zählen dort nicht.
+  `RecalculationRightCheck` wirft ihn weiter, und `RecalculationRunner` zählt ihn als Versuch; `AssignmentGate` in
+  `open-iam-access` reicht ihn bei `END_ASSIGNMENT` ebenso weiter; nur `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED`
+  zählen dort nicht.
 - Nr. 8, gebaut: `RecalculationRightCheck.checkBlocked` lässt die `causes` eines Vermerks allein bei der Prüfung weg,
   die ihn beendet; `checkFree` nimmt die aller Vermerke. Seit
   [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) gehen auch
-  unbekannte Urheber ein. Kein Fall prüft mit zwei Vermerken, wen der Wächter gefragt bekommt. Der geltende Satz in
-  `SPEC-386` Nr. 9 a) (2) rechnet mit Beiträgen; sie baut
-  [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md). Das Planreview entscheidet, ob VU-1
-  hier noch nötig ist.
+  unbekannte Urheber ein. VU-1 belegt, dass die Urheber
+  eines anderen Vermerks mitzählen. Welche Urheber der endende Vermerk selbst beiträgt, regelt
+  [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md) neu (P1 dort).
 - Nr. 9, gebaut: Ohne gebundene Prüfung weist `ObjectComponent.checkActiveModel` bei aktivem Modell ab;
   `EngineObjectWriter` weist eine rechterelevante Eingabe ohne Prüfung mit `POLICY_UNAVAILABLE` und Audit ab.
   `ObjectWriteBack` geht einen eigenen Weg ohne diese Prüfung.
@@ -93,6 +93,10 @@ sie, wo noch keiner es tut.
 - `validations = NONE` und Beziehungen als Änderung des `ObjectWriter` (Nr. 11) —
   [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) lässt beides zu. Hier bleibt `NONE` abgewiesen;
   der Fall belegt die Reaktion.
+- Mehrere Änderungen je Aufruf (Nr. 11) — [slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) in
+  `wave-005-iam`, unmittelbar vor [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md): Kein Aufrufer in
+  dieser Welle nutzt sie, und sie brauchen eine gemeinsame Rechteprüfung. Bis dahin weist `ObjectWriter` sie mit
+  `IllegalArgumentException` ab; der KDoc am Vertrag nennt diese Grenze.
 - Keine Änderung der Spezifikation — eine Lücke geht als Frage an die Spezifikation (Rückführung in §4).
 
 ## 2. Definition of Done
@@ -104,8 +108,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Unbekannte Antwort (Nr. 6): Ein `Reject` mit einem anderen Code wirkt am Befehl und in der Neuberechnung wie
       `POLICY_UNAVAILABLE` (RC-1, RC-2).
-- [ ] Vertrag von `ObjectWriter` (Nr. 11): Mehrere Änderungen und Handelnde sind zulässig, der erste Handelnde steht im
-      Audit, und eine verletzte Vorbedingung ist `IllegalArgumentException` vor jedem Datenzugriff (SV-1 bis SV-4).
+- [ ] Vertrag von `ObjectWriter` (Nr. 11): Mehrere Handelnde sind zulässig, der erste Handelnde steht im
+      Audit, und eine verletzte Vorbedingung ist `IllegalArgumentException` vor jedem Datenzugriff (SV-1, SV-3, SV-4).
 - [ ] Belege (Nr. 8, 9, 18): Jede übrige Zelle aus §3 hat ihren Fall mit seiner Spezifikationsstelle im KDoc und einer
       roten Mutation, die in einem eigenen Arbeitsbaum läuft (`AGENTS.md` §6). Ein vorhandener Fall, der eine Zelle ganz
       trägt, bekommt allein den Tag. Der Hauptcode bleibt dort; ein roter Fall ist eine Planänderung.
@@ -137,8 +141,10 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` (Stellen im Kopf) | read | Constraint; der Slice ändert sie nicht |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectMutationRights.kt`, `RecalculationRightCheck.kt` | update | Anderer Code als die drei der Spezifikation wird `POLICY_UNAVAILABLE` (Nr. 6) |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt`, Aufrufer in `ObjectComponent.kt` und `ObjectProcessObjectCommands.kt`, soweit ihr Handle sich ändert | update | Mehrere Änderungen und Handelnde, Vorbedingungen, `actor` (Nr. 11) |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt`, Aufrufer in `ObjectComponent.kt` und `ObjectProcessObjectCommands.kt`, soweit ihr Handle sich ändert | update | Mehrere Handelnde, Vorbedingungen, `actor` (Nr. 11) |
 | `blf/core/blf-engine/src/test/` (`ObjectMutationCommandRightsTest`, `ObjectMutationRightsOrderTest`, `ObjectProcessObjectCommandsTest`, `ObjectProcessRelationCommandsTest`, `RecalculationRightCheckTest`, `RecalculationTest`, `EngineObjectWriterTest`) | update | Fälle zur Matrix |
+| `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt`, `AssignmentGateTest` | update | derselbe Umgang mit einem anderen Code bei `END_ASSIGNMENT` (Nr. 6) |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectWriter.kt` | update | KDoc nennt die Grenze: eine Änderung je Aufruf |
 | `iam/application/open-iam-identity/src/test/` (`MutationGuardTest`) | update | Tag und fehlender Teil zu MG-1 |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
@@ -147,13 +153,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| RC-1 | Nr. 6: Die Prüfung antwortet am Befehl mit `ACCESS_DENIED`; je am Objektport, bei einem Relationsbefehl und am Objektbefehl eines Prozesses | `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben | Unit | fremder Code weitergereicht |
+| RC-1 | Nr. 6: Die Prüfung antwortet am Befehl mit `ACCESS_DENIED`; je am Objektport, bei einem Relationsbefehl, am Objektbefehl eines Prozesses und bei `END_ASSIGNMENT` | `POLICY_UNAVAILABLE`, auditiert ohne Angabe eines ausgewerteten Modells, nichts geschrieben; beim Prozess Wiederholung ohne Versuch | Unit | je Stelle: fremder Code weitergereicht; Modell als ausgewertet genannt |
 | RC-2 | Nr. 6: dieselbe Antwort in der Neuberechnung, mit und ohne Vermerk | nichts geschrieben, kein Vermerk angelegt oder entfernt; der Auftrag wird wiederholt, `attempts` bleibt | Unit | Code zählt als Versuch; Attribut wird unbestimmt |
-| VU-1 | Nr. 8: zwei Vermerke mit verschiedenen Urhebern; die Prüfung beendet den einen; dazu eine, die keinen beendet | sie fragt nach den Urhebern der Berechnung und des anderen Vermerks, ohne die des beendeten; die andere nach allen | Unit | Urheber des beendeten zählen mit; die des anderen fehlen |
+| VU-1 | Nr. 8: zwei Vermerke mit verschiedenen Urhebern; je eine Prüfung, die den einen beendet, und eine, die keinen beendet | die Urheber des anderen Vermerks werden mitgeprüft | Unit | allein die Urheber des geprüften Vermerks zählen |
 | BE-1 | Nr. 9: rechterelevante Eingabe eines berechneten Attributs ohne gelaufene Prüfung, je im Befehl eines Principals und eines Prozesses | `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben | Unit | Schreiben ohne Prüfung |
 | BE-2 | Nr. 9: dieselbe Eingabe durch das Zurückschreiben einer Berechnung; bei nicht auswertbarer Policy | geschrieben bzw. nach `SPEC-386` Nr. 9 a) (3) wiederholt; keine Abweisung aus Nr. 5 | Unit | Zurückschreiben abgewiesen |
-| SV-1 | Nr. 11: leere Änderungsmenge; leeres `actors`; `NONE` außerhalb seiner Wege; fremdes und schon verwendetes Handle | je `IllegalArgumentException` vor jedem Datenzugriff, ohne Kennung, Code und Audit | Unit | je Prüfung entfällt; andere Ausnahme |
-| SV-2 | Nr. 11: zwei Änderungen in einem Aufruf, Anlage und Änderung; die zweite scheitert an der Version | beide geschrieben, je ein Ereignis; bei der gescheiterten keine von beiden | Unit | allein die erste geschrieben |
+| SV-1 | Nr. 11: leere Änderungsmenge; mehr als eine Änderung (Grenze, §1); leeres `actors`; `NONE` außerhalb seiner Wege; fremdes und schon verwendetes Handle | je `IllegalArgumentException` vor jedem Datenzugriff, ohne Kennung, Code und Audit | Unit | je Prüfung entfällt; andere Ausnahme |
 | SV-3 | Nr. 11: zwei Handelnde | `actor` jedes Audit-Ereignisses ist der erste; beide gehen in Wächter und Prüfung ein | Unit | letzter im Audit; allein der erste geprüft |
 | SV-4 | Nr. 11: `actor` je Weg, den der Hauptquelltext führt: Principal, Prozess, Neuberechnung, Anwenden des Löschprotokolls | der Eintrag, den `SPEC-440` Nr. 6 b) je Weg nennt; die Urheber allein in `causes` | Unit | Urheber als `actor` |
 | MG-1 | Nr. 18: genanntes pseudonymisiertes Attribut: Vergleich gleich, verschieden, fehlt; geführtes Attribut ohne Pseudonymisierung | gespeicherte Form und genannt; genannt mit neuer Form, `ATTRIBUTE_SOURCE_MANAGED`; nicht genannt, `PSEUDONYMIZATION_UNAVAILABLE`; `ATTRIBUTE_SOURCE_MANAGED` | Unit | nicht verglichenes Attribut genannt |
@@ -163,11 +168,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Satz | Ausgang |
 |---|---|
 | `SPEC-388` Nr. 1 a): unbekannte Antwort | RC-1, RC-2 |
-| `SPEC-386` Nr. 9 a) (2): Urheber der beendenden Prüfung | VU-1; Beiträge: Ausnahme, [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) |
+| `SPEC-386` Nr. 9 a) (2): Urheber eines anderen Vermerks | VU-1; Beiträge und Urheber des endenden: Ausnahme, [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) und [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md) |
 | `SPEC-386` Nr. 4 f) und Nr. 5: Eingabe ohne Prüfung | BE-1, BE-2; Lauf einer führenden Quelle und `SPEC-361` Nr. 2: Ausnahme, [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
-| `SPEC-440` Nr. 6 b): Vorbedingungen, Mengen, `actor` | SV-1 bis SV-4; Rollenänderung, Angebot, Anfrage und Kampagne: Ausnahme, die Slices in `wave-005-iam`; fälliger Austritt: [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md); Einschränkungsprotokoll: [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md); erlaubtes `NONE`: [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) |
+| `SPEC-440` Nr. 6 b): Vorbedingungen, Mengen, `actor` | SV-1, SV-3, SV-4; mehrere Änderungen: Ausnahme, [slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md); Rollenänderung, Angebot, Anfrage und Kampagne: Ausnahme, die Slices in `wave-005-iam`; fälliger Austritt: [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md); Einschränkungsprotokoll: [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md); erlaubtes `NONE`: [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) |
 | `SPEC-366` Nr. 1 a), `SPEC-356` Nr. 7: Vergleichsinformation | MG-1 |
-| DoD Unbekannte Antwort / Vertrag von `ObjectWriter` / Belege | RC-1, RC-2 / SV-1 bis SV-4 / VU-1, BE-1, BE-2, MG-1 |
+| DoD Unbekannte Antwort / Vertrag von `ObjectWriter` / Belege | RC-1, RC-2 / SV-1, SV-3, SV-4 / VU-1, BE-1, BE-2, MG-1 |
 
 ## 4. Trigger
 
@@ -178,13 +183,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) liegen in `done/`; alle drei ändern die
 Schreibwege von `blf-engine`. Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in
-`in-progress/`). Das Planreview dieser Fassung liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt
-den Bau eigens frei.
+`in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-568-569-plan-review.md) ist bestanden und
+eingearbeitet. Der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-434 und slice-561.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Mehrere Änderungen je Aufruf (SV-2) gehen in einen eigenen Slice; er liegt vor dem
-  ersten Aufrufer, der sie braucht.
+- `in-progress` → `next` (zu groß): `END_ASSIGNMENT` in `open-iam-access` (Nr. 6) geht in einen eigenen Slice.
 - `in-progress` → `open` (blockiert): Der Bau findet eine Lücke an einer der Stellen; sie geht als Frage an die
   Spezifikation.
 
@@ -203,8 +208,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- SV-2 baut mehr, als ein heutiger Aufrufer nutzt; die Wege mit mehreren Änderungen entstehen in `wave-005-iam`. —
-  **Ausgang:** bei Closure.
+- Fälle anderer Module, die an der Abweisung den rohen Code der Prüfung erwarten, ändern sich mit. — **Ausgang:** bei
+  Closure.
 
 ## 7. Closure-Notiz
 

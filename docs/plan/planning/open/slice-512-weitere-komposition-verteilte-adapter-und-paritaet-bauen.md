@@ -74,8 +74,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Eine weitere Komposition der Referenzanwendung mit Messaging-Adapter, Prozess-Adapter, Driving Adapter und
 Telemetrie läuft; die Konformitäts- und E2E-Suiten laufen gegen sie und die Basiskomposition mit Ergebnis-Diff.
-Die weitere Komposition übernimmt E2E-042 aus [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
-die zweite Ausführung von SEC-05 aus [slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
+Die weitere Komposition übernimmt E2E-042 aus
+[slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) und die zweite Ausführung von SEC-05 aus
+[slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
@@ -115,7 +116,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [slice-590](slice-590-werkzeug-des-betreibers-fuer-fehlerhafte-vermerke-bauen.md) führt kein Weg (`SEC-531` (b)).
 - [ ] Konformitäts-, Vertrags- und E2E-Suiten laufen gegen beide Kompositionen; eine Abweichung macht den Lauf
       rot, und `make architecture-check` hält die Grenzen der Adapter der weiteren Komposition.
-      Der `distributed`-Runner fährt E2E-042 mit dem Fixture aus 073, gebundenem Messaging-Adapter, aktivem Modell
+      Der `distributed`-Runner fährt E2E-042 mit dem Fixture aus 768, gebundenem Messaging-Adapter, aktivem Modell
       und angehaltenem Consumer. Bei geändertem Eingabewert und entfernter gelesener Relation, mit vorhandener und
       zuvor entfernter abgelaufener Outbox-Zeile, entstehen die Aufträge aus den offenen Einträgen genau einmal.
       Die Werte sind neu berechnet und das Recht entfällt. Nach Consumerstart enden die späten Ereignisse mit
@@ -278,7 +279,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) (`PolicyQueryPort` für
 `SPEC-398`) und
 [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) (`UndeterminedValuePort`)
-liegen in `done/`, ebenso [slice-744](slice-744-nachrichten-eines-gesperrten-mandanten-ruhen-lassen.md),
+liegen in `done/`, ebenso [slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md)
+(`wave-017-natives-image`),
+[slice-744](slice-744-nachrichten-eines-gesperrten-mandanten-ruhen-lassen.md),
 [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) bis
 [slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md) und
 [slice-751](slice-751-schema-vergleich-und-policy-grundfaelle-im-e2e-belegen.md) bis

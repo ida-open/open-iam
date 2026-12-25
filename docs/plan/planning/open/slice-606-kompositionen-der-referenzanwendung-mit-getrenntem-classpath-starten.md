@@ -153,8 +153,10 @@ liegt auf `main` (Textmuster zu `ARCH-NEG-11` und `ARCH-NEG-20`; abgeschlossen a
 
 **Bindung nach außen:** [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md) startet erst, wenn dieser
 Slice in `done/` liegt. [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
-[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) ändern `BlfModelComposition.kt`; wer später
-startet, arbeitet am neuen Ort.
+[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) (nach
+[slice-771](slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) und
+[slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md), die diese Datei nicht ändern)
+ändern `BlfModelComposition.kt`; wer später startet, arbeitet am neuen Ort.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
