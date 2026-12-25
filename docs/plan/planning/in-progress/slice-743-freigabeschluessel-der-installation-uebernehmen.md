@@ -131,7 +131,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (`Basiskomposition.kt`, `BlfModelComposition.kt`) | update | Kennung an `TenantAllowlist` übergeben |
 | `referenzanwendung/src/test/` (`ReferenzschemaTest.kt`, `ProzessHerkunftSpeicherTest.kt`) | update | Tabelle im Sollbestand; Aufruf des Konstruktors |
 | `referenzanwendung/src/durchstich/` (`TenantPolicyGraphFixture.kt`; neu `TenantAllowlistInstallationPostgresTest.kt`) | neu, update | Fälle für die Installation; Aufruf des Konstruktors |
-| `docs/user/autorisierung-einrichten.md` | update | „Die Liste der Freigabeschlüssel übergeben“: Stand, Sperre und Referenzkomposition gelten auch für die Installation |
+| `docs/user/autorisierung-einrichten.md`, `docs/referenzanwendung/identity-provider-und-active-directory.md` | update | „Die Liste der Freigabeschlüssel übergeben“: Stand, Sperre und Referenzkomposition gelten auch für die Installation |
 | `docs/developer/bauen-und-testen.md`, `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Sperre der Installation:** Die Installation hat keinen Mandantensatz, den die Übergabe sperren könnte. Zwei
