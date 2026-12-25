@@ -621,7 +621,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-292](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-293](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
 | [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 46 | 0 | 0 | 0 |
-| [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 62 | 0 | 6 | 3 |
+| [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 65 | 0 | 6 | 3 |
 | [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 13 | 0 | 0 | 1 |
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 3 | 0 | 0 | 1 |
 | [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 7 | 0 | 0 | 0 |
@@ -680,7 +680,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-420](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
 | [SPEC-421](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-424](../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung) | 1 | 0 | 0 | 0 |
-| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 50 | 0 | 2 | 9 |
+| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 54 | 0 | 2 | 9 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 6 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 100 | 0 | 0 | 7 |
 | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 333 | 0 | 103 | 25 |
@@ -694,7 +694,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-452](../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) | 8 | 0 | 0 | 0 |
 | [SPEC-453](../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) | 2 | 0 | 0 | 0 |
 | [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 71 | 0 | 9 | 12 |
-| [SPEC-455](../../spec/specification.md#spec-455--observability-port) | 8 | 0 | 0 | 0 |
+| [SPEC-455](../../spec/specification.md#spec-455--observability-port) | 10 | 0 | 0 | 0 |
 | [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) | 7 | 0 | 0 | 1 |
 | [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 106 | 0 | 1 | 1 |
 | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 3 | 0 | 0 | 0 |
@@ -705,7 +705,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-464](../../spec/specification.md#spec-464--beispiel-eines-regelpakets) | 2 | 0 | 0 | 0 |
 | [SPEC-465](../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) | 31 | 0 | 0 | 7 |
 | [SPEC-470](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) | 11 | 0 | 0 | 0 |
-| [SPEC-480](../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) | 4 | 0 | 0 | 0 |
+| [SPEC-480](../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) | 6 | 0 | 0 | 0 |
 | [SPEC-482](../../spec/specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) | 9 | 0 | 0 | 2 |
 | [SPEC-483](../../spec/specification.md#spec-483--port-der-provisionierungsaufträge) | 1 | 0 | 0 | 0 |
 | [SPEC-484](../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung) | 4 | 0 | 0 | 0 |
