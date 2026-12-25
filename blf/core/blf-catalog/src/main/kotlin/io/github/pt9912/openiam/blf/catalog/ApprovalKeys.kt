@@ -2,6 +2,8 @@ package io.github.pt9912.openiam.blf.catalog
 
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.KeyAlgorithm
+import io.github.pt9912.openiam.blf.model.ActingPrincipal
+import io.github.pt9912.openiam.blf.model.AuditJson
 import java.security.AlgorithmParameters
 import java.security.GeneralSecurityException
 import java.security.KeyFactory
@@ -18,7 +20,7 @@ import java.util.Base64
 /** Schlüsselformen und Vergleich für Übernahme und Regelpaketfreigabe. */
 internal object ApprovalKeys {
     fun validAllowlist(entries: List<AllowlistEntry>): Boolean = try {
-        entries.map(AllowlistEntry::keyId).toSet().size == entries.size &&
+        entries.all(::permittedCharacters) && entries.map(AllowlistEntry::keyId).toSet().size == entries.size &&
             entries.groupBy(::canonicalKeyValue).values.all { matching ->
                 matching.map(AllowlistEntry::principal).toSet().size == 1
             }
@@ -27,6 +29,10 @@ internal object ApprovalKeys {
     } catch (_: IllegalArgumentException) {
         false
     }
+
+    /** Zeichen von `keyId` und `principal`, die ein Audit-Ereignis bzw. ein Principal führen kann (SPEC-336 Nr. 1). */
+    private fun permittedCharacters(entry: AllowlistEntry): Boolean =
+        AuditJson.isIJsonText(entry.keyId) && entry.principal?.let(ActingPrincipal::hasPermittedCharacters) != false
 
     private fun canonicalKeyValue(entry: AllowlistEntry): Any {
         val key = publicKey(entry)

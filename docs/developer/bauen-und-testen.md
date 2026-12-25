@@ -394,6 +394,9 @@ Ein simulierter Fehlschreiber meldet `PERSISTENCE_UNAVAILABLE` und lässt Stand 
 Wiederholung übernimmt die beantragte Liste und erfasst die hinzugefügte Schlüsselkennung.
 `AllowlistInstallationFixture` stellt zusätzlich fehlende, ungültige und gültige `INSTALLATION_ID` in einem frischen
 Aufbau her. Damit prüft `ALW-SC-09` den Vorrang des Konfigurationsfehlers und die Audit-Kennung der Installation.
+`ALW-SC-05` und `ALW-SC-06` prüfen den Urheber im Ereignis für den Mandanten und die Installation, wenn `changedBy` den
+Aussteller `system` oder einen Principal nennt, `ALW-SC-06` auch die Abweisung eines Nichtzeichens in `keyId` und in
+`principal`. Den Logeintrag sieht der Vertrag nicht; ihn hält `TenantAllowlistInputTest`.
 
 Die Szenarien `OBP-SC` prüfen gleiche Bindungen je `bindingId` bei vertauschter Listenreihenfolge, die Form der
 CSV- und Netzquellen einschließlich der HTTPS-Form von SuccessFactors. Nennt eine Kennung mehrere wirksame Ziele,

@@ -50,6 +50,9 @@ Werte setzen und entfernen, Wiederholung, Eindeutigkeit und Ausfälle der Schlü
 `OBP-SC-07` und `OBP-SC-08` entfernen Ziele ohne `changedBy` und beobachten Code, Ereignis, Stand, Belegungen und
 Entfernungen, danach dieselbe Übergabe mit Principal. Sie laufen gegen das Speicher-Double und gegen
 `AdoptOperatorBindings`. · seit slice-602
+`ALW-SC-05` und `ALW-SC-06` prüfen für Mandant und Installation, wen das Ereignis bei Übernahme und Abweisung nennt,
+wenn `changedBy` den Aussteller `system` trägt, `ALW-SC-06` außerdem ein Nichtzeichen in `keyId` und in `principal`.
+Sie laufen gegen das Speicher-Double. · seit slice-782
 `TGT-CT-16` vergleicht `matchKey` mit der Vergleichsregel, die der Aufbau des Ziels unabhängig nennt, ohne Zugriff auf
 Ziel und Zugangsdaten, und liest den bekannten, den fehlenden und den nicht bestimmbaren Abgleichswert.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.

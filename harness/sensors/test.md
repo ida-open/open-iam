@@ -691,3 +691,10 @@ Datenhaltung nach der Abweisung, den Urheber im Ereignis und den Logeintrag je �
 `blf-model-tests` hält die Zeichenklassen der Angabe, `ChainedAuditWriterTest` dieselben im Audit-Ereignis. Grenze: Die
 Doubles sperren nicht; das Zurückrollen der Belegungen in PostgreSQL hält `OperatorBindingPostgresTest`.
 · seit slice-602
+
+## Testbindung der Freigeberschlüssel
+
+`TenantAllowlistInputTest` in `blf-catalog` prüft an der Übernahme über den Aufbau im Speicher den Urheber im Ereignis,
+den Logeintrag je Übergabe und die ausgeschlossenen Zeichen von `keyId` und `principal`, danach eine Aktivierung gegen
+den bisherigen Stand. Das Audit des Aufbaus weist ein Ereignis ab, das `AuditJson.requireAppendable` nicht zulässt.
+· seit slice-782

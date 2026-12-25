@@ -259,7 +259,8 @@ Framework prüft nicht, wer übergibt.
    `publicKey` ist ein Ed25519- oder P-256-Schlüssel als DER `SubjectPublicKeyInfo`, in kanonischem Base64 mit
    Auffüllzeichen. Angenommen wird ein Ed25519-Schlüssel nur, wenn sein Punkt nach RFC 8032 gültig ist, wie ihn jede
    übliche Schlüsselerzeugung liefert; ein Punkt kleiner oder gemischter Ordnung und der neutrale Punkt werden
-   abgewiesen. Eine andere Form führt bei der Übergabe zu `ALLOWLIST_INVALID`.
+   abgewiesen. Eine andere Form führt bei der Übergabe zu `ALLOWLIST_INVALID`, ebenso ein einzelnes Surrogat oder ein
+   Unicode-Nichtzeichen in `keyId` oder `principal` und U+0000 im Aussteller von `principal`.
    Aktiviert wird nur, solange der Schlüssel jeder Unterschrift gültig und nicht widerrufen ist; ein früheres
    `signedAt` ersetzt das nicht.
 2. Geben Sie allen Instanzen dieselbe Liste.
@@ -269,12 +270,19 @@ steht als `ALLOWLIST_CHANGE` im Audit; eine unveränderte bewirkt nichts. Aktivi
 übernommenen Stand des Mandanten. Beim Laden bereits aktivierter Pakete wird jede Unterschrift gegen ihren
 historischen Schlüssel geprüft, auch nach Entfernung, Ablauf oder Widerruf.
 
+**Wen das Audit nennt:** die Person aus `changedBy`, auch bei einer abgewiesenen Liste. Fehlt die Angabe, steht dort das
+System (`system`, `allowlist`). Dasselbe gilt für eine Angabe, die niemanden nennt: Aussteller oder Person ist leer,
+besteht nur aus Leerraum oder enthält unzulässige Zeichen, oder der Aussteller ist `system`. Eine solche Angabe macht
+die Liste nicht ungültig. Das Framework meldet sie je Übergabe mit einem Logeintrag `WARN`, der `changedBy` und den
+Mandanten nennt, nicht aber den übergebenen Wert. Korrigieren Sie sie in Ihrem Auslöser.
+
 **Referenzanwendung:** `Basiskomposition.allowlistPort` übernimmt Mandantenlisten. Beim Wechsel von einer
 Referenzkomposition mit unversionierten Belegen geben Sie die von ihr verwendeten öffentlichen Altschlüssel
 per `allowlist` mit. Die Komposition nutzt diese explizite historische Quelle beim Laden solcher Belege.
 Die aktuelle Liste übergeben Sie über den Port.
 
-**Wenn es scheitert:** `ALLOWLIST_INVALID` (doppelte Schlüsselkennung oder ein Schlüssel mit verschiedenen Principals;
+**Wenn es scheitert:** `ALLOWLIST_INVALID` (doppelte Schlüsselkennung, ein Schlüssel mit verschiedenen Principals, eine
+andere Schlüsselform oder ein unzulässiges Zeichen in `keyId` oder `principal`;
 die Liste wird nicht übernommen, der bisherige Stand gilt weiter), `NOT_INITIALIZED`, `TENANT_UNKNOWN`,
 `TENANT_SUSPENDED`, `INSTALLATION_CONFIGURATION_INVALID`, `PERSISTENCE_UNAVAILABLE`. Scheitert das Speichern, aktiviert
 diese Instanz dort nichts, bis eine Übergabe gelingt. Ausgenommen ist eine ungültige Liste, deren Abweisung sich nicht
@@ -668,7 +676,7 @@ zum Lesen der Läufe dient `pseudonymization.run.read` (mandantenweit).
 | `IDENTITY_CONTEXT_MISSING` | Entscheidende Handlung ohne zugeordnete Identität | Principal zuordnen |
 | `PRINCIPAL_APPROVAL_REQUIRED` | Direkte Änderung außerhalb von Startzustand und Öffnung | Anfordern und zustimmen lassen |
 | `PRINCIPAL_LINK_CONFLICT` | Der Principal ist schon zugeordnet | Bestehende Zuordnung ändern |
-| `ALLOWLIST_INVALID` | Doppelte Schlüsselkennung oder ein Schlüssel mit verschiedenen Principals | Liste korrigieren und erneut übergeben |
+| `ALLOWLIST_INVALID` | Doppelte Schlüsselkennung, ein Schlüssel mit verschiedenen Principals, eine andere Schlüsselform oder ein unzulässiges Zeichen in `keyId` oder `principal` | Liste korrigieren und erneut übergeben |
 | `OWN_ADVANTAGE_REJECTED` | Änderung zu Gunsten der eigenen Person | Eine andere Person ändern lassen |
 | `FOUR_EYES_VIOLATION` | Dieselbe oder die betroffene Person handelt | Andere Person wählen |
 | `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` | Policy nicht auswertbar bzw. Grenze überschritten | Modell und Datenhaltung prüfen, Beziehungswege kürzen |

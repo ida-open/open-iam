@@ -111,6 +111,21 @@ enum class DrivingDefect {
     /** Der Urheber einer Abweisung ist stets `system/allowlist`, auch mit `changedBy`. */
     AL_REJECTION_ACTOR_SYSTEM,
 
+    /** Eine Übernahme nennt `changedBy` als Urheber, auch wenn die Angabe keinen handelnden Principal nennt. */
+    AL_CHANGE_ACTOR_UNCHECKED,
+
+    /** Eine Abweisung nennt `changedBy` als Urheber, auch wenn die Angabe keinen handelnden Principal nennt. */
+    AL_REJECTION_ACTOR_UNCHECKED,
+
+    /** Eine Angabe `changedBy`, die keinen handelnden Principal nennt, macht die Liste ungültig. */
+    AL_ACTOR_INVALIDATES_LIST,
+
+    /** Eine `keyId` mit einem ausgeschlossenen Zeichen wird angenommen. */
+    AL_KEY_ID_CHARACTERS_UNCHECKED,
+
+    /** Ein `principal` mit einem ausgeschlossenen Zeichen wird angenommen. */
+    AL_PRINCIPAL_CHARACTERS_UNCHECKED,
+
     /** Eine Abweisung nennt die Schlüssel des geltenden Stands als hinzugefügt. */
     AL_REJECTION_NAMES_KEYS,
 

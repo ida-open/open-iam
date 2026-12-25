@@ -45,12 +45,12 @@ Aktivierungen zu sperren.
 Nummern 11 und
 12 behalten hier ihre Zahl.
 
-- Nr. 11, **Handelnder der Freigeberschlüssel:** `TenantAllowlist` setzt `changedBy ?: SYSTEM` und übernimmt damit auch
-  eine Angabe, die keinen Principal nennt.
+- Nr. 11, **Handelnder der Freigeberschlüssel:** `TenantAllowlist` liest `changedBy` mit `ActingPrincipal.of`; eine
+  Angabe, die keinen Principal nennt, gilt als nicht mitgegeben.
   **Festgelegt** in `SPEC-336` Nr. 1 (2026-12-24): Dann ist `actor` der Systemakteur, und das Log meldet die Angabe
   mit `WARN`. Die Zelle Nr. 11 steht in §3.
-- Nr. 12, **Zeichen in Freigeberschlüsseln:** `TenantAllowlist` nimmt `keyId` und `principal` mit Zeichen an, die ein
-  Audit-Ereignis nicht führen kann; das Erfassen scheitert dann, und die Instanz sperrt Aktivierungen.
+- Nr. 12, **Zeichen in Freigeberschlüsseln:** `ApprovalKeys.validAllowlist` weist `keyId` und `principal` mit Zeichen
+  ab, die ein Audit-Ereignis bzw. ein Principal nicht führen kann, bevor die Übernahme etwas erfasst.
   **Festgelegt** in `SPEC-336` Nr. 1 und `SEC-36` (2026-12-24): Eine solche Liste ist `ALLOWLIST_INVALID`. Die Zelle
   Nr. 12 steht in §3.
 
@@ -107,12 +107,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `TenantAllowlist.kt` in `blf-catalog` | update | Nr. 11: Meldung mit `FrameworkLog` wie in `AdoptOperatorBindings`, einmal je Übergabe vor dem ersten Versuch; keine neue Verdrahtung |
 | `blf/core/blf-catalog/src/test/` (`TenantAllowlistInputTest.kt`) | neu | Nr. 11 und Nr. 12: Einheitsfälle; `TenantAllowlistTest.kt` hat schon über 700 Zeilen |
 | `blf/core/blf-catalog/src/test/` (`CatalogFixture.kt`) | update | Nr. 12: Das Audit des Aufbaus weist wie `ChainedAuditWriter` ein Ereignis ab, das `AuditJson.requireAppendable` nicht zulässt |
-| `blf/testing/blf-testing/` (`MemoryAllowlist.kt`, `DrivingDefect.kt`, `DrivingViolationTest.kt`, `AllowlistScenarios.kt`) | update | Nr. 11: Regel im Double, je Mutation der Vertragszellen eine Verletzung; `ALW-SC-05`, `ALW-SC-06`, `ALW-SC-09`; Nr. 12: Zeichenprüfung im Double mit einer Verletzung |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Allowlist.kt` | update | Nr. 11: KDoc („auch `changedBy` nicht“); Signaturstand, falls er sich ändert |
-| `docs/user/autorisierung-einrichten.md` | update | Nr. 11: wann statt der Person „System“ im Audit steht und dass das Log es meldet |
+| `blf/testing/blf-testing/` (`MemoryAllowlist.kt`, `DrivingDefect.kt`, `DrivingViolationTest.kt`, `AllowlistScenarios.kt`) | update | Nr. 11: Regel im Double, je Mutation der Vertragszellen eine Verletzung; `ALW-SC-05` und `ALW-SC-06` je für Mandant und Installation; Nr. 12: Zeichenprüfung im Double mit je einer Verletzung für `keyId` und `principal` |
+| `blf/testing/blf-testing/src/test/` (`TenantAllowlistCatalogTest.kt`) | update | Nr. 11: Der Fall zur nicht erfassbaren Abweisung löst den Ausfall am Ausgang `REJECTED` aus; ein Surrogat in `changedBy` steht nicht mehr im Ereignis |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Allowlist.kt` | update | Nr. 11: KDoc; der Signaturstand ändert sich nicht |
+| `docs/user/autorisierung-einrichten.md` | update | Nr. 11: wann statt der Person „System“ im Audit steht und dass das Log es meldet; Nr. 12: Ursachen von `ALLOWLIST_INVALID` |
 | `blf/domain/blf-model/src/main/` (`ActingPrincipal.kt`), `blf/testing/blf-model-tests/` (`ActingPrincipalTest.kt`) | update | Nr. 12: Die Zeichenregel eines Principals (`SPEC-382` Nr. 4) steht einmal in `ActingPrincipal`; `of` und die Listenprüfung lesen sie |
 | `harness/sensors/test.md`, `harness/sensors/contract-test.md`, `docs/developer/bauen-und-testen.md` | update | Was die neuen Fälle prüfen |
-| `blf/domain/blf-model/src/main/` (`AuditJson.kt`) | update | Nr. 12: `isIJsonText` aus slice-602 ist `internal`; `blf-catalog` und das Double brauchen dieselbe Prüfung für `keyId` und `principal` |
+| `blf/domain/blf-model/src/main/` (`AuditJson.kt`) | update | Nr. 12: `isIJsonText` ist öffentlich; `blf-catalog` und das Double prüfen damit `keyId` |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix, Stempel aus den Läufen |
 
 **Matrix zu Nr. 11:**

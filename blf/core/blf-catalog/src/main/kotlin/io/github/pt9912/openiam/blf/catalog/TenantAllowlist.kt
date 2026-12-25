@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
@@ -23,6 +24,8 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.ActingPrincipal
+import io.github.pt9912.openiam.blf.model.FrameworkLog
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -37,19 +40,28 @@ class TenantAllowlist(
 ) : AllowlistPort {
     private val activationBlocked = ConcurrentHashMap.newKeySet<TenantId>()
     private val locks = Array(LOCK_COUNT) { Any() }
+    private val log = FrameworkLog(null, clock, TenantAllowlist::class.java.name)
 
     override fun apply(scope: TransactionScope, entries: List<AllowlistEntry>, changedBy: Actor?): AllowlistState {
+        val principal = ActingPrincipal.of(changedBy)
+        if (changedBy != null && principal == null) warnActor(scope)
         if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
         val tenant = scope as? TransactionScope.Tenant ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
         val supplied = entries.toList()
         val valid = ApprovalKeys.validAllowlist(supplied)
         return ordered(tenant.tenantId) {
-            val state = adopt(tenant, supplied.takeIf { valid }, changedBy ?: SYSTEM)
+            val state = adopt(tenant, supplied.takeIf { valid }, principal ?: SYSTEM)
                 ?: throw BlfException(ErrorCode.ALLOWLIST_INVALID)
             activationBlocked.remove(tenant.tenantId)
             state
         }
     }
+
+    /** Meldet eine Angabe `changedBy` ohne handelnden Principal, ohne ihren Wert (SPEC-336 Nr. 1). */
+    private fun warnActor(scope: TransactionScope) = log.log(
+        LogLevel.WARN, "changedBy nennt keinen handelnden Principal",
+        FrameworkLog.scopeFields(scope) + ("operation" to "applyAllowlist"),
+    )
 
     /** Adoption und Aktivierung desselben Mandanten beobachten den lokalen Abweisungszustand in Aufrufreihenfolge. */
     internal fun <T> ordered(tenantId: TenantId, work: () -> T): T =
