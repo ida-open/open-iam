@@ -181,6 +181,9 @@ internal class ProcessWorld(
 
     /** Urheber des Stands, den die Regel außer dem auslösenden Objekt liest. */
     var ruleReads: CauseSet? = null
+
+    /** Je weiterem `EVALUATE_RULE` neben `check` die Urheber des Stands, den seine Regel liest. */
+    val furtherRules = mutableMapOf<String, CauseSet>()
     var evaluationRejection: RejectedStand? = null
 
     /** Damit scheitert jede Auswertung eines Schritts, solange es gesetzt ist. */
@@ -224,8 +227,9 @@ internal class ProcessWorld(
     private fun subjectReads(stepId: String): StepReadCauses {
         val none = ExpressionReadCauses(StandReadContribution.KnownEmpty)
         val subject = StandReadContribution.Causes(CAUSES)
-        val rule = ruleReads?.let { ExpressionReadCauses(StandReadContribution.Causes(it)) } ?: none
-        return if (stepId == "check") StepReadCauses(subject, rule) else StepReadCauses(
+        val rule = (furtherRules[stepId] ?: ruleReads)
+            ?.let { ExpressionReadCauses(StandReadContribution.Causes(it)) } ?: none
+        return if (stepId == "check" || stepId in furtherRules) StepReadCauses(subject, rule) else StepReadCauses(
             subject, fields = mapOf(commandField(stepId) to none),
         )
     }
@@ -241,7 +245,7 @@ internal class ProcessWorld(
         }
 
         return when (stepId) {
-            "check" -> StepInputs(ruleMatches, UUID(0, 1), emptyMap())
+            "check", in furtherRules -> StepInputs(ruleMatches, UUID(0, 1), emptyMap())
             else -> StepInputs(null, null,
                 mapOf(commandField(stepId) to TypedValue.Text(checkNotNull(subjectId).toString())))
         }

@@ -139,7 +139,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Slice | Gemeinsame Dateien |
 |---|---|
-| [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) | `Basiskomposition.kt`, `RuleChecker.kt`, `tools/repo/process-proof/soll.tsv`, `docs/user/regelpakete.md`, `harness/sensors/test.md` und `durchstich.md`; er ändert außerdem `ProcessStepEvaluation.kt`, einen Aufrufer von `Evaluator` |
+| [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) | `Basiskomposition.kt`, `RuleChecker.kt`, `tools/repo/process-proof/soll.tsv`, `docs/user/regelpakete.md`, `harness/sensors/test.md` und `durchstich.md`; er ändert außerdem `ProcessStepEvaluation.kt`, einen Aufrufer von `Evaluator` |
 | [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) | `Basiskomposition.kt`, `soll.tsv`, `harness/sensors/durchstich.md` |
 | [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | `Evaluator.kt`, `RelationExpressionReads.kt`, `RuleChecker.kt`, `Basiskomposition.kt`; beide übernehmen diesen Stand |
 
@@ -257,14 +257,14 @@ weil das Szenario dort steht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Bau ist nicht freigegeben; der Nutzer gibt ihn eigens frei.
+**Freigabe:** Der Nutzer hat den Bau am 2026-12-24 freigegeben, sobald slice-735 und slice-296 auf `main` liegen.
 
 **Einplanung** (`open` → `next`): Planreview bestanden
-([Bericht](../../../reviews/2026-12-24-slice-615-plan-review.md)); offen ist allein die Freigabe des Baus.
+([Bericht](../../../reviews/2026-12-24-slice-615-plan-review.md)).
 
 **Start** (`next` → `in-progress`):
 [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) und
-[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen auf `main` (gemeinsame
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen auf `main` (gemeinsame
 Dateien, §3), und kein Slice in `in-progress/` nennt in §3 `Evaluator.kt` oder `RuleChecker.kt`. Der Abgleich in §3 ist
 gegen diesen Stand wiederholt. Fachliche Vorgänger, erfüllt:
 [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md),

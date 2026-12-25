@@ -1,0 +1,220 @@
+# Slice slice-168: Szenarien der Rückführung mit dem Kern und im E2E
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
+[LH-QA-33](../../../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) ·
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) ·
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) (Driving-Port-Szenarien je Umsetzung)
+
+**Berührte Spec-Stellen:** `SPEC-242` (`PSEUDO-E2E-006`) · `SPEC-057` (`SEC-24`) · `SPEC-239` Nr. 3 bis Nr. 5 ·
+`SPEC-484` · `SPEC-441` Nr. 6 · `SPEC-443` Nr. 4 · `SPEC-300` Nr. 3 d) · `SPEC-346` Nr. 3 f) — im Slice nicht geändert;
+der Text des Architects zu `SPEC-239` Nr. 3 b) und Nr. 4, `SEC-24` (d) und `PSEUDO-E2E-006` geht vorher auf `main` (§4).
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-03.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Szenarien von `ReidentificationPort` laufen gegen den Kern, und `PSEUDO-E2E-006` läuft in der
+Basiskomposition mit PostgreSQL, mit Scanner und je Versuch einem Ereignis.
+
+**Umfang einer Freigabe:** Objekt, Attribute und Zweck stehen mit der Anforderung fest, und `execute` nimmt sie allein
+aus der Freigabe. Eine Abweisung wegen eines anderen Objekts oder Attributs gibt es deshalb nicht; geprüft wird der
+gelieferte Umfang (S8, S9).
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Nicht `SEC-24` (e), der Auftrag —
+  [slice-664](slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md): Der Port der Rückführung kennt
+  keine Aufträge.
+- Nicht die Läufe `REKEY_VAULT` und `PURGE_KEY_FORMS` und nicht `PSEUDO-E2E-009` —
+  [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md): Sie brauchen
+  [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+  [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), die Rückführung nicht.
+- Nicht die weitere Komposition und nicht der Teil von `SEC-24` (d) über die Schnittstelle nach `SPEC-252` —
+  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+- Keine eigenen Kernfälle zu Berechtigung, Frist, Schlüsselzustand und Wiederholung —
+  [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) belegt sie (G2 bis G10).
+- Keine Änderung am Hauptcode; ein Befund geht an den Slice, der die Stelle gebaut hat.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Port:** `PSEUDO-E2E-006.1` bis `.24` laufen in `make contract-test` gegen den Kern (S1 bis S4, S8).
+- [ ] **E2E:** `PSEUDO-E2E-006` und `SEC-24` (a) bis (d) und (f) laufen in `make e2e-embedded` (S5 bis S7, S9).
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
+- [ ] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
+      §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/testing/blf-testing/src/test`: `ReidentificationKernelContractTest.kt`, `ReidentificationKernelFixture.kt` | neu | S1 bis S4 |
+| `blf/testing/blf-testing/src/main`: `ReidentificationPersonScenarios.kt`, `ReidentificationRepetitionScenarios.kt` | update | S2, S3; das Leserecht je Objekt als eigenes, zusätzliches Mittel, damit bestehende Fixtures weiter laufen (`SPEC-299` Nr. 2 c)) |
+| `blf/testing/blf-testing/src/main`: `ReidentificationScenarios.kt` | update | S8 im Fall `.1`, mit derselben Fixture; die Teilnummern 1 bis 24 bleiben |
+| `blf/testing/blf-testing/src/testFixtures` und `src/test`: `MemoryReidentification.kt`, `RepetitionDefect.kt`, `RepetitionViolations.kt` | update | Verletzungen zu S2 und S3 |
+| ebenda: `PseudonymDefect.kt`, `PseudonymViolationTest.kt` | update | drei Verletzungen zu S8 |
+| `referenzanwendung/src/durchstich/`: die Klasse aus [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) zur Rückführung, `ProtectedValuesFixture.kt` | update | S5 bis S7, S9; Fixture mit Leserecht je Attribut, zwei Objekten desselben Typs und je zwei rückführbaren Attributen |
+| `harness/README.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel schreibt allein der Lauf |
+
+**Größe:** etwa 11 Kotlin-Dateien (Schätzung).
+
+**Matrix nach Klassen** (A fordert an, B gibt frei, C hat keine Berechtigung):
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| S1 | `ReidentificationScenarios` gegen den Kern, alle Mittel der Fixture umgesetzt, auch `ReidentificationIdentityObservations` und `ReidentificationResolutionObservations` | alle 24 `PASS`; die Vermerke zu fehlender Beobachtung stehen nicht im Bericht | Unit (`make contract-test`) | Person beim `APPROVE` nicht verglichen (`.19`); Frist mit `<=` (`.3`) |
+| S2 | `G-219-1`: `request` von A mit Leserecht allein an einem anderen Objekt; Objekt gelöscht; Wiederholung mit derselben `commandId` | `ACCESS_DENIED`, Fall in `.22` | Unit (`make contract-test`) | Leserecht am anderen Objekt genügt nach dem Löschen; dieselbe Verletzung am Double: `REPEAT_AFTER_DELETE_OBJECT_LEVEL` |
+| S3 | `G-217-2`: Zuordnung von A und B zu derselben Person, Identitätsverwaltung nicht eingebunden; B gibt frei | `APPROVED`, Fall in `.19`. Lässt der Kern eine Zuordnung vor der Einbindung nicht zu, bleibt der Vermerk mit diesem Grund, und S3 entfällt | Unit (`make contract-test`) | Person auch ohne Einbindung verglichen (`PERSON_CHECKED_UNBOUND`) |
+| S4 | `G-219-2`: `request` im gesperrten und im vorgemerkten Mandanten | Abweisung; Zahl der Zeilen in `blf_reidentification_grant` unverändert | Unit | Zeile entsteht vor der Prüfung des Mandanten |
+| S5 | `PSEUDO-E2E-006`: Anforderung, Freigabe, Ausführung; Selbstfreigabe; zweite Ausführung; C ruft `request`, `decide` und `execute`; stabiles Attribut; Ausführung nach `expiresAt` | Codes nach `SPEC-242`; je Aufruf genau ein Ereignis `REIDENTIFICATION` mit Phase und Ergebnis, abgewiesene mit `REJECTED` und Code; Klartext genau einmal, in der Antwort der Ausführung | E2E | abgewiesener Aufruf ohne Ereignis; zweites Ereignis bei der Ausführung |
+| S6 | Scanner nach S5, auch nach einer mit `PERSISTENCE_UNAVAILABLE` gescheiterten Ausführung | Canary und Formen an keinem Ort nach `SPEC-242`, im Tresor allein versiegelt | E2E | Klartext im Ereignis bzw. in der Fehlermeldung |
+| S7 | `PSEUDO-E2E-006.24`: Frist verstrichen, je `REQUESTED` und `APPROVED`; zuerst Aufruf durch C, danach berechtigt je `read`, `decide` und `execute`; Uhr zurückgestellt; frische Verbindung | nach C steht der alte Zustand in der Zeile, nach dem berechtigten Aufruf `EXPIRED`, auch nach dem Zurückstellen | E2E | Ablauf mit der Abweisung zurückgerollt; Frist vor der Berechtigung |
+| S8 | `PSEUDO-E2E-006.1`, erweitert: O1 und O2 desselben Typs mit je zwei rückführbaren Attributen und vier verschiedenen Klartexten, die A alle lesen darf; für A eine Freigabe für O1 mit dem ersten Attribut und eine für O2 mit beiden, beide `APPROVED`; A führt die erste aus | allein der Klartext des ersten Attributs von O1; `read` nennt vor und nach der Freigabe Objekt, Attribute und Zweck der Anforderung; die Freigabe für O2 bleibt `APPROVED` | Unit (`make contract-test`) | am Double und am Kern je: `execute` liefert alle rückführbaren Attribute des Objekts; die Freigabe wird über den Anfordernden statt über die `grantId` gewählt; `decide` ändert die Attribute |
+| S9 | `SEC-24` (d): Aufbau wie S8 in der Basiskomposition | wie S8; das Ereignis `REIDENTIFICATION` nennt O1 und das erste Attribut, ohne Klartext | E2E | wie S8; dazu: das Ereignis nennt alle Attribute |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `PSEUDO-E2E-006` | S5, S6; Freigabe für eines von zwei rückführbaren Attributen neben einem zweiten Objekt: S8, S9 |
+| `PSEUDO-E2E-006.1` bis `.24` | S1; `.1` auch S8, `.19` S3, `.22` S2, `.24` auch S7 |
+| `SEC-24` (a), (b), (c), (f) | S5 |
+| `SEC-24` (d): Port | S9 |
+| `SEC-24` (d): Schnittstelle nach `SPEC-252` | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), Zelle RF-1 |
+| `SPEC-239` Nr. 3 b): Objekt, Attribute und Zweck stehen fest; `execute` liefert genau sie | S8, S9 |
+| `SEC-24` (e) | Ausnahme: [slice-664](slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md) |
+| `SEC-24`, Spalte „beide“: weitere Komposition | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `SPEC-239` Nr. 5: ein Ereignis je Versuch | S5 |
+| `SPEC-239` Nr. 3 g): gespeicherter Ablauf | S7 |
+| `SPEC-242`: Scanner, gesteuerte Uhr | S6; S5, S7 |
+| `SPEC-300` Nr. 3 d) | S4 |
+| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | S1 |
+| DoD Port / E2E | S1 bis S4, S8 / S5 bis S7, S9 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`), beide:
+
+1. [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) liegt in `done/`: Er baut den Port der Rückführung und
+   seine Fälle im E2E.
+2. Der Text des Architects zu `SPEC-239` Nr. 3 b) und Nr. 4, `SEC-24` (d) und `PSEUDO-E2E-006` liegt auf `main`; Review
+   und Freigabe des Nutzers stehen aus.
+
+[slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) wartet auf diesen Slice.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Die Portfälle (S1 bis S4, S8) und die E2E-Fälle (S5 bis S7, S9) trennen sich.
+- `in-progress` → `open` (blockiert): Ein Szenario zeigt einen Fehler im Hauptcode; der Slice wartet auf dessen
+  Korrektur.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Der Kern lässt eine Zuordnung vor der Einbindung der Identitätsverwaltung nicht zu, und S3 entfällt mit diesem Grund —
+  **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert Testkit und Tests von
+`blf-testing` und der Referenzanwendung.
+
+**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, beim Start gegen das
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/szenario-der-nachweisliste-ohne-fall`,
+`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`.
+
+Alle berührten Sub-Areas GF.

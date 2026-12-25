@@ -652,20 +652,20 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-365](../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) | 59 | 0 | 1 | 4 |
 | [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) | 23 | 0 | 0 | 2 |
 | [SPEC-368](../../spec/specification.md#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung) | 4 | 0 | 0 | 0 |
-| [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 52 | 0 | 0 | 1 |
+| [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 54 | 0 | 0 | 1 |
 | [SPEC-383](../../spec/specification.md#spec-383--aktionen) | 13 | 0 | 0 | 0 |
-| [SPEC-384](../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | 96 | 0 | 0 | 4 |
-| [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 109 | 0 | 0 | 5 |
-| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 268 | 0 | 0 | 25 |
+| [SPEC-384](../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | 97 | 0 | 0 | 4 |
+| [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 112 | 0 | 0 | 5 |
+| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 269 | 0 | 0 | 25 |
 | [SPEC-387](../../spec/specification.md#spec-387--berechtigungsabfragen) | 120 | 0 | 0 | 0 |
-| [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 207 | 0 | 2 | 2 |
+| [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 208 | 0 | 2 | 2 |
 | [SPEC-389](../../spec/specification.md#spec-389--fehlercodes-der-autorisierung) | 4 | 0 | 0 | 0 |
 | [SPEC-390](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
 | [SPEC-391](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-392](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-393](../../spec/specification.md#3-defaults-und-konstanten) | 6 | 0 | 0 | 0 |
-| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 246 | 0 | 0 | 39 |
-| [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 90 | 0 | 3 | 30 |
+| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 247 | 0 | 0 | 39 |
+| [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 91 | 0 | 3 | 30 |
 | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 2 | 0 | 0 | 0 |
 | [SPEC-406](../../spec/specification.md#5-metriken-und-tracing-felder) | 0 | 0 | 0 | 1 |
 | [SPEC-408](../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) | 4 | 0 | 0 | 0 |
@@ -695,12 +695,12 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) | 7 | 0 | 0 | 1 |
 | [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 105 | 0 | 1 | 1 |
 | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 3 | 0 | 0 | 0 |
-| [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 174 | 0 | 0 | 5 |
+| [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 178 | 0 | 0 | 5 |
 | [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 68 | 0 | 0 | 10 |
-| [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 53 | 0 | 1 | 16 |
+| [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 54 | 0 | 1 | 16 |
 | [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 34 | 0 | 1 | 0 |
 | [SPEC-464](../../spec/specification.md#spec-464--beispiel-eines-regelpakets) | 2 | 0 | 0 | 0 |
-| [SPEC-465](../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) | 30 | 0 | 0 | 7 |
+| [SPEC-465](../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) | 31 | 0 | 0 | 7 |
 | [SPEC-470](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) | 11 | 0 | 0 | 0 |
 | [SPEC-480](../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) | 4 | 0 | 0 | 0 |
 | [SPEC-482](../../spec/specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) | 9 | 0 | 0 | 2 |
@@ -1059,6 +1059,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-1006](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-1007](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-1008](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-1009](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-1010](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-1011](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-1012](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-102](../../spec/specification.md#spec-102--weitere-komposition-und-remote-api) |
 | [SPEC-103](../../spec/specification.md#spec-103--iam-bom-und-publikation) |
 | [SPEC-105](../../spec/specification.md#spec-105--library-first-e2e-oracle) |

@@ -201,7 +201,7 @@ Double an, ohne Wartezeit.
 | `SPEC-401` Nr. 4 h), dreizehntens | Ausnahme: [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) |
 | Satz 3: Quarantäne und `POLICY_LIMIT_EXCEEDED`; `causes` für beide | W3, W4 |
 | `SPEC-401` Nr. 4 h), fünftens | W2 |
-| „Warten“: Schreibung aus einer Activity | Ausnahme: Den Beleg liefert [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) O15, das Warten prüft [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) W1 |
+| „Warten“: Schreibung aus einer Activity | Ausnahme: Den Beleg liefert [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (B7), das Warten prüft [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) W1 |
 | „Warten“ zur Aufgabe eines Vermerks; Frist, auch für Folgen eines Zwischenwerts | Ausnahme: [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md); [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) |
 | (7): „und ist nach (4) nicht zu warten“; (4) gilt auch am `EVALUATE_RULE` | W4, W11, W16 |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 2, zweiter Spiegelstrich: gewöhnlicher Auftrag ohne Höchstzahl | W12 |
@@ -221,7 +221,7 @@ Fassung vom 2026-12-25 auf `main`.
 
 **Start** (`next` → `in-progress`): [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md),
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md),
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md),
 [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`. Kein Slice in
 `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` oder ändert den
@@ -242,6 +242,7 @@ Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-774.
 Koordinator die Reihenfolge vor dem Start ab.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
 [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) und
 [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) beginnen.
 

@@ -1,0 +1,231 @@
+# Slice slice-788: Mandantensperre während eines Provisionierungsauftrags beachten
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) b) ·
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung)
+
+**Berührte Spec-Stellen:** `SPEC-301` Nr. 1 f) und Nr. 6 a) · `SPEC-210` · `SPEC-119` Nr. 3 · `SPEC-057` (`SEC-31` (c))
+— gelesen, nicht geändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-25.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Wird ein Mandant gesperrt, während ein Worker einen seiner Aufträge bearbeitet, beginnt kein weiterer Aufruf
+am Zielsystem. Der Auftrag bleibt unverändert und läuft nach dem Aufheben weiter; ein schon angelegtes Konto erkennt das
+System danach als eigenes.
+
+**Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md), F-1): aus
+[slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md), der den gemeinsamen
+Eingang für ändernde Transaktionen baut. Dieser Slice ergänzt ihn um die Prüfung des Mandanten.
+
+**Ist, gelesen am 2026-12-25:**
+
+- **Verlangt:** `SPEC-301` Nr. 6 a) sagt ohne Ausnahme „kein Zielaufruf findet statt“ und „Aufträge … bleiben
+  unverändert“; `SEC-31` (c) prüft beides, und
+  [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) b) lässt Aufträge ruhen, auch Entzüge.
+  Das gilt also auch für einen begonnenen Versuch; ausgeführt ist es nirgends. `SPEC-450` Nr. 6 b) und `SPEC-119` Nr. 3
+  zählen auf, was `beforeWrite` prüft, und nennen den Mandanten nicht.
+- **Code:** `OrderProcessor` liest den Mandanten allein bei der Auswahl fälliger Aufträge (`runTenant`), für die ganze
+  Gruppe einmal. `beforeWrite` prüft vor jedem schreibenden Aufruf Ausnehmung, Überholung und Lease, nicht den
+  Mandanten. Auch die übrigen Aufträge der Gruppe laufen nach einer Sperre weiter.
+- **Günstig:** `beforeWrite` öffnet unmittelbar vor jedem schreibenden Aufruf schon eine Transaktion, die die Lease
+  verlängert. Dort steht die Prüfung ohne zusätzliche Transaktion.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Sperrfolge und keine Prüfung bei der Übernahme —
+  [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md).
+- Kein Bestandslauf und keine Drift-Prüfung (`SPEC-301` Nr. 6 a) (1), letzte zwei Sätze) —
+  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) für die Bibliothek,
+  [slice-517](slice-517-drift-pruefung-und-seitenweises-lesen-des-zielbestands-bauen.md) für die Drift-Prüfung und
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) für die Bestandsaufnahme von
+  `iam`.
+- Kein ungeklärter Ausgang eines Aufrufs während der Sperre — das Kriterium betrifft Fachdomänen ohne IAM; ihn trägt
+  [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md).
+- Keine Prüfung in der Bibliothek `blf-provisioning` —
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) (ZL-13).
+- Kein Umzug auf die Bibliothek — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) übernimmt
+  die Zellen.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Laufender Versuch:** Nach einer Sperre des Mandanten wird kein Zielaufruf mehr freigegeben, und der Auftrag
+      bleibt unverändert. P11 und P13 sind belegt, ihre Mutationen rot.
+- [ ] **Beleg einer Anlage:** Die Kennung eines vor der Sperre begonnenen Kontos und das ausstehende Aktivieren stehen
+      fest. P12 ist belegt, seine Mutationen rot.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `OrderProcessor.kt` · gemeinsamer Eingang für ändernde Transaktionen, `read`, `recordDelivered` | update | sperrt nach dem Rechtezähler den Mandantensatz geteilt und schreibt bei jedem Zustand außer `ACTIVE` nichts (Ausnahme: `recordDelivered`, allein Nachweis und Paar); dieselbe Prüfung in eigener kurzer Transaktion am Anfang von `read` |
+| `OrderStateMachine.kt` · `claim` | update | Ablauf der Lease nach einer Sperre zählt nicht als lesende Wiederholung; war der unterbrochene Versuch der letzte zulässige, ist einer mehr erlaubt |
+| Fälle in `open-iam-provisioning/src/test/`, Fälle in `referenzanwendung/src/durchstich/` | neu | Zellen der Matrix |
+| `docs/user/` (Mandant sperren, Provisionierung) | update | was während der Sperre mit laufenden Aufträgen geschieht, samt Grenze |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Matrix nach Klassen** (Nummern aus
+[slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md)):
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| P11 | **laufender Versuch:** Sperre je (a) vor dem ersten Lesen, (b) nach dem Lesen, vor dem ersten schreibenden Aufruf, (c) zwischen zwei schreibenden Aufrufen, (d) nach dem letzten, vor dem Lesen danach, (e) nach diesem Lesen, vor dem Ergebnis; je `SUSPENDED` und `DELETION_PENDING`; dazu ein zweiter Auftrag derselben Gruppe; ein Entzug und eine Erweiterung | kein Zielaufruf, der nach dem Commit der Sperre freigegeben ist, `beforeWrite` ist `STOP`; Auftrag samt Zählern, Paar und Konto wie vor der Sperre, kein Ereignis; der zweite Auftrag wird nicht übernommen; nach dem Aufheben und Ablauf der Lease liest ein Worker zuerst, der Auftrag wird `VERIFIED`, jede Wirkung entsteht einmal | Unit; (b) und (c) E2E | je Stelle: Prüfung entfällt; Prüfung allein vor dem ersten schreibenden Aufruf; Ergebnis trotz Sperre geschrieben |
+| P12 | Sperre, während die Antwort auf eine Anlage aussteht, an einem Ziel ohne Kennzeichen; dasselbe mit Active Directory | Kennung und `activationPending` stehen an Nachweis und Paar, der Auftrag ist unverändert; nach dem Aufheben genau ein Konto, als eigenes erkannt | Unit, E2E | Kennung verworfen; Auftrag mitgeschrieben |
+| P13 | `readRetries` auf der Höchstzahl, Sperre während der Lease vor dem ersten schreibenden Aufruf, Aufheben; eigener Lauf: `attempts` auf der Höchstzahl, Sperre zwischen zwei schreibenden Aufrufen eines Entzugs; Gegenlauf: Sperre begann und endete vor der Übernahme, dann Absturz | der Auftrag läuft weiter, `readRetries` unverändert; der Entzug wird danach `VERIFIED`, der zweite Entzug wirkt einmal; im Gegenlauf `QUARANTINED` mit `RETRIES_EXHAUSTED` | Unit | Ablauf zählt; der weitere Versuch entfällt; jede Sperre in `locks` zählt |
+
+**Grenze, unvermeidbar:** Zwischen dem Commit von `beforeWrite` und dem Senden kann die Sperre festschreiben. Der Aufruf
+geht dann noch hinaus, regulär längstens Verbindungs- plus Anfragezeitgrenze nach der Freigabe; wie lange er wirken
+kann, folgt `SPEC-677` Nr. 3. Schließen ließe sich das
+allein mit einer Sperre des Mandantensatzes über den Zielaufruf; dann wartete das Sperren des Mandanten
+auf ein fremdes System.
+P11 prüft deshalb Aufrufe, die nach dem Commit der Sperre freigegeben würden, nicht solche davor.
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-301` Nr. 6 a) (1): laufender Versuch; `SPEC-301` Nr. 1 f), `SPEC-210`: Zählung | P11, P13 |
+| `SPEC-301` Nr. 6 a) (2): Beleg einer Anlage | P12 |
+| `SPEC-301` Nr. 6 a) (3): Grenze | Ausnahme: hingenommen, unter der Matrix |
+| `SEC-31` (c): Auftrag in Bearbeitung und Zielaufruf | P11; vor der Übernahme: [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) P10 |
+| [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung), Kriterium „Sperre während eines Auftrags“ | P11 (c) und P12, beide auch in E2E |
+| DoD Laufender Versuch / Beleg einer Anlage | P11, P13 / P12 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Einplanung** (`open` → `next`): Das Lastenheft 0.136.0 und der Text zu `SPEC-301` Nr. 1 f) und Nr. 6 a) (1) bis (3),
+`SPEC-210` und `SEC-31` stehen auf `main`. Erfüllt am 2026-12-25.
+
+**Start** (`next` → `in-progress`):
+[slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) liegt in `done/`. Kein
+Slice in `in-progress/` nennt in §3 `open-iam-provisioning` (Ort: die Pläne in `in-progress/`), auch nicht
+[slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Das
+[Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben.
+
+**Reihenfolge zu [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md):** davor; dessen Bindung an
+die übrigen Slices von `open-iam-provisioning` gilt für diesen nicht. Beginnt
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) vorher, entfällt dieser Slice, und P11 bis P13
+gehen in dessen Matrix.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Der Beleg einer Anlage (P12) geht als eigener Slice danach; vorher kein Release.
+- `in-progress` → `open` (blockiert): Ein Zielaufruf lässt sich nicht hinter der Prüfung freigeben, ohne eine Sperre
+  über ihn zu halten; der Architect entscheidet.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Ein Zielaufruf, der vor dem Commit der Sperre freigegeben ist, geht noch hinaus und kann wirken (Grenze in §3). —
+  **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `open-iam-provisioning` und
+die Referenzanwendung.
+
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/uebergebener-befund-ohne-traeger` und
+`BEO-ALL/tragende-stelle-ohne-fall`.
+
+Alle berührten Sub-Areas GF.

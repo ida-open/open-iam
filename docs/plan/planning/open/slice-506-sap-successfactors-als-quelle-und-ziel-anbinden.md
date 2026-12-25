@@ -144,7 +144,9 @@ Quellenlauf übernimmt.
 
 Voraussetzung ist zusätzlich
 [slice-730](slice-730-verschwiegenes-beim-lesen-von-iam-zielen-festlegen.md) in `done/`: Er legt fest, wie der
-Connector sein Leserecht am Ziel belegt, und trägt den Pflichtfall dazu in §3 ein.
+Connector sein Leserecht am Ziel belegt, und trägt den Pflichtfall dazu in §3 ein. Dasselbe gilt für
+[slice-779](slice-779-dauerhafte-speicherung-in-iam-zielen-festlegen.md): Er legt fest, wann eine gelesene Änderung
+einen Absturz des Ziels übersteht.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

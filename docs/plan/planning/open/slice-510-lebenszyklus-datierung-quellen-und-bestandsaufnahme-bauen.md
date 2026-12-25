@@ -452,6 +452,16 @@ Schreiber und die übrigen Wege belegt
 |---|---|---|---|---|
 | RU-7 | ein Lauf meldet den Austritt einer Identität mit `identity_manager` als Quelle und als Ziel | je Relation ein Ruheeintrag; die Kantenmenge ihrer Quelle enthält die `causes` des Laufs | der Lauf setzt den Zustand am Austritt aus slice-623 vorbei; er übergibt andere `causes` als am Übergang | Unit |
 
+### Sperre des Mandanten während der Bestandsaufnahme
+
+`SPEC-301` Nr. 6 a) (1), letzte zwei Sätze. Hebt
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) die Bestandsaufnahme vorher auf die
+Bibliothek, trägt sie [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-36).
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| MS-1 | Sperre je (a) zwischen zwei Seiten, (b) nach der letzten Seite, vor Bericht, Ereignissen und Aufträgen; je `SUSPENDED` und `DELETION_PENDING`; danach Aufheben | kein weiteres Lesen; kein Bericht, kein Ereignis, kein Auftrag; nach dem Aufheben beginnt der Lauf von vorn und endet mit genau einem Bericht | Prüfung allein vor dem Lesen; Lauf setzt an der alten Seite fort | Unit |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

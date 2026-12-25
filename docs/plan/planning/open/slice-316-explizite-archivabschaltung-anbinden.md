@@ -253,7 +253,7 @@ Rückstand; Anwenden bleibt nach dem Wiedereinschalten aus.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
+**Start** (`next` → `in-progress`): [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt auf `main`, und kein anderer Slice ändert zugleich `Basiskomposition.kt`. Reihenfolge an dieser Datei:
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) (sein letzter Schritt),
 [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),

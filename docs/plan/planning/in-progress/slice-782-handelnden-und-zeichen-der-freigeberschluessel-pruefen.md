@@ -1,0 +1,218 @@
+# Slice slice-782: Handelnden und Zeichen der Freigeberschlüssel prüfen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md) —
+[slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut darauf auf und liegt vor der
+Closure der
+Welle in `done/`.
+
+**Bezug:**
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
+
+**Berührte Spec-Stellen:** `SPEC-336` Nr. 1 und Nr. 3 · `SEC-36` · `SPEC-128` — gelesen, nicht geändert.
+
+**Verantwortlich:** Claude (Implementer), Zweig slice-782.
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-25.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Eine Angabe `changedBy`, die keinen handelnden Principal nennt, steht nicht mehr als Handelnder im Audit der
+Freigeberschlüssel, und eine Liste mit Zeichen, die ein Audit-Ereignis nicht führen kann, wird abgewiesen, statt die
+Aktivierungen zu sperren.
+
+**Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-446-plan-review.md), F-1): aus
+[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md); die
+Nummern 11 und
+12 behalten hier ihre Zahl.
+
+- Nr. 11, **Handelnder der Freigeberschlüssel:** `TenantAllowlist` setzt `changedBy ?: SYSTEM` und übernimmt damit auch
+  eine Angabe, die keinen Principal nennt.
+  **Festgelegt** in `SPEC-336` Nr. 1 (2026-12-24): Dann ist `actor` der Systemakteur, und das Log meldet die Angabe
+  mit `WARN`. Die Zelle Nr. 11 steht in §3.
+- Nr. 12, **Zeichen in Freigeberschlüsseln:** `TenantAllowlist` nimmt `keyId` und `principal` mit Zeichen an, die ein
+  Audit-Ereignis nicht führen kann; das Erfassen scheitert dann, und die Instanz sperrt Aktivierungen.
+  **Festgelegt** in `SPEC-336` Nr. 1 und `SEC-36` (2026-12-24): Eine solche Liste ist `ALLOWLIST_INVALID`. Die Zelle
+  Nr. 12 steht in §3.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Übergabe der Freigeberschlüssel der Installation — `TenantAllowlist` nimmt sie heute nicht an
+  (`PORT_NOT_CONFIGURED`); [slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut sie.
+- Keine der Nummern 1 bis 10 zu den Fällen von `blf-testing` —
+  [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md).
+- Keine Änderung der Spezifikation — beide Festlegungen stehen in `SPEC-336` Nr. 1.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Handelnder** (Nr. 11): `actor` im `ALLOWLIST_CHANGE` ist der übergebene Principal oder, wenn die Angabe keinen
+      nennt, der Systemakteur; dann steht genau ein `WARN` je Übergabe im Log.
+- [ ] **Zeichen** (Nr. 12): Eine Liste, deren `keyId` oder `principal` ein Audit-Ereignis nicht führen kann, endet mit
+      `ALLOWLIST_INVALID`, und Aktivierungen bleiben möglich.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
+      Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `ApprovalKeys.kt` in `blf-catalog` | update | Nr. 12: `validAllowlist` prüft die Zeichen von `keyId` und `principal` |
+| `TenantAllowlist.kt` in `blf-catalog` | update | Nr. 11: Meldung mit `FrameworkLog` wie in `AdoptOperatorBindings`, einmal je Übergabe vor dem ersten Versuch; keine neue Verdrahtung |
+| `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest.kt`) | update | Nr. 11 und Nr. 12: Einheitsfälle |
+| `blf/testing/blf-testing/` (`MemoryAllowlist.kt`, `DrivingDefect.kt`, `DrivingViolationTest.kt`, `AllowlistScenarios.kt`) | update | Nr. 11: Regel im Double, je Mutation der Vertragszellen eine Verletzung; `ALW-SC-05`, `ALW-SC-06`, `ALW-SC-09`; Nr. 12: Zeichenprüfung im Double mit einer Verletzung |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Allowlist.kt` | update | Nr. 11: KDoc („auch `changedBy` nicht“); Signaturstand, falls er sich ändert |
+| `docs/user/autorisierung-einrichten.md` | update | Nr. 11: wann statt der Person „System“ im Audit steht und dass das Log es meldet |
+| `blf/domain/blf-model/src/main/` (`AuditJson.kt`) | update | Nr. 12: `isIJsonText` aus slice-602 ist `internal`; `blf-catalog` und das Double brauchen dieselbe Prüfung für `keyId` und `principal` |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix, Stempel aus den Läufen |
+
+**Matrix zu Nr. 11:**
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| Nr. 11 | `changedBy` wie in P9 von [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md); jeweils (a) geänderte gültige Liste, (b) ungültige Liste (doppelte `keyId`), (c) unveränderte Liste; dazu (d) wie (a), der erste Versuch endet mit einem Konflikt; (e) wie (a), der Mandant ist `SUSPENDED`; (f) wie (a), das Ereignis lässt sich nicht erfassen | (a) übernommen, genau ein `ALLOWLIST_CHANGE` mit `EXECUTED`, danach sperrt die Instanz keine Aktivierung; (b) `ALLOWLIST_INVALID`, genau eines mit `REJECTED`, Stand unverändert; (c) kein Ereignis; (d) wie (a), genau ein `WARN`; (e) `TENANT_SUSPENDED`, (f) `PERSISTENCE_UNAVAILABLE`, je ohne Ereignis und mit genau einem `WARN`, wenn die Angabe keinen Principal nennt. `actor` ist der übergebene Principal, wenn die Angabe einen nennt, sonst `{ system, allowlist }`. `WARN` wie in P9 | Unit (Mandant); `{ system, provisioning-worker }` und U in (a) und (b) auch Vertrag, ohne Log, für den Mandanten und, wo der Aufbau sie anbietet, die Installation | wie P9, auch „`WARN` je Versuch“, dazu: die Angabe macht die Liste ungültig |
+
+Den Eintrag schreibt derselbe Weg wie in
+[slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md);
+`operation` ist `applyAllowlist`.
+
+**Matrix zu Nr. 12:**
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| Nr. 12 | `keyId` je mit Surrogat, U+FFFF, U+FDD0; `principal.issuer` ebenso und mit U+0000; `principal.principalId` je mit Surrogat, U+FFFF, U+FDD0; Gegenproben `keyId` und `principalId` mit U+0000 | `ALLOWLIST_INVALID`, genau ein Ereignis `REJECTED` ohne `allowlistChange`, bisheriger Stand gilt, Aktivierung gegen ihn gelingt; Gegenproben übernommen | Unit; U+FFFF in `keyId` auch Vertrag | Prüfung entfällt (`PERSISTENCE_UNAVAILABLE` und Aktivierungssperre); je Feld entfällt; U+0000 in `keyId` oder `principalId` abgewiesen |
+
+**Satztabelle zu Nr. 11 und Nr. 12:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-336` Nr. 1 und Nr. 3, `SEC-36`: `actor` in `ALLOWLIST_CHANGE` bei `EXECUTED` und `REJECTED`; eine Angabe, die keinen nennt, steht nicht im Ereignis und macht die Liste nicht ungültig | Nr. 11 |
+| `SPEC-336` Nr. 1: genau ein Logeintrag `WARN` je Übergabe, auch abgewiesen und ohne Änderung, ohne den Wert | Nr. 11 |
+| `SPEC-336` Nr. 1, `SEC-36`: Zeichen in `keyId` und `principal`; das Ereignis nennt keines von beiden | Nr. 12 |
+| `SPEC-336` Nr. 1, `SPEC-128`: für die Installation mit `scope` statt `tenant_id` | Ausnahme: [slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) |
+| DoD Handelnder / Zeichen | Nr. 11 / Nr. 12 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) liegt
+in `done/` (erfüllt). Kein Slice in `in-progress/` ändert `TenantAllowlist.kt`,
+`ApprovalKeys.kt`, `AuditJson.kt` oder `MemoryAllowlist.kt` (Ort: die Pläne in `in-progress/`).
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert in `blf-catalog` allein die
+Paketprüfung und hält den Start nicht an. Der Nutzer hat den Bau am 2026-12-25 freigegeben.
+
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) beginnt.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Die Prüfung der Zeichen verlangt eine Änderung an weiteren Audit-Ereignissen; Nr. 12
+  geht dann als eigener Slice danach.
+- `in-progress` → `open` (blockiert): Ein Fall widerspricht der Festlegung in `SPEC-336` Nr. 1; der Architect
+  entscheidet.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- `isIJsonText` wird in `blf-model` öffentlich; dann ändern sich die Stempel jeder Einheit, die das Modul im Klassenpfad
+  nennt. — **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-catalog`, `blf-model`,
+`blf-api`, das Testkit und eine Seite der Anwenderdokumentation.
+
+**Vorgelagert — offene Beobachtungen sichten:** Beim Start gegen das [Register](../observations/README.md) zu sichten.
+Bekannt: `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` (die Umsetzung übernimmt eine Angabe, die der Vertrag
+nicht als Handelnden zulässt).
+
+Alle berührten Sub-Areas GF.

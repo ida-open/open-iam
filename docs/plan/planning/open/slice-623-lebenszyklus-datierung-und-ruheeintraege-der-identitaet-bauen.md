@@ -139,7 +139,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `docs/user/`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Bedienung von Austritt und Bestätigen, Beschreibung der neuen Fälle, Stempel |
 
 Matrix der Übergänge (Zustand, Grund, Befehl, fälliges Datum) und Satztabelle trägt der Planner vor `next` →
-`in-progress` hier ein, aus dem dann geltenden Wortlaut.
+`in-progress` hier ein, aus dem dann geltenden Wortlaut. Die Satztabelle zu `SPEC-225` Nr. 2 enthält das Abschalten,
+wenn sich die Berechtigungen nicht bestimmen lassen: Der echte Übergang nach `DISABLED` prüft die Zellen I9 bis I12 aus
+[slice-794](slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md), der sie mangels Übergang am Verzeichnis-Double
+belegt.
 
 ### Ruheeinträge bei Austritt und Bestätigen
 

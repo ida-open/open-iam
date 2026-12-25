@@ -16,12 +16,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-22](../../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) ·
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) (Fitness Function, Zeile „Regel-E2E“)
 
-**Berührte Spec-Stellen:** `SPEC-466` (`REG-E2E-003`, `REG-E2E-004`, `REG-E2E-007`) · `SPEC-460` · `SPEC-463` —
+**Berührte Spec-Stellen:** `SPEC-466` (`REG-E2E-003`, `REG-E2E-004`, `REG-E2E-007`) · `SPEC-460` · `SPEC-463` ·
+`SPEC-123` („Ausgewertete Regeln“) —
 gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+**Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
 ---
 
@@ -45,7 +46,7 @@ abgewiesen, Rechenergebnisse stimmen bis zur letzten Stelle, und zwei Pakete kom
 
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
 - Kein `REG-E2E-005` und `-006` — [slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md),
-  weil `REJECT` und `DECIDE` noch nicht angebunden sind.
+  der eigene Aufbauten braucht.
 - Kein `REG-E2E-014` — es prüft Entzüge über Quellen, Anfragen und Kampagnen, die erst die IAM-Wellen bauen; Träger ist
   [slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md).
 - Kein Lauf in der verteilten Komposition — sie baut
@@ -94,24 +95,30 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Testklasse je Szenario; Pakete in `NeuberechnungTest.kt` als Vorbild) | neu | Zellen A1 bis A9 |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Testklasse je Szenario; eigener Typ mit berechneten Attributen `DECIMAL`, `INTEGER`, `TEXT` und `DATE`; Aufbau wie `MultiRelationPathDurchstichTest.kt`) | neu | Zellen A1 bis A9 |
+| `blf/core/blf-rules/src/test/` oder `blf/core/blf-engine/src/test/` | update, soweit der Fall fehlt | A3: Code zu `scale` |
 | `docs/developer/spec-abdeckung.md`, `harness/sensors/durchstich.md`, `harness/README.md` §Sensors | update | Matrix und Beschreibung der neuen Fälle |
 
 **Größe:** 3 bis 4 Kotlin-Dateien.
 
-**Matrix nach Klassen** (alle in `make e2e-embedded`):
+**Matrix nach Klassen** (E2E heißt `make e2e-embedded`):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | A1 | 003: unbekannter `op`; falsche Zahl von Argumenten; unpassender Typ; `subject` in einer Regel; unbekanntes Attribut; Pfad über nicht deklarierte Relation; Tiefe genau an und über `MAX_EXPRESSION_DEPTH` | je Abweisung mit Ausdruckspfad, nichts ausgeführt, aktiver Stand gleich; an der Grenze angenommen | E2E | je Fehler: Prüfung entfällt; Pfad fehlt |
 | A2 | 004: `div(1,3)`; `round(2.5)`, `round(-2.5)`; `floor(-1.5)` | `0.333333333333333333`; `3`, `-3`; `-2` | E2E | andere Rundung oder Stellenzahl |
-| A3 | 004: `add` an der 64-Bit-Grenze; `DECIMAL` mit mehr als 38 Stellen; Wert über `scale` | `EVALUATION_ERROR`, keine Teilmutation | E2E | Überlauf läuft um; Wert wird gekürzt |
+| A3 | 004: `add` an der 64-Bit-Grenze; `DECIMAL` mit mehr als 38 Stellen; Wert über `scale`; je als berechnetes Attribut. Die ersten beiden dazu im `when` einer Validierung. Gegenprobe im selben Aufbau: Werte genau an der Grenze | Auftrag `PENDING`, `attempts` 1, Objekt, Version und Outbox unverändert, auch kein anderes Attribut des Pakets; an der Validierung `EVALUATION_ERROR` am Objektbefehl; Gegenprobe `COMPLETED`, Wert geschrieben | E2E; Code zu `scale`: Unit | Überlauf läuft um; Wert wird gekürzt; ein Attribut des Pakets bleibt geschrieben |
 | A4 | 004: `length` eines Zeichens außerhalb der Basisebene und eines `e` mit kombinierendem Akzent; `substring` hinter dem Ende | 1 und 2; gekürzt | E2E | Zählung nach UTF-16; Normalisierung |
 | A5 | 004: `dateAdd` am 31. Januar, `dateDiff` bis 28. Februar | `2026-02-28`; `0` | E2E | Tage laufen über; Monat wird aufgerundet |
 | A6 | 007: zweites Paket führt dasselbe berechnete Attribut | `RULE_PACKAGE_REJECTED` | E2E | Prüfung nur im selben Paket |
 | A7 | 007: zwei Pakete bilden erst zusammen einen Zyklus, nacheinander | `RULE_CYCLE_DETECTED` | E2E | Graph je Paket |
-| A8 | A7 gleichzeitig aktiviert | höchstens eines aktiv, das andere `RULE_CYCLE_DETECTED`, kein Deadlock | E2E | Prüfung vor der Sperre |
-| A9 | 007: zwei Pakete mit je einem Attribut desselben Typs, eine Änderung beider Eingaben | je Paket ein Auftrag und ein Auditereignis mit seiner `rulePackageId`; das der Änderung ohne, mit beiden in `evaluations` | E2E | ein gemeinsames Ereignis; `evaluations` nennt eines |
+| A8 | A7 gleichzeitig: Eine Verbindung hält den Rechtezähler, bis beide Aktivierungen in der Datenbank darauf warten, und gibt ihn dann frei; aus zwei Kompositionen | genau eine aktiv, die andere `RULE_CYCLE_DETECTED`; kein Deadlock | E2E | Zyklus vor der Sperre geprüft |
+| A9 | 007: zwei Pakete mit je einem berechneten Attribut desselben Typs und je einer erfüllten Validierung, die dessen Eingabe liest; eine Änderung beider Eingaben | je Paket ein Auftrag und ein Auditereignis mit seiner `rulePackageId`; das der Änderung ohne `rulePackageId`, mit beiden Paketen in `evaluations`, aufsteigend | E2E | ein gemeinsames Ereignis; `evaluations` nennt eines; `rulePackageId` an der Änderung |
+
+A9 trägt je Paket eine Validierung: Die Änderung selbst wertet allein Validierungen und das Berechtigungsmodell aus;
+die berechneten Attribute folgen im Auftrag. Bestimmt das Framework sie schon vor dem Schreiben
+(`SPEC-123`, „Ausgewertete Regeln“ a)), nennt `evaluations` ihre Stände heute nicht; das trägt
+[slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md).
 
 **Satztabelle:**
 
@@ -128,9 +135,11 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
-[slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) liegt
-in `done/` (es ändert die Prüfung der Pakete), und kein Slice in `in-progress/` nennt in §3 `NeuberechnungTest.kt`.
+**Start** (`next` → `in-progress`): Keine offene Bedingung;
+[slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) liegt in
+`done/`. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. Der Slice legt neue Testklassen
+an und läuft neben jedem anderen; wer später auf `main` geht, erzeugt die Matrix neu. Das
+[Planreview](../../../reviews/2026-12-25-slice-645-plan-review.md) ist eingearbeitet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

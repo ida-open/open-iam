@@ -92,6 +92,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `iam/application/open-iam-provisioning/src/main` (`Accounts.kt`) | update | Schreiben über `ObjectWriter`, Version des Snapshots statt `NO_CATALOG_VERSION` |
+| `blf/ports/blf-api` (`ObjectWriter.prepare`), `blf/core/blf-engine` | update | Vertrag erweitert, sodass der Worker den Bedarf der Erhöhung des Rechtezählers für `account` und `account_of` genau bestimmt (`SPEC-386` Nr. 6): Frage auch für Relationen, gelesene Stände und ihr Vergleich nach der Sperre; heute erhöht der Worker bei jeder Änderung am Konto ([slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md)) |
 | `iam/application/open-iam-provisioning/src/test` | update | Fall: Version des Snapshots im Datensatz, leere Version abgewiesen |
 | `referenzanwendung` (Durchstich-Tests, `Steuerung.kt`) | update | eine Ursache: `schema_version` der von Hand geschriebenen Zeilen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
@@ -110,7 +111,8 @@ liegt in `blf-engine` gebaut (`SPEC-440` Nr. 6 b); heute gibt es ihn im Code nic
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Weg über `ObjectWriter` verlangt Änderungen an anderen
-  Modulen als `open-iam-provisioning`.
+  Modulen als `open-iam-provisioning` über die Erweiterung von `ObjectWriter.prepare` hinaus; sonst wird die Erweiterung
+  ein eigener Slice davor.
 - `in-progress` → `open` (blockiert — Carveout?): `ObjectWriter` trägt die Version des Snapshots nicht, wie
   `SPEC-440` Nr. 6 sie verlangt.
 

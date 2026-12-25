@@ -60,9 +60,11 @@ Modul bildet Drossel, Ursache oder Abbruch selbst.
 
 - Kein Lauf des Prozesskerns und keine nicht ladbare Instanz —
   [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md).
-- Kein Wiederanlauf nach `java.lang.Error` — [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+- Kein Wiederanlauf nach `java.lang.Error` und kein Lauf der übrigen Mandanten nach einem `Error` —
+  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - An `RULE_ACTIVATION` und `PROVISIONING_ORDER` ändert sich allein der Lauf über alle Mandanten und die Meldung; ihre
-  Buchung je Einheit bleibt.
+  Buchung je Einheit bleibt. `RuleActivationWork` reicht dafür den Code des nicht ladbaren Stands an `TenantRun` statt
+  ihn selbst in `PERSISTENCE_UNAVAILABLE` umzusetzen; das Ereignis der Abweisung bleibt.
 - Keine Trennung je Paket bei `RECALCULATION_CATCHUP`: Ein Eintrag legt die Aufgaben aller Pakete zusammen an.
 - Keine Meldung je Mandant, wenn schon das Lesen der Mandantenliste scheitert; der Aufrufer erhält den Fehler.
 
@@ -113,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `RecalculationCatchup.kt`, `RecalculationRunner.kt` in `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update | ruft `TenantRun`; eigene Schleife entfällt |
 | `RuleActivationWork.kt` in `blf-engine`, `OrderProcessor.kt` in `open-iam-provisioning` | update | ruft `TenantRun`; eigene Schleife entfällt |
-| `BackgroundWorkScenarios.kt` und `MemoryBackgroundWork.kt` in `blf-testing` | update | Vertragsfall nach `SPEC-486` Nr. 4 (M13) |
+| `BackgroundWorkScenarios.kt`, `MemoryBackgroundWork.kt` und `EntryViolationTest.kt` in `blf-testing` | update | Vertragsfall nach `SPEC-486` Nr. 4 (M13) |
 | `EventProcessing.kt` in `blf-engine` | update | ruft `TenantRun`; eigene Schleife entfällt |
 | `Basiskomposition.kt`, `BlfModelComposition.kt` | update | Beobachtungs-Adapter an alle Läufe |
 | `PseudonymKeyWork.kt`, `PseudonymizationRunWorker.kt` in `blf-security` | update | ruft `TenantRun`, eigene Schleife entfällt; derselbe Abstand |
@@ -134,12 +136,14 @@ Nummern sind die aus [slice-775](../in-progress/slice-775-gestoerten-mandanten-i
 | M7 | `RECALCULATION_CATCHUP`, gestört ist A, B, C, je mit abgewiesenem Inhalt und mit falschem Digest; `RECALCULATION` mit einem Code, den die Prüfung nach dem letzten Versuch nicht kennt; `RULE_ACTIVATION`, `EVENT_PROCESSING` und `PROVISIONING_ORDER`, je mit einer Ausnahme ohne Fehlercode; `PSEUDONYMIZATION_RUN` mit einem Code außer `PERSISTENCE_UNAVAILABLE` | die übrigen Mandanten werden bearbeitet; der Eintrag bzw. Auftrag des gestörten bleibt; bei `PROVISIONING_ORDER` heißt der Zähler `iam.work.tenant.failed` | Unit | je Lauf: allein `PERSISTENCE_UNAVAILABLE` gefangen |
 | M8 | je Umsetzung ein Fall: B scheitert mit einem Fehlercode außer `PERSISTENCE_UNAVAILABLE`, mit `ALL_TENANTS` und `TENANT` | Ende mit `PERSISTENCE_UNAVAILABLE`, bei `ALL_TENANTS` laufen A und C; Zähler, `operation` und `tenant_id` stimmen | Unit | Umsetzung umgeht `TenantRun`; reicht den falschen Zähler |
 | M8 (Zusatz) | `TENANT` mit unbekanntem Mandanten; fremde Arbeit; vor `READY`, wo der Lauf es prüft | `TENANT_UNKNOWN`, `SCHEMA_VALIDATION_FAILED`, `NOT_INITIALIZED` unverändert, keine Meldung | Unit | jeder Fehler wird `PERSISTENCE_UNAVAILABLE` |
+| M8 (Code) | `RULE_ACTIVATION`: Der Stand eines Aktivierungsauftrags von B lädt nicht, je mit abgewiesenem Inhalt und ohne Stand | Zähler und Logeintrag nennen den Code der Abweisung; der Aufruf endet mit `PERSISTENCE_UNAVAILABLE`; genau ein Ereignis der Abweisung je Durchlauf bei abgewiesenem Inhalt | Unit | Code vor `TenantRun` umgesetzt; Ereignis fehlt |
 | M13 | Vertragsfall `background-work`: Scheitern von B mit `PERSISTENCE_UNAVAILABLE`, anderem Code und ohne Code, je mit `ALL_TENANTS` und `TENANT` | wie M8 | Vertrag | eingespielte Verletzung je Mutation aus M8 außer `Error` und Ursache |
-| M15 | `RecalculationWorker` je Arbeit, auch `RECALCULATION_CATCHUP` mit `catchupInterval` 1 h; `PseudonymizationRunWorker` mit `idleWait` 1 h | wie M15 in [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Unit | wie dort; `RECALCULATION_CATCHUP` ausgenommen |
+| M15 | `RecalculationWorker` je Arbeit, auch `RECALCULATION_CATCHUP` mit `catchupInterval` 1 h; `PseudonymizationRunWorker` mit `idleWait` 1 h; dazu `RecalculationWorker` mit zwei Fäden: Zwischen zwei Aufrufen der gescheiterten Arbeit liegt das Backoff, gleich welcher Faden sie ruft | wie M15 in [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Unit | wie dort; `RECALCULATION_CATCHUP` ausgenommen; jeder Faden führt sein eigenes Backoff |
 | M17 | `ProvisioningWorker`: der Port scheitert mit einer Ursache, deren Text einen Prüfwert trägt | ein Logeintrag mit Arbeit und Code, ohne Text, Stapel und Ursache; `lastFailure` trägt die Ausnahme | Unit | Ausnahme an den Logger übergeben |
 
 M8 gilt je Lauf: `RECALCULATION`, `RECALCULATION_CATCHUP`, `RULE_ACTIVATION`, `EVENT_PROCESSING`,
-`PSEUDONYMIZATION_RUN` und `PROVISIONING_ORDER`. Drossel, Ursache und Abbruch belegt slice-775 an `TenantRun`.
+`PSEUDONYMIZATION_RUN` und `PROVISIONING_ORDER`. Fehlt bei M8 (Code) der Stand, ist der Code
+`RULE_SNAPSHOT_UNAVAILABLE`. Drossel, Ursache und Abbruch belegt slice-775 an `TenantRun`.
 
 **Satztabelle:**
 
@@ -149,7 +153,7 @@ M8 gilt je Lauf: `RECALCULATION`, `RECALCULATION_CATCHUP`, `RULE_ACTIVATION`, `E
 | `SPEC-486` Nr. 1 b): Backoff statt Abstand nach gescheitertem Aufruf | M15; `PROVISIONING_ORDER`: Ausnahme, der Worker hat keine eigene Zeitsteuerung |
 | `SPEC-486` Nr. 1 b): Ausnahme als Ursache, in keinem Log | M17; an `TenantRun`: Ausnahme, [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M8, M9 |
 | `SPEC-486` Nr. 1 b): Abbruch des Fadens; `DELETED` während des Aufrufs | Ausnahme: [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M16; M8 |
-| `SPEC-486` Nr. 1 c), `SPEC-1011`, `SPEC-1012`: Signal; Häufigkeit | M8, M7; Ausnahme: [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M9 |
+| `SPEC-486` Nr. 1 c), `SPEC-1011`, `SPEC-1012`: Signal; Häufigkeit | M8, M8 (Code), M7; Ausnahme: [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M9 |
 | `SPEC-486` Nr. 3: allein die genannten Codes verlassen den Port | M7, M8, M13 |
 | `SPEC-486` Nr. 4: Vertragsfall | M13 |
 | `SPEC-486` Nr. 5: `Error` unverändert | Ausnahme: [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M8; Behandlung im Worker [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
@@ -166,13 +170,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
 [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`; kein Slice in
-`in-progress/` nennt in §3 `RecalculationRunner.kt` (Ort: die Pläne in `in-progress/`). Eine kurze Nachschau dieses
-Plans liegt unter `docs/reviews/` und ist eingearbeitet. Der Nutzer hat den Bau nach Angabe des Koordinators am
-2026-12-25 freigegeben, nach dieser Nachschau.
+`in-progress/` nennt in §3 `RecalculationRunner.kt` (Ort: die Pläne in `in-progress/`). Die
+[Nachschau](../../../reviews/2026-12-25-slice-777-plan-nachschau.md) dieses Plans ist eingearbeitet. Der Nutzer hat den
+Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach dieser Nachschau.
 
 **Berührungen:** [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
 [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) ändern `RecalculationRunner.kt`. slice-642
 reicht dort ebenfalls den Beobachtungs-Adapter an; wer zweiter ist, nutzt ihn. slice-642 wartet nicht auf diesen Slice.
+[slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) prüft am Anfang jeder Operation `runDue` den
+Kontext einer Activity. Beide laufen nacheinander, gleich in welcher Folge; die Prüfung steht vor `TenantRun`.
+[slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
+[slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) ändern `OrderProcessor.kt`;
+sie laufen nicht neben diesem Slice, nach Möglichkeit liegt slice-785 davor.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -31,6 +31,7 @@ import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.StepOutcome
 import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -121,6 +122,23 @@ internal class ProcessEmitEventTest {
             ),
         ), body(entry))
         assertEquals("COMPLETED", world.field(instance(tenant), "status"))
+    }
+
+    /**
+     * `occurredAt` ist der Zeitpunkt des Schritts, 90 Sekunden nach dem Auslöser, im Rumpf und in der Zeile.
+     *
+     * @spec SPEC-465 Nr. 1 occurredAt
+     */
+    @Test
+    fun `das Ereignis trägt den Zeitpunkt des Schritts`() {
+        val tenant = started("zeitpunkt", file(emit("melden")))
+        world.offset += Duration.ofSeconds(90)
+
+        assertEquals(StepOutcome.STEPPED, step(tenant))
+
+        val entry = rows(tenant).single()
+        assertEquals("2026-03-01T08:01:30.000Z", body(entry)["occurredAt"])
+        assertEquals(Instant.parse("2026-03-01T08:01:30Z"), entry.occurredAt)
     }
 
     /** @spec SPEC-465 Nr. 4 Instanz ohne Objekt */
@@ -222,6 +240,25 @@ internal class ProcessEmitEventTest {
                     event.headers, null, event.body, event.messageDigest, v))
             }
         }))
+    }
+
+    /**
+     * Zwei `BRANCH` über die Resultate zweier Regeln führen zum Ereignis; es trägt die Urheber beider Regeln.
+     *
+     * @spec SPEC-402 Nr. 7 e) jedes BRANCH auf dem Weg
+     */
+    @Test
+    fun `die Urheber der Regeln an jedem BRANCH des Wegs zählen`() {
+        world.ruleReads = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "erste")))
+        world.furtherRules["nochmal"] = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "zweite")))
+        val tenant = started("zwei-branch", file("""$CHECK,
+            {"stepId":"weg","type":"BRANCH","on":"check","then":"nochmal","otherwise":"END"},
+            {"stepId":"nochmal","type":"EVALUATE_RULE","ruleId":"observe"},
+            {"stepId":"gabel","type":"BRANCH","on":"nochmal","then":"melden","otherwise":"END"},${emit("melden")}"""))
+        repeat(5) { kernel.claim(tenant).forEach(kernel::step) }
+
+        val causes = rows(tenant).single().causes
+        assertEquals(setOf("zustellung", "erste", "zweite"), causes.actors.map { it.principalId }.toSet())
     }
 
     /** @spec SPEC-462 Schritttabelle EMIT_EVENT */

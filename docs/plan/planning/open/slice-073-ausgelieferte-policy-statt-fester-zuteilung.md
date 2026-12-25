@@ -176,7 +176,7 @@ Policy über die Registry statt über den Schalter.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
+**Start** (`next` → `in-progress`): [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt auf `main`, und kein Slice in `in-progress/` hat offene Änderungen an `Basiskomposition.kt` außerhalb seines
 Zweigs. Das
 [Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md) ist eingearbeitet, die Nachschau bestanden. Der

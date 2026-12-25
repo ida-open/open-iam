@@ -167,7 +167,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md)
-(Zähler) und [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen in `done/`;
+(Zähler) und [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen in `done/`;
 [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) ist es schon.
 slice-296 ändert ebenfalls `ProcessKernel.kt`. Das Planreview liegt unter `docs/reviews/` und ist eingearbeitet, und der
 Nutzer gibt den Bau eigens frei.

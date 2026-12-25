@@ -215,7 +215,7 @@ Keycloak (B7) nennt deshalb bei der Übergabe, wer handelt. Das
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
 
-- [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert auf seinem Zweig „Prozesse
+- [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert auf seinem Zweig „Prozesse
   ausführen“ in derselben Anleitung. Sein Text zu den Ereignistypen bleibt erhalten.
 - [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) entfernt den
   Parameter `processEventsFromBroker` der Referenzkomposition. Kein Beispiel nennt ihn; die Beispiele übergeben

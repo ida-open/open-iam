@@ -680,6 +680,28 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
         assertEquals(1, emitted.size, "$waiting")
     }
 
+    /**
+     * Das ausgeführte `EMIT_EVENT` nennt mit `next` den Entzug; die Zuweisung dazwischen liegt nicht auf dem Weg und
+     * endet mit `END`, führt also nicht selbst zum Entzug.
+     *
+     * @spec SPEC-401 Nr. 4 a) (7) nächste Wirkung ist ein Entzug
+     * @spec SPEC-462 Nr. 1 next an EMIT_EVENT
+     */
+    @Test
+    fun `der Entzug am ausdrücklichen Ziel eines Ereignisses wirkt`() {
+        val leading = """{"stepId": "meldung", "type": "EMIT_EVENT", "eventType": "Gemeldet.v1", "next": "entzug"}"""
+        steps = """[${rule("pruefen")}, ${branch("pruefen", "END", "meldung")}, $leading,
+            ${assign("dazwischen", attr("${'$'}id"), lit("$otherRole"), next = "END")}, ${revoke()}]"""
+        reads("pruefen" to "k")
+        val id = event("k" to "nein")
+        steps(id, 2)
+        assertEquals(1, emitted.size)
+        assertEquals("entzug", instance(id).currentStep)
+        state(2, "k" to "?", by = p3)
+        steps(id)
+        assertRevoked()
+    }
+
     /** Das Resultat stammt aus der Auswertung [version] in [decisions]. */
     private fun assertHeldWithoutChoice(id: UUID, version: Long) {
         val held = result(id, "pruefen")

@@ -66,24 +66,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Entscheidung und Prüffall: Jede Zelle aus §3 hat ihren Fall und wird unter ihrer Mutation rot.
-- [ ] Kommentare: Die Grenzen in `ModelDecisionTest` und an „Principal ohne Eintrag hat keine Identitaet“ in
+- [x] Entscheidung und Prüffall: Jede Zelle aus §3 hat ihren Fall und wird unter ihrer Mutation rot.
+- [x] Kommentare: Die Grenzen in `ModelDecisionTest` und an „Principal ohne Eintrag hat keine Identitaet“ in
       `ModelCaseReadTest` sagen nicht mehr, der Parser nehme die Quellen nicht an.
-- [ ] Anwenderdokumentation: `autorisierung-einrichten.md` nennt Quellen, Funktionen und Literale, wie das Modell sie
+- [x] Anwenderdokumentation: `autorisierung-einrichten.md` nennt Quellen, Funktionen und Literale, wie das Modell sie
       annimmt.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
-      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b). — Exit 0 auf `0ea28dea3` und, gemeinsam
+      mit slice-296, auf `2ea2ea2e3`; kein eigener Auslöser. Auf `main` nach dem Merge, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -95,9 +96,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-policy/src/test/` (`ModelDecisionTest`, `ModelCaseReadTest`, `ChangeKindGuardTest`, `DecisionFixture`) | update | Zellen P1 bis P8; `DecisionFixture.subject` nimmt Systemrollen und den Typ des Principals entgegen |
-| `blf/testing/blf-testing/src/test/` | neu | Zelle P9: Autorisierungsschritt mit ausgelieferter Policy und `SystemRoleProvider` |
+| `blf/core/blf-policy/src/test/` (`ModelDecisionTest`, `ModelCaseReadTest`, `ChangeKindGuardTest`, `DecisionFixture`) | update | Zellen P1 bis P8 und P10; `DecisionFixture.subject` nimmt Systemrollen und den Typ des Principals entgegen |
+| `blf/testing/blf-testing/src/test/` (`ModellSystemrolleTest`) | neu | Zelle P9: Autorisierungsschritt mit ausgelieferter Policy und `SystemRoleProvider` |
 | `docs/user/autorisierung-einrichten.md` | update | Quellen, Funktionen und Literale, wie das Modell sie annimmt; Wortlaut zu F-4 im [Planreview](../../../reviews/2026-12-25-slice-366-plan-review.md), ohne Baustand und Planung |
+| `harness/sensors/test.md` | update | Testbindung der Policy-Fragen |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Stempel aus den Läufen |
 
 **Matrix:**
@@ -119,6 +121,15 @@ Die Menge der Systemrollen ist geschlossen und führt allein `security-officer` 
 mehreren gibt es nicht; unbekannte und doppelte Einträge im Prüffall weisen `ModelCaseReadTest` und
 `ModelCaseSetsTest` schon ab.
 
+**Mutationen:** Lauf am 2026-12-25 auf `9b9b99cc5` in einer Wegwerfkopie, der Grundlauf war grün. Jede Mutation der
+Matrix wurde an einem Fall ihrer Zelle rot. Dazu rot: `systemRoles` liest die Berechtigungsnamen der Katalogrollen (P6),
+der fehlende Principal gilt allein bei `principalType` als leerer Wert (P7), und ein nicht geführter Principal
+erhält die Systemrolle eines anderen Eintrags (P10).
+
+**Dritter Kommentar:** Auch der Fall „Bedingung liest fields der Anfrage und scheitert an fremder Textform“ in
+`ModelDecisionTest` sagte, der Leser nehme `resource.offerId` und `resource.relationTypeId` nicht an. Er tut es; der
+Kommentar nennt jetzt allein, was der Fall liest.
+
 **Satztabelle:**
 
 | Satz | Zellen |
@@ -128,6 +139,7 @@ mehreren gibt es nicht; unbekannte und doppelte Einträge im Prüffall weisen `M
 | `SPEC-385` Nr. 3 | P3, P7 |
 | `SPEC-385` Nr. 4 | P4 |
 | `SPEC-382` Nr. 3 und Nr. 6 | P5, P6, P9; Ausfall des Providers: Bestand in `SecurityTest` |
+| `SPEC-384` Nr. 2 d) | Bestand: `ModelPackageReadTest`, „Bedingungen mit jeder Quelle …“ |
 | `SPEC-384` Nr. 4 c) | P10 |
 | `SPEC-386` Nr. 4 a) | P8 |
 | `SPEC-384` Nr. 8 | Ausnahme: [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md), K5 |
@@ -153,7 +165,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md) liegen in `done/`. Der Slice ändert keinen
 Hauptcode und darf neben slice-296, slice-280 und slice-434 laufen. Nach dem Zusammenführen fahren die Test-Einheiten
 mit ungültigem Stempel neu. Das [Planreview](../../../reviews/2026-12-25-slice-366-plan-review.md) ist eingearbeitet.
-Der Nutzer gibt den Bau eigens frei; die Freigabe steht aus.
+Der Nutzer hat den Bau am 2026-12-25 freigegeben.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -178,7 +190,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Fall wird rot, weil die Auswertung abweicht. Dann braucht der Slice Hauptcode in `blf-policy`; er wartet auf
-  jeden Slice, der dort ändert. — **Ausgang:** bei der Closure.
+  jeden Slice, der dort ändert. — **Ausgang:** entfallen. Alle Fälle waren am unveränderten Hauptcode grün und unter
+  ihren Mutationen rot; die Verifikation hat das mit eigenen Mutationen bestätigt.
 
 ## 7. Closure-Notiz
 
@@ -194,7 +207,48 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Closure am 2026-12-25.** Fälle belegen, wie eine Bedingung des Modells `principal.principalId`,
+`principal.principalType` und `principal.systemRoles` liest: in der Entscheidung, im Prüffall und im Vergleich eigener
+Vorteile. Die Anleitung zur Autorisierung nennt Quellen, Funktionen und Literale so, wie das Modell sie annimmt. Der
+Hauptcode ist unverändert.
+
+- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 folgt dort.
+- **Was hat funktioniert:** Der Planreview hielt den Plan gegen den Code und nicht nur gegen die Spezifikation. Er
+  machte aus einem Bau-Slice einen Beleg-Slice, bevor jemand den Parser anfasste.
+- **Was ging anders als geplant:**
+  - Der Plan nannte als ersten Liefer-Punkt einen Fehler im Parser, den slice-308 schon behoben hatte. Der dritte
+    Liefer-Punkt, das Modell der Installation, liegt bei
+    [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) (Planreview F-1 und F-2).
+  - Ein dritter Kommentar in `ModelDecisionTest` war ebenso überholt (§3).
+- **Review und Verifikation:** beide nicht blockierend
+  ([Review](../../../reviews/2026-12-25-slice-366-review.md),
+  [Verifikation](../../../reviews/2026-12-25-slice-366-verifikation.md)). F-1, V-1 und V-2 sind eingearbeitet. Die
+  Verifikation fuhr 18 eigene Mutationen, alle rot auf JDK 21 und 25.
+- **Läufe:** `make gates` auf `0ea28dea3` mit Exit 0, samt `make test`. Danach ging der Zweig in slice-296 auf; dort
+  endete `make gates` auf `2ea2ea2e3` und `make spec-abdeckung` nach dem letzten Merge von `main` auf `ca40907ce` mit
+  Exit 0.
+  `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
+- **E2E:** kein eigener Lauf nötig; beide Targets liefen auf `2ea2ea2e3` mit slice-296.
+  Der Diff dieses Slice ändert Testquellen von `blf-policy` und `blf-testing`, `harness/sensors/test.md`,
+  `docs/` und `stempel/`. Nichts davon ist ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
+- **Lerneintrag, benannte Lücke:** Der Plan vom 2026-12-11 beschrieb einen Kern als offen, den slice-308 am 2026-12-21
+  gebaut hat. slice-308 zog weder diesen Plan noch die Anleitung und die Kommentare nach, die das Alte sagten. Ohne
+  Planreview hätte der Bau mit einer Änderung am Parser begonnen, die niemand braucht.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Liegt zwischen Plan und Start ein Slice, der dieselben
+  Dateien ändert, prüft der Planner das „Ist“ am Code neu und trägt das Datum ein. Schließt ein Slice, sucht er in
+  `open/`, Anleitung und Testkommentaren nach dem Verhalten, das er geändert hat.
+- **Verkörpert:** nichts; dazu genügt das Register.
+- **Beobachtungs-Register:** neu [Plan zu
+  Gebautem](../observations/BEO-ALL/offener-plan-beschreibt-schon-gebauten-code/evidence/slice-366.md) (Planreview
+  F-1); Belege zu [Kommentar neben dem
+  Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-366.md) und [Satz ohne
+  Zeile](../observations/BEO-ALL/satz-der-festlegung-fehlt-in-der-satztabelle/evidence/slice-366.md) (V-1). F-1 des
+  Reviews und V-2 ohne Eintrag: im Slice behoben.
+- **Folge-Slice:** [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md), Zelle K5; dessen Plan
+  nennt diesen Slice als Vorgänger.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slice und Belege im Register liegen vor. Die
+  Prüfung der Wellen-Closure steht aus.
+- **Risiko aus §6:** entfallen, Begründung dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

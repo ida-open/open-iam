@@ -122,7 +122,7 @@ slice-391 fest.
   [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
 - Der Vertragslauf liest `principal.principalId`. Die drei spezifizierten Principalnamen mit Großbuchstaben passieren
   die Namensprüfung der Ausdrucksquelle. Die Auswertung ihrer Werte in weiteren Kombinationen bleibt Gegenstand von
-  [slice-366](../in-progress/slice-366-principal-quellen-im-modellausdruck-belegen.md).
+  [slice-366](../done/slice-366-principal-quellen-im-modellausdruck-belegen.md).
 - Keine Prüfung der Anfrage beim Aufrufer der Policy über die Erzeuger hinaus, die eine nicht mehr bildbare Frage
   stellten (Erweiterung oben) — der Slice legt die Antwort der Policy fest; welche Fragen ein Aufrufer sonst stellt,
   ist nicht Gegenstand.
