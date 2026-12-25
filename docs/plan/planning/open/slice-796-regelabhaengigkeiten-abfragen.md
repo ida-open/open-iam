@@ -113,7 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | A1 | aktive Pakete ohne Angabe; gewählter aktiver, früherer und nie aktivierter Stand | die Graphen, geordnet nach `packageId` und `ruleId`; nie aktivierter Stand `RULE_SNAPSHOT_UNAVAILABLE` | Unit, E2E | früherer Stand fehlt; nie aktivierter gilt |
-| A2 | `rulePackageVersion` ohne `packageId`; unzulässige Kennung; ohne Mandanten; Kontext und Eingabe nennen verschiedene Mandanten, in beiden Richtungen und auch ohne `schema.read`; unbekannter und gesperrter Mandant | je `SCHEMA_VALIDATION_FAILED` für die ersten zwei, danach `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS`, `TENANT_UNKNOWN`, `TENANT_SUSPENDED`; ohne Audit, und eine unzulässige Kennung steht in keinem Log; alle außer den letzten beiden vor jedem Datenzugriff, die letzten beiden lesen allein den Mandantensatz | Unit, E2E | Prüfung nach dem Laden; Mandant der Eingabe gilt |
+| A2 | `rulePackageVersion` ohne `packageId`; unzulässige Kennung; ohne Mandanten; Kontext und Eingabe nennen verschiedene Mandanten, in beiden Richtungen und auch ohne `schema.read`; unbekannter und gesperrter Mandant | je `SCHEMA_VALIDATION_FAILED` für die ersten zwei, danach `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS`, `TENANT_UNKNOWN`, `TENANT_SUSPENDED`; ohne Audit, und eine unzulässige Kennung steht in keinem Log; alle außer den letzten beiden vor jedem Datenzugriff, die letzten beiden lesen allein, was `SPEC-300` Nr. 3 d) nennt | Unit, E2E | Prüfung nach dem Laden; Mandant der Eingabe gilt |
 | A3 | ohne `schema.read`; zugleich eine unbekannte Version | `ACCESS_DENIED`, auch für die unbekannte Version | Unit, E2E | Version vor Recht geprüft |
 | A4 | zwei Pfade zum gleichen Attribut; Regel je Wirkung | beide Pfade getrennt; `writes` allein bei `SET_CALCULATED_ATTRIBUTE` | Unit, E2E | Pfade fallen zusammen; `writes` an `DECIDE` |
 | A5 | zweiter Mandant mit gleichem `packageId` | allein der eigene Stand | E2E | Mandant fehlt in der Auswahl |
@@ -150,7 +150,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Kein fachlicher Vorgänger. Kein Zweig eines Slice in `in-progress/` ändert gegenüber
 `main` `RuleChecker.kt`, `RuleStands.kt` oder `Basiskomposition.kt` (`git diff --name-only main...<zweig>`), und kein
 Plan dort nennt sie in §3. Der Nutzer hat den Bau
-noch nicht freigegeben.
+nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Berührung:** [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
 [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md),

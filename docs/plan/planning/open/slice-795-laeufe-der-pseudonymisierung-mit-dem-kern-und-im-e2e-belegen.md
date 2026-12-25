@@ -132,6 +132,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 der Rückführung zurück, [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) baut
 den Laufpfad, [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) `REKEY_VAULT` und die Klasse zu
 `PSEUDO-E2E-020`. Kein anderer Slice wartet auf diesen.
+Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

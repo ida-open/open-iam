@@ -792,8 +792,7 @@ auf).
 | Wo angeben? | In der Vorlage `Basiskomposition` als `declaredEventTypes`; sie prüft Form, Doppel und vergebene Namen. Ihre eigene Komposition prüft das selbst, bevor sie die Typen an den Prozesskern gibt |
 | Was braucht der Prozesskern dafür? | `EventWriter` und die Objektlesung; fehlt eines, scheitert sein Bau mit `PORT_NOT_CONFIGURED` |
 | Wann entfernen? | Erst, wenn kein aktiver Stand den Typ nennt und keine laufende Instanz ihn braucht |
-| Zu früh entfernt, im selben Mandanten? | Auch Änderungen an Objekten scheitern, die mit dem Prozess nichts zu tun haben |
-| Zu früh entfernt, in anderen Mandanten? | Auch dort führt der Worker des Frameworks keine Prozessschritte mehr aus |
+| Zu früh entfernt? | Änderungen an Objekten scheitern, auch solche, die mit dem Prozess nichts zu tun haben. Eine Instanz, deren Stand sie nennt, wartet, bis die Deklaration wieder besteht; andere hält sie nicht auf, siehe [Prozessinstanzen](auftraege-und-warteschlangen.md#prozessinstanzen) |
 
 **Erfolg:** Instanzen erreichen `COMPLETED`.
 

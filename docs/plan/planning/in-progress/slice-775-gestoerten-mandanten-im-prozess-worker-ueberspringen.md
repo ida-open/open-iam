@@ -148,19 +148,25 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Lauf über alle Mandanten; Code am Ende |
-| `ProcessClaimPlanner.kt`, `ProcessTransitions.kt`, `StepDeferralSignals.kt` in `blf-process` | update | Wiederholung ohne Übernahme, Meldung |
+| `ProcessClaimPlanner.kt`, `ProcessTransitions.kt` in `blf-process` | update | Wiederholung ohne Übernahme |
+| `ProcessClaimBooking.kt` in `blf-process` | neu | Buchung der Übernahme samt Wiederholung ohne Versuch und Audit, aus `ProcessKernel` herausgezogen (Klassengröße) |
 | `ProcessWorker.kt` | update | Backoff statt Abstand nach einem gescheiterten Aufruf (M15) |
+| `WorkRounds.kt` neben `ProcessWorker.kt` | neu | Takt je Arbeit, mit gestellter Zeit prüfbar |
+| `ProvisioningBackoff.kt` in `blf-model` | neu | bisher `StepBackoff` in `StepFailure.kt`; ein Driving Adapter darf den Kern nicht importieren |
 | `TenantRun.kt` in `blf-model` | neu | Lauf über alle Mandanten samt Meldung nach `SPEC-486` Nr. 1 b) und c); ersetzt `acrossTenants` und nimmt auch `TENANT`. [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) nutzt sie unverändert |
 | `FrameworkLog.kt` in `blf-model` | update | verwirft eine Ausnahme des Beobachtungs-Adapters (`SPEC-455` Nr. 4) |
 | `TenantRunTest.kt` in `blf-model-tests` | neu | M8, M9, M16 und M18 an der Klasse |
 | `tools/repo/process-proof/AuthorityRules.java`, `soll.tsv` | update | die Buchung ohne Übernahme als eigener `InstanceTransition` mit `ProcessAuthority.Package`; ihr Schreibort in der Ortsregel; das Delta wird vor dem Fortschreiben gelesen |
+| `tools/repo/process-proof/JvmProofPolicy.java`, `soll.tsv` | update | die umgezogenen Körper der Übernahme behalten ihre Prüfsumme, siehe „Körper der Übernahme“ |
 | `ProcessActivationTest.kt`, `ProcessEmitEventTest.kt` und weitere Fälle, die an der Übernahme `RULE_SNAPSHOT_UNAVAILABLE` erwarten | update | erwarten danach die Wiederholung ohne Versuch; kein Fall entfällt |
-| neue Klasse in `blf-process` (Tests) | neu | Zellen der Stufe Unit |
-| neue Klasse unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`, mit eigener Datenbank | neu | M10 |
-| `docs/user/komposition.md`, `docs/user/auftraege-und-warteschlangen.md` | update | Satz unter „Deklaration entfernen“ endet nach „nichts zu tun haben“; Meldung |
+| `ProcessUnavailableStandTest.kt` in `blf-testing` samt `ProcessWorld.kt` | neu / update | M1 bis M6, M8, M11, M12, M12a, M14 am Prozesskern; mehrere Mandanten und Pakete gibt es dort |
+| `WorkRoundsTest.kt` und `ProcessWorkerTest.kt` in `blf-process` | neu / update | M15 |
+| `ProzessWorkerStoerungDurchstichTest.kt` unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`, mit eigener Datenbank | neu | M10 |
+| `ProzessLadeauditDurchstichTest.kt` im selben Verzeichnis | update | erwartet nach der Ladeabweisung vor der Übernahme die Wiederholung ohne Versuch statt der Ausnahme; kein Fall entfällt |
+| `docs/user/komposition.md`, `docs/user/auftraege-und-warteschlangen.md` | update | In der Tabelle „Eigene Ereignistypen“ unter „Prozesse ausführen“ entfällt die Zeile „Zu früh entfernt, in anderen Mandanten?“, und „Zu früh entfernt, im selben Mandanten?“ wird „Zu früh entfernt?“; Meldung |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 7 Kotlin-Dateien im Hauptquelltext.
+**Größe:** 9 Kotlin-Dateien im Hauptquelltext, davon 4 neu.
 
 **Matrix nach Klassen** (Mandanten A, B und C in `ACTIVE`, aufsteigend nach Kennung, je mit einer fälligen Einheit.
 „Lädt nicht“ meint den gebundenen Stand der Instanz. „Wartet“ heißt: `RUNNING`, gleicher Schritt, `stepAttempts` und
@@ -178,6 +184,7 @@ Lease unverändert, `stepDeferrals` um 1 erhöht, `nextRunAt` nach dem Backoff):
 | M9 | B scheitert: zwei Läufe innerhalb von 300 s, einer danach, einer mit anderem Code; dann B gesund | Zähler 4, je mit `work` und `code`; Logeinträge 3, `WARN` mit `operation`, `tenant_id` B und `code`; weder A noch C noch Text der Ausnahme; ohne Fehlercode fehlt `code`; gesund nichts | Unit | Meldung fehlt; jeder Lauf schreibt einen Eintrag; Code des Aufrufs statt des Mandanten; Text der Ausnahme enthalten |
 | M10 | Start der Komposition ohne eine Deklaration, die der gebundene Stand einer laufenden Instanz in A nennt; dazu laufende Instanzen eines zweiten Pakets in A und in B; `ProcessWorker` läuft | die Instanzen des zweiten Pakets in A und die in B erreichen ihr Ende; die erste bleibt `RUNNING`; nach einem Start mit der Deklaration endet auch sie | E2E | Ladefehler verlässt die Übernahme |
 | M11 | `advance` für eine nicht ladbare fällige Instanz | `WAIT` mit der Wartezeit, keine Ausnahme; die Instanz wartet | Unit | Ausnahme verlässt `advance` |
+| M12a | Abbruch wird zwischen Planung und Paketsperre festgeschrieben, je im Gruppenlauf und in `advance`, je Budget erschöpft und offen; dazu: die Festlegung lässt die Zuordnung ungeklärt | `ABORTED` mit einem Ereignis `PROCESS_INSTANCE_ABORT` statt `FAILED` oder Übernahme, Befehlsschlüssel in derselben Transaktion entfernt; bei ungeklärter Zuordnung wartet die Instanz | Unit | je Stelle: erneute Prüfung entfällt |
 | M12 | nicht ladbare Instanz, je einzeln: festgelegter Abbruch; abgelaufene Lease mit `stepAttempts` an der Höchstzahl; Ladeabweisung mit scheiterndem Audit | `ABORTED`; wartet; nichts ist gebucht, und der Mandant scheitert nach M8 | Unit | Abbruch verlangt den Stand; `FAILED`; Buchung ohne Audit |
 | M14 | M1 mit Beobachtungs-Adapter | `blf.process.step.deferred` um 1 mit `code`; ein Logeintrag mit `tenant_id`, `instance_id`, `step_id`, `code`; keine Meldung nach M9; bei einer Ladeabweisung mit Stand genau ein Ereignis nach `SPEC-041` i) je Durchlauf | Unit | Meldung fehlt; Mandant gemeldet; Ereignis fehlt |
 | M15 | `ProcessWorker`: A scheitert dauerhaft, B hat mehr Fälliges als eine Gruppe; je `PROCESS_CLEANUP` mit `cleanupInterval` 1 h und `PROCESS_STEP` mit `idleWait` 1 h; danach A wieder gesund | B ist lange vor Ablauf des Abstands fertig; zwischen zwei Aufrufen der gescheiterten Arbeit liegt das Backoff; die übrigen Arbeiten des Workers laufen in ihrem Takt; nach dem ersten Erfolg gilt wieder der Abstand | Unit | Worker wartet den Abstand ab; ruft ohne Wartezeit erneut auf; `PROCESS_CLEANUP` ausgenommen |
@@ -209,11 +216,17 @@ Namen des Zählers.
   `Error`. Das tut es heute nicht; es gilt danach auch für seine drei anderen Aufrufer.
 
 **Nicht in der Klasse:** die Wartezeit des Workers nach einem gescheiterten Aufruf. Sie bleibt im Worker, mit dem
-Backoff des Moduls: in `blf-process` `StepBackoff`.
+Backoff aus `SPEC-166`: `ProvisioningBackoff` in `blf-model`.
 
 **Buchung:** `FailedAttempt` passt nicht, es löscht die Lease. Der neue Übergang schreibt allein `step_deferrals` und
 `next_run_at`. Er entsteht unter der Paketsperre, nachdem der Abbruch dort erneut geprüft ist, in derselben
 Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ProcessActivationTest` „ungeklaerte Zuordnung laesst neue Uebernahme unveraendert und verbucht den laufenden Versuch“ | `ProcessActivationTest` „ungeklaerte Zuordnung wiederholt die neue Uebernahme ohne Versuch und verbucht den laufenden“ | Ziel hält alles |
 
 **Satztabelle:**
 
@@ -227,6 +240,7 @@ Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
 | `SPEC-486` Nr. 1 b): Ausnahme als Ursache, in keinem Log | M8, M9 |
 | `SPEC-486` Nr. 1 b): `DELETED` während des Aufrufs ausgelassen | M8 |
 | `SPEC-005` Nr. 3 und Nr. 4 a), `SPEC-124`: kein Versuch, Wiederholung, hält keine andere auf | M1 bis M6, M12 |
+| `SPEC-005` Nr. 4 b) und c): Abbruch vor der Paketsperre | M12a |
 | `SPEC-454` Nr. 3 b): `WAIT` ohne Lease und Versuch | M11 |
 | `SPEC-684`, `SPEC-128`: Meldung je Durchlauf | M14 |
 | `SPEC-041` i), `SPEC-442` Nr. 1 c): Ereignis und Buchung in einer Transaktion | M12, M14 |
@@ -235,6 +249,27 @@ Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), `SPEC-300` Nr. 11 (getrennt sind Daten, nicht Betriebsmittel) | Ausnahme: verlangt die Trennung des Laufs nicht; sie folgt aus `SPEC-486` |
 | DoD Trennung / Meldung / Anleitung | M1 bis M6, M8, M10 bis M12, M15, M16, M18 / M9, M14 / Review |
 | [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) Nr. 2: Schreibort der Buchung | `make process-proof-check` |
+
+- **Planänderung 2026-12-25** (Implementer): Die Buchung liegt in `ProcessClaimBooking`, weil `ProcessKernel` mit ihr
+  über 600 Zeilen käme; die Ortsregel nennt sie als Schreibort. Das Backoff liegt in `blf-model`, weil
+  `make architecture-check` den Import aus dem Kern in den Worker abweist. `StepDeferralSignals` bleibt unverändert.
+- **Planänderung 2026-12-25 nach dem [Review](../../../reviews/2026-12-25-slice-775-review.md):** `JvmProofPolicy` nennt
+  die neuen Orte der Übernahme, M12a kommt dazu. M15 belegt den Takt; dass jeder Aufruf dabei die übrigen Mandanten
+  bedient, belegt M8.
+
+### Körper der Übernahme
+
+`make process-proof-check` hält diese Körper je mit Prüfsumme. Jeder auf `main` gehaltene hat einen Ersatz.
+
+| Bisher | Jetzt |
+|---|---|
+| `ProcessKernel.claimDue` mit drei Lambdas und Sortierung | `ProcessKernel.claimGroup` mit drei Lambdas und Sortierung; `claimDue` bleibt gehalten und meldet |
+| `ProcessKernel.claimOne` | `ProcessClaimBooking.claim` |
+| `ProcessKernel$FailurePlan` samt `Exhausted` und `Retry`, 19 Einträge | `FailurePlan` samt `Exhausted` und `Retry`, dieselben 19 |
+| `ProcessKernel.failurePlan`, `ProcessClaimPlanner.plan` | dieselben, mit anderem Rückgabetyp |
+| `ProcessKernel.advance` samt Lambdas | dieselben; die Buchung daraus in `ProcessKernel.advanceClaim` |
+| Konstruktoren von `Due` und `AdvanceRead` | dieselben, mit den wiederholten Instanzen |
+| — | neu gehalten: `ProcessKernel.claimPlan`, `ProcessClaimBooking.defer`, `append`, Konstruktor und Felder, `InstanceTransition.DeferredClaim` |
 
 ## 4. Trigger
 

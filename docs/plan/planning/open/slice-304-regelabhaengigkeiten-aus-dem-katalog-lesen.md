@@ -207,13 +207,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    [slice-796](slice-796-regelabhaengigkeiten-abfragen.md) und
    [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md) liegen in `done/`.
 2. Der Text zu `SPEC-025` und `SPEC-456` Nr. 3, nach dem `ProposedChange` dieselbe Wertform trägt wie das Objekt
-   (`ObjectValue`), liegt auf `main`. Er ist geprüft; die Freigabe des Nutzers steht aus.
-3. Der Satz zur nicht geführten `ruleId` in `SPEC-456` Nr. 3 und `REG-E2E-012` liegt auf `main`. Er ist geprüft; die
-   Freigabe des Nutzers steht aus.
+   (`ObjectValue`), liegt auf `main`; der Nutzer hat ihn am 2026-12-25 angenommen.
+3. Der Satz zur nicht geführten `ruleId` in `SPEC-456` Nr. 3 und `REG-E2E-012` liegt auf `main`; der Nutzer
+   hat ihn am 2026-12-25 angenommen.
 4. Kein Zweig eines Slice in `in-progress/` ändert gegenüber `main` `ObjectValidations.kt`, `ValidationRules.kt` oder
    `RuleGraphCalculationPreview.kt` (`git diff --name-only main...<zweig>`), und kein Plan dort nennt sie in §3.
 
-Der Nutzer hat den Bau noch nicht freigegeben.
+Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Berührung:** [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) und
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) ändern gemeinsame Dateien und laufen

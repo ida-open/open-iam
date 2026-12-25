@@ -351,6 +351,28 @@ Versuch: Bricht der ausführende Prozess an einem Schritt so oft ab, wie Versuch
 - **Danach** ist nichts zu tun: Die Instanz läuft spätestens nach 5 Minuten weiter. Soll sie nicht weiterlaufen, legen
   Sie den Abbruch der Definition mit `processAborts` fest.
 
+**Der Stand einer Instanz lädt nicht:** Fehlt eine Deklaration, ein Befehl oder der Paketstand, an den eine Instanz
+gebunden ist, oder besteht sein Inhalt die Prüfung nicht, führt das Framework sie nicht aus. Sie bleibt `RUNNING` in
+ihrem Schritt, kein Versuch zählt, und ein Entzug, den sie bewirken soll, steht aus. Alle übrigen Instanzen laufen
+weiter, auch die desselben Mandanten.
+
+- **Erkennen:** `blf.process.step.deferred` steigt je Durchlauf um 1, mit einem Logeintrag wie oben. `code` ist
+  `RULE_SNAPSHOT_UNAVAILABLE`, wenn Stand, Definition oder Zuordnung fehlt oder der Inhalt zu den gebundenen Modulen
+  nicht passt, und `RULE_PACKAGE_INTEGRITY_FAILED`, wenn der Inhalt vom freigegebenen abweicht; dann schreibt jeder
+  Durchlauf auch ein Audit-Ereignis.
+- **Beheben:** Binden Sie die fehlende Deklaration bzw. den Befehl wieder, oder stellen Sie den Paketstand her. Oder
+  legen Sie den Abbruch der Definition mit `processAborts` fest; er braucht den alten Stand nicht.
+- **Danach** ist nichts zu tun: Die Instanz läuft spätestens nach 5 Minuten weiter.
+
+**Die Prozessarbeit eines Mandanten scheitert:** Lässt sich etwa seine Datenhaltung nicht lesen, laufen die übrigen
+Mandanten weiter, und das Framework versucht es von selbst erneut.
+
+- **Erkennen:** Der Zähler `blf.work.tenant.failed` steigt je Scheitern um 1, mit `work` und `code`. Der Logeintrag
+  nennt `operation`, `tenant_id` und `code`; je Replikat, Arbeit, Mandant und Code gibt es höchstens einen in 5 Minuten.
+  Ohne Fehlercode fehlt `code`. Alarmieren Sie, wenn der Zähler fortgesetzt steigt.
+- **Beheben:** Beseitigen Sie die Ursache, die `code` nennt. Danach ist nichts zu tun: Der Mandant läuft beim nächsten
+  Versuch weiter.
+
 **Unbestimmtes Attribut:** Liest ein Schritt ein unbestimmtes Attribut des auslösenden Objekts, zählt das als
 gescheiterter Versuch. Ein Entzug, der schon beim Ereignis feststand, wirkt trotzdem; die Bedingungen stehen unter
 [Befehle eines Prozesses](regelpakete.md#nachschlagen-befehle-eines-prozesses).

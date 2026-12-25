@@ -43,16 +43,17 @@ ausgenommen),
 Ziel am Keycloak-Connector) ·
 [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (`iam` bleibt ausgenommen) ·
 [ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md) (Grenze: `iam` ausgenommen) ·
-[ADR-0226](../../adr/0226-ohne-belegte-teile-sendet-der-connector-nichts.md) (Grenze: `iam` ausgenommen)
+[ADR-0226](../../adr/0226-ohne-belegte-teile-sendet-der-connector-nichts.md) (Grenze: `iam` ausgenommen) ·
+[ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md) (Form am Adapter) ·
+[ADR-0236](../../adr/0236-schutzmassnahme-oeffnet-keinen-zugang.md) (`iam` bleibt ausgenommen)
 
-**Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 3 · `SPEC-676` Nr.
-1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f), Nr. 9 c) · `SPEC-166` · `SPEC-680` Nr. 4 · `SPEC-119` Nr. 3 ·
-`SPEC-678` Nr. 1 (Zeitgrenze), `SPEC-135`, `SPEC-013`, `SPEC-162` bis `SPEC-164`, `SPEC-210`, `SPEC-428` Nr. 3 a) ·
-`SPEC-082`, `SPEC-202` Nr. 6,
-`SPEC-357` Nr. 2 und Nr. 3, `SPEC-440` Nr. 6 l), `SPEC-386` Nr. 6, `SPEC-428` Nr. 1, `SPEC-453` Nr. 1, `SPEC-137` Nr.
-11, `SPEC-677` Nr. 3 · `SPEC-451`, `SPEC-531` · `ARC-005`, `ARC-043` · gelesen für `RestoreHold`: `SPEC-137` Nr. 11
-a), `SPEC-988` Nr. 3 · `SPEC-681`, `SPEC-682` · `SPEC-139` (`BINDING_VIOLATION`), `SPEC-267` Nr. 11 c),
-`SPEC-450` Nr. 10 (`TGT-CT-07`)
+**Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 1 und Nr. 3 ·
+`SPEC-676` Nr. 1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f), Nr. 9 c) · `SPEC-166` · `SPEC-680` Nr. 4 · `SPEC-119`
+Nr. 3 · `SPEC-678` Nr. 1 (Zeitgrenze), `SPEC-135`, `SPEC-013`, `SPEC-162` bis `SPEC-164`, `SPEC-210`, `SPEC-428` Nr. 3
+a) · `SPEC-082`, `SPEC-202` Nr. 6, `SPEC-357` Nr. 2 und Nr. 3, `SPEC-440` Nr. 6 l), `SPEC-386` Nr. 6, `SPEC-428` Nr. 1,
+`SPEC-453` Nr. 1, `SPEC-137` Nr. 11, `SPEC-677` Nr. 3 · `SPEC-451`, `SPEC-531` · `ARC-005`, `ARC-043` · gelesen für
+`RestoreHold`: `SPEC-137` Nr. 11 a), `SPEC-988` Nr. 3 · `SPEC-681`, `SPEC-682` (darin `PRV-CT-225`, Form am Adapter) ·
+`SPEC-139` (`BINDING_VIOLATION`), `SPEC-267` Nr. 11 c), `SPEC-450` Nr. 10 (`TGT-CT-07`)
 
 **Verantwortlich:** —
 
@@ -224,6 +225,11 @@ gegen den Bestand gelesen.
 Träger I ist der IAM-Anschluss in `make test`, B die Bibliothek mit Beispiel-Fachdomäne, V eine Prüfung am Quelltext
 oder Build. Zellen, die [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
 slice-673, slice-675 und slice-674 für B führen, stehen hier mit dem Teil von `iam`.
+
+Der Adapter gibt einen Wert als Menge mit einem Eintrag weiter und ein Entfernen als leere Menge; die Commands der Ziele
+bleiben unverändert. Beleg sind die bestehenden Fälle
+([ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md)). Als Wirkung des Entfernens gibt er für jede
+Klasse `false` und zweimal `NEVER` an ([ADR-0236](../../adr/0236-schutzmassnahme-oeffnet-keinen-zugang.md)).
 
 **Bau-Zellen zum Übergang**
 
