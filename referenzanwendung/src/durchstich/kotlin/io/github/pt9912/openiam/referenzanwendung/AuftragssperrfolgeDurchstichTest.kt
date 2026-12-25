@@ -40,6 +40,7 @@ import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -273,7 +274,7 @@ class AuftragssperrfolgeDurchstichTest {
         val halt = {
             if (!halted) {
                 halted = true
-                assertEquals(0, openTransactions(WORKER), "keine offene Transaktion des Workers")
+                noHeldTransaction(WORKER)
                 during { assign(other, identity) }
                 during { other.rules.activate(context(), stand.packageId, stand.version, stand.digest) }
                 during { rename(other, identity) }
@@ -297,6 +298,21 @@ class AuftragssperrfolgeDurchstichTest {
         assertTrue(end.first() == "DISCARDED" || punkt == Zielpunkt.ANTWORT && end.first() == "VERIFIED", "$end")
         assertEquals(1, ziel.users.size)
         assertEquals(setOf("viewer"), ziel.users.values.single().grants.map { it.name }.toSet())
+    }
+
+    /** @spec SPEC-441 Nr. 2 f) Gegenprobe: Eine unter dem Namen des Workers gehaltene Transaktion fällt auf */
+    @Test
+    fun `eine gehaltene Transaktion des Workers scheitert mit Zustand und Abfrage, eine beendete nicht`() {
+        DriverManager.getConnection("$url&ApplicationName=$WORKER-$run").use { connection ->
+            connection.autoCommit = false
+            connection.createStatement().use { it.execute("SELECT 'gehalten'") }
+
+            val failure = assertThrows(AssertionError::class.java) { noHeldTransaction(WORKER, Duration.ofMillis(300)) }
+            assertTrue("idle in transaction: SELECT 'gehalten'" in failure.message.orEmpty(), failure.message)
+
+            connection.commit()
+            noHeldTransaction(WORKER)
+        }
     }
 
     /** @spec SPEC-301 Nr. 6 a) keine Übernahme im Mandanten, der nach der Auswahl gesperrt wurde */
@@ -498,9 +514,27 @@ class AuftragssperrfolgeDurchstichTest {
 
     private fun accounts() = query("SELECT id::text FROM $ACCOUNTS WHERE tenant_id = ?", tenant.value).size
 
-    private fun openTransactions(name: String) = query(
-        "SELECT pid::text FROM pg_stat_activity WHERE application_name = ? AND xact_start IS NOT NULL", "$name-$run",
-    ).size
+    /**
+     * Jede bei der ersten Abfrage offene Transaktion der Sitzungen [name] endet innerhalb von [limit]. Der Faden
+     * `archive-delivery` der Komposition teilt deren Vorrat und führt nach dem Start je Mandant kurze Transaktionen;
+     * wiedererkannt wird eine Transaktion deshalb an Prozess und Beginn.
+     */
+    private fun noHeldTransaction(name: String, limit: Duration = HELD) {
+        val deadline = System.nanoTime() + limit.toNanos()
+        var held = openTransactions(name)
+        while (held.isNotEmpty()) {
+            if (System.nanoTime() >= deadline) throw AssertionError("$name hält eine Transaktion: ${held.values}")
+            Thread.sleep(POLL)
+            held = openTransactions(name).filterKeys(held::containsKey)
+        }
+    }
+
+    /** Die offenen Transaktionen der Sitzungen [name]: Prozess und Beginn, dazu Zustand und letzte Abfrage. */
+    private fun openTransactions(name: String): Map<String, String> = query(
+        "SELECT pid || ' seit ' || xact_start || '|' || coalesce(state, '-') || ': ' || query FROM pg_stat_activity " +
+            "WHERE application_name = ? AND xact_start IS NOT NULL",
+        "$name-$run",
+    ).associate { it.substringBefore('|') to it.substringAfter('|') }
 
     private fun awaitBlocked(waiter: String, blocker: String) {
         val sql = "SELECT w.pid::text FROM pg_stat_activity w JOIN pg_stat_activity b ON b.pid = ANY(pg_blocking_pids(w.pid)) " +
@@ -530,5 +564,6 @@ class AuftragssperrfolgeDurchstichTest {
         const val LIMIT = 10L
         const val POLL = 10L
         const val DRAINS = 8
+        val HELD: Duration = Duration.ofSeconds(5)
     }
 }
