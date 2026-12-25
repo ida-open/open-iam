@@ -36,7 +36,7 @@ class TenantAllowlistInstallationTest {
 
     private fun current(of: TransactionScope = Installation) = fixture.read(of) { tx -> port.current(tx, of) }
 
-    private fun code(block: () -> Unit) = fixture.code(block)
+    private fun code(block: () -> Unit) = fixture.handoverCode(block)
 
     /**
      * Vor der Initialisierung ist die Übergabe `NOT_INITIALIZED`, auch wenn die Kennung der Installation fehlt.
@@ -163,7 +163,8 @@ class TenantAllowlistInstallationTest {
 
     /**
      * Scheitern Speichern, Erfassen oder Commit der Übernahme, bleiben Stand und Kette, und die Installation ist
-     * gesperrt, bis eine Übergabe gelingt, auch eine ohne Änderung.
+     * gesperrt, bis eine Übergabe gelingt, auch eine ohne Änderung. Eine ungültige Liste hebt die Sperre nicht auf; sie
+     * erfasst allein ihre Abweisung.
      *
      * @spec SPEC-336 Nr. 3
      * @spec SPEC-336 Nr. 5
@@ -181,13 +182,16 @@ class TenantAllowlistInstallationTest {
             "Erfassen" to { fixture.auditFailure = IllegalStateException("nicht erfasst") },
             "Commit" to { fixture.commitFailure = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE) },
         )
-        for ((name, fail) in failures) {
+        for ((index, failure) in failures.entries.withIndex()) {
+            val (name, fail) = failure
             fail()
             assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(a, b) }, name)
             fixture.records.failure = { _, _ -> null }
 
             assertEquals(AdoptedAllowlist(1, listOf(a)), current(), name)
-            assertEquals(1, fixture.audit.size, name)
+            assertEquals(1 + index, fixture.audit.size, name)
+            assertFalse(port.canActivate(Installation), name)
+            assertEquals(ErrorCode.ALLOWLIST_INVALID, code { port.apply(Installation, invalid) }, name)
             assertFalse(port.canActivate(Installation), name)
             assertEquals(AllowlistState(1, false), apply(a), name)
             assertTrue(port.canActivate(Installation), name)

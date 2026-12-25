@@ -53,6 +53,7 @@ import java.security.spec.ECGenParameterSpec
 import java.time.Instant
 import java.util.Base64
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.assertThrows
 
 /** Datensätze im Speicher je Mandant und Tabelle; eine Transaktion wird gemeinsam sichtbar oder gar nicht. */
@@ -390,6 +391,15 @@ internal class CatalogFixture {
             .toByteArray()
 
     fun code(block: () -> Unit) = assertThrows<BlfException> { block() }.code
+
+    /**
+     * Fehlercode einer abgewiesenen oder gescheiterten Übergabe der Freigeberschlüssel. Ihre Meldung ist allein der Name
+     * des Codes und nennt weder Schlüsselkennung noch Principal.
+     */
+    fun handoverCode(block: () -> Unit) = assertThrows<BlfException> { block() }.let { failure ->
+        assertEquals(failure.code.name, failure.message)
+        failure.code
+    }
 
     fun stored() = records.rows.values.sumOf { it.size }
 

@@ -43,7 +43,7 @@ class TenantAllowlistTest {
 
     private fun current(of: TenantId = tenant) = fixture.read { tx -> port.current(tx, TransactionScope.Tenant(of)) }
 
-    private fun code(block: () -> Unit) = fixture.code(block)
+    private fun code(block: () -> Unit) = fixture.handoverCode(block)
 
     /**
      * Die erste gespeicherte Version ist 1; das Ereignis `ALLOWLIST_CHANGE` trägt `EXECUTED`,

@@ -61,7 +61,7 @@ class TenantAllowlistInputTest {
     fun `der Logeintrag zur Installation nennt scope statt des Mandanten`() {
         val fixture = CatalogFixture()
         val meldungen = mitlesen {
-            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, fixture.code {
+            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, fixture.handoverCode {
                 fixture.allowlistPort(installationId = null)
                     .apply(TransactionScope.Installation, fixture.allowlist, KEINER.getValue("issuer system"))
             })
@@ -99,7 +99,7 @@ class TenantAllowlistInputTest {
                     val ungueltig = form(NEU.entry("neu", U))
                     val liste = if (zuerst) listOf(ungueltig) + fixture.allowlist else fixture.allowlist + ungueltig
 
-                    assertEquals(ErrorCode.ALLOWLIST_INVALID, fixture.code { aufbau.uebergeben(liste) }, name)
+                    assertEquals(ErrorCode.ALLOWLIST_INVALID, fixture.handoverCode { aufbau.uebergeben(liste) }, name)
 
                     val event = fixture.audit.drop(vorher).single()
                     assertEquals("ALLOWLIST_CHANGE" to "REJECTED", event.action to event.outcome, name)
@@ -176,7 +176,7 @@ class TenantAllowlistInputTest {
             }
             val meldungen = mitlesen {
                 if (art.code == null) uebergeben(liste, angabe)
-                else assertEquals(art.code, fixture.code { uebergeben(liste, angabe) }, art.name)
+                else assertEquals(art.code, fixture.handoverCode { uebergeben(liste, angabe) }, art.name)
             }
             assertEquals(0, fixture.conflicts)
             val erwartet = if (art.outcome == "EXECUTED") 2L to geaendert.toSet() else 1L to fixture.allowlist.toSet()
