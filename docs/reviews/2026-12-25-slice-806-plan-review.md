@@ -5,7 +5,7 @@
 **Gegenstand:**
 [slice-806](../plan/planning/open/slice-806-decideforauthorization-in-process-proof-check-halten.md), Plan und Code auf
 `main` `a46e56769`; dazu der Zweig von
-[slice-743](../plan/planning/in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) auf `f2b95a72a`.
+[slice-743](../plan/planning/done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) auf `f2b95a72a`.
 
 **Skill:** `.harness/skills/reviewer.md` @ Version 18 · **Modell:** claude-opus-5-6 · **Datum:** 2026-12-25
 
@@ -121,7 +121,7 @@ In der Satztabelle steht bei [ADR-0149](../plan/adr/0149-konstruktiver-nachweis-
    Review und Rückführung bei einem Fehler. F-2 ergänzt Maßstab und Leseort.
 4. **Die DoD ist prüfbar.** E1 bis E7 trennen; E2 und E3 fassen die beiden Zweige einzeln.
 5. **Die Berührungen stimmen.**
-   [slice-743](../plan/planning/in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) ändert
+   [slice-743](../plan/planning/done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) ändert
    in `soll.tsv` eine Zeile zu `Basiskomposition`.
    [slice-642](../plan/planning/open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
    [slice-784](../plan/planning/in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) nennen

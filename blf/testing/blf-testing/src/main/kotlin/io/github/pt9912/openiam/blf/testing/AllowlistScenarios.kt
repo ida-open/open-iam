@@ -72,7 +72,8 @@ class AllowlistSubject(val port: AllowlistPort, val fixture: AllowlistFixture)
 object AllowlistScenarios {
     const val PORT_ID = "allowlist"
     private const val SEEN = "ohne die Wirkung auf die Aktivierung (SPEC-336 Nr. 4 und Nr. 5) und " +
-        "gleichzeitige Übergaben (Compare-and-Set); Träger wave-004-kern beim Anschluss der produktiven Übernahme"
+        "gleichzeitige Übergaben (Compare-and-Set); Fälle zur Umsetzung in blf-catalog: UebernommeneAllowlistTest, " +
+        "TenantAllowlistOrderTest und TenantAllowlistInstallationPostgresTest; Aktivierung in der Installation: slice-712"
     private const val INSTALLATION_ID = "contract-installation"
     private val keySeeds = listOf(1, 2, 3, 4, 5, 9)
     private val ed25519Keys by lazy { keySeeds.associateWith { encode(newEd25519Key()) } }

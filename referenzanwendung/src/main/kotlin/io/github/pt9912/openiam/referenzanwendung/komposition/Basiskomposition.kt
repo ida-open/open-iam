@@ -393,7 +393,8 @@ class Basiskomposition(
     private val lifecycle = AtomicReference(LifecycleState.CREATED)
     private val initialized: () -> Boolean = { lifecycle.get() == LifecycleState.READY }
     private val processWorkers = CopyOnWriteArrayList<ProcessWorker>()
-    private val tenantAllowlist = TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, initialized)
+    private val tenantAllowlist =
+        TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, installationId, initialized)
     val allowlistPort: AllowlistPort = tenantAllowlist
     private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
     private val catalog: RulePackageCatalog = RulePackageCatalog(

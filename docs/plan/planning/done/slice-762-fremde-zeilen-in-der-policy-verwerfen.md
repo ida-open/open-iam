@@ -41,7 +41,7 @@ daraus kein Recht.
 Zeilen auf den Objektpfaden; hier folgt die Policy.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md), F-1): Die
-Neuberechnung trägt [slice-783](../open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md).
+Neuberechnung trägt [slice-783](../in-progress/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md).
 
 **Ist, gelesen am 2026-12-25:** `ModelPath` und `ModelEvaluation` in `blf-policy` lesen Objekte und Beziehungen der
 Lesesicht, ohne ihren Mandanten zu prüfen; ebenso die Anwesenheitsprüfung in `ModelRightsChangeGuard`. `ModelPath` liest
@@ -55,8 +55,9 @@ keine Zwischenobjekte. Den Vergleich danach schützt
   [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
 - Keine Anzahl, die der Adapter bildet (`count` der Lesesicht) und keine Gleichheitsformen (`equalityForms`) — sie
   tragen keinen Mandanten, Grenze in `SPEC-300` Nr. 5; die Isolationsfälle halten sie.
-- Keine Leser von `RecalculationStore` — [slice-783](../open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md);
-  er wartet auf [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
+- Keine Leser von `RecalculationStore` —
+  [slice-783](../in-progress/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md); er wartet auf
+  [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
 - Kein `restrictedToReadable` und keine Prüfwerte — die Slices, die diese Ports bauen.
 
 ## 2. Definition of Done
@@ -291,7 +292,7 @@ eines anderen Mandanten gibt kein Recht und lässt kein Verbot leerlaufen; eine 
   `BEO-ALL/benannt-statt-gebaut-ohne-traeger` ohne Beleg: keine Zelle ohne Fall. F-1, F-3 und V-2 ohne Eintrag: im
   Slice behoben.
 - **Folge-Slices:** keiner neu. Fremde Zeilen an den übrigen Lesern tragen
-  [slice-783](../open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
+  [slice-783](../in-progress/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
   [slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) und
   [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md).
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Beleg im Register liegen vor. Die

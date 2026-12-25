@@ -302,7 +302,7 @@ von `blf-engine` oder `blf-rules` (Ort: die Pläne in `in-progress/`); das betri
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-648](slice-648-entzug-im-zweifel.md),
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
 [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md),
-[slice-783](slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) und
+[slice-783](../in-progress/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) und
 [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). `SPEC-462` Nr. 5 g) und `SPEC-386`
 Nr. 6 nennen auf `main`, dass der Abschluss den Rechtezähler vorab sperrt, bestimmt aus allen Befehlen, und die übrigen
 Sperren je Befehl (F-2); erfüllt am 2026-12-25. Das [erste](../../../reviews/2026-12-25-slice-297-plan-review.md) und
@@ -350,7 +350,8 @@ dasteht.
 - Eine Command-Fähigkeit bleibt gegenüber dem beendeten Schritt gültig. **Ausgang:** bei Closure.
 - Bis der Provisionierungs-Worker den Rechtezähler sperrt, kann der Abschluss an ihm mit `CONFLICT` scheitern; er wird
   wiederholt, bei erschöpften Wiederholungen zählt ein Versuch.
-  Den Worker ändert [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md).
+  Den Worker ändert
+  [slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md).
   **Ausgang:** bei Closure.
 - Hängende Activities ohne eigene Zeitgrenze belegen alle Plätze für Activities eines Replikats. **Ausgang:** bei
   Closure.

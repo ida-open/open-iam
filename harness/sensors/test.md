@@ -778,3 +778,8 @@ laufen am Double, und kein Fall prüft ein Token.
 den Logeintrag je Übergabe und die ausgeschlossenen Zeichen von `keyId` und `principal`, danach eine Aktivierung gegen
 den bisherigen Stand. Das Audit des Aufbaus weist ein Ereignis ab, das `AuditJson.requireAppendable` nicht zulässt.
 · seit slice-782
+`TenantAllowlistInstallationTest` prüft die Übernahme für die Installation: Kennung, Stände, Ereignis und Kette,
+Abweisung, Fehlschlag mit Sperre, Konflikte und die Trennung vom Mandanten. `TenantAllowlistOrderTest` beginnt eine
+Aktivierung, während die Übernahme desselben Mandanten vor dem Schreiben hält. Speicher ist der Aufbau im Test; das
+Verhalten zweier Instanzen an PostgreSQL führt `TenantAllowlistInstallationPostgresTest` in `make e2e-embedded`.
+· seit slice-743

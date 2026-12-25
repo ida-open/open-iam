@@ -185,7 +185,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Quellen, die
 [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md) gebaut hat: Rechte der Installation entstehen
 allein aus Bedingungen über Aufrufer und Aufruf.
-[slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) liegt in `done/`; er übernimmt
+[slice-743](../done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) liegt in `done/`; er übernimmt
 die Freigeberschlüssel der Installation und führt die Sperre nach einem Fehlschlag, die K11 und K12 an der Aktivierung
 belegen.
 

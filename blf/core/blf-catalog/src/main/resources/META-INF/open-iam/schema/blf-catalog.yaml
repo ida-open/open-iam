@@ -7,6 +7,11 @@ tables:
       tenant_id: { max_length: 64, required: true, type: text }
       version: { required: true, type: biginteger }
     primary_key: [tenant_id, version]
+  blf_installation_allowlist:
+    columns:
+      entries: { required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [version]
   blf_rule_package_lifecycle:
     columns:
       digest: { required: true, type: text }
