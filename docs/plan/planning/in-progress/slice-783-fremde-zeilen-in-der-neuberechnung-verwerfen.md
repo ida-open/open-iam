@@ -103,6 +103,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/test/`, `RuleActivationWorkTest.kt` in `blf-testing` | update / neu | Fälle zur Matrix mit einem Double, das die fremde Zeile einstreut |
 | `harness/sensors/test.md` | update | Sensor-Beschreibung der neuen Fälle |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel aus den Läufen |
+| `docs/reviews/2026-12-25-slice-783-review.md` | neu | Bericht des Reviews |
 
 **Zustandsraum:** Lesung (je Methode) × Zeile (eigene, fremde) × Stelle in der Seite (allein, gemischt, mehr fremde als
 eine Gruppe).
@@ -111,13 +112,13 @@ eine Gruppe).
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| Q1 | `due`, `find`, `findByCause` und `unfinished` liefern einen fremden Auftrag, allein und neben eigenen; bei `due` stehen vor dem ersten eigenen mehr fremde als eine Gruppe, auch bei jedem weiteren Aufruf | der fremde bleibt unberührt und unausgeführt; die eigenen laufen im selben Aufruf bis zur Gruppengröße; `more` stimmt für die eigenen | Unit | fremder Auftrag ausgeführt; allein gefiltert, die Grenze der Abfrage nicht erhöht; `more` nach fremden Zeilen bestimmt |
+| Q1 | `due`, `find`, `findByCause` und `unfinished` liefern einen fremden Auftrag, allein und neben eigenen; bei `due` stehen vor dem ersten eigenen mehr fremde als eine Gruppe, auch bei jedem weiteren Aufruf | der fremde bleibt unberührt und unausgeführt; die eigenen laufen im selben Aufruf bis zur Gruppengröße; `more` stimmt für die eigenen | Unit | fremder Auftrag ausgeführt; allein gefiltert, die Grenze der Abfrage nicht verdoppelt; mehr eigene als die Gruppengröße geliefert; `more` nach fremden Zeilen bestimmt |
 | Q2 | `findBlock`, `blocksOf` und `blocks` liefern einen fremden Vermerk | kein Vermerk; in der Seite kein Treffer und in keinem Cursor | Unit | fremder Vermerk hält die Berechnung auf |
 | Q3 | `openCauses` und `unattachedCauses` liefern fremde offene Urheber; bei `unattachedCauses` zuerst eine volle Seite allein aus fremden, danach ein eigener, und eine volle Seite, deren letzte Zeile fremd ist | ihre Urheber gehen in keinen Auftrag ein; der eigene wird im selben Aufruf nachgeholt, jede Zeile genau einmal gelesen; kein `ScopeViolation` | Unit | fremder Urheber übernommen; Ende nach der Zahl der verbliebenen Zeilen; fremde Zeile unverändert als Cursor |
 | Q4 | Log zu Q1 bis Q3 und Q6 | je Verstoß ein Eintrag ohne Kennung, Wert und Mandant | Unit | Eintrag fehlt; Kennung im Text |
 | Q5 | Speicher mit `PortableRecalculationBlocks`: Vermerk mit einem Ausgangswert außerhalb von `TypedValue`, je beim Lesen, Schreiben und beim Nachweis der ersten Berechnung | wie ohne Prüfung vor dem Speicher | Unit | Hülle ohne diesen Zugang: `IllegalStateException` |
 | Q6 | `openActivations` liefert einen fremden Aktivierungsauftrag, der vor dem eigenen an der Reihe wäre; je in `RULE_ACTIVATION` und in der Vorschau | der fremde bleibt unberührt, der eigene läuft; `more` stimmt; in der Vorschau gilt sein Typ nicht als ausstehend | Unit | fremder ausgeführt; Typ des fremden zählt in der Vorschau |
-| Q7 | eine Seite oder `due` mit mehr Zeilen als verlangt; eine Seite, die an ihrem Cursor stehen bleibt | `PERSISTENCE_UNAVAILABLE`, ein Logeintrag ohne Werte und Kennungen | Unit | je Verstoß nicht geprüft |
+| Q7 | eine Seite oder `due` mit mehr Zeilen als verlangt; eine Seite, die zu einem schon gelesenen Cursor zurückkehrt, auch im Kreis über mehrere Seiten; derselbe Kreis aus eigenen Zeilen beim Nachholen (`RecalculationCatchup`) | `PERSISTENCE_UNAVAILABLE`, ein Logeintrag ohne Werte und Kennungen | Unit | je Verstoß nicht geprüft |
 
 **Bauform** (Start, 2026-12-25): `MutationReadView`, die Hülle aus slice-762, umhüllt eine Lesesicht der Policy und
 passt nicht auf `RecalculationStore`. Gemeinsam sind die Regeln in `StoreAnswers`: Verwerfen mit einem Logeintrag je
@@ -130,8 +131,10 @@ deshalb hat jede Lesung eines Vermerks ihren Fall in beiden Formen.
 `RecalculationBlockNotes.kt`: Es schreibt mit `putPortableBlock` bzw. `putBlock` über `RecalculationBlockAccess` und
 ruft `removeBlock`, liest aber nicht; es bekommt die Hülle von `RecalculationRightCheck`. `portableBlocks` hat keinen
 Aufrufer; an der Hülle hält Q2 es. Q7 kommt hinzu: Das Weiterlesen hinter fremden Zeilen endete an einem Speicher, der
-mehr Zeilen als verlangt liefert oder an seinem Cursor stehen bleibt, zu früh oder nie; er gilt deshalb nach `SPEC-441`
-Nr. 1 a) als ausgefallen. Doppelte Kennungen und die Ordnung innerhalb einer Seite prüft die Hülle nicht.
+mehr Zeilen als verlangt liefert oder zu einem schon gelesenen Cursor zurückkehrt, zu früh oder nie; er gilt deshalb
+nach `SPEC-441` Nr. 1 a) als ausgefallen. `ownPage` prüft das je Aufruf, `RecalculationCatchup` über seine Aufrufe.
+Doppelte Kennungen, die Ordnung innerhalb einer Seite und eine eigene Zeile mit anderer Kennung als verlangt prüft die
+Hülle nicht.
 `BEO-ALL/benannt-statt-gebaut-ohne-traeger`: gesichtet, keine Zelle ohne Fall. Kein anderer Plan in `in-progress/`
 ändert den Hauptquelltext von `blf-engine`.
 
@@ -150,6 +153,16 @@ Nr. 1 a) als ausgefallen. Doppelte Kennungen und die Ordnung innerhalb einer Sei
 | Leser | je Klasse ohne Hülle: `RecalculationRunner`, `RecalculationCatchup`, `RecalculationScheduler`, `RuleActivationWork`, `RuleGraphCalculationPreview`, `InitialCalculationProof`, `RecalculationRightCheck` |
 
 Das Double prüft den Mandanten des Cursors wie der Adapter.
+
+**Nach dem [Review](../../../reviews/2026-12-25-slice-783-review.md)** verdoppelt `due` die Grenze der Abfrage, bis die
+eigenen Aufträge die Gruppe füllen oder der Speicher weniger als verlangt liefert, und gibt höchstens die Gruppengröße
+zurück. Mutationen gemessen am Stand `570bf7bf0` in einer Wegwerfkopie mit dem Test-Task von `blf-engine`; ohne
+Mutation grün, jede rot:
+
+| Zelle | Mutationen |
+|---|---|
+| Q1 | Grenze um eins oder um die Zahl der fremden erhöht; Grenze fest; fremde zählen für die Gruppe mit; Ergebnis ungefiltert; Ergebnis ohne Höchstzahl |
+| Q7 | allein der letzte Cursor geprüft; Cursor ungeprüft; Zahl der Zeilen ungeprüft, bei Seiten und bei `due`; Cursor beim Nachholen ungeprüft |
 
 Der Cursor für die nächste Lesung trägt den Schlüssel der letzten gelieferten Zeile, auch einer fremden, und den
 eigenen Mandanten. Der Vertrag erlaubt das: Allein der Schlüssel zählt, und die Position braucht keinen Eintrag.
@@ -225,8 +238,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Aufwand:** Das Weiterlesen hinter fremden Zeilen kostet Lesungen; bei einem fehlerhaften Adapter wächst die
-  Grenze der Abfrage mit der Zahl der fremden Aufträge. — **Ausgang:** bei der Closure.
+- **Aufwand:** Bei einem fehlerhaften Adapter liest `due` hinter fremden Aufträgen mehrfach und sperrt sie bis zum
+  Ende der Transaktion; die Aufträge anderer Mandanten warten so lange. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
