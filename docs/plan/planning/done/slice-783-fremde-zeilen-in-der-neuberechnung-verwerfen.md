@@ -307,7 +307,7 @@ vertragswidrige Seite ergibt `PERSISTENCE_UNAVAILABLE`.
 | `make integration-test`; die Stempel gelten auf `678e64b24` weiter | `2215d411b` | 0 |
 | `make process-proof-check`, `make test`, `make contract-test`, `make spec-abdeckung` | `7f7ebb0e9` | 0 |
 | `make stempel-check`, `make gates` | `678e64b24` | 0 |
-| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
+| `make gates` auf `main` | `d153efc2e` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
