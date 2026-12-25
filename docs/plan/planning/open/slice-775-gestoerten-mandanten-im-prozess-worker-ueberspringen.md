@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-486` Nr. 1 a) bis c), Nr. 3, Nr. 4 und Nr. 5 · `SPEC-531` Nr. 1 · `SPEC-124` ·
 `SPEC-005` Nr. 3 und Nr. 4 a) · `SPEC-454` Nr. 3 b) und Nr. 7 · `SPEC-041` i) · `SPEC-442` Nr. 1 c) · `SPEC-455` Nr. 2
-b) · `SPEC-128` · `SPEC-684` · `SPEC-1011` · `SPEC-1012` — vor dem Bau festgelegt, im Slice nicht geändert.
+b) und Nr. 4 · `SPEC-128` · `SPEC-684` · `SPEC-1011` — vor dem Bau festgelegt, im Slice nicht geändert.
 
 **Verantwortlich:** —
 
@@ -60,10 +60,14 @@ laufen die übrigen Mandanten weiter. Der Betreiber erfährt beides.
 | `PROCESS_WAKE`, `PROCESS_ABORT`, `PROCESS_CLEANUP` | laden keinen Stand; dieselbe Schleife |
 | `RULE_ACTIVATION` | nicht betroffen: Ladefehler werden `PERSISTENCE_UNAVAILABLE` |
 | `EVENT_PROCESSING` | nicht betroffen: Jede Zeile hat ihre Transaktion, jede Ausnahme verschiebt allein sie |
-| `PSEUDONYMIZATION_RUN` ([slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)) | nicht betroffen: Ein Ausfall des Schlüsselanbieters ist kein Fehler des Mandanten |
+| `PSEUDONYMIZATION_RUN` ([slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)) | betroffen allein bei einem Code außer `PERSISTENCE_UNAVAILABLE`: dieselbe Schleife. Ein Ausfall des Schlüsselanbieters ist abgefangen. |
 | `PROVISIONING_ORDER` | nicht betroffen: Fehler werden je Auftrag gebucht |
 | Zustellung an die Ablage | nicht betroffen: Fehler und Wartezeit je Mandant und Art |
 | Versand der Outbox | kein eigener Lauf im Hauptquelltext |
+
+**Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-775-plan-review.md)): Dieser Slice
+trägt den Prozesskern, [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) die übrigen
+Läufe. Sie ändern Dateien, an denen slice-434 und slice-280 arbeiten.
 
 **Festgelegt** (Antwort des Architect, 2026-12-25; keine ADR nötig):
 
@@ -78,13 +82,18 @@ laufen die übrigen Mandanten weiter. Der Betreiber erfährt beides.
 3. **Einzelne Instanz** (`SPEC-124`, `SPEC-005` Nr. 4 a)): Eine nicht ladbare Instanz wird ohne
    Versuch mit Backoff wiederholt (2 s bis 300 s), gemeldet wie jeder Durchlauf ohne Versuch
    (`blf.process.step.deferred`), und hält keine andere auf.
+4. **Ort:** Der Lauf über alle Mandanten samt Meldung liegt als eine Klasse `TenantRun` in `blf-model`, neben
+   `FrameworkLog` und `TransactionAttempts`. `blf-process`, `blf-engine` und `blf-security` hängen schon davon ab,
+   `open-iam-provisioning` erhält es über `open-iam-api`.
+   [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) nutzt sie unverändert.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Wiederanlauf nach `java.lang.Error` — [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
-- An `RULE_ACTIVATION` und `PROVISIONING_ORDER` ändert sich allein der Lauf über alle Mandanten und die Meldung; ihre
-  Buchung je Einheit bleibt.
-- Keine Trennung je Paket bei `RECALCULATION_CATCHUP`: Ein Eintrag legt die Aufgaben aller Pakete zusammen an.
+- Kein anderer Lauf über alle Mandanten als die des Prozesskerns und kein Vertragsfall —
+  [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) trägt `blf-engine`,
+  `blf-security`, `open-iam-provisioning` und `background-work`; sie ändern Dateien aus slice-434 und slice-280. Bis
+  dahin hält dort ein Fehler außer `PERSISTENCE_UNAVAILABLE` weiter die Mandanten dahinter auf.
 - Eine nicht lesbare Zeile einer Instanz hält weiter ihren Mandanten auf; der Kern kann in ihr nichts buchen.
 - Keine Meldung je Mandant, wenn schon das Lesen der Mandantenliste scheitert; der Aufrufer erhält den Fehler.
 
@@ -97,10 +106,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Trennung:** Eine Instanz, deren Stand nicht lädt, hält keine andere Instanz auf (M1 bis M6, M10 bis M12), und
-      ein scheiternder Mandant keinen anderen, auch nicht durch den Abstand des Workers; der Aufruf endet dann mit
-      `PERSISTENCE_UNAVAILABLE` (M7, M8, M13, M15, M16).
-- [ ] **Meldung:** Der Betreiber sieht die wartende Instanz und den scheiternden Mandanten mit Code, ohne Inhalt (M9,
+- [ ] **Trennung:** Eine Instanz, deren Stand nicht lädt, hält keine andere Instanz auf, und ein scheiternder Mandant
+      bei den Läufen des Prozesskerns keinen anderen, auch nicht durch den Abstand des Workers; der Aufruf endet dann
+      mit `PERSISTENCE_UNAVAILABLE` (M1 bis M6, M8, M10 bis M12, M15, M16 und M18).
+- [ ] **Meldung:** Der Betreiber sieht die wartende Instanz und den scheiternden Mandanten mit Code, ohne Inhalt (M9 und
       M14).
 - [ ] **Anleitung:** `docs/user/komposition.md` sagt nicht mehr, dass eine entfernte Deklaration Prozessschritte in
       anderen Mandanten anhält; `docs/user/auftraege-und-warteschlangen.md` nennt beide Meldungen, was hilft und dass
@@ -137,20 +146,19 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Lauf über alle Mandanten; Code am Ende |
-| `RecalculationCatchup.kt`, `RecalculationRunner.kt` in `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update | dieselbe Trennung |
-| Umsetzung von `runDue` je Lauf | update | Meldung (M9); der Worker kennt keinen Mandanten |
 | `ProcessClaimPlanner.kt`, `ProcessTransitions.kt`, `StepDeferralSignals.kt` in `blf-process` | update | Wiederholung ohne Übernahme, Meldung |
-| `RuleActivationWork.kt` in `blf-engine`, `OrderProcessor.kt` in `open-iam-provisioning` | update | derselbe Lauf über alle Mandanten, `SPEC-486` Nr. 1 b) und c) |
-| `BackgroundWorkScenarios.kt` und `MemoryBackgroundWork.kt` in `blf-testing` | update | Vertragsfall nach `SPEC-486` Nr. 4 (M13) |
-| `ProcessWorker.kt`, `RecalculationWorker.kt`, `ProvisioningWorker.kt` und jeder weitere Worker mit `ALL_TENANTS` | update | Backoff statt Abstand nach einem gescheiterten Aufruf (M15) |
-| `PseudonymKeyWork.kt` in `blf-security`, sobald [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) auf `main` liegt | prüfen | setzt denselben Port um |
-| `EventProcessing.kt` in `blf-engine` | update | derselbe Lauf über alle Mandanten: Code, Ursache und Meldung |
-| neue Klasse in `blf-process`; Klassen zu Nachholen und Neuberechnung in `blf-engine` (Tests) | neu / update | Zellen der Stufe Unit |
+| `ProcessWorker.kt` | update | Backoff statt Abstand nach einem gescheiterten Aufruf (M15) |
+| `TenantRun.kt` in `blf-model` | neu | Lauf über alle Mandanten samt Meldung nach `SPEC-486` Nr. 1 b) und c); ersetzt `acrossTenants` und nimmt auch `TENANT`. [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) nutzt sie unverändert |
+| `FrameworkLog.kt` in `blf-model` | update | verwirft eine Ausnahme des Beobachtungs-Adapters (`SPEC-455` Nr. 4) |
+| `TenantRunTest.kt` in `blf-model-tests` | neu | M8, M9, M16 und M18 an der Klasse |
+| `tools/repo/process-proof/AuthorityRules.java`, `soll.tsv` | update | die Buchung ohne Übernahme als eigener `InstanceTransition` mit `ProcessAuthority.Package`; ihr Schreibort in der Ortsregel; das Delta wird vor dem Fortschreiben gelesen |
+| `ProcessActivationTest.kt`, `ProcessEmitEventTest.kt` und weitere Fälle, die an der Übernahme `RULE_SNAPSHOT_UNAVAILABLE` erwarten | update | erwarten danach die Wiederholung ohne Versuch; kein Fall entfällt |
+| neue Klasse in `blf-process` (Tests) | neu | Zellen der Stufe Unit |
 | neue Klasse unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`, mit eigener Datenbank | neu | M10 |
 | `docs/user/komposition.md`, `docs/user/auftraege-und-warteschlangen.md` | update | Satz unter „Deklaration entfernen“ endet nach „nichts zu tun haben“; Meldung |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 14 Kotlin-Dateien im Hauptquelltext (Schätzung).
+**Größe:** etwa 7 Kotlin-Dateien im Hauptquelltext.
 
 **Matrix nach Klassen** (Mandanten A, B und C in `ACTIVE`, aufsteigend nach Kennung, je mit einer fälligen Einheit.
 „Lädt nicht“ meint den gebundenen Stand der Instanz. „Wartet“ heißt: `RUNNING`, gleicher Schritt, `stepAttempts` und
@@ -162,55 +170,84 @@ Lease unverändert, `stepDeferrals` um 1 erhöht, `nextRunAt` nach dem Backoff):
 | M2 | ein Mandant, zwei Pakete: Instanz des ersten lädt nicht, die des zweiten führt eine Entziehung aus und ist später fällig | die Entziehung wirkt im selben Aufruf; die erste wartet | Unit | Übernahme endet an der ersten nicht ladbaren Instanz |
 | M3 | wie M2, mehr nicht ladbare Instanzen als eine Gruppe, alle früher fällig | die ladbare Instanz läuft, sobald die Gruppen davor gebucht sind, ohne Ablauf eines Backoffs | Unit | `nextRunAt` bleibt; `more` ist falsch |
 | M4 | wie M2, je Auslöser: Stand fehlt; Definition fehlt im Stand; falscher Digest; Zuordnung der Sequenz ungeklärt | wie M2 | Unit | je Auslöser: verlässt die Übernahme |
-| M5 | wie M1, die Instanz steht je an einem Schritt mit Lease, an `BRANCH`, `WAIT_FOR_EVENT` mit vorgemerktem Ereignis und `WAIT_FOR_TIMER` | sie wartet; vorgemerktes Ereignis und `waitUntil` bleiben | Unit | Schritt ohne Lease ausgenommen; Ereignis verbraucht |
+| M5 | wie M1, die Instanz steht je an einem Schritt mit Lease, an `WAIT_FOR_EVENT` mit vorgemerktem Ereignis und `WAIT_FOR_TIMER` | sie wartet; vorgemerktes Ereignis und `waitUntil` bleiben | Unit | Schritt ohne Lease ausgenommen; Ereignis verbraucht |
 | M6 | M1 über mehr Durchläufe als `maxAttempts` mit steuerbarer Uhr; danach lädt der Stand wieder | nie `FAILED`; der Abstand wächst bis 300 s; danach wirkt der Schritt genau einmal | Unit | Durchlauf zählt als Versuch; Abstand wächst nicht |
-| M7 | `RECALCULATION_CATCHUP`, gestört ist A, B, C, je mit abgewiesenem Inhalt und mit falschem Digest; `RECALCULATION` mit einem Code, den die Prüfung nach dem letzten Versuch nicht kennt; `RULE_ACTIVATION`, `EVENT_PROCESSING` und `PROVISIONING_ORDER`, je mit einer Ausnahme ohne Fehlercode | die übrigen Mandanten werden bearbeitet; der Eintrag bzw. Auftrag des gestörten bleibt; bei `PROVISIONING_ORDER` heißt der Zähler `iam.work.tenant.failed` | Unit | je Lauf: allein `PERSISTENCE_UNAVAILABLE` gefangen |
-| M8 | A, B, C; in B je einzeln ein Fehlercode außer `PERSISTENCE_UNAVAILABLE`, eine Ausnahme ohne Fehlercode, ein `java.lang.Error`; je mit `ALL_TENANTS` und `TENANT` B | bei den ersten beiden Ende mit `PERSISTENCE_UNAVAILABLE`, bei `ALL_TENANTS` laufen davor A und C; der Fehler trägt die Ausnahme aus B als Ursache; der `Error` verlässt den Aufruf unverändert | Unit | allein `PERSISTENCE_UNAVAILABLE` gefangen; allein Fehler mit Code gefangen; Code des Mandanten durchgereicht; Ursache fehlt; `Error` gefangen |
+| M8 | A, B, C; in B je einzeln ein Fehlercode außer `PERSISTENCE_UNAVAILABLE`, eine Ausnahme ohne Fehlercode, ein `java.lang.Error`; je mit `ALL_TENANTS` und `TENANT` B; dazu `NOT_INITIALIZED` und `TENANT_UNKNOWN` aus B | bei den ersten beiden Ende mit `PERSISTENCE_UNAVAILABLE`, bei `ALL_TENANTS` laufen A und C; der Fehler trägt die Ausnahme aus B als Ursache; der `Error` verlässt den Aufruf unverändert; `NOT_INITIALIZED` endet sofort; `TENANT_UNKNOWN` wird bei `ALL_TENANTS` ohne Meldung ausgelassen und verlässt `TENANT` unverändert | Unit | allein `PERSISTENCE_UNAVAILABLE` gefangen; allein Fehler mit Code gefangen; Code des Mandanten durchgereicht; Ursache fehlt; `Error` gefangen; `NOT_INITIALIZED` umgesetzt; `TENANT_UNKNOWN` gemeldet |
 | M9 | B scheitert: zwei Läufe innerhalb von 300 s, einer danach, einer mit anderem Code; dann B gesund | Zähler 4, je mit `work` und `code`; Logeinträge 3, `WARN` mit `operation`, `tenant_id` B und `code`; weder A noch C noch Text der Ausnahme; ohne Fehlercode fehlt `code`; gesund nichts | Unit | Meldung fehlt; jeder Lauf schreibt einen Eintrag; Code des Aufrufs statt des Mandanten; Text der Ausnahme enthalten |
 | M10 | Start der Komposition ohne eine Deklaration, die der gebundene Stand einer laufenden Instanz in A nennt; dazu laufende Instanzen eines zweiten Pakets in A und in B; `ProcessWorker` läuft | die Instanzen des zweiten Pakets in A und die in B erreichen ihr Ende; die erste bleibt `RUNNING`; nach einem Start mit der Deklaration endet auch sie | E2E | Ladefehler verlässt die Übernahme |
 | M11 | `advance` für eine nicht ladbare fällige Instanz | `WAIT` mit der Wartezeit, keine Ausnahme; die Instanz wartet | Unit | Ausnahme verlässt `advance` |
 | M12 | nicht ladbare Instanz, je einzeln: festgelegter Abbruch; abgelaufene Lease mit `stepAttempts` an der Höchstzahl; Ladeabweisung mit scheiterndem Audit | `ABORTED`; wartet; nichts ist gebucht, und der Mandant scheitert nach M8 | Unit | Abbruch verlangt den Stand; `FAILED`; Buchung ohne Audit |
-| M13 | Vertragsfall `background-work`: Scheitern von B mit `PERSISTENCE_UNAVAILABLE`, anderem Code und ohne Code, je mit `ALL_TENANTS` und `TENANT` | wie M8 | Vertrag | eingespielte Verletzung je Mutation aus M8 außer `Error` und Ursache |
 | M14 | M1 mit Beobachtungs-Adapter | `blf.process.step.deferred` um 1 mit `code`; ein Logeintrag mit `tenant_id`, `instance_id`, `step_id`, `code`; keine Meldung nach M9; bei einer Ladeabweisung mit Stand genau ein Ereignis nach `SPEC-041` i) je Durchlauf | Unit | Meldung fehlt; Mandant gemeldet; Ereignis fehlt |
-| M15 | A scheitert dauerhaft, B hat mehr Fälliges als eine Gruppe; Abstand 1 h; je Worker | B ist lange vor Ablauf des Abstands fertig | Unit | Worker wartet den Abstand ab |
-| M16 | Faden während A unterbrochen | kein weiterer Mandant, keine Meldung | Unit | Abbruch als Scheitern des Mandanten gefangen |
+| M15 | `ProcessWorker`: A scheitert dauerhaft, B hat mehr Fälliges als eine Gruppe; je `PROCESS_CLEANUP` mit `cleanupInterval` 1 h und `PROCESS_STEP` mit `idleWait` 1 h; danach A wieder gesund | B ist lange vor Ablauf des Abstands fertig; zwischen zwei Aufrufen der gescheiterten Arbeit liegt das Backoff; die übrigen Arbeiten des Workers laufen in ihrem Takt; nach dem ersten Erfolg gilt wieder der Abstand | Unit | Worker wartet den Abstand ab; ruft ohne Wartezeit erneut auf; `PROCESS_CLEANUP` ausgenommen |
+| M16 | Faden während A unterbrochen; dazu: A gelingt bei gesetztem Zeichen | kein weiterer Mandant, keine Meldung; bei Gelingen das bisherige Ergebnis und `more` wahr | Unit | Abbruch als Scheitern des Mandanten gefangen; `more` falsch |
+| M18 | Beobachtungs-Adapter wirft in `count` bzw. in `log`, während B scheitert | A und C laufen; Ende mit `PERSISTENCE_UNAVAILABLE`, Ursache ist die Ausnahme aus B | Unit | Ausnahme des Adapters verlässt `FrameworkLog` |
+
+M8, M9, M16 und M18 laufen an `TenantRun`; dazu im Prozesskern je Arbeit ein Fall zu M8 mit `ALL_TENANTS` und `TENANT`,
+der auch Zähler und `operation` prüft.
+
+**`TenantRun`:** `all(work, tenants, run)` und `one(work, tenantId, run)`, gebaut mit `FrameworkLog`, `Clock` und dem
+Namen des Zählers.
+
+- `counter` ist der volle Name. `blf-process`, `blf-engine` und `blf-security` reichen `blf.work.tenant.failed`,
+  `open-iam-provisioning` `iam.work.tenant.failed`. `blf-model` nennt keinen Namen der IAM-Module.
+- `work` ist der Name der Konstante aus `BackgroundWork` bzw. `IamBackgroundWork`.
+- Je Umsetzung von `BackgroundWorkPort` bzw. `IamBackgroundWorkPort` besteht genau eine Instanz; sie hält die Drossel.
+- `all` sortiert nach der Kennung. `TENANT_UNKNOWN` lässt den Mandanten in `all` ohne Meldung aus (`DELETED` während des
+  Aufrufs) und verlässt `one` unverändert.
+- `NOT_INITIALIZED` und jeder `java.lang.Error` verlassen beide sofort und unverändert. Die Prüfung von `work` und
+  `scope` und das Lesen der Mandantenliste liegen davor, beim Aufrufer.
+- **Abbruch des Fadens:** eine `InterruptedException` oder jedes Scheitern bei gesetztem Unterbrechungszeichen; es
+  verlässt den Aufruf unverändert und ohne Meldung, das Zeichen bleibt gesetzt. Gelingt der Mandant trotz gesetzten
+  Zeichens, endet `all` mit dem bisherigen Ergebnis und `more` wahr, ohne einen weiteren zu beginnen.
+- Jedes andere Scheitern zählt und wird gemeldet. Am Ende steht `BlfException(PERSISTENCE_UNAVAILABLE)` mit der ersten
+  Ausnahme als `cause`, gesetzt mit `initCause`; `BlfException` behält ihre Signatur. Der Text nennt keinen Inhalt.
+- **Drossel:** Schlüssel Arbeit, Mandant und Code, Zeit aus `Clock`, atomar je Schlüssel. Beim Schreiben eines Eintrags
+  entfallen abgelaufene Schlüssel.
+- `FrameworkLog` verwirft eine Ausnahme des Beobachtungs-Adapters in `count` und `log` (`SPEC-455` Nr. 4), nie einen
+  `Error`. Das tut es heute nicht; es gilt danach auch für seine drei anderen Aufrufer.
+
+**Nicht in der Klasse:** die Wartezeit des Workers nach einem gescheiterten Aufruf. Sie bleibt im Worker, mit dem
+Backoff des Moduls: in `blf-process` `StepBackoff`.
+
+**Buchung:** `FailedAttempt` passt nicht, es löscht die Lease. Der neue Übergang schreibt allein `step_deferrals` und
+`next_run_at`. Er entsteht unter der Paketsperre, nachdem der Abbruch dort erneut geprüft ist, in derselben
+Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
+| `SPEC-486` Nr. 1 b) und c), `SPEC-1011`, für den Prozesskern | M8, M9, M15, M16; übrige Läufe: Ausnahme, [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) |
+| `SPEC-1012`; `SPEC-486` Nr. 4, Vertragsfall; `SPEC-492` Nr. 3 e) | Ausnahme: [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) |
+| `SPEC-486` Nr. 3: allein die genannten Codes verlassen den Port | M8; übrige Läufe: Ausnahme, [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) |
+| `SPEC-455` Nr. 4: Ausnahme des Beobachtungs-Adapters verworfen | M18 |
 | `SPEC-486` Nr. 1 a): je Mandant höchstens eine Gruppe, aufsteigend | M3, M8; Reihenfolge und Gruppe: Bestand, `BGW-SC-06` |
-| `SPEC-486` Nr. 1 b): jedes Scheitern, die übrigen bearbeitet, danach `PERSISTENCE_UNAVAILABLE` | M7, M8, M13 |
-| `SPEC-486` Nr. 1 b): Backoff statt Abstand nach gescheitertem Aufruf | M15 |
 | `SPEC-486` Nr. 1 b): Ausnahme als Ursache, in keinem Log | M8, M9 |
-| `SPEC-486` Nr. 1 b): Abbruch des Fadens | M16 |
-| `SPEC-486` Nr. 1 b): `DELETED` während des Aufrufs ausgelassen | Ausnahme: kein neuer Fall; `blf-engine` und `open-iam-provisioning` lassen ihn schon aus, in `blf-process` prüft es das Review |
-| `SPEC-486` Nr. 1 c), `SPEC-1011`, `SPEC-1012`: Signal und Häufigkeit | M9, M7 |
-| `SPEC-486` Nr. 3: allein die genannten Codes verlassen den Port | M7, M8, M13 |
+| `SPEC-486` Nr. 1 b): `DELETED` während des Aufrufs ausgelassen | M8 |
 | `SPEC-005` Nr. 3 und Nr. 4 a), `SPEC-124`: kein Versuch, Wiederholung, hält keine andere auf | M1 bis M6, M12 |
 | `SPEC-454` Nr. 3 b): `WAIT` ohne Lease und Versuch | M11 |
 | `SPEC-684`, `SPEC-128`: Meldung je Durchlauf | M14 |
 | `SPEC-041` i), `SPEC-442` Nr. 1 c): Ereignis und Buchung in einer Transaktion | M12, M14 |
-| `SPEC-486` Nr. 4: Vertragsfall | M13 |
 | `SPEC-454` Nr. 7: der Worker führt fällige Instanzen aus | M3, M10 |
 | `SPEC-486` Nr. 5: `Error` unverändert | M8; Behandlung im Worker: Ausnahme, [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
-| `SPEC-492` Nr. 3 e): Trennung je Zeile bei `EVENT_PROCESSING` | Ausnahme: Bestand, unverändert; der Lauf über die Mandanten M7 |
 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), `SPEC-300` Nr. 11 (getrennt sind Daten, nicht Betriebsmittel) | Ausnahme: verlangt die Trennung des Laufs nicht; sie folgt aus `SPEC-486` |
-| DoD Trennung / Meldung / Anleitung | M1 bis M8, M10 bis M13, M15, M16 / M9, M14 / Review |
+| DoD Trennung / Meldung / Anleitung | M1 bis M6, M8, M10 bis M12, M15, M16, M18 / M9, M14 / Review |
+| [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) Nr. 2: Schreibort der Buchung | `make process-proof-check` |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Die Fassung der Spezifikation zu `SPEC-486` Nr. 1 b) und c) und zu „Übernahme nicht
-möglich“ in `SPEC-124` liegt auf `main`, und §3 führt M1 bis M16.
-
 **Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
-liegt auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessKernel.kt`, `RecalculationCatchup.kt` oder
-`RecalculationRunner.kt` (Ort: die Pläne in `in-progress/`). Ein Planreview dieses Slice liegt unter
-`docs/reviews/` und ist eingearbeitet. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben,
-nach dem Planreview und nach slice-296.
+liegt auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessKernel.kt` (Ort: die Pläne in `in-progress/`). Das
+[Planreview](../../../reviews/2026-12-25-slice-775-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
+des Koordinators am 2026-12-25 freigegeben, nach slice-296.
+
+**Berührung:** [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert ebenfalls
+`soll.tsv`; beide dürfen zugleich laufen, wer später auf `main` geht, erzeugt die Sollform neu.
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) berührt keine
+Datei dieses Slice.
 
 **Bindung nach außen:** Dieser Slice geht den übrigen Slices an `ProcessKernel.kt` voraus:
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-648](slice-648-entzug-im-zweifel.md),
@@ -220,9 +257,8 @@ nach dem Planreview und nach slice-296.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): M7, M13 und M15 außerhalb des `ProcessWorker` mit `blf-engine`,
-  `open-iam-provisioning` und dem Vertragsfall gehen als eigener Slice direkt danach. Bis dahin
-  hält dort ein Fehler außer `PERSISTENCE_UNAVAILABLE` weiter die Mandanten dahinter auf.
+- `in-progress` → `next` (zu groß): M9 und M15 gehen als eigener Slice direkt danach; M1 bis M8, M10 bis M12, M14 und
+  M16 bleiben.
 - `in-progress` → `open` (blockiert): Der Bau findet eine Lage, die `SPEC-486` Nr. 1 b) und c) oder `SPEC-124` nicht
   nennt; der Architect entscheidet.
 
@@ -248,6 +284,11 @@ dasteht.
   und den Prozesskern; wer zweiter ist, gleicht an. — **Ausgang:** bei der Closure.
 - **Nicht lesbare Zeile:** Lässt sich die Zeile einer Instanz nicht lesen, scheitert weiter der ganze Mandant; die
   Meldung nennt ihn. — **Ausgang:** bei der Closure.
+- **Gemeinsame Klasse mit einem Nutzer:** `TenantRun` hat bis
+  [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) allein den Prozesskern als
+  Nutzer. Passt ihre Form dort nicht, ändert
+  [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) sie samt Prozesskern. —
+  **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
