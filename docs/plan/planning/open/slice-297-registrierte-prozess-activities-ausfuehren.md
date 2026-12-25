@@ -270,7 +270,7 @@ unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens 
 [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) ist angenommen, ihr Text steht in der Spezifikation.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) beginnt; dessen O7 und O15 brauchen eine
+[slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) beginnt; dessen O7 und O15 brauchen eine
 ausführbare Activity.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

@@ -154,8 +154,8 @@ dasteht.
   [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 und §6):
   SPEC-486 Nr. 5, SPEC-531 Nr. 5 und SPEC-359 Nr. 8, Erwartung und rote Mutationen in der Zeile F03 dort. Quelle
   [Slice 062](../done/slice-062-pruefungen-von-kern-und-regelpaket.md) §6. — **Ausgang:** entfallen: der Bau ist am
-  2026-12-19 als [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) geschnitten, der nach
-  diesem Slice startet; dieser Slice ändert die Fehlerbehandlung am Worker-Einstieg nicht.
+  2026-12-19 als [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) geschnitten; dieser Slice
+  ändert die Fehlerbehandlung am Worker-Einstieg nicht.
 
 ## 7. Closure-Notiz
 
