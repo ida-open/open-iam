@@ -284,6 +284,17 @@ Alle Leser eines aufgelösten Pfads in `blf-engine`, danach durchgesehen:
 | `ValidationReads.stands` | liest ihn nicht; dieselben Sichten wertet `ValidationRules` danach aus und endet mit ihm |
 | `AttributeNode.reads` in `ProcessStepEvaluation` | läuft erst nach der gelungenen Auswertung desselben Ausdrucks |
 
+Die Suche lief nach dem Merge von slice-296 erneut, ohne weiteren Leser. `recordedPaths` bildet Pfade aus gespeicherten
+Objekten und wirft selbst.
+
+Mutationen zu A5 an `ee28c3aa5` in einer Wegwerfkopie, unverändert grün:
+
+| Mutation | rot |
+|---|---|
+| `pendingInputs` übergeht den Fehler des Pfads | Vorschau mit beiden Lagen (`entries` leer) und Rechtevergleich mit beiden Lagen (`Allow` statt Abweisung) |
+| `POLICY_UNAVAILABLE` gilt als Fehler der Auswertung | dieselben vier Lagen |
+| jeder Fehler des Pfads beendet die Vorschau | Rechtevergleich bei c): `POLICY_UNAVAILABLE` statt `Allow` |
+
 **Grenze zu R10:** Der Fall gilt allein, wo die Engine das Objekt selbst liest. Zwischenobjekte eines Beziehungswegs
 der Policy liest niemand; `SPEC-441` Nr. 1 b) verlangt es nicht. Was `blf-policy` selbst liest, trägt
 [slice-762](../open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md). `MutationReadView` verwirft
