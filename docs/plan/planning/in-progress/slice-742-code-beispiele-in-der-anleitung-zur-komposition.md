@@ -168,7 +168,8 @@ kommt mit dem bauenden Slice:
   [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md).
 - „Verbraucher neben dem Broker …“ und `LocalEventConsumer`:
   [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md).
-- `ProcessActivity` in „Prozesse ausführen“: [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
+- `ProcessActivity` in „Prozesse ausführen“:
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
 - `IssuerRejectionPort` in „Den Mandanten eines Aufrufs bestimmen“:
   [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md).
 
