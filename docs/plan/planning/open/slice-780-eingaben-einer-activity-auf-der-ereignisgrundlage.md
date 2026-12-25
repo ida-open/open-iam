@@ -17,8 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md)
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 3 b), Nr. 4 a) (1), (4) und (5), Nr. 4 b) und k) (5) · `SPEC-441` Nr. 4 f) (3)
-· `SPEC-124` · `SPEC-456` Nr. 5 a) — im Slice nicht geändert; die Texte des Architects dazu gehen vorher auf `main`
-(§4).
+· `SPEC-124` · `SPEC-456` Nr. 5 a) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -49,7 +48,9 @@ als fremd liest. An der eigenen verlangen beide Kandidaten einen Feldbeleg; eine
 `PROVENANCE_MISSING`. Lässt ein Befehl der Activity eine genannte Position unverändert, hinterlässt er keine Spur, und O
 behält den Wert davor.
 
-**Entscheidungen des Architects** (zum [Planreview](../../../reviews/2026-12-25-slice-780-plan-review.md), F-1 und F-2):
+**Entscheidungen des Architects** (zum [Planreview](../../../reviews/2026-12-25-slice-780-plan-review.md), F-1 und
+F-2; der Text steht in der Spezifikation, sein [Review](../../../reviews/2026-12-25-spec-401-activity-review.md) ist
+eingearbeitet):
 
 1. **Eingänge:** Was Parameter und Weg lasen, folgt aus der gebundenen Definition, ohne neuen Speicher. Zum Weg zählen
    alle Regeln, über deren Resultat ein `BRANCH` verzweigt, von dem ein Weg zur Activity führt, auch nach einem
@@ -198,13 +199,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`. Die Texte des Architects zu
 `SPEC-401` Nr. 4 a) (1), (4), (5) und k) (5), `SPEC-124`, `SPEC-441` Nr. 4 f) (3) und `SPEC-456` Nr. 5 a) stehen auf
-`main`. Der Nutzer hat sie am 2026-12-25 freigegeben; sie gehen erst nach der Closure von
-[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und nach denen zu
-[slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) auf `main`. Kein Slice in `in-progress/`
-nennt in §3 `ProcessStandwahl.kt`, `ProcessVersionHistory.kt` oder `OriginalStateRecording.kt` (Ort: die Pläne in
-`in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-780-plan-review.md) ist eingearbeitet, und der
-Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-297 und slice-641 und sobald die
-Texte auf `main` stehen. [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) ist kein Vorgänger.
+`main`; erfüllt am 2026-12-25. Noch nicht erfüllt: Der Nutzer hat über den nicht entscheidbaren Vergleich (§6)
+entschieden, der Satz dazu steht in `SPEC-401` Nr. 4 a) (5) auf `main` und die Zelle in §3. Kein Slice
+in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessVersionHistory.kt` oder `OriginalStateRecording.kt` (Ort:
+die Pläne in `in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-780-plan-review.md) ist
+eingearbeitet, und der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-297 und
+slice-641. [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) ist kein Vorgänger.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt, und bevor
 [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) beginnt.
@@ -229,6 +229,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
+- **Vor dem Start zu entscheiden, Entscheidung des Nutzers steht aus:** Ein Eingang der Activity ist ein
+  pseudonymisiertes Attribut, und der Vergleich zwischen O und der Objektversion vor dem Befehl ist nicht entscheidbar
+  (`SPEC-238` Nr. 1), etwa weil ein Schlüssel vernichtet ist. `SPEC-401` Nr. 4 a) (5) „Activity“ nennt dafür keine
+  Folge. Vorschlag: Der Eingang gilt als fremd geändert, die Position ist also offen. Zelle dazu bei Annahme, A15: Der
+  Schlüssel wird zwischen Ereignis und Lesen vernichtet; `s` ist offen. Rote Mutation: Der Eingang gilt als
+  unverändert. — **Ausgang:** mit der Entscheidung, spätestens vor dem Start.
 - Zwischen [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und diesem Slice endet ein Prozess,
   dessen Entzug einen von einer Activity geschriebenen Wert liest, mit `PROVENANCE_MISSING`. Kein Recht entsteht, der
   Entzug bleibt aus; kein Release liegt dazwischen. — **Ausgang:** bei der Closure.

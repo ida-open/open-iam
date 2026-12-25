@@ -16,8 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) (Scope).
 
 **Berührte Spec-Stellen:** `SPEC-486` Nr. 1 b) und Nr. 5 · `SPEC-004` j) · `SPEC-454` Nr. 7 · `SPEC-531` Nr. 5 ·
-`SPEC-382` Nr. 1 b) · `SPEC-128` · `SPEC-455` Nr. 2 c) und Nr. 5 · `SPEC-992` · `SPEC-993` · `ARC-008` — im Slice nicht
-geändert; die Texte des Architects dazu gehen vorher auf `main` (§4).
+`SPEC-382` Nr. 1 b) · `SPEC-128` · `SPEC-455` Nr. 2 c) und Nr. 5 · `SPEC-992` · `SPEC-993` · `ARC-008` — gelesen,
+nicht geändert.
 
 **Verantwortlich:** —
 
@@ -48,7 +48,8 @@ ist für den Betreiber sichtbar. Das gilt für jeden Worker, der beim Start des 
 und `ProvisioningWorker`. Messbefehl: `git grep -ln 'runDue(' -- '*/adapter/driving/*.kt'`.
 
 **Entscheidungen des Architects** (zum [Planreview](../../../reviews/2026-12-25-slice-567-plan-review.md), F-1 bis F-3;
-der Text ist im Review):
+der Text steht in der Spezifikation, sein [Review](../../../reviews/2026-12-25-spec-486-error-review.md) ist
+eingearbeitet):
 
 1. **Übernahme:** Der Aufruf bearbeitet schon übernommene Einheiten nicht weiter. Eine Einheit, deren vorige Lease ohne
    Ausgang ablief oder deren letzter Versuch ansteht, wird danach allein übernommen. So kostet eine defekte jede andere
@@ -193,9 +194,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`): Die Texte des Architects zu `SPEC-486` Nr. 1 b) und Nr. 5, `SPEC-004` j) und
-`SPEC-454` Nr. 7 stehen auf `main`. Der Nutzer hat sie am 2026-12-25 freigegeben; sie gehen erst nach der Closure von
-[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) auf `main`, der „`Error`
-sofort“ nach dem heutigen Satz prüft (M8).
+`SPEC-454` Nr. 7 stehen auf `main`. Erfüllt am 2026-12-25.
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) prüft „`Error` sofort“ noch nach
+dem früheren Satz (M8); W13 löst diesen Teil ab.
 
 **Start** (`next` → `in-progress`): [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
 und
