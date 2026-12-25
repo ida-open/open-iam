@@ -66,7 +66,7 @@ laufen die übrigen Mandanten weiter. Der Betreiber erfährt beides.
 | Versand der Outbox | kein eigener Lauf im Hauptquelltext |
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-775-plan-review.md)): Dieser Slice
-trägt den Prozesskern, [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) die übrigen
+trägt den Prozesskern, [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) die übrigen
 Läufe. Sie ändern Dateien, an denen slice-434 und slice-280 arbeiten.
 
 **Festgelegt** (Antwort des Architect, 2026-12-25; keine ADR nötig):
@@ -85,13 +85,13 @@ Läufe. Sie ändern Dateien, an denen slice-434 und slice-280 arbeiten.
 4. **Ort:** Der Lauf über alle Mandanten samt Meldung liegt als eine Klasse `TenantRun` in `blf-model`, neben
    `FrameworkLog` und `TransactionAttempts`. `blf-process`, `blf-engine` und `blf-security` hängen schon davon ab,
    `open-iam-provisioning` erhält es über `open-iam-api`.
-   [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) nutzt sie unverändert.
+   [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) nutzt sie unverändert.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kein Wiederanlauf nach `java.lang.Error` — [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+- Kein Wiederanlauf nach `java.lang.Error` — [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - Kein anderer Lauf über alle Mandanten als die des Prozesskerns und kein Vertragsfall —
-  [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) trägt `blf-engine`,
+  [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) trägt `blf-engine`,
   `blf-security`, `open-iam-provisioning` und `background-work`; sie ändern Dateien aus slice-434 und slice-280. Bis
   dahin hält dort ein Fehler außer `PERSISTENCE_UNAVAILABLE` weiter die Mandanten dahinter auf.
 - Eine nicht lesbare Zeile einer Instanz hält weiter ihren Mandanten auf; der Kern kann in ihr nichts buchen.
@@ -148,7 +148,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Lauf über alle Mandanten; Code am Ende |
 | `ProcessClaimPlanner.kt`, `ProcessTransitions.kt`, `StepDeferralSignals.kt` in `blf-process` | update | Wiederholung ohne Übernahme, Meldung |
 | `ProcessWorker.kt` | update | Backoff statt Abstand nach einem gescheiterten Aufruf (M15) |
-| `TenantRun.kt` in `blf-model` | neu | Lauf über alle Mandanten samt Meldung nach `SPEC-486` Nr. 1 b) und c); ersetzt `acrossTenants` und nimmt auch `TENANT`. [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) nutzt sie unverändert |
+| `TenantRun.kt` in `blf-model` | neu | Lauf über alle Mandanten samt Meldung nach `SPEC-486` Nr. 1 b) und c); ersetzt `acrossTenants` und nimmt auch `TENANT`. [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) nutzt sie unverändert |
 | `FrameworkLog.kt` in `blf-model` | update | verwirft eine Ausnahme des Beobachtungs-Adapters (`SPEC-455` Nr. 4) |
 | `TenantRunTest.kt` in `blf-model-tests` | neu | M8, M9, M16 und M18 an der Klasse |
 | `tools/repo/process-proof/AuthorityRules.java`, `soll.tsv` | update | die Buchung ohne Übernahme als eigener `InstanceTransition` mit `ProcessAuthority.Package`; ihr Schreibort in der Ortsregel; das Delta wird vor dem Fortschreiben gelesen |
@@ -217,9 +217,9 @@ Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-486` Nr. 1 b) und c), `SPEC-1011`, für den Prozesskern | M8, M9, M15, M16; übrige Läufe: Ausnahme, [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) |
-| `SPEC-1012`; `SPEC-486` Nr. 4, Vertragsfall; `SPEC-492` Nr. 3 e) | Ausnahme: [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) |
-| `SPEC-486` Nr. 3: allein die genannten Codes verlassen den Port | M8; übrige Läufe: Ausnahme, [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) |
+| `SPEC-486` Nr. 1 b) und c), `SPEC-1011`, für den Prozesskern | M8, M9, M15, M16; übrige Läufe: Ausnahme, [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) |
+| `SPEC-1012`; `SPEC-486` Nr. 4, Vertragsfall; `SPEC-492` Nr. 3 e) | Ausnahme: [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) |
+| `SPEC-486` Nr. 3: allein die genannten Codes verlassen den Port | M8; übrige Läufe: Ausnahme, [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) |
 | `SPEC-455` Nr. 4: Ausnahme des Beobachtungs-Adapters verworfen | M18 |
 | `SPEC-486` Nr. 1 a): je Mandant höchstens eine Gruppe, aufsteigend | M3, M8; Reihenfolge und Gruppe: Bestand, `BGW-SC-06` |
 | `SPEC-486` Nr. 1 b): Ausnahme als Ursache, in keinem Log | M8, M9 |
@@ -229,7 +229,7 @@ Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
 | `SPEC-684`, `SPEC-128`: Meldung je Durchlauf | M14 |
 | `SPEC-041` i), `SPEC-442` Nr. 1 c): Ereignis und Buchung in einer Transaktion | M12, M14 |
 | `SPEC-454` Nr. 7: der Worker führt fällige Instanzen aus | M3, M10 |
-| `SPEC-486` Nr. 5: `Error` unverändert | M8; Behandlung im Worker: Ausnahme, [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
+| `SPEC-486` Nr. 5: `Error` unverändert | M8; Behandlung im Worker: Ausnahme, [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), `SPEC-300` Nr. 11 (getrennt sind Daten, nicht Betriebsmittel) | Ausnahme: verlangt die Trennung des Laufs nicht; sie folgt aus `SPEC-486` |
 | DoD Trennung / Meldung / Anleitung | M1 bis M6, M8, M10 bis M12, M15, M16, M18 / M9, M14 / Review |
 | [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) Nr. 2: Schreibort der Buchung | `make process-proof-check` |
@@ -250,10 +250,10 @@ des Koordinators am 2026-12-25 freigegeben, nach slice-296.
 Datei dieses Slice.
 
 **Bindung nach außen:** Dieser Slice geht den übrigen Slices an `ProcessKernel.kt` voraus:
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-648](slice-648-entzug-im-zweifel.md),
-[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
-[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
-[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md).
+[slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-648](../open/slice-648-entzug-im-zweifel.md),
+[slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
+[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
+[slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -280,14 +280,14 @@ dasteht.
 
 - **Verzögerung nach der Behebung:** Lädt der Stand wieder, läuft die Instanz spätestens nach 300 s weiter, ein
   geschuldeter Entzug also ebenso spät. — **Ausgang:** bei der Closure.
-- **Benachbarter Text:** [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) ändert `SPEC-454` Nr. 3 c)
+- **Benachbarter Text:** [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) ändert `SPEC-454` Nr. 3 c)
   und den Prozesskern; wer zweiter ist, gleicht an. — **Ausgang:** bei der Closure.
 - **Nicht lesbare Zeile:** Lässt sich die Zeile einer Instanz nicht lesen, scheitert weiter der ganze Mandant; die
   Meldung nennt ihn. — **Ausgang:** bei der Closure.
 - **Gemeinsame Klasse mit einem Nutzer:** `TenantRun` hat bis
-  [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) allein den Prozesskern als
+  [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) allein den Prozesskern als
   Nutzer. Passt ihre Form dort nicht, ändert
-  [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) sie samt Prozesskern. —
+  [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) sie samt Prozesskern. —
   **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz

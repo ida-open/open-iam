@@ -37,7 +37,7 @@ Verarbeitung von Ereignissen, der Pseudonymisierung oder der Provisionierung, la
 und der Betreiber erfährt es.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-775-plan-review.md)): Teil aus
-[slice-775](slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md), das den Prozesskern trägt.
+[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md), das den Prozesskern trägt.
 
 **Ist, gelesen am 2026-12-25** auf `main` und auf dem Zweig von
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md): Jeder Lauf fängt je Mandant
@@ -51,13 +51,13 @@ allein `PERSISTENCE_UNAVAILABLE`; jeder andere Fehler verlässt die Schleife.
 | `PSEUDONYMIZATION_RUN` ([slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)) | betroffen allein bei einem Code außer `PERSISTENCE_UNAVAILABLE`: dieselbe Schleife. Ein Ausfall des Schlüsselanbieters ist abgefangen. |
 
 Die Umsetzungen in `blf-engine`, `blf-security` und `open-iam-provisioning` rufen `TenantRun` aus `blf-model`
-([slice-775](slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)); ihre eigenen Schleifen entfallen. Kein
+([slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)); ihre eigenen Schleifen entfallen. Kein
 Modul bildet Drossel, Ursache oder Abbruch selbst.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Lauf des Prozesskerns und keine nicht ladbare Instanz —
-  [slice-775](slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md).
+  [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md).
 - Kein Wiederanlauf nach `java.lang.Error` — [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - An `RULE_ACTIVATION` und `PROVISIONING_ORDER` ändert sich allein der Lauf über alle Mandanten und die Meldung; ihre
   Buchung je Einheit bleibt.
@@ -125,7 +125,7 @@ Aussagen-Berührung steht hier gar nicht.
 **Größe:** etwa 12 Kotlin-Dateien im Hauptquelltext, dazu zwei im Testkit (Schätzung).
 
 **Matrix nach Klassen** (Mandanten A, B und C in `ACTIVE`, aufsteigend nach Kennung, je mit einer fälligen Einheit; die
-Nummern sind die aus [slice-775](slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)):
+Nummern sind die aus [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -133,7 +133,7 @@ Nummern sind die aus [slice-775](slice-775-gestoerten-mandanten-im-prozess-worke
 | M8 | je Umsetzung ein Fall: B scheitert mit einem Fehlercode außer `PERSISTENCE_UNAVAILABLE`, mit `ALL_TENANTS` und `TENANT` | Ende mit `PERSISTENCE_UNAVAILABLE`, bei `ALL_TENANTS` laufen A und C; Zähler, `operation` und `tenant_id` stimmen | Unit | Umsetzung umgeht `TenantRun`; reicht den falschen Zähler |
 | M8 (Zusatz) | `TENANT` mit unbekanntem Mandanten; fremde Arbeit; vor `READY`, wo der Lauf es prüft | `TENANT_UNKNOWN`, `SCHEMA_VALIDATION_FAILED`, `NOT_INITIALIZED` unverändert, keine Meldung | Unit | jeder Fehler wird `PERSISTENCE_UNAVAILABLE` |
 | M13 | Vertragsfall `background-work`: Scheitern von B mit `PERSISTENCE_UNAVAILABLE`, anderem Code und ohne Code, je mit `ALL_TENANTS` und `TENANT` | wie M8 | Vertrag | eingespielte Verletzung je Mutation aus M8 außer `Error` und Ursache |
-| M15 | `RecalculationWorker` je Arbeit, auch `RECALCULATION_CATCHUP` mit `catchupInterval` 1 h; `PseudonymizationRunWorker` mit `idleWait` 1 h | wie M15 in [slice-775](slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Unit | wie dort; `RECALCULATION_CATCHUP` ausgenommen |
+| M15 | `RecalculationWorker` je Arbeit, auch `RECALCULATION_CATCHUP` mit `catchupInterval` 1 h; `PseudonymizationRunWorker` mit `idleWait` 1 h | wie M15 in [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Unit | wie dort; `RECALCULATION_CATCHUP` ausgenommen |
 | M17 | `ProvisioningWorker`: der Port scheitert mit einer Ursache, deren Text einen Prüfwert trägt | ein Logeintrag mit Arbeit und Code, ohne Text, Stapel und Ursache; `lastFailure` trägt die Ausnahme | Unit | Ausnahme an den Logger übergeben |
 
 M8 gilt je Lauf: `RECALCULATION`, `RECALCULATION_CATCHUP`, `RULE_ACTIVATION`, `EVENT_PROCESSING`,
@@ -145,14 +145,14 @@ M8 gilt je Lauf: `RECALCULATION`, `RECALCULATION_CATCHUP`, `RULE_ACTIVATION`, `E
 |---|---|
 | `SPEC-486` Nr. 1 b): jedes Scheitern, die übrigen bearbeitet, danach `PERSISTENCE_UNAVAILABLE` | M7, M8, M13 |
 | `SPEC-486` Nr. 1 b): Backoff statt Abstand nach gescheitertem Aufruf | M15; `PROVISIONING_ORDER`: Ausnahme, der Worker hat keine eigene Zeitsteuerung |
-| `SPEC-486` Nr. 1 b): Ausnahme als Ursache, in keinem Log | M17; an `TenantRun`: Ausnahme, [slice-775](slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M8, M9 |
-| `SPEC-486` Nr. 1 b): Abbruch des Fadens; `DELETED` während des Aufrufs | Ausnahme: [slice-775](slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M16; M8 |
-| `SPEC-486` Nr. 1 c), `SPEC-1011`, `SPEC-1012`: Signal; Häufigkeit | M8, M7; Ausnahme: [slice-775](slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M9 |
+| `SPEC-486` Nr. 1 b): Ausnahme als Ursache, in keinem Log | M17; an `TenantRun`: Ausnahme, [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M8, M9 |
+| `SPEC-486` Nr. 1 b): Abbruch des Fadens; `DELETED` während des Aufrufs | Ausnahme: [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M16; M8 |
+| `SPEC-486` Nr. 1 c), `SPEC-1011`, `SPEC-1012`: Signal; Häufigkeit | M8, M7; Ausnahme: [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M9 |
 | `SPEC-486` Nr. 3: allein die genannten Codes verlassen den Port | M7, M8, M13 |
 | `SPEC-486` Nr. 4: Vertragsfall | M13 |
-| `SPEC-486` Nr. 5: `Error` unverändert | Ausnahme: [slice-775](slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M8; Behandlung im Worker [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
+| `SPEC-486` Nr. 5: `Error` unverändert | Ausnahme: [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M8; Behandlung im Worker [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
 | `SPEC-492` Nr. 3 e): Trennung je Zeile bei `EVENT_PROCESSING` | Ausnahme: Bestand, unverändert; der Lauf über die Mandanten M7 |
-| Läufe des Prozesskerns | Ausnahme: [slice-775](slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) |
+| Läufe des Prozesskerns | Ausnahme: [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) |
 | DoD Trennung / Meldung / Anleitung | M7, M8, M13, M15 / M8, M17 / Review |
 
 ## 4. Trigger
@@ -160,7 +160,7 @@ M8 gilt je Lauf: `RECALCULATION`, `RECALCULATION_CATCHUP`, `RULE_ACTIVATION`, `E
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-775](slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
+**Start** (`next` → `in-progress`): [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
 [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`; kein Slice in
 `in-progress/` nennt in §3 `RecalculationRunner.kt` (Ort: die Pläne in `in-progress/`). Eine kurze Nachschau dieses
