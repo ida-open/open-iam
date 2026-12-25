@@ -161,10 +161,10 @@ Framework-Ereignis, `WAIT_FOR_EVENT`) × `typeId` im Kreis (gleich, eines fehlt,
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Bau ist nicht freigegeben; der Nutzer gibt ihn eigens frei.
+**Freigabe:** Der Nutzer hat den Bau am 2026-12-25 freigegeben, sobald slice-296 in `done/` liegt.
 
 **Einplanung** (`open` → `next`): Planreview bestanden
-([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)); offen ist allein die Freigabe des Baus.
+([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
 
 **Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt in `done/`; er erzeugt die Ereignisse und bringt die Menge der deklarierten Typen in die Komposition. Damit liegt

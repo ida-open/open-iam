@@ -126,12 +126,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Einplanung** (`open` → `next`): `lastCode` in `SPEC-004` steht in der Fassung vom 2026-12-25 auf `main`.
 
-**Start** (`next` → `in-progress`): [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+**Start** (`next` → `in-progress`):
+[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
+[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`; die ersten zwei
+[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`; die ersten drei
 ändern `blf-engine`, slice-280 erzeugt DDL-Stände. Kein Slice in `in-progress/` nennt in §3 `RecalculationRunner.kt`
 (Ort: die Pläne in `in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-767-plan-review.md) umfasst W18
-und W22; ihre Wortlaute sind eingearbeitet. Es fehlt die Baufreigabe des Nutzers.
+und W22; ihre Wortlaute sind eingearbeitet. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25
+freigegeben, nach slice-642, slice-434, slice-280 und slice-775.
 
 **Berührungen:** [slice-771](slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md),
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) und

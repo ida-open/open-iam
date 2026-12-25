@@ -139,7 +139,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md), ZG-8, ZG-9, ZG-11, ZG-12, ZG-16 und
       ZL-6 sind grün, ihre Mutationen rot.
 - [ ] **Zielbindungen von `iam`:** Übertragung bei Upgrade, Übergabe, Ersatz und Entfernen nach `SPEC-674` Nr. 4 a), b),
-      d) und e); U-3 bis U-8a, U-11 bis U-12b, U-15 bis U-25, U-29, U-39 bis U-74, die zwei
+      d) und e); U-3 bis U-8a, U-11 bis U-12b, U-15 bis U-25, U-29, U-39 bis U-75, die zwei
       Übergangsfälle und die Zelle zu `PRV-CT-32` sind grün, ihre Mutationen
       rot. Der Betreiber kann `lateEffectBound` je Ziel nach der Dokumentation berechnen, setzen und nachtragen.
 - [ ] **Eine Umsetzung:** `RestoreHold` für `iam` ist an den Worker der Bibliothek gebunden, und die bisherige Umsetzung
@@ -308,6 +308,7 @@ Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzan
 | U-70 Übernahme von `iam` | I, `PRV-CT-177`, `PRV-CT-179` | Individuelle Übernahme mit Entzug und Erweiterung: ein Auftrag je Paar wie bisher, kein `ADOPTION_INCOMPLETE` oder `ADOPTION_ABANDONED`, die Angabe zum Ende ist leer. Jeder Auftrag, auch der einer Übernahme, trägt `adoption` falsch. Kommt währenddessen ein Inhalt hinzu, dessen Abwesenheit eine Schutzmaßnahme verlangt, gilt der bisherige Weg | Regel zu den Aufträgen einer Übernahme gilt auch für `iam`; `adoption` ist bei `iam` wahr; der Entzug wartet auf das Ende der Übernahme |
 | U-73 Wiederaufnahme bei `iam` | I, Zusatz nach `SPEC-119` Nr. 3 und `SPEC-677` Nr. 5 | `RESUME` über `ProvisioningOrderPort` bei `PRIVILEGE_EXCEEDED`, `SCOPE_VIOLATION` und einem überholten Auftrag: je `PROVISIONING_RESUME_REJECTED`, unverändert `QUARANTINED`, auditiert wie bisher | Regel für andere Fachdomänen gilt auch für `iam`: angenommen; überholter Auftrag wird `DISCARDED` |
 | U-74 Nicht deklarierter Inhalt bei `iam` | I, Zusatz nach `SPEC-675` Nr. 1 und `SPEC-678` Nr. 1 | Der Adapter nennt in `read` und `list` `UNDETERMINED`, jede Klasse von `iam` führt `fullyManaged` falsch, auch nach Upgrade und Übergabe: keine Vorlage, keine Meldung | Klasse von `iam` mit `fullyManaged` wahr; Adapter nennt `NONE` |
+| U-75 Dauerhafte Speicherung bei `iam` | I, `PRV-CT-221`, letzter Satz | Der Adapter nennt in `read` und `list` immer `PERSISTED`: `VERIFIED` wie bisher, kein Warten mit `NOT_PERSISTED`, `waitingSince` leer | Ein Auftrag von `iam` wartet |
 | U-71 Wartezeit nach `STOP` und unbekanntem Ausgang | I, zu U-55, `SPEC-166`, `SPEC-677` Nr. 9 c); Adapter und Worker der Bibliothek, steuerbare Uhr, Jitter fest | Ein Entzug endet mit unbekanntem Ausgang, danach `STOP`: Der Adapter gibt `retryAfter` aus `failure` an `UNKNOWN` weiter, der Auftrag steht in `RECONCILING`. Je ein Lauf mit `Retry-After` unter dem Backoff, zwischen Backoff und Höchstwartezeit, über der Höchstwartezeit und ohne: Der nächste Lauf ist genau nach min(max(Backoff, r), Höchstwartezeit) fällig, ohne r nach dem Backoff, vorher übernimmt ihn kein Worker. Gegenfall vorübergehender Fehler mit `Retry-After`, danach `STOP`: `STOPPED` ohne `retryAfter`, die Folge bestimmt die Prüfung, die abwies | Nächster Lauf sofort fällig; Adapter verwirft `retryAfter`; Wartezeit ohne Höchstwartezeit; r statt des größeren Backoffs |
 
 **Zeitgrenze und Lease** (`SPEC-678` Nr. 1, `SPEC-119` Nr. 3, `SPEC-135`). Uhr gestellt; Aufbau 5 s, Aufruf 30 s,
@@ -320,7 +321,7 @@ Lease 300 s.
 | ZG-11 TLS je Ziel | I, `TGT-CT-07`, `SPEC-267` Nr. 11 c) (2) | Zwei Keycloak-Ziele derselben Gegenstelle, deren Zertifikat von einer CA stammt, nicht selbst Anker ist und keinen prüfbaren Rückrufstand hat; `OFF` allein am ersten: Das erste gelingt, das zweite endet danach mit `TRANSPORT_NOT_SECURED`. Eigener Lauf mit einem Anker allein am ersten | Gemeinsamer `HttpClient`: Das zweite nutzt die offene Verbindung des ersten; Einstellung des ersten gilt für beide |
 | ZG-12 Ziel ohne Einstellungen | I, `TGT-CT-07`, `SPEC-453` Nr. 1 | `readState` und `apply` mit einer `targetId` ohne Einstellungen: dauerhaft `BINDING_VIOLATION`, keine Verbindung, kein Aufruf von `SecretProvider` | Vorgaben gelten still |
 | ZG-16 Senden am Keycloak-Connector | I, `PTC-CT-28` (f) bis (h), Aufbau wie ZG-8 | (f) und (h) wie ZG-13 und ZG-15 (slice-716), je schreibendem Aufruf: nach Ablauf der Summe keiner am Testserver, `RETRYABLE`; nach dem Trennen genau einer, `UNKNOWN`. (g) TLS-Testserver, der den Handshake erst nach dem Ende von `apply` beantwortet: kein schreibender Aufruf, Ergebnis nach `SPEC-135` `UNKNOWN` | Prüfung vor dem Senden entfällt; Zeit zählt ab der Antwort von `beforeWrite`; HTTP-Client sendet nach dem Ende von `apply` oder wiederholt nach dem Abbruch selbst |
-| ZL-6 Lease für `iam` | I, `PRV-CT-05` | wie ZL-1 bis ZL-5 und ZL-7 bis ZL-12, dazu OA-1 und OA-7 aus slice-734 sowie E-28 und E-29 aus slice-666, je mit einem Fake-Connector mit Entwurf. Ein vor der Rückkehr schon bestätigter Entzug bleibt `VERIFIED`, kein neuer Auftrag entsteht; `CONNECTOR_RETRYABLE` steht als `lastErrorCode`, nach Erschöpfung mit `lastReasonCode` `RETRIES_EXHAUSTED` | wie dort, je am Weg von `iam`; bisheriges Verhalten „sofort fällig, ohne Zähler“ bleibt; Rückkehr legt für `iam` einen neuen Entzug an |
+| ZL-6 Lease für `iam` | I, `PRV-CT-05` | wie ZL-1 bis ZL-5 und ZL-7 bis ZL-13, dazu OA-1 und OA-7 aus slice-734 sowie E-28 und E-29 aus slice-666, je mit einem Fake-Connector mit Entwurf. Ein vor der Rückkehr schon bestätigter Entzug bleibt `VERIFIED`, kein neuer Auftrag entsteht; `CONNECTOR_RETRYABLE` steht als `lastErrorCode`, nach Erschöpfung mit `lastReasonCode` `RETRIES_EXHAUSTED` | wie dort, je am Weg von `iam`; bisheriges Verhalten „sofort fällig, ohne Zähler“ bleibt; Rückkehr legt für `iam` einen neuen Entzug an |
 
 **Bestand, der sich ändert:** Heute verlängert allein `beforeWrite`, und bei zu kurzem Rest geht der Auftrag ohne
 Zähler nach `RETRYABLE` (`OrderStateMachine.stopped`; `ProvisioningTest`, „ohne Rest der Lease für ein Schreiben
@@ -427,16 +428,16 @@ Präzisierung, steht sie mit Historie-Zeile in `spec/specification.md`:
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): [slice-721](slice-721-warten-auf-ein-nicht-gesichertes-ziel.md) liegt in `done/`,
+**Einplanung** (`open` → `next`): [slice-778](slice-778-auf-dauerhafte-speicherung-im-ziel-warten.md) liegt in `done/`,
 und §3 ist gegen seinen Bestand gelesen. Ein Reviewer hat den Teil zu `PTC-CT-36` in U-66, U-64 und ZL-6 gegen die
 Spezifikation gelesen; sie sind noch ungeprüft
 ([Review](../../../reviews/2026-12-24-offener-aufruf-ohne-lease-review.md)).
 
-**Start** (`next` → `in-progress`): [slice-721](slice-721-warten-auf-ein-nicht-gesichertes-ziel.md) liegt in `done/`.
-Der Vertrag, über den eine Übergabe des Betreibers die Bindungen von `iam` überträgt, steht in der Spezifikation
-([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil B), und §3 führt
-Fälle und Mutationen. [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) und
-[slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) liegen in `done/`,
+**Start** (`next` → `in-progress`): [slice-778](slice-778-auf-dauerhafte-speicherung-im-ziel-warten.md) liegt in
+`done/`. Der Vertrag, über den eine Übergabe des Betreibers die Bindungen von `iam` überträgt, steht in der
+Spezifikation ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil B),
+und §3 führt Fälle und Mutationen. [slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
+und [slice-714](../done/slice-714-zeitgrenze-ueber-den-ganzen-aufruf-am-keycloak-connector.md) liegen in `done/`,
 ebenso [slice-717](slice-717-tls-profil-bauen-und-am-keycloak-connector-durchsetzen.md) und
 [slice-718](slice-718-tls-abweichungen-einstellen-berichten-und-auditieren.md).
 
@@ -446,7 +447,10 @@ Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
 **Bindung nach außen:** in `done/`, bevor
 [slice-679](slice-679-fruehere-bereiche-und-sperre-ueber-mandanten-fuer-iam.md) und bevor ein Slice beginnt, der
 `open-iam-provisioning` ändert ([Roadmap](../in-progress/roadmap.md#nächste-wellen): W005, `slice-554` aus W006,
-`slice-519` aus W014).
+`slice-519` aus W014). Ausgenommen ist
+[slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md): Er läuft davor, und
+dieser Slice übernimmt dessen Sperrfolge und die Zellen P1 bis P13. Beginnt dieser Slice zuerst, gehen die Zellen in
+seine Matrix.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

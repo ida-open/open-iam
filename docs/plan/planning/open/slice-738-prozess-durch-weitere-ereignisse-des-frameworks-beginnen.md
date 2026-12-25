@@ -152,10 +152,10 @@ gefahren ist noch keine. F9 stammt aus dem Code-Review von slice-296 (F-3) und i
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Bau ist nicht freigegeben; der Nutzer gibt ihn eigens frei.
+**Freigabe:** Der Nutzer hat den Bau am 2026-12-25 freigegeben, sobald slice-736 in `done/` liegt.
 
 **Einplanung** (`open` → `next`): Planreview bestanden
-([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)); offen ist allein die Freigabe des Baus.
+([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
 
 **Start** (`next` → `in-progress`): [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) liegt in
 `done/`; er bringt den Beginn ohne Objekt, und beide ändern `RulePackage.kt`, `RuleChecker.kt` und `EventTrigger.kt`.

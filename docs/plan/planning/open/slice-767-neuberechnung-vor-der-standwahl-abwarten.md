@@ -201,7 +201,7 @@ Double an, ohne Wartezeit.
 | `SPEC-401` Nr. 4 h), dreizehntens | Ausnahme: [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) |
 | Satz 3: Quarantäne und `POLICY_LIMIT_EXCEEDED`; `causes` für beide | W3, W4 |
 | `SPEC-401` Nr. 4 h), fünftens | W2 |
-| „Warten“: Schreibung aus einer Activity | Ausnahme: Den Beleg liefert [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) O15, das Warten prüft [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) W1 |
+| „Warten“: Schreibung aus einer Activity | Ausnahme: Den Beleg liefert [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) O15, das Warten prüft [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) W1 |
 | „Warten“ zur Aufgabe eines Vermerks; Frist, auch für Folgen eines Zwischenwerts | Ausnahme: [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md); [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) |
 | (7): „und ist nach (4) nicht zu warten“; (4) gilt auch am `EVALUATE_RULE` | W4, W11, W16 |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 2, zweiter Spiegelstrich: gewöhnlicher Auftrag ohne Höchstzahl | W12 |
@@ -231,8 +231,8 @@ Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das betriff
 [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-648](slice-648-entzug-im-zweifel.md) und
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Das
-[Planreview](../../../reviews/2026-12-25-slice-767-plan-review.md) ist bestanden und eingearbeitet; es fehlt die
-Baufreigabe des Nutzers.
+[Planreview](../../../reviews/2026-12-25-slice-767-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer hat den
+Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-774.
 
 **Berührungen:** [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md),
@@ -242,6 +242,7 @@ Baufreigabe des Nutzers.
 Koordinator die Reihenfolge vor dem Start ab.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
 [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) und
 [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) beginnen.
 

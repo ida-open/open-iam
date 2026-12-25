@@ -52,8 +52,7 @@ Slice trug das keiner.
   `ActorRecord` aus Aussteller und Kennung. Hier kommen Identität und Person hinzu. Ohne gebundenen Teilnehmer endet das
   Entfernen vor dieser Prüfung.
 - Keine übrigen Wege der Schutzlage und kein `CAU-E2E-21` e) —
-  [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
-  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+  [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md).
 - Kein vierter und fünfter Fall von `BES-E2E-009` — sie brauchen den Lauf der Bestandsaufnahme aus
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 
@@ -109,7 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/application/open-iam-provisioning/src/main/` | update | `TargetRemovalParticipant`; Vergleich des Beitrags und seines Konfigurationsteils aus slice-563 auf diesem Weg |
+| `iam/application/open-iam-provisioning/src/main/` | update | `TargetRemovalParticipant`; Vergleich des Beitrags und seines Konfigurationsteils aus slice-786 auf diesem Weg |
 | `blf/core/blf-security/src/main/` (`AdoptOperatorBindings.kt`) | update | `notifyRemoval` löst Identität und Person des `changedBy` über `PrincipalIdentity` auf |
 | `referenzanwendung/src/main/` (`Basiskomposition.kt`) | update | `targetRemoval` und `PrincipalIdentity` der Übergabe gebunden |
 | `referenzanwendung/src/durchstich/`, Einheitsfälle in `open-iam-provisioning` | neu | `CAU-E2E-21` a) bis d), `BES-E2E-009`, Einheitsfälle je Zustand des Auftrags |
@@ -135,7 +134,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-005-iam` ist eröffnet, und
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md),
-[slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
+[slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) und
 [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) liegen in `done/`.
 
 **Bindung nach außen:**

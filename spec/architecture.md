@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-12-24.
+**Status:** Aktiv. **Letzte Änderung:** 2026-12-25.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -3456,10 +3456,12 @@ Grenzen und Fehlercodes stehen in [SPEC-382](specification.md#spec-382--policy-p
   ([SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3), ein ruhendes Ereignis eines
   gesperrten Mandanten bis zu seiner Verarbeitung
   ([SPEC-462](specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) Nr. 6 g)).
-- f) **Befehle eines Prozesses ([`ARC-087`](#arc-087)).** Ein Prozess wirkt nur über die abschließende Befehlsmenge; die
-  Activity erhält `ProcessCommands` für die Dauer ihres Schritts. Die Handler stellen Object-Komponente,
-  `open-iam-access` und `open-iam-governance`; der Kern kennt von IAM nur Befehlsnamen und Feldwerte. Während einer
-  Activity weisen die Driving Ports ändernde Aufrufe aus ihrem Ausführungskontext ab.
+- f) **Befehle eines Prozesses ([`ARC-087`](#arc-087)).** Ein Prozess wirkt nur über die abschließende Befehlsmenge;
+  eine Activity gibt sie über `ProcessCommands`, und sie wirken nach ihrer Rückkehr gemeinsam mit dem Ende des Schritts.
+  Während sie läuft, hält das Framework weder Transaktion noch Sperre
+  ([SPEC-462](specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) Nr. 5). Die Handler
+  stellen Object-Komponente, `open-iam-access` und `open-iam-governance`; der Kern kennt von IAM nur Befehlsnamen und
+  Feldwerte. Während einer Activity weisen die Driving Ports ändernde Aufrufe aus ihrem Ausführungskontext ab.
 - g) **Unbestimmte Werte ([`ARC-088`](#arc-088)).** Wirkt eine Neuberechnung zu Gunsten eines Urhebers, bleibt der Wert
   unbestimmt; aus ihm folgt keine Erlaubnis. Dasselbe gilt, wenn die Neuberechnung nach dem Löschen eines Objekts, aus
   dem der Wert entstand, nicht gelingt. Über `UndeterminedValuePort` bestätigt ihn eine unbeteiligte Person nach
