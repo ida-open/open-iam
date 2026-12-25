@@ -431,8 +431,9 @@ dieselbe Datenbank mit einem Ziel im Speicher. Eine Barriere an der Verbindung h
 Zeilensperre, bis PostgreSQL die zweite als wartend meldet; gezählt werden die SQL-Zustände `40P01` und `40001`. Geprüft
 sind Übernahme und `VERIFIED` gegen das Überholen in beiden Folgen, `VERIFIED` gegen eine Transaktion am Rechtezähler
 und, bei unverändertem Konto, gegen eine Folge aus Konto und Paar. Während eines angehaltenen Zielaufrufs schreiben
-Zuweisung, Aktivierung und Überholen fest. Ein nach der Auswahl gesperrter Mandant behält seinen Auftrag unverändert;
-der Mandant dahinter läuft. · seit slice-785
+Zuweisung, Aktivierung und Überholen fest, und keine dabei offene Transaktion des Workers bleibt es; eine Gegenprobe
+hält eine offen. Ein nach der Auswahl gesperrter Mandant behält seinen Auftrag unverändert; der Mandant dahinter läuft.
+· seit slice-785
 
 ## Start mit Restore-Angabe
 

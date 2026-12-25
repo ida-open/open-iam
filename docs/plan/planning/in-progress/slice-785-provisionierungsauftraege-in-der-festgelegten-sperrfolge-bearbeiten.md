@@ -223,8 +223,12 @@ Zu P7: In der Komposition endet jeder Zielaufruf in einer Transaktion des Worker
 liest vor dem Aufruf die Bindung in eigener Transaktion, und `PostgresUnitOfWork` weist eine zweite Transaktion im
 selben Faden ab. Deshalb wird unter beiden Mutationen die ganze Klasse rot, bevor ein Fall seinen Haltepunkt erreicht.
 Das Speicherdouble des Modultests kennt diese Abweisung nicht; dort wird unter jeder der beiden Mutationen genau der
-Fall rot, der das Überholen während des Aufrufs festschreibt. Der Vergleich der offenen Transaktionen im E2E-Fall ist
-unter keiner Mutation für sich rot gesehen.
+Fall rot, der das Überholen während des Aufrufs festschreibt.
+
+Zum Vergleich der offenen Transaktionen im E2E-Fall: Der Faden `archive-delivery` der Komposition teilt den Vorrat an
+Verbindungen mit dem Worker und führt nach dem Start je Mandant kurze eigene Transaktionen. Der Fall verlangt deshalb,
+dass jede bei der ersten Abfrage offene Transaktion, erkannt an Prozess und Beginn, binnen fünf Sekunden endet. Eine
+gehaltene bleibt offen und macht ihn rot; die Gegenprobe in derselben Klasse belegt es für diesen Vergleich allein.
 
 **Satztabelle:**
 
