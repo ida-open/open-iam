@@ -870,8 +870,9 @@ ein verworfener nicht), `PERSISTENCE_UNAVAILABLE` (nichts ist geändert, der Auf
 Sie mit derselben `commandId`). Das Framework verwirft nie von selbst, auch nach keiner Frist.
 
 **Datum, Datum/Uhrzeit, Dezimalwerte und Listen in Vermerken:** Dafür braucht der Persistenzadapter
-`PortableRecalculationBlocks`; der PostgreSQL-Adapter hat es, ohne Schemaänderung. Geben Sie Schreiber dieser Werte erst
-frei, wenn alle Anwendungen und Worker sie lesen können. Ein skalarer Lesezugang weist solche Vermerke ab.
+`PortableRecalculationBlocks`; der PostgreSQL-Adapter hat es, ohne Schemaänderung, und liest vorhandene Vermerke weiter.
+Geben Sie Schreiber dieser Werte erst frei, wenn alle Anwendungen und Worker sie lesen können. Ein skalarer Lesezugang
+weist solche Vermerke ab.
 
 ## Telemetrie und Protokoll anbinden
 
@@ -1103,6 +1104,7 @@ Realm, keine Domäne, kein Konto und kein Namespace eines Zielsystems, kann aber
 **Über Mandantengrenzen.** Eindeutigkeit gilt je Mandant: Zwei dürfen denselben Wert eines eindeutigen Felds tragen.
 Objektkennungen sind über die Installation eindeutig. Dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten.
 Ein Objekt eines anderen Mandanten verhält sich wie ein nicht vorhandenes: derselbe Fehler, kein Hinweis.
+Auch wer Mandanten verwaltet, erhält damit keinen Zugriff auf ihre Daten.
 
 **Aufbau.** Kern und Anwendungsschicht sprechen nach außen nur über Ports, und beide Betriebsformen verwenden dieselbe
 fachliche Engine. Bootstrap, Konfiguration, Lifecycle und Dependency Injection gibt das Framework nicht vor.
