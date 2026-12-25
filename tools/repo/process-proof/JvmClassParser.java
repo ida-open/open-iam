@@ -12,7 +12,13 @@ final class JvmClassParser {
     record Method(String owner, String name, String descriptor, String shape, List<String> calls) {
         String identity() { return owner + "." + name + ":" + descriptor; }
     }
-    record ClassShape(String owner, String declaration, List<Method> members, List<String> bootstrap) { }
+    record ClassShape(String owner, String declaration, List<Method> members, List<String> bootstrap) {
+        /** Dieselbe Klasse mit Namen und Deskriptoren ihrer Mitglieder, ohne deren Formen. */
+        ClassShape outline() {
+            return new ClassShape(owner, declaration, members.stream()
+                    .map(member -> new Method(member.owner(), member.name(), member.descriptor(), "", List.of())).toList(), List.of());
+        }
+    }
 
     private static final Pattern OWNER = Pattern.compile("^\\s*this_class:.*// (\\S+)\\s*$");
     private static final Pattern INSTRUCTION = Pattern.compile("^\\s+\\d+:\\s+(.+)$");

@@ -1,4 +1,5 @@
 import java.io.IOException;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,27 +39,43 @@ public final class ProcessProofFitness {
         Files.deleteIfExists(output.resolve("expression-neutral-findings.txt"));
         Files.deleteIfExists(output.resolve("expression-neutral-forms.txt"));
         Files.deleteIfExists(output.resolve("authority-findings.txt"));
+        Files.deleteIfExists(output.resolve("selection-findings.txt"));
+        Files.deleteIfExists(output.resolve("selection-neutral-findings.txt"));
         Files.deleteIfExists(output.resolve("source-shapes.txt"));
         Files.deleteIfExists(output.resolve("jvm-bodies.txt"));
         ProofInput input = ProofInput.read(inputFile);
         Map<String, String> actual = new TreeMap<>(SourceShapes.read(input.sources(), input.classpath(), output.resolve("source-shapes.txt")));
         AuthorityRules rules = new AuthorityRules();
-        actual.putAll(JvmShapes.read(input, rules, output.resolve("jvm-bodies.txt")));
+        List<JvmClassParser.ClassShape> types = new ArrayList<>();
+        actual.putAll(JvmShapes.read(input, rules, types, output.resolve("jvm-bodies.txt")));
         Files.write(output.resolve("actual.tsv"), actual.entrySet().stream().map(e -> e.getKey() + "\t" + e.getValue()).toList());
         NeutralFixtures.run(fixtures, output);
         ExpressionNeutralFixtures.run(fixtures, output);
-        List<String> boundaryFindings = rules.finish();
-        Files.write(output.resolve("authority-findings.txt"), boundaryFindings);
-        if (!boundaryFindings.isEmpty()) {
-            boundaryFindings.forEach(System.err::println);
-            return 1;
-        }
-        Map<String, String> expected = readExpected(expectedFile);
-        List<String> findings = compare(expected, actual);
-        Files.write(output.resolve("findings.txt"), findings);
-        findings.forEach(System.err::println);
-        System.out.println("process-proof: " + actual.size() + " geprüfte Quell- und JVM-Formen; Befunde " + findings.size());
-        return findings.isEmpty() ? 0 : 1;
+        SelectionNeutralFixtures.run(fixtures, output);
+        int findings = report(output, types, rules.finish(), readExpected(expectedFile),
+                actual, System.err);
+        System.out.println("process-proof: " + actual.size() + " geprüfte Quell- und JVM-Formen; Befunde " + findings);
+        return exit(findings);
+    }
+
+    static int exit(int findings) { return findings == 0 ? 0 : 1; }
+
+    /** Der Bericht des Laufs mit den gebauten Listen. */
+    static int report(Path output, List<JvmClassParser.ClassShape> types, List<String> boundary,
+            Map<String, String> expected, Map<String, String> actual, PrintStream messages) throws IOException {
+        return report(output, ProofSelection.built(), types, boundary, expected, actual, messages);
+    }
+
+    /** Schreibt und nennt die Befunde jeder Art nebeneinander und liefert ihre Zahl. */
+    static int report(Path output, ProofSelection lists, List<JvmClassParser.ClassShape> types, List<String> boundary,
+            Map<String, String> expected, Map<String, String> actual, PrintStream messages) throws IOException {
+        List<String> selection = lists.unmatched(types);
+        List<String> forms = compare(expected, actual);
+        Files.write(output.resolve("selection-findings.txt"), selection);
+        Files.write(output.resolve("authority-findings.txt"), boundary);
+        Files.write(output.resolve("findings.txt"), forms);
+        for (List<String> findings : List.of(selection, boundary, forms)) findings.forEach(messages::println);
+        return selection.size() + boundary.size() + forms.size();
     }
 
     static List<String> compare(Map<String, String> expected, Map<String, String> actual) {

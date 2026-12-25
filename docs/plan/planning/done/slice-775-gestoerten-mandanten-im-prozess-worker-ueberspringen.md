@@ -374,7 +374,7 @@ Mandant in einem Lauf des Prozesskerns, laufen die übrigen weiter, und der Betr
   verschwindet die Prüfung ohne Befund, und das Fortschreiben der Sollform nimmt das hin. Wer einen gehaltenen Körper
   verschiebt, vergleicht deshalb die Sollform vor und nach dem Umbau und nennt je weggefallener Zeile ihren Ersatz.
 - **Verkörpert:** nichts. Den Wächter dazu baut
-  [slice-804](../in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md).
+  [slice-804](../done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md).
 - **Beobachtungs-Register:** Beleg zu
   [Wächter verliert seinen
   Gegenstand](../observations/BEO-ALL/waechter-verliert-gegenstand-beim-umbau/evidence/slice-775.md) (F-1), der dritte;

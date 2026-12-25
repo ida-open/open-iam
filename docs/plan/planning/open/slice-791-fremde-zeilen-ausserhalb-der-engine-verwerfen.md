@@ -60,7 +60,7 @@ oder über `open-iam-api`; es entsteht keine neue Projektkante.
   braucht die Hülle aus diesem Slice.
 - Keine Objektpfade und keine Relationspfade in `blf-engine` —
   [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
-- Keine Lesesicht der Policy — [slice-762](../in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md), auch für
+- Keine Lesesicht der Policy — [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md), auch für
   `BlfObjectPolicyData` der Referenzanwendung und `ReadableEqualityForms` in `blf-security`: Sie liefern die Sicht, die
   die Policy prüft.
 - Keine Aufträge, Vermerke und offenen Urheber der Neuberechnung —

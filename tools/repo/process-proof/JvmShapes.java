@@ -13,7 +13,8 @@ import java.util.concurrent.TimeUnit;
 final class JvmShapes {
     private JvmShapes() { }
 
-    static Map<String, String> read(ProofInput input, AuthorityRules rules, Path details) throws IOException, InterruptedException {
+    static Map<String, String> read(
+            ProofInput input, AuthorityRules rules, List<JvmClassParser.ClassShape> types, Path details) throws IOException, InterruptedException {
         Map<String, String> result = new TreeMap<>();
         StringBuilder description = new StringBuilder();
         for (ProofInput.Module module : input.modules()) {
@@ -24,6 +25,7 @@ final class JvmShapes {
                 List<String> batch = names.subList(first, Math.min(names.size(), first + 32));
                 for (JvmClassParser.ClassShape type : inspect(module.classes(), batch)) {
                     if (!visited.add(type.owner().replace('/', '.'))) throw new IOException("Klasse doppelt gelesen: " + type.owner());
+                    types.add(type.outline());
                     addShape(module.name(), type, result, rules, description);
                 }
             }

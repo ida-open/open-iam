@@ -172,11 +172,11 @@ Stelle in der Tabelle darunter
 - `restrictedToReadable`, `POLICY_QUERY_SCAN_SIZE` und Prüfwerte (`SPEC-300` Nr. 5, `SPEC-387` Nr. 7) — die Slices,
   die diese Ports bauen; heute hat keiner eine Umsetzung.
 - Die Lesesicht im Entscheidungsweg der Policy (`ModelPath` und `ModelEvaluation` in `blf-policy`) —
-  [slice-762](../in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md), nach diesem; dieser Slice
+  [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md), nach diesem; dieser Slice
   filtert die
   Lesesicht allein in `MutationReadView`.
 - Aufträge, Vermerke und offene Urheber eines anderen Mandanten aus `RecalculationStore` —
-  [slice-762](../in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md); sie sind keine Objektpfade.
+  [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md); sie sind keine Objektpfade.
 - Keine Fälle zu Zeilen, die kein Befehl der Spezifikation erreicht (nicht erreichbar, gleichwertig) — sie stehen mit
   Begründung in slice-334 §3.
 - Kein Anheben einer Untergrenze — das tut slice-334 nach der Sperrklinke.
@@ -319,7 +319,7 @@ Zu V-4 färbt die bestehende Verletzung `BLOCK_REMOVE_IGNORES_ATTRIBUTE` in `Con
 
 **Grenze zu R10:** Der Fall gilt allein, wo die Engine das Objekt selbst liest. Zwischenobjekte eines Beziehungswegs
 der Policy liest niemand; `SPEC-441` Nr. 1 b) verlangt es nicht. Was `blf-policy` selbst liest, trägt
-[slice-762](../in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md). `MutationReadView` verwirft
+[slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md). `MutationReadView` verwirft
 fremde
 Zeilen und liest für niemanden zusätzlich.
 
@@ -467,7 +467,7 @@ Spezifikation.
     `blf-security`, [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) für die IAM-Module.
   - F-3, Aufwand beim Nachlesen: slice-791 §6. Er trifft allein bei einem Verstoß des Adapters zu und endet immer.
   - V-3 lässt für slice-791 nichts übrig.
-  - Policy und Neuberechnung: [slice-762](../in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und
+  - Policy und Neuberechnung: [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und
     [slice-783](../open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md). Übrige Stellen aus §1:
     [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
     [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
