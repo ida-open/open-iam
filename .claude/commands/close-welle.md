@@ -86,9 +86,9 @@ Wellen-Closure), Modul 7 (Carveouts), Modul 5 (Lifecycle). Bei Konflikt gilt der
    Rule 3.3 (Move ≠ Inhalt) als **eigener reiner Move-Commit** (s. Schritt 5). Der Move bricht die
    Inbound-Links (Roadmap + die Welle-Verweise der Slices) **und** die eigenen `../`-Links der Datei
    (jetzt eine Ebene tiefer) → im selben Zug reconcilen, bis `docs-check` grün ist.
-   **Paarungen-Kästchen setzen:** Sind die drei Paarungen grün, setzt die Closure in jedem Slice der Welle, der
-   etwas geliefert hat, das Kästchen „Die drei Paarungen … prüft die Closure der Welle“. Das geschieht im
-   **Inhalt-Commit** der Closure (zusammen mit der Results-Notiz), **vor** dem reinen Move der Welle-Datei und vor
+   **Paarungen-Kästchen setzen:** Sind die drei Paarungen grün, setzt die Closure in jedem Slice der Welle und in
+   jedem Slice ohne Welle, der mit archiviert wird, soweit er etwas geliefert hat, das Kästchen „Die drei
+   Paarungen … prüft die Closure der Welle“. Das geschieht im **Inhalt-Commit** der Closure (zusammen mit der Results-Notiz), **vor** dem reinen Move der Welle-Datei und vor
    `archive-welle`: Die Archive sind danach eingefroren, und ein Kästchen in `done/` ohne Haken lässt die Prüfung der
    offenen Kästchen rot werden
    ([ADR-0075](../../docs/plan/adr/0075-offene-dod-haken-in-abgeschlossenen-plaenen-als-gate.md)).
