@@ -45,8 +45,7 @@ sie; beide liegen in `wave-005-iam`, vom Nutzer nach Angabe des Koordinators am
 2026-12-25 bestätigt. Bis dahin bleibt `unknown`
 wie heute ohne Ausgang; ein Recht entsteht daraus nicht.
 
-**Entscheidung des Architects** (F-1, F-2; `SPEC-441` Nr. 4 g) (7), der Text ist geprüft, aber noch
-nicht freigegeben): `StandCauseStore` erhält
+**Entscheidung des Architects** (F-1, F-2; `SPEC-441` Nr. 4 g) (7), der Text steht auf `main`): `StandCauseStore` erhält
 `unknownSubjects` und `unknownStands`, dieses mit `members`, den Attributen und Relationsarten des Typs. `read` verlangt
 `usedVersion` als Pflichtangabe; `null` heißt „aktueller Stand“. Fehlt der Träger einer Position und ist ihre
 Ersatzmenge die von `$id`, gilt dessen `confirmedFrom`. Eine gemerkte Menge gilt je Version. Zuweisungs- und
@@ -160,13 +159,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
 [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) liegen in `done/`: Sie ändern
 `StandCauseStore.kt`, `JdbcStandCauses.kt` und die Arten von Stand. Der Text des Architects zu `SPEC-441` Nr. 4 g) (7)
-ist vom Nutzer
-freigegeben und steht auf `main`, nach dem Text zu
-[slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); am 2026-12-25 ist er geprüft, aber noch
-nicht freigegeben. Kein Slice in `in-progress/` nennt in §3 `StandCauseStore.kt`, `postgresql-base.yaml` oder
-`ProcessStepEvaluation.kt` (Ort: die Pläne in `in-progress/`). Das
-[Planreview](../../../reviews/2026-12-25-slice-562-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+steht nach Freigabe durch den Nutzer seit dem 2026-12-25 auf `main`
+([Review](../../../reviews/2026-12-25-spec-994-unbekannte-urheber-review.md)). Kein Slice in `in-progress/` nennt in §3
+`StandCauseStore.kt`, `postgresql-base.yaml` oder `ProcessStepEvaluation.kt` (Ort: die Pläne in `in-progress/`). Das
+[Planreview](../../../reviews/2026-12-25-slice-562-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-561 und slice-563.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) und

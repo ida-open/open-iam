@@ -173,8 +173,8 @@ Kein Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommand
 die Pläne in `in-progress/`), namentlich [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md). Das
-[Planreview](../../../reviews/2026-12-25-slice-648-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+[Planreview](../../../reviews/2026-12-25-slice-648-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-641.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

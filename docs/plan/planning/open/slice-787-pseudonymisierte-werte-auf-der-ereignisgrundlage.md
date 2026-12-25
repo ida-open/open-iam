@@ -46,7 +46,7 @@ wählen.
 Ergebnis.
 
 **Entscheidung des Architects** (Frage aus dem [Planreview](../../../reviews/2026-12-25-slice-787-plan-review.md), F-1;
-der Text ist geprüft, aber noch nicht freigegeben): Die Engine erkennt einen ausgerechneten Wert an der Pflichtangabe
+der Text steht auf `main`): Die Engine erkennt einen ausgerechneten Wert an der Pflichtangabe
 `evaluatedAttributes`, an `CandidateSubject` (`SPEC-457` Nr. 5 a)) und an `RecordedFieldInputs` (Nr. 6 h)), weil auch
 ein gespeicherter Eintrag eine Position lesen kann, die O selbst ausgerechnet hat. `evaluateRecorded` ergibt den
 Klartext, aus dem der Schreiber die Form bildete. Der Klartext bleibt im Speicher des Schritts. Die Formen liefert
@@ -163,10 +163,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `in-progress/` nennt in §3 `ProcessStepEvaluation.kt`, `OriginalStateValues.kt` oder `OriginalStateRecording.kt` (Ort:
 die Pläne in `in-progress/`). Der Satz zu offenen Positionen steht auf `main`. Die Sätze
 des Architects zu `SPEC-457` Nr. 5 a) und Nr. 6 h) und zu `SPEC-401` Nr. 4 a) (5) (Vergleich an einem
-pseudonymisierten Attribut) sind
-vom Nutzer freigegeben und stehen auf `main`; am 2026-12-25 sind sie geprüft, aber noch nicht freigegeben. Das
-[Planreview](../../../reviews/2026-12-25-slice-787-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+pseudonymisierten Attribut) stehen nach Freigabe durch den Nutzer seit dem 2026-12-25 auf `main`
+([Review](../../../reviews/2026-12-25-spec-457-ausgerechneter-wert-review.md)). Das
+[Planreview](../../../reviews/2026-12-25-slice-787-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-641 und slice-635.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt, damit vor dem ersten Release.
 

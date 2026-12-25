@@ -619,10 +619,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     dieser auch nach slice-296, slice-767 und
     [slice-784](open/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md), →
     [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641
-    und den Texten des Architects zu `SPEC-401` Nr. 4 a) (5) „Activity“; slice-297 →
-    [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784 folgt auf slice-775
-    und wartet sonst auf keinen Slice. slice-784, slice-776 und slice-297 laufen nicht neben einem anderen Slice an
-    `ProcessKernel.kt`.
+    und den Texten zu `SPEC-401` Nr. 4 a) (5) „Activity“, die freigegeben sind und nach denen zu slice-567 auf `main`
+    gehen; slice-297 → [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784
+    folgt auf slice-775 und wartet sonst auf keinen Slice. slice-784, slice-776 und slice-297 laufen nicht neben einem
+    anderen Slice an `ProcessKernel.kt`.
   - Sperrfolge der Provisionierung:
     [slice-785](open/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) →
     [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md), dieser auch nach
@@ -685,7 +685,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und slice-635; an `Basiskomposition.kt`
     gleicht ab, wer als Zweiter nach `main` geht. slice-615 startet, wenn slice-735 und slice-296 auf `main` liegen:
     gemeinsam sind `Basiskomposition.kt` und `soll.tsv`, mit slice-296 auch `RuleChecker.kt`. Planreview bestanden; der
-    Bau ist nicht freigegeben.
+    Nutzer hat den Bau am 2026-12-24 freigegeben.
   - Ergebnis eigener Schreibungen auf O
     ([ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)):
     [slice-639](done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
@@ -721,8 +721,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     `ProcessKernel.kt` und `Basiskomposition.kt` ändern. slice-634 geht beiden voraus, slice-567 folgt slice-735:
     beide ändern denselben Worker. Planreview von slice-735 bis slice-738 bestanden
     ([Bericht](../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)). Die zwei Sätze der
-    Spezifikation für slice-735 liegen auf `main`. Den Bau von slice-736, slice-737 und slice-738 gibt der Nutzer je
-    eigens frei.
+    Spezifikation für slice-735 liegen auf `main`. Der Nutzer hat den Bau von slice-736 und slice-737 nach slice-296 und
+    von slice-738 nach slice-736 am 2026-12-25 freigegeben.
   - Validierungen am Prozessbefehl: slice-302, slice-617, slice-650 und slice-651 →
     [slice-696](done/slice-696-validierungen-am-prozessbefehl-auswerten.md) → slice-636. Er ist
     abgeschlossen; slice-633 und slice-641 bauen auf seinem Stand auf.
@@ -745,9 +745,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     er liegt vor ihrer Closure in `done/`, weil slice-712 in `wave-005-iam` den Stand der Installation braucht.
   - Abweisungen am Aussteller: slice-280 → slice-745. slice-280 legt den ersten Worker in `blf-security` an
     und ändert dieselbe Schemaressource.
-  - Fehler der Worker: slice-280 → slice-777 → slice-567, dieser auch nach slice-784. Er wartet auf die Texte des
-    Architects, nicht auf slice-745;
-    wer von beiden als Zweiter auf `main` geht, bindet dessen Worker an.
+  - Fehler der Worker: slice-280 → slice-777 → slice-567, dieser auch nach slice-784. Die Texte des Architects dazu sind
+    freigegeben und gehen nach der Closure von slice-775 auf `main`, vor denen zu slice-780. Er wartet nicht auf
+    slice-745; wer von beiden als Zweiter auf `main` geht, bindet dessen Worker an.
   - Regelwirkungen, Prozessausdrücke, Runtime und Engine-Grenzen:
     slice-317 → slice-302 → slice-303 → slice-304 → slice-290 (vollständige
     Writerintegration von 302 nach 317, disjunkte 302-Grundlagen wie unten).

@@ -45,13 +45,12 @@ liest.
 Schutz, die die Vorschau zeigt. Der Nutzer hat die
 Verschiebung nach Angabe des Koordinators am 2026-12-25 bestätigt.
 
-**Entscheidung des Architects** (F-3; `SPEC-994` Nr. 3 und 6, der Text ist geprüft,
-aber noch nicht freigegeben): Der Kern liest Inhalt und Betroffene
-über `StandContentSource`, einen Vertrag in `blf-api` je Modul, nicht je Art von Stand: Eine Kantenmenge setzt sich aus
-Relationen, Ruheeinträgen und vorgemerkten Zugriffen zusammen, eine Schutzlage aus zwei Beiträgen. Fehlt die Quelle
-eines komponierten Moduls, scheitert die Initialisierung; ist kein Modul der Art komponiert, bestätigt niemand. Dieselbe
-Quelle nennt mit `stands` die Zuweisungs- und Verknüpfungslagen ohne eigenen Träger. `approve` hält den Rechtezähler
-ausschließlich, ohne ihn zu erhöhen, und bestimmt die Stände danach neu.
+**Entscheidung des Architects** (F-3; `SPEC-994` Nr. 3 und 6, der Text steht auf `main`): Der Kern liest Inhalt und
+Betroffene über `StandContentSource`, einen Vertrag in `blf-api` je Modul, nicht je Art von Stand: Eine Kantenmenge
+setzt sich aus Relationen, Ruheeinträgen und vorgemerkten Zugriffen zusammen, eine Schutzlage aus zwei Beiträgen. Fehlt
+die Quelle eines komponierten Moduls, scheitert die Initialisierung; ist kein Modul der Art komponiert, bestätigt
+niemand. Dieselbe Quelle nennt mit `stands` die Zuweisungs- und Verknüpfungslagen ohne eigenen Träger. `approve` hält
+den Rechtezähler ausschließlich, ohne ihn zu erhöhen, und bestimmt die Stände danach neu.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -170,8 +169,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`): Der Text des Architects zu `SPEC-994` Nr. 3 und 6
-ist vom Nutzer freigegeben und steht auf `main` (am 2026-12-25 geprüft, aber noch nicht freigegeben), und ein Planreview
-dieses Slice ist eingearbeitet.
+steht nach Freigabe durch den Nutzer seit dem 2026-12-25 auf `main`
+([Review](../../../reviews/2026-12-25-spec-994-unbekannte-urheber-review.md)). Ein Planreview dieses Slice liegt vor und
+ist eingearbeitet.
 
 **Start** (`next` → `in-progress`): [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `DefaultAuthorizationStep.kt` (Ort: die Pläne in
