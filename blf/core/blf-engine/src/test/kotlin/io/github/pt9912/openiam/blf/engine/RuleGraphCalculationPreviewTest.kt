@@ -132,6 +132,37 @@ class RuleGraphCalculationPreviewTest {
     }
 
     /**
+     * R10: Die Regel liest über zwei bestehende Beziehungen; das Objekt der zweiten fehlt bzw. ist fremd. Mit einer
+     * geplanten Anlage liest allein das Nachher sie, mit einer Löschung des Teams allein das Vorher. Der fremde
+     * Bestand steht im Log.
+     *
+     * @spec SPEC-441 Nr. 1 b) fehlendes Ende in der Vorschau
+     * @spec SPEC-300 Nr. 5
+     * @spec SPEC-388 Nr. 1 d) MissingInput
+     */
+    @Test
+    fun `ein fehlendes oder fremdes Ende einer Beziehung ergibt MissingInput`() {
+        val changes = listOf(
+            PlannedChange(listOf(PlannedObjectChange(team, null, emptyMap())), emptyList()),
+            PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), listOf(firstId, secondId).map {
+                PlannedRelationChange(RelationRef("member", createdId, it), null, RelationState(false))
+            }),
+        )
+        for (change in changes) for (row in listOf(null, second.copy(tenantId = TenantId("anderer")))) {
+            replacedSecond = { row }
+            val log = storeLog {
+                assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, change, selection))
+            }
+            assertEquals(if (row == null) emptySet() else setOf(StoreAnswers.FOREIGN_ROW), log.toSet())
+        }
+        replacedSecond = { it }
+        for (change in changes) values(preview.preview(tx, tenant, change, selection))
+    }
+
+    /** Die Antwort der Lesesicht zu `second`. */
+    private var replacedSecond: (ObjectInstance) -> ObjectInstance? = { it }
+
+    /**
      * Mit dem gemeldeten Aufwand bleibt die Vorschau ausführbar. Ein Schritt weniger ergibt `LimitExceeded`.
      *
      * @spec SPEC-388 Nr. 1 d) Aufwandsgrenze der Vorschau
@@ -370,7 +401,8 @@ class RuleGraphCalculationPreviewTest {
         override val scope = TransactionScope.Tenant(tenant)
         override val transaction: Transaction = tx
 
-        override fun find(typeId: String, objectId: UUID) = objects[typeId to objectId]
+        override fun find(typeId: String, objectId: UUID) =
+            objects[typeId to objectId]?.let { if (it.id == secondId) replacedSecond(it) else it }
 
         override fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance> =
             throw UnsupportedOperationException()

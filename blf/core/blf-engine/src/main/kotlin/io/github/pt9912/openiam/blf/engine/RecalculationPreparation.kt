@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -45,7 +46,7 @@ internal class RecalculationPreparation(
         val attributes: Set<String> = emptySet(),
         val evaluations: List<AuditEvaluation> = emptyList(),
         val standInputs: Map<String, Set<StandKey>> = emptyMap(),
-        val standInputErrors: Map<String, ErrorCode> = emptyMap(),
+        val pathFailures: Map<String, PathFailure> = emptyMap(),
     )
 
     fun prepare(tx: Transaction, job: RecalculationJob, stored: ObjectInstance?): Prepared {
@@ -61,15 +62,15 @@ internal class RecalculationPreparation(
         val related = RelationExpressionReads(tx, stands, objects, relations)
         val readAttributes = mutableSetOf<Pair<UUID, String>>()
         val standInputs = mutableMapOf<String, Set<StandKey>>()
-        val standInputErrors = mutableMapOf<String, ErrorCode>()
-        val values = calculate(stand, stored, related, attributes, readAttributes, standInputs, standInputErrors)
+        val pathFailures = mutableMapOf<String, PathFailure>()
+        val values = calculate(stand, stored, related, attributes, readAttributes, standInputs, pathFailures)
         val changed = writer.calculatedChange(stored, values)
         if (changed == null) {
             return Prepared(
                 inputs, stored.version, null, CounterMode.SHARED, pathObjects = related.pathObjects,
                 standSequence = stand.stand.sequence, attributes = values.keys, standInputs = standInputs,
                 pathRelations = related.pathRelations, readAttributes = readAttributes,
-                standInputErrors = standInputErrors,
+                pathFailures = pathFailures,
             )
         }
         val guardedGraph = active.flatMap { it.graph } + stand.graph
@@ -86,7 +87,7 @@ internal class RecalculationPreparation(
             inputs, stored.version, changed, mode, outputs, inputsRead, related.pathObjects,
             pathRelations = related.pathRelations, readAttributes = readAttributes,
             standSequence = stand.stand.sequence, attributes = values.keys,
-            standInputs = standInputs, standInputErrors = standInputErrors,
+            standInputs = standInputs, pathFailures = pathFailures,
             evaluations = listOf(AuditEvaluation(stand.stand.packageId, stand.stand.version,
                 matchedRuleIds = stand.graph.filter { it.writes in written }.map { it.ruleId })),
         )
@@ -121,7 +122,7 @@ internal class RecalculationPreparation(
         attributes: Set<String>,
         readAttributes: MutableSet<Pair<UUID, String>>,
         standInputs: MutableMap<String, Set<StandKey>>,
-        standInputErrors: MutableMap<String, ErrorCode>,
+        pathFailures: MutableMap<String, PathFailure>,
     ): Map<String, ObjectValue?> {
         val dependencies = stand.graph.associateBy { it.ruleId }
         val uuidAttributes = stands.uuidAttributes(stored.typeId)
@@ -136,16 +137,12 @@ internal class RecalculationPreparation(
             val positions = buildSet<StandKey> {
                 for (read in reads) {
                     val targets = if (read.path.isEmpty()) listOf(stored) else {
-                        val resolved = inputs[read.path]
-                        val failure = resolved?.failure ?: if (resolved == null) {
-                            inputs.values.firstNotNullOfOrNull { it.failure }
-                                ?: BlfException(ErrorCode.EVALUATION_ERROR)
-                        } else null
-                        if (failure != null) {
-                            standInputErrors.putIfAbsent(effect.attributeId, failure.code)
+                        val resolved = inputs.getValue(read.path)
+                        if (resolved.failure != null) {
+                            pathFailures.putIfAbsent(effect.attributeId, PathFailure(resolved.failure))
                             emptyList()
                         } else {
-                            addAll(checkNotNull(resolved).edgeStands)
+                            addAll(resolved.edgeStands)
                             resolved.targets
                         }
                     }
@@ -176,6 +173,22 @@ internal class RecalculationPreparation(
 
     private fun attributes(byType: Map<String, Set<String>>): List<AttributeRef> =
         byType.flatMap { (type, attributes) -> attributes.map { AttributeRef(type, it) } }
+}
+
+/**
+ * Fehler eines nicht gelesenen Pfads bis zum Lesen der Urheber. Zwei gleichen sich bei gleicher Art und gleichem Code:
+ * Der Abgleich zweier Vorbereitungen unterscheidet Ergebnisse, nicht Ausnahmeobjekte.
+ */
+internal class PathFailure(val cause: RuntimeException) {
+    private val identity = when (cause) {
+        is BlfException -> cause.code
+        is TransactionFailed -> cause.kind
+        else -> cause
+    }
+
+    override fun equals(other: Any?): Boolean = other is PathFailure && other.identity == identity
+
+    override fun hashCode(): Int = identity.hashCode()
 }
 
 internal fun readDependencies(start: Set<AttributeRef>, graph: List<RuleDependency>): Set<AttributeRef> {

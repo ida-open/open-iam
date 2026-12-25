@@ -12,7 +12,10 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 
-/** Bereinigt Referenzen und Neuberechnungsdaten unter der gesperrten Objektzeile (SPEC-125 d), SPEC-240 Nr. 1). */
+/**
+ * Bereinigt Referenzen und Neuberechnungsdaten unter der gesperrten Objektzeile (SPEC-125 d), SPEC-240 Nr. 1).
+ * [objects] liefert allein Versionen des Objekts im Mandanten ([checked]).
+ */
 internal class ObjectDeletionCleanup(
     private val objects: ObjectStoreReads,
     private val vault: PseudonymVault?,
@@ -22,8 +25,6 @@ internal class ObjectDeletionCleanup(
         if (tx.scope != TransactionScope.Tenant(tenantId) || stored.tenantId != tenantId) throw ScopeViolation()
         val versions = objects.versions(tx, tenantId, stored.typeId, stored.id)
         val references = versions.flatMap { version ->
-            if (version.tenantId != tenantId) throw ScopeViolation()
-            check(version.typeId == stored.typeId && version.id == stored.id)
             version.properties.mapNotNull { (attributeId, value) ->
                 (value as? PseudonymizedValue)?.let { form -> objectToken(form.form) {
                     throw AuditableObjectWriteRejection(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)

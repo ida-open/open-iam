@@ -78,7 +78,7 @@ internal class ObjectListingsTenantTest {
             List<RelationInstance> {
             requireOwnTenant(tx, tenantId)
             if (after != null) return emptyList()
-            return rows.values.filter { it.tenantId == tenantId && end(it) }.sortedBy { it.relationId }
+            return rows.values.filter { it.tenantId == tenantId && end(it) }.sortedBy { it.relationId.toString() }
         }
 
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
@@ -93,7 +93,7 @@ internal class ObjectListingsTenantTest {
             requireOwnTenant(tx, tenantId)
             if (after != null) return emptyList()
             return state.objects.values.filter { it.tenantId == tenantId && it.typeId == typeId }
-                .sortedBy { it.id }.map { ObjectEntry(it.id, it.version) }
+                .sortedBy { it.id.toString() }.map { ObjectEntry(it.id, it.version) }
         }
     }
 

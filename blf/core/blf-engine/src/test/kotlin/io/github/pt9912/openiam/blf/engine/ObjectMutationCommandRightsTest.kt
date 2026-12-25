@@ -196,7 +196,8 @@ internal class ObjectMutationCommandRightsTest {
             requireOwnTenant(tx, tenantId)
             phase("Lesen")
             if (after != null) return emptyList()
-            return relationRows.values.filter { it.relationTypeId == type && end(it) }.sortedBy { it.relationId }
+            return relationRows.values.filter { it.relationTypeId == type && end(it) }
+                .sortedBy { it.relationId.toString() }
                 .also(readRelations::addAll)
         }
 

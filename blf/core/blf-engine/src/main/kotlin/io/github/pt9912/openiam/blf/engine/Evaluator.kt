@@ -281,6 +281,16 @@ internal class ExpressionBudget(
         if (++steps > maxSteps) throw EvaluationBudgetExceeded("maxSteps")
     }
 
+    /** Der bisherige Verbrauch; [restore] nimmt jeden späteren zurück. */
+    fun used(): Used = Used(steps, inputBytes)
+
+    fun restore(used: Used) {
+        steps = used.steps
+        inputBytes = used.inputBytes
+    }
+
+    class Used(val steps: Int, val inputBytes: Long)
+
     fun input(resource: ObjectInstance, uuidAttributes: Set<String> = emptySet()) =
         inputBytes(sizeOf(resource, uuidAttributes))
 

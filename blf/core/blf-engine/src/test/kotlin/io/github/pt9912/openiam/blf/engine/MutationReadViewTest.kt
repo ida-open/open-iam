@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.EqualityForm
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
@@ -110,6 +112,80 @@ class MutationReadViewTest {
             after = page.lastOrNull()?.let(id)
         } while (after != null)
         return result
+    }
+
+    /** Lesesicht, die ihre Seiten und Objekte durch [objects] bzw. [relations] geändert liefert. */
+    private inner class Reshaped(
+        private val source: Source,
+        val objects: (List<ObjectInstance>) -> List<ObjectInstance> = { it },
+        val relations: (List<ViewRelation>) -> List<ViewRelation> = { it },
+    ) : PolicyReadView by source {
+        override fun find(typeId: String, objectId: UUID) =
+            objects(listOfNotNull(source.find(typeId, objectId))).singleOrNull()
+
+        override fun page(typeId: String, after: UUID?, limit: Int) = objects(source.page(typeId, after, limit))
+
+        override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int) =
+            relations(source.relations(relationTypeId, nodeId, end, after, limit))
+    }
+
+    private val nothing = PlannedChange(emptyList(), emptyList())
+
+    /**
+     * A3: Je Verletzung einer Seite der Lesesicht, vorher und nachher, für Objekte und Beziehungen.
+     *
+     * @spec SPEC-441 Nr. 1 a) vertragswidrige Antwort der Lesesicht
+     */
+    @Test
+    fun `eine vertragswidrige Antwort der Lesesicht ist POLICY_UNAVAILABLE`() {
+        val ids = listOf(low, mid, high)
+        val filled = source(ids.map { obj(it) }, ids.map { ViewRelation(relation(it), false) })
+        val pages = listOf<(List<Any>) -> List<Any>>(
+            { it.reversed() }, { listOf(it.first()) + it }, { it + it },
+        )
+        val views = pages.map { page ->
+            Reshaped(filled, { rows -> page(rows).filterIsInstance<ObjectInstance>() },
+                { rows -> page(rows).filterIsInstance<ViewRelation>() })
+        } + listOf(
+            Reshaped(filled, { rows -> rows.map { it.copy(typeId = "other") } },
+                { rows -> rows.map { it.copy(relation = it.relation.copy(relationTypeId = "other")) } }),
+            Reshaped(filled, { rows -> rows + obj(UUID(-1, -1)) },
+                { rows -> rows.map { it.copy(relation = it.relation.copy(sourceId = low)) } }),
+        )
+        for (broken in views) for (after in listOf(false, true)) {
+            val view = view(broken, nothing, after)
+            for (read in listOf<() -> Any>(
+                { view.page("note", null, 3) }, { view.relations("link", node, RelationEnd.SOURCE, null, 3) },
+            )) assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { read() }.code)
+        }
+        val wrongFind = view(Reshaped(filled, { rows -> rows.map { it.copy(id = mid) } }), nothing, after = true)
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { wrongFind.find("note", low) }.code)
+    }
+
+    /**
+     * R4 und R8 an der Lesesicht: Fremde Zeilen füllen die erste Seite und stehen am Ende der zweiten; jede eigene
+     * kommt genau einmal. Zur Kennung einer fremden Zeile liefert `find` nichts. Je Antwort mit fremden ein Logeintrag.
+     *
+     * @spec SPEC-300 Nr. 5 fremde Zeile der Lesesicht
+     */
+    @Test
+    fun `fremde Zeilen der Lesesicht sind verworfen und verdecken keine eigene`() {
+        val ids = (1L..6L).map { UUID(0, it) }
+        fun owner(index: Int) = if (index in setOf(0, 1, 3)) other else tenant
+        val mixed = source(ids.mapIndexed { index, id -> obj(id, owner = owner(index)) }, ids.mapIndexed { index, id ->
+            ViewRelation(relation(id).copy(tenantId = owner(index)), false)
+        })
+        val expected = listOf(ids[2], ids[4], ids[5])
+        for (after in listOf(false, true)) {
+            val view = view(mixed, nothing, after)
+            assertEquals(expected, pages(3, 2, ObjectInstance::id) { from, limit -> view.page("note", from, limit) }
+                .map { it.id })
+            assertEquals(expected, pages(3, 2, { it: ViewRelation -> it.relation.relationId }) { from, limit ->
+                view.relations("link", node, RelationEnd.SOURCE, from, limit)
+            }.map { it.relation.relationId })
+            assertEquals(listOf(StoreAnswers.FOREIGN_ROW), storeLog { assertNull(view.find("note", ids[0])) })
+            assertEquals(ids[2], view.find("note", ids[2])?.id)
+        }
     }
 
     /**

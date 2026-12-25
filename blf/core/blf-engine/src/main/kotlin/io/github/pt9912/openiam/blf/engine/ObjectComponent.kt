@@ -70,7 +70,6 @@ import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.StoreViolation
-import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -111,7 +110,7 @@ import java.util.UUID
  */
 class ObjectComponent(
     unitOfWork: UnitOfWork,
-    private val objects: ObjectStore,
+    objects: ObjectStore,
     events: EventWriter,
     private val authorization: AuthorizationStep,
     private val audit: AuditWriter,
@@ -126,7 +125,7 @@ class ObjectComponent(
     private val pseudonymKeys: PseudonymKeyProvider? = null,
     private val isManagedType: (String) -> Boolean = { false },
     private val modelAttributeChecks: Boolean = false,
-    private val relations: RelationStore? = null,
+    relations: RelationStore? = null,
     relationAccess: (String, String) -> RelationPortAccess? = { _, _ -> null },
     private val initialized: () -> Boolean = { true },
     private val effectIds: () -> UUID = ids,
@@ -142,27 +141,29 @@ class ObjectComponent(
     pseudonymForms: PseudonymVersionForms? = null,
     validations: ObjectValidations? = recalculation?.let { ObjectValidations(it.stands) },
 ) : ObjectCommandPort, ObjectQueryPort {
+    private val objects = objects.checked()
+    private val checkedRelations = relations?.checked()
     private val mutations = ObjectMutationHooks(participants.toList(), guards.toList())
-    private val deletionCleanup = ObjectDeletionCleanup(objects, deletionVault, recalculation)
+    private val deletionCleanup = ObjectDeletionCleanup(this.objects, deletionVault, recalculation)
     private val commands = ObjectCommandLedger(
-        ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED), objects, authorization, pseudonymKeys,
+        ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED), this.objects, authorization, pseudonymKeys,
     )
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val transactions = ObjectTransactions(unitOfWork, this.counters, audit, mutations, maxAttempts, clock, effectIds)
-    private val queries = ObjectListings(objects, catalog, authorization, relations, relationAccess)
+    private val queries = ObjectListings(this.objects, catalog, authorization, checkedRelations, relationAccess)
     private val relationWriter = ObjectRelationWriter(
-        objects, catalog, relations, relationAccess, ids, standCauses,
+        this.objects, catalog, checkedRelations, relationAccess, ids, standCauses,
     ) {
         tx, tenantId, ordered ->
         mutations.lockBeforeObjects(tx, tenantId, ordered.map { MutationObjectReference(it.typeId, it.id) })
     }
     private val writer = EngineObjectWriter(
-        objects, catalog, events, clock, ids, recalculation, effectIds, versionProvenance, pseudonymEquality, deletionVault,
-        rightsMutation, standCauses, pseudonymForms,
+        this.objects, catalog, events, clock, ids, recalculation, effectIds, versionProvenance, pseudonymEquality,
+        deletionVault, rightsMutation, standCauses, pseudonymForms,
     )
-    private val validation = CommandValidation(validations, catalog, objects, relations)
-    internal val writeBack = ObjectWriteBack(objects, writer, mutations, audit, clock, ids, effectIds)
-    private val archivedDeletion = ArchivedObjectDeletion(unitOfWork, objects, this.counters, catalog, mutations,
+    private val validation = CommandValidation(validations, catalog, this.objects, checkedRelations)
+    internal val writeBack = ObjectWriteBack(this.objects, writer, mutations, audit, clock, ids, effectIds)
+    private val archivedDeletion = ArchivedObjectDeletion(unitOfWork, this.objects, this.counters, catalog, mutations,
         relationWriter, writer.effects, deletionCleanup, commands, audit, clock, effectIds, maxAttempts)
 
     /** Nur der gebundene Archivstart reicht bestätigte Einträge vor der Startfreigabe ein. */
@@ -173,8 +174,8 @@ class ObjectComponent(
 
 
     /** Relations- und Objektbefehle eines Prozesses (SPEC-401 Nr. 1 und Nr. 3 b)); die Komposition bindet sie. */
-    val processCommands = ObjectProcessCommands(objects, catalog, relationWriter, writer, mutations, rightsMutation,
-        validation, isManagedType, audit, clock, effectIds)
+    val processCommands = ObjectProcessCommands(this.objects, catalog, relationWriter, writer, mutations,
+        rightsMutation, validation, isManagedType, audit, clock, effectIds)
 
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult =
         create(context, command, leading = null)
@@ -541,8 +542,7 @@ class ObjectComponent(
             if (!objects.delete(tx, before.tenantId, before.typeId, before.id, before.version)) {
                 throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
             }
-        } catch (conflict: StoreViolation) {
-            if (conflict.code != StoreViolationCode.OBJECT_REFERENCED) throw conflict
+        } catch (_: StoreViolation) {
             throw BlfException(ErrorCode.OBJECT_REFERENCED)
         }
     }
@@ -622,11 +622,12 @@ class ObjectComponent(
             checkManaged(declaration?.sourceTypeId, listOf(authorized), rejection)
             if (declaration == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
             val relation = stored ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
+            val end = source?.let(locked::get) ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
             checkVersion(relation.version, command.expectedVersion)
             val plan = relationWriter.plan(tx, tenantId, relation.sourceId, listOf(declaration.definition),
                 emptyList(), listOf(relation))
             checkMutation(tx, commandWrite, rejection) { plan.mutation(relation.sourceId) }
-            validation.check(tx, checkNotNull(source?.let(locked::get)), plan, rejection)
+            validation.check(tx, end, plan, rejection)
             val checked = checkRights(tx, prepared, handleRights, caller, commandWrite, emptyList(), plan,
                 relation.sourceId, rejection)
             val write = (checked?.write ?: commandWrite).copy(evaluations = evaluated.entries())

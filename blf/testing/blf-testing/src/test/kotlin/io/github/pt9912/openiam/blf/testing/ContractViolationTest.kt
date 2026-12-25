@@ -251,7 +251,7 @@ class ContractViolationTest {
         v("recalculation-store", Defect.BLOCKS_IGNORES_LIMIT, "PERS-CT-12", "PERS-CT-25"),
         v("recalculation-store", Defect.ACTIVATION_STALE_ACCEPTED, "PERS-CT-12"),
         v("recalculation-store", Defect.BLOCK_PUT_STALE_ACCEPTED, "PERS-CT-12", "PERS-CT-25"),
-        v("recalculation-store", Defect.BLOCK_REMOVE_STALE_ACCEPTED, "PERS-CT-12"),
+        v("recalculation-store", Defect.BLOCK_REMOVE_STALE_ACCEPTED, "PERS-CT-12", "PERS-CT-25"),
         v("outbox-store", Defect.OUTBOX_TRACE_IGNORES_EVENT, "PERS-CT-05", "PERS-CT-13", "PERS-CT-23", "ISO-01", "ISO-03"),
         v("recalculation-store", Defect.UNFINISHED_EXCLUDES_IN_PROGRESS, "PERS-CT-12", "PERS-CT-24"),
         v("recalculation-store", Defect.BLOCK_FIND_IGNORES_OBJECT, "PERS-CT-12", "PERS-CT-25"),

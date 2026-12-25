@@ -50,6 +50,8 @@ Werte setzen und entfernen, Wiederholung, Eindeutigkeit und Ausfälle der Schlü
 `OBP-SC-07` und `OBP-SC-08` entfernen Ziele ohne `changedBy` und beobachten Code, Ereignis, Stand, Belegungen und
 Entfernungen, danach dieselbe Übergabe mit Principal. Sie laufen gegen das Speicher-Double und gegen
 `AdoptOperatorBindings`. · seit slice-602
+`PERS-CT-25` entfernt einen Vermerk der Neuberechnung mit veralteter und mit passender `version` und ohne Vermerk.
+· seit slice-434
 `TGT-CT-16` vergleicht `matchKey` mit der Vergleichsregel, die der Aufbau des Ziels unabhängig nennt, ohne Zugriff auf
 Ziel und Zugangsdaten, und liest den bekannten, den fehlenden und den nicht bestimmbaren Abgleichswert.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.

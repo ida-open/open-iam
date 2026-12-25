@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.engine
 
-import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
@@ -10,9 +9,11 @@ import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -22,8 +23,8 @@ import org.junit.jupiter.api.Test
  * als Voraussetzung; der Fall hält die Verteidigung der Engine: Die Zeile verhält sich wie nicht vorhanden.
  *
  * Der Aufbau der Fälle: Die Doubles geben gezielt eine Relation oder ein Objekt des Mandanten `fremd` heraus, sonst
- * stimmen Kennungen, Relationsart und Typ. Die Fälle lassen beide Formen der Antwort zu: das Ablehnen der Zeile mit
- * einem Fehler der Auswertung und das Übergehen der Zeile; die Engine lehnt im Ist mit `EVALUATION_ERROR` ab.
+ * stimmen Kennungen, Relationsart und Typ. Eine fremde Relation fehlt ohne Fehler; ein fremdes Ende einer eigenen
+ * Relation ist ein fehlendes Ende (SPEC-441 Nr. 1 b)).
  */
 internal class RelationRowsOfForeignTenantTest {
     private val own = TenantId("eigen")
@@ -57,16 +58,17 @@ internal class RelationRowsOfForeignTenantTest {
 
     /**
      * @spec SPEC-300 Nr. 6
-     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-300 Nr. 5
      */
     @Test
     fun `eine Relation eines anderen Mandanten aus dem Speicher wird nicht gefolgt`() {
         val reads = inTenant { tx ->
             objects.insertFixture(tx, own, source)
             objects.insertFixture(tx, own, target)
-            val reads = RelationExpressionReads(tx, stands, objects, relationsOf(edge(stranger)))
-            val image = reads.resolve(source, listOf(listOf(NEXT)))
-            assertTrue(image.getValue(listOf(NEXT)).targets.isEmpty())
+            val reads = RelationExpressionReads(tx, stands, objects, relationsOf(edge(stranger)).checked())
+            val image = reads.resolve(source, listOf(listOf(NEXT))).getValue(listOf(NEXT))
+            assertTrue(image.targets.isEmpty())
+            assertNull(image.failure)
             reads
         }
         assertTrue(reads.pathRelations.isEmpty())
@@ -74,7 +76,7 @@ internal class RelationRowsOfForeignTenantTest {
 
     /**
      * @spec SPEC-300 Nr. 6
-     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-441 Nr. 1 b)
      */
     @Test
     fun `ein Zielobjekt eines anderen Mandanten aus dem Speicher wird nicht gelesen`() {
@@ -88,10 +90,10 @@ internal class RelationRowsOfForeignTenantTest {
         }
         val reads = inTenant { tx ->
             objects.insertFixture(tx, own, source)
-            val reads = RelationExpressionReads(tx, stands, store, relationsOf(edge(own)))
-            val image = reads.resolve(source, listOf(listOf(NEXT)))
-            assertTrue(image.getValue(listOf(NEXT)).targets.none { it.tenantId != own })
-            assertTrue(image.getValue(listOf(NEXT)).targets.isEmpty())
+            val reads = RelationExpressionReads(tx, stands, store.checked(), relationsOf(edge(own)).checked())
+            val image = reads.resolve(source, listOf(listOf(NEXT))).getValue(listOf(NEXT))
+            assertTrue(image.targets.isEmpty())
+            assertEquals(TransactionFailed.Kind.CONFLICT, (image.failure as TransactionFailed).kind)
             reads
         }
         assertTrue(reads.pathObjects.none { it.id == targetId })
@@ -99,19 +101,15 @@ internal class RelationRowsOfForeignTenantTest {
 
     /**
      * @spec SPEC-300 Nr. 6
-     * @spec SPEC-441 Nr. 2 g)
+     * @spec SPEC-300 Nr. 5
      */
     @Test
     fun `eine Relation eines anderen Mandanten liefert keine Quelle des rückwärts gelesenen Pfads`() {
         val roots = inTenant { tx ->
             val reverse = ReverseRelationReads(
-                tx, own, ReadObject("person", targetId), stands, relationsOf(edge(stranger)),
+                tx, own, ReadObject("person", targetId), stands, relationsOf(edge(stranger)).checked(),
             )
-            try {
-                reverse.roots("person", listOf(NEXT))
-            } catch (failure: BlfException) {
-                emptySet()
-            }
+            reverse.roots("person", listOf(NEXT))
         }
         assertEquals(emptySet<UUID>(), roots)
     }

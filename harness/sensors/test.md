@@ -691,3 +691,15 @@ Datenhaltung nach der Abweisung, den Urheber im Ereignis und den Logeintrag je �
 `blf-model-tests` hält die Zeichenklassen der Angabe, `ChainedAuditWriterTest` dieselben im Audit-Ereignis. Grenze: Die
 Doubles sperren nicht; das Zurückrollen der Belegungen in PostgreSQL hält `OperatorBindingPostgresTest`.
 · seit slice-602
+
+## Antworten der Speicher an den Objektpfaden
+
+`StoreAnswersTest` in `blf-engine` führt Objektports und Prozessbefehle über Doubles, die vertragswidrig antworten:
+Seiten außer der Ordnung, mit doppelter Kennung oder fremder Art, Objekte anderer Kennung, jede Verletzung an jeder
+schreibenden Operation, Zeilen eines anderen Mandanten und Relationen ohne Ende. `CheckedStoresTest` prüft dieselben
+Regeln an den Speichern selbst, mit den Lesungen je Seite, und die Wirkung eines gescheiterten Pfads allein beim Lesen.
+`RecalculationMissingEndTest` hält die Neuberechnung, `RuleGraphCalculationPreviewTest` und `MutationReadViewTest` die
+Lesesicht. In `blf-testing` belegt `ModelRightsGuardContractTest` die Abweisung am ausgelieferten Rechtevergleich und
+`RecalculationBlockJobsTest` ein verlorenes Compare-and-Set eines Vermerks. Grenze: `typeOf`, die Einträge der
+Objektseiten und Zählungen tragen keinen Mandanten; fremde Zeilen dahinter hält der Isolationsvertrag des Adapters.
+· seit slice-434

@@ -237,7 +237,7 @@ Aussagen-Berührung steht hier gar nicht.
 | A1 | Nr. 3: Speicher liefert eine Seite mit a) mehr als `limit` Zeilen, b) falscher Ordnung, c) einer Kennung zweimal; je beim Pfad vorwärts, rückwärts, `listRelations` und beim Löschen | `PERSISTENCE_UNAVAILABLE`, nichts geschrieben | je Prüfung entfällt; `EVALUATION_ERROR` bleibt |
 | A2 | Nr. 3: `find` liefert ein Objekt anderen Typs bzw. anderer Kennung | `PERSISTENCE_UNAVAILABLE` | Prüfung entfällt |
 | A3 | Nr. 3: Lesesicht der Prüfung auf Vorteile liefert eine Seite wie in A1 | `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben | Seite wird verwendet |
-| A4 | Nr. 3 und Nr. 17: Auswertung liest einen von zwei Pfaden; der andere hätte a) eine vertragswidrige Seite, b) eine Relation ohne Ende wie in R6 | der Befehl gelingt; gelesen `PERSISTENCE_UNAVAILABLE` | Fehler wirkt ohne Lesen |
+| A4 | Nr. 3 und Nr. 17: Auswertung liest einen von zwei Pfaden; der andere hätte a) eine vertragswidrige Seite, b) eine Relation ohne Ende wie in R6, c) ein Ziel über der Grenze der Eingabe. Zwei Regeln lesen je einen der Pfade, in beiden Reihenfolgen des Vorablesens | der Befehl gelingt; gelesen `PERSISTENCE_UNAVAILABLE`, bei c) `EVALUATION_BUDGET_EXCEEDED`; die zweite Regel rechnet richtig, auch wenn ihr Pfad nach dem gescheiterten steht | Fehler wirkt ohne Lesen; Vorablesen endet nach dem ersten gescheiterten Pfad |
 | V1 | Nr. 4: `putBlock` bzw. `removeBlock` liefert einmal `false`, danach `true`; je beim Zurückschreiben und beim Löschen des Objekts | zweiter Versuch gelingt, der erste schrieb nichts | `false` übergangen |
 | V2 | Nr. 4: immer `false` beim Löschen | `PERSISTENCE_UNAVAILABLE` nach der Höchstzahl der Versuche | `false` übergangen |
 | S1 | Nr. 5: je Operation (`insert`, `update`, `delete` am Objekt; `insert`, `delete` an der Relation) jeder der drei Codes, am Objektport | der eigene Code allein nach `SPEC-441` Nr. 4 c), sonst `PERSISTENCE_UNAVAILABLE`; nichts geschrieben | fremder Code weitergereicht; eigener Code als Ausfall |
@@ -253,6 +253,20 @@ Aussagen-Berührung steht hier gar nicht.
 | R8 | Nr. 17: Log zu R1 und R4 | ein Eintrag je Verstoß, ohne Kennung, Wert und Mandant; die Antwort nennt ihn nicht | Eintrag fehlt; Kennung im Text |
 | R9 | wie R6, beim ersten Versuch fehlt das Ziel, beim zweiten auch die Relation | der Befehl gelingt ohne die Relation | erster Versuch endet mit `PERSISTENCE_UNAVAILABLE` |
 | R10 | Vorschau berechneter Werte (`CalculatedValuePreview`): Eine Regel liest über eine eigene Relation ein a) fremdes, b) fehlendes Objekt, je im Vorher und im Nachher | `MissingInput`, damit `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben; bei a) ein Logeintrag nach R8 | Relation ausgelassen: Werte ohne das Objekt; `find` von `MutationReadView` liefert die fremde Zeile |
+
+**Abgleich mit dem Bau** (2026-12-25):
+
+- Die gemeinsame Stelle ist `CheckedStores.kt` in `blf-engine`. Sie prüft auch die Codes nach Nr. 5; die Aufrufer
+  übersetzen allein ihren eigenen. Eine volle Seite endet dort stets mit einer eigenen Zeile, deshalb bleiben die
+  Schleifen der Leser unverändert.
+- V1 und V2 laufen in `blf-testing` mit Läufer, Objektport und Rechtevergleich, ebenso A3 am ausgelieferten Guard; die
+  Lesesicht allein prüft `blf-engine`. Das Audit einer Abweisung `POLICY_UNAVAILABLE` halten die Bestandsfälle.
+- A4 ist an der Auflösung belegt: Ein Befehl oder Auftrag bereitet allein Pfade vor, die sein Ausdruck auch liest.
+- Die Vorbereitung einer Neuberechnung wird unter der Sperre verglichen. Zwei Pfadfehler gelten dort als gleich, wenn
+  Art und Code gleich sind.
+- Ein Logeintrag entsteht je Antwort des Speichers mit fremden Zeilen, nicht je Zeile.
+- `deleteRelation` mit eigener Relation und fehlender oder fremder Quelle ist `OBJECT_NOT_FOUND`; vorher war es ein
+  Programmfehler.
 
 **Grenze zu R10:** Der Fall gilt allein, wo die Engine das Objekt selbst liest. Zwischenobjekte eines Beziehungswegs
 der Policy liest niemand; `SPEC-441` Nr. 1 b) verlangt es nicht. Was `blf-policy` selbst liest, trägt
