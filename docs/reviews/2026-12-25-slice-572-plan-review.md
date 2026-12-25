@@ -189,3 +189,37 @@ und slice-316. Eine Nachschau genügt je neuem Plan auf §1 bis §4.
 
 **Übergabe:** an den Planner. Er zieht `wave-004-kern`, Roadmap, slice-522, slice-606 und slice-607 nach. Die Warnung
 in der Anleitung (F-3) kann sofort als Doku-Änderung auf `main`.
+
+## Nachtrag: Nachschau
+
+**Review-Art:** Plan · **Gegenstand:** slice-572, §1 bis §4 auf `plan-start` `9df6f07e6`; Code auf slice-296 `a58d6f805`
+
+**Skill:** `.harness/skills/reviewer.md` @ Version 18 · **Modell:** claude-opus-5-6 · **Datum:** 2026-12-25
+
+> **Zitier-Form.** Dieser Report friert ein; was er zitiert, bewegt sich weiter. Deshalb Kennung statt Adresse; ein
+> Pfad auf den geprüften Gegenstand hält den Stand des Laufs fest.
+
+Nur gelesen: kein Gate, kein Testlauf. Grundlage ist der Bericht `2026-12-25-slice-572-plan-review.md`.
+
+| Befund | Ausgang |
+|---|---|
+| F-1 (zu groß) | behoben; slice-771 und slice-772 gehen voraus |
+| F-2 (`CREATED`, neuer Versuch, `CLOSED`) | behoben; slice-522 trägt L-1 bis L-3 und startet danach |
+| F-3 (ältere Tabellen) | behoben; Warnung in der Anleitung, Bau in slice-771 |
+| F-4 (Schreibwege) | behoben |
+| F-5 (Zellen, Satztabelle, Mutationen) | behoben |
+| F-6 (Haken, Berührungen) | behoben |
+
+**Neu, LOW, zwei Angleichungen:**
+
+- **K6** lässt „wartet oder scheitert“ offen. Mit der Festlegung aus slice-772, dass `bind` nicht wartet, lautet die
+  Erwartung: „Der Start scheitert mit `PORT_UNAVAILABLE` und schreibt nichts; nach dem Ende des Werkzeugs gelingt ein
+  neuer Start und trägt das Modul neu ein.“
+- **`ModuleRegistry.kt`** steht unter der Strukturprüfung in `ManifestStructureTest` und `ManifestWiringTest`. Die Zeile
+  der Tests in §3 ergänzen: „… `ManifestStructureTest.kt`, `ManifestWiringTest.kt`: erlaubte Form mit Ausschluss vor dem
+  Lesen; ein Gegenbeispiel ohne Ausschluss wird abgewiesen“.
+
+In §4 entfällt der Satz „eine kurze Nachschau auf §1 bis §4 steht aus“.
+
+**Verdikt:** baubar mit den zwei Angleichungen, sobald slice-772 und slice-316 in `done/` liegen und kein anderer Slice
+`Basiskomposition.kt` ändert. Eine weitere Nachschau ist nicht nötig.

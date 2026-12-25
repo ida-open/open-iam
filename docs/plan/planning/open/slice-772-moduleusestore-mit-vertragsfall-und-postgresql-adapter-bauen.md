@@ -57,10 +57,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Port:** `ModuleUseStore` steht in `blf-api` mit KDoc und Signaturstand.
-- [ ] **Vertrag:** `PERS-CT-30` läuft über das veröffentlichte Testkit am Speicherdouble und am PostgreSQL-Adapter (U1,
-      U8).
+- [ ] **Vertrag:** `PERS-CT-30` läuft über das veröffentlichte Testkit am Speicherdouble und am PostgreSQL-Adapter (U1 a
+      bis U1 h, U8) und steht im Katalog der Vertragsfälle.
 - [ ] **PostgreSQL:** Schutz und Ausschluss halten auch bei Verlust der Bindung, und die Bindung nimmt dem Arbeitsvorrat
-      keinen Platz (U2 bis U7).
+      keinen Platz (U2 bis U7, U9, U10).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -71,11 +71,6 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
-      alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
-      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Der Slice ändert Start oder Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal
-      zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -96,32 +91,53 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/ports/blf-api/src/main/`, `tools/repo/ports/signaturstand.txt` | neu / update | Port und Signaturstand |
 | `blf/testing/blf-testing/src/main/` | neu / update | `PERS-CT-30`, Speicherdouble, getrennte Bindungen und Transaktionen am Aufbau |
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/`, `src/integration/` | neu / update | Adapter mit eigener Sitzung; U2 bis U7 |
-| Anleitung für externe Adapter unter `docs/`, `harness/README.md` §Sensors, `harness/sensors/` | update | Vertragsfall und Sitzungsbedarf |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/`, `src/integration/` | neu / update | Adapter mit eigener Sitzung; U2 bis U7, U9, U10 |
+| `tools/repo/ports/driven.tsv` | update | `blf-testing`, `module-use-store`, `ModuleUseStore`; dazu ein Lauf ohne den Adapter, der `make contract-test` rot macht |
+| `docs/user/eigenen-adapter-schreiben.md` | update | Vertrag und zusätzliche Sitzung für eigene Persistenzadapter |
+| `harness/README.md` §Sensors, `harness/sensors/` | update | Vertragsfall und Sitzungsbedarf |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix, Stempel aus den Läufen |
 
 **Matrix:**
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| U1 | `PERS-CT-30` in ganzer Breite | wie `SPEC-441` Nr. 9 | Vertrag, beide Adapter | je Teilsatz eine |
+| U1 a | zwei Bindungen desselben Artefakts, je eine geschlossen; eine abweichende allein | Ausschluss `false`, solange eine der beiden besteht; mit der abweichenden allein `true` | Vertrag, beide Adapter | erste Freigabe löst alle; Name nicht verglichen |
+| U1 b | geschützte Transaktion offen, Bindung geschlossen, je in Mandant und Installation, je Commit und Rollback | Ausschluss `false` bis zum Ende, danach `true` | Vertrag, beide Adapter | Schutz endet mit der Bindung |
+| U1 c | alte Bindung nach `close`, ein Replikat bindet neu | `protect` der alten bleibt `UNAVAILABLE` | Vertrag, beide Adapter | Prüfung über den Namen |
+| U1 d | Ausschluss besteht, neue Bindung | keine nutzbare Bindung vor dem Ende der Ausschlusstransaktion; danach gelingt sie | Vertrag, beide Adapter | `bind` prüft den Ausschluss nicht |
+| U1 e | erste Bindung zweimal geschlossen, zweite offen | Ausschluss `false` | Vertrag, beide Adapter | zweites Schließen gibt die andere frei |
+| U1 f | `provenEmpty` unter eigenem Ausschluss: leer mit Nachweis, ohne Nachweis, mit Daten, unbekanntes Artefakt | `true`, `false`, `false`, `false`; die Transaktion bleibt verwendbar | Vertrag, beide Adapter | fehlender Nachweis zählt als leer; Abbruch statt `false` |
+| U1 g | `provenEmpty` ohne eigenen Ausschluss | Programmfehler vor dem Zugriff | Vertrag, beide Adapter | Prüfung entfernt |
+| U1 h | `tryExclude` und `provenEmpty` im Mandantenraum | je `ScopeViolation` vor dem Zugriff | Vertrag, beide Adapter | Geltungsraum nicht geprüft |
 | U2 | Geschützte Transaktion offen, Bindung geschlossen, Werkzeug versucht den Ausschluss | `false` bis Commit bzw. Rollback, danach `true` | Integration | Schutz hängt nur an der Sitzung |
 | U3 | Bindungssitzung vom Server beendet, Arbeitsverbindung lebt | nächstes `protect` ist `UNAVAILABLE`, bevor `work` läuft; keine Zeile geschrieben | Integration | Bestätigung ausgelassen |
 | U4 | Haltepunkt zwischen Schutz und Bestätigung, dazwischen Verlust und Ausschlussversuch | Ausschluss `false`; `protect` `UNAVAILABLE` | Integration | Bestätigung vor dem Schutz |
 | U5 | Neue Bindung gleichen Namens, alte Bindung versucht zu schreiben | `UNAVAILABLE` | Integration | Bestätigung prüft den Namen statt der Sitzung |
 | U6 | Verbindung der Bindung bricht, eigene Quelle liefert sofort eine neue | alte Bindung bleibt ungültig | Integration | stilles Wiederverbinden |
 | U7 | Arbeitsvorrat der Größe eins | Arbeit gelingt; die Bindung belegt keinen Platz | Integration | Bindung aus dem Vorrat |
-| U8 | `bind` mit mehreren Namen, einer ist ausgeschlossen | kein Name bleibt gesperrt | Vertrag, beide Adapter | Teilsperren bleiben |
+| U8 | `bind` mit mehreren Namen, einer ist ausgeschlossen | `bind` scheitert sofort mit `TransactionFailed(UNAVAILABLE)`; kein Name bleibt gesperrt, keine Sitzung offen | Vertrag, beide Adapter | Teilsperren bleiben; `bind` wartet |
+| U9 | Bindungssitzung nimmt an, antwortet aber nicht | `protect` endet nach der Prüffrist mit `UNAVAILABLE`; die Bindung bleibt ungültig, auch wenn die Sitzung wieder antwortet | Integration | Bestätigung ohne Frist |
+| U10 | `close` gleichzeitig mit einer Bestätigung | entweder gelingt `protect`, und der Ausschluss ist bis zum Ende der Transaktion `false`, oder `protect` ist `UNAVAILABLE` | Integration | Bestätigung und Freigabe ohne gegenseitigen Ausschluss |
+
+U9 stellt die Frist über den Aufbau des Adapters klein; der Fall wartet nicht auf der Wanduhr.
+
+**Festlegungen:** `bind` wartet nicht: Hält ein Werkzeug den Ausschluss, scheitert es sofort und gibt frei, was es schon
+hält. Die Komposition macht daraus in [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
+`PORT_UNAVAILABLE`. Die Schlüssel der Sperren bildet `AdvisoryLockKeys` in einem eigenen Namensraum, in dem Bindung,
+Schutz und Ausschluss denselben Schlüssel verwenden.
+
+`provenEmpty` teilt mit `inspect` das Lesen von Nachweis und Tabellen, nicht das Fehlerverhalten: Ein fehlender oder
+unvollständiger Nachweis ist `false` ohne Abbruch; allein ein Lesefehler der Datenbank bricht ab.
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-441` Nr. 2 i): Bindung, Schutz, Ausschluss, Leerheit | U1 bis U8 |
-| `SPEC-441` Nr. 9, `PERS-CT-30` | U1 |
-| `SPEC-428` Nr. 8 a): Schutz bis Commit, Bestätigung auf der ursprünglichen Sitzung | U2 bis U6 |
+| `SPEC-441` Nr. 2 i): Bindung, Schutz, Ausschluss, Leerheit, Prüffrist, Ausschluss von Bestätigung und Freigabe | U1 a bis U10 |
+| `SPEC-441` Nr. 9, `PERS-CT-30` | U1 a bis U1 h |
+| `SPEC-428` Nr. 8 a): Schutz bis Commit, Bestätigung auf der ursprünglichen Sitzung | U2 bis U6, U9, U10 |
 | `SPEC-386` Nr. 6: Stellung zum Rechtezähler | Ausnahme: [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) K3 und K9 |
-| DoD Port / Vertrag / PostgreSQL | U1 / U1, U8 / U2 bis U7 |
+| DoD Port / Vertrag / PostgreSQL | U1 a bis U1 h / U1 a bis U1 h, U8 / U2 bis U7, U9, U10 |
 
 ## 4. Trigger
 
@@ -130,15 +146,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-771](slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) liegt in `done/`. Kein Slice in
-`in-progress/` ändert den Hauptquelltext von `blf-api` (Ort: die Pläne in `in-progress/`). Ein Planreview dieses Slice
-liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
+`in-progress/` ändert den Hauptquelltext von `blf-api` (Ort: die Pläne in `in-progress/`). Das
+[Planreview](../../../reviews/2026-12-25-slice-772-plan-review.md) ist bestanden und eingearbeitet; es fehlt die
+Baufreigabe des Nutzers.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Der PostgreSQL-Adapter (U2 bis U7) geht als eigener Slice nach Port und Vertrag.
+- `in-progress` → `next` (zu groß): Der PostgreSQL-Adapter (U2 bis U7, U9, U10) geht als eigener Slice nach Port und
+  Vertrag.
 - `in-progress` → `open` (blockiert): Eine Zusage aus `SPEC-441` Nr. 2 i) lässt sich mit einer eigenen Sitzung nicht
   halten; der Architect entscheidet.
 
