@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-process-jdk21
-hash 5261da1c7a2420b3fdc80ee5463614b625c89b98ec82baf32e973d355f3cbc37
+hash 72ecd87c629e9731e82d41509b23e31a7e78486f24bdae68c8e3cc59334323d4
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1100000000001000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101111111110000000000000000000000011110101011000000001
 klasse 55e5bbec362c6039 io/github/pt9912/openiam/blf/api/AttributeType 100011
@@ -384,5 +384,6 @@ klasse ac1323940206bd48 io/github/pt9912/openiam/blf/process/adapter/driving/Sys
 klasse 760d7dab3aa27f23 io/github/pt9912/openiam/blf/process/adapter/driving/WorkRounds 11111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse 7bce7ac93a8572f2 io/github/pt9912/openiam/blf/process/adapter/driving/WorkRounds$Call 1111
 klasse 6661ac9eecbc05f8 io/github/pt9912/openiam/blf/process/adapter/driving/WorkRounds$Pace 1110111111111111
-klasse 997d8f043dedd73e io/github/pt9912/openiam/blf/process/adapter/driving/WorkThreads 111111111111111111111010111111111101000000111111111101011100111011
-klasse 9a4aba045d44c963 io/github/pt9912/openiam/blf/process/adapter/driving/WorkThreads$Companion 101
+klasse 9ef6c6d1dca08371 io/github/pt9912/openiam/blf/process/adapter/driving/WorkThreads 111111111111111111111111010111111111100111111111101111101111111111101011100111111011
+klasse e95733803e54d67f io/github/pt9912/openiam/blf/process/adapter/driving/WorkThreads$Companion 101
+klasse 75aee895813fe7bc io/github/pt9912/openiam/blf/process/adapter/driving/WorkThreads$stop$1 111
