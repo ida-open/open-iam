@@ -608,7 +608,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 120 | 0 | 1 | 2 |
 | [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 0 |
 | [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) | 41 | 0 | 0 | 0 |
-| [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 51 | 0 | 59 | 2 |
+| [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 51 | 0 | 62 | 2 |
 | [SPEC-259](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-262](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-263](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
@@ -680,7 +680,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-420](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
 | [SPEC-421](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-424](../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung) | 1 | 0 | 0 | 0 |
-| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 54 | 0 | 4 | 10 |
+| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 54 | 0 | 5 | 10 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 6 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 100 | 0 | 0 | 7 |
 | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 339 | 0 | 103 | 25 |
