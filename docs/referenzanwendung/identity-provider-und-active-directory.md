@@ -204,6 +204,15 @@ nicht. Die Testinstanz muss dafür am Konto erkennen lassen, ob ein Passwort ges
 - Active Directory ist nicht der Identity Provider der Referenzanwendung; es ist allein Provisionierungsziel
   ([Ziele und Quellen, Active Directory anbinden](../user/ziele-und-quellen.md#active-directory-anbinden)).
 
+## Freigabeschlüssel der Referenzkomposition
+
+`Basiskomposition.allowlistPort` übernimmt Mandantenlisten; Aufbau, Übergabe und Meldungen stehen unter
+[Freigabeschlüssel übergeben](../user/autorisierung-einrichten.md#die-liste-der-freigabeschlüssel-übergeben).
+
+Beim Wechsel von einer Referenzkomposition mit unversionierten Belegen geben Sie die von ihr verwendeten öffentlichen
+Altschlüssel per `allowlist` mit. Die Komposition nutzt diese explizite historische Quelle beim Laden solcher Belege.
+Die aktuelle Liste übergeben Sie über den Port.
+
 ## Principal- und Ruhenssicht der Referenzkomposition
 
 Die Basiskomposition bindet die Schlüsselverwahrung und das PostgreSQL-Archiv beim Start
