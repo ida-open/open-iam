@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-005` Nr. 2 und 4 · `SPEC-401` Nr. 1 e), Nr. 3 und Nr. 4 a) · `SPEC-428` Nr. 7 ·
 `SPEC-441` Nr. 4 f) · `SPEC-1010` · `SPEC-440` Nr. 6 · `SPEC-454` Nr. 2–3, 6–7 ·
-`SPEC-457` Nr. 1–3 · `SPEC-462` Nr. 5 und 7–8.
+`SPEC-386` Nr. 6 · `SPEC-457` Nr. 1–3 · `SPEC-462` Nr. 5 und 7–8.
 Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-214`
@@ -29,7 +29,7 @@ Träger nach
 
 **Verantwortlich:** —
 
-**Autor:** Codex (Planner). **Datum:** 2026-12-09.
+**Autor:** Codex (Planner). **Datum:** 2026-12-09; fortgeschrieben 2026-12-25.
 
 ---
 
@@ -48,7 +48,10 @@ und führt die Befehle, die sie gibt, nach ihrer Rückkehr gemeinsam mit dem End
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-297-plan-review.md)): Den
 Ausführungskontext und die Sperre der Driving Ports baut
 [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md). Wie die Activity zur Transaktion steht,
-entscheidet [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md).
+entscheidet [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md). Mehrere Fäden im Worker, das Abschalten
+mit Frist und die Sperre des Mandanten, die nicht als Versuch zählt, baut
+[slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) (nach dem zweiten
+[Planreview](../../../reviews/2026-12-25-slice-297-plan-review-2.md), F-5).
 
 **Abgrenzung**
 
@@ -71,7 +74,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Registrierung:** `ProcessActivity`, `ActivityContext`, `ProcessCommands` und `ProcessCommand` liegen in
       `blf-api`; Initialisierung und Paketprüfung weisen ungültige Angaben ab. D1 bis D4 sind belegt.
-- [ ] **Ausführung:** Start, Lauf und Abschluss nach `SPEC-462` Nr. 5 e) bis h). D5, R1 bis R5, B1 bis B8, U1 bis U3
+- [ ] **Ausführung:** Start, Lauf und Abschluss nach `SPEC-462` Nr. 5 e) bis h). D5, R1 bis R8, B1 bis B9, U1 bis U3
       und W1 bis W5 sind belegt.
 - [ ] **Abbruch und Sperren:** Während die Activity läuft, wartet nichts auf sie; A1 bis A5 sind belegt.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
@@ -83,13 +86,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Stelle `SPEC-214` trägt je Schrittart, auch `EMIT_EVENT` (slice-296) und `INVOKE_ACTIVITY`,
       mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren Wortlaut prüft; die mit `make
       spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter
-      „Ohne Nachweis“.
+      „Ohne Nachweis“. Für `EMIT_EVENT` liegen die Fälle in `ProcessEmitEventTest.kt` („ein dauerhafter Fehler endet
+      nach der Zahl der Versuche ohne Ereignis“, „ein Schritt über seiner Frist …“); ihnen fehlt dieser Tag.
 - [ ] **E2E-Szenarien:** `REG-E2E-010` läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts hat einen
       Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice
       nach `in-progress/` geht.
 - [ ] **Security-Fall:** `SEC-57` (`SPEC-057`) läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts
       hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der
-      Slice nach `in-progress/` geht. Die Abweisung des Imports belegt `make architecture-check` mit `ARCH-NEG-19`.
+      Slice nach `in-progress/` geht. Der Import eines Driving Ports im Modul einer
+      Activity (`ARCH-NEG-19`) ist Sache des eigenen Slice danach:
+      [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -110,12 +116,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api`: `ProcessActivity`, `ActivityContext`, `ProcessCommands`, `ProcessCommand`, `ProcessDeclarations` | neu / update | Verträge; Parametertypen über `DataType` |
+| `blf-api`: `ProcessActivity`, `ActivityContext`, `ProcessCommands`, `ProcessCommand`, `ProcessDeclarations` | neu / update | Verträge; Parameter als `FieldDeclaration` mit ihren vier Typen, Werte als `TypedValue` |
 | `RulePackage.kt`, `blf-rules`, `blf-catalog` | update | Schritt lesen und prüfen |
 | `ProcessStepEvaluation.kt` in `blf-engine`, `ProcessReadBinding.kt` | update | Parameter, ihre Urheber, Warten auf eine Neuberechnung |
 | neue Klasse für die Ausführung in `blf-process` | neu | Start, Lauf, Abschluss; `ProcessKernel` ruft sie allein auf |
-| `ProcessKernel.kt` · `claimDue`, `ProcessWorker.kt`, beide Kompositionen | update | eigene Gruppe je Activity, Plätze für Activities (Zähler im Kern, belegt ab der Übernahme bis zum Ende von `execute` oder eines Durchlaufs ohne Start), `PROCESS_WORKER_THREADS`, Registrierung vor `initialize`; beim Abschalten übernimmt der Worker nichts mehr, unterbricht keine laufende Activity und wartet höchstens die Frist nach `SPEC-428` Nr. 7 |
-| `ProcessClaimPlanner.kt`, `ProcessTransitions.kt` | update | Übernahme nach einer Sperre des Mandanten geht vom früheren Wert von `stepAttempts` aus, vor jeder Prüfung der Höchstzahl |
+| `ProcessKernel.kt` · `claimDue`, beide Kompositionen | update | eigene Gruppe je Activity; Plätze für Activities zählt der Kern (belegt ab der Übernahme bis zum Ende von `execute` oder eines Durchlaufs ohne Start); Registrierung vor `initialize` |
 | `ProcessStandwahl.kt` · `revocation` | update | Weg von O endet an `INVOKE_ACTIVITY` |
 | `ObjectProcessObjectCommands.kt` | update | Herkunftsbeleg bei `execute` |
 | `signaturstand.txt`, `soll.tsv`, Sensor-Beschreibungen, `docs/developer/spec-abdeckung.md` | update | aus den Läufen |
@@ -180,8 +185,8 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | D1 | doppelte `activityId`; `activityId` und Parametername außerhalb der Form; doppelter Parametername | `ACTIVITY_CONFIGURATION_INVALID`, keine Anfrage angenommen | Unit, E2E | je Prüfung entfällt |
-| D2 | Paket mit unbekannter Activity, unbekanntem, fehlendem verlangten und falsch getyptem Parameter, unzulässig verwendetem pseudonymisiertem Attribut | `PROCESS_DEFINITION_INVALID` mit Pfad; der aktive Stand bleibt | Unit, E2E | je Prüfung entfällt |
-| D3 | verlangter und wahlfreier Parameter je Typ; wahlfreier nicht genannt | Werte typisiert, der wahlfreie fehlt | Unit, E2E | Wert als Text übergeben |
+| D2 | Paket mit unbekannter Activity, unbekanntem, fehlendem verlangten und falsch getyptem Parameter, unzulässig verwendetem pseudonymisiertem Attribut; Ausdruck vom Typ `DECIMAL`, `DATE`, `DATETIME` oder `LIST<T>` | `PROCESS_DEFINITION_INVALID` mit Pfad; der aktive Stand bleibt | Unit, E2E | je Prüfung entfällt |
+| D3 | verlangter und wahlfreier Parameter je Typ `TEXT`, `BOOLEAN`, `INTEGER` und `UUID`; wahlfreier nicht genannt | Werte typisiert, der wahlfreie fehlt | Unit, E2E | Wert als Text übergeben |
 | D4 | genannter Parameter ohne Wert; unbestimmter Wert | gescheiterter Versuch, die Activity läuft nicht | Unit, E2E | Aufruf mit leerem Wert |
 | D5 | `ObjectChanged.v2`: `UPDATE_OBJECT` ändert `s`, danach Activity mit einem Parameter aus `k`, das aus `s` berechnet wird; Neuberechnung angehalten, dann abgeschlossen; eigene Läufe: Auftrag in `QUARANTINED`, der auch eine Änderung von U an einem zweiten Eingang von `k` trägt, U weder Urheber der Instanz noch in der Urhebermenge von `k`, und Rolle für U; `k` danach unbestimmt | kein Aufruf, `WAIT`, `stepAttempts` unverändert; danach genau ein Aufruf mit dem neuen Wert; ohne Warten, `OWN_ADVANTAGE_REJECTED`; gescheiterter Versuch ohne Aufruf | Unit | Start ohne Warten; Warten zählt als Versuch; `causes` des Auftrags fehlen |
 | R1 | Ausnahme, danach Erfolg; der Parameter ändert sich dazwischen | gleiche `commandId`, neuer Wert, ein gezählter Versuch | Unit, E2E | Kennung je Versuch neu; Parameter gehalten |
@@ -189,50 +194,61 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | R3 | Rückkehr nach Ablauf der Frist, ohne und mit Übernahme durch einen zweiten Worker | kein Befehl des ersten Laufs wirkt | Unit, E2E | Frist im Abschluss nicht geprüft; Lease nicht geprüft |
 | R4 | Absturz nach der Rückkehr, vor dem Commit des Abschlusses | kein Befehl wirkt; erneuter Aufruf mit gleicher `commandId`, danach wirkt jeder genau einmal | E2E | Befehle einzeln festgeschrieben |
 | R5 | `CONFLICT` im Abschluss, einmal; Wechsel der Sperre im Abschluss; Konflikte bis zur Höchstzahl | die Activity lief einmal, die Befehle wirken einmal. `CONFLICT` bis zur Höchstzahl: `PERSISTENCE_UNAVAILABLE`, kein Befehl wirkt; Wechsel der Sperre bis zur Höchstzahl: `CONFLICT`, kein Befehl wirkt; beides ein gescheiterter Versuch, gebucht oder mit Ablauf der Lease | Unit | Wiederholung umfasst die Activity |
+| R6 | die Activity endet mit `IOException`, `InterruptedException`, `BlfException` je mit `NOT_INITIALIZED`, `POLICY_UNAVAILABLE` und `OWN_ADVANTAGE_REJECTED`, selbst gebildetem `CommandRejected`, `TransactionFailed` | je ein gezählter Versuch mit Backoff, kein Ereignis der Abweisung, kein `FAILED` vor der Höchstzahl; der Mandant dahinter läuft | Unit | allein `RuntimeException` gefangen; Code der Activity wie einer des Kerns gewertet |
+| R7 | die Activity kehrt mit gesetztem Unterbrechungszeichen zurück | die Befehle wirken; der Faden des Workers läuft weiter | Unit | Zeichen bleibt gesetzt |
+| R8 | die Activity endet mit einem `java.lang.Error` | er verlässt den Aufruf unverändert; kein Befehl wirkt; der Platz ist frei, `submit` und der Kontext sind beendet; die Lease läuft ab | Unit | Platz bleibt belegt; Kontext bleibt offen |
 | B1 | zwei Befehle, beide gelingen; der zweite liest, was der erste schrieb | beide wirken im Commit des Schritts, Kennungen mit den Ordnungszahlen 0 und 1 | Unit, E2E | eigene Transaktion je Befehl; gleiche Kennung; Reihenfolge vertauscht |
 | B2 | der zweite Befehl wird abgewiesen, ein dritter folgt | nichts wirkt, genau ein Ereignis der Abweisung, der dritte läuft nicht, gezählter Versuch | Unit, E2E (`E2E-055`) | Abschluss setzt nach der Abweisung fort |
 | B3 | Activity gibt Befehle und endet mit einer Ausnahme | nichts wirkt, gezählter Versuch | Unit, E2E | Abschluss auch nach Ausnahme |
 | B4 | `OWN_ADVANTAGE_REJECTED`; `POLICY_UNAVAILABLE`; `PSEUDONYMIZATION_UNAVAILABLE` im Abschluss | `FAILED` ohne Wiederholung; ohne Versuch wiederholt, die Activity läuft erneut | Unit | jede Abweisung zählt gleich |
-| B5 | `submit` nach dem Ende von `execute`, auch aus einem gestarteten Thread und nach einer Ausnahme; `submit` aus einem zweiten Thread während des Laufs; Felder nach `submit` geändert | `ACCESS_DENIED`, keine Wirkung; angenommen; der Stand bei `submit` wirkt | Unit, E2E | Zugang bleibt offen; keine Kopie |
+| B5 | `submit` nach dem Ende von `execute`, auch aus einem gestarteten Thread und nach einer Ausnahme; `submit` aus einem zweiten Thread während des Laufs; Felder nach `submit` geändert; ein Prüfwert in den Feldern, je bei Erfolg, Abweisung und Ausnahme | `ACCESS_DENIED`, keine Wirkung; angenommen; der Stand bei `submit` wirkt; der Prüfwert steht in keinem Logeintrag | Unit, E2E | Zugang bleibt offen; keine Kopie; Felder im Text der Meldung |
 | B6 | Verstöße nach `SPEC-401` Nr. 1 e) an `CREATE_OBJECT` und `UPDATE_OBJECT`, je Verstoß | `SCHEMA_VALIDATION_FAILED`, keine Wirkung | Unit | je Verstoß: als Wert annehmen |
 | B7 | `UPDATE_OBJECT` aus der Activity | neue Version mit `processWrite`: Instanz, Schritt, Befehl, leeres `fields` | Unit, Integration | Beleg fehlt |
 | B8 | Activity ohne Befehl | Übergang geschrieben, sonst nichts | Unit | Abschluss entfällt |
+| B9 | eine Activity gibt `UPDATE_OBJECT` ohne Rechtebezug und `END_ASSIGNMENT` mit Wirkung, in beiden Folgen; dasselbe mit `END_ASSIGNMENT` ohne bestehende Zuweisung; zwei gewöhnliche `UPDATE_OBJECT`, während eine andere Änderung des Mandanten angehalten ist | beide wirken in einem Abschluss mit höchstens einem Wechsel der Sperre; die Activity lief einmal; die andere Änderung wartet, kein `CONFLICT` | Unit | je Befehl genau sein Modus verlangt; Modus allein aus dem ersten Befehl; mehrere Befehle sperren geteilt |
 | U1 | ein Parameter liest eine Angabe, die U änderte; die Activity weist U eine Rolle zu; Gegenprobe mit X | `OWN_ADVANTAGE_REJECTED`; mit X zugewiesen | Unit, E2E | Urheber der Parameter fehlen im Abschluss |
 | U2 | wie U1 über das Regelresultat eines `BRANCH` auf dem Weg | `OWN_ADVANTAGE_REJECTED` | Unit | Urheber des Wegs fehlen |
 | U3 | `unknown` in den Urhebern der Instanz oder eines Parameters | `FAILED` mit `CAUSES_MISSING`, die Activity läuft nicht | Unit | Prüfung erst im Abschluss |
 | A1 | Aktivierung mit Abbruch vor dem Start; während die Activity läuft, nachdem sie einen Befehl gab | kein Start; Aktivierung schreibt fest, ohne zu warten, der Befehl wirkt nicht, `ABORTED`, ein `PROCESS_INSTANCE_ABORT` | Unit, E2E (`E2E-024`) | Abbruch allein beim Start geprüft |
 | A2 | Aktivierung mit Abbruch nach dem Abschluss | der Schritt hat gewirkt, danach `ABORTED` ohne weiteren Schritt | E2E | Abbruch nimmt Bewirktes zurück |
 | A3 | während die Activity läuft und schon einen Befehl gab: Rolle zuweisen, anderes Paket aktivieren, Mandanten sperren (eigener Lauf) | alle schreiben vor ihrer Rückkehr fest; `UnitOfWork` hat keine offene Transaktion dieses Fadens | Unit, E2E (`REG-E2E-010`) | Lauf in der Transaktion von Start oder Abschluss |
-| A4 | Mandant gesperrt vor dem Start; während des Laufs, `maxAttempts` 1; Aufheben nach der Rückkehr, vor und nach Ablauf der Lease; Gegenlauf: Sperre begann und endete vor der Übernahme, dann Absturz; dazu ein `EVALUATE_RULE` mit Sperre nach der Übernahme | kein Start; keine Wirkung, die Instanz bleibt unverändert; danach läuft die Activity erneut, `stepAttempts` 1, und die Befehle wirken einmal; im Gegenlauf `FAILED`; `EVALUATE_RULE` wirkt danach | Unit, E2E | Mandant allein beim Start geprüft; Sperre zählt als Versuch; jede Sperre in `locks` zählt; Korrektur erst nach der Prüfung der Höchstzahl |
+| A4 | Mandant gesperrt vor dem Start; während des Laufs, `maxAttempts` 1; Aufheben nach der Rückkehr, vor und nach Ablauf der Lease; Gegenlauf: Sperre begann und endete vor der Übernahme, dann Absturz | kein Start; keine Wirkung, die Instanz bleibt unverändert; danach läuft die Activity erneut, `stepAttempts` 1, und die Befehle wirken einmal; im Gegenlauf `FAILED` | Unit, E2E | Mandant allein beim Start geprüft; Sperre zählt als Versuch; jede Sperre in `locks` zählt; Korrektur erst nach der Prüfung der Höchstzahl |
 | A5 | während die Activity läuft, wird das geänderte Recht wirksam, das den Befehl verbietet | im Abschluss abgewiesen | Unit | Prüfung am Stand des Starts |
 | W1 | lokaler Worker und `advance` | gleiches Ergebnis | Unit | zweiter Ausführungsweg |
 | W2 | drei fällige Instanzen, die zweite vor `INVOKE_ACTIVITY` | Gruppen 1, 2, 3; `more` wahr; die Lease der dritten beginnt nach der Activity | Unit | Gruppe über die Activity hinweg |
-| W3 | zwei Fäden, eine angehaltene Activity, eine fällige Instanz eines anderen Mandanten; `PROCESS_WORKER_THREADS` 1 | die andere wirkt, bevor die Activity zurückkehrt; `INSTALLATION_CONFIGURATION_INVALID` | Unit, E2E | ein Faden; Wert nicht geprüft |
+| W3 | zwei Fäden, eine angehaltene Activity, eine fällige Instanz eines anderen Mandanten | die andere wirkt, bevor die Activity zurückkehrt | Unit, E2E | ein Faden |
 | W4 | zwei Fäden, eine Activity hängt über ihre Frist hinaus; dahinter mehr Instanzen vor `INVOKE_ACTIVITY`, als eine Gruppe fasst, danach eine mit `END_ASSIGNMENT`; eine wartende ist abzubrechen; danach kehrt die Activity zurück; weiterer Lauf ohne hängende: Der Start der ersten scheitert mit `EVALUATION_ERROR`, eigener Lauf mit Warten nach D5 | die Rolle endet; keine zweite Activity beginnt, keine wartende Instanz verliert einen Versuch, `more` ist danach falsch; die abzubrechende geht nach `ABORTED`; nach der Rückkehr beginnt die nächste Activity, im weiteren Lauf ohne sie | Unit | Activities belegen jeden Faden; Übernahme sieht allein die erste Seite; `more` zählt wartende Activities; Platz wird mit der Frist oder nie frei; Platz bleibt nach gescheitertem Start belegt |
 | W5 | `shutdown` mit Frist, während eine Activity hängt; sie kehrt danach zurück; Gegenlauf: Rückkehr vor der Frist | `shutdown` endet mit der Frist, `unfinished` zählt sie, die Activity wird nicht unterbrochen, ihre Befehle wirken nicht; im Gegenlauf wirken sie | Unit | Warten ohne Grenze; Unterbrechung des Fadens |
 | S1 | `SEC-57`: Eine laufende Activity ruft einen ändernden Driving Port mit eigenem Principal, aus ihrem Thread und aus einem gestarteten | `ACCESS_DENIED`, nichts geschrieben | E2E | Ausführung setzt den Kontext nicht; Kontext nicht vererbt |
 | V4 | Folgelauf aus [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md), oben beschrieben | der Versuch scheitert; weder `INVOKE_ACTIVITY` noch der Entzug wirkt | Unit | Suche geht über die Activity hinweg |
 | V5 | Validierung aus [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md): `UPDATE_OBJECT`, danach ein Befehl, der eine aktive Validierung verletzt; Gegenlauf ohne Verletzung | nichts wirkt, `VALIDATION_RULE_REJECTED` erfasst; im Gegenlauf wirken beide | Unit | allein `prepare` der Standwahl wertet aus |
 
+Der Abschluss sperrt den Rechtezähler erhöhend, wenn ein Befehl das verlangt, sonst bei mehreren Befehlen ausschließlich
+ohne Erhöhung, bei höchstens einem geteilt. Hält er ihn erhöhend, genügt das jedem Befehl. Was aus `execute` der
+Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein gescheiterter Versuch ohne Code.
+
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
 | `SPEC-462` Nr. 5 a), b), c) | D1; D2 bis D4; R1 |
-| `SPEC-462` Nr. 5 d) | R1 bis R3, B3 |
+| `SPEC-462` Nr. 5 d) | R1 bis R3, R6 bis R8, B3 |
 | `SPEC-462` Nr. 5 e) | D4, D5, U3, A1, A4 |
 | `SPEC-462` Nr. 5 f) | A1, A3 |
-| `SPEC-462` Nr. 5 g) | R3, R5, B1, B2, B8, U1, U2, A1, A4, A5 |
+| `SPEC-462` Nr. 5 g) | R3, R5, B1, B2, B8, B9, U1, U2, A1, A4, A5 |
+| `SPEC-386` Nr. 6: Rechtezähler vorab, übrige Sperren je Befehl | B9, R5 |
+| `SPEC-486` Nr. 5: `java.lang.Error` unverändert | R8 |
+| `SPEC-401` Nr. 1 e) (5): Parameter und Werte | D2, D3 |
 | `SPEC-462` Nr. 5 h) | R1, R4, B4 |
 | `SPEC-401` Nr. 1 e), Nr. 3 b), c), e) | B6; B5, B7; B1; B2, B4 |
-| `SPEC-401` Nr. 3 d) | Ausnahme: [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md); `SEC-57` mit laufender Activity S1 |
+| `SPEC-401` Nr. 3 d) | Ausnahme: [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md), Import [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md); `SEC-57` mit laufender Activity S1 |
 | `SPEC-401` Nr. 4 a) (4) | D5 |
 | `SPEC-401` Nr. 4 a) (7) | V4 |
 | `SPEC-005` Nr. 4 b), `E2E-024` | A1, A2 |
 | `SPEC-441` Nr. 4 f) (3) | B7 |
-| `SPEC-454` Nr. 3 c), `SPEC-301` Nr. 1 f) | A4, W1 |
-| `SPEC-454` Nr. 7, `SPEC-1010` | W2 bis W4 |
-| `SPEC-428` Nr. 7 | W5 |
+| `SPEC-454` Nr. 3 c), `SPEC-301` Nr. 1 f) | A4, W1; übrige Schritte: [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F2 |
+| `SPEC-454` Nr. 7, `SPEC-1010` | W2 bis W4; Zahl der Fäden: [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F1 |
+| `SPEC-428` Nr. 7 | W5; Bau: [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F4 |
 | `SPEC-214` | R2 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Activity läuft in der Transaktion des Starts oder des Abschlusses“ | A3 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „`CONFLICT` im Abschluss ruft die Activity erneut“ | R5 |
@@ -243,10 +259,10 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Activities dürfen jeden Faden belegen“ | W4 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Der Start wartet nicht auf die Neuberechnung“ | D5 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Der Platz bleibt nach gescheitertem Start belegt“ | W4 |
-| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Eine Sperre des Mandanten zählt als Versuch“ | A4 |
+| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Eine Sperre des Mandanten zählt als Versuch“ | A4; [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F2 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Weitere Instanzen in der Gruppe einer Activity übernommen“ | W2 |
 | `REG-E2E-010` · `E2E-013` · `E2E-023` | D1 bis D4, R1, A3, A4 · D2 · ein Audit je Abbruch A1 |
-| DoD Registrierung / Ausführung / Abbruch und Sperren | D1 bis D4 / D5, R1 bis R5, B1 bis B8, U1 bis U3, W1 bis W5, V4, V5 / A1 bis A5, S1 |
+| DoD Registrierung / Ausführung / Abbruch und Sperren | D1 bis D4 / D5, R1 bis R8, B1 bis B9, U1 bis U3, W1 bis W5, V4, V5 / A1 bis A5, S1 |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -261,16 +277,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
+[slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md),
 [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/` nennt
-in §3 `ProcessKernel.kt`, `ProcessStandwahl.kt`, `ProcessWorker.kt` oder `RulePackage.kt` (Ort: die Pläne in
-`in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-297-plan-review.md) und die [Nachschau zur
-Entscheidung](../../../reviews/2026-12-25-adr-0229-review.md) sind eingearbeitet; ein Planreview dieser Fassung liegt
-unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
-[ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) ist angenommen, ihr Text steht in der Spezifikation.
+in §3 `ProcessKernel.kt`, `ProcessStandwahl.kt`, `ProcessWorker.kt` oder `RulePackage.kt` oder ändert den Hauptquelltext
+von `blf-engine` oder `blf-rules` (Ort: die Pläne in `in-progress/`); das betrifft
+[slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md),
+[slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
+[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md),
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
+[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-648](slice-648-entzug-im-zweifel.md),
+[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
+[slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md),
+[slice-783](slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) und
+[slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). `SPEC-462` Nr. 5 g) und `SPEC-386`
+Nr. 6 nennen auf `main`, dass der Abschluss den Rechtezähler vorab sperrt, bestimmt aus allen Befehlen, und die übrigen
+Sperren je Befehl (F-2). Das [erste](../../../reviews/2026-12-25-slice-297-plan-review.md) und das [zweite
+Planreview](../../../reviews/2026-12-25-slice-297-plan-review-2.md) und die [Nachschau zur
+Entscheidung](../../../reviews/2026-12-25-adr-0229-review.md) sind eingearbeitet, und der Nutzer gibt den Bau eigens
+frei. [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) ist angenommen, ihr Text steht in der
+Spezifikation.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) beginnt; dessen O7 und O15 brauchen eine
+[slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) beginnt; dessen O7 und O15 brauchen eine
 ausführbare Activity.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -297,6 +326,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Command-Fähigkeit bleibt gegenüber dem beendeten Schritt gültig. **Ausgang:** bei Closure.
+- Bis der Provisionierungs-Worker den Rechtezähler sperrt, kann der Abschluss an ihm mit `CONFLICT` scheitern; er wird
+  wiederholt, bei erschöpften Wiederholungen zählt ein Versuch.
+  Den Worker ändert [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md).
+  **Ausgang:** bei Closure.
 - Hängende Activities ohne eigene Zeitgrenze belegen alle Plätze für Activities eines Replikats. **Ausgang:** bei
   Closure.
 

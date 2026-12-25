@@ -48,6 +48,7 @@ internal class CalculationGraphFixture(
     retentionDays: Int = BrokerIntakeBinding.DEFAULT_RETENTION_DAYS,
     cleanupBatchSize: Int = 500,
     processExecution: ProcessExecution? = null,
+    private val declaredEventTypes: List<String> = emptyList(),
 ) : AutoCloseable {
     private val registry = TypeRegistry.register("referenzanwendung", listOf(Types))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
@@ -69,6 +70,7 @@ internal class CalculationGraphFixture(
         processExecution = processExecution,
         calculationMessaging = if (broker) CalculationMessaging(publisher, signals, retentionDays) else null,
         clock = clock, eventCausesCleanupBatchSize = cleanupBatchSize,
+        declaredEventTypes = declaredEventTypes,
     )
     val commands = app.commands
 
@@ -81,7 +83,7 @@ internal class CalculationGraphFixture(
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
             app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
-        val permission = Freigabe()
+        val permission = Freigabe(deklarationen = Basiskomposition.prozessDeklarationen(declaredEventTypes))
         approvals[tenant] = permission
         app.allowlistPort.apply(TransactionScope.Tenant(tenant), permission.eintraege)
         val file = rules(repeated, leafRule)

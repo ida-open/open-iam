@@ -148,7 +148,8 @@ Auf `main` geht zuerst slice-735, dann slice-296, dann dieser Slice, danach slic
 Angabe mit Voreinstellung hinzu. `soll.tsv` erzeugt der Slice auf dem Stand nach dem letzten Einmischen von `main`
 neu und mischt es nicht von Hand.
 
-**Abgleich mit dem Stand vom 2026-12-24** (`b81b86a32`, Zweig slice-296 auf `d1ecbf847`):
+**Abgleich mit dem Stand vom 2026-12-24** (`b81b86a32`, Zweig slice-296 auf `d1ecbf847`; sein Endstand
+ändert `RuleChecker.kt` und `ProcessStepEvaluation.kt` allein um die Schrittart `EMIT_EVENT`):
 
 | Stelle | Heute | Folge |
 |---|---|---|
@@ -256,10 +257,10 @@ weil das Szenario dort steht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Bau ist nicht freigegeben; der Nutzer gibt ihn eigens frei.
+**Freigabe:** Der Nutzer hat den Bau am 2026-12-24 freigegeben, sobald slice-735 und slice-296 auf `main` liegen.
 
 **Einplanung** (`open` → `next`): Planreview bestanden
-([Bericht](../../../reviews/2026-12-24-slice-615-plan-review.md)); offen ist allein die Freigabe des Baus.
+([Bericht](../../../reviews/2026-12-24-slice-615-plan-review.md)).
 
 **Start** (`next` → `in-progress`):
 [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) und

@@ -16,8 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md) ·
 [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) (Ende des Kontexts)
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 3 d) · `SPEC-082` (`ARCH-NEG-19`) · `SPEC-057` (`SEC-57`) · `SPEC-486` ·
-`SPEC-531` · `SPEC-532` — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 3 d) · `SPEC-279` Nr. 1 · `SPEC-057` (`SEC-57`) · `SPEC-486` Nr. 1 b) und Nr.
+3 · `SPEC-531` Nr. 3 — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -47,6 +47,11 @@ die Ports sie abweisen.
   [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md).
 - `SEC-57` mit laufender Activity in `make e2e-embedded` —
   [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md), weil hier noch keine Activity läuft.
+- `ARCH-NEG-19` mit Regel, Beispiel und Prüfung im Testkit —
+  [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md), nach
+  [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md): Erst dort gibt es `ProcessActivity` und ein
+  Modul mit einer Activity. Bis dahin hält das Review die Regel (`SPEC-082`); die Sperre zur Laufzeit wirkt unabhängig
+  davon.
 
 ## 2. Definition of Done
 
@@ -61,7 +66,6 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       G2 bis G4 sind belegt, ihre Mutationen rot.
 - [ ] **Sperre:** Jede ändernde Operation jedes Driving Ports prüft ihn vor jeder Wirkung. G1 und G6 sind belegt, ihre
       Mutationen rot.
-- [ ] **Architektur:** `ARCH-NEG-19` mit Regel, Beispiel und Regel im Testkit; G5 ist belegt.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -93,10 +97,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Ausführungskontext in `blf-api`, `signaturstand.txt` | neu | Marke mit Ende, an gestartete Threads vererbt; die Marke selbst wird beim Ende ungültig, nicht nur der Eintrag des ersten Threads |
-| `ObjectComponent`, Regelpakete, Allowlist, Betreiberbindungen | update | Prüfung vor jeder ändernden Operation |
+| Ausführungskontext in `blf-model` | neu | Marke mit Ende, an gestartete Threads vererbt; die Marke selbst wird beim Ende ungültig, nicht nur der Eintrag des ersten Threads |
+| `ObjectComponent`, `RulePackageCatalog`, `TenantAllowlist`, `AdoptOperatorBindings`, `BrokerMessageIntake` | update | Prüfung vor jeder ändernden Operation |
 | `ProcessKernel.advance`, jede Umsetzung von `BackgroundWorkPort` und `IamBackgroundWorkPort` | update | ebenso |
-| `tools/repo/architecture/`, Beispiele, `harness/sensors/architecture-check.md`, Testkit | update | `ARCH-NEG-19` |
+| neue Klasse in `referenzanwendung/src/test/` | neu | G6: Sie sieht die Umsetzungen aller Module und findet sie über den Klassenpfad, nicht über eine Liste |
 | `docs/user/autorisierung-einrichten.md` | update | Ende des Kontexts, Grenze zu Thread-Pools |
 | neue Klassen in `blf-engine`, `blf-process`, `blf-catalog` und `blf-security` (Tests), je Port-Umsetzung | neu / update | Zellen der Stufe Unit |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -109,8 +113,10 @@ Aussagen-Berührung steht hier gar nicht.
 | G2 | dieselbe Operation aus einem gestarteten Plattform-Thread, einem virtuellen Thread und dessen Kind, während die Activity läuft | `ACCESS_DENIED` | Unit | Kontext nicht vererbt |
 | G3 | lesende Operation aus dem Kontext; ändernde eines anderen Threads zur selben Zeit | beide gelingen | Unit | Kontext gilt für den ganzen Prozess; jede Operation gesperrt |
 | G4 | ein aus dem Kontext gestarteter Thread lebt weiter, nachdem `execute` zurückkehrte bzw. eine Ausnahme warf (je ein Lauf) | die Operation folgt ihrem Principal | Unit | Ende hebt allein den Eintrag des ersten Threads auf; Ende allein nach normaler Rückkehr |
-| G5 | Modul einer Activity importiert einen Driving Port | Befund `ARCH-NEG-19` | `make architecture-fixtures` | Regel entfällt |
-| G6 | ein Driving Port mit ändernder Operation ohne Prüfung kommt hinzu | Fall wird rot: Er zählt die Operationen aller Ports auf | Unit | Aufzählung von Hand |
+| G6 | alle Driving Ports nach `SPEC-279` Nr. 1 in `blf-api` und `open-iam-api`; alle Klassen der Module, die einen davon umsetzen | jede Operation ist als lesend oder ändernd eingeordnet; jede ändernde jeder Umsetzung endet aus dem Kontext mit `ACCESS_DENIED`. Der Fall wird rot bei einem Port ohne Einordnung, einer neuen Operation ohne Einordnung und einer Umsetzung ohne Fall in G1 | Unit, `referenzanwendung` | Umsetzung ohne Prüfung ergänzt; Operation aus der Einordnung entfernt |
+
+Die Prüfung steht in jeder ändernden Operation unmittelbar nach der auf `NOT_INITIALIZED` und vor jeder anderen, bei
+`runDue` vor der Prüfung von `work` und `scope` und vor `TenantRun`.
 
 **Satztabelle:**
 
@@ -120,27 +126,40 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-401` Nr. 3 d): Thread der Activity und gestartete | G2 |
 | `SPEC-401` Nr. 3 d): Ende mit `execute`, auch nach einer Ausnahme | G4 |
 | `SPEC-401` Nr. 3 d): auch nach Ablauf der Frist des Schritts gilt der Kontext bis zum Ende von `execute` | G4: Der Kontext kennt keine Frist; mit laufender Activity Ausnahme, [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) |
-| `SPEC-401` Nr. 3 d): kein Import, `ARCH-NEG-19` | G5 |
-| `SPEC-401` Nr. 3 d): bestehende Thread-Pools, andere Prozesse, REST | Ausnahme: hingenommene Grenze; Anwenderdokumentation |
-| `SEC-57` | G1, G2 am Port, G5; mit laufender Activity: Ausnahme, [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) S1; Outbox-Eintrag ohne `CauseSet`: Bestand |
+| `SPEC-401` Nr. 3 d): kein Import, `ARCH-NEG-19` | Ausnahme: [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) |
+| `SPEC-401` Nr. 3 d): bestehende Thread-Pools, Threads ohne Übernahme des Kontexts, andere Prozesse, REST | Ausnahme: hingenommene Grenze; Anwenderdokumentation |
+| `SPEC-401` Nr. 3 d): Coroutine | G2: Sie läuft auf dem Thread der Activity oder einem daraus gestarteten; auf einem bestehenden Pool gilt die Grenze darüber |
+| `SPEC-486` Nr. 1 b) und Nr. 3: `ACCESS_DENIED` an `runDue` verlässt den Aufruf unverändert | G1 |
+| `SEC-57` | G1, G2 am Port; Import: Ausnahme, [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md); mit laufender Activity: Ausnahme, [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) S1; Outbox-Eintrag ohne `CauseSet`: Bestand |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Kontext endet nicht mit der Activity, oder er gilt nicht für gestartete Threads“ (`make test`) | G4, G2; `make e2e-embedded`: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) S1 |
-| DoD Kontext / Sperre / Architektur | G2 bis G4 / G1, G6 / G5 |
+| DoD Kontext / Sperre | G2 bis G4 / G1, G6 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `ProcessKernel.kt` (Ort: die Pläne in
-`in-progress/`). Ein Planreview dieses Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den
-Bau eigens frei.
+**Einplanung** (`open` → `next`): `SPEC-486` Nr. 1 b) und Nr. 3 nennen auf `main` `ACCESS_DENIED` aus dem
+Ausführungskontext einer Activity. Erfüllt am 2026-12-25.
+
+**Start** (`next` → `in-progress`):
+[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegen in
+`done/`. Kein Slice in `in-progress/` nennt in §3 `ProcessKernel.kt` oder ändert den Hauptquelltext von `blf-engine`
+(Ort: die Pläne in `in-progress/`); das schließt
+[slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) ein, der dieselben Operationen
+`runDue` umbaut. Neben [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) darf der
+Slice laufen; wer später auf `main` geht, prüft `PseudonymKeyWork`. Das
+[Planreview](../../../reviews/2026-12-25-slice-776-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
+des Koordinators am 2026-12-25 freigegeben, nach slice-775 und slice-434.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): `ARCH-NEG-19` mit Beispiel und Regel im Testkit (G5) geht als eigener Slice.
+- `in-progress` → `next` (zu groß): Die Umsetzungen von `IamBackgroundWorkPort` und die Provisionierung gehen als
+  eigener Slice; [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) wartet dann auf beide.
 - `in-progress` → `open` (blockiert): Eine ändernde Operation lässt sich ohne Änderung ihres Vertrags nicht prüfen; der
   Architect entscheidet.
 
@@ -160,8 +179,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein später gebauter Driving Port lässt die Prüfung aus; G6 zählt die Operationen aller Ports auf. — **Ausgang:** bei
-  der Closure.
+- Ein später gebauter Driving Port lässt die Prüfung aus; G6 findet Ports, Operationen und Umsetzungen über den
+  Klassenpfad. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
@@ -193,8 +212,8 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-api`, die Umsetzungen
-der Driving Ports, `open-iam-provisioning`, das Testkit und die Architekturregeln.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-model`, die
+Umsetzungen der Driving Ports, `open-iam-provisioning` und die Tests der Referenzanwendung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
 [Register](../observations/README.md) zu wiederholen: `BEO-ALL/uebergebener-befund-ohne-traeger` und

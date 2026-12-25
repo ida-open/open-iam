@@ -82,8 +82,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: Klasse zu `POL-E2E-033` aus slice-296 | update | P1, P2, P4 bis P7 neben P3 |
-| ebenda `MutationRightsFixture.kt`, `MutationRightsModel.kt`, `CalculationGraphFixture.kt` | update | Regelpaket mit berechnetem Attribut und Prozess, zwei Personen, Modell ohne Erlaubnis und nicht auswertbares Modell |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `ProzessEreignisVorteilDurchstichTest.kt` aus slice-296 | update | P1, P2, P4 bis P7 neben P3; der Name der Klasse nennt bisher allein das Ereignis |
+| ebenda `MutationRightsFixture.kt` (`prepareEmittedLink` aus slice-296 als Muster), `MutationRightsModel.kt`, `CalculationGraphFixture.kt` | update | Regelpaket mit berechnetem Attribut und Prozess, zwei Personen, Modell ohne Erlaubnis und nicht auswertbares Modell |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Target-Zeile, Matrix, Stempel aus den Läufen |
 
 **Größe:** kein Hauptcode, eine Testklasse und ihr Aufbau.
@@ -134,10 +134,10 @@ als das seines Auslösers.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Bau ist nicht freigegeben; der Nutzer gibt ihn eigens frei.
+**Freigabe:** Der Nutzer hat den Bau am 2026-12-25 freigegeben, sobald slice-296 in `done/` liegt.
 
 **Einplanung** (`open` → `next`): Planreview bestanden
-([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)); offen ist allein die Freigabe des Baus.
+([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
 
 **Start** (`next` → `in-progress`):
 [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) liegt in

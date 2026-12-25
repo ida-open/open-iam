@@ -94,6 +94,11 @@ Aufwandsbuchung je Durchlauf. Die Modellprüfung meldet den Ansatz für Regel- u
 Sie prüft den Ansatz auch bei Fehlern an
 `repeat` und an unbekannten Feldern im selben Schritt. · seit slice-377
 
+`blf-policy` prüft die Quellen `principal.principalId`, `principal.principalType` und `principal.systemRoles` einer
+Bedingung in der Entscheidung, im Prüffall und im Vergleich eigener Vorteile. `ModellSystemrolleTest` in `blf-testing`
+beobachtet am Autorisierungsschritt, dass eine entzogene Systemrolle bei der nächsten Entscheidung nicht mehr gilt.
+· seit slice-366
+
 ## Testbindung der Eingabebytegrenze
 
 Der Engine-Unit-Fall prüft am vorbereiteten Pfadbild die Auswertung bei der regulären Standardgrenze
@@ -202,6 +207,20 @@ auch hinter leeren und ruhenden Beziehungen, an jedem Schritt und Ziel eines Pfa
 gescheiterten Pfad und bei einer Änderung während der Vorbereitung. `blf-testing` prüft mit dem Prozesskern
 Versuch, Rückgriff auf den Stand des Ereignisses, `FAILED` und die Aufzeichnung des Befehls (`SPEC-461`
 Nr. 3, `SPEC-401` Nr. 3 b), e) und Nr. 4 d), `SPEC-402` Nr. 7). · seit slice-696
+
+## Testbindung deklarierter Ereignisse
+
+`EmitEventStepTest` liest den Schritt `EMIT_EVENT` mit und ohne Deklarationen und weist Typ, Feld und Sprung mit Pfad
+ab; `DeklarierteEreignistypenTest` weist unzulässige, doppelte und vergebene Namen beim Bau ab.
+`EmitEventCreationPathTest` hält die Anlage hinter ihm am Ziel eines `BRANCH` fern. `ProcessEmitEventTest` führt den
+Kern über den Speichern des Testkits mit `OutboxEventWriter` aus: Umschlag und Zeitpunkt des Schritts, Urheber auch
+über mehrere `BRANCH`, Rücknahme bei Fehler und gescheitertem Commit, verlorene Bestätigung, abgelaufene und neu
+vergebene Lease, Versuche, gesperrter Mandant, Abbruch und die Übernahme nach dem Absturz im letzten Versuch.
+`ProcessUndeterminedAttributeTest` hält einen Entzug hinter einem nicht ausgeführten Ereignis zurück und führt den am
+`next` eines ausgeführten aus; `ProcessWegwechselTest` erreicht den Schritt nach einem Wegwechsel erneut.
+`EmittedEventWaitingTest` führt danach `EVENT_PROCESSING` aus: Zwei wartende Instanzen einer Korrelation und die
+Instanz, die auf ihr eigenes Ereignis wartet, laufen je einmal weiter; die eines anderen Mandanten und nach einem
+Fehler hinter dem Anhängen bleiben ohne Vormerkung. · seit slice-296
 
 ## Verarbeitung der Ereignisse nach dem Commit
 
