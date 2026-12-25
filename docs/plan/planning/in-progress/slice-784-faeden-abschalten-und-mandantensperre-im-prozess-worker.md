@@ -162,7 +162,7 @@ Worker gehören zu `FrameworkLifecycle.shutdown`; der DoD-Punkt „Abschalten al
 | F2, Unit | Sperre zählt als Versuch; jede Sperre zählt nicht; ohne Unter- oder Obergrenze; Grenzen um den Gleichstand verschoben; Höchstzahl vor der Korrektur; `runDue` oder `advance` ohne `locks`; `stepDeferrals` immer 0 oder immer erhalten |
 | F2, E2E | Sperre zählt als Versuch; jede Sperre zählt nicht; Höchstzahl vor der Korrektur |
 | F3 | eigene Zeiten je Faden; älterer Erfolg verkürzt, älteres Scheitern verlängert das Backoff; `PROCESS_CLEANUP` neben sich selbst; mehrere Fäden mit Adapter |
-| F4 | Warten ohne Grenze; Unterbrechung; neuer Aufruf oder neue Übernahme im Abschalten; später Schritt schreibt fest; Transaktion nach dem Ende; Zahl der laufenden Aufrufe fehlt; die Komposition erreicht `CLOSED` nicht oder wartet nicht auf den Worker; ein Faden endet beim Schließen nicht (Unit, E2E); Brokereingang, Archivtransport, Neuberechnung oder Provisionierung nehmen im Abschalten weiter an; volle Frist je Worker; zweites `close` wirkt |
+| F4 | Warten ohne Grenze; Unterbrechung; neuer Aufruf oder neue Übernahme im Abschalten; später Schritt schreibt fest; Transaktion nach dem Ende; Zahl der laufenden Aufrufe fehlt; die Komposition erreicht `CLOSED` nicht oder wartet nicht auf den Worker; ein Faden endet beim Schließen nicht (Unit, E2E); Brokereingang, Archivtransport, Neuberechnung oder Provisionierung nehmen im Abschalten weiter an; volle Frist je Worker; zweites `close` wirkt; Abschalten wartet nicht auf das Fadenende; ein Fehler oder eine Unterbrechung lässt Teile offen; das Unterbrechungszeichen geht verloren |
 | F5 | Prüfung fehlt in `runDue` oder in `advance`; die Komposition übergibt immer `READY` |
 
 **Delta in `soll.tsv`:**
