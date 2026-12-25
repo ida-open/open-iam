@@ -82,33 +82,33 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Übernahme:** `AllowlistPort.apply` nimmt `INSTALLATION` an: gültige Kennung, geprüfte Liste, eigener Stand mit
+- [x] **Übernahme:** `AllowlistPort.apply` nimmt `INSTALLATION` an: gültige Kennung, geprüfte Liste, eigener Stand mit
       eigener `version` in `blf_installation_allowlist`, je Änderung genau ein `ALLOWLIST_CHANGE` in der Kette der
       Installation, auch bei Abweisung, mit `actor` und `WARN` nach `SPEC-336` Nr. 1.
-- [ ] **Stand und Sperre:** `blf-catalog` liest den geltenden und jeden früheren Stand der Installation und kennt ihre
+- [x] **Stand und Sperre:** `blf-catalog` liest den geltenden und jeden früheren Stand der Installation und kennt ihre
       Sperre nach einem Fehlschlag. Stand und Sperre der Installation und jedes Mandanten berühren einander nicht.
-- [ ] **Nachweis am Kern:** `ALW-SC-01` bis `ALW-SC-10` laufen auch gegen die Umsetzung in `blf-catalog`; die
+- [x] **Nachweis am Kern:** `ALW-SC-01` bis `ALW-SC-10` laufen auch gegen die Umsetzung in `blf-catalog`; die
       Übernahme für die Installation läuft über die Referenzkomposition mit PostgreSQL.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
+- [x] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
       Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (`referenzanwendung/`); die Closure fährt alle
+- [x] Der Diff ändert einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (`referenzanwendung/`); die Closure fährt alle
       E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -272,10 +272,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Stand ohne Nutzer:** Bis [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) liest kein
-  produktiver Weg den Stand der Installation; Lesen und Sperre sind allein in `blf-catalog` belegt. — **Ausgang:** bei
-  der Closure.
-- Der Vertragslauf am Kern kann beim Mandanten Abweichungen zeigen, die bisher kein Fall sah. — **Ausgang:** bei der
-  Closure.
+  produktiver Weg den Stand der Installation; Lesen und Sperre sind allein in `blf-catalog` belegt. — **Ausgang:**
+  weiter offen, übernommen von
+  [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md): K11 prüft
+  Unterschriften der Installation gegen diesen Stand, K12 die Sperre nach einer gescheiterten Übernahme.
+- Der Vertragslauf am Kern kann beim Mandanten Abweichungen zeigen, die bisher kein Fall sah. — **Ausgang:**
+  entfallen; `ALW-SC-01` bis `ALW-SC-10` sind am Kern grün, und keine Abweichung ist festgehalten.
 
 ## 7. Closure-Notiz
 
@@ -291,7 +293,55 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure am 2026-12-25.** Die Installation übernimmt ihre Freigabeschlüssel wie ein Mandant: eigener Stand mit
+eigener `version`, je Änderung ein Ereignis in ihrer Audit-Kette und nach einem Fehlschlag eine Sperre bis zur nächsten
+gelungenen Übernahme. Verwendet wird der Stand erst mit slice-712.
+
+- **E2E und Matrix:** Beide E2E-Targets liefen auf `7f31d99a9`: `make e2e-embedded` mit 315 Fällen, davon 5 zur
+  Freigabeliste der Installation und 7 zu der eines Mandanten, `make keycloak-e2e-embedded` mit 14 + 1 Fällen. Danach
+  ändern sich allein Dateien unter `docs/`, auch durch den Merge von `main`; sie lösen nach `SPEC-542` Anm. 10 Nr. 6
+  keinen Lauf aus. Die Matrix ist auf diesem Stand erzeugt.
+- **Was hat funktioniert:** Der Vertragskatalog der Freigabeliste läuft jetzt am Double und am Kern. Die Prüfung der
+  Liste, `actor` und `WARN` aus slice-782 gelten für die Installation ohne zweite Fassung.
+- **Was ging anders als geplant:** Der Lauf mit zwei Instanzen blieb unter der Mutation „Stand zwischengespeichert“
+  zuerst grün, weil die erste Instanz vor der Änderung keinen gespeicherten Stand las. Der Fall prüft das jetzt.
+- **Review und Verifikation:** [Review](../../../reviews/2026-12-25-slice-743-review.md) ohne Befund,
+  [Verifikation](../../../reviews/2026-12-25-slice-743-verifikation.md): frei. V-1 steht mit K11, K12 und der
+  Startbedingung im Plan von slice-712. V-2 (eine ungültige Liste hebt die Sperre nicht auf) und V-3 (Text der
+  Ausnahme) halten die Fälle seit `b76129aff`.
+- **Nebenfund, nicht Teil des Slice:** Die Audit-Kette der Installation weist ein Ereignis mit der `installationId`
+  einer anderen Installation zwar ab, aber kein Fall hält das, und `SPEC-441` Nr. 7 sagt es nicht ausdrücklich. Das
+  Double nimmt ein solches Ereignis an. Die Prüfoperation in PostgreSQL liest nur Zeilen der eigenen Kennung und meldet
+  eine eingefügte fremde nicht. Ein Entwurf liegt vor, die Entscheidung des Nutzers steht aus; einen Slice gibt es
+  noch nicht.
+- **Lerneintrag, benannte Lücke:** Die Satztabelle gab die Prüfung der Sperre an slice-712 ab, dessen Plan nannte sie
+  nicht. Review und Gates blieben ohne Befund; erst die Verifikation las den Plan des Empfängers.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Gibt eine Satztabelle einen Satz an einen anderen Slice ab,
+  nennt sie dessen Zelle, und der Plan des Empfängers führt sie im selben Commit.
+- **Verkörpert:** nichts; dazu genügt das Register.
+- **Beobachtungs-Register:** Belege zu [Benannt statt gebaut, ohne
+  Träger](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-743.md) (V-1) und zu
+  [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-743.md) (V-2, V-3).
+  `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` aus §8 trat nicht neu ein.
+- **Folge-Slice:** [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) liest Stand und Sperre
+  bei der Aktivierung.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slice und Belege im Register liegen vor. Die
+  Prüfung der Wellen-Closure steht aus.
+- **Risiken aus §6:** eines weiter offen bei slice-712, eines entfallen.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make process-proof-check` | `50d7e583b` | 0 |
+| `make test` | `50d7e583b` | 0 |
+| `make contract-test` | `50d7e583b` | 0 |
+| `make spec-abdeckung` | `50d7e583b` | 0 |
+| `make stempel-check`, keine Integrationseinheit genannt | `50d7e583b` | 0 |
+| `make gates` | `7f31d99a9` | 0 |
+| `make e2e-embedded` | `7f31d99a9` | 0 |
+| `make keycloak-e2e-embedded` | `7f31d99a9` | 0 |
+| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
