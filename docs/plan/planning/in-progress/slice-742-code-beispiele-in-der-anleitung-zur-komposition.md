@@ -35,8 +35,8 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Wer eine Anwendung zusammensetzt, findet in `docs/user/komposition.md` zu sieben Aufgaben ein kurzes Beispiel
-aus Code, der übersetzt wird, und den Link auf die ganze Datei.
+**Ziel:** Wer eine Anwendung zusammensetzt, findet in `docs/user/komposition.md` zu den Aufgaben aus §2 ein kurzes
+Beispiel aus Code, der übersetzt wird, und den Link auf die ganze Datei.
 
 **Herkunft:** Hinweis des Nutzers am 2026-12-24: viel Prosa, kaum Code. Er hat Anlage und Bau freigegeben (nach Angabe
 des Koordinators). Es gibt noch kein Release.
@@ -71,32 +71,33 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Beispiele:** Im Testquellsatz der Referenzanwendung liegen übersetzte und ausgeführte Beispiele zu sieben
-      Aufgaben: Ports verdrahten; eigenen Typ anmelden; `SecretProvider` und `LookupKeyProvider` umsetzen; Person
+- [x] **Beispiele:** Im Testquellsatz der Referenzanwendung liegen übersetzte und ausgeführte Beispiele zu
+      diesen Aufgaben: Ports verdrahten; eigenen Typ anmelden; `SecretProvider` und `LookupKeyProvider` umsetzen; Person
       anlegen und ändern; Hintergrundarbeit starten und beenden; Stand der Prozesse lesen; Keycloak anbinden.
-- [ ] **Anleitung:** `docs/user/komposition.md` zeigt zu jeder dieser Aufgaben einen kurzen Ausschnitt und verlinkt
+- [x] **Anleitung:** `docs/user/komposition.md` zeigt zu jeder dieser Aufgaben einen kurzen Ausschnitt und verlinkt
       direkt davor die Datei. Text, den ein Ausschnitt ersetzt, entfällt; keine Aussage und kein Anker geht verloren.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
+- [x] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
       Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
 - [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 - [ ] Der Diff ändert Dateien unter `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Die
       Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
-      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). — steht aus, siehe §7.
+- [ ] `make gates` grün. — Exit 0 auf `4b6eed880` und, gemeinsam mit slice-434, auf `50482f7a6`; der Lauf auf
+      `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die nächste Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register), auch für wellenlose Arbeit.
 
 ## 3. Plan (vor Code)
 
@@ -112,7 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich/` (`NeuberechnungTest.kt`, `ProzessTest.kt`) | update | Startet und beendet den Worker über das Beispiel (Zelle B5), liest den Stand über das Beispiel (Zelle B6) |
 | `docs/user/komposition.md` | update | Ausschnitte, Links, gekürzter Text |
 | `docs/developer/bauen-und-testen.md` | update | Wo die Beispiele liegen; wer ein Beispiel ändert, zieht den Ausschnitt nach |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/test.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `docs/developer/spec-abdeckung.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Ansatz:**
 
@@ -121,13 +122,14 @@ Aussagen-Berührung steht hier gar nicht.
   `RecalculationWorker` und `ProcessWorker` starten eigene Fäden mit `start` und enden mit `close`. `ProvisioningWorker`
   hat keine eigene Zeitsteuerung; die Anwendung ruft `runOnce` regelmäßig selbst auf. Das Beispiel zeigt den Worker mit
   eigenem Faden.
-- **`ProvisioningWorker` nur als Verweis:** Der Text nennt den Aufruf und verlinkt
-  [`GanzerWegTest.kt`](../../../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/GanzerWegTest.kt),
-  das `runOnce` im Takt aufruft und in `make keycloak-e2e-embedded` läuft. Grund, geprüft am Code von `main` am
-  2026-12-24: Im Quellsatz `durchstich` bindet jeder Aufbau mit Ziel das von Keycloak; ein Ziel mit Double gibt es dort
-  nicht. `ProzessTest.kt` bindet eine Adresse, die kein Fall aufruft, und einen `SecretProvider`, der jeden Aufruf
-  abweist. Die Doubles in `BasiskompositionTest.kt` und `BetreibergebundenesZielTest.kt` sind privat und liegen im
-  Quellsatz `test`. Für das Beispiel entsteht kein neuer Aufbau.
+- **`ProvisioningWorker` ohne Beispiel:** Die Tabelle der Worker sagt, dass die Anwendung `runOnce` regelmäßig aufruft,
+  etwa mit einem `ScheduledExecutorService`, und dass Protokoll und `lastFailure` einen Fehler nennen. Der zuerst
+  geplante Verweis auf `GanzerWegTest.kt` entfiel nach F-6 des Reviews: Den Takt macht dort eine private Testhilfe.
+  Grund für das fehlende Beispiel, geprüft am Code von `main` am 2026-12-24: Im Quellsatz `durchstich` bindet jeder
+  Aufbau mit Ziel das von Keycloak; ein Ziel mit Double gibt es dort nicht. `ProzessTest.kt` bindet eine Adresse, die
+  kein Fall aufruft, und einen `SecretProvider`, der jeden Aufruf abweist. Die Doubles in `BasiskompositionTest.kt` und
+  `BetreibergebundenesZielTest.kt` sind privat und liegen im Quellsatz `test`. Für das Beispiel entsteht kein neuer
+  Aufbau.
 - **Eigener Typ:** Das Beispiel übergibt seinen `TypeModuleProvider` ausdrücklich an `Basiskomposition.registry`. Es
   legt keinen Diensteintrag unter `META-INF/services` an (`SPEC-283` Nr. 6 e)). Der Text der Anleitung nennt den
   Diensteintrag, den ein Typmodul der Anwendung braucht.
@@ -139,11 +141,8 @@ Aussagen-Berührung steht hier gar nicht.
   die [Verträge](../../../user/eigenen-adapter-schreiben.md#nachschlagen-besonderheiten-je-port).
 - **Anker:** Überschriften bleiben wörtlich, weil andere Dokumente auf sie zeigen.
 
-**Wohin welches Beispiel**, geprüft am Code von `main` am 2026-12-24; der Implementer prüft es beim Bau erneut:
-
-- „Eine erste IAM-Anwendung …“: eigener Typ. „Ports verdrahten“: Verdrahtung und Provider.
-- „Alles in einem JVM-Prozess betreiben“: Hintergrundarbeit. „Prozesse ausführen“: Stand lesen.
-- „Zielsysteme …“: Keycloak. „Wiederholungen sicher machen“: Person anlegen und ändern.
+**Wohin welches Beispiel:** Das zeigt die Anleitung selbst. Jeder Ausschnitt verlinkt seine Datei, und
+`make docs-check-host` prüft das Ziel des Links.
 
 **Gebaut, aber ohne eigenes Beispiel** — die Gründe stehen allein hier, nicht in der Anleitung:
 
@@ -177,24 +176,36 @@ kommt mit dem bauenden Slice:
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| B1 | Verdrahtung vollständig; `LookupKeyProvider` fehlt | Komposition entsteht; `PORT_NOT_CONFIGURED` vor der ersten Verbindung | Unit | Beispiel bindet den Port bzw. eine Ablage nicht |
-| B2 | eigener Typ mit `TypeModuleProvider` | Registratur führt Typ und Felder des Beispiels | Unit | Provider nennt die Klasse nicht |
+| B1 | Verdrahtung vollständig, ohne und mit Restore-Angabe; Korrelationskennung mit 64 Zeichen, die keine UUID ist; Start ohne zugeteilte Rechte | Komposition entsteht, die Anlage gelingt und ist ohne Rechte `ACCESS_DENIED`; der Start mit Angabe prüft die Audit-Ketten, und die Kette der Installation nennt die übergebene Kennung | Unit am Tabellenbestand | Beispiel bindet `LookupKeyProvider`, eine Ablage, die Auditschlüssel, das Typregister, die Rechte, die `installationId` oder die Länge der Korrelationskennung nicht |
+| B2 | eigener Typ mit `TypeModuleProvider` | Registratur führt Typ und Felder des Beispiels, die Eindeutigkeit von `serial_number` und die Höchstzahl 1 von `device_user` | Unit | Provider nennt die Klasse nicht; `@Unique` bzw. `max = 1` fehlt |
 | B3 | `SecretProvider` und `LookupKeyProvider` des Beispiels | bestehen `SecretProviderContract` und `LookupKeyContract` des Testkits | Unit | fremder Mandant erhält den Schlüssel; unbekannte Referenz liefert einen Wert |
-| B4 | Person anlegen, ändern, Änderung mit derselben `commandId` wiederholen | Version 2, geänderter Wert, zweite Wirkung bleibt aus | Unit am Tabellenbestand | erwartete Version falsch; neue `commandId` bei der Wiederholung |
-| B5 | `RecalculationWorker` starten, einen Neuberechnungsauftrag bearbeiten, beenden | Auftrag bearbeitet; nach `close` läuft kein Faden des Workers | E2E (`make e2e-embedded`) | Worker nicht gestartet; nicht geschlossen |
-| B6 | Instanzen nach Status und Korrelationskennung lesen | genau die erwartete Instanz mit ihrem Status | E2E (`make e2e-embedded`) | Filter nicht übergeben |
+| B4 | Person anlegen, ändern, Änderung mit derselben `commandId` wiederholen | Version 2, geänderter Wert, zweite Wirkung bleibt aus; eine neue `commandId` endet mit `OBJECT_VERSION_CONFLICT` | Unit am Tabellenbestand | erwartete Version falsch; neue `commandId` bei der Wiederholung |
+| B5 | `RecalculationWorker` starten, einen Neuberechnungsauftrag bearbeiten, beenden | je ein Faden für Neuberechnung und Prozesse läuft; Auftrag bearbeitet; nach `close` läuft keiner | E2E (`make e2e-embedded`) | Worker nicht gestartet; nicht geschlossen |
+| B6 | Instanzen nach Status und Korrelationskennung lesen; zwei Instanzen bei einer je Seite | genau die erwartete Instanz mit ihrem Status; beide über zwei Seiten | E2E (`make e2e-embedded`) | Status, Korrelationskennung bzw. Cursor nicht übergeben |
 | B7 | Ziel, Provider und Betreiberbindung zu Keycloak | Übergabe gelingt, die Bindung nennt `targetId` und Referenz | Unit am Tabellenbestand | andere `targetId` in der Bindung |
 
-**Beim Bau zu prüfen:** Ob der Tabellenbestand die Wiederholung mit derselben `commandId` aus B4 kann, ist nicht belegt.
-Scheitert sie an einer nicht unterstützten Anweisung, geht B4 in den Quellsatz `durchstich` mit Teststufe E2E, und die
-Dateitabelle zieht nach.
+**Beim Bau geprüft am 2026-12-25:** Der Tabellenbestand trägt die Wiederholung mit derselben `commandId`; B4 bleibt im
+Quellsatz `test`. Den fehlenden `LookupKeyProvider` und die fehlende Ablage halten schon `BasiskompositionTest`
+„Registriertes Identity-Profil meldet die fehlende Suchschlüsselbindung“ und „Mit gebundenem Suchschlüssel wird die
+fehlende Löschablage gemeldet“; B1 wiederholt sie nicht. B5 läuft in einer eigenen Datenbank: Die Worker bearbeiten alle
+Mandanten, und Bestand anderer Fälle darf ihren letzten Fehler nicht setzen.
+
+**Rot gesehen am 2026-12-25** in einer Wegwerfkopie von `7f14c1a6b`, je Mutation am Beispiel einzeln: B1 (9), B2 (2),
+B3 (4), B4 (3) und B7 (4) mit `BeispieleTest`; B5 (4: Neuberechnung bzw. Prozesse nicht gestartet, nicht geschlossen)
+und B6 (3) mit `NeuberechnungTest` und `ProzessTest`, je Mutation gegen ein eigenes PostgreSQL. Jede färbte den Fall
+ihrer Zelle rot. Die beiden Testklassen liefen davor unverändert grün, 14 und 17 Fälle. Das ersetzt die E2E-Targets der
+Closure nicht.
+
+**Nach dem Review am 2026-12-25** ([Report](../../../reviews/2026-12-25-slice-742-review.md)): `verdrahten` verlangt
+`installationId` und die Rechte ohne Voreinstellung, damit das Beispiel die Werte der Vorlage nicht still übernimmt
+(F-1). B2 prüft auch `@Unique` und `max = 1` (F-8). Die Anleitung ist nach dem Vorschlag des Reports gekürzt.
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
 | DoD Beispiele, je Aufgabe | B1 bis B7 |
-| DoD Beispiele, Hintergrundarbeit: `ProvisioningWorker` | Ausnahme: Verweis auf `GanzerWegTest.kt` (Ansatz); der Lauf `make keycloak-e2e-embedded` an der Closure belegt die Quelle |
+| DoD Beispiele, Hintergrundarbeit: `ProvisioningWorker` | Ausnahme: kein Beispiel (Ansatz); Review hält den Satz zu `runOnce` und `lastFailure` gegen den Code |
 | DoD Anleitung: Ausschnitt und Link je Aufgabe | Review: jeder Ausschnitt steht wörtlich in der verlinkten Datei; das Ziel des Links prüft `make docs-check-host` |
 | DoD Anleitung: keine Aussage geht verloren | Review; der Bericht des Implementers nennt je gestrichener Stelle, wo ihre Aussage jetzt steht |
 | DoD Anleitung: kein Anker geht verloren | `make docs-check-host` für Links aus dem Repo; dazu Vergleich der Überschriften vor und nach dem Diff |
@@ -232,7 +243,7 @@ Keycloak (B7) nennt deshalb bei der Übergabe, wer handelt. Das
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Beispiele und Umbau der Anleitung gehen nicht in einem Review
   durch; Hintergrundarbeit, Prozesse und Keycloak werden dann ein eigener Slice.
-- `in-progress` → `open` (blockiert): Ein Beispiel zu einer der sieben Aufgaben braucht eine Änderung in produktivem
+- `in-progress` → `open` (blockiert): Ein Beispiel zu einer der Aufgaben aus §2 braucht eine Änderung in produktivem
   Code; der Mensch entscheidet, ob der Abschnitt ohne Beispiel bleibt.
 
 ## 5. Closure-Trigger
@@ -253,8 +264,13 @@ dasteht.
 
 - **Grenze:** Kein Lauf meldet, wenn Ausschnitt und Datei auseinanderlaufen. Ändert ein Slice ein Beispiel oder jemand
   allein die Anleitung, hält das Review den Ausschnitt gegen die Datei. Die Datei selbst bleibt durch Übersetzung und
-  Fälle richtig, und der Link führt immer zum geltenden Stand. — **Ausgang:** bei der Closure.
-- Ein Beispiel zeigt die Referenzkomposition, und ein Leser hält sie für einen Baustein. — **Ausgang:** bei der Closure.
+  Fälle richtig, und der Link führt immer zum geltenden Stand. — **Ausgang:** weiter offen, im Register als
+  [Ausschnitt ohne Abgleich](../observations/BEO-ALL/ausschnitt-der-anleitung-ohne-abgleich/evidence/slice-742.md). Am
+  Stand `4b6eed880` sind alle Ausschnitte wörtlich. Ein eigener Slice folgt nach §1, wenn dem Nutzer die Form
+  gefällt.
+- Ein Beispiel zeigt die Referenzkomposition, und ein Leser hält sie für einen Baustein. — **Ausgang:** entfallen. Jeder
+  Ausschnitt nennt sie Vorlage. Kennung und Rechte verlangt das Beispiel ohne Voreinstellung; was die Vorlage sonst
+  selbst füllt, nennt eine Tabelle (F-1, F-3).
 
 ## 7. Closure-Notiz
 
@@ -270,7 +286,50 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, vorbereitet am 2026-12-25.** `docs/user/komposition.md` zeigt zu den Aufgaben aus §2 kurze Ausschnitte aus
+Code, der übersetzt und in Fällen ausgeführt wird, je mit Link auf die ganze Datei. Die Seite hat zugleich weniger Prosa
+als vorher.
+
+- **Ausstehend vor `done/`:**
+  - `make e2e-embedded` und `make keycloak-e2e-embedded`, gemeinsam für slice-434, slice-742 und slice-782.
+    Sie belegen auch B5 und B6.
+  - Matrix: Sie entstand auf `00279e20e`, vor dem letzten Merge von `main`; `SPEC-1014` fehlt ihr. Nach dem letzten
+    Merge läuft `make spec-abdeckung` neu, danach das Häkchen dazu.
+  - `make gates` auf `main` nach dem Merge.
+- **Was hat funktioniert:** Jedes Beispiel läuft in einem Fall. Deshalb ließ sich F-1 im Code beheben und nicht nur im
+  Text: Wer die Rechte weglässt, dessen Aufruf übersetzt nicht.
+- **Was ging anders als geplant:**
+  - Der erste Stand hatte Code, aber mehr Prosa als vorher (F-5). Die Seite wurde nach dem Vorschlag des Reviews
+    gekürzt.
+  - Beim Kürzen gingen zwei Aussagen verloren, eine davon zur Sicherheit (V-1, V-2). Beide stehen wieder da.
+- **Review und Verifikation:** Das [Review](../../../reviews/2026-12-25-slice-742-review.md) blockierte wegen F-1 bis
+  F-5; die Nachschau dort ist bestanden. Die [Verifikation](../../../reviews/2026-12-25-slice-742-verifikation.md) ist
+  nicht blockierend: 26 eigene Mutationen, alle rot. V-1 und V-2 sind eingearbeitet, der Plan ist zu `GanzerWegTest.kt`
+  nachgezogen.
+- **Läufe:** `make gates` auf `4b6eed880` und auf `50482f7a6`, dort gemeinsam mit slice-434 und slice-782, je mit
+  Exit 0. Die Beispiele sind auf beiden Ständen gleich
+  ([Nachverifikation](../../../reviews/2026-12-25-slice-434-nachverifikation.md)).
+  `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
+- **Lerneintrag, benannte Lücke:** Das erste Beispiel übernahm still die festen Rechte und die Kennung der Vorlage. Es
+  lief und war grün, denn genau die Voreinstellungen machten es lauffähig. Wer es abschrieb, hätte eine
+  Rechteverwaltung ohne Berechtigungsmodell gehabt, ohne dass etwas scheitert. Kein Fall fragte danach, was das
+  Beispiel nicht nennt; erst das Review las die Voreinstellungen der Vorlage.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Ein Beispiel zum Abschreiben nennt jede Voreinstellung mit
+  Wirkung auf Rechte, Kennung oder Schlüssel, oder sein Aufruf verlangt sie ohne Voreinstellung; ein Fall mit leerer
+  Zuteilung belegt es. Kürzt ein Slice eine Anleitung, hält eine zweite Person jede gestrichene Zeile gegen die neue
+  Fassung.
+- **Verkörpert:** nichts; dazu genügt das Register.
+- **Beobachtungs-Register:** drei neue Einträge: [Beispiel mit stiller
+  Vorgabe](../observations/BEO-ALL/beispiel-uebernimmt-still-voreinstellungen/evidence/slice-742.md) (F-1, F-4),
+  [Aussage beim Kürzen verloren](../observations/BEO-ALL/aussage-beim-kuerzen-verloren/evidence/slice-742.md) (V-1,
+  V-2) und der Eintrag aus §6. `BEO-ALL/anleitung-nennt-weg-ohne-fall` aus §8 trat nicht ein. Übrige Befunde ohne
+  Eintrag: im Slice behoben.
+- **Folge-Slice:** `slice-775` streicht in der Tabelle „Eigene Ereignistypen“ die Zeile „Zu früh entfernt, in anderen
+  Mandanten?“ (N-1 der Nachschau). Bis dahin bleibt sie als Warnung stehen.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Der Slice hat keine Welle; das Repo hat Wellen,
+  und deshalb prüft die nächste Wellen-Closure auch ihn (Baseline-Regelwerk `modul-06-roadmap.md` §Wann Arbeit eine
+  Welle braucht) und setzt das Häkchen.
+- **Risiken aus §6:** eines weiter offen, eines entfallen; Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

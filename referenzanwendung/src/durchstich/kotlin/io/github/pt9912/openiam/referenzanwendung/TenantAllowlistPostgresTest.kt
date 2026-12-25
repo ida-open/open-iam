@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
@@ -155,26 +156,59 @@ class TenantAllowlistPostgresTest {
         }
     }
 
-    /** @spec SPEC-336 Nr. 5 Speicherabweisung und Wiederaufnahme */
+    /**
+     * Die nächste Version der Liste überschreitet die höchste Ganzzahl eines Audit-Ereignisses, darum weist das Framework
+     * das Ereignis nach dem Schreiben der Liste ab: Die Transaktion rollt zurück, der bisherige Stand lädt weiter, und
+     * die Instanz aktiviert erst nach einer gelungenen Übergabe wieder.
+     *
+     * @spec SPEC-336 Nr. 5
+     */
     @Test
     fun `ungueltiger Auditwert wird zur Persistenzabweisung und der bisherige Stand bleibt wirksam`() {
         app().use { application ->
             val tenant = tenant(application)
             val port = application.allowlistPort
             port.apply(tenant, freigabe.eintraege)
+            setVersion(tenant, AuditJson.MAX_EXACT_INTEGER)
             val stand = submit(application, tenant, "1.0.0")
             activate(application, tenant, stand)
 
-            val actorWithInvalidAuditValue = Actor("https://idp.example", 0xD800.toChar().toString())
-            assertCode(ErrorCode.PERSISTENCE_UNAVAILABLE) {
-                port.apply(tenant, other.eintraege, actorWithInvalidAuditValue)
-            }
+            assertCode(ErrorCode.PERSISTENCE_UNAVAILABLE) { port.apply(tenant, other.eintraege) }
             assertEquals(listOf(1L), allowlistEvents(application, tenant).map { it.objectRef.version })
             assertEquals(stand, load(application, tenant, stand))
             assertCode(ErrorCode.RULE_PACKAGE_NOT_APPROVED) { activate(application, tenant, stand) }
-            assertEquals(AllowlistState(1, false), port.apply(tenant, freigabe.eintraege))
+            assertEquals(AllowlistState(AuditJson.MAX_EXACT_INTEGER, false), port.apply(tenant, freigabe.eintraege))
             val next = submit(application, tenant, "1.0.1")
             assertEquals(next, activate(application, tenant, next))
+        }
+    }
+
+    /**
+     * Eine Angabe `changedBy` mit einem einzelnen Surrogat oder mit dem Aussteller `system` hält die Übernahme nicht auf:
+     * Das gespeicherte Ereignis nennt `system/allowlist`, und eine Aktivierung gegen den neuen Stand gelingt.
+     *
+     * @spec SPEC-336 Nr. 1
+     * @spec SPEC-336 Nr. 3
+     */
+    @Test
+    fun `changedBy ohne handelnden Principal wird mit dem Systemakteur uebernommen und sperrt keine Aktivierung`() {
+        app().use { application ->
+            val tenant = tenant(application)
+            val port = application.allowlistPort
+            port.apply(tenant, freigabe.eintraege)
+
+            val surrogate = Actor("https://idp.example", 0xD800.toChar().toString())
+            assertEquals(AllowlistState(2, true), port.apply(tenant, freigabe.eintraege + ecKey(), surrogate))
+            val first = submit(application, tenant, "1.0.0")
+            assertEquals(first, activate(application, tenant, first))
+            val system = Actor("system", "provisioning-worker")
+            assertEquals(AllowlistState(3, true), port.apply(tenant, freigabe.eintraege, system))
+            val second = submit(application, tenant, "1.0.1")
+            assertEquals(second, activate(application, tenant, second))
+
+            val events = allowlistEvents(application, tenant)
+            assertEquals(List(3) { "EXECUTED" to Actor("system", "allowlist") }, events.map { it.outcome to it.actor })
+            assertEquals(listOf(1L, 2L, 3L), events.map { it.objectRef.version })
         }
     }
 
@@ -312,6 +346,15 @@ class TenantAllowlistPostgresTest {
             }
             start.countDown()
             tasks.map { it.get(10, TimeUnit.SECONDS) }
+        }
+    }
+
+    /** Hebt die einzige gespeicherte Version der Liste auf [version]. */
+    private fun setVersion(scope: TransactionScope.Tenant, version: Long) = DriverManager.getConnection(url).use { connection ->
+        connection.prepareStatement("UPDATE blf_allowlist SET version = ? WHERE tenant_id = ?").use {
+            it.setLong(1, version)
+            it.setString(2, scope.tenantId.value)
+            assertEquals(1, it.executeUpdate())
         }
     }
 

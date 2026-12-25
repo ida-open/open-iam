@@ -27,7 +27,6 @@ import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RemovalEffect
 import io.github.pt9912.openiam.blf.api.ReplaySubject
-import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -94,9 +93,8 @@ internal class ArchivedObjectDeletion(
         val subject = objects.lockReplaySubject(tx, tenant, id) ?: throw NoEffect()
         if (subject.typeId != planned) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         binding.requireCurrent(tx, tenant, subject)
-        val before = checkNotNull(objects.find(tx, tenant, subject.typeId, id, true))
-        if (before.tenantId != tenant) throw ScopeViolation()
-        check(before.id == id && before.typeId == subject.typeId)
+        val before = objects.find(tx, tenant, subject.typeId, id, true)
+            ?: throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         val write = WriteContext(tenant, CAUSES, listOf(BOOTSTRAP), correlation,
             WritePath.LEADING_MODULE, WriteValidations.NONE)
         applyEffects(tx, before, subject, write, entry)
@@ -160,7 +158,6 @@ internal class ArchivedObjectDeletion(
                 else emptyList()
             from + to
         }
-        if (results.any { it.tenantId != root.tenantId }) throw ScopeViolation()
         return results.distinctBy { it.relationTypeId to it.relationId }
     }
 
@@ -182,10 +179,8 @@ internal class ArchivedObjectDeletion(
         check(requested.typeId != root.typeId || requested.objectId != root.id)
         check(current.any { relation -> relation.mutationRef() in named &&
             matchesAuxiliary(root, requested, relation) })
-        val stored = checkNotNull(objects.find(tx, root.tenantId, requested.typeId, requested.objectId, true))
-        if (stored.tenantId != root.tenantId) throw ScopeViolation()
-        check(stored.typeId == requested.typeId && stored.id == requested.objectId)
-        stored
+        objects.find(tx, root.tenantId, requested.typeId, requested.objectId, true)
+            ?: throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
     }
 
     private fun matchesAuxiliary(root: ObjectInstance, extra: MutationObjectReference,

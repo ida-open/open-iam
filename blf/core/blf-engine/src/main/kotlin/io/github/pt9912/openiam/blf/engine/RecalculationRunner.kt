@@ -62,7 +62,7 @@ class RecalculationRunner(
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,
     private val jobs: RecalculationStore,
-    private val objects: ObjectStore,
+    objects: ObjectStore,
     stands: RuleStands,
     private val writer: ObjectComponent,
     private val clock: Clock,
@@ -77,10 +77,11 @@ class RecalculationRunner(
     relations: RelationStore? = null,
     guard: RightsChangeGuard? = null,
 ) : BackgroundWorkPort {
+    private val objects = objects.checked()
     private val priority = RecalculationPriority(jobs)
     private val productiveRights = guard?.let { RecalculationRightCheck(it, jobs, clock) }
     private val preparation = RecalculationPreparation(
-        stands, rights, writer, objects, relations, priority, productiveRights != null,
+        stands, rights, writer, this.objects, relations?.checked(), priority, productiveRights != null,
     )
     private val proof = provenanceOutbox?.let { InitialCalculationProof(jobs, it) }
 
@@ -306,7 +307,7 @@ class RecalculationRunner(
         if (stored == null || update == null) {
             if (stored != null && prepared.attributes.isNotEmpty()) {
                 val causes = writer.writeBack.causes(tx, current, prepared.attributes - held, prepared.standInputs,
-                    prepared.standInputErrors)
+                    prepared.pathFailures)
                 writer.writeBack.confirm(tx, stored, causes)
             }
             recordStand(tx, current, prepared)
@@ -338,7 +339,7 @@ class RecalculationRunner(
         if (prepared.relevant.isNotEmpty()) proof?.check(tx, current, stored, prepared)
         val auditAttributes = (if (proof == null) emptySet() else prepared.relevant) + held
         val causes = writer.writeBack.causes(tx, current, prepared.attributes - held, prepared.standInputs,
-            prepared.standInputErrors)
+            prepared.pathFailures)
         val reason = ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { held.isNotEmpty() }
         writer.writeBack.write(tx, current, stored, changed, causes, auditAttributes, prepared.evaluations, reason) {
             finish(tx, current)
@@ -359,7 +360,7 @@ class RecalculationRunner(
         }
         val update = decision.changed
         val causes = writer.writeBack.causes(tx, current, decision.written - held, prepared.standInputs,
-            prepared.standInputErrors) + decision.supplements
+            prepared.pathFailures) + decision.supplements
         val reason = decision.reason ?: ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { held.isNotEmpty() }
         val auditAttributes = prepared.relevant + held
         if (update == null) {

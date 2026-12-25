@@ -11,12 +11,25 @@ Hintergrund führt, in welchem Zustand sie stehen kann und wo steht, was bei Ges
 Auftragsart gehört. Die Handlung steht jeweils dort, wohin der Abschnitt verweist; dieser Wegweiser wiederholt sie
 nicht.
 
-Das Framework führt fünf Arten von Hintergrundarbeit. Für drei benennt die Spezifikation Zustände: Neuberechnung,
-Provisionierung und Prozessinstanzen. Für die Aktivierung von Regelpaketen und die Zustellung der Ausgangsnachrichten
-benennt sie keine; die Abschnitte sagen, was sie führt. Die Kennungen der Spezifikation und des Lastenhefts je
-Hintergrundarbeit stehen auf der [Seite für Entwickler](../developer/auftraege-und-warteschlangen.md).
+**Ausführlich zeigt diese Seite** diese Hintergrundarbeit:
 
-So entstehen die Aufträge auseinander:
+- [Neuberechnung](#neuberechnung) und [Aktivierung von Regelpaketen](#aktivierung-von-regelpaketen)
+- [Provisionierung](#provisionierung) und
+  [Neuableitung nach einer Zielfreigabe](#neuableitung-nach-einer-zielfreigabe)
+- [Bestandsaufnahme eines Ziels](#bestandsaufnahme-eines-ziels)
+- [Läufe führender Quellen](#läufe-führender-quellen)
+- [Prozessinstanzen](#prozessinstanzen)
+- [Läufe der Pseudonymisierung](#läufe-der-pseudonymisierung)
+- [Zustellung der Ausgangsnachrichten](#zustellung-der-ausgangsnachrichten)
+
+Zugriffsanfragen, Kampagnen und das Löschen eines Mandanten haben ebenfalls eigene Zustände. Sie stehen kurz unter
+[Weitere Vorgänge](#weitere-vorgänge), zusammen mit der Pflegearbeit, die ohne Ihr Zutun läuft. Bleibt eine ganze Art
+von Arbeit stehen, lesen Sie [Wenn eine Arbeit insgesamt steht](#wenn-eine-arbeit-insgesamt-steht).
+
+Die Kennungen der Spezifikation und des Lastenhefts je Hintergrundarbeit stehen auf der
+[Seite für Entwickler](../developer/auftraege-und-warteschlangen.md).
+
+So entstehen aus einer Änderung oder einem Regelpaket Aufträge:
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -89,6 +102,7 @@ des unveränderten Werts schreibt den Stand fort und erzeugt keine neue Objektve
 
 Ein Fehler setzt den Auftrag mit wachsendem Abstand auf `PENDING` zurück. Erreicht er die Höchstzahl der Versuche,
 geht er in `QUARANTINED`. Aus dieser Quarantäne holt ihn nur eine berechtigte, auditierte Entscheidung.
+Fällt die Policy aus oder erreicht sie ihre Grenze, wartet der Auftrag, ohne dass ein Versuch zählt.
 
 **Wenn es scheitert:** [Gescheiterte Neuberechnungen wiederaufnehmen oder
 verwerfen](komposition.md#gescheiterte-neuberechnungen-wiederaufnehmen-oder-verwerfen). Der Abschnitt nennt auch die
@@ -118,17 +132,17 @@ flowchart LR
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-**Zustände:** Die Spezifikation benennt keine Zustände dieses Auftrags: Er ist nicht abgeschlossen oder abgeschlossen.
+**Zustände:** Einen Zustand zum Ablesen hat dieser Auftrag nicht. Er ist offen, bis für jedes Objekt ein
+Neuberechnungsauftrag besteht, und danach abgeschlossen.
 
-**Wenn es scheitert:** Für den Aktivierungsauftrag führt die Spezifikation keine Sicht, keine Metrik und keine
-Entscheidung; der Worker setzt nach einem Abbruch fort, und eine Handlung dafür gibt es nicht. Die
-Neuberechnungsaufträge, die er angelegt hat, folgen dem Abschnitt [Neuberechnung](#neuberechnung).
+**Wenn es scheitert:** Sie müssen nichts tun: Nach einem Abbruch setzt ein Worker den Auftrag selbst fort. Scheitert
+eine der Neuberechnungen, die daraus entstanden sind, gilt der Abschnitt [Neuberechnung](#neuberechnung).
 
 ## Provisionierung
 
 Ein Provisionierungsauftrag bringt ein Zielsystem auf den Sollzustand für ein Quellobjekt.
 
-**Zustände:** Die Menge ist geschlossen: `PENDING`, `IN_PROGRESS`, `RETRYABLE`, `RECONCILING`, `VERIFIED`,
+**Zustände:** `PENDING`, `IN_PROGRESS`, `RETRYABLE`, `RECONCILING`, `VERIFIED`,
 `QUARANTINED`, `DISCARDED` und, nach einem Restore zurückgehalten, `HELD`. Welche selbsttätig weiterlaufen und was sie
 bedeuten, steht im Absatz „Zustände“ von [Provisionierungsaufträge überwachen und
 entscheiden](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden).
@@ -167,9 +181,122 @@ entscheiden](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-ents
 sich [neu stellen](ziele-und-quellen.md#einen-verworfenen-auftrag-neu-stellen). Der Abschnitt nennt die Ursachencodes
 und die Fehlerbilder der Entscheidung.
 
-**Ist-Zustand der Quarantäne:** Die Spezifikation führt keine Metrik, die die Provisionierungsaufträge in
-`QUARANTINED` zählt; die Metrik für Neuberechnungsaufträge zählt sie nicht. Sehen Sie sie über die Auftragsliste und
-über das Audit-Ereignis, die der verlinkte Abschnitt unter „Überwachen“ nennt.
+**Aufträge in `QUARANTINED` finden:** Eine Metrik dafür gibt es nicht; die Metrik der Neuberechnung zählt sie nicht
+mit. Sie sehen sie in der Auftragsliste und am Audit-Ereignis, die der verlinkte Abschnitt unter „Überwachen“ nennt. Die
+zurückgehaltenen Aufträge (`HELD`) der Identitätsverwaltung zählt `iam.provisioning.held`.
+
+**Andere Fachdomänen:** Aufträge einer eigenen Fachdomäne durchlaufen dieselben Zustände. `HELD` kann dort auch heißen,
+dass die Fachdomäne Erweiterungen angehalten hat oder eine verlangte Bestätigung der Umgebung aussteht. Der Auftrag
+läuft weiter, sobald kein Grund mehr besteht. Was bei Gescheitertem zu tun ist, sagt die Anwendung, die die Fachdomäne
+mitbringt.
+
+## Neuableitung nach einer Zielfreigabe
+
+Geben Sie die Abbildung eines Ziels frei oder schalten Sie die automatische Erstübernahme ein, prüft eine Neuableitung
+alle Betroffenen und legt die nötigen Provisionierungsaufträge an.
+
+**Zustände:**
+
+| Zustand | Bedeutung |
+|---|---|
+| `RUNNING` | die Neuableitung arbeitet, auch solange einzelne Betroffene noch wiederholt werden |
+| `COMPLETED` | alle Betroffenen sind verarbeitet |
+| `INCOMPLETE` | alle übrigen sind verarbeitet; für einzelne sind die Versuche erschöpft |
+| `SUPERSEDED` | abgelöst, etwa durch eine spätere Freigabe oder das Entfernen des Ziels |
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> RUNNING : Freigabe
+    RUNNING --> COMPLETED : alle verarbeitet
+    RUNNING --> INCOMPLETE : einzelne gescheitert
+    INCOMPLETE --> RUNNING : wiederaufnehmen
+    RUNNING --> SUPERSEDED : abgelöst
+    INCOMPLETE --> SUPERSEDED : abgelöst
+    COMPLETED --> [*]
+    SUPERSEDED --> [*]
+  }
+```
+
+Scheitert die Ableitung für einen Betroffenen, hält das die übrigen nicht auf. Er erhält einen eigenen Eintrag:
+`PENDING`, solange das Framework es erneut versucht, und `QUARANTINED`, wenn die Versuche erschöpft sind. Gelingt ein
+Versuch, entfällt der Eintrag. Die Einträge in `QUARANTINED` zählt `blf.provisioning.derivation.failed`; alarmieren Sie
+bei jedem Wert über null.
+
+**Wenn es scheitert:** [Die Neuableitung nach einer Freigabe
+verfolgen](ziele-und-quellen.md#die-neuableitung-nach-einer-freigabe-verfolgen). `COMPLETED` sagt nur, dass die Aufträge
+angelegt sind; ob sie im Ziel gewirkt haben, zeigt der Abschnitt [Provisionierung](#provisionierung).
+
+## Bestandsaufnahme eines Ziels
+
+Eine Bestandsaufnahme liest die Konten eines Ziels und ordnet sie in einem Bericht ein. Sie ändert im Ziel nichts.
+
+**Zustände:** `RUNNING` (angefordert oder in Arbeit), `COMPLETED` (der Bericht liegt vor) und `FAILED` (das Ziel war
+nicht vollständig lesbar, oder ein Entfernen des Ziels oder ein Restore hat den Lauf beendet). Bricht der ausführende
+Prozess ab, beginnt der Lauf selbsttätig von vorn. Eine Quarantäne gibt es nicht.
+
+**Wenn es scheitert:** Beheben Sie die Ursache und fordern Sie eine neue an; scheitert das Lesen, bleibt der frühere
+Bericht bestehen. Siehe [Vorhandene Konten übernehmen](ziele-und-quellen.md#vorhandene-konten-übernehmen), auch zu
+einem Lauf, der in `RUNNING` bleibt.
+
+**Andere Fachdomänen:** Dort heißen die Endzustände `COMPLETE` und `INCOMPLETE`; bei `INCOMPLETE` nennt ein Fehlercode
+den Grund.
+
+## Läufe führender Quellen
+
+Ein Lauf übernimmt Identitäten aus einer führenden Quelle, etwa aus dem Personalsystem. Er beginnt auf Anforderung oder
+nach dem Zeitplan der Quelle.
+
+**Zustände:**
+
+| Zustand | Bedeutung |
+|---|---|
+| `RUNNING` | der Lauf liest die Quelle und plant die Änderungen; geändert ist noch nichts |
+| `HELD` | angehalten; **er wartet auf eine Freigabe**, und bis dahin ist nichts geändert |
+| `APPLYING` | die Änderungen werden angewandt |
+| `APPLIED` | abgeschlossen; einzelne Datensätze können abgewiesen sein |
+| `PROBED` | ein Probelauf ist fertig; er hat nichts geändert |
+| `FAILED` | gescheitert; schon angewandte Änderungen bleiben |
+| `EXPIRED` | verfallen, etwa weil niemand den angehaltenen Lauf rechtzeitig freigegeben hat |
+| `SUPERSEDED` | ein neu angeforderter Lauf hat den angehaltenen ersetzt |
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> RUNNING : angefordert oder Zeitplan
+    RUNNING --> PROBED : Probelauf fertig
+    RUNNING --> APPLYING : kein Grund zum Anhalten
+    RUNNING --> HELD : Schutzschwelle, erster Lauf oder leere Quelle
+    RUNNING --> FAILED : Quelle nicht verwendbar
+    HELD --> APPLYING : Freigabe
+    HELD --> EXPIRED : Haltefrist abgelaufen
+    HELD --> SUPERSEDED : neuer Lauf angefordert
+    APPLYING --> APPLIED : alle Datensätze bearbeitet
+    APPLYING --> FAILED : nicht vollständig angewandt
+    PROBED --> [*]
+    APPLIED --> [*]
+    FAILED --> [*]
+    EXPIRED --> [*]
+    SUPERSEDED --> [*]
+  }
+```
+
+Das Bild ist vereinfacht: Ein Restore beendet jeden offenen Lauf. Das Entfernen der Quelle beendet einen angehaltenen
+Lauf und einen offenen Probelauf; während ein anderer Lauf arbeitet, wird es abgewiesen. Einen angehaltenen Lauf
+beendet auch das Löschen einer Identität, die er nennt.
+
+Solange ein Lauf in `HELD` steht, ruht der Zeitplan der Quelle, und auch Austritte aus der Quelle wirken nicht.
+
+Bricht der ausführende Prozess einen Probelauf ab, bleibt dieser in `RUNNING` stehen. Er hält nichts auf; starten Sie
+einen neuen.
+
+**Wenn es scheitert:** [Einen Lauf der Quelle ausführen und
+freigeben](ziele-und-quellen.md#einen-lauf-der-quelle-ausführen-und-freigeben). Der Abschnitt sagt, was Sie vor einer
+Freigabe prüfen. Einen Lauf in `FAILED` oder `EXPIRED` nehmen Sie nicht wieder auf. Nach `FAILED` gleicht der
+nächste Lauf den Rest ab, sobald die Ursache behoben ist. Nach `EXPIRED` hält der nächste Lauf erneut an, solange der
+Grund des Anhaltens besteht; geben Sie ihn dann rechtzeitig frei.
 
 ## Prozessinstanzen
 
@@ -232,8 +359,46 @@ gescheiterter Versuch. Ein Entzug, der schon beim Ereignis feststand, wirkt trot
 ausführen](komposition.md#prozesse-ausführen). Den Abbruch legt ein Paketstand mit `processAborts` fest, siehe [Felder
 der Datei](regelpakete.md#nachschlagen-felder-der-datei).
 
-**Ist-Zustand von `FAILED`:** Die Spezifikation führt für eine Instanz in `FAILED` keine Wiederaufnahme und keine
-Entscheidung. Der Port, über den Sie Instanzen lesen, ändert nichts.
+**Eine Instanz in `FAILED`** lässt sich nicht wiederaufnehmen. Über den Port für Instanzen lesen Sie nur ihren Stand.
+
+## Läufe der Pseudonymisierung
+
+Wechseln oder vernichten Sie einen Schlüssel der Pseudonymisierung oder melden Sie einen Tresorschlüssel als widerrufen
+oder kompromittiert, arbeitet je betroffenem Attribut ein Lauf den Bestand nach: `REKEY_VAULT` stellt die Einträge des
+Tresors um, `PURGE_KEY_FORMS` entfernt die Suchformen eines vernichteten Schlüssels.
+
+**Zustände:**
+
+| Zustand | Bedeutung |
+|---|---|
+| `PENDING` | wartet auf einen Worker, auch nach einem Fehler bis zum nächsten Versuch |
+| `RUNNING` | ein Worker hat den Lauf übernommen |
+| `COMPLETED` | der Lauf ist fertig |
+| `QUARANTINED` | die Versuche sind erschöpft; der Lauf wartet auf eine Entscheidung |
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> PENDING : Schlüssel gewechselt, gemeldet oder vernichtet
+    PENDING --> RUNNING : Worker übernimmt
+    RUNNING --> COMPLETED : Bestand bearbeitet
+    RUNNING --> PENDING : Fehler, später erneut
+    PENDING --> QUARANTINED : Versuche erschöpft
+    RUNNING --> QUARANTINED : Versuche erschöpft
+    QUARANTINED --> PENDING : wiederaufnehmen
+    COMPLETED --> [*]
+  }
+```
+
+**Ein Lauf kann ohne Meldung stehen bleiben:** `REKEY_VAULT` braucht eine Instanz der Anwendung, die den neuen Schlüssel
+schon als aktiven führt. Gibt es keine, bleibt der Lauf ohne Quarantäne `PENDING`. Sie erkennen das allein daran, dass
+sein Fortschritt (`processed`) stillsteht. Stellen Sie dann die übrigen Instanzen um, siehe [Einen Schlüssel wechseln
+oder vernichten](pseudonymisierung.md#einen-schlüssel-wechseln-oder-vernichten).
+
+**Wenn es scheitert:** [Die Läufe verfolgen und
+wiederaufnehmen](pseudonymisierung.md#die-läufe-verfolgen-und-wiederaufnehmen). Verwerfen lässt sich ein Lauf nicht.
+Solange `REKEY_VAULT` nicht `COMPLETED` ist, vernichten Sie den alten Schlüssel nicht.
 
 ## Zustellung der Ausgangsnachrichten
 
@@ -267,15 +432,16 @@ flowchart TB
 Ohne Broker gilt ein Ereignis erst als zugestellt, wenn es für die wartenden Prozessinstanzen verarbeitet ist und alle
 Verbraucher seines Typs es angenommen haben. Gibt es keinen solchen Verbraucher, genügt das Erste.
 
-**Zustände:** Die Spezifikation benennt keine Zustände dieser Zeilen. Im Prozess ist eine Zeile offen, bis jede
-wartende Instanz sie verarbeitet und jeder Verbraucher ihres Typs sie angenommen hat; dann gilt sie als zugestellt.
-Mit Adapter gilt sie als versandt, sobald der Broker die Speicherung bestätigt hat.
+**Zustände:** Einen Zustand zum Ablesen hat eine Ausgangsnachricht nicht. Im Prozess ist sie offen, bis jede
+wartende Instanz sie verarbeitet und jeder Verbraucher ihres Typs sie angenommen hat; dann ist sie zugestellt.
+Mit Broker ist sie versandt, sobald der Broker die Speicherung bestätigt hat.
 
 **Wenn es scheitert:** Bei der Zustellung im Prozess wird nichts verworfen und nichts in Quarantäne gestellt: Sie wird
 mit wachsendem Abstand ohne Höchstzahl wiederholt, und ein dauerhaft scheiternder Verbraucher hält höchstens spätere
 Zustellungen an ihn auf. Jeder gescheiterte Versuch, einen Verbraucher zu erreichen, zählt in
-`blf.events.delivery.failed` und schreibt eine Warnung ins Protokoll; die wartenden Instanzen zählt dieser Zähler
-nicht.
+`blf.events.delivery.failed` und schreibt eine Warnung ins Protokoll. Scheitert
+die Verarbeitung für die wartenden Prozessinstanzen, zählt das in `blf.events.processing.failed`, ebenfalls mit einer
+Warnung. Alarmieren Sie, wenn einer der beiden Zähler fortgesetzt steigt.
 
 - Zustellung im Prozess und das Überwachen der Verbraucher:
   [Alles in einem JVM-Prozess betreiben](komposition.md#alles-in-einem-jvm-prozess-betreiben).
@@ -286,3 +452,31 @@ nicht.
   [Abgewiesene Zustellungen untersuchen](betrieb-messaging.md#abgewiesene-zustellungen-untersuchen).
 - Eine Installation, die einen Broker nutzte, wieder ohne ihn:
   [Zur Zustellung im Prozess zurückkehren](betrieb-messaging.md#zur-zustellung-im-prozess-zurückkehren).
+
+## Weitere Vorgänge
+
+Diese Vorgänge haben eigene Zustände, die eine Anleitung schon beschreibt:
+
+| Vorgang | Worauf Sie achten | Anleitung |
+|---|---|---|
+| Zugriffsanfrage | Eine genehmigte Anfrage führt das Framework selbst aus und holt das nach einer Störung nach. „Gescheitert“ ist endgültig: Grund beheben und neu beantragen. | [Zustände einer Zugriffsanfrage](zugriffe-verwalten.md#nachschlagen-zustände-einer-zugriffsanfrage) |
+| Kampagne zur Rezertifizierung | Eine Kampagne mit automatischem Entzug wartet in `PENDING` auf eine Zustimmung. | [Dem Start einer Kampagne zustimmen](zugriffe-verwalten.md#dem-start-einer-kampagne-mit-automatischem-entzug-zustimmen) |
+| Löschen eines Mandanten | Der Mandant bleibt `DELETION_PENDING`, bis der Löschlauf fertig ist. Hält ihn etwas auf, etwa eine fehlende Bestätigung der Schlüsselvernichtung, müssen Sie handeln. | [Fehlerbilder](mandanten-verwalten.md#nachschlagen-fehlerbilder) |
+
+Eine geänderte Rolle berechnet das Framework für alle Inhaber selbst nach. Auch die Drift-Prüfung der Ziele läuft
+selbsttätig; was sie findet, wird zu einem Provisionierungsauftrag oder zu einem Audit-Ereignis, siehe [Abweichungen im
+Ziel behandeln](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln).
+
+Die übrige Hintergrundarbeit ist reine Pflege, etwa Fristen und Abläufe anwenden, Abgelaufenes aufräumen und Prüfpunkte
+des Audits schreiben; sie braucht keine Entscheidung von Ihnen.
+
+## Wenn eine Arbeit insgesamt steht
+
+Prüfen Sie zuerst, ob der Mandant gesperrt oder zum Löschen vorgemerkt ist. Dann ruhen seine Aufträge, auch Entzüge, und
+laufen erst weiter, wenn er wieder aktiv ist. Ereignisse, die schon festgeschrieben sind, stellt das Framework trotzdem
+an Verbraucher und Broker zu.
+
+| Signal | Bedeutung | Was Sie tun |
+|---|---|---|
+| `blf.work.halted`, `iam.work.halted` über 0 | Eine Instanz der Anwendung hat die genannte Arbeit nach einem schweren Fehler angehalten. | Ursache im Protokoll suchen, beheben und die Instanz neu starten; vorher nimmt sie diese Arbeit nicht wieder auf |
+| `blf.work.tenant.failed`, `iam.work.tenant.failed` steigen fortgesetzt | Die genannte Arbeit scheitert in einem Mandanten; die übrigen Mandanten laufen weiter. | Den Logeintrag lesen: Er nennt den Mandanten und, soweit bekannt, den Fehlercode |

@@ -214,6 +214,10 @@ Tests liegen unter `src/test/kotlin` ihres Gradle-Projekts und laufen mit JUnit.
 Projekt unter `build/reports/tests/`. `BuildNachweisTest` in `blf-api` hält fest, auf welcher JDK der Lauf steht und
 für welche Version übersetzt ist.
 
+Die Beispiele der Anleitung [Eine Anwendung aus dem Framework zusammensetzen](../user/komposition.md) liegen im
+Testquellsatz der Referenzanwendung im Paket `beispiele`. Die Anleitung zeigt daraus wörtliche Ausschnitte. Ändern Sie
+ein Beispiel, ziehen Sie den Ausschnitt im selben Commit nach; kein Lauf vergleicht beide.
+
 Die Fälle zur Neuberechnung laufen in den Testeinheiten von `blf-engine` und `blf-testing`.
 Die [Sensorbeschreibung](../../harness/sensors/test.md#testbindung-der-neuberechnung) nennt ihre Bindung.
 
@@ -257,7 +261,8 @@ verdrahtet, prüft `make e2e-embedded`.
 `ModellKatalogTest` in `blf-testing` prüft Modellpakete im Katalog mit `TenantModelPolicy` als Compiler: Prüfung beim
 Einreichen, Integrität und Geltungsraum beim Laden samt Audit `LOADED`, die Reihenfolge der Abweisungen bei der
 Aktivierung. Ihr Aufbau `ModellWelt` liegt über `SatzWelt` mit `RulePackageCatalog`, `TenantAllowlist`, `SchemaQuery`
-und `ObjectComponent`. Wie `BlfModelComposition` diese Teile verdrahtet, prüft `make e2e-embedded`.
+und `ObjectComponent`. Wie `BlfModelComposition` diese Teile verdrahtet, prüft `make e2e-embedded`; was sie bietet,
+steht unter [Modelle der Messprofile](../referenzanwendung/messprofile.md).
 
 `RecalculationSchedulerTest`, `RecalculationTest`, `RecalculationCatchupTest` und `InitialCalculationProofTest` in
 `blf-engine` prüfen
@@ -394,6 +399,9 @@ Ein simulierter Fehlschreiber meldet `PERSISTENCE_UNAVAILABLE` und lässt Stand 
 Wiederholung übernimmt die beantragte Liste und erfasst die hinzugefügte Schlüsselkennung.
 `AllowlistInstallationFixture` stellt zusätzlich fehlende, ungültige und gültige `INSTALLATION_ID` in einem frischen
 Aufbau her. Damit prüft `ALW-SC-09` den Vorrang des Konfigurationsfehlers und die Audit-Kennung der Installation.
+`ALW-SC-05` und `ALW-SC-06` prüfen den Urheber im Ereignis für den Mandanten und die Installation, wenn `changedBy` den
+Aussteller `system` oder einen Principal nennt, `ALW-SC-06` auch die Abweisung eines Nichtzeichens in `keyId` und in
+`principal`. Den Logeintrag sieht der Vertrag nicht; ihn hält `TenantAllowlistInputTest`.
 
 Die Szenarien `OBP-SC` prüfen gleiche Bindungen je `bindingId` bei vertauschter Listenreihenfolge, die Form der
 CSV- und Netzquellen einschließlich der HTTPS-Form von SuccessFactors. Nennt eine Kennung mehrere wirksame Ziele,

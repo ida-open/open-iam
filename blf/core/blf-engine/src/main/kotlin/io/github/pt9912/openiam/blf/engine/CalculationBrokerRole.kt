@@ -15,9 +15,11 @@ import io.github.pt9912.openiam.blf.api.Transaction
 class CalculationBrokerRole(
     private val counters: CounterStore,
     private val tenants: TenantRegistry,
-    private val objects: ObjectStoreReads,
+    objects: ObjectStoreReads,
     private val scheduler: RecalculationScheduler,
 ) : BrokerRoleHandler {
+    private val objects = objects.checked()
+
     override fun beforeTrace(tx: Transaction, tenantId: TenantId) {
         counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
     }

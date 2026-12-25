@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Rule
@@ -56,7 +57,7 @@ class ValidationReadsTest {
         ): List<RelationInstance> = edges
             .filter { it.relationTypeId == relationTypeId && it.sourceId == sourceId }
             .map { RelationInstance(tenantId, it.targetId, relationTypeId, sourceId, it.targetId, 1) }
-            .sortedBy { it.relationId }.filter { after == null || it.relationId > after }.take(limit)
+            .sortedBy { it.relationId.toString() }.filter { after == null || it.relationId.follows(after) }.take(limit)
     }
 
     private fun instance(type: String, id: Long, note: String? = null) = ObjectInstance(
@@ -96,7 +97,11 @@ class ValidationReadsTest {
     }
 
     private fun failure(vararg conditions: String, stored: List<ObjectInstance> = listOf(first, second)) =
-        assertThrows<BlfException> { evaluate(*conditions, stored = stored) }.code
+        when (val failure = assertThrows<RuntimeException> { evaluate(*conditions, stored = stored) }) {
+            is BlfException -> failure.code
+            is TransactionFailed -> failure.kind
+            else -> throw failure
+        }
 
     private fun ValidationFindings.rejected() = rejections.map { it.ruleId }
 
@@ -192,6 +197,7 @@ class ValidationReadsTest {
 
     /**
      * @spec SPEC-461 Nr. 6 der Fehler des Pfads
+     * @spec SPEC-441 Nr. 1 b) fehlendes Ende einer Relation
      * @spec SPEC-460 Nr. 11 der erste Fehler von links
      */
     @Test
@@ -203,7 +209,7 @@ class ValidationReadsTest {
         assertEquals(ErrorCode.EVALUATION_BUDGET_EXCEEDED, failure(both, stored = listOf(large)))
         state.objects.clear()
         edge("reviewers", article, second)
-        assertEquals(ErrorCode.EVALUATION_ERROR, failure(both, stored = listOf(large)))
+        assertEquals(TransactionFailed.Kind.CONFLICT, failure(both, stored = listOf(large)))
         state.objects.clear()
         assertEquals(ErrorCode.EVALUATION_BUDGET_EXCEEDED, failure(swapped, stored = listOf(large)))
     }

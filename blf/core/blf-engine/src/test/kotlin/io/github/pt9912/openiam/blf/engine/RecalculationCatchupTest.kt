@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.OutboxTrace
@@ -65,8 +66,10 @@ internal class RecalculationCatchupTest : RecalculationFixture() {
         }
     }
 
-    private fun worker(initialized: Boolean = true, transactions: UnitOfWork = unitOfWork) = RecalculationCatchup(
-        transactions, InMemoryTenants(tenantStates), SharedCounter, scopedJobs, outbox, objects,
+    private fun worker(
+        initialized: Boolean = true, transactions: UnitOfWork = unitOfWork, read: ObjectStoreReads = objects,
+    ) = RecalculationCatchup(
+        transactions, InMemoryTenants(tenantStates), SharedCounter, scopedJobs, outbox, read,
         RecalculationScheduler(stands, scopedJobs, clock), clock, { initialized }, retention, groupSize = 1,
         objectType = { tx, tenant, id ->
             requireOwnTenant(tx, tenant)
@@ -140,6 +143,28 @@ internal class RecalculationCatchupTest : RecalculationFixture() {
 
         assertEquals(WorkResult(1, false), worker().runDue(BackgroundWork.RECALCULATION_CATCHUP, WorkScope.Tenant(a)))
         assertEquals(List(2) { listOf(jobsOf(a).single().jobId) }, rows.map { it.jobs })
+    }
+
+    /**
+     * R12: Liefert der Speicher zur geänderten Kennung die Zeile eines anderen Mandanten, gilt das Objekt als fehlend:
+     * Die Eingabe ist ohne Auftrag gebunden.
+     *
+     * @spec SPEC-300 Nr. 5 fremde Zeile beim Nachholen
+     */
+    @Test
+    fun `Nachholen legt über die Zeile eines anderen Mandanten keinen Auftrag an`() {
+        catalog.activate(a, anzeige)
+        state.objects[Triple(a, source.typeId, source.id)] = source
+        seedChange(10, source.version, null, inOutbox = false)
+        val foreign = object : ObjectStoreReads by objects {
+            override fun find(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
+            ) = source.copy(tenantId = b)
+        }
+        assertEquals(WorkResult(1, false),
+            worker(read = foreign).runDue(BackgroundWork.RECALCULATION_CATCHUP, WorkScope.Tenant(a)))
+        assertEquals(emptyList<Any>(), jobsOf(a))
+        assertEquals(emptyList<UUID>(), rows.single().jobs)
     }
 
     /** @spec SPEC-486 Nr. 1 a) und Nr. 3 */

@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RemovalEffect
@@ -183,6 +184,32 @@ class ArchiveDeletionReplayTest {
         assertEquals(1, state.audit.count { it.action == "SHELF_LEFT" })
     }
 
+    /**
+     * R12: Das Objekt des Eintrags bzw. das Nebenobjekt fehlt beim ersten Lesen unter der Sperre. Der Eintrag beginnt
+     * von vorn und wirkt einmal.
+     *
+     * @spec SPEC-441 Nr. 1 b) Wiederholung bei fehlendem Objekt in der Wiederanwendung
+     */
+    @Test
+    fun `Ein einmal fehlendes Objekt wiederholt den Eintrag`() {
+        for ((id, missing) in listOf(tenant to "tool", other to "badge")) {
+            archive.append(DeletionEntry(id, tool, deletedAt))
+            var lost = 0
+            val store = object : ObjectStore by fixture.storage {
+                override fun find(
+                    tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
+                ) = if (lost == 0 && typeId == missing && forUpdate) null.also { lost++ }
+                    else fixture.storage.find(tx, tenantId, typeId, objectId, forUpdate)
+            }
+            module.applied.clear()
+
+            replay(objects = store).apply(id)
+
+            assertEquals(1 to 1, lost to module.applied.size, missing)
+            assertEquals(1, state.audit.count { it.tenantId == id && it.action == "CAUSES_UNKNOWN" })
+        }
+    }
+
     /** @spec SPEC-125 g) (7), SPEC-428 Nr. 5 · das Bestehen entscheidet sich unter der Sperre, nicht an der Vorablesung. */
     @Test
     fun `Eine zweite Initialisierung nach der Vorablesung lässt genau einen Satz Ereignisse`() {
@@ -227,12 +254,15 @@ class ArchiveDeletionReplayTest {
 
     private fun pending(id: TenantId) = fixture.inTenant(id) { tx -> fixture.storage.pendingDeletions(tx, id, 10) }
 
-    private fun replay(work: UnitOfWork = fixture.unitOfWork): ArchiveDeletionReplay {
+    private fun replay(
+        work: UnitOfWork = fixture.unitOfWork, objects: ObjectStore = fixture.storage,
+    ): ArchiveDeletionReplay {
         val registry = ModuleRegistry(fixture.unitOfWork,
             MemoryInstallationManifestStore(RecordDeclarations.load(), emptyList()), emptyList())
         registry.register()
         val snapshots = types.map { checkNotNull(fixture.snapshot(it)) }
-        return ArchiveDeletionReplay(archive, fixture.bindComponent(listOf(module), work = work), registry, tenants, snapshots, null)
+        return ArchiveDeletionReplay(archive, fixture.bindComponent(listOf(module), work = work, objects = objects),
+            registry, tenants, snapshots, null)
     }
 
     private fun seed(id: TenantId) {

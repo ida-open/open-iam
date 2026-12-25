@@ -171,8 +171,8 @@ internal class ObjectMutationRightsTest : RecalculationFixture() {
 
     /**
      * Erhält die Engine ein Objekt eines anderen Mandanten, scheitert der Aufruf vor `RightsChangeGuard.check`.
-     * Das Orakel lässt `ScopeViolation` und `IllegalStateException` zu. Die Reaktion an der Engine-Grenze
-     * ist Gegenstand von slice-434 Nr. 17.
+     * Das Orakel lässt `ScopeViolation` und `IllegalStateException` zu: Dorthin gelangt keine fremde Zeile eines
+     * Speichers, der Verstoß ist ein Programmfehler.
      */
     @Test
     fun `ein Objekt eines anderen Mandanten im Delta erreicht den Guard nicht`() {

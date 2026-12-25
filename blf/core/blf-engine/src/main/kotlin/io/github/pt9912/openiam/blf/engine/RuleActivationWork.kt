@@ -41,7 +41,7 @@ class RuleActivationWork(
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,
     private val jobs: RecalculationStore,
-    private val objects: ObjectStoreReads,
+    objects: ObjectStoreReads,
     private val standAt: (Transaction, TenantId, String, Long) -> RuleStand?,
     private val clock: Clock,
     private val counters: CounterStore,
@@ -49,6 +49,8 @@ class RuleActivationWork(
     private val audit: AuditWriter,
     private val groupSize: Int = DEFAULT_GROUP_SIZE,
 ) : BackgroundWorkPort {
+    private val objects = objects.checked()
+
     init {
         validateGroupSize(groupSize)
     }

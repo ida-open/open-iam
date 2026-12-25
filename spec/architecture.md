@@ -708,6 +708,7 @@ sequenceDiagram
     C->>D: PATCH /v1/objects/{id} + If-Match + commandId
     D->>U: update(Mandantenkontext, command)
     Note over U: ohne Mandantenkontext Abweisung vor jedem Zugriff
+    Note over U,Y: Folgt die Sperrart aus aktiven Ständen, zuvor Mandant ohne Sperre prüfen
     U->>T: execute(Mandant)
     U->>S: Rechtezähler sperren
     U->>Y: Mandant, Identität des Principals
@@ -2354,7 +2355,7 @@ Spezifikation zum Diagramm: [SPEC-187](specification.md#spec-187--referenzbestü
 
 | Fehlerquelle | Behandlung | Festlegung |
 | --- | --- | --- |
-| Mandantenkontext fehlt, ist mehrdeutig oder gehört einem gesperrten Mandanten | Abweisung mit eindeutigem Fehlercode vor jedem Zugriff, keine Mutation, kein Lesen | [SPEC-126](specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) |
+| Mandantenkontext fehlt, ist mehrdeutig oder gehört einem gesperrten Mandanten | Abweisung mit eindeutigem Fehlercode vor jedem Zugriff, keine Mutation; beim gesperrten Mandanten liest die Prüfung allein Mandantensatz und Rechtezähler | [SPEC-126](specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation) Nr. 3 |
 | Zugriff auf ein Objekt eines anderen Mandanten | Verhalten wie bei einem fehlenden Objekt, kein Hinweis auf dessen Existenz | [SPEC-078](specification.md#spec-078--port-contract-fixture) |
 | Nicht berechtigter Command | Ablehnung vor Versionsprüfung, keine Mutation | [SPEC-009](specification.md#4-fehler-codes-und-logging-felder), [SPEC-126](specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) |
 | Konkurrierende Commands | Optimistic Locking, Konflikt statt Last-Write-Wins | [SPEC-009](specification.md#4-fehler-codes-und-logging-felder) |

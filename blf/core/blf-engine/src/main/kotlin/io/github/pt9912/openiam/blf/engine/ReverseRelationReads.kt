@@ -36,13 +36,7 @@ internal class ReverseRelationReads(
         var cursor: UUID? = null
         do {
             val page = store.byTarget(tx, tenantId, relationId, targetId, cursor, PAGE_SIZE)
-            if (page.size > PAGE_SIZE || page.any { it.relationId == cursor }) invalidPath()
-            for (edge in page) {
-                if (edge.tenantId != tenantId || edge.relationTypeId != relationId || edge.targetId != targetId) {
-                    invalidPath()
-                }
-                sources += edge.sourceId
-            }
+            page.mapTo(sources) { it.sourceId }
             cursor = page.lastOrNull()?.relationId
         } while (page.size == PAGE_SIZE)
     }

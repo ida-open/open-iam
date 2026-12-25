@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ExpressionReadCauses
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObservedCandidateStepInputs
 import io.github.pt9912.openiam.blf.api.ObservedProcessCandidateEvaluation
@@ -83,12 +84,13 @@ import java.util.UUID
  */
 class ProcessStepEvaluation(
     private val stands: RuleStands,
-    private val objects: ObjectStore,
+    objects: ObjectStore,
     relations: RelationStore,
     standCauses: StandCauseStore,
     private val ids: () -> UUID = UUID::randomUUID,
 ) : StepCauseEvaluation, ProcessCandidateCauseEvaluation, ObservedProcessCandidateEvaluation {
-    private val sources = EvaluationSources(objects, relations, standCauses)
+    private val objects: ObjectStoreReads = objects.checked()
+    private val sources = EvaluationSources(this.objects, relations.checked(), standCauses)
     private val candidateReads = CandidateReads(sources)
 
     override fun evaluate(

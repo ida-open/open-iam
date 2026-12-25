@@ -96,7 +96,7 @@ class ObjectDeletionCleanupTest {
         stored: ObjectInstance = version(2), scheduler: RecalculationScheduler? = this.scheduler,
         store: PseudonymVault? = vault, scope: TenantId = tenant,
     ) = uow.execute(TransactionScope.Tenant(scope)) { tx ->
-        ObjectDeletionCleanup(reads, store, scheduler).remove(tx, tenant, stored)
+        ObjectDeletionCleanup(reads.checked(), store, scheduler).remove(tx, tenant, stored)
     }
 
     private fun seedTokenAndCause(): InMemoryState.Snapshot {
@@ -198,8 +198,8 @@ class ObjectDeletionCleanupTest {
     }
 
     /**
-     * Eine Löschung mit der Kennung eines anderen Mandanten, in der Transaktion, am Objekt oder an seiner Version, ist
-     * `ScopeViolation` und gibt nichts frei.
+     * Eine Löschung mit der Kennung eines anderen Mandanten, in der Transaktion oder am Objekt, ist `ScopeViolation`
+     * und gibt nichts frei.
      *
      * @spec SPEC-441 Nr. 2 g) (1) ScopeViolation bei fremder Mandantenkennung
      */
@@ -209,10 +209,27 @@ class ObjectDeletionCleanupTest {
         assertThrows<ScopeViolation> { remove(scope = other) }
         assertThrows<ScopeViolation> { remove(stored = version(2, owner = other)) }
         assertEquals(0, versionReads)
-        versions = listOf(version(1, owner = other))
-        assertThrows<ScopeViolation> { remove() }
         assertEquals(emptyList<Any>(), released)
         assertEquals(0, openCausesRemoved)
+    }
+
+    /**
+     * R7: Zwischen den eigenen Versionen liefert der Speicher eine eines anderen Mandanten mit eigenem Token. Die
+     * Löschung gelingt und gibt allein die Token der eigenen frei.
+     *
+     * @spec SPEC-300 Nr. 5 Fremde Version beim Löschen
+     * @spec SPEC-240 Nr. 1
+     */
+    @Test
+    fun `eine Version eines anderen Mandanten gibt kein Token frei und haelt die Loeschung nicht auf`() {
+        versions = listOf(
+            version(1, "email" to "T1.$tokenA"), version(1, "email" to "T1.$tokenB", owner = other),
+            version(2, "email" to "T1.$tokenC"),
+        )
+        remove()
+        assertEquals(listOf(tokenA, tokenC), released.map { it.third })
+        assertEquals(List(2) { tenant to tenant }, releaseTenants)
+        assertEquals(1, openCausesRemoved)
     }
 
     /**

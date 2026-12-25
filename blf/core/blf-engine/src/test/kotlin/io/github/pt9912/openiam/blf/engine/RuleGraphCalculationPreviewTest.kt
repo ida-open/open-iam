@@ -2,11 +2,15 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ActivationJob
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DecimalDefinition
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.OpenInputCause
@@ -45,6 +49,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertAll
 import org.junit.jupiter.api.assertThrows
 
 /**
@@ -130,6 +135,86 @@ class RuleGraphCalculationPreviewTest {
         val unknownCandidate = selection.copy(pendingCandidates = setOf(points.copy(objectId = unknownId)))
         assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, raised, unknownCandidate))
     }
+
+    /**
+     * R10: Die Regel liest über zwei bestehende Beziehungen; das Objekt der zweiten fehlt bzw. ist fremd. Mit einer
+     * geplanten Anlage liest allein das Nachher sie, mit einer Löschung des Teams allein das Vorher. Auch die Frage
+     * nach ausstehenden Eingaben eines nicht betroffenen Werts endet so. Der fremde Bestand steht im Log.
+     *
+     * @spec SPEC-441 Nr. 1 b) fehlendes Ende in der Vorschau
+     * @spec SPEC-300 Nr. 5
+     * @spec SPEC-388 Nr. 1 d) MissingInput
+     */
+    @Test
+    fun `ein fehlendes oder fremdes Ende einer Beziehung ergibt MissingInput`() {
+        val changes = listOf(
+            PlannedChange(listOf(PlannedObjectChange(team, null, emptyMap())), emptyList()),
+            PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), listOf(firstId, secondId).map {
+                PlannedRelationChange(RelationRef("member", createdId, it), null, RelationState(false))
+            }),
+        )
+        for (change in changes) for (row in listOf(null, second.copy(tenantId = TenantId("anderer")))) {
+            replacedSecond = { row }
+            val log = storeLog {
+                assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, change, selection))
+            }
+            assertEquals(if (row == null) emptySet() else setOf(StoreAnswers.FOREIGN_ROW), log.toSet())
+        }
+        val unrelated = PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), emptyList())
+        val pending = PreviewSelection(emptySet(), setOf(points), BUDGET)
+        replacedSecond = { null }
+        assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, unrelated, pending), "ausstehender Wert")
+        replacedSecond = { it }
+        assertTrue(values(preview.preview(tx, tenant, unrelated, pending)).entries.isEmpty())
+        for (change in changes) values(preview.preview(tx, tenant, change, selection))
+    }
+
+    /**
+     * A5: Der Wert ist von der Änderung nicht betroffen, aber eine Eingabe an seinem Pfad ist offen. Mit heiler Sicht
+     * steht er als ausstehend im Ergebnis. Liefert die Sicht die Seite der Beziehungen umgekehrt oder ein Objekt mit
+     * anderer Kennung, endet die Vorschau, statt den Wert auszulassen.
+     *
+     * @spec SPEC-441 Nr. 1 a) vertragswidrige Lesesicht bei der Prüfung auf Vorteile
+     * @spec SPEC-461 Nr. 6
+     */
+    @Test
+    fun `ein ausstehender Wert an einem gescheiterten Pfad endet mit POLICY_UNAVAILABLE`() {
+        val pending = pendingPreview(PreviewSelection(emptySet(), setOf(points), BUDGET))
+        val entry = values(pending()).entries.single()
+        assertEquals(points to true, entry.ref to entry.pending)
+
+        replacedPage = { it.reversed() }
+        val page = runCatching { pending() }
+        replacedPage = { it }
+        replacedSecond = { it.copy(id = unknownId) }
+        val renamed = runCatching { pending() }
+        assertAll(listOf("umgekehrte Seite" to page, "andere Kennung" to renamed).map { (name, result) ->
+            { assertEquals(ErrorCode.POLICY_UNAVAILABLE,
+                (result.exceptionOrNull() as? BlfException)?.code, "$name: $result") }
+        })
+    }
+
+    /** Vorschau zu einer Anlage ohne Bezug zu `points`, während `score` an `second` offene Urheber trägt. */
+    private fun pendingPreview(selection: PreviewSelection): () -> PreviewResult {
+        val jobs = object : RecalculationStore by NoOpenJobs {
+            override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>) = listOf(
+                OpenInputCause(tenantId, UUID(2, 1), secondId, "score", null, null, secondId, 1, null,
+                    CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()), null),
+            ).filter { it.objectId in objectIds }
+        }
+        val preview = RuleGraphCalculationPreview(
+            RuleStands(catalog, ProcessDeclarations(emptyList())), catalog, InMemoryObjects(InMemoryState()),
+            UnusedRelations, jobs, { _, _, _ -> View() }, { _, _, relations -> relations.map { false } },
+        )
+        val unrelated = PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), emptyList())
+        return { preview.preview(tx, tenant, unrelated, selection) }
+    }
+
+    /** Die Seite, die die Lesesicht zu den Beziehungen liefert. */
+    private var replacedPage: (List<ViewRelation>) -> List<ViewRelation> = { it }
+
+    /** Die Antwort der Lesesicht zu `second`. */
+    private var replacedSecond: (ObjectInstance) -> ObjectInstance? = { it }
 
     /**
      * Mit dem gemeldeten Aufwand bleibt die Vorschau ausführbar. Ein Schritt weniger ergibt `LimitExceeded`.
@@ -370,7 +455,8 @@ class RuleGraphCalculationPreviewTest {
         override val scope = TransactionScope.Tenant(tenant)
         override val transaction: Transaction = tx
 
-        override fun find(typeId: String, objectId: UUID) = objects[typeId to objectId]
+        override fun find(typeId: String, objectId: UUID) =
+            objects[typeId to objectId]?.let { if (it.id == secondId) replacedSecond(it) else it }
 
         override fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance> =
             throw UnsupportedOperationException()
@@ -388,7 +474,8 @@ class RuleGraphCalculationPreviewTest {
             relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int,
         ): List<ViewRelation> = matching(relationTypeId, nodeId, end)
             .filter { after == null || it.relationId.toString() > after.toString() }
-            .sortedBy { it.relationId.toString() }.take(limit).map { ViewRelation(it, it.targetId in dormant) }
+            .sortedBy { it.relationId.toString() }.take(limit)
+            .map { ViewRelation(it, it.targetId in dormant) }.let(replacedPage)
 
         private fun matching(relationTypeId: String, nodeId: UUID, end: RelationEnd) = edges.filter {
             it.relationTypeId == relationTypeId && nodeId == if (end == RelationEnd.SOURCE) it.sourceId else it.targetId

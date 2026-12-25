@@ -717,3 +717,37 @@ Datenhaltung nach der Abweisung, den Urheber im Ereignis und den Logeintrag je �
 `blf-model-tests` hält die Zeichenklassen der Angabe, `ChainedAuditWriterTest` dieselben im Audit-Ereignis. Grenze: Die
 Doubles sperren nicht; das Zurückrollen der Belegungen in PostgreSQL hält `OperatorBindingPostgresTest`.
 · seit slice-602
+
+## Antworten der Speicher an den Objektpfaden
+
+`StoreAnswersTest` in `blf-engine` führt Objektports und Prozessbefehle über Doubles, die vertragswidrig antworten:
+Seiten außer der Ordnung, mit doppelter Kennung oder fremder Art, Objekte anderer Kennung, jede Verletzung an jeder
+schreibenden Operation, Zeilen eines anderen Mandanten und Relationen ohne Ende. `CheckedStoresTest` prüft dieselben
+Regeln an den Speichern selbst, mit den Lesungen je Seite, und die Wirkung eines gescheiterten Pfads allein beim Lesen.
+`RecalculationMissingEndTest` hält Neuberechnung und Anlage der Aufträge, `RuleGraphCalculationPreviewTest` und
+`MutationReadViewTest` die Lesesicht. In `blf-testing` belegt `ModelRightsGuardContractTest` die Abweisung am
+ausgelieferten Rechtevergleich und `RecalculationBlockJobsTest` ein verlorenes Compare-and-Set eines Vermerks.
+`PendingValueRightsTest` führt denselben Rechtevergleich an einem Pfad, dessen Zielwert noch aussteht: Eine umgekehrte
+Seite und ein Objekt anderer Kennung enden mit `POLICY_UNAVAILABLE`, ein Fehler der Auswertung am Pfad hält die Änderung
+nicht an. `CandidateReadStandTest` führt den Prozessschritt über solche Antworten, `EngineObjectWriterTest`,
+`RecalculationCatchupTest`, `CalculationBrokerRoleTest`, `RuleActivationWorkTest` und `ArchiveDeletionReplayTest` je
+ihren Dienst. Grenze: `typeOf`, die Einträge der Objektseiten und Zählungen tragen keinen Mandanten; fremde Zeilen
+dahinter hält der Isolationsvertrag des Adapters.
+· seit slice-434
+
+## Testbindung der Beispiele zur Komposition
+
+`BeispieleTest` in der Referenzanwendung führt die Beispiele der
+[Anleitung](../../docs/user/komposition.md) aus: Verdrahtung mit eigenem Typ, `SecretProvider` und
+`LookupKeyProvider` gegen ihre Verträge, Anlegen und Ändern einer Person mit wiederholter `commandId` und die Übergabe
+der Betreiberbindung zu Keycloak. Speicher ist der Tabellenbestand. Die Beispiele zur Hintergrundarbeit und zum Stand
+der Prozesse führt `make e2e-embedded` in `NeuberechnungTest` und `ProzessTest` aus. Grenze: Kein Lauf vergleicht den
+Ausschnitt in der Anleitung mit der Datei; das hält das Review.
+· seit slice-742
+
+## Testbindung der Freigeberschlüssel
+
+`TenantAllowlistInputTest` in `blf-catalog` prüft an der Übernahme über den Aufbau im Speicher den Urheber im Ereignis,
+den Logeintrag je Übergabe und die ausgeschlossenen Zeichen von `keyId` und `principal`, danach eine Aktivierung gegen
+den bisherigen Stand. Das Audit des Aufbaus weist ein Ereignis ab, das `AuditJson.requireAppendable` nicht zulässt.
+· seit slice-782

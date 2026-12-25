@@ -39,7 +39,6 @@ import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
-import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -58,7 +57,7 @@ import java.util.UUID
 
 /** Create/Update des Objektports. Modellrelevante Eingaben erfordern die produktive Vorschau und werden abgewiesen. */
 class EngineObjectWriter(
-    private val objects: ObjectStore,
+    objects: ObjectStore,
     private val catalog: CatalogView,
     events: EventWriter,
     clock: Clock,
@@ -72,6 +71,7 @@ class EngineObjectWriter(
     private val standCauses: StandCauseStore? = null,
     private val pseudonymForms: PseudonymVersionForms? = null,
 ) : ObjectWriter {
+    private val objects = objects.checked()
     internal val effects = ObjectWriteEffects(
         events, clock, eventIds, recalculation,
     )
@@ -432,7 +432,6 @@ class EngineObjectWriter(
                 }
             }
         } catch (failure: StoreViolation) {
-            if (failure.code != StoreViolationCode.UNIQUENESS_VIOLATED) throw failure
             val code = ErrorCode.UNIQUENESS_VIOLATED
             val attribute = snapshot.propertyDefinitions.firstOrNull { it.attributeId == failure.attributeId }
             throw BlfException(code, attribute?.let { "properties.${it.attributeId}" } ?: code.name)

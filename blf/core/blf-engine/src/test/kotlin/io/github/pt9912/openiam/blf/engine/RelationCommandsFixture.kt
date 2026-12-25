@@ -159,7 +159,8 @@ internal abstract class RelationCommandsFixture {
         ) = page(after) { it.relationTypeId == relationTypeId && it.targetId == targetId }
 
         private fun page(after: UUID?, matches: (RelationInstance) -> Boolean): List<RelationInstance> =
-            if (after != null) emptyList() else relationRows.values.filter(matches).sortedBy { it.relationId }
+            if (after != null) emptyList()
+            else relationRows.values.filter(matches).sortedBy { it.relationId.toString() }
 
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
     }

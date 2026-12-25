@@ -33,9 +33,11 @@ class RecalculationScheduler(
     private val ids: () -> UUID = UUID::randomUUID,
     private val trackOpenInputs: Boolean = false,
     private val commandRights: RecalculationRightsSource? = null,
-    private val relations: RelationStore? = null,
+    relations: RelationStore? = null,
     private val brokerScheduling: Boolean = false,
 ) {
+    private val relations = relations?.checked()
+
     /** Die neutrale Komposition weist rechtewirksame Befehle ohne vollständige Vorschau ab. */
     internal fun changesModelInput(tx: Transaction, before: ObjectInstance?, after: ObjectInstance): Boolean {
         val attributes = commandRights?.let { LoadRejections.model { it.current(tx, after.tenantId) } }

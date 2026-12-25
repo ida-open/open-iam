@@ -11,24 +11,29 @@ import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import java.util.UUID
 
 internal data class ReadObject(val typeId: String, val id: UUID)
 
 /**
  * Aufgelöster Pfad für die reine Auswertung ohne Store-Zugriff. [edgeStands] sind die durchlaufenen Kantenmengen, bei
- * [failure] die bis dahin gelesenen.
+ * [failure] die bis dahin gelesenen. [failure] ist eine `BlfException` oder `TransactionFailed` und wirkt erst, wenn
+ * die Auswertung den Pfad liest (SPEC-461 Nr. 6).
  */
 internal data class ResolvedRelationPath(
     val targets: List<ObjectInstance>,
     val inputBytes: Long,
-    val failure: BlfException? = null,
+    val failure: RuntimeException? = null,
     val uuidAttributes: Set<String> = emptySet(),
     val collectionEnd: SchemaSnapshot? = null,
     val edgeStands: Set<StandKey.Edges> = emptySet(),
 )
 
-/** Liest die Schritte eines typgeprüften Pfads im Mandanten der Auswertung; eine Beziehung aus [excluded] fehlt. */
+/**
+ * Liest die Schritte eines typgeprüften Pfads im Mandanten der Auswertung; eine Beziehung aus [excluded] fehlt.
+ * [objects] und [relations] liefern allein Zeilen dieses Mandanten in der Ordnung ihres Vertrags ([checked]).
+ */
 internal class RelationExpressionReads(
     private val tx: Transaction,
     private val stands: RuleStands,
@@ -41,18 +46,18 @@ internal class RelationExpressionReads(
     val pathObjects: Set<ReadObject> get() = touched.toSet()
     val pathRelations: Set<RelationRef> get() = followed.toSet()
 
-    /** Begrenztes Vorablesen in Ausdrucksreihenfolge. Der Evaluator meldet den Fehler beim Zugriff auf den Pfad. */
+    /**
+     * Begrenztes Vorablesen in Ausdrucksreihenfolge, ein Eintrag je Pfad. Der Evaluator meldet den Fehler beim Zugriff
+     * auf den Pfad. Ein gescheiterter Pfad verbraucht nichts von der Grenze der übrigen (SPEC-461 Nr. 6).
+     */
     fun resolve(start: ObjectInstance, paths: List<List<String>>): Map<List<String>, ResolvedRelationPath> {
         if (paths.isEmpty()) return emptyMap()
         val prefetch = ExpressionBudget()
         prefetch.input(start, stands.uuidAttributes(start.typeId))
-        val image = linkedMapOf<List<String>, ResolvedRelationPath>()
-        for (path in paths) {
-            val result = resolveOne(start, path, prefetch)
-            image[path] = result
-            if (result.failure != null) break
+        return paths.associateWith { path ->
+            val used = prefetch.used()
+            resolveOne(start, path, prefetch).also { if (it.failure != null) prefetch.restore(used) }
         }
-        return image
     }
 
     private fun resolveOne(
@@ -102,6 +107,8 @@ internal class RelationExpressionReads(
             )
         } catch (failure: BlfException) {
             ResolvedRelationPath(emptyList(), inputBytes, failure, edgeStands = edgeStands)
+        } catch (failure: TransactionFailed) {
+            ResolvedRelationPath(emptyList(), inputBytes, failure, edgeStands = edgeStands)
         }
     }
 
@@ -113,7 +120,6 @@ internal class RelationExpressionReads(
         var count = 0
         do {
             val page = store.bySource(tx, source.tenantId, definition.relationId, source.id, after, pageSize)
-            if (page.size > pageSize || page.any { it.relationId == after }) invalidPath()
             count += page.size
             if (definition.max?.let { count > it } == true) invalidPath()
             yieldAll(page)
@@ -121,21 +127,12 @@ internal class RelationExpressionReads(
         } while (page.size == pageSize)
     }
 
+    /** Ohne Zielobjekt endet der Versuch ohne Wirkung und wird wiederholt (SPEC-441 Nr. 1 b)). */
     private fun readTarget(
-        source: ObjectInstance,
-        definition: RelationDefinition,
-        edge: RelationInstance,
-    ): ObjectInstance {
-        if (edge.tenantId != source.tenantId || edge.sourceId != source.id ||
-            edge.relationTypeId != definition.relationId
-        ) invalidPath()
-        val target = objects.find(tx, source.tenantId, definition.targetTypeId, edge.targetId, forUpdate = false)
-            ?: invalidPath()
-        if (target.tenantId != source.tenantId || target.id != edge.targetId ||
-            target.typeId != definition.targetTypeId
-        ) invalidPath()
-        return target
-    }
+        source: ObjectInstance, definition: RelationDefinition, edge: RelationInstance,
+    ): ObjectInstance =
+        objects.find(tx, source.tenantId, definition.targetTypeId, edge.targetId, forUpdate = false)
+            ?: throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
 
     private companion object {
         const val PAGE_SIZE = 128

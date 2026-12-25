@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
@@ -27,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
@@ -80,10 +82,17 @@ internal class CalculationBrokerRoleTest {
     )
     private val intake: BrokerMessageIntake
 
+    /** Objekte des Nachrichteneingangs; [answer] ändert, was der Speicher zu einer Kennung liefert. */
+    private var answer: (ObjectInstance?) -> ObjectInstance? = { it }
+    private val sources = object : ObjectStoreReads by world.objects {
+        override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
+            answer(world.objects.find(tx, tenantId, typeId, objectId, forUpdate))
+    }
+
     init {
         val lifecycle = LifecycleWorkAdmission().apply { transitionTo(LifecycleState.INITIALIZING) }
         val roles = mapOf(BrokerKernelRole.RECALCULATION to
-            CalculationBrokerRole(world.counters, world.tenants, world.objects, scheduler))
+            CalculationBrokerRole(world.counters, world.tenants, sources, scheduler))
         intake = BrokerMessageIntake(BrokerIntakeBinding(INSTALLATION, declarations, InitializationRequest(), roles),
             world.memoryUnitOfWork, world.outbox, { NOW }, observability, lifecycle)
         MemoryBroker(intake, null).use { broker ->
@@ -204,6 +213,21 @@ internal class CalculationBrokerRoleTest {
         assertEquals(IntakeResult.RETRY, receive(message))
         assertTrue(world.state.jobs.isEmpty())
         assertNull(world.state.openCauses.single().jobs)
+    }
+
+    /**
+     * R12: Liefert der Speicher zum geänderten Objekt die Zeile eines anderen Mandanten, gilt es als fehlend: Die
+     * Eingabe ist ohne Auftrag erledigt und die Nachricht quittiert.
+     *
+     * @spec SPEC-300 Nr. 5 fremde Zeile am Nachrichteneingang
+     */
+    @Test
+    fun `die Zeile eines anderen Mandanten legt am Nachrichteneingang keinen Auftrag an`() {
+        val message = update(TENANT, OBJECTS.source, expected = 1, actor = "change")
+        answer = { it?.copy(tenantId = FOREIGN) }
+        assertEquals(IntakeResult.ACKNOWLEDGE, receive(message))
+        assertTrue(world.state.jobs.isEmpty())
+        assertTrue(world.state.openCauses.isEmpty())
     }
 
     private fun seed(tenant: TenantId, ids: GraphIds) = world.memoryUnitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->

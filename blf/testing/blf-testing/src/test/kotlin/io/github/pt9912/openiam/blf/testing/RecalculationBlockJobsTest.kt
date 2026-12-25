@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -8,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.testing.BlockBaselineWorld.Companion.causes
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Aufträge, die zu einem Vermerk beitragen, und unbekannte Urheber auf dem Weg des Läufers bis zu Wert, Vermerk,
@@ -37,6 +40,69 @@ internal class RecalculationBlockJobsTest {
 
     private fun BlockBaselineWorld.rejections() =
         world.state.audit.filter { it.outcome == "REJECTED" }.map { it.reasonCode }
+
+    /**
+     * V1: Das Compare-and-Set eines Vermerks geht einmal verloren, beim Anlegen, beim Ersetzen durch einen weiteren
+     * Auftrag, beim Entfernen nach einer bestandenen Prüfung und beim Löschen des Objekts. Der erste Versuch schreibt
+     * nichts, der zweite gelingt; der ersetzte Vermerk führt beide Aufträge mit ihren Urhebern.
+     *
+     * @spec SPEC-441 Nr. 6 d) `false` ist CONFLICT mit Wiederholung
+     */
+    @Test
+    fun `ein verlorenes Compare-and-Set eines Vermerks wird wiederholt`() {
+        val put = world().apply { verdict = advantage; lostBlockWrites = 1 }
+        assertEquals(JobOutcome.COMPLETED, put.calculate(first, creator))
+        assertEquals(1 to 2, put.lostSoFar to put.checked.size)
+        assertEquals(UndeterminedValue to 1L, put.value() to checkNotNull(put.block()).version)
+        assertEquals(listOf("OWN_ADVANTAGE_REJECTED"), put.rejections())
+
+        val replaced = world(blocked = true).apply { verdict = advantage }
+        val known = RecalculationBlockJob(first, causes("erste"))
+        val seeded = replaced.seedBlock(old, causes("erste"), listOf(known))
+        replaced.lostBlockWrites = 1
+        assertEquals(JobOutcome.COMPLETED, replaced.calculate(second, causes("zweite")))
+        assertEquals(1 to 2, replaced.lostSoFar to replaced.checked.size)
+        val block = checkNotNull(replaced.block())
+        assertEquals(listOf(known, RecalculationBlockJob(second, causes("zweite"))), block.jobs)
+        assertEquals(causes("erste", "zweite") to seeded.version + 1, block.causes to block.version)
+        assertEquals(listOf("OWN_ADVANTAGE_REJECTED"), replaced.rejections())
+
+        val removed = world(blocked = true)
+        removed.seedBlock(old, rewritten = true)
+        removed.verdict = RightsCheck.Allow(setOf(0))
+        removed.lostBlockWrites = 1
+        assertEquals(JobOutcome.COMPLETED, removed.calculate(first, creator))
+        assertEquals(1, removed.lostSoFar)
+        assertEquals(new, removed.value())
+        assertNull(removed.block())
+
+        val deleted = world()
+        deleted.seedBlock(old)
+        deleted.lostBlockWrites = 1
+        deleted.delete()
+        assertEquals(1, deleted.lostSoFar)
+        assertNull(deleted.value())
+        assertNull(deleted.block())
+    }
+
+    /**
+     * V2: Geht das Entfernen des Vermerks bei jedem Versuch der Löschung verloren, endet sie nach der Höchstzahl ohne
+     * Wirkung.
+     *
+     * @spec SPEC-441 Nr. 6 d)
+     * @spec SPEC-441 Nr. 2 e) Ergebnis nach TRANSACTION_MAX_ATTEMPTS
+     */
+    @Test
+    fun `ein stets verlorenes Compare-and-Set beim Loeschen ist PERSISTENCE_UNAVAILABLE`() {
+        val test = world()
+        val block = test.seedBlock(old)
+        test.lostBlockWrites = 100
+        val failure = assertThrows<BlfException> { test.delete() }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(ObjectComponent.TRANSACTION_MAX_ATTEMPTS, test.lostSoFar)
+        assertEquals(old to block, test.value() to test.block())
+        assertTrue(test.world.state.audit.isEmpty() && test.world.state.outbox.isEmpty())
+    }
 
     /**
      * Gewinn und überschrittene Grenze machen den Wert unbestimmt, legen den Vermerk mit dem Auftrag und seinen
