@@ -54,7 +54,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Ausfall des Tresors:** `PSEUDO-E2E-018` (a) bis (f), `PSEUDO-E2E-019` (a) bis (k), `PSEUDO-E2E-022` (e), (f)
-      und (h) und der Tresorausfall in `PSEUDO-E2E-007` laufen; T1 bis T14 sind grün, ihre Mutationen rot.
+      und (h) und der Tresorausfall in `PSEUDO-E2E-007` laufen; T1 bis T14 und T19 sind grün, ihre Mutationen rot.
 - [ ] **Policy nicht auswertbar:** `PSEUDO-E2E-018` (g) bis (i), `PSEUDO-E2E-022` (b) und der Teil von `POL-E2E-034`
       dazu laufen; T15 bis T17 sind grün, ihre Mutationen rot. T18 läuft über beide Punkte.
 - [ ] **Dokumentation:** Die Betreiberdokumentation nennt, was bei einem Ausfall des Tresors weiterläuft, welche
@@ -132,12 +132,13 @@ Träger: U ist ein Fall in `open-iam-provisioning` in `make test`, E der Lauf mi
 | T16 Policy, ohne Entzug | U, `PSEUDO-E2E-018` (i) | kein Aufruf, kein Zähler, `RETRYABLE` | wie T15 |
 | T17 Policy, Entzug allein | U, `PSEUDO-E2E-022` (b), `POL-E2E-034` | Entzug wirkt, nie `VERIFIED`, solange die Policy fehlt; danach `VERIFIED` ohne schreibenden Aufruf | Entzug fragt die Policy |
 | T18 Kein Klartext | E, `PSEUDO-E2E-018`, `PSEUDO-E2E-019` | Scanner findet in Auftrag, Audit und Log keinen Klartext | Fehlertext nennt den Wert |
+| T19 Schlüssel widerrufen oder kompromittiert | U, wie T8 mit unverändertem Attribut: `sealKeyId` trägt `revokedAt` bzw. `compromisedFrom`, Provider und Tresor antworten; danach neu gesiegelt nach `REKEY_VAULT` | Entzüge einmal und gelesen, `open` nicht gerufen, nie `VERIFIED`, `RETRYABLE` nach `SPEC-239` Nr. 2 c), nicht `MAPPING_VIOLATION`; nach dem neuen Siegeln `VERIFIED` | Klartext unter dem gesperrten Schlüssel geöffnet; Zustand gilt als dauerhaft (`REFUSED`) |
 
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
 |---|---|
-| Ursache | Provider · Tresor in der Datenhaltung · ganze Datenhaltung · Policy · ein Schlüssel von mehreren |
+| Ursache | Provider · Tresor in der Datenhaltung · ganze Datenhaltung · Policy · ein Schlüssel von mehreren · Schlüssel widerrufen oder kompromittiert |
 | Dauer | vorübergehend · über die Höchstzahl hinaus · mit Wiederaufnahme danach |
 | Auftrag | Entzug allein · neben Änderung · neben neuer Zuordnung · Löschen · ohne Entzug |
 | Antwort auf den Entzug | gelesen · Timeout mit · ohne Wirkung · bleibt sichtbar · abgewiesen |

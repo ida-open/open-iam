@@ -172,11 +172,11 @@ Stelle in der Tabelle darunter
 - `restrictedToReadable`, `POLICY_QUERY_SCAN_SIZE` und Prüfwerte (`SPEC-300` Nr. 5, `SPEC-387` Nr. 7) — die Slices,
   die diese Ports bauen; heute hat keiner eine Umsetzung.
 - Die Lesesicht im Entscheidungsweg der Policy (`ModelPath` und `ModelEvaluation` in `blf-policy`) —
-  [slice-762](../open/slice-762-fremde-zeilen-in-policy-und-neuberechnung-verwerfen.md), nach diesem; dieser Slice
+  [slice-762](../open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md), nach diesem; dieser Slice
   filtert die
   Lesesicht allein in `MutationReadView`.
 - Aufträge, Vermerke und offene Urheber eines anderen Mandanten aus `RecalculationStore` —
-  [slice-762](../open/slice-762-fremde-zeilen-in-policy-und-neuberechnung-verwerfen.md); sie sind keine Objektpfade.
+  [slice-762](../open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md); sie sind keine Objektpfade.
 - Keine Fälle zu Zeilen, die kein Befehl der Spezifikation erreicht (nicht erreichbar, gleichwertig) — sie stehen mit
   Begründung in slice-334 §3.
 - Kein Anheben einer Untergrenze — das tut slice-334 nach der Sperrklinke.
@@ -256,7 +256,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Grenze zu R10:** Der Fall gilt allein, wo die Engine das Objekt selbst liest. Zwischenobjekte eines Beziehungswegs
 der Policy liest niemand; `SPEC-441` Nr. 1 b) verlangt es nicht. Was `blf-policy` selbst liest, trägt
-[slice-762](../open/slice-762-fremde-zeilen-in-policy-und-neuberechnung-verwerfen.md). `MutationReadView` verwirft
+[slice-762](../open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md). `MutationReadView` verwirft
 fremde
 Zeilen und liest für niemanden zusätzlich.
 

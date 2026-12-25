@@ -21,15 +21,15 @@ Happy nach
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
-**Berührte Spec-Stellen:** `SPEC-236` Nr. 5 und Nr. 8 · `SPEC-239` · `SPEC-300` · `SPEC-348` · `SPEC-382` · `SPEC-441` ·
-`SPEC-443` · `SPEC-484` · `ARC-061` · `ARC-089`
+**Berührte Spec-Stellen:** `SPEC-236` Nr. 3, 5, 6 und 8 · `SPEC-237` Nr. 5 · `SPEC-239` · `SPEC-300` · `SPEC-348` ·
+`SPEC-382` · `SPEC-441` · `SPEC-443` · `SPEC-484` · `ARC-061` · `ARC-089`
 Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-247`
 — gelesen, nicht geändert.
 
 **Verantwortlich:** —
-**Autor:** Codex (Planner). **Datum:** 2026-12-09.
+**Autor:** Codex (Planner). **Datum:** 2026-12-09; fortgeschrieben 2026-12-25.
 
 ---
 
@@ -64,13 +64,16 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `request`, `read`, `decide` und `execute` erreichen in der Basiskomposition die Kernimplementierung.
-      Der produktive Pfad hält Mandant, Rechte je Attribut, `requestedBy`, Vier-Augen-Regel und Prüfreihenfolge.
+      Der produktive Pfad hält Mandant, Rechte je Attribut, `requestedBy`, Vier-Augen-Regel und Prüfreihenfolge (G1 bis
+      G3, G7).
 - [ ] `commandId` für `request` und `decide`, persistierter Ablauf ab `expiresAt`, genau eine erfolgreiche
       Ausführung unter konkurrierenden Aufrufen und `REIDENTIFICATION` in der jeweiligen Transaktion sind
-      im gezielten Kern- und PostgreSQL-Fall belegt. Klartext bleibt allein in der erfolgreichen Antwort.
+      im gezielten Kern- und PostgreSQL-Fall belegt. Klartext bleibt allein in der erfolgreichen Antwort (G4 bis G6, G8,
+      G11, G13, G14).
 - [ ] Die Kernprobe unterscheidet fehlende Leserechte, stabile Attribute, fehlenden Tresoreintrag, vernichteten
-      Schlüssel und Ausfall der Auflösung, dort getrennt nach R1 und R2 in §3. Der folgende Szenario-Slice kann den
-      realen Port anbinden.
+      Schlüssel und Ausfall der Auflösung, dort getrennt nach R1 und R2 in §3 (G9, G10, G12, R1, R2). Der folgende
+      Szenario-Slice kann den realen Port anbinden.
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -112,6 +115,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `RecordStore` und `UnitOfWork` | anbinden | Bedingte Zustandswechsel und Commit vor Ausgabe |
 | Basiskomposition | anbinden | Objekt-, Schlüssel-, Tresor- und Auditpfad |
 | PostgreSQL-Durchstich | erweitern | Gezielte Fälle aus `PSEUDO-E2E-006` und `SEC-24` |
+| `DdlFixtureQuellen.kt`, Migrationspaar unter `src/integration/fixtures/ddl/`, `NeutralesUpgradeIntegrationTest.kt`, `ReferenzschemaTest.kt` | update | `blf_reidentification_grant` im Bestand (G13) |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | Tabelle der Freigaben nachrüsten |
+| `docs/user/pseudonymisierung.md` | update | Abschnitt „Einen Klartext zurückführen“ gegen den Bau prüfen; Codes bei gesperrtem Schlüssel und gelöschtem Objekt |
+| `ReidentificationScenarios.kt`, `ReidentificationFixture` (`blf-testing`) | update | Kommentar an `deleteObject` („legt die Fixture nicht fest“) nennt `SPEC-239` Nr. 4 c) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 - `request` erzeugt `REQUESTED`; ein zulässiges `APPROVE` setzt eine neue Frist ab der Freigabe. Die andere
@@ -121,6 +128,47 @@ Aussagen-Berührung steht hier gar nicht.
   Signalisierter Verlust von Schlüssel oder Eintrag bleibt vom technischen Ausfall unterscheidbar. Fehlerpfade
   behalten den Freigabezustand mit Ausnahme von `EXPIRED`. Benutze den bestehenden Auditvertrag und liefere Werte
   ausschließlich nach erfolgreichem Commit. Die Antwort von `execute` ist außerhalb des Command-Ledgers.
+**Matrix** (A fordert an, B gibt frei, C hat keine Berechtigung; T ist ein `TOKENIZED`-, D ein
+`DETERMINISTIC`-Attribut; R1 und R2 stehen unten):
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| G1 | A fordert an, B gibt frei, A führt aus; mit und ohne eingebundene Identitätsverwaltung; Wert im gemeinsamen Schreibweg gespeichert | Klartext genau einmal in der Antwort; `USED`; je Phase ein Ereignis `REIDENTIFICATION` mit `grantId`, Zweck und Attributkennungen | Unit, E2E | Phase ohne Ereignis; Wert im Ereignis |
+| G2 | `request` und `execute` ohne Berechtigung; ohne Leserecht auf eines von zwei Attributen; `decide` ohne Berechtigung; `read` durch C | je `ACCESS_DENIED`, Ereignis mit `REJECTED` bei `request`, `decide` und `execute`; keine Freigabe bzw. Zustand unverändert; Provider und Tresor nicht gerufen | Unit | Leserecht nur am ersten Attribut geprüft; Tresor vor der Berechtigung gerufen |
+| G3 | `APPROVE` durch A; mit Identitätsverwaltung durch einen zweiten Principal derselben Person, ohne Zuordnung und mit nicht aktiver Person; `REJECT` durch A | `REIDENTIFICATION_DENIED`; ebenso; `IDENTITY_CONTEXT_MISSING`; `ACCESS_DENIED`; `REJECT` gelingt | Unit; zweiter Principal derselben Person auch E2E | allein `principalId` verglichen; Person nicht verglichen; Regel auch bei `REJECT` |
+| G4 | Uhr kurz vor `expiresAt`, genau darauf und danach, je bei `REQUESTED` und `APPROVED`, für `read`, `decide` und `execute`; danach Uhr zurückgestellt; Aufruf ohne Berechtigung nach Ablauf | davor gültig; ab `expiresAt` `EXPIRED` gespeichert, `REIDENTIFICATION_GRANT_INVALID`; bleibt nach dem Zurückstellen; ohne Berechtigung `ACCESS_DENIED`, Zustand unverändert | Unit | `<=` statt `<`; Ablauf mit der Abweisung zurückgerollt; Frist vor der Berechtigung geprüft |
+| G5 | zwei gleichzeitige `execute` derselben Freigabe | genau einer liefert Klartext, der andere `REIDENTIFICATION_GRANT_INVALID`; ein Ereignis mit `EXECUTED` | Integration oder E2E | `USED` ohne Vergleich mit `APPROVED` gesetzt |
+| G6 | Commit von `execute` endet a) mit unbekanntem Ausgang, b) scheitert am Audit | `PERSISTENCE_UNAVAILABLE`, kein Klartext; b) Freigabe bleibt `APPROVED` | Unit | Antwort vor dem Commit gebildet und geliefert |
+| G7 | `execute` durch B; unbekannte `grantId`; `grantId` eines anderen Mandanten; `REQUESTED`, `REJECTED`, `USED` | die ersten drei `ACCESS_DENIED`, nicht unterscheidbar; die übrigen `REIDENTIFICATION_GRANT_INVALID` | Unit | Zustand vor dem Anfordernden geprüft; Mandant nicht verglichen |
+| G8 | `request` und `decide` mit derselben `commandId`: gleicher Inhalt, anderer Inhalt, unzulässige Form; `execute` danach | dieselbe `grantId` bzw. kein zweiter Übergang; `COMMAND_ID_CONFLICT`; `SCHEMA_VALIDATION_FAILED` vor der Berechtigung; im Command-Ledger steht kein Klartext | Unit | zweite Freigabe; Antwort von `execute` aufgezeichnet |
+| G9 | `sealKeyId` ist a) ruhend (`retiredAt`), b) widerrufen, c) kompromittiert, b) und c) je allein nach `keys` und allein nach dem erfassten Stand, d) vernichtet; e) Tresoreintrag fehlt; f) `request` für D und für T zusammen mit D; g) Freigabe über zwei Attribute, eines nach b), eines nach e) | a) Klartext; b) und c) `PSEUDONYMIZATION_UNAVAILABLE`, `open` nicht gerufen; d) und e) `REIDENTIFICATION_NOT_POSSIBLE`; f) `REIDENTIFICATION_NOT_POSSIBLE`, keine Freigabe; g) `REIDENTIFICATION_NOT_POSSIBLE`, kein Klartext; b) bis e) und g) Freigabe bleibt `APPROVED` | Unit | Schlüsselzustand nicht geprüft; allein eine der beiden Quellen gelesen; ruhender Schlüssel abgewiesen; vorübergehender Grund geht vor; ein Attribut allein geliefert |
+| G10 | nach der Freigabe a) Objekt gelöscht, sein Token trägt auch ein zweites Objekt, b) Attribut geleert, c) Attribut mit neuem Wert | a) `OBJECT_NOT_FOUND`; gilt `pseudonym.reidentify.request` oder das Lesen allein am Objekt, `ACCESS_DENIED`; b) `REIDENTIFICATION_NOT_POSSIBLE`; a) und b) Freigabe `APPROVED`; c) der heutige Wert | Unit | Form aus der Freigabe oder allein über das Token gelesen; a) mit `REIDENTIFICATION_NOT_POSSIBLE`; Löschen ändert die Freigabe; früherer Wert geliefert |
+| G11 | `REIDENTIFICATION_GRANT_TTL` 59 s, 1 min, 24 h, 24 h und 1 s; ohne Angabe | Ränder außerhalb `PSEUDONYMIZATION_CONFIGURATION_INVALID` am Start; sonst übernommen; 1 h | Unit | Grenze nicht geprüft |
+| G12 | je eine erfolgreiche und eine abgewiesene Ausführung mit Beobachtungs-Adapter | `blf.reidentification.count` mit `purpose`, ohne Kennungen; kein Log und kein Trace mit Klartext | Unit | Kennung am Zähler; Wert im Log |
+| G13 | Bestand ohne `blf_reidentification_grant`: Migrationspaar, danach ein ganzer Ablauf; Löschen des Mandanten | Ablauf gelingt; die Zeilen des Mandanten sind danach entfernt, die eines anderen nicht | Integration | Paar fehlt; Tabelle im Löschlauf ausgelassen |
+| G14 | Objekt gelöscht, solange die Freigabe `REQUESTED` ist: `APPROVE` mit Berechtigung für den Typ und mit einer allein am Objekt; danach Uhr bis zur neuen Frist | mit Berechtigung für den Typ `APPROVED`, `expiresAt` neu ab `approvedAt`, danach `EXPIRED`; allein am Objekt `ACCESS_DENIED`, Zustand unverändert | Unit | `decide` weist wegen des gelöschten Objekts ab; Frist läuft ab `requestedAt` weiter |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-239` Nr. 1; `SPEC-484` Nr. 1: Berechtigungen, Leserecht je Attribut | G2 |
+| `SPEC-239` Nr. 2 und Nr. 7: Pfad des Auftrags, Lauf | Ausnahme: [slice-664](slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md); [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) |
+| `SPEC-239` Nr. 3 a), f), g); `SPEC-247` | G4, G11 |
+| `SPEC-239` Nr. 3 c); `SPEC-348`: Vier-Augen-Regel, entscheidende Handlung | G3 |
+| `SPEC-239` Nr. 3 d), e): einmal, Klartext allein in der Antwort | G1, G5, G6, G8, G12 |
+| `SPEC-239` Nr. 4: Abweisungen, Reihenfolge | G2, G7, G9, G10 |
+| `SPEC-239` Nr. 5: Audit | G1, G2; Scanner und ein Ereignis je Versuch: Ausnahme, [slice-168](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) |
+| `SPEC-239` Nr. 6: Metrik | G12 |
+| `SPEC-236` Nr. 3 b), Nr. 5 und Nr. 8; `SPEC-237` Nr. 5 | G9, R1, R2 |
+| `SPEC-484` Nr. 2, 5 und 8 | G8, G7 |
+| `SPEC-484` Nr. 3 und 4: Läufe | Ausnahme: [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
+| `SPEC-441` Nr. 6: Tabelle; Löschen des Mandanten | G13 |
+| [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Happy | G1 |
+| `SPEC-237` Nr. 5: widerrufener und kompromittierter Schlüssel | G9; Lauf `REKEY_VAULT`: Ausnahme, [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C4); Auftrag: Ausnahme, [slice-665](slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) (T19) |
+| `SPEC-239` Nr. 3 h): Freigabe nach dem Löschen, ihre Grenze | G10, G14 |
+| `SPEC-239` Nr. 4 a) und c): Bestehen des Objekts, geltender Stand, alle oder keines | G9, G10, G14 |
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
@@ -146,18 +194,25 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet, das Referenzschema übernimmt Erweiterungen des
-`blf-security`-Moduls und der Plan weist die realen Zugänge zu Policy, pseudonymisiertem Objekt, Tresor, Schlüsseln
-und Principal-Zuordnung aus. Der Fall ohne eingebundene Identitätsverwaltung verwendet den Principal aus dem
-Sicherheitskontext.
-Die produktiven Objekt- und Tresorwerte liefert
-[Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
-(erfüllt am 2026-12-23).
+**Start** (`next` → `in-progress`):
+[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/`; er ändert
+Schemaressource, DDL-Stände und Basiskomposition. Die Antworten des Architect stehen auf `main` in `SPEC-237` Nr. 5,
+`SPEC-239` Nr. 3 h) und Nr. 4 und `SPEC-241` Nr. 3. Der Nutzer gibt den Bau frei. Das
+[Planreview](../../../reviews/2026-12-25-slice-279-plan-review.md) ist eingearbeitet.
 
-**Rückführungen**
+**Berührungen:** [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+[slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern ebenfalls `blf-security`; mit
+[slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) gemeinsam ist allein das Öffnen eines
+Tresoreintrags, wer zuerst baut, legt es an.
+[slice-771](slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md),
+[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
+[slice-316](slice-316-explizite-archivabschaltung-anbinden.md) erzeugen DDL-Stände; wer später auf `main` geht, erzeugt
+sie neu.
 
-- `in-progress` → `next` (Zerlegung): Der produktive Weg verlangt eine zusätzliche allgemeine Objekt- oder
-  Schlüsselverarbeitung mit eigenem Lieferwert.
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Speicher mit Migrationspaar (G13), `request`, `read` und `decide` (G2 bis G4, G7,
+  G8, G11) gehen voraus; `execute` folgt mit G1, G5, G6, G9, G10, G12, R1 und R2.
 - `in-progress` → `open` (blockiert): Der Zugriff auf pseudonymisierte Objekte oder die Zuordnung für entscheidende
   Handlungen fehlt am Kernpfad und hat einen eigenen offenen Träger.
 

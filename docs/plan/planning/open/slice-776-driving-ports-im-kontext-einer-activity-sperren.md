@@ -47,7 +47,7 @@ die Ports sie abweisen.
   [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md).
 - `SEC-57` mit laufender Activity in `make e2e-embedded` —
   [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md), weil hier noch keine Activity läuft.
-- `ARCH-NEG-19` mit Regel, Beispiel und Regel im Testkit —
+- `ARCH-NEG-19` mit Regel, Beispiel und Prüfung im Testkit —
   [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md), nach
   [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md): Erst dort gibt es `ProcessActivity` und ein
   Modul mit einer Activity. Bis dahin hält das Review die Regel (`SPEC-082`); die Sperre zur Laufzeit wirkt unabhängig
@@ -115,8 +115,8 @@ Aussagen-Berührung steht hier gar nicht.
 | G4 | ein aus dem Kontext gestarteter Thread lebt weiter, nachdem `execute` zurückkehrte bzw. eine Ausnahme warf (je ein Lauf) | die Operation folgt ihrem Principal | Unit | Ende hebt allein den Eintrag des ersten Threads auf; Ende allein nach normaler Rückkehr |
 | G6 | alle Driving Ports nach `SPEC-279` Nr. 1 in `blf-api` und `open-iam-api`; alle Klassen der Module, die einen davon umsetzen | jede Operation ist als lesend oder ändernd eingeordnet; jede ändernde jeder Umsetzung endet aus dem Kontext mit `ACCESS_DENIED`. Der Fall wird rot bei einem Port ohne Einordnung, einer neuen Operation ohne Einordnung und einer Umsetzung ohne Fall in G1 | Unit, `referenzanwendung` | Umsetzung ohne Prüfung ergänzt; Operation aus der Einordnung entfernt |
 
-Die Prüfung steht in jeder Operation an erster Stelle, bei `runDue` vor der Prüfung von `work` und `scope` und vor
-`TenantRun`.
+Die Prüfung steht in jeder ändernden Operation unmittelbar nach der auf `NOT_INITIALIZED` und vor jeder anderen, bei
+`runDue` vor der Prüfung von `work` und `scope` und vor `TenantRun`.
 
 **Satztabelle:**
 
@@ -213,8 +213,8 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-api`, die Umsetzungen
-der Driving Ports, `open-iam-provisioning` und die Tests der Referenzanwendung.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-model`, die
+Umsetzungen der Driving Ports, `open-iam-provisioning` und die Tests der Referenzanwendung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
 [Register](../observations/README.md) zu wiederholen: `BEO-ALL/uebergebener-befund-ohne-traeger` und
