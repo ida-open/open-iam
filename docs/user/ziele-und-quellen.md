@@ -287,9 +287,10 @@ allein der Betreiber; eine Freigabe durch den Mandanten braucht es nicht.
 1. Übergeben Sie mit `OperatorBindingPort.apply` die Bindungen des Mandanten und nennen Sie die Bindung des Ziels in
    `removedBindingIds`. Weglassen allein entfernt nichts. Nennt dieselbe Übergabe eine andere Bindung mit derselben
    `targetId`, ist das ein Ersatz und kein Entfernen.
-2. Nennen Sie in derselben Übergabe mit `changedBy`, wer das Ziel entfernt. Empfohlen ist ein Principal, dem im
-   Mandanten eine Identität zugeordnet ist; das Framework prüft die Zuordnung nicht. Eine Kennung des Systems
-   (Aussteller `system`) genügt nicht.
+2. Nennen Sie in derselben Übergabe mit `changedBy`, wer das Ziel entfernt. Empfohlen ist der Principal, dem im
+   Mandanten die Identität der handelnden Person zugeordnet ist; das Framework prüft die Zuordnung nicht. Ohne sie
+   schließen spätere Prüfungen auf eigene Vorteile allein diesen Principal aus, nicht die Person mit ihren anderen
+   Konten. Eine Kennung des Systems (Aussteller `system`) genügt nicht.
 3. Streichen Sie das Ziel **danach** aus der
    [Zielkonfiguration der Komposition](komposition.md#zielsysteme-in-die-komposition-aufnehmen), auf allen Instanzen
    gleich. In der umgekehrten Reihenfolge scheitert die Initialisierung (`CONNECTOR_CONFIGURATION_INVALID`).
