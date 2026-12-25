@@ -138,6 +138,12 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|---|---|
 | O1 | Konfiguration mit `issuer` je mit Surrogat, U+FFFF, U+FDD0, U+0000, sonst gültig und mit `https` beginnend | `OIDC_CONFIGURATION_INVALID` bei der Initialisierung, kein Token wird angenommen | Unit | Prüfung entfällt; je Zeichenklasse entfällt |
 
+**Übergabe aus**
+[slice-805](../done/slice-805-weitere-beispiele-und-schaubilder-in-der-anleitung-zur-komposition.md)
+§6: `Anmeldung.kt` unter `beispiele/` der Referenzanwendung beginnt nach der Prüfung des Tokens. Der Slice hält
+Beispiel, Ausschnitt und Hinweis in `docs/user/komposition.md` gegen seinen Adapter und entscheidet, ob das Beispiel
+bleibt.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

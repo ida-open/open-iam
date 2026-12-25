@@ -131,7 +131,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Port, Worker, Werte und Metrik binden |
 | `referenzanwendung/src/test/` (`ReferenzschemaTest.kt`) | update | Tabelle im Sollbestand |
 | `referenzanwendung/src/durchstich/` | neu | Fälle mit PostgreSQL |
-| `docs/user/komposition.md` | update | „Den Mandanten eines Aufrufs bestimmen“: Port und Worker binden, mit Beispiel nach der Form aus [slice-742](../done/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md); das Beispiel zur Bindung selbst kommt aus [slice-805](../in-progress/slice-805-weitere-beispiele-und-schaubilder-in-der-anleitung-zur-komposition.md) |
+| `docs/user/komposition.md` | update | „Den Mandanten eines Aufrufs bestimmen“: Port und Worker binden, mit Beispiel nach der Form aus [slice-742](../done/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md); das Beispiel zur Bindung selbst kommt aus [slice-805](../done/slice-805-weitere-beispiele-und-schaubilder-in-der-anleitung-zur-komposition.md) |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Zustandsraum:** Initialisierung (davor, `READY`) × Kennung der Installation (gültig, fehlt) × Zeile (keine, laufendes

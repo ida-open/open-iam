@@ -168,6 +168,12 @@ a)):
 | L-2 | Bindung geht in `READY` verloren | `UNAVAILABLE`, keine neue Übernahme, nach dem Abschaltweg `CLOSED` | Instanz bleibt in `READY` | Unit, E2E |
 | L-3 | Abschalten mit offener Schreibarbeit, innerhalb der Frist und darüber | die Bindung endet erst nach der Arbeit bzw. nach Ablauf der Frist | Freigabe vor dem Ende der Arbeit | Unit |
 
+**Übergabe aus**
+[slice-805](../done/slice-805-weitere-beispiele-und-schaubilder-in-der-anleitung-zur-komposition.md)
+§6: `Initialisierung.kt` und `Behaelter.kt` unter `beispiele/` der Referenzanwendung laufen am Double. Der Slice führt
+ihre Fälle auch gegen seine Umsetzung aus und zieht Beispiel und Ausschnitt in `docs/user/komposition.md` nach, wenn sie
+abweicht.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
