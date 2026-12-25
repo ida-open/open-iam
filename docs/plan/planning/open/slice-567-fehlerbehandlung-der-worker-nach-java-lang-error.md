@@ -15,9 +15,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler),
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) (Scope).
 
-**Berührte Spec-Stellen:** `SPEC-486` Nr. 1 b) und Nr. 5 · `SPEC-531` Nr. 5 · `SPEC-382` Nr. 1 b) · `SPEC-128` ·
-`SPEC-455` Nr. 2 c) und Nr. 5 · `SPEC-992` · `SPEC-993` · `ARC-008` — im Slice nicht geändert; drei Sätze zu `SPEC-486`
-legt der Architect vorher fest (§4).
+**Berührte Spec-Stellen:** `SPEC-486` Nr. 1 b) und Nr. 5 · `SPEC-004` j) · `SPEC-454` Nr. 7 · `SPEC-531` Nr. 5 ·
+`SPEC-382` Nr. 1 b) · `SPEC-128` · `SPEC-455` Nr. 2 c) und Nr. 5 · `SPEC-992` · `SPEC-993` · `ARC-008` — im Slice nicht
+geändert; die Texte des Architects dazu gehen vorher auf `main` (§4).
 
 **Verantwortlich:** —
 
@@ -47,15 +47,29 @@ ist für den Betreiber sichtbar. Das gilt für jeden Worker, der beim Start des 
 `RecalculationWorker`, `ProcessWorker`, `PseudonymizationRunWorker` (heute allein der Abgleich des Schlüsselbestands)
 und `ProvisioningWorker`. Messbefehl: `git grep -ln 'runDue(' -- '*/adapter/driving/*.kt'`.
 
-**Offene Fragen an den Architect** ([Planreview](../../../reviews/2026-12-25-slice-567-plan-review.md), F-1 bis F-3):
+**Entscheidungen des Architects** (zum [Planreview](../../../reviews/2026-12-25-slice-567-plan-review.md), F-1 bis F-3;
+der Text ist im Review):
 
-1. Was geschieht mit den Einheiten, die derselbe Aufruf schon übernommen hat? Empfehlung: Er bearbeitet sie noch und
-   endet danach mit dem ersten `Error`; ein `VirtualMachineError` endet sofort. Sonst verbraucht der Neustart die
-   Versuche unbeteiligter Einheiten.
-2. Woher weiß der Worker, ob die Einheit zählt? Empfehlung: Die Umsetzung kennzeichnet es am laufenden Faden; ohne
-   Kennzeichnung hält die Arbeit an.
-3. Was gilt für einen `Error` bei der Prüfung nach dem letzten Versuch? Empfehlung: Er zählt wie ein gescheiterter
-   letzter Versuch, und die Einheit endet.
+1. **Übernahme:** Der Aufruf bearbeitet schon übernommene Einheiten nicht weiter. Eine Einheit, deren vorige Lease ohne
+   Ausgang ablief oder deren letzter Versuch ansteht, wird danach allein übernommen. So kostet eine defekte jede andere
+   ihrer Gruppe höchstens einen Versuch, nie den letzten, auch nach einem Neustart der JVM oder einem Absturz. Ein neues
+   Feld braucht es nicht. Je Replikat und Arbeit läuft zugleich höchstens eine Einheit mit abgelaufener Lease. Der Platz
+   lebt allein im Prozess und endet mit dem Lauf oder der neuen Lease, bei der Prüfung nach dem letzten Versuch mit
+   deren Ende samt der weiteren Transaktion, auch mit einem Fehler, längstens nach `ORDER_LEASE_DURATION`. Nach einem
+   `VirtualMachineError` wird er nicht wieder frei.
+2. **Mandanten:** Ein anderer `Error` beendet allein die Arbeit in seinem Mandanten. `TenantRun` bearbeitet die übrigen
+   und wirft danach den ersten `Error`; ein `VirtualMachineError` endet sofort.
+3. **Kennzeichnung:** am Faden, in `blf-model` neben `TenantRun`. Sie gilt für den Aufruf: Kam auch nur ein `Error` aus
+   einer Einheit ohne Zählung, hält die Arbeit an. Jeder Aufruf beginnt ohne Kennzeichnung.
+4. **Prüfung nach dem letzten Versuch:** Eine zweite Transaktion beendet die Einheit ohne erneute Prüfung, danach
+   verlässt der `Error` den Aufruf, auch ein `VirtualMachineError`. Sie wirkt allein, wenn Zustand, `leaseVersion` und
+   abgelaufene Lease noch dieselben sind und der Mandant `ACTIVE` ist.
+
+**Hingenommen:** Die übrigen Einheiten der Gruppe warten einmal bis zum Ablauf ihrer Lease, auch ein Entzug. Endet der
+Prozess, verliert auch eine Einheit einer anderen Gruppe, die gerade in einem anderen Faden läuft, diesen Versuch; er
+kann ihr letzter sein. Scheitern sehr viele Einheiten eines Mandanten mit `VirtualMachineError`, kostet jede einzeln
+Neustarts. Ein `VirtualMachineError` an einer Einheit ohne Zählung startet die JVM bei jedem Neustart erneut (F03). Bei
+einer Höchstzahl von 1 läuft jede Einheit allein.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -80,7 +94,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Anhalten der JVM:** W1, W6, W7 und W10.
-- [ ] **Fortsetzen oder anhalten:** W2 bis W5, W8 und W9.
+- [ ] **Fortsetzen oder anhalten:** W2 bis W5, W8, W9, W13 und W14.
 - [ ] **Meldung:** W11 und W12; die Betreiberanleitung nennt beide Metriken und den Neustart.
 
 ### Abnahme- und Closure-Pflichten
@@ -115,12 +129,13 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| neue Klasse in `blf-model` neben `TenantRun.kt` | neu | Kennzeichnung am Faden (Frage 2), dazu die gemeinsame Behandlung: Fehlerart, angehaltene Arbeiten, Rückruf einmal, Zeile, Momentwert |
+| neue Klasse in `blf-model` neben `TenantRun.kt` | neu | Kennzeichnung am Faden, dazu die gemeinsame Behandlung: Fehlerart, angehaltene Arbeiten, Rückruf einmal, Zeile, Momentwert |
+| `TenantRun.kt`, `TenantRunTest.kt` | update | anderer `Error` erst nach den übrigen Mandanten; der Fall aus [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) (M8, Teil `Error`) wird zu W13 |
 | `FrameworkLog.kt` (`blf-model`) | update | Momentwert an- und abmelden, ohne Adapter ohne Wirkung |
 | `RecalculationWorker.kt` | update | Behandlung, neuer Faden |
-| `RecalculationRunner.kt` | update | Kennzeichnung, Rest der Gruppe, Prüfung nach dem letzten Versuch |
+| `RecalculationRunner.kt` · `claimDue`, `recoverExhausted` | update | Kennzeichnung; Grenze der Gruppe; Platz für die Einheit mit abgelaufener Lease; Beenden in zweiter Transaktion |
 | `ProcessWorker.kt`, `WorkRounds.kt` | update | Behandlung; angehaltene Arbeit fällt aus dem Takt |
-| `ProcessKernel.kt`, `ProcessClaimPlanner.kt` | update | wie `RecalculationRunner.kt` |
+| `ProcessKernel.kt` · `claimGroup`, `finishExpiredLease`; `ProcessClaimPlanner.kt` · `verifyExpiredLease` | update | dasselbe; `claimGroup` ordnet heute nach Kennung, die Grenze folgt der Fälligkeit der gelesenen Seite; `more` auch bei Einheiten hinter der Grenze |
 | `PseudonymizationRunWorker.kt` | update | Behandlung |
 | `ProvisioningWorker.kt`, `OrderProcessor.kt` | update | Behandlung in `runOnce`; Kennzeichnung |
 | `Basiskomposition.kt` | update | Rückruf hinter einer austauschbaren Stelle, Beobachtungs-Adapter an die Worker |
@@ -129,9 +144,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update, soweit nötig | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
 
 Die Behandlung steht einmal in `blf-model`, nicht je Worker: Jeder dieser Worker darf das Modul schon verwenden, auch
-`open-iam-provisioning`.
+`open-iam-provisioning`. `OrderProcessor` übernimmt je Auftrag einzeln und braucht allein die Kennzeichnung.
 
-**Größe:** etwa 11 Kotlin-Dateien im Hauptquelltext.
+**Größe:** etwa 12 Kotlin-Dateien im Hauptquelltext.
 
 **Matrix nach Klassen.** „Anderer `Error`“ ist ein geworfener `LinkageError`. Jeder Fehler wird geworfen, nie ausgelöst.
 Je Worker heißt: `RecalculationWorker`, `ProcessWorker`, `PseudonymizationRunWorker`.
@@ -139,67 +154,75 @@ Je Worker heißt: `RecalculationWorker`, `ProcessWorker`, `PseudonymizationRunWo
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | W1 | `OutOfMemoryError` und `StackOverflowError` aus `runDue`, je Worker, mit und ohne `onFatal` | `onFatal` genau einmal mit demselben Fehler; danach kein Aufruf von `runDue`, und alle Fäden enden; ohne Rückruf endet allein der Worker | Unit | Faden läuft weiter; Rückruf je Faden; `StackOverflowError` wie ein anderer `Error` |
-| W2 | anderer `Error` aus einer Einheit mit Lease: `RECALCULATION`, `PROCESS_STEP`, `PROVISIONING_ORDER` vor und nach dem ersten schreibenden Aufruf | die Arbeit läuft weiter; die Einheit kommt nach Ablauf der Lease wieder und endet nach ihrer Höchstzahl (`QUARANTINED` bzw. `FAILED`) | Unit | Arbeit hält an; Ablauf zählt nicht |
-| W3 | anderer `Error` ohne Zählung, je ein Fall: `RULE_ACTIVATION`, `RECALCULATION_CATCHUP`, `EVENT_PROCESSING`, `BRANCH` in `PROCESS_STEP`, `PROCESS_WAKE`, `PROCESS_ABORT`, `PROCESS_CLEANUP`, Abgleich des Schlüsselbestands; dazu `RECALCULATION` und `PROVISIONING_ORDER` vor der Übernahme | kein zweiter Aufruf dieser Arbeit; die übrigen Arbeiten desselben Workers laufen weiter | Unit | Einheit ohne Zählung fortsetzen; ganzer Worker hält an; fehlende Kennzeichnung gilt als gezählt |
-| W4 | drei übernommene Einheiten A, B und C, der `Error` fällt bei A, bei B, bei A und B; für `RECALCULATION` und `PROCESS_STEP`; mit zweitem Mandanten | C läuft im selben Aufruf und verliert keinen Versuch; der Aufruf endet mit dem ersten `Error`; der zweite Mandant ist beim nächsten Aufruf an der Reihe; ein `OutOfMemoryError` bei A beendet sofort | Unit | Abbruch nach A: C endet ohne einen Lauf nach der Höchstzahl |
-| W5 | verbrauchte Versuche, letzte Lease abgelaufen, die erneute Prüfung wirft einen anderen `Error`; für `RECALCULATION` und `PROCESS_STEP`, auch über `advance` | die Einheit endet; eine zweite fällige Einheit desselben Mandanten wird übernommen; ein `OutOfMemoryError` verlässt den Aufruf | Unit | `Error` verlässt die Übernahme; auch `VirtualMachineError` gefangen |
-| W6 | `RecalculationWorker` mit zwei Fäden: a) beide zugleich mit `OutOfMemoryError`; b) einer damit, der andere in einem laufenden Aufruf; c) beide zugleich in einer Arbeit, die angehalten wird | a) ein Rückruf; b) der Rückruf wartet nicht auf den anderen Faden; c) nach dem Anhalten beginnt kein Faden sie mehr, ein laufender Aufruf endet | Unit | Rückruf nach dem Warten; Anhalten je Faden |
+| W2 | anderer `Error` aus einer Einheit mit Lease: `RECALCULATION`, `PROCESS_STEP`, `PROVISIONING_ORDER` vor und nach dem ersten schreibenden Aufruf; dazu die Kennzeichnung eines früheren Aufrufs; derselbe `Error` als Objekt danach ohne Zählung | die Arbeit läuft weiter; die Einheit kommt nach Ablauf der Lease wieder und endet nach ihrer Höchstzahl (`QUARANTINED` bzw. `FAILED`); der zweite Aufruf hält an | Unit | Arbeit hält an; Ablauf zählt nicht; Kennzeichnung bleibt stehen |
+| W3 | anderer `Error` ohne Zählung, je ein Fall: `RULE_ACTIVATION`, `RECALCULATION_CATCHUP`, `EVENT_PROCESSING`, `BRANCH` in `PROCESS_STEP`, `PROCESS_WAKE`, `PROCESS_ABORT`, `PROCESS_CLEANUP`, Abgleich des Schlüsselbestands; dazu `RECALCULATION` und `PROVISIONING_ORDER` vor der Übernahme; dazu ein Aufruf mit zwei Mandanten: `Error` in A mit Zählung, in B ohne, und umgekehrt | kein zweiter Aufruf dieser Arbeit; die übrigen Arbeiten desselben Workers laufen weiter; die Arbeit hält an, sobald ein `Error` ohne Zählung dabei ist | Unit | Einheit ohne Zählung fortsetzen; ganzer Worker hält an; fehlende Kennzeichnung gilt als gezählt; allein der erste `Error` entscheidet |
+| W4 | A, B und C in einer Übernahme, A wirft bei jedem Lauf, je `LinkageError` und `StackOverflowError` (danach neuer Worker auf demselben Bestand); C trägt einen Entzug; für `RECALCULATION` und `PROCESS_STEP`; dazu zwei Fäden auf demselben Bestand: A und B nach Ablauf zugleich fällig, A angehalten, daneben eine gewöhnliche Einheit D; eigener Lauf: A wirft einen `StackOverflowError`, ein zweiter Faden ruft `runDue` vor dem Rückruf auf | der erste Aufruf endet bei A, B und C laufen nicht; nach Ablauf der Lease je eigene Übernahme, B und C wirken und haben je einen Versuch verloren; A endet nach seiner Höchstzahl; mit zwei Fäden beginnt B nicht, solange A läuft, D läuft; kehrt A nicht zurück, beginnt B nach Ablauf der Lease von A; im eigenen Lauf wird B nicht übernommen | Unit | Gruppe trotz abgelaufener Lease; Einzelübernahme allein für A; kein Platz; Platz bis zur Rückkehr; `more` zählt B; Platz nach einem `VirtualMachineError` frei |
+| W5 | verbrauchte Versuche, letzte Lease abgelaufen, die erneute Prüfung wirft je `LinkageError` und `StackOverflowError`; für `RECALCULATION`, `PROCESS_STEP` und `advance`; daneben eine zweite fällige Einheit; eigener Lauf: Die zweite Transaktion scheitert; eigener Lauf: Zwischen beiden Transaktionen stellt ein anderer Aufruf die Einheit nach `PENDING` zurück, oder der Mandant wird gesperrt; eigener Lauf mit zwei Fäden: Die Prüfung ist angehalten, daneben ist eine Einheit mit abgelaufener Lease fällig; dazu: Die angehaltene Prüfung kehrt nicht zurück; eigener Lauf: Die weitere Transaktion wirft einen `LinkageError` | die Einheit ist beendet, ohne Ereignis einer Ladeabweisung; der `Error` verlässt den Aufruf, `LinkageError` als gezählt; der nächste Aufruf übernimmt die zweite, die keinen Versuch verloren hat; im eigenen Lauf prüft der nächste Aufruf erneut; zurückgestellt oder gesperrt: Die Einheit bleibt; mit zwei Fäden beginnt die andere erst nach dem Ende der Prüfung samt weiterer Transaktion; kehrt die Prüfung nicht zurück, beginnt die andere nach `ORDER_LEASE_DURATION`; nach dem `LinkageError` der weiteren Transaktion ist der Platz frei | Unit | `Error` ohne Beenden; erneute Prüfung in der zweiten Transaktion; `VirtualMachineError` ausgenommen; Vergleich allein auf `leaseVersion`; Prüfung belegt keinen Platz; Platz endet vor der weiteren Transaktion; Platz bis zur Rückkehr der Prüfung; Platz nach einem Fehler der weiteren Transaktion belegt |
+| W6 | `RecalculationWorker` mit zwei Fäden: a) beide zugleich mit `OutOfMemoryError`; b) einer damit, der andere in einem laufenden Aufruf; c) beide zugleich in einer Arbeit, die angehalten wird; a) bis c) ebenso für die Fäden des `ProcessWorker` | a) ein Rückruf; b) der Rückruf wartet nicht auf den anderen Faden; c) nach dem Anhalten beginnt kein Faden sie mehr, ein laufender Aufruf endet | Unit | Rückruf nach dem Warten; Anhalten je Faden |
 | W7 | `onFatal` a) ruft `close` des Workers, b) wirft; c) das Schreiben der Logzeile wirft | a) kehrt zurück; b) der Worker ist beendet; c) der Rückruf läuft dennoch | Unit | `close` wartet auf den eigenen Faden; Log vor dem Rückruf ohne Schutz |
 | W8 | `ProvisioningWorker.runOnce`: `OutOfMemoryError`; anderer `Error` mit und ohne Lease; danach ein weiterer Aufruf | 0 bearbeitet, keine weitere Gruppe; mit Lease bearbeitet der nächste Aufruf wieder; ohne Lease und nach `OutOfMemoryError` ruft er `runDue` nicht mehr | Unit | `Error` erreicht den Aufrufer; angehaltene Arbeit läuft wieder an |
 | W9 | Fortsetzen: Wartezeit, dann ein neuer Faden; `close` während der Wartezeit; Abbruch des Fadens | nicht vor der Wartezeit; nach `close` entsteht kein Faden; genau so viele Fäden wie vorher | Unit | sofortiger Neustart; Faden nach `close`; alter und neuer Faden zugleich |
 | W10 | Basiskomposition: Rückruf an jedem Worker | die austauschbare Stelle erhält den Aufruf mit Status 1; ihr Standardwert ist `Runtime.halt` | Unit | ein Worker ohne Rückruf; `exit` statt `halt` |
 | W11 | Logzeile bei W1, W2 und W3; der Fehler trägt einen Prüfwert als Nachricht und Ursache | eine Zeile je Fehler mit `operation` und `error` (`VIRTUAL_MACHINE_ERROR` bzw. `ERROR`), sonst weder Typ noch Nachricht noch Stapel; auch ohne Adapter | Unit | Typ oder Ausnahme im Log |
 | W12 | Momentwert vor und nach dem Anhalten, zwei angehaltene Arbeiten, nach `close`, ohne Adapter | vorher kein Wert, danach je Arbeit 1 mit `work`; `iam.work.halted` für `PROVISIONING_ORDER`; nach `close` abgemeldet; ohne Adapter ohne Wirkung | Unit | Zähler statt Momentwert; Name des Kerns für die IAM-Arbeit; nicht abgemeldet |
+| W13 | drei Mandanten, `LinkageError` in A; dazu in B eine Ausnahme; dazu in C ein zweiter `Error`; Gegenlauf `OutOfMemoryError` in A; je Arbeit mit `TenantRun` einmal | C läuft, der Aufruf endet mit dem `Error` aus A; B zählt in `blf.work.tenant.failed`, A nicht; im Gegenlauf beginnen B und C nicht | Unit | Abbruch bei A; `PERSISTENCE_UNAVAILABLE` statt `Error`; `VirtualMachineError` läuft weiter |
+| W14 | Grenze der Gruppe: gewöhnliche Einheiten vor, zwischen und hinter einer mit abgelaufener Lease und einer mit letztem Versuch; `maxAttempts` 1; daneben eine unverändert gelassene | die Gruppe endet davor, `more` ist wahr, die einzelne läuft allein, in der Folge der Fälligkeit; die unverändert gelassene hält nichts auf | Unit | Einheit übersprungen statt Grenze; `more` falsch; Reihenfolge nach Kennung |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-486` Nr. 5, Einleitung: `Error` unverändert, Transaktion ohne Wirkung, Lease bleibt | W2; an `TenantRun`: Ausnahme, [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M8 |
-| ebenda, neu: Kennzeichnung; ohne sie gilt c) | W2, W3 |
+| `SPEC-486` Nr. 5, Einleitung: `Error` unverändert, Transaktion ohne Wirkung, Lease bleibt | W2 |
+| `SPEC-486` Nr. 1 b): Sätze zum `Error` | W13 |
+| Nr. 5, Kennzeichnung; ohne sie gilt c) | W2, W3 |
 | Nr. 5 a): Fäden, keine Einheit mehr, Zeile, Rückruf, `halt(1)`, ohne Rückruf | W1, W6, W7, W10 |
-| Nr. 5 b): Zeile, Wartezeit, neuer Faden, Ende über die Zählung | W2, W9, W11 |
-| ebenda, neu: übernommene Einheiten der Gruppe; Prüfung nach dem letzten Versuch | W4, W5 |
+| Nr. 5 b): Zeile, Wartezeit, neuer Faden, Ende über die Zählung; Worker ohne eigenen Faden | W2, W9, W11; W8 |
+| Nr. 5 e), `SPEC-004` j), `SPEC-454` Nr. 7: eigene Gruppe, ein Platz je Replikat und Arbeit | W4, W5, W14 |
+| Nr. 5 f): Prüfung nach dem letzten Versuch, zweite Transaktion nur bei unverändertem Stand | W5 |
 | ebenda: Pseudonymisierungslauf, `DOMAIN_PROVISIONING_ORDER`, Neuableitung, Quellenlauf | Ausnahme: [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md), [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md); die Neuableitung trägt der Slice ihres Workers |
 | Nr. 5 c): Arbeit hält an, übrige laufen; Neustart nimmt sie wieder auf | W3, W6, W8; Neustart: der Zustand liegt allein im Worker, Review |
 | ebenda: Beginn eines Quellenlaufs, Probelauf | Ausnahme: [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
 | Nr. 5 d), `SPEC-128` | W11 |
 | `SPEC-531` Nr. 5, `SPEC-993` | W8, W12 |
-| `SPEC-531` Nr. 5 mit `SPEC-486` Nr. 5 b): neuer Faden bei `PROVISIONING_ORDER` | Ausnahme: der Worker hat keinen eigenen Faden (W8) |
 | `SPEC-992`, `SPEC-455` Nr. 2 c) und Nr. 5 | W12 |
-| DoD Anhalten der JVM / Fortsetzen oder anhalten / Meldung | W1, W6, W7, W10 / W2 bis W5, W8, W9 / W11, W12 |
+| DoD Anhalten der JVM / Fortsetzen oder anhalten / Meldung | W1, W6, W7, W10 / W2 bis W5, W8, W9, W13, W14 / W11, W12 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Der Architect hat die drei Fragen aus §1 beantwortet, und die Sätze zu `SPEC-486`
-Nr. 1 b) und Nr. 5 stehen auf `main`. Weicht die Antwort von der Empfehlung ab, sind W2 bis W5 dagegen zu lesen.
+**Einplanung** (`open` → `next`): Die Texte des Architects zu `SPEC-486` Nr. 1 b) und Nr. 5, `SPEC-004` j) und
+`SPEC-454` Nr. 7 stehen auf `main`. Der Nutzer hat sie am 2026-12-25 freigegeben; sie gehen erst nach der Closure von
+[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) auf `main`, der „`Error`
+sofort“ nach dem heutigen Satz prüft (M8).
 
 **Start** (`next` → `in-progress`): [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
-liegt in `done/`, und mit ihm
+und
+[slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) liegen in `done/`, und mit ihnen
 [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md). Kein Slice in `in-progress/`
 nennt in §3 `ProcessKernel.kt`, `ProcessClaimPlanner.kt`, `ProcessWorker.kt`, `RecalculationRunner.kt`,
 `OrderProcessor.kt` oder die Basiskomposition (Ort: die Pläne in `in-progress/`), namentlich
-[slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md),
 [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
 [slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md).
 [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) und
 [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) halten den Start nicht an. Das
-[Planreview](../../../reviews/2026-12-25-slice-567-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+[Planreview](../../../reviews/2026-12-25-slice-567-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-777 und slice-784.
 
-**Reihenfolge zu [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md):** besser danach. Er
-gibt dem `ProcessWorker` mehrere Fäden und eine Frist beim Abschalten; W6 und W9 gelten dann auch für ihn. Beginnt
-dieser Slice vorher, nimmt slice-784 beide Zellen auf.
+**Berührungen:**
+
+- [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) ändert dieselbe Übernahme. Seine
+  Rücknahme eines Versuchs nach einer Sperre gilt vor der Frage, ob der letzte Versuch ansteht.
+- [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md): Die eigene Gruppe einer Activity und die
+  nach Nr. 5 e) sind dieselbe Grenze. Wer als Zweiter baut, nutzt die des Ersten.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): W4 und W5 mit `RecalculationRunner.kt`, `ProcessKernel.kt` und
+- `in-progress` → `next` (zu groß): W4, W5 und W14 mit `RecalculationRunner.kt`, `ProcessKernel.kt` und
   `ProcessClaimPlanner.kt` gehen zuerst, die Worker als eigener Slice danach. Umgekehrt nicht: Ohne W4 schadet der
-  Neustart.
+  Neustart. Der erste Teil nützt schon bei jedem Absturz.
 - `in-progress` → `open` (blockiert): Der Rückruf oder die Kennzeichnung verlangt eine Änderung an einem Port; der
   Architect entscheidet.
 

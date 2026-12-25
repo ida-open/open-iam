@@ -141,6 +141,7 @@ vergessen wird.
 | [slice-762](open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) | Fremde Zeilen in der Policy verwerfen | SPEC-300, SPEC-388, SPEC-441, SPEC-385 |
 | [slice-783](open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) | Fremde Zeilen in der Neuberechnung verwerfen | SPEC-300, SPEC-441 |
 | [slice-791](open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) | Fremde Zeilen außerhalb der Engine verwerfen | SPEC-300, SPEC-441 |
+| [slice-794](open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) | Fremde Zeilen in den IAM-Modulen verwerfen | SPEC-300, SPEC-441, SPEC-225 |
 | [slice-567](open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) | Fehlerbehandlung der Worker nach `java.lang.Error` | SPEC-486, SPEC-531, SPEC-382 |
 | [slice-057](done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Instanzgrundlage für die Entscheidung auf dem Stand des Ereignisses | SPEC-124, SPEC-454 |
 | [slice-061](done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) | Urheber über Relationspfade und andere Auslöser: Träger und Einrichtung | SPEC-402, SPEC-459 |
@@ -617,8 +618,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-434, nicht neben slice-777, → [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md),
     dieser auch nach slice-296, slice-767 und
     [slice-784](open/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md), →
-    [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641;
-    slice-297 → [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784
+    [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641
+    und den Texten zu `SPEC-401` Nr. 4 a) (5) „Activity“, die freigegeben sind und nach denen zu slice-567 auf `main`
+    gehen; slice-297 → [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784
     folgt auf slice-775 und wartet sonst auf keinen Slice. slice-784, slice-776 und slice-297 laufen nicht neben einem
     anderen Slice an `ProcessKernel.kt`.
   - Sperrfolge der Provisionierung:
@@ -647,7 +649,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     keinen Slice. Nach slice-434 folgt [slice-783](open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md), an
     `blf-engine` nicht neben slice-642, slice-774 oder slice-777. Nach slice-434 und slice-296 folgt
     [slice-791](open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md), nicht neben slice-783, slice-297 oder
-    slice-641.
+    slice-641, →
+    [slice-794](open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md), dieser nicht neben slice-785 oder
+    slice-788.
   - Unbekannte Urheber in der Neuberechnung: slice-315 und slice-571 →
     [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt
     `unknown` in `RightsChange` ein;
@@ -666,11 +670,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Validierungen mit diesem
     Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
     [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-296, slice-775 und
-    slice-434 → slice-303 → [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
-    slice-615 und slice-635 sind keine Vorgänger. slice-704 und slice-635 dürfen nach slice-615 nebeneinander laufen,
-    slice-704 nicht neben slice-561; der Bau beider ist nach slice-615 und slice-434 freigegeben.
-    [slice-632](done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und liegt vor
-    slice-739; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
+    slice-434 → slice-303;
+    slice-434 → [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
+    beide warten nicht aufeinander, slice-615 und slice-635 sind keine Vorgänger. slice-704 und slice-635 dürfen nach
+    slice-615 nebeneinander laufen, slice-704 nicht neben slice-561; der Bau beider ist nach slice-615 und slice-434
+    freigegeben. [slice-632](done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und
+    liegt vor slice-739; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
     slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704. Schlüsselwechsel:
     slice-280 und slice-632 → slice-739 → slice-740, dieser vor slice-168 und slice-524.
     [slice-279](open/slice-279-produktive-rueckfuehrung-anbinden.md) folgt slice-280. slice-280 geht nach slice-735 und
@@ -680,7 +685,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und slice-635; an `Basiskomposition.kt`
     gleicht ab, wer als Zweiter nach `main` geht. slice-615 startet, wenn slice-735 und slice-296 auf `main` liegen:
     gemeinsam sind `Basiskomposition.kt` und `soll.tsv`, mit slice-296 auch `RuleChecker.kt`. Planreview bestanden; der
-    Bau ist nicht freigegeben.
+    Nutzer hat den Bau am 2026-12-24 freigegeben.
   - Ergebnis eigener Schreibungen auf O
     ([ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)):
     [slice-639](done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
@@ -693,7 +698,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
-    [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. slice-648 und slice-642 →
+    [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. slice-648, slice-642 und slice-767 →
     [slice-790](open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md), dieser vor slice-643. slice-641
     und slice-635 → [slice-787](open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); slice-648,
     slice-699 und slice-780 warten nicht darauf. Die letzten Teile liegen in
@@ -716,8 +721,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     `ProcessKernel.kt` und `Basiskomposition.kt` ändern. slice-634 geht beiden voraus, slice-567 folgt slice-735:
     beide ändern denselben Worker. Planreview von slice-735 bis slice-738 bestanden
     ([Bericht](../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)). Die zwei Sätze der
-    Spezifikation für slice-735 liegen auf `main`. Den Bau von slice-736, slice-737 und slice-738 gibt der Nutzer je
-    eigens frei.
+    Spezifikation für slice-735 liegen auf `main`. Der Nutzer hat den Bau von slice-736 und slice-737 nach slice-296 und
+    von slice-738 nach slice-736 am 2026-12-25 freigegeben.
   - Validierungen am Prozessbefehl: slice-302, slice-617, slice-650 und slice-651 →
     [slice-696](done/slice-696-validierungen-am-prozessbefehl-auswerten.md) → slice-636. Er ist
     abgeschlossen; slice-633 und slice-641 bauen auf seinem Stand auf.
@@ -740,8 +745,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     er liegt vor ihrer Closure in `done/`, weil slice-712 in `wave-005-iam` den Stand der Installation braucht.
   - Abweisungen am Aussteller: slice-280 → slice-745. slice-280 legt den ersten Worker in `blf-security` an
     und ändert dieselbe Schemaressource.
-  - Fehler der Worker: slice-280 → slice-777 → slice-567. Er wartet auf drei Sätze des Architects, nicht auf slice-745;
-    wer von beiden als Zweiter auf `main` geht, bindet dessen Worker an.
+  - Fehler der Worker: slice-280 → slice-777 → slice-567, dieser auch nach slice-784. Die Texte des Architects dazu sind
+    freigegeben und gehen nach der Closure von slice-775 auf `main`, vor denen zu slice-780. Er wartet nicht auf
+    slice-745; wer von beiden als Zweiter auf `main` geht, bindet dessen Worker an.
   - Regelwirkungen, Prozessausdrücke, Runtime und Engine-Grenzen:
     slice-317 → slice-302 → slice-303 → slice-304 → slice-290 (vollständige
     Writerintegration von 302 nach 317, disjunkte 302-Grundlagen wie unten).

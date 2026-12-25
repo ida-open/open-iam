@@ -201,7 +201,7 @@ Double an, ohne Wartezeit.
 | `SPEC-401` Nr. 4 h), dreizehntens | Ausnahme: [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) |
 | Satz 3: Quarantäne und `POLICY_LIMIT_EXCEEDED`; `causes` für beide | W3, W4 |
 | `SPEC-401` Nr. 4 h), fünftens | W2 |
-| „Warten“: Schreibung aus einer Activity | Ausnahme: Den Beleg liefert [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) O15, das Warten prüft [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) W1 |
+| „Warten“: Schreibung aus einer Activity | Ausnahme: Den Beleg liefert [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (B7), das Warten prüft [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) W1 |
 | „Warten“ zur Aufgabe eines Vermerks; Frist, auch für Folgen eines Zwischenwerts | Ausnahme: [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md); [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) |
 | (7): „und ist nach (4) nicht zu warten“; (4) gilt auch am `EVALUATE_RULE` | W4, W11, W16 |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 2, zweiter Spiegelstrich: gewöhnlicher Auftrag ohne Höchstzahl | W12 |

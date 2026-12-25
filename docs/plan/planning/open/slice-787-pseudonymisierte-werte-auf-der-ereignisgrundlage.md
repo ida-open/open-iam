@@ -46,12 +46,12 @@ wählen.
 Ergebnis.
 
 **Entscheidung des Architects** (Frage aus dem [Planreview](../../../reviews/2026-12-25-slice-787-plan-review.md), F-1;
-der Text ist im Review): Die Engine erkennt einen ausgerechneten Wert an der Pflichtangabe `evaluatedAttributes`, an
-`CandidateSubject` (`SPEC-457` Nr. 5 a)) und an `RecordedFieldInputs` (Nr. 6 h)), weil auch ein gespeicherter Eintrag
-eine Position lesen kann, die O selbst ausgerechnet hat. `evaluateRecorded` ergibt den Klartext, aus dem der Schreiber
-die Form bildete. Der Klartext bleibt im Speicher des Schritts. Die Formen liefert `Pseudonymizer.equalityForms`, nicht
-`propose`: Dieses sperrt bei `TOKENIZED` die Siegelzeile und scheitert ohne nutzbaren Schlüssel, obwohl nichts
-geschrieben wird.
+der Text steht auf `main`): Die Engine erkennt einen ausgerechneten Wert an der Pflichtangabe
+`evaluatedAttributes`, an `CandidateSubject` (`SPEC-457` Nr. 5 a)) und an `RecordedFieldInputs` (Nr. 6 h)), weil auch
+ein gespeicherter Eintrag eine Position lesen kann, die O selbst ausgerechnet hat. `evaluateRecorded` ergibt den
+Klartext, aus dem der Schreiber die Form bildete. Der Klartext bleibt im Speicher des Schritts. Die Formen liefert
+`Pseudonymizer.equalityForms`, nicht `propose`: Dieses sperrt bei `TOKENIZED` die Siegelzeile und scheitert ohne
+nutzbaren Schlüssel, obwohl nichts geschrieben wird.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -130,7 +130,7 @@ ist die Ereignisgrundlage, N der gesperrte Stand):
 | O19 | ausgerechneter `TOKENIZED`-Wert ohne Eintrag: `eq(X, X)`, `ne(X, X)`, `exists`, `isNull` | wahr, falsch, wahr, falsch | Unit | fehlende Form gilt als fehlender Wert; dieselbe Position ist nicht entscheidbar |
 | O20 | wie O16 c) aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) an einem pseudonymisierten Attribut: O erreicht den Schreibschritt nur bei einem der möglichen Werte und schriebe den Klartext, den X auf O schon trägt, einmal aus einer gespeicherten Form unter abgelöstem Schlüssel, einmal ausgerechnet; Gegenprobe: anderer Klartext | nicht offen, kein Entzug im Zweifel, Urheber beider Wege; Gegenprobe offen; ist der gemeinsame Schlüssel vernichtet, ist die Position offen | Unit | Klartext gegen Form gilt stets als verschieden; nicht entscheidbar gilt als gleich |
 | O21 | Schritt 2 schreibt ein Feld, dessen Ausdruck X mit X eines Pfadziels vergleicht; X auf O stammt aus dem Eintrag von Schritt 1. Schritt 3 liest das Feld von Schritt 2 | `evaluateRecorded` vergleicht X über seine Formen; Schritt 3 trägt den Wert, den O beim Schreiben ergab | Unit | `evaluatedAttributes` allein an `CandidateSubject`: `EVALUATION_ERROR`, die Position gilt als offen |
-| O22 | O6 und O19, danach Eintrag, Beobachtung, Trace, Audit und Log durchsucht, auch nach einem gescheiterten Vergleich | kein Klartext und keine Form | Unit | Klartext in Fehlertext oder Beobachtung |
+| O22 | O6 und O19, danach Eintrag, Beobachtung, Ereignis, Fehlertext, Trace, Audit und Log durchsucht, auch nach einem gescheiterten Vergleich | kein Klartext und keine Form | Unit | Klartext in Fehlertext, Ereignis oder Beobachtung |
 
 Den vernichteten Schlüssel (früher O3) belegt
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) mit P9 (c), den Ausfall an gespeicherten
@@ -163,10 +163,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `in-progress/` nennt in §3 `ProcessStepEvaluation.kt`, `OriginalStateValues.kt` oder `OriginalStateRecording.kt` (Ort:
 die Pläne in `in-progress/`). Der Satz zu offenen Positionen steht auf `main`. Die Sätze
 des Architects zu `SPEC-457` Nr. 5 a) und Nr. 6 h) und zu `SPEC-401` Nr. 4 a) (5) (Vergleich an einem
-pseudonymisierten Attribut) sind geprüft und stehen auf `main`; am 2026-12-25 sind sie noch
-im Review. Das
-[Planreview](../../../reviews/2026-12-25-slice-787-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+pseudonymisierten Attribut) stehen nach Freigabe durch den Nutzer seit dem 2026-12-25 auf `main`
+([Review](../../../reviews/2026-12-25-spec-457-ausgerechneter-wert-review.md)). Das
+[Planreview](../../../reviews/2026-12-25-slice-787-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-641 und slice-635.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt, damit vor dem ersten Release.
 
