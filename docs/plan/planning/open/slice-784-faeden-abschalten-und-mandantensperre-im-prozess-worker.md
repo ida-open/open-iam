@@ -159,7 +159,7 @@ Angabe des Koordinators am 2026-12-25 freigegeben. Er wartet weder auf
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
 
-- [slice-804](slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
+- [slice-804](../in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
   ändert `tools/repo/process-proof/` und geht möglichst voraus; er läuft nicht neben diesem Slice.
 - [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-648](slice-648-entzug-im-zweifel.md),
   [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md),

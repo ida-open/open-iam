@@ -154,7 +154,7 @@ Slice laufen; wer später auf `main` geht, prüft `PseudonymKeyWork`. Das
 des Koordinators am 2026-12-25 freigegeben, nach slice-775 und slice-434.
 
 **Reihenfolge:**
-[slice-804](slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
+[slice-804](../in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
 geht möglichst voraus, weil dieser Slice gehaltene Körper umbauen kann; der Start wartet nicht darauf.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
