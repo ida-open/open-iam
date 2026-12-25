@@ -174,7 +174,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) liegt in `done/`; beide ändern
 den Hauptquelltext von `blf-engine`. Kein Slice in `in-progress/` ändert ihn (Ort: die Pläne in `in-progress/`).
 Das [Planreview](../../../reviews/2026-12-25-slice-568-569-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer
-gibt den Bau eigens frei; die Freigabe steht aus.
+hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-568.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

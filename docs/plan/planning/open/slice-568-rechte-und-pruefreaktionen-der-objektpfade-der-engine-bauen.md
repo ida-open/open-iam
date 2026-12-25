@@ -184,7 +184,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) liegen in `done/`; alle drei ändern die
 Schreibwege von `blf-engine`. Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in
 `in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-568-569-plan-review.md) ist bestanden und
-eingearbeitet. Der Nutzer gibt den Bau eigens frei; die Freigabe steht aus.
+eingearbeitet. Der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-434 und slice-561.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

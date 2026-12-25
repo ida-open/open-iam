@@ -158,7 +158,7 @@ betrifft [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md),
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md) ist mit der
 [Nachschau](../../../reviews/2026-12-25-slice-642-plan-nachschau.md) bestanden; ihre Befunde sind eingearbeitet. Der
-Nutzer gibt den Bau eigens frei; die Freigabe steht aus.
+Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296 und slice-434.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) beginnt.
