@@ -299,7 +299,7 @@ Schreibwege der Engine (`ObjectComponent`, `EngineObjectWriter`), auf denen die 
 - `SPEC-441` Nr. 1 b) steht auf `main` (erfüllt am 2026-12-25).
 - Das Planreview ist bestanden; offen ist allein die kurze Nachschau (Ort: `docs/reviews/`).
 - Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/` und ihre
-  Zweige). **Ausnahme:** [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) darf daneben
+  Zweige). **Ausnahme:** [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) darf daneben
   laufen. Er ändert dort eine Zeile in `ProcessStepEvaluation.kt`, die dieser Slice nicht berührt; wer als Zweiter nach
   `main` geht, holt vorher `main` in seinen Zweig.
 - [slice-561](../open/slice-561-angebotslage-und-staende-der-waechter-bauen.md) und

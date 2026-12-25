@@ -30,7 +30,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 beginnt der andere am selben Objekt. Pakete, deren Prozesse einander so ohne Ende beginnen lassen könnten, weist die
 Aktivierung ab.
 
-**Befund:** [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) erzeugt deklarierte
+**Befund:** [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) erzeugt deklarierte
 Ereignisse, und `WAIT_FOR_EVENT` nimmt sie an; den Inhalt baut `ProcessEventStep.kt`, die Namen prüft
 `DeklarierteEreignistypen.kt`. Bei `trigger` weist der Reader sie ab, und `EventTrigger` nennt für sie kein Objekt.
 
@@ -166,7 +166,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Planreview bestanden
 ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
 
-**Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
+**Start** (`next` → `in-progress`): [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt in `done/`; er erzeugt die Ereignisse und bringt die Menge der deklarierten Typen in die Komposition. Damit liegt
 auch [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) auf
 `main`. Kein Slice

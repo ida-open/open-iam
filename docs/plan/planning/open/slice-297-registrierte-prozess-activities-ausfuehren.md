@@ -291,7 +291,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
 [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md),
-[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/` nennt
 in §3 `ProcessKernel.kt`, `ProcessStandwahl.kt`, `ProcessWorker.kt` oder `RulePackage.kt` oder ändert den Hauptquelltext
 von `blf-engine` oder `blf-rules` (Ort: die Pläne in `in-progress/`); das betrifft
