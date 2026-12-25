@@ -170,6 +170,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Mutation; sein `@spec`-Tag nennt die Kennung.
 - [ ] **`SEC-18`** (`SPEC-057`) läuft in beiden Kompositionen und an jedem dann gebauten Connector, mit den Zellen SW-2
       und SW-3 aus §3; sein `@spec`-Tag nennt die Kennung.
+- [ ] **`SEC-24`** (`SPEC-057`): (a) bis (d) und (f) laufen auch in der weiteren Komposition, (d) dazu über die
+      Schnittstelle nach `SPEC-252` mit der Zelle RF-1 aus §3; der `@spec`-Tag nennt die Kennung.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -213,6 +215,13 @@ liegt:
 Voraussetzungen: für A-9 slice-315 in `done/`, für M
 [slice-577](slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md) und ein Connector mit
 Gruppenklasse aus slice-501, slice-502 oder slice-503 in `done/`.
+
+**Rückführung über die Schnittstelle** (`SPEC-252`, Stufe E2E); Voraussetzung:
+[slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) in `done/`:
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| RF-1 (`SEC-24` (d)) | O1 und O2 desselben Typs mit je zwei rückführbaren Attributen; für denselben Anfordernden je eine Freigabe für O1 mit dem ersten Attribut und für O2, beide `APPROVED`; `POST /v1/reidentification-requests/{grantId}/execute` für die erste, die Anfrage nennt zusätzlich O2 und das zweite Attribut | allein der Klartext des ersten Attributs von O1; das Ereignis nennt O1 und das erste Attribut; die Freigabe für O2 bleibt `APPROVED` | der Adapter übernimmt Objekt oder Attribut aus der Anfrage |
 
 **Zellen zu Ausfall und Rückkehr** (`SPEC-488`, `make e2e-distributed`, Stufe E2E). Für jede gilt das gemeinsame Orakel
 nach Nr. 3: Jeder Command mit Erfolgsantwort steht in Zustand, Audit und Outbox; jede Zeile ist versandt und hat je
@@ -295,8 +304,9 @@ ohne Hauptcode; sonst zerlegt der Planner vorher, die Teile übernehmen die Posi
 Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach. Jeder Teil mit einem Adapter übernimmt dessen Szenarien
 (`MSG-E2E`, `PRC-E2E`, `START-E2E`). Bei diesem Schnitt übernimmt der Teil für den gemeinsamen Runner ausdrücklich die
 beiden Nachweise E2E-042 und SEC-05 mit allen Orakeln aus §2 sowie den Berichts- und LH-Matrixbelegen für M4. Der Teil
-mit `ProvisioningOrderPort` trägt die übernommenen Zellen aus §3. Die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` mit
-beiden Gegenproben übernimmt ein Teil, der startet, wenn alle Adapter der weiteren Komposition in `done/` liegen.
+mit `ProvisioningOrderPort` trägt die übernommenen Zellen aus §3, der Teil mit den REST-Pfaden nach `SPEC-252` die Zelle
+RF-1. Die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` mit beiden Gegenproben übernimmt ein Teil, der startet, wenn alle
+Adapter der weiteren Komposition in `done/` liegen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

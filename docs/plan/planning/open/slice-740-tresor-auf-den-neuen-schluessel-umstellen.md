@@ -49,12 +49,12 @@ gesetzt haben. Zwei Teile belegen andere: die Gleichheitsauswahl und die Rückf�
 - Nicht die Regel `eq` aus `PSEUDO-E2E-014` —
   [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Nicht die Rückführung über `ReidentificationPort` nach dem Lauf (`PSEUDO-E2E-009`, `-020`) —
-  [slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) folgt auf
-  [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) und auf diesen Slice. Hier öffnet
+  [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) folgt auf
+  [slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) und auf diesen Slice. Hier öffnet
   `Pseudonymizer.reidentify` den Eintrag; wer von slice-279 und diesem Slice zuerst baut, legt die Funktion an.
 - Nicht der Lauf über 501 Objekte (`PSEUDO-E2E-009`) —
-  [slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md). Der Typ seiner Fixture führt genau
-  501 Objekte, sonst stimmt `total` nicht; hier liegen mehrere Gruppen mit kleiner Gruppengröße (C12 bis C15).
+  [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md). Der Typ seiner Fixture führt
+  genau 501 Objekte, sonst stimmt `total` nicht; hier liegen mehrere Gruppen mit kleiner Gruppengröße (C12 bis C15).
 - Keine REST-Abbildung von `total` und `unreadable` — `SPEC-252` gehört zum REST-Adapter.
 - Nicht `PSEUDO-E2E-017` und `-021` — [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)
   schneidet sie zu.
@@ -191,7 +191,7 @@ M1 und M2 stammen aus dem ungeteilten slice-280; M1 trägt die Vorbedingung aus 
 | `SPEC-123` und `SPEC-484`: `unreadable` in Ereignis und Sicht | C7, C12, C19 |
 | `PSEUDO-E2E-012`: vernichteter `VAULT`-Schlüssel | C19; übriger Ablauf [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) |
 | Nr. 3: Formen unter neuem und altem Schlüssel, Eindeutigkeit | C8, C9 |
-| Nr. 3: gleiche Ergebnisse vor, während und nach dem Lauf | C9, C11; Auswahl nach §1, Rückführung über den Port [slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) |
+| Nr. 3: gleiche Ergebnisse vor, während und nach dem Lauf | C9, C11; Auswahl nach §1, Rückführung über den Port [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) |
 | Nr. 3 (1) bis (3) und Beispiel | C11 |
 | `SPEC-236` Nr. 8 j): gebundene Lesung | C1 |
 | `PSEUDO-E2E-014`: Regel `eq` | Ausnahme: Träger [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), Zelle E2 |
