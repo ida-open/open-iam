@@ -34,6 +34,7 @@ import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import io.github.pt9912.openiam.referenzanwendung.beispiele.Hintergrundarbeit
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
 import java.sql.Connection
@@ -143,6 +144,51 @@ class NeuberechnungTest {
             claimed.forEach { assertEquals(JobOutcome.COMPLETED, installed.recalculation.process(it)) }
             val stored = installed.queries.get(context(tenant), "date_calculation", created.objectId)
             assertEquals(ObjectValue.Date(LocalDate.parse("2026-02-28")), stored.properties["due"])
+        }
+    }
+
+    /**
+     * Beispiel der Anleitung in einer eigenen Datenbank: Die gestarteten Worker schließen die Aktivierung ab und
+     * rechnen den Anzeigenamen; nach dem Beenden läuft keiner ihrer Fäden.
+     *
+     * @spec SPEC-026
+     * @spec SPEC-279 Nr. 2 d)
+     */
+    @Test
+    fun `das Beispiel zur Hintergrundarbeit rechnet einen Auftrag und beendet seine Faeden`(@TempDir work: Path) {
+        val registry = Basiskomposition.registry()
+        val url = installDerivedSchema("beispiel_hintergrundarbeit", Referenzschema.registry(registry), work)
+        val before = Thread.getAllStackTraces().keys.toSet()
+        fun started() = (Thread.getAllStackTraces().keys - before).map { it.name }
+            .filter { it.startsWith("recalculation-") || it == "process-step" }.sorted()
+        Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive,
+            identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { installed ->
+            val tenant = "beispiel-hintergrundarbeit"
+            installed.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                installed.tenants.insert(tx, Tenant(TenantId(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
+            }
+            installed.allowlistPort.apply(TransactionScope.Tenant(TenantId(tenant)), freigabe.eintraege)
+            install(installed, tenant)
+            val created = create(installed, tenant)
+            fun displayName() =
+                installed.queries.get(context(tenant), "identity", created.objectId).properties["x_display_name"]
+            assertNull(displayName())
+
+            Hintergrundarbeit(installed).use { arbeit ->
+                arbeit.starten()
+                assertEquals(listOf("process-step", "recalculation-0"), started())
+                val deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos()
+                while (displayName() == null) {
+                    check(System.nanoTime() < deadline) { "Kein Anzeigename; Fehler: ${arbeit.letzteFehler()}" }
+                    Thread.sleep(20)
+                }
+                assertEquals(emptyList<Throwable>(), arbeit.letzteFehler())
+            }
+            assertEquals(TypedValue.Text("Ada Lovelace"), displayName())
+            assertEquals(emptyList<String>(), started())
         }
     }
 

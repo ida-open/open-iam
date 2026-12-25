@@ -40,6 +40,7 @@ import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.process.StepOutcome
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
+import io.github.pt9912.openiam.referenzanwendung.beispiele.prozessinstanzen
 import java.sql.DriverManager
 import java.sql.ResultSet
 import java.time.Duration
@@ -49,6 +50,7 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -627,6 +629,10 @@ class ProzessTest {
             }.code)
             val filtered = filter.copy(definitionId = ids.first().definitionId, correlationId = ids.first().correlationId)
             assertEquals(listOf(ids.first()), read.list(withSubject, filtered).items)
+            assertEquals(ids, prozessinstanzen(read, withSubject, ProcessStatus.RUNNING, jeSeite = 1))
+            val correlated = prozessinstanzen(read, withSubject, ProcessStatus.RUNNING, ids.first().correlationId)
+            assertEquals(listOf(ids.first() to ProcessStatus.RUNNING), correlated.map { it to it.status })
+            assertTrue(prozessinstanzen(read, withSubject, ProcessStatus.COMPLETED).isEmpty())
             assertEquals(before, count("SELECT count(*) FROM blf_audit WHERE tenant_id = ?", tenant))
             assertEquals(listOf("check", "check"), instances(tenant).map { it.currentStep })
         }

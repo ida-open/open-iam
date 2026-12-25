@@ -727,3 +727,13 @@ nicht an. `CandidateReadStandTest` führt den Prozessschritt über solche Antwor
 ihren Dienst. Grenze: `typeOf`, die Einträge der Objektseiten und Zählungen tragen keinen Mandanten; fremde Zeilen
 dahinter hält der Isolationsvertrag des Adapters.
 · seit slice-434
+
+## Testbindung der Beispiele zur Komposition
+
+`BeispieleTest` in der Referenzanwendung führt die Beispiele der
+[Anleitung](../../docs/user/komposition.md) aus: Verdrahtung mit eigenem Typ, `SecretProvider` und
+`LookupKeyProvider` gegen ihre Verträge, Anlegen und Ändern einer Person mit wiederholter `commandId` und die Übergabe
+der Betreiberbindung zu Keycloak. Speicher ist der Tabellenbestand. Die Beispiele zur Hintergrundarbeit und zum Stand
+der Prozesse führt `make e2e-embedded` in `NeuberechnungTest` und `ProzessTest` aus. Grenze: Kein Lauf vergleicht den
+Ausschnitt in der Anleitung mit der Datei; das hält das Review.
+· seit slice-742

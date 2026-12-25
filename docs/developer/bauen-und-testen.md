@@ -214,6 +214,10 @@ Tests liegen unter `src/test/kotlin` ihres Gradle-Projekts und laufen mit JUnit.
 Projekt unter `build/reports/tests/`. `BuildNachweisTest` in `blf-api` hält fest, auf welcher JDK der Lauf steht und
 für welche Version übersetzt ist.
 
+Die Beispiele der Anleitung [Eine Anwendung aus dem Framework zusammensetzen](../user/komposition.md) liegen im
+Testquellsatz der Referenzanwendung im Paket `beispiele`. Die Anleitung zeigt daraus wörtliche Ausschnitte. Ändern Sie
+ein Beispiel, ziehen Sie den Ausschnitt im selben Commit nach; kein Lauf vergleicht beide.
+
 Die Fälle zur Neuberechnung laufen in den Testeinheiten von `blf-engine` und `blf-testing`.
 Die [Sensorbeschreibung](../../harness/sensors/test.md#testbindung-der-neuberechnung) nennt ihre Bindung.
 
