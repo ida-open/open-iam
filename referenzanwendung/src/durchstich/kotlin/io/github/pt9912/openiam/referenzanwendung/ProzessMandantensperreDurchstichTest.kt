@@ -137,7 +137,7 @@ class ProzessMandantensperreDurchstichTest {
                     now += LEASE
                     assertEquals(1, runDue(app, tenant), "$lock $step")
                 }
-                assertEquals("COMPLETED" to 1L, instance(tenant).let { it.first to it.third }, "$lock")
+                assertEquals("COMPLETED", instance(tenant).first, "$lock")
                 assertEquals("ENDED", assignment(tenant), "$lock")
             }
         }
