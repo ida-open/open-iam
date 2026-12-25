@@ -11,12 +11,13 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) b), e), j) ·
 [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) (Schutzmaßnahme) ·
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md),
-[ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)
+[ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md),
+[ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md) (mehrere Einträge)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 2 und Nr. 6 · `SPEC-676` Nr. 1 e), Nr. 2 und Nr. 3 · `SPEC-677` Nr. 1, Nr. 2
-e) und Nr. 7, darin f) · `SPEC-678` Nr. 1 · `SPEC-682` (`PRV-CT-19`, `PRV-CT-155`, `PRV-CT-156` ohne die Teilfälle
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 1, Nr. 2 und Nr. 6 · `SPEC-676` Nr. 1 e), Nr. 2 und Nr. 3 · `SPEC-677` Nr. 1,
+Nr. 2 e) und Nr. 7, darin f) · `SPEC-678` Nr. 1 · `SPEC-682` (`PRV-CT-19`, `PRV-CT-155`, `PRV-CT-156` ohne die Teilfälle
 späterer Slices, Teilfälle aus `PRV-CT-05`, `PRV-CT-29`, `PRV-CT-42`, `PRV-CT-44`, `PRV-CT-48`, `PRV-CT-60`, `PRV-CT-62`
-und `PRV-CT-102`)
+und `PRV-CT-102`, aus `PRV-CT-225` die Schutzmaßnahme)
 
 **Verantwortlich:** —
 
@@ -51,6 +52,9 @@ Schutzmaßnahme zugleich. Der Operator hat Schnitte als Planung freigegeben, nic
   [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md), neben einer allein lebenden
   Maßnahme [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md). Bis dahin
   gelten die Übergangsfälle „Löschfreigabe“ aus slice-541 und danach „Allein lebende Schutzmaßnahme“ aus slice-666.
+- Öffnende Entfernung für eine Schutzmaßnahme (`PRV-CT-226`) —
+  [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md): Die Angaben, an denen sie hängt,
+  entstehen dort. Die eigenen Zellen gelten für Inhalte, deren Entfernen nicht öffnet.
 - `absenceGrants` — [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md);
   Grund (7) der Ablösung und `retireBinding` — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - `inSync`, `orphaned`, `removalWithheld` —
@@ -67,7 +71,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Schutzmaßnahme:** Formen, Vorrang, Erweiterungssperre und Meldung; die Zellen Z-01 bis Z-09, Z-26, Z-28, Z-29
       und die beiden Tabellen dazu sind grün, ihre Mutationen rot.
-- [ ] **Form und Aktivsein:** Formregeln, Bedarf mit `DISABLED` und allein lebende Schutzmaßnahme; M-1 bis M-13 sind
+- [ ] **Form und Aktivsein:** Formregeln, Bedarf mit `DISABLED` und allein lebende Schutzmaßnahme; M-1 bis M-17 sind
       grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt die Formen eines entziehenden Bedarfs, was `DISABLED` nicht
       anlegt, und das Ende der Erweiterungssperre allein durch die Fachdomäne.
@@ -116,7 +120,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ProvisioningWorker.kt` <!-- d-check:ignore (geplante Datei) --> | update | Erweiterungssperre, `DISABLE` und `ENABLE`, Prüfung von `active` |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/SituationClassification.kt` <!-- d-check:ignore (geplante Datei) --> | update | Verwaist auch bei allein lebenden Schutzmaßnahmen ohne `ABSENT` (`SPEC-675` Nr. 6) |
 | `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Erweiterungssperre, `absentEntries` und `absentMembers` am Bedarf |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-19`, `PRV-CT-155`, `PRV-CT-156`, Teilfälle aus `PRV-CT-05`, `PRV-CT-29` und `PRV-CT-102` nach den Zellen unten |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-19`, `PRV-CT-155`, `PRV-CT-156`, Teilfälle aus `PRV-CT-05`, `PRV-CT-29`, `PRV-CT-102` und `PRV-CT-225` nach den Zellen unten |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Teilfälle mit Schutzmaßnahme aus `PRV-CT-42`, `PRV-CT-44`, `PRV-CT-48`, `PRV-CT-60` und `PRV-CT-62` |
 | Läufe beider Vertragsdateien und die Beispiel-Fachdomäne | update | Klasse mit `DISABLE` und `ENABLE`, Klassen ohne die Operationen aus M-1 |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | dritter Liefer-Punkt |
@@ -155,12 +159,13 @@ Z-01 bis Z-29 stammen aus slice-541 und sind unverändert.
 | Warten auf den älteren Auftrag | B, `PRV-CT-05`, zu Z-16 | Der wartende jüngere Auftrag ist der Entzug einer Schutzmaßnahme: keine Meldung `PROTECTIVE_MEASURE_BLOCKED` | Warten meldet die Maßnahme als gesperrt |
 
 **Form und Aktivsein** (`SPEC-675` Nr. 2, `SPEC-676` Nr. 1 e) (4) und Nr. 2, `SPEC-677` Nr. 7;
-[ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md)).
-Die Klasse führt `DISABLE` und `ENABLE`, wo nichts anderes steht; e ist ein Bedarf ohne, m einer mit `protective`:
+[ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md),
+[ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md)). Die Klasse führt `DISABLE` und `ENABLE`, wo nichts
+anderes steht; e ist ein Bedarf ohne, m einer mit `protective`:
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
-| M-1 Form abgewiesen | B, `PRV-CT-155` | Je eigener Lauf scheitert die Transaktion mit `SCHEMA_VALIDATION_FAILED`, kein Bedarf, kein Auftrag: `absentMembers = {x}` ohne `protective`; `members = {x}` bzw. ein Feldwert mit `protective`; Schutzmaßnahme mit `PRESENT` ohne Inhalt; `ABSENT` mit `absentMembers`; `absentEntries` zu einem Feld mit `EXCLUSIVE`, mit `secret` und zum Feld nach `partField`; `DISABLED`, `absentMembers` und `absentEntries` je zu einer Klasse, die `DISABLE`, `REMOVE_MEMBER` bzw. `UPDATE` nicht deklariert | `absentMembers` ohne `protective` angenommen; `members` einer Schutzmaßnahme angenommen und hinzugefügt; je übrige Formregel: fehlt |
+| M-1 Form abgewiesen | B, `PRV-CT-155`, `PRV-CT-225` | Je eigener Lauf scheitert die Transaktion mit `SCHEMA_VALIDATION_FAILED`, kein Bedarf, kein Auftrag: `absentMembers = {x}` ohne `protective`; `members = {x}` bzw. ein Feldwert mit `protective`; Schutzmaßnahme mit `PRESENT` ohne Inhalt; `ABSENT` mit `absentMembers`; `absentEntries` zu einem Feld mit `EXCLUSIVE`, mit `secret` und zum Feld nach `partField` und mit leerer Menge (`PRV-CT-225`, Abgewiesen); `DISABLED`, `absentMembers` und `absentEntries` je zu einer Klasse, die `DISABLE`, `REMOVE_MEMBER` bzw. `UPDATE` nicht deklariert | `absentMembers` ohne `protective` angenommen; `members` einer Schutzmaßnahme angenommen und hinzugefügt; je übrige Formregel: fehlt; leere Menge in `absentEntries` angenommen |
 | M-2 Form angenommen | B, `PRV-CT-155` | Schutzmaßnahme mit `DISABLED` ohne Teil bei einer Klasse mit `partField`: erfasst. `DISABLE` deklariert, nicht freigegeben: `OPERATION_NOT_RELEASED` und `PROTECTIVE_MEASURE_BLOCKED`, kein Aufruf | Teil auch von einer Schutzmaßnahme verlangt; nicht freigegebenes `DISABLE` gesendet; still übergangen |
 | M-3 Eintrag eines Felds | B, `PRV-CT-19` | Wie die erste Zeile zu `SPEC-676` Nr. 3 a), mit einem Eintrag eines Felds mit `UNION` statt des Mitglieds: allein der Entzug des Eintrags wird gesendet; nach dem Ende des Widerspruchs kommt der andere hinzu, der entzogene nicht | Maßnahme gegen einen Eintrag wirkt nicht |
 | M-4 Bedarf mit `DISABLED` | B, `PRV-CT-156` | e wechselt auf `DISABLED`: ein `DISABLE`. Fehlt die Ressource: kein `CREATE`, keine Abweichung, auch wenn e Felder und Mitglieder nennt. Von Hand aktiviert: slice-671 (V-4) | `DISABLED` legt eine fehlende Ressource an; deren Fehlen gilt als Abweichung |
@@ -173,6 +178,10 @@ Die Klasse führt `DISABLE` und `ENABLE`, wo nichts anderes steht; e ist ein Bed
 | M-11 Allein m ohne Beleg | B, `PRV-CT-156` | e entfällt ohne Beleg: nicht als verwaist gemeldet, keine Behandlung; ein vorher belegter Entzug von m läuft | Ohne Beleg gilt die Ressource als verwaist; der belegte Entzug hält an |
 | M-12 Lesen ohne `active` | B, `PRV-CT-156` | Klasse mit `DISABLE`, `read` liefert `FOUND` ohne `active`: wie `UNREADABLE` mit `CONNECTOR_PERMANENT_FAILURE`, kein Schreibaufruf. In `list`: slice-671 (V-20) | Fehlendes `active` gilt als aktiv; es gilt als inaktiv |
 | M-13 Inhalt kehrt zurück | B, Zusatz nach `SPEC-677` Nr. 7 f) | Nach dem verifizierten Entzug von x fügt der Test x wieder ein, die Maßnahme lebt; ein Auftrag mit anderem Inhalt liest das Ziel: ein einschränkender Auftrag zur aktuellen `desiredVersion` entfernt x. Eigener Lauf, ein einschränkender ist offen: kein zweiter. Nach einer Bestandsaufnahme: slice-671 (V-3); während einer Übernahme: slice-695 (EA-33) | x bleibt, bis sich der Sollzustand ändert; zweiter offener einschränkender Auftrag; neue `desiredVersion` |
+| M-14 Mehrere Einträge | B, `PRV-CT-225`, Schutzmaßnahme, vorrangig | Genau ein `UPDATE` mit {b}, `VERIFIED`; von Hand Eingefügtes ohne Vorlage entfernt | Allein der erste Eintrag entzogen; Fehlen von x verhindert den Entzug; ein Aufruf je Eintrag |
+| M-15 Nichts zu entziehen | B, `PRV-CT-225`, kein genannter Eintrag im Ziel | Kein Schreibaufruf, `VERIFIED` | Leerer Aufruf; Auftrag bleibt offen |
+| M-16 Nicht vorrangig | B, `PRV-CT-225`, ein Eintrag verlangt | Keiner entzogen, `PROTECTIVE_MEASURE_BLOCKED` | Der unstrittige Teil läuft |
+| M-17 Alle Einträge | B, `PRV-CT-225`, Schutzmaßnahme gegen alle Einträge | `UPDATE` mit leerer Menge | `DELETE` oder kein Aufruf |
 | Maßnahme unter der Schreibsperre bis slice-674 | B, Übergangsfall ohne Kennung | Unbekannter Ausgang eines früheren Aufrufs, danach eine vorrangige Schutzmaßnahme: kein Schreibaufruf, `PROTECTIVE_MEASURE_BLOCKED` gemeldet, die Maßnahme bleibt offen. In slice-674 ersetzt Z-03 den Fall | Maßnahme schreibt unter der Sperre; Meldung fehlt |
 | Schutzmaßnahme in Quarantäne bis slice-688 | B, Übergangsfall ohne Kennung | `REJECTED` an einer Schutzmaßnahme: `QUARANTINED`, noch keine Meldung `PROTECTIVE_MEASURE_BLOCKED`. In slice-688 ersetzt BZ-13 den Fall | Auftrag endet nicht in `QUARANTINED` |
 
@@ -180,7 +189,7 @@ Die Klasse führt `DISABLE` und `ENABLE`, wo nichts anderes steht; e ist ein Bed
 
 | Achse | Stände |
 |---|---|
-| Form der Schutzmaßnahme | Mitglied · Eintrag · `DISABLED` · `ABSENT`; je vorrangig mit Beleg · vorrangig ohne Beleg · nicht vorrangig |
+| Form der Schutzmaßnahme | Mitglied · ein Eintrag · mehrere · alle, je im Ziel vorhanden · teils · nicht · `DISABLED` · `ABSENT`; je vorrangig mit Beleg · vorrangig ohne Beleg · nicht vorrangig |
 | Bedarf ohne `protective` | `PRESENT` · `DISABLED` · `ABSENT` · zwei verschiedene · keiner, entfallen vor · nach dem Erfassen der Maßnahme |
 | `onLastDemand` | `RETAIN` · `DISABLE` · `REMOVE` |
 | Ausstehender Auftrag | keiner · erweiternd · neutral · mit belegtem Entzug |

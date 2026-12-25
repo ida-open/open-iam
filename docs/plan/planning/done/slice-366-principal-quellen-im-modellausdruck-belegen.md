@@ -77,9 +77,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
+- [x] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b). — Exit 0 auf `0ea28dea3` und, gemeinsam
-      mit slice-296, auf `2ea2ea2e3`; kein eigener Auslöser. Auf `main` nach dem Merge, siehe §7.
+      mit slice-296, auf `2ea2ea2e3`; kein eigener Auslöser. Auf `main` nach dem Merge (`5331c5129`).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -212,7 +212,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 Vorteile. Die Anleitung zur Autorisierung nennt Quellen, Funktionen und Literale so, wie das Modell sie annimmt. Der
 Hauptcode ist unverändert.
 
-- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 folgt dort.
+- **Nach dem Merge:** `make gates` auf `main` Exit 0 (`5331c5129`).
 - **Was hat funktioniert:** Der Planreview hielt den Plan gegen den Code und nicht nur gegen die Spezifikation. Er
   machte aus einem Bau-Slice einen Beleg-Slice, bevor jemand den Parser anfasste.
 - **Was ging anders als geplant:**

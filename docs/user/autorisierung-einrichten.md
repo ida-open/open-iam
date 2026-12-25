@@ -6,26 +6,8 @@ Spezifikation.
 
 **Für wen:** für den Verantwortlichen eines Mandanten, der Berechtigungen und Identitäten verantwortet, und für den
 Entwickler/Integrator, der die Policy in seine Komposition einbindet
-([Eine Anwendung zusammensetzen](komposition.md)). Wie das Framework entscheidet, steht im
-[Hintergrund](#hintergrund).
-
-
-Die Referenzanwendung stellt für das BLF-Messprofil den Einstieg `BlfModelComposition` bereit. Installieren Sie
-dessen neutrales Schema, initialisieren Sie den Mandanten und übergeben Sie dessen Freigeberliste. Reichen Sie das
-komplett signierte Modell per `RuleCatalogPort.submit` ein und aktivieren Sie es mit Paketkennung, Version und Digest.
-Vor dem ersten aktiven Modell verweigert die Policy Entscheidungen. Der erste Stand kann Erlaubnisse an
-`call.permissions` knüpfen. Der Modellcompiler führt seine Prüffälle aus derselben Auswertung wie die Laufzeit aus.
-Das BLF-Profil registriert einen neutralen Objekttyp. Ein Sicherheitskontext mit behaupteter IAM-Identität wird vor der
-Policy abgewiesen. Das Profil unterstützt Mandanten- und Objektfragen, Attributschutz, Text und Boolean sowie
-Bedingungen zu Aufrufberechtigungen und skalaren Objektattributen.
-
-Im neutralen Neuberechnungsprofil lädt die Messsteuerung zuerst das Kontrollmodell und das signierte
-Anzeigenamen-Regelpaket. Nach der Bestandsanlage aktiviert sie das Folgemodell. Dieses liest den gespeicherten
-Anzeigenamen und bestimmt zugleich seine Rechterelevanz für den Worker. Steuerung und Replikate nutzen die
-gleiche registrierte PostgreSQL-Komposition und denselben Vorrat für Verbindungen. Bei der ersten Bestimmung
-verbindet der Worker Anlage, Ereignis, Eingaben und Auftrag. Fehlt der Beleg, bleibt der Wert erhalten und
-der Auftrag wartet auf Wiederholung. Eine relevante Änderung nennt im Update-Audit die Attributkennungen.
-
+([Eine Anwendung zusammensetzen](komposition.md)). Wie das Framework entscheidet, zeigt ein
+Schaubild im [Hintergrund](#hintergrund).
 
 ## Die ausgelieferte Policy anbinden
 
@@ -52,7 +34,25 @@ der Auftrag wartet auf Wiederholung. Eine relevante Änderung nennt im Update-Au
 
 ## Einen neuen Mandanten in Betrieb nehmen
 
-**Wann:** nach dem [Anlegen](mandanten-verwalten.md#einen-mandanten-anlegen). Er ist im **Startzustand**.
+**Wann:** nach dem [Anlegen](mandanten-verwalten.md#einen-mandanten-anlegen). Er ist im **Startzustand**. Das Bild
+zeigt, wann eine Person allein Principals zuordnen darf und wann es zwei braucht:
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart LR
+  subgraph BGBOX[" "]
+    direction LR
+    NEU["Mandant<br/>angelegt"] --> START["Startzustand:<br/>eine Person genügt"]
+    START -->|"zwei Personen<br/>sind zugeordnet"| NORMAL["Betrieb:<br/>eine fordert an,<br/>eine andere stimmt zu"]
+    NORMAL -->|"Betreiber öffnet<br/>für höchstens 24 Stunden"| OFFEN["Wieder geöffnet:<br/>eine Person genügt"]
+    OFFEN -->|"geschlossen oder<br/>Zeit abgelaufen"| NORMAL
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
+Auch wo eine Person genügt, braucht sie die Berechtigung zum Zuordnen und ordnet nicht sich selbst zu. Nicht gezeigt:
+Ein Restore auf einen Stand vor dem Ende des Startzustands stellt ihn wieder her. Das Öffnen ist ein Notweg, siehe
+[Den Startzustand wieder öffnen](#den-startzustand-wieder-öffnen).
 
 1. [Erstellen und aktivieren Sie das erste Modell](#das-erste-berechtigungsmodell-erstellen).
 2. [Legen Sie die ersten Identitäten an](identitaeten-verwalten.md#eine-identität-anlegen).
@@ -229,6 +229,29 @@ Principals und, soweit zugeordnet, nicht dieselbe Person.
 [Liste der Freigabeschlüssel](#die-liste-der-freigabeschlüssel-übergeben), die ihnen einen Principal zuordnet; wer
 erstellt und freigegeben hat, folgt allein aus den Schlüsseln. `INSTALLATION_ID` ist gesetzt.
 
+So wirken die beiden Personen zusammen:
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart TB
+  subgraph BGBOX[" "]
+    direction TB
+    A["Ersteller unterschreibt"] --> B["Stand übergeben:<br/>Er erhält seine Position<br/>in der Reihenfolge"]
+    B --> C["Freigebender unterschreibt,<br/>eine andere Person"]
+    C --> D["Stand erneut übergeben"]
+    D --> E["Aktivieren"]
+    E --> F{"Unterschriften gültig,<br/>zwei Personen, Position<br/>nach den aktivierten Ständen,<br/>Inhalt in Ordnung?"}
+    F -->|"ja"| G["Der Stand ist aktiv,<br/>der bisherige abgelöst"]
+    F -->|"nein"| H["Abgewiesen,<br/>der bisherige bleibt aktiv"]
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
+Das Bild ist vereinfacht: Liegen beide Unterschriften schon vor, genügt eine Übergabe. Auch jede Übergabe wird geprüft
+und kann abgewiesen werden. Beim Berechtigungsmodell gehören seine Prüffälle zum Inhalt.
+Für die Position zählen bei einem Regelpaket die aktivierten Stände desselben Pakets, beim Berechtigungsmodell alle
+aktivierten Modelle. Die erneute Übergabe ändert sie nicht.
+
 **Schritte (`RuleCatalogPort`):**
 
 1. Der Ersteller unterschreibt; die Unterschrift nennt **die Installation und den Mandanten** (beim Modell der
@@ -290,7 +313,32 @@ Security Officer. Wer die Liste ändert, bestimmt, wer Stände erzeugen kann.
 
 ## Eine Aussperrung beheben
 
-**Wann:** wenn unter dem aktiven Modell niemand mehr etwas darf.
+**Wann:** wenn unter dem aktiven Modell niemand mehr etwas darf. Welcher Weg bei welcher Störung hilft:
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart TB
+  subgraph BGBOX[" "]
+    direction TB
+    S{"Was beobachten Sie?"}
+    S -->|"Aufrufe scheitern mit<br/>POLICY_UNAVAILABLE"| D{"Datenhaltung und Quelle<br/>der Systemrollen in Ordnung?"}
+    S -->|"Niemand darf<br/>mehr etwas"| M["Neuen Stand des<br/>Modells aktivieren"]
+    S -->|"Zum Zuordnen fehlt<br/>die zweite Person"| Z{"Gibt es außer der<br/>betroffenen Person zwei<br/>aktive mit Zuordnung,<br/>denen nur die<br/>Berechtigung fehlt?"}
+    D -->|"nein"| B["Störung beheben"]
+    D -->|"ja, es liegt<br/>am Modell"| M
+    Z -->|"ja"| R["Ihnen die Berechtigung<br/>geben, nichts öffnen"]
+    Z -->|"nein"| P{"Darf noch jemand<br/>zuordnen?"}
+    P -->|"nein"| N["Neuen Stand aktivieren,<br/>der es erlaubt"]
+    P -->|"ja"| O["Betreiber öffnet den<br/>Startzustand für kurze Zeit"]
+    N --> O
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
+Den neuen Stand beschreiben die Schritte hier, die übrigen Wege [Wenn die Policy ausfällt](#wenn-die-policy-ausfällt)
+und [Den Startzustand wieder öffnen](#den-startzustand-wieder-öffnen). Die Quelle der Systemrollen ist Ihr
+`SystemRoleProvider`, falls Sie einen angebunden haben. Die Berechtigung geben Sie über eine Rolle, die das Modell schon
+dafür vorsieht, sonst über einen neuen Stand.
 
 1. Erstellen Sie außerhalb einen neuen Stand.
 2. Lassen Sie ihn von zwei Personen unterschreiben.
@@ -502,7 +550,8 @@ zurück.
 **Schritte:**
 
 1. Erkennen Sie `POLICY_UNAVAILABLE`: Aufrufe werden verweigert; asynchrone Verarbeitung versucht es erneut.
-2. Prüfen Sie Modell und Datenhaltung.
+2. Prüfen Sie Modell, Datenhaltung und, falls angebunden, Ihren `SystemRoleProvider`: Auch sein Ausfall führt zu diesem
+   Code.
 
 **Erfolg:** Aufrufe werden wieder entschieden.
 
@@ -676,12 +725,36 @@ zum Lesen der Läufe dient `pseudonymization.run.read` (mandantenweit).
 | `ALLOWLIST_INVALID` | Doppelte Schlüsselkennung oder ein Schlüssel mit verschiedenen Principals | Liste korrigieren und erneut übergeben |
 | `OWN_ADVANTAGE_REJECTED` | Änderung zu Gunsten der eigenen Person | Eine andere Person ändern lassen |
 | `FOUR_EYES_VIOLATION` | Dieselbe oder die betroffene Person handelt | Andere Person wählen |
-| `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` | Policy nicht auswertbar bzw. Grenze überschritten | Modell und Datenhaltung prüfen, Beziehungswege kürzen |
+| `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` | Policy nicht auswertbar bzw. Grenze überschritten | Modell, Datenhaltung und, falls angebunden, `SystemRoleProvider` prüfen, Beziehungswege kürzen |
 
 ## Hintergrund
 
 Das Framework entscheidet selbst, wer was darf, und fragt dafür den `PolicyPort`. Ausgeliefert ist `blf-policy`; sie
-entscheidet aus dem **Berechtigungsmodell** des Mandanten.
+entscheidet aus dem **Berechtigungsmodell** des Mandanten. So entscheidet das Framework mit ihr über einen Aufruf:
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart TB
+  subgraph BGBOX[" "]
+    direction TB
+    A["Aufruf eines Principals"] --> I{"Ist er einer Identität<br/>zugeordnet, die nicht<br/>aktiv ist?"}
+    I -->|"ja"| N["Abgewiesen,<br/>nichts geändert"]
+    I -->|"nein"| M{"Lässt sich das<br/>Modell auswerten?"}
+    M -->|"nein"| N
+    M -->|"ja"| V{"Trifft ein<br/>Verbot zu?"}
+    V -->|"ja"| N
+    V -->|"nein"| E{"Trifft eine<br/>Erlaubnis zu?"}
+    E -->|"nein"| N
+    E -->|"ja"| Z{"Zusätzliche Regeln erfüllt,<br/>etwa Vier-Augen?"}
+    Z -->|"nein"| N
+    Z -->|"ja"| J["Ausgeführt"]
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
+Das Bild ist vereinfacht: Der Mandant muss aktiv sein. Einige Aktionen sind dem Security Officer vorbehalten. Beim Lesen
+kann ein geschütztes Attribut ausgeblendet werden, ohne dass der Aufruf scheitert. Wenige Wege brauchen keine Erlaubnis,
+etwa das Aktivieren eines Modells.
 
 - Ohne zutreffende Erlaubnis ist alles verweigert. Ein Verbot geht jeder Erlaubnis vor.
 - Berechtigungen aus dem Sicherheitskontext sind nur Eingabe. Eine Berechtigung einer Rolle erlaubt nur, was eine

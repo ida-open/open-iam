@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.136.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.137.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-25
 
@@ -1313,16 +1313,19 @@ abgleicht.
   wiederherzustellenden Datenhaltung und die Restore-Zusagen nach LH-FA-02, LH-FA-09 und LH-QA-08 sind einzubeziehen.
   Fehlt die gültige Grundlage, bleibt die Sperre bestehen. Fachliche Freigaben verbleiben in der Fachdomäne. Führt eine
   Fachdomäne Einträge zu ihren Einschränkungen in der Ablage nach LH-FA-02, gilt nach dem Anwenden bei der
-  Initialisierung als festgestellt, was diese Einträge enthalten. Gesperrt sind allein Änderungen, die eine Berechtigung
-  oder einen Zugang herstellen oder erweitern, für jede Vorgabe ohne solchen Eintrag und in einer Fachdomäne ohne solche
-  Einträge für alle; ein Entzug, ein Deaktivieren und ein Löschen einer Ressource, deren Eigentum nachgewiesen ist,
-  laufen sofort. Legt eine Fachdomäne fest, dass ein Löschen, Deaktivieren oder Entfernen bei ihr einen Zugang herstellt
-  oder erweitert, ist es wie jede solche Änderung gesperrt; was sich dabei entziehen lässt, ohne einen Zugang zu
-  erweitern, wird sofort entzogen. Ohne diese Festlegung und für die IAM-Provisionierung bleibt es beim sofortigen Lauf.
-  Das Entfernen einer Ressource ohne Eigentumsnachweis ist kein Entzug und wird abgewiesen, nicht zurückgehalten.
-  Aufgelöst wird die Sperre durch eine berechtigte, auditierte Freigabe im laufenden Betrieb; wer mit welcher
-  Berechtigung freigibt, legt die Fachdomäne fest. Ohne Restore-Angabe gilt der Restore als Neustart, und die Sperre
-  greift nicht.
+  Initialisierung als festgestellt, was diese Einträge enthalten. Wertet die Fachdomäne ihre Einträge erst nach der
+  Initialisierung aus, gilt ihr Inhalt erst danach als festgestellt. Bis dahin beginnt in ihr keine Änderung, die eine
+  Berechtigung oder einen Zugang herstellt oder erweitert, auch ohne Restore-Angabe; Entzüge laufen, außer in einem
+  gesperrten Mandanten, in dem alle Aufträge ruhen (LH-FA-37 b)). Das ist keine Sperre im Sinne des letzten Satzes
+  dieses Punkts. Gesperrt sind allein Änderungen, die eine Berechtigung oder einen Zugang herstellen oder erweitern, für
+  jede Vorgabe ohne solchen Eintrag und in einer Fachdomäne ohne solche Einträge für alle; ein Entzug, ein Deaktivieren
+  und ein Löschen einer Ressource, deren Eigentum nachgewiesen ist, laufen sofort. Legt eine Fachdomäne fest, dass ein
+  Löschen, Deaktivieren oder Entfernen bei ihr einen Zugang herstellt oder erweitert, ist es wie jede solche Änderung
+  gesperrt; was sich dabei entziehen lässt, ohne einen Zugang zu erweitern, wird sofort entzogen. Ohne diese Festlegung
+  und für die IAM-Provisionierung bleibt es beim sofortigen Lauf. Das Entfernen einer Ressource ohne Eigentumsnachweis
+  ist kein Entzug und wird abgewiesen, nicht zurückgehalten. Aufgelöst wird die Sperre durch eine berechtigte,
+  auditierte Freigabe im laufenden Betrieb; wer mit welcher Berechtigung freigibt, legt die Fachdomäne fest. Ohne
+  Restore-Angabe gilt der Restore als Neustart, und die Sperre greift nicht.
 - k) Die generische Provisionierung wird als optional einbindbare, versionierte Bibliothek mit dokumentierten
   öffentlichen Ports ausgeliefert. Der BLF-Kern bleibt ohne Provisionierung und ohne Netzwerk nutzbar.
 - l) Die bestehenden fachlichen Anforderungen und Sicherheitsgrenzen der IAM-Provisionierung bleiben unverändert gültig.
@@ -1377,6 +1380,10 @@ abgleicht.
   fort; die zweite wird sofort gelöscht.
 - **Boundary (Restore ohne Angabe):** Gegeben: Ein Restore, den der Betreiber bei der Initialisierung nicht angibt.
   Wenn: Die Verarbeitung startet. Dann: Gilt er als Neustart, und kein Auftrag wird nach j) gesperrt.
+- **Boundary (Einträge noch nicht ausgewertet):** Gegeben: In einem aktiven Mandanten eine Fachdomäne ohne IAM mit einem
+  Eintrag zu einer beendeten Freigabe in der Ablage und ein Restore auf den Stand davor, den der Betreiber nicht angibt.
+  Wenn: Die Verarbeitung startet, bevor die Fachdomäne ihre Einträge ausgewertet hat. Dann: Wird der Zugang nicht wieder
+  eingerichtet, und ein Entzug läuft.
 - **Negative (Transaktion):** Gegeben: Eine fachliche Änderung wird zurückgerollt. Wenn: Worker laufen. Dann: Wird kein
   daraus abgeleiteter Zielschreibzugriff ausgeführt. Bei Commit und anschließendem Prozessabbruch bleibt die Absicht
   wiederaufnehmbar.
@@ -2101,8 +2108,9 @@ der Kern bleibt ohne sie und ohne Netzwerk nutzbar.
 Initialisierung: Das Framework besteht aus Bibliotheken und startet nicht selbst. Die Komposition ruft genau eine
 Initialisierung auf. Sie prüft die angebundenen Ports und wendet bei jedem Aufruf die Ablage außerhalb der Datenhaltung
 einschließlich des Einschränkungsprotokolls an (LH-FA-55 d)); erst danach bedient das Framework Anfragen, nimmt offene
-Aufträge wieder auf und beginnt Läufe führender Quellen und zeitgesteuerte Übergänge. Ist die Ablage nicht lesbar oder
-ein Vermerk darin fehlerhaft (LH-FA-64), scheitert sie. Vorher weist jeder Anwendungsfall ab; ein Fehler der
+Aufträge wieder auf und beginnt Läufe führender Quellen und zeitgesteuerte Übergänge. Die Einträge einer Fachdomäne zu
+ihren Einschränkungen wertet diese selbst aus, auch nach der Initialisierung (LH-FA-62 j)). Ist die Ablage nicht lesbar
+oder ein Vermerk darin fehlerhaft (LH-FA-64), scheitert sie. Vorher weist jeder Anwendungsfall ab; ein Fehler der
 Initialisierung nennt die Ursache. Die Integrationen für Spring Boot und Micronaut rufen sie selbst auf.
 
 Restore-Angabe: Dass die Datenhaltung zurückgesetzt wurde (LH-QA-08), gibt der Betreiber bei der Initialisierung an.
@@ -8609,3 +8617,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.134.0 | 2026-12-25 | Ereignis im gesperrten Mandanten: Ein innerhalb der Aufbewahrungsfrist zugestelltes Ereignis eines gesperrten Mandanten wirkt für die Prozesse nach dem Aufheben der Sperre, auch nach Ablauf der Frist, und hält andere Mandanten nicht auf; festgehalten werden Typ, Art der Änderung, Kennungen, Version, Zeitpunkt und auslösende Personen, bis es verarbeitet ist (LH-FA-04, LH-FA-37 b), ergänzt, und „Boundary (Ereignis im gesperrten Mandanten)“, neu) | — |
 | 0.135.0 | 2026-12-25 | Dauerhafte Speicherung im Zielsystem: Außerhalb der IAM-Provisionierung gilt eine Änderung, die ein Neustart des Zielsystems zurücknehmen kann, erst als verifiziert, wenn ihre dauerhafte Speicherung belegt ist; bis dahin wartet der Auftrag, wird gemeldet und führt eine verlorene Änderung erneut aus (LH-FA-62 f), ergänzt, und „Boundary (dauerhafte Speicherung)“, neu) | — |
 | 0.136.0 | 2026-12-25 | Sperre eines Mandanten während eines Auftrags: Nach dem Sperren beginnt kein Aufruf an ein Zielsystem mehr; ein schon begonnener kann noch wirken, und was das Zielsystem darauf belegt, etwa die Kennung eines angelegten Kontos, oder dass der Ausgang ungeklärt ist, wird festgehalten (LH-FA-37 b), ergänzt, und „Boundary (Sperre während eines Auftrags)“ und „Boundary (ungeklärter Ausgang während der Sperre)“, neu) | — |
+| 0.137.0 | 2026-12-25 | Einträge einer Fachdomäne zu ihren Einschränkungen: Die Fachdomäne darf sie nach der Initialisierung auswerten; bis dahin beginnt in ihr keine erweiternde Änderung, Entzüge laufen, außer in einem gesperrten Mandanten (LH-FA-09 und LH-FA-62 j), ergänzt, und „Boundary (Einträge noch nicht ausgewertet)“, neu) | — |

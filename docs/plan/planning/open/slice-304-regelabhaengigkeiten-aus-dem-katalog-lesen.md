@@ -144,7 +144,7 @@ Aussagen-Berührung steht hier gar nicht.
 | E3a | `TYPE_MISMATCH` an einem Attribut, das eine Validierung liest; eine zweite Validierung weist ab; eigener Lauf: ein davon unabhängiger Teilausdruck der ersten scheitert | Typbefund und allein die Abweisung der zweiten; eigener Lauf: Fehler ohne `ValidationResult` | Unit | der gespeicherte Wert ersetzt den falschen; die betroffene Regel weist ab |
 | E4 | Regel liest ein Attribut ohne Leserecht, am Objekt und über einen Pfad; mit `simulate` ein neu berechnetes Attribut mit einer nicht lesbaren Eingabe; Policy nicht auswertbar und über ihrer Grenze; Ausfall der Datenhaltung | `ACCESS_DENIED` ohne Auswertung und ohne Namen des Werts; `ACCESS_DENIED`; `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED`; `PERSISTENCE_UNAVAILABLE`, je ohne Teilergebnis | Unit; die ersten beiden auch E2E | Pfad nicht geprüft; allein das berechnete Attribut wird geprüft |
 | E5 | Simulation mit `change` je Datentyp, auch Liste und `null`, mit Relation; ohne `change`; je eigener Lauf mit unbekanntem Attribut, berechnetem Attribut, falschem Typ, `PseudonymizedValue` und `UndeterminedValue` | Ergebnis am gedachten Stand, `null` entfernt den Wert, `persisted = false`; die letzten fünf `SCHEMA_VALIDATION_FAILED` ohne Auswertung; Bestand, Version, Outbox und Aufträge gleich | Unit, E2E | Auswertung am gespeicherten Stand; Schreiben; falscher Typ wird ausgewertet; `null` lässt den Wert stehen; berechnetes Attribut wird überschrieben; die gespeicherte Form gilt als Klartext |
-| E6 | ohne `ruleId`, mit `ruleId`; mit einer `ruleId`, die der Stand nicht als Regel `DECIDE` oder `REQUEST_ACTION` zum Typ führt, mit und ohne Berechtigung; aktiver und früherer Stand | nach `SPEC-456` Nr. 3; `SCHEMA_VALIDATION_FAILED` ohne Auswertung, ohne Berechtigung `ACCESS_DENIED` | Unit | `ruleId` ohne Wirkung; unbekannte `ruleId` ergibt leere Listen |
+| E6 | ohne `ruleId`, mit `ruleId`; mit einer `ruleId`, die der Stand nicht als Regel `DECIDE` oder `REQUEST_ACTION` zum Typ führt, mit und ohne Leserecht, dazu mit einem pseudonymisierten Wert in `change`; aktiver und früherer Stand | nach `SPEC-456` Nr. 3; `SCHEMA_VALIDATION_FAILED` ohne Auswertung, ohne Leserecht `ACCESS_DENIED`; mit pseudonymisiertem Wert kein `PSEUDONYM_QUERY` | Unit | `ruleId` ohne Wirkung; unbekannte `ruleId` ergibt leere Listen; `ruleId` vor dem Recht geprüft; Ereignis entsteht |
 | E7 | je Wirkung eine zutreffende und eine nicht zutreffende Regel, Regelkennungen nicht in Paketreihenfolge; ein zweites Paket mit zutreffender Regel | `matchedRuleIds` und `effects` in der Reihenfolge des Arrays `rules`, allein aus dem gewählten Paket, eigene `decisionId`, kein Wert | Unit, E2E | Wirkung einer nicht zutreffenden Regel; Ordnung nach Regelkennung; Regel des zweiten Pakets erscheint |
 | E8 | Simulation mit abhängigen Berechnungen an lesbaren und nicht lesbaren Objekten | `affectedObjects` allein die lesbaren, `restrictedToReadable` wahr | E2E | nicht lesbares Objekt genannt |
 | E9 | pseudonymisierter Wert in `change` bzw. `validate`: gleich einem gespeicherten; `TOKENIZED` ohne Eintrag; ohne `pseudonym.query` | Vergleich über die Formen des vorgegebenen Werts, kein Tresoreintrag; sich selbst gleich; `ACCESS_DENIED` | Unit, E2E | Formen des gespeicherten Werts; `EVALUATION_ERROR`; Recht nicht geprüft |
@@ -153,7 +153,7 @@ Aussagen-Berührung steht hier gar nicht.
 | E12 | Simulation, fehlendes Recht und unpassender Wert zugleich: ohne Leserecht an einem gelesenen Attribut; ohne `pseudonym.query` am pseudonymisierten Attribut; Gegenprobe mit allen Rechten am pseudonymisierten Attribut | `ACCESS_DENIED`; `ACCESS_DENIED`; Gegenprobe `SCHEMA_VALIDATION_FAILED` und ein `PSEUDONYM_QUERY` `REJECTED` mit diesem Code | Unit | Typprüfung vor den Rechten; Audit der Gegenprobe fehlt |
 | V1 | `REG-E2E-012`, `validate`: neues und vorhandenes Objekt, je verletzend und gültig | `rejections` bzw. `valid`; Objekte, Versionen, Outbox und Aufträge gleich | E2E | vorhandenes Objekt wird als neues geprüft |
 | V2 | `REG-E2E-012`, `evaluate` mit Änderung: ohne und mit `simulate` | `SCHEMA_VALIDATION_FAILED`; Trace, `affectedObjects`, `persisted = false` | E2E | Änderung ohne `simulate` wird übergangen |
-| V3 | `REG-E2E-012`: frühere und nie aktivierte `rulePackageVersion`; dazu eine Kennung in unzulässiger Form | gelingt am früheren Stand; `RULE_SNAPSHOT_UNAVAILABLE`; `SCHEMA_VALIDATION_FAILED` | E2E | aktiver Stand statt des genannten |
+| V3 | `REG-E2E-012`: frühere und nie aktivierte `rulePackageVersion`; dazu eine Kennung in unzulässiger Form und eine `ruleId`, die der Stand nicht führt | gelingt am früheren Stand; `RULE_SNAPSHOT_UNAVAILABLE`; `SCHEMA_VALIDATION_FAILED`; ebenso, ohne Ergebnis | E2E | aktiver Stand statt des genannten; nicht geführte `ruleId` ergibt leere Listen |
 | V4 | `REG-E2E-012`: abweichende `schemaVersion`, je an `validate` und an `evaluate` | je `UNSUPPORTED_CONTRACT_VERSION` ohne Ergebnis | E2E | allein eine Operation prüft |
 | V5 | `E2E-019`: Paket mit Abhängigkeiten, berechtigter Principal simuliert | betroffene Objekte, `rulePackageVersion`, Trace mit `persisted = false`, Folgeaktionen in `effects`; Objekte, Versionen, Outbox, Aufträge gleich, Effektjournal leer | E2E | Folgeaktion wird ausgelöst; abhängiges Objekt fehlt |
 | V6 | `E2E-019`: dieselbe Simulation ohne Leseberechtigung | `ACCESS_DENIED` ohne Ergebnis | E2E | Recht allein ohne `simulate` geprüft |
@@ -207,13 +207,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    [slice-796](slice-796-regelabhaengigkeiten-abfragen.md) und
    [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md) liegen in `done/`.
 2. Der Text zu `SPEC-025` und `SPEC-456` Nr. 3, nach dem `ProposedChange` dieselbe Wertform trägt wie das Objekt
-   (`ObjectValue`), liegt auf `main`; Review und Freigabe des Nutzers stehen aus.
-3. Der Satz zur unbekannten `ruleId` in `SPEC-456` Nr. 3 liegt auf `main` (Text ausstehend); E6 folgt der Empfehlung
-   des Planreviews und wird danach abgeglichen.
+   (`ObjectValue`), liegt auf `main`; der Nutzer hat ihn am 2026-12-25 angenommen.
+3. Der Satz zur nicht geführten `ruleId` in `SPEC-456` Nr. 3 und `REG-E2E-012` liegt auf `main`; der Nutzer
+   hat ihn am 2026-12-25 angenommen.
 4. Kein Zweig eines Slice in `in-progress/` ändert gegenüber `main` `ObjectValidations.kt`, `ValidationRules.kt` oder
    `RuleGraphCalculationPreview.kt` (`git diff --name-only main...<zweig>`), und kein Plan dort nennt sie in §3.
 
-Der Nutzer hat den Bau noch nicht freigegeben.
+Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Berührung:** [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) und
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) ändern gemeinsame Dateien und laufen

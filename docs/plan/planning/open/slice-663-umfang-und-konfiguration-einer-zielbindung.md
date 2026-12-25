@@ -22,10 +22,12 @@ i), j) · [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) ·
 [ADR-0226](../../adr/0226-ohne-belegte-teile-sendet-der-connector-nichts.md) (Teile und Leserecht),
 [ADR-0228](../../adr/0228-sperre-schuetzt-teile-und-entwurf.md) (Sperre als Träger der
-Angabe)
+Angabe),
+[ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md) (Feld nach `partField`)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 · `SPEC-675` Nr. 1, Nr. 3 und Nr. 5 a), b) · `SPEC-677` Nr. 2 bis 4 und Nr.
 7 a) · `SPEC-678` Nr. 1 und Nr. 2 · `SPEC-679` · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
+(darin `PRV-CT-225`, Form am Feld nach `partField`)
 
 **Verantwortlich:** —
 
@@ -181,6 +183,10 @@ in slice-658, die vorgelegte Nachfolgerin in slice-659.
 | Merkmal und anderer Teil | Connector-Vertrag am Fake-Connector, `PTC-CT-20` | Kopie des eigenen Objekts samt Merkmal in einem anderen Teil: `ownershipMarker` leer in `list` und `read`; das eigene Objekt bleibt wahr | Merkmal ohne den Teil mit der Adresse verglichen |
 | Fassung ohne Nachweis des Merkmals | B, `PRV-CT-153` | Befund `OWN` und Löschfreigabe, danach eine neue Fassung mit einer Umsetzung ohne `PTC-CT-20`: kein Aufruf, `OWNERSHIP_MISSING` | `PTC-CT-20` allein im Bestandslauf geprüft |
 | Entfallender Teil bis slice-659 | B, Übergangsfall ohne Kennung | Vorlage ohne einen bisherigen Teil und Vorlage mit `leftParts`: `SCHEMA_VALIDATION_FAILED`, geltende Fassung unverändert. In slice-659 ersetzt `PRV-CT-110` den Fall | Vorlage angenommen |
+
+Das Feld nach `partField` hat den Typ `TEXT`; mit mehreren Teilen je Bedarf ist es `UNION`. Fehlt es im Lesen, sind die
+Teile nicht bestimmbar: Das ist die Ausnahme in `SPEC-675` Nr. 1 von der Regel, dass ein fehlendes Feld leer ist; „Teile
+nicht bestimmbar“ schützt sie.
 
 **Bau-Zellen zum Schutz der Teile beim Schreiben** (`SPEC-675` Nr. 3 und Nr. 5 a), b), `SPEC-677` Nr. 2 e), Nr. 4 und
 Nr. 7 a), `SPEC-678` Nr. 1 und Nr. 2; [ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md),

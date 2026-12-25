@@ -134,6 +134,7 @@ vergessen wird.
 | [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
 | [slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen der Port-Module angleichen (Nr. 2, 4, 13–15, 18) | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 | [slice-366](done/slice-366-principal-quellen-im-modellausdruck-belegen.md) | Principal-Quellen im Modellausdruck belegen | SPEC-460, SPEC-384 |
+| [slice-799](open/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md) | Mandanten vor Modell, Regelständen und Abbildungen prüfen | SPEC-300, SPEC-386, SPEC-440 |
 | [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen | SPEC-057, SPEC-085, SPEC-126, SPEC-300 |
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelprüfung und Simulation an der Laufzeit anbinden | SPEC-025, SPEC-033, SPEC-456 |
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
@@ -760,15 +761,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Runtime-Port. slice-797 trägt den Gegenstand von 305 und startet nach slice-434 und nach dem Satz zu `SPEC-025`.
     slice-796 startet, wenn slice-280 und slice-296 auf `main` liegen, und läuft nicht neben Slices, die
     `RuleChecker.kt` ändern.
-    [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) hat keinen Vorgänger, ändert
-    allein Tests und Testkit und wartet auf zwei Sätze der Spezifikation. slice-312 steht außerhalb der Kette: Er
-    startet nach slice-296, slice-775 und slice-434, vor oder nach slice-303, aber nicht neben slice-303, slice-615,
-    slice-635 oder slice-704, weil sie dieselben Auswertungsdateien ändern. slice-290 steht außerhalb der Kette: Er
-    startet nach slice-434, vor oder nach slice-303, aber nicht neben Slices, die dieselben Auswertungsdateien ändern.
-    Er kommt so früh wie möglich, weil er einen Fehler im Bestand behebt: Ein Prozessschritt hat heute je Feld ein
-    eigenes Budget. Er wartet auf den Text zu den Grenzen der Auswertung. Die disjunkten Paket-/Checker-/Kern- und
-    eigenen Fallträger von 302 können parallel zum Urheberstrang entstehen. 061 → 315 hat Vorrang bei
-    `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectWriteBack.kt`,
+    [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) ändert allein Tests und Testkit,
+    wartet auf zwei Sätze der Spezifikation und folgt auf
+    [slice-799](open/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md); der startet nach
+    slice-434 und nicht neben Slices, die `ObjectComponent.kt` oder `Basiskomposition.kt` ändern. slice-312 steht
+    außerhalb der Kette: Er startet nach slice-296, slice-775 und slice-434, vor oder nach slice-303, aber nicht neben
+    slice-303, slice-615, slice-635 oder slice-704, weil sie dieselben Auswertungsdateien ändern. slice-290 steht
+    außerhalb der Kette: Er startet nach slice-434, vor oder nach slice-303, aber nicht neben Slices, die dieselben
+    Auswertungsdateien ändern. Er kommt so früh wie möglich, weil er einen Fehler im Bestand behebt: Ein Prozessschritt
+    hat heute je Feld ein eigenes Budget. Er wartet auf den Text zu den Grenzen der Auswertung. Die disjunkten
+    Paket-/Checker-/Kern- und eigenen Fallträger von 302 können parallel zum Urheberstrang entstehen. 061 → 315 hat
+    Vorrang bei `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectWriteBack.kt`,
     `ObjectMutationHooks.kt`, `ObjectDeletionCleanup.kt` und beiden Kompositionen sowie den geteilten Tests. 302
     übernimmt die gemeinsamen Dateien erst nach bestätigter Übergabe auf integriertem Besitzstand. Die vollständige
     315/566/561-Folge bleibt verbindlich. 566 darf nach unabhängig geprüfter und freigegebener Umplanung die reservierte
