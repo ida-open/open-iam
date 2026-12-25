@@ -20,7 +20,7 @@ Welle in `done/`.
 
 **Berührte Spec-Stellen:** `SPEC-336` Nr. 1 und Nr. 3 · `SEC-36` · `SPEC-128` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-782.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -145,7 +145,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 in `done/` (erfüllt). Kein Slice in `in-progress/` ändert `TenantAllowlist.kt`,
 `ApprovalKeys.kt`, `AuditJson.kt` oder `MemoryAllowlist.kt` (Ort: die Pläne in `in-progress/`).
 [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert in `blf-catalog` allein die
-Paketprüfung und hält den Start nicht an. Der Nutzer gibt den Bau frei.
+Paketprüfung und hält den Start nicht an. Der Nutzer hat den Bau am 2026-12-25 freigegeben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-743](slice-743-freigabeschluessel-der-installation-uebernehmen.md) beginnt.
