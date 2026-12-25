@@ -603,8 +603,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-777](open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) (die übrigen Läufe);
     darauf wartet keiner der anderen.
   - Activities: [slice-776](open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md), ohne offenen Vorgänger,
-    → [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md), dieser auch nach slice-296, →
-    slice-641. Beide laufen nicht neben einem anderen Slice an `ProcessKernel.kt`.
+    → [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md), dieser auch nach slice-296 und
+    slice-767, → slice-641. Beide laufen nicht neben einem anderen Slice an `ProcessKernel.kt`.
   - Module austragen: slice-296 →
     [slice-771](open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) →
     [slice-772](open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) →
