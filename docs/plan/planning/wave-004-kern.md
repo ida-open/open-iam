@@ -658,7 +658,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
     [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-302 und slice-635 →
     slice-303. slice-704 und slice-635 dürfen nach slice-615 nebeneinander laufen, slice-704 nicht neben slice-561;
-    beide Planreviews sind eingearbeitet, der Bau ist nicht freigegeben.
+    der Bau beider
+    ist nach slice-615 und slice-434 freigegeben.
     [slice-632](done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und liegt vor
     slice-739; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
     slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704. Schlüsselwechsel:

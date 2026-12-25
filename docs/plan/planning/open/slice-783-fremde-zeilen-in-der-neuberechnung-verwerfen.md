@@ -157,7 +157,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `blf-engine` (Ort: die Pläne in `in-progress/`), auch nicht
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) oder
-[slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Der Nutzer gibt den Bau frei. Das
+[slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Der Nutzer hat den Bau nach Angabe
+des Koordinators am 2026-12-25 freigegeben, nach slice-434 und nach der kurzen Nachschau. Das
 [Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md) ist eingearbeitet; eine kurze Nachschau auf die Liste
 der Aufrufer liegt unter `docs/reviews/`.
 

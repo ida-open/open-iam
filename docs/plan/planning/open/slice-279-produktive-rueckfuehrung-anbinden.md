@@ -197,7 +197,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/`; er ändert
 Schemaressource, DDL-Stände und Basiskomposition. Die Antworten des Architect stehen auf `main` in `SPEC-237` Nr. 5,
-`SPEC-239` Nr. 3 h) und Nr. 4 und `SPEC-241` Nr. 3. Der Nutzer gibt den Bau frei. Das
+`SPEC-239` Nr. 3 h) und Nr. 4 und `SPEC-241` Nr. 3 (erfüllt am 2026-12-25). Der Nutzer gibt den Bau eigens frei. Das
 [Planreview](../../../reviews/2026-12-25-slice-279-plan-review.md) ist eingearbeitet.
 
 **Berührungen:** [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und

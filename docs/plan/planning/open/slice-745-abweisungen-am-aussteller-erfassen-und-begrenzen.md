@@ -195,8 +195,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/`; er legt den
 ersten Worker in `blf-security` an und ändert dieselbe Schemaressource und die Basiskomposition. `SPEC-352` Nr. 7 f)
 nennt die neue UUID auf `main`. Das [Planreview](../../../reviews/2026-12-25-slice-745-plan-review.md) ist
-eingearbeitet. Der Nutzer bestätigt, dass vorhandene Datenbanken die Tabelle nachgerüstet bekommen (F-4), und gibt den
-Bau frei.
+eingearbeitet. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-280. Er hat
+bestätigt, dass vorhandene Datenbanken die Tabelle nachgerüstet bekommen (F-4).
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) und der Teil von

@@ -287,7 +287,7 @@ insbesondere [slice-414](../done/wave-011-testabdeckung/slice-414-fall-zum-volle
 [slice-782](../in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) ist unabhängig und kann
 daneben laufen:
 keine gemeinsame Quelldatei. Das [Planreview](../../../reviews/2026-12-25-slice-446-plan-review.md) ist eingearbeitet;
-der Nutzer gibt den Bau eigens frei.
+der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, sobald ein Platz für den Lauf frei ist.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

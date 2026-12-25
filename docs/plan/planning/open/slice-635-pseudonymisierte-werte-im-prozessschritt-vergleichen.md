@@ -165,7 +165,8 @@ auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessStepEvaluation.kt`
 `in-progress/`), namentlich [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) und
 [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md). Das
-[Planreview](../../../reviews/2026-12-25-slice-635-plan-review.md) ist eingearbeitet. Der Nutzer gibt den Bau frei.
+[Planreview](../../../reviews/2026-12-25-slice-635-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
+des Koordinators am 2026-12-25 freigegeben, nach slice-615 und slice-434.
 
 **[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) darf daneben laufen:** Beide geben in
 `RuleChecker.kt` je eine eigene Art von Ausdruck frei und reichen in `Basiskomposition.kt` dieselbe Quelle an

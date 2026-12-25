@@ -168,7 +168,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-policy` (Ort: die
-Pläne in `in-progress/`). `SPEC-441` Nr. 1 b) steht auf `main`. Der Nutzer gibt den Bau frei.
+Pläne in `in-progress/`). `SPEC-441` Nr. 1 b) steht auf `main`. Der Nutzer hat den Bau nach Angabe des Koordinators am
+2026-12-25 freigegeben, sobald ein Platz für den Lauf frei ist.
 [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) ist kein
 Vorgänger: Er ändert `blf-policy` nicht, und die Hülle steht vor `MutationReadView`; die Regeln des Verwerfens sind in
 beiden dieselben. Das [Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md) ist eingearbeitet.

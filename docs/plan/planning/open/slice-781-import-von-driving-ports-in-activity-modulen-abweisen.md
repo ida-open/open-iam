@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) (Ende des Kontexts)
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 3 d) · `SPEC-299` Nr. 2 g) · `SPEC-082` (`ARCH-NEG-19`) · `SPEC-057`
-(`SEC-57`) — im Slice nicht geändert; den Text legt der Architect vorher fest (§4).
+(`SEC-57`) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -141,7 +141,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`): `SPEC-401` Nr. 3 d), `SPEC-299` Nr. 2 g), `SPEC-082` und `SEC-57` nennen auf `main`
-das Modul einer Activity, den Einstieg des Testkits und `ARCH-NEG-19` in dieser Form.
+das Modul einer Activity, den Einstieg des Testkits und `ARCH-NEG-19` in dieser Form. Erfüllt am 2026-12-25.
 
 **Start** (`next` → `in-progress`): [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und
 [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) liegen in `done/`. Kein Slice in

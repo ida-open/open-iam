@@ -186,7 +186,8 @@ Ausfall und Fehler.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Operator gibt den Bau eigens frei, und es liegen in `done/`:
+**Start** (`next` → `in-progress`): Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach
+slice-615 und slice-434. Es liegen in `done/`:
 
 - [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), der den Vergleich
       baut,
