@@ -81,16 +81,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [x] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
       Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert Dateien unter `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Die
+- [x] Der Diff ändert Dateien unter `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Die
       Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
-      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). — steht aus, siehe §7.
-- [ ] `make gates` grün. — Exit 0 auf `4b6eed880` und, gemeinsam mit slice-434, auf `50482f7a6`; der Lauf auf
-      `main` steht aus, siehe §7.
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). — beide Exit 0, siehe §7.
+- [ ] `make gates` grün. — Exit 0 auf `4b6eed880` und, gemeinsam mit slice-434, auf `50482f7a6`; auf `main`
+      nach dem Merge, siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -286,16 +286,15 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Closure, vorbereitet am 2026-12-25.** `docs/user/komposition.md` zeigt zu den Aufgaben aus §2 kurze Ausschnitte aus
+**Closure am 2026-12-25.** `docs/user/komposition.md` zeigt zu den Aufgaben aus §2 kurze Ausschnitte aus
 Code, der übersetzt und in Fällen ausgeführt wird, je mit Link auf die ganze Datei. Die Seite hat zugleich weniger Prosa
 als vorher.
 
-- **Ausstehend vor `done/`:**
-  - `make e2e-embedded` und `make keycloak-e2e-embedded`, gemeinsam für slice-434, slice-742 und slice-782.
-    Sie belegen auch B5 und B6.
-  - Matrix: Sie entstand auf `00279e20e`, vor dem letzten Merge von `main`; `SPEC-1014` fehlt ihr. Nach dem letzten
-    Merge läuft `make spec-abdeckung` neu, danach das Häkchen dazu.
-  - `make gates` auf `main` nach dem Merge.
+- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 folgt dort.
+- **E2E und Matrix:** Beide E2E-Targets liefen gemeinsam für slice-434, slice-742 und slice-782. Nach `50482f7a6` ändern
+  sich allein Dateien unter `docs/`, auch durch den letzten Merge von `main`; sie lösen nach `SPEC-542` Anm. 10 Nr. 6
+  keinen Lauf aus. Die Matrix ist nach diesem Merge neu erzeugt.
+  `make e2e-embedded` belegt auch B5 und B6.
 - **Was hat funktioniert:** Jedes Beispiel läuft in einem Fall. Deshalb ließ sich F-1 im Code beheben und nicht nur im
   Text: Wer die Rechte weglässt, dessen Aufruf übersetzt nicht.
 - **Was ging anders als geplant:**
@@ -309,7 +308,8 @@ als vorher.
 - **Läufe:** `make gates` auf `4b6eed880` und auf `50482f7a6`, dort gemeinsam mit slice-434 und slice-782, je mit
   Exit 0. Die Beispiele sind auf beiden Ständen gleich
   ([Nachverifikation](../../../reviews/2026-12-25-slice-434-nachverifikation.md)).
-  `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
+  `make e2e-embedded` auf `50482f7a6`, `make keycloak-e2e-embedded` auf `059e172df`, `make test` und
+  `make spec-abdeckung` auf `e6ca2b744`, je mit Exit 0. `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
 - **Lerneintrag, benannte Lücke:** Das erste Beispiel übernahm still die festen Rechte und die Kennung der Vorlage. Es
   lief und war grün, denn genau die Voreinstellungen machten es lauffähig. Wer es abschrieb, hätte eine
   Rechteverwaltung ohne Berechtigungsmodell gehabt, ohne dass etwas scheitert. Kein Fall fragte danach, was das

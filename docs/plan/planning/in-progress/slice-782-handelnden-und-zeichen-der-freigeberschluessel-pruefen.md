@@ -71,9 +71,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Handelnder** (Nr. 11): `actor` im `ALLOWLIST_CHANGE` ist der übergebene Principal oder, wenn die Angabe keinen
-      nennt, der Systemakteur; dann steht genau ein `WARN` je Übergabe im Log. — Unit und Vertrag belegt; der Fall an
-      PostgreSQL läuft erst mit `make e2e-embedded`, siehe §7.
+- [x] **Handelnder** (Nr. 11): `actor` im `ALLOWLIST_CHANGE` ist der übergebene Principal oder, wenn die Angabe keinen
+      nennt, der Systemakteur; dann steht genau ein `WARN` je Übergabe im Log. — Belegt in Unit, Vertrag und an
+      PostgreSQL.
 - [x] **Zeichen** (Nr. 12): Eine Liste, deren `keyId` oder `principal` ein Audit-Ereignis nicht führen kann, endet mit
       `ALLOWLIST_INVALID`, und Aktivierungen bleiben möglich.
 
@@ -81,15 +81,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [x] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
       Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Slice ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+- [x] Der Slice ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
       `make e2e-embedded` und `make keycloak-e2e-embedded` je einmal und nacheinander auf dem Stand für `main`; §7 nennt
       je Target Exit und Commit ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün. — Exit 0 auf `50482f7a6`, gemeinsam mit slice-434; auf `main` steht er aus, siehe §7.
+- [ ] `make gates` grün. — Exit 0 auf `50482f7a6`, gemeinsam mit slice-434; auf `main` nach dem Merge, siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -216,27 +216,23 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Closure, vorbereitet am 2026-12-25.** Nennt `changedBy` keinen handelnden Principal, steht im Audit der
+**Closure am 2026-12-25.** Nennt `changedBy` keinen handelnden Principal, steht im Audit der
 Freigeberschlüssel der Systemakteur, und das Log meldet die Angabe einmal. Eine Liste mit Zeichen, die ein
 Audit-Ereignis nicht führen kann, wird abgewiesen und sperrt keine Aktivierung mehr.
 
-- **Ausstehend vor `done/`:**
-  - `make e2e-embedded` und `make keycloak-e2e-embedded`, gemeinsam für slice-434, slice-742 und slice-782. Erst
-    `make e2e-embedded` fährt die beiden Fälle zu V-1 in `TenantAllowlistPostgresTest`; danach folgt das Häkchen
-    „Handelnder“. Wird einer rot, ist V-1 wieder offen:
-    - „ungueltiger Auditwert wird zur Persistenzabweisung und der bisherige Stand bleibt wirksam“
-    - „changedBy ohne handelnden Principal wird mit dem Systemakteur uebernommen und sperrt keine Aktivierung“
-  - Matrix: Sie entstand auf `00279e20e`, vor dem letzten Merge von `main`; `SPEC-1014` fehlt ihr. Nach dem letzten
-    Merge läuft `make spec-abdeckung` neu, danach das Häkchen dazu.
-  - `make gates` auf `main` nach dem Merge.
+- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 und die letzte Zeile der Tabelle „Läufe“ folgen dort.
+- **E2E und Matrix:** Beide E2E-Targets liefen gemeinsam für slice-434, slice-742 und slice-782. Nach `50482f7a6` ändern
+  sich allein Dateien unter `docs/`, auch durch den letzten Merge von `main`; sie lösen nach `SPEC-542` Anm. 10 Nr. 6
+  keinen Lauf aus. Die Matrix ist nach diesem Merge neu erzeugt.
 - **Was hat funktioniert:** Die Zeichenregel eines Principals steht jetzt einmal in `ActingPrincipal`; der handelnde
   Principal und die Liste lesen dieselbe.
 - **Was ging anders als geplant:** Ein E2E-Fall verlangte noch das alte Verhalten (V-1). Damit änderte der Slice
   `referenzanwendung/`, und beide E2E-Targets wurden Pflicht.
 - **Review und Verifikation:** [Review](../../../reviews/2026-12-25-slice-782-review.md) ohne blockierenden Befund,
   [Verifikation mit Nachtrag](../../../reviews/2026-12-25-slice-782-verifikation.md) und
-  [Nachverifikation](../../../reviews/2026-12-25-slice-434-nachverifikation.md) auf dem gemeinsamen Stand: frei, E2E
-  vorbehalten. V-1 ist im Quelltext behoben, V-2 schließt der Fall mit zwei ungültigen Listen.
+  [Nachverifikation](../../../reviews/2026-12-25-slice-434-nachverifikation.md) auf dem gemeinsamen Stand: frei.
+  V-1 ist behoben: Beide Fälle in `TenantAllowlistPostgresTest` sind in `make e2e-embedded` grün. V-2 schließt der Fall
+  mit zwei ungültigen Listen.
 - **Hingenommen:** F-1 des Reviews. `AuditCheckpointSignatures` in `blf-security` führt dieselbe Zeichenregel ein
   zweites Mal; beide stimmen überein. Einen Träger hat das nicht.
 - **Lerneintrag, benannte Lücke:** Zwei gleich gebaute Fälle setzten das alte Verhalten voraus, einer in `make test`,
@@ -262,9 +258,11 @@ Audit-Ereignis nicht führen kann, wird abgewiesen und sperrt keine Aktivierung 
 |---|---|---|
 | `make gates`, slice-782 allein, vor V-1 | `7ebdf12cd` | 0 |
 | `make gates`, gemeinsam mit slice-434 und slice-742 | `50482f7a6` | 0 |
-| `make e2e-embedded` | steht aus | steht aus |
-| `make keycloak-e2e-embedded` | steht aus | steht aus |
-| `make gates` auf `main` | steht aus | steht aus |
+| `make e2e-embedded` | `50482f7a6` | 0 |
+| `make keycloak-e2e-embedded` | `059e172df` | 0 |
+| `make test`, nach dem letzten Merge von `main` | `e6ca2b744` | 0 |
+| `make spec-abdeckung`, nach dem letzten Merge von `main` | `e6ca2b744` | 0 |
+| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

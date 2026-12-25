@@ -200,14 +200,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `RecalculationStoreBlockCases`: `removeBlock` mit veralteter und mit passender `version` und ohne Vermerk.
       `ContractViolationTest` erwartet `BLOCK_REMOVE_STALE_ACCEPTED` danach unter `PERS-CT-12` und `PERS-CT-25`.
       `blocksCompareAndSet` bleibt unter `PERS-CT-12`. Jede Zelle aus §3 hat ihren Fall.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
 - [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Vertragslauf gegen PostgreSQL ändert
       sich, die Closure fährt `make integration-test`. Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7,
-      fährt die Closure die E2E-Targets nach Nr. 1 dort. — `make gates` Exit 0 auf `50482f7a6`, Stempel gültig; E2E und
-      der Lauf auf `main` stehen aus, siehe §7.
+      fährt die Closure die E2E-Targets nach Nr. 1 dort. — `make gates` Exit 0 auf `50482f7a6`, Stempel gültig; beide
+      E2E-Targets Exit 0. Auf `main` nach dem Merge, siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -407,7 +407,7 @@ dasteht.
   ausgeben, und ein Lauf mit Testumgebung kann betroffen sein. — **Ausgang:** eingetreten und im Slice behandelt.
   `deleteRelation` mit fehlender oder fremder Quelle endet mit `OBJECT_NOT_FOUND` statt mit einem Programmfehler, und
   Testdoubles, die gegen den Vertrag ordneten, ordnen jetzt nach den Bytes der Kennung. Der geänderte Vertragsfall zu
-  `PERS-CT-25` lief in `make integration-test`. Zum ganzen Weg gehören die E2E-Läufe aus §7.
+  `PERS-CT-25` lief in `make integration-test`. Den ganzen Weg belegen die E2E-Läufe in §7.
 - Eine Stelle bleibt ohne Reaktion, weil die Festlegung dem Lastenheft widerspräche; sie wird eine benannte Grenze.
   — **Ausgang:** entfallen. Alle fünf Stellen sind gebaut; die Verifikation fand keine Abweichung.
 
@@ -425,17 +425,15 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Closure, vorbereitet am 2026-12-25.** Die Objektpfade von `blf-engine` vertrauen dem Speicher nicht mehr blind. Eine
+**Closure am 2026-12-25.** Die Objektpfade von `blf-engine` vertrauen dem Speicher nicht mehr blind. Eine
 Zeile eines anderen Mandanten wird verworfen, bevor etwas aus ihr entsteht. Eine vertragswidrige Antwort endet mit
 Rollback und einem festgelegten Code. Verlorene Vermerke, fremde Fehlercodes und die Sperre des Objekts folgen der
 Spezifikation.
 
-- **Ausstehend vor `done/`:**
-  - `make e2e-embedded` und `make keycloak-e2e-embedded`, gemeinsam für slice-434, slice-742 und slice-782.
-    Slice-434 allein löst sie nicht aus, der gemeinsame Diff ändert aber Dateien unter `referenzanwendung/`.
-  - Matrix: Sie entstand auf `00279e20e`, vor dem letzten Merge von `main`; `SPEC-1014` fehlt ihr. Nach dem letzten
-    Merge läuft `make spec-abdeckung` neu, danach das Häkchen dazu.
-  - `make gates` auf `main` nach dem Merge.
+- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 und die letzte Zeile der Tabelle „Läufe“ folgen dort.
+- **E2E und Matrix:** Beide E2E-Targets liefen gemeinsam für slice-434, slice-742 und slice-782. Nach `50482f7a6` ändern
+  sich allein Dateien unter `docs/`, auch durch den letzten Merge von `main`; sie lösen nach `SPEC-542` Anm. 10 Nr. 6
+  keinen Lauf aus. Die Matrix ist nach diesem Merge neu erzeugt.
 - **Was hat funktioniert:** Eine gemeinsame Hülle (`CheckedStores.kt`) trägt die Prüfung für alle Leser. Die Schleifen
   der Leser blieben unverändert, weil eine volle Seite stets mit einer eigenen Zeile endet.
 - **Was ging anders als geplant:**
@@ -446,8 +444,8 @@ Spezifikation.
 - **Review und Verifikation:** [Review](../../../reviews/2026-12-25-slice-434-review.md) mit
   [Nachschau](../../../reviews/2026-12-25-slice-434-nachschau.md) frei,
   [Verifikation](../../../reviews/2026-12-25-slice-434-verifikation.md) mit
-  [Nachverifikation](../../../reviews/2026-12-25-slice-434-nachverifikation.md) frei, E2E vorbehalten. F-1 und V-1 bis
-  V-4 sind behoben.
+  [Nachverifikation](../../../reviews/2026-12-25-slice-434-nachverifikation.md) frei; der Vorbehalt zu E2E ist mit den
+  Läufen erfüllt. F-1 und V-1 bis V-4 sind behoben.
 - **Lerneintrag, benannte Lücke:** Die Zellen folgten den Lagen des Speichers und den Pfaden am Objektport. Die Prüfung
   sitzt aber je Klasse, die einen Speicher annimmt. Fiel sie im Prozessschritt weg, folgte er einer fremden Beziehung,
   und alles blieb grün. Eine gemeinsame Hülle belegt sich nicht selbst: Jede Stelle, die sie anlegt, braucht einen Fall.
@@ -483,9 +481,11 @@ Spezifikation.
 | `make gates`, slice-434 mit slice-296 | `54c6de901` | 0 |
 | `make integration-test` | `45ed2e7b8` | 0 |
 | `make gates`, gemeinsam mit slice-742 und slice-782 | `50482f7a6` | 0 |
-| `make e2e-embedded` | steht aus | steht aus |
-| `make keycloak-e2e-embedded` | steht aus | steht aus |
-| `make gates` auf `main` | steht aus | steht aus |
+| `make e2e-embedded` | `50482f7a6` | 0 |
+| `make keycloak-e2e-embedded` | `059e172df` | 0 |
+| `make test`, nach dem letzten Merge von `main` | `e6ca2b744` | 0 |
+| `make spec-abdeckung`, nach dem letzten Merge von `main` | `e6ca2b744` | 0 |
+| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
